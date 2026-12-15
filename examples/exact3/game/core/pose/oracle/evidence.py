@@ -95,15 +95,23 @@ assert timing['passed']==1
 failure = findings('reference-findings.log')
 assert failure == findings('adapter-findings.log')
 tests = {}
+via = {
+    'fallback_contract::the_cases_sit_where_their_names_say_about_the_old_tolerance':
+        'all 37 fixture poses in roots.bin',
+    'fallback_contract::an_unnormalized_turn_leaves_the_old_tolerance':
+        'step and first crossing in data.bin',
+    'fallback_contract::a_watch_on_a_root_world_pose_records_the_transform_write':
+        'integrated WorldPose binding and Rust watch',
+    'fallback_contract::time_the_fallback_cells':
+        'integrated release timing case',
+}
+assigned = set()
 for prefix in ['hier::old_step::', 'hier::compose::', 'fallback_contract::']:
     cases = re.findall(r'^test ('+prefix+r'\S+) \.\.\. (ok|ignored)', read('exact-game-core.log'), re.M)
     tests[prefix] = dict(passed=sum(s=='ok' for _,s in cases), ignored=sum(s=='ignored' for _,s in cases))
-    for name, result in cases:
-        assert name in replay['cases'] or name in {
-            'fallback_contract::the_cases_sit_where_their_names_say_about_the_old_tolerance',
-            'fallback_contract::an_unnormalized_turn_leaves_the_old_tolerance',
-            'fallback_contract::a_watch_on_a_root_world_pose_records_the_transform_write',
-            'fallback_contract::time_the_fallback_cells'}
+    assigned.update(name for name, _ in cases)
+assert assigned - replay['cases'].keys() == via.keys()
+assert [t['ignored'] for t in tests.values()] == [0,0,3]
 assert [t['passed'] for t in tests.values()] == [4,15,20]
 
 receipt = dict(
@@ -139,6 +147,7 @@ receipt = dict(
         'cargo test --offline --locked -p exact-game-core --test suite -- --ignored fallback_contract::finding_',
         'cargo test --offline --locked -p exact-game-core --release --test suite -- --ignored fallback_contract::time_the_fallback_cells'],
         core=core, dependent='exact-game-drift', dependent_tests=dependent, assigned_default=tests,
+        assigned_without_trace=via,
         ignored_probes=dict(release_timing=timing, refusal_message='passed on both',
             mid_tick='failed on both with identical observation', matched_output=failure)),
     baseline='oracle/bench.csv')

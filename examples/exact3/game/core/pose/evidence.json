@@ -1,37 +1,65 @@
 {
+  "crate": "exact-game-core",
+  "group": "pose",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rust_sources": {
+    "game/core/src/hier/affine.rs": "37fe6e89fec4828a21da515ab182a67c8217c337afca41261e2cfc0e0cfd787d",
+    "game/core/src/pose.rs": "a444c1624106099e6afab198e09ff722cdf20a0cec774d02dcc9f370cf25dd59",
+    "game/core/src/tests/old_step.rs": "be24cd219a97115a716fe4e195e13855c72de6cba7b38e3bc5f76e319a42de04",
+    "game/core/tests/fallback_contract.rs": "c86b492d06ccb5bae9e8ab2407a8a15051e377f57393f5fdf48b0e971c966472",
+    "game/core/tests/hier/compose.rs": "e8bc727fed78377042042d47eb16b9cb4b5c63cbc4ec3cbad22b6b5a3372ec76"
+  },
   "source_sha256": "9ce28919c751dac84c6f3ee14cff613cadb4b95f574db16f5a62eed559efb351",
   "replay_sha256": "ac0e9103321bbaf55ae50ba0629f4d878d29692a63c06e91b29bc53763dd98f1",
+  "scaffold_lines": {
+    "harness": 1132,
+    "adapter": 451
+  },
   "rung1": {
     "commands": [
       "laser verify pose.lsrk --lean --target={native64,wasm32} --json",
-      "laser build --release --lean on both targets"
+      "laser build pose.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libpose.a",
+      "laser build pose.lsrk --lean --release --target=wasm32 -o pose.wasm"
     ],
     "native64": {
       "approved": 380,
-      "residual": 49
+      "residual": 49,
+      "total": 429
     },
     "wasm32": {
       "approved": 380,
-      "residual": 49
-    }
+      "residual": 49,
+      "total": 429
+    },
+    "wasm_bytes": 47902
   },
   "rung2": {
     "commands": [
       "cargo build --offline --locked -p exact-game-core",
-      "rustc roots.rs + ./roots",
+      "rustc oracle/roots.rs with harvested cases.rs and cargo dependencies, then ./roots",
       "bash oracle/harvest.sh",
       "python3 oracle/replay.py",
       "laser test tests.lsrk --json",
       "laser build replay.lsrk --lean --release --target=native64 --emit-abi full --static-lib libreplay.a",
-      "rustc -O oracle/complete.rs with libreplay.a + ./compare",
+      "rustc -O oracle/complete.rs with libreplay.a, then ./compare",
       "laser build replay.lsrk --lean --release --target=wasm32 -o replay.wasm",
       "node oracle/wasm.mjs",
       "bash oracle/world.sh",
       "python3 oracle/mutate.py"
     ],
+    "harvest": {
+      "passed": 40,
+      "ignored": 3,
+      "failed": 0
+    },
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "joined_world_tests": 1,
     "replay": {
       "cases": {
         "fallback_contract::a_root_reads_its_transform_as_given": 37,
@@ -91,12 +119,31 @@
       },
       "roots": 404
     },
-    "arms": [
-      "native-o3",
-      "native-asan-ubsan",
-      "pilot"
+    "wasm": [
+      "data_vectors 1",
+      "roots 404",
+      "packets 15084"
     ],
-    "world": 1,
+    "data": {
+      "wrappers": 2,
+      "length_boundaries": 41,
+      "values": 101,
+      "turn": 315,
+      "columns": 5
+    },
+    "vector_sha256": {
+      "roots": "eb9e12be585ff4be72e5701b3f943f6745148a33340fc4545406605c00b55656",
+      "packets": "9a6bc409aa8d322b73a62c28ded3fd760742084fc5c7cd610884f746d0cc3c21",
+      "data": "4ef0f6e89d7f9e9a9d5d9facbb952fa7c1b371654173428ac36126a65e289cd1"
+    },
+    "retained_samples": 69,
+    "native_full_old_step": {
+      "hier__old_step__same__seeded_a_mismatch_at_the_highest_live_index_is_refused": 200,
+      "hier__old_step__same__seeded_a_step_that_leaves_pose_after_transform_removal_is_refused": 270,
+      "hier__old_step__same__sparse_survivors_are_all_compared": 400,
+      "hier__old_step__same__the_step_derives_what_the_step_before_it_derived": 1700868
+    },
+    "native_full_calls": 1701738,
     "mutations_rejected": 50,
     "mutation_first_mismatch": {
       "field": [
@@ -349,17 +396,57 @@
         "10601",
         "14"
       ]
-    },
-    "wasm": [
-      "data_vectors 1",
-      "roots 404",
-      "packets 15084"
-    ],
-    "native_full_calls": 1701738,
-    "vector_sha256": {
-      "roots": "eb9e12be585ff4be72e5701b3f943f6745148a33340fc4545406605c00b55656",
-      "packets": "9a6bc409aa8d322b73a62c28ded3fd760742084fc5c7cd610884f746d0cc3c21",
-      "data": "4ef0f6e89d7f9e9a9d5d9facbb952fa7c1b371654173428ac36126a65e289cd1"
     }
-  }
+  },
+  "rung3": {
+    "commands": [
+      "bash oracle/adapter/check.sh",
+      "cargo test --offline --locked -p exact-game-core",
+      "cargo test --offline --locked -p exact-game-drift",
+      "cargo test --offline --locked -p exact-game-core --test suite -- --ignored fallback_contract::finding_",
+      "cargo test --offline --locked -p exact-game-core --release --test suite -- --ignored fallback_contract::time_the_fallback_cells"
+    ],
+    "core": {
+      "passed": 887,
+      "ignored": 19,
+      "failed": 0
+    },
+    "dependent": "exact-game-drift",
+    "dependent_tests": {
+      "passed": 16,
+      "ignored": 0,
+      "failed": 0
+    },
+    "assigned_default": {
+      "hier::old_step::": {
+        "passed": 4,
+        "ignored": 0
+      },
+      "hier::compose::": {
+        "passed": 15,
+        "ignored": 0
+      },
+      "fallback_contract::": {
+        "passed": 20,
+        "ignored": 3
+      }
+    },
+    "assigned_without_trace": {
+      "fallback_contract::the_cases_sit_where_their_names_say_about_the_old_tolerance": "all 37 fixture poses in roots.bin",
+      "fallback_contract::an_unnormalized_turn_leaves_the_old_tolerance": "step and first crossing in data.bin",
+      "fallback_contract::a_watch_on_a_root_world_pose_records_the_transform_write": "integrated WorldPose binding and Rust watch",
+      "fallback_contract::time_the_fallback_cells": "integrated release timing case"
+    },
+    "ignored_probes": {
+      "release_timing": {
+        "passed": 1,
+        "ignored": 0,
+        "failed": 0
+      },
+      "refusal_message": "passed on both",
+      "mid_tick": "failed on both with identical observation",
+      "matched_output": "the tick read the root Pose { translation: Vec3 { x: 5.0, y: 1.0, z: -0.0 }, rotation: Quat { x: 0.0, y: 0.0, z: 0.34202012, w: 0.9396926 }, scale: Vec3 { x: 2.0, y: 2.0, z: 2.0 } } (last step Pose { translation: Vec3 { x: 1.0, y: 1.0, z: -0.0 }, rotation: Quat { x: 0.0, y: 0.0, z: 0.08715574, w: 0.9961947 }, scale: Vec3 { x: 2.0, y: 2.0, z: 2.0 } }, now Pose { translation: Vec3 { x: 5.0, y: 1.0, z: 0.0 }, rotation: Quat { x: 0.0, y: 0.0, z: 0.34202012, w: 0.9396926 }, scale: Vec3 { x: 2.0, y: 2.0, z: 2.0 } }) and the child Pose { translation: Vec3 { x: 4.5919347, y: 3.6642082, z: 0.0 }, rotation: Quat { x: 0.0, y: 0.0, z: 0.25881904, w: 0.9659258 }, scale: Vec3 { x: 4.0, y: 4.0, z: 4.0 } } (last step Pose { translation: Vec3 { x: 4.5919347, y: 3.6642082, z: 0.0 }, rotation: Quat { x: 0.0, y: 0.0, z: 0.25881904, w: 0.9659258 }, scale: Vec3 { x: 4.0, y: 4.0, z: 4.0 } }, now Pose { translation: Vec3 { x: 6.7786026, y: 5.103239, z: 0.0 }, rotation: Quat { x: 0.0, y: 0.0, z: 0.49999997, w: 0.8660253 }, scale: Vec3 { x: 4.0, y: 4.0, z: 4.0 } })"
+    }
+  },
+  "baseline": "oracle/bench.csv"
 }

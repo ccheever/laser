@@ -56,6 +56,6 @@ the installed version in ~/.bun-<pin>/bin when present.
 * `./check.sh bench` prints 11 pairs of elapsed nanoseconds and process
   peak KiB for 505,000 admissions. It also needs GNU time.
 
-The oracle has 1,123 lines of harness code and 451 lines of adapter code
+The oracle has 1,132 lines of harness code and 451 lines of adapter code
 under oracle/adapter. Counts exclude vectors, generated bindings, the
 top-level runner and all production code. Neither counts as ported Rust.
