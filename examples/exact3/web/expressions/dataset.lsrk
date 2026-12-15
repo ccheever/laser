@@ -1,0 +1,175 @@
+const WEB_EXPRESSIONS_RESERVED: Slice[u8]=b"accept|accessibilitybusy|accessibilitydisabled|accessibilitymodal|accessibilityvaluetext|action|activate|agent-part|agent-view|alertpart|app-poster|app-src|atom-faces|atom-styles|atomfaces|atoms|atomstyles|audio-session|autofocus|bitmapheight|bitmapwidth|boot|boot-ms|button-style|carry-type|color-space|color-type|colorspace|colortype|context-preview|dataset|decorations|decoration-styles|decorationstyles|defaultsurface|disabledstyled|depth|destructive|digest|done|error|estimateditemheight|estimateditemwidth|exiting|fetchpriority|flow-fragment|flow-hold|focusable|fontshorthand|frame-callback-ms|gpu-input|gpu-ms|gpu-refusal|groupedrowseparator|hatch|headcanonical|headdescription|headedited|headimage|headrobots|headstatus|headtitle|heightdragfor|hyphen|initialitemcount|intersectmargin|keepmounted|keyboarddismissmode|listitemkey|listrows|liststyle|loading|module|module-ready|multiple|native|nativeid|nativeviewmodulename|nativeviewprops|navigationbar|navigationdetent|navigationgrabber|navigationhistory|navigationinitialdetent|navigationscroll|num|paragraph-dirs|pressed|quote|reachmargin|refreshing|reorderfor|reordergroup|returnpresses|scroll|scrolldocument|scrolllocked|scrollrestoration|scrollstart|selectable|seq|shared-element|showsscrollindicator|site|surface|svgrelativefontweight|symbol-fill|symbol-path|symboleffectvalue|testid|time-end|time-format|time-reservation|time-shown|time-start|toolbarplacement|transformdragfor|view|virtualized|wasm|wrap-flow|x-accent|x-b|x-modes|x-pin|x-scrub|control-blank|control-press|exact-app|exact-gesture|exact-preview|preview-origins|exact-inst|exact-world|gesture-slot|head|k|route-col|route-frame|route-list|route-min|route-modal|route-navigate|route-pane|route-split-empty|route-split-fold-hide|route-split-host|route-split-rail|route-split-sep|route-top|route-window|selection|submit|tooltip-shortcut|window-item|world-cursor|world-options|world-pressed|x|head-title|head-description|head-status|"
+const WEB_EXPRESSIONS_PAINT: Slice[u8]=b"exact-slider-track-height|exact-slider-track-color|exact-slider-fill|exact-slider-thumb-shadow|exact-slider-thumb-hover-shadow|exact-slider-thumb-active-shadow|exact-slider-thumb-transition|exact-slider-thumb-size|exact-slider-thumb-color|exact-swatch-border|exact-swatch-radius|exact-backdrop-color|exact-backdrop-filter|"
+const WEB_EXPRESSIONS_COLORS: Slice[u8]=b"exact-selection-color|exact-selection-background|exact-scrollbar-color|"
+const WEB_EXPRESSIONS_DATA: Slice[u8]=b"function $dataValue(name,v){if(v===null)return null;if(typeof v==='string'&&!v.includes('\\0')||typeof v==='number'||typeof v==='boolean')return String(v);throw Error(name+' needs text, a number or a boolean without NUL');}\nfunction $dataObject(attrs){\n  const pairs=Object.entries(attrs);\n  // Match NativeProps JSON before the publisher adds the data- prefix.\n  let bytes=2,extra=0,comma=0;\n  for(const [name,text] of pairs)if(text!==null){\n    const keyBytes=name.length-5;\n    bytes+=comma+keyBytes+5+text.length;\n    comma=1;\n    extra+=5*text.length;\n  }\n  if(bytes+extra<=$dataLimit)return attrs;\n  for(const [,text] of pairs)if(text!==null){\n    for(let i=0;i<text.length&&bytes<=$dataLimit;i++){\n      const c=text.charCodeAt(i);\n      if(c<32)bytes+=c===9||c===10||c===13?1:5;\n      else if(c===34||c===92||c>=128&&c<2048)bytes++;\n      else if(c>=2048){\n        bytes+=2;\n        if(c>=0xd800&&c<0xdc00&&i+1<text.length){\n          const low=text.charCodeAt(i+1);\n          if(low>=0xdc00&&low<0xe000)i++;\n        }\n      }\n    }\n  }\n  if(bytes>$dataLimit)throw Error('Authored data attributes exceed the aggregate byte limit');\n  return attrs;\n}\n"
+
+fn web_expressions_member(word, table: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	for i in 0..<table.len:
+		if table[i]==124:
+			if i-start==word.len and table.eq_at(start,word): return true
+			start=i+1
+	return false
+
+fn web_expressions_under(word, prefix: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if word.len<prefix.len or not word.eq_at(0,prefix): return false
+	return word.len==prefix.len or word[prefix.len]==45
+
+// 0 ordinary, 1 color, 2 paint rule, 3 malformed word, 4 reserved.
+@export_abi
+pub fn web_dataset_word(word: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var first=true
+	for i in 0..<word.len:
+		let c=word[i]
+		if c>=97 and c<=122:
+			first=false
+		else if first:
+			return 3
+		else if c==45:
+			first=true
+		else if c<48 or c>57:
+			return 3
+	if first: return 3
+	if word.len==13 and word.eq_at(0,b"exact-gesture"): return 0
+	if web_expressions_member(word:, table: WEB_EXPRESSIONS_COLORS): return 1
+	if web_expressions_member(word:, table: WEB_EXPRESSIONS_PAINT): return 2
+	if web_expressions_under(word:, prefix: b"exact") or web_expressions_under(word:, prefix: b"bitmap") or web_expressions_under(word:, prefix: b"symbol"): return 4
+	if web_expressions_member(word:, table: WEB_EXPRESSIONS_RESERVED): return 4
+	return 0
+
+fn web_expressions_quote(edit dst: Slice[u8], pos: i64, data: bool, s: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p=web_expressions_put(edit dst:, pos:, text: b"\"")
+	if data: p=web_expressions_put(edit dst:, pos: p, text: b"data-")
+	var i: u32=0
+	while i<s.len:
+		if p<0: return -1
+		let scalar=base_scalar(s:, at: i)
+		let x=as_u32(scalar)
+		if x==60:
+			p=web_expressions_put(edit dst:, pos: p, text: b"\\u003c")
+		else if x==62 and i>=2 and s.eq_at(i-2,b"--"):
+			p=web_expressions_put(edit dst:, pos: p, text: b"\\u003e")
+		else if x==8232:
+			p=web_expressions_put(edit dst:, pos: p, text: b"\\u2028")
+		else if x==8233:
+			p=web_expressions_put(edit dst:, pos: p, text: b"\\u2029")
+		else:
+			p=base_escape(edit dst:, at: as_u32(p), x:)
+		i=as_u32(scalar>>32)
+	return web_expressions_put(edit dst:, pos: p, text: b"\"")
+
+@export_abi
+pub fn web_dataset_definitions(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let pos=web_expressions_put(edit dst:, pos: 0, text: b"const $dataLimit=67108864;")
+	return web_expressions_put(edit dst:, pos:, text: WEB_EXPRESSIONS_DATA)
+
+// Input triples are key, kind and payload. 0 scalar text, 1 omitted,
+// 2 runtime JS, 3 invalid scalar, 4 nonliteral key. A paint property
+// needs admission and rule publication by the projection owner first.
+@export_abi
+pub fn web_dataset_emit(native: bool, fields: Slice[u8], edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=web_expressions_valid(fields)
+	if n<0: return n
+	if n%3!=0: return -3
+	if meta.len<2: return -1
+	let count=as_u32(n)/3
+	var checked=false
+	for i in 0..<count:
+		let mode=web_expressions_span(data: fields, index: i*3+1)
+		if mode.count!=1: return -3
+		let t=fields[mode.start]
+		if t<48 or t>52: return -3
+		if t==50: checked=true
+	var p: i64=0
+	if checked and not native:
+		p=web_expressions_put(edit dst:, pos: p, text: b"$dataObject({")
+	else:
+		p=web_expressions_put(edit dst:, pos: p, text: b"({")
+	var emitted: u32=0
+	var helper: u32=0
+	for i in 0..<count:
+		let key=web_expressions_span(data: fields, index: i*3)
+		let mode=web_expressions_span(data: fields, index: i*3+1)
+		let value=web_expressions_span(data: fields, index: i*3+2)
+		let name=fields.tail(key.start).take(key.count)
+		let text=fields.tail(value.start).take(value.count)
+		let t=fields[mode.start]
+		meta[1]=i
+		if t==52: return -6
+		if not native:
+			let kind=web_dataset_word(name)
+			if kind==3: return -7
+			if kind==4: return -8
+			if kind==1: continue
+		if t==49: continue
+		if t==51: return -5
+		if t==48:
+			for j in 0..<text.len:
+				if text[j]==0: return -5
+		if emitted>0: p=web_expressions_put(edit dst:, pos: p, text: b",")
+		emitted+=1
+		if native and t==50: p=web_expressions_put(edit dst:, pos: p, text: b"...((v)=>v===null?{}:{")
+		p=web_expressions_quote(edit dst:, pos: p, data: not native, s: name)
+		if t==50:
+			helper=65536
+			if native:
+				p=web_expressions_put(edit dst:, pos: p, text: b":v})($dataValue(")
+			else:
+				p=web_expressions_put(edit dst:, pos: p, text: b":$dataValue(")
+			p=web_expressions_quote(edit dst:, pos: p, data: not native, s: name)
+			p=web_expressions_put(edit dst:, pos: p, text: b",")
+			p=web_expressions_put(edit dst:, pos: p, text:)
+			p=web_expressions_put(edit dst:, pos: p, text: b")")
+			if native: p=web_expressions_put(edit dst:, pos: p, text: b")")
+		else:
+			p=web_expressions_put(edit dst:, pos: p, text: b":")
+			p=web_expressions_quote(edit dst:, pos: p, data: false, s: text)
+		if p<0: return -1
+	meta[0]=helper
+	meta[1]=emitted
+	return web_expressions_put(edit dst:, pos: p, text: b"})")
+
+@export_abi
+pub fn web_dataset_runtime(op, id: u32) -> bool:
+	if op==6 or (op>=8 and op<=11) or op==47: return true
+	if op==43 or op==44 or op==45 or (op>=50 and op<=53) or (op>=56 and op<=60): return true
+	if op!=33: return false
+	return id==0 or id==31 or id==32 or id==42 or id==43 or id==44 or id==59 or id==60
+
+@export_abi
+pub fn web_dataset_guarded(resources: u32, router, reads: bool) -> bool:
+	return resources!=0 and not router and reads
+
+@export_abi
+pub fn web_dataset_project(is_field: bool, index: u32, known: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not is_field or index>=known.len: return -4
+	for i in 0..<known.len:
+		if i!=index and known[i]==0: return -5
+	return as_i64(index)
+
+@export_abi
+pub fn web_dataset_error(native: bool, reason: i64, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len): return -2
+	if reason==-6:
+		if native: return web_expressions_put(edit dst:, pos: 0, text: b"native view prop needs a literal name")
+		return web_expressions_put(edit dst:, pos: 0, text: b"dataset needs a declared data word")
+	var p: i64=0
+	if native:
+		p=web_expressions_put(edit dst:, pos: p, text: b"native view prop `")
+		p=web_expressions_put(edit dst:, pos: p, text: name)
+		p=web_expressions_put(edit dst:, pos: p, text: b"`")
+	else:
+		p=web_expressions_put(edit dst:, pos: p, text: b"data-")
+		p=web_expressions_put(edit dst:, pos: p, text: name)
+	if reason==-5: return web_expressions_put(edit dst:, pos: p, text: b" needs text, a number or a boolean without NUL")
+	if reason==-7: return web_expressions_put(edit dst:, pos: p, text: b" needs lowercase words separated by hyphens")
+	if reason==-8: return web_expressions_put(edit dst:, pos: p, text: b" is reserved by the web host; choose another data word")
+	return -3

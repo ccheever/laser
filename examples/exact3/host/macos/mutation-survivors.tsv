@@ -10,7 +10,6 @@ weights.lsrk	8	false to true	Zero extension of u32 cannot set the i64 sign bit. 
 bytes.lsrk	17	< to <=	At end the next iteration immediately rejects fewer than four remaining bytes. Both paths return false.
 bytes.lsrk	28	>= to >	At equality n is exactly the u32 size. Narrowing n returns the same value.
 manifest.lsrk	99	< to <=	Every successfully indexed object ends its linked list at the closing brace offset, strictly before s.len. Its final token is not a quote.
-build.lsrk	7	invalid scalar check to false	mac_swift_job validates the entire help string before calling mac_has_arg. Its private scan cannot receive malformed text.
 reader.lsrk	26	start 0 to 1	The first byte of the pinned CSP is d. The only matching directive starts after the default-src entry.
 reader.lsrk	27	pos<0 to false	The pinned CSP contains the script directive after default-src. The missing-directive branch is unreachable.
 reader.lsrk	27	< to <=	The pinned directive offset is strictly positive.
@@ -18,3 +17,5 @@ reader.lsrk	27	0xffffffffffffffff to 0xfffffffffffffffe	The error value is unrea
 reader.lsrk	27	0 to 1	The pinned directive offset is greater than one.
 documents.lsrk	17	>= to >	At offset zero the MIME header is empty and cannot match a supported header. Both variants fall through to the path check.
 documents.lsrk	24	>= to >	Only the five bytes app:/ can change branches. Both an empty tail and the original colon are rejected.
+package.lsrk	44	<= to <	At previous 10 both the guarded return and the next expression previous+1 yield 11.
+options.lsrk	135	bad event check to false	The workspace offset refers to an array validated by base_index. The array closes before EOF or an error token can occur. Invalid JSON is rejected before this projection.

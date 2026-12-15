@@ -1,3 +1,4 @@
+pub use exact_game_asset_bake::png::size;
 use crate as common;
 use crate::{hex, encode::{chunk, png, png_of_stream, zlib, Deflate, Png}};
 use exact_game_asset_bake::{png, Seed, Seeds};

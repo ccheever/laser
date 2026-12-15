@@ -1,0 +1,110 @@
+// Probe the widest intrinsic contribution without constructing any
+// fragments. Children return a width, a refusal or a cached leaf answer.
+// The caller resumes the parent with the same immutable style and table.
+fn fx_s_width_border(d: Slice[u32], i: u32, edge: i32, rows: Slice[u32]) -> LaResolvedLength:
+	facets fuel
+	let basis=LaOptionalUnit(present: false, raw: 0)
+	return fx_s_border(value: fx_length_value(d:, at: i), basis:, sizing: d[2], edge:, table: fx_table(d:, calc: rows), rows:)
+
+fn fx_s_complete_width(edit q: Slice[u32], v: i32) -> void:
+	let clamped=fx_smaller(a: v, b: as_i32(q[8]))
+	q[0]=1
+	q[1]=as_u32(fx_larger(a: clamped, b: as_i32(q[7])))
+
+fn fx_s_width_begin(d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets fuel
+	for j in 0..<12: q[j]=0
+	let rows=d.tail(103)
+	let basis=LaOptionalUnit(present: false, raw: 0)
+	let table=fx_table(d:, calc: rows)
+	let pad=la_resolve_nonneg_edges(values: fx_length_sides(d:, at: 24), basis:, table:, rows:)
+	if pad.diagnostic!=0: return
+	let both=lu_add(a: pad.values.left, b: pad.values.right)
+	let edges=lu_add(a: lu_add(a: both, b: as_i32(d[19])), b: as_i32(d[17]))
+	q[6]=as_u32(edges)
+	q[7]=q[6]
+	q[8]=as_u32(LU_MAX)
+	let low=fx_s_width_border(d:, i: 56, edge: edges, rows:)
+	if not low.ok: return
+	if low.value.present: q[7]=as_u32(low.value.raw)
+	let high=fx_s_width_border(d:, i: 72, edge: edges, rows:)
+	if not high.ok: return
+	if high.value.present: q[8]=as_u32(high.value.raw)
+	let fixed=fx_s_width_border(d:, i: 64, edge: edges, rows:)
+	if not fixed.ok: return
+	if fixed.value.present:
+		let _=fx_s_complete_width(edit q:, v: fixed.value.raw)
+		return
+	if d[100]==0:
+		if d[101]!=0:
+			q[0]=2
+		else:
+			let _=fx_s_complete_width(edit q:, v: edges)
+		return
+	if d[102]==0 or d[3]!=LA_DISPLAY_FLEX: return
+	if d[4]==LA_FLEX_DIRECTION_ROW:
+		let gap=fx_length(d:, at: 80, has: false, basis: 0, calc: rows)
+		if not gap.ok: return
+		q[9]=as_u32(fx_larger(a: 0, b: gap.value.raw))
+	q[0]=3
+
+fn fx_s_width_add(edit q: Slice[u32], width: u32, row: bool) -> void:
+	let margin=as_i64(as_i32(q[10]))+as_i64(as_i32(q[11]))
+	let outer=margin+as_i64(as_i32(width))
+	var acc=fx_s_long(d: q, i: 4)
+	if row:
+		if q[3]!=0: acc=acc+as_i64(q[9])
+		acc=acc+outer
+	else if outer>acc:
+		acc=outer
+	q[4]=as_u32(acc)
+	q[5]=as_u32(as_u64(acc)>>32)
+	q[3]=q[3]+1
+
+@export_abi
+fn fx_s_width(d, child: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc, fuel
+	requires d.len>=103 and child.len>=21 and q.len>=12
+	let phase=q[0]
+	if phase==0:
+		let _=fx_s_width_begin(d:, edit q:)
+		return
+	q[0]=0
+	let row=d[4]==LA_FLEX_DIRECTION_ROW
+	if phase==2 or phase==4:
+		if child[19]==0: return
+		if phase==2:
+			let w=lu_add(a: as_i32(child[20]), b: as_i32(q[6]))
+			let _=fx_s_complete_width(edit q:, v: w)
+			return
+		let _=fx_s_width_add(edit q:, width: child[20], row:)
+	else if child[0]!=LA_DISPLAY_NONE and child[1]!=LA_POSITION_ABSOLUTE:
+		if row and child[2]!=LA_LENGTH_VALUE_AUTO: return
+		let basis=LaOptionalUnit(present: false, raw: 0)
+		let rows=d.tail(103)
+		let m=la_resolve_signed_edges(values: fx_length_sides(d: child, at: 3), basis:, table: fx_table(d:, calc: rows), rows:)
+		if m.diagnostic!=0: return
+		q[10]=as_u32(m.values.left)
+		q[11]=as_u32(m.values.right)
+		q[0]=4
+		return
+	q[2]=q[2]+1
+	q[0]=3
+	if q[2]==d[100]:
+		let content=fx_unit(fx_s_long(d: q, i: 4))
+		let w=lu_add(a: content, b: as_i32(q[6]))
+		let _=fx_s_complete_width(edit q:, v: w)
+
+// Return 0 to skip, 1 to report a dependency and 2 to descend.
+@export_abi
+fn fx_s_percent(d: Slice[u32]) -> u32:
+	facets no_gc
+	requires d.len>=11
+	if d[0]==0 or d[1]==LA_DISPLAY_NONE: return 0
+	if d[2]!=0: return 1
+	let box=d[1]==LA_DISPLAY_BLOCK or d[1]==LA_DISPLAY_FLEX or d[1]==LA_DISPLAY_GRID or d[1]==LA_DISPLAY_GRID_LANES
+	let px=d[5]==LA_LENGTH_VALUE_PX and (d[6]==0x80000000 or d[6]<0x7f800000)
+	let bounded=d[7]!=LA_LENGTH_VALUE_KEYWORD and d[8]!=LA_LENGTH_VALUE_KEYWORD
+	if box and d[3]==LA_WRITING_MODE_HORIZONTAL_TB and d[4]==0 and px and bounded and d[9]==0: return 0
+	if d[10]==0: return 1
+	return 2

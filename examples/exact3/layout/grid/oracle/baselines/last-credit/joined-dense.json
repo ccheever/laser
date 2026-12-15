@@ -1,0 +1,24 @@
+{
+  "workload": "joined-dense",
+  "pairs": 15,
+  "k_change_percent": [
+    32.72,
+    42.01,
+    71.96
+  ],
+  "rust_control_change_percent": [
+    -15.39,
+    0.27,
+    6.94
+  ],
+  "rust_rss_bytes": [
+    5439488,
+    5586944,
+    5537792
+  ],
+  "k_rss_bytes": [
+    5718016,
+    5767168,
+    5668864
+  ]
+}

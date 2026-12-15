@@ -138,3 +138,84 @@ pub fn test_wb_next_body_is_not_a_label() -> bool:
 	var idx: FixedArray[u32,32]=fixed_new()
 	if wb_body(s: b"\x00\x02\x40\x0b", edit index: idx.as_mut_slice(), ends: 16, start: 0, stop: 3): return false
 	return idx[19]==0
+
+pub fn test_wb_control_bounds() -> bool:
+	facets fuel
+	var frames: Arena[WbFrame]=arena_new(0)
+	var stack: Arena[u64]=arena_new(0)
+	var m=wb_empty_machine()
+	var idx: FixedArray[u32,40]=fixed_new()
+	idx[29]=4
+	if not wb_push(edit stack:, edit m:, v: 0): return false
+	if not wb_control(s: b"\x40\x01\x01\x0b", index: idx.as_slice(), edit stack:, edit frames:, edit m:, op: 4): return false
+	if m.sp!=0 or m.pc!=4 or frames.len!=0: return false
+	m.pc=0
+	return not wb_control(s: b"", index: idx.as_slice(), edit stack:, edit frames:, edit m:, op: 12)
+
+pub fn test_wb_growth_and_constant() -> bool:
+	facets fuel
+	var frames: Arena[WbFrame]=arena_new(0)
+	var stack: Arena[u64]=arena_new(0)
+	var m=wb_empty_machine()
+	var idx: FixedArray[u32,16]=fixed_new()
+	var mem: FixedArray[u8,16]=fixed_new()
+	var state: FixedArray[u64,3]=fixed_new()
+	idx[1]=1
+	if not wb_push(edit stack:, edit m:, v: 1): return false
+	let s=b"\x40\x00\x43\x01\x02\x03\x04"
+	if not wb_instruction(s:, index: idx.as_slice(), edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit stack:, edit frames:, edit m:): return false
+	if m.pages!=1 or stack.at(0)!=0xffffffff: return false
+	if not wb_instruction(s:, index: idx.as_slice(), edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit stack:, edit frames:, edit m:): return false
+	return m.pc==s.len and stack.at(1)==0x04030201
+
+pub fn test_wb_exact_index_and_locals() -> bool:
+	facets fuel
+	var idx: FixedArray[u32,72]=fixed_new()
+	var msg: FixedArray[u8,16]=fixed_new()
+	let module=b"\x00asm\x01\x00\x00\x00\x05\x04\x01\x01\x00\x00"
+	if wb_compile(s: module, edit index: idx.as_mut_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if wb_body(s: b"\x00\x02\x7b\x0b\x0b", edit index: idx.as_mut_slice(), ends: 16, start: 0, stop: 5): return false
+	return wb_body(s: b"\x00\x20\x00\x0b", edit index: idx.as_mut_slice(), ends: 16, start: 0, stop: 4)
+
+pub fn test_wb_local_drop_and_branch() -> bool:
+	facets fuel
+	var frames: Arena[WbFrame]=arena_new(0)
+	var stack: Arena[u64]=arena_new(0)
+	var m=wb_empty_machine()
+	var idx: FixedArray[u32,40]=fixed_new()
+	var mem: FixedArray[u8,16]=fixed_new()
+	var state: FixedArray[u64,3]=fixed_new()
+	idx[29]=4
+	if not wb_push(edit stack:, edit m:, v: 1): return false
+	if not wb_control(s: b"\x40\x01\x01\x0b", index: idx.as_slice(), edit stack:, edit frames:, edit m:, op: 4): return false
+	if m.pc!=1 or frames.len!=1: return false
+	if not wb_push(edit stack:, edit m:, v: 1): return false
+	if wb_control(s: b"\x00\x02", index: idx.as_slice(), edit stack:, edit frames:, edit m:, op: 14): return false
+	m.pc=0
+	if not wb_push(edit stack:, edit m:, v: 7): return false
+	if not wb_push(edit stack:, edit m:, v: 9): return false
+	let s=b"\x22\x00\x1a"
+	if not wb_instruction(s:, index: idx.as_slice(), edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit stack:, edit frames:, edit m:): return false
+	if not wb_instruction(s:, index: idx.as_slice(), edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit stack:, edit frames:, edit m:): return false
+	return m.sp==1 and stack.at(0)==9
+
+pub fn test_wb_dynamic_replay() -> bool:
+	if wb_replay(expected: b"ab", got: b"ac")!=18: return false
+	if wb_replay(expected: b"a", got: b"")!=18: return false
+	if wb_replay(expected: b"", got: b"")!=0: return false
+	return wb_replay(expected: b"a\x00", got: b"a\x00")==0
+
+pub fn test_wb_retained_failure() -> bool:
+	let orphan=wb_step(mode: 1, completed: 6)
+	if wb_finish(orphan)!=6: return false
+	if wb_step(mode: orphan, completed: 0)!=1: return false
+	if wb_finish(wb_step(mode: 1, completed: 7))!=5: return false
+	return wb_finish(wb_step(mode: 2, completed: 6))==5
+
+pub fn test_wb_memory_capacity() -> bool:
+	var index: FixedArray[u32,16]=fixed_new()
+	index[1]=1024
+	if wb_capacity(index.as_slice())!=67108864: return false
+	if wb_capacity(index.as_slice().take(15))!=0: return false
+	index[1]=1025
+	return wb_capacity(index.as_slice())==0

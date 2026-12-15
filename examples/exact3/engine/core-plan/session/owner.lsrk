@@ -1,6 +1,5 @@
 owner CpSession:
-	s: CpSessionMeta=CpSessionMeta(ready: false, mounted: false, clock: 0, sampling: false, sample: 0, has_change: false, change: 0, validate_dialogs: false, did_reset: false, frame_end: 0, journal_end: 0, modal_end: 0)
-	anchors: Arena[CpSessionAnchor]=arena_new(0)
+	s: CpSessionMeta=CpSessionMeta(ready: false, mounted: false, clock: 0, sampling: false, sample: 0, has_change: false, change: 0, validate_dialogs: false, did_reset: false, frame_end: 0, journal_end: 0, modal_end: 0, anchor_end: 0)
 	rows: Arena[u64]=arena_new(0)
 	drained: Arena[u64]=arena_new(0)
 	walk: Arena[u64]=arena_new(0)
@@ -8,4 +7,4 @@ owner CpSession:
 
 	fn send(op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
 		facets no_gc, fuel
-		return cp_session_send(edit s:, edit anchors:, edit rows:, edit drained:, edit roots:, edit walk:, op:, key:, args:, edit msg:)
+		return cp_session_send(edit s:, edit rows:, edit drained:, edit roots:, edit walk:, op:, key:, args:, edit msg:)
