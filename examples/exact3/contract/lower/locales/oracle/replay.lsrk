@@ -1,0 +1,15 @@
+fn cl_locales_test_margin(literal: bool, s: Slice[u8], status: u32, expected, id, msg: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,80]=fixed_new()
+  if cl_intersect_margin(literal:, s:, edit dst: dst.as_mut_slice().take_mut(s.len))!=status: return false
+  if status==1:
+    return cl_same(a: CL_INTERSECT_ID, b: id) and cl_same(a: CL_INTERSECT_MSG, b: msg)
+  return cl_same(a: dst.as_slice().take(s.len), b: expected)
+
+pub fn test_cl_locales_margin_refusal() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,2]=fixed_new()
+  dst[0]=23
+  if cl_intersect_margin(literal: true, s: b"0px", edit dst: dst.as_mut_slice())!=2: return false
+  if cl_intersect_margin(literal: true, s: b"\xff", edit dst: dst.as_mut_slice())!=5: return false
+  return dst[0]==23
