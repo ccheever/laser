@@ -16,7 +16,7 @@ def install():
     }''')
     f = (reference/"failure.rs").read_text()
     f=f.replace("ids, Applicability, Class, Diagnostic, Fix, Id, Severity","Class, Diagnostic, Id, Severity").replace("use std::fmt;","use std::fmt;\n#[cfg(test)] use exact_diag::ids;")
-    (src/"failure.rs").write_text(f[:f.index("impl Failure {")] + (base/"failure.rs").read_text() + f[f.rindex("#[cfg(test)]"):])
+    (src/"failure.rs").write_text(f[:f.index("impl Failure {")] + (base/"fields.rs").read_text() + (base/"failure.rs").read_text() + f[f.rindex("#[cfg(test)]"):])
     lib = (reference/"lib.rs").read_text()
     lib=lib.replace("use sha2::{Digest, Sha256};","").replace("use exact_diag::ids;","")
     shared = lib[lib.index("pub const SUITE:"):lib.index("/// Failed qualification")]

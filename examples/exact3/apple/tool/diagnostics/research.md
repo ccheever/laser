@@ -166,3 +166,23 @@ with “K line 3029: mixed indentation. Use one tab or two spaces per level
 throughout the file” inside base_rotr32. With only the scratch indentation
 rewrite in NOTES.md, the graph and unchanged shared types built with
 3,485 approved and 1,735 residual sites. No lead or vendor file was edited.
+
+## Typed failure follow-up
+
+The previous boundary accepted preformatted compiler errors and round
+tripped public diagnostic records through serde. The new runtime path
+takes raw fields and coordinate rows. K selects the active payload,
+renders both compiler formats, chooses command findings and their class,
+titles, repair, document anchor and separators, and publishes spans
+only after all fields fit. Existing lists of rich diagnostic records
+remain opaque on transfer. The binding reconstitutes the Rust public
+types. It has no serde calls. The local compile.lsrk implements the
+contract error and related location format, including Span. No provider
+for those two full renderings was present in the contract CLI port.
+
+An initial compiler error case failed 290/291. Rust uses uppercase hex
+for invalid path bytes and lowercase for Unicode scalar escapes. The
+fix passed 293/293 including invalid display and debug paths, primary
+and related ranges and the field bounds probes. The optimized generator
+matched both Rust renderings on one million inputs each. Each new file
+refused 12/12 sampled changes. The two original failure tests passed.

@@ -53,6 +53,11 @@ def negative(source,tests,native):
         "cleanup":("op=9\n","op=8\n"),
         "artifact":("dg_revision(bytes: data","dg_revision(bytes: path"),
         "publication":("simulator test exited","child exited"),
+        "compiler_debug":("CompileError { pass: ","CompileError { id: "),
+        "compiler_warning":('s: b" warning"','s: b" notice"'),
+        "catalog_title":("An Apple qualification check failed","An Apple qualification check ran"),
+        "list_column":("x: rows[i+2]","x: rows[i+1]"),
+        "variable_root":("path.eq_at(0,root)","true"),
         "output":("if b[t[i]]==34:","if b[t[i]]!=34:"),
     }
     counts={}
@@ -81,7 +86,8 @@ def survey():
     filename=work/("survey-"+identity.hexdigest()+".json")
     if filename.is_file():
         result=json.loads(filename.read_text())
-        if all(n==12 for n in result.values()) and len(result)==8:
+        files={f for f in Path("order").read_text().splitlines() if not f.startswith("vendor/") and f!="unicode.lsrk"}
+        if all(n==12 for n in result.values()) and set(result)==files:
             print("Identical survey input",identity.hexdigest(),flush=True)
             return result
     subprocess.run([sys.executable,"-B","oracle/mutate.py"],check=True)

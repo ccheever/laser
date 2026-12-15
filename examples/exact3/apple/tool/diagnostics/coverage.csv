@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/failure.rs,169,src,partial,2,class.lsrk failure.lsrk host.lsrk api.lsrk,K classifies and writes refusal records and display text. Rust retains public constants and typed storage. CompileError formatting comes from contract.
-apple/tool/src/failure_tests.rs,87,test,replayed,2,class.lsrk failure.lsrk host.lsrk api.lsrk,Both unmodified cases exercise K including display and exit ranks. The publication owner supplies resident refusals.
+apple/tool/src/failure.rs,169,src,complete,2,class.lsrk failure.lsrk host.lsrk payload.lsrk compile.lsrk api.lsrk,K owns checked payloads and display and command findings including both compiler formats. Adapter projects public enum and field loans without serde.
+apple/tool/src/failure_tests.rs,87,test,replayed,2,class.lsrk failure.lsrk host.lsrk payload.lsrk compile.lsrk api.lsrk,Both unmodified cases exercise K including display and exit ranks. The publication owner supplies resident refusals.
 apple/tool/src/lib.rs,299,src,partial,2,outcome.lsrk process.lsrk requests.lsrk host.lsrk api.lsrk,K drives process limits and qualification transitions plus receipt and artifact writers. Rust retains serde conversions and child and OS resources.
 apple/tool/src/lib_tests.rs,256,test,untouched,0,,All seven native cases passed. The six label fixtures in one case call selection and stamp directly without a K style refusal provider.
 apple/tool/src/main.rs,282,src,partial,2,command.lsrk unicode.lsrk requests.lsrk host.lsrk api.lsrk,K selects commands and child jobs and formats results. Rust runs children and retains host status and output effects.

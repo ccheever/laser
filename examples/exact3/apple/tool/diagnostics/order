@@ -15,3 +15,5 @@ process.lsrk
 requests.lsrk
 host.lsrk
 api.lsrk
+compile.lsrk
+payload.lsrk

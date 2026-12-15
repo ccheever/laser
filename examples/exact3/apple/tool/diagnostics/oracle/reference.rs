@@ -3,6 +3,7 @@ use exact_diag::{ids, Class};
 use serde_json::json;
 
 fn main() {
+    typed_vectors();
     failure_vectors();
     outcome_vectors();
     command_vectors();
@@ -449,4 +450,159 @@ fn request_vectors() {
         (evidence, Vec::<String>::new()),
         (o.result, o.text, o.findings, o.next, o.artifacts),
     );
+}
+
+mod typed {
+    include!("diagnostic_fields.inc");
+}
+
+fn typed_vectors() {
+    use exact_apple_tool::failure::{check_failed, CHECK_FAILED, ENVIRONMENT};
+    use exact_diag::{Diagnostic, Range};
+    use std::{ffi::OsString, os::unix::ffi::OsStringExt, path::PathBuf};
+    let mut e = contract::compile("not a component").unwrap_err();
+    let mut rows = vec![e.clone()];
+    e.pass = "warning";
+    e.id = "typed·refusal".into();
+    e.message = "quoted \"\t\0\\\n\u{301}\u{7f}終".into();
+    e.span.line = 0;
+    e.span.col = u32::MAX;
+    e.file =
+        Some(PathBuf::from(OsString::from_vec(b"/x/\xff/\xc3\xa9".to_vec())).into_boxed_path());
+    e.related = vec![
+        contract::RelatedLocation {
+            span: e.span,
+            file: None,
+            note: "source\n\u{200b}".into(),
+        },
+        contract::RelatedLocation {
+            span: e.span,
+            file: Some("é/path".into()),
+            note: "duplicate".into(),
+        },
+    ]
+    .into_boxed_slice();
+    rows.push(e);
+    let argv = vec![String::from("run")];
+    let emit = |tag: u32, id: &str, rank: u32, level: u32, m: &str, d: Diagnostic, title: &str| {
+        println!(
+            "{}",
+            json!([
+                "packet",
+                tag,
+                id,
+                rank,
+                level,
+                m,
+                [d.id, d.message, d.lost, d.fixes[0].title, d.doc, title],
+                d.class as u32 + 1,
+                d.severity as u32
+            ])
+        );
+    };
+    for e in rows {
+        let (s, w) = typed::compile_fields(&e);
+        for debug in [true, false] {
+            let msg = if debug {
+                format!("{e:?}")
+            } else {
+                e.to_string()
+            };
+            println!("{}", json!(["compile", s, w, debug, msg]));
+            let (tag, f, title) = if debug {
+                (5, Failure::Compile(Box::new(e.clone())), "")
+            } else {
+                (
+                    7,
+                    Failure::compilation_refusals(vec![e.clone()], &["run"]),
+                    CHECK_FAILED.title,
+                )
+            };
+            emit(
+                tag,
+                "",
+                0,
+                0,
+                &msg,
+                f.outcome_of(argv.clone()).findings.remove(0),
+                title,
+            );
+        }
+    }
+    for msg in ["", "a\n\"β"] {
+        let mut id = ids::CLI_UNKNOWN_FLAG;
+        for class in [
+            Class::Finding,
+            Class::Usage,
+            Class::Environment,
+            Class::Internal,
+        ] {
+            id.class = class;
+            for severity in [exact_diag::Severity::Error, exact_diag::Severity::Warning] {
+                id.severity = severity;
+                emit(
+                    0,
+                    id.name,
+                    class as u32 + 1,
+                    severity as u32,
+                    msg,
+                    Failure::usage(id, msg)
+                        .outcome_of(argv.clone())
+                        .findings
+                        .remove(0),
+                    "",
+                );
+            }
+        }
+        emit(
+            1,
+            "",
+            0,
+            0,
+            msg,
+            Failure::environment(msg)
+                .outcome_of(argv.clone())
+                .findings
+                .remove(0),
+            ENVIRONMENT.title,
+        );
+        emit(
+            4,
+            "",
+            0,
+            0,
+            msg,
+            Failure::from(msg)
+                .outcome_of(argv.clone())
+                .findings
+                .remove(0),
+            "",
+        );
+        let one = check_failed(msg, &["run"]);
+        emit(6, "", 0, 0, msg, one.clone(), CHECK_FAILED.title);
+        let ranged = one.clone().range(Range::in_text("🎲", "x\n2", 2, 3));
+        for ds in [
+            vec![],
+            vec![one.clone()],
+            vec![ranged.clone(), one.clone(), ranged.clone()],
+        ] {
+            let (s, w) = typed::list_fields(&ds);
+            for (tag, f) in [
+                (2, Failure::Findings(ds.clone())),
+                (3, Failure::Admission(ds.clone())),
+            ] {
+                println!(
+                    "{}",
+                    json!([
+                        "list",
+                        tag,
+                        s,
+                        w,
+                        f.to_string(),
+                        f.outcome_of(argv.clone()).findings.len()
+                    ])
+                );
+            }
+        }
+    }
 }

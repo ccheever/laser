@@ -1,3 +1,4 @@
+from typed import typed_case
 from continuations import probes
 from join import joined
 import verify
@@ -41,6 +42,7 @@ def workspace():
     examples.mkdir(exist_ok=True)
     from inputs import commands
     (examples/"diagnostic_args.json").write_text(json.dumps(commands(src)))
+    shutil.copyfile("oracle/adapter/fields.rs", examples/"diagnostic_fields.inc")
     shutil.copyfile("oracle/reference.rs", examples/"diagnostic_reference.rs")
 
 def literal(s):
@@ -92,7 +94,7 @@ def replay(rows):
 \treturn n=={len(path)} and d.as_slice().eq_at(0,{literal(path)}) and hash.as_slice().eq_at(0,{literal(expected["revision"])})
 """
         else:
-            raise ValueError(name)
+            body += typed_case(row,literal,binary)
         tests.append(body)
     return "\n".join(tests)
 
@@ -155,7 +157,7 @@ def main():
     run(unicode_cmd,Path.cwd())
     assert run([str(work/"unicode")])==Path("unicode.lsrk").read_text()
     generated = json.loads(run([optimized("generated")],tree))
-    assert generated==dict(app=1000000,command=1000000,lossy=1000000)
+    assert all(generated[key]>=1000000 for key in ("app","command","lossy","compile_display","compile_debug"))
     print(generated,flush=True)
     portable = verify.wasm(source,tests,count,run,native)
     ratchet = "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"

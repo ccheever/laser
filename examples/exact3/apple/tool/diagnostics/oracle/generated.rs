@@ -32,7 +32,15 @@ fn compare(mode: u32, bytes: &[u8], expected: &[u8]) {
         String::from_utf8_lossy(expected)
     );
 }
+#[allow(dead_code)]
+mod typed {
+    include!("diagnostic_fields.inc");
+}
 fn main() {
+    use std::{ffi::OsString, os::unix::ffi::OsStringExt, path::PathBuf};
+    let mut e = contract::compile("broken").unwrap_err();
+    let mut compiled = 0u64;
+
     let mut state = 904189u32;
     let mut next = || {
         state = state.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -121,7 +129,33 @@ fn main() {
             String::from_utf8_lossy(raw).as_bytes(),
             "{raw:?}"
         );
+        e.pass = if i % 3 == 0 { "warning" } else { "syntax" };
+        e.span.line = i;
+        e.span.col = next();
+        e.message = s;
+        e.file = match i % 4 {
+            0 => None,
+            1 => Some(PathBuf::from(&e.message).into_boxed_path()),
+            _ => Some(PathBuf::from(OsString::from_vec(raw.to_vec())).into_boxed_path()),
+        };
+        let (bytes, words) = typed::compile_fields(&e);
+        for debug in [false, true] {
+            let expected = if debug {
+                format!("{e:?}")
+            } else {
+                e.to_string()
+            };
+            let mut dst = vec![0; expected.len()];
+            let n = ffi::at_compile_format(&bytes, &words, debug, &mut dst).unwrap();
+            assert_eq!(
+                dst.get(..n as usize),
+                Some(expected.as_bytes()),
+                "case {i} debug {debug} {bytes:?} {words:?} got {:?}, want {expected:?}",
+                String::from_utf8_lossy(&dst)
+            );
+        }
+        compiled += 1;
         count += 1;
     }
-    println!("{{\"app\":{count},\"command\":{count},\"lossy\":{count}}}");
+    println!("{{\"app\":{count},\"command\":{count},\"lossy\":{count},\"compile_display\":{compiled},\"compile_debug\":{compiled}}}");
 }

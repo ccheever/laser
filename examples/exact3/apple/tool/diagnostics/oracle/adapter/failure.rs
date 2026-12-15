@@ -1,10 +1,82 @@
-use crate::diag_call;
-use serde_json::to_vec;
+use crate::diag_k;
+use exact_diag::{Action, Applicability, Fix};
+
 fn capture(tag: u32, text: String) -> String {
     let mut v = vec![0; text.len()];
-    let n = crate::diag_k::at_failure_new(tag, text.as_bytes(), &mut v).unwrap();
+    let n = diag_k::at_failure_new(tag, text.as_bytes(), &mut v).unwrap();
     assert_eq!(n as usize, text.len());
     String::from_utf8(v).unwrap()
+}
+fn written(mut size: usize, mut call: impl FnMut(&mut [u8]) -> u32) -> String {
+    loop {
+        let mut v = vec![0; size];
+        let n = call(&mut v);
+        if n != u32::MAX {
+            assert!(n as usize <= size);
+            v.truncate(n as usize);
+            return String::from_utf8(v).unwrap();
+        }
+        size = size.checked_mul(2).unwrap();
+    }
+}
+fn compiler(e: &contract::CompileError, debug: bool) -> String {
+    let (bytes, words) = compile_fields(e);
+    written(256 + bytes.len(), |d| {
+        diag_k::at_compile_format(&bytes, &words, debug, d).unwrap()
+    })
+}
+fn from_rank(rank: u32) -> Class {
+    match rank {
+        1 => Class::Finding,
+        2 => Class::Usage,
+        3 => Class::Environment,
+        4 => Class::Internal,
+        _ => panic!("invalid K rank"),
+    }
+}
+fn packet(tag: u32, id: Option<Id>, text: &str, argv: Vec<String>) -> Diagnostic {
+    let (name, rank, level) = match id {
+        None => ("", 0, 0),
+        Some(id) => (id.name, id.class as u32 + 1, id.severity as u32),
+    };
+    let mut fields = [0; 8];
+    let all = written(256 + text.len() + name.len() * 2, |d| {
+        diag_k::at_failure_packet(
+            tag,
+            name.as_bytes(),
+            text.as_bytes(),
+            rank,
+            level,
+            &mut fields,
+            d,
+        )
+        .unwrap()
+    });
+    assert!(!all.is_empty());
+    let part = |i: usize| all[fields[i] as usize..fields[i + 1] as usize].to_owned();
+    Diagnostic {
+        id: all[..fields[0] as usize].to_owned(),
+        class: from_rank(fields[6]),
+        severity: match fields[7] {
+            0 => Severity::Error,
+            1 => Severity::Warning,
+            _ => unreachable!(),
+        },
+        message: part(0),
+        range: None,
+        lost: Some(part(1)),
+        expected: None,
+        actual: None,
+        related: vec![],
+        host_fact: None,
+        fixes: vec![Fix {
+            title: part(2),
+            applicability: Applicability::None,
+            action: Action::Command { argv },
+        }],
+        doc: part(3),
+        consequences: vec![],
+    }
 }
 impl Failure {
     pub fn usage(id: Id, m: impl Into<String>) -> Self {
@@ -17,8 +89,19 @@ impl Failure {
         Self::Findings(vec![check_failed(m, argv)])
     }
     pub fn compilation_refusals(errors: Vec<contract::CompileError>, argv: &[&str]) -> Self {
-        let errors: Vec<_> = errors.iter().map(ToString::to_string).collect();
-        Self::Admission(diag_call(7, to_vec(&(errors, argv)).unwrap()))
+        Self::Admission(
+            errors
+                .iter()
+                .map(|e| {
+                    packet(
+                        7,
+                        None,
+                        &compiler(e, false),
+                        argv.iter().map(|a| a.to_string()).collect(),
+                    )
+                })
+                .collect(),
+        )
     }
     fn tag(&self) -> u32 {
         match self {
@@ -30,37 +113,49 @@ impl Failure {
             Self::Compile(_) => 5,
         }
     }
-    fn project(&self, argv: &[String]) -> Vec<u8> {
-        match self {
-            Self::Usage(id, m) => to_vec(&(m, argv, id.name, id.class, id.severity)),
-            Self::Environment(m) | Self::Internal(m) => to_vec(&(m, argv)),
-            Self::Findings(ds) | Self::Admission(ds) => to_vec(&(ds, argv)),
-            Self::Compile(e) => to_vec(&(format!("{e:?}"), argv)),
-        }
-        .unwrap()
-    }
     pub fn class(&self) -> Class {
-        match crate::diag_k::at_failure_class(self.tag()).unwrap() {
-            1 => Class::Finding,
-            2 => Class::Usage,
-            3 => Class::Environment,
-            4 => Class::Internal,
-            _ => panic!("invalid K class"),
-        }
+        from_rank(diag_k::at_failure_class(self.tag()).unwrap())
     }
     pub fn outcome(self) -> Outcome {
         self.outcome_of(std::env::args().collect())
     }
     pub fn outcome_of(self, argv: Vec<String>) -> Outcome {
-        Outcome::refused(diag_call(self.tag(), self.project(&argv)))
+        let tag = self.tag();
+        Outcome::refused(match self {
+            Self::Findings(ds) | Self::Admission(ds) => {
+                let (b, r) = list_fields(&ds);
+                let count = diag_k::at_failure_list(tag, &b, &r, false, &mut []).unwrap();
+                assert_eq!(count as usize, ds.len());
+                ds
+            }
+            Self::Usage(id, m) => vec![packet(tag, Some(id), &m, argv)],
+            Self::Environment(m) | Self::Internal(m) => vec![packet(tag, None, &m, argv)],
+            Self::Compile(e) => vec![packet(tag, None, &compiler(&e, true), argv)],
+        })
     }
 }
 pub fn check_failed(m: impl Into<String>, argv: &[&str]) -> Diagnostic {
-    diag_call(6, to_vec(&(m.into(), argv)).unwrap())
+    packet(
+        6,
+        None,
+        &m.into(),
+        argv.iter().map(|a| a.to_string()).collect(),
+    )
 }
 impl fmt::Display for Failure {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&diag_call::<String>(10 + self.tag(), self.project(&[])))
+        let tag = self.tag();
+        let text = match self {
+            Self::Findings(ds) | Self::Admission(ds) => {
+                let (b, r) = list_fields(ds);
+                written(b.len() + 64, |d| {
+                    diag_k::at_failure_list(tag, &b, &r, true, d).unwrap()
+                })
+            }
+            Self::Compile(e) => packet(tag, None, &compiler(e, true), vec![]).message,
+            Self::Usage(_, m) | Self::Environment(m) | Self::Internal(m) => capture(tag, m.clone()),
+        };
+        f.write_str(&text)
     }
 }
 impl From<String> for Failure {
