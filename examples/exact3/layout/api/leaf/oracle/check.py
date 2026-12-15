@@ -6,7 +6,6 @@ from pathlib import Path
 import platform
 import re
 import statistics
-import struct
 import subprocess
 import sys
 
@@ -16,23 +15,24 @@ from run import LASER, RUST, API, SOURCES, rust, run, verify, build
 from harvest import harvest
 from integrate import integrated, OUT
 from leaf_mutations import mutate
+from fault import join, encode
 
 os.environ["TMPDIR"] = str(OUT)
 os.chdir(HERE)
-PIN = Path(os.environ["KPORT"]) / "compiler-pin" if "KPORT" in os.environ else API / "oracle/compiler-pin"
 TARGETS = ("native64", "wasm32")
 
 
-def join():
-    paths = [API / p for p in SOURCES]
-    for group in ["lengths", "tree", "graph", "leaf"]:
-        base = API / group
-        paths.extend(base / p for p in (base / "SOURCES").read_text().splitlines() if p)
-    paths.extend([HERE / "oracle/transport.lsrk", HERE / "oracle/wire.lsrk"])
-    src = "\n".join(p.read_text() for p in paths)
-    names = re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) (\w+)", src, re.M)
-    assert len(set(names)) == len(names), "duplicate joined symbol"
-    return src
+def compiler_commit():
+    # Laser has no --version subcommand. Query the checkout that supplied
+    # the executable. A relocated binary needs its build revision supplied.
+    import shutil
+    binary = Path(shutil.which(LASER)).resolve()
+    git = subprocess.run(["git", "-C", binary.parent, "rev-parse", "HEAD"],
+                         text=True, capture_output=True)
+    revision = git.stdout.strip() if not git.returncode else os.environ.get("LASER_COMMIT", "")
+    if not re.fullmatch("[0-9a-f]{40}", revision):
+        raise RuntimeError("supply LASER_COMMIT for a standalone Laser binary")
+    return revision
 
 
 def library(src):
@@ -55,14 +55,6 @@ def vectors():
     run("rustc", *rust(), HERE / "oracle/vectors.rs", "-o", OUT / "vectors", cwd=RUST)
     return [list(map(json.loads, line.split("\t")))
             for line in run(OUT / "vectors", capture=True).splitlines()]
-
-
-def encode(rows):
-    b = bytearray()
-    for w, d in rows:
-        assert len(w) <= 128 and len(d) <= 32
-        b.extend(struct.pack(f"<BB{len(w)+len(d)}Q", len(w), len(d), *w, *d))
-    return b
 
 
 def replay(src, rows):
@@ -102,7 +94,13 @@ def differential(src):
     matched = int(run("node", script, wasm, cases, capture=True))
     assert matched == len(rows)
     print("wasm32 matched", matched, "vectors")
-    refused = mutate(test_src, OUT, cases, script)
+    compact = join(API, SOURCES, HERE, compact=True)
+    module = OUT / "control.lsrk"
+    module.write_text(compact)
+    control = OUT / "control.wasm"
+    build(module, "wasm32", ["-o", control])
+    assert int(run("node", script, control, cases, capture=True)) == len(rows)
+    refused = mutate(compact, OUT, cases, script)
     return dict(commands=[
         "cargo build --offline --locked --release -p exact-layout",
         "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=<rlib> oracle/vectors.rs -o vectors",
@@ -122,7 +120,16 @@ def bench():
         OUT / "leaf.rs", f"-Lnative={OUT}", "-lstatic=leaf", "-o", lib, cwd=RUST)
     run("rustc", *rust(), "-Clto=thin", "--extern", f"leaf_k={lib}", HERE / "oracle/bench.rs",
         "-o", OUT / "bench", cwd=RUST)
-    data = run("/usr/bin/time", "-f", "%M", "-o", OUT / "rss", OUT / "bench", capture=True)
+    with (OUT / "bench.txt").open("w+") as stream:
+        exe = str(OUT / "bench")
+        pid = os.posix_spawn(exe, [exe], os.environ,
+                             file_actions=[(os.POSIX_SPAWN_DUP2, stream.fileno(), 1)])
+        _, status, usage = os.wait4(pid, 0)
+        if status:
+            raise RuntimeError(f"benchmark failed with wait status {status}")
+        stream.seek(0)
+        data = stream.read()
+    kib = usage.ru_maxrss // (1024 if sys.platform == "darwin" else 1)
     print("constrained_metrics 100000 calls, pair 0 warmup")
     print("pair rust_ns k_ns checksum")
     print(data)
@@ -130,16 +137,16 @@ def bench():
     result = dict(name="constrained_metrics", calls=100000, warmup_pairs=1,
                   columns=["pair", "rust_ns", "k_ns", "checksum"], samples=samples,
                   median_ns=[statistics.median(s[j] for s in samples[1:]) for j in (1, 2)],
-                  combined_peak_rss_kib=int((OUT / "rss").read_text()),
+                  combined_peak_rss_kib=kib,
                   input_words=14, output_words=11)
     print(result["median_ns"], "combined peak KiB", result["combined_peak_rss_kib"])
-    Path("bench.json").write_text(json.dumps(result, indent=2)+"\n")
+    (OUT / "bench.json").write_text(json.dumps(result, indent=2)+"\n")
 
 
 def main():
     mode = sys.argv[1:]
     assert mode in ([], ["build"], ["bench"])
-    src = join()
+    src = join(API, SOURCES, HERE)
     checks = library(src)
     if mode == ["build"]:
         return
@@ -148,10 +155,10 @@ def main():
     proof = differential(src)
     suites = integrated()
     evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-                    laser=PIN.read_text().strip(), host=platform.platform(),
+                    laser=compiler_commit(), host=platform.platform(),
                     rustc=run("rustc", "--version", capture=True, cwd=RUST).strip(),
                     rung1=checks, rung2=proof, rung3=dict(suites=suites, adapter="oracle/integrate.py"))
-    Path("evidence.json").write_text(json.dumps(evidence, indent=2)+"\n")
+    (OUT / "evidence.json").write_text(json.dumps(evidence, indent=2)+"\n")
 
 
 if __name__ == "__main__":
