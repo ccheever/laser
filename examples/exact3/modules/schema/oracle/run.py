@@ -6,6 +6,7 @@ from selection import select
 root = Path.cwd()
 lane = Path(os.environ['LANE_ROOT'])
 kport = Path(os.environ['KPORT'])
+rust_tree = Path(os.environ.get('RUST_TREE',lane/'rust'))
 laser = os.environ['LASER']
 scratch = lane / 'scratch'
 work = scratch / 'workspace'
@@ -13,20 +14,17 @@ d = scratch / 'schema'
 d.mkdir(exist_ok=True)
 tools = scratch / 'bin'
 tools.mkdir(exist_ok=True)
-if not (tools / 'ar').exists():
-    (tools / 'ar').symlink_to(shutil.which('llvm-ar'))
-os.environ['PATH'] = f'{tools}:' + os.environ['PATH']
 if not work.exists():
-    shutil.copytree(lane/'rust', work, symlinks=True)
+    shutil.copytree(rust_tree, work, symlinks=True)
 crate = work / 'modules/schema'
 src = crate / 'src'
-orig = lane / 'rust/modules/schema/src'
+orig = rust_tree / 'modules/schema/src'
 examples = crate / 'examples'
 examples.mkdir(exist_ok=True)
 evidence = root / 'evidence.json'
 report = dict(rust_pin=(kport/'exact3-pin').read_text().strip(),
               compiler_pin=(kport/'compiler-pin').read_text().strip(),
-              host=platform.platform(), machine=platform.machine())
+              host=platform.platform(), machine=platform.machine(), rustc=subprocess.check_output(['rustc','--version'],text=True).strip())
 stage = report['rung2'] = dict(commands=[])
 bench = sys.argv[1:] == ['bench']
 if not bench:
@@ -86,12 +84,16 @@ def replay(i,v):
         prep=f'  var work: FixedArray[u8, {max(16, len(src)*5)}]=fixed_new()\n'
         extra='edit work: work.as_mut_slice(), '
         size=max(size, len(src)*2)
-    if name=='parse_read':
-        size=max(size+512,len(src)*6)
+    if name=='interface':
+        size=max(size+1024,len(src)*3,1024)
+        prep=f'  var work: FixedArray[u8, {size}]=fixed_new()\n  var cache: FixedArray[u8, {size}]=fixed_new()\n'
+        extra='edit work: work.as_mut_slice(), edit cache: cache.as_mut_slice(), '
+    if name.endswith('_from_toml') or name in ('parse_read','source_files','mac_framework_alias','add_sources','implementation','release_for','inspect','release'):
+        size=max(size+512,len(src)*(4 if name.endswith("_from_toml") else 6))
         prep=f'  var work: FixedArray[u8, {size}]=fixed_new()\n'
         extra='edit work: work.as_mut_slice(), '
-    if name=='export_declaration_json':
-        size=max(size,len(src)*2,256)
+    if name in ('export_declaration_json','declaration','swift_pins'):
+        size=max(size,len(src)*(5 if name=="swift_pins" else 2),256)
         prep=f'  var work: FixedArray[u8, {size}]=fixed_new()\n  var tape: FixedArray[u32, {size}]=fixed_new()\n'
         extra='edit work: work.as_mut_slice(), edit tape: tape.as_mut_slice(), '
     return f'''@export_abi
@@ -132,10 +134,28 @@ if not bench:
     local=(orig/'local.rs').read_text()
     libsrc=(orig/'lib.rs').read_text()
     (examples/'private.inc').write_text(local[local.index('struct Interface {'):local.index('/// Map a local export')]+libsrc[libsrc.index('fn is_slug('):])
+    fs=local[local.index("fn child("):local.index("struct Workspace {")]
+    for fn in ["child","source_files","add_sources"]:
+        fs=fs.replace("fn "+fn+"(","pub(super) fn "+fn+"(")
+    (examples/'filesystem.inc').write_text(fs)
+    shutil.copyfile("oracle/adapter/fs.rs",examples/"host.inc")
+    harvest=examples/"harvest"
+    harvest.mkdir(exist_ok=True)
+    shutil.copyfile(orig/'local/parse.rs',harvest/'parse.rs')
+    shutil.copyfile(orig/'local/apple.rs',harvest/'apple.rs')
+    (harvest/'release.rs').write_text((orig/'local/release.rs').read_text()+'\n'+Path("oracle/capture.rs").read_text())
+    local_tests=(orig/'local/tests.rs').read_text()
+    cases=re.findall(r'(?m)^fn (\w+)\(\) \{',local_tests)
+    assert len(cases)==12
+    (harvest/'tests.rs').write_text(local_tests.replace("#[test]","")+"\npub(super) fn run(){"+''.join(n+'();' for n in cases)+"}\n")
+    source=local.replace("#[cfg(test)]\n","").replace("mod release;","pub(crate) mod release;").replace("use release::release_for;","use release::capture as release_for;")
+    (harvest/'mod.rs').write_text(source+"\npub(crate) fn run_tests(){tests::run()}\n")
     shutil.copyfile(orig/'local/parse.rs',examples/'reference.inc')
     shutil.copyfile('oracle/adapter/wire.rs',examples/'wire.inc')
     shutil.copyfile('oracle/adapter/rows.rs',examples/'rows.inc')
     shutil.copyfile('oracle/vectors.rs',examples/'vectors.rs')
+    shutil.copyfile("oracle/surface.rs",examples/"surface.rs")
+    surface=cargo('run','-q','-p','exact-module-schema','--example','surface')
     raw=cargo('run','-q','-p','exact-module-schema','--example','vectors')
     Path('oracle/vectors.jsonl').write_text(raw)
     vectors=[json.loads(line) for line in raw.splitlines()]
@@ -185,11 +205,17 @@ if bench:
 
 if not bench:
     from adapter.overlay import install
-    stage=report['integration']=dict(commands=[],scope='partial overlay, unreplaced Rust bodies remain')
+    stage=report['rung3']=dict(commands=[],scope='original tests through K over typed loans and host request dispatch')
     run('rustc','--edition=2021','--crate-name','schema_k','--crate-type=rlib',d/'schema.rs',
         '-Lnative='+str(d),'-lstatic=schema','-o',d/'libschema_k.rlib',cwd=work)
     try:
         install(src,orig,root/'oracle/adapter')
+        for name in ("tests.rs","local/tests.rs"):
+            assert (src/name).read_bytes()==(orig/name).read_bytes()
+        for name in ("lib.rs","predicates.rs","local.rs","local/parse.rs","local/release.rs"):
+            rewritten=(src/name).read_text()
+            for term in ("toml::from_str","contract_syntax::","Sha256::","plan.package_extensions()"):
+                assert term not in rewritten,(name,term)
         for p in orig.rglob('*.rs'):
             if '#[cfg(test)]' in p.read_text() or p.name=='tests.rs':
                 a=p.read_text().split('#[cfg(test)]')[-1]
@@ -200,6 +226,10 @@ if not bench:
                 assert a==b,p
         (crate/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native='+str(d)+'");}\n')
         os.environ['RUSTFLAGS']='-Ldependency='+str(d)+' --extern schema_k='+str(d/'libschema_k.rlib')
+        observed=cargo('run','-q','-p','exact-module-schema','--example','surface')
+        assert surface==observed and len(surface.splitlines())==16
+        stage["surface_outputs"]=16
+        stage["surface_sha256"]=hashlib.sha256(observed.encode()).hexdigest()
         for pkg in ['exact-module-schema','exact-module-receipts']:
             output=cargo('test','--lib','-p',pkg)
             names=re.findall(r'test (\S+) \.\.\. ok',output)
@@ -213,3 +243,4 @@ if not bench:
         (src/'k.rs').unlink(missing_ok=True)
         (src/'k/wire.rs').unlink(missing_ok=True)
         (src/'k/rows.rs').unlink(missing_ok=True)
+        (src/'local/host.rs').unlink(missing_ok=True)

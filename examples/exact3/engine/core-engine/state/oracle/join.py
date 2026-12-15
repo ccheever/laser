@@ -1,0 +1,32 @@
+"""Link the reachable declarations from unchanged dependency snapshots.
+The evaluator's private span is nominally distinct from the engine span.
+"""
+import re
+from pathlib import Path
+
+def declarations(text):
+    return re.split(r'(?=^(?:(?:pub )?(?:record|fn|const|sum) ))',text,flags=re.M)
+
+def deps(text):
+    entries={}
+    for path in sorted(Path('vendor').rglob('*.lsrk')):
+        raw=path.read_text()
+        if path.parent.name=='eval':
+            raw=re.sub(r'\bCeSpan\b','CeEvalSpan',raw)
+        for block in declarations(raw)[1:]:
+            key=re.match(r'(?:pub )?\w+ (\w+)',block)[1]
+            block=block.split('\n@export_abi')[0]
+            assert key not in entries,key
+            entries[key]=re.sub(r"(?m)^(  )+",lambda m:"\t"*(len(m[0])//2),block)
+    need=set()
+    while True:
+        names=set(re.findall(r'\b\w+\b',text)) & entries.keys() - need
+        if not names: break
+        need.update(names)
+        text='\n'.join(entries[k] for k in names)
+    return '\n'.join(v for k,v in entries.items() if k in need)
+
+def join(files, tests=''):
+    types=Path(__import__("os").environ.get("CE_TYPES","../types.lsrk")).read_text()
+    body='\n'.join(Path(name+'.lsrk').read_text() for name in files)
+    return deps(body+tests)+'\n'+types+'\n'+body+'\n'

@@ -72,3 +72,171 @@ fn cs_stray(word: Slice[u8], edit dst: Slice[u8]) -> u32:
   if word.len==4 and cs_matches(data: word, pos: 0, word: b"else"):
     return cs_bytes(edit dst:, pos: at, src: b"an \x60else\x60 sits at its \x60if\x60's indentation, on the line after the \x60if\x60's block")
   return cs_bytes(edit dst:, pos: at, src: b"a \x60case\x60 arm sits indented under its \x60match\x60")
+
+fn cs_p_print_atom(t: CsToken, text: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+  if pos>dst.len: return CS_NONE
+  if t.kind==CS_T_NUMBER:
+    let n=base_display(bits: t.bits, single: false, json: false, edit dst: dst.tail_mut(pos))
+    if n<0: return CS_NONE
+    return pos+as_u32(n)
+  let rest=text.tail(t.text.start)
+  return cs_bytes(edit dst:, pos:, src: rest.take(t.text.end-t.text.start))
+
+fn cs_p_written_type(p: CsParser, tokens: Slice[u32], text: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+  facets no_gc, fuel
+  var at=pos
+  let first=p.pos+1
+  let end=p.tokens
+  for i in first..<end:
+    let t=cs_token_at(tokens:, idx: i)
+    if t.kind==CS_T_IDENT:
+      if cs_token_word(t:, text:, word: b"persist"): break
+    else if t.kind==CS_T_PUNCT:
+      if cs_token_word(t:, text:, word: b"="): break
+      if cs_token_word(t:, text:, word: b","):
+        at=cs_bytes(edit dst:, pos: at, src: b", ")
+        continue
+    else if t.kind!=CS_T_NUMBER:
+      break
+    at=cs_p_print_atom(t:, text:, edit dst:, pos: at)
+  return at
+
+// For diagnostics a success consumes no message space. On a refusal
+// value is the length of the message. CS_NONE means retry with more space.
+fn cs_p_type_annotation(p: CsParser, tokens: Slice[u32], text, w, name, form: Slice[u8], edit dst: Slice[u8]) -> CsResult:
+  if form.len==1 and form[0]==58 and cs_p_at_punct(p:, tokens:, text:, word: b":"):
+    var n=cs_bytes(edit dst:, pos: 0, src: b"drop \x60: ")
+    n=cs_p_written_type(p:, tokens:, text:, edit dst:, pos: n)
+    n=cs_bytes(edit dst:, pos: n, src: b"\x60; a derive's type is its expression's")
+    return CsResult(status: CS_P_EXPECTED, value: n)
+  if not cs_matches(data: form, pos: 0, word: b"as") or not cs_p_at_ident(p:, tokens:, text:, word: b"as"):
+    return CsResult(status: CS_OK, value: 0)
+  var at=cs_bytes(edit dst:, pos: 0, src: b"drop \x60as ")
+  at=cs_p_written_type(p:, tokens:, text:, edit dst:, pos: at)
+  at=cs_bytes(edit dst:, pos: at, src: b"\x60; a ")
+  at=cs_bytes(edit dst:, pos: at, src: w)
+  at=cs_bytes(edit dst:, pos: at, src: b"'s type is inferred from ")
+  if w.len==5 and cs_matches(data: w, pos: 0, word: b"state"):
+    at=cs_bytes(edit dst:, pos: at, src: b"its initializer and the writes to it")
+    if form.len==7 and cs_matches(data: form, pos: 0, word: b"as none"):
+      at=cs_bytes(edit dst:, pos: at, src: b" (a \x60none\x60 takes its type from a write such as \x60")
+      at=cs_bytes(edit dst:, pos: at, src: name)
+      at=cs_bytes(edit dst:, pos: at, src: b" = some(\xe2\x80\xa6)\x60)")
+  else:
+    at=cs_bytes(edit dst:, pos: at, src: b"its expression")
+  return CsResult(status: CS_P_NEWLINE, value: at)
+
+const CS_P_PERSIST: u32=17
+fn cs_p_persist_word(edit p: CsParser, tokens: Slice[u32], text, w, name: Slice[u8], edit dst: Slice[u8]) -> CsResult:
+  if not cs_p_at_ident(p:, tokens:, text:, word: b"persist"): return CsResult(status: CS_OK, value: CS_NONE)
+  if w.len==5 and cs_matches(data: w, pos: 0, word: b"state"):
+    let id=p.pos
+    let token=cs_p_next(edit p:, tokens:)
+    return CsResult(status: CS_OK, value: id)
+  var at=cs_bytes(edit dst:, pos: 0, src: b"a derive is recomputed from what it reads, so \x60derive ")
+  at=cs_bytes(edit dst:, pos: at, src: name)
+  at=cs_bytes(edit dst:, pos: at, src: b"\x60 has nothing to keep: write \x60persist\x60 on the \x60state\x60 it reads")
+  return CsResult(status: CS_P_PERSIST, value: at)
+
+const CS_P_CONTINUES: Slice[u8]=b"?\x00:\x00+\x00-\x00*\x00/\x00%\x00&&\x00||\x00==\x00!=\x00<\x00<=\x00>\x00>=\x00"
+fn cs_p_continued_expression(p: CsParser, tokens: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+  if cs_p_peek_kind(p:, tokens:)!=CS_T_INDENT: return 0
+  let t=cs_token_at(tokens:, idx: p.pos+1)
+  if t.kind==CS_T_PUNCT:
+    let rest=text.tail(t.text.start)
+    if cs_table_index(table: CS_P_CONTINUES, word: rest.take(t.text.end-t.text.start))==CS_NONE: return 0
+  else if t.kind==CS_T_IDENT:
+    if not cs_token_word(t:, text:, word: b"and") and not cs_token_word(t:, text:, word: b"or"): return 0
+  else:
+    return 0
+  return cs_bytes(edit dst:, pos: 0, src: b"an indented line that starts with an operator continues the line above, and a declaration is one line: if the line above is an expression, wrap the whole expression in parentheses, as in \x60derive label = (done\n    ? \x22Done\x22\n    : \x22Open\x22)\x60")
+
+fn cs_p_on_its_line(p: CsParser, tokens: Slice[u32], what: Slice[u8], edit dst: Slice[u8]) -> u32:
+  let k=cs_p_peek_kind(p:, tokens:)
+  if k!=CS_T_INDENT and k!=CS_T_NEWLINE: return 0
+  var at=cs_bytes(edit dst:, pos: 0, src: b"a ")
+  at=cs_bytes(edit dst:, pos: at, src: what)
+  return cs_bytes(edit dst:, pos: at, src: b"'s expression starts on its \x60=\x60 line; a long one is wrapped in parentheses opened there, \x60= (\xe2\x80\xa6\x60, with the rest of it on the lines under it")
+
+fn cs_p_platform_attr_name(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> CsResult:
+  if not cs_p_platform_attr_ahead(p:, tokens:, text:): return CsResult(status: CS_P_EXPECTED_NAME, value: p.pos)
+  let first=cs_token_at(tokens:, idx: p.pos)
+  let last=cs_token_at(tokens:, idx: p.pos+2)
+  var n=cs_p_print_atom(t: first, text:, edit dst:, pos: 0)
+  n=cs_bytes(edit dst:, pos: n, src: b".")
+  n=cs_p_print_atom(t: last, text:, edit dst:, pos: n)
+  if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: p.pos)
+  p.pos=p.pos+4
+  return CsResult(status: CS_OK, value: n)
+
+const CS_TIMER_KEYS: Slice[u8]=b"interval\x00every\x00ms\x00period\x00when\x00running\x00active\x00enabled\x00while\x00if\x00then\x00tick\x00action\x00run\x00do\x00call\x00onTick\x00"
+
+fn cs_p_timer_slot(tokens: Slice[u32], text: Slice[u8], id: u32, fallback: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+  if id==CS_NONE: return cs_bytes(edit dst:, pos:, src: fallback)
+  let t=cs_token_at(tokens:, idx: id)
+  return cs_p_print_atom(t:, text:, edit dst:, pos:)
+
+fn cs_timer_hint(word: Slice[u8], tokens: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var ms=CS_NONE
+  var gate=CS_NONE
+  var action=CS_NONE
+  var i: u32=0
+  let end=tokens.len/11
+  while i<end:
+    let t=cs_token_at(tokens:, idx: i)
+    i+=1
+    if t.kind!=CS_T_IDENT: continue
+    let rest=text.tail(t.text.start)
+    let id=cs_table_index(table: CS_TIMER_KEYS, word: rest.take(t.text.end-t.text.start))
+    if id==CS_NONE or i>=end: continue
+    var next=i
+    let value=cs_token_at(tokens:, idx: i)
+    if value.kind==CS_T_PUNCT and cs_token_word(t: value, text:, word: b"="): next+=1
+    if next>=end: continue
+    let k=tokens[next*11]
+    if k!=CS_T_IDENT and k!=CS_T_NUMBER: continue
+    if id<4:
+      ms=next
+    else if id<10:
+      gate=next
+    else:
+      action=next
+    i=next+1
+  var at=cs_bytes(edit dst:, pos: 0, src: b"a timer is a \x60task\x60: write \x60task ")
+  at=cs_p_timer_slot(tokens:, text:, id: action, fallback: b"tick", edit dst:, pos: at)
+  at=cs_bytes(edit dst:, pos: at, src: b"Timer")
+  if gate!=CS_NONE:
+    at=cs_bytes(edit dst:, pos: at, src: b" when ")
+    at=cs_p_timer_slot(tokens:, text:, id: gate, fallback: b"", edit dst:, pos: at)
+  at=cs_bytes(edit dst:, pos: at, src: b"\x60 with \x60every(")
+  at=cs_p_timer_slot(tokens:, text:, id: ms, fallback: b"1000", edit dst:, pos: at)
+  at=cs_bytes(edit dst:, pos: at, src: b", ")
+  at=cs_p_timer_slot(tokens:, text:, id: action, fallback: b"tick", edit dst:, pos: at)
+  at=cs_bytes(edit dst:, pos: at, src: b")\x60 indented under it, and \x60")
+  at=cs_p_timer_slot(tokens:, text:, id: action, fallback: b"tick", edit dst:, pos: at)
+  at=cs_bytes(edit dst:, pos: at, src: b"\x60 an action; the task runs while its \x60when\x60 holds, so start and stop are a state (docs/recipes/timers.md). There is no \x60")
+  at=cs_bytes(edit dst:, pos: at, src: word)
+  return cs_bytes(edit dst:, pos: at, src: b"\x60 section")
+
+// Attribute names are byte ranges in declaration order. The first
+// duplicate determines both the diagnostic and the destination span.
+fn cs_unique_attrs(ranges: Slice[u32], text: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let count=ranges.len/2
+  for i in 0..<count:
+    let start=ranges[i*2]
+    let width=ranges[i*2+1]-start
+    let rest=text.tail(start)
+    let name=rest.take(width)
+    for j in 0..<i:
+      let at=ranges[j*2]
+      if ranges[j*2+1]-at==width and cs_matches(data: text, pos: at, word: name): return i
+  return CS_NONE
+
+fn cs_p_duplicate_attr(name, owner_name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  var at=cs_bytes(edit dst:, pos: 0, src: b"attribute \x60")
+  at=cs_bytes(edit dst:, pos: at, src: name)
+  at=cs_bytes(edit dst:, pos: at, src: b"\x60 appears twice in \x60")
+  at=cs_bytes(edit dst:, pos: at, src: owner_name)
+  return cs_bytes(edit dst:, pos: at, src: b"\x60")

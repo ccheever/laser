@@ -275,3 +275,161 @@ ordered and unsorted walks use the original private changed_frames function.
 Six boundary probes and eleven search traces supplement the integrated tests.
 An initial Rust metadata check reported E0308 for &GrFrames. The generated
 binding takes this small record by value. The corrected build passed.
+
+### Example driver
+
+The example requests the original cases module's effects (including outcome
+and across_limit), capsule reads, text round trips, open, step and hash. Its
+K state selects the next request or terminates on error. An extra executable
+checks the driver against the pinned exports with the same underlying Rust
+replay library to isolate the example. It covered 10 cases, legacy replay,
+three growth paths and the oversized start. This is separate from the K
+wasm batches. The standalone trial initially lacked CARGO_PKG_NAME, required
+by components!, now explicitly set. A base 003 helper made the original
+limit mutation nonunique. Naming the accepted end in K isolated the same
+seeded defect again. Both retries passed.
+
+### Recording rules
+
+K owns the first matching pause name and Bool check, Rule decision and
+argument range, stale cursor restart and ordered supply requests. The host
+transports the development field labels (not encoded in a Shape), invokes
+the core log and supplies opaque events. The stock harness includes the
+original Rule and take method with a cursor test fixture. Six cursor cases
+include a drained cursor with retry enabled and suppressed. Four probe rows
+carry complete before and after argument bytes. Rust E0277 in a first
+trial identified that Shape needs its own encode method. The resulting
+rows and all corresponding mutation checks passed on the three builds.
+
+### Portable checkpoint tests
+
+The initial 46-batch run passed all three execution arms but the wasm
+build reported "Lean certify gate failed (1440/2562 sites Lean-certified)".
+The four affected functions were gr_check_pins and gr_check_slots and
+their callers. Local bindings for the retired and active ranges resolved
+the cutpoints. wasm-ld then reported "undefined symbol: __multi3" for
+the test's checked product. The test loop already bounds its index by
+(end-start)/spacing, so the product fits. With the wrapping spelling the
+full 46 batches passed under Node as well as the three native arms.
+
+### Capsule
+
+K now selects frame names and tags, encodes FrameData around core events,
+assembles schema sections, handles sparse binary lookup, checks order and
+interval coverage, and controls verification and rewriting of chain facts.
+The bridge still owns the collection of Rust capsule objects, including
+the original bytes and saved simulations. A mutation dropping resource
+entries survived the first schema vector because Still had none. The
+legacy fixture game adds a nonempty resource section and refuses that
+same mutation. The five sparse probes cover gaps and missing endpoints.
+
+### Text format
+
+K emits line labels, ticks, ordinals, numbered players, scalar and hex
+payloads, and the separators between event strings. K also scans CRLF
+lines, event spans and Unicode whitespace in identity fields. The bridge
+projects typed fields, calls the events module for one event and calls
+the codec module for the resulting parts. Every original valid line
+probe now has a reverse probe carrying its part and external event text.
+Seven identity probes include missing and extra fields, overflow, plus
+and whitespace. Both directions passed on all three builds.
+
+### Binary codec
+
+GrEmit requests header and tick fields in canonical order, including
+optional saves, crash and pending markers. GrParts supplies decode actions
+and required header lookups. The host projects the selected values into
+the capsule graph and calls core inspect for save ticks. A bottom-up K
+merge counts comparisons and sorts handles without moving save bodies.
+The debug insertion seed retains its extra work. Six original decodes
+exercise descending and duplicate saves. Four original encode traces
+exercise the part writer. An invalid generator setup first hit the Rust
+assertion "checkpoint spacing must be a multiple of the hash interval".
+The spacing for the valid round trip now equals the hash interval.
+
+### Archive and history
+
+K publishes a four-word entry per committed chunk and requests overlapping
+reads, rejects short or corrupt reads, encodes and reads the archive facts,
+and drives sparse history playback. Keeper owns retained checkpoints. The
+bridge supplies Sink, opaque objects, Recorder, game/data FrameData and
+simulator effects. Six chunk vectors reuse the original round test's chunk
+constructors and private decoder. Eight stock at() calls cover sparse
+steps and out-of-range requests. Short reads are terminal even under the
+digest fault. The integration still needs the real recorder and Sim.
+
+### Recorder
+
+The K queue cursor assigns a new ordinal only at a category change.
+Log requests distinguish detach with and without access to the simulator,
+resume, replacement, and history mismatch. The K growth and publication
+records choose the lengths, destinations and state published on success.
+Four queue runs and four attachment runs supplement the 330 growth rows.
+The Rust recording and lifetime token still span calls, including the
+RAII release of its shared simulator trace.
+
+### Staged rollback
+
+K now selects a duplicate ordinal, orders the merged handles, chooses the
+stalled restore source, and drives content validation, growth measurement,
+confirmation, publication and release. Fifteen stock traces cover empty,
+repeated and advancing confirmations. Failed measurement cannot advance
+to the confirm request. The initial test binding named fail was reserved.
+Renaming it and disambiguating the tick mutation from gr_folded got both
+negative controls to the intended assertion. The host still holds the two
+live KeyMap instances of owned frames and simulator checkpoints.
+
+### Replay
+
+GrRun selects feed, step, verify and checkpoint actions. gr_restore
+chooses the nearest save newer than the retained checkpoint. gr_shape_match
+pairs fields by ordinal and variants by tag and reports an owner id.
+The original private same() and content_shapes mutation helper produced
+five schema comparisons, including a removed variant and reordered Ray.
+Three request mutations and the field-order mutation were caught. Game
+construction, load callback ownership and panic recovery remain in Rust.
+
+### Event words and metadata
+
+The K cursor follows preorder node indices, retaining repetition counters
+on the borrowed schema. It requests discriminants, scalar values, byte
+payloads and string loans. The shared base parser and Display formatter
+handle floating point through unsigned bits. The 39 scalar rows include
+signed limits, narrow overflow, NaN, negative zero and subnormals. Walks
+use real event types and nested sequence / option / array values. Twenty
+one metadata rows cover both generations of fingerprints. Rust still
+collects the named declarations and maintains the sorted name index.
+
+### Root and updated toolchain
+
+Test builds send the actual selected and requested Fault discriminants
+through gr_fault. Production requests the disabled branch. The oracle
+runs the two cfg expansions of the original macro for all 71 tags,
+including mismatches. A first call lacked named arguments (LSR0108).
+The module list joins the exports, including partial providers.
+
+After the provider refresh all 62 prior batches passed on all three
+arms and Wasm. The mutation runner then stopped on a nonunique target
+(q.comparisons increment in both search and checkpoint validation).
+Commuting the search increment distinguishes the sites. The new check
+queries the compiler checkout at the executable and records rustc output.
+
+The independent mutation run removed the early return in gr_release.
+A valid populated directory always has enough storage. The additional
+loan checks release a newly created empty directory and lend only one
+slot for two live handles. Both must preserve the caller's state.
+
+Two recorder mutations exposed missing calls in the vector driver.
+The detached log vector now checks observe as well as before. Every growth
+case checks eligibility of its recording and checkpoint intervals. The K
+misuse checks also cover zero and the first over-ceiling interval.
+
+The replay driver used to assign the requested tick on any zero status.
+Removing the continue request could then hide skipped work. It now uses
+the completed run's actual tick, including the already-there path.
+
+Independent codec mutations weakened the required flag on checkpoints
+and the unknown-tag check. The harness now reseals seven extra part lists
+using the Rust malformed fixture's own writer. They include required and
+optional extensions, misplaced crash and pending facts, and optional tick
+and event tags. The test compares the original Capsule::decode status.

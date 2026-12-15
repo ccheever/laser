@@ -310,12 +310,25 @@ fn pt_check_indices(want: Slice[u8], dst: Slice[u32], n: u32) -> bool:
 	return true
 
 fn pt_check_delta(v: Slice[u8]) -> bool:
-	var dst: FixedArray[u32,16]=fixed_new()
+	var dst: FixedArray[u64,16]=fixed_new()
 	let a=v.tail(4)
 	let b=a.tail(v.read_u32_le(0))
 	let c=b.tail(4)
-	let n=pt_delta(prev: a.take(v.read_u32_le(0)),now: c.take(b.read_u32_le(0)),edit dst: dst.as_mut_slice())
-	return pt_check_indices(want: c.tail(b.read_u32_le(0)),dst: dst.as_slice(),n:)
+	let want=c.tail(b.read_u32_le(0))
+	let now=c.take(b.read_u32_le(0))
+	var saved: FixedArray[u8,256]=fixed_new()
+	var next: FixedArray[u8,256]=fixed_new()
+	if not pt_retain(tick: 1,data: a.take(v.read_u32_le(0)),edit dst: saved.as_mut_slice()): return false
+	let old=saved.as_slice()
+	let n=pt_observe(prev: old.take(8+v.read_u32_le(0)),now:,tick: 2,edit changes: dst.as_mut_slice(),edit next: next.as_mut_slice())
+	let bytes=next.as_slice()
+	if bytes.read_u64_le(0)!=2: return false
+	let payload=bytes.tail(8)
+	if not pt_equal(a: payload.take(now.len),b: now): return false
+	if n*4!=want.len: return false
+	for i in 0..<n:
+		if as_u32(dst[i])!=want.read_u32_le(4*i): return false
+	return true
 
 fn pt_check_actions(v: Slice[u8]) -> bool:
 	var dst: FixedArray[u32,16]=fixed_new()
@@ -435,7 +448,11 @@ fn pt_check_directory(v: Slice[u8]) -> bool:
 		let saved=a.as_slice()
 		p=pt_match_names(s: saved.take(used),v:,pos: p+9)
 		if p==0: return false
-	let table=a.as_slice()
+	return pt_trial_opens(table: a.as_slice(),used:,v:,offset: p)
+
+fn pt_trial_opens(table: Slice[u8], used: u32, v: Slice[u8], offset: u32) -> bool:
+	var p=offset
+	var info: FixedArray[u64,4]=fixed_new()
 	for j in 0..<6:
 		let data=v.tail(p+4)
 		let key=data.take(v.read_u32_le(p))
@@ -500,3 +517,146 @@ fn pt_check_pixel(v: Slice[u8]) -> bool:
 			value=idp_pick(rgba: rgba.as_slice(),rows: rows.as_slice(),width: 16,height: 16,x:,y:)
 		if value!=as_u64(v[168+i]): return false
 	return true
+
+fn pt_check_frames(v: Slice[u8]) -> bool:
+	let a=v.tail(4)
+	let b=a.tail(v.read_u32_le(0))
+	let c=b.tail(4)
+	let want=c.tail(b.read_u32_le(0))
+	var hit: FixedArray[u64,4]=fixed_new()
+	if not pt_frames(a: a.take(v.read_u32_le(0)),b: c.take(b.read_u32_le(0)),edit dst: hit.as_mut_slice()): return false
+	return hit[0]==want.read_u64_le(0) and hit[1]==want.read_u64_le(8) and hit[2]==as_u64(want[16])
+
+fn pt_check_search(v: Slice[u8]) -> bool:
+	let end=v.read_u64_le(0)
+	let expected=v.read_u64_le(8)
+	var q=gr_search(start: 0,end:,every: 1,version: 1,other_start: 0,other_end: end,other_every: 1,other_version: 1)
+	for i in 0..<32:
+		if q.request==0: return expected==18446744073709551615
+		if q.request==7: return q.tick==expected
+		var left: u64=0
+		var right: u64=0
+		if q.request>=2 and q.request<=5:
+			let p=16+8*as_u32(q.tick)
+			left=v.read_u64_le(p)
+			right=v.read_u64_le(p+8*as_u32(end))
+		q=gr_answer(s: q,a: left,b: right,steps: 0,folds: 0)
+	return false
+
+fn pt_check_names(v: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,64]=fixed_new()
+	let n=pt_name(domain: 0,tag: as_u32(v[0]),edit dst: buf.as_mut_slice())
+	let s=v.tail(6)
+	if n!=v.read_u32_le(2): return false
+	for i in 0..<n:
+		if buf[i]!=s[i]: return false
+	let m=pt_name(domain: 1,tag: as_u32(v[1]),edit dst: buf.as_mut_slice())
+	if n+m!=s.len: return false
+	for i in 0..<m:
+		if buf[i]!=s[n+i]: return false
+	return true
+
+fn pt_check_reply(v: Slice[u8]) -> bool:
+	return pt_check_render(v)
+
+fn pt_request_line(v: Slice[u8], edit dst: Slice[u64]) -> u32:
+	var t: FixedArray[u64,256]=fixed_new()
+	var text: FixedArray[u8,128]=fixed_new()
+	if pt_parse(s: v,edit tape: t.as_mut_slice(),edit text: text.as_mut_slice())!=0: return 255
+	return pt_input_request(t: t.as_slice(),text: text.as_slice(),obj: 1,edit dst:)
+
+fn pt_check_invalid(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(1)
+	let s=v.tail(5)
+	var dst: FixedArray[u64,64]=fixed_new()
+	if pt_request_line(v: s.take(n),edit dst: dst.as_mut_slice())!=0: return false
+	if as_u8(dst[0])!=v[0]: return false
+	let slot=as_u32(dst[0]>>8)
+	if slot==0: return s.len==n
+	var buf: FixedArray[u8,64]=fixed_new()
+	let size=pt_name(domain: 2,tag: slot-1,edit dst: buf.as_mut_slice())
+	let key=buf.as_slice()
+	return pt_equal(a: key.take(size),b: s.tail(n))
+
+fn pt_check_request(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(1)
+	let s=v.tail(5)
+	let want=s.tail(n)
+	var dst: FixedArray[u64,64]=fixed_new()
+	let kind=pt_request_line(v: s.take(n),edit dst: dst.as_mut_slice())
+	if kind!=as_u32(v[0]): return false
+	let tick=want.read_u64_le(0)
+	if kind==5 or kind==11: return dst[5]==tick
+	if kind>=7 and kind<=10:
+		if as_u32(dst[12])*64!=want.read_u32_le(8): return false
+		if as_u32(dst[13])*64!=want.read_u32_le(12): return false
+		if kind==7: return dst[26]==3
+		if as_u32(f64_to_i32_sat(f32_to_f64(f32_from_bits(as_u32(dst[16])))*64.0))!=want.read_u32_le(16): return false
+		return dst[17]+dst[5]==tick
+	return true
+
+fn pt_check_diagnostic(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(0)
+	let data=v.tail(4)
+	let src=data.take(n)
+	let want=data.tail(n)
+	var text: FixedArray[u8,128]=fixed_new()
+	var t: FixedArray[u64,257]=fixed_new()
+	let code=pt_parse(s: src,edit tape: t.as_mut_slice(),edit text: text.as_mut_slice())
+	if code==0: return false
+	var dst: FixedArray[u8,256]=fixed_new()
+	var size: i64=0
+	let pos=as_u32(t[0])
+	if code==19 or code==21:
+		let tail=src.tail(pos)
+		size=pt_bad(code:,msg: tail.take(as_u32(t[0]>>32)-pos),pos: as_u64(pos),edit dst: dst.as_mut_slice())
+	else:
+		size=pt_bad(code:,msg: b"",pos: as_u64(pos),edit dst: dst.as_mut_slice())
+	let bytes=dst.as_slice()
+	return size>=0 and pt_equal(a: bytes.take(as_u32(size)),b: want)
+
+fn pt_check_protocol(v: Slice[u8]) -> bool:
+	if v[0]==0:
+		let n=v.read_u64_le(1)
+		if pt_accept_line(n)!=(v[9]!=0): return false
+		return pt_limit(n)==(v[10]!=0) and pt_limit(n)==(v[11]!=0)
+	if v[0]==1:
+		var pin: FixedArray[u64,2]=fixed_new()
+		let ok=pt_drive(paused: v[1]!=0,count: v.read_u64_le(10),tick: v.read_u64_le(2),edit pin: pin.as_mut_slice())
+		if ok!=(v[18]!=0): return false
+		if not ok: return true
+		return pin[0]==v.read_u64_le(19) and pin[1]==v.read_u64_le(27)
+	let status=pt_batch(mutated: v[2]!=0,changed: v[3]!=0,ok: false,stop: v[1]!=0,index: as_u32(v[2]))
+	if (status>>32)!=as_u64(v[6]): return false
+	if ((status&1)!=0)!=(v[4]!=0): return false
+	if v[1]!=0: return (status&1)==as_u64(v[5])
+	return ((status&4)>>2)==as_u64(v[5])
+
+// Private request transitions have no observable host result until
+// completion. Exercise the refusal, rollback and retry branches directly.
+@export_abi
+pub fn test_pt_protocol_order() -> bool:
+	if pt_admit(n: 0,done: 0,captured: false,failed: false,unique: false)!=0: return false
+	if pt_admit(n: 2,done: 0,captured: false,failed: false,unique: false)!=1: return false
+	if pt_admit(n: 2,done: 1,captured: true,failed: false,unique: false)!=2: return false
+	if pt_admit(n: 2,done: 1,captured: true,failed: true,unique: true)!=3: return false
+	if pt_admit(n: 2,done: 2,captured: true,failed: false,unique: true)!=4: return false
+	if pt_admit(n: 2,done: 2,captured: true,failed: false,unique: false)!=5: return false
+	if pt_record(step: 3,target: 5,pending: true,enqueue: 3,advanced: false)!=1: return false
+	if pt_record(step: 3,target: 5,pending: true,enqueue: 4,advanced: false)!=2: return false
+	if pt_record(step: 3,target: 5,pending: false,enqueue: 0,advanced: true)!=3: return false
+	if pt_record(step: 5,target: 5,pending: true,enqueue: 5,advanced: false)!=4: return false
+	if pt_replay(tick: 3,end: 5,installed: 4,failed: true)!=3: return false
+	if pt_replay(tick: 3,end: 5,installed: 0,failed: true)!=2: return false
+	if pt_look_request(reset: true,dirty: true)!=1: return false
+	if pt_look_request(reset: false,dirty: true)!=2: return false
+	if pt_target(found: false,occluded: false,point: false)!=1: return false
+	if pt_target(found: true,occluded: true,point: false)!=2: return false
+	if pt_target(found: true,occluded: false,point: false)!=3: return false
+	if pt_target(found: true,occluded: false,point: true)!=0: return false
+	if pt_detail(has_input: true,has_state: true,input_bytes: 1799,state_bytes: 1)!=3: return false
+	if pt_detail(has_input: true,has_state: true,input_bytes: 1800,state_bytes: 1)!=1: return false
+	if pt_parity(loaded: true,before: 1,after: 1,identity: true)!=2: return false
+	if pt_parity(loaded: true,before: 1,after: 0,identity: true)!=5: return false
+	if pt_pointer_operation(0)!=5 or pt_pointer_operation(1)!=6: return false
+	return pt_pointer_operation(2)==7 and pt_pointer_operation(3)==7

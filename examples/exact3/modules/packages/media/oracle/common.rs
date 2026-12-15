@@ -1,0 +1,61 @@
+use exact_module_doubles::{L1Reducer, ReducerInput, ReducerState, StepEnv};
+use exact_module_schema::Target;
+use serde_json::json;
+fn declarations() {
+    let value = serde_json::to_string(&schema()).unwrap();
+    let len = value.len();
+    println!("pub fn test_schema() -> bool:\n\tvar dst: FixedArray[u8, {len}]=fixed_new()\n\tif med_schema(edit dst: dst.as_mut_slice())!={len}: return false\n\treturn base_compare(a: dst.as_slice(), b: b{value:?})==0");
+    let init = serde_json::to_string(&MediaReducer.initial_state()).unwrap();
+    let len = init.len();
+    println!("pub fn test_initial() -> bool:\n\tvar dst: FixedArray[u8, {len}]=fixed_new()\n\tif med_initial(edit dst: dst.as_mut_slice())!={len}: return false\n\treturn base_compare(a: dst.as_slice(), b: b{init:?})==0");
+}
+fn step(
+    label: &str,
+    state: &ReducerState,
+    tag: u32,
+    name: &str,
+    now: u64,
+    target: Target,
+    payload: serde_json::Value,
+) -> ReducerState {
+    let input = match tag {
+        1 => ReducerInput::Call {
+            request_id: now,
+            operation: name.into(),
+            args: Default::default(),
+        },
+        2 => ReducerInput::Stimulus {
+            kind: name.into(),
+            payload: payload.clone(),
+        },
+        3 => ReducerInput::StreamTick {
+            stream_name: name.into(),
+        },
+        _ => ReducerInput::Cancel { request_id: now },
+    };
+    let env = StepEnv {
+        now_ms: now,
+        target,
+        provider: "default".into(),
+        grants: Default::default(),
+        binding: exact_module_door::Binding::Double,
+    };
+    let (next, effects) = MediaReducer.step(state, &input, &env);
+    assert_eq!(state.durable, next.durable);
+    let answer = serde_json::to_string(&(&next.session, &effects)).unwrap();
+    let len = answer.len();
+    let (session, durable, data) = (
+        state.session.to_string(),
+        state.durable.to_string(),
+        payload.to_string(),
+    );
+    let os = target.as_str();
+    let cap = len + 20;
+    println!("pub fn test_{label}() -> bool:\n\tvar dst: FixedArray[u8, {cap}]=fixed_new()\n\tif med_step(tag: {tag}, name: b{name:?}, id: {now}, now: {now}, target: b{os:?}, session: b{session:?}, durable: b{durable:?}, payload: b{data:?}, edit dst: dst.as_mut_slice())!={len}: return false\n\tlet buf=dst.as_slice()\n\treturn base_compare(a: buf.take({len}), b: b{answer:?})==0");
+    next
+}
+fn reducers() {
+    declarations();
+    let init = MediaReducer.initial_state();
+    step("cancel", &init, 0, "", 10, Target::Ios, json!(null));
+}

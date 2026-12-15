@@ -40,8 +40,8 @@ fn main() {
     println!("10000 allocation checks matched");
 }
 include!(concat!(
-    env!("LANE_ROOT"),
-    "/laser/examples/exact3/engine/wire/oracle/measure.rs"
+    env!("EXACT3_DIR"),
+    "/engine/wire/oracle/measure.rs"
 ));
 
 fn progress() {

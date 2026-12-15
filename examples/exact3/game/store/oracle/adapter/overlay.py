@@ -1,5 +1,6 @@
 """Install forwarding bodies only in a scratch copy. Keep Rust tests intact."""
 from .page import page
+from .ties import queue
 from .holds import holds
 from .life import life
 from .query import queries
@@ -38,6 +39,41 @@ def stats(s):
 
 
 def component(s):
+    traits = 'Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash'
+    assert s.count(traits) == 1
+    s = s.replace(traits, 'Debug, Eq')
+    s += '''
+impl Default for Entity {
+    fn default() -> Self {
+        let e = crate::k::gs_entity_default().unwrap();
+        Self { index: e.index, generation: e.generation }
+    }
+}
+impl Ord for Entity {
+    fn cmp(&self, b: &Self) -> std::cmp::Ordering {
+        use std::cmp::Ordering::*;
+        match crate::k::gs_entity_compare(self.index, self.generation, b.index, b.generation).unwrap() {
+            0 => Less,
+            1 => Equal,
+            2 => Greater,
+            _ => unreachable!(),
+        }
+    }
+}
+impl PartialOrd for Entity {
+    fn partial_cmp(&self, b: &Self) -> Option<std::cmp::Ordering> { Some(self.cmp(b)) }
+}
+impl PartialEq for Entity {
+    fn eq(&self, b: &Self) -> bool { self.cmp(b).is_eq() }
+}
+impl std::hash::Hash for Entity {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        let feed = crate::k::gs_entity_hash(self.index, self.generation).unwrap();
+        state.write_u32((feed >> 32) as u32);
+        state.write_u32(feed as u32);
+    }
+}
+'''
     s = body(s, 'fmt', '''
         let mut bytes = [0; 21];
         let n = crate::k::gs_entity_display(&mut bytes, self.index, self.generation).unwrap();
@@ -101,15 +137,11 @@ def reduce(s):
 
 
 def work(s):
+    s = queue(s, body)
+    s = s.replace('cell::{Cell, RefCell}', 'cell::RefCell')
     s = replace(s, 'impl Fault {', '#[cfg(debug_assertions)]\nstruct Inner', '')
-    s = replace(s, '    values: [Cell<u64>', '    ties: RefCell', '''
-    values: RefCell<[u64; KINDS]>,
-    mode: Cell<crate::k::GsMode>,
-''')
-    s = replace(s, '            values: std::array::from_fn', '            ties: RefCell', '''
-            values: RefCell::new([0; KINDS]),
-            mode: Cell::new(crate::k::GsMode::default()),
-''')
+    s = replace(s, '    values: [Cell<u64>', '    ties: RefCell', '')
+    s = replace(s, '            values: std::array::from_fn', '            ties: RefCell', '')
     s = body(s, 'get', '''
         #[cfg(debug_assertions)]
         return crate::k::gs_counters_get(&self.values, _count as u32).unwrap();
@@ -117,49 +149,53 @@ def work(s):
         0''')
     s = body(s, 'add', '''
         #[cfg(debug_assertions)]
-        assert!(crate::k::gs_work_add(&mut *self.inner.values.borrow_mut(),
-            _count as u32, _n).unwrap(), "attempt to add with overflow");''')
+        assert!(self.inner.ties.borrow_mut().owner().gs_count(
+            0, _count as u32, _n).unwrap(), "attempt to add with overflow");''')
     s = body(s, 'counters', '''
         let mut result = Counters::default();
         #[cfg(debug_assertions)]
-        assert!(crate::k::gs_work_counters(&*self.inner.values.borrow(),
-            &mut result.values).unwrap());
+        assert!(self.inner.ties.borrow_mut().owner().gs_snapshot(0, &mut result.values).unwrap());
         result''')
     s = body(s, 'reset', '''
         #[cfg(debug_assertions)]
-        assert!(crate::k::gs_work_reset(&mut *self.inner.values.borrow_mut()).unwrap());''')
+        assert!(self.inner.ties.borrow_mut().owner().gs_reset(0).unwrap());''')
     s = body(s, 'fault', '''
         #[cfg(debug_assertions)]
-        {
-            let m = self.inner.mode.get();
-            return crate::k::gs_work_fault(m.low, m.high, _fault as u32).unwrap();
-        }
+        return self.inner.ties.borrow_mut().owner().gs_fault(0, _fault as u32).unwrap();
         #[cfg(not(debug_assertions))]
         false''')
     s = body(s, 'permute', '''
-        let m = self.inner.mode.get();
-        self.inner.mode.set(crate::k::gs_work_permute(m.low, m.high,
-            seed.unwrap_or_default(), seed.is_some()).unwrap());''')
+        assert!(self.inner.ties.borrow_mut().owner().gs_permute(
+            0, seed.unwrap_or_default(), seed.is_some()).unwrap());''')
     s = body(s, 'permuted', '''
-        let m = self.inner.mode.get();
-        (m.permuted != 0).then_some(m.seed)''')
+        let settings = self.settings();
+        (settings[3] != 0).then_some(settings[2])''')
     s = body(s, 'copy_mode', '''
-        let m = self.inner.mode.get();
-        other.inner.mode.set(crate::k::gs_work_copy_mode(m.low, m.high, m.seed, m.permuted).unwrap());''')
+        let settings = self.settings();
+        assert!(other.inner.ties.borrow_mut().owner().gs_install_settings(0, &settings).unwrap());''')
     s = body(s, 'inject', '''
-        self.set_mask(fault, false);''')
+        assert!(self.inner.ties.borrow_mut().owner().gs_inject(0, fault as u32, false).unwrap(),
+            "{fault:?} can break memory safety: inject it with `inject_unsound`");''')
     s = body(s, 'inject_unsound', '''
-        self.set_mask(fault, true);''')
+        assert!(self.inner.ties.borrow_mut().owner().gs_inject(0, fault as u32, true).unwrap());''')
     return s + '''
 #[cfg(debug_assertions)]
 impl Work {
-    fn set_mask(&self, fault: Fault, privileged: bool) {
-        let mut m = self.inner.mode.get();
-        let mut bits = [m.low, m.high];
-        assert!(crate::k::gs_work_inject(&mut bits, fault as u32, privileged).unwrap(),
-            "{fault:?} can break memory safety: inject it with `inject_unsound`");
-        [m.low, m.high] = bits;
-        self.inner.mode.set(m);
+    fn settings(&self) -> [u64; 4] {
+        let mut settings = [0; 4];
+        assert!(self.inner.ties.borrow_mut().owner().gs_settings(0, &mut settings).unwrap());
+        settings
+    }
+}
+
+#[cfg(debug_assertions)]
+impl Queue {
+    fn owner(&mut self) -> &mut notes::host::Session {
+        self.session.get_or_insert_with(|| {
+            let mut s = notes::host::Session::new(1).unwrap();
+            s.create(0).unwrap();
+            s
+        })
     }
 }
 '''
@@ -209,6 +245,8 @@ fn main() {
     println!("cargo:rustc-link-lib=static=gs");
     println!("cargo:rustc-link-lib=static=slab");
     println!("cargo:rustc-link-lib=static=holds");
+    println!("cargo:rustc-link-lib=static=ties");
+    println!("cargo:rerun-if-changed={}/libties.a", env!("STORE_BUILD"));
     println!("cargo:rerun-if-changed={}/libholds.a", env!("STORE_BUILD"));
     println!("cargo:rerun-if-changed={}/libslab.a", env!("STORE_BUILD"));
     println!("cargo:rerun-if-changed={}/libgs.a", env!("STORE_BUILD"));

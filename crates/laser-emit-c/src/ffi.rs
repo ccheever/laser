@@ -25,21 +25,22 @@ pub(crate) fn c_ty(ty: Ty, module: &IrModule) -> String {
         Ty::Scalar(ScalarTy::F64) => "double".into(),
         Ty::Record(rid) => module.record(rid).name.clone(),
         Ty::Sum(sid) => module.sum(sid).name.clone(),
-        Ty::Slice { elem, writable } => match (elem, writable) {
-            (ScalarTy::U8, false) => "LaserSliceU8".into(),
-            (ScalarTy::U8, true) => "LaserMutSliceU8".into(),
-            (ScalarTy::U32, false) => "LaserSliceU32".into(),
-            (ScalarTy::U32, true) => "LaserMutSliceU32".into(),
-            (ScalarTy::I32, false) => "LaserSliceI32".into(),
-            (ScalarTy::I32, true) => "LaserMutSliceI32".into(),
-            (ScalarTy::U64, false) => "LaserSliceU64".into(),
-            (ScalarTy::U64, true) => "LaserMutSliceU64".into(),
-            (ScalarTy::F32, false) => "LaserSliceF32".into(),
-            (ScalarTy::F32, true) => "LaserMutSliceF32".into(),
-            (ScalarTy::F64, false) => "LaserSliceF64".into(),
-            (ScalarTy::F64, true) => "LaserMutSliceF64".into(),
-            _ => "LaserSliceU8".into(),
-        },
+        // @ref LLP 0041#native-port-repairs — the pointer type sets the indexing stride.
+        Ty::Slice { elem, writable } => {
+            let suffix = match elem {
+                ScalarTy::Bool => "Bool",
+                ScalarTy::U8 => "U8",
+                ScalarTy::I32 => "I32",
+                ScalarTy::U32 | ScalarTy::Usize(PointerWidth::W32) => "U32",
+                ScalarTy::I64 => "I64",
+                ScalarTy::U64 | ScalarTy::Usize(PointerWidth::W64) => "U64",
+                ScalarTy::F32 => "F32",
+                ScalarTy::F64 => "F64",
+                ScalarTy::Unit => "InvalidUnit",
+            };
+            let access = if writable { "Mut" } else { "" };
+            format!("Laser{access}Slice{suffix}")
+        }
         Ty::RowEdit(rid) => format!("LaserMutRows_{}", module.record(rid).name),
         Ty::SlabView(rid) => format!("SlabView_{}", module.record(rid).name),
         Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) => "LaserArena".into(),

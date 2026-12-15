@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/cost/src/counter.rs,54,src,partial,2,counter.lsrk types.lsrk,K orders requests and validates deltas. Host retains callback and kernel calls
-engine/cost/src/lib.rs,404,src,partial,2,types.lsrk stats.lsrk laws.lsrk drive.lsrk text.lsrk summary.lsrk,Rust collects Sample vectors and compares Tables and dispatches Engine requests
-engine/cost/src/resident.rs,186,src,partial,2,resident.lsrk,K pool transitions. Host owns lock and raw allocation and reallocation effects
-engine/cost/src/rows.rs,156,src,partial,2,rows.lsrk fixture.lsrk,K specializes one plan. Host retains measured Engine callbacks
+engine/cost/src/counter.rs,54,src,complete,2,counter.lsrk types.lsrk,K owns bracket state and charge. Host services process reads and the timed closure
+engine/cost/src/lib.rs,404,src,partial,2,types.lsrk stats.lsrk laws.lsrk drive.lsrk text.lsrk summary.lsrk,K directs the drive and frame comparison. Rust projects and compares Scene Tables and materializes Sample
+engine/cost/src/resident.rs,186,src,complete,2,resident.lsrk,K owns pool and lock transitions and move policy. Host performs atomic and raw memory effects
+engine/cost/src/rows.rs,156,src,partial,2,rows.lsrk fixture.lsrk,K runs positioned trials and emits one specialized plan. Missing general Contract compiler
 engine/cost/src/tests.rs,659,test,untouched,0,,Blocking acceptance stops in wide_source
 engine/cost/src/turn_tests.rs,301,test,untouched,0,,Workload cursor and ignored turn drives stop in wide_source
 engine/cost/src/wide_tests.rs,957,test,untouched,0,,widened_shapes stops on missing fixture anchor

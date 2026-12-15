@@ -14,7 +14,10 @@ totals = Counter()
 methods = Counter()
 chunks = [bytearray()]
 small = "--small" in sys.argv
-for row in (scratch / 'answers').read_text().splitlines():
+committed = '--committed' in sys.argv
+source = Path('oracle/vectors/stock.txt') if committed else scratch / 'answers'
+selected = []
+for row in source.read_text().splitlines():
     op, *fields = row.split()
     if small and op == "request":
         methods[fields[0]] += 1
@@ -27,16 +30,19 @@ for row in (scratch / 'answers').read_text().splitlines():
         if methods[group] > 6: continue
     if small and op in ('mint','check','admit','scene','arrival') and totals[op] >= 6:
         continue
+    selected.append(row)
     blob = bytes.fromhex(fields.pop()[1:]) if fields[-1].startswith('x') else b''
     payload = struct.pack('<' + 'Q'*len(fields), *map(int, fields)) + blob
     if len(chunks[-1]) + len(payload) > 12000:
         chunks.append(bytearray())
     chunks[-1] += struct.pack('<BI', codes.index(op), len(payload)) + payload
     totals[op] += 1
-with (scratch / ('small.lsrk' if small else 'replay.lsrk')).open('w') as f:
+if small: (scratch/'sample.txt').write_text('\n'.join(selected)+'\n')
+out = 'stock.lsrk' if committed else ('small.lsrk' if small else 'replay.lsrk')
+with (scratch / out).open('w') as f:
     for i,chunk in enumerate(chunks):
         data = ''.join(f'\\x{x:02x}' for x in chunk)
-        print(f'pub fn test_ea_replay_{i}() -> bool:',file=f)
+        print(f'pub fn test_ea_{out.split(chr(46))[0]}_{i}() -> bool:',file=f)
         print('\tfacets no_gc, fuel',file=f)
         print(f'\treturn ea_replay(b"{data}")',file=f)
 print(dict(totals),len(chunks),'replay chunks')

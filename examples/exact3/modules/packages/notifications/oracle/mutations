@@ -13,3 +13,9 @@ if scheduled.len>2|if scheduled.len>1
 count>=128|count>128
 cmp>=0|cmp<0
 b"exact."|b"other."
+if queued: return 4|if queued: return 2
+if queued: return 5|if queued: return 0
+if real: return 5|if real: return 3
+if a: return 112|if a: return 96
+if op==6: return nt_text|if op==5: return nt_text
+op==10 and at!=0|op==10 and at==0

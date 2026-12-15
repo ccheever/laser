@@ -8,7 +8,6 @@ target=Path(os.environ['CARGO_TARGET_DIR'])/'release'
 bench=sys.argv[1:]==['bench']
 log=[]
 evidence=dict(exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-    laser='dc92ac9bdf9c69cb80b57c2959c232341494323a',
     host=platform.platform(),commands=log,rungs={})
 def run(*cmd,cwd=None,negative=False):
     cmd=list(map(str,cmd))
@@ -48,6 +47,9 @@ def generate():
         return
     (s/'vectors.txt').write_text(raw)
     assert raw==Path('oracle/vectors.txt').read_text(), 'stock replay vectors changed'
+    return batches(raw)
+
+def batches(raw):
     groups=collections.defaultdict(list)
     for line in raw.splitlines():
         family,data=line.split()
@@ -104,6 +106,11 @@ def joined():
     return re.sub(r'(?m)^from "fields.lsrk" import base_Decimal, base_Width$', '', src).replace('pub record ', 'record ')
 
 def main():
+    if not 'build' in sys.argv:
+        evidence['rustc']=run('rustc','--version').strip()
+        assert evidence['rustc'].startswith('rustc 1.100.1 ')
+    evidence['laser']=run('git','-C',Path(laser).resolve().parent,'rev-parse','HEAD').strip()
+    evidence['laser_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     controls()
     body=joined()
     evidence['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
@@ -155,11 +162,12 @@ def main():
         from adapter.run import integrate
         integrate(s,r,run,evidence)
         evidence['rungs'][3]=dict(status='partial', integrated=evidence.pop('integrated'),
-            bypassed=['keeper directory and slot manager','refusal declaration and development renderer'],
-            adapter='oracle/adapter/replace.py and keeper.rs',crate_complete=False)
-try:
-    main()
-    evidence['passed']=True
-finally:
-    if not bench and "build" not in sys.argv:
-        Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+            bypassed=['Rust facade and core handles','capsule graph','event declarations','recorder lifetime','replay construction and recovery','rollback maps and worlds'],
+            adapter='oracle/adapter/',crate_complete=False)
+if __name__=='__main__':
+    try:
+        main()
+        evidence['passed']=True
+    finally:
+        if not bench and "build" not in sys.argv:
+            Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

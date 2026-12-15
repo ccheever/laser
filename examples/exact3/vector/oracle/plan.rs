@@ -1,0 +1,46 @@
+use exact_plan::{NodesId, Opcode, Plan};
+include!(env!("CONSTANT"));
+
+fn plan_inputs(p: &Plan) {
+    let mut nodes = vec![];
+    let mut children = vec![vec![]; p.nodes.len()];
+    let mut roots = vec![];
+    for i in 0..p.nodes.len() as u32 {
+        let node = p.node(NodesId(i));
+        nodes.extend([node.parent.map_or(u32::MAX, |p| p.0), node.order, u32::from(node.node_type)]);
+        if let Some(parent) = node.parent {
+            children[parent.0 as usize].push((node.order, i));
+        }
+        if exact_svg_parse::NodeType::from_wire(node.node_type) == Some(exact_svg_parse::NodeType::Svg) {
+            roots.push(i);
+        }
+        for id in node.bindings.iter() {
+            let expr = p.binding(id).expr;
+            let code = p.read_code(p.code(expr)).0;
+            let mut answer = vec![];
+            match value(p, expr) {
+                Value::Bound => answer.push(0),
+                Value::Num(v) => {
+                    answer.push(1);
+                    answer.extend(v.to_le_bytes());
+                }
+                Value::Bool(b) => answer.extend([2,b as u8]),
+                Value::Str(s) => {
+                    let id = u32::from_le_bytes(code[1..5].try_into().unwrap());
+                    assert_eq!(p.str(exact_plan::StrId(id)),s);
+                    answer.push(3);
+                    answer.extend(id.to_le_bytes());
+                }
+            }
+            emit("constant",code,&answer);
+        }
+    }
+    let mut result = vec![roots.len() as u32];
+    result.extend(roots);
+    for mut group in children {
+        group.sort();
+        result.push(group.len() as u32);
+        result.extend(group.into_iter().map(|(_,i)| i));
+    }
+    emit("plan",&words(&nodes),&words(&result));
+}

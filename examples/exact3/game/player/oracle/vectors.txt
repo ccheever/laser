@@ -1,3 +1,10 @@
+ply_slots(n: 0, status: 0, dropped: 0)
+ply_slots(n: 1, status: 0, dropped: 0)
+ply_slots(n: 1024, status: 0, dropped: 0)
+ply_slots(n: 1025, status: 3, dropped: 1)
+ply_slots(n: 1026, status: 3, dropped: 1)
+ply_slots(n: 1027, status: 0, dropped: 0)
+ply_slots(n: 4294967295, status: 0, dropped: 0)
 ply_check_queue(step: 0, status: 1, count: 0, dropped: 0)
 ply_check_queue(step: 1, status: 2, count: 0, dropped: 0)
 ply_check_queue(step: 2, status: 0, count: 1, dropped: 0)
@@ -96,6 +103,34 @@ ply_packet_size(n: 1, status: 0, actual: 1, limit: 65536)
 ply_packet_size(n: 65535, status: 0, actual: 65535, limit: 65536)
 ply_packet_size(n: 65536, status: 0, actual: 65536, limit: 65536)
 ply_packet_size(n: 65537, status: 2, actual: 65537, limit: 65536)
+ply_push_vector(opened: false, plain: false, valid: false, code: 1, sample: b"\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff", commands: 0)
+ply_push_vector(opened: false, plain: false, valid: true, code: 1, sample: b"\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x40\x1f\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08", commands: 1)
+ply_push_vector(opened: false, plain: true, valid: false, code: 1, sample: b"\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff", commands: 0)
+ply_push_vector(opened: false, plain: true, valid: true, code: 1, sample: b"\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x40\x1f\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08", commands: 1)
+ply_push_vector(opened: true, plain: false, valid: false, code: 1, sample: b"\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff", commands: 0)
+ply_push_vector(opened: true, plain: false, valid: true, code: 0, sample: b"\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x40\x1f\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08", commands: 1)
+ply_push_vector(opened: true, plain: true, valid: false, code: 1, sample: b"\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff", commands: 0)
+ply_push_vector(opened: true, plain: true, valid: true, code: 0, sample: b"\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x40\x1f\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08", commands: 1)
+(ply_node(hz: 0, invalid: true)==0)==false
+(ply_node(hz: 0, invalid: false)==0)==false
+(ply_node(hz: 60, invalid: true)==0)==false
+(ply_node(hz: 60, invalid: false)==0)==true
+ply_pause_case(old: 0, bit: 8, paused: true)==8
+ply_pause_case(old: 8, bit: 1, paused: true)==9
+ply_pause_case(old: 9, bit: 8, paused: false)==1
+ply_pause_case(old: 1, bit: 2147483648, paused: true)==2147483649
+ply_pause_case(old: 2147483649, bit: 4294967295, paused: false)==0
+ply_control_case(previous: 0, rate: 0, ok: false, generation: 0, active: 0)
+ply_control_case(previous: 0, rate: 7999, ok: false, generation: 0, active: 0)
+ply_control_case(previous: 0, rate: 8000, ok: true, generation: 1, active: 8000)
+ply_control_case(previous: 1, rate: 8000, ok: true, generation: 2, active: 8000)
+ply_control_case(previous: 2, rate: 192000, ok: true, generation: 3, active: 192000)
+ply_control_case(previous: 3, rate: 192001, ok: false, generation: 3, active: 192000)
+ply_layout(left: 0, right: 0, planar: true)==0
+ply_layout(left: 1, right: 0, planar: true)==0
+ply_layout(left: 2, right: 4, planar: true)==2
+ply_layout(left: 7, right: 4, planar: true)==4
+ply_layout(left: 1025, right: 1024, planar: true)==1024
 ply_stretch(0)==1
 ply_stretch(1)==1
 ply_stretch(999)==1

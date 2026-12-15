@@ -12,6 +12,13 @@ sed -n '1,/^impl Item {/ { /^impl Item {/!p; }; /^\/\/\/ The entries of one laye
 cat "$dir/member-values.rs" "$here/oracle/adapter/members.rs" >spatial/src/members.rs
 cp "$here/oracle/adapter/overlap.rs" spatial/src/overlap.rs
 cp "$here/oracle/adapter/cells.rs" spatial/src/cells.rs
+cp "$here/oracle/adapter/search.rs" spatial/src/search.rs
+cp "$here/oracle/adapter/near.rs" spatial/src/near.rs
+sed "s/homes: Vec<(Key, u32)>/homes: Vec<[u32; 4]>/" spatial/src/query.rs >"$dir/homes.rs"
+cp "$dir/homes.rs" spatial/src/query.rs
+patch -s -p1 < "$here/oracle/adapter/live.patch"
+cp "$here/oracle/adapter/readings.rs" spatial/examples/kept/readings.rs
+cp "$here/oracle/check_readings.rs" spatial/examples/check_readings.rs
 diff -r "$RUST_TREE/game/physics/2d" physics/2d
 diff -r "$RUST_TREE/game/spatial/tests" spatial/tests
 diff -r "$RUST_TREE/game/steer" steer
@@ -24,6 +31,7 @@ bash -eu -o pipefail "$here/oracle/graph_integrate.sh"
 if [[ ${CHECK_PHYSICS:-0} == 1 ]]; then
   cargo test --offline --locked --no-fail-fast -p exact-game-physics-2d 2>&1 | tee "$dir/physics.log"
 fi
+cargo run --release --offline --locked -p exact-game-spatial --example check_readings -- "$dir/lines.bin"
 mkdir -p spatial/examples/reference
 cp "$here/oracle/geometry.rs" spatial/examples/geometry.rs
 cp "$RUST_TREE/game/spatial/src/shape.rs" spatial/examples/reference/

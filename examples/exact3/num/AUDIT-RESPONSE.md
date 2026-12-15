@@ -1,4 +1,6 @@
-# Response to the exact-num audit of 471fed02
+# Responses to the exact-num audits
+
+The first round reviewed 471fed02. The [second round](#round-2) reviewed a4758abd.
 
 [Coverage](coverage.csv) records four complete sources, one partial
 source and three replayed tests. The highest claimed rung is 3.
@@ -101,3 +103,108 @@ u32 Fixed precision for zero. A larger-than-u32 output cannot fit the
 portable ABI. The adapter returns `fmt::Error` for this case or a precision
 above u32. [limits.rs](oracle/limits.rs) uses fallible formatting to
 exercise both limits without allocating a multi-gigabyte string.
+
+## Round 2
+
+The second audit agreed with the eight coverage rows. This round
+changes the tests and their evidence. The production K, adapter and
+coverage rows are unchanged.
+
+### R1 · Refusal state
+
+[refusals.lsrk](oracle/refusals.lsrk) checks status, end, remaining
+space and required length independently. For a cursor of 65 on a
+64-byte destination, all three append APIs must report status 2,
+end 0, left 64 and needed 0. With a malformed one-byte prefix the
+expected end and left are 1 and 63. A segment rejected at cursor 2
+in `"x"` must return next 2, pos 0 and no hole. A cursor in the
+middle of a multibyte scalar likewise retains its original value.
+The `reject-fields` and `segment-refusal-cursor` mutations fail
+`test_num_invalid_prefix` and `test_num_segment_progress`.
+
+### R2 · Three-arm vectors
+
+The Rust recorder calls `is_css_number("1E1-8")` and
+`css_percent("9010%")`. The latter compares raw binary64 bits, so
+multiplication by a rounded reciprocal cannot pass for division by 100.
+The committed vectors must match a fresh harvest. A segment test resumes
+after the hole in `é{}a`, where taking one byte from the origin would
+split a scalar. [mutate.py](oracle/mutate.py) seeds `css-sign-reset`,
+`percent-multiply` and `segment-origin` alongside the two R1 changes.
+The evidence writer requires a named three-arm test failure for each.
+
+### R3 · Template entry points
+
+The [interface table](README.md) now distinguishes the standalone
+descriptor functions `num_fill` and `num_fill_into` at rung 2 from
+integrated `num_segment` and `num_piece` at rung 3. As the audit notes,
+the file is partial at rung 3 because Rust still dispatches open pieces.
+
+### File sweep
+
+I ran `kmutate` once on each of the ten implementation files at
+763df512, after the five regressions were in place. Each copied tree
+passed its control before mutation. The [recorded sample](oracle/kmutate.tsv)
+uses the default seed and limit. The command is in the README. The
+vendored UTF-8 decoder is a dependency. Its three hand-selected
+mutations remain in the normal check.
+
+| File | Sampled | Initial nonzero exits | Timeout | Initial survivors | Equivalent |
+|---|---:|---:|---:|---:|---:|
+| records | 0 | 0 | 0 | 0 | 0 |
+| utf8 | 5 | 3 | 0 | 2 | 0 |
+| js | 7 | 6 | 0 | 1 | 1 |
+| lib | 40 | 36 | 0 | 4 | 1 |
+| piece | 40 | 33 | 0 | 7 | 0 |
+| writer | 40 | 34 | 1 | 5 | 0 |
+| date | 40 | 38 | 0 | 2 | 0 |
+| text | 40 | 34 | 0 | 6 | 1 |
+| digits | 40 | 27 | 0 | 13 | 2 |
+| decimal | 40 | 24 | 0 | 16 | 3 |
+| **Total** | **292** | **235** | **1** | **56** | **8** |
+
+A nonzero exit during exploration can include a compiler rejection.
+The live gate separately requires test failures for 48 initial
+survivors and the timeout. Removing the padding capacity guard ran
+past 45 seconds on a maximum-width request. A two-scalar probe now
+detects that change before the huge request by checking the private
+pad helper leaves a one-byte buffer untouched.
+
+The new Rust vectors include every reciprocal exponent from -1 to -27,
+the asymmetric gap at 2^64, the midpoint at 1e23, multi-limb fixed
+output, the binary32 Debug threshold, Unicode limits and unbalanced
+templates. Private tests check that stale limbs do not enter addition,
+subtraction or shifts, that the reciprocal fallback fires at a midpoint,
+and that the cursor, padding, name and blob bounds are enforced.
+
+### Why eight changes preserve results
+
+[mutation-survivors.tsv](mutation-survivors.tsv) gives one reason per
+equivalent mutation. Two require more detail.
+
+* **digits line 111.** Incrementing a string of nines past its digit
+  limit requires the upper rounding interval to admit `10^point`.
+  Write `k = nb + exp` and `q = floor(k * 1292913986 / 2^32)`. By
+  construction the upper endpoint is at most `2^k`. For every possible
+  k that is strictly less than `10^(q+1)`. The initial comparison
+  chooses point q+1 if the interval admits `10^q`. Otherwise it keeps
+  q, including the case of an excluded endpoint at exactly `10^q`.
+  Neither choice permits an increment past all nines. I checked the
+  bound with exact rational arithmetic over a superset of both widths.
+
+```python
+from fractions import Fraction
+for k in range(-1075, 1026):
+    q = (k * 1292913986) // 4294967296
+    assert Fraction(2)**k < Fraction(10)**(q + 1)
+```
+
+* **decimal line 328.** Excluding scale -27 reroutes a positive
+  significand of at most 19 digits to long division. Its magnitude
+  lies from 1e-27 to below 1e-8, normal at both widths. The medium
+  path uses a reciprocal rounded down and discards the low product
+  word. Together these underestimate the scaled high word by less than
+  two units. Both positions that could straddle the halfway point
+  already go to exact division. All other positions round to the same
+  value as exact division. The changed path costs more work and
+  preserves the returned bits and status.

@@ -97,18 +97,26 @@ def join(order, names):
         for p in group_files(g):
             if p not in files:
                 files.append(p)
+    # A later group can request the full provider of constants used in core.
+    # Keep relative order within each partition, with all providers first.
+    files.sort(key=lambda p: p.parts[0] != "vendor")
     info["sources"] = list(map(str,files))
     blocks = []
     # Core borrows just the constants unless another provider needs a whole module.
-    for f in ["vendor/web/types.lsrk","vendor/api/api.lsrk"]:
+    for f in ["vendor/web/types.lsrk","vendor/api/store.lsrk"]:
         if Path(f) not in files:
             blocks.extend(line for line in Path(f).read_text().splitlines() if line.startswith("const "))
+    offsets = {}
+    start = 2 + len(blocks)
     for p in files:
         src = p.read_text()
         src = re.sub(r'^from "(?:.*/)?types\.lsrk" import Fh.*$', '', src, flags=re.M)
         if re.search(r'^from "',src,re.M):
             raise ValueError(f"{p} needs its providers listed first in join.txt")
+        offsets[str(p)] = [start, start+src.count("\n")]
+        start += src.count("\n")+1
         blocks.append(src)
+    (work/"lines.json").write_text(json.dumps(offsets,indent=2)+"\n")
     body = "\n".join(blocks)
     used = set(re.findall(r'\bFh\w+\b',re.sub(r'//.*','',body)))
     header = 'from "types.lsrk" import '+', '.join(n for n in names if n in used)
@@ -145,6 +153,12 @@ def group_check(g):
         code = subprocess.call(["./check.sh"],cwd=dest/g,stdout=stream,stderr=subprocess.STDOUT,env=env)
     if code:
         raise RuntimeError(f"{g}/check.sh exited {code}\n"+log.read_text()[-3000:])
+    record = dest/g/"evidence.json"
+    if record.exists():
+        result = json.loads(record.read_text())
+        if result.get("failure"):
+            raise RuntimeError(f"{g} reported {result['failure']}")
+        info.setdefault("group_evidence", {})[g] = hashlib.sha256(record.read_bytes()).hexdigest()
     info["groups"][g] = "passed"
     if g == 'core':
         core = json.loads(Path("core/evidence.json").read_text())
@@ -154,11 +168,20 @@ def group_check(g):
 
 def combined(build_only):
     order = groups()
+    (work/"lines.json").unlink(missing_ok=True)
     errors = []
     try:
         join(order, records())
     except Exception as e:
-        errors.append("native join: "+str(e))
+        context = ""
+        if (work/"lines.json").exists():
+            lines = json.loads((work/"lines.json").read_text())
+            sites = re.findall(r"(?:K line |: line |Error line |joined\.lsrk:)(\d+)",str(e))
+            for at in dict.fromkeys(sites):
+                for file,(lo,hi) in lines.items():
+                    if lo<=int(at)<=hi:
+                        context += f"{file}:{int(at)-lo+1} "
+        errors.append("native join: "+context+str(e))
         print(errors[-1],file=sys.stderr,flush=True)
     if not build_only:
         for g in order:

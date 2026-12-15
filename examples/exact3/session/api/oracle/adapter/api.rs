@@ -37,27 +37,79 @@ pub fn send<T: Serialize>(to: &mut impl io::Write, record: &T) -> io::Result<()>
     if n < 0 {
         return Err(io::Error::other("invalid session record"));
     }
-    to.write_all(&line[..n as usize])?;
-    to.flush()
+    let mut request = 0u64;
+    let mut error = None;
+    loop {
+        let start = request as u32 as usize;
+        let result = match request >> 32 {
+            0 => to.write(&line[start..n as usize]),
+            1 => to.flush().map(|_| 0),
+            2 => return Ok(()),
+            3 => return Err(error.unwrap()),
+            _ => {
+                return Err(io::Error::new(
+                    io::ErrorKind::WriteZero,
+                    "failed to write whole buffer",
+                ))
+            }
+        };
+        let (status, count) = match result {
+            Ok(count) => (0, count as u32),
+            Err(e) => {
+                let code = if e.kind() == io::ErrorKind::Interrupted {
+                    1
+                } else {
+                    2
+                };
+                error = Some(e);
+                (code, 0)
+            }
+        };
+        request = k::sa_write(n as u32, request, status, count).unwrap();
+    }
 }
 pub fn receive<T: DeserializeOwned>(from: &mut impl BufRead) -> io::Result<Option<T>> {
     let mut line = Vec::new();
+    let mut held = 0;
     loop {
-        let buf = match from.fill_buf() {
-            Err(err) if err.kind() == io::ErrorKind::Interrupted => continue,
-            buf => buf?,
+        let mut error = None;
+        let (status, buf) = match from.fill_buf() {
+            Ok(buf) => (0, buf),
+            Err(e) => {
+                let code = if e.kind() == io::ErrorKind::Interrupted {
+                    1
+                } else {
+                    2
+                };
+                error = Some(e);
+                (code, &[][..])
+            }
         };
-        let n = k::sa_next(line.len() as u64, buf).unwrap();
-        if n < 0 {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "Host reply exceeds 16 MiB.",
-            ));
+        let mut action = k::sa_fill(held as u64, status, buf, &mut line[held..]).unwrap();
+        if action >> 32 == 5 {
+            line.resize(held + action as u32 as usize, 0);
+            action = k::sa_fill(held as u64, status, buf, &mut line[held..]).unwrap();
         }
-        line.extend_from_slice(&buf[..n as usize]);
-        from.consume(n as usize);
-        if n == 0 || line.last() == Some(&10) {
-            break;
+        let count = action as u32 as usize;
+        match action >> 32 {
+            0 | 1 => {
+                held += count;
+                from.consume(count);
+                if action >> 32 == 1 {
+                    break;
+                }
+            }
+            2 => {
+                let mut dst = [0; 64];
+                let n = k::sa_problem(&mut dst).unwrap();
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    String::from_utf8(dst[..n as usize].to_vec()).unwrap(),
+                ));
+            }
+            3 => continue,
+            4 => return Err(error.unwrap()),
+            _ => return Err(io::Error::other("session input capacity")),
         }
     }
     match k::sa_receive(&line).unwrap() {
@@ -115,9 +167,21 @@ fn wire<T>(src: &[u8]) -> io::Result<Vec<u8>> {
         0
     };
     let mut dst = vec![0; src.len() + 32];
+    let (mut tape, mut nodes, mut text) = (Vec::new(), Vec::new(), Vec::new());
     loop {
-        let n =
-            k::sa_wire(kind, src, &mut dst).map_err(|_| io::Error::other("session wire trap"))?;
+        let n = k::sa_encode(kind, src, &mut tape, &mut nodes, &mut text, &mut dst)
+            .map_err(|_| io::Error::other("session wire trap"))?;
+        if n == -3 {
+            let size = nodes
+                .len()
+                .max(128usize)
+                .checked_mul(2)
+                .ok_or_else(|| io::Error::other("session scratch capacity"))?;
+            tape.resize(size, 0);
+            nodes.resize(size, 0);
+            text.resize(size, 0);
+            continue;
+        }
         if n == -1 {
             dst.resize(
                 dst.len()

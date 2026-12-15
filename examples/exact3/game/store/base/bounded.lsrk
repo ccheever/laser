@@ -1,0 +1,42 @@
+// Seven words per diagnostic plus one count. The text loan keeps one
+// code unit per word, so its length header can use the same convention.
+fn gs_note_push(edit ties: Slice[u32], tie: GsTie) -> bool:
+	facets no_gc
+	if ties.len==0: return false
+	let n=ties[0]
+	if n>=(ties.len-1)/7: return false
+	let i=1+n*7
+	ties[i]=tie.at
+	ties[i+1]=tie.winner.index
+	ties[i+2]=tie.winner.generation
+	ties[i+3]=tie.other.index
+	ties[i+4]=tie.other.generation
+	ties[i+5]=tie.key.first
+	ties[i+6]=tie.key.count
+	ties[0]=n+1
+	return true
+
+fn gs_note_get(ties: Slice[u32], slot: u32) -> GsTie:
+	facets no_gc
+	let i=1+slot*7
+	let a=GsEntity(index: ties[i+1], generation: ties[i+2])
+	let b=GsEntity(index: ties[i+3], generation: ties[i+4])
+	return GsTie(at: ties[i], winner: a, other: b, key: GsSpan(first: ties[i+5], count: ties[i+6]))
+
+fn gs_key_push(edit text: Slice[u32], byte: u8) -> bool:
+	facets no_gc
+	if text.len==0: return false
+	let n=text[0]
+	if n>=text.len-1: return false
+	text[n+1]=as_u32(byte)
+	text[0]=n+1
+	return true
+
+fn gs_count_push(edit counts: Slice[u64]) -> bool:
+	facets no_gc
+	if counts.len==0: return false
+	let n=counts[0]
+	if n>=as_u64(counts.len-1): return false
+	counts[as_u32(n)+1]=0
+	counts[0]=n+1
+	return true

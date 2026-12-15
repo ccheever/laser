@@ -7,7 +7,7 @@
 //! @ref LLP 0013.002#3-bradley-manna--sipma--whats-decidable-about-arrays-vmcai-2006 — BMS linter
 //! @ref LLP 0031.000#summary — Step 16.2 compositional aggregate ownership consolidation
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use laser_syntax::{ParamMode, Span};
 
@@ -26,6 +26,9 @@ pub(crate) enum LockKind {
 #[derive(Clone, Debug)]
 pub(crate) struct ActiveLock {
     pub(crate) root: LocalId,
+    /// The local that owns this derived view. A path alone cannot identify
+    /// a loan when two readers borrow the same parent.
+    pub(crate) view: Option<LocalId>,
     pub(crate) field: Option<u32>,
     pub(crate) kind: LockKind,
     pub(crate) span: Span,
@@ -168,7 +171,6 @@ fn check_fn_laws(
     }
 
     let mut locks: Vec<ActiveLock> = Vec::new();
-    let mut view_parent: BTreeMap<LocalId, LocalId> = BTreeMap::new();
     let mut live_linear: BTreeSet<LocalId> = BTreeSet::new();
     let mut live_affine: BTreeSet<LocalId> = BTreeSet::new();
     let mut live_cage_ptrs: BTreeSet<LocalId> = BTreeSet::new();
@@ -251,7 +253,6 @@ fn check_fn_laws(
         fn_metas,
         externs,
         &mut locks,
-        &mut view_parent,
         &mut live_linear,
         &mut live_affine,
         &mut live_cage_ptrs,
@@ -291,7 +292,6 @@ pub(crate) fn check_stmts(
     fn_metas: &[(String, FacetSet, Vec<(ParamMode, Ty)>, Ty)],
     externs: &[(String, FacetSet)],
     locks: &mut Vec<ActiveLock>,
-    view_parent: &mut BTreeMap<LocalId, LocalId>,
     live_linear: &mut BTreeSet<LocalId>,
     live_affine: &mut BTreeSet<LocalId>,
     live_cage_ptrs: &mut BTreeSet<LocalId>,
@@ -351,7 +351,7 @@ pub(crate) fn check_stmts(
                 if let PureExpr::Local(src, sty, _) = value {
                     if matches!(sty, Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_)) {
                         if matches!(sty, Ty::Slice { writable: true, .. })
-                            && !f.locals[src.0 as usize].name.starts_with("__t")
+                            && !f.locals[src.0 as usize].is_temp
                         {
                             diags.push(Diagnostic {
                                 code: "LSR1003",
@@ -363,13 +363,10 @@ pub(crate) fn check_stmts(
                                 ),
                                 hint: Some("Derive a lexically scoped child view with `.tail_mut()` / `.take_mut()`.".into()),
                             });
-                        } else if f.locals[src.0 as usize].name.starts_with("__t") {
-                            if let Some(p) = view_parent.get(src).copied() {
-                                view_parent.insert(*dst, p);
+                        } else if f.locals[src.0 as usize].is_temp {
+                            if let Some(loan) = locks.iter_mut().find(|l| l.view == Some(*src)) {
+                                loan.view = Some(*dst);
                             }
-                        } else {
-                            let root = view_parent.get(src).copied().unwrap_or(*src);
-                            view_parent.insert(*dst, root);
                         }
                     }
                 }
@@ -396,6 +393,7 @@ pub(crate) fn check_stmts(
             } => {
                 check_expr_reads(f, defs, off, locks, live_linear, live_affine, *span, diags);
                 let lock = ActiveLock {
+                    view: Some(*dst),
                     root: *slice,
                     field: None,
                     kind: if *writable { LockKind::Exclusive } else { LockKind::Shared },
@@ -403,7 +401,6 @@ pub(crate) fn check_stmts(
                 };
                 check_lock_conflict(f, lock.clone(), locks, diags);
                 locks.push(lock);
-                view_parent.insert(*dst, *slice);
             }
             IrStmt::SliceTake {
                 dst,
@@ -415,6 +412,7 @@ pub(crate) fn check_stmts(
             } => {
                 check_expr_reads(f, defs, len, locks, live_linear, live_affine, *span, diags);
                 let lock = ActiveLock {
+                    view: Some(*dst),
                     root: *slice,
                     field: None,
                     kind: if *writable { LockKind::Exclusive } else { LockKind::Shared },
@@ -422,7 +420,6 @@ pub(crate) fn check_stmts(
                 };
                 check_lock_conflict(f, lock.clone(), locks, diags);
                 locks.push(lock);
-                view_parent.insert(*dst, *slice);
             }
             IrStmt::FixedAsSlice {
                 dst,
@@ -456,6 +453,7 @@ pub(crate) fn check_stmts(
                     });
                 }
                 let lock = ActiveLock {
+                    view: Some(*dst),
                     root: *array,
                     field: None,
                     kind: if *writable { LockKind::Exclusive } else { LockKind::Shared },
@@ -463,7 +461,6 @@ pub(crate) fn check_stmts(
                 };
                 check_lock_conflict(f, lock.clone(), locks, diags);
                 locks.push(lock);
-                view_parent.insert(*dst, *array);
             }
             IrStmt::Assign { dst, value, span } => {
                 check_expr_reads(f, defs, value, locks, live_linear, live_affine, *span, diags);
@@ -492,6 +489,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *dst,
                         field: None,
                         kind: LockKind::Exclusive,
@@ -520,6 +518,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *base,
                         field: Some(*field_idx),
                         kind: LockKind::Exclusive,
@@ -536,6 +535,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *slice,
                         field: None,
                         kind: LockKind::Shared,
@@ -557,6 +557,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *slice,
                         field: None,
                         kind: LockKind::Exclusive,
@@ -579,6 +580,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *slice,
                         field: None,
                         kind: LockKind::Shared,
@@ -587,6 +589,7 @@ pub(crate) fn check_stmts(
                     locks,
                     diags,
                 );
+                release_temp_view(f, *slice, locks);
             }
             IrStmt::V128Or { lhs, rhs, span, .. } => {
                 check_expr_reads(f, defs, lhs, locks, live_linear, live_affine, *span, diags);
@@ -640,6 +643,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *arena,
                         field: None,
                         kind: LockKind::Exclusive,
@@ -673,6 +677,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *arena,
                         field: None,
                         kind: LockKind::Exclusive,
@@ -704,6 +709,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *arena,
                         field: None,
                         kind: LockKind::Exclusive,
@@ -720,6 +726,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *arena,
                         field: None,
                         kind: LockKind::Shared,
@@ -741,6 +748,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *arena,
                         field: None,
                         kind: LockKind::Exclusive,
@@ -757,6 +765,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *pool,
                         field: None,
                         kind: LockKind::Exclusive,
@@ -776,6 +785,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *pool,
                         field: None,
                         kind: LockKind::Shared,
@@ -796,6 +806,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *pool,
                         field: None,
                         kind: LockKind::Exclusive,
@@ -812,6 +823,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *pool,
                         field: None,
                         kind: LockKind::Exclusive,
@@ -903,7 +915,7 @@ pub(crate) fn check_stmts(
                     .map(|l| l.ty.privilege() == Privilege::FirstClass)
                     .unwrap_or(true)
                 {
-                    release_temp_arg_view_locks(f, args, locks, view_parent);
+                    release_temp_arg_view_locks(f, args, locks);
                 }
             }
             IrStmt::BuiltinCall {
@@ -952,7 +964,7 @@ pub(crate) fn check_stmts(
                     .map(|l| l.ty.privilege() == Privilege::FirstClass)
                     .unwrap_or(true)
                 {
-                    release_temp_arg_view_locks(f, args, locks, view_parent);
+                    release_temp_arg_view_locks(f, args, locks);
                 }
             }
             IrStmt::Tailcall {
@@ -1025,7 +1037,6 @@ pub(crate) fn check_stmts(
                     fn_metas,
                     externs,
                     locks,
-                    view_parent,
                     live_linear,
                     live_affine,
                     live_cage_ptrs,
@@ -1041,32 +1052,25 @@ pub(crate) fn check_stmts(
     locks.truncate(lock_base);
 }
 
-/// Pop locks owned solely by unnamed `__t*` temporary slice views passed directly into a
-/// first-class-returning call (e.g. `validate(arr.as_slice())`), since the temp cannot be
-/// referenced again after the call completes (`LLP 0017.001`).
+/// @ref LLP 0041.005#checked-windows — follow the exact chain of unnamed
+/// reborrows, stopping at a named binding or a root without a view loan.
+fn release_temp_view(f: &IrFunction, mut view: LocalId, locks: &mut Vec<ActiveLock>) {
+    while f.locals[view.0 as usize].is_temp {
+        let Some(index) = locks.iter().rposition(|l| l.view == Some(view)) else {
+            break;
+        };
+        view = locks.remove(index).root;
+    }
+}
+
 fn release_temp_arg_view_locks(
     f: &IrFunction,
     args: &[(ParamMode, PureExpr)],
     locks: &mut Vec<ActiveLock>,
-    view_parent: &mut BTreeMap<LocalId, LocalId>,
 ) {
     for (_, arg) in args {
-        if let PureExpr::Local(lid, ty, _) = arg {
-            if matches!(ty, Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_))
-                && f.locals[lid.0 as usize].name.starts_with("__t")
-            {
-                let mut cur = *lid;
-                while let Some(parent) = view_parent.remove(&cur) {
-                    if let Some(pos) = locks.iter().rposition(|l| l.root == parent) {
-                        locks.remove(pos);
-                    }
-                    if f.locals[parent.0 as usize].name.starts_with("__t") {
-                        cur = parent;
-                    } else {
-                        break;
-                    }
-                }
-            }
+        if let PureExpr::Local(id, Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_), _) = arg {
+            release_temp_view(f, *id, locks);
         }
     }
 }

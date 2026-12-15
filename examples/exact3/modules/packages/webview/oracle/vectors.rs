@@ -75,8 +75,14 @@ fn ios() {
     }
 }
 fn main() {
+    core_cases();
     jail();
     ios();
+    native_cases::run();
+    projections();
+    extra_cases();
+    misuse();
+    generated_inputs();
 }
 fn packed(rows: &[&str]) -> String {
     let mut data = vec![];
@@ -469,4 +475,547 @@ fn bridge() {
         };
         check(format!("return wv_event(actions: {}, action: {}, bytes: {n}, gesture: {gesture}, count: {count})=={tag}",packed(&["export_result"]),lit(act)));
     }
+}
+
+use exact_module_door::SessionGrants;
+use exact_module_schema::Target;
+use exact_pkg_webview::*;
+use serde_json::json;
+use std::collections::{BTreeMap, BTreeSet};
+fn core_cases() {
+    use exact_module_doubles::{L1Reducer, ReducerEffect, ReducerInput, ReducerState, StepEnv};
+    let s = serde_json::to_string(&schema()).unwrap();
+    eq_buf("wv_schema(edit dst: dst.as_mut_slice())".into(), &s);
+    let init = WebViewReducer.initial_state();
+    for (d, v) in [(true, &init.durable), (false, &init.session)] {
+        eq_buf(
+            format!("wv_initial(durable: {d}, edit dst: dst.as_mut_slice())"),
+            &v.to_string(),
+        );
+    }
+    for (web, op, durable, id) in [
+        (true, "listPartitions", json!({"partitions":[]}), None),
+        (false, "listPartitions", json!({"partitions":[]}), None),
+        (
+            false,
+            "listPartitions",
+            json!({"partitions":[1,{"a":[",",2]},"b"]}),
+            None,
+        ),
+        (false, "listPartitions", json!({"partitions":"z"}), None),
+        (
+            false,
+            "deletePartition",
+            json!({"partitions":[]}),
+            Some(json!("checkout-auth")),
+        ),
+        (
+            false,
+            "deletePartition",
+            json!({"a":[],"partitions":["x","y",1,"x",null],"z":1}),
+            Some(json!("x")),
+        ),
+        (
+            false,
+            "deletePartition",
+            json!({"partitions":["a\"b",""]}),
+            Some(json!("a\"b")),
+        ),
+        (
+            false,
+            "deletePartition",
+            json!({"partitions":["",1]}),
+            Some(json!(2)),
+        ),
+        (false, "deletePartition", json!({"partitions":["",1]}), None),
+        (false, "deletePartition", json!({}), None),
+        (false, "deletePartition", json!({"partitions":1}), None),
+        (false, "no", json!({}), None),
+        (true, "", json!({}), None),
+    ] {
+        let args: BTreeMap<String, _> = id.into_iter().map(|v| ("partitionId".into(), v)).collect();
+        let input = if op.is_empty() {
+            ReducerInput::Timer { wake_id: 42 }
+        } else {
+            ReducerInput::Call {
+                request_id: 42,
+                operation: op.into(),
+                args: args.clone(),
+            }
+        };
+        let (next, effects) = WebViewReducer.step(
+            &ReducerState {
+                session: json!({}),
+                durable: durable.clone(),
+            },
+            &input,
+            &StepEnv {
+                target: if web { Target::Web } else { Target::Ios },
+                now_ms: 0,
+                grants: BTreeSet::new(),
+                binding: exact_module_door::Binding::Double,
+                provider: "default".into(),
+            },
+        );
+        let (tag, want) = match effects.as_slice() {
+            [] => (0u64, String::new()),
+            [ReducerEffect::Reply {
+                request_id: 42,
+                result: Ok(v),
+            }] if v.is_null() => (2, next.durable.to_string()),
+            [ReducerEffect::Reply {
+                request_id: 42,
+                result: Ok(v),
+            }] => (1, v.to_string()),
+            [ReducerEffect::Reply {
+                request_id: 42,
+                result: Err(s),
+            }] => (3, s.clone()),
+            _ => panic!(),
+        };
+        check(format!("var b: FixedArray[u8, 256]=fixed_new()\n\tlet n=wv_reduce(call: {}, web: {web}, operation: {}, args: {}, durable: {}, edit dst: b.as_mut_slice())\n\treturn n=={} and b.as_slice().eq_at(0,{})",!op.is_empty(),lit(op),lit(&json!(args).to_string()),lit(&durable.to_string()),(tag<<32)+want.len() as u64,lit(&want)));
+    }
+    let root = std::env::temp_dir().join(format!("wv-oracle-{}", std::process::id()));
+    std::fs::create_dir(&root).unwrap();
+    let store = PartitionStore::new(&root);
+    for (caller, app, key, grant) in [
+        ("app.alpha", "app.alpha", "profile-main", 3),
+        ("app.beta", "app.alpha", "vault", 3),
+        ("app.alpha", "app.alpha", "vault", 1),
+        ("app.alpha", "app.alpha", "vault", 0),
+        ("app.shop", "app.shop", "checkout-auth", 3),
+        ("app.shop", "app.shop", "keep-me", 3),
+        ("com.example.app", "com.example.app", "main", 3),
+        (".", ".", ".", 3),
+        ("", "", "a", 3),
+        ("a", "a", "", 3),
+        ("a", "a", "a/0", 3),
+        ("a", "a", "a..b", 3),
+        ("a", "a", "a-é", 3),
+        ("a", "a", &"a".repeat(128), 3),
+        ("a", "a", &"a".repeat(129), 3),
+        ("app.alpha", "app.alpha", "<ephemeral>", 3),
+    ]
+    .into_iter()
+    .chain([".", "..", ".hidden", "trail."].map(|s| ("com.example.app", "com.example.app", s, 3)))
+    {
+        let mut g = SessionGrants::default();
+        if grant & 1 != 0 {
+            g.allow_capability(GRANT_ATTACH);
+        }
+        if grant & 2 != 0 {
+            g.allow_capability(GRANT_ADMIN);
+        }
+        let k = PartitionKey {
+            app_id: app.into(),
+            partition_id: key.into(),
+        };
+        let ep = key == "<ephemeral>";
+        let partition = if ep {
+            PartitionKind::Ephemeral {
+                session_id: 7,
+                ephemeral_id: 1,
+            }
+        } else {
+            PartitionKind::Persistent(k.clone())
+        };
+        for op in 0..4 {
+            if ep && op < 2 {
+                continue;
+            }
+            let result = match op {
+                0 => store
+                    .ensure_persistent_for_attach(caller, &g, &k)
+                    .map(|_| ()),
+                1 => store.list_partitions(caller, &g, app).map(|_| ()),
+                2 => store.clear_partition_data(caller, &g, &partition),
+                _ => store.delete_partition(caller, &g, &partition),
+            };
+            use WebViewError::*;
+            let t = match result {
+                Ok(_) => {
+                    if op == 0 {
+                        11
+                    } else {
+                        12
+                    }
+                }
+                Err(EphemeralAdminRefused) => 1,
+                Err(CrossAppPartitionRefused { .. }) => 2,
+                Err(GrantDenied(GRANT_ATTACH)) => 3,
+                Err(GrantDenied(GRANT_ADMIN)) => 4,
+                Err(InvalidIdentifier(s)) => {
+                    if s.starts_with("invalid app_id") {
+                        5
+                    } else {
+                        6
+                    }
+                }
+                _ => panic!(),
+            };
+            let path = if op == 1 {
+                app.to_owned()
+            } else {
+                format!("{app}/{key}")
+            };
+            let contents = if t >= 11 {
+                format!(" and dst.as_slice().eq_at(0,{})", lit(&path))
+            } else {
+                String::new()
+            };
+            check(format!("var dst: FixedArray[u8, 260]=fixed_new()\n\tlet r=wv_store(op: {op}, ephemeral: {ep}, caller: {}, app: {}, key: {}, grants: {}, edit path: dst.as_mut_slice())\n\treturn r=={t}{contents}",lit(caller),lit(app),lit(key),packed(&g.capabilities.iter().map(String::as_str).collect::<Vec<_>>())));
+        }
+    }
+    let mut g = SessionGrants::default();
+    g.allow_capability(GRANT_ATTACH);
+    g.allow_capability(GRANT_ADMIN);
+    let mut previous = vec![];
+    for key in ["z", "a", "aa", "a-b", "a_b"] {
+        let k = PartitionKey {
+            app_id: "order".into(),
+            partition_id: key.into(),
+        };
+        store.ensure_persistent_for_attach("order", &g, &k).unwrap();
+        let ordered = store.list_partitions("order", &g, "order").unwrap();
+        let pack = |v: &Vec<String>| packed(&v.iter().map(String::as_str).collect::<Vec<_>>());
+        check(format!("var b: FixedArray[u8, 64]=fixed_new()\n\tlet n=wv_names(rows: {}, name: {}, unique: false, lower: false, edit dst: b.as_mut_slice())\n\treturn n=={} and b.as_slice().eq_at(0,{})",pack(&previous),lit(key),ordered.iter().map(|s|s.len()+4).sum::<usize>(),pack(&ordered)));
+        previous = ordered;
+    }
+    sessions(&store, &g);
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+fn sessions(store: &PartitionStore, g: &SessionGrants) {
+    let app = "app.alpha";
+    let mut s = WebViewSession::new(app, 1, 1);
+    let h = s
+        .attach_persistent(
+            store,
+            g,
+            PartitionKey {
+                app_id: app.into(),
+                partition_id: "profile-main".into(),
+            },
+            "https://app.example",
+        )
+        .unwrap();
+    s.post_isolated_message(h, "https://app.example", "sync", json!({"ok":true}))
+        .unwrap();
+    let m = &s.messages(h).unwrap()[0];
+    let mut test=format!("var a: FixedArray[u8, 320]=fixed_new()
+	var b: FixedArray[u8, 320]=fixed_new()
+	let n=wv_init(sid: 1, generation: 1, web: false, app: b\"app.alpha\", edit dst: a.as_mut_slice())
+	let k=wv_mount(state: a.as_slice().take(n), ephemeral: false, key: b\"profile-main\", origin: b\"https://app.example\", policy: b\"\", url: b\"\", edit dst: b.as_mut_slice())
+	if k<=0 or wv_info(state: b.as_slice(), field: 3)!={}: return false
+	let p=wv_session(state: b.as_slice(), sid: {}, generation: {}, id: {})
+	if p!=n or b.read_u32_le(p+12)!=100: return false
+	let size=wv_update(state: b.as_slice().take(as_u32(k)), sid: 1, generation: 1, id: 1, op: 2, value: 0, origin: b\"https://app.example\", data: b\"sync\", payload: b\"{{\\x22ok\\x22:true}}\", edit dst: a.as_mut_slice())
+	if size<=k or not a.as_slice().eq_at(as_u32(k),{}): return false\n\t",s.live_count(),h.session_id,h.generation,h.view_id,packed(&[&m.origin,&m.channel,&m.payload.to_string()]));
+    let (e, part) = s.create_ephemeral("x").unwrap();
+    let PartitionKind::Ephemeral { ephemeral_id, .. } = part else {
+        panic!()
+    };
+    test+=&format!("let next=wv_mount(state: a.as_slice().take(as_u32(size)), ephemeral: true, key: b\"\", origin: b\"x\", policy: b\"\", url: b\"\", edit dst: b.as_mut_slice())
+	if next<=size or wv_info(state: b.as_slice(), field: 4)!={ephemeral_id} or wv_session(state: b.as_slice(), sid: 1, generation: 1, id: {})!=as_u32(size): return false\n\t",e.view_id);
+    for (sid, generation, id) in [(1, 2, 1), (2, 1, 1), (1, 1, 0), (1, 1, 3)] {
+        assert_eq!(
+            s.partition_of(WebViewHandle {
+                session_id: sid,
+                generation,
+                view_id: id
+            }),
+            None
+        );
+        test+=&format!("if wv_session(state: b.as_slice(), sid: {sid}, generation: {generation}, id: {id})!=0: return false\n\t");
+    }
+    s.destroy();
+    test+=&format!("let end=wv_destroy(edit state: b.as_mut_slice())\n\treturn end==n and wv_info(state: b.as_slice(), field: 3)=={} and wv_mount(state: b.as_slice().take(end), ephemeral: true, key: b\"\", origin: b\"x\", policy: b\"\", url: b\"\", edit dst: a.as_mut_slice())==-2",s.live_count());
+    check(test);
+    for (sid, generation, app, origin) in [
+        (7, 2, "app.alpha", "https://trusted.example"),
+        (8, 1, "app.alpha", "https://trusted.example"),
+        (1, 1, "com.example.app", "https://a.example"),
+    ] {
+        let mut session = WebViewSession::new(app, sid, generation);
+        let (h, _) = session.create_ephemeral(origin).unwrap();
+        let expected = if sid == 1 {
+            "https://a.example"
+        } else {
+            "https://attacker.example"
+        };
+        let new = if sid == 1 {
+            "https://b.example"
+        } else {
+            origin
+        };
+        session.set_current_origin(h, new).unwrap();
+        let Err(WebViewError::MessageOriginRefused { actual, .. }) =
+            session.post_isolated_message(h, expected, "ch", json!({}))
+        else {
+            panic!()
+        };
+        check(format!("var a: FixedArray[u8, 256]=fixed_new()
+	var b: FixedArray[u8, 256]=fixed_new()
+	let n=wv_init(sid: {sid}, generation: {generation}, web: false, app: {}, edit dst: a.as_mut_slice())
+	let k=wv_mount(state: a.as_slice().take(n), ephemeral: true, key: b\"\", origin: {}, policy: b\"\", url: b\"\", edit dst: b.as_mut_slice())
+	let m=wv_update(state: b.as_slice().take(as_u32(k)), sid: {sid}, generation: {generation}, id: 1, op: 0, value: 0, origin: {}, data: b\"\", payload: b\"\", edit dst: a.as_mut_slice())
+	let r=wv_update(state: a.as_slice().take(as_u32(m)), sid: {sid}, generation: {generation}, id: 1, op: 2, value: 0, origin: {}, data: b\"ch\", payload: b\"{{}}\", edit dst: b.as_mut_slice())
+	return r<=-6 and a.as_slice().eq_at(as_u32(-6-r)+4,{})",lit(app),lit(origin),lit(new),lit(expected),lit(&actual)));
+    }
+}
+mod native_cases;
+
+fn projections() {
+    use ArtifactJailError::*;
+    let mut c = ArtifactSessionController::new(-100., ["a".into(), "a".into()]);
+    check(format!("var s: FixedArray[u64, 6]=fixed_new()\n\tlet tag=wv_sheet(op: 0, detent: 0, height: -100.0, edit state: s.as_mut_slice())\n\treturn tag==0 and s[0]=={} and s[1]=={}",c.viewport_height_px.to_bits(),c.clamped_height_px.to_bits()));
+    for (op, id) in [(1, "sim-1"), (2, ""), (0, "")] {
+        match op {
+            1 => c.open_detent_sheet(id, SheetDetent::Medium),
+            2 => c.open_detent_sheet(id, SheetDetent::Large),
+            _ => c.dismiss_sheet(),
+        }
+        let ids = c
+            .active_sheet_artifact_id
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>();
+        check(format!("var dst: FixedArray[u8, 20]=fixed_new()\n\tlet n=wv_sheet_id(detent: {op}, id: {}, edit dst: dst.as_mut_slice())\n\treturn n=={} and dst.as_slice().eq_at(0,{})",lit(id),fields_len(&ids),packed(&ids)));
+    }
+    for (name, value) in [
+        ("--forma-", "red"),
+        ("--forma-z", "blue"),
+        ("--forma-a", "x"),
+        ("--forma-a", "y"),
+        ("--forma-", "black"),
+        ("--forma-", "url(x)"),
+        ("bad", "v"),
+    ] {
+        let old = packed(
+            &c.forma_vars
+                .iter()
+                .flat_map(|(k, v)| [k.as_str(), v.as_str()])
+                .collect::<Vec<_>>(),
+        );
+        let (n, want) = match c.inject_forma_css_var(name, value) {
+            Ok(()) => {
+                let rows = c
+                    .forma_vars
+                    .iter()
+                    .flat_map(|(k, v)| [k.as_str(), v.as_str()])
+                    .collect::<Vec<_>>();
+                (fields_len(&rows) as i64, packed(&rows))
+            }
+            Err(UnsafeFormaCssVar(s)) => (-1 - s.len() as i64, lit(&s)),
+            _ => panic!(),
+        };
+        check(format!("var dst: FixedArray[u8, 128]=fixed_new()\n\tlet n=wv_style(rows: {old}, name: {}, value: {}, edit dst: dst.as_mut_slice())\n\treturn n=={n} and dst.as_slice().eq_at(0,{want})",lit(name),lit(value)));
+    }
+    let store = PartitionStore::new(std::env::temp_dir());
+    let mut g = SessionGrants::default();
+    g.allow_capability(GRANT_ATTACH);
+    for (app, value) in [
+        (false, ".bad"),
+        (false, "bad\n\"\0."),
+        (false, "a\u{200b}"),
+        (true, "."),
+        (true, ""),
+    ] {
+        let key = PartitionKey {
+            app_id: if app { value } else { "ok" }.into(),
+            partition_id: value.into(),
+        };
+        let Err(WebViewError::InvalidIdentifier(msg)) =
+            store.ensure_persistent_for_attach(&key.app_id, &g, &key)
+        else {
+            panic!()
+        };
+        eq_buf(
+            format!(
+                "wv_invalid(app: {app}, value: {}, edit dst: dst.as_mut_slice())",
+                lit(value)
+            ),
+            &msg,
+        );
+    }
+    for (i, detail, err) in [
+        (1, GRANT_ADMIN, WebViewError::GrantDenied(GRANT_ADMIN)),
+        (
+            2,
+            "bad \"key\"",
+            WebViewError::InvalidIdentifier("bad \"key\"".into()),
+        ),
+        (3, "I/O error", WebViewError::Io("I/O error".into())),
+    ] {
+        eq_buf(
+            format!(
+                "wv_admin_error(code: {i}, detail: {}, edit dst: dst.as_mut_slice())",
+                lit(detail)
+            ),
+            &format!("{err:?}"),
+        );
+    }
+}
+fn fields_len(items: &[&str]) -> usize {
+    items.iter().map(|v| 4 + v.len()).sum()
+}
+
+fn extra_cases() {
+    let raw = "https://@a";
+    let Err(WebViewError::NavigationBlocked(error)) =
+        native::NavigationPolicy::origins(["https://a"]).validate_url(raw)
+    else {
+        panic!()
+    };
+    check(format!("var dst: FixedArray[u8, 128]=fixed_new()\n\tlet n=wv_navigate(https: true, origins: {}, raw: {}, edit dst: dst.as_mut_slice())\n\treturn n=={} and dst.as_slice().eq_at(0,{})",packed(&["https://a"]),lit(raw),-1-error.len() as i64,lit(&error)));
+    // Rust keeps its language-specific source assertions. Replay the
+    // original adapter files and seeded edits as byte searches in K.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap();
+    let kt = read(ANDROID_EMBED_SOURCES[0]);
+    let helpers = read(ANDROID_EMBED_SOURCES[1]);
+    let part = read(ANDROID_PARTITIONED_SOURCES[0]);
+    let ios = read(IOS_EMBED_SOURCES[0]);
+    let swift = read(IOS_EMBED_SOURCES[1]);
+    let index = read(IOS_PARTITIONED_SOURCES[0]);
+    let web = read("web/webview.mjs");
+    let probe = |src: &str, needle: &str| {
+        let offset = src.find(needle).map_or(-1, |p| p as i64);
+        check(format!(
+            "return base_find(s: {}, needle: {}, start: 0)=={offset}",
+            lit(src),
+            lit(needle)
+        ));
+    };
+    probe(&kt, "newEphemeralProfileName()");
+    probe(
+        &kt.replace(
+            "newEphemeralProfileName()",
+            "\"$EPHEMERAL_PROFILE_PREFIX$appId.$sessionId.$generation.$viewId\"",
+        ),
+        "newEphemeralProfileName()",
+    );
+    probe(
+        &kt.replace(
+            "finishEphemeralTeardown(",
+            "for (name in ephemeral) { store.deleteProfile(name) } //",
+        ),
+        "finishEphemeralTeardown(",
+    );
+    probe(
+        &kt.replace("clearProfileBrowsingData(profile, done)", "done()"),
+        "clearProfileBrowsingData(profile, done)",
+    );
+    let random = "\"$EPHEMERAL_PROFILE_PREFIX${UUID.randomUUID()}\"";
+    probe(&helpers, random);
+    probe(
+        &helpers.replace("${UUID.randomUUID()}", "$sessionId.$viewId"),
+        random,
+    );
+    probe(
+        &helpers.replace(random, &format!("{random} + sessionId")),
+        "+ sessionId",
+    );
+    let load = "            val profile: Profile = store.getProfile(name) ?: return@withContext\n";
+    let exists = "            if (name !in store.allProfileNames) return@withContext\n";
+    let delete="            if (deleteProfile) {\n                // \x60getProfile\x60 loads the profile, and WebView refuses to delete a loaded one.\n                deleteReleasedPartition(partitionId) { store.deleteProfile(name) }\n                return@withContext\n            }\n";
+    let cleared = "                clearProfileBrowsingData(profile) {\n";
+    let reordered=part.replace(delete,"").replace(cleared,"                clearProfileBrowsingData(profile) {\n                    if (deleteProfile) deleteReleasedPartition(partitionId) { store.deleteProfile(name) }\n");
+    for s in [
+        &part,
+        &reordered,
+        &part.replace(load, "").replace(exists, load),
+    ] {
+        let call = "deleteReleasedPartition(partitionId) { store.deleteProfile(name) }";
+        let first = s.find(call).unwrap() < s.find("store.getProfile(name)").unwrap();
+        check(format!("let s={}\n\treturn (base_find(s: s, needle: {}, start: 0)<base_find(s: s, needle: b\"store.getProfile(name)\", start: 0))=={first}",lit(s),lit(call)));
+    }
+    let record = "partitionIndex.record(partitionId)";
+    probe(&ios, record);
+    probe(&ios.replace(record, ""), record);
+    probe(&index, "return index.list().map");
+    probe(
+        &index.replace(
+            "return index.list().map",
+            "return (defaults.stringArray(forKey: indexKey) ?? []).map",
+        ),
+        "stringArray(",
+    );
+    let filter =
+        "      .filter { (try? exactPartitionUUID(appId: appId, partitionId: $0)) != nil }\n";
+    probe(&swift, filter);
+    probe(&swift.replace(filter, ""), filter);
+    probe(&web, WEB_PARTITIONED_REFUSAL);
+}
+
+fn misuse() {
+    use exact_module_doubles::{L1Reducer, ReducerInput, ReducerState, StepEnv};
+    use std::panic::{catch_unwind, AssertUnwindSafe};
+    for cap in [20.0f32, f32::NAN] {
+        let mut c = ArtifactSessionController::new(100., Vec::<String>::new());
+        c.viewport_height_px = cap;
+        assert!(catch_unwind(AssertUnwindSafe(|| c.handle_resize_request(50., 0))).is_err());
+        check(format!("var s: FixedArray[u64, 6]=fixed_new()\n\ts[0]={}\n\treturn wv_resize(height: 50.0, now: 0, edit state: s.as_mut_slice())==254 and s[3]==0",cap.to_bits()));
+    }
+    let env = StepEnv {
+        target: Target::Ios,
+        now_ms: 0,
+        grants: BTreeSet::new(),
+        binding: exact_module_door::Binding::Double,
+        provider: "default".into(),
+    };
+    let input = ReducerInput::Call {
+        request_id: 15,
+        operation: "deletePartition".into(),
+        args: BTreeMap::new(),
+    };
+    for durable in [
+        json!(true),
+        json!([]),
+        json!(null),
+        json!({"z":1}),
+        json!({"a":1,"z":2}),
+        json!({"partitions":["",",","]",{"a":"b,c"}]}),
+    ] {
+        let state = ReducerState {
+            session: json!({}),
+            durable: durable.clone(),
+        };
+        let step = catch_unwind(|| WebViewReducer.step(&state, &input, &env));
+        let expect = match step {
+            Err(_) => "r==-3".to_owned(),
+            Ok((s, _)) => {
+                let v = s.durable.to_string();
+                format!(
+                    "r=={} and b.as_slice().eq_at(0,{})",
+                    (2u64 << 32) + v.len() as u64,
+                    lit(&v)
+                )
+            }
+        };
+        check(format!("var b: FixedArray[u8, 128]=fixed_new()\n\tlet r=wv_reduce(call: true, web: false, operation: b\"deletePartition\", args: b\"{{}}\", durable: {}, edit dst: b.as_mut_slice())\n\treturn {expect}",lit(&durable.to_string())));
+    }
+}
+
+fn generated_inputs() {
+    use exact_module_schema::codegen::{generate_kotlin, generate_swift6, generate_typescript_dts};
+    let s = exact_pkg_webview::schema();
+    let probe = |source: &str, needle: &str| {
+        let at = source.find(needle).unwrap();
+        check(format!(
+            "return base_find(s: {}, needle: {}, start: 0)=={at}",
+            lit(source),
+            lit(needle)
+        ));
+    };
+    for (slice, name) in [
+        ("embed", "ExactWebviewEmbedSlice"),
+        ("partitioned", "ExactWebviewPartitionedSlice"),
+    ] {
+        let swift = generate_swift6(&s, slice, "ExactModules").unwrap();
+        let kotlin = generate_kotlin(&s, slice).unwrap();
+        probe(&swift.content, name);
+        probe(&kotlin.content, name);
+    }
+    probe(&generate_typescript_dts(&s).content, "declare module");
 }

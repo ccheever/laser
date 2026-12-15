@@ -46,6 +46,9 @@ def rust():
         args+=['--extern',f'exact_game_{c}={d}/libexact_game_{c}.rlib']
     os.environ['PLAYTEST']=str(game/'playtest')
     src=game/"playtest/src"
+    stream=(src/"stdio.rs").read_text()
+    (work/"difference.rs").write_text(stream[stream.index("fn input_difference("):].split("impl<G: Game")[0])
+    (work/"pack.rs").write_text(Path("oracle/adapter/search.rs").read_text().split("struct Delta")[0])
     scene=(src.parent/"tests/stdio_and_interop.rs").read_text().split("#[test]")[0]
     (work/"pixel.rs").write_text(scene[scene.index("use exact_game_core"):])
     obs=(src/'session/observe.rs').read_text()
@@ -159,6 +162,10 @@ fn trace(name:&'static str) {
             assert cases.intersection(reached)
         report['rungs'].setdefault(3,{})[crate]=dict(passed=counts[crate],
             runtime={c:sorted(set(reached[c])) for c in sorted(cases)})
+    from cases import compare
+    traces=compare(run,work,game,copy,env)
+    report["traces"]=traces
+    print("traced calls",sum(r["calls"] for r in traces.values()),flush=True)
 
 
 def focus(src, family):
@@ -186,6 +193,7 @@ def main():
     body='\n'.join(Path(f).read_text() for f in Path('modules').read_text().split())
     src=work/'pt.lsrk'
     src.write_text(body)
+    report["library_sha256"]=hashlib.sha256(body.encode()).hexdigest()
     stats={}
     for arch in ['native64','wasm32']:
         v=json.loads(run(laser,'verify',src,'--lean','--target='+arch,'--json'))
@@ -212,6 +220,8 @@ def main():
     run(laser,'build',suite,'--lean','--target=wasm32','--release','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',work/'suite.wasm')
     wasm=run('node','oracle/wasm.mjs',work/'suite.wasm')
     print(wasm,flush=True)
+    total=suite.read_text().count('pub fn test_')
+    assert f'{total}/{total} passed' in result and wasm.startswith(str(total)+' ')
     killed=[]
     for line in Path('oracle/mutations.tsv').read_text().splitlines():
         family,old,new=line.split('\t')
@@ -221,6 +231,7 @@ def main():
         failure=run(laser,'test',mutant,negative=True)
         assert 'FAIL test_pt_'+family in failure,failure[-1200:]
         killed.append(line)
+        if len(killed)%25==0:print("mutations checked",len(killed),flush=True)
     report['rungs'][2]=dict(tests=suite.read_text().count('pub fn test_'),wasm=wasm.strip(),
                             vectors=sum(report['vectors'].values()),mutations=killed)
     print('mutations refused',len(killed),flush=True)
@@ -231,4 +242,7 @@ try:
     report['passed']=True
 finally:
     if not bench:
+        for index,entry in enumerate(report['commands']):
+            entry['rung']=1 if index<3 else 3 if '/overlay' in entry['cwd'] or entry['cmd'].startswith(('diff ', 'rustc --crate-type=rlib')) else 2
+        report['counts']={i:sum(c['rung']==i for c in report['commands']) for i in [1,2,3]}
         Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

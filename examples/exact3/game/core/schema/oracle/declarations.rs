@@ -95,3 +95,60 @@ fn harvest_declarations() {
     capture!(1, true);
     capture!(2, true);
 }
+
+mod projection {
+    use exact_game_core::authoring::{Description, Node};
+    mod transport {
+        include!(concat!(
+            env!("SCHEMA_DIR"),
+            "/../content/oracle/adapter/description.rs"
+        ));
+    }
+    pub(super) fn record(d: &Description) {
+        let p = transport::Projection::from_description(d);
+        let table = |words: &[u64]| {
+            crate::hex(
+                &words
+                    .iter()
+                    .flat_map(|x| x.to_le_bytes())
+                    .collect::<Vec<_>>(),
+            )
+        };
+        crate::record(format!(
+            "author {} {} {} {} {} {} {} {} {} {} {} {} {}",
+            d.format,
+            d.hz,
+            d.chance,
+            table(&p.lists),
+            table(&p.columns),
+            table(&p.tools),
+            table(&p.nodes),
+            table(&p.members),
+            table(&p.names),
+            table(&p.assets),
+            crate::hex(&p.text),
+            d.digest(),
+            crate::hex(&encode_description(d))
+        ));
+    }
+    fn encode_description(d: &Description) -> Vec<u8> {
+        exact_game_core::data::encode(d)
+    }
+}
+
+pub(crate) fn authors() {
+    fn pair<const MODE: u8, const DROP: bool>() {
+        let d = authoring::describe::<small::Scene<MODE, DROP>, ()>().unwrap();
+        let mut other = authoring::describe::<large::Scene<MODE, DROP>, ()>().unwrap();
+        other.lists.clone_from(&d.lists);
+        projection::record(&d);
+        projection::record(&other);
+        assert_eq!(d.digest() == other.digest(), DROP);
+    }
+    pair::<0, false>();
+    pair::<1, false>();
+    pair::<2, false>();
+    pair::<0, true>();
+    pair::<1, true>();
+    pair::<2, true>();
+}

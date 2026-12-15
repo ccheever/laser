@@ -1,0 +1,16 @@
+// Force refusal both midway through the key and after a complete key.
+// In either case the first note must remain readable without a byte leak.
+pub fn test_gs_tie_rollback() -> bool:
+	var ties: FixedArray[u32, 8]=fixed_new()
+	var text: FixedArray[u32, 4]=fixed_new()
+	if not gs_tie_append(edit ties: ties.as_mut_slice(), edit text: text.as_mut_slice(), at: 1, winner: 2, other: 3, key: b"a", limit: 2): return false
+	if gs_tie_append(edit ties: ties.as_mut_slice(), edit text: text.as_mut_slice(), at: 5, winner: 6, other: 7, key: b"abc", limit: 2): return false
+	if ties.at(0)!=1 or text.at(0)!=1: return false
+	if gs_tie_append(edit ties: ties.as_mut_slice(), edit text: text.as_mut_slice(), at: 5, winner: 6, other: 7, key: b"bc", limit: 2): return false
+	if ties.at(0)!=1 or text.at(0)!=1: return false
+	return gs_compare_tie(ties: ties.as_slice(), text: text.as_slice(), i: 0, at: 1, a: 2, b: 3, key: b"a")
+
+pub fn test_gs_short_count_storage() -> bool:
+	var data: FixedArray[u64, 39]=fixed_new()
+	if gs_charge(edit counts: data.as_mut_slice(), count: 2, n: 7): return false
+	return data.at(0)==0

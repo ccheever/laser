@@ -23,7 +23,6 @@ fn gd_scenes(edit w: Slice[u32], edit reason: Slice[u8], data: Slice[u8]) -> u32
 	var p=bytes
 	var number: u32=0
 	while p<rest.len:
-		invariant p<=rest.len
 		number+=1
 		let n=as_u32(rest[p])
 		p+=1

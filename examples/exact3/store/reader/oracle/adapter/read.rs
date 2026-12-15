@@ -24,7 +24,7 @@ pub(super) fn decode(code: u32, mut b: &[u8]) -> Outcome {
             found: StoreKind::Sqlite,
         },
         65536..=131071 => Outcome::Unsupported {
-            format: code as u16,
+            format: u16::try_from(code - 65536).unwrap(),
         },
         10..=20 => Outcome::CannotRecover(
             [
@@ -166,9 +166,9 @@ pub(super) fn head(s: &[u8], slots: &[u8]) -> Option<NativeHead> {
         .then(|| NativeHead {
             generation: v[0],
             root: v[1],
-            next: v[2] as u32,
-            logs: [v[3] as u32, v[4] as u32],
-            files: [v[5] as u32, v[6] as u32],
+            next: u32::try_from(v[2]).unwrap(),
+            logs: [u32::try_from(v[3]).unwrap(), u32::try_from(v[4]).unwrap()],
+            files: [u32::try_from(v[5]).unwrap(), u32::try_from(v[6]).unwrap()],
             identities: [v[7], v[8]],
             frames: [v[9], v[10]],
             ends: [v[11], v[12]],

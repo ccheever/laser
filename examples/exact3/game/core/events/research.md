@@ -124,3 +124,85 @@ The structural decoder cannot replace arbitrary application Data code.
 The adapter still owns mutable Vec projections, typed object lifetimes
 and concrete diagnostic conversion. No replacement of shipping Rust
 is proposed.
+
+## Observations
+
+In the [prefix run](oracle/baseline.csv) the median Rust batch took
+0.966 ms and the median K batch 1.064 ms. K took an additional
+0.086 ms per pair at the median, with a range of 0.083 to 0.115 ms.
+An earlier run on the same host measured 1.82 to 1.92 ms in K and
+1.28 to 1.63 ms in Rust. Shared load and clock variation limit the
+precision of these comparisons.
+
+All ten [simulation pairs](oracle/simulation.csv) reached the same final
+hash and passed the tick assertions. The median elapsed times were
+0.906 ms in Rust and 6.421 ms through the K adapter. The median paired
+difference was 5.456 ms, ranging from 4.881 to 10.168 ms. The median
+absolute difference between the two Rust runs was 0.090 ms. The adapter
+path was slower in every pair. These runs used release builds with
+overflow checks. They measured the combined algorithm and transport.
+
+| 4,096 ticks | Allocations including reallocations | Requested bytes |
+|---|---:|---:|
+| Original Rust | 16,390 | 599,040 |
+| Rust with K adapter | 110,595 | 7,639,299 |
+
+The allocator saw the same totals across pairs. These totals count all
+requests, including temporary frames. The K library borrows backing
+storage. Its caller creates new buffers for admission and for the
+Rust-facing player queries. The measurements do not separate that
+conversion cost from execution in K. An integrated K simulation could
+retain its own packet pages and lend offsets directly. That design
+would require a new measurement.
+
+## Verification
+
+The standalone build verified 828 of 1,353 sites with Lean on each
+target. The remaining 525 checks stayed in the generated code. The
+34-source production join built for native64 and wasm32 with 1,145
+approved and 897 residual sites per target. Rebuilding the group with
+RUST_TREE unset produced the same Wasm bytes.
+
+The [receipt](evidence.json) separates 1,036 main tests from 63 private
+state comparisons. All three builds agreed. In addition to these tests,
+the complete admission trace passed the generated native interface and
+the freestanding Wasm instance. The 24 main mutations each compile a
+single edited program. Fourteen private mutations compile as independent
+function copies in one negative run. Each must fail its own test. The
+mutation set is finite and cannot establish exhaustive fault coverage.
+
+All four assigned Rust test files ran unchanged in the adapter tree.
+They contain 37 tests including the native delivery test that is ignored
+by default. The release run includes all three delivery tests. The
+input module has three additional inline tests. Since the delivery,
+contact and dependent runs overlap normal configurations, their counts
+are reported separately.
+
+## Compiler update 378c10b8
+
+The events join passed the new unresolved-call check. A declaration
+scan found no duplicate names, eq_at calls, floating-point arithmetic,
+signed 64-bit slices or arenas in this implementation. The largest
+events local in the portable build is a table of 256 u32 indices.
+The large test arrays are confined to the native parity harness.
+The standalone Wasm replay lends its large buffers from JavaScript.
+
+The contact mutation probe selects the transitive closure of the K
+entry points used by the committed contact vectors in a fresh core
+copy. It also checks every available capacity through an exact fit,
+the inactive slot configuration and malformed inputs. All 40 faults
+in the default sample were refused. The full harness regenerates
+the selected Rust vectors and checks their contents before replay.
+
+## Command fields on the updated compiler
+
+An application may supply any Data implementation, including its own
+field order. The scratch Writer now has an optional scalar sink. Only
+development::event selects it. The application visits the fields and
+passes their kind and raw bits. K writes their canonical widths and
+NaN patterns, computes the envelope size, and copies the topic and
+payload. The surrounding Rust type still supplies NAME and reconstructs
+its own typed value. The K reader returns matching message indices,
+including repeats, in arrival order. The Rust caller requests a typed
+read only on advancing the iterator. This separates the open game
+declaration from the closed field operations. No host address enters K.
