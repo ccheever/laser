@@ -116,3 +116,16 @@ calls, thread creation and the build product boundary. The continuation
 tests cover stale completions and cancellation without inducing an OS
 race. Synthetic error traces cannot settle every real cleanup failure,
 every serde_json diagnostic or all out-of-memory paths.
+
+A concurrent stock resident control stopped at resident_tests.rs:690
+with “development host input .../apple/tool/examples/device_private.inc
+changed during rebuild; retry open ios”. Regenerating the scratch
+examples while the development product was building invalidated the
+input stamp. The default run completes all writes to the examples before
+starting either resident suite. It retains the control results separately.
+
+In a separate empty output directory with RUST_TREE pointing to a
+nonexistent location, both the standalone library build and the
+three-arm replay of 215 checks passed. The seven borrowed modules
+compared byte-for-byte with the lead's base 006 files. The frozen
+declaration file still hashes to the value in PLAN.md.
