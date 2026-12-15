@@ -54,3 +54,14 @@ spaces matched. Fourteen K tests passed in all three arms, Lean approved
 1,339 of 1,555 sites. A first Lean attempt failed at the reverse sum
 in the large-angle reducer. Passing the loop size resolved that check
 (see the lane BLOCKERS.md). Named record arguments still require order.
+
+## Revised evidence order
+
+After the coordinator update, oracle/harvest.py instruments calls in a
+scratch copy of the tests. It links the unmodified released crate for
+public answers. Four private matrix tables and the private number and
+PQ probes are extracted from the pin to observe otherwise hidden results.
+The original assertions still execute. Length-framed vectors keep order,
+duplicates, text and binary64 bits with canonical NaNs. Each test emits a
+named boundary after its calls. The independent integration run uses the
+original test source byte for byte.
