@@ -11,17 +11,29 @@ fn main() {
     reducers();
     edges();
     let mut seed = 71u32;
-    for i in 0..20 {
+    for i in 0..27 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         let v = match i {
             0 => 85.,
             1 => 0.,
             2 => 100.,
+            20 => -0.,
+            21 => f64::NAN,
+            22 => f64::INFINITY,
+            23 => f64::NEG_INFINITY,
+            24 => f64::from_bits(100f64.to_bits() - 1),
+            25 => f64::from_bits(100f64.to_bits() + 1),
+            26 => f64::from_bits(1),
             _ => (seed % 200) as f64 - 50.,
         };
         let (a, b) = (i % 2 == 0, i % 3 == 1);
         let r = normalize_android_battery(v, a, b);
-        println!("pub fn test_bat{i}() -> bool:\n\tvar f: FixedArray[u8,2]=fixed_new()\n\tlet x=dev_battery(level: {v:?}, charging: {a}, low: {b}, edit flags: f.as_mut_slice())\n\treturn x=={:?} and f[0]=={} and f[1]=={}",r.level,r.charging as u8,r.low_power_mode as u8);
+        let expected = if r.level.is_nan() {
+            "x!=x".into()
+        } else {
+            format!("f64_to_bits(x)=={}", r.level.to_bits())
+        };
+        println!("pub fn test_bat{i}() -> bool:\n\tvar f: FixedArray[u8,2]=fixed_new()\n\tlet x=dev_battery(level: f64_from_bits({}), charging: {a}, low: {b}, edit flags: f.as_mut_slice())\n\treturn {expected} and f[0]=={} and f[1]=={}",v.to_bits(),r.charging as u8,r.low_power_mode as u8);
     }
     for (i, mode) in [
         HostClockMode::HeadlessSessionClock,
@@ -122,5 +134,5 @@ fn edges() {
     })
     .to_string();
     let n = s.len();
-    println!("pub fn test_info() -> bool:\n\tvar dst: FixedArray[u8,{n}]=fixed_new()\n\tif dev_device_info_json(os: b\"\\\"ios\\\"\", arch: b\"\\\"arm64\\\"\", cpus: 4, edit dst: dst.as_mut_slice())!={n}: return false\n\treturn base_compare(a: dst.as_slice(), b: b{s:?})==0");
+    println!("pub fn test_info() -> bool:\n\tvar dst: FixedArray[u8,{n}]=fixed_new()\n\tif dev_device_info_json(os: b\"ios\", arch: b\"arm64\", cpus: 4, edit dst: dst.as_mut_slice())!={n}: return false\n\treturn base_compare(a: dst.as_slice(), b: b{s:?})==0");
 }

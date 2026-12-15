@@ -6,6 +6,8 @@ import hashlib
 from pathlib import Path
 import sys
 for path in sys.argv[1:]:
+    if not path or not Path(path).is_file():
+        raise SystemExit('Missing compiler or Lean checker while reading tool hashes')
     print(hashlib.sha256(Path(path).read_bytes()).hexdigest())
 PY
 }

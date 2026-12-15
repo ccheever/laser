@@ -44,6 +44,7 @@ fn cl_wl_columns(d: Slice[u8], r: Arena[u32]) -> bool:
 
 fn cl_warnings_container(d: Slice[u8], edit o: Slice[u8]) -> u32:
   facets no_gc, fuel
+  var seen: Arena[ClWlKey]=arena_new(0)
   var p: u32=0
   var r: Arena[u32]=arena_new(0)
   let n=cl_wl_end(d:, i: 0)
@@ -73,7 +74,10 @@ fn cl_warnings_container(d: Slice[u8], edit o: Slice[u8]) -> u32:
       grid=grid and g
       names[count]=a
       count+=1
-    if count==0 or cl_wl_seen(d:, i:, code: 3, o:, p:): continue
+    if count==0: continue
+    let duplicate=cl_wl_mark(d:, i: i, name: 0, code: 3, edit seen:)
+    if duplicate==CL_NONE: return CL_NONE
+    if duplicate!=0: continue
     let at=p
     p=cl_wl_begin(d:, i:, code: 3, edit o:, p:)
     for j in 0..<count:

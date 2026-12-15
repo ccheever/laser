@@ -51,7 +51,9 @@ linkage for helpers outside the exported ABI would remove this step.
   augmented text must compile with the app path and produce a Plan.
   The published syntax and CLI interfaces reserve `cs_parse` and
   `cli_compile_path_source`. Neither entry has a K definition in
-  the merged Contract directory. See `repro/contract.lsrk` for the
+  the merged Contract directory. The syntax coverage still marks
+  parser.rs partial and contract/cli/driver/coverage.csv lists
+  contract/cli/src/lib.rs as untouched. See `repro/contract.lsrk` for the
   minimal proposed byte interface. Running
   `laser verify repro/contract.lsrk --lean` gives
   `[LSR0102] Error line 4:2 (219..277): unknown K function`
@@ -63,6 +65,7 @@ linkage for helpers outside the exported ABI would remove this step.
   `repro/ios.lsrk` emits the first two argument lists. The test
   must open a real app, preserve its running schema across an edit
   and check the checkpoint after the original source is restored.
+  All four K checks for the argument probe pass on compiler 91ed8193.
   This Linux machine has no xcrun. Cargo reports
   `hourly_ios_wait_refuses_a_running_plan_with_reordered_fields ... ignored, requires a dedicated iOS simulator`.
 

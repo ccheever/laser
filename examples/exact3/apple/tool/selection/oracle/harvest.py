@@ -11,6 +11,8 @@ def harvest(work, root):
     subprocess.run([sys.executable, "-B", "oracle/workspace.py"], cwd=root, check=True)
     import scene_tables
     scene_tables.validate(tree)
+    import wire_labels
+    wire_labels.validate(tree)
     app = tree / "apple/tool"
     source = (app / "src/selection_tests.rs").read_text()
     start = source.index("    let field =", source.index("fn field_submit_is_selected_only"))
@@ -38,7 +40,7 @@ def harvest(work, root):
     shutil.copyfile("oracle/parents.rs", examples / "at_parents.in")
     for name in ["fn required_rows(", "pub(crate) fn opener(", "fn scan_required_links(", "pub(crate) fn native_property(", "fn ancestor_nodes(", "pub(crate) fn accessibility_hidden(",
                  "pub(crate) fn prompt_fields(", "pub(crate) fn header_search(",
-                 "pub(crate) fn sdui(", "pub(crate) fn style_reads(", "pub(crate) fn app_sources(", "pub(crate) fn press_haptics(",
+                 "pub(crate) fn sdui(", "pub(crate) fn style_reads(", "pub(crate) fn swift_registry(", "pub(crate) fn required_links(", "pub(crate) fn required_plan_links(", "pub(crate) fn app_sources(", "pub(crate) fn press_haptics(",
                  "fn has_reorder_handle(", "fn gesture_carried_style(", "pub(crate) fn uses_box_transforms(", "fn scene_table(", "fn native_kind(", "pub(crate) fn kind_refusals(",
                  "pub(crate) fn image_control_hit(", "fn control_kind(",
                  "pub(crate) fn select_control(", "pub(crate) fn slider(",

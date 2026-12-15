@@ -38,6 +38,12 @@ impl Stream<'_> {
         Ok(value[0])
     }
     fn float(&mut self) -> Checked<f32> {
+        if self.peek()==9 {
+            self.tag(9)?;
+            let (bits,tail)=self.0.split_at(4);
+            self.0=tail;
+            return Ok(f32::from_le_bytes(bits.try_into().unwrap()))
+        }
         let mut value = [0];
         if k::base_float(self.buf(8)?, true, &mut value).unwrap() != 0 {
             return Err("bad width".into());
@@ -206,8 +212,14 @@ impl Stream<'_> {
 }
 pub(super) fn parse(src: &[u8]) -> Checked<Slice> {
     let mut buf = vec![0; src.len() * 2 + 64];
+    let mut events=vec![0;src.len()+64];
+    let mut text=vec![0;src.len()];
     loop {
-        let n = k::slice_parse(src, &mut buf).unwrap();
+        let n = k::slice_document(src,&mut events,&mut text,&mut buf).unwrap();
+        if n == -3 {
+            events.resize(events.len()*2,0);
+            continue;
+        }
         if n == -1 {
             buf.resize(buf.len() * 2, 0);
             continue;

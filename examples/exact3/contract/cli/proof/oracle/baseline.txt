@@ -1,0 +1,8 @@
+mixed literals, 10000 owned results per sample, 240 input bytes, 418 output bytes, 484 Rust capacity, 962 extra K loan bytes
+Rust 39078416 ns, K 55729666 ns
+Rust 58205959 ns, K 87327500 ns
+Rust 52881334 ns, K 89841666 ns
+Rust 248071375 ns, K 457964541 ns
+Rust 607734875 ns, K 979404084 ns
+Rust 738693500 ns, K 1989760500 ns
+Rust 1018711792 ns, K 1411596042 ns

@@ -26,7 +26,7 @@ fn cli_shape_schema(edit d: Slice[u64], edit b: Slice[u8], name, shapes: u32, ed
 			continue
 		let obj=cli_m_json(edit d:, event: 3)
 		if parent==CLI_M_NONE: result_id=obj
-		else: cli_m_insert(edit d:, b:, obj: parent, key:, value: obj)
+		else: cli_m_insert(edit d:, obj: parent, key:, value: obj)
 		if mode==0:
 			while cli_m_tag(d:, id: node)==3 and d[3]==0:
 				node=cli_m_get(d:, id: node, i: 0)

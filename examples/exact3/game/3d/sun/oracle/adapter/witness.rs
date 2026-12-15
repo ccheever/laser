@@ -32,6 +32,17 @@ fn g3_witness(entry: &'static str) {
                 .unwrap();
         }
     }
+    if entry.starts_with("g3_socket_") || entry.starts_with("g3_at_joint_") {
+        if let Some(path) = std::env::var_os("G3_SOCKET_ENTRIES") {
+            std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .unwrap()
+                .write_all(format!("{test}\t{entry}\n").as_bytes())
+                .unwrap();
+        }
+    }
     if entry.starts_with("g3_model") {
         if let Some(path) = std::env::var_os("G3_MODELS_ENTRIES") {
             std::fs::OpenOptions::new()

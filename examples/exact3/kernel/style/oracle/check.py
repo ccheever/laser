@@ -313,6 +313,7 @@ def check():
         stage["adapter_replay"] = adapter_replay(env)
         import regressions
         stage["regressions"]=regressions.audit(cargo,run,work,env)
+        stage["dependent"]=regressions.dependent(cargo,run,work,env)
         stage["files"]+=["tests/grammar_and_recursion.rs","src/lib.rs (diagnostic)"]
         writers.compare(cargo,"integrated",stage,env)
         probes=["harvest","errors","mask_cases","copy_cases","diff_cases","generator"]
