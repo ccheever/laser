@@ -1,11 +1,20 @@
 # Clock integration
 
 Use join.txt after the frozen schema and the same base and num providers
-as oracle/combined.py. The standalone join includes text from 004,
-integral and remainder from 005, and the num records, writer and date.
-The missing base_floor and base_validate calls now resolve.
+as oracle/combined.py. The standalone join uses base 006
+text, fields, number, integral and remainder plus num records, writer
+and date. All six base files including the libm license match snapshot
+006 byte for byte.
 
 ## For the lead
+
+The live adapter keeps the clock_abi import. Please include
+cp_live_times_stage_context and cp_clocks_format_status when selecting
+clock exports. The former compares contexts and reservation prefixes in
+K. It needs base_display from the shared 006 number provider already
+used by links and lists. No second number provider is in join.txt.
+The timer exports, slot words and session schema are unchanged. The
+group isolates the stock workspace and Cargo target from all overlays.
 
 No schema changes are requested. CpSession lends the candidate and
 retained buffers synchronously and publishes only after the core accepts.
@@ -39,10 +48,15 @@ copies the retained prefix. Supply writes in turn order via
 cp_live_times_observe with the result of is_live. Retired generations
 cannot consume new storage, even if a turn has millions of writes.
 The largest request is the retained prefix plus 65,536 new slots.
-Start a zeroed
-three-word cp_clocks_prune cursor and answer each status 1 with is_live
-for the slot in word 2. Compare the retained and proposed contexts with
-cp_clocks_context_changed and call cp_live_times_stage.
+Start a zeroed three-word cp_clocks_prune cursor and answer each status 1 with is_live
+for the slot in word 2. Call cp_live_times_stage_context with the old and new four-word
+metadata and exact locale/zone byte slices from cp_time_context.
+Use checked=true for checked arithmetic. Status 3 signals day overflow
+and 4 signals signed negation overflow. The low-level cp_live_times_stage
+still takes an explicit reset flag for release calls without context keys.
+Read has_text only on published snapshots. The write index occupies
+offsets 48 through 63 of each 320-byte slot until publication. Display
+bytes occupy the first 48 bytes and reservation bytes start at 64.
 
 Use a separate zeroed five-word cp_clocks_advance cursor. Commands 1
 through 8 are core and name effects in oracle/adapter/live_time.rs.
@@ -58,11 +72,9 @@ The unmodified reference and overlay both enumerate frame and
 web-fixture/routes/appearance beyond the stored list. Keep rung 3 open
 until the upstream census passes.
 
-### Ledger discrepancy at aa1a78cb3
+### Coverage after the two audits
 
-The merged parent ledger still lists live_time.rs as partial at rung 0
-and state/timers.rs as partial at rung 1. Both clocks rows now record
-the complete group implementation at rung 2. The parent renderer
-reproduces our rows and both physical lengths. The parent comparison
-finds 15 differing rows across the crate. Please regenerate the shared
-ledger in the lead lane. No second group claims either file.
+Both group rows remain partial at rung 2. Rust still provides the
+carrier traits and boot diagnostic described in coverage.csv. K owns
+display change detection and all slot ordering. The parent should use
+these group rows once, with the original physical lengths 558 and 515.

@@ -113,7 +113,7 @@ fn cp_clocks_date(edit dst: Slice[u8], days: i64, fmt: u32) -> u64:
 		year=year%100
 	else:
 		if fmt==7:
-			var w=(days%7+4)%7
+			var w=(days+%4)%7
 			if w<0: w=w+7
 			let weekday=num_weekday(edit dst: name.as_mut_slice(), index: as_u32(w))
 			p=num_bytes(edit dst:, pos: 0, s: name.as_slice().take(weekday.end))
@@ -136,6 +136,7 @@ fn cp_clocks_phrase(edit dst: Slice[u8], delta: f64) -> u64:
 	if r.value==0: return num_bytes(edit dst:, pos: 0, s: b"now")
 	var n=as_u64(r.value)
 	var p: u64=0
+	if r.value==(-9223372036854775807-1): p=num_byte(edit dst:, pos: p, c: 45)
 	if r.value<0: n=0-%n
 	else: p=num_bytes(edit dst:, pos: 0, s: b"in ")
 	p=cp_clocks_digits(edit dst:, pos: p, value: n, pad: false)
@@ -198,3 +199,18 @@ pub fn cp_clocks_format_into(edit dst: Slice[u8], dt, now, offset: f64, name: Sl
 	let fmt=cp_clocks_format(name)
 	if reserve: return cp_clocks_reservation(edit dst:, dt:, now:, offset:, fmt:)
 	return cp_clocks_english(edit dst:, dt:, now:, offset:, fmt:)
+
+// Signal the two checked Rust integer overflows before formatting.
+// Optimized Rust uses wrapping arithmetic in num_civil and the weekday.
+fn cp_clocks_overflow(dt, now, offset: f64, fmt: u32) -> u32:
+	if fmt==1 and cp_clocks_relative(dt-now).value==(-9223372036854775807-1): return 4
+	if fmt<4 or fmt>9: return 0
+	let wall=dt+offset*60000.0
+	let days=f64_to_i64_sat(f64_from_bits(base_floor(f64_to_bits(wall/86400000.0))))
+	if days>9223372036854056339: return 3
+	return 0
+
+@export_abi
+pub fn cp_clocks_format_status(dt, now, offset: f64, name: Slice[u8]) -> u32:
+	if not cp_clocks_instant(dt): return 0
+	return cp_clocks_overflow(dt:, now:, offset:, fmt: cp_clocks_format(name))

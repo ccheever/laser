@@ -2,11 +2,11 @@ from pathlib import Path
 
 
 def source():
-    files = ["vendor/base/004/text.lsrk", "vendor/base/005/libm/integral.lsrk",
-             "vendor/base/005/libm/remainder.lsrk", "vendor/num/records.lsrk", "vendor/num/writer.lsrk",
+    files = ["vendor/base/006/fields.lsrk", "vendor/base/006/number.lsrk", "vendor/base/006/text.lsrk", "vendor/base/006/libm/integral.lsrk",
+             "vendor/base/006/libm/remainder.lsrk", "vendor/num/records.lsrk", "vendor/num/writer.lsrk",
              "vendor/num/date.lsrk", "timers.lsrk", "format.lsrk", "live_time.lsrk"]
     import os
-    return Path(os.environ.get("CP_SCHEMA","../types.lsrk")).read_text()+"\n".join(Path(f).read_text() for f in files)
+    return Path(os.environ.get("CP_SCHEMA","../types.lsrk")).read_text()+"\n".join(Path(f).read_text().replace('from "fields.lsrk" import base_Decimal, base_Width', "") for f in files)
 
 
 def literal(h):
@@ -72,18 +72,29 @@ def replay(data, selected=None):
 
 
 def stages(cases):
-    body = """\tvar rows: FixedArray[u64, 14]=fixed_new()
+    result = ""
+    for i, (fresh, epoch, zone, shape, at, tag, dt, fmt, offset, changed, count, due, text, reserve, has) in enumerate(cases):
+        if i==0 or fresh=="1":
+            if i:
+                result += func("stage"+str(i), body)
+            body = """\tvar rows: FixedArray[u64, 14]=fixed_new()
 \tvar bytes: FixedArray[u8, 320]=fixed_new()
 \tvar effects: FixedArray[u64, 7]=fixed_new()
+\tvar prev: FixedArray[u64, 4]=fixed_new()
+\tvar meta: FixedArray[u64, 4]=fixed_new()
+\tvar left: FixedArray[u8, 64]=fixed_new()
+\tvar right: FixedArray[u8, 64]=fixed_new()
 """
-    before = '0'
-    for at, tag, dt, fmt, offset, changed, count, due, text, reserve, has in cases:
-        for i, val in enumerate([tag, dt, fmt]):
+        for op, val in enumerate([tag, dt, fmt]):
             if val != '-':
-                bits = val if i == 1 else '0'
-                s = '' if i == 1 else val
-                body += check(f'cp_live_times_write(edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice(), id: 5, op: {i}, present: true, bits: {bits}, text: b"{s}")==0')
-        body += check(f'cp_live_times_stage(edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit effects: effects.as_mut_slice(), at: f64_from_bits({at}), epoch: 0.0, offset: f64_from_bits({offset}), changed: {str(before!=offset).lower()})==0')
-        before = offset
+                bits = val if op == 1 else '0'
+                s = '' if op == 1 else val
+                body += check(f'cp_live_times_write(edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice(), id: 5, op: {op}, present: true, bits: {bits}, text: b"{s}")==0')
+        body += check(f'cp_time_context(defaults: false, epoch: {epoch}, offset: {offset}, locale: b"en-US", zone: b"{zone}", edit meta: meta.as_mut_slice(), edit text: right.as_mut_slice())==0')
+        contexts = 'a: prev.as_slice(), b: meta.as_slice(), left: left.as_slice().take(as_u32(prev[3])), right: right.as_slice().take(as_u32(meta[3]))'
+        body += check(f'cp_live_times_stage_context(edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit effects: effects.as_mut_slice(), at: f64_from_bits({at}), {contexts}, checked: true)==0')
+        body += f'\tfor j{i} in 0..<4: prev[j{i}]=meta[j{i}]\n\tfor k{i} in 0..<64: left[k{i}]=right[k{i}]\n'
         body += check(f'cp_clocks_snapshot(rows: rows.as_slice(), bytes: bytes.as_slice(), effects: effects.as_slice(), changed: {boolean(changed)}, count: {count}, due: {0 if due=="-" else due}, has_due: {str(due!="-").lower()}, text: {literal(text)}, reserve: {literal(reserve)}, has_text: {boolean(has)})')
-    return func("stage", body)
+        if count!='0':
+            body += check(f'rows[11]=={shape}')
+    return result + func("stage_last", body)

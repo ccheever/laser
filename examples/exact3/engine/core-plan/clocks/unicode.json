@@ -1,0 +1,40 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify clocks.lsrk --lean",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "approved": 645,
+        "residual": 575
+      },
+      {
+        "command": "$LASER build clocks.lsrk --release --lean --emit-abi abi --static-lib abi/libclocks.a",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "approved": 645,
+        "residual": 575
+      }
+    ],
+    "2": [
+      {
+        "command": "rustc --edition=2021 -O unicode.rs -Lnative=abi -lstatic=clocks -o unicode",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./unicode",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "passed": 2224128,
+        "observed": "2224128 case mappings passed on Unicode (18, 0, 0)"
+      }
+    ],
+    "3": []
+  }
+}

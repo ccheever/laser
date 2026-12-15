@@ -4,7 +4,8 @@ import os
 import re
 import shutil
 import subprocess
-from bypass import instrument
+from bypass import instrument, trace_bindings
+from bounded import run as bounded_run
 
 
 def prepare(rust, dest, mode, abi=None):
@@ -24,12 +25,20 @@ def prepare(rust, dest, mode, abi=None):
                     body=body.replace("[dev-dependencies]",'[dev-dependencies]\nlibm = "=0.2.16"')
             elif rel == "src/lib.rs":
                 body += '\n#[allow(dead_code, unused_imports)] mod clock_abi { include!(concat!(env!("OUT_DIR"), "/clocks.rs")); }\n'
+                if mode=="probe":
+                    stock=(rust/crate/"src/live_time.rs").read_text().split("#[cfg(test)]\nmod tests")[0]
+                    probes=Path("oracle/probe_live.rs").read_text().replace("cp_clock_probe_","cp_stock_probe_")
+                    body+='\n#[cfg(test)] #[allow(dead_code)] mod clock_stock {\n'+stock+'\n'+probes+'\n}\n'
             elif rel == "build.rs":
                 body = body.replace("fn main() {", '''fn main() {
     println!("cargo:rustc-link-search=native={}", env!("CLOCK_ABI"));
     println!("cargo:rustc-link-lib=static=clocks");
     println!("cargo:rerun-if-changed={}/libclocks.a", env!("CLOCK_ABI"));
+    println!("cargo:rerun-if-changed={}/clocks.rs", env!("CLOCK_ABI"));
     std::fs::copy(concat!(env!("CLOCK_ABI"),"/clocks.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("clocks.rs")).unwrap();''')
+                if mode=="probe":
+                    trace_bindings(abi)
+                    body=body.replace('/clocks.rs','/probe.rs')
             elif mode!="oracle":
                 marker = "#[cfg(test)]\nmod tests"
                 assert original.count(marker)==1
@@ -55,16 +64,19 @@ def integrated(run, rust, dest, work):
     jobs = [("stock","exact-core-plan",["--test","census"]),
             ("overlay","exact-core-cost",[]), ("overlay","exact-core-plan",[])]
     for mode,pkg,extra in jobs:
-        prepare(rust,dest,mode,work/"abi")
+        tree=work/"stock-tree" if mode=="stock" else dest
+        prepare(rust,tree,mode,work/"abi")
         census=work/(mode+".tsv")
         env=dict(os.environ, EXACT_CORE_PLAN_CENSUS_OUTPUT=str(census))
+        if mode=="stock":
+            env["CARGO_TARGET_DIR"]=str(work/"stock-target")
         if pkg=="exact-core-plan":
             census.unlink(missing_ok=True)
         cmd=["cargo","test","--offline","--locked","--no-fail-fast","-p",pkg,*extra,"--","--test-threads=2"]
         log_path=work/f"{mode}-{pkg}.log"
         print(mode,*cmd,flush=True)
         with log_path.open("w") as stream:
-            proc=subprocess.run(cmd,cwd=dest,env=env,stdout=stream,stderr=subprocess.STDOUT)
+            proc=bounded_run(cmd,cwd=tree,timeout=5400,env=env,stdout=stream,stderr=subprocess.STDOUT)
         log=log_path.read_text()
         counts=re.findall(r"^test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored;", log, re.M)
         passed,failed,ignored=[sum(int(x[i]) for x in counts) for i in range(3)]

@@ -60,4 +60,53 @@ fn cp_clock_probe_live() {
         next.due(),
         next.has_text(id)
     );
+    for (at, first, second, off1, off2) in [
+        (5000., f64::NAN, 5000., 0., 0.),
+        (
+            3600000.,
+            0.,
+            0.,
+            f64::from_bits(0x7ff8000000000001),
+            f64::from_bits(0x7ff8000000000002),
+        ),
+        (5000., 0., 0., 0., 120.),
+    ] {
+        let mut sample = next.clone();
+        let mut ctx = ctx.clone();
+        ctx.utc_offset = off1;
+        for t in [at, first, second] {
+            let (s, changed) = core
+                .turn(|turn| sample.stage(turn, &mut names, t, &ctx))
+                .unwrap();
+            println!("PROBE stage {changed} {:?}", s.due());
+            sample = s;
+            ctx.utc_offset = off2;
+        }
+    }
+}
+
+#[test]
+fn cp_clock_probe_extremes() {
+    for (offset, now, format) in [
+        (1e30, 0., "date-full"),
+        (f64::INFINITY, 0., "time-medium"),
+        (0., f64::INFINITY, "relative"),
+        (-1e30, 0., "date-full"),
+    ] {
+        let q = TimeRequest {
+            datetime: 0.,
+            now,
+            format,
+            locale: "en-US",
+            time_zone: "UTC",
+            utc_offset: offset,
+        };
+        let result = std::panic::catch_unwind(|| english(&q)).map_err(|e| {
+            e.downcast_ref::<&str>()
+                .copied()
+                .map(String::from)
+                .or_else(|| e.downcast_ref::<String>().cloned())
+        });
+        println!("PROBE overflow {format} {result:?}");
+    }
 }

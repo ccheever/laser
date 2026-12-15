@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+from bounded import run as bounded_run
 import sys
 from integrate import prepare, integrated
 from bypass import answers, controls
@@ -17,8 +18,8 @@ root = Path.cwd()
 work = Path(os.environ["TMPDIR"]).resolve()
 rust = Path(os.environ["RUST_TREE"]).resolve()
 tree = work/"tree"
-if sys.argv[1:]==["bench"]:
-    work=work/"timings"
+if sys.argv[1:] in (["bench"], ["unicode"]):
+    work=work/sys.argv[1].replace("bench","timings")
     work.mkdir(exist_ok=True)
 laser = os.environ["LASER"]
 ev = dict(**pins(rust,laser), rungs={"1": [], "2": [], "3": []})
@@ -26,7 +27,8 @@ ev = dict(**pins(rust,laser), rungs={"1": [], "2": [], "3": []})
 
 def run(rung, *cmd, cwd=work, refuse=False, **info):
     print(*cmd, flush=True)
-    proc = subprocess.run(cmd, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    proc = bounded_run(cmd, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                       timeout=5400 if cmd[0]=="cargo" else 300)
     log = proc.stdout
     desc = " ".join(map(str, cmd)).replace(laser, "$LASER").replace(str(root), "$PORT").replace(str(work), "$BUILD")
     item = dict(command=desc, cwd="$TREE" if cwd==tree else "$BUILD", exit=proc.returncode, **info)
@@ -58,7 +60,7 @@ def harness():
     assert summary, data[-1500:]
     generated={name:dict(inputs=int(count),detail=detail) for name,count,detail in
                re.findall(r"GENERATED (\w+) (\d+) ([^\n]+)",data)}
-    assert set(generated)=={"math","text","keys"} and all(r["inputs"]>=1000000 for r in generated.values())
+    assert set(generated)=={"math","text","keys","slots"} and all(r["inputs"]>=1000000 for r in generated.values())
     print(generated,flush=True)
     rows = "".join(s.split("CLOCK ",1)[1]+"\n" for s in data.splitlines() if "CLOCK " in s)
     assert rows and rows == Path("oracle/vectors.tsv").read_text(), "oracle drift"
@@ -80,13 +82,40 @@ def bench():
     end = original.index("\n}",start)+2
     (work/"bench.rs").write_text("mod reference {\n"+original[start:end]+"\n}\n"+Path("oracle/bench.rs").read_text())
     run(1, "rustc", "--edition=2021", "-O","bench.rs","-Lnative=abi","-lstatic=clocks","-o","bench")
-    log = run(1,"time","-f","peak_rss_kib %M","./bench")
-    print("virtual_frame 500000 calls per sample\nrust_ns k_ns checksum\n"+log)
+    # wait4 reports only the measured child. macOS reports bytes.
+    proc = subprocess.Popen(["./bench"], cwd=work, stdout=subprocess.PIPE, text=True)
+    _,status,usage=os.wait4(proc.pid,0)
+    proc.returncode=os.waitstatus_to_exitcode(status)
+    if proc.returncode:
+        raise RuntimeError("benchmark failed")
+    print(proc.stdout.read().strip())
+    print("peak_rss_kib",usage.ru_maxrss//(1024 if sys.platform=="darwin" else 1))
+
+
+def release():
+    live=(rust/"engine/core-plan/src/live_time.rs").read_text()
+    formatter=live[live.index("const FORMATS"):live.index("fn reservation(")]
+    date=(rust/"num/src/date.rs").read_text()
+    (work/"release.rs").write_text(date+"\n"+formatter+Path("oracle/release.rs").read_text())
+    run(2,"rustc","--edition=2021","-Awarnings","-O","release.rs","-Lnative=abi","-lstatic=clocks","-o","release")
+    output=run(2,"./release")
+    count=int(re.search(r"(\d+) release comparisons passed",output)[1])
+    assert count>0
+    ev["rungs"]["2"][-1].update(passed=count)
+    print(output.strip(),flush=True)
 
 
 def check():
     impl = source()
     library(impl)
+    if sys.argv[1:]==["unicode"]:
+        shutil.copyfile("oracle/unicode.rs", work/"unicode.rs")
+        run(2,"rustc","--edition=2021","-O","unicode.rs","-Lnative=abi","-lstatic=clocks","-o","unicode")
+        log=run(2,"./unicode")
+        ev["rungs"]["2"][-1].update(passed=int(log.split()[0]),observed=log.strip())
+        Path("unicode.json").write_text(json.dumps(ev,indent=2)+"\n")
+        print(log.strip())
+        return
     if sys.argv[1:]==["bench"]:
         bench()
         return
@@ -95,6 +124,7 @@ def check():
     run(1, laser, "test", "schema.lsrk", expected=Path("oracle/schema.lsrk").read_text().count("pub fn test_"))
     (work/"loans.lsrk").write_text(impl+Path("oracle/loans.lsrk").read_text())
     run(2, laser, "test", "loans.lsrk", expected=Path("oracle/loans.lsrk").read_text().count("pub fn test_"))
+    release()
     data = harness()
     tests = suite(data)
     count = len(re.findall(r"^pub fn test_cp_clocks_\w+\(", tests, re.M))
@@ -107,7 +137,7 @@ def check():
     seeds = {
         "gate selection": ("gate_tag==3 and gate_bits==1", "gate_tag==3 and gate_bits==0"),
         "invoke restore": ("frame[3]=frame[1]", "frame[3]=0"),
-        "prune": ("if not live:\n\t\t\tlet _=cp_clocks_erase", "if live:\n\t\t\tlet _=cp_clocks_erase"),
+        "prune": ("if not live:\n\t\t\tif not cp_clocks_erase", "if live:\n\t\t\tif not cp_clocks_erase"),
         "retired generation": ("if not live:\n\t\treturn cp_live_times_write", "if live:\n\t\treturn cp_live_times_write"),
         "publish": ("if effects[0]!=0: return 11", "if effects[0]==0: return 11"),
         "frame order": ("*1000.0/60.0", "*(1000.0/60.0)"),
@@ -119,7 +149,17 @@ def check():
         "midnight": ("rem>=86400000.0", "rem>86400000.0"),
         "width": ("c=48+digit", "c=49+digit"),
         "relative deadline": ("u32_to_f64(lo-1)", "u32_to_f64(lo)"),
-        "due equality": ("f64_from_bits(rows[p+7])>at", "f64_from_bits(rows[p+7])>=at"),
+        "due equality": ("f64_from_bits(rows[p+7])<=at", "f64_from_bits(rows[p+7])<at"),
+        "unordered deadline": ("not (f64_from_bits(rows[p+7])<=at)", "f64_from_bits(rows[p+7])>at"),
+        "epoch": ("cp_clocks_changed(x: a[0], y: b[0]) or ", ""),
+        "offset": ("cp_clocks_changed(x: a[1], y: b[1]) or ", ""),
+        "NaN payload": ("return a==a or b==b", "return true"),
+        "NaN minimum": ("best!=best or ", ""),
+        "signed minimum": ("rows[p+7]>due[0]", "rows[p+7]<due[0]"),
+        "sticky bit": ("(k>>1)|(k&1)", "k>>1"),
+        "overflow weekday": ("(days+%4)%7", "(days%7+4)%7"),
+        "prefix": ("changed and not prefix", "changed"),
+        "shape growth": ("shape>rows[p+10]", "shape>=rows[p+10]"),
         "tag loss": ("if rows[p+1]==0:", "if rows[p+1]!=0:"),
         "presence": ("rows[p+8]!=0", "rows[p+8]==0"),
     }

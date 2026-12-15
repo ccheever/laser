@@ -1,24 +1,24 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
   "rungs": {
     "1": [
       {
         "command": "$LASER verify clocks.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "approved": 418,
-        "residual": 289
+        "approved": 645,
+        "residual": 575
       },
       {
         "command": "$LASER build clocks.lsrk --release --lean --emit-abi abi --static-lib abi/libclocks.a",
         "cwd": "$BUILD",
         "exit": 0,
-        "approved": 418,
-        "residual": 289
+        "approved": 645,
+        "residual": 575
       },
       {
         "command": "$LASER test schema.lsrk",
@@ -32,8 +32,8 @@
         "command": "$LASER build replay.lsrk --release --lean --target=wasm32 -o replay.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "approved": 1164,
-        "residual": 302
+        "approved": 1734,
+        "residual": 841
       }
     ],
     "2": [
@@ -46,15 +46,30 @@
         "total": 2
       },
       {
+        "command": "rustc --edition=2021 -Awarnings -O release.rs -Lnative=abi -lstatic=clocks -o release",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./release",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "passed": 45
+      },
+      {
         "command": "cargo test --offline --locked -p exact-core-plan --lib cp_clock_ -- --nocapture --test-threads=1",
         "cwd": "$TREE",
         "exit": 0,
-        "passed": 10,
-        "vectors": 380,
+        "passed": 12,
+        "vectors": 409,
         "generated": {
           "math": {
             "inputs": 1500000,
             "detail": "differences [0, 0, 0, 0] maximum_bit_distance [0, 0, 0, 0]"
+          },
+          "slots": {
+            "inputs": 1048576,
+            "detail": "matched 246667 explicit removals"
           },
           "text": {
             "inputs": 1500000,
@@ -70,10 +85,60 @@
         "command": "cargo test --offline --locked -p exact-core-plan --lib --no-run --message-format=json",
         "mode": "adapter controls",
         "exit": 0,
-        "probe": "$BINARY cp_clock_probe_ --test-threads=1 --nocapture",
+        "probe": "$BINARY <filter> --test-threads=1 --nocapture",
+        "filters": [
+          "cp_clock_probe_",
+          "live_time::cp_clock_probe_",
+          "timers::cp_clock_probe_",
+          "cp_stock_probe_"
+        ],
+        "live_returns": [
+          "cp_clocks_advance",
+          "cp_clocks_format_into",
+          "cp_clocks_format_status",
+          "cp_clocks_instant",
+          "cp_clocks_layout",
+          "cp_clocks_prune",
+          "cp_live_times_begin",
+          "cp_live_times_due",
+          "cp_live_times_has_text",
+          "cp_live_times_observe",
+          "cp_live_times_stage_context",
+          "cp_time_context"
+        ],
+        "timer_returns": [
+          "cp_clocks_apply",
+          "cp_clocks_batch",
+          "cp_clocks_beat_after",
+          "cp_clocks_due",
+          "cp_clocks_eval",
+          "cp_clocks_finish",
+          "cp_clocks_init",
+          "cp_clocks_interval",
+          "cp_clocks_invoke",
+          "cp_clocks_requests",
+          "cp_clocks_step",
+          "cp_clocks_virtual_frame",
+          "cp_gate_step",
+          "cp_reschedule_live"
+        ],
+        "rust_bypass_rejected": "no K return from cp_clocks_advance, cp_clocks_format_into, cp_clocks_instant, cp_clocks_layout, cp_clocks_prune, cp_live_times_begin, cp_live_times_due, cp_live_times_has_text, cp_live_times_observe, cp_live_times_stage_context, cp_time_context",
         "observed": [
+          "overflow date-full Err(Some(\"attempt to add with overflow\"))",
+          "overflow time-medium Err(Some(\"attempt to add with overflow\"))",
+          "overflow relative Err(Some(\"attempt to negate with overflow\"))",
+          "overflow date-full Ok(Some(\"Wednesday, June 7, -25252734927764585\"))",
           "context TimeContext { epoch_at_zero: 0.0, utc_offset: 0.0, locale: \"en-US\", time_zone: \"UTC\" } TimeContext { epoch_at_zero: 0.0, utc_offset: 0.0, locale: \"en-US\", time_zone: \"UTC\" } TimeContext { epoch_at_zero: 42.0, utc_offset: -50.0, locale: \"ab\", time_zone: \"c\" } true Some(\"00:00\")",
           "live true Some(1000.0) true",
+          "stage true Some(6000.0)",
+          "stage false Some(6000.0)",
+          "stage false Some(6000.0)",
+          "stage true Some(3601000.0)",
+          "stage false Some(3601000.0)",
+          "stage false Some(3601000.0)",
+          "stage true Some(6000.0)",
+          "stage true Some(1000.0)",
+          "stage false Some(1000.0)",
           "arithmetic 102.0 100.0 5.0",
           "due Some((100.0, 0))",
           "reschedule 400.0",
@@ -102,28 +167,28 @@
         "command": "$LASER test replay.lsrk",
         "cwd": "$BUILD",
         "exit": 0,
-        "vectors": 380,
-        "expected": 48,
-        "passed": 48,
-        "total": 48
+        "vectors": 409,
+        "expected": 70,
+        "passed": 70,
+        "total": 70
       },
       {
         "command": "node $PORT/oracle/wasm.js replay.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "vectors": 380,
-        "expected": 48,
-        "passed": 48,
-        "total": 48
+        "vectors": 409,
+        "expected": 70,
+        "passed": 70,
+        "total": 70
       },
       {
         "command": "$LASER test mut.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "gate selection",
-        "expected": 48,
-        "passed": 47,
-        "total": 48,
+        "expected": 70,
+        "passed": 69,
+        "total": 70,
         "refused": true
       },
       {
@@ -131,9 +196,9 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "invoke restore",
-        "expected": 48,
-        "passed": 47,
-        "total": 48,
+        "expected": 70,
+        "passed": 69,
+        "total": 70,
         "refused": true
       },
       {
@@ -141,9 +206,9 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "prune",
-        "expected": 48,
-        "passed": 47,
-        "total": 48,
+        "expected": 70,
+        "passed": 69,
+        "total": 70,
         "refused": true
       },
       {
@@ -151,9 +216,9 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "retired generation",
-        "expected": 48,
-        "passed": 47,
-        "total": 48,
+        "expected": 70,
+        "passed": 69,
+        "total": 70,
         "refused": true
       },
       {
@@ -161,9 +226,9 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "publish",
-        "expected": 48,
-        "passed": 46,
-        "total": 48,
+        "expected": 70,
+        "passed": 68,
+        "total": 70,
         "refused": true
       },
       {
@@ -171,9 +236,9 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "frame order",
-        "expected": 48,
-        "passed": 44,
-        "total": 48,
+        "expected": 70,
+        "passed": 66,
+        "total": 70,
         "refused": true
       },
       {
@@ -181,9 +246,9 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "key zero",
-        "expected": 48,
-        "passed": 47,
-        "total": 48,
+        "expected": 70,
+        "passed": 69,
+        "total": 70,
         "refused": true
       },
       {
@@ -191,9 +256,9 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "rearm phase",
-        "expected": 48,
-        "passed": 41,
-        "total": 48,
+        "expected": 70,
+        "passed": 63,
+        "total": 70,
         "refused": true
       },
       {
@@ -201,9 +266,9 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "wait priority",
-        "expected": 48,
-        "passed": 47,
-        "total": 48,
+        "expected": 70,
+        "passed": 69,
+        "total": 70,
         "refused": true
       },
       {
@@ -211,9 +276,9 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "gate change",
-        "expected": 48,
-        "passed": 47,
-        "total": 48,
+        "expected": 70,
+        "passed": 69,
+        "total": 70,
         "refused": true
       },
       {
@@ -221,9 +286,9 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "instant bound",
-        "expected": 48,
-        "passed": 43,
-        "total": 48,
+        "expected": 70,
+        "passed": 65,
+        "total": 70,
         "refused": true
       },
       {
@@ -231,9 +296,9 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "midnight",
-        "expected": 48,
-        "passed": 47,
-        "total": 48,
+        "expected": 70,
+        "passed": 69,
+        "total": 70,
         "refused": true
       },
       {
@@ -241,9 +306,9 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "width",
-        "expected": 48,
-        "passed": 40,
-        "total": 48,
+        "expected": 70,
+        "passed": 52,
+        "total": 70,
         "refused": true
       },
       {
@@ -251,9 +316,9 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "relative deadline",
-        "expected": 48,
-        "passed": 39,
-        "total": 48,
+        "expected": 70,
+        "passed": 61,
+        "total": 70,
         "refused": true
       },
       {
@@ -261,9 +326,109 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "due equality",
-        "expected": 48,
-        "passed": 46,
-        "total": 48,
+        "expected": 70,
+        "passed": 68,
+        "total": 70,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mut.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "unordered deadline",
+        "expected": 70,
+        "passed": 68,
+        "total": 70,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mut.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "epoch",
+        "expected": 70,
+        "passed": 68,
+        "total": 70,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mut.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "offset",
+        "expected": 70,
+        "passed": 67,
+        "total": 70,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mut.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "NaN payload",
+        "expected": 70,
+        "passed": 69,
+        "total": 70,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mut.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "NaN minimum",
+        "expected": 70,
+        "passed": 69,
+        "total": 70,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mut.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "signed minimum",
+        "expected": 70,
+        "passed": 69,
+        "total": 70,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mut.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "sticky bit",
+        "expected": 70,
+        "passed": 69,
+        "total": 70,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mut.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "overflow weekday",
+        "expected": 70,
+        "passed": 69,
+        "total": 70,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mut.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "prefix",
+        "expected": 70,
+        "passed": 67,
+        "total": 70,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mut.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "shape growth",
+        "expected": 70,
+        "passed": 69,
+        "total": 70,
         "refused": true
       },
       {
@@ -271,9 +436,9 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "tag loss",
-        "expected": 48,
-        "passed": 44,
-        "total": 48,
+        "expected": 70,
+        "passed": 53,
+        "total": 70,
         "refused": true
       },
       {
@@ -281,9 +446,9 @@
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "presence",
-        "expected": 48,
-        "passed": 47,
-        "total": 48,
+        "expected": 70,
+        "passed": 57,
+        "total": 70,
         "refused": true
       }
     ],
@@ -299,7 +464,7 @@
           "app_and_declared_fixture_plans"
         ],
         "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
-        "diagnostic": "thread '<unnamed>' (1285777) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (1285776) panicked at engine/core-plan/tests/census.rs:355:10:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.28s\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:"
+        "diagnostic": "thread '<unnamed>' (1887372) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (1887371) panicked at engine/core-plan/tests/census.rs:355:10:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.70s\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:"
       },
       {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost -- --test-threads=2",
@@ -322,7 +487,7 @@
         ],
         "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
         "matches_stock": true,
-        "diagnostic": "thread '<unnamed>' (1827851) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (1827849) panicked at engine/core-plan/tests/census.rs:355:10:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.95s\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:"
+        "diagnostic": "thread '<unnamed>' (2271884) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (2271883) panicked at engine/core-plan/tests/census.rs:355:10:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.10s\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:"
       }
     ]
   }

@@ -145,3 +145,80 @@ fn cp_clock_generated_math() {
     }
     println!("GENERATED math {count} differences {diffs:?} maximum_bit_distance {distances:?}");
 }
+
+// Apply the same writes to a BTreeMap and to the public K staging ABI.
+// Recycle slot numbers across generations and check publication ordering,
+// payload, text and implicit ancestor removals at the end of each batch.
+#[test]
+fn cp_clock_generated_slots() {
+    use crate::clock_abi as k;
+    let mut seed = 41u64;
+    let mut model = BTreeMap::new();
+    let mut count = 0;
+    let mut rows = vec![0; 1 + 13 * 1024];
+    let mut data = vec![0; 320 * 1024];
+    let mut effects = vec![0; 1 + 6 * 1024];
+    let mut erasures = 0;
+    for batch in 0..1024 {
+        for _ in 0..1024 {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            let slot = (seed >> 32) & 255;
+            let generation = (seed >> 48) & 3;
+            let id = (generation << 32) | slot;
+            let dt = (seed % 28) as f64 * 86400000.;
+            if seed >> 63 == 0 {
+                erasures += usize::from(model.remove(&(slot, generation)).is_some());
+                assert_eq!(
+                    k::cp_live_times_write(&mut rows, &mut data, id, 3, false, 0, b""),
+                    Ok(0)
+                );
+            } else {
+                model.insert((slot, generation), dt);
+                assert_eq!(
+                    k::cp_live_times_write(&mut rows, &mut data, id, 0, true, 0, b"time"),
+                    Ok(0)
+                );
+                assert_eq!(
+                    k::cp_live_times_write(&mut rows, &mut data, id, 1, true, dt.to_bits(), b""),
+                    Ok(0)
+                );
+            }
+            count += 1;
+            assert_eq!(rows[0], model.len() as u64);
+        }
+        let mut cursor = [0; 3];
+        let mut keep = false;
+        while k::cp_clocks_prune(&mut rows, &mut data, &mut cursor, keep).unwrap() == 1 {
+            let slot = cursor[2] & 0xffff_ffff;
+            let generation = cursor[2] >> 32;
+            keep = (slot + batch) % 17 != 0;
+            if !keep {
+                assert!(model.remove(&(slot, generation)).is_some());
+            }
+        }
+        assert_eq!(cursor[0], 2);
+        assert_eq!(
+            k::cp_live_times_stage(&mut rows, &mut data, &mut effects, 0., 0., 0., false),
+            Ok(0)
+        );
+        assert_eq!(rows[0], model.len() as u64);
+        for (i, (&(slot, generation), &dt)) in model.iter().enumerate() {
+            assert_eq!(rows[1 + 13 * i], (generation << 32) | slot);
+            assert_eq!(rows[4 + 13 * i], dt.to_bits());
+            let want = english(&TimeRequest {
+                datetime: dt,
+                now: 0.,
+                format: "date-medium",
+                locale: "en-US",
+                time_zone: "UTC",
+                utc_offset: 0.,
+            })
+            .unwrap();
+            assert_eq!(
+                &data[320 * i..320 * i + rows[9 + 13 * i] as usize],
+                want.as_bytes()
+            );
+        }
+    }
+    println!("GENERATED slots {count} matched {erasures} explicit removals");
+}
