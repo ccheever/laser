@@ -23,9 +23,12 @@ impl Request{
         let p=GMPose{t:v(pose.translation),s:v(pose.scale),q:GMQuat{x:rot.x,y:rot.y,z:rot.z,w:rot.w}};
         let query=PcQuery{kind:k,a:v(a),b:v(b),max_distance:d,shape:0,pose:p};
         let index=pc_query_shape(&query).unwrap();
-        let raw=if index==u32::MAX{vec![]}else{shape([slot][index as usize].unwrap(),pose)?.raw};
-        let mut hull=vec![0;raw.len().max(256)];
-        let r=pc_request_new(k,v(a),v(b),d,planar,&raw,&mut hull).unwrap();
+        let completion=if index==u32::MAX{Ok(vec![])}else{shape([slot][index as usize].unwrap(),pose).map(|c|c.raw)};
+        let raw=completion.as_deref().unwrap_or(&[]);
+        let size=pc_request_space(&query,raw.len().try_into().unwrap()).unwrap();
+        let mut hull=vec![0;size as usize];
+        let r=pc_request_finish(&query,planar,completion.is_err(),raw,&mut hull).unwrap();
+        if r.status==8{return Err(completion.unwrap_err());}
         if r.status!=0{return Err(StepError::Invalid(["","query coordinates","query maximum distance","ray direction","query region","query segment length","query bounds"][r.status as usize]));}
         hull.truncate(r.words as usize);
         Ok(Self{bounds:Aabb{min:vec3(r.lo),max:vec3(r.hi)},r,hull})
@@ -43,9 +46,9 @@ impl Request{
 }
 pub fn retain(hits:&mut Vec<QueryHit>,hit:QueryHit,budget:usize){
     let keys=hits.iter().flat_map(|h|[u64::from(h.distance.to_bits()),key(h.collider)]).collect::<Vec<_>>();
-    let r=pc_retain(&keys,hit.distance.to_bits(),key(hit.collider),budget.try_into().unwrap_or(u32::MAX)).unwrap();
-    if r>>32!=u64::from(u32::MAX){
-        hits.truncate((r as u32-1) as usize);
-        hits.insert((r>>32) as usize,hit);
-    }
+    let mut order=vec![0;hits.len()+1];
+    let plan=pc_hit_order(&keys,hit.distance.to_bits(),key(hit.collider),budget.try_into().unwrap_or(u32::MAX),&mut order).unwrap();
+    let view=order[..plan as u32 as usize].iter().map(|&i|hits.get(i as usize).copied().unwrap_or(hit)).collect::<Vec<_>>();
+    hits.clear();
+    hits.extend(view);
 }

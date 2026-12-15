@@ -185,3 +185,20 @@ pub fn test_extra_mod() -> bool:
 	let work=pc_query_work()
 	if work.refreshed!=0 or work.movers!=0 or work.candidates!=0: return false
 	return pc_query_shape(q)==17 and pc_query_filter_all().except==0
+
+pub fn test_extra_request() -> bool:
+	var words: FixedArray[u64, 8]=fixed_new()
+	var dst: FixedArray[u64, 8]=fixed_new()
+	var tiny: FixedArray[u64, 4]=fixed_new()
+	words[2]=1
+	let z=gm_v3_zero()
+	var q=PcQuery(kind: 1, a: z, b: z, max_distance: 0.0, shape: 0, pose: gm_pose_identity())
+	let exact=pc_request_finish(q:, planar: false, failed: false, shape: words.as_slice(), edit dst: dst.as_mut_slice())
+	if exact.status!=0: return false
+	let denied=pc_request_finish(q:, planar: false, failed: true, shape: words.as_slice(), edit dst: dst.as_mut_slice())
+	if denied.status!=8: return false
+	let short_shape=pc_request_finish(q:, planar: false, failed: false, shape: tiny.as_slice(), edit dst: dst.as_mut_slice())
+	if short_shape.status!=7: return false
+	q.kind=2
+	let short_store=pc_request_finish(q:, planar: false, failed: false, shape: words.as_slice(), edit dst: dst.as_mut_slice())
+	return short_store.status==7
