@@ -501,3 +501,21 @@ pub fn test_web_regions_count_before_capacity() -> bool:
 	if web_regions_quote_rows(store: b"", values: cell.as_slice(), edit dst: dst.as_mut_slice())!=-3: return false
 	cell[1]=1
 	return web_regions_quote_rows(store: b"", values: cell.as_slice(), edit dst: dst.as_mut_slice())==-1
+
+pub fn test_web_regions_route_index() -> bool:
+	var offsets: FixedArray[u32,4]=fixed_new()
+	var table: FixedArray[u32,4]=fixed_new()
+	offsets[1]=1
+	offsets[2]=2
+	offsets[3]=3
+	// b and f both start at the last bucket. The later b replaces b.
+	let names=b"bfb"
+	if web_regions_route_table(store: names, offsets: offsets.as_slice(), edit table: table.as_mut_slice().take_mut(3))!=-1: return false
+	if web_regions_route_table(store: names, offsets: offsets.as_slice(), edit table: table.as_mut_slice())!=4: return false
+	if web_regions_route_lookup(store: names, offsets: offsets.as_slice(), table: table.as_slice(), name: b"b")!=3: return false
+	if web_regions_route_lookup(store: names, offsets: offsets.as_slice(), table: table.as_slice(), name: b"f")!=2: return false
+	if web_regions_route_lookup(store: names, offsets: offsets.as_slice(), table: table.as_slice(), name: b"j")!=0: return false
+	offsets[2]=4
+	if web_regions_route_table(store: names, offsets: offsets.as_slice(), edit table: table.as_mut_slice())!=-3: return false
+	offsets[2]=0
+	return web_regions_route_table(store: names, offsets: offsets.as_slice(), edit table: table.as_mut_slice())==-3

@@ -5,6 +5,16 @@ adapter=Path("oracle/adapter").resolve()
 work=Path(os.environ["TMPDIR"]).resolve()
 tree=work/"reference"
 root=Path(os.environ.get("RUST_TREE",".")).resolve()
+def check_bindings(used):
+    # The expected set must survive deletion of an adapter section.
+    required=set(Path("oracle/required-bindings.txt").read_text().splitlines())
+    if not required or required!=used:
+        raise RuntimeError(f"Region bindings missing {sorted(required-used)}, unexpected {sorted(used-required)}")
+
+def source_bindings():
+    files=[*adapter.glob("*.rs"),Path(__file__),adapter/"decisions.py"]
+    return set().union(*(set(re.findall(r"regions_k::(web_\w+)\(",p.read_text())) for p in files))
+
 def prepare():
     if not (tree/"Cargo.toml").exists():
         shutil.copytree(root,tree,dirs_exist_ok=True,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
@@ -21,13 +31,17 @@ def suite(label,opts,**extra):
         directory.mkdir(parents=True,exist_ok=True)
         extra["TMPDIR"]=str(directory)
     with log.open("w") as f:
-        r=sp.run(cmd,cwd=tree,env=dict(os.environ,RUST_TEST_THREADS="2",**extra),stdout=f,stderr=sp.STDOUT)
+        r=sp.run(cmd,cwd=tree,env=dict(os.environ,RUST_TEST_THREADS="1" if label=="scoped" else "2",**extra),stdout=f,stderr=sp.STDOUT)
     data=log.read_text()
     nums=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored",data)
     result=dict(command=" ".join(cmd),code=r.returncode,suites=len(nums),
                 **{k:sum(int(x[i]) for x in nums) for i,k in enumerate(("passed","failed","ignored"))})
     if result["failed"]:
-        result["failed_tests"]=re.findall(r"^test (\S+) \.\.\. FAILED$",data,re.M)
+        # Test progress can be interrupted by output from child processes.
+        failures=re.findall(r"^    ([a-zA-Z0-9_:]+)$",data,re.M)
+        if len(failures)!=result["failed"]:
+            failures=re.findall(r"^test (\S+) \.\.\. FAILED$",data,re.M)
+        result["failed_tests"]=sorted(failures)
     print(label,result,flush=True)
     if r.returncode: print(data[-1800:])
     return result
@@ -90,7 +104,9 @@ def install(d):
     patch("region_drafts.rs","            let needs_cover = joined","            cold_documents.push",'''
             let needs_cover=regions_k::web_regions_cover(joined,document.covered,dynamic_url,crate::routes::split::active(plan,census)).unwrap();
 ''')
-    patch("region_drafts.rs","    let mut samples =","    let targets:",'''
+    patch("region_drafts.rs","    let hrefs: BTreeSet", "    let fallback =", "")
+    patch("region_drafts.rs","    let targets:", "    for (row, sample)", (adapter/"route_table.rs").read_text())
+    patch("region_drafts.rs","    let mut samples =","    let mut route_names=",'''
     let matches=documents.iter().map(|(url,_)|plan.route_pattern(url).map_or(u32::MAX,|i|i as u32)).collect::<Vec<_>>();
     let mut result=vec![0;plan.routes.len()];
     let n=regions_k::web_regions_samples(&matches,fallback.map_or(u32::MAX,|i|i as u32),&mut result).unwrap();
@@ -148,29 +164,56 @@ def install(d):
     decisions.install(patch)
     return dict(RUSTC_WRAPPER=str(adapter/"wrapper.py"),REGION_LIBRARY=str(d),RUSTDOCFLAGS=f"-L dependency={d} --extern regions_k={d}/libregions_k.rlib")
 
+def broad(args,prefix=""):
+    results=browser_inputs(args,prefix)
+    for name in ["exact-web-routes-check","exact-static-web","exact-session-web"]:
+        results[name]=suite(prefix+name,["-p",name],**args)
+    return results
+
+def stock():
+    prepare()
+    return broad({},"stock-")
+
+def differences(stock,actual):
+    # These two controls have to pass outright. The broad suites
+    # compare with the unmodified checkout from this very invocation.
+    errors=[]
+    for key in ("scoped","adapter_observations","loading"):
+        r=actual[key]
+        if r["code"] or not r["passed"] or r["failed"]:
+            errors.append(key+" failed")
+    for key,base in stock.items():
+        test=actual[key]
+        for side,r in (("stock",base),("adapter",test)):
+            if (not r["suites"] or r["code"]!=(101 if r["failed"] else 0)
+                or not r["passed"]+r["failed"]
+                or len(r.get("failed_tests",[]))!=r["failed"]):
+                errors.append(key+" invalid "+side+" run")
+        for field in ("command","code","suites","passed","failed","ignored","failed_tests"):
+            if base.get(field)!=test.get(field): errors.append(key+" differs in "+field)
+    return errors
+
 def integrated(d,quick=False):
     args=install(d)
     if quick:
         return suite("scoped",["-p","exact-static-web","--lib","regions::"],**args)
     results={"scoped":suite("scoped",["-p","exact-static-web","--lib","regions::"],**args)}
     results["adapter_observations"]=compare_adapter(args)
-    results.update(browser_inputs(args))
-    for name in ["exact-web-routes-check","exact-static-web","exact-session-web"]:
-        results[name]=suite(name,["-p",name],**args)
+    results.update(broad(args))
     return results
 
-def browser_inputs(args):
+def browser_inputs(args,prefix=""):
     # Explicitly exercise both ignored entry points in addition to the
     # default suite. Never convert a failed browser launch to a pass.
     package=["-p","exact-static-web"]
-    out=work/"loading-site"
+    out=work/(prefix+"loading-site")
     build=json.dumps([str(tree/"web/tests/route-loading"),str(out),False,True])
-    evidence=work/"publications.json"
+    evidence=work/(prefix+"publications.json")
     return {
-        "typed":suite("typed",[*package,"--lib","regions::tests::typed_navigate","--","--ignored"],**args),
-        "loading":suite("loading",[*package,"--test","cold-entries","route_loading_publication","--","--ignored"],
+        "typed":suite(prefix+"typed",[*package,"--lib","regions::tests::typed_navigate","--","--ignored"],**args),
+        "loading":suite(prefix+"loading",[*package,"--test","cold-entries","route_loading_publication","--","--ignored"],
                         EXACT_ROUTE_LOADING_BUILD=build,**args),
-        "cold":suite("cold",[*package,"--test","cold-entries"],EXACT_COLD_ENTRY_EVIDENCE=str(evidence),**args)
+        "cold":suite(prefix+"cold",[*package,"--test","cold-entries"],EXACT_COLD_ENTRY_EVIDENCE=str(evidence),**args)
     }
 
 def compare_adapter(args):

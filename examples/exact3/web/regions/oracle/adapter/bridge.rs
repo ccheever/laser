@@ -1,9 +1,20 @@
+// A final, non-power-of-two capacity stays inside the ABI on 64-bit
+// hosts. A saturated writer must never retry the same capacity.
+fn next_region_capacity(current:usize)->Option<usize>{
+    let limit=(u32::MAX as usize).min(isize::MAX as usize);
+    (current<limit).then(||current.saturating_mul(2).min(limit))
+}
+
 fn write_k(mut f: impl FnMut(&mut [u8])->Result<i64,regions_k::LaserError>) -> Result<String,String> {
     let mut dst=vec![0;512];
     loop {
         let len=f(&mut dst).map_err(|e| format!("{e:?}"))?;
         match len {
-            -1=>dst.resize(dst.len().checked_mul(2).unwrap(),0),
+            -1=>{
+                let next=next_region_capacity(dst.len()).ok_or("Region output exceeds ABI extent")?;
+                dst.try_reserve_exact(next-dst.len()).map_err(|e|e.to_string())?;
+                dst.resize(next,0);
+            },
             n if n<0=>return Err(format!("K region error {n}")),
             n=>return Ok(String::from_utf8(dst[..n as usize].to_vec()).unwrap()),
         }

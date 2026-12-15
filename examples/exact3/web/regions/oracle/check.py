@@ -3,10 +3,15 @@ import json, os, platform, re, shutil, subprocess as sp, sys, tempfile
 
 env=os.environ
 mode=sys.argv[1] if len(sys.argv)>1 else "check"
-if mode not in {"check","harvest","verify","replay","bench","boundaries","paths","session","bypass"}:
-    raise SystemExit("usage: ./check.sh [check|harvest|verify|replay|bench|boundaries|paths|session|bypass]")
+if mode not in {"check","strict","harvest","verify","replay","bench","boundaries","paths","session","bypass"}:
+    raise SystemExit("usage: ./check.sh [check|strict|harvest|verify|replay|bench|boundaries|paths|session|bypass]")
 if mode not in ("replay","boundaries") and not env.get("RUST_TREE"):
     raise SystemExit("Set RUST_TREE to the pinned Exact3 workspace")
+strict=mode=="strict"
+if strict: mode="check"
+if mode in ("check","bypass","session"):
+    import integrate
+    integrate.check_bindings(integrate.source_bindings())
 laser=env["LASER"]
 root=Path(env.get("RUST_TREE",".")).resolve()
 web=root/"web/src"
@@ -130,6 +135,9 @@ def main(d):
             return
         assert json.loads(file.read_text())==rows
     ev=dict(compiler=env["K_PIN"],exact3=env["EXACT3_PIN"],rustc=run("rustc","--version").strip(),host=platform.platform())
+    if mode=="check":
+        ev["stock"]=integrate.stock()
+        (work/"stock.json").write_text(json.dumps(ev,indent=2)+"\n")
     if mode in ("check","verify","paths"):
         import paths
         paths.compare(d,web,src,build,run,ev)
@@ -178,18 +186,27 @@ def main(d):
     result.update(command="rustc -O oracle.rs && oracle + laser test replay.lsrk --json + node oracle/wasm.mjs tests.wasm",vectors=len(vectors.read_text().splitlines()))
     ev["rung2"]=result
     if mode=="check":
-        Path("evidence.json").write_text(json.dumps(ev,indent=2)+"\n")
+        (work/"verified.json").write_text(json.dumps(ev,indent=2)+"\n")
         ev["rung3"]=integrate.integrated(d)
+        ev["regressions"]=integrate.differences(ev["stock"],ev["rung3"])
+        ev["rung3_passed"]=all(not r["code"] and r["passed"] for r in ev["rung3"].values())
+        (work/"comparison.json").write_text(json.dumps(ev,indent=2)+"\n")
         ev["runtime_seed"]=integrate.runtime_seed(d)
         import bypass
         ev["skip_probe"]=bypass.run(d)
+        Path("bypass.json").write_text(json.dumps({key:ev[key] for key in ("compiler","exact3","rustc","host","rung1","skip_probe")},indent=2)+"\n")
     print(json.dumps(ev,indent=2))
-    Path("evidence.json").write_text(json.dumps(ev,indent=2)+"\n")
+    report="evidence.json" if mode=="check" else "verify.json"
+    (work/report).write_text(json.dumps(ev,indent=2)+"\n")
+    Path(report).write_text(json.dumps(ev,indent=2)+"\n")
 
     if set(ev.get("skip_probe",{}).get("early_return",{}).values()) & {"unchanged","not_reached"}:
         raise SystemExit("Skipped K entry undetected or unexercised. See evidence.json")
-    if any(r["code"] or not r["passed"] for r in ev.get("rung3",{}).values()):
-        raise SystemExit(1)
+    if ev.get("regressions"):
+        raise SystemExit("Rust comparison failed: "+str(ev["regressions"]))
+    if ev.get("rung3_passed") is False:
+        print("Same suite counts and failing names as stock Rust. Rung 3 FAILED.",flush=True)
+        if strict: raise SystemExit(1)
 
 with tempfile.TemporaryDirectory(dir=work) as temp:
     main(Path(temp))
