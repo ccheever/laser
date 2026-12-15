@@ -62,6 +62,21 @@ K disallows recursion. No placeholder behavior counts toward coverage.
   The public first-error and all-error calls suppress recovered tokens.
   Only the recovering interface publishes them alongside errors.
 
+## Group handoff
+
+The launcher reads GROUPS.tsv. The lead finished lex and owns cursor,
+including the CST builder. Five groups use cursor directly. The parse_cases
+writer owns both parser and Slate test suites. The dependency column
+records which interfaces a writer consumes. Each open group can begin
+against constructed rows, spans, tokens and range loans while waiting
+for other implementations. Do not copy production definitions into
+a second group. Keep private fixtures under oracle/ and out of the join.
+A group supplies a check.sh and a sources.txt with one relative production
+.lsrk file per line in order. The lead joins base text and number, then
+shared.lsrk and each group's production files in GROUPS.tsv order.
+Use a prefix specific to the group for private names. Send shared
+schema requests in the group's NOTES.md under “For the lead”.
+
 ## Work in dependency order
 
 The file lists include inline tests. Keep all Rust suites as oracles.
@@ -127,14 +142,19 @@ Needs tree, members. The cursor owns this work. Supply forward and reverse bound
 - `src/spans.rs`
 - `src/walk.rs`
 
-### cursor (2,508 lines)
+### cursor (3,003 lines)
 
-Needs lex, tree. The parser owns this work. Own CsParser, token lookahead and advance, CST marks, recovery, retirement edits and declaration dispatch. Supply cs_p_peek, cs_p_next, cs_p_expect_word, cs_p_finish and cs_parse_tokens. Link dispatch after the grammar groups.
+Needs lex, tree. The lead owns the parser cursor and concrete tree. Own CsParser, token lookahead and advance, CST marks, recovery, retirement edits and declaration dispatch. Supply cs_p_peek, cs_p_next, cs_p_expect_word, cs_p_finish and cs_parse_tokens. Link dispatch after the grammar groups.
 
 - `src/parser.rs`
 - `src/parser/blocks.rs`
 - `src/parser/names.rs`
 - `src/parser/migration.rs`
+
+The concrete tree owns this work. cs_lex_cst and cs_parse_cst consume raw intervals and completed CsCstEvent rows. Return CsCstNode IDs and geometry reports. Keep all trivia on lexical failure.
+
+- `src/cst.rs`
+- `src/cst_build.rs`
 
 ### expr (2,703 lines)
 
@@ -184,13 +204,6 @@ Needs cursor, members. The parser owns this work. Supply cs_p_step, cs_p_font_de
 - `src/parser/midi.rs`
 - `src/parser/sounds.rs`
 
-### cst (495 lines)
-
-Needs cursor. The concrete tree owns this work. cs_lex_cst and cs_parse_cst consume raw intervals and completed CsCstEvent rows. Return CsCstNode IDs and geometry reports. Keep all trivia on lexical failure.
-
-- `src/cst.rs`
-- `src/cst_build.rs`
-
 ### scope (2,588 lines)
 
 Needs walk. The scope pass owns this work. cs_summary reads a file. cs_rescope and clock resolution publish changed rows on success. Port exact_motion animation Roles, Slots and is_easing locally until a K interface is available.
@@ -231,7 +244,7 @@ Needs substitute, normalize. The expansion owns this work. cs_expand and selecti
 
 ### format (3,413 lines)
 
-Needs cst, normalize. The printer owns this work. cs_format, cs_format_checked, cs_format_slate and cs_semantic_eq consume parse results. Return a UTF-8 range or ordered diagnostics. Include formatter fixtures and call the lexer fixture from lex.
+Needs cursor, normalize. The printer owns this work. cs_format, cs_format_checked, cs_format_slate and cs_semantic_eq consume parse results. Return a UTF-8 range or ordered diagnostics. Include formatter fixtures and call the lexer fixture from lex.
 
 - `src/fmt.rs`
 - `src/fmt_slate.rs`
@@ -246,9 +259,9 @@ Needs format. The migration owns this work. cs_migrate and cs_retired_edits retu
 - `src/migrate/press.rs`
 - `tests/it/migrate.rs`
 
-### parse_cases (1,860 lines)
+### parse_cases (2,447 lines)
 
-Needs expr, decl, view, steps, normalize. The test fixture owns this work. Replay AST and parser assertions, partial results, span and collection oracles. Reuse lex origin and character fixtures. Exercise recovery and source remapping.
+Needs expr, decl, view, steps, normalize, format, migrate, inline. The test fixture owns this work. Replay AST and parser assertions, partial results, span and collection oracles. Reuse lex origin and character fixtures. Exercise recovery and source remapping.
 
 - `src/ast/extent_tests.rs`
 - `src/parser/collections_tests.rs`
@@ -256,9 +269,7 @@ Needs expr, decl, view, steps, normalize. The test fixture owns this work. Repla
 - `tests/it/parse.rs`
 - `tests/origin_collections.rs`
 
-### slate_cases (587 lines)
-
-Needs parse_cases, format, migrate, inline. The test fixture owns this work. Join suite entry and full app, semantics and repository round trips. Check lexer continuation, hygienic lowering and format stability.
+Join suite entry and full app, semantics and repository round trips. Check lexer continuation, hygienic lowering and format stability.
 
 - `tests/it/main.rs`
 - `tests/llp1248_slate.rs`
