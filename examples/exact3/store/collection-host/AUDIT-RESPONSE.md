@@ -66,6 +66,24 @@ vendored K files match their upstream copies. The base text file
 matches both 005 and the current 006. The check disables Cargo LTO
 for portable linking of the adapter test executables.
 
+### Independent edit replay and survey
+
+I repeated A1 through A14 in disposable copies with the current
+compiler. All 13 behavior-changing faults failed their units. A12
+was the sole equivalent edit. The separate kmutate survey exercised
+all 23 implementation files, with seed 1 and at most six edits per
+file. Of 117 sampled edits, 111 failed. The six remaining edits are
+documented in mutation-survivors.tsv, including the sticky failure
+returned by ca_alloc after an invalid span. The two sets overlap.
+
+### Remaining worker work
+
+The new combined session code manages provider attachment, release,
+buffer initialization and transfer. Eighteen Rust observations cover
+consecutive inputs across both roots. Caller-owned storage and the
+synchronous browser import and export boundary remain external.
+The worker stays partial.
+
 ## First review of aa1a78cb3
 
 The independent review of aa1a78cb3 found three behavior differences,
