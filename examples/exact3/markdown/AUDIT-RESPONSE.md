@@ -207,3 +207,36 @@ then repeats with each adapter binding returning zero before calling K.
 Every comparison must fail in the second run. The integrated test list
 is compared with the stock list on the host including the ignored case.
 The overlay uses no serde decoder or encoder.
+
+## Clean rerun on update 4
+
+I extracted `git archive 950e3f22ec471c7250af74070d0c7bb623c8abd9`
+on macOS arm64 with new build and compiler cache directories and a
+private copy of compiler 9d7587d8. The full check passed in 20 min
+34 s on December 15. The standalone build passed with RUST_TREE unset.
+The source and compiler digests agreed between both runs. The archived
+crate had identical file hashes before and after. The committed
+[evidence](evidence.json) is the full run record. Linux awaits independent
+verification.
+
+* Lean approved 1,893 of 4,426 sites with 2,533 residual checks.
+  The instrumented native run reached 195 of 195 local function entries.
+* Both native arms and Wasm matched 84,872 original, 1,074 additional
+  and 198,656 generated requests. All 2,215 original-stream Pilot
+  batches passed, including 3,596 smaller companions. All 78 boundary
+  batches and the 45 private and four reader checks passed.
+* The gate rejected all 52 hand-seeded and 80 regression mutations.
+  The committed 72,553 vectors matched the regenerated Rust corpus.
+* All 90 stock names matched the adapter suite, including the normally
+  ignored test. Three additional adapter tests, five size and limit
+  tests and three llp-terminal tests passed. Both runtime probes saw
+  operation 5. All five bypasses failed as required.
+* One million generated inputs per typed entry and the raw probes
+  matched stock. In this run K took 455 µs for the large segment case,
+  3,329 µs for large style and 13,722 µs for nested emphasis at
+  99,996 bytes. Rust took 836, 42,559 and 192,933 µs respectively.
+
+The two reopened rows return to complete at rung 3. All source items
+have K implementations. The host supplies the region and converts
+values, with no Rust fallback. The slice, host memory and Pilot limits
+above still apply. The next independent verdict is pending.
