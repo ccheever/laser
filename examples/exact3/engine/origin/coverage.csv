@@ -3,8 +3,8 @@ engine/origin/src/catalog.rs,213,src,untouched,0,,Rust reference
 engine/origin/src/development.rs,177,src,untouched,0,,Rust reference
 engine/origin/src/development_tests.rs,461,test,untouched,0,,Rust reference
 engine/origin/src/hook.rs,219,src,untouched,0,,Rust reference
-engine/origin/src/lib.rs,1465,src,untouched,0,,Rust reference
-engine/origin/src/links.rs,308,src,untouched,0,,Rust reference
+engine/origin/src/lib.rs,1465,src,partial,2,lib.lsrk,One-based field numbers only. Session still in Rust
+engine/origin/src/links.rs,308,src,partial,2,types.lsrk links.lsrk,Clock byte encode and decode only. Rust selects plan links
 engine/origin/src/measure_tests.rs,112,test,untouched,0,,Rust reference
 engine/origin/src/paged.rs,515,src,untouched,0,,Rust reference
 engine/origin/src/paged_tests.rs,94,test,untouched,0,,Rust reference

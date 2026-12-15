@@ -53,3 +53,7 @@ Use the environment specified in [PORTING.md](../../PORTING.md) and set
 `RUST_TREE` to the pinned Exact3 tree. Run `./check.sh` for evidence and
 `./check.sh bench` for paired baseline samples. Oracle and adapter code
 are scaffolding and earn no coverage.
+
+The first slice covers field numbering and the clock codec. The original
+crate supplies the vectors. Oracle and benchmark scaffolding currently
+total 168 lines with no adapter yet.
