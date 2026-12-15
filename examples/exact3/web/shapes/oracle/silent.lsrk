@@ -1,0 +1,26 @@
+// Guard all variable-length equality calls. An equal-length mismatch
+// used to compare equal on native builds with a non-literal needle.
+pub fn test_web_shapes_dynamic_needle() -> bool:
+	facets fuel
+	let data=b"other range"
+	let word=b"range"
+	if web_shapes_match(s: data, pos: 0, needle: word): return false
+	if web_shapes_match(s: data, pos: 7, needle: word): return false
+	if web_shapes_match(s: data, pos: 12, needle: b""): return false
+	return web_shapes_match(s: data, pos: 6, needle: word)
+
+pub fn test_web_shapes_property_keys() -> bool:
+	facets fuel
+	var a: FixedArray[u32,15]=fixed_new()
+	var e: FixedArray[u32,3]=fixed_new()
+	a[10]=1
+	e[1]=3
+	e[2]=6
+	if web_shapes_same(a: a.as_slice(), e: e.as_slice(), t: b"redtan", lhs: 0, rhs: 1): return false
+	return web_shapes_same(a: a.as_slice(), e: e.as_slice(), t: b"redred", lhs: 0, rhs: 1)
+
+pub fn test_web_shapes_arena_bytes() -> bool:
+	facets fuel
+	var a: Arena[u32]=arena_new(8)
+	if not a.push(9) or not a.push(12): return false
+	return not a.push(27) and a.len==2 and a.at(1)==12

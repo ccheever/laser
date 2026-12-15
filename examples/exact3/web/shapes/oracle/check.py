@@ -34,7 +34,12 @@ def assemble():
     for p in [Path('../types.lsrk'), *Path('vendor/base').glob('*.lsrk')]:
         shutil.copy(p,work)
     files=[Path('writer.lsrk')]+sorted(p for p in Path('.').glob('*.lsrk') if p.name!='writer.lsrk')
-    src.write_text('\n'.join(p.read_text() for p in files))
+    unit='\n'.join(p.read_text() for p in files)
+    names=re.findall(r'(?m)^(?:pub )?(?:fn|record|sum|owner|const) (\w+)',unit)
+    assert len(names)==len(set(names)),Counter(names).most_common(2)
+    assert not re.search(r'Slice\[i64\]|\bf32\b', unit)
+    log['declarations_scanned']=len(names)
+    src.write_text(unit)
 
 def literal(b):
     return 'b"'+''.join('\\x%02x'%i for i in b)+'"'
@@ -44,7 +49,7 @@ def words(s):
 
 def replay():
     out=work/'replay.lsrk'
-    body=[src.read_text(), Path('oracle/private.lsrk').read_text(), Path('oracle/replay.lsrk').read_text()]
+    body=[src.read_text(), Path('oracle/private.lsrk').read_text(), Path('oracle/silent.lsrk').read_text(), Path('oracle/replay.lsrk').read_text()]
     counts=Counter()
     for i,line in enumerate(vectors.read_text().splitlines()):
         op,a,e,t,w,length=line.split('\t')
