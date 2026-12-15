@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+modules/door/src/bytes.rs,74,src,untouched,0,,Rust reference
+modules/door/src/bytes_tests.rs,170,test,untouched,0,,Rust reference
+modules/door/src/handles.rs,162,src,untouched,0,,Rust reference
+modules/door/src/lease.rs,450,src,untouched,0,,Rust reference
+modules/door/src/lib.rs,1376,src,untouched,0,,Rust reference
+modules/door/src/reply.rs,135,src,untouched,0,,Rust reference
+modules/door/src/streams.rs,310,src,untouched,0,,Rust reference
+modules/door/src/tests.rs,1086,test,untouched,0,,Rust reference
+modules/door/src/views.rs,228,src,untouched,0,,Rust reference
