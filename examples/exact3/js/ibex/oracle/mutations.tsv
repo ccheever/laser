@@ -76,3 +76,7 @@ host	offset==4096 and success	offset==4096 and not success
 host	length<=buffer-offset	length<buffer-offset
 host	b"-384"	b"-348"
 host	if probe: return 8	if probe: return 7
+capsec	words[2]=1	words[2]=0
+capsec	words[1]=1	words[1]=0
+capsec	current==expected	current!=expected
+capsec	return app and package	return app or package

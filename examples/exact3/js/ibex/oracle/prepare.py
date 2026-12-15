@@ -78,6 +78,9 @@ def extra_harvest(names):
             with (src/'actor.rs').open('a') as f:
                 print('#[cfg(test)] mod origins {use super::*; mod harvest {',extra,'}}',file=f)
             continue
+        if name == 'capsec':
+            cases=(src.parent/'tests/capsec_phase_b.rs').read_text()
+            extra+=cases[cases.index('const POLICY_JSON:'):cases.index('struct MapResolver')]
         if name == 'response':
             cases=(src.parent/'tests/capsec_phase_b.rs').read_text()
             extra+=cases[cases.index('const POLICY_JSON:'):cases.index('struct MapResolver')]
@@ -141,7 +144,13 @@ def hosts():
     for name,adapter in [('capsec','usage'),('host','seed')]:
         with (src/(name+'.rs')).open('a') as f:
             print(Path('oracle/adapter',adapter+'.rs').read_text(),file=f)
-    change('capsec', [('''if state.session_epoch != self.session_epoch {
+    change('capsec', [
+        ('state.revoked || expected.is_some_and(|epoch| epoch != state.session_epoch)',
+         '!crate::k::ibx_live(state.session_epoch,expected.unwrap_or_default(),expected.is_some(),state.revoked).unwrap()'),
+        ('state.revoked || state.session_epoch != lease.session_epoch',
+         '!crate::k::ibx_live(state.session_epoch,lease.session_epoch,true,state.revoked).unwrap()'),
+        ('!app_ok || !pkg_ok','!crate::k::ibx_commit(app_ok,pkg_ok).unwrap()'),
+        ('''if state.session_epoch != self.session_epoch {
             return;
         }''','let current=state.session_epoch;'),
                       ('acc.in_flight.saturating_sub(1)',
