@@ -320,6 +320,16 @@ for(const [kind,...v] of JSON.parse(fs.readFileSync('module.json'))){
     default:assert.fail(kind)
     }
 }
+function manifestGuard(doc,id,cap){
+    return call(k.laser_xcli_module_manifest(loan(0,doc),loan(1,id),
+        slice(2,128),slice(3,128),slice(4,128),slice(9,cap),base+128))
+}
+assert.equal(manifestGuard('{','local/a',3),-1)
+assert.equal(manifestGuard('{','local/a',4),0)
+for(const bad of ['local/a-','local/a-1','local/a--b','local/','other/a']){
+    assert.equal(manifestGuard('{}',bad,128),-2)
+}
+assert.equal(manifestGuard('{}','local/a',4),-1)
 for(const [kind,...v] of JSON.parse(fs.readFileSync('report.json'))){
     const expected=v.pop()
     switch(kind){

@@ -80,3 +80,23 @@ fn xcli_m_receipt_test(steps: Slice[u8],written,error: u64) -> bool:
 		count=as_u64(steps[i+2])
 		i+=3
 	return false
+
+fn xcli_m_guard(s,package: Slice[u8],cap: u32) -> i64:
+	facets fuel
+	var tape: FixedArray[u32,128]=fixed_new()
+	var canon: FixedArray[u8,128]=fixed_new()
+	var stage: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	return xcli_module_manifest(s:,package:,edit tape: tape.as_mut_slice(),edit canon: canon.as_mut_slice(),edit stage: stage.as_mut_slice(),edit d: dst.as_mut_slice().take_mut(cap))
+
+pub fn test_xcli_module_header() -> bool:
+	facets fuel
+	return xcli_m_guard(s: b"{",package: b"local/a",cap: 3)==-1 and xcli_m_guard(s: b"{",package: b"local/a",cap: 4)==0
+
+pub fn test_xcli_module_segment() -> bool:
+	facets fuel
+	return xcli_m_guard(s: b"{}",package: b"local/a-",cap: 128)==-2 and xcli_m_guard(s: b"{}",package: b"local/a-1",cap: 128)==-2
+
+pub fn test_xcli_module_pretty_space() -> bool:
+	facets fuel
+	return xcli_m_guard(s: b"{}",package: b"local/a",cap: 4)==-1

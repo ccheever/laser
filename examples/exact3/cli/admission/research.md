@@ -279,3 +279,15 @@ Two new probes refused both an off-by-one minimum and a short-object
 fault. The expanded admission Wasm run passed 17,458 calls including
 bad opening and closing delimiters. The earlier random sample used
 the old guard and remains recorded as 22 of 24.
+
+## Manifest audit
+
+[observed] The first independent sample rejected 21 of 24 changes
+to manifest.lsrk, with no timeout. The tests missed a four-byte
+header before a malformed document and a trailing hyphen or segment
+beginning in a digit after a valid local prefix. Both are possible
+at the raw ABI. Added both tests and a check for short pretty output.
+All three new directed faults were refused. The 213 module replays
+passed on all three arms and admission passed 17,466 Wasm calls.
+The signed status check at line 78 also survived. The equivalent
+space result and its preconditions are in the root survivor ledger.

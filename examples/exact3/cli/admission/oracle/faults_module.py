@@ -15,6 +15,9 @@ def mutations(run,body,tests):
             ('creation message','Created local/','Created app/','files_0'),
         ],
         'manifest':[
+            ('exact header','if d.len<4:','if d.len<=4:','header'),
+            ('invalid slug segment','segments: true','segments: false','segment'),
+            ('short pretty output','if n<0: return n','if n<0: return 0','pretty_space'),
             ('top level','Expected an object','Expected a map','manifest_28'),
             ('escaped duplicate','state[1]==1','state[1]==2','manifest_18'),
             ('nested duplicate','state[1]==1 and','state[1]>=1 and','manifest_19'),
