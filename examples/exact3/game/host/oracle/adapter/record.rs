@@ -17,7 +17,12 @@ impl std::fmt::Write for BoundedText {
         let ok = if MAX_RECORD_BYTES == crate::MAX_RECORD_BYTES {
             k::gh_write_str(&mut self.stage, &mut self.bytes, s.as_bytes())
         } else {
-            k::gh_seed_write_str(&mut self.stage, &mut self.bytes, s.as_bytes())
+            k::gh_write_bounded(
+                &mut self.stage,
+                &mut self.bytes,
+                s.as_bytes(),
+                MAX_RECORD_BYTES as u64,
+            )
         }
         .unwrap();
         ok.then_some(()).ok_or(std::fmt::Error)
@@ -38,7 +43,11 @@ impl<S> Default for Record<S> {
 impl<S: PartialEq> Record<S> {
     pub fn whole(&mut self) {
         k::gh_whole(&mut self.state).unwrap();
-        self.foreign = None;
+        // K invalidates the identity. Drop the corresponding object now,
+        // as required by the original lifetime of S.
+        if !self.state.has_fields {
+            self.foreign = None;
+        }
     }
     pub fn write(
         &mut self,
@@ -47,8 +56,8 @@ impl<S: PartialEq> Record<S> {
         out: &mut String,
         json: impl FnOnce(&mut BoundedText) -> std::fmt::Result,
     ) -> Result<Option<u64>, Refusal> {
-        // Only equality with the most recent field value is observable.
-        let key = self.state.fields ^ u64::from(self.foreign.as_ref() != Some(&fields));
+        let equal = self.state.has_fields && self.foreign.as_ref().unwrap() == &fields;
+        let key = k::gh_field_key(&self.state, equal).unwrap();
         if !k::gh_changed(&self.state, key).unwrap() {
             return Ok(None);
         }
