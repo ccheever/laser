@@ -269,3 +269,12 @@ pub fn test_co_interior_and_edges() -> bool:
 	let ab=co_near(a: box1,b: small,seeds: 0)
 	let ba=co_near(a: small,b: box1,seeds: 0)
 	return ab.d==1.5 and ba.d==1.5 and ab.a.x==1.0 and ba.a.x==2.5
+
+pub fn test_co_wide_bounds() -> bool:
+	if f64_to_bits(co_clamp(x: f64_from_bits(0x8000000000000000),lo: -1.0,hi: 0.0))!=0x8000000000000000: return false
+	var data: FixedArray[u64,6]=fixed_new()
+	data[0]=0x7fefffffffffffff
+	var dst: FixedArray[u64,3]=fixed_new()
+	if not co_wide(op: 8,src: data.as_slice(),index: 0,edit dst: dst.as_mut_slice()): return false
+	if f64_from_bits(dst[0])<0.99: return false
+	return not co_wide(op: 16,src: data.as_slice(),index: 0,edit dst: dst.as_mut_slice())
