@@ -16,7 +16,7 @@ Only the owner holds durable references. There are no process globals.
 
 The native adapter uses the full grapheme module and Unicode line
 breaking, plus selected work-list operations. Those three files have
-rung 3 evidence. Work is partial. The remaining eleven groups are
+rung 3 evidence. Work is partial. The remaining eight groups are
 assigned in the plan. The crate still needs their implementations,
 including CSS, and the final module join. See [verification results](evidence.json)
 and [paired timings](bench.json). The raw 16-byte arena probe still
@@ -223,7 +223,7 @@ Rust view and uses the Rust test shapers, closures and fixture providers.
 
 | Rust item | K symbol | Owner |
 |---|---|---|
-| `mod shaping` | `shaping/` | Shaper job and cache |
+| `mod shaping` | `itemize/` | Shaper job and cache |
 | `block_ellipsis` | `te_block_ellipsis` | Shaper job and cache |
 | `Joining` | `TeJoining` | Shaper job and cache |
 | `runs_glyph_equal` | `te_runs_glyph_equal` | Shaper job and cache |
