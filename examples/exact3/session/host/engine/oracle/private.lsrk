@@ -353,3 +353,11 @@ pub fn test_walk_tag_and_row_limits() -> bool:
 	rows[3]=27
 	if se_walk(rows: rows.as_slice(), previous: 0, actual: 5)!=SE_NONE: return false
 	return se_walk(rows: rows.as_slice(), previous: 1, actual: 5)==SE_NONE
+
+pub fn test_present_and_style_entry() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[1]=SE_NONE
+	if se_present(edit state: state.as_mut_slice(), step: 0, revision: 1, ok: true)!=1: return false
+	if se_present(edit state: state.as_mut_slice(), step: 1, revision: 1, ok: true)!=2: return false
+	if se_style(edit state: state.as_mut_slice(), step: 0, staged: false, ok: true)!=2: return false
+	return se_style(edit state: state.as_mut_slice(), step: 0, staged: true, ok: true)==1
