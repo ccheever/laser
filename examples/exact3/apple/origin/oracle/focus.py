@@ -19,3 +19,8 @@ def focused(which,source,replay,test):
                 _,raw,want,_=row.split()
                 tests.append(f'pub fn test_ao_url_{len(tests)}() -> bool:\n\treturn ao_scheme({octets(raw)})=={want}\n')
         test(src+replay([r for r in rows if r.startswith('read ')],False)+'\n'.join(tests))
+    elif which=='clock':
+        src=source[:source.index('record EoClocks')]+Path('clock.lsrk').read_text()
+        src+=replay([r for r in rows if r.split()[0] in ('boot','wall','zone','bracket')],False)
+        tests=Path('oracle/private.lsrk').read_text()
+        test(src+tests[:tests.index('pub fn test_ao_product')]+tests[tests.index('pub fn test_ao_zero_span'):])

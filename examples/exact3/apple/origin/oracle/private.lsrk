@@ -71,3 +71,8 @@ pub fn test_ao_message_atomic() -> bool:
 	if ao_message(text: b"\xff", edit dst: buf.as_mut_slice())!=0 or buf[0]!=55: return false
 	if ao_message(text: b"ab", edit dst: buf.as_mut_slice())!=3: return false
 	return buf[0]==97 and buf[1]==98 and buf[2]==0
+
+pub fn test_ao_zero_span() -> bool:
+	var s: FixedArray[u64,4]=fixed_new()
+	if ao_bracket(edit state: s.as_mut_slice(), before: 0.0, after: -0.0): return false
+	return s[2]==0

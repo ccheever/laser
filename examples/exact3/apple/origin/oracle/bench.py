@@ -21,3 +21,40 @@ def measure(tree, work, run):
         'heap_allocations_valid_path':0,'input_bytes':16,'output_bytes':8}
     print(result)
     Path('bench.json').write_text(json.dumps(result,indent=2)+'\n')
+
+def integrated(tree,work,overlay):
+    import platform,subprocess,time,statistics
+    for label,adapt in [('stock',False),('mixed',True)]:
+        exe=overlay(tree,[],{},adapt,optimized=True)
+        exe.replace(work/label)
+    name='presentation::timer_tests::a_timer_origin_session_arms_its_deadline_and_fires_its_wake_on_the_host_clock'
+    def sample(label):
+        darwin=platform.system()=='Darwin'
+        flag=['-l'] if darwin else ['-f','%M']
+        start=time.perf_counter_ns()
+        p=subprocess.run(['/usr/bin/time',*flag,work/label,'--exact',name],
+                         cwd=tree,text=True,capture_output=True)
+        elapsed=time.perf_counter_ns()-start
+        if p.returncode or '1 passed' not in p.stdout: raise RuntimeError(p.stdout+p.stderr)
+        rss=int(re.search(r'(\d+)\s+maximum resident set size',p.stderr).group(1)) if darwin else int(p.stderr.strip().splitlines()[-1])*1024
+        return [elapsed,rss]
+    pairs=[]
+    for i in range(10):
+        if i%2:
+            k=sample('mixed')
+            r=sample('stock')
+        else:
+            r=sample('stock')
+            k=sample('mixed')
+        control=sample('stock')
+        if i:
+            pairs.append([r,k,control])
+            print(pairs[-1],flush=True)
+    def interval(j):
+        x=sorted((row[j][0]/row[0][0]-1)*100 for row in pairs)
+        return [round(x[i],2) for i in [1,4,7]]
+    data={'workload':name,'order':'stock mixed control, each [ns, RSS bytes]',
+          'pairs':pairs,'paired_pct_lower_median_upper':interval(1),'control_pct':interval(2),
+          'median_rss':[statistics.median(row[j][1] for row in pairs) for j in [0,1,2]]}
+    print(data['paired_pct_lower_median_upper'],data['median_rss'])
+    Path('integrated.json').write_text(json.dumps(data,indent=2)+'\n')

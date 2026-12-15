@@ -28,6 +28,16 @@ def install(out,work):
     s=replace(s,'local.assume_init().tm_gmtoff as f64 / 60.','ao_zone(local.assume_init().tm_gmtoff as i64).unwrap()')
     s=replace(s,'if engine.is_open() {','if ao_open(1,engine.is_open(),false).unwrap()==0 {',2)
     s=replace(s,'if launch.time.is_none() {','if ao_open(1,false,launch.time.is_some()).unwrap() & 1 != 0 {',2)
+    i=s.index('pub(super) fn open_clocked(')
+    prefix=s[:i]
+    s=s[i:]
+    s=replace(s,'ao_open(1,false','ao_open(2,false')
+    s=replace(s,'ao_open(1,engine.is_open(),false).unwrap()==0','ao_open(mode,engine.is_open(),false).unwrap() & 2 == 0')
+    s=replace(s,'    facts: impl FnOnce','    mode: u32,\n    facts: impl FnOnce')
+    s=replace(s,'        |launch, offset, elapsed|','        2,\n        |launch, offset, elapsed|')
+    s=replace(s,'        |_, _, _| Ok(())','        3,\n        |_, _, _| Ok(())')
+    s=prefix+s
+    s=replace(s,'zero.elapsed().as_secs_f64() * 1_000.','ao_wall(zero.elapsed().as_secs_f64(),0.).unwrap()')
     s=replace(s,'live + elapsed()','ao_live(live,elapsed()).unwrap()')
     s=replace(s,'offset + at','ao_live(offset,at).unwrap()')
     s=replace(s,'launch.clock.unwrap_or(0.) + elapsed','ao_live(launch.clock.unwrap_or(0.),elapsed).unwrap()')
@@ -78,9 +88,26 @@ def product(src):
             },
         };
 '''+s[j:]
+    s=replace(s,'let projected = plan.projected_order().is_some();','let projected = k::ao_product(plan.projected_order().is_some(),false).unwrap() & 65536 != 0;')
+    s=body(s,'exact_origin_links_projected',"""
+    let p=&mut *links.cast::<Product>();
+    let mask=k::ao_product(true,false).unwrap();
+    p.read=match mask&255 {0=>CollectionPlan::decode_flat,1=>CollectionPlan::decode,_=>unreachable!()};
+    p.product_links=ProductLinks{
+        collection: match (mask>>8)&255 {
+            0=>CollectionLinks::FLAT,8=>CollectionLinks::FLAT.with_projected_order(),
+            _=>unreachable!(),
+        },
+        writer: if mask>>16==1 {ProjectedOrigin::LINKS}else{None},
+    };""")
     for suffix,flag,tag in [('', 'false',2),('_projected','true',3)]:
-        needle='fn exact_origin_links_account'+suffix+'(links: *mut c_void) {'
-        s=replace(s,needle,needle+f'\n    assert_eq!(k::ao_account({flag}).unwrap(),{tag});')
+        decoder='decode_flat' if tag==2 else 'decode'
+        s=body(s,'exact_origin_links_account'+suffix,f'''
+    let p=&mut *links.cast::<Product>();
+    p.read=match k::ao_account({flag}).unwrap() {{
+        {tag}=>|bytes,admission|CollectionPlan::decode_account(bytes,admission,CollectionPlan::{decoder}).map(|(plan,_)|plan),
+        _=>unreachable!(),
+    }};''')
     s=replace(s,'assert_eq!(status, 0,','assert!(k::ao_draw(status).unwrap(),')
     p.write_text(s+'\n'+Path('oracle/adapter/product.rs').read_text())
     p=src/'collection.rs'

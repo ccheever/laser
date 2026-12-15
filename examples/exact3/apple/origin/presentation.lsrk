@@ -17,7 +17,7 @@ pub fn ao_deadline(base, due: f64) -> f64:
 @export_abi
 pub fn ao_leeway(deadline, now, tolerance: f64) -> f64:
 	let tenth=ao_elapsed(now: deadline, zero: now)/10.0
-	if tolerance>=tenth: return tolerance
+	if tolerance>tenth: return tolerance
 	return tenth
 
 @export_abi

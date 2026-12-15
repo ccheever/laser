@@ -1,5 +1,5 @@
 """Build K independently, query the pinned Rust bodies and compare their answers."""
-import providers, fifo
+import providers, fifo, integration, seeds, start
 import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
 
@@ -14,7 +14,7 @@ def run(args, cwd=work, rung=0, negative=False, env=None):
     args = list(map(str,args))
     cmd = ' '.join(args).replace(laser,'$LASER').replace(str(root),'$PORT').replace(str(work),'$TMPDIR')
     cmd = cmd.replace(os.environ.get('RUST_TREE','/unused/'),'$RUST_TREE')
-    if args[0]=='rustc' and '--extern' in args:
+    if args[0] in ('rustc','rustdoc') and '--extern' in args:
         cmd = cmd.split('--extern')[0]+'[Cargo artifacts]'
     row = dict(command=cmd,rung=rung)
     print(cmd, flush=True)
@@ -94,7 +94,7 @@ def test(src,negative=False):
     res=json.loads(run([laser,'test',file,'--json'],rung=2,negative=negative,env=env))
     if negative:
         assert res['failed']>0
-        return res['failed']
+        return res['failures']
     assert res['ok'] and res['passed']==src.count('pub fn test_ao_')
     assert set(res['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     report['tests']=res['passed']
@@ -105,19 +105,22 @@ def artifacts(tree,features):
     if features: args+=['--features',','.join(features)]
     data=run(args,tree)
     libs={}
+    active=None
     paths=set()
     for line in data.splitlines():
         item=json.loads(line)
         if item['reason']!='compiler-artifact': continue
+        if item['target']['name']=='exact_apple_origin': active=item['features']
         for path in item['filenames']:
             if path.endswith(('.rlib','.dylib','.so')):
                 libs[item['target']['name']]=Path(path)
                 paths.add(Path(path).parent)
-    return libs,paths
+    assert active is not None
+    return libs,paths,active
 
-def overlay(tree,features,additions,adapt=False):
+def overlay(tree,features,additions,adapt=False,optimized=False):
     # Resolve Cargo's actual dependency filenames for each feature selection.
-    libs,paths=artifacts(tree,features)
+    libs,paths,active=artifacts(tree,features)
     crate=tree/'apple/origin'
     out=work/'overlay'
     if out.exists(): shutil.rmtree(out)
@@ -127,52 +130,96 @@ def overlay(tree,features,additions,adapt=False):
     args=['rustc','--test','--edition=2021','--crate-name','exact_apple_origin',out/'src/lib.rs','-o',work/'suite']
     if adapt:
         from adapter.install import install
+        start.carrier(work,libs,paths,run)
         install(out,work)
-        args+=['-Lnative='+str(work),'-lstatic=ao','-lstatic=queue']
-    for feature in features: args+=['--cfg',f'feature="{feature}"']
+        if not optimized: integration.trace(work,out)
+        for rel in ['src/startup_tests.rs', 'tests/support/identifiers.rs', 'tests/support/timer.rs','tests/support/thread_probe.rs']:
+            assert (crate/rel).read_bytes()==(out/rel).read_bytes()
+        assert (out/'src/directory.rs').read_text().split('mod tests {')[1].startswith((crate/'src/directory.rs').read_text().split('mod tests {')[1])
+        args+=['-Ldependency='+str(work),'-Lnative='+str(work),'-lstatic=ao','-lstatic=queue']
+    if optimized: args.append("-O")
+    for feature in active: args+=['--cfg',f'feature="{feature}"']
     for name in re.findall(r'^([\w-]+) = [\{"\d]',(crate/'Cargo.toml').read_text(),re.M):
         name=name.replace('-','_')
         if name in libs: args+=['--extern',name+'='+str(libs[name])]
     for d in sorted(paths): args+=['-L','dependency='+str(d)]
-    run(args,cwd=crate,env=dict(os.environ,CARGO_MANIFEST_DIR=str(crate)))
+    env=dict(os.environ,CARGO_MANIFEST_DIR=str(crate))
+    run(args,cwd=crate,env=env)
+    if adapt and not features and not optimized: report['adapter_docs']=integration.docs(work,args,run,env)
     return work/'suite'
 
 def harvest(tree):
-    exe=overlay(tree,[],{'presentation.rs':Path('oracle/view.rs').read_text(),'attempt.rs':Path('oracle/attempt.rs').read_text()+Path('oracle/host.rs').read_text(),'lib.rs':Path('oracle/product.rs').read_text(),'clock.rs':Path('oracle/clock.rs').read_text()})
+    exe=overlay(tree,[],{'directory.rs':Path('oracle/directory.rs').read_text(),'presentation.rs':Path('oracle/view.rs').read_text(),'attempt.rs':Path('oracle/attempt.rs').read_text()+Path('oracle/host.rs').read_text(),'lib.rs':Path('oracle/product.rs').read_text(),'clock.rs':Path('oracle/clock.rs').read_text()})
     log=run([exe,'ao_samples','--nocapture','--test-threads=1'],tree,2,env=dict(os.environ,TZ='UTC-2'))
     rows=re.findall(r'AO (.+)',log)
     assert rows
     path=Path('oracle/vectors.txt')
-    if mode=='refresh': path.write_text(''.join(line+'\n' for line in rows))
     assert rows==path.read_text().splitlines()
     return rows
 
+def generated(tree):
+    libs,paths,_=artifacts(tree,[])
+    args=['rustc','-O','--edition=2021','generated.rs','-Lnative=.','-lstatic=ao',
+          '--extern','exact_apple_session='+str(libs['exact_apple_session'])]
+    for d in sorted(paths): args+=['-L','dependency='+str(d)]
+    shutil.copyfile('oracle/generated.rs',work/'generated.rs')
+    run(args)
+    n,converted,invalid=map(int,run([work/'generated'],rung=2).split())
+    assert n>=1000000
+    report['generated']=dict(per_entry=n,rewritten=converted,invalid_utf8=invalid)
+
+def wasm(suite):
+    (work/'wt.lsrk').write_text(suite.replace('pub fn test_ao_', '@export_abi\npub fn test_ao_'))
+    run([laser,'build','wt.lsrk','--release','--lean','--target=wasm32','-o','test.wasm'],rung=2)
+    report['wasm']=int(run(['node',root/'oracle/wasm.js','test.wasm'],rung=2))
+    assert report['wasm']==report['tests']
+
+def vendor():
+    latest=max(Path('../../base/snapshot').glob('[0-9][0-9][0-9]'))
+    for path in sorted(p for p in Path('vendor').rglob('*') if p.is_file()):
+        rel=path.relative_to('vendor')
+        ref=latest/path.name if rel.parts[0]=='base' else Path('../..')/rel
+        if path.read_bytes()!=ref.read_bytes(): raise ValueError(str(path)+' differs from '+str(ref))
+        if rel.parts[0]=='base': print(path,'snapshot',latest.name)
+    report['snapshot']=latest.name
+
 def main():
     src=source()
-    if mode in ('view','url'):
+    if mode in ('view','url','clock'):
         import focus
         return focus.focused(mode,src,replay,test)
     if mode=="fifo": return test(fifo.source())
+    if mode=='seeds':
+        return seeds.check(src,replay(Path('oracle/vectors.txt').read_text().splitlines()),test,report)
     if mode=='replay':
         test(src+replay(Path('oracle/vectors.txt').read_text().splitlines()))
         return
     build(src)
+    if mode!='owner': start.build(work,laser,run,report)
     if mode=='build': return
+    if mode!='owner': vendor()
     report["native_owner_rows"]=fifo.owner(work,run)
     if mode=='owner': return
     tree=Path(os.environ['RUST_TREE']).resolve()
     report['rustc']=run(['rustc','--version']).strip()
     if mode=="bench":
         import bench
-        return bench.measure(tree,work,run)
+        bench.measure(tree,work,run)
+        return bench.integrated(tree,work,overlay)
+    if mode=='matrix':
+        integration.run_matrix(tree,work,run,overlay,report)
+        print(report['integration'])
+        return
     rows=harvest(tree)
+    from collections import Counter
     report['vectors']=len(rows)
+    report['vector_groups']=Counter(row.split()[0] for row in rows)
     suite=src+replay(rows)
     test(suite)
-    report['seed_failures']=test(suite.replace('offset+elapsed','offset-elapsed'),True)
-    exe=overlay(tree,[],{'attempt.rs':Path('oracle/host.rs').read_text()},True)
-    result=run([exe,'--test-threads=2'],tree)
-    report['mixed_tests']=int(re.search(r'ok\. (\d+) passed',result).group(1))
+    wasm(suite)
+    generated(tree)
+    seeds.check(src,replay(rows),test,report)
+    integration.run_matrix(tree,work,run,overlay,report)
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 
 if __name__=='__main__': main()

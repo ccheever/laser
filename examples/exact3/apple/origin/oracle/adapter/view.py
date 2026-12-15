@@ -80,5 +80,14 @@ def install(src,work):
         ('decoded.push(exact_image_api::ImageSize {','''let source=std::str::from_utf8(&bytes[r.source_offset as usize..][..r.source_count as usize]).unwrap();
         decoded.push(exact_image_api::ImageSize {''')]:
         s=replace(s,a,b)
+    i=s.index('                if matches!(')
+    j=s.index('            }\n            true',i)
+    s=s[:i]+'''                let action=ao_dialog(match cmd.action {
+                    exact_engine_api::DialogAction::ShowModal=>1,
+                    exact_engine_api::DialogAction::Close=>2,
+                    _=>0,
+                }).unwrap();
+                if action!=0 { receive(context,cmd.target,action==1); }
+'''+s[j:]
     s=replace(s,'self.prune();','if ao_session(2,1,true).unwrap()==3 {self.prune();}',3)
     p.write_text(s+'\nuse crate::k::*;\n'+Path('oracle/adapter/queue.rs').read_text())

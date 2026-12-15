@@ -79,3 +79,14 @@ to allocate transient Vec and String carriers on both sides of the
 queue, copy event bytes and render diagnostics. That is extra traffic.
 The native owner and the portable helper use the same push/pop bodies.
 No timing comparison establishes a queue win.
+
+## Integrated timing rule
+
+Measure the unmodified timer arming and haptic wake case, including the
+process, contract compilation, real directory, callbacks and cleanup.
+Use nine paired batches after a warmup with alternating first runner
+and a separate original control. Report the median, second and eighth
+ordered paired changes and process peak RSS. Both test crates use
+rustc -O with the same unoptimized Cargo dependency artifacts. The
+result is an integration baseline only. Those dependencies, debug test
+fixtures and host load preclude a shipping performance claim.

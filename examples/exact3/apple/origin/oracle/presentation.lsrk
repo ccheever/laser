@@ -30,6 +30,7 @@ pub fn test_ao_routing() -> bool:
 	if ao_elapsed(now: 4.0, zero: 2.0)!=2.0: return false
 	if f64_to_bits(ao_elapsed(now: -0.0, zero: 0.0))!=0: return false
 	if ao_leeway(deadline: 0.0, now: 2.0, tolerance: 1.0)!=1.0: return false
+	if f64_to_bits(ao_leeway(deadline: 0.0, now: 0.0, tolerance: -0.0))!=0: return false
 	if ao_leeway(deadline: 0.0, now: 0.0, tolerance: 1.0)!=1.0: return false
 	if not ao_due(due: 2.0, cutoff: 2.0): return false
 	if ao_due(due: 2.0, cutoff: 1.0): return false

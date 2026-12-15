@@ -49,9 +49,44 @@
       "exit": 0
     },
     {
+      "command": "$LASER build wt.lsrk --release --lean --target=wasm32 -o test.wasm",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "command": "node $PORT/oracle/wasm.js test.wasm",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "command": "cargo test --locked --offline --no-run --lib -p exact-apple-origin --message-format=json",
+      "rung": 0,
+      "exit": 0
+    },
+    {
+      "command": "rustc -O --edition=2021 generated.rs -Lnative=. -lstatic=ao [Cargo artifacts]",
+      "rung": 0,
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/generated",
+      "rung": 2,
+      "exit": 0
+    },
+    {
       "command": "$LASER test $TMPDIR/ao_tests.lsrk --json",
       "rung": 2,
       "exit": 1
+    },
+    {
+      "command": "cargo tree --offline --locked --workspace -i exact-apple-origin --depth 1",
+      "rung": 0,
+      "exit": 0
+    },
+    {
+      "command": "cargo test --locked --offline -p exact-apple-origin -- --test-threads=2",
+      "rung": 0,
+      "exit": 0
     },
     {
       "command": "cargo test --locked --offline --no-run --lib -p exact-apple-origin --message-format=json",
@@ -60,6 +95,81 @@
     },
     {
       "command": "rustc --test --edition=2021 --crate-name exact_apple_origin $TMPDIR/overlay/src/lib.rs -o $TMPDIR/suite -Lnative=$TMPDIR -lstatic=ao -lstatic=queue [Cargo artifacts]",
+      "rung": 0,
+      "exit": 0
+    },
+    {
+      "command": "rustc --crate-type=rlib --edition=2021 --crate-name exact_apple_origin $TMPDIR/overlay/src/lib.rs -o $TMPDIR/libexact_apple_origin.rlib -Lnative=$TMPDIR -lstatic=ao -lstatic=queue [Cargo artifacts]",
+      "rung": 0,
+      "exit": 0
+    },
+    {
+      "command": "rustdoc --test --edition=2021 $TMPDIR/overlay/src/lib.rs [Cargo artifacts]",
+      "rung": 0,
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/suite --test-threads=2",
+      "rung": 0,
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/suite --exact presentation::timer_tests::a_launch_clock_past_the_clock_range_refuses_the_open",
+      "rung": 0,
+      "exit": 101
+    },
+    {
+      "command": "cargo test --locked --offline -p exact-apple-origin --features projected-order,timer -- --test-threads=2",
+      "rung": 0,
+      "exit": 0
+    },
+    {
+      "command": "cargo test --locked --offline --no-run --lib -p exact-apple-origin --message-format=json --features projected-order,timer",
+      "rung": 0,
+      "exit": 0
+    },
+    {
+      "command": "rustc --test --edition=2021 --crate-name exact_apple_origin $TMPDIR/overlay/src/lib.rs -o $TMPDIR/suite -Lnative=$TMPDIR -lstatic=ao -lstatic=queue --cfg feature=\"projected-order\" --cfg feature=\"timer\" [Cargo artifacts]",
+      "rung": 0,
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/suite --test-threads=2",
+      "rung": 0,
+      "exit": 0
+    },
+    {
+      "command": "cargo test --locked --offline -p exact-apple-origin --features notebook-write-stamps -- --test-threads=2",
+      "rung": 0,
+      "exit": 0
+    },
+    {
+      "command": "cargo test --locked --offline --no-run --lib -p exact-apple-origin --message-format=json --features notebook-write-stamps",
+      "rung": 0,
+      "exit": 0
+    },
+    {
+      "command": "rustc --test --edition=2021 --crate-name exact_apple_origin $TMPDIR/overlay/src/lib.rs -o $TMPDIR/suite -Lnative=$TMPDIR -lstatic=ao -lstatic=queue --cfg feature=\"notebook-write-stamps\" --cfg feature=\"projected-order\" [Cargo artifacts]",
+      "rung": 0,
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/suite --test-threads=2",
+      "rung": 0,
+      "exit": 0
+    },
+    {
+      "command": "cargo test --locked --offline -p exact-apple-origin --features startup-probe,timer,notebook-write-stamps -- --test-threads=2",
+      "rung": 0,
+      "exit": 0
+    },
+    {
+      "command": "cargo test --locked --offline --no-run --lib -p exact-apple-origin --message-format=json --features startup-probe,timer,notebook-write-stamps",
+      "rung": 0,
+      "exit": 0
+    },
+    {
+      "command": "rustc --test --edition=2021 --crate-name exact_apple_origin $TMPDIR/overlay/src/lib.rs -o $TMPDIR/suite -Lnative=$TMPDIR -lstatic=ao -lstatic=queue --cfg feature=\"notebook-write-stamps\" --cfg feature=\"projected-order\" --cfg feature=\"startup-probe\" --cfg feature=\"timer\" [Cargo artifacts]",
       "rung": 0,
       "exit": 0
     },
@@ -77,15 +187,90 @@
     "approved": 451,
     "residual": 267
   },
+  "snapshot": "006",
   "native_owner_rows": 1000,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "vectors": 166,
-  "tests": 175,
+  "vectors": 169,
+  "vector_groups": {
+    "start": 32,
+    "partition": 5,
+    "registry": 6,
+    "retry": 6,
+    "message": 6,
+    "attempt": 3,
+    "boot": 43,
+    "bracket": 7,
+    "wall": 4,
+    "zone": 4,
+    "directory": 3,
+    "deadline": 8,
+    "route": 4,
+    "read": 19,
+    "scheme": 16,
+    "scroll": 3
+  },
+  "tests": 184,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "seed_failures": 38,
-  "mixed_tests": 29
+  "wasm": 184,
+  "generated": {
+    "per_entry": 1000000,
+    "rewritten": 472406,
+    "invalid_utf8": 520270
+  },
+  "seeds": {
+    "refused": 39,
+    "failures": 113
+  },
+  "previous_kmutate": {
+    "seeded": 298,
+    "refused": 298,
+    "files": [
+      "attempt.lsrk",
+      "clock.lsrk",
+      "collection.lsrk",
+      "directory.lsrk",
+      "lib.lsrk",
+      "location.lsrk",
+      "owner.lsrk",
+      "presentation.lsrk",
+      "queue.lsrk"
+    ],
+    "command": "oracle/mutate.sh"
+  },
+  "integration": {
+    "default": {
+      "stock": 28,
+      "through_adapter": 29,
+      "with_K_calls": 29,
+      "stock_doc": 1
+    },
+    "projected-order,timer": {
+      "stock": 28,
+      "through_adapter": 28,
+      "with_K_calls": 28,
+      "stock_doc": 1
+    },
+    "notebook-write-stamps": {
+      "stock": 28,
+      "through_adapter": 28,
+      "with_K_calls": 28,
+      "stock_doc": 1
+    },
+    "startup-probe,timer,notebook-write-stamps": {
+      "stock": 14,
+      "through_adapter": 14,
+      "with_K_calls": 14,
+      "stock_doc": 1
+    }
+  },
+  "dependent_tree": [
+    "exact-apple-origin v0.1.0 ($RUST_TREE/apple/origin)"
+  ],
+  "rung3": "Unavailable. No dependent in the pinned workspace.",
+  "adapter_docs": 1,
+  "adapter_bypass_refused": "presentation::timer_tests::a_launch_clock_past_the_clock_range_refuses_the_open"
 }

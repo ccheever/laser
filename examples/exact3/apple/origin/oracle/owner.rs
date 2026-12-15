@@ -21,6 +21,7 @@ fn main() {
         assert!(q.pop(0,&mut meta,&mut dst).unwrap());
         m[1]=i;
         assert_eq!(meta,m);
+        assert_eq!(q.count(0).unwrap(),999-i as u32);
         assert_eq!(dst,*b"kept");
     }
     assert!(!q.held(0,34,1).unwrap());
