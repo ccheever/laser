@@ -1,0 +1,139 @@
+fn st_transport(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,2048]=fixed_new()
+	var ends: FixedArray[u32,32]=fixed_new()
+	var pool: FixedArray[u8,256]=fixed_new()
+	var slots: FixedArray[u32,7]=fixed_new()
+	var edges: FixedArray[u32,256]=fixed_new()
+	var memo: FixedArray[u8,16]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let tag=data[at]
+		at+=1
+		var length: i64=0
+		if tag==0 or tag==1 or tag==2 or tag==4 or tag==6:
+			let size=data.read_u32_le(at)
+			at+=4
+			let s=data.tail(at).take(size)
+			at+=size
+			if tag==0:
+				length=st_quote(s:, edit dst: dst.as_mut_slice())
+			else if tag==1:
+				let n=st_header(s:, edit frame: ends.as_mut_slice())
+				if as_u64(n)!=data.read_u64_le(at): return at
+				at+=8
+				if n>0:
+					for i in 0..<as_u32(n):
+						if ends[i]!=data.read_u32_le(at): return at
+						at+=4
+				continue
+			else if tag==2:
+				let count=as_u32(data[at])
+				at+=1
+				for i in 0..<count:
+					ends[i]=data.read_u32_le(at)
+					at+=4
+				if st_args(pool: s, ends: ends.as_slice().take(count), resident: true, edit slots: slots.as_mut_slice())!=as_u32(data[at]): return at
+				at+=1
+				continue
+			else if tag==4:
+				if st_digest(description: data.read_u64_le(at), rows: s)!=data.read_u64_le(at+8): return at
+				at+=16
+				continue
+			else:
+				if st_listed_path(s)!=data.read_u64_le(at): return at
+				at+=8
+				continue
+		else if tag==3:
+			let count=as_u32(data[at])
+			let whole=as_u64(data[at+1])
+			at+=2
+			var n: u32=0
+			for j in 0..<count:
+				let size=data.read_u32_le(at)
+				at+=4
+				for i in 0..<size:
+					pool[n]=data[at+i]
+					n+=1
+				at+=size
+				ends[j]=n
+			length=st_chain(names: pool.as_slice().take(n), ends: ends.as_slice().take(count), whole:, edit dst: dst.as_mut_slice())
+		else if tag==5:
+			let size=data.read_u32_le(at+1)
+			if st_envelope(data.tail(at+5).take(size))!=as_u32(data[at]): return at
+			at+=5+size
+			continue
+		else if tag==7:
+			let bits=as_u32(data[at])
+			at+=1
+			let p=b"p"
+			let e=b"e"
+			length=st_diagnostic(file: b"a.scene", id: b"K-syntax", message: b"x", path: p.take(bits&1), expected: e.take((bits>>1)&1), nearest: b"\xce\xbb", fix: b"y", line: 1, col: 4294967295, suggested: (bits&4)!=0, edit dst: dst.as_mut_slice())
+		else if tag==8:
+			let count=as_u32(data[at])
+			at+=1
+			var n: u32=0
+			for j in 0..<count:
+				pool[j]=data[at]
+				let size=as_u32(data[at+1])
+				at+=2
+				for i in 0..<size:
+					edges[n]=as_u32(data[at+i])
+					n+=1
+				at+=size
+				ends[j]=n
+			if not st_emitting(own: pool.as_slice().take(count), ends: ends.as_slice().take(count), edges: edges.as_slice().take(n), edit memo: memo.as_mut_slice()): return at
+			if not data.eq_at(at,memo.as_slice().take(count)): return at
+			at+=count
+			continue
+		else:
+			return at
+		let want=data.read_u32_le(at)
+		at+=4
+		if length!=as_i64(want) or not data.eq_at(at,dst.as_slice().take(want)): return at
+		at+=want
+	return 0
+
+pub fn test_st_stream() -> bool:
+	facets no_gc, fuel
+	var frame: FixedArray[u32,6]=fixed_new()
+	if st_header(s: b"op 1 1 -\x0a", edit frame: frame.as_mut_slice())!=6: return false
+	if st_payload(s: b"\xc3\xa9", frame: frame.as_slice())!=0: return false
+	if st_payload(s: b"a\xff", frame: frame.as_slice())!=1: return false
+	if st_payload(s: b"ab", frame: frame.as_slice())!=-1: return false
+	if not st_refresh(previous: b"x", data: b"y", held: true, stale: false): return false
+	if st_refresh(previous: b"x", data: b"y", held: true, stale: true): return false
+	if st_refresh(previous: b"x", data: b"x", held: true, stale: false): return false
+	for i in 0..<3:
+		if st_end_mark(index: i, received: 256): return false
+		if st_end_mark(index: i, received: 46)!=(i==1): return false
+		if st_end_mark(index: i, received: 10)==(i==1): return false
+	return true
+
+pub fn test_st_publication() -> bool:
+	for i in 0..<7:
+		if st_publish(last: i, failed: true, bundle: true, assets: true, rust: true, looks: true, late: false)!=7: return false
+		if st_publish(last: i, failed: false, bundle: true, assets: true, rust: true, looks: true, late: false)!=(i+1)%7: return false
+	return st_publish(last: 1, failed: false, bundle: true, assets: true, rust: false, looks: false, late: true)==3
+
+pub fn test_st_near_boundary() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,6]=fixed_new()
+	if st_near_init(bytes: 0, flags: 0, edit state: state.as_mut_slice().take_mut(5)): return false
+	if not st_near_init(bytes: 0, flags: 0, edit state: state.as_mut_slice()): return false
+	if st_candidate(edit state: state.as_mut_slice(), word: b"\xff", c: b"a", best: b"")!=3: return false
+	if st_candidate(edit state: state.as_mut_slice(), word: b"a", c: b"\xff", best: b"")!=3: return false
+	if st_attempt(edit state: state.as_mut_slice(), word: b"a", c: b"a", best: b"", budget: 4)!=3: return false
+	state[2]=5
+	if st_candidate(edit state: state.as_mut_slice(), word: b"x", c: b"x", best: b"")!=1: return false
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=2
+	var dst: FixedArray[u8,64]=fixed_new()
+	return st_some_of(names: b"a", ends: ends.as_slice(), total: 1, edit dst: dst.as_mut_slice()) == -2
+
+pub fn test_st_invalid_digits() -> bool:
+	facets no_gc, fuel
+	var limbs: FixedArray[u32,4]=fixed_new()
+	if st_digits(s: b"0", radix: 1, edit limbs: limbs.as_mut_slice())!=0: return false
+	if st_digits(s: b"0", radix: 37, edit limbs: limbs.as_mut_slice())!=0: return false
+	return st_digits(s: b"1", radix: 2, edit limbs: limbs.as_mut_slice().take_mut(3))==0

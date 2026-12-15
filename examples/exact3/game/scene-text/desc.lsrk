@@ -1,0 +1,24 @@
+// Distinguish a short description from an intact envelope with the
+// wrong digest. No body bytes are interpreted before this call.
+@export_abi
+pub fn st_envelope(data: Slice[u8]) -> u32:
+	if data.len<8: return 1
+	let split=data.len-8
+	if gc_authoring_description_digest(data.take(split))!=data.read_u64_le(split): return 2
+	return 0
+
+// Count through the last separator the reference examined. A positive
+// high word marks an excess segment. Delimiters never overlap.
+@export_abi
+pub fn st_listed_path(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var i: u32=0
+	var count: u32=0
+	while i<s.len:
+		if s[i]==58 and i+1<s.len and s[i+1]==58:
+			i+=2
+			count+=1
+			if count==ST_TYPE_SEGMENTS: return as_u64(i)|0x100000000
+		else:
+			i+=1
+	return as_u64(i)

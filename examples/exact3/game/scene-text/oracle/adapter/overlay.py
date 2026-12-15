@@ -18,11 +18,24 @@ def integrate(here, out, root, run, env):
     replace('edit','pub fn canonical_path(', '/// The file a path')
     replace('value','pub(crate) fn digits(', '/// Why an integer')
     replace('near','use crate::',None)
+    replace('lib','impl fmt::Display for Diagnostic', '/// What a check gives','diag')
+    replace('desc','        let Some(split) = bytes.len()', '        let description: Description')
+    replace('desc','            let past = t.path.match_indices', '            if past.is_some()', 'path')
+    replace('bake','    let mut emits = vec![None;', '    let mut parts = Vec::new();')
+    replace('bake','/// Whether each checked part makes an entity', "impl<'a> Baker<'a>",'empty')
+    replace('bake','        let mut hash = exact_game_core::data::Hasher::new();',None,'digest')
+    replace('scene','fn chain(names:',None)
+    replace('resident','    let line = std::str::from_utf8(header)', 'pub(crate) fn opt')
+    replace('resident','    if held\n', '        match Desc::read(&bytes)', 'refresh')
+    replace('command','    if args == ["--resident"]', '        return crate::resident', 'args')
+    replace('command','    let (mut out, mut looks', '    let (description, dir)')
+    replace('command','    let (_bundle_lock, staging)', '    println!(\n        "{} files checked','publish')
     rate=re.search(r'const ST_NEAR_PER_BYTE: u64=(\d+)',(here/'types.lsrk').read_text())[1]
     with (out/'abi/st.rs').open('a') as abi:
         abi.write('\npub const NEAR_PER_BYTE:u64='+rate+';\n')
     run('rustc','--edition=2021','--crate-name=st_k','--crate-type=rlib','-O','abi/st.rs','-Lnative=.','-lstatic=st')
     env['CARGO_ENCODED_RUSTFLAGS']='--extern=st_k='+str(out/'libst_k.rlib')+'\x1f-Ldependency='+str(out)
+    env['CARGO_ENCODED_RUSTDOCFLAGS']=env['CARGO_ENCODED_RUSTFLAGS']
     env['CARGO_TARGET_DIR']=str(out/'integrated')
     env['CARGO_PROFILE_DEV_DEBUG']='0'
     totals={}

@@ -6,3 +6,9 @@ vendor/base/radix.lsrk
 lex.lsrk
 near.lsrk
 value.lsrk
+desc.lsrk
+bake.lsrk
+scene.lsrk
+resident.lsrk
+lib.lsrk
+command.lsrk

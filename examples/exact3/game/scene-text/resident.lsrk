@@ -1,0 +1,97 @@
+// A frame descriptor holds verb length, value presence, byte total,
+// and cumulative payload ends. Count arithmetic is checked before the
+// 64 MiB policy, including overflow in a later word.
+@export_abi
+pub fn st_header(s: Slice[u8], edit frame: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if s.len==0 or s[s.len-1]!=10 or base_validate(s)!=as_u64(s.len): return -1
+	var end=s.len
+	while end>0 and s[end-1]==10:
+		end=end-1
+	var i: u32=0
+	while i<end and s[i]!=32:
+		i+=1
+	if i==end: return -1
+	if frame.len<6: return -3
+	frame[0]=i
+	frame[1]=1
+	var total: u64=0
+	var n: u32=3
+	while i<end:
+		i+=1
+		let start=i
+		var count: u64=0
+		if n==5 and i<end and s[i]==45 and (i+1==end or s[i+1]==32):
+			frame[1]=0
+			i+=1
+		else:
+			while i<end and s[i]!=32:
+				if not st_digit(s[i]): return -1
+				let d=as_u64(s[i]-48)
+				if count>1844674407370955161 or (count==1844674407370955161 and d>5): return -1
+				count=count*10+d
+				i+=1
+		if i==start or count>0xffffffffffffffff-total: return -1
+		total+=count
+		if n==frame.len: return -3
+		frame[n]=as_u32(total)
+		n+=1
+	if n<6 or n%2!=0: return -1
+	if total>67108864: return -2
+	frame[2]=as_u32(total)
+	return as_i64(n)
+
+@export_abi
+pub fn st_payload(s: Slice[u8], frame: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if frame.len<6 or s.len!=frame[2]: return -2
+	var i: u32=0
+	for j in 3..<frame.len:
+		let end=frame[j]
+		if end<i or end>s.len: return -2
+		let result=as_u32(base_validate(s.tail(i).take(end-i)))
+		if result!=end-i: return as_i64(i+result)
+		i=end
+	if i!=s.len: return -2
+	return -1
+
+// A broken frame is terminal. A complete but ill-formed request is not.
+@export_abi
+pub fn st_end_mark(index: u32, received: u32) -> bool:
+	if index==1: return received==46
+	return (index==0 or index==2) and received==10
+
+@export_abi
+pub fn st_quote(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	if dst.len<2: return -1
+	dst[0]=34
+	var at: u32=1
+	for i in 0..<s.len:
+		let c=s[i]
+		if c<32:
+			if dst.len-at<6: return -1
+			dst[at]=92
+			dst[at+1]=117
+			dst[at+2]=48
+			dst[at+3]=48
+			dst[at+4]=base_hex_digit(n: as_u32(c)>>4, upper: false)
+			dst[at+5]=base_hex_digit(n: as_u32(c)&15, upper: false)
+			at+=6
+		else:
+			if c==34 or c==92:
+				if at==dst.len: return -1
+				dst[at]=92
+				at+=1
+			if at==dst.len: return -1
+			dst[at]=c
+			at+=1
+	if at==dst.len: return -1
+	dst[at]=34
+	return as_i64(at+1)
+
+@export_abi
+pub fn st_refresh(previous, data: Slice[u8], held, stale: bool) -> bool:
+	if not held: return true
+	return not stale and (data.len!=previous.len or not data.eq_at(0,previous))

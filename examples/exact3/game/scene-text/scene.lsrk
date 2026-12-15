@@ -1,0 +1,23 @@
+// The caller may have already elided the middle of a long chain.
+@export_abi
+pub fn st_chain(names: Slice[u8], ends: Slice[u32], whole: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if whole>8 and ends.len<4: return -2
+	var n: u32=0
+	var i: u32=0
+	var at: u32=0
+	var skipped=false
+	while i<ends.len:
+		if whole>8 and i==4 and not skipped:
+			skipped=true
+			if not st_emit(edit dst:, edit n:, s: b" > \xe2\x80\xa6"): return -1
+			i=ends.len-3
+			at=ends[i-1]
+		if i>0 and not st_emit(edit dst:, edit n:, s: b" > "): return -1
+		if ends[i]<at or ends[i]>names.len: return -2
+		let name=names.tail(at).take(ends[i]-at)
+		if base_validate(name)!=as_u64(name.len): return -2
+		if not st_emit(edit dst:, edit n:, s: name): return -1
+		at=ends[i]
+		i+=1
+	return as_i64(n)

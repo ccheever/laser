@@ -32,9 +32,9 @@ pub fn st_account(edit state: Slice[u64], op: u32, n: u64) -> u64:
 	return 0
 
 // Candidate length for charging is in bytes, edit distance in scalars.
-fn st_distance(a, b: Slice[u8]) -> u32:
+fn st_distance(a, b: Slice[u8], budget: u32) -> u32:
 	facets no_gc, fuel
-	var row: Arena[u32]=arena_new(0)
+	var row: Arena[u32]=arena_new(budget)
 	if not row.push(0): return 0xffffffff
 	var i: u32=0
 	while i<b.len:
@@ -68,6 +68,10 @@ fn st_distance(a, b: Slice[u8]) -> u32:
 @export_abi
 pub fn st_candidate(edit state: Slice[u64], word, c, best: Slice[u8]) -> u32:
 	facets no_gc, fuel
+	return st_attempt(edit state:, word:, c:, best:, budget: 0)
+
+fn st_attempt(edit state: Slice[u64], word, c, best: Slice[u8], budget: u32) -> u32:
+	facets no_gc, fuel
 	if base_validate(word)!=as_u64(word.len) or base_validate(c)!=as_u64(c.len): return 3
 	var most: u32=2
 	if (state[5]&1)!=0: most=0xffffffff
@@ -81,7 +85,7 @@ pub fn st_candidate(edit state: Slice[u64], word, c, best: Slice[u8]) -> u32:
 			return 2
 		state[2]=state[2]-cost
 	if not close: return 0
-	let d=st_distance(a: word, b: c)
+	let d=st_distance(a: word, b: c, budget: budget)
 	if d==0xffffffff: return 3
 	if d>most or as_u64(d)>state[4]: return 0
 	if as_u64(d)==state[4] and base_compare(a: c, b: best)>=0: return 0

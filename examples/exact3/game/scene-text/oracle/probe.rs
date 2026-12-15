@@ -4,6 +4,7 @@ use exact_game_scene_text as reference;
 use std::{env, hint::black_box, time::Instant};
 #[path="near.rs"] mod near_oracle;
 mod numbers;
+mod transport;
 mod k { include!(env!("ST_ABI")); }
 
 fn path(s: &str) -> Result<String, reference::Refusal> {
@@ -61,6 +62,8 @@ fn paths() -> Vec<String> {
 
 fn main() {
     let mode = env::args().nth(1).unwrap();
+    if mode=="transport" {return transport::record()}
+    if mode=="gentransport" {return transport::generate()}
     if mode=="near" {return near_oracle::record()}
     if mode=="numbers" || mode=="gennumbers" {return numbers::run(mode=="numbers")}
     if mode == "lex" {lexical::record()} else if mode == "genlex" {lexical::generate()} else if mode == "record" {

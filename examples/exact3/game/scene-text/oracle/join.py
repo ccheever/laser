@@ -1,0 +1,20 @@
+"""Select whole declarations from unchanged dependencies in source order."""
+from pathlib import Path
+import re
+
+def select(file,names):
+    text=Path('vendor/game/'+file+'.lsrk').read_text()
+    found=[]
+    for m in re.finditer(r'^(?:@export_abi\n)?(?:pub )?(?:record|fn|const) (\w+).*(?:\n\t.*)*',text,re.M):
+        if m[1] in names.split():
+            found.append(m[0])
+    assert len(found)==len(names.split()), file
+    return '\n'.join(found)+'\n'
+
+def providers():
+    return (select('data/types','GDSip')+
+            select('data/text','gd_utf8')+
+            Path('vendor/game/data/digest.lsrk').read_text()+'\n'+
+            select('core/content/content','gc_content_hash')+
+            select('core/content/authoring','gc_authoring_description_digest')+
+            select('core/content/look_rows','gc_look_part_digest'))

@@ -31,7 +31,8 @@ def sha(b):
     return hashlib.sha256(b).hexdigest()
 
 def joined():
-    return '\n'.join(Path(f).read_text() for f in Path('modules').read_text().split())
+    from join import providers
+    return providers()+'\n'.join(Path(f).read_text() for f in Path('modules').read_text().split())
 
 def literal(blob):
     return 'b"'+''.join('\\x%02x'%x for x in blob)+'"'
@@ -50,6 +51,8 @@ source=joined()
 k=out/'st.lsrk'
 k.write_text(source)
 if mode!='replay':
+    for dep in Path('vendor/game').rglob('*.lsrk'):
+        assert dep.read_bytes()==(here/'..'/dep.relative_to('vendor/game')).read_bytes(), dep
     run('python3', here/'../../base/refresh.py',here/'vendor/base')
     native=json.loads(run(laser,'build',k,'--lean','--release','--emit-abi','abi','--static-lib','libst.a','--json'))
     assert native['ok'] and native['verification_mode']=='lean4'
@@ -68,12 +71,21 @@ if mode!='replay':
     private+=lib[lib.index('/// A behaviour broken'):lib.index('/// Checks `files`')]
     private+='\n#[path='+json.dumps(str(src/'lex.rs'))+'] mod lex;\n'
     private+='mod near {\n'+(src/'near.rs').read_text()+'\nimpl Near {pub fn balance(&self)->u64 { self.left.get() }} }\n'
+    command=(src/'command.rs').read_text()
+    private+='\nfn options(args:&[String])->u8{const USAGE:&str="";\n'+command[command.index('    let (mut out, mut looks'):command.index('    let (description, dir)')].replace('eprintln!("{USAGE}");','')+'0}\n'
+    resident=(src/'resident.rs').read_text()
+    private+='use std::io::BufRead;use std::fmt::Write as _;\n'+resident[resident.index('struct Request'):resident.index('pub(crate) fn opt')]
+    scene=(src/'scene.rs').read_text()
+    private+=scene[scene.index('fn chain(names:'):]
+    bake=(src/'bake.rs').read_text()
+    private+='use std::collections::HashMap;use reference::CheckedPart;\n'+bake[bake.index('fn emitting('):bake.index("impl<'a> Baker<'a>")]
     value=(src/'value.rs').read_text()
     private+=value[value.index('pub(crate) fn digits('):value.index('/// Why an integer')]
     env['ST_VALUES']=str(src.parent/'tests/values.rs')
     (out/'private.rs').write_text('use std::fmt;\n'+private)
     env['ST_PRIVATE']=str(out/'private.rs')
-    run('rustc','-Cdebug-assertions=yes','--edition=2021','-O','-Coverflow-checks=yes',here/'oracle/probe.rs','--extern',
+    core,=[f for l in build.splitlines() if l.startswith('{') for f in json.loads(l).get('filenames',[]) if Path(f).name.startswith('libexact_game_core') and f.endswith('.rlib')]
+    run('rustc','--extern','exact_game_core='+core,'-Cdebug-assertions=yes','--edition=2021','-O','-Coverflow-checks=yes',here/'oracle/probe.rs','--extern',
         'exact_game_scene_text='+str(target/'release/libexact_game_scene_text.rlib'),
         *['-Ldependency='+str(d) for d in sorted(dirs)],'-Lnative=.','-lstatic=st','-o','probe')
     if mode=='bench':
@@ -95,11 +107,13 @@ if mode!='replay':
     assert lex==Path('oracle/lex.hex').read_text()
     genlex=int(run('./probe','genlex'))
     assert genlex>=1000000
-    for name in ['near','numbers']:
+    for name in ['transport','near','numbers']:
         data=run('./probe',name)
         file=Path('oracle',name+'.hex')
         if mode=='record': file.write_text(data)
         assert file.read_text()==data
+    generated_transport=int(run('./probe','gentransport'))
+    assert generated_transport>=1000000
     gennumbers=int(run('./probe','gennumbers'))
     assert gennumbers>=1000000
     data=run('./probe','record')
@@ -109,26 +123,39 @@ if mode!='replay':
     assert generated>=1000000
 
 vectors=Path('oracle/paths.hex').read_text().splitlines()
-tests='\n'+Path('oracle/replay.lsrk').read_text()
+tests='\n'+Path('oracle/replay.lsrk').read_text()+'\n'+Path('oracle/transport.lsrk').read_text()
 tests+='\npub fn test_paths() -> u32:\n\tfacets no_gc, fuel\n\treturn st_paths('+literal(bytes.fromhex(''.join(vectors)))+')\n'
 lexical=Path('oracle/lex.hex').read_text().splitlines()
 tests+='\npub fn test_lex() -> u32:\n\tfacets no_gc, fuel\n\treturn st_lex_vectors('+literal(bytes.fromhex(''.join(lexical)))+')\n'
 counts={}
-for name,fn in [('near','st_near_vectors'),('numbers','st_numbers')]:
+for name,fn in [('transport','st_transport'),('near','st_near_vectors'),('numbers','st_numbers')]:
     answers=Path('oracle',name+'.hex').read_text()
     counts[name]=len(answers.splitlines())
     tests+=f'\npub fn test_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn {fn}('+literal(bytes.fromhex(answers))+')\n'
 passed=test(source)
-if mode=='replay': sys.exit(0)
+if mode in ('record','replay'): sys.exit(0)
 mutations={}
-for before,after in [('state[2]<cost','state[2]>cost'),('next>ST_ROWS_HELD','next>=ST_ROWS_HELD'),('carry!=0','carry==0'),('not point and not exp','not point or not exp'),('width%2!=0','width%2==0'),('segments==ST_KEY_SEGMENTS','segments>ST_KEY_SEGMENTS'),('digit>5','digit>=5'),('return as_i64(written)','return -1')]:
-    assert source.count(before)==1
+for before,after in [
+    ('whole>8 and i==4','whole>9 and i==4'),
+    ('count==ST_TYPE_SEGMENTS','count>ST_TYPE_SEGMENTS'),
+    ('digest(data.take(split))!=','digest(data.take(split))=='),
+    ('if memo[child]==2','if memo[child]==1'),
+    ('word: description, rounds: 1','word: description, rounds: 2'),
+    ('if suggested:', 'if not suggested:'),
+    ('total>67108864','total>=67108864'),
+    ('if c<32:', 'if c<=32:'),
+    ('if not held: return true','if held: return true'),
+    ('flag==0 or flag==7','flag==0 and flag==7'),
+    ('if failed or last>6','if failed and last>6'),
+    ('state[2]<cost','state[2]>cost'),('next>ST_ROWS_HELD','next>=ST_ROWS_HELD'),('carry!=0','carry==0'),('not point and not exp','not point or not exp'),('width%2!=0','width%2==0'),('segments==ST_KEY_SEGMENTS','segments>ST_KEY_SEGMENTS'),('and digit>5','and digit>=5'),('return as_i64(written)','return -1')]:
+    assert source.count(before)==1,before
     mutations[before]=test(source.replace(before,after),True)
+if mode in ("record","diff"): sys.exit(0)
 from adapter.overlay import integrate
 integrated=integrate(here,out,root,run,env)
 evidence=dict(compiler_pin=env['K_PIN'],exact3_pin=env['EXACT3_PIN'],rustc=run('rustc','--version',cwd=game).strip(),
     host=platform.platform(),source_sha256=sha(source.encode()),commands=commands,
     rungs={3:integrated,1:dict(approved=native['lean_approved'],residual=native['lean_total']-native['lean_approved'],wasm_bytes=(out/'st.wasm').stat().st_size),
-           2:dict(generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
+           2:dict(header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(evidence['rungs'])

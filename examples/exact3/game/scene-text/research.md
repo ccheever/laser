@@ -46,3 +46,23 @@ The number reader uses four u32 limbs. A later syntax error overrides an
 earlier overflow. Decimal syntax accepts an arbitrarily large valid digit
 sequence without converting its magnitude. These two helpers are local
 because base_integer has a different width and separator grammar.
+
+## Host and bake boundaries
+
+The native tool's game build dependent is Lantern Isle. It reaches text
+checking and baking in build/records.rs. The normal-edge test correctly
+finds no runtime dependent. In the first overlay rustc could not find the
+transitive bindings. With the dependency path present, all 211 tests ran
+but rustdoc still failed to resolve the rlib. Passing the same encoded
+flags to rustdoc fixed that failure. The overlay modifies only implementation
+files in a scratch copy, retaining the original tests and Cargo manifests.
+
+The K publication step issues lock, stage, assets, scene, Rust constants and
+look output requests in order. The adapter still handles I/O errors, staging
+details and the early publication development seed. The resident interface
+returns cumulative frame ends after validating the entire header. Payload UTF-8
+is checked independently for each field. The description envelope and look
+digest use the game data port and the core content digest. The emission walk
+uses K arenas for its explicit stack and child cursors. Rust resolves the
+include names to indices before that walk. K receives encoded look rows and
+does not yet own their transport encoding.
