@@ -29,9 +29,13 @@ A callback refusal publishes only an already acknowledged resume prefix.
 Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and `CARGO_TARGET_DIR`
 to the compiler, checker and writable build locations. For full runs set
 `RUST_TREE` to the pinned Exact3 tree. Use `CARGO_HOME` for the populated
-offline registry if it is outside the default location. Keep llvm-ar, Node
-and Python 3 on PATH. The compiler pin defaults to dc92ac9b. Supply
-`LASER_PIN` for a different compiler. Evidence includes the binary digest.
+offline registry if it is outside the default location. Keep Cargo, rustc,
+Node and Python 3 on PATH. Set `K_PIN` or `LASER_PIN` to the compiler commit.
+The check records the binary digest and calls `rustc --version` in the Rust
+tree. It uses Cargo's artifact list, with release LTO disabled when the
+standalone oracle links those libraries. Use separate target directories
+for concurrent workspaces. They can otherwise invalidate each other's
+artifacts while a test runs.
 
 Run `./check.sh` to regenerate Rust results, compare the committed snapshot,
 verify K with Lean, run all three test arms, reject mutations, run wasm32
@@ -40,6 +44,20 @@ returns nonzero if a dependent fails. `./check.sh record` updates the snapshot.
 `./check.sh k-only` uses the committed vectors with no Rust tree, verifies
 the library and runs all three arms and wasm32. `./check.sh bench` reports
 alternating timings plus combined and separate peak RSS.
+
+The generated comparison installs the adapter in scratch and compares
+it with stock Rust. For each generated binding, a second run makes that
+binding return zero early. Every such run must fail. The main comparison
+then checks one million seeded examples per input format. See research.md
+for the domains and limits.
+
+For the separate mutation sweep run `python3 ../../explore/oracle/audit_mutations.py`
+from this directory with `kmutate` on PATH. It compiles a small driver
+against this checkout's compiler crates, so the checkout must match the
+compiler pin. The driver reads oracle/order and oracle/vectors.txt from
+each disposable copy and evaluates every test with the checked Pilot.
+The sweep uses seed 1 and at most 40 faults per implementation file.
+It compares the results with oracle/kmutate.tsv.
 
 The actor check uses the common driver in `../../explore/oracle`. The JS
 dependent also needs the pinned TypeScript tools in `EXACT_TS_TOOLS_DIR`.
@@ -68,6 +86,6 @@ come from typed strings, with little-endian u32 byte lengths. The packed buffers
 and continuation words are private adapter data, never a public wire protocol.
 
 The four K source files total 490 lines. Excluding vectors and manifests,
-the local oracle, replay helpers and benchmark use 727 lines, the consumer
+the local oracle, probes, replay helpers and benchmark use 884 lines, the consumer
 check uses 45, the adapter uses 434 and check.sh uses 4. Shared scripts are
 counted in explore/README.md.
