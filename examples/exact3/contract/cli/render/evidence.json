@@ -1,6 +1,6 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": [
@@ -177,15 +177,6 @@
         "vectors": 178
       },
       {
-        "name": "reject_tab",
-        "cwd": "$WORK/fault_tab",
-        "command": "$LASER test excerpt_test.lsrk",
-        "exit": 1,
-        "passed": 59,
-        "tests": 81,
-        "refused": true
-      },
-      {
         "name": "reject_bom",
         "cwd": "$WORK/fault_bom",
         "command": "$LASER test excerpt_test.lsrk",
@@ -195,11 +186,11 @@
         "refused": true
       },
       {
-        "name": "reject_left",
-        "cwd": "$WORK/fault_left",
+        "name": "reject_tab",
+        "cwd": "$WORK/fault_tab",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
-        "passed": 74,
+        "passed": 59,
         "tests": 81,
         "refused": true
       },
@@ -209,6 +200,15 @@
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 79,
+        "tests": 81,
+        "refused": true
+      },
+      {
+        "name": "reject_left",
+        "cwd": "$WORK/fault_left",
+        "command": "$LASER test excerpt_test.lsrk",
+        "exit": 1,
+        "passed": 74,
         "tests": 81,
         "refused": true
       },
@@ -285,20 +285,20 @@
         "refused": true
       },
       {
-        "name": "reject_position",
-        "cwd": "$WORK/fault_position",
-        "command": "$LASER test excerpt_test.lsrk",
-        "exit": 1,
-        "passed": 80,
-        "tests": 81,
-        "refused": true
-      },
-      {
         "name": "reject_file",
         "cwd": "$WORK/fault_file",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 77,
+        "tests": 81,
+        "refused": true
+      },
+      {
+        "name": "reject_position",
+        "cwd": "$WORK/fault_position",
+        "command": "$LASER test excerpt_test.lsrk",
+        "exit": 1,
+        "passed": 80,
         "tests": 81,
         "refused": true
       },
@@ -420,20 +420,20 @@
         "refused": true
       },
       {
-        "name": "reject_prefix",
-        "cwd": "$WORK/fault_prefix",
-        "command": "$LASER test diff_test.lsrk",
-        "exit": 1,
-        "passed": 81,
-        "tests": 83,
-        "refused": true
-      },
-      {
         "name": "reject_suffix",
         "cwd": "$WORK/fault_suffix",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
         "passed": 72,
+        "tests": 83,
+        "refused": true
+      },
+      {
+        "name": "reject_prefix",
+        "cwd": "$WORK/fault_prefix",
+        "command": "$LASER test diff_test.lsrk",
+        "exit": 1,
+        "passed": 81,
         "tests": 83,
         "refused": true
       },
@@ -537,6 +537,15 @@
         "refused": true
       },
       {
+        "name": "reject_bytes",
+        "cwd": "$WORK/fault_bytes",
+        "command": "$LASER test diff_test.lsrk",
+        "exit": 1,
+        "passed": 82,
+        "tests": 83,
+        "refused": true
+      },
+      {
         "name": "reject_capacity",
         "cwd": "$WORK/fault_capacity",
         "command": "$LASER test diff_test.lsrk",
@@ -546,8 +555,8 @@
         "refused": true
       },
       {
-        "name": "reject_bytes",
-        "cwd": "$WORK/fault_bytes",
+        "name": "reject_overflow",
+        "cwd": "$WORK/fault_overflow",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
         "passed": 82,
@@ -564,8 +573,8 @@
         "refused": true
       },
       {
-        "name": "reject_overflow",
-        "cwd": "$WORK/fault_overflow",
+        "name": "reject_before_utf8",
+        "cwd": "$WORK/fault_before_utf8",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
         "passed": 82,
@@ -575,15 +584,6 @@
       {
         "name": "reject_short_need",
         "cwd": "$WORK/fault_short_need",
-        "command": "$LASER test diff_test.lsrk",
-        "exit": 1,
-        "passed": 82,
-        "tests": 83,
-        "refused": true
-      },
-      {
-        "name": "reject_before_utf8",
-        "cwd": "$WORK/fault_before_utf8",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
         "passed": 82,
@@ -708,20 +708,20 @@
         "refused": true
       },
       {
-        "name": "reject_left_limit",
-        "cwd": "$WORK/fault_left_limit",
-        "command": "$LASER test diff_test.lsrk",
-        "exit": 1,
-        "passed": 78,
-        "tests": 83,
-        "refused": true
-      },
-      {
         "name": "reject_right_limit",
         "cwd": "$WORK/fault_right_limit",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
         "passed": 82,
+        "tests": 83,
+        "refused": true
+      },
+      {
+        "name": "reject_left_limit",
+        "cwd": "$WORK/fault_left_limit",
+        "command": "$LASER test diff_test.lsrk",
+        "exit": 1,
+        "passed": 78,
         "tests": 83,
         "refused": true
       },
@@ -750,7 +750,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "3",
+            "seconds": "7",
             "source": "while x<a.len or y<b.len:"
           }
         ]
@@ -771,7 +771,7 @@
             "was": "or",
             "became": "and",
             "result": "SURVIVED",
-            "seconds": "5",
+            "seconds": "6",
             "source": "if at>dst.len or part.len>dst.len-at: return 4294967295"
           },
           {
@@ -781,7 +781,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "5",
+            "seconds": "6",
             "source": "if at>dst.len or part.len>dst.len-at: return 4294967295"
           },
           {
@@ -791,7 +791,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "5",
+            "seconds": "6",
             "source": "if first>count: first=count"
           },
           {
@@ -801,7 +801,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "5",
+            "seconds": "6",
             "source": "if count>140 and first>46: start=first-46"
           },
           {
@@ -811,7 +811,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "5",
+            "seconds": "6",
             "source": "if count-start>140: stop=start+140"
           }
         ]
@@ -832,7 +832,17 @@
   "inventory": {
     "files": 372,
     "lines": 168522,
-    "groups": 48
+    "groups": 48,
+    "physical_line_tables": [
+      "bake",
+      "emit",
+      "proof",
+      "vocabulary",
+      "session",
+      "locations",
+      "forma_edit",
+      "forma_emit"
+    ]
   },
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "pin_commands": [

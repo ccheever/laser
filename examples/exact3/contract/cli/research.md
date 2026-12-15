@@ -756,3 +756,15 @@ in the ledger. None timed out. The schedule verifier certified 21 of
 29 sites. The remaining eight checks run at runtime. The latest run
 retains 1,138 filesystem comparisons and 2,246 warnings. Application
 inputs and directory entries each have a separate million-case sweep.
+
+## Rendering on 91ed8193
+
+The clean rerun after the scratch failure passed all 182 three-arm
+tests and all 178 Wasm vectors. Lean certified 152 of 329 sites in
+the local K files and 374 of 733 sites in the Wasm join. Seed a32b11e8
+produced a million comparisons with 683,479 malformed inputs. The
+additional sweeps covered 65,025 document pairs, 19,600 path pairs
+and every Unicode scalar. All five adapter bypasses and 62 targeted
+changes produced mismatches. The separate automatic sample rejected
+114 of 120 changes, with six documented equivalents and no timeout.
+The targeted and automatic changes can overlap.
