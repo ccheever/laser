@@ -31,3 +31,16 @@ gc_pose_compositions to r.compositions, a u64. pose/frame.lsrk:43
 returns GcPoseCount. Tree needs to consume the count and handle overflow
 before publishing the frame. This falls outside delivery. No shared
 declaration change requested.
+
+## Audit handoff at aa1a78cb3
+
+R6 requires a single CSV row per Rust file. Keep the six authoritative
+rows under delivery, as oracle/ledger.py requires. Please publish the
+combined inventory under a name other than coverage.csv and remove
+the six repeated paths from the lead ledger. Only the lead may change
+that file. The previous Tree and Pose build issue is resolved upstream.
+
+The shared oracle/adapter/lz.rs makes a four-byte header allocate up
+to 256 MiB. Delivery will override that file in the scratch integration.
+Please adopt the same capped first allocation and retry in the base
+adapter and restore pub(crate) const MIN_BYTES.
