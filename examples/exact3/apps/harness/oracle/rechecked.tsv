@@ -1,3 +1,7 @@
 file	line	was	became	outcome
 wire.lsrk	51	>>	<<	refused
 session.lsrk	293	>	>=	refused
+lib.lsrk	55	kind==10	true	refused
+lib.lsrk	59	==	!=	refused
+lib.lsrk	80	status==0	true	refused
+lib.lsrk	97	kind!=10	false	refused
