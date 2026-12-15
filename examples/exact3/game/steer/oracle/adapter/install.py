@@ -116,7 +116,7 @@ p.write_text(t)
 
 p=src/'refusal.rs'
 t=p.read_text().replace('raise($code, vec![$($arg.into()),*]);','{let args=vec![$($arg.into()),*];raise(diagnostic(stringify!($name),args.len()),args);}')
-t=t.replace('Fragment::new(format!($message), $code, vec![$($arg.into()),*])','{let args=vec![$($arg.into()),*];Fragment::new(format!($message),diagnostic(stringify!($name),args.len()),args)}')
+t=t.replace('Fragment::new(format!($message), $code, vec![$($arg.into()),*])','{let text=format!($message);let args=vec![$($arg.into()),*];Fragment::new(text,diagnostic(stringify!($name),args.len()),args)}')
 t=t.replace('Fragment::delivery($code, vec![$($arg.into()),*])','{let args=vec![$($arg.into()),*];Fragment::delivery(diagnostic(stringify!($name),args.len()),args)}')
 p.write_text(t+Path('oracle/adapter/diagnostic.rs').read_text())
 p=src/'motion.rs'
