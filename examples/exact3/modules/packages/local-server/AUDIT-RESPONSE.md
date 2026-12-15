@@ -58,6 +58,26 @@ counts, and saves them in evidence.json. Split collection now checks
 the executable digest in addition to the pin, test program and driver.
 A compiler update during the response required a fresh run.
 
+## Results from the fresh archive
+
+The full check passed on compiler 91ed8193 with rustc 1.100.1 (20ddd0171 2026-11-25).
+The executable SHA-256 was
+`c82d963c08cb60c75dfc8cb48b6f075ed29131ace46637c71ca8e2573a26e438`.
+The check recorded 34 C invocations and 11 JNI invocations, including
+nested calls. Both observed port lookups completed the six required
+decisions. The Rust substitution recorded only ls_lookup. In a separate
+check of the captured log, removing one invocation’s events per export
+and dropping each wake operation individually triggered all 12 expected
+failures.
+
+All 132 sampled faults across 13 K files were rejected. None timed out.
+All 308 replay cases passed on the three native arms and Wasm. The
+seeded comparison completed one million iterations. The original suites
+passed 40 local and eight dependent tests, plus the Swift test run
+separately. All 124 archived crate files remained unchanged. The
+repository-wide npm gate exceeded its 60-second budget. Running its
+four checks separately succeeded.
+
 ## Environment and remaining scope
 
 The reviewer's native link error did not reproduce on the lane machine.
