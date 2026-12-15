@@ -52,9 +52,12 @@ def instrument(c,dst,example):
     f=dst/'import/mod.rs'
     s=f.read_text().replace('if unfolded(&v).is_none()', 'if crate::samples::ask_literal(&v).is_none()').replace('unfolded(&zeroed).is_none()', 'crate::samples::ask_literal(&zeroed).is_none()')
     s=s.replace('mod engine;', 'pub(crate) mod engine;').replace('mod kinds;','pub(crate) mod kinds;')
+    s=s.replace('mod reach;', 'pub(crate) mod reach;').replace('pub(super) fn ','pub(crate) fn ')
+    reach=dst/'import/reach.rs'
+    c.write(reach,reach.read_text().replace('pub(super) fn ','pub(crate) fn '))
     c.write(f,s)
     kinds=dst/'import/kinds.rs'
-    c.write(kinds,kinds.read_text().replace('pub(super) fn ','pub(crate) fn '))
+    c.write(kinds,kinds.read_text().replace('crate::check(&text, vocab)','crate::samples::joint(&text, vocab)').replace('pub(super) fn ','pub(crate) fn '))
     return example
 
 def bypass(c,src,group):
@@ -65,7 +68,8 @@ def bypass(c,src,group):
     code=s[:s.index("/// A source name's segments")]+s[s.index("/// Each token's source"):s.index("/// The operations that bring")]
     code+=s[s.index("/// One block"):s.index("/// A stylesheet's custom")]
     code+=s[s.index("/// A rule whose body"):s.index("/// [`css_blocks`]")]
-    code+=s[s.index("/// The design's own role"):s.index("/// The design checker's bound")]
+    code+=(a/'roles.rs').read_text()
+    c.write(folder/'reach.rs',(a/'reach.rs').read_text())
     code+=(a/'reader.rs').read_text()+(a/'json.rs').read_text()
     c.write(src/'xwire.rs',packet())
     lib=src/'lib.rs'
@@ -81,6 +85,6 @@ def bypass(c,src,group):
     c.write(f,code)
     f=folder/'kinds.rs'
     s=f.read_text()
-    code=(a/'kinds.rs').read_text()+s[s.index("/// Why a value of"):s.index("/// `value` on one line")]+s[s.index("/// [`unfolded`]"):]
+    code=(a/'kinds.rs').read_text()+s[s.index("/// Why a value of"):s.index("/// `value` on one line")]+s[s.index("#[cfg(test)]"):]
     c.write(f,code)
-    return ['import/mod.rs','import/kinds.rs','import/engine.rs']
+    return ['import/mod.rs','import/kinds.rs','import/engine.rs','import/reach.rs']

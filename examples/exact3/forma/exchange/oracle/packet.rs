@@ -45,3 +45,39 @@ pub(crate) fn answers(data:Vec<u8>,values:&[Option<String>])->Vec<u8>{
     s.list(12,values,|s,p,x|if let Some(x)=x{s.text(p,x)});
     s.0
 }
+
+pub(crate) fn orphan(d:&Design,t:&Token)->(Vec<u8>,u32){
+    let mut s=Tape(design(d,&Vocab::default()));
+    let id=d.tokens.iter().position(|x|std::ptr::eq(x,t));
+    if id.is_none(){s.token(64,t)}
+    (s.0,id.map_or(u32::MAX,|i|i as u32))
+}
+pub(crate) fn roles(roles:&[(String,bool)])->Vec<u8>{
+    let mut out=vec![];
+    for (name,system) in roles{
+        out.push(*system as u8);out.extend(u32::try_from(name.len()).unwrap().to_le_bytes());out.extend(name.as_bytes())
+    }
+    out
+}
+
+pub(crate) fn validation(data:Vec<u8>,messages:&[Option<String>])->Vec<u8>{
+    let mut s=Tape(data);
+    s.list(68,messages,|s,p,x|if let Some(message)=x{s.text(p,message)});
+    s.0
+}
+pub(crate) fn reply(reply:&Result<crate::Folding,Vec<crate::Diagnostic>>)->Vec<u8>{
+    let mut s=Tape(vec![0;12]);
+    match reply{
+        Ok(f)=>{
+            s.word(8,1);
+            s.list(4,&f.tokens,|s,p,t|{
+                let a=s.obj(p,2);s.text(a,&t.name);s.text(a+4,t.kind.name())
+            })
+        }
+        Err(ds)=>s.list(0,ds,|s,p,d|{
+            let a=s.obj(p,4);
+            s.word(a,d.line);s.word(a+4,d.col);s.text(a+8,d.id);s.text(a+12,&d.message)
+        })
+    }
+    s.0
+}

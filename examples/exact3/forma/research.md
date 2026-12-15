@@ -699,3 +699,22 @@ The engine then finds cyclic components with an iterative Tarjan walk.
 Failures spread backwards in waves. For competing failures on one
 wave K retains the earliest target. Rust services requests for source
 names and literals, then decodes the outputs.
+
+The role traversal uses two indices and one reversed edge list.
+Exact names take precedence over the editor's shared role spelling.
+One mapped token determines a pair of source and design definitions.
+Without a mapped token, alternate spellings share a design definition.
+The query retains alternate spellings actually mentioned. Holding
+predicates are asked once per pair in first-use order. The split test
+propagates two independent bits for an affected value and a branch.
+The dial search compares token identity, including equal but distinct
+tokens, and marks both selected and other readers.
+
+The joint kind probe keeps an insertion-ordered queue of referenced
+colours and a line interval for each included token. It sends only
+used axes to the checker. K matches refusals to the intervals, removes
+failed colours and retries remaining typed tokens. A changed untyped
+declaration is checked without a kind annotation. K compares its
+inferred kind on success. The oracle logs each request and complete
+reply as well as the final reasons. No generated text is parsed in
+the Rust shim.
