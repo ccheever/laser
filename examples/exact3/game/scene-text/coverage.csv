@@ -1,0 +1,43 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/scene-text/src/bake.rs,851,src,untouched,0,,Reference only
+game/scene-text/src/command.rs,580,src,untouched,0,,Reference only
+game/scene-text/src/command_defaults.rs,112,src,untouched,0,,Reference only
+game/scene-text/src/desc.rs,508,src,untouched,0,,Reference only
+game/scene-text/src/describe.rs,280,src,untouched,0,,Reference only
+game/scene-text/src/development.rs,103,src,untouched,0,,Reference only
+game/scene-text/src/edit.rs,309,src,untouched,0,,Reference only
+game/scene-text/src/edit_tests.rs,537,test,untouched,0,,Rust oracle only
+game/scene-text/src/inspect.rs,117,src,untouched,0,,Reference only
+game/scene-text/src/lex.rs,295,src,untouched,0,,Reference only
+game/scene-text/src/lib.rs,405,src,untouched,0,,Reference only
+game/scene-text/src/main.rs,10,src,untouched,0,,Reference only
+game/scene-text/src/near.rs,151,src,untouched,0,,Reference only
+game/scene-text/src/parse.rs,588,src,untouched,0,,Reference only
+game/scene-text/src/resident.rs,365,src,untouched,0,,Reference only
+game/scene-text/src/scene.rs,1163,src,untouched,0,,Reference only
+game/scene-text/src/shape_tests.rs,369,test,untouched,0,,Rust oracle only
+game/scene-text/src/value.rs,906,src,untouched,0,,Reference only
+game/scene-text/tests/acceptance.rs,590,test,untouched,0,,Rust oracle only
+game/scene-text/tests/assets.rs,750,test,untouched,0,,Rust oracle only
+game/scene-text/tests/bake.rs,146,test,untouched,0,,Rust oracle only
+game/scene-text/tests/common/mod.rs,340,test,untouched,0,,Rust oracle only
+game/scene-text/tests/delivery.rs,168,test,untouched,0,,Rust oracle only
+game/scene-text/tests/development.rs,111,test,untouched,0,,Rust oracle only
+game/scene-text/tests/fuzz.rs,173,test,untouched,0,,Rust oracle only
+game/scene-text/tests/hints.rs,90,test,untouched,0,,Rust oracle only
+game/scene-text/tests/hostile_bake.rs,216,test,untouched,0,,Rust oracle only
+game/scene-text/tests/limits.rs,340,test,untouched,0,,Rust oracle only
+game/scene-text/tests/linear.rs,594,test,untouched,0,,Rust oracle only
+game/scene-text/tests/linked.rs,52,test,untouched,0,,Rust oracle only
+game/scene-text/tests/look_build.rs,459,test,untouched,0,,Rust oracle only
+game/scene-text/tests/look_constants.rs,68,test,untouched,0,,Rust oracle only
+game/scene-text/tests/look_part.rs,283,test,untouched,0,,Rust oracle only
+game/scene-text/tests/measure.rs,80,test,untouched,0,,Rust oracle only
+game/scene-text/tests/names.rs,232,test,untouched,0,,Rust oracle only
+game/scene-text/tests/publication.rs,239,test,untouched,0,,Rust oracle only
+game/scene-text/tests/refusals.rs,175,test,untouched,0,,Rust oracle only
+game/scene-text/tests/required_looks.rs,127,test,untouched,0,,Rust oracle only
+game/scene-text/tests/resident.rs,380,test,untouched,0,,Rust oracle only
+game/scene-text/tests/resident_looks.rs,179,test,untouched,0,,Rust oracle only
+game/scene-text/tests/values.rs,535,test,untouched,0,,Rust oracle only
+game/scene-text/tests/work.rs,216,test,untouched,0,,Rust oracle only
