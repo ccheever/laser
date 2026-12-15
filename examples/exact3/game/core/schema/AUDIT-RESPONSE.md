@@ -58,6 +58,14 @@ count immediately leaves that parent, so wrapping and checked subtraction
 have identical results. [The equivalence ledger](mutation-survivors.tsv)
 records this separately from [the kmutate sample](oracle/kmutate.tsv).
 
+The current six-file kmutate run rejected 235 of 240 substitutions,
+with zero timeouts. The five survivors are the three earlier truncated
+layout checks and two redundant error checks at rows.lsrk lines 75
+and 86. The ledger also keeps A11 and the previous sample's unreachable
+return at line 104. The first new sample accepted two additional
+mutations that continued after a bad string or enum tag. The new
+two-row tests preserve the first error on both paths.
+
 ### F3. Require the caller to use K's answer
 
 The [binding controls](oracle/adapter/calls.py) compare the ordinary

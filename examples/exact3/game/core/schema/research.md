@@ -344,3 +344,93 @@ probe for hooks beyond the default suites. The two typed test binaries
 recorded eight accepts and eight refusals on K and zero K calls when
 routed to the Rust answer. The separate Opt65 probe recorded one
 successful K call.
+
+## Registered codecs and evidence on 9d7587d8
+
+The independent review of d3a131274 exposed the difference between
+a wire layout and an executable reader. The previous registration
+adapter decoded the layout and published its bytes. It skipped the
+typed callbacks that the interface and coverage notes assigned to
+Rust. Before changing it I ran the new limits program against the
+old integrated library with the original Rust body selected and then
+with the adapter selected. The six mismatches were as follows.
+
+| Input | Stock Rust | Previous adapter |
+|---|---|---|
+| PagedMap keys 2, 1 | Invalid at 24 | published 20 bytes |
+| PagedMap keys 5, 5 | Invalid at 24 | published 20 bytes |
+| Limit 1001 | Invalid at 12 | published 1001 |
+| Limit 7 | published 6 | published 7 |
+| Limits 7, 1001 | Invalid at 16 | published both |
+| Limits 1001, 7 with trailing 6 | Invalid at 12 | trailing bytes at 20 |
+
+The last case rules out validating the whole byte stream structurally
+before passing it to a typed reader. Such validation can reorder the
+public errors. A scratch store now decodes the original bytes with
+the registered callback. The callback also sees the original NaN bits.
+The generated prefix participates in allocator and column decoding.
+The store owns canonical re-encoding. Only a complete read appends its
+payload to the destination. The initial test byte still precedes every
+successful result and is the entire destination for each error.
+
+The K planner reads a u64 byte count, so it avoids passing the
+registered payload as a u32-length ABI slice. It saturates availability
+at the maximum u32. Both the count and the number of input bytes that
+could change the allocation decision fit within that bound. The
+private tests use a length of 2^32 without allocating those bytes.
+The separate structural data entry still uses the u32 slice ABI.
+I did not allocate a 4 GiB payload in the integration test.
+
+The expanded registration generator includes derived reads from
+resources and missing dependencies. The exact LRD descriptors and
+the switch from resource to look are independently exercised in the
+private replay. The seeded comparison of actual registered runs used
+the same generated input in both binaries. Of one million cases,
+593,787 succeeded and 406,213 were refused. Each output log had
+92,121,489 bytes and the same SHA-256 digest. The runner compares
+the individual records so the first difference names the input.
+
+### Result controls
+
+A direct observation of each post-call result is stronger than a
+return marker. The scratch binding changes a result after the native
+status check. The observation executable prints the value a Rust
+caller actually received. Both library builds have the same private
+observation functions. The first bare rustc build omitted debug
+assertions and reported E0599 for Marks::activity, which is available
+only in debug builds. The oracle now enables the same configuration
+as the integrated dev profile.
+
+The first page control failed with “Unused K answer for
+gc_engine_marks_changed_pages”. The first marked index opens a
+pending page so its ordinary code was already zero. Injecting an
+early page ending at seven changed the observed ranges from one
+range 0..1 to 0..7 followed by 0..1. The control checks the actual
+iterator output. It does not accept a missing line or a crash.
+
+For read_rows the unaltered candidate and throwaway-writer control
+returned the same four bytes. Altering the K answer produced Invalid
+at 37 only in the candidate. The check rejects an unchanged answer
+even with a successful return marker. In the alternate data entry
+a separate post-call fault reached the Opt65 caller as End at 37.
+
+### Compiler review
+
+The production and replay joins contain 259 and 527 distinct names.
+Both standalone targets have 593 approved sites of 1,002 and 409
+residual. The residual counts grouped by function, site kind and
+reason are unchanged from 2f0700f0. No residual belongs to the new
+planner. The largest primitive local arrays total 16,384 bytes in
+gc_lz_compress. The one variable eq_at needle in the Camp helper
+remains bounded by 96 bytes. The new 12-byte prefix check uses a
+literal. No private base files are listed for this directory.
+
+The separate kmutate run tried 40 changes per implementation file
+with each file's transitive replay. The first row sample had four
+survivors including two changes that continued past failed string
+and enum decodes. Both are now refused on two-row inputs. The
+final [sample](oracle/kmutate.tsv) refused all 40 in each of registry,
+diagnostics, builder and engine, 37 in layouts and 38 in rows.
+None timed out. The five equivalent changes are explained in
+[the ledger](mutation-survivors.tsv). It also explains the prior
+unreachable return and the auditor's A11 wrapping subtraction.
