@@ -3,7 +3,7 @@
   "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "binary_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "aggregate_vectors": 1290,
+  "aggregate_vectors": 1764,
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "reference": [
     5,
@@ -25,7 +25,7 @@
     "rustc --edition=2021 -O -Clto=thin -Ccodegen-units=1 -Cpanic=abort -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/9cb8425c98a7d57f/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/ff44e8dc73765f2c/out -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/9b84b68f00c3118d/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/7d59e564be41c619/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/85db8a2b12769271/out -L dependency=$CARGO_TARGET_DIR/release/build/displaydoc/cbc87a819c9c2ecf/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-canvas/1161e5523eb5a05b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-color/7e6fd6db4a4b281e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-grants/a982707210956e7e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-js-value/04ca6e2369277c8b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-motion/1d5f3c0f4456d9b4/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-plan/084e03d8f5d8a40f/out -L dependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/4650667fab225772/out -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/5b7cb7054e3a7d39/out -L dependency=$CARGO_TARGET_DIR/release/build/icu_collections/f14359b470eae6b2/out -L dependency=$CARGO_TARGET_DIR/release/build/icu_locale_core/69d48b0187c25597/out -L dependency=$CARGO_TARGET_DIR/release/build/icu_normalizer/af944ba671dcc138/out -L dependency=$CARGO_TARGET_DIR/release/build/icu_normalizer_data/48ec2679f24dff97/out -L dependency=$CARGO_TARGET_DIR/release/build/icu_properties/3c116e1bb11bbf96/out -L dependency=$CARGO_TARGET_DIR/release/build/icu_properties_data/a6a1aa06edeaf50f/out -L dependency=$CARGO_TARGET_DIR/release/build/icu_provider/a1b48eada140a7e7/out -L dependency=$CARGO_TARGET_DIR/release/build/idna/0bc586c5e381c1c9/out -L dependency=$CARGO_TARGET_DIR/release/build/idna_adapter/2818f39cd44a94a3/out -L dependency=$CARGO_TARGET_DIR/release/build/itoa/1a1fc5e262f35976/out -L dependency=$CARGO_TARGET_DIR/release/build/itoa/c67f757efd93451d/out -L dependency=$CARGO_TARGET_DIR/release/build/libc/a3bbe2171fdfea9e/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be8e5b2c39cc39a9/out -L dependency=$CARGO_TARGET_DIR/release/build/litemap/547fb2adf5df4b0f/out -L dependency=$CARGO_TARGET_DIR/release/build/memchr/42219181e0b25cde/out -L dependency=$CARGO_TARGET_DIR/release/build/memchr/9c158d48b3fcd6c3/out -L dependency=$CARGO_TARGET_DIR/release/build/percent-encoding/7485ad619986b594/out -L dependency=$CARGO_TARGET_DIR/release/build/potential_utf/b5cd4bff359f74aa/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/893baa26f28bffbb/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/cde9d318c92bda2d/out -L dependency=$CARGO_TARGET_DIR/release/build/serde/e26f8f5d48326b48/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/6264852e2b2e9d8e/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/cd911af1dbaa7f95/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_derive/fc362a8333e25200/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_json/a4c885f6e1a7da04/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_json/e92bdcf0d0d02397/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/41794eba6989724c/out -L dependency=$CARGO_TARGET_DIR/release/build/smallvec/e407f73440164f4a/out -L dependency=$CARGO_TARGET_DIR/release/build/stable_deref_trait/27f52824eac61148/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/150a5f817449adb8/out -L dependency=$CARGO_TARGET_DIR/release/build/synstructure/20dee7252848a51b/out -L dependency=$CARGO_TARGET_DIR/release/build/tinystr/602bd1b4cfce14b8/out -L dependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -L dependency=$CARGO_TARGET_DIR/release/build/typenum/cb78278dc6f24c3d/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/51140b2e485de1bd/out -L dependency=$CARGO_TARGET_DIR/release/build/url/a39911a184c70ab1/out -L dependency=$CARGO_TARGET_DIR/release/build/utf8_iter/1888d17bc50a8629/out -L dependency=$CARGO_TARGET_DIR/release/build/utf_types/1a79d6cf3250a7ae/out -L dependency=$CARGO_TARGET_DIR/release/build/version_check/a8461fa90df65349/out -L dependency=$CARGO_TARGET_DIR/release/build/writeable/05e7c0c2b046626e/out -L dependency=$CARGO_TARGET_DIR/release/build/yoke-derive/aadf6749c069a200/out -L dependency=$CARGO_TARGET_DIR/release/build/yoke/f70ca935d7571d57/out -L dependency=$CARGO_TARGET_DIR/release/build/zerofrom-derive/dcd724cc9dfaf6fe/out -L dependency=$CARGO_TARGET_DIR/release/build/zerofrom/593c541caec2636e/out -L dependency=$CARGO_TARGET_DIR/release/build/zerotrie/7fb576c6b3fed07c/out -L dependency=$CARGO_TARGET_DIR/release/build/zerovec-derive/85fd1acd66008a1a/out -L dependency=$CARGO_TARGET_DIR/release/build/zerovec/8da261b9a49a6398/out -L dependency=$CARGO_TARGET_DIR/release/build/zmij/6ede8ec0c094e549/out -L dependency=$CARGO_TARGET_DIR/release/build/zmij/f29ea5ebf4066c2a/out --extern exact_data_seam=$CARGO_TARGET_DIR/release/libexact_data_seam.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/e92bdcf0d0d02397/out/libserde_json-e92bdcf0d0d02397.rlib --extern exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/084e03d8f5d8a40f/out/libexact_plan-084e03d8f5d8a40f.rlib oracle/vectors.rs -o $TMPDIR/vectors",
     "$TMPDIR/vectors",
     "$LASER test $TMPDIR/replay.lsrk --json",
-    "$LASER build $TMPDIR/replay.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
+    "$LASER build $TMPDIR/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $TMPDIR/replay.wasm",
     "node oracle/wasm.js $TMPDIR/replay.wasm",
     "$LASER verify $TMPDIR/host.lsrk --lean --target=native64 --json",
     "$LASER test $TMPDIR/native_replay.lsrk --target=native64 --json",
@@ -150,14 +150,39 @@
     "$LASER test $TMPDIR/mutant112.lsrk --json",
     "$LASER test $TMPDIR/mutant113.lsrk --target=native64 --json",
     "$LASER test $TMPDIR/mutant114.lsrk --target=native64 --json",
+    "$LASER test $TMPDIR/mutant115.lsrk --json",
+    "$LASER test $TMPDIR/mutant116.lsrk --json",
+    "$LASER test $TMPDIR/mutant117.lsrk --json",
+    "$LASER test $TMPDIR/mutant118.lsrk --json",
+    "$LASER test $TMPDIR/mutant119.lsrk --json",
+    "$LASER test $TMPDIR/mutant120.lsrk --json",
+    "$LASER test $TMPDIR/mutant121.lsrk --json",
+    "$LASER test $TMPDIR/mutant122.lsrk --json",
+    "$LASER test $TMPDIR/mutant123.lsrk --json",
+    "$LASER test $TMPDIR/mutant124.lsrk --json",
+    "$LASER test $TMPDIR/mutant125.lsrk --json",
+    "$LASER test $TMPDIR/mutant126.lsrk --json",
+    "$LASER test $TMPDIR/mutant127.lsrk --json",
+    "$LASER test $TMPDIR/mutant128.lsrk --json",
+    "$LASER test $TMPDIR/mutant129.lsrk --json",
+    "$LASER test $TMPDIR/mutant130.lsrk --json",
+    "$LASER test $TMPDIR/mutant131.lsrk --target=native64 --json",
     "rustc -V",
     "cargo test --offline --locked --manifest-path $TMPDIR/integrated/Cargo.toml -p caltrain-data -p exact-plan-analysis"
   ],
-  "k_sha256": "27c44153eb6a939800becefb23c1e4d3b60f0dd44007721c14c3e5bb79f8add9",
-  "hosted_sha256": "bfe59840caae00e4123c352ad885d90ac9325f7b6b9636ab96ae5e105fffdf2a",
+  "k_sha256": "0a970387abdc5d79555342c18e7d9bb03c5aa91aab5083fbb1d0f9bfd55e4a35",
+  "hosted_sha256": "08dbfe952eb5e486fbfb025013e4df627677d09363f27e1dadcb612e7fcd1454",
   "rung3": {
     "scope": "Selected bodies only",
     "replacements": [
+      "retirement//instance",
+      "retirement//retire",
+      "retirement//eq",
+      "retirement//failure",
+      "retirement//strong_count",
+      "retirement//clone",
+      "retirement//drop",
+      "retirement//default",
       "request//is_ordered",
       "request//is_plain_http",
       "request//has_effects",
@@ -174,6 +199,8 @@
       "request/impl Answer {/stream",
       "request_http//prefetch_refusal",
       "request_http//preload_refusal",
+      "request_socket//protocols",
+      "request_socket//socket_url",
       "request_socket//protocols_refusal",
       "request_socket//check_protocols",
       "upload//upload_progress_refusal",
@@ -196,11 +223,29 @@
       "failure//of_kind",
       "failure//seam_error",
       "failure//exposed_code",
+      "process//size",
+      "process//name",
+      "process//declared",
+      "process//declared_name",
+      "process//process",
+      "local_network/impl CallOrigin {/word",
+      "local_network/impl State {/word",
+      "local_network//parse",
+      "local_network//from_u8",
+      "local_network//to_u8",
+      "local_network//launch",
+      "local_network//launch_once",
+      "local_network//prompts",
+      "local_network//fact",
+      "local_network//report",
       "request//io_grants",
       "grants//own",
       "grants//redacted",
       "grants//admitting",
       "listen//grant_prefix",
+      "listen//default",
+      "listen/impl EndReason {/name",
+      "listen/impl Standing {/name",
       "listen//grant_refusal",
       "listen//under",
       "listen//refusal",
@@ -222,6 +267,20 @@
       "canvas_capture/impl Encoding {/new",
       "launch_env//given",
       "launch_env//value",
+      "secrets//begin_effect",
+      "secrets//finish",
+      "request//get",
+      "request//native",
+      "request//auth",
+      "request//socket",
+      "request//post_json",
+      "request//storage",
+      "request//capture_surface",
+      "request//restore_surface",
+      "request//listen",
+      "request//continuation",
+      "encoding//push_to",
+      "encoding/impl std::fmt::Display for Num/fmt",
       "request//check_surface_grant",
       "request//summary",
       "request//body_written",
@@ -236,6 +295,16 @@
       "store/presence//adopt_occupancy",
       "store/socket//is_open",
       "store/socket//buffered_amount",
+      "store/socket//new",
+      "store/socket//resource",
+      "store/socket//ticket",
+      "store/socket//set_socket_open",
+      "store/socket//set_socket_call",
+      "store/socket//socket_call",
+      "store/socket//socket",
+      "store/socket//end_socket_call",
+      "store/socket//note_socket_overload",
+      "store/socket//socket_overload",
       "store/socket//send",
       "store//is_granted",
       "store/impl Store {/read",
@@ -246,6 +315,21 @@
       "source//handler",
       "source//hosted_call",
       "failure//error",
+      "store/presence//locked_message",
+      "store/presence//unsupported_message",
+      "store/presence//entry_name",
+      "store/presence//presence_entry",
+      "store/presence//admits_entry",
+      "store/presence//presence_of",
+      "store/presence//call_snapshot",
+      "store/presence//occupancy",
+      "store/presence//presence_capable",
+      "store/presence//set_presence_capable",
+      "store/presence//locked",
+      "store/presence//take_locked_read",
+      "store/presence//set_locked",
+      "store/presence//written_plain",
+      "store/presence//absent",
       "auth//parse",
       "auth//from_json",
       "auth//to_json",
@@ -259,6 +343,11 @@
       "auth//carrier_callback",
       "auth//session_grant_refusal",
       "auth//check_grants",
+      "auth//query_pairs",
+      "auth//origin",
+      "auth//origin_admits",
+      "auth//callbacks",
+      "auth//fixture_origin",
       "fetch_template//encode",
       "fetch_template//expand",
       "fetch_template//argument",
@@ -269,14 +358,19 @@
       "request_preload//secret_in_origin",
       "fetches//decode_reply_of",
       "fetches//request_of",
+      "request_preload/impl Launch {/new",
+      "request_preload/impl LaunchRequest {/new",
       "request_preload//fill",
+      "canvas//default",
       "canvas//native",
       "canvas//from_seam",
       "canvas//json",
       "canvas_capture//from_fetch",
       "canvas_capture//refused",
       "canvas_capture//captured_image",
-      "grants//normalized_json"
+      "grants//normalized_json",
+      "fetch_template//pointer",
+      "fetch_template//graphql_error"
     ],
     "counts": [
       60,
@@ -285,7 +379,7 @@
       1,
       0
     ],
-    "paired_vector_rows": 1290,
+    "paired_vector_rows": 1764,
     "additional_dependents": {
       "packages": [
         "caltrain-data",
@@ -301,43 +395,81 @@
   },
   "rung1": {
     "native64": {
-      "approved": 3045,
-      "residual": 1521,
-      "functions": 450
+      "approved": 3536,
+      "residual": 1728,
+      "functions": 541
     },
     "wasm32": {
-      "approved": 3045,
-      "residual": 1521,
-      "functions": 450
+      "approved": 3536,
+      "residual": 1728,
+      "functions": 541
     },
     "hosted": {
-      "approved": 4549,
-      "residual": 2266,
-      "functions": 802
+      "approved": 5099,
+      "residual": 2425,
+      "functions": 914
     }
   },
   "rung2": {
     "hosted": {
       "ok": true,
-      "passed": 6,
+      "passed": 7,
       "failed": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 40950.333,
+      "elapsed_ms": 73437.936,
       "pointer_width": 64
     },
-    "native_vectors": 48,
-    "vectors": 1242,
-    "tests": 104,
+    "native_vectors": 50,
+    "vectors": 1714,
+    "tests": 146,
+    "private": [
+      "seam_guard_failure()",
+      "seam_guard_presence()",
+      "seam_guard_launch()",
+      "seam_guard_http()",
+      "seam_guard_upload()",
+      "seam_guard_offer()",
+      "seam_guard_network()",
+      "seam_guard_launch_edge()",
+      "seam_guard_retire()",
+      "seam_guard_retire_limits()",
+      "seam_guard_process()",
+      "seam_guard_clock()",
+      "seam_guard_leases()",
+      "seam_guard_summary_fit()",
+      "seam_guard_listener()",
+      "seam_guard_preload_context()",
+      "seam_guard_preload_parts()",
+      "seam_guard_canvas()",
+      "seam_guard_draw_buffers()",
+      "seam_guard_socket_rows()",
+      "seam_guard_marker()",
+      "seam_guard_presence_adopt()",
+      "seam_guard_auth_variables()",
+      "seam_guard_auth_lossy()",
+      "seam_guard_auth_capacity()",
+      "seam_guard_auth_progress()",
+      "seam_guard_auth_policy()",
+      "seam_guard_encoding_edge()",
+      "seam_guard_encoding_end()",
+      "seam_guard_template()",
+      "seam_guard_template_limits()"
+    ],
+    "native_private": [
+      "seam_guard_socket_error()",
+      "seam_guard_graphql()",
+      "seam_guard_graphql_lengths()"
+    ],
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 104,
+    "wasm": 146,
     "refused": [
       [
         "request_http",
@@ -402,7 +534,7 @@
       [
         "request_socket",
         "return error|3",
-        1
+        2
       ],
       [
         "request_socket",
@@ -447,7 +579,7 @@
       [
         "presence",
         "id==3 or id==4",
-        4
+        5
       ],
       [
         "presence",
@@ -487,7 +619,7 @@
       [
         "listen",
         "w.e!=line.len",
-        2
+        3
       ],
       [
         "listen",
@@ -507,7 +639,7 @@
       [
         "grants",
         "if accepted==1: found=id",
-        10
+        11
       ],
       [
         "grants",
@@ -602,12 +734,12 @@
       [
         "store/socket",
         "if size>123",
-        2
+        3
       ],
       [
         "store/socket",
         "if call[0]==2: call[3]=as_u64(over)",
-        1
+        3
       ],
       [
         "source",
@@ -722,7 +854,7 @@
       [
         "fetch_template",
         "return gr_put(edit dst:,p: at,s: b\"null\")",
-        1
+        2
       ],
       [
         "fetches",
@@ -780,22 +912,22 @@
         1
       ],
       [
-        "canvas",
+        "canvas_capture",
         "if c!=SEAM_NONE: fields[2]",
         1
       ],
       [
-        "canvas",
+        "canvas_capture",
         "fields[4]=bits[0]",
         1
       ],
       [
-        "canvas",
+        "canvas_capture",
         "if status!=200:",
         1
       ],
       [
-        "canvas",
+        "canvas_capture",
         "if refused:",
         1
       ],
@@ -913,6 +1045,91 @@
         "request_socket_native",
         "b\"invalid WebSocket protocol \"",
         2
+      ],
+      [
+        "request_http",
+        "if preload: return gr_put",
+        1
+      ],
+      [
+        "upload",
+        "if status==4: return gr_put",
+        1
+      ],
+      [
+        "request_socket",
+        "offsets[i]=ends[i]",
+        3
+      ],
+      [
+        "local_network",
+        "if value==1: return 771",
+        1
+      ],
+      [
+        "local_network",
+        "if seam_local_network_decode(observed)!=value:",
+        3
+      ],
+      [
+        "retirement",
+        "return left==right",
+        1
+      ],
+      [
+        "process",
+        "flags=flags|SEAM_STREAM|SEAM_SOCKET",
+        2
+      ],
+      [
+        "secrets",
+        "action==9 or action==10",
+        1
+      ],
+      [
+        "listen",
+        "b\"exactListen: maxConnections is 1 to 64\"",
+        1
+      ],
+      [
+        "request_preload",
+        "if end==SEAM_NONE: return 5",
+        1
+      ],
+      [
+        "canvas",
+        "if named: dst[0]=6",
+        1
+      ],
+      [
+        "store/socket",
+        "b\" exceeds 256 operations\"",
+        1
+      ],
+      [
+        "store/presence",
+        "if mode==3 and",
+        1
+      ],
+      [
+        "encoding",
+        "return seam_fetch_number(bits:,mode: 2,at: 0,edit dst:)",
+        1
+      ],
+      [
+        "request",
+        "if tag==2: limit=65536",
+        2
+      ],
+      [
+        "auth",
+        "if not present: return SEAM_NONE",
+        1
+      ],
+      [
+        "fetch_template_native",
+        "if index==JV_END: return absent",
+        1
       ]
     ]
   }

@@ -1,6 +1,6 @@
 file	line	was	became	reason
 request_socket_native.lsrk	11	0	1	Both arms assign n from gr_put before the first read. The initializer has no effect.
-request_socket_native.lsrk	14	n>dst.len	n>=dst.len	Only equality differs. At equality the remaining space is zero and the quoted name always contains at least the opening and closing quote. Both versions refuse. A separate exact-fit case kills >= on the second comparison.
+request_socket_native.lsrk	14	>	>=	This is the comparison of n and dst.len. Only equality differs. At equality the remaining space is zero and the quoted name always contains at least the opening and closing quote. Both versions refuse. A separate exact-fit case kills >= on the second comparison.
 canvas.lsrk	20	<	<=	This branch handles only renderer failures. Every nonzero diagnostic contains at least one text byte after its tag. At destination length 14 the second comparison already rejects the nonempty message.
 canvas.lsrk	56	false	true	Every frame cause is a fixed ASCII identifier. JS quoting only adds escapes for U+2028 and U+2029 here. The separate surface string test exercises that distinction.
 canvas.lsrk	96	>	>=	This is the comparison of p with dst.len. Equality makes dst.len-p zero and the following check rejects any space below five. The other comparison on this line was killed.
