@@ -32,3 +32,9 @@ builder edit. See repro/route_path.lsrk. Keep the existing ClLowerer.b
 and ClLowerer.types handles tied to one generation. No shared layout
 request. The tab projection holds one parent index per occurrence in
 preorder. The group now owns linked-list construction and link selection.
+
+The match visitor now iterates K's ordered region schedule. Supply
+entry's scope push and restoration, typed occurrence lookup, and a
+single builder for each region and its arm sites. Variant declaration
+order and counts travel with the checked scope. See repro/match_scope.lsrk.
+The pair ClMatchSubject and ClArmBindingSource comes from types.lsrk.

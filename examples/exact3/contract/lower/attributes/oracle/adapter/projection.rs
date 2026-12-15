@@ -151,3 +151,43 @@ pub fn tab_input(children: &[Node]) -> (Vec<u32>, Stream, Vec<&Expr>) {
     }
     (tree, fields, values)
 }
+
+// Serialize syntax edges without deciding which names shadow the query.
+pub fn read_input(nodes: &[Node]) -> Stream {
+    enum Event<'a> {
+        Node(&'a Node),
+        Expr(&'a Expr),
+        Binder(&'a str),
+        Close,
+    }
+    let mut stack: Vec<_> = nodes.iter().rev().map(Event::Node).collect();
+    let mut stream = Stream::new();
+    let span = Span::default();
+    while let Some(event) = stack.pop() {
+        let base = stack.len();
+        match event {
+            Event::Node(n) => {
+                stack.extend(n.exprs().map(Event::Expr));
+                for (sub, binds) in n.scoped_child_lists() {
+                    stack.extend(binds.iter().map(Event::Binder));
+                    stack.extend(sub.iter().map(Event::Node));
+                    stack.extend(binds.iter().map(|_| Event::Close));
+                }
+            }
+            Event::Expr(e) => {
+                if let Expr::Ident(id, _) = e {
+                    stream.push(id, &Expr::Str(String::new(), span));
+                }
+                for (sub, binds) in e.scoped_operands() {
+                    stack.extend(binds.iter().map(Event::Binder));
+                    stack.push(Event::Expr(sub));
+                    stack.extend(binds.iter().map(|_| Event::Close));
+                }
+            }
+            Event::Binder(name) => stream.push(name, &Expr::Bool(false, span)),
+            Event::Close => stream.push("", &Expr::Ident(String::new(), span)),
+        }
+        stack[base..].reverse();
+    }
+    stream
+}

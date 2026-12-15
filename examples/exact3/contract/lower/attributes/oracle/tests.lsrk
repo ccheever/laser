@@ -376,3 +376,42 @@ fn cl_attributes_tabs(rows,a: Slice[u8],tabbed: bool,want: Slice[u8]) -> bool:
   for i in 0..<want.len/4:
     if selected[i]!=want.read_u32_le(i*4): return false
   return true
+
+fn cl_attributes_resolution(kind: u32,variant,names,expected: Slice[u8]) -> bool:
+  var counts: FixedArray[u32,1]=fixed_new()
+  var rows: FixedArray[u32,12]=fixed_new()
+  let n=cl_attributes_bindings(kind:,index:7,variant:,names:,shapes:b"",counts:counts.as_slice().take(0),edit result:rows.as_mut_slice())
+  if n!=expected.len/16: return false
+  for i in 0..<n*4:
+    if rows[i]!=expected.read_u32_le(i*4): return false
+  return true
+
+fn cl_attributes_chain(arms: u32,expected: Slice[u8]) -> bool:
+  var rows: FixedArray[u32,48]=fixed_new()
+  let n=cl_match_view(arms:,order:19,edit rows:rows.as_mut_slice())
+  if n!=expected.len/16: return false
+  for i in 0..<n:
+    let p=i*5
+    var parent=CL_NONE
+    if rows[p+3]>0: parent=rows[p+3]*2-1
+    if expected.read_u32_le(i*16)!=parent or expected.read_u32_le(i*16+4)!=rows[p+4]: return false
+    if expected.read_u32_le(i*16+8)!=rows[p+1] or expected.read_u32_le(i*16+12)!=rows[p+2]: return false
+  return true
+
+fn cl_attributes_read_case(events,name: Slice[u8],n: u32) -> bool:
+  var flags: FixedArray[u8,64]=fixed_new()
+  var ends: FixedArray[u32,64]=fixed_new()
+  return cl_attributes_reads(events:,name:,edit reads:flags.as_mut_slice(),edit ends:ends.as_mut_slice())==n
+
+pub fn test_cl_attributes_enum_operands() -> bool:
+  var rows: FixedArray[u32,12]=fixed_new()
+  var counts: FixedArray[u32,2]=fixed_new()
+  let shapes=b"\x00\x01\x00\x00\x00\x00\x00\x00\x00A\x00\x01\x00\x00\x00\x00\x00\x00\x00B"
+  let names=b"\x00\x01\x00\x00\x00\x00\x00\x00\x00_\x00\x01\x00\x00\x00\x00\x00\x00\x00b"
+  counts[0]=65533
+  counts[1]=2
+  if cl_attributes_bindings(kind:2,index:0,variant:b"B",names:,shapes:,counts:counts.as_slice(),edit result:rows.as_mut_slice())!=1: return false
+  if rows[0]!=1 or rows[1]!=4 or rows[2]!=65535 or rows[3]!=1: return false
+  counts[0]+=1
+  if cl_attributes_bindings(kind:2,index:0,variant:b"B",names:,shapes:,counts:counts.as_slice(),edit result:rows.as_mut_slice())!=CL_NONE-1: return false
+  return rows[0]==1 and rows[1]==65536

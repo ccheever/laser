@@ -106,6 +106,9 @@ if mode==['replay']: sys.exit(0)
 verify=run('verify',laser,'verify','attributes.lsrk','--lean',rung=1)
 approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
 faults=[
+    ('rows[p+4]=order','rows[p+4]=0','chain'),
+    ('result[start+1]=source.tag','result[start+1]=2','resolution'),
+    ('reads[n]=kind','reads[n]=0','reads'),
     ('rows[used]=rows[i]','rows[used]=rows[0]','queries'),
     ('part:b"="','part:b"!"','redirect'),
     ('fallback:320','fallback:321','settings'),

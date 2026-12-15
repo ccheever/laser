@@ -76,10 +76,16 @@ def install(lower):
     code=path.read_text()
     code=code[:code.index("    if let Some(o) = outcome {")]+(here/"subject.rs").read_text()+code[code.index("/// Emit bytecode leaving"):]
     code=code[:code.index("    match pattern {")]+(here/"pattern_call.rs").read_text()+"\n"+code[code.index("/// Descriptor of one payload"):]
+    start=code.index('    let MatchPattern::Variant {',code.index('pub(crate) fn resolve_arm_bindings'))
+    code=code[:start]+(here/'bindings.rs').read_text()+'\n'+code[code.index('/// Emit bytecode leaving',start):]
+    code=code[:code.index('        if arms.len() == 1 {')]+(here/'chain.rs').read_text()+'\n'+code[code.index('    /// One `When` region'):]
     code=code[:code.index("    match source {")]+(here/"binding_call.rs").read_text()+"\n"+code[code.index("impl Lowerer"): ]
     code=code.replace('use crate::{err, expr','use crate::{expr')
+    code=code[:code.index("/// Count unshadowed reads")]+(here/"reads.rs").read_text()
     path.write_text(code+"\n"+(here/"pattern_adapter.rs").read_text())
 def probes(lower):
+    with (lower/'match_view.rs').open('a') as f:
+        f.write('\n#[cfg(test)] pub(crate) fn attribute_reads(nodes:&[Node],name:&str)->usize{count_ident_reads_in_nodes(nodes,name)}\n')
     with (lower/'routes.rs').open('a') as f:
         f.write('''
 #[cfg(test)]

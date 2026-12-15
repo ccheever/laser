@@ -555,6 +555,7 @@ fn live() {
 }
 pub(crate) fn observe(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
     registered(l);
+    match_frames(l,scope);
     bytecode(l, scope);
     subjects(l, scope);
     transfer(l, scope);

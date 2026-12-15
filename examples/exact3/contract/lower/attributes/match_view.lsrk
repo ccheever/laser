@@ -1,3 +1,5 @@
+from "types.lsrk" import ClMatchSubject, ClArmBindingSource
+
 // An inherited frame stream is flattened outermost first. Preserve the
 // last occurrence of each applicable name and publish in reverse order.
 fn cl_attributes_style_bit(name: Slice[u8]) -> u32:
@@ -86,6 +88,7 @@ pub fn cl_resolve_arm_bindings(kind: ClMatchSubject,variant,name: Slice[u8],ordi
 // the condition arm (absent for constant true), true arm, final else arm
 // or absent, enclosing else depth and order. The visitor holds the
 // shared derive through the final child.
+@export_abi
 pub fn cl_match_view(arms,order: u32,edit rows: Slice[u32]) -> u32:
   facets fuel
   if arms==0: return 0
@@ -190,3 +193,79 @@ pub fn cl_attributes_subject(outcome,reference,inferred: u32,optional: bool,name
   reply[0]=k.tag
   reply[1]=sc_flag(on:k.tag==1 and optional,mask:1)
   return 0
+
+// One type-shape row per variant. The declaration order supplies the
+// flattened field base. Only the selected variant contributes bindings.
+// Result rows hold name ordinal, source tag, operand and variant ordinal.
+@export_abi
+pub fn cl_attributes_bindings(kind,index: u32,variant,names,shapes: Slice[u8],counts: Slice[u32],edit result: Slice[u32]) -> u32:
+  facets fuel
+  if kind>3 or not cl_text(variant) or not cl_tags_valid(names) or not cl_tags_valid(shapes): return CL_NONE
+  var offset: u32=1
+  var fields: u32=0
+  var chosen=CL_NONE
+  var p: u32=0
+  for i in 0..<counts.len:
+    if p>=shapes.len: return CL_NONE
+    if chosen==CL_NONE:
+      if cl_tags_named(a:shapes,p:,name:variant):
+        chosen=i
+        fields=counts[i]
+      else:
+        if counts[i]>CL_NONE-offset: return CL_NONE
+        offset+=counts[i]
+    p=cl_tags_after(a:shapes,p:)
+  if p!=shapes.len: return CL_NONE
+  let subject=ClMatchSubject(tag:kind,payload:index)
+  var ordinal: u32=0
+  var emitted: u32=0
+  p=0
+  while p<names.len:
+    let name=names.take(cl_tags_start(a:names,p:)).tail(p+9)
+    let source=cl_resolve_arm_bindings(kind:subject,variant:,name:,ordinal:,fields:,offset:,index:)
+    if source.tag==CL_NONE-1:
+      if result.len<2 or ordinal>CL_NONE-offset: return CL_NONE
+      result[0]=ordinal
+      result[1]=offset+ordinal
+      return CL_NONE-1
+    if source.tag!=CL_NONE:
+      if emitted>=result.len/4: return CL_NONE
+      let start=emitted*4
+      result[start]=ordinal
+      result[start+1]=source.tag
+      result[start+2]=source.payload
+      result[start+3]=chosen
+      emitted+=1
+    ordinal+=1
+    p=cl_tags_after(a:names,p:)
+  return emitted
+
+// Events are a projection of scoped operands and child lists. A binder
+// opens a scope, an identifier is a leaf, and an opaque event closes a
+// scope. Pending ends hold stack links until their closing event arrives.
+@export_abi
+pub fn cl_attributes_reads(events,name: Slice[u8],edit reads: Slice[u8],edit ends: Slice[u32]) -> u32:
+  facets fuel
+  if not cl_tags_valid(events) or not cl_text(name): return CL_NONE
+  var p: u32=0
+  var n: u32=0
+  var top=CL_NONE
+  while p<events.len:
+    let kind=events[p]
+    if kind==0:
+      if top==CL_NONE: return CL_NONE
+      let previous=ends[top]
+      ends[top]=n
+      top=previous
+    else:
+      if n>=reads.len or n>=ends.len or kind>2: return CL_NONE
+      reads[n]=0
+      if cl_tags_named(a:events,p:,name:): reads[n]=kind
+      if kind==2:
+        ends[n]=top
+        top=n
+      else: ends[n]=n+1
+      n+=1
+    p=cl_tags_after(a:events,p:)
+  if top!=CL_NONE: return CL_NONE
+  return cl_lower_let_node(reads:reads.take(n),ends:ends.take(n))
