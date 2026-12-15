@@ -775,10 +775,14 @@ Action 1 publishes one four-word record per selected name in input
 order. It contains byte offset, byte length, zero-based declaration
 index and private form offset. Action 2 publishes the diagnostic ID,
 NUL and detail. The low word counts records or bytes respectively.
-The plan doubles as sorting scratch for quoted names in errors.
-Reserve at least four words per token and one word per visible key
-and discard the plan on any error. The maximum u64 rejects malformed
-descriptors or insufficient space.
+Use cl_styles_atom_workspace with the names and both input byte
+lengths before resolving. The high word counts four words per token
+using the resolver's Unicode whitespace rules. The low word reserves
+diagnostic bytes for both conflicting names, a form value or visible
+key list, and the fixed message text. An unknown name builds a private
+K arena of offsets sorted by the backtick-quoted spellings. Release
+the arena on return. Discard the plan on any error. The maximum u64
+rejects malformed descriptors or insufficient space.
 
 ### Measured atom styles
 

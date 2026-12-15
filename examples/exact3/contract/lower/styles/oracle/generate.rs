@@ -810,6 +810,32 @@ fn compare_paint_batch(rng: &mut Rng) {
     assert_eq!(state[0], 0);
 }
 
+fn compare_atom_workspace(value: &str) {
+    let mut keys = Vec::new();
+    let mut visible = Vec::new();
+    for key in ["雪", "a", "a_", "a\x60", "z", "", "t", value] {
+        keys.extend((key.len() as u32).to_le_bytes());
+        keys.extend(key.as_bytes());
+        keys.extend([1, 0, 0, 0, 0]);
+        visible.push(format!("\x60{key}\x60"));
+    }
+    let size = keys.len() as u32;
+    let capacity = k::cl_styles_atom_workspace(value.as_bytes(), size, 0).unwrap();
+    assert_eq!(capacity >> 32, 4 * value.split_whitespace().count() as u64);
+    assert_eq!(capacity as usize & 0xffff_ffff, value.len() + keys.len() + 256);
+    let unknown = "missing";
+    let bound = k::cl_styles_atom_workspace(unknown.as_bytes(), size, 0).unwrap();
+    let mut plan = vec![0; (bound >> 32) as usize];
+    let mut message = vec![0; bound as u32 as usize];
+    let result = k::cl_styles_atom_scoped(
+        unknown.as_bytes(), &keys, &[], 0, true, true, &mut plan, &mut message,
+    ).unwrap();
+    visible.sort();
+    let expected = format!("lower-atom-unknown\0no \x60atom missing\x60 is visible here; visible: {}", visible.join(", "));
+    assert_eq!(result, (2 << 32) | expected.len() as u64);
+    assert_eq!(&message[..expected.len()], expected.as_bytes());
+}
+
 fn main() {
     let mut batch_rng = Rng(0x1121_2036);
     let mut row_rng = Rng(0x1121_2035);
@@ -965,6 +991,7 @@ fn main() {
         packed_atoms::compare(&mut pack_rng, &value);
         packed_atoms::paint(&mut paint_rng, &value);
         declarations::compare(&mut decl_rng, &value);
+        compare_atom_workspace(&value);
         compare_paint_batch(&mut batch_rng);
         compare_paint(&mut row_rng, &value);
         let mut bad = value.into_bytes();
@@ -1048,6 +1075,7 @@ fn main() {
                 u32::MAX,
                 "{i} placement {bad:?}"
             );
+            assert_eq!(k::cl_styles_atom_workspace(&keys, 0, 0).unwrap(), u64::MAX);
             json_output::invalid(&keys, &mut bytes);
             invalid += 1;
         }

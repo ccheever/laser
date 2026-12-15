@@ -1150,3 +1150,15 @@ seeds += [
     ('paint_batch','return cl_tags_failure(p: 1, size: state[3])','return cl_tags_failure(p: 1, size: 0)'),
     ('paint_batch','return cl_tags_failure(p: 2, size: state[4])','return cl_tags_failure(p: 2, size: state[3])'),
 ]
+
+seeds += [
+    ('atom_names','if scope_len>visible: visible=scope_len','if scope_len<visible: visible=scope_len'),
+    ('atom_names','let message=as_u64(names.len)+as_u64(visible)+256','let message=as_u64(visible)+256'),
+    ('atom_names','if message>=as_u64(CL_NONE):','if message>as_u64(CL_NONE):'),
+    ('atom_names','if as_u32(token>>32)==p: break','if as_u32(token>>32)!=p: break'),
+    ('atom_names','words+=4\n  return (as_u64(words)<<32)|message','words+=3\n  return (as_u64(words)<<32)|message'),
+    ('atom_names','if cl_atom_before(a: word, b: other): high=mid','if not cl_atom_before(a: word, b: other): high=mid'),
+    ('atom_names','order[at]=previous\n      at-=1','order[at]=p\n      at-=1'),
+    ('atom_names','order[low]=p\n    p+=4+size','order[low]=0\n    p+=4+size'),
+    ('atom_names','p=order.at(i)\n    n=cl_put','p=order.at(0)\n    n=cl_put'),
+]

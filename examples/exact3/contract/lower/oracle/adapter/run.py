@@ -293,7 +293,7 @@ assert checks["decorations"] and {"decoration_paint","decoration_batch","decorat
 checks["atoms"]=suite("atoms","lower_adapter_atom_form_probe",binary=binary)
 assert checks["atoms"] and {"atom_declare","atom_form","atom_scoped","atom_capacity","atom_pack"} <= set(checks["atoms"]["tag_traces"])
 checks["atom_style"]=suite("atom_style","lower_adapter_atom_style_probe",binary=binary)
-assert checks["atom_style"] and {"atom_declare","atom_form","atom_style","atom_capacity","atom_pack","atom_scoped","atom_store","atom_insert","atom_keys","atom_sizes","atom_gather","decor_json_size","decor_json","atom_json_size","atom_json","atom_publish","atom_paint"} <= set(checks["atom_style"]["tag_traces"])
+assert checks["atom_style"] and {"atom_declare","atom_form","atom_style","atom_capacity","atom_pack","atom_workspace","atom_scoped","atom_store","atom_insert","atom_keys","atom_sizes","atom_gather","decor_json_size","decor_json","atom_json_size","atom_json","atom_publish","atom_paint"} <= set(checks["atom_style"]["tag_traces"])
 checks["atom_faces"]=suite("atom_faces","lower_adapter_atom_faces_probe",binary=binary)
 assert checks["atom_faces"] and {"atom_faces","atom_scoped","atom_publish"} <= set(checks["atom_faces"]["tag_traces"])
 checks["states"]=suite("states","lower_adapter_states_probe",binary=binary)

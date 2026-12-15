@@ -121,11 +121,13 @@ fn cl_styles_test_atom_names(names, input: Slice[u8], status: u64, expected: Sli
   var plan: FixedArray[u32,128]=fixed_new()
   var message: FixedArray[u8,512]=fixed_new()
   let length=input.read_u32_le(3)
-  let result=cl_styles_atom_names(names:, data: input.tail(7).take(length), scope: input.tail(7+length), mode: as_u32(input[0]), syntax: input[1]==1, literal: input[2]==1, edit plan: plan.as_mut_slice(), edit message: message.as_mut_slice())
+  let space=cl_styles_atom_workspace(names:, data_len: length, scope_len: input.len-7-length)
+  if (space>>32)>as_u64(plan.len) or as_u32(space)>message.len: return false
+  let result=cl_styles_atom_names(names:, data: input.tail(7).take(length), scope: input.tail(7+length), mode: as_u32(input[0]), syntax: input[1]==1, literal: input[2]==1, edit plan: plan.as_mut_slice().take_mut(as_u32(space>>32)), edit message: message.as_mut_slice().take_mut(as_u32(space)))
   if (result>>32)!=status: return false
   let count=as_u32(result)
   if status==2: return count==expected.len and message.as_slice().eq_at(0,expected)
-  if count>32 or count*12!=expected.len: return false
+  if count>32 or count*4!=as_u32(space>>32) or count*12!=expected.len: return false
   for i in 0..<count:
     for j in 0..<3:
       if plan[i*4+j]!=expected.read_u32_le(12*i+4*j): return false
@@ -365,11 +367,13 @@ fn cl_styles_test_atom_scope(names, input: Slice[u8], status: u64, expected: Sli
   var plan: FixedArray[u32,128]=fixed_new()
   var message: FixedArray[u8,512]=fixed_new()
   let length=input.read_u32_le(3)
-  let result=cl_styles_atom_scoped(names:, data: input.tail(7).take(length), scopes: input.tail(11+length), source: input.read_u32_le(7+length), syntax: input[1]==1, literal: input[2]==1, edit plan: plan.as_mut_slice(), edit message: message.as_mut_slice())
+  let space=cl_styles_atom_workspace(names:, data_len: length, scope_len: input.len-11-length)
+  if (space>>32)>as_u64(plan.len) or as_u32(space)>message.len: return false
+  let result=cl_styles_atom_scoped(names:, data: input.tail(7).take(length), scopes: input.tail(11+length), source: input.read_u32_le(7+length), syntax: input[1]==1, literal: input[2]==1, edit plan: plan.as_mut_slice().take_mut(as_u32(space>>32)), edit message: message.as_mut_slice().take_mut(as_u32(space)))
   if (result>>32)!=status: return false
   let count=as_u32(result)
   if status==2: return count==expected.len and message.as_slice().eq_at(0,expected)
-  if count>32 or count*12!=expected.len: return false
+  if count>32 or count*4!=as_u32(space>>32) or count*12!=expected.len: return false
   for i in 0..<count:
     for j in 0..<3:
       if plan[i*4+j]!=expected.read_u32_le(12*i+4*j): return false
@@ -511,3 +515,18 @@ pub fn test_cl_styles_atom_declare_invalid() -> bool:
   if cl_styles_atom_declare(name: b"x", fields: data, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(1))!=CL_TAGS_BAD: return false
   state[0]=data.len+1
   return cl_styles_atom_declare(name: b"x", fields: data, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())==CL_TAGS_BAD
+
+pub fn test_cl_styles_atom_workspace() -> bool:
+  facets no_gc, fuel
+  if cl_styles_atom_workspace(names: b"\xff", data_len: 0, scope_len: 0)!=CL_TAGS_BAD: return false
+  if cl_styles_atom_workspace(names: b"", data_len: CL_NONE-256, scope_len: 0)!=CL_TAGS_BAD: return false
+  if cl_styles_atom_workspace(names: b"x", data_len: 0, scope_len: CL_NONE-257)!=CL_TAGS_BAD: return false
+  if cl_styles_atom_workspace(names: b"", data_len: CL_NONE-257, scope_len: 0)!=as_u64(CL_NONE-1): return false
+  if cl_styles_atom_workspace(names: b" x \ty ", data_len: 4, scope_len: 8)!=((as_u64(8)<<32)|270): return false
+  if cl_styles_atom_workspace(names: b"\t", data_len: 8, scope_len: 4)!=265: return false
+  var plan: FixedArray[u32,1]=fixed_new()
+  var message: FixedArray[u8,256]=fixed_new()
+  let names=b"\x01\x00\x00\x00z\x01\x00\x00\x00\x00\x01\x00\x00\x00a\x01\x00\x00\x00\x00"
+  let expected=b"lower-atom-unknown\x00no \x60atom x\x60 is visible here; visible: \x60a\x60, \x60z\x60"
+  let result=cl_styles_atom_names(names: b"x", data: names, scope: b"", mode: 0, syntax: true, literal: true, edit plan: plan.as_mut_slice().take_mut(0), edit message: message.as_mut_slice())
+  return result==cl_tags_failure(p: 2, size: expected.len) and message.as_slice().eq_at(0,expected)
