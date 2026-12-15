@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core/src/journal.rs,875,src,partial,1,../types.lsrk reserve.lsrk journal.lsrk scratch.lsrk oracle/reserve_tests.lsrk oracle/journal_tests.lsrk,Admission clocks outcomes typed inverse indices dedup reverse dispatch and reset extents. Session-owned preimages and physical scratch release pending.
 engine/core/src/door.rs,474,src,partial,1,../types.lsrk tickets.lsrk identity.lsrk rollback.lsrk oracle/ticket_tests.lsrk oracle/rollback_tests.lsrk,Issue retirement validation sequence status cells free list and ticket undo. Rust caller holds live state in the overlay.
-engine/core/tests/door_schedules.rs,342,test,untouched,0,,F protocol
-engine/core/tests/door_schedules/subject.rs,392,test,untouched,0,,F protocol
+engine/core/tests/door_schedules.rs,342,test,partial,1,oracle/schedule_tests.lsrk oracle/rollback_tests.lsrk,Fourteen host schedules and one-read scaling plus abort and stale identities. Unpublished layout and trapping observer await session.
+engine/core/tests/door_schedules/subject.rs,392,test,partial,1,oracle/subject_tests.lsrk oracle/schedule_tests.lsrk,Fixture packet binding ledger and proposal observation. Single post and scalar fixtures only.

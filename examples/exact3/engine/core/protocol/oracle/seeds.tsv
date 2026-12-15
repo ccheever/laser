@@ -57,3 +57,14 @@ scratch	watermark: w.previous_scope	watermark: 1
 steps	if start>length	if start<length
 steps	if budget<remaining	if budget>remaining
 steps	if length==0 and capacity>retained	if length==0
+schedules	s.scalar+7	s.scalar+6
+schedules	s.digits*10+seq+1	s.digits*10+seq+2
+schedules	s.revision+=1	s.revision+=2
+schedules	if s.discard and (not stream or s.refuse)	if s.discard and not stream
+schedules	if result==CORE_DOOR_SEQUENCE: r.verdict=13	if false: r.verdict=13
+schedules	return action==released	return true
+schedules	if not core_door_owner(entry.cap.owner_kind): entry.bound=false	if true: entry.bound=false
+schedules	if not core_door_owns(d:, scope: cap.scope_id): r.verdict=6	if false: r.verdict=6
+schedules	if s.discard: packet.bound=false	if false: packet.bound=false
+schedules	r.owner=3	r.owner=2
+schedules	s.refuse=false	s.refuse=true
