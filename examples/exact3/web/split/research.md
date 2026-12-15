@@ -26,8 +26,11 @@ of chunk addressing and map integrity. It removes a redundant routing
 import and an unused display import in scratch. No private replacement
 of a shared Exact3 crate was added. The lead join also needs routing.
 Omitting it in the first combined build left routing_bytes.lsrk unresolved.
-Adding the owning group let the eight-group front end check pass. This is
-a source compatibility check only.
+Adding the owning group resolved it. The [lead recipe](oracle/joined.py)
+verified and built both targets with all eight groups. Each had 5,670
+approved sites and 3,099 residual checks. All 13 split exports survived.
+The lead's embed smoke check ran 189 wasm calls. It tests the combined
+artifact's embed interface. The split tests use the smaller staged graph.
 
 [observed] Rust supplies the plan bytecode and Oxc scope and reference
 facts. In K, sorted name indexes replace binding maps. One graph stores
@@ -136,3 +139,41 @@ publisher before changing either. Reuse validated inputs only with a
 lifetime guarantee from their owner. Compare equivalent optimized Rust and
 the shipping configuration, including allocation costs, before considering
 adoption. The measurement does not justify switching to K.
+
+## Limits of the integrated runs
+
+[observed] All 16 split tests reached K. Two exercise eligibility alone.
+For the separate trace run the harness included web_regions_read and
+the regions owner's data_eligible conversion. The generated safe binding
+records only a completed call and associates it with the Rust test thread.
+The loader is called inside the publication graph. The trace sees calls
+from Rust to K, so it does not count that internal edge separately.
+
+[observed] The first routes run had 84 passes and seven failures. Two
+tried to create files under a missing workspace target directory while
+Cargo used an external target directory. The rerun created the scratch
+directory and both passed. The other five failures remain in the ledger.
+The additional dependent exact-sdui-server passed 40 cases. Its live
+web tests build sites before returning early when Playwright is absent.
+That result supplies no browser execution evidence.
+
+[observed] A preliminary exact-session-web attempt produced six passes
+and 65 failures across its library and conformance suites. The CLI target
+was interrupted after discovery of a literal /tmp path and nested Cargo
+invocation. Some temporary files may have been created there. No completed
+CLI count is claimed. Representative output follows.
+
+```
+error: Cannot find module '$TMPDIR/reference/node_modules/playwright-core'
+path must be shorter than SUN_LEN
+error: test failed, to rerun pass `-p exact-session-web --test cli`
+```
+
+The first web invocation was also stopped during compilation to address
+a hardcoded temporary directory. For the completed run a Node preload
+redirects only the literal /tmp/exact-p2-sh- prefix to scratch. This
+preserves file I/O and leaves the test source and assertions unchanged.
+The two Rust files assigned to this group are checked against the pin
+before use. The full suite still fails. No snapshot or byte ceiling was
+updated. See [evidence.json](evidence.json) for the failures and the
+selected comparisons with unmodified Rust.

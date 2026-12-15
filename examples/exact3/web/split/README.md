@@ -56,7 +56,8 @@ and changes only the copy. Run from this directory.
 
 * `./check.sh` builds native and wasm32 with Lean, replays, regenerates
   the reference in scratch, checks mutations and runs the partial
-  adapter and reference suites. It writes [evidence.json](evidence.json)
+  adapter and reference suites. The lead join verifies all exports
+  for eight groups on both targets. It writes [evidence.json](evidence.json)
   and exits nonzero on the integration failures.
 * `./check.sh k` builds and runs the K checks without a Rust tree.
   `./check.sh verify` adds the native million-case differential, all
@@ -71,6 +72,6 @@ and changes only the copy. Run from this directory.
   in the scratch library to compare paths and bytes directly.
 
 The six production K files contain 938 lines. The harness under oracle
-has 1,105 source lines plus 9 in check.sh. The adapter under oracle/adapter
+has 1,150 source lines plus 9 in check.sh. The adapter under oracle/adapter
 adds 329 lines. These counts exclude vectors, generated bindings and the
 unchanged base snapshot. None of the harness or adapter counts as ported.

@@ -26,7 +26,10 @@ def harvest():
     examples=work/'examples.json'
     publications=work/'publications.json'
     arms=work/'arms.json'
+    for path in [selectors,examples,publications,arms]:
+        path.unlink(missing_ok=True)
     cmd=['cargo','test','--offline','--locked','-p','exact-static-web','--lib','web_split_']
-    subprocess.run(cmd,cwd=tree,env=dict(os.environ,SPLIT_PUBLICATIONS=str(publications),SPLIT_ARMS=str(arms),SPLIT_SELECTORS=str(selectors),SPLIT_EXAMPLES=str(examples)),check=True)
+    with (work/'harvest-result.log').open('w') as out:
+        subprocess.run(cmd,cwd=tree,stdout=out,stderr=subprocess.STDOUT,env=dict(os.environ,SPLIT_PUBLICATIONS=str(publications),SPLIT_ARMS=str(arms),SPLIT_SELECTORS=str(selectors),SPLIT_EXAMPLES=str(examples)),check=True)
     return json.loads(selectors.read_text()),json.loads(examples.read_text())+json.loads(arms.read_text())+json.loads(publications.read_text())
 if __name__=='__main__': harvest()

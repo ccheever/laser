@@ -131,6 +131,8 @@ def main():
     (work/'new.json').write_text(json.dumps(observed))
     report.vectors(ev,observed)
     stage['mutations']=report.audit(run)
+    import joined
+    report.joined(ev,joined.verify(work))
     results=report.integrate.integrated()
     report.attach(ev,results,report.comparison.baseline())
     if ev['failures']: raise SystemExit(1)

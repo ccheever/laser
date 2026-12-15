@@ -14,7 +14,10 @@ def summarize(label,cmd,code):
         rows=re.findall(rx,part,re.M)
         if rows: nums.append(rows[-1])
     def scrub(s):
-        return s.replace(str(work),'$TMPDIR').replace(str(work.parent),'$CARGO_TARGET_DIR').replace(str(Path.home()),'$HOME')
+        s=s.replace(str(work),'$TMPDIR').replace(str(work.parent),'$CARGO_TARGET_DIR')
+        if os.environ.get('LANE_ROOT'):
+            s=s.replace(os.environ['LANE_ROOT'],'$LANE_ROOT')
+        return re.sub(r'\.tmp[A-Za-z0-9]{6}/','.tmpXXXXXX/',s.replace(str(Path.home()),'$HOME'))
     result=dict(command=' '.join(cmd),code=code,suites=len(nums),
         **{k:sum(int(row[i]) for row in nums) for i,k in enumerate(['passed','failed','ignored'])})
     if code:
@@ -30,7 +33,8 @@ def baseline():
     results={}
     for label,opts in [('routes',['-p','exact-web-routes-check']),('scroll',['-p','exact-static-web','--test','delivery-cold-scroll']),
                        ('lib',['-p','exact-static-web','--lib']),
-                       ('fixtures',['-p','exact-static-web','--test','events','--test','authored_data'])]:
+                       ('fixtures',['-p','exact-static-web','--test','events','--test','authored_data']),
+                       ('requests',['-p','exact-static-web','--test','route_requests'])]:
         key='ref-'+label
         cmd=['cargo','test','--offline','--locked','--no-fail-fast',*opts]
         with (work/(key+'.log')).open('w') as out:

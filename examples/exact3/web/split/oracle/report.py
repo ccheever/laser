@@ -1,7 +1,7 @@
 """Collect independent lane stages and keep failing suites in the ledger."""
 from pathlib import Path
 from collections import Counter
-import csv, json, os
+import csv, json, os, re
 import comparison, integrate, prepare, replay
 from prepare import work
 
@@ -31,9 +31,14 @@ def collect_mutations():
         results[p.name]=[[int(r['line']),r['was'],r['became']] for r in rows]
     return results
 
+def joined(ev,record):
+    ev['rung1']['joined']=record
+    ev['rung1']['commands'].append('python3 -B oracle/joined.py')
+    assert record['public_functions']['split']==len(ev['rung2']['bypass_witnesses'])
+
 def attach(ev,results,reference):
     assert {'adapted','scroll','web','dependent','traced','sdui','sites','original-sites'}<=results.keys()
-    assert set(reference)=={'routes','lib','scroll','fixtures'}
+    assert set(reference)=={'routes','lib','scroll','fixtures','requests'}
     ev['rung3']=dict(adopted=False,adapter='partial',suites=results,reference=reference)
     for key,item in results.items():
         if item['code']!=0 or not item['suites'] or not item['passed']:
@@ -45,6 +50,9 @@ def attach(ev,results,reference):
 def vectors(ev,data):
     ev['rung2']['vectors']=dict(Counter(row[0] for row in data['cases']))
     ev['rung2']['vectors']['runtime']=len(Path('oracle/runtime.tsv').read_text().splitlines())
+    tests=re.findall(r'^test (regions::\w+::web_split_\w+) \.\.\. ok$',(work/'harvest-result.log').read_text(),re.M)
+    assert len(tests)==4
+    ev['rung2']['harvest_tests']=sorted(tests)
     ev['rung2']['harvest']='cargo test --offline --locked -p exact-static-web --lib web_split_'
 
 def combine():
@@ -56,6 +64,7 @@ def combine():
     vectors(ev,data)
     ev['rung2']['mutations']=collect_mutations()
     ev['rung2']['mutation_command']='./oracle/audit.sh arms documents library publication runtime selector'
+    joined(ev,json.loads((work/'joined.json').read_text()))
     results=json.loads((work/'integration.json').read_text())
     for key,entry in list(results.items()):
         entry.update(comparison.summarize(key,entry['command'].split(),entry['code']))
@@ -66,6 +75,8 @@ def combine():
         entry.update(comparison.summarize('ref-'+key,entry['command'].split(),entry['code']))
     if 'fixtures' not in ref:
         ref['fixtures']=json.loads((work/'reference-fixtures.json').read_text())
+    if 'requests' not in ref:
+        ref['requests']=json.loads((work/'reference-requests.json').read_text())
     attach(ev,results,ref)
     Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
     return int(bool(ev['failures']))
