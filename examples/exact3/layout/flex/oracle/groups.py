@@ -20,7 +20,9 @@ def source(name):
 
 def test_source(name):
     code=source(name)
-    if name in ("fast","measure"):
+    if name=="layout":
+        code+=Path("core/alignment.lsrk").read_text()+"\n"
+    if name in ("fast","measure","layout"):
         code+="".join(s+"\n" for s in Path("core/distribution.lsrk").read_text().splitlines()
                       if not s.startswith('from "'))
     return code+Path(name,"oracle/replay.lsrk").read_text()

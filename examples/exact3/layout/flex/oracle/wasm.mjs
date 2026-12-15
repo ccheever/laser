@@ -24,6 +24,19 @@ for (const arg of process.argv.slice(2)) {
         words[1] = 3
         assert.equal(instance.exports.laser_fx_sides_contract(start, start+8), 4, 'four-word precondition')
     }
+    if (kind === 'layout' && instance.exports.laser_fx_resume_step) {
+        const e = instance.exports
+        const w = new Uint32Array(memory.buffer,start,192)
+        for (const [n,k] of [[63,16],[64,15],[64,16]]) {
+            w.fill(0)
+            w.set([start+32,n,start+320,k])
+            assert.equal(e.laser_fx_resume_step(255,start,start+8),n===64 && k===16 ? 0 : 4,'resume capacity')
+        }
+        for (const n of [6,7]) {
+            w.set([start+32,n])
+            assert.equal(e.laser_fx_resume_index(start,start+8),n===7 ? 0 : 4,'index capacity')
+        }
+    }
     if (kind === 'measure' && instance.exports.laser_fx_intrinsic_new) {
         const e = instance.exports
         const w = new Uint32Array(memory.buffer,start,512)

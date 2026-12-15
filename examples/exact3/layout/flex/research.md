@@ -584,3 +584,12 @@ dependencies. The shipping measurements for item, admission and intrinsic
 still show large gaps. The prefix kernel wins against shipping and loses
 against the matched control. The core example has a large duplicate-Rust
 shift and cannot establish parity. Keep shipping Rust in all cases.
+
+## Saved columns
+
+[observed] The [resume comparison](layout/research.md) exercises the
+draft, child holds, source order and optional tail shortcut. The full
+graph overflow projection is available through API graph values and
+lifetime. The adapter uses the original API cache and child list.
+The 40-fault rerun rejected all changes after adding cursor endpoints,
+the column writing-mode guard and a logical alignment case.
