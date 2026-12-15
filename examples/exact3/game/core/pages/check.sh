@@ -79,9 +79,9 @@ python3 "$g/oracle/generate.py" > vectors.lsrk
 cat pages.lsrk "$g/oracle/replay.lsrk" "$g/oracle/map_replay.lsrk" "$g/oracle/edges.lsrk" "$g/oracle/order.lsrk" "$g/oracle/boundaries.lsrk" vectors.lsrk > tests.lsrk
 python3 "$g/oracle/audit.py" tests.lsrk | tee -a audit.log
 "$LASER" test tests.lsrk | tee tests.log
-python3 "$g/oracle/mutate.py" "$g" | tee mutations.log
 ( source "$g/oracle/numeric.sh" )
 ( source "$g/oracle/store.sh" )
 ( source "$g/oracle/adapter/check.sh" )
+python3 "$g/oracle/mutate.py" "$g" | tee mutations.log
 python3 "$g/oracle/evidence.py" "$g"
 [[ ! -e integration.failed ]]

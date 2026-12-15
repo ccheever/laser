@@ -7,6 +7,16 @@ directory=''.join(read(name+'.lsrk') for name in ['pool','cursor','index'])
 production=''.join(read('../vendor/game/data/'+f+'.lsrk') for f in ['text','digest'])
 production+=''.join(read(name) for name in read('join').splitlines())
 cases=[
+    ('initializer','t.command=2\n\t\t\tt.poison=0','t.command=2\n\t\t\tt.poison=1','request_order'),
+    ('relocate','if c==14 and present','if c==14 and not present','request_order'),
+    ('select','if not keep:','if keep:','request_order'),
+    ('schema','f.child=2+ordinal','f.child=1+ordinal','wire_order'),
+    ('callback','if op==2 and cached','if op==3 and cached','wire_order'),
+    ('wire','w.previous=1','w.previous=0','wire_order'),
+    ('sparse','if a==b or pos==32','if pos==32','sparse_paths'),
+    ('height','if pos==0: return node','if pos!=0: return node','cross_height'),
+    ('reuse','if page==0:', 'if true:', 'last_guard'),
+    ('cursor','if start:', 'if true:', 'last_guard'),
     ('direction','p[node+4+2*n], slot: 1','p[node+4+2*n], slot: 0','order'),
     ('schedule','if cmp!=3: path[36]','if cmp==1: path[36]','order'),
     ('live','live[index]!=4294967296+generation','live[index]==4294967296+generation','transactions'),
@@ -46,7 +56,7 @@ for name,old,new,test in cases:
     elif test.startswith('map'): body=production+read('oracle/map_replay.lsrk')
     else:
         body={'control':read('policy.lsrk'),'stream_policy':read('stream.lsrk').split('// Numeric game')[0]}.get(test,production)
-        body+=select(read('oracle/edges.lsrk'),test)
+        body+=select(read('oracle/edges.lsrk')+read('oracle/boundaries.lsrk'),test)
     assert old in body,(name,old)
     file=Path('seed_'+name+'.lsrk')
     file.write_text(body.replace(old,new)+select(vectors,test))

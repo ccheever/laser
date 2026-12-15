@@ -10,7 +10,11 @@ import hashlib
 group = Path(sys.argv[1])
 def pin(name):
     path = Path(os.environ.get("KPORT", ".")) / (name+"-pin")
-    return path.read_text().strip() if path.exists() else os.environ[name.upper()+"_PIN"]
+    if path.exists():
+        return path.read_text().strip()
+    if name == "compiler":
+        return os.environ.get("K_PIN") or os.environ.get("LASER_PIN") or os.environ["COMPILER_PIN"]
+    return os.environ["EXACT3_PIN"]
 
 def lean(target):
     x = json.loads(Path(target+'.json').read_text())
@@ -19,7 +23,7 @@ def lean(target):
     return dict(approved=approved, residual=x["lean_total_sites"]-approved)
 
 a,b = re.search(r'3-arm parity test [^:]+: (\d+)/(\d+) passed',Path("tests.log").read_text()).groups()
-assert int(a)==int(b)==len(re.findall(r"^pub fn test_gc_pages_",Path("tests.lsrk").read_text(),re.M))>=25
+assert int(a)==int(b)==len(re.findall(r"^pub fn test_gc_pages_",Path("tests.lsrk").read_text(),re.M))>=43
 compiler=Path("compiler.log").read_text().strip()
 assert compiler==pin("compiler") and re.fullmatch("[a-f0-9]{40}",compiler)
 rustc=Path("rustc.log").read_text().strip()
@@ -37,11 +41,15 @@ receipt = dict(host=platform.platform(), compiler=compiler, rustc=rustc,
                           mutations=Path("mutations.log").read_text().splitlines(), index_steps=672))
 def results(name):
     s=Path(name+".log").read_text()
-    groups=re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored;",s)
-    assert groups and 'FAILED' not in s
-    return dict(passed=sum(int(p) for p,_ in groups),ignored=sum(int(i) for _,i in groups))
+    groups=re.findall(r"test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;",s)
+    assert groups, name
+    totals = dict(zip(("passed","failed","ignored"), (sum(map(int, col)) for col in zip(*groups))))
+    if totals["failed"]:
+        totals["failures"] = re.findall(r"^test (\S+) .*FAILED$",s,re.M)
+        totals["errors"] = re.findall(r"^error: .+$",s,re.M)
+    return totals
 
-core=Path("exact-game-core.log").read_text()
+core=Path("debug-exact-game-core.log").read_text()
 names=re.findall(r"^test (paged\w*::\S+).* \.\.\. ok$",Path("cases.log").read_text(),re.M)
 linked=re.findall(r"^test (paged\w*::\S+).* \.\.\. ok$",core,re.M)
 assert len(names)==54 and set(names)<=set(linked)
@@ -49,7 +57,7 @@ reg=re.findall(r"^test paged::registration_tests::(\w+) \.\.\. ok$",core,re.M)
 assert len(reg)==2
 trace=Path('order.bin').read_bytes()
 assert trace.count(255)==101 and len(trace)==101+2*685
-assert len(set(receipt['rung2']['mutations']))==26
+assert len(set(receipt['rung2']['mutations']))==36
 assert all(m.startswith('refused ') for m in receipt['rung2']['mutations'])
 receipt['rung2'].update(comparisons=(len(trace)-101)//2,map_traces=8,wasm=Path('wasm.log').read_text().strip(),
                          oracle_cases=results('cases'),inputs=Path('inputs.txt').read_text().splitlines())
@@ -64,9 +72,18 @@ receipt['rung2']['native_numeric']=Path('numeric.log').read_text().strip()
 assert receipt['rung2']['native_numeric']=='34815 numeric operations and signed boundary round trip matched'
 assert receipt['rung2']['wasm']=='672 wasm32 edits matched'
 packages=['exact-game-core','exact-game-physics-kinematic']
-receipt['rung3']=dict(commands=['python3 oracle/adapter/overlay.py WORK']+['cargo test --offline --locked -p '+p for p in packages],
-                      packages={p:results(p) for p in packages},paged_tests=names+['paged::registration_tests::'+n for n in reg],
-                      scope="Index and stream through K. Map policy and registration through K. Generic Data, PagedVec and external callbacks remain Rust.")
+commands=['python3 oracle/adapter/overlay.py WORK']
+profiles={}
+for profile in ['debug','release']:
+    profiles[profile]={}
+    for package in packages:
+        commands.append('cargo test --offline --locked -p '+package+' --no-fail-fast'+(' --release' if profile=='release' else ''))
+        profiles[profile][package]=results(profile+'-'+package)
+receipt['rung3']=dict(commands=commands,profiles=profiles,
+                      full_check_passed=not Path('integration.failed').exists(),
+                      paged_tests=sorted(linked),
+                      scope="K supplies the directory, streams, typed edit and serialization requests, schema fields, validation, and row comparison. Rust lends typed storage, executes user effects and renders unsupported shapes.")
+assert len(set(linked))==56
 with (group / 'coverage.csv').open() as stream:
     ledger=list(csv.DictReader(stream))
 assert len(ledger)==len({r['rust_path'] for r in ledger})==13

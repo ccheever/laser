@@ -367,6 +367,11 @@ pub fn test_gc_pages_cross_height() -> bool:
 		let _=gc_paged_map_insert(edit p: p.as_mut_slice(), m: a, key: as_u64(i), value: i)
 	let b=gc_pages_fork(edit p: p.as_mut_slice(), m: a)
 	let _=gc_paged_map_insert(edit p: p.as_mut_slice(), m: a, key: 32, value: 0)
+	let old_leaf=as_u32(p[as_u32(b.rows)+3])
+	if gc_pages_child(p: p.as_slice(), node: old_leaf, height: 1, pos: 0)!=old_leaf: return false
+	if gc_pages_child(p: p.as_slice(), node: old_leaf, height: 1, pos: 1)!=0: return false
+	let grown=gc_paged_map_changes(p: p.as_slice(), now: a, was: b, edit keys: keys.as_mut_slice(), max_keys: 4)
+	if grown.probes!=33 or grown.count!=1 or keys[0]!=32: return false
 	let _=gc_paged_map_update(edit p: p.as_mut_slice(), m: a, key: 0, value: 2)
 	let fwd=gc_paged_map_changes(p: p.as_slice(), now: a, was: b, edit keys: keys.as_mut_slice(), max_keys: 4)
 	if fwd.count!=2 or keys[0]!=0 or keys[1]!=32: return false
@@ -385,3 +390,29 @@ pub fn test_gc_pages_poisoned_commit() -> bool:
 	p[as_u32(h)+4]=1
 	if gc_pages_commit_status(edit p: p.as_mut_slice(), h:, path: path.as_slice())!=3: return false
 	return gc_pages_release(edit p: p.as_mut_slice(), h:)
+
+// Only one spare page remains. Detach it on the first guard and
+// consume a second valid hint without requesting another reservation.
+pub fn test_gc_pages_last_guard() -> bool:
+	var p: FixedArray[u64, 724]=fixed_new()
+	let m=gc_pages_create(edit p: p.as_mut_slice(), set_only: false)
+	let _=gc_paged_map_insert(edit p: p.as_mut_slice(), m:, key: 7, value: 2)
+	let _=gc_paged_map_insert(edit p: p.as_mut_slice(), m:, key: 9, value: 3)
+	let held=gc_pages_fork(edit p: p.as_mut_slice(), m:)
+	var edits: FixedArray[u64, 6]=fixed_new()
+	edits[0]=7
+	edits[1]=50
+	edits[3]=9
+	edits[4]=90
+	edits[5]=1
+	if gc_pages_hints(edit p: p.as_mut_slice().take_mut(508), m:, edits: edits.as_slice())!=2: return false
+	var path: FixedArray[u32, 40]=fixed_new()
+	let one=gc_pages_probe(p: p.as_slice(), m:, edit path: path.as_mut_slice(), start: true, key: 7)
+	let two=gc_pages_probe(p: p.as_slice(), m:, edit path: path.as_mut_slice(), start: false, key: 9)
+	if one.visits!=1 or two.visits!=0 or one.key!=50 or two.key!=90: return false
+	if gc_paged_map_get(p: p.as_slice(), m: held, key: 9).slot!=3: return false
+	p[as_u32(m.index)+2]=4294967295
+	if gc_pages_hints(edit p: p.as_mut_slice(), m:, edits: edits.as_slice())!=2: return false
+	p[as_u32(m.index)+2]=2
+	if not gc_pages_drop(edit p: p.as_mut_slice(), m: held): return false
+	return gc_pages_drop(edit p: p.as_mut_slice(), m:)

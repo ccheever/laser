@@ -150,3 +150,52 @@ loan left seven pages for an eight-page reservation after detaching a
 row path. The test had ignored the resulting refusal. It now checks the
 remove status with a 24-page loan. The repeat passed 42 of 42 checks.
 The short-loan checks remain separate.
+
+## Typed edits and adapter
+
+The scratch overlay replaces the entire Rust map, index and stream
+modules. A typed edit starts at gc_pages_begin. Each request installs
+K's poison bit before a callback. Only a successful reply can advance
+the edit. A missed upsert clears poison for the initializer. A hinted
+insert leaves it set for the enclosing batch. A removal that swaps a
+tail requests redirection only after the typed store supplies the moved
+key. The selection machine separates predicate calls from removals.
+The wire machine checks ordering before requesting a value. K supplies
+record field ids, tags and children. Rust binds those children to the
+actual user types. Tests check the commands and refusals as well as the
+public results. The driver still owns the concrete generic containers,
+the user methods and their panic transport. This remains a partial map.
+
+The two store-only projections now run inside the scratch integration
+as well as in isolation. The disposable dependency calls K for row
+comparison and selection of the first difference, absence and supported
+fraction text. The dependency still visits the actual physical rows,
+supplies canonical bytes and renders other shapes. The available store
+directory and cursor helpers lack retained typed pages and this visit
+operation. The local scalar specialization remains separate. There is
+no change to the reference dependency.
+
+## Rerun on macOS
+
+The system Bash lacks mapfile. The scripts now collect manifest rows
+with read. lld 21 could not parse the arm64e.x1 targets in the SDK 27
+TAPI stubs. The check discovers an installed SDK 26 through pkgutil
+when the host has no SDKROOT. The first offline build lacked naga
+31.0.1. One locked Cargo fetch supplied the missing packages and the
+rest of the runs used offline locked builds.
+
+The earlier Linux samples are in [linux.csv](oracle/linux.csv). The
+[Mac samples](bench.csv) use the same 65,536-key workload and report
+peak resident bytes from the system time command converted to KiB.
+First-run medians were 5.96 ms for Rust and 43.83 ms for K. The paired
+ratios ranged from 0.71 to 14.13, with a median of 6.17. The second
+runs had medians of 4.44 ms and 34.12 ms. Median peak process memory
+was 3,888 KiB and 4,688 KiB. The shared machine gave particularly noisy
+results. K lost six first runs. No comparison establishes parity.
+
+The unmodified development suite failed its registration check because
+Bun 1.4.2 is older than its minimum of 1.4.5. The unmodified release
+suite failed the Hot column copy audit. Running the same unmodified
+cow_paging_020.rs directly with the original optimized Rust library
+reproduced the zero against sixteen assertion at line 101. Reproduce
+with `bash oracle/reference.sh`. Keep both failures in the receipt.

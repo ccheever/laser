@@ -6,10 +6,15 @@ export PROJECTION_ABI="$w/projection/projection.rs"
 export PAGES_ABI="$w/abi/pages.rs" RUSTFLAGS="-Lnative=$w"
 python3 "$g/oracle/adapter/overlay.py" "$w"
 cd "$w/integrated/game"
-for package in exact-game-core exact-game-physics-kinematic; do
-    cargo test --offline --locked -p "$package" > "$w/$package.log" 2>&1 || {
-        tail -65 "$w/$package.log"
-        exit 1
-    }
-    grep '^test result:' "$w/$package.log"
+for profile in debug release; do
+    flags=(--no-fail-fast)
+    if [[ $profile == release ]]; then flags+=(--release); fi
+    for package in exact-game-core exact-game-physics-kinematic; do
+        log="$w/$profile-$package.log"
+        if ! cargo test --offline --locked -p "$package" "${flags[@]}" > "$log" 2>&1; then
+            tail -45 "$log"
+            touch "$w/integration.failed"
+        fi
+        grep '^test result:' "$log" || true
+    done
 done
