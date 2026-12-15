@@ -337,3 +337,27 @@ pub fn test_ls_callback_text() -> bool:
 	if not ls_check_callback_text(tag: 6, quoted: b"", value: 0, want: b"OAuth expected_state nonce must not be empty"): return false
 	if not ls_check_callback_text(tag: 7, quoted: b"", value: 0, want: b"timed out waiting for OAuth callback"): return false
 	return ls_check_callback_text(tag: 8, quoted: b"", value: 65535, want: b"exact-local-server-65535")
+
+pub fn test_ls_packet() -> bool:
+	facets fuel
+	var words: FixedArray[u64,6]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	if ls_packet(tag: 0, number: 1, host: b"", path: b"", nonce: b"", edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	if ls_packet(tag: 4, number: 1, host: b"", path: b"", nonce: b"", edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	if not ls_packet(tag: 1, number: 42, host: b"::1", path: b"/", nonce: b"n", edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	if words[0]!=1 or words[1]!=42 or words[2]!=0 or words[3]!=3 or words[4]!=3 or words[5]!=3: return false
+	if not ls_packet(tag: 2, number: 17, host: b"x", path: b"/", nonce: b"n", edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	if words[0]!=2 or words[1]!=0 or words[2]!=17 or words[3]!=0 or words[4]!=0 or words[5]!=0: return false
+	if not ls_packet(tag: 3, number: 42, host: b"localhost", path: b"/cb", nonce: b"abcd", edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	if ls_packet(tag: 3, number: 42, host: b"localhost", path: b"/cb", nonce: b"abcde", edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	if words[0]!=3 or words[1]!=0 or words[2]!=0 or words[3]!=9 or words[4]!=12 or words[5]!=16: return false
+	if not dst.as_slice().eq_at(0,b"localhost/cbabcd"): return false
+	if ls_closed(tcp: false, oauth: false) or not ls_closed(tcp: true, oauth: true): return false
+	if not ls_closed(tcp: true, oauth: false) or not ls_closed(tcp: false, oauth: true): return false
+	if ls_field(tag: 3, reply: false, index: 0, edit key: dst.as_mut_slice())!=260 or not dst.as_slice().eq_at(0,b"host"): return false
+	if ls_field(tag: 1, reply: false, index: 1, edit key: dst.as_mut_slice())!=516 or not dst.as_slice().eq_at(0,b"port"): return false
+	if ls_field(tag: 1, reply: false, index: 2, edit key: dst.as_mut_slice())!=0: return false
+	if ls_field(tag: 2, reply: false, index: 0, edit key: dst.as_mut_slice())!=778 or not dst.as_slice().eq_at(0,b"listenerId"): return false
+	if ls_field(tag: 2, reply: false, index: 1, edit key: dst.as_mut_slice())!=0: return false
+	if ls_field(tag: 3, reply: true, index: 0, edit key: dst.as_mut_slice())!=778 or not dst.as_slice().eq_at(0,b"listenerId"): return false
+	return ls_field(tag: 1, reply: true, index: 1, edit key: dst.as_mut_slice())==1031 and dst.as_slice().eq_at(0,b"address")
