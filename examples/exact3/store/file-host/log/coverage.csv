@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-store/file-host/src/native/explore_tests.rs,469,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/src/native/explore_tests/format_tests.rs,1051,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/src/native/explore_tests/masks_tests.rs,284,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/src/native/explore_tests/readers_tests.rs,911,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/src/native/explore_tests/readers_tests/cells_tests.rs,206,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/src/native/explore_tests/readers_tests/hourly_tests.rs,295,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/src/native/explore_tests/readers_tests/judge_tests.rs,730,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/src/native/explore_tests/readers_tests/window_tests.rs,301,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/src/native/first_append_tests.rs,312,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/src/native/laws_tests.rs,319,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/src/native/log.rs,364,src,partial,2,log.lsrk,"K reads segment identity fields, tracks growth and floor reservation, decides which records to keep, and orders close barriers. Rust retains web stream encoding and replay, image and repair storage, host effects and payloads."
+store/file-host/src/native/explore_tests.rs,469,test,untouched,0,,"Full replay unproven. Some cases exercise only readers or image models, or require explicit ignored and hourly tests."
+store/file-host/src/native/explore_tests/format_tests.rs,1051,test,untouched,0,,"Full replay unproven. Some cases exercise only readers or image models, or require explicit ignored and hourly tests."
+store/file-host/src/native/explore_tests/masks_tests.rs,284,test,untouched,0,,"Full replay unproven. Some cases exercise only readers or image models, or require explicit ignored and hourly tests."
+store/file-host/src/native/explore_tests/readers_tests.rs,911,test,untouched,0,,"Full replay unproven. Some cases exercise only readers or image models, or require explicit ignored and hourly tests."
+store/file-host/src/native/explore_tests/readers_tests/cells_tests.rs,206,test,untouched,0,,"Full replay unproven. Some cases exercise only readers or image models, or require explicit ignored and hourly tests."
+store/file-host/src/native/explore_tests/readers_tests/hourly_tests.rs,295,test,untouched,0,,"Full replay unproven. Some cases exercise only readers or image models, or require explicit ignored and hourly tests."
+store/file-host/src/native/explore_tests/readers_tests/judge_tests.rs,730,test,replayed,3,log.lsrk,All 2 Rust test cases reached K in the integrated log run. The remaining native and web code stays in Rust.
+store/file-host/src/native/explore_tests/readers_tests/window_tests.rs,301,test,untouched,0,,"Full replay unproven. Some cases exercise only readers or image models, or require explicit ignored and hourly tests."
+store/file-host/src/native/first_append_tests.rs,312,test,replayed,3,log.lsrk,All 2 Rust test cases reached K in the integrated log run. The remaining native and web code stays in Rust.
+store/file-host/src/native/laws_tests.rs,319,test,replayed,3,log.lsrk,All 5 Rust test cases reached K in the integrated log run. The remaining native and web code stays in Rust.
+store/file-host/src/native/log.rs,364,src,partial,3,log.lsrk,"K reads segment identity fields, tracks growth and floor reservation, decides which records to keep, and orders close barriers. Rust retains web stream encoding and replay, image and repair storage, host effects and payloads."

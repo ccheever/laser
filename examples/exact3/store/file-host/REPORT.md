@@ -6,10 +6,10 @@ Rust cases that have no evidence for every input remain uncredited.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 88 | 41,837 |
+| 0 | 85 | 40,476 |
 | 1 | 0 | 0 |
-| 2 | 2 | 901 |
-| 3 | 20 | 7,714 |
+| 2 | 1 | 537 |
+| 3 | 24 | 9,439 |
 | 4 | 0 | 0 |
 | Total | 110 | 50,452 |
 
@@ -114,7 +114,8 @@ into the resulting operation traces.
 Rust retains web Group encoding and replay, image allocation and copy,
 repair vectors, file and stream identity, floor payloads and the
 remaining methods. The combined build checks K declarations. The
-integrated group uses the Rust web stream.## Segments
+integrated group uses the Rust web stream.
+## Segments
 
 K rejects invalid physical extents and end bounds before the file read.
 It compares the number of discovered segments against the root's named
