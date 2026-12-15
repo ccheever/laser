@@ -241,6 +241,20 @@ pub fn test_cl_locales_strings_edges() -> bool:
   if cl_declare_strings(present: true, base: b"en", tags: b"en", ends: e.as_slice(), locale: false, format: 0, sets_locale: false, resources: b"\x09\x00\x00\x00\x00\x00\x00\x00\x03exactTime", edit order: rows.as_mut_slice())!=0: return false
   if cl_declare_strings(present: true, base: b"ar", tags: b"en", ends: e.as_slice(), locale: false, format: 0, sets_locale: false, resources: b"", edit order: rows.as_mut_slice())!=CL_NONE: return false
   if cl_declare_strings(present: true, base: b"ar", tags: b"ar", ends: e.as_slice(), locale: false, format: 0, sets_locale: false, resources: b"", edit order: rows.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  // A missing base cannot use a spare half-pair as another table row.
+  var odd: FixedArray[u32,3]=fixed_new()
+  if cl_declare_strings(present: true, base: b"ar", tags: b"en", ends: e.as_slice(), locale: false, format: 0, sets_locale: false, resources: b"", edit order: odd.as_mut_slice())!=CL_NONE: return false
+  if cl_declare_strings(present: true, base: b"ar", tags: b"ar", ends: e.as_slice(), locale: false, format: 0, sets_locale: false, resources: b"", edit order: odd.as_mut_slice())!=3: return false
+  if odd[0]!=0 or odd[1]!=1: return false
+  var pair: FixedArray[u32,2]=fixed_new()
+  var both: FixedArray[u32,4]=fixed_new()
+  pair[0]=2
+  pair[1]=4
+  if cl_declare_strings(present: true, base: b"fr", tags: b"arfr", ends: pair.as_slice(), locale: false, format: 0, sets_locale: false, resources: b"", edit order: both.as_mut_slice())!=3: return false
+  if both[0]!=1 or both[1]!=0 or both[2]!=0 or both[3]!=1: return false
+  if cl_declare_strings(present: true, base: b"fr", tags: b"frfr", ends: pair.as_slice(), locale: false, format: 0, sets_locale: false, resources: b"", edit order: both.as_mut_slice())!=CL_NONE: return false
+  pair[1]=1
+  if cl_declare_strings(present: true, base: b"ar", tags: b"arfr", ends: pair.as_slice(), locale: false, format: 0, sets_locale: false, resources: b"", edit order: both.as_mut_slice())!=CL_NONE: return false
   var d: FixedArray[u8,2]=fixed_new()
   if cl_strings_push_format_locale(state: 3, tags: b"", ends: e.as_slice(), edit data: d.as_mut_slice(), edit offsets: rows.as_mut_slice())!=CL_NONE: return false
   if cl_strings_push_format_locale(state: 0, tags: b"fr", ends: e.as_slice(), edit data: d.as_mut_slice(), edit offsets: rows.as_mut_slice())!=CL_NONE: return false
