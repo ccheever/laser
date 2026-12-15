@@ -937,3 +937,15 @@ when checking the state of a job. The Rust caller supplies the IDs
 and sorts any leftover entries as before. No shared layout or
 transaction format changes. The port of incremental/state.rs stays
 with its assigned writer.
+
+## Isolated checks with 335a4d45
+
+### Graph
+
+Reused the binding and native library from the 3519c39ef5 failure.
+Adding only the debug_sink function from lists/oracle/adapter/private.rs
+to the generated lib.rs made the overlay compile. The unchanged suites
+then passed 115 layout, 22 columns, 68 flex and 65 grid tests, plus
+12 joined publication and reuse cases. All 41 refusal observations
+and 1,048,576 token comparisons matched. This confirms the helper is
+still needed. The checked-in installer remains for the graph writer.
