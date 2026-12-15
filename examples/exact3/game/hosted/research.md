@@ -11,6 +11,14 @@ the entire original hosted source directory before the adapter is installed.
 Generated bindings and build output remain in scratch. The crate excludes
 wasm32 at its root.
 
+The standalone and full runs used a fresh archive of commit
+`af68a25c55e23b21becd44d22763fb16e22d4eb6` on macOS arm64. The first
+run had both Rust tree variables unset. The full run supplied the pinned
+tree explicitly. All 73 crate files retained the same SHA-256 digests and
+modification times through both runs. Only documentation, the recorded
+timings and the resulting evidence changed in the working checkout after
+archiving. Linux x86-64 was unavailable on this machine.
+
 The 236 compact rows break down as follows.
 
 | Rust harness | Rows | Exercise |
@@ -162,7 +170,11 @@ For each fault the harness runs tests whose transitive K declarations
 reach that change. If no test reaches it, the full suite runs. Additional
 fixed mutations must produce an actual three-arm test failure. The
 [evidence](evidence.json) separates the randomized sample from the 24
-directed faults. Neither set exhausts all branches or effect sequences.
+directed faults. Of 280 sampled changes, 277 were refused and three
+preserved behavior. Those three involved the remaining section length,
+the last strictly stale tick and the nonzero length of a printed number.
+No fault timed out. All 24 directed faults failed a named test. Neither
+set exhausts all branches or effect sequences.
 
 Early survivors exposed missing checks for observer costs on a hit,
 maximum lengths in each save section, skipped settings, invalid raw UTF-8,
