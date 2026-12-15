@@ -132,7 +132,7 @@ def stock():
         for f in item.get('filenames',[]):
             if f.endswith((".dylib",".so")): paths.add(str(Path(f).parent))
             if f.endswith('.rlib'): names[item['target']['name']]=f; paths.add(str(Path(f).parent))
-    return ['-Cpanic=abort','-Clto=thin']+['-Ldependency='+p for p in sorted(paths)]+[x for n,f in names.items() if n.startswith('exact_') for x in ['--extern',n+'='+f]]
+    return ['-Cpanic=abort']+['-Ldependency='+p for p in sorted(paths)]+[x for n,f in names.items() if n.startswith('exact_') for x in ['--extern',n+'='+f]]
 import integrate
 if "capture" in sys.argv:
     print(integrate.harvest(d,rust,rel,pkg,run))

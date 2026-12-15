@@ -124,7 +124,7 @@ def stock():
         for f in item.get('filenames',[]):
             if f.endswith((".dylib",".so")): paths.add(str(Path(f).parent))
             if f.endswith('.rlib'): names[item['target']['name']]=f; paths.add(str(Path(f).parent))
-    return ['-Cpanic=abort','-Clto=thin']+['-Ldependency='+p for p in sorted(paths)]+[x for n,f in names.items() if n.startswith('exact_') for x in ['--extern',n+'='+f]]
+    return ['-Cpanic=abort']+['-Ldependency='+p for p in sorted(paths)]+[x for n,f in names.items() if n.startswith('exact_') for x in ['--extern',n+'='+f]]
 import integrate
 if 'cost' in sys.argv:
     print(integrate.cost_inputs(d,rust,rel,pkg,run))
@@ -204,5 +204,6 @@ for name in ('http_decoder_size','k_http_decoder_size'):
 evidence['examples']=len(examples)
 evidence['cost_comparisons']=integrate.cost_inputs(d,rust,rel,pkg,run)
 evidence['zero_credit']=integrate.zero_credit(d,rust,rel,pkg,run)
+evidence['stock']=integrate.compare_stock(d,rust,run,evidence['rung3'])
 (d/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 assert all(r.get('passed') and not r['failed'] and not r['errors'] for r in evidence['rung3'].values())

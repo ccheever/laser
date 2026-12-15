@@ -127,7 +127,7 @@ def stock():
         for f in item.get('filenames',[]):
             if f.endswith((".dylib",".so")): paths.add(str(Path(f).parent))
             if f.endswith('.rlib'): names[item['target']['name']]=f; paths.add(str(Path(f).parent))
-    return ['-Cpanic=abort','-Clto=thin']+['-Ldependency='+p for p in sorted(paths)]+[x for n,f in names.items() if n.startswith('exact_') for x in ['--extern',n+'='+f]]
+    return ['-Cpanic=abort']+['-Ldependency='+p for p in sorted(paths)]+[x for n,f in names.items() if n.startswith('exact_') for x in ['--extern',n+'='+f]]
 deps=stock()
 def compile_rs(name,extra=[]):
     run('rustc','--edition=2021','-O',here/f'oracle/{name}.rs',*deps,*extra,'-o',d/name,cwd=rust)
@@ -189,5 +189,6 @@ if wasm:
 else: evidence['wasm']='not run (missing wasm-ld)'
 evidence['rung3']=integrate.integrate(d,rust,rel,pkg,'contract-difftest',run)
 evidence['refusals']=integrate.refusals(d,rust,rel,pkg,run)
+evidence['stock']=integrate.compare_stock(d,rust,run,evidence['rung3'])
 (d/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 assert all(r.get('passed') and not r['failed'] and not r['errors'] for r in evidence['rung3'].values())
