@@ -375,3 +375,23 @@ incremental module in place until its own comparison passes.
 The [handoff check](oracle/handoffs.json) passed the 65 grid and 192
 enabled block tests with all eight replacement modules. The ignored
 incremental test still fails on the same seed in both arms.
+
+## Merge aa1a78cb3
+
+### sizing
+
+The merge at 04:21 Pacific brought updated sizing checks and evidence.
+It changes the number of mutation workers from two to three and supplies
+the Wasm linker stack size in a single argument. All 64 bounded traces
+passed in a separate invocation of the updated target function on this
+macOS arm64 host. The production K, adapter, assignment and shared types
+are unchanged. The sizing report's separate 240-fault study uses
+378c10b8. It stays separate from the lead's sample on 2f0700f0.
+
+### geometry
+
+The silent-call issue still refers to an older draft. The current
+item.lsrk has none of the named unresolved helpers. The lead retains
+the bounded natural-height experiment alongside the production results.
+The frozen record fields and layouts still apply to every writer.
+There were no new schema requests in place, tracks or sizing.
