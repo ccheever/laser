@@ -295,3 +295,31 @@ pub fn test_web_viewport_ancestry() -> bool:
 	if web_viewport_ancestry(id: 0,nodes: nodes.as_slice(),regions: regions.as_slice(),owners: owners.as_slice(),edit sites: sites.as_mut_slice())!=-3: return false
 	nodes[2]=2
 	return web_viewport_ancestry(id: 0,nodes: nodes.as_slice(),regions: regions.as_slice(),owners: owners.as_slice(),edit sites: sites.as_mut_slice())==-3
+
+pub fn test_web_viewport_row_collisions() -> bool:
+	facets fuel
+	var saved: FixedArray[u32,18]=fixed_new()
+	var rows: FixedArray[u32,24]=fixed_new()
+	// Three rows, seven slots. 6 and 13 collide at the last slot.
+	saved[0]=6
+	saved[1]=11
+	saved[6]=13
+	saved[7]=22
+	saved[12]=6
+	saved[13]=33
+	rows[0]=13
+	rows[6]=20
+	rows[7]=99
+	rows[12]=6
+	rows[18]=13
+	if web_viewport_resume(success: true,saved: saved.as_slice(),edit rows: rows.as_mut_slice())!=3: return false
+	if rows[1]!=22 or rows[7]!=99 or rows[13]!=33 or rows[19]!=22: return false
+	rows[13]=0
+	return web_viewport_unindexed(saved: saved.as_slice(),edit rows: rows.as_mut_slice())==3 and rows[13]==33
+
+pub fn test_web_viewport_gate_order() -> bool:
+	if web_viewport_gate(count: 0,completed: 0,failed: false)!=0: return false
+	if web_viewport_gate(count: 2,completed: 0,failed: false)!=1: return false
+	if web_viewport_gate(count: 2,completed: 1,failed: false)!=2: return false
+	if web_viewport_gate(count: 2,completed: 2,failed: true)!=3: return false
+	return web_viewport_gate(count: 2,completed: 2,failed: false)==0

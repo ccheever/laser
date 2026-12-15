@@ -251,6 +251,51 @@ pub fn web_viewport_resume(success: bool, saved: Slice[u32], edit rows: Slice[u3
 	facets fuel
 	if not success or saved.len==0: return 0
 	if saved.len%6!=0 or rows.len%6!=0: return -3
+	// No reference to the caller's plan crosses specialization. Index the
+	// immutable saved rows only after the request has succeeded.
+	var table: Arena[u32]=arena_new(0)
+	let capacity=(saved.len/6)*2+1
+	for i in 0..<capacity:
+		if not table.push(0): return web_viewport_unindexed(saved:,edit rows:)
+	for i in 0..<saved.len/6:
+		let at=i*6
+		let slot=web_viewport_slot(table:,saved:,name: saved[at])
+		table[slot]=at+1
+	var restored: i64=0
+	for i in 0..<rows.len/6:
+		let at=i*6
+		let slot=web_viewport_slot(table:,saved:,name: rows[at])
+		let entry=table.at(slot)
+		if entry==0: continue
+		for j in 1..<6: rows[at+j]=saved[entry-1+j]
+		restored+=1
+	return restored
+
+// At most half full. Equal names overwrite the earlier offset. No
+// name, including zero and the largest u32, is reserved as a sentinel.
+fn web_viewport_slot(table: Arena[u32], saved: Slice[u32], name: u32) -> u32:
+	facets fuel
+	var slot=name%table.len
+	while true:
+		let entry=table.at(slot)
+		if entry==0 or saved[entry-1]==name: return slot
+		slot+=1
+		if slot==table.len: slot=0
+	return 0
+
+// Opcode and first operand pairs from the plan's bytecode decoder.
+@export_abi
+pub fn web_viewport_refresh(platforms: Slice[u8], instructions: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<instructions.len/2:
+		if instructions[2*i]!=36: continue
+		let id=instructions[2*i+1]
+		if id<platforms.len and platforms[id]!=0: return true
+	return false
+
+// If the optional lookup table cannot grow, keep the original reverse scan.
+fn web_viewport_unindexed(saved: Slice[u32], edit rows: Slice[u32]) -> i64:
+	facets fuel
 	var restored: i64=0
 	for i in 0..<rows.len/6:
 		let at=i*6
@@ -263,12 +308,12 @@ pub fn web_viewport_resume(success: bool, saved: Slice[u32], edit rows: Slice[u3
 			break
 	return restored
 
-// Opcode and first operand pairs from the plan's bytecode decoder.
+// The publication owner renders the requested expression in its live
+// scope. Preserve only the first value, but propagate even a later error.
+// Replies: 0 complete, 1 request and retain, 2 request only, 3 propagate.
 @export_abi
-pub fn web_viewport_refresh(platforms: Slice[u8], instructions: Slice[u32]) -> bool:
-	facets fuel
-	for i in 0..<instructions.len/2:
-		if instructions[2*i]!=36: continue
-		let id=instructions[2*i+1]
-		if id<platforms.len and platforms[id]!=0: return true
-	return false
+pub fn web_viewport_gate(count, completed: u32, failed: bool) -> u32:
+	if failed: return 3
+	if completed>=count: return 0
+	if completed==0: return 1
+	return 2
