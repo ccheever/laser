@@ -3,7 +3,7 @@ from pathlib import Path as P
 import re,subprocess,os
 import dependencies,json
 def closure(roots): return dependencies.closure(roots,check=False)
-from cases import options,frames,style_cases,length_cases,projections
+from cases import options,frames,style_cases,length_cases,projections,requests,families
 root=P.cwd()
 os.chdir(P(__file__).resolve().parents[1])
 edit=os.environ['STYLE_EDIT']
@@ -25,6 +25,12 @@ if edit=='lengths.lsrk':
     parts.extend([definition(text,n) for n in ['base_emit','base_encode_scalar']])
     parts.extend([definition(types,'WebSpan'),closure('ks_region_from_name motion_equal_ascii'),
         source('registry.lsrk'),definition(source('layout.lsrk'),'web_styles_height'),source(edit),length_cases()])
+if edit=='families.lsrk':
+    parts.extend([definition(types,'WebLayoutDefaults'),closure('motion_equal_ascii num_float num_unsigned'),
+        source('registry.lsrk'),source('layout.lsrk'),source('styles.lsrk'),source('projection.lsrk'),source(edit),families()])
+if edit=='requests.lsrk':
+    parts.extend([definition(types,'WebLayoutDefaults'),closure('motion_equal_ascii num_float num_unsigned'),
+        source('registry.lsrk'),source('layout.lsrk'),source('styles.lsrk'),source('projection.lsrk'),source(edit),requests()])
 if edit=='projection.lsrk':
     parts.extend([definition(types,'WebLayoutDefaults'),closure('motion_equal_ascii num_float num_unsigned'),
         source('registry.lsrk'),source('layout.lsrk'),source('styles.lsrk'),source(edit),projections()])

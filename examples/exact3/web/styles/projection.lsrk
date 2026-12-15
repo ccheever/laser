@@ -31,7 +31,7 @@ pub fn web_styles_paired(colors: Slice[u8]) -> bool:
 fn web_styles_unsigned(v: u32, pos: i64, edit dst: Slice[u8]) -> i64:
 	facets fuel
 	if pos<0: return pos
-	let end=num_unsigned(edit dst:, pos: as_u64(pos), v: as_u64(v))
+	let end=web_styles_num_unsigned(edit dst:, pos: as_u64(pos), v: as_u64(v))
 	if end>as_u64(dst.len): return -1
 	return as_i64(end)
 

@@ -38,11 +38,17 @@ def harvest():
     with (tree/'web/src/styles.rs').open('a') as f:
         f.write('\n#[cfg(test)]\ninclude!("generate.rs");\n')
     shutil.copyfile('oracle/generate.rs',tree/'web/src/generate.rs')
+    from bypass import probes,faults,dials
+    probes(work,tree,run)
+    dials(work,tree)
+    env['STYLE_LIB']=str(work)
     log = run('cargo' ,'test','--offline','--locked','-p','exact-static-web','--lib',
               'harvest_styles_vectors',cwd=tree,
               env=dict(env,STYLE_FRAMES=str(work/'frames.jsonl'),STYLE_OPTIONS=str(work/'options.jsonl'),STYLE_VECTORS=str(work/'vectors.jsonl'),STYLE_TABLE=str(work/'table.jsonl')))
     stage['harvest_tests']=re.findall(r'(?m)^test (\S*harvest_styles_vectors\w*) \.\.\. ok$',log)
-    assert len(stage['harvest_tests'])==4 and '4 passed' in log, log[-1000:]
+    assert len(stage['harvest_tests'])==6 and '6 passed' in log, log[-1000:]
+    stage['bypasses_refused']=(work/'refused.txt').read_text().splitlines()
+    assert sorted(stage['bypasses_refused'])==sorted(faults)
     run('rustc','--edition=2021','-Awarnings','-O','oracle/readers.rs','-L',work,'-lstatic=webstyles','-o',work/'readers',
         env=dict(env,BINDINGS=str(work/'webstyles.rs')))
     stage['readers']={}
@@ -61,7 +67,7 @@ def harvest():
     if mode=='harvest': stock.write_text(digest+'\n')
     assert digest==stock.read_text().strip()
     stage['stock_browser_sha256']=digest
-    for name in ['names.jsonl','vectors.jsonl','table.jsonl','options.jsonl','frames.jsonl','styles.jsonl','layout.jsonl','aux.jsonl','lengths.jsonl','fonts.jsonl','controls.jsonl']:
+    for name in ['dials.jsonl','names.jsonl','vectors.jsonl','table.jsonl','options.jsonl','frames.jsonl','styles.jsonl','layout.jsonl','aux.jsonl','lengths.jsonl','fonts.jsonl','controls.jsonl']:
         data = (work/name).read_bytes()
         dest = P('oracle')/name
         if mode=='harvest':
@@ -75,8 +81,8 @@ def literal(s):
 def replay():
     lines = [P('oracle/validation.lsrk').read_text(),P('oracle/replay.lsrk').read_text(),P('oracle/private.lsrk').read_text()]
     import struct
-    from cases import options,frames,style_cases,length_cases,projections
-    lines.extend([options(),frames(),style_cases(),length_cases(),projections()])
+    from cases import options,frames,style_cases,length_cases,projections,requests,families,dials
+    lines.extend([options(),frames(),style_cases(),length_cases(),projections(),requests(),families(),dials()])
     rows=[]
     for row in (P('oracle/vectors.jsonl').read_text()+P('oracle/seeds.jsonl').read_text()).split('\n')[:-1]:
         tag,s,want=json.loads(row)
@@ -177,10 +183,19 @@ if mode in ('check','bench','vectors'):
     stage['wasm']=json.loads(run('node','oracle/wasm.mjs',work/'webstyles.wasm'))
 if mode!='k': harvest()
 if mode=='harvest': sys.exit(0)
+if mode=='check':
+    from concurrent.futures import ThreadPoolExecutor
+    sampled=dict(commands=[])
+    pool=ThreadPoolExecutor(max_workers=1)
+    pending=pool.submit(audit,sampled,work,sources())
 test(source)
 if mode=='k': sys.exit(0)
 save()
 if mode=='check':
-    audit(stage,work,sources())
+    ok=run_integration()
+    pending.result()
+    pool.shutdown()
+    evidence['rung2']['commands'].extend(sampled.pop('commands'))
+    evidence['rung2'].update(sampled)
     save()
-    sys.exit(0 if run_integration() else 1)
+    sys.exit(0 if ok else 1)

@@ -1,0 +1,59 @@
+// Lookup borrows the asset map. K selects the key suffix, then accepts
+// either the resolved URL or a missing completion for the original path.
+@export_abi
+pub fn web_styles_path_key(path: Slice[u8]) -> u32:
+	if path.len>0 and path[0]==47: return 1
+	return 0
+
+// Each face has three end offsets followed by found, four range ends
+// and italic. Do not publish a prefix when a later asset is missing.
+@export_abi
+pub fn web_styles_families(rows: Slice[u32], text: Slice[u8], edit dst: Slice[u8], edit failed: Slice[u8]) -> i64:
+	facets fuel
+	if failed.len==0: return -1
+	if rows.len%9!=0: return -3
+	if base_validate(text)!=as_u64(text.len): return -2
+	failed[0]=0
+	var start: u32=0
+	var size: u32=0
+	for i in 0..<rows.len/9:
+		let at=i*9
+		let a=rows[at]
+		let b=rows[at+1]
+		let end=rows[at+2]
+		if a<start or b<a or end<b or end>text.len: return -3
+		if rows[at+3]==0:
+			failed[0]=1
+			return web_styles_faces(name: text.tail(start).take(a-start), authored: text.tail(a).take(b-a), url: text.tail(b).take(end-b), found: false, weight: 0, high: 0, stretch: 0, wide: 0, italic: false, edit dst:)
+		start=end
+	if start!=text.len: return -3
+	start=0
+	for i in 0..<rows.len/9:
+		let at=i*9
+		let a=rows[at]
+		let b=rows[at+1]
+		let end=rows[at+2]
+		let n=web_styles_faces(name: text.tail(start).take(a-start), authored: text.tail(a).take(b-a), url: text.tail(b).take(end-b), found: true, weight: rows[at+4], high: rows[at+5], stretch: rows[at+6], wide: rows[at+7], italic: rows[at+8]!=0, edit dst: dst.tail_mut(size))
+		if n<0: return n
+		size+=as_u32(n)
+		start=end
+	return as_i64(size)
+
+// For each stack member the host lends the generic name or the resolved
+// family name. A missing family is a distinct completion.
+@export_abi
+pub fn web_styles_stack(rows: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if rows.len%3!=0: return -3
+	var start: u32=0
+	var size: u32=0
+	for i in 0..<rows.len/3:
+		let at=i*3
+		let end=rows[at]
+		if end<start or end>text.len: return -3
+		let n=web_styles_stack_member(first: i==0, kind: rows[at+1], present: rows[at+2]!=0, text: text.tail(start).take(end-start), edit dst: dst.tail_mut(size))
+		if n<0: return n
+		size+=as_u32(n)
+		start=end
+	if start!=text.len: return -3
+	return as_i64(size)

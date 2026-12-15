@@ -5,3 +5,5 @@ keyframes.lsrk	101	1	>	>=	If the name consumes the entire tail the body count is
 projection.lsrk	101	1	false	true	The stretch is an unsigned u16 in tenths. Only integers and halves can round-trip through binary32 here. Both formats print them identically and zero is positive.
 projection.lsrk	104	1	false	true	The upper stretch has the same unsigned u16 domain in tenths. Only integers and halves can take the compact branch and they print identically.
 validation.lsrk	28	1	>=	>	The only extra ID is 256. web_styles_label rejects it with -3. All later writes preserve that refusal and no failure publishes a prefix.
+families.lsrk	27	1	false	true	The changed italic argument is unused for a missing asset. web_styles_faces returns the path diagnostic before reading italic. Changing found instead is detected by the missing-asset pairs.
+families.lsrk	37	1	<	<=	A resolved face always emits a nonempty @font-face rule or a negative status. Zero cannot occur.

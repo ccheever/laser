@@ -44,7 +44,7 @@ fn web_styles_number(v: f64, pos: i64, compact: bool, edit dst: Slice[u8]) -> i6
 	if compact and f32_to_f64(small)==v:
 		mode=1
 		bits=as_u64(f32_to_bits(small))
-	let n=num_float(edit dst:, pos: as_u64(pos), bits:, mode:, frac: 0)
+	let n=web_styles_num_float(edit dst:, pos: as_u64(pos), bits:, mode:, frac: 0)
 	if n>as_u64(dst.len): return -1
 	return as_i64(n)
 
