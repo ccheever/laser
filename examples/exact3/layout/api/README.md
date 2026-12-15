@@ -1438,6 +1438,8 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 | core/tests.lsrk | 573 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.
-The 368 vendored unit lines belong to layout/unit. The 74 table lines come from base snapshot 006. The adapter implements
-transport and request dispatch only. The suite also exercises many Rust
-owners outside this group. The group ledgers record standalone test replay separately.
+The 368 vendored unit lines belong to layout/unit. The 74 table
+lines come from base snapshot 006. The adapter supplies the typed
+payloads, generic hash and equality callbacks, storage backing,
+transport and request dispatch. The suite also exercises Rust owners
+outside this group. Group ledgers record standalone replay separately.

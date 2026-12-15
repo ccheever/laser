@@ -1149,3 +1149,10 @@ also reads nested directories such as lengths/vendor/base/005/libm,
 whose six files all match 006. The two older text copies belong to
 text and tree. The latter is for standalone group builds. Keep the
 combined join's single copy from the text manifest.
+
+Across the landed production sources only base_validate, base_scalar,
+base_emit and base_compare use the text copy. All four definitions
+match 006 byte for byte. The changed case tables are outside that
+call set. This comparison does not replace the required refresh and
+group replay. A scratch check accepted the published table, rejected
+the old 002 table and rejected an unrecognized file.
