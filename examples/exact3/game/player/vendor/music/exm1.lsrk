@@ -1,0 +1,345 @@
+// @ref LLP 0040.001#streaming-music — EXM1 validation order matches
+// game/music/src/codec.rs. Only the 40-byte header is required to parse.
+@export_abi
+pub fn game_music_meta(channels, rate, bar: u32, total, start, end: u64) -> MusicHeader:
+	facets no_gc
+	certify no_alloc, no_trap
+	var h=MusicHeader(total:, start:, end:, channels:, rate:, bar:, blocks: 0, error: 0)
+	if channels!=1 and channels!=2:
+		h.error=3
+	else if rate==0:
+		h.error=4
+	else if bar==0:
+		h.error=5
+	else if total==0 or start>=end or end>total or total>0x3fffffffc00:
+		h.error=6
+	else:
+		h.blocks=as_u32(((total-%1)>>10)+%1)
+	return h
+
+@export_abi
+pub fn game_music_parse(src: Slice[u8]) -> MusicHeader:
+	facets no_gc
+	certify no_alloc, no_trap
+	var bad=MusicHeader(total: 0, start: 0, end: 0, channels: 0, rate: 0, bar: 0, blocks: 0, error: 1)
+	if src.len<40: return bad
+	if src.read_u32_le(0)!=0x314d5845:
+		bad.error=2
+		return bad
+	let channels=src.read_u32_le(4)&0xffff
+	let rate=src.read_u32_le(8)
+	let total=src.read_u64_le(12)
+	let start=src.read_u64_le(20)
+	let end=src.read_u64_le(28)
+	let bar=src.read_u32_le(36)
+	return game_music_meta(channels:, rate:, bar:, total:, start:, end:)
+
+@export_abi
+pub fn game_music_header(h: MusicHeader, edit dst: Slice[u8]) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	if dst.len<40 or h.error!=0: return false
+	dst[0]=69
+	dst[1]=88
+	dst[2]=77
+	dst[3]=49
+	dst[4]=as_u8(h.channels)
+	dst[5]=0
+	dst[6]=0
+	dst[7]=0
+	for i in 0..<4:
+		dst[8+i]=as_u8(h.rate>>(8*%i))
+		dst[36+i]=as_u8(h.bar>>(8*%i))
+	for i in 0..<8:
+		dst[12+i]=as_u8(h.total>>as_u64(8*%i))
+		dst[20+i]=as_u8(h.start>>as_u64(8*%i))
+		dst[28+i]=as_u8(h.end>>as_u64(8*%i))
+	return true
+
+@export_abi
+pub fn game_music_valid(total: u64, index: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let base=as_u64(index)<<10
+	if total<=base: return 0
+	if total-base>1024: return 1024
+	return as_u32(total-base)
+
+@export_abi
+pub fn game_music_stride(channels: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if channels==1: return 516
+	return 1031
+
+@export_abi
+pub fn game_music_offset(index, channels: u32, size: u64) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	let stride=as_u64(game_music_stride(channels:))
+	let start=as_u64(index)*%stride+%40
+	if start+%stride>size: return 0
+	return start
+
+fn game_music_pcm(x: f32) -> i32:
+	facets no_gc
+	if (f32_to_bits(x)&0x7fffffff)>=0x7f800000: return 0
+	let one: f32=1.0
+	if x>=one: return 32767
+	if x<=-one: return -32767
+	let scale: f32=32767.0
+	return f64_to_i32_sat(f64_round(f32_to_f64(x*scale)))
+
+fn game_music_sample(src: Slice[f32], i: u32) -> i32:
+	facets no_gc
+	if i>=src.len: return 0
+	return game_music_pcm(x: src[i])
+
+// Materialize the step table once per block, outside the sample loop.
+fn game_music_ima_steps(edit table: FixedArray[i32, 89]) -> unit:
+	facets no_gc
+	table[0]=7
+	table[1]=8
+	table[2]=9
+	table[3]=10
+	table[4]=11
+	table[5]=12
+	table[6]=13
+	table[7]=14
+	table[8]=16
+	table[9]=17
+	table[10]=19
+	table[11]=21
+	table[12]=23
+	table[13]=25
+	table[14]=28
+	table[15]=31
+	table[16]=34
+	table[17]=37
+	table[18]=41
+	table[19]=45
+	table[20]=50
+	table[21]=55
+	table[22]=60
+	table[23]=66
+	table[24]=73
+	table[25]=80
+	table[26]=88
+	table[27]=97
+	table[28]=107
+	table[29]=118
+	table[30]=130
+	table[31]=143
+	table[32]=157
+	table[33]=173
+	table[34]=190
+	table[35]=209
+	table[36]=230
+	table[37]=253
+	table[38]=279
+	table[39]=307
+	table[40]=337
+	table[41]=371
+	table[42]=408
+	table[43]=449
+	table[44]=494
+	table[45]=544
+	table[46]=598
+	table[47]=658
+	table[48]=724
+	table[49]=796
+	table[50]=876
+	table[51]=963
+	table[52]=1060
+	table[53]=1166
+	table[54]=1282
+	table[55]=1411
+	table[56]=1552
+	table[57]=1707
+	table[58]=1878
+	table[59]=2066
+	table[60]=2272
+	table[61]=2499
+	table[62]=2749
+	table[63]=3024
+	table[64]=3327
+	table[65]=3660
+	table[66]=4026
+	table[67]=4428
+	table[68]=4871
+	table[69]=5358
+	table[70]=5894
+	table[71]=6484
+	table[72]=7132
+	table[73]=7845
+	table[74]=8630
+	table[75]=9493
+	table[76]=10442
+	table[77]=11487
+	table[78]=12635
+	table[79]=13899
+	table[80]=15289
+	table[81]=16818
+	table[82]=18500
+	table[83]=20350
+	table[84]=22385
+	table[85]=24623
+	table[86]=27086
+	table[87]=29794
+	table[88]=32767
+
+fn game_music_step_size(table: FixedArray[i32, 89], index: u32) -> i32:
+	facets no_gc
+	if index>=89: return 32767
+	return table[index]
+
+fn game_music_begin_ima(table: FixedArray[i32, 89], src: Slice[f32], lane, channels, state: u32) -> MusicIma:
+	facets no_gc
+	let predictor=game_music_sample(src:, i: lane)
+	if state<=88: return MusicIma(predictor:, index: state, code: 0)
+	var diff: i32=0
+	let j=lane+%channels
+	if j<src.len:
+		diff=game_music_pcm(x: src[j])-%predictor
+		if diff<0: diff=as_i32(0)-%diff
+	for i in 0..<88:
+		if game_music_step_size(table:, index: i)>=diff: return MusicIma(predictor:, index: i, code: 0)
+	return MusicIma(predictor:, index: 88, code: 0)
+
+fn game_music_advance_ima(prev: MusicIma, code: u32, step: i32) -> MusicIma:
+	facets no_gc
+	var delta=shr_arith(step, 3)
+	if (code&4)!=0: delta=delta+%step
+	if (code&2)!=0: delta=delta+%(shr_arith(step, 1))
+	if (code&1)!=0: delta=delta+%(shr_arith(step, 2))
+	if (code&8)!=0: delta=as_i32(0)-%delta
+	var predictor=prev.predictor+%delta
+	if predictor>32767: predictor=32767
+	if predictor< -32768: predictor=-32768
+	var index=prev.index
+	if (code&4)==0:
+		if index>0: index=index-1
+	else:
+		index=index+%2+%((code&3)<<1)
+		if index>88: index=88
+	return MusicIma(predictor:, index:, code:)
+
+fn game_music_encode_sample(table: FixedArray[i32, 89], prev: MusicIma, x: i32) -> MusicIma:
+	facets no_gc
+	let step=game_music_step_size(table:, index: prev.index)
+	var diff=x-%prev.predictor
+	var code: u32=0
+	if diff<0:
+		diff=as_i32(0)-%diff
+		code=8
+	if diff>=step:
+		code=code|4
+		diff=diff-%step
+	if diff>=(shr_arith(step, 1)):
+		code=code|2
+		diff=diff-%(shr_arith(step, 1))
+	if diff>=(shr_arith(step, 2)): code=code|1
+	return game_music_advance_ima(prev:, code:, step:)
+
+fn game_music_decode_sample(table: FixedArray[i32, 89], prev: MusicIma, code: u32) -> MusicIma:
+	facets no_gc
+	return game_music_advance_ima(prev:, code:, step: game_music_step_size(table:, index: prev.index))
+
+// State is two little-endian step indices. Use 0xffff for the first
+// block. The predictor restarts at each block, the step index carries.
+@export_abi
+pub fn game_music_encode(src: Slice[f32], edit dst: Slice[u8], channels, state: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if channels!=1 and channels!=2: return 0xffffffff
+	if dst.len<516: return 0xffffffff
+	if channels==2 and dst.len<1031: return 0xffffffff
+	var table: FixedArray[i32, 89]=fixed_new()
+	let initialized=game_music_ima_steps(edit table:)
+	var a=game_music_begin_ima(table:, src:, lane: 0, channels:, state: state&255)
+	dst[0]=as_u8(a.predictor)
+	dst[1]=as_u8(as_u32(a.predictor)>>8)
+	dst[2]=as_u8(a.index)
+	dst[3]=0
+	if channels==1:
+		for i in 0..<511:
+			a=game_music_encode_sample(table:, prev: a, x: game_music_sample(src:, i: i*%2+%1))
+			let lo=a.code
+			a=game_music_encode_sample(table:, prev: a, x: game_music_sample(src:, i: i*%2+%2))
+			dst[i+4]=as_u8(lo|(a.code<<4))
+		a=game_music_encode_sample(table:, prev: a, x: game_music_sample(src:, i: 1023))
+		dst[515]=as_u8(a.code)
+		return a.index
+	if dst.len<1031: return 0xffffffff
+	var b=game_music_begin_ima(table:, src:, lane: 1, channels:, state: (state>>8)&255)
+	dst[4]=as_u8(b.predictor)
+	dst[5]=as_u8(as_u32(b.predictor)>>8)
+	dst[6]=as_u8(b.index)
+	dst[7]=0
+	for i in 0..<1023:
+		a=game_music_encode_sample(table:, prev: a, x: game_music_sample(src:, i: i*%2+%2))
+		b=game_music_encode_sample(table:, prev: b, x: game_music_sample(src:, i: i*%2+%3))
+		dst[i+8]=as_u8(a.code|(b.code<<4))
+	return a.index|(b.index<<8)
+
+fn game_music_unpack_pred(lo, hi: u8) -> i32:
+	facets no_gc
+	let unsigned=as_u32(lo)|(as_u32(hi)<<8)
+	if unsigned>=32768: return as_i32(unsigned)-%65536
+	return as_i32(unsigned)
+
+fn game_music_stereo(x: i32) -> f32:
+	facets no_gc
+	return f64_to_f32(i32_to_f64(x)*0.000030517578125)
+
+// Return zero for success, 1 for truncation, 2 for short output and
+// 256+index for a bad step byte. Check both lanes before any write.
+@export_abi
+pub fn game_music_decode(src: Slice[u8], edit dst: Slice[f32], channels, valid: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if src.len!=game_music_stride(channels:): return 1
+	if valid>1024 or dst.len<valid*%2: return 2
+	if src.len<4: return 1
+	let left=as_u32(src[2])
+	if left>88: return left+%256
+	var a=MusicIma(predictor: game_music_unpack_pred(lo: src[0], hi: src[1]), index: left, code: 0)
+	var b=a
+	if channels!=1:
+		if src.len!=1031: return 1
+		let right=as_u32(src[6])
+		if right>88: return right+%256
+		b=MusicIma(predictor: game_music_unpack_pred(lo: src[4], hi: src[5]), index: right, code: 0)
+	if valid==0: return 0
+	if dst.len<2: return 2
+	dst[0]=game_music_stereo(x: a.predictor)
+	dst[1]=game_music_stereo(x: b.predictor)
+	var table: FixedArray[i32, 89]=fixed_new()
+	let initialized=game_music_ima_steps(edit table:)
+	if channels==1:
+		for i in 1..<valid:
+			let j=i-%1
+			let offset=4+%(j>>1)
+			if offset>=src.len: return 1
+			let byte=as_u32(src[offset])
+			a=game_music_decode_sample(table:, prev: a, code: (byte>>((j&1)<<2))&15)
+			let out_l=i*%2
+			let out_r=out_l+%1
+			if out_l>=dst.len or out_r>=dst.len: return 2
+			let value=game_music_stereo(x: a.predictor)
+			dst[out_l]=value
+			dst[out_r]=value
+	else:
+		for i in 1..<valid:
+			let offset=i+%7
+			if offset>=src.len: return 1
+			let byte=as_u32(src[offset])
+			a=game_music_decode_sample(table:, prev: a, code: byte&15)
+			b=game_music_decode_sample(table:, prev: b, code: byte>>4)
+			let j=i*%2
+			let k=j+%1
+			if j>=dst.len or k>=dst.len: return 2
+			dst[j]=game_music_stereo(x: a.predictor)
+			dst[k]=game_music_stereo(x: b.predictor)
+	return 0
+

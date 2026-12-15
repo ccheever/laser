@@ -1,0 +1,58 @@
+// No corresponding host trace can force a failed unlink while the test
+// process owns the temporary directory. Check the completion protocol.
+pub fn test_host_unlink_retry() -> bool:
+	facets no_gc, fuel
+	if host_release(released: false, exists: true, token: b"t", stored: b"t", attempted: true, removed: false)!=2: return false
+	if host_release(released: false, exists: true, token: b"t", stored: b"t", attempted: false, removed: false)!=1: return false
+	return host_release(released: true, exists: true, token: b"t", stored: b"t", attempted: false, removed: false)==0
+
+pub fn test_host_stage_abort() -> bool:
+	if host_stage(op: 0, previous: 2, ok: false)!=7: return false
+	return host_stage(op: 0, previous: 4, ok: false)==7
+
+pub fn test_host_process_trim() -> bool:
+	facets no_gc, fuel
+	var pair: FixedArray[u32, 2]=fixed_new()
+	if host_process(exit: 0, text: b"  mon \n", edit bounds: pair.as_mut_slice())!=1: return false
+	return pair[0]==2 and pair[1]==5 and host_expiry(taken: 3, ttl: 5)==8 and host_expiry(taken: 18446744073709551614, ttl: 100)==18446744073709551615
+
+pub fn test_host_carrier_flags() -> bool:
+	if host_carrier(0)!=24 or host_carrier(1)!=0 or host_carrier(2)!=10: return false
+	return host_carrier(3)==2 and host_carrier(4)==3 and host_carrier(5)==7
+
+pub fn test_host_edit_sentinel() -> bool:
+	var at: FixedArray[u64, 2]=fixed_new()
+	if host_reload(style: false, token: false, applied: 7, presented: 5, edit at: at.as_mut_slice()): return false
+	if at[0]!=0 or at[1]!=0: return false
+	if not host_reload(style: true, token: false, applied: 7, presented: 5, edit at: at.as_mut_slice()): return false
+	return at[0]==7 and at[1]==5
+
+pub fn test_host_work_retry() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 4]=fixed_new()
+	if host_work(src: b"\x01", edit dst: dst.as_mut_slice())!=-1: return false
+	if host_work(src: b"\x05", edit dst: dst.as_mut_slice())!=-2: return false
+	if host_work(src: b"\x07\x0a", edit dst: dst.as_mut_slice())!=-2: return false
+	return host_work(src: b"\x02", edit dst: dst.as_mut_slice())==4
+
+pub fn test_host_io_trace() -> bool:
+	if host_stage(op: 3, previous: 1, ok: true)!=8: return false
+	if host_stage(op: 0, previous: 0, ok: true)!=8: return false
+	if host_stage(op: 0, previous: 8, ok: true)!=2: return false
+	if host_stage(op: 0, previous: 2, ok: true)!=3: return false
+	if host_stage(op: 0, previous: 4, ok: true)!=0: return false
+	if host_stage(op: 2, previous: 6, ok: false)!=0: return false
+	for i in 0..<6:
+		if host_timing(enabled: true, previous: i, ok: true)!=i+1: return false
+		if host_timing(enabled: true, previous: i, ok: false)!=7: return false
+	return host_timing(enabled: true, previous: 6, ok: true)==0
+
+pub fn test_host_replacement() -> bool:
+	facets no_gc, fuel
+	var table: FixedArray[u32, 5]=fixed_new()
+	var names: FixedArray[u8, 2]=fixed_new()
+	if host_register(edit table: table.as_mut_slice(), edit names: names.as_mut_slice(), key: b"ab", tag: 0)!=0: return false
+	if host_register(edit table: table.as_mut_slice(), edit names: names.as_mut_slice(), key: b"cd", tag: 0)!= -1: return false
+	if host_register(edit table: table.as_mut_slice(), edit names: names.as_mut_slice(), key: b"ab", tag: 1)!=0: return false
+	if table[0]!=1 or table[1]!=2: return false
+	return host_carries(table: table.as_slice(), names: names.as_slice(), key: b"ab", in_place: true)

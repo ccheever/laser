@@ -1,0 +1,33 @@
+fn gc_pose_float(data: Slice[u8], i: u32) -> f32:
+	return f32_from_bits(data.read_u32_le(i))
+
+fn gc_pose_decode(data: Slice[u8]) -> GcPose:
+	let t=GcVec3(x: gc_pose_float(data:, i: 0), y: gc_pose_float(data:, i: 4), z: gc_pose_float(data:, i: 8))
+	let q=GcQuat(x: gc_pose_float(data:, i: 12), y: gc_pose_float(data:, i: 16), z: gc_pose_float(data:, i: 20), w: gc_pose_float(data:, i: 24))
+	let s=GcVec3(x: gc_pose_float(data:, i: 28), y: gc_pose_float(data:, i: 32), z: gc_pose_float(data:, i: 36))
+	return GcPose(translation: t, rotation: q, scale: s)
+
+fn gc_pose_words_equal(a, b: GcPose) -> bool:
+	let r=a.rotation
+	let q=b.rotation
+	if f32_to_bits(r.x)!=f32_to_bits(q.x) or f32_to_bits(r.y)!=f32_to_bits(q.y): return false
+	if f32_to_bits(r.z)!=f32_to_bits(q.z) or f32_to_bits(r.w)!=f32_to_bits(q.w): return false
+	let t=a.translation
+	let u=b.translation
+	if f32_to_bits(t.x)!=f32_to_bits(u.x) or f32_to_bits(t.y)!=f32_to_bits(u.y) or f32_to_bits(t.z)!=f32_to_bits(u.z): return false
+	let s=a.scale
+	let v=b.scale
+	return f32_to_bits(s.x)==f32_to_bits(v.x) and f32_to_bits(s.y)==f32_to_bits(v.y) and f32_to_bits(s.z)==f32_to_bits(v.z)
+
+fn gc_pose_roots(data: Slice[u8]) -> u32:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let d=data.tail(i)
+		let k=d.read_u32_le(0)
+		let row=GcWorldPose(pose: gc_pose_decode(d.tail(8)))
+		let got=gc_world_admit_world_pose(row:, pages: k!=0, own: k==2, copy_raw: k==3, debug: true, count: 7)
+		if gc_world_pose_admissions(got)!=7+as_u64(d.read_u32_le(4)): return i+1
+		if not gc_pose_words_equal(a: got.pose, b: gc_pose_decode(d.tail(48))): return i+2
+		i+=88
+	return 0

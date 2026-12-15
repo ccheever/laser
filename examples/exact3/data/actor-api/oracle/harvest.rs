@@ -1,0 +1,345 @@
+// Shadow only the door name in the input copy. Every decision comes from
+// the original crate, including callback invocations and resume progress.
+use exact_data_actor_api as rust;
+use std::cell::Cell;
+use std::ops::{Deref, DerefMut};
+struct ActorDoor(rust::ActorDoor);
+impl Deref for ActorDoor {
+    type Target = rust::ActorDoor;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+impl DerefMut for ActorDoor {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.0
+    }
+}
+fn bytes(b: &[u8]) -> String {
+    b.iter().map(|x| format!("\\x{x:02x}")).collect()
+}
+fn status<T>(r: &Result<T, ActorError>) -> u32 {
+    use ActorError::*;
+    match r {
+        Ok(_) => 0,
+        Err(e) => match e {
+            VersionDisagreement { .. } => 11,
+            RetiredCarrier { .. } => 12,
+            UnknownGrant { .. } => 13,
+            DuplicateStream { .. } => 14,
+            WrongPartition { .. } => 15,
+            StaleCarrierGeneration { .. } => 16,
+            StaleAccountEpoch { .. } => 17,
+            WrongShape { .. } => 18,
+            SequenceGap { .. } => 19,
+            CreditExhausted { .. } => 20,
+            BudgetExceeded { field, .. } => match *field {
+                "max_text" => 23,
+                "max_bytes" => 24,
+                _ => 25,
+            },
+            InvalidTransition(s) => match *s {
+                "retired owner cannot revive" => 30,
+                "use resume_stream to deliver queued frames in order" => 31,
+                "reissue_grant stream_id must match existing stream" => 32,
+                "cannot reissue grant while queued frames remain unresumed" => 33,
+                "reissued grant must carry fresh grant_id and correlation" => 34,
+                "resume_stream target must be Active or HiddenKept" => 35,
+                _ => 36,
+            },
+            InvalidPayload(_) => 50,
+            _ => panic!("{e:?}"),
+        },
+    }
+}
+impl ActorDoor {
+    fn new(s: &str, ep: u64, g: u64, b: DecodeBudget) -> Self {
+        let a = Self(rust::ActorDoor::new(s, ep, g, b));
+        a.start(0, 0);
+        a.check(0, "", &[]);
+        a
+    }
+    fn start(&self, op: u32, id: u64) {
+        println!("\tq[0]={op}\n\tq[1]={id}\n\tq[2]={}\n\tq[3]={}\n\tq[4]={}\n\tq[5]={}\n\tq[6]={}\n\tq[7]={}\n\tq[15]=0",self.account_partition_epoch,self.carrier_generation,self.retired as u8,self.budget.max_text,self.budget.max_bytes,self.max_ordering_cursors);
+    }
+    fn check(&self, code: u32, k: &str, p: &[u8]) {
+        println!("\tif actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b\"acct-1\", key: b\"{}\", payload: b\"{}\")!={code}: return false",bytes(k.as_bytes()),bytes(p));
+    }
+    fn snapshot(&self, id: u64) {
+        if let Some(n) = self.committed_count(id) {
+            let (a, b) = self.remaining_credits(id).unwrap();
+            println!("\tq[0]=11\n\tq[1]={id}");
+            self.check(0, "", &[]);
+            println!("\tif q[16]!={n} or q[17]!={} or q[18]!={} or q[19]!={a} or q[20]!={b}: return false",self.queued_count(id).unwrap(),self.last_seq(id).unwrap());
+        }
+    }
+    fn register_stream(
+        &mut self,
+        g: PassthroughGrant,
+        a: usize,
+        b: usize,
+    ) -> Result<(), ActorError> {
+        self.grant(1, g.stream_id, g, a, b)
+    }
+    fn reissue_grant(
+        &mut self,
+        id: u64,
+        g: PassthroughGrant,
+        a: usize,
+        b: usize,
+    ) -> Result<(), ActorError> {
+        self.grant(4, id, g, a, b)
+    }
+    fn grant(
+        &mut self,
+        op: u32,
+        id: u64,
+        g: PassthroughGrant,
+        a: usize,
+        b: usize,
+    ) -> Result<(), ActorError> {
+        let r = if op == 1 {
+            self.0.register_stream(g.clone(), a, b)
+        } else {
+            self.0.reissue_grant(id, g.clone(), a, b)
+        };
+        if op == 1
+            && a == 8
+            && b == 4096
+            && self.max_ordering_cursors == 4096
+            && self.account_partition_epoch == 1
+            && id <= 1000
+        {
+            assert!(r.is_ok());
+            if id == 1 {
+                println!("\tif not actor_many(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), count: ACTOR_N): return false");
+            }
+            return r;
+        }
+        self.start(op, id);
+        println!("\tq[8]={}\n\tq[9]={}\n\tq[10]={}\n\tq[11]={}\n\tq[12]={}\n\tq[13]={a}\n\tq[14]={b}\n\tq[19]={}",g.grant_id,g.correlation,g.account_partition_epoch,g.carrier_generation,g.permitted_shape_id,g.stream_id);
+        self.check(status(&r), &g.account_partition_id, &[]);
+        self.snapshot(id);
+        r
+    }
+    fn grant_credit(&mut self, id: u64, a: usize, b: usize) -> Result<(), ActorError> {
+        self.start(2, id);
+        println!("\tq[13]={a}\n\tq[14]={b}");
+        let r = self.0.grant_credit(id, a, b);
+        self.check(status(&r), "", &[]);
+        self.snapshot(id);
+        r
+    }
+    fn set_owner_life(&mut self, id: u64, l: OwnerLife) -> Result<(), ActorError> {
+        self.start(3, id);
+        println!("\tq[13]={}", l as u8);
+        let r = self.0.set_owner_life(id, l);
+        self.check(status(&r), "", &[]);
+        self.snapshot(id);
+        r
+    }
+    fn resume_stream(
+        &mut self,
+        id: u64,
+        l: OwnerLife,
+        mut f: impl FnMut(&StreamDelta) -> Result<(), ActorError>,
+    ) -> Result<ResumeOutcome, ActorError> {
+        self.start(5, id);
+        println!("\tq[13]={}", l as u8);
+        let mut frames = vec![];
+        let r = self.0.resume_stream(id, l, |d| {
+            let result = f(d);
+            frames.push((d.clone(), result.is_ok()));
+            result
+        });
+        for (d, ok) in frames {
+            self.check(42, "", &[]);
+            println!(
+                "\tif q[17]!={} or q[19]!={} or q[21]!={}: return false",
+                d.seq,
+                d.ordering_key.len(),
+                d.payload.len()
+            );
+            for (j, &x) in d.ordering_key.as_bytes().iter().enumerate() {
+                println!("\tif m[as_u32(q[18])+{j}]!={x}: return false")
+            }
+            for (j, &x) in d.payload.iter().enumerate() {
+                println!("\tif m[as_u32(q[20])+{j}]!={x}: return false")
+            }
+            println!("\tq[15]={}", if ok { 1 } else { 2 });
+        }
+        self.check(status(&r), "", &[]);
+        if let Ok(res) = &r {
+            println!("\tif q[16]!={}: return false", res.remaining);
+        }
+        self.snapshot(id);
+        r
+    }
+    fn admit_delta(
+        &mut self,
+        d: StreamDelta,
+        v: impl FnOnce(&[u8], &DecodeBudget) -> Result<(), ActorError>,
+        f: impl FnOnce(&StreamDelta) -> Result<(), ActorError>,
+    ) -> Result<DeliveryVerdict, ActorError> {
+        let step = Cell::new(0);
+        let r = self.0.admit_delta(
+            d.clone(),
+            |p, b| {
+                step.set(1);
+                v(p, b)?;
+                step.set(2);
+                Ok(())
+            },
+            |frame| {
+                step.set(3);
+                f(frame)?;
+                step.set(4);
+                Ok(())
+            },
+        );
+        self.start(6, d.stream_id);
+        println!(
+            "\tq[8]={}\n\tq[9]={}\n\tq[10]={}\n\tq[11]={}\n\tq[12]={}\n\tq[13]={}",
+            d.grant_id, d.correlation, d.account_partition_epoch, d.version, d.shape_id, d.seq
+        );
+        let call = |c| self.check(c, &d.ordering_key, &d.payload);
+        if step.get() > 0 {
+            call(40);
+            println!("\tq[15]=1");
+        }
+        if step.get() > 2 {
+            call(41);
+            println!("\tq[15]=2");
+        }
+        use DeliveryVerdict::*;
+        if step.get() % 2 == 0 {
+            call(match r {
+                Ok(Accepted { .. }) => 1,
+                Ok(DuplicateDropped) => 2,
+                Ok(HeldPaused) => 3,
+                Ok(DroppedOwnerEnded) => 4,
+                Err(_) => status(&r),
+            });
+            if let Ok(Accepted { lookups }) = r {
+                println!("\tif q[16]!={lookups}: return false")
+            }
+        }
+        self.snapshot(d.stream_id);
+        r
+    }
+    fn sign_out(&mut self) -> u64 {
+        self.start(7, 0);
+        let n = self.0.sign_out();
+        self.check(0, "", &[]);
+        println!("\tif q[2]!={n}: return false");
+        n
+    }
+    fn finish_open_handle(&mut self, id: u64) -> bool {
+        self.start(9, id);
+        let b = self.0.finish_open_handle(id);
+        self.check(if b { 0 } else { 12 }, "", &[]);
+        b
+    }
+    fn retire_carrier(&mut self) -> Vec<u64> {
+        self.start(8, 0);
+        let v = self.0.retire_carrier();
+        self.check(0, "", &[]);
+        println!("\tif q[4]!=1 or q[17]!={}: return false", v.len());
+        for h in &v {
+            println!("\tif m[as_u32(q[16])+1]!={h}: return false\n\tq[16]=m[as_u32(q[16])]");
+        }
+        v
+    }
+}
+fn extras() {
+    let mut d = ActorDoor::new("acct-1", 1, 7, DecodeBudget::default());
+    d.max_ordering_cursors = 1;
+    d.register_stream(sample_grant(1, 1), usize::MAX, usize::MAX)
+        .unwrap();
+    d.grant_credit(1, 2, 1).unwrap();
+    let mut seed = 2123u64;
+    for _ in 0..2 {
+        let _ = d.admit_delta(
+            sample_delta(1, 1, 1, b"x"),
+            accept_nonempty_utf8,
+            |_| Ok(()),
+        );
+    }
+    for n in 0..12 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let mut f = sample_delta(1, if n == 0 { 1 } else { seed % 6 }, 1, b"x");
+        if n == 3 {
+            f.shape_id = 9
+        }
+        if n == 4 {
+            f.seq = 2;
+            f.ordering_key = "room-b".into()
+        }
+        let _ = d.admit_delta(f, accept_nonempty_utf8, |_| Ok(()));
+    }
+    let _ = d.resume_stream(1, OwnerLife::HiddenPaused, |_| Ok(()));
+    d.budget.max_text = 1;
+    let _ = d.admit_delta(
+        sample_delta(1, 1, 1, b"x"),
+        accept_nonempty_utf8,
+        |_| Ok(()),
+    );
+    d.budget.max_text = 9;
+    d.budget.max_bytes = 0;
+    let _ = d.admit_delta(
+        sample_delta(1, 1, 1, b"x"),
+        accept_nonempty_utf8,
+        |_| Ok(()),
+    );
+}
+include!(env!("ACTOR_INPUTS"));
+pub fn predicates() {
+    use std::collections::BTreeMap;
+    let d = rust::ActorDoor::new("p1", 1, 1, DecodeBudget::default());
+    let p = ActorResponsePredicate {
+        name: "actor-id-match".into(),
+        request_field: "id".into(),
+        reply_field: "id".into(),
+        admission: true,
+    };
+    let table = |value: &str| BTreeMap::from([("id".into(), value.to_owned())]);
+    let wire = |s: &str| {
+        bytes(&[
+            2,
+            0,
+            0,
+            0,
+            b'i',
+            b'd',
+            2,
+            0,
+            0,
+            0,
+            s.as_bytes()[0],
+            s.as_bytes()[1],
+        ])
+    };
+    println!("pub fn test_actor_predicates() -> bool:\n\tfacets no_gc, fuel\n\tvar dst: FixedArray[u8, 192]=fixed_new()");
+    for v in ["42", "99", ""] {
+        let reply = if v.is_empty() {
+            BTreeMap::new()
+        } else {
+            table(v)
+        };
+        if let Err(ActorError::ProtocolViolation { reason, .. }) =
+            d.check_reply_admission(std::slice::from_ref(&p), &table("42"), &reply)
+        {
+            let lhs = bytes(format!("{:?}", table("42").get("id")).as_bytes());
+            let rhs = bytes(format!("{:?}", reply.get("id")).as_bytes());
+            println!("\tif actor_reason(edit dst: dst.as_mut_slice(), name: b\"actor-id-match\", request: b\"id\", lhs: b\"{lhs}\", reply: b\"id\", rhs: b\"{rhs}\")!={}: return false",reason.len());
+            for (i, b) in reason.bytes().enumerate() {
+                println!("\tif dst[{i}]!={b}: return false");
+            }
+        }
+        let code = d
+            .check_reply_admission(std::slice::from_ref(&p), &table("42"), &reply)
+            .is_err() as u8;
+        println!("\tif actor_predicate(fields: b\"\\x01\\x02\\x00\\x00\\x00id\\x02\\x00\\x00\\x00id\", request: b\"{}\", reply: b\"{}\")!={code}: return false",wire("42"),if v.is_empty(){String::new()}else{wire(v)});
+    }
+    println!("\treturn true");
+}

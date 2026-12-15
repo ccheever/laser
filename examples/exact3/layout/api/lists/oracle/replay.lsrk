@@ -1,0 +1,11 @@
+fn la_lists_cases(data: Slice[u8], count: u32) -> bool:
+	facets fuel
+	var a: FixedArray[u64, 44]=fixed_new()
+	var dst: FixedArray[u64, 37]=fixed_new()
+	for i in 0..<count:
+		let at=i*648
+		for j in 0..<44: a[j]=data.read_u64_le(at+j*8)
+		if la_lists_normalize(a: a.as_slice(), edit dst: dst.as_mut_slice())!=37: return false
+		for j in 0..<37:
+			if dst[j]!=data.read_u64_le(at+352+j*8): return false
+	return true

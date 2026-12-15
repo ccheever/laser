@@ -90,6 +90,7 @@ impl Session {
             self.output = vec![0; 1 << 24];
         }
         let mut op = command;
+        let mut base=root.to_owned();
         let mut rc = 0;
         let mut bytes = serde_json::to_vec(&input).unwrap();
         loop {
@@ -116,7 +117,8 @@ impl Session {
             if request == 0 {
                 return serde_json::from_slice(data).unwrap();
             }
-            (rc, bytes) = io(root, request, std::str::from_utf8(data).unwrap());
+            let name=std::str::from_utf8(data).unwrap();
+            if request==7 {base=name.into();rc=0;bytes.clear();} else {(rc,bytes)=io(&base,request,name);}
             op = 0;
         }
     }

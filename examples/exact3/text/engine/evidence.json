@@ -1,0 +1,136 @@
+{
+  "ok": true,
+  "crate": "exact-text",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    "cargo build --release --offline --locked -p exact-text -p exact-text-tables -p exact-layout",
+    "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L dependency=$TMPDIR/target/release/deps --extern exact_text=$TMPDIR/target/release/libexact_text.rlib --extern exact_text_tables=$TMPDIR/target/release/libexact_text_tables.rlib $ENGINE/oracle/record.rs -o record",
+    "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L dependency=$TMPDIR/target/release/deps --extern exact_text=$TMPDIR/target/release/libexact_text.rlib --extern exact_text_tables=$TMPDIR/target/release/libexact_text_tables.rlib --extern exact_layout=$TMPDIR/target/release/libexact_layout.rlib schedule.rs -o schedule",
+    "./record",
+    "./schedule",
+    "$LASER test replay.lsrk --target=native64 --json",
+    "$LASER test corpus.lsrk --target=native64 --json",
+    "$LASER test lines.lsrk --target=native64 --json",
+    "$LASER test line_corpus.lsrk --target=native64 --json",
+    "$LASER test token_merge.lsrk --target=native64 --json",
+    "$LASER test token_gather.lsrk --target=native64 --json",
+    "$LASER test token_request.lsrk --target=native64 --json",
+    "$LASER test mandatory.lsrk --target=native64 --json",
+    "$LASER test line_crlf.lsrk --target=native64 --json",
+    "$LASER test numeric.lsrk --target=native64 --json",
+    "$LASER test pairing.lsrk --target=native64 --json",
+    "$LASER test quote.lsrk --target=native64 --json",
+    "$LASER test lookahead.lsrk --target=native64 --json",
+    "$LASER test line_end.lsrk --target=native64 --json",
+    "$LASER test line_capacity.lsrk --target=native64 --json",
+    "$LASER test strict.lsrk --target=native64 --json",
+    "$LASER test forced.lsrk --target=native64 --json",
+    "$LASER test resume_before.lsrk --target=native64 --json",
+    "$LASER test charge.lsrk --target=native64 --json",
+    "$LASER test resume.lsrk --target=native64 --json",
+    "$LASER test ascii_crlf.lsrk --target=native64 --json",
+    "$LASER test regional.lsrk --target=native64 --json",
+    "$LASER test linker.lsrk --target=native64 --json",
+    "$LASER test hangul.lsrk --target=native64 --json",
+    "$LASER test zwj.lsrk --target=native64 --json",
+    "$LASER test invalid.lsrk --target=native64 --json",
+    "$LASER test capacity.lsrk --target=native64 --json",
+    "$LASER verify engine.lsrk --target=native64 --lean --json",
+    "$LASER build engine.lsrk --lean --target=native64 --release --emit-abi native",
+    "$LASER verify engine.lsrk --target=wasm32 --lean --json",
+    "$LASER build engine.lsrk --lean --target=wasm32 --release -o engine.wasm",
+    "$LASER build replay.lsrk --lean --target=wasm32 --release -o replay.wasm",
+    "node $ENGINE/oracle/wasm.mjs",
+    "$LASER build lines.lsrk --lean --target=wasm32 --release -o replay.wasm",
+    "node $ENGINE/oracle/wasm.mjs",
+    "clang -std=c11 -O3 -ffp-contract=off -c native/engine.c -o engine.o",
+    "llvm-ar rcsD libengine.a engine.o",
+    "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=engine native/engine.rs -o libengine_k.rlib",
+    "cargo test --locked --offline -p exact-text",
+    "cargo test --locked --offline -p exact-text",
+    "cargo test --locked --offline -p exact-text-balance",
+    "cargo test --locked --offline -p exact-text-balance"
+  ],
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 235,
+        "residual": 124
+      },
+      "wasm32": {
+        "approved": 235,
+        "residual": 124
+      },
+      "wasm_tests": {
+        "replay": 4,
+        "lines": 4
+      }
+    },
+    "3": {
+      "bypassed": [
+        "grapheme",
+        "linebreak (excluding css)",
+        "Work::due",
+        "Work::due_chunk"
+      ],
+      "tests": {
+        "exact-text": {
+          "passed": 81,
+          "ignored": 7
+        },
+        "exact-text-balance": {
+          "passed": 3,
+          "ignored": 0
+        }
+      }
+    },
+    "2": {
+      "passed_per_arm": 13,
+      "vectors": {
+        "grapheme": 397,
+        "corpus": 271,
+        "line": 598,
+        "line_corpus": 271,
+        "ascii": 128,
+        "tokens": 35,
+        "schedule": 30
+      },
+      "mutations_refused": {
+        "token_merge": 1,
+        "token_gather": 1,
+        "token_request": 1,
+        "mandatory": 4,
+        "line_crlf": 1,
+        "numeric": 1,
+        "pairing": 1,
+        "quote": 1,
+        "lookahead": 2,
+        "line_end": 2,
+        "line_capacity": 1,
+        "strict": 3,
+        "forced": 2,
+        "resume_before": 1,
+        "charge": 1,
+        "resume": 2,
+        "ascii_crlf": 2,
+        "regional": 2,
+        "linker": 1,
+        "hangul": 1,
+        "zwj": 2,
+        "invalid": 2,
+        "capacity": 2
+      },
+      "sha256": {
+        "grapheme": "f16973dfcf8c0b7928d61ec14479278e928b56ef74cd99057487641026071768",
+        "corpus": "601d281a21df6ef1364b0236e2bc417e9d2425a67a8f6ac50b230a7f8773f9e8",
+        "line": "31d938196d5bdc4d0ce17304b8d619ef32b5d0875b730314745054e295c06fe3",
+        "line_corpus": "df4fc11b0f8ce125beb573b3fecb8fb2a0c6f227cfbeee0e8cfc896633c9b4cc",
+        "ascii": "978b7da7826f09bfc4c4a27a28e4151de588fa4ccb884ab352bae1986ba3eb6b",
+        "tokens": "f36f5a48e2b2390339a440b538e726d45046d59dc7de40b326f11f0945cb8eea",
+        "schedule": "4a8e3ee7dda33cb3b9b5501fdf1132b723a32d8f115d431206dced32cf230f9c"
+      }
+    }
+  }
+}

@@ -1,0 +1,393 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    {
+      "command": "$LASER build builders.lsrk --lean --release --emit-abi builders.lsrk.abi --static-lib builders.lsrk.a",
+      "exit": 0,
+      "log": "log0"
+    },
+    {
+      "command": "$LASER build projection.lsrk --lean --release --emit-abi projection.lsrk.abi --static-lib projection.lsrk.a",
+      "exit": 0,
+      "log": "log1"
+    },
+    {
+      "command": "$LASER build depth_fit.lsrk --lean --release --emit-abi depth_fit.lsrk.abi --static-lib depth_fit.lsrk.a",
+      "exit": 0,
+      "log": "log2"
+    },
+    {
+      "command": "cargo build --message-format=json --offline --locked --release -p exact-game-render-core",
+      "exit": 0,
+      "log": "log3"
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C codegen-units=1 -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/a3641f597eabe686/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/19ae3866e88773f3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/e6928fad913f0840/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/1cd494e18e871a5c/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/c887f48275524516/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/2b60b84eead63e0e/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_render_core=$CARGO_TARGET_DIR/release/libexact_game_render_core.rlib $work/reference.rs -o $work/reference",
+      "exit": 0,
+      "log": "log4"
+    },
+    {
+      "command": "./reference",
+      "exit": 0,
+      "log": "log5"
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C codegen-units=1 -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/a3641f597eabe686/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/19ae3866e88773f3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/e6928fad913f0840/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/1cd494e18e871a5c/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/c887f48275524516/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/2b60b84eead63e0e/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_render_core=$CARGO_TARGET_DIR/release/libexact_game_render_core.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/19ae3866e88773f3/out/libexact_gpu_device-19ae3866e88773f3.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib $work/private.rs -o $work/private",
+      "exit": 0,
+      "log": "log6"
+    },
+    {
+      "command": "./private",
+      "exit": 0,
+      "log": "log7"
+    },
+    {
+      "command": "$LASER verify rc.lsrk --lean --json",
+      "exit": 0,
+      "log": "log8"
+    },
+    {
+      "command": "$LASER test tests.lsrk",
+      "exit": 0,
+      "log": "log9"
+    },
+    {
+      "command": "$LASER build rc.lsrk --release --lean --target=wasm32 -o rc.wasm",
+      "exit": 0,
+      "log": "log10"
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0,
+      "log": "log11"
+    },
+    {
+      "command": "node $crate/oracle/schedule/wasm.js",
+      "exit": 0,
+      "log": "log12"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "color"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "depth"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "clear"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "reads"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "schedule"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "named"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "matrix"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "screen"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "target"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "color_only"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "shared_depth"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "encoded"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "tile"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "clear_only"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "effect"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "step"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "precedence"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "ordinal"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "selection"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "resolve"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "extent"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "format"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "bounds"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "zero"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "finite"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "screen_y"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "depth_scale"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "refuse"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "declared_limit"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "declared_size"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "suffix"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "zero_fill"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "camera"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "mode"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "tile_target"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "tile_count"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "tile_bounds"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "tile_matrix"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "publish"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "short"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "short_camera"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "bad_flag"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "bad_depth"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "bad_shape"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "short_row"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "capacity"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "matrix_count"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "bad_tag"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "bad_source"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "reads_count"
+    },
+    {
+      "command": "$LASER build rc.lsrk --release --lean --emit-abi abi --static-lib librc.a",
+      "exit": 0,
+      "log": "log63"
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_60df8c3aa23414c2 $work/abi/rc.rs -Lnative=$work -lstatic=rc -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_60df8c3aa23414c2.rlib",
+      "exit": 0,
+      "log": "log64"
+    },
+    {
+      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_60df8c3aa23414c2.rlib $work/constant.rs -o $work/constant",
+      "exit": 0,
+      "log": "log65"
+    },
+    {
+      "command": "./constant",
+      "exit": 0,
+      "log": "log66"
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2",
+      "exit": 0,
+      "log": "adapter.log"
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-post --test suite cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga -- --exact",
+      "exit": 0,
+      "log": "steps.log"
+    }
+  ],
+  "rungs": {
+    "1": {
+      "verified_fns": 27,
+      "lean_total_sites": 75,
+      "lean_approved_sites": 75,
+      "residual_sites": 0
+    },
+    "2": {
+      "cases": {
+        "default": 27,
+        "declare": 189,
+        "fit": 78,
+        "published": 64,
+        "tile": 136,
+        "screen": 84,
+        "chain": 64
+      },
+      "arms": 3,
+      "mutations": 50
+    },
+    "3": {
+      "files": [
+        "schedule.rs",
+        "depth_fit.rs"
+      ],
+      "dependent": "exact-game-2d",
+      "lit_scheduled": [
+        "frame_lit_scheduled_edge_cases_and_target_view_lifecycle",
+        "frame_lit_scheduled_merges_depth_and_exposes_target_views",
+        "seeded_scheduled_skips_depth_merge_is_refused",
+        "view_matrix_matches_view_pass_globals_across_phases"
+      ],
+      "exact_game_post_selected": 1,
+      "passed": 736,
+      "ignored": 10,
+      "programs": 38,
+      "archive_sha256": "5a2acd59dfc2328c6b71804b91310c030f197bb5a4d1d0a8061c50459d377b34"
+    }
+  },
+  "native_tests": 9,
+  "wasm_tests": 9
+}

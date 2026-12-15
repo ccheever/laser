@@ -4,4 +4,4 @@ set -eu
 cd "$(dirname "$0")"
 export TMPDIR="$LANE_ROOT/scratch" CARGO_HOME="$LANE_ROOT/scratch/cargo"
 export PATH="/opt/homebrew/opt/llvm@22/bin:$PATH"
-exec python3 oracle/run.py "$@"
+exec python3 -B oracle/run.py "$@"

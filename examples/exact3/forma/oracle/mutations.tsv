@@ -1,0 +1,11 @@
+initial_digit	b==95	b==95 or b==48
+empty_segment	return not initial	return true
+dotted	else if b==46:	else if b==44:
+hyphens	or b==45	or b==43
+selector_limit	FORMA_SELECTORS: u32=4096	FORMA_SELECTORS: u32=4095
+selector_start	pick[i]=i	pick[i]=i+1
+selector_empty	if size>n:	if size>=n:
+selector_step	pick[pivot]+1	pick[pivot]+0
+selector_reset	base+(i-pivot)	base+(i-pivot)*0
+selector_capacity	if size>pick.len: return 2	if size>pick.len: return 0
+selector_state	p>=n or (i>0	p>n+20 or (i>0
