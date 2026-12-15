@@ -88,6 +88,8 @@ def run():
     c.wasm()
     c.stage=report['rung3']
     c.integrate(stock,adapters)
+    if hasattr(own, 'stress'):
+        own.stress(c,stock)
     assert c.compiler_pin()==report['compiler_pin'] and c.tools()==report['tool_sha256']
 
 if sys.argv[2:]==['harvest']:

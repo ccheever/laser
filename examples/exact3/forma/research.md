@@ -422,3 +422,17 @@ release. A short loan restarts with the known replies, without repeating
 external calls. The unchanged isolated test passed three times at 0.12,
 0.13 and 0.11 seconds. This is a regression check on a shared machine.
 The suite still enforces its original limit.
+
+### Generated comparisons
+
+The seed-1773 grammar test exercises both parse and format on each
+mutated design. It stops at the first disagreement, including location
+and diagnostic bytes. After adding line breaks, Unicode and control
+characters, all 2,000,004 comparisons on 1,000,002 inputs matched.
+The seed-6907 values test compiles the stock CSS and lex modules in a
+Cargo example and compares the K item tape, including f64 bits, or the
+full rejection tag and text. It composes nested calls, empty arguments,
+quotes, operators, exponents, control characters and multibyte text.
+The generator also exercises 4095–4097 bytes and 31–33 nested calls.
+All 1,000,000 CSS comparisons matched. Both Rust inputs are str, so the
+generators produce valid UTF-8. The K-only buffer tests are separate.

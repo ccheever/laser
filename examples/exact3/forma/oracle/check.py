@@ -249,8 +249,10 @@ def stress(stock):
                    "--", "-Lnative="+str(abi), "-lstatic=forma")
         log = run(Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/fuzz_grammar")
         write(work / "grammar-stress.log", log)
-        assert log.strip() == "36000 comparisons, 0 failures", log
-        stage["stress"] = {"seed": 1773, "inputs": 18000, "comparisons": 36000, "failures": 0}
+        matched = re.fullmatch(r"(\d+) comparisons, 0 failures", log.strip())
+        assert matched and int(matched[1]) >= 2_000_000, log
+        comparisons = int(matched[1])
+        stage["stress"] = {"seed": 1773, "inputs": comparisons // 2, "comparisons": comparisons, "failures": 0}
     finally:
         source.unlink()
 

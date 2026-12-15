@@ -72,3 +72,24 @@ def instrument(c,dst,example):
     c.write(dst/'residual.rs',(dst/'residual.rs').read_text()+
             '\npub(crate) fn forma_packet(r:&Residual)->Vec<u8>{crate::samples::to_packet(r)}\n')
     return example.replace('mod bound;',(local/'depth.rs').read_text())
+
+def stress(c,stock):
+    local=c.root/'values/oracle'
+    src=stock/'forma/src'
+    lib=(src/'lib.rs').read_text()
+    reader=(local/'values.rs').read_text()
+    program='#![allow(dead_code,unused_imports)]\nmod k;\nmod css;\nmod lex;\n'
+    program+=lib[lib.index('/// A refusal, at a line'):lib.index('impl std::fmt::Display for Diagnostic')]
+    program+=reader[reader.index('use css::Item;'):reader.index('fn row(')]
+    program+=reader[reader.index('fn tag('):reader.index('pub(super) fn harvest()')]
+    program+=(local/'stress.rs').read_text()
+    work=stock/'forma/examples/css_stress'
+    c.write(work/'main.rs',program)
+    c.write(work/'k.rs',(c.abi/'forma.rs').read_text())
+    for path in ('lex.rs','css.rs'):
+        c.write(work/path,(src/path).read_text())
+    c.cargo(stock,'rustc','-p','exact-forma','--example','css_stress','--',
+            '-Lnative='+str(c.abi),'-lstatic=forma')
+    count=int(c.run(c.target_dir/'release/examples/css_stress').strip())
+    assert count>=1_000_000
+    c.stage['stress']={'seed':6907,'css_inputs':count}
