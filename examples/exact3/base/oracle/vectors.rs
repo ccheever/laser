@@ -176,6 +176,7 @@ fn main() {
             event_vectors();
         }
         "checksum" => checksum(),
+        "ignore" => ignored_vectors(),
         "vector" => vector(),
         "number" => number(),
         "order" => order(),

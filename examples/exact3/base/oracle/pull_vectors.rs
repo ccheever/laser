@@ -52,3 +52,42 @@ fn event_vectors() {
         end();
     }
 }
+
+fn ignored_vectors() {
+    let deep = format!("{}null{}", "[".repeat(140), "]".repeat(140));
+    for (i, s) in [
+        b"1e400" as &[u8],
+        b"\"\\ud800\"",
+        b"\"\xff\"",
+        b"\"\\u00xx\"",
+        b"\"\\a\"",
+        b"[1,]",
+        b"[true,null,false]",
+        b"truX",
+        b"nulX",
+        b"falsX",
+        b"0",
+        b"01",
+        b"-",
+        b"1e-",
+        b"1.",
+        b"-0.5E-2",
+        br#"{"a":[{},1],"b":0}"#,
+        b"{0:2}",
+        b"{\"x\":}",
+        b"\"\n\"",
+        deep.as_bytes(),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        start(i);
+        let endpos =
+            serde_json::from_slice::<serde::de::IgnoredAny>(s).map_or(-2, |_| s.len() as i64);
+        println!(
+            "\tvar scratch: FixedArray[u8, 140]=fixed_new()\n\tif base_ignore(s: {}, start: 0, edit stack: scratch.as_mut_slice())!={endpos}: return false",
+            lit(s)
+        );
+        end();
+    }
+}

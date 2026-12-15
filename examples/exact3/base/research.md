@@ -296,3 +296,9 @@ The runner now includes base_digits and scans every joined unit too.
 All 21 JSON replay tests passed after that correction. Increasing
 object keys in sorted order can require quadratic list traversal.
 The pull reader skips the index altogether.
+
+[observed] A derived struct that ignores an extra field can accept
+1e400, lone surrogates, non-UTF-8 string bytes and deeply nested arrays
+in that field. A Value pre-pass rejects these. ignore.lsrk checks syntax
+and uses a caller stack of one byte per skipped container. It matched
+215,367 IgnoredAny cases. A short stack is a retryable storage refusal.

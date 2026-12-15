@@ -28,7 +28,7 @@ os.environ["PATH"] = f"{tools}:" + os.environ["PATH"]
 laser = os.environ["LASER"]
 pin = os.environ.get("COMPILER_PIN", "dc92ac9bdf9c69cb80b57c2959c232341494323a")
 commands = []
-modules = ["text", "vector", "number", "order", "table", "codec", "json", "digest", "radix", "cursor", "checksum", "pull"]
+modules = ["text", "vector", "number", "order", "table", "codec", "json", "digest", "radix", "cursor", "checksum", "pull", "ignore"]
 report = {
     "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     "compiler_pin": pin, "host": platform.platform(),
@@ -112,8 +112,8 @@ def check(name):
         shutil.copy(fields, d)
         info["fields_sha256"] = sha(fields.read_text())
         deps = fields.read_text().replace("pub record ", "record ") + "\n"
-    if name in ("json", "pull"):
-        for dep in (["text", "number", "radix", "pull"] if name=="json" else ["text", "radix"]):
+    if name in ("json", "pull", "ignore"):
+        for dep in (["text", "number", "radix", "pull"] if name=="json" else ["text", "radix"] if name=="pull" else ["radix"]):
             path = Path(dep + ".lsrk")
             shutil.copy(path, d / path.name)
             source = path.read_text()
