@@ -32,6 +32,8 @@ else
         python3 "$src/oracle/fixtures.py" layout
         "$compiler" "${flags[@]}" "$src/oracle/harvest.rs" -o harvest
         ./harvest
+        "$compiler" "${flags[@]}" "$src/oracle/placements.rs" -o placements
+        ./placements
         "$compiler" "${flags[@]}" --cfg test "$src/oracle/pairs.rs" -o pairs
         ./pairs
         json=("$CARGO_TARGET_DIR"/release/build/serde_json/*/out/libserde_json-*.rlib)

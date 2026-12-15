@@ -121,7 +121,7 @@ results["standalone_checks_passed"]=True
 rows=list(csv.DictReader((src/"coverage.csv").open()))
 assert len({r["rust_path"] for r in rows})==len(rows)==46
 tested = {"presented_stack":"positions","tier":"tiers","exgl":"exgl","codegen_layout":"layouts","motion":"wire","shadow":"wire",
-          "native_build":"traits","entry_index":"tabs","pixel_grid":"frames","producer":"trace",
+          "native_build":"traits","entry_index":"tabs","pixel_grid":"placements","producer":"trace",
           "read":"apply","record_layout":"layouts","reorder_payload":"payload","revision":"keys",
           "row_pairs":"pairs","sides":"apply","snapshot":"apply","symbol":"styles","text":"measure",
           "walk_stub":"roles","vector_build":"catalogue"}

@@ -6,7 +6,14 @@ from join import src, modules
 pieces={m:(src/(m+".lsrk")).read_text() for m in modules}
 deps={"pixel_grid":["pixel_grid_tests"], "walk_stub":["vendor/base/text","reorder_payload"],
       "entry_index":["revision"], "presented_stack":["revision"], "reorder_payload":["vendor/base/text"]}
-seeds = [
+sparse = [
+    ("changed[j]=keys[changed[j]]","changed[j]=changed[j]"),
+    ("if slot!=0: grid[3*slot]=0.0","if slot==0: grid[3*slot]=0.0"),
+    ("if present: slot=scene_grid_slot","if not present: slot=scene_grid_slot"),
+    ("seeds[j]=slot","seeds[j]=0"),
+    ("links[c*3+2]=links[p*3+1]","links[c*3+2]=0"),
+]
+seeds = sparse+[
     ("if not active: return entry","if not active: return 0"),
     ("comparisons[0]+=1","comparisons[0]+=2"),
     ("return as_u64(old)<<32","return 0"),
@@ -68,15 +75,16 @@ for index, (old, new) in enumerate(seeds):
     module=next(m for m in modules if old in pieces[m])
     source="\n".join(pieces[m] for m in ["types"]+deps.get(module,[])+[module])
     group={"presented_stack":"positions","text":"measure","vector_build":"catalogue","native_build":"traits","tier":"tiers","row_pairs":"pairs","shadow":"wire","motion":"wire","snapshot":"apply","sides":"apply","read":"apply","exgl":"exgl", "record_layout":"layouts", "codegen_layout":"layouts"}.get(module)
+    if (old,new) in sparse: group="placements"
     if old=="role `": group="roles"
     if group:
         # Keep the actual replay function and corresponding generated test.
         body=Path("replay.lsrk").read_text()
-        start=body.index("fn scene_replay_"+("decl" if group=="layouts" else group)+"(")
+        start=body.index("fn scene_replay_"+({"placements":"words","layouts":"decl"}.get(group,group))+"(")
         end=body.find("\nfn scene_replay_",body.index("fn scene_replay_"+group+"(")+1)
         if end<0: end=body.index("@export_abi",start)
         test=body.split("fn test_scene_vector_"+group+"()",1)[1].split("@export_abi",1)[0]
-        parts={"measure":["bytes","text"],"catalogue":["vector_build"],"traits":["native_build"],"tiers":["tier"],"pairs":["row_pairs"],"wire":["vendor/base/codec","bytes","shadow","motion"],"roles":["walk_stub"],"positions":["revision","bytes","presented_stack"],"apply":["bytes","sides","read","snapshot"],"exgl":["vendor/base/codec","bytes","exgl"],"layouts":["record_layout","codegen_layout"]}[group]
+        parts={"placements":["bytes","pixel_grid"],"measure":["bytes","text"],"catalogue":["vector_build"],"traits":["native_build"],"tiers":["tier"],"pairs":["row_pairs"],"wire":["vendor/base/codec","bytes","shadow","motion"],"roles":["walk_stub"],"positions":["revision","bytes","presented_stack"],"apply":["bytes","sides","read","snapshot"],"exgl":["vendor/base/codec","bytes","exgl"],"layouts":["record_layout","codegen_layout"]}[group]
         prefix="\n".join(pieces[m] for m in ["types","vendor/base/text","reorder_payload"]+parts)
         source=prefix+"\n"+body[start:end]+"\n@export_abi\nfn test_scene_vector_"+group+"()"+test
     if module=="row_pairs" and old.startswith("if data[row+4]"):

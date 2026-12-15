@@ -83,3 +83,14 @@ Path("vectors.rs").write_text('#[path="'+str(src/'vector_build.rs')+'"] mod vect
 # wrapper. The underlying entry, its constructor and stack() are stock.
 revision=(src/"src/revision.rs").read_text()
 Path("orders.rs").write_text(revision[revision.index("fn len32("):revision.index("#[cfg(test)]\n#[test]\nfn dimensions_entry")])
+
+# Use the fixture bodies verbatim except for namespacing, test markers
+# and probes of the two removed keys (private to pixel_grid.rs).
+grid=(src/"src/pixel_grid_tests.rs").read_text()
+names=re.findall(r"#\[test\]\nfn (\w+)\(",grid)
+assert len(names)==3
+factory=(src/"src/apply_tests.rs").read_text().split("pub(super) fn node_item",1)[1].split("\n}",1)[0]
+grid=grid[grid.index("fn tree"):].replace("#[test]","").replace("g.origins.contains_key","g.contains_key")
+Path("grid_cases.rs").write_text("fn node_item"+factory+"\n}\n"+grid+"\nfn fixtures(){\n"+"".join(name+"();\n" for name in names)+"}\n")
+pixel=(src/"src/pixel_grid.rs").read_text()
+Path("grid_private.rs").write_text(pixel[pixel.index("use super::"):])

@@ -65,3 +65,4 @@ patch("row_pairs_core.rs","    collect_inner(","}\n\n/// Look up", """
 """)
 patch("presented_stack.rs","pub(crate) struct PresentedIndex", "#[cfg(test)]\nmod tests",
       (src/"positions.rs").read_text())
+patch("pixel_grid.rs","use super::", "#[cfg(test)]\n#[path", (src/"grid.rs").read_text())

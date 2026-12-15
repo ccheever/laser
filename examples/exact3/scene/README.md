@@ -122,8 +122,8 @@ The scaffold is excluded from coverage. There are 1,881 lines directly
 under oracle/ including the recorders, K replay driver and check scripts,
 113 under oracle/adapter/ and seven in check.sh. The vendored base files
 are unchanged from the revision recorded in vendor/base/SNAPSHOT.
-The original pixel tests predate the change to Rust fixture replay.
-Their ledger entry follows the grandfathering rule.
+The original pixel tests remain as additional checks. All three original
+Rust fixtures now feed the three-arm replay via oracle/placements.rs.
 
 ## Pixel slots
 
@@ -133,8 +133,13 @@ first slot of the grid holds scale, 0, 0 and later slots hold presence,
 x, y. K alone mutates that state. The caller supplies three f64 words
 per slot, stack space for max(slot count, dirty count) u32 values and
 one changed cell per non-root slot. A short loan returns u32::MAX
-before writes. Keep slots stable until removal. A snapshot integration
-must map arbitrary node IDs to these slots. The oracle uses identity slots.
+before writes. The higher-level scene_sparse_update maps arbitrary IDs
+to slots in K using the roots and child lists of a validated scene.
+Supply one key and three link words per slot, two coordinates per slot
+and one extra seed word per dirty ID. Keep keys and grid together.
+Publish the staging copy only on success. A capacity refusal can retry
+from the held state. scene_sparse_frame resolves the optional parent
+using the same keys. Sparse lookup currently has a linear fallback.
 
 For native router selection, retain the visits and roots while the index
 is live. Pass zeroed or reusable caller storage to scene_positions. Its

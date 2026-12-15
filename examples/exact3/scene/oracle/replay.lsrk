@@ -439,3 +439,92 @@ fn scene_replay_positions(b: Slice[u8]) -> bool:
 				if work[0]!=scene_wide(b:, i: i+8): return false
 				i+=16
 	return i==b.len
+
+fn scene_replay_words(b: Slice[u8], edit dst: Slice[u32], edit i: u32) -> u32:
+	facets no_gc, fuel
+	let n=b.read_u32_le(i)
+	i+=8
+	for j in 0..<n:
+		dst[j]=b.read_u32_le(i)
+		i+=8
+	return n
+
+fn scene_replay_nodes(b: Slice[u8], edit ids: Slice[u32], edit coords: Slice[f64], n: u32, edit i: u32) -> unit:
+	facets no_gc, fuel
+	for j in 0..<n:
+		ids[j]=b.read_u32_le(i)
+		coords[2*j]=f64_from_bits(scene_wide(b:, i: i+8))
+		coords[2*j+1]=f64_from_bits(scene_wide(b:, i: i+16))
+		i+=24
+
+fn scene_replay_changed(b: Slice[u8], changed: Slice[u32], count: u32, edit i: u32) -> bool:
+	facets no_gc, fuel
+	for j in 0..<count:
+		if changed[j]!=b.read_u32_le(i): return false
+		i+=8
+	return true
+
+fn scene_replay_rect(b: Slice[u8], keys: Slice[u32], grid: Slice[f64], i: u32) -> bool:
+	facets no_gc, fuel
+	var rect: FixedArray[f64, 4]=fixed_new()
+	var dst: FixedArray[f64, 4]=fixed_new()
+	for j in 0..<4:
+		rect[j]=f64_from_bits(scene_wide(b:, i: i+16+j*8))
+	if not scene_sparse_frame(keys: keys, grid: grid, present: b.read_u32_le(i)!=0, parent: b.read_u32_le(i+8), rect: rect.as_slice(), edit dst: dst.as_mut_slice()): return false
+	for j in 0..<4:
+		if f64_to_bits(dst[j])!=scene_wide(b:, i: i+48+j*8): return false
+	return true
+
+fn scene_replay_place_step(b: Slice[u8], edit keys: Slice[u32], edit grid: Slice[f64]) -> u32:
+	facets no_gc, fuel
+	var ids: FixedArray[u32, 96]=fixed_new()
+	var coords: FixedArray[f64, 192]=fixed_new()
+	var forest: FixedArray[u32, 193]=fixed_new()
+	var dirty: FixedArray[u32, 4]=fixed_new()
+	var removed: FixedArray[u32, 4]=fixed_new()
+	var links: FixedArray[u32, 291]=fixed_new()
+	var xy: FixedArray[f64, 194]=fixed_new()
+	var seeds: FixedArray[u32, 4]=fixed_new()
+	var stack: FixedArray[u32, 97]=fixed_new()
+	var changed: FixedArray[u32, 96]=fixed_new()
+	var i: u32=0
+	let op=b.read_u32_le(i)
+	i+=8
+	if op==3:
+		grid[0]=0.0
+	else if op==2:
+		let slot=scene_grid_slot(keys: keys, grid: grid, id: b.read_u32_le(i))
+		if (slot!=0)!=(b.read_u32_le(i+8)!=0): return 0
+		i+=16
+	else if op==1:
+		if not scene_replay_rect(b:, keys:, grid:, i:): return 0
+		i+=80
+	else:
+		let whole=b.read_u32_le(i)!=0
+		let scale=f64_from_bits(scene_wide(b:, i: i+8))
+		let n=b.read_u32_le(i+16)
+		i+=24
+		let _=scene_replay_nodes(b:, edit ids: ids.as_mut_slice(), edit coords: coords.as_mut_slice(), n:, edit i:)
+		let f=scene_replay_words(b:, edit dst: forest.as_mut_slice(), edit i:)
+		let d=scene_replay_words(b:, edit dst: dirty.as_mut_slice(), edit i:)
+		let r=scene_replay_words(b:, edit dst: removed.as_mut_slice(), edit i:)
+		let all=ids.as_slice()
+		let tree=forest.as_slice()
+		let moves=dirty.as_slice()
+		let gone=removed.as_slice()
+		let count=scene_sparse_update(edit keys: keys, edit grid: grid, ids: all.take(n), forest: tree.take(f), coords: coords.as_slice(), whole:, scale:, dirty: moves.take(d), removed: gone.take(r), edit links: links.as_mut_slice(), edit xy: xy.as_mut_slice(), edit seeds: seeds.as_mut_slice(), edit stack: stack.as_mut_slice(), edit changed: changed.as_mut_slice())
+		if count!=b.read_u32_le(i): return 0
+		i+=8
+		if not scene_replay_changed(b:, changed: changed.as_slice(), count:, edit i:): return 0
+	return i
+
+fn scene_replay_placements(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u32, 97]=fixed_new()
+	var grid: FixedArray[f64, 291]=fixed_new()
+	var i: u32=0
+	while i<b.len:
+		let used=scene_replay_place_step(b: b.tail(i), edit keys: keys.as_mut_slice(), edit grid: grid.as_mut_slice())
+		if used==0: return false
+		i+=used
+	return i==b.len

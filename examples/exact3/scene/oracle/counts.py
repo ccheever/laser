@@ -19,6 +19,27 @@ def counts(name,data):
     result=Counter()
     while cursor<len(data):
         result["cases"]+=1
+        if name=="placements":
+            def wide():
+                n=word()
+                advance(4)
+                return n
+            op=wide()
+            if op==0:
+                result["updates"]+=1
+                advance(16)
+                advance(24*wide())
+                for _ in range(4): advance(8*wide())
+            elif op==1:
+                result["frames"]+=1
+                advance(80)
+            elif op==2:
+                result["removals"]+=1
+                advance(16)
+            else:
+                assert op==3
+                result["resets"]+=1
+            continue
         if name=="positions":
             n=word()
             advance(4+n*8+8+(n+3)*80)
