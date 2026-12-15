@@ -142,6 +142,8 @@ else:
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',report).groups())
     assert passed==total and total>=sum(counts.values())
     mutations=[
+     ('pointer','if op==2: state[0]=state[0]&1','if op==1: state[0]=state[0]&1'),
+     ('pointer','if previous==0: return 5','if previous==0: return 6'),
      ('store','if base_compare(a:,b:)<0: s[3]','if base_compare(a:,b:)>0: s[3]'),
      ('store','if step==1 or step==5:','if step==1:'),
 
