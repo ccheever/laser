@@ -42,7 +42,12 @@ pub fn lo_process_step(action: u32, operation: u32, input: Slice[u8], edit state
 	if action==2: state[17]=1
 	if state[16]==1: return lo_process_watch(edit s: state, edit b: bytes, r: reply)
 	if operation==1 or operation==2: return lo_process_run(edit s: state, b: bytes, r: reply)
-	if operation==5: return lo_process_config_reply(edit s: state, edit b: bytes, r: reply)
+	if operation==5:
+		if state[4]==88:
+			if state[17]!=0: return lo_process_done(edit s: state)
+			if reply[2]!=0 or as_u64(bytes.len)<state[6]: return lo_process_reap_error(edit s: state, code: 85)
+			return lo_process_configuration(input:, edit s: state, edit b: bytes)
+		return lo_process_config_reply(edit s: state, edit b: bytes, r: reply)
 	if operation==3: return lo_process_reap(edit s: state, edit b: bytes, r: reply)
 	if state[4]==54 or state[4]==55: return lo_process_contended(edit s: state, edit b: bytes, r: reply)
 	return lo_process_lease(edit s: state, edit b: bytes, r: reply, input:)

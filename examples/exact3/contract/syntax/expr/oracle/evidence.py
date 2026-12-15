@@ -29,6 +29,8 @@ assert count == sum(len(bytes.fromhex(line.split(' ')[2]))*5 for line in look)
 negative = Path('negative.log').read_text().splitlines()
 assert negative and all('refused by' in line for line in negative)
 
+header_controls = re.findall(r'Rust header bypass detected in (\w+)',Path('audit.log').read_text())
+assert header_controls == ['parse_view_let_header','view_rest_let']
 audit, = numbers('audit', r'(\d+) audit comparisons')
 assert audit == len((g/'oracle/audit.txt').read_text().splitlines()) > 0
 mixed, refused = numbers('audit',r'(\d+) mixed inputs, (\d+) refusals')
@@ -76,5 +78,5 @@ data = dict(compiler_pin=pin('K_PIN','compiler-pin'), exact3_pin=pin('EXACT3_PIN
           'cargo test --offline --locked --no-fail-fast -p contract-syntax -p contract-validate'],
           passed=results, audit_regressions=audit, mixed_inputs=mixed, mixed_refusals=refused,
           generated_per_entry=dict(sorted(generated.items())),
-          skipped_calls_detected=len(generated), byte_inputs=byte_cases)})
+          rust_header_bypasses=header_controls, skipped_calls_detected=len(generated), byte_inputs=byte_cases)})
 Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')

@@ -66,3 +66,50 @@ def height(stage):
 	return diff> -0.000000001 and diff<0.000000001
 '''
     return code
+
+def messages(text):
+    import re,json
+    lines=re.findall(r'^            ("[Hh]eight.*"),$',text,re.M)
+    return json.dumps([json.loads(s) for s in lines],indent=2)+'\n'
+
+def diagnostics(stage):
+    import json
+    messages=json.loads(Path('oracle/messages.json').read_text())
+    statuses=[(10,'all'),(7,''),(9,''),(9,''),(5,''),(5,''),(4,''),(10,'all'),(11,'height')]
+    assert len(messages)==len(statuses)
+    stage['height_refusals']=len(messages)
+    code=''
+    for i,((status,field),s) in enumerate(zip(statuses,messages)):
+        code+=f'''pub fn test_web_windows_refusal_{i}() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let n=web_height_message(code: {status}, detail: b"{field}", edit dst: dst.as_mut_slice())
+	return n=={len(s.encode())} and dst.as_slice().eq_at(0,b{json.dumps(s)})
+'''
+    return code
+
+def neutral_column(tree):
+    import json
+    schema=json.loads((tree/'kernel/tables/schema.json').read_text())
+    entries=[['-exact-'+r[0],r[5]] for r in schema['metrics']
+             if r[0].startswith('grouped-') and 'style' in r[1]]
+    return json.dumps(entries,indent=2)+'\n'
+
+def metrics(stage):
+    import json,struct
+    entries=json.loads(Path('oracle/metrics.json').read_text())
+    stage['metrics']=len(entries)
+    body=''
+    for i,(key,value) in enumerate(entries):
+        body+=f'''pub fn test_web_windows_metric_{i}() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var bits: FixedArray[u64, 2]=fixed_new()
+	let size=web_grouped_metric(name: b"{key}", edit bits: bits.as_mut_slice(), edit dst: dst.as_mut_slice())
+'''
+        if isinstance(value,str):
+            body+=f'\treturn bits[0]=={3 if value=="unset" else 2} and size=={len(value.encode())} and dst.as_slice().eq_at(0,b{json.dumps(value)})\n'
+        else:
+            payload=struct.unpack('<Q',struct.pack('<d',float(value)))[0]
+            body+=f'\treturn bits[0]==1 and size==0 and bits[1]=={payload}\n'
+    return body

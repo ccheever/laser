@@ -1,9 +1,8 @@
 # Exact Forma in Laser K
 
 Experimental port of `exact-forma` at fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-The [plan](PLAN.md) assigns all 53 source and 23 test files. See [core](core/coverage.csv)
-[values](values/coverage.csv) and [color](color/coverage.csv) for implemented operations and their
-evidence. Each Rust file occurs in one group ledger. The [manifest](GROUPS.tsv)
+The [plan](PLAN.md) assigns all 53 source and 23 test files. The group ledgers listed in the [manifest](GROUPS.tsv) record implemented
+operations and their evidence. Each Rust file occurs in one group ledger. The [manifest](GROUPS.tsv)
 orders the groups. All unimplemented logic and state remain Rust.
 The real reference stays unmodified.
 
@@ -37,7 +36,7 @@ denotes a function prefix. See each group’s coverage.csv for implementation st
 | `ByTuple { selected, reads, at }` | `FormaByTuple` | Check | `src/trace.rs:33` |
 | `Checked { name, role, kind, values, dials, reads, names, bases, by_tuple, fixed, pairs }` | `FormaChecked` | Check | `src/check.rs:26` |
 | `Class { Live, Rebuild }` | `FormaClass` | Transaction | `src/session.rs:25` |
-| `Class::name` | `forma_class_name` | Transaction | `src/session.rs:35` |
+| `Class::name` | `forma_session_class` | Transaction | `src/session.rs:35` |
 | `Component { name, params }` | `FormaComponent` | Source | `src/component.rs:14` |
 | `Declaration { name }` | `FormaDeclaration` | Edit | `src/edit/declarations.rs:16` |
 | `Declaration::is_dial` | `forma_declaration_is_dial` | Edit | `src/edit/declarations.rs:24` |
@@ -54,7 +53,7 @@ denotes a function prefix. See each group’s coverage.csv for implementation st
 | `Edited { text, inverse }` | `FormaEdited` | Edit | `src/edit.rs:157` |
 | `FORMAT` | `FORMA_FORMAT` | Folding | `src/ir.rs:9` |
 | `FileEdit { edited, diff }` | `FormaFileEdit` | File | `src/file.rs:8` |
-| `FileEdit::changed_lines` | `forma_file_edit_changed_lines` | File | `src/file.rs:16` |
+| `FileEdit::changed_lines` | `forma_changed_lines` | File | `src/file.rs:16` |
 | `FileError { File, Design, Host }` | `FormaFileError` | File | `src/file.rs:30` |
 | `FoldError { id, message }` | `FormaFoldError` | Check | `src/fold.rs:44` |
 | `Folded { One, Pair, Host }` | `FormaFolded` | Check | `src/fold.rs:33` |
@@ -91,8 +90,8 @@ denotes a function prefix. See each group’s coverage.csv for implementation st
 | `Residual::css` | `forma_residual(op: 13)` | Check | `src/residual.rs:237` |
 | `Residual::fold` | `forma_residual(op: 14)` | Check | `src/residual.rs:199` |
 | `Retention { bindable, computed, computed_measure, words, native_params, folded }` | `FormaRetention` | Transaction | `src/session.rs:101` |
-| `Retention::keeps` | `forma_retention_keeps` | Transaction | `src/session.rs:175` |
-| `Retention::retain_native_params` | `forma_retention_retain_native_params` | Transaction | `src/session.rs:127` |
+| `Retention::keeps` | `forma_session_keeps` | Transaction | `src/session.rs:175` |
+| `Retention::retain_native_params` | `forma_retain_native` | Transaction | `src/session.rs:127` |
 | `Role { name, system, fallback, accent }` | `FormaRole` | Caller | `src/lib.rs:126` |
 | `Shadow { inset, lengths, color }` | `FormaShadow` | Check | `src/shadow.rs:20` |
 | `ShadowLength { Px, Base }` | `FormaShadowLength` | Check | `src/shadow.rs:33` |
@@ -141,9 +140,9 @@ denotes a function prefix. See each group’s coverage.csv for implementation st
 | `history::Edit { what, name, when, before, after }` | `FormaHistoryEdit` | Transaction | `src/history.rs:47` |
 | `history::Revert { ops, already, conflicts }` | `FormaHistoryRevert` | Transaction | `src/history.rs:227` |
 | `history::What { Token, Param, Dial, Axis, Other }` | `FormaHistoryWhat` | Transaction | `src/history.rs:16` |
-| `history::What::name` | `forma_history_what_name` | Transaction | `src/history.rs:33` |
+| `history::What::name` | `forma_history_what` | Transaction | `src/history.rs:33` |
 | `history::edits` | `forma_history_edits` | Transaction | `src/history.rs:65` |
-| `history::revert` | `forma_history_revert` | Transaction | `src/history.rs:243` |
+| `history::revert` | `forma_history_edits + forma_history_order` | Transaction | `src/history.rs:243` |
 | `import` | `forma_import_*` | Folding | `src/lib.rs:29` |
 | `import::Block { context, decls }` | `FormaBlock` | Exchange | `src/import/mod.rs:323` |
 | `import::Counted { source, mapped, reported }` | `FormaCounted` | Exchange | `src/import/mod.rs:81` |
@@ -196,10 +195,10 @@ denotes a function prefix. See each group’s coverage.csv for implementation st
 | `params::laid` | `forma_params_laid` | Source | `src/params.rs:219` |
 | `params::named` | `forma_param_lookup` | Source | `src/params.rs:160` |
 | `parse` | `forma_parse` | Source | `src/syntax.rs:119` |
-| `plan` | `forma_plan` | Transaction | `src/session.rs:206` |
+| `plan` | `forma_session_file + forma_session_synthetic + forma_session_delta + forma_session_structure` | Transaction | `src/session.rs:206` |
 | `ratio` | `forma_ratio` | Folding | `src/lib.rs:483` |
-| `set_token_file` | `forma_set_token_file` | File | `src/file.rs:69` |
-| `set_token_file_with` | `forma_set_token_file_with` | File | `src/file.rs:41` |
+| `set_token_file` | `forma_file_step + forma_write_step` | File | `src/file.rs:69` |
+| `set_token_file_with` | `forma_file_step` | File | `src/file.rs:41` |
 | `tokens` | `forma_tokens_*` | Folding | `src/lib.rs:40` |
 | `tokens::Color` | `FormaTokensKind.tag=0` | Caller | `src/tokens.rs:25` |
 | `tokens::Font { size, weight, italic, line_height, family }` | `FormaTokensFont` | Caller | `src/tokens.rs:41` |
@@ -212,7 +211,7 @@ denotes a function prefix. See each group’s coverage.csv for implementation st
 | `undo` | `forma_undo` | Edit | `src/edit.rs:171` |
 | `white_over` | `forma_white_over` | Folding | `src/lib.rs:460` |
 | `within_bounds` | `forma_within_bounds` | Folding | `src/lib.rs:211` |
-| `write_file` | `forma_write_file` | File | `src/file.rs:92` |
+| `write_file` | `forma_write_step` | File | `src/file.rs:92` |
 
 ## Reproduce
 
@@ -324,8 +323,11 @@ dependency tracking, value requests, influence, caching and diagnostics.
 The [folding group](folding/NOTES.md) adds diagnostics, check and cache
 dispatch, fallbacks, contrast, query projections and IR. Its 20 bindings
 also have individual early-return checks. The [edit writer](edit/NOTES.md)
-has a separate first slice for role spelling. Full editor, import, export
-and file operations remain Rust at this checkpoint. Suite credit stays tied to
+implements operation batches, lookup, undo and parameter changes. The [transaction group](transactions/NOTES.md)
+adds version comparison, inverse planning, native parameter closure,
+multi-file planning, diff and file publication requests. The import
+and export operations still execute in Rust. The
+host supplies filesystem calls and callback results. Suite credit stays tied to
 the bypass list in each evidence file.
 
 The core runner executes the public Rust oracle and imports the original
@@ -342,6 +344,18 @@ See [research](research.md) for the comparison and limitations.
 | Rust adapter including the 25-line shared JSON projection | 427 |
 | Other Rust examples, K replay and smoke entry, Python and Node runner | 1954 |
 | Shell launcher | 11 |
+
+| Transaction scaffolding | Handwritten lines |
+|---|---:|
+| Rust boundary and host adapter | 347 |
+| Packet projection, Rust examples and debug generator | 621 |
+| K replay | 392 |
+| Python setup and comparison | 124 |
+| Shell launcher | 14 |
+
+The transaction projection also reuses the checker design and typed
+value projections and the color group's color encoding. The numbers
+above count new source under transactions only.
 
 Counts exclude generated bindings, vector data, the Cargo lockfile and
 vendored dependencies. Scaffolding contributes zero ported rows.

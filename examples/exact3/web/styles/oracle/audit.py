@@ -6,9 +6,9 @@ import csv, hashlib, os, shlex, shutil, subprocess
 def sources():
     return [p for p in P('order').read_text().splitlines() if '/' not in p]
 
-def command(name):
-    run='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B "$STYLE_MUTATE"'
-    return ['kmutate',name,'--root','.', '--max','40','--seed','1055','--out',name+'.tsv','--run',run]
+def command(name,folder=P('$TMPDIR/mutations')):
+    run='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/mutate.py'
+    return ['kmutate',name,'--root','.', '--jobs','2','--max','40','--seed','1055','--out',str(folder/(name+'.tsv')),'--run',run]
 
 def record(stage,folder,name):
     assert (folder/name).read_bytes()==P(name).read_bytes()
@@ -24,7 +24,7 @@ def record(stage,folder,name):
     dest=P('oracle/mutations')/(name+'.tsv')
     dest.parent.mkdir(exist_ok=True)
     shutil.copyfile(folder/dest.name,dest)
-    stage['commands'].append(shlex.join(command(name)))
+    stage['commands'].append('STYLE_TYPES="$(realpath ../types.lsrk)" STYLE_EDIT='+name+' '+shlex.join(command(name)).replace("'$TMPDIR/mutations/"+name+".tsv'",'"$TMPDIR/mutations/'+name+'.tsv"'))
     stage[name]=dict(counts,source_sha256=hashlib.sha256(P(name).read_bytes()).hexdigest(),log=str(dest))
 
 def audit(stage,work,files):
@@ -34,8 +34,8 @@ def audit(stage,work,files):
         shutil.copyfile(name,folder/name)
     for name in files:
         (folder/(name+'.tsv')).unlink(missing_ok=True)
-        env=dict(os.environ,STYLE_MUTATE=str(P('oracle/mutate.py').resolve()),STYLE_EDIT=name)
-        proc=subprocess.run(command(name),cwd=folder,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        env=dict(os.environ,STYLE_TYPES=str(P('../types.lsrk').resolve()),STYLE_EDIT=name)
+        proc=subprocess.run(command(name,folder),env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         print(proc.stdout[-1800:],flush=True)
         assert proc.returncode in (0,1)
         record(stage,folder,name)

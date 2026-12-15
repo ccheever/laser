@@ -50,6 +50,14 @@ fn xtc_cp_test_parse(s, header, reason, signatures: Slice[u8], length: u64, doma
 
 pub fn test_xtc_signing_private() -> bool:
 	facets no_gc, fuel
+	if not xtc_role_probe(): return false
+	if xtc_trust_publish_threshold(keys: b"",rows: b"!",msg: b"",threshold: 0): return false
+	if xtc_trust_publish_threshold(keys: b"!",rows: b"",msg: b"",threshold: 0): return false
+	var bank: FixedArray[u8,2049]=fixed_new()
+	if xtc_trust_publish_threshold(keys: b"",rows: bank.as_slice(),msg: b"",threshold: 0): return false
+	if xtc_trust_publish_threshold(keys: bank.as_slice().take(36),rows: bank.as_slice().take(128),msg: b"",threshold: 1): return false
+	bank[0]=1
+	if xtc_trust_publish_threshold(keys: bank.as_slice().take(36),rows: b"",msg: b"",threshold: 1): return false
 	var m: FixedArray[u64, 27]=fixed_new()
 	var d: FixedArray[u8, 1120]=fixed_new()
 	if xtc_trust_publish_parse_checkpoint(s: b"",header: b"",edit meta: m.as_mut_slice().take_mut(26),edit decoded: d.as_mut_slice())!=255: return false
@@ -66,3 +74,22 @@ pub fn test_xtc_signing_private() -> bool:
 	tiny[15]=231
 	let n=xtc_trust_publish_format_checkpoint(header: b"x",domain: b"d",channel: b"c",meta: m.as_slice(),hashes: d.as_slice(),edit dst: tiny.as_mut_slice().take_mut(15))
 	return n>15 and tiny[15]==231
+
+fn xtc_test_origin(s,domain,channel,root,keys: Slice[u8], version: u64, automated: bool, threshold: u32, reason,hashes: Slice[u8], seq,floor,time: u64) -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64,28]=fixed_new()
+	var decoded: FixedArray[u8,1121]=fixed_new()
+	meta[27]=22
+	decoded[1120]=71
+	let code=xtc_trust_publish_verify_origin(s:,domain:,channel:,root:,keys:,version:,automated:,threshold:,edit meta: meta.as_mut_slice().take_mut(27),edit decoded: decoded.as_mut_slice().take_mut(1120))
+	if meta[27]!=22 or decoded[1120]!=71: return false
+	if code!=0:
+		if reason.len==0 or code==255: return false
+		var msg: FixedArray[u8,96]=fixed_new()
+		let n=xtc_trust_publish_checkpoint_error(tag: code,edit dst: msg.as_mut_slice())
+		return n==as_u64(reason.len) and msg.as_slice().eq_at(0,reason)
+	if reason.len!=0 or not decoded.as_slice().eq_at(0,hashes): return false
+	if meta[2]!=as_u64(domain.len) or meta[4]!=as_u64(channel.len): return false
+	if not s.eq_at(as_u32(meta[1]),domain) or not s.eq_at(as_u32(meta[3]),channel): return false
+	if meta[5]!=version or meta[6]!=seq or meta[7]!=floor or meta[8]!=time: return false
+	return (meta[9]==1)==(hashes.len==96)

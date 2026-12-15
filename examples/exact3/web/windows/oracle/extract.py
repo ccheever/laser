@@ -22,7 +22,7 @@ def extract(tree, work):
     bodies.append('const EDGES: &[&str]=&'+repr(sorted(set(margins))).replace("'",'"')+';')
     bodies+=['mod routes {',function('routes','select_template'),'}']+window_bodies(src,work)
     path=work/'reference.rs'
-    path.write_text('\n'.join(bodies))
+    path.write_text('\n'.join(bodies)+symbol_body(tree))
     return path
 
 def window_bodies(src,work):
@@ -61,3 +61,22 @@ def window_bodies(src,work):
             'mod lazy { use super::Selection; mod exact_plan {pub mod strings {',limit,'}}',
             lazy[lazy.index('pub(super) struct LazyParts'):lazy.index('pub(super) fn classify')],
             lazy[lazy.index('pub(super) fn parts'):lazy.index('#[cfg(test)]')],'}}']
+
+def symbol_body(tree):
+    source=(tree/'web/src/grouped.rs').read_text()
+    return """
+mod symbols {
+    struct Plan(bool,bool);
+    type NodesId=u32;
+    #[allow(non_snake_case)]
+    fn NodesId(id:u32)->NodesId{id}
+    struct Node {parent:Option<u32>,arm:Option<u32>}
+    impl Plan{fn node(&self,_:NodesId)->Node{Node{parent:Some(0),arm:None}}}
+    fn parent(_: &Plan,p:Option<u32>,_:Option<u32>)->Option<u32>{p}
+    fn marked(plan:&Plan,_:&Node)->bool{plan.0}
+    enum StyleId{Width,Height,ObjectFit}
+    fn says(plan:&Plan,_:&Node,_:&[StyleId])->bool{plan.1}
+    pub fn mark(s:&str,row:bool,sized:bool)->i32{
+        match symbol(&Plan(row,sized),1,s){None=>0,Some((_,"lead"))=>1,Some((_,"accessory"))=>2,_=>unreachable!()}
+    }
+"""+source[source.index('fn symbol('):source.index('pub(crate) fn symbol_mark')]+'}'

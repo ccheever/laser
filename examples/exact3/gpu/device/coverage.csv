@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/device/src/bin/frames.rs,27,src,complete,2,frames.lsrk javascript.lsrk,K requests three writes then Bun. Host executes requests. Five traces
 gpu/device/src/coverage.rs,140,src,replayed,2,oracle/replay.lsrk tests/test_wire.lsrk,Test-only Rust module. Native command corpus with truncation and malformed inputs. Private Format tag checked directly
 gpu/device/src/javascript.rs,58,src,complete,3,javascript.lsrk schema.lsrk,Byte-identical schemas and 827 examples. Integrated
-gpu/device/src/kept_tests.rs,308,test,replayed,1,oracle/scene.lsrk oracle/validate_replay.lsrk,19914 generated scenes passed all arms. 2000 pairs native and Wasm only plus forced sanitizer
+gpu/device/src/kept_tests.rs,308,test,replayed,2,oracle/scene.lsrk oracle/validate_replay.lsrk,19914 generated scenes and the 2000-pair trace 37209 replayed whole on all three arms including Pilot
 gpu/device/src/lib.rs,207,src,partial,3,recorder.lsrk pacing.lsrk,K recorder and IDs. Device trait and generic Submissions dispatch remain Rust
 gpu/device/src/lifecycle.rs,155,src,complete,3,lifecycle.lsrk view.lsrk,Transitions including refusal and recovery. State projected at Rust boundary
 gpu/device/src/lifecycle_tests.rs,33,test,replayed,3,tests/test_lifecycle.lsrk,Two source seeds and original tests
@@ -12,11 +12,11 @@ gpu/device/src/replies.rs,142,src,complete,3,wire.lsrk schema.lsrk javascript.ls
 gpu/device/src/run_tests.rs,393,test,replayed,3,oracle/validate_replay.lsrk,Draw state changes compared with whole validation
 gpu/device/src/shader.rs,50,src,complete,1,shader.lsrk schema.lsrk wire.lsrk,Reflection is data only. Key covered by wire tests. No dedicated reflection mutation
 gpu/device/src/types.rs,446,src,complete,2,schema.lsrk types.lsrk view.lsrk commands.lsrk recorder.lsrk,Scalar raw bits. Four const methods need runtime calls in adapter
-gpu/device/src/validate.rs,745,src,complete,1,validate.lsrk render.lsrk errors.lsrk view.lsrk,Preflight loan and ordered validation. Large Pilot gap. Two integrated native callback traces
-gpu/device/src/validate/commands.rs,461,src,complete,1,commands.lsrk bindings.lsrk render.lsrk,Large layouts not replayed on Pilot
-gpu/device/src/validate/table.rs,253,src,complete,1,table.lsrk view.lsrk,Staged metadata and generation reclamation. Large Pilot gap. Rust standalone table retains commit reset attach detach
-gpu/device/src/validate_compute.rs,348,src,complete,3,compute.lsrk bindings.lsrk commands.lsrk,Hazards and alias refusals including seeded mutations
-gpu/device/src/validation_tests.rs,1215,test,replayed,1,oracle/validate_replay.lsrk render.lsrk,Private read index and sampler through adapter. Fifteen large traces missing Pilot
+gpu/device/src/validate.rs,745,src,complete,2,validate.lsrk render.lsrk errors.lsrk view.lsrk,Preflight loan and ordered validation. All vectors incl. 16 large traces whole on three arms. Integrated adapter keeps the executor closure call and typed projections and rebuilds ResourceChanges in Rust so no rung 3
+gpu/device/src/validate/commands.rs,461,src,complete,2,commands.lsrk bindings.lsrk render.lsrk,Descriptor and command checks. Boundary vectors per condition (extent and usage and stencil fields and mip levels)
+gpu/device/src/validate/table.rs,253,src,complete,2,table.lsrk view.lsrk,Staged metadata and generation reclamation in K. K detach and reset checked by direct tests. Integrated standalone path still uses the Rust table (commit reset attach detach) so no rung 3
+gpu/device/src/validate_compute.rs,348,src,complete,2,compute.lsrk bindings.lsrk commands.lsrk,Hazards and alias refusals and dispatch bounds. Integrated tests enter through the validate.rs adapter and fault-seeded tests run Rust so rung 3 not claimed
+gpu/device/src/validation_tests.rs,1215,test,replayed,2,oracle/validate_replay.lsrk render.lsrk,Private read index and sampler through adapter. Its 15 large traces replayed whole on all three arms
 gpu/device/src/wire.rs,580,src,complete,3,wire.lsrk schema.lsrk,Recorded and live bytes. Rust test-only seeds and typed projection at boundary
 gpu/device/tests/acceptance.rs,296,test,replayed,3,oracle/replay.lsrk oracle/validate_replay.lsrk,Wire versions and presentation contracts
 gpu/device/tests/compressed.rs,442,test,replayed,3,tests/compressed.lsrk oracle/validate_replay.lsrk,Metrics plus compressed texture commands

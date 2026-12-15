@@ -1,0 +1,187 @@
+// Slots in the document index point at grammar rows. The append index
+// also stores packet keys. Exact authored names always win over roles.
+fn forma_edit_table(edit table: Arena[FormaPair], size: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<size:
+		if not table.push(FormaPair(first: 0, second: 0)): return false
+	return true
+
+fn forma_edit_slot(t, p, key: Slice[u8], tag: u32, table: Arena[FormaPair]) -> u32:
+	facets no_gc, fuel
+	var j=forma_edit_bucket(key: forma_edit_hash(key), tag:, size: table.len)
+	while true:
+		let r=table.at(j)
+		if r.first==0: return j
+		if r.first==tag:
+			let id=r.second+16
+			if forma_equal(a: t.tail(id+4).take(t.read_u32_le(id)), b: key): return j
+		else if tag==4 and r.first==12:
+			let id=r.second
+			if forma_equal(a: p.tail(id+4).take(p.read_u32_le(id)), b: key): return j
+		j=(j+1)%table.len
+	return FORMA_SHORT
+
+fn forma_edit_index(t, p: Slice[u8], last, total: u32, edit table: Arena[FormaPair]) -> bool:
+	facets no_gc, fuel
+	if not forma_edit_table(edit table:, size: 2*(last+total)+1): return false
+	var at: u32=0
+	while at<t.len:
+		let tag=t.read_u32_le(at+4)
+		if tag==3 or tag==4:
+			let id=at+16
+			let j=forma_edit_slot(t:, p:, key: t.tail(id+4).take(t.read_u32_le(id)), tag:, table:)
+			if table.at(j).first==0: table[j]=FormaPair(first: tag, second: at)
+		at+=t.read_u32_le(at)
+	return true
+
+fn forma_edit_target(t, p, roles, key: Slice[u8], tag: u32, table: Arena[FormaPair]) -> u32:
+	facets no_gc, fuel
+	let j=forma_edit_slot(t:, p:, key:, tag:, table:)
+	if table.at(j).first==tag: return t.read_u32_le(table.at(j).second+8)
+	if tag==3: return 0
+	let role=forma_edit_role(roles:, name: key)
+	if role==FORMA_SHORT: return 0
+	var at: u32=0
+	while at<t.len:
+		let id=at+16
+		if t.read_u32_le(at+4)==4 and forma_edit_role(roles:, name: t.tail(id+4).take(t.read_u32_le(id)))==role: return t.read_u32_le(at+8)
+		at+=t.read_u32_le(at)
+	return 0
+
+fn forma_edit_present(t, p, roles: Slice[u8], op: FormaOp, table: Arena[FormaPair]) -> u32:
+	facets no_gc, fuel
+	let name=p.tail(op.name+4).take(p.read_u32_le(op.name))
+	if op.tag==0: return forma_edit_target(t:, p:, roles:, key: name, tag: 3, table:)
+	return forma_edit_target(t:, p:, roles:, key: name, tag: 4, table:)
+
+// Decide the maximal run before modifying the document. Remember
+// consecutive prefixes so an ineligible mixed run falls back in order.
+record FormaEditRun:
+	count: u32
+	adds: u32
+	sets: u32
+	prefix: u32
+	themed: u32
+	moves: u32
+	collision: u32
+
+fn forma_edit_run(t, p, roles: Slice[u8], start, mode: u32, doc: FormaEditState, lines: Arena[FormaEditLine], edit table: Arena[FormaPair], edit words: Slice[u32], edit tmp: Slice[u8], edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let total=p.read_u32_le(0)
+	if start==total: return 0
+	if mode==1 or mode==2: return 1
+	let first=forma_edit_op(p:, i: start).tag
+	var run=FormaEditRun(count: 0, adds: 0, sets: 0, prefix: 0, themed: 0, moves: 0, collision: 0)
+	var new_roles: Arena[u32]=arena_new(0)
+	var read_roles: Arena[u32]=arena_new(0)
+	for i in start..<total:
+		let op=forma_edit_op(p:, i:)
+		let add=op.tag==3 and op.before==FORMA_SHORT
+		if not add and op.tag>1: break
+		if add and (mode==3 or mode==4): break
+		if not add and mode==5: break
+		if forma_edit_validate(p:, op:, edit words:, edit tmp:, edit err:)!=0: break
+		let key=p.tail(op.name+4).take(p.read_u32_le(op.name))
+		if add:
+			let j=forma_edit_slot(t:, p:, key:, tag: 4, table:)
+			if table.at(j).first!=0:
+				run.collision=1
+				break
+			table[j]=FormaPair(first: 12, second: op.name)
+			if p.read_u32_le(op.whens)>0: run.themed=1
+			if not new_roles.push(op.name): return FORMA_SHORT
+			run.adds+=1
+		else:
+			let line=forma_edit_present(t:, p:, roles:, op:, table:)
+			if line==0:
+				run.collision=1
+				break
+			if op.tag==1:
+				if not read_roles.push(op.name): return FORMA_SHORT
+				if p.read_u32_le(op.when)>0 and line<doc.first_when and lines.at(line).sibling==0: run.moves=1
+			run.sets+=1
+		run.count+=1
+		if (first==3 and run.sets==0) or (first<=1 and run.adds==0): run.prefix+=1
+	if mode==4 or mode==3:
+		if run.count==total-start: return run.count
+		if mode==4: return 0
+		return 1
+	if mode==5:
+		if run.adds>=2: return run.adds
+		return 0
+	if run.collision==0 and run.adds>=2 and run.sets>=2 and (run.themed==0 or run.moves==0):
+		if not forma_edit_role_overlap(p:, roles:, added: new_roles, read: read_roles): return run.count
+	if mode==6: return 0
+	if run.prefix>=2: return run.prefix
+	return 1
+
+fn forma_edit_role_overlap(p, roles: Slice[u8], added, read: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	var ids: Arena[u32]=arena_new(0)
+	for i in 0..<added.len:
+		let id=added.at(i)
+		let role=forma_edit_role(roles:, name: p.tail(id+4).take(p.read_u32_le(id)))
+		if role!=FORMA_SHORT and not ids.push(role): return true
+	if ids.len==0: return false
+	for i in 0..<read.len:
+		let id=read.at(i)
+		let role=forma_edit_role(roles:, name: p.tail(id+4).take(p.read_u32_le(id)))
+		for j in 0..<ids.len:
+			if role==ids.at(j): return true
+	return false
+
+fn forma_edit_single_add(src, t, p, roles: Slice[u8], op: FormaOp, table: Arena[FormaPair], edit doc: FormaEditState, edit lines: Arena[FormaEditLine], edit buf: Slice[u8], edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let name=p.tail(op.name+4).take(p.read_u32_le(op.name))
+	let j=forma_edit_slot(t:, p:, key: name, tag: 4, table:)
+	let slot=table.at(j)
+	if slot.first==4:
+		return forma_edit_error(edit err:, line: t.read_u32_le(slot.second+8), a: b"a token `", b: name, c: b"` is declared already")
+	var before=FORMA_SHORT
+	if op.before!=FORMA_SHORT:
+		let key=p.tail(op.before+4).take(p.read_u32_le(op.before))
+		before=forma_edit_target(t:, p:, roles:, key:, tag: 4, table:)
+		if before==0: return forma_edit_error(edit err:, line: 1, a: b"no token `", b: key, c: b"`")
+	return forma_edit_tokens(src:, p:, t:, op:, before:, edit doc:, edit lines:, edit buf:)
+
+fn forma_edit_step(src, t, p, roles: Slice[u8], i: u32, table: Arena[FormaPair], edit doc: FormaEditState, edit lines: Arena[FormaEditLine], edit words: Slice[u32], edit tmp: Slice[u8], edit buf: Slice[u8], edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let op=forma_edit_op(p:, i:)
+	if op.tag==11: return forma_edit_restore(p:, op:, edit lines:, edit doc:, edit buf:, edit err:)
+	if op.tag>=8: return forma_edit_axis(src:, p:, t:, op:, edit doc:, edit lines:, edit buf:, edit err:)
+	if op.tag==6 or op.tag==7: return forma_edit_params(src:, p:, t:, i:, op:, edit doc:, edit lines:, edit words:, edit tmp:, edit buf:, edit err:)
+	if op.tag==3: return forma_edit_single_add(src:, t:, p:, roles:, op:, table:, edit doc:, edit lines:, edit buf:, edit err:)
+	let line=forma_edit_present(t:, p:, roles:, op:, table:)
+	let name=p.tail(op.name+4).take(p.read_u32_le(op.name))
+	if op.tag==4:
+		let fresh=p.tail(op.value+4).take(p.read_u32_le(op.value))
+		if forma_edit_keyword(name): return forma_edit_error(edit err:, line: 1, a: b"`", b: name, c: b"` is a word colour syntax reads: rename it by hand")
+		if forma_edit_keyword(fresh): return forma_edit_error(edit err:, line: 1, a: b"`", b: fresh, c: b"` is a word colour syntax reads: rename it by hand")
+		if forma_edit_role(roles:, name:)!=FORMA_SHORT:
+			var loc=line
+			if loc==0: loc=1
+			return forma_edit_error(edit err:, line: loc, a: b"`", b: name, c: b"` overrides a role: a role keeps its name")
+		if line!=0: return forma_edit_rename(src:, t:, old: name, fresh:, line:, edit lines:, edit doc:, edit words:, edit tmp:, edit buf:, edit err:)
+	if line==0:
+		if op.tag==0: return forma_edit_error(edit err:, line: 1, a: b"no dial `", b: name, c: b"`")
+		return forma_edit_error(edit err:, line: 1, a: b"no token `", b: name, c: b"`")
+	if op.tag==5: return forma_edit_remove(src:, line:, doc:, edit lines:)
+	if op.tag==0 or (op.tag==1 and p.read_u32_le(op.when)==0):
+		return forma_edit_default(src:, p:, t:, line:, op:, respell: false, edit doc:, edit lines:, edit words:, edit tmp:, edit buf:)
+	return forma_edit_set(src:, p:, t:, line:, i:, op:, edit doc:, edit lines:, edit buf:, edit err:)
+
+// The one-target parse catches, for example, a malformed range clause
+// overwritten by a second dial write. Recovery restarts at the same op.
+fn forma_edit_check_line(s: Slice[u8], dial: bool, edit words: Slice[u32], edit tmp: Slice[u8], edit scratch: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let end=as_u32(forma_split_comment(s))
+	let a=forma_skip(s:, start: 0, stop: end)
+	let b=forma_trim(s:, start: a, end:)
+	let code=s.tail(a).take(b-a)
+	if words.len<=code.len or tmp.len<code.len or scratch.len<16: return false
+	var n=forma_open(edit dst: scratch, pos: 0, tag: 4, line: 1, col: 1)
+	if dial:
+		n=forma_ranged(s: code, shape: b"", what: b"dial", dial: true, col: 1, edit words:, edit tmp:, edit dst: scratch, pos: 0)
+	else:
+		n=forma_token_row(s: code, params: false, col: 1, edit words:, edit tmp:, edit dst: scratch, pos: 0)
+	return n!=FORMA_SHORT and scratch.read_u32_le(4)<100

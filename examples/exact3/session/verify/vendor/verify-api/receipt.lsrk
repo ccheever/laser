@@ -1,0 +1,220 @@
+fn sv_claim(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, display: bool) -> bool:
+	facets no_gc, fuel
+	let fact=sv_get(s:, a: a, key: b"fact")
+	let v=sv_get(s:, a: a, key: b"verdict")
+	let e=sv_get(s:, a: a, key: b"evidence")
+	let cp=sv_get(s:, a: a, key: b"counterexample")
+	let ob=sv_get(s:, a: a, key: b"obligation")
+	let detail=sv_get(s:, a: a, key: b"detail")
+	let assumptions=sv_get(s:, a: a, key: b"assumes")
+	let extra=sv_get(s:, a: a, key: b"assuming")
+	if s.at(fact)!=5 or s.at(detail)!=5: return false
+	if assumptions!=0 and not sv_strings(s:, a: assumptions): return false
+	if extra!=0 and not sv_strings(s:, a: extra): return false
+	let unknown=sv_eq(s:, a: v, t: b"unknown")
+	let bad=sv_eq(s:, a: v, t: b"false")
+	if not unknown and not bad and not sv_eq(s:, a: v, t: b"held"): return false
+	if display:
+		let wrote16=sv_text(edit d:, edit w:, s:, a: fact)
+		let wrote17=sv_put(edit d:, edit w:, t: b": ")
+		let wrote18=sv_text(edit d:, edit w:, s:, a: v)
+	else:
+		let wrote20=sv_put(edit d:, edit w:, t: b"{\"fact\":")
+		let wrote21=sv_string(edit d:, edit w:, s:, a: fact)
+		let wrote22=sv_put(edit d:, edit w:, t: b",\"verdict\":")
+		let wrote23=sv_string(edit d:, edit w:, s:, a: v)
+	if unknown:
+		if s.at(ob)!=5: return false
+		if display:
+			let wrote27=sv_put(edit d:, edit w:, t: b"; needs ")
+			let wrote28=sv_text(edit d:, edit w:, s:, a: ob)
+		else:
+			let wrote30=sv_put(edit d:, edit w:, t: b",\"obligation\":")
+			let wrote31=sv_string(edit d:, edit w:, s:, a: ob)
+	else:
+		if display:
+			let wrote34=sv_put(edit d:, edit w:, t: b", ")
+		else:
+			let wrote36=sv_put(edit d:, edit w:, t: b",\"evidence\":")
+		if not sv_provenance(edit d:, edit w:, s:, a: e, display:): return false
+		if bad:
+			if not display:
+				let wrote40=sv_put(edit d:, edit w:, t: b",\"counterexample\":")
+			if sv_replay(edit d:, edit w:, s:, a: cp, display:, check_only: false)!=1: return false
+	if display:
+		let wrote43=sv_put(edit d:, edit w:, t: b"; ")
+		let wrote44=sv_text(edit d:, edit w:, s:, a: detail)
+		if s.at(assumptions+2)+s.at(extra+2)>0:
+			let wrote46=sv_put(edit d:, edit w:, t: b"; assumes ")
+			let wrote47=sv_join(edit d:, edit w:, s:, a: assumptions, sep: b", ")
+			if s.at(assumptions+2)>0 and s.at(extra+2)>0:
+				let wrote49=sv_put(edit d:, edit w:, t: b", ")
+			let wrote50=sv_join(edit d:, edit w:, s:, a: extra, sep: b", ")
+		let test=sv_get(s:, a: cp, key: b"test")
+		if bad and test!=0:
+			let wrote53=sv_put(edit d:, edit w:, t: b"\n")
+			let wrote54=sv_text(edit d:, edit w:, s:, a: sv_get(s:, a: test, key: b"source"))
+	else:
+		let wrote56=sv_put(edit d:, edit w:, t: b",\"detail\":")
+		let wrote57=sv_string(edit d:, edit w:, s:, a: detail)
+		let wrote58=sv_put(edit d:, edit w:, t: b",\"assumes\":[")
+		let first=w.n
+		for k in 0..<2:
+			var group=assumptions
+			if k==1: group=extra
+			var j=group+5
+			while j<s.at(group+1):
+				if w.n!=first:
+					let wrote66=sv_put(edit d:, edit w:, t: b",")
+				let wrote67=sv_string(edit d:, edit w:, s:, a: j)
+				j=s.at(j+1)
+		let wrote69=sv_put(edit d:, edit w:, t: b"]}")
+	return true
+
+fn sv_exit_ok(counts: sv_Counts) -> bool:
+	facets no_gc, fuel
+	return counts.failed==0 and counts.unknown==0
+
+fn sv_verdict(edit d: Slice[u8], edit w: sv_Writer, counts: sv_Counts, scope: u32) -> bool:
+	facets no_gc, fuel
+	if sv_exit_ok(counts):
+		let wrote82=sv_put(edit d:, edit w:, t: b"verified")
+	if counts.failed!=0:
+		let wrote84=sv_put(edit d:, edit w:, t: b"not verified")
+		if counts.unknown!=0:
+			let wrote86=sv_put(edit d:, edit w:, t: b", ")
+	if counts.unknown!=0:
+		let wrote88=sv_put(edit d:, edit w:, t: b"incomplete")
+	let wrote89=sv_put(edit d:, edit w:, t: b" (")
+	let wrote90=sv_scope(edit d:, edit w:, i: scope)
+	let wrote91=sv_put(edit d:, edit w:, t: b"): ")
+	let wrote92=sv_dec(edit d:, edit w:, v: as_u64(counts.held))
+	let wrote93=sv_put(edit d:, edit w:, t: b" held, ")
+	let wrote94=sv_dec(edit d:, edit w:, v: as_u64(counts.failed))
+	let wrote95=sv_put(edit d:, edit w:, t: b" false, ")
+	let wrote96=sv_dec(edit d:, edit w:, v: as_u64(counts.unknown))
+	let wrote97=sv_put(edit d:, edit w:, t: b" unknown")
+	return true
+
+fn sv_receipt(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, display, exit_only: bool) -> bool:
+	facets no_gc, fuel
+	let app=sv_get(s:, a: a, key: b"app")
+	let world=sv_get(s:, a: a, key: b"world")
+	let claims=sv_get(s:, a: a, key: b"claims")
+	let props=sv_get(s:, a: a, key: b"properties")
+	let deferred=sv_get(s:, a: a, key: b"deferred_obligations")
+	let host=sv_get(s:, a: a, key: b"scope")
+	var scope: u32=0
+	if host!=0: scope=sv_scope_id(s:, a: host)
+	if scope>=6 or s.at(app)!=5 or not sv_strings(s:, a: world): return false
+	if s.at(claims)!=6 or (props!=0 and s.at(props)!=6) or (deferred!=0 and s.at(deferred)!=6): return false
+	// Rust constructs every counterexample in input order before it
+	// can call Receipt::with_scope and count occurrences of each fact.
+	var counts=sv_Counts(held: 0, failed: 0, unknown: 0)
+	for k in 0..<2:
+		var group=claims
+		if k==1: group=props
+		var j=group+5
+		while j<s.at(group+1):
+			let v=sv_get(s:, a: j, key: b"verdict")
+			if sv_eq(s:, a: v, t: b"held"): counts.held+=1
+			if sv_eq(s:, a: v, t: b"unknown"): counts.unknown+=1
+			if sv_eq(s:, a: v, t: b"false"):
+				counts.failed+=1
+				let status=sv_replay(edit d:, edit w:, s:, a: sv_get(s:, a: j, key: b"counterexample"), display:, check_only: true)
+				if status!=1: return status==2
+			j=s.at(j+1)
+	var ordered: FixedArray[u32, 7]=fixed_new()
+	for i in 0..<7:
+		var j=claims+5
+		var n: u32=0
+		while j<s.at(claims+1):
+			let id=sv_fact_id(s:, a: sv_get(s:, a: j, key: b"fact"))
+			if id==7: return false
+			if id==i:
+				ordered[i]=j
+				n+=1
+			j=s.at(j+1)
+		if n!=1:
+			let wrote123=sv_put(edit d:, edit w:, t: b"the receipt has ")
+			let wrote124=sv_dec(edit d:, edit w:, v: as_u64(n))
+			let wrote125=sv_put(edit d:, edit w:, t: b" claims of `")
+			let wrote126=sv_fact(edit d:, edit w:, i:)
+			let wrote127=sv_put(edit d:, edit w:, t: b"`; a receipt states every fact once, unknown where it is not checked")
+			return true
+	if display:
+		let wrote144=sv_put(edit d:, edit w:, t: b"verify ")
+		let wrote145=sv_text(edit d:, edit w:, s:, a: app)
+		let wrote146=sv_put(edit d:, edit w:, t: b": ")
+		let wrote147=sv_verdict(edit d:, edit w:, counts:, scope:)
+		let wrote148=sv_put(edit d:, edit w:, t: b"\nworld: ")
+		let wrote149=sv_join(edit d:, edit w:, s:, a: world, sep: b"; ")
+		let wrote150=sv_put(edit d:, edit w:, t: b"\n")
+	else:
+		let wrote152=sv_put(edit d:, edit w:, t: b"{\"app\":")
+		let wrote153=sv_string(edit d:, edit w:, s:, a: app)
+		let wrote154=sv_put(edit d:, edit w:, t: b",\"scope\":\"")
+		let wrote155=sv_scope(edit d:, edit w:, i: scope)
+		let wrote156=sv_put(edit d:, edit w:, t: b"\",\"execution\":")
+		if counts.failed==0:
+			let wrote158=sv_put(edit d:, edit w:, t: b"\"zero-defects\"")
+		else:
+			let wrote160=sv_put(edit d:, edit w:, t: b"\"failed\"")
+		if counts.unknown==0:
+			let wrote162=sv_put(edit d:, edit w:, t: b",\"coverage\":\"complete\"")
+		else:
+			let wrote164=sv_put(edit d:, edit w:, t: b",\"coverage\":\"incomplete\"")
+		let wrote165=sv_put(edit d:, edit w:, t: b",\"verdict\":\"")
+		let wrote166=sv_verdict(edit d:, edit w:, counts:, scope:)
+		let wrote167=sv_put(edit d:, edit w:, t: b"\",\"world\":")
+		let wrote168=sv_json(edit d:, edit w:, s:, a: world)
+		let wrote169=sv_put(edit d:, edit w:, t: b",\"claims\":[")
+	for k in 0..<2:
+		var n: u32=7
+		if k==1:
+			n=s.at(props+2)
+			if n==0: break
+			if not display:
+				let wrote176=sv_put(edit d:, edit w:, t: b",\"properties\":[")
+		var j=props+5
+		for i in 0..<n:
+			if k==0: j=ordered.at(i)
+			if not display and i!=0:
+				let wrote181=sv_put(edit d:, edit w:, t: b",")
+			if not sv_claim(edit d:, edit w:, s:, a: j, display:): return false
+			if display:
+				let wrote184=sv_put(edit d:, edit w:, t: b"\n")
+			j=s.at(j+1)
+		if not display:
+			let wrote187=sv_put(edit d:, edit w:, t: b"]")
+	if s.at(deferred+2)>0:
+		if not display:
+			let wrote190=sv_put(edit d:, edit w:, t: b",\"deferred_obligations\":[")
+		var j=deferred+5
+		while j<s.at(deferred+1):
+			let sc=sv_get(s:, a: j, key: b"scope")
+			let check=sv_get(s:, a: j, key: b"check")
+			let reason=sv_get(s:, a: j, key: b"reason")
+			if sv_scope_id(s:, a: sc)>=6 or s.at(check)!=5 or s.at(reason)!=5: return false
+			if not display:
+				if j!=deferred+5:
+					let wrote199=sv_put(edit d:, edit w:, t: b",")
+				let wrote200=sv_put(edit d:, edit w:, t: b"{\"scope\":")
+				let wrote201=sv_string(edit d:, edit w:, s:, a: sc)
+				let wrote202=sv_put(edit d:, edit w:, t: b",\"check\":")
+				let wrote203=sv_string(edit d:, edit w:, s:, a: check)
+				let wrote204=sv_put(edit d:, edit w:, t: b",\"reason\":")
+				let wrote205=sv_string(edit d:, edit w:, s:, a: reason)
+				let wrote206=sv_put(edit d:, edit w:, t: b"}")
+			j=s.at(j+1)
+		if not display:
+			let wrote209=sv_put(edit d:, edit w:, t: b"]")
+	if not display:
+		let wrote211=sv_put(edit d:, edit w:, t: b"}")
+	if exit_only:
+		w.n=0
+		if sv_exit_ok(counts):
+			let wrote215=sv_put(edit d:, edit w:, t: b"true")
+		else:
+			let wrote217=sv_put(edit d:, edit w:, t: b"false")
+	return true

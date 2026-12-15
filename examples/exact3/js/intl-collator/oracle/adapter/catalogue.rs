@@ -72,12 +72,8 @@ impl CollatorCatalogue {
             if got != 7 {
                 break got;
             }
-            let size = self
-                .keys
-                .len()
-                .checked_add(key.len())
-                .ok_or("cache size overflow")?;
-            self.keys.resize(size, 0);
+            // Both the existing key buffer and a new key are ABI-sized.
+            self.keys.resize(self.keys.len() + key.len(), 0);
         };
         if slot < 5 {
             let mut msg = vec![0; locale_tag.len() + 96];
@@ -92,31 +88,34 @@ impl CollatorCatalogue {
             return Err(String::from_utf8(msg).unwrap());
         }
         assert!((20..852).contains(&slot));
-        let capacity = |len: usize, scale| {
-            len.checked_mul(scale)
-                .filter(|n| i32::try_from(*n).is_ok())
-                .ok_or("input too large")
-        };
-        let mut chars = vec![0; capacity(a.len().max(b.len()), 4)?];
-        let mut left = vec![0; capacity(a.len(), 16)?];
-        let mut right = vec![0; capacity(b.len(), 16)?];
-        let result = k::jc_compare(
-            &self.blob,
-            &self.table,
-            &self.state,
-            slot,
-            a.as_bytes(),
-            b.as_bytes(),
-            &mut chars,
-            &mut left,
-            &mut right,
-        )
-        .unwrap();
-        match result {
-            1 => Ok(Ordering::Less),
-            2 => Ok(Ordering::Equal),
-            3 => Ok(Ordering::Greater),
-            _ => Err("invalid input".into()),
+        let mut chars = vec![0; a.len().max(b.len()).min(64)];
+        let mut left = vec![0; a.len().min(64)];
+        let mut right = vec![0; b.len().min(64)];
+        fn grow<T: Default + Clone>(v: &mut Vec<T>) {
+            v.resize((v.len() * 2).max(1), T::default());
+        }
+        loop {
+            let result = k::jc_attempt(
+                &self.blob,
+                &self.table,
+                &self.state,
+                slot,
+                a.as_bytes(),
+                b.as_bytes(),
+                &mut chars,
+                &mut left,
+                &mut right,
+            )
+            .unwrap();
+            match result {
+                1 => return Ok(Ordering::Less),
+                2 => return Ok(Ordering::Equal),
+                3 => return Ok(Ordering::Greater),
+                5 => grow(&mut chars),
+                6 => grow(&mut left),
+                7 => grow(&mut right),
+                _ => unreachable!("invalid K slot after successful prepare"),
+            }
         }
     }
 }

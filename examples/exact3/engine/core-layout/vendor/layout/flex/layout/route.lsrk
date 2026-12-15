@@ -1,0 +1,45 @@
+// A single precharged action is performed for each hot dispatch.
+// Cold and saved-column walks take their own charge per step.
+fn fx_route_phase(d: Slice[u32], edit q: Slice[u32]) -> void:
+	let phase=d[0]
+	if phase==FX_FINISH and d[1]!=0:
+		q[0]=25
+		return
+	if not fx_hot_phase(phase):
+		q[0]=24
+		return
+	q[0]=phase
+	q[1]=1
+	if phase==FX_CROSS_ANSWER: q[2]=as_u32(d[2]==0)
+
+fn fx_line_slot(d: Slice[u32], edit q: Slice[u32]) -> void:
+	let count=d[0]+d[1]
+	q[0]=count
+	q[1]=as_u32(d[0]==0)
+	let idx=d[2]
+	if idx==0:
+		q[2]=1
+	else:
+		q[2]=2
+		q[3]=idx-1
+	if count==0: return
+	if d[1]==0:
+		q[4]=1
+		return
+	q[4]=2
+	q[5]=d[1]-1
+
+@export_abi
+fn fx_layout_route(op: u32, d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc
+	requires d.len>=4 and q.len>=6
+	for j in 0..<6: q[j]=0
+	if op==64:
+		let _=fx_line_slot(d:, edit q:)
+	else if op==65:
+		let _=fx_route_phase(d:, edit q:)
+	else if op==66:
+		if d[0]!=0 or d[1]!=0:
+			q[0]=FX_BASE_FIT
+			q[1]=as_u32(d[1]!=0)
+		else: q[0]=FX_BASE

@@ -1,0 +1,131 @@
+record CliEmitWriter:
+	pos: u32
+	status: i64
+
+fn cli_emit_put(edit w: CliEmitWriter, edit dst: Slice[u8], s: Slice[u8]) -> bool:
+	facets fuel
+	if w.status<0: return false
+	if s.len>dst.len-w.pos:
+		w.status=-1
+		return false
+	let at=w.pos
+	for i in 0..<s.len:
+		dst[at+i]=s[i]
+	w.pos+=s.len
+	return true
+
+fn cli_emit_byte(edit w: CliEmitWriter, edit dst: Slice[u8], c: u8) -> bool:
+	if w.status<0: return false
+	if w.pos>=dst.len:
+		w.status=-1
+		return false
+	dst[w.pos]=c
+	w.pos+=1
+	return true
+
+fn cli_emit_dec(edit w: CliEmitWriter, edit dst: Slice[u8], x: u32) -> bool:
+	facets fuel
+	var buf: FixedArray[u8,10]=fixed_new()
+	var i: u32=10
+	var v=x
+	while true:
+		i-=1
+		buf[i]=as_u8(48+v%10)
+		v=v/10
+		if v==0: break
+	return cli_emit_put(edit w:, edit dst:, s: buf.as_slice().tail(i))
+
+fn cli_emit_equals(p: Slice[u8], id: u32, value: Slice[u8]) -> bool:
+	let span=cli_emit_str(p:, i: id)
+	return span.size==value.len and p.eq_at(p.read_u32_le(96)+span.offset,value)
+
+fn cli_emit_compare(p: Slice[u8], a, b: u32) -> i32:
+	let left=cli_emit_str(p:, i: a)
+	let right=cli_emit_str(p:, i: b)
+	return base_compare(a: p.tail(p.read_u32_le(96)+left.offset).take(left.size), b: p.tail(p.read_u32_le(96)+right.offset).take(right.size))
+
+fn cli_emit_app(p: Slice[u8], id: u32, ts: bool) -> bool:
+	facets fuel
+	let fetchCount=p.read_u32_le(52)
+	let moduleCount=p.read_u32_le(44)
+	let span=cli_emit_str(p:, i: id)
+	if plan_runner_owned_source(p.tail(p.read_u32_le(96)+span.offset).take(span.size)): return false
+	if ts and plan_is_account_source(p.tail(p.read_u32_le(96)+span.offset).take(span.size)): return false
+	for i in 0..<moduleCount:
+		let m=cli_emit_module(p:, i: i)
+		let src=cli_emit_source(p:, i: m.source)
+		if cli_emit_compare(p:, a: id, b: src.name)==0: return false
+	for i in 0..<fetchCount:
+		let src=cli_emit_source(p:, i: cli_emit_fetch(p:, i: i))
+		if cli_emit_compare(p:, a: id, b: src.name)==0: return false
+	return true
+
+fn cli_emit_extra_name(p: Slice[u8], id: u32) -> bool:
+	facets fuel
+	let extraCount=p.read_u32_le(84)
+	for i in 0..<extraCount:
+		if cli_emit_compare(p:, a: id, b: cli_emit_extra(p:, i: i))==0: return true
+	return false
+
+fn cli_emit_valid(p: Slice[u8]) -> bool:
+	facets fuel
+	if p.len<104: return false
+	let exportCount=p.read_u32_le(92)
+	let extraCount=p.read_u32_le(84)
+	let actionCount=p.read_u32_le(76)
+	let themeCount=p.read_u32_le(68)
+	let resourceCount=p.read_u32_le(60)
+	let fetchCount=p.read_u32_le(52)
+	let moduleCount=p.read_u32_le(44)
+	let paramCount=p.read_u32_le(36)
+	let sourceCount=p.read_u32_le(28)
+	let fieldCount=p.read_u32_le(20)
+	let typeCount=p.read_u32_le(12)
+	let strCount=p.read_u32_le(4)
+	let bytes=p.read_u32_le(96)
+	if bytes>p.len or p.read_u32_le(100)>1: return false
+	let widths=b"\x08\x14\x08\x10\x04\x18\x04\x04\x0c\x08\x04\x04"
+	var end: u32=104
+	for i in 0..<12:
+		let size=p.read_u32_le(8*i+4)
+		let width=as_u32(widths[i])
+		if p.read_u32_le(8*i)!=end or size>(p.len-end)/width: return false
+		end+=size*width
+	if bytes!=end: return false
+	for i in 0..<strCount:
+		let span=cli_emit_str(p:, i: i)
+		if span.offset>p.len-bytes or span.size>p.len-bytes-span.offset: return false
+		if base_validate(p.tail(p.read_u32_le(96)+span.offset).take(span.size))!=as_u64(span.size): return false
+	for i in 0..<typeCount:
+		let t=cli_emit_type(p:, i: i)
+		if t.kind>6 or t.name>=strCount: return false
+		if t.start>fieldCount or t.size>fieldCount-t.start: return false
+		if t.elem!=CLI_EMIT_NONE and t.elem>=typeCount: return false
+	for i in 0..<fieldCount:
+		let f=cli_emit_field(p:, i: i)
+		if f.name>=strCount or f.ty>=typeCount: return false
+	for i in 0..<sourceCount:
+		let r=cli_emit_source(p:, i: i)
+		if r.name>=strCount or r.ty>=typeCount: return false
+		if r.start>paramCount or r.size>paramCount-r.start: return false
+	for i in 0..<paramCount:
+		if cli_emit_param(p:, i: i)>=typeCount: return false
+	for i in 0..<moduleCount:
+		let m=cli_emit_module(p:, i: i)
+		if m.extension>=strCount or m.declared>=strCount or m.substitute>=strCount or m.source>=sourceCount: return false
+		if m.send>1 or m.live>1: return false
+	for i in 0..<fetchCount:
+		if cli_emit_fetch(p:, i: i)>=sourceCount: return false
+	for i in 0..<resourceCount:
+		if cli_emit_resource(p:, i: i)>=strCount: return false
+	for i in 0..<themeCount:
+		let t=cli_emit_theme(p:, i: i)
+		if t.name>=strCount or t.role>=strCount: return false
+	for i in 0..<actionCount:
+		let span=cli_emit_action(p:, i: i)
+		if span.offset>p.len-bytes or span.size>p.len-bytes-span.offset: return false
+	for i in 0..<extraCount:
+		if cli_emit_extra(p:, i: i)>=strCount: return false
+	for i in 0..<exportCount:
+		if cli_emit_export(p:, i: i)>=strCount: return false
+	return true
