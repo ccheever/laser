@@ -525,3 +525,7 @@ The generic and call examples block arbitrary keys, comparison and fallible rebu
 ### Holds
 
 The guard and loan examples preclude storing the Rust row loan inside a movable K guard that remains valid while another operation replaces a page. The call example applies to typed equality and the refusal delivery hooks. Rust still controls drop during unwinding. The shape, fallback and lending suites require those typed contracts for complete replay.
+
+### Store
+
+The generic, call and guard snippets apply to heterogeneous bundle insertion, callbacks, drop and fallback row ownership. See also the retained page and typed drop reproductions above. K chooses whether a binding is legal. Rust still supplies layout, class and reference counts, finds incoming edges, owns allocation and invokes typed code during replacement. Full fallback, soundness, poison and store replay still require these operations.

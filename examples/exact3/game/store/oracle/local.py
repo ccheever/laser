@@ -11,6 +11,9 @@ def program(group):
     folder = Path(group)
     tests, counts = run.generate((folder/'oracle/vectors.csv').read_text())
     sources = [folder/name for name in (folder/'oracle/sources.txt').read_text().splitlines()]
+    imports = folder/'oracle/imports.txt'
+    if imports.exists():
+        sources += [Path(name) for name in imports.read_text().splitlines()]
     source = run.join([Path('types.lsrk'), *sources])
     replay = (folder/'oracle/replay.lsrk').read_text()+'\n'+'\n'.join(tests.values())
     return source, replay, counts

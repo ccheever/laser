@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/store/src/column.rs,868,src,partial,3,types.lsrk store/allocator.lsrk base/column_stats.lsrk,"K locates the next hole in a word and charges copied pages and edits. Rust retains the page table, row storage, masks and side metadata."
-game/store/src/lib.rs,905,src,partial,3,types.lsrk store/allocator.lsrk,"K chooses reuse and generation transitions, retirement, stale rejection and scan start. Rust owns columns, bundles, fallback bindings and store handles."
+game/store/src/column.rs,868,src,partial,2,types.lsrk store/allocator.lsrk store/change.lsrk base/column_stats.lsrk,"K locates holes, charges edits, advances revisions and latches poison across refusals and unwind. Rust retains page storage, panic formatting, typed clone and drop."
+game/store/src/lib.rs,905,src,partial,2,types.lsrk store/allocator.lsrk store/bind.lsrk,"K chooses index reuse and generation transitions, checks fallback bindings and determines refusal order. Rust collects column metadata and incoming edges, runs bundles and holds store handles."
 game/store/tests/fallback_contract.rs,366,test,untouched,0,,"store group. Incomplete input replay for typed column storage, fallbacks and bundles. See BLOCKERS.md."
-game/store/tests/lifecycle.rs,56,test,untouched,0,,"store group. Incomplete input replay for typed column storage, fallbacks and bundles. See BLOCKERS.md."
+game/store/tests/lifecycle.rs,56,test,replayed,2,types.lsrk store/allocator.lsrk store/change.lsrk marks/words.lsrk store/oracle/replay.lsrk,"Both original cases replay allocator identity, death visibility, reuse, unchanged revisions and whole-page restore, including the seeded missing death refusal."
 game/store/tests/poison.rs,637,test,untouched,0,,"store group. Incomplete input replay for typed column storage, fallbacks and bundles. See BLOCKERS.md."
 game/store/tests/sound.rs,741,test,untouched,0,,"store group. Incomplete input replay for typed column storage, fallbacks and bundles. See BLOCKERS.md."
 game/store/tests/store.rs,931,test,untouched,0,,"store group. Incomplete input replay for typed column storage, fallbacks and bundles. See BLOCKERS.md."

@@ -249,3 +249,12 @@ The seeded audit refused 165 of 166 edits with no timeouts. The remaining assign
 
 A shared capture and 32 sequences of five equal or differing writes exercise lazy page copies. Each sequence compares the read history, successful updates, page copies, marked rows and value after reacquiring the hold. All four direct changes and 26 seeded guard edits failed. The earlier restart fault in gs_scan could run forever. Counting both passes in u64 allows at most two visits per slot, including the end marker.
 The targeted restart change now fails immediately. The new stack sample refused 39 of 40 changes with no timeout. The redundant early exit for invalid starts is explained in mutation-survivors.tsv.
+
+## Store
+
+The first lifecycle replay failed one of three entries. Rust starts even an empty store at revision 2. Column::adopt advances once for generations and once for alive. The replay now creates both columns before spawning. It follows both tests in lifecycle.rs, including early exit with “death missing” under SkipEntityDeaths. The stock helper runs beside a trace of its public calls. Every observed row index, generation and empty tail is checked. Changing the revision start was a replay correction only.
+
+A captured component that panics while dropping leaves the store active. With a caught callback, the latch must survive a normal return. The poison cases exercise both, with and without the original injected faults. Rust retains unwinding and message formatting. The fallback oracle checks self binding, alignment, saved destination, both directions of a chain, rebinding, occupancy and capture. The K replay separately checks mismatched size and an independently captured destination.
+
+The first gs_bind skip check stopped at “AssertionError: store.gs_bind”. The expected-refusal harness had suppressed the panic hook around every call, so the negative control lacked a visible panic message. A successful binding and its slot check now run first with the ordinary panic hook. All three skip checks then failed as required.
+The root holds check passed. Its outer scratch script exited afterward with “unmatched double quote” because the script was edited during execution. Reviewed the exit path and the complete JSON and group results before promotion. Both new store files rejected 40 of 40 seeded edits each with no timeout.
