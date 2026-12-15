@@ -397,3 +397,23 @@ pub fn test_la_text_window() -> bool:
 		else:
 			if left.end!=1+size or right.start!=9-size: return false
 	return true
+
+pub fn test_la_text_shape_limits() -> bool:
+	var args: FixedArray[u32, 12]=fixed_new()
+	let p=LaShapeParagraph(id: 1, text: LaSpan(start: 0, count: 1), hash: 0)
+	args[1]=1
+	args[3]=1
+	var words: FixedArray[u32, 5]=fixed_new()
+	var flags: FixedArray[u8, 2]=fixed_new()
+	for i in 0..<4:
+		args[2]=la_text_bit(i==1)
+		args[3]=la_text_bit(i!=2)+la_text_bit(i==3)
+		let req=la_shape_input_request(la_text_input(v: args.as_slice(), p:))
+		let run=la_deterministic_shaper_shaper_shape(shaper: la_deterministic_shaper_default(), req:, store: b"a", edit words: words.as_mut_slice(), edit flags: flags.as_mut_slice())
+		if run.ok!=(i==0): return false
+	return true
+
+pub fn test_la_text_window_end() -> bool:
+	let r=LaRange(start: 0, end: 4)
+	let got=la_text_window(text: b"abcd", r:, limit: 4, rtl: false)
+	return got.start==0 and got.end==4

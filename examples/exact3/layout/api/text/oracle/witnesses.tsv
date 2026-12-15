@@ -69,3 +69,8 @@ lines.lsrk	209	<	<=	contract_text
 lines.lsrk	216	<	<=	contract_atomic
 paragraph.lsrk	140	need>slots[id+2]	need>=slots[id+2]	exact_fit_cache
 shaper.lsrk	261	0..<4	0..<3	context_order
+shaper.lsrk	138	start or	start and	shape_limits
+shaper.lsrk	138	end or	end and	shape_limits
+shaper.lsrk	148	n>words	n>=words	shape_limits
+shaper.lsrk	148	n>flags	n>=flags	shape_limits
+shaper.lsrk	270	<=	<	window_end
