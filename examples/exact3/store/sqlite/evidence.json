@@ -97,7 +97,10 @@
     "cargo test --offline --locked --release -p exact-store-file-host --test conformance -- --ignored",
     "cargo test --offline --locked --release -p exact-store-conformance --test sqlite -- --ignored --test-threads=1",
     "cargo test --offline --locked --release -p exact-store-conformance --test lane_sqlite",
-    "cargo test --offline --locked --release -p exact-store-sqlite --test schema_cost -- --ignored --test-threads=1"
+    "cargo test --offline --locked --release -p exact-store-sqlite --test schema_cost -- --ignored --test-threads=1",
+    "cargo run --offline --locked --release -p exact-store-sqlite --example generated",
+    "cargo test --offline --locked --release -p exact-store-sqlite --message-format=json --lib --no-run",
+    "$CARGO_TARGET_DIR/release/build/exact-store-sqlite/dab02556e9aaa94f/out/exact_store_sqlite-dab02556e9aaa94f --nocapture --test-threads=1"
   ],
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
@@ -108,7 +111,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 272,
+    "passed": 274,
     "mutations": [
       "boundary",
       "empty",
@@ -242,5 +245,55 @@
       "passed": 6,
       "ignored": 0
     }
+  },
+  "generated": {
+    "seed": 1592634130,
+    "cases_per_entry": 1000000,
+    "entries": [
+      "marker",
+      "log",
+      "version",
+      "selector",
+      "header",
+      "staging",
+      "journal",
+      "epoch",
+      "key",
+      "range"
+    ]
+  },
+  "runtime_bypasses_rejected": {
+    "sq_bounds": "native::tests::a_range_keeps_one_committed_state_across_a_real_write",
+    "sq_budget": "native::checked_open_reads_committed_wal_without_touching_files",
+    "sq_checkpoint": "native::tests::checkpoint_bounds_the_log_on_the_release_path",
+    "sq_close": "native::tests::exclusive::exclusive_maintenance_truncates_before_the_next_commit",
+    "sq_connect": "native::checked_open_reads_committed_wal_without_touching_files",
+    "sq_create": "native::checked_open_reads_committed_wal_without_touching_files",
+    "sq_credit": "native::checked_open_reads_committed_wal_without_touching_files",
+    "sq_destroy": "native::tests::exclusive::exclusive_opens_are_busy_in_either_order_until_close_or_drop",
+    "sq_file": "native::checked_open_reads_committed_wal_without_touching_files",
+    "sq_format": "native::checked_open_reads_committed_wal_without_touching_files",
+    "sq_gather": "native::tests::a_range_keeps_one_committed_state_across_a_real_write",
+    "sq_header": "native::checked_open_reads_committed_wal_without_touching_files",
+    "sq_io": "native::checked_open_reads_committed_wal_without_touching_files",
+    "sq_journal": "native::checked_open_reads_committed_wal_without_touching_files",
+    "sq_key": "native::checked_open_reads_committed_wal_without_touching_files",
+    "sq_kind": "native::checked_open_reads_committed_wal_without_touching_files",
+    "sq_lease": "native::checked_open_reads_committed_wal_without_touching_files",
+    "sq_limit": "native::tests::a_range_keeps_one_committed_state_across_a_real_write",
+    "sq_open": "native::checked_open_reads_committed_wal_without_touching_files",
+    "sq_owed": "native::tests::checkpoint_bounds_the_log_on_the_release_path",
+    "sq_payload": "native::checked_open_reads_committed_wal_without_touching_files",
+    "sq_published": "native::tests::opening::a_full_directory_sync_after_publishing_a_first_store_is_of_unknown_outcome",
+    "sq_range": "native::tests::a_range_keeps_one_committed_state_across_a_real_write",
+    "sq_read_epoch": "native::checked_open_reads_committed_wal_without_touching_files",
+    "sq_space": "native::tests::a_range_keeps_one_committed_state_across_a_real_write",
+    "sq_sql": "native::checked_open_reads_committed_wal_without_touching_files",
+    "sq_sqlite": "native::tests::format::seeded_abort_after_key_and_body_writes_leaves_no_orphans",
+    "sq_staged": "native::tests::opening::a_published_store_keeps_its_rows_beside_a_staged_journal",
+    "sq_transaction": "native::checked_open_reads_committed_wal_without_touching_files",
+    "sq_visit": "native::tests::a_range_keeps_one_committed_state_across_a_real_write",
+    "sq_write": "native::checked_open_reads_committed_wal_without_touching_files",
+    "sq_write_epoch": "native::checked_open_reads_committed_wal_without_touching_files"
   }
 }

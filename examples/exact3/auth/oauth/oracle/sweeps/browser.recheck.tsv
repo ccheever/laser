@@ -1,0 +1,19 @@
+file	line	offset	was	became	failures
+browser	9	43	==	!=	1
+browser	9	52	==	!=	1
+browser	9	61	==	!=	1
+browser	9	70	==	!=	1
+browser	9	24	or	and	2
+browser	9	39	or	and	1
+browser	9	48	or	and	1
+browser	9	57	or	and	1
+browser	9	66	or	and	1
+browser	13	53	true	false	1
+browser	40	7	c==47	false	1
+browser	52	10	q+1!=s.len	true	1
+browser	59	5	m[OA_SCOPE]!=0	true	1
+browser	59	5	m[OA_SCOPE]!=0	false	1
+browser	66	5	oa_len(x)!=64	false	1
+browser	77	5	not oa_save(edit m:,edit d:,k: OA_FORM,s: w.take(url))	false	1
+browser	118	5	sep==0 or sep!=oa_scheme_end(expected)	false	1
+browser	119	5	not gr_ci(a: raw.take(sep),b: expected.take(sep))	false	1

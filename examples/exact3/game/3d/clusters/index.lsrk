@@ -1,0 +1,139 @@
+// The retained bank starts with slots, live count and bytes used.
+// Each 18-word slot holds a transport token, the eight key words,
+// five lamp words, two cosines, a sorted index and a compaction map.
+// The key is (scope presence, view, owner tag, a, b, first, length, part).
+// Entity owners use index and generation. Instance owners use both
+// scope words followed by a lexicographic comparison of key bytes.
+const G3_LAMP_STRIDE: u32=18
+
+@export_abi
+pub fn g3_lamp_words(slots, changes: u32) -> u32:
+	if slots>238609294 or changes>238609294-slots: return 0
+	return 3+(slots+changes)*G3_LAMP_STRIDE
+
+fn g3_lamp_at(slot: u32) -> u32:
+	return 3+slot*G3_LAMP_STRIDE
+
+fn g3_lamp_cmp(edit bank: Slice[u32], edit pool: Slice[u8], slot: u32, key: Slice[u32], bytes: Slice[u8]) -> u32:
+	facets fuel
+	let at=g3_lamp_at(slot)+1
+	for i in 0..<5:
+		if bank[at+i]<key[i]: return 0
+		if bank[at+i]>key[i]: return 2
+	let n=bank[at+6]
+	let m=key[6]
+	var common=n
+	if m<n: common=m
+	for j in 0..<common:
+		let a=pool[bank[at+5]+j]
+		let b=bytes[key[5]+j]
+		if a<b: return 0
+		if a>b: return 2
+	if n<m: return 0
+	if n>m: return 2
+	if bank[at+7]<key[7]: return 0
+	if bank[at+7]>key[7]: return 2
+	return 1
+
+fn g3_lamp_compact(edit bank: Slice[u32], edit pool: Slice[u8]) -> bool:
+	facets fuel
+	var dst: u32=0
+	var used: u32=0
+	let count=bank[0]
+	for i in 0..<count:
+		let old=g3_lamp_at(i)
+		if bank[old]!=0:
+			let next=g3_lamp_at(dst)
+			for j in 0..<16:
+				bank[next+j]=bank[old+j]
+			let first=bank[old+6]
+			let len=bank[old+7]
+			for j in 0..<len:
+				pool[used+j]=pool[first+j]
+			bank[next+6]=used
+			used=used+len
+			bank[old+17]=dst
+			dst=dst+1
+	for i in 0..<dst:
+		let pos=g3_lamp_at(i)+16
+		bank[pos]=bank[g3_lamp_at(bank[pos])+17]
+	bank[0]=dst
+	bank[2]=used
+	return dst==bank[1]
+
+// Validated value rows come from g3_lamp_batch. A zero tint denotes
+// removal. Publication is 0 for a miss, 1 for a removal and 2 for set.
+// An existing cache loan uses its old slot + 1. A new loan names its
+// change + the old slot count + 1. Rebind loans only on success.
+@export_abi
+pub fn g3_lamp_sync(keys: Slice[u32], bytes: Slice[u8], rows: Slice[u32], edit bank: Slice[u32], edit pool: Slice[u8], edit actions: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if bank.len<3 or keys.len%8!=0 or rows.len!=keys.len: return false
+	let n=keys.len/8
+	let old=bank[0]
+	let need=g3_lamp_words(slots: old, changes: n)
+	if need==0 or bank.len<need or bank[1]>old or bank[2]>pool.len or actions.len<n: return false
+	var room=pool.len-bank[2]
+	for i in 0..<n:
+		let key=keys.tail(i*8)
+		if key[0]>1 or key[2]>1: return false
+		if key[0]==0 and key[1]!=0: return false
+		if key[2]==0 and key[6]!=0: return false
+		if key[5]>bytes.len or key[6]>bytes.len-key[5] or key[6]>room: return false
+		room=room-key[6]
+	for i in 0..<old:
+		let at=g3_lamp_at(i)
+		if bank[at]!=0: bank[at]=i+1
+	for i in 0..<n:
+		let key=keys.tail(i*8)
+		let row=rows.tail(i*8)
+		let live=bank[1]
+		var lo: u32=0
+		var hi=live
+		while lo<hi:
+			let j=(lo+hi)/2
+			let slot=bank[g3_lamp_at(j)+16]
+			if g3_lamp_cmp(edit bank:, edit pool:, slot:, key:, bytes:)==0: lo=j+1
+			else: hi=j
+		var slot=bank[0]
+		var found=false
+		if lo<live:
+			let id=bank[g3_lamp_at(lo)+16]
+			found=g3_lamp_cmp(edit bank:, edit pool:, slot: id, key:, bytes:)==1
+			if found: slot=id
+		let at=g3_lamp_at(slot)
+		actions[i]=0
+		if row[7]==0:
+			if found:
+				actions[i]=1
+				let next=lo+1
+				for j in next..<live:
+					bank[g3_lamp_at(j-1)+16]=bank[g3_lamp_at(j)+16]
+				bank[at]=0
+				bank[1]=live-1
+				if live==1:
+					bank[0]=0
+					bank[2]=0
+				else if bank[0]>64 and bank[1]*4<=bank[0]:
+					if not g3_lamp_compact(edit bank:, edit pool:): return false
+		else:
+			actions[i]=2
+			if not found:
+				var j=live
+				while j>lo:
+					bank[g3_lamp_at(j)+16]=bank[g3_lamp_at(j-1)+16]
+					j=j-1
+				bank[g3_lamp_at(lo)+16]=slot
+				bank[at]=old+i+1
+				for k in 0..<8:
+					bank[at+1+k]=key[k]
+				bank[at+6]=bank[2]
+				let length=key[6]
+				for k in 0..<length:
+					pool[bank[2]+k]=bytes[key[5]+k]
+				bank[2]=bank[2]+key[6]
+				bank[0]=slot+1
+				bank[1]=live+1
+			for k in 0..<7:
+				bank[at+9+k]=row[k]
+	return true

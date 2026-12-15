@@ -1,2 +1,4 @@
 file	line	was	became	reason
 reference.lsrk	30	>	>=	If the key fills the packet then no four-byte value length follows. The next check returns SA_BATCH before submission with the same unchanged registry and output.
+reference.lsrk	27	<	<=	Exactly four remaining bytes fit only the key length. A nonempty key fails immediately and a zero key lacks a value length. Both paths return SA_BATCH before submission.
+reference.lsrk	54	false	true	Lookup only passes the registry to sm_location, which reads used. It never opens a lease or observes durable.

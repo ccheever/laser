@@ -17,7 +17,7 @@ impl ImageObservations for Images {
                 v.width.to_bits() as u64 | (v.height.to_bits() as u64)<<32]);
         }
         let [scope,requested,session,revision]=self.header;
-        match ea_k::ea_image_request(scope,requested,session,revision,&reports,&mut self.live,&bytes).unwrap() {
+        match ea_k::ea_image_request(scope,requested,session,revision,&reports,&mut self.live,&bytes,&mut [0;4]).unwrap() {
             0=>Verdict::Accepted,2=>Verdict::Idle,4=>Verdict::Dropped,5=>Verdict::WrongSession,
             6=>Verdict::StaleGeneration,16=>Verdict::AppRefused,_=>unreachable!()
         }
@@ -26,7 +26,12 @@ impl ImageObservations for Images {
 
 fn main() {
     use std::io::BufRead;
+    if std::env::var_os("EA_DRAW_ONLY").is_some(){
+        #[cfg(exact_canvas_draw)] draw_wires();
+        return
+    }
     image_reads();
+    if std::env::var_os("EA_IMAGE_ONLY").is_some(){return}
     #[cfg(exact_canvas_draw)] draw_wires();
     for line in std::io::stdin().lock().lines() {
         let line=line.unwrap();

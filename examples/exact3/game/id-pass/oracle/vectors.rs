@@ -54,6 +54,20 @@ fn record(scene:&IdScene){
 }
 fn more(){
     fixtures();
+    // A finite dot product input can overflow w while x, y and z project normally.
+    let mut mvp=IDENTITY;
+    mvp[3][2]=0.5;
+    mvp[2][2]=0.0;
+    mvp[2][3]=1e38;
+    let vertices=[[0.,0.,10.],[-1.,-1.,0.],[1.,-1.,0.]].map(|position|IdVertex{position,uv:[0.;2]}).to_vec();
+    let item=IdDrawItem{id:7,mvp,vertices,indices:vec![0,1,2],alpha_mask:None};
+    let scene=IdScene{width:8,height:8,items:vec![item]};
+    let mut table=ProducerIdTable::new();
+    table.reserve_producer("overflow",7,1).unwrap();
+    table.register("overflow",Owner::Entity(entity(7)),true).unwrap();
+    let buf=rasterize_geometry_id(&scene).unwrap();
+    assert_eq!(buf.coverage(&table).unwrap()[0].1.visible_pixels,20);
+    record(&scene);
     let mut t=ProducerIdTable::new();
     for (base,cap) in [(1,10),(5,10),(11,1),(0,1),(1,0),(u32::MAX,1),(MAX_OBJECT_ID,2)]{
         let mut t=ProducerIdTable::new();

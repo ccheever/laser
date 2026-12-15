@@ -1,0 +1,211 @@
+// A length has binary32 bits, a percent bit and two axis permissions.
+fn ks_grad_measure(s: Slice[u8]) -> u64:
+	if ks_shape_word(s:,pattern: b"left"): return 0x300000000
+	if ks_shape_word(s:,pattern: b"right"): return 0x342c80000
+	if ks_shape_word(s:,pattern: b"top"): return 0x500000000
+	if ks_shape_word(s:,pattern: b"bottom"): return 0x542c80000
+	if ks_shape_word(s:,pattern: b"center"): return 0x742480000
+	let unit=ks_grad_unit(s)
+	let result=num_parse_f32(s.take(s.len-unit))
+	let bits=as_u32(result.bits)
+	if result.status!=0 or (bits&0x7fffffff)>=0x7f800000: return 0
+	if unit==1: return as_u64(bits)|0x700000000
+	if unit==2: return as_u64(bits)|0x600000000
+	if f32_from_bits(bits)==0.0: return 0x600000000
+	return 0
+
+fn ks_grad_center(s: Slice[u8],words: Slice[u64],edit v: Slice[u32]) -> u32:
+	if words.len==0 or words.len>2: return 31
+	let a=ks_grad_measure(s.tail(as_u32(words[0])).take(as_u32(words[0]>>32)))
+	var b: u64=0x742480000
+	if words.len==2: b=ks_grad_measure(s.tail(as_u32(words[1])).take(as_u32(words[1]>>32)))
+	var x=a
+	var y=b
+	if (a&0x200000000)==0 or (b&0x400000000)==0:
+		if (a&0x400000000)==0 or (b&0x200000000)==0: return 30
+		x=b
+		y=a
+	v[2]=as_u32(x)
+	v[3]=as_u32(y)
+	v[4]=(v[4]&0xfffffffc)|(as_u32(x>>32)&1)|((as_u32(y>>32)&1)<<1)
+	return 100
+
+fn ks_grad_word(s: Slice[u8],word: u64,pattern: Slice[u8]) -> bool:
+	return ks_shape_word(s: s.tail(as_u32(word)).take(as_u32(word>>32)),pattern:)
+
+fn ks_grad_direction(s: Slice[u8],words: Slice[u64],edit v: Slice[u32]) -> u32:
+	v[1]=0x43340000
+	if words.len==0: return 0
+	if not ks_grad_word(s:,word: words[0],pattern: b"to"):
+		if words.len!=1: return 0
+		let angle=ks_grad_angle(s.tail(as_u32(words[0])).take(as_u32(words[0]>>32)))
+		if angle==0: return 0
+		v[1]=as_u32(angle)
+		return 100
+	var x: u32=0
+	var y: u32=0
+	for i in 1..<words.len:
+		let w=words[i]
+		if x==0 and ks_grad_word(s:,word: w,pattern: b"left"): x=1
+		else if x==0 and ks_grad_word(s:,word: w,pattern: b"right"): x=2
+		else if y==0 and ks_grad_word(s:,word: w,pattern: b"top"): y=1
+		else if y==0 and ks_grad_word(s:,word: w,pattern: b"bottom"): y=2
+		else: return 11
+	if x==0 and y==0: return 11
+	if x!=0 and y!=0:
+		v[0]=1
+		v[1]=(x-1)|((y-1)<<1)
+	else if x==1: v[1]=0x43870000
+	else if x==2: v[1]=0x42b40000
+	else if y==1: v[1]=0
+	return 100
+
+fn ks_grad_conic(s: Slice[u8],words: Slice[u64],edit v: Slice[u32]) -> u32:
+	if words.len==0: return 0
+	var i: u32=0
+	if ks_grad_word(s:,word: words[0],pattern: b"from"):
+		if words.len<2: return 12
+		let angle=ks_grad_angle(s.tail(as_u32(words[1])).take(as_u32(words[1]>>32)))
+		if angle==0: return 12
+		v[1]=as_u32(angle)
+		i=2
+		if i==words.len: return 100
+	if not ks_grad_word(s:,word: words[i],pattern: b"at"):
+		if i==0: return 0
+		return 13
+	return ks_grad_center(s:,words: words.tail(i+1),edit v:)
+
+fn ks_grad_radius(s: Slice[u8]) -> bool:
+	var p: u32=0
+	if s.len>0 and (s[0]==43 or s[0]==45): p=1
+	if p<s.len and s[p]==46: p+=1
+	return p<s.len and s[p]>=48 and s[p]<=57
+
+fn ks_grad_extent(s: Slice[u8]) -> u32:
+	if ks_shape_word(s:,pattern: b"closest-side"): return 0
+	if ks_shape_word(s:,pattern: b"closest-corner"): return 1
+	if ks_shape_word(s:,pattern: b"farthest-side"): return 2
+	if ks_shape_word(s:,pattern: b"farthest-corner"): return 3
+	return 4
+
+fn ks_grad_radial(s: Slice[u8],words: Slice[u64],edit v: Slice[u32]) -> u32:
+	v[5]=3
+	if words.len==0: return 0
+	var shape: u32=0
+	var extent: u32=4
+	var radii: u32=0
+	var after: u32=0
+	for i in 0..<words.len:
+		let w=s.tail(as_u32(words[i])).take(as_u32(words[i]>>32))
+		if shape==0 and ks_shape_word(s: w,pattern: b"circle"): shape=1
+		else if shape==0 and ks_shape_word(s: w,pattern: b"ellipse"): shape=2
+		else if ks_shape_word(s: w,pattern: b"at"):
+			let result=ks_grad_center(s:,words: words.tail(i+1),edit v:)
+			if result!=100: return result
+			break
+		else if ks_grad_radius(w):
+			if radii!=0 and after!=i: return 14
+			after=i+1
+			let r=ks_grad_measure(w)
+			if r==0: return 16
+			if ks_grad_at(r)<0.0: return 15
+			if radii<2:
+				v[6+radii]=as_u32(r)
+				if (r&0x100000000)!=0: v[4]=v[4]|(4<<radii)
+			radii+=1
+		else:
+			let e=ks_grad_extent(w)
+			if i==0 and e==4: return 0
+			if e==4 or extent!=4: return 14
+			extent=e
+	if radii==0:
+		if extent!=4: v[5]=extent
+	else:
+		if extent!=4: return 17
+		v[5]=4
+		if radii==1:
+			if shape==2: return 19
+			if (v[4]&4)!=0: return 18
+			shape=1
+			v[7]=v[6]
+		else if radii==2:
+			if shape==1: return 20
+		else: return 14
+	if shape==1: v[4]=v[4]|16
+	return 100
+
+fn ks_grad_how(s: Slice[u8],words: Slice[u64]) -> u32:
+	if words.len<2: return 0
+	var method: u64=0
+	var last: u64=0
+	if words.len>=4:
+		method=words[2]
+		last=words[3]
+	return color_interpolation(first: b"in",space: s.tail(as_u32(words[1])).take(as_u32(words[1]>>32)),method: s.tail(as_u32(method)).take(as_u32(method>>32)),last: s.tail(as_u32(last)).take(as_u32(last>>32)))
+
+fn ks_grad_kind(name,s: Slice[u8],words: Slice[u64],edit v: Slice[u32]) -> u32:
+	if ks_shape_word(s: name,pattern: b"repeating-linear-gradient"): v[9]=1
+	if v[9]==1 or ks_shape_word(s: name,pattern: b"linear-gradient"):
+		return ks_grad_direction(s:,words:,edit v:)
+	v[2]=0x42480000
+	v[3]=0x42480000
+	v[4]=3
+	if ks_shape_word(s: name,pattern: b"conic-gradient"):
+		v[0]=2
+		return ks_grad_conic(s:,words:,edit v:)
+	if ks_shape_word(s: name,pattern: b"radial-gradient"):
+		v[0]=3
+		return ks_grad_radial(s:,words:,edit v:)
+	return 6
+
+fn ks_grad_prelude(name,s: Slice[u8],edit words: Slice[u64],edit v: Slice[u32]) -> u32:
+	var n=ks_grad_parts(s:,sep: 32,edit parts: words)
+	if n>words.len: return 0xffffffff
+	for i in 0..<n:
+		if not ks_grad_word(s:,word: words[i],pattern: b"in"): continue
+		let how=ks_grad_how(s:,words: words.take(n).tail(i))
+		if how==0: return 9
+		v[8]=how
+		let count=how>>8
+		n-=count
+		for j in i..<n:
+			words[j]=words[j+count]
+		break
+	let result=ks_grad_kind(name:,s:,words: words.take(n),edit v:)
+	if result==0 and v[8]!=0:
+		if n>0: return 10
+		return 100
+	return result
+
+@export_abi
+fn ks_grad_header(text: Slice[u8],edit words: Slice[u64],edit v: Slice[u32]) -> u32:
+	if not num_utf8(text) or v.len<13: return 6
+	let t=ks_shape_trim(text)
+	let s=text.tail(t.first).take(t.count)
+	let reason=ks_grad_refused(s:,only: true)
+	if reason!=0: return reason
+	var open=s.len
+	var comma=s.len
+	var depth: u32=0
+	for i in 0..<s.len:
+		if s[i]==40:
+			if open==s.len: open=i
+			depth+=1
+		else if s[i]==41 and open!=s.len:
+			depth-=1
+			if depth==0 and i+1<s.len: return 6
+		else if s[i]==44 and depth==1 and comma==s.len: comma=i
+	if depth!=0 or open==s.len: return 6
+	for i in 0..<13:
+		v[i]=0
+	let close=s.len-1
+	if comma==s.len: comma=close
+	let result=ks_grad_prelude(name: s.take(ks_shape_end(s.take(open))),s: s.tail(open+1).take(comma-open-1),edit words:,edit v:)
+	if result!=0 and result!=100: return result
+	v[10]=t.first+open+1
+	v[11]=t.first+close
+	v[12]=1
+	if result==100:
+		if comma==close: v[12]=0
+		else: v[10]=t.first+comma+1
+	return 0

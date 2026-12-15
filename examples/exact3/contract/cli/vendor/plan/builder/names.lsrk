@@ -1,0 +1,122 @@
+// Input spans are offsets into data and never stored in the plan.
+fn plan_builder_at(edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], data: Slice[u8], span: PlanText) -> u32:
+	facets no_gc, fuel
+	if span.offset>data.len or span.len>data.len-span.offset: return PLAN_NONE
+	return plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: data.tail(span.offset).take(span.len))
+
+fn plan_builder_font_family(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], name, data: Slice[u8], faces: Arena[PlanFace]) -> u32:
+	facets no_gc, fuel
+	let start=tables.at(PLAN_TABLE_FACES).rows
+	for i in 0..<faces.len:
+		let face=faces.at(i)
+		let id=plan_builder_at(edit pool:, edit spans:, edit text:, edit index:, data:, span: face.source)
+		if id==PLAN_NONE: return PLAN_NONE
+		let r=plan_schema_faces_pack(PlanFacesRow(source: PlanStrId(index: id), weight: face.weight, weight_max: face.weight_max, stretch_min: face.stretch_min, stretch_max: face.stretch_max, italic: face.italic))
+		if plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_FACES, row: r.as_slice())==PLAN_NONE: return PLAN_NONE
+	let name_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: name)
+	if name_id==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_families_pack(PlanFamiliesRow(name: PlanStrId(index: name_id), faces: PlanRange(start:, len: faces.len)))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_FAMILIES, row: row.as_slice())
+
+fn plan_builder_axis(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], name, data: Slice[u8], values: Arena[PlanText]) -> u32:
+	facets no_gc, fuel
+	let name_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: name)
+	if name_id==PLAN_NONE: return PLAN_NONE
+	var buf: Arena[u8]=arena_new(0)
+	for i in 0..<values.len:
+		if i!=0 and not buf.push(124): return PLAN_NONE
+		let span=values.at(i)
+		if not plan_utf8(data:, offset: span.offset, len: span.len): return PLAN_NONE
+		if not plan_writer_bytes(edit dst: buf, b: data.tail(span.offset).take(span.len)): return PLAN_NONE
+	let id=plan_builder_intern_owned(edit pool:, edit spans:, edit text:, edit index:, src: buf, arg: PlanText(offset: 0, len: buf.len, lent: false))
+	if id==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_axes_pack(PlanAxesRow(name: PlanStrId(index: name_id), values: PlanStrId(index: id)))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_AXES, row: row.as_slice())
+
+// Alternate key and value spans for locale texts and fetch headers.
+// Fetch parameter names have an implicit empty value.
+fn plan_builder_pairs(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], table: u32, data: Slice[u8], parts: Arena[PlanText], names_only: bool) -> PlanRange:
+	facets no_gc, fuel
+	let bad=PlanRange(start: PLAN_NONE, len: 0)
+	let start=tables.at(table).rows
+	var i: u32=0
+	while i<parts.len:
+		let key=plan_builder_at(edit pool:, edit spans:, edit text:, edit index:, data:, span: parts.at(i))
+		i+=1
+		var value=PLAN_NONE
+		if names_only:
+			value=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: b"")
+		else:
+			if i==parts.len: return bad
+			value=plan_builder_at(edit pool:, edit spans:, edit text:, edit index:, data:, span: parts.at(i))
+			i+=1
+		if key==PLAN_NONE or value==PLAN_NONE: return bad
+		var row: FixedArray[u64,2]=fixed_new()
+		row[0]=as_u64(key)
+		row[1]=as_u64(value)
+		if plan_builder_append(edit tables:, edit cells:, edit capacity:, id: table, row: row.as_slice())==PLAN_NONE: return bad
+	return PlanRange(start:, len: tables.at(table).rows-start)
+
+fn plan_builder_locale(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], name: Slice[u8], rtl: bool, format, data: Slice[u8], pairs: Arena[PlanText]) -> u32:
+	facets no_gc, fuel
+	let texts=plan_builder_pairs(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, table: PLAN_TABLE_TEXTS, data:, parts: pairs, names_only: false)
+	if texts.start==PLAN_NONE: return PLAN_NONE
+	let name_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: name)
+	if name_id==PLAN_NONE: return PLAN_NONE
+	let format_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: format)
+	if format_id==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_locales_pack(PlanLocalesRow(name: PlanStrId(index: name_id), rtl:, format: PlanStrId(index: format_id), texts:))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_LOCALES, row: row.as_slice())
+
+fn plan_builder_fetch(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], source: u32, method, url, origin, data: Slice[u8], names, pairs: Arena[PlanText], body, document, pointer: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let params=plan_builder_pairs(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, table: PLAN_TABLE_FETCH_PARTS, data:, parts: names, names_only: true)
+	if params.start==PLAN_NONE: return PLAN_NONE
+	let headers=plan_builder_pairs(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, table: PLAN_TABLE_FETCH_PARTS, data:, parts: pairs, names_only: false)
+	if headers.start==PLAN_NONE: return PLAN_NONE
+	let method_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: method)
+	if method_id==PLAN_NONE: return PLAN_NONE
+	let url_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: url)
+	if url_id==PLAN_NONE: return PLAN_NONE
+	let origin_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: origin)
+	if origin_id==PLAN_NONE: return PLAN_NONE
+	let body_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: body)
+	if body_id==PLAN_NONE: return PLAN_NONE
+	let document_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: document)
+	if document_id==PLAN_NONE: return PLAN_NONE
+	let pointer_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: pointer)
+	if pointer_id==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_fetches_pack(PlanFetchesRow(source:, method: PlanStrId(index: method_id), url: PlanStrId(index: url_id), origin: PlanStrId(index: origin_id), params:, headers:, body: PlanStrId(index: body_id), document: PlanStrId(index: document_id), pointer: PlanStrId(index: pointer_id)))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_FETCHES, row: row.as_slice())
+
+fn plan_builder_action(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], name, data: Slice[u8], names: Arena[PlanText], types, writes: Slice[u32], body: PlanCode) -> u32:
+	facets no_gc, fuel
+	if types.len!=names.len: return PLAN_NONE
+	let params=PlanRange(start: tables.at(PLAN_TABLE_PARAMS).rows, len: names.len)
+	for i in 0..<names.len:
+		let key=plan_builder_at(edit pool:, edit spans:, edit text:, edit index:, data:, span: names.at(i))
+		if key==PLAN_NONE: return PLAN_NONE
+		let r=plan_schema_params_pack(PlanParamsRow(name: PlanStrId(index: key), ty: types[i]))
+		if plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_PARAMS, row: r.as_slice())==PLAN_NONE: return PLAN_NONE
+	let range=plan_builder_ids(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_WRITES, values: writes)
+	if range.start==PLAN_NONE: return PLAN_NONE
+	let name_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: name)
+	if name_id==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_actions_pack(PlanActionsRow(name: PlanStrId(index: name_id), params:, writes: range, body:))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_ACTIONS, row: row.as_slice())
+
+fn plan_builder_surface(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], name, data: Slice[u8], names: Arena[PlanText], exprs: Arena[PlanCode]) -> u32:
+	facets no_gc, fuel
+	if exprs.len!=names.len: return PLAN_NONE
+	let args=PlanRange(start: tables.at(PLAN_TABLE_SURFACE_ARGS).rows, len: names.len)
+	var mode: u8=0
+	for i in 0..<names.len:
+		let key=plan_builder_at(edit pool:, edit spans:, edit text:, edit index:, data:, span: names.at(i))
+		if key==PLAN_NONE: return PLAN_NONE
+		if i==0 and spans.at(key).len==0: mode=1
+		let r=plan_schema_surface_args_pack(PlanSurfaceArgsRow(name: PlanStrId(index: key), expr: exprs.at(i)))
+		if plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_SURFACE_ARGS, row: r.as_slice())==PLAN_NONE: return PLAN_NONE
+	let name_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: name)
+	if name_id==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_surfaces_pack(PlanSurfacesRow(mode: PlanSurfaceArgsMode(wire: mode), name: PlanStrId(index: name_id), args:))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_SURFACES, row: row.as_slice())

@@ -85,3 +85,15 @@ fn la_txn_walk_fixture(count: u32) -> bool:
 pub fn test_la_txn_retirement() -> bool:
 	facets fuel
 	return la_txn_walk_fixture(4) and la_txn_walk_fixture(5) and la_txn_walk_fixture(32) and la_txn_walk_fixture(33)
+
+pub fn test_la_txn_retirement_lookup() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 1024]=fixed_new()
+	for i in 0..<512:
+		rows[i*2]=as_u64(i)*2
+		rows[i*2+1]=as_u64(511-i)
+	for j in 0..<1024:
+		let hit=la_layout_job_accepted_fragment(observed: rows.as_slice(), node: LaNodeKey(index: j, generation: 0))
+		if hit.present!=(j%2==0): return false
+		if hit.present and hit.id!=511-j/2: return false
+	return not la_layout_job_accepted_fragment(observed: rows.as_slice(), node: LaNodeKey(index: 0, generation: 1)).present

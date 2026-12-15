@@ -1,0 +1,77 @@
+{
+  "passed": false,
+  "revision": "93ce14fae",
+  "command": "oracle/mutations.sh channel product session catalogue index stacking border lifecycle launch sides",
+  "results": {
+    "oracle/srgb/channel.lsrk": {
+      "sha256": "bc917dc6d0a7f47b424b23948b2e90de748c49af33358cc7cc020daa286443bb",
+      "seeded": 4,
+      "refused": 3,
+      "timed_out": 0,
+      "survived": 1
+    },
+    "engine/product.lsrk": {
+      "sha256": "a8947df43ad7001a64297885b530eb83deb8630ce8f21f5bcafc2e3ced12ceef",
+      "seeded": 40,
+      "refused": 40,
+      "timed_out": 0,
+      "survived": 0
+    },
+    "engine/session.lsrk": {
+      "sha256": "49821fa195c0493621318be380f9e141fc5eae579eaec8c38e84734916e0458f",
+      "seeded": 40,
+      "refused": 30,
+      "timed_out": 0,
+      "survived": 10
+    },
+    "paint/catalogue.lsrk": {
+      "sha256": "fe8818c39a306b62e32af10ad56ca64f92f6ea8e66516867f1ae2d3991908d59",
+      "seeded": 40,
+      "refused": 34,
+      "timed_out": 0,
+      "survived": 6
+    },
+    "paint/index.lsrk": {
+      "sha256": "b91f38ab987791aea692f46182c772cad5323718f8435737c4a5dd6d2032950e",
+      "seeded": 40,
+      "refused": 33,
+      "timed_out": 1,
+      "survived": 6
+    },
+    "paint/stacking.lsrk": {
+      "sha256": "e221cd86b4d1a2acbc0cfcef2b2efbf9bf4aae3971b640b63115c98be0b7bf21",
+      "seeded": 40,
+      "refused": 29,
+      "timed_out": 0,
+      "survived": 11
+    },
+    "paint/border.lsrk": {
+      "sha256": "c8d0d6331ec21d3125f6509fa5d3126df781b86e0f49e165b94e5ba04eb9ecb2",
+      "seeded": 40,
+      "refused": 37,
+      "timed_out": 0,
+      "survived": 3
+    },
+    "engine/lifecycle.lsrk": {
+      "sha256": "f92bf5568b2ce3ca020fa9caad1532c0fa1cbe934eaf5f45c1006bf99404a0cd",
+      "seeded": 40,
+      "refused": 37,
+      "timed_out": 0,
+      "survived": 3
+    },
+    "engine/launch.lsrk": {
+      "sha256": "86f3326cc2befc29f1fda1bdcd27650d7e6a3f597f947da28c0e03f9f0c13d42",
+      "seeded": 40,
+      "refused": 40,
+      "timed_out": 0,
+      "survived": 0
+    },
+    "paint/sides.lsrk": {
+      "sha256": "24f052bc744e7ec0f98506f29511296307d6fb0c7e3741eea3d0672065145d1e",
+      "seeded": 40,
+      "refused": 40,
+      "timed_out": 0,
+      "survived": 0
+    }
+  }
+}

@@ -1,0 +1,128 @@
+// Input starts with eight counts, then reference rows. A field offsets
+// a length word and its UTF-8 bytes. Hash tables store only spans and ids.
+const FORMA_PARAM_LINE: u32=536870912
+fn forma_last(s: Slice[u8], byte: u8) -> u32:
+	facets no_gc, fuel
+	var i=s.len
+	while i>0:
+		i-=1
+		if s[i]==byte: return i
+	return s.len
+
+@export_abi
+pub fn forma_param_short(s: Slice[u8]) -> u32:
+	let h=forma_last(s:,byte: 35)
+	if h==s.len: return 0
+	return h+1
+
+@export_abi
+pub fn forma_params_empty(n,joined,icons: u32) -> bool:
+	return n==0 and joined==0 and icons==0
+
+fn forma_param_identity(s: Slice[u8], i,n: u32) -> u32:
+	if i<n: return 36+20*i
+	return 32+20*n+4*(i-n)
+
+fn forma_param_insert(s: Slice[u8], edit tab: Slice[u32], base,count,off,size,id: u32) -> u32:
+	let p=forma_bucket(data: s,key: s.tail(off).take(size),table: tab,start: base,count:)
+	if tab[p+2]==0:
+		let ignored=forma_bucket_set(edit table: tab,p:,off:,size:,value: id)
+	return p
+
+// Full and short lookups keep the first match. Identities contribute
+// only once to sharing, including components without declarations.
+@export_abi
+pub fn forma_params_index(s: Slice[u8], edit tab: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=s.read_u32_le(0)
+	let total=n+s.read_u32_le(4)
+	let count=2*total+1
+	let size=count*12
+	if size>tab.len: return FORMA_SHORT
+	for i in 0..<size:
+		tab[i]=0
+	var i: u32=0
+	while i<total:
+		let row=i
+		i+=1
+		let field=forma_param_identity(s:,i: row,n:)
+		let off=forma_string_pos(data: s,field:)
+		let name=s.tail(off).take(forma_string_len(data: s,field:))
+		var end=name.len
+		if row<n:
+			let full=forma_param_insert(s:,edit tab:,base: 0,count:,off:,size: name.len,id: i)
+			let a=forma_param_short(name)
+			let short_slot=forma_param_insert(s:,edit tab:,base: 3*count,count:,off: off+a,size: name.len-a,id: i)
+			end=forma_last(s: name,byte: 46)
+			if end==name.len: continue
+		let p=forma_param_insert(s:,edit tab:,base: 6*count,count:,off:,size: end,id: i)
+		if tab[p+2]!=i: continue
+		let start=forma_param_short(name.take(end))
+		let k=forma_param_insert(s:,edit tab:,base: 9*count,count:,off: off+start,size: end-start,id: 0)
+		tab[k+2]=tab[k+2]+1
+	return size
+
+@export_abi
+pub fn forma_param_lookup(s: Slice[u8],tab: Slice[u32],name: Slice[u8]) -> u32:
+	let count=2*(s.read_u32_le(0)+s.read_u32_le(4))+1
+	let full=forma_bucket(data: s,key: name,table: tab,start: 0,count:)
+	if tab[full+2]!=0: return tab[full+2]-1
+	let k=forma_bucket(data: s,key: name,table: tab,start: 3*count,count:)
+	if tab[k+2]==0: return FORMA_SHORT
+	var end=forma_last(s: name,byte: 46)
+	if end==name.len: end=0
+	let p=forma_bucket(data: s,key: name.take(end),table: tab,start: 9*count,count:)
+	if tab[p+2]!=1: return 0xfffffffe
+	return tab[k+2]-1
+
+fn forma_identity_after(s: Slice[u8],tab: Slice[u32],a,b: u32) -> bool:
+	return forma_compare_bytes(s:,a: tab[a],b: tab[a]+tab[a+1],c: tab[b],d: tab[b]+tab[b+1])==2
+
+fn forma_identity_sink(s: Slice[u8],tab: Slice[u32],edit order: Slice[u32],start,n: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	while i<n/2:
+		var j=2*i+1
+		if j+1<n and forma_identity_after(s:,tab:,a: order[j+1],b: order[j]): j+=1
+		let x=order[i]
+		let y=order[j]
+		if not forma_identity_after(s:,tab:,a: y,b: x): break
+		order[i]=y
+		order[j]=x
+		i=j
+	return i
+
+@export_abi
+pub fn forma_params_called(s: Slice[u8],tab: Slice[u32],name: Slice[u8],edit order: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let count=2*(s.read_u32_le(0)+s.read_u32_le(4))+1
+	var n: u32=0
+	var i: u32=0
+	while i<count:
+		let p=6*count+i*3
+		i+=1
+		if tab[p+2]==0: continue
+		let id=s.tail(tab[p]).take(tab[p+1])
+		if not forma_equal(a: id.tail(forma_param_short(id)),b: name): continue
+		if n==order.len: return FORMA_SHORT
+		order[n]=p
+		n+=1
+	var parent=n/2
+	while parent>0:
+		parent-=1
+		let ignored=forma_identity_sink(s:,tab:,edit order:,start: parent,n:)
+	var end=n
+	while end>1:
+		end-=1
+		let last=order[end]
+		order[end]=order[0]
+		order[0]=last
+		let ignored=forma_identity_sink(s:,tab:,edit order:,start: 0,n: end)
+	var pos: u32=0
+	var j: u32=0
+	while j<n:
+		let p=order[j]
+		pos=forma_write(edit dst:,pos:,v: tab[p+2]-1)
+		pos=forma_write(edit dst:,pos:,v: tab[p+1])
+		j+=1
+	return pos

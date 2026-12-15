@@ -1,0 +1,6 @@
+file	line	change	reason
+role.lsrk	81	s.len>=20 becomes s.len>20	Only var(--exact-accent,) can differ. The empty inner role fails. Falling through to flat lookup of the whole variable looks for accent, absent from the pinned name column. The corpus includes this spelling.
+role.lsrk	93	row==0 becomes false	The missing node has kind zero and no children. sc_child returns zero, sc_len(0) is zero and the hex parser rejects the empty string as zero. Both packed halves remain zero. The corpus includes 44 and 255.
+platform.lsrk	23	text.len-i<KS_PLATFORM_CALL.len becomes <=	At equality the tail can contain only the opening prefix. Even a matching prefix has no closing parenthesis. Both paths return zero. The corpus includes the prefix alone.
+platform.lsrk	72	s.len>=12 becomes s.len>12	Only light-dark() takes a different branch. An empty pair has no comma and the plain color parser also rejects light-dark(). A platform call containing it is in the corpus.
+report.lsrk	24	key>=limit becomes key>limit	When key equals twice the role count the extra lookup is the missing row just past the catalog. Neither platform field can start with @tint, so no value is retained. The key remains inside the scratch array.

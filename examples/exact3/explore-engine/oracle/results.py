@@ -7,7 +7,7 @@ def classify(path,source):
         rows=list(csv.DictReader(f,delimiter='\t'))
     with Path('mutation-survivors.tsv').open() as f:
         known=list(csv.DictReader(f,delimiter='\t'))
-    assert len(rows)==3,source
+    assert len(rows)==8,source
     keys=('file','line','was','became')
     for row in rows:
         assert row['file']==source.name

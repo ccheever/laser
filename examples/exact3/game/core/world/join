@@ -6,6 +6,7 @@ liveness.lsrk
 staged.lsrk
 transform.lsrk
 scratch.lsrk
+scratch_search.lsrk
 proof.lsrk
 resources.lsrk
 access.lsrk
@@ -32,3 +33,6 @@ dense/twins.lsrk
 dense/readers.lsrk
 dense/checkpoints.lsrk
 dense/digest.lsrk
+vendor/game/data/escape.lsrk
+scratch_text.lsrk
+emission.lsrk

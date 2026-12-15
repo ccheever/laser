@@ -59,7 +59,8 @@ def assemble(parts,change=None):
     if change is None:
         return "\n".join(parts.values())+"\n"
     entry,label,before,after=change
-    file=entry+".lsrk"
+    from groups import inputs
+    file=str(inputs()[entry])
     text=parts[file]
     assert text.count(before)==1 and before!=after, (entry,label)
     return "\n".join(text.replace(before,after) if p==file else v for p,v in parts.items())+"\n"

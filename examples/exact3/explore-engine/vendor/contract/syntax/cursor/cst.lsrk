@@ -142,7 +142,8 @@ fn cs_parse_cst(src: Slice[u8], events: Slice[u32], edit raw: Slice[u32], edit s
 
 // Every published tree covers a validated contiguous source partition.
 // The result of parsing the slipped source comes from the grammar.
-fn cs_measure_edit_geometry(src, wrapped: Slice[u8], nodes: Slice[u32], slip_ok: bool) -> CsEditGeometryReport:
+@export_abi
+pub fn cs_measure_edit_geometry(src, wrapped: Slice[u8], nodes: Slice[u32], slip_ok: bool) -> CsEditGeometryReport:
   let range=cs_cst_node_text(src:, nodes:, id: 0)
   let exact=range.start==0 and range.end==src.len and cs_cst_node_is_balanced(src:, nodes:, id: 0)
   let diff=cs_wrap_diff_lines(before: src, after: wrapped)

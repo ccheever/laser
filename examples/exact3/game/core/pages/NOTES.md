@@ -30,22 +30,19 @@ No shared declaration request. The local retained tree for typed game
 loans is in blocks.lsrk, with the existing word pool. Consolidate the
 typed storage contract with Store when its retained owner lands.
 
-At integration 57ddbe47c, the production join still contains two Tree
-uses of the old return type of gc_pose_compositions. The 119-file join failed native verification
-with LSR0105 at joined.lsrk:11839. In tree/batch.lsrk:114, bind the
-GcPoseCount result, handle its overflow flag before publication and
-assign its count to r.compositions. In tree/frames.lsrk:57 the initial
-count is zero. Convert the result's count field to u32. Pose already
-provides both fields. These sites belong to Tree.
+The merge at f871cbfb9 includes the corrected Tree callers and the
+lead's coverage change. All thirteen Pages paths now belong only to
+pages/coverage.csv. The receipt writer checks this against the parent
+and each sibling. K uses the shared Data sources in base/join directly.
 
-The fresh Pages check records both profiles and preserves a nonzero
-exit for either full suite failure. Development needs Bun 1.4.5 or
-newer. Release fails the unrelated column copy audit on stock Rust
-and on the adapter. The independent reproduction is oracle/reference.sh.
+The standalone Store projection now uses --symbol-prefix gc_projection_
+and matching generated bindings. The check compares the two archives
+with nm and stops on a Cargo link failure. The production join is
+unchanged. The adapter's paging filter checks successful K returns and
+the release clients reject a stock answer with no K execution.
 
-The coverage audit found all 13 Pages paths in both core/coverage.csv
-and pages/coverage.csv. The former still has the older rung 3 claims.
-Please keep the 13 authoritative rows in pages/coverage.csv and make
-the aggregate a build output. Both oracle/join.py and oracle/ledger.py
-currently consume the root table, so change those readers together.
-The Pages ledger contains exactly the GROUPS.tsv assignment.
+Both profiles still propagate full suite failures. Keep the original
+registration test and column audit. Run bash oracle/reference.sh to
+check the column result on stock Rust. The open typed key and payload
+backing remain Rust. K allocates the directory and row pages and
+selects the slot or block to bind.

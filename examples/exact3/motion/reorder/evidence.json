@@ -1,0 +1,132 @@
+{
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "crate_rung3": true,
+  "failures": [],
+  "group": "reorder",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "combined": "../evidence.json",
+  "command": "../check.sh",
+  "paths": [
+    "motion/src/gesture/reorder/a11y.rs",
+    "motion/src/gesture/reorder/helpers.rs",
+    "motion/src/gesture/reorder/mod.rs",
+    "motion/tests/it/gesture/reorder.rs",
+    "motion/tests/it/gesture/reorder/clipping.rs"
+  ],
+  "needs": [
+    "foundation",
+    "holds",
+    "programs",
+    "arena"
+  ],
+  "rust_lines": 3645,
+  "rung1": {
+    "sources": {
+      "reorder/gesture_reorder_a11y.lsrk": "2b26ce926d688313351f3674905b66b9a742190e28850f73f3855c1e60ef82a3",
+      "reorder/gesture_reorder_helpers.lsrk": "f59667e7d8262ce7f45aaf504942e751190f77119374fe808d858db7b4c585cd",
+      "reorder/gesture_reorder_mod.lsrk": "b140d9c6a432b09c9cb222d8b572505fbd9252c80f15ef9c41570fa5f36e7768"
+    },
+    "joined": "2c39fc720538fcc84e1898ec6d3f1791f9775ae6e81548ea87d88bb8a9e3c7a8",
+    "native64": {
+      "approved": 5716,
+      "residual": 4039,
+      "functions": 1148,
+      "fully_verified": 736
+    },
+    "wasm32": {
+      "approved": 5716,
+      "residual": 4039,
+      "functions": 1148,
+      "fully_verified": 736
+    }
+  },
+  "rung2": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors": {
+      "gesture_reorder_mod": 508
+    },
+    "refused": [
+      "gesture_reorder_helpers/span",
+      "gesture_reorder_helpers/group",
+      "gesture_reorder_helpers/target",
+      "gesture_reorder_helpers/document",
+      "gesture_reorder_helpers/horizontal",
+      "gesture_reorder_helpers/hysteresis",
+      "gesture_reorder_helpers/window",
+      "gesture_reorder_helpers/gap",
+      "gesture_reorder_helpers/peer",
+      "gesture_reorder_helpers/displace",
+      "gesture_reorder_helpers/damping",
+      "gesture_reorder_helpers/seed",
+      "gesture_reorder_helpers/snap",
+      "gesture_reorder_helpers/remove",
+      "gesture_reorder_helpers/advance",
+      "gesture_reorder_helpers/sample",
+      "gesture_reorder_helpers/velocity",
+      "gesture_reorder_helpers/overlay",
+      "gesture_reorder_helpers/release",
+      "gesture_reorder_helpers/fade",
+      "gesture_reorder_helpers/noOp",
+      "gesture_reorder_helpers/commit",
+      "gesture_reorder_helpers/timeout",
+      "gesture_reorder_helpers/empty",
+      "gesture_reorder_helpers/retarget",
+      "gesture_reorder_mod/duplicate",
+      "gesture_reorder_mod/mount",
+      "gesture_reorder_mod/arm",
+      "gesture_reorder_mod/accept",
+      "gesture_reorder_mod/gone",
+      "gesture_reorder_mod/landed",
+      "gesture_reorder_mod/handle",
+      "gesture_reorder_mod/finite",
+      "gesture_reorder_mod/slop",
+      "gesture_reorder_mod/pointer",
+      "gesture_reorder_mod/lift",
+      "gesture_reorder_mod/contact",
+      "gesture_reorder_mod/lost",
+      "gesture_reorder_mod/reject",
+      "gesture_reorder_mod/scroll",
+      "gesture_reorder_mod/callbacks",
+      "gesture_reorder_mod/valid",
+      "gesture_reorder_mod/measure",
+      "gesture_reorder_mod/auto",
+      "gesture_reorder_mod/scale",
+      "gesture_reorder_mod/hidden",
+      "gesture_reorder_mod/offset",
+      "gesture_reorder_mod/active",
+      "gesture_reorder_mod/has",
+      "gesture_reorder_mod/index",
+      "gesture_reorder_a11y/key",
+      "gesture_reorder_a11y/next",
+      "gesture_reorder_a11y/drop",
+      "gesture_reorder_a11y/up",
+      "gesture_reorder_a11y/down",
+      "gesture_reorder_a11y/action",
+      "gesture_reorder_a11y/access",
+      "gesture_reorder_a11y/screen"
+    ],
+    "joined_passed": 51,
+    "wasm_passed": 51
+  },
+  "rung3": {
+    "bypassed": [
+      "motion/src/gesture/reorder/a11y.rs",
+      "motion/src/gesture/reorder/helpers.rs",
+      "motion/src/gesture/reorder/mod.rs"
+    ],
+    "combined_passed": {
+      "exact-motion": 273,
+      "exact-web-motion": 13
+    },
+    "omitted_modules": [
+      "gesture_reorder_a11y",
+      "gesture_reorder_mod"
+    ]
+  }
+}

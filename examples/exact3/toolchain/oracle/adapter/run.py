@@ -1,4 +1,4 @@
-"""Replace only the payload module in a disposable copy of the pinned workspace."""
+"""Bypass the payload and ported storage bodies in a disposable copy of the pinned workspace."""
 import os, shutil, subprocess, sys, re, json
 from pathlib import Path
 work = Path.cwd()
@@ -23,6 +23,11 @@ with (base/'src/lib.rs').open('a') as f:
     println!("cargo:rerun-if-changed={dir}/libxtc.a");
 }
 ''')
+sys.path.insert(0,str(here.parent.parent/'storage/oracle'))
+from overlay import install
+install(base)
+from audit import instrument,audit
+required=instrument(work/'xtc.rs',base/'src')
 env=os.environ.copy()
 env['XTC_LIB']=str(work)
 env.setdefault('CARGO_HOME',str(Path.home()/'.cargo'))
@@ -36,6 +41,12 @@ for crate in ['exact-toolchain',dependent]:
     calls=work/(crate+'.calls')
     calls.write_text('')
     env['XTC_CALLS']=str(calls)
+    storage=work/(crate+'.storage.calls')
+    storage.write_text('')
+    env['XTC_STORAGE_CALLS']=str(storage)
+    symbols=work/(crate+'.symbols')
+    symbols.write_text('')
+    env['XTC_SYMBOLS']=str(symbols)
     env['RUST_TEST_THREADS']='1' if crate=='exact-cli' else '2'
     if crate=='exact-cli':
         env['TMPDIR']=str(Path(env['XTC_SESSION_TMP']).resolve())
@@ -47,16 +58,24 @@ for crate in ['exact-toolchain',dependent]:
     text=log.read_text(errors='replace')
     tests=re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored',text)
     hits=calls.read_text().splitlines()
-    summary=dict(command=' '.join(cmd),exit=result.returncode,
+    store_hits=storage.read_text().splitlines()
+    summary=dict(storage_calls=len(store_hits),
+                 storage_cases=sorted({t for t in store_hits if 'bounded_read_tests::' in t}),
+                 command=' '.join(cmd),exit=result.returncode,
                  passed=sum(int(t[0]) for t in tests),failed=sum(int(t[1]) for t in tests),
                  ignored=sum(int(t[2]) for t in tests),calls=len(hits),
                  payload_cases=sorted(set(t for t in hits if 'payload_tests::' in t)),
                  failures=[line for line in text.splitlines() if ' ... FAILED' in line])
+    summary.update(audit(symbols,required))
     if result.returncode:
         summary['output']=text[-1500:]
         summary['sample']=[line[:400] for line in text.splitlines()
                            if 'panicked at' in line or line.startswith('error')][:6]
     print(json.dumps(summary), flush=True)
-    if result.returncode or not tests or (crate=='exact-toolchain' and (not hits or len(summary['payload_cases'])<8)):
+    if crate=='exact-toolchain' and summary['unreached']:
+        status=1
+    if crate==dependent and not summary['symbols']:
+        status=1
+    if result.returncode or not tests or (crate=='exact-toolchain' and (not hits or not store_hits or len(summary['payload_cases'])<8)):
         status=1
 sys.exit(status)

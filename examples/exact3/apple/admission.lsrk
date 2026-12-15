@@ -1,0 +1,56 @@
+// Native admission reads the wire plan directly. For an admitted plan
+// inspect each code field in schema order, including action bodies and
+// unsettled derive aliases. Scope exit releases the whole staging graph.
+fn apple_seek_body(body, code, data: Slice[u8], spans: Arena[PlanText], derives: Slice[u32]) -> bool:
+	facets fuel
+	let alias=plan_read_code(rows: derives, pool: code, body:)
+	if alias==PLAN_NONE: return apple_seek_scan(body:, data:, spans:)
+	let at=alias*5
+	let start=derives[at]
+	let len=derives[at+1]
+	return apple_seek_scan(body: code.tail(start).take(len), data:, spans:)
+
+fn apple_seek_scan(body, data: Slice[u8], spans: Arena[PlanText]) -> bool:
+	facets fuel
+	var pc: u32=0
+	var ins=cp_bytecode_empty()
+	while pc<body.len:
+		pc=cp_bytecode_step(code: body, pc:, edit ins:)
+		if pc==CE_BAD: return false
+		if ins.op==35:
+			let name=spans.at(ins.string_id)
+			if cp_bytecode_command(name: data.tail(name.offset).take(name.len), argc: ins.second, kind: 4): return true
+	return false
+
+// 0 admits, 9 requests the missing-seek diagnostic. Plan errors carry
+// their exact tag in the high word, leaving the link status unambiguous.
+@export_abi
+pub fn apple_admit(data: Slice[u8], low, high: u64, edit scratch: Slice[u32], edit result: Slice[u64]) -> u64:
+	facets fuel
+	if result.len<10: return as_u64(PLAN_INVALID)<<32
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	let fault=plan_decode_admitted(data:, admitted: PlanMask(low:, high:), mode: 0, entry: b"", lent: false, edit view:, edit spans:, edit tables:, edit cells:, edit scratch:)
+	if fault.tag!=0: return as_u64(plan_adapter_result(e: fault, edit result:))<<32
+	let span=view.code
+	let code=data.tail(span.offset).take(span.len)
+	let pages=tables.at(PLAN_TABLE_RESOURCE_PAGES).rows
+	let count=tables.at(PLAN_TABLE_DERIVES).rows
+	let derives=scratch.tail(pages).take(count*5)
+	for id in 0..<PLAN_TABLE_COUNT:
+		let t=tables.at(id)
+		if t.rows==0: continue
+		let fields=plan_codec_fields(id)
+		var offset: u32=0
+		for field in 0..<fields.len:
+			let tag=as_u32(PLAN_CODEC_LAYOUT[fields.start+field*2])
+			let width=plan_schema_width(tag)
+			if tag==10:
+				for row in 0..<t.rows:
+					let bits=plan_schema_cell(t:, cells:, data:, id: row, field:, offset:, width:)
+					let body=code.tail(as_u32(bits)).take(as_u32(bits>>32))
+					if apple_seek_body(body:, code:, data:, spans:, derives:): return 9
+			offset+=width
+	return 0

@@ -22,21 +22,41 @@ The caller supplies disjoint storage and releases scratch on every return.
 A capacity refusal discards unpublished writes. Retry from the original
 projection with more space. A trap abandons the generation. No borrowed
 pointer escapes a call. Rust test adapters live under oracle/adapter.
-Run `./check.sh` with the environment in [PORTING.md](../../../PORTING.md).
-Use `./check.sh bench` for module admission on the vector corpus.
-The lane environment selects the pins and toolchain. Outside the lane
-the check takes RUST_TREE from EXACT3_BASE unless explicitly supplied.
-Provide K_PIN and EXACT3_PIN when the KPORT pin files are absent.
-The default scratch directory outside a lane is a fresh mktemp directory
-unless CARGO_TARGET_DIR is set. Give concurrent full checks
-separate CARGO_TARGET_DIR roots. Cargo can release the build lock
-while rustdoc is still loading dependencies.
+
+## Running the checks
+
+Use the environment in [PORTING.md](../../../PORTING.md). The full
+`./check.sh` reads LASER, LASER_LEAN_CHECK, K_PIN and EXACT3_PIN.
+Set RUST_TREE to a pinned Exact3 checkout or supply EXACT3_BASE.
+Select the pinned Rust toolchain with RUSTUP_TOOLCHAIN. Run each
+concurrent full check under a separate CARGO_TARGET_DIR. Cargo can
+release the build lock while rustdoc is still loading dependencies.
+When omitted, the target root is a new temporary directory and the
+default LASER_CACHE_DIR lives under that root.
+
+* `./check.sh` writes fresh evidence.json in the printed scratch
+  directory under CARGO_TARGET_DIR/transforms/final. The checkout
+  stays unchanged. Compare this evidence with the tracked copy when
+  refreshing a pin.
+* `./check.sh k` builds the library and runs all replay, fault and Wasm
+  checks without a Rust tree. `./check.sh replay` runs the three-arm
+  replay alone.
+* `./check.sh record` writes Rust answers to the same scratch directory
+  for comparison with oracle/vectors.tsv.
+* `./check.sh bench` benchmarks module admission. Cargo's artifact
+  messages supply both Rust dependency and proc macro paths. The
+  driver reads the child process high-water mark with Python resource
+  and converts macOS bytes to KiB.
 
 ## Joining and calling
 
-The lead's prefix supplies the frozen types, syntax records, byte and
-name primitives, tags and base 005. The local base.txt adds number,
-pull and json. Run `python3 -B oracle/join.py --body` for this group's
+The lead supplies the frozen types, syntax records, byte and name
+primitives and tags. For standalone checks use the eight files under
+vendor/base from snapshot 006. The check compares each file with the
+published snapshots, prints the newest matching number and rejects
+an unpublished copy. The aggregate needs base.txt's number, pull and
+json after its common base prefix. Run
+`python3 -B oracle/join.py --body` for this group's
 production bodies, or omit `--body` for a standalone source including
 the prefix. Stage ../types.lsrk beside the latter. The join imports
 ClDeclaredView, ClDiagnostic and ClOperand from that sibling. check.sh
@@ -44,7 +64,8 @@ stages it automatically. Exported functions borrow slices and return
 scalars.
 
 * A pool ID denotes a little-endian u32 byte count followed by that
-  many bytes. Text is UTF-8. Missing IDs use 0xffffffff. Declarations
+  many bytes. The entire entry including the length and the preceding
+  pool must fit in u32 before the adapter writes it. Text is UTF-8. Missing IDs use 0xffffffff. Declarations
   contain the key followed by the five ClDeclaredView fields. The
   required and default table IDs index the same job as the supplied
   binding rows. Type projections retain list and option nesting,
@@ -90,6 +111,9 @@ scalars.
   cl_swipe_rows_inputs selects lists, delete anchors and styles.
   cl_swipe_rows_identity compares preorder expression triples with
   metadata in the pool, ignoring spans and type ascriptions.
+  Numeric comparison returns Rust equality as a boolean. Signed zeros
+  compare equal and NaNs compare unequal regardless of sign or payload.
+  There is no floating-point result bit pattern to compare.
 
 ## Host boundary and evidence
 
@@ -113,10 +137,9 @@ eight entries. The check then bypasses each export in its own process.
 It requires proof that the bypass ran and that a fixture failed or an
 output changed. A missing trace alone cannot satisfy that check.
 
-`./check.sh replay` runs the committed cases alone. `oracle/mutations.sh`
-runs kmutate on copies of the group with the Wasm replay. It samples
-four edits per file by default. Set KMUTATE_MAX to change that bound. The full check
-also builds a suite of independent seeded faults. Each clone changes
+`oracle/mutations.sh` runs kmutate on copies of the group with the Wasm replay. It samples
+four edits per file by default. Set KMUTATE_MAX to change that bound.
+The full check also builds a suite of independent seeded faults. Each clone changes
 one expression and calls the unchanged dependencies. Each mutant must
 fail on all three arms. Two specific guard removals must trigger their
 expected arithmetic overflow. The others must return a wrong answer.
@@ -124,10 +147,12 @@ A compiler failure earns no credit.
 
 ### Line accounting
 
-The six files in sources.txt contain 2,071 K lines. The adapter has
-2,030 Rust lines plus 193 Python lines for installation and comparison.
-The remaining harness has 1,767 lines, counting check.sh, 811 lines
-of Rust fixtures and benchmark code, 558 lines of K replay and private
+The five assigned Rust files contain 2,774 lines by wc -l. They are
+all implementation files. The six files in sources.txt contain 2,071
+K lines. The eight base dependencies add 1,561 shared lines, counted
+separately. The adapter has 2,039 Rust lines plus 193 Python lines for installation and comparison.
+The remaining harness has 1,896 lines, counting check.sh, 866 lines
+of Rust fixtures and benchmark code, 580 lines of K replay and private
 checks, and the Python, JavaScript and shell drivers. Counts exclude
 vectors, output logs and generated bindings. Scaffolding earns no
 coverage.

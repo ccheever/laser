@@ -49,6 +49,7 @@ pub fn emit() {
     for (o, a, b) in [
         ([0., 0.], [12., 1. / 64.], [12.005, 0.]),
         ([0., 0.], [2e20, 0.], [1e20, 0.]),
+        ([0., 0.], [0., -4e7], [4e7, 0.]),
         ([0., 0.], [31.820703 / 2.65, 0.], [31.8 / 2.65, 0.]),
         ([0., 0.], [-0.5 / 64., 0.], [0., 0.]),
         ([0., 0.], [0.5 / 64., 0.], [0., 0.]),
@@ -82,6 +83,9 @@ pub fn emit() {
         (100., 2.),
         (-10., 4.),
         (f32::MAX, 0.5),
+        (-0., 1.),
+        (0., 0.),
+        (f32::INFINITY, f32::INFINITY),
     ] {
         let point = PointerSample {
             id: 0,
@@ -92,6 +96,10 @@ pub fn emit() {
             density: d,
             primary: false,
         };
+        if point.points()[0].is_nan() {
+            println!("\tif (ash_points(px: {}, density: {})&0x7fffffff)<=0x7f800000: return false",x.to_bits(),d.to_bits());
+            continue;
+        }
         println!(
             "\tif ash_points(px: {}, density: {})!={}: return false",
             x.to_bits(),

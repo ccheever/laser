@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+motion/src/gesture/commit.rs,411,src,complete,3,programs/gesture_commit.lsrk vendor/num,"Wire, validation, payloads, recognizer event sequence and host requests"
+motion/src/gesture/dsl.rs,646,src,complete,3,programs/gesture_dsl.lsrk programs/gesture_program.lsrk programs/gesture_types.lsrk,"K grammar, staged declarations, relation validation, dependency graph and refusal text"
+motion/src/gesture/mod.rs,90,src,complete,3,programs/gesture_mod.lsrk types.lsrk,"Gesture definitions, presets, validation and swipe behavior"
+motion/src/gesture/program.rs,870,src,complete,3,programs/gesture_program.lsrk programs/gesture_mod.lsrk vendor/base/libm,"K constructors, transfer and inverse, haptics, validation and detent projection"
+motion/src/gesture/types.rs,784,src,complete,3,programs/gesture_types.lsrk types.lsrk,"Presets, validation, permissions and swipe behavior. PlatformFeel and TouchAction const methods become runtime calls in the adapter"
+motion/tests/it/gesture/commit.rs,484,test,replayed,3,oracle/gesture_commit.rs oracle/gesture_runtime.rs,"Original gesture cases replayed through K, including the recorded runtime dispatch"
+motion/tests/it/gesture/dsl.rs,125,test,replayed,3,oracle/gesture_dsl.rs oracle/gesture_runtime.rs,"Original gesture cases replayed through K, including the recorded runtime dispatch"
+motion/tests/it/gesture/program.rs,1095,test,replayed,3,oracle/gesture_program.rs oracle/gesture_runtime.rs,"Original gesture cases replayed through K, including the recorded runtime dispatch"

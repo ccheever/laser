@@ -383,7 +383,7 @@ def integrate(groups='render'):
         entry['fmt_direct'] = len(re.findall(r'^test fmt::\w+ \.\.\. ok$', output, re.M))
         entry['unsaved_direct'] = len(re.findall(r'^test unsaved::\w+ \.\.\. ok$', output, re.M))
         entry['fmt_unsaved'] = len(re.findall(r'^test (?:fmt|unsaved)::.* \.\.\. ok$', output, re.M))
-        for module in ('sdk_root', 'asset_paths', 'resolve'):
+        for module in ('sdk_root', 'asset_paths', 'resolve', 'agent_manifest'):
             entry[module] = len(re.findall(r'^test '+module+r'::.* \.\.\. ok$',output,re.M))
         if entry['render'] != 5:
             failures.append('missing render tests in '+name)

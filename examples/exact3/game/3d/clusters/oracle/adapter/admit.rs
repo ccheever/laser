@@ -35,7 +35,7 @@ fn lamp_input(tag: u32, l: Lamp, angles: [f32; 2]) -> [u32; 8] {
         angles[1].to_bits(),
     ]
 }
-fn admitted<'a>(c: &Changes<'a>) -> Vec<(&'a Owner, u32, Option<(Lamp, [f32; 2], u32)>)> {
+fn admitted<'a>(c: &Changes<'a>) -> (Vec<(&'a Owner, u32)>, Vec<u32>) {
     let lamps = c.of::<Lamp>().map(|(owner, value)| {
         (
             owner,
@@ -59,19 +59,8 @@ fn admitted<'a>(c: &Changes<'a>) -> Vec<(&'a Owner, u32, Option<(Lamp, [f32; 2],
         3 => panic!("L-values: give finite nonnegative colour, intensity and range"),
         _ => panic!("bad lamp input loan"),
     }
-    entries
-        .into_iter()
-        .zip(rows.chunks_exact(8))
-        .map(|((owner, part, input), r)| {
-            let value = (input[0] != 0).then(|| {
-                let lamp = Lamp {
-                    colour: [r[0], r[1], r[2]].map(f32::from_bits),
-                    intensity: f32::from_bits(r[3]),
-                    range: f32::from_bits(r[4]),
-                };
-                (lamp, [r[5], r[6]].map(f32::from_bits), r[7])
-            });
-            (owner, part, value)
-        })
-        .collect()
+    (
+        entries.into_iter().map(|(o, part, _)| (o, part)).collect(),
+        rows,
+    )
 }

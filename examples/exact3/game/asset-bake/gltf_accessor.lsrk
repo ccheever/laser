@@ -1,0 +1,36 @@
+@export_abi
+pub fn ab_chunks(s: Slice[u8], edit t: Slice[u32], edit text: Slice[u8], edit info: Slice[u32]) -> u32:
+	facets fuel
+	if s.len<20 or s.len>134217728: return 38
+	if not s.eq_at(0,b"glTF") or s.read_u32_le(4)!=2: return 39
+	if s.read_u32_le(8)!=s.len: return 40
+	if info.len<2: return 255
+	var p: u32=12
+	var start: u32=0
+	var len: u32=0
+	while p<s.len:
+		if s.len-p<8: return 41
+		let size=s.read_u32_le(p)
+		if size%4!=0: return 42
+		p+=8
+		if size>s.len-p: return 43
+		if s.eq_at(p-4,b"JSON"):
+			if p!=20: return 44
+			let err=ab_json(s:s.tail(p).take(size), edit t:, edit text:)
+			if err!=0: return err
+		else if s.eq_at(p-4,b"BIN\x00"):
+			if p==20 or start!=0: return 44
+			start=p
+			len=size
+		else if p==20: return 45
+		p+=size
+	if start==0: return 46
+	let rows=ab_get(t:, text:, node:6, key:b"buffers")
+	if t[rows]!=5: return 47
+	if t[rows+4]!=1 or t[ab_get(t:, text:, node:rows+6, key:b"uri")]!=0: return 48
+	let n=ab_index(t:, node:ab_get(t:, text:, node:rows+6, key:b"byteLength"))
+	if n<0: return 37
+	if as_u32(n)>len or len-as_u32(n)>3: return 49
+	info[0]=start
+	info[1]=as_u32(n)
+	return 0
