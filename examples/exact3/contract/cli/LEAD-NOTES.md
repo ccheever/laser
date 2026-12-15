@@ -507,6 +507,13 @@ batch above for the first three paths.
 
 ## paths
 
+For src/resolve.rs replace ResolveInputs construction and policy
+borrowing with `cli_resolve_open` and `cli_resolve_borrow` in
+`shared/resolve_inputs.lsrk`. In the relative branch call
+`cli_resolve_probe` with the basename. Compute missing_file_key on a
+true request and pass its key and canonical path to `cli_resolve_held`
+before treating the relative source as present.
+
 For src/workspace_policy.rs import `shared/policy_config.lsrk`.
 Replace WorkspacePolicy::new's control flow with `cli_policy_begin`,
 `cli_policy_canonical`, `cli_policy_directory` and `cli_policy_opened`.
@@ -704,3 +711,6 @@ The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
 
 The `with_context.lsrk` join on 335a4d45 passed 74 cases on each target.
 The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
+
+The `resolve_inputs.lsrk` join on 335a4d45 passed 76 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.

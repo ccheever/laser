@@ -496,3 +496,14 @@ to import the session owner's request and resume bodies unchanged.
 | --- | --- |
 | `cli_call_new`, `cli_call_open` | Bind one session request in the 21–34 range to a fresh context. Keep the optional active policy until the final result. |
 | `cli_call_resume` | Validate a reply through the session owner's cli_session_resume. Keep tail requests live. Publish the design overlay after success or refusal, discard it on cancellation and release only this call's active policy. |
+
+## Resolver inputs
+
+[resolve_inputs.lsrk](shared/resolve_inputs.lsrk) uses the frozen
+`CliResolveInputs` with the active policy and overlay stores.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_resolve_open`, `cli_resolve_borrow` | Select session or plain inputs and validate a replacement policy index. |
+| `cli_resolve_probe` | Ask for a missing-file key only for an app's Contract file when overlays exist. Supply the final filename. |
+| `cli_resolve_held` | Check workspace containment on the canonical key and membership of the overlay map. Supply root and path bytes from their pinned IDs. |
