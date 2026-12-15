@@ -62,4 +62,26 @@ fn main() {
         stream.fill(&mut block);
         format_uuid(block);
     }
+    // The length words past 2^29 bytes. The state after a message and its
+    // padding is that message's digest, so a longer message continues from it
+    // with `before` the padded length. Rust hashes the whole of each.
+    let mut long = vec![0x5au8; 1 << 29];
+    for (alg, bits, block, msg) in [(Sha::Sha256, 256, 64, (1usize << 29) + 64), (Sha::Sha512, 512, 128, 1 << 29)] {
+        long.resize(msg, 0x5a);
+        let state = reference::digest(alg, &long);
+        let words = block / 8;
+        long.push(0x80);
+        while (long.len() + words) % block != 0 {
+            long.push(0);
+        }
+        long.extend_from_slice(&((msg as u128) * 8).to_be_bytes()[16 - words..]);
+        let before = long.len();
+        for tail in [0usize, 77, 200] {
+            long.extend((0..tail).map(|i| (i * 7 + 3) as u8));
+            let want = reference::digest(alg, &long);
+            println!("last {bits} {before} {} {} {}", bytes(&state), bytes(&long[before..]), bytes(&want));
+            long.truncate(before);
+        }
+        long.truncate(msg);
+    }
 }

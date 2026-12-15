@@ -1,0 +1,7 @@
+@export_abi
+pub fn web_regions_power(exponent: u32) -> u32:
+	facets fuel
+	var p: u32=1
+	for i in 0..<exponent%9:
+		p=p*10
+	return p

@@ -57,3 +57,24 @@ JSON strings. Python splitlines also split those scalars and corrupted
 the vector stream. The reader now uses only ASCII LF as a record end.
 The native generated binding lives in a separate rlib to preserve the
 reference crate's ban on unsafe Rust.
+
+## Long-list hints
+
+The probe builds every source of web/tests/list_decl.rs and further
+sources for constant `if` arms, three routes, derive chains, projected
+derives, overflow on scroll views and a literal list of 200. It records
+the release build's own `long_list_hints` and rebuilds the inputs with
+compile_publication, route documents, boot and regions::selection. A
+direct collect_cached over those inputs must equal the build, so the
+harvest cannot drift from publication. Six extra sources are refused by
+the compiler itself (fractional and negative range, uppercase and padded
+overflow words, a computed overflow, a negative height); K tests the
+range float rule and the trim and case folding directly instead.
+
+serde_json::Value maps are key-ordered, so `"hint"` precedes `"rows"`
+although Hint declares rows first. The first K draft wrote struct order
+and failed exactly the 19 hinted cases. The range count reads the IEEE
+fields of the literal with integer operations, so no rounding is
+involved. Records cannot hold slices (LSR1001), so every helper takes
+the eleven tables as parameters. A loop whose end is read through a
+record's slice fails the Lean cutpoint check; ends now come from locals.

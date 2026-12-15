@@ -1,0 +1,8 @@
+short|crypto_new|nonce: nonce.as_slice(), counter: 0, edit state:)|nonce: nonce.as_slice(), counter: 1, edit state:)
+short|crypto_fill|dst[i]=as_u8(state[16+(j>>2)]>>((j&3)*8))|dst[i]=as_u8(state[16+(j>>2)]>>((j&3)*8))^1
+short|crypto_format_uuid|dst[cursor]=45|dst[cursor]=95
+short|crypto_digest SHA-256|      dst[i]=h[i]|      dst[i]=h[i]^1
+short|crypto_digest SHA-384/512|return crypto_sha512(prefix: b"", data:, short: sha==CRYPTO_SHA384,edit dst:)|return crypto_sha512(prefix: b"x", data:, short: sha==CRYPTO_SHA384,edit dst:)
+long|crypto_digest_part|  return crypto_digest_run(sha:,edit state:,data:,before:,last: false)|  let ok=crypto_digest_run(sha:,edit state:,data:,before:,last: false)<NL>  state[0]=state[0]^1<NL>  return ok
+long|crypto_digest_last|  if not crypto_digest_run(sha:,edit state:,data:,before:,last: true): return 0|  if not crypto_digest_run(sha:,edit state:,data:,before:,last: true): return 0<NL>  state[0]=state[0]^1
+lib|crypto_keyed|  state[12]=counter|  state[12]=counter+%1

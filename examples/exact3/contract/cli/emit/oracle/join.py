@@ -15,8 +15,10 @@ from "pull.lsrk" import base_pull
     # Link just the dependency declarations used by these two queries.
     types=Path('vendor/plan/types.lsrk').read_text()
     src+=re.search('const PLAN_NONE: .*\n',types)[0]
-    for name in ['PlanStrId','PlanIconPathId','PlanResourceSource']:
+    for name in ['PlanCode','PlanStrId','PlanIconPathId','PlanResourceSource']:
         src+=re.search('record '+name+':\n(?:\t.*\n)+',types)[0]
+    src+=types[types.index('fn plan_code_fit('):types.index('fn plan_range_iter(')]
+    src+=Path('vendor/plan/unsettled.lsrk').read_text().split('// A host callback')[0].replace('@export_abi\n','')
     src+=Path('vendor/plan/sources.lsrk').read_text()
     src+=Path('vendor/plan/layout.lsrk').read_text()
     return src+'\n'.join(Path(x).read_text() for x in files)

@@ -1,0 +1,7 @@
+// A projected activation needs an actual script body and wrapper.
+pub fn test_web_regions_repro_cold() -> bool:
+	var targets: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,2048]=fixed_new()
+	let none=targets.as_slice().take(0)
+	if web_region_cold_emit(activation: b"", handoff: b"", stop: b"", hooks: b"", targets: none, module_url: false, press: false, submit: false, edit dst: dst.as_mut_slice())!=-3: return false
+	return web_region_cold_emit(activation: b"<script>(()=>{draw();})();</script>", handoff: b"", stop: b"", hooks: b"", targets: none, module_url: false, press: false, submit: false, edit dst: dst.as_mut_slice())>0

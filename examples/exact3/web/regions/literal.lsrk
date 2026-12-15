@@ -24,9 +24,9 @@ pub fn web_regions_view(factory: Slice[u8], edit dst: Slice[u8]) -> i64:
 pub fn web_regions_overlap(path, file: Slice[u8]) -> i32:
 	facets no_gc, fuel
 	if not web_regions_valid(path) or not web_regions_valid(file): return -2
-	if path.len==file.len and path.eq_at(0,file): return 1
-	if path.len>file.len and path[file.len]==47 and path.eq_at(0,file): return 1
-	if file.len>path.len and file[path.len]==47 and file.eq_at(0,path): return 1
+	if path.len==file.len and web_regions_at(s: path, off: 0, word: file): return 1
+	if path.len>file.len and path[file.len]==47 and web_regions_at(s: path, off: 0, word: file): return 1
+	if file.len>path.len and file[path.len]==47 and web_regions_at(s: file, off: 0, word: path): return 1
 	return 0
 
 fn web_regions_alpha(c: u8) -> bool:
@@ -175,3 +175,27 @@ pub fn web_regions_literal_binding(router, kind, prop: u32, ops: Slice[u32], lit
 	if web_regions_shape(ops:, shape: b"\x06\x28"): return true
 	if prop!=17 and web_regions_shape(ops:, shape: b"\x06\x21\x28") and ops[4]==4: return true
 	return prop==231 and web_regions_shape(ops:, shape: b"\x06\x02\x15\x1e\x02\x1d\x02\x28")
+
+// The plan supplies publication and effect facts individually. A root
+// alias is precisely one router load, top call and return.
+@export_abi
+pub fn web_regions_alias(router: u32, owned, unsettled: bool, ops: Slice[u32]) -> bool:
+	facets no_gc
+	if owned or unsettled or ops.len!=9: return false
+	return ops[0]==6 and ops[1]==router and ops[3]==33 and ops[4]==16 and ops[6]==40
+
+@export_abi
+pub fn web_regions_literal_plan(router, documents: u32, routes, slots, blocked: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if router>=slots.len or documents!=routes.len: return false
+	for i in 0..<blocked.len:
+		if blocked[i]!=0: return false
+	var authored: u32=0
+	for i in 0..<routes.len:
+		if routes[i]==0: authored+=1
+	if authored<2: return false
+	for i in 0..<slots.len:
+		if i==router: continue
+		let flags=slots[i]
+		if (flags&15)!=8 or (flags>>4)>2: return false
+	return true

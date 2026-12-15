@@ -1,4 +1,4 @@
-import json, statistics as stats
+import json, os, statistics as stats
 from pathlib import Path
 
 def bench(work,root,run):
@@ -21,5 +21,7 @@ def bench(work,root,run):
         control_pct=stats.median(100*(c/r-1) for r,k,c,_ in rows),
         combined_peak_rss_bytes=measurement["peak_rss_bytes"],
         heap_bytes_per_call=0, native_archive_bytes=(work/'libwebevents.a').stat().st_size)
+    report.update(compiler_pin=os.environ['K_PIN'],rust_pin=os.environ['EXACT3_PIN'],
+                  rustc=run('rustc','--version').strip())
     print(json.dumps(report))
     Path('baseline.json').write_text(json.dumps(report,indent=2)+'\n')

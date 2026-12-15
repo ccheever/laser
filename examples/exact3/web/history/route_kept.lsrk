@@ -1,15 +1,18 @@
 @export_abi
 pub fn web_kept_wire(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if m.len!=2 or m[0]>1 or m[1]==0 or m[1]>data.len: return -3
+	if m.len!=2 or m[0]>1 or m[1]>data.len: return -3
 	let key=data.take(m[1])
 	let s=data.tail(m[1])
 	if base_validate(data)!=as_u64(data.len): return -2
 	let first=base_find(s:, needle: key, start: 0)
-	if first<0: return -10
+	if dst.len==0: return -1
+	dst[0]=1
+	if first<0 or (key.len==0 and s.len!=0): return web_history_hook_error(edit dst:, key:)
 	let end=as_u32(first)+key.len
-	if base_find(s:, needle: key, start: end)>=0: return -10
-	var n=web_history_add(edit dst:, pos: 0, s: s.take(end))
+	if key.len!=0 and base_find(s:, needle: key, start: end)>=0: return web_history_hook_error(edit dst:, key:)
+	dst[0]=0
+	var n=web_history_add(edit dst:, pos: 1, s: s.take(end))
 	if m[0]==1: n=web_history_add(edit dst:, pos: n, s: b"keptFinish();")
 	n=web_history_add(edit dst:, pos: n, s: b"for(const key of routeLocals.keys())if(!routeSeen.has(key))routeLocals.delete(key);")
 	return web_history_add(edit dst:, pos: n, s: s.tail(end))
@@ -111,3 +114,8 @@ pub fn web_route_kept_emit(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) 
 		if not web_history_store(edit buf: runtime, s: b"}"): return -1
 	if not web_history_store(edit buf: runtime, s: b"\n"): return -1
 	return web_history_lines(s: runtime.as_slice(), edit dst:, pos: n)
+
+fn web_history_hook_error(edit dst: Slice[u8], key: Slice[u8]) -> i64:
+	let n=web_history_add(edit dst:, pos: 1, s: b"event attachment needs exactly one ")
+	let p=web_history_debug(s: key, edit dst:, pos: n)
+	return web_history_add(edit dst:, pos: p, s: b" hook; restore the DOM attachment seam")

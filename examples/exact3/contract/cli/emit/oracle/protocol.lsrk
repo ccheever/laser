@@ -163,3 +163,133 @@ pub fn test_cli_emit_substitute_overwrite() -> bool:
 	if invalid.tag!=0: return false
 	let nested=cli_emit_member(s: b"{\"a\":{\"owner\":\"x\"}}", key: b"owner")
 	return nested.tag==0
+
+pub fn test_cli_emit_dynamic_needle() -> bool:
+	facets fuel
+	if cli_emit_word(s: b"whilE", words: CLI_EMIT_WORDS): return false
+	if not cli_emit_word(s: b"while", words: CLI_EMIT_WORDS): return false
+	if cli_emit_word(s: b"while!", words: b"while"): return false
+	return not cli_emit_token_match(s: b"blue", line: b"blux", role: false)
+
+pub fn test_cli_emit_history() -> bool:
+	facets fuel
+	var log: FixedArray[u64,63]=fixed_new()
+	var req: FixedArray[u64,9]=fixed_new()
+	let expected=b"\x15\x16\x17\x18\x18\x1e\x19"
+	for i in 0..<7:
+		if cli_emit_resume(kind: 0, session: 4, generation: 5, history: log.as_slice().take(i*9), edit request: req.as_mut_slice())!=2: return false
+		if req[3]!=as_u64(expected[i]) or req[2]!=as_u64(i): return false
+		if i==4 and req[4]!=1: return false
+		for j in 0..<3: log[i*9+j]=req[j]
+		log[i*9+3]=1
+		if cli_emit_resume(kind: 0, session: 4, generation: 5, history: log.as_slice().take((i+1)*9), edit request: req.as_mut_slice())!=10: return false
+		log[i*9+3]=0
+		if i==2: log[i*9+6]=2
+	if cli_emit_resume(kind: 0, session: 4, generation: 5, history: log.as_slice(), edit request: req.as_mut_slice())!=0: return false
+	if cli_emit_resume(kind: 0, session: 4, generation: 6, history: log.as_slice(), edit request: req.as_mut_slice())!=11: return false
+	log[2]=1
+	return cli_emit_resume(kind: 0, session: 4, generation: 5, history: log.as_slice(), edit request: req.as_mut_slice())==11
+
+pub fn test_cli_emit_gate() -> bool:
+	facets fuel
+	for i in 0..<21:
+		if i==16:
+			if cli_emit_plan_step(mode: i, completion: 0)!=0: return false
+		else if i==4 or i==5 or i==12 or i==13:
+			if cli_emit_plan_step(mode: i, completion: 0)!=2: return false
+		else:
+			if cli_emit_plan_step(mode: i, completion: 0)!=1: return false
+			if cli_emit_plan_step(mode: i, completion: 1)!=0: return false
+			if cli_emit_plan_step(mode: i, completion: 2)!=3: return false
+	return cli_emit_plan_step(mode: 21, completion: 0)==11
+
+pub fn test_cli_emit_design_trace() -> bool:
+	facets fuel
+	var log: FixedArray[u64,36]=fixed_new()
+	var req: FixedArray[u64,9]=fixed_new()
+	for i in 0..<4:
+		if cli_emit_resume(kind: 1, session: 1, generation: 2, history: log.as_slice().take(9*i), edit request: req.as_mut_slice())!=2: return false
+		if req[3]!=as_u64(26+i): return false
+		for j in 0..<3: log[i*9+j]=req[j]
+		log[i*9+3]=1
+		if cli_emit_resume(kind: 1, session: 1, generation: 2, history: log.as_slice().take(9*i+9), edit request: req.as_mut_slice())!=10: return false
+		log[i*9+3]=0
+	if cli_emit_resume(kind: 1, session: 1, generation: 2, history: log.as_slice(), edit request: req.as_mut_slice())!=0: return false
+	if cli_emit_resume(kind: 2, session: 2, generation: 1, history: log.as_slice().take(0), edit request: req.as_mut_slice())!=2: return false
+	return req[3]==28
+
+pub fn test_cli_emit_alias() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,5]=fixed_new()
+	rows[1]=1
+	let code=b"\x07\x00\x00\x00\x00\x28"
+	if cli_emit_alias(rows: rows.as_slice(), pool: b"a", body: code)!=PLAN_NONE: return false
+	rows[3]=1
+	if cli_emit_alias(rows: rows.as_slice(), pool: b"a", body: code)!=0: return false
+	if cli_emit_alias(rows: rows.as_slice(), pool: b"", body: code)!=PLAN_CODE_BAD_ROW: return false
+	return cli_emit_alias(rows: rows.as_slice().take(4), pool: b"a", body: code)==PLAN_CODE_BAD_ROW
+
+pub fn test_cli_emit_export_loan() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,3]=fixed_new()
+	var ends: FixedArray[u32,4]=fixed_new()
+	ends[1]=1
+	ends[2]=1
+	ends[3]=2
+	if cli_emit_exports(pool: b"AA", offsets: ends.as_slice(), edit ids: ids.as_mut_slice())!=3: return false
+	if ids[0]!=0 or ids[1]!=1 or ids[2]!=2: return false
+	if cli_emit_exports(pool: b"AA", offsets: ends.as_slice(), edit ids: ids.as_mut_slice().take_mut(2))!=-1: return false
+	if cli_emit_exports(pool: b"\xc3\xa9", offsets: ends.as_slice(), edit ids: ids.as_mut_slice())!=-2: return false
+	ends[1]=3
+	return cli_emit_exports(pool: b"AA", offsets: ends.as_slice(), edit ids: ids.as_mut_slice())==-2
+
+pub fn test_cli_emit_editor_tags() -> bool:
+	facets fuel
+	var p: FixedArray[u8,133]=fixed_new()
+	p[0]=104
+	p[4]=1
+	p[8]=112
+	p[12]=1
+	for i in 2..<13: p[i*8]=132
+	p[108]=1
+	p[132]=88
+	var dst: FixedArray[u8,32]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	p[112]=7
+	if cli_emit_valid(p.as_slice()): return false
+	if cli_emit_editor(p: p.as_slice(), body: false, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=-5: return false
+	p[112]=8
+	if cli_emit_editor(p: p.as_slice(), body: false, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=-4: return false
+	p[112]=6
+	if cli_emit_editor(p: p.as_slice(), body: false, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if ids[0]!=1 or dst[0]!=88: return false
+	if cli_emit_editor(p: p.as_slice(), body: true, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	return ids[0]==0 and dst.as_slice().eq_at(0,b"{}")
+
+pub fn test_cli_emit_prior_names_on_missing_field() -> bool:
+	facets fuel
+	// One record, a named first field X and an unavailable second field.
+	var p: FixedArray[u8,189]=fixed_new()
+	p[0]=104
+	p[4]=1
+	p[8]=112
+	p[12]=3
+	p[16]=172
+	p[20]=2
+	for i in 3..<13: p[i*8]=188
+	p[108]=1
+	p[188]=88
+	p[112]=6
+	p[124]=2
+	p[132]=6
+	p[152]=8
+	p[176]=1
+	p[184]=2
+	var dst: FixedArray[u8,32]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	if cli_emit_editor(p: p.as_slice(), body: true, edit found: ids.as_mut_slice().take_mut(1), edit dst: dst.as_mut_slice())!=-1: return false
+	if cli_emit_editor(p: p.as_slice(), body: true, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=-4: return false
+	if ids[0]!=1 or ids[1]!=1: return false
+	p[112]=8
+	if cli_emit_editor(p: p.as_slice(), body: true, edit found: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=-4: return false
+	return ids[0]==0
