@@ -114,3 +114,52 @@ The module alone had 60 approved and 36 residual sites. All 16 targeted
 K mutations and all five independently bypassed adapter entries were
 refused. These results cover the two embed source files. They give no
 evidence of K ownership for another group.
+
+## Interface and timing controls
+
+[Interface checks](interfaces.json) instantiate 111 records with 527
+fields in a caller, send them to a sibling and check the returned fields.
+Each type has one declaration in types.lsrk. All 111 checks passed in
+each test arm and in Wasm. The first Wasm probe wrote its return byte
+at __heap_base without requesting space. With no static data that was
+exactly the end of the first page, causing `RuntimeError: memory access
+out of bounds`. Growing memory for the return slot fixed the probe.
+This exercise covers record transport only. Each consumer still needs
+its own validation of handles, states, generations and flags.
+
+The median paired K/Rust ratio was 1.31. The second-smallest and
+second-largest ratios were 0.75 and 1.62. This order-statistic interval
+would have 96 percent coverage for the median of independent continuous
+samples. Shared machine loads can correlate neighboring observations.
+Nine further pairs ran the same Rust arm twice as a control. The ratio
+of second to first time ranged from 0.68 to 1.86. [Raw pairs](baseline.json)
+show substantial variation. Keep shipping Rust. This measures the writers
+and adapter, with no integrated site timing or peak allocation breakdown.
+
+## Original Rust controls
+
+[Stock output](oracle/failures/stock.txt) records ten selected controls.
+Run with CARGO_PROFILE_TEST_DEBUG=0, CARGO_NET_OFFLINE=true,
+RUST_TEST_THREADS=2 and canonical CARGO_TARGET_DIR and TMPDIR under scratch.
+On this Linux lane the command was
+
+```bash
+python3 -B oracle/offline.py cargo test --offline --locked --no-fail-fast \
+  --manifest-path "$RUST_TREE/Cargo.toml" -p exact-static-web --lib \
+  --test authored_data --test delivery-cold-scroll --test browser_fixture \
+  --test multi_window_1212 --test route_conformance --test feed \
+  --test llp1184_regressions -- --exact \
+  app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases \
+  world::bundle::tests::listed_game_files_share_an_address_and_remain_inside_the_bundle \
+  snapshot_constant_data_preserves_delivery cold_scroll_publications counter_closure_ratchet \
+  embedded_memory_and_hash_history_adapters_and_shadow_css_isolate_host_page \
+  first_class_embed_build_emits_isolated_es_module_without_host_leaks_1212_002 \
+  web_emitted_routing_matches_rust_oracles_and_refuses_seeded_drifts \
+  feed_closure_and_handwritten_bytes r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors
+```
+
+Four passed, including all three selected controls using embed output and
+the real-directory test. The missing esbuild binary, delivered-byte digest,
+counter size, cold scroll anchor, feed size and style trace failures all
+reproduced on the original code. This comparison concerns those six
+specific failures only.

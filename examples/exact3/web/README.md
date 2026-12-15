@@ -223,16 +223,20 @@ original integration tests have further tool and platform requirements.
   writing differential evidence only. `./check.sh k` builds and replays
   with no Rust source tree. `./check.sh mutations` runs the exhaustive K
   sweep separately against mutation-survivors.tsv.
+* `./check.sh interfaces` exercises imports of every frozen record in two
+  K modules, checks every field after a round trip and records the three
+  K arms and Wasm in interfaces.json. The full command also runs this.
 * `./check.sh capture` obtains the build-time stylesheet inputs from the
   five original tests calling the writers. `./check.sh harvest` then
   records the answers from the original release library. The normal check
   compares the observed calls and the regenerated answers with both files.
 * `./check.sh bench` prints one warm pair and nine alternating pairs over
   the history and stylesheet batch. Each arm returns owned strings and
-  consumes the same bytes. See baseline.json for raw timing and memory.
+  consumes the same bytes. A separate set of nine Rust against Rust pairs
+  measures host variation. See baseline.json for raw timing and memory.
 
 The Rust adapter is 126 lines. The three Rust oracle drivers are 448 lines
 including the bypass probe. The private K replay is 156 lines, Python
-orchestration is 597, the Wasm and Node probes are 84 and the shell entry
-is 7. Generated bindings and temporary test sources stay in scratch.
+orchestration is 678, the Wasm and Node probes are 84 and the shell entry
+is 11. Generated bindings and temporary test sources stay in scratch.
 All of this scaffolding is excluded from coverage.
