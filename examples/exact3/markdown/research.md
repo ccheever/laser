@@ -25,3 +25,9 @@ The dependency is outside markdown. The isolated manifest links the pinned
 sources, tests and document corpus, with the pinned workspace version and
 edition. Release Cargo passed 20 units, 68 integration tests and one
 doctest, with one ignored wall-clock test to run separately.
+
+The block and segment checkpoint matches 1,431 recorded calls (12 embeds,
+1,418 ordinary and one split-fence call). The compiler rejected computed
+for-loop cutpoints in initialization and figure iteration. Binding bounds
+once made both pass. Lean then approved 452/945 sites. The indexed word
+region trades memory for stable scalar references across helpers.

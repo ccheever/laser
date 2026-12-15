@@ -1,17 +1,17 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
 markdown/src/atoms.rs,557,untouched,,,Rust only
 markdown/src/atoms_tests.rs,354,untouched,,,Rust only
-markdown/src/block.rs,428,untouched,,,Rust only
+markdown/src/block.rs,428,partial,block.lsrk;segment.lsrk,oracle/check.py,Await marker differential
 markdown/src/edit.rs,869,untouched,,,Rust only
-markdown/src/inline.rs,1172,untouched,,,Rust only
-markdown/src/lib.rs,89,untouched,,,Rust only
-markdown/src/offsets.rs,58,untouched,,,Rust only
+markdown/src/inline.rs,1172,partial,dest.lsrk,oracle/check.py,Destinations for figures only
+markdown/src/lib.rs,89,partial,base.lsrk,oracle/check.py,Missing public entries
+markdown/src/offsets.rs,58,partial,offsets.lsrk;base.lsrk,oracle/check.py,Await UTF16 differential
 markdown/src/pieces.rs,498,untouched,,,Rust only
 markdown/src/reply.rs,124,untouched,,,Rust only
-markdown/src/segment.rs,547,partial,video.lsrk,oracle/video.sh,Rust retains figures and segmentation and plain
+markdown/src/segment.rs,547,partial,segment.lsrk;video.lsrk,oracle/check.py,Plain text pending
 markdown/src/selection.rs,159,untouched,,,Rust only
 markdown/src/style.rs,519,untouched,,,Rust only
-markdown/src/wire.rs,194,untouched,,,Rust only
+markdown/src/wire.rs,194,partial,wire.lsrk,oracle/check.py,Only field encoding
 markdown/tests/autolinks/mod.rs,1026,untouched,,,Rust only
 markdown/tests/code_spans/mod.rs,124,untouched,,,Rust only
 markdown/tests/commands/mod.rs,333,untouched,,,Rust only
