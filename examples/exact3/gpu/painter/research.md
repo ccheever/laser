@@ -81,3 +81,18 @@ caught. Decoder scratch is unpublished on negative status. K handles
 little-endian fields, versions, lengths, finite bits, source ranges and error
 order. Base snapshot 001 supplies UTF-8 validation. The adapter converts
 Rust strings and vectors. Whole documents are bounded by u32 loan lengths.
+
+## Frames and replies
+
+The engine oracle runs a copy of the stock modules with a private observer
+added. It compares all WGSL bytes, instance layout, offsets and four instance
+records, then snapshots the painter across submissions, backpressure, trim,
+loss, rejection, embedded reply, rebind and reset. The first 161 vectors
+and 16 mutations passed. K owns the word representation and transitions.
+The adapter copies the fields to and from the original structure on each
+operation. It still retains diagnostics, unrelated reply objects, device
+handles, batches and the executor loop. This separation is expensive.
+The WGSL files are the pinned shader data, including the painter prefix
+extracted from shaders.rs and its destination suffix. The K build embeds
+the bytes and concatenates the two parts. The adapter exposes the original
+string constants at compile time for Rust callers.

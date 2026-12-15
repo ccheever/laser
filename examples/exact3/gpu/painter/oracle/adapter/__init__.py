@@ -1,3 +1,4 @@
+from . import engine
 from pathlib import Path
 import os,re,shutil,subprocess
 here=Path(__file__).parent
@@ -87,6 +88,7 @@ def integrate(s,r,run,e):
         let n=gp_exgl::gp_encode_exgl_v3(&words,&mut bytes).unwrap();
         bytes.truncate(usize::try_from(n).unwrap());
         bytes""")
+    engine.install(src,replace)
     env=dict(os.environ,RUSTDOCFLAGS="-L dependency="+str(s),RUSTC_WRAPPER=str(here/'wrapper.py'))
     results={}
     for name,subdir in [('exact-gpu-painter','gpu'),('exact-canvas-painter','.')]:
