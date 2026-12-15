@@ -133,7 +133,10 @@ words of the key. K reports the required backing capacity before an
 insertion. Rust provides the requested allocation, keeping the live
 prefix, and retries. The removed row moves beyond the live prefix
 so the adapter can deliver the original key. K compares the heap
-root with the ordinary source queue at each removal.
+root with the ordinary source queue at each removal. Pending
+out-of-flow entries also use K source queues. A live queue stores
+slot indices in arrival order and a spare queue recycles the indices
+of consumed entries. The backing records are copyable API values.
 
 Positioning uses the API's static offer, static offset, forwarding,
 length and scroll functions. The local PositionedBox implementation
@@ -144,9 +147,9 @@ the layout tree and arena observations and forwards the questions.
 The block observer exposes raw fields in a separate scratch copy.
 The linked flex path does not call the block positioning algorithm.
 
-At the driver checkpoint the group contains 1,465 lines of Rust
-adapter files and templates, 2,269 of Rust observation and timing
-code and 1,801 of Python orchestration and K replay. These are
+At the driver checkpoint the group contains 1,517 lines of Rust
+adapter files and templates, 2,257 of Rust observation and timing
+code and 1,805 of Python orchestration and K replay. These are
 scaffolding. The Python total includes the scripts that insert
 binding calls in scratch copies. The observer includes the raw
 views. Generated bindings, shared tools and the port are excluded.
@@ -157,3 +160,21 @@ priorities. The caller offers nine steps at a time, supplies identical
 child completions to each arm and checks a hash of question keys,
 offsets and budget charges. The browser and line drivers use the same
 four comparison arms and rotate order after each pair.
+
+## Check results
+
+The reference suite contributes 67 cases. Sixteen supplemental cases
+cover internal state and failure boundaries. The combined trace has
+191,150 distinct comparisons, replayed in 1,863 native blocks and
+as a single Wasm stream. Each native block runs under native-o3,
+native-asan-ubsan and pilot. Lean approved 2,726 of 4,739 sites on
+each target. The other 2,013 retain runtime checks.
+
+Every one of 168 explicit faults failed its replay. Across the staged
+development runs each of the 14 implementation files had 40 sampled
+faults with seed 1. The [result table](oracle/kmutate.tsv) records
+554 rejections. The [equivalence notes](mutation-survivors.tsv)
+cover the other six. For the two comparisons on positioned.lsrk
+line 19, a separate probe changed each one individually. Changing
+the static rectangle test failed. Changing the redundant presence
+bit on a temporary containing block passed all 191,150 vectors.

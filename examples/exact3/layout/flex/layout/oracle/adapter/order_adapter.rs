@@ -44,3 +44,44 @@ impl OrderedNodes {
         ))
     }
 }
+
+// The K source queues carry slab indices. Entries have no references
+// into other slots and are copied out before the index is recycled.
+#[derive(Default)]
+struct PendingEntries {
+    ready: SourceOrder,
+    spare: SourceOrder,
+    slots: Vec<OutOfFlow>,
+}
+
+impl PendingEntries {
+    fn len(&self) -> usize {
+        self.ready.len()
+    }
+    fn is_empty(&self) -> bool {
+        self.ready.is_empty()
+    }
+    fn push_back(&mut self, entry: OutOfFlow) {
+        let key = match self.spare.pop_front() {
+            Some(key) => {
+                self.slots[key.index as usize] = entry;
+                key
+            }
+            None => {
+                let key = NodeKey {
+                    index: self.slots.len().try_into().unwrap(),
+                    generation: 0,
+                };
+                self.slots.push(entry);
+                key
+            }
+        };
+        self.ready.push_back(key, 0);
+    }
+    fn pop_front(&mut self) -> Option<OutOfFlow> {
+        let key = self.ready.pop_front()?;
+        let entry = self.slots[key.index as usize];
+        self.spare.push_back(key, 0);
+        Some(entry)
+    }
+}

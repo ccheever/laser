@@ -18,7 +18,7 @@ def build(arm):
         project(work)
         env={}
     else:
-        work,env=prepare(name,"layoutabi")
+        work,env=prepare(name,"layoutperfabi")
         src=work/"layout/flex/src"
         if arm=="matched":
             measure.adapt(src)

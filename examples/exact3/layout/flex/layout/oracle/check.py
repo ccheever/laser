@@ -34,8 +34,8 @@ def adapt(src):
     route.adapt(src,measure.item.replace)
 
 
-def library():
-    return geo_gate.library(source("layout")[len(geo_gate.source()):],"layoutabi")
+def library(dest="layoutabi"):
+    return geo_gate.library(source("layout")[len(geo_gate.source()):],dest)
 
 def integration():
     work,env=prepare("geolayoutint","layoutabi")

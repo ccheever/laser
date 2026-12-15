@@ -648,7 +648,7 @@ free space with >= instead of > under Stretch or Normal. Either
 branch adds zero to the offset and line height.
 
 After correcting publication, the same two comparisons ran again.
-The current 20 pairs are in `layout/oracle/layout-drivers.csv`. Sizes
+The 20 pairs are in `layout/oracle/before-phase-drivers.csv`. Sizes
 and checksums were unchanged. Control variation was larger in the
 second run. Both workloads still regress against shipping Rust.
 
@@ -692,3 +692,12 @@ by filling only requested slots. The observer also needs access to
 a private block type. Its scratch copy must be distinct from the
 unmodified input. The mirror now isolates that crate for the
 observer and checks the destination before appending projections.
+
+The [driver study](layout/research.md) records both queue versions
+and all 20-pair measurements. Two K source queues now select live
+and reusable slots for pending positioned entries. The mixed workload
+checks each requested child and placement as well as the charge count.
+The final K time was 2.939 times shipping and 1.524 times matched Rust.
+The browser fixtures took 1.564 times shipping and 1.306 times matched.
+The K build passed correctness checks but has no demonstrated parity.
+Shipping Rust stays in place.

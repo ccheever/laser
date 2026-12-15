@@ -11,5 +11,6 @@ let reserve=self.reserve_input();""")
 def adapt(src,replace):
     p=src/"layout.rs"
     body=change(p.read_text(),"ordered: BTreeMap<(i32, usize), NodeKey>","ordered: OrderedNodes")
+    body=change(body,"pending_oof: VecDeque<OutOfFlow>","pending_oof: PendingEntries")
     body=change(body,"ord.and_then(|v| v.first_key_value())\n                .map_or(0, |(&(order, _), _)| order as u32)","ord.map_or(0, |v| v.priority())")
     p.write_text(body+"\n"+(BASE/"order_adapter.rs").read_text())
