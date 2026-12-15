@@ -1,0 +1,102 @@
+pub fn test_fx_rounding() -> bool:
+	let v=FX_ROUNDING
+	for i in 0..<v.len/8:
+		if fx_density(f32_from_bits(v.read_u32_le(i*8)))!=v.read_u32_le(i*8+4): return false
+	return v.len!=0
+
+pub fn test_fx_mixed_ties() -> bool:
+	var rows: FixedArray[u32, 480]=fixed_new()
+	var order: FixedArray[u32, 60]=fixed_new()
+	for i in 0..<60:
+		rows[i*8+1]=(59-i)%6
+		rows[i*8+6]=i%10+1
+	let n=fx_admission(rows: rows.as_slice(), keys: b"", slots: 25, rings: 100, edit order: order.as_mut_slice())
+	let v=FX_TIES
+	for i in 0..<60:
+		if v.read_u32_le(8*i)!=rows[8*order[i]+6]: return false
+		if (i<n)!=(v.read_u32_le(8*i+4)!=0): return false
+	return n==3
+
+pub fn test_fx_sort_paths() -> bool:
+	var rows: FixedArray[u32, 4096]=fixed_new()
+	var order: FixedArray[u32, 512]=fixed_new()
+	for pass in 0..<4:
+		for i in 0..<512:
+			var id=i
+			if pass==1: id=511-i
+			if pass>=2: id=(i*111)%512
+			rows[8*i+1]=id
+			order[i]=i
+		if pass==3:
+			if not fx_heap(rows: rows.as_slice(), keys: b"", edit order: order.as_mut_slice(), lo: 0, n: 512): return false
+		else:
+			if fx_admission(rows: rows.as_slice(), keys: b"", slots: 0, rings: 0, edit order: order.as_mut_slice())!=512: return false
+		for i in 0..<512:
+			if rows[8*order[i]+1]!=i: return false
+	return true
+
+pub fn test_fx_streaming_shader() -> bool:
+	var dst: FixedArray[u8, 24]=fixed_new()
+	let sampling=b"fn exact_track_started fn exact_track_past fn exact_track_ease fn exact_track_units fn exact_track_f32"
+	if fx_shader(mix: b"x", sampling: b"", definition: b" + 1.0f32", kind: 1, edit dst: dst.as_mut_slice())!=8: return false
+	if dst[7]!=102: return false
+	if fx_shader(mix: b"", sampling: b"", definition: b"\xff", kind: 1, edit dst: dst.as_mut_slice())!=0: return false
+	if fx_shader(mix: b"x 1.0", sampling: b"", definition: b"", kind: 1, edit dst: dst.as_mut_slice())!=0: return false
+	if fx_shader(mix: b"x", sampling: sampling, definition: b"", kind: 2, edit dst: dst.as_mut_slice())!=0: return false
+	var state: FixedArray[u32, 3]=fixed_new()
+	var word: FixedArray[u8, 12]=fixed_new()
+	let src=b" phase_borrow + + abcdefghijklmn"
+	if not fx_piece(s: src, start: 0, end: src.len, shorten: true, edit state: state.as_mut_slice(), edit word: word.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	if not fx_flush(edit state: state.as_mut_slice(), word: word.as_slice(), edit dst: dst.as_mut_slice()): return false
+	let bytes=dst.as_slice()
+	return base_compare(a: bytes.take(state[0]), b: b"_d+ +abcdefghijklmn")==0
+
+// Direct checks of private branches used by the pinned unstable sort.
+pub fn test_fx_pivot_tree() -> bool:
+	var rows: FixedArray[u32, 4096]=fixed_new()
+	var o: FixedArray[u32, 512]=fixed_new()
+	for i in 0..<512:
+		o[i]=i
+		rows[8*i+1]=i
+	for i in 0..<3:
+		var size: u32=63
+		var expected: u32=28
+		if i==1:
+			size=64
+			expected=36
+		if i==2:
+			size=512
+			expected=292
+		if fx_pivot(rows: rows.as_slice(), keys: b"", order: o.as_slice(), lo: 0, n: size)!=expected: return false
+	for i in 0..<512:
+		rows[8*i+1]=i/32
+	if fx_admission(rows: rows.as_slice(), keys: b"", slots: 0, rings: 0, edit order: o.as_mut_slice())!=512: return false
+	for i in 0..<512:
+		if o[i]!=i: return false
+	return true
+
+pub fn test_fx_stream_limits() -> bool:
+	var buf: FixedArray[u8, 12]=fixed_new()
+	var tiny: FixedArray[u8, 1]=fixed_new()
+	var state: FixedArray[u32, 3]=fixed_new()
+	var word: FixedArray[u8, 12]=fixed_new()
+	if fx_shader(mix: b"x", sampling: b"y", definition: b"", kind: 1, edit dst: tiny.as_mut_slice())!=0: return false
+	if fx_shader(mix: b"x", sampling: b"\xff", definition: b"z", kind: 1, edit dst: buf.as_mut_slice())!=0: return false
+	if fx_shader(mix: b"", sampling: b"", definition: b"x 1.0", kind: 1, edit dst: buf.as_mut_slice())!=0: return false
+	// An ignored error in the last selected track must not publish the prefix.
+	var big: FixedArray[u8, 256]=fixed_new()
+	let invalid=b"fn exact_track_started fn exact_track_past fn exact_track_ease fn exact_track_units fn exact_track_f32 1.0"
+	if fx_shader(mix: b"", sampling: invalid, definition: b"", kind: 2, edit dst: big.as_mut_slice())!=0: return false
+	// At an exact 12-byte prefix, a thirteenth word byte needs more room.
+	let long=b"abcdefghijklm"
+	if fx_piece(s: long, start: 0, end: long.len, shorten: true, edit state: state.as_mut_slice(), edit word: word.as_mut_slice(), edit dst: buf.as_mut_slice()): return false
+	if state[0]!=12 or buf[11]!=108: return false
+	state[0]=0
+	state[2]=0
+	if not fx_push(c: 97, edit state: state.as_mut_slice(), edit word: word.as_mut_slice(), edit dst: tiny.as_mut_slice()): return false
+	if not fx_push(c: 98, edit state: state.as_mut_slice(), edit word: word.as_mut_slice(), edit dst: tiny.as_mut_slice()): return false
+	if fx_flush(edit state: state.as_mut_slice(), word: word.as_slice(), edit dst: tiny.as_mut_slice()): return false
+	state[0]=0
+	state[2]=0
+	if fx_piece(s: b"++", start: 0, end: 2, shorten: true, edit state: state.as_mut_slice(), edit word: word.as_mut_slice(), edit dst: tiny.as_mut_slice()): return false
+	return true

@@ -263,6 +263,9 @@ def integrate(run,work,tree):
         '--example','g3_values_wire',cwd=game)
     for name in ['wire','metadata']:
         assert (game/(name+'.bin')).read_bytes()==bytes.fromhex((here.parent/(name+'.hex')).read_text())
+    from clusters.oracle.adapter.overlay import page,recordings
+    cluster_tests["recordings"]=recordings(run,work,game)
+    cluster_tests['example']=page(run,work,game)
     return dict(profile='release',packages=counts,receiver_dependents=dependents,shader_check=shader_check,
                 illuminance_tests=light_tests,clusters=cluster_tests,sun_tests=len(sun_tests),sun_entries=entries,
                 sun_development={key:debug_sun.count(key) for key in sorted(set(debug_sun))},

@@ -1,5 +1,7 @@
 file	line	change	reason
-state.lsrk	8	part.len>=dst.len to >	At equality the subsequent property.len>=0 is always true before any store.
-spelling.lsrk	34	disable name UTF-8 check	A malformed name cannot match any validated word by ASCII folding or one ASCII edit. Validation remains mandatory at entry.
-ast.lsrk	76	disable invalid-shape early return	The invalid shape has equal start and end. The zero-iteration loop returns the same CS_NONE.
-store.lsrk	61	> to >= at 4294967295	At equality the successful u32 conversion already yields CS_NONE. The wider input refusal is unchanged.
+state.lsrk	8	part.len>=dst.len to >	At equality the next guard compares property.len against zero and refuses before any store.
+spelling.lsrk	75	finish==2 to false	Only the last pass returns 2 at end of input. Falling through returns the same CS_NONE.
+merge.lsrk	38	< to <=	On equal consecutive IDs both the ordered scan and lower bound find the same left key. Only the search strategy changes.
+ast.lsrk	36	missing to true	For an unknown-component message count equals ends.len. The added search over count..<ends.len has zero iterations.
+ast.lsrk	76	shape.start==CS_NONE to false	An invalid shape has equal start and end. The resulting zero-iteration loop returns the same CS_NONE.
+ast.lsrk	147	< to <=	The enclosing branch already requires different end columns, so equality is unreachable.

@@ -76,7 +76,7 @@ read = "gc_registration_read_rows"
 seed(100, read, "why: 7", "why: 6")
 seed(102, read, "0..<count", "0..<1")
 seed(103, read, "r.at+=12", "r.at+=11")
-seed(120, read, "why: 9", "why: 2")
+seed(120, "gc_schema_run_budget", "why: 9", "why: 2")
 seed("retry", new, "code: 11", "code: 13")
 seed("retry", new, "code: GC_SCHEMA_FULL", "code: GC_SCHEMA_BAD")
 seed("retry", new, "not gd_utf8", "gd_utf8")
@@ -153,7 +153,14 @@ seed("ascending_collisions", "gc_schema_duplicates", "cmp==0", "cmp!=0")
 seed("policy_first", "gc_schema_new", "if s.code!=0: return s", "if false: return s")
 seed("descriptor_sequence", "gc_schema_new", "if s.lists==0:", "if false:")
 seed("descriptor_sequence", "gc_schema_new", "if s.capabilities!=makers:", "if false:")
+seed("stop_bad_row", "gc_schema_value", "if r.code!=0: return false", "if r.code!=0: return true")
+seed("stop_bad_row", "gc_schema_value", "if r.code!=0: return false\n\t\tif n>0:", "if r.code!=0: return true\n\t\tif n>0:")
 seed("kind_limit", "gc_schema_index_layouts", "kind>16", "kind>17")
+seed("declared_depth", "gc_schema_row_shape", "depth: 0", "depth: 64")
+seed("store_limits", "gc_schema_run_budget", "total>budget", "total>=budget")
+seed("store_limits", "gc_schema_run_budget", "total>ceiling", "total>=ceiling")
+seed("store_limits", "gc_schema_run_budget", "pages*336", "pages*335")
+seed("store_limits", "gc_schema_run_budget", "pages>1", "pages>2")
 
 
 def clone(index, test, target, old, new):

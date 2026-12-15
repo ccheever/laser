@@ -1,21 +1,29 @@
 fn packet(a: &View, b: &View) -> Vec<u8> {
+    use crate::storage::RecordLoan;
     fn part(data: &mut Vec<u8>, bytes: &[u8]) {
-        data.extend((bytes.len() as u32).to_be_bytes());
+        data.extend(
+            u32::try_from(bytes.len())
+                .expect("bounded view")
+                .to_be_bytes(),
+        );
         data.extend(bytes);
-    }
-    fn wire(data: &mut Vec<u8>, value: &impl Wire) {
-        let at = data.len();
-        data.extend([0; 4]);
-        value.write(data).expect("held value");
-        let n = (data.len() - at - 4) as u32;
-        data[at..at + 4].copy_from_slice(&n.to_be_bytes());
     }
     let mut bytes = vec![];
     for (pos, r) in a.rows.iter().chain(b.rows.iter()) {
         part(&mut bytes, &r.key);
         part(&mut bytes, pos);
-        wire(&mut bytes, &r.value.at);
-        wire(&mut bytes, &r.value.row);
+        part(
+            &mut bytes,
+            &RecordLoan::located(&r.value.at)
+                .frame(false)
+                .expect("held position"),
+        );
+        part(
+            &mut bytes,
+            &RecordLoan::row(&r.value.row)
+                .write(true, false)
+                .expect("held row"),
+        );
     }
     bytes
 }

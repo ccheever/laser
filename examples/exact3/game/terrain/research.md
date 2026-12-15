@@ -60,14 +60,14 @@ The road calculations bind binary32 coefficients to typed locals.
 ## Baseline and evidence
 
 Six alternating optimized pairs had equal checksums. Median Rust time was
-6.187 ms and K time was 6.782 ms. Median process peak RSS was
+39.184 ms and K time was 24.593 ms. Median process peak RSS was
 1920 KiB for Rust and 1920 KiB for K. This shared machine
 was under variable load. These measurements do not isolate heap allocation.
 See oracle/bench.csv for every observation.
 
 Both Lean builds reported 161 approved and 82 residual sites each.
-All 71 groups passed the release, forced-check sanitizer and Pilot
-comparison and ran again on Wasm. All 25 targeted mutations were
+All 83 groups passed the release, forced-check sanitizer and Pilot
+comparison and ran again on Wasm. All 29 targeted mutations were
 rejected by Wasm replay. The evidence includes the compiler and Rust version
 for this run. Record arguments and floating fields still require joining
 sources across both targets.

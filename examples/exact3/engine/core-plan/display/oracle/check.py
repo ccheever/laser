@@ -47,11 +47,19 @@ def run(rung, *cmd, cwd=WORK, refusal=False, **info):
     m = re.search(r'(\d+)/(\d+) passed',s)
     if m:
         entry.update(passed=int(m[1]),tests=int(m[2]))
+    if args[0]=="./audit" and args[1]=="grammar" and not p.returncode:
+        counts=re.search(r"exemptions (\d+) offsets (\d+)", s)
+        entry.update(viewport_exemptions=int(counts[1]),offsets_covered=int(counts[2]))
     if refusal:
         entry["refused"] = bool(p.returncode and m and int(m[1])<int(m[2]))
+        packet=re.search(r"packet (\d+) rejected \(status (\d+)\)", s)
+        if packet:
+            entry.update(rejected_packet=int(packet[1]),status=int(packet[2]))
     if (not entry['refused'] if refusal else p.returncode!=0):
         print(s[-3000:])
         raise RuntimeError(desc)
+    if rung==1 and args[2]=="display.lsrk" and entry.get("lean_approved",-1)<719:
+        raise RuntimeError("Display Lean approval count below the reviewed floor of 719")
     if m or 'lean_approved' in entry:
         print(entry,flush=True)
     return s
@@ -73,16 +81,29 @@ def rust():
     log = run(2,"cargo","build","--offline","--locked","--release","-p","exact-core-plan",
               "--message-format=json",cwd=RUST)
     paths = {}
+    out = None
     deps=set()
     for line in log.splitlines():
         if line.startswith('{'):
             obj=json.loads(line)
+            if obj.get('reason')=='build-script-executed' and 'exact-core-plan' in obj['package_id']:
+                out = obj['out_dir']
             if obj.get('reason')!='compiler-artifact': continue
             for path in obj.get("filenames",[]):
                 if path.endswith((".rlib",".so",".dylib")):
                     deps.add(Path(path).parent)
-                    paths[obj["target"]["name"]]=Path(path)
+                    name = obj["target"]["name"]
+                    if name not in paths or obj["profile"]["opt_level"]!="0":
+                        paths[name]=Path(path)
     (WORK/'deps').write_text('\n'.join('-Ldependency='+str(d) for d in sorted(deps)))
+    if MODE!=['bench']:
+        import adapter_probe
+        adapter_probe.build(run,RUST,WORK,paths,out)
+        for mode in ("shared","caption","unread","scope","depth"):
+            run(2,"./audit",mode)
+        run(2,"./audit","grammar",seed="0x1258",operations=[23,35,36,39,59,43,51,46,56])
+        for mode in ("skip-unread","skip-scope"):
+            run(2,"./audit",mode,refusal=True,mutation=mode)
     return ['-Clto=thin','-Cpanic=abort','@deps',
             *[f'--extern={k}={paths[k]}' for k in ['exact_core_plan','exact_plan']]]
 
@@ -213,6 +234,8 @@ def main():
         raise RuntimeError('Expected full Exact3 and compiler pins')
     if MODE!=['build'] and E['rustc'].split()[1] != '1.100.1':
         raise RuntimeError('Wrong toolchain for the pinned Rust reference')
+    import snapshot
+    E["base"]=snapshot.verify()
     base=join()
     build(base)
     if MODE==['mutate']:
@@ -238,6 +261,7 @@ def main():
         future=pool.submit(integrated,RUST,WORK,MODE==['record'])
     run(2,'rustc','--edition=2024',*flags,ROOT/'oracle/harvest.rs','-o','harvest')
     data=''.join(sorted(set(run(2,'./harvest').splitlines(keepends=True))))
+    (WORK/'vectors.tsv').write_text(data)
     vectors=ROOT/'oracle/vectors.tsv'
     if MODE==['record']:
         vectors.write_text(data)
@@ -260,6 +284,11 @@ def main():
         subset=''.join(line+'\n' for line in data.splitlines() if line.startswith(('carried','1\t','2\t','3\t','4\t')))
         (WORK/'seed.lsrk').write_text(base.replace(old,new)+replay(subset))
         run(2,LASER,'test','seed.lsrk',refusal=True,mutation=[old,new])
+    from audit_faults import FAULTS
+    run(2,"python3","-B","oracle/mutation.py","native",cwd=ROOT)
+    for name,(old,new) in FAULTS.items():
+        run(2,"python3","-B","oracle/mutation.py","native",name,cwd=ROOT,
+            refusal=True,mutation=[old,new])
     if future:
         mutate()
 

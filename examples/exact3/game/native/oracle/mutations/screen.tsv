@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+screen.lsrk	5	1	false	true	refused	21	if not reported or candidate.len!=4 or population.len%4!=0: return false
+screen.lsrk	15	1	not made	false	refused	21	if not made: return 2
+screen.lsrk	33	1	request==2	false	refused	20	if request==2: return 3
+screen.lsrk	43	1	reply==1	false	refused	20	if reply==1: return 10

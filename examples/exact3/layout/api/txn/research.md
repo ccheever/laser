@@ -376,3 +376,118 @@ agreed. The 260-mutation sample refused 249, timed out on none and
 matched all eleven entries in mutation-survivors.tsv. Three additional
 faults failed 20, 1 and 26 tests respectively. The committed evidence
 is a copy of the completed run's output in the scratch target.
+
+## Response to the independent Linux audit
+
+[observed] The initial three-arm regression run reported 122 passed
+and 2 failed. The new cases used the audited 10 px and negative
+infinity twice, then positive infinity twice, and a stream of 257
+questions. Inserting through the tree operation and streaming answers
+removed both failures. The Rust observation producer itself prevents
+a seventh distinct question at observe.rs lines 451–455. The review
+interface now accepts larger streams independently of this policy.
+
+[observed] A wrong answer kind on the first isolated reply failed the
+new counter test on all three arms. The focused replay reported 9/10.
+Counting the node before escalating produced 10/10. The replay also
+checks the corresponding second reply and a cursor beyond 2^32.
+The first archive of 5f607e082 was stopped to include this change and
+the subsequent integration. It is excluded from the final counts.
+
+[observed] The preliminary mutation run over the six changed sources
+exposed three additional missing tests. The new tree cases require a
+refusal before reparenting with a short dirty loan and restoration of
+a removed measured leaf. The holds case saves an absent root even
+when its unused fragment ID is invalid. The first version checked
+the packed word for zero and failed one case. An absent optional ID
+retains the unused low bits, so the test now inspects presence. The
+other survivor wrote an unobservable children cursor into scratch
+and is explained in mutation-survivors.tsv. An early index build
+reported LSR0010 for unparenthesized shifts. The new shifts use
+explicit parentheses.
+
+[observed] At 30344ab68, the private fixture with the original Rust
+bodies yielded 25 rows. I separately seeded both forms of the live
+discard on a scratch overlay. The literal discard triggered
+"discarded K result" for la_txn_skip_new. With a named unused local,
+the Rust fallback still produced all 25 rows after the successful
+K return was inverted. This is the condition the new substitution
+probe rejects. The intact adapter must instead disagree with those
+rows or fail the test in each substituted run.
+
+[observed] The separate lead joined replay initially failed to link
+under the Darwin SDK with "ld64.lld: error: undefined symbol: printf"
+and unresolved stack checks. The group launcher already applies
+CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld on Darwin. I used that same setting
+for the independent lead replay without changing the lead's files.
+
+[observed] With the SDK linker, the lead replay reported 67/70.
+Commit, rollback and multiple-root tests all returned 12. The session
+publishes only the journal cursor, including for root and legacy holds.
+The first cursor-holds regression returned 0/1 on all three arms.
+Deferring linkage of each hold until the following push produced 1/1
+and 70/70 in the same peer join. A scratch filename fixed-peers.lsrk
+first failed with "expected ';' after top level declarator" because
+the ROM identifiers contained a hyphen. I used fixed_peers.lsrk.
+
+[observed] A wider CalcTable comparison found px 0x7ff0000000000001
+and fraction zero returning 0x7ff8000000000000. This authored payload
+is part of the lookup key. The new authored-NaN case returned 0/1,
+then 1/1 after keeping authored keys in integer form. The packed
+insertion still creates a NaN for an infinite fraction. Only this
+generated NaN is compared by class.
+
+[observed] The archive of 30344ab68 completed all 260 mutation trials
+and failed "assert status==0". An inversion of q.layout=state[3]!=0
+at publication.lsrk line 78 survived. The six-answer test had two
+intervening non-layout answers, so the two inversions cancelled.
+The new two-answer test requires the measure reply to carry the
+preceding layout IDs and serial through to the diff action.
+
+[observed] After the packed insertion and cursor changes, a fresh
+six-fault incremental sample refused only three. The others admitted
+a popped insert at the cursor, began a turn on a refused style
+allocation, and truncated the calculation table on a non-last hit.
+The new tests check the popped row against a retained one, a heap
+with exactly the two header words, and reuse of row zero with two
+distinct authored NaN payloads already stored.
+
+[observed] The six incremental and forty publication mutations all
+failed on the new fixtures. On the clean archive of 77407f2cd, I also
+applied the ten substitutions listed in the Linux audit to separate
+scratch copies. Each focused selection ran unchanged and then with
+only the specified line changed. All three execution arms agreed.
+The unchanged selections for M1 through M10 passed 23, 22, 3, 1, 1,
+1, 1, 1, 4 and 1 cases. The changed selections failed 1, 9, 1, 1, 1,
+1, 1, 1, 1 and 1 cases respectively. These are focused checks,
+separate from the default mutation sample. M3 also runs in the full
+transaction replay as seed_serial.
+
+[observed] The new lead join returned 1,024 host cases, 480 forward
+cases in 24 batches, 33 private session tests and 205 projection
+pairs in 13 batches. Both targets approved 7,315 of 12,718 sites
+with 5,403 residual. The production module resolved 2,558 symbols
+and imported nothing on Wasm. The txn-specific join with Rust
+variables unset matched the one supplied to the adapter. An
+independent native replay entered 140 of 140 transaction functions
+over the 269 cases.
+
+[observed] The nine heap samples used 32,768 bytes on either side.
+The hash matched on every pair. This is storage for the heap, not
+whole-process memory. Shared-machine timings include the ABI calls
+and have outliers on both sides. See oracle/bench-audit.csv.
+
+[observed] The final clean archive of 77407f2cd ran from 05:27:37 to
+05:38:52 Pacific on 2026-12-15 on macOS arm64. The check exited zero.
+The 693 file stamps under layout/api were identical before and after.
+Independent validation matched the compiler and checker hashes, pins,
+source digest, both Rust suite counts, private outputs, reach table
+and mutation signatures. The two configurations each passed 115
+layout and 65 grid tests with zero ignored. The original 138 turn and
+20 root rows matched. The 25 private observations and three panic
+messages matched. All 57 early returns and nine changed successful
+answers were detected. All 250 refused and ten equivalent mutation
+results are recorded in evidence.json, with no timeouts. The older
+revalidate.lsrk line 4 equivalent remains in the ledger but was not
+drawn this time. The release products retained 0, 2 and 11 leaf symbols,
+respectively, with one driver, one entry and no unrelated symbols.

@@ -49,3 +49,45 @@ pub fn test_gp_row_lookup() -> bool:
 	if gp_lookup_step(lo: 0,hi: 2,x: 5,y: 2,sx: 4,sy: 2,width: 2)!=1: return false
 	if gp_lookup_byte(x: 3,y: 2,sx: 4,sy: 2,bytes: b"")!=0: return false
 	return gp_lookup_byte(x: 5,y: 2,sx: 4,sy: 2,bytes: b"ab")==98
+
+pub fn test_gp_strip_boundary() -> bool:
+	facets no_gc, fuel
+	var pts: Arena[gp_P]=arena_new(0)
+	var cs: Arena[gp_Contour]=arena_new(0)
+	var spans: Arena[gp_Span]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var stats=gp_empty_stats()
+	for i in 0..<2:
+		if not pts.push(gp_P(x: gp_one,y: gp_float(i*4))): return false
+		if not pts.push(gp_P(x: gp_one,y: gp_float(4+i*4))): return false
+		if not cs.push(gp_Contour(start: i*2,end: i*2+2,closed: true)): return false
+	if not gp_two_edges(pts:,cs:,rule: 0,w: 3,h: 8,edit spans:,edit data:,edit stats:): return false
+	if not gp_run(edit spans:,edit data:,edit stats:,x: 2,y: 9,width: 1,byte: 255): return false
+	if gp_coverage(spans:,data:,x: 1,y: 9)!=0: return false
+	var dst: FixedArray[u32,14]=fixed_new()
+	if gp_mask(spans:,data:,stats:,edit dst: dst.as_mut_slice(),debug: true)!=14 or dst[4]!=1: return false
+	var strip: Arena[gp_Edge]=arena_new(0)
+	var cuts: Arena[f32]=arena_new(24)
+	var edges: Arena[gp_Edge]=arena_new(0)
+	let z=gp_P(x: gp_zero,y: gp_zero)
+	let b=gp_P(x: gp_one,y: gp_one)
+	if not strip.push(gp_Edge(a: z,b:,dir: 1)): return false
+	if not strip.push(gp_Edge(a: gp_P(x: gp_one,y: gp_zero),b:,dir: -1)): return false
+	return gp_intersections(strip:,top: gp_zero,bottom: gp_one,edit cuts:,edit edges:)
+
+pub fn test_gp_touching_edges() -> bool:
+	facets no_gc, fuel
+	let z=gp_P(x: gp_zero,y: gp_zero)
+	let b=gp_P(x: gp_one,y: gp_one)
+	var strip: Arena[gp_Edge]=arena_new(0)
+	var cuts: Arena[f32]=arena_new(24)
+	var edges: Arena[gp_Edge]=arena_new(0)
+	for i in 0..<2:
+		cuts.clear()
+		edges.clear()
+		strip.clear()
+		if not strip.push(gp_Edge(a: z,b:,dir: 1)): return false
+		let vertical=gp_float(i)
+		if not strip.push(gp_Edge(a: gp_P(x: vertical,y: gp_zero),b: gp_P(x: vertical,y: gp_one),dir: -1)): return false
+		if not gp_intersections(strip:,top: gp_zero,bottom: gp_one,edit cuts:,edit edges:): return false
+	return true

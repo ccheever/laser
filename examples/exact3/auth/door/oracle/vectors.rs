@@ -4,12 +4,12 @@ use exact_plan::{builder::PlanBuilder, TypeKind};
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|x| format!("{x:02x}")).collect()
 }
+mod decisions;
 #[allow(dead_code)]
 #[path = "../src/shared.rs"]
 mod original_store;
 mod store;
-mod decisions;
-#[path="../tests/support/mod.rs"]
+#[path = "../tests/support/mod.rs"]
 mod support;
 mod workflow;
 fn main() {
@@ -76,7 +76,11 @@ fn main() {
             );
             let mut input = vec![];
             for field in fields {
-                input.extend_from_slice(&(field.len() as u32).to_le_bytes());
+                input.extend_from_slice(
+                    &u32::try_from(field.len())
+                        .expect("field length")
+                        .to_le_bytes(),
+                );
                 input.extend_from_slice(field.as_bytes());
             }
             for which in [false, true] {
@@ -109,7 +113,7 @@ fn main() {
                     hex(&input),
                     hex(a.as_bytes()),
                     hex(b.as_bytes()),
-                    status * bytes.len() as i32,
+                    status * i32::try_from(bytes.len()).expect("vector length"),
                     hex(&bytes)
                 );
             }
@@ -147,6 +151,16 @@ fn headers() {
         ("X", "\x01".into(), seal, 1, ""),
         ("X", String::new(), seal, 1, ""),
     ];
+    // The first refusal must stop scanning. Neither a later malformed
+    // handle nor an earlier successful read may change its diagnostic.
+    for reply in [0, 1, 2] {
+        cases.push(("Order", format!("{bad}{handle}"), seal, reply, "\r"));
+        cases.push(("Order", format!("{handle}{bad}"), seal, reply, "\r"));
+        cases.push(("Order", format!("{handle}\x01"), seal, reply, "\n"));
+        cases.push(("Order", format!("\x01oops{handle}"), seal, reply, "ok"));
+    }
+    cases.push(("Order", format!("{handle}{bad}"), seal, 1, "ok"));
+    cases.push(("Order", format!("{handle}\x01"), seal, 1, "ok"));
     for s in ["", "a\nb", "\r", "\0", "\x01", "a\tb", "世界"] {
         cases.push(("Authorization", handle.clone(), seal, 1, s));
     }
@@ -188,7 +202,11 @@ fn headers() {
             hex(seal.as_bytes()),
             hex(text.as_bytes()),
             calls.into_inner().join(","),
-            if bytes.is_empty() { "-".into() } else { hex(bytes.as_bytes()) }
+            if bytes.is_empty() {
+                "-".into()
+            } else {
+                hex(bytes.as_bytes())
+            }
         );
     }
 }

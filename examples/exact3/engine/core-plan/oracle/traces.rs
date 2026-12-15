@@ -216,12 +216,39 @@ impl Trace {
         );
     }
 
+    fn named_window(&self, raw: f64, viewport: f64, lead: [f64; 2], pins: [Option<&str>; 2]) {
+        let [first, second] = pins.map(Option::unwrap_or_default);
+        let text = format!("{first}{second}");
+        let args = [
+            bits(raw), bits(viewport), bits(lead[0]), bits(lead[1]),
+            pins[0].is_some() as u64, pins[1].is_some() as u64,
+        ];
+        let before = work::entries();
+        let visits = self.idx.tree.visits.get();
+        let result = self.idx.window_led(raw, viewport, lead, pins);
+        let reads = work::entries() - before;
+        let delta = (self.idx.tree.visits.get() - visits) as u64;
+        let width = [first.len() as u64];
+        match result {
+            Err(e) => { self.observed(51, text, &width, &args, status(&e), vec![reads]); }
+            Ok(w) => {
+                let [a,b] = pins.map(|k| number(k.and_then(|key| self.idx.position(key))));
+                self.record(51, text, &width, &args, Ok(vec![bits(w.offset), packed(w.visible),
+                    packed(w.overscan), w.segments.len() as u64, a, b, 0, 0, delta, reads]));
+                for (i, segment) in w.segments.into_iter().enumerate() {
+                    self.record(34, "", &[], &[i as u64], Ok(vec![packed(segment)]));
+                }
+            }
+        }
+    }
+
     fn step(&mut self, op: u32, key: &str, x: &[u64]) -> Words {
         let idx = &mut self.idx;
         let i = x.first().copied().unwrap_or(0) as usize;
         let f = |i: usize| f64::from_bits(x[i]);
         let before = work::entries();
         let visits = idx.tree.visits.get();
+        let mut resolved = 0;
         let res = match op {
             1 => {
                 idx.arm();
@@ -318,11 +345,15 @@ impl Trace {
                 .map(|a| anchor_fields(&a)),
             31 => {
                 let mut a = as_anchor(x);
-                idx.retarget_anchor(&mut a, |_| (x[6] != NONE).then_some(x[6] as usize));
+                idx.retarget_anchor(&mut a, |_| {
+                    resolved += 1;
+                    (x[6] != NONE).then_some(x[6] as usize)
+                });
                 Ok(anchor_fields(&a))
             }
             32 => idx
                 .restore_anchor(&as_anchor(x), f(6), |_| {
+                    resolved += 1;
                     (x[7] != NONE).then_some(x[7] as usize)
                 })
                 .map(|(a, b)| vec![bits(a), bits(b)]),
@@ -369,6 +400,19 @@ impl Trace {
             }
             _ => unreachable!(),
         };
+        if matches!(op, 16 | 17 | 30..=32) {
+            let code = res.as_ref().err().map_or(0, status);
+            let answer = res.unwrap_or_default();
+            let mut observed = answer.clone();
+            if op == 16 && code == 0 {
+                observed.resize(8, 0);
+                observed.push((idx.tree.visits.get() - visits) as u64);
+            }
+            if matches!(op, 31 | 32) { observed.push(resolved); }
+            observed.push(work::entries() - before);
+            self.observed(op, key, &[], x, code, observed);
+            return answer;
+        }
         if matches!(op, 3 | 5..=8 | 20 | 22 | 25 | 29 | 47 | 48) {
             let code = res.as_ref().err().map_or(0, status);
             let mut answer = res.unwrap_or_default();
@@ -376,7 +420,7 @@ impl Trace {
             return self.observed(op, key, &[], x, code, answer);
         }
         let res = res.map(|mut answer| {
-            if matches!(op, 13 | 15 | 16) {
+            if matches!(op, 13 | 15) {
                 answer.resize(8, 0);
                 answer.push((idx.tree.visits.get() - visits) as u64);
             }
@@ -587,11 +631,16 @@ pub fn traces() {
         IndexError::InvalidGeometry,
         IndexError::DuplicateKey("🔑".to_owned()),
         IndexError::UnknownKey("🔑".to_owned()),
+        IndexError::DuplicateKey(String::new()),
+        IndexError::UnknownKey("雪\0".repeat(22)),
         IndexError::ExtentOverflow,
         IndexError::CapacityOverflow,
         IndexError::GenerationExhausted,
     ] {
-        let key = "🔑";
+        let key = match &err {
+            IndexError::DuplicateKey(k) | IndexError::UnknownKey(k) => k.as_str(),
+            _ => "🔑",
+        };
         let text = err.to_string();
         errors.record(
             37,
@@ -633,6 +682,55 @@ pub fn traces() {
     t.replace(&["z", "y", "q", "w"], None);
     t.do_op(3, &[]);
     t.inspect();
+    let mut w = Trace::new("window_pins", 10.);
+    w.named_window(0., 4., [1., 2.], [Some(""), None]);
+    w.replace(&["", "b", "β", "c", "雪\0", "e", "f"], None);
+    w.named_window(14., 6., [1., 2.], [Some("f"), Some("")]);
+    for i in [0, 2, 4, 5] {
+        w.measure(i, 0.);
+    }
+    for pins in [
+        [None, None], [Some(""), None], [None, Some("")],
+        [Some("雪\0"), Some("β")], [Some("β"), Some("β")],
+        [Some("missing"), Some("f")], [Some("雪"), Some("unknown")],
+    ] {
+        for (raw, port, lead) in [
+            (-5., 0., [0., 0.]), (10., 8., [1., 6.]), (12., 0., [1., 0.]),
+            (40., 4., [18., 2.]), (8., -1., [2., 2.]), (f64::NAN, 4., [4., 4.]),
+        ] {
+            w.named_window(raw, port, lead, pins);
+        }
+    }
+    for i in [1, 3, 6] {
+        w.measure(i, 0.);
+    }
+    w.named_window(0., 2., [0., 0.], [Some(""), Some("β")]);
+    let mut t = Trace::new("anchor_work", 10.);
+    t.do_op(16, &[bits(0.)]);
+    t.replace(&["a", "b", "c", "d", "e"], None);
+    t.measure(1, 0.);
+    t.measure(2, 0.);
+    t.do_op(23, &[bits(3.)]);
+    t.do_op(24, &[bits(6.)]);
+    t.do_op(17, &[bits(4.)]);
+    for offset in [-1., 0., 10., 29., 30., 34., f64::NAN] {
+        t.do_op(16, &[bits(offset)]);
+    }
+    t.do_op(30, &[bits(f64::INFINITY), bits(4.), 0]);
+    t.do_op(30, &[bits(9.), bits(-1.), 0]);
+    for (raw, follow) in [(0.,0), (12.,0), (32.,1), (44.,0), (-1.,1)] {
+        let a = t.do_op(30, &[bits(raw), bits(4.), follow]);
+        for target in [NONE, 3, 0] {
+            let mut args = a.clone();
+            args.push(target);
+            t.do_op(31, &args);
+            for port in [-1., f64::NAN, f64::INFINITY, 0., 4.] {
+                let mut args = a.clone();
+                args.extend([bits(port), target]);
+                t.do_op(32, &args);
+            }
+        }
+    }
     let mut t = Trace::new("windows", 10.);
     t.replace(&["a", "b", "c", "d", "e", "f", "g"], None);
     for i in [1, 2, 4, 6] {

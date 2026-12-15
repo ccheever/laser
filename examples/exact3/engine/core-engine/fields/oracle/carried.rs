@@ -133,6 +133,9 @@ fn carried() {
     }
     for (lo, hi, step, val) in [
         ("", "", "", 0.5),
+        ("0", "-0", "", 0.),
+        ("-0", "0", "", 0.),
+        ("-0", "-0", "", 0.),
         ("2", "1", "0", 9.),
         ("-2", "3", "Any", -5.),
         ("0", "1", ".6", 1.),
@@ -166,11 +169,70 @@ fn carried() {
         "[Link](https://test)",
         "é *t*",
         "a\n\nb",
+        "[text](\x60\\)\x60",
+        "http://YOUTUBE.com/shorts/dQw4w9WgXcQ>)[^b]",
+        "\x60\x60 \n \x60\x60",
+        "> \x60 a\n> \x60",
+        "http://youtu.be/a)",
+        "http://youtu.be/a(",
+        "http://youtu.be/s<[^a]",
+        "http://YOUTUBE.com/shorts/v>)[^b]",
+        "\x60\x60\x60\r",
+        "~~~\r",
+        ">[](a\n>)",
+        "> [t](u\n> \"title\")",
+        ">[](\n><)",
+        ">[)](\n>b )",
+        "- [t](u\n  \"title\")",
+        "[](\x60\\)\x60",
+        "[a](<>\n\u{a0})",
+        "[&](\n\u{a0}<)",
+        "\x60\x60\x60~ ",
+        "~~~\x60 \nbody\n~~~",
     ] {
+        let text = markdown_text(s);
         println!(
             "md\t{}\t{}",
             hex(s.as_bytes()),
-            hex(markdown_text(s).as_bytes())
+            if text.is_empty() {
+                "-".to_owned()
+            } else {
+                hex(text.as_bytes())
+            }
+        );
+    }
+    for key in [
+        "gap/18446744073709551615",
+        "gap/18446744073709551614",
+        "gap/4294967295",
+        "gap/0",
+        "gap/+01",
+    ] {
+        let (_, _, Err(n)) = window(key).unwrap() else {
+            panic!()
+        };
+        println!("ordinal\t{key}\t{n}");
+    }
+    for (r, c, v) in [
+        (0f32, -0f32, -1f64),
+        (-0., 0., -1.),
+        (-0., -0., -1.),
+        (0., 0., -1.),
+        (10000., 10001., -1.),
+        (10001., 10002., -1.),
+        (1001., 1002., -1.),
+        (0., 0., 9999.),
+        (0., 0., 10000.),
+        (0., 0., 10001.),
+        (0., 0., -0.),
+    ] {
+        let (mode, gap) = spacing(3, 0, r.to_bits(), c.to_bits(), v, true);
+        println!(
+            "points\t{}\t{}\t{}\t{mode}\t{}",
+            r.to_bits(),
+            c.to_bits(),
+            v.to_bits(),
+            gap.to_bits()
         );
     }
     for n in [
@@ -235,7 +297,7 @@ fn carried() {
         };
         let r = r.parse::<i32>().unwrap() * 64;
         let c = c.parse::<i32>().unwrap() * 64;
-        let (mode, gap) = spacing(display, direction, r, c, v);
+        let (mode, gap) = spacing(display, direction, r as u32, c as u32, v, false);
         println!(
             "glass\t{display}\t{direction}\t{r}\t{c}\t{}\t{mode}\t{}",
             v.to_bits(),

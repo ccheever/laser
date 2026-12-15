@@ -57,7 +57,8 @@ pub fn p3_convex_segments(a, b, c, d: GMV3) -> P3ConvexPair:
 	let q=p3_convex_closest(p: p3_convex_along(a:, d: u, t:), a: c, b: d)
 	return P3ConvexPair(a: p3_convex_closest(p: q, a:, b:), b: q)
 
-fn p3_convex_core(centre, axis: GMV3, half: f32) -> P3ConvexPair:
+@export_abi
+pub fn p3_convex_core(centre, axis: GMV3, half: f32) -> P3ConvexPair:
 	let delta=gm_v3_scale(a: axis, k: half)
 	return P3ConvexPair(a: gm_v3_sub(a: centre, b: delta), b: gm_v3_add(a: centre, b: delta))
 

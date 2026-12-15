@@ -1,0 +1,2 @@
+file	mutation	reason
+android.lsrk:39	<=end to <end	M6 tests for < at the closing >. The extra comparison is always false.

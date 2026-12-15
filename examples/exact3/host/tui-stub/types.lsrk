@@ -1,0 +1,179 @@
+// Canonical portable TUI descriptors. Handles index session tables.
+// 0xffffffff is absent for optional packet slots. No borrowed pointers.
+// One operation outstanding per continuation. Zero op means complete.
+pub record TuiRequest:
+	op: u32
+	handle: u32
+	epoch: u64
+	ticket: u64
+	start: u32
+	count: u32
+	flags: u32
+
+pub record TuiCompletion:
+	op: u32
+	epoch: u64
+	ticket: u64
+	code: i32
+	value: u64
+
+pub record TuiSpan:
+	start: u32
+	count: u32
+
+// Failure origin 0 structural, 1 async rejection.
+// Phase 0 idle, 1 compiling, 2 staged, 3 waiting_for_match, 4 applying, 5 error.
+// Overlay 0 auto, 1 errors-only, 2 off. Profile 0 crypto, 1 net, 2 sqlite.
+// Diagnostic mask bits 1 file, 2 line, 4 column, 8 fix.
+pub record TuiDiagnostic:
+	mask: u32
+	file: u32
+	line: u32
+	column: u32
+	id: u32
+	message: u32
+	fix: u32
+
+pub record TuiStatus:
+	enabled: u32
+	generation: u64
+	auto_reload: u32
+	overlay: u32
+	phase: u32
+	pending_contract: u32
+	pending_ts: u32
+	can_rollback: u32
+	reloads_in_vm: u64
+	last_error: u32
+
+pub record TuiResult:
+	ok: u32
+	generation: u64
+	rolled_back: u32
+	reset_slots: u32
+	route_reset: u32
+	duration_ms: u32
+	diagnostics: u32
+
+pub record TuiMetric:
+	name: u32
+	is_vm: u32
+	generation: u64
+	last_us: u64
+	last_error: u32
+
+pub record TuiGeneration:
+	generation: u64
+	plan: u32
+	ibc: u32
+
+// Worker events 1 stage result, 2 reload, 3 rollback, 4 auto,
+// 5 overlay, 6 reset kernel. value is enabled, mode or name slot.
+pub record TuiEvent:
+	kind: u32
+	generation: u64
+	req_id: u64
+	value: u32
+	diagnostics: u32
+
+// Control kinds 1 hello, 2 status, 3 bundle, 4 dts, 5 ack,
+// 6 reload, 7 auto, 8 rollback, 9 kernel, 10 clear, 11 kernel status.
+// payload holds the status, result, path or kernel name slot.
+pub record TuiControl:
+	kind: u32
+	seq: u64
+	pid: u32
+	profile: u32
+	mode: u32
+	auto_reload: u32
+	payload: u32
+	plan: u32
+	ibc: u32
+	diagnostics: u32
+
+pub record TuiAot:
+	expected_hash: u64
+	abi_version: u32
+	functions: u32
+
+pub record TuiWorkerConfig:
+	plan: u32
+	ibc: u32
+	is_snapshot: u32
+	vfs: u32
+	argv: u32
+	web_fetch: u32
+	lockdown: u32
+	allow_piped_stdin: u32
+	hot_reload_enabled: u32
+	aot: u32
+
+// Commands 1 call, 2 capabilities, 3 changed, 4 presented, 5 stage,
+// 6 commit, 7 abort, 8 status, 9 settle, 10 shutdown.
+pub record TuiCommand:
+	kind: u32
+	generation: u64
+	req_id: u64
+	payload: u32
+	plan: u32
+	ibc: u32
+
+pub record TuiReply:
+	capability: u32
+	source: u32
+	reply: u32
+	origin: u32
+
+pub record TuiSignature:
+	first_param: u32
+	param_count: u32
+	ret_ty: u32
+
+pub record TuiKernelStage:
+	seq: u64
+	name: u32
+	generation: u64
+	ibc: u32
+	is_rollback: u32
+	start_us: u64
+	kernel: u32
+	diagnostic: u32
+
+pub record TuiSurface:
+	generation: u64
+	event_kind: u32
+	surface_id: u32
+	payload: u32
+
+pub record TuiServe:
+	generation: u64
+	staging: u32
+	event_queue: u32
+	wake: u32
+
+pub record TuiSupervisor:
+	contract_path: u32
+	ts_entry: u32
+	stub_path: u32
+	mode: u32
+	bundler: u32
+	minify: u32
+	emit_dts: u32
+	debounce_ms: u64
+	auto_reload: u32
+	overlay: u32
+	watch: u32
+	extra_watch_paths: u32
+	kernels: u32
+	dev_args: u32
+
+pub record TuiBoot:
+	config: u32
+	mode: u32
+	cols: u32
+	rows: u32
+	headless: u32
+	debug_log: u32
+	reload_fd: i32
+	auto_reload: u32
+	overlay: u32

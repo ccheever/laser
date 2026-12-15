@@ -678,3 +678,88 @@ work amortized over operations. Timing noise, storage lifetime and
 missing integrated measurements prevent a parity claim. Retain Rust.
 Profile equal prefixes, permutation moves and actual consumer buffer
 reuse in the integrated pass before deciding on adoption.
+
+## Second audit of 006 and vendor migration
+
+[observed] The independent Linux audit agreed with Rust on more than
+6.5 million comparisons across all 17 modules. It found three changes
+that the hosted K tests and Wasm missed even though the native Rust
+differential rejected them. See [the response](AUDIT-RESPONSE.md)
+and [instructions](CHECKS.md). The four-build corpus now includes
+the low two bits of the last base64 digit before a single pad, the
+pretty writer's exact four-word tape for null, and quoting the empty
+string into exactly two bytes. The change to the pretty guard is
+scoped to its function because the compact writer has identical text.
+
+[observed] With the faults seeded individually, the normal laser test
+output showed Pilot returning false and both compiled arms returning
+false on each named test. Codec passed 9 of 10 in its negative control.
+Each JSON fault passed 30 of 31. Node identified the same three failed
+tests in the corresponding Wasm binaries. No failure to compile earned
+a mutation refusal.
+
+[observed] Freestanding Wasm still rejects Arena in the generated C.
+The extra test header supplies the Arena implementation emitted into
+laser_rt.h by the pinned toolchain, plus a single 64 KiB allocation
+for one live owner. The stock failure and both hashes are retained.
+K still controls push, pop, rollback, trace and publication. On every
+return the Node test checks the heap has been released. The two new
+K tests grow beyond both the inline buffer and the first allocation.
+A separate [check of the Wasm exports](oracle/arena_rollback.js) filled
+the heap with 65,536 bytes or 4,096 two-word records. In each overflow
+case, the extension failed after copying a partial tail, restored one
+element, logged status 4 and accepted a subsequent push. Destination
+bytes beyond the two committed elements retained their original value.
+The module had no imports. This explicit test heap does not remove the
+stock runtime limitation for a freestanding consumer.
+
+[observed] The [refresh trial](ADOPT.md#what-broke-in-scratch) covered
+a scalar-only extraction, a number join with a newly required record
+import and a larger join that already strips imports. Every old public
+signature remains present. A filename and its bytes can match several
+snapshots. The copy tool reports all matches and follows imports to
+avoid mistaking an old hand-maintained manifest for a complete source
+list. The two edited-in tests already live in the base regression
+suite. Replaying them in a sibling test file worked with unchanged 006.
+
+[inferred] The shared record import is useful until a consumer copies
+the file into a different directory for assembly. A dependency-aware
+copy and an explicit assembly order resolve that friction here. There
+is no need for a new language proposal or another snapshot. These
+changes only concern adoption and correctness checks. The lane brief
+excludes additional reviewers. Integrated timing remains a later pass.
+
+### Clean rerun after the second audit
+
+[observed] The Git archive of a520b9953 used a fresh Cargo target
+and the populated upstream dev cache. All 17 generated vector files
+matched the frozen 006 answers byte for byte. All 74 skipped bindings
+were detected. The 32-file supplementary sweep reran against the
+same pinned answers and the additional regressions. Of 1,184 trials,
+1,146 were refused and the 38 documented equivalents survived.
+No trial timed out. The tests column is per hosted arm. Seven Wasm
+tests use the test heap described above. Proof counts include repeated
+dependencies. Sites that remain residual retain their checks.
+
+| Unit | Groups | Tests | Seeds | Wasm tests | Native approved | Native residual | Wasm approved | Wasm residual |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| text | 53 | 56 | 21 | 56 | 1165 | 42 | 1165 | 42 |
+| vector | 3 | 7 | 6 | 7 | 245 | 14 | 245 | 14 |
+| number | 42 | 43 | 12 | 43 | 1134 | 138 | 1134 | 138 |
+| order | 3 | 9 | 5 | 9 | 176 | 54 | 176 | 54 |
+| table | 3 | 5 | 5 | 5 | 87 | 16 | 87 | 16 |
+| codec | 5 | 10 | 7 | 10 | 177 | 42 | 177 | 42 |
+| json | 26 | 31 | 12 | 31 | 634 | 300 | 634 | 300 |
+| digest | 13 | 15 | 9 | 15 | 265 | 17 | 265 | 17 |
+| radix | 9 | 13 | 7 | 13 | 131 | 11 | 131 | 11 |
+| cursor | 10 | 12 | 5 | 12 | 148 | 9 | 148 | 9 |
+| checksum | 5 | 6 | 3 | 6 | 22 | 2 | 22 | 2 |
+| pull | 89 | 93 | 16 | 93 | 604 | 128 | 604 | 128 |
+| ignore | 62 | 64 | 6 | 64 | 553 | 158 | 553 | 158 |
+| merge | 24 | 25 | 7 | 25 | 741 | 28 | 741 | 28 |
+| ascii | 20 | 21 | 9 | 21 | 161 | 18 | 161 | 18 |
+| narrow | 19 | 19 | 8 | 19 | 301 | 2 | 301 | 2 |
+| sizes | 5 | 6 | 2 | 6 | 16 | 0 | 15 | 1 |
+| bulk | 115 | 115 | 0 | 115 | 363 | 143 | 363 | 143 |
+| allchars | 543 | 543 | 0 | 543 | 622 | 49 | 622 | 49 |
+| Total | 1049 | 1093 | 140 | 1093 | 7545 | 1171 | 7544 | 1172 |

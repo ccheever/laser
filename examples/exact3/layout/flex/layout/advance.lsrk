@@ -1,0 +1,101 @@
+// The hot loop begins a line, runs the selected resolution, then
+// collects cross sizes. Either inner loop can pause on a single item.
+fn fx_layout_after(lines, positioned, pending: bool) -> u32:
+	if lines: return FX_PACK
+	if positioned: return FX_POSITIONED
+	if pending: return FX_RESOLVE_POSITIONED
+	return FX_FINISH
+
+fn fx_advance_base(d: Slice[u32], edit q: Slice[u32]) -> void:
+	let a=d[26]
+	var n=as_i32(d[50])
+	if d[49]!=0: n=fx_larger(a: n, b: fx_unit(fx_read_long(d:, at: 66)))
+	q[0]=FX_LINE
+	q[1]=as_u32(n)
+	if a==0 and d[161]==2: n=fx_smaller(a: n, b: fx_item_inner(n: as_i32(d[162]), edge: as_i32(d[8])))
+	q[2]=as_u32(fx_layout_used(m: d, a:, content: n, floor: d[158]!=0))
+
+fn fx_advance_line(d: Slice[u32], edit q: Slice[u32]) -> void:
+	if d[47]==d[49]:
+		let n=fx_unit(fx_read_long(d:, at: 52))
+		q[0]=fx_layout_after(lines: d[49]!=0, positioned: d[156]!=0, pending: d[157]!=0)
+		q[1]=as_u32(fx_layout_used(m: d, a: 1-d[26], content: n, floor: d[158]!=0))
+		return
+	let l=d.tail(64)
+	let main=as_i64(as_i32(d[45]))
+	let total=fx_read_long(d: l, at: 2)
+	let capacity=main-fx_read_long(d: l, at: 4)
+	let shrink=main<total and l[12]!=0
+	q[0]=FX_RESOLVE
+	if shrink: q[0]=FX_MINIMUM
+	q[2]=l[0]
+	q[3]=d[47]
+	q[4]=as_u32(d[159]!=0 and not shrink)
+	q[5]=as_u32(total<main)
+	let _=fx_write_long(edit q:, at: 6, value: capacity)
+	q[8]=l[1]
+	q[9]=1
+
+fn fx_advance_cross(d: Slice[u32], edit q: Slice[u32]) -> void:
+	let l=d.tail(64)
+	let b=1-d[26]
+	if d[48]==l[1]:
+		let first=lu_add(a: as_i32(l[14]), b: as_i32(l[15]))
+		let last=lu_add(a: as_i32(l[16]), b: as_i32(l[17]))
+		let cross=fx_larger(a: as_i32(l[13]), b: fx_larger(a: first, b: last))
+		var sum=fx_read_long(d:, at: 52)+as_i64(cross)
+		if d[47]!=0: sum=sum+as_i64(as_i32(d[29+b]))
+		q[0]=FX_LINE
+		q[1]=as_u32(cross)
+		q[2]=d[47]+1
+		let _=fx_write_long(edit q:, at: 3, value: sum)
+		return
+	let growing=b==1 and d[25]==2 and d[158]!=0
+	let skip=d[160]==LA_FLEX_WRAP_NOWRAP and fx_has(mask: d[23], axis: b) and not growing and l[22]==0
+	if d[163]!=0 and d[164]==2:
+		q[0]=101
+		q[1]=d[26]
+		q[2]=as_u32(lu_add(a: as_i32(d[165]), b: as_i32(d[98+d[123]])))
+		return
+	q[5]=as_u32(d[163]!=0 and d[164]==0)
+	if skip:
+		q[0]=FX_CROSS
+		q[1]=d[48]+1
+		let _=fx_write_long(edit q:, at: 2, value: fx_read_long(d: l, at: 19)+as_i64(as_i32(d[165])))
+	else if d[163]!=0 and d[164]!=0: q[0]=102
+	else: q[0]=103
+
+fn fx_advance_place(d: Slice[u32], edit q: Slice[u32]) -> void:
+	if d[48]==d[65]:
+		q[1]=d[47]+1
+		q[0]=fx_layout_after(lines: q[1]!=d[49], positioned: d[156]!=0, pending: d[157]!=0)
+		if q[0]!=FX_POSITIONED: q[2]=d[48]
+		return
+	if d[141]!=0 and d[163]!=0:
+		if d[164]==2:
+			q[0]=101
+			q[1]=1-d[26]
+			q[2]=as_u32(fx_item_stretch(c: d.tail(33), m: d.tail(90), line: as_i32(d[77])))
+			return
+		q[5]=as_u32(d[164]==0)
+	q[0]=103
+	if d[163]!=0 and q[5]==0: q[0]=102
+
+@export_abi
+fn fx_layout_advance(op: u32, d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc
+	requires d.len>=168 and q.len>=10
+	for j in 0..<10: q[j]=0
+	if op==27:
+		let _=fx_advance_base(d:, edit q:)
+	else if op==28:
+		let _=fx_advance_line(d:, edit q:)
+	else if op==29:
+		let _=fx_advance_cross(d:, edit q:)
+	else if op==30:
+		let _=fx_advance_place(d:, edit q:)
+	else if op==31:
+		q[0]=as_u32(d[62]!=0 and d[166]==d[167] and as_i32(d[45])<lu_sub(a: 2147483647, b: as_i32(d[9])) and d[61]!=0)
+	else if op==32:
+		q[0]=FX_CROSS
+		q[1]=d[64]

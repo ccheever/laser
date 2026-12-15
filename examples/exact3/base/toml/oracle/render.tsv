@@ -3,3 +3,4 @@ table-header	var header=array or e[n+10]==0	var header=array
 literal	if singles==0: return 2	if singles==0: return 1
 time-zone	offset=1440-offset	offset=1441-offset
 root-type	b"unsupported array type"	b"unsupported sequence type"
+last-row	events.len-node<16	events.len-node<=16

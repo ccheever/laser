@@ -28,7 +28,7 @@ impl LayoutJob {
                     let item=self.state.txn.undo.last_mut().unwrap();
                     if Self::wide_order_undo(&self.tree,item) {
                         let ok=txn_k::la_txn_wide_credit(cursor[2],cursor[3]).unwrap();
-                        cursor[2]=0;
+                        cursor[2]=txn_k::la_txn_end_reply(action,cursor[2],ok).unwrap();
                         if !ok {continue;}
                     }
                     let item=self.state.txn.undo.pop().unwrap();
@@ -36,14 +36,16 @@ impl LayoutJob {
                 }
                 5 => { t.dirty.pop().unwrap(); }
                 6 | 8 => {
-                    if action==6 && self.tree.leaves.as_mut().unwrap().retire_saved() {continue;}
-                    cursor[2]=0;
+                    let done=action!=6 || !self.tree.leaves.as_mut().unwrap().retire_saved();
+                    cursor[2]=txn_k::la_txn_end_reply(action,cursor[2],done).unwrap();
+                    if !done {continue;}
                     if self.drain_turn_releases() {self.finish_end(); return true;}
                 }
                 7 => { self.tree.calc.expressions.pop().unwrap(); }
                 9 => {
                     let mut left=cursor[3] as usize;
-                    if !walk.advance(&mut self.tree,&mut left) {cursor[2]=0;}
+                    let done=walk.advance(&mut self.tree,&mut left);
+                    cursor[2]=txn_k::la_txn_end_reply(action,cursor[2],done).unwrap();
                     cursor[3]=left.try_into().unwrap();
                 }
                 _ => unreachable!()

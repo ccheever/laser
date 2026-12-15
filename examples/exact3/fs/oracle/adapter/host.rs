@@ -1,11 +1,35 @@
 use super::*;
 fn argument(bytes: &[u8]) -> Answer<String> {
-    let mut decoded=vec![0;bytes.len()*3];
-    let span=efs_argument(bytes,&mut decoded).unwrap();
-    if span==u64::MAX { return Err(error(9,"argument exceeds output capacity")); }
-    decoded.truncate((span>>32) as usize);
+    let mut decoded = vec![0; bytes.len() * 3];
+    let span = efs_argument(bytes, &mut decoded).unwrap();
+    if span == u64::MAX {
+        return Err(error(9, "argument exceeds output capacity"));
+    }
+    decoded.truncate((span >> 32) as usize);
     decoded.drain(..span as u32 as usize);
     Ok(String::from_utf8(decoded).unwrap())
+}
+// Read the kernel's current spelling only when the operation requests it.
+#[cfg(target_os = "linux")]
+pub(crate) fn file_path(file: &File) -> io::Result<PathBuf> {
+    std::fs::read_link(format!("/proc/self/fd/{}", file.as_raw_fd()))
+}
+#[cfg(target_os = "macos")]
+pub(crate) fn file_path(file: &File) -> io::Result<PathBuf> {
+    use std::os::unix::ffi::OsStrExt;
+    let mut buffer = [0u8; libc::PATH_MAX as usize];
+    // The fd is held and F_GETPATH writes at most PATH_MAX bytes.
+    check(unsafe { libc::fcntl(file.as_raw_fd(), libc::F_GETPATH, buffer.as_mut_ptr()) })?;
+    let end = buffer.iter().position(|&b| b == 0).unwrap_or(buffer.len());
+    Ok(PathBuf::from(std::ffi::OsStr::from_bytes(&buffer[..end])))
+}
+#[cfg(target_os = "linux")]
+pub(crate) fn directory_path(dir: &File) -> io::Result<PathBuf> {
+    Ok(PathBuf::from(format!("/proc/self/fd/{}", dir.as_raw_fd())))
+}
+#[cfg(target_os = "macos")]
+pub(crate) fn directory_path(dir: &File) -> io::Result<PathBuf> {
+    file_path(dir)
 }
 pub(crate) struct Parent(pub File, pub String);
 pub(crate) fn c(s: &str) -> io::Result<CString> {
@@ -35,7 +59,7 @@ pub(crate) fn at(dir: &File, s: &str, flags: i32, mode: u32) -> io::Result<File>
 }
 fn mkdir(dir: &File, s: &str, mode: u32) -> io::Result<()> {
     let name = c(s)?;
-    check(unsafe { libc::mkdirat(dir.as_raw_fd(), name.as_ptr(), mode) })
+    check(unsafe { libc::mkdirat(dir.as_raw_fd(), name.as_ptr(), mode as libc::mode_t) })
 }
 fn directory(dir: &File, part: &str, create: bool, mode: u32) -> io::Result<File> {
     let mut event = efs_directory_step(0, 0, create).unwrap();
@@ -122,8 +146,8 @@ impl Parent {
         }
         at(&self.0, &self.1, libc::O_NONBLOCK, 0)
     }
-    pub(crate) fn entry(&self) -> PathBuf {
-        PathBuf::from(format!("/proc/self/fd/{}", self.0.as_raw_fd())).join(&self.1)
+    pub(crate) fn entry(&self) -> io::Result<PathBuf> {
+        Ok(directory_path(&self.0)?.join(&self.1))
     }
 }
 pub fn read_bounded_file(
@@ -208,10 +232,7 @@ pub fn digest(mut f: File, alg: &str) -> Result<String, String> {
 }
 fn names(source: &Parent, limit: u64) -> Answer<FsResult> {
     let dir = source.open()?;
-    collect_names(
-        std::fs::read_dir(format!("/proc/self/fd/{}", dir.as_raw_fd()))?,
-        limit,
-    )
+    collect_names(std::fs::read_dir(directory_path(&dir)?)?, limit)
 }
 fn collect_names(entries: std::fs::ReadDir, limit: u64) -> Answer<FsResult> {
     let mut data = Vec::new();
@@ -284,7 +305,7 @@ pub(crate) fn execute(
     match efs_leaf_check(op, doc, !source.1.is_empty(), ctx.locks.is_some(), data).unwrap() {
         0 => {}
         1 => {
-            let m = std::fs::symlink_metadata(source.entry());
+            let m = std::fs::symlink_metadata(source.entry()?);
             let k = m.as_ref().map_or(0, kind);
             let e = m
                 .as_ref()
@@ -313,7 +334,7 @@ pub(crate) fn execute(
             ))
         }
     }
-    let arg=argument(if op==15 || op==16 { data } else { b"" })?;
+    let arg = argument(if op == 15 || op == 16 { data } else { b"" })?;
     let failed = |e: io::Error| {
         if doc {
             guest(DocumentError::from(e).kind as u32, path)
@@ -364,7 +385,9 @@ pub(crate) fn execute(
                 if mode == u32::MAX {
                     return Err(error(8, "filesystem: chmod needs a mode"));
                 }
-                check(unsafe { libc::fchmod(file.as_ref().unwrap().as_raw_fd(), mode) })?;
+                check(unsafe {
+                    libc::fchmod(file.as_ref().unwrap().as_raw_fd(), mode as libc::mode_t)
+                })?;
             }
             12 => {
                 let f = at(
@@ -423,12 +446,9 @@ pub(crate) fn execute(
             21 => {
                 if matches!(efs_namespace(path.as_bytes()).unwrap(), 3 | 4) {
                     return Ok(FsResult::Text(
-                        std::fs::read_link(format!(
-                            "/proc/self/fd/{}",
-                            file.as_ref().unwrap().as_raw_fd()
-                        ))?
-                        .to_string_lossy()
-                        .into_owned(),
+                        file_path(file.as_ref().unwrap())?
+                            .to_string_lossy()
+                            .into_owned(),
                     ));
                 }
                 let mut buf = vec![0; path.len()];
@@ -441,12 +461,12 @@ pub(crate) fn execute(
             }
             22 => {
                 source.leaf()?;
-                result = stat(&std::fs::symlink_metadata(source.entry())?, doc, true);
+                result = stat(&std::fs::symlink_metadata(source.entry()?)?, doc, true);
             }
             23 => {
                 source.leaf()?;
                 result = FsResult::Text(
-                    std::fs::read_link(source.entry())?
+                    std::fs::read_link(source.entry()?)?
                         .to_string_lossy()
                         .into_owned(),
                 );
@@ -457,7 +477,7 @@ pub(crate) fn execute(
                 if mode > u32::MAX as u64 {
                     return Err(error(8, "filesystem: access needs a mode"));
                 }
-                if std::fs::symlink_metadata(source.entry())?.is_symlink() {
+                if std::fs::symlink_metadata(source.entry()?)?.is_symlink() {
                     return Err(io::Error::from_raw_os_error(libc::ELOOP).into());
                 }
                 check(unsafe {
@@ -494,10 +514,10 @@ pub(crate) fn execute(
 }
 fn remove(source: &Parent, doc: bool) -> Answer<()> {
     if doc {
-        let m = std::fs::symlink_metadata(source.entry())?;
+        let m = std::fs::symlink_metadata(source.entry()?)?;
         return match efs_remove(kind(&m), true).unwrap() {
-            1 => Ok(std::fs::remove_file(source.entry())?),
-            2 => Ok(std::fs::remove_dir(source.entry())?),
+            1 => Ok(std::fs::remove_file(source.entry()?)?),
+            2 => Ok(std::fs::remove_dir(source.entry()?)?),
             _ => Err(error(9, "cannot remove document")),
         };
     }
@@ -505,7 +525,7 @@ fn remove(source: &Parent, doc: bool) -> Answer<()> {
 }
 fn batch(dir: &File) -> io::Result<Vec<CString>> {
     use std::os::unix::ffi::OsStrExt;
-    std::fs::read_dir(format!("/proc/self/fd/{}", dir.as_raw_fd()))?
+    std::fs::read_dir(directory_path(&dir)?)?
         .take(256)
         .map(|entry| Ok(CString::new(entry?.file_name().as_bytes())?))
         .collect()
@@ -604,8 +624,12 @@ pub fn perform(
         let n = efs_perform_message(op as u32, parent.is_some(), &mut buf).unwrap();
         error(status, std::str::from_utf8(&buf[..n as usize]).unwrap())
     };
-    let text=argument(if matches!(op, FsOp::Digest | FsOp::Symlink) { data } else { b"" })?;
-    let arg=text.as_str();
+    let text = argument(if matches!(op, FsOp::Digest | FsOp::Symlink) {
+        data
+    } else {
+        b""
+    })?;
+    let arg = text.as_str();
     let request = efs_perform(
         op as u32,
         destination.is_some(),

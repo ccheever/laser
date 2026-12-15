@@ -188,8 +188,11 @@ fn pa_entry(s: Slice[u8], row: u32, edit w: Slice[u32], edit state: PaReads, add
 	state.entries+=2
 	return i+1
 
-fn pa_reach(s: Slice[u8], row, n, seen: u32, edit w: Slice[u32]) -> bool:
+fn pa_reach(s: Slice[u8], row, n, seen: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
+	let offset=s.read_u32_le(row)
+	let len=pa_count(s:, t: 17)
+	if offset>len or s.read_u32_le(row+4)>len-offset: return PA_RANGE
 	let c=pa_code(s:, row:)
 	var i=c.offset
 	let end=i+c.len
@@ -199,33 +202,38 @@ fn pa_reach(s: Slice[u8], row, n, seen: u32, edit w: Slice[u32]) -> bool:
 		if next==0: break
 		if s[i]==7:
 			let x=s.read_u32_le(i+1)
-			if x<n and w[seen+x]==0:
+			if x>=n: return PA_RANGE
+			if w[seen+x]==0:
 				w[seen+x]=1
 				changed=true
 		i=next
-	return changed
+	return pa_flag(changed)
 
-fn pa_handlers(s: Slice[u8], edit state: PaReads, edit w: Slice[u32], edit d: Slice[u8]) -> bool:
+fn pa_handlers(s: Slice[u8], edit state: PaReads, edit w: Slice[u32], edit d: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let count=pa_count(s:, t: 20)
 	let params=state.base
 	for h in 0..<count:
-		let r=pa_row(s:, t: 8, i: s.read_u32_le(pa_row(s:, t: 20, i: h)))
+		let handler=s.read_u32_le(pa_row(s:, t: 20, i: h))
+		if handler>=pa_count(s:, t: 8): return PA_RANGE
+		let r=pa_row(s:, t: 8, i: handler)
 		let action=s.read_u32_le(r+4)
+		if action>=pa_count(s:, t: 7): return PA_RANGE
 		let body=pa_row(s:, t: 7, i: action)
 		let slot=pa_entry(s:, row: body, edit w:, edit state:, add: false)
 		if slot==PA_FULL or w[slot]==0: continue
 		let n=s.read_u32_le(r+12)
-		if n>w.len-params: return false
+		if n>w.len-params: return PA_FULL
 		for i in 0..<n:
 			let id=s.read_u32_le(r+8)+i
+			if id>=pa_count(s:, t: 5): return PA_RANGE
 			w[state.args+id]=1
 			let row=pa_row(s:, t: 5, i: id)
 			let v=pa_scan(s:, row:, params: params+n, argc: 0, edit state:, edit w:, edit d:)
-			if v==PA_FULL: return false
+			if v==PA_FULL: return PA_FULL
 			w[params+i]=v
 		let value=pa_scan(s:, row: body, params:, argc: n, edit state:, edit w:, edit d:)
-		if value==PA_FULL: return false
+		if value==PA_FULL: return PA_FULL
 		w[state.actions+action]=1
 	for group in 0..<2:
 		var t: u32=7
@@ -238,7 +246,7 @@ fn pa_handlers(s: Slice[u8], edit state: PaReads, edit w: Slice[u32], edit d: Sl
 			if w[mark+i]==0: continue
 			let slot=pa_entry(s:, row: pa_row(s:, t:, i:), edit w:, edit state:, add: false)
 			if slot!=PA_FULL and w[slot]!=0: w[slot]=w[slot]-1
-	return true
+	return 0
 
 fn pa_canonical(edit d: Slice[u8], pos: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
@@ -260,8 +268,20 @@ fn pa_canonical(edit d: Slice[u8], pos: u32, edit w: Slice[u32]) -> u32:
 @export_abi
 pub fn pa_reads(op: u32, s: Slice[u8], edit d: Slice[u8], edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
+	if op==2: return 0
 	if d.len<24: return PA_FULL
 	for i in 0..<24: d[i]=0
+	let resources=pa_count(s:, t: 4)
+	var present=false
+	for i in 0..<resources:
+		let row=pa_row(s:, t: 4, i:)
+		let id=s.read_u32_le(row)
+		if id>=pa_count(s:, t: 1): return PA_RANGE
+		let name=pa_str(s:, i: id)
+		if not pa_eq(a: s.tail(name.offset).take(name.len), b: PA_VIEWPORT_SOURCE): continue
+		present=true
+		if s.read_u32_le(row+4)>=pa_count(s:, t: 2): return PA_RANGE
+	if not present: return 24
 	let count=pa_count(s:, t: 19)
 	let n=pa_count(s:, t: 6)
 	let seen=count*2
@@ -281,20 +301,23 @@ pub fn pa_reads(op: u32, s: Slice[u8], edit d: Slice[u8], edit w: Slice[u32]) ->
 	let entries=state.entries/2
 	for i in 0..<entries:
 		if w[i*2+1]!=0:
-			let visited=pa_reach(s:, row: w[i*2], n:, seen:, edit w:)
+			if pa_reach(s:, row: w[i*2], n:, seen:, edit w:)==PA_RANGE: return PA_RANGE
 	var changed=true
 	while changed:
 		changed=false
 		for i in 0..<n:
 			if w[seen+i]!=1: continue
 			w[seen+i]=2
-			if pa_reach(s:, row: pa_row(s:, t: 6, i:), n:, seen:, edit w:): changed=true
+			let status=pa_reach(s:, row: pa_row(s:, t: 6, i:), n:, seen:, edit w:)
+			if status==PA_RANGE: return status
+			if status!=0: changed=true
 	for i in 0..<n:
 		if w[seen+i]==0: continue
 		let v=pa_scan(s:, row: pa_row(s:, t: 6, i:), params: base, argc: 0, edit state:, edit w:, edit d:)
 		if v==PA_FULL: return PA_FULL
 		w[returns+i]=v
-	if not pa_handlers(s:, edit state:, edit w:, edit d:): return PA_FULL
+	let refusal=pa_handlers(s:, edit state:, edit w:, edit d:)
+	if refusal!=0: return refusal
 	for i in 0..<entries:
 		if w[i*2+1]==0: continue
 		let v=pa_scan(s:, row: w[i*2], params: base, argc: 0, edit state:, edit w:, edit d:)

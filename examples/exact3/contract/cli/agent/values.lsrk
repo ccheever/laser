@@ -1,0 +1,182 @@
+from "json.lsrk" import base_quote
+from "number.lsrk" import base_digits, base_display
+from "digest.lsrk" import base_sha256
+from "codec.lsrk" import base_hex
+
+// Each materialized JSON value is a preorder table of six-word nodes.
+// Kind, key start/end, string start/end or low/high bits, next sibling.
+// Keys and strings share one byte store. No pointers survive a resize.
+const CLI_SHORT: u32=4294967295
+
+pub fn cli_put(pos: u32, s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if pos>dst.len or s.len>dst.len-pos: return CLI_SHORT
+	for i in 0..<s.len:
+		dst[pos+i]=s[i]
+	return pos+s.len
+
+// used[0] and used[1] are the two publication cursors. The third word
+// latches a short loan, and the caller discards the entire partial tree.
+pub fn cli_value(tag: u32, key, s: Slice[u8], edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let at=used[0]
+	let start=used[1]
+	if used[2]!=0: return CLI_SHORT
+	if at>rows.len or rows.len-at<6 or start>buf.len or key.len>buf.len-start or s.len>buf.len-start-key.len:
+		used[2]=1
+		return CLI_SHORT
+	let mid=cli_put(pos: start, s: key, edit dst: buf)
+	let end=cli_put(pos: mid, s:, edit dst: buf)
+	rows[at]=tag
+	rows[at+1]=start
+	rows[at+2]=mid
+	rows[at+3]=mid
+	rows[at+4]=end
+	rows[at+5]=at+6
+	used[0]=at+6
+	used[1]=end
+	return at
+
+pub fn cli_finish_value(at: u32, used: Slice[u32], edit rows: Slice[u32]) -> bool:
+	if used[2]!=0: return false
+	rows[at+5]=used[0]
+	return true
+
+fn cli_min(a, b: u32) -> u32:
+	if a<b: return a
+	return b
+
+pub fn cli_compare(a, b: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	let n=cli_min(a: a.len, b: b.len)
+	for i in 0..<n:
+		if a[i]<b[i]: return -1
+		if a[i]>b[i]: return 1
+	if a.len<b.len: return -1
+	if a.len>b.len: return 1
+	return 0
+
+fn cli_by_key(rows: Slice[u32], buf: Slice[u8], a, b: u32) -> bool:
+	facets no_gc, fuel
+	let x=buf.tail(rows[a+1]).take(rows[a+2]-rows[a+1])
+	let y=buf.tail(rows[b+1]).take(rows[b+2]-rows[b+1])
+	return cli_compare(a: x, b: y)<=0
+
+// Stable sort of the current object's child indices. The other
+// objects retain their pending siblings below this frame.
+fn cli_sort_keys(rows: Slice[u32], buf: Slice[u8], edit order: Slice[u32], edit tmp: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var width: u32=1
+	while width<order.len:
+		var low: u32=0
+		while low<order.len:
+			let mid=cli_min(a: low+width, b: order.len)
+			let high=cli_min(a: mid+width, b: order.len)
+			var left=low
+			var right=mid
+			for i in low..<high:
+				if right==high or (left<mid and cli_by_key(rows:, buf:, a: order[left], b: order[right])):
+					tmp[i]=order[left]
+					left+=1
+				else:
+					tmp[i]=order[right]
+					right+=1
+			low=high
+		for i in 0..<order.len:
+			order[i]=tmp[i]
+		width=width*2
+	return true
+
+fn cli_atom(tag, a, b: u32, buf: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if tag==6: return base_quote(s: buf.tail(a).take(b-a), edit dst:)
+	let bits=as_u64(a) | (as_u64(b)<<32)
+	if tag==3 or tag==4: return base_digits(bits:, is_signed: tag==4, edit dst:)
+	if tag==5: return base_display(bits:, single: false, json: true, edit dst:)
+	if dst.len<4: return -1
+	if tag==0: return as_i64(cli_put(pos: 0, s: b"null", edit dst:))
+	if tag==2: return as_i64(cli_put(pos: 0, s: b"true", edit dst:))
+	if tag!=1: return -2
+	if dst.len<5: return -1
+	return as_i64(cli_put(pos: 0, s: b"false", edit dst:))
+
+// Canonicalize a materialized value. Face digest excludes only the
+// outer object's digest. Input records have the serde Value invariant
+// of one child per key. A frame retains parent, order start, next, end.
+@export_abi
+pub fn cli_canonical(skip_digest: bool, rows: Slice[u32], buf: Slice[u8], edit stack: Slice[u32], edit order: Slice[u32], edit tmp: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if rows.len<6 or rows.len%6!=0 or rows[5]!=rows.len: return -2
+	let nodes=rows.len/6
+	if stack.len/4<nodes or order.len<nodes or tmp.len<nodes: return -1
+	var at: u32=0
+	var depth: u32=0
+	var top: u32=0
+	var pos: u32=0
+	var visit=true
+	while true:
+		if visit:
+			let tag=rows[at]
+			if tag<7:
+				let n=cli_atom(tag:, a: rows[at+3], b: rows[at+4], buf:, edit dst: dst.tail_mut(pos))
+				if n<0: return n
+				pos+=as_u32(n)
+			else:
+				if tag>8: return -2
+				if pos==dst.len: return -1
+				dst[pos]=91
+				if tag==8: dst[pos]=123
+				pos+=1
+				let first=top
+				var child=at+6
+				let stop=rows[at+5]
+				while child<stop:
+					let next=rows[child+5]
+					if next<=child or next>stop or next%6!=0: return -2
+					let a=rows[child+1]
+					let b=rows[child+2]
+					if not (skip_digest and at==0 and tag==8 and b-a==6 and buf.eq_at(a,b"digest")):
+						order[top]=child
+						top+=1
+					child=next
+				if tag==8 and top-first>1:
+					let sorted=cli_sort_keys(rows:, buf:, edit order: order.tail_mut(first).take_mut(top-first), edit tmp:)
+				stack[depth]=at
+				stack[depth+1]=first
+				stack[depth+2]=first
+				stack[depth+3]=top
+				depth+=4
+			visit=false
+		if depth==0: return as_i64(pos)
+		let frame=depth-4
+		let obj=rows[stack[frame]]==8
+		let i=stack[frame+2]
+		if pos==dst.len: return -1
+		if i==stack[frame+3]:
+			dst[pos]=93
+			if obj: dst[pos]=125
+			pos+=1
+			top=stack[frame+1]
+			depth=frame
+			continue
+		if i!=stack[frame+1]:
+			dst[pos]=44
+			pos+=1
+		at=order[i]
+		stack[frame+2]=i+1
+		if obj:
+			let key=buf.tail(rows[at+1]).take(rows[at+2]-rows[at+1])
+			let k=base_quote(s: key, edit dst: dst.tail_mut(pos))
+			if k<0: return k
+			pos+=as_u32(k)
+			if pos==dst.len: return -1
+			dst[pos]=58
+			pos+=1
+		visit=true
+	return -2
+
+pub fn cli_sha_hex(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var hash: FixedArray[u8, 32]=fixed_new()
+	let n=base_sha256(s:, edit dst: hash.as_mut_slice())
+	return base_hex(s: hash.as_slice(), edit dst:)

@@ -1,0 +1,110 @@
+// The graph owns a fragment and the placements in its out-of-flow span.
+// Observe compares values in placement order, never backing offsets.
+// Supply one 17-word slot per placement. Each slot starts with the
+// node, point, writing and two optional payloads with fixed offsets.
+const LA_SESSION_FLOW: u32=17
+
+fn la_session_style(style: LaBoxStyle, edit dst: Slice[u64]) -> bool:
+	if dst.len<4: return false
+	dst[0]=la_graph_pair(hi: style.leaf_sizing.tag, lo: style.display)
+	dst[1]=as_u64(style.overflow.first)
+	dst[2]=as_u64(style.overflow.second)
+	dst[3]=as_u64(style.writing.mode)
+	return true
+
+fn la_session_raw(unit: i32) -> u64:
+	return as_u64(as_u32(unit))
+
+fn la_session_store_flow(o: LaOutOfFlow, edit flows: Slice[u64], index: u32) -> bool:
+	if index>=flows.len/LA_SESSION_FLOW: return false
+	let at=index*LA_SESSION_FLOW
+	flows[at]=la_graph_node(o.node)
+	flows[at+1]=la_session_raw(o.static_position.x)
+	flows[at+2]=la_session_raw(o.static_position.y)
+	flows[at+3]=as_u64(o.static_writing.mode)
+	flows[at+4]=as_u64(o.static_writing.direction)
+	flows[at+5]=la_graph_bit(o.has_static_rect)
+	if o.has_static_rect:
+		let r=o.static_rect
+		flows[at+6]=la_session_raw(r.size.width)
+		flows[at+7]=la_session_raw(r.size.height)
+		flows[at+8]=as_u64(r.align.first)
+		flows[at+9]=as_u64(r.align.second)
+	flows[at+10]=la_graph_bit(o.has_containing_block)
+	if o.has_containing_block:
+		let c=o.containing_block
+		let b=c.padding_box
+		flows[at+11]=la_session_raw(b.x)
+		flows[at+12]=la_session_raw(b.y)
+		flows[at+13]=la_session_raw(b.width)
+		flows[at+14]=la_session_raw(b.height)
+		flows[at+15]=as_u64(c.writing.mode)
+		flows[at+16]=as_u64(c.writing.direction)
+	return true
+
+fn la_session_present(v: LaOptionalId) -> u64:
+	if not v.present: return 0
+	return la_graph_optional(v)
+
+fn la_session_edges(edit dst: Slice[u64], p: LaLayoutSides) -> void:
+	dst[0]=la_session_raw(p.top)
+	dst[1]=la_session_raw(p.right)
+	dst[2]=la_session_raw(p.bottom)
+	dst[3]=la_session_raw(p.left)
+
+fn la_session_header(f: LaFragment, edit dst: Slice[u64]) -> void:
+	dst[0]=as_u64(f.index)
+	dst[1]=la_session_raw(f.size.width)
+	dst[2]=la_session_raw(f.size.height)
+	dst[3]=la_session_raw(f.overflow.x)
+	dst[4]=la_session_raw(f.overflow.y)
+	dst[5]=la_session_raw(f.overflow.width)
+	dst[6]=la_session_raw(f.overflow.height)
+	dst[7]=la_graph_option(f.baselines.first)
+	dst[8]=la_graph_option(f.baselines.last)
+	let _=la_session_edges(edit dst: dst.tail_mut(9), p: f.padding)
+	let _=la_session_edges(edit dst: dst.tail_mut(13), p: f.border)
+	dst[17]=la_graph_option(f.bfc_block_offset)
+	dst[18]=la_graph_bit(f.self_collapsing)
+	dst[19]=la_session_raw(f.end_margin_strut.positive)
+	dst[20]=la_session_raw(f.end_margin_strut.negative)
+	dst[21]=la_session_present(f.exclusions_out)
+	dst[22]=la_session_present(f.break_token)
+	dst[23]=as_u64(f.proof)
+	dst[24]=la_graph_bit(f.provisional.present)
+	dst[25]=0
+	if f.provisional.present: dst[25]=f.provisional.value
+
+// Return zero for a missing fragment or invalid span. Otherwise return
+// the exact size in words. A short output is untouched and can be retried.
+fn la_session_summary(slots: Slice[u32], rows, flows: Slice[u64], id: u32, edit dst: Slice[u64]) -> u64:
+	facets fuel
+	if slots.len<4 or rows.len/LA_GRAPH_WORDS<slots[3]: return 0
+	if not la_fragment_arena_contains(slots:, id:): return 0
+	let f=la_fragment_arena_get(slots:, rows:, id:)
+	let span=f.out_of_flow
+	let n=span.count
+	let capacity=flows.len/LA_SESSION_FLOW
+	if n!=0 and (span.start>capacity or n>capacity-span.start): return 0
+	var words: u64=26
+	for i in 0..<n:
+		let at=(span.start+i)*LA_SESSION_FLOW
+		words=words+7
+		if flows[at+5]!=0: words=words+4
+		if flows[at+10]!=0: words=words+6
+	if words>as_u64(dst.len): return words
+	let _=la_session_header(f:, edit dst:)
+	var pos: u32=26
+	for i in 0..<n:
+		let at=(span.start+i)*LA_SESSION_FLOW
+		var end: u32=6
+		if flows[at+5]!=0: end=10
+		for j in 0..<end:
+			dst[pos]=flows[at+j]
+			pos=pos+1
+		var length: u32=1
+		if flows[at+10]!=0: length=7
+		for j in 0..<length:
+			dst[pos]=flows[at+10+j]
+			pos=pos+1
+	return words
