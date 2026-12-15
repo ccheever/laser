@@ -69,3 +69,16 @@ pub fn cli_cx_advance_design_text(edit design: Slice[u32], key, text: u32) -> bo
 	if not cli_cx_has_design_overlay(design:, key:) or text==CLI_SESSION_NONE: return false
 	design[1]=text
 	return true
+
+// A cache-less compilation yields directly to the parser. The uncached
+// data path still rejects malformed UTF-8 before publishing any text.
+const CLI_CX_UNCACHED: u32=4294967292
+
+pub fn cli_cx_try_parse_cached(cx: CliCompileCx, edit stats: Slice[u64], edit table: Slice[u64], path: u32, src: Slice[u8]) -> u32:
+	if cx.cache==CLI_SESSION_NONE: return CLI_CX_UNCACHED
+	return cli_parse_unit(edit stats:, edit table:, path:, src:)
+
+pub fn cli_cx_intern_cached_data_bytes(cx: CliCompileCx, edit stats: Slice[u64], edit table: Slice[u64], path: u32, src: Slice[u8]) -> u32:
+	if cx.cache!=CLI_SESSION_NONE: return cli_intern_data_bytes(edit stats:, edit table:, path:, src:)
+	if base_validate(src)!=as_u64(src.len): return CLI_CACHE_INVALID
+	return CLI_CX_UNCACHED

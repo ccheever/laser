@@ -95,5 +95,14 @@ pub fn test_cli_retention_nested() -> bool:
 	let result=cli_retention_finish(state:, retention: 4, candidates: 5, rows: 6, left: 7)
 	if result.retention!=4 or result.candidates!=5 or result.kept!=12 or result.reused!=1 or result.stale!=1 or result.rows!=6 or result.paths!=8 or result.left!=7: return false
 	state=cli_retention_new(offered: n, stop: 1, capture: 0, paths: 0)
-	let _=cli_retention_refused_fresh(edit state:)
+	if not cli_retention_refused_fresh(edit state:): return false
 	return state.stale==1
+
+pub fn test_cli_session_invalid_new_key() -> bool:
+	var entries: FixedArray[u32, 4]=fixed_new()
+	let n=CLI_SESSION_NONE
+	if cli_compile_session_set_contract_overlay(edit entries: entries.as_mut_slice(), count: 0, raw: n, key: 2, text: 3)!=n: return false
+	if cli_compile_session_set_contract_overlay(edit entries: entries.as_mut_slice(), count: 0, raw: 1, key: n, text: 3)!=n: return false
+	if cli_compile_session_set_contract_overlay(edit entries: entries.as_mut_slice(), count: 0, raw: 1, key: 2, text: n)!=n: return false
+	if cli_compile_session_set_contract_overlay(edit entries: entries.as_mut_slice(), count: 0, raw: 1, key: 1, text: 3)!=1: return false
+	return entries[0]==1 and entries[1]==3 and entries[2]==0 and entries[3]==0

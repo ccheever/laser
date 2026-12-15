@@ -86,7 +86,7 @@ def reference():
     deps=[]
     for parent in sorted({p.parent for p in files}):
         deps+=['-L','dependency='+str(parent)]
-    for name in ['contract']:
+    for name in ['contract','sha2']:
         lib=next(p for p in files if re.match('lib'+name+r'(-\w+)?\.rlib$',p.name))
         deps+=['--extern',name+'='+str(lib)]
     (work/'deps.args').write_text('\n'.join(deps)+'\n')
@@ -125,7 +125,7 @@ def check():
         fixtures.extract(rust/'contract/cli',work)
         tests=vectors('observe')+vectors('session')
     tests=(root/'oracle/state.lsrk').read_text()+tests
-    for module in ('limits','cache_limits'):
+    for module in ('limits','cache_limits','callbacks'):
         tests+=(root/'oracle'/(module+'.lsrk')).read_text()
     tests+=(root/'oracle/private.lsrk').read_text()
     replay=work/'replay.lsrk'
@@ -139,6 +139,7 @@ def check():
         ('lookup','if error==1:', 'if error==2:'),
         ('overlay','entries[b*2+1]=text','entries[b*2+1]=key'),
         ('reuse','parses and mapped_equal','parses or mapped_equal'),
+        ('stale','req.generation!=reply.generation','req.generation==reply.generation'),
         ('cache','table[old+5]<=table[2]', 'table[old+5]<table[2]'),
     ]
     for name,before,after in mutations:
@@ -146,6 +147,12 @@ def check():
         (work/'mutant.lsrk').write_text(src.replace(before,after)+tests)
         run(2,'reject_'+name,[laser,'test','mutant.lsrk'],reject=True)
 
+    if modes!=['--k-only']:
+        compile_rs('generated','-L','.','-lstatic=session')
+        summary=run(2,'generated',['./generated'])
+        good,bad=map(int,re.search(r'per entry (\d+) accepted (\d+) refused',summary).groups())
+        assert good+bad==1000000
+        report['rungs']['2'][-1].update(entries=3,accepted_per_entry=good,refused_per_entry=bad)
     if not modes:
         run(3,'integrated',[root/'oracle/adapter/test.sh'],root)
 

@@ -53,3 +53,24 @@ optimization. The join keeps the shared schema unchanged. Base snapshot
 006 supplies digest and text validation unchanged. Rust callbacks own
 contract-syntax, exact-forma, contract-types and contract-lower data until
 their document IDs and equality operations are available in the driver.
+
+## Callback and byte boundaries
+
+[observed] The session now issues identity-checked requests for back
+edges in PLAN v1. A refused graph base is already a graph. Requiring
+a tail callback on that path would change the result. Sequence
+exhaustion is an explicit overflow. The state tests exercise refusal,
+cancellation, stale replies and nested contexts. The Rust adapter
+currently runs those compiler calls synchronously in Rust.
+
+[observed] Each of three K cache entry points agreed with Rust SHA-256
+and UTF-8 on 505718 valid and 494282 invalid inputs in the first seeded
+run. The generator checks digest bytes and whether insertion was
+permitted. Parser correctness depends on other groups and is outside
+that comparison. The reserve and publish split made cancellation
+testable without any host callback in the K test.
+
+[inferred] No language change proposed. Existing scalar and slice loans
+cover these state transitions. Directly importing the shared record types
+removed duplicate layouts. The graph still needs pinned payloads, which
+a copied record alone cannot provide.

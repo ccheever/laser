@@ -9,22 +9,22 @@
         "command": "$LASER verify session.lsrk --lean",
         "exit": 0,
         "name": "verify",
-        "approved": 86,
-        "residual": 103
+        "approved": 132,
+        "residual": 108
       },
       {
         "command": "$LASER build session.lsrk --lean --release --emit-abi abi --static-lib libsession.a",
         "exit": 0,
         "name": "build",
-        "approved": 290,
-        "residual": 162
+        "approved": 336,
+        "residual": 167
       },
       {
-        "command": "$LASER build replay.lsrk --lean --release --target=wasm32 --wasm-export laser_test_cli_observe_0 --wasm-export laser_test_cli_observe_1 --wasm-export laser_test_cli_observe_2 --wasm-export laser_test_cli_observe_3 --wasm-export laser_test_cli_observe_4 --wasm-export laser_test_cli_observe_5 --wasm-export laser_test_cli_observe_6 --wasm-export laser_test_cli_observe_7 --wasm-export laser_test_cli_observe_8 --wasm-export laser_test_cli_observe_9 --wasm-export laser_test_cli_observe_10 --wasm-export laser_test_cli_observe_11 --wasm-export laser_test_cli_observe_12 --wasm-export laser_test_cli_observe_13 --wasm-export laser_test_cli_observe_14 --wasm-export laser_test_cli_observe_15 --wasm-export laser_test_cli_observe_16 --wasm-export laser_test_cli_overlay_oracle --wasm-export laser_test_cli_retention_oracle --wasm-export laser_test_cli_cache_oracle --wasm-export laser_test_cli_session_keys --wasm-export laser_test_cli_session_context --wasm-export laser_test_cli_session_short_loan --wasm-export laser_test_cli_session_design_replay --wasm-export laser_test_cli_retention_nested --wasm-export laser_test_cli_session_spill --wasm-export laser_test_cli_session_cache_refusal --wasm-export laser_test_cli_observation_limits -o replay.wasm",
+        "command": "$LASER build replay.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=524288 --wasm-export laser_test_cli_observe_0 --wasm-export laser_test_cli_observe_1 --wasm-export laser_test_cli_observe_2 --wasm-export laser_test_cli_observe_3 --wasm-export laser_test_cli_observe_4 --wasm-export laser_test_cli_observe_5 --wasm-export laser_test_cli_observe_6 --wasm-export laser_test_cli_observe_7 --wasm-export laser_test_cli_observe_8 --wasm-export laser_test_cli_observe_9 --wasm-export laser_test_cli_observe_10 --wasm-export laser_test_cli_observe_11 --wasm-export laser_test_cli_observe_12 --wasm-export laser_test_cli_observe_13 --wasm-export laser_test_cli_observe_14 --wasm-export laser_test_cli_observe_15 --wasm-export laser_test_cli_observe_16 --wasm-export laser_test_cli_overlay_oracle --wasm-export laser_test_cli_retention_oracle --wasm-export laser_test_cli_cache_oracle --wasm-export laser_test_cli_session_keys --wasm-export laser_test_cli_session_context --wasm-export laser_test_cli_session_short_loan --wasm-export laser_test_cli_session_design_replay --wasm-export laser_test_cli_retention_nested --wasm-export laser_test_cli_session_spill --wasm-export laser_test_cli_session_cache_refusal --wasm-export laser_test_cli_cache_boundary_widths --wasm-export laser_test_cli_cache_production_size --wasm-export laser_test_cli_session_graph_completion --wasm-export laser_test_cli_session_overlay_callback --wasm-export laser_test_cli_session_cache_optional --wasm-export laser_test_cli_session_operation_flags --wasm-export laser_test_cli_observation_limits -o replay.wasm",
         "exit": 0,
         "name": "wasm_build",
-        "approved": 808,
-        "residual": 168
+        "approved": 964,
+        "residual": 173
       }
     ],
     "2": [
@@ -57,54 +57,75 @@
         "command": "$LASER test $WORK/replay.lsrk",
         "exit": 0,
         "name": "replay",
-        "passed": 28,
-        "total": 28
+        "passed": 34,
+        "total": 34
       },
       {
-        "command": "node $SESSION/oracle/wasm.js replay.wasm test_cli_observe_0 test_cli_observe_1 test_cli_observe_2 test_cli_observe_3 test_cli_observe_4 test_cli_observe_5 test_cli_observe_6 test_cli_observe_7 test_cli_observe_8 test_cli_observe_9 test_cli_observe_10 test_cli_observe_11 test_cli_observe_12 test_cli_observe_13 test_cli_observe_14 test_cli_observe_15 test_cli_observe_16 test_cli_overlay_oracle test_cli_retention_oracle test_cli_cache_oracle test_cli_session_keys test_cli_session_context test_cli_session_short_loan test_cli_session_design_replay test_cli_retention_nested test_cli_session_spill test_cli_session_cache_refusal test_cli_observation_limits",
+        "command": "node $SESSION/oracle/wasm.js replay.wasm test_cli_observe_0 test_cli_observe_1 test_cli_observe_2 test_cli_observe_3 test_cli_observe_4 test_cli_observe_5 test_cli_observe_6 test_cli_observe_7 test_cli_observe_8 test_cli_observe_9 test_cli_observe_10 test_cli_observe_11 test_cli_observe_12 test_cli_observe_13 test_cli_observe_14 test_cli_observe_15 test_cli_observe_16 test_cli_overlay_oracle test_cli_retention_oracle test_cli_cache_oracle test_cli_session_keys test_cli_session_context test_cli_session_short_loan test_cli_session_design_replay test_cli_retention_nested test_cli_session_spill test_cli_session_cache_refusal test_cli_cache_boundary_widths test_cli_cache_production_size test_cli_session_graph_completion test_cli_session_overlay_callback test_cli_session_cache_optional test_cli_session_operation_flags test_cli_observation_limits",
         "exit": 0,
         "name": "wasm",
-        "passed": 28
+        "passed": 34
       },
       {
         "command": "$LASER test mutant.lsrk",
         "exit": 1,
         "name": "reject_sort",
-        "passed": 14,
-        "total": 28,
+        "passed": 20,
+        "total": 34,
         "refused": true
       },
       {
         "command": "$LASER test mutant.lsrk",
         "exit": 1,
         "name": "reject_lookup",
-        "passed": 27,
-        "total": 28,
+        "passed": 33,
+        "total": 34,
         "refused": true
       },
       {
         "command": "$LASER test mutant.lsrk",
         "exit": 1,
         "name": "reject_overlay",
-        "passed": 26,
-        "total": 28,
+        "passed": 31,
+        "total": 34,
         "refused": true
       },
       {
         "command": "$LASER test mutant.lsrk",
         "exit": 1,
         "name": "reject_reuse",
-        "passed": 26,
-        "total": 28,
+        "passed": 32,
+        "total": 34,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "name": "reject_stale",
+        "passed": 32,
+        "total": 34,
         "refused": true
       },
       {
         "command": "$LASER test mutant.lsrk",
         "exit": 1,
         "name": "reject_cache",
-        "passed": 27,
-        "total": 28,
+        "passed": 32,
+        "total": 34,
         "refused": true
+      },
+      {
+        "command": "rustc --edition=2024 -O -C panic=abort $SESSION/oracle/generated.rs @deps.args -o generated -L . -lstatic=session",
+        "exit": 0,
+        "name": "rustc_generated"
+      },
+      {
+        "command": "./generated",
+        "exit": 0,
+        "name": "generated",
+        "entries": 3,
+        "accepted_per_entry": 505718,
+        "refused_per_entry": 494282
       }
     ],
     "3": []

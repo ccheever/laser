@@ -2,7 +2,7 @@
 set -eu
 if [[ -f "${LANE_ROOT:-}/lane-env.sh" ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 cd "$(dirname "$0")/.."
-export TMPDIR="$CARGO_TARGET_DIR/session-mutations"
+export TMPDIR="$CARGO_TARGET_DIR/session-mutations-${1:?}"
 staged="$TMPDIR/input"
 mkdir -p "$staged/oracle"
 cp ./*.lsrk order ../shared.lsrk vendor/base/*.lsrk "$staged/"

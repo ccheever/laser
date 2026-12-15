@@ -93,3 +93,19 @@ pub fn cli_compile_session_contract_overlay(entries: Slice[u32], count, raw, key
 @export_abi
 pub fn cli_compile_session_design_overlay(design: Slice[u32], key: u32) -> u32:
 	return cli_cx_design_text(design:, key:)
+
+pub fn cli_compile_session_parse_design(edit stats: Slice[u64], edit table: Slice[u64], src: Slice[u8]) -> u32:
+	return cli_session_cache_parse_design(edit stats:, edit table:, src:)
+
+pub fn cli_compile_session_cache_stats(stats: Slice[u64]) -> CliCacheStats:
+	requires stats.len==7
+	return cli_session_cache_stats(stats)
+
+pub fn cli_compile_session_reset_cache_stats(edit stats: Slice[u64]) -> bool:
+	return cli_session_cache_reset_stats(edit stats:)
+
+pub fn cli_compile_session_clear_cache(edit files: Slice[u64], edit designs: Slice[u64], edit data: Slice[u64]) -> bool:
+	if files.len<9 or designs.len<9 or data.len<9: return false
+	let _=cli_session_cache_clear(edit table: files)
+	let _=cli_session_cache_clear(edit table: designs)
+	return cli_session_cache_clear(edit table: data)

@@ -7,7 +7,7 @@ from pathlib import Path
 def commands(path, js):
     tests=re.findall(r'pub fn (test_cli_\w+)\(',path.read_text())
     args=[x for t in tests for x in ['--wasm-export','laser_'+t]]
-    build=[os.environ['LASER'],'build',path.name,'--lean','--release','--target=wasm32',*args,'-o','replay.wasm']
+    build=[os.environ['LASER'],'build',path.name,'--lean','--release','--target=wasm32','--wasm-ld-arg','-zstack-size=524288',*args,'-o','replay.wasm']
     return build,['node',js,'replay.wasm',*tests]
 
 

@@ -1,0 +1,70 @@
+// Exercise the three byte boundaries independently of parser completions.
+include!(concat!(env!("TMPDIR"), "/abi/session.rs"));
+use sha2::{Digest, Sha256};
+fn main() {
+    let mut state = 173_u32;
+    let mut stats = [0u64; 7];
+    let mut table = vec![0u64; 9 + 12 * 1024];
+    let mut input = [0; 129];
+    let mut good = 0;
+    let mut bad = 0;
+    for i in 0..1_000_000 {
+        let len = if i < 256 { 1 } else { i % 130 };
+        for b in &mut input[..len] {
+            state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+            *b = (state >> 24) as u8;
+            if i % 2 == 0 {
+                *b &= 127
+            }
+        }
+        if i < 256 {
+            input[0] = i as u8;
+        }
+        if i % 13 == 1 && len >= 6 {
+            input[..6].copy_from_slice("é🦀".as_bytes());
+        }
+        let src = &input[..len];
+        let valid = std::str::from_utf8(src).is_ok();
+        if valid {
+            good += 1
+        } else {
+            bad += 1
+        }
+        let digest = Sha256::digest(src);
+        for kind in 0..3 {
+            assert!(ffi::cli_session_cache_clear(&mut table).unwrap());
+            let action = match kind {
+                0 => ffi::cli_parse_unit(&mut stats, &mut table, 7, src),
+                1 => ffi::cli_session_cache_parse_design(&mut stats, &mut table, src),
+                _ => ffi::cli_intern_data_bytes(&mut stats, &mut table, 7, src),
+            }
+            .unwrap();
+            assert_eq!(
+                action,
+                if valid { u32::MAX } else { u32::MAX - 1 },
+                "{kind} {i} {src:?}"
+            );
+            assert_eq!(table[4], if kind == 1 { 0 } else { 7 });
+            for (j, word) in digest.chunks_exact(8).enumerate() {
+                assert_eq!(
+                    table[j + 5],
+                    u64::from_be_bytes(word.try_into().unwrap()),
+                    "{kind} {i} {src:?}"
+                );
+            }
+            if valid {
+                assert_eq!(
+                    ffi::cli_session_cache_complete(&mut stats, &mut table, true).unwrap(),
+                    0
+                );
+            }
+            assert_eq!(table[0], u64::from(valid));
+            assert_eq!(table[3], 0);
+        }
+    }
+    for i in 0..3 {
+        assert_eq!(stats[i * 2 + 1], good + bad);
+    }
+    assert_eq!(stats[6], 3 * good);
+    println!("per entry {good} accepted {bad} refused");
+}
