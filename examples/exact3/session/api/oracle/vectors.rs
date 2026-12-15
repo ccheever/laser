@@ -1,6 +1,28 @@
 use exact_session_api::*;
 use std::io::{Cursor, ErrorKind};
 fn main() {
+    let deep = format!("{}0{}", "[".repeat(500), "]".repeat(500));
+    wire::<OpenVerdict>(
+        119,
+        41,
+        &format!(r#"{{"text":"a","result":0,"findings":[],"extra":{deep}}}"#),
+    );
+    wire::<OpenVerdict>(
+        120,
+        41,
+        &format!(r#"{{"text":"a","\u0072esult":{deep},"findings":[]}}"#),
+    );
+    wire::<OpenVerdict>(
+        121,
+        41,
+        &format!(r#"{{"text":"a","result":0,"findings":[],"extra":[{deep},]}}"#),
+    );
+    wire::<Request>(
+        122,
+        10,
+        &format!(r#"{{"ignored":{deep},"seq":1,"op":"url"}}"#),
+    );
+    wire::<Request>(123, 10, r#"{"seq":1,"op":"url","x":"\ud800"}"#);
     audit_cases();
     more();
     records();
