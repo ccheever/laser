@@ -35,12 +35,14 @@ def native():
     if let Some(reason)=first_persisted_input(plan,&persisted){return Proof::Refused(reason);}
 """+s(598,611)+"""
     if let Some(reason)=pending_request(plan,runner){return Proof::Refused(reason);}
-"""+s(623,652)+'''
+    let mut owners=vec![0u8;plan.nodes.len()];
+    let mut targets=Vec::<String>::new();
+"""+s(624,652)+'''
         for handler in row.handlers.iter().map(|h|plan.handler(h)) {
             let navigate=handler.event==EventKind::Navigate;
             let nav=!navigate && crate::snapshot::navigation(plan,site,node.props.str(PropId::Href).is_some());
             match k::web_pages_handler(navigate,nav).unwrap(){
-                1=>{owners.insert(site.0);},
+                1=>{owners[site.0 as usize]=1;},
                 2=>return Proof::Refused(Reason::Handler{location:node_location(site,map,app),
                     action:authored_name(plan.str(plan.action(handler.action).name))}),
                 0=>(),_=>unreachable!(),
@@ -48,23 +50,10 @@ def native():
         }
         if let Some(raw)=node.props.str(PropId::Href){
             let end=k::web_pages_cold(raw.as_bytes()).unwrap();
-            if end>0 {targets.insert(raw[..end as usize].to_string());}
+            if end>0 {targets.push(raw[..end as usize].to_string());}
         }
     }
-'''+s(674,700)+s(708,731)+'''
-            let failed=eval_run(&steps,plan,&mut probe).is_err();
-            let changed:Vec<_>=initial_slots.iter().enumerate().map(|(i,v)|u8::from(probe.slots.get(i)!=Some(v))).collect();
-            let router=plan.router.map_or(u32::MAX,|id|id.0);
-            let r=k::web_pages_probe(failed,probe.sent,probe.commanded,&changed,router).unwrap();
-            let target=target.clone();
-            return Proof::Refused(match r {
-                0=>continue,
-                -1=>Reason::LinkFailed{target},
-                -2=>Reason::LinkEffect{target,effect:LinkEffect::Request},
-                -3=>Reason::LinkEffect{target,effect:LinkEffect::Command},
-                id=>Reason::LinkSlotWrite{target,slot:authored_name(plan.str(plan.slots[id as usize-1].name))},
-            });
-'''+s(758,762)
+'''+s(674,700)+"{"+part('probe')+"}\n}\n"
     return types+part('native_route')+'\n'+s(174,193)+s(227,259)+visible+s(472,537)+prove+s(825)
 
 def install(run):

@@ -6,6 +6,9 @@ seeds = r"""
 frontier frontier if~at<count if~at<=count
 prepend insert_order existing.len>2 existing.len>3
 status_map status_keys flags[i]!=1 flags[i]==1
+navigate probe_schedule target==count target!=count
+destinations shells if~fixed: if~not~fixed:
+winners shells b:~ids[i+1])==0 b:~ids[i+1])!=0
 field dispatch id==title id!=title
 enabled boundaries nodes[i]==head nodes[i]!=head
 patch_end boundaries not~fragment fragment

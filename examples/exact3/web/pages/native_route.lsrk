@@ -230,3 +230,86 @@ pub fn web_pages_written(seeds, edges, timers, reads: Slice[u32], flags: Slice[u
 				marks[base+id]=1
 				again=true
 	return true
+
+// Navigation is a sequence of lowerings and probes. Each owner must be
+// lowered even when there are no hrefs. Cursor payloads are indexes into
+// the caller's immutable node table and K's ordered target permutation.
+sum WebPagesVisit:
+	Lower
+	Evaluate
+	Finished
+
+record WebPagesRequest:
+	kind: WebPagesVisit
+	owner_id: u32
+	target_id: u32
+
+fn web_pages_next_visit(owners: Slice[u8], start: u32) -> WebPagesRequest:
+	facets fuel
+	for i in start..<owners.len:
+		if owners[i]!=0: return WebPagesRequest(kind: WebPagesVisit.Lower, owner_id: i, target_id: 0)
+	return WebPagesRequest(kind: WebPagesVisit.Finished, owner_id: owners.len, target_id: 0)
+
+@export_abi
+pub fn web_pages_navigate(owners: Slice[u8], count, completed, owner_id, target_id: u32, edit cursor: Slice[u32]) -> i32:
+	facets fuel
+	if cursor.len!=3 or completed!=cursor[0] or owner_id!=cursor[1] or target_id!=cursor[2]: return -3
+	if completed>2: return -3
+	var start: u32=0
+	var target: u32=0
+	if completed!=0:
+		if owner_id>=owners.len or owners[owner_id]==0: return -3
+		if completed==2:
+			if target_id>=count: return -3
+			target=target_id+1
+		start=owner_id+1
+	else:
+		if owner_id!=0 or target_id!=0: return -3
+	var request=WebPagesRequest(kind: WebPagesVisit.Evaluate, owner_id:, target_id: target)
+	if completed==0 or target==count: request=web_pages_next_visit(owners:, start:)
+	cursor[1]=request.owner_id
+	cursor[2]=request.target_id
+	match request.kind:
+		WebPagesVisit.Lower:
+			cursor[0]=1
+			return 1
+		WebPagesVisit.Evaluate:
+			cursor[0]=2
+			return 2
+		WebPagesVisit.Finished:
+			cursor[0]=3
+			return 0
+
+// Shell names are paired with their originating file. Zero selects the
+// original document. The other handles are one-based shell indexes.
+@export_abi
+pub fn web_pages_destinations(file: Slice[u8], fixed: bool, sources: Slice[u8], ends: Slice[u32], edit ids: Slice[u32]) -> i64:
+	facets fuel
+	if not web_pages_utf8(file) or not web_pages_table(s: sources, offsets: ends): return -2
+	var n: u32=0
+	if fixed:
+		if ids.len==0: return -1
+		ids[0]=0
+		n=1
+	for i in 0..<ends.len-1:
+		let r=web_pages_span(offsets: ends, i:)
+		if web_pages_eq(a: file, b: sources.tail(r.start).take(r.count)):
+			if n>=ids.len: return -1
+			ids[n]=i+1
+			n+=1
+	return as_i64(n)
+
+// Mirrors BTreeMap::insert for the accumulated (filename, reason) pairs.
+// The last assignment wins, with output in filename order.
+@export_abi
+pub fn web_pages_winners(bytes: Slice[u8], ends: Slice[u32], edit ids, edit scratch: Slice[u32]) -> i64:
+	facets fuel
+	if not web_pages_table(s: bytes, offsets: ends): return -2
+	if not web_pages_sort(s: bytes, offsets: ends, edit ids:, edit tmp: scratch): return -1
+	let count=ends.len-1
+	var n: u32=0
+	for i in 0..<count:
+		if i+1<count and web_pages_compare(s: bytes, offsets: ends, a: ids[i], b: ids[i+1])==0: continue
+		ids[n]=ids[i]
+		n+=1
+	return as_i64(n)

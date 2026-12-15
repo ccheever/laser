@@ -270,7 +270,8 @@ pub(crate) fn settle_reasons(
     tab_scripted: &BTreeSet<String>,
     literal: bool,
 ) -> BTreeMap<String, Reason> {
-    let mut reasons = BTreeMap::new();
+    let mut assignments = Vec::new();
+    let (sources, ends) = crate::pages_bridge::pack(split.shells.iter().map(|p| p.0.as_str()));
     for record in records {
         let tab = tab_scripted.contains(&record.file);
         let fixed = k::web_pages_split(
@@ -282,17 +283,11 @@ pub(crate) fn settle_reasons(
             literal,
         )
         .unwrap();
-        let mut targets = vec![];
-        if fixed {
-            targets.push(record.file.clone());
-        }
-        targets.extend(
-            split
-                .shells
-                .iter()
-                .filter(|p| p.0 == record.file)
-                .map(|p| p.1.clone()),
-        );
+        let mut targets = vec![0; split.shells.len() + 1];
+        let n =
+            k::web_pages_destinations(record.file.as_bytes(), fixed, &sources, &ends, &mut targets)
+                .unwrap();
+        targets.truncate(usize::try_from(n).unwrap());
         let mut proof = record.proof;
         let skip = match record.skip_why {
             Some("route draws") => 1,
@@ -336,11 +331,23 @@ pub(crate) fn settle_reasons(
         };
         if let Some(reason) = why {
             for target in targets {
-                reasons.insert(target, reason.clone());
+                let name = if target == 0 {
+                    &record.file
+                } else {
+                    &split.shells[target as usize - 1].1
+                };
+                assignments.push((name.clone(), reason.clone()));
             }
         }
     }
-    reasons
+    let (bytes, ends) = crate::pages_bridge::pack(assignments.iter().map(|p| p.0.as_str()));
+    let mut ids = vec![0; assignments.len()];
+    let mut scratch = ids.clone();
+    let n = k::web_pages_winners(&bytes, &ends, &mut ids, &mut scratch).unwrap();
+    ids[..usize::try_from(n).unwrap()]
+        .iter()
+        .map(|&i| assignments[i as usize].clone())
+        .collect()
 }
 
 fn first_persisted_input(plan: &Plan, persisted: &BTreeSet<u32>) -> Option<Reason> {
