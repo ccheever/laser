@@ -202,14 +202,15 @@ impl Arrival {
     }
     #[cfg(debug_assertions)]
     pub fn seed(&mut self, seed: ReadSeed) {
-        self.change(self.s[4] as _, seed as u32 + 1)
+        let staging = if seed == ReadSeed::WrittenWhole { 1 } else { 2 };
+        self.change(self.s[4] as _, seed as u32 + 1, staging)
     }
     pub fn bound(&mut self, bytes: u32) {
-        self.change(bytes, self.s[8] as _)
+        self.change(bytes, self.s[8] as _, 0)
     }
-    fn change(&mut self, bound: u32, seed: u32) {
+    fn change(&mut self, bound: u32, seed: u32, staging: u32) {
         self.staging
-            .resize(k::ga_bound(&mut self.s, bound, seed).unwrap() as _, 0)
+            .resize(k::ga_bound(&mut self.s, bound, seed, staging).unwrap() as _, 0)
     }
     fn waiting(&self) -> impl Iterator<Item = [u64; 2]> + '_ {
         let mut cursor = 0;

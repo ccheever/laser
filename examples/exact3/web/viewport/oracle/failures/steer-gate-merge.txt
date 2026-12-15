@@ -1,0 +1,77 @@
+caps — budgets declared in rules/RULES.md
+
+  rules/RULES.md: 522 words
+  blocking checks: 1 (caps)
+  product-latency row: filled
+  working set: 15 of 15
+  foundation: 4 of 10
+  source files: 11721 scanned, 73 skipped as generated, 264 skipped as vendored
+  skills: 16, largest 954 words of 1100
+
+All budgets within cap. 7 categories inspected.
+caps exit 0
+ok    missing rules file fails
+ok    unparseable budget fails closed
+ok    over the word cap fails
+ok    too many blocking checks fails
+ok    unfilled product-latency row fails
+ok    oversize source file fails
+ok    generated file is exempt
+ok    a marker matching every file is caught
+ok    an over-full working set fails
+ok    an over-full foundation fails
+ok    a large corpus with a small working set passes
+ok    a baseline tolerates pre-existing oversize files
+ok    a baseline still catches the file that exceeds it
+ok    llp/reviews are not counted as design docs
+ok    vendored source is not held to the line cap
+ok    an oversize skill fails
+ok    a skill within cap passes
+ok    an oversize Codex skill fails
+ok    an oversize Claude skill fails
+ok    oversize Laser source fails
+ok    a missing skill budget fails closed
+ok    a clean repository passes
+
+22/22 passed
+caps tests exit 0
+Issue format passed.
+issues exit 0
+ERROR crates/laser-verify/src/domain_ops.rs:141: broken ref: no anchor #store-priority in llp/0043.002-proof-slot-priority.rfc.md
+ERROR crates/laser-verify/src/stride.rs:45: broken ref: LLP 0043.015.003 not found under llp/
+ERROR crates/laser-verify/src/witness_ctrl.rs:156: broken ref: LLP 0043.015.001 not found under llp/
+ERROR crates/laser-verify/src/witness_expr.rs:222: broken ref: LLP 0043.015.002 not found under llp/
+ERROR crates/laser-pilot/src/lib.rs:98: broken ref: LLP 0043.014 not found under llp/
+ERROR crates/laser-emit-c/src/emit_stmt.rs:14: broken ref: LLP 0044.008 not found under llp/
+ERROR crates/laser-emit-c/src/owner.rs:27: broken ref: LLP 0043.015.004 not found under llp/
+ERROR crates/laser-emit-c/src/owner.rs:161: broken ref: LLP 0043.013 not found under llp/
+ERROR crates/laser-emit-c/src/owner.rs:231: broken ref: LLP 0044.008 not found under llp/
+ERROR crates/laser-emit-c/src/owner.rs:337: broken ref: LLP 0044.008 not found under llp/
+ERROR crates/laser-emit-c/src/owner.rs:797: broken ref: LLP 0044.008 not found under llp/
+ERROR crates/laser-emit-c/src/wasm.rs:255: broken ref: LLP 0043.015.000 not found under llp/
+ERROR crates/laser-emit-c/src/wasm_mul.c.in:1: broken ref: LLP 0043.015.000 not found under llp/
+ERROR crates/laser-emit-c/src/owner_tests/construction.rs:1: broken ref: LLP 0044.008 not found under llp/
+ERROR crates/laser-emit-c/src/owner_tests/fixed.rs:1: broken ref: LLP 0043.013 not found under llp/
+ERROR crates/laser-emit-c/src/owner_tests/fixed.rs:187: broken ref: LLP 0043.015.004 not found under llp/
+ERROR crates/laser-cli/tests/outcomes/fields.rs:1: broken ref: LLP 0043.014 not found under llp/
+ERROR crates/laser-cli/tests/outcomes/loans.rs:262: broken ref: no anchor #array-values-in-argument-order in llp/0041-before-parallel-ports.research.md
+ERROR crates/laser-cli/tests/outcomes/loans.rs:360: broken ref: LLP 0043.013 not found under llp/
+ERROR crates/laser-cli/tests/outcomes/loops.rs:493: broken ref: no anchor #store-priority in llp/0043.002-proof-slot-priority.rfc.md
+ERROR crates/laser-cli/tests/outcomes/operators.rs:300: broken ref: no anchor #storage-read-indices in llp/0041-before-parallel-ports.research.md
+ERROR crates/laser-cli/tests/outcomes/replay.rs:50: broken ref: LLP 0043.015.001 not found under llp/
+ERROR crates/laser-cli/tests/outcomes/replay.rs:72: broken ref: LLP 0043.015.002 not found under llp/
+ERROR crates/laser-cli/tests/outcomes/replay.rs:100: broken ref: LLP 0043.015.003 not found under llp/
+ERROR crates/laser-cli/tests/outcomes/targets.rs:158: broken ref: LLP 0043.015.000 not found under llp/
+ERROR crates/laser-cli/tests/outcomes/wasm_storage.rs:142: broken ref: no anchor #stack-observation in llp/0041.006-wasm-container-storage.rfc.md
+ERROR crates/laser-syntax/src/compact/expressions.rs:55: broken ref: LLP 0043.013 not found under llp/
+ERROR crates/laser-ir/src/elaborate_calls.rs:11: broken ref: no anchor #storage-read-indices in llp/0041-before-parallel-ports.research.md
+ERROR crates/laser-ir/src/field_reads.rs:155: broken ref: LLP 0043.014 not found under llp/
+ERROR crates/laser-ir/src/fixed_fields.rs:1: broken ref: LLP 0043.014 not found under llp/
+ERROR crates/laser-ir/src/fixed_fields.rs:9: broken ref: LLP 0043.014 not found under llp/
+ERROR crates/laser-ir/src/fixed_fields.rs:127: broken ref: LLP 0043.014 not found under llp/
+ERROR crates/laser-ir/src/fixed_fields.rs:187: broken ref: LLP 0043.014 not found under llp/
+ERROR crates/laser-ir/src/ir.rs:287: broken ref: LLP 0043.014 not found under llp/
+ERROR crates/laser-ir/src/ir.rs:667: broken ref: LLP 0043.014 not found under llp/
+ERROR crates/laser-ir/src/loop_writes.rs:12: broken ref: no anchor #array-values-in-argument-order in llp/0041-before-parallel-ports.research.md
+ref-check: FAIL — 299 LLP docs, 2081 refs in 46787 files, 36 errors, 0 unchecked
+references exit 1

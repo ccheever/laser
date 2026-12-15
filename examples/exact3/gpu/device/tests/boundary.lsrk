@@ -73,3 +73,14 @@ pub fn test_gd_surface_full() -> bool:
 	if not gd_init(edit w: big.as_mut_slice(), generation: 1, caps: 0): return false
 	if not gd_surface(edit w: big.as_mut_slice(), id: 7, attach: true): return false
 	return gd_attached(w: big.as_slice(), id: 7) and big[0]==mark+2
+
+// Codes outside the refusal table have no text.
+pub fn test_gd_reason_unknown() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 512]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if not gd_init(edit w: w.as_mut_slice(), generation: 1, caps: 0): return false
+	if gd_reason(w: w.as_slice(), edit dst: dst.as_mut_slice(), code: 0)!=0: return false
+	if gd_reason(w: w.as_slice(), edit dst: dst.as_mut_slice(), code: 113)!=0: return false
+	if gd_reason(w: w.as_slice(), edit dst: dst.as_mut_slice(), code: 999)!=0: return false
+	return gd_reason(w: w.as_slice(), edit dst: dst.as_mut_slice(), code: 111)>0

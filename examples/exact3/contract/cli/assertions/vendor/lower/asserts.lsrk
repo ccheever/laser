@@ -1,0 +1,82 @@
+from "types.lsrk" import ClAssertItem
+from "types.lsrk" import ClRoutePagesItem
+
+// Fields are (route ordinal, name start, name length, external-call bit).
+// Only the first pages attribute on a row participates, even if external.
+@export_abi
+pub fn cl_compile_route_pages_plan(text: Slice[u8], fields: Slice[u32], edit selected: Slice[u32]) -> u32:
+  facets fuel
+  if fields.len%4!=0: return CL_NONE
+  let n=fields.len/4
+  var count: u32=0
+  var last=CL_NONE
+  for i in 0..<n:
+    let at=i*4
+    let route=fields[at]
+    let off=fields[at+1]
+    let len=fields[at+2]
+    if route==CL_NONE or fields[at+3]>1 or off>text.len or len>text.len-off: return CL_NONE
+    if i!=0 and route<fields[at-4]: return CL_NONE
+    let name=text.tail(off).take(len)
+    if not cl_text(name): return CL_NONE
+    if route==last or not cl_same(a: name, b: b"pages"): continue
+    last=route
+    if fields[at+3]==0:
+      if count>=selected.len: return CL_NONE
+      selected[count]=i
+      count+=1
+  return count
+
+// Each row has a left expression and an optional right expression. Route
+// requests use the same protocol with no right side. The caller holds the
+// successful code and error objects by ID until this temporary plan ends.
+// Cursor: row, phase, retained lhs, accepted count, error count.
+// Replies are 0 initial, 1 successful Code, 2 error. Return high word
+// 1 lhs, 2 rhs, 3 bake then finish, 4 finish, 5 discard, 6 absent,
+// 7 malformed reply or insufficient scratch. Low word is the row ordinal.
+@export_abi
+pub fn cl_compile_assert_plan(has_rhs: Slice[u32], edit cursor: Slice[u32], edit items: Slice[u32], edit errors: Slice[u32], reply, value: u32, locale, format_ready: bool) -> u64:
+  if cursor.len!=5: return 0x7ffffffff
+  var i=cursor[0]
+  let phase=cursor[1]
+  if i>has_rhs.len or phase>2 or cursor[3]>i or cursor[4]!=i-cursor[3]: return 0x7ffffffff
+  if phase==0:
+    if reply!=0 or i!=0: return 0x7ffffffff
+    if has_rhs.len==0: return 0x6ffffffff
+  else:
+    if i==has_rhs.len or value==CL_NONE or (reply!=1 and reply!=2): return 0x7ffffffff
+    if reply==2:
+      if cursor[4]>=errors.len: return 0x7ffffffff
+      errors[cursor[4]]=value
+      cursor[4]=cursor[4]+1
+    else if phase==1 and has_rhs[i]!=0:
+      cursor[1]=2
+      cursor[2]=value
+      return 0x200000000|as_u64(i)
+    else:
+      if cursor[3]>=items.len/3: return 0x7ffffffff
+      var lhs=value
+      var rhs=CL_NONE
+      if phase==2:
+        if cursor[2]==CL_NONE or has_rhs[i]==0: return 0x7ffffffff
+        lhs=cursor[2]
+        rhs=value
+      let item=ClAssertItem(span: i, lhs:, rhs:)
+      let offset=cursor[3]*3
+      items[offset]=item.span
+      items[offset+1]=item.lhs
+      items[offset+2]=item.rhs
+      cursor[3]=cursor[3]+1
+    i+=1
+    cursor[0]=i
+  cursor[2]=CL_NONE
+  if i<has_rhs.len:
+    cursor[1]=1
+    return 0x100000000|as_u64(i)
+  cursor[1]=3
+  if cursor[4]!=0: return 0x5ffffffff
+  if locale or format_ready: return 0x300000000
+  return 0x400000000
+
+fn cl_expressions_route_item(route_name, pattern, span, code: u32) -> ClRoutePagesItem:
+  return ClRoutePagesItem(route_name:, pattern:, span:, code:)
