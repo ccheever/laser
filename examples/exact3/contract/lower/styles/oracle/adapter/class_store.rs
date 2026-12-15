@@ -33,7 +33,7 @@ impl Classes {
         self.rows[id as usize - 1] = (kept, omitted);
     }
 
-    fn read(&self, name: &str, omitted: bool) -> Option<usize> {
+    pub(crate) fn read(&self, name: &str, omitted: bool) -> Option<usize> {
         let id = cl_ffi::cl_styles_class_read(name.as_bytes(), omitted, &self.index, &self.arena).unwrap();
         crate::tags::record("class_read");
         match id {
@@ -45,6 +45,10 @@ impl Classes {
 
     pub(crate) fn get(&self, name: &str) -> Option<&Vec<Attr>> {
         self.read(name, false).map(|id| &self.rows[id].0)
+    }
+
+    pub(crate) fn values(&self) -> impl Iterator<Item = &Vec<Attr>> {
+        self.rows.iter().map(|(kept, _)| kept)
     }
 
     pub(crate) fn has_omissions(&self) -> bool {

@@ -1036,3 +1036,12 @@ after the locale adapter had installed a packed Literal. The parent
 now asks cl_media_literal for that name and checks the packed result
 against the values response. A separate probe covers all eleven known
 names and an unknown name. Neither group's files changed.
+
+## Selection and the class registry
+
+The sites projection previously looked up the ordinal of a name in
+Rust map order. In the combined adapter K returns the stable handle
+from cl_styles_class_read. The projection iterates the borrowed rows
+in the same handle order. Inserting a name before another name in
+UTF-8 order leaves the earlier handle valid. A dry installation reached
+259 distinct binding references, all present in the joined source.

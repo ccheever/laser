@@ -36,6 +36,18 @@ install(lower)
 sys.path.insert(0,str(adapter.parents[1]/'styles/oracle/adapter'))
 from install_styles import install_styles
 install_styles(lower,constant('tables','TAGS_DATA'))
+runpy.run_path(str(adapter.parents[1]/'sites/oracle/adapter/run.py'))['install'](lower)
+# A class ID and its associated rows must use the same order. Sites'
+# standalone caller uses BTreeMap order. Here the index is K's stable
+# row handle, converted to zero-based for the selection projection.
+selection=lower/'selection.rs'
+text=selection.read_text()
+old="styles: &BTreeMap<String, Vec<Attr>>"
+assert text.count(old)==1 and "styles.values().enumerate()" in text
+text=text.replace(old,"styles: &crate::lower_index_k::Classes")
+find="styles.keys().position(|k| k == name)"
+assert text.count(find)==1
+selection.write_text(text.replace(find,"styles.read(name, false)"))
 # Each installer has a private Python namespace.
 for group in ('locales','values'):
     path=adapter.parents[1]/group/'oracle/adapter/install.py'
@@ -140,8 +152,9 @@ def suite(name, args, *, binary=None):
     print("K calls",markers,flush=True)
     print("Values calls",values_calls,flush=True)
     if name in ("dependent","integrated"):
-        if "cl_declare_shapes" not in bindings_called:
-            sys.exit(f"{name} did not declare shapes")
+        entries={"cl_declare_shapes","cl_capture_sites_is_mapped","cl_selection_program"}
+        if missing:=entries.difference(bindings_called):
+            sys.exit(f"{name} did not reach shape and site calls {sorted(missing)}")
         expected_locales={"frames","live_time","media","strings"}
         expected_locales.add("formats" if name=="integrated" else "intersect")
         if missing:=expected_locales.difference(locale_modules):

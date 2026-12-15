@@ -638,3 +638,12 @@ The parent now uses media::literal from locales for the actual value
 and checks its encoding against the values reply. Payloads zero through
 five are the low tags. Six denotes the second word list, with high
 word one and low word zero. Keep the two word lists distinct.
+
+### sites and styles
+
+The combined adapter now lends the sites projection the kept class
+rows in stable handle order. It reads class IDs from the same K index
+and converts those one-based handles to the zero-based ordinals used by
+cl_selection_record. The standalone sites BTreeMap projection stays
+unchanged. Keep this identity when replacing the borrowed row vectors
+with ranges in the job. See styles/README.md for the two views.
