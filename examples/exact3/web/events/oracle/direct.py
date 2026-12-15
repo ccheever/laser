@@ -1,0 +1,54 @@
+"""Compare the complete adapters and the original implementations in one process."""
+import json, os, re, shutil
+from pathlib import Path
+
+def direct(root,work,run):
+    tree=work/'dual'
+    if not tree.exists():
+        shutil.copytree(root,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    src=tree/'web/src'
+    original=root/'web/src'
+    for name in ('press_rows','press_haptic','shortcuts','tooltip'):
+        assert (src/(name+'.rs')).read_bytes()==(original/(name+'.rs')).read_bytes()
+    faults={
+      'press_rows':{'press_rows':'PressRows{manifest:String::new(),sources:Default::default(),aliases:false,single:false}'},
+      'press_haptic':{'install':'String::new()','marker':'None','publish':'()'},
+      'shortcuts':{'read':'Ok(None)','publish':'()'},
+      'tooltip':{'from_manifest':'Ok(Self([0;8]))','publish':'()'}}
+    def put(path,text):
+        if not path.exists() or path.read_text()!=text:path.write_text(text)
+    for module,entries in faults.items():
+        code=Path('oracle/adapter',module+'.rs').read_text()
+        if module=='tooltip':code+='\n'+Path('oracle/adapter/value.rs').read_text()
+        if module=='shortcuts':code=code.replace('crate::tooltip::decode','super::tooltip::decode')
+        for name,answer in entries.items():
+            start=code.index('{',code.index('fn '+name+'('))+1
+            code=code[:start]+'\n if super::skipped("'+module+'.'+name+'") {return '+answer+';}\n'+code[start:]
+        put(src/('event_'+module+'.rs'),code)
+    put(src/'event_direct.rs',Path('oracle/direct.rs').read_text())
+    put(src/'lib.rs',(original/'lib.rs').read_text()+'\n#[cfg(test)] mod event_direct;\n')
+    os.environ['EVENT_LIB_DIR']=str(work)
+    os.environ.pop('EVENT_BYPASS',None)
+    # Use a distinct Cargo build-script target so a previous stock
+    # publisher cannot supply its link search paths.
+    put(tree/'web/Cargo.toml',(root/'web/Cargo.toml').read_text().replace('[package]','[package]\nbuild = "direct_build.rs"'))
+    put(tree/'web/direct_build.rs',(root/'web/build.rs').read_text().replace('fn main() {','''fn main() {
+    println!("cargo:rustc-link-search={}", env!("EVENT_LIB_DIR"));
+    println!("cargo:rerun-if-changed={}/libevent_bindings.rlib",env!("EVENT_LIB_DIR"));'''))
+    result=run('cargo','test','--offline','--locked','-p','exact-static-web','--lib','--no-run','--jobs','1',
+               '--message-format=json-render-diagnostics',cwd=tree)
+    binary,=[item['executable'] for item in map(json.loads,result.splitlines())
+             if item.get('executable') and item['target']['name']=='exact_static_web']
+    normal=[binary,'--exact','event_direct::adapters','--nocapture']
+    assert '1 passed' in run(*normal,cwd=tree)
+    rejected=[]
+    for module,entries in faults.items():
+        for name in entries:
+            entry=module+'.'+name
+            output=run('env','EVENT_BYPASS='+entry,*normal,cwd=tree,fail=True)
+            assert '1 failed' in output,entry
+            rejected.append(entry)
+    result=run(binary,'--exact','event_direct::routes','--nocapture',cwd=tree)
+    count=int(re.search('routes compared (\\d+)',result)[1])
+    assert count>=1000000
+    return dict(routes=count,rejected=rejected)

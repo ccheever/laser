@@ -10,7 +10,7 @@ mode = sys.argv[1] if len(sys.argv)>1 else 'check'
 if mode=='proof':
     work=work/'proof'
     work.mkdir(exist_ok=True)
-if mode not in ('prepare','test','proof','bench','harvest','check','quick','linked','integration','report','mutations','differential','controls','census'):
+if mode not in ('prepare','test','proof','bench','harvest','check','quick','linked','integration','report','mutations','differential','controls','census','direct','repro'):
     sys.exit('unknown check '+mode)
 
 def fingerprint():
@@ -131,6 +131,15 @@ def stage():
 def check():
     report['rustc']=run('rustc','--version').strip()
     root=P(env['RUST_TREE']) if 'RUST_TREE' in env else None
+    if mode=='repro':
+        from repro import examples
+        report['rung2']['provider_examples']=examples(work,stage(),run)
+        return
+    if mode=='direct':
+        from direct import direct
+        assert (work/'webevents.lsrk').read_text()==stage()
+        report['rung2']['direct']=direct(root,work,run)
+        return
     if mode in ('quick','integration','linked'):
         if mode=='linked': assert (work/'webevents.lsrk').read_text()==stage()
         from integrate import integration
@@ -141,14 +150,18 @@ def check():
         return compare_runs(work,root,report,clean)
     if mode in ('report','differential'):
         parts=['proof','harvest','census']
-        if mode=='report':parts.append('integration')
+        if mode=='report':parts=['integration']+parts+['direct','repro']
         for name in parts:
             part=json.loads(P(name+'.json').read_text())
             for key in ('host','rust_pin','compiler_pin','source_sha256','rustc'): assert part[key]==report[key],key
-            report['commands']+=part['commands']
+            assert 'error' not in part,(name,part.get('error'))
+            report['commands']+=[cmd for cmd in part['commands'] if cmd not in report['commands']]
             for key in ('rung1','rung2','rung3'):report[key].update(part[key])
             for key in ('controls','calls'):
                 if key in part:report[key]=part[key]
+        if mode=='report':
+            assert report['rung3'] and report['rung2']['direct']['rejected']
+            assert report['rung2']['provider_examples']['trace']
         return conclude()
     if mode=='harvest':
         harvest()
@@ -215,11 +228,15 @@ def check():
     from generated import generated
     report['rung2']['generated']=generated(root,work,run)
     if mode=='check':
-        run('oracle/audit.sh')
         from integrate import integration
+        # One mutation build at a time alongside the two-job Cargo run.
+        # The mutation copy lives in its own directory.
+        report['commands'].append('oracle/audit.sh')
+        audit=subprocess.Popen(['oracle/audit.sh'],stdout=(work/'audit.log').open('w'),stderr=subprocess.STDOUT)
         try:
             integration(work,root,run,report,clean,mode)
         finally:
+            if audit.wait():raise RuntimeError(clean((work/'audit.log').read_text()[-2000:]))
             conclude()
 
 def conclude():
@@ -239,6 +256,6 @@ except Exception as e:
     report['error']=clean(str(e) or repr(e))
     raise
 finally:
-    if mode in ('proof','harvest','report','check','differential','census'):
-        out=mode if mode in ('proof','harvest','census') else 'evidence'
+    if mode in ('proof','harvest','report','check','differential','census','direct','repro'):
+        out=mode if mode in ('proof','harvest','census','direct','repro') else 'evidence'
         P(out+'.json').write_text(json.dumps(report,indent=2)+'\n')
