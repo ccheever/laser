@@ -39,7 +39,7 @@ type Apply=[u32;6];''')
     # Keep only public records and const function-pointer constructors.
     units=s[s.index("pub type MetricLink"):s.index("fn declaration_bit(")]
     reader=s[s.index("pub struct Reader<"):s.index("impl<'a> Reader<'a>")]
-    s=s[:s.index("fn background(out:")].replace("use alloc::collections::{BTreeMap, BTreeMap as HashMap};","").replace("use exact_core::table_work::TableWork;","")
+    s=s[:s.index("impl PartialEq for PaintOp")].replace("use alloc::collections::{BTreeMap, BTreeMap as HashMap};","").replace("use exact_core::table_work::TableWork;","")
     path.write_text(s+adapter("scalar")+units+reader+adapter("rows"))
     path=src/"baked.rs"
     path.write_text(path.read_text().split("/// A plan without")[0].replace("{BTreeMap, BTreeSet}", "BTreeSet")+adapter("baked"))

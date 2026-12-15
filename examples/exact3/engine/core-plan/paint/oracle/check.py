@@ -38,6 +38,13 @@ def run(rung,*cmd,cwd=work,refuse=False,**info):
     tests=re.search(r'(\d+)/(\d+) passed',r.stdout)
     if tests:
         rec.update(passed=int(tests[1]),tests=int(tests[2]))
+    if not refuse and not r.returncode:
+        if args[:2]==[laser,"test"] and (not tests or not rec["passed"] or rec["passed"]!=rec["tests"]):
+            raise ValueError("empty or incomplete test report "+label)
+        if args[0]=="node" and not (rec["passed"]==rec["count"]>0):
+            raise ValueError("empty or incomplete wasm run")
+        if args[:2]==[laser,"verify"] and (not lean or not int(lean[2])):
+            raise ValueError("missing Lean report")
     if refuse:
         rec["refused"]=bool(r.returncode and tests and int(tests[1])<int(tests[2]))
     if (not refuse and r.returncode) or (refuse and not rec["refused"]):
@@ -65,11 +72,14 @@ def harness(record=False):
     elif data!=vectors:
         raise ValueError("the pinned vectors changed")
     else:
+        from bypass import probe
+        probe(root,work,rust,log,paths,flags,vectors,run,report["rungs"]["2"])
         os.environ["PAINT_ABI"]=str(work/"abi")
         run(2,"rustc","--edition=2021","-O","-Adead_code",*flags,root/"oracle/generate.rs",
             "-L","abi","-lstatic=cppaint","-o","generate")
-        cases,invalid=map(int,run(2,"./generate",seed="0x5eed1234").split())
-        report["rungs"]["2"][-1].update(cases=cases,invalid_utf8=invalid)
+        cases,invalid,scalars=map(int,run(2,"./generate",seed="0x5eed1234").split())
+        report["rungs"]["2"][-1].update(cases=cases,invalid_utf8=invalid,unicode_scalars=scalars)
+        if cases<1_000_000 or scalars<1_000_000: raise ValueError("short generation")
 
 
 def bench(flags):
@@ -80,8 +90,14 @@ def bench(flags):
     for i in range(10):
         pair={}
         for arm in (["rust","k"] if i%2==0 else ["k","rust"]):
-            ns,checksum=map(int,run(2,"time","-o","rss","-f","%M","./bench",arm).split())
-            pair[arm]=dict(ns=ns,peak_kib=int((work/"rss").read_text()),checksum=checksum)
+            if sys.platform=="darwin":
+                text=run(2,"/usr/bin/time","-l","./bench",arm)
+                ns,checksum=map(int,text.splitlines()[0].split())
+                peak=int(re.search(r"(\d+)\s+maximum resident set size",text)[1])//1024
+            else:
+                ns,checksum=map(int,run(2,"time","-o","rss","-f","%M","./bench",arm).split())
+                peak=int((work/"rss").read_text())
+            pair[arm]=dict(ns=ns,peak_kib=peak,checksum=checksum)
         assert pair["k"]["checksum"]==pair["rust"]["checksum"]
         if i:
             samples.append(pair)
@@ -93,7 +109,7 @@ def suite(focus=None):
     lines=[]
     for row in vectors.splitlines():
         kind,*a=row.split("\t")
-        groups={"paint":("op","symbol"),"baked":("clear","table","mounted"),"rows":("prepare",),
+        groups={"paint":("op","symbol","indexed"),"baked":("clear","table","mounted"),"rows":("prepare",),
                 "motion":("press","shadow","anim"),"paint_field":("field",)}
         if focus and kind not in groups[focus]: continue
         if kind=="prepare":
@@ -109,6 +125,9 @@ def suite(focus=None):
         elif kind=="table":
             decl,scalar,string,clear,answer=a
             lines.append(f"cp_baked_needs_table(declaration: {decl}, scalar: {scalar}, string: {string}, clear: {clear})=={answer}")
+        elif kind=="indexed":
+            i,j,index,equal=a
+            lines.append(f"cp_paint_check_indexed(i: {i}, j: {j}, index: {index}, equal: {equal})")
         elif kind=="op":
             args=", ".join(f"{key}: {value}" for key,value in zip("code a b sub field tag x y mask".split(),a,strict=True))
             lines.append(f"cp_paint_check_op({args})")
@@ -139,7 +158,13 @@ def suite(focus=None):
         body+="\treturn true\n"
     return body
 
-edits={"warning":("48+n%10","47+n%10"),
+edits={"full_index":("op[7]=as_u32(side>>32)","op[7]=0"),
+       "eq":("i!=5 and a[i]!=b[i]","a[i]!=b[i]"),
+       "baked_cursor":("if dynamic: return 7","if dynamic: return 5"),
+       "property":("kind==4 and rows[at+3]!=15","kind==4 and rows[at+3]==15"),
+       "dispatch":("if not mounted: return 0","if mounted: return 0"),
+       "link_request":("if metric and column: return 3","if metric and column: return 2"),
+       "warning":("48+n%10","47+n%10"),
        "slot_epoch":("windows[at+1]!=as_u32(slot>>32)","windows[at+1]==as_u32(slot>>32)"),
        "fallback":("clears and declaration==1","clears and declaration==0"),
        "registration":("registry[at+3]=binding","registry[at+3]=0"),
@@ -186,6 +211,8 @@ def linked(source):
     run(2,laser,"test","linked.lsrk")
 
 def check(focus=focus):
+    if mode not in ("all","linked","integrate","replay","bench","probe","differential"):
+        raise ValueError(mode)
     base=Path("vendor/base/004/text.lsrk").read_text()
     # The same whole provider functions are selected by the lead join.
     provider=base[:base.index("// Case data")]+base[base.index("pub fn base_whitespace("):]

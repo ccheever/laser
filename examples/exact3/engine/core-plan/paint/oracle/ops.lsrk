@@ -77,3 +77,31 @@ pub fn test_cp_paint_role_slots() -> bool:
 	op[1]=2
 	op[5]=0
 	return cp_paint_apply(op: op.as_slice(), width: 0, height: 0, font: 0, edit update: change.as_mut_slice())==1
+
+@export_abi
+pub fn test_cp_paint_full_side() -> bool:
+	var a: FixedArray[u32,8]=fixed_new()
+	var b: FixedArray[u32,8]=fixed_new()
+	if cp_paint_indexed(code: 3, a: 1, b: 2, field: 0, side: 3, edit op: a.as_mut_slice())!=0: return false
+	if a[0]!=799 or a[6]!=3 or a[7]!=0: return false
+	if cp_paint_indexed(code: 3, a: 1, b: 2, field: 0, side: 4, edit op: a.as_mut_slice())!=0: return false
+	if a[0]!=1055 or a[6]!=4: return false
+	if cp_paint_indexed(code: 3, a: 1, b: 2, field: 0, side: 4294967300, edit op: b.as_mut_slice())!=0: return false
+	if b[7]!=1 or cp_paint_op_equal(a: a.as_slice(), b: b.as_slice()): return false
+	b[7]=0
+	b[5]=42
+	if not cp_paint_op_equal(a: a.as_slice(), b: b.as_slice()): return false
+	b[2]=0
+	if cp_paint_op_equal(a: a.as_slice(), b: b.as_slice()): return false
+	if cp_paint_indexed(code: 7, a: 128, b: 0, field: 32, side: 0, edit op: b.as_mut_slice())!=0: return false
+	if b[0]!=32 or b[1]!=7 or b[2]!=128: return false
+	if cp_paint_indexed(code: 7, a: 128, b: 0, field: 30, side: 0, edit op: b.as_mut_slice())!=1: return false
+	return cp_paint_indexed(code: 14, a: 128, b: 0, field: 32, side: 0, edit op: b.as_mut_slice())==1
+
+fn cp_paint_check_indexed(i,j,index: u64, equal: bool) -> bool:
+	var a: FixedArray[u32,8]=fixed_new()
+	var b: FixedArray[u32,8]=fixed_new()
+	if cp_paint_indexed(code: 3, a: 3, b: 7, field: 0, side: i, edit op: a.as_mut_slice())!=0: return false
+	if cp_paint_indexed(code: 3, a: 3, b: 7, field: 0, side: j, edit op: b.as_mut_slice())!=0: return false
+	if a[6]!=as_u32(index) or a[7]!=as_u32(index>>32): return false
+	return cp_paint_op_equal(a: a.as_slice(), b: b.as_slice())==equal
