@@ -297,3 +297,23 @@ implementation and the lead's join during the full test run. The
 changed origin sort is in connect mode 1. Surfaces requests document
 mode 2. I reran the differential checks and lead join with the updated
 providers. Keep the integration results tied to the earlier archive.
+
+### Final replay with the merged providers
+
+[observed] The [full run](evidence.json) began before the provider
+merge and used 399 cases. The [post-merge run](merged-evidence.json)
+includes all new boundary tests. Both used compiler pin 91ed8193,
+the pinned Lean checker and Rust 1.100.1. In the latter run all 408
+cases passed on each of the three native and interpreter arms and
+in Node on Wasm. Of these, 387 replay the Rust vectors and 21 check
+private state, refusal or capacity. The combined nine edits caused
+161 failures. The group approved 1,163 of 2,205 sites and the lead
+join approved 1,710 of 3,056. The remaining sites keep their runtime
+checks. All eight adapter skips were caught again. All generated
+comparisons and batched publications matched again.
+
+[observed] The repository check again exceeded the 60-second reference
+budget. Each standalone check passed. Caps inspected seven categories,
+the caps suite passed 22 of 22, issue format passed and ref-check
+reported 310 LLP documents, 2,120 references in 49,067 files, zero
+errors and zero unchecked references.
