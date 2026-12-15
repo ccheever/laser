@@ -222,6 +222,13 @@ fn content() {
                 };
         answer("tag", format!("cl_tables_tag({})=={index}", lit(tag)));
     }
+    for parent in [None, Some(""), Some("view"), Some("column")] {
+        let error = tables::check("text", parent, true, &attrs("rowspan=#-1"), &[], span).unwrap_err();
+        assert_eq!(error.span, span);
+        answer("parent",format!(
+            "cl_attributes_parent_case(parent:{},present:{},expected:{})",
+            lit(parent.unwrap_or_default()), parent.is_some(),diag(Some(error))));
+    }
     let one = |tag: &str, parent: &str, group: bool, s: &str, kids: &str| {
         let a = attrs(s);
         let children: Vec<_> = kids
@@ -250,7 +257,7 @@ fn content() {
             None => 0,
             Some(e) if e.span == span => u32::MAX,
             Some(e) if e.span.line >= 55 => {
-                data.data.len() as u32 + ch.offsets[e.span.line as usize - 55]
+                u32::try_from(data.data.len()).unwrap() + ch.offsets[e.span.line as usize - 55]
             }
             Some(e) => data.offsets[e.span.line as usize - 1],
         };
@@ -297,6 +304,18 @@ fn content() {
             "rowspan=#0",
             "rowspan=#65534",
             "rowspan=#65535",
+            "scope=invalid|colspan=#0",
+            "colspan=#0|scope=invalid",
+            "colspan=#-0",
+            "rowspan=#-0",
+            "colspan=#NaN",
+            "rowspan=#NaN",
+            "colspan=#inf",
+            "rowspan=#inf",
+            "colspan=#-inf",
+            "rowspan=#-inf",
+            "colspan=#5e-324",
+            "rowspan=#5e-324",
             "rowspan=?",
             "colspan=~2",
             "foo=x|rowspan=false",

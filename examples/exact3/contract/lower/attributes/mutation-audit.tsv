@@ -7,14 +7,14 @@ shared.lsrk	11	1	a[p]==5	false	refused	2	if a[p]==5: return -n
 shared.lsrk	15	1	and	or	refused	2	return k>=4 and k<=6
 shared.lsrk	15	1	>=	>	refused	2	return k>=4 and k<=6
 shared.lsrk	15	1	<=	<	refused	1	return k>=4 and k<=6
-tables.lsrk	15	1	"cl_same(a:name,b:b""tfoot"")"	false	refused	1	"if cl_same(a:name,b:b""tfoot""): return 4"
-tables.lsrk	45	1	>	>=	refused	1	"if p==8 and (t<9 or t>11): return cl_attributes_diag(p:CL_NONE,fmt:b""lower-dl-content\x00a `dl` holds groups of `dt` then `dd`, or a `view`, `column` or `row` around each group, not `\x01`"",a:tag,b:b"""",c:b"""",edit dst:)"
-tables.lsrk	51	1	t!=6	false	refused	1	"if t!=6: return cl_attributes_error(p:,msg:b""lower-attr-tag\x00`scope` belongs to `th`"",edit dst:)"
-tables.lsrk	52	1	>=	>	refused	1	"if (k==1 and not cl_tags_is(a:,p:,word:b""col"") and not cl_tags_is(a:,p:,word:b""row"")) or (k>=2 and k<=4):"
-tables.lsrk	79	1	cl_tables_is_div(name)	true	refused	1	if cl_tables_is_div(name): divided=true
-tables.lsrk	87	1	and	or	refused	1	"if children[0]==1 and cl_tags_named(a:children,p:0,name:b""dd""):"
-tables.lsrk	87	1	"children[0]==1 and cl_tags_named(a:children,p:0,name:b""dd"")"	true	refused	1	"if children[0]==1 and cl_tags_named(a:children,p:0,name:b""dd""):"
-tables.lsrk	151	1	<	<=	refused	1	if index<skip: continue
+tables.lsrk	12	1	"cl_same(a:name,b:b""caption"")"	true	refused	1	"if cl_same(a:name,b:b""caption""): return 257"
+tables.lsrk	38	1	<	<=	refused	1	"if t==5 and p!=0 and (p<2 or p>4): return cl_attributes_diag(p:CL_NONE,fmt:,a:tag,b:b""a `table`, `thead`, `tbody` or `tfoot`"",c:b"""",edit dst:)"
+tables.lsrk	45	1	p==8 and (t<9 or t>11)	true	refused	1	"if p==8 and (t<9 or t>11): return cl_attributes_diag(p:CL_NONE,fmt:b""lower-dl-content\x00a `dl` holds groups of `dt` then `dd`, or a `view`, `column` or `row` around each group, not `\x01`"",a:tag,b:b"""",c:b"""",edit dst:)"
+tables.lsrk	66	1	col	false	refused	1	"if col: return cl_attributes_diag(p:,fmt:,a:name,b:b""columns from 1 to 1000"",c:b"""",edit dst:)"
+tables.lsrk	83	1	and	or	refused	1	if split and divided and bare!=CL_NONE:
+tables.lsrk	102	1	check!=0	false	refused	1	if check!=0: return check
+tables.lsrk	102	1	check!=0	true	refused	1	if check!=0: return check
+tables.lsrk	149	1	<	<=	refused	0	for index in 0..<count:
 scroll_bounds.lsrk	25	1	p!=CL_NONE	false	refused	1	if p!=CL_NONE: return cl_attributes_stack_word(a:,p:,direction:,fold:true)
 scroll_bounds.lsrk	26	1	false	true	refused	1	"if direction: return cl_attributes_stack_word(a:fixed,p:cl_tags_get(a:fixed,name:b""flex_direction"",last:false),direction:,fold:false)"
 scroll_bounds.lsrk	31	1	not	(removed)	refused	1	if not cl_text(tag) or not cl_tags_valid(fixed) or not cl_tags_valid(a): return false
