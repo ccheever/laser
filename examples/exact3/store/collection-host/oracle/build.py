@@ -13,9 +13,17 @@ def source_code():
     return "\n".join(Path(f).read_text() for f in Path("oracle/order").read_text().split())+"\n"
 
 
+def admission_code():
+    return "\n".join(Path(f).read_text() for f in Path("oracle/admission.order").read_text().split())+"\n"
+
+
 def build(d):
     d.mkdir(parents=True,exist_ok=True)
+    gate=d/"gate.lsrk"
+    gate.write_text(admission_code()+Path("oracle/admission.lsrk").read_text())
+    subprocess.run([os.environ["LASER"],"test",gate],check=True)
     for name,code in [
+        ("admission",admission_code()),
         ("queue",sources(["types","price","queue","owner"])),
         ("worker",sources(["lib","slab","wasm","backend"])),
         ("source",source_code()),
@@ -25,7 +33,7 @@ def build(d):
         base=[os.environ["LASER"],"build",src,"--release","--lean"]
         args=["--owner","ChQueue"] if name=="queue" else []
         subprocess.run([*base,*args,"--emit-abi",d/name,"--static-lib",d/("lib"+name+".a")],check=True)
-        if name!="queue":
+        if name not in ("queue","admission"):
             subprocess.run([*base,"--target=wasm32","-o",d/(name+".wasm")],check=True)
 
 

@@ -1,0 +1,4 @@
+pub fn test_ch_admit() -> bool:
+	var dst: FixedArray[u8, 320]=fixed_new()
+	if ch_admit(target: b"native", edit dst: dst.as_mut_slice())!=0: return false
+	return ch_admit(target: b"wasm32-unknown-unknown", edit dst: dst.as_mut_slice())==12884901888

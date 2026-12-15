@@ -1,5 +1,25 @@
 # Collection host study
 
+## Evidence by unit
+
+| Unit | Three-build checks | Rejected mutations | Lean approved | Residual |
+|---|---:|---:|---:|---:|
+| Build admission | 2 | 2 | 366 | 482 |
+| Queue including price | 22 | 20 | 64 | 27 |
+| Price in isolation | 1 | 5 | 6 | 4 |
+| Source and view | 5 | 12 | 833 | 970 |
+| Worker controls | 3 | 12 | 87 | 20 |
+
+The units overlap. A residual site retains its runtime check. The
+three builds are optimized native, forced ASan/UBSan and Pilot.
+The 24 price inputs, 19 queue traces, 34 packet observations and
+64 worker observations are committed in oracle/. Node ran the eight
+source, view and worker checks as freestanding Wasm. Ten original
+queue tests also passed via the native K owner. Stock Rust passed
+16 cases and one separately invoked descriptor test. Both Rust seed
+tests directly compile Rust edits. The K mutations are independent.
+The workspace has no dependent for a rung 3 run.
+
 ## Pricing
 
 Use one 128-entry input, alternating which optimized implementation goes
@@ -11,8 +31,9 @@ lengths. The portable interface limits slice lengths to u32. The two
 invalid slice shapes have K-only refusal checks.
 
 Initial run from `./check.sh bench` on the shared machine follows.
-VmHWM covers the combined benchmark process. No replacement claim follows
-from this one input or the shared-process memory reading.
+The median of the eight totals was 6.103 ms for Rust and 4.640 ms
+for K. VmHWM covers the combined benchmark process. These measurements
+apply only to the pricing kernel on this input.
 
 ```
 price128 rust_ns k_ns checksum
@@ -68,6 +89,16 @@ arrival queue. This does not execute the JavaScript frame or OPFS.
 The stock comparison compiles the original Wasm-gated modules with
 their cfg enabled for a native memory store. That is a host test.
 
+| Reference schedule | Steps matched per path |
+|---|---:|
+| generated descriptor edits | 55 |
+| pages and marks | 322 |
+| window and credit 260 | 333 |
+| window and credit 2080 | 333 |
+| ticket handover | 43 |
+| view handover | 46 |
+| Total | 1,132 |
+
 ## Worker and dependencies
 
 The five vendored snapshots come from Laser 4c2a6677. Only the
@@ -101,9 +132,18 @@ covers commit failure, deferred probes, bad repeats and trailing data.
 On the integrated path the adapter uses Wire to marshal typed engine
 values. K validates and frames the record replies. Lookup and coverage
 still use Rust's bare Wire representation. Rust translates diagnostic
-codes and external engine remedies. Descriptor rejection uses code
-110 and the two IDs. Printing Cargo output and rendering the panic
-remain outside the K build.
+codes and external engine remedies.
+
+## Build admission
+
+The standalone build checks the published catalog before producing the
+libraries. The gate uses the catalog's own final binding. Its separate
+join in oracle/admission.order includes the vendored diagnostic renderer
+without adding those tables to the Wasm worker. K returns the ordered
+Cargo directives and formats the rejection. The outer tool owns I/O.
+Changing the binding to 999 prevents admission. A second test compares
+code 110 and the full diagnostic, including the build prefix, to the
+Rust oracle. A truncated prefix fails that comparison.
 
 ## Misses and friction
 

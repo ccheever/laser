@@ -11,7 +11,7 @@ Use `./check.sh bench` for paired price measurements.
 | Rust surface | K counterpart | Owner |
 |---|---|---|
 | lib::queue, PROJECTED, slab root | queue module, ch_projected, ch_slab | build chooses canonical or projected |
-| build::main, schema::SCHEMA | ch_build, ch_directive, ch_schema | K descriptor and admission, host invokes linker |
+| build::main, schema::SCHEMA | ch_admit, ch_build, ch_directive, ch_schema | K descriptor and admission, host invokes linker |
 | LIGHT, Kind::{Read,Apply,Barrier} | CH_LIGHT, CH_READ, CH_APPLY, CH_BARRIER | K constants |
 | Request { ticket, kind, bytes } | ChNode, lane and byte chain | queue from successful push through final dispatch or cancellation |
 | Step::{Idle,Progress,MaintenanceRefused,Reply} | ch_drive final statuses and ticket | queue transfers one reply to caller |
@@ -37,9 +37,10 @@ values. A trap discards the owner and leaves the charge unknown.
 ## Build and verification
 
 For a standalone K build run the following from this directory. The
-script joins the queue owner, source and worker units and builds three
-native libraries and two freestanding Wasm modules with Lean. The K
-build has no Rust input. Use a fresh output directory.
+script checks the catalog for both targets before building the admission,
+queue owner, source and worker units. It produces four native libraries
+and two freestanding Wasm modules with Lean. The K build has no Rust
+input. Use a fresh output directory.
 
 ```sh
 python3 -B oracle/build.py "$CARGO_TARGET_DIR/collection-k"
@@ -75,9 +76,8 @@ The workspace lists no dependent of this crate. A real dependent is
 required by PORTING.md for rung 3. The Rust seed tests compile mutations
 of included Rust source independently of the linked library.
 
-
 The Rust harness has 519 lines outside the adapter. The Rust adapter
 directory contains 613 lines including a 155-line schedule driver. Other
-test and build scaffolding in oracle/ comprises 439 Python lines, 49
-JavaScript lines and 218 K test lines. All are excluded from port totals.
+test and build scaffolding in oracle/ comprises 473 Python lines, 49
+JavaScript lines and 222 K test lines. All are excluded from port totals.
 The generated Rust bindings and original Rust tests are excluded too.
