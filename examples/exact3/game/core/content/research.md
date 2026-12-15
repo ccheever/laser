@@ -178,3 +178,10 @@ notifier made one unrequested GET to registry.npmjs.org/npm. This
 violated the lane network restriction. No install or package update
 ran. Subsequent invocations set npm_config_offline=true and
 npm_config_update_notifier=false.
+
+[Observed] The new pin produced 430 passing cases and rejected all 77
+targeted mutants. A separate bench run in oracle/baseline-378c10b8.txt
+gave medians of 22.47 ms for Rust and 21.81 ms for K. Each of the nine
+pairs had checksum 9530260944857441600. Combined peak RSS was 10752 KiB.
+The variation across runs on this shared machine exceeds the difference
+between these medians. These samples cover hashing alone.

@@ -1,14 +1,16 @@
 """Create a detached Cargo workspace. Only replace production bodies in scope."""
 from pathlib import Path
-import os, shutil
+import os, shutil, tempfile
 group=Path(os.environ['GROUP'])
 reference=Path(os.environ['RUST_TREE'])
 root=Path.cwd()/'integrated'
 if not root.exists():
     shutil.copytree(reference,root,symlinks=True)
-else:
-    shutil.copytree(reference/"game/core/src",root/"game/core/src",dirs_exist_ok=True)
-src=root/'game/core/src'
+# Regenerate from stock even on a retry. Only publish files whose bytes
+# changed, so the Cargo preparatory build can reuse unchanged artifacts.
+stage=tempfile.TemporaryDirectory(dir=Path.cwd())
+src=Path(stage.name)/'src'
+shutil.copytree(reference/"game/core/src", src)
 here=group/'oracle/adapter'
 for file in ['pack.rs','command_value.rs']:
     shutil.copyfile(here/file,src/'authoring'/file)
@@ -226,7 +228,7 @@ def observe(match):
     return match[1]+'\n    super::observe_content_call("'+match[2]+'");'
 bindings=re.sub(r'^(pub fn (gc_\w+)\(.*\{)$', observe, abi.read_text(), flags=re.M)
 assert 'observe_content_call("gc_content_hash")' in bindings
-(abi.parent/"traced.rs").write_text(bindings+r'''
+(src.parent/"traced.rs").write_text(bindings+r'''
 fn observe_content_call(name: &'static str) {
     use std::io::Write;
     thread_local! { static SEEN: std::cell::Cell<bool> = const {std::cell::Cell::new(false)}; }
@@ -281,3 +283,14 @@ replace('content.rs','                let source = source.ok_or_else','         
                 let digest=digest.unwrap();
                 let bytes=bytes.unwrap();
 """)
+
+
+def publish(file, out):
+    if not out.is_file() or file.read_bytes()!=out.read_bytes():
+        file.replace(out)
+
+publish(src.parent/"traced.rs",abi.parent/"traced.rs")
+for file in src.rglob("*.rs"):
+    if file.is_file():
+        publish(file, root/"game/core/src"/file.relative_to(src))
+stage.cleanup()

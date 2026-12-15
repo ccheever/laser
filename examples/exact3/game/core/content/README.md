@@ -131,6 +131,6 @@ whose generic implementation belongs to game data.
 
 The six files in join total 1,659 lines of production K. The oracle
 harness is 1,433 lines across its top-level Rust, Python, shell, JavaScript
-and K test files. The adapter is another 894 lines including its overlay
+and K test files. The adapter is another 907 lines including its overlay
 and test script. These counts exclude vectors, logs, the group check
 driver and generated bindings. Neither harness nor adapter is ported code.
