@@ -47,3 +47,11 @@ def include_private(rust, examples):
     pairs=suite[suite.index("fn sample_launches("):suite.index("/// What no check")]
     pairs=pairs.replace("    let expected: Vec<_>",'    println!("{}",json!(["pairs",order,reading]));\n    let expected: Vec<_>')
     (examples/"suite.inc").write_text((checks+label+pairs).replace("#[test]",""))
+    url=(tests/"url.rs").read_text()
+    data=url[url.index("const ROOT:"):url.index("/// Launches hello")]
+    for name,signature in [("self_open","running_check(trace:&Trace,start:&str,first:Expect,url:&str,then:Expect)"),
+                           ("cold","cold_check(trace:&Trace,location:&str,expect:Expect)")]:
+        part=url[url.index("fn "+name+"("):]
+        body=part[part.index("    let result = (|| {"):part.index("    let screenshot = finish")]
+        data+="fn "+signature+" -> Result<()> {\n"+body+"    result\n}\n"
+    (examples/"url.inc").write_text(data+Path("oracle/url.rs").read_text())

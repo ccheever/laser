@@ -11,6 +11,9 @@ def output(call, expected, lit, status=None):
 
 
 def case(kind, row, lit):
+    if kind == "url":
+        s,live,start,url,expected=row
+        return output(f"at_devices_url_trace(s: {lit(s)}, live: {flag(live)}, start: {lit(start)}, url: {lit(url)}",expected,lit)
     if kind == "range":
         s,source,ok=row
         return f"return at_devices_range(s: {lit(s)}, source: {lit(source)})=={flag(ok)}"

@@ -10,5 +10,5 @@ apple/tool/tests/simulator/press.rs,47,test,replayed,2,oracle/fixtures.lsrk,All 
 apple/tool/tests/simulator/qualification.rs,103,test,replayed,2,oracle/fixtures.lsrk,All eight captured qualification comparisons including duplicate and missing observations.
 apple/tool/tests/simulator/reader.rs,176,test,replayed,2,oracle/fixtures.lsrk,Both wrong-base attempts. K compares all 130 observed and expected pairs each. Rust supplies snapshot reads.
 apple/tool/tests/simulator/rulings.rs,704,test,untouched,0,,Ignored platform measurements require live UIKit observations on a new simulator.
-apple/tool/tests/simulator/url.rs,800,test,untouched,0,,Ignored URL launch and settlement cases require native devices.
+apple/tool/tests/simulator/url.rs,800,test,untouched,0,oracle/url.lsrk,K checks 48 cold and live event traces. SessionView settlement still needs a running simulator.
 apple/tool/tests/simulator/wire.rs,151,test,untouched,0,,Ignored Notes transport requires both a simulator and forbidden loopback networking.

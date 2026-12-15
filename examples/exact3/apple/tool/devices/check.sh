@@ -10,5 +10,5 @@ export RUST_TREE="${RUST_TREE:-${LANE_ROOT:-}/rust}"
 export TMPDIR="$CARGO_TARGET_DIR/devices"
 mkdir -p "$TMPDIR"
 export CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_NET_OFFLINE=true
-if [[ ${1:-} == survey ]]; then exec python3 -B oracle/audit.py; fi
+if [[ ${1:-} == survey ]]; then exec python3 -B oracle/audit.py "$@"; fi
 exec python3 -B oracle/check.py "$@"

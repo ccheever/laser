@@ -91,7 +91,7 @@ def replay(rows):
             body = case(kind, row, lit)
         tests.append(f"pub fn test_at_devices_{kind}_{i}() -> bool:\n\tfacets fuel\n\t" +
                      body.replace("\n", "\n\t") + "\n")
-    return Path("oracle/fixtures.lsrk").read_text() + "\n".join(tests) + "\n" + Path("oracle/state.lsrk").read_text() + "\n" + Path("oracle/jobs.lsrk").read_text()
+    return Path("oracle/fixtures.lsrk").read_text() + Path("oracle/url.lsrk").read_text() + "\n".join(tests) + "\n" + Path("oracle/state.lsrk").read_text() + "\n" + Path("oracle/jobs.lsrk").read_text()
 
 
 def build(args):
