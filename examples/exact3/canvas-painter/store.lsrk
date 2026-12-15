@@ -148,3 +148,15 @@ pub fn cp_abort(edit h: Slice[u64],retry: bool) -> unit:
 			h[g+5]=0
 			h[g+6]=0
 	return
+
+@export_abi
+pub fn cp_capacity(h: Slice[u64]) -> u32:
+	var size=as_u64(h.len)*2
+	if size>4294967295: size=4294967295
+	if size<h[24]: size=h[24]
+	return as_u32(size)
+
+@export_abi
+pub fn cp_with_dashes(edit h: Slice[u64]) -> unit:
+	h[3]=1
+	return

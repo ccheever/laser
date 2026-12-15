@@ -1,0 +1,33 @@
+@export_abi
+fn sc_validate(doc: Slice[u8]) -> u32:
+	if not sc_utf8(doc) or sc_version()!=1: return 1
+	let keys=b"nodeTypes ariaRoles props styles opcodes symbols symbolAliases symbolGlyphs materials buttonStyles colors textStyleBodies textStyles lengths lengthRamps metrics scale controls roles"
+	var pos: u32=0
+	for i in 0..<keys.len:
+		if keys[i]!=32 and i+1!=keys.len: continue
+		let end=i+sc_flag(on:i+1==keys.len,mask:1)
+		if not sc_array(sc_group(keys.tail(pos).take(end-pos))): return 2
+		pos=i+1
+	if not sc_valid_roles(): return 3
+	if not sc_valid_controls(): return 4
+	if not sc_valid_enums(): return 5
+	if not sc_valid_ids(rows:sc_group(b"nodeTypes"),mode:0): return 6
+	if not sc_valid_ids(rows:sc_group(b"props"),mode:1): return 7
+	if not sc_valid_ids(rows:sc_group(b"styles"),mode:2): return 8
+	if not sc_valid_ids(rows:sc_group(b"opcodes"),mode:3): return 9
+	if not sc_valid_symbols(): return 10
+	if not sc_materials_ok(): return 11
+	if not sc_valid_scale(doc): return 12
+	if not sc_metrics_ok(): return 13
+	if not sc_ramps_ok(): return 14
+	if not sc_strings(p:sc_group(b"ariaRoles"),n:SC_NONE): return 15
+	let nc=sc_len(sc_group(b"colors"))
+	for i in 0..<nc:
+		let row=sc_row(key:b"colors",i:)
+		if not sc_strings(p:row,n:8): return 16
+		for j in 4..<8:
+			if sc_hex_color(sc_child(p:row,i:j))>4294967295: return 16
+	let nb=sc_len(sc_group(b"buttonStyles"))
+	for i in 0..<nb:
+		if not sc_strings(p:sc_row(key:b"buttonStyles",i:),n:5): return 17
+	return 0

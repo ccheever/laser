@@ -1,0 +1,5 @@
+pub fn test_gd_refusal() -> bool:
+	var keys: Arena[u8]=arena_new(2)
+	let a=keys.push(1)
+	let b=keys.push(2)
+	return not keys.push(3)

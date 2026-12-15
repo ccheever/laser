@@ -31,6 +31,22 @@ def suite(path):
     assert counts and "FAILED" not in log
     return sum(map(int,counts))
 
+def check_join():
+    # The current compiler accepts duplicate constants and unresolved
+    # helper calls. Check the actual module after removing comments and
+    # byte literals, including the two vendored sources.
+    code = re.sub(r'b"(?:[^"\\]|\\.)*"|//[^\n]*', '', get("syntax.lsrk"))
+    names = re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',code,re.M)
+    duplicates = [name for name,n in Counter(names).items() if n>1]
+    assert not duplicates, duplicates
+    calls = set(re.findall(r'\b(\w+)\(',code))
+    builtins = set(("as_i64 as_mut_slice as_slice as_u32 as_u64 as_u8 clz32 clz64 "
+                    "f32_to_bits f64_to_bits f64_to_f32 fixed_new i64_to_f64 "
+                    "read_u32_le tail tail_mut take take_mut").split())
+    missing = calls-set(names)-builtins
+    assert not missing, missing
+    return len(names)
+
 def ledger():
     with (src / "coverage.csv").open(newline="") as f:
         rows = list(csv.DictReader(f))
@@ -136,7 +152,7 @@ def build():
         "rungs":{
             "1":{"commands":["laser verify syntax.lsrk --lean --target=native64",
                              "laser build syntax.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libsyntax.a"],
-                 "sites":total,"approved":approved,"residual":residual},
+                 "joined_names":check_join(),"sites":total,"approved":approved,"residual":residual},
             "2":{"commands":["cargo build --offline --locked --release -p contract-syntax",
                              "python3 oracle/harvest.py setup","cargo test --offline --locked -p contract-syntax",
                              "python3 oracle/harvest.py collect","./vectors","./types","./types ranges","./queries",

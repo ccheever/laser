@@ -1,10 +1,15 @@
 #!/bin/bash
 set -euo pipefail
-source "${LANE_ROOT:-$(cd "$(dirname "$0")/../../../../.." && pwd)}/lane-env.sh"
-cd "$LANE_ROOT/laser/examples/exact3/game/replay"
-export PYTHONDONTWRITEBYTECODE=1 TMPDIR="$LANE_ROOT/scratch" RUST_TEST_THREADS=2
+if [[ -n ${LANE_ROOT:-} && -f "$LANE_ROOT/lane-env.sh" ]]; then
+    source "$LANE_ROOT/lane-env.sh"
+fi
+cd "$(dirname "$0")"
+export PYTHONDONTWRITEBYTECODE=1 RUST_TEST_THREADS=2
+export TMPDIR="$CARGO_TARGET_DIR/replay-work"
+mkdir -p "$TMPDIR"
 export S="$(mktemp -d "$TMPDIR/replay.XXXXXX")"
-export R="$LANE_ROOT/rust/game/replay"
+export R="${RUST_TREE:-${LANE_ROOT:?Provide RUST_TREE}/rust}/game/replay"
+
 echo "$S"
 if ! command -v wasm-ld >/dev/null; then
     linker="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n "s/^host: //p")/bin/rust-lld"

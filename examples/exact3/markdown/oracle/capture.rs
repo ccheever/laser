@@ -21,6 +21,24 @@ fn log_case(op: u32, s: &str, r: Range, arg: &str, a: &Atoms, out: &str) {
         buf.extend((x.len() as u32).to_le_bytes());
         buf.extend(x.as_bytes());
     }
+    if SMALL.with(|slot| {
+        if let Some(dest) = slot.borrow_mut().as_mut() {
+            assert!(dest.is_empty());
+            dest.extend_from_slice(&buf);
+            true
+        } else {
+            false
+        }
+    }) {
+        return;
+    }
+    let alt = if s.len() > 2688 {
+        small_case(t.name().unwrap_or("documents"), op, s, r)
+    } else {
+        vec![]
+    };
+    buf.extend((alt.len() as u32).to_le_bytes());
+    buf.extend(alt);
     std::fs::OpenOptions::new()
         .create(true)
         .append(true)
@@ -575,5 +593,47 @@ fn segment_borrows() {
 fn literal_command_inputs() {
     for n in ["bold\0link", "link", "heading", "toggleTask", "outdent"] {
         wire::edit("  - [ ] a", Range::new(8, 9), n, "a\0b");
+    }
+}
+
+#[test]
+fn value_projections() {
+    let empty = Atoms::default();
+    for &(start, end) in &[(0, 0), (u32::MAX, 0), (1, u32::MAX), (7, 3)] {
+        let r = Range::new(start, end);
+        for (tag, v) in [(40, r), (41, Range::caret(start))] {
+            let pair = ((v.start as u64) << 32) | v.end as u64;
+            log_case(tag, "", r, "", &empty, &pair.to_string());
+        }
+    }
+    let config = parse(
+        r#"[{"name":"pill","prefix":"@"}]"#,
+        r#"[{"source":"@z"},{"source":"@a","label":"A"}]"#,
+    );
+    for a in [&empty, &config] {
+        log_case(
+            42,
+            "",
+            Range::caret(a.kinds.len() as u32),
+            "",
+            &empty,
+            &(a.is_empty() as u8).to_string(),
+        );
+        for src in ["", "@a", "@z", "absent"] {
+            let pos = a.face(src).map_or(0, |v| {
+                a.faces.values().position(|x| std::ptr::eq(v, x)).unwrap() + 1
+            });
+            log_case(38, src, Range::default(), "", a, &pos.to_string());
+        }
+    }
+    for p in [
+        Provider::YouTube,
+        Provider::X,
+        Provider::Instagram,
+        Provider::TikTok,
+    ] {
+        let mut v = String::new();
+        txt(&mut v, p.name());
+        log_case(39, "", Range::caret(p as u32 + 1), "", &empty, &v);
     }
 }

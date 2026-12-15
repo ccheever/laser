@@ -54,3 +54,5 @@ origin	point<160	point<128	origin
 origin	not grant and o.scheme!=0	grant and o.scheme!=0	origin
 json	before>zeros+309	before>zeros+9999	policy
 json	expected ident	expected literal	policy
+json	invalid number	bad number	policy
+codec	if cp==gr_NONE: return 3	if cp==gr_NONE: return 1	policy

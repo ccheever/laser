@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/scenario/examples/scenario_drive_wasm.rs,54,example,untouched,0,,
 game/scenario/src/drive.rs,302,src,partial,2,drive.lsrk,History and drive continuation including input prefixes. Rust still encodes and expands steps.
-game/scenario/src/feedback.rs,192,src,untouched,0,,
+game/scenario/src/feedback.rs,192,src,partial,2,feedback.lsrk,K log and policy gaps. Rust interns generic causes and holds names and backing vectors.
 game/scenario/src/lib.rs,44,src,untouched,0,,
 game/scenario/src/program.rs,62,src,partial,2,program.lsrk,Command selection and pin formatting. Host owns OS arguments and IO.
 game/scenario/src/report.rs,448,src,partial,2,report.lsrk,Counts verdict and full display bytes. Host owns backing values and target discovery.
@@ -10,11 +10,11 @@ game/scenario/src/run/observe.rs,270,src,untouched,0,,
 game/scenario/src/run/replay.rs,57,src,untouched,0,,
 game/scenario/src/run/rollback.rs,165,src,untouched,0,,
 game/scenario/src/run/types.rs,464,src,untouched,0,,
-game/scenario/src/shrink.rs,232,src,untouched,0,,
+game/scenario/src/shrink.rs,232,src,partial,3,shrink.lsrk,K owns search and requests. Host supplies storage plus checkpoint and predicate effects.
 game/scenario/src/start.rs,232,src,untouched,0,,
-game/scenario/src/sweep.rs,349,src,untouched,0,,
+game/scenario/src/sweep.rs,349,src,partial,2,sweep.lsrk,K owns scores and rank. Host stores samples and runs workers and forks.
 game/scenario/src/wasm.rs,132,src,untouched,0,,
-game/scenario/src/why.rs,481,src,untouched,0,,
+game/scenario/src/why.rs,481,src,complete,3,types.lsrk why.lsrk,All classifications and owner matching. Borrowed producer and owner indices returned via adapter.
 game/scenario/tests/acceptance.rs,1482,test,untouched,0,,
 game/scenario/tests/axis.rs,74,test,untouched,0,,
 game/scenario/tests/compositions.rs,139,test,untouched,0,,

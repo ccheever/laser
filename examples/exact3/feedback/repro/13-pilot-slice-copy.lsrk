@@ -1,0 +1,10 @@
+// laser test 13-pilot-slice-copy.lsrk -> 1/1 passed after about 20 s: 2048 calls that each read one word of a 2 MiB array. The Pilot's time grows with the size of every slice argument of every call.
+fn pc_read(h: Slice[u32], i: u32) -> u32:
+	facets no_gc
+	return h[i]
+pub fn test_pc_probe() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 524288]=fixed_new()
+	for i in 0..<2048:
+		if pc_read(h: h.as_slice(), i: i)!=0: return false
+	return true

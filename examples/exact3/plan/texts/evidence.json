@@ -8,9 +8,9 @@
         "command": "/Users/ccheever/k-port/tools/laser/target/release/laser verify $WORK/texts.lsrk --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 740,
-        "sites": 1134,
-        "residual": 394
+        "approved": 742,
+        "sites": 1141,
+        "residual": 399
       },
       {
         "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build $WORK/texts.lsrk --release --lean --emit-abi textsabi --static-lib libtexts.a",
@@ -51,7 +51,7 @@
         "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test test.lsrk --json",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 48,
+        "passed": 50,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -67,7 +67,7 @@
         "command": "./native",
         "cwd": "$WORK",
         "exit": 0,
-        "matched": 833
+        "matched": 840
       },
       {
         "command": "node $LANE_ROOT/laser/examples/exact3/plan/texts/oracle/wasm.js",
@@ -266,18 +266,84 @@
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/locale_owner.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/format_slot.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/format_persist.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/slot_kind.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/prefix_budget.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/constant.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
       }
     ],
-    "3": []
+    "3": [
+      {
+        "command": "/Users/ccheever/.rustup/toolchains/1.100.1-aarch64-apple-darwin/bin/rustc --edition=2021 $LANE_ROOT/laser/examples/exact3/plan/texts/oracle/adapter/constants.rs -L. -lstatic=texts -o constants",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./constants",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "/Users/ccheever/.rustup/toolchains/1.100.1-aarch64-apple-darwin/bin/rustc --edition=2021 --crate-name=plan_k --crate-type=rlib textsabi/texts.rs -L. -lstatic=texts -o libplan_k.rlib",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-plan",
+        "cwd": "$WORK/rust",
+        "exit": 0,
+        "passed": 164,
+        "ignored": 3
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-core-eval",
+        "cwd": "$WORK/rust",
+        "exit": 0,
+        "passed": 25,
+        "ignored": 0
+      }
+    ]
   },
   "ok": true,
-  "vectors_sha256": "3fe400c440ed9975a3ad7d7506ffcea89acf5710371ffce2450c4d20e1279ede",
+  "vectors_sha256": "a753594411b9555bcde8d2ad25a958e628b1d23dfa59ccbc899c86e9ee6576f6",
   "vectors": {
     "2": 59,
     "3": 59,
     "4": 77,
     "5": 5,
-    "6": 12,
+    "6": 19,
     "7": 14,
     "9": 14,
     "8": 42,
@@ -296,8 +362,8 @@
     "1": 8
   },
   "files": {
-    "plan/src/strings.rs": 2,
-    "plan/src/i18n.rs": 2,
+    "plan/src/strings.rs": 3,
+    "plan/src/i18n.rs": 3,
     "plan/src/surface_arguments.rs": 2
   }
 }

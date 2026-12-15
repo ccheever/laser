@@ -6,6 +6,7 @@ use exact_store_files::{FileLayer, Refusal as Io};
 pub(crate) struct Files {
     pub(crate) slots: [Option<Vec<u8>>; 2],
     pub(crate) calls: Vec<(u32, u32, u64, u32, Vec<u8>)>,
+    pub(crate) offsets: Vec<u64>,
     pub(crate) fault: Option<(usize, u32)>,
 }
 
@@ -38,9 +39,11 @@ impl FileLayer for Files {
         Ok(n)
     }
     fn read(&mut self, file: u32, at: u64, dst: &mut [u8]) -> Result<(), Io> {
-        assert_eq!(at, 0);
+        self.offsets.push(at);
         self.io(2, file, dst.len() as u64)?;
-        dst.copy_from_slice(&self.slots[file as usize].as_ref().unwrap()[..dst.len()]);
+        dst.copy_from_slice(
+            &self.slots[file as usize].as_ref().unwrap()[at as usize..][..dst.len()],
+        );
         self.calls.last_mut().unwrap().4 = dst.to_vec();
         Ok(())
     }

@@ -10,8 +10,98 @@
     "machine": "x86_64",
     "node": "v24.13.1",
     "release": "6.8.0-149-generic",
-    "rust": "rustc 1.93.1 (01f6ddf75 2026-02-11)",
+    "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
     "system": "Linux"
+  },
+  "joined": {
+    "commands": [
+      "./check.sh build",
+      "bash check.sh (from each listed group)"
+    ],
+    "group_checks_passed": [],
+    "native64": {
+      "approved": 169,
+      "residual": 74,
+      "total": 243
+    },
+    "native_imports": {
+      "accepted": [
+        "GcTick",
+        "GcPlayer",
+        "GcEntity",
+        "GcIdentity",
+        "GcClock",
+        "GcRollKey",
+        "GcDraw",
+        "GcSpan",
+        "GcHandle",
+        "GcBlockResult",
+        "GcLifetime",
+        "GcForkBudget",
+        "GcRay",
+        "GcContentEdit",
+        "GcPhase",
+        "GcViewId",
+        "GcViewReport"
+      ],
+      "refused": [
+        "GcProgress",
+        "GcForkRefused",
+        "GcRefusal",
+        "GcCapture",
+        "GcPointer",
+        "GcInbound",
+        "GcAxis",
+        "GcContact",
+        "GcInputEvent",
+        "GcCueKind",
+        "GcCueKey",
+        "GcMessage",
+        "GcCue",
+        "GcEmission",
+        "GcVec3",
+        "GcQuat",
+        "GcPose",
+        "GcTransform",
+        "GcWorldPose",
+        "GcSettings",
+        "GcOwner",
+        "GcPresentReport",
+        "GcSize",
+        "GcRect",
+        "GcInsets",
+        "GcLens",
+        "GcCamera",
+        "GcShot",
+        "GcDescription",
+        "GcSaveHeader",
+        "GcLoadFailure",
+        "GcDifference"
+      ],
+      "used": [
+        "GcTick",
+        "GcClock",
+        "GcDraw",
+        "GcEntity",
+        "GcRollKey"
+      ]
+    },
+    "source_sha256": "3d72e6441774d3c7ab818122817199e5a54d2e316b13da59a7b917427c18f8a2",
+    "sources": [
+      "types.lsrk",
+      "vendor/game/data/text.lsrk",
+      "vendor/game/data/digest.lsrk",
+      "base/chance.lsrk",
+      "base/world_chance.lsrk",
+      "base/lz.lsrk",
+      "base/lz_decode.lsrk",
+      "base/sections.lsrk"
+    ],
+    "wasm32": {
+      "approved": 169,
+      "residual": 74,
+      "total": 243
+    }
   },
   "library_join_sha256": "47b1ec514f94c81834d7f7158c6690c0f6b914933c1b58e51fed170772178354",
   "rungs": {
@@ -49,7 +139,7 @@
       "commands": [
         "bash oracle/base/harvest.sh $out",
         "bash oracle/base/record.sh $out",
-        "python3 oracle/base/replay.py (laser test per vector batch --target=native64)",
+        "python3 oracle/base/replay.py (laser test per vector batch, native)",
         "python3 oracle/base/small.py",
         "laser test tests.lsrk --target=native64",
         "python3 oracle/base/mutate.py",

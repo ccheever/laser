@@ -19,3 +19,21 @@ fn win_case(event,a,b,w,h: u32, stale,visible: bool, shows,result_code,x,y: u32)
 		if result_code==17: flags=2
 		p=win_dispatch(prev: p,event:,a:,b:,w:,h:,flags:,stale: n<shows,visible:,failed: lost,leave: false,more: p==13)
 	return false
+
+@export_abi
+pub fn test_win_ack() -> bool:
+	// Acknowledgement can release another revision. Never sleep between them.
+	if win_dispatch(prev: 16,event: 8,a: 0,b: 0,w: 0,h: 0,flags: 0,stale: true,visible: true,failed: false,leave: false,more: false)!=13: return false
+	if win_dispatch(prev: 6,event: 6,a: 0,b: 0,w: 0,h: 0,flags: 0,stale: true,visible: true,failed: false,leave: true,more: false)!=11: return false
+	if win_dispatch(prev: 15,event: 8,a: 0,b: 0,w: 0,h: 0,flags: 0,stale: true,visible: true,failed: false,leave: false,more: false)!=16: return false
+	if win_dispatch(prev: 13,event: 8,a: 0,b: 0,w: 0,h: 0,flags: 0,stale: true,visible: true,failed: false,leave: false,more: false)!=15: return false
+	return win_dispatch(prev: 16,event: 8,a: 0,b: 0,w: 0,h: 0,flags: 0,stale: true,visible: true,failed: true,leave: false,more: false)==18
+
+@export_abi
+pub fn test_win_start() -> bool:
+	if win_start(windows: false,argc: 1,prev: 0,failed: false)!=5: return false
+	if win_start(windows: true,argc: 2,prev: 0,failed: false)!=6: return false
+	for i in 0..<4:
+		if win_start(windows: true,argc: 1,prev: i,failed: false)!=i+1: return false
+		if i!=0 and win_start(windows: true,argc: 1,prev: i,failed: true)!=i+6: return false
+	return true

@@ -1,6 +1,6 @@
 """Construct a test overlay in scratch from declarations and intact test bodies."""
 import os,pathlib,re
-d=pathlib.Path(os.environ['D'])/'integration/markdown'
+d=pathlib.Path(os.environ['OVERLAY'])/'markdown'
 r=pathlib.Path(os.environ['R'])/'markdown/src'
 out=pathlib.Path('oracle/adapter/forward.rs').read_text()
 for module in ['lib','atoms','segment','style','edit','pieces','reply','selection']:

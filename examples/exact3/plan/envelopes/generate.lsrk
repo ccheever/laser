@@ -1,11 +1,41 @@
-fn plan_collection_schema(data: Slice[u8], part: u32, edit dst: Arena[u8]) -> bool:
+// One publication for the three account, paging and collection prefixes.
+// The body layout follows the last prefix. Offsets are exclusive ends.
+fn plan_collection_schema(data: Slice[u8], regions: u32, edit dst: Arena[u8], edit ends: Slice[u32]) -> bool:
 	facets no_gc, fuel
+	if ends.len<3: return false
 	var tape: FixedArray[u32, 8192]=fixed_new()
 	var buf: FixedArray[u8, 8192]=fixed_new()
 	let n=base_json(s: data, edit tape: tape.as_mut_slice(), edit dst: buf.as_mut_slice())
 	if n<=0: return false
 	let all=buf.as_slice()
 	let s=all.take(as_u32(n))
+	if plan_env_count(s:, pos: 0, kind: 123)!=20: return false
 	let mark=dst.len
-	if part==0 and plan_env_account(s:, edit dst:): return true
-	return plan_writer_rollback(edit dst:, mark:)
+	if not plan_env_account(s:, edit dst:): return plan_writer_rollback(edit dst:, mark:)
+	let account=dst.len
+	if not plan_env_paging(s:, edit dst:): return plan_writer_rollback(edit dst:, mark:)
+	let paging=dst.len
+	if not plan_env_core(s:, regions:, edit dst:): return plan_writer_rollback(edit dst:, mark:)
+	ends[0]=account
+	ends[1]=paging
+	ends[2]=dst.len
+	return true
+
+// A zero return discards all candidate state. A short ABI output buffer
+// receives the required size, with no writes to the output or offsets.
+@export_abi
+pub fn plan_env_build(data, format, kernel: Slice[u8], edit output: Slice[u8], edit ends: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if ends.len<3: return 0
+	var dst: Arena[u8]=arena_new(0)
+	var offsets: FixedArray[u32, 3]=fixed_new()
+	let count=plan_env_regions(format)
+	if not plan_collection_schema(data:, regions: count, edit dst:, edit ends: offsets.as_mut_slice()): return 0
+	if not plan_env_body(edit dst:, s: format, kernel:): return 0
+	let n=dst.len
+	if n>output.len: return n
+	if not plan_writer_into_vec(edit dst:, edit result: output): return 0
+	ends[0]=offsets[0]
+	ends[1]=offsets[1]
+	ends[2]=n
+	return n

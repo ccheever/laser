@@ -34,6 +34,7 @@ body=join()
 e["source_sha256"]=hashlib.sha256(body.encode()).hexdigest()
 for arch in ["native64","wasm32"]:
     report=json.loads(run(laser,"verify","pc.lsrk","--lean","--target="+arch,"--json"))
+    assert report["ok"] and report["lean_certify_ok"],report["certification_errors"][:4]
     e[arch]={k:report[k] for k in ("lean_total_sites","lean_approved_sites")}
     e[arch]["residual"]=report["lean_total_sites"]-report["lean_approved_sites"]
     print(arch,e[arch],flush=True)
@@ -70,7 +71,7 @@ r=test(body,vectors)
 assert r["passed"]==len(vectors),r
 e["three_arm_passed"]=r["passed"]
 print(r,flush=True)
-run(laser,"build","suite.lsrk","--target=wasm32","--release","--lean","-o","suite.wasm")
+run(laser,"build","suite.lsrk","--target=wasm32","--release","--lean","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o","suite.wasm")
 run("node",here/"oracle/wasm.mjs")
 e["wasm_passed"]=len(vectors)
 e["mutations"]=[]
@@ -79,7 +80,9 @@ for line in Path("oracle/mutations.tsv").read_text().splitlines():
     assert before in body,before
     rows=[v for v in vectors if any(v.startswith(f"pc_vector(op: {op},") or v.startswith(f"pc_{op}(") for op in ops.split())]
     assert rows,ops
-    r=test(body.replace(before,after,1),rows,True)
+    prefix,own=body.split("record PcSoftCoeffs:",1)
+    assert before in own,before
+    r=test(prefix+"record PcSoftCoeffs:"+own.replace(before,after,1),rows,True)
     assert r.get("failed",0)>0,(before,str(r)[:300])
     e["mutations"].append([before,after,ops,r["failed"]])
     print("rejected",before,flush=True)
