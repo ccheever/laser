@@ -162,7 +162,8 @@ listed for mount at this pin.
 The original word loans refused batches above 858,993,459 replies,
 histories above 2,147,483,647 run pairs or command indices above
 4,294,967,295. Review G2 led to bounded transfers and a wide cursor.
-The current driver has no transport refusal at these thresholds. The probes simulate counts, with no
+The current driver has no transport refusal at these thresholds.
+The probes simulate counts, with no
 claim about allocating objects of those sizes. Exhausting a submission
 counter produces a separate K signal. The adapter restores the Rust
 `submission ids exhausted` panic. Private ledger operations signal a

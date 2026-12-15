@@ -109,6 +109,8 @@ The full check requires a separate completion for each Forecast opcode
 and detects equivalent Rust answers substituted for wall_time or poll_by.
 Use `python3 -B oracle/reviewer.py DIR` to relink M1, M4, M5 and M6,
 where DIR is the scratch directory printed by the full check.
+Run `python3 -B oracle/pages.py DIR` for a separate stock versus adapter
+comparison with actual batches of 63 to 257 replies.
 
 Each local implementation has up to 40 seed-1 trials. The mutation driver
 joins the changed files from the private copy and the tests built from
@@ -133,6 +135,6 @@ The ten implementation files total 1,584 K lines excluding vendor code.
 Scaffolding is excluded from coverage. The adapter has 1,711 Rust lines,
 including public declarations and private test projections. The original
 55-line host trait and data declarations have no method bodies and remain
-in the overlay. The oracle adds 531 Rust lines, 990 Python, 1,067 K, 13
+in the overlay. The oracle adds 590 Rust lines, 1,029 Python, 1,067 K, 13
 JavaScript and 13 shell lines. Bindings, opcode constants and generated
 test functions are build output.

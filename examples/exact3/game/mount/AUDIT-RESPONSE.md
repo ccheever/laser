@@ -63,6 +63,14 @@ receipt ties, command fault positions and the final one-row loan. These
 tests simulate the large offsets without allocating billions of objects.
 The real Rust history comparison uses up to 140 pairs.
 
+I also ran `python3 -B oracle/pages.py DIR` on the release ABI. It adds
+one test to a private drive harness. For each of 63, 64, 65, 127, 128,
+129 and 257 replies, a fault or commit and a shown time occupy opposite
+ends in both orders, separated by uniquely identified readbacks. All 28
+stock and adapter transcripts matched, including readback order and input
+measurements. This supplemental test is separate from the original drive
+cases and the default check.
+
 ## G3. Avoid the unrelated desktop registry requirement
 
 The failed review machine lacked x11rb in its Cargo index. The scratch
