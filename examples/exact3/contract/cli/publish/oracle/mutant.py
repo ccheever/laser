@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory(dir=work) as d:
         selection=(root/'surface.lsrk').read_text().split('// Project a canonical')[0]
         cursor=(root/'scan.lsrk').read_text()
         protocol=(root/'oracle/protocol.lsrk').read_text()
-        traces=protocol[protocol.index('// The stream includes'):]
+        traces=protocol[protocol.index('// The stream includes'):protocol.index('pub fn test_cli_publish_dynamic_needles')]
         cases=re.findall(r'(?m)^pub fn test_cli_publish_(?:mtime|default)_\d+.*\n\t.*(?:\n\t.*)*',tests)
         assert cases and 'cli_surface_scan(' in traces
         p.write_text('\n'.join([selection,cursor,traces,*cases]))

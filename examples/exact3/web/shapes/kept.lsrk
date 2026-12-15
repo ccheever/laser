@@ -1,0 +1,83 @@
+// These seven literal substitutions are the complete activation grammar.
+// The order matters when a later hook reports the first missing anchor.
+fn web_shapes_pair(edit data: Arena[u8], edit ends: Slice[u32], edit n: u32, key, value: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<key.len:
+		if not data.push(key[i]): return false
+	ends[n]=data.len
+	n+=1
+	for i in 0..<value.len:
+		if not data.push(value[i]): return false
+	ends[n]=data.len
+	n+=1
+	return true
+
+fn web_shapes_rewrite(s: Slice[u8], region, scoped: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	// At most six pairs (12 spans) plus the source. Reserve one byte per
+	// literal byte, with room for the fixed diagnostic on an empty input.
+	var data: Arena[u8]=arena_new(dst.len)
+	var ends: FixedArray[u32,14]=fixed_new()
+	ends[1]=s.len
+	var n: u32=2
+	for i in 0..<s.len:
+		if not data.push(s[i]): return -1
+	if region:
+		if not web_shapes_pair(edit data:, edit ends: ends.as_mut_slice(), edit n:, key: b"compute,members){", value: b"compute,members,site){"): return -1
+	else:
+		if not web_shapes_pair(edit data:, edit ends: ends.as_mut_slice(), edit n:, key: b"function kept(id,key,inputs,compute){", value: b"function kept(id,key,inputs,compute,site){"): return -1
+	if not web_shapes_pair(edit data:, edit ends: ends.as_mut_slice(), edit n:, key: b"inputs.length===old.inputs.length&&inputs.every((v,i)=>cacheEqual(v,old.inputs[i]))", value: b"shapeSameInputs(inputs,old.inputs)"): return -1
+	if region:
+		if not web_shapes_pair(edit data:, edit ends: ends.as_mut_slice(), edit n:, key: b"version()", value: b"version(site,key)"): return -1
+	if scoped:
+		if not web_shapes_pair(edit data:, edit ends: ends.as_mut_slice(), edit n:, key: b"{value:compute()}:scopeCapture(identity,compute)", value: b"{value:compute(site,key,inputs)}:scopeCapture(identity,compute,site,key,inputs)"): return -1
+	else:
+		if not web_shapes_pair(edit data:, edit ends: ends.as_mut_slice(), edit n:, key: b"const value=compute();", value: b"const value=compute(site,key,inputs);"): return -1
+	if region and scoped:
+		if not web_shapes_pair(edit data:, edit ends: ends.as_mut_slice(), edit n:, key: b"scopeCovered(identity,old,version,members)", value: b"scopeCovered(identity,old,version,members,site,key)"): return -1
+		if not web_shapes_pair(edit data:, edit ends: ends.as_mut_slice(), edit n:, key: b"members()", value: b"members(site,key)"): return -1
+	return web_shapes_hooks(e: ends.as_slice().take(n), t: data.as_slice(), edit d: dst)
+
+fn web_shapes_kept(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if a.len!=3 or e.len!=2: return -3
+	var p: i64=0
+	if a[0]==0 and a[1]==0:
+		web_shapes_put(edit p:, edit d:, s: b"O")
+		web_shapes_put(edit p:, edit d:, s: t)
+		return p
+	let marker=b"\nfunction region("
+	let start=base_find(s: t, needle: marker, start: 0)
+	if start<0 or base_find(s: t, needle: marker, start: as_u32(start)+marker.len)>=0:
+		web_shapes_put(edit p:, edit d:, s: b"EExpected one region boundary after kept")
+		return p
+	let left=t.take(as_u32(start))
+	let right=t.tail(as_u32(start)+marker.len)
+	// The literal rows above consume less than 640 bytes for either side.
+	// Keep a private draft until even the right-hand errors are known.
+	var size=left.len
+	if right.len>size: size=right.len
+	var budget: u32=4294967295
+	if size<=4294966655: budget=size+640
+	var tmp: Arena[u8]=arena_new(budget)
+	for i in 0..<budget:
+		if not tmp.push(0): return -1
+	let n=web_shapes_rewrite(s: left, region: false, scoped: a[2]!=0, edit dst: tmp.as_mut_slice())
+	if n<1: return n
+	if tmp.at(0)==69:
+		web_shapes_put(edit p:, edit d:, s: tmp.as_slice().take(as_u32(n)))
+		return p
+	web_shapes_put(edit p:, edit d:, s: b"Ofunction shapeSameInputs(a,b){if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(!cacheEqual(a[i],b[i]))return false;return true;}")
+	web_shapes_put(edit p:, edit d:, s: tmp.as_slice().take(as_u32(n)).tail(1))
+	web_shapes_put(edit p:, edit d:, s: marker)
+	if a[1]==0:
+		web_shapes_put(edit p:, edit d:, s: right)
+	else:
+		let m=web_shapes_rewrite(s: right, region: true, scoped: a[2]!=0, edit dst: tmp.as_mut_slice())
+		if m<1: return m
+		if tmp.at(0)==69:
+			p=0
+			web_shapes_put(edit p:, edit d:, s: tmp.as_slice().take(as_u32(m)))
+		else:
+			web_shapes_put(edit p:, edit d:, s: tmp.as_slice().take(as_u32(m)).tail(1))
+	return p

@@ -30,13 +30,14 @@ def mutations(source,tests,run):
         ('file_map','ids[mid]=p','ids[mid]=ids.at(mid)'),
         ('pair','p: i, key: b"before", edit w:', 'p: i, key: b"after", edit w:'),
         ('selection','if matches.len==1:', 'if matches.len==0:'),
+        ('comments','if header==0: return 0','if header==0: return 1'),
     ]
     for label,a,b in faults:
         assert source.count(a)==1,(label,source.count(a))
         path=work/('fault_'+label+'.lsrk')
         section={'quote':'quote','tag':'ops','packet':'ops','range':'small','param':'param',
                  'split':'split','state':'state','order':'row','compare':'history','row':'row',
-                 'selection':'selection','file_map':'request','pair':'request'}.get(label,'small')
+                 'comments':'comments','selection':'selection','file_map':'request','pair':'request'}.get(label,'small')
         cases=[item for item in tests.split('pub fn test_cli_fe_') if item.startswith(section+'_')]
         assert cases,section
         path.write_text(source.replace(a,b)+'\n'+''.join('pub fn test_cli_fe_'+item for item in cases))

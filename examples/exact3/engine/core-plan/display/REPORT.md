@@ -1,8 +1,9 @@
 # Display group report
 
 All three assigned files have K implementations and pass rung 2. The
-[response](AUDIT-RESPONSE.md) covers the six findings, including both
-wrong answers reproduced before the fixes. The unchanged reference
+[response](AUDIT-RESPONSE.md) covers both audits. The second round
+fixed a stale projection when a single display scope switches component
+modes and added a bypass check for every adapter entry. The reference
 census blocks rung 3. No test files were assigned to this group.
 
 | Highest verified rung | Source paths | Rust lines |
@@ -16,14 +17,14 @@ census blocks rung 3. No test files were assigned to this group.
 ## Verification
 
 [Evidence](evidence.json) uses Exact3 fa6a2bcc, rustc 1.100.1,
-compiler 2f0700f0 and base snapshot 006 on macOS arm64.
+compiler 9d7587d8 and base snapshot 006 on macOS arm64.
 A clean export passed `./check.sh quick`. The K library built without
 Rust sources. Lean approved 719 sites and retained 666 checks in the
-library, with 868 approved and 718 residual in the suite.
+library, with 872 approved and 720 residual in the suite.
 
-- All 121 batched tests passed on all three Laser builds and on wasm32.
-  Standalone native and wasm32 replays each passed 1,333 packets covering
-  877 Rust answers and 456 private cases.
+- All 122 batched tests passed on all three Laser builds and on wasm32.
+  Standalone native and wasm32 replays each passed 1,356 packets covering
+  877 Rust answers and 479 private cases.
 - All 535 observed scope calls reproduced the 206 committed distinct
   traces. Only display_in_scope has a full call trace. The remaining
   checks use selected and generated inputs. The production adapters
@@ -32,23 +33,29 @@ library, with 868 approved and 718 residual in the suite.
 - Rust and K agreed on a million cases for each of eight text paths,
   a million promotion plans, a million UTF-8 byte sequences and whitespace
   for all 1,112,064 Unicode scalars.
-- All eight audit faults, three Laser seeds and four adapter bypasses
-  failed their checks. The 13-file sample rejected 499 of 503 changes
+- All 40 adapter entries matched Rust and reached their required K
+  operation. Bypassing any one of them failed its check. Two lower-level
+  call replacements, 20 named audit faults and three Laser seeds also
+  failed. The two separate archive runs with the second reviewer's edits
+  failed at guard_payload and measures_typography respectively.
+- The 13-file sample rejected 499 of 503 changes
   with no timeouts. Raw kmutate exited 1. The four survivors matched
   the [equivalence ledger](mutation-survivors.tsv) exactly.
-- The unmodified parent join at 2cd2451f3 passed all nine steps in an
-  archive with the system linker. The joined source had 4,791 approvals
-  and 4,698 residual checks. The combined coverage renderer reported
+- The unmodified parent join at 74a884c05 passed all ten steps in an
+  archive with the system linker. The joined source had 5,696 approvals
+  and 5,556 residual checks. The combined coverage renderer reported
   each assigned source once.
 
-The [predicate benchmark](baseline.audit.txt) measured 33,333 ns for
-Rust and 65,709 ns for K at the median of 11 scans of 65,536 IDs. Both
+The [predicate benchmark](baseline.update4.txt) measured 34,500 ns for
+Rust and 67,792 ns for K at the median of 11 scans of 65,536 IDs. Both
 counted six hits each time. Peak combined RSS was 2,031,616 bytes.
 The K time includes FFI. See [research.md](research.md) for limits.
 
 ## Integration
 
-The full `./check.sh` exited 1. With all three modules replaced,
+The integration classifier passed all 14 control cases. It exits 2
+for an extra failure or missing evidence. The full `./check.sh` exited 1
+for the shared stock census failure. With all three modules replaced,
 exact-core-plan passed 457 tests and failed app_and_declared_fixture_plans.
 The dependent exact-engine-origin passed 177 and ignored two. The Cargo
 total was 634 passed, one failed and two ignored. The observer and adapter

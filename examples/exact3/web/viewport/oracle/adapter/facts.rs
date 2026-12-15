@@ -21,10 +21,12 @@ pub fn comparison(m:&mut Vec<u32>,s:&mut String,field:u32,op:exact_plan::Opcode,
 pub fn facts(reads:&Reads,guard:bool,m:&mut Vec<u32>,s:&mut String)->u32 {
     let mut whole=0;
     let baked=Viewport::default();
+    let selected=mask(reads);
     for (i,name) in FIELDS.iter().enumerate() {
         let field=i as u32;
-        if !reads.reads(name) {continue}
-        if i<6 || guard && i==8 {
+        let query=k::web_viewport_query(selected,field,guard).unwrap();
+        if query==0 {continue}
+        if query==1 {
             if let Some(values)=reads.comparisons_for(name) {
                 for v in values {
                     let holds=flags(&[Pointer::Fine,Pointer::Coarse,Pointer::None].map(|p|{

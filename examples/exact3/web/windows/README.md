@@ -13,7 +13,7 @@ of diagnostic deltas. No row stores a Rust borrow.
 |---|---|---|
 | list_window::Window (pitch, port, document, measured, pins, end, start, scroll, fragments, edge_margin, lazy, recycle, item_only_key, row_root) | WebWindow and window flags with raw f64 payloads | windows, cached by facts |
 | Window::cold_count, row_fields | window_cold_count, window_row_fields | projection takes count and field bytes |
-| pitch, enabled, contains_region, owns_intersection, contains_node | window_pitch, window_summary bit 0, window_contains with three policies | windows reads indexed ancestry |
+| pitch, enabled, contains_region, owns_intersection, contains_node | window_index, window_root, window_walk, window_literal, window_pitch, window_summary bit 0, window_contains with three policies | windows reads indexed ancestry |
 | lazy_parent and lazy::lazy_parent | window_lazy_parent | windows filters cached parent |
 | kept_ports, containment, unwindowed_reach | window_kept_ports, window_summary bits 1 and 2 | windows reduces live plan facts |
 | Selection (reach, measured_reach, measured_end, scroll, fragments, patch_items, edge_margin, margin, lazy, page_items_indexed, recycle) | WebWindowSelection and selection flags, margin payload | census owns accumulated selection |
@@ -25,7 +25,7 @@ of diagnostic deltas. No row stores a Rust borrow.
 | grouped::{LIST, ROW, SYMBOL}, selected, neutral | WEB_WINDOWS_LIST, WEB_WINDOWS_ROW, WEB_WINDOWS_SYMBOL, grouped_selected, grouped_neutral | windows drafts neutral bindings, code and remaps |
 | grouped::symbol_mark, row, document_sheet | grouped_symbol_mark, grouped_row, grouped_emit | windows owns marked attributes and sheet |
 | grouped::PointerChecks, pointer_checks, admit | pointer guard table, grouped_pointer_checks, grouped_admit | Rust retains guard identities and K compares pre- and post-lowering subjects |
-| height_drag::{HeightDrags, Checked}, releases, admit, selected, attributes | target and handle tables, height_releases, height_drag_read and its selection status, height_attributes | windows selects the target and validates each transition set. The Rust plan holds choices |
+| height_drag::{HeightDrags, Checked}, releases, admit, selected, attributes | target and handle tables, height_releases, height_drag_read, height_selection, height_attributes | windows selects the target and validates each transition set. The Rust plan holds choices |
 | HeightDrags::choice_declaration, style, script, transition_css | height_choice_declaration, height_style, height_script, transition_css | windows writes declarations and spring script, facts owns transition use |
 
 Run `./check.sh` with the port environment and RUST_TREE pointing at
@@ -37,6 +37,7 @@ process peak RSS, with no speed threshold.
 
 ## Running the checks
 
+Keep the sibling facts group and types file beside windows.
 Use the environment in the web README. Set RUST_TREE to the Exact3
 checkout, CARGO_TARGET_DIR to a disposable build directory, LASER and
 LASER_LEAN_CHECK to the pinned tools and LASER_CACHE_DIR to scratch.
@@ -45,7 +46,7 @@ The evidence uses K_PIN, EXACT3_PIN and the selected rustc. Run here.
 | Command | Work |
 |---|---|
 | `./check.sh` | Stock fixture controls, K checks, per-file kmutate sample, isolated linked web and dependent suites. Writes evidence.json and exits nonzero for failed tests. |
-| `./check.sh k` | Native and wasm release builds with Lean, execution, comparison with Rust, three-engine replay, 54 early returns and hand seeds. Reads the recorded per-file mutation sample. |
+| `./check.sh k` | Native and wasm release builds with Lean, execution, comparison with Rust, three-engine replay, 61 early returns and hand seeds. Reads the recorded per-file mutation sample. |
 | `./check.sh replay` | Just the three-engine replay with the checked-in data and shared types. Does not need an Exact3 checkout. |
 | `./check.sh controls` | Stock fixture publication, construction of keyed-stack cases, and the painted pixel test. Captures the stock failures. |
 | `./check.sh record` | Regenerate the vectors from Rust, including the grouped publisher. Review diffs before adopting them. |
@@ -66,12 +67,15 @@ slow on a shared host. The focused tests overlap with the full run.
   and generates the helper. Static JS fragments are in K source.
 * Window and lazy code consumes normalized topology, slot-owner,
   handler and binding tables. Rust still discovers the relevant plan
-  nodes, decodes style dimensions, reports captures and page-view facts,
-  performs the traversal and caches the resulting windows. K decides
+  lists, decodes style dimensions, reports captures and page-view facts,
+  gathers ancestry and caches the resulting windows. K builds a sorted
+  child index with facts, selects the root, walks nested regions,
+  decodes two-instruction literal bindings with the plan reader and decides
   eligibility, pinning, retention, classification, selection, margins,
   row field order and script contents. See NOTES.md for the flags missing
   from the common records.
-* Grouped code computes operand marks and remapped targets in K. The
+* Grouped code indexes shared style bodies, decodes instructions,
+  computes operand marks and remaps targets in K. The
   adapter installs the changed code and ranges, interns plan strings and
   collects visibility, media, direction, length and adjacency inputs.
   K owns the adjacency stack, the CSS writer and the refusal decisions.
@@ -88,8 +92,14 @@ slow on a shared host. The focused tests overlap with the full run.
   and refusal. A release window draft can be larger than its compacted
   script. Its caller retries with a larger buffer.
 
+The six size-only growth probes use the input expressions and assertions
+from the Rust test and the limits in web/ratchets. The K comparator in
+oracle/ratchets.lsrk only runs during testing. The wasm check also
+measures the emitted helper with Node Brotli. The original cost test
+uses the Rust Brotli crate on the linked web publication.
+
 The adapter and harness are excluded from coverage. At this revision
-oracle/adapter contains 1,075 lines including the staging script.
-The other Rust, Python, JS and shell files under oracle total 1,481
+oracle/adapter contains 1,215 lines including the staging script.
+The other Rust, Python, JS and shell files under oracle total 1,565
 lines, excluding K tests, captured output, vectors and generated bindings.
 The overlay is deliberately partial. No file claims rung 3.
