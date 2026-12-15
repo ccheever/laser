@@ -96,6 +96,9 @@ def integrate(w,rust,run,stage,clean,full):
             calls[line.split('\t')[-2]]+=1
         assert any(k.startswith('web_') for k in calls) or not counts, key
         stage[key]=dict(counts,exit=code,calls=dict(calls))
+        if key=='web' and counts:
+            from reach import library
+            stage[key]['no_routing_call']=library(text,trace)
         print(key,stage[key],flush=True)
         (w/'results.json').write_text(json.dumps(stage,indent=2))
         if code or not counts.get('passed') or not calls:

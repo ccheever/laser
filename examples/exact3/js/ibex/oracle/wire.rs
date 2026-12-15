@@ -63,6 +63,9 @@ fn wire_vectors() {
         b.extend(v);
         inputs.push(b);
     }
+    // Completing the first nested list must resume the outer list.
+    inputs.push(vec![6, 2, 0, 0, 0, 6, 1, 0, 0, 0, 3, 4]);
+    inputs.push(vec![6, 2, 0, 0, 0, 6, 1, 0, 0, 0, 3, 255]);
     for (i, b) in inputs.iter().enumerate() {
         let bytes = b.iter().map(|x| format!("\\x{x:02x}")).collect::<String>();
         writeln!(f,"@export_abi\npub fn test_ibx_frame_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn ibx_list(b\"{bytes}\")=={}",result(b)).unwrap();

@@ -1,0 +1,53 @@
+{
+  "command": "./check.sh mutate",
+  "files": {
+    "assets.lsrk": {
+      "seeded": 5,
+      "refused": 5
+    },
+    "attach.lsrk": {
+      "seeded": 5,
+      "refused": 4
+    },
+    "files.lsrk": {
+      "seeded": 5,
+      "refused": 5
+    },
+    "hoist.lsrk": {
+      "seeded": 5,
+      "refused": 5
+    },
+    "module.lsrk": {
+      "seeded": 5,
+      "refused": 5
+    },
+    "publish.lsrk": {
+      "seeded": 5,
+      "refused": 5
+    },
+    "regions.lsrk": {
+      "seeded": 5,
+      "refused": 5
+    },
+    "stream.lsrk": {
+      "seeded": 5,
+      "refused": 5
+    },
+    "template.lsrk": {
+      "seeded": 5,
+      "refused": 5
+    }
+  },
+  "survivors": [
+    {
+      "file": "attach.lsrk",
+      "line": "192",
+      "class": "1",
+      "was": "size<0",
+      "became": "false",
+      "result": "SURVIVED",
+      "seconds": "3",
+      "source": "if size<0: return size"
+    }
+  ]
+}

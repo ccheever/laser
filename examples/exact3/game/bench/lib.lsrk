@@ -29,5 +29,5 @@ pub fn gb_time(runs: u32) -> GbTimer:
 pub fn gb_elapsed(timer: GbTimer, ns: f64) -> GbTimer:
 	if timer.remaining==0: return timer
 	var best=timer.best
-	if ns<best: best=ns
+	if ns<=best: best=ns
 	return GbTimer(remaining: timer.remaining-1, best:)

@@ -191,11 +191,11 @@ fn plan_launch_put_header(edit headers: Arena[PlanLaunchHeader], edit text: Aren
 	if n.offset==PLAN_NONE or v.offset==PLAN_NONE: return false
 	return headers.push(PlanLaunchHeader(name: n, value: v))
 
-pub fn plan_launch_set_derive(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], p: PlanLaunchPlan, edit nodes: Arena[PlanLaunch], edit children: Arena[u32], edit names: Arena[PlanText], edit vslots: Arena[PlanValuesSlot], edit vcells: Arena[PlanValue], edit text: Arena[u8], edit rows: Arena[PlanLaunchRow], edit headers: Arena[PlanLaunchHeader], edit refused: Arena[PlanLaunchRefusal], edit set: PlanLaunchSet) -> u32:
+fn plan_launch_set_derive(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], p: PlanLaunchPlan, edit nodes: Arena[PlanLaunch], edit children: Arena[u32], edit names: Arena[PlanText], edit vslots: Arena[PlanValuesSlot], edit vcells: Arena[PlanValue], edit text: Arena[u8], edit rows: Arena[PlanLaunchRow], edit headers: Arena[PlanLaunchHeader], edit refused: Arena[PlanLaunchRefusal], edit set: PlanLaunchSet) -> u32:
 	facets no_gc, fuel
 	return plan_launch_set_derive_by(tables:, cells:, data:, spans:, p:, seeds: 0, edit nodes:, edit children:, edit names:, edit vslots:, edit vcells:, edit text:, edit rows:, edit headers:, edit refused:, edit set:)
 
-pub fn plan_launch_set_derive_by(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], p: PlanLaunchPlan, seeds: u32, edit nodes: Arena[PlanLaunch], edit children: Arena[u32], edit names: Arena[PlanText], edit vslots: Arena[PlanValuesSlot], edit vcells: Arena[PlanValue], edit text: Arena[u8], edit rows: Arena[PlanLaunchRow], edit headers: Arena[PlanLaunchHeader], edit refused: Arena[PlanLaunchRefusal], edit set: PlanLaunchSet) -> u32:
+fn plan_launch_set_derive_by(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], p: PlanLaunchPlan, seeds: u32, edit nodes: Arena[PlanLaunch], edit children: Arena[u32], edit names: Arena[PlanText], edit vslots: Arena[PlanValuesSlot], edit vcells: Arena[PlanValue], edit text: Arena[u8], edit rows: Arena[PlanLaunchRow], edit headers: Arena[PlanLaunchHeader], edit refused: Arena[PlanLaunchRefusal], edit set: PlanLaunchSet) -> u32:
 	facets no_gc, fuel
 	if nodes.len!=0 or children.len!=0 or names.len!=0 or text.len!=0 or rows.len!=0 or headers.len!=0 or refused.len!=0: return PLAN_LAUNCH_CAPACITY
 	var visits=PlanReads(resources: 0, instructions: 0, nodes: 0, sources: 0, headers: 0, tokens: 0, rows: 0, text: 0)

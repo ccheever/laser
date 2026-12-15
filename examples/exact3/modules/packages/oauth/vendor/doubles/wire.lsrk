@@ -65,9 +65,6 @@ fn db_size(p: u32) -> i64:
   if p==DB_FULL: return -1
   return as_i64(p)
 
-fn db_ws(c: u32) -> bool:
-  return (c>=9 and c<=13) or c==32 or c==133 or c==160 or c==5760 or (c>=8192 and c<=8202) or c==8232 or c==8233 or c==8239 or c==8287 or c==12288
-
 fn db_lower(c: u8) -> u8:
   if c>=65 and c<=90: return c+32
   return c
@@ -82,18 +79,6 @@ fn db_eq(a, b: Slice[u8]) -> bool:
 fn db_text(s: Slice[u8], edit dst: Slice[u8]) -> i64:
   facets fuel
   return db_size(db_append(edit dst:, p: 0, value: s))
-
-fn db_port(s: Slice[u8], plus: bool) -> u32:
-  facets fuel
-  var p: u32=0
-  if plus and s.len>0 and s[0]==43: p=1
-  if p>=s.len: return 65536
-  var n: u32=0
-  for i in p..<s.len:
-    if s[i]<48 or s[i]>57: return 65536
-    n=n*10+as_u32(s[i])-48
-    if n>65535: return 65536
-  return n
 
 fn db_case(edit dst: Slice[u8], p: u32, value: Slice[u8]) -> u32:
   facets fuel

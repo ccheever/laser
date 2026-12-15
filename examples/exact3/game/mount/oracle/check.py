@@ -1,5 +1,5 @@
 from harvest import ledger
-import build, native, evidence, seeds, suite
+import build, native, workspace, evidence, seeds, suite
 import os, sys, subprocess as sp, json
 from pathlib import Path
 root=Path.cwd()
@@ -11,7 +11,7 @@ def run(*args, cwd=tmp, **opts):
     return sp.run(args,cwd=cwd,check=True,text=True,stdout=sp.PIPE,**opts).stdout
 def oracle():
     tree=Path(os.environ["RUST_TREE"]).resolve()
-    logs=run("cargo","build","--offline","--locked","--release","--message-format=json","-p","exact-game-mount",cwd=tree/"game")
+    logs=run("cargo","build","--offline","--locked","--release","--message-format=json","-p","exact-game-mount",cwd=workspace.stock(tmp))
     flags=native.artifact_flags(logs)
     run("rustc","--edition=2021","-O",root/"oracle/forecast.rs",*flags)
     actual=run("./forecast")
