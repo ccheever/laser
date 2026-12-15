@@ -51,7 +51,7 @@ pub struct NativeModule {
 
 /// Only the native graph loader and formatter admit these edges. Keep the
 /// original rows in the map, including comments and repeated imports.
-pub fn lower_native_module(src: &str) -> Result<NativeModule> {
+pub(super) fn native_rows(src: &str) -> Result<Vec<super::Line<'_>>> {
     let mut rows = lines(src)?;
     let mut declarations = false;
     let mut symbols = BTreeSet::new();
@@ -78,6 +78,11 @@ pub fn lower_native_module(src: &str) -> Result<NativeModule> {
         imported_names(names, &mut symbols).map_err(|e| fail(&e))?;
     }
     expressions::prepare_calls(&mut rows)?;
+    Ok(rows)
+}
+
+pub fn lower_native_module(src: &str) -> Result<NativeModule> {
+    let rows = native_rows(src)?;
     let mut map = SourceMap::new(src, &rows);
     let (beam, variants) = translate(rows, &mut map)?;
     if !variants.is_empty() {
