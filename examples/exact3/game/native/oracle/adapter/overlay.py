@@ -283,3 +283,25 @@ def install(src):
     let rejections=ids.into_iter().zip(counts).map(|(id,count)|{
             let record=&rejected[id as usize];
             let (producer,code)=(record.producer,record.reason);''')
+    body('window.rs','    keys: Vec<String>,','    #[doc(hidden)]','''    keys: Vec<u8>,
+    pressed: gn::GnKeys,''')
+    body('window.rs','            keys: vec![],','            seed,','''            keys: vec![],
+            pressed: gn::GnKeys::default(),''')
+    body('window.rs','        self.keys.retain(', '        self.forward(Event::Key(code, down))','''        let room=self.pressed.used as usize+4+code.len();
+        if self.keys.len()<room {self.keys.resize(room,0);}
+        assert!(gn::gn_key(&mut self.pressed,&mut self.keys,code.as_bytes(),down).unwrap());''')
+    body('window.rs','        for code in self.keys.clone()', '        for &button in PointerButton::ALL', '''        loop {
+            let start=gn::gn_key_next(&mut self.pressed,&self.keys).unwrap();
+            if start==0 {break}
+            let code=String::from_utf8(self.keys[start as usize..self.pressed.cursor as usize].to_vec()).unwrap();
+            self.forward(Event::Key(code,true));
+        }''')
+    body('window.rs','        if !focused && !self.seeded(Seed::FocusKeepsButtons)', '        self.forward(Event::Focus(focused))','''        let keep=self.seeded(Seed::FocusKeepsButtons);
+        if gn::gn_key_reset(&mut self.pressed,false,focused,keep).unwrap(){
+            self.state.2=0;
+            self.contact=false;
+        }''')
+    body('window.rs','        if suspended {\n            self.state.2', '        self.forward(Event::Suspend(suspended))','''        if gn::gn_key_reset(&mut self.pressed,true,suspended,false).unwrap(){
+            self.state.2=0;
+            self.contact=false;
+        }''')

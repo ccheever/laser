@@ -28,7 +28,7 @@ game/native/src/start.rs,280,src,partial,3,restore.lsrk names.lsrk,K selects sto
 game/native/src/start/tests.rs,53,test,replayed,3,restore.lsrk store.lsrk events.lsrk,"Live start, stored travel and controls. The case entered K through the mixed host."
 game/native/src/vulkan.rs,271,src,partial,1,screen.lsrk,K checks the measured device population. Rust owns Vulkan and winit. Linux build untested.
 game/native/src/vulkan/screen.rs,300,src,partial,1,display.lsrk,K decides surface renewal backoff. Rust owns Vulkan platform calls.
-game/native/src/window.rs,918,src,partial,3,pacing.lsrk pointer.lsrk events.lsrk,"K owns button transitions, stop classification and monitor period. Rust owns winit dispatch."
+game/native/src/window.rs,918,src,partial,3,pacing.lsrk pointer.lsrk events.lsrk keys.lsrk,"K owns pressed key order, replay, focus resets, button transitions, stop classification and monitor period. Rust owns winit event dispatch and Overlay callbacks."
 game/native/src/window/both.rs,169,src,partial,1,display.lsrk,K selects event destination. Rust owns event loop and applications.
 game/native/src/window/pointer.rs,576,src,complete,3,pointer.lsrk,"K controls capture, fallback, restoration on drop, motion and wheel values. Rust holds the live cursor and forwards window and side operations."
 game/native/src/world.rs,1131,src,partial,3,pacing.lsrk types.lsrk turn.lsrk events.lsrk ledger.lsrk,"K owns batch draining, pointer request state, turn counters, frame sampling, deadlines, acquisition and event decisions. Rust holds payloads, Session, Surface and Consume callbacks, clock and mpsc handles."

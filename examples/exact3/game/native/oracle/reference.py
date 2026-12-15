@@ -220,3 +220,7 @@ def group_stress(src):
     code=span((src/'held.rs').read_text(),'    let mut counts = BTreeMap::new();','    let join =')
     body='struct Picture<\'a> {picture:Option<&\'a [u8]>}\nfn rust_colours(bytes:&[u8])->BTreeMap<[u8;4],u64>{let drawn=Picture{picture:Some(bytes)};\n'+code+'counts}\n'
     return Path('oracle/group_stress.rs').read_text().replace('// ADAPTER',Path('oracle/adapter/groups.rs').read_text()+body)
+
+def keys_stress(src):
+    w=(src/'window.rs').read_text()
+    return Path('oracle/keys_stress.rs').read_text().replace('// METHODS',span(w,'    fn key(&mut self,','    fn world(&mut self,')+span(w,'    pub fn focus(', '    /// Asks the world to close'))

@@ -1,5 +1,5 @@
 from probes import bypass
-from reference import text_stress,group_stress
+from reference import text_stress,group_stress,keys_stress
 from fixtures import wharf,bundle,launch,gates
 import hashlib,json,os,platform,re,subprocess,sys,tempfile
 from pathlib import Path as P
@@ -127,7 +127,7 @@ else:
     (work/'stress.rs').write_text(stress)
     run('rustc','--edition=2021','-O','-Coverflow-checks=yes',work/'stress.rs','--extern','native='+str(binding),'-o',work/'stress')
     proof['stress']=[run(work/'stress').strip()]
-    for label,code in [('group_stress',group_stress(rust)),('text_stress',text_stress(rust)),('names_stress',names(rust).split('fn main()')[0]+P('oracle/names_stress.rs').read_text()),
+    for label,code in [('keys_stress',keys_stress(rust)),('group_stress',group_stress(rust)),('text_stress',text_stress(rust)),('names_stress',names(rust).split('fn main()')[0]+P('oracle/names_stress.rs').read_text()),
                        ('command_stress',command_stress(rust))]:
         path=work/(label+'.rs')
         path.write_text(code)
@@ -142,6 +142,7 @@ else:
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',report).groups())
     assert passed==total and total>=sum(counts.values())
     mutations=[
+     ('keys','if suspend:', 'if not suspend:'),
      ('groups','if order!=0: return order<0','if order!=0: return order>0'),
      ('groups','keys[used-1]==k','keys[used-1]!=k'),
      ('ledger','if counts.frames==0: flags=1','if counts.frames!=0: flags=1'),
