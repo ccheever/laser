@@ -1,0 +1,3 @@
+file	line	was	became	reason
+format.lsrk	147	r.code!=0	false	The next operation on the reader is gc_archives_tail. Its first gd_blob preserves the sticky reader error and the following guard returns false. Both paths return GC_AR_BAD and discard the unpublished index.
+writer.lsrk	20	>	>=	The only changed input has first+count equal to 4294967295. The sum and the early GD_NONE return are that same u32.
