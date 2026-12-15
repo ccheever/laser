@@ -134,3 +134,15 @@ def install(src):
                        ('producer/registrar',registrar),('producer/sync',sync),('renderer',renderer)]:
         path=src/(file+'.rs')
         path.write_text(adapt(path.read_text())+'\nuse crate::rc_native as k;\n')
+
+    mesh=src.parents[1]/'mesh/src/lib.rs'
+    body=splice(mesh.read_text(),'        let limited = self.models.len() >= 65_536;', '        let id = self.models.len() as u32;', '''        let mut args=[0u64;2];
+        #[cfg(debug_assertions)]
+        let faults=if self.faults[MeshFault::ModelLimitIgnored as usize]{16}else{0};
+        #[cfg(not(debug_assertions))]
+        let faults=0;
+        if rc_native::gmsh_limit(self.models.len() as u32,faults,&mut args).unwrap()!=0{
+            refusal::model_limit(args[0] as usize,args[1] as usize);
+        }
+''')
+    mesh.write_text(body+'\n'+(src/'lib.rs').read_text().splitlines()[-1]+'\n')

@@ -98,7 +98,7 @@ def prepare(run, work, rust, target, laser, trace=False):
         order.write_text(module['order_module'](order.read_text()))
         poses=overlay/'game/render-core/src/poses.rs'
         poses.write_text(module['poses_module'](poses.read_text()))
-        for group in ('values','keys','spatial','assets','records','producer','device','arrival'):
+        for group in ('values','keys','spatial','assets','records','producer','device','arrival','sync'):
             script=here.parents[1]/group/'oracle/prepare.py'
             if script.is_file():
                 runpy.run_path(str(script))['install'](overlay/'game/render-core/src')
@@ -113,6 +113,9 @@ def prepare(run, work, rust, target, laser, trace=False):
 def integrate(run, work, rust, target, laser):
     assert (work/'libjoined.a').exists(), 'production join must precede integration'
     overlay,digest=prepare(run,work,rust,target,laser,trace=True)
+    # Isolate Cargo's path-dependency fingerprints from the Rust baseline.
+    # Reusing the target directory can leave data::Refusal on its Rust body.
+    os.environ['CARGO_TARGET_DIR']=str(work/'adapter-target')
     print('Testing K adapter in',overlay,flush=True)
     log=run('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-render-core',
             '-p','exact-game-2d','--','--test-threads=2',cwd=overlay/'game',label='adapter.log')
@@ -256,6 +259,14 @@ def integrate(run, work, rust, target, laser):
         names=re.findall(r'test shelf_ready::([\w:]+) \.\.\. ok',slow)
         assert names and set(names)==set(re.findall(r'test shelf_ready::([\w:]+) \.\.\. ignored',log))
         groups['arrival']['shelf_ignored']=names
+    if (here.parents[1]/'sync/oracle/prepare.py').exists():
+        files+=['renderer.rs','renderer/sync.rs','renderer/pose_map.rs','renderer/world.rs']
+        groups['sync']={}
+        for key in ['marked2','pose_filter','pose_remove_order','notification_cost','restarts',
+                    'lifetime_and_unwind','render_lens','told_pose']:
+            cases=re.findall(r'test '+key+r'::([\w:]+)(?: - should panic)? \.\.\. ok',log)
+            assert cases,key
+            groups['sync'][key]=cases
     import bypass
     witnesses=bypass.check(work,overlay,log)
     return dict(files=files,refused_bypasses=witnesses,group_cases=groups,dependent='exact-game-2d',

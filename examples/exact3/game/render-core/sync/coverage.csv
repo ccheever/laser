@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/render-core/src/renderer.rs,708,src,untouched,0,,Pending differential
-game/render-core/src/renderer/pose_map.rs,158,src,untouched,0,,Pending differential
-game/render-core/src/renderer/sync.rs,646,src,untouched,0,,Pending differential
-game/render-core/src/renderer/world.rs,555,src,untouched,0,,Pending differential
+game/render-core/src/renderer.rs,708,src,partial,2,sync/renderer.lsrk,"K decides format and sample transitions, view key and producer admission. Rust holds slots, lifetime, registered callbacks, names and shader keys"
+game/render-core/src/renderer/pose_map.rs,158,src,partial,2,sync/pose_map.lsrk,"K controls inline subscription placement and counts and filters notifications. Rust retains extra user lists, logical pose arrays and movement queues"
+game/render-core/src/renderer/sync.rs,646,src,partial,2,sync/read.lsrk,"K handles missed presents, restart before advance, break precedence, slot wake and seat rollback. Rust owns Seat and RAII guard, reads worlds and calls producers"
+game/render-core/src/renderer/world.rs,555,src,partial,2,sync/world.lsrk,"K scans marked runs, selects dense reads and decides overlay reread and epoch invalidation. Rust traverses store pages, applies pose marks, merges rows and tracks camera state"
 game/render-core/tests/lifetime_and_unwind.rs,608,test,untouched,0,,Pending differential
 game/render-core/tests/marked2.rs,55,test,untouched,0,,Pending differential
 game/render-core/tests/notification_cost.rs,71,test,untouched,0,,Pending differential

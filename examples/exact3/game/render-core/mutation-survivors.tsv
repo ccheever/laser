@@ -89,3 +89,5 @@ arrival/waits.lsrk	23	1	2	SURVIVED	Insert ignores the result slice. Neither one 
 arrival/waits.lsrk	25	0	1	SURVIVED	Changing the stored value to one cannot change the ordered keys. The independent change to the operation number was refused.
 arrival/waits.lsrk	26	tree.code!=0	false	SURVIVED	A fresh index has at least one node per input, and six words per node. The preflight and AVL height bound make insertion failure unreachable.
 arrival/waits.lsrk	26	0xffffffff	0xfffffffe	SURVIVED	A fresh index has at least one node per input, and six words per node. The preflight and AVL height bound make insertion failure unreachable.
+sync/read.lsrk	11	>	>=	SURVIVED	When serials match, their difference is zero and cannot exceed one. Both conditions reject a missed present.
+sync/world.lsrk	28	rest!=0	true	SURVIVED	At zero ctz64 returns 64, exactly the preinitialized length of a full word. The nonzero branch is unchanged.

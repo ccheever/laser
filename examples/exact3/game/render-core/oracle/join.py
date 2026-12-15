@@ -83,6 +83,10 @@ def join(groups):
     for path in units:
         unit = str(path.relative_to(root))
         code = path.read_text()
+        if unit=='producer/pipeline.lsrk':
+            # Exactly the mesh provider's registration guard. The seeded
+            # model-limit case stops here, before constructing a renderer.
+            code=(root/'vendor/game/mesh/model.lsrk').read_text().split('@export_abi\npub fn gmsh_model(')[0]+code
         if unit=='assets/layers.lsrk':
             from providers import gpu_rows
             code=gpu_rows()+code

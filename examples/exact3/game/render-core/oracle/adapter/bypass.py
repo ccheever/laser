@@ -25,9 +25,9 @@ def instrument(work,binding):
     }
 '''.replace('NAME',name)
     path=work/'witness.rs'
-    text,n=re.subn(r'^(pub fn (rc_\w+)\([^\n]+\{\n)((?:    [^\n]*\n)*?    LaserError::from_status\(st\)\?;\n)',hooks,
+    text,n=re.subn(r'^(pub fn ((?:rc_|gmsh_)\w+)\([^\n]+\{\n)((?:    [^\n]*\n)*?    LaserError::from_status\(st\)\?;\n)',hooks,
                    binding.read_text(),flags=re.M)
-    assert n and n==len(re.findall(r'^pub fn rc_',text,re.M))
+    assert n and n==len(re.findall(r'^pub fn (?:rc_|gmsh_)',text,re.M))
     path.write_text(text)
     return path
 
@@ -53,7 +53,7 @@ def check(work,overlay,log):
         cases={}
         for case,body in re.findall(r'^---- ([\w:]+) stdout ----\n(.*?)(?=^---- |^successes:|\Z)',trace,re.M|re.S):
             if case not in passed:continue
-            for entry in set(re.findall(r'ENTERED (rc_\w+)',body)):
+            for entry in set(re.findall(r'ENTERED ((?:rc_|gmsh_)\w+)',body)):
                 observed.add(entry)
                 cases.setdefault(entry,[]).append(('ADAPTER:' in body,case))
         for name in sorted(cases):
@@ -64,6 +64,9 @@ def check(work,overlay,log):
                     witnesses[name]=case
                     (work/('skip-'+name+'.log')).write_text(fault)
                     break
+    # Each code path below was once missed by an otherwise green suite.
+    if (Path(__file__).parents[2]/'producer/oracle/prepare.py').is_file():
+        assert 'rc_receipt_part' in witnesses and 'gmsh_limit' in witnesses, sorted(witnesses)
     expected=Path(__file__).with_name('required.tsv')
     if expected.exists():
         required={line.split()[0] for line in expected.read_text().splitlines()}

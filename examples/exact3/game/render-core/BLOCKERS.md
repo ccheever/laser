@@ -523,3 +523,17 @@ Reproduce the identity requirement with cancellation_keeps_the_other_shelf
 and the scan limit with registration_and_cancellation_visit_only_the_named_scope.
 A complete port needs a host-owned closure registry with stable
 tokens and a K-owned scope index that retires those tokens.
+
+## Sync and unwinding
+
+Run sync/check.sh and inspect lifetime_and_unwind in adapter.log.
+The original stack owns Sim, the borrowed view iterator and the
+pending callback. On a failing callback it invokes Seated::drop.
+K decides rollback, but cannot presently drive that Rust unwinding
+or reborrow the simulation inside an exported callback. The overlay
+therefore retains the guard and the extra subscription vectors.
+See sync/oracle/original.py for a minimal drop harness with a
+one-seat sink. To reproduce LSR1003, pass edit row: row.as_mut_slice()
+and then producer: row[0] to rc_subscription. Bind the ID before
+the loan. A snapshot argument before an edit in the same call
+would avoid the temporary.

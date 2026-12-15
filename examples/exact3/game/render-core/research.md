@@ -502,3 +502,13 @@ arrival/research.md compares the ordered carrier to KeySet and an
 optimized Rust batch. Both memory use and the large regression
 against a sorted batch need a separate optimization pass. The
 owner comparison and callback boundary are in BLOCKERS.md.
+
+## Seat, notification and marked-page decisions
+
+sync/research.md compares direct callbacks with packed ranges.
+The overlay uses the unchanged mesh/model.lsrk provider for the
+limit test that refuses before any render-core entry. Only its
+gmsh_limit definition is linked. The original limit error is
+raised with the returned arguments. Cargo uses a fresh integration
+target to avoid a path-dependency artifact predating the receipt
+adapter. Bypass witnesses are mandatory for both affected entries.

@@ -10,9 +10,9 @@ shipping Rust. The whole renderer is incomplete.
 
 | Highest rung | Sources | Tests and fixtures | Files | Rust lines |
 |---|---:|---:|---:|---:|
-| 0 | 14 | 39 | 53 | 19,226 |
+| 0 | 10 | 39 | 49 | 17,159 |
 | 1 | 0 | 0 | 0 | 0 |
-| 2 | 8 | 0 | 8 | 3,127 |
+| 2 | 12 | 0 | 12 | 5,194 |
 | 3 | 31 | 36 | 67 | 19,063 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
@@ -358,3 +358,12 @@ a trace of rc_receipt_part. The data archive in Cargo's shared
 target predates the patch. The seeded model-limit test stopped in
 mesh before constructing a renderer. Both files remain at zero
 until explicit witnesses pass in a fresh integration target.
+
+## Synchronization differential
+
+The first replay failed LSR1003 when reading the inline IDs during
+an edit. Binding them before the call fixed it. Seven tests replay
+608 rows on native and Wasm. All 25 directed edits and 158 of 160
+sampled edits were refused. The two equivalent cases are documented.
+The standalone packed page comparison regressed against shipping
+Rust. See sync/research.md for memory and uncertainty.
