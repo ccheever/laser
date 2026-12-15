@@ -60,6 +60,10 @@ pub fn lo_process_read_holder(src: Slice[u8], edit result: Slice[u64], edit stac
 					while state[7]==0:
 						let bad=base_pull(s: src, edit state:)
 						if bad==0 or bad>=16: break
+					// The ignored-string scanner peeks at a raw control
+					// byte before consuming it. The value scanner has advanced.
+					if state[7]==29 and state[0]!=0:
+						return lo_process_invalid(edit result:, code: 29, cursor: state[0]-1)
 					return lo_process_invalid_token(edit result:, st: state, fallback: 50)
 				continue
 			if (seen&bit)!=0: return lo_process_invalid(edit result:, code: 41+bit, cursor: state[0])
