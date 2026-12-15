@@ -71,3 +71,7 @@ calling cli_development_find with the leaf's final length.
   and Web profile. Return the checked Plan, mapped Sites, encoded
   program and the traced Forma tuple winners with lowering vocabulary.
   Source handles and ordered extent queries now run in K.
+* style_sites.rs needs ordered theme names and the corresponding
+  string bytes on the validated Plan lease. CliSourceUnit now supplies
+  the design text and K resolves the ends of own and class origins
+  and tag spans. Lowering still lends the recursive origin tags.
