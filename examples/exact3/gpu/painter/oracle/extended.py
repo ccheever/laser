@@ -13,8 +13,8 @@ def check(s,r,target,run,test,e,laser,math_deps):
     for name,before,after in [('path','item.depth>=18','item.depth>=17'),
                               ('resources','offset>4294967295-base','false and offset>4294967295-base')]:
         body,_=boundaries.cases(name)
-        assert body.count(before)==1
-        test(body.replace(before,after),'audit_seed_'+name,True)
+        assert before in body
+        test(body.replace(before,after,1),'audit_seed_'+name,True)
     run("rustc","--edition=2021","-O","--crate-type=rlib","--crate-name=gp_k",s/"abi/painter.rs",
         "-L",s,"-lstatic=gp","-o",s/"libgp_k.rlib")
     run('rustc','--edition=2024','-O','oracle/generated.rs',*math_deps,

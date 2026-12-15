@@ -74,3 +74,20 @@ pub fn test_gp_strip_boundary() -> bool:
 	if not strip.push(gp_Edge(a: z,b:,dir: 1)): return false
 	if not strip.push(gp_Edge(a: gp_P(x: gp_one,y: gp_zero),b:,dir: -1)): return false
 	return gp_intersections(strip:,top: gp_zero,bottom: gp_one,edit cuts:,edit edges:)
+
+pub fn test_gp_touching_edges() -> bool:
+	facets no_gc, fuel
+	let z=gp_P(x: gp_zero,y: gp_zero)
+	let b=gp_P(x: gp_one,y: gp_one)
+	var strip: Arena[gp_Edge]=arena_new(0)
+	var cuts: Arena[f32]=arena_new(24)
+	var edges: Arena[gp_Edge]=arena_new(0)
+	for i in 0..<2:
+		cuts.clear()
+		edges.clear()
+		strip.clear()
+		if not strip.push(gp_Edge(a: z,b:,dir: 1)): return false
+		let vertical=gp_float(i)
+		if not strip.push(gp_Edge(a: gp_P(x: vertical,y: gp_zero),b: gp_P(x: vertical,y: gp_one),dir: -1)): return false
+		if not gp_intersections(strip:,top: gp_zero,bottom: gp_one,edit cuts:,edit edges:): return false
+	return true

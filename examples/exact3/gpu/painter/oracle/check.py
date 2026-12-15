@@ -18,6 +18,8 @@ def head(tree):
     return subprocess.check_output(["git","-C",tree,"rev-parse","HEAD"],text=True).strip()
 pin=head(r.parents[1]) if (r.parents[1]/".git").exists() else os.environ["EXACT3_PIN"]
 e=dict(host=platform.platform(),rust=pin,compiler=os.environ["K_PIN"],runs=[])
+import snapshots
+e["base"]=snapshots.check()
 
 def check_join(body):
     names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) (\w+)",body,re.M)
@@ -157,6 +159,7 @@ for j,(old,new,idx) in enumerate([
     ("return total/(hi-lo)","return area/(hi-lo)",384),
     ("return sign*rest","return sign",385),
     ("k: square/denom","k: square",386),
+    ("if sigma<=gp_half:", "if sigma<gp_half:",next(i for i,row in enumerate(lines) if row.startswith("7 0 0 000000083f000000"))),
     ("sigma<=gp_limit","sigma<gp_limit",389),
     ("width>0 and height>gp_unavailable/width","false and height>gp_unavailable/width",388),
     ("gp_norm(m)<=limit*limit","gp_norm(m)<limit*limit",391),
