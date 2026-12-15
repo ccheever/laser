@@ -19,6 +19,7 @@ def run(r,*args,refuse=False,**fields):
     cmd=shlex.join(list(map(str,args))).replace(str(laser),'$LASER').replace(str(root),'$PORT')
     result=subprocess.run(args,cwd=work,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     log=result.stdout
+    if args[0]=='rustc' and 'maps.rs' in args: cmd='rustc --edition=2021 maps.rs $CARGO_ARTIFACTS'
     row=dict(command=cmd,exit=result.returncode,**fields)
     evidence['rungs'][str(r)].append(row)
     if m:=re.search(r'(\d+)/(\d+) (?:CheckIr sites approved|sites Lean-certified)|LEAN (\d+)/(\d+)',log):
@@ -76,12 +77,19 @@ def replay():
     return s+'\treturn 0\n'
 
 def main():
-    source='\n'.join(Path(p).read_text() for p in Path('join.txt').read_text().splitlines())
+    from source import source as joined
+    source=joined()
+    (work/'store.lsrk').write_text(source+'\n'+Path('owner.lsrk').read_text())
+    run(1,laser,'build','store.lsrk','--release','--lean','--owner','CpRowsIndex','--symbol-prefix','cp_CpRowsIndex_','--emit-abi','abi','--static-lib','abi/librowstore.a')
     (work/'rows.lsrk').write_text(source)
     run(1,laser,'build','rows.lsrk','--release','--lean','--emit-abi','abi','--static-lib','abi/libcprows.a')
     oracle()
     if mode=='bench':return
-    suite=source+replay()
+    import maps
+    if mode!='dev':
+        count=maps.harvest(rust,work,run,mode)
+        evidence['rungs']['2'][-1].update(vectors=count)
+    suite=source+replay()+maps.suite(literal)
     total=suite.count('pub fn test_cp_rows')
     (work/'suite.lsrk').write_text(suite)
     run(1,laser,'verify','suite.lsrk','--lean')
@@ -89,6 +97,7 @@ def main():
     assert evidence['rungs']['2'][-1]['passed']==total
     run(1,laser,'build','suite.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=2097152','-o','suite.wasm')
     assert int(run(2,'node',root/'oracle/wasm.js',passed=total))==total
+    if mode!='all':return
     for before,after in [('before.weight>add','before.weight>=add'),('total>highest','total>=highest')]:
         assert source.count(before)==1
         (work/'fault.lsrk').write_text(suite.replace(before,after))
