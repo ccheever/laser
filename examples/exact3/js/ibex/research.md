@@ -270,3 +270,24 @@ One passed and one failed. At account_ibex.rs:1250 the error was
 The blocked-wake case passed under these features. A failure on stock
 Rust does not establish that every time-dependent failure has the same
 cause. Preserve the separate results.
+
+## Final evidence at the port boundary
+
+[observed] Native64 and wasm32 Lean verification each approved 538
+sites and retained 285 checks. The library hash is in evidence.json.
+Twenty Rust harvest tests generated the inputs. All 428 test functions
+passed on optimized native, ASan/UBSan native, Pilot and Node Wasm.
+This includes one K-only storage refusal. The other functions can hold
+many comparisons and some include assertions about private protocol
+steps. All 64 mutations failed a test. The unmodified active Rust
+suites passed through the adapter (170 Ibex and 41 Android session).
+Each suite ignores one test upstream. See the integration misses and
+JVM probe above for failures outside these suites.
+
+[observed] Rungs count files by their highest demonstrated scope.
+Fourteen rows are at rung 3 (one complete source, twelve partial
+sources, one replayed test), seventeen are at 0. No rows are at 1,
+2 or 4. The remaining tests require VM evaluation, heap and realm
+instrumentation, full bytecode verification, linked guest SDK bundles
+or the independent slab reader in ibex-seam. The per-file gaps are
+listed in the lane's BLOCKERS.md. No full-crate rung or adoption claim.

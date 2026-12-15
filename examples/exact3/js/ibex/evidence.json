@@ -9,14 +9,14 @@
       "$LASER verify $LANE_ROOT/scratch/ibx.lsrk --lean --target=wasm32 --json",
       "$LASER build $LANE_ROOT/scratch/ibx.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/native --static-lib $LANE_ROOT/scratch/native/libibx.a"
     ],
-    "sha256": "d06c4f2d328f4ab7a4a4a5fc468fa777ce57c15866a190c0789857019bb142a8",
+    "sha256": "6d28bd570f5e9614aaa8a95daa361c2121cb9582cf21a4f1c24b36fdec00dceb",
     "native64": {
-      "approved": 468,
-      "residual": 247
+      "approved": 538,
+      "residual": 285
     },
     "wasm32": {
-      "approved": 468,
-      "residual": 247
+      "approved": 538,
+      "residual": 285
     }
   },
   "rung2": {
@@ -112,11 +112,29 @@
       "$LASER test $LANE_ROOT/scratch/web_eventsmut1.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/web_eventsmut2.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/web_eventsmut3.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/web_eventsmut4.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/web_eventsmut4.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/typed.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/typed.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/typed.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/typed.wasm",
+      "$LASER test $LANE_ROOT/scratch/typedmut0.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/typedmut1.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/typedmut2.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/typedmut3.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/typedmut4.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/typedmut5.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/typedmut6.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/response.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/response.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/response.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/response.wasm",
+      "$LASER test $LANE_ROOT/scratch/responsemut0.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/responsemut1.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/responsemut2.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/responsemut3.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/responsemut4.lsrk --json"
     ],
     "writer_inputs": 149,
     "writer_limits": 447,
-    "rust_tests": 18,
+    "rust_tests": 20,
     "vectors_sha256": "df99a86b035df5a89901e838a60e7f01d076449d296bbb6c630517a53e7572a1",
     "text": {
       "arms": [
@@ -479,6 +497,78 @@
         [
           "return backing",
           "return backing+1"
+        ]
+      ]
+    },
+    "typed": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 93,
+      "wasm_passed": 93,
+      "replay_sha256": "15faa26a1f0fd3eff5a89387c89b64473d4720aa2dbaafe3fb20a9920c378d16",
+      "rejected": [
+        [
+          "count>row[4]",
+          "count>=row[4]"
+        ],
+        [
+          "if cursor[7]<=1: return 2",
+          "if cursor[7]<=1: return 1"
+        ],
+        [
+          "count!=row[3]",
+          "count==row[3]"
+        ],
+        [
+          "if d==64: return 1",
+          "if d==63: return 1"
+        ],
+        [
+          "if kind!=row[0]: return 2",
+          "if kind!=row[0]: return 1"
+        ],
+        [
+          "if pos!=bytes.len: return 1",
+          "if pos==bytes.len: return 1"
+        ],
+        [
+          "if tag>7: return 1",
+          "if tag>7: return 2"
+        ]
+      ]
+    },
+    "response": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 10,
+      "wasm_passed": 10,
+      "replay_sha256": "d08058c885e2e75f1793c6af8f0615ef2af63b33d289064804708a9fb93129fa",
+      "rejected": [
+        [
+          "state[2]>headroom-state[1]",
+          "state[2]>=headroom-state[1]"
+        ],
+        [
+          "if state[3]==2:",
+          "if state[3]==1:"
+        ],
+        [
+          "next=5",
+          "next=7"
+        ],
+        [
+          "tail[j]=chunk[j]",
+          "tail[j]=0"
+        ],
+        [
+          "next=8",
+          "next=4"
         ]
       ]
     }
