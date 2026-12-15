@@ -296,3 +296,19 @@ Regenerating only the external fixture in scratch let 326 engine tests
 pass, with six ignored. This includes the library tests and the Lean
 programs_match_ledger check. The stock failure still blocks rung 3. Shipping Rust and the
 compiler have not changed. No external review was requested.
+
+## Base 006 combined check in progress
+
+The 103-input graph at 8e7a0926d built on native64 and wasm32. Each
+had 8,915 approvals and 7,747 retained checks. Both record consumers
+and the ring transfer probe passed. The full runner started with state.
+An older runner reached snapshot, then failed in rustc at stock/helpers.rs:59:35.
+
+```text
+error: extern location for exact_core does not exist: $CARGO_TARGET_DIR/debug/build/exact-core/8c985149de9e9f49/out/libexact_core-8c985149de9e9f49.rlib
+```
+
+The same path subsequently existed. Cross-group builds now use a
+common lock through the external rustc call. Two simulated overlapping
+groups passed a mutually exclusive directory test. This change and
+the isolated stock contract target apply to subsequent runs.

@@ -163,9 +163,9 @@ def group_checks(c, groups, result):
         env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
         if os.getenv('LANE_ROOT'):
             env['BASH_ENV'] = str(Path(os.environ['LANE_ROOT']) / 'lane-env.sh')
-        # Group launchers choose their own fixed subdirectories under
-        # CARGO_TARGET_DIR. Two differently named root runs can collide.
-        lockfile = c.target / 'core-engine' / (name + '.lock')
+        # Different groups may both link a captured Cargo artifact list
+        # from the default target. Keep the lock across the rustc step.
+        lockfile = c.target / 'core-engine' / 'groups.lock'
         with lockfile.open('a') as lock, log.open('w') as stream:
             fcntl.flock(lock, fcntl.LOCK_EX)
             print('Checking', name, flush=True)
