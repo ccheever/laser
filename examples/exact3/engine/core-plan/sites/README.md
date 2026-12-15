@@ -40,8 +40,8 @@ raw elapsed ns and memory. No shipping decision follows from this sample.
 Run `./build.sh` with LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR and
 LASER_CACHE_DIR set. It imports the shared CpSite record by name and
 builds the library and generated bindings under CARGO_TARGET_DIR/sites.
-It needs no Rust sources. For the oracle add RUST_TREE pointing to the
-pinned Exact3 checkout, with its pinned Rust toolchain on PATH.
+It needs no Rust sources. The oracle reads RUST_TREE or falls back to EXACT3_BASE. Set it to the
+pinned Exact3 checkout with its pinned Rust toolchain on PATH.
 
 * `./check.sh quick` exercises the K targets, the committed sample and
   the clock reference. It leaves the full evidence untouched.
@@ -58,6 +58,33 @@ pinned Exact3 checkout, with its pinned Rust toolchain on PATH.
   includes both implementations, input storage, bindings and executable.
   Neither parser allocates from the heap during a call.
 
+## Checking the adapter and the byte readers
+
+The observer and adapter builds add the same unit test in a disposable
+tree. It calls every exported or crate-visible entry of the four modules,
+including Site's Default implementation. The harness compares the Rust
+results, callback output, implied rules and mount refusal against the
+K-backed results. It records successful K returns at the generated FFI
+boundary and requires the expected function and query number per call.
+A second invocation sets CP_FORCE_SKIP only for the audit test. The
+instrumented methods then return early. The gate requires that invocation
+to fail and name every missing entry, including ones whose expected answer
+already equals the default. The integration comparison accounts separately
+for the added tests and checks every original name and outcome.
+
+The generator uses seed 0x5be11. It exercises the clock grammar, bytecode,
+progress queries, key lists, vocabulary and refusal text. The Rust clock,
+visibility, bytecode, literal-property and progress bodies come directly
+from the pin. The observer defines the word ordinals. The diagnostic
+reference formats the keys emitted by the original callbacks. For byte
+sequences outside Rust's string domain, the reference first checks UTF-8
+per string. The K side receives the raw bytes. The counter named negative
+records absent times, invalid vocabulary bytes, false visibility,
+unpublished diagnostics, possible None instructions or absent progress
+kinds as appropriate. For floating-point inputs, height results are
+integer units or absence. There are no floating-point results to compare
+by NaN class.
+
 ## Ownership at the adapter
 
 The plan and linked providers are external to these four files. The
@@ -69,6 +96,8 @@ refusals and default style operands. K decides when tag inspection needs
 the region test, description acceptance or a missing-value callback.
 The adapter performs these calls and carries their results back.
 The exact-core turn owns declarations, style compilation and installation.
+The four adapters use no serialization derives, file operations, clocks,
+threads or network calls. Clock text is a borrowed value.
 A caller can discard a failed request and retry with a larger buffer.
 
 Other groups still supply the Rust plan decoder, region forest, plain
@@ -82,8 +111,8 @@ existing callers. K site rows hold indices and no Rust references.
 ## File accounting
 
 The eight local production K files total 993 lines, excluding the
-vendor copies. The differential harness has 419 Rust lines, 387 Python
-lines, 197 K test lines and a 14-line JavaScript runner. The adapter has
+vendor copies. The differential harness has 924 Rust lines, 527 Python
+lines, 263 K test lines and a 14-line JavaScript runner. The adapter has
 659 Rust lines, including 172 lines of projection code shared with the
 observer. Generated bindings are scratch output. None of the scaffolding
 contributes to the Rust line total.

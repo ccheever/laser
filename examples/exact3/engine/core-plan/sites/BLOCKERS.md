@@ -2,6 +2,13 @@
 
 ## Rung 3
 
+All 1,164 assigned lines have K implementations. No compiler capability
+holds back any of the four files. The failing fixture assertion blocks
+rung 3 for all four. Run `python3 -B repro/census.py` to isolate the
+first line. It reads the directory names, the test's named exclusions
+and the stored ledger, and exits 1 on this pin. The Rust test builds
+that line from the directory count before calling the site code.
+
 In a disposable copy at the Rust pin, run the following command either
 with the four stock modules or with their K adapters. Set
 EXACT_CORE_PLAN_CENSUS_OUTPUT to a fresh scratch path.

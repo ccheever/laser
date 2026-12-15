@@ -71,13 +71,24 @@ mutation may include a compiler refusal. For example changing the
 exclusive range in the message copy loop produced invalid syntax.
 Sampling does not establish that every possible edit is detected.
 
+## UTF-8 key boundaries
+
+Two keys with bytes C3 and A9 are both invalid. Their concatenation
+encodes é. The first implementation validated the concatenation and
+accepted a visibility key in the same list. A three-key regression
+returned 17 on all three engines. Validating each slice after checking
+its size fixes the refusal. A paired test leaves the same bytes in
+a single key and adds a trailing empty key. The quick check seeds a
+missing validation fault. The generated differential also varies key
+boundaries independently of content.
+
 ## Cost
 
 The rotating clock-mixed run on the shared machine has median times of
-12,024,370 ns for Rust, 13,834,717 ns for K including the generated ABI,
-and 1,938,951 ns for the repeated Rust control. Each arm ran 452,000
+2,037,470 ns for Rust, 7,288,176 ns for K including the generated ABI,
+and 3,331,122 ns for the repeated Rust control. Each arm ran 452,000
 calls per round. All 27 checksums agree. The joint process peak was
-2,260 KiB. See baseline.tsv. Even the two identical Rust paths differ
+2,268 KiB. See baseline.tsv. Even the two identical Rust paths differ
 substantially in these samples. This run cannot establish a speed ratio.
 
 The full corpus includes an 8,194-node plan. Projecting the whole plan
