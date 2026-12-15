@@ -1,0 +1,683 @@
+# Contract syntax in Laser K
+
+This is the experimental interface at Exact3 fa6a2bcc. The [coverage
+table](coverage.csv) records actual implementation status, including tests.
+The [plan](PLAN.md) assigns one writer per group. Entries below reserve
+names for the entire crate. An interface entry alone confers no coverage.
+Shipping Rust still owns the integrated path. The differential program in
+`oracle/` is test scaffolding and never supplies a K implementation.
+
+## Calling and owning the interface
+
+All files join into one K module. The Rust modules in the table map to
+source groups. Re-exports share their definition. Read public fields
+in declaration order with the same spelling, adding a trailing underscore
+for K keywords. Tuple positions become `arg0`, `arg1` and so on. In an
+enum row the alternatives name the corresponding K sum cases. Each
+payload record adds the case name to the sum type. Raw and cooked tokens
+and errors have dedicated packed representations in the [plan](PLAN.md).
+Derived copying and comparison operate on values, with structural reads
+for handles. Iterator methods advance an explicit cursor. Trait rows
+cover implementations on the indicated values. No shared mutable globals.
+
+| Owner | Rights and lifetime |
+|---|---|
+| ROM | Immutable K bytes and scalars. A table returns its zero-based entry index or CS_NONE. |
+| scanner | Validates borrowed UTF-8. Allocates ordered raw rows, synthetic and decoded tokens and refusal messages within disjoint loans. Publishes counts on ordinary success. Caller retains the backing arrays and source until the final reader returns. |
+| document | K builder owns tree rows, lists, UTF-8, spans and occurrence indexes. It releases a file generation together. Referenced values borrow that generation. |
+| parser | Owns cursors, mark stack, refusals and unpublished AST. Commits full or permitted partial documents. |
+| cursor | Borrows a document exclusively for edits or immutably for queries. Releases navigation scratch on return. |
+| concrete tree | Owns interval order, children and trivia. Releases its ranges together after the last text query. |
+| scope pass, normalizer, expansion | Each borrows the prior root and owns its staging rows, maps, counters and errors. Only the producing pass commits its result. |
+| printer, migration | Each owns its output cursor and edits until validation. Caller gets the published prefix and can release it after use. |
+| test fixture | Owns all backing data for one independent comparison. |
+
+The default for resource refusal is no published root. Discard scratch
+and retry from the original source with fresh cursors. Credits describe
+logical work or available slots. Unexpected traps invalidate the attempt
+and its accounting. Source character offsets are byte offsets.
+
+## Rust to K index
+
+Names and argument lists include public declarations inside private
+modules, macro expansions, explicit trait methods and the public fields
+and alternatives. Associated methods are qualified by receiver.
+
+### `src/anatomy.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `mod anatomy` | `members/` | members |
+| `Anatomy(parts, marks)` | `CsAnatomy` | document |
+| `PartDecl(name, groups, span)` | `CsPartDecl` | document |
+| `Mark(part, span, node, own)` | `CsMark` | document |
+| `Anatomy::is_empty(self)` | `cs_anatomy_is_empty` | document |
+| `PART` | `CS_PART` | ROM |
+| `SECTION` | `CS_SECTION` | ROM |
+| `declared(name, groups)` | `cs_anatomy_declared` | document |
+| `written(name)` | `cs_written` | document |
+| `take_marks(view)` | `cs_take_marks` | document |
+
+### `src/ast.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `mod ast` | `tree/` | tree |
+| `NameSpans(extents, names, sources, margin_values)` | `CsNameSpans` | document |
+| `NameSpans::expression(self, expr)` | `cs_name_spans_expression` | document |
+| `NameSpans::extend(self, other)` | `cs_name_spans_extend` | document |
+| `NameSpans::name(self, span)` | `cs_name_spans_name` | document |
+| `AuthoredAttribute` | `CsAuthoredAttribute` | document |
+| `AuthoredAttribute::attribute(self)` | `cs_authored_attribute_attribute` | document |
+| `AuthoredAttribute::condition_range(self)` | `cs_authored_attribute_condition_range` | document |
+| `File::authored_attributes(self)` | `cs_file_authored_attributes` | document |
+| `Hidden(name, kind, component, lines)` | `CsHidden` | document |
+| `File(names, routes, uses, fonts, sounds, shapes, enums, styles, decorations, decoration_scopes, atoms, atom_scopes, keyframes, timelines, color_profiles, theme, design, package_designs, library, library_packages, fns, sources, modules, tests, properties, launch, components, members, deferred)` | `CsFile` | document |
+| `File::remap_source_id(self, source_id)` | `cs_file_remap_source_id` | document |
+| `File::unknown_component_message(self, name)` | `cs_file_unknown_component_message` | document |
+| `FontDecl(name, faces, span)` | `CsFontDecl` | document |
+| `SoundDecl(source, span)` | `CsSoundDecl` | document |
+| `FontFaceDecl(weight, italic, source, span)` | `CsFontFaceDecl` | document |
+| `FnDecl(name, params, ret, body, span)` | `CsFnDecl` | document |
+| `SourceDecl(name, params, profile, shape, lines, span)` | `CsSourceDecl` | document |
+| `SourceLine(key, words, span)` | `CsSourceLine` | document |
+| `UseDecl(names, path, span)` | `CsUseDecl` | document |
+| `UseName(name, alias, span)` | `CsUseName` | document |
+| `UseName::local(self)` | `cs_use_name_local` | document |
+| `StyleDecl(name, base, params, attrs, reduced_motion, span)` | `CsStyleDecl` | document |
+| `KeyframesDecl(name, frames, span)` | `CsKeyframesDecl` | document |
+| `TimelineDecl(name, span)` | `CsTimelineDecl` | document |
+| `KeyframeDecl(selectors, attrs, span)` | `CsKeyframeDecl` | document |
+| `ShapeDecl(name, fields, span)` | `CsShapeDecl` | document |
+| `EnumDecl(name, variants, span)` | `CsEnumDecl` | document |
+| `VariantDecl(name, fields, span)` | `CsVariantDecl` | document |
+| `IdCarrier { String, Number }` | `CsIdCarrier` | document |
+| `IdCarrier::fmt(self, f)` | `cs_id_carrier_fmt` | document |
+| `Field(name, ty, span)` | `CsField` | document |
+| `TypeExpr { Enum(arg0, arg1), Id(arg0, arg1, arg2), Named(arg0, arg1), Option(arg0, arg1), List(arg0, arg1), BoundedList(arg0, arg1, arg2), Action(arg0, arg1), Infer(arg0) }` | `CsTypeExpr` | document |
+| `TypeExpr::contains_enum(self)` | `cs_type_expr_contains_enum` | document |
+| `TypeExpr::span(self)` | `cs_type_expr_span` | document |
+| `Component(name, props, injects, provides, slot, states, persist, derives, resources, mutations, actions, tasks, sequences, tools, requires, properties, view, params, anatomy, members, span)` | `CsComponent` | document |
+| `Component::missing_props_message(self, args)` | `cs_component_missing_props_message` | document |
+| `Persist(name, span)` | `CsPersist` | document |
+| `Component::persists(self, name)` | `cs_component_persists` | document |
+| `Binding(name, expr, span)` | `CsBinding` | document |
+| `ResourceDecl(name, source, args, identity, shape, placeholder, each, pages, transient, keep, gate, span)` | `CsResourceDecl` | document |
+| `ResourcePages(cursor, cursor_ty, page, params, prev, next, max_pages, span)` | `CsResourcePages` | document |
+| `ResourceEach(item, list, key, span)` | `CsResourceEach` | document |
+| `Placeholder(source, args, span)` | `CsPlaceholder` | document |
+| `MutationDecl(name, shape, mode, refreshes, then, span)` | `CsMutationDecl` | document |
+| `MutationMode { Newest, Queue, Parallel }` | `CsMutationMode` | document |
+| `Param(name, ty, span)` | `CsParam` | document |
+| `Action(name, params, requires, body, span)` | `CsAction` | document |
+| `Effect(target, span, send, call)` | `CsEffect` | document |
+| `Action::effects(self)` | `cs_action_effects` | document |
+| `Stmt { Let(name, expr, span), Assign(target, expr, span), Command(name, args, span), Send(target, source, args, span), Refresh(target, span), More(target, span), Retry(target, span), If(cond, then, otherwise, span), Match(subject, some, none, span), MatchArms(subject, outcome, arms, span), Call(action, args, body, authored, curried, binding, span) }` | `CsStmt` | document |
+| `Stmt::span(self)` | `cs_stmt_span` | document |
+| `Task(name, kind, gate, key, timer, options, span)` | `CsTask` | document |
+| `TaskKind { Every, After, Frame, Change }` | `CsTaskKind` | document |
+| `Node { Element(tag, positional, attrs, children, span, instance), Use(name, args, children, span), Children(span), When(tag, cond, then, otherwise, span), Each(tag, var, index, list, key, body, span), Match(tag, subject, some, none, span), MatchArms(tag, subject, outcome, arms, span), Empty(arg0), Hole(arg0), Let(name, value, body, span), WithStyle(attrs, body, span), Section(name, attrs, when, body, span), Slot(name, span) }` | `CsNode` | document |
+| `Node::span(self)` | `cs_node_span` | document |
+| `Attr(name, value, span, written)` | `CsAttr` | document |
+| `BinOp { Add, Sub, Mul, Div, Rem, Eq, Ne, Lt, Le, Gt, Ge, And, Or }` | `CsBinOp` | document |
+| `UnOp { Neg, Not }` | `CsUnOp` | document |
+| `Expr { Number(arg0, arg1), Str(arg0, arg1), Template(arg0, arg1), Bool(arg0, arg1), None(arg0), List(arg0, arg1), Some(arg0, arg1), Ident(arg0, arg1), Member(arg0, arg1, arg2), RecordUpdate(base, fields, span), Call(arg0, arg1, arg2), NamedArg(arg0, arg1, arg2), Unary(arg0, arg1, arg2), Binary(arg0, arg1, arg2, arg3), Ternary(arg0, arg1, arg2, arg3), Match(subject, var, some, none, span), ParseId(entity, carrier, expr, span), EnumVariant(enum_name, variant, args, span), EnumMatch(subject, outcome, arms, span), Hole(arg0), OutcomeIs(subject, variant, span), Arrow(params, body, span), Let(name, value, body, span), Typed(arg0, arg1, arg2) }` | `CsExpr` | document |
+| `TemplatePart { Text(arg0), Expr(arg0) }` | `CsTemplatePart` | document |
+| `Expr::span(self)` | `cs_expr_span` | document |
+| Re-exports of `crate::colours::ColorProfileDecl`, `crate::colours::DesignSource`, `crate::colours::ThemeDecl`, `crate::tap::TapForm`, `crate::test_steps::Step`, `crate::test_steps::LayoutOperand`, `crate::test_steps::TestDecl`, `crate::test_steps::StateComparison`, `vnext::*`, `controls::*`, `collections::CollectionDecl`, `collections::CollectionOp`, `collections::CollectionForm`, `collections::CollectionFieldPath`, `collections::CollectionPartition`, `collections::ServedFrom`, `collections::SourceWord`, `collections::CollectionWrite`, `collections::SourceProfile`, `collections::SourceForm`, `collections::COMPOSITE_KEY`, `spelling::suggestion`, `spelling::one_spelling_edit`, `crate::ast_routes::RouteDecl`, `crate::ast_routes::RoutePathParamDecl`, `crate::ast_routes::RouteGuardDecl`, `crate::ast_routes::RouteQueryParamDecl`, `crate::ast_routes::RouteParamKindAst`, `crate::ast_routes::RouteRedirectDecl`, `crate::ast_routes::RoutesDecl`, `crate::part::PLACEHOLDER_COLOR`, `crate::part::part_attr` | Same K names as definitions | same owner |
+
+### `src/ast/collections.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `COMPOSITE_KEY` | `CS_COMPOSITE_KEY` | ROM |
+| `CollectionForm { CompositeKey, ServedOrder, MappedField, AccountPartition }` | `CsCollectionForm` | document |
+| `CollectionForm::tail(self)` | `cs_collection_form_tail` | document |
+| `CollectionForm::word(self)` | `cs_collection_form_word` | document |
+| `CollectionForm::ALL` | `CS_COLLECTION_FORM_ALL` | ROM |
+| `CollectionForm::example(self)` | `cs_collection_form_example` | document |
+| `SourceProfile { Shape, RemoteX3rs }` | `CsSourceProfile` | document |
+| `SourceWord { Bare(arg0), Quoted(arg0), Number(arg0) }` | `CsSourceWord` | document |
+| `SourceForm { Paged }` | `CsSourceForm` | document |
+| `SourceForm::word(self)` | `cs_source_form_word` | document |
+| `SourceForm::example(self)` | `cs_source_form_example` | document |
+| `ServedFrom(source, span, arguments)` | `CsServedFrom` | document |
+| `CollectionFieldPath(field, field_span, pointer, pointer_span)` | `CsCollectionFieldPath` | document |
+| `CollectionPartition(span)` | `CsCollectionPartition` | document |
+| `CollectionDecl(name, shape, shape_span, key, key_kw_span, second_key, order, descending, order_served, order_span, span, origin_span, served, partition, key_span, field_paths)` | `CsCollectionDecl` | document |
+| `CollectionDecl::forms(self)` | `cs_collection_decl_forms` | document |
+| `CollectionOp { Add, Put, Set, Remove }` | `CsCollectionOp` | document |
+| `CollectionWrite(action, target, target_span, op, op_span, result)` | `CsCollectionWrite` | document |
+| `NameSpans::collection_writes(self)` | `cs_name_spans_collection_writes` | document |
+| `NameSpans::collection_reads(self)` | `cs_name_spans_collection_reads` | document |
+| `File::collections(self)` | `cs_file_collections` | document |
+
+### `src/ast/controls.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `PropertyDecl(span, kind, name, lines)` | `CsPropertyDecl` | document |
+| `PropertyKind { Always, After(arg0), Clock, NeverRefuses }` | `CsPropertyKind` | document |
+| `PropertyLine(span, form)` | `CsPropertyLine` | document |
+| `PropertyForm { Hold(name, test), Expr(arg0), OnlyWrites(arg0), Command(name, args) }` | `CsPropertyForm` | document |
+| `RequiresClause(expr, span)` | `CsRequiresClause` | document |
+| `PropertyValue { Number(arg0), String(arg0), Bool(arg0), None, Some, EmptyList }` | `CsPropertyValue` | document |
+| `PropertyTest { Equal(arg0), Old, Add(arg0), Subtract(arg0), NotOld, In(arg0), AtLeast(arg0), AtMost(arg0), Whole, Stays(arg0) }` | `CsPropertyTest` | document |
+| `is_scroll_document(tag, positional)` | `cs_is_scroll_document` | document |
+| `is_input_switch(tag, positional)` | `cs_is_input_switch` | document |
+| `is_input_multiple(tag, positional)` | `cs_is_input_multiple` | document |
+| `input_control(tag, attrs)` | `cs_input_control` | document |
+| `payload_control(tag, attrs)` | `cs_payload_control` | document |
+| `edits_text(control)` | `cs_edits_text` | document |
+| `unsupported_input_type(value)` | `cs_unsupported_input_type` | document |
+| `text_input_type(value)` | `cs_text_input_type` | document |
+
+### `src/ast/spelling.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `suggestion(name, candidates)` | `cs_suggestion` | document |
+| `one_spelling_edit(a, b)` | `cs_one_spelling_edit` | document |
+
+### `src/ast/vnext.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `mod vnext` | `tree/` | tree |
+| `STYLE_LIST_ATTR` | `CS_STYLE_LIST_ATTR` | ROM |
+| `OutcomeVariant { Ok, Pending, Failed, Idle }` | `CsOutcomeVariant` | document |
+| `OutcomeVariant::as_str(self)` | `cs_outcome_variant_as_str` | document |
+| `OutcomeVariant::from_name(name)` | `cs_outcome_variant_from_name` | document |
+| `OutcomeSubject(name, is_mutation, gate)` | `CsOutcomeSubject` | document |
+| `MatchPattern { Variant(qualifier, variant, bindings), StrLits(arg0), Wildcard }` | `CsMatchPattern` | document |
+| `MatchPattern::bindings(self)` | `cs_match_pattern_bindings` | document |
+| `MatchPattern::variant_name(self)` | `cs_match_pattern_variant_name` | document |
+| `EnumMatchArm(pattern, body, span)` | `CsEnumMatchArm` | document |
+| `ViewMatchArm(pattern, body, span)` | `CsViewMatchArm` | document |
+| `StmtMatchArm(pattern, body, span)` | `CsStmtMatchArm` | document |
+| `VNextSyntax(prop_defaults, enum_vocabs, refinements, fragments, named_slots, chrome, asserts, assert_scenarios, previews, app, holes, api_aliases, source_shapes, data_decls, route_static_pages)` | `CsVNextSyntax` | document |
+| `VNextSyntax::extend(self, other)` | `cs_v_next_syntax_extend` | document |
+| `StaticDataFormat { Json, Text }` | `CsStaticDataFormat` | document |
+| `LoadedDataFile(format, display_path, text)` | `CsLoadedDataFile` | document |
+| `DataDecl(name, ty, path, inline_expr, span, path_span, loaded)` | `CsDataDecl` | document |
+| `EnumVocab(values, default, span)` | `CsEnumVocab` | document |
+| `RefinementTarget { ShapeField(shape, field), Prop(component, prop), State(component, state), FnParam(func, param), FnRet(func), ActionParam(component, action, param), Data(name) }` | `CsRefinementTarget` | document |
+| `RefinementTarget::describe(self)` | `cs_refinement_target_describe` | document |
+| `ScalarRefinement(target, kind, span)` | `CsScalarRefinement` | document |
+| `RefinementKind { Range(min, max), NonEmpty }` | `CsRefinementKind` | document |
+| `FragmentDecl(name, params, body, span)` | `CsFragmentDecl` | document |
+| `ChromeDecl(title, tab_bar, bar, scroll_edge_primary, span)` | `CsChromeDecl` | document |
+| `AssertDecl(lhs, rhs, span)` | `CsAssertDecl` | document |
+| `AssertStep { Do(action, args, span), Expect(lhs, rhs, span) }` | `CsAssertStep` | document |
+| `AssertScenarioDecl(component, args, steps, span)` | `CsAssertScenarioDecl` | document |
+| `PreviewDecl(name, options, provides, body, span)` | `CsPreviewDecl` | document |
+| `AppDecl(root, capabilities, span)` | `CsAppDecl` | document |
+| `AppCapability { Http(arg0, arg1), Routes(arg0), Timers(arg0), Storage(arg0), Named(arg0, arg1) }` | `CsAppCapability` | document |
+| `NameSpans::vnext(self)` | `cs_name_spans_vnext` | document |
+| `NameSpans::vnext_mut(self)` | `cs_name_spans_vnext_mut` | document |
+| `File::vnext(self)` | `cs_file_vnext` | document |
+| `File::asserts(self)` | `cs_file_asserts` | document |
+| `File::assert_scenarios(self)` | `cs_file_assert_scenarios` | document |
+| `File::previews(self)` | `cs_file_previews` | document |
+| `File::app_decl(self)` | `cs_file_app_decl` | document |
+| `File::typed_holes(self)` | `cs_file_typed_holes` | document |
+| `File::prop_default(self, component, prop)` | `cs_file_prop_default` | document |
+| `File::data_decls(self)` | `cs_file_data_decls` | document |
+| `File::route_static_pages(self, route_name)` | `cs_file_route_static_pages` | document |
+
+### `src/ast_routes.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `mod ast_routes` | `tree/` | tree |
+| `RouteParamKindAst { Text, SafeUint, SafeInt, Bool, Enum(arg0) }` | `CsRouteParamKindAst` | document |
+| `RoutePathParamDecl(name, kind, span)` | `CsRoutePathParamDecl` | document |
+| `RouteQueryParamDecl(name, kind, default_value, identity, span)` | `CsRouteQueryParamDecl` | document |
+| `RouteRedirectDecl(from_pattern, typed_params, to_route, status, span)` | `CsRouteRedirectDecl` | document |
+| `RouteGuardDecl(condition, redirect_to, span)` | `CsRouteGuardDecl` | document |
+| `RoutesDecl(slot, fields, rows, redirects, span)` | `CsRoutesDecl` | document |
+| `RouteDecl(name, pattern, parent, tab, notfound, split, presentation, component, path_params, query_params, guard, fields, span)` | `CsRouteDecl` | document |
+
+### `src/clock.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `resolve_clock_timelines(file)` | `cs_resolve_clock_timelines` | scope pass |
+| `resolve_clock_timelines_in(file, names)` | `cs_resolve_clock_timelines_in` | scope pass |
+
+### `src/colours.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `ColorProfileDecl(name, attrs, span)` | `CsColorProfileDecl` | document |
+| `ThemeDecl(entries, span)` | `CsThemeDecl` | document |
+| `DesignSource(path, home, text, source_id, bindable, package, root)` | `CsDesignSource` | document |
+
+### `src/cst.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `mod cst` | `cst/` | cst |
+| `SyntaxKind { Root, Block, BraceBlock, IndentBlock, ParenGroup, BracketGroup, BraceGroup, Line, SlashdashItem, ComponentDecl, StyleDecl, ApiDecl, AssertDecl, AssertScenario, PreviewDecl, AppDecl, DataDecl, FragmentDecl, QueryDecl, ChromeBlock, ElementNode, ParenArgs, Attr, StyleRow, StateBlock, PartBlock, MediaBlock, OptionalType, GenericArgs, UnitLiteral, TernaryExpr, HoleExpr, Whitespace, Newline, Comment, Slashdash, Ident, Number, Str, Template, HexColor, AtIdent, Punct, Error }` | `CsSyntaxKind` | concrete tree |
+| `CstToken(kind, text, start, end, line, col)` | `CsCstToken` | concrete tree |
+| `CstChild { Token(arg0), Node(arg0) }` | `CsCstChild` | concrete tree |
+| `CstNode(kind, address, children, start, end)` | `CsCstNode` | concrete tree |
+| `CstNode::text(self)` | `cs_cst_node_text` | concrete tree |
+| `CstNode::token_count(self)` | `cs_cst_node_token_count` | concrete tree |
+| `CstNode::node_count(self)` | `cs_cst_node_node_count` | concrete tree |
+| `CstNode::is_balanced(self)` | `cs_cst_node_is_balanced` | concrete tree |
+| `CstNode::node_at(self, offset)` | `cs_cst_node_node_at` | concrete tree |
+| `lex_cst(src)` | `cs_lex_cst` | concrete tree |
+| `is_known_unit(unit)` | `cs_cst_is_known_unit` | concrete tree |
+| `parse_cst(src)` | `cs_parse_cst` | concrete tree |
+| `EditGeometryReport(wrap_diff_lines, silent_reparent_on_slip, cst_roundtrip_exact)` | `CsEditGeometryReport` | concrete tree |
+| `measure_edit_geometry(src, wrapped, slipped)` | `cs_measure_edit_geometry` | concrete tree |
+
+### `src/fmt.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `mod fmt` | `format/` | format |
+| `WIDTH` | `CS_WIDTH` | ROM |
+| `format(src)` | `cs_format` | printer |
+| `format_canonical(src)` | `cs_format_canonical` | printer |
+| `format_checked(src, check)` | `cs_format_checked` | printer |
+| `format_scoped(src, canonical, check)` | `cs_format_scoped` | printer |
+| `semantic_eq(a, b)` | `cs_semantic_eq` | printer |
+
+### `src/fmt_slate.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `mod fmt_slate` | `format/` | format |
+| `format_slate(src)` | `cs_format_slate` | printer |
+
+### `src/grammar_table.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `mod grammar_table` | `lex/` | lex |
+| `KEYWORDS` | `CS_KEYWORDS` | ROM |
+| `TOP_LEVEL_KEYWORDS` | `CS_TOP_LEVEL_KEYWORDS` | ROM |
+| `KNOWN_UNITS` | `CS_KNOWN_UNITS` | ROM |
+| `OPERATORS` | `CS_OPERATORS` | ROM |
+| `CONTINUATION_OPERATORS` | `CS_CONTINUATION_OPERATORS` | ROM |
+| `STATE_PSEUDOS` | `CS_STATE_PSEUDOS` | ROM |
+| `PART_PSEUDOS` | `CS_PART_PSEUDOS` | ROM |
+| `is_known_unit(word)` | `cs_is_known_unit` | scanner |
+| `known_unit_static(word)` | `cs_known_unit_static` | scanner |
+| `is_top_level_keyword(word)` | `cs_is_top_level_keyword` | scanner |
+
+### `src/idioms.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `mod idioms` | `members/` | members |
+| `NOW_REFUSED` | `CS_NOW_REFUSED` | ROM |
+| `METHODS` | `CS_METHODS` | ROM |
+| `is_method(name)` | `cs_is_method` | document |
+| `method_form(name, args)` | `cs_method_form` | document |
+| `argument(name, i)` | `cs_argument` | document |
+| `method_fix(name)` | `cs_method_fix` | document |
+| `refusal(name)` | `cs_refusal` | document |
+
+### `src/inline.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `mod inline` | `inline/` | inline |
+| `lifted(name, n)` | `cs_lifted` | expansion |
+| `DEVICE_FACTS` | `CS_DEVICE_FACTS` | ROM |
+| `device_fact(r)` | `cs_device_fact` | expansion |
+| `reads_device(r)` | `cs_reads_device` | expansion |
+| `hoisted(component, name)` | `cs_hoisted` | expansion |
+| `inline(file)` | `cs_inline` | expansion |
+| `Expanded(root, thunks, owners, instances, body_instances, state_instances, action_instances, curried_args, region_instances, owned, requests, early, unexpanded)` | `CsExpanded` | expansion |
+| `OwnedRow(name, component, span, shown)` | `CsOwnedRow` | expansion |
+| `Thunk(name, expr, owner, instance, span)` | `CsThunk` | expansion |
+| `Owner { Root, Instance, Arm(tag, arm) }` | `CsOwner` | expansion |
+| `Instance(component, parent, span)` | `CsInstance` | expansion |
+| `Expanded::component_actions(self)` | `cs_expanded_component_actions` | expansion |
+| `expand(file)` | `cs_expand` | expansion |
+| `expand_mapped(file)` | `cs_expand_mapped` | expansion |
+| `expand_for_verification(file)` | `cs_expand_for_verification` | expansion |
+| `expand_all(file, _mapped)` | `cs_expand_all` | expansion |
+| `expand_checked(file, _mapped)` | `cs_expand_checked` | expansion |
+| `expand_checked_selective(file, capture_callers, unexpanded)` | `cs_expand_checked_selective` | expansion |
+| `expand_checked_for_verification(file)` | `cs_expand_checked_for_verification` | expansion |
+| `expand_typed(file)` | `cs_expand_typed` | expansion |
+| `expand_selective(file, compiled, capture_callers)` | `cs_expand_selective` | expansion |
+| `expand_selective_sites(file, compiled, sites, capture_callers)` | `cs_expand_selective_sites` | expansion |
+| `hygiene(expanded, file)` | `cs_hygiene` | expansion |
+| `attribute_values(a)` | `cs_attribute_values` | expansion |
+| `commands(body, name)` | `cs_commands` | expansion |
+| Re-exports of `derives::resolved_derives`, `subst::subst_values` | Same K names as definitions | same owner |
+
+### `src/inline/calls.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `mod calls` | `substitute/` | substitute |
+| `MARK` | `CS_MARK` | ROM |
+| `LIMIT` | `CS_LIMIT` | ROM |
+| `size(body)` | `cs_size` | expansion |
+| `Ambiguous(span, name, what, owner, declared)` | `CsAmbiguous` | expansion |
+| `Ambiguous::ID` | `CS_AMBIGUOUS_ID` | ROM |
+| `Ambiguous::message(self)` | `cs_ambiguous_message` | expansion |
+| `ambiguous(file)` | `cs_ambiguous` | expansion |
+| `expand_file(file)` | `cs_expand_file` | expansion |
+| `hygiene(actions, records)` | `cs_calls_hygiene` | expansion |
+| `shown(name)` | `cs_shown` | expansion |
+
+### `src/inline/derives.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `resolved_derives(c)` | `cs_resolved_derives` | expansion |
+
+### `src/inline/owned.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `ResourceDecl::request_reads(self)` | `cs_resource_decl_request_reads` | expansion |
+
+### `src/inline/routes.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `mod routes` | `inline/` | inline |
+| `ROUTE_ENTRY_VAR` | `CS_ROUTE_ENTRY_VAR` | ROM |
+| `ROUTE_TAB_VAR` | `CS_ROUTE_TAB_VAR` | ROM |
+| `ROUTE_HOLD_SLOT` | `CS_ROUTE_HOLD_SLOT` | ROM |
+| `collect_expr_idents(expr, bound, out)` | `cs_collect_expr_idents` | expansion |
+| `guard_root_resources(file, cond)` | `cs_guard_root_resources` | expansion |
+| `has_settled_route_guards(file)` | `cs_has_settled_route_guards` | expansion |
+| `expand_outlets(file, view)` | `cs_expand_outlets` | expansion |
+
+### `src/inline/subst.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `subst_values(e, map)` | `cs_subst_values` | expansion |
+
+### `src/lex_raw.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `mod lex_raw` | `lex/` | lex |
+| `RawKind { Bom, Whitespace, Newline, Comment, Slashdash, Ident, Number, UnitNumber, Str, Template, HexColor, Punct, Error }` | `CsRawKind` | scanner |
+| `RawToken(kind, start, end, line, col)` | `CsRawToken` | scanner |
+| `RawToken::is_trivia(self)` | `cs_raw_token_is_trivia` | scanner |
+| `RawToken::text(self, src)` | `cs_raw_token_text` | scanner |
+| `scan_raw(src)` | `cs_scan_raw` | scanner |
+| `split_unit_number(slice)` | `cs_split_unit_number` | scanner |
+
+### `src/lexer.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `mod lexer` | `lex/` | lex |
+| `TokenKind { Ident(arg0), Number(arg0), Unit(arg0, arg1), Str(arg0), Template(arg0), Punct(arg0), Newline, Indent, Dedent, Eof }` | `CsTokenKind` | scanner |
+| `Token(kind, span)` | `CsToken` | scanner |
+| `LexError(id, message, span)` | `CsLexError` | scanner |
+| `Lexer` | `CsLexer` | scanner |
+| `Lexer::tokenize(src, first_line)` | `cs_tokenize` | scanner |
+| `Lexer::tokenize_at(src, origin)` | `cs_tokenize_at` | scanner |
+| `Lexer::tokenize_all(src, origin)` | `cs_tokenize_all` | scanner |
+
+### `src/lib.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `mod contract_syntax` | `lex/` | lex |
+| `Span(line, col, end_col, source_id)` | `CsSpan` | scanner |
+| `Span::at(line, col, end_col, source_id)` | `cs_span_at` | scanner |
+| `Span::point(line, col)` | `cs_span_point` | scanner |
+| `Span::Debug::fmt(self, f)` | `cs_span_debug_fmt` | scanner |
+| `Span::eq(self, other)` | `cs_span_eq` | scanner |
+| `Span::partial_cmp(self, other)` | `cs_span_partial_cmp` | scanner |
+| `Span::cmp(self, other)` | `cs_span_cmp` | scanner |
+| `Span::hash(self, state)` | `cs_span_hash` | scanner |
+| `Span::Display::fmt(self, f)` | `cs_span_fmt` | scanner |
+| `HOST_COMMANDS` | `CS_HOST_COMMANDS` | ROM |
+| `TypeExpr::fmt(self, f)` | `cs_type_expr_fmt` | printer |
+| `typed_event(event, control)` | `cs_typed_event` | scanner |
+| Re-exports of `ast::*`, `clock::resolve_clock_timelines_in`, `clock::resolve_clock_timelines`, `cst::lex_cst`, `cst::CstChild`, `cst::EditGeometryReport`, `cst::parse_cst`, `cst::CstToken`, `cst::measure_edit_geometry`, `cst::CstNode`, `cst::SyntaxKind`, `inline::expand_all`, `inline::expand_typed`, `inline::Expanded`, `inline::expand`, `inline::expand_mapped`, `inline::inline`, `inline::expand_checked`, `inline::hygiene`, `inline::Instance`, `inline::Owner`, `inline::OwnedRow`, `lexer::Lexer`, `lexer::TokenKind`, `lexer::Token`, `midi::MidiStep`, `module_decl::PlatformWords`, `module_decl::ModuleKind`, `module_decl::ModuleDecl`, `normalize_vnext::EXACT_RM_SHAPE`, `normalize_vnext::EXACT_RM_RESOURCE`, `normalize_vnext::normalize_merged`, `notfound::implicit_notfound`, `parser::parse`, `parser::parse_source_partial`, `parser::is_reserved`, `parser::parse_source_all`, `parser::is_launch`, `parser::parse_source`, `parser::Partial`, `parser::same_launch`, `parser::parse_source_partial_raw`, `parser::SyntaxError`, `sequence::Sequence`, `share::share_calls`, `spans::VisitSpans`, `test_steps::FetchFailure`, `test_steps::CallFailure`, `walk::ChildListsMut`, `walk::Walk`, `walk::ChildLists`, `walk::ScopedChildListsMut`, `walk::Binds`, `walk::ScopedChildLists` | Same K names as definitions | same owner |
+
+### `src/members.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `mod members` | `members/` | members |
+| `MembersLine(path, at, span)` | `CsMembersLine` | document |
+| `Splice(states, persist, derives, resources, mutations, actions, tasks, sequences)` | `CsSplice` | document |
+| `Splice::after(c)` | `cs_splice_after` | document |
+| `Members(lines, props, outer)` | `CsMembers` | document |
+| `Deferred(name, if_action, in_block, error)` | `CsDeferred` | document |
+| `declared(c)` | `cs_members_declared` | document |
+| `splice(host, at, block)` | `cs_splice` | document |
+
+### `src/midi.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `MidiStep { Prefer(state, inputs, outputs), Tap(input, data), TapClock(input, bpm, ms), Expect(output, data, at, present) }` | `CsMidiStep` | document |
+
+### `src/migrate.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `mod migrate` | `migrate/` | migrate |
+| `migrate(src)` | `cs_migrate` | migration |
+| `is_slate_legacy(id)` | `cs_is_slate_legacy` | migration |
+| `retired_edits(src)` | `cs_retired_edits` | migration |
+| `is_retired(id)` | `cs_is_retired` | migration |
+
+### `src/module_decl.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `ModuleKind { Source, Send, Event }` | `CsModuleKind` | document |
+| `ModuleDecl(name, declared, package, extension, kind, options, words, answers, args, raised, hold, budget, handler, live, request, sync, data_only, imported, view_only, substitute, span)` | `CsModuleDecl` | document |
+| `PlatformWords(platform, package, words)` | `CsPlatformWords` | document |
+
+### `src/normalize_vnext.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `EXACT_RM_RESOURCE` | `CS_EXACT_RM_RESOURCE` | ROM |
+| `EXACT_RM_SHAPE` | `CS_EXACT_RM_SHAPE` | ROM |
+| `normalize_merged(file)` | `cs_normalize_merged` | normalizer |
+
+### `src/normalize_vnext/view.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `WITH_STYLE_ALLOWED` | `CS_WITH_STYLE_ALLOWED` | ROM |
+
+### `src/notfound.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `implicit_notfound(file)` | `cs_implicit_notfound` | scope pass |
+
+### `src/params.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `mod params` | `members/` | members |
+| `Params(identity, package, root, list)` | `CsParams` | document |
+| `ComponentParam(name, kind, default, default_span, attrs, span)` | `CsComponentParam` | document |
+| `ParamAttr(name, value, span)` | `CsParamAttr` | document |
+| `ParamValue { Str(arg0), Number(arg0) }` | `CsParamValue` | document |
+| `ATTRIBUTES` | `CS_ATTRIBUTES` | ROM |
+| `ComponentParam::attr(self, name)` | `cs_component_param_attr` | document |
+| `ParamValue::text(self)` | `cs_param_value_text` | document |
+
+### `src/parser.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `mod parser` | `cursor/` | cursor |
+| `SyntaxError(id, message, span)` | `CsSyntaxError` | parser |
+| `SyntaxError::from(e)` | `cs_syntax_error_from` | parser |
+| `SyntaxError::fmt(self, f)` | `cs_syntax_error_fmt` | parser |
+| `MAX_REFUSALS` | `CS_MAX_REFUSALS` | ROM |
+| `parse(src)` | `cs_parse` | parser |
+| `parse_source(src, source_id)` | `cs_parse_source` | parser |
+| `parse_source_all(src, source_id)` | `cs_parse_source_all` | parser |
+| `Partial(file, errors, hidden)` | `CsPartial` | parser |
+| `parse_source_partial(src, source_id)` | `cs_parse_source_partial` | parser |
+| `parse_source_partial_raw(src, source_id)` | `cs_parse_source_partial_raw` | parser |
+| Re-exports of `names::is_reserved`, `steps::same_launch`, `steps::is_launch` | Same K names as definitions | same owner |
+
+### `src/parser/names.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `is_reserved(w)` | `cs_is_reserved` | parser |
+
+### `src/parser/steps.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `is_launch(step)` | `cs_is_launch` | parser |
+| `same_launch(a, b)` | `cs_same_launch` | parser |
+
+### `src/part.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `part_attr(part, property)` | `cs_part_attr` | document |
+| `PLACEHOLDER_COLOR` | `CS_PLACEHOLDER_COLOR` | ROM |
+
+### `src/scope.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `mod scope` | `scope/` | scope |
+| `STATUS_CALLS` | `CS_STATUS_CALLS` | ROM |
+| `Kind { Component, Call, Style, Decoration, Atom, Keyframes, Timeline }` | `CsKind` | scope pass |
+| `Kind::what(self)` | `cs_kind_what` | scope pass |
+| `Elsewhere(file, unit, declared, declaring)` | `CsElsewhere` | scope pass |
+| `Missing(kind, name, span)` | `CsMissing` | scope pass |
+| `Scope(names, unit, elsewhere, missing, refused, roster, builtin_types, shapes, foreign_shapes, modules, data_bindings)` | `CsScope` | scope pass |
+| `Scope::elsewhere(self, kind, name)` | `cs_scope_elsewhere` | scope pass |
+| `Scope::foreign_shape(self, name)` | `cs_scope_foreign_shape` | scope pass |
+| `rescope(file, scope)` | `cs_rescope` | scope pass |
+| `bindings(file)` | `cs_bindings` | scope pass |
+| `calls(file)` | `cs_calls` | scope pass |
+| `sources(file)` | `cs_sources` | scope pass |
+| `component_sources(component)` | `cs_component_sources` | scope pass |
+| `component_sources_with_commands(component, command)` | `cs_component_sources_with_commands` | scope pass |
+| `type_names(file)` | `cs_type_names` | scope pass |
+| Re-exports of `summary::FileRefSummary`, `summary::summary` | Same K names as definitions | same owner |
+
+### `src/scope/summary.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `FileRefSummary(bound, members_bound, called, sources)` | `CsFileRefSummary` | scope pass |
+| `summary(file)` | `cs_summary` | scope pass |
+
+### `src/sequence.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `mod sequence` | `members/` | members |
+| `Sequence(name, gate, key, tracks, options, ended, span)` | `CsSequence` | document |
+| `Sequence::option(self, name)` | `cs_sequence_option` | document |
+
+### `src/share.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `share_calls(body, is_fn)` | `cs_share_calls` | expansion |
+
+### `src/spans.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `VisitSpans` | `cs_visit_spans` | cursor |
+| `VisitSpans::visit_spans(self, visit)` | `cs_visit_spans` | cursor |
+| `Step::span(self)` | `cs_step_span` | cursor |
+
+### `src/state.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `mod state` | `tree/` | tree |
+| `STATES` | `CS_STATES` | ROM |
+| `state_attr(state, property)` | `cs_state_attr` | document |
+| `state_of(attr)` | `cs_state_of` | document |
+
+### `src/tap.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `TapForm { Press, Hover, Dblclick, Contextmenu, Into(arg0), History(arg0), Pinch(scale, at), Wheel(dx, dy), MediaSession(action, seconds) }` | `CsTapForm` | document |
+
+### `src/test_steps.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `StateComparison { Equal, AtLeast, AtMost, In }` | `CsStateComparison` | document |
+| `FetchFailure::WORDS` | `CS_FETCH_FAILURE_WORDS` | ROM |
+| `FetchFailure::named(word)` | `cs_fetch_failure_named` | document |
+| `FetchFailure { Timeout, Refused, Status, Decode }` | `CsFetchFailure` | document |
+| `FetchFailure::word(self)` | `cs_fetch_failure_word` | document |
+| `CallFailure::WORDS` | `CS_CALL_FAILURE_WORDS` | ROM |
+| `CallFailure::named(word)` | `cs_call_failure_named` | document |
+| `CallFailure { UnknownSource, BadArguments, Unavailable }` | `CsCallFailure` | document |
+| `CallFailure::word(self)` | `cs_call_failure_word` | document |
+| `TestDecl(name, hosts, steps, span)` | `CsTestDecl` | document |
+| `LayoutOperand { Points(arg0), BoxMeasure(target, dimension, offset) }` | `CsLayoutOperand` | document |
+| `Step { Tap(target, form, modifiers, span), Drag(target, dx, dy, to, from, mouse, into, press, over, hold, during, span), Size(width, height, span), Epoch(value, span), TimeZone(zone, span), At(location, span), Locale(tag, span), Prefer(name, value, span), BeforeData(span), AnswerFetch(prefix, method, status, headers, body, span), FailFetch(prefix, kind, times, span), FailCall(source, kind, times, span), PassFetch(prefix, span), Request(method, path, body, persona, status, span), Fresh(seed, span), Seed(seed, span), Type(target, text, append, span), Key(target, key, phase, duration, span), Pick(target, paths, span), Authorize(cancel, span), Clipboard(target, edit, text, span), Clock(arg, span), Rotate(orientation, span), Fold(degrees, span), AwaitKeyboard(overlap, span), Resize(width, height, span), Screenshot(path, span), ExpectRefusal(target, span), ExpectTree(target, present, span), ExpectDisabled(target, disabled, span), ExpectFocused(target, span), ExpectLayout(target, dimension, comparison, value, tolerance, span), ExpectText(target, value, span), Reload(span), Close(span), Back(span), ExpectState(name, comparison, value, span), ExpectMediaSession(field, value, span), ExpectMediaSessionAction(action, present, span), ExpectSound(src, present, at, gain, ends, playback_rate, pan, by, span), ExpectWakelock(held, span), Midi(step, span), Perf(steps, span), ExpectPerf(subject, target, at_most, value, span), ExpectRequest(method, url, body, span), ExpectNoRequests(span), ExpectNoFailures(span) }` | `CsStep` | document |
+| `Step::kind(self)` | `cs_step_kind` | document |
+| `Step::KINDS` | `CS_STEP_KINDS` | ROM |
+| `Step::failure_line(self)` | `cs_step_failure_line` | document |
+
+### `src/tool.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `mod tool` | `members/` | members |
+| `Consequence { Reads, Writes, Destroys }` | `CsConsequence` | document |
+| `Consequence::word(self)` | `cs_consequence_word` | document |
+| `Tool(name, consequence, additive, idempotent, closed, description, action, returns, fails, available, span)` | `CsTool` | document |
+| `Tool::derive(tool, clause)` | `cs_tool_derive` | document |
+
+### `src/walk.rs`
+
+| Rust item | K counterpart | Owner |
+| --- | --- | --- |
+| `Binds` | `CsBinds` | cursor |
+| `Binds::iter(self)` | `cs_binds_iter` | cursor |
+| `Binds::contains(self, name)` | `cs_binds_contains` | cursor |
+| `Binds::is_empty(self)` | `cs_binds_is_empty` | cursor |
+| `ScopedChildLists { Fixed(items, front, back), Arms(arg0) }` | `CsScopedChildLists` | cursor |
+| `ScopedChildLists::next(self)` | `cs_scoped_child_lists_next` | cursor |
+| `ScopedChildLists::next_back(self)` | `cs_scoped_child_lists_next_back` | cursor |
+| `ScopedChildListsMut { Fixed(first, second), Arms(arg0) }` | `CsScopedChildListsMut` | cursor |
+| `ScopedChildListsMut::next(self)` | `cs_scoped_child_lists_mut_next` | cursor |
+| `ScopedChildListsMut::next_back(self)` | `cs_scoped_child_lists_mut_next_back` | cursor |
+| `ChildLists` | `CsChildLists` | cursor |
+| `ChildLists::next(self)` | `cs_child_lists_next` | cursor |
+| `ChildLists::next_back(self)` | `cs_child_lists_next_back` | cursor |
+| `ChildListsMut` | `CsChildListsMut` | cursor |
+| `ChildListsMut::next(self)` | `cs_child_lists_mut_next` | cursor |
+| `ChildListsMut::next_back(self)` | `cs_child_lists_mut_next_back` | cursor |
+| `Node::child_lists(self)` | `cs_node_child_lists` | cursor |
+| `Node::child_lists_mut(self)` | `cs_node_child_lists_mut` | cursor |
+| `Node::scoped_child_lists(self)` | `cs_node_scoped_child_lists` | cursor |
+| `Node::scoped_child_lists_mut(self)` | `cs_node_scoped_child_lists_mut` | cursor |
+| `Node::children(self)` | `cs_node_children` | cursor |
+| `Node::exprs(self)` | `cs_node_exprs` | cursor |
+| `Node::walk(nodes)` | `cs_node_walk` | cursor |
+| `Walk` | `CsWalk` | cursor |
+| `Walk::next(self)` | `cs_walk_next` | cursor |
+| `Expr::operands(self)` | `cs_expr_operands` | cursor |
+| `Expr::scoped_operands(self)` | `cs_expr_scoped_operands` | cursor |
+| `Expr::operands_mut(self)` | `cs_expr_operands_mut` | cursor |
+| `Expr::scoped_operands_mut(self)` | `cs_expr_scoped_operands_mut` | cursor |
+| `Expr::walk(self)` | `cs_expr_walk` | cursor |
