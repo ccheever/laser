@@ -161,6 +161,7 @@ impl Meshes {
         .unwrap()
         {
             0 => {}
+            5 => panic!("mesh storage exceeds the u32 ABI"),
             1200 => raise_refusal(Refusal {
                 code: "E1200",
                 arguments: args.into_iter().map(Into::into).collect(),

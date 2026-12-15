@@ -6,7 +6,11 @@ from runtime import instrument, observe, controls, hits
 here=Path.cwd()
 cfg=json.loads(Path("oracle/config.json").read_text())
 package="exact-game-"+cfg["name"]
+if "CARGO_TARGET_DIR" not in os.environ:
+    scratch=Path(tempfile.mkdtemp(prefix="exact3-"))
+    os.environ["CARGO_TARGET_DIR"]=str(scratch/"target")
 target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+os.environ.setdefault("LASER_CACHE_DIR",str(target.parent/"laser-cache"))
 target.mkdir(parents=True,exist_ok=True)
 work=Path(tempfile.mkdtemp(dir=target.parent,prefix=cfg["name"]+"-"))
 print(work,flush=True)
@@ -15,7 +19,13 @@ if sys.argv[1:] not in ([],["bench"],["--k-only"]):
     sys.exit("usage: ./check.sh [bench|--k-only]")
 if not __debug__: sys.exit("assertions are required")
 only=sys.argv[1:]==["--k-only"]
-tree=work if only else Path(os.environ["RUST_TREE"]).resolve()
+if only:
+    tree=work
+elif "RUST_TREE" in os.environ:
+    tree=Path(os.environ["RUST_TREE"]).resolve()
+else:
+    tree=work/"reference"
+    shutil.copytree(os.environ["EXACT3_BASE"],tree,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
 game=tree/"game"
 laser=os.environ["LASER"]
 bench=sys.argv[1:]==["bench"]
