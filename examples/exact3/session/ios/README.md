@@ -40,3 +40,7 @@ EXACT3_PIN, RUST_TREE and CARGO_TARGET_DIR set. The named baseline for
 `./check.sh bench` is pool idle expiry. Alternate optimized Rust and K
 over the same timestamps, compare output checksums, report raw elapsed
 nanoseconds and process peak RSS. No performance gate.
+
+The first slice isolates Pool::expired. Oracle scaffolding is 18 Rust
+lines plus the benchmark and driver. K owns expiry. All other behavior
+still runs in Rust.

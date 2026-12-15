@@ -1,0 +1,5 @@
+// Zero marks an assigned device. A backward clock never ages a lease.
+@export_abi
+pub fn ios_expired(idle, now: u64) -> bool:
+	if idle==0 or now<idle: return false
+	return now-idle>=600000

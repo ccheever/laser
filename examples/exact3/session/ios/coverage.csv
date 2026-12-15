@@ -10,7 +10,7 @@ session/ios/src/edit.rs,567,src,untouched,0,,Rust reference
 session/ios/src/lib.rs,727,src,untouched,0,,Rust reference
 session/ios/src/list_tests.rs,320,test,untouched,0,,Rust reference
 session/ios/src/main.rs,3,src,untouched,0,,Rust reference
-session/ios/src/pool.rs,954,src,untouched,0,,Rust reference
+session/ios/src/pool.rs,954,src,partial,1,pool.lsrk,Idle expiry only. Private method exercised in isolation.
 session/ios/src/pool/tests.rs,839,test,untouched,0,,Rust reference
 session/ios/src/replay.rs,625,src,untouched,0,,Rust reference
 session/ios/src/resident_tests.rs,1461,test,untouched,0,,Rust reference
