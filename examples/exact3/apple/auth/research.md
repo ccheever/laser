@@ -21,8 +21,8 @@ or error codes (LLP 0041.004, “One decision before verification”).
 
 * The Exact3 secrets library provides sec_name and sec_wait. Grants
   supplies UTF-8 validation, byte views and the secret-name predicate.
-* The checkout has no auth/oauth implementation. This port needs only
-  the callback validator and two answer tags. The original dependency
+* OAuth provides the callback validator and form decoder. K reports
+  denial and refusal by tag. The original dependency
   still defines the public Rust types and runs the session controller
   in integration tests.
 * The native Security and Core Foundation interfaces require host
@@ -56,11 +56,10 @@ consumes the same name validator. The program joins these providers in
 the order in `sources` because they share private declarations. Native
 public integer record imports alone cannot replace the join.
 
-The local OAuth stand-in aa_callback and aa_fields validate the custom
-scheme, reject credentials and fragments and compare decoded field names.
-The query checker compares UTF-8 scalars with replacement on decoding
-failure. Rechecking previous fields costs quadratic time in the number
-of callback fields. This avoids a heap table, unlike Rust's BTreeSet.
+Before the first integration merge, the local OAuth stand-in validated
+the custom scheme, rejected credentials and fragments and compared
+decoded field names. Its duplicate check was quadratic in the number
+of callback fields. The merge let us remove that implementation.
 Only the authorization host needs an IDNA decision. URL scratch space
 is caller-lent. The grants provider has finite Unicode work arrays.
 Testing a grammar is weaker than proving equivalence to the entire URL
@@ -104,3 +103,28 @@ unchanged integration runs. Their effects cannot be reduced to the
 literal request vectors. The lifecycle tests provide no device evidence
 about first unlock. A leased handle owns a descriptor across requests,
 so a borrowed integer or fake identity cannot replace the host lock.
+
+
+## Reproduction issues and limits
+
+An early build of the fixture reader failed with
+`couldn't read apple/auth/examples/inputs/../tests/host.rs: No such file or directory (os error 2)`.
+The include now steps up two directories. Reusing the disposable tree
+also exposed `OSError: Cannot call rmtree on a symbolic link`. The staging
+code unlinks an old account-origin link before creating a private copy.
+Both failures occurred before running tests.
+
+Writing two mutable buffers as `edit host,temp: Slice[u8]` makes only
+the first mutable. Repeating the mode fixed the verifier error
+`LSR0105 argument \`scratch\` of \`gr_origin\`: expected \`MutSlice[u8]\`, found \`Slice[u8]\``.
+The continuations use numbered words because neither the borrowed names
+nor the native handles can live in a shared K ABI record. The host must
+pair each completion with its issuing operation. This increases the
+amount of code to audit at the boundary.
+
+The controller uses u32-sized borrowed buffers. The sheet sizes each
+of two scratch slices for up to 24 times the longer input plus 64 bytes,
+saturating at the ABI limit. Rust can carry strings beyond that limit.
+The checks exercise ordinary sizes, malformed bytes and exact output
+capacities. They do not establish parity at allocation failure or for
+arbitrarily large URLs. This memory cost is outside the answer benchmark.

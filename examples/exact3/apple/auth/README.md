@@ -97,7 +97,8 @@ double, a local test provider and the original nonprompting macOS probe.
 For the separate automatic mutation sample, run
 `TMPDIR="$CARGO_TARGET_DIR/apple_auth/tmp" python3 -B oracle/audit.py`
 after the normal check. This uses kmutate with seed 1 and four faults
-per file. The focused runner removes unused declarations and duplicate
+per file. The [sample results](oracle/mutation-results.tsv) contain
+20 refusals and zero timeouts under 9d7587d8. The focused runner removes unused declarations and duplicate
 calls. The full replay and 35 named mutations in check.sh use the
 assembled providers. A negative test binary also skips individual K
 bindings at runtime and must fail selected tests. A shared provider is
@@ -106,8 +107,11 @@ includes only the configuration prefix needed from OAuth.
 
 ## Scaffolding
 
+Local K accounts for 277 lines in five implementation files.
 The Rust oracle has 475 lines for vectors, 177 for generated comparisons
 and 79 for the benchmark. The Rust adapter has 625 handwritten lines
 plus 98 reference lines for native interop. These exclude the unchanged
-tests, generated Rust bindings and Python staging. The 1,216 lines in
+tests, generated Rust bindings and the five-line Cargo link script.
+Staging and checks use 381 Python lines, 10 JavaScript lines, 8 shell
+lines and 212 K lines of helpers and private probes. The 1,216 lines in
 oracle/vectors.lsrk are generated calls. None count as ported source.
