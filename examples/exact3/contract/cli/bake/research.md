@@ -577,3 +577,19 @@ Both the session getter and fit_content_height ask cli_view_frame_get
 for a view, including the zero box on a miss. Rust lends initialized
 bytes and the solver's raw child edges. The adapted session and layout
 job no longer keep a Rust frame map.
+
+### Tree builder and publication
+
+The adapter packs a node ID on entry to emit_node. cli_view_site_add
+returns the allocated view ID. It calls cli_builder_alloc internally.
+There is no subsequent sites.insert. Attached roots go to
+cli_builder_root. The dense sites, ordered roots and view frames share
+one opaque transfer with three counts. On publication the session's
+previous table stays live while cli_builder_publish consumes the
+kernel result. Success publishes the staged rows with an empty frame
+table. Failure returns the previous table. The Rust probe forces a
+kernel refusal with a negative document font and checks retention
+against the original project method, including the old journal.
+The 29 entry points rejected 29 skips and 29 changed results in a
+short native run. All four inline test cases passed in the adapted
+scratch copy. No shared module or pinned Rust file changed.

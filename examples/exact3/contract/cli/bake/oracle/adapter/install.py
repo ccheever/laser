@@ -311,3 +311,43 @@ s=layout_rs.read_text().replace('frames: &mut HashMap<u32, Frame>', 'frames: &mu
 s=s.replace('let mut frames = HashMap::new();','let mut frames = super::Projection::new();')
 s=s.replace('frames.get(&child).map_or(0.0, |f| f.height)','frames.frame(child).height')
 layout_rs.write_text(s.replace('use std::collections::HashMap;',''))
+
+# Stage sites at entry, before recursive binding evaluation. The old
+# projection stays available until the kernel accepts the entire batch.
+s=tree_rs.read_text().replace('use std::collections::HashMap;','')
+a=s.index('    next_id: ViewId,')
+b=s.index('    pub(super) journal:',a)
+s=s[:a]+'    pub(super) projection: super::Projection,\n'+s[b:]
+a=s.index('    fn alloc(')
+b=s.index('    pub(super) fn build_roots',a)
+s=s[:a]+s[b:]
+s=s.replace('let id = self.alloc();','let id=self.projection.edit(1,node_id.0,&[]);')
+s=s.replace('self.roots.push(root);','self.projection.edit(2,root,&[]);')
+s=s.replace('        self.sites.insert(id, node_id);','')
+tree_rs.write_text(s)
+
+s=session.read_text()
+a=s.index('    roots: Vec<ViewId>,')
+b=s.index('    journal: Vec<String>',a)
+s=s[:a]+s[b:]
+s=s.replace('            roots: Vec::new(),\n            sites: HashMap::new(),\n','')
+a=s.index('        let mut tree = StyleTree::new();',s.index('    fn project('))
+b=s.index('        self.tree = tree;',a)
+e=s.index('        self.journal = builder.journal;',b)
+s=s[:a]+'''        let mut tree = StyleTree::new();
+        let applied = (|| -> Result<(),BakeRunError> {
+'''+s[s.index('        let font=',a):b]+'''            Ok(())
+        })();
+        let published=builder.projection.edit(3,applied.is_ok() as u32,&self.frames.0);
+        if published==0 {
+            return applied.and(Err(BakeRunError::Eval("invalid projection".into())));
+        }
+        applied?;
+        self.tree=tree;
+        self.frames=builder.projection;
+'''+s[e:]
+s=s.replace('self.sites.keys().copied()', '1..=word(&self.frames.0,0)')
+s=s.replace('self.roots.clone()', 'self.frames.request(5,0,&[]).chunks_exact(4).map(|p|word(p,0)).collect()')
+s=s.replace('self.sites.get(&view).copied()', '''let site=word(&self.frames.request(4,view,&[]),0);
+        (site!=u32::MAX).then_some(NodesId(site))''')
+session.write_text(s.replace('use std::collections::{BTreeSet, HashMap};',''))

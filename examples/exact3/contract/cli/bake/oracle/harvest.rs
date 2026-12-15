@@ -145,6 +145,9 @@ fn main() {
         for op in 0..11 {bake::live_case(&mut seams,x,y,op);}
         for op in 0..8 {bake::projection_case(&mut seams,x,y,op);}
     }
+    for ok in [false,true] { bake::publish_case(&mut seams,ok); }
+    let clock_plan=compile("type Time = { epochAtZero: number }\ncomponent App:\n  resource time = exactTime() as shape Time\n  derive epoch = time.epochAtZero\n  view:\n    text \"time\"\n");
+    bake::refresh_case(bake::BakedSession::boot(clock_plan,NoData,Default::default()).unwrap());
     let mut memo=memo_session();
     for x in [0,1,2,6,7,0xdeadbeef,0x2468ace,0x77777777] {
         for turns in 0..9 {bake::memo_case(&mut memo,x,turns);}

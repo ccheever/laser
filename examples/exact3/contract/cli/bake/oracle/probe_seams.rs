@@ -414,3 +414,87 @@ pub fn projection_case(r: &mut BakedSession, x: u32, y: u32, op: u32) {
         &seam_bytes(data),
     );
 }
+
+// Compare both outcomes of actual kernel publication. The previous
+// session has a frame and a journal entry that must survive a refusal.
+pub fn publish_case(r: &mut BakedSession, accepted: bool) {
+    let mut builder = TreeBuilder::new(&r.plan, &r.eval);
+    builder.build_roots();
+    let mut staged = vec![builder.sites.len() as u32, builder.roots.len() as u32, 0];
+    for id in 1..=builder.sites.len() as u32 {
+        staged.push(builder.sites[&id].0);
+    }
+    staged.extend(builder.roots);
+    r.roots = vec![1];
+    r.sites = HashMap::from([(1, NodesId(41))]);
+    r.frames = HashMap::from([(
+        1,
+        Frame {
+            x: -0.,
+            y: 1.,
+            width: 2.,
+            height: 3.,
+        },
+    )]);
+    r.journal = vec!["prior".into()];
+    let snapshot = |s: &BakedSession| {
+        let mut b = vec![
+            s.sites.len() as u32,
+            s.roots.len() as u32,
+            s.frames.len() as u32,
+        ];
+        for id in 1..=s.sites.len() as u32 {
+            b.push(s.site_of(id).unwrap().0);
+        }
+        b.extend(s.roots());
+        if !s.frames.is_empty() {
+            let f = s.frame(1);
+            b.extend([
+                1,
+                f.x.to_bits(),
+                f.y.to_bits(),
+                f.width.to_bits(),
+                f.height.to_bits(),
+            ]);
+        }
+        b
+    };
+    staged.extend(snapshot(r));
+    r.root_font_size = if accepted { 16. } else { -1. };
+    let success = r.project().is_ok();
+    assert_eq!(success, accepted);
+    if !success {
+        assert_eq!(r.journal, ["prior"]);
+    }
+    let input = seam_bytes([3, success as u32].into_iter().chain(staged));
+    let answer = seam_bytes(
+        [if success { 23 } else { 0 }]
+            .into_iter()
+            .chain(snapshot(r)),
+    );
+    crate::vector("projection", &input, &answer);
+}
+
+pub fn refresh_case(mut r: BakedSession) {
+    assert_eq!(r.plan.resources.len(), 1);
+    let mut data = header(&r, 0, 0, 1);
+    data.extend(seam_bytes([0, !0, 0, 1, !0, 0, 1]));
+    let mut input = seam_bytes([1, 0, 42f64.to_bits().wrapping_shr(32) as u32, 0, 0]);
+    input.extend_from_slice(&data);
+    r.epoch_at_zero = 42.;
+    r.utc_offset = 0.;
+    let mut started = header(&r, 4, 0, 1);
+    started.extend_from_slice(&data[48..]);
+    crate::vector("turn", &input, &started);
+    let old = r.eval.resources[0].as_ref().unwrap().to_bytes();
+    r.refresh_host_facts().unwrap();
+    let value = r.eval.resources[0].as_ref().unwrap().to_bytes();
+    assert_ne!(value, old);
+    assert_eq!(r.resources[0].as_ref().unwrap().to_bytes(), value);
+    assert!(r.eval.cached_derives.borrow().iter().all(Option::is_none));
+    let mut reply = seam_bytes([3, 0, 2, 1, 0]);
+    reply.extend(started);
+    let mut final_state = header(&r, 0, 1, 1);
+    final_state.extend(seam_bytes([2, !0, 0, 1, !0, 0, !0]));
+    crate::vector("turn", &reply, &final_state);
+}
