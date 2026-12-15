@@ -31,6 +31,30 @@ info=dict(package=package,compiler_pin=compiler_commit(),
           host=platform.platform(),rungs={},commands=[])
 if not standalone: info["exact3_pin"]=os.environ["EXACT3_PIN"]
 
+def verify_base():
+    # A detached crate carries digests of the published snapshots. In the
+    # source tree read the snapshots themselves, including any newer one.
+    known=json.loads(Path("oracle/base.json").read_text())
+    root=here.parents[2]/"base"/"snapshot"
+    snapshots=sorted(root.glob("[0-9][0-9][0-9]"))
+    files={str(f.relative_to("vendor")):f for f in Path("vendor/libm").rglob("*.lsrk")}
+    if set(files)!=set(known): raise ValueError("unexpected base file inventory")
+    info["base_snapshots"]={}
+    for name,file in files.items():
+        data=file.read_bytes()
+        if snapshots:
+            matches=[p.name for p in snapshots if (p/name).is_file() and (p/name).read_bytes()==data]
+            newest=snapshots[-1].name
+        else:
+            digest=hashlib.sha256(data).hexdigest()
+            matches=[version for version,h in known[name].items() if h==digest]
+            newest=max(known[name])
+        print(name,"matches base snapshots",matches,flush=True)
+        if newest not in matches: raise ValueError(f"{name} differs from base {newest}")
+        info["base_snapshots"][name]=matches
+
+verify_base()
+
 def clean(s):
     replacements=[(laser,"laser"),(str(target),"$CARGO_TARGET_DIR"),
                   (str(work),"$OUT"),(str(here),"$HERE")]
@@ -46,6 +70,7 @@ def run(*args,cwd=work,allow=False,env=None):
     (work/f'{len(info["commands"])}.log').write_text(r.stdout)
     info["commands"].append(dict(command=label,code=r.returncode))
     if env and "PORT_SKIP" in env: info["commands"][-1]["skipped"]=env["PORT_SKIP"]
+    if env and "PORT_FAULT" in env: info["commands"][-1]["corrupted"]=env["PORT_FAULT"]
     if r.returncode and not allow:
         print(label,r.stdout[-3000:],flush=True)
         sys.exit(1)
@@ -121,6 +146,8 @@ def build():
         sys.exit(0)
     return code
 
+result_faults={}
+
 def probe_bindings():
     # Only the vector observers use this scratch copy of the Rust bindings.
     # Record completed calls, not entry to Rust. The Cargo overlay and the K
@@ -140,6 +167,8 @@ def probe_bindings():
         }}
     }});
 '''
+            if name in result_faults:
+                after+=f'    if std::env::var("PORT_FAULT").as_deref()==Ok("{name}") {{ {result_faults[name]} }}\n'
             body=m[2]
             assert body.count("    Ok(out_ret)")==1, name
             return m[1]+before+body.replace("    Ok(out_ret)",after+"    Ok(out_ret)")+m[3]
@@ -150,29 +179,47 @@ def probe_bindings():
     os.environ["PORT_ABI"]=str(probe)
 
 def check_calls():
-    # First require every adapter operation to reach the generated library.
-    # Then rerun its real caller with that operation skipped. A no-op can
-    # leave bytes unchanged, so the call requirement is independently tested.
+    # A hit alone cannot tell us whether the caller used the answer.
     seen={}
     answers={}
     for binary in cfg["observers"]:
         hits=work/("hits-"+Path(binary).name)
         hits.mkdir()
-        answers[binary]=run(binary,env=dict(os.environ,PORT_HITS=str(hits))).stdout
+        answers[binary]=run(*binary.split(),env=dict(os.environ,PORT_HITS=str(hits))).stdout
         for path in hits.iterdir(): seen.setdefault(path.name,binary)
     missing=set(cfg["calls"])-seen.keys()
     if missing: raise ValueError(f"adapter skipped K calls: {sorted(missing)}")
-    rejected={}
+
+    def experiment(name,mode,binary):
+        hits=work/(mode+"-"+name)
+        hits.mkdir()
+        env=dict(os.environ,PORT_HITS=str(hits))
+        env[mode]=name
+        r=run(*binary.split(),allow=True,env=env)
+        assert (hits/name).exists()==(mode=="PORT_FAULT"),name
+        if r.returncode: return "exit"
+        if r.stdout!=answers[binary]: return "output"
+        return "unchanged"
+
+    controls={}
     for name in cfg["calls"]:
         binary=seen[name]
-        hits=work/("skip-"+name)
-        hits.mkdir()
-        r=run(binary,allow=True,env=dict(os.environ,PORT_SKIP=name,PORT_HITS=str(hits)))
-        assert not (hits/name).exists(),name
-        rejected[name]="exit" if r.returncode else "output" if r.stdout!=answers[binary] else "missing call"
-    assert rejected[cfg["control"]]!="missing call",rejected
-    info["adapter_controls"]=rejected
-    print("Rejected adapter bypasses",len(rejected),flush=True)
+        controls[name]=experiment(name,"PORT_SKIP",binary)
+        if controls[name]=="unchanged" and name not in cfg.get("neutral",{}):
+            raise ValueError(f"adapter result unused: {name} in {binary}")
+    info["adapter_controls"]=controls
+    unchanged=[name for name,result in controls.items() if result=="unchanged"]
+    print("Observable default substitutions",len(controls)-len(unchanged),
+          "of",len(controls),"unchanged",unchanged,flush=True)
+    # Mutate results *after* successful calls, leaving their hit markers.
+    faults={}
+    for name in result_faults:
+        binary=seen[name]
+        faults[name]=experiment(name,"PORT_FAULT",binary)
+        if faults[name]=="unchanged":
+            raise ValueError(f"adapter discarded K result: {name} in {binary}")
+    info["result_faults"]=faults
+
 
 def oracle():
     os.environ["CARGO_PKG_NAME"]=package

@@ -172,7 +172,7 @@ fn edge_normals() {
 // This also observes callbacks such as report that have no return value.
 fn producer_report() {
     use exact_game_core::*;
-    use exact_game_render_core::Renderer;
+    use exact_game_render_core::{Renderer, ScheduledPass};
     use exact_gpu_device::Capabilities;
     struct Scene;
     impl Game for Scene {
@@ -189,7 +189,9 @@ fn producer_report() {
             ));
         }
         fn present(_: &Read, p: &mut Present, _: &Settings) {
-            let patch = TerrainPatch::from_lighting(&lighting(), RoadProfile::default());
+            let mut lights = lighting();
+            lights.cloud_shadow.speed = 2.;
+            let patch = TerrainPatch::from_lighting(&lights, RoadProfile::default());
             p.global(|out| {
                 out.instance("terrain").look(patch);
             });
@@ -207,7 +209,40 @@ fn producer_report() {
     let mut renderer = Renderer::new(Capabilities::default(), 1, 1);
     let terrain = ProceduralTerrain::new(0, [-1.; 2], [1.; 2], 2, 2, RoadProfile::default());
     println!("deadline {:?}", terrain.until(ViewId(0)));
-    renderer.add(terrain);
+    // Delegate the real callbacks and observe until after synchronization.
+    struct Observed(ProceduralTerrain);
+    impl Producer for Observed {
+        fn register(&mut self, r: &mut Registrar<'_>) {
+            self.0.register(r)
+        }
+        fn sync(&mut self, changes: &Changes<'_>, out: &mut Records<'_>) {
+            self.0.sync(changes, out);
+            if out.view().is_none() {
+                println!(
+                    "held deadline {:?}",
+                    self.0.until(ViewId(0)).map(|tick| tick.0)
+                );
+            }
+        }
+        fn until(&self, view: ViewId) -> Option<Tick> {
+            self.0.until(view)
+        }
+        fn report(&self, math: &ViewMath, out: &mut Reported<'_>) {
+            self.0.report(math, out)
+        }
+        fn draw(&self, role: Role, pass: &mut Pass<'_>) {
+            self.0.draw(role, pass)
+        }
+    }
+    renderer.add(Observed(terrain));
     renderer.advance(&mut sim, &mut [&mut view], 2, &Settings::default());
     println!("totals {:?}", renderer.report(&sim, &view, 1.).totals);
+    for pass in [
+        ScheduledPass::depth_only().named("post.depth"),
+        ScheduledPass::depth_only().named("post.other"),
+        ScheduledPass::color().target(PassTarget::Linear("scene", [48, 48])),
+    ] {
+        let totals = renderer.report_scheduled(&sim, &view, 1., &[pass]).totals;
+        println!("scheduled {totals:?}");
+    }
 }
