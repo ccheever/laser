@@ -94,7 +94,7 @@ twelve groups supply their own K exports and adapters. The replay and the integr
 The manifest in vendor/sources.sha256 pins unchanged copies. Providers
 are game asset, clips and its indexed module, core, render-core and GPU
 device, with the required files of game math, game data and base snapshot
-006. The build selects the original base UTF-8 functions, game data FNV,
+007. The build selects the original base UTF-8 functions, game data FNV,
 reader and writer primitives and the game math dot product. Their bodies
 are not reimplemented. No local substitute or platform transcendental
 function is used. The origin merge refreshed the available core modules.
@@ -350,7 +350,7 @@ producer sync, registration and shader insertion in the Rust overlay.
 
 The next glow slice moves the owner bank and shader splice into K.
 One early Wasm join gave `[LSR0102] unknown K function base_find`.
-The provider list now includes base/006/text.lsrk, which also supplies
+The provider list now includes base/007/text.lsrk, which also supplies
 ordered byte comparison. Core's gc_looks_deadline distinguishes an
 exact maximum tick from overflow. A separate Rust observer uses the
 pinned private methods, replacing the change iterator with one supplied
@@ -369,7 +369,7 @@ remains with the models group. The source methods supply selection,
 forgetting and maximum semantics. For splices, the stock text function
 receives a supplied payload index and small kept snippets containing
 each replacement anchor. End-to-end renderer checks use the real shaders.
-The K port uses gd_decimal with the unchanged base 006 number provider.
+The K port uses gd_decimal with the unchanged base 007 number provider.
 
 The Rust FFI can present GrowTrack::new and end_tick at runtime. Neither
 is const-evaluable through an external function. The K interface is

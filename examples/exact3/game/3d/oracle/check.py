@@ -128,7 +128,7 @@ def literal(name,data):
     return 'const '+name+': Slice[u8]=b"'+''.join('\\x%02x'%b for b in data)+'"\n'
 
 def join():
-    util=Path('vendor/base/006/text.lsrk').read_text()
+    util=Path('vendor/base/007/text.lsrk').read_text()
     # Lift only the two UTF-8 functions, with their original bodies.
     util=util[util.index('pub fn base_scalar'):util.index('// Case data')].replace('@export_abi\n','')
     digest=Path('vendor/game/data/digest.lsrk').read_text()
