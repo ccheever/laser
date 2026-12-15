@@ -258,3 +258,15 @@ A captured component that panics while dropping leaves the store active. With a 
 
 The first gs_bind skip check stopped at “AssertionError: store.gs_bind”. The expected-refusal harness had suppressed the panic hook around every call, so the negative control lacked a visible panic message. A successful binding and its slot check now run first with the ordinary panic hook. All three skip checks then failed as required.
 The root holds check passed. Its outer scratch script exited afterward with “unmatched double quote” because the script was edited during execution. Reviewed the exit path and the complete JSON and group results before promotion. Both new store files rejected 40 of 40 seeded edits each with no timeout.
+
+## Save
+
+The previous three fold timeouts depended on advancing the byte cursor to end the outer loop. Computing the number of eight-byte chunks in u64 and giving each chunk its own cursor removes the dependence. The same gd_word and finalization code continues to cover ordinary hashing.
+
+The span harness takes actual presence words and the full little-endian header produced by Rust. It includes empty, full, alternating, cross-word and irregular masks for both supported page sizes. Capture fixtures compare repeated installs, allocator-only changes and edits to different pages of two components. Attempting to install a foreign capture must produce the original public panic and leave the revision unchanged.
+
+The first isolated replay build reported “invalid lowered Beam [LSR0002] expected binding name, found out”. Renaming the test buffer to charge resolved the conflict with the language keyword. All 50 observations then matched on all three arms and Node.
+
+One of 40 edits to the capture check escaped the initial even-sized batch. The mutation changed entries.len%3 to entries.len%2. A single three-word descriptor plus four- and five-word truncated loans now reject it, and the isolated 11-edit control run passed. Of 40 span edits, only changing a private helper's unused return value survived. Its output bytes do not depend on that value.
+
+Changing the fold divisor from 8 to 9 survived 40 sampled changes because the short seeded inputs used the same number of chunks. Added the stock 64-byte row with FoldRowWords at both tested indexes. In isolation the unchanged program passed two entries and the divisor edit failed the root entry. The edit is now a permanent root check. The scratch regeneration script first used Counter.total, missing on this Python. Summing the values instead confirmed exactly two extra vectors and no deletions.

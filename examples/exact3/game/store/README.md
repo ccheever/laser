@@ -2,7 +2,7 @@
 
 Experimental port of Exact3 game/store. The [plan](PLAN.md) fixes group ownership and the [group ledgers](#group-checks) identify the evidence for each file. The interface below includes planned operations. A declaration alone earns no coverage. Until replaced in the ledger, Rust still owns the behavior and integration, including generic values, lifetimes, panic unwinding and destruction.
 
-From the lane root source `lane-env.sh`, then run `./check.sh` in this directory. Use `./check.sh bench` for paired samples. The first workload compares a stream of rounded numeric keys with optimized Rust, counting the call boundary, alternating order and checking equal outputs. Record raw elapsed nanoseconds, median paired change, a Rust repeat and process peak memory. It is a baseline only. Harness source has 5,996 lines across the root and group oracle directories (Rust, Python, JS and K). The adapter has 1,469 Python lines including scratch staging and test accounting. Generated bindings and vectors are excluded.
+From the lane root source `lane-env.sh`, then run `./check.sh` in this directory. Use `./check.sh bench` for paired samples. The first workload compares a stream of rounded numeric keys with optimized Rust, counting the call boundary, alternating order and checking equal outputs. Record raw elapsed nanoseconds, median paired change, a Rust repeat and process peak memory. It is a baseline only. Harness source has 6,157 lines across the root and group oracle directories (Rust, Python, JS and K). The adapter has 1,516 Python lines including scratch staging and test accounting. Generated bindings and vectors are excluded.
 
 ## Public interface
 
@@ -226,6 +226,7 @@ The [data modules](vendor/data) are types, text, digest, codec and refusal from 
 | [index](index/coverage.csv) | [index/check.sh](index/check.sh) | [index/evidence.json](index/evidence.json) |
 | [holds](holds/coverage.csv) | [holds/check.sh](holds/check.sh) | [holds/evidence.json](holds/evidence.json) |
 | [store](store/coverage.csv) | [store/check.sh](store/check.sh) | [store/evidence.json](store/evidence.json) |
+| [save](save/coverage.csv) | [save/check.sh](save/check.sh) | [save/evidence.json](save/evidence.json) |
 
 Each group owns one ledger. Run its check.sh to rebuild the shared program and Rust workspace, including all dependencies. The root invokes the group checks against those fresh results. Each evidence file records the local source hashes, tested operations, input counts, mutations, and bypasses alongside the overlapping whole-workspace commands. The root coverage.csv is header only. Check the coverage section in evidence.json for the aggregate.
 

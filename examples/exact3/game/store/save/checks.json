@@ -1,0 +1,11 @@
+{
+  "portable": [
+    "alloc",
+    "columns",
+    "roots",
+    "restore",
+    "spanruns",
+    "foreigncap"
+  ],
+  "owners": []
+}
