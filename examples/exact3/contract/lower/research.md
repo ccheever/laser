@@ -826,3 +826,5 @@ expected result changed.
 Native replay also passed all 1,841 tests with the split traversal.
 The 3b5476346 integration reached 205 lower and 177 dependent passes.
 The five additional ignored cases and probes run separately.
+The placement checkpoint caught all twelve mutations. The separate
+style checkpoints account for 634 changed rules in total.

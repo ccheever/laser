@@ -1022,3 +1022,6 @@ trace, class, destination and final cardinality assertions. All 1,841
 Wasm tests passed, with 33,471 of 36,712 sites approved.
 The identical revised helper passed the complete 1,841-test native
 three-arm replay. Both backends used the same 28,237 Rust answers.
+The first mutation window caught eleven placement changes. The
+second caught the disabled-look change. All twelve failed on a
+three-arm replay.
