@@ -88,7 +88,7 @@ calls from mere linkage. The shipping reference is never edited. Generated joins
 bindings, profiles, native objects and replay bytes live in scratch.
 `oracle/` and `check.sh` contain 1,651 lines of harness and measurement
 code outside `oracle/adapter/`, which has 362 lines of adapter scaffolding.
-The storage check and its oracle contribute another 1,260 lines.
+The storage check and its oracle contribute another 1,305 lines.
 These counts exclude generated code. Neither is counted as ported source.
 
 ## Interface contract

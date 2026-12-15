@@ -8,6 +8,10 @@
       "bytes": 524328,
       "sha256": "4c58563d0ceb7e64559dabca3ecac2c1a1fa8ff6c837807b078d8fa656ac3313"
     },
+    "retention": {
+      "bytes": 64,
+      "sha256": "cfd3d95d079a0f1afa3146501302d1cce7a4927b0dccb9298b6e917980e89472"
+    },
     "short_directory": {
       "bytes": 5888,
       "sha256": "0744e59d4b8fb01622a88d2d9918675abdecac3dc9ec57f45056b269c26d18ff"
@@ -64,6 +68,16 @@
       "test": "test_core_storage_shared",
       "before": "pool.reclaims+=1",
       "after": "pool.reclaims+=2"
+    },
+    {
+      "test": "test_core_storage_retention",
+      "before": "pool.live==0 and",
+      "after": "pool.live!=0 and"
+    },
+    {
+      "test": "test_core_storage_retention",
+      "before": "*24>65536",
+      "after": "*24>65544"
     },
     {
       "test": "test_core_storage_directory",
@@ -193,6 +207,7 @@
   "full_inputs": "native emitted bindings",
   "three_arm_inputs": [
     "pool",
+    "retention",
     "short_directory",
     "short_ordered",
     "cost",
@@ -201,11 +216,11 @@
     "table"
   ],
   "lean": {
-    "lean_total_sites": 1002,
-    "lean_approved_sites": 519
+    "lean_total_sites": 1017,
+    "lean_approved_sites": 528
   },
   "tests": {
-    "passed": 9,
+    "passed": 10,
     "failed": 0,
     "arms": [
       "native-o3",

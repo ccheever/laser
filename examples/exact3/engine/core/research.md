@@ -182,9 +182,9 @@ The fixture lists and ledger were left intact.
 
 ## Interpreting profiles
 
-The final serial package run recorded seven calls to K scroll in the
+The first complete serial package run recorded seven calls to K scroll in the
 core tests and 40,670 counter publications in the SDUI host tests.
-An earlier host run reported 40,674. The tests can run concurrently
+Subsequent host runs reported 40,674 and 40,656. The tests can run concurrently
 inside each package. Use the profiles to establish execution. The
 counters are unsuitable for comparing work or timing across runs.
 The full ordered differential uses exact values independently.
@@ -231,8 +231,9 @@ crate keeps its single join. See the minimal cases under Friction.
 K holds a word or a typed-owner index at each slot. A 16-cell page
 reservation stops at the injected page refusal. The full-slot native
 replay compares all 524,328 bytes, including held values and slot reuse
-at 65,536. The smaller 256-slot trace and private saturation test run
-on all three arms. Releasing an empty large pool discards logical cells.
+at 65,536. The 256-slot trace, private saturation case and the
+2,730 and 2,731-slot threshold inputs run on all three arms. Each
+threshold input checks both a live and an emptied pool. Releasing an empty large pool discards logical cells.
 The backing allocation can persist until owner destruction.
 
 A directory branch uses 16 direct u32 edges in place of a packed mask
@@ -267,9 +268,9 @@ Erasure recycles key blocks and row offsets. The table stores fixed
 strides, so alignment applies to offsets. The K compiler cannot express
 the original borrow of a physically aligned row. See BLOCKERS.md.
 
-Nine storage tests passed on all three builds and 27 mutations failed
-their designated tests. The emitted bindings matched 2,506,567 bytes
-across short and long traces. Lean approved 519 of 1,002 storage replay
+Ten storage tests passed on all three builds and 29 mutations failed
+their designated tests. The emitted bindings matched 2,506,631 bytes
+across short and long traces. Lean approved 528 of 1,017 storage replay
 sites. The current native production join of A and storage approved
 415 of 825. A first version of the row replay failed the Lean cutpoint
 check. Moving one row's probe to a separate helper passed with the
