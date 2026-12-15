@@ -11,8 +11,8 @@ join at the last local integration check.
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
 | 0 | 49 | 16,484 | 26 source files and 23 Rust test files |
-| 1 | 4 | 771 | Build script, file decisions, replacement and replacement tests |
-| 2 | 11 | 1,804 | Nine complete source files, partial schema.rs and partial fix/model.rs |
+| 1 | 2 | 473 | Build script and file decisions |
+| 2 | 13 | 2,102 | Ten complete sources, partial schema.rs and fix/model.rs and six replayed replacement tests |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
@@ -88,8 +88,8 @@ individual groups include the previously recorded runs.
 * The replacement driver matched 18 directories and the six original
   tests. All 30 traces passed on the three K builds. The automatic
   sample rejected 31 of 32 after refinement. One change is equivalent.
-  The short-write and cleanup fault suite is being rerun after adding
-  an exact check for the collision count. Rename and rehearsal showed
+  The suite rejected all ten directed faults after adding an exact
+  check for the collision count. See fix/replacement-faults.json. Rename and rehearsal showed
   paired changes of +15.31% and +2.91% with wide intervals.
 * The repository gate passed all seven budget categories and 22 of 22
   regression tests. Issue format passed. The reference check covered
@@ -178,8 +178,13 @@ eight workloads. No interval excludes a slowdown. With precomputed
 diagnostic rows, the isolated 138-call explanation time fell from
 50.46 ms to 3.85 ms against Rust at 1.64 ms. See catalog/research.md.
 
+The 91ed8193 release build matched 376 invocations with the catalog
+and fix model linked. Single-id explanation regressed by 45.6% with
+a 95% interval of +31.8% to +69.7%. No other request establishes parity.
+See oracle/process.json for raw data and research.md for memory costs.
+
 Admission, dev, feedback, release, launch and process have frozen
-interfaces. None of those six directories was present at the 09:13
-Pacific fetch of 0b618a2e6. No shared-type request was pending.
+interfaces. None of those six directories was present at the 09:53
+Pacific fetch of 513a16a27. No shared-type request was pending.
 The lane brief excludes reviewers and remote calls. Astra 6.3, Fable
 and Neon seats remain open. The port is experimental. Keep Rust in place.

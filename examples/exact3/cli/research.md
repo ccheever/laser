@@ -363,3 +363,32 @@ fix envelope have wide intervals that include a slowdown. The median
 paired change for the latter shifts sign across runs. Every catalog
 handler still shows a regression. Profile the integrated path before
 choosing a rewrite.
+
+## Release processes on 91ed8193
+
+[observed] The [new run](oracle/process.json) used workspace ThinLTO
+for Rust and linked the K manual, parser, catalog including precomputed
+diagnostic frames and build driver, and fix model. It predates the new
+file controllers. Rust occupied 58,092,624 bytes on disk and the adapter
+58,438,928. Each request used --json. All 376 invocations agreed in
+status, stderr and stdout after replacing the receipt clock. As before,
+15 alternating triples per request include an independent Rust control
+and the change intervals use 10,000 paired bootstrap resamples.
+
+| Request | Rust ms | K ms | Paired change, % [95% interval] | Control, % [95% interval] | Peak bytes, Rust / K / control |
+|---|---:|---:|---:|---:|---:|
+| help | 12.63 | 9.84 | -0.8 [-15.1, +24.2] | -16.3 [-40.7, +18.2] | 8,912,896 / 9,158,656 / 8,912,896 |
+| help build | 9.05 | 9.50 | -0.9 [-12.4, +10.6] | -2.8 [-53.7, +10.0] | 8,749,056 / 9,142,272 / 8,781,824 |
+| --version | 10.76 | 9.10 | -8.3 [-21.6, +2.3] | +6.5 [-6.7, +31.1] | 8,667,136 / 8,978,432 / 8,667,136 |
+| hepl | 10.06 | 11.85 | -0.0 [-37.5, +79.1] | -10.9 [-50.2, +3.9] | 8,781,824 / 8,962,048 / 8,732,672 |
+| ops help | 14.90 | 17.63 | +17.3 [-1.6, +83.9] | +3.3 [-23.8, +27.7] | 9,306,112 / 9,469,952 / 9,256,960 |
+| ops | 24.26 | 25.84 | +13.9 [-17.2, +21.9] | -12.2 [-29.3, +19.7] | 22,446,080 / 17,203,200 / 22,429,696 |
+| explain | 12.78 | 15.99 | +24.3 [-9.7, +54.5] | -11.8 [-25.1, +11.2] | 9,142,272 / 9,306,112 / 9,158,656 |
+| explain cli.unknown-verb | 8.86 | 12.88 | +45.6 [+31.8, +69.7] | +1.9 [-6.4, +4.7] | 8,962,048 / 9,322,496 / 8,994,816 |
+
+[inferred] The single-id explanation is slower even at the low end
+of the interval. Seven other intervals include regressions, including
+the operation listing despite lower peak RSS. Keep Rust. The explanation
+still reconstructs the diagnostic graph in each fresh process. Profile
+that work alongside process startup and projection before changing the
+format of the frozen frames.
