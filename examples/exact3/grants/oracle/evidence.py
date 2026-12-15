@@ -64,7 +64,7 @@ assert lib[lib.index('#[cfg(test)]\nmod tests {'):] in integrated
 for name in ['quoted_tests','policy_tests']:
     assert sha(root/f'grants/src/{name}.rs') == sha(scratch/f'integration/grants/src/{name}.rs')
 direct = {name:int(n) for n,name in re.findall(r'^(\d+) (.+) matched$',log('direct'),re.M)}
-assert len(direct)==10
+assert len(direct)==11
 assert direct['Unicode scalars in initial and medial position'] == 0x110000 - 2048
 assert direct['non-scalar refusals'] == 2048
 assert direct['generated domain labels'] >= 0x110000 - 2048 - 128
