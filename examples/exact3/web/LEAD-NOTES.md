@@ -164,6 +164,53 @@ enclosing loop. Bind `let first=count` before it (WORKAROUNDS item 11) or
 write the loop as a while with an explicit bound. Please rerun your own
 check under 9d7587d8: it should have caught the type error.
 
+### history (held at 8772b16d4)
+
+vendor/web/routing_bytes.lsrk is an older copy of routing/bytes.lsrk.
+Routing has since changed two declarations: web_routing_hook returns the
+value alone when key and path are empty, and web_routing_trim reads
+scalars with base_scalar and trims Unicode whitespace with
+base_whitespace instead of ASCII bytes. Exact failure:
+`routing/bytes.lsrk: web_routing_hook differs from history/vendor/web/routing_bytes.lsrk`
+(also web_routing_trim). Change needed: copy routing/bytes.lsrk at
+8772b16d4 unchanged into vendor/web/routing_bytes.lsrk (import
+base_scalar and base_whitespace from text.lsrk) and rerun your check.
+History is held out of the joined build until then.
+
+### modules at 8772b16d4 (compiler 91ed8193), still held
+
+The u64 shift is fixed and preview.lsrk compiles. Lean still rejects the
+cutpoints of web_preview_origin and names its loops at preview.lsrk lines
+47, 49, 52, 59, 64, 83, 85, 90, 100, 102, 109, 114 and 121; its three
+callers web_preview_policy, web_preview_admit and web_preview_document_head
+fail with it. Several of those loops are `while` loops whose bound or
+index is a var the body changes (`i`, `limit`, `at`), the pattern of
+WORKAROUNDS item 11; that diagnosis is mine, not Lean's.
+Reproduce with `join.assemble(['modules'], ...)` and `laser verify
+--lean`: 541 of 971 sites, lean_certify_ok false. Change needed: give
+each `while` an explicit bound (for example `for step in 0..<n:` with a
+break, n a local) or rewrite as counted loops, as WORKAROUNDS item 11
+describes; then rerun your check under 91ed8193.
+
+In the full joined unit the four failures also fail the cutpoint check
+of 47 functions in 14 other groups (web_draw_*, web_controls_*, motion
+copies, web_records_*, web_edits_*, web_regions_* and others), which all
+certify in the same unit without modules. Modules stays held until its
+own four functions certify.
+
+## Joined build at 8772b16d4 (compiler 91ed8193), 2026-12-15 night
+
+Four groups are held (oracle/held.tsv): styles and windows for the
+conflicts above, which their pushes since 47c72920b did not change;
+modules for its own Lean cutpoints; history for the stale routing copy.
+The other 38 landed groups join into one unit; facts now pulls sanitize in
+by import when a group joins facts alone (oracle/join.py `peers`). The unit
+verifies and builds with Lean on native64 and wasm32: 19,785 approved
+sites and 11,260 residual run-time checks on each target, against
+20,277 and 11,443 for 39 groups under 9d7587d8. Every `pub fn web_*`
+(878 across the 38 groups) is exported, and the 189 embed calls pass on
+the 2,427,333-byte Wasm module. See joined.json.
+
 ### The other 39 groups
 
 With styles, windows and modules held (oracle/held.tsv), the other 39
