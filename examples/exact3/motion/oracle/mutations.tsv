@@ -231,7 +231,7 @@ engine_index	remove_node	if span.count!=0:	if false:
 engine_clock	period	direction==2 or direction==3	direction==2 and direction==3
 engine_clock	phase	return now-into	return now+into
 engine_clock	tolerance	period-into<0.000000001	period-into<0.0
-engine_clock	remainder	if elapsed<0.0 and x!=0.0	if elapsed>0.0 and x!=0.0
+engine_clock	remainder	base_rem_euclid(x: f64_to_bits(elapsed)	base_fmod(x: f64_to_bits(elapsed)
 engine_clock	lookup	order<0: return MotionSpan	order>0: return MotionSpan
 engine_clock	member	not bound and base_compare	not bound or base_compare
 engine_clock	forget	if not has: return 2	if not has: return 1
@@ -612,3 +612,4 @@ gesture_runtime	advance	return 0x080603	return 0x0603
 gesture_runtime	cancelNode	return 0x070504	return 0x060504
 gesture_arena_step	tangent	base_tan(f64_to_bits(angle))	base_sin(f64_to_bits(angle))
 gesture_arena_mod	hypot	base_hypot(x: f64_to_bits(dx)	base_hypot(x: f64_to_bits(0.0)
+engine_clock	negative_zero	return f64_from_bits(base_rem_euclid	return 0.0+f64_from_bits(base_rem_euclid

@@ -33,7 +33,7 @@ def omissions(abi,d,target,files,call):
          src,"-Lnative="+str(abi),"-lstatic=motion","--out-dir",work)
     flags=f"-Ldependency={work} --extern=laser_motion={work}/liblaser_motion.rlib"
     log=call("cargo","test","--locked","--offline","--manifest-path",d/"integrated/Cargo.toml",
-             "--target-dir",target/"omission","-p","exact-motion","--no-run","--message-format=json",
+             "--target-dir",target/"omission","-p","exact-motion","--lib","--tests","--no-run","--message-format=json",
              env={"RUSTFLAGS":flags,"RUSTDOCFLAGS":flags})
     binaries=[]
     for line in log.splitlines():

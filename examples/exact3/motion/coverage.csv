@@ -8,7 +8,7 @@ motion/src/color/css.rs,259,src,complete,3,color_css.lsrk vendor/color vendor/nu
 motion/src/easing.rs,394,src,complete,3,easing.lsrk types.lsrk vendor/num,Sampling validation diagnostics and CSS. Adapter packs stop pairs
 motion/src/engine.rs,1084,src,complete,3,engine.lsrk engine_index.lsrk engine_slots.lsrk,"Observation transactions, timing, ordered edits and frame queries. Rust projects typed payloads for borrows"
 motion/src/engine/animate.rs,485,src,complete,3,engine_animate.lsrk,"Playback changes, interruption and pending clocks"
-motion/src/engine/clock.rs,280,src,complete,3,engine_clock.lsrk,"Phase, direction, seek and binary remainder"
+motion/src/engine/clock.rs,280,src,partial,0,engine_clock.lsrk vendor/base/libm,"Phase, direction, seek and signed Euclidean remainder. Awaiting snapshot 005 replay"
 motion/src/engine/first_frame.rs,173,src,complete,3,engine_first_frame.lsrk,First-frame and interrupted value selection
 motion/src/engine/hold.rs,953,src,complete,3,engine_hold.lsrk engine.lsrk velocity.lsrk,"K serial requests, paired preflight, ownership, release and return. Host CAS"
 motion/src/engine/links.rs,278,src,complete,3,engine_links.lsrk,"Full and settling routes, time checks, observation and publication"

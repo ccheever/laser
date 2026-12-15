@@ -223,6 +223,28 @@ mod playback_probe {
             seed
         };
         let mut a = crate::Animation::default();
+        // A negative integral number of periods has remainder -0.0.
+        // With a -0.0 clock, subtracting that remainder changes the sign.
+        for direction in 0..4 {
+            a.direction = crate::Direction::from_wire(direction).unwrap();
+            for duration in [1., 0.5, f64::from_bits(1), 1.0e-9] {
+                a.duration = duration;
+                for now in [0., -0.] {
+                    for origin in [0., -0., 2., -2.] {
+                        emit(
+                            0,
+                            &[
+                                a.duration,
+                                a.direction as u8 as f64,
+                                now,
+                                origin,
+                                super::clock::boundary(&a, now, origin),
+                            ],
+                        );
+                    }
+                }
+            }
+        }
         for i in 0..640 {
             a.duration = match i % 8 {
                 0 => 0.,
