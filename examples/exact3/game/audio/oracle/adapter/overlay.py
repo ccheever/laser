@@ -37,11 +37,7 @@ modal=method(read('modal'),'synthesize_modal_impact','''
     Samples::mono(rate,pcm.into_iter().map(|x|x as i16).collect::<Vec<_>>())''')
 put('modal',method(modal,'estimate_zero_crossing_hz','crate::k::ga_crossings(samples.rate,&samples.data.iter().copied().map(i32::from).collect::<Vec<_>>()).unwrap()'))
 f=read('facts')
-f=f[:f.index('fn linear_to_dbfs')]+bridge('facts')+'\nimpl AudioFacts {\n    '+f[f.index('pub fn check('):]
-f=f.replace('let mut errors', 'let (flags,latency)=self.verdict(expect); let mut errors')
-for i,test in enumerate(['expect.no_clipping && self.clipped_samples > 0','expect.require_audible && self.silent','self.loop_seam_delta > max_seam','self.dc_offset.abs() > max_dc','self.dropped_voices > max_dropped','self.late_commands > max_late']):
-    f=f.replace('if '+test+' {',f'if flags & {1<<i} != 0 {{')
-f=f.replace('match self.first_onset_sample','match flags & 64').replace('None => errors','64 => errors').replace('Some(onset) =>','_ =>').replace('let latency = onset.saturating_sub(trigger_sample);','').replace('if latency > max_latency','if flags & 128 != 0')
+f=f[:f.index('fn linear_to_dbfs')]+bridge('facts')+f[f.index('/// Declarative assertions'):]
 f=method(f,'clean_audible','''let mut e=[0;7]; crate::k::ga_clean_audible(&mut e).unwrap();
  Self {no_clipping:e[0]&1!=0,require_audible:e[0]&2!=0,max_loop_seam:(e[0]&4!=0).then(||from(e[1])),max_dc_offset:(e[0]&8!=0).then(||from(e[2])),max_dropped_voices:(e[0]&16!=0).then_some(e[3] as _),max_late_commands:(e[0]&32!=0).then_some(e[4] as _),max_onset_latency:(e[0]&64!=0).then_some((e[5],e[6]))}''')
 put('facts',f)
@@ -62,3 +58,4 @@ m=read('mixer')
 types=m[m.index('/// What a span'):m.index('struct Bus {')]
 put('mixer',method(types,'digest','crate::k::ga_digest(&self.samples).unwrap()')+bridge('mixer'))
 put('lib',(dest/'lib.rs').read_text().replace('mod voice;', ''))
+put('refusal',bridge('refusal'))

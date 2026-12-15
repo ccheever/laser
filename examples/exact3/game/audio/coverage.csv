@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/audio/examples/audio_digest.rs,14,example,untouched,0,,
-game/audio/examples/audio_digest_wasm.rs,16,example,untouched,0,,
+game/audio/examples/audio_digest.rs,14,example,complete,1,oracle/digest.lsrk oracle/replay.lsrk,Fixed bytes from Rust. Wasm digest pair checked
+game/audio/examples/audio_digest_wasm.rs,16,example,complete,1,oracle/digest.lsrk oracle/replay.lsrk,Fixed bytes from Rust. Wasm digest pair checked
 game/audio/src/command.rs,617,src,partial,1,command.lsrk world.lsrk,Host lends storage and translates facade
 game/audio/src/facts.rs,226,src,partial,1,facts.lsrk,Host lends storage and translates facade
 game/audio/src/facts/tests.rs,121,test,replayed,1,,Integrated via Cargo. Full cases native only
@@ -9,7 +9,7 @@ game/audio/src/lib.rs,456,src,partial,1,lib.lsrk world.lsrk,Host lends storage a
 game/audio/src/mixer.rs,1014,src,partial,1,mixer.lsrk clock.lsrk,Host reserves vectors and exchanges published output
 game/audio/src/mixer/admit.rs,212,src,complete,1,admit.lsrk clock.lsrk,Admission and pending order in K
 game/audio/src/modal.rs,334,src,partial,1,modal.lsrk,Host lends storage and translates facade
-game/audio/src/refusal.rs,325,src,untouched,0,,
+game/audio/src/refusal.rs,325,src,partial,1,refusal.lsrk,K messages and receipts plus host data bridge
 game/audio/src/reverse.rs,108,src,partial,2,reverse.lsrk,Host backs K sized storage and read allocation
 game/audio/src/sound.rs,716,src,partial,1,sound.lsrk,Host backs name and PCM storage
 game/audio/src/voice.rs,640,src,complete,1,voice.lsrk,Per slot source state and synthesis in K
