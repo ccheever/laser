@@ -141,7 +141,7 @@ assert hosted["ok"] and hosted["passed"]==host_tests.count("pub fn test_")+2 and
 print("Hosted",len(native_lines),hosted)
 run(laser,"build",native_replay,"--release","--lean","--target=wasm32",*stack,"-o",d/"host.wasm")
 host_wasm=int(run("node","oracle/wasm.js",d/"host.wasm"))
-assert host_wasm==host_tests.count("pub fn test_"),host_wasm
+assert host_wasm==hosted["passed"],host_wasm
 (d/"native").mkdir(exist_ok=True)
 native_lib=d/"native/seam.lsrk"
 native_lib.write_text(native_source)

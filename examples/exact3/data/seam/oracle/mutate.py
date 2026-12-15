@@ -36,8 +36,8 @@ def check(d,portable,regular,render,run,laser,native,hosted):
         src="\n".join(marked if k==key else v for k,v in files.items())+"\n"+open("oracle/native.lsrk" if extra else "oracle/tests.lsrk").read()
         from fault import probes
         for guard in (["native_guards"] if extra else ["guards","audit_guards"]):
-            src+="\\n"+open("oracle/"+guard+".lsrk").read()
-        src+="\\n"+probes(src,"lib" if extra else "encoding")[0]
+            src+="\n"+open("oracle/"+guard+".lsrk").read()
+        src+="\n"+probes(src,"lib" if extra else "encoding")[0]
         sub,cases=select(src,lines,"// SEAM_MUTATE")
         mutant.write_text(sub.replace(before+" // SEAM_MUTATE",after)+render(cases))
         j=json.loads(run(laser,"test",mutant,*flags,"--json",bad=True))
