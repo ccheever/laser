@@ -80,7 +80,7 @@ def reference():
     run('rustc','--edition=2021','-O',w/'harvest.rs','-o',w/'harvest')
     v = run(w/'harvest')
     path = Path('oracle/vectors.tsv')
-    if mode=='harvest': path.write_text(v)
+    if mode in ('harvest','templates'): path.write_text(v)
     assert path.read_text()==v
 
 def literal(h):
@@ -93,7 +93,7 @@ def replay(k,seed=False):
         op,flags,s,name,result = line.split('\t')
         size = len(result)//2
         call=f'web_routing_select(s: {literal(s)}, name: {literal(name)}, selected: {flags}, edit dst: buf.as_mut_slice())'
-        if op in ('sender','boot'):
+        if op in ('sender','sender_checked','boot'):
             call=f'web_routing_{op}(s: {literal(s)}, flags: {flags}, edit dst: buf.as_mut_slice())'
         if op=='attach':
             call=f'web_routing_attach(startup: {flags}, edit dst: buf.as_mut_slice())'
@@ -101,6 +101,7 @@ def replay(k,seed=False):
             call=f'web_route_requests_emit(s: {literal(s)}, flags: {flags}, edit detail: detail.as_mut_slice(), edit dst: buf.as_mut_slice())'
         check=f'n=={size} and buf.as_slice().eq_at(0,{literal(result)})'
         if bytes.fromhex(result)==b'REFUSE': check='n==-3'
+        if op=='sender_checked' and bytes.fromhex(result)==b'PANIC': check='n==-11'
         if op!='select': size=max(size,len(s)//2)+4096
         tests.append(f'''pub fn test_web_routing_{i}() -> bool:
 \tfacets no_gc, fuel
@@ -153,6 +154,7 @@ def main():
     build(k)
     stage=data['rung2']={'commands':[]}
     reference()
+    if mode=='templates': return
     if mode=='bench':
         shutil.copy('oracle/bench.rs',w)
         run('rustc','--edition=2021','-O',w/'bench.rs','-L',w,'-lstatic=webrouting','-o',w/'bench')
