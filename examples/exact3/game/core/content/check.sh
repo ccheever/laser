@@ -33,4 +33,5 @@ fi
 cd "$TMPDIR"
 ./reference > vectors
 cmp vectors "$GROUP/oracle/vectors"
+node "$GROUP/oracle/wasm.mjs" | tee wasm.count
 python3 "$GROUP/oracle/replay.py"

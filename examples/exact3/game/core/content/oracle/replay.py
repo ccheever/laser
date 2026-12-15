@@ -16,6 +16,13 @@ for i, line in enumerate(vectors.splitlines()):
 import looks
 helper+=(group/"oracle/rows.lsrk").read_text()
 tests+=looks.replay(vectors.splitlines(),literal)
+import lifecycle
+library, private=(group/"oracle/lifecycle.lsrk").read_text().split("pub fn test_gc_content_private_retry")
+helper+=library
+tests+=lifecycle.replay(vectors.splitlines())
+tests.append("pub fn test_gc_content_private_retry"+private)
+import descriptions
+tests+=descriptions.replay(vectors.splitlines(),literal)
 code = src + helper + ''.join(tests)
 def run(name, code):
     Path(name+'.lsrk').write_text(code)
@@ -38,5 +45,5 @@ def lean(target):
 receipt=dict(host=platform.platform(),exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
     compiler=Path(os.environ['KPORT'],'compiler-pin').read_text().strip() if 'KPORT' in os.environ else os.environ['COMPILER_PIN'],
     rung1=dict(command='laser verify --lean and laser build --lean --release',native64=lean('native64'),wasm32=lean('wasm32')),
-    rung2=dict(command='cargo build --offline --locked -p exact-game-core, rustc oracle/reference.rs, laser test cases.lsrk and mutant.lsrk',passed=len(tests),mutations=len(mutations.faults)))
+    rung2=dict(command='cargo build --offline --locked -p exact-game-core, rustc oracle/reference.rs, laser test cases.lsrk and mutant.lsrk',passed=len(tests),wasm_calls=int(Path("wasm.count").read_text()),mutations=len(mutations.faults)))
 (group/'evidence.json').write_text(json.dumps(receipt,indent=2)+'\n')

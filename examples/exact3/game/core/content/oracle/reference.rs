@@ -1,3 +1,5 @@
+mod content_initialisers;
+mod content;
 mod parts;
 mod look_rows;
 mod look_bake;
@@ -7,6 +9,8 @@ fn hex(bytes: &[u8]) -> String {
 }
 fn main() {
     commands();
+    content::harvest();
+    content_initialisers::harvest();
     std::panic::set_hook(Box::new(|_| {}));
     look_rows::harvest();
     look_bake::harvest();
@@ -124,6 +128,7 @@ fn commands() {
         hint(8, 9223372036854775808., f64::INFINITY),
         hint(8, f64::NEG_INFINITY, -9223372036854777856.),
     ]);
+    describe(&d);
     let p = pack::Packed::from_description(&d);
     println!(
         "nodes {} {} {} {}",
@@ -235,4 +240,13 @@ fn commands() {
         };
         println!("extent {node} {} {code}", d.numeric_kind(node).unwrap_or(0));
     }
+}
+
+#[path="adapter/description.rs"]
+mod projection;
+fn describe(d:&Description) {
+    let p=projection::Projection::from_description(d);
+    let columns=[&p.lists,&p.columns,&p.tools,&p.nodes,&p.members,&p.names,&p.assets];
+    let packed=columns.iter().map(|c|words(c)).collect::<Vec<_>>().join(" ");
+    println!("description {} {} {} {} {} {} {} {}",d.format,d.hz,d.chance,packed,hex(&p.text),d.digest(),d.digest_without_names(),hex(&d.export()));
 }

@@ -70,3 +70,28 @@ faults.extend([
     ([decode],'r.code=7','r.code=0',382),
     ([decode],'r.code=5','r.code=0',383),
 ])
+life='gc_content_life_case'
+queue='gc_content_queue'
+init='gc_content_initialise'
+resolve='gc_content_resolve'
+for code in [490,491,492,495,496,497]:
+    faults.append((['gc_content_gate'],f'return {code}','return 0',399))
+faults.extend([
+    (['gc_content_codec'],'if bytes.len<4 or bytes.read_u32_le(0)!=bytes.len-4: return 493','if bytes.len<4 or bytes.read_u32_le(0)!=bytes.len-4: return 0',399),
+    (['gc_content_make_blob','gc_content_maker_case'],'bytes[i]=value','bytes[i]=0',384),
+    (['gc_content_admit',life],'table[j]>tick','table[j]>=tick',394),
+    (['gc_content_enqueue',queue,init,life],'table[prev]<=tick','table[prev]<tick',398),
+    (['gc_content_reuse',queue,init,life],'if duplicate:', 'if not duplicate:',398),
+    ([resolve,'gc_content_resolver_case'],'work.decoded=work.decoded+as_u64(bytes.len)','work.decoded=work.decoded+1',400),
+    ([resolve,'gc_content_resolver_case'],'if resolver==2:', 'if resolver==3:',400),
+    (['gc_content_canonical',resolve,'gc_content_resolver_case'],'if not trust','if trust',400),
+    (['gc_content_check_bytes','gc_content_limit_case'],'size>GC_CONTENT_LIMIT-used','size>=GC_CONTENT_LIMIT-used',401),
+    (['gc_content_install','gc_content_add_seeded'],'r.code=499','r.code=0',402),
+])
+writer='gc_authoring_description_unchecked'
+faults.extend([
+    (['gc_authoring_description_export'],'digest>>(i*8)','digest>>0',403),
+    (['gc_content_node',writer],'gc_content_float(node[4])','gc_content_float(node[3])',403),
+    (['gc_authoring_description_declare',writer],'assets[j+6]','assets[j+2]',404),
+    ([writer],'span: tools[j+2], raw: false, name: true','span: tools[j+2], raw: false, name: false',404),
+])
