@@ -29,7 +29,7 @@ def install():
     b=s.index('    let mut placed',a)
     s=s[:a]+'    let mut candidates=Vec::new();\n'+s[b:]
     for start,end,source in [('        let (shared, agrees)', '    let library = match', 'group'),
-                             ('    let armed: BTreeSet','    if outcome.scripted.is_empty()', 'publish')]:
+                             ('    let armed: BTreeSet','    files.append(&mut region_files)', 'publish')]:
         a=s.index(start)
         b=s.index(end,a)
         s=s[:a]+(adapter/(source+'.rs')).read_text()+s[b:]

@@ -19,14 +19,12 @@
     let digest=std::str::from_utf8(&digest).unwrap();
     let keys=modules.keys().copied().collect::<Vec<_>>();
     let mut region_files=Files::new();
-    let mut templates=BTreeMap::new();
-    for (i,(&route,module)) in modules.iter().enumerate() {
-        templates.insert(route,path(i).to_owned());
+    for (i,module) in modules.values().enumerate() {
         region_files.insert(path(i).to_owned(),module.as_bytes().to_vec());
     }
     region_files.insert(path(size-1).to_owned(),runtime.into_bytes());
     let runtime=path(size-1);
-    let mut entries=serde_json::Map::new();
+    let mut entries=Vec::new();
     for (file,index,range) in placed {
         let html=files.get_mut(&file).ok_or("Missing data split document")?;
         let route=plan.str(plan.routes[index].name);
@@ -40,7 +38,15 @@
         *html=edited.into_bytes();
         if n==0 {continue}
         import_map.insert(file.clone(),(range.start..range.start+map.len(),digest.to_owned()));
-        let template=&templates[route];
-        entries.insert(file.clone(),serde_json::json!({"template":format!("/{template}"),"press":false,"route":route}));
+        entries.push((file.clone(),route));
         outcome.scripted.push(file);
     }
+    let patterns=plan.routes.iter().map(|row|(plan.str(row.name),plan.str(row.pattern)));
+    let (store,rows)=super::split_pairs(keys.iter().enumerate().map(|(i,name)|(*name,path(i)))
+        .chain(patterns).chain(entries.iter().map(|(file,route)|(file.as_str(),*route))));
+    let mut slots=vec![0;rows.len()/4];
+    let value=super::split_write(store.len()+512,|dst|split_k::web_split_census(
+        &store,runtime.as_bytes(),&rows,u32::try_from(keys.len()).unwrap(),
+        u32::try_from(plan.routes.len()).unwrap(),&mut slots,dst))?;
+    if value.is_empty() {return Ok(outcome)}
+    census.regions=Some(serde_json::from_str(&value).map_err(|e|e.to_string())?);

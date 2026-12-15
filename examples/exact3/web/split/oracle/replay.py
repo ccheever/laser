@@ -50,6 +50,17 @@ fn web_split_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
                 else: boundaries+=f' and ends[{2*j-1}]=={end}'
                 if j and s.endswith('regionLibrary){}'): boundaries+=f' and ends[{2*j}]==0'
             call=f'web_regions_data_library(store: {literal(case[1])}, {params}, edit state: state.as_mut_slice(), edit dst: BUF, edit ends: ends.as_mut_slice())'
+        elif kind=='census':
+            _,templates,patterns,docs,text=case
+            store=b''
+            rows=[]
+            for pair in templates+patterns+docs:
+                for value in pair:
+                    rows.extend([len(store),len(value.encode())])
+                    store+=value.encode()
+            params=inputs('rows',[rows])
+            lines.append(f'var order: FixedArray[u32,{max(1,len(rows)//4)}]=fixed_new()')
+            call=f'web_split_census(store: {literal(store)}, runtime: b"r.js", {params}, templates: {len(templates)}, patterns: {len(patterns)}, edit order: order.as_mut_slice(), edit dst: BUF)'
         elif kind=='arms':
             params=inputs('names mods stmts decl refs symbols dispatch selectors routes',case[2:11])
             lines.append(f'var state: FixedArray[u32,{len(case[2])*2}]=fixed_new()')

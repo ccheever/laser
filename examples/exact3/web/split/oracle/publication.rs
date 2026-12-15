@@ -26,5 +26,21 @@ fn web_split_publications() {
         let armed=modules.iter().map(|(_,s)|s.contains(super::data_arms::ARM_EXPORT)).collect::<Vec<_>>();
         cases.push(json!(["publish",modules,library,omit,paths,text,map.markup,attachments["test"].1,armed]));
     }
+    for (templates,patterns,documents) in [
+        (vec![],vec![],vec![]),
+        (vec![("x","a.js")],vec![("x","/")],vec![("index.html","x")]),
+        (vec![("z","b.js"),("α","a.js")],vec![("z","ignored"),("α","/α"),("z","/\n\"")],
+         vec![("β","z"),("α","z"),("β","α")]),
+    ] {
+        let urls=templates.iter().map(|(k,v)|(k,format!("/{v}"))).collect::<BTreeMap<_,_>>();
+        let paths=patterns.iter().copied().collect::<BTreeMap<_,_>>();
+        let entries=documents.iter().map(|(file,route)|(file,json!({
+            "template":urls[route],"press":false,"route":route
+        }))).collect::<BTreeMap<_,_>>();
+        let value=json!({"templates":urls,"patterns":paths,"continuation":"/r.js",
+            "press":null,"shared_url":null,"entries":entries,"data":true});
+        let expected=if entries.is_empty() {String::new()} else {value.to_string()};
+        cases.push(json!(["census",templates,patterns,documents,expected]));
+    }
     std::fs::write(std::env::var("SPLIT_PUBLICATIONS").unwrap(),serde_json::to_vec(&cases).unwrap()).unwrap();
 }
