@@ -30,3 +30,22 @@ Rust/K nanosecond pairs with 694111 acceptances each.
 
 Peak RSS was 2064384 bytes for both processes. K was slower in all pairs,
 with an external ABI call versus inline Rust. Neither path allocates per check.
+
+The K table reader targets the bare keys, single-digit ids, quoted arrays
+and ASCII of the pinned table. K generates field layouts in place of Rust
+struct source. The ES reader template preserves the literal from build.rs.
+A byte comparison covers the whole generated ES module. A loop over span
+fields failed with "generator.function 4 failed Lean cutpoint check".
+Binding both endpoints locally restored certification. Generator Lean
+approved 189/218 on both targets, leaving 29 runtime checks each.
+
+Runtime Lean approved 178/231 on each target with 53 residual sites.
+All eight runtime tests and the generator test passed the three native/Pilot
+arms and Wasm. Tests caught 20 runtime mutations and one generator change.
+32,000 native frame outcomes matched, including random corruption, truncation
+and trailing data. All 1,024 enum results matched. The ES module matched
+PAGE_MODULE byte for byte and Bun passed the original acceptance assertions.
+The Rust oracle compares valid frames after re-encoding. Exact field tests
+also check decoded slots directly. No timing claim covers integrated delivery.
+Local UTF-8 validation is a consolidation candidate. Portable counters use
+u64 even on Wasm. Host addressability still bounds each slice.

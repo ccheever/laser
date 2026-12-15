@@ -15,3 +15,29 @@
 | PAGE_MODULE, build.rs | wire_generate | K reads the pinned table syntax and emits schema and ES module. Host owns file I/O |
 
 The oracle directory contains test scaffolding only. No handler retains borrowed memory.
+
+## Reproduce
+
+Run from the lane root. The other three crates reuse the test drivers here.
+Use a registry cache containing the pinned crates. This lane has it in scratch
+after one Cargo fetch. For a new scratch directory copy the populated Cargo
+registry cache and index into scratch/cargo-home/registry first.
+The reduced workspace copies the six unchanged packages, prunes the pinned
+lock with offline metadata and adds four comparison binaries. All builds are
+offline and locked. No Rust harness participates in a K implementation.
+
+```bash
+source "$PWD/lane-env.sh"
+cd laser/examples/exact3/engine/wire
+bash oracle/reference.sh
+bash oracle/run.sh
+```
+
+The joined source takes the schema first. Message id zero denotes the
+envelope. Use table order for fields. Each variable field stores its
+offset in the top 32 bits and length in the low 32, into a separate byte
+buffer. On decode, code zero publishes the id and field count in value
+and limit. On encode it publishes the byte count in value. Code 14
+rejects insufficient space or invalid representation before publication.
+No work survives a trap. The build host passes the original table bytes
+to K and saves its two outputs. It supplies disjoint storage for each call.
