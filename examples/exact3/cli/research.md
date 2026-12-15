@@ -452,3 +452,13 @@ controller would avoid encoding spans twice. The separate writer has
 a shorter sequence than fix and no final revision guard. Keep that
 difference and the original sync semantics. The paired intervals leave
 both workloads unresolved. Keep Rust.
+
+## Concurrent command checks
+
+[observed] A full comparison can span more than one integration
+interval. Cargo releases its lock between the stock CLI, downstream,
+adapter CLI and downstream commands. A second invocation could replace
+the workspace or binary between these commands. The comparison now
+holds one advisory lock across all four, starting before workspace
+creation and ending after the named outcomes are read. The compiler
+work and private group workspaces remain independent.

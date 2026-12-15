@@ -287,3 +287,11 @@ cannot be attributed to the new transfer. Application costs remain
 unresolved and include extra scratch. A shared projection for traversal
 and decoding would avoid a third scan, provided it preserves the exact
 operation order. Keep Rust.
+
+[observed] The first automatic decoder sample rejected 22 of 24.
+Replacing the exit at the root with false caused a 600-second timeout.
+It has no rejection credit. Omitting pool initialization survived
+because even a short pool returned the expected failure on a valid
+input. A malformed first byte with only 15 words tests the priority
+of the capacity check. That case passed on the original program and
+failed on the changed one. The final count is 23 rejected, one timeout.

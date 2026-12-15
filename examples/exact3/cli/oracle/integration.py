@@ -147,6 +147,18 @@ def run_suite(dest, package, label, target):
 
 
 def integration(oracle, work, tree):
+    # Checks may overlap when a full Rust suite takes longer than one
+    # integration interval. Cargo releases its own lock between commands.
+    # Protect the binary, copied tree and result logs across all four.
+    import fcntl
+    gate = Path(os.environ['CARGO_TARGET_DIR'])/'xcli'/'integration.lock'
+    gate.parent.mkdir(parents=True,exist_ok=True)
+    with gate.open('a') as handle:
+        fcntl.flock(handle,fcntl.LOCK_EX)
+        return compare_suites(oracle, work, tree)
+
+
+def compare_suites(oracle, work, tree):
     target = Path(os.environ['CARGO_TARGET_DIR'])
     dest = target/'xcli'/'workspace'
     if dest.exists():

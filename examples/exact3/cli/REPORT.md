@@ -107,7 +107,9 @@ individual groups include the previously recorded runs.
   A second generated million matched the Rust typed decoder with
   499,996 accepted forests and 500,004 refusals. The 100 new replay
   cases passed on all three arms and caught twelve directed faults.
-  There were 11,668 Wasm calls across fix. Rust still supplies exact
+  There were 11,668 Wasm calls across fix. The automatic decoder
+  sample rejected 23 of 24 after refinement. The changed root exit
+  timed out after 600 seconds. Rust still supplies exact
   field errors and alternate representations. See fix/decode-comparison.json
   and fix/research.md. Malformed inputs regressed 41.41% at the median.
 * The schedule matched 20 runs and 40 paths. Its 50 distinct vectors

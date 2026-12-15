@@ -432,6 +432,12 @@ schedule('[{"fixes":{}}]',-2)
 schedule('[{"fixes":[{"action":{"kind":"edit","files":[]}}]}]',-2)
 grouping(word32(1),6,-2)
 
+// An undersized pool takes precedence even if the first byte is
+// malformed. The value parser itself never allocates in this case.
+assert.equal(k.laser_xcli_fix_decode(loan(0,Buffer.from('?')),20,
+    slice(1,15),slice(2,16),slice(7,0),base+80),0)
+assert.equal(Number(memory.readBigInt64LE(base+80)),-1)
+calls++
 for(const [code,data,answer] of JSON.parse(fs.readFileSync('typed.json'))){
     function decode(kind,t,b,cap,expected){
         memory.fill(0xcd,address(7),address(7)+cap+1)
