@@ -85,11 +85,26 @@ def vectors(name,*args):
     return data
 
 run(1,'python3',root/'../../base/refresh.py',root/'vendor/base/006')
-core=join(sections['work']+sections['refusal'])
+core=join(dict.fromkeys(sections['interp']+sections['refusal']))
 build('wb',core)
 if mode==['build']: sys.exit()
 evidence['rustc']=run(2,'rustc','--version').strip()
 libs,paths=libraries()
+env['WB_DIR']=str(work)
+env['CARGO_MANIFEST_DIR']=str(crate)
+env['CARGO_BIN_EXE_exact-web-bake']=str(work/'bake')
+env['CARGO_TARGET_TMPDIR']=str(work)
+def adapter():
+    Path('constants.rs').write_text(run(3,'node',oracle/'limits.js'))
+    compile_rs('libexact_web_bake.rlib',oracle/'adapter/lib.rs','serde',['--crate-name','exact_web_bake','--crate-type','rlib','-L.','-lstatic=wb'],3)
+    libs['exact_web_bake']=str(work/'libexact_web_bake.rlib')
+    for name,deps in [('refusals','exact_web_bake exact_plan wat wasmparser contract serde_json tempfile'),('cargo_reuse','exact_plan contract serde_json tempfile')]:
+        compile_rs(name,crate/('tests/'+name+'.rs'),deps,['--test'],3)
+if mode==['adapter']:
+    adapter()
+    run(3,'./refusals','seeded_module','seeded_preview','--nocapture')
+    sys.exit()
+
 if mode==['bench']:
     Path('bench.rs').write_bytes((oracle/'bench.rs').read_bytes())
     compile_rs('bench','bench.rs','exact_web_bake serde_json',['-O','-L.','-lstatic=wb'])
@@ -103,4 +118,6 @@ evidence["tests"]["wasm"]=int(run(2,"node",oracle/"wasm.js",oracle/"counts.lsrk"
 replay('work',tests,[('bank[op]+=1','bank[op]+=2'),('WB_VALUE: u64=16777216','WB_VALUE: u64=16777215')])
 fmt=join(sections['refusal']+['oracle/format'])+vectors('errors','refusal')
 replay('refusal',fmt,[('if present:', 'if not present:'),('fields[2]=1','fields[2]=0')])
+vm=join(sections['interp']+['oracle/evaluate'])+vectors('modules','vm')
+replay('vm',vm,[('high>WB_TABLE-elements','high>=WB_TABLE-elements'),('if tag==8:', 'if tag==15:'),('return 18','return 0'),('if code==106:', 'if code==107:')])
 (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

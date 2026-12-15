@@ -29,3 +29,31 @@ and Rust 3.5 ms. K validates each UTF-8 input again. No heap allocation
 is required inside this K writer. The buffer measurement excludes process
 RSS, stack and input space. This is a local cost observation, with no
 shipping or integrated speed claim.
+
+## Module and batch
+
+The runtime uses no wasmi or wasmparser. The K decoder scans binary
+sections, loads bounded memories and tables, indexes block ends, and
+executes the guest with explicit stacks. The stack and frame arenas
+expire on every return. The Rust adapter supplies zeroed backing
+storage and keeps a copy of the first input and answer until K asks to
+replay or replace them. The program index costs 16 bytes per artifact
+byte plus 64 bytes. The backing buffers may reserve the declared maximum
+memory and up to 16 MiB per reply. These are significant costs.
+The decoder and exact-one check use the unchanged plan value owner.
+
+The differential includes each forbidden feature and all four bodies
+from refusals.rs. The native adapter also passed both corresponding tests
+unchanged. The real 50,743-byte fixture ran twice through K, fresh then
+retained, returning number 2 for countOtherLetters("bb"). The module
+implementation is partial. It lacks the full wasmparser and wasmi
+validation rules, extended reference and table forms, multiple results,
+several float instructions and exact invalid-module diagnostics.
+An instruction budget with a direct self-loop exhaustion rule does
+not reproduce wasmi's translated block costs. These differences matter
+even when these particular tests agree. Do not run untrusted modules.
+
+The first 40 refusal mutations left four survivors. Added invalid UTF-8
+and exact-fit string tests. A zero length cannot be a successful
+base_quote and reserving an extra byte before the two-byte escape still
+leaves too little room for the closing quote in either case.

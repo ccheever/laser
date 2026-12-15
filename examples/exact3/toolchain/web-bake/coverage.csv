@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-toolchain/web-bake/src/interpreter.rs,287,src,untouched,0,,Wasm and batch
+toolchain/web-bake/src/interpreter.rs,287,src,partial,2,types.lsrk admission.lsrk decode.lsrk numeric.lsrk memory.lsrk vm.lsrk interpreter.lsrk errors.lsrk bytes.lsrk,K VM and replay for admitted subset. Incomplete validation opcode coverage error text and fuel equivalence
 toolchain/web-bake/src/lib.rs,56,src,complete,2,lib.lsrk refusal.lsrk,Limits counters constructors JSON and Debug
 toolchain/web-bake/src/main.rs,222,src,untouched,0,,Publisher
 toolchain/web-bake/src/selection.rs,622,src,untouched,0,,Build

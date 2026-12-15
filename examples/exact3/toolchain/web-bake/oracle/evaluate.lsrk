@@ -1,0 +1,47 @@
+fn wb_observe(code: u32, edit msg: Slice[u8], ctx: Slice[u64], id, detail: Slice[u8]) -> bool:
+	facets fuel
+	if code==0: return id.len==0
+	var key: FixedArray[u8,64]=fixed_new()
+	let n=wb_id(code:, edit dst: key.as_mut_slice())
+	if n!=id.len or not key.as_slice().eq_at(0,id): return false
+	let len=wb_error(code:, x: ctx[0], y: ctx[1], edit dst: msg)
+	return len==detail.len and msg.eq_at(0,detail)
+
+fn wb_case(wasm, input, expected, id, detail, source: Slice[u8], execute: bool) -> bool:
+	facets fuel
+	var idx: FixedArray[u32,2048]=fixed_new()
+	var msg: FixedArray[u8,512]=fixed_new()
+	var ctx: FixedArray[u64,2]=fixed_new()
+	let compiled=wb_compile(s: wasm, edit index: idx.as_mut_slice(), edit msg: msg.as_mut_slice())
+	if compiled!=0 or not execute:
+		return wb_observe(code: compiled, edit msg: msg.as_mut_slice(), ctx: ctx.as_slice(), id:, detail:)
+	let invalid=wb_request(data: input, request: true, edit ctx: ctx.as_mut_slice())
+	if invalid!=0:
+		return source.len==0 and wb_observe(code: invalid, edit msg: msg.as_mut_slice(), ctx: ctx.as_slice(), id:, detail:)
+	if source.len!=0:
+		if ctx[0]!=as_u64(source.len) or not input.eq_at(as_u32(ctx[1]),source): return false
+	var state: FixedArray[u64,32]=fixed_new()
+	var mem: FixedArray[u8,65536]=fixed_new()
+	var a: FixedArray[u8,256]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	var code=wb_evaluate(s: wasm, index: idx.as_slice(), edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), fresh: true, input:, edit reply: a.as_mut_slice(), edit ctx: ctx.as_mut_slice())
+	if code==0:
+		let n=as_u32(ctx[0])
+		if n!=expected.len or not a.as_slice().eq_at(0,expected): return false
+		if wb_finish(wb_step(mode: wb_batch(), completed: 0))!=4: return false
+		code=wb_evaluate(s: wasm, index: idx.as_slice(), edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), fresh: false, input:, edit reply: b.as_mut_slice(), edit ctx: ctx.as_mut_slice())
+		if code==0: code=wb_replay(expected:, got: b.as_slice().take(as_u32(ctx[0])))
+	return wb_observe(code:, edit msg: msg.as_mut_slice(), ctx: ctx.as_slice(), id:, detail:)
+
+pub fn test_wb_history_order() -> bool:
+	if wb_finish(0)!=5 or wb_finish(2)!=5: return false
+	if wb_step(mode: 1, completed: 0)!=3 or wb_step(mode: 2, completed: 0)!=3: return false
+	if wb_step(mode: 1, completed: 3)!=4 or wb_step(mode: 2, completed: 3)!=2: return false
+	if wb_step(mode: 1, completed: 4)!=2 or wb_step(mode: 3, completed: 0)!=1: return false
+	return wb_replay(expected: b"x", got: b"xy")==18
+
+pub fn test_wb_span() -> bool:
+	if wb_span(span: 0x0100000000000000, limit: 16777216)!=0: return false
+	if wb_span(span: 0x0100000100000000, limit: 16777217)!=14: return false
+	if wb_span(span: 0x00000001ffffffff, limit: 4294967295)!=15: return false
+	return wb_span(span: 0x00000001ffffffff, limit: 4294967296)==0

@@ -14,6 +14,9 @@ fn main() {
         .split_once("\"#;")
         .unwrap()
         .0;
+    if env::args().nth(2).as_deref() == Some("vm") {
+        return module_cases(&tests, reply);
+    }
     let clean = wat::parse_str(reply.replace("BODY", "i64.const 8589934592")).unwrap();
     println!("pub fn test_wb_limits() -> bool:\n\treturn wb_limit(0)=={MAX_VALUE_BYTES} and wb_limit(1)=={MAX_MEMORY_BYTES}");
     let sizes = tests
@@ -96,5 +99,102 @@ fn refusals() {
         {
             println!("pub fn test_wb_refusal_{i}_{mode}() -> bool:\n\treturn wb_expected(id: {}, detail: {}, source: {}, present: {}, mode: {mode}, expected: {})",bytes(id.as_bytes()),bytes(detail.as_bytes()),bytes(name.unwrap_or_default().as_bytes()),name.is_some(),bytes(expected.as_bytes()));
         }
+    }
+}
+
+fn module_cases(tests: &str, reply: &str) {
+    let mut serial = 0;
+    let mut case = |wat: &str, input: Option<&[u8]>| {
+        let wasm = wat::parse_str(wat).unwrap();
+        let w = Work::default();
+        let mut answer = Vec::new();
+        let result = Module::compile(&wasm, &w).and_then(|m| {
+            if let Some(bytes) = input {
+                let mut batch = m.batch(&w);
+                answer = batch.evaluate(bytes)?;
+                batch.finish()?;
+            }
+            Ok(())
+        });
+        let (id, detail, name) = result
+            .err()
+            .map(|r| (r.id, r.detail, r.source.unwrap_or_default()))
+            .unwrap_or_default();
+        println!("pub fn test_wb_module_{serial}() -> bool:\n\treturn wb_case(wasm: {}, input: {}, expected: {}, id: {}, detail: {}, source: {}, execute: {})",
+            bytes(&wasm),bytes(input.unwrap_or_default()),bytes(&answer),bytes(id.as_bytes()),bytes(detail.as_bytes()),bytes(name.as_bytes()),input.is_some());
+        serial += 1;
+    };
+    for line in tests.split("const REPLY").next().unwrap().lines() {
+        if let Some((_, part)) = line.split_once("\"(module ") {
+            let wat = part
+                .split("\"#")
+                .next()
+                .unwrap()
+                .split("\",")
+                .next()
+                .unwrap();
+            case(&format!("(module {wat}"), None);
+        }
+    }
+    for wat in [
+        "(module)",
+        "(module (memory 0 0))",
+        "(module (memory 1024 1024))",
+        "(module (memory 1 1 shared))",
+        "(module (memory i64 1 2))",
+        "(module (memory 1 1)(memory 1 1))",
+        "(module (memory 1 1)(table 0 1048576 funcref))",
+        "(module (memory 1 1)(table 0 1048576 funcref)(table 0 1 funcref))",
+        "(module (import \"a\" \"x\" (func))(import \"b\" \"y\" (memory 1)))",
+    ] {
+        case(wat, None);
+    }
+    let name = tests
+        .split_once("let request = call(\"")
+        .unwrap()
+        .1
+        .split_once('"')
+        .unwrap()
+        .0;
+    let req = Value::record(vec![Value::str(name), Value::list(vec![])]).to_bytes();
+    let clean = reply.replace("BODY", "i64.const 8589934592");
+    case(&clean, Some(&req));
+    for body in tests
+        .split_once("for (body, id)")
+        .unwrap()
+        .1
+        .split_once("] {")
+        .unwrap()
+        .0
+        .split('"')
+        .skip(1)
+        .step_by(2)
+        .filter(|t| !t.starts_with("web."))
+    {
+        case(&reply.replace("BODY", body), Some(&req));
+    }
+    for body in [
+        "i64.const 65537",
+        "i64.const 72057598332895232",
+        "unreachable",
+        "i64.const 4294967296",
+        "i32.const 1 i32.const 1 i32.store8 i64.const 8589934592",
+    ] {
+        case(&reply.replace("BODY", body), Some(&req));
+    }
+    for b in [
+        vec![],
+        vec![0],
+        vec![1, 0],
+        vec![1, 0, 0],
+        vec![255],
+        vec![5; 66],
+        vec![2, 1, 0, 0, 0, 0xff],
+        vec![6, 7, 0, 0, 0],
+        vec![7, 0, 0, 0, 0],
+        vec![7, 2, 0, 0, 0, 3, 6, 0, 0, 0, 0],
+        vec![0, 0, 0, 0, 0, 0, 0, 0xf0, 0x7f],
+    ] {
+        case(&clean, Some(&b));
     }
 }

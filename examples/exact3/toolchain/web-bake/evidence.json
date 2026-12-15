@@ -79,22 +79,53 @@
       "rung": 2,
       "command": "$LASER test mutant.lsrk",
       "exit": 1
+    },
+    {
+      "rung": 2,
+      "command": "./vectors $RUST_TREE/toolchain/web-bake/tests/refusals.rs vm",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test vm_test.lsrk --json",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
     }
   ],
   "lean": {
     "wb_native": {
-      "approved": 533,
-      "residual": 382
+      "approved": 25,
+      "residual": 25772
     },
     "wb_wasm32": {
-      "approved": 533,
-      "residual": 382
+      "approved": 1252,
+      "residual": 755
     }
   },
   "tests": {
     "wasm": 2,
     "work": 16,
-    "refusal": 16
+    "refusal": 17,
+    "vm": 36
   },
   "mutations": [
     [
@@ -116,6 +147,26 @@
       "refusal",
       "fields[2]=1",
       "fields[2]=0"
+    ],
+    [
+      "vm",
+      "high>WB_TABLE-elements",
+      "high>=WB_TABLE-elements"
+    ],
+    [
+      "vm",
+      "if tag==8:",
+      "if tag==15:"
+    ],
+    [
+      "vm",
+      "return 18",
+      "return 0"
+    ],
+    [
+      "vm",
+      "if code==106:",
+      "if code==107:"
     ]
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -127,6 +178,10 @@
     "errors": {
       "count": 15,
       "sha256": "2c9ae216afd404969fc20c9a4ae46e85f1c92f756878d2ea42df0aeffd26e8ca"
+    },
+    "modules": {
+      "count": 34,
+      "sha256": "dd9bdb8171dbfe37213ee5ea55dac0e9155b93f2f616917faee2bc4be1e103c4"
     }
   }
 }

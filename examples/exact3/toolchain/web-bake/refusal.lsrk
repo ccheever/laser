@@ -1,9 +1,3 @@
-// Lengths are published only on success. Failed prefixes are scratch.
-fn wb_put(edit dst: Slice[u8], at: u32, s: Slice[u8]) -> u32:
-	if at>dst.len or s.len>dst.len-at: return 0xffffffff
-	for i in 0..<s.len: dst[at+i]=s[i]
-	return at+s.len
-
 fn wb_debug(s: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets fuel
 	if base_validate(s)!=as_u64(s.len): return 0xffffffff

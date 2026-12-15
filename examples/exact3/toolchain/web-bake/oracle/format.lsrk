@@ -24,3 +24,8 @@ pub fn test_wb_invalid_fields() -> bool:
 	if wb_new(id: b"", detail: b"", edit fields: short.as_mut_slice()): return false
 	if wb_at(source: b"", edit fields: short.as_mut_slice()): return false
 	return not wb_at(source: b"\xff", edit fields: desc.as_mut_slice())
+
+pub fn test_wb_quoted_boundary() -> bool:
+	var buf: FixedArray[u8,4]=fixed_new()
+	if wb_debug(s: b"\xff", edit dst: buf.as_mut_slice())!=0xffffffff: return false
+	return wb_string(edit dst: buf.as_mut_slice(), at: 0, s: b"\n", debug: true)==4
