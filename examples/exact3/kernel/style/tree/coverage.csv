@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-kernel/style/src/style_tree.rs,1052,src,untouched,0,,Group tree
+kernel/style/src/style_tree.rs,1052,src,partial,1,tree/topology.lsrk tree/walk.lsrk tree/cascade.lsrk,"K owns node index, edits, growth policy, traversal, precedence and dependency ordering. Rust holds typed properties and defaults, control inputs, unit resolution, callbacks and backing storage."

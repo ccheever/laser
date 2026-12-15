@@ -1219,3 +1219,15 @@ cannot replace the weak process-wide interner or store a text
 fallback before substitution. See [the contracts](EXPORTS.md)
 and [provider requests](NEEDS.md). Publication alone does not
 change coverage.
+
+### Style tree
+
+[observed] The [tree results](tree/research.md) cover the generated
+graph comparison, typed query examples and refusal cases. In
+particular a failed batch keeps earlier edits and skips relative
+resolution. The graph owner returns growth requests before applying
+the next edit. Its node and child storage has u32 slice limits.
+The initial joined check through rows and the first isolated tree
+run were interrupted before publication. The last complete joined
+result at the interruption was through wire. The standalone rows
+comparison had also completed.
