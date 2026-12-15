@@ -99,10 +99,15 @@ lifetimes stay at that boundary. The host can inspect private fixture
 shapes only in tests. Session handles are trusted internal plumbing.
 The native and Wasm command surfaces should be kept behind validated
 callers. Process failure, deliberate malformed internal handles and
-allocation exhaustion were not injected. The iterative VM traversal
+native allocation exhaustion were not injected. The iterative VM traversal
 budgets 256 levels for admitted plan data.
 
 ## Dependencies and local helpers
+
+The unchanged plan, num and core-eval sources in vendor match revision
+`e1c90be60`. The later merge extracted the same length comparison in
+core-eval into ce_value_len. The vendored version retains the inline
+comparison used in the fault campaign.
 
 - Snapshot 004 supplies base_validate and base_compare. Vendored num
   records and decimal supply num_read_decimal for the launch seed.
@@ -113,8 +118,11 @@ budgets 256 levels for admitted plan data.
   arena's key comparator and iterative traversal. Identity is offset
   equality. Core-eval takes serialized byte slices, while origin rows
   retain child handles and the set cache must preserve identity.
-- The frozen plan types are vendored unchanged. The merged plan tree
-  has no collection order or notebook selector. os_order_field,
+- The frozen plan types are vendored unchanged. The merged envelope
+  reader takes a serialized stream and sticky error state. This adapter
+  gets the already decoded declaration and field ids. The plan overview
+  names a Notebook selector but there is no corresponding K definition
+  in this checkout. os_order_field,
   os_notebook and bridge commands 45 and 50 implement the needed
   declaration checks locally. Callers project admitted field metadata.
 - Local heap vectors support growing storage, rotations, row sharing
