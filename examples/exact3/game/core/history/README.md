@@ -115,6 +115,14 @@ commit via K_PIN and the Exact3 commit via EXACT3_PIN or the coordinator
 pin files under KPORT. Use the pinned Rust toolchain, Node, Python 3,
 Bash and the Bun version from the reference packageManager. The
 adapter uses the installed versioned Bun directory if present.
+For a fresh checkout the driver can use EXACT3_BASE as the reference,
+a temporary Cargo output directory and a cache beneath it. Explicit
+RUST_TREE, CARGO_TARGET_DIR and LASER_CACHE_DIR take precedence.
+
+The Signed observations check the canonical argument's emitted sign
+and digest. NaN inputs use the data codec's NaN class, with no
+comparison of platform NaN payloads. Signed zeros stay distinct.
+Other results, including refusal text, must match exactly.
 
 - `./check.sh` verifies and builds release code with Lean for native64
   and wasm32. It reharvests against the unmodified release crate,
@@ -155,6 +163,6 @@ The Rust recorder has 153 lines plus 76 for the interruption probe,
 has 54 lines. The adapter has 282 lines of Rust including the shared
 scenario, 256 of Python and 50 of shell. The remaining oracle drivers
 and tests have 592 lines of K, 361 of Python, 30 of JavaScript and
-15 of shell including check.sh. These counts exclude generated code,
+29 of shell including check.sh. These counts exclude generated code,
 the unchanged Rust fixtures and the negative probes under repro.
 None of the scaffolding contributes to the port total.
