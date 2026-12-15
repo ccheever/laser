@@ -933,3 +933,18 @@ and subtract it once when counting distinct commands. This adds 35,328
 operations to the planned three-arm corpus for 750,928 operations,
 1,622 complete owners and nine prefixes. The full direct ABI and
 sanitizer corpus remains 1,753,581 commands for 1,631 owners.
+
+## Streaming byte comparisons
+
+The hasher has no text grammar. Exercise arbitrary bytes, including
+every one-byte value, invalid UTF-8, embedded zeroes, repeated bytes,
+empty writes and boundaries around powers of two. Use xorshift seed
+94d049bb133111eb. Compare new and default seeds, the intermediate
+state, an empty continuation, the final state and a single write.
+The unmodified Exact3 DefaultHasher supplies the answers through
+core::hash::Hasher. The adapter does no hashing.
+
+The initial normal native and Wasm runs on 2f0700f0 matched on 1,048,576
+cases, 60,651,518 input bytes and 4,194,304 writes per target. The
+SHA-256 of the stream with stock results was
+d1f76c3c4d6c7706d11cd620ebf774ea8b1ece2b0ecf63a965b5bcdc202cdf13.
