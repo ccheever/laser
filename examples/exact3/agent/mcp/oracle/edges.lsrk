@@ -86,3 +86,15 @@ pub fn test_mcp_plain_item() -> bool:
 	let item=b" {\"name\":\"notes\",\"path\":\"/notes\"}"
 	let n=mcp_description(s: item, item: 1, edit dst: dst.as_mut_slice(), at: 0)
 	return n==item.len-1 and base_compare(a: dst.as_slice().take(n), b: item.tail(1))==0
+
+pub fn test_mcp_history() -> bool:
+	var q: FixedArray[u32,2]=fixed_new()
+	var plan: FixedArray[u64,2]=fixed_new()
+	for i in 0..<131:
+		let used=q[1]
+		if not mcp_log(seq: 0, index: i, used:, commits: 0, committed: false, edit plan: plan.as_mut_slice()): return false
+		if mcp_enqueue(edit queue: q.as_mut_slice(), commits: false, flags: plan[1])!=i%128+1: return false
+	if q[0]!=3 or q[1]!=128: return false
+	if mcp_history_index(queue: q.as_slice(), commits: false, ordinal: 0)!=4: return false
+	if mcp_history_index(queue: q.as_slice(), commits: false, ordinal: 127)!=3: return false
+	return mcp_history_index(queue: q.as_slice(), commits: false, ordinal: 128)==0
