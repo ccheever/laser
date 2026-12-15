@@ -6,7 +6,7 @@ from integrate import suite
 from run import source_code, work, rust, abi, laser, run
 
 tree=work/'tree'
-for name in ['publish','publisher']:
+for name in ['publish','publisher','lib']:
     path=package/f'src/{name}.rs'
     assert (tree/path).read_text()==patch(name,(rust/path).read_text())
 source=source_code()

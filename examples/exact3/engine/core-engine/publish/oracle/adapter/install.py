@@ -1,4 +1,4 @@
-"""Stage just the two implementation files over the pinned workspace."""
+"""Stage the two modules and the lead's default collector in scratch."""
 from pathlib import Path as P
 import os, shutil, re
 
@@ -41,7 +41,7 @@ def install(rust,tree,abi):
     lock=(rust/'Cargo.lock').read_text()
     at=lock.index('dependencies = [',lock.index('name = "exact-core-engine"'))+len('dependencies = [')
     write(tree/'Cargo.lock',lock[:at]+'\n "publish-k",'+lock[at:]+'\n[[package]]\nname = "publish-k"\nversion = "0.1.0"\n')
-    for name in ['publisher','publish']:
+    for name in ['publisher','publish','lib']:
         path=package/f'src/{name}.rs'
         text=(rust/path).read_text()
         write(tree/path,patch(name,text))
@@ -60,6 +60,9 @@ def section(text,start,end,insert):
     return text[:a]+insert+'\n'+text[b:]
 
 def patch(name,text):
+    if name=='lib':
+        return section(text,'    let Some(rows) = held_rows else {','\n}\n',
+                       part('matcher').replace('ce_bindings::','publish_k::'))
     if name=='publish':
         return publish(text)
     text=text.replace('use alloc::collections::BTreeMap;','').replace("/// Deltas published and not yet applied to the shown snapshot, at most.\nconst BEHIND: usize = 64;", "")
@@ -95,7 +98,7 @@ def publish(text):
             let config=self.view.row_pairs.unwrap();
             rev.replaces=(config.collect)(held,held_rows,held_numbers,list_parents,rev);
         }''')
-    text=section(text,'        if shown.session !=','        // The revision builder',part('settle'))
+    text=section(text,'        if shown.session !=','        Verdict::Accepted',part('settle'))
     text=replace(text,'freeze_revision',part('freeze'))
     text=text.replace('if self.session.is_none() || self.view.status.in_flight() {',
         'if !k::ce_take_revision(self.session.is_some(),self.view.status.in_flight()).unwrap() {')
@@ -114,7 +117,7 @@ def publish(text):
     text=text.replace('if structural => {','if k::ce_publish_stage(cfg!(exact_native),true,true,structural,true,false,false).unwrap()==2 => {')
     text=text.replace('if !structural && self.view.sites.keeps_stacking(core, last, &change.updated) =>',
         'if k::ce_publish_stage(true,true,true,structural,false,false,!structural && self.view.sites.keeps_stacking(core,last,&change.updated)).unwrap()==3 =>')
-    text=section(text,'            if next_covered != self.view.covered_headers {',
+    text=section(text,'            let next_covered: alloc::collections::BTreeSet',
                  '                self.view.covered_headers = next_covered;',part('covered'))
     text=section(text,'                        if direct\n','                        {\n                            #[cfg(not(target_os = "android"))]',"""
                         if k::ce_publish_direct(direct,self.view.sites.dialogs,
@@ -123,11 +126,17 @@ def publish(text):
         if k::ce_publish_base(self.view.last.is_some(),self.view.scene.based(),
             self.view.scene.acknowledged_tables().is_some()).unwrap()==1 {""")
     text=text.replace('None if self.has_resolved_dialog_commands()', 'None if k::ce_publish_effect(false,self.has_resolved_dialog_commands()).unwrap()')
-    text=text.replace('let released = core::mem::replace(&mut self.view.held.0, self.view.held.1);',
-        """let mut pair=[self.view.held.0,self.view.held.1];
-            let released=k::ce_publish_release(true,&mut pair).unwrap();
-            self.view.held.0=pair[0];""")
-    text=text.replace('c.acknowledgement_visits += 1','c.acknowledgement_visits += k::ce_publish_release(false,&mut [0;2]).unwrap()')
+    text=section(text,'            c.bytes_copied += 2 * bytes;', '        });',part('work'))
+    text=section(text,'            c.entries_compared += entries + held.map_or', '        });',"""
+            let mut counts=[0;3];
+            assert!(k::ce_publish_work(false,self.view.scene.based(),false,held.is_some(),entries,0,0,
+                held.map_or(0,|t|publication::extent(t).0),&mut counts).unwrap());
+            c.entries_compared+=counts[0];
+            c.whole_projections+=counts[2];""")
+    text=section(text,'                    if rev.header.whole == 0 && !rev.removals.is_empty() {\n                        // Only the projection',
+                 '\n                }\n            }\n        }',part('pair_source'))
+    text=text.replace('if rev.header.whole == 0 && !rev.removals.is_empty() {',
+                      'if k::ce_publish_pair_source(true,true,true,rev.header.whole,!rev.removals.is_empty(),false,true).unwrap()==1 {')
     text=text.replace('if rev.header.whole == 0\n                                                && !rev.removals.is_empty()\n                                                && !list_parents.is_empty()',
         'if k::ce_publish_attach(true,true,rev.header.whole,!rev.removals.is_empty(),!list_parents.is_empty()).unwrap()')
     return text

@@ -66,7 +66,7 @@ def build(source):
 
 def source_code():
     return '\n'.join(re.sub(r'^from "rows.lsrk" import .*\n','',P(p).read_text())
-                     for p in P('join.list').read_text().splitlines())
+                     for p in P('oracle/standalone.list').read_text().splitlines())
 
 def main():
     source=source_code()
@@ -83,7 +83,7 @@ def main():
         if 'record' in sys.argv: vectors.write_text(values)
         assert vectors.read_text()==values
         assert P('oracle/pairs.txt').read_text()==pairs.harvest(engine,work,run)
-    tests=source+replays(vectors.read_text())+pairs.tests(P('oracle/pairs.txt').read_text())+deltas.tests()+geometry.tests()+P('oracle/limits.lsrk').read_text()
+    tests=source+replays(vectors.read_text())+pairs.tests(P('oracle/pairs.txt').read_text())+deltas.tests()+geometry.tests()+pairs.matcher()+P('oracle/limits.lsrk').read_text()
     path=work/'tests.lsrk'
     path.write_text(tests)
     result=run(laser,'test',path)

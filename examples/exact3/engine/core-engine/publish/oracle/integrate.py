@@ -1,6 +1,6 @@
 from pathlib import Path as P
 from adapter.install import install, tree_copy, write, package
-import os, re, subprocess
+import os, re, subprocess, json
 
 def suite(tree,work,label,args):
     cmd=['cargo','test','--offline','--locked',*args]
@@ -41,6 +41,24 @@ def suite(tree,work,label,args):
             info['missing_calls']=sorted(expected-set(entries))
         else:
             assert accepted, (expected-set(entries),set(entries)-expected)
+            required=json.loads(P('oracle/required.json').read_text()).get(label,{})
+            if label.startswith('native_') or label=='ignored_pairs':
+                needed={'ce_publish_finish'}
+                if label!='native_kept':
+                    needed.update(['ce_collect_core_row_pairs','ce_set_row_pairs'])
+                required={case:sorted(needed) for case in expected}
+            def missing(name,actual):
+                return set(required[name])-actual
+            for name in required:
+                assert not missing(name,entries[name]), (name,missing(name,entries[name]))
+            # A passing Rust result with a missing ABI operation is a failure
+            # even if other calls from the same test succeeded.
+            denied=0
+            for name,ops in required.items():
+                for omitted in ops:
+                    assert omitted in missing(name,entries[name]-{omitted})
+                    denied+=1
+            info['trace_omissions_rejected']=denied
     if label=='library':
         info['owned_cases']=[line.split(' ...')[0][5:] for line in out.splitlines()
             if line.startswith(('test kept_tests::','test publisher::')) and line.endswith(' ... ok')]
@@ -49,7 +67,7 @@ def suite(tree,work,label,args):
 
 def check(rust,work,abi):
     tree=tree_copy(rust,work)
-    for path in [P('Cargo.lock'),package/'Cargo.toml',package/'src/publish.rs',package/'src/publisher.rs']:
+    for path in [P('Cargo.lock'),package/'Cargo.toml',package/'src/publish.rs',package/'src/publisher.rs',package/'src/lib.rs']:
         write(tree/path,(rust/path).read_text())
     tests=tree/package/'tests/ce_publisher_capture.rs'
     source=P('oracle/stock.rs').read_text()

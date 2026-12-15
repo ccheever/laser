@@ -464,3 +464,65 @@ fn test_ce_publish_map() -> bool:
 	m[19]=2
 	if not ce_publish_pack(meta:m.as_slice(),children:c.as_slice(),text:b"ab",edit words:w): return false
 	return w.len==21 and w.at(10)==99 and w.at(19)==97 and w.at(20)==98
+
+@export_abi
+fn test_ce_publish_finish() -> bool:
+	var held: FixedArray[u64,3]=fixed_new()
+	held[0]=32
+	held[1]=14
+	held[2]=42
+	if ce_publish_finish(present:true,receipt:false,scene:true,native:true,hosted:true,submit:true,captured:false,views:false,commands:true,matches:true,edit held:held.as_mut_slice())!=13: return false
+	if ce_publish_finish(present:true,receipt:true,scene:false,native:true,hosted:true,submit:true,captured:false,views:false,commands:true,matches:true,edit held:held.as_mut_slice())!=13: return false
+	if ce_publish_finish(present:false,receipt:false,scene:false,native:true,hosted:true,submit:true,captured:false,views:false,commands:true,matches:true,edit held:held.as_mut_slice())!=13: return false
+	if held[0]!=32 or held[1]!=14 or held[2]!=42: return false
+	if ce_publish_finish(present:false,receipt:true,scene:false,native:true,hosted:true,submit:true,captured:false,views:false,commands:true,matches:true,edit held:held.as_mut_slice())!=3840: return false
+	if held[0]!=14 or held[2]!=32: return false
+	if ce_publish_finish(present:true,receipt:true,scene:true,native:false,hosted:true,submit:false,captured:false,views:false,commands:false,matches:false,edit held:held.as_mut_slice())!=0: return false
+	return held[0]==14 and held[2]==1
+
+@export_abi
+fn test_ce_publish_headers() -> bool:
+	var prev: FixedArray[u64,2]=fixed_new()
+	var raw: FixedArray[u64,5]=fixed_new()
+	var order: FixedArray[u64,5]=fixed_new()
+	var left: FixedArray[u32,2]=fixed_new()
+	var added: FixedArray[u32,5]=fixed_new()
+	var counts: FixedArray[u32,3]=fixed_new()
+	prev[0]=1
+	prev[1]=12
+	raw[0]=4
+	raw[1]=8589934593
+	raw[2]=1
+	raw[3]=4
+	raw[4]=1
+	if ce_publish_headers(previous:prev.as_slice(),resolved:raw.as_slice(),edit ordered:order.as_mut_slice().take_mut(4),edit leaving:left.as_mut_slice(),edit entering:added.as_mut_slice(),edit counts:counts.as_mut_slice()): return false
+	if ce_publish_headers(previous:prev.as_slice(),resolved:raw.as_slice(),edit ordered:order.as_mut_slice(),edit leaving:left.as_mut_slice(),edit entering:added.as_mut_slice(),edit counts:counts.as_mut_slice().take_mut(2)): return false
+	if ce_publish_headers(previous:prev.as_slice(),resolved:raw.as_slice(),edit ordered:order.as_mut_slice(),edit leaving:left.as_mut_slice().take_mut(1),edit entering:added.as_mut_slice(),edit counts:counts.as_mut_slice()): return false
+	if ce_publish_headers(previous:prev.as_slice(),resolved:raw.as_slice(),edit ordered:order.as_mut_slice(),edit leaving:left.as_mut_slice(),edit entering:added.as_mut_slice().take_mut(4),edit counts:counts.as_mut_slice()): return false
+	if not ce_publish_headers(previous:prev.as_slice(),resolved:raw.as_slice(),edit ordered:order.as_mut_slice(),edit leaving:left.as_mut_slice(),edit entering:added.as_mut_slice(),edit counts:counts.as_mut_slice()): return false
+	if counts[0]!=1 or counts[1]!=2 or counts[2]!=3: return false
+	if order[0]!=1 or order[1]!=8589934593 or order[2]!=4: return false
+	return left[0]==1 and added[0]==1 and added[1]==2
+
+@export_abi
+fn test_ce_publish_source() -> bool:
+	if ce_publish_pair_source(windows:true,configured:true,revision:false,whole:0,removals:true,cached:true,last:true)!=0: return false
+	if ce_publish_pair_source(windows:true,configured:true,revision:true,whole:1,removals:true,cached:true,last:true)!=0: return false
+	if ce_publish_pair_source(windows:true,configured:true,revision:true,whole:0,removals:true,cached:true,last:true)!=2: return false
+	if ce_publish_pair_source(windows:true,configured:true,revision:true,whole:0,removals:true,cached:false,last:true)!=1: return false
+	return ce_publish_pair_source(windows:true,configured:true,revision:true,whole:0,removals:true,cached:false,last:false)==0
+
+@export_abi
+fn test_ce_publish_work() -> bool:
+	var c: FixedArray[u64,3]=fixed_new()
+	if ce_publish_work(native:true,based:true,cached:false,last:true,entries:9,bytes:12,held:2,previous:5,edit counts:c.as_mut_slice().take_mut(2)): return false
+	if ce_publish_work(native:true,based:true,cached:false,last:true,entries:9,bytes:9223372036854775808,held:2,previous:5,edit counts:c.as_mut_slice()): return false
+	if ce_publish_work(native:false,based:true,cached:false,last:true,entries:18446744073709551615,bytes:12,held:2,previous:1,edit counts:c.as_mut_slice()): return false
+	if not ce_publish_work(native:true,based:true,cached:false,last:true,entries:9,bytes:12,held:2,previous:5,edit counts:c.as_mut_slice()): return false
+	if c[0]!=14 or c[1]!=24 or c[2]!=0: return false
+	if not ce_publish_work(native:true,based:true,cached:true,last:true,entries:9,bytes:9223372036854775807,held:2,previous:5,edit counts:c.as_mut_slice()): return false
+	if c[0]!=11 or c[1]!=18446744073709551614 or c[2]!=0: return false
+	if not ce_publish_work(native:false,based:true,cached:false,last:true,entries:18446744073709551614,bytes:12,held:2,previous:1,edit counts:c.as_mut_slice()): return false
+	if c[0]!=18446744073709551615 or c[1]!=0 or c[2]!=1: return false
+	if not ce_publish_work(native:false,based:true,cached:false,last:false,entries:9,bytes:12,held:2,previous:5,edit counts:c.as_mut_slice()): return false
+	return c[0]==9 and c[1]==0 and c[2]==0

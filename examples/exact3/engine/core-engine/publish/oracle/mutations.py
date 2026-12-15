@@ -1,6 +1,10 @@
 """Batch independent single-function edits into one three-arm build."""
 import re
 faults=[
+    ('finish','held[2]=visits','held[2]=0','finish'),
+    ('headers','counts[2]=n','counts[2]=0','headers'),
+    ('pair_source','if cached','if not cached','source'),
+    ('work','entries+base','entries','work'),
     ('node_equal','if old[i]!=fresh[i]','if false','fields'),
     ('float_equal','a>4294967295','false','fields'),
     ('put','index[lo]=row','index[lo]=found','map'),
