@@ -696,3 +696,32 @@ sign-extension operands to these integer operations. Leave dedicated
 float conversions unchanged. The [regression](../crates/laser-cli/tests/outcomes/operators.rs)
 exercises all test arms, native and Wasm builds, warm invalidation
 and re-entry after a failed build.
+
+## Array values in argument order
+
+[observed] While testing request 18 on 9d7587d, a by-value
+FixedArray argument read a later argument's edit. With a[0]
+initially 11, before(a:, x: change(edit a:)) returned 79.
+change stores 77 and returns 2. before returns its first
+element plus x. The [operand order](#operand-order) requires
+13. The same experiment with a direct set, a call through a
+mutable slice and a short-circuited set each read 77 instead
+of 11 in Pilot and both native builds. An explicit let copy
+before the edit returned the expected value.
+
+[observed] [Operand sequencing](../crates/laser-ir/src/sequence.rs)
+omitted scalar fixed arrays from eligible Copy inputs. The
+loop write visitor deliberately ignores element stores because
+they preserve lengths. Its new operand mode visits field writes,
+element stores and writable loans inside conditional paths too.
+The [regression](../crates/laser-cli/tests/outcomes/loans.rs)
+checks arrays on both sides of the 16-byte private argument
+threshold in Pilot, both native builds and Wasm. An optimized
+Rust caller agrees for 4096 inputs using a by-value Rust array
+followed by a mutable borrow.
+
+[inferred] Keep. Bind the affected input before later effects,
+leave edit places intact and keep the proof visitor's usual
+length rules. An affected array can require another temporary
+until optimization. Recheck large argument workloads before
+claiming a cost or stack bound.

@@ -3,15 +3,15 @@
 use laser_syntax::{BinOp, UnaryOp};
 
 use crate::elaborate::FnElab;
-use crate::{IrStmt, LocalId, OwnershipKind, PureExpr, ScalarTy, Ty, visit_loop_writes};
+use crate::{IrStmt, OwnershipKind, PureExpr, ScalarTy, Ty};
 
 fn must_sequence(value: &PureExpr, effects: &[IrStmt]) -> bool {
     use PureExpr::*;
     match value {
         Local(id, ..) | ContainerLen { container: id, .. } | SliceLen { slice: id, .. } => {
             let mut touched = false;
-            visit_loop_writes(effects, &mut |dst| touched |= dst == *id);
-            touched || effects.iter().any(|s| locks_parent(s, *id))
+            crate::loop_writes::visit_operand_writes(effects, &mut |dst| touched |= dst == *id);
+            touched
         }
         FieldGet { base, .. } => must_sequence(base, effects),
         Cast { expr, .. } => must_sequence(expr, effects),
@@ -37,15 +37,6 @@ fn must_sequence(value: &PureExpr, effects: &[IrStmt]) -> bool {
     }
 }
 
-fn locks_parent(stmt: &IrStmt, id: LocalId) -> bool {
-    matches!(stmt,
-        IrStmt::ArenaAsSlice { arena: parent, writable: true, .. }
-        | IrStmt::FixedAsSlice { array: parent, writable: true, .. }
-        | IrStmt::SliceTail { slice: parent, writable: true, .. }
-        | IrStmt::SliceTake { slice: parent, writable: true, .. }
-        if *parent == id)
-}
-
 impl FnElab<'_, '_> {
     // Preserve the original places for loans and moves. A later argument
     // may contain several effects. Insert evaluations in source order at
@@ -63,7 +54,12 @@ impl FnElab<'_, '_> {
             let ty = expr.ty();
             if !matches!(
                 ty,
-                Ty::Scalar(_) | Ty::Handle(_) | Ty::Record(_) | Ty::Sum(_) | Ty::V128U8
+                Ty::Scalar(_)
+                    | Ty::Handle(_)
+                    | Ty::Record(_)
+                    | Ty::Sum(_)
+                    | Ty::FixedArray { .. }
+                    | Ty::V128U8
             ) || self.elab.type_defs().ownership(ty) != OwnershipKind::Copy
                 || !must_sequence(expr, &out[boundary..])
             {
