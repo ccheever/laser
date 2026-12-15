@@ -10,12 +10,12 @@
         "laser build --release --lean --target=wasm32"
       ],
       "native64": {
-        "approved": 952,
-        "residual": 645
+        "approved": 1925,
+        "residual": 872
       },
       "wasm32": {
-        "approved": 952,
-        "residual": 645
+        "approved": 1925,
+        "residual": 872
       }
     },
     "2": {
@@ -25,14 +25,34 @@
         "node oracle/wasm.js replay.wasm",
         "laser test mutant.lsrk --target=native64 --json"
       ],
-      "tests": 40,
+      "tests": 56,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm": 40,
-      "mutations": 20
+      "wasm": 56,
+      "mutations": 33
+    },
+    "3": {
+      "suites": {
+        "suite": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-engine-carrier -p caltrain",
+          "passed": 29,
+          "ignored": 2
+        },
+        "cold": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-engine-carrier --test built -- --ignored --test-threads=1",
+          "passed": 2,
+          "ignored": 0
+        },
+        "drawing": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-engine-carrier --config build.rustflags=['--cfg','exact_canvas_draw'] --test drawing",
+          "passed": 3,
+          "ignored": 0
+        }
+      },
+      "scope": "Only paths exercised through K. See coverage.csv."
     }
   }
 }

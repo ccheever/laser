@@ -1,4 +1,532 @@
-pub fn test_encoded() -> bool:
-	var buf: FixedArray[u8, 18]=fixed_new()
-	let n=panel_encode(s: b"Add IP address", edit dst: buf.as_mut_slice())
-	return n==18 and base_compare(a: buf.as_slice(), b: b"Add%20IP%20address")==0
+pub fn test_stats_0() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var b: FixedArray[u8, 1024]=fixed_new()
+	var f: FixedArray[u64, 9]=fixed_new()
+	if not panel_stats(cpu: b"\x70\x72\x6f\x63\x65\x73\x73\x6f\x72\x09\x3a\x20\x30\x0a\x70\x72\x6f\x63\x65\x73\x73\x6f\x72\x09\x3a\x20\x31\x0a\x70\x72\x6f\x63\x65\x73\x73\x6f\x72\x09\x3a\x20\x32\x0a\x70\x72\x6f\x63\x65\x73\x73\x6f\x72\x09\x3a\x20\x33\x0a", load: b"\x30\x2e\x34\x32\x20\x30\x2e\x33\x30\x20\x30\x2e\x32\x35\x20\x31\x2f\x31\x32\x33\x20\x34\x35\x36\x37\x0a", total_file: b"\x4d\x65\x6d\x54\x6f\x74\x61\x6c\x3a\x20\x20\x20\x20\x20\x20\x20\x20\x37\x39\x31\x31\x35\x32\x30\x20\x6b\x42\x0a\x4d\x65\x6d\x46\x72\x65\x65\x3a\x20\x20\x20\x20\x20\x20\x20\x20\x20\x31\x30\x34\x38\x35\x37\x36\x20\x6b\x42\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x20\x20\x20\x20\x35\x39\x33\x33\x36\x34\x30\x20\x6b\x42\x0a", available_file: b"\x4d\x65\x6d\x54\x6f\x74\x61\x6c\x3a\x20\x20\x20\x20\x20\x20\x20\x20\x37\x39\x31\x31\x35\x32\x30\x20\x6b\x42\x0a\x4d\x65\x6d\x46\x72\x65\x65\x3a\x20\x20\x20\x20\x20\x20\x20\x20\x20\x31\x30\x34\x38\x35\x37\x36\x20\x6b\x42\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x20\x20\x20\x20\x35\x39\x33\x33\x36\x34\x30\x20\x6b\x42\x0a", uptime: b"\x39\x33\x37\x38\x34\x2e\x35\x32\x20\x37\x31\x32\x33\x34\x35\x2e\x31\x30\x0a", thermal: b"\x34\x37\x32\x35\x30\x0a", hostname: b"\x66\x6c\x69\x70\x70\x65\x72\x0a", edit ring: r.as_mut_slice(), edit dst: b.as_mut_slice(), edit fields: f.as_mut_slice()): return false
+	if f[0]!=7: return false
+	if f[1]!=11: return false
+	if f[2]!=18: return false
+	if f[3]!=25: return false
+	if f[4]!=33: return false
+	if f[5]!=37: return false
+	if f[6]!=4616189618054758400: return false
+	if f[7]!=4592230468037147361: return false
+	if f[8]!=4598175219545276416: return false
+	return base_compare(a: b.as_slice().take(37), b: b"\x66\x6c\x69\x70\x70\x65\x72\x30\x2e\x34\x32\x31\x39\x33\x32\x20\x4d\x42\x37\x37\x32\x36\x20\x4d\x42\x31\x20\x64\x20\x32\x3a\x30\x33\x34\x37\x20\x43")==0 and r[3]==f[7] and r[4]==f[8]
+pub fn test_pic_0_0() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4592230468037147361, full: 4598175219545276416): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==3034707302 and panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())==0
+pub fn test_pic_0_1() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4592230468037147361, full: 4598175219545276416): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==93720220 and panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())==0
+pub fn test_stats_1() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var b: FixedArray[u8, 1024]=fixed_new()
+	var f: FixedArray[u64, 9]=fixed_new()
+	if not panel_stats(cpu: b"", load: b"\x30\x2e\x34\x32\x20\x30\x2e\x33\x30\x20\x30\x2e\x32\x35\x20\x31\x2f\x31\x32\x33\x20\x34\x35\x36\x37\x0a", total_file: b"", available_file: b"", uptime: b"", thermal: b"", hostname: b"", edit ring: r.as_mut_slice(), edit dst: b.as_mut_slice(), edit fields: f.as_mut_slice()): return false
+	if f[0]!=0: return false
+	if f[1]!=4: return false
+	if f[2]!=8: return false
+	if f[3]!=12: return false
+	if f[4]!=16: return false
+	if f[5]!=20: return false
+	if f[6]!=4607182418800017408: return false
+	if f[7]!=4601237667291888353: return false
+	if f[8]!=0: return false
+	return base_compare(a: b.as_slice().take(20), b: b"\x30\x2e\x34\x32\x30\x20\x4d\x42\x30\x20\x4d\x42\x30\x3a\x30\x30\x6e\x6f\x6e\x65")==0 and r[3]==f[7] and r[4]==f[8]
+pub fn test_pic_1_0() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4601237667291888353, full: 0): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==21790198 and panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())==0
+pub fn test_pic_1_1() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4601237667291888353, full: 0): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==2299920816 and panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())==0
+pub fn test_stats_2() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var b: FixedArray[u8, 1024]=fixed_new()
+	var f: FixedArray[u64, 9]=fixed_new()
+	if not panel_stats(cpu: b"", load: b"\x31\x2e\x37\x35\x20\x30\x2e\x39\x30\x20\x30\x2e\x34\x30\x20\x32\x2f\x31\x32\x34\x20\x34\x35\x37\x30\x0a", total_file: b"", available_file: b"", uptime: b"", thermal: b"", hostname: b"", edit ring: r.as_mut_slice(), edit dst: b.as_mut_slice(), edit fields: f.as_mut_slice()): return false
+	if f[0]!=0: return false
+	if f[1]!=4: return false
+	if f[2]!=8: return false
+	if f[3]!=12: return false
+	if f[4]!=16: return false
+	if f[5]!=20: return false
+	if f[6]!=4607182418800017408: return false
+	if f[7]!=4607182418800017408: return false
+	if f[8]!=0: return false
+	return base_compare(a: b.as_slice().take(20), b: b"\x31\x2e\x37\x35\x30\x20\x4d\x42\x30\x20\x4d\x42\x30\x3a\x30\x30\x6e\x6f\x6e\x65")==0 and r[3]==f[7] and r[4]==f[8]
+pub fn test_pic_2_0() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607182418800017408, full: 0): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==1705346162 and panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())==0
+pub fn test_pic_2_1() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607182418800017408, full: 0): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==2299920816 and panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())==0
+pub fn test_stats_3() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var b: FixedArray[u8, 1024]=fixed_new()
+	var f: FixedArray[u64, 9]=fixed_new()
+	if not panel_stats(cpu: b"", load: b"", total_file: b"", available_file: b"", uptime: b"", thermal: b"", hostname: b"", edit ring: r.as_mut_slice(), edit dst: b.as_mut_slice(), edit fields: f.as_mut_slice()): return false
+	if f[0]!=0: return false
+	if f[1]!=4: return false
+	if f[2]!=8: return false
+	if f[3]!=12: return false
+	if f[4]!=16: return false
+	if f[5]!=20: return false
+	if f[6]!=4607182418800017408: return false
+	if f[7]!=0: return false
+	if f[8]!=0: return false
+	return base_compare(a: b.as_slice().take(20), b: b"\x30\x2e\x30\x30\x30\x20\x4d\x42\x30\x20\x4d\x42\x30\x3a\x30\x30\x6e\x6f\x6e\x65")==0 and r[3]==f[7] and r[4]==f[8]
+pub fn test_pic_3_0() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 0, full: 0): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==2299920816 and panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())==0
+pub fn test_pic_3_1() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 0, full: 0): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==2299920816 and panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())==0
+pub fn test_stats_4() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var b: FixedArray[u8, 1024]=fixed_new()
+	var f: FixedArray[u64, 9]=fixed_new()
+	if not panel_stats(cpu: b"", load: b"\x6f\x6f\x70\x73", total_file: b"", available_file: b"", uptime: b"", thermal: b"", hostname: b"", edit ring: r.as_mut_slice(), edit dst: b.as_mut_slice(), edit fields: f.as_mut_slice()): return false
+	if f[0]!=0: return false
+	if f[1]!=4: return false
+	if f[2]!=8: return false
+	if f[3]!=12: return false
+	if f[4]!=16: return false
+	if f[5]!=20: return false
+	if f[6]!=4607182418800017408: return false
+	if f[7]!=0: return false
+	if f[8]!=0: return false
+	return base_compare(a: b.as_slice().take(20), b: b"\x6f\x6f\x70\x73\x30\x20\x4d\x42\x30\x20\x4d\x42\x30\x3a\x30\x30\x6e\x6f\x6e\x65")==0 and r[3]==f[7] and r[4]==f[8]
+pub fn test_pic_4_0() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 0, full: 0): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==2299920816 and panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())==0
+pub fn test_pic_4_1() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 0, full: 0): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==2299920816 and panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())==0
+pub fn test_stats_5() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var b: FixedArray[u8, 1024]=fixed_new()
+	var f: FixedArray[u64, 9]=fixed_new()
+	if not panel_stats(cpu: b"", load: b"\x2d\x30\x2e\x35\x30", total_file: b"", available_file: b"", uptime: b"", thermal: b"", hostname: b"", edit ring: r.as_mut_slice(), edit dst: b.as_mut_slice(), edit fields: f.as_mut_slice()): return false
+	if f[0]!=0: return false
+	if f[1]!=5: return false
+	if f[2]!=9: return false
+	if f[3]!=13: return false
+	if f[4]!=17: return false
+	if f[5]!=21: return false
+	if f[6]!=4607182418800017408: return false
+	if f[7]!=0: return false
+	if f[8]!=0: return false
+	return base_compare(a: b.as_slice().take(21), b: b"\x2d\x30\x2e\x35\x30\x30\x20\x4d\x42\x30\x20\x4d\x42\x30\x3a\x30\x30\x6e\x6f\x6e\x65")==0 and r[3]==f[7] and r[4]==f[8]
+pub fn test_pic_5_0() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 0, full: 0): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==2299920816 and panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())==0
+pub fn test_pic_5_1() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 0, full: 0): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==2299920816 and panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())==0
+pub fn test_stats_6() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var b: FixedArray[u8, 1024]=fixed_new()
+	var f: FixedArray[u64, 9]=fixed_new()
+	if not panel_stats(cpu: b"", load: b"", total_file: b"\x4d\x65\x6d\x54\x6f\x74\x61\x6c\x3a\x20\x32\x35\x36\x30\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x20\x34\x30\x39\x36\x0a", available_file: b"\x4d\x65\x6d\x54\x6f\x74\x61\x6c\x3a\x20\x32\x35\x36\x30\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x20\x34\x30\x39\x36\x0a", uptime: b"\x35\x39\x2e\x39\x39", thermal: b"\x34\x36\x35\x30\x30", hostname: b"\xe2\x80\x83\xce\xbb\x0a", edit ring: r.as_mut_slice(), edit dst: b.as_mut_slice(), edit fields: f.as_mut_slice()): return false
+	if f[0]!=2: return false
+	if f[1]!=6: return false
+	if f[2]!=11: return false
+	if f[3]!=15: return false
+	if f[4]!=19: return false
+	if f[5]!=23: return false
+	if f[6]!=4607182418800017408: return false
+	if f[7]!=0: return false
+	if f[8]!=13826951575952896819: return false
+	return base_compare(a: b.as_slice().take(23), b: b"\xce\xbb\x30\x2e\x30\x30\x2d\x32\x20\x4d\x42\x32\x20\x4d\x42\x30\x3a\x30\x30\x34\x36\x20\x43")==0 and r[3]==f[7] and r[4]==f[8]
+pub fn test_pic_6_0() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 0, full: 13826951575952896819): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==2299920816 and panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())==0
+pub fn test_pic_6_1() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 0, full: 13826951575952896819): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==2299920816 and panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())==0
+pub fn test_stats_7() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var b: FixedArray[u8, 1024]=fixed_new()
+	var f: FixedArray[u64, 9]=fixed_new()
+	if not panel_stats(cpu: b"", load: b"", total_file: b"\x4d\x65\x6d\x54\x6f\x74\x61\x6c\x3a\x20\x32\x35\x36\x30\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x20\x34\x30\x39\x36\x0a", available_file: b"\x4d\x65\x6d\x54\x6f\x74\x61\x6c\x3a\x20\x32\x35\x36\x30\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x20\x34\x30\x39\x36\x0a", uptime: b"\x33\x36\x30\x30", thermal: b"\x2d\x31\x35\x30\x30", hostname: b"\xe2\x80\x83\xce\xbb\x0a", edit ring: r.as_mut_slice(), edit dst: b.as_mut_slice(), edit fields: f.as_mut_slice()): return false
+	if f[0]!=2: return false
+	if f[1]!=6: return false
+	if f[2]!=11: return false
+	if f[3]!=15: return false
+	if f[4]!=19: return false
+	if f[5]!=23: return false
+	if f[6]!=4607182418800017408: return false
+	if f[7]!=0: return false
+	if f[8]!=13826951575952896819: return false
+	return base_compare(a: b.as_slice().take(23), b: b"\xce\xbb\x30\x2e\x30\x30\x2d\x32\x20\x4d\x42\x32\x20\x4d\x42\x31\x3a\x30\x30\x2d\x32\x20\x43")==0 and r[3]==f[7] and r[4]==f[8]
+pub fn test_pic_7_0() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 0, full: 13826951575952896819): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==2299920816 and panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())==0
+pub fn test_pic_7_1() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 0, full: 13826951575952896819): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==2299920816 and panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())==0
+pub fn test_stats_8() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var b: FixedArray[u8, 1024]=fixed_new()
+	var f: FixedArray[u64, 9]=fixed_new()
+	if not panel_stats(cpu: b"", load: b"", total_file: b"\x4d\x65\x6d\x54\x6f\x74\x61\x6c\x3a\x20\x32\x35\x36\x30\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x20\x34\x30\x39\x36\x0a", available_file: b"\x4d\x65\x6d\x54\x6f\x74\x61\x6c\x3a\x20\x32\x35\x36\x30\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x20\x34\x30\x39\x36\x0a", uptime: b"\x38\x36\x34\x30\x30", thermal: b"\x6f\x6f\x70\x73", hostname: b"\xe2\x80\x83\xce\xbb\x0a", edit ring: r.as_mut_slice(), edit dst: b.as_mut_slice(), edit fields: f.as_mut_slice()): return false
+	if f[0]!=2: return false
+	if f[1]!=6: return false
+	if f[2]!=11: return false
+	if f[3]!=15: return false
+	if f[4]!=23: return false
+	if f[5]!=27: return false
+	if f[6]!=4607182418800017408: return false
+	if f[7]!=0: return false
+	if f[8]!=13826951575952896819: return false
+	return base_compare(a: b.as_slice().take(27), b: b"\xce\xbb\x30\x2e\x30\x30\x2d\x32\x20\x4d\x42\x32\x20\x4d\x42\x31\x20\x64\x20\x30\x3a\x30\x30\x6e\x6f\x6e\x65")==0 and r[3]==f[7] and r[4]==f[8]
+pub fn test_pic_8_0() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 0, full: 13826951575952896819): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==2299920816 and panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())==0
+pub fn test_pic_8_1() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 0, full: 13826951575952896819): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==2299920816 and panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())==0
+pub fn test_stats_9() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var b: FixedArray[u8, 1024]=fixed_new()
+	var f: FixedArray[u64, 9]=fixed_new()
+	if not panel_stats(cpu: b"", load: b"", total_file: b"\x4d\x65\x6d\x54\x6f\x74\x61\x6c\x3a\x20\x32\x35\x36\x30\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x20\x34\x30\x39\x36\x0a", available_file: b"\x4d\x65\x6d\x54\x6f\x74\x61\x6c\x3a\x20\x32\x35\x36\x30\x0a\x4d\x65\x6d\x41\x76\x61\x69\x6c\x61\x62\x6c\x65\x3a\x20\x34\x30\x39\x36\x0a", uptime: b"\x31\x38\x34\x34\x36\x37\x34\x34\x30\x37\x33\x37\x30\x39\x35\x35\x31\x36\x31\x36", thermal: b"\x31\x65\x32\x35", hostname: b"\xe2\x80\x83\xce\xbb\x0a", edit ring: r.as_mut_slice(), edit dst: b.as_mut_slice(), edit fields: f.as_mut_slice()): return false
+	if f[0]!=2: return false
+	if f[1]!=6: return false
+	if f[2]!=11: return false
+	if f[3]!=15: return false
+	if f[4]!=37: return false
+	if f[5]!=62: return false
+	if f[6]!=4607182418800017408: return false
+	if f[7]!=0: return false
+	if f[8]!=13826951575952896819: return false
+	return base_compare(a: b.as_slice().take(62), b: b"\xce\xbb\x30\x2e\x30\x30\x2d\x32\x20\x4d\x42\x32\x20\x4d\x42\x32\x31\x33\x35\x30\x33\x39\x38\x32\x33\x33\x34\x36\x30\x31\x20\x64\x20\x37\x3a\x30\x30\x31\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x20\x43")==0 and r[3]==f[7] and r[4]==f[8]
+pub fn test_pic_9_0() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 0, full: 13826951575952896819): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==2299920816 and panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())==0
+pub fn test_pic_9_1() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 0, full: 13826951575952896819): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==2299920816 and panel_picture(edit ring: r.as_mut_slice(), source: b"memory-history", edit pixels: p.as_mut_slice())==0
+pub fn test_wrap() -> bool:
+	var r: FixedArray[u64, 243]=fixed_new()
+	var p: FixedArray[u32, 6240]=fixed_new()
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4604750475001237340, full: 4598535507515466056): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4598715651500560876, full: 4604660403008689930): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607497670773933343, full: 13813080489100595696): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4603039107142836552, full: 4601958243232267632): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4596734067664517857, full: 4605290906956521800): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607722850755301868, full: 13816683368802492096): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4606732058837280358, full: 4587366580439587232): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4605561122934164029, full: 4595653203753948940): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4606191626881995899, full: 4592590756007337000): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4601597955262077993, full: 4603219251127931372): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607857958744122982, full: 13817944376698155824): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4605921410904353669, full: 4594212051873190380): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607587742766480753, full: 13814521640981354256): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607722850755301868, full: 13816683368802492096): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607317526788838523, full: 13807676169547751104): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4604840546993784750, full: 4598355363530371236): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4595292915783759299, full: 4605651194926711439): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607902994740396687, full: 13818304664668345464): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4601417811276983173, full: 4603309323120478782): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607993066732944097, full: 13819025240608724744): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4587366580439587226, full: 4606732058837280358): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4590429028186199163, full: 4606461842859638129): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4608038102729217802, full: 13819385528578914384): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4605561122934164029, full: 4595653203753948940): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4595292915783759299, full: 4605651194926711439): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4601597955262077993, full: 4603219251127931372): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4603489467105573601, full: 4601057523306793534): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607993066732944097, full: 13819025240608724744): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4605831338911806259, full: 4594572339843380020): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4597814931575086776, full: 4605020690978879570): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4597454643604897137, full: 4605110762971426980): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4598355363530371236, full: 4604840546993784750): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607767886751575572, full: 13817223800757776544): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4585925428558828667, full: 4606822130829827768): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607497670773933343, full: 13813080489100595696): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4605200834963974390, full: 4597094355634707496): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607948030736670392, full: 13818664952638535104): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4590429028186199163, full: 4606461842859638129): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4597454643604897137, full: 4605110762971426980): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607002274814922588, full: 4581421828931458176): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4601057523306793533, full: 4603489467105573602): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4603579539098121011, full: 4600877379321698714): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4605651194926711439, full: 4595292915783759300): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607272490792564818, full: 13804793865786233984): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4601778099247172813, full: 4603129179135383962): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 0, full: 4607182418800017408): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4606011482896901079, full: 4593851763903000740): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4602678819172646912, full: 4602678819172646912): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4605471050941616620, full: 4596013491724138576): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4598715651500560876, full: 4604660403008689930): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4601417811276983173, full: 4603309323120478782): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4604480259023595110, full: 4599075939470750516): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4606551914852185539, full: 4589708452245819880): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4594932627813569659, full: 4605741266919258849): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4602138387217362452, full: 4602949035150289142): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4591870180066957722, full: 4606281698874543309): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4576918229304087675, full: 4607092346807469998): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4603579539098121011, full: 4600877379321698714): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4604210043045952881, full: 4599616371426034974): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4588807732320345784, full: 4606641986844732948): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4600336947366414254, full: 4603849755075763241): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4603939827068310651, full: 4600156803381319434): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4606011482896901079, full: 4593851763903000740): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4581421828931458171, full: 4607002274814922588): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4604750475001237340, full: 4598535507515466056): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4604300115038500291, full: 4599436227440940154): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4592590756007337001, full: 4606191626881995899): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4597094355634707497, full: 4605200834963974390): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607948030736670392, full: 13818664952638535104): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4600877379321698714, full: 4603579539098121011): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4602138387217362452, full: 4602949035150289142): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4605561122934164029, full: 4595653203753948940): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4605471050941616620, full: 4596013491724138576): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4603579539098121011, full: 4600877379321698714): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4598535507515466056, full: 4604750475001237340): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4597094355634707497, full: 4605200834963974390): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607948030736670392, full: 13818664952638535104): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607362562785112228, full: 13809297465413604480): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4606732058837280358, full: 4587366580439587232): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4604119971053405471, full: 4599796515411129794): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4606912202822375178, full: 4584304132692975296): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4601597955262077993, full: 4603219251127931372): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4603489467105573601, full: 4601057523306793534): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607993066732944097, full: 13819025240608724744): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4593851763903000740, full: 4606011482896901079): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4604660403008689930, full: 4598715651500560876): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4605290906956521800, full: 4596734067664517856): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4606281698874543309, full: 4591870180066957720): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4601057523306793533, full: 4603489467105573602): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4605741266919258849, full: 4594932627813569660): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4606371770867090719, full: 4591149604126578440): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607993066732944097, full: 13819025240608724744): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607227454796291113, full: 13800290266158863488): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4604660403008689930, full: 4598715651500560876): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607677814759028163, full: 13815962792862112816): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4602678819172646912, full: 4602678819172646912): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4602498675187552092, full: 4602768891165194322): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4605020690978879570, full: 4597814931575086776): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607092346807469998, full: 4576918229304087680): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4594212051873190380, full: 4605921410904353669): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607227454796291113, full: 13800290266158863488): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4606822130829827768, full: 4585925428558828672): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4604570331016142520, full: 4598895795485655696): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4605561122934164029, full: 4595653203753948940): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4604750475001237340, full: 4598535507515466056): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4605020690978879570, full: 4597814931575086776): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4606371770867090719, full: 4591149604126578440): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4605200834963974390, full: 4597094355634707496): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4605831338911806259, full: 4594572339843380020): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4602318531202457272, full: 4602858963157741732): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4600697235336603894, full: 4603669611090668421): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607812922747849277, full: 13817584088727966184): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4604750475001237340, full: 4598535507515466056): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4596373779694328218, full: 4605380978949069210): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4598535507515466056, full: 4604750475001237340): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4603039107142836552, full: 4601958243232267632): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4603669611090668421, full: 4600697235336603894): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 0, full: 4607182418800017408): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4599256083455845335, full: 4604390187031047700): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4606281698874543309, full: 4591870180066957720): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607767886751575572, full: 13817223800757776544): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4606461842859638129, full: 4590429028186199160): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4603489467105573601, full: 4601057523306793534): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4607272490792564818, full: 13804793865786233984): return false
+	if not panel_add(edit ring: r.as_mut_slice(), busy: 4606551914852185539, full: 4589708452245819880): return false
+	if panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())!=6240: return false
+	var h: u32=0
+	for i in 0..<6240: h=(h*%16777619)^p[i]
+	return h==807775852 and panel_picture(edit ring: r.as_mut_slice(), source: b"load-history", edit pixels: p.as_mut_slice())==0
+pub fn test_encoded_0() -> bool:
+	var b: FixedArray[u8, 18]=fixed_new()
+	return panel_encode(s: b"\x41\x64\x64\x20\x49\x50\x20\x61\x64\x64\x72\x65\x73\x73", edit dst: b.as_mut_slice())==18 and base_compare(a: b.as_slice().take(18), b: b"\x41\x64\x64\x25\x32\x30\x49\x50\x25\x32\x30\x61\x64\x64\x72\x65\x73\x73")==0
+pub fn test_encoded_1() -> bool:
+	var b: FixedArray[u8, 4]=fixed_new()
+	return panel_encode(s: b"\x4e\x61\x6d\x65", edit dst: b.as_mut_slice())==4 and base_compare(a: b.as_slice().take(4), b: b"\x4e\x61\x6d\x65")==0
+pub fn test_encoded_2() -> bool:
+	var b: FixedArray[u8, 9]=fixed_new()
+	return panel_encode(s: b"\x31\x39\x32\x2e\x30\x2e\x32\x2e\x31", edit dst: b.as_mut_slice())==9 and base_compare(a: b.as_slice().take(9), b: b"\x31\x39\x32\x2e\x30\x2e\x32\x2e\x31")==0
+pub fn test_encoded_3() -> bool:
+	var b: FixedArray[u8, 34]=fixed_new()
+	return panel_encode(s: b"\x2d\x2e\x5f\x7e\x26\x2f\x3f\x25\xc3\xa9\xe2\x9c\xa8\x00", edit dst: b.as_mut_slice())==34 and base_compare(a: b.as_slice().take(34), b: b"\x2d\x2e\x5f\x7e\x25\x32\x36\x25\x32\x46\x25\x33\x46\x25\x32\x35\x25\x43\x33\x25\x41\x39\x25\x45\x32\x25\x39\x43\x25\x41\x38\x25\x30\x30")==0
+pub fn test_encoded_4() -> bool:
+	var b: FixedArray[u8, 1]=fixed_new()
+	return panel_encode(s: b"", edit dst: b.as_mut_slice())==0 and base_compare(a: b.as_slice().take(0), b: b"")==0
+pub fn test_field_0() -> bool:
+	var b: FixedArray[u8, 64]=fixed_new()
+	return panel_field(body: b"\x7b\x22\x74\x65\x78\x74\x22\x3a\x22\x61\x5c\x22\x62\x5c\x5c\x63\x22\x7d", key: b"text", edit dst: b.as_mut_slice())==5 and base_compare(a: b.as_slice().take(5), b: b"\x61\x22\x62\x5c\x63")==0
+pub fn test_field_1() -> bool:
+	var b: FixedArray[u8, 64]=fixed_new()
+	return panel_field(body: b"\x7b\x22\x74\x65\x78\x74\x22\x3a\x6e\x75\x6c\x6c\x7d", key: b"text", edit dst: b.as_mut_slice())==-2 and base_compare(a: b.as_slice().take(0), b: b"")==0
+pub fn test_field_2() -> bool:
+	var b: FixedArray[u8, 64]=fixed_new()
+	return panel_field(body: b"\x7b\x7d", key: b"text", edit dst: b.as_mut_slice())==-1 and base_compare(a: b.as_slice().take(0), b: b"")==0
+pub fn test_field_3() -> bool:
+	var b: FixedArray[u8, 64]=fixed_new()
+	return panel_field(body: b"\x7b\x22\x74\x65\x78\x74\x22\x20\x3a\x20\x30\x7d", key: b"text", edit dst: b.as_mut_slice())==-1 and base_compare(a: b.as_slice().take(0), b: b"")==0
+pub fn test_field_4() -> bool:
+	var b: FixedArray[u8, 64]=fixed_new()
+	return panel_field(body: b"\x7b\x22\x74\x65\x78\x74\x22\x3a\x20\xe2\x80\x83\x22\xe2\x9c\xa8\x22\x7d", key: b"text", edit dst: b.as_mut_slice())==3 and base_compare(a: b.as_slice().take(3), b: b"\xe2\x9c\xa8")==0
+pub fn test_field_5() -> bool:
+	var b: FixedArray[u8, 64]=fixed_new()
+	return panel_field(body: b"\x7b\x22\x74\x65\x78\x74\x22\x3a\x22\x75\x6e\x66\x69\x6e\x69\x73\x68\x65\x64\x5c", key: b"text", edit dst: b.as_mut_slice())==-1 and base_compare(a: b.as_slice().take(0), b: b"")==0
+pub fn test_field_6() -> bool:
+	var b: FixedArray[u8, 64]=fixed_new()
+	return panel_field(body: b"\x7b\x22\x74\x65\x78\x74\x22\x3a\x31\x7d", key: b"text", edit dst: b.as_mut_slice())==-1 and base_compare(a: b.as_slice().take(0), b: b"")==0
+pub fn test_field_7() -> bool:
+	var b: FixedArray[u8, 64]=fixed_new()
+	return panel_field(body: b"\x7b\x22\x74\x65\x78\x74\x22\x3a\x22\x22\x7d", key: b"text", edit dst: b.as_mut_slice())==0 and base_compare(a: b.as_slice().take(0), b: b"")==0
+pub fn test_post_0() -> bool:
+	var req: FixedArray[u8, 101]=fixed_new()
+	var b: FixedArray[u8, 128]=fixed_new()
+	if panel_request(keyboard: true, title: b"\x41\x64\x64\x20\x49\x50\x20\x61\x64\x64\x72\x65\x73\x73", text: b"\x31\x39\x32\x2e\x30\x2e\x32\x2e\x31", edit dst: req.as_mut_slice())!=101: return false
+	if base_compare(a: req.as_slice(), b: b"\x50\x4f\x53\x54\x20\x2f\x6b\x65\x79\x62\x6f\x61\x72\x64\x3f\x74\x69\x74\x6c\x65\x3d\x41\x64\x64\x25\x32\x30\x49\x50\x25\x32\x30\x61\x64\x64\x72\x65\x73\x73\x26\x74\x65\x78\x74\x3d\x31\x39\x32\x2e\x30\x2e\x32\x2e\x31\x20\x48\x54\x54\x50\x2f\x31\x2e\x31\x0d\x0a\x48\x6f\x73\x74\x3a\x20\x66\x6c\x69\x70\x63\x74\x6c\x0d\x0a\x43\x6f\x6e\x74\x65\x6e\x74\x2d\x4c\x65\x6e\x67\x74\x68\x3a\x20\x30\x0d\x0a\x0d\x0a")!=0: return false
+	if panel_reply(keyboard: true, status: b"\x48\x54\x54\x50\x2f\x31\x2e\x31\x20\x32\x30\x30\x20\x4f\x4b\x0d\x0a", body: b"\x7b\x22\x74\x65\x78\x74\x22\x3a\x22\x61\x5c\x22\x62\x5c\x5c\x63\x22\x7d\x0a", edit dst: b.as_mut_slice())!=5: return false
+	return base_compare(a: b.as_slice().take(5), b: b"\x61\x22\x62\x5c\x63")==0
+pub fn test_post_1() -> bool:
+	var req: FixedArray[u8, 78]=fixed_new()
+	var b: FixedArray[u8, 128]=fixed_new()
+	if panel_request(keyboard: true, title: b"\x4e\x61\x6d\x65", text: b"", edit dst: req.as_mut_slice())!=78: return false
+	if base_compare(a: req.as_slice(), b: b"\x50\x4f\x53\x54\x20\x2f\x6b\x65\x79\x62\x6f\x61\x72\x64\x3f\x74\x69\x74\x6c\x65\x3d\x4e\x61\x6d\x65\x26\x74\x65\x78\x74\x3d\x20\x48\x54\x54\x50\x2f\x31\x2e\x31\x0d\x0a\x48\x6f\x73\x74\x3a\x20\x66\x6c\x69\x70\x63\x74\x6c\x0d\x0a\x43\x6f\x6e\x74\x65\x6e\x74\x2d\x4c\x65\x6e\x67\x74\x68\x3a\x20\x30\x0d\x0a\x0d\x0a")!=0: return false
+	if panel_reply(keyboard: true, status: b"\x48\x54\x54\x50\x2f\x31\x2e\x31\x20\x32\x30\x30\x20\x4f\x4b\x0d\x0a", body: b"\x7b\x22\x74\x65\x78\x74\x22\x3a\x6e\x75\x6c\x6c\x7d\x0a", edit dst: b.as_mut_slice())!=-2: return false
+	return base_compare(a: b.as_slice().take(0), b: b"")==0
+pub fn test_post_2() -> bool:
+	var req: FixedArray[u8, 58]=fixed_new()
+	var b: FixedArray[u8, 128]=fixed_new()
+	if panel_request(keyboard: false, title: b"", text: b"", edit dst: req.as_mut_slice())!=58: return false
+	if base_compare(a: req.as_slice(), b: b"\x50\x4f\x53\x54\x20\x2f\x6c\x65\x61\x76\x65\x20\x48\x54\x54\x50\x2f\x31\x2e\x31\x0d\x0a\x48\x6f\x73\x74\x3a\x20\x66\x6c\x69\x70\x63\x74\x6c\x0d\x0a\x43\x6f\x6e\x74\x65\x6e\x74\x2d\x4c\x65\x6e\x67\x74\x68\x3a\x20\x30\x0d\x0a\x0d\x0a")!=0: return false
+	if panel_reply(keyboard: false, status: b"\x48\x54\x54\x50\x2f\x31\x2e\x31\x20\x32\x30\x30\x20\x4f\x4b\x0d\x0a", body: b"\x7b\x7d\x0a", edit dst: b.as_mut_slice())!=0: return false
+	return base_compare(a: b.as_slice().take(0), b: b"")==0
+pub fn test_post_3() -> bool:
+	var req: FixedArray[u8, 83]=fixed_new()
+	var b: FixedArray[u8, 128]=fixed_new()
+	if panel_request(keyboard: true, title: b"\xc3\xa9", text: b"\x26", edit dst: req.as_mut_slice())!=83: return false
+	if base_compare(a: req.as_slice(), b: b"\x50\x4f\x53\x54\x20\x2f\x6b\x65\x79\x62\x6f\x61\x72\x64\x3f\x74\x69\x74\x6c\x65\x3d\x25\x43\x33\x25\x41\x39\x26\x74\x65\x78\x74\x3d\x25\x32\x36\x20\x48\x54\x54\x50\x2f\x31\x2e\x31\x0d\x0a\x48\x6f\x73\x74\x3a\x20\x66\x6c\x69\x70\x63\x74\x6c\x0d\x0a\x43\x6f\x6e\x74\x65\x6e\x74\x2d\x4c\x65\x6e\x67\x74\x68\x3a\x20\x30\x0d\x0a\x0d\x0a")!=0: return false
+	if panel_reply(keyboard: true, status: b"\x48\x54\x54\x50\x2f\x31\x2e\x31\x20\x34\x30\x34\x20\x47\x6f\x6e\x65\x0d\x0a", body: b"\x7b\x7d\x0a", edit dst: b.as_mut_slice())!=-5: return false
+	return base_compare(a: b.as_slice().take(0), b: b"")==0
+pub fn test_post_4() -> bool:
+	var req: FixedArray[u8, 83]=fixed_new()
+	var b: FixedArray[u8, 128]=fixed_new()
+	if panel_request(keyboard: true, title: b"\xc3\xa9", text: b"\x26", edit dst: req.as_mut_slice())!=83: return false
+	if base_compare(a: req.as_slice(), b: b"\x50\x4f\x53\x54\x20\x2f\x6b\x65\x79\x62\x6f\x61\x72\x64\x3f\x74\x69\x74\x6c\x65\x3d\x25\x43\x33\x25\x41\x39\x26\x74\x65\x78\x74\x3d\x25\x32\x36\x20\x48\x54\x54\x50\x2f\x31\x2e\x31\x0d\x0a\x48\x6f\x73\x74\x3a\x20\x66\x6c\x69\x70\x63\x74\x6c\x0d\x0a\x43\x6f\x6e\x74\x65\x6e\x74\x2d\x4c\x65\x6e\x67\x74\x68\x3a\x20\x30\x0d\x0a\x0d\x0a")!=0: return false
+	if panel_reply(keyboard: true, status: b"\x48\x54\x54\x50\x2f\x31\x2e\x31\x20\x32\x30\x30\x20\x4f\x4b\x0d\x0a", body: b"\x7b\x7d\x0a", edit dst: b.as_mut_slice())!=-1: return false
+	return base_compare(a: b.as_slice().take(0), b: b"")==0
+pub fn test_panel_config() -> bool:
+	if panel_config(0)!=256 or panel_config(1)!=144: return false
+	if panel_config(2)!=359: return false
+	if panel_config(3)!=620: return false
+	if panel_config(4)!=873: return false
+	if panel_config(5)!=1130: return false
+	if panel_config(6)!=1308: return false
+	if panel_config(7)!=1376: return false
+	if panel_config(8)!=1550: return false
+	if panel_config(9)!=1793: return false
+	if panel_config(10)!=1836: return false
+	if panel_config(11)!=2093: return false
+	if panel_config(12)!=2350: return false
+	if panel_config(13)!=2607: return false
+	if panel_config(14)!=2864: return false
+	return panel_config(15)==0

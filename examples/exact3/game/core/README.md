@@ -20,8 +20,8 @@ the roll projections of World. [The World receipt](world/evidence.json)
 covers additional partial implementations and replayed transactions.
 Each source row counts the entire original file once, including any
 unported methods. The seven checked group ledgers and the base rows
-give five complete files, twelve partial files, five replayed tests
-and 144 untouched files.
+give six complete files, thirteen partial files, five replayed tests
+and 142 untouched files.
 
 The [frozen shared declarations](types.lsrk) and [base join](base/join)
 are ready for other writers. The base implementation covers
@@ -882,7 +882,8 @@ rolls independently. The following steps cover the finished base slice.
 The 1,179 lines of oracle/base code and 160 lines of oracle/adapter
 code are scaffolding, excluded from Rust coverage. Of the latter, 88
 lines are Rust forwarding code and 72 prepare and run the overlay.
-Another 136 lines in oracle/imports.py and oracle/join.py probe record
+Another 148 lines in oracle/build.sh, oracle/imports.py and oracle/join.py
+probe record
 support and assemble the crate. The 91 lines in oracle/ledger.py
 validate group coverage against the receipts after a combined run
 and print a new aggregate CSV for review. During a run, pass --groups

@@ -60,12 +60,12 @@
     "node oracle/wasm.mjs $TMPDIR/changed.wasm $TMPDIR/extra.bin $TMPDIR/stock.bin",
     "laser build $TMPDIR/changed.lsrk --target=wasm32 --release --lean -o $TMPDIR/changed.wasm --json",
     "node oracle/wasm.mjs $TMPDIR/changed.wasm $TMPDIR/extra.bin $TMPDIR/stock.bin",
-    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native $TMPDIR/combined/combined.rs -L native=$TMPDIR -l static=combined --out-dir $TMPDIR/owner/eea7217ccd82d266",
+    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native $TMPDIR/combined/combined.rs -L native=$TMPDIR -l static=combined --out-dir $TMPDIR/owner/ea2a0d646c9304ce",
     "python3 oracle/workspace.py parity",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/eea7217ccd82d266/liblb_native.rlib -L dependency=$TMPDIR/owner/eea7217ccd82d266\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/eea7217ccd82d266/liblb_native.rlib -L dependency=$TMPDIR/owner/eea7217ccd82d266\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/eea7217ccd82d266/liblb_native.rlib -L dependency=$TMPDIR/owner/eea7217ccd82d266\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/eea7217ccd82d266/liblb_native.rlib -L dependency=$TMPDIR/owner/eea7217ccd82d266\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-columns --no-fail-fast -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/eea7217ccd82d266/liblb_native.rlib -L dependency=$TMPDIR/owner/eea7217ccd82d266\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/eea7217ccd82d266/liblb_native.rlib -L dependency=$TMPDIR/owner/eea7217ccd82d266\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-flex --no-fail-fast -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/eea7217ccd82d266/liblb_native.rlib -L dependency=$TMPDIR/owner/eea7217ccd82d266\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/eea7217ccd82d266/liblb_native.rlib -L dependency=$TMPDIR/owner/eea7217ccd82d266\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-parity --no-fail-fast -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/ea2a0d646c9304ce/liblb_native.rlib -L dependency=$TMPDIR/owner/ea2a0d646c9304ce\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/ea2a0d646c9304ce/liblb_native.rlib -L dependency=$TMPDIR/owner/ea2a0d646c9304ce\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/ea2a0d646c9304ce/liblb_native.rlib -L dependency=$TMPDIR/owner/ea2a0d646c9304ce\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/ea2a0d646c9304ce/liblb_native.rlib -L dependency=$TMPDIR/owner/ea2a0d646c9304ce\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-columns --no-fail-fast -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/ea2a0d646c9304ce/liblb_native.rlib -L dependency=$TMPDIR/owner/ea2a0d646c9304ce\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/ea2a0d646c9304ce/liblb_native.rlib -L dependency=$TMPDIR/owner/ea2a0d646c9304ce\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-flex --no-fail-fast -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/ea2a0d646c9304ce/liblb_native.rlib -L dependency=$TMPDIR/owner/ea2a0d646c9304ce\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/ea2a0d646c9304ce/liblb_native.rlib -L dependency=$TMPDIR/owner/ea2a0d646c9304ce\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-parity --no-fail-fast -- --nocapture --test-threads=1)",
     "rustc --version"
   ],
   "rung1": {
@@ -117,7 +117,9 @@
         ],
         "geometry": [
           "geometry/logical.lsrk",
-          "geometry/geometry.lsrk"
+          "geometry/geometry.lsrk",
+          "geometry/resolution.lsrk",
+          "geometry/metrics.lsrk"
         ]
       },
       "group_checks": [
@@ -163,14 +165,17 @@
         "bands/index.lsrk",
         "geometry/logical.lsrk",
         "geometry/geometry.lsrk",
-        "geometry/oracle/wire.lsrk"
+        "geometry/resolution.lsrk",
+        "geometry/metrics.lsrk",
+        "geometry/oracle/wire.lsrk",
+        "geometry/oracle/sizing.lsrk"
       ],
-      "sha256": "b7e92e08fa5e0c7685079ac055d7ecc653cfddf705f0a8b88838a03513b5d8d1",
+      "sha256": "4d0c365175da527908a7160d9e687680021f4e6642013f3146720b88c89d42e7",
       "lean_ir": {
-        "approved": 1204,
-        "total": 1888
+        "approved": 1504,
+        "total": 2285
       },
-      "checks_emitted": 683
+      "checks_emitted": 780
     },
     "native64": {
       "approved": 106,

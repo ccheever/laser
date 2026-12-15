@@ -237,7 +237,7 @@ fn gr_diff_category(j: Slice[u32],d: Slice[u8],before,after,cat: u32,rows: Slice
 	return gr_diff_edges(j:,d:,a: j[old+3],b: j[new+3],cat:,edit dst:,p: n)
 
 // Low word is rendered length, high word nonzero for human approval.
-fn gr_diff(j: Slice[u32],d: Slice[u8],before,after: u32,rows: Slice[u32],t: Slice[u8],edit dst: Slice[u8]) -> u64:
+pub fn gr_diff(j: Slice[u32],d: Slice[u8],before,after: u32,rows: Slice[u32],t: Slice[u8],edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	var n: u32=0
 	var approval: u64=0

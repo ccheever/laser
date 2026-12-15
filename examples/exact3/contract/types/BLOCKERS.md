@@ -6,6 +6,13 @@ Compiler dc92ac9b imports integer layouts only. This works for CtTy
 projections. Native scalar and slice calls can import individual rows.
 Shared arena calls still need a join. Reproducer and evidence follow.
 
+### Literal messages
+
+The compiler reported LSR1013 on a rebindable slice selecting a
+diagnostic. I wanted to choose one of several static messages and then
+write it once. Calling the writer directly from each branch works.
+The six-file release and replay checks pass with this spelling.
+
 ### Layout imports
 
 Rust Frame::find and Scope::lookup share a Frame. The equivalent small
