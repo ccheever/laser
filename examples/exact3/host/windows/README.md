@@ -19,7 +19,7 @@ Use Rust 1.100.1, RUST_TREE at EXACT3_PIN and LASER at LASER_PIN
 and CARGO_TARGET_DIR set, run `./check.sh` or `./check.sh bench`. The driver
 copies the reference into scratch, runs the recording tests, builds the
 joined K, runs the three test arms and Wasm, seeds mutations, then replaces
-dispatch in the copy and runs Cargo. The harness is 435 lines and the adapter
+dispatch in the copy and runs Cargo. The harness is 508 lines and the adapter
 158 lines, excluding generated bindings, the public Rust enum and test data.
 
 Host operations 1 through 6 correspond to input tags. Replies 10 and 11
@@ -62,7 +62,7 @@ first run missed a short copy and eight message cases. The final runs
 reject all 80 sampled changes. The extra private checks cover capacities
 on both sides of the boundary, unrecognized codes and the editable
 diagnostic. Neither generated bindings nor a live display are needed
-for the replay. See oracle/km/update3 for the latest raw samples.
+for the replay. See oracle/km/update5 for the latest raw samples.
 
 The runner compares the passing test names from the original and
 adapted crates. In a separate negative run the scratch adapter returns
@@ -71,3 +71,10 @@ missing arguments and the path-specific diagnostic. The original
 integration tests must report failures and the startup transcripts
 must differ at precisely the expected positions. The check restores
 the adapter before measuring the benchmark.
+
+The audit probes also trace successful calls in a temporary copy of the
+compiler-generated bindings. The original Rust tests have no such calls.
+The adapted tests must observe the K dispatch, coordinate conversion and
+refusal formatting they exercise. Startup checks the return sequence of
+each individual process. See AUDIT-RESPONSE.md for the signed coordinates
+and Expose cases and the two distinct controls.

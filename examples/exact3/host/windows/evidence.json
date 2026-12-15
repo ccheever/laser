@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
@@ -10,6 +10,42 @@
     ],
     [
       "cargo test --offline --locked -p exact-windows --test harvest -- --nocapture --test-threads=1",
+      0
+    ],
+    [
+      "cargo build --offline --locked -p exact-windows --example port_startup --bin exact-windows",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/exact-windows",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup one two",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup missing.plan",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup malformed.plan",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup tally.plan",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup tally.plan",
+      1
+    ],
+    [
+      "cargo test --offline --locked -p exact-windows --test window -- --show-output",
       0
     ],
     [
@@ -117,6 +153,14 @@
       1
     ],
     [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
       "cargo build --offline --locked -p exact-windows --example port_startup --bin exact-windows",
       0
     ],
@@ -151,6 +195,42 @@
     [
       "cargo test --offline --locked -p exact-windows",
       0
+    ],
+    [
+      "cargo test --offline --locked -p exact-windows --test window -- --show-output",
+      0
+    ],
+    [
+      "cargo build --offline --locked -p exact-windows --example port_startup --bin exact-windows",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/exact-windows",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup one two",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup missing.plan",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup malformed.plan",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup tally.plan",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup tally.plan",
+      1
     ],
     [
       "cargo test --offline --locked -p exact-windows --test window",
@@ -189,26 +269,95 @@
       1
     ]
   ],
-  "vectors": 53,
+  "vectors": 61,
   "startup": 7,
+  "stock_missing_calls": {
+    "dispatch": [
+      "editable_pages_are_refused_before_presentation",
+      "pointer_and_keyboard_reach_the_visible_controls",
+      "seeded_lost_capture_and_failed_present",
+      "wheel_retargets_the_same_pixel_and_expose_replays_the_last_frame"
+    ],
+    "startup": 7
+  },
   "rung2": {
     "ok": true,
-    "passed": 65,
+    "passed": 74,
     "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 3977.154
+    "failures": [],
+    "elapsed_ms": 2756.595
   },
   "rung1": {
     "approved": 12,
     "residual": 7
   },
-  "wasm": 65,
-  "mutations": 14,
+  "wasm": 74,
+  "mutations": 16,
   "integration": 4,
+  "ffi_returns": {
+    "dispatch": {
+      "editable_pages_are_refused_before_presentation": [
+        "dispatch",
+        "message"
+      ],
+      "pointer_and_keyboard_reach_the_visible_controls": [
+        "coordinate",
+        "dispatch"
+      ],
+      "seeded_lost_capture_and_failed_present": [
+        "coordinate",
+        "dispatch"
+      ],
+      "wheel_retargets_the_same_pixel_and_expose_replays_the_last_frame": [
+        "coordinate",
+        "dispatch"
+      ]
+    },
+    "startup": [
+      [
+        "start",
+        "message"
+      ],
+      [
+        "start",
+        "message"
+      ],
+      [
+        "start",
+        "message"
+      ],
+      [
+        "start",
+        "start",
+        "problem"
+      ],
+      [
+        "start",
+        "start",
+        "start",
+        "problem"
+      ],
+      [
+        "start",
+        "start",
+        "start",
+        "start"
+      ],
+      [
+        "start",
+        "start",
+        "start",
+        "start"
+      ]
+    ]
+  },
   "bypass": {
     "dispatch": [
       "editable_pages_are_refused_before_presentation",

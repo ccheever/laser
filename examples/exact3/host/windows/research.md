@@ -97,3 +97,27 @@ child RSS was 43,008 KiB. Timings are noisy on this host. The median
 K batch remains slower. The memory measurement now uses getrusage
 for the test process and the executable comes from Cargo JSON.
 The macOS path is untested here.
+
+## Update 5 and both reviews
+
+The stock display fixture acquires a visible frame when it becomes
+clean. The new private test supplies clean and invisible directly to
+the state machine, then checks the other three combinations. The
+additional signed-pointer Rust harvest records all eight Down and
+Cancel events, including x = -1. The original signed conversion passes.
+Reinterpreting that argument as unsigned yields a different f32.
+
+The runtime check now records the successful generated binding returns
+in each test and startup process. The stock run gets the same public
+answers while producing no markers. Both original negative controls
+also ran. All four tests failed on early return and the expected five
+startup messages changed. Each of the 16 explicit K edits was refused,
+as were the 80 kmutate samples. All 74 tests passed on native optimized,
+sanitized, Pilot and Wasm builds. Lean approved 12 of 19 sites. No
+residual guard was removed. The separate development Wasm probe
+observed all seven implementation functions.
+
+The eight paired batches took 3.85–8.45 ms in K and 1.04–4.32 ms in
+Rust. Peak child RSS was 43,776 KiB on Linux. See oracle/bench.txt for
+the raw samples. Host contention makes timing variable. The native
+Windows API and macOS execution remain untested.
