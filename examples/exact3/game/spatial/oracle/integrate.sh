@@ -12,6 +12,7 @@ sed -n '1,/^impl Item {/ { /^impl Item {/!p; }; /^\/\/\/ The entries of one laye
 cat "$dir/member-values.rs" "$here/oracle/adapter/members.rs" >spatial/src/members.rs
 cp "$here/oracle/adapter/overlap.rs" spatial/src/overlap.rs
 cp "$here/oracle/adapter/cells.rs" spatial/src/cells.rs
+cp "$here/oracle/adapter/search.rs" spatial/src/search.rs
 diff -r "$RUST_TREE/game/physics/2d" physics/2d
 diff -r "$RUST_TREE/game/spatial/tests" spatial/tests
 diff -r "$RUST_TREE/game/steer" steer

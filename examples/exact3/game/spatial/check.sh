@@ -33,6 +33,7 @@ if [[ ${1:-} == bench ]]; then driver=bench; fi
 if [[ $driver == bench ]]; then command time -l "$dir/bench"; exit; fi
 "$dir/main" "$dir/vectors" | tee "$dir/oracle.log"
 source oracle/examples.sh
+source oracle/rounds.sh
 bash -eu -o pipefail oracle/graph_store.sh
 bash -eu -o pipefail oracle/table.sh
 source oracle/large.sh
@@ -64,5 +65,5 @@ bash -eu -o pipefail oracle/portable.sh && bash -eu -o pipefail oracle/mutations
 wait "$supplement" || status=1
 if [[ $status != 0 ]]; then exit 1; fi
 bash -eu -o pipefail oracle/integrate.sh 2>&1 | tee "$dir/integration.log"
-python3 oracle/audit.py "$dir" spatial examples runs group0 group1 digest ticks0 ticks1 portable additional narrow persistent table_check
+python3 oracle/audit.py "$dir" spatial examples runs group0 group1 digest ticks0 ticks1 portable additional narrow persistent table_check rounds_check
 python3 oracle/evidence.py "$dir"
