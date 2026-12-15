@@ -1003,3 +1003,17 @@ detects 37 of 40. Its three equal-coordinate assignments are recorded
 in animation/mutation-survivors.tsv. The original paused-owner failure
 remains reproducible. Its input reaches K, so animation_states.rs stays
 partial even though the production group has no pending bodies.
+
+## Attachment scheduling and projection
+
+All 32 socket clients passed with the K scheduler, slot and pipeline
+selection and rigid fallback projections. There were 329 refused native
+early returns. The standalone gate passed 13 batches and all 85 directed
+mutations with 407 approvals and 243 residual sites per target. The
+initial part-boundary mutant trapped on the first material word. The
+harness now includes a valid zero-factor material so a wrong return is
+caught before a trap. Original boundary cases remain in the replay.
+The scheduler harness records 96 traces from the Rust frame body with
+borrowed test doubles at palette evaluation and device output. The
+projection harness records 18 real camera answers, including hidden
+geometry. The vertex shader and carried-light export remain separate.

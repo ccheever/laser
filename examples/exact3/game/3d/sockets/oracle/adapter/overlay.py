@@ -18,12 +18,13 @@ def install(src,registry,entries):
     s=s.replace(old,'g3_native::g3_socket_words(row.words[1],attached).unwrap()')
     s=s[:s.index('    fn pose_pair(')]+'}\n'+(here/'resolve.rs').read_text()+s[s.index('#[path = "socket_draw.rs"]'):]
     s=s.replace('use exact_game_core::math::{Lerp, Vec3};','use exact_game_core::math::Vec3;')
-    path.write_text(s)
+    from .flow import motion,drawing
+    path.write_text(motion(s))
     path=src/'socket_draw.rs'
     s=path.read_text()
     s=s[:s.index('fn encoded(')]+(here/'rows.rs').read_text()+s[s.index('pub(super) fn frame'):]
     s=s.replace('&encoded(matrix)','&encoded(matrix,false)').replace('&[0; 64]','&encoded(None,true)')
-    path.write_text(s)
+    path.write_text(drawing(s))
     return ['sockets.rs','socket_motion.rs','socket_draw.rs']
 
 def scenes(run,work,game):
@@ -43,5 +44,5 @@ def scenes(run,work,game):
         test,entry=line.split('\t')
         entries[test].add(entry)
     assert all(any(t.startswith(prefix) for t in entries) for prefix in names)
-    assert {'g3_socket_words','g3_at_joint_new','g3_at_joint_offset','g3_at_joint_in_view','g3_socket_encode','g3_socket_list','g3_socket_pose','g3_socket_evaluate','g3_socket_sample','g3_socket_node','g3_socket_matrix','g3_socket_changed'}<=set().union(*entries.values())
+    assert {'g3_socket_words','g3_at_joint_new','g3_at_joint_offset','g3_at_joint_in_view','g3_socket_encode','g3_socket_list','g3_socket_pose','g3_socket_evaluate','g3_socket_sample','g3_socket_node','g3_socket_matrix','g3_socket_changed','g3_socket_sync','g3_socket_frame','g3_socket_visible','g3_socket_host','g3_socket_row','g3_socket_stand','g3_socket_change','g3_socket_write','g3_socket_pipeline','g3_socket_arrived','g3_socket_open','g3_socket_project'}<=set().union(*entries.values())
     return dict(passed=len(entries),entries={t:sorted(entries[t]) for t in sorted(entries)})

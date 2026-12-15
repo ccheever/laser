@@ -2,7 +2,7 @@
 from pathlib import Path
 import shutil
 base=Path('sockets/oracle').resolve()
-vectors={'attach':(32,32),'packed':(65,116),'moves':(128,408),'wrist':(1,0),'arm':(1,0),'listing':(2,16)}
+vectors={'attach':(32,32),'packed':(65,116),'moves':(128,408),'wrist':(1,0),'arm':(1,0),'listing':(2,16),'queue':(96,32),'project':(18,152)}
 
 def harvest(run,work,src,flags,update):
     draw=(src/'socket_draw.rs').read_text()
@@ -23,6 +23,13 @@ def harvest(run,work,src,flags,update):
         motion[motion.index('fn insert<T: Ord>'):motion.index('fn host_key(')]+
         'impl Owner {\n'+motion[motion.index('    fn pose_pair('):motion.index('    fn evaluate(')]+'}\n'+
         producer[producer.index('fn mirrors('):producer.index('/// The rule a seed')])
+    (work/'frame_body.rs').write_text(
+        'use super::bytes;\n'+motion[motion.index('fn insert<T: Ord>'):motion.index('fn host_key(')]+
+        draw[draw.index('fn encoded('):draw.index('pub(super) fn report')].replace('super::super::bytes::','bytes::').replace('pub(super) fn frame','fn frame'))
+    (work/'project_body.rs').write_text(
+        'fn project(bytes:&[u8],part:usize,matrix:Matrix,view:&ViewMath)->Option<Option<Placed>>{\n'+
+        draw[draw.index('    let record = exact_game_asset::model::ModelRecord'):])
+    for name in ('frame.rs','projection.rs'):shutil.copy(base/name,work)
     shutil.copy(base/'motion.rs',work)
     shutil.copy(src/'palette_bytes.rs',work/'bytes.rs')
     shutil.copy(base/'observe.rs',work)
@@ -71,7 +78,7 @@ mutations += [
  ('or tick<last: a=b','or tick<=last: a=b'),
  ('else if tick>last: a=next','else if tick>=last: a=next'),
  ('serial=serial+%1','serial=serial+%2'),
- ('action=action|2','action=action|4'),
+ ('if not gm_pose_eq(a:, b:): action=action|2','if not gm_pose_eq(a:, b:): action=action|4'),
  ('changed=not gm_pose_eq(a:, b: old) or','changed=not gm_pose_eq(a:, b: old) and'),
  ('if not gm_finite(m[i]): return 1','if gm_finite(m[i]): return 1'),
  ('host_scope!=0 and host_scope!=scope','host_scope!=0 or host_scope!=scope'),
@@ -97,4 +104,44 @@ mutations += [
  ('return ga_times(a: tmp.as_slice(), b: local.as_slice(), edit dst:)','return ga_times(a: local.as_slice(), b: tmp.as_slice(), edit dst:)'),
  ('if before!=after or old.len!=next.len','if before==after or old.len!=next.len'),
  ('if old[i]!=next[i]: return true','if old[i]==next[i]: return true'),
+]
+
+mutations += [
+ ('if previous: todo=todo|1','if not previous: todo=todo|1'),
+ ('if present:\n\t\ttodo=todo|2','if not present:\n\t\ttodo=todo|2'),
+ ('if fresh:\n\t\t\ttodo=todo|4','if not fresh:\n\t\t\ttodo=todo|4'),
+ ('if not arrival: todo=todo|8','if arrival: todo=todo|8'),
+ ('else if slotted: todo=todo|16','else if not slotted: todo=todo|16'),
+ ('if scope==0 or scope==as_u64(view)+1: action=action|1','if scope==0 and scope==as_u64(view)+1: action=action|1'),
+ ('if retained and tick>=at','if retained and tick>at'),
+ ('if playing: action=action|8','if not playing: action=action|8'),
+ ('if not queued: action=action|16','if queued: action=action|16'),
+ ('scope==view or (not exact and scope==0)','scope==view or (exact and scope==0)'),
+ ('if not retained: return 0','if retained: return 0'),
+ ('if children==0: return 1','if children!=0: return 1'),
+ ('if live and playing: return 6','if live or playing: return 6'),
+ ('if old!=slot:\n\t\tif old','if old==slot:\n\t\tif old'),
+ ('if old!=0xffffffff: action=1','if old==0xffffffff: action=1'),
+ ('if slot!=0xffffffff: action=action|2','if slot==0xffffffff: action=action|2'),
+ ('if host and changed: action=action|4','if host or changed: action=action|4'),
+ ('if host: action=action|8','if not host: action=action|8'),
+ ('if attached: action=action|16','if not attached: action=action|16'),
+ ('return present and prior!=blended','return present or prior!=blended'),
+ ('if arrival: return 0','if not arrival: return 0'),
+ ('if look: todo=todo|2','if not look: todo=todo|2'),
+ ('if restart or broken: todo=todo|4','if restart and broken: todo=todo|4'),
+ ('as_u64(capacity)*64, remaining: 14','as_u64(capacity)*48, remaining: 14'),
+ ('if slot<capacity: action=2','if slot<=capacity: action=2'),
+ ('else if live: action=3','else if not live: action=3'),
+ ('as_u64(slot)*64, remaining: 14','as_u64(slot)*48, remaining: 14'),
+ ('if animated: return 4','if not animated: return 4'),
+ ('if mapped: return 5','if not mapped: return 5'),
+ ('b"model_vertex"): return 1','b"model_vertex"): return 2'),
+ ('b"model_missing_vertex"): return 2','b"model_missing_vertex"): return 3'),
+ ('b"lit_vertex"): return 3','b"lit_vertex"): return 0'),
+ ('present and model==handle','present and model!=handle'),
+ ('(b.read_u32_le(s[3]+96*material+40)&3)==2','(b.read_u32_le(s[3]+96*material+40)&3)!=2'),
+ ('if part>=b.read_u32_le(16): return 2','if part>b.read_u32_le(16): return 2'),
+ ('let pos=s[0]+(first+i)*36','let pos=s[0]+(first+i)*32'),
+ ('local: xyz.as_slice(), view:, size: n, edit bounds:)!=0','local: xyz.as_slice(), view:, size: n, edit bounds:)==0'),
 ]

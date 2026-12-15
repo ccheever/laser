@@ -27,3 +27,6 @@
 ../models/assets.lsrk
 ../models/sync.lsrk
 ../animation/pose.lsrk
+../animation/slots.lsrk
+../animation/placement.lsrk
+../animation/upload.lsrk

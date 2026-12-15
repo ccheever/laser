@@ -8,8 +8,12 @@ include!("scene.rs");
 include!("socket.rs");
 
 mod motion;
+mod frame;
+mod projection;
 fn main() {
     motion::harvest();
+    frame::harvest();
+    projection::harvest(&animation_scene::record());
     std::fs::write("arm.bin",animation_scene::record()).unwrap();
     std::fs::write("wrist.bin",wrist().as_bytes()).unwrap();
     let mut ids=Vec::new();

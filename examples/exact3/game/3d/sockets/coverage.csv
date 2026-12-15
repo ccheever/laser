@@ -1,13 +1,13 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/3d/examples/socket_lamps_wasm.rs,16,example,untouched,0,,Interface published
-game/3d/src/socket_draw.rs,206,src,partial,2,joint.lsrk,"Packed all 64 bytes of 65 matrix and hidden rows. Also checked reset, short, invalid and surplus destinations. Shader, frame and reports pending."
-game/3d/src/socket_motion.rs,641,src,partial,2,joint.lsrk resolve.lsrk,"K selects scope errors, name resolution, phase, sample cache and dirty results. 128 host changes and exact world-node-offset products. Queue and registration work pending."
+game/3d/src/socket_draw.rs,206,src,partial,2,joint.lsrk resolve.lsrk flow.lsrk,"K selects frame work, publishes device row commands and projects rigid parts. 96 scheduler traces and 18 projection checks. Shader rewrite pending."
+game/3d/src/socket_motion.rs,641,src,complete,2,joint.lsrk resolve.lsrk flow.lsrk ../animation/slots.lsrk,"K controls keys, queue actions, pose retention, sample stamps, refusal order, row and pipeline decisions. The adapter loans typed views and executes requested edits and callbacks."
 game/3d/src/sockets.rs,46,src,complete,2,joint.lsrk ../animation/session.lsrk,"Constructors and the list ID, name and look match the original. Setup delegates to K lamp-order and capacity checks. Tested through 32 scratch socket cases. Joined list pending."
 game/3d/tests/socket_blended.rs,85,test,replayed,2,joint.lsrk resolve.lsrk,All 1 cases passed through the native socket adapter including any ignored cases. Combined receipt pending.
 game/3d/tests/socket_bounds.rs,149,test,replayed,2,joint.lsrk resolve.lsrk,All 2 cases passed through the native socket adapter including any ignored cases. Combined receipt pending.
 game/3d/tests/socket_changes.rs,162,test,replayed,2,joint.lsrk resolve.lsrk,All 2 cases passed through the native socket adapter including any ignored cases. Combined receipt pending.
 game/3d/tests/socket_fallbacks.rs,253,test,replayed,2,joint.lsrk resolve.lsrk,All 5 cases passed through the native socket adapter including any ignored cases. Combined receipt pending.
 game/3d/tests/socket_mirrors.rs,232,test,replayed,2,joint.lsrk resolve.lsrk,All 3 cases passed through the native socket adapter including any ignored cases. Combined receipt pending.
-game/3d/tests/socket_scene/mod.rs,396,test,partial,2,joint.lsrk,"The original attachment builder supplied 32 world, overlay, absent-name, shared-host, chain and crowd cases. Scene execution is pending."
+game/3d/tests/socket_scene/mod.rs,396,test,partial,2,joint.lsrk resolve.lsrk flow.lsrk,All 32 socket clients passed with K entry witnesses. The exported three-frame light stream remains pending.
 game/3d/tests/socket_work.rs,217,test,replayed,2,joint.lsrk resolve.lsrk,All 6 cases passed through the native socket adapter including any ignored cases. Combined receipt pending.
 game/3d/tests/sockets.rs,571,test,replayed,2,joint.lsrk resolve.lsrk,All 13 cases passed through the native socket adapter including any ignored cases. Combined receipt pending.
