@@ -53,6 +53,7 @@ Import `shared/strings.lsrk` for `gen/action.rs`, `gen/expr.rs`, `gen/mod.rs`, `
 * For `gen/expr.rs`, `gen/mod.rs`, `gen/ty.rs`, replace `gen::Shape` with `DtGenShape` via `shared/generator.lsrk`. Use `dt_gen_shape_` with add, find, set. Resolve the ordered field list of a declared shape.
 * For `gen/action.rs`, `gen/mod.rs`, `gen/root.rs`, `gen/view.rs`, replace `gen::ActionSig` with `DtGenAction` via `shared/generator.lsrk`. Use `dt_gen_action_` with add, find, set. Resolve names to ordered typed argument lists.
 * For `gen/mod.rs`, `gen/root.rs`, `gen/view.rs`, replace `gen::Root` with `DtGenRoot` via `shared/generator.lsrk`. Use `dt_gen_root_` with add, find, set. Keep each scope distinct when composing state, resource and view declarations.
+* For `gen/mod.rs`, `gen/root.rs`, `gen/view.rs`, replace `gen::Targets` with `DtGenTargets` via `shared/generator.lsrk`. Use `dt_gen_targets_` with add, find, set. Separate press, input and inert IDs and the timer flag.
 
 ### driver
 

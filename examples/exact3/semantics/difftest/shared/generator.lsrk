@@ -251,3 +251,32 @@ pub fn dt_gen_root_set(edit rows: Arena[DtGenRoot], id: u32, value: DtGenRoot) -
 	requires id<rows.len
 	rows[id]=value
 	return true
+
+// gen::Targets. Separate press, input and inert IDs and the timer flag.
+pub record DtGenTargets:
+	press: u32
+	inputs: u32
+	inert: u32
+	clock: u8
+
+pub fn dt_gen_targets_find(rows: Arena[DtGenTargets], press: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.press==press: return i
+	return 0xffffffff
+
+pub fn dt_gen_targets_add(edit rows: Arena[DtGenTargets], value: DtGenTargets, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.clock>1: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_gen_targets_set(edit rows: Arena[DtGenTargets], id: u32, value: DtGenTargets) -> bool:
+	requires id<rows.len
+	if value.clock>1: return false
+	rows[id]=value
+	return true

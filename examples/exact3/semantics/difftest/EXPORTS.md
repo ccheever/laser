@@ -91,3 +91,4 @@ beside each source shows exact call labels and imports.
 | `walk::Walk` | [walk_rows](shared/walk_rows.lsrk) | `DtWalk` | `dt_walk_row_` | add, find, set | Tie a walk to its script, observation list and rendered set. |
 | `property::slots` | [property_rows](shared/property_rows.lsrk) | `DtSlotValue` | `dt_slot_value_` | put, find | Keep one observation per slot name in key order. |
 | `gen::Root` | [generator](shared/generator.lsrk) | `DtGenRoot` | `dt_gen_root_` | add, find, set | Keep each scope distinct when composing state, resource and view declarations. |
+| `gen::Targets` | [generator](shared/generator.lsrk) | `DtGenTargets` | `dt_gen_targets_` | add, find, set | Separate press, input and inert IDs and the timer flag. |
