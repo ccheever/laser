@@ -5,7 +5,7 @@ root = Path.cwd()
 work = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'lo_process'
 laser = os.environ['LASER']
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
-if not __debug__ or mode not in ('check','bench','integration','fault','harvest','joined','generate'):
+if not __debug__ or mode not in ('check','bench','integration','fault','harvest','joined','generate','bypass'):
     raise RuntimeError('Expected enabled assertions and a supported check mode')
 vectors = Path('oracle/vectors.json')
 def module():
@@ -55,15 +55,18 @@ def capture():
     dest = overlay('capture')
     with (dest/'loop/src/process.rs').open('a') as f:
         f.write('\n'+Path('oracle/capture.rs').read_text())
-    cmd = cargo + ['process::lo_process_vectors','--exact']
+    import bypass
+    bypass.witness(dest/'loop/src')
+    cmd = cargo + ['process::lo_process_vectors','process::lo_entry_witness','--exact','--test-threads=1']
     log = run(cmd,dest,CARGO_TARGET_DIR=str(work/'rust-capture'), LO_VECTORS=str(work/'fresh.json'))
-    assert '1 passed' in log
+    cases=re.findall(r'^test (\S+) \.\.\. ok$',log,re.M)
+    assert set(cases)==set(cmd[len(cargo):len(cargo)+2])
     fresh = json.loads((work/'fresh.json').read_text())
     assert len(fresh)>=200
     if mode=='harvest':
         vectors.write_text(''.join(json.dumps(r)+'\n' for r in fresh))
     assert fresh==rows(), 'Rust answers changed'
-    return dict(command=' '.join(cmd),vectors=len(fresh))
+    return dict(command=' '.join(cmd),vectors=len(fresh),cases=cases)
 
 def rows():
     return [json.loads(line) for line in vectors.read_text().splitlines()]
@@ -196,10 +199,16 @@ def generated():
     build.write_text(build.read_text().replace('fn main() {','fn main() {\n'
         '    println!("cargo:rustc-link-search=native={}",std::env::var("CARGO_MANIFEST_DIR").unwrap());\n'
         '    println!("cargo:rustc-link-lib=static=process");'))
-    files={'lease':'holder'}
+    files={'lease':'holder','process':'process'}
     for module,kind in files.items():
+        extra=Path('oracle/'+kind+'_cases.rs').read_text()
+        if kind=='process':
+            rust=(src/'process.rs').read_text()
+            begin=rust.index('let named = |item:')
+            end=rust.index('.ok_or_else(|| refusal(',begin)
+            extra=extra.replace('// PINNED_NAMED',rust[begin:end].rstrip()+';')
         with (src/(module+'.rs')).open('a') as f:
-            f.write('\n'+Path('oracle/'+kind+'_cases.rs').read_text())
+            f.write('\n'+extra)
     cmd=cargo+['lo_generated_', '--test-threads=1']
     env={'LO_'+kind.upper():str(d/(kind+'.json')) for kind in files.values()}
     output=run(cmd,dest,CARGO_TARGET_DIR=str(work/'generated-target'),
@@ -210,7 +219,33 @@ def generated():
         for key,value in counts[kind].items():
             if key=='first_difference' and value: print(value,flush=True)
         print(kind,counts[kind],flush=True)
-    return dict(command=' '.join(cmd),tests=len(re.findall(r'^test .+ \.\.\. ok$',output,re.M)),results=counts)
+    holder=counts['holder']
+    process=counts['process']
+    assert holder['accepted']+holder['refused']>=1_000_000
+    assert process['checks'] and min(process['checks'].values())>=1_000_000
+    ok=not holder['message_differences'] and not process['mismatches']
+    return dict(passed=ok,command=' '.join(cmd),tests=len(re.findall(r'^test .+ \.\.\. ok$',output,re.M)),results=counts)
+
+def negative_controls():
+    import adapter,bypass
+    dest=overlay('negative')
+    adapter.install(dest,d)
+    src=dest/'loop/src'
+    labels=bypass.inject(src)
+    bypass.witness(src)
+    command=cargo[:-1]+['--no-run','--message-format=json']
+    targets=run(command,dest,CARGO_TARGET_DIR=str(work/'rust-adapter'))
+    binary=next(row['executable'] for row in map(json.loads,(line for line in targets.splitlines()
+        if line.startswith('{'))) if row.get('executable') and row['target']['name']=='exact_loop')
+    trial=[binary,'process::lo_entry_witness','--exact','--nocapture']
+    assert '1 passed' in run(trial,dest,LO_SKIP_ENTRY='')
+    for label in labels:
+        result=run(trial,dest,True,LO_SKIP_ENTRY=label)
+        if 'SKIPPED '+label not in result or '1 failed' not in result:
+            print(result[-1200:])
+            raise RuntimeError('inconclusive bypass '+label)
+        print('refused bypass',label,flush=True)
+    return dict(command=' '.join(command),witness=' '.join(trial[1:]),refused=labels)
 
 def integration():
     import adapter
@@ -226,7 +261,7 @@ def integration():
         p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,env=env)
         (work/(kind+'.log')).write_text(p.stdout)
         names=dict(re.findall(r'^test (\S+) \.\.\. (ok|FAILED)$',p.stdout,re.M))
-        if len(names)!=13:
+        if not names or any(not any(f in n for n in names) for f in filters[:-1]):
             print(p.stdout[-3500:])
             raise RuntimeError(kind+' missing tests')
         logs[kind]=dict(cases=names,passed=sum(v=='ok' for v in names.values()),exit=p.returncode,
@@ -236,6 +271,7 @@ def integration():
             output=p.stdout[p.stdout.index('failures:'):]
             print(output[:1400],flush=True)
             logs[kind]['output']=re.sub(r'\(\d{5,}\)', '(thread)',output[:1400])
+    assert logs['stock']['cases'].keys()==logs['adapter']['cases'].keys()
     meta=['cargo','metadata','--offline','--locked','--no-deps','--format-version','1']
     packages=next(json.loads(line)['packages'] for line in run(meta,tree).splitlines() if line.startswith('{'))
     dependents=[pkg['name'] for pkg in packages
@@ -276,9 +312,13 @@ def main():
     shutil.copy('vendor/base/text.lsrk',d)
     if mode!='fault':
         shutil.copy('../types.lsrk',d)
+    if mode=='bypass':
+        build()
+        return negative_controls()
     if mode=='generate':
         build()
-        return generated()
+        if not generated()['passed']: raise SystemExit(1)
+        return
     if mode=='joined': return joined_probe()
     if mode=='integration':
         build()
@@ -318,11 +358,13 @@ def main():
     result=run(['node','oracle/wasm.js',d/'process.wasm',vectors])
     evidence['wasm']=dict(command='node oracle/wasm.js process.wasm oracle/vectors.json',comparisons=int(result))
     replay=exercise(source)
-    faults=[('b"RUSTFLAGS"','b"RUSTFLAGx"'),('exceeded"): return 2','exceeded"): return 1'),('i>0 and left>0','i>0 and left>1'),('r[1]>=s[22]','r[1]>s[22]'),('s[28]=r[5]/1000','s[28]=r[5]/2000'),('src: b"\\xef\\xbf\\xbd"','src: b"\\xef\\xbf\\xbc"')]
+    faults=[('b"RUSTFLAGS"','b"RUSTFLAGx"'),('exceeded"): return 2','exceeded"): return 1'),('i>0 and left>0','i>0 and left>1'),('r[1]>=s[22]','r[1]>s[22]'),('s[28]=r[5]/1000','s[28]=r[5]/2000'),('at: as_u32(n), src: b"\\xef\\xbf\\xbd"','at: as_u32(n), src: b"\\xef\\xbf\\xbc"')]
     faults.extend([('pid>2147483647','pid>=2147483647'),('r[1]<s[20]','r[1]<=s[20]')])
     faults.extend([('tag: b"seen", start: pos','tag: b"Seen", start: pos')])
     faults.extend([('b"exact-watch-"','b"exact-watcH-"'),('b"sh\\x00-c\\x00"','b"sh\\x00-e\\x00"'),
                    ('b"channel"','b"chenNEl"'),('if phase==121: s[24]=2','if phase==121: s[24]=1')])
+    faults.extend([('code: 45+i','code: 46+i'),('return 0x8000000000000000|','return 0|'),
+                   ('s[6]=start+r[5]','s[6]=start+r[5]+1')])
     for old,new in faults:
         print('mutating',old,flush=True)
         assert source.count(old)==1
@@ -333,9 +375,13 @@ def main():
     exercise(source,True,fixture.replace(*fault))
     evidence['rung2']=dict(replay=replay,refused=faults+[fault])
     save()
+    evidence['generated']=generated()
+    save()
+    evidence['bypass']=negative_controls()
+    save()
     evidence['rung3']=integration()
     evidence['rung3']['matched_stock']=evidence['rung3']['tests']['stock']['failed']==evidence['rung3']['tests']['adapter']['failed']
-    evidence['passed']=all(x['exit']==0 for x in evidence['rung3']['tests'].values())
+    evidence['passed']=evidence['generated']['passed'] and all(x['exit']==0 for x in evidence['rung3']['tests'].values())
     print('Replay',replay,'mutations',len(faults)+1,flush=True)
     if not evidence['passed']:
         raise SystemExit(1)
