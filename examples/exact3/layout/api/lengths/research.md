@@ -24,3 +24,14 @@ Rust powi multiplication sequence, so K uses exponentiation by squaring.
 The first attempt at unsigned conversion failed all 234 arithmetic Wasm
 vectors. After switching to the signed conversion, all 276 rows passed
 three arms and Wasm. The stock host configuration is the reference here.
+
+## Builder and geometry
+
+Prefix storage follows calculation.rs. K reduces dimensions from the right
+and walks left to right with bounded explicit frames in place of recursive
+closures. A comparison is folded only when no basis is read. No general
+Arena is needed on Wasm. Edge resolution always uses the same four typed
+calls, leaving the equal-pixel shortcut to a later performance study.
+K returns a diagnostic for a missing ID at a raw resolver boundary where
+the Rust getter has an indexing precondition. Paragraphs check it earlier.
+The first joined builds passed on both targets. Differential evidence pending.
