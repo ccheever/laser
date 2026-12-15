@@ -22,6 +22,9 @@ def stage(tree, work, here):
         +item(a,'pub(crate) fn param_lines(')+item(a,'pub(crate) fn unknown_params(')
         +(here/'parameter.rs').read_text()
         +item(a,'fn holds(')+item(a,'fn control_rows(')+item(a,'fn word(')
+        +(here/'adapter/input.rs').read_text()
+        +item((path/'theme.rs').read_text(),'pub(crate) fn leaves<').replace('leaves(', 'reference_leaves(').replace('fn leaves<','fn reference_leaves<')
+        +(here/'visits.rs').read_text()
         +item(a,'fn reads(')+item(a,'fn holds_children(')+item(lib,'fn knob(')
         +"const UNKNOWN: char = '\\0';\n"
         +item(lib,'fn written(')+item(lib,'fn glues(')+item(lib,'fn part_glues(')

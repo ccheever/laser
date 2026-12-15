@@ -31,7 +31,7 @@ def literal(data):
 
 def replay(raw):
     tests = ''.join((here/file).read_text() for file in
-                    ['replay.lsrk','read_test.lsrk','provider_test.lsrk','written_test.lsrk','parameter_test.lsrk','ir_test.lsrk','policy_test.lsrk','location_test.lsrk','declarations_test.lsrk','literal_test.lsrk','rounds_test.lsrk'])
+                    ['replay.lsrk','read_test.lsrk','provider_test.lsrk','written_test.lsrk','parameter_test.lsrk','ir_test.lsrk','policy_test.lsrk','location_test.lsrk','declarations_test.lsrk','literal_test.lsrk','rounds_test.lsrk','visits_test.lsrk'])
     bodies=[]
     for index,line in enumerate(raw.splitlines()):
         kind,*xs = line.split('\t')
@@ -85,6 +85,9 @@ def replay(raw):
         elif kind=='provider':
             pkg,edges,providers,want=map(json.loads,xs)
             body=f'cl_anatomy_test_provider(packages: {literal(pkg)},uses: {literal(edges)},provisions: {literal(providers)},want: {want})'
+        elif kind=='visits':
+            data,scope,want=map(json.loads,xs)
+            body=f'cl_anatomy_test_visits(data: {literal(data)},scope: {literal(scope)},want: {literal(want)})'
         elif kind=='reads':
             nodes,scope,inside,want=map(json.loads,xs)
             body=f'cl_anatomy_test_reads(data: {literal(nodes)},scope: {literal(scope)},inside: {str(inside).lower()},want: {literal(want)})'

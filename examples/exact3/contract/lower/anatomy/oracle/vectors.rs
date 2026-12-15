@@ -85,6 +85,7 @@ fn main() {
     policy::declaration_cases();
     literal_cases();
     rounds_cases();
+    visit_cases();
     #[cfg(bench_run)]
     bench(&f);
 }

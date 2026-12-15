@@ -31,4 +31,12 @@ def dependencies(roles=False):
 
 def stage(work,body,roles=True):
     (work/'types.lsrk').write_bytes((root/'types.lsrk').read_bytes())
-    return join.import_records(dependencies(roles)+body)
+    import re
+    modules=re.findall(r'^from "([^"]+)" import .*',body,re.M)
+    for name in set(modules):
+        (work/name).write_bytes((root/'shared'/name).read_bytes())
+    if 'expansion.lsrk' in modules:
+        (work/'table.lsrk').write_bytes((root/'vendor/base/table.lsrk').read_bytes())
+    imports=re.findall(r'^from .+',body,re.M)
+    body=re.sub(r'^from .+','',body,flags=re.M)
+    return '\n'.join(imports)+'\n'+join.import_records(dependencies(roles)+body)

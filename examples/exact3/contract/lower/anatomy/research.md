@@ -210,3 +210,17 @@ separate earlier 40-trial record. The first expanded replay passed
 239/239 and the driver still emitted "test count mismatch". Importing
 the kernel schema brought in test_sc_rows and test_sc_unicode. The
 driver now requires both and includes them in the Wasm exports.
+
+## Library value occurrences
+
+Three library sites formerly delegated leaf choice to Rust. The K
+consumer now imports the occurrence and expansion services as siblings
+and passes reverse visit IDs to design's cl_theme_leaves. Each call
+owns fresh arenas. The adapter lends syntax operands and maps back the
+selected indices. Nine new Rust vectors compare source identity even
+for equal spans, repeated substitutions and shadowing. A short output
+signals a fresh traversal. The isolated comparison passed. The earlier
+1,636-vector run passed 239 tests per engine including Wasm, then
+stopped at ValueError: visits because I edited the mutation table during
+that run. Its compiled suite lacked the new visitor. It supplies no
+mutation evidence for this change.
