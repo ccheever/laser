@@ -38,6 +38,7 @@ its group's native conversion and bypass proof before promotion.
 | memory.rs | transfer::Bucket | arena_ops.lsrk | GmBeltBucket with gm_bucket_append, gm_bucket_get and gm_bucket_exchange |
 | memory.rs | transfer::Chunk | arena_ops.lsrk | GmUploadChunk with gm_chunk_append, gm_chunk_get and gm_chunk_exchange |
 | ffi/timestamps.rs | PassContext.sample | arena_ops.lsrk | GmSample with gm_sample_append, gm_sample_get and gm_sample_exchange |
+| memory.rs | transfer::Belt | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use the complete request size as number and the bucket row as value. |
 
 Keep memory.rs on the live directory only. gm_object_read in
 gm_objects.lsrk checks the token before lending an object projection.
@@ -74,6 +75,9 @@ request and subsequent request and overwrites the final answer separately.
 | resources.rs | resources::ComputeState | arena_ops.lsrk | GmComputeState with gm_compute_state_append, gm_compute_state_get and gm_compute_state_exchange |
 | resources.rs | resources::PipelineBatch | arena_ops.lsrk | GmPipelineWork with gm_pipeline_work_append, gm_pipeline_work_get and gm_pipeline_work_exchange |
 | resources.rs | archive::PipelineKey | arena_ops.lsrk | GmPipelineKey with gm_pipeline_key_append, gm_pipeline_key_get and gm_pipeline_key_exchange and GmTargetKey with gm_target_key_append, gm_target_key_get and gm_target_key_exchange |
+| resources.rs | Libraries | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use gm_library_key in gm_keys.lsrk to concatenate all 64 bytes. |
+| resources.rs | validate::BindingSizes | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use gm_order_pair on group and binding and store the entire size. |
+| resources.rs | archive::Collection | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Build the full seal and descriptor span with gm_collection_key in gm_keys.lsrk. |
 
 In resources.rs import gm_object_resolve from gm_objects.lsrk to replace
 staged.get().unwrap_or_else(live). Use gm_object_write and
@@ -98,6 +102,8 @@ that directory. Pipeline objects and native command issuance remain.
 | validate.rs | resources::GroupEntries | arena_ops.lsrk | GmGroupEntries with gm_group_append, gm_group_get and gm_group_exchange |
 | validate.rs | resources::Pipeline | arena_ops.lsrk | GmPipeline with gm_pipeline_append, gm_pipeline_get and gm_pipeline_exchange |
 | validate.rs | resources::ComputeState | arena_ops.lsrk | GmComputeState with gm_compute_state_append, gm_compute_state_get and gm_compute_state_exchange |
+| validate.rs | Libraries | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use gm_library_key in gm_keys.lsrk to concatenate all 64 bytes. |
+| validate.rs | validate::BindingSizes | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use gm_order_pair on group and binding and store the entire size. |
 
 Validate.rs must pass the live loan to gm_object_read in gm_objects.lsrk
 and check both kind and index. The full device view remains in NEEDS.md.
@@ -120,6 +126,8 @@ does this. The typed validation view is still requested in NEEDS.md.
 | render.rs | resources::Pipeline | arena_ops.lsrk | GmPipeline with gm_pipeline_append, gm_pipeline_get and gm_pipeline_exchange |
 | compute.rs | resources::ComputeState | arena_ops.lsrk | GmComputeState with gm_compute_state_append, gm_compute_state_get and gm_compute_state_exchange |
 | render.rs, compute.rs | PassContext.sample | arena_ops.lsrk | GmSample with gm_sample_append, gm_sample_get and gm_sample_exchange |
+| compute.rs | Libraries | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use gm_library_key in gm_keys.lsrk to concatenate all 64 bytes. |
+| compute.rs | validate::BindingSizes | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use gm_order_pair on group and binding and store the entire size. |
 
 Render.rs and compute.rs now obtain the staged or live slot from
 gm_object_resolve in gm_objects.lsrk. The projected view and pipeline
@@ -154,6 +162,9 @@ encoder boundary. Bind-group payloads still need a separate owner.
 | transfer.rs | render::PassContext | arena_ops.lsrk | GmPassContext with gm_pass_context_append, gm_pass_context_get and gm_pass_context_exchange |
 | transfer.rs | transfer::Bucket | arena_ops.lsrk | GmBeltBucket with gm_bucket_append, gm_bucket_get and gm_bucket_exchange |
 | transfer.rs | transfer::Chunk | arena_ops.lsrk | GmUploadChunk with gm_chunk_append, gm_chunk_get and gm_chunk_exchange |
+| transfer.rs | transfer::Belt | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use the complete request size as number and the bucket row as value. |
+| transfer.rs | MetalDevice.discarded | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use gm_order_pair on texture and mip. Presence is the set membership bit. |
+| transfer.rs | transfer::TextureWrites | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use texture index as number and command ordinal as value. |
 
 Use gm_object_resolve in gm_objects.lsrk for transfer.rs texture, buffer
 and snapshot reads, including staged uploads.
@@ -192,6 +203,11 @@ gm_layers.lsrk. It still borrows a surface for drawable acquisition.
 | lib.rs | validate::Checks | arena_ops.lsrk | GmChecks with gm_checks_append, gm_checks_get and gm_checks_exchange |
 | lib.rs | host::DeviceThread | arena_ops.lsrk | GmDeviceThread with gm_device_thread_append, gm_device_thread_get and gm_device_thread_exchange |
 | lib.rs | MetalDevice.retired | arena_ops.lsrk | GmRetired with gm_retired_append, gm_retired_get and gm_retired_exchange |
+| lib.rs | Libraries | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use gm_library_key in gm_keys.lsrk to concatenate all 64 bytes. |
+| lib.rs | validate::BindingSizes | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use gm_order_pair on group and binding and store the entire size. |
+| lib.rs | transfer::Belt | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use the complete request size as number and the bucket row as value. |
+| lib.rs | MetalDevice.discarded | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use gm_order_pair on texture and mip. Presence is the set membership bit. |
+| lib.rs | archive::Collection | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Build the full seal and descriptor span with gm_collection_key in gm_keys.lsrk. |
 
 Use gm_object_write in gm_objects.lsrk before publishing a live payload
 in lib.rs. Release the old retain after taking the old row.
@@ -281,6 +297,8 @@ retained buffer in the returned slot. The encoder lifetime remains native.
 | archive.rs | resources::PreparedPipeline | arena_ops.lsrk | GmPrepared with gm_prepared_append, gm_prepared_get and gm_prepared_exchange |
 | archive.rs | archive::PipelineKey | arena_ops.lsrk | GmPipelineKey with gm_pipeline_key_append, gm_pipeline_key_get and gm_pipeline_key_exchange and GmTargetKey with gm_target_key_append, gm_target_key_get and gm_target_key_exchange |
 | archive.rs | archive::Origin | arena_ops.lsrk | GmArchiveOrigin with gm_origin_append, gm_origin_get and gm_origin_exchange |
+| archive.rs | Libraries | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use gm_library_key in gm_keys.lsrk to concatenate all 64 bytes. |
+| archive.rs | archive::Collection | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Build the full seal and descriptor span with gm_collection_key in gm_keys.lsrk. |
 
 Archive.rs still owns its ordered seal and pipeline descriptor collection.
 It must distinguish the complete digest and target payload from the

@@ -595,3 +595,28 @@ combined run passed 120 shared tests on each native arm and wasm32,
 record definitions and their schema digest did not change. These are
 published K interfaces. No directory can infer source completion merely
 from a successful storage test.
+
+## Ordered numeric and byte keys
+
+The six additional map consumers share gm_order.lsrk. Full numeric
+prefixes and bytewise keys determine order. A hit returns both the
+previous value and its position. An erase shrinks the live prefix while
+preserving reusable capacity. The Rust BTreeMap oracle checks the entire
+prefix after each of 208 edits, including differences at byte 64 and
+present values of zero. A borrowed key must remain valid for the lifetime
+of the map.
+
+The first sweep accepted three redundant edit precondition changes and
+two changes in reuse and allocation handling. The final implementation
+validates the common search loan at the lookup and checks its own capacity
+at edit. A one-slot budget covers replacement, refusal and reuse after
+removal. The repeat refused all 107 changes. The first key sweep accepted
+22 size changes. Exact-sized and one-byte-short destination loans and
+an asymmetric mixture of blend targets refused all 120 on the repeat.
+The map interfaces are published. Conversion of the existing BTreeMaps
+and BTreeSet remains per consumer.
+
+The ordered-map combined check passed 31 ABI modules, 136 shared tests
+on each native arm and wasm32, 247 Metal and 60 painter tests with all
+73 bypasses rejected. The exact-size extension also passed a focused
+replay before inclusion in the subsequent combined check.

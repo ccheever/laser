@@ -69,8 +69,10 @@
       "gm_accounting",
       "gm_counts",
       "gm_directory",
+      "gm_keys",
       "gm_layers",
       "gm_objects",
+      "gm_order",
       "gm_owners",
       "gm_surface",
       "ticks",
@@ -96,9 +98,9 @@
       "gm_queue",
       "gm_executor"
     ],
-    "exports": 157,
-    "approved": 520,
-    "residual": 430,
+    "exports": 160,
+    "approved": 555,
+    "residual": 466,
     "schema": {
       "records": 50,
       "fields": 261,
@@ -111,23 +113,24 @@
       ]
     },
     "wasm32": {
-      "approved": 520,
-      "residual": 430,
-      "size": 41794,
+      "approved": 555,
+      "residual": 466,
+      "size": 43208,
       "joined": true,
       "thread_products": 17
     },
     "shared": {
+      "ordered_operations": 208,
       "map_operations": 1152,
       "layer_operations": 384,
       "memory_snapshots": 40,
-      "passed": 120,
+      "passed": 136,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm32": 120
+      "wasm32": 136
     },
     "tests": 1,
     "arms": [
@@ -618,6 +621,14 @@
     },
     {
       "command": "$GM_WORK/graph/layers",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -O shared/order.rs -o $GM_WORK/graph/order",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/graph/order",
       "exit": 0
     },
     {

@@ -105,3 +105,23 @@ assert.equal(guards.length, 2 * tests.filter(name => name.startsWith('laser_test
 for (const name of guards) {
   assert.equal(api[name](p + 152), 4, name)
 }
+if (api.laser_gm_order_guard) {
+  for (const edit of [0, 1]) for (let i = 0; i < 4; i++) {
+    assert.equal(api.laser_gm_order_guard(i, edit, p + 152), 4)
+  }
+  word(0, p + 96)
+  word(4, 8)
+  const a = p + 16
+  const b = p + 48
+  for (const offset of [24, 56]) {
+    word(24, 0)
+    word(28, 8)
+    word(56, 0)
+    word(60, 8)
+    for (const [start, count] of [[9, 0], [0, 9], [7, 2]]) {
+      word(offset, start)
+      word(offset + 4, count)
+      fails(() => api.laser_gm_order_compare(p, a, b, p + 152))
+    }
+  }
+}

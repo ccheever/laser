@@ -14,7 +14,7 @@ pacing::Slot	storage	gpu/metal/src/pacing.rs,gpu/metal/src/frame_executor.rs,gpu
 transfer::PresentSnapshotReadback	payload	gpu/metal/src/transfer.rs,gpu/metal/src/lib.rs,gpu/metal/src/surface.rs	3128	published
 surface::SnapshotSink	object	gpu/metal/src/surface.rs,gpu/metal/src/transfer.rs,gpu/metal/src/frame_executor.rs	3105	published
 ffi::CommandBufferFailure classifier	callback	gpu/metal/src/ffi.rs,gpu/metal/src/lib.rs,gpu/metal/src/frame_executor.rs	3072	open
-Libraries	map	gpu/metal/src/lib.rs,gpu/metal/src/validate.rs,gpu/metal/src/resources.rs,gpu/metal/src/compute.rs,gpu/metal/src/archive.rs	3057	open
+Libraries	map	gpu/metal/src/lib.rs,gpu/metal/src/validate.rs,gpu/metal/src/resources.rs,gpu/metal/src/compute.rs,gpu/metal/src/archive.rs	3057	published
 ffi::FailedEncoding	payload	gpu/metal/src/ffi.rs,gpu/metal/src/lib.rs,gpu/metal/src/transfer.rs	3007	adopted
 resources::StagedResources	storage	gpu/metal/src/resources.rs,gpu/metal/src/lib.rs,gpu/metal/src/transfer.rs	2954	published
 ffi::PresentedHandler	callback	gpu/metal/src/ffi/present.rs,gpu/metal/src/surface.rs,gpu/metal/src/pacing.rs,gpu/metal/src/transfer.rs	2914	open
@@ -23,16 +23,16 @@ surface::ExecutorSlot	storage	gpu/metal/src/surface.rs,gpu/metal/src/frame_execu
 indirect::IndirectClamp	storage	gpu/metal/src/indirect.rs,gpu/metal/src/lib.rs,gpu/metal/src/memory.rs,gpu/metal/src/transfer.rs	2647	published
 ffi::Claim	object	gpu/metal/src/ffi.rs,gpu/metal/src/surface.rs,gpu/metal/src/pacing.rs,gpu/metal/src/ffi/link.rs	2638	published
 surface::NextDrawable	payload	gpu/metal/src/surface.rs,gpu/metal/src/transfer.rs,gpu/metal/src/pacing.rs	2591	published
-validate::BindingSizes	map	gpu/metal/src/validate.rs,gpu/metal/src/resources.rs,gpu/metal/src/compute.rs,gpu/metal/src/lib.rs	2500	open
+validate::BindingSizes	map	gpu/metal/src/validate.rs,gpu/metal/src/resources.rs,gpu/metal/src/compute.rs,gpu/metal/src/lib.rs	2500	published
 ffi::LinkControl	object	gpu/metal/src/ffi/link.rs,gpu/metal/src/pacing.rs,gpu/metal/src/frame_executor.rs	2484	published
 InFlight	storage	gpu/metal/src/lib.rs,gpu/metal/src/transfer.rs,gpu/metal/src/memory.rs	2455	published
-transfer::Belt	map	gpu/metal/src/transfer.rs,gpu/metal/src/lib.rs,gpu/metal/src/memory.rs	2455	open
+transfer::Belt	map	gpu/metal/src/transfer.rs,gpu/metal/src/lib.rs,gpu/metal/src/memory.rs	2455	published
 transfer::PendingReadback	payload	gpu/metal/src/transfer.rs,gpu/metal/src/lib.rs,gpu/metal/src/memory.rs	2455	published
 FrameScan	storage	gpu/metal/src/lib.rs,gpu/metal/src/transfer.rs	2384	published
-MetalDevice.discarded	map	gpu/metal/src/lib.rs,gpu/metal/src/transfer.rs	2384	open
+MetalDevice.discarded	map	gpu/metal/src/lib.rs,gpu/metal/src/transfer.rs	2384	published
 MetalFrameRecord	payload	gpu/metal/src/lib.rs,gpu/metal/src/transfer.rs	2384	published
 archive::Archive	object	gpu/metal/src/archive.rs,gpu/metal/src/resources.rs,gpu/metal/src/lib.rs	2363	published
-archive::Collection	map	gpu/metal/src/archive.rs,gpu/metal/src/resources.rs,gpu/metal/src/lib.rs	2363	open
+archive::Collection	map	gpu/metal/src/archive.rs,gpu/metal/src/resources.rs,gpu/metal/src/lib.rs	2363	published
 archive::Entry	payload	gpu/metal/src/archive.rs,gpu/metal/src/resources.rs,gpu/metal/src/lib.rs	2363	published
 ffi::CompletedHandler	callback	gpu/metal/src/ffi/present.rs,gpu/metal/src/surface.rs,gpu/metal/src/transfer.rs	2215	open
 host::HostLayer	payload	gpu/metal/src/host.rs,gpu/metal/src/frame_executor.rs,gpu/metal/src/surface.rs	2131	published
@@ -66,7 +66,7 @@ transfer::Chunk	payload	gpu/metal/src/transfer.rs,gpu/metal/src/memory.rs	1219	p
 frame_executor::MetalFrameExecutor	object	gpu/metal/src/frame_executor.rs	1213	published
 ffi::PipelineResult delivery	callback	gpu/metal/src/ffi.rs,gpu/metal/src/resources.rs	1193	open
 resources::PipelineBatch	storage	gpu/metal/src/resources.rs,gpu/metal/src/ffi.rs	1193	published
-transfer::TextureWrites	map	gpu/metal/src/transfer.rs	1148	open
+transfer::TextureWrites	map	gpu/metal/src/transfer.rs	1148	published
 archive::PipelineKey	payload	gpu/metal/src/archive.rs,gpu/metal/src/resources.rs	1127	published
 window::WindowSize	object	gpu/metal/src/window.rs,gpu/metal/src/surface.rs	1068	published
 surface::configure rollback	callback	gpu/metal/src/surface.rs	744	open

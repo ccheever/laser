@@ -197,3 +197,28 @@ and verifies both contract failures in wasm32.
 | window::Session | GmSession in shared.lsrk | gm_session_append | gm_session_get | gm_session_exchange |
 | archive::Origin | GmArchiveOrigin in rows.lsrk | gm_origin_append | gm_origin_get | gm_origin_exchange |
 | archive::PipelineKey | GmTargetKey in rows.lsrk | gm_target_key_append | gm_target_key_get | gm_target_key_exchange |
+
+## Ordered maps
+
+[gm_order.lsrk](shared/gm_order.lsrk) stores sorted GmOrderedRow values
+in an arena. Start GmOrder.live at zero. Set limit to the maximum number
+of rows the owner can retain. The high-water length is reused after
+removal. GmPrevious returns the matching or insertion slot, a presence
+bit and the old u64 value. All u64 payloads, including zero and MAX, are
+valid. Positions expire on edit. Keep byte spans immutable and in bounds.
+
+| Operation | Use |
+|---|---|
+| gm_order_pair | Pack two ordered u32 fields into a u64, major first. |
+| gm_order_compare | Compare the number then all bytes, with a shorter equal prefix first. |
+| gm_order_find | Search the live prefix and return presence and insertion point. |
+| gm_order_edit | Insert, replace or erase. A missing removal, quota refusal or allocation failure leaves live contents unchanged. |
+| gm_library_key | In [gm_keys.lsrk](shared/gm_keys.lsrk), concatenate the 32-byte shader and 32-byte layout digest. |
+| gm_collection_key | In the same module, encode the seal, shader entry strings, option tags, sample count, depth and all targets. Each blend contains both triples. A short destination publishes no key. |
+
+Binding sizes use the group and binding pair. The discard set uses
+texture and mip. A belt uses requested bytes. Texture writes use the
+texture index. Those numeric maps pass an empty byte span. The library
+and collection use number zero and the full encoded key as their span.
+Collection order follows Rust's tuple, UTF-8 string, Option and vector
+order. Embedded zeroes are data. The prefix markers delimit strings.

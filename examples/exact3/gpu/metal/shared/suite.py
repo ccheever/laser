@@ -59,6 +59,19 @@ def generate(work, focus=''):
     for p in [*Path('shared').glob('gm_*.lsrk'), Path('shared.lsrk'),Path('shared/arena_ops.lsrk'),Path('shared/rows.lsrk'),Path('native/native_encoding.lsrk'),Path('resources/gm_resources.lsrk'),Path('surfaces/gm_surfaces.lsrk'),Path('reports/memory.lsrk')]:
         shutil.copyfile(p,work/p.name)
     parts=[]
+    if focus in ('','keys'):
+        parts.append(Path('shared/key_tests.lsrk').read_text())
+        # Independent canonical encodings. Cover all Option combinations and
+        # include the low bytes of every blend component and both targets.
+        for flags in range(8):
+            f,d,t=[bool(flags&bit) for bit in (1,2,4)]
+            raw=b'0123456789abcdef'*2+bytes([1,97,1,0,1,122,0])
+            raw+=bytes([1,1,194,1,162,0]) if f else bytes([0])
+            raw+=struct.pack('>QB',0x0102030405060708,d)
+            if d: raw+=struct.pack('>Q',0x8000000012345678)
+            if t: raw+=struct.pack('>QQB',141,9,0)*2+struct.pack('>QQB6Q',2**64-1,9,1,1,2,3,4,5,6)
+            args=', '.join([k+': '+str(v).lower() for k,v in zip(('fragment','depth','extra'),(f,d,t))]+['expected: '+pack(raw)])
+            parts.append(f'pub fn test_shared_archive_key_{flags}() -> bool:\n\tfacets fuel\n\tvar buf: FixedArray[u8,{len(raw)}]=fixed_new()\n\tvar short: FixedArray[u8,{len(raw)-1}]=fixed_new()\n\treturn gm_key_case({args},edit data: buf.as_mut_slice(),edit short: short.as_mut_slice())')
     if focus in ('','arena_ops','rows'):
         import importlib.util
         spec=importlib.util.spec_from_file_location('metal_arenas','shared/arenas.py')
@@ -88,6 +101,19 @@ def generate(work, focus=''):
     if focus in ('','surface'):
         parts.append(Path('shared/surface_tests.lsrk').read_text())
     counts={}
+    if focus in ('','order'):
+        parts.append(Path('shared/order_tests.lsrk').read_text())
+        traces=Path('shared/order.tsv').read_text().strip().split('\n\n')
+        keys=pack(b''.join(bytes(63)+bytes([255-id*13]) for id in range(16)))
+        for i,trace in enumerate(traces):
+            data=bytearray()
+            for line in trace.splitlines():
+                v=list(map(int,line.split()))
+                data.extend(struct.pack('<IIQIIIQ',*v[:7]))
+                for j in range(7,len(v),2):
+                    data.extend(struct.pack('<IQ',*v[j:j+2]))
+            parts.append(f'pub fn test_shared_order_{i}() -> bool:\n\tfacets fuel\n\treturn gm_order_replay(events: {pack(data)},keys: {keys})')
+        counts['ordered_operations']=sum(len(t.splitlines()) for t in traces)
     if focus in ('','directory'):
         parts.append(Path('shared/directory_tests.lsrk').read_text())
         traces=Path('shared/map.tsv').read_text().strip().split('\n\n')
@@ -128,6 +154,11 @@ def harvest(work,run,record=False):
     layers=Path('shared/layers.tsv')
     if record: layers.write_text(layer_data)
     assert layers.read_text()==layer_data, 'Metal layer observations changed'
+    run(['rustc','--edition=2024','-O','shared/order.rs','-o',work/'order'],'order-build.log')
+    order_data=run([work/'order'],'order-reference.log').strip()+'\n'
+    order=Path('shared/order.tsv')
+    if record: order.write_text(order_data)
+    assert order.read_text()==order_data, 'Metal ordered map observations changed'
     stock=Path(os.environ['RUST_TREE'],'gpu/metal/src/resources.rs').read_text()
     prefix=stock[stock.index('use std::collections::HashMap;'):stock.index('pub(super) struct Resources')]
     reference='type Object=u32;\n'+prefix.replace('pub(super) ','')+Path('shared/reference.rs').read_text()
