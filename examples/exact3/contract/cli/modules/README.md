@@ -17,14 +17,73 @@ ten crate-visible items are listed below. The table defines the interface.
 | shape_schema::schema | cli_shape_schema | Schema builder owns the active shape path, JSON and error text. |
 | shape_schema::rewrite | cli_shape_rewrite | Expansion owns rewritten option values and ordered errors. |
 
-Use the [group plan](../PLAN.md) for loans and status codes. The graph
-retains the input file and scopes throughout the pass. K uses zero-based
-IDs and UTF-8 bytes. The caller provides disjoint initialized storage,
-consumes only a published root and then releases all loans. On capacity
-failure retry from the original input. Ordinary diagnostics preserve the
-order in which the pass encounters them. A trap discards the attempt.
+## Calling the pass
 
-Run `./check.sh` with the port environment and RUST_TREE pointing to
-the pinned Rust tree. Use `./check.sh bench` for paired raw samples.
-The test groups keep the original Rust assertions. Oracle and adapter
-scaffolding currently have 58 and 50 Rust lines respectively.
+Use [the CLI plan](../PLAN.md) and its single declaration of
+`CliStoreRow`. The two exports `cli_desugar` and `cli_bind` take a
+pair of file and scope list IDs as their root. `cli_module_query`
+provides these additional operations.
+
+| Op | Input | Result |
+|---|---|---|
+| 2 | component | outer attribute name IDs in order, including duplicates |
+| 3 | type expression | written type text |
+| 4 | module | generated shapes |
+| 5 | pair of name and shape list | JSON text or refusal text |
+
+The caller pins a typed syntax projection for the call. Use the syntax
+declaration order, zero-based row IDs, absent ID `0xffffffff`, UTF-8 byte
+strings, and initialized disjoint output loans. The adapter shows the
+fields read from the file, declarations, scopes and expressions. Fields
+outside this projection remain with the caller. It preserves original
+expression and span identities. The importer checks arities, byte ranges,
+UTF-8, edge ranges and selected scalar domains. It relies on the syntax
+owner for correctly typed child IDs and finite syntax trees. Named shape
+cycles are legal inputs to the schema walk.
+
+K reserves eight header words, grows payloads from the front and a
+five-word private directory from the back of the cell loan. IDs survive
+list growth. K exports the four-word directory and the edges separately.
+Read only reachable rows. Temporary JSON and obsolete list storage die
+with the attempt. The caller releases all loans after copying results.
+
+The four reply words are status, result ID, imported rows and remaining
+rows. Status 0 returns the rewritten file or query result. Status 1
+publishes ordered errors or the schema refusal. As in Rust, the original
+file ID in the output also exposes edits made before ordinary errors.
+Status 2 needs more storage. Retry with fresh loans from the original
+input. Status 3 rejects a malformed projection. Neither publishes a root.
+Discard the attempt on a trap, with charge unknown. This synchronous
+pass has no pending IO or cancellation state.
+
+## Building and checking
+
+Run from this directory with the [port environment](../../../PORTING.md)
+and `RUST_TREE` set to the Exact3 pin. The full check uses Cargo offline
+and locked, Python 3, Node, kmutate and the pinned Laser and Lean tools.
+
+* `./check.sh k` builds the release static library with Lean and runs
+  the committed vectors under native optimization, ASan/UBSan and Pilot.
+  It can run without the Rust tree.
+* `./check.sh` also rebuilds the Rust oracle, requires byte-identical
+  vectors, runs native fixtures, adapter bypass probes, Wasm, generated
+  JSON cases and mutations, then compares the stock and adapted suites.
+  It writes [evidence.json](evidence.json) and exits unsuccessfully if
+  either suite fails. Logs remain in `$CARGO_TARGET_DIR/cli-modules`.
+* `./check.sh harvest` emits the reference to `harvest.log` there for
+  inspection. `./check.sh bench` writes [paired samples](baseline.txt).
+
+[Join order](sources.txt) places helpers before the API. The join selects
+referenced declarations from the shared CLI schema and vendored K files,
+normalizes indentation and drops dependency export annotations. No Rust
+source participates in this join. The [adapter](oracle/adapter) replaces
+the three modules in a scratch copy. It translates rows and restores
+opaque syntax. The original inline schema assertion needs a test-only
+conversion from K's finished JSON to a Rust value. The Rust compiler
+still parses, formats and checks types.
+
+The group implementation has 1,680 K lines. Scaffolding excluded from
+coverage includes 1,433 oracle lines (Rust, K, Python and JavaScript)
+and 775 adapter lines (754 Rust and 21 Python), counted with `wc -l`
+without vectors, generated bindings, the shell entry point or shared
+lead helpers. See the [study](research.md) and [report](REPORT.md).

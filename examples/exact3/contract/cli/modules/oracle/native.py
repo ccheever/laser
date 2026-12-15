@@ -39,3 +39,15 @@ def generated(w,oracle,laser,run):
     (w/'generate.args').write_text((w/'rust.args').read_text().replace('harvest','generate')+'-L\nnative=.\n-l\nstatic=roundtrip\n')
     run(2,'compile_generated',['rustc','@generate.args'])
     return run(2,'generated',['./generate']).strip()
+
+def bypass(w,oracle,run):
+    source=(oracle/'adapter/output.rs').read_text()
+    assert run(2,'probe',['./native','probe']).strip()=='adapter calls ok'
+    for name in ['cli_desugar','cli_bind','cli_module_query']:
+        mutated,n=re.subn('cli_k::'+name+r'\([^)]*?\)', 'Ok(0u32)',source,count=1)
+        assert n==1
+        (w/'output.rs').write_text(mutated)
+        run(2,'build_skip_'+name,['rustc','@native.args'])
+        run(2,'skip_'+name,['./native','probe'],bypass=True)
+    (w/'output.rs').write_text(source)
+    run(2,'restore',['rustc','@native.args'])

@@ -18,6 +18,7 @@ def summary(output):
 
 def integrate(w,oracle,target,evidence,clean):
     parent=oracle.parents[1]/'oracle/adapter'
+    assert (parent/'integrate.py').is_file()
     fixtures=target.parent/'module-fixtures'
     fixtures.mkdir(exist_ok=True,parents=True)
     env=dict(os.environ,CLI_WORK=str(w),CARGO_TARGET_DIR=str(w/'tree/target'),TMPDIR=str(fixtures))

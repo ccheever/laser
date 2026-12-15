@@ -1,0 +1,9 @@
+written option-list-enum 10000 calls per arm, output bytes 39, K output backing bytes 2176, Rust final String capacity 76
+sample rust_ns k_ns
+0 14861257 26486195
+1 7957404 26580016
+2 7554630 26308850
+3 13408246 26596131
+4 16952385 53597920
+5 17339456 47750744
+6 14199273 53322777

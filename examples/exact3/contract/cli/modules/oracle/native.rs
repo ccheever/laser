@@ -100,6 +100,27 @@ fn main() {
     match std::env::args().nth(1).as_deref() {
         Some("bench") => bench(),
         Some("cycles") => cycles::run(),
+        Some("probe") => adapter_probe(),
         _ => panic!(),
     }
+}
+
+fn adapter_probe() {
+    let file = contract_syntax::parse("component Root\n  view\n    text \"example\"\n").unwrap();
+    for op in [0, 1] {
+        let mut d = Doc::default();
+        let id = d.input(&file, &[]);
+        let (r, x, s) = d.run(op, id);
+        assert_eq!(s, 0);
+        let mut after = file.clone();
+        r.write_file(x, &mut after);
+        assert_eq!(file, after);
+    }
+    let ty = T::Named("word".into(), Span::default());
+    let mut d = Doc::default();
+    let t = d.ty(&ty);
+    let (r, x, s) = d.run(3, t);
+    assert_eq!(s, 0);
+    assert_eq!(r.string(x), modules::written(&ty));
+    println!("adapter calls ok");
 }

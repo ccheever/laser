@@ -79,3 +79,50 @@ pub fn test_cli_modules_malformed() -> bool:
 	rows[1]=2
 	edges[0]=1
 	return cli_m_import(edit d:, edit b:, bytes: b"", edges: edges.as_slice(), rows: rows.as_slice(), cells: cells.as_slice())==3
+
+pub fn test_cli_modules_arities() -> bool:
+	facets fuel
+	// Syntax sum payload widths taken from the frozen syntax schema.
+	let types=b"\x02\x03\x02\x02\x02\x03\x02\x01"
+	let stmts=b"\x03\x03\x03\x04\x02\x02\x02\x04\x04\x04\x07"
+	let nodes=b"\x06\x04\x01\x05\x07\x05\x05\x01\x01\x04\x03\x05\x02"
+	let exprs=b"\x02\x02\x02\x02\x01\x02\x02\x02\x03\x03\x03\x03\x03\x04\x04\x05\x04\x04\x04\x01\x03\x03\x04\x03"
+	for tag in 0..<26:
+		for n in 0..<9:
+			if cli_m_arity(CliStoreRow(kind: 38, tag:, first: 0, count: n))!=(tag<types.len and n==as_u32(types[tag])): return false
+			if cli_m_arity(CliStoreRow(kind: 51, tag:, first: 0, count: n))!=(tag<stmts.len and n==as_u32(stmts[tag])): return false
+			if cli_m_arity(CliStoreRow(kind: 54, tag:, first: 0, count: n))!=(tag<nodes.len and n==as_u32(nodes[tag])): return false
+			if cli_m_arity(CliStoreRow(kind: 58, tag:, first: 0, count: n))!=(tag<exprs.len and n==as_u32(exprs[tag])): return false
+	return true
+
+pub fn test_cli_modules_publish() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,12]=fixed_new()
+	var cells: FixedArray[u64,31]=fixed_new()
+	var edges: FixedArray[u32,1]=fixed_new()
+	var words: FixedArray[u64,59]=fixed_new()
+	var directory: FixedArray[u32,16]=fixed_new()
+	var buf: FixedArray[u8,1]=fixed_new()
+	var links: FixedArray[u32,1]=fixed_new()
+	var result_words: FixedArray[u32,4]=fixed_new()
+	rows[1]=2
+	rows[4]=20
+	rows[7]=29
+	rows[9]=3
+	rows[10]=29
+	rows[11]=2
+	cells[29]=1
+	let d=words.as_mut_slice()
+	let b=buf.as_mut_slice()
+	let reply=result_words.as_mut_slice()
+	let link=links.as_mut_slice()
+	let dir=directory.as_mut_slice()
+	let src=rows.as_slice()
+	let raw=cells.as_slice()
+	let ids=edges.as_slice()
+	let short=cli_desugar(root: 2, bytes: b"", edges: ids, rows: src, cells: raw, edit b:, edit links: link, edit directory: dir, edit d: d.take_mut(58), edit reply:)
+	if short!=2 or reply[1]!=CLI_M_NONE or reply[2]!=3 or reply[3]!=0: return false
+	let ok=cli_desugar(root: 2, bytes: b"", edges: ids, rows: src, cells: raw, edit b:, edit links: link, edit directory: dir, edit d:, edit reply:)
+	if ok!=0 or reply[0]!=0 or reply[1]!=1 or dir[7]!=29: return false
+	let bind=cli_bind(root: 2, bytes: b"", edges: ids, rows: src, cells: raw, edit b:, edit links: link, edit directory: dir, edit d:, edit reply:)
+	return bind==2 and reply[1]==CLI_M_NONE

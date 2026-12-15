@@ -1,3 +1,45 @@
+// Fixed arities of the borrowed syntax projection. Tags without a
+// payload use their ordinal directly in the parent cell.
+fn cli_m_arity(r: CliStoreRow) -> bool:
+	let k=r.kind
+	let t=r.tag
+	let n=r.count
+	if k==0: return t==0 or t==2 or t==3 or (t==4 and n==1)
+	if k==38:
+		if t==1 or t==5: return n==3
+		if t==7: return n==1
+		return t<7 and n==2
+	if k==51:
+		if t<3: return n==3
+		if t==3 or (t>=7 and t<=9): return n==4
+		if t==10: return n==7
+		return t<7 and n==2
+	if k==54:
+		if t==0: return n==6
+		if t==1 or t==9: return n==4
+		if t==2 or t==7 or t==8: return n==1
+		if t==4: return n==7
+		if t==10: return n==3
+		if t==12: return n==2
+		return t<12 and n==5
+	if k==58:
+		if t==4 or t==19: return n==1
+		if t<8: return n==2
+		if t==15: return n==5
+		if t==13 or t==14 or t==16 or t==17 or t==18 or t==22: return n==4
+		return t<24 and n==3
+	if k==59: return t<=1 and n==1
+	if t!=0: return false
+	if k==2 or k==49: return n==5
+	if k==20: return n==29
+	if k==39 or k==139: return n==21
+	if k==42: return n==12
+	if k==46: return n==6
+	if k==55: return n==4
+	if k==154: return n==11
+	if k==33 or k==37 or k==45 or k==48 or k==82 or k==83 or k==140: return n==3
+	return false
+
 // The input is a pinned syntax projection. Preserve row IDs on import.
 // The directory and unused payload are private until a root is returned.
 fn cli_m_import(edit d: Slice[u64], edit b: Slice[u8], bytes: Slice[u8], edges, rows: Slice[u32], cells: Slice[u64]) -> u32:
@@ -18,6 +60,8 @@ fn cli_m_import(edit d: Slice[u64], edit b: Slice[u8], bytes: Slice[u8], edges, 
 		let t=rows[4*i+1]
 		let p=rows[4*i+2]
 		let n=rows[4*i+3]
+		let r=CliStoreRow(kind: k, tag: t, first: p, count: n)
+		if not cli_m_arity(r): return 3
 		if k==0 and t==0:
 			if p>bytes.len or n>bytes.len-p: return 3
 			let tail=bytes.tail(p)
@@ -33,6 +77,12 @@ fn cli_m_import(edit d: Slice[u64], edit b: Slice[u8], bytes: Slice[u8], edges, 
 				d[start+j]=as_u64(edges[p+j])
 		else:
 			if p>cells.len or n>cells.len-p: return 3
+			if k==139 and cells[p+4]>2: return 3
+			if k==38 and t==1 and cells[p+1]>1: return 3
+			if k==38 and t==5 and (cells[p+1]==0 or cells[p+1]>4294967295): return 3
+			if k==55 and cells[p+3]>1: return 3
+			if k==58 and t==3 and cells[p]>1: return 3
+			if k==58 and t==12 and cells[p]>1: return 3
 			let id=cli_m_row(edit d:, kind: k, tag: t, n:)
 			if id==CLI_M_NONE: return 2
 			let start=cli_m_at(d:, id:)
@@ -94,12 +144,18 @@ fn cli_m_run(op, root: u32, bytes: Slice[u8], edges, rows: Slice[u32], cells: Sl
 		result_id=file
 		if op==0: cli_m_expand(edit d:, edit b:, file:, scopes:)
 		else: cli_m_bind_events(edit d:, edit b:, file:, scopes:)
-	else if op==2: result_id=cli_outer_event_names(edit d:, component: root)
-	else if op==3: result_id=cli_module_written(edit d:, edit b:, ty: root)
+	else if op==2:
+		if cli_m_kind(d:, id: root)!=39: return 3
+		result_id=cli_outer_event_names(edit d:, component: root)
+	else if op==3:
+		if cli_m_kind(d:, id: root)!=38: return 3
+		result_id=cli_module_written(edit d:, edit b:, ty: root)
 	else if op==4:
+		if cli_m_kind(d:, id: root)!=139: return 3
 		result_id=cli_m_list(edit d:)
 		cli_module_records(edit d:, edit b:, m: root, shapes: result_id)
 	else if op==5:
+		if cli_m_kind(d:, id: root)!=0 or cli_m_tag(d:, id: root)!=3 or cli_m_len(d:, id: root)!=2: return 3
 		var why: u32=CLI_M_NONE
 		let obj=cli_shape_schema(edit d:, edit b:, name: cli_m_get(d:, id: root, i: 0), shapes: cli_m_get(d:, id: root, i: 1), edit why:)
 		if why==CLI_M_NONE: result_id=cli_m_encode(edit d:, edit b:, root: obj)
