@@ -248,3 +248,59 @@ tables, including three orders of removal on the 65,536-page test.
 This pass checks the handles, iteration order, lazy insertion and live
 counts. Retirement is still a reset in this initial replay. The full
 directory is excluded from the PageKey and NodeMarks rung 3 claim.
+
+K now uses one interleaved index loan, a segregated free list for blocks
+of 1 through 256 slots, and a ring of at most 64 dense chunks. A Patricia
+tree over the two key halves handles out-of-order pages and demoted chunks.
+Before insertion K checks capacity for a descriptor, branch, possible
+directory block and payload. The caller grows the requested loan and retries
+without a partly visible insertion. An empty table may borrow zero words.
+The generic interface recycles u32 tokens, and K decides when to shrink the
+index. Index metadata in the private Rust assertions comes from a read-only
+projection of K's ring and live radix entries. The K sparse capacity counts
+the actual allocated pairs of descriptor and branch words in chunks of 256.
+
+With a drop type the queue calls K once per slot, holes included. A plain
+value type advances one page per step. The adapter submits the two directory
+lengths as ranges to the real Rust queue. Directory chunks share backing with
+the payload and may stay physically allocated until the end of release.
+A retained table can keep the pool and token allocation at its high water
+mark. These are different memory lifetimes from Rust. K controls token order
+and the callback requests. The typed Option<V> backing, destructor invocation
+and queue remain with the host. Instrumentation and the adapter preserve the
+original module tests, including private capacity assertions.
+
+The expanded Rust oracle records both release queue lengths and a rolling
+digest of actual destructor callbacks per step. A duplicate release mutant
+caused OverflowTrap when it decremented the live count a second time. Check
+that exact trap and separately reject a payload change by digest. An initial
+capacity mutant survived because the test supplied two words for one token.
+The first successful grant now supplies exactly one word.
+
+The direct native and Wasm runs on 1,753,581 operations and 1,631 owners
+passed with and without forced checks. The C emitted for the forced native
+library also passed full replay under ASan/UBSan. A 530-operation Pilot
+limit initially reached 104,102 operations. Increasing it to 1,536 and
+compressing runs of identical pop answers by repetition count brought that
+to 526,622. All 130 batches passed. Of these tables 1,596 run in full and
+35 only to a prefix in Pilot. Do not equate this with complete rung 2
+coverage of the directory. All page and mark vectors matched byte for byte
+when regenerated through the Rust adapter. In the first integration run all
+112 crate checks and all 67 flex checks passed.
+
+## Shared collection provider
+
+Use table.lsrk from base snapshot 002 unchanged. The shared build and
+core include it once. It supplies u64 and byte-key probing, insertion,
+replacement and deletion with u32 values. The crate's public hashbrown
+reexports have a wider generic contract, including keys with caller-defined
+equality, borrowing, iteration, entry construction and explicit hashers.
+Mere inclusion of the provider gives no credit for those behaviors.
+
+oracle/storage/maps.rs calls the original public reexports. It encodes
+16,916 operations on 68 pairs of maps and sets. A separate mask gives
+unequal keys identical hashes. The sequence covers empty probes, entries,
+replacement, value updates, deletion, reuse, set duplicates and membership.
+Iteration compares a commutative checksum because these hashbrown tables
+do not promise a particular key order. The first two runs matched. This
+additional corpus has no coverage credit on its own.
