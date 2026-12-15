@@ -263,6 +263,8 @@ fn pc_boundary_checks() -> bool:
 	var ids: FixedArray[u32, 1]=fixed_new()
 	ids[0]=91
 	let bytes=b"\x00\x01\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00"
+	var tiny: FixedArray[u8, 12]=fixed_new()
+	if pc_save(fresh: false, edited: ids.as_slice(), targeted: ids.as_slice().take(0), edit dst: tiny.as_mut_slice())!=0xffffffff: return false
 	let none=pc_read_saved(src: bytes, edit ids: ids.as_mut_slice().take_mut(0))
 	if none.code!=5: return false
 	let short_read=pc_read_saved(src: bytes.take(10), edit ids: ids.as_mut_slice())
