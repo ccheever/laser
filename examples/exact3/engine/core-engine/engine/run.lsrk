@@ -66,3 +66,32 @@ fn ce_sync(idle, opened: bool, question: u32, std, development, inspected: bool)
 		return 9
 	if question==4 and std and development: return 10
 	return 11
+
+// Continue a synchronous question after a single typed lookup. An
+// absent target answers Find with None. A mounted target with no
+// number refuses. A missing source table is empty for Sources and
+// refuses Site. Each failed site lookup ends the request immediately.
+@export_abi
+fn ce_sync_lookup(previous: u32, found: bool) -> u32:
+	if previous==3:
+		if found: return 12
+		return 14
+	if previous==7:
+		if found: return 19
+		return 5
+	if previous==8 or previous==17:
+		if found: return 18
+		return 11
+	if previous==12:
+		if found: return 13
+		return 11
+	if previous==9:
+		if found: return 15
+		return 11
+	if previous==15:
+		if found: return 16
+		return 11
+	if previous==16:
+		if found: return 17
+		return 11
+	return 0

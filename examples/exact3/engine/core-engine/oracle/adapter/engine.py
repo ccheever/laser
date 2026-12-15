@@ -118,7 +118,8 @@ def install(package):
     src = splice(src, '    fn post(&mut self, event: Event)', '    #[cfg(not(exact_core_no_std))]\n    fn post_worker(',
                  Path('oracle/adapter/post.rs').read_text())
     src = splice(src, '    fn run(&mut self) -> Verdict {', '    fn deliver(&mut self,',
-                 Path('oracle/adapter/run.rs').read_text() + '\n')
+                 Path('oracle/adapter/run.rs').read_text() + '\n' +
+                 Path('oracle/adapter/sync.rs').read_text() + '\n')
     src = splice(src, '    fn take_revision(&mut self)', '    fn open(&mut self,',
                  Path('oracle/adapter/revision.rs').read_text() + '\n')
     src = splice(src, '    pub fn open_kept_for_account(', '    /// The refusal of the last resize',

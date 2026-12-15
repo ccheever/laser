@@ -598,3 +598,16 @@ A synthetic pin change and a substituted checksum input both produced
 the expected RuntimeError. The actual pin and binary passed. npm run
 check passed 22 checks, issue formatting and 1,731 references in 271
 LLP documents, with zero unchecked.
+
+## Lifecycle and sync on the new pin
+
+The joined 109-input build with lifecycle requests at 05df1bf53
+passed the disposable ce_capture example. Its 551 rows match the
+stock output byte for byte. The example uses all seven bridges.
+The wider check continues separately.
+
+The sync probe subsequently matched 2,560 observations. The isolated
+engine verified and built with 252 approvals and 196 residual checks
+per target. Both focused tests passed on three arms and Wasm and all
+seven targeted lookup changes failed. This probe uses loan stand-ins.
+See engine/oracle/query-comparison.json.

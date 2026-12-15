@@ -237,3 +237,21 @@ publisher sees an event. Zero signals an invalid request or loan.
 The adapter translates the action to the appropriate typed result.
 A failed drain stops before invoking the requested direct call. A
 refused recorded resize has no arrival.
+
+## Synchronous lookups
+
+Run ce_sync until the engine is idle. Supply one lookup result at a
+time to ce_sync_lookup. The adapter keeps the current node, declaration
+and source loans until the request ends. Only follow the next K action.
+
+| Starting request | Found | Absent |
+| --- | --- | --- |
+| 3 target by test ID | 12 number | 14 empty node |
+| 12 mounted number | 13 node | 11 refuse |
+| 7 source table | 19 read sources | 5 empty list |
+| 9 mounted slot | 15 site | 11 refuse |
+| 15 site | 16 check development table | 11 refuse |
+| 16 development table | 17 declaration | 11 refuse |
+| 8 development site or 17 declaration | 18 site answer | 11 refuse |
+
+See [query.rs](oracle/query.rs) for the synchronous reader probe.

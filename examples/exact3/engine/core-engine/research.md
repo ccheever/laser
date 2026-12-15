@@ -1093,3 +1093,23 @@ The K tests use the same event count trace for all five direct
 operations. ce_lifecycle_request selects each result before Rust
 materializes the typed value. The adapter holds the borrowed clock,
 reply or viewport only for this invocation.
+
+## Synchronous question effects
+
+The stock method returns an empty node for a missing test ID. A
+mounted slot with no external number instead returns AppRefused.
+Missing metadata produces an empty Sources list, but a Site request
+must resolve its number, site, table and declaration in that order.
+A development inspector can supply the answer without those reads.
+
+The probe extracts the original sync method from lib.rs and compares
+it with the bridge over the generated library. Each path gets 128
+combinations of session, inspector, table, lookup results and pending
+work for each of five questions. The four builds cover default,
+development, development with a product, and development without std
+through the corresponding cfgs on the method. These are isolated
+methods with instrumented typed loans, not four complete Cargo builds.
+The reader stamps each lookup in order. The probe checks the borrowed
+arguments, refusal, answer tags and payload identities. All 2,560
+traces matched. The independent K replay refused seven targeted
+changes. See engine/oracle/query-comparison.json.
