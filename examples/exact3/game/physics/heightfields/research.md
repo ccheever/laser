@@ -8,12 +8,16 @@ The initial replay reported 31/33 because the harness matched “origin” in th
 
 ## Recorded checks
 
-The compiled K passed 38 three-arm tests and the suite refused 30 seeded mutations. Lean approved 57 sites and left 60 residual. The reference and adapter each passed the same 13 tests including exact-game-lantern-isle. The runner compares names as well as counts and invalidates restored library timestamps to exclude cached harvest tests.
+The archived source at `93248e5dd` passed 40 three-arm tests both with the committed vectors alone and after a byte comparison with a fresh Rust harvest. The replay caught 30 targeted mutations. Lean approved 57 sites and left 60 residual. The original and adapted builds passed the same 13 Rust tests including exact-game-lantern-isle. The driver compares test names as well as counts and refreshes the library timestamp after restoring the workspace to prevent reuse of a harvest binary.
 
 The full grid has 66,049 samples and 131,072 triangles. Node runs the actual Wasm builder and recognizer. Short axis and visit loans, malformed stride and insufficient triangle storage also run under all three replay engines.
 
-Across seven alternating release pairs, Rust took a median 24,679,708 ns and K through the adapter took 25,316,667 ns. Median peak RSS was 2,621,440 bytes for Rust and 2,523,136 bytes for K. The paired digests matched. See bench.json for individual measurements.
+Across seven alternating release pairs, Rust took a median 28,721,584 ns and K through the adapter took 28,846,584 ns. Median peak RSS was 2,637,824 bytes for Rust and 2,523,136 bytes for K. Every paired digest matched. See bench.json for individual measurements.
 
 ## Compiler update 2 and mutation audit
 
 A one-cell-wide grid exposes an incorrect minimum stride. Repeating Z on the third row exposes a non-strict monotonicity check that an inconsistent row alone cannot catch. The new probe checks both conditions. The repeated sweep refused all 40 faults.
+
+The wide count check keeps 4,294,967,300 distinct from 4 samples. The replay also exercises mixed invalid inputs, exact and adjacent extent values, subnormal spacing and axis collapse on each side of the limit.
+
+The full run used rustc 1.100.1 (20ddd0171 2026-11-25) and compiler `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe` on macOS arm64. Linux x86-64 remains unverified. The standalone run omitted both Rust tree variables and the Rust revision. Its K and vector hashes in oracle/k-only.json match the full check in evidence.json.
