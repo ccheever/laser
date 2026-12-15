@@ -8,7 +8,7 @@ Shipping and all unported behavior stay in Rust.
 
 ## Landed group coverage
 
-At aa1a78cb3 all 12 groups report coverage. Each writer records only
+At f871cbfb9 all 12 groups report coverage. Each writer records only
 its own paths. The joined build checks the assignments, rejects duplicate
 claims and reports all 61 paths in combined.reported_coverage. The
 inventory counts the final empty segment in each file. Some group ledgers
@@ -16,17 +16,17 @@ use newline counts. The report uses the inventory totals throughout.
 
 | Highest rung | Complete | Partial | Replayed | Untouched |
 |---|---:|---:|---:|---:|
-| 3 | 40 | 5 | 9 | 0 |
-| 2 | 0 | 3 | 2 | 0 |
+| 3 | 36 | 8 | 9 | 0 |
+| 2 | 0 | 4 | 2 | 0 |
 | 1 | 0 | 0 | 0 | 0 |
 | 0 | 0 | 2 | 0 | 0 |
 
-These are the individual writers' claims. Core, [tree](tree/coverage.csv),
-[jobs](jobs/coverage.csv) and
-[txn](txn/coverage.csv) retain partial rows. [Lengths](lengths/coverage.csv),
-[text](text/coverage.csv), [lists](lists/coverage.csv),
-[graph](graph/coverage.csv), [scene](scene/coverage.csv), [views](views/coverage.csv),
-[leaf](leaf/coverage.csv) and [observe](observe/coverage.csv) report
+These are the individual writers' claims. Core, [lists](lists/coverage.csv),
+[tree](tree/coverage.csv), [observe](observe/coverage.csv),
+[jobs](jobs/coverage.csv) and [txn](txn/coverage.csv) retain partial
+rows. [Lengths](lengths/coverage.csv), [text](text/coverage.csv),
+[graph](graph/coverage.csv), [scene](scene/coverage.csv),
+[views](views/coverage.csv) and [leaf](leaf/coverage.csv) report
 complete sources and any assigned tests as replayed. See LEAD-NOTES.md
 for integration failures. The checked-in evidence names the exact production snapshot and
 records which suites ran. A group claim does not imply a passing

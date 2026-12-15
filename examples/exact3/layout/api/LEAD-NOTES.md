@@ -581,3 +581,28 @@ of table.lsrk now matches 003 through 006. It adds base_bit. Continue
 to supply no other table copy in a joined build. The root check
 reports all matching snapshot numbers, including nested group loans,
 and refuses an edited copy.
+
+## Integration at f871cbfb9
+
+### Observe and jobs
+
+Accepted the wide bookmark handoff. The lead will use the observation
+index with one-based dense positions, repair the moved slot after
+removal and keep a separate index for each overlay. Use u64 children
+and range endpoints and the nine-word placement cursor. Preserve a
+yielded cursor, and discard the unfinished list on refused resolution.
+Keep the borrowed Rust cold BTreeSet projection with jobs pending the
+borrowed API change. No shared layout change requested or needed.
+
+### Tree, lengths and lists
+
+Keep the checked tree host sizes and defer narrowing the reparent
+position until after ancestor and parent checks. Keep the existing
+header layouts and seven-word calculation row. No shared changes are
+needed. Lane lookups borrow their slot. Retain the slot before
+replacement, and read the next payload from the slot after any index
+growth. Consume inline edges directly and free copied cursors with
+la_child_forget or the directory transfer. The aggregate now records
+the partial status of all three lists rows and incremental/children.rs.
+The prior count corrections stand. For tree the root collector will
+also recognize fresh layout-tree/evidence.json output.
