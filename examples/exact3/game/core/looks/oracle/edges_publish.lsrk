@@ -139,6 +139,14 @@ pub fn test_gc_looks_projection_storage() -> bool:
 	other=v
 	other.declaration=gc_publication_named(name: bytes, shape: 1)
 	if gc_publish_equal(blob: b"AB", a: v, b: other): return false
+	// The packed descriptor carries the birth in word three, unlike the
+	// adapter's compact loan. A missing withdrawal must not touch either.
+	let put=gc_looks_projection_step(edit names: words.as_mut_slice(), edit text: text.as_mut_slice(), edit data: data.as_mut_slice(), compact: false, name: b"A", last: b"", live: 0, serial: 9, stated: true)
+	if put.status!=0 or put.action!=1 or data[3]!=9 or data[0]!=0: return false
+	let absent=gc_looks_projection_step(edit names: words.as_mut_slice(), edit text: text.as_mut_slice(), edit data: data.as_mut_slice(), compact: false, name: b"B", last: b"A", live: 1, serial: 10, stated: false)
+	if absent.status!=0 or absent.action!=0 or words[0]!=1 or data[3]!=9: return false
+	let update=gc_looks_projection_step(edit names: words.as_mut_slice(), edit text: text.as_mut_slice(), edit data: data.as_mut_slice(), compact: false, name: b"A", last: b"A", live: 1, serial: 11, stated: true)
+	if update.status!=0 or update.action!=2 or update.born!=9: return false
 	if not gc_looks_write_publish(edit data: data.as_mut_slice(), at: 0, v: other): return false
 	var p=GcLooksProjection(live: 1, logged: 2, serial: 1)
 	if gc_looks_projection_begin(edit p:, edit log: log.as_mut_slice(), serial: 2): return false
