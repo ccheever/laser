@@ -335,3 +335,10 @@ Import SesSpan from `types.lsrk` and ses_errors_add and
 ses_errors_read from `shared/fault_errors.lsrk`. Retain each rendered
 message once. Read by zero-based index. Negative values -1 and -2
 signal short output and absent or invalid input respectively.
+
+## Carrier ask counts
+
+Import SesAskCount(value) from `shared/ask_count.lsrk`. Use
+ses_asks_new, ses_asks_observe and ses_asks_read under the table lock.
+Count only a live unsaved call that bypassed fault delivery with a
+carrier present.

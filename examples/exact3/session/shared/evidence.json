@@ -3,6 +3,7 @@
   "inputs": {
     "abandoned.lsrk": "c36f78a4881a1b5de6293fcd9c56939caf77b039a48a02a0c5bbfe2faf14c06c",
     "app_startup.lsrk": "4496bf5b462b34eb85d187593cb1440cb1af33b6504f413b7b0afcb042434333",
+    "ask_count.lsrk": "e626735b2e84bf019d19e3edd6d093ef9eef8de2d7d5a44473bf05c77059ea56",
     "borrows.lsrk": "e84f9d5851d92cbcf8703bf3ced3ebaaaa0636d70607549059114c681e7430d3",
     "calls.lsrk": "e16e7ed34689d9c28c2a96bdeab6d02884fdf1e8992743c82b376bb3c4d94283",
     "candidate.lsrk": "eb2e54e99f158c8696f63b6739aa9ba302ca72686d01143b88bef40973ed722a",
@@ -99,13 +100,13 @@
     "ses_probe_rank",
     "ses_probe_index_contract"
   ],
-  "passed": 37,
+  "passed": 38,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "consumer": "67d1cbc330a0b1db75fda7992f4fe8ca82c485c2b98c0268ddf02f383f954645",
+  "consumer": "5b0aa92ee6ee4fd3a991b727a967a9c9ee6e93bee7eca70e5c0bec1e3ba1bb39",
   "native64": {
     "approved": 130,
     "residual": 26
@@ -114,5 +115,5 @@
     "approved": 130,
     "residual": 26
   },
-  "wasm": 37
+  "wasm": 38
 }

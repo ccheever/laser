@@ -606,3 +606,10 @@ For Table.errors in test_faults.rs use SesSpan, ses_errors_add and
 ses_errors_read from types.lsrk and shared/fault_errors.lsrk. Append
 the output from ses_fault_error before releasing the rule. The driver
 drains these errors after unmet rules and before the final refusal.
+
+## checks
+
+For Table.carrier_asks in test_faults.rs use SesAskCount, ses_asks_new,
+ses_asks_observe and ses_asks_read from shared/ask_count.lsrk.
+Pass the actual carrier presence on the live fallback path from
+lib.rs. Read the total with the final hits and errors.

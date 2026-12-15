@@ -34,7 +34,7 @@ Permit	storage	session/src/paint_requests.rs	355	published
 Table.door	callback	session/src/test_faults.rs	312	published
 Hit	payload	session/src/test_faults.rs	312	published
 Table.errors	storage	session/src/test_faults.rs	312	published
-Table.carrier_asks	storage	session/src/test_faults.rs	312	open
+Table.carrier_asks	storage	session/src/test_faults.rs	312	published
 Body	payload	session/src/request_json.rs	274	open
 Error	payload	session/src/request_json.rs	274	open
 Staged	storage	session/src/edit_stage.rs	133	adopted
