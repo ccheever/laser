@@ -202,3 +202,21 @@ the linked exact-game-core rlib both defined laser_gc_registration_computed
 and laser_gc_registration_supplied. The separate short-row and short-bake
 slices passed on the intact builds. Removing either guard yielded a bounds
 trap in the corresponding test and a failing native result on both builds.
+
+## Compiler 2f0700f0 and the combined build
+
+During the 378c10b8 suite run the machine rolled out 2f0700f0. That run
+passed 887 core tests (19 ignored) and 127 scene tests (2 ignored), matched
+418 vector rows, and correctly stopped at the final compiler-pin comparison.
+The earlier no-content checkpoint was the only one of 55 assigned tests
+without a traced call. The branch now includes the updated compiler and
+Tree's two checked Pose call sites. At 9a723f226 the 140-source production
+join built on native64 and wasm32 with 4870/8962 Lean sites approved on
+each target. The earlier type error is resolved. No changes were made to
+Tree or Pose by the content group. The compiler now supports a checked
+u64 product on Wasm. The earlier bounded limb operations remain valid.
+
+[Observed] The 2f0700f0 benchmark in oracle/baseline-2f0700f0.txt has
+nine matched samples of the same workload. Median Rust time was 24.51 ms
+and median K time was 25.83 ms. The combined process peak RSS was
+10752 KiB. No per-language RSS inference is possible from this harness.

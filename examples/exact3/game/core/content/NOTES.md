@@ -47,3 +47,9 @@ calling the specialized K initializer.
 The aggregate verification at this merge stops at tree/batch.lsrk:114
 with LSR0105. The call site expects u64 and now receives GcPoseCount,
 as already described in LEAD-NOTES.md. No changes were made to Tree.
+
+## Integration at 9a723f226
+
+Tree now checks the overflow bit and reads the count field. The 140-source
+aggregate passed ../check.sh build on both targets with compiler 2f0700f0.
+The previous Tree/Pose build issue is resolved.
