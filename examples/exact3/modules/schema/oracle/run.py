@@ -86,6 +86,10 @@ def replay(i,v):
         prep=f'  var work: FixedArray[u8, {max(16, len(src)*5)}]=fixed_new()\n'
         extra='edit work: work.as_mut_slice(), '
         size=max(size, len(src)*2)
+    if name=='parse_read':
+        size=max(size+512,len(src)*6)
+        prep=f'  var work: FixedArray[u8, {size}]=fixed_new()\n'
+        extra='edit work: work.as_mut_slice(), '
     if name=='export_declaration_json':
         size=max(size,len(src)*2,256)
         prep=f'  var work: FixedArray[u8, {size}]=fixed_new()\n  var tape: FixedArray[u32, {size}]=fixed_new()\n'
@@ -125,6 +129,10 @@ def proof(target):
 
 if not bench:
     (examples/'fixtures.inc').write_text(fixtures())
+    local=(orig/'local.rs').read_text()
+    libsrc=(orig/'lib.rs').read_text()
+    (examples/'private.inc').write_text(local[local.index('struct Interface {'):local.index('/// Map a local export')]+libsrc[libsrc.index('fn is_slug('):])
+    shutil.copyfile(orig/'local/parse.rs',examples/'reference.inc')
     shutil.copyfile('oracle/adapter/wire.rs',examples/'wire.inc')
     shutil.copyfile('oracle/adapter/rows.rs',examples/'rows.inc')
     shutil.copyfile('oracle/vectors.rs',examples/'vectors.rs')

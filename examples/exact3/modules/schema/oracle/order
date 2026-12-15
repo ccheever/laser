@@ -37,3 +37,7 @@ names.lsrk
 manifest.lsrk
 apple.lsrk
 permissions.lsrk
+construct.lsrk
+parse_type.lsrk
+parse.lsrk
+interface.lsrk

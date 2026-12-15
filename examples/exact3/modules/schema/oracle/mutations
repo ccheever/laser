@@ -94,3 +94,10 @@ apple_access	if fallback:	if false:
 apple_access	not ms_scheme_ok(s:, p:) or ms_browser(s:, p:)	not ms_scheme_ok(s:, p:) or false
 android_permissions	if s.read_u32_le(p)==1 or not ms_has_string	if s.read_u32_le(p)==1 and not ms_has_string
 android_permissions	and not ms_permission_exists	and ms_permission_exists
+parse_read	module has no exports	module needs exports
+parse_read	a stream needs positive capacity	a stream needs fixed capacity
+parse_read	expected once, replay-safe or coalesce-latest	expected replay
+parse_read	window_ms	window_size
+parse_read	incorrect module indentation	bad indentation
+parse_read	duplicate export	duplicate symbol
+parse_read	first declared at 1:	first declared at 2:

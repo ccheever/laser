@@ -334,3 +334,18 @@ fn manifest_completion(app:&Path)->Result<String,String> {
     let result=manifest_call(k::ms_protocol_routes,&raw.ms_bytes())?;
     Ok(k::fields(&result).chunks_exact(2).map(|r|(r[0].clone(),r[1].clone())).collect())
 }'''))
+    (src/'local/parse.rs').write_text('''use super::*;
+pub(super) struct Import {pub path:String,pub names:Vec<Imported>}
+pub(super) struct Imported {pub name:String,pub alias:Option<String>}
+type Uses=Vec<(String,Vec<(String,Option<String>)>)>;
+type Defaults=Vec<(String,Vec<(String,String)>)>;
+pub(super) fn read(text:&str,id:&str)->Result<(Interface,Vec<Import>),String>{
+    let bytes=manifest_call(k::ms_parse_read,&(id,text).ms_bytes())?;
+    let (schema,uses,defaults):(ModuleSchema,Uses,Defaults)=serde_json::from_str(&bytes).expect("K module ABI");
+    let defaults=defaults.into_iter().map(|(k,v)|(k,v.into_iter().map(|(p,value)|
+       (p,serde_json::from_str(&value).unwrap())).collect())).collect();
+    let uses=uses.into_iter().map(|(path,names)|Import{path,names:names.into_iter()
+        .map(|(name,alias)|Imported{name,alias}).collect()}).collect();
+    Ok((Interface{schema,defaults,origins:Default::default()},uses))
+}
+''')
