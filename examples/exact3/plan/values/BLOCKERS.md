@@ -26,12 +26,7 @@ gated. The other two diagnostic outputs are recorded below.
 
 ## For the lead
 
-At ff3c572c6 the aggregate coverage table still counts one extra line
-per file and marks shared and value partial. Its groups.py requires
-identical line counts before merging group results. The required wc -l
-counts here are 85, 223, 344 and 1032 for mismatch, page, shared and
-value. Please refresh the lead table from the pin before aggregating
-the four rung 3 rows. This lane owns only values/.
+G1 / R6 — Lead, remove plan/src/{mismatch,page,shared,value}.rs from plan/coverage.csv and its regeneration path. Only plan/values/coverage.csv lists these four rows (85, 223, 344 and 1032 lines). Keep the lead table limited to its own files.
 
 No layout changes requested. The group order file includes unchanged
 numeric support via relative links. Use the lead's base/text once. The
