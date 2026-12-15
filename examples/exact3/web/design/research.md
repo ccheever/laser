@@ -186,3 +186,16 @@ and shadow all produced zero verbatim copies of host-edit-ranges.js.
 Each expects one. The original test stops at text. The extra driver
 also records all three release publications. Never count this driver
 as a passing replacement for the failed test.
+
+[observed] After switching to direct lookup and the K verdict table the
+same 169 outputs matched the first link and stock Rust again. All 11
+enabled tokens unit tests passed on the extended link. One hourly case
+was ignored. This includes the 16-route test of zero candidate script
+storage and the 20 MB asset reuse check. The stock and linked routes
+dependent each passed 85 tests, failed the same six and ignored 21.
+Their captured failure blocks match after path and thread normalization.
+The failures cover resource and script records, split byte deltas, a
+keyboard fixture, the reference server test and the routes line ceiling.
+The no-network sandbox also prevents some web fixtures from opening
+their local listeners. Local files under the test workspace have no
+Git index. Two omitted-publication tests try to list tracked inputs.

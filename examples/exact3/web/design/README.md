@@ -77,7 +77,7 @@ and every original Rust test file stay untouched.
 
 There are 585 lines of production K here, excluding vendor copies.
 The adapter has 347 lines of Rust and 185 of Python. The rest of the
-oracle has 799 lines of Rust, 690 of Python, 200 of K test fixtures,
+oracle has 799 lines of Rust, 691 of Python, 200 of K test fixtures,
 14 of JavaScript and a seven-line shell driver. Sibling scaffolding
 includes edits' 56-line range adapter in the broad build. The extended
 build uses its full 1,067 lines of Rust and Forma's 438 adapter lines.

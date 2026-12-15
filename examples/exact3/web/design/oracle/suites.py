@@ -24,6 +24,7 @@ def scoped():
     adapt(tree,dest)
     os.environ['DESIGN_FORMA']='1'
     result=execute('linked-forma',True,extra=targeted)
+    execute('extended-unit',True,extra=['--lib','tokens::'])
     save('capture-linked',capture('capture-linked',True))
     return result
 
@@ -62,7 +63,7 @@ def control():
 
 def compare():
     result={name:read(name) for name in ['reference','linked','dependent','linked-web',
-            'linked-forma','capture-linked','capture-stock','stock-dependent','bypass']}
+            'linked-forma','extended-unit','capture-linked','capture-stock','stock-dependent','bypass']}
     if result['linked-web']['failed']:
         result['control-web']=read('control-web')
     for a,b in [('linked','reference'),('linked-forma','reference'),('dependent','stock-dependent'),('linked-web','control-web')]:
