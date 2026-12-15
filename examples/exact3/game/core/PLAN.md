@@ -1,6 +1,7 @@
 # exact-game-core parallel port
 
-Use the Exact3 and Laser pins in [PORTING](../../PORTING.md). This is an
+Use the Exact3 reference in [PORTING](../../PORTING.md) and the current
+compiler pin in the coordinator environment. This is an
 experimental design. The file map at the end covers 166 files and 55,081
 lines using the brief's counts (including the terminal empty line).
 [GROUPS.tsv](GROUPS.tsv) assigns each Rust file once, in build order.
@@ -92,6 +93,31 @@ The [interface index](README.md) fixes the corresponding K names.
   replaces those fixtures with actual owners before claiming covered calls.
   A K dependency still pending gets a local port in the consumer's group,
   identified in research.md for consolidation.
+
+## Native imports and portable builds
+
+At dc92ac9b, 17 of 49 shared record layouts passed an import and field
+access probe. Eligible names are GcTick, GcPlayer, GcEntity, GcIdentity,
+GcClock, GcRollKey, GcDraw, GcSpan, GcHandle, GcBlockResult, GcLifetime,
+GcForkBudget, GcRay, GcContentEdit, GcPhase, GcViewId and GcViewReport.
+Keep GcPhase private because its valid range is narrower than its field.
+
+For a native consumer confined to plain records, use
+`python3 "$core/oracle/imports.py" "$work" GcTick GcClock` with the names
+needed. The script projects the unchanged declarations from types.lsrk
+into a single public fields.lsrk in the work directory. Start the sibling
+consumer with `from "fields.lsrk" import GcTick, GcClock`. Omit the
+explicit target for this native graph. No writer maintains a duplicate.
+The chance replay does this with five records. Keep record parameters
+and results within one consumer. List the plain implementation bodies
+without generated imports in the group join manifest.
+
+Nested fields, sums, floats, flags, record calls between files and the
+explicit target switch still require the ordered join. The root
+`./check.sh build` builds the combined production library on both targets
+without the Rust tree. The full check also runs every landed group check,
+the lead's differential replay and adapter. The root evidence distinguishes
+group check exits from coverage claims in individual ledgers.
 
 ## Exchange vocabulary
 
