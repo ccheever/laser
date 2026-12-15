@@ -1,0 +1,20 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/collide/rigid/examples/source_digest.rs,8,example,untouched,0,,interface only
+game/collide/rigid/examples/source_digest_wasm.rs,10,example,untouched,0,,interface only
+game/collide/rigid/src/cells.rs,206,src,untouched,0,,interface only
+game/collide/rigid/src/exact.rs,167,src,untouched,0,,interface only
+game/collide/rigid/src/heights.rs,656,src,untouched,0,,interface only
+game/collide/rigid/src/lib.rs,416,src,untouched,0,,interface only
+game/collide/rigid/src/motion.rs,295,src,untouched,0,,interface only
+game/collide/rigid/src/part.rs,517,src,untouched,0,,interface only
+game/collide/rigid/src/patch.rs,122,src,untouched,0,,interface only
+game/collide/rigid/src/round.rs,51,src,untouched,0,,interface only
+game/collide/rigid/src/tally.rs,40,src,untouched,0,,interface only
+game/collide/rigid/src/tiles.rs,661,src,untouched,0,,interface only
+game/collide/rigid/tests/common/bed.rs,153,test,untouched,0,,interface only
+game/collide/rigid/tests/common/script.rs,284,test,untouched,0,,interface only
+game/collide/rigid/tests/digest.rs,32,test,untouched,0,,interface only
+game/collide/rigid/tests/heights.rs,1091,test,untouched,0,,interface only
+game/collide/rigid/tests/motion.rs,586,test,untouched,0,,interface only
+game/collide/rigid/tests/tile_faces.rs,558,test,untouched,0,,interface only
+game/collide/rigid/tests/tiles.rs,929,test,untouched,0,,interface only
