@@ -350,6 +350,19 @@ The root serializes group checks across runs because groups share
 Cargo's default artifact directory. The lead probes and integrated
 fixture comparison use a separate stock target.
 
+Run `./check.sh seams` to build the complete production graph, verify it
+on native64 and wasm32 and exercise the shared modules as siblings.
+It writes [shared/evidence.json](shared/evidence.json). This mode leaves
+the full result and its integration failures in evidence.json intact.
+Run `python3 -B oracle/seams.py` afterward to compare this evidence with
+the production file hashes, the mutation reports, the public names in
+[EXPORTS.md](EXPORTS.md) and the waiting paths in [SEAMS.tsv](SEAMS.tsv).
+For a changed shared module, run `shared/mutations.sh NAME` and copy
+NAME.tsv from the core-engine/shared-mutations directory under
+CARGO_TARGET_DIR to shared/NAME-mutations.tsv after reviewing survivors.
+[LEAD-NOTES.md](LEAD-NOTES.md) gives the changes by consumer.
+[NEEDS.md](NEEDS.md) lists outstanding owner interfaces.
+
 Use `./check.sh joined` to run the production join and integrated Rust
 checks without repeating each individual group check.
 
