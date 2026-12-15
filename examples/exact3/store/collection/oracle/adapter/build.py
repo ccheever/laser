@@ -154,7 +154,7 @@ path="lib.rs"
         result''')
     path=p/'reclaim.rs'
     original=path.read_text()
-    original=original[:original.index('        let mut strict = plan.complete')]+Path('oracle/adapter/reclaim.inc.rs').read_text()+original[original.index('        Ok(!self.jobs.is_empty())'):]
+    original=original[:original.index('        let progress = (!plan.complete)')]+Path('oracle/adapter/reclaim.inc.rs').read_text()+original[original.index('        Ok(!self.jobs.is_empty())'):]
     original=original.replace('strict: bool,','steps: u8,',1).replace('if strict { 0 } else { self.reclaim_steps + 1 }','steps')
     start=original.index('let (_, version) = split_version(&key)?;')
     path.write_text(original[:start]+'''let mut found=[0];

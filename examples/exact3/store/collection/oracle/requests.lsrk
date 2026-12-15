@@ -169,3 +169,19 @@ pub fn test_col_write_next() -> bool:
 	if col_write_next(mode: 2,edit cursor: c.as_mut_slice(),end: 3,done: false,deleted: true)!=6: return false
 	if col_write_next(mode: 3,edit cursor: c.as_mut_slice(),end: 5,done: true,deleted: true)!=4: return false
 	return col_write_next(mode: 3,edit cursor: c.as_mut_slice(),end: 5,done: true,deleted: false)==5
+
+@export_abi
+pub fn test_col_reclaim_requests() -> bool:
+	var plan: FixedArray[u32,6]=fixed_new()
+	if col_reclaim_batch(plan: plan.as_slice().take(5),built: 0,overflow: false)!=0: return false
+	if col_reclaim_batch(plan: plan.as_slice(),built: 0,overflow: false)!=2: return false
+	plan[0]=1
+	if col_reclaim_batch(plan: plan.as_slice(),built: 0,overflow: false)!=1: return false
+	if col_reclaim_batch(plan: plan.as_slice(),built: 1,overflow: true)!=5: return false
+	plan[3]=1
+	if col_reclaim_batch(plan: plan.as_slice(),built: 1,overflow: false)!=3: return false
+	if col_reclaim_batch(plan: plan.as_slice(),built: 1,overflow: true)!=4: return false
+	if col_reclaim_batch(plan: plan.as_slice(),built: 2,overflow: true)!=5: return false
+	if col_reclaim_drain(fallback: true,reply: 0)!=1: return false
+	if col_reclaim_drain(fallback: true,reply: 2)!=4: return false
+	return col_reclaim_drain(fallback: false,reply: 2)==0
