@@ -18,6 +18,7 @@ def harvest(src,w):
     def body(text,start):
         return span(text,start,'\n'+' '*(len(start)-len(start.lstrip()))+'}')+'\n}\n'
     level(src,w)
+    (w/'supplied.rs').write_text(body(file('origin'),'pub(crate) fn supplied('))
     views=file('views')
     code=body(views,'fn validate_safe_area(')
     code+='impl ViewIndex {\n'+body(views,'    fn remove_dirty(')+body(views,'    fn touch_dirty(')+'}\n'
@@ -109,6 +110,18 @@ def replay(op,args):
 '''
         if double:code+=f'\tsizes[{at}]=3\n'
         return op,code+f'\treturn gs_retained(sizes.as_slice().take({n}))=={size}\n'
+    if op=='content':
+        raw,tag,at,*rows=args
+        def literal(s):return 'b"'+''.join('\\x'+s[i:i+2] for i in range(1,len(s),2))+'"'
+        code=f'\tlet bytes={literal(raw)}\n\tvar r=gs_content_row(bytes:, start: 0, remaining: 0, initial: true)\n'
+        for key,b in zip(rows[::2],rows[1::2]):
+            code+=f'\tif r.tag!=4 or r.key!={key} or r.end-r.first!={len(b)//2} or not bytes.eq_at(r.first, {literal(b)}): return false\n'
+            code+='\tr=gs_content_row(bytes:, start: r.end, remaining: r.left, initial: false)\n'
+        if tag!='0':
+            code+='\tfor i in 0..<2:\n\t\tif r.tag==4: r=gs_content_row(bytes:, start: r.end, remaining: r.left, initial: false)\n'
+            code+=f'\treturn r.tag=={tag} and r.at=={at}\n'
+        else:code+=f'\treturn r.tag==0 and r.end=={at} and r.left==0\n'
+        return op,code
     if op=='check':
         name,v,*args=args
         src='\n'.join(P(f).read_text() for f in P('join').read_text().split() if 'vendor/' not in f)

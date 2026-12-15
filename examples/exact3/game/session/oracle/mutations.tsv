@@ -142,3 +142,5 @@ delivery-serial	next: number+1	next: number
 early-cue	cue and tick>=simulated	cue and tick>simulated
 publication-drop	if at==count-1: return 3	if at!=count-1: return 3
 publication-overwrite	if changed: return 2	if changed: return 0
+content-length	if n>bytes.len-p.first:	if n>=bytes.len-p.first:
+content-code	p.tag=3	p.tag=2

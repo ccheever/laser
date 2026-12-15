@@ -111,12 +111,8 @@ section('views.rs','    fn remove_dirty(', '    fn touch_dirty(','''
 section('views.rs','    if [top, right, bottom, left]', '        Ok(())','''
     if crate::ffi::gs_safe(top,right,bottom,left).unwrap(){
 ''')
-section('origin.rs','    let at = bytes.len().saturating_sub(4);','    let (source, _, _) = supplied', '''
-    let at=bytes.len().saturating_sub(4);
-    let save=crate::ffi::gs_split_blob(bytes).unwrap();
-    if save>u32::MAX as u64{return Err(refused(exact_game_core::LoadError::NotASave));}
-    let save=save as usize;
-''')
+path=src/'origin.rs'
+path.write_text(path.read_text().split('impl Origin {')[0]+Path('oracle/adapter/origin.rs').read_text())
 section('arrive.rs','    let mut set = EncodingSet::RGBA8;', '    set\n}', '''
     let mask=crate::ffi::gs_encodings(caps.0).unwrap();
     let mut set=EncodingSet::EMPTY;

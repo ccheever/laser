@@ -100,3 +100,16 @@ record GsHeld:
 	control: u32
 	sample: u32
 	payload: u64
+
+// A registry entry owns the identity and argument byte handles and the
+// game-specific provider table. Zero marks an absent optional provider.
+record GsOrigin:
+	identity: u32
+	args: u32
+	seed: u64
+	game: u32
+	content: u32
+	producers: u32
+	native_producers: u32
+	typed_args: u32
+	accepts: u32

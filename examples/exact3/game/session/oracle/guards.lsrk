@@ -308,3 +308,25 @@ pub fn test_gs_publication_scan() -> bool:
 	let revised=gs_publication_open(epoch: 2, serial: 4, reset: 5, current: 6, changed: false, snapshot: false)
 	if revised.snapshot!=1 or revised.reset!=6 or revised.epoch!=3 or revised.effect!=0: return false
 	return gs_publication_edit(stated: true, found: true, changed: true, at: 1, count: 1)==5
+
+pub fn test_gs_origin_requests() -> bool:
+	if gs_origin_request(op: 0, completed: 0, supplied: false, bare: false)!=2: return false
+	if gs_origin_request(op: 0, completed: 0, supplied: true, bare: false)!=1: return false
+	if gs_origin_request(op: 0, completed: 1, supplied: true, bare: false)!=2: return false
+	if gs_origin_request(op: 0, completed: 2, supplied: true, bare: false)!=4: return false
+	if gs_origin_request(op: 0, completed: 2, supplied: false, bare: false)!=3: return false
+	if gs_origin_request(op: 1, completed: 0, supplied: true, bare: false)!=5: return false
+	if gs_origin_request(op: 1, completed: 0, supplied: false, bare: false)!=6: return false
+	if gs_origin_request(op: 1, completed: 5, supplied: true, bare: false)!=7: return false
+	if gs_origin_request(op: 2, completed: 0, supplied: false, bare: false)!=10: return false
+	if gs_origin_request(op: 2, completed: 0, supplied: true, bare: false)!=9: return false
+	if gs_origin_request(op: 3, completed: 0, supplied: false, bare: false)!=8: return false
+	if gs_origin_request(op: 3, completed: 8, supplied: false, bare: true)!=10: return false
+	if gs_origin_request(op: 3, completed: 8, supplied: false, bare: false)!=5: return false
+	if gs_origin_request(op: 0, completed: 99, supplied: false, bare: false)!=11: return false
+	if gs_origin_request(op: 1, completed: 99, supplied: false, bare: false)!=11: return false
+	if gs_origin_request(op: 2, completed: 99, supplied: false, bare: false)!=11: return false
+	if gs_origin_request(op: 3, completed: 99, supplied: false, bare: false)!=11: return false
+	if gs_origin_request(op: 4, completed: 99, supplied: false, bare: false)!=11: return false
+	let bad=gs_content_row(bytes: b"X", start: 2, remaining: 1, initial: false)
+	return bad.tag==1 and bad.at==1

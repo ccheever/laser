@@ -13,7 +13,7 @@ game/session/src/hosted/native.rs,235,src,partial,3,advance.lsrk hosted.lsrk,K p
 game/session/src/keys.rs,48,src,complete,1,keys.lsrk,"K owns recording, dispatch, absence, refusal text and panic selection. Renderer owns shader payloads."
 game/session/src/lib.rs,905,src,partial,3,lib.lsrk advance.lsrk hosted.lsrk seed.lsrk,K checks sizes seeds and generation changes and drives steps. Rust owns Sim renderer and panic isolation.
 game/session/src/live.rs,277,src,partial,3,advance.lsrk clock.lsrk,K samples live and split due. Rust handles frame composition and resume.
-game/session/src/origin.rs,156,src,partial,3,origin.lsrk,K splits the content trailer. Core still inspects and loads saves and content.
+game/session/src/origin.rs,156,src,complete,1,origin.lsrk types.lsrk,"K owns the argument table, trailer, game operation and content dispatch. Host lends game callbacks, typed core codec and Sim handles."
 game/session/src/publications.rs,370,src,complete,1,publications.lsrk vendor/game/core/looks/name_work.lsrk work.lsrk,"K controls snapshot and delta visits, name index, dense token edits, retained counts and cursor publication. Looks supplies borrowed rows."
 game/session/src/publications/work.rs,81,src,complete,3,work.lsrk types.lsrk,Reader counters and output under a development build. Release excludes counters.
 game/session/src/refusal.rs,282,src,partial,3,refusal.lsrk,K composes native code and sentence. Rust constructs typed reasons and messages.

@@ -203,7 +203,7 @@ def mutations():
         focus={'devices.lsrk':'units|hostpad','data.lsrk':'axis|resume|control|binding|raw|same|query','travel.lsrk':'units|travel|wheel|blend|source|drive','held.lsrk':'hold|take','lib.lsrk':'pixels','deliver.lsrk':'queue|delivery',
                'work.lsrk':'work','advance.lsrk':'advance|split','settings.lsrk':'settings|volume|restore|no_capacity'}
         for file,tests_for_file in {
-            'views':'safe|dirty', 'origin':'splitblob', 'arrive':'open|bound|encodings',
+            'views':'safe|dirty', 'origin':'splitblob|content', 'arrive':'open|bound|encodings',
             'hosted':'rebuild|supported|reopen','keys':'keys|key_request','publications':'history|changed|publication',
             'tape':'queue|retry|commit','reload':'kept|reconcile','refusal':'refusal',
             'seed':'seeded','report':'paint','examples':'walk|key|level|pending'

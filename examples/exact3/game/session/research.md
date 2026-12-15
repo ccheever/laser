@@ -440,3 +440,13 @@ retained name and publishes the serial after callbacks. Rust lends the
 Looks iterators and Publish handles. A Rust fixture exercises the original
 accept and retained methods across 40 combinations. The unchanged reader
 work and seeded regression tests pass in the mixed workspace.
+
+## Origin
+
+K walks a bounded little-endian argument or save table with one leased
+row. The original Reader supplies 90 cases including short keys, short
+lengths, empty payloads, the maximum key and trailing arguments. K drives
+the content, decode, construction, inspection, save and load requests.
+The registry and typed game function addresses live in the host adapter.
+The provider implements actual Content.add, Sim calls and typed argument
+decoding. Whole-world inspection and decoding remain upstream costs.

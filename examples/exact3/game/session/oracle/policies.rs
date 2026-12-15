@@ -169,6 +169,7 @@ fn hex(b: &[u8]) -> String {
 }
 pub fn record(w: &mut impl Write) {
     key_rows(w);
+    content::record(w);
     publication::cases(w);
     rebuild_trace::record(w);
     for (hz, cap) in [(0, 0), (0, 2), (1, 0), (1, 1), (u32::MAX, u64::MAX)] {
@@ -653,6 +654,67 @@ mod publication {
                         reset || changed
                     )
                     .unwrap();
+                }
+            }
+        }
+    }
+}
+mod content {
+    use exact_game_core::{data, Content};
+    use std::io::Write;
+    type Refusal = data::DecodeError;
+    type Supplied<'a> = (Content, Vec<(u64, u64)>, &'a [u8]);
+    mod refusal {
+        pub fn bad_args(e: super::Refusal) -> super::Refusal {
+            e
+        }
+        pub fn decode_error(e: super::Refusal) -> super::Refusal {
+            e
+        }
+    }
+    include!("supplied.rs");
+    pub fn record(w: &mut impl Write) {
+        let mut sample = 2u32.to_le_bytes().to_vec();
+        for (key, bytes) in [(u64::MAX, &b"abc"[..]), (2, &b""[..])] {
+            sample.extend(key.to_le_bytes());
+            sample.extend((bytes.len() as u32).to_le_bytes());
+            sample.extend(bytes);
+        }
+        sample.extend(b"trailing args");
+        let mut cases: Vec<_> = (0..=sample.len()).map(|n| sample[..n].to_vec()).collect();
+        cases.push(vec![0; 4]);
+        for i in 0..sample.len() {
+            let mut b = sample.clone();
+            b[i] = 255;
+            cases.push(b);
+        }
+        for b in cases {
+            write!(w, "content {}", super::hex(&b)).unwrap();
+            match supplied(&b) {
+                Err(data::DecodeError::End { at }) => writeln!(w, " 1 {at}").unwrap(),
+                Err(data::DecodeError::Invalid { at, what }) => writeln!(
+                    w,
+                    " {} {at}",
+                    match what {
+                        "a count within the bytes" => 2,
+                        "a length within the bytes" => 3,
+                        _ => unreachable!(),
+                    }
+                )
+                .unwrap(),
+                Err(_) => unreachable!(),
+                Ok((source, keys, tail)) => {
+                    write!(w, " 0 {}", b.len() - tail.len()).unwrap();
+                    for (k, d) in keys {
+                        let mut row = None;
+                        source.each(|digest, bytes| {
+                            if d == digest {
+                                row = Some(super::hex(bytes))
+                            }
+                        });
+                        write!(w, " {k} {}", row.unwrap()).unwrap();
+                    }
+                    writeln!(w).unwrap();
                 }
             }
         }

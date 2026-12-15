@@ -9,6 +9,7 @@ modules = {
     'seed': ('seed keys', 'seeded', 'disabled_faults'),
     'deliver': ('deliver tape', 'queue|delivery', 'lost_window|delivery'),
     'publications': ('vendor/game/core/vendor/game/data/text vendor/game/core/looks/name_work publications', 'publication|history|changed', 'publication'),
+    'origin': ('origin', 'splitblob|content', 'origin'),
     'work': ('work', 'work', 'reader_capacity'),
     'data': ('vendor/game/core/vendor/game/data/text vendor/game/core/vendor/game/data/digest data held deliver', 'axis|resume|control|binding|raw|same|query', 'sparse|binding'),
     'held': ('held', 'hold|take', 'sparse'),
