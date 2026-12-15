@@ -1,0 +1,2 @@
+file	line	was	became	reason
+alignment.lsrk	15	<=	<	Dividing zero free space by either active divisor gives zero just as the early return does. An inactive divisor still returns before division.

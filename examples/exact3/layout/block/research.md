@@ -800,3 +800,22 @@ case. The integration controls separately remove classification, index
 insertion, lookup, sibling interpretation and passed-place matching.
 The first three break the original scene commit test. The other two
 break the original bounded read test.
+
+## Content alignment
+
+The K alignment state chooses a safe divisor, clips negative free space,
+then advances one child, pending static position (including its containing
+block) or line coordinate per job step. A line request is serviced by the
+pending-lines implementation. When it reports exhaustion, K translates
+the baselines and overflow exactly once and requests the scroll shift.
+The native harness replaces the layout API scroll shift and finish bodies
+with a loan of the four wide bounds to the vendored K scroll library.
+That path also covers scroll geometry returned to non-block solver tests.
+The debug-only duplicate-fold and duplicate-translation controls are
+unchanged. Both original test modules remain Rust.
+
+The recorder exercises all twelve alignment modes, free space around
+zero, the unit extrema and 256 seeded offers per mode. Additional frames
+pair a containing block and an uncontained static box with a line and
+range, including a zero shift. The regular suite alone supplied only
+child and completion transitions.
