@@ -89,6 +89,15 @@ def scroll_bits():
     count=int(run(work/'projection',cwd=work))
     assert count==1000000
     stage['projection_model']=count
+    carried=(tree/'engine/core-engine/src/carried.rs').read_text()
+    start=carried.index('pub(super) fn sanitize_range_value')
+    end=carried.index('\n}',start)+2
+    (work/'sanitize.rs').write_text(carried[start:end])
+    shutil.copy('oracle/controls.rs',work)
+    run('rustc','--edition=2021','-O','controls.rs','-L','abi','-lstatic=input',cwd=work)
+    count=int(run(work/'controls',cwd=work))
+    assert count==1000000
+    stage['controls']=count
 
 def replay_source():
     return production()+native()+scene()+replay(P('oracle/gesture.tsv').read_text())+domain_tests(P('oracle/domains.tsv').read_text())+captures(P('oracle/traces.tsv').read_text())+P('oracle/private.lsrk').read_text()+P('oracle/boundaries.lsrk').read_text()

@@ -12,7 +12,7 @@ a defect in the compiler.
 
 | File | Rust lines | Retained | Code | Capability still needed |
 | --- | ---: | ---: | ---: | --- |
-| input.rs | 1,496 | 1,074 | 1,012 | Invoke the live session action dispatcher from K |
+| input.rs | 1,496 | 1,003 | 941 | Invoke the live session action dispatcher from K |
 | submit.rs | 880 | 451 | 417 | Lend the same receiver to the publisher for a revision decision |
 | input_scroll.rs | 563 | 283 | 260 | Measure the live window again after a reach action |
 | reorder.rs | 563 | 164 | 147 | Commit a pending drop to the session that owns virtual keys |
