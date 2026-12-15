@@ -1,5 +1,6 @@
 use crate::{native_abi as k, AdmissionHost, StyleColumn};
 use exact_plan::{BindingsId, BindingsRow, NodesRow, Plan};
+include!("dispatch.rs");
 
 pub fn appkit_settings_shortcut(s: &str) -> bool {
     k::cp_native_tables_appkit_settings_shortcut(s.as_bytes()).unwrap()
@@ -88,7 +89,7 @@ pub struct NativeTables {
     mask: u8,
     pub(crate) host: AdmissionHost,
     #[cfg(exact_native)]
-    pub check: Option<fn(&Plan, bool, &mut crate::Admission)>,
+    check: Option<fn(&Plan, bool, &mut crate::Admission)>,
     #[cfg(exact_native)]
     pub field: Option<mounted::Field>,
     #[cfg(exact_native)]
@@ -109,12 +110,12 @@ pub struct NativeTables {
 impl NativeTables {
     #[cfg(not(exact_native))]
     pub const UIKIT_TEST: Self = Self {
-        mask: 255,
+        mask: MASKS[255],
         host: AdmissionHost::UIKit,
     };
     pub const fn select<const MASK: u8>() -> Self {
         Self {
-            mask: MASK,
+            mask: MASKS[MASK as usize],
             host: AdmissionHost::CURRENT,
             #[cfg(exact_native)]
             check: if mounted::available(MASK, 0) {
@@ -178,20 +179,8 @@ impl NativeTables {
             check(p, ios, a);
         }
     }
-    pub fn mask(self) -> u8 {
-        let mut dst = [0; 11];
-        assert_eq!(
-            k::cp_native_tables_mask(
-                self.mask,
-                self.host as u8,
-                cfg!(exact_native),
-                cfg!(exact_scene_admission),
-                &mut dst
-            )
-            .unwrap(),
-            0
-        );
-        dst[0] as u8
+    pub const fn mask(self) -> u8 {
+        self.mask
     }
 }
 #[derive(Default)]

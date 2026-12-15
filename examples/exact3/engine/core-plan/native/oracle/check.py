@@ -115,8 +115,9 @@ def harness():
             (work/(name+'.actual')).write_text(text)
             raise ValueError(f'{name} vectors differ from Rust')
 
-    from visit import visit,mounted
+    from visit import dispatch,visit,mounted
     from generate import generate
+    dispatch()
     visit(libs,out)
     generate(libs,scene)
     mounted()
@@ -218,7 +219,7 @@ def main():
     if report['rustc'].split()[1]!='1.100.1': raise ValueError(report['rustc'])
     files=[Path(n).stem for n in Path('join.txt').read_text().splitlines() if not n.startswith('vendor/')]
     for i,block in enumerate(projection()):
-        if Path(f'vendor/join{i}.lsrk').read_text()!=block: raise ValueError('stale projection')
+        if Path(f'vendor/native{i}.lsrk').read_text()!=block: raise ValueError('stale projection')
     body=join(files)
     names=re.findall(r'^(?:pub )?(?:fn|record|sum|const|owner) (\w+)',body,re.M)
     if len(set(names))!=len(names): raise ValueError('duplicate joined name')

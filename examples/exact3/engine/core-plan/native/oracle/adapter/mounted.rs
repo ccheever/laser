@@ -1,11 +1,11 @@
 // Typed edges for the exact_native scene. The generated constant table
 // supplies the only data consumed during const-generic construction.
+use super::SLOTS;
 use super::{k, packed, Domain};
 use exact_core::scene_delta::{columns::Value, Properties};
 use exact_plan::{BindingsRow, Plan};
 use exact_scene::{FieldHints, Side, Sides};
 use exact_schema::PropId;
-include!("dispatch.rs");
 pub const fn available(mask: u8, slot: usize) -> bool {
     SLOTS[mask as usize][slot] != u32::MAX
 }

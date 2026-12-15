@@ -95,7 +95,32 @@ fn main() {
     visit!(handlers, t::handlers(plan), 0);
     visit!(host, t::selection(plan), 1);
     visit!(native, t::selection_for_native(plan, true), 0);
-    visit!(mask, t::NativeTables::select::<37>().mask(), 0);
+    // Const-generic dispatch is evaluated by K during table generation.
+    // Compare every public slot to the original const constructor.
+    const TABLES: [t::NativeTables; 256] = [/* TABLES */];
+    const LAST: u8 = TABLES[255].mask();
+    assert_eq!(LAST, 255);
+    let mut slots = Vec::new();
+    if mute != "descriptors" {
+        for t in TABLES {
+            slots.push(t.mask());
+            #[cfg(exact_native)]
+            slots.extend(
+                [
+                    t.field.is_some(),
+                    t.viewport.is_some(),
+                    t.title.is_some(),
+                    t.effect.is_some(),
+                    t.dialog.is_some(),
+                    t.dialog_part.is_some(),
+                    t.snap.is_some(),
+                    t.presentation.is_some(),
+                ]
+                .map(u8::from),
+            );
+        }
+    }
+    println!("descriptors {slots:?}");
     visit!(
         sheet,
         {

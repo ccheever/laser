@@ -13,6 +13,8 @@ def visit(libs,out,cfg=False):
     src=crate/'src'
     shutil.copytree(reference/'src',src)
     source=(src/'lib.rs').read_text()+'\n'+(oracle/'visit.rs').read_text()
+    tables=','.join(f't::NativeTables::select::<{i}>()' for i in range(256))
+    source=source.replace('/* TABLES */',tables)
     (src/'lib.rs').write_text(source)
     args=['rustc','--edition=2021','--crate-name','probe','@paths.args']
     if cfg: args+=['--cfg','exact_native','--cfg','exact_scene_admission']
@@ -27,7 +29,7 @@ def visit(libs,out,cfg=False):
         expected=run(2,'./reference')
         for name in ('native_tables.rs','presentation.rs','mounted.rs'):
             shutil.copyfile(oracle/'adapter'/name,src/name)
-        if cfg: shutil.copyfile(work/'dispatch.rs',src/'dispatch.rs')
+        shutil.copyfile(work/'dispatch.rs',src/'dispatch.rs')
         native=(work/'native/native.rs').read_text()
         native,hits=re.subn(r'(?m)^pub fn cp_.*?\{$',lambda m:m[0]+'\n    crate::HITS.fetch_add(1,std::sync::atomic::Ordering::Relaxed);',native)
         assert hits
@@ -54,13 +56,16 @@ mod native_abi;
         changed=[name for name,value in cases.items() if got.get(name)!=value]
         if changed!=[key]: raise ValueError(f'accepted skipped K call {key} {changed}')
         report['rungs']['2'][-1].update(mutation=label+'_bypass_'+key,refused=True)
-    print('adapter calls and bypasses',len(cases),flush=True)
+    print('adapter cases and bypasses',len(cases),flush=True)
 
-def mounted():
-    from check import target
+def dispatch():
     shutil.copyfile(oracle/'config.rs',work/'config.rs')
     run(2,'rustc','--edition=2021','-Lnative=native','-lstatic=native','config.rs')
     (work/'dispatch.rs').write_text(run(2,'./config'))
+    report['rungs']['2'][-1].update(descriptors=256)
+
+def mounted():
+    from check import target
     prev=dict(os.environ)
     flags='--cfg exact_native --cfg exact_scene_admission'
     try:
