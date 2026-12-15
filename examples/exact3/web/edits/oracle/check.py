@@ -5,6 +5,8 @@ from integration import integrate, negative, feed_probe
 from modules import modules, wasm_tests
 from mutate import sample
 from targeted import targeted
+from bypass import controls
+from concurrent.futures import ThreadPoolExecutor
 from stage import stage
 from join import joined, root
 from paint import generate
@@ -90,6 +92,8 @@ def main():
         (root/'baseline.json').write_text(json.dumps(report,indent=2)+'\n')
         return
     if 'local' not in sys.argv:
+        pool=ThreadPoolExecutor(max_workers=1)
+        mutations=pool.submit(sample,work)
         harvest(tree)
         generated=grammar(work,lib)
         scratch=stage(tree,work)
@@ -120,16 +124,21 @@ def main():
     def write():
         (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     write()
-    evidence['semantic_mutations']=targeted(work)
-    write()
-    evidence['mutations']=sample(work)
-    write()
     evidence['integration']=integrate(work,tree,lib)
     write()
     evidence['feed']=feed_probe(work,work/'linked',lib)
     write()
+    evidence['bypass']=controls(work,work/'linked',lib)
+    write()
     evidence['negative']=negative(work,work/'linked')
     write()
+    evidence['semantic_mutations']=targeted(work)
+    write()
+    evidence['mutations']=mutations.result()
+    pool.shutdown()
+    write()
+    if any(r['outcome']=='matched' for r in evidence['bypass']['skips'].values()):
+        raise SystemExit('adapter bypass survived')
     if any(m['refused']+m['equivalent']!=m['tried'] for m in evidence['mutations'].values()):
         raise SystemExit('surviving mutations')
     if evidence['feed']['exit'] or not evidence['feed']['passed']:

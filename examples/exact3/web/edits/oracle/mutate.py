@@ -13,12 +13,12 @@ def sample(work):
     report={}
     with (root/'mutation-survivors.tsv').open() as f:
         reasons={key(r):r['reason'] for r in csv.DictReader(f,delimiter='\t')}
-    for path in sorted(root.glob('*.lsrk')):
+    for path in sorted(root.glob('*.lsrk'),key=lambda p: (p.stem=='bytes',p.name)):
         name=path.stem
-        n=40 if name in ('shadow','paint_parts','paint_ranges') else 5
+        n=40
         run='./check.sh shifts' if name=='paint_ranges' else './check.sh focus '+name
         output=work/(name+'.tsv')
-        command=['kmutate',path.name,'--root','.',*(['--max',str(n)] if n!=40 else []),
+        command=['kmutate',path.name,'--root','.',
                  '--jobs','2','--run',run,'--out',output.name]
         output.unlink(missing_ok=True)
         proc=subprocess.run([*command[:-1],str(output)],cwd=root,env=env)

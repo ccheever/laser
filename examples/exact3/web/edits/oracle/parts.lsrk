@@ -41,3 +41,26 @@ pub fn test_web_edits_surface_limits() -> bool:
   if web_edits_surface_step(property:, value: b"auto", leaf: b"", paired: false, edit state: s.as_mut_slice().take_mut(7))!=-1: return false
   s[0]=3
   return web_edits_surface_step(property:, value: b"auto", leaf: b"", paired: false, edit state: s.as_mut_slice())==-1
+
+pub fn test_web_edits_surface_corruption() -> bool:
+  var v: FixedArray[u32,16]=fixed_new()
+  if web_edits_shadow(value: b"0 0", edit spans: v.as_mut_slice())!=-3: return false
+  if web_edits_shadow(value: b"0 red", edit spans: v.as_mut_slice())!=-3: return false
+  var buf: FixedArray[u8,256]=fixed_new()
+  if web_surface_paint(site: 1, property: b"\xff", count: 1, first: b"color:x;", second: b"", edit dst: buf.as_mut_slice())!=-2: return false
+  if web_surface_paint(site: 1, property: b"color", count: 1, first: b"\xff", second: b"", edit dst: buf.as_mut_slice())!=-2: return false
+  if web_surface_paint(site: 1, property: b"color", count: 1, first: b"color:x;", second: b"\xff", edit dst: buf.as_mut_slice())!=-2: return false
+  var s: FixedArray[u32,9]=fixed_new()
+  for i in 0..<3:
+    s[0]=1
+    s[1]=3
+    if i==1:
+      s[1]=1
+      s[2]=2
+    if i==2:
+      s[0]=2
+      s[1]=2
+      s[2]=2
+    if web_edits_surface_step(property: b"x", value: b"", leaf: b"color:x;", paired: false, edit state: s.as_mut_slice().take_mut(8))!=-1: return false
+  s[0]=0
+  return web_edits_surface_step(property: b"x", value: b"", leaf: b"", paired: false, edit state: s.as_mut_slice())==-1
