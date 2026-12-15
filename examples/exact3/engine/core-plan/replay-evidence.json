@@ -31,8 +31,8 @@
         "command": "$LASER verify trace.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 565,
-        "lean_residual": 596
+        "lean_approved": 615,
+        "lean_residual": 614
       },
       {
         "command": "$LASER build idx.lsrk --release --lean --owner CpSizeIndex --emit-abi abi --static-lib abi/libcpindex.a",
@@ -74,11 +74,11 @@
         "command": "$LASER test trace.lsrk",
         "cwd": "$BUILD",
         "exit": 0,
-        "operations": 1945,
-        "traces": 27,
-        "private": 3,
-        "passed": 30,
-        "tests": 30
+        "operations": 2171,
+        "traces": 29,
+        "private": 5,
+        "passed": 34,
+        "tests": 34
       },
       {
         "command": "env OUT_DIR=$BUILD/abi rustc --cfg test --edition=2024 -Adead_code $PORT/oracle/anchor_probe.rs -Lnative=abi -lstatic=cpindex -o anchor_probe",
@@ -89,10 +89,11 @@
         "command": "./anchor_probe",
         "cwd": "$BUILD",
         "exit": 0,
+        "error_displays": 9,
         "cases": 2,
         "membership": 187,
         "previews": 12,
-        "methods": 283
+        "methods": 505
       }
     ],
     "3": []

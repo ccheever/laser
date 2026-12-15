@@ -1,3 +1,4 @@
+mod handlers;
 mod contacts;
 mod moves;
 mod windows;
@@ -17,6 +18,7 @@ fn main() {
     events::emit();
     registration();
     windows::emit();
+    handlers::emit();
     moves::emit();
     contacts::emit();
 }

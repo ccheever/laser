@@ -1,0 +1,21 @@
+from "native_draw.lsrk" import gm_native_draw, gm_native_clamped, gm_native_texture, gm_native_clamp
+
+fn gm_draw_trace(indexed, wide, shifted: bool, first, end, start, stop: u32, origin, offset, count, instances: u64, extended: bool) -> bool:
+	var args: FixedArray[u64, 3]=fixed_new()
+	let selector=gm_native_draw(edit args: args.as_mut_slice(), indexed:, wide:, shifted:, first:, end:, start:, stop:, origin:)
+	return selector==extended and args[0]==offset and args[1]==count and args[2]==instances
+
+fn gm_texture_trace(layers: u32, multi: bool, bits, kind, length, usage: u32) -> bool:
+	var shape: FixedArray[u32, 2]=fixed_new()
+	shape[0]=42
+	shape[1]=43
+	let flags=gm_native_texture(edit shape: shape.as_mut_slice(), layers:, multi:, read: (bits&1)!=0, write: (bits&2)!=0, attach: (bits&4)!=0, transient: (bits&8)!=0)
+	return shape[0]==kind and shape[1]==length and flags==usage
+
+fn gm_clamp_trace(fault, calls, result: u32) -> bool:
+	facets fuel
+	var stage: u32=0
+	for i in 0..<calls:
+		if stage!=i: return false
+		stage=gm_native_clamp(stage:, success: i!=fault)
+	return stage==result

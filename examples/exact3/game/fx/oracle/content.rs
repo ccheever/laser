@@ -102,6 +102,19 @@ pub fn cases() {
     ] {
         add(Named::new("bad", t.definition()), 60);
     }
+    for axis in 0..3 {
+        let mut shape = [1.; 3];
+        let mut gravity = [0.; 3];
+        shape[axis] = f32::NAN;
+        gravity[axis] = f32::NAN;
+        for e in [
+            valid.box_shape(shape),
+            valid.gravity(gravity),
+            valid.box_shape(shape).gravity(gravity),
+        ] {
+            add(Named::new("component", e.definition()), 60);
+        }
+    }
     // Overlapping failures pin the first refusal and its public remedy.
     let mut invalid = valid.life_ticks(0.).jitter(-1.).drag(-1.).picture(1, 0);
     invalid.gravity = [f32::INFINITY; 3];

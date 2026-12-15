@@ -37,7 +37,7 @@ pub fn hint_capture(word: &str) -> [String; 3] {
 
 /// Block with an ordinary identifier item production and observable
 /// synthetic binder allocations, including ones from discarded paths.
-pub fn block_capture(src: &str, required: bool) -> (u32, usize, u32, Vec<usize>, Vec<[u32; 4]>) {
+pub fn block_capture(src: &str, required: bool) -> (u32, usize, u32, Vec<usize>, Vec<[u32; 4]>, String) {
     let mut p = Parser::for_file(Lexer::tokenize(src, 1).unwrap(), src);
     let at = p.next().span;
     p.cst = Some(blocks::CstSink::default());
@@ -71,7 +71,8 @@ pub fn block_capture(src: &str, required: bool) -> (u32, usize, u32, Vec<usize>,
         .into_iter()
         .map(|e| [e.start_raw, e.end_raw, e.kind as u32, e.seq])
         .collect();
-    (code, p.pos, p.opt_seq, result.unwrap_or_default(), events)
+    let reason = result.as_ref().err().map(|e| e.message.clone()).unwrap_or_default();
+    (code, p.pos, p.opt_seq, result.unwrap_or_default(), events, reason)
 }
 
 /// Inputs to the diagnostic merge. Only expose the two independent

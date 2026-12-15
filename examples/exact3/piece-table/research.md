@@ -10,7 +10,7 @@ A revision first tests retention and retirement, then checks nested transfers,
 combined allowances and splits. It answers the whole query batch before
 releasing the index. Rust owns the interface values needed by consumers.
 
-Shared snapshot 004 supplies UTF-8, radix and decimal operations. The
+Shared snapshot 006 supplies UTF-8, radix and decimal operations. The
 TOML reader comes from base/toml at e1c90be60. K copies decoded values
 into persistent nodes before reusing the reader buffers. Fold checks
 compare packed dates and times, normalized signed zero, IEEE binary64
@@ -24,7 +24,15 @@ The batch format escapes control bytes in paths. The Rust adapter replays
 a revision per separate query, so a large number of queries can cost much
 more than retaining a Rust map.
 
-## Evidence
+## Independent audit
+
+The latest results are in [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) and
+[evidence.json](evidence.json). Each crate now verifies its vendored base
+snapshot. Named regressions, generated comparisons and observed FFI
+calls cover different failure modes. A successful adapter return alone
+did not detect a Rust-only substitute in the reviewed version.
+
+## Earlier evidence before the independent audit
 
 With both 378c10b8 and 2f0700f0, Rust 1.100.1 and both targets, Lean
 approved 793 of 1,467 sites with 674 residual. The Wasm replay approved

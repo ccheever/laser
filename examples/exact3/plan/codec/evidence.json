@@ -24,8 +24,8 @@
         "command": "$LASER verify tables.lsrk --target=native64 --lean --json",
         "exit": 0,
         "cwd": "$WORK",
-        "approved": 32,
-        "sites": 54,
+        "approved": 33,
+        "sites": 55,
         "residual": 22
       },
       {
@@ -37,8 +37,8 @@
         "command": "$LASER verify tables.lsrk --target=wasm32 --lean --json",
         "exit": 0,
         "cwd": "$WORK",
-        "approved": 32,
-        "sites": 54,
+        "approved": 33,
+        "sites": 55,
         "residual": 22
       },
       {
@@ -50,12 +50,38 @@
         "command": "$LASER verify native.lsrk --target=native64 --lean --json",
         "exit": 0,
         "cwd": "$WORK",
-        "approved": 1200,
-        "sites": 1694,
-        "residual": 494
+        "approved": 1215,
+        "sites": 1714,
+        "residual": 499
       },
       {
         "command": "$LASER build native.lsrk --target=native64 --lean --release --static-lib libnative.a --emit-abi nativeabi",
+        "exit": 0,
+        "cwd": "$WORK"
+      },
+      {
+        "command": "$LASER verify order.lsrk --target=native64 --lean --json",
+        "exit": 0,
+        "cwd": "$WORK",
+        "approved": 70,
+        "sites": 142,
+        "residual": 72
+      },
+      {
+        "command": "$LASER build order.lsrk --target=native64 --lean --release --static-lib liborder.a --emit-abi orderabi",
+        "exit": 0,
+        "cwd": "$WORK"
+      },
+      {
+        "command": "$LASER verify image.lsrk --target=native64 --lean --json",
+        "exit": 0,
+        "cwd": "$WORK",
+        "approved": 1375,
+        "sites": 2036,
+        "residual": 661
+      },
+      {
+        "command": "$LASER build image.lsrk --target=native64 --lean --release --static-lib libimage.a --emit-abi imageabi",
         "exit": 0,
         "cwd": "$WORK"
       }
@@ -147,9 +173,87 @@
         ]
       },
       {
-        "command": "cargo test --offline --locked --release -p exact-plan --no-run",
+        "command": "$LASER test mask.lsrk --target=native64 --json",
         "exit": 0,
-        "cwd": "$RUST_TREE"
+        "cwd": "$WORK",
+        "passed": 3,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test mask_limit.lsrk --target=native64 --json",
+        "exit": 1,
+        "cwd": "$WORK",
+        "passed": 2,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "if id>=128: return mask",
+          "if id>128: return mask"
+        ]
+      },
+      {
+        "command": "$LASER test mask_empty.lsrk --target=native64 --json",
+        "exit": 1,
+        "cwd": "$WORK",
+        "passed": 2,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "mask.low==0 and mask.high",
+          "mask.low!=0 and mask.high"
+        ]
+      },
+      {
+        "command": "$LASER test unknown_exact.lsrk --target=native64 --json",
+        "exit": 1,
+        "cwd": "$WORK",
+        "passed": 2,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "dst.len>=unknown.len",
+          "dst.len>unknown.len"
+        ]
+      },
+      {
+        "command": "$LASER test presence.lsrk --target=native64 --json",
+        "exit": 1,
+        "cwd": "$WORK",
+        "passed": 2,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "id!=PLAN_NONE or (index<present.len",
+          "id==PLAN_NONE or (index<present.len"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked --release -p exact-plan -- --show-output",
+        "exit": 0,
+        "cwd": "$RUST_TREE",
+        "passed": 164,
+        "ignored": 3
       },
       {
         "command": "python3 $PLAN_SRC/oracle/format_inputs.py codec",
@@ -180,7 +284,7 @@
         "command": "$LASER test wire.lsrk --target=native64 --json",
         "exit": 0,
         "cwd": "$WORK",
-        "passed": 348,
+        "passed": 350,
         "failed": 0,
         "arms": [
           "native-o3",
@@ -192,7 +296,7 @@
         "command": "$LASER test short.lsrk --target=native64 --json",
         "exit": 0,
         "cwd": "$WORK",
-        "passed": 9,
+        "passed": 11,
         "failed": 0,
         "arms": [
           "native-o3",
@@ -201,10 +305,42 @@
         ]
       },
       {
+        "command": "$LASER test owned_offset.lsrk --target=native64 --json",
+        "exit": 1,
+        "cwd": "$WORK",
+        "passed": 10,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "if borrow: source=PlanBytes(offset: start, len: r.pos-start)",
+          "if true: source=PlanBytes(offset: start, len: r.pos-start)"
+        ]
+      },
+      {
+        "command": "$LASER test header_first.lsrk --target=native64 --json",
+        "exit": 1,
+        "cwd": "$WORK",
+        "passed": 9,
+        "failed": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "if plan_sticky_failed(r): return h\n\text=PlanMask",
+          "if false: return h\n\text=PlanMask"
+        ]
+      },
+      {
         "command": "$LASER test digest_check.lsrk --target=native64 --json",
         "exit": 1,
         "cwd": "$WORK",
-        "passed": 6,
+        "passed": 8,
         "failed": 3,
         "arms": [
           "native-o3",
@@ -220,7 +356,7 @@
         "command": "$LASER test unknown_bool.lsrk --target=native64 --json",
         "exit": 1,
         "cwd": "$WORK",
-        "passed": 8,
+        "passed": 10,
         "failed": 1,
         "arms": [
           "native-o3",
@@ -236,7 +372,7 @@
         "command": "$LASER test trailing.lsrk --target=native64 --json",
         "exit": 1,
         "cwd": "$WORK",
-        "passed": 8,
+        "passed": 10,
         "failed": 1,
         "arms": [
           "native-o3",
@@ -252,7 +388,7 @@
         "command": "$LASER test code_empty.lsrk --target=native64 --json",
         "exit": 1,
         "cwd": "$WORK",
-        "passed": 8,
+        "passed": 10,
         "failed": 1,
         "arms": [
           "native-o3",
@@ -268,7 +404,7 @@
         "command": "$LASER test encoded_count.lsrk --target=native64 --json",
         "exit": 1,
         "cwd": "$WORK",
-        "passed": 8,
+        "passed": 10,
         "failed": 1,
         "arms": [
           "native-o3",
@@ -281,10 +417,20 @@
         ]
       },
       {
+        "command": "$PLAN_RUSTC --edition=2021 -O -Cpanic=abort $SRC/oracle/order.rs --extern exact_plan=$CARGO_TARGET_DIR/release/libexact_plan.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/d69638ae06f23070/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/0060a63918e6722c/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/bf911b2e3e54e42a/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/f5d1cf423c720f13/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/9db0796252916eff/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/0003a18424047cde/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/4abe0f9c4c7e5155/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/89b79b8408d12a04/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/1430a492aa03d39f/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/4de49291ede15c8a/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/f8205336234bc4b6/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/89c8a7d77dd7b8a5/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/8bc6930209ffff38/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/8947ee94ce012daf/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/b4ffbb31518d1d94/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/db39a7b5adefb9d2/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/f0a11ceb1f87a5ce/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/833434dcbf158a6c/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/b5ca1b5f4efa0bd7/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/39e1fb58ee8c5d0f/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/38e86bbf69ccf8ba/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/bbae97a250608710/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/a56028fa40062f52/out -L. -lstatic=order -o orders",
+        "exit": 0,
+        "cwd": "$WORK"
+      },
+      {
+        "command": "./orders",
+        "exit": 0,
+        "cwd": "$WORK"
+      },
+      {
         "command": "$LASER test structure.lsrk --target=native64 --json",
         "exit": 0,
         "cwd": "$WORK",
-        "passed": 16,
+        "passed": 34,
         "failed": 0,
         "arms": [
           "native-o3",
@@ -293,11 +439,59 @@
         ]
       },
       {
+        "command": "$LASER test stable_tie.lsrk --target=native64 --json",
+        "exit": 1,
+        "cwd": "$WORK",
+        "passed": 29,
+        "failed": 5,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "return cmp<0\n\n// Max-heap",
+          "return cmp<0 or (cmp==0 and a<b)\n\n// Max-heap"
+        ]
+      },
+      {
+        "command": "$LASER test rank_credit.lsrk --target=native64 --json",
+        "exit": 1,
+        "cwd": "$WORK",
+        "passed": 33,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "marks.at(i)==0 and not order.push(i): return false",
+          "marks.at(i)==0 and not order.push(i): return true"
+        ]
+      },
+      {
+        "command": "$LASER test overlap.lsrk --target=native64 --json",
+        "exit": 1,
+        "cwd": "$WORK",
+        "passed": 32,
+        "failed": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "tag==10 and starts.len!=0",
+          "tag==10 and starts.len==0"
+        ]
+      },
+      {
         "command": "$LASER test rank.lsrk --target=native64 --json",
         "exit": 1,
         "cwd": "$WORK",
-        "passed": 0,
-        "failed": 16,
+        "passed": 6,
+        "failed": 28,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -312,8 +506,8 @@
         "command": "$LASER test design.lsrk --target=native64 --json",
         "exit": 1,
         "cwd": "$WORK",
-        "passed": 8,
-        "failed": 8,
+        "passed": 25,
+        "failed": 9,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -328,8 +522,8 @@
         "command": "$LASER test patch.lsrk --target=native64 --json",
         "exit": 1,
         "cwd": "$WORK",
-        "passed": 0,
-        "failed": 16,
+        "passed": 8,
+        "failed": 26,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -344,7 +538,7 @@
         "command": "$LASER test validation.lsrk --target=native64 --json",
         "exit": 0,
         "cwd": "$WORK",
-        "passed": 44,
+        "passed": 46,
         "failed": 0,
         "arms": [
           "native-o3",
@@ -353,10 +547,26 @@
         ]
       },
       {
+        "command": "$LASER test force_unsettled.lsrk --target=native64 --json",
+        "exit": 1,
+        "cwd": "$WORK",
+        "passed": 45,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "if d.unsettled: dst[p+3]=1",
+          "if true: dst[p+3]=1"
+        ]
+      },
+      {
         "command": "$LASER test ignore_header.lsrk --target=native64 --json",
         "exit": 1,
         "cwd": "$WORK",
-        "passed": 43,
+        "passed": 45,
         "failed": 1,
         "arms": [
           "native-o3",
@@ -373,7 +583,7 @@
         "exit": 1,
         "cwd": "$WORK",
         "passed": 12,
-        "failed": 32,
+        "failed": 34,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -385,10 +595,10 @@
         ]
       },
       {
-        "command": "$LASER test lifetime.lsrk --target=native64 --json",
+        "command": "$LASER test options.lsrk --target=native64 --json",
         "exit": 0,
         "cwd": "$WORK",
-        "passed": 2,
+        "passed": 5,
         "failed": 0,
         "arms": [
           "native-o3",
@@ -397,10 +607,102 @@
         ]
       },
       {
-        "command": "$LASER test stale_loan.lsrk --target=native64 --json",
+        "command": "$LASER test write_format.lsrk --target=native64 --json",
+        "exit": 1,
+        "cwd": "$WORK",
+        "passed": 2,
+        "failed": 3,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "index: 2, present:) and not plan_writer_u32",
+          "index: 2, present:) and plan_writer_u32"
+        ]
+      },
+      {
+        "command": "$LASER test write_refresh.lsrk --target=native64 --json",
         "exit": 1,
         "cwd": "$WORK",
         "passed": 1,
+        "failed": 4,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "if plan_codec_some(id: h.snapshot_refresh, index: 3, present:) and not plan_writer_u32(edit dst:, v: h.snapshot_refresh): return false",
+          "if false: return false"
+        ]
+      },
+      {
+        "command": "$LASER test sentinel.lsrk --target=native64 --json",
+        "exit": 1,
+        "cwd": "$WORK",
+        "passed": 0,
+        "failed": 5,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "index<present.len and present[index]!=0",
+          "index<present.len and present[index]==0"
+        ]
+      },
+      {
+        "command": "$LASER test lifetime.lsrk --target=native64 --json",
+        "exit": 0,
+        "cwd": "$WORK",
+        "passed": 4,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test expired_owned.lsrk --target=native64 --json",
+        "exit": 1,
+        "cwd": "$WORK",
+        "passed": 3,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "pool.id==0 or pool.count!=0 or labels.len",
+          "pool.id==0 and pool.count!=0 or labels.len"
+        ]
+      },
+      {
+        "command": "$LASER test exact_text.lsrk --target=native64 --json",
+        "exit": 1,
+        "cwd": "$WORK",
+        "passed": 3,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "dst.len<text.len or dst.len-text.len",
+          "dst.len<=text.len or dst.len-text.len"
+        ]
+      },
+      {
+        "command": "$LASER test stale_loan.lsrk --target=native64 --json",
+        "exit": 1,
+        "cwd": "$WORK",
+        "passed": 3,
         "failed": 1,
         "arms": [
           "native-o3",
@@ -416,7 +718,7 @@
         "command": "$LASER test pool_key.lsrk --target=native64 --json",
         "exit": 1,
         "cwd": "$WORK",
-        "passed": 1,
+        "passed": 3,
         "failed": 1,
         "arms": [
           "native-o3",
@@ -428,10 +730,46 @@
           "pool.id==1 or pool.count!=0: return plan_error(tag: PLAN_INVALID"
         ]
       }
+    ],
+    "3": [
+      {
+        "command": "python3 $SRC/oracle/adapter/overlay.py",
+        "exit": 0,
+        "cwd": "$WORK"
+      },
+      {
+        "command": "python3 $SRC/oracle/adapter/bypass.py",
+        "exit": 0,
+        "cwd": "$WORK"
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-plan --release -- --show-output",
+        "exit": 0,
+        "cwd": "$WORK/overlay",
+        "passed": 164,
+        "ignored": 3,
+        "observed": {
+          "image": 7,
+          "decode": 6,
+          "validation": 9
+        }
+      },
+      {
+        "command": "cargo test --offline --locked -p contract-lower --test attr_cuts -- --show-output",
+        "exit": 0,
+        "cwd": "$WORK/overlay",
+        "passed": 18,
+        "ignored": 0,
+        "observed": {
+          "image": 1,
+          "decode": 0,
+          "validation": 1
+        }
+      }
     ]
   },
   "files": {
-    "plan/build/codec.rs": 2
+    "plan/build/codec.rs": 3
   },
   "ok": true,
   "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
@@ -446,11 +784,11 @@
   },
   "lookup_vectors": 256,
   "native": {
-    "calls": 2060,
+    "calls": 2062,
     "accepted": 64,
-    "refused": 1996,
-    "input_sha256": "ecbab7d85d7dcec8e5263fbe9136b99a94b921d94d5d78659f88839f8d092a1b",
-    "output_sha256": "17c79193949feff6dad2c6ed330323b4d5f89c05b17dbe77431b65ccb888c8cb"
+    "refused": 1998,
+    "input_sha256": "082a01a1cb4b240c0b9d6c5e356f7ab362e533ff1dd79e3f3ac0c31da3b242c9",
+    "output_sha256": "51770cdf051d0b1338f05c3a7ddac15d05449df62f47f923ef1fa2a399e417b7"
   },
   "generated": {
     "decode": {
@@ -482,7 +820,32 @@
       "refused": 965274
     }
   },
-  "three_arm_calls": 2059,
-  "structure_calls": 16,
-  "validation_calls": 44
+  "three_arm_calls": 2061,
+  "permutations": 5190,
+  "structure_calls": 32,
+  "validation_calls": 46,
+  "typed_options": 5,
+  "row_limits": {
+    "fit": "maximal encode, 16777215 rows 67109041 bytes matched",
+    "rust": "table `list_maxima` exceeds Format-7 24-bit row limit",
+    "k": "table `list_maxima` exceeds Format-7 24-bit row limit",
+    "structure": "overmaximum structure, 16777216 rows 67109045 bytes matched"
+  },
+  "adapter": {
+    "bypassed": [
+      "write_table_ids",
+      "write_encode_and_structure",
+      "write_decode_and_validate"
+    ],
+    "binding_refusals": {
+      "plan_adapter_catalog": -6,
+      "plan_table_name": -6,
+      "plan_codec_table_digest": -6,
+      "plan_adapter_masks": -6,
+      "plan_adapter_image": -6,
+      "plan_adapter_decode": -6,
+      "plan_adapter_validate": -6
+    },
+    "rustflags": "--extern plan_codec_k=$WORK/libplan_codec_k.rlib -L dependency=$WORK"
+  }
 }

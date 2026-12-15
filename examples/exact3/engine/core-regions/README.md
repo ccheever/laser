@@ -45,7 +45,7 @@ still in Rust.
 
 | Module | K at runtime | Boundary with Rust |
 |---|---|---|
-| mounted | Compressed binary trie insertion after name admission, target precedence, handler and payload requests, argument program order, named envelope and typed JSON construction | The adapter calls Names and the supplied lowerer and evaluator. Rust PlanShapes validates the plan type graph, including cycles, unvisited option children and duplicate field names. The adapter materializes the requested native Value constructors. |
+| mounted | Compressed binary trie insertion after name admission, target precedence, handler and payload requests, argument program order, named envelope and typed JSON construction | The adapter calls Names and the supplied lowerer and evaluator. Rust PlanShapes validates the plan type graph, including cycles, unvisited option children and invalid field-name references. The adapter materializes the requested native Value constructors. |
 | template/components | Scope and outlet fixed point, indexed call descriptors, argument order, capture and frame policy, initialization, links and path | Rust lends program and value handles, calls the evaluator and Instances service and translates their results. |
 | template/delivered | Wire classification, landing pattern, whole-match fallback, places, runs, collisions, replay and charge | The adapter performs requested scope, pointer identity, Kept and evaluator operations. It transfers staged values or drops them on fallback. |
 | gated | Arm choice, iterative child stack, gate suppression, parent tracking, initializer progression, text and charge rules, arm entry and completion, read restoration policy | Rust holds the instance writer across nested branch, component and fill calls. |
@@ -64,8 +64,11 @@ Use the pins in [evidence.json](evidence.json). Set `LASER` and
 `LASER_LEAN_CHECK` to the compiler and Lean checker. Use private writable
 directories for `CARGO_TARGET_DIR` and `LASER_CACHE_DIR` outside both
 source trees. Set `K_PIN` or `LASER_PIN` to the full commit of the executable.
-The runner prefers `K_PIN` when both are set. The runner hashes the executable before and
-after verification. Use Python 3.9 or later and native build tools.
+The runner prefers `K_PIN` when both are set. It hashes the executable
+before and after verification. Use Python 3.9 or later and native build tools.
+Keep the published base snapshots in the Laser checkout. Both modes match
+each vendored base source against them byte for byte, report the newest
+match and reject private edits. This run uses base 006.
 
 - `./check.sh k` joins, verifies and builds the native archive with
   `RUST_TREE` unset. It writes `k-only.json`.
@@ -91,7 +94,8 @@ The runner leaves both input trees untouched.
 See [the audit response](AUDIT-RESPONSE.md) for file-level limits.
 Mounted is partial at rung 2 because Rust still validates type shapes.
 Component entry has integrated evidence, but component fills are covered
-only by the differential harness, so the components row stays at rung 2. A test-only copy of the generated Rust binding records the
+only by the differential harness, so the components row stays at rung 2.
+A test-only copy of the generated Rust binding records the
 first successful return per export per process. The markers distinguish
 the three unchanged Rust suites from the app-modules vector generator.
 Every exported adapter operation must be reached. For each export the
@@ -156,13 +160,15 @@ These lines are excluded from ported code. Per-file counts are in
 
 | Files | Lines |
 |---|---:|
-| check.sh | 13 |
-| oracle/adapter, including projection helpers and overlay | 1,703 |
-| oracle/mutations.tsv | 82 |
-| oracle/run.py, join.py, recheck.py, audit.py, integrate.py, runtime.py and wasm.js | 568 |
-| oracle/vectors.lsrk and private.lsrk | 2,234 |
-| oracle/vectors.rs and bench.rs | 1,106 |
-| Total | 5,706 |
+| check.sh | 17 |
+| oracle/adapter, including projection helpers and overlay | 1,700 |
+| oracle/mutations.tsv | 92 |
+| oracle/run.py, join.py, recheck.py, audit.py, integrate.py, runtime.py and wasm.js | 667 |
+| oracle/vectors.lsrk and private.lsrk | 2,424 |
+| oracle/vectors.rs, generated.rs and bench.rs | 1,623 |
+| Total | 6,523 |
 
-The three deliberately rejected probes in `repro/` are separate from
+The three deliberately rejected K probes in `repro/` are separate from
 the test harness. Run `laser check` on each to reproduce its diagnostic.
+The standalone [Rust shape probe](repro/plan_shapes.rs) also sits outside
+the driver. See F5 in [the response](AUDIT-RESPONSE.md) to run it.

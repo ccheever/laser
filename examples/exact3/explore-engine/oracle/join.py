@@ -8,7 +8,7 @@ def source():
 
 def cases():
     return ''.join(Path('oracle',p).read_text() for p in
-                   ['private.lsrk','misuse.lsrk','vectors.txt','internal.txt'])
+                   ['private.lsrk','misuse.lsrk','edges.lsrk','vectors.txt','internal.txt'])
 
 def audit(text):
     """Inspect the actual joined input before handing it to Laser."""

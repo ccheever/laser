@@ -38,6 +38,42 @@ Generated K in the library is committed. The optional
 `python3 -B oracle/ucd.py "$UCD"` checks the four Unicode files
 listed with hashes in [research.md](research.md#unicode-18).
 
+## Refresh checks
+
+From the base directory, run `python3 -B oracle/refresh_test.py` with
+TMPDIR set to writable scratch. It copies all six sets of K files,
+checks the signatures by module, exercises copying twice and tests
+the refusal paths. See [adoption](ADOPT.md) for the per-lane command.
+
+## Vector replay on Wasm
+
+Use the complete run above or `./check.sh vector codec json`. Set
+BASE_WORK to the path printed after `scratch`. For the three scoped
+faults the runner compiles a mutated Wasm module and checks that Node
+names the expected failed test. A build failure or unrelated trap does
+not count. The positive replays always have to pass.
+
+The runner first tries stock Wasm. On the specific LaserArena error
+it retains `$BASE_WORK/vector/wasm-error`, records the first diagnostic
+in evidence.json and adds a test header. [arena_cc.py](oracle/arena_cc.py)
+forwards the original flags to LASER_WASM_CC or clang from PATH with
+an extra forced include. The header uses the emitted laser_rt.h in
+freestanding mode plus its unchanged Arena section and a test heap.
+The runner records both hashes. The [Node driver](oracle/wasm.js)
+checks release after each test and requires actual heap growth.
+
+For this test configuration run the supplemental boundary probe too.
+
+```sh
+node oracle/arena_rollback.js "$BASE_WORK/vector/test.wasm"
+```
+
+It calls the two K exports directly with their Wasm32 slice descriptors.
+Each accepts exactly 64 KiB. Adding one more element must leave the
+previous element intact, report status 4 and allow the next extension.
+The 64 KiB limit belongs to this probe's heap. It is independent of
+the caller's logical capacity and the hosted runtime's growth limit.
+
 ## Math and TOML
 
 Use RUST_TREE at the Exact3 pin for the dependent suites. Run the
@@ -50,7 +86,10 @@ cp -R libm toml "$WORK/"
 mkdir -p "$WORK/math/target" "$WORK/config/target"
 CARGO_TARGET_DIR="$WORK/math/target" "$WORK/libm/check.sh"
 CARGO_TARGET_DIR="$WORK/config/target" "$WORK/toml/check.sh"
-CARGO_TARGET_DIR="$WORK/release/target" python3 -B oracle/toml_snapshot.py
+# Stage the original 13-word oracle from the snapshot publication commit.
+mkdir -p "$WORK/base006"
+git -C "$(git rev-parse --show-toplevel)" archive b6a81e6169d91c39d3323d5f899e74ed0ca6469b:examples/exact3/base | tar -x -C "$WORK/base006"
+(cd "$WORK/base006" && CARGO_TARGET_DIR="$WORK/release/target" python3 -B oracle/toml_snapshot.py)
 ```
 
 Set SCALAR_WORK to the scalar work directory printed by libm.
@@ -60,8 +99,9 @@ to the directory containing its fresh evidence.json. It uses the
 with the TOML owner's original oracle, Rust tests, adapters and fixtures.
 The staging script joins fields with number, adds edge cases, tests both
 array-link sites, and isolates the reused-buffer mutation. A stale link
-can otherwise cycle inside the broken program. The original reader and
-the 006 reader have separate results.
+can otherwise cycle inside the broken program. The live 16-word reader uses a different oracle. The archive
+step requires the publication commit in the local Git history. The
+main base check has no Git dependency.
 
 ```sh
 CARGO_TARGET_DIR="$WORK/release/target" python3 -B oracle/toml_scale.py "$TOML_SOURCE" "$TOML_WORK"

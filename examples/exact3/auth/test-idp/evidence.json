@@ -1,19 +1,18 @@
 {
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "package": "exact-auth-test-idp",
   "tools": {
     "commands": [
       "rustc --version",
-      "git -C \"$(dirname \"$LASER\")\" rev-parse HEAD",
       "clang -dumpversion",
       "rustc -vV",
       "rustc --print sysroot"
     ]
   },
-  "source_sha256": "da2827e4d70a6919eac5c7849a51ef0b9de0b12b1498d27fc06d3587a0808e58",
+  "source_sha256": "a175ff05aa9f4eb0389dc0bf30ecf7215e9f5a80237353d69e195a9c2fdeb54d",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "compiler_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung2": {
     "commands": [
@@ -37,13 +36,13 @@
       "$LASER test $CARGO_TARGET_DIR/kport-auth/mutant_14.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/kport-auth/mutant_15.lsrk --json"
     ],
-    "provider_requests": 195,
-    "oracle_cases": 69,
-    "private_cases": 30,
-    "oracle_sha256": "8339098362f835773c2a8a2b958061cf755e0f34e7d1fc7b8da677880f539ea9",
-    "vectors_sha256": "9cdd50375874921455813f1373c3d2f0ff88b67fa74e475217322ac968a4dfa8",
-    "vectors": 99,
-    "tests": 99,
+    "provider_requests": 341,
+    "oracle_cases": 92,
+    "private_cases": 44,
+    "oracle_sha256": "f69242cd1d8b1989ee4486e832faa4c0a4e26e8a57bec6efd18fdc9e4b621939",
+    "vectors_sha256": "881454f826241ea68c0e421d2b3464e1056ad0453c9dbb6c111f9d89ea00d5cd",
+    "vectors": 136,
+    "tests": 136,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -53,37 +52,37 @@
       [
         "if c==47: c=95",
         "if c==47: c=47",
-        18
+        21
       ],
       [
         "x%4!=0",
         "x%4==0",
-        21
+        36
       ],
       [
-        "value: b\"127.0.0.1\"",
-        "value: b\"127.0.0.2\"",
-        1
+        "host.eq_at(0,b\"127.0.0.1\")",
+        "host.eq_at(0,b\"127.0.0.2\")",
+        11
       ],
       [
         "if not id_redeem(",
         "if id_redeem(",
-        11
+        15
       ],
       [
         "let rotate=id_is",
         "let rotate=not id_is",
-        14
+        20
       ],
       [
         "if (flags&128)!=0",
         "if (flags&128)==0",
-        2
+        3
       ],
       [
         "m[18]+=1",
         "m[18]+=2",
-        23
+        46
       ],
       [
         "n<8:",
@@ -123,12 +122,12 @@
       [
         "if count==2:",
         "if count==3:",
-        5
+        16
       ],
       [
         "if digit!=0 or started or j==3:",
         "if digit!=0 or started or j==2:",
-        4
+        3
       ]
     ]
   },
@@ -137,15 +136,15 @@
       "$LASER verify $CARGO_TARGET_DIR/kport-auth/auth.lsrk --target=native64 --lean --json",
       "$LASER build $CARGO_TARGET_DIR/kport-auth/auth.lsrk --target=native64 --release --lean --emit-abi $CARGO_TARGET_DIR/kport-auth/abi --static-lib $CARGO_TARGET_DIR/kport-auth/abi/libport.a"
     ],
-    "approved": 1048,
-    "residual": 908
+    "approved": 1066,
+    "residual": 911
   },
   "wasm32": {
     "commands": [
-      "$LASER build $CARGO_TARGET_DIR/kport-auth/test.lsrk --target=wasm32 --wasm-ld-arg -z,stack-size=1048576 --lean --release -o $CARGO_TARGET_DIR/kport-auth/port.wasm",
+      "$LASER build $CARGO_TARGET_DIR/kport-auth/test.lsrk --target=wasm32 --wasm-ld-arg -zstack-size=1048576 --lean --release -o $CARGO_TARGET_DIR/kport-auth/port.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/kport-auth/port.wasm"
     ],
-    "passed": 99
+    "passed": 136
   },
   "rung3": {
     "private_tests_sha256": "c8acfd807c897982f6401cceb654ddf73956775e8f931210546a338389fe34f7",

@@ -72,7 +72,9 @@ has assigned the definitions to that group. Bytecode supplies its plan
 reader and base_compare. Links supplies decimal fields, the decimal
 reader and base_float. Display supplies the plan layout and base radix.
 The lead selects SC_NONE and sc_flag once from the unchanged common
-schema for sites and native. The join rejects duplicate declarations before
+schema for sites and native. Both standalone selections may also include
+them. The lead compares each present copy with the common declaration
+and elides it only on an exact match. The join rejects other duplicates before
 compilation, including constants. It includes the frozen schema once, elides imports of
 names provided by the joined graph and builds a single native library
 with CpSizeIndex. Every additional owner also gets a build against the

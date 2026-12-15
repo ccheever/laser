@@ -271,7 +271,9 @@ impl Staged {
                         let dir = self.target.0.as_raw_fd();
                         let a = c(&self.temp)?;
                         let b = c(&self.target.1)?;
-                        check(unsafe {
+                        // Both names and the held parent remain live until the call returns.
+                        #[cfg(target_os = "linux")]
+                        let rc = unsafe {
                             libc::renameat2(
                                 dir,
                                 a.as_ptr(),
@@ -279,7 +281,12 @@ impl Staged {
                                 b.as_ptr(),
                                 libc::RENAME_NOREPLACE,
                             )
-                        })?;
+                        };
+                        #[cfg(target_os = "macos")]
+                        let rc = unsafe {
+                            libc::renameatx_np(dir, a.as_ptr(), dir, b.as_ptr(), libc::RENAME_EXCL)
+                        };
+                        check(rc)?;
                     }
                     11 => self.target.0.sync_all()?,
                     12 => {
@@ -344,7 +351,7 @@ pub fn resolve_sqlite(g: &GrantSet, d: Option<&AppDirectories>, p: &str) -> Answ
     let physical = d.paths[index].join(std::str::from_utf8(rel).unwrap());
     let a = physical.parent().unwrap().metadata()?;
     let b = parent.0.metadata()?;
-    let leaf = match std::fs::symlink_metadata(parent.entry()) {
+    let leaf = match std::fs::symlink_metadata(parent.entry()?) {
         Ok(m) => kind(&m),
         Err(e) if e.kind() == io::ErrorKind::NotFound => 0,
         Err(e) => return Err(e.into()),

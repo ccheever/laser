@@ -1,0 +1,7 @@
+    let code=check_mode(stat.st_uid,rustix::process::geteuid().as_raw(),stat.st_mode as u32);
+    match code {
+        0=>(),
+        1=>return Err(refuse("belongs to another user".into())),
+        2=>return Err(refuse("is open to others".into())),
+        _=>unreachable!()
+    }

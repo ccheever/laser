@@ -1,4 +1,4 @@
-// Negative dependency probe for src/leaf.rs:682. Join with the frozen declarations.
-// Install an indexed source while journaling the previous leaf contract.
-fn cl_probe_leaf(edit owner_words: Slice[u32], node: LaNodeKey, source: LaOptionalId) -> bool:
-	return la_layout_job_txn_set_leaf(edit owner_words:, node:, source:)
+// src/leaf.rs:682 needs live loans for this operation in txn/fields.lsrk.
+fn cl_probe_leaf(edit t: LaTxnState, edit m: Slice[u64], edit h: Slice[u64], edit log: Slice[u64], edit dirty: Slice[u64], edit crossed: Slice[u64], key: LaNodeKey, leaf: LaTreeLeaf) -> bool:
+	facets fuel
+	return la_layout_job_txn_set_leaf(edit t:, edit m:, edit h:, edit log:, edit dirty:, edit crossed:, key:, leaf:)

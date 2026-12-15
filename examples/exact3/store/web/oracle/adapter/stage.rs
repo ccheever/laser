@@ -7,7 +7,9 @@ let one=false;
 let mut slots=self.streams.map(Stream::words);
 let mut plan=[0;10];
 if !k::sw_stage_plan(slots.as_flattened(),s.ahead,one,&mut plan).unwrap(){return Err(Refusal::Full)}
-let wanted:Vec<_>=plan[2..2+plan[1] as usize].iter().enumerate().map(|(i,&slot)|(s.ahead+i as u32,slot>=6)).collect();
+let mut request=[[0;2];8];
+let count=k::sw_stage_requests(&plan,request.as_flattened_mut()).unwrap();
+let wanted:Vec<_>=request[..count as usize].iter().map(|&[number,kind]|(number,kind!=0)).collect();
 let result=files.stage_runs(&wanted).map_err(file_error);
 let status=match &result{Ok(_)=>0,Err(Refusal::Full)=>6,Err(_)=>7};
 let mut latch=[self.unstaged as u32];
@@ -18,15 +20,11 @@ assert_ne!(n,u32::MAX);
 s.ahead=plan[0];
 s.requests.needed=vec![plan[0]];
 for (stream,words) in self.streams.iter_mut().zip(slots){stream.restore(words);}
-#[cfg(any(test,feature="observe"))]
-let mut counts=self.counts.get();
-for (i,&(number,_)) in wanted.iter().enumerate().take(n as usize){
+let mut counts=self.stage_counts();
+let header=k::sw_stage_charges(&plan,n,&mut counts).unwrap();
+for &(number,_) in wanted.iter().take(n as usize){
     self.checked.borrow_mut().insert(number);
-    self.lengths.get_mut().insert(number,HEADER);
-    #[cfg(any(test,feature="observe"))]
-    {counts.created+=1;counts.made[plan[2+i] as usize/2]+=1;}
-    let _=i;
+    self.lengths.get_mut().insert(number,header);
 }
-#[cfg(any(test,feature="observe"))]
-{counts.stagings+=1;self.counts.set(counts);}
+self.restore_stage_counts(counts);
 Ok(())

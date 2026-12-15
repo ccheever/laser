@@ -1,5 +1,5 @@
 {
-  "compiler_sha256": "4bd3d621cac88c05863048f557ace12b06827a60294c50681a8778b4bc0e0075",
+  "compiler_sha256": "79921ce49b5c4f49e1c34d1657cb51aab43f911d1ba3a3fa7d0744c29be13b6e",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     {
@@ -24,6 +24,14 @@
     },
     {
       "command": "cargo build --offline --locked --release --message-format=json -p exact-game-id-pass -p exact-game-core -p exact-gpu-device",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes $PWD/oracle/generated.rs -o $S/generated -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-id-pass/e08afc015932eeeb/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/0c833ff7137085c8/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/db435cab135fcab9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/568b5751d43c602f/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_id_pass=$CARGO_TARGET_DIR/release/libexact_game_id_pass.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/libexact_gpu_device.rlib -Clink-arg=$S/port.o",
+      "exit": 0
+    },
+    {
+      "command": "$S/generated",
       "exit": 0
     },
     {
@@ -151,40 +159,105 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
+  "base_snapshots": {
+    "vendor/base/checksum.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ]
+  },
   "audit": {
-    "declarations": 101,
+    "declarations": 107,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 96,
     "wasm_stack_bytes": 1048576
   },
-  "source_sha256": "c415d725e5a3d52270c1e125c7b220b38d37b301dda86b9269d1cc0143e95e32",
-  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "source_sha256": "7587741383bba9d981b76421a4b547b7c399b1cc638a71ed5715bca6c593597a",
+  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
-    "lean_approved_sites": 420,
-    "lean_total_sites": 821,
+    "lean_approved_sites": 441,
+    "lean_total_sites": 895,
     "lean_certify_ok": true,
-    "residual": 401
+    "residual": 454
   },
   "wasm32": {
-    "lean_approved_sites": 420,
-    "lean_total_sites": 821,
+    "lean_approved_sites": 441,
+    "lean_total_sites": 895,
     "lean_certify_ok": true,
-    "residual": 401
+    "residual": 454
   },
   "cargo_artifacts": {
     "exact_gpu_device": "release/libexact_gpu_device.rlib",
     "exact_game_core": "release/libexact_game_core.rlib",
     "exact_game_id_pass": "release/libexact_game_id_pass.rlib"
   },
+  "differential": {
+    "idp_encode_id": {
+      "inputs": 1000000
+    },
+    "idp_decode_id": {
+      "inputs": 1000000
+    },
+    "idp_build_id_readback_frame": {
+      "inputs": 1000000
+    }
+  },
+  "scan_256x256": [
+    {
+      "ids": 1,
+      "owners": 1,
+      "rust_ns": 1321583,
+      "k_ns": 289250
+    },
+    {
+      "ids": 16,
+      "owners": 16,
+      "rust_ns": 1877917,
+      "k_ns": 260792
+    },
+    {
+      "ids": 256,
+      "owners": 256,
+      "rust_ns": 12180667,
+      "k_ns": 1120333
+    },
+    {
+      "ids": 1000,
+      "owners": 1000,
+      "rust_ns": 5174250,
+      "k_ns": 621417
+    },
+    {
+      "ids": 4096,
+      "owners": 4096,
+      "rust_ns": 6625209,
+      "k_ns": 1566250
+    },
+    {
+      "ids": 1000,
+      "owners": 37,
+      "rust_ns": 3780292,
+      "k_ns": 408500
+    }
+  ],
   "reference_passed": 8,
-  "vectors": 133,
+  "vectors": 134,
   "private_cases": [
     "audit_report_edges",
     "audit_payload",
@@ -205,10 +278,16 @@
     "audit_wire_limits",
     "audit_pick_bounds",
     "audit_scene_refusals",
-    "audit_unpublished"
+    "audit_unpublished",
+    "audit_packed_length",
+    "audit_sparse_index",
+    "audit_merged_bins",
+    "audit_scan_terminal",
+    "audit_cross_threshold",
+    "audit_last_range_and_prefix"
   ],
   "replay_audit": {
-    "declarations": 288,
+    "declarations": 307,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 33248,
@@ -219,8 +298,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 153,
-  "wasm_passed": 153,
+  "three_arm_passed": 160,
+  "wasm_passed": 160,
   "mutations": [
     [
       "id>idp_max_object_id",
@@ -230,7 +309,7 @@
     [
       "!=255",
       "==255",
-      44
+      45
     ],
     [
       "base<ranges.at",
@@ -245,7 +324,7 @@
     [
       "z>=depth.at(at)",
       "z<=depth.at(at)",
-      6
+      7
     ],
     [
       "<mask.cutoff",
@@ -275,7 +354,7 @@
     [
       "if stride<row",
       "if stride<=row",
-      3
+      4
     ],
     [
       "key.len!=bytes.len",
@@ -341,6 +420,16 @@
       "index: c.base+%10, generation:",
       "index: c.base+%9, generation:",
       8
+    ],
+    [
+      "if not a.valid or not b.valid or not c.valid:",
+      "if not a.valid or not b.valid or not c.valid or a.inv==v_idp_zero:",
+      1
+    ],
+    [
+      "actual<r.expected or (not padded and actual!=r.expected)",
+      "actual<r.expected",
+      1
     ]
   ],
   "integration": {
@@ -357,6 +446,8 @@
         "idp_geometry_id_selection",
         "idp_geometry_id_vertex_layouts",
         "idp_header",
+        "idp_index",
+        "idp_index_credit",
         "idp_matches",
         "idp_order",
         "idp_pick",
@@ -397,9 +488,10 @@
         "seeded_overlapping_translucent_unregistered_and_wrong_format_refused",
         "wgpu_end_to_end_rgba8_id_readback_roundtrip"
       ],
-      "command": "cargo test --offline --locked -p exact-game-id-pass -- --nocapture",
+      "command": "cargo test --offline --locked -p exact-game-id-pass -- --nocapture --test-threads=1",
       "passed": 8,
-      "ignored": 0
+      "ignored": 0,
+      "observed": 8
     },
     "playtest": {
       "k_bodies": [
@@ -407,6 +499,8 @@
         "idp_bin_words",
         "idp_encode_id",
         "idp_get",
+        "idp_index",
+        "idp_index_credit",
         "idp_matches",
         "idp_pick",
         "idp_pixels",
@@ -431,10 +525,12 @@
         "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",
         "seeded_playtest_refusals"
       ],
-      "command": "cargo test --offline --locked -p exact-game-playtest -- --nocapture",
+      "command": "cargo test --offline --locked -p exact-game-playtest -- --nocapture --test-threads=1",
       "passed": 19,
       "ignored": 0
     },
+    "not_run": [],
+    "not_run_sections": [],
     "test_files": {
       "tests/geometry.rs": {
         "cases": 4,
@@ -444,6 +540,17 @@
         "cases": 4,
         "unobserved": []
       }
-    }
+    },
+    "result_controls": {
+      "idp_encode_id": {
+        "command": "cargo test --offline --locked -p exact-game-id-pass --test id_pass -- id_encoding_picking_and_coverage --exact --nocapture",
+        "exit": 101
+      },
+      "idp_build_id_readback_frame": {
+        "command": "cargo test --offline --locked -p exact-game-id-pass --test audit_controls -- cpu_frame --exact --nocapture",
+        "exit": 101
+      }
+    },
+    "required_calls": 138
   }
 }

@@ -8,6 +8,8 @@ use std::sync::atomic::{
 use std::sync::{Arc, Mutex};
 
 include!("fields.rs");
+include!("segments.rs");
+include!("pages.rs");
 include!("navigation.rs");
 include!("driver.rs");
 include!("engine.rs");
@@ -47,6 +49,7 @@ impl WindowWaker {
 struct Registry {
     rows: Vec<u64>,
     pool: Vec<u8>,
+    targets: Vec<Option<Vec<u8>>>,
     leases: Vec<Option<Arc<WindowWaker>>>,
 }
 impl Registry {
@@ -56,12 +59,37 @@ impl Registry {
             .map(|w| w.as_ref().map_or(1, |w| w.closed.load(Acquire)))
             .collect()
     }
+    fn trim(&mut self) {
+        let header = self.rows.first().copied().unwrap_or_default();
+        let n = header as u32;
+        let live = if n == 0 { 0 } else { 1 + 3 * n };
+        let rows = k::ce_windows_trim(self.rows.len() as u32, live).unwrap();
+        let pool = k::ce_windows_trim(self.pool.len() as u32, (header >> 32) as u32).unwrap();
+        if (rows as usize) < self.rows.len() {
+            self.rows.truncate(rows as usize);
+            self.rows.shrink_to_fit();
+        }
+        if (pool as usize) < self.pool.len() {
+            self.pool.truncate(pool as usize);
+            self.pool.shrink_to_fit();
+        }
+        if (k::ce_windows_trim(self.leases.capacity() as u32, n).unwrap() as usize)
+            < self.leases.capacity()
+        {
+            self.leases.shrink_to_fit();
+            self.targets.shrink_to_fit();
+        }
+    }
     fn grow(&mut self, target: Option<&str>, registering: bool, sid: u64) -> Completion {
         let mut size = [0; 2];
         if !k::ce_windows_reserve(
             &self.rows,
             self.pool.len() as u32,
-            target.unwrap_or("").len().try_into().unwrap(),
+            if self.external(target.unwrap_or("").as_bytes()) {
+                0
+            } else {
+                target.unwrap_or("").len() as u32
+            },
             registering,
             sid,
             &mut size,
@@ -78,7 +106,7 @@ impl Registry {
 
 struct Fence {
     header: [u64; 4],
-    url: Vec<u8>,
+    pieces: Vec<([u64; 4], Vec<u8>)>,
 }
 
 pub struct ExactApp {
@@ -87,7 +115,7 @@ pub struct ExactApp {
     scheme: AtomicU8,
     epoch: AtomicU64,
     fence: Mutex<Fence>,
-    windows: Mutex<Registry>,
+    windows: Mutex<Directory>,
 }
 impl ExactApp {
     pub fn new(plan: impl Into<Arc<Plan>>) -> Arc<Self> {
@@ -99,7 +127,10 @@ impl ExactApp {
             plan_slot: k::ce_exact_app_plan(&header).unwrap(),
             scheme: AtomicU8::new(header[2] as u8),
             epoch: AtomicU64::new(header[1]),
-            fence: Mutex::new(Fence { header, url }),
+            fence: Mutex::new(Fence {
+                header,
+                pieces: vec![(header, url)],
+            }),
             windows: Mutex::default(),
         })
     }
@@ -159,102 +190,135 @@ impl ExactApp {
         let mut slots = Vec::new();
         let mut held: Vec<Option<Arc<WindowWaker>>> = Vec::new();
         let mut url_copy = None;
-        let mut id = [0];
-        let result = drive(job, 0, |request, handle, payload| {
+        let mut id = [0; 2];
+        let result = drive(job, 1, |request, handle, payload| {
             let mut value = 0;
             match request {
                 op::WINDOWS_LOCK => {
                     reg = Some(self.windows.lock().expect("ExactApp windows lock poisoned"))
                 }
-                op::WINDOWS_UNLOCK => drop(reg.take()),
+                op::WINDOWS_UNLOCK => {
+                    reg.as_mut().unwrap().release(sid, 0);
+                    drop(reg.take());
+                }
                 op::FENCE_LOCK => {
                     fence = Some(self.fence.lock().expect("ExactApp fence lock poisoned"))
                 }
                 op::FENCE_UNLOCK => drop(fence.take()),
-                op::REGISTER => {
-                    let Registry { rows, pool, .. } = &mut **reg.as_mut().unwrap();
-                    value =
-                        k::ce_exact_app_register_window(rows, pool, sid, target.is_some(), bytes)
+                op::REGISTER | op::UPDATE => {
+                    let page = reg.as_mut().unwrap().lend(sid, 0);
+                    let external = page.external(bytes);
+                    let present = target.is_some() && !external;
+                    let input = if external { &[][..] } else { bytes };
+                    let Registry { rows, pool, .. } = page;
+                    if request == op::REGISTER {
+                        value = k::ce_exact_app_register_window(rows, pool, sid, present, input)
                             .unwrap();
+                    } else {
+                        value =
+                            (k::ce_exact_app_update_window_target(rows, pool, sid, present, input)
+                                .unwrap() as u64)
+                                << 32;
+                    }
+                    if value >> 32 == 0 {
+                        let slot = k::ce_windows_target_slot(rows, sid).unwrap();
+                        page.store(slot as usize, external, bytes);
+                    }
                 }
-                op::UPDATE => {
-                    let Registry { rows, pool, .. } = &mut **reg.as_mut().unwrap();
-                    value = (k::ce_exact_app_update_window_target(
-                        rows,
-                        pool,
+                op::RESERVE => {
+                    return reg.as_mut().unwrap().lend(sid, 0).grow(
+                        target,
+                        job == op::REGISTER,
                         sid,
-                        target.is_some(),
-                        bytes,
                     )
-                    .unwrap() as u64)
-                        << 32;
                 }
-                op::RESERVE => return reg.as_mut().unwrap().grow(target, job == op::REGISTER, sid),
                 op::REMOVE => {
-                    let Registry { rows, pool, .. } = &mut **reg.as_mut().unwrap();
+                    let Registry { rows, pool, .. } = reg.as_mut().unwrap().lend(sid, 0);
                     value = k::ce_exact_app_unregister_window(rows, pool, sid).unwrap() as u64;
                 }
                 op::EXCHANGE => {
-                    let leases = &mut reg.as_mut().unwrap().leases;
+                    let page = reg.as_mut().unwrap().lend(sid, 0);
                     let i = handle as usize;
-                    if leases.len() < i {
-                        leases.resize(i, None)
+                    if page.leases.len() < i {
+                        page.leases.resize(i, None)
                     }
-                    old = std::mem::replace(&mut leases[i - 1], new.take());
+                    old = if job == op::REMOVE {
+                        page.targets.swap_remove(i - 1);
+                        page.leases.swap_remove(i - 1)
+                    } else {
+                        std::mem::replace(&mut page.leases[i - 1], new.take())
+                    };
                     value = old.is_some() as u64;
                 }
                 op::CLOSE => old.take().unwrap().close(),
                 op::FIND => {
-                    let r = reg.as_ref().unwrap();
-                    value = k::ce_exact_app_find_window_by_target(
-                        &r.rows,
-                        &r.pool,
-                        &r.flags(),
-                        bytes,
-                        &mut id,
-                    )
-                    .unwrap() as u64;
+                    reg.as_ref()
+                        .unwrap()
+                        .visit(&mut |page| page.find(bytes, &mut id));
+                    value = id[1];
                 }
-                op::COUNT => {
-                    value =
-                        k::ce_exact_app_window_count(&reg.as_ref().unwrap().rows).unwrap() as u64
-                }
+                op::COUNT => reg.as_ref().unwrap().visit(&mut |page| {
+                    value += k::ce_exact_app_window_count(&page.rows).unwrap() as u64
+                }),
                 op::SCHEME => self
                     .scheme
                     .store(k::ce_exact_app_set_app_scheme(scheme).unwrap(), Release),
                 op::SNAPSHOT => {
                     let f = fence.as_ref().unwrap();
-                    let mut dst = vec![0; f.header[3] as usize];
-                    let status =
-                        k::ce_exact_app_fence_snapshot(&f.header, &f.url, &mut dst).unwrap();
-                    if status != 0 {
-                        return Err(status);
+                    let mut dst = Vec::new();
+                    for (header, src) in &f.pieces {
+                        let at = dst.len();
+                        dst.resize(at + header[3] as usize, 0);
+                        let status =
+                            k::ce_exact_app_fence_snapshot(header, src, &mut dst[at..]).unwrap();
+                        if status != 0 {
+                            return Err(status);
+                        }
                     }
                     url_copy = Some((f.header[1], String::from_utf8(dst).unwrap()));
                 }
                 op::BROADCAST => {
-                    let Fence { header, url } = &mut **fence.as_mut().unwrap();
-                    url.resize(bytes.len(), 0);
-                    let status = k::ce_exact_app_broadcast_fence(header, url, bytes).unwrap();
-                    if status != 0 {
-                        return Err(status);
+                    let f = fence.as_mut().unwrap();
+                    let mut pieces = Vec::new();
+                    for input in parts(target.unwrap()) {
+                        let mut header = f.header;
+                        let mut url = vec![0; input.len()];
+                        let status =
+                            k::ce_exact_app_broadcast_fence(&mut header, &mut url, input).unwrap();
+                        if status != 0 {
+                            return Err(status);
+                        }
+                        pieces.push((header, url));
                     }
-                    value = header[1];
+                    f.header = pieces[0].0;
+                    f.pieces = pieces;
+                    value = f.header[1];
                 }
                 op::PUBLISH => self.epoch.store(fence.as_ref().unwrap().header[1], Release),
                 op::COLLECT => {
-                    let r = reg.as_ref().unwrap();
-                    slots.resize(r.leases.len(), 0);
-                    let n = k::ce_windows_collect(&r.rows, &r.flags(), sid, &mut slots).unwrap();
-                    return Ok((n as u64, slots.len() as u64));
+                    let mut capacity = 0;
+                    reg.as_ref().unwrap().visit(&mut |page| {
+                        let mut batch = vec![0; page.leases.len()];
+                        let n = k::ce_windows_collect(&page.rows, &page.flags(), sid, &mut batch)
+                            .unwrap();
+                        capacity += batch.len() as u64;
+                        batch.truncate(n as usize);
+                        slots.push(batch);
+                    });
+                    return Ok((slots.iter().map(|v| v.len() as u64).sum(), capacity));
                 }
                 op::RETAIN => {
-                    let r = reg.as_ref().unwrap();
-                    held.extend(
-                        slots[..payload as usize]
-                            .iter()
-                            .map(|s| r.leases[*s as usize - 1].clone()),
-                    );
+                    let mut batches = slots.iter();
+                    reg.as_ref().unwrap().visit(&mut |page| {
+                        held.extend(
+                            batches
+                                .next()
+                                .unwrap()
+                                .iter()
+                                .map(|s| page.leases[*s as usize - 1].clone()),
+                        );
+                    });
+                    assert_eq!(held.len(), payload as usize);
                     value = held.len() as u64;
                 }
                 op::SAMPLE => {

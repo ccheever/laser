@@ -1,0 +1,38 @@
+from pathlib import Path
+import re,shutil,hashlib,os
+
+def vendored():
+    recorded={}
+    for f in sorted(Path('vendor').rglob('*.lsrk')):
+        relative=f.relative_to('vendor')
+        if relative.parts[0]=='base':
+            relative=Path('base/snapshot/006')/relative.relative_to('base')
+        src=Path('../..')/relative
+        assert f.read_bytes()==src.read_bytes(),f
+        recorded[str(f)]=hashlib.sha256(f.read_bytes()).hexdigest()
+    return dict(files=len(recorded),base='006',sha256=hashlib.sha256(str(recorded).encode()).hexdigest())
+
+def wasm(work,run,laser):
+    tests=re.findall(r'^pub fn (test_aw_\w+)\(', (work/'suite.lsrk').read_text(),re.M)
+    args=[s for t in tests for s in ('--wasm-export','laser_'+t)]
+    run(laser,'build','suite.lsrk','--lean','--target=wasm32','--release','--wasm-ld-arg','-zstack-size=4194304',*args,'-o','world.wasm')
+    shutil.copyfile('oracle/run.mjs',work/'run.mjs')
+    print(run('node','run.mjs',str(len(tests))),flush=True)
+    return dict(passed=len(tests),bytes=(work/'world.wasm').stat().st_size)
+
+def math_check(work,run,laser):
+    # libm is a locked transitive dependency already compiled by the Rust oracle.
+    candidates=sorted((work.parent/'debug').rglob('liblibm-*.rlib'),key=lambda p:p.stat().st_mtime)
+    assert candidates,'expected libm from the game workspace'
+    shutil.copyfile(candidates[-1],work/'liblibm.rlib')
+    shutil.copyfile('oracle/math.rs',work/'math.rs')
+    run('rustc','--edition=2021','-O','math.rs','--extern','libm=liblibm.rlib','-L','.','-l','static=world','-o','math')
+    data=run('./math')
+    cases=re.findall(r'^(\d+) (\d+)$',data,re.M)
+    assert len(cases)==128
+    k='\npub fn test_aw_round_bits() -> bool:\n'
+    for x,y in cases: k+=f'\tif base_round({x})!={y}: return false\n'
+    (work/'round.lsrk').write_text((work/'world.lsrk').read_text()+k+'\treturn true\n')
+    assert '1/1 passed' in run(laser,'test','round.lsrk')
+    m=re.search(r'round (\d+) (\d+) (\d+)',data)
+    return dict(function='round',libm='0.2.16',paired_inputs=int(m[1]),platform_differences=int(m[2]),max_ulp=int(m[3]),bit_vectors=len(cases))

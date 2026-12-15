@@ -77,3 +77,39 @@ fn cs_verify_trees(blob: Slice[u8]) -> bool:
     if not cs_verify_tree(tail.take(width)): return false
     pos+=width+4
   return true
+
+fn cs_verify_edited(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var events: FixedArray[u32, 384]=fixed_new()
+  var stack: FixedArray[u32, 64]=fixed_new()
+  var state: FixedArray[u32, 4]=fixed_new()
+  var dst: FixedArray[u8, 256]=fixed_new()
+  var pos: u32=0
+  while pos<data.len:
+    let n=data.read_u32_le(pos)
+    pos+=4
+    if n>384: return false
+    for i in 0..<n:
+      events[i]=data.read_u32_le(pos)
+      pos+=4
+    let size=data.read_u32_le(pos)
+    let rest=data.tail(pos+4)
+    let text=rest.take(size)
+    pos+=size+4
+    let offset=as_u64(data.read_u32_le(pos))|(as_u64(data.read_u32_le(pos+4))<<32)
+    pos+=8
+    let width=data.read_u32_le(pos+16)
+    let stream=events.as_slice().take(n)
+    state[0]=42
+    let small=cs_cst_query(events: stream, text:, offset:, edit stack: stack.as_mut_slice().take_mut(0), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+    if small.status!=CS_STACK_FULL or state[0]!=42: return false
+    if width>0:
+      let short=cs_cst_query(events: stream, text:, offset:, edit stack: stack.as_mut_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(width-1))
+      if short.status!=CS_TEXT_FULL or state[0]!=42: return false
+    let got=cs_cst_query(events: stream, text:, offset:, edit stack: stack.as_mut_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(width))
+    if got.status!=0 or got.value!=width: return false
+    for field in 0..<4:
+      if state[field]!=data.read_u32_le(pos+field*4): return false
+    if not cs_matches(data:, pos: pos+20, word: dst.as_slice().take(width)): return false
+    pos+=20+width
+  return pos==data.len

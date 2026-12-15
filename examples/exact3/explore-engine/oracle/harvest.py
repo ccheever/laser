@@ -29,3 +29,16 @@ fn action_name(action:u16,refuse:bool,second:bool)->String{{ {action} id }}
 {body}
 fn main() {{check::harvest::run()}}
 ''')
+    # Reuse the pinned control and action builders verbatim on generated
+    # inputs, without compiling a Contract for every generated identifier.
+    (work/'builders.rs').write_text(f'''
+use exact_model::fixtures::Fixture;
+struct Root {{ actions: Vec<Action> }}
+struct Action {{ name: String }}
+fn controls(app: Fixture, names: &[&str]) -> String {{
+    let root=Root {{actions:names.iter().map(|s| Action {{name:s.to_string()}}).collect()}};
+    {controls}
+    {expr}
+}}
+fn action(action:u16,refuse:bool,second:bool)->String{{ {action} id }}
+''')

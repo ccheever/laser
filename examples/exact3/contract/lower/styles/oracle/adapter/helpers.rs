@@ -666,3 +666,47 @@ pub(crate) fn state_choices(e: &Expr) -> u32 {
     record("state_choices");
     code
 }
+
+pub(crate) fn vertical_align(text: &str, span: Span) -> Result<[Expr; 2], crate::LowerError> {
+    use exact_kernel_style::{StyleId, StyleProps, StyleValue};
+    let mut dst = vec![0; text.len() + 256];
+    let mut reply = 0;
+    loop {
+        let code = cl_ffi::cl_styles_vertical(text.as_bytes(), reply, &mut dst).unwrap();
+        assert_ne!(code, u64::MAX);
+        record("vertical_align");
+        let bytes = &dst[..code as u32 as usize];
+        match code >> 32 {
+            3 => {
+                assert_eq!(reply, 0);
+                let word = std::str::from_utf8(bytes).unwrap();
+                let mut probe = StyleProps::default();
+                reply = match probe.set_dynamic(StyleId::BaselineShift, &StyleValue::Text(word.into())) {
+                    Ok(()) => 1,
+                    Err(_) => 2,
+                };
+            }
+            1 => {
+                let (id, message) = std::str::from_utf8(bytes).unwrap().split_once('\0').unwrap();
+                assert_eq!(id, "lower-css-shorthand");
+                return Err(crate::LowerError {
+                    id: "lower-css-shorthand",
+                    message: message.into(),
+                    span,
+                });
+            }
+            0 | 2 => {
+                let end = bytes.iter().position(|b| *b == 0).unwrap();
+                let align = Expr::Str(std::str::from_utf8(&bytes[..end]).unwrap().into(), span);
+                let data = &bytes[end + 1..];
+                let shift = if code >> 32 == 0 {
+                    Expr::Number(f64::from_le_bytes(data.try_into().unwrap()), span)
+                } else {
+                    Expr::Str(std::str::from_utf8(data).unwrap().into(), span)
+                };
+                return Ok([align, shift]);
+            }
+            _ => panic!("invalid alignment reply"),
+        }
+    }
+}

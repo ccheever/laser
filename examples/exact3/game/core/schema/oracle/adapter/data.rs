@@ -13,6 +13,9 @@ pub mod data {
     include!("shapes.rs");
 
     pub fn decode<T: Data>(bytes: &[u8]) -> Result<T, DecodeError> {
+        if std::env::var_os("SCHEMA_TEST_SKIP_DATA").is_some() {
+            return original_core::data::decode(bytes);
+        }
         // The invalid growing type has a decoder but its declaration
         // asserts before publishing a shape. Supply its structural tag.
         let shape = if std::any::type_name::<T>() == std::any::type_name::<Vec<()>>() {
@@ -31,6 +34,8 @@ pub mod data {
             1,
             bytes,
             false,
+            0,
+            0,
             &mut vec![0; 8 * caps.len()],
             &mut scratch,
         )

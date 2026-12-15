@@ -1,0 +1,2 @@
+pub fn gc_content_apply(value: u32, make: fn(u32) -> u32) -> u32:
+	return make(value)

@@ -1,0 +1,80 @@
+// The byte bound uses the reference's published layout charge
+// even though K uses a hash table. The host supplies ABI sizes.
+@export_abi
+pub fn sw_block_costs(entry, age, word, layout: u64, apple: bool, edit costs: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if costs.len!=3: return false
+	let first=sw_chunk_bytes(length: entry*11+word*14, apple:)
+	let second=sw_chunk_bytes(length: age*11+word*14, apple:)
+	costs[0]=first+second
+	costs[1]=(first+second+4)/5
+	costs[2]=sw_chunk_bytes(length: layout, apple:)
+	return true
+
+@export_abi
+pub fn sw_block_cost(length: u64, costs: Slice[u64], checked, apple: bool) -> u64:
+	facets no_gc, fuel
+	if costs.len!=3: return 0
+	let raw=sw_chunk_bytes(length:, apple:)+costs[1]
+	if checked: return raw+costs[2]
+	return raw
+
+// Total, layout count, tick, peak, installations, evictions.
+// 0 hit, 1 insert, 2 upgrade, 3 downgrade all, 4 remove, 5 evict.
+@export_abi
+pub fn sw_block_event(edit meter: Slice[u64], costs: Slice[u64], event: u32, charge: u64, checked: bool) -> bool:
+	facets no_gc, fuel
+	if meter.len!=6 or costs.len!=3 or event>5: return false
+	if event<=1: meter[2]+=1
+	if event==0: return true
+	if event==1:
+		meter[0]+=charge
+		meter[4]+=1
+	if event==2:
+		meter[0]+=costs[2]
+		meter[1]+=1
+	if event==3:
+		meter[0]-=meter[1]*costs[2]
+		meter[1]=0
+	if event>=4:
+		if charge>meter[0] or (checked and meter[1]==0): return false
+		meter[0]-=charge
+		if checked: meter[1]-=1
+		if event==5: meter[5]+=1
+	if event<=2 and meter[0]+costs[0]>meter[3]:
+		meter[3]=meter[0]+costs[0]
+	return true
+
+@export_abi
+pub fn sw_block_read(have, want: u64, exists, need_layout, layout: bool) -> bool:
+	return exists and have==want and (not need_layout or layout)
+
+@export_abi
+pub fn sw_block_extent(offset, span, length: u64) -> bool:
+	if length==SW_LIMIT: return true
+	return offset<=length and span<=length-offset
+
+@export_abi
+pub fn sw_block_copy(bytes: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=bytes.len: return false
+	return sa_copy(edit dst:, pos: 0, src: bytes)==bytes.len
+
+@export_abi
+pub fn sw_block_limit(override_bytes: u64) -> u64:
+	if override_bytes==0: return 4194304
+	return override_bytes
+
+@export_abi
+pub fn sw_block_unlisted(nodes: Slice[u64], edit state: Slice[u32], listed: bool) -> bool:
+	facets no_gc, fuel
+	if state.len!=3: return false
+	if state[0]!=0 and not listed: state[2]+=1
+	let start=state[0]
+	let count=nodes.len/5
+	for i in start..<count:
+		if nodes[i*5]!=0:
+			state[0]=i+1
+			state[1]=as_u32(nodes[i*5]-1)
+			return true
+	return false

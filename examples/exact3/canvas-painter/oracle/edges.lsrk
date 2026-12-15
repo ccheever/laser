@@ -289,7 +289,29 @@ pub fn test_cp_clear_fit() -> bool:
 	q[3]=1065353216
 	q[4]=f64_to_bits(1.0)
 	q[7]=q[4]
-	return cp_clear(edit h: h.as_mut_slice(),q: q.as_slice())==0 and h[0]==314 and h[303]==5
+	if cp_clear(edit h: h.as_mut_slice(),q: q.as_slice())!=0 or h[0]!=314 or h[303]!=5: return false
+	// Rust aliased([0,0,4,2], [1,-0.5,0,1,0,2], [4,4], Allowance(100)).
+	// The closing edge starts two rows below the minimum.
+	var skew: FixedArray[u64,344]=fixed_new()
+	if cp_new(edit h: skew.as_mut_slice(),w: 4,y: 4,unit_present: false)!=0: return false
+	skew[11]=100
+	q[2]=cp_bits(gp_float(4))
+	q[3]=cp_bits(gp_two)
+	q[5]=f64_to_bits(-0.5)
+	q[9]=f64_to_bits(2.0)
+	if cp_clear(edit h: skew.as_mut_slice(),q: q.as_slice())!=0: return false
+	if skew[11]!=80 or skew[303]!=20 or skew[0]!=344: return false
+	for i in 0..<4:
+		var a=gp_zero
+		var b=gp_float(4)
+		if i==0: a=gp_float(3)
+		if i==1: a=gp_one
+		if i==2: b=gp_float(3)
+		if i==3: b=gp_one
+		let p=304+10*i
+		if skew[p+1]!=cp_pair(cp_p(x: a,y: gp_float(i))): return false
+		if skew[p+5]!=cp_pair(cp_p(x: b,y: gp_float(i+1))): return false
+	return true
 
 pub fn test_cp_verb_limits() -> bool:
 	facets no_gc, fuel

@@ -1,0 +1,560 @@
+file	line	class	was	became	result	seconds	source
+native_limits.lsrk	5	1	and	or	refused	2	return start<=capacity and bytes<=capacity-start
+native_limits.lsrk	5	1	<=	<	refused	1	return start<=capacity and bytes<=capacity-start
+native_limits.lsrk	5	1	<=	<	refused	2	return start<=capacity and bytes<=capacity-start
+native_limits.lsrk	5	2	-	+	refused	3	return start<=capacity and bytes<=capacity-start
+native_limits.lsrk	9	1	and	or	refused	2	return bytes>0 and bytes<=4096
+native_limits.lsrk	9	1	>	>=	refused	2	return bytes>0 and bytes<=4096
+native_limits.lsrk	9	1	<=	<	refused	2	return bytes>0 and bytes<=4096
+native_limits.lsrk	9	3	4096	4095	refused	3	return bytes>0 and bytes<=4096
+native_limits.lsrk	9	3	4096	4097	refused	2	return bytes>0 and bytes<=4096
+native_limits.lsrk	9	3	0	1	refused	2	return bytes>0 and bytes<=4096
+native_limits.lsrk	13	1	<	<=	refused	2	return slot<8
+native_limits.lsrk	13	3	8	7	refused	2	return slot<8
+native_limits.lsrk	13	3	8	9	refused	2	return slot<8
+native_limits.lsrk	19	1	>	>=	refused	2	if pitch==0 or row>pitch or height>capacity/pitch: return false
+native_limits.lsrk	19	1	pitch==0 or row>pitch or height>capacity/pitch	true	refused	2	if pitch==0 or row>pitch or height>capacity/pitch: return false
+native_limits.lsrk	19	1	or	and	refused	2	if pitch==0 or row>pitch or height>capacity/pitch: return false
+native_limits.lsrk	19	1	==	!=	refused	2	if pitch==0 or row>pitch or height>capacity/pitch: return false
+native_limits.lsrk	19	1	or	and	refused	2	if pitch==0 or row>pitch or height>capacity/pitch: return false
+native_limits.lsrk	19	1	pitch==0 or row>pitch or height>capacity/pitch	false	refused	2	if pitch==0 or row>pitch or height>capacity/pitch: return false
+native_limits.lsrk	19	1	>	>=	refused	1	if pitch==0 or row>pitch or height>capacity/pitch: return false
+native_limits.lsrk	19	1	false	true	refused	2	if pitch==0 or row>pitch or height>capacity/pitch: return false
+native_limits.lsrk	19	3	0	1	refused	2	if pitch==0 or row>pitch or height>capacity/pitch: return false
+native_limits.lsrk	20	3	0	1	refused	2	job[0]=0
+native_limits.lsrk	20	3	0	1	refused	2	job[0]=0
+native_limits.lsrk	21	3	1	2	refused	2	job[1]=pitch
+native_limits.lsrk	21	3	1	0	refused	2	job[1]=pitch
+native_limits.lsrk	22	3	2	3	refused	2	job[2]=row
+native_limits.lsrk	22	3	2	1	refused	2	job[2]=row
+native_limits.lsrk	23	3	3	4	refused	2	job[3]=height
+native_limits.lsrk	23	3	3	2	refused	2	job[3]=height
+native_limits.lsrk	24	3	4	3	refused	2	job[4]=height*row
+native_limits.lsrk	24	3	4	5	refused	2	job[4]=height*row
+native_limits.lsrk	25	1	true	false	refused	2	return true
+native_limits.lsrk	29	1	job[3]==0	false	refused	2	if job[3]==0: return false
+native_limits.lsrk	29	1	==	!=	refused	2	if job[3]==0: return false
+native_limits.lsrk	29	1	false	true	refused	2	if job[3]==0: return false
+native_limits.lsrk	29	1	job[3]==0	true	refused	3	if job[3]==0: return false
+native_limits.lsrk	29	3	3	4	refused	3	if job[3]==0: return false
+native_limits.lsrk	29	3	0	1	refused	2	if job[3]==0: return false
+native_limits.lsrk	29	3	3	2	refused	2	if job[3]==0: return false
+native_limits.lsrk	30	3	0	1	refused	2	span[0]=job[0]
+native_limits.lsrk	30	3	0	1	refused	2	span[0]=job[0]
+native_limits.lsrk	31	3	2	3	refused	2	span[1]=job[2]
+native_limits.lsrk	31	3	1	0	refused	2	span[1]=job[2]
+native_limits.lsrk	31	3	1	2	refused	2	span[1]=job[2]
+native_limits.lsrk	31	3	2	1	refused	2	span[1]=job[2]
+native_limits.lsrk	32	2	+	-	refused	2	job[0]=job[0]+job[1]
+native_limits.lsrk	32	3	0	1	refused	1	job[0]=job[0]+job[1]
+native_limits.lsrk	32	3	0	1	refused	3	job[0]=job[0]+job[1]
+native_limits.lsrk	32	3	1	0	refused	2	job[0]=job[0]+job[1]
+native_limits.lsrk	32	3	1	2	refused	2	job[0]=job[0]+job[1]
+native_limits.lsrk	33	2	-	+	refused	2	job[3]=job[3]-1
+native_limits.lsrk	33	3	3	2	refused	2	job[3]=job[3]-1
+native_limits.lsrk	33	3	3	2	refused	2	job[3]=job[3]-1
+native_limits.lsrk	33	3	3	4	refused	3	job[3]=job[3]-1
+native_limits.lsrk	33	3	3	4	refused	2	job[3]=job[3]-1
+native_limits.lsrk	33	3	1	2	refused	2	job[3]=job[3]-1
+native_limits.lsrk	33	3	1	0	refused	2	job[3]=job[3]-1
+native_limits.lsrk	34	1	true	false	refused	2	return true
+native_limits.lsrk	40	1	>	>=	refused	2	if bytes>limit: return 1
+native_limits.lsrk	40	1	bytes>limit	true	refused	2	if bytes>limit: return 1
+native_limits.lsrk	40	1	bytes>limit	false	refused	2	if bytes>limit: return 1
+native_limits.lsrk	40	3	1	2	refused	2	if bytes>limit: return 1
+native_limits.lsrk	40	3	1	0	refused	2	if bytes>limit: return 1
+native_limits.lsrk	41	1	not attempted	true	refused	2	if not attempted: return 2
+native_limits.lsrk	41	1	not	(removed)	refused	2	if not attempted: return 2
+native_limits.lsrk	41	1	not attempted	false	refused	2	if not attempted: return 2
+native_limits.lsrk	41	3	2	3	refused	2	if not attempted: return 2
+native_limits.lsrk	41	3	2	1	refused	2	if not attempted: return 2
+native_limits.lsrk	42	1	not present	false	refused	2	if not present: return 3
+native_limits.lsrk	42	1	not present	true	refused	2	if not present: return 3
+native_limits.lsrk	42	1	not	(removed)	refused	2	if not present: return 3
+native_limits.lsrk	42	3	3	4	refused	2	if not present: return 3
+native_limits.lsrk	42	3	3	2	refused	2	if not present: return 3
+native_limits.lsrk	43	3	0	1	refused	2	return 0
+native_encoding.lsrk	7	3	1	0	refused	2	return 1
+native_encoding.lsrk	7	3	1	2	refused	2	return 1
+native_encoding.lsrk	11	1	state==1	true	refused	2	if state==1:
+native_encoding.lsrk	11	1	==	!=	refused	3	if state==1:
+native_encoding.lsrk	11	1	state==1	false	refused	1	if state==1:
+native_encoding.lsrk	11	3	1	0	refused	3	if state==1:
+native_encoding.lsrk	11	3	1	2	refused	1	if state==1:
+native_encoding.lsrk	12	1	event==0	true	refused	2	if event==0: return 2
+native_encoding.lsrk	12	1	event==0	false	refused	2	if event==0: return 2
+native_encoding.lsrk	12	1	==	!=	refused	1	if event==0: return 2
+native_encoding.lsrk	12	3	0	1	refused	3	if event==0: return 2
+native_encoding.lsrk	12	3	2	1	refused	1	if event==0: return 2
+native_encoding.lsrk	12	3	2	3	refused	2	if event==0: return 2
+native_encoding.lsrk	13	1	==	!=	refused	2	if event==1: return 3
+native_encoding.lsrk	13	1	event==1	true	refused	2	if event==1: return 3
+native_encoding.lsrk	13	1	event==1	false	refused	2	if event==1: return 3
+native_encoding.lsrk	13	3	1	0	refused	2	if event==1: return 3
+native_encoding.lsrk	13	3	1	2	refused	2	if event==1: return 3
+native_encoding.lsrk	13	3	3	4	refused	2	if event==1: return 3
+native_encoding.lsrk	13	3	3	2	refused	1	if event==1: return 3
+native_encoding.lsrk	14	1	==	!=	refused	2	if state==2:
+native_encoding.lsrk	14	1	state==2	true	refused	2	if state==2:
+native_encoding.lsrk	14	1	state==2	false	refused	1	if state==2:
+native_encoding.lsrk	14	3	2	3	refused	2	if state==2:
+native_encoding.lsrk	14	3	2	1	refused	1	if state==2:
+native_encoding.lsrk	15	1	event==1	false	refused	2	if event==1: return 4
+native_encoding.lsrk	15	1	event==1	true	refused	2	if event==1: return 4
+native_encoding.lsrk	15	1	==	!=	refused	2	if event==1: return 4
+native_encoding.lsrk	15	3	1	2	refused	2	if event==1: return 4
+native_encoding.lsrk	15	3	1	0	refused	2	if event==1: return 4
+native_encoding.lsrk	15	3	4	3	refused	2	if event==1: return 4
+native_encoding.lsrk	15	3	4	5	refused	1	if event==1: return 4
+native_encoding.lsrk	16	1	==	!=	refused	2	if event==2: return 0
+native_encoding.lsrk	16	1	event==2	false	refused	2	if event==2: return 0
+native_encoding.lsrk	16	1	event==2	true	refused	2	if event==2: return 0
+native_encoding.lsrk	16	3	2	3	refused	2	if event==2: return 0
+native_encoding.lsrk	16	3	2	1	refused	1	if event==2: return 0
+native_encoding.lsrk	16	3	0	1	refused	1	if event==2: return 0
+native_encoding.lsrk	17	1	or	and	refused	2	if state==3 or state==4 or state==5:
+native_encoding.lsrk	17	1	state==3 or state==4 or state==5	true	refused	2	if state==3 or state==4 or state==5:
+native_encoding.lsrk	17	1	or	and	refused	2	if state==3 or state==4 or state==5:
+native_encoding.lsrk	17	1	==	!=	refused	2	if state==3 or state==4 or state==5:
+native_encoding.lsrk	17	1	==	!=	refused	2	if state==3 or state==4 or state==5:
+native_encoding.lsrk	17	1	state==3 or state==4 or state==5	false	refused	2	if state==3 or state==4 or state==5:
+native_encoding.lsrk	17	1	==	!=	refused	1	if state==3 or state==4 or state==5:
+native_encoding.lsrk	17	3	3	2	refused	2	if state==3 or state==4 or state==5:
+native_encoding.lsrk	17	3	5	6	refused	2	if state==3 or state==4 or state==5:
+native_encoding.lsrk	17	3	3	4	refused	2	if state==3 or state==4 or state==5:
+native_encoding.lsrk	17	3	4	5	refused	2	if state==3 or state==4 or state==5:
+native_encoding.lsrk	17	3	4	3	refused	1	if state==3 or state==4 or state==5:
+native_encoding.lsrk	17	3	5	4	refused	2	if state==3 or state==4 or state==5:
+native_encoding.lsrk	18	1	==	!=	refused	2	if event==2: return 0
+native_encoding.lsrk	18	1	event==2	false	refused	2	if event==2: return 0
+native_encoding.lsrk	18	1	event==2	true	refused	2	if event==2: return 0
+native_encoding.lsrk	18	3	2	1	refused	2	if event==2: return 0
+native_encoding.lsrk	18	3	0	1	refused	2	if event==2: return 0
+native_encoding.lsrk	18	3	2	3	refused	1	if event==2: return 0
+native_encoding.lsrk	19	1	event==3	true	refused	1	if event==3:
+native_encoding.lsrk	19	1	==	!=	refused	2	if event==3:
+native_encoding.lsrk	19	1	event==3	false	refused	2	if event==3:
+native_encoding.lsrk	19	3	3	4	refused	2	if event==3:
+native_encoding.lsrk	19	3	3	2	refused	1	if event==3:
+native_encoding.lsrk	20	1	==	!=	refused	2	if state==3: return 5
+native_encoding.lsrk	20	1	state==3	false	refused	2	if state==3: return 5
+native_encoding.lsrk	20	1	state==3	true	refused	1	if state==3: return 5
+native_encoding.lsrk	20	3	5	4	refused	2	if state==3: return 5
+native_encoding.lsrk	20	3	5	6	refused	1	if state==3: return 5
+native_encoding.lsrk	20	3	3	4	refused	1	if state==3: return 5
+native_encoding.lsrk	20	3	3	2	refused	2	if state==3: return 5
+native_encoding.lsrk	21	3	6	5	refused	2	return 6
+native_encoding.lsrk	21	3	6	7	refused	1	return 6
+native_encoding.lsrk	22	1	state==6	true	refused	2	if state==6:
+native_encoding.lsrk	22	1	==	!=	refused	2	if state==6:
+native_encoding.lsrk	22	1	state==6	false	refused	2	if state==6:
+native_encoding.lsrk	22	3	6	5	refused	2	if state==6:
+native_encoding.lsrk	22	3	6	7	refused	1	if state==6:
+native_encoding.lsrk	23	1	event==4	true	refused	2	if event==4: return 7
+native_encoding.lsrk	23	1	event==4	false	refused	2	if event==4: return 7
+native_encoding.lsrk	23	1	==	!=	refused	1	if event==4: return 7
+native_encoding.lsrk	23	3	7	8	refused	2	if event==4: return 7
+native_encoding.lsrk	23	3	4	5	refused	2	if event==4: return 7
+native_encoding.lsrk	23	3	4	3	refused	2	if event==4: return 7
+native_encoding.lsrk	23	3	7	6	refused	1	if event==4: return 7
+native_encoding.lsrk	24	1	==	!=	refused	2	if event==5: return 8
+native_encoding.lsrk	24	1	event==5	true	refused	1	if event==5: return 8
+native_encoding.lsrk	24	1	event==5	false	refused	2	if event==5: return 8
+native_encoding.lsrk	24	3	8	9	refused	2	if event==5: return 8
+native_encoding.lsrk	24	3	5	6	refused	2	if event==5: return 8
+native_encoding.lsrk	24	3	8	7	refused	2	if event==5: return 8
+native_encoding.lsrk	24	3	5	4	refused	2	if event==5: return 8
+native_encoding.lsrk	25	1	or	and	refused	2	if state==7 or state==8:
+native_encoding.lsrk	25	1	==	!=	refused	2	if state==7 or state==8:
+native_encoding.lsrk	25	1	state==7 or state==8	true	refused	2	if state==7 or state==8:
+native_encoding.lsrk	25	1	state==7 or state==8	false	refused	3	if state==7 or state==8:
+native_encoding.lsrk	25	1	==	!=	refused	2	if state==7 or state==8:
+native_encoding.lsrk	25	3	8	7	refused	2	if state==7 or state==8:
+native_encoding.lsrk	25	3	8	9	refused	2	if state==7 or state==8:
+native_encoding.lsrk	25	3	7	6	refused	2	if state==7 or state==8:
+native_encoding.lsrk	25	3	7	8	refused	1	if state==7 or state==8:
+native_encoding.lsrk	26	1	==	!=	refused	2	if event==2: return 0
+native_encoding.lsrk	26	1	event==2	false	refused	2	if event==2: return 0
+native_encoding.lsrk	26	1	event==2	true	refused	3	if event==2: return 0
+native_encoding.lsrk	26	3	2	3	refused	2	if event==2: return 0
+native_encoding.lsrk	26	3	2	1	refused	1	if event==2: return 0
+native_encoding.lsrk	26	3	0	1	refused	1	if event==2: return 0
+native_encoding.lsrk	27	1	event==3	true	refused	2	if event==3:
+native_encoding.lsrk	27	1	==	!=	refused	2	if event==3:
+native_encoding.lsrk	27	1	event==3	false	refused	2	if event==3:
+native_encoding.lsrk	27	3	3	2	refused	1	if event==3:
+native_encoding.lsrk	27	3	3	4	refused	1	if event==3:
+native_encoding.lsrk	28	1	state==7	false	refused	2	if state==7: return 6
+native_encoding.lsrk	28	1	state==7	true	refused	2	if state==7: return 6
+native_encoding.lsrk	28	1	==	!=	refused	2	if state==7: return 6
+native_encoding.lsrk	28	3	7	8	refused	2	if state==7: return 6
+native_encoding.lsrk	28	3	7	6	refused	2	if state==7: return 6
+native_encoding.lsrk	28	3	6	5	refused	2	if state==7: return 6
+native_encoding.lsrk	28	3	6	7	refused	1	if state==7: return 6
+native_encoding.lsrk	29	3	9	10	refused	2	return 9
+native_encoding.lsrk	29	3	9	8	refused	2	return 9
+native_encoding.lsrk	30	3	10	9	refused	2	return 10
+native_encoding.lsrk	30	3	10	11	refused	1	return 10
+native_errors.lsrk	7	3	0	1	refused	2	let depth=stack[0]
+native_errors.lsrk	8	1	request==0	false	refused	3	if request==0:
+native_errors.lsrk	8	1	request==0	true	refused	3	if request==0:
+native_errors.lsrk	8	1	==	!=	refused	2	if request==0:
+native_errors.lsrk	8	3	0	1	refused	2	if request==0:
+native_errors.lsrk	9	1	answer!=2	true	refused	2	if answer!=2: return 11
+native_errors.lsrk	9	1	answer!=2	false	refused	2	if answer!=2: return 11
+native_errors.lsrk	9	1	!=	==	refused	3	if answer!=2: return 11
+native_errors.lsrk	9	3	11	12	refused	2	if answer!=2: return 11
+native_errors.lsrk	9	3	2	3	refused	2	if answer!=2: return 11
+native_errors.lsrk	9	3	11	10	refused	1	if answer!=2: return 11
+native_errors.lsrk	9	3	2	1	refused	1	if answer!=2: return 11
+native_errors.lsrk	10	3	1	2	refused	2	return 1
+native_errors.lsrk	10	3	1	0	refused	3	return 1
+native_errors.lsrk	11	1	request==1	false	refused	2	if request==1:
+native_errors.lsrk	11	1	request==1	true	refused	2	if request==1:
+native_errors.lsrk	11	1	==	!=	refused	2	if request==1:
+native_errors.lsrk	11	3	1	0	refused	2	if request==1:
+native_errors.lsrk	11	3	1	2	refused	5	if request==1:
+native_errors.lsrk	12	1	!=	==	refused	1	if answer!=4: return 11
+native_errors.lsrk	12	1	answer!=4	true	refused	2	if answer!=4: return 11
+native_errors.lsrk	12	1	answer!=4	false	refused	2	if answer!=4: return 11
+native_errors.lsrk	12	3	4	5	refused	2	if answer!=4: return 11
+native_errors.lsrk	12	3	11	12	refused	1	if answer!=4: return 11
+native_errors.lsrk	12	3	11	10	refused	2	if answer!=4: return 11
+native_errors.lsrk	12	3	4	3	refused	2	if answer!=4: return 11
+native_errors.lsrk	13	3	2	1	refused	2	return 2
+native_errors.lsrk	13	3	2	3	refused	2	return 2
+native_errors.lsrk	14	1	==	!=	refused	2	if request==2:
+native_errors.lsrk	14	1	request==2	true	refused	2	if request==2:
+native_errors.lsrk	14	1	request==2	false	refused	2	if request==2:
+native_errors.lsrk	14	3	2	1	refused	2	if request==2:
+native_errors.lsrk	14	3	2	3	refused	2	if request==2:
+native_errors.lsrk	15	1	answer==1	true	refused	2	if answer==1: return 3
+native_errors.lsrk	15	1	==	!=	refused	3	if answer==1: return 3
+native_errors.lsrk	15	1	answer==1	false	refused	2	if answer==1: return 3
+native_errors.lsrk	15	3	1	2	refused	2	if answer==1: return 3
+native_errors.lsrk	15	3	1	0	refused	3	if answer==1: return 3
+native_errors.lsrk	15	3	3	2	refused	2	if answer==1: return 3
+native_errors.lsrk	15	3	3	4	refused	2	if answer==1: return 3
+native_errors.lsrk	16	1	==	!=	refused	2	if answer==2: return 4
+native_errors.lsrk	16	1	answer==2	false	refused	1	if answer==2: return 4
+native_errors.lsrk	16	1	answer==2	true	refused	2	if answer==2: return 4
+native_errors.lsrk	16	3	4	5	refused	2	if answer==2: return 4
+native_errors.lsrk	16	3	2	3	refused	1	if answer==2: return 4
+native_errors.lsrk	16	3	2	1	refused	1	if answer==2: return 4
+native_errors.lsrk	16	3	4	3	refused	2	if answer==2: return 4
+native_errors.lsrk	17	1	==	!=	refused	2	if request==3 and answer!=2: return 11
+native_errors.lsrk	17	1	and	or	refused	3	if request==3 and answer!=2: return 11
+native_errors.lsrk	17	1	!=	==	refused	3	if request==3 and answer!=2: return 11
+native_errors.lsrk	17	1	request==3 and answer!=2	false	refused	2	if request==3 and answer!=2: return 11
+native_errors.lsrk	17	1	request==3 and answer!=2	true	refused	2	if request==3 and answer!=2: return 11
+native_errors.lsrk	17	3	2	3	refused	2	if request==3 and answer!=2: return 11
+native_errors.lsrk	17	3	11	10	refused	1	if request==3 and answer!=2: return 11
+native_errors.lsrk	17	3	11	12	refused	1	if request==3 and answer!=2: return 11
+native_errors.lsrk	17	3	3	2	refused	2	if request==3 and answer!=2: return 11
+native_errors.lsrk	17	3	3	4	refused	2	if request==3 and answer!=2: return 11
+native_errors.lsrk	17	3	2	1	refused	1	if request==3 and answer!=2: return 11
+native_errors.lsrk	18	1	and	or	refused	1	if request==4 and answer>=512 and answer<=767: return 11
+native_errors.lsrk	18	1	request==4 and answer>=512 and answer<=767	false	refused	2	if request==4 and answer>=512 and answer<=767: return 11
+native_errors.lsrk	18	1	and	or	refused	2	if request==4 and answer>=512 and answer<=767: return 11
+native_errors.lsrk	18	1	request==4 and answer>=512 and answer<=767	true	refused	2	if request==4 and answer>=512 and answer<=767: return 11
+native_errors.lsrk	18	1	==	!=	refused	2	if request==4 and answer>=512 and answer<=767: return 11
+native_errors.lsrk	18	1	>=	>	refused	2	if request==4 and answer>=512 and answer<=767: return 11
+native_errors.lsrk	18	1	<=	<	refused	2	if request==4 and answer>=512 and answer<=767: return 11
+native_errors.lsrk	18	3	4	3	refused	2	if request==4 and answer>=512 and answer<=767: return 11
+native_errors.lsrk	18	3	767	766	refused	2	if request==4 and answer>=512 and answer<=767: return 11
+native_errors.lsrk	18	3	11	12	refused	3	if request==4 and answer>=512 and answer<=767: return 11
+native_errors.lsrk	18	3	4	5	refused	1	if request==4 and answer>=512 and answer<=767: return 11
+native_errors.lsrk	18	3	512	511	refused	2	if request==4 and answer>=512 and answer<=767: return 11
+native_errors.lsrk	18	3	767	768	refused	2	if request==4 and answer>=512 and answer<=767: return 11
+native_errors.lsrk	18	3	512	513	refused	2	if request==4 and answer>=512 and answer<=767: return 11
+native_errors.lsrk	18	3	11	10	refused	2	if request==4 and answer>=512 and answer<=767: return 11
+native_errors.lsrk	19	1	request<=4	false	refused	3	if request<=4:
+native_errors.lsrk	19	1	<=	<	refused	2	if request<=4:
+native_errors.lsrk	19	1	request<=4	true	refused	2	if request<=4:
+native_errors.lsrk	19	3	4	3	refused	2	if request<=4:
+native_errors.lsrk	19	3	4	5	refused	3	if request<=4:
+native_errors.lsrk	20	1	==	!=	refused	2	if depth==8: return 8
+native_errors.lsrk	20	1	depth==8	false	refused	2	if depth==8: return 8
+native_errors.lsrk	20	1	depth==8	true	refused	2	if depth==8: return 8
+native_errors.lsrk	20	3	8	7	refused	2	if depth==8: return 8
+native_errors.lsrk	20	3	8	9	refused	3	if depth==8: return 8
+native_errors.lsrk	20	3	8	7	refused	2	if depth==8: return 8
+native_errors.lsrk	20	3	8	9	refused	2	if depth==8: return 8
+native_errors.lsrk	21	3	5	6	refused	2	return 5
+native_errors.lsrk	21	3	5	4	refused	1	return 5
+native_errors.lsrk	22	1	==	!=	refused	2	if request==5 or request==7:
+native_errors.lsrk	22	1	request==5 or request==7	true	refused	2	if request==5 or request==7:
+native_errors.lsrk	22	1	or	and	refused	2	if request==5 or request==7:
+native_errors.lsrk	22	1	request==5 or request==7	false	refused	2	if request==5 or request==7:
+native_errors.lsrk	22	1	==	!=	refused	2	if request==5 or request==7:
+native_errors.lsrk	22	3	5	6	refused	2	if request==5 or request==7:
+native_errors.lsrk	22	3	5	4	refused	2	if request==5 or request==7:
+native_errors.lsrk	22	3	7	6	refused	3	if request==5 or request==7:
+native_errors.lsrk	22	3	7	8	refused	2	if request==5 or request==7:
+native_errors.lsrk	23	1	==	!=	refused	2	if request==5 and answer==0: return 6
+native_errors.lsrk	23	1	==	!=	refused	2	if request==5 and answer==0: return 6
+native_errors.lsrk	23	1	request==5 and answer==0	true	refused	1	if request==5 and answer==0: return 6
+native_errors.lsrk	23	1	request==5 and answer==0	false	refused	2	if request==5 and answer==0: return 6
+native_errors.lsrk	23	1	and	or	refused	2	if request==5 and answer==0: return 6
+native_errors.lsrk	23	3	0	1	refused	3	if request==5 and answer==0: return 6
+native_errors.lsrk	23	3	5	4	refused	2	if request==5 and answer==0: return 6
+native_errors.lsrk	23	3	5	6	refused	2	if request==5 and answer==0: return 6
+native_errors.lsrk	23	3	6	7	refused	1	if request==5 and answer==0: return 6
+native_errors.lsrk	23	3	6	5	refused	2	if request==5 and answer==0: return 6
+native_errors.lsrk	24	1	request==7 and answer==1	false	refused	2	if request==7 and answer==1: return 7
+native_errors.lsrk	24	1	and	or	refused	1	if request==7 and answer==1: return 7
+native_errors.lsrk	24	1	==	!=	refused	2	if request==7 and answer==1: return 7
+native_errors.lsrk	24	1	==	!=	refused	2	if request==7 and answer==1: return 7
+native_errors.lsrk	24	1	request==7 and answer==1	true	refused	2	if request==7 and answer==1: return 7
+native_errors.lsrk	24	3	1	2	refused	2	if request==7 and answer==1: return 7
+native_errors.lsrk	24	3	7	8	refused	3	if request==7 and answer==1: return 7
+native_errors.lsrk	24	3	7	8	refused	3	if request==7 and answer==1: return 7
+native_errors.lsrk	24	3	7	6	refused	2	if request==7 and answer==1: return 7
+native_errors.lsrk	24	3	1	0	refused	1	if request==7 and answer==1: return 7
+native_errors.lsrk	24	3	7	6	refused	1	if request==7 and answer==1: return 7
+native_errors.lsrk	25	1	answer!=0	true	refused	1	if answer!=0:
+native_errors.lsrk	25	1	!=	==	refused	3	if answer!=0:
+native_errors.lsrk	25	1	answer!=0	false	refused	2	if answer!=0:
+native_errors.lsrk	25	3	0	1	refused	1	if answer!=0:
+native_errors.lsrk	26	2	+	-	refused	2	stack[0]=depth+1
+native_errors.lsrk	26	3	0	1	refused	1	stack[0]=depth+1
+native_errors.lsrk	26	3	1	0	refused	2	stack[0]=depth+1
+native_errors.lsrk	26	3	1	2	refused	3	stack[0]=depth+1
+native_errors.lsrk	27	1	request==5	false	refused	2	if request==5:
+native_errors.lsrk	27	1	request==5	true	refused	2	if request==5:
+native_errors.lsrk	27	1	==	!=	refused	3	if request==5:
+native_errors.lsrk	27	3	5	4	refused	2	if request==5:
+native_errors.lsrk	27	3	5	6	refused	2	if request==5:
+native_errors.lsrk	28	2	+	-	refused	2	stack[depth+1]=6
+native_errors.lsrk	28	3	6	7	refused	2	stack[depth+1]=6
+native_errors.lsrk	28	3	6	5	refused	2	stack[depth+1]=6
+native_errors.lsrk	28	3	1	0	refused	2	stack[depth+1]=6
+native_errors.lsrk	28	3	1	2	refused	2	stack[depth+1]=6
+native_errors.lsrk	30	2	+	-	refused	2	stack[depth+1]=7
+native_errors.lsrk	30	3	7	6	refused	3	stack[depth+1]=7
+native_errors.lsrk	30	3	1	2	refused	2	stack[depth+1]=7
+native_errors.lsrk	30	3	1	0	refused	1	stack[depth+1]=7
+native_errors.lsrk	30	3	7	8	refused	1	stack[depth+1]=7
+native_errors.lsrk	31	3	2	3	refused	1	return 2
+native_errors.lsrk	31	3	2	1	refused	2	return 2
+native_errors.lsrk	32	1	request==6 and answer!=0	false	refused	3	if request==6 and answer!=0: return 7
+native_errors.lsrk	32	1	request==6 and answer!=0	true	refused	2	if request==6 and answer!=0: return 7
+native_errors.lsrk	32	1	!=	==	refused	2	if request==6 and answer!=0: return 7
+native_errors.lsrk	32	1	and	or	refused	2	if request==6 and answer!=0: return 7
+native_errors.lsrk	32	1	==	!=	refused	2	if request==6 and answer!=0: return 7
+native_errors.lsrk	32	3	6	7	refused	2	if request==6 and answer!=0: return 7
+native_errors.lsrk	32	3	6	5	refused	2	if request==6 and answer!=0: return 7
+native_errors.lsrk	32	3	7	6	refused	2	if request==6 and answer!=0: return 7
+native_errors.lsrk	32	3	0	1	refused	1	if request==6 and answer!=0: return 7
+native_errors.lsrk	32	3	7	8	refused	1	if request==6 and answer!=0: return 7
+native_errors.lsrk	33	1	or	and	refused	2	if request==8 or request==9:
+native_errors.lsrk	33	1	==	!=	refused	2	if request==8 or request==9:
+native_errors.lsrk	33	1	request==8 or request==9	true	SURVIVED	2	if request==8 or request==9:
+native_errors.lsrk	33	1	request==8 or request==9	false	refused	2	if request==8 or request==9:
+native_errors.lsrk	33	1	==	!=	refused	2	if request==8 or request==9:
+native_errors.lsrk	33	3	8	7	refused	3	if request==8 or request==9:
+native_errors.lsrk	33	3	9	8	refused	2	if request==8 or request==9:
+native_errors.lsrk	33	3	9	10	refused	2	if request==8 or request==9:
+native_errors.lsrk	33	3	8	9	refused	2	if request==8 or request==9:
+native_errors.lsrk	34	1	!=	==	refused	1	if answer!=0: return 11
+native_errors.lsrk	34	1	answer!=0	false	refused	2	if answer!=0: return 11
+native_errors.lsrk	34	1	answer!=0	true	refused	2	if answer!=0: return 11
+native_errors.lsrk	34	3	0	1	refused	2	if answer!=0: return 11
+native_errors.lsrk	34	3	11	10	refused	1	if answer!=0: return 11
+native_errors.lsrk	34	3	11	12	refused	2	if answer!=0: return 11
+native_errors.lsrk	35	1	request==8	true	refused	2	if request==8: return 9
+native_errors.lsrk	35	1	request==8	false	refused	2	if request==8: return 9
+native_errors.lsrk	35	1	==	!=	refused	3	if request==8: return 9
+native_errors.lsrk	35	3	8	7	refused	3	if request==8: return 9
+native_errors.lsrk	35	3	8	9	refused	2	if request==8: return 9
+native_errors.lsrk	35	3	9	8	refused	2	if request==8: return 9
+native_errors.lsrk	35	3	9	10	refused	1	if request==8: return 9
+native_errors.lsrk	36	1	==	!=	refused	2	if depth==0: return 10
+native_errors.lsrk	36	1	depth==0	true	refused	1	if depth==0: return 10
+native_errors.lsrk	36	1	depth==0	false	refused	2	if depth==0: return 10
+native_errors.lsrk	36	3	0	1	refused	2	if depth==0: return 10
+native_errors.lsrk	36	3	10	11	refused	3	if depth==0: return 10
+native_errors.lsrk	36	3	10	9	refused	2	if depth==0: return 10
+native_errors.lsrk	37	2	-	+	refused	2	stack[0]=depth-1
+native_errors.lsrk	37	3	1	2	refused	3	stack[0]=depth-1
+native_errors.lsrk	37	3	1	0	refused	2	stack[0]=depth-1
+native_errors.lsrk	37	3	0	1	refused	2	stack[0]=depth-1
+native_present.lsrk	5	1	selector	true	refused	2	if selector: return 0
+native_present.lsrk	5	1	selector	false	refused	4	if selector: return 0
+native_present.lsrk	5	3	0	1	refused	1	if selector: return 0
+native_present.lsrk	6	1	record	true	refused	2	if record: return 2
+native_present.lsrk	6	1	record	false	refused	2	if record: return 2
+native_present.lsrk	6	3	2	1	refused	1	if record: return 2
+native_present.lsrk	6	3	2	3	refused	1	if record: return 2
+native_present.lsrk	7	3	1	0	refused	1	return 1
+native_present.lsrk	7	3	1	2	refused	1	return 1
+native_present.lsrk	11	1	==	!=	refused	3	return status==completed
+native_present.lsrk	18	3	0	1	refused	1	var bits: u32=0
+native_present.lsrk	19	1	asleep	true	refused	2	if asleep: bits=4
+native_present.lsrk	19	1	asleep	false	refused	3	if asleep: bits=4
+native_present.lsrk	19	3	4	5	refused	2	if asleep: bits=4
+native_present.lsrk	19	3	4	3	refused	1	if asleep: bits=4
+native_present.lsrk	20	1	not present	true	refused	2	if not present: return bits
+native_present.lsrk	20	1	not present	false	refused	2	if not present: return bits
+native_present.lsrk	20	1	not	(removed)	refused	2	if not present: return bits
+native_present.lsrk	21	1	==	!=	refused	3	if console==3: return 9
+native_present.lsrk	21	1	console==3	true	refused	2	if console==3: return 9
+native_present.lsrk	21	1	console==3	false	refused	2	if console==3: return 9
+native_present.lsrk	21	3	3	2	refused	1	if console==3: return 9
+native_present.lsrk	21	3	9	8	refused	1	if console==3: return 9
+native_present.lsrk	21	3	9	10	refused	2	if console==3: return 9
+native_present.lsrk	21	3	3	4	refused	1	if console==3: return 9
+native_present.lsrk	22	1	console==1	false	refused	3	if console==1: return bits|1
+native_present.lsrk	22	1	console==1	true	refused	3	if console==1: return bits|1
+native_present.lsrk	22	1	==	!=	refused	2	if console==1: return bits|1
+native_present.lsrk	22	2	|	&	refused	1	if console==1: return bits|1
+native_present.lsrk	22	3	1	2	refused	1	if console==1: return bits|1
+native_present.lsrk	22	3	1	0	refused	1	if console==1: return bits|1
+native_present.lsrk	22	3	1	2	refused	1	if console==1: return bits|1
+native_present.lsrk	22	3	1	0	refused	1	if console==1: return bits|1
+native_present.lsrk	23	1	console==2	true	refused	2	if console==2: return bits|3
+native_present.lsrk	23	1	console==2	false	refused	2	if console==2: return bits|3
+native_present.lsrk	23	1	==	!=	refused	2	if console==2: return bits|3
+native_present.lsrk	23	2	|	&	refused	2	if console==2: return bits|3
+native_present.lsrk	23	3	3	2	refused	2	if console==2: return bits|3
+native_present.lsrk	23	3	2	1	refused	1	if console==2: return bits|3
+native_present.lsrk	23	3	2	3	refused	1	if console==2: return bits|3
+native_present.lsrk	23	3	3	4	refused	1	if console==2: return bits|3
+native_present.lsrk	24	3	8	9	refused	1	return 8
+native_present.lsrk	24	3	8	7	refused	1	return 8
+native_host.lsrk	5	1	==	!=	refused	1	return current==expected
+native_host.lsrk	9	1	not	(removed)	refused	1	if not metal: return 0
+native_host.lsrk	9	1	not metal	true	refused	1	if not metal: return 0
+native_host.lsrk	9	1	not metal	false	refused	1	if not metal: return 0
+native_host.lsrk	9	3	0	1	refused	1	if not metal: return 0
+native_host.lsrk	10	1	not read	false	refused	1	if not read: return 1
+native_host.lsrk	10	1	not read	true	refused	1	if not read: return 1
+native_host.lsrk	10	1	not	(removed)	refused	1	if not read: return 1
+native_host.lsrk	10	3	1	2	refused	2	if not read: return 1
+native_host.lsrk	10	3	1	0	refused	1	if not read: return 1
+native_host.lsrk	11	1	==	!=	refused	1	if code==denied: return 2
+native_host.lsrk	11	1	code==denied	false	refused	3	if code==denied: return 2
+native_host.lsrk	11	1	code==denied	true	refused	1	if code==denied: return 2
+native_host.lsrk	11	3	2	1	refused	2	if code==denied: return 2
+native_host.lsrk	11	3	2	3	refused	2	if code==denied: return 2
+native_host.lsrk	12	3	0	1	refused	1	return 0
+native_host.lsrk	18	1	failed	false	refused	1	if failed: return 129
+native_host.lsrk	18	1	failed	true	refused	1	if failed: return 129
+native_host.lsrk	18	3	129	128	refused	3	if failed: return 129
+native_host.lsrk	18	3	129	130	refused	1	if failed: return 129
+native_host.lsrk	19	1	or	and	refused	1	if count<2 or count>as_u64(buffer.len): return 0
+native_host.lsrk	19	1	>	>=	refused	1	if count<2 or count>as_u64(buffer.len): return 0
+native_host.lsrk	19	1	<	<=	refused	1	if count<2 or count>as_u64(buffer.len): return 0
+native_host.lsrk	19	1	count<2 or count>as_u64(buffer.len)	true	refused	1	if count<2 or count>as_u64(buffer.len): return 0
+native_host.lsrk	19	1	count<2 or count>as_u64(buffer.len)	false	refused	1	if count<2 or count>as_u64(buffer.len): return 0
+native_host.lsrk	19	3	2	1	SURVIVED	1	if count<2 or count>as_u64(buffer.len): return 0
+native_host.lsrk	19	3	0	1	refused	2	if count<2 or count>as_u64(buffer.len): return 0
+native_host.lsrk	19	3	2	3	refused	1	if count<2 or count>as_u64(buffer.len): return 0
+native_host.lsrk	20	2	-	+	refused	3	let n=as_u32(count)-1
+native_host.lsrk	20	3	1	2	refused	1	let n=as_u32(count)-1
+native_host.lsrk	20	3	1	0	refused	2	let n=as_u32(count)-1
+native_host.lsrk	21	1	!=	==	refused	1	if buffer[n]!=0: return 0
+native_host.lsrk	21	1	buffer[n]!=0	true	refused	2	if buffer[n]!=0: return 0
+native_host.lsrk	21	1	buffer[n]!=0	false	refused	2	if buffer[n]!=0: return 0
+native_host.lsrk	21	3	0	1	refused	2	if buffer[n]!=0: return 0
+native_host.lsrk	21	3	0	1	refused	1	if buffer[n]!=0: return 0
+native_host.lsrk	26	2	+	-	refused	2	let end=prefix.len+value.len
+native_host.lsrk	27	2	+	-	refused	3	let n=end+suffix.len
+native_host.lsrk	28	1	output.len<n	true	refused	1	if output.len<n: return n
+native_host.lsrk	28	1	<	<=	refused	1	if output.len<n: return n
+native_host.lsrk	28	1	output.len<n	false	refused	1	if output.len<n: return n
+native_host.lsrk	29	1	<	<=	refused	0	for i in 0..<prefix.len:
+native_host.lsrk	31	1	<	<=	refused	0	for i in 0..<value.len:
+native_host.lsrk	32	2	+	-	refused	2	output[prefix.len+i]=value[i]
+native_host.lsrk	33	1	<	<=	refused	0	for i in 0..<suffix.len:
+native_host.lsrk	34	2	+	-	refused	2	output[end+i]=suffix[i]
+native_host.lsrk	42	1	kind==0	true	refused	1	if kind==0:
+native_host.lsrk	42	1	kind==0	false	refused	1	if kind==0:
+native_host.lsrk	42	1	==	!=	refused	2	if kind==0:
+native_host.lsrk	42	3	0	1	refused	6	if kind==0:
+native_host.lsrk	44	1	kind==1	true	refused	1	if kind==1:
+native_host.lsrk	44	1	==	!=	refused	1	if kind==1:
+native_host.lsrk	44	1	kind==1	false	refused	1	if kind==1:
+native_host.lsrk	44	3	1	2	refused	3	if kind==1:
+native_host.lsrk	44	3	1	0	refused	2	if kind==1:
+native_draw.lsrk	7	2	-	+	refused	4	let instances=stop-start
+native_draw.lsrk	8	3	0	1	refused	2	var count: u32=0
+native_draw.lsrk	9	1	not indexed or instances!=0	false	refused	2	if not indexed or instances!=0: count=end-first
+native_draw.lsrk	9	1	or	and	refused	2	if not indexed or instances!=0: count=end-first
+native_draw.lsrk	9	1	not indexed or instances!=0	true	refused	1	if not indexed or instances!=0: count=end-first
+native_draw.lsrk	9	1	!=	==	refused	2	if not indexed or instances!=0: count=end-first
+native_draw.lsrk	9	1	not	(removed)	refused	1	if not indexed or instances!=0: count=end-first
+native_draw.lsrk	9	2	-	+	refused	1	if not indexed or instances!=0: count=end-first
+native_draw.lsrk	9	3	0	1	refused	2	if not indexed or instances!=0: count=end-first
+native_draw.lsrk	11	1	indexed	true	refused	2	if indexed:
+native_draw.lsrk	11	1	indexed	false	refused	1	if indexed:
+native_draw.lsrk	13	1	!=	==	refused	2	if count!=0:
+native_draw.lsrk	13	1	count!=0	true	refused	2	if count!=0:
+native_draw.lsrk	13	1	count!=0	false	refused	1	if count!=0:
+native_draw.lsrk	13	3	0	1	refused	2	if count!=0:
+native_draw.lsrk	14	3	2	1	refused	2	var stride: u64=2
+native_draw.lsrk	14	3	2	3	refused	1	var stride: u64=2
+native_draw.lsrk	15	1	wide	false	refused	1	if wide: stride=4
+native_draw.lsrk	15	1	wide	true	refused	1	if wide: stride=4
+native_draw.lsrk	15	3	4	3	refused	2	if wide: stride=4
+native_draw.lsrk	15	3	4	5	refused	1	if wide: stride=4
+native_draw.lsrk	16	2	+	-	refused	1	offset=offset+as_u64(first)*stride
+native_draw.lsrk	17	3	0	1	refused	1	args[0]=offset
+native_draw.lsrk	18	3	1	2	refused	1	args[1]=as_u64(count)
+native_draw.lsrk	18	3	1	0	refused	1	args[1]=as_u64(count)
+native_draw.lsrk	19	3	2	1	refused	1	args[2]=as_u64(instances)
+native_draw.lsrk	19	3	2	3	refused	2	args[2]=as_u64(instances)
+native_draw.lsrk	20	1	or	and	refused	1	return shifted or start!=0
+native_draw.lsrk	20	1	!=	==	refused	2	return shifted or start!=0
+native_draw.lsrk	20	3	0	1	refused	2	return shifted or start!=0
+native_draw.lsrk	26	1	and	or	refused	1	return indexed and available
+native_draw.lsrk	32	1	layers>0	true	refused	1	if layers>0:
+native_draw.lsrk	32	1	>	>=	refused	1	if layers>0:
+native_draw.lsrk	32	1	layers>0	false	refused	1	if layers>0:
+native_draw.lsrk	32	3	0	1	refused	1	if layers>0:
+native_draw.lsrk	33	3	1	2	refused	2	shape[0]=1
+native_draw.lsrk	33	3	1	0	refused	2	shape[0]=1
+native_draw.lsrk	33	3	0	1	refused	1	shape[0]=1
+native_draw.lsrk	34	3	1	0	refused	2	shape[1]=layers
+native_draw.lsrk	34	3	1	2	refused	1	shape[1]=layers
+native_draw.lsrk	36	3	0	1	refused	1	shape[0]=0
+native_draw.lsrk	36	3	0	1	refused	1	shape[0]=0
+native_draw.lsrk	37	1	multi	true	refused	2	if multi: shape[0]=2
+native_draw.lsrk	37	1	multi	false	refused	2	if multi: shape[0]=2
+native_draw.lsrk	37	3	0	1	refused	1	if multi: shape[0]=2
+native_draw.lsrk	37	3	2	1	refused	2	if multi: shape[0]=2
+native_draw.lsrk	37	3	2	3	refused	1	if multi: shape[0]=2
+native_draw.lsrk	38	3	1	0	refused	2	shape[1]=1
+native_draw.lsrk	38	3	1	2	refused	2	shape[1]=1
+native_draw.lsrk	38	3	1	2	refused	1	shape[1]=1
+native_draw.lsrk	38	3	1	0	refused	2	shape[1]=1
+native_draw.lsrk	39	3	0	1	refused	1	var usage: u32=0
+native_draw.lsrk	40	1	read	true	refused	1	if read: usage=usage|1
+native_draw.lsrk	40	1	read	false	refused	1	if read: usage=usage|1
+native_draw.lsrk	40	2	|	&	refused	2	if read: usage=usage|1
+native_draw.lsrk	40	3	1	2	refused	1	if read: usage=usage|1
+native_draw.lsrk	40	3	1	0	refused	1	if read: usage=usage|1
+native_draw.lsrk	41	1	write	true	refused	1	if write: usage=usage|2
+native_draw.lsrk	41	1	write	false	refused	1	if write: usage=usage|2
+native_draw.lsrk	41	2	|	&	refused	1	if write: usage=usage|2
+native_draw.lsrk	41	3	2	1	refused	1	if write: usage=usage|2
+native_draw.lsrk	41	3	2	3	refused	1	if write: usage=usage|2
+native_draw.lsrk	42	1	attach or multi	false	refused	1	if attach or multi: usage=usage|4
+native_draw.lsrk	42	1	or	and	refused	2	if attach or multi: usage=usage|4
+native_draw.lsrk	42	1	attach or multi	true	refused	1	if attach or multi: usage=usage|4
+native_draw.lsrk	42	2	|	&	refused	1	if attach or multi: usage=usage|4
+native_draw.lsrk	42	3	4	3	refused	1	if attach or multi: usage=usage|4
+native_draw.lsrk	42	3	4	5	refused	2	if attach or multi: usage=usage|4
+native_draw.lsrk	43	1	transient	false	refused	1	if transient: usage=usage|8
+native_draw.lsrk	43	1	transient	true	refused	1	if transient: usage=usage|8
+native_draw.lsrk	43	2	|	&	refused	2	if transient: usage=usage|8
+native_draw.lsrk	43	3	8	7	refused	1	if transient: usage=usage|8
+native_draw.lsrk	43	3	8	9	refused	1	if transient: usage=usage|8
+native_draw.lsrk	51	1	success	false	refused	2	if success: return stage+1
+native_draw.lsrk	51	1	success	true	refused	2	if success: return stage+1
+native_draw.lsrk	51	2	+	-	refused	1	if success: return stage+1
+native_draw.lsrk	51	3	1	0	refused	2	if success: return stage+1
+native_draw.lsrk	51	3	1	2	refused	1	if success: return stage+1
+native_draw.lsrk	52	2	+	-	refused	1	return stage+5
+native_draw.lsrk	52	3	5	6	refused	1	return stage+5
+native_draw.lsrk	52	3	5	4	refused	1	return stage+5

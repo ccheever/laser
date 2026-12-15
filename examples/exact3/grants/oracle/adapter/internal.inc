@@ -18,3 +18,27 @@ fn integrated_helpers() {
     .concat();
     assert_eq!(state.finalize(), sha256::sha256(&input));
 }
+
+#[test]
+fn adapter_entry_edges() {
+    for (index, value) in Policy::ALL.into_iter().enumerate() {
+        assert_eq!(Policy::from_word(value.word()), Some(value));
+        assert_eq!(value.may_use_biometry(), index != 3);
+    }
+    assert!(WindowsPath::validate_component("name").is_ok());
+    let w = WindowsPath::parse("C:/x", true).unwrap();
+    assert_eq!(w.spelling(), "C:/x");
+    let p = policy::AppGrantPolicy::empty()
+        .resolve(&Default::default())
+        .unwrap();
+    assert!(p.app_budget("net.fetch").is_none());
+    assert!(p.package_budget("x", "net.fetch").is_none());
+    assert!(p.grants_for_principal("app").is_empty());
+    assert!(policy::CarrierBudgetSpec::default().is_within_ceiling(&Default::default()));
+    assert_eq!(HttpMethod::parse("GET").unwrap().as_str(), "GET");
+    assert!(valid_name("safe-name"));
+    assert!(presence_words(&["user-presence"]).unwrap().is_some());
+    assert!(namespace_refusal("fs.write", &PathPrefix::new("bundle:/x").unwrap()).is_err());
+    assert_eq!(Grant::EnvRead("X".into()).family_name(), "env.read");
+    assert!(is_cloud_metadata("169.254.169.254"));
+}

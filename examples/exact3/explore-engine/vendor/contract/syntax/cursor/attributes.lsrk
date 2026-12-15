@@ -1,0 +1,125 @@
+// A style row or keyframe may name a timeline where it would otherwise
+// require a number, string or boolean. Tags use CsExpr declaration order.
+fn cs_p_style_literal(name: Slice[u8], tag: u32) -> bool:
+  if tag==0 or tag==1 or tag==3: return true
+  if tag!=7: return false
+  if name.len==18: return cs_matches(data: name, pos: 0, word: b"animation-timeline")
+  return name.len==17 and cs_matches(data: name, pos: 0, word: b"animationTimeline")
+
+fn cs_p_literal_message(name, context: Slice[u8], edit dst: Slice[u8]) -> u32:
+  var n=cs_bytes(edit dst:, pos: 0, src: b"\x60")
+  n=cs_bytes(edit dst:, pos: n, src: name)
+  n=cs_bytes(edit dst:, pos: n, src: b"\x60 in \x60")
+  n=cs_bytes(edit dst:, pos: n, src: context)
+  return cs_bytes(edit dst:, pos: n, src: b"\x60 must be a literal: a style is constant, and a node's own attribute may compute")
+
+fn cs_p_unquoted_unit(attr: Slice[u8], bits: u64, at: CsSpan, next: CsToken, text: Slice[u8], edit error: CsSpan, edit dst: Slice[u8]) -> CsResult:
+  let ok=CsResult(status: CS_OK, value: 0)
+  if next.kind!=CS_T_IDENT or next.span.line!=at.line or next.span.col!=at.end_col: return ok
+  var digits: FixedArray[u8, 336]=fixed_new()
+  let size=base_display(bits:, single: false, json: false, edit dst: digits.as_mut_slice())
+  let full=CsResult(status: CS_TEXT_FULL, value: 0)
+  if size<0: return full
+  let value=digits.as_slice().take(as_u32(size))
+  let rest=text.tail(next.text.start)
+  let unit=rest.take(next.text.end-next.text.start)
+  var n=cs_bytes(edit dst:, pos: 0, src: b"\x60")
+  n=cs_bytes(edit dst:, pos: n, src: attr)
+  n=cs_bytes(edit dst:, pos: n, src: b"=")
+  n=cs_bytes(edit dst:, pos: n, src: value)
+  n=cs_bytes(edit dst:, pos: n, src: unit)
+  n=cs_bytes(edit dst:, pos: n, src: b"\x60 needs quotes: a value with a unit is a string, \x60")
+  n=cs_bytes(edit dst:, pos: n, src: attr)
+  n=cs_bytes(edit dst:, pos: n, src: b"=\x22")
+  n=cs_bytes(edit dst:, pos: n, src: value)
+  n=cs_bytes(edit dst:, pos: n, src: unit)
+  n=cs_bytes(edit dst:, pos: n, src: b"\x22\x60 (a bare number is pixels)")
+  if n==CS_NONE: return full
+  error.line=at.line
+  error.col=at.col
+  error.end_col=next.span.end_col
+  error.source_id=at.source_id
+  error.expression=at.expression
+  return CsResult(status: CS_OK, value: n)
+
+const CS_P_ATTR_END: u32=27
+const CS_P_ATTR_FORM: u32=28
+const CS_P_ATTR_CSS: u32=29
+const CS_P_NOT_LITERAL: u32=30
+const CS_P_UNQUOTED_UNIT: u32=31
+
+// Leave the next value to attr_value and apply_physical_unit. A complete
+// item consumes a semicolon or newline but leaves a closing brace.
+fn cs_p_literal_next(edit p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> CsResult:
+  let id=p.pos
+  let t=cs_p_peek(p:, tokens:)
+  if t.kind==CS_T_EOF or t.kind==CS_T_NEWLINE or cs_p_at_punct(p:, tokens:, text:, word: b"}") or cs_p_at_punct(p:, tokens:, text:, word: b";"):
+    let end=cs_p_item_end(edit p:, tokens:, text:)
+    return CsResult(status: CS_P_ATTR_END, value: end.value)
+  if t.kind==CS_T_IDENT:
+    var probe=p
+    let first=cs_p_next(edit p: probe, tokens:)
+    if cs_p_at_punct(p: probe, tokens:, text:, word: b"="):
+      p.pos=id+2
+      return CsResult(status: CS_OK, value: id)
+    if cs_p_at_punct(p: probe, tokens:, text:, word: b":"):
+      return CsResult(status: CS_P_ATTR_CSS, value: id)
+  return CsResult(status: CS_P_ATTR_FORM, value: id)
+
+fn cs_p_literal_expected(p: CsParser, tokens: Slice[u32], text, context: Slice[u8], status: u32, edit dst: Slice[u8]) -> u32:
+  let t=cs_p_peek(p:, tokens:)
+  var n: u32=0
+  if status==CS_P_ATTR_FORM:
+    n=cs_bytes(edit dst:, pos: 0, src: b"expected \x60attr=literal\x60 in \x60")
+    n=cs_bytes(edit dst:, pos: n, src: context)
+    n=cs_bytes(edit dst:, pos: n, src: b"\x60, found ")
+    return cs_p_describe(t:, text:, edit dst:, pos: n)
+  if status!=CS_P_ATTR_CSS: return CS_NONE
+  n=cs_bytes(edit dst:, pos: 0, src: b"\x60")
+  n=cs_p_print_atom(t:, text:, edit dst:, pos: n)
+  n=cs_bytes(edit dst:, pos: n, src: b":\x60 is CSS's declaration; a line of \x60")
+  n=cs_bytes(edit dst:, pos: n, src: context)
+  n=cs_bytes(edit dst:, pos: n, src: b"\x60 is \x60attr=literal\x60: write \x60")
+  n=cs_p_print_atom(t:, text:, edit dst:, pos: n)
+  n=cs_bytes(edit dst:, pos: n, src: b"=")
+  var probe=p
+  probe.pos=p.pos+2
+  let value=cs_p_peek(p: probe, tokens:)
+  if value.kind==CS_T_STR:
+    var pair: FixedArray[u32, 2]=fixed_new()
+    pair[0]=value.text.start
+    pair[1]=value.text.end
+    n=cs_type_word(id: 0, ranges: pair.as_slice(), text:, quote: true, at: n, edit dst:)
+  else if value.kind==CS_T_NUMBER:
+    n=cs_p_print_atom(t: value, text:, edit dst:, pos: n)
+  else:
+    n=cs_bytes(edit dst:, pos: n, src: b"\xe2\x80\xa6")
+  return cs_bytes(edit dst:, pos: n, src: b"\x60")
+
+// The accepted output row holds the name token, value ID and exclusive
+// token end. Use the name token's text and span, and set written=true.
+// On refusal return the diagnostic byte count, without appending a row.
+fn cs_p_literal_resume(p: CsParser, tokens: Slice[u32], text, context: Slice[u8], head, tag, value, index: u32, bits: u64, at: CsSpan, edit error: CsSpan, edit dst: Slice[u8], edit attrs: Slice[u32]) -> CsResult:
+  let t=cs_token_at(tokens:, idx: head)
+  let rest=text.tail(t.text.start)
+  let name=rest.take(t.text.end-t.text.start)
+  if tag==0:
+    let next=cs_p_peek(p:, tokens:)
+    let unit=cs_p_unquoted_unit(attr: name, bits:, at:, next:, text:, edit error:, edit dst:)
+    if unit.status!=0: return unit
+    if unit.value!=0: return CsResult(status: CS_P_UNQUOTED_UNIT, value: unit.value)
+  if not cs_p_style_literal(name:, tag:):
+    let n=cs_p_literal_message(name:, context:, edit dst:)
+    if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
+    error.line=t.span.line
+    error.col=t.span.col
+    error.end_col=t.span.end_col
+    error.source_id=t.span.source_id
+    error.expression=t.span.expression
+    return CsResult(status: CS_P_NOT_LITERAL, value: n)
+  if index>=attrs.len/3: return CsResult(status: CS_TOKEN_FULL, value: 0)
+  let i=index*3
+  attrs[i]=head
+  attrs[i+1]=value
+  attrs[i+2]=p.pos
+  return CsResult(status: CS_OK, value: index+1)

@@ -90,9 +90,12 @@ fn ms_t_literal(e: Slice[u32], w: Slice[u8], p, tag: u32, edit dst: Slice[u8], e
 		return 0
 	let value=ms_t_bits(e:, p:)
 	if tag==5:
-		if k!=7 and k!=8: return 13
+		if k!=7 and k!=8 and k!=15: return 13
 		var bits=value
 		if k==7: bits=f64_to_bits(i64_to_f64(as_i64(value)))
+		if k==15:
+			let half=i64_to_f64(as_i64((value>>1)|(value&1)))
+			bits=f64_to_bits(half+half)
 		let size=base_display(bits:, single: false, json: true, edit dst: dst.tail_mut(n))
 		if size<0: return -1
 		n+=as_u32(size)

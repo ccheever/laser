@@ -19,7 +19,7 @@ fn gm_memory_trace(input: Slice[u8]) -> bool:
 
 pub fn test_gm_bad_memory_source() -> bool:
 	var totals: FixedArray[u64, 8]=fixed_new()
-	for i in 0..<10:
+	for i in 0..<12:
 		if i==1 or i==4 or i==5 or i==6: continue
 		if gm_memory(edit totals: totals.as_mut_slice(), source: i, present: false, kind: 1, bytes: 2)!=9: return false
 	return gm_memory(edit totals: totals.as_mut_slice(), source: 8, present: true, kind: 1, bytes: 2)==9

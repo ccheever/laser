@@ -82,8 +82,8 @@ pub fn ad_commit(again: bool, code: Slice[u8]) -> u32:
 // initialized slots followed by spare capacity. Request exact additional
 // cells before publication. A negative result refuses an invalid loan.
 @export_abi
-pub fn ad_queue(used, capacity: u32) -> i64:
-	if used>capacity or used==4294967295: return -1
+pub fn ad_queue(used, capacity: u64) -> i64:
+	if capacity>4294967295 or used>capacity or used==4294967295: return -1
 	if used<capacity: return 0
 	if used<4: return as_i64(4-used)
 	if used>2147483647: return as_i64(4294967295-used)
