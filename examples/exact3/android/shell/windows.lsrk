@@ -1,0 +1,194 @@
+// Four physical slots, numbered 1..4. Zero means absent. Header words
+// are sequence, latest, pending, staged, facts (0 none / 1 clean / 2 dirty)
+// and retired length. Next come seven 4-word columns at slot offsets
+// 5 retired FIFO, 9 identity, 13 local end tag, 17 stamp, 21 external
+// request, 25 external stamp, 29 completion. Host refreshes the last three.
+@export_abi
+pub fn ash_find(s: Slice[u64], id: u64) -> u32:
+	facets fuel
+	if id==0: return 0
+	for i in 1..<5:
+		if s[9+i]==id: return i
+	return 0
+
+fn ash_ended(s: Slice[u64], slot: u32) -> bool:
+	return slot!=0 and (s[13+slot]!=0 or s[21+slot]!=0)
+
+fn ash_end(edit s: Slice[u64], slot: u32, stamped: bool, wall: u64) -> bool:
+	if slot==0 or s[13+slot]!=0: return false
+	s[13+slot]=1
+	if s[21+slot]!=0:
+		s[13+slot]=2
+		s[17+slot]=s[25+slot]
+	else if stamped:
+		s[13+slot]=2
+		s[17+slot]=wall
+	return true
+
+fn ash_retire(edit s: Slice[u64], slot: u64) -> bool:
+	if slot==0: return false
+	s[5]+=1
+	s[5+as_u32(s[5])]=slot
+	return true
+
+@export_abi
+pub fn ash_full(edit s: Slice[u64]) -> bool:
+	facets fuel
+	for i in 1..<5:
+		if s[9+i]==0: return false
+	var full=true
+	for i in 1..<5:
+		if s[29+i]!=0:
+			if s[9+i]==s[1]: s[4]=0
+			s[9+i]=0
+			full=false
+	return full
+
+@export_abi
+pub fn ash_entry(edit s: Slice[u64], staged: bool) -> u32:
+	facets fuel
+	if s[0]==0xffffffffffffffff: return 0
+	for i in 1..<5:
+		if s[9+i]==0:
+			s[0]+=1
+			s[9+i]=s[0]
+			s[13+i]=0
+			s[21+i]=0
+			s[29+i]=0
+			if staged:
+				let old=s[3]
+				let retired=ash_retire(edit s: s, slot: old)
+				s[3]=as_u64(i)
+				if retired: return i+8
+			return i
+	return 0
+
+@export_abi
+pub fn ash_publish(edit s: Slice[u64], slot: u32, staged: bool, wall: u64) -> bool:
+	facets fuel
+	if slot==0: return false
+	if staged:
+		if s[3]!=as_u64(slot) or ash_ended(s: s, slot: slot): return false
+		s[3]=0
+	let old=s[2]
+	if old==0:
+		let latest=ash_find(s: s, id: s[1])
+		let ended=ash_end(edit s: s, slot: latest, stamped: true, wall: wall)
+	else:
+		let retired=ash_retire(edit s: s, slot: old)
+	s[1]=s[9+slot]
+	s[2]=as_u64(slot)
+	s[4]=2
+	return true
+
+@export_abi
+pub fn ash_update(edit s: Slice[u64], id: u64, same: bool) -> u32:
+	facets fuel
+	let slot=ash_find(s: s, id: id)
+	if slot==0 or id!=s[1]: return 0
+	if ash_ended(s: s, slot: slot) or s[29+slot]!=0: return 0
+	if s[4]!=0 and same: return 1
+	s[4]=2
+	return 2
+
+@export_abi
+pub fn ash_invalidate(edit s: Slice[u64], id: u64) -> bool:
+	if id!=s[1] or s[4]==0: return false
+	s[4]=0
+	return true
+
+@export_abi
+pub fn ash_complete(edit s: Slice[u64], id: u64) -> u32:
+	facets fuel
+	let slot=ash_find(s: s, id: id)
+	if slot!=0: s[9+slot]=0
+	if id==s[1]: s[4]=0
+	return slot
+
+@export_abi
+pub fn ash_end_all(edit s: Slice[u64], stamped: bool, wall: u64) -> bool:
+	facets fuel
+	let latest=ash_find(s: s, id: s[1])
+	let staged=as_u32(s[3])
+	let a=ash_end(edit s: s, slot: latest, stamped: stamped, wall: wall)
+	let b=ash_end(edit s: s, slot: staged, stamped: stamped, wall: wall)
+	s[4]=0
+	return a or b
+
+// Bits 1 wake for end, 2 release needed, 4 drain possible.
+@export_abi
+pub fn ash_work(s: Slice[u64]) -> u32:
+	facets fuel
+	var flags: u32=0
+	for i in 1..<5:
+		if s[9+i]!=0 and ash_ended(s: s, slot: i): flags=1
+	if s[5]!=0 or ash_ended(s: s, slot: as_u32(s[2])) or ash_ended(s: s, slot: as_u32(s[3])):
+		return flags|6
+	if s[4]==2: return flags|4
+	return flags
+
+// Handoff words: owner's slot, facts slot, release count, oldest-first releases.
+@export_abi
+pub fn ash_drain(edit s: Slice[u64], all: bool, edit handoff: Slice[u64]) -> bool:
+	facets fuel
+	let latest=ash_find(s: s, id: s[1])
+	if ash_ended(s: s, slot: latest):
+		s[4]=0
+		let pending=s[2]
+		let retired=ash_retire(edit s: s, slot: pending)
+		s[2]=0
+	let staged=s[3]
+	if ash_ended(s: s, slot: as_u32(staged)):
+		let released=ash_retire(edit s: s, slot: staged)
+		s[3]=0
+	handoff[0]=0
+	handoff[1]=0
+	handoff[2]=s[5]
+	let n=as_u32(s[5])
+	for i in 0..<n:
+		handoff[3+i]=s[6+i]
+	s[5]=0
+	if all and s[4]==2:
+		s[4]=1
+		handoff[1]=as_u64(latest)
+		handoff[0]=s[2]
+		s[2]=0
+	return n!=0 or handoff[1]!=0
+
+// Release in FIFO order. Drop the owner before signalling its end.
+// Publish the collected receipts together before transferring a new owner.
+// The low byte is the action, the high byte is the release index.
+@export_abi
+pub fn ash_handoff(n, step: u32, pending: bool) -> u32:
+	if step<n*2:
+		return (step/2)*256+1+step%2
+	if n!=0:
+		if step==n*2: return 3
+		if step==n*2+1 and pending: return 4
+	else if step==0 and pending: return 4
+	return 0
+
+@export_abi
+pub fn ash_staged_slot(s: Slice[u64], id: u64, local: bool) -> u32:
+	facets fuel
+	if not local: return 0
+	return ash_find(s: s, id: id)
+
+// Width, height, density, then four rectangles. Rust f32 equality
+// equates the two zeros and rejects even identical NaN payloads.
+@export_abi
+pub fn ash_same_facts(a, b: Slice[u32]) -> bool:
+	facets fuel
+	if a.len!=19 or b.len!=19: return false
+	for i in 0..<19:
+		if i==2:
+			if f32_from_bits(a[i])!=f32_from_bits(b[i]): return false
+		else if a[i]!=b[i]: return false
+	return true
+
+@export_abi
+pub fn ash_windows_empty(s: Slice[u64]) -> bool:
+	facets fuel
+	for i in 1..<5:
+		if s[9+i]!=0: return false
+	return s[2]==0
