@@ -142,7 +142,8 @@ pub fn test_gc_pages_decode_error() -> bool:
 	var dst: FixedArray[u8, 128]=fixed_new()
 	let msg=b"the bytes end at offset 10, inside a value"
 	if gc_pages_decode_error(status: 1, at: 10, edit dst: dst.as_mut_slice())!=msg.len: return false
-	if not dst.as_slice().eq_at(0,msg): return false
+	for j in 0..<msg.len:
+		if dst[j]!=msg[j]: return false
 	for i in 0..<5:
 		let n=gc_pages_decode_error(status: i, at: 4294967295, edit dst: dst.as_mut_slice())
 		if i==0 or i==4:
@@ -167,7 +168,8 @@ pub fn test_gc_pages_signed_wire() -> bool:
 	if gc_paged_map_encode(p: p.as_slice(), m:, layout: 1, edit dst: dst.as_mut_slice().take_mut(19))!=0: return false
 	if dst[0]!=99: return false
 	if gc_paged_map_encode(p: p.as_slice(), m:, layout: 1, edit dst: dst.as_mut_slice())!=wire.len: return false
-	if not dst.as_slice().eq_at(0,wire): return false
+	for j in 0..<wire.len:
+		if dst[j]!=wire[j]: return false
 	return gc_pages_drop(edit p: p.as_mut_slice(), m:) and p[0]==p[2]
 
 pub fn test_gc_pages_header_space() -> bool:
