@@ -5,7 +5,7 @@
   "package": "duo-lab-data",
   "commands": [
     [
-      "cargo test --offline --locked -p duo-lab-data --no-run --message-format=json",
+      "cargo test --offline --locked -p duo-lab-data --message-format=json",
       0
     ],
     [
@@ -17,11 +17,19 @@
       0
     ],
     [
-      "rustc --edition=2021 -O -L $WORK/deps $APP/oracle/harvest.rs -o $WORK/harvest --extern exact_logic_abi=$CARGO_TARGET_DIR/debug/build/exact-logic-abi/c71a7002a7bc6904/out/libexact_logic_abi-c71a7002a7bc6904.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/0a8c4da93d0ee590/out/libexact_data_seam-0a8c4da93d0ee590.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/d1c3cdc91c41cbae/out/libsha2-d1c3cdc91c41cbae.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/c16ebf0f847f89ac/out/libserde_json-c16ebf0f847f89ac.rlib",
+      "rustc --edition=2021 -O -L $WORK/deps lib.rs -o $WORK/harvest --extern exact_logic_abi=$CARGO_TARGET_DIR/debug/build/exact-logic-abi/c71a7002a7bc6904/out/libexact_logic_abi-c71a7002a7bc6904.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/0a8c4da93d0ee590/out/libexact_data_seam-0a8c4da93d0ee590.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/d1c3cdc91c41cbae/out/libsha2-d1c3cdc91c41cbae.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/c16ebf0f847f89ac/out/libserde_json-c16ebf0f847f89ac.rlib --test",
       0
     ],
     [
-      "./harvest",
+      "./harvest --exact tests::harvest",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -L $WORK/deps adapter.rs -o $WORK/suite --extern exact_logic_abi=$CARGO_TARGET_DIR/debug/build/exact-logic-abi/c71a7002a7bc6904/out/libexact_logic_abi-c71a7002a7bc6904.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/0a8c4da93d0ee590/out/libexact_data_seam-0a8c4da93d0ee590.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/d1c3cdc91c41cbae/out/libsha2-d1c3cdc91c41cbae.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/c16ebf0f847f89ac/out/libserde_json-c16ebf0f847f89ac.rlib -C link-arg=$WORK/app.o --test",
+      0
+    ],
+    [
+      "./suite",
       0
     ],
     [
@@ -29,7 +37,7 @@
       0
     ],
     [
-      "$LASER build replay.lsrk --release --lean --target=wasm32 -o app.wasm",
+      "$LASER build replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z,stack-size=1048576 -o app.wasm",
       0
     ],
     [
@@ -39,24 +47,130 @@
     [
       "$LASER test fault.lsrk",
       1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
     ]
   ],
   "rung3": {
     "dependents": 0,
-    "status": "open"
+    "status": "open",
+    "adapter": 5
   },
-  "rust_tests": 0,
+  "rust_tests": 5,
   "rung1": {
-    "approved": 51,
-    "sites": 94,
-    "residual": 43
+    "approved": 166,
+    "sites": 259,
+    "residual": 93
   },
-  "vectors_sha256": "967e1f3b1a16e8ffbcc5c5d7e66c990889a05b8483e342896235790b2b3c78c9",
+  "vectors_sha256": "3fdc78ae253333a040b232eeb96f5b7691d512f11d82a2a505a0601a2548466a",
   "rung2": {
-    "native_sanitized_pilot": 1,
-    "wasm": 1,
+    "native_sanitized_pilot": 35,
+    "wasm": 35,
     "refused": [
-      "u32_to_f64(i)"
+      "w.seed=1076",
+      "w.seed=951",
+      "w.seed=669",
+      "w.draws+=1",
+      "1013904223",
+      "dst[start]-32",
+      "count=1+count*11",
+      "i%10",
+      "count: 5",
+      "fields: 1, id: i",
+      "or w.full: return -1",
+      "argc!=0",
+      "kind==0: return -2",
+      "count>24",
+      "count>14",
+      "count>200",
+      "count>40",
+      "dst.len-p<9",
+      "s: DUO_ORDER_3",
+      "s: DUO_ORDER_1",
+      "s: DUO_ORDER_4",
+      "if base_validate(s)!=as_u64(s.len): return -5"
     ]
   }
 }

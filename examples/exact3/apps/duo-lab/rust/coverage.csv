@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apps/duo-lab/rust/src/lib.rs,193,src,partial,2,lib.lsrk,Keyboard row list only
-apps/duo-lab/rust/src/tests.rs,278,test,untouched,0,,Interface only
+apps/duo-lab/rust/src/lib.rs,193,src,partial,2,lib.lsrk corpus.lsrk,All six query bodies in K. Session exports and error types use pinned seam.
+apps/duo-lab/rust/src/tests.rs,278,test,replayed,2,lib.lsrk,Five tests via adapter and 35 replays
