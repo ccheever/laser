@@ -68,6 +68,13 @@ for emitted,public in [('GMV2','Vec2'),('GMV3','Vec3'),('GMQuat','Quat')]:
 for public in ('Vec2','Vec3','Quat'):
     old = '#[derive(Copy, Clone, Debug, Default, PartialEq)]\npub struct '+public+' {'
     assert bindings.count(old)==1
+    # ABI out slots must not recursively invoke the public Default trait.
+    # The temporary is overwritten before any successful return.
+    fields={'Vec2':'xy','Vec3':'xyz','Quat':'xyzw'}[public]
+    slot=public+'{'+','.join(f+':0.0' for f in fields)+'}'
+    init='<'+public+' as Default>::default()'
+    assert init in bindings
+    bindings=bindings.replace(init,slot)
     bindings=bindings.replace(old,'#[derive(Copy, Clone)]\npub struct '+public+' {')
 (out/'bindings.rs').write_text(bindings)
 shutil.copyfile(here/'audit.rs',src.parent/'tests/audit.rs')

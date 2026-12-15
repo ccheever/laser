@@ -47,18 +47,18 @@ read reports consumed complete words and the end position, leaving output
 untouched. Invalid kinds and insufficient output space also leave it intact.
 Use the K array operations on contiguous f32 leaves (including vectors),
 u8 leaves, groups of four for quaternions or groups of ten for poses.
-The Rust adapter maps const generics and nested arrays onto those leaves
-or dispatches element calls through the trait. Implementations of Lerp for
+The Rust adapter packs built-in records as contiguous rows. K handles
+all elements in a row batch. Nested arrays dispatch to their typed leaves. Implementations of Lerp for
 types defined by a caller remain that caller's responsibility.
 
 The shader port takes UTF-8 token strings at the Rust stringify boundary.
-The build runs gm_shader_fns in Wasm. It translates common scalar functions
+The regeneration check runs gm_shader_fns in Wasm. It translates common scalar functions
 to K and uses imported signatures to add argument labels. gm_typed generates
 WGSL from those same tokens. gm_shader_text accepts ordered byte spans.
 The Node driver provides files, buffers and literal escaping. The checked-in
-definitions cover mix, pose and the documented ramp. The harness also reads
-the real downstream sampling invocation, stripping its imports and docs at
-the token boundary. Output capacity and nesting stack space belong to
+definitions cover mix, pose, the documented ramp and track sampling. The harness also reads
+the downstream sampling invocation and compares its tokens to the snapshot.
+The library uses committed shaders/definitions.lsrk directly. Output capacity and nesting stack space belong to
 the caller. Discard the expansion buffer if the returned length is zero.
 
 **Partial file** — shader_fns.rs. New Rust macro invocations cannot call K
@@ -74,32 +74,79 @@ dispatch, const declarations, formatting, allocation of caller-owned data
 objects and the test harness. K executes the math. The adapter is not a
 drop-in general purpose Rust macro library.
 
+Equality and default calls on the four records reach K at run time.
+K supplies debug record names, field labels and order. Rust's Formatter
+renders the borrowed fields. The adapter translates K metadata to Rust
+function pointers and uses OnceLock for the static lifetime of the pose
+table. The numeric constants and public const constructors remain usable
+in Rust const contexts.
+
 ## Reproduction
 
-In this lane with the pinned toolchain, cached Cargo dependencies, Node,
-Python 3, clang and llvm-ar available, run
+Set LASER, LASER_LEAN_CHECK and LASER_CACHE_DIR in the environment.
+For a standalone native and Wasm library build, run `bash build.sh`
+from this directory. Its optional argument selects the output directory.
+It needs neither a Rust tree nor Node. It uses the committed definitions.
 
-```bash
-source /Users/ccheever/k-port/lanes/game-math/lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/game/math"
-bash check.sh
-```
+For the full check, also set RUST_TREE to the Exact3 checkout root,
+CARGO_TARGET_DIR to a writable build directory, RUSTUP_TOOLCHAIN to
+1.100.1 and K_PIN to the compiler revision (or set KPORT with
+compiler-pin). Provide cached Cargo dependencies, Node, Python 3, clang
+and llvm-ar on PATH. Invoke `bash check.sh` from here or pass its path
+to Bash from another directory. The check writes all generated files,
+including evidence.json, under `$CARGO_TARGET_DIR/game-math-check`.
+The [committed evidence](evidence.json) is a snapshot of a successful run.
+The check does not update it in place.
 
-This regenerates Rust answers and K source under scratch, replays the
-vectors on optimized native, checked sanitizer and Pilot builds, exercises
-the original K test blocks, checks mutations, runs Lean, compares native
-and Wasm outputs, sweeps square roots and runs math and audio through
-the adapter. It writes [evidence.json](evidence.json) on success.
-The intentional mutant run must return a failing result for every edit.
-The ignored exhaustive Rust test runs explicitly through the adapter too.
+The harness checks regeneration against the committed definitions,
+replays Rust answers under optimized native, sanitizers and Pilot,
+runs the earlier test blocks, checks Lean, compares native and Wasm,
+tests source mutations, sweeps square roots and runs math and audio
+through the adapter. The explicitly ignored square-root test runs too.
 Use `bash check.sh bench` separately for a single paired sample of
-axis_pose_transform. Run the two modes serially as they share scratch.
+axis_pose_transform. The two modes share scratch and run serially.
 
-## Scaffolding at this revision
+## Scaffolding and coverage
 
-`wc -l oracle/*.*` gives 1,329 lines of harness (including benchmark and
-evidence), and `wc -l oracle/adapter/*` gives 555 lines of adapter including
-workspace preparation. check.sh adds 43 lines, tests/blocks.py 23 and
-shaders/build.mjs 20. None counts as ported Rust. Generated bindings,
-expanded definitions and replay shards stay in scratch. The two test files
-had K ports before the replay rule changed and retain complete status.
+`wc -l oracle/*.*` gives 1,835 lines of harness including measurement
+and evidence. `wc -l oracle/adapter/*` gives 723 lines of adapter and
+workspace preparation. check.sh adds 57 lines, build.sh 13,
+tests/blocks.py 23 and shaders/build.mjs 20. These counts exclude
+generated bindings. None counts toward the assigned Rust lines.
+
+Both Rust test files are replayed. The earlier K tests remain additional
+checks. The assigned manifest counts the trailing empty line, giving
+1,487 lines across six files. Counting LF bytes with wc gives 1,481.
+
+## Floating-point portability
+
+The arithmetic comparison requires equal bits except for NaNs and the
+unspecified zero ties of the Rust min/max helpers. For a tie K returns
+the first argument. Rust on the audit's Linux x86-64 host returned the
+second. On macOS arm64 Rust selected negative zero for min and positive
+zero for max. The colour weight is identical for either zero. The raw
+results below are observations for these builds, not promised Rust bits.
+
+| Function and inputs in hex | Rust x86-64 | Rust arm64 | K native both hosts | K Wasm via Node |
+|---|---|---|---|---|
+| min(00000000, 80000000) | 80000000 | 80000000 | 00000000 | 00000000 |
+| min(80000000, 00000000) | 00000000 | 80000000 | 80000000 | 80000000 |
+| max(00000000, 80000000) | 80000000 | 00000000 | 00000000 | 00000000 |
+| max(80000000, 00000000) | 00000000 | 00000000 | 80000000 | 80000000 |
+| tan(7f800000) | ffc00000 | 7fc00000 | 7fc00000 | 7fc00000 |
+| asin(3f800001) | ffc00000 | 7fc00000 | 7fc00000 | 7fc00000 |
+| ln(80000001) | ffc00000 | 7fc00000 | 7fc00000 | 7fc00000 |
+| powf(c1000000, 3eaaaaab) | ffc00000 | 7fc00000 | 7fc00000 | 7fc00000 |
+| round(7f800001) | 7fc00001 | 7fc00001 | 7f800001 | 7fc00000 |
+| atan2(7f800001, 00000000) | 7fc00001 | 7fc00001 | 7fc00000 | 7fc00000 |
+
+The x86-64 column comes from the independent audit. oracle/platform.rs
+records native results before K bit conversion. The Wasm observations
+use the Node numeric argument boundary, which can itself change NaNs.
+Vector comparisons treat all arithmetic NaNs as one class. This rule
+does not apply to the codec's raw-word read tests.
+
+A nonhex literal beginning at byte zero, such as `1u32`, has status 6
+in K. This represents Rust's checked predecessor-index failure. Both
+Rust-facing helpers panic on that status. A leading hex literal skips
+the predecessor read and can succeed.
