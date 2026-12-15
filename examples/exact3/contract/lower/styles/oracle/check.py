@@ -47,6 +47,14 @@ def tests(raw):
             test=f'cl_styles_fold_budget()=={code}'
         elif tag=='budget_message':
             test=f'cl_styles_test_budget(limit: {code}, at: {lit(data)}, expected: {lit(expected)})'
+        elif tag=='state_parts':
+            test=f'cl_styles_test_state_parts(key: {lit(key)}, input: {lit(data)}, expected: {lit(expected)}, status: {code})'
+        elif tag=='state_press':
+            test=f'cl_styles_test_state_press(key: {lit(key)}, input: {lit(data)}, expected: {lit(expected)}, status: {code})'
+        elif tag=='state_choose':
+            test=f'cl_styles_test_state_choose(input: {lit(data)}, expected: {lit(expected)}, status: {code})'
+        elif tag=='state_route':
+            test=f'cl_styles_test_state_route(input: {lit(data)}, expected: {lit(expected)}, status: {code})'
         elif tag=='state_choices':
             test=f'cl_styles_state_choices(kinds: {lit(key)}, strings: {lit(data)})=={code}'
         elif tag=='vertical':
@@ -103,10 +111,24 @@ def tests(raw):
             test=f'cl_styles_test_atom_faces(name: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
         elif tag=='atom_names':
             test=f'cl_styles_test_atom_names(names: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
+        elif tag=='atom_scope':
+            test=f'cl_styles_test_atom_scope(names: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
         elif tag=='atom_finish':
             test=f'cl_styles_test_atom_finish(name: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
         elif tag=='atom_style':
             test=f'cl_styles_test_atom_style(key: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
+        elif tag=='atom_store':
+            test=f'cl_styles_test_atom_store(name: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
+        elif tag=='atom_json':
+            test=f'cl_styles_test_atom_json(input: {lit(data)}, expected: {lit(expected)})'
+        elif tag=='atom_publish':
+            test=f'cl_styles_test_atom_publish(input: {lit(data)}, status: {code}, expected: {lit(expected)})'
+        elif tag=='atom_paint':
+            test=f'cl_styles_test_atom_paint(input: {lit(data)}, expected: {lit(expected)})'
+        elif tag=='atom_registry':
+            test=f'cl_styles_test_atom_registry(names: {lit(key)}, input: {lit(data)}, expected: {lit(expected)})'
+        elif tag=='decor_registry':
+            test=f'cl_styles_test_decor_registry(input: {lit(data)}, expected: {lit(expected)})'
         elif tag=='decor_json':
             test=f'cl_styles_test_decor_json(selected: {lit(data)}, expected: {lit(expected)})'
         elif tag=='decor_bind':

@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+policy.lsrk	9	1	!=	==	refused	1	if i!=4 and i!=5: return true
+policy.lsrk	39	1	capacity!=2048	false	refused	1	if capacity!=2048: return 0
+policy.lsrk	48	1	==	!=	refused	1	if count==0: return 1
+policy.lsrk	49	1	not	(removed)	refused	1	if not present: return 2
+policy.lsrk	49	1	not present	true	refused	1	if not present: return 2
+policy.lsrk	58	1	true	false	refused	2	if operation==2 and (verdict==2 or verdict==3): return true
+policy.lsrk	69	1	inspect	false	refused	2	if inspect: return 1
+policy.lsrk	79	1	app.len==bundle.len and app.eq_at(0,bundle)	true	refused	1	if app.len==bundle.len and app.eq_at(0,bundle): return 1
+policy.lsrk	87	1	==	!=	refused	1	if mode==2:
+policy.lsrk	87	1	mode==2	false	refused	1	if mode==2:
+policy.lsrk	91	1	<	<=	refused	1	if pos<app.len: return as_u32(app[pos])+1
+policy.lsrk	98	1	pos<prefix.len	true	refused	1	if pos<prefix.len: return as_u32(prefix[pos])+1

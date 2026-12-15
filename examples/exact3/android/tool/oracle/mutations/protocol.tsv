@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+native_views/protocol.lsrk	10	1	==	!=	refused	4	if s[i]==36: dollars+=1
+native_views/protocol.lsrk	11	1	dollars>dst.len-as_u32(n)	true	refused	4	if dollars>dst.len-as_u32(n): return -1
+native_views/protocol.lsrk	20	1	c==36	false	refused	4	if c==36:

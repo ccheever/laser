@@ -206,14 +206,12 @@ pub fn test_ce_cause_boundaries() -> bool:
 	return ce_chain(e: e.as_slice(), names: b"d", text: b"x", request: false, edit dst: dst.as_mut_slice())==CE_BAD
 
 pub fn test_ce_quadrant_edges() -> bool:
-	let before=ce_angle(0x4015fdbcffffffff)
-	let after=ce_angle(0x4015fdbd00000000)
-	if before.q!=3 or after.q!=0: return false
-	for i in 0..<32:
-		let raw=0x3fe921fb54442d10+as_u64(i)
-		let value=ce_kernel(x: f64_from_bits(raw), y: 0.0, cosine: false, reduced: false)
-		if ce_trig(raw:, cosine: false)!=f64_to_bits(value): return false
-	return true
+	let before=base_m_reduce(a: f64_from_bits(0x4015fdbcffffffff), ix: 0x4015fdbc)
+	let after=base_m_reduce(a: f64_from_bits(0x4015fdbd00000000), ix: 0x4015fdbd)
+	if before.quadrant!=3 or (after.quadrant&3)!=0: return false
+	if base_sin(0x444b1ae4d6e2ef51)!=0xbfe8b7405ea93d2a: return false
+	if base_sin(0xd1b0f287ca1d5254)!=0xbfe7b9279b932721: return false
+	return base_cos(0x4735732e8c3a1f79)==0x3fe0244cb78b1341
 
 pub fn test_ce_value_sizes() -> bool:
 	if ce_value_len(CE_BAD) or not ce_value_len(CE_BAD-1): return false
@@ -225,27 +223,28 @@ pub fn test_ce_value_sizes() -> bool:
 	return w.err==CE_LONG and w.pos==0
 
 pub fn test_ce_type_projection() -> bool:
+	var stack: FixedArray[u32, 12]=fixed_new()
 	var rows: FixedArray[u32, 10]=fixed_new()
 	var fields: FixedArray[u32, 2]=fixed_new()
 	let names=b"\x01\x00\x00\x00a"
 	let v=b"\x02\x01\x00\x00\x00a"
 	rows[0]=2
 	rows[3]=1
-	if ce_check_value(s: v, ty: 0, capture: false, rows: rows.as_slice(), fields: fields.as_slice(), names:)!=0: return false
-	if ce_check_value(s: v, ty: 0, capture: false, rows: rows.as_slice(), fields: fields.as_slice(), names: names.take(4))!=1: return false
+	if ce_check_value(s: v, ty: 0, capture: false, rows: rows.as_slice(), fields: fields.as_slice(), names:, edit stack: stack.as_mut_slice())!=0: return false
+	if ce_check_value(s: v, ty: 0, capture: false, rows: rows.as_slice(), fields: fields.as_slice(), names: names.take(4), edit stack: stack.as_mut_slice())!=1: return false
 	rows[5]=13
 	rows[8]=1
 	let rec=b"\x0d\x01\x00\x00\x00\x02\x01\x00\x00\x00a"
-	if ce_check_value(s: rec, ty: 1, capture: false, rows: rows.as_slice(), fields: fields.as_slice(), names:)!=0: return false
+	if ce_check_value(s: rec, ty: 1, capture: false, rows: rows.as_slice(), fields: fields.as_slice(), names:, edit stack: stack.as_mut_slice())!=0: return false
 	rows[8]=0
-	if ce_check_value(s: rec, ty: 1, capture: false, rows: rows.as_slice(), fields: fields.as_slice(), names:)!=1: return false
+	if ce_check_value(s: rec, ty: 1, capture: false, rows: rows.as_slice(), fields: fields.as_slice(), names:, edit stack: stack.as_mut_slice())!=1: return false
 	rows[0]=0
 	rows[3]=0
 	let num=b"\x00\x00\x00\x00\x00\x00\x00\xf0\x3f"
-	if ce_check_value(s: num, ty: 0, capture: false, rows: rows.as_slice(), fields: fields.as_slice(), names:)!=0: return false
+	if ce_check_value(s: num, ty: 0, capture: false, rows: rows.as_slice(), fields: fields.as_slice(), names:, edit stack: stack.as_mut_slice())!=0: return false
 	let inf=b"\x00\x00\x00\x00\x00\x00\x00\xf0\x7f"
-	if ce_check_value(s: inf, ty: 0, capture: false, rows: rows.as_slice(), fields: fields.as_slice(), names:)!=2: return false
-	return ce_check_value(s: inf, ty: 0, capture: true, rows: rows.as_slice(), fields: fields.as_slice(), names:)==0
+	if ce_check_value(s: inf, ty: 0, capture: false, rows: rows.as_slice(), fields: fields.as_slice(), names:, edit stack: stack.as_mut_slice())!=2: return false
+	return ce_check_value(s: inf, ty: 0, capture: true, rows: rows.as_slice(), fields: fields.as_slice(), names:, edit stack: stack.as_mut_slice())==0
 
 pub fn test_ce_wire_capacity() -> bool:
 	var steps: FixedArray[u64, 3]=fixed_new()

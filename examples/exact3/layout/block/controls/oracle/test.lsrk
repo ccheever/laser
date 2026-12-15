@@ -1,4 +1,6 @@
 fn lb_ct_sizes_probe() -> bool:
+	if lb_clamp_need(words: 0x7fffffff,live: 0x20000000,writes: 0x20000000)!=0xfffffffe: return false
+	if lb_clamp_capacity(need: 0xffffffff)!=0x400000000: return false
 	var a: FixedArray[u64,16]=fixed_new()
 	var b: FixedArray[u64,32]=fixed_new()
 	var counts: FixedArray[u32,2]=fixed_new()
@@ -11,6 +13,10 @@ fn lb_ct_sizes_probe() -> bool:
 	if lb_clamp_change(edit slots: a.as_mut_slice(),edit counts: counts.as_mut_slice(),op: 1,index: 72,generation: 1,value: 10+1)!=0x200000000: return false
 	if lb_clamp_change(edit slots: a.as_mut_slice(),edit counts: counts.as_mut_slice(),op: 1,index: 72,generation: 2,value: 10+2)!=0x200000000: return false
 	if lb_clamp_change(edit slots: a.as_mut_slice(),edit counts: counts.as_mut_slice(),op: 1,index: 72,generation: 3,value: 10+3)!=0x200000000: return false
+	var same: FixedArray[u64,16]=fixed_new()
+	if not lb_clamp_move(old: a.as_slice(),edit fresh: same.as_mut_slice(),edit counts: counts.as_mut_slice()): return false
+	if lb_clamp_change(edit slots: odd.as_mut_slice(),edit counts: counts.as_mut_slice(),op: 1,index: 72,generation: 0,value: 0)!=0x400000000: return false
+	if lb_clamp_change(edit slots: a.as_mut_slice(),edit counts: counts.as_mut_slice(),op: 0,index: 72,generation: 0,value: 0)!=0x10000000a: return false
 	if counts[0]!=4 or counts[1]!=4: return false
 	if lb_clamp_change(edit slots: a.as_mut_slice(),edit counts: counts.as_mut_slice(),op: 1,index: 81,generation: 2,value: 9)!=0x300000020: return false
 	if lb_clamp_move(old: a.as_slice(),edit fresh: b.as_mut_slice(),edit counts: short.as_mut_slice()): return false
@@ -33,6 +39,11 @@ fn lb_ct_sizes_probe() -> bool:
 	if lb_clamp_change(edit slots: b.as_mut_slice(),edit counts: counts.as_mut_slice(),op: 0,index: 72,generation: 9,value: 0)!=0: return false
 	if counts[0]!=3 or counts[1]!=4: return false
 	if lb_clamp_move(old: a.as_slice(),edit fresh: b.as_mut_slice(),edit counts: counts.as_mut_slice()): return false
+	var dup: FixedArray[u64,4]=fixed_new()
+	dup[1]=0x100000001
+	dup[3]=0x100000003
+	counts[0]=2
+	if lb_clamp_move(old: dup.as_slice(),edit fresh: b.as_mut_slice(),edit counts: counts.as_mut_slice()): return false
 	return true
 
 @export_abi

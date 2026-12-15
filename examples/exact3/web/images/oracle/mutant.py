@@ -5,13 +5,13 @@ import os,subprocess,re,sys,shutil
 root=Path.cwd()
 here=Path(__file__).resolve().parents[1]
 os.chdir(here)
-from check import tests,laser
-from fixtures import fixtures
+from check import tests,laser,literal
+from fixtures import fixtures,flows,cache
 for f in Path('vendor/base').glob('*/*.lsrk'):
     shutil.copyfile(f,root/f.name)
 shutil.copyfile('../types.lsrk',root/'types.lsrk')
-cases=tests()+fixtures(lambda b:'b"'+''.join('\\x%02x'%c for c in b)+'"')
-src='\n'.join((root/(x+'.lsrk')).read_text() for x in ['imports','bytes','img_dims','paths','media'])
+cases=tests()+fixtures(literal)+flows(literal)+cache(literal)+(root/'state.lsrk').read_text()
+src='\n'.join((root/x).read_text() for x in (root/'order').read_text().split())
 (root/'mutant.lsrk').write_text(src+'\n'+cases.replace('pub fn test_web_', '@export_abi\npub fn test_web_'))
 os.chdir(root)
 subprocess.run([laser,'build','mutant.lsrk','--release','--lean','--static-lib','libcheck.a'],check=True)
@@ -19,4 +19,6 @@ names=re.findall(r'pub fn (test_web_\w+)\(',cases)
 Path('verify.c').write_text('#include <stdint.h>\n'+''.join('extern uint32_t laser_'+n+'(uint32_t*);\n' for n in names)
     +'int main(void){uint32_t result;\n'+''.join('if(laser_'+n+'(&result)||result)return 1;\n' for n in names)+'return 0;}\n')
 subprocess.run(['cc','verify.c','libcheck.a','-lm','-o','verify'],check=True)
-subprocess.run(['./verify'],check=True,timeout=10)
+result=subprocess.run(['./verify'],timeout=10)
+if result.returncode==1: sys.exit(41)
+result.check_returncode()

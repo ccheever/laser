@@ -1,0 +1,73 @@
+const WEB_REGIONS_REPEATED_MANIFEST: u64=8192
+const WEB_REGIONS_SPARSE: u32=4294967295
+
+@export_abi
+pub fn web_regions_share_url(shells, documents, routes: u32) -> bool:
+	return shells>=8 or as_u64(documents)*(as_u64(routes)+2)>WEB_REGIONS_REPEATED_MANIFEST
+
+// Slot flags are owner, persisted, literal. Routes carry render policy
+// and a separate notfound bit. Bit 0 of the result admits request regions,
+// bit 1 admits data splitting and bit 2 admits a deferred session.
+@export_abi
+pub fn web_regions_read(router: u32, slots, routes: Slice[u8], resources, mutations, browser, windowed, addressed, synchronous, drag, pages: bool) -> i32:
+	facets no_gc, fuel
+	if router==WEB_REGIONS_SPARSE: return 0
+	if router>=slots.len: return -3
+	var supported=not resources and not mutations and not browser and not windowed
+	for i in 0..<slots.len:
+		let row=slots[i]
+		if (row&3)!=0: supported=false
+		if i!=router and ((row&4)==0 or (row>>3)>2): supported=false
+	var request=false
+	var authored: u32=0
+	for i in 0..<routes.len:
+		let route=routes[i]
+		if (route&127)==3: request=true
+		if (route&128)==0: authored+=1
+	var result_bits: i32=0
+	if supported:
+		result_bits=4
+		if request: result_bits+=1
+	let local=not resources and not request and (authored>=8 or pages)
+	if not synchronous and not windowed and not drag and (mutations or (not request and addressed) or local): result_bits+=2
+	return result_bits
+
+// Each instruction is (opcode, argument zero, pc) in exact-plan wire order.
+// Bit 0 is a router write, 1 a stack operation (including writes), 2 any
+// non-projectable use. Top only consumes a load from this same body.
+@export_abi
+pub fn web_regions_router(router: u32, ops: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	if ops.len%3!=0: return -3
+	var flags: i32=0
+	let n=ops.len/3
+	for i in 0..<n:
+		let p=i*3
+		let op=ops[p]
+		let arg=ops[p+1]
+		if op==34 and router!=WEB_REGIONS_SPARSE and arg==router: return 7
+		if op==33 and (arg&255)>=8 and (arg&255)<=15: flags=6
+		if op==6 and router!=WEB_REGIONS_SPARSE and arg==router:
+			if i+1==n or ops[p+5]<=ops[p+2] or ops[p+3]!=33 or ops[p+4]!=16: flags=flags|4
+	return flags
+
+@export_abi
+pub fn web_regions_admit_stack(views, fragment, stateful, reads_url: bool) -> u32:
+	if not views: return 0
+	if fragment: return 1
+	if not stateful and reads_url: return 2
+	return 0
+
+@export_abi
+pub fn web_regions_fragment(entry, field: u32, unique: bool, derives, ops: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if ops.len%3!=0: return false
+	for i in 0..<ops.len/3:
+		let p=i*3
+		if ops[p]==33 and ops[p+1]==61: return true
+		if ops[p]!=12 or ops[p+1]!=field: continue
+		if unique: return true
+		if p==0 or ops[p-1]>=ops[p+2]: continue
+		if ops[p-3]==33 and ops[p-2]==16: return true
+		if ops[p-3]==7 and ops[p-2]<derives.len and derives[ops[p-2]]==entry: return true
+	return false

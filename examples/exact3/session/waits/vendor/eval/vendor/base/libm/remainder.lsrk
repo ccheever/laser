@@ -1,0 +1,70 @@
+// Significand and exponent decomposition from generic/fmod.rs.
+// Reduce in chunks sized to fit u64, avoiding the unavailable Wasm fmod.
+fn base_m_mod(a,b: u64,p: u32) -> u64:
+	facets fuel
+	var ex=as_u32(a>>p)
+	var ey=as_u32(b>>p)
+	if ex>0: ex=ex-%1
+	if ey>0: ey=ey-%1
+	var r=a-%(as_u64(ex)<<p)
+	let div=b-%(as_u64(ey)<<p)
+	let width=63-%p
+	var delta=ex-%ey
+	r=r%div
+	while delta>0 and r!=0:
+		var step=width
+		if delta<step: step=delta
+		r=(r<<step)%div
+		delta=delta-%step
+	if r==0: return 0
+	var shift=clz64(r)-%width
+	if shift>ey: shift=ey
+	return (r<<shift)+%(as_u64(ey-%shift)<<p)
+
+fn base_m_nan(x,y: u64) -> u64:
+	let a=x&0x7fffffffffffffff
+	let b=y&0x7fffffffffffffff
+	if a>0x7ff0000000000000 and a<0x7ff8000000000000: return x|0x8000000000000
+	if b>0x7ff0000000000000 and b<0x7ff8000000000000: return y|0x8000000000000
+	if a>0x7ff0000000000000: return x|0x8000000000000
+	if b>0x7ff0000000000000: return y|0x8000000000000
+	return 0x7ff8000000000000
+
+@export_abi
+pub fn base_fmod(x,y: u64) -> u64:
+	let a=x&0x7fffffffffffffff
+	let b=y&0x7fffffffffffffff
+	if a>=0x7ff0000000000000 or b>0x7ff0000000000000 or b==0: return base_m_nan(x:,y:)
+	if a<b: return x
+	return (x&0x8000000000000000)|as_u64(base_m_mod(a: as_u64(a),b: as_u64(b),p: 52))
+
+@export_abi
+pub fn base_rem_euclid(x,y: u64) -> u64:
+	let bits=base_fmod(x:,y:)
+	if bits>0x8000000000000000 and bits<0xfff0000000000000:
+		return f64_to_bits(f64_from_bits(bits)+f64_from_bits(y&0x7fffffffffffffff))
+	return bits
+
+fn base_m_nanf(x,y: u32) -> u32:
+	let a=x&0x7fffffff
+	let b=y&0x7fffffff
+	if a>0x7f800000 and a<0x7fc00000: return x|0x400000
+	if b>0x7f800000 and b<0x7fc00000: return y|0x400000
+	if a>0x7f800000: return x|0x400000
+	if b>0x7f800000: return y|0x400000
+	return 0x7fc00000
+
+@export_abi
+pub fn base_fmodf(x,y: u32) -> u32:
+	let a=x&0x7fffffff
+	let b=y&0x7fffffff
+	if a>=0x7f800000 or b>0x7f800000 or b==0: return base_m_nanf(x:,y:)
+	if a<b: return x
+	return (x&0x80000000)|as_u32(base_m_mod(a: as_u64(a),b: as_u64(b),p: 23))
+
+@export_abi
+pub fn base_rem_euclidf(x,y: u32) -> u32:
+	let bits=base_fmodf(x:,y:)
+	if bits>0x80000000 and bits<0xff800000:
+		return f32_to_bits(f32_from_bits(bits)+f32_from_bits(y&0x7fffffff))
+	return bits

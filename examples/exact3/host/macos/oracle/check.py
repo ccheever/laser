@@ -53,7 +53,7 @@ def oracle():
                 if name.endswith(('.rlib', '.dylib', '.so')):
                     libs[row['target']['name']] = Path(name)
                     dirs.add(Path(name).parent)
-    for file in ('names.rs', 'emit.rs', 'harvest.rs', 'links.rs', 'vary.rs', 'adapter/flags.rs', 'adapter/meta.rs','adapter/queries.rs', 'config_cases.rs','extra.rs','generated.rs','adapter/options.rs','adapter/documents.rs','web_cases.rs','publish_cases.rs'):
+    for file in ('names.rs', 'emit.rs', 'harvest.rs', 'links.rs', 'vary.rs', 'adapter/flags.rs', 'adapter/meta.rs','adapter/queries.rs', 'config_cases.rs','extra.rs','generated.rs','adapter/options.rs','adapter/documents.rs','web_cases.rs','publish_cases.rs','adapter/recipe.rs','adapter/reserve.rs'):
         shutil.copyfile(Path('oracle', file), work / Path(file).name)
     shutil.copyfile('vendor/engine/core-plan/bytecode/oracle/adapter/tables.rs',work/'tables.rs')
     from metadata import publication
@@ -71,6 +71,9 @@ def oracle():
         helpers+=build_source[start:build_source.index('\n}',start)+2]+'\n'
     start=resources.index('fn folded(')
     helpers+=resources[start:resources.index('\n}',resources.index('fn reserve('))+2]
+    selection=(rust/'host/macos/src/select.rs').read_text()
+    menu=selection.split('fn plan_uses_menu_placement(',1)[1]
+    helpers+='\nfn menu(value:&str,token:&str)->bool{\n'+menu[menu.index('        let (before, after)'):menu.index('\n    })\n}')]+ '\n}\n'
     (work/'stock_helpers.rs').write_text(helpers)
     reader=(rust/'host/macos/src/reader.rs').read_text()
     body=reader[reader.index('        if let Some((header, _)) = src.split_once'):reader.index('        let file = root')]

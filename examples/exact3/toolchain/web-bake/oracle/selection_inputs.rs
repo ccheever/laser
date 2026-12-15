@@ -6,7 +6,7 @@ mod k {
 }
 fn main() {
     let mut seed = 0xbabe21u32;
-    let mut counts = [0u32; 10];
+    let mut counts = [0u32; 12];
     let mut a = [0; 2048];
     let mut b = [0; 256];
     let mut spans = [0; 4];
@@ -71,11 +71,15 @@ fn main() {
             "{code}"
         );
 
-        let arm = match i % 6 {
+        let arm = match i % 9 {
             0 => format!("_=>{x}"),
             1 => format!("\"x\" if true=>{x}, _=>0"),
             2 => format!("\"x\"=>{x},\"x\"=>0,_=>0"),
             3 => format!("\"x\"=>{x}"),
+            4 => format!(r##"r#"x"#=>{x}, _=>0"##),
+            5 => format!(r#""\x78"=>{x}, _=>0"#),
+            6 => format!(r#""\u{{7_8}}"=>{x}, _=>0"#),
+            7 => format!(r#""\x79"=>0, "x"=>{x}, _=>0"#),
             _ => format!("\"other\"=>0,\"x\"=>{x}, _=>0"),
         };
         let s=format!("use exact_runner::{{Value, DataError, DataSource}}; struct D; impl DataSource for D {{fn query(&mut self,name:&str,args:&[Value])->Result<Value,DataError>{{match name {{{arm}}}}}}}");
@@ -118,22 +122,80 @@ fn main() {
         .unwrap();
         assert_eq!(&a[..len as usize], expected.as_bytes(), "{name:?}");
         counts[6] += 1;
-        let call = exact_plan::Value::record(vec![
-            exact_plan::Value::str(&name),
-            exact_plan::Value::list(vec![]),
-        ])
-        .to_bytes();
-        let mut input = call.clone();
-        if i % 3 == 0 {
-            input.truncate((x as usize) % input.len())
+        // Mutate the wire, including tags, lengths, depth and every
+        // truncation point. The record and list consume two depth levels.
+        use exact_plan::Value as V;
+        // Compare exactly the prefix that precedes the requested children.
+        let (kind, payload, text, value, children) = match i % 8 {
+            0 => (0, 0, "", V::Unit, 0),
+            1 => (1, (x >> 31) as u64, "", V::Bool(x >> 31 != 0), 0),
+            2 => (2, 0, "", V::NONE, 0),
+            3 => (3, 0, "", V::some(V::Unit), 1),
+            4 => {
+                let bits = ((x as u64) << 32) | x as u64;
+                (4, bits, "", V::Number(f64::from_bits(bits)), 0)
+            }
+            5 => (5, 0, name.as_str(), V::str(&name), 0),
+            kind => {
+                let n = x as usize % 11;
+                let items = vec![V::Unit; n];
+                let v = if kind == 6 {
+                    V::record(items)
+                } else {
+                    V::list(items)
+                };
+                (kind as u32, n as u64, "", v, n)
+            }
+        };
+        let wire = value.to_bytes();
+        let expected = &wire[..wire.len() - children];
+        let action = k::wb_wire(kind, payload, text.as_bytes(), &mut a[..expected.len()]).unwrap();
+        assert_eq!(
+            action,
+            ((children as u64) << 32) | expected.len() as u64,
+            "{value:?}"
+        );
+        assert_eq!(&a[..expected.len()], expected, "{value:?}");
+        counts[10] += 1;
+        let mut input = V::record(vec![V::str(&name), V::list(vec![V::Unit])]).to_bytes();
+        input.pop();
+        match i % 12 {
+            0 => input.push((i / 12) as u8),
+            1 => input.extend([2, 1, 0, 0, 0, x as u8]),
+            2 => input.extend([7, 2, 0, 0, 0, 4, 5, 1, x as u8]),
+            3 => {
+                input.extend(std::iter::repeat_n(5, (x % 69) as usize));
+                input.push(3);
+            }
+            4 => {
+                input.push(0);
+                input.extend(((x as u64) << 32).to_le_bytes());
+            }
+            5 => input.extend([6, 0, 0, 0, 0, 3]),
+            6 => input.extend([6, 0, 0, 0, 0]),
+            7 => input.truncate((x as usize) % input.len()),
+            8 => input.extend([2, 255, 255, 255, 255]),
+            9 => {
+                input.push(4);
+                let j = (x as usize) % input.len();
+                input[j] = (x >> 16) as u8;
+            }
+            10 => input.extend([1, x as u8]),
+            _ => input.extend(V::str(&name).to_bytes()),
         }
+        let expected = match V::from_bytes(&input) {
+            Ok(V::Record(items)) => match &*items {
+                [name, V::List(_)] => name
+                    .as_str()
+                    .map(|s| ((s.len() as u64) << 32) | 10)
+                    .unwrap_or(0),
+                _ => 0,
+            },
+            _ => 0,
+        };
         let span = k::wb_answer(&input).unwrap();
         counts[8 + usize::from(span == 0)] += 1;
-        if exact_plan::Value::from_bytes(&input).is_ok() {
-            assert_eq!(span, ((name.len() as u64) << 32) | 10, "{input:?}");
-        } else {
-            assert_eq!(span, 0, "{input:?}")
-        }
+        assert_eq!(span, expected, "{input:?}");
     }
     println!("{counts:?}");
 }

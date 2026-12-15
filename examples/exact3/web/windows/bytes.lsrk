@@ -1,0 +1,24 @@
+from "number.lsrk" import base_float, base_display, base_digits
+
+// Negative cursors stay negative. No partial result escapes the caller's draft.
+fn web_windows_put(edit dst: Slice[u8], p: i64, s: Slice[u8]) -> i64:
+	facets fuel
+	if p<0: return p
+	if p+as_i64(s.len)>as_i64(dst.len): return -1
+	let at=as_u32(p)
+	for i in 0..<s.len: dst[at+i]=s[i]
+	return p+as_i64(s.len)
+
+fn web_windows_number(edit dst: Slice[u8], p: i64, bits: u64) -> i64:
+	facets fuel
+	if p<0: return p
+	let n=base_display(bits:, single: false, json: false, edit dst: dst.tail_mut(as_u32(p)))
+	if n<0: return n
+	return p+n
+
+fn web_windows_index(edit dst: Slice[u8], p: i64, site: u32) -> i64:
+	facets fuel
+	if p<0: return p
+	let n=base_digits(bits: as_u64(site), is_signed: false, edit dst: dst.tail_mut(as_u32(p)))
+	if n<0: return n
+	return p+n

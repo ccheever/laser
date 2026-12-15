@@ -168,3 +168,36 @@ fn cli_m_encode(edit d: Slice[u64], edit b: Slice[u8], root: u32) -> u32:
 		else if k>=9 and k<=11: cli_m_decimal(edit d:, edit b:, raw: cli_m_bits(d:, v:), event: k, as_json: true)
 		else: cli_m_put(edit d:, edit b:, word: b"null")
 	return cli_m_finish(edit d:, start:)
+
+// Compare sorted object fields and array elements directly. In
+// particular, the two spellings of floating zero are equal as Values.
+fn cli_m_json_equal(edit d: Slice[u64], b: Slice[u8], stack, left, right: u32) -> bool:
+	facets fuel
+	if stack==CLI_M_NONE: return false
+	d[cli_m_slot(d:, id: stack)+3]=0
+	cli_m_push(edit d:, id: stack, value: left)
+	cli_m_push(edit d:, id: stack, value: right)
+	while d[3]==0 and cli_m_len(d:, id: stack)>0:
+		let y=cli_m_pop(edit d:, id: stack)
+		let x=cli_m_pop(edit d:, id: stack)
+		if x==y: continue
+		let k=cli_m_tag(d:, id: x)
+		if k!=cli_m_tag(d:, id: y) or cli_m_len(d:, id: x)!=cli_m_len(d:, id: y): return false
+		if k==0:
+			if not cli_m_equal(d:, b:, x:, y:): return false
+		else if k==1 or k==3:
+			for i in 0..<cli_m_len(d:, id: x):
+				let a=cli_m_get(d:, id: x, i:)
+				let c=cli_m_get(d:, id: y, i:)
+				if k==3:
+					if not cli_m_equal(d:, b:, x: cli_m_get(d:, id: a, i: 0), y: cli_m_get(d:, id: c, i: 0)): return false
+					cli_m_push(edit d:, id: stack, value: cli_m_get(d:, id: a, i: 1))
+					cli_m_push(edit d:, id: stack, value: cli_m_get(d:, id: c, i: 1))
+				else:
+					cli_m_push(edit d:, id: stack, value: a)
+					cli_m_push(edit d:, id: stack, value: c)
+		else if k==11:
+			if f64_from_bits(cli_m_bits(d:, v: x))!=f64_from_bits(cli_m_bits(d:, v: y)): return false
+		else if k==9 or k==10:
+			if cli_m_bits(d:, v: x)!=cli_m_bits(d:, v: y): return false
+	return d[3]==0

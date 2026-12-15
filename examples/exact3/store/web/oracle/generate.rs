@@ -32,6 +32,7 @@ fn one(r: &mut Stream, i: u32) {
     let b = r.next();
     let c = r.next();
     let d = r.next();
+    slot_generated::check(Stream(a ^ d), i);
     let tag = i as u8;
     let mut h = format::header(tag);
     let mut dst = [0xa5; 16];
@@ -197,6 +198,7 @@ fn one(r: &mut Stream, i: u32) {
 }
 
 mod clock_trace;
+mod slot_generated;
 fn main() {
     clock_trace::verify();
     let mut r = Stream(SEED);

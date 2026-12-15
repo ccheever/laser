@@ -1,0 +1,425 @@
+// Fixed reach.js fragments in template order. Only chosen bytes are written.
+@export_abi
+pub fn web_reach_runtime(options, tag: u32, before, after: u64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let rows=(options&1)!=0
+	let contained=(options&2)!=0
+	let retire=(options&4)!=0
+	let measured=(options&8)!=0
+	let tail=(options&16)!=0
+	let start=(options&32)!=0
+	let margin=(options&64)!=0
+	let only=rows and not contained
+	let solo=(tag&8)!=0
+	let uniform=(tag&1)!=0 and not contained
+	var p: i64=0
+	if margin and not uniform:
+		p=web_windows_put(edit dst:, p:, s: b"function listEdgeMargins(n,port){const [a,b=a]=(n.dataset.exactMargin||'100%').trim().split(/\\s+/),px=s=>parseFloat(s)*(s.endsWith('%')?port/100:1);return [px(a),px(b)];}")
+	p=web_windows_put(edit dst:, p:, s: b"function listEdge(n,row){")
+	if start:
+		p=web_windows_put(edit dst:, p:, s: b"let fire=row.press,")
+		if solo:
+			p=web_windows_put(edit dst:, p:, s: b"neighbor")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"second")
+		p=web_windows_put(edit dst:, p:, s: b";const start=row.event[0]==='reachstart',")
+		if solo:
+			p=web_windows_put(edit dst:, p:, s: b"queue")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"q")
+		p=web_windows_put(edit dst:, p:, s: b"=start?'_startQueue':'_edgeQueue';if(n[")
+		if solo:
+			p=web_windows_put(edit dst:, p:, s: b"queue")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"q")
+		p=web_windows_put(edit dst:, p:, s: b"]){n[")
+		if solo:
+			p=web_windows_put(edit dst:, p:, s: b"queue")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"q")
+		p=web_windows_put(edit dst:, p:, s: b"](fire);return;}")
+	else:
+		p=web_windows_put(edit dst:, p:, s: b"if(n._edgeQueue){n._edgeQueue();return;}")
+	p=web_windows_put(edit dst:, p:, s: b"let pending,")
+	if not only or start:
+		p=web_windows_put(edit dst:, p:, s: b"end,size,")
+	p=web_windows_put(edit dst:, p:, s: b"armed=true;\nfunction check(){pending=false;if(!r.isConnected||!r.contains(n)")
+	if retire:
+		p=web_windows_put(edit dst:, p:, s: b"||n._retired")
+	p=web_windows_put(edit dst:, p:, s: b")return;")
+	if rows:
+		p=web_windows_put(edit dst:, p:, s: b"const ")
+		if solo:
+			p=web_windows_put(edit dst:, p:, s: b"window")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"w")
+		p=web_windows_put(edit dst:, p:, s: b"=windowLists.get(n);if(")
+		if contained:
+			if solo:
+				p=web_windows_put(edit dst:, p:, s: b"window")
+			else:
+				p=web_windows_put(edit dst:, p:, s: b"w")
+			p=web_windows_put(edit dst:, p:, s: b"&&")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"!")
+			if solo:
+				p=web_windows_put(edit dst:, p:, s: b"window")
+			else:
+				p=web_windows_put(edit dst:, p:, s: b"w")
+			p=web_windows_put(edit dst:, p:, s: b"||")
+		if solo:
+			p=web_windows_put(edit dst:, p:, s: b"window")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"w")
+		p=web_windows_put(edit dst:, p:, s: b".rows!==")
+		if solo:
+			p=web_windows_put(edit dst:, p:, s: b"window")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"w")
+		p=web_windows_put(edit dst:, p:, s: b".next)return;")
+	p=web_windows_put(edit dst:, p:, s: b"const ")
+	if not rows:
+		p=web_windows_put(edit dst:, p:, s: b"last=n.lastElementChild,len=n.children.length,port=n.clientHeight")
+	else:
+		if only:
+			p=web_windows_put(edit dst:, p:, s: b"len=")
+			if solo:
+				p=web_windows_put(edit dst:, p:, s: b"window")
+			else:
+				p=web_windows_put(edit dst:, p:, s: b"w")
+			p=web_windows_put(edit dst:, p:, s: b".next.length,last=")
+			if start:
+				p=web_windows_put(edit dst:, p:, s: b"(start?")
+				if solo:
+					p=web_windows_put(edit dst:, p:, s: b"window")
+				else:
+					p=web_windows_put(edit dst:, p:, s: b"w")
+				p=web_windows_put(edit dst:, p:, s: b".next[0]:")
+				if solo:
+					p=web_windows_put(edit dst:, p:, s: b"window")
+				else:
+					p=web_windows_put(edit dst:, p:, s: b"w")
+				p=web_windows_put(edit dst:, p:, s: b".next.at(-1))?.key")
+			else:
+				if solo:
+					p=web_windows_put(edit dst:, p:, s: b"window")
+				else:
+					p=web_windows_put(edit dst:, p:, s: b"w")
+				p=web_windows_put(edit dst:, p:, s: b".next.at(-1)?.key")
+			p=web_windows_put(edit dst:, p:, s: b",port=")
+			if solo:
+				p=web_windows_put(edit dst:, p:, s: b"window")
+			else:
+				p=web_windows_put(edit dst:, p:, s: b"w")
+			p=web_windows_put(edit dst:, p:, s: b".height")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"last=")
+			if solo:
+				p=web_windows_put(edit dst:, p:, s: b"window")
+			else:
+				p=web_windows_put(edit dst:, p:, s: b"w")
+			p=web_windows_put(edit dst:, p:, s: b"?")
+			if start:
+				p=web_windows_put(edit dst:, p:, s: b"(start?")
+				if solo:
+					p=web_windows_put(edit dst:, p:, s: b"window")
+				else:
+					p=web_windows_put(edit dst:, p:, s: b"w")
+				p=web_windows_put(edit dst:, p:, s: b".next[0]:")
+				if solo:
+					p=web_windows_put(edit dst:, p:, s: b"window")
+				else:
+					p=web_windows_put(edit dst:, p:, s: b"w")
+				p=web_windows_put(edit dst:, p:, s: b".next.at(-1))?.key")
+			else:
+				if solo:
+					p=web_windows_put(edit dst:, p:, s: b"window")
+				else:
+					p=web_windows_put(edit dst:, p:, s: b"w")
+				p=web_windows_put(edit dst:, p:, s: b".next.at(-1)?.key")
+			p=web_windows_put(edit dst:, p:, s: b":n.lastElementChild,len=")
+			if solo:
+				p=web_windows_put(edit dst:, p:, s: b"window")
+			else:
+				p=web_windows_put(edit dst:, p:, s: b"w")
+			p=web_windows_put(edit dst:, p:, s: b"?.next.length??n.children.length,port=")
+			if solo:
+				p=web_windows_put(edit dst:, p:, s: b"window")
+			else:
+				p=web_windows_put(edit dst:, p:, s: b"w")
+			p=web_windows_put(edit dst:, p:, s: b"?")
+			if solo:
+				p=web_windows_put(edit dst:, p:, s: b"window")
+			else:
+				p=web_windows_put(edit dst:, p:, s: b"w")
+			p=web_windows_put(edit dst:, p:, s: b".height:n.clientHeight")
+	p=web_windows_put(edit dst:, p:, s: b";")
+	if solo:
+		p=web_windows_put(edit dst:, p:, s: b"if(!len||end&&")
+		if rows and contained:
+			p=web_windows_put(edit dst:, p:, s: b"(")
+			if solo:
+				p=web_windows_put(edit dst:, p:, s: b"window")
+			else:
+				p=web_windows_put(edit dst:, p:, s: b"w")
+			p=web_windows_put(edit dst:, p:, s: b"||n.contains(end))&&")
+		p=web_windows_put(edit dst:, p:, s: b"(end!==last||len>size&&(!start||")
+		if solo:
+			p=web_windows_put(edit dst:, p:, s: b"neighbor")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"second")
+		p=web_windows_put(edit dst:, p:, s: b"!==")
+		if solo:
+			p=web_windows_put(edit dst:, p:, s: b"window")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"w")
+		p=web_windows_put(edit dst:, p:, s: b".next[1]?.key)))armed=true;end=last;size=len;if(start)")
+		if solo:
+			p=web_windows_put(edit dst:, p:, s: b"neighbor")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"second")
+		p=web_windows_put(edit dst:, p:, s: b"=")
+		if solo:
+			p=web_windows_put(edit dst:, p:, s: b"window")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"w")
+		p=web_windows_put(edit dst:, p:, s: b".next[1]?.key;")
+	else:
+		if not rows:
+			p=web_windows_put(edit dst:, p:, s: b"if(!len||end&&n.contains(end)&&(end!==last||len>size))armed=true;end=last;size=len;")
+		else:
+			if not start:
+				if only:
+					p=web_windows_put(edit dst:, p:, s: b"armed||=w.arm;w.arm=0;")
+				else:
+					p=web_windows_put(edit dst:, p:, s: b"if(w){")
+					p=web_windows_put(edit dst:, p:, s: b"armed||=w.arm;w.arm=0;")
+					p=web_windows_put(edit dst:, p:, s: b"}else{")
+					p=web_windows_put(edit dst:, p:, s: b"if(!len||end&&n.contains(end)&&(end!==last||len>size))armed=true;end=last;size=len;")
+					p=web_windows_put(edit dst:, p:, s: b"}")
+			else:
+				if only:
+					p=web_windows_put(edit dst:, p:, s: b"if(start){armed||=!len||end&&(end!==last||len>size&&second!==w.next[1]?.key);end=last;size=len;second=w.next[1]?.key;}else{")
+					p=web_windows_put(edit dst:, p:, s: b"armed||=w.arm;w.arm=0;")
+					p=web_windows_put(edit dst:, p:, s: b"}")
+				else:
+					p=web_windows_put(edit dst:, p:, s: b"if(start||!w){armed||=!len||end&&")
+					if rows and contained:
+						p=web_windows_put(edit dst:, p:, s: b"(")
+						if solo:
+							p=web_windows_put(edit dst:, p:, s: b"window")
+						else:
+							p=web_windows_put(edit dst:, p:, s: b"w")
+						p=web_windows_put(edit dst:, p:, s: b"||n.contains(end))&&")
+					p=web_windows_put(edit dst:, p:, s: b"(end!==last||len>size&&(!start||second!==w.next[1]?.key));end=last;size=len;if(start)second=w.next[1]?.key;}else{")
+					p=web_windows_put(edit dst:, p:, s: b"armed||=w.arm;w.arm=0;")
+					p=web_windows_put(edit dst:, p:, s: b"}")
+	p=web_windows_put(edit dst:, p:, s: b"if(!last||!port)return;")
+	if not tail and measured:
+		p=web_windows_put(edit dst:, p:, s: b"if(")
+		if solo:
+			p=web_windows_put(edit dst:, p:, s: b"window")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"w")
+		p=web_windows_put(edit dst:, p:, s: b"?.measured&&!")
+		if solo:
+			p=web_windows_put(edit dst:, p:, s: b"window")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"w")
+		p=web_windows_put(edit dst:, p:, s: b".measured(last))return;")
+	p=web_windows_put(edit dst:, p:, s: b"const b=")
+	if tail:
+		if only:
+			p=web_windows_put(edit dst:, p:, s: b"w")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"w?")
+		p=web_windows_put(edit dst:, p:, s: b".measured?.(last)===false?0:")
+	if not rows:
+		p=web_windows_put(edit dst:, p:, s: b"last.getBoundingClientRect()")
+	else:
+		if only:
+			if solo:
+				p=web_windows_put(edit dst:, p:, s: b"(")
+				if solo:
+					p=web_windows_put(edit dst:, p:, s: b"window")
+				else:
+					p=web_windows_put(edit dst:, p:, s: b"w")
+				p=web_windows_put(edit dst:, p:, s: b".slots.get(")
+				if start:
+					p=web_windows_put(edit dst:, p:, s: b"start?0:len-1")
+				else:
+					p=web_windows_put(edit dst:, p:, s: b"len-1")
+				p=web_windows_put(edit dst:, p:, s: b")?.firstElementChild?.getBoundingClientRect()")
+				p=web_windows_put(edit dst:, p:, s: b"||{})")
+			else:
+				if solo:
+					p=web_windows_put(edit dst:, p:, s: b"window")
+				else:
+					p=web_windows_put(edit dst:, p:, s: b"w")
+				p=web_windows_put(edit dst:, p:, s: b".slots.get(")
+				if start:
+					p=web_windows_put(edit dst:, p:, s: b"start?0:len-1")
+				else:
+					p=web_windows_put(edit dst:, p:, s: b"len-1")
+				p=web_windows_put(edit dst:, p:, s: b")?.firstElementChild?.getBoundingClientRect()")
+		else:
+			if solo:
+				p=web_windows_put(edit dst:, p:, s: b"window")
+			else:
+				p=web_windows_put(edit dst:, p:, s: b"w")
+			p=web_windows_put(edit dst:, p:, s: b"?")
+			if solo:
+				p=web_windows_put(edit dst:, p:, s: b"(")
+				if solo:
+					p=web_windows_put(edit dst:, p:, s: b"window")
+				else:
+					p=web_windows_put(edit dst:, p:, s: b"w")
+				p=web_windows_put(edit dst:, p:, s: b".slots.get(")
+				if start:
+					p=web_windows_put(edit dst:, p:, s: b"start?0:len-1")
+				else:
+					p=web_windows_put(edit dst:, p:, s: b"len-1")
+				p=web_windows_put(edit dst:, p:, s: b")?.firstElementChild?.getBoundingClientRect()")
+				p=web_windows_put(edit dst:, p:, s: b"||{})")
+			else:
+				if solo:
+					p=web_windows_put(edit dst:, p:, s: b"window")
+				else:
+					p=web_windows_put(edit dst:, p:, s: b"w")
+				p=web_windows_put(edit dst:, p:, s: b".slots.get(")
+				if start:
+					p=web_windows_put(edit dst:, p:, s: b"start?0:len-1")
+				else:
+					p=web_windows_put(edit dst:, p:, s: b"len-1")
+				p=web_windows_put(edit dst:, p:, s: b")?.firstElementChild?.getBoundingClientRect()")
+			p=web_windows_put(edit dst:, p:, s: b":last.getBoundingClientRect()")
+	p=web_windows_put(edit dst:, p:, s: b",")
+	if uniform:
+		p=web_windows_put(edit dst:, p:, s: b"before=")
+		p=web_windows_expression(edit dst:, p:, bits: before, percent: (tag&2)!=0, port: b"port")
+		p=web_windows_put(edit dst:, p:, s: b",after=")
+		p=web_windows_expression(edit dst:, p:, bits: after, percent: (tag&4)!=0, port: b"port")
+		p=web_windows_put(edit dst:, p:, s: b",")
+	else:
+		if margin:
+			p=web_windows_put(edit dst:, p:, s: b"[before,after]=listEdgeMargins(n,port),")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"parts=(n.getAttribute('data-exact-margin')||'100%').trim().split(/\\s+/),px=s=>parseFloat(s)*(s.endsWith('%')?port/100:1),before=px(parts[0]),after=px(parts[1]||parts[0]),")
+	if tail:
+		p=web_windows_put(edit dst:, p:, s: b"near=")
+		if start:
+			p=web_windows_put(edit dst:, p:, s: b"!start&&")
+		if only:
+			p=web_windows_put(edit dst:, p:, s: b"w")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"w?")
+		p=web_windows_put(edit dst:, p:, s: b".near?.(port,after,true),")
+	p=web_windows_put(edit dst:, p:, s: b"top=")
+	if rows and contained:
+		if solo:
+			p=web_windows_put(edit dst:, p:, s: b"window")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"w")
+		p=web_windows_put(edit dst:, p:, s: b"?")
+		if tail:
+			p=web_windows_put(edit dst:, p:, s: b"b&&")
+		p=web_windows_put(edit dst:, p:, s: b"(")
+		if solo:
+			p=web_windows_put(edit dst:, p:, s: b"window")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"w")
+		p=web_windows_put(edit dst:, p:, s: b".port===n?n.getBoundingClientRect().top+n.clientTop:0)")
+		p=web_windows_put(edit dst:, p:, s: b":")
+		p=web_windows_put(edit dst:, p:, s: b"n.getBoundingClientRect().top+n.clientTop")
+	else:
+		if tail:
+			p=web_windows_put(edit dst:, p:, s: b"b&&")
+		if rows:
+			p=web_windows_put(edit dst:, p:, s: b"(")
+			if solo:
+				p=web_windows_put(edit dst:, p:, s: b"window")
+			else:
+				p=web_windows_put(edit dst:, p:, s: b"w")
+			p=web_windows_put(edit dst:, p:, s: b".port===n?n.getBoundingClientRect().top+n.clientTop:0)")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"n.getBoundingClientRect().top+n.clientTop")
+	p=web_windows_put(edit dst:, p:, s: b",within=")
+	if tail or (rows and not solo):
+		p=web_windows_put(edit dst:, p:, s: b"b&&")
+	if rows:
+		if only:
+			p=web_windows_put(edit dst:, p:, s: b"b.bottom>b.top&&")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"(!")
+			if solo:
+				p=web_windows_put(edit dst:, p:, s: b"window")
+			else:
+				p=web_windows_put(edit dst:, p:, s: b"w")
+			p=web_windows_put(edit dst:, p:, s: b"||b.bottom>b.top)&&")
+	if tail:
+		p=web_windows_put(edit dst:, p:, s: b"(b.top<top+port+after||near&&w.total>near)")
+	else:
+		p=web_windows_put(edit dst:, p:, s: b"b.top<top+port+after")
+	p=web_windows_put(edit dst:, p:, s: b"&&b.bottom>top-before;\n")
+	if not rows:
+		p=web_windows_put(edit dst:, p:, s: b"if(!within)armed=true;")
+	else:
+		if solo:
+			if contained:
+				p=web_windows_put(edit dst:, p:, s: b"if(!window&&!within)armed=true;")
+		else:
+			if tail:
+				p=web_windows_put(edit dst:, p:, s: b"if(")
+				if start:
+					p=web_windows_put(edit dst:, p:, s: b"!start&&")
+				p=web_windows_put(edit dst:, p:, s: b"!within&&b!==0&&(")
+				if only:
+					p=web_windows_put(edit dst:, p:, s: b"w")
+				else:
+					p=web_windows_put(edit dst:, p:, s: b"w?")
+				p=web_windows_put(edit dst:, p:, s: b".scrolling!==1||b?.bottom<=top-before))armed=true;")
+			else:
+				p=web_windows_put(edit dst:, p:, s: b"if(")
+				if start:
+					p=web_windows_put(edit dst:, p:, s: b"!start&&")
+				p=web_windows_put(edit dst:, p:, s: b"!within)armed=true;")
+	p=web_windows_put(edit dst:, p:, s: b"\nif(within&&armed){armed=false;if(")
+	if start:
+		p=web_windows_put(edit dst:, p:, s: b"fire")
+	else:
+		p=web_windows_put(edit dst:, p:, s: b"n._eventRun")
+	p=web_windows_put(edit dst:, p:, s: b"({target:n,stopPropagation(){}})==='CommitRefused')armed=true;}")
+	if tail:
+		p=web_windows_put(edit dst:, p:, s: b"if(")
+		if start:
+			p=web_windows_put(edit dst:, p:, s: b"!start&&")
+		if only:
+			p=web_windows_put(edit dst:, p:, s: b"w")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"w?")
+		p=web_windows_put(edit dst:, p:, s: b".a&&(!armed||!(within||near&&(w.frame||!b)||w.scrolling)))w.a=null;")
+	p=web_windows_put(edit dst:, p:, s: b"}\n")
+	if start:
+		p=web_windows_put(edit dst:, p:, s: b"n[")
+		if solo:
+			p=web_windows_put(edit dst:, p:, s: b"queue")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"q")
+		p=web_windows_put(edit dst:, p:, s: b"]=next=>{if(typeof next==='function')fire=next;if(pending)return;pending=true;requestAnimationFrame(check);};")
+	else:
+		p=web_windows_put(edit dst:, p:, s: b"n._edgeQueue=()=>{if(pending)return;pending=true;requestAnimationFrame(check);};")
+	if not only:
+		if rows:
+			p=web_windows_put(edit dst:, p:, s: b"if(!windowLists.has(n))")
+		p=web_windows_put(edit dst:, p:, s: b"n.addEventListener('scroll',n._edgeQueue,{passive:true});")
+	if start:
+		p=web_windows_put(edit dst:, p:, s: b"n[")
+		if solo:
+			p=web_windows_put(edit dst:, p:, s: b"queue")
+		else:
+			p=web_windows_put(edit dst:, p:, s: b"q")
+		p=web_windows_put(edit dst:, p:, s: b"]();")
+	else:
+		p=web_windows_put(edit dst:, p:, s: b"n._edgeQueue();")
+	p=web_windows_put(edit dst:, p:, s: b"}\n")
+	return p

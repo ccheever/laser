@@ -19,6 +19,10 @@ def sample(adapter=None,skip=False):
         (scratch/dep).symlink_to(crate.parent/dep,target_is_directory=True)
     target=src/(harness/"module").read_text().strip()
     observer=(harness/"cases.rs").read_text()
+    if (harness/"fixtures.py").exists():
+        sys.path.insert(0,str(harness.resolve()))
+        from fixtures import fixtures
+        observer+="\n"+fixtures(crate)
     readers=harness/"inputs.tsv"
     if readers.exists():
         for row in readers.read_text().splitlines():
@@ -34,6 +38,12 @@ def sample(adapter=None,skip=False):
     module=(harness/"module").read_text().split("/")[0].split(".")[0]
     with (src/"lib.rs").open("a") as f:
         f.write('\npub fn run_observer() { '+module+'::observe_for_k() }\n')
+    if name=="bodies":
+        authored=src/"authored.rs"
+        authored.write_text(authored.read_text().replace("fn invert(","pub(super) fn invert("))
+    if name=="geometry":
+        queries=src/"geometry/query_shapes.rs"
+        queries.write_text(queries.read_text().replace("    fn query_core(","    pub(super) fn query_core("))
     if adapter: adapter.install(src,skip)
     elif name=="convex":
         sys.path.insert(0,str(harness.resolve()))
@@ -68,7 +78,7 @@ def project():
     for label,skipped in sample(adapter,True).items():
         lines=skipped.splitlines()
         want=expected.splitlines()
-        if label=="seal": want=want[:next(i for i,l in enumerate(want) if l.startswith("sat "))]
+        if name=="convex" and label=="seal": want=want[:next(i for i,l in enumerate(want) if l.startswith("sat "))]
         assert len(lines)==len(want)
         caught=sum(a!=b for a,b in zip(lines,want))
         assert caught>0,label
@@ -102,7 +112,7 @@ def wasm(code,negative=False):
 
 def check():
     from collections import Counter
-    assert sys.argv[2:] in ([],["audit"],["cases"])
+    assert sys.argv[2:] in ([],["audit"],["cases"],["verify"])
     probe=(harness/"replay.lsrk").read_text()
     if name=="packs":
         helper=Path("rows/oracle/replay.lsrk").read_text()
@@ -139,6 +149,10 @@ def check():
         assert j["ok"] and j["lean_certify_ok"]
         n=j["lean_approved_sites"]
         evidence[target]=dict(approved=n,residual=j["lean_total_sites"]-n)
+    if sys.argv[2:]==["verify"]:
+        evidence["mode"]="verify"
+        (group/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+        return
     run(laser,"build",name+".lsrk","--release","--lean","--emit-abi","abi")
     run("clang","-std=c11","-O3","-ffp-contract=off","-c",f"abi/{name}.c","-o","group.o")
     run("ar","rcs","libgroup.a","group.o")

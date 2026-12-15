@@ -1,0 +1,3 @@
+// plan/README.md, CollectionPlan::from_plan_account. Proposed job handle.
+pub fn cl_col_repro_account(candidate: u32, edit dst: Slice[u8]) -> u32:
+  return plan_collection_plan_from_plan_account(candidate, edit dst:)
