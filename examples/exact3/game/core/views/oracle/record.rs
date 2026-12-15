@@ -1,0 +1,23 @@
+use exact_game_core::*;
+
+fn pixels(width:f32, height:f32, scale:f32) {
+    let v = View::new(ViewId(0), Size{width,height}, scale);
+    let [x,y]=v.size_pixels();
+    for (p,n) in [(width,x),(height,y)] {
+        println!("pixels {} {} {n}",p.to_bits(),scale.to_bits());
+    }
+}
+
+fn main() {
+    include!(concat!(env!("TMPDIR"),"/sizes.rs"));
+    pixels(0.,0.,0.);
+    pixels(-1.,f32::NAN,1.);
+    pixels(f32::INFINITY,f32::NEG_INFINITY,1.);
+    pixels(0.5,f32::from_bits(0x3efffffe),1.);
+    pixels(4294967296.,4294967040.,1.);
+    let mut seed=0x1438b2u32;
+    let mut next=|| {seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);seed};
+    for _ in 0..32 {
+        pixels(f32::from_bits(next()),(next() % 1000000) as f32 / 10.,1.5);
+    }
+}

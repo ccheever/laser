@@ -1,0 +1,9 @@
+// Rust rounds the product in binary32 before adding the half pixel.
+// Saturate the unsigned conversion, including negative values and NaN.
+@export_abi
+pub fn gc_views_pixels(points, scale: f32) -> u32:
+	let half: f32=0.5
+	let rounded=f32_to_f64(points*scale+half)
+	if rounded>=4294967296.0: return 4294967295
+	if rounded>0.0: return as_u32(f64_to_i64_sat(rounded))
+	return 0
