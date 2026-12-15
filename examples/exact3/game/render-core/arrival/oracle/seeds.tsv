@@ -1,0 +1,14 @@
+shelf	any_shelf or same	any_shelf and same
+owner	any_owner or owner==candidate	any_owner and owner==candidate
+pending	if not ready: return 1	if not ready: return 0
+last	if own and not last	if own or not last
+retain	if retain: return 3	if retain: return 2
+short	if owners.len>nodes.len/6	if owners.len>=nodes.len/6
+drain	owners[i]=as_u32(nodes[p])	owners[i]=as_u32(nodes[p+1])
+next	p=gd_next(nodes:,at: p)	p=gd_first(nodes:,root: tree.root)
+capacity	indices>0x3fffffff	indices>=0x3fffffff
+vertices	stride>0xffffffff/as_u64(vertices)	stride>=0xffffffff/as_u64(vertices)
+bytes	state[0]+=bytes	state[0]+=0
+payload	if payload: state[1]+=1	if not payload: state[1]+=1
+epoch	state[2]+=1	state[2]+=2
+external	state[3]=1	state[3]=0
