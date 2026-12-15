@@ -10,7 +10,7 @@ fn cl_values_test_guard(name: Slice[u8], row, kind: u32, text: Slice[u8], bits: 
     r=0
     if kind==1:
       for phase in 0..<4:
-        r=cl_values_style_text(name:, rows:, v: text, phase:, token: false, edit dst: dst.as_mut_slice())
+        r=cl_values_style_text(name:, rows:, v: text, phase:, measure: false, written: true, metric: false, edit dst: dst.as_mut_slice())
         if r!=0: break
     if r==0:
       r=cl_values_style_literal(name:, rows:, text:, kind:, bits:, root: true, ty: 1, label: b"string", edit value: num.as_mut_slice(), edit dst: dst.as_mut_slice())
@@ -26,3 +26,28 @@ fn cl_values_test_guard(name: Slice[u8], row, kind: u32, text: Slice[u8], bits: 
             r=cl_values_style_error(action: 3, name:, rows:, text:, literal: lit.as_slice().take(size), reason: why.as_slice().take(n), clause: b"", edit dst: dst.as_mut_slice())
   return as_u32(r>>32)==code and as_u32(r)==expected.len and cl_same(a: dst.as_slice().take(expected.len), b: expected)
 
+
+// These flags are private requests. Observe both sides of the gap
+// dispatch and resume after the previously consumed producer reply.
+pub fn test_cl_values_gap_request() -> bool:
+  facets no_gc, fuel
+  if not cl_values_check(rows: b"\x1c", string: true) or not cl_values_check(rows: b"\x1d", string: true): return false
+  if cl_values_check(rows: b"\x1c", string: false) or cl_values_check(rows: b"\x1b\x1d", string: true): return false
+  let replies=b"\x00\x01\x00\x01"
+  if cl_values_check_gap_results(replies:, start: 0)!=1 or cl_values_check_gap_results(replies:, start: 2)!=3: return false
+  return cl_values_check_gap_results(replies:, start: 4)==CL_NONE
+
+pub fn test_cl_values_style_requests() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,16]=fixed_new()
+  if cl_values_style_text(name: b"x", rows: b"\x8d", v: b"m", phase: 2, measure: false, written: true, metric: true, edit dst: dst.as_mut_slice())>>32!=13: return false
+  if cl_values_style_text(name: b"x", rows: b"\x8d", v: b"m", phase: 2, measure: false, written: false, metric: true, edit dst: dst.as_mut_slice())!=0: return false
+  if cl_values_style_text(name: b"x", rows: b"\x8d", v: b"m", phase: 2, measure: true, written: true, metric: false, edit dst: dst.as_mut_slice())!=0: return false
+  if cl_values_platform(b"-exact-plat\x00form-color("): return false
+  if not cl_values_platform(b"prefix -exact-platform-color(") or cl_values_platform(b"-exact-platform-color"): return false
+  if cl_values_named(code: 6, text: false)!=0 or cl_values_named(code: 6, text: true)!=6: return false
+  if cl_values_needs_arm(written: false, metric: true, named: false, tokens: false, flags: b"\x00"): return false
+  if not cl_values_needs_arm(written: true, metric: true, named: false, tokens: true, flags: b"\x01\x00"): return false
+  var tasks: FixedArray[u8,5]=fixed_new()
+  if not cl_values_style_tasks(syntax: 6, rows: b"\xfc", kinds: b"\x07\x01\x09\x01", edit tasks: tasks.as_mut_slice()): return false
+  return tasks[0]==0 and tasks[1]==25 and tasks[2]==0 and tasks[3]==57

@@ -170,14 +170,14 @@ fn cl_values_style_tail(name, rows, v, s: Slice[u8], edit dst: Slice[u8]) -> u64
   return 0
 
 @export_abi
-pub fn cl_values_style_text(name, rows, v: Slice[u8], phase: u32, token: bool, edit dst: Slice[u8]) -> u64:
+pub fn cl_values_style_text(name, rows, v: Slice[u8], phase: u32, measure, written, metric: bool, edit dst: Slice[u8]) -> u64:
   facets no_gc, fuel
   if not cl_text(name) or not cl_text(v): return CL_TAGS_BAD
   if phase==0: return cl_values_renamed(name:, rows:, v:, edit dst:)
   let t=cl_tags_trim(v)
   let s=v.take(as_u32(t)).tail(as_u32(t>>32))
   if phase==1: return cl_values_style_keywords(name:, rows:, v:, s:, edit dst:)
-  if phase==2: return cl_values_style_probe(rows:, v:, token:, edit dst:)
+  if phase==2: return cl_values_style_probe(rows:, v:, token: measure or (not written and metric), edit dst:)
   if phase==3: return cl_values_style_tail(name:, rows:, v:, s:, edit dst:)
   return CL_TAGS_BAD
 
