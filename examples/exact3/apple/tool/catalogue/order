@@ -40,3 +40,4 @@ stream.lsrk
 ../shared/file_state.lsrk
 ../shared/settings.lsrk
 ../shared/dispatcher.lsrk
+../shared/input_names.lsrk

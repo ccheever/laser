@@ -1131,3 +1131,7 @@ retry once. Negative controls require a failed test with the correct
 name prefix. Four report tests passed. Real one-case pass and failure
 programs were recognized, and the compiler's rejected empty file did
 not count as a detected fault. Long runs use a 3,600,000 ms timeout.
+
+## Package name lookup
+
+Published `catalogue_inputs::Inputs::packages` for the same 1,487-line catalogue_inputs.rs row. 1 cases per target, 61 of 66 mutations refused, five equivalent mutations documented in `shared/mutation-survivors.tsv`. The combined `./check.sh targets` joined 376 files on native and wasm32, with 13947 Lean approvals and 7822 residuals on each. Five joined Wasm calls passed. The earlier mutation runs exposed unverifiable allocation-failure branches. Insertion now shifts only newly allocated slots and directly returns push success. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.

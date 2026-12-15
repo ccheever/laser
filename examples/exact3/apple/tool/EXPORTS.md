@@ -198,3 +198,7 @@ result, including after a successful rename.
 ## Compiler loader dispatcher
 
 `shared/dispatcher.lsrk` exports `AtDispatcher(target, executable, parent)`, `at_dispatcher_new`, `at_dispatcher_executable`, `at_dispatcher_publish`, `at_dispatcher_find` and `at_dispatcher_options`. Missing handles use MAX. Loader bits 1, 2, 4 and 8 indicate a dispatcher, its executable parent, a configured target and HOME respectively.
+
+## Package name lookup
+
+`shared/input_names.lsrk` exports `AtInputName(key, value)` with `at_input_name_new`, `at_input_name_put` and `at_input_name_find`. Borrow the key spans from the same byte arena. Rows stay in lexicographic byte order and retain the first key span and last value on duplicate keys. Values must name existing rows. This map orders strings and single path components. Full paths require component ordering.

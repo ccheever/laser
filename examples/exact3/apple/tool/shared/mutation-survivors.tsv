@@ -27,3 +27,8 @@ shared/execute.lsrk	52	1	2	Only weakens the mode precondition. The constructor s
 shared/archive_command.lsrk	17	4	3	Only weakens the selector precondition. Every caller supplies at least the four words emitted by at_catalogue_arguments.
 shared/archive_command.lsrk	49	16	17	The provider consumes a single 16-word string event at node zero. The additional scratch cell is never read.
 shared/archive_command.lsrk	53	>	>=	At equality offset already equals dst.len. Assigning the same value leaves the output window unchanged.
+shared/input_names.lsrk	13	1	2	The private comparison result is used only for sign and equality. Changing the nonzero magnitude preserves both.
+shared/input_names.lsrk	16	1	2	The private comparison result is used only for sign and equality. Changing the nonzero magnitude preserves both.
+shared/input_names.lsrk	17	1	2	The private comparison result is used only for sign and equality. Changing the nonzero magnitude preserves both.
+shared/input_names.lsrk	18	1	2	The private comparison result is used only for sign and equality. Changing the nonzero magnitude preserves both.
+shared/input_names.lsrk	49	>	>=	Equality already replaced the value and returned true, so the two comparisons select the same insertion point.

@@ -308,6 +308,8 @@ consumer only. No shared record changed.
 
 ## catalogue_inputs
 
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/input_names.lsrk`, `AtSpan` from `types.lsrk` and the existing `shared/archive_inputs.lsrk`. In `Inputs::load_from` replace the package `BTreeMap` with an `Arena[AtInputName]`. Put each published archive slot and its borrowed package-name bytes through `at_input_name_new` and `at_input_name_put`. In `key`, `covers` and `verify_archive` retrieve the archive slot with `at_input_name_find`. Fail before indexing on MAX.
+
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/dispatcher.lsrk`. Replace the temporary `Dispatcher` in `compiler_loader` with `at_dispatcher_new` on the guard target, `at_dispatcher_executable` for the optional current executable and parent, then `at_dispatcher_publish`. In `loader_paths` pass `at_dispatcher_options` to `at_catalogue_loader` with the existing borrowed path columns. The prepared directory and the default target retain separate roles.
 
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `AtSettings` directly from `types.lsrk` and the functions from `shared/settings.lsrk`. In `settings` create the row with `at_settings_new`, pass each discovered reason to `at_settings_bypass`, then frame the first reason and workspace if present. Use `at_settings_publish` after finalizing the digest. In `Inputs::load_from` pass the stored record to `at_inputs_new` and use the sysroot and host slots for library lookup.
