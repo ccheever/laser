@@ -691,3 +691,18 @@ absent input, compilation error or trap. All 157 still failed at their
 expected assertions. New changes run the full Wasm suite until an
 assertion fails. Every baseline and independent kmutate sample still
 uses every input.
+
+## HTTP attempt ordering
+
+All 30 scripted attempts matched the pinned GET methods. The agent
+fixture records the four timeout selections, disabled proxy lookup,
+redirect limit and both implicit error switches. It compares early
+returns at each effect, clock overflow and the distinct required
+and optional responses to a miss. The implementation asks the host
+to do a single GET. HTTP and TLS libraries remain host code.
+
+All 823 fixed tests and a private suite passed on three builds and
+Wasm. The 178 targeted edits failed, including the 157 pinned inputs,
+as did 88 of 90 sampled edits. The two documented equivalents remain.
+Ten million generated cases matched. Lean approved 2,513 sites and
+retained 1,273 checks in transport.

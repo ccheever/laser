@@ -29,7 +29,7 @@ not accept a partial body.
 
 ## Evidence boundary
 
-793 fixed comparisons and a private protocol suite run in the native
+823 fixed comparisons and a private protocol suite run in the native
 optimized, native sanitizer, Pilot and Wasm builds. The generated check
 runs a million cases each for labels, URLs, timeout settings, two
 release hex decoders, commit names, HTTP response headers, release heads, commit records and PEM bundles. The
@@ -267,3 +267,22 @@ trailing newline. The host writes the exact bytes to stderr.
 The oracle uses synthetic public test values, an injected setting
 probe and real SystemTime offsets around the epoch. It checks lazy
 lookups and complete refusal text in both debug and release policy.
+
+## HTTP attempts
+
+xtc_http_attempt runs a seven-word job. The six requests validate the
+URL, create an absolute deadline, load TLS roots, sample remaining
+time, issue one direct GET and process its response. At request 5,
+word 4 enables the same timeout for the global budget, connection,
+response headers and body. Word 5 is the redirect limit. The low
+three bits of word 6 govern redirect errors, HTTP status errors and
+proxy lookup. K selects a zero limit and clears all three bits.
+
+Reply with the ticket and 0 for success, 1 for an error or 2 for
+a confirmed miss at request 6. Only optional callers can receive
+that miss as a successful empty result. K stops after a refusal.
+The adapter owns the sockets, platform verifier and library values
+while K holds the attempt state. The fixture builder records every
+timeout and agent option from the original Rust method and supplies
+a scripted failure at each step. No HTTP server is needed for this
+comparison. The unchanged loopback test runs through the full adapter.

@@ -168,5 +168,13 @@
  ["if not debug: return 0","if debug: return 0"],
  ["if not queried: return 1","if queried: return 1"],
  ["b\"toolchain-\"","b\"toolchain:\""],
- ["return xtc_wire_nat(edit dst:,p:,value: count)","return xtc_wire_nat(edit dst:,p:,value: 0)"]
+ ["return xtc_wire_nat(edit dst:,p:,value: count)","return xtc_wire_nat(edit dst:,p:,value: 0)"],
+ ["if optional: job[3]=1","if not optional: job[3]=1"],
+ ["op>6 or (job[3]==1)!=optional","op>6 or (job[3]==1)==optional"],
+ ["if reply[1]==1: return xtc_http_done(edit job:,tag: 10)","if reply[1]==1: return xtc_http_done(edit job:,tag: 3)"],
+ ["if optional: return xtc_http_done(edit job:,tag: 1)","if not optional: return xtc_http_done(edit job:,tag: 1)"],
+ ["job[4]=15","job[4]=14"],
+ ["job[5]=0\n\t\tjob[6]=0","job[5]=1\n\t\tjob[6]=0"],
+ ["job[5]=0\n\t\tjob[6]=0\n\treturn xtc_http_request","job[5]=0\n\t\tjob[6]=2\n\treturn xtc_http_request"],
+ ["b\"configure a fetch timeout that fits in the host clock\"","b\"configure a timeout that fits in the host clock\""]
 ]

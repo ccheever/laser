@@ -78,3 +78,10 @@ def extract(tree,work):
     observe=observe.replace('cfg!(debug_assertions)','debug').replace('std::env::var_os("EXACT_TOOLCHAIN_WORK_COUNTS").is_some()','probe()')
     observe=observe.replace('eprintln!(', 'return Some(format!(').replace(' {bytes}");',' {bytes}"));')
     (work/'settings_reference.rs').write_text(code+clock+observe[:-2]+'    None\n}\n')
+    first=body(http,'pub fn get_bounded_optional(')
+    start=first.index('    let named =')
+    first=first[:start]+first[first.index('    let deadline =',start):]
+    first=first[:first.index('    let status = response.status()')]+'    response.finish()\n}\n'
+    # Replace only the effects. GET parameters still flow through the
+    # stock builder chain and 404 is projected by the public wrapper.
+    (work/'attempt_reference.rs').write_text(first+body(http,'pub fn get_bounded(')+body(http,'impl Deadline {'))

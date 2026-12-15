@@ -1044,3 +1044,36 @@ pub(crate) fn observe(
     dst.truncate(n as usize);
     Some(String::from_utf8(dst).unwrap())
 }
+
+pub(crate) fn attempt(
+    optional: bool,
+    label: &str,
+    unavailable: &'static str,
+    mut effect: impl FnMut(u32, &[u64]) -> Result<Option<Vec<u8>>>,
+) -> Result<Option<Vec<u8>>> {
+    let mut job = [0; 7];
+    let mut reply = [0; 2];
+    let mut action = 0;
+    let mut result = Ok(None);
+    loop {
+        let op = xtc::xtc_http_attempt(action, optional, &mut job, &reply).unwrap();
+        if op == 0 {
+            return match job[2] {
+                0 | 1 | 10 => result,
+                3 => Err(Refusal::new(unavailable, reason(3, 0, label))),
+                _ => panic!("bad HTTP result"),
+            };
+        }
+        assert!((1..=6).contains(&op));
+        result = effect(op, &job[4..]);
+        action = 1;
+        reply = [
+            job[1],
+            match &result {
+                Err(_) => 1,
+                Ok(None) if op == 6 => 2,
+                _ => 0,
+            },
+        ];
+    }
+}

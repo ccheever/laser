@@ -84,35 +84,15 @@ def install_transport(base,replace):
     (src/'fetch.rs').write_text(s)
     s=(src/'http.rs').read_text()
     s=replace(s,'validate_origin_url','    crate::xtc_transport::origin(base,allow_loopback_http)')
-    a=s.index('    let named =',s.index('pub fn get_bounded_optional'))
-    b=s.index('    let deadline =',a)
-    s=s[:a]+s[b:]
     a=s.index('fn build_tls_config(')
     b=s.index('/// Validates an origin URL:',a)
-    s=s[:a]+s[b:]
-    a=s.index('    let tls = if url.starts_with(')
-    b=s.index('    let remaining = deadline.remaining(',a)
-    s=s[:a]+"""    let loaded=crate::xtc_transport::roots(url,path_label,dev_ca_bundle,cfg!(target_os="macos"),
-        ||std::env::var_os("SSL_CERT_FILE").map(PathBuf::from),|path,object,fix|{
-            let reader=object.clone();
-            deadline.run(&object,move ||read_ca_bundle(&path,&reader,&fix,deadline))
-        })?;
-    let roots=match loaded {
-        Some(certs)=>ureq::tls::RootCerts::Specific(Arc::new(certs)),
-        None=>ureq::tls::RootCerts::PlatformVerifier,
-    };
-    let tls=ureq::tls::TlsConfig::builder().root_certs(roots).build();
-"""+s[b:]
-    a=s.index('    let status = response.status()')
-    b=s.index('\n}',a)
-    s=s[:a]+'''    let status=response.status().as_u16();
-    let headers=response.headers().get_all("content-length").iter()
-        .map(|v|v.as_bytes().to_owned()).collect::<Vec<_>>();
-    crate::xtc_transport::response(status,&headers,response.body_mut().as_reader(),
-        path_label,limit,unavailable,bounds,|err|{
-            err.get_ref().and_then(|e|e.downcast_ref::<ureq::Error>())
-                .map(|e|map_error_ref(e,path_label,unavailable))
-        })'''+s[b:]
+    s=s[:a]+Path(__file__).with_name('http_driver.rs').read_text()+'\n'+s[b:]
+    for name,optional in (('get_bounded_optional',True),('get_bounded',False)):
+        project='' if optional else '.map(Option::unwrap)'
+        s=replace(s,name,f"""    xtc_attempt(url,path_label,limit,timeout,unavailable,bounds,allow_loopback_http,
+        dev_ca_bundle,{str(optional).lower()}){project}""")
+    s=replace(s,'after',"""        Instant::now().checked_add(timeout).map(Self).ok_or_else(||
+            refuse("toolchain.origin-timeout",crate::xtc_transport::reason(22,0,path_label)))""")
     s=replace(s,'read_ca_bundle',"""    let der=crate::xtc_transport::bundle(object,fix,|| {
         let flags=OFlags::RDONLY|OFlags::NONBLOCK|OFlags::CLOEXEC;
         rustix::fs::open(path,flags,Mode::empty()).map(File::from).map_err(|e|e.to_string())

@@ -4,6 +4,10 @@ def lit(value):
 def flag(x):return str(x).lower()
 def check_case(row):
     kind,*args=row
+    if kind=='attempt':
+        optional,stop,ops,config,tag,text=args
+        limits,redirects,flags=config or (0,0,0)
+        return f'return xtc_attempt_trial(optional: {flag(optional)},events: {lit(ops)},stop: {stop},tag: {tag},timeouts: {limits},redirects: {redirects},flags: {flags},text: {lit(text)})'
     if kind=='pin':
         debug,pin,dev,probes,key,text=args
         return f'return xtc_pin_trial(debug: {flag(debug)},compiled: {flag(pin!=None)},dev: {flag(dev!=None)},pin: {lit(pin or "")},value: {lit(dev or "")},probes: {probes},expected: {lit(key or [])},text: {lit(text or "")})'

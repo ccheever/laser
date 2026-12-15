@@ -9,7 +9,7 @@ def counts():
             if not f.is_file() or f.suffix not in ('.py','.rs','.js','.sh','.lsrk'): continue
             adapter='adapter' in f.parts or f.name in {
                 'admission.rs','admit_driver.rs','driver.rs','installer.rs','resolver.rs',
-                'marker.rs','route.rs','walk.rs','tree.rs','overlay.py','transport_overlay.py'}
+                'marker.rs','route.rs','http_driver.rs','walk.rs','tree.rs','overlay.py','transport_overlay.py'}
             group=directory.split('/')[0] if '/' in directory else 'lead'
             stats[group,'adapter' if adapter else 'harness']+=len(f.read_bytes().splitlines())
     return stats
