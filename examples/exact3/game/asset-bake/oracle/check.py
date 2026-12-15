@@ -652,6 +652,14 @@ for name,line in zip(["wav","zlib","size","png"],generated):
     assert accepted+refused==1000000 and min(accepted,refused)>0
     report["2"]["generated_"+name]=dict(accepted=accepted,refused=refused)
 report["2"]["commands"].extend(["rustc oracle/fuzz.rs (linked stock and K)", "$S/fuzz"])
+grammar=rust("grammar").splitlines()
+assert len(grammar)==5
+for name,line in zip(["settings","manifest","json","document","ktx"],grammar):
+    accepted,refused=map(int,line.split())
+    assert accepted+refused==1000000 and min(accepted,refused)>0
+    report["2"]["generated_"+name]=dict(accepted=accepted,refused=refused)
+report["2"]["commands"].extend(["rustc oracle/grammar.rs (linked stock and K)", "$S/grammar"])
+save()
 chains,textured=map(int,rust("textures").split())
 assert (chains,textured)==(20,1)
 report["2"]["textured_bundles"]=textured

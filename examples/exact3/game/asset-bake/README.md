@@ -130,4 +130,4 @@ The native adapter still keeps typed settings, sheets, private rig
 projections, public Rc and memo objects. It also produces some
 diagnostic text and drives the transitions between these passes.
 
-Scaffolding includes 2297 lines under oracle/adapter and 4943 lines directly under oracle.
+Scaffolding includes 2301 lines under oracle/adapter and 4951 lines directly under oracle.

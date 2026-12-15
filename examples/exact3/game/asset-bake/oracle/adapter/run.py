@@ -20,6 +20,10 @@ os.environ['CARGO_TARGET_DIR'] = str(Path(os.environ["CARGO_TARGET_DIR"]) / "bri
 os.environ['CARGO_PROFILE_DEV_DEBUG'] = '0'
 for package in ["exact-game-asset-bake", "exact-game-scene-text"]:
     cmd = ["cargo", "test", "--offline", "--locked", "--no-fail-fast", "-p", package]
+    if package=="exact-game-scene-text":
+        # Retain debug assertions, overflow checks, original stack and
+        # watchdog. The million-include check is sensitive to CPU load.
+        cmd.extend(["--config","profile.test.package.exact-game-scene-text.opt-level=3"])
     p = subprocess.run(cmd, cwd=game, stdout=subprocess.PIPE, text=True)
     (d / (package+".log")).write_text(p.stdout)
     if p.returncode:

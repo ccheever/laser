@@ -490,3 +490,25 @@ rollout, the recorded interval names both possible compilers. kmutate
 does not emit the pin per fault. Two samples per source do not cover
 all possible mutations. A follow-up column describes added observations
 and does not recategorize a previous survivor as a rejection.
+
+### Five additional generated inputs per iteration
+
+A second seeded driver in oracle/grammar.rs linked the same native
+library as the 1887-case build. Each series has one million inputs.
+The fixture packer preserves the reference JSON tree order, field
+names and binary64 bits. The manifest comparison includes group order,
+settings compare the complete Rust structs, and the KTX2 comparison
+includes the output bytes or the full public fault. A prefix-heavy
+KTX2 distribution exercises relatively few successful decodes.
+
+| Entry | Accepted | Refused |
+|---|---:|---:|
+| settings | 371255 | 628745 |
+| manifest | 330204 | 669796 |
+| JSON | 480336 | 519664 |
+| glTF document | 146004 | 853996 |
+| KTX2 | 6957 | 993043 |
+
+The check also regenerates every debug escape boundary on the pinned
+Rust toolchain. Its output matched escape.lsrk. The native K library
+can still be built without any Rust source.
