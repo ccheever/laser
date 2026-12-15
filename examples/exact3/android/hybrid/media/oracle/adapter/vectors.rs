@@ -1,0 +1,41 @@
+pub fn decode_vector_tail(s: &[u8]) -> Option<VectorTail> {
+    let mut dst = vec![0; 3 + s.len() / 2];
+    let n = crate::ah_k::ah_vectors_decode_vector_tail(s, &mut dst).unwrap();
+    if n == 0 {
+        return None;
+    }
+    let mut it = dst[..n as usize].iter().copied();
+    let whole = it.next()? != 0;
+    let nr = it.next()?;
+    let count = it.next()?;
+    let removals = it.by_ref().take(nr as usize).collect();
+    let mut upserts = Vec::new();
+    for _ in 0..count {
+        let node = it.next()?;
+        let site = it.next()?;
+        let flags = it.next()? as u8;
+        let current_argb = it.next()?;
+        let mut overrides = Vec::new();
+        for _ in 0..it.next()? {
+            overrides.push(VectorPartOverride {
+                rel_site: it.next()?,
+                flags: it.next()? as u8,
+                fill_argb: it.next()?,
+                stroke_argb: it.next()?,
+                current_argb: it.next()?,
+            });
+        }
+        upserts.push(VectorTailRow {
+            node,
+            site,
+            flags,
+            current_argb,
+            overrides,
+        });
+    }
+    Some(VectorTail {
+        whole,
+        removals,
+        upserts,
+    })
+}

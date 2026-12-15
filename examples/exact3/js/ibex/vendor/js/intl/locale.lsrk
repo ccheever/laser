@@ -11,50 +11,220 @@ fn intl_upper(b: u8) -> u8:
 	if b>=97 and b<=122: return b-32
 	return b
 
-@export_abi
-pub fn intl_locale(tag: Slice[u8], all_unicode: bool, edit key: Slice[u8]) -> u64:
+// A variant or attribute with its separator occupies at least four
+// bytes. Store its source offset in the end of the destination loan.
+// Heap-sort the offsets, then emit from the unmodified source. Every
+// emitted item leaves at least four bytes per remaining offset.
+fn intl_offset(edit buf: Slice[u8], at, value: u32) -> bool:
+	for j in 0..<4:
+		buf[at+j]=as_u8(value>>(8*j))
+	return true
+
+fn intl_subcmp(tag: Slice[u8], a, b: u32) -> i32:
 	facets no_gc, fuel
-	if tag.len==0: return 0
+	var i=a
+	var j=b
+	while i<tag.len and tag[i]!=45:
+		if j==tag.len or tag[j]==45: return 1
+		let x=intl_lower(tag[i])
+		let y=intl_lower(tag[j])
+		if x<y: return -1
+		if x>y: return 1
+		i+=1
+		j+=1
+	if j<tag.len and tag[j]!=45: return -1
+	return 0
+
+fn intl_sift(tag: Slice[u8], edit buf: Slice[u8], start, count: u32) -> bool:
+	facets no_gc, fuel
+	var i=start
+	let value=buf.read_u32_le(i*4)
+	while i<count/2:
+		var child=i*2+1
+		if child+1<count and intl_subcmp(tag:, a: buf.read_u32_le(child*4), b: buf.read_u32_le((child+1)*4))<0:
+			child+=1
+		let next=buf.read_u32_le(child*4)
+		if intl_subcmp(tag:, a: value, b: next)>=0: break
+		let moved=intl_offset(edit buf:, at: i*4, value: next)
+		i=child
+	return intl_offset(edit buf:, at: i*4, value:)
+
+fn intl_order(tag: Slice[u8], first, stop: u32, unicode: bool, edit key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var count: u32=0
+	for i in first..<stop:
+		if tag[i]==45:
+			count+=1
+			let saved=intl_offset(edit buf: key, at: key.len-count*4, value: i+1)
+	let base=key.len-count*4
+	var n=count/2
+	while n!=0:
+		n-=1
+		let heap=intl_sift(tag:, edit buf: key.tail_mut(base), start: n, count:)
+	n=count
+	while n>1:
+		n-=1
+		let top=key.read_u32_le(base)
+		let last=key.read_u32_le(base+n*4)
+		let saved=intl_offset(edit buf: key, at: base+n*4, value: top)
+		let root=intl_offset(edit buf: key, at: base, value: last)
+		let heap=intl_sift(tag:, edit buf: key.tail_mut(base), start: 0, count: n)
+	var prev: u32=0
+	var used: u32=0
+	for i in 0..<count:
+		let at=key.read_u32_le(base+i*4)
+		let duplicate=i!=0 and intl_subcmp(tag:, a: prev, b: at)==0
+		if duplicate and not unicode: return 0
+		if not duplicate:
+			key[used]=45
+			used+=1
+			var p=at
+			while p<stop and tag[p]!=45:
+				key[used]=intl_lower(tag[p])
+				used+=1
+				p+=1
+		prev=at
+	return used
+
+fn intl_variant_end(tag: Slice[u8], first: u32) -> u32:
+	facets no_gc, fuel
+	var p=first
+	while p<tag.len:
+		let start=p+1
+		var end=start
+		while end<tag.len and tag[end]!=45:
+			let b=tag[end]
+			if not intl_alpha(b) and (b<48 or b>57): return p
+			end+=1
+		let n=end-start
+		if n>8 or n<4 or (n==4 and tag[start]>57): break
+		p=end
+	return p
+
+fn intl_emit_keyword(tag: Slice[u8], span: u64, edit key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var used: u32=0
+	var p=as_u32(span)
+	let end=as_u32(span>>32)
+	while p<end:
+		var next=p+1
+		while next<end and tag[next]!=45:
+			next+=1
+		if next-p!=5 or intl_lower(tag[p+1])!=116 or intl_lower(tag[p+2])!=114 or intl_lower(tag[p+3])!=117 or intl_lower(tag[p+4])!=101:
+			let size=next-p
+			for j in 0..<size:
+				key[used]=intl_lower(tag[p+j])
+				used+=1
+		p=next
+	return used
+
+// The Unicode key domain is [0-9a-z][a-z]. Retain the first value
+// range for each key, then emit in lexical order without moving runs.
+fn intl_unicode(tag: Slice[u8], first, stop: u32, all_unicode: bool, edit key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var offsets: FixedArray[u64, 936]=fixed_new()
+	var lo: u32=936
+	var hi: u32=0
+	var at=first
+	var attrs=first
+	while at<stop:
+		var end=at+1
+		while end<stop and tag[end]!=45:
+			end+=1
+		if end-at!=3:
+			attrs=end
+			at=end
+			continue
+		let a=as_u32(intl_lower(tag[at+1]))
+		let b=as_u32(intl_lower(tag[at+2]))
+		var index=a-48
+		if a>=97: index=a-87
+		index=index*26+(b-97)
+		while end<stop:
+			var pos=end+1
+			while pos<stop and tag[pos]!=45:
+				pos+=1
+			if pos-end==3: break
+			end=pos
+		if (all_unicode or (a==110 and b==117)) and offsets[index]==0:
+			offsets[index]=as_u64(at)|(as_u64(end)<<32)
+			if index<lo: lo=index
+			if index>=hi: hi=index+1
+		at=end
+	if not all_unicode and hi==0: return 0
+	key[0]=45
+	key[1]=117
+	var used: u32=2
+	if all_unicode and attrs>first:
+		used+=intl_order(tag:, first:, stop: attrs, unicode: true, edit key: key.tail_mut(2))
+	if hi==0: return used
+	let total=hi-lo
+	for j in 0..<total:
+		let i=lo+j
+		let span=offsets[i]
+		if span==0: continue
+		used+=intl_emit_keyword(tag:, span:, edit key: key.tail_mut(used))
+	return used
+
+@export_abi
+pub fn intl_parse(tag: Slice[u8], all_unicode: bool, edit key: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if tag.len==0: return 1
+	if key.len<tag.len: return 5
 	var start: u32=0
-	var written: u32=0
 	var base: u32=0
 	var phase: u32=0
+	var transform: u32=0
 	var ext: u8=0
 	var body=false
-	var nu=false
-	var seen_nu=false
 	var seen: u64=0
-	while start<tag.len:
+	var unicode: u32=0
+	var last: u32=0
+	while true:
+		var error: u64=2
+		if start==0: error=1
+		if ext!=0: error=3
 		var stop=start
 		var letters=true
 		var digits=true
-		while stop<tag.len:
+		var valid=true
+		while stop<tag.len and tag[stop]!=45:
 			let b=tag[stop]
-			if b==45: break
 			if intl_alpha(b):
 				digits=false
 			else:
-				if b<48 or b>57: return 0
+				if b<48 or b>57: valid=false
 				letters=false
 			stop+=1
 		let n=stop-start
-		if n==0 or n>8: return 0
+		if n==0 or n>8: return error
+		if not valid:
+			if n==1 and start!=0: return 3
+			// Other extensions consume malformed 2..8-byte parts but
+			// require at least one successfully parsed subtag.
+			if ext==0 or ext==116 or ext==117 or ext==120: return error
+			if stop==tag.len: break
+			start=stop+1
+			if start==tag.len: return error
+			continue
 		let first=intl_lower(tag[start])
 		var script=false
 		var region=false
-		var keep=true
+		var variants=false
 		if start==0:
-			if n<2 or n>3 or not letters: return 0
+			if n<2 or n>3 or not letters: return error
 		else:
 			if n==1 and ext!=120:
-				if ext!=0 and not body: return 0
-				let bit=as_u64(1)<<(as_u32(first)&63)
-				if (seen&bit)!=0: return 0
+				if ext!=0 and (not body or transform==5): return 3
+				var slot=as_u32(first)-48
+				if first>=97: slot=as_u32(first)-87
+				let bit=as_u64(1)<<slot
+				if (seen&bit)!=0: return 4
 				seen=seen|bit
 				ext=first
+				transform=0
 				body=false
-				nu=false
-				keep=ext==117 and all_unicode
+				if ext==117: unicode=stop
 			else:
 				if ext==0:
 					script=phase==0 and n==4 and letters
@@ -65,76 +235,94 @@ pub fn intl_locale(tag: Slice[u8], all_unicode: bool, edit key: Slice[u8]) -> u6
 						if region:
 							phase=2
 						else:
-							if n<5 and (n!=4 or first>57): return 0
+							if n<5 and (n!=4 or first>57): return error
+							variants=true
 							phase=3
 				else:
+					if ext==116:
+						let field=n==2 and intl_alpha(first) and tag[start+1]>=48 and tag[start+1]<=57
+						if field:
+							if transform==5: return error
+							transform=5
+						else:
+							if transform>=5:
+								if n<3: return error
+								transform=6
+							else:
+								if transform==0:
+									if n<2 or n>3 or not letters: return error
+									transform=1
+								else:
+									if transform==1 and n==4 and letters:
+										transform=2
+									else:
+										if transform<=2 and ((n==2 and letters) or (n==3 and digits)):
+											transform=3
+										else:
+											if n<5 and (n!=4 or first>57): return error
+											variants=true
+											transform=4
 					body=true
-					keep=ext==117 and all_unicode
-					if ext==117 and n==2:
-						if not intl_alpha(tag[start+1]): return 0
-						nu=not seen_nu and first==110 and intl_lower(tag[start+1])==117
-						if nu:
-							seen_nu=true
-							if not all_unicode:
-								if written>key.len or key.len-written<2: return 0
-								key[written]=45
-								key[written+1]=117
-								written+=2
-					if nu: keep=true
-		if keep:
-			if start!=0:
-				if written>=key.len: return 0
-				key[written]=45
-				written+=1
-			if n>key.len-written: return 0
-			for i in start..<stop:
-				var value=intl_lower(tag[i])
-				if region or (script and i==start): value=intl_upper(value)
-				key[written]=value
-				written+=1
-			if ext==0: base=written
-		if stop==tag.len: break
-		start=stop+1
-		if start==tag.len: return 0
-	if ext!=0 and not body: return 0
+					if ext==117:
+						if n==2 and not intl_alpha(tag[start+1]): return 3
+						last=stop
+		if variants:
+			stop=intl_variant_end(tag:, first: start-1)
+			let size=intl_order(tag:, first: start-1, stop:, unicode: false, edit key: key.tail_mut(base))
+			if size==0: return 2
+			if ext==0: base+=size
+		else:
+			if ext==0:
+				if start!=0: key[start-1]=45
+				for j in 0..<n:
+					let i=start+j
+					var value=intl_lower(tag[i])
+					if region or (script and i==start): value=intl_upper(value)
+					key[i]=value
+				base=stop
+		start=stop
+		if start<tag.len:
+			start+=1
+			if start==tag.len:
+				if ext==0: return 2
+				return 3
+		else:
+			break
+	if ext!=0 and (not body or transform==5): return 3
+	var written=base
+	if unicode!=0:
+		written+=intl_unicode(tag:, first: unicode, stop: last, all_unicode:, edit key: key.tail_mut(base))
+	if written==0: return 5
 	return as_u64(base)|(as_u64(written)<<32)
 
-// Default case pairs, expansions and final sigma are from base 002.
-// Dotted I needs locale context before using the default mappings.
 @export_abi
-pub fn intl_case(locale, text: Slice[u8], upper: bool, edit dst: Slice[u8]) -> i64:
+pub fn intl_locale(tag: Slice[u8], all_unicode: bool, edit key: Slice[u8]) -> u64:
 	facets no_gc, fuel
-	var key: FixedArray[u8, 512]=fixed_new()
-	let n=intl_locale(tag: locale, all_unicode: false, edit key: key.as_mut_slice())
-	if n==0: return -2
-	let language=intl_tag(key.as_slice().take(as_u32(n)))
-	if language.lang!=0x7274 and language.lang!=0x7a61:
-		return base_case(s: text, upper:, edit dst:)
-	if base_validate(text)!=as_u64(text.len): return -2
-	var at: u32=0
-	var start: u32=0
-	var pos: u32=0
-	while at<text.len:
-		let next=base_scalar(s: text, at:)
-		let cp=as_u32(next)
-		var end=as_u32(next>>32)
-		var replacement: u32=0
-		if upper and cp==105: replacement=304
-		if not upper and cp==304: replacement=105
-		if not upper and cp==73:
-			replacement=305
-			if text.len-end>=2 and text.eq_at(end, b"\xcc\x87"):
-				replacement=105
-				end+=2
-		if replacement!=0:
-			let len=base_case(s: text.tail(start).take(at-start), upper:, edit dst: dst.tail_mut(pos))
-			if len<0: return len
-			pos+=as_u32(len)
-			let after=base_emit(edit dst:, at: pos, x: replacement)
-			if pos==after: return -1
-			pos=after
-			start=end
-		at=end
-	let tail=base_case(s: text.tail(start), upper:, edit dst: dst.tail_mut(pos))
-	if tail<0: return tail
-	return as_i64(pos)+tail
+	let result=intl_parse(tag:, all_unicode:, edit key:)
+	if (result>>32)==0: return 0
+	return result
+
+// Extract one Unicode keyword, stopping at the next key. Offsets are
+// relative to the full key. The provider is queried with the base ID.
+fn intl_keyword(key: Slice[u8], base: u32, name: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var p=base+3
+	while p+2<key.len:
+		var end=p
+		while end<key.len and key[end]!=45:
+			end+=1
+		if end-p==2 and end<key.len and base_compare(a: key.tail(p).take(2), b: name)==0:
+			let first=end+1
+			var last=first
+			while last<key.len:
+				let start=last
+				while last<key.len and key[last]!=45:
+					last+=1
+				if last-start==2:
+					if start==first: return 0
+					last=start-1
+					break
+				if last<key.len: last+=1
+			return as_u64(first)|(as_u64(last-first)<<32)
+		p=end+1
+	return 0

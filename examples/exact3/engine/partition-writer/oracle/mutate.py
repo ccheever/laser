@@ -1,12 +1,10 @@
-"""Run inside the temporary copy belonging to kmutate."""
+"""Rejoin the mutated copy and replay exactly the saved tests and data."""
 import os,subprocess,tempfile
 from pathlib import Path
-src=Path(os.environ['PW_REPLAY']).read_text()
-original=Path(os.environ['PW_ORIGINAL'])
-changed=Path(original.name)
-before=original.read_text()
-assert src.count(before)==1
+from join import source
+
+tests=(Path(os.environ['PW_WORK'])/'vectors.lsrk').read_text()
 with tempfile.TemporaryDirectory() as work:
     target=Path(work)/'mutant.lsrk'
-    target.write_text(src.replace(before,changed.read_text()))
+    target.write_text(source()+'\n'+tests)
     raise SystemExit(subprocess.call([os.environ['LASER'],'test',target]))

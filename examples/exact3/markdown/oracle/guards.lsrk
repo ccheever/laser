@@ -417,3 +417,35 @@ pub fn test_md_bracket_window() -> bool:
 	buf[MD_FN]=0
 	if not md_bracket(i: MD_TEXT, b: MD_TEXT+5, img: false, edit w: buf.as_mut_slice()): return false
 	return buf[MD_FN]==1
+
+// Use small windows so all three arms cross real streaming boundaries.
+pub fn test_md_plain_stream() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u32,8192]=fixed_new()
+	return md_test_stream_rows(edit w: buf.as_mut_slice())
+
+fn md_test_stream_rows(edit w: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if md_plain_stream(s: b"a\nb\n\xff", a: 0, b: 1, batch: 2, edit w:)!=2: return false
+	let rows=b"*a*\n*b*\n*c*\nx\n"
+	if md_plain_stream(s: rows, a: 0, b: 30, batch: 8, edit w:)!=0: return false
+	if not md_eq(a: w[2], b: w[0], pat: b"a\nb\nc\nx\n", w:): return false
+	if md_plain_stream(s: rows, a: 10, b: 2, batch: 7, edit w:)!=0: return false
+	if not md_eq(a: w[2], b: w[0], pat: b"\nb\nc", w:): return false
+	if md_plain_stream(s: rows, a: 8, b: 8, batch: 8, edit w:)!=0 or w[0]!=w[2]: return false
+	if md_plain_stream(s: b"*a\nb\nc*\n", a: 0, b: 30, batch: 4, edit w:)!=0: return false
+	if not md_eq(a: w[2], b: w[0], pat: b"a\nb\nc\n", w:): return false
+	if md_plain_stream(s: b"# a\n~~~\n**z**\n~~~\n*b*\n", a: 0, b: 90, batch: 6, edit w:)!=0: return false
+	if not md_eq(a: w[2], b: w[0], pat: b"a\n**z**\nb\n", w:): return false
+	if md_plain_stream(s: b"a|b\n-|-\nx|y\np|q\n\n# t", a: 0, b: 90, batch: 5, edit w:)!=0: return false
+	if not md_eq(a: w[2], b: w[0], pat: b"a|b\n-|-\nx|y\np|q\n\nt", w:): return false
+	if md_plain_stream(s: b"a\n\n\xf0\x9f\x90\x9a\n\ny", a: 4, b: 7, batch: 2, edit w:)!=0: return false
+	return md_eq(a: w[2], b: w[0], pat: b"\n\n", w:)
+
+pub fn test_md_stream_capacity() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u32,4536]=fixed_new()
+	var short: FixedArray[u32,4535]=fixed_new()
+	let rows=b"*a*\n*b*\n*c*\n*d*\n"
+	if md_plain_stream(s: rows, a: 0, b: 16, batch: 8, edit w: short.as_mut_slice())!=1: return false
+	return short[0]==4536 and md_plain_stream(s: rows, a: 0, b: 16, batch: 8, edit w: buf.as_mut_slice())==0

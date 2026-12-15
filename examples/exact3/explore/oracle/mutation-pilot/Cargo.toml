@@ -1,0 +1,15 @@
+[workspace]
+
+[package]
+name = "mutation-pilot"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "mutation-pilot"
+path = "main.rs"
+
+[dependencies]
+laser-syntax = { path = "../../../../../crates/laser-syntax" }
+laser-ir = { path = "../../../../../crates/laser-ir" }
+laser-pilot = { path = "../../../../../crates/laser-pilot" }

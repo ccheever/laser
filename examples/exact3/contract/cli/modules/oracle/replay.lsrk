@@ -38,6 +38,7 @@ fn cli_m_replay(op, a, c: u32, data, text, expected: Slice[u8]) -> bool:
 		let scopes=cli_m_get(d:, id: a, i: 1)
 		if op==4: cli_m_expand(edit d:, edit b:, file:, scopes:)
 		else: cli_m_bind_events(edit d:, edit b:, file:, scopes:)
+		if op==7: return d[3]==as_u64(expected[0])
 		return cli_m_compare_tree(edit d:, b:, expected:, first: file, errors:)
 	var result_id: u32=CLI_M_NONE
 	if op==1: result_id=cli_module_written(edit d:, edit b:, ty: a)
@@ -191,3 +192,21 @@ pub fn test_cli_modules_schema_rows() -> bool:
 	if cli_m_export(d:, schema_rows: true, edit links:, edit directory: dir)!=3: return false
 	if cli_m_export(d:, schema_rows: false, edit links:, edit directory: dir)!=0: return false
 	return dir[5]==3 and dir[7]==0 and dir[13]==3 and dir[15]==0
+
+fn cli_m_test_window(p, n: u32) -> u32:
+	var rows: FixedArray[u32,4]=fixed_new()
+	var cells: FixedArray[u64,1]=fixed_new()
+	var edges: FixedArray[u32,1]=fixed_new()
+	var words: FixedArray[u64,18]=fixed_new()
+	var text: FixedArray[u8,2]=fixed_new()
+	rows[2]=p
+	rows[3]=n
+	return cli_m_import(edit d: words.as_mut_slice(), edit b: text.as_mut_slice(), bytes: b"ab", edges: edges.as_slice(), rows: rows.as_slice(), cells: cells.as_slice())
+
+pub fn test_cli_modules_import_window() -> bool:
+	if cli_m_test_window(p: 1, n: 1)!=0: return false
+	if cli_m_test_window(p: 1, n: 2)!=3: return false
+	if cli_m_test_window(p: 2, n: 0)!=0: return false
+	if cli_m_test_window(p: 2, n: 1)!=3: return false
+	if cli_m_test_window(p: 3, n: 0)!=3: return false
+	return cli_m_test_window(p: 4294967295, n: 1)==3

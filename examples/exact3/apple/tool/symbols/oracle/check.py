@@ -53,8 +53,15 @@ def build():
     a,b = map(int,re.search(r"LEAN (\d+)/(\d+)",log).groups())
     return source,dict(command="laser "+" ".join(args),approved=a,residual=b-a)
 
+# Match the optimized reference's u64 arithmetic for the ledger oracle.
+# Do not change the workspace profiles or the integration test environment.
+cargo_command = ["cargo","build","--offline","--locked","--lib","-p","exact-apple-tool",
+                 "--config","profile.dev.package.exact-apple-tool.opt-level=3",
+                 "--config","profile.dev.package.exact-apple-tool.overflow-checks=false",
+                 "--message-format=json"]
+
 def rust():
-    cmd = ["cargo","build","--offline","--locked","--lib","-p","exact-apple-tool","--message-format=json"]
+    cmd = cargo_command
     with (work/"cargo.jsonl").open("w") as out:
         subprocess.run(cmd,cwd=tree,stdout=out,check=True,env=dict(os.environ,CARGO_TARGET_DIR=str(work/"reference-target")))
     libs = [f for x in (work/"cargo.jsonl").read_text().splitlines() for f in json.loads(x).get("filenames",[]) if f.endswith((".rlib",".dylib",".so"))]
@@ -157,8 +164,9 @@ def main():
     directed=seeds(work,laser,len(tests),run)
     record = dict(**identity,host=platform.platform(),rustc=run(["rustc","--version"]).strip(),
                   compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
-                  invocation="./check.sh",base="006",rung1=lean,
-                  rung2=dict(commands=["cargo build --offline --locked --lib -p exact-apple-tool",
+                  invocation="./check.sh all" if mode==["all"] else "./check.sh",
+                  base="006",rung1=lean,
+                  rung2=dict(commands=[" ".join(cargo_command),
                       "rustc --test --edition=2021 vectors.rs + pinned Cargo artifacts",
                       "./vectors --test-threads=1","compare oracle/names.tsv and oracle/vectors.tsv",
                       "rustc -O oracle/debug.rs and compare escape.lsrk","laser test replay.lsrk",
@@ -181,12 +189,14 @@ def main():
         details=json.loads(Path(path).read_text())
         if details["identity"]!=identity: raise RuntimeError("stale evidence "+path)
         if key=="automatic":
-            record["rung2"][key]=dict(command=details["command"],seeded=details["seeded"],refused=details["refused"],details=path)
+            record["rung2"][key]=dict(command=details["command"],ran_in_invocation=mode==["all"],
+                seeded=details["seeded"],refused=details["refused"],details=path)
         else:
             record[key]=dict(command="./check.sh integrate",claimed=False,details=path,
+                ran_in_invocation=mode==["all"],
                 **{name:{k:v for k,v in row.items() if k!="output"} for name,row in details["overlay"].items()})
     if Path("joined.json").exists():
-        record["joined_build"]="joined.json"
+        record["joined_build"]=dict(details="joined.json",ran_in_invocation=mode==["all"])
     Path("evidence.json").write_text(json.dumps(record,indent=2)+"\n")
     if mode==["all"] and any(row["exit"] for row in details["overlay"].values()): raise SystemExit(1)
 

@@ -15,7 +15,7 @@ game/scene-text/src/near.rs,151,src,complete,3,near.lsrk,"K runs st_candidate du
 game/scene-text/src/parse.rs,588,src,complete,3,parse.lsrk grammar.lsrk,"K checks identifiers inside grammar and parses parts and single values with recovery, spans and diagnostics. Adapter materializes Rust AST and fault IDs."
 game/scene-text/src/resident.rs,365,src,partial,3,resident.lsrk,"K requests session reads and writes, validates frames, decodes inline descriptions, routes operations and renders replies. Rust retains values, diagnostic lists, edit replies and I/O."
 game/scene-text/src/scene.rs,1163,src,partial,3,scene.lsrk,"K computes cycles, postorder, chain text, depth, expansion and retained path limits. Rust resolves names and checks rows."
-game/scene-text/src/shape_tests.rs,369,test,replayed,3,desc.lsrk grammar.lsrk value.lsrk,3 of 3 cases traced to K.
+game/scene-text/src/shape_tests.rs,369,test,replayed,3,desc.lsrk grammar.lsrk inspect.lsrk,3 of 3 cases traced to K.
 game/scene-text/src/value.rs,906,src,partial,3,value.lsrk vendor/base/number.lsrk,"K decodes srgb8 colours and owns digits, decimal grammar, exact tick multiplication, binary32 and binary64 rounding. Rust walks shapes, constructs diagnostics and emits values."
 game/scene-text/tests/acceptance.rs,590,test,partial,3,grammar.lsrk desc.lsrk,"15 of 19 cases traced to K. Also tests independent digest, save, schema and key collision laws."
 game/scene-text/tests/assets.rs,750,test,replayed,3,command.lsrk grammar.lsrk,21 of 21 cases traced to K.
@@ -24,7 +24,7 @@ game/scene-text/tests/common/mod.rs,340,test,partial,3,desc.lsrk grammar.lsrk,Sh
 game/scene-text/tests/delivery.rs,168,test,partial,3,desc.lsrk,1 of 4 cases traced to K. Also tests core metadata and exports outside this crate.
 game/scene-text/tests/development.rs,111,test,partial,3,development.lsrk resident.lsrk,2 of 3 cases traced to K. Includes a core-only export refusal.
 game/scene-text/tests/fuzz.rs,173,test,replayed,3,lex.lsrk grammar.lsrk,3 of 3 cases traced to K. Including isolated worker or process runs.
-game/scene-text/tests/hints.rs,90,test,replayed,3,desc.lsrk resident.lsrk,2 of 2 cases traced to K.
+game/scene-text/tests/hints.rs,90,test,replayed,3,desc.lsrk grammar.lsrk value.lsrk,2 of 2 cases traced to K.
 game/scene-text/tests/hostile_bake.rs,216,test,replayed,3,bake.lsrk,7 of 7 cases traced to K.
 game/scene-text/tests/limits.rs,340,test,replayed,3,scene.lsrk grammar.lsrk,17 of 17 cases traced to K. Including isolated worker or process runs.
 game/scene-text/tests/linear.rs,594,test,replayed,3,grammar.lsrk scene.lsrk near.lsrk,28 of 28 cases traced to K. Including isolated worker or process runs.

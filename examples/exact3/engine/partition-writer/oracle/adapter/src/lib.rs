@@ -14,7 +14,7 @@
 #![deny(unsafe_code)]
 #[allow(unsafe_code, unused_imports)]
 mod bindings {
-    include!(concat!(env!("PW_BUILD"), "/abi/writer.rs"));
+    include!(concat!(env!("PW_BUILD"), "/abi/observed.rs"));
 }
 use bindings::ffi;
 
@@ -281,15 +281,15 @@ impl<'a, D: StoreDirectory, C> Writer<'a, D, C> {
             name,
             origin_links,
         } = self.partition;
-        match self.served {
-            Some(_) => {
+        match ffi::pw_is_served(&self.state).unwrap() {
+            true => {
                 let prepared = match prepared {
                     Some(prepared) => prepared,
                     None => PreparedOpen::flat(schema, &handle).map_err(served::open_error)?,
                 };
                 prepared.attach(handle).map_err(served::open_error)
             }
-            None => Engine::new_origin_selected(schema, handle, app_id, name, origin_links)
+            false => Engine::new_origin_selected(schema, handle, app_id, name, origin_links)
                 .map_err(Refused::Partition),
         }
     }
@@ -371,7 +371,7 @@ impl<'a, D: StoreDirectory, C> Writer<'a, D, C> {
             }
         }
         let mut action = ffi::pw_step(&mut self.state).unwrap();
-        let tag = self.state[18] as u32;
+        let tag = u32::try_from(self.state[18]).unwrap();
         #[cfg(test)]
         if self.seed == tests::Seed::KeepsUnknown && tag == 3 && self.state[19] == 0 {
             action = 22;
@@ -854,7 +854,7 @@ fn failure(why: &exact_collection_api::Refusal) -> u32 {
     }
 }
 fn same(a: &str, b: &str) -> bool {
-    ffi::pw_same(a.as_bytes(), b.as_bytes()).unwrap()
+    ffi::pw_same(a.as_bytes(), b.as_bytes()).unwrap_or(false)
 }
 fn admit(op: &CollectionOp, paged: bool) -> Result<SlotKind, Refused> {
     let limit = match op {

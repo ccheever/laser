@@ -152,5 +152,17 @@
         "failed": 0
       }
     ]
+  },
+  "stock_debug": {
+    "command": "cargo test --offline --locked -p exact-layout-flex -- --include-ignored",
+    "passed": 68,
+    "ignored": 0,
+    "failed": 0
+  },
+  "stock_dependent": {
+    "command": "cargo test --offline --locked -p exact-layout-block --release",
+    "passed": 155,
+    "ignored": 20,
+    "failed": 0
   }
 }

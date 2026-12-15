@@ -1,0 +1,135 @@
+// Snapshot rows are sorted by ID. The six event streams retain the
+// revision's order. Each row lends its children by range in the last
+// region. Nonzero sent flags have a presence bit above inert and covered.
+fn ah_nv_find(x: Slice[u32],id: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=x[9]
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let key=x[17+12*mid]
+		if id==key: return mid
+		if id<key: hi=mid
+		else: lo=mid+1
+	return x[9]
+
+fn ah_nv_load(x: Slice[u32],edit work: Slice[u32]) -> bool:
+	facets fuel
+	if x.len<17: return false
+	let n=x[9]
+	var need=17+as_u64(n)*12
+	for i in 10..<17: need+=as_u64(x[i])
+	need+=as_u64(x[12])+as_u64(x[14])
+	if need!=as_u64(x.len) or n>work.len: return false
+	for i in 0..<n:
+		let p=17+12*i
+		if i!=0 and x[p]<=x[p-12]: return false
+		if x[p+8]>x[16] or x[p+9]>x[16]-x[p+8]: return false
+		work[i]=0
+	let live=17+12*n
+	for i in 0..<x[10]:
+		let j=ah_nv_find(x:,id:x[live+i])
+		if j==n: return false
+		work[j]=1
+	return true
+
+@export_abi
+pub fn ah_nv_payload(present: bool,kind,native,size: u32) -> bool:
+	return present and kind==native and size!=0
+
+fn ah_nv_present(x: Slice[u32],j: u32) -> bool:
+	if j==x[9]: return false
+	let p=17+12*j
+	return ah_nv_payload(present:x[p+1]!=0,kind:x[p+2],native:x[0],size:x[p+11])
+
+fn ah_nv_sent(x: Slice[u32],j: u32) -> bool:
+	return j<x[9] and x[17+12*j+7]!=0
+
+@export_abi
+pub fn ah_nv_touches(x: Slice[u32],edit work: Slice[u32]) -> bool:
+	facets fuel
+	if not ah_nv_load(x:,edit work:): return false
+	if x[7]!=0 or x[8]!=0: return true
+	let n=x[9]
+	var a=17+12*n+x[10]
+	for i in 0..<x[11]:
+		let j=ah_nv_find(x:,id:x[a+i])
+		if ah_nv_present(x:,j:)!=(j<n and work[j]!=0): return true
+	a+=x[11]
+	for i in 0..<x[12]:
+		let table=x[a+i*2]
+		if table==x[1] or table==x[2]: return true
+		let j=ah_nv_find(x:,id:x[a+i*2+1])
+		if table==x[3] and j<n and work[j]!=0: return true
+		if (table==x[4] or table==x[5]) and ah_nv_sent(x:,j:): return true
+	a+=x[12]*2
+	for i in 0..<x[13]:
+		if ah_nv_sent(x:,j:ah_nv_find(x:,id:x[a+i])): return true
+	a+=x[13]
+	for i in 0..<x[14]:
+		if x[a+2*i+1]==x[0]: return true
+		let j=ah_nv_find(x:,id:x[a+2*i])
+		if ah_nv_sent(x:,j:): return true
+		if j==n: continue
+		let p=17+12*j
+		let first=x.len-x[16]+x[p+8]
+		for k in 0..<x[p+9]:
+			if ah_nv_sent(x:,j:ah_nv_find(x:,id:x[first+k])): return true
+	return false
+
+fn ah_nv_flags(x: Slice[u32],p: u32) -> u32:
+	if x[p+4]!=0 or (x[p+5]&x[6])!=0: return 7
+	if x[p+6]!=0: return 5
+	return 4
+
+// Keep forced self updates even when a previous path visited the ID.
+// The visited set stops shared ancestors and malformed cycles.
+fn ah_nv_walk(x: Slice[u32],id,start: u32,force,record: bool,edit work: Slice[u32],edit dirty: Slice[u32]) -> u32:
+	facets fuel
+	var j=ah_nv_find(x:,id:)
+	let n=x[9]
+	if j==n or x[17+12*j+1]==0: return start
+	var pos=start
+	if force:
+		if pos>=dirty.len: return AH_NV_SHORT
+		dirty[pos]=id
+		pos+=1
+	for depth in 0..<257:
+		if j==n or (work[j]&8)!=0: break
+		let p=17+12*j
+		if x[p]==0: break
+		let flags=ah_nv_flags(x:,p:)
+		work[j]=work[j]|8|(flags<<4)
+		if not record and x[p+7]!=flags:
+			if pos>=dirty.len: return AH_NV_SHORT
+			dirty[pos]=x[p]
+			pos+=1
+		j=ah_nv_find(x:,id:x[p+3])
+	return pos
+
+@export_abi
+pub fn ah_nv_paths(x: Slice[u32],record: bool,edit work: Slice[u32],edit dirty: Slice[u32]) -> u32:
+	facets fuel
+	if not ah_nv_load(x:,edit work:): return AH_NV_SHORT
+	let n=x[9]
+	var a=17+12*n
+	var pos: u32=0
+	for i in 0..<x[10]:
+		let id=x[a+i]
+		let force=not record and not ah_nv_present(x:,j:ah_nv_find(x:,id:))
+		pos=ah_nv_walk(x:,id:,start:pos,force:,record:,edit work:,edit dirty:)
+		if pos==AH_NV_SHORT: return pos
+	if record: return 0
+	a+=x[10]
+	for i in 0..<x[11]:
+		let id=x[a+i]
+		let j=ah_nv_find(x:,id:)
+		let force=ah_nv_present(x:,j:)!=(j<n and (work[j]&1)!=0)
+		pos=ah_nv_walk(x:,id:,start:pos,force:,record:,edit work:,edit dirty:)
+		if pos==AH_NV_SHORT: return pos
+	a+=x[11]+x[12]*2+x[13]
+	for i in 0..<x[14]:
+		if x[a+2*i+1]!=x[0]: continue
+		pos=ah_nv_walk(x:,id:x[a+2*i],start:pos,force:false,record:,edit work:,edit dirty:)
+		if pos==AH_NV_SHORT: return pos
+	return pos
