@@ -730,3 +730,10 @@ On the second call pass the node type, pool and pairs of binding
 keys and code spans. A span packs the offset above the length.
 K uses the bytecode group's literal decoder and the lists group's
 local binding predicate. It returns 1 for a virtualized list.
+
+Op 94 enumerates snapshot overrides. Start at cursor zero and pass
+the number of graph slots and a strict flag. The result holds the
+next cursor or u64::MAX, the number of records and up to eight
+pairs of slot id and loan position packed high and low. Pending
+values live in the host until settlement. The marked hook skips
+out-of-range slots. The scalar projection refuses the same input.

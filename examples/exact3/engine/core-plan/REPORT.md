@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,741 and 2,360 production K lines respectively. All twenty
+and session, 1,741 and 2,388 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 513a16a27. The
 lead answered their notes without changing the shared layout. All
@@ -521,3 +521,10 @@ steps passed, with 5,990 of 11,738 sites certified. The mounted
 portable run saw all four parent reads. The warm AppKit build stopped
 at engine/core-plan/src/regions.rs:9:5 with E0463 for exact_core_regions.
 A retry rebuilds the mounted dependency against the current ABI.
+
+At 18:30 UTC the branch and compiler guidance were unchanged.
+All 440 K files and both regions sources still matched upstream.
+Through op 94 the session replay passed 291/291 on each target.
+The 238 traces covered 6,293 operations alongside 53 private tests.
+Lean certified 3,017 of 4,397 sites. The marked action fixture
+checked ten pending slots and a duplicate through refusal and retry.

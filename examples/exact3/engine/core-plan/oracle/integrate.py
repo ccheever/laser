@@ -130,7 +130,10 @@ def adapted_session(work, dest, env, records):
         raise RuntimeError(f"unexpected K command drains {item['command_drains']}, {item['queue_drains']}")
     writes = re.findall(r"^K direct (\d+) at (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     item["direct_writes"] = [[int(slot), int(pos)] for slot, pos in writes]
-    if item["direct_writes"] != [[0, 0], [0, 0], [1, 1], [0, 0], [2, 0], [1, 1], [0, 2], [2, 0], [0, 2]]:
+    pending = [[0, 0], [0, 0], [1, 1], [0, 0], [2, 0], [1, 1], [0, 2], [2, 0], [0, 2]]
+    pending.extend([9-i,i] for i in range(10))
+    pending.append([9,0])
+    if item["direct_writes"] != pending:
         raise RuntimeError(f"unexpected K direct positions {item['direct_writes']}")
     names = re.findall(r"^K name (\d+) result (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     requested = [line.split("\t") for line in expected.splitlines() if line.startswith("root_names\t33\t")]
@@ -140,6 +143,19 @@ def adapted_session(work, dest, env, records):
     resource_names = [row for row in resources if row[1] == "33"]
     wanted.extend((str(len(row[3].split(","))), row[6]) for row in resource_names)
     log = (work / "adapted-session.log").read_text()
+    import json
+    chunks = [(int(start), int(end), json.loads(rows)) for start, end, rows in
+              re.findall(r"^K snapshot (\d+) (\d+) (\[[0-9, ]*\])$", log, re.M)]
+    wanted_chunks = []
+    for line in expected.splitlines():
+        if line.startswith("marked_snapshot\t94\t"):
+            args, _, values = line.split("\t")[4:]
+            end, size, *rows = map(int, values.split(","))
+            assert size == len(rows)
+            wanted_chunks.append((int(args.split(",")[0]), end, rows))
+    if len(chunks) != 5 or chunks != wanted_chunks:
+        raise RuntimeError(f"marked pending slots differ {chunks}")
+    item.update(marked_chunks=len(chunks))
     parents = re.findall(r"^K parent (\d+) (\d+) ([01])$", log, re.M)
     direct = [answer for mask, _, answer in parents if mask == str(1 << 16)]
     expected_parent = [row.split("\t")[6] for row in expected.splitlines()
@@ -236,7 +252,6 @@ def adapted_session(work, dest, env, records):
     for row in resources:
         if row[1] == "54":
             wanted.extend([("0", row[6])] * 2)
-    import json
     batches = []
     routers = 0
     for key, raw, status, chosen in re.findall(r"^K fold (\d+) (\[[0-9, ]*\]) (\d+) (\[[0-9, ]*\])$", log, re.M):

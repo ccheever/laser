@@ -1185,3 +1185,33 @@ pub fn test_cp_parent_bounds() -> bool:
 	if cp_session_parent(selection: on, node: 4, pool: code, bindings: keys.as_slice())!=0: return false
 	keys[1]=10
 	return cp_session_parent(selection: on, node: 4, pool: b"\x00\x01\x00\x00\x00\x00\x00\x00\x00\x28", bindings: keys.as_slice())==0
+
+pub fn test_cp_overrides() -> bool:
+	facets no_gc, fuel
+	var roots: Arena[CpSessionNumber]=arena_new(0)
+	var msg: FixedArray[u64,10]=fixed_new()
+	for i in 0..<2:
+		msg[0]=as_u64(i)
+		if cp_session_direct(edit roots:, op: 39, edit msg: msg.as_mut_slice())!=0: return false
+	for i in 0..<2:
+		msg[0]=2-as_u64(i)
+		msg[1]=100+as_u64(i)
+		if cp_session_direct(edit roots:, op: 30, edit msg: msg.as_mut_slice())!=0: return false
+	msg[0]=0
+	msg[1]=3
+	msg[2]=1
+	if cp_session_overrides(roots:, edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=0xffffffffffffffff or msg[1]!=2 or msg[2]!=0x100000001 or msg[3]!=0x200000000: return false
+	msg[0]=0
+	msg[1]=2
+	msg[2]=1
+	if cp_session_overrides(roots:, edit msg: msg.as_mut_slice())!=8: return false
+	msg[2]=0
+	if cp_session_overrides(roots:, edit msg: msg.as_mut_slice())!=0: return false
+	if msg[1]!=1 or msg[2]!=0x100000001: return false
+	msg[0]=4
+	msg[2]=0
+	if cp_session_overrides(roots:, edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=0
+	msg[2]=2
+	return cp_session_overrides(roots:, edit msg: msg.as_mut_slice())==8

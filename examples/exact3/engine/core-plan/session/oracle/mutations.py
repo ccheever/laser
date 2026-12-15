@@ -597,3 +597,13 @@ EDITS.update({
     'parent_new_bool': ('facts[41]=as_u32(literal[2])', 'facts[41]=0'),
     'parent_new_size': ('size>pool.len-start: return 8', 'size>=pool.len-start: return 8'),
 })
+
+EDITS.update({
+    'marked_short': ('while at<roots.len and n<8:', 'while at<roots.len and n<7:'),
+    'marked_candidate': ('(as_u64(row.id)<<32)|row.candidate', '(as_u64(row.id)<<32)|row.pending'),
+    'marked_slot': ('(as_u64(row.id)<<32)|row.candidate', 'row.candidate'),
+    'marked_site': ('if not row.has_pending: continue', 'if row.has_pc: continue'),
+    'marked_strict': ('if strict: return 8', 'if not strict: return 8'),
+    'marked_skip': ('if as_u64(row.id)>=limit:', 'if as_u64(row.id)>limit:'),
+    'marked_end': ('if at==roots.len: msg[0]=0xffffffffffffffff', 'if at!=roots.len: msg[0]=0xffffffffffffffff'),
+})

@@ -1106,3 +1106,18 @@ and 52 private tests. Lean certified 2,973 of 4,352 trace sites.
 On seeds da7a55c014f5 through da7a55c014f7 each million comparisons
 matched. The number lists included 7,753 multi-page inputs and 1,943
 mixed lists. There were 512,999 equal pairs and 95,707 selected parents.
+
+## Marked action snapshots
+
+Op 94 walks the sparse pending arena. A write site can precede
+the direct write of a different slot. The position in the Rust
+loan therefore comes from the pending candidate, independently of
+the arena cursor. The private test creates that ordering, checks
+the two bounds policies and rejects invalid flags and cursors.
+
+The original ActionHook interface receives all ten slot values.
+The fixture stages the roots in reverse order, overwrites slot
+nine and rejects the first invocation. The second sees the same
+two chunks. After commit the third sees no pending overrides and
+reads the committed values. The test checks all three callbacks.
+Rust still owns Value cloning, hook invocation and publication.

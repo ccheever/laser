@@ -112,10 +112,13 @@ pub(super) fn scalar_action(
         let slot = &state.graph.slots[i];
         (tags[i], *bits) = if slot.cell.is_none() { (2,0) } else { project(&slot.value) };
     }
-    for (slot, value) in &state.pending_direct_slots {
-        let i = slot.0 as usize;
-        if i >= n || state.graph.slots[i].cell.is_none() { return false; }
-        (tags[i], initial[i]) = project(value);
+    if !state.pending_direct_slots.is_empty() {
+        let port = state.session_port.as_ref().unwrap();
+        if !port.overrides(state, n, true, |i, value| {
+            if state.graph.slots[i].cell.is_none() { return false; }
+            (tags[i], initial[i]) = project(value);
+            true
+        }) { return false; }
     }
     for (i, value) in params.iter().enumerate() {
         (tags[n+i], args[i]) = project(value);
@@ -1415,4 +1418,37 @@ pub(super) fn boot_order(
         std::eprintln!("K boot order {n} {:?}",ids);
     }
     (ids,n as usize)
+}
+
+impl Port {
+    fn overrides(
+        &self, state: &super::State, size: usize, strict: bool,
+        mut load: impl FnMut(usize, &super::Value) -> bool,
+    ) -> bool {
+        let mut next = 0;
+        loop {
+            let mut msg = [0; 10];
+            msg[..3].copy_from_slice(&[next, size as u64, strict as u64]);
+            if self.call(94, &mut msg) != 0 { return false; }
+            let rows = &msg[2..2 + msg[1] as usize];
+            if !strict && std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                std::eprintln!("K snapshot {} {} {:?}", next, msg[0], rows);
+            }
+            for &row in rows {
+                let (slot, value) = &state.pending_direct_slots[row as u32 as usize];
+                assert_eq!(u64::from(slot.0), row >> 32);
+                if !load(slot.0 as usize, value) { return false; }
+            }
+            if msg[0] == u64::MAX { return true; }
+            assert!(msg[0] > next);
+            next = msg[0];
+        }
+    }
+
+    pub(super) fn marked_snapshot(&self, state: &super::State, values: &mut [super::Value]) {
+        assert!(self.overrides(state, values.len(), false, |i, value| {
+            values[i] = value.clone();
+            true
+        }));
+    }
 }

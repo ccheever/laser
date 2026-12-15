@@ -156,12 +156,14 @@ include!("viewport.rs");
 include!("mount.rs");
 include!("boot_order.rs");
 include!("parent.rs");
+include!("marked.rs");
 fn main() {
     if cfg!(cp_appkit) { return delivered_args(); }
     scalar_turns();
     write_sites();
     committed_effects();
     direct_turns();
+    marked_turns();
     named_root_turns();
     timer_views();
     inherited_timers();

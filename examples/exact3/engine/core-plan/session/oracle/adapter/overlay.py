@@ -137,6 +137,9 @@ def install(root):
                 state.session_port.as_ref().unwrap().modal(id, name == "showModal", &mut state.open_modals);
             }
         }""")
+    replace(directory / "actions.rs", "                for (slot, value) in &state.pending_direct_slots {",
+            "                let mut extra_writes", """                state.session_port.as_ref().unwrap().marked_snapshot(state, &mut slot_values);
+""")
     # Leave hooks and actions outside the numeric subset on their own
     # evaluation path. Both successful paths lend intents to settlement.
     replace(directory / "actions.rs", "                res\n            } else {", "                eval(state.run,", """                res

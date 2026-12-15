@@ -1351,3 +1351,9 @@ The direct resource comparison uses the evaluator's ce_equal for
 nested values. The session also joins the list group's local
 binding predicate for windowed parents. Details and the failed
 generated assertion are in session/research.md.
+
+## Hook inputs
+
+The snapshot for a marked action now uses the same K pending
+slot enumeration as the scalar fast path. The harness includes a
+refused turn, retry, commit and read after commit. See session/research.md.
