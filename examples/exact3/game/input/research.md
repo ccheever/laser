@@ -57,3 +57,9 @@ variable sections plus a refusal tail and a directory of word offsets.
 The copy of base is unchanged. No game-core Sim or game-data save code
 runs in the K input crate. The integration fixture drives those actual
 Rust dependencies with K's logical events.
+
+[observed] All three previously surviving mutations now fail with a
+value mismatch in every arm. The full check reruns them independently.
+The dependent exact-game-arena-shooter passed 46 tests, with its
+opt-in tick timing ignored by Cargo. The unmodified conditional
+delivery test passed separately in both stock and adapter builds.
