@@ -178,3 +178,88 @@ accent wrapper case is checked on the wrapper predicate itself.
 It distinguishes a recognized wrapper with no payload from a lookup
 of an ordinary variable named accent, even when neither identifies
 a schema role.
+
+## Ownership pass on Laser 335a4d45
+
+[observed] The unchanged baseline on this compiler passed 774 replays
+per target before the first implementation edit. The expanded join now
+borrows five frozen records from types.lsrk. Its 1,261 production lines
+include a four-word open-addressed bucket, a heap sort of distinct byte
+ranges, a named comparator, synthetic origin slots and profile condition
+matching. The table probes linearly with a wrap at capacity. Spelling
+keys compare input bytes on a hash hit. Normalized roles instead compare
+schema IDs. A collision between two different spellings cannot make them
+equal. The ordered output of the read is ready before copying into the
+Rust consumer's BTreeSet. Its insertion and allocation cost remains in
+the adapter. Replacing the consumer is part of measuring the joined job.
+
+[observed] A scheme value formerly used all ones to mark a tuple other
+than One. That bit pattern is also a NaN. Conflating the cases changed
+the every-tuple flag when another tuple was opaque. A separate u64 tag
+costs eight additional bytes per value. It preserves every alpha payload
+including both zeros, infinities, subnormals and NaNs. The generated
+test supplies raw bits to K and compares the ordinal and flag against
+the Rust threshold, including a neighbor on each side. The result is
+an integer selection. No float value is returned by this operation.
+The full scheme comparison additionally uses checked Rust designs.
+
+[observed] Seed 1121 produced one million iterations. Each runs the
+original Rust word scan, dotted-name, role, Read::bind, package inverse,
+namespace and pin checks in a private build with no replaced body.
+The generator also checks the alpha predicate and invalid UTF-8.
+There are 256 distinct two-byte malformed strings cycled over the
+million trials. The other inputs include nested parentheses, repeated
+literals, role spellings and ASCII separators. Rust answered 998,216
+reads. All matched. The other 1,784 hit the reference UTF-8 slicing
+panic at scan.rs line 1240. K returned its designated value on each.
+These checks do not establish general equivalence of the six files.
+The typed jobs and error branches outside the projections remain open.
+
+[observed] The production join certified 793 of 1,312 sites. The
+519 residual checks stay live. The lower assembly with 302 sources
+certified 16,293 of 26,032. The live corpus has 100 public and 732
+private answers. Those plus 24 K tests and two schema tests gave
+858 passing native three-arm and 858 passing Node Wasm tests.
+A descending-ends control found by mutation was added to an existing
+test and the two replays and return checks were repeated. All 38
+return corruptions were caught. Across 14 files there are 56 sampled
+refusals, four per file. oracle/mutations.json preserves the pin,
+command and input digests for each receipt. The sweep samples only
+a subset of possible faults.
+
+[interpretation] The scalar operations fit the current named-function
+subset. A row callback over ClRead and a locally allocated array of
+imported ClThemeEntry are still rejected. The examples in repro/ show
+the limits independently of the missing owner APIs. Flat scalar storage
+works here. There is no measured reason to change the language or
+relax borrowing guarantees. A profile of the integrated job should
+separate the cost of packing and materializing the Rust consumer,
+table probing, comparison, generation retention and actual Forma
+execution. The zeroed read table alone uses 32 bytes per declaration
+and per literal byte under this conservative adapter sizing. That
+upper bound warrants a tighter allocation study before adoption.
+
+[observed] The unmodified contract-lower suites passed 205 with three
+ignored. exact-core-eval passed 25 with none ignored. The lower crate
+reached 23 exports. Its dependent reached only cl_declare_theme and
+cl_theme_design. Adapted inputs matched all 832 answers and reached
+36 exports. The combined set has 38. For each one the driver replays
+a real caller with a substitute answer before the ABI call. It checks
+that the substitute ran and that the missing trace fails the same gate
+used for normal coverage. All 38 skips were rejected. This detects
+a removed call even if the substitute happens to agree on the example.
+It does not prove that every consumer uses every field of the answer.
+Only theme.rs gets partial rung 3 credit for its two dispatches.
+The other five files have partial rung 2 credit.
+
+[observed] With the revised library the same package message workload
+gave [13 more pairs](oracle/bench-update6.csv). The median elapsed
+times per 50,000 rewrites were 4,686,750 ns for optimized shipping
+Rust, 5,395,166 ns for K and 4,596,833 ns for the Rust repeat. The
+median of the individual K/Rust ratios was 1.222. The middle half
+spanned 1.111 to 1.301 and the range was 0.905 to 1.605. The control
+ratios ranged from 0.602 to 1.683 with a median of 0.998. Peak process
+RSS was 2,654,208 bytes for K and 2,621,440 bytes for Rust. The shared
+host and interleaving leave substantial uncertainty. There is no
+evidence of parity or a memory advantage. Keep Rust. No integrated
+performance comparison was attempted while the shared owners are open.
