@@ -43,3 +43,15 @@ The full mutation runs refused 75 of 75 limits and 121 of 121 encoder
 faults with no timeouts. In the first limits run one change survived
 (`job[0]=0` became `job[1]=0`). The fresh test loan already contained
 zero. Reusing a loan with an old nonzero offset made the fault visible.
+
+## Retaining an archive after a write failure
+
+The original recursive classifier is compiled verbatim with observable
+Foundation keys, object downcasts, domains, codes and iterators. The
+276 traces cover the six failure shapes from the archive suite, single
+and list children in the same frame, malformed entries, the inclusive
+512 through 767 range, signed extreme codes, omitted keys and depths
+through ten. Replay checks each requested operation and depth before
+supplying its result. K holds a bounded stack of resume operations and
+decides when a missing payload is safe to discard. The host retains
+Foundation objects and their enumerators until K releases the frame.

@@ -5,6 +5,7 @@ import os
 import platform
 import re
 import shutil
+import struct
 import subprocess
 import sys
 
@@ -38,11 +39,15 @@ def harvest():
                   ("compute","private_buffer"),("compute","compute_set_bytes<")],
     }
     snippets["encoding"]=[]
+    snippets["errors"]=[]
     for key, functions in snippets.items():
         source="use super::*;\n"+"".join(original("src/ffi/"+module+".rs",fn) for module,fn in functions)
         if key=="encoding":
             text=(Path(os.environ["RUST_TREE"])/"gpu/metal/src/ffi.rs").read_text()
             source+=text[text.index("pub(super) type Cleanup"):text.index("pub(super) fn os_build(")]
+        if key=="errors":
+            text=(Path(os.environ["RUST_TREE"])/"gpu/metal/src/ffi.rs").read_text()
+            source+=text[text.index("const POSIX_ENOENT"):text.index("/// An error with `code`")]
         (work/f"reference_{key}.rs").write_text(source)
         shutil.copyfile(f"oracle/{key}.rs",work/f"{key}.rs")
         exe=work/key
@@ -88,9 +93,15 @@ def encoding(tag,x):
             f"thrown: {boolean(thrown)}, first: {first}, held: {boolean(held)}, before: {before}, total: {total}, forgotten: {boolean(forgotten)})"]
 
 
+def errors(tag,x):
+    assert tag=="error" and len(x)%3==1
+    data=b"".join(struct.pack("<BBQ",*x[i:i+3]) for i in range(1,len(x),3))
+    return [f"gm_native_error_trace(log: {literal(data)}, discard: {boolean(x[0])})"]
+
+
 def generate(focus):
     body,imports,counts=[],[],{}
-    for key,fmt in [("limits",limits),("encoding",encoding)]:
+    for key,fmt in [("limits",limits),("encoding",encoding),("errors",errors)]:
         if focus and focus!=key: continue
         source=Path(f"oracle/{key}_test.lsrk").read_text().splitlines()
         imports.extend(line for line in source if line.startswith("from "))
@@ -122,6 +133,9 @@ def replay(fail=False):
 def mutate():
     results={}
     for stem,before,after in [
+        ("errors","answer>=512","answer>512"),
+        ("errors","depth==8","depth==7"),
+        ("errors","stack[depth+1]=7","stack[depth+1]=6"),
         ("encoding","if state==3: return 5","if state==4: return 5"),
         ("encoding","if state==7: return 6","if state==8: return 6"),
         ("encoding","if event==1: return 4","if event==1: return 3"),

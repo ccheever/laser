@@ -1,5 +1,8 @@
+from "native_errors.lsrk" import gm_native_step
 from "native_encoding.lsrk" import gm_encoding_open
 from "native_limits.lsrk" import gm_native_inline, gm_native_color
 
 pub fn gm_native_link() -> bool:
+	var stack: FixedArray[u32, 9]=fixed_new()
+	if gm_native_step(edit stack: stack.as_mut_slice(), request: 0, answer: 2)!=1: return false
 	return gm_encoding_open()==1 and gm_native_inline(4096) and not gm_native_color(8)

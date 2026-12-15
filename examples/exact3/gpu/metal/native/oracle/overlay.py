@@ -22,11 +22,12 @@ def overlay(tree):
     src = tree/"metal/src"
     ffi = src/"ffi.rs"
     encode,compute = src/"ffi/encode.rs",src/"ffi/compute.rs"
-    bindings = ["limits", "encoding"]
+    bindings = ["limits", "encoding", "errors"]
     for name in bindings:
         with ffi.open("a") as stream:
             stream.write(f'\n#[allow(dead_code, unused_imports)]\nmod gm_{name} {{\n'
                          f'    include!(concat!(env!("GM_WORK"), "/abi/native_{name}.rs"));\n}}\n')
+    body(ffi,"/// Darwin/POSIX `ENOENT`","/// An error with `code`", "errors.rs")
     body(ffi,"impl EncoderScope<'_> {","pub(super) fn os_build(", "encoding.rs")
     replace(encode,"assert!(offset <= len && bytes.len() <= len - offset);",
             "assert!(gm_limits::gm_native_span(len as u64, offset as u64, bytes.len() as u64).unwrap());")
@@ -43,6 +44,8 @@ def overlay(tree):
 def bypass(tree,cargo,run):
     src = tree/"metal/src/ffi"
     cases = [
+        ("../ffi.rs","    let mut stack = [0u32; 9];","    return false;", "lib",
+         "an_error_that_may_be_a_failed_write_fails_the_save_and_keeps_the_file_read"),
         ("../ffi.rs","        self.state = gm_encoding::gm_encoding_close(self.state, 1).unwrap();",
          "        return;", "lib","seeded_two_close_failures_end_the_session_without_repeated_retains"),
         ("encode.rs","    let mut job = [0; 5];","    return Ok(Vec::new());",
@@ -59,7 +62,10 @@ def bypass(tree,cargo,run):
             path=src/file
             saved.setdefault(path,path.read_text())
             replace(path,anchor,skip+"\n"+anchor)
-            args += ["--lib"] if suite=="lib" else ["--test",suite]
+            if suite=="lib":
+                if "--lib" not in args: args.append("--lib")
+            else:
+                args += ["--test",suite]
             names.append(name)
         out=run(cargo(tree,*args,"--",*names),"native-bypass.log",expected_failure=True)
         for name in names:

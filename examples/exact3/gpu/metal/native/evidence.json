@@ -16,6 +16,10 @@
       "exit": 0
     },
     {
+      "command": "$LASER build $GM_NATIVE/native_errors.lsrk --release --lean --emit-abi $GM_NATIVE/abi --static-lib $GM_NATIVE/libnative_errors.a",
+      "exit": 0
+    },
+    {
       "command": "rustc --edition=2024 $GM_NATIVE/limits.rs -o $GM_NATIVE/limits",
       "exit": 0
     },
@@ -32,8 +36,28 @@
       "exit": 0
     },
     {
+      "command": "rustc --edition=2024 $GM_NATIVE/errors.rs -o $GM_NATIVE/errors",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/errors",
+      "exit": 0
+    },
+    {
       "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
       "exit": 0
+    },
+    {
+      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
+      "exit": 1
     },
     {
       "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
@@ -88,6 +112,10 @@
     "native_encoding": {
       "approved": 0,
       "residual": 0
+    },
+    "native_errors": {
+      "approved": 1,
+      "residual": 9
     }
   },
   "rung2": {
@@ -96,9 +124,13 @@
       "row": 72,
       "scratch": 90,
       "inline": 6,
-      "encoder": 192
+      "encoder": 192,
+      "error": 276
     },
     "refused": {
+      "errors: answer>=512 -> answer>512": 1,
+      "errors: depth==8 -> depth==7": 4,
+      "errors: stack[depth+1]=7 -> stack[depth+1]=6": 20,
       "encoding: if state==3: return 5 -> if state==4: return 5": 16,
       "encoding: if state==7: return 6 -> if state==8: return 6": 16,
       "encoding: if event==1: return 4 -> if event==1: return 3": 8,
@@ -110,7 +142,7 @@
       "limits: if bytes>limit -> if bytes>=limit": 6,
       "limits: if not present: return 3 -> if present: return 3": 8
     },
-    "passed": 41,
+    "passed": 64,
     "failed": 0,
     "arms": [
       "native-o3",
