@@ -2,7 +2,10 @@ pub fn test_gc_emission_preconditions() -> bool:
 	facets no_gc, fuel
 	var memory: FixedArray[u8, 128]=fixed_new()
 	let text=memory.as_mut_slice()
-	if gc_world_emission(event: 3, declaration: 0, frozen: false, edit text:).action!=0: return false
+	let invalid=gc_world_emission(event: 3, declaration: 0, frozen: false, edit text:)
+	if invalid.action!=0 or invalid.split!=0 or invalid.written!=0: return false
+	let ask=gc_world_emission(event: 1, declaration: 0, frozen: false, edit text:)
+	if ask.action!=1 or ask.split!=0 or ask.written!=0: return false
 	if gc_world_emission(event: 1, declaration: 3, frozen: false, edit text:).action!=0: return false
 	if gc_world_emission(event: 2, declaration: 1, frozen: false, edit text:).action!=0: return false
 	if gc_world_emission(event: 1, declaration: 1, frozen: true, edit text:).action!=0: return false

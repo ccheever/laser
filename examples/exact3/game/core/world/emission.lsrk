@@ -16,9 +16,9 @@ pub fn gc_world_emission(event, declaration: u32, frozen: bool, edit text: Slice
 	if frozen:
 		if text.len<128: return bad
 		var p: u32=0
-		if event==0: p=gd_copy(edit dst: text, at: 0, src: b"a message")
-		if event==1: p=gd_copy(edit dst: text, at: 0, src: b"a cue")
-		if event==2: p=gd_copy(edit dst: text, at: 0, src: b"a break")
+		if event==0: p=gd_copy(edit dst: text, at: p, src: b"a message")
+		if event==1: p=gd_copy(edit dst: text, at: p, src: b"a cue")
+		if event==2: p=gd_copy(edit dst: text, at: p, src: b"a break")
 		let n=gd_copy(edit dst: text, at: p, src: b" is emitted in `tick`; `present` and `view` only read the world")
 		return GcWorldEmission(action: 5, split: n, written: n)
 	if event==1:

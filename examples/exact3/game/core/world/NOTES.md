@@ -671,3 +671,15 @@ three-arm tests passed and the Wasm replay matched 1,000 trace
 bytes. All 14 targeted changes failed. The adapter matched the
 original refusal messages and counters, passing 24 controls
 with one upstream ignore and detecting 40 omitted bindings.
+
+## Message, cue and break admission
+
+The first automatic mutation sweep of emission.lsrk refused 72 of 79
+edits. The missing assertions covered the split and size on invalid,
+lookup and successful replies. The remaining cases wrote a redundant
+prefix or initial offset. After adding checks and using the offset
+on the message path, one write was still overwritten (77 of 78).
+All three labels now append at the running offset. The clean three-arm
+tests passed and the final kmutate sweep refused 76 of 76 edits with
+no timeout. The runtime adapter audit observed all 40 binding omissions
+on the original focused build. These checks await a full World receipt.

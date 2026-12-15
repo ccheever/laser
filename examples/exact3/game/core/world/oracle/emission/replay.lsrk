@@ -23,7 +23,7 @@ pub fn gc_emission_replay(tape: Slice[u8]) -> u32:
 			if known: code=2
 			issue=gc_world_emission(event:, declaration: code, frozen:, edit text:)
 		if expected==0:
-			if issue.action!=event+2 or issue.written!=0: return err
+			if issue.action!=event+2 or issue.split!=0 or issue.written!=0: return err
 			if issue.action==2: messages+=1
 			if issue.action==3: cues+=1
 		else:
