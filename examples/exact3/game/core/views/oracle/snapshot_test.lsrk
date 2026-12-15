@@ -37,3 +37,12 @@ pub fn test_gc_views_snapshot_edges() -> bool:
 	if proof.acquire(look: 1, word: 0, behavior: 1, edit projected: r.as_mut_slice())!=2: return false
 	if proof.outstanding()!=1 or proof.retire()!=1 or proof.outstanding()!=0: return false
 	return not proof.configure(countdown: 1, fail_drop: true, value: 0, serial: 0)
+
+pub fn test_gc_views_snapshot_defaults() -> bool:
+	facets no_gc, fuel
+	var proof: GcViewsSnapshot=GcViewsSnapshot()
+	var r: FixedArray[u64, 2]=fixed_new()
+	if proof.acquire(look: 1, word: 7, behavior: 3, edit projected: r.as_mut_slice())!=1: return false
+	if proof.acquire(look: 2, word: 0, behavior: 1, edit projected: r.as_mut_slice())!=2: return false
+	if proof.acquire(look: 1, word: 7, behavior: 3, edit projected: r.as_mut_slice())!=3: return false
+	return proof.outstanding()==3 and proof.retire()==1 and proof.outstanding()==0
