@@ -10,9 +10,15 @@
       "$LASER verify $CARGO_TARGET_DIR/ee_verified/ee.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/ee_verified/ee.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/ee_verified --static-lib $CARGO_TARGET_DIR/ee_verified/libee.a"
     ],
-    "approved": 1846,
-    "residual": 1863,
-    "source_sha256": "0b487799cb621dc4e5cb2bd1bb379e690d9ac36583d764c4b41315c4394763b2"
+    "audit": {
+      "declarations": 372,
+      "literal_needles": 8,
+      "max_local_arrays_bytes": 27240,
+      "wasm_stack_bytes": 4194304
+    },
+    "approved": 2009,
+    "residual": 1976,
+    "source_sha256": "1d211723aed7bea4e8a2af1de5361933e9934cdddd38470a8ed75f8277618a79"
   },
   "oracle": {
     "commands": [
@@ -22,14 +28,24 @@
       "$CARGO_TARGET_DIR/ee_verified/main",
       "$CARGO_TARGET_DIR/ee_verified/private"
     ],
-    "public_cases": 69,
+    "public_cases": 73,
     "private_cases": 158,
-    "misuse": 9,
-    "sha256": "e427afb81d920a4bc892d9b45d4ff424b677afaffecb16275cacd20751488579"
+    "misuse": 18,
+    "sha256": "daaef051cea7384a154ee2eb89669f573a967d4c6095d07d8029eb959d6b3150"
   },
   "rung2": {
     "commands": [
       "$LASER test $CARGO_TARGET_DIR/ee_verified/vectors.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
@@ -397,9 +413,65 @@
         "if k==0 or e[k]!=14",
         "if k==0 or e[k]==14",
         1
+      ],
+      [
+        "dst[p+3]=scratch[at+5]",
+        "dst[p+3]=scratch[at+4]",
+        1
+      ],
+      [
+        "return config>>4",
+        "return config>>3",
+        1
+      ],
+      [
+        "EeMountPhase.Plan: return 5",
+        "EeMountPhase.Plan: return 0",
+        1
+      ],
+      [
+        "rows[row+2]=node",
+        "rows[row+2]=0",
+        1
+      ],
+      [
+        "if done==4 and verdict==1: return 5",
+        "if done==4 and verdict==1: return 6",
+        1
+      ],
+      [
+        "q[4+last]=slot",
+        "q[4+last]=0",
+        1
+      ],
+      [
+        "sessions[slot-1]=session",
+        "sessions[slot-1]=0",
+        1
+      ],
+      [
+        "if policy!=0: return false",
+        "if policy==0: return false",
+        1
+      ],
+      [
+        "if report[3]==0: mask=1",
+        "if report[3]==0: mask=2",
+        1
+      ],
+      [
+        "rows[i+2]=mid",
+        "rows[i+2]=start",
+        1
       ]
     ],
-    "tests": 236,
+    "audit": {
+      "declarations": 627,
+      "literal_needles": 15,
+      "max_local_arrays_bytes": 694336,
+      "wasm_stack_bytes": 4194304
+    },
+    "tests": 249,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -411,14 +483,14 @@
       "$LASER build $CARGO_TARGET_DIR/ee_verified/vectors.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=4194304 -o $CARGO_TARGET_DIR/ee_verified/ee.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ee_verified/ee.wasm"
     ],
-    "passed": 236
+    "passed": 249
   },
   "kmutate": {
     "command": "python3 oracle/sample.py run",
     "seed": 1,
     "per_file": 3,
-    "refused": 20,
-    "equivalent": 1,
+    "refused": 21,
+    "equivalent": 0,
     "samples": [
       {
         "file": "bfs.lsrk",
@@ -443,23 +515,23 @@
       },
       {
         "file": "check.lsrk",
-        "line": "29",
-        "was": "true",
+        "line": "98",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "file": "check.lsrk",
+        "line": "235",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "file": "check.lsrk",
+        "line": "321",
+        "was": "m[p]==1",
         "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "check.lsrk",
-        "line": "200",
-        "was": "m[1]==2 and target==EE_PRIMARY",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "file": "check.lsrk",
-        "line": "291",
-        "was": "and",
-        "became": "or",
         "result": "refused"
       },
       {
@@ -485,87 +557,86 @@
       },
       {
         "file": "fixture.lsrk",
-        "line": "25",
-        "was": "base_compare(a: name, b: b\"cancelSecondary\")==0",
+        "line": "10",
+        "was": "false",
         "became": "true",
         "result": "refused"
       },
       {
         "file": "fixture.lsrk",
-        "line": "79",
-        "was": "or",
-        "became": "and",
+        "line": "110",
+        "was": "done==1",
+        "became": "false",
         "result": "refused"
       },
       {
         "file": "fixture.lsrk",
-        "line": "81",
+        "line": "111",
         "was": "==",
         "became": "!=",
         "result": "refused"
       },
       {
         "file": "host.lsrk",
-        "line": "32",
-        "was": "verdict==0",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "file": "host.lsrk",
-        "line": "40",
-        "was": "or",
-        "became": "and",
-        "result": "refused"
-      },
-      {
-        "file": "host.lsrk",
-        "line": "124",
-        "was": "base_integer(s: text.tail(6), is_signed: false, edit dst:)!=0",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "prepared.lsrk",
-        "line": "9",
-        "was": "<=",
-        "became": "<",
-        "result": "refused"
-      },
-      {
-        "file": "prepared.lsrk",
-        "line": "51",
-        "was": ">",
-        "became": ">=",
-        "result": "refused"
-      },
-      {
-        "file": "prepared.lsrk",
-        "line": "57",
+        "line": "68",
         "was": "!=",
         "became": "==",
         "result": "refused"
       },
       {
-        "file": "subject.lsrk",
-        "line": "53",
-        "was": "false",
+        "file": "host.lsrk",
+        "line": "87",
+        "was": "s[i]==47",
         "became": "true",
-        "result": "SURVIVED",
-        "reason": "The first iteration assigns first=change before reading it. An empty sender slice never reads first."
+        "result": "refused"
       },
       {
-        "file": "subject.lsrk",
-        "line": "123",
-        "was": "==",
-        "became": "!=",
+        "file": "host.lsrk",
+        "line": "117",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "file": "prepared.lsrk",
+        "line": "27",
+        "was": "n<=0",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "file": "prepared.lsrk",
+        "line": "46",
+        "was": "row-i==1",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "file": "prepared.lsrk",
+        "line": "59",
+        "was": "n>dst.len",
+        "became": "true",
         "result": "refused"
       },
       {
         "file": "subject.lsrk",
-        "line": "167",
-        "was": "held",
+        "line": "94",
+        "was": "tag==4",
         "became": "true",
+        "result": "refused"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "221",
+        "was": "inputs.len==0",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "223",
+        "was": "n>dst.len",
+        "became": "false",
         "result": "refused"
       }
     ]
