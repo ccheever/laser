@@ -102,6 +102,15 @@ def replay(data):
             expr=f"lx_test_draw(op: {op},args: {literal('x'+a[-2])},expected: {literal('x'+a[-1])})"
         elif kind=="ppm":
             expr=f"lx_test_ppm(k: {a[0]},w: {a[1]},h: {a[2]},expected: {literal(a[3])})"
+        elif kind=="edit":
+            expr=f"lx_test_edit(before: {literal(a[0])},name: {literal(a[1])},after: {literal(a[2])})"
+        elif kind=="hit":
+            n=len(a)-3
+            body=f"  var v: FixedArray[i32, {max(1,n)}]=fixed_new()\n"
+            body+="".join(f"  v[{i}]={x}\n" for i,x in enumerate(a[3:]))
+            expr=f"lx_hit(x: f32_from_bits({a[0]}),y: f32_from_bits({a[1]}),controls: v.as_slice().take({n}))=={a[2]}"
+            cases.append(body+"  return "+expr)
+            continue
         elif kind=="remote":
             n=len(a)-6
             body=f"  var v: FixedArray[i32, {max(1,n)}]=fixed_new()\n"

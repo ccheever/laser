@@ -3,6 +3,11 @@ import re
 
 # Select one existing oracle result (or private transition check) per fault.
 seeds = [
+    ("nearest", "s.far<=t.near", "s.far<t.near", "remote 1 4294967303 0 0 0 0 "),
+    ("beats better nearest", "m<one", "m<=one", "remote 1 4294967297 0 0 2 2 1 2 2 2 1 "),
+    ("beats better nearest", "m<b.far", "m<=b.far", "remote 1 4294967297 0 0 2 2 1 2 2 2 1 "),
+    ("hit", "i>=9", "i>9", "hit 0 0 "),
+    ("pointer", "if event==9:", "if event==10:", "test_lx_pointer_edges"),
     ("scaled test_ppm", "dst[pos]=src[start+x]", "dst[pos]=0", "ppm 0 "),
     ("line_end", "lines[i]==10", "lines[i]!=10", "test_lx_font_bounds"),
     ("run", "if first:", "if not first:", "test_lx_font_bounds"),

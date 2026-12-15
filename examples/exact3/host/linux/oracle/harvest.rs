@@ -8,6 +8,7 @@ fn main() {
     session();
     atlas();
     boundaries();
+    inputs();
     // Covers both sides of each modifier and every code used by typing and pointer.
     let mut state = 0x1eaf1234u32;
     for code in (0..=160)
@@ -202,6 +203,46 @@ fn remote() {
             println!();
         };
         emit(start, &[]);
+        emit(
+            Rect::default(),
+            &[(
+                7,
+                Rect {
+                    x: 0,
+                    y: 0,
+                    w: 1,
+                    h: 1,
+                },
+            )],
+        );
+        emit(
+            Rect {
+                x: 0,
+                y: 0,
+                w: 2,
+                h: 2,
+            },
+            &[
+                (
+                    1,
+                    Rect {
+                        x: 2,
+                        y: 2,
+                        w: 2,
+                        h: 1,
+                    },
+                ),
+                (
+                    2,
+                    Rect {
+                        x: 0,
+                        y: 3,
+                        w: 2,
+                        h: 1,
+                    },
+                ),
+            ],
+        );
         emit(start, &placed);
         emit(start, &[(u32::MAX, placed[0].1), (0, placed[0].1)]);
         let unit = Rect {
@@ -531,5 +572,63 @@ fn boundaries() {
             .filter(|&x| frame.pixel(x, 4) == Some(0xff000000))
             .count();
         println!("progress 36 {} {count}", n * 10000);
+    }
+}
+
+fn inputs() {
+    use exact_linux::Host;
+    let plan=contract::compile("component App\n  view\n    input aria-label=\"Field\" testId=\"field\" width=40 height=20\n").unwrap();
+    let mut host = Host::boot(plan, "/", (), (), (64, 32)).unwrap();
+    host.frame().unwrap();
+    let id = host.find("field").unwrap();
+    for (x, y) in [
+        (0.0, 0.0),
+        (39.9, 19.99),
+        (40., 1.),
+        (1., 20.),
+        (-0.1, 3.),
+        (0., -0.1),
+    ] {
+        let rows = host
+            .presented()
+            .unwrap()
+            .controls
+            .iter()
+            .flat_map(|c| {
+                let (r, s) = (c.rect, c.clip);
+                [c.node as i32, r.x, r.y, r.w, r.h, s.x, s.y, s.w, s.h]
+            })
+            .collect::<Vec<_>>();
+        host.pointer_down(x, y).unwrap();
+        print!(
+            "hit {} {} {}",
+            x.to_bits(),
+            y.to_bits(),
+            host.focus().map_or(0, |n| 4294967296 + n as u64)
+        );
+        for n in rows {
+            print!(" {n}");
+        }
+        println!();
+        host.pointer_leave();
+    }
+    host.set_focus(Some(id));
+    for key in [
+        "Backspace",
+        "H",
+        "é",
+        "🪶",
+        "Backspace",
+        "K",
+        "Delete",
+        " ",
+        "a",
+        "\u{301}",
+        "Backspace",
+    ] {
+        let before = hex(host.field_text(id));
+        host.stroke(key, Held::default(), false).unwrap();
+        host.frame().unwrap();
+        println!("edit {before} {} {}", hex(key), hex(host.field_text(id)));
     }
 }
