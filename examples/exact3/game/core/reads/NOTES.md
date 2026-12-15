@@ -55,3 +55,14 @@ A raw dependency uses the declaration order in recorder.lsrk. Unused
 payload words are zero. Use op 6 for coalescing. A raw Before inserted
 through op 16 uses ordinary duplicate elimination. gc_read_has_slot reads
 the current logical mask, even after clearing and reusing a larger loan.
+
+## Tree provider
+
+The standalone build follows world/join through staged.lsrk, including
+the store declarations, allocator and upcoming slot plan once. It then
+uses tree/api.lsrk before reads/join. The combined build already supplies
+these dependencies. For Tree operations 0 through 5, call
+gc_read_tree_effect with the operation, bit index, Links and WorldPose
+slots, context and entity. Visit bits 0 through 6 in order. A zero target
+is inert. Apply other targets as in gc_read_acquire with earliest=false.
+On Full retry the same bit. Tree supplies the mask and owns traversal.

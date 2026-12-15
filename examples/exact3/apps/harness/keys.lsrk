@@ -194,3 +194,82 @@ pub fn ha_list(data: Slice[u8], names: bool, edit b: Slice[u8]) -> u32:
 	let _=ha_tag(edit b:, edit w:, v: 0)
 	if w.failed: return 0
 	return w.pos
+
+// Request codes. Call with 0 for load and 10 for persist. The high
+// word is a permission mask. 1 reads the file, 2..5 read provider
+// variables. Directory permission failure is deliberately nonfatal.
+// 11 mkdir, 12 chmod directory, 13 read prior, 14 open/truncate,
+// 15 chmod file, 16 write, 17 close, 18 close on error.
+// 20 done, 21 directory error, 22 write error, 23 cancelled.
+@export_abi
+pub fn ha_key_io(step: u32, disk,unix,ok,cancel: bool) -> u64:
+	if step>=20: return as_u64(step)
+	if cancel:
+		if step==14 and ok: return 19
+		if step==15 or step==16: return 19
+		return 23
+	if step==0:
+		if disk: return 1
+		return 2
+	if step>=1 and step<5: return as_u64(step+1)
+	if step==5: return 20
+	if step==10:
+		if disk: return 11
+		return 20
+	if step==11:
+		if not ok: return 21
+		if unix: return (as_u64(448)<<32)|12
+		return 13
+	if step==12: return 13
+	if step==13: return (as_u64(384)<<32)|14
+	if step==14:
+		if not ok: return 22
+		if unix: return (as_u64(384)<<32)|15
+		return 16
+	if step==15:
+		if not ok: return 18
+		return 16
+	if step==16:
+		if not ok: return 18
+		return 17
+	if step==17: return 20
+	if step==18: return 22
+	return 23
+
+@export_abi
+pub fn ha_key_error(status: u32,path,reason: Slice[u8],edit b: Slice[u8]) -> u32:
+	var w=HaWriter(pos: 0,failed: false)
+	if status==21:
+		let _=ha_raw(edit b:, edit w:, s: b"cannot create ")
+	else if status==22:
+		let _=ha_raw(edit b:, edit w:, s: b"cannot write ")
+	else: return 0
+	let _=ha_raw(edit b:, edit w:, s: path)
+	let _=ha_raw(edit b:, edit w:, s: b": ")
+	let _=ha_raw(edit b:, edit w:, s: reason)
+	if w.failed: return 0
+	return w.pos
+
+// Each key acts on the output of the previous pass in order, even
+// when a later key overlaps an inserted redaction. Lengths refer to
+// records encoded by ha_str. Retry a refusal with two larger loans.
+@export_abi
+pub fn ha_redactions(s,keys: Slice[u8],edit tmp: Slice[u8],edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len) or s.len>b.len: return 0xffffffff
+	var n=s.len
+	for i in 0..<s.len:
+		b[i]=s[i]
+	var p: u32=0
+	while p<keys.len:
+		if keys.len-p<5 or keys[p]!=1: return 0xffffffff
+		let len=keys.read_u32_le(p+1)
+		p+=5
+		if len>keys.len-p: return 0xffffffff
+		let next=ha_scrub(s: b.take(n),secret: keys.tail(p).take(len),edit b: tmp)
+		if next==0xffffffff or next>b.len: return 0xffffffff
+		n=next
+		for i in 0..<next:
+			b[i]=tmp[i]
+		p+=len
+	return n

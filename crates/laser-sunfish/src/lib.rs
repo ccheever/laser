@@ -169,6 +169,11 @@ pub fn hash_source_tree(dir: &Path) -> String {
     blake3_hex(&payload)
 }
 
+// @ref LLP 0041#counted-loop-expressions — the driver owns source
+// coordinates. A formatter sees only validated failures, after replay.
+pub type FailureReport<'a> =
+    dyn Fn(&IrModule, &[laser_verify::contracts::CertificationFailure]) -> String + 'a;
+
 pub struct SunfishCache {
     pub root: PathBuf,
     pub max_core_bytes: u64,
@@ -326,15 +331,13 @@ impl SunfishCache {
                 for &pid in &f.params {
                     let l = &f.locals[pid.0 as usize];
                     let pass = c_param_passing(l.ty, l.mode, &module.records).tag();
-                    let _ = write!(s, "{:?}:{}:{:?}@{pass},", l.mode, l.name, l.ty);
+                    let _ = write!(s, "{:?}:{}:", l.mode, l.name);
+                    ir_hash::public_type(module, l.ty, &mut s);
+                    let _ = write!(s, "@{pass},");
                 }
-                let _ = write!(
-                    s,
-                    ")->{:?}|facets={:?}|cert={:?}|req=[",
-                    f.ret_ty,
-                    f.facets,
-                    f.certify,
-                );
+                s.push_str(")->");
+                ir_hash::public_type(module, f.ret_ty, &mut s);
+                let _ = write!(s, "|facets={:?}|cert={:?}|req=[", f.facets, f.certify);
                 for req in &f.requires {
                     hash_pure_canonical(req, &mut s);
                     s.push(';');
@@ -391,10 +394,12 @@ impl SunfishCache {
         }
         hash_aggregates(module, false, &mut s);
         for f in &module.functions {
+            // @ref LLP 0041#exact3-correctness-reports — export status
+            // changes native linkage and entry checks even for identical bodies.
             let _ = writeln!(
                 s,
-                "f:{}:{:?}:{:?}:{:?}",
-                f.name, f.ret_ty, f.facets, f.certify
+                "f:{}:pub={}:abi={}:{:?}:{:?}:{:?}",
+                f.name, f.is_pub, f.export_abi, f.ret_ty, f.facets, f.certify
             );
             for req in &f.requires {
                 s.push_str("  req:");
@@ -510,6 +515,25 @@ impl SunfishCache {
         header_inline: bool,
         symbol_prefix: &str,
     ) -> Result<(BuildArtifact, laser_verify::LeanCheckMask), String> {
+        self.build_module_object_lean_with_report(
+            module, dep_lsri_hashes, opt_flag, sanitize, lean_bin, policy, header_inline,
+            symbol_prefix, None,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn build_module_object_lean_with_report(
+        &self,
+        module: &mut IrModule,
+        dep_lsri_hashes: &[(String, String)],
+        opt_flag: &str,
+        sanitize: bool,
+        lean_bin: &Path,
+        policy: BuildPolicy,
+        header_inline: bool,
+        symbol_prefix: &str,
+        report: Option<&FailureReport<'_>>,
+    ) -> Result<(BuildArtifact, laser_verify::LeanCheckMask), String> {
         let (art, mask) = self.build_checked_object_no_evict(
             module,
             dep_lsri_hashes,
@@ -520,6 +544,7 @@ impl SunfishCache {
             header_inline,
             symbol_prefix,
             false,
+            report,
         )?;
         let mut protected = BTreeSet::new();
         protected.insert(art.lsri_hash.clone());
@@ -545,6 +570,7 @@ impl SunfishCache {
         if let Some(d) = laser_verify::audit_spec_vacuity(module).first() {
             return Err(format!("{} {}", d.code, d.message));
         }
+        module.validate_record_slots()?;
         let spec_hash = blake3_hex(&Self::compute_lsri_bytes(module));
         let hash = Self::compute_normalized_ir_hash(module, &[]);
         let (witness, sites) = laser_verify::build_module_lsrw(module, &hash, &spec_hash);
@@ -563,6 +589,7 @@ impl SunfishCache {
         deps: &[(String, String)],
         k: bool,
     ) -> Result<(String, LeanInput, Option<WitnessDiagTable>), String> {
+        module.validate_record_slots()?;
         let (lsri_hash, _) =
             self.put_blob(CachePartition::Core, &Self::compute_lsri_bytes(module))?;
         let hash = Self::compute_normalized_ir_hash(module, deps);
@@ -587,7 +614,7 @@ impl SunfishCache {
         clauses: Option<WitnessDiagTable>,
     ) -> Result<bool, String> {
         laser_verify::apply_lean_mask_fail_closed(module, mask)?;
-        Self::check_replay(module, mask, policy, clauses)
+        Self::check_replay(module, mask, policy, clauses, None)
     }
 
     fn check_replay(
@@ -595,6 +622,7 @@ impl SunfishCache {
         mask: &LeanCheckMask,
         policy: BuildPolicy,
         clauses: Option<WitnessDiagTable>,
+        report: Option<&FailureReport<'_>>,
     ) -> Result<bool, String> {
         // @ref LLP 0034.004#native-k-modules — every provider promise must
         // hold in this replay, including private helpers on warm builds.
@@ -607,13 +635,24 @@ impl SunfishCache {
                 }
             }
         }
-        let errors = laser_verify::contracts::strict_certification_errors(module, mask);
+        use laser_verify::contracts::{CertificationFailure, strict_failures};
+        let errors = strict_failures(module, mask);
         if !errors.is_empty() && !policy.allow_residuals {
             let residuals = mask.total_sites.saturating_sub(mask.approved_sites);
+            let details = match report {
+                Some(format) => format(module, &errors),
+                None => errors.iter().map(|failure| {
+                    if let CertificationFailure::Cutpoint(id) = failure {
+                        if let Some(f) = module.functions.iter().find(|f| f.id.0 == *id) {
+                            return format!("{} (function {id}) failed Lean cutpoint check", f.name);
+                        }
+                    }
+                    failure.message()
+                }).collect::<Vec<_>>().join(", "),
+            };
             return Err(format!(
-                "Lean certify gate failed on `{}` ({residuals} residual site(s)): {}",
+                "Lean certify gate failed on `{}` ({residuals} residual site(s)): {details}",
                 module.name,
-                errors.join(", ")
             ));
         }
         Ok(errors.is_empty())
@@ -651,6 +690,7 @@ impl SunfishCache {
         header_inline: bool,
         symbol_prefix: &str,
         k: bool,
+        report: Option<&FailureReport<'_>>,
     ) -> Result<(BuildArtifact, laser_verify::LeanCheckMask), String> {
         let (lsri_hash, input, clauses) = self.prepare_replay(module, dep_lsri_hashes, k)?;
         let mask = if module.pointer_width.is_some() {
@@ -662,7 +702,7 @@ impl SunfishCache {
             mask
         };
         drop(input);
-        let certify_ok = Self::check_replay(module, &mask, policy, clauses)?;
+        let certify_ok = Self::check_replay(module, &mask, policy, clauses, report)?;
         self.replayed_object(
             Replayed {
                 module,
@@ -825,6 +865,7 @@ impl SunfishCache {
         policy: BuildPolicy,
         symbol_prefix: &str,
     ) -> Result<BuildArtifact, String> {
+        module.validate_record_slots()?;
         let lsri_bytes = Self::compute_lsri_bytes(module);
         let (lsri_hash, _) = self.put_blob(CachePartition::Core, &lsri_bytes)?;
         let pre_ir_hash = Self::compute_normalized_ir_hash(module, dep_lsri_hashes);

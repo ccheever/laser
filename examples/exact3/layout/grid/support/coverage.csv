@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/grid/src/simple_inline/support.rs,822,src,partial,2,shared.lsrk support/columns.lsrk support/boxes.lsrk support/leaf.lsrk,Placement and zero edges plus empty and measured sizing replayed. Intrinsic walks and guards still in Rust.
+layout/grid/tests/grid_solver/empty_baseline.rs,188,test,untouched,0,,Lead support group. Rust owns all behavior.

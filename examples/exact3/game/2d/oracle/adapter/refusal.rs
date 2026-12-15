@@ -1,10 +1,5 @@
-#[cfg(any(
-    exact_delivery_refusals,
-    exact_2d_delivery_refusals,
-    all(target_arch = "wasm32", not(debug_assertions))
-))]
-fn deliver(name: &str, args: Vec<Argument>) -> ! {
-    let id = match name {
+fn directory(name: &str) -> u32 {
+    match name {
         "picture_wait" => 0,
         "particle_rate" => 1,
         "particle" => 2,
@@ -44,7 +39,15 @@ fn deliver(name: &str, args: Vec<Argument>) -> ! {
         "layers" => 36,
         "layer" => 37,
         _ => unreachable!(),
-    };
+    }
+}
+#[cfg(any(
+    exact_delivery_refusals,
+    exact_2d_delivery_refusals,
+    all(target_arch = "wasm32", not(debug_assertions))
+))]
+fn deliver(name: &str, args: Vec<Argument>) -> ! {
+    let id = directory(name);
     let raw: Vec<_> = args
         .iter()
         .enumerate()
@@ -109,4 +112,36 @@ fn deliver(name: &str, args: Vec<Argument>) -> ! {
         })
         .collect();
     raise(code, values)
+}
+
+#[cfg(not(any(
+    exact_delivery_refusals,
+    exact_2d_delivery_refusals,
+    all(target_arch = "wasm32", not(debug_assertions))
+)))]
+fn sentence(name: &str, args: Vec<Argument>) -> ! {
+    let mut text = Vec::new();
+    let raw: Vec<_> = args
+        .into_iter()
+        .map(|a| match a {
+            Argument::Unsigned(n) => n,
+            Argument::Signed(n) => n as u64,
+            Argument::Float(n) => n.into(),
+            Argument::Text(s) => {
+                let at = text.len() as u64;
+                text.extend_from_slice(s.as_bytes());
+                (s.len() as u64) << 32 | at
+            }
+            _ => unreachable!(),
+        })
+        .collect();
+    let id = directory(name);
+    let n = crate::g2::g2_message(id, &raw, &text, &mut []).unwrap();
+    assert_ne!(n, u32::MAX);
+    let mut bytes = vec![0; n as usize];
+    assert_eq!(
+        crate::g2::g2_message(id, &raw, &text, &mut bytes).unwrap(),
+        n
+    );
+    panic!("{}", String::from_utf8(bytes).unwrap())
 }

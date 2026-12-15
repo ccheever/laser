@@ -379,6 +379,12 @@ impl<'a> CEmitter<'a> {
     }
 
     pub(crate) fn emit_c_unit(&mut self) {
+        // @ref LLP 0040.001.000#calls-with-an-explicit-shared-declaration
+        // Validate both sides before any ABI query or type spelling.
+        if let Err(e) = self.module.validate_record_slots() {
+            self.unbound = Some(e);
+            return;
+        }
         let pfx = self.opts.symbol_prefix.clone();
         let pfx_upper = pfx.to_uppercase();
         let guard = format!(

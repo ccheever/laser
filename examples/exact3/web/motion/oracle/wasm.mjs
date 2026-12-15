@@ -223,6 +223,21 @@ for(const type of ["photo","drag","pinch","rotate","turn"]) {
   call("m_gp_cancel_node",n)
   clock++
 }
+for (const clause of ["tap; pan; exclusive(0, 1)", "tap; pan; require-failure(0, 1)",
+    "tap; pan; require-failure(1, 0)","pan; tap; sequence(0, 1, gap=0.1)",
+    "pan; pan; exclusive(1,0)","pan; pan; simultaneous(0,1)"]) {
+  const n=23
+  call("m_remove",n)
+  obs(n,clock)
+  dsl(n,clause)
+  call("m_in_f64",n)
+  for(const [i,[id,ph,x]] of [[1,0,40],[1,1,55],[1,1,100],[1,2,100],[2,0,40],[2,2,40]].entries()){
+    pointer(id,ph,x,20,clock+i*.01,ph===0?1:0)
+    call("m_gp_next_deadline")
+  }
+  call("m_gp_cancel_node",n)
+  clock++
+}
 // Oversized transition text traps in the Rust ABI. Discard both instances.
 for(const path of process.argv.slice(2,4)){
   const fresh=await open(path)
