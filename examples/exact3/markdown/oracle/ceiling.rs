@@ -49,3 +49,71 @@ fn flat_edit() {
             == port::wire::edit(&s, port::Range::new(0, 1), "bold", "")
     );
 }
+
+// Compare a complete, unbreakable paragraph with inline markup at each end.
+// The far marker and selection force the renderer to look past 32-bit word
+// offsets even with a small returned value.
+#[test]
+fn matrix() {
+    for n in [1_000_000, 16_000_000, 80_000_000, 256_000_000] {
+        let mut s = String::from("**a** ");
+        s.push_str(&"x.".repeat(n / 2 - 5));
+        s.push_str(" *b*");
+        assert_eq!(s.len(), n);
+        let a = n as u32 - 3;
+        let sr = stock::Range::new(a, a + 1);
+        let kr = port::Range::new(a, a + 1);
+        assert!(stock::plain(&s) == port::plain(&s), "plain {n}");
+        assert!(
+            format!("{:?}", stock::style(&s, Some(sr)))
+                == format!("{:?}", port::style(&s, Some(kr))),
+            "style {n}"
+        );
+        assert!(
+            format!("{:?}", stock::selection(&s, sr)) == format!("{:?}", port::selection(&s, kr)),
+            "selection {n}"
+        );
+        assert!(
+            stock::wire::edit(&s, sr, "bold", "") == port::wire::edit(&s, kr, "bold", ""),
+            "wire edit {n}"
+        );
+        assert!(
+            format!("{:?}", stock::pieces(&s)) == format!("{:?}", port::pieces(&s)),
+            "pieces {n}"
+        );
+        assert!(
+            stock::wire::style(&s, None) == port::wire::style(&s, None),
+            "wire style {n}"
+        );
+        println!("matched six operations on {n} bytes");
+    }
+}
+
+#[test]
+fn slice_refusal() {
+    let bytes = vec![0u8; u32::MAX as usize + 1];
+    let s = std::str::from_utf8(&bytes).unwrap();
+    let r = port::Range::default();
+    // The exact upper bound is representable. The next byte is a refusal.
+    let admitted = &s[..u32::MAX as usize];
+    assert_eq!(
+        stock::reply_runs(admitted).is_none(),
+        port::reply_runs(admitted).is_none()
+    );
+    assert_eq!(port::style(s, None), port::Styled::default());
+    assert_eq!(port::selection(s, r), port::Selection::default());
+    assert_eq!(port::edit(s, r, port::Command::Bold), port::Edit::default());
+    assert!(port::plain(s).is_empty());
+    assert!(port::pieces(s).is_empty());
+    assert!(port::segments(s, 0).is_empty());
+    assert!(port::embed(s).is_none());
+    assert!(port::reply_runs(s).is_none());
+    assert!(!port::video(s));
+    assert!(port::wire::style(s, None).is_empty());
+    assert!(port::wire::selection(s, r).is_empty());
+    assert!(port::wire::edit(s, r, "bold", "").is_empty());
+    assert!(port::wire::command("link", s).is_none());
+    let mut dst = String::from("same");
+    port::wire::json_string(&mut dst, s);
+    assert_eq!(dst, "same");
+}

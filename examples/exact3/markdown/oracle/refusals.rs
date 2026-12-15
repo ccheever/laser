@@ -65,9 +65,7 @@ mod admission {
     include!("adapter/limits.rs");
     #[test]
     fn abi_boundaries() {
-        use std::panic::catch_unwind;
         let max = u32::MAX as usize;
-        assert_eq!(size(max), u32::MAX);
         for n in [max, max + 1, usize::MAX] {
             assert_eq!(segments("x", n), vec![Segment::Text("x")]);
             assert_eq!(segments_with_fences("x", n), vec![Segment::Text("x")]);
@@ -75,20 +73,21 @@ mod admission {
         for i in 0..4 {
             let mut lengths = [2049, 0, 0, 0];
             lengths[i] = max + 1;
-            assert!(catch_unwind(|| initial_words(10, lengths)).is_err());
+            assert_eq!(initial_words(10, lengths), None);
             lengths[i] = max;
-            assert_eq!(initial_words(3, lengths), 12288);
+            assert_eq!(initial_words(3, lengths), Some(12288));
         }
-        assert_eq!(initial_words(10, [max, 0, 0, 0]), 3);
-        assert_eq!(initial_words(10, [2048, 0, 0, 0]), 12288);
+        assert_eq!(initial_words(10, [max, 0, 0, 0]), Some(3));
+        assert_eq!(initial_words(10, [2048, 0, 0, 0]), Some(12288));
         for n in [
             8_388_543, 8_388_544, 8_506_923, 9_000_000, 11_184_767, 11_184_768, 12_000_000,
         ] {
-            assert_eq!(initial_words(3, [n, 0, 0, 0]), 12288);
+            assert_eq!(initial_words(3, [n, 0, 0, 0]), Some(12288));
         }
-        assert_eq!(grow(8192, 0), 16384);
-        assert_eq!(grow(8192, 1_100_000_000), 1_100_000_000);
-        assert_eq!(grow(u32::MAX / 2 + 1, 0), u32::MAX);
+        assert_eq!(grow(u32::MAX, 0), None);
+        assert_eq!(grow(8192, 0), Some(16384));
+        assert_eq!(grow(8192, 1_100_000_000), Some(1_100_000_000));
+        assert_eq!(grow(u32::MAX / 2 + 1, 0), Some(u32::MAX));
     }
     use super::*;
 }

@@ -3,16 +3,15 @@ mod k {
     include!(concat!(env!("D"), "/k/md.rs"));
 }
 use std::{borrow::Cow, collections::BTreeMap};
-fn dispatch(
-    op: u32,
-    s: &str,
-    r: Range,
-    arg: &str,
-    kinds: &str,
-    faces: &str,
-    mode: u32,
-) -> Vec<u32> {
-    let mut words = initial_words(op, [s.len(), arg.len(), kinds.len(), faces.len()]);
+enum Reply {
+    Small(Vec<u32>),
+    Large(String),
+    Refused,
+}
+fn dispatch(op: u32, s: &str, r: Range, arg: &str, kinds: &str, faces: &str, mode: u32) -> Reply {
+    let Some(mut words) = initial_words(op, [s.len(), arg.len(), kinds.len(), faces.len()]) else {
+        return Reply::Refused;
+    };
     loop {
         let mut w = vec![0; words as usize];
         let st = k::md_request(
@@ -35,9 +34,18 @@ fn dispatch(
                         std::fs::write(path, op.to_string()).unwrap();
                     }
                 });
-                return w;
+                return Reply::Small(w);
             }
-            1 => words = grow(words, w[0]),
+            1 => {
+                // A zero minimum after a fresh capacity refusal can mean
+                // that the requested word count itself exceeds u32.
+                let larger = grow(words, w[0]);
+                if w[0] == 0 || larger.is_none_or(|n| n > 400_000_000) {
+                    drop(w);
+                    return wide(op, r, mode, s, arg, kinds, faces);
+                }
+                words = larger.unwrap();
+            }
             _ => panic!("md request {op} status {st}"),
         }
     }
@@ -45,7 +53,12 @@ fn dispatch(
 fn word(w: &[u32], i: usize) -> usize {
     w[i] as usize
 }
-fn output(w: Vec<u32>) -> String {
+fn output(reply: Reply) -> String {
+    let w = match reply {
+        Reply::Small(w) => w,
+        Reply::Large(text) => return text,
+        Reply::Refused => return String::new(),
+    };
     let out = w[word(&w, 2)..word(&w, 0)]
         .iter()
         .map(|&c| u8::try_from(c).unwrap())
@@ -77,7 +90,7 @@ fn num(v: &mut String, n: impl std::fmt::Display) {
     v.push_str(&format!("{n}:"))
 }
 fn txt(v: &mut String, s: &str) {
-    num(v, size(s.len()));
+    num(v, s.len());
     v.push_str(s)
 }
 fn pair(v: &mut String, r: Range) {
@@ -203,6 +216,9 @@ impl Atoms {
     }
     fn load(k: &str, f: &str, mode: u32) -> Self {
         let result = output(dispatch(12, "", Range::default(), "", k, f, mode));
+        if result.is_empty() {
+            return Default::default();
+        }
         let mut d = Read(&result);
         let mut a = Self::default();
         while !d.eat(";") {
@@ -246,12 +262,12 @@ impl Atoms {
         Self::load(&k, &f, 3)
     }
     pub fn is_empty(&self) -> bool {
-        k::md_empty(size(self.kinds.len())).unwrap() == 1
+        u32::try_from(self.kinds.len()).is_ok_and(|n| k::md_empty(n).unwrap() == 1)
     }
     pub fn face(&self, s: &str) -> Option<&AtomFace> {
         let slot = configured(38, s, Range::default(), self)
             .parse::<usize>()
-            .unwrap();
+            .ok()?;
         self.faces.values().nth(slot.checked_sub(1)?)
     }
 }
@@ -261,6 +277,9 @@ pub fn style(s: &str, r: Option<Range>) -> Styled {
 pub fn style_with(s: &str, r: Option<Range>, a: &Atoms) -> Styled {
     use ParagraphKind as P;
     let result = configured(1 + r.is_some() as u32, s, r.unwrap_or_default(), a);
+    if result.is_empty() {
+        return Default::default();
+    }
     let mut d = Read(&result);
     let mut v = Styled::default();
     d.tag("{\"p\":[");
@@ -398,8 +417,7 @@ impl Provider {
     }
 }
 pub fn video(s: &str) -> bool {
-    size(s.len());
-    k::md_video(s.as_bytes()).unwrap() == 1
+    s.len() <= u32::MAX as usize && k::md_video(s.as_bytes()).unwrap() == 1
 }
 pub fn segments(s: &str, n: usize) -> Vec<Segment<'_>> {
     segs(s, n, 5)
@@ -470,6 +488,9 @@ pub fn pieces(s: &str) -> Vec<Piece> {
 }
 pub fn pieces_with(s: &str, a: &Atoms) -> Vec<Piece> {
     let result = configured(7, s, Range::default(), a);
+    if result.is_empty() {
+        return Default::default();
+    }
     let mut d = Read(&result);
     let mut v = vec![];
     while !d.eat(";") {
@@ -545,6 +566,9 @@ pub fn reply_runs(s: &str) -> Option<Vec<ReplyRun>> {
 }
 pub fn selection(s: &str, r: Range) -> Selection {
     let result = call(15, s, r, "");
+    if result.is_empty() {
+        return Default::default();
+    }
     let mut d = Read(&result);
     Selection {
         formats: d.text(),
@@ -584,6 +608,9 @@ fn command_tag(c: &Command) -> (u32, String) {
 pub fn edit(s: &str, r: Range, c: Command) -> Edit {
     let (op, arg) = command_tag(&c);
     let result = call(op + 20, s, r, &arg);
+    if result.is_empty() {
+        return Default::default();
+    }
     let mut d = Read(&result);
     let mut v = Edit::default();
     d.tag("{\"replacements\":[");
@@ -614,6 +641,9 @@ pub mod wire {
     pub fn command(n: &str, a: &str) -> Option<Command> {
         use Command::*;
         let s = call(17, n, Range::default(), a);
+        if s.is_empty() {
+            return None;
+        }
         let mut d = Read(&s);
         Some(match d.n() {
             1 => Bold,
@@ -649,12 +679,15 @@ pub mod wire {
         configured(8, s, r, a)
     }
     pub fn edit(s: &str, r: Range, n: &str, a: &str) -> String {
-        call(9, s, r, &format!("{}:{n}{a}", size(n.len())))
+        if initial_words(9, [s.len(), n.len(), a.len(), 0]).is_none() {
+            return String::new();
+        }
+        call(9, s, r, &format!("{}:{n}{a}", n.len()))
     }
     pub fn styled(v: &Styled) -> String {
         use ParagraphKind as P;
         let mut o = String::new();
-        num(&mut o, size(v.paragraphs.len()));
+        num(&mut o, v.paragraphs.len());
         for p in &v.paragraphs {
             pair(&mut o, p.range);
             let (k, l) = match &p.kind {
@@ -677,17 +710,17 @@ pub mod wire {
             num(&mut o, p.depth);
             num(&mut o, p.quote);
         }
-        num(&mut o, size(v.spans.len()));
+        num(&mut o, v.spans.len());
         for p in &v.spans {
             pair(&mut o, p.range);
             num(&mut o, p.style);
             txt(&mut o, &p.href)
         }
-        num(&mut o, size(v.hidden.len()));
+        num(&mut o, v.hidden.len());
         for p in &v.hidden {
             pair(&mut o, *p)
         }
-        num(&mut o, size(v.replaced.len()));
+        num(&mut o, v.replaced.len());
         for p in &v.replaced {
             pair(&mut o, p.range);
             let (k, s) = match &p.with {
@@ -714,7 +747,17 @@ struct Analysis {
 }
 #[cfg(test)]
 fn analyze_selection(s: &str, r: &std::ops::Range<usize>) -> Analysis {
-    let w = dispatch(16, s, Range::new(size(r.start), size(r.end)), "", "", "", 0);
+    let Reply::Small(w) = dispatch(
+        16,
+        s,
+        Range::new(r.start as u32, r.end as u32),
+        "",
+        "",
+        "",
+        0,
+    ) else {
+        unreachable!()
+    };
     let constructs = (0..word(&w, 7))
         .map(|i| {
             let p = word(&w, 6) + i * 8;
