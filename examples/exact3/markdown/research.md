@@ -1,0 +1,27 @@
+# Markdown port observations
+
+Measure the median elapsed loop time across three alternating pairs and retain
+per-process peak RSS. Video workload uses 256 passes over 4,096 validated
+strings with Unicode prefixes and nine suffixes. Both programs first check
+all results. K includes UTF-8 validation and a generated binding, Rust has
+a typed str. This is a boundary baseline on a shared machine. It cannot
+establish shipping parity. Repeat on whole calls after the reader lands.
+
+Video samples in execution order (milliseconds, maximum RSS bytes)
+
+    Rust 33.053417 2768896   K 52.248042 2801664
+    K    30.881417 2752512   Rust 21.346208 2752512
+    Rust 22.902167 2703360   K 30.849750 2801664
+
+K was slower. Both saw 466176 hits. Neither predicate allocates.
+The first slice passed all three arms and 4,096 differential inputs.
+Changing webm to webo failed all three arms. Lean approved 25/31 sites,
+leaving six runtime checks including test code. The scalar decoder is
+copied locally from examples/grapheme/kernel.lsrk.in.
+
+The workspace command failed before compilation with
+`can't checkout from 'https://github.com/expo/ibex3': you are in the offline mode (--offline)`.
+The dependency is outside markdown. The isolated manifest links the pinned
+sources, tests and document corpus, with the pinned workspace version and
+edition. Release Cargo passed 20 units, 68 integration tests and one
+doctest, with one ignored wall-clock test to run separately.
