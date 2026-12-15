@@ -6,7 +6,7 @@ Frozen types SHA-256 is `8a9160f1a510f9ceae8e9122d3e47420f81f94a370dc2a1fe5a4514
 
 ## Join and dependencies
 
-Each row names a writer, its prerequisite interfaces, and the calls it supplies. Read the table top to bottom for a total source order. Independent groups can work against the declarations and their own fixtures before earlier implementations arrive. Use `gs_` functions, `Gs` types, `GS_` constants and `test_gs_` entries. The prefix and method suffixes are fixed in the README. No nominal types cross native module boundaries. Join vendor modules as needed, types, group sources, then test entries in scratch. Export scalars or bounded slices at the host boundary. The lead alone extends the frozen file for new shared types.
+Each row names a writer, its prerequisite interfaces, and the calls it supplies. Read the table top to bottom for a total source order. Independent groups can work against the declarations and their own fixtures before earlier implementations arrive. Use `gs_` functions, `Gs` types, `GS_` constants and `test_gs_` entries. The prefix and method suffixes are fixed in the README. Use native imports as described below. For explicit targets join vendor modules as needed, types, group sources, then test entries in scratch. Export scalars or bounded slices at the host boundary. The lead alone extends the frozen file for new shared types.
 
 | Writer | Uses | Interface and state |
 |---|---|---|
@@ -20,6 +20,12 @@ Each row names a writer, its prerequisite interfaces, and the calls it supplies.
 | paged | base, game/data | `gs_paged_vec_*`, page cursors and GsPagedDifference. Expose retained roots by handle, canonical data by byte window. |
 
 The [launcher table](GROUPS.tsv) gives the file assignments from the Exact3 root. The lead is continuing base including the page pool. Every other writer can start against the declared interfaces. The lead runs each group's check from its directory, in table order. Place production K in top-level .lsrk files in your group and keep test sources and generated joins separate. An optional `JOIN.txt` lists the group's production files in order, one relative path per line, for nested files or nonalphabetical order. Keep owner entry modules separate from portable transitions. Never copy shared declarations. Flag required changes to the join in NOTES.md.
+
+## Native record imports
+
+Run `python3 oracle/records.py "$LANE_ROOT/scratch/store-fields"` from the crate directory. Put your native consumer next to the resulting fields.lsrk and add one line such as `from "fields.lsrk" import GsSpan` per referenced type. The script publishes the 16 fixed-width declarations from types.lsrk verbatim apart from the pub qualifier. Do this in scratch so production fragments remain usable for both targets.
+
+The driver compiles the native joined library and Rust adapter library this way, importing only referenced records. For GsProgress and the 23 nested records keep their private declarations with the functions. Keep record arguments and results local to a consumer. The compiler requires a standalone source for explicit targets including Wasm, so the driver also verifies the complete single-source form. The import experiment constructs and reads every field, and checks each refusal against the compiler.
 
 ## Ownership and publication
 

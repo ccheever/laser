@@ -14,6 +14,8 @@ import sys
 from pathlib import Path
 from base.harvest import prepare
 from owners import check_owner
+from records import stage, exercise
+from groups import manifest, group_checks, sources, combined, NATIVE
 from adapter.integrate import integrated
 
 lane = Path(os.environ['LANE_ROOT'])
@@ -76,7 +78,9 @@ def verify(src, target):
 
 
 def build(src):
-    out = run(laser, 'build', src, '--release', '--lean', '--emit-abi', work/'abi',
+    native = work/'native'
+    report['native_imports'] = stage(native, src)
+    out = run(laser, 'build', native/src.name, '--release', '--lean', '--emit-abi', work/'abi',
               '--static-lib', work/'libgs.a', '--json')
     assert json.loads(out)['ok']
     os.environ['STORE_BINDINGS'] = str(work/'abi/store.rs')
@@ -110,12 +114,20 @@ def check(bench):
         shutil.rmtree(work)
     work.mkdir()
     src = work / 'store.lsrk'
-    production = join(["vendor/data/text.lsrk", "vendor/data/digest.lsrk",
-                       "vendor/data/codec.lsrk", "vendor/data/refusal.lsrk", "types.lsrk",
-                       *sorted(Path("base").glob("*.lsrk")),
-                       "holds/refusal.lsrk", "store/allocator.lsrk", "save/staged.lsrk", "marks/words.lsrk",
-                       "save/column_codec.lsrk", "query/mask.lsrk", "query/dense.lsrk",
-                       "paged/directory.lsrk", "paged/cursor.lsrk"])
+    writers = manifest()
+    if not bench:
+        report['groups'] = writers
+        phase = 'imports'
+        report['imports'] = exercise(work, run)
+        phase = 'groups'
+        sources(writers)
+        failed = group_checks(writers, work, run)
+        phase = 'rung1'
+        report['joined'] = combined(writers, work, run, verify, digest)
+        print('Joined', report['joined'], flush=True)
+        if failed:
+            raise RuntimeError('Group check failures\n' + '\n'.join(failed))
+    production = join(p for p in sources(writers) if p.as_posix() not in NATIVE)
     src.write_text(production)
     if bench:
         phase = 'bench'
@@ -156,12 +168,6 @@ def check(bench):
         r2['rejected'].append(name)
     phase = 'rung1'
     report['rung1'] = dict(native64=verify(src, 'native64'), wasm32=verify(src, 'wasm32'))
-    joined = work/'joined.lsrk'
-    joined.write_text(production + '\n' + join(['base/page/slab.lsrk', 'holds/stack.lsrk']))
-    names = re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)', joined.read_text(), re.M)
-    assert len(names) == len(set(names)), 'duplicate K declaration'
-    report['joined'] = dict(declarations=len(names), source_sha256=digest(joined.read_text()),
-                            native64=verify(joined, 'native64'))
     build(src)
     print('Lean', report['rung1'], flush=True)
     phase = 'wasm32'
