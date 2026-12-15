@@ -66,7 +66,7 @@ solve_closure	requires non-empty config key	requires config key
 solve_closure	module.closure.unacknowledged-privilege	module.closure.privilege
 solve_closure	operation published-value stream view	operation published-value stream panel
 solve_closure	if dst[slice]==3:	if dst[slice]==2:
-export_declaration_json	newline: true, edit dst:	newline: false, edit dst:
+export_declaration_json	newline: not local_doc, edit dst:	newline: false, edit dst:
 export_declaration_json	androidManifestFragments	androidManifestFragment
 export_declaration_json	invalid $0: 	broken $0: X
 export_declaration_json	requiredConfigKeys	requiredConfigurationKeys
@@ -101,3 +101,20 @@ parse_read	window_ms	window_size
 parse_read	incorrect module indentation	bad indentation
 parse_read	duplicate export	duplicate symbol
 parse_read	first declared at 1:	first declared at 2:
+interface	module import cycle	module cycle
+interface	interface only	interface undefined
+interface	ambiguous type	ambiguous name
+interface	exports no type	exports no name
+interface	app.json: add	app.json: include
+source_files	select one web entry file	pick a web entry
+source_files	node_modules	modules_old
+source_files	invalid provider source	bad provider source
+source_files	b".gradle"	b".gradlex"
+child	expected a regular file	expected a file
+mac_framework_alias	invalid versioned framework alias	wrong framework alias
+mac_framework_alias	Versions/Current/	Versions/Latest/
+add_sources	needs a $1 implementation	needs a new $1 implementation
+add_sources	b"scan:"	b"read:"
+load	if ms_flag(s:, row: support, col: 1): return 0	if ms_flag(s:, row: support, col: 1) or support!=MS_NONE: return 0
+declaration	shapeOrigins	shapeSources
+declaration	\x22defaults\x22	\x22values\x22
