@@ -52,7 +52,7 @@ if '--bulk' in sys.argv:
   if size>131072:continue
   group.append((d,b,c,m))
   length+=size
-  if length>=1400000 or len(group)>=180:
+  if length>=4200000 or len(group)>=480:
    run(group)
    passed+=len(group)
    group=[]
