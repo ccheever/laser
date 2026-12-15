@@ -15,8 +15,20 @@ def providers(root):
         yield f,re.findall(r"^pub (?:record|fn) (\w+)",f.read_text(),re.M)
 
 
-def imports(root):
-    return "".join(f'from "{f.name}" import {", ".join(names)}\n' for f,names in providers(root))
+def imports(root,body,only=None):
+    # A consumer imports each type from its defining file, even when
+    # a sibling's signature also mentions that type.
+    names=set(re.findall(r"\b\w+\b",body))
+    lines=[]
+    for f,public in providers(root):
+        selected=public if only in (None,f.name) else [n for n in public if n in names]
+        if selected:
+            lines.append(f'from "{f.name}" import {", ".join(selected)}')
+    frozen=re.findall(r"^pub record (\w+)",(root.parent/"types.lsrk").read_text(),re.M)
+    direct=[n for n in frozen if n in names]
+    if direct:
+        lines.append(f'from "types.lsrk" import {", ".join(direct)}')
+    return "\n".join(lines)+"\n"
 
 
 def tests(root):
@@ -29,13 +41,12 @@ def run(dest,mode):
     for f,_ in providers(root):
         shutil.copyfile(f,dest/f.name)
         report["inputs"][f.name]=hashlib.sha256(f.read_bytes()).hexdigest()
-    if mode=="one":
-        name=sys.argv[2]+".lsrk"
-        provider=root/name
-        names=dict(providers(root))[provider]
-        body=f'from "{name}" import {", ".join(names)}\n'+(root/"tests"/name).read_text()
-    else:
-        body=imports(root)+tests(root)
+    frozen=root.parent/"types.lsrk"
+    shutil.copyfile(frozen,dest/frozen.name)
+    report["inputs"][frozen.name]=hashlib.sha256(frozen.read_bytes()).hexdigest()
+    name=sys.argv[2]+".lsrk" if mode=="one" else None
+    content=(root/"tests"/name).read_text() if name else tests(root)
+    body=imports(root,content,name)+content
     (dest/"consumer.lsrk").write_text(body)
     def laser(*args):
         p=subprocess.run([os.environ["LASER"],*args],cwd=dest,text=True,capture_output=True,env={**os.environ,"TMPDIR":str(dest)})

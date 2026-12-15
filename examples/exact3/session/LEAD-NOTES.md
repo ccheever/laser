@@ -377,3 +377,11 @@ Keep the row for every encountered use. Feed each key to ses_edit_calls
 in editing/calls.lsrk and use the ticket returned by ses_edit_get to
 address the winning span and arguments. Equal keys retain the last
 inserted use. Contract still owns the attribute objects.
+
+## editing
+
+Replace the empty closure in edit.rs with ses_calls_visit and the
+counting closure in edit_component.rs with ses_calls_count from
+shared/visit.lsrk. Pass the original SesCallSite arena from
+shared/calls.lsrk before removing duplicate keys. Visit each suffix
+once during Calls construction. Lookups never call this visitor.

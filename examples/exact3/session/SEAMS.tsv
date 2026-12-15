@@ -6,7 +6,7 @@ Compiled	object	session/src/edit.rs,session/src/edit_component.rs	1959	published
 Targets	storage	session/src/edit.rs,session/src/edit_component.rs	1959	published
 IdSlots	map	session/src/edit.rs,session/src/edit_component.rs	1959	published
 Calls	map	session/src/edit.rs,session/src/edit_component.rs	1959	published
-Calls.visit	callback	session/src/edit.rs,session/src/edit_component.rs	1959	open
+Calls.visit	callback	session/src/edit.rs,session/src/edit_component.rs	1959	published
 Refusal	payload	session/src/edit.rs,session/src/edit_component.rs	1959	open
 Edit	payload	session/src/edit.rs,session/src/edit_stage.rs	1575	open
 SelectedSite	payload	session/src/edit.rs	1442	open

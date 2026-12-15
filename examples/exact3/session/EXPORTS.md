@@ -107,3 +107,11 @@ use in traversal order. ses_call_key projects the key to three words
 with a zero-based file index. ses_call_attribute takes a one-based
 ticket and zero-based argument index and returns the span handle in
 the high word and the attribute index in the low word. Zero is absent.
+
+## Call visitors
+
+Import ses_calls_visit and ses_calls_count from `shared/visit.lsrk`
+and SesCallSite from `shared/calls.lsrk`. Pass the first appended index
+and the entire use arena. The production visitor ignores each entry.
+The counting visitor returns the number of visited uses in the suffix.
+The two named operations share a traversal.
