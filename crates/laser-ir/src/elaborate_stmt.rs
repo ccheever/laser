@@ -36,7 +36,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
             span,
         });
         if let Some(top) = self.scopes.last_mut() {
-            top.insert(name, id);
+            top.insert(name, Some(id));
         }
         id
     }
@@ -92,12 +92,14 @@ impl<'a, 'b> FnElab<'a, 'b> {
     }
 
     pub(crate) fn lookup(&self, name: &str) -> Option<LocalId> {
-        for scope in self.scopes.iter().rev() {
-            if let Some(&id) = scope.get(name) {
-                return Some(id);
-            }
-        }
-        None
+        self.binding(name).flatten()
+    }
+
+    pub(crate) fn binding(&self, name: &str) -> Option<Option<LocalId>> {
+        self.scopes
+            .iter()
+            .rev()
+            .find_map(|scope| scope.get(name).copied())
     }
 
     pub(crate) fn lower_block(&mut self, block: &Block) -> Vec<IrStmt> {
@@ -200,7 +202,18 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         }
                     }
                 }
-                let pexpr = self.lower_expr_to_pure(value, expected, out);
+                // @ref LLP 0043.000#first-failure — old K used a let to
+                // spell an effect. Reserve its name, never a value slot.
+                let pexpr =
+                    if self.elab.k_imports && !is_mut && ty.is_none() && Self::direct_call(value) {
+                        let Some(result) = self.call_result(value, out) else {
+                            self.scopes.last_mut().unwrap().insert(name.clone(), None);
+                            return;
+                        };
+                        result
+                    } else {
+                        self.lower_expr_to_pure(value, expected, out)
+                    };
                 let final_ty = expected.unwrap_or_else(|| pexpr.ty());
                 let checked = self.check_type(pexpr, final_ty);
                 let dst = self.alloc_local(

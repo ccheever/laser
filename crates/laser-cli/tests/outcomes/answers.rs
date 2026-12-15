@@ -128,3 +128,58 @@ fn read_before_mutation_then_observe_the_edit() {
             .contains("\"failed\":1")
     );
 }
+
+#[test]
+fn unit_has_no_value_even_in_dead_or_shadowed_reads() {
+    let t = Trial::new("unit");
+    let pre = "fn done() -> unit:\n  return\nfn read(x:bool) -> bool:\n  return x\npub fn test_answer() -> bool:\n";
+    for body in [
+        "  return done()",
+        "  if done(): return true\n  return false",
+        "  return true or done()",
+        "  return read(done())",
+        "  var x=done()\n  return true",
+        "  let x:bool=done()\n  return true",
+        "  let x=done()\n  return x",
+        "  let x=true\n  if false:\n    let x=done()\n    return x\n  return x",
+        "  let x=done()\n  while false:\n    invariant x\n    break\n  return true",
+    ] {
+        t.write("unit.lsrk", &format!("{pre}{body}\n"));
+        let log = t.run(LASER, &["check", "unit.lsrk"], false);
+        assert!(log.contains("unit call produces no value"), "{body} {log}");
+    }
+    let ok = format!("{pre}  let x=true\n  if true:\n    let x=done()\n  return x\n");
+    t.write("unit.lsrk", &ok);
+    t.run(LASER, &["test", "unit.lsrk", "--json"], true);
+    let beam = laser_syntax::compact::lower(&ok).unwrap();
+    let m = laser_ir::elaborate_k("unit", &beam, &[], None).0;
+    assert_eq!(
+        m.functions[2]
+            .locals
+            .iter()
+            .filter(|l| l.name == "x")
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn imported_return_type_is_rechecked_on_a_warm_build() {
+    let t = Trial::new("unit-import");
+    let src = "from \"provider.lsrk\" import done\n@export_abi\npub fn ok() -> bool:\n  let v=done()\n  return v\n";
+    for valid in [true, false, true] {
+        t.write(
+            "provider.lsrk",
+            if valid {
+                "pub fn done() -> bool:\n  return true\n"
+            } else {
+                "pub fn done() -> unit:\n  return\n"
+            },
+        );
+        let log = t.build(src, valid);
+        if !valid {
+            assert!(log.contains("unit call produces no value"), "{log}");
+            t.build(&src.replace("return v", "return true"), true);
+        }
+    }
+}

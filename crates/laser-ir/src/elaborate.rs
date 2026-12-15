@@ -985,7 +985,8 @@ fn needs_named_args(params: &[(String, ParamMode, Ty, bool)]) -> bool {
 pub(crate) struct FnElab<'a, 'b> {
     pub(crate) elab: &'a mut Elaborator<'b>,
     pub(crate) locals: Vec<LocalDecl>,
-    pub(crate) scopes: Vec<BTreeMap<String, LocalId>>,
+    // A compatibility unit binding shadows outer values without an IR local.
+    pub(crate) scopes: Vec<BTreeMap<String, Option<LocalId>>>,
     pub(crate) ret_ty: Ty,
     pub(crate) tmp_counter: u32,
     pub(crate) in_contract: bool,

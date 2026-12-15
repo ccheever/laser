@@ -263,6 +263,18 @@ impl<'a, 'b> FnElab<'a, 'b> {
         self.check_type(expr, ty)
     }
 
+    pub(crate) fn direct_call(expr: &Expr) -> bool {
+        matches!(expr, Expr::Call { callee, .. } if matches!(callee.as_ref(), Expr::Ident(..)))
+    }
+
+    // @ref LLP 0043.000#first-failure — consume the absence of a result
+    // here. Every nested operand still has to supply a real value.
+    pub(crate) fn call_result(&mut self, expr: &Expr, out: &mut Vec<IrStmt>) -> Option<PureExpr> {
+        debug_assert!(self.elab.k_imports && Self::direct_call(expr));
+        let value = self.lower_call_expr(expr, false, None, expr.span(), out);
+        (value.ty() != Ty::Scalar(ScalarTy::Unit)).then_some(value)
+    }
+
     /// Lower an arbitrary AST expression into ANF: effectful sub-operations emit statements into
     /// `out` and return a pure `PureExpr::Local(tmp)` referencing the result.
     pub(crate) fn lower_expr_to_pure(
@@ -272,6 +284,18 @@ impl<'a, 'b> FnElab<'a, 'b> {
         out: &mut Vec<IrStmt>,
     ) -> PureExpr {
         let value = self.lower_value(expr, expected, out);
+        if self.elab.k_imports && value.ty() == Ty::Scalar(ScalarTy::Unit) {
+            self.elab.err(
+                "LSR0105",
+                expr.span(),
+                "a unit call produces no value",
+                None,
+            );
+            return PureExpr::Hole {
+                expected: Ty::Hole,
+                span: expr.span(),
+            };
+        }
         // Index, length and budget lowering also goes through this path.
         // Do not let a size take a u32 slot via an implicit C conversion.
         if let Some(ty) = expected {
@@ -334,7 +358,19 @@ impl<'a, 'b> FnElab<'a, 'b> {
             Expr::Str(s, sp) => PureExpr::ByteStr(s.as_bytes().to_vec(), *sp),
             Expr::Paren(inner, _) => self.lower_expr_to_pure(inner, expected, out),
             Expr::Ident(name, sp) => {
-                if let Some(lid) = self.lookup(name) {
+                if let Some(binding) = self.binding(name) {
+                    let Some(lid) = binding else {
+                        self.elab.err(
+                            "LSR0105",
+                            *sp,
+                            format!("cannot read `{name}`: a unit call produces no value"),
+                            None,
+                        );
+                        return PureExpr::Hole {
+                            expected: Ty::Hole,
+                            span: *sp,
+                        };
+                    };
                     PureExpr::Local(lid, self.locals[lid.0 as usize].ty, *sp)
                 } else if let Some((def_mod, cty, cval, is_ext)) = self.elab.const_by_name.get(name).cloned() {
                     // Fold scalar `const` directly into a `TypedIR` immediate (`LLP 0015.000 §1`,

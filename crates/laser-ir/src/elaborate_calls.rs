@@ -753,6 +753,10 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 });
                 return match dst {
                     Some(d) => PureExpr::Local(d, sig_ret, span),
+                    None if self.elab.k_imports => PureExpr::Hole {
+                        expected: Ty::Scalar(ScalarTy::Unit),
+                        span,
+                    },
                     None => PureExpr::Bool(true, span),
                 };
             }
@@ -1108,6 +1112,10 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 });
                 return match dst {
                     Some(d) => PureExpr::Local(d, imp.ret_ty, span),
+                    None if self.elab.k_imports => PureExpr::Hole {
+                        expected: Ty::Scalar(ScalarTy::Unit),
+                        span,
+                    },
                     None => PureExpr::Bool(true, span),
                 };
             }
@@ -1176,6 +1184,10 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 });
                 return match dst {
                     Some(d) => PureExpr::Local(d, spec.ret, span),
+                    None if self.elab.k_imports => PureExpr::Hole {
+                        expected: Ty::Scalar(ScalarTy::Unit),
+                        span,
+                    },
                     None => PureExpr::Bool(true, span),
                 };
             }
