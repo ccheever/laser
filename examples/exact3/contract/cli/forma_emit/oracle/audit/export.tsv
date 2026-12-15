@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+export.lsrk	12	1	s[at]==47	true	refused	13	if s[at]==47:
+export.lsrk	23	1	not	(removed)	refused	17	if not found:
+export.lsrk	33	1	==	!=	refused	17	if s.len==0: return -2
+export.lsrk	36	1	<=	<	refused	14	if not ((c>=48 and c<=57) or (c>=65 and c<=70) or (c>=97 and c<=102)): return -2
+export.lsrk	44	1	>	>=	refused	11	if bytes>left or left>0x7fffffffffffffff: return -1

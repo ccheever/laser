@@ -1,0 +1,6 @@
+// Numeric arena loans can be indexed directly. A slice view is rejected.
+fn web_pages_repro_loan() -> u32:
+	var buf: Arena[u32]=arena_new(0)
+	if not buf.push(1): return 0
+	let parts=buf.as_mut_slice()
+	return parts[0]

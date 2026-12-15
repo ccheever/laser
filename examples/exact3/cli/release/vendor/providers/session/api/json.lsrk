@@ -1,0 +1,146 @@
+// Cursor positions refer to the validated input. The end sentinel also
+// represents a missing optional field. Each walk skips nested values.
+const SA_FAIL: u32=4294967295
+
+fn sa_end(s: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	if pos>=s.len: return s.len
+	var depth: u32=0
+	var text=false
+	var escaped=false
+	for i in pos..<s.len:
+		let c=s[i]
+		if text:
+			if escaped:
+				escaped=false
+			else:
+				if c==92: escaped=true
+				if c==34:
+					text=false
+					if depth==0: return i+1
+			continue
+		if c==34: text=true
+		if c==123 or c==91: depth+=1
+		if c==125 or c==93:
+			if depth==0: return i
+			depth-=1
+			if depth==0: return i+1
+		if depth==0 and (c<=32 or c==44 or c==58): return i
+	return s.len
+
+fn sa_matches(s: Slice[u8], pos: u32, word: Slice[u8], prefix: bool) -> bool:
+	facets no_gc, fuel
+	if pos>=s.len or s[pos]!=34: return false
+	var p=pos+1
+	for j in 0..<word.len:
+		if p>=s.len: return false
+		if s[p]==92:
+			let unit_value=base_unit(s:, at: p)
+			if as_u32(unit_value)!=as_u32(word[j])+1: return false
+			p=as_u32(unit_value>>32)
+		else:
+			if s[p]!=word[j] or s[p]==34: return false
+			p+=1
+	return p<s.len and (prefix or s[p]==34)
+
+fn sa_is(s: Slice[u8], pos: u32, word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return sa_matches(s:, pos:, word:, prefix: false)
+
+fn sa_some(s: Slice[u8], p: u32) -> bool:
+	return p<s.len and s[p]!=110
+
+fn sa_skip(s: Slice[u8], p: u32) -> u32:
+	if p>=s.len: return s.len
+	return base_space(s:, start: p+1)
+
+fn sa_first(s: Slice[u8], p: u32) -> u32:
+	if p>=s.len or (s[p]!=91 and s[p]!=123): return s.len
+	let x=sa_skip(s:, p:)
+	if x>=s.len or s[x]==93 or s[x]==125: return s.len
+	return x
+
+fn sa_next_item(s: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	let x=base_space(s:, start: sa_end(s:, pos: p))
+	if x>=s.len or s[x]!=44: return s.len
+	return sa_skip(s:, p: x)
+
+fn sa_value(s: Slice[u8], key: u32) -> u32:
+	facets no_gc, fuel
+	if key>=s.len: return s.len
+	let colon=base_space(s:, start: sa_end(s:, pos: key))
+	if colon>=s.len or s[colon]!=58: return s.len
+	return sa_skip(s:, p: colon)
+
+fn sa_field(s: Slice[u8], obj: u32, name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var key=sa_first(s:, p: obj)
+	var found=s.len
+	while key<s.len:
+		let v=sa_value(s:, key:)
+		if sa_is(s:, pos: key, word: name):
+			if found!=s.len: return SA_FAIL
+			found=v
+		key=sa_next_item(s:, p: v)
+	return found
+
+fn sa_put(edit dst: Slice[u8], at: u32, text: Slice[u8]) -> u32:
+	if at>dst.len or text.len>dst.len-at: return SA_FAIL
+	for i in 0..<text.len:
+		dst[at+i]=text[i]
+	return at+text.len
+
+fn sa_byte(edit dst: Slice[u8], at: u32, c: u8) -> u32:
+	if at>=dst.len: return SA_FAIL
+	dst[at]=c
+	return at+1
+
+fn sa_raw(s: Slice[u8], p: u32, edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	if p>=s.len: return SA_FAIL
+	let end=sa_end(s:, pos: p)
+	return sa_put(edit dst:, at:, text: s.tail(p).take(end-p))
+
+fn sa_text(s: Slice[u8], p: u32, edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	if at>dst.len: return SA_FAIL
+	if not sa_some(s:, p:): return sa_put(edit dst:, at:, text: b"absent")
+	if s[p]!=34: return sa_raw(s:, p:, edit dst:, at:)
+	var i=p+1
+	var n=at
+	while i<s.len:
+		if s[i]==34: return n
+		let next=base_unit(s:, at: i)
+		if next==0: return SA_FAIL
+		let x=as_u32(next)-1
+		if x<128:
+			n=sa_byte(edit dst:, at: n, c: as_u8(x))
+		else:
+			let j=base_escape(edit dst:, at: n, x:)
+			if j<0: return SA_FAIL
+			n=as_u32(j)
+		if n==SA_FAIL: return n
+		i=as_u32(next>>32)
+	return SA_FAIL
+
+// Record templates use {field} for decoded text and [field] for JSON.
+fn sa_line(s: Slice[u8], obj: u32, fmt: Slice[u8], edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	var n=at
+	var i: u32=0
+	while i<fmt.len:
+		let c=fmt[i]
+		i+=1
+		if c!=123 and c!=91:
+			n=sa_byte(edit dst:, at: n, c:)
+		else:
+			let start=i
+			while i<fmt.len and fmt[i]!=125 and fmt[i]!=93:
+				i+=1
+			if i==fmt.len: return SA_FAIL
+			let p=sa_field(s:, obj:, name: fmt.tail(start).take(i-start))
+			if c==123: n=sa_text(s:, p:, edit dst:, at: n)
+			else: n=sa_raw(s:, p:, edit dst:, at: n)
+			i+=1
+	return n

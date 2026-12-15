@@ -178,6 +178,22 @@ fn bi_ws(s: Slice[u8],start: u32) -> u32:
     p+=1
   return p
 
+// Serde checks the shape of escapes while skipping a value. Only a
+// decoded string requires paired surrogates. bi_unquote does that check.
+fn bi_skip_string(s: Slice[u8],start: u32) -> u32:
+  facets no_gc, fuel
+  var p=start+1
+  while p<s.len:
+    if s.len-p>=6 and s[p]==92 and s[p+1]==117:
+      if bi_quad(s:,at: p+2)>65535: return BI_BAD
+      p+=6
+    else:
+      let x=bi_unit(s:,at: p)
+      if x==0: return BI_BAD
+      p=as_u32(x>>32)
+      if as_u32(x)==0: return p
+  return BI_BAD
+
 fn bi_end(s: Slice[u8],start: u32) -> u32:
   facets no_gc, fuel
   var p=start
@@ -185,12 +201,8 @@ fn bi_end(s: Slice[u8],start: u32) -> u32:
   while p<s.len:
     let c=s[p]
     if c==34:
-      p+=1
-      while p<s.len:
-        let x=bi_unit(s:,at: p)
-        if x==0: return BI_BAD
-        p=as_u32(x>>32)
-        if as_u32(x)==0: break
+      p=bi_skip_string(s:,start: p)
+      if p==BI_BAD: return BI_BAD
       if depth==0: return p
       continue
     if c==123 or c==91:
@@ -275,6 +287,10 @@ fn bi_literal(s,word: Slice[u8],at: u32) -> u64:
 fn bi_scan(s: Slice[u8]) -> u64:
   facets no_gc, fuel
   var stack: FixedArray[u8,127]=fixed_new()
+  return bi_scan_stack(s:,edit stack: stack.as_mut_slice())
+
+fn bi_scan_stack(s: Slice[u8],edit stack: Slice[u8]) -> u64:
+  facets no_gc, fuel
   var depth: u32=0
   var p=bi_ws(s:,start: 0)
   var done=false
@@ -311,7 +327,7 @@ fn bi_scan(s: Slice[u8]) -> u64:
       if p==s.len: return bi_fail(code: 1,p:)
     let c=s[p]
     if c==123 or c==91:
-      if depth>=127: return bi_fail(code: 13,p: p+1)
+      if depth>=stack.len: return bi_fail(code: 13,p: p+1)
       stack[depth]=c+2
       depth+=1
       p=bi_ws(s:,start: p+1)
@@ -322,9 +338,8 @@ fn bi_scan(s: Slice[u8]) -> u64:
       continue
     done=true
     if c==34:
-      let val=bi_string(s:,start: p,write: false,edit dst: empty.as_mut_slice(),at: 0)
-      if val.status!=0: return bi_fail(code: 6,p: s.len)
-      p=val.end
+      p=bi_skip_string(s:,start: p)
+      if p==BI_BAD: return bi_fail(code: 6,p: s.len)
     else if c==45 or bi_digit(c):
       let end=bi_number_end(s:,at: p)
       if end==BI_BAD: return bi_fail(code: 14,p: p+1)
@@ -403,40 +418,54 @@ fn bi_array(s: Slice[u8],start: u32,edit dst: Slice[u8]) -> u64:
 @export_abi
 pub fn bi_unpack(s: Slice[u8],edit spans: Slice[u32],edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
-  if spans.len<8 or base_validate(s)!=as_u64(s.len) or bi_scan(s)!=0: return BI_BAD
+  if spans.len<8 or base_validate(s)!=as_u64(s.len): return BI_BAD
+  if dst.len>=127:
+    if bi_scan_stack(s:,edit stack: dst)!=0: return BI_BAD
+  else if bi_scan(s)!=0: return BI_BAD
   for j in 0..<8:
     spans[j]=0
   var p=bi_ws(s:,start: 0)
-  if p>=s.len or s[p]!=123: return BI_BAD
+  if p>=s.len or (s[p]!=123 and s[p]!=91): return BI_BAD
+  let positional=s[p]==91
+  var field: u32=0
   p=bi_ws(s:,start: p+1)
   var pos: u32=0
   var seen: u32=0
   var mask: u32=0
   var key: FixedArray[u8,16]=fixed_new()
   while p<s.len:
-    if s[p]==125 and bi_ws(s:,start: p+1)==s.len: return mask
-    if s[p]!=34: return BI_BAD
-    let n=bi_unquote(s:,start: p,edit dst: key.as_mut_slice())
     var bit: u32=0
     var slot: u32=0
-    if n<=16:
-      let name=key.as_slice().take(n)
-      if bi_equal(a: name,b: b"title"): bit=4
-      if bi_equal(a: name,b: b"text"):
-        bit=8
-        slot=2
-      if bi_equal(a: name,b: b"url"):
-        bit=1
-        slot=4
-      if bi_equal(a: name,b: b"png_bytes"):
-        bit=2
-        slot=6
-    if (seen&bit)!=0: return BI_BAD
-    seen=seen|bit
-    p=bi_ws(s:,start: bi_end(s:,start: p))
-    if p>=s.len or s[p]!=58: return BI_BAD
-    p=bi_ws(s:,start: p+1)
-    if p>=s.len: return BI_BAD
+    if positional:
+      if s[p]==93:
+        if field==4: return mask
+        return BI_BAD
+      if field>=4: return BI_BAD
+      slot=field*2
+      bit=1<<((field+2)%4)
+      field+=1
+    else:
+      if s[p]==125 and bi_ws(s:,start: p+1)==s.len: return mask
+      if s[p]!=34: return BI_BAD
+      let n=bi_unquote(s:,start: p,edit dst: key.as_mut_slice())
+      if n<=16:
+        let name=key.as_slice().take(n)
+        if bi_equal(a: name,b: b"title"): bit=4
+        if bi_equal(a: name,b: b"text"):
+          bit=8
+          slot=2
+        if bi_equal(a: name,b: b"url"):
+          bit=1
+          slot=4
+        if bi_equal(a: name,b: b"png_bytes"):
+          bit=2
+          slot=6
+      if (seen&bit)!=0: return BI_BAD
+      seen=seen|bit
+      p=bi_ws(s:,start: bi_end(s:,start: p))
+      if p>=s.len or s[p]!=58: return BI_BAD
+      p=bi_ws(s:,start: p+1)
+      if p>=s.len: return BI_BAD
     if bit==0:
       p=bi_end(s:,start: p)
     else if s.len-p>=4 and s.eq_at(p,b"null"):
@@ -459,7 +488,7 @@ pub fn bi_unpack(s: Slice[u8],edit spans: Slice[u32],edit dst: Slice[u8]) -> u32
     if p>=s.len: return BI_BAD
     if s[p]==44:
       p=bi_ws(s:,start: p+1)
-      if p>=s.len or s[p]!=34: return BI_BAD
-    else if s[p]!=125:
+      if p>=s.len or (not positional and s[p]!=34): return BI_BAD
+    else if s[p]!=125 and s[p]!=93:
       return BI_BAD
   return BI_BAD

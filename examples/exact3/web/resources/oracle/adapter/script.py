@@ -1,8 +1,11 @@
 """Replace the script assembly sites with calls to the generated bindings."""
 def install(body,patch):
     body=patch(body,'    if crate::routes::enabled(plan) || census.development','    let extended = sources::extended(plan);','''
-    match web_resource_script_path(crate::routes::enabled(plan) as u8,census.development as u8,
-        plan.router.is_some() as u8,transactional(plan) as u8,(!plan.mutations.is_empty()) as u8).unwrap() {
+    let routes=crate::routes::enabled(plan);
+    let path=|tx| web_resource_script_path(routes as u8,census.development as u8,
+        plan.router.is_some() as u8,tx,(!plan.mutations.is_empty()) as u8).unwrap();
+    let first=path(0);
+    match if first==1 || first==2 { first } else { path(transactional(plan) as u8) } {
         1=>return crate::routes::script(plan,page,census),
         2=>return crate::mutation::script(plan,page,census,census.development,None),
         3=>return Err("resource routes or mutations".into()),
@@ -56,4 +59,21 @@ def install(body,patch):
             maximum.as_bytes(),init.as_bytes(),helpers.as_bytes(),rows.as_bytes(),view_body.as_bytes(),
             view_fns.as_bytes(),js.as_bytes(),activation.as_bytes(),runtime.as_bytes(),dst).unwrap())?;
 ''')
+    body=body.replace('    let runtime = crate::number_rows::wire(plan, runtime, false)?;', """
+    let parsed=crate::expr::Helper::Parsed.needed(plan) as u8;
+    let populated=(!plan.resources.is_empty()) as u8;
+    let runtime=draft(runtime.len()+512,|dst|
+        web_resource_numbers(parsed,populated,runtime.as_bytes(),dst).unwrap()).map_err(|why|{
+        if why=="resource ABI -4" {
+            draft(160,|dst|web_resource_number_error(dst).unwrap()).unwrap()
+        } else { why }
+    })?;
+""")
+    body=body.replace('    page.activation = crate::expr::script(plan, js, false, false, census)?;', """
+    let head=crate::head::helper(plan,census);
+    let helpers=plan.facts.expr_helpers.get().definitions(plan.facts.development,false)?;
+    let encoder=crate::routes::encoder(plan,false);
+    page.activation=draft(js.len()+head.len()+helpers.len()+encoder.len(), |dst|
+        web_resource_finish(js.as_bytes(),head.as_bytes(),helpers.as_bytes(),encoder.as_bytes(),dst).unwrap())?;
+""")
     return body

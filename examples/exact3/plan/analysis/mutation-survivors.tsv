@@ -1,6 +1,7 @@
 file	line	was	became	reason
 common.lsrk	22	>	>=	At the end of the loan the next condition already refuses a four-byte write.
-decode.lsrk	121	p==PA_FULL	false	The retry sentinel minus start is at least 4294967295 minus 16 MiB. pa_copy refuses that count for every adapter loan (at most 2 GiB) and every replay buffer.
+decode.lsrk	165	false	true	The sampled flag is published. With no record present root is zero and the host field exclusion requires a nonzero object.
+delivery.lsrk	111	p==PA_FULL	false	At the closing bracket p can be PA_FULL only if the initial length word did not fit. Retrying that same four-byte write cannot change any byte and the function still returns p.
 device.lsrk	81	false	true	pa_device discards the boolean returned by pa_grant. Its diagnostic and state writes are unchanged.
 format.lsrk	2	>	>=	An empty suffix cannot hold even one decimal digit. base_digits returns a negative count and the caller returns PA_FULL.
 format.lsrk	4	<	<=	base_digits returns a positive digit count or a negative failure. A zero count cannot occur.
@@ -10,10 +11,14 @@ format.lsrk	10	<	<=	base_display emits at least one byte on success and a negati
 format.lsrk	10	0	1	base_display emits at least one byte on success and a negative result on failure. The comparisons differ only at zero.
 media.lsrk	165	<	<=	pa_find on the 24 viewport names returns 0 through 23 or PA_FULL. Index 24 cannot occur.
 page.lsrk	10	32	31	The plan scalar result is a length up to 14, a boolean tag 16 or 17, a number starting at 32 or PLAN_NONE. No result has tag 31.
-row_deps.lsrk	11	<	<=	The sampled comparison is id<x. With equal tags, an equal id has already returned in the duplicate check on line 10.
-row_deps.lsrk	116	s.read_u32_le(r+24)!=0	true	A zero-length key scans no instructions. The preceding subject scan has already established capacity. A second scratch reset and mask write preserve the answer.
+reader.lsrk	179	>	>=	At equality the remaining capacity is zero and the second check refuses the eleven-word node.
+row_deps.lsrk	27	<	<=	Equal children have the same encoded key. Choosing either still maintains heap order and produces the same sorted sequence.
+row_deps.lsrk	45	write!=i	true	When write equals i the extra copy writes each input byte to its own address.
+row_deps.lsrk	144	s.read_u32_le(r+24)!=0	true	A zero-length key scans no instructions. The preceding subject scan has already established capacity. A second scratch reset and mask write preserve the answer.
 rows.lsrk	7	<	<=	At end the bounded reader returns sticky failure and pa_step returns zero. The loop exits before changing items.
 scans.lsrk	28	<	<=	At end pa_step sees an empty suffix and returns zero. The extra iteration immediately returns the same false result.
 space.lsrk	20	<	<=	At the end pa_space returns the input cursor. The progress check breaks before changing p.
 surface_record.lsrk	33	top>64	false	top starts at zero and grows by two. Both push sites return at 64 before incrementing, so top cannot exceed 64.
 tools.lsrk	7	>	>=	base_quote requires at least two quote bytes. An empty suffix already gives a negative result and PA_FULL.
+delivery.lsrk	71	r.error!=0 or	removed	Audit B3. Strict base_accept already rejects the malformed JSON strings that can set this error. A nonstring has no development bytes. Length and byte checks remain.
+row_deps.lsrk	52	depth>=63	depth>63	Audit M06. At depth 63 the all-ones mask is shifted left by zero, giving the same all-ones result.

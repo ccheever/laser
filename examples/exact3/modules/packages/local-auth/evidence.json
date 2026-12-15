@@ -1,17 +1,21 @@
 {
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "environment_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "base": {
+    "snapshot": "006",
+    "verified": 34
+  },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "commands": [
     "clang -dumpversion",
     "rustc --print sysroot",
     "clang -dumpversion",
-    "git rev-parse --verify 378c10b8^{commit}",
-    "rustc --version",
     "laser build $WORK/package.lsrk --release --lean --emit-abi abi --static-lib libpkg.a",
+    "rustc --version",
     "cargo run --quiet --offline --locked -p exact-pkg-local-auth --example harvest",
+    "cargo build --offline --locked --profile host-dev -p exact-pkg-local-auth --example compare --message-format=json-render-diagnostics",
+    "$WORK/compare",
     "laser test $WORK/replay.lsrk --lean",
     "laser build $WORK/replay.lsrk --target=wasm32 --release --lean -o replay.wasm",
     "node ./oracle/wasm.cjs",
@@ -49,23 +53,55 @@
     "node ./oracle/wasm.cjs seed.wasm",
     "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
     "node ./oracle/wasm.cjs seed.wasm",
-    "kmutate lib.lsrk --root . --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh replay --seed 1 --max 40 --timeout 45 --out $WORK/lib.tsv",
-    "kmutate native.lsrk --root . --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh replay --seed 1 --max 40 --timeout 45 --out $WORK/native.tsv",
-    "kmutate schema.lsrk --root . --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh replay --seed 1 --max 40 --timeout 45 --out $WORK/schema.tsv",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
     "cargo run --quiet --offline --locked -p exact-pkg-local-auth --example harvest",
     "cargo test --offline --locked -p exact-pkg-local-auth",
-    "cargo test --offline --locked -p exact-module-registry"
+    "cargo test --offline --locked -p exact-module-registry",
+    "cargo test --offline --locked --lib -p exact-pkg-local-auth --no-run --message-format=json-render-diagnostics",
+    "$WORK/skip-test --test-threads=1",
+    "SKIP_ENTRY=la_capable $WORK/skip-test --test-threads=1",
+    "SKIP_ENTRY=la_service $WORK/skip-test --test-threads=1",
+    "SKIP_ENTRY=la_reduce $WORK/skip-test --test-threads=1",
+    "SKIP_ENTRY=la_protects $WORK/skip-test --test-threads=1",
+    "SKIP_ENTRY=la_increment $WORK/skip-test --test-threads=1",
+    "SKIP_ENTRY=la_edge $WORK/skip-test --test-threads=1",
+    "SKIP_ENTRY=la_native $WORK/skip-test --test-threads=1",
+    "SKIP_ENTRY=la_error $WORK/skip-test --test-threads=1",
+    "SKIP_ENTRY=la_scenario $WORK/skip-test --test-threads=1",
+    "SKIP_ENTRY=la_admit $WORK/skip-test --test-threads=1",
+    "SKIP_ENTRY=la_delivered $WORK/skip-test --test-threads=1",
+    "SKIP_ENTRY=la_biometry $WORK/skip-test --test-threads=1",
+    "SKIP_ENTRY=la_schema $WORK/skip-test --test-threads=1",
+    "SKIP_ENTRY=la_text $WORK/skip-test --test-threads=1",
+    "SKIP_ENTRY=la_reply $WORK/skip-test --test-threads=1",
+    "cd $WORK/mutation-inputs && kmutate lib.lsrk --root . --run ./check.sh replay --seed 1 --max 40 --timeout 120 --out $WORK/lib.tsv",
+    "cd $WORK/mutation-inputs && kmutate native.lsrk --root . --run ./check.sh replay --seed 1 --max 40 --timeout 120 --out $WORK/native.tsv",
+    "cd $WORK/mutation-inputs && kmutate schema.lsrk --root . --run ./check.sh replay --seed 1 --max 40 --timeout 120 --out $WORK/schema.tsv"
   ],
-  "binary_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
-  "kernel_sha256": "3212d3b64221620ca649cca650e3c5ff7c96e4dc340b41970ea9ad674e2a01c3",
+  "binary_sha256": "883ad10007dbf06a2205c3e944dd2106abc980d97acee9a5217df9f855ca2cca",
+  "kernel_sha256": "66772cca546024ac40e5db8943116bce6bee4b5ff18a8996a2b6608ca833ad22",
   "rung1": {
-    "approved": 125,
-    "residual": 78
+    "approved": 154,
+    "residual": 89
   },
   "rung2": {
-    "vectors": 68,
-    "parity": "78/78 passed (Native -O3 == ASan/UBSan == Pilot)",
-    "wasm": 78,
+    "generated": {
+      "unicode": 1112064,
+      "reason": 1000000,
+      "biometry": 1000000,
+      "reply": 1000000,
+      "reducer": 1000000
+    },
+    "vectors": 71,
+    "parity": "84/84 passed (Native -O3 == ASan/UBSan == Pilot)",
+    "wasm": 84,
     "refused": [
       "strength==2 => strength==1",
       "not foreground => foreground",
@@ -74,7 +110,7 @@
       "return 12 => return 11",
       "phase==14: return 8 => phase==14: return 0",
       "outcome!=0: return 6 => outcome!=0: return 7",
-      "return n+1 => return n+2",
+      "return n+%1 => return n+%2",
       "name.len==15 => name.len==14",
       "bio.len==13 => bio.len==14",
       "if queued: return 10 => if queued: return 11",
@@ -83,7 +119,29 @@
       "if outcome==0: count => if outcome!=0: count",
       "count[0]=0 => count[0]=1",
       "b\"BiometryLockedOut\" => b\"Changed\"",
-      "if n<0: return 0 => if n<0: return 1"
+      "if n<0: return 0 => if n<0: return 1",
+      "if active: req[1]=1 => if active: req[1]=0",
+      "if failed: return 30 => if failed: return 0",
+      "strength>2 => strength>=2",
+      "if phase==3: return 14 => if true: return 14"
+    ],
+    "adapted_vectors": 71,
+    "skip_refused": [
+      "la_capable",
+      "la_service",
+      "la_reduce",
+      "la_protects",
+      "la_increment",
+      "la_edge",
+      "la_native",
+      "la_error",
+      "la_scenario",
+      "la_admit",
+      "la_delivered",
+      "la_biometry",
+      "la_schema",
+      "la_text",
+      "la_reply"
     ],
     "kmutate": {
       "lib.lsrk": {
@@ -101,8 +159,7 @@
         "refused": 40,
         "equivalent": 0
       }
-    },
-    "adapted_vectors": 68
+    }
   },
   "rung3": {
     "exact-pkg-local-auth": {

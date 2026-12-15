@@ -1,0 +1,54 @@
+// Each directory completion carries (kind, framed absolute path) rows.
+// Directory order has no effect on the sorted marker set. The pending
+// stack is separate from the source byte loan, so it never copies files.
+fn at_world_walk_item(s: Slice[u8], root: bool, edit d: Slice[u8], edit n: u32) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<s.len:
+		var dir=true
+		if not root:
+			dir=s[i]!=0
+			i+=1
+		let end=at_world_end(s:,p: i)
+		if end==0: return false
+		let path=s.take(end).tail(i+4)
+		i=end
+		if not dir:
+			if path.len<4 or not path.eq_at(path.len-3,b".rs") or path[path.len-4]==47: continue
+		if dir: at_world_byte(edit d:,edit n:,v: 12)
+		else: at_world_byte(edit d:,edit n:,v: 8)
+		if root:
+			let pos=n
+			n+=4
+			at_world_path(base: path,path: b"src",edit d:,edit n:)
+			var cursor=pos
+			at_world_word(edit d:,edit n: cursor,v: n-pos-4)
+		else: at_world_frame(edit d:,edit n:,s: path)
+	return true
+
+@export_abi
+pub fn at_world_walk(edit j: Slice[u64], c: Slice[u64], pending, entries: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if not at_world_identity(j:,c:): return -4294967296
+	if j[5]!=0:
+		j[3]=0
+		j[11]=0
+		j[4]=2
+		return 0
+	var n: u32=0
+	if j[3]!=8 and c[5]==0:
+		if not at_world_walk_item(s: entries,root: j[2]==0,edit d:,edit n:): return -4294967296
+	at_world_put(edit d:,edit n:,s: pending)
+	if n>d.len: return -as_i64(n)
+	if n==0:
+		j[3]=0
+		j[11]=0
+		j[8]=1
+		return 0
+	let end=at_world_end(s: d.take(n),p: 1)
+	if end==0: return -4294967296
+	let op=as_u64(d[0])
+	at_world_request(edit j:,op:,handle: 0,flags: 0)
+	j[14]=5
+	j[15]=as_u64(end-5)
+	return as_i64(n)

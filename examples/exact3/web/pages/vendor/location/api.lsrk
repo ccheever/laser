@@ -1,0 +1,73 @@
+@export_abi
+pub fn loc_run(edit a: Slice[u32], op: u32, raw: Slice[u8], key: Slice[u8], config: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if a.len<32: return 0
+  for i in 0..<32: a[i]=0
+  a[0]=32
+  let s=loc_lit(edit a: a, b: raw)
+  let name=loc_lit(edit a: a, b: key)
+  if a[1]!=0: return 0
+  if (op!=16 and op!=17 and base_validate(raw)!=as_u64(raw.len)) or base_validate(key)!=as_u64(key.len): return loc_error(edit a: a, code: 4, detail: b"input", fix: b"encode valid UTF-8 text")
+  if op==0: return loc_url_canonical(edit a: a, s: s)
+  if op==1: return loc_fragment_of(edit a: a, s: s)
+  if op==2: return loc_encode_fragment(edit a: a, s: s)
+  if op==3: return loc_location_of(edit a: a, raw: s)
+  if op==4:
+    let t=loc_lit(edit a: a, b: config)
+    if base_validate(config)!=as_u64(config.len): return loc_error(edit a: a, code: 4, detail: b"input", fix: b"encode valid UTF-8 text")
+    return loc_protocol(edit a: a, s: s, name: name, t: t)
+  if op==5: return loc_component(edit a: a, s: s)
+  if op==6: return loc_segment(edit a: a, s: s)
+  if op==7: return loc_fragment_id(edit a: a, s: s)
+  if op==8 or op==9: return loc_decode(edit a: a, s: s, plus: op==9, mode: 2)
+  if op==10: return loc_search(edit a: a, s: s, name: name)
+  if op==12: return loc_web_entry_query(edit a: a, s: s, declared: loc_csv(edit a: a, s: name))
+  if op==49:
+    if base_validate(config)!=as_u64(config.len): return loc_invalid(edit a: a)
+    return loc_display(edit a: a, name: s, detail: name, fix: loc_lit(edit a: a, b: config))
+  if op==47: a[24]=1
+  if loc_table(edit a: a, config: config)==0: return 0
+  if op==45: return loc_visits(edit a: a, s: s, t: name)
+  if op==46: return loc_catalogue(edit a: a)
+  if op==47 or op==48: return loc_path_visits(edit a: a, s: s)
+  if op==43: return loc_measure(edit a: a, nodes: loc_open(edit a: a, s: s, frag: true), retained: 0)
+  if op==44: return loc_measure(edit a: a, nodes: loc_open(edit a: a, s: s, frag: true), retained: loc_open(edit a: a, s: name, frag: true))
+  if op==31 or (op>=33 and op<=36):
+    if loc_check_redirects(edit a: a, checked: true)==0: return 0
+    if op==31: return loc_entity(edit a: a, s: s, origin: name, override_policy: 4)
+    return loc_entity(edit a: a, s: s, origin: name, override_policy: op-33)
+  if op>=25 and op<=32:
+    if loc_check_redirects(edit a: a, checked: true)==0: return 0
+    if op==26: return loc_buf(edit a: a, n: 0)
+    if op==29: return loc_match_route_names(edit a: a, s: s)
+    if op==30: return loc_unmatched_url(edit a: a, s: s)
+    return loc_canonical(edit a: a, s: s, frag: op==27, legacy: op==25)
+  if op>=40 and op<=42:
+    a[17]=op
+    return loc_url(edit a: a, nodes: loc_open(edit a: a, s: s, frag: false), frag: false)
+  if op>=90 and op<=92:
+    let nodes=loc_open(edit a: a, s: s, frag: false)
+    a[17]=op-50
+    return loc_url(edit a: a, nodes: nodes, frag: false)
+  if op==63: return loc_url(edit a: a, nodes: loc_open(edit a: a, s: s, frag: false), frag: false)
+  if op==11: return loc_buf(edit a: a, n: 0)
+  if op==23 or op==24:
+    if loc_check_redirects(edit a: a, checked: op==23)==0: return 0
+    if op==24: return loc_rewrite(edit a: a, s: s)
+    return loc_url(edit a: a, nodes: loc_resolve(edit a: a, s: s), frag: true)
+  if op==13 or op==14: return loc_url(edit a: a, nodes: loc_open(edit a: a, s: s, frag: op==14), frag: op==14)
+  if op==15: return loc_serialize(edit a: a, nodes: loc_open(edit a: a, s: s, frag: true))
+  if op==16: return loc_url(edit a: a, nodes: loc_restore(edit a: a, s: s), frag: true)
+  if op==17: return loc_serialize(edit a: a, nodes: loc_restore(edit a: a, s: s))
+  if op>=19 and op<=22:
+    let nodes=loc_open(edit a: a, s: s, frag: true)
+    if nodes==0: return 0
+    if op>=21: return loc_trace(edit a: a, projection: loc_cold_back(edit a: a, nodes: nodes, phone: op==21))
+    return loc_trace(edit a: a, projection: loc_project(edit a: a, nodes: nodes, phone: op==19))
+  if op==18:
+    let original=loc_open(edit a: a, s: s, frag: true)
+    if loc_failed(a): return 0
+    let restored=loc_restore(edit a: a, s: loc_serialize(edit a: a, nodes: original))
+    if loc_failed(a) or not loc_same_identity(edit a: a, x: loc_byte(a: a, s: original, i: 0), y: loc_byte(a: a, s: restored, i: 0)): return 0
+    return loc_url(edit a: a, nodes: restored, frag: true)
+  return 0

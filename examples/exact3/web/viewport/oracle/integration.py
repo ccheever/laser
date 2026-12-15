@@ -89,6 +89,9 @@ def control(work,tree):
         guards=[s for s in re.findall('<script>.*?</script>',html,re.S) if 'exactViewportPending' in s]
         assert guards==[json.loads(Path('oracle/color.jsonl').read_text())[-1]['Ok']]
         result['whole_color_guards']=len(guards)
+    from guards import check
+    result['audit_vectors']=check(work,tree,output)
+    print(result['audit_vectors'],flush=True)
     for pkg,args in [('routes',['exact-web-routes-check']),('viewport',['exact-static-web','--test','viewport','viewport_bytes_and_seeded_growth'])]:
         result[pkg]=run_suite(tree,work,'stock-'+pkg,args)
     return result

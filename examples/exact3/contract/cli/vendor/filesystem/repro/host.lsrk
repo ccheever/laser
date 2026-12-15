@@ -1,0 +1,2 @@
+pub fn native_close(fd: i32) -> i32:
+	return close(fd)

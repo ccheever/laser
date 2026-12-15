@@ -1,0 +1,111 @@
+# Web events audit response
+
+The independent review confirmed four complete source files at rung 2.
+It found an accepted Rust substitution and gaps in the evidence and
+ownership boundary. It reported no wrong production answer. The
+assigned paths and classifications are in [coverage.csv](coverage.csv).
+
+## F1. Gate rung 2 independently
+
+Run `./check.sh rung2` for an independent check including the mutation
+sweep and original-versus-adapter comparisons. The default
+`./check.sh check` also runs the unmodified package and dependent.
+A completed package gate with failures exits 3. A failed assertion,
+incomplete run or unresolved mutant exits 1. A successful gate exits 0.
+The JSON records which gates finished. A failed suite cannot disappear
+behind a successful differential check.
+
+`./check.sh rung2-report` and `./check.sh report` check the saved
+checkpoints without rebuilding. They check the host, compiler, Rust pin,
+rustc and a fingerprint covering the K, bindings, adapters, drivers,
+replay and vectors. Reports require all eight successful adapter
+traces, two refusal traces and rejection of the original substitution. The direct comparison rejected all eight
+early returns and the byte-identical substitution, and compared one
+million generated route plans.
+
+## F2. Refuse the Rust result when K was skipped
+
+The direct test puts the unchanged Rust module and the adapter side by
+side. The binding recorder keeps a thread-local set only for the current
+comparison. The test checks the required call names for that entry.
+Neither the reference nor a preceding adapter call can satisfy it.
+There is no recorder in the timed build.
+
+The audit's substitution now runs as `EVENT_BYPASS=rust.install`.
+It calls the original Rust install function. The byte comparison
+succeeds, then the missing call to `web_events_install` must fail the
+test with that exact message. The driver also tries the eight earlier
+default returns. See [direct.json](direct.json) for the observed names.
+
+## F3. Write policy number refusals in K
+
+The first negative-zero test failed on optimized native, ASan/UBSan,
+Pilot and wasm32 when the old reader was handed binary data. The
+adapter now passes little-endian u64, i64 or binary64 payloads from
+the existing manifest Value. K checks the eight-byte width, decodes
+the bits, applies the u16 limit and emits digits through the vendored
+base number writers. No adapter converts a number to text.
+
+The replay tests seven, eight and nine bytes, both sides of 65535
+and exact negative-zero text. Harvest records original policy results
+including the smallest subnormal, largest finite binary64, signed
+minimum, unsigned maximum, decimal exponents and nested numeric errors.
+One million inputs per schema matched the original Rust derives.
+Another million checked numeric messages with 250,000 unsigned integers,
+250,000 negative integers and 500,000 finite binary64 values. JSON excludes non-finite numbers. The separate range probe treats
+NaNs by class.
+
+## F4. Verify the group in the lead assembly
+
+`python3 -B oracle/join_check.py` runs the lead assembler on events,
+the small lead subset, the lead's unheld groups and the full crate
+with and without events. The old duplicate NumWidth is resolved in
+the merged assembler. The [assembly report](join.json) gives the
+current conflicts, sources and control. On b6a8643bd both the full
+assembly and its control report 34 conflicts, starting with
+motion_word_is_number in edits and styles. The smaller assembly of
+embed, sanitize, facts and events passed for both targets. No sibling
+source was edited.
+
+## Further partial work
+
+K now folds one target at a time into WebEventsFocus, owns the literal
+fallback decision, merges sparse route arms with scoped overrides,
+decides whether to request a gesture at release sites and writes the
+event arity error. The command scans use a shared K traversal with
+three named predicates. The Rust owner still provides live expressions,
+snapshot and active-walk queries and commits results to the publisher.
+The named K callbacks cannot capture the build's Rust scope. These
+changes leave all four partial source rows open.
+
+
+## Build and retest notes
+
+The first linked run after a stock dependency warm-up reused Cargo's
+stock script and failed to locate event_bindings. The output remains in
+[the build log](oracle/failures/update6-stock-build-script.txt).
+A second failure loaded the census group's repro.py from its import
+path. The driver now loads only stage_records by path. See the
+[import failure](oracle/failures/update6-provider-import.txt).
+
+The linked package now declares a distinct build-script target. Its
+unmodified unit test executable built with the warmed target directory.
+All test changes are in the private harness or replay. The pinned Rust
+tree and original package test inputs remain unchanged.
+
+## Additional mutations
+
+The new tests distinguish an absent ink binding before and after ink
+is enabled, an unknown Each count from a large known one, the focus
+helper's success flag, and a malformed UTF-8 key beside arbitrary
+numeric bytes. The shortcut tests now reach list validation with a
+valid value table. They separately check the item tag, a non-list slot,
+an unaligned offset containing the list tag and the exact end offset.
+The previous numeric item had an invalid width and was rejected by the
+outer guard before the index checks ran.
+
+The retained sweep records a compiler pin, projected input hash and
+result table hash per implementation file. An edit to the K file, an
+affected replay test, a reachable helper or the wasm runner invalidates
+that measurement. Each equivalent survivor has its own row in
+[the ledger](mutation-survivors.tsv).

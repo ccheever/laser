@@ -6,7 +6,7 @@ use exact_game_core::{
     AutosaveError, AutosaveTracker, Data, Game, Identity, Input, Registration, Sim, World,
     CHANCE_ID,
 };
-use exact_game_durable::{FaultStore, Store};
+use exact_game_durable::{FaultStore, Refusal, Store};
 
 #[derive(Clone, Copy, Data)]
 #[data(name = "archives.Row")]
@@ -160,14 +160,26 @@ fn saturated() {
     ));
     println!("saturated {} {} StaleHistory", s.generation, s.attempt);
 }
+// The tally of distinct attempts must not grow quadratically: the best of
+// five opens at 64000 attempts may take at most 400 times the best at 2000.
+// Stock Rust gives about 32; the K-backed build gives 61 to 75 alone and
+// 121 with three copies running beside it; the earlier quadratic tally
+// would grow about 1000x (32 squared) over this range.
 fn scaling() {
-    for n in [2000, 5000, 10000, 20000] {
+    let mut best = Vec::new();
+    for n in [2000, 5000, 10000, 20000, 64000] {
         let mut store = FaultStore::default();
         store.put("q-r-a", &root(0, n)).unwrap();
-        let start = std::time::Instant::now();
-        // Missing deltas force validation to stop at the first requested key.
+        let mut fastest = std::time::Duration::MAX;
+        for _ in 0..5 {
+            let start = std::time::Instant::now();
+            // Missing deltas force validation to stop at the first requested key.
+            drop(AutosaveTracker::open("q", &store).unwrap());
+            fastest = fastest.min(start.elapsed());
+        }
+        best.push(fastest);
         let mut t = AutosaveTracker::open("q", &store).unwrap();
-        eprintln!("descending {n} {:?}", start.elapsed());
+        eprintln!("descending {n} {:?}", fastest);
         let sim = Sim::new::<G>(
             1,
             2,
@@ -181,8 +193,128 @@ fn scaling() {
         assert_eq!((s.generation, s.attempt), (1, u64::MAX));
         println!("descending {n} {} {}", s.generation, s.attempt);
     }
+    let ratio = best[4].as_secs_f64() / best[0].as_secs_f64();
+    eprintln!("descending ratio {ratio:.1}");
+    assert!(ratio <= 400.0, "open grows superlinearly: {ratio:.1}");
+}
+// A store whose read of one key fails.
+struct Refusing {
+    inner: FaultStore,
+    key: &'static str,
+}
+impl Store for Refusing {
+    fn put(&mut self, k: &str, b: &[u8]) -> Result<(), Refusal> {
+        self.inner.put(k, b)
+    }
+    fn get(&self, k: &str) -> Result<Option<Vec<u8>>, Refusal> {
+        if k == self.key {
+            return Err(Refusal::Fault);
+        }
+        self.inner.get(k)
+    }
+    fn drop(&mut self, k: &str) -> Result<(), Refusal> {
+        self.inner.drop(k)
+    }
+    fn names(&self) -> Result<Vec<String>, Refusal> {
+        self.inner.names()
+    }
+}
+// The newest root references attempts 1 and 2. Attempt 1 is cut to its
+// 16-byte header, which still names it, so its spans fail only later; the
+// read of attempt 2 then fails, and that store error is the answer.
+fn header_only() {
+    let mut sim = Sim::new::<G>(
+        1,
+        2,
+        Identity {
+            logic: 9,
+            content: 7,
+        },
+    )
+    .unwrap();
+    let mut store = FaultStore::default();
+    let mut t = AutosaveTracker::new("h").unwrap();
+    t.commit(&mut store, t.capture_delta(&sim)).unwrap();
+    sim.step(1);
+    t.commit(&mut store, t.capture_delta(&sim)).unwrap();
+    let first = store.get("h-d-0000000000000001").unwrap().unwrap();
+    store.put("h-d-0000000000000001", &first[..16]).unwrap();
+    let store = Refusing {
+        inner: store,
+        key: "h-d-0000000000000002",
+    };
+    println!(
+        "header_only {:?} {:?}",
+        assemble_autosave(&store, "h").map(|b| b.len()),
+        AutosaveTracker::open("h", &store).map(|t| (t.is_uncertain(), t.reclaim_owed()))
+    );
+}
+// A root with one resource entry of storage tag `tag` (1 is Absent), no
+// columns and no spans. Rust refuses tags past 2 when it opens the root.
+fn tagged(tag: u8) -> Vec<u8> {
+    let mut w = Writer::new();
+    w.raw(b"E3RT");
+    w.u32(1);
+    w.u64(0);
+    w.u64(6);
+    w.u64(3);
+    w.u64(9);
+    w.u64(7);
+    w.u32(60);
+    w.u64(CHANCE_ID);
+    w.u8(0);
+    w.u64(0);
+    w.u64(2);
+    w.u32(64);
+    w.u32(0);
+    w.u64(0);
+    w.len(0);
+    w.len(0);
+    w.len(0);
+    w.len(1);
+    w.u64(5);
+    w.u8(tag);
+    w.u8(0);
+    w.bytes(&[0; 24]);
+    w.u8(0);
+    for _ in 0..3 {
+        w.bytes(b"");
+    }
+    w.u64(0);
+    w.len(0);
+    let mut b = w.into_bytes();
+    seal(&mut b);
+    b
+}
+// Open over each tagged root, then commit: a root Rust refuses leaves a full
+// first commit; one it accepts continues its generation and attempt.
+fn resource_tags() {
+    for tag in [0u8, 1, 2, 3, 255] {
+        let mut store = FaultStore::default();
+        store.put("g-r-a", &tagged(tag)).unwrap();
+        let sim = Sim::new::<G>(
+            1,
+            2,
+            Identity {
+                logic: 9,
+                content: 7,
+            },
+        )
+        .unwrap();
+        let line = match AutosaveTracker::open("g", &store) {
+            Ok(mut t) => format!(
+                "{:?}",
+                t.commit(&mut store, t.capture_delta(&sim))
+                    .map(|s| (s.generation, s.attempt, s.puts))
+            ),
+            Err(e) => format!("{e:?}"),
+        };
+        println!("tag {tag} {line} {:?}", assemble_autosave(&store, "g").map(|b| b.len()));
+    }
 }
 fn main() {
+    resource_tags();
+    header_only();
     scaling();
     saturated();
     unsorted();

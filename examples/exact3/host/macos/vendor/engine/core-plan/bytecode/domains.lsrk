@@ -31,10 +31,11 @@ fn cp_bytecode_arm(p: Slice[u32], pool: Slice[u8], b, slot: u32) -> bool:
 			let n=p[node+2]
 			for j in 0..<n:
 				let row=p[5]+5*(p[node+1]+j)
-				if not cp_bytecode_display(p:, b: row): continue
 				if slot==CP_BC_NONE:
+					if p[row]!=p[b] or p[row+1]!=p[b+1]: continue
 					if p[row+2]==p[b+2] and p[row+3]==p[b+3] and p[row+4]==p[b+4]: return true
 				else:
+					if not cp_bytecode_display(p:, b: row): continue
 					if cp_bytecode_direct(p:, pool:, expr: row+2, op: 6)==slot: return true
 		node+=5
 	return false

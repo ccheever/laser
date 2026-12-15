@@ -39,11 +39,11 @@ def execute(root,work,laser,run,record,data):
         ('turn','if row.seen==0:', 'if row.seen==1:'),
         ('admit','ins.op==35','ins.op==36')]:
         if family=='turn':
-            source=join.read('types')+'\n'+join.read('identifiers')
+            source=join.shared(registry=False)+'\n'+join.read('identifiers')
         elif family=='admit':
             source=join.admission()
         else:
-            source=join.read('types')+'\n'+join.portable()
+            source=join.shared(cursor=False)+'\n'+join.portable()
         assert source.count(before)==1,(family,before)
         path=work/'seed.lsrk'
         path.write_text(source.replace(before,after)+'\n'+replay.tests(data,[family]))

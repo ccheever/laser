@@ -24,7 +24,13 @@ fn state_vectors() {
             j.state.txn.legacy_saved=true;
             j.state.patched_live.insert(NodeKey::default(),(FragmentId(17),Vec::new()));
         }
-        let d=Dump::input(&j);
+        // Only the small, committed standalone fixtures use packed spans.
+        let mut data=Vec::new();
+        let d=Dump::input(&j,|text| {
+            let span=((data.len() as u64)<<32)|text.len() as u64;
+            data.extend_from_slice(text.as_bytes());
+            span
+        });
         let text=j.state_text();
         let mut bytes=Vec::new();
         for words in [&d.m,&d.rows,&d.questions,&d.counts,&d.checks] {
@@ -35,7 +41,7 @@ fn state_vectors() {
             bytes.extend(u32::try_from(words.len()).unwrap().to_le_bytes());
             for w in words {bytes.extend(w.to_le_bytes());}
         }
-        for s in [d.data.as_slice(),text.as_bytes()] {bytes.extend(u32::try_from(s.len()).unwrap().to_le_bytes());bytes.extend(s);}
+        for s in [data.as_slice(),text.as_bytes()] {bytes.extend(u32::try_from(s.len()).unwrap().to_le_bytes());bytes.extend(s);}
         std::fs::write(format!("{}-{phase}",std::env::var("OBS_ROWS").unwrap()),bytes).unwrap();
     }
     // Synthetic mismatches are intentional. Leave no invalid releases to poll.

@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
+elements.lsrk	6	1	trail==193	true	refused	1	if trail==193: return (as_u64(v&0xffffff00)<<32)|0x05000500
+elements.lsrk	14	1	<	<=	refused	1	if cp<origin: return 0
+elements.lsrk	16	1	offset<2	false	refused	1	if offset<2: return 0
 elements.lsrk	40	1	or	and	refused	1	if perm.len!=256 or primary==0: return primary
 elements.lsrk	42	1	!=	==	refused	1	if lead!=0: return (lead<<24)|(primary&0xffffff)
-elements.lsrk	48	1	(primary|65535)<pair	false	refused	1	if (primary|65535)<pair: return primary+%(pair<<24)
-elements.lsrk	48	1	(primary|65535)<pair	true	refused	1	if (primary|65535)<pair: return primary+%(pair<<24)
-elements.lsrk	58	1	n>=dst.len	true	refused	1	if n>=dst.len: return 4294967295
-elements.lsrk	59	1	and	or	refused	1	if numeric and jc_digit(b:, t: d.root, cp:)<10:
-elements.lsrk	65	1	n>dst.len	false	SURVIVED	1	if n>dst.len: return 4294967295
-elements.lsrk	67	1	and	or	refused	1	if cp==775 and (d.flags&64)!=0 and i<count:
-elements.lsrk	84	1	cp>=4352 and cp<4608	true	refused	1	if cp>=4352 and cp<4608: v=jc_u32(b:, s: d.jamo, i: cp-4352)
-elements.lsrk	86	1	(v&255)==202	false	refused	1	if (v&255)==202: v=jc_u32(b:, s: t.ce32, i: v>>13)
-elements.lsrk	95	1	==	!=	refused	1	if tag==197 or tag==198:
-elements.lsrk	95	1	==	!=	refused	1	if tag==197 or tag==198:
-elements.lsrk	99	1	tag==197	false	refused	1	if tag==197:
-elements.lsrk	99	1	tag==197	true	refused	1	if tag==197:
-elements.lsrk	99	1	==	!=	refused	1	if tag==197:
-elements.lsrk	111	1	false	true	refused	1	var shifted=false
-elements.lsrk	116	1	<=	<	refused	1	if primary!=0: shifted=(d.flags&256)!=0 and primary>0x02000000 and primary<=d.variable
-elements.lsrk	116	1	!=	==	refused	1	if primary!=0: shifted=(d.flags&256)!=0 and primary>0x02000000 and primary<=d.variable
-elements.lsrk	121	1	upper and (lower&0xff3f)>256	false	refused	1	if upper and (lower&0xff3f)>256:
-elements.lsrk	121	1	upper and (lower&0xff3f)>256	true	refused	1	if upper and (lower&0xff3f)>256:
-elements.lsrk	122	1	(lower>>16)!=0	true	refused	1	if (lower>>16)!=0:
-elements.lsrk	122	1	!=	==	refused	1	if (lower>>16)!=0:
-elements.lsrk	131	1	level==3	true	refused	1	if level==3: return as_u32(x>>32)
-elements.lsrk	131	1	==	!=	refused	1	if level==3: return as_u32(x>>32)
-elements.lsrk	134	1	level==1	false	refused	1	if level==1: return as_u32(x>>16)&65535
-elements.lsrk	134	1	==	!=	refused	1	if level==1: return as_u32(x>>16)&65535
-elements.lsrk	135	1	level==2	false	refused	1	if level==2: return as_u32(x)&0xff3f
-elements.lsrk	141	1	<	<=	refused	1	for i in start..<stop:
-elements.lsrk	143	1	p!=0 and p<=0x02000000	true	refused	1	if p!=0 and p<=0x02000000: return i
-elements.lsrk	143	1	!=	==	refused	1	if p!=0 and p<=0x02000000: return i
-elements.lsrk	150	1	x<na or y<nb	false	refused	1	while x<na or y<nb:
-elements.lsrk	150	1	or	and	refused	1	while x<na or y<nb:
-elements.lsrk	158	1	>	>=	refused	1	while i>x and l==0:
-elements.lsrk	168	1	<	<=	SURVIVED	1	if x<na: x+=1
-elements.lsrk	168	1	x<na	true	SURVIVED	0	if x<na: x+=1
-elements.lsrk	174	1	>	>=	refused	1	if na>a.len or nb>b.len or strength>3: return 4
-elements.lsrk	174	1	>	>=	refused	1	if na>a.len or nb>b.len or strength>3: return 4
-elements.lsrk	174	1	or	and	refused	1	if na>a.len or nb>b.len or strength>3: return 4
-elements.lsrk	179	1	!=	==	refused	1	if result!=2: return result
-elements.lsrk	189	1	==	!=	refused	1	while j<nb and right==0:
+elements.lsrk	42	1	lead!=0	true	refused	1	if lead!=0: return (lead<<24)|(primary&0xffffff)
+elements.lsrk	57	1	cp==4294967295 or (cp>=4352 and cp<4608)	true	refused	1	if cp==4294967295 or (cp>=4352 and cp<4608): return 0
+elements.lsrk	57	1	>=	>	refused	1	if cp==4294967295 or (cp>=4352 and cp<4608): return 0
+elements.lsrk	64	1	>	>=	refused	1	if tailoring.limit>0:
+elements.lsrk	71	1	tag==255 or tag==207	true	refused	1	if tag==255 or tag==207: weight=jc_implicit(cp)
+elements.lsrk	85	1	<	<=	refused	1	while i<count:
+elements.lsrk	86	1	jc_digit(b:, t: d.root, cp: chars[i])>=10	true	refused	1	if jc_digit(b:, t: d.root, cp: chars[i])>=10: break
+elements.lsrk	91	1	!=	==	refused	1	if cp==775 and (d.flags&64)!=0 and i<count:
+elements.lsrk	93	1	==	!=	refused	1	if following==768 or following==769 or following==771: continue
+elements.lsrk	93	1	following==768 or following==769 or following==771	false	refused	1	if following==768 or following==769 or following==771: continue
+elements.lsrk	95	1	<	<=	refused	1	if cp>=768 and cp<768+diacritics.len/2:
+elements.lsrk	103	1	tailoring.limit>0	true	refused	1	if tailoring.limit>0:
+elements.lsrk	105	1	v!=192	false	refused	1	if v!=192: t=tailoring
+elements.lsrk	106	1	==	!=	refused	1	if v==192:
+elements.lsrk	106	1	v==192	true	refused	1	if v==192:
+elements.lsrk	106	1	v==192	false	refused	1	if v==192:
+elements.lsrk	108	1	and	or	refused	1	if cp>=4352 and cp<4608: v=jc_u32(b:, s: d.jamo, i: cp-4352)
+elements.lsrk	110	1	==	!=	refused	1	if (v&255)==202: v=jc_u32(b:, s: t.ce32, i: v>>13)
+elements.lsrk	111	1	==	!=	refused	1	if (v&255)==200:
+elements.lsrk	113	1	==	!=	refused	1	if (v&255)==201:
+elements.lsrk	119	1	==	!=	refused	1	if tag==197 or tag==198:
+elements.lsrk	121	1	len>dst.len-n	false	refused	1	if len>dst.len-n: return 4294967295
+elements.lsrk	130	1	tag==206	false	refused	1	if tag==206: weight=jc_offset(ce: jc_u64(b:, s: t.ces, i: index), cp:)
+elements.lsrk	131	1	tag==255 or tag==207	false	refused	1	if tag==255 or tag==207: weight=jc_implicit(cp)
+elements.lsrk	144	1	not	(removed)	refused	2	if not first: lower=lower&0xffff3fff
+elements.lsrk	154	1	as_u32(x)==0	false	refused	1	if as_u32(x)==0:
+elements.lsrk	155	1	level==3	false	refused	1	if level==3: return as_u32(x>>32)
+elements.lsrk	159	1	level==2	true	refused	1	if level==2: return as_u32(x)&0xff3f
+elements.lsrk	167	1	and	or	refused	1	if p!=0 and p<=0x02000000: return i
+elements.lsrk	179	1	i>x or j>y	false	refused	1	while i>x or j>y:
+elements.lsrk	188	1	<	<=	refused	2	if l<r: return 1
+elements.lsrk	192	1	x<na	false	refused	1	if x<na: x+=1
+elements.lsrk	198	1	>	>=	refused	2	if na>a.len or nb>b.len or strength>3: return 4
+elements.lsrk	201	1	and	or	refused	1	if backwards and level==1:
+elements.lsrk	213	1	<	<=	refused	1	while j<nb and right==0:

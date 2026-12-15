@@ -1,0 +1,7 @@
+// static_pages.rs 98-146. Live markup requests constant content (2).
+// On failure, only the row bake knows whether to retain a census
+// refusal (4) or propagate the original content error (5).
+pub fn test_web_pages_repro_content() -> bool:
+	if web_pages_markup(projecting: false, reply: false, live: true, dev: false, deferred: false, failed: false)!=2: return false
+	if web_pages_markup(projecting: false, reply: false, live: true, dev: false, deferred: true, failed: true)!=4: return false
+	return web_pages_markup(projecting: false, reply: false, live: true, dev: false, deferred: false, failed: true)==5

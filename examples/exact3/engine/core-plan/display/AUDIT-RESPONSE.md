@@ -1,5 +1,91 @@
 # Display audit response
 
+## Final review at 513a16a27
+
+The reviewer confirmed all three source rows at rung 2. G1 through G3
+identified missing checks. The new tests exercise the same production
+K and adapters. Run `./check.sh quick` for the comparisons, controls
+and packet replays. The full `./check.sh` also recaptures the scope
+trace, runs the per-file mutation sample and tests the integrated
+adapter. See [README.md](README.md#checks) for the environment.
+
+### G1. Repeated display declarations
+
+Before adding the vectors, Y4 passed all 1,356 packets. The mutation
+lets the last display declaration decide whether the box is inline.
+The [new Rust probe](oracle/audit.rs) supplies all eight generic stacks,
+a Text node, two display declarations and padding_top. Plan::validate
+accepts all four combinations of inline and block.
+
+| First display | Second display | Promoted rows | Needs tier 2 |
+|---|---|---:|---|
+| inline | block | 1 | true |
+| block | inline | 1 | true |
+| block | block | 0 | false |
+| inline | inline | 1 | true |
+
+For every promoted row, both implementations report node 0, padding_top
+and the reason `non-atomic inline box edges`. The probe records the
+original Rust answers to both queries in the [vectors](oracle/vectors.tsv).
+Y4 now fails packet 691 on the inline followed by block case.
+
+### G2. Adapters that discard K replies
+
+I reproduced SKIPA by calling operation 32 and discarding its result,
+then folding the Rust unread_row table. The previous quick check exited
+0. The same substitution in a new clean export exits 1 with
+
+    RuntimeError: ./audit reply unread_rows: adapter result unchanged after altering K reply
+
+The [builder](oracle/adapter_probe.py) now instruments the generated
+binding after its success check. Each of the 40 [entry probes](oracle/entries.rs)
+runs in three fresh processes. First it compares the actual K result with
+Rust and checks the operation ran. Next it bypasses the adapter. Finally
+it changes one successful K reply while leaving the adapter intact.
+
+For unread_rows the last process toggles mask bit 512. Other controls
+change a predicate, an index, a word in a returned slice or a character
+in a string. They preserve valid result shapes. The probe requires the
+injection to execute and the comparison to fail. An abort or a failed
+build cannot satisfy it. A discarded K result would leave the comparison
+passing, so the runner rejects that adapter. The two earlier dispatcher
+controls remain in place.
+
+### G3. Equal-depth fill paths with different step counts
+
+Y2 also passed all 1,356 old packets. The [new guard comparison](oracle/audit.rs)
+follows parent edges to arm A. Its callers are B and D. B has callers C
+and D, and D has caller E. The walk reaches D twice at the same frame
+depth but with different numbers of steps already spent. Coalescing
+these visits by depth alone can discard the longer path.
+
+| Parent edges | Longest path in arm visits | Rust and K permit the read |
+|---:|---:|---|
+| 253 | 257 | yes |
+| 254 | 258 | no |
+| 255 | 259 | no |
+
+At 254 parent edges, A–B–C and A–D–E fit. Only A–B–D–E crosses the
+limit. Removing the step count from the key loses that path and changes
+the answer. Y2 now fails packet 705. The three expected results come
+from the original private guard_payload function. This is a direct guard
+fixture with a supplied fill table, independent of plan admission.
+
+### Reproducibility
+
+The [new named mutations](oracle/audit_faults.py) include all seven X
+changes and Y2, Y4, Y9 and Y10. Together with the previous 20 faults
+they run on top of the unmodified packet baseline. Eleven new Rust
+answers extend the previous 671 without changing them. Both standalone
+replays passed 1,367 packets in a fresh archive with no Rust source
+tree. The launch environment selected Update 5 and its Lean checker.
+The latest published base snapshot remains 006. Recopying both listed
+files left their bytes unchanged.
+
+The earlier sections below record the test counts at their respective
+revisions. [REPORT.md](REPORT.md) and [evidence.json](evidence.json)
+give the current run.
+
 ## Second audit at 3b5476346
 
 Run `./check.sh quick` for the Rust comparisons, bypass controls, native
