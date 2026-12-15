@@ -1,0 +1,145 @@
+// Input is kernel-style GridTracks::css(). Canonical repeats contain
+// only single tracks. Output is core-layout's five-word track stream.
+fn cl_eq(a, b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+fn cl_func(s, prefix: Slice[u8]) -> bool:
+	return s.len>prefix.len and s.eq_at(0,prefix) and s[s.len-1]==41
+
+fn cl_grid_sep(s: Slice[u8], sep: u8) -> u32:
+	var depth: u32=0
+	for i in 0..<s.len:
+		if depth==0 and s[i]==sep: return i
+		if s[i]==40: depth+=1
+		if s[i]==41:
+			if depth==0: return s.len
+			depth-=1
+	return s.len
+
+fn cl_grid_unit(s: Slice[u8]) -> u64:
+	facets fuel
+	if cl_eq(a: s,b: b"auto"): return 0
+	if cl_eq(a: s,b: b"min-content"): return 1
+	if cl_eq(a: s,b: b"max-content"): return 2
+	if cl_eq(a: s,b: b"0"): return 3
+	if s.len<2: return 10
+	var tag: u64=0
+	var n=s.len-2
+	if s.eq_at(n,b"px"): tag=3
+	else if s.eq_at(n,b"fr"): tag=6
+	else if s.len>=3 and s.eq_at(s.len-3,b"rem"):
+		tag=4
+		n-=1
+	else if s[s.len-1]==37:
+		tag=5
+		n+=1
+	else: return 10
+	var raw: FixedArray[u64, 1]=fixed_new()
+	if base_float(s: s.take(n), single: true, edit dst: raw.as_mut_slice())!=0: return 10
+	let bits=as_u32(raw[0])
+	if bits>=0x7f800000 and bits!=0x80000000: return 10
+	if tag==5:
+		let value=cl_units(bits:, scale: 100)
+		if value>2147483647: return 10
+		return (value<<32)|tag
+	return (raw[0]<<32)|tag
+
+fn cl_grid_breadth(s: Slice[u8]) -> u64:
+	facets fuel
+	let span=cl_trim(s)
+	let lo=as_u32(span)
+	let hi=as_u32(span>>32)
+	if lo>=hi: return 10
+	let word=s.tail(lo).take(hi-lo)
+	if cl_func(s: word,prefix: b"calc("):
+		let inner=word.tail(5).take(word.len-6)
+		let cut=cl_trim(inner)
+		let left=as_u32(cut)
+		let right=as_u32(cut>>32)
+		if left>=right: return 10
+		return cl_grid_unit(inner.tail(left).take(right-left))
+	return cl_grid_unit(word)
+
+fn cl_grid_one(s: Slice[u8], mode: u32, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	var form=mode
+	var low: u64=10
+	var high: u64=10
+	if cl_func(s:, prefix: b"minmax("):
+		let args=s.tail(7).take(s.len-8)
+		let split=cl_grid_sep(s: args, sep: 44)
+		if split>=args.len: return false
+		low=cl_grid_breadth(args.take(split))
+		high=cl_grid_breadth(args.tail(split+1))
+		if high==10: return false
+		if form==0: form=1
+	else if cl_func(s:, prefix: b"fit-content("):
+		low=cl_grid_breadth(s.tail(12).take(s.len-13))
+		if as_u32(low)<3 or as_u32(low)>5: return false
+		low+=4
+	else: low=cl_grid_breadth(s)
+	if low==10 or dst.len<5: return false
+	dst[0]=form
+	dst[1]=as_u32(low)
+	dst[2]=as_u32(low>>32)
+	dst[3]=as_u32(high)
+	dst[4]=as_u32(high>>32)
+	return true
+
+fn cl_grid_group(s: Slice[u8], mode: u32, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	var at: u32=0
+	var n: u32=0
+	while at<s.len:
+		if s[at]==32:
+			at+=1
+			continue
+		let len=cl_grid_sep(s: s.tail(at), sep: 32)
+		if n>=dst.len/5: return 0
+		if not cl_grid_one(s: s.tail(at).take(len), mode:, edit dst: dst.tail_mut(n*5)): return 0
+		n+=1
+		at+=len
+	return n
+
+@export_abi
+pub fn cl_tracks(s: Slice[u8], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if cl_eq(a: s,b: b"none"): return 0
+	var at: u32=0
+	var n: u32=0
+	var seen=false
+	while at<s.len:
+		if s[at]==32:
+			at+=1
+			continue
+		let len=cl_grid_sep(s: s.tail(at), sep: 32)
+		let word=s.tail(at).take(len)
+		if n>=4096 or n>=dst.len/5: return 0xffffffff
+		if cl_func(s: word, prefix: b"repeat("):
+			let args=word.tail(7).take(word.len-8)
+			let split=cl_grid_sep(s: args, sep: 44)
+			if split>=args.len: return 0xffffffff
+			let count=args.take(split)
+			var mode: u32=0
+			var copies: u32=1
+			if cl_eq(a: count,b: b"auto-fit"): mode=3
+			else if cl_eq(a: count,b: b"auto-fill"): mode=2
+			if mode!=0:
+				if seen: return 0xffffffff
+				seen=true
+			else:
+				var raw: FixedArray[u64, 1]=fixed_new()
+				if base_integer(s: count, is_signed: false, edit dst: raw.as_mut_slice())!=0: return 0xffffffff
+				if raw[0]==0 or raw[0]>4096: return 0xffffffff
+				copies=as_u32(raw[0])
+			let group=cl_grid_group(s: args.tail(split+1), mode:, edit dst: dst.tail_mut(n*5))
+			if group==0 or group>(4096-n)/copies or group>(dst.len/5-n)/copies: return 0xffffffff
+			for i in 1..<copies:
+				for j in 0..<group*5:
+					dst[(n+i*group)*5+j]=dst[n*5+j]
+			n+=group*copies
+		else:
+			if not cl_grid_one(s: word, mode: 0, edit dst: dst.tail_mut(n*5)): return 0xffffffff
+			n+=1
+		at+=len
+	return n

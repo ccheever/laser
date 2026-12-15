@@ -33,25 +33,54 @@ fn lx_intersection(a,b: LxRect) -> LxRect:
 fn lx_inset(a: LxRect,t,r,b,l: i32) -> LxRect:
   return LxRect(x: a.x+%l, y: a.y+%t, w: lx_positive(a.w-%r-%l), h: lx_positive(a.h-%t-%b))
 
+// The debug Rust oracle checks each intermediate signed operation.
+fn lx_fits_edge(n: i64) -> bool:
+  return n>= -2147483648 and n<=2147483647
+
+fn lx_inset_fits(origin,size,near,far: i32) -> bool:
+  let span=as_i64(size)-as_i64(far)
+  return lx_fits_edge(as_i64(origin)+as_i64(near)) and lx_fits_edge(span) and lx_fits_edge(span-as_i64(near))
+
+fn lx_intersect_fits(a,b,x,y: i32) -> bool:
+  let end=as_i64(a)+as_i64(b)
+  let other=as_i64(x)+as_i64(y)
+  if not lx_fits_edge(end) or not lx_fits_edge(other): return false
+  return lx_fits_edge(as_i64(lx_min(a: as_i32(end),b: as_i32(other)))-as_i64(lx_max(a:,b: x)))
+
 @export_abi
 pub fn lx_snap(x,y,w,h: f32, edit dst: Slice[i32]) -> bool:
   let l=lx_round(x)
   let t=lx_round(y)
+  if not lx_fits_edge(as_i64(lx_round(x+w))-as_i64(l)) or not lx_fits_edge(as_i64(lx_round(y+h))-as_i64(t)): return false
   return lx_put(edit dst:, r: LxRect(x: l, y: t, w: lx_positive(lx_round(x+w)-%l), h: lx_positive(lx_round(y+h)-%t)))
 
 @export_abi
 pub fn lx_rect(s: Slice[i32], inset: bool, edit dst: Slice[i32]) -> bool:
   if s.len<8: return false
   let a=lx_read(s:, i: 0)
-  if inset: return lx_put(edit dst:, r: lx_inset(a:,t: s[4],r: s[5],b: s[6],l: s[7]))
+  if inset:
+    if not lx_inset_fits(origin: a.x,size: a.w,near: s[7],far: s[5]): return false
+    if not lx_inset_fits(origin: a.y,size: a.h,near: s[4],far: s[6]): return false
+    return lx_put(edit dst:, r: lx_inset(a:,t: s[4],r: s[5],b: s[6],l: s[7]))
+  if not lx_intersect_fits(a: a.x,b: a.w,x: s[4],y: s[6]): return false
+  if not lx_intersect_fits(a: a.y,b: a.h,x: s[5],y: s[7]): return false
   return lx_put(edit dst:, r: lx_intersection(a:, b: lx_read(s:,i: 4)))
 
 @export_abi
 pub fn lx_empty(w,h: i32) -> bool:
   return w<=0 or h<=0
 
+// 0 outside, 1 inside, 2 arithmetic refusal. Preserve short-circuit order.
 @export_abi
-pub fn lx_contains(l,t,w,h,x,y: i32) -> bool:
+pub fn lx_contains_status(l,t,w,h,x,y: i32) -> u32:
+  if x<l: return 0
+  if not lx_fits_edge(as_i64(l)+as_i64(w)): return 2
+  if x>=l+w or y<t: return 0
+  if not lx_fits_edge(as_i64(t)+as_i64(h)): return 2
+  if lx_contains(l:,t:,w:,h:,x:,y:): return 1
+  return 0
+
+fn lx_contains(l,t,w,h,x,y: i32) -> bool:
   return x>=l and x<l+%w and y>=t and y<t+%h
 
 @export_abi
@@ -59,7 +88,11 @@ pub fn lx_opaque(rgba: u32) -> u32:
   return 0xff000000|(rgba>>8)
 
 @export_abi
-pub fn lx_faded(rgba, alpha: u32) -> u32:
+pub fn lx_fade_checked(rgba,alpha: u32) -> u64:
+  if as_u64(rgba&255)*as_u64(alpha)>0xffffffff: return 4294967296
+  return as_u64(lx_faded(rgba:,alpha:))
+
+fn lx_faded(rgba, alpha: u32) -> u32:
   return (rgba&0xffffff00)|(((rgba&255)*%alpha)/255)
 
 fn lx_channel(over,under,alpha,shift: u32) -> u32:
@@ -163,6 +196,10 @@ fn lx_columns(clip: LxClip,y,l,r: i32) -> LxSpan:
 fn lx_row(edit pixels: Slice[u32],clip: LxClip,y,l,r: i32,colour: u32,invert: bool) -> bool:
   facets fuel
   let cols=lx_columns(clip:,y:,l:,r:)
+  // A public frame can have short backing storage. Rust indexes the
+  // entire visible row before changing it, but skips transparent rows.
+  if cols.left>=cols.right or (not invert and (colour&255)==0): return true
+  if as_u64(y)*as_u64(clip.stride)+as_u64(cols.right)>as_u64(pixels.len): return false
   var x=cols.left
   while x<cols.right:
     let at=as_u32(y)*clip.stride+as_u32(x)
@@ -186,15 +223,15 @@ pub fn lx_new(edit pixels: Slice[u32],w,h,ground: u32) -> bool:
 @export_abi
 pub fn lx_pixel(pixels: Slice[u32],w,h: u32,x,y: i32) -> u64:
   if not lx_contains(l: 0,t: 0,w: as_i32(w),h: as_i32(h),x:,y:): return 0
-  let i=as_u32(y)*w+as_u32(x)
-  if i>=pixels.len: return 0
-  return 4294967296+as_u64(pixels[i])
+  let i=as_u64(y)*as_u64(w)+as_u64(x)
+  if i>=as_u64(pixels.len): return 8589934592
+  return 4294967296+as_u64(pixels[as_u32(i)])
 
 // op 0 fill, 1 border, 2 invert.
 @export_abi
 pub fn lx_raster(edit pixels: Slice[u32],w,h,op: u32,s: Slice[i32],colours: Slice[u32]) -> bool:
   facets fuel
-  if s.len<33 or colours.len<4 or op>2 or not lx_valid(w:,h:,n: pixels.len): return false
+  if s.len<33 or colours.len<4 or op>2: return false
   let clip=lx_clip(s:,w:,h:)
   let shape=lx_shape(s:,i: 0)
   let r=shape.boxr
@@ -218,18 +255,21 @@ pub fn lx_raster(edit pixels: Slice[u32],w,h,op: u32,s: Slice[i32],colours: Slic
           a=middle.left
           b=middle.right
         let left=lx_row(edit pixels:,clip:,y:,l: span.left,r: a,colour: colours[3],invert: false)
+        if not left: return false
         let right=lx_row(edit pixels:,clip:,y:,l: b,r: span.right,colour: colours[1],invert: false)
+        if not right: return false
         y+=1
         continue
       colour=colours[2]
     let row=lx_row(edit pixels:,clip:,y:,l: span.left,r: span.right,colour:,invert: op==2)
+    if not row: return false
     y+=1
   return true
 
 @export_abi
 pub fn lx_picture(edit pixels: Slice[u32],w,h: u32,s: Slice[i32],image: Slice[u32],pw,ph: u32) -> bool:
   facets fuel
-  if s.len<33 or not lx_valid(w:,h:,n: pixels.len): return false
+  if s.len<33: return false
   if image.len==0 or not lx_valid(w: pw,h: ph,n: image.len): return true
   let clip=lx_clip(s:,w:,h:)
   let r=lx_read(s:,i: 0)
@@ -242,8 +282,11 @@ pub fn lx_picture(edit pixels: Slice[u32],w,h: u32,s: Slice[i32],image: Slice[u3
     var x=cols.left
     while x<cols.right:
       let col=as_u64(x-r.x)*%as_u64(pw)/as_u64(r.w)
-      let at=as_u32(y)*w+as_u32(x)
-      pixels[at]=lx_blend(over: image[as_u32(row)*pw+as_u32(col)],under: pixels[at])
+      let colour=image[as_u32(row)*pw+as_u32(col)]
+      if (colour&255)!=0:
+        let at=as_u64(y)*as_u64(w)+as_u64(x)
+        if at>=as_u64(pixels.len): return false
+        pixels[as_u32(at)]=lx_blend(over: colour,under: pixels[as_u32(at)])
       x+=1
     y+=1
   return true
@@ -251,7 +294,7 @@ pub fn lx_picture(edit pixels: Slice[u32],w,h: u32,s: Slice[i32],image: Slice[u3
 @export_abi
 pub fn lx_draw_text(edit pixels: Slice[u32],w,h: u32,s: Slice[i32],text: Slice[u8],scale: i32,colour: u32) -> bool:
   facets fuel
-  if s.len<33 or not lx_valid(w:,h:,n: pixels.len) or base_validate(text)!=as_u64(text.len): return false
+  if s.len<33 or base_validate(text)!=as_u64(text.len): return false
   let clip=lx_clip(s:,w:,h:)
   let bounds=clip.bounds
   var pen=s[0]
@@ -273,6 +316,7 @@ pub fn lx_draw_text(edit pixels: Slice[u32],w,h: u32,s: Slice[i32],text: Slice[u
             let end=lx_min(a: top+scale,b: bounds.y+bounds.h)
             while y<end:
               let ok=lx_row(edit pixels:,clip:,y:,l:,r: l+scale,colour:,invert: false)
+              if not ok: return false
               y+=1
           col+=1
       line+=1
@@ -280,15 +324,18 @@ pub fn lx_draw_text(edit pixels: Slice[u32],w,h: u32,s: Slice[i32],text: Slice[u
   return true
 
 @export_abi
-pub fn lx_scaled_size(n,scale: u32) -> u32:
-  if scale==0: return n
-  return n*scale
+pub fn lx_scaled_size(n,scale: u32) -> u64:
+  if scale==0: return as_u64(n)
+  let product=as_u64(n)*as_u64(scale)
+  if product>0xffffffff: return 4294967296
+  return product
 
 // Public Frames can have a partial last row. The number of pixels
 // follows the supplied storage, independently of the reported height.
 @export_abi
 pub fn lx_scaled_count(n,scale: u32) -> u64:
-  let k=as_u64(lx_scaled_size(n: 1,scale:))
+  let k=lx_scaled_size(n: 1,scale:)
+  if k*k>0xffffffff: return 4294967296
   if n!=0 and k*k>4294967295/as_u64(n): return 4294967296
   return as_u64(n)*k*k
 
@@ -296,13 +343,15 @@ pub fn lx_scaled_count(n,scale: u32) -> u64:
 pub fn lx_scaled(src: Slice[u32],w,h,scale: u32, edit dst: Slice[u32]) -> bool:
   facets fuel
   if lx_scaled_count(n: src.len,scale:)!=as_u64(dst.len): return false
-  let k=lx_scaled_size(n: 1,scale:)
+  if lx_scaled_size(n: w,scale:)>0xffffffff or lx_scaled_size(n: h,scale:)>0xffffffff: return false
+  let k=as_u32(lx_scaled_size(n: 1,scale:))
   var start: u32=0
   var pos: u32=0
   while start<src.len:
     var n=w
     if n==0: n=1
     if n>src.len-start: n=src.len-start
+    if n==0: return false
     for y in 0..<k:
       for x in 0..<n:
         for j in 0..<k:

@@ -112,21 +112,29 @@ pub fn kh_atom_faces(p: Slice[u8], a: u32, edit dst: Slice[u8]) -> u64:
 		pos=gr_put(edit dst:,p:pos,s:b"}")
 	return as_u64(gr_put(edit dst:,p:pos,s:b"]"))
 
-// Reuse tape slots 8..10 for validated style ID and binary64 payload.
-// The kernel-style codec receives rows in sorted group and source row order.
+// The tape header holds the group, row and patch index. Issue one setter
+// request (7), then accept its completion before inspecting another row.
+// A failed setter (8) takes precedence over all later semantic errors.
 @export_abi
-pub fn kh_style_table(s: Slice[u8], edit j: Slice[u32], edit d: Slice[u8]) -> u32:
+pub fn kh_style_table(s: Slice[u8], reply: u32, edit j: Slice[u32], edit d: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if d.len<s.len or j.len/12<s.len+2: return KH_NO
-	if not base_accept(s): return 1
-	var doc=gr_doc()
-	let root=gr_json(s:,edit j:,edit d:,edit doc:)
-	if root==0 or j[root]!=1: return 1
-	var group=j[root+2]
-	while group!=0:
+	if reply==0:
+		if not base_accept(s): return 1
+		var doc=gr_doc()
+		let root=gr_json(s:,edit j:,edit d:,edit doc:)
+		if root==0 or j[root]!=1: return 1
+		j[1]=j[root+2]
+		j[2]=j[j[1]+2]
+		j[3]=0
+	else:
+		if reply==2: return 8
+		j[2]=j[j[2]+3]
+	while j[1]!=0:
+		let group=j[1]
 		if j[group]!=2: return 2
-		var row=j[group+2]
-		while row!=0:
+		let row=j[2]
+		if row!=0:
 			let id=j[row+2]
 			let value=j[id+3]
 			if j[row]!=2 or value==0 or j[value+3]!=0: return 3
@@ -140,9 +148,62 @@ pub fn kh_style_table(s: Slice[u8], edit j: Slice[u32], edit d: Slice[u8]) -> u3
 				j[row+10]=as_u32(bits>>32)
 			else:
 				if j[value]!=3: return 6
-			row=j[row+3]
-		group=j[group+3]
+			return 7
+		j[3]+=1
+		j[1]=j[group+3]
+		j[2]=j[j[1]+2]
 	return 0
+
+// A map visitor rejects an array at the opening bracket and scalars
+// immediately after the token, even with trailing data still unread.
+@export_abi
+pub fn kh_map_error(s: Slice[u8], edit j: Slice[u32], edit d: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let at=gr_json_ws(s:,at:0)
+	if at>=s.len or s[at]==123: return kh_syntax(s:,edit j:,edit d:,edit dst:)
+	var n=gr_put(edit dst:,p:0,s:b"invalid type: ")
+	var end=at
+	if s[at]==91:
+		n=gr_put(edit dst:,p:n,s:b"sequence")
+	else:
+		var doc=gr_doc()
+		if s[at]==34:
+			var size: u32=0
+			let err=gr_unquote(s:,edit cursor:end,edit dst:d,edit size:)
+			if err!=0: return kh_syntax(s:,edit j:,edit d:,edit dst:)
+			n=gr_put(edit dst:,p:n,s:b"string ")
+			n=kh_debug(s:d.take(size),edit dst:,pos:n)
+		else:
+			if s[at]==110: end=at+4
+			else if s[at]==116: end=at+4
+			else if s[at]==102: end=at+5
+			else: end=gr_json_number(s:,start:at,edit doc:)
+			if end==0 or end>s.len: return kh_syntax(s:,edit j:,edit d:,edit dst:)
+			let i=gr_json(s:s.take(end),edit j:,edit d:,edit doc:)
+			if i==0: return kh_syntax(s:,edit j:,edit d:,edit dst:)
+			if j[i]==7: n=gr_put(edit dst:,p:n,s:b"null")
+			else:
+				if j[i]==4:
+					let raw=s.tail(at).take(end-at)
+					var num: FixedArray[u64,1]=fixed_new()
+					if base_integer(s:raw,is_signed:raw[0]==45,edit dst:num.as_mut_slice())==0 and not gr_eq(a:raw,b:b"-0"):
+						n=gr_put(edit dst:,p:n,s:b"integer `")
+					else: n=gr_put(edit dst:,p:n,s:b"floating point `")
+				else: n=gr_put(edit dst:,p:n,s:b"boolean `")
+				n=kh_json_value(j:,d:,i:,edit dst:,pos:n)
+				n=gr_put(edit dst:,p:n,s:b"`")
+	var line: u64=1
+	var column: u64=0
+	let limit=end
+	for i in 0..<limit:
+		column+=1
+		if s[i]==10:
+			column=0
+			line+=1
+	n=gr_put(edit dst:,p:n,s:b", expected a map at line ")
+	n=gr_number(edit dst:,p:n,v:line,radix:10)
+	n=gr_put(edit dst:,p:n,s:b" column ")
+	return gr_number(edit dst:,p:n,v:column,radix:10)
 
 @export_abi
 pub fn kh_style_get(j: Slice[u32], d, name: Slice[u8]) -> u32:
