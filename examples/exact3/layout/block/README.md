@@ -99,7 +99,8 @@ to regenerate [evidence](evidence.json). Outside the lane set LASER and LASER_LE
 checker, K_PIN or LASER_PIN to the compiler commit, and RUST_TREE to the
 pinned source tree. The defaults use EXACT3_BASE for the source and a
 temporary directory for build output. Set LASER_CACHE_DIR and
-CARGO_TARGET_DIR to reuse build directories. Use a
+CARGO_TARGET_DIR to reuse build directories. Set BLOCK_TARGET_DIR to
+isolate simultaneous runs in different checkouts. Use a
 warm Cargo registry. The runner uses offline locked workspaces, Python 3,
 Rust, Clang, ar and Node. The native measurements use /usr/bin/time and report RSS in bytes.
 

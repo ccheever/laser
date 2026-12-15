@@ -15,3 +15,5 @@ geometry/geometry.lsrk	8	<	<=	Equal signed operands have the same representation
 geometry/resolution.lsrk	43	<	<=	Exactly eight bytes contain the header and zero rows. The following ID check rejects every u32 when count is zero, returning the same invalid ID.
 geometry/resolution.lsrk	47	>	>=	The extra assignment at exactly 64 nodes sets n to its current value of 64.
 geometry/trim.lsrk	133	<	<=	Stack and edge word counts are both multiples of three below u32 overflow. Their maximum cannot equal 1073741824, which has remainder one.
+geometry/vertical.lsrk	116	false	true	Scrollport and overflow depend on border, gutter and overflow. Neither operation reads content_ratio.
+geometry/vertical.lsrk	136	scroll	true	The API finish call repeats the scroll-container predicate. If false it returns an absent result and the caller publishes no scroll geometry.

@@ -433,3 +433,34 @@ now checks a fresh state with a stale depth or a stale draft, the largest
 legal depth and draft and the two attainable capacities adjacent to the
 doubling cutoff. Five more edits failed. The exact cutoff is unreachable
 because each candidate word count is a multiple of three.
+
+Three malformed vertical frames reached untested count guards. An
+individual count may wrap the offset, consume the next placement or
+contradict the declared total in horizontal writing. The private K check
+and both the Rust-vector and malformed Wasm checks now exercise these
+paths. Each changed guard failed on the three-arm test and the forced
+Wasm build. The two other vertical survivors affect an unused ratio flag
+and an extra call to the API that returns an absent result.
+
+## Percentage bases and height proof
+
+Seven mutations of the intrinsic child's percentage basis escaped when
+the child's inline size was independent of its block size. The recording
+overlay now also measures a 2:1 child with auto width and 50 percent height.
+The column content case has raw width 2,048. The ordinary column and
+unfragmented cases have width 864 for a definite parent. With an indefinite
+parent they keep the 179 to 1,320 content range. Another mutation incorrectly
+marked a fixed offer as definite. A new empty block request gives that offer
+a false definite bit. The Rust trace grew from 15,113 to 15,120 distinct
+inputs with every prior row unchanged. Each of the eight edits failed one
+of the 35 targeted K batches.
+
+At d45a2a5d3 all 125 vendored K files matched the original sources. The
+separate native library approved 7,414 of 12,671 Lean sites. The pinned
+corpus rerun against the preceding dependency snapshot again had identical
+paragraph failures. For the full suite each version passed 320 cases,
+failed two and ignored 130. The native overlay recorded 142,467 insertions,
+34,931 edge queries, 45,104 successor queries and 466,712 free-space
+queries. The filtered paragraph run made no band calls. All expected data
+and tests stayed unchanged. Both commands exited 1 with
+`Two paragraph-edge failures on both stock Rust and K adapter`.
