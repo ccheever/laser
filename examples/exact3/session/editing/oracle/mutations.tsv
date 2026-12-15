@@ -1,0 +1,37 @@
+file	line	class	was	became	result	seconds	source
+editing/stage.lsrk	7	1	or	and	refused	3	if job.len!=7 or job[0]!=0: return 0
+editing/stage.lsrk	17	1	!=	==	refused	4	if job.len!=7 or job[0]!=14: return 0
+editing/stage.lsrk	30	1	!=	==	refused	3	if job.len!=7 or op==0 or op>=20 or op==14 or op!=job[0] or serial!=job[6]: return 0
+editing/stage.lsrk	36	1	op==13 or op>=17	false	refused	4	if op==13 or op>=17:
+editing/stage.lsrk	41	1	op==7 and code==1	false	refused	4	if op==7 and code==1: failure=0
+editing/stage.lsrk	42	1	==	!=	refused	3	if op==10:
+editing/stage.lsrk	43	1	==	!=	refused	3	if code==4:
+editing/stage.lsrk	46	1	code==0	false	refused	3	if code==0:
+editing/stage.lsrk	54	1	!=	==	refused	4	if failure!=0:
+editing/stage.lsrk	56	1	failure==5 or (failure==1 and (op==2 or op==3 or op==4 or op==12 or op==15))	true	refused	3	if failure==5 or (failure==1 and (op==2 or op==3 or op==4 or op==12 or op==15)): job[1]=1
+editing/stage.lsrk	56	1	or	and	refused	3	if failure==5 or (failure==1 and (op==2 or op==3 or op==4 or op==12 or op==15)): job[1]=1
+editing/stage.lsrk	76	1	or	and	refused	4	if op==1 or op==5 or op==6:
+editing/lines.lsrk	7	1	or	and	refused	3	if line==0 or col==0 or base_validate(text)!=as_u64(text.len): return -1
+editing/lines.lsrk	10	1	!=	==	refused	3	while left!=0 and start<text.len:
+editing/lines.lsrk	11	1	text[start]==10	true	refused	3	if text[start]==10: left-=1
+editing/lines.lsrk	17	1	>	>=	refused	3	while at>0 and text[at-1]!=10: at-=1
+editing/lines.lsrk	17	1	and	or	refused	3	while at>0 and text[at-1]!=10: at-=1
+editing/lines.lsrk	39	1	start>end or not ses_edit_at(text:,pos: start) or not ses_edit_at(text:,pos: end)	true	refused	3	if start>end or not ses_edit_at(text:,pos: start) or not ses_edit_at(text:,pos: end): return false
+editing/lines.lsrk	40	1	==	!=	refused	3	return base_validate(text)==as_u64(text.len)
+editing/lines.lsrk	57	1	and	or	refused	3	while b<last and (text[b]==32 or text[b]==9): b+=1
+editing/lines.lsrk	68	1	>	>=	refused	3	if n>as_i64(dst.len): return -1
+editing/lines.lsrk	80	1	<	<=	refused	0	for i in 0..<s.len:
+editing/lines.lsrk	96	1	not ses_edit_range(text:,start:,end:) or base_validate(replacement)!=as_u64(replacement.len)	true	refused	3	if not ses_edit_range(text:,start:,end:) or base_validate(replacement)!=as_u64(replacement.len): return -1
+editing/lines.lsrk	99	1	end==0 or text[end-1]!=10	false	refused	3	if end==0 or text[end-1]!=10: last=ses_edit_end(text:,pos: end)
+editing/calls.lsrk	14	1	and	or	refused	3	if child+1<n and ses_edit_less(keys:,a: order[child],b: order[child+1]): child+=1
+editing/calls.lsrk	15	1	not ses_edit_less(keys:,a: order[root],b: order[child])	true	refused	3	if not ses_edit_less(keys:,a: order[root],b: order[child]): break
+editing/calls.lsrk	20	1	true	false	SURVIVED	3	return true
+editing/calls.lsrk	24	1	!=	==	refused	3	if keys.len%3!=0 or keys.len/3!=order.len: return false
+editing/calls.lsrk	44	1	<	<=	refused	115	while lo<hi:
+editing/calls.lsrk	51	1	>	>=	refused	4	if f>file or (f==file and (l>line or (l==line and c>col))):
+editing/calls.lsrk	51	1	and	or	refused	3	if f>file or (f==file and (l>line or (l==line and c>col))):
+editing/calls.lsrk	55	1	==	!=	refused	4	if lo==0: return 0
+editing/calls.lsrk	55	1	lo==0	true	refused	4	if lo==0: return 0
+editing/calls.lsrk	59	1	keys[at]!=file or keys[at+1]!=line or keys[at+2]!=col	false	refused	3	if keys[at]!=file or keys[at+1]!=line or keys[at+2]!=col: return 0
+editing/calls.lsrk	59	1	!=	==	refused	3	if keys[at]!=file or keys[at+1]!=line or keys[at+2]!=col: return 0
+editing/calls.lsrk	59	1	or	and	refused	3	if keys[at]!=file or keys[at+1]!=line or keys[at+2]!=col: return 0

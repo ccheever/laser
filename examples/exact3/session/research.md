@@ -392,3 +392,23 @@ the completed control. Both were empty in both packages. The stock
 and linked counts are 432, 11, 73 for session and 114, 6, 16 for
 verify in pass, failure and ignored order. All four fault tests
 passed with the stored responses in K.
+
+## Refreshing the mutation samples
+
+On 335a4d45 I repeated the samples with one worker per command,
+the default seed and frozen replay. The per-file reports include
+[checks](checks/oracle/mutations.tsv), [stored replies](checks/oracle/payload-mutations.tsv),
+[sources](sources/oracle/mutations.tsv) and [editing](editing/oracle/mutations.tsv).
+The check samples use their own root. The sources and editing commands
+run from the session root so the copied scripts can find the shared
+types and environment. The sample sizes were four for each original
+checks file, twelve for payload, six for shift, eight for each other
+source file and twelve for each editing file.
+
+The 106 changes produced 102 direct refusals, one stalled loop and
+three equivalent changes. For the call lookup at line 44, the change
+to `lo<=hi` again stalled. A 115 second limit stopped that replay's
+processes by PID. The outer tool recorded a refusal. The other three
+cases are explained in the respective mutation-survivors.tsv files.
+The timing column includes any wait for a scheduled join or the
+stock retry. It is unsuitable for performance comparison.
