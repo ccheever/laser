@@ -1,0 +1,173 @@
+// Checkpoint payload is session, next ticket, next operation, state,
+// capabilities, requests and held intents. All links are region local.
+
+fn model_checkpoint_text(edit m: Slice[u64], d: u32) -> u32:
+	facets no_gc, fuel
+	let start=model_ptr(m:, i: 0)
+	let wrote4=model_write(edit m:, s: b"exact-durable 2")
+	let wrote5=model_space(edit m:, v: m[d])
+	let wrote6=model_space(edit m:, v: m[d+1])
+	let wrote7=model_space(edit m:, v: m[d+2])
+	let wrote8=model_put(edit m:, c: 10)
+	let wrote9=model_pairs_text(edit m:, head: d+3)
+	let wrote10=model_put(edit m:, c: 10)
+	let caps=model_ptr(m:, i: 0)
+	var p=model_ptr(m:, i: d+4)
+	while p!=0:
+		if p!=model_ptr(m:, i: d+4):
+			let wrote15=model_put(edit m:, c: 10)
+		let wrote16=model_num(edit m:, v: m[p+1])
+		let wrote17=model_space(edit m:, v: m[p+2])
+		let wrote18=model_space(edit m:, v: m[p+3])
+		let wrote19=model_space(edit m:, v: m[p+4])
+		let wrote20=model_put(edit m:, c: 32)
+		let wrote21=model_name(edit m:, k: model_ptr(m:, i: p+5), table: MODEL_STATUS)
+		let wrote22=model_space(edit m:, v: m[p+6])
+		let wrote23=model_space(edit m:, v: m[p+7])
+		let wrote24=model_write(edit m:, s: b" 0 1")
+		let wrote25=model_intent_text(edit m:, p: model_ptr(m:, i: p+8))
+		p=model_ptr(m:, i: p)
+	let wrote27=model_hex(edit m:, start: caps)
+	let wrote28=model_put(edit m:, c: 10)
+	let requests=model_ptr(m:, i: 0)
+	let wrote30=model_request_text(edit m:, head: d+5, key: false)
+	let wrote31=model_hex(edit m:, start: requests)
+	let wrote32=model_put(edit m:, c: 10)
+	let held=model_ptr(m:, i: 0)
+	p=model_ptr(m:, i: d+6)
+	while p!=0:
+		if p!=model_ptr(m:, i: d+6):
+			let wrote37=model_put(edit m:, c: 10)
+		let wrote38=model_num(edit m:, v: m[p+1])
+		let wrote39=model_write(edit m:, s: b" 0 1")
+		let wrote40=model_intent_text(edit m:, p: model_ptr(m:, i: p+2))
+		p=model_ptr(m:, i: p)
+	let wrote42=model_hex(edit m:, start: held)
+	return model_hex(edit m:, start:)
+
+fn model_validate(edit m: Slice[u64], d: u32) -> u32:
+	facets no_gc, fuel
+	var r=model_ptr(m:, i: d+5)
+	while r!=0:
+		let op=m[r+1]
+		if op==0 or op>=m[d+2] or model_find(m:, head: d+5, key: op)!=r: return model_error(edit m:, code: 39)
+		var t=model_ptr(m:, i: r+6)
+		var a=model_ptr(m:, i: d+4)
+		while a!=0:
+			if m[a+4]==op:
+				if t==0 or m[a+1]!=m[t+1]: return model_error(edit m:, code: 40)
+				t=model_ptr(m:, i: t)
+			a=model_ptr(m:, i: a)
+		if t!=0: return model_error(edit m:, code: 40)
+		if model_count(m:, head: r+7)>1: return model_error(edit m:, code: 41)
+		r=model_ptr(m:, i: r)
+	var p=model_ptr(m:, i: d+4)
+	while p!=0:
+		let id=m[p+1]
+		let e=model_ptr(m:, i: p+8)
+		if id==0 or id>=m[d+1] or model_find(m:, head: d+4, key: id)!=p: return model_error(edit m:, code: 42)
+		if not model_durable(m:, intent: e) or m[e]!=0 or m[p+2]>m[d] or model_find(m:, head: d+5, key: m[p+4])==0: return model_error(edit m:, code: 42)
+		p=model_ptr(m:, i: p)
+	p=model_ptr(m:, i: d+6)
+	while p!=0:
+		let op=m[p+1]
+		let e=model_ptr(m:, i: p+2)
+		if m[e]!=0 or not model_durable(m:, intent: e) or model_find(m:, head: d+5, key: op)==0 or model_find(m:, head: d+6, key: op)!=p: return model_error(edit m:, code: 43)
+		p=model_ptr(m:, i: p)
+	if m[d]==MODEL_MAX or m[d+1]==0 or m[d+2]==0: return model_error(edit m:, code: 44)
+	return d
+
+fn model_one_intent(edit m: Slice[u64], s: u64) -> u32:
+	facets no_gc, fuel
+	let pair=model_alloc(edit m:, n: 2)
+	if pair==0: return 0
+	let wrote77=model_scan(edit m:, s:)
+	let wrote78=model_proposal(edit m:, writes: pair, effects: pair+1)
+	if m[1]!=0: return 0
+	if m[pair]!=0 or model_count(m:, head: pair+1)!=1: return model_error(edit m:, code: 30)
+	return model_ptr(m:, i: model_ptr(m:, i: pair+1)+1)
+
+fn model_checkpoint_rows(edit m: Slice[u64], s: u64, head: u32, held: bool) -> u32:
+	facets no_gc, fuel
+	let decoded=model_unhex(edit m:, s:)
+	let wrote84=model_scan(edit m:, s: decoded)
+	while m[2]<m[3] and m[1]==0:
+		let line=model_split(edit m:, c: 10)
+		let tail=model_rest(m:)
+		let wrote88=model_scan(edit m:, s: line)
+		if held:
+			let op=model_split(edit m:, c: 32)
+			if model_stop(s: op)==model_stop(s: line): return model_error(edit m:, code: 38)
+			let p=model_row(edit m:, head:, n: 2)
+			if p==0: return 0
+			m[p+1]=model_number(edit m:, s: op, width: 64, bad: 29)
+			let data=model_rest(m:)
+			m[p+2]=as_u64(model_one_intent(edit m:, s: data))
+		else:
+			let f=model_alloc(edit m:, n: 7)
+			let p=model_row(edit m:, head:, n: 8)
+			if p==0 or f==0: return 0
+			for i in 0..<7:
+				let field=model_split(edit m:, c: 32)
+				if model_stop(s: field)==model_stop(s: line): return model_error(edit m:, code: 35)
+				m[f+i]=field
+			let data=model_rest(m:)
+			m[p+8]=as_u64(model_one_intent(edit m:, s: data))
+			m[p+6]=model_number(edit m:, s: m[f+5], width: 64, bad: 29)
+			m[p+5]=as_u64(model_named(edit m:, s: m[f+4], table: MODEL_STATUS, bad: 36))
+			if m[p+5]!=0 and m[p+6]!=0: return model_error(edit m:, code: 36)
+			m[p+7]=as_u64(model_named(edit m:, s: m[f+6], table: b"0|1|", bad: 37))
+			for i in 0..<4:
+				m[p+1+i]=model_number(edit m:, s: m[f+i], width: 64, bad: 29)
+		let wrote113=model_scan(edit m:, s: tail)
+	return head
+
+fn model_checkpoint(edit m: Slice[u64], s: u64) -> u32:
+	facets no_gc, fuel
+	let raw=model_unhex(edit m:, s:)
+	if m[1]!=0: return 0
+	let d=model_alloc(edit m:, n: 7)
+	let rows=model_alloc(edit m:, n: 5)
+	if d==0 or rows==0: return 0
+	var start=as_u32(raw)
+	var n: u32=0
+	let end=model_stop(s: raw)
+	for i in start..<end:
+		if m[i]==10:
+			if n==4: return model_error(edit m:, code: 31)
+			m[rows+n]=model_span(a: start, b: i)
+			start=i+1
+			n+=1
+	if n!=4: return model_error(edit m:, code: 31)
+	m[rows+4]=model_span(a: start, b: end)
+	let wrote132=model_scan(edit m:, s: m[rows])
+	if not model_more(edit m:): return model_error(edit m:, code: 32)
+	let h=model_word(edit m:)
+	if not model_eq(m:, s: h, t: b"exact-durable") or not model_more(edit m:): return model_error(edit m:, code: 32)
+	let version=model_word(edit m:)
+	if not model_eq(m:, s: version, t: b"2"): return model_error(edit m:, code: 32)
+	for i in 0..<3:
+		if not model_more(edit m:): return model_error(edit m:, code: 32)
+		m[d+i]=model_word(edit m:)
+	if model_more(edit m:): return model_error(edit m:, code: 32)
+	let wrote142=model_scan(edit m:, s: m[rows+1])
+	var odd=false
+	while model_more(edit m:):
+		let wrote145=model_word(edit m:)
+		odd=not odd
+	if odd: return model_error(edit m:, code: 33)
+	let wrote148=model_scan(edit m:, s: m[rows+1])
+	while model_more(edit m:) and m[1]==0:
+		let k=model_word(edit m:)
+		let v=model_word(edit m:)
+		let key=model_number(edit m:, s: k, width: 16, bad: 29)
+		let data=model_number(edit m:, s: v, width: 63, bad: 29)
+		let wrote154=model_set(edit m:, head: d+3, key:, value: data, duplicate: 34)
+	let wrote155=model_checkpoint_rows(edit m:, s: m[rows+2], head: d+4, held: false)
+	let wrote156=model_checkpoint_rows(edit m:, s: m[rows+4], head: d+6, held: true)
+	for i in 0..<3:
+		m[d+i]=model_number(edit m:, s: m[d+i], width: 64, bad: 29)
+	let requests=model_unhex(edit m:, s: m[rows+3])
+	let wrote160=model_parse_requests(edit m:, s: requests, head: d+5)
+	if m[1]!=0: return 0
+	return model_validate(edit m:, d:)
