@@ -111,11 +111,11 @@ for(let i=0;i<clauses.length;i+=5){
 if(!process.argv[3] && api.laser_cs_decl_step) {
   // A checkpoint is a loan from the previous request. Reject a short
   // state and mismatched row, reply and token bounds before restoration.
-  const check=(length,idx,value,status)=>{
+  const check=(length,idx,value,status,unused=0)=>{
     next=heap+256
     const eof=Buffer.alloc(44)
     eof.writeUInt32LE(9)
-    const tok=loan(0,eof,true), text=loan(1,0,false), rep=loan(2,0,true)
+    const tok=loan(0,eof,true), text=loan(1,unused,false), rep=loan(2,0,true)
     const output=loan(3,64,true), diag=loan(4,1,false)
     const words=Buffer.alloc(length*4)
     if(idx!==null){
@@ -124,11 +124,30 @@ if(!process.argv[3] && api.laser_cs_decl_step) {
       words.writeUInt32LE(value,idx*4)
     }
     const state=loan(5,words,true)
-    assert.equal(api.laser_cs_decl_step(300,tok,text,rep,output,diag,state,result),0)
+    if(unused){
+      assert.equal(api.laser_cs_decl_parse(71,tok,text,rep,output,diag,result),0)
+      assert.equal(mem.readUInt32LE(result),1)
+    }
+    assert.equal(api.laser_cs_decl_step(unused?71:300,tok,text,rep,output,diag,state,result),0)
+    assert.equal(mem.readUInt32LE(result),status)
+  }
+  // A view lookup splits the text loan into node name and diagnostic.
+  for(const [off,mid,status] of [[0,0,0],[1,1,0],[1,0,403],[0,2,403]]){
+    next=heap+256
+    const eof=Buffer.alloc(44), args=Buffer.alloc(24)
+    eof.writeUInt32LE(9)
+    args.writeUInt32LE(off,12)
+    args.writeUInt32LE(mid,16)
+    const tok=loan(0,eof,true), text=loan(1,Buffer.from("x"),false)
+    const rep=loan(2,args,true), output=loan(3,96,true), diag=loan(4,1,false)
+    assert.equal(api.laser_cs_decl_parse(302,tok,text,rep,output,diag,result),0)
     assert.equal(mem.readUInt32LE(result),status)
   }
   check(31,null,0,3)
   check(32,null,0,0)
+  // No token references text in this EOF-only probe. A sentinel outside
+  // all spellings detects accidental full-document validation per step.
+  check(32,null,0,404,Buffer.from([255]))
   for(const [idx,value] of [[4,17],[6,1],[3,1],[0,13]])check(32,idx,value,403)
 }
 if(!process.argv[3] && !process.argv[2])assert(resumed>0)
