@@ -578,3 +578,29 @@ bytes, 461 symbol bytes and 1,311 binary bytes. Required history keeps
 growing. The five-million-query benchmark medians were 6.246 ms Rust and
 13.378 ms K with 1,536 KiB peak RSS in both arms. These single-machine
 measurements do not cover other hosts or the native owner size limit.
+
+## Independent audit after update 6
+
+The reviewer found two holes in the evidence and confirmed the claimed
+runtime answers. The shorter duplicate scan initially passed the same
+focused replay as the original. The new Rust vectors use a four-byte
+limit, with a single four or five-byte buffer and pairs of lengths
+[4,1], [5,1] and [1,5]. The single five-byte case reports length.
+All pairs report duplication. The truncated scan now fails with
+`duplicate_over trap=0 mismatch=15`. The two distinct errors also agree
+after 300 successful admissions and completions in the native comparison.
+
+In a disposable copy I stored Rust predicates by their loan ID and called
+exact_module_schema::evaluate_response_predicate in place of the K
+evaluator. The new public comparison by itself still agreed. Observing
+the successful schema wrapper return rejected this copy with
+`('ms_evaluate_response_predicate returns', [], ['1', '0'])`. With K,
+the new probe observes a pass below the threshold and a refusal at the
+threshold. Flipping only the zero answer yields two successes. Flipping
+only the one yields two refusals. A redundant K evaluation whose answer
+is discarded would fail these checks too.
+
+An expanded bytes mutation pass initially accepted four edits. One
+adds an unread scratch slot. The others drop foreground or redirect a
+diagnostic switch. A private case now tests both sides of each flag,
+including stale sync, parent and presentation words.

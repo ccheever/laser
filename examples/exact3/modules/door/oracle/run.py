@@ -64,7 +64,7 @@ def compare(name, data):
         raise ValueError(f'{name} differs from the committed fixture. Inspect {work/name}')
 
 def run(*args, cwd=work, mutation=False, hits=None):
-    cmd = shlex.join(map(str,args)).replace(laser,'$LASER').replace(str(work),'$WORK').replace(str(root),'$DOOR').replace(str(target),'$CARGO_TARGET_DIR')
+    cmd = shlex.join(map(str,args)).replace(laser,'$LASER').replace(str(root),'$DOOR').replace(str(work),'$WORK').replace(str(target),'$CARGO_TARGET_DIR')
     stage['commands'].append(cmd)
     p = subprocess.run(args,cwd=cwd,text=True,capture_output=True)
     if mutation and p.returncode and '"failed"' in p.stdout:
@@ -189,6 +189,8 @@ else:
     rust_scale = scaling.measure(crate,cargo,False)
     raw = cargo('run','-q','--example','vectors')
     compare('vectors.txt',raw)
+    probe = ('run','-q','--example','ownership','--','--predicate-probe')
+    predicate_reference = cargo(*probe)
     public = cargo('run','-q','--example','ownership')
     assert public and 'float ' in public
     (work/'ownership.txt').write_text(public)
@@ -281,6 +283,7 @@ overlay = cargo('run','-q','--example','vectors')
 if overlay!=raw:
     import difflib
     raise RuntimeError(''.join(difflib.unified_diff(raw.splitlines(True),overlay.splitlines(True)))[:3000])
+assert cargo(*probe)==predicate_reference
 borrowed = cargo('run','-q','--example','ownership')
 if public!=borrowed:
     import difflib
@@ -307,6 +310,9 @@ assert suite_counts(log)==reference,log
 assert cargo('run','-q','--example','vectors',hits=hits)==raw
 assert cargo('run','-q','--example','ownership',hits=hits)==public
 assert hits==expected, sorted(expected-hits)
+stage['commands'].append('DOOR_FLIP_PREDICATE=<empty,0,1> $CARGO_TARGET_DIR/debug/examples/ownership --predicate-probe')
+stage['predicate_controls']=visits.predicate_controls(predicate_reference,target,tree)
+print('predicate controls',stage['predicate_controls'],flush=True)
 pairs={'vectors':raw,'ownership':public}
 stage['commands'].append('DOOR_SKIP=<each runtime method> $CARGO_TARGET_DIR/debug/examples/{vectors,ownership}')
 refused=visits.controls(expected,target,pairs,tree)
