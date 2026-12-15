@@ -19,13 +19,11 @@ pub fn lx_center(side: u32,length: f32) -> f32:
   if half>zero: return f32_from_bits(base_roundf(f32_to_bits(half)))
   return zero
 
-@export_abi
-pub fn lx_progress(w: i32,value: u32) -> i32:
+fn lx_progress(w: i32,value: u32) -> i32:
   if value>=1000000: return w
   return as_i32(as_i64(w)*as_i64(value)/1000000)
 
-@export_abi
-pub fn lx_left(x,w: i32,width,scale,alignment: u32) -> i32:
+fn lx_left(x,w: i32,width,scale,alignment: u32) -> i32:
   let spare=lx_positive(w-%as_i32(width*%scale))
   if alignment==1: return x+%spare/2
   if alignment==2: return x+%spare
@@ -39,8 +37,7 @@ pub fn lx_control(disabled,ink: bool,alpha: u32) -> u32:
   if ink: return lx_faded(rgba: LX_INK,alpha:)
   return lx_faded(rgba: LX_GROUND,alpha:)
 
-@export_abi
-pub fn lx_caret(left,width,end: i32,caret: bool) -> i32:
+fn lx_caret(left,width,end: i32,caret: bool) -> i32:
   if not caret: return left
   return left-lx_positive(end+1-width)
 
@@ -140,3 +137,66 @@ pub fn lx_walk(order: Slice[u32],pos: u32,focused: bool) -> u64:
   if pos<order.len: return 4294967296|as_u64(order[pos])
   if focused and pos==order.len: return 8589934592
   return 0
+
+// Role 0 is a labelled control, 1 a field, 2 progress. All receive
+// a background and single-pixel border. Return bits for text and bar.
+// Outputs are radius, text x/y, text colour, clip inset and the bar box.
+@export_abi
+pub fn lx_face(role: u32,rect: Slice[i32],ink,alpha: u32,empty,caret,valued: bool,value,width: u32,edit dest: Slice[i32]) -> u32:
+  if rect.len<4 or dest.len<9 or role>2: return 0xffffffff
+  let r=lx_read(s: rect,i: 0)
+  let middle=r.y+(r.h-as_i32(LX_LINE))/2
+  dest[0]=0
+  dest[1]=r.x+(r.w-as_i32(width))/2
+  dest[2]=middle
+  dest[3]=as_i32(ink)
+  dest[4]=0
+  if role==0:
+    dest[0]=3
+    return 1
+  if role==2:
+    if not valued: return 0
+    let bar=lx_inset(a: r,t: 2,r: 2,b: 2,l: 2)
+    dest[5]=bar.x
+    dest[6]=bar.y
+    dest[7]=lx_progress(w: bar.w,value:)
+    dest[8]=bar.h
+    return 2
+  let inside=lx_inset(a: r,t: 1,r: 4,b: 1,l: 4)
+  dest[4]=4
+  var end=as_i32(width)+1
+  if empty:
+    dest[3]=as_i32(lx_faded(rgba: LX_DISABLED_INK,alpha:))
+    end=0
+  let left=lx_caret(left: inside.x,width: inside.w,end:,caret:)
+  dest[1]=left
+  if not caret: return 1
+  dest[5]=left+end
+  dest[6]=middle+1
+  dest[7]=1
+  dest[8]=as_i32(LX_LINE)-2
+  return 3
+
+@export_abi
+pub fn lx_paragraph(font,heading: bool,size,title: u32,w: i32) -> u64:
+  var bits: u32=0x41800000
+  if font: bits=size
+  else if heading: bits=title
+  let scale=lx_scale(bits)
+  return (as_u64(scale)<<32)|as_u64(as_u32(lx_positive(w))/scale)
+
+// Do not count trailing Unicode whitespace towards alignment.
+@export_abi
+pub fn lx_line_position(s: Slice[u8],x,y,w: i32,scale,index,alignment: u32) -> u64:
+  facets fuel
+  var i: u32=0
+  var ink: u32=0
+  while i<s.len:
+    let next=base_scalar(s:,at: i)
+    let c=as_u32(next)
+    if c==0xffffffff: return 0xffffffffffffffff
+    i=as_u32(next>>32)
+    if not base_whitespace(c): ink=i
+  let left=lx_left(x:,w:,width: lx_width(s.take(ink)),scale:,alignment:)
+  let top=y+%as_i32(index*%LX_LINE*%scale)
+  return (as_u64(as_u32(top))<<32)|as_u64(as_u32(left))

@@ -9,7 +9,7 @@ host/linux/src/host/typing.rs,163,src,complete,3,typing.lsrk,K owns device mode 
 host/linux/src/keymap.rs,117,src,complete,3,keymap.lsrk,K table and lookup for both shift states. Rust caches immutable pool for static borrows
 host/linux/src/keys.rs,141,src,complete,3,keys.lsrk,K owns modifier mapping and key names and UTF-8 chord matching
 host/linux/src/lib.rs,24,src,untouched,0,,Rust module and public reexport surface
-host/linux/src/paint.rs,449,src,partial,3,paint.lsrk,K owns label traversal and postorder focus and child order and masking and visibility and draw decisions and geometry. Rust retains tree walk and native records and callback
+host/linux/src/paint.rs,449,src,partial,3,paint.lsrk,K owns control layout and line positioning and label traversal and postorder focus and child order and masking and visibility and draw decisions and geometry. Rust retains tree walk and native records and callback
 host/linux/src/remote.rs,135,src,complete,3,remote.lsrk types.lsrk,K owns directional candidate selection and stable ties
 host/linux/src/wayland.rs,630,src,untouched,0,,Platform dispatch and buffer ownership
 host/linux/tests/answers.rs,96,test,replayed,3,oracle/adapter,3 unchanged integration cases

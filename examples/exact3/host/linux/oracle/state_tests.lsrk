@@ -475,3 +475,19 @@ pub fn test_lx_reply_bounds() -> bool:
   if lx_reply_next(edit cursors: s.as_mut_slice(),depth: 2,children: 1)!=0xffffffffffffffff: return false
   if lx_reply_next(edit cursors: s.as_mut_slice(),depth: 2,children: 0)!=4294967297: return false
   return lx_reply_next(edit cursors: s.as_mut_slice(),depth: 1,children: 0)==0
+
+pub fn test_lx_faces() -> bool:
+  facets fuel
+  var r: FixedArray[i32,4]=fixed_new()
+  r[2]=40
+  r[3]=20
+  var d: FixedArray[i32,9]=fixed_new()
+  if lx_face(role: 1,rect: r.as_slice(),ink: 0,alpha: 255,empty: true,caret: true,valued: false,value: 0,width: 30,edit dest: d.as_mut_slice())!=3: return false
+  if d[1]!=4 or d[5]!=4 or d[8]!=16 or as_u32(d[3])!=LX_DISABLED_INK: return false
+  if lx_face(role: 0,rect: r.as_slice(),ink: 0,alpha: 255,empty: false,caret: false,valued: false,value: 0,width: 30,edit dest: d.as_mut_slice())!=1: return false
+  if d[0]!=3 or d[1]!=5 or d[2]!=1: return false
+  if lx_face(role: 2,rect: r.as_slice(),ink: 0,alpha: 255,empty: false,caret: false,valued: true,value: 500000,width: 0,edit dest: d.as_mut_slice())!=2: return false
+  if d[7]!=18 or d[8]!=16: return false
+  if lx_paragraph(font: false,heading: true,size: 0,title: 0x42000000,w: 21)!=8589934602: return false
+  let pos=lx_line_position(s: b"a \xc2\xa0",x: 0,y: 0,w: 40,scale: 1,index: 1,alignment: 2)
+  return as_u32(pos)==40-lx_width(b"a") and as_u32(pos>>32)==18

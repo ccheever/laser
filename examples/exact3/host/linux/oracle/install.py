@@ -94,16 +94,11 @@ pub(crate) use mail::Mailbox;
         ("((side as f32 - length) / 2.0).max(0.0).round()", "crate::k::lx_center(side,length).unwrap()"),
         ("(from.alpha as f32 * meta.map_or(1.0, |m| m.opacity.clamp(0.0, 1.0))).round() as u32",
          "crate::k::lx_opacity(from.alpha,meta.map_or(1.0,|m|m.opacity)).unwrap()"),
-        ("i64::from(inside.w) * i64::from(row.value.min(1_000_000)) / 1_000_000", "crate::k::lx_progress(inside.w,row.value as u32).unwrap()"),
-        ("within.x - (end + 1 - within.w).max(0) * i32::from(caret)", "crate::k::lx_caret(within.x,within.w,end,caret).unwrap()"),
         ('typed.or(published).or(held).unwrap_or("")','match crate::k::lx_field(typed.is_some(),published.is_some(),held.is_some()).unwrap(){1=>typed.unwrap(),2=>published.unwrap(),3=>held.unwrap(),_=>""}'),
     ])
     section("paint.rs","    let (ground, ink) = match disabled", "    let frame = &mut out.frame;",'''    let ground=crate::k::lx_control(disabled,false,alpha).unwrap();
     let ink=crate::k::lx_control(disabled,true,alpha).unwrap();
 ''')
-    section("paint.rs","        let spare = rect.w", "        let top = rect.y",'''        let left=crate::k::lx_left(rect.x,rect.w,font::width(line.trim_end()),scale,alignment as u32).unwrap();
-''')
-
     # Keep the Rust types that belong to the engine, platform or app.
     # The 13 words are a private K session loan. Rust never reads a slot.
     host_rs=src/"host.rs"
@@ -176,12 +171,6 @@ pub(crate) use mail::Mailbox;
             let child=item.children[at as usize];
 ''')
     section("paint.rs","            let most = (content - record.height)", "            out.scrollers.push",'''            let offset=crate::k::lx_paint_offset(view.scroll.get(&id).copied().unwrap_or_default(),record.height,content).unwrap();
-''')
-    section("paint.rs","            let (shown, colour) = match", "            let within = rect.inset",'''            let mut buffer=vec![0;value.len().max(placeholder.len())];
-            let n=crate::k::lx_display(value.as_bytes(),placeholder.as_bytes(),meta.is_some_and(|m|m.secure),&mut buffer).unwrap();
-            buffer.truncate(n as usize);
-            let shown=String::from_utf8(buffer).unwrap();
-            let colour=if value.is_empty(){faded(DISABLED_INK,alpha)}else{ink};
 ''')
     patch("paint.rs",[
         ("snapshot.navigation_covered(id) || (!in_dialog && is_dialog(meta))",
@@ -292,4 +281,48 @@ pub(crate) use mail::Mailbox;
         }
     }''')
     section("answer.rs","        let encoded = value.map(", "        self.fail_or(encoded,",'''        let encoded = value.map(mail::encode);
+''')
+    section("paint.rs","    let frame = &mut out.frame;", "\n}\n\n/// A field",'''    let (role,shown,empty,progress) = match kind {
+        Kind::Field=>{
+            let meta=view.companion.nodes.get(&id);
+            let value=field_value(view.snapshot,view.companion,view.typed,id);
+            let placeholder=meta.and_then(|m|m.placeholder.as_deref()).unwrap_or("");
+            let mut bytes=vec![0;value.len().max(placeholder.len())];
+            let n=crate::k::lx_display(value.as_bytes(),placeholder.as_bytes(),meta.is_some_and(|m|m.secure),&mut bytes).unwrap();
+            bytes.truncate(n as usize);
+            (1,String::from_utf8(bytes).unwrap(),value.is_empty(),None)
+        }
+        Kind::Progress=>{
+            let row=view.snapshot.row::<Authored>(id).map(|(row,_)|*row);
+            (2,String::new(),false,row.filter(|r|r.state&state::VALUED!=0).map(|r|r.value as u32))
+        }
+        _=>(0,label(view.snapshot,id),false,None),
+    };
+    let mut d=[0;9];
+    let op=crate::k::lx_face(role,&rect.values(),ink,alpha,empty,view.caret==Some(id),
+        progress.is_some(),progress.unwrap_or(0),font::width(&shown),&mut d).unwrap();
+    assert_ne!(op,u32::MAX);
+    let radii=[(d[0],d[0]);4];
+    let frame=&mut out.frame;
+    frame.fill(rect,radii,clip,ground);
+    frame.border(rect,radii,[1;4],[ink;4],clip);
+    let inside=match d[4] {
+        0 if op&1==0=>clip,
+        0=>clip.within(rect),
+        x=>clip.within(rect.inset([1,x,1,x])),
+    };
+    if op&1!=0 {frame.text(&shown,d[1],d[2],1,inside,d[3] as u32);}
+    if op&2!=0 {frame.fill(Rect{x:d[5],y:d[6],w:d[7],h:d[8]},SQUARE,inside,ink);}
+    radii''')
+    section("paint.rs","    let size = size.or(", "    let white_space",'''    let title=snapshot.row::<Heading>(id).map(|(heading,_)|heading.size);
+    let metrics=crate::k::lx_paragraph(size.is_some(),title.is_some(),size.unwrap_or_default().to_bits(),
+        title.unwrap_or_default().to_bits(),rect.w).unwrap();
+    let scale=(metrics>>32) as u32;
+''')
+    patch("paint.rs",[
+        ("let limit = rect.w.max(0) as u32 / scale;","let limit=metrics as u32;"),
+        ("const CONTROL_RADII: Radii = [(3, 3); 4];\nconst FIELD_PAD: i32 = 3;",""),
+    ])
+    section("paint.rs","        let spare = rect.w","        frame.text(line,",'''        let pos=crate::k::lx_line_position(line.as_bytes(),rect.x,rect.y,rect.w,scale,index as u32,alignment as u32).unwrap();
+        let (left,top)=(pos as i32,(pos>>32) as i32);
 ''')
