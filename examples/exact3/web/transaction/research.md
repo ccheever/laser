@@ -169,8 +169,47 @@ adoption or proof of parity follows from these results.
 [observed] The expanded differential ran in a second scratch directory
 while Cargo continued the integration run. Its production SHA-256, pins,
 Lean counts and Rust version matched. The two runs share identical
-production source. The new cases change the test harness only. The
-evidence combines the expanded direct checks with the full Cargo run.
+production source. The new cases change the test harness only. The early
+[full run](oracle/previous.json) used 212 cases. The final full check
+uses 226, including the new cache and applyWrite cases.
 A zsh log wrapper used the read-only name status after the first
 expanded mutation check. A fresh run of bash oracle/mutations.sh
 returned zero and again refused all 40 faults.
+
+
+### Integration and diagnostics
+
+[observed] On 91ed8193 the whole exact-static-web run had 1,041
+passes, 43 failures and 250 ignores in 88 suites. Two tests print
+nested summaries. Count only the last summary per Cargo test target.
+Of the 43 panics, 41 have the same test and source location in the
+[lead control](../oracle/failures/stock-exact-static-web.txt).
+The other two reach the browser check after starting their local
+resource server. The lead control fails at server setup. On this host
+a pristine build with cargo test --offline --locked --no-fail-fast
+-p exact-static-web --test cold-entries reproduced the missing
+playwright-core error and both panics at cold-entries.rs line 185.
+This comparison covers the first failing assertion. It cannot establish
+equivalence beyond it.
+
+[observed] The focused run passes 23 library tests and both adoption
+fixtures. The unfiltered bake dependent passed seven cases across five
+targets. The routes dependent passed 86, failed five and ignored 21,
+as did a clean unmodified run. The failed names, locations and first
+diagnostic lines agree. See [failure output](oracle/failures.txt).
+An initial run lacked a scratch target directory for the relative
+report paths. Creating the directory eliminated two file-not-found
+errors. The earlier optional session-web run passed 6 and failed 62.
+A shorter socket directory still left the missing browser package.
+Two nested CLI builds omitted offline and locked flags and were
+stopped. No packages were installed.
+
+[observed] At compiler update 6 the native library and wasm32 module
+were byte-identical to update 5. The only generated Rust binding
+changes were the compiler and invocation comments. The approval counts
+also stayed fixed. Typed arena loans across K files do not resolve
+the missing provider values or replace build-lifetime payload identity.
+The cache still needs the page and census owners to expose the fields
+listed in [NOTES](NOTES.md). The active walk, engine settlement,
+closure and projection providers remain dependencies for the other
+three partial source files. The ledger keeps their exact boundaries.
