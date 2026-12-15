@@ -1,0 +1,165 @@
+// Status 1 invalid, 2 overlong, 3 non-drive, 4 above root, 5 short loan.
+fn gr_device(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if gr_ci(a: s,b: b"con") or gr_ci(a: s,b: b"prn") or gr_ci(a: s,b: b"aux") or gr_ci(a: s,b: b"nul") or gr_ci(a: s,b: b"clock$"): return true
+	if s.len<4 or s.len>5: return false
+	if not gr_ci(a: s.take(3),b: b"com") and not gr_ci(a: s.take(3),b: b"lpt"): return false
+	if s.len==4: return s[3]>=49 and s[3]<=57
+	return s[3]==194 and (s[4]==185 or s[4]==178 or s[4]==179)
+
+pub fn gr_windows_component(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len==0 or not gr_utf8(s) or gr_control(s): return 1
+	if s[s.len-1]==46 or s[s.len-1]==32 or gr_device(s.take(gr_find(s:,c: 46))): return 1
+	var units: u64=0
+	for i in 0..<s.len:
+		let c=s[i]
+		if c==47 or c==92 or c==58 or c==42 or c==63 or c==34 or c==60 or c==62 or c==124: return 1
+		if c<128 or c>=192: units+=1
+		if c>=240: units+=1
+	if units>255: return 2
+	return 0
+
+fn gr_sep(c: u8,win: bool) -> bool:
+	facets no_gc
+	return c==47 or (win and c==92)
+
+fn gr_drive(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	if gr_starts(s:,p: b"\\\\?\\"): i=4
+	if s.len<i+3 or not gr_alpha(s[i]) or s[i+1]!=58 or not gr_sep(c: s[i+2],win: true): return 0
+	return i+3
+
+fn gr_root(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len>0 and s[0]==47: return 1
+	if gr_starts(s:,p: b"app:/") or gr_starts(s:,p: b"doc:/"): return 5
+	if gr_starts(s:,p: b"home:/"): return 6
+	if gr_starts(s:,p: b"bundle:/"): return 8
+	return gr_drive(s)
+
+// The output itself is the component stack. An error publishes no prefix.
+fn gr_normalize(s: Slice[u8],normalize,drive: bool,edit dst: Slice[u8],edit length: u32) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(s): return 1
+	let base=gr_root(s)
+	let win=gr_drive(s)!=0
+	if drive and not win: return 3
+	if base==0: return 1
+	var n=base
+	if win:
+		n=3
+		if dst.len<3: return 5
+		dst[0]=gr_lower(s[base-3])-32
+		dst[1]=58
+		dst[2]=47
+	else:
+		if gr_put(edit dst:,p: 0,s: s.take(base))==gr_NONE: return 5
+	let root=n
+	let doc=gr_starts(s:,p: b"doc:/")
+	var p=base
+	while p<s.len:
+		let a=p
+		while p<s.len and not gr_sep(c: s[p],win:):
+			if doc and (s[p]==92 or s[p]==0): return 1
+			p+=1
+		let part=s.tail(a).take(p-a)
+		if p<s.len:
+			p+=1
+			if doc and p<s.len and s[p]==47: return 1
+		if part.len==0: continue
+		if win and normalize:
+			if gr_eq(a: part,b: b"."): continue
+			if gr_eq(a: part,b: b".."):
+				if n==root: return 4
+				while n>root and dst[n-1]!=47:
+					n-=1
+				if n>root: n-=1
+				continue
+		if win:
+			let err=gr_windows_component(part)
+			if err!=0: return err
+		else:
+			if gr_eq(a: part,b: b".") or gr_eq(a: part,b: b".."): return 1
+		if n>root:
+			if n>=dst.len: return 5
+			dst[n]=47
+			n+=1
+		n=gr_put(edit dst:,p: n,s: part)
+		if n==gr_NONE: return 5
+	length=n
+	return 0
+
+pub fn gr_windows_path(s: Slice[u8],normalize: bool,edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var length: u32=0
+	let err=gr_normalize(s:,normalize:,drive: true,edit dst:,edit length:)
+	return (as_u64(err)<<32)|as_u64(length)
+
+pub fn gr_path(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var length: u32=0
+	if gr_normalize(s:,normalize: false,drive: false,edit dst:,edit length:)!=0: return gr_NONE
+	return length
+
+// Length of a spelling prefix, given a validated drive spelling.
+pub fn gr_windows_prefix(s: Slice[u8],count: u32) -> u32:
+	facets no_gc, fuel
+	if gr_drive(s)!=3 or not gr_utf8(s): return gr_NONE
+	var n: u32=3
+	for i in 0..<count:
+		if n>3: n+=1
+		if n>=s.len: return gr_NONE
+		n+=gr_find(s: s.tail(n),c: 47)
+	return n
+
+fn gr_namespace_refusal(s: Slice[u8],read: bool) -> u32:
+	facets no_gc, fuel
+	if gr_eq(a: s,b: b"home:/"): return 1
+	if not read and gr_starts(s:,p: b"bundle:/"): return 2
+	return 0
+
+fn gr_covers(a,b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a.len==0 or not gr_starts(s: b,p: a): return false
+	return a.len==b.len or a[a.len-1]==47 or b[a.len]==47
+
+fn gr_escape(c: u8) -> u8:
+	facets no_gc
+	if c==10: return 110
+	if c==9: return 116
+	if c==13: return 114
+	if c==8: return 98
+	if c==12: return 102
+	if c==34 or c==92: return c
+	return 0
+
+pub fn gr_display(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(s): return gr_NONE
+	var quote=gr_control(s)
+	for i in 0..<s.len:
+		if gr_space(s.tail(i))!=0 or s[i]==34 or s[i]==92: quote=true
+	if not quote: return gr_put(edit dst:,p: 0,s:)
+	var p=gr_put(edit dst:,p: 0,s: b"\x22")
+	for i in 0..<s.len:
+		let c=s[i]
+		let e=gr_escape(c)
+		if p>=dst.len: return gr_NONE
+		if e!=0:
+			if dst.len-p<2: return gr_NONE
+			dst[p]=92
+			dst[p+1]=e
+			p+=2
+		else:
+			if c<32:
+				if dst.len-p<6: return gr_NONE
+				p=gr_put(edit dst:,p:,s: b"\\u00")
+				dst[p]=gr_HEX[as_u32(c)>>4]
+				dst[p+1]=gr_HEX[as_u32(c)&15]
+				p+=2
+			else:
+				dst[p]=c
+				p+=1
+	return gr_put(edit dst:,p:,s: b"\x22")
