@@ -1183,3 +1183,11 @@ supplies content and membership decisions. Rust renders the error
 text and span from the numeric content code. A scratch-only probe
 compares 440 tag inputs with the group's Rust capture and distinguishes
 an absent parent, an empty parent and an invalid placement.
+
+The earlier 0b6 aggregate reached params and failed snapshot preflight
+with FileNotFoundError for stage/num/records.lsrk. The stage carried
+the base snapshots and omitted the independent shared number files
+required by params/vendor.txt. The parent now copies each listed file
+from the repository's num directory. The staged audit passed and then
+rejected a one-byte change in its independent records.lsrk. No group
+file or comparison was changed.

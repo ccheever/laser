@@ -461,6 +461,11 @@ Rust module graph. K builds without the Rust tree. A projection of
 constant storage supplies static slices to Rust. K selects descriptors,
 checks the tree, decides roles and publishes recipient keys at runtime.
 
+For a standalone snapshot keep the crate at `contract/lower`,
+the published `base/snapshot` tree and the shared `num` sources at
+the same revision. The params driver checks its vendored numbers
+against the independent originals before compiling.
+
 Run `./check.sh joined` for the group drivers, import probes and joined
 build alone. Concurrent parent runs sharing a Cargo target lock each
 group's output until the evidence has been read. Different groups

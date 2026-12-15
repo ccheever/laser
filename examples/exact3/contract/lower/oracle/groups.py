@@ -134,6 +134,14 @@ def stage_groups(work):
     stage=work/'stage/contract/lower'
     shutil.copytree(src,stage,ignore=shutil.ignore_patterns('__pycache__'))
     shutil.copytree(src.parents[1]/'base/snapshot',stage.parents[1]/'base/snapshot')
+    # Params compares its vendored numbers with the exact upstream
+    # files. Stage that independent source alongside the base snapshots.
+    for rel in entries(src/'params','vendor.txt'):
+        path=Path(rel)
+        assert path.parent==Path('vendor/num') and path.suffix=='.lsrk',rel
+        target=stage.parents[1]/'num'/path.name
+        target.parent.mkdir(exist_ok=True)
+        shutil.copyfile(src.parents[1]/'num'/path.name,target)
     return stage
 
 
