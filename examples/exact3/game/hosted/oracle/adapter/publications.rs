@@ -118,6 +118,9 @@ impl Publications {
             rows.truncate(end as usize);
             p.fields.push((name, schema));
         }
+        let rows = &mut p.values.rows;
+        let used = hw_index(rows, &p.keys).unwrap();
+        rows.truncate(used as usize);
         Ok(p)
     }
     pub(super) fn whole(&mut self) {

@@ -1,11 +1,11 @@
 file	line	class	was	became	result	seconds	source
-paint_field.lsrk	12	1	name.eq_at(0,b"scale")	false	refused	6	if name.eq_at(0,b"scale"): return 16
-paint_field.lsrk	17	1	name.eq_at(0,b"z_index")	true	refused	6	if name.eq_at(0,b"z_index"): return 7
-paint_field.lsrk	21	1	name.eq_at(0,b"animation")	true	refused	6	if name.eq_at(0,b"animation"): return 28
+paint_field.lsrk	12	1	name.eq_at(0,b"scale")	false	refused	7	if name.eq_at(0,b"scale"): return 16
+paint_field.lsrk	17	1	name.eq_at(0,b"z_index")	true	refused	7	if name.eq_at(0,b"z_index"): return 7
+paint_field.lsrk	21	1	name.eq_at(0,b"animation")	true	refused	7	if name.eq_at(0,b"animation"): return 28
 paint_field.lsrk	31	1	name.eq_at(0,b"press_scale")	true	refused	6	if name.eq_at(0,b"press_scale"): return 26
 paint_field.lsrk	36	1	==	!=	refused	6	if name.len==13:
 paint_field.lsrk	38	1	==	!=	refused	6	if name.len==14:
-paint_field.lsrk	49	1	name.eq_at(0,b"translate_percent")	true	refused	6	if name.eq_at(0,b"translate_percent"): return 14
+paint_field.lsrk	49	1	name.eq_at(0,b"translate_percent")	true	refused	7	if name.eq_at(0,b"translate_percent"): return 14
 paint_field.lsrk	54	1	name.eq_at(0,b"border_color_right")	true	refused	6	if name.eq_at(0,b"border_color_right"): return 31|(1<<8)
 paint_field.lsrk	58	1	name.eq_at(0,b"press_background_color")	false	refused	6	if name.eq_at(0,b"press_background_color"): return 27
 paint_field.lsrk	61	1	name.eq_at(0,b"border_radius_top_right")	true	refused	6	if name.eq_at(0,b"border_radius_top_right"): return 32|(1<<8)

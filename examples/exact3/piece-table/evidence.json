@@ -1,6 +1,6 @@
 {
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "command": "bash check.sh",
@@ -14,25 +14,25 @@
       "targets_verified": 2,
       "verified_port": {
         "native64": {
-          "approved": 799,
+          "approved": 797,
           "total": 1480,
-          "residual": 681
+          "residual": 683
         },
         "wasm32": {
-          "approved": 799,
+          "approved": 797,
           "total": 1480,
-          "residual": 681
+          "residual": 683
         }
       },
       "native_port": {
-        "approved": 799,
+        "approved": 797,
         "total": 1480,
-        "residual": 681
+        "residual": 683
       },
       "wasm_replay": {
-        "approved": 1069,
+        "approved": 1067,
         "total": 1752,
-        "residual": 683
+        "residual": 685
       }
     },
     "2": {
@@ -119,12 +119,12 @@
           "failed": 0
         },
         {
-          "passed": 1,
-          "failed": 3
-        },
-        {
           "passed": 20,
           "failed": 0
+        },
+        {
+          "passed": 1,
+          "failed": 3
         },
         {
           "passed": 18,

@@ -1,0 +1,82 @@
+// OptU is private to simple flex. Signed units outside the compact
+// fields keep a separate presence bit, including a possible LU_MIN.
+const FX_OPT_NONE: u32=0x80000000
+
+fn fx_s_or(x, alt: u32) -> u32:
+	if x==FX_OPT_NONE: return alt
+	return x
+
+fn fx_s_flag(flags,bit: u32, on: bool) -> u32:
+	if on: return flags|bit
+	return flags&(255^bit)
+
+fn fx_s_clamp(v,low,high: u32) -> u32:
+	let top=as_i32(fx_s_or(x: high, alt: as_u32(LU_MAX)))
+	return as_u32(fx_larger(a: as_i32(low), b: fx_smaller(a: top, b: as_i32(v))))
+
+fn fx_s_margins(d: Slice[u32], a: u32) -> i64:
+	if a==0: return as_i64(as_i32(d[3]))+as_i64(as_i32(d[1]))
+	return as_i64(as_i32(d[0]))+as_i64(as_i32(d[2]))
+
+fn fx_s_baseline(present: bool, baseline,cap: u32, has: bool, req: u32) -> bool:
+	return cap==FX_OPT_NONE or (has and cap==req) or not present or as_i32(baseline)<as_i32(cap)
+
+fn fx_s_ratio(ratio: LaAspectRatio, content: bool, edges: Slice[u32], to: u32, v: i32) -> i32:
+	if not content: return la_aspect_ratio_transfer(ratio:, raw: v, to_width: to==0)
+	let raw=lu_sub(a: v, b: as_i32(edges[1-to]))
+	return lu_add(a: la_aspect_ratio_transfer(ratio:, raw:, to_width: to==0), b: as_i32(edges[to]))
+
+fn fx_s_border(value: LaLengthValue, basis: LaOptionalUnit, sizing: u32, edge: i32, table: LaCalcTable, rows: Slice[u32]) -> LaResolvedLength:
+	facets fuel
+	var v=la_resolve_length(value:, basis:, table:, rows:)
+	if v.ok and v.value.present:
+		let size=la_box_sizing_border_size(sizing:, length: v.value.raw, edges: edge)
+		v.value=LaOptionalUnit(present: true, raw: fx_larger(a: edge, b: size))
+	return v
+
+fn fx_s_zero(d: Slice[u32], i: u32) -> bool:
+	return d[i]==LA_LENGTH_VALUE_PX and (d[i+1]&0x7fffffff)==0
+
+fn fx_s_zero_edges(d: Slice[u32]) -> bool:
+	for i in 0..<4:
+		if not fx_s_zero(d:, i: 4*i): return false
+	return true
+
+// Operations 0..4 apply to OptU, 5..9 to either flag byte and
+// the item, and 10..15 to the shared leaf and container helpers.
+@export_abi
+fn fx_compact(op: u32, d: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	requires d.len>=2
+	if op==0:
+		if d[0]==0: return as_u64(FX_OPT_NONE)
+		return as_u64(d[1])
+	if op==1: return as_u64(d[0])
+	if op==2:
+		if d[0]==FX_OPT_NONE: return 0
+		return 0x100000000+as_u64(d[0])
+	if op==3: return as_u64(d[0]!=FX_OPT_NONE)
+	if op==4: return as_u64(fx_s_or(x: d[0], alt: d[1]))
+	if op==5: return as_u64((d[0]&d[1])!=0)
+	if op==6: return as_u64(fx_s_flag(flags: d[0], bit: d[1], on: d[2]!=0))
+	if op==7: return as_u64(fx_s_clamp(v: d[0], low: d[1], high: d[2]))
+	if op==8: return as_u64(fx_s_margins(d:, a: d[4]))
+	if op==9: return as_u64(fx_has(mask: d[0], axis: d[1]))
+	if op==10: return as_u64(fx_s_baseline(present: d[0]!=0, baseline: d[1], cap: d[2], has: d[3]!=0, req: d[4]))
+	if op==11:
+		let ratio=LaAspectRatio(width: d[0], height: d[1])
+		return as_u64(as_u32(fx_s_ratio(ratio:, content: d[2]==LA_BOX_SIZING_CONTENT_BOX or d[3]!=0, edges: d.tail(4), to: d[6], v: as_i32(d[7]))))
+	if op==12:
+		let table=LaCalcTable(count: (d.len-9)/7, compare: d[8]!=0)
+		let basis=LaOptionalUnit(present: d[4]!=0, raw: as_i32(d[5]))
+		let v=fx_s_border(value: fx_length_value(d:, at: 0), basis:, sizing: d[6], edge: as_i32(d[7]), table:, rows: d.tail(9))
+		if not v.ok: return 0
+		if not v.value.present: return 0x100000000
+		return 0x200000000+as_u64(as_u32(v.value.raw))
+	if op==13: return as_u64(fx_s_zero_edges(d))
+	if op==14: return as_u64(fx_non_scrolling(d))
+	if op==15:
+		var top=LU_MAX
+		if d[2]!=0: top=as_i32(d[3])
+		return as_u64(as_u32(fx_larger(a: as_i32(d[1]), b: fx_smaller(a: as_i32(d[0]), b: top))))
+	return 0

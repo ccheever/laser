@@ -163,7 +163,7 @@ fn ct_seen(text, word: Slice[u8], spans: Slice[u32]) -> bool:
 	facets fuel
 	for j in 0..<spans.len:
 		let span=spans[j]
-		if (span&255)==word.len and text.eq_at(span>>8, word): return true
+		if (span&255)==word.len and ct_equal_at(s: text, at: span>>8, other: word): return true
 	return false
 
 // The compact CTLine contains just the first occurrence of each
@@ -459,7 +459,7 @@ fn ct_repeat(dst, word: Slice[u8], ranges: Slice[u32]) -> bool:
 	facets fuel
 	for i in 0..<ranges.len/4:
 		let p=ranges[i*4]
-		if ranges[i*4+1]-p==word.len and dst.eq_at(p,word): return true
+		if ranges[i*4+1]>=p and ranges[i*4+1]-p==word.len and ct_equal_at(s: dst, at: p, other: word): return true
 	return false
 
 // Range extraction over one visual run. Cursor is next glyph, first
@@ -516,3 +516,63 @@ pub fn ct_space_valid(id, space, x, y, advance: u32, same: bool) -> bool:
 @export_abi
 pub fn ct_pressure(n, added: u32, compact: bool) -> bool:
 	return not compact and as_u64(n)+as_u64(added)>=8192
+
+// A cache slot owns one packed payload. Word 0 is the cluster count,
+// word 1 is the glyph-lane length. The remaining suffix stores interior
+// cuts. The host supplies storage and never reads the packet header.
+@export_abi
+pub fn ct_packet_size(lanes, cuts, count: u32) -> u32:
+	if lanes%5!=0 or count>65535 or cuts>65535 or lanes>0xfffffffd-cuts: return 0
+	return 2+lanes+cuts
+
+@export_abi
+pub fn ct_packet(glyphs, cuts: Slice[u32], count: u32, edit packet: Slice[u32]) -> bool:
+	facets fuel
+	let n=ct_packet_size(lanes: glyphs.len, cuts: cuts.len, count:)
+	if n==0 or packet.len!=n: return false
+	for i in 0..<glyphs.len: packet[2+i]=glyphs[i]
+	for i in 0..<cuts.len: packet[2+glyphs.len+i]=cuts[i]
+	packet[0]=count
+	packet[1]=glyphs.len
+	return true
+
+@export_abi
+pub fn ct_unwrap_size(packet: Slice[u32]) -> u64:
+	if packet.len<2 or packet[1]>packet.len-2 or packet[1]%5!=0 or packet[0]>65535: return 0xffffffffffffffff
+	return (as_u64(packet[0])<<32)|as_u64(packet[1])
+
+// Zero denies publication, 1 emits glyphs only, 2 also emits cut flags.
+// Glyphs retain their exact floating payloads, including signed zero.
+@export_abi
+pub fn ct_emit(packet: Slice[u32], base: u32, joint, first: bool, edit glyphs: Slice[u32], edit flags: Slice[u8]) -> u32:
+	facets fuel
+	let n=ct_unwrap_size(packet)
+	if n==0xffffffffffffffff or as_u32(n)!=glyphs.len or as_u32(n>>32)!=flags.len: return 0
+	for i in 0..<glyphs.len/5:
+		if packet[i*5+6]>0xffffffff-base: return 0
+	for i in 0..<glyphs.len:
+		var value=packet[2+i]
+		if i%5==4: value=value+base
+		glyphs[i]=value
+	let ids=packet.tail(2+glyphs.len)
+	if joint: return 1+ct_yes(ct_join_bits(ids:, first:, edit bits: flags))
+	return 1+ct_yes(ct_safety(ids:, edit bits: flags))
+
+@export_abi
+pub fn ct_publish_flags(count: u32, some: bool) -> bool:
+	return count>1 and some
+
+@export_abi
+pub fn ct_word_policy(word: Slice[u8], eligible, rtl: bool, glyphs, clusters: u32) -> u32:
+	facets fuel
+	if not eligible or clusters>65535: return 0
+	if not rtl and glyphs>1 and word.len>0 and ct_script(as_u32(base_scalar(s: word, at: 0)))==4: return 2
+	return 1
+
+@export_abi
+pub fn ct_try_batch(text: Slice[u8], key, a: Slice[u32]) -> bool:
+	facets fuel
+	if text.len>4096 or not ct_bucket(a:, key:): return false
+	for i in 0..<text.len:
+		if text[i]==32: return true
+	return false

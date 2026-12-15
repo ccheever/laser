@@ -21,23 +21,30 @@ for i in range(0, len(lines), 5):
     run.append(encoded)
 full = bytearray()
 small = []
+large = []
 for (n, rows, held), events in runs:
     record = struct.pack('<IIII', n, rows, held, len(events)) + b''.join(events)
     full.extend(record)
-    if n <= 65:
-        small.append((n, rows, len(events), record))
+    batch = small if n <= 65 else large
+    batch.append((n, rows, len(events), record))
 Path('cow.bin').write_bytes(full)
 Path('counts.json').write_text(json.dumps({
+    'large_worlds': len(large), 'large_snapshots': sum(n for _, _, n, _ in large),
     'worlds': len(runs), 'snapshots': sum(len(events) for _, events in runs),
     'small_worlds': len(small), 'small_snapshots': sum(n for _, _, n, _ in small),
 }))
-tests = Path('driver.lsrk').read_text() + Path(__file__).with_name('private.lsrk').read_text()
-for i, (n, rows, _, record) in enumerate(small):
-    payload = ''.join('\\x%02x' % byte for byte in record)
-    tests += f'''
+def suite(batch, extra=''):
+    tests = Path('driver.lsrk').read_text() + extra
+    for i, (n, rows, _, record) in enumerate(batch):
+        payload = ''.join('\\x%02x' % byte for byte in record)
+        tests += f'''
 pub fn test_gc_cow_{i}() -> bool:
 	var storage: FixedArray[u32, {20*n + (n+rows-1)//rows + 1}]=fixed_new()
 	let memory=storage.as_mut_slice()
 	return gc_cow_replay(edit memory:, input: b"{payload}")==0
 '''
-Path('tests.lsrk').write_text(tests)
+    return tests
+
+
+Path('tests.lsrk').write_text(suite(small, Path(__file__).with_name('private.lsrk').read_text()))
+Path('large.lsrk').write_text(suite(large))

@@ -101,19 +101,36 @@ def mutate(laser,work,replay):
                 raise ValueError((file,old,msg[-1000:]))
             refused[file].append([old,new])
             print('refused',file,n,flush=True)
-    # Diagnostic and delayed-claim seeds are part of the specialized scene.
-    refused['incremental']=[]
-    for n,(old,new) in enumerate([('if checked and delta>', 'if not checked and delta>'),
-                                  ('if seed: edits[6]=s.serial+1', 'if seed: edits[6]=s.epoch')]):
-        scene=(here/'incremental.lsrk').read_text()
-        assert old in scene
-        scene=scene.replace(old,new)+'\n'+'\n'.join(re.findall(r'^pub fn test_gc_looks_scene_incremental_.*\n\t.*',replay,re.M))
-        path=work/'mutant.lsrk'
-        path.write_text((work/'replay_lib.lsrk').read_text()+(here/'row_tests.lsrk').read_text()+scene)
-        p=subprocess.run([laser,'test',path.name],cwd=work,text=True,capture_output=True)
-        msg=p.stdout+p.stderr
-        (work/f'incremental{n}.log').write_text(msg)
-        assert p.returncode and 'FAIL test_gc_looks_scene_' in msg and '3-arm parity' in msg,msg[-800:]
-        refused['incremental'].append([old,new])
-        print('refused incremental',n,flush=True)
+    # Exercise ProbeScene against independent faults in the Frames charge
+    # and the Looks edit. Also check the fixture's own two fault switches.
+    library=(work/'replay_lib.lsrk').read_text()
+    scene=(here/'incremental.lsrk').read_text()+'\n'+'\n'.join(re.findall(r'^pub fn test_gc_looks_scene_incremental_.*\n\t.*',replay,re.M))
+    controls={
+        'scene_production':[
+            ('if delta>18446744073709551615-current: return 18446744073709551615',
+             'if delta>18446744073709551615-current: return 0'),
+            ('gc_looks_birth(epoch: s.epoch, prior: old.born)',
+             'gc_looks_birth(epoch: s.serial+1, prior: old.born)')],
+        'scene_fixture':[
+            ('if checked and delta>', 'if not checked and delta>'),
+            ('if seed: edits[6]=s.serial+1', 'if seed: edits[6]=s.epoch')],
+    }
+    for arm,edits in controls.items():
+        refused[arm]=[]
+        for n,(old,new) in enumerate(edits):
+            lib,tests=library,scene
+            if arm=='scene_production':
+                assert lib.count(old)==1,old
+                lib=lib.replace(old,new)
+            else:
+                assert tests.count(old)==1,old
+                tests=tests.replace(old,new)
+            path=work/'mutant.lsrk'
+            path.write_text(lib+(here/'row_tests.lsrk').read_text()+tests)
+            p=subprocess.run([laser,'test',path.name],cwd=work,text=True,capture_output=True)
+            msg=p.stdout+p.stderr
+            (work/f'{arm}{n}.log').write_text(msg)
+            assert p.returncode and 'FAIL test_gc_looks_scene_' in msg and '3-arm parity' in msg,msg[-800:]
+            refused[arm].append([old,new])
+            print('refused',arm,n,flush=True)
     return refused

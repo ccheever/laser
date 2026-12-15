@@ -1,0 +1,29 @@
+from "literals.lsrk" import cli_literals
+
+fn cli_verify_lits(src: Slice[u8], ts: bool, want: i64, data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var chars: FixedArray[u32, 192]=fixed_new()
+	var offsets: FixedArray[u32, 193]=fixed_new()
+	var parens: FixedArray[u32, 192]=fixed_new()
+	var holes: FixedArray[u32, 192]=fixed_new()
+	var buf: FixedArray[u8, 192]=fixed_new()
+	var rows: FixedArray[u32, 64]=fixed_new()
+	let n=src.len
+	let size=cli_literals(text: src, ts:, edit chars: chars.as_mut_slice().take_mut(n), edit offsets: offsets.as_mut_slice().take_mut(n+1), edit parens: parens.as_mut_slice().take_mut(n), edit holes: holes.as_mut_slice().take_mut(n), edit buf: buf.as_mut_slice().take_mut(n), edit rows: rows.as_mut_slice())
+	if size!=want: return false
+	if size<0: return true
+	var at: u32=0
+	let limit=as_u32(size)/4
+	for j in 0..<limit:
+		let p=j*4
+		let len=as_u32(data[at])
+		if rows[p+2]!=as_u32(data[at+1]) or rows[p+3]!=as_u32(data[at+2]): return false
+		if rows[p+1]!=rows[p]+len or not src.eq_at(rows[p],data.tail(at+3).take(len)): return false
+		at+=3+len
+	if size>0:
+		if cli_literals(text: src, ts:, edit chars: chars.as_mut_slice(), edit offsets: offsets.as_mut_slice(), edit parens: parens.as_mut_slice(), edit holes: holes.as_mut_slice(), edit buf: buf.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(as_u32(size)-1))!=-1: return false
+	return at==data.len
+
+pub fn test_cli_bad_utf8() -> bool:
+	facets no_gc, fuel
+	return cli_verify_lits(src: b"\xff", ts: false, want: -3, data: b"")

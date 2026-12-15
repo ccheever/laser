@@ -12,6 +12,16 @@ rustc --edition 2021 -O -Cdebug-assertions=yes "${libs[@]}" \
 "$TMPDIR/codecs" | tee "$TMPDIR/codecs.count"
 export CARGO_TARGET_DIR="$PWD/adapter-target" CARGO_PROFILE_DEV_DEBUG=0
 python3 "$GROUP/oracle/adapter/overlay.py"
+# Check the release-only Rust paths with the uninstrumented declarations.
+# This type check does not link the native archive into a Wasm game.
+if [[ $(cat "$TMPDIR/bake-probe.count") != 0 ]]; then
+    (cd integrated/game && cargo check --offline --locked --target wasm32-unknown-unknown \
+        --release -p exact-game-core --lib) > "$TMPDIR/wasm-core.log" 2>&1 || {
+        tail -45 "$TMPDIR/wasm-core.log"
+        exit 1
+    }
+    echo "Release Wasm core adapter type check passed"
+fi
 export CONTENT_ABI="$PWD/abi/traced.rs"
 cd integrated/game
 : > "$TMPDIR/content.calls"

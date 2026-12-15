@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
+if [[ -z ${CARGO_TARGET_DIR:-} ]]; then
+    export CARGO_TARGET_DIR="$(mktemp -d)"
+fi
+export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export S="$(cd "$CARGO_TARGET_DIR" && pwd)/collection-api"
 mkdir -p "$S"
 export CARGO_TARGET_DIR="$S/cargo" TMPDIR="$S" PYTHONDONTWRITEBYTECODE=1
+export CARGO_PROFILE_RELEASE_LTO=false
 export LASER_CACHE_DIR="$(cd "$LASER_CACHE_DIR" && pwd)"
 export CA_PIN="${K_PIN:?}" RUST_TEST_THREADS=4
 if [[ -f "${KPORT:-}/compiler-pin" ]]; then export CA_PIN="$(cat "$KPORT/compiler-pin")"; fi
@@ -16,11 +21,13 @@ if [[ ${1:-} == audit ]]; then
 fi
 if [[ ${1:-} == k ]]; then
     python3 oracle/replay.py k
+    python3 oracle/preflight.py
     for target in native64 wasm32; do
         "$LASER" verify "$S/collection.lsrk" --lean --target="$target"
     done
     exit
 fi
+export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?}}"
 : "${RUST_TREE:?}" "${EXACT3_PIN:?}"
 export RUST_TREE="$(cd "$RUST_TREE" && pwd)"
 if [[ ${1:-} == bench ]]; then
@@ -28,6 +35,9 @@ if [[ ${1:-} == bench ]]; then
     "$S/compare" bench
     exit
 fi
+rustc -O oracle/unicode.rs -o "$S/unicode"
+"$S/unicode" > "$S/unicode.table"
+grep '^const CA_UNICODE:' messages.lsrk | cmp - "$S/unicode.table"
 (source oracle/stock.sh)
 (source oracle/harvest.sh) > "$S/harvest.log"
 gzip -dc oracle/vectors.gz | cmp - "$S/vectors"
@@ -35,8 +45,11 @@ cmp oracle/witness.lsrk "$S/witness.lsrk"
 for script in replay packets traces large lexemes oversize pages limit retained; do
     python3 "oracle/$script.py"
 done
+python3 oracle/preflight.py
 export MALLOC_MMAP_THRESHOLD_=33554432
-ulimit -s 65536
+# Keep the host maximum on systems with a smaller hard stack limit.
+if [[ $(ulimit -Hs) == unlimited ]] || (( $(ulimit -Hs) >= 65536 )); then ulimit -s 65536
+else ulimit -s "$(ulimit -Hs)"; fi
 python3 oracle/suites.py "$@"
 python3 oracle/owner.py
 (source oracle/check.sh) 2>&1 | tee "$S/build.log"

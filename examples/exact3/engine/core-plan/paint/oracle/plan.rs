@@ -18,7 +18,7 @@ fn parse(_: &Plan, _: &BindingsRow, v: &Value) -> Option<D> {
         _ => None,
     }
 }
-const LINKS: Links = Links {
+pub(super) const LINKS: Links = Links {
     product: None,
     clipboard: None,
     opcodes: exact_core_eval::supports,

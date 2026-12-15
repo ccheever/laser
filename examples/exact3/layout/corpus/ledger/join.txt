@@ -1,0 +1,6 @@
+shape.lsrk
+main.lsrk
+ledger.lsrk
+floor.lsrk
+representatives.lsrk
+reduce.lsrk

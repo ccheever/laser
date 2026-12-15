@@ -33,6 +33,7 @@ owner. Copy the spelling across owners before using it as a new key.
 |---|---|
 | 0, 1, 2 | Read a column, count a tag, select its nth row |
 | 3, 4, 5, 6 | Look up a pair, look up a key, read a tagged ordinal, intern a resource |
+| 7 | Find the next tagged row after a cursor, optionally within one JSON root |
 | 10–15 | Allocate, retain, validate, release, destroy session handles, read release order |
 | 20–24 | Create latest stream, push, tick clock, tick display, end |
 | 30–38 | Create ring, push, offer count, offer record, commit outcome, end, query gap, inspect item, read retired slot |
@@ -54,6 +55,15 @@ owner. Copy the spelling across owners before using it as a new key.
 | 120–122 | Add path prefix, add origin, register the result of a K scope check |
 | 123–125 | Start a resume proposal, supply an epoch, validate and reacquire |
 | 127–129 | Store the support table, insert a grant loan, import public session fields |
+| 130–133 | Collect session loans, seal the schema prefix, count archived events, measure active storage |
+| 134–136 | Reset a transferred table, repack binary data, collect snapshot payloads |
+
+The owner applies maintenance commands after consumers read the result.
+These commands and cursor 7 have direct [native ABI tests](native_checks.py).
+The K replay also tests allocation failures in [storage](private/storage.lsrk).
+The [scaling comparison](scaling.py) adds a temporary size accessor only
+in the scratch integration copy and restores the original adapter before
+checking public method visits.
 
 The action number and a stored row's tag can differ. For example, 91
 creates a pending row tagged 92 and a context tagged 93. Admission

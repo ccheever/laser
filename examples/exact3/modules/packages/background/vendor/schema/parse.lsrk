@@ -23,12 +23,17 @@ fn ms_named_error(edit dst: Slice[u8], p: u32, msg: Slice[u8]) -> i64:
 	if not ms_put(edit dst:, edit n:, v: msg): return -1
 	return -3-as_i64(n+size)
 
-fn ms_source_fields(s, owner: Slice[u8], shape: bool, first_line, first_col: u32, edit dst: Slice[u8], edit n: u32) -> i64:
+fn ms_source_fields(s, owner: Slice[u8], shape: bool, first_line, first_col: u32, edit error_line: u32, edit dst: Slice[u8], edit n: u32) -> i64:
 	facets no_gc, fuel
 	let start=n
 	if not ms_open(tag: 6, edit dst:, edit n:): return -1
 	var p=ms_space(s:, i: 0)
+	var scanned: u32=0
+	error_line=first_line
 	while p<s.len:
+		while scanned<p:
+			if s[scanned]==10: error_line+=1
+			scanned+=1
 		if s.len-p>=2 and s.eq_at(p,b"//"):
 			p=ms_space(s:, i: ms_char(s:, i: p, c: 10))
 			continue
@@ -168,7 +173,8 @@ fn ms_signature(s: Slice[u8], tag: u8, main: bool, edit dst: Slice[u8], edit n: 
 		if not ms_integer(tag: 103, value: affinity, edit dst:, edit n:): return -1
 		if not ms_defaults(kinds: b"f", edit dst:, edit n:): return -1
 	let args=n
-	let code=ms_source_fields(s: s.tail(paren+1).take(close-paren-1), owner: b"Arguments", shape: false, first_line: 1, first_col: 20, edit dst:, edit n:)
+	var error_line: u32=1
+	let code=ms_source_fields(s: s.tail(paren+1).take(close-paren-1), owner: b"Arguments", shape: false, first_line: 1, first_col: 20, edit error_line:, edit dst:, edit n:)
 	if code!=0: return code
 	let tail=s.tail(ms_space(s:, i: close+1))
 	if tag==15:
@@ -286,6 +292,11 @@ fn ms_use_row(s: Slice[u8], edit dst: Slice[u8], edit n: u32) -> i64:
 	facets no_gc, fuel
 	let from=base_find(s:, needle: b" from ", start: 0)
 	if from<0:
+		let start=ms_space(s:, i: 0)
+		let end=ms_contract_name(s:, at: start)
+		let next=ms_space(s:, i: end)
+		if end>start and next<s.len and s[next]!=44 and not (s.len-next>=4 and s.eq_at(next,b"from")):
+			return ms_contract_token(s:, start: next, msg: b"expected \x60from\x60, found ", edit dst:)
 		if s.len>=5 and s.eq_at(s.len-5,b" from"): return ms_parse_fail(msg: b"expected a file path in quotes, found end of line", edit dst:)
 		return ms_parse_fail(msg: b"expected \x60from\x60, found end of line", edit dst:)
 	let mark=as_u32(from)
@@ -376,8 +387,11 @@ fn ms_head(s: Slice[u8], edit line: u32, edit dst: Slice[u8], edit n: u32) -> i6
 		let shape=n
 		if not ms_open(tag: 12, edit dst:, edit n:): return -1
 		if not ms_str(v: text.tail(left).take(right-left), edit dst:, edit n:): return -1
-		let code=ms_source_fields(s: s.tail(open+1).take(close-open-1), owner: text.tail(left).take(right-left), shape: true, first_line: line, first_col: open-begin+2, edit dst:, edit n:)
-		if code!=0: return code
+		var error_line=line
+		let code=ms_source_fields(s: s.tail(open+1).take(close-open-1), owner: text.tail(left).take(right-left), shape: true, first_line: line, first_col: open-begin+2, edit error_line:, edit dst:, edit n:)
+		if code!=0:
+			line=error_line
+			return code
 		if not ms_defaults(kinds: b"s", edit dst:, edit n:): return -1
 		let done=ms_close(edit dst:, start: shape, n:)
 		for j in begin..<close:

@@ -1,0 +1,25 @@
+fn at_write(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if s.len>dst.len: return -1
+	for i in 0..<s.len:
+		dst[i]=s[i]
+	return as_i64(s.len)
+
+@export_abi
+pub fn at_product_text(product: u32, apk: bool, edit dst: Slice[u8]) -> i64:
+	if product==0:
+		if apk: return at_write(s: b"hello.apk",edit dst:)
+		return at_write(s: b"com.exact.hello",edit dst:)
+	if product==1:
+		if apk: return at_write(s: b"reference.apk",edit dst:)
+		return at_write(s: b"com.exact.android.reference",edit dst:)
+	return -2
+
+// Keep all failures, in declaration order, even if the aggregate limit passed.
+@export_abi
+pub fn at_check_sizes(measured, ceiling: Slice[u64]) -> u32:
+	if measured.len!=7 or ceiling.len!=7: return 128
+	var mask: u32=0
+	for i in 0..<7:
+		if measured[i]>ceiling[i]: mask=mask|(1<<i)
+	return mask
