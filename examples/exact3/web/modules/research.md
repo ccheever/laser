@@ -280,3 +280,16 @@ and peak resident memory. Adapter instrumentation is present with
 tracing disabled. These measurements cannot isolate the cost of K
 projection from rebuilding tables or retrying short buffers. Profile
 that split in the integrated subsystem before optimizing or adopting it.
+
+### One unresolved matrix failure
+
+In the instrumented full web run, every_mechanism_and_pair_publishes
+reported Style(BadColor { style: TextColor }) for the combination
+owned-delayed-state+design-token. It accepted 2,693 of 2,701 inputs.
+Seven refusals are expected, so this left one extra refusal. The
+unmodified Rust test passed separately. The very same linked binary
+also passed when run alone with one test thread, no trace and no
+binding skipped. It accepted 2,694 cases and checked 6,486 documents.
+See oracle/matrix-reruns.json for commands and both outputs. This
+changes scheduling and logging together. Neither rerun explains the
+failure. Preserve the original result in the integration counts.

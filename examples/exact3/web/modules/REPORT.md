@@ -84,12 +84,13 @@ measured. There is no integrated performance evidence for adoption.
 
 ## Repository checks
 
-npm run check exceeded its 60-second budget. The result was four failed
-checks in 60.07 seconds and again in 60.06 seconds. The last separate
-reruns passed all seven capacity
-categories, 22 capacity tests, the issue format check and ref-check
-with 328 LLP documents and 2,169 references in 49,152 files. The lane
-keeps the command logs under scratch.
+npm run check exceeded the repository deadline. The last run passed
+capacity and issue checks and reported two failures in 60.01 seconds
+when the reference scan timed out and the gate exceeded 60 seconds.
+Earlier runs reported four failures in 60.07 and 60.06 seconds.
+Separate reruns passed all seven budget categories, 22 capacity tests,
+the issue format check and ref-check with 328 LLP documents and 2,169
+references in 49,157 files. Raw logs are under scratch.
 
 ## Rust integration
 
