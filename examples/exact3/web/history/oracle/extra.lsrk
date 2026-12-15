@@ -38,3 +38,11 @@ pub fn test_web_tab_select_9001() -> bool:
 	a[1]=1
 	var dst: FixedArray[u8,2]=fixed_new()
 	return web_tab_select(m: a.as_slice(), data: b"", edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_route_instances_9001() -> bool:
+	let text=b"xslot0"
+	if not web_history_matches(s: text, at: 1, word: b"slot0"): return false
+	if web_history_matches(s: text, at: 1, word: b"slotX"): return false
+	if web_history_matches(s: text, at: 2, word: b"slot0"): return false
+	if web_history_matches(s: text, at: 7, word: b""): return false
+	return web_history_matches(s: text, at: 6, word: b"")

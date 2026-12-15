@@ -39,7 +39,7 @@ pub fn web_route_instances(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) 
 				if x==ch: break
 				if x==92 and at<s.len: at+=1
 			continue
-		if needle.len<=s.len-at and s.eq_at(at,needle):
+		if web_history_matches(s:, at:, word: needle):
 			let end=at+needle.len
 			if not (first and web_history_before(s:, at:)) and not (last and web_history_ident(s:, at: end)):
 				let tail=s.tail(start)

@@ -59,8 +59,14 @@ fn web_history_span(m: Slice[u32], at: u32, data: Slice[u8]) -> bool:
 	let s=data.tail(start)
 	return base_validate(s.take(m[at+1]))==as_u64(m[at+1])
 
+fn web_history_matches(s: Slice[u8], at: u32, word: Slice[u8]) -> bool:
+	if at>s.len or word.len>s.len-at: return false
+	for i in 0..<word.len:
+		if s[at+i]!=word[i]: return false
+	return true
+
 fn web_history_equal(a, b: Slice[u8]) -> bool:
-	return a.len==b.len and a.eq_at(0,b)
+	return a.len==b.len and web_history_matches(s: a, at: 0, word: b)
 
 fn web_history_sha(s: Slice[u8], bytes: u32, edit dst: Slice[u8], pos: i64) -> i64:
 	facets no_gc, fuel

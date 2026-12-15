@@ -5,7 +5,7 @@ from check import clean, evidence, work, run
 from adapter.link import summarize
 
 def stock():
-    env=dict(os.environ,RUST_TEST_THREADS='2',
+    env=dict(os.environ,CARGO_TARGET_DIR=str(work/'stock-target'),RUST_TEST_THREADS='2',
         NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
     tree=work/'stock'
     if not tree.exists():
