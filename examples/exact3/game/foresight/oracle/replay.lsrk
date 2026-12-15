@@ -128,3 +128,20 @@ fn fs_schedule_case(offsets,want,counts: Slice[u8]) -> bool:
 		prior=fs_due(offsets: steps.as_slice(),order: order.as_slice(),start: prior,step: i)
 		if prior!=as_u32(counts[i]): return false
 	return true
+
+pub fn test_fs_carry_effects() -> bool:
+	var t: FixedArray[u64,2]=fixed_new()
+	t[0]=3
+	t[1]=7
+	let ticks=t.as_slice()
+	if fs_window_len(ticks)!=2: return false
+	if fs_carry_start(op: 0,tag: 1,expected: 0,ticks:).request!=1: return false
+	if fs_carry_start(op: 1,tag: 1,expected: 2,ticks:).request!=6: return false
+	if fs_carry_start(op: 1,tag: 1,expected: 1,ticks:).request!=2: return false
+	if fs_carry_start(op: 2,tag: 0,expected: 2,ticks:).request!=8: return false
+	let open=fs_carry_start(op: 2,tag: 0,expected: 7,ticks:)
+	if open.slot!=1 or open.request!=3: return false
+	if fs_carry_complete(request: open.request,ok: true)!=4: return false
+	if fs_carry_complete(request: 4,ok: false)!=9: return false
+	if fs_carry_complete(request: 2,ok: false)!=7: return false
+	return fs_carry_complete(request: 4,ok: true)==5 and fs_carry_complete(request: 5,ok: true)==0

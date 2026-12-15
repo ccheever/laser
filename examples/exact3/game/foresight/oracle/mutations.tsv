@@ -19,3 +19,6 @@ if offsets[order[i]]>step	if offsets[order[i]]>=step
 return base_sort32(keys: offsets,edit p: order)	return true
 dst[i]=src[start+i]	dst[i]=src[start]
 r.size>as_u64(dst.len)	r.size>=as_u64(dst.len)
+if request==3: return 4	if request==3: return 5
+request==4 and not ok	request==4 and ok
+request==2 and not ok	request==2 and ok
