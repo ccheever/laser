@@ -43,3 +43,10 @@ the 28 seeded wire calls for that command failed with empty replacement
 lists. After the split and renumber logic landed all 6,474 edit results
 matched, including direct apply and the wire error strings. The byte
 draft is sorted before mapping the final caret through the new text.
+
+The initial literal fallback returned its write cursor as status. This
+failed 447 reply vectors (first case expected 0:0:0: and got status 1493).
+Returning the publication status fixed all of them. All 19,229 calls then
+matched optimized native, forced-check ASan/UBSan and Wasm32. The full
+Pilot run is limited by fixed storage and fuel (lane BLOCKERS.md). This
+checkpoint does not claim rung 2.

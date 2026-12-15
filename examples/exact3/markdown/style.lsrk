@@ -55,6 +55,7 @@ fn md_style(a: u32, b: u32, reveal: bool, scope: bool, edit w: Slice[u32]) -> u3
 		else:
 			let _=md_scan(a: w[p+6], b: w[p+1], edit w:)
 	let _=md_notes(edit w:)
+	if w[MD_KIND]!=0: let _=md_recognize(edit w:)
 	for j in 0..<count:
 		let p=w[MD_BLOCK]+j*MD_BS
 		let show=reveal and a<=w[p+11] and (w[p+10]<b or (a==b and w[p+10]==b))
@@ -182,11 +183,11 @@ fn md_wire(extended: bool, edit w: Slice[u32]) -> u32:
 	let total=w[MD_NC]
 	for j in 0..<total:
 		let p=w[MD_CON]+j*MD_CS
-		if w[p+4]<16:
+		if w[p+4]<16 and (w[MD_KIND]==0 or w[w[MD_COL_BEST]+w[p]]==0 or w[w[w[MD_COL_BEST]+w[p]]]<w[p+3]):
 			let _=md_pair(a: w[p], b: w[p+1], edit w:)
 			let _=md_pair(a: w[p+2], b: w[p+3], edit w:)
 	let _=md_put(c: 59, edit w:)
-	return w[MD_ERR]
+	return md_atom_rows(edit w:)
 
 fn md_plain(a: u32, b: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
@@ -197,12 +198,16 @@ fn md_plain(a: u32, b: u32, edit w: Slice[u32]) -> u32:
 	var i=a
 	var r=MD_TEXT
 	while r<a:
-		if w[w[MD_COL_R]+r]!=0 and w[w[MD_COL_REND]+r]>a:
+		if (w[w[MD_COL_R]+r]!=0 and w[w[MD_COL_REND]+r]>a) or (w[w[MD_COL_ATOM]+r]!=0 and w[w[w[MD_COL_ATOM]+r]]>a):
 			i=r
 			break
 		r+=1
-	while i<b:
-		if w[w[MD_COL_R]+i]!=0:
+	while i<b and a<b:
+		if w[w[MD_COL_ATOM]+i]!=0:
+			let p=w[w[MD_COL_ATOM]+i]
+			let _=md_str(p: w[p+3], edit w:)
+			i=w[p]
+		else if w[w[MD_COL_R]+i]!=0:
 			if w[w[MD_COL_R]+i]==1: let _=md_lit(s: b"\xe2\x80\xa2", edit w:)
 			if w[w[MD_COL_R]+i]==2: let _=md_lit(s: b"\xe2\x98\x90", edit w:)
 			if w[w[MD_COL_R]+i]==3: let _=md_lit(s: b"\xe2\x98\x91", edit w:)

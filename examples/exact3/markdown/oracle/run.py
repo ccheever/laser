@@ -22,18 +22,21 @@ def run(rung,*args):
 save()
 run(2,'bash','oracle/ref.sh')
 run(2,'bash','oracle/capture.sh')
-files=['offsets','video','unicode','base','block','dest','inline','url','segment','style','wire','edit','newline','selection','entry','oracle/replay']
+files=['offsets','video','unicode','base','block','dest','inline','url','segment','style','json','atoms','pieces','reply','wire','edit','newline','selection','entry','oracle/replay']
 src='\n'.join(pathlib.Path(x+'.lsrk').read_text() for x in files)
 md=D/'md.lsrk'
 md.write_text(src)
 run(1,laser,'verify',md,'--lean')
 run(1,laser,'build',md,'--target=native64','--release','--lean','--emit-abi',D/'k')
 run(2,'clang','-O3','-ffp-contract=off','-dynamiclib',D/'k/md.c','-o',D/'lib.dylib')
-ops='1 2 3 4 5 6 8 9'.split()+list(map(str,range(21,38)))
-os.environ['NOATOMS']='1'
-run(2,'python3','oracle/check.py',*ops)
-os.environ['LIMIT']='60'
-run(2,'python3','oracle/vectors.py',*ops)
+run(2,'python3','oracle/check.py')
+run(2,'python3','oracle/vectors.py')
+words,count,pilot=(D/'sizes').read_text().split()
+run(2,laser,'build',md,'--target=wasm32','--release','--lean','-o',D/'md.wasm')
+run(2,'node','oracle/wasm.js',D/'md.wasm',D/'vectors.bin',words,count)
+run(2,laser,'build',md,'--target=native64','--release','--lean','--force-all-checks','--emit-abi',D/'checked')
+run(2,'clang','-O1','-ffp-contract=off','-fsanitize=address,undefined','-fno-sanitize-recover=all','-I',D/'checked',D/'checked/md.c','oracle/replay.c','-o',D/'checked-test')
+run(2,D/'checked-test',D/'vectors.bin',words,count)
 test=D/'test.lsrk'
 test.write_text(src+'\n'+pathlib.Path('reader_test.lsrk').read_text()+(D/'vectors.lsrk').read_text())
 run(2,laser,'test',test)

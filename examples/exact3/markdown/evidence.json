@@ -13,7 +13,7 @@
         "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build /Users/ccheever/k-port/lanes/markdown/scratch/md.lsrk --target=native64 --release --lean --emit-abi /Users/ccheever/k-port/lanes/markdown/scratch/k",
         "exit": 0,
         "counts": [
-          "  1275/3094 CheckIr sites approved by Lean, 1819 residual, output writes completed"
+          "  1592/4046 CheckIr sites approved by Lean, 2454 residual, output writes completed"
         ]
       }
     ],
@@ -29,8 +29,8 @@
           "test inline_delimiters_keep_matched_pairs_separate_from_literal_runs ... ok",
           "test malformed_angle_figures_and_other_refused_shapes_stay_text ... ok",
           "test unmatched_destinations_keep_text_and_balanced_escaped_links_work ... ok",
-          "test result: ok. 68 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.27s",
-          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s"
+          "test result: ok. 68 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.30s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s"
         ]
       },
       {
@@ -43,7 +43,7 @@
           "test malformed_angle_figures_and_other_refused_shapes_stay_text ... ok",
           "test reply_tests::same_vectors_as_the_browser ... ok",
           "test unmatched_destinations_keep_text_and_balanced_escaped_links_work ... ok",
-          "test result: ok. 89 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s"
+          "test result: ok. 89 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s"
         ]
       },
       {
@@ -52,24 +52,50 @@
         "counts": []
       },
       {
-        "command": "python3 oracle/check.py 1 2 3 4 5 6 8 9 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37",
+        "command": "python3 oracle/check.py",
         "exit": 0,
         "counts": [
-          "matched 18083 Counter({2: 6279, 1: 1989, 5: 1418, 3: 1385, 37: 1049, 21: 976, 32: 966, 31: 965, 27: 960, 30: 960, 8: 525, 9: 515, 23: 22, 22: 15, 24: 13, 25: 12, 4: 12, 33: 9, 26: 3, 34: 3, 36: 2, 35: 2, 28: 1, 29: 1, 6: 1}) failed 0 Counter()"
+          "matched 19229 Counter({2: 6279, 1: 2028, 5: 1418, 3: 1395, 37: 1049, 21: 976, 32: 966, 31: 965, 27: 960, 30: 960, 10: 534, 7: 532, 8: 525, 9: 515, 12: 31, 23: 22, 22: 15, 24: 13, 25: 12, 4: 12, 33: 9, 26: 3, 34: 3, 36: 2, 35: 2, 28: 1, 29: 1, 6: 1}) failed 0 Counter()"
         ]
       },
       {
-        "command": "python3 oracle/vectors.py 1 2 3 4 5 6 8 9 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37",
+        "command": "python3 oracle/vectors.py",
         "exit": 0,
         "counts": [
-          "69 vectors 60 in 2 Pilot batches"
+          "19229 vectors 171 in 5 Pilot batches"
         ]
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/markdown/scratch/test.lsrk",
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build /Users/ccheever/k-port/lanes/markdown/scratch/md.lsrk --target=wasm32 --release --lean -o /Users/ccheever/k-port/lanes/markdown/scratch/md.wasm",
         "exit": 0,
         "counts": [
-          "3-arm parity test /Users/ccheever/k-port/lanes/markdown/scratch/test.lsrk: 4/4 passed (Native -O3 == ASan/UBSan == Pilot) in 12923.74 ms"
+          "built md (wasm32 freestanding, -O3, 170285 bytes, 8646.76 ms, elided=645, emitted=2380, LEAN 1592/4046)"
+        ]
+      },
+      {
+        "command": "node oracle/wasm.js /Users/ccheever/k-port/lanes/markdown/scratch/md.wasm /Users/ccheever/k-port/lanes/markdown/scratch/vectors.bin 53646336 19229",
+        "exit": 0,
+        "counts": [
+          "replayed 19229 vectors on Wasm32"
+        ]
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build /Users/ccheever/k-port/lanes/markdown/scratch/md.lsrk --target=native64 --release --lean --force-all-checks --emit-abi /Users/ccheever/k-port/lanes/markdown/scratch/checked",
+        "exit": 0,
+        "counts": [
+          "  1592/4046 CheckIr sites approved by Lean, 2454 residual, output writes completed"
+        ]
+      },
+      {
+        "command": "clang -O1 -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all -I /Users/ccheever/k-port/lanes/markdown/scratch/checked /Users/ccheever/k-port/lanes/markdown/scratch/checked/md.c oracle/replay.c -o /Users/ccheever/k-port/lanes/markdown/scratch/checked-test",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "/Users/ccheever/k-port/lanes/markdown/scratch/checked-test /Users/ccheever/k-port/lanes/markdown/scratch/vectors.bin 53646336 19229",
+        "exit": 0,
+        "counts": [
+          "replayed 19229 vectors"
         ]
       }
     ],
