@@ -21,6 +21,8 @@ mod original {
 }
 include!(concat!(env!("LOOKS_WORK"), "/adapter_limit.rs"));
 
+include!("wide.rs");
+
 struct Seed(u64);
 impl Seed {
     fn next(&mut self) -> u32 {
@@ -274,5 +276,6 @@ fn main() {
         );
         count += 1;
     }
-    println!("{count} {accepted}");
+    let (length, lookups, probes) = wide_names();
+    println!("{count} {accepted} {length} {lookups} {probes}");
 }

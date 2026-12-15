@@ -24,6 +24,19 @@ fn message(f:impl FnOnce())->String {
 
 fn main() {
     std::panic::set_hook(Box::new(|_|{}));
+    for since in [u64::MAX - 2, u64::MAX - 1, u64::MAX] {
+        let over = || {
+            #[cfg(adapter)]
+            { gc::gc_looks_starts_over(0,0,since).unwrap() }
+            #[cfg(not(adapter))]
+            { exact_game_core::Looks::default().starts_over(since) }
+        };
+        if since == u64::MAX - 2 {
+            assert!(!over());
+        } else {
+            println!("{}",message(|| { over(); }));
+        }
+    }
     for phase in [1.0e20_f32,f32::INFINITY] {
         let text=message(|| {
             #[cfg(adapter)]
