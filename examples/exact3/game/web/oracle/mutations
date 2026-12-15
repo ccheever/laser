@@ -94,3 +94,8 @@ reason diagnostics|65506|65505
 clash clash_273|different shapes|similar shapes
 clash diagnostics|code==1|code==3
 turn word_bounds|dst.len<9|false
+label canvas_host|sprite|Sprite
+register canvas_host|step==1|step==2
+world canvas_host|left!=right|left==right
+sprite canvas_host|<<8|<<7
+initial canvas_host|x: 0|x: 1

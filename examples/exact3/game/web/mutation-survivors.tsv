@@ -1,6 +1,5 @@
 file	line	was	became	reason
 bridge.lsrk	81	>	>=	At used == dst.len the next guard sees zero remaining bytes and refuses either way.
-canvas.lsrk	9	>	>=	Writing 7 over 7 leaves x unchanged.
 canvas.lsrk	12	>	>=	Writing x over an equal score leaves score unchanged.
 names.lsrk	41	<	<=	Equality returned the existing handle on the preceding line.
 panic.lsrk	21	<	<=	At state == limit one branch copies an empty slice and the other skips trimming. Both write the suffix at limit.

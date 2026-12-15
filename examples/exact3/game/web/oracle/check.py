@@ -170,6 +170,9 @@ wasm(stock,'reference.wasm')
 
 stage(3)
 adapt=workspace('adapt')
+os.environ["WEB_ABI"]=str(work/"abi/web.rs")
+run("rustc","--edition","2021","-L","native=.","-l","static=web",here/"oracle/canvas/constants.rs","-o","constants")
+(work/"constants.rs").write_text(run("./constants"))
 install(adapt,work)
 os.environ["WEB_LINK_DIR"]=str(work)
 assert integration(adapt)==original

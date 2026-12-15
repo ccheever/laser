@@ -19,20 +19,8 @@ def install(game,work):
     with bridge.open('a') as f:
         f.write(rust[rust.index('#[cfg(all(test, debug_assertions))]\nmod packet_tests'):])
     canvas=game/'web/examples/canvas2d'
-    walk=canvas/'game.rs'
-    code=walk.read_text().replace('.hz(60)', '.hz(exact_game_web::k::gw_canvas(1).unwrap() as u32)')
-    code=code.replace('logic: 0x43414e5641533244','logic: exact_game_web::k::gw_canvas(2).unwrap()')
-    walk.write_text(code[:code.index('        let step')] + """
-        if player.pressed("left")==player.pressed("right"){return;}
-        let mut sprite=world.resource_mut::<Sprite>();
-        let bits=u32::from_le_bytes([sprite.x,sprite.cell,sprite.score,0]);
-        let next=exact_game_web::k::gw_walk(bits,player.pressed("left"),player.pressed("right")).unwrap();
-        if next!=bits {
-            [sprite.x,sprite.cell,sprite.score,_]=next.to_le_bytes();
-        }
-    }
-
-""" +code[code.index('    fn present'):])
+    shutil.copyfile("oracle/canvas/game.rs",canvas/"game.rs")
+    shutil.copyfile(work/"constants.rs",canvas/"constants.rs")
     demo=canvas/'schema.rs'
     code=demo.read_text()
     demo.write_text(code[:code.index('        println!')] + """

@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/web/examples/canvas2d/game.rs,65,example,partial,3,canvas.lsrk,Sprite tick and game constants in K. Registration resources publication and callbacks in Rust
+game/web/examples/canvas2d/game.rs,65,example,complete,3,canvas.lsrk,K declares metadata and decides list order setup input mutation presentation and identity. Host projects typed Game resources
 game/web/examples/canvas2d/schema.rs,52,example,partial,3,canvas.lsrk schema.lsrk,Replay JSON and export tokens in K. Sim playback and CLI in Rust
 game/web/examples/canvas2d/wasm.rs,6,example,untouched,0,,Platform macro invocation. Stock and linked release modules exercised under Node
 game/web/src/bridge.rs,320,src,partial,3,bridge.lsrk bytes.lsrk,Credit map omissions packets epoch and retry policy. Rust retains readers pending rows deferred strings and message enumeration
