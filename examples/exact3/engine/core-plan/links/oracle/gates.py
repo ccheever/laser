@@ -12,6 +12,7 @@ mutations=[
     ("links","if generation!=row[0]","if generation==row[0]"),
     ("links","if refs!=1: return 0","if refs==1: return 0"),
     ("links","if disproved==3","if disproved==1"),
+    ("links","count=a\n","count=as_u64(as_u32(a))\n"),
     ("links","if index+1<len","if index+1<=len"),
     ("links","if action==2: return 3","if action==1: return 3"),
     ("links","preset>=3","preset>3"),
