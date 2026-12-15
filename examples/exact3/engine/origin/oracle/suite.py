@@ -37,16 +37,18 @@ def integrate(run):
         '-L','native=.','-l','static=origin','calls.rs','-o','libeo_k.rlib')
     return suite(run,observe.stage,'integrated')
 
-def ignored(run):
+def ignored(run,original=False):
     work=Path(os.environ['TMPDIR'])
+    overrides={'ORIGIN_MODEL_SEED':'7'}
+    if not original:overrides.update(CARGO_TARGET_DIR=str(work/'integration'),EO_OUT=str(work))
     log=run('cargo','test','--offline','--locked','-p','exact-engine-origin','-p',
             'exact-engine-origin-development','--all-features','--test','origin_model',
-            '--','--ignored','--test-threads=1',cwd=observe.stage,
-            overrides={'CARGO_TARGET_DIR':str(work/'integration'),'EO_OUT':str(work),
-                       'ORIGIN_MODEL_SEED':'7'})
-    (work/'ignored.log').write_text(log)
-    assert 'test result: ok. 2 passed; 0 failed' in log
-    return {'passed':2,'ORIGIN_MODEL_SEED':7}
+            '--','--ignored','--test-threads=1',cwd=observe.tree if original else observe.stage,
+            overrides=overrides)
+    (work/('reference-ignored.log' if original else 'ignored.log')).write_text(log)
+    passed=sorted(re.findall(r'^test (.+?) \.\.\. ok$',log,re.M))
+    assert passed and ' ... FAILED' not in log
+    return {'passed':len(passed),'cases':passed,'ORIGIN_MODEL_SEED':int(overrides['ORIGIN_MODEL_SEED'])}
 
 def fixtures(run):
     work=Path(os.environ['TMPDIR'])
@@ -61,3 +63,19 @@ def fixtures(run):
         if '-session' in name: args.append(work/'reply-body')
         results[name]=run(*args,cwd=observe.stage,overrides={'EO_TRACE':str(work/'observations'),'EO_OUT':str(work)})
     return results
+
+def endpoints(run,name):
+    work=Path(os.environ['TMPDIR'])
+    extra=observe.crate/'tests/eo_endpoints.rs'
+    extra.write_text(Path('oracle/adapter/endpoints.rs').read_text())
+    try:
+        log=run('cargo','test','--offline','--locked','-p','exact-engine-origin','--all-features',
+                '--test','eo_endpoints','--','--test-threads=1','--show-output',cwd=observe.stage,
+                overrides={'CARGO_TARGET_DIR':str(work/'integration'),'EO_OUT':str(work),
+                           'EO_TRACE':str(work/'supplement-trace')})
+    finally:
+        extra.unlink()
+    (work/(name+'-endpoints.log')).write_text(log)
+    lines=[line for line in log.splitlines() if line.startswith('ORACLE ')]
+    assert lines
+    return lines

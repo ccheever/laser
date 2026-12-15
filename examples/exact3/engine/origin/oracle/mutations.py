@@ -23,3 +23,8 @@ mutations += [('elem==shape','elem!=shape'),('c=c+32','c=c+31'),
 mutations += [('route==2 or route==3','route==2 and route==3'),('return 4294967299','return 4294967298')]
 mutations += [('if source: return 4','if source: return 3'),('previous<4','previous<3')]
 mutations += [('return 14+count*3','return 13+count*3'),('let shape=eo_shape_id(s)','let shape=eo_shape_id(s)^1')]
+mutations += [('if tag==4: return 516','if tag==4: return 515'),('if op!=1 and queued','if op==1 and queued'),
+              ('if failure==2: return 5','if failure==2: return 6'),('if body: return 0','if not body: return 0'),
+              ('if field==0: return false','if field==0: return true'),('if detail and shape','if detail or shape'),
+              ('if operation==1: return n|1','if operation==1: return n|2'),
+              ('if names.len-p<4','if names.len+p<4'),('if count>pairs.len/2','if count>=pairs.len/2')]

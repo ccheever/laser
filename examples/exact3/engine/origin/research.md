@@ -52,11 +52,10 @@ rlib visible to the direct caller. The original unsafe-code ban stays.
 
 ## Ownership and limits after the dependency refresh
 
-The second snapshot is port/exact3 9a723f226. It contains 459 directly
-vendored files after removing six upstream deletions. The runtime links
-only the unchanged collection-api lib and digest sources. The other
-snapshots preserve the available types and algorithms for later
-integration. Joining private sources still matters because EoClocks uses
+The port/exact3 snapshot at 9a723f226 supplied 459 direct K files.
+The combined check uses 114 more unmodified transitive sources, order
+files and adapter inputs. The main origin library links the collection-api
+lib and digest files. Joining private sources still matters because EoClocks uses
 bool fields and the collection digest uses internal helpers. No frozen
 type was changed. The host lends initialized arrays and owns Rust object
 lifetimes. These are the local replacements for behavior that Rust
@@ -87,12 +86,50 @@ provided through its containers.
 
 The origin group is open in core-engine/GROUPS.tsv. No implementation
 of ce_new_origin or ce_apply_origin_writes was found in this snapshot.
-The evaluator cannot run a marked callback with the borrowed snapshot.
-The plan snapshot has no end-to-end callable equivalent of the admitted
-CollectionPlan operations used here. The native callback and retained-view
-probes and cutpoint failure are in the lane's BLOCKERS.md. No local fake
-engine, evaluator or decoder supplies their results. The mixed harness
-therefore cannot establish rung 3 for any whole source file.
+The evaluator's ce_drive and origin-state's os_capture have separate
+representations for a live frame. A Rust closure still hands a reborrowed
+Scope to the argument evaluator. The plan snapshot lacks the admitted
+CollectionPlan encoder and reader required by the origin API.
+The three file-level rung 3 rows cover catalog construction, development
+dispatch and styled startup. Other source rows stay partial. The test
+for a projected origin with flat links now enters eo_reader, leaving three
+plan-only refusal cases in the partial test rows.
+
+## Later integration and diagnostics
+
+The public runtime link builders use K bit transitions. Every paging
+selection freezes the decoder installed at that point. Installing an
+extended reader after projection sets a separate reader flag. Rust
+constant expressions cannot call the exported functions. A rustc
+reproduction reports E0015 even though both ordinary and dependent
+runtime callers pass. See repro/links.rs.
+
+The dynamic needle of eo_cursor is compared only after the stored length
+matches. The suite checks same-size unequal tokens, empty tokens,
+truncated lengths and payloads. The lexical scan found no duplicate
+top-level K names in the joined implementation, Slice[i64] or f32 literal
+arithmetic. The largest local array in the origin modules is the digest
+schedule of 64 u32s. Native and wasm32 execution and the undeclared-name
+check ran with the new pin. The new clock scan exposed an untested
+second truncated name during mutation sampling. That case now rejects
+the changed subtraction.
+
+A separate build joins the pinned core-eval, core-fetch and origin-state
+implementations in their published orders. Each static library receives
+a distinct symbol prefix. A first attempt mixed two nominal ValueError
+types. The installer now reexports the original Core enum in the scratch
+mirror. It also exposes route data to the evaluator facade. The pinned
+source and vendored files stay unchanged. The combined run is separate
+from the evidence for the three complete rows.
+
+The fetch dependency has a confirmed preprocessing limit. On input
+`https://a/` followed by a tab and 16,374 x characters, both implementations
+return 16,384 bytes. With 16,375 x characters Rust returns 16,385 bytes
+and fetch_normalize returns no URL, even with ample destination space.
+The isolated comparison exits 101. The page loop uses that normalized
+URL for repeated Link detection. See repro/paged.rs. The data seam
+still assembles the typed request in Rust. Its fetch header, scope and
+body entry points do not replace the whole request_of binding.
 
 ## Comparison quality
 
@@ -109,7 +146,7 @@ The examples compare stdout, including the two session surface drives.
 No linker map or product-size equivalence is inferred from the seeds.
 
 On 2f0700f0, the [second timing run](oracle/field-current.csv) gave
-154,625 ns Rust and 509,791 ns K at the median with the same checksum.
+134,625 ns Rust and 224,041 ns K at the median with the same checksum.
 Several pairs varied by large factors on the shared machine. This is
 a baseline for crossing the ABI. It cannot estimate the cost of a full
 edit or page load. No timing threshold was used.
@@ -138,11 +175,11 @@ classification. Surviving equivalent changes are documented in the TSV.
 
 ## Mutation audit
 
-With the pinned 2f0700f0 compiler, all 41 named faults caused failing
-origin tests. kmutate sampled 449 changes across the 13 implementation
-files. It refused 444 with no timeouts. The five equivalent results
-change a private starting bucket, repeat the no-space check, or alter
-ASCII folding only for characters that can never match the target.
+With the pinned 2f0700f0 compiler, all 56 named faults caused failing
+origin tests. kmutate sampled 508 changes across 13 implementation
+files. It refused 504 with zero timeouts. The four equivalent results
+repeat a no-space check, write the high-water mark back at equality or
+alter ASCII folding for two characters that cannot match the target.
 The uppercase first letter in Authorization was missing from the first
 test wave. The final wave includes the fully uppercase spelling.
 [Raw audit](oracle/mutation-results.tsv) and [equivalence reasons](mutation-survivors.tsv)
@@ -161,3 +198,30 @@ state-backed one-note plan. The first input was refused with
 `syntax-expected` at line 24 because an ordinary state list needs an
 explicit key. Adding `key=n.id` to the supplemental input made the
 unmodified driver pass. These three controls confer no origin coverage.
+
+
+## Generated differential and skip controls
+
+The seeded Rust binary invokes 19 native entries one million times
+each. It recombines 31 distinct admitted schema observations with new
+names and app identifiers, using the pinned collection-api digests.
+Before generation it confirms the decomposed parts reproduce the
+original shape and collection IDs. Rust byte and string operations
+supply independent answers for the private wire protocols. The driver
+covers all tag bytes, same-length cursor changes, truncated framing,
+multibyte names, embedded controls, invalid UTF-8, zero, extreme values
+and NaNs. The first mismatch identifies its iteration, RNG state and
+input. There were 687,977 invalid UTF-8 cases and 905,195 rejected
+rows. This covers projections of admitted plans. The full plan decoder
+and complete URL grammar are outside the generated claim.
+
+All 62 direct adapter entries were exercised a second time with an
+injected early error. Each chosen executable reported a failed test
+after identifying the skipped function. The check also compares the
+recorded per-test calls with the committed manifest before updating
+it. Supplemental tests exercise clock entries, link selection, unstored
+replies and recovery. They run separately from the unmodified tests.
+The native replay, ASan/UBSan, Pilot and wasm32 each passed 518 tests.
+The native and wasm32 libraries each retained 225 runtime checks after
+390 of 615 sites were certified. The oracle records actual Rust case
+names, ignored results and program outputs in the current evidence.

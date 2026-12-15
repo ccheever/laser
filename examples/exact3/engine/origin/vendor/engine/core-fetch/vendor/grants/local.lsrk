@@ -1,0 +1,132 @@
+pub fn gr_is_service_type(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len<7 or s.len>21 or s[0]!=95: return false
+	let n=s.len-5
+	if s[n]!=46 or s[n+1]!=95: return false
+	if not ((s[n+2]==116 and s[n+3]==99) or (s[n+2]==117 and s[n+3]==100)) or s[n+4]!=112: return false
+	var letter=false
+	var dash=true
+	for i in 1..<n:
+		let c=s[i]
+		if (c>=65 and c<=90) or (c>=97 and c<=122):
+			letter=true
+		else:
+			if (c<48 or c>57) and (c!=45 or dash): return false
+		dash=c==45
+	return letter and not dash
+
+const gr_LOCAL_NETWORK: Slice[u8]=b"local-network"
+const gr_DEVELOPMENT: Slice[u8]=b"development"
+
+pub fn gr_empty_label(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len==0 or s[0]==46: return true
+	for i in 1..<s.len:
+		if s[i]==46 and s[i-1]==46: return true
+	return false
+
+// Keep invalid separate from every possible address, including broadcast.
+fn gr_v4(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var v: u64=0
+	var p: u32=0
+	for i in 0..<4:
+		if p>=s.len: return 4294967296
+		let start=p
+		var octet: u32=0
+		while p<s.len and gr_digit(s[p]):
+			octet=octet*10+as_u32(s[p])-48
+			if octet>255: return 4294967296
+			p+=1
+		if p==start or (s[start]==48 and p-start>1): return 4294967296
+		v=(v<<8)|as_u64(octet)
+		if i==3:
+			if p==s.len: return v
+			return 4294967296
+		if p==s.len or s[p]!=46: return 4294967296
+		p+=1
+	return v
+
+fn gr_v6(s: Slice[u8],edit words: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if s.len<2 or s.len>45 or words.len<8: return false
+	var gap: u32=9
+	var p: u32=0
+	var n: u32=0
+	if s[0]==58:
+		if s[1]!=58: return false
+		gap=0
+		p=2
+	while p<s.len:
+		if n>=8: return false
+		let a=p
+		var v: u32=0
+		while p<s.len and gr_hex(s[p])<16:
+			if p-a==4: return false
+			v=(v<<4)|gr_hex(s[p])
+			p+=1
+		if p==a: return false
+		if p<s.len and s[p]==46:
+			let ipv4=gr_v4(s.tail(a))
+			if ipv4>4294967295 or n>6: return false
+			words[n]=as_u32(ipv4>>16)
+			words[n+1]=as_u32(ipv4)&65535
+			n+=2
+			break
+		words[n]=v
+		n+=1
+		if p==s.len: break
+		if s[p]!=58 or p+1==s.len: return false
+		p+=1
+		if s[p]==58:
+			if gap!=9: return false
+			gap=n
+			p+=1
+	if gap==9: return n==8
+	if n>=8: return false
+	var j: u32=8
+	while j>gap:
+		j-=1
+		if j-gap>=8-n:
+			words[j]=words[j-(8-n)]
+		else:
+			words[j]=0
+	return true
+
+fn gr_local4(v: u32,loopback,metadata: bool) -> bool:
+	facets no_gc
+	if metadata: return v==0xa9fea9fe
+	if v==0xa9fea9fe: return false
+	return (v>>24)==10 or (v>>20)==0xac1 or (v>>16)==0xc0a8 or (v>>16)==0xa9fe or (loopback and (v>>24)==127)
+
+fn gr_ip(s: Slice[u8],loopback,metadata,v6only: bool) -> bool:
+	facets no_gc, fuel
+	let v=gr_v4(s)
+	if v<=4294967295: return not v6only and gr_local4(v: as_u32(v),loopback:,metadata:)
+	var w: FixedArray[u32,8]=fixed_new()
+	if not gr_v6(s:,edit words: w.as_mut_slice()): return false
+	let zero=(w[2]|w[3]|w[4])==0
+	let first=zero and w[0]==0 and w[1]==0
+	if first and w[5]==65535: return gr_local4(v: (w[6]<<16)|w[7],loopback:,metadata:)
+	let cloud=zero and w[0]==0xfd00 and w[1]==0xec2 and w[5]==0 and w[6]==0 and w[7]==0x254
+	if metadata: return cloud
+	if cloud: return false
+	return (w[0]&0xfe00)==0xfc00 or (w[0]&0xffc0)==0xfe80 or (loopback and first and w[5]==0 and w[6]==0 and w[7]==1)
+
+pub fn gr_is_cloud_metadata(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len>=2 and s[0]==91 and s[s.len-1]==93:
+		return gr_ip(s: s.tail(1).take(s.len-2),loopback: false,metadata: true,v6only: false)
+	return gr_ip(s:,loopback: false,metadata: true,v6only: false)
+
+pub fn gr_is_local_network(s: Slice[u8],loopback: bool) -> bool:
+	facets no_gc, fuel
+	if not gr_utf8(s): return false
+	if s.len>=2 and s[0]==91 and s[s.len-1]==93:
+		return gr_ip(s: s.tail(1).take(s.len-2),loopback:,metadata: false,v6only: true)
+	let ip=gr_v4(s)
+	if ip<=4294967295: return gr_local4(v: as_u32(ip),loopback:,metadata: false)
+	var n=s.len
+	if n>0 and s[n-1]==46: n-=1
+	if gr_empty_label(s.take(n)): return false
+	return (n>6 and gr_ci(a: s.tail(n-6).take(6),b: b".local")) or (loopback and gr_ci(a: s.take(n),b: b"localhost"))
