@@ -103,6 +103,7 @@ not free the rest of a source file.
 | ReloadDiagnostic | reload_diagnostic.lsrk | tui_reload_diagnostic | reload.rs |
 | RootFrame | root_frame.lsrk | tui_root_frame | reload.rs |
 | KernelMetricsRegistry | kernel_metrics_registry.lsrk | tui_kernel_metrics_registry | reload.rs |
+| ReloadResult | reload_result.lsrk | tui_reload_result | reload.rs |
 
 ### surface
 
@@ -143,6 +144,7 @@ not free the rest of a source file.
 | RootFrame | root_frame.lsrk | tui_root_frame | worker.rs |
 | KernelMetricsRegistry | kernel_metrics_registry.lsrk | tui_kernel_metrics_registry | worker.rs |
 | WakeCallback | wake_callback.lsrk | tui_wake_callback | worker.rs |
+| ReloadResult | reload_result.lsrk | tui_reload_result | worker.rs |
 
 ### driver
 
@@ -152,3 +154,4 @@ not free the rest of a source file.
 | ReloadDiagnostic | reload_diagnostic.lsrk | tui_reload_diagnostic | dev_driver.rs |
 | KernelMetricsRegistry | kernel_metrics_registry.lsrk | tui_kernel_metrics_registry | dev_driver.rs |
 | WakeCallback | wake_callback.lsrk | tui_wake_callback | dev_driver.rs |
+| ReloadResult | reload_result.lsrk | tui_reload_result | dev_driver.rs |

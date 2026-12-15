@@ -56,3 +56,4 @@ The VM or platform supplies the actual completion.
 | root_frame.lsrk | TuiRootFrameRow | tui_root_frame_create, tui_root_frame_find, tui_root_frame_edit | base, count, cursor, parent, receiver, function, flags |
 | kernel_metrics_registry.lsrk | TuiKernelMetricsRegistryRow | tui_kernel_metrics_registry_create, tui_kernel_metrics_registry_find, tui_kernel_metrics_registry_edit | name, entry, ordinal, readers, retired |
 | wake_callback.lsrk | TuiWakeCallbackRow | tui_wake_callback_create, tui_wake_callback_find, tui_wake_callback_edit, tui_wake_callback_request | Pipe, Channel |
+| reload_result.lsrk | TuiReloadResultRow | tui_reload_result_create, tui_reload_result_find, tui_reload_result_edit | TuiResult |
