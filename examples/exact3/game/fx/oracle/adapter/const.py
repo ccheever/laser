@@ -65,6 +65,10 @@ def generate(root):
     utf8=(root/'vendor/data/text.lsrk').read_text()
     utf8=utf8[utf8.index('pub fn gd_utf8'):utf8.index('fn gd_digits')]
     units=[match,utf8]+[(root/(name+'.lsrk')).read_text().split('// Runtime only')[0] for name in ['minify','frames','effect','builders']]
+    # Const declarations only validate spans. Region payloads and the
+    # regions-present query are handled exclusively by the native ABI.
+    frames=units[3]
+    units[3]=frames[:frames.index('pub fn fx_region(')]+frames[frames.index('pub fn fx_run_valid('):]
     # Emit and Trail declarations are exclusively runtime ABI callers.
     units[-1]=units[-1][:units[-1].index('pub fn fx_emit')]+units[-1][units[-1].index('pub fn fx_style_edit'):]
     return '''#![allow(dead_code,unused_parens)]
