@@ -17,3 +17,10 @@ def stage(work):
            section('text','fn cl_params_ident'),
            section('var_tokens','fn cl_params_open','// Flags bit')]
     (work/'lower.lsrk').write_text('\n'.join(parts))
+
+    lower=Path('vendor/forma')
+    spelling=[section('css','fn forma_vlower','fn forma_vword'),
+              section('grammar','fn forma_equal','fn forma_open'),
+              section('names','fn forma_key_size','fn forma_binding'),
+              section('public','fn forma_spelled','// Lookup packets')]
+    (work/'spelling.lsrk').write_text('\n'.join(spelling))

@@ -14,6 +14,11 @@ fn capture_fe_generate() {
             ("kotlin", kotlin(&f, source)),
             ("admitted", admitted(&f).err().unwrap_or_default()),
         ] {
+            rows.push((
+                "fe_selected",
+                folding_fields(&f, source, key),
+                output.clone(),
+            ));
             rows.push((key, data.clone(), output));
         }
     }
@@ -31,6 +36,17 @@ fn capture_fe_generate() {
     ] {
         for (token, name) in f.tokens.iter_mut().zip(names) {
             token.name = name.into();
+        }
+        for (key, answer) in [
+            ("admitted", admitted(&f).err().unwrap_or_default()),
+            ("forma_gen_typescript", typescript(&f, "design.forma")),
+            ("swift", swift(&f, "design.forma")),
+        ] {
+            rows.push((
+                "fe_selected",
+                folding_fields(&f, "design.forma", key),
+                answer,
+            ));
         }
         let data = packet(&f, "design.forma");
         rows.push((

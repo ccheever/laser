@@ -1,0 +1,99 @@
+// Checked folding. The axis prefix is unchanged. Then output kind, exports
+// presence and export spellings (empty terminator), followed by token rows.
+// Each tuple has raw CSS, host kind, host role and an optional fallback pair.
+fn cli_fe_visible(s: Slice[u8], first, end, row: u32) -> bool:
+	facets fuel
+	if cli_fe_size(s:, i: first-1)==0: return true
+	let name=s.tail(cli_fe_start(s:, i: row)).take(cli_fe_size(s:, i: row))
+	if name.len>=6 and name.eq_at(0,b"param."): return true
+	let present=cli_fe_size(s:, i: row+2)!=0
+	let role=s.tail(cli_fe_start(s:, i: row+3)).take(cli_fe_size(s:, i: row+3))
+	for i in first..<end:
+		let line=s.tail(cli_fe_start(s:, i:)).take(cli_fe_size(s:, i:))
+		if forma_exports_names(line:, name:, role:, present:): return true
+	return false
+
+fn cli_fe_standalone(s: Slice[u8], i: u32, edit dst: Slice[u8], pos: i64) -> i64:
+	facets fuel
+	let tag=s.tail(cli_fe_start(s:, i: i+1)).take(cli_fe_size(s:, i: i+1))
+	let role=s.tail(cli_fe_start(s:, i: i+2)).take(cli_fe_size(s:, i: i+2))
+	let platform=cli_fe_eq(a: tag, b: b"P")
+	let exact=cli_fe_eq(a: tag, b: b"R") and role.len>=7 and role.eq_at(0,b"-exact-")
+	if (platform or exact) and cli_fe_size(s:, i: i+3)!=0:
+		if cli_fe_same(s:, a: i+3, b: i+4):
+			return cli_fe_write(edit dst:, p: pos, s:, i: i+3, quote: false)
+		var p=cli_fe_put(edit dst:, p: pos, s: b"light-dark(")
+		p=cli_fe_write(edit dst:, p:, s:, i: i+3, quote: false)
+		p=cli_fe_put(edit dst:, p:, s: b", ")
+		p=cli_fe_write(edit dst:, p:, s:, i: i+4, quote: false)
+		return cli_fe_put(edit dst:, p:, s: b")")
+	return cli_fe_write(edit dst:, p: pos, s:, i:, quote: false)
+
+fn cli_fe_u32(edit dst: Slice[u8], at, value: u32) -> unit:
+	requires at+4<=dst.len
+	for i in 0..<4:
+		dst[at+i]=as_u8((value>>(8*i))&255)
+	return
+
+// Reserve only the selected header. For a tuple we drop four offsets
+// (16 bytes) so even a two-colour wrapper (14 bytes) fits in s.len.
+fn cli_fe_collect(s: Slice[u8], ids: Arena[u32], prefix, tuples: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	requires dst.len>=s.len
+	let count=prefix+ids.len*(2+tuples)
+	var p=as_i64(12+4*count)
+	cli_fe_u32(edit dst:, at: 0, value: count)
+	cli_fe_u32(edit dst:, at: 4, value: tuples)
+	cli_fe_u32(edit dst:, at: 8, value: prefix)
+	var at: u32=12
+	for i in 0..<prefix:
+		p=cli_fe_write(edit dst:, p:, s:, i:, quote: false)
+		if p<0: return p
+		cli_fe_u32(edit dst:, at:, value: as_u32(p))
+		at+=4
+	for j in 0..<ids.len:
+		let row=ids.at(j)
+		for i in 0..<2+tuples:
+			if i<2:
+				p=cli_fe_write(edit dst:, p:, s:, i: row+i, quote: false)
+			else:
+				p=cli_fe_standalone(s:, i: row+4+5*(i-2), edit dst:, pos: p)
+			if p<0: return p
+			cli_fe_u32(edit dst:, at:, value: as_u32(p))
+			at+=4
+	return p
+
+@export_abi
+pub fn cli_fe_selected(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_fe_valid(s): return -2
+	let n=s.read_u32_le(0)
+	let tuples=s.read_u32_le(4)
+	let prefix=s.read_u32_le(8)
+	if prefix==0 or prefix>n or n-prefix<3: return -2
+	if tuples==0 or tuples>(0xffffffff-4)/5: return -2
+	let step=4+5*tuples
+	let target=s.tail(cli_fe_start(s:, i: prefix)).take(cli_fe_size(s:, i: prefix))
+	var end=prefix+2
+	while end<n and cli_fe_size(s:, i: end)!=0:
+		end+=1
+	if end==n or (n-end-1)%step!=0: return -2
+	var ids: Arena[u32]=arena_new(0)
+	var i=end+1
+	while i<n:
+		if cli_fe_visible(s:, first: prefix+2, end:, row: i):
+			if not ids.push(i): return -3
+		i+=step
+	var data: Arena[u8]=arena_new(0)
+	for j in 0..<s.len:
+		if not data.push(0): return -3
+	let size=cli_fe_collect(s:, ids:, prefix:, tuples:, edit dst: data.as_mut_slice())
+	if size<0: return size
+	let selected=data.as_slice().take(as_u32(size))
+	if cli_fe_eq(a: target, b: b"admitted"): return cli_admitted(s: selected, edit dst:)
+	if cli_fe_eq(a: target, b: b"css"): return cli_css(s: selected, edit dst:)
+	if cli_fe_eq(a: target, b: b"forma_gen_typescript"): return cli_forma_gen_typescript(s: selected, edit dst:)
+	if cli_fe_eq(a: target, b: b"forma_gen_rust"): return cli_forma_gen_rust(s: selected, edit dst:)
+	if cli_fe_eq(a: target, b: b"swift"): return cli_swift(s: selected, edit dst:)
+	if cli_fe_eq(a: target, b: b"kotlin"): return cli_kotlin(s: selected, edit dst:)
+	return -2
