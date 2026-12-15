@@ -88,6 +88,38 @@
       "status": 1
     },
     {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
       "command": "rustc --edition=2021 --crate-type=rlib --crate-name=scenario_k $S/abi/sc.rs -L $S -lstatic=sc -o $S/libscenario_k.rlib",
       "status": 0
     },
@@ -103,16 +135,16 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 190,
-        "residual": 82
+        "approved": 255,
+        "residual": 130
       },
       "wasm32": {
-        "approved": 190,
-        "residual": 82
+        "approved": 255,
+        "residual": 130
       }
     },
     "2": {
-      "vectors": 172,
+      "vectors": 243,
       "mutations": [
         "history\tword,b: b\"loaded\"\tword,b: b\"load\"",
         "report\tfirst==SC_NONE\tfirst!=SC_NONE",
@@ -122,23 +154,33 @@
         "drive\tif inputs[next]<tick: return 13\tif inputs[next]<tick: return 12",
         "drive\tif loaded: return 1\tif not loaded: return 1",
         "command\tb\"write\"\tb\"wrote\"",
-        "command\tn: emitted)\tn: world)"
+        "command\tn: emitted)\tn: world)",
+        "why\tcover>=threshold\tcover>threshold",
+        "why\tother_layer>layer\tother_layer<layer",
+        "why\tedges+=4\tedges+=2",
+        "why\tif best==SC_NONE: return 5\tif best==SC_NONE: return 2",
+        "why\tif data[20+i]!=data[at+4+i]: return false\tif data[20+i]==data[at+4+i]: return false",
+        "feedback\tlog[p]!=log[at]\tlog[p]==log[at]",
+        "feedback\tlog[at+1]<=window\tlog[at+1]<window",
+        "feedback\tif explicit: n=named.len\tif not explicit: n=named.len"
       ],
-      "tests_per_arm": 7,
-      "wasm": "7 wasm tests passed"
+      "tests_per_arm": 10,
+      "wasm": "10 wasm tests passed"
     }
   },
   "passed": true,
   "harvest": {
-    "tests": 67,
+    "tests": 68,
     "reports": 93
   },
-  "vectors_sha256": "c0feb77818d3eb285fd32c21df0779d14ebc86159a219687278684407d8d71fd",
+  "vectors_sha256": "dff0da2312bcb1a875d3a74949ecbc031a81c0a74ac7233623ed0b4c64ec887b",
   "vectors": {
     "drive": 30,
     "command": 8,
+    "feedback": 7,
     "history": 41,
-    "report": 93
+    "report": 93,
+    "why": 64
   },
   "integration": {
     "passed": {

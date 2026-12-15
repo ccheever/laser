@@ -46,3 +46,23 @@ playtest checks including input_click_owner_and_drive_parity. Generated
 bindings live in a separate rlib so forbid(unsafe_code) remains intact.
 The K continuation issues requests to a Rust Sim. The schema, load callback,
 actual ticks, decoding, raw storage and Rust error text remain outside K.
+
+## Visibility and feedback
+
+The renderer fixture from why.rs is an extra harvesting test. It routes
+real entity and instance owners into the public Rust function, then varies
+layer, depth, equality, cover and clip. The K record selector needs no
+allocation. It returns borrowed indices into the report, which the adapter
+projects into enum fields. No Rust classification, geometry, equality
+or sorting remains in that operation. The 98 percent boundary first failed
+both native arms (7/9 batches passed, pilot=Ok(1) arm1=0 arm2=0 for both why
+batches). Explicit f32 thresholds fixed promotion in C. See lane BLOCKERS.md.
+The 64 classifications pass in all arms, including Wasm and integration.
+The fixed join remains necessary for ScRect fields of type f32 and Wasm.
+
+Feedback uses an append-only row log with an explicit count. A scan
+per event builds a four-bit set, and ordered filtering preserves duplicates
+in policy requirements. Seven cases cover both Rust unit fixtures and
+saturation. This trades the original lookup for quadratic work on long
+histories. Rust still interns generic keys, owns strings, supplies growth
+and materializes results. Neither component was timed in isolation.

@@ -7,3 +7,11 @@ drive	if inputs[next]<tick: return 13	if inputs[next]<tick: return 12
 drive	if loaded: return 1	if not loaded: return 1
 command	b"write"	b"wrote"
 command	n: emitted)	n: world)
+why	cover>=threshold	cover>threshold
+why	other_layer>layer	other_layer<layer
+why	edges+=4	edges+=2
+why	if best==SC_NONE: return 5	if best==SC_NONE: return 2
+why	if data[20+i]!=data[at+4+i]: return false	if data[20+i]==data[at+4+i]: return false
+feedback	log[p]!=log[at]	log[p]==log[at]
+feedback	log[at+1]<=window	log[at+1]<window
+feedback	if explicit: n=named.len	if not explicit: n=named.len

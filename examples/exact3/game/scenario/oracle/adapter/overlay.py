@@ -12,6 +12,13 @@ def body(code, signature, replacement):
     return code[:start+1]+'\n'+replacement+code[end:]
 
 def overlay(src):
+    p=src/'feedback.rs'
+    code=p.read_text().replace('responses: BTreeMap<Cause, Vec<(Tick, FeedbackChannel)>>,','causes: BTreeMap<Cause,u64>, rows: Vec<u64>, used:u32,').replace('responses: BTreeMap::new(),','causes:BTreeMap::new(),rows:Vec::new(),used:0,')
+    p.write_text(code[:code.index('    pub fn record_event_for')]+(here/'feedback.rs').read_text()+code[code.index('#[cfg(test)]'):])
+    p=src/'why.rs'
+    code=p.read_text()
+    code=code[:code.index('fn target_matches_owner(')]+Path('oracle/look.rs').read_text()+code[code.index('pub fn why_invisible('):]
+    p.write_text(body(code,'pub fn why_invisible(',(here/'why.rs').read_text()))
     p=src/'report.rs'
     code=p.read_text()
     code=body(code,'fn add(&mut self, status:', '''

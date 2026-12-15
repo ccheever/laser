@@ -27,10 +27,13 @@ def harvest(s,r,run,ev):
         if '.run::<' not in code: continue
         code=code.replace('.run::<','.sc_record::<')
         src.write_text(code+'\n'+Path('oracle/frame.rs').read_text()+Path('oracle/harvest.rs').read_text())
+    inline=(r/'src/why.rs').read_text().split('mod tests {',1)[1].rsplit('}',1)[0]
+    extra=''.join(Path('oracle/'+x+'.rs').read_text() for x in ['record','look','visibility'])
+    (dest/'tests/sc_why.rs').write_text(inline.replace('use super::*;',extra))
     result=run('cargo','test','--offline','--locked','-p','exact-game-scenario','--tests',
                '--','--nocapture','--test-threads=1',cwd=dest)
     (s/'harvest.log').write_text(result)
     rows=re.findall(r'SC_VECTOR (\w+ [0-9a-f]+)',result)
-    ev['harvest']=dict(tests=sum(map(int,re.findall(r'test result: ok. (\d+) passed',result))),reports=len(rows))
+    ev['harvest']=dict(tests=sum(map(int,re.findall(r'test result: ok. (\d+) passed',result))),reports=sum(x.startswith("report ") for x in rows))
     assert rows
     return '\n'.join(rows)+'\n'
