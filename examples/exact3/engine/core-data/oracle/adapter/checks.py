@@ -20,7 +20,7 @@ def original_checks(run,work,crate,reference,scratch):
     src=crate/'src'
     try:
         append(src,'lib.rs','charges_probe')
-        run('cargo','test','--offline','--locked','-p','exact-core-data','--lib','cd_trace_charge_clone')
+        run('cargo','test','--offline','--locked','-p','exact-core-data','--lib','cd_trace_charge_clone',cwd=work)
         edges=edge_cases(run,work,src)
         shutil.copytree(reference/'src',src,dirs_exist_ok=True)
         os.environ["CD_LIBDIR"]=str(scratch)
