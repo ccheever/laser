@@ -40,9 +40,7 @@ fn cl_design_names(count: u32, pool: Slice[u8], ends: Slice[u32], edit table: Sl
   var job=cl_design_note(generation: 0,design: 0,packages: CL_NONE,theme: CL_NONE)
   if not cl_design_prepare(edit state: job,generation: 0,designs:,parsed: 0,merged: 0,has_params: false): return CL_NONE
   if not cl_design_motion(edit state: job,generation: 0,folds:,result: CL_NONE): return CL_NONE
-  let reused=cl_design_reuse(state: job,generation: 0)
-  if reused!=CL_NONE or job.merged>=designs.len: return CL_NONE
-  let names=designs.at(job.merged).tokens
+  let names=cl_design_name_end(job:,generation: 0,designs:,folds:)
   if names>ends.len or names==CL_NONE: return CL_NONE
   table.fill(0,table.len,0)
   var start: u32=0
@@ -58,3 +56,12 @@ fn cl_design_names(count: u32, pool: Slice[u8], ends: Slice[u32], edit table: Sl
   let id=cl_design_cached(state: job,generation: 0,cache:)
   if id==CL_NONE: return CL_NONE
   return cache.at(id).names
+
+// Handle lookup also accepts a job prepared by entry. Revalidate both
+// backing tables because an arena may have been drained after completion.
+fn cl_design_name_end(job: ClDesignState, generation: u64, designs: Arena[FormaDesign], folds: Arena[FormaFolding]) -> u32:
+  if job.generation!=generation or job.phase!=2 or job.merged>=designs.len: return CL_NONE
+  let reused=cl_design_reuse(state: job,generation:)
+  if reused==CL_NONE: return designs.at(job.merged).tokens
+  if reused>=folds.len: return CL_NONE
+  return folds.at(reused).tokens

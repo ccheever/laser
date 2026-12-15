@@ -52,6 +52,7 @@ def replay(rows):
     if any(r.startswith('["scheme"') for r in rows): guards+="\n"+Path(__file__).with_name("alpha.lsrk").read_text()
     if any(r.startswith('["pkgerr"') for r in rows): guards+='\n'+Path(__file__).with_name('message_checks.lsrk').read_text()
     if any(r.startswith('["read"') for r in rows): guards+='\n'+Path(__file__).with_name('read_checks.lsrk').read_text()
+    if any(r.startswith('["read"') for r in rows): guards+='\n'+Path(__file__).with_name('visit_checks.lsrk').read_text()
     if any(r.startswith('["keys"') for r in rows): guards+='\n'+Path(__file__).with_name('index_checks.lsrk').read_text()
     return '\n'+Path(__file__).with_name('boundary.lsrk').read_text()+guards+''.join(f'\npub fn test_cl_design_{i}() -> bool:\n  facets fuel\n  '+'\n  '.join(body)+'\n' for i,body in enumerate(bodies))
 
