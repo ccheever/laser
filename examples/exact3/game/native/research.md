@@ -399,3 +399,14 @@ original passes 120 of 120 and the same mutant passes 119, failing
 test_gn_grab_protocol. The initial sample files are kept unchanged.
 Some samples preceded the switch to Update 6. The check also seeds
 its own faults on the compiler it runs with.
+
+The sample reports for the changed partial modules examples and store,
+and the changed tests in command, envelope, reload, script and shelf,
+were refreshed on 335a4d45. All 28 additional faults were refused.
+The earlier reports for replaced groups remain in Git history. The
+Wharf keys sample finished under 91ed8193. The bundle and launch
+campaigns overlapped the deployment at 11:57 Pacific, so their logs
+do not establish a single compiler revision for every trial. Gates
+and pointer finished on 335a4d45. Only the three-way replay and the
+check's own 43 seeded runs are used as current differential evidence
+for every group. The 222 new kmutate trials are sampled, not exhaustive.

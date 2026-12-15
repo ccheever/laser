@@ -1,5 +1,5 @@
 file	line	class	was	became	result	seconds	source
-examples.lsrk	6	1	<	<=	refused	40	if plan.len<4 or game>2: return false
-examples.lsrk	16	1	==	!=	refused	36	if game==2:
-examples.lsrk	47	1	not	(removed)	refused	38	if not present: return 1
-examples.lsrk	53	1	not pin.eq_at(0,hex.as_slice())	true	refused	44	if not pin.eq_at(0,hex.as_slice()): return 2
+examples.lsrk	6	1	!=	==	refused	47	if pin.len!=64: return 2
+examples.lsrk	8	1	gm_sha256(s: manifest,edit dst: digest.as_mut_slice())!=32	false	refused	48	if gm_sha256(s: manifest,edit dst: digest.as_mut_slice())!=32: return 2
+examples.lsrk	11	1	not pin.eq_at(0,hex.as_slice())	false	refused	43	if not pin.eq_at(0,hex.as_slice()): return 2
+examples.lsrk	11	1	not pin.eq_at(0,hex.as_slice())	true	refused	49	if not pin.eq_at(0,hex.as_slice()): return 2
