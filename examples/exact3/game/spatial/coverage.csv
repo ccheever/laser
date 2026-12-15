@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/spatial/examples/bench.rs,302,example,partial,2,examples.lsrk,Lattice and SplitMix64 values. Timing and benchmark driver in Rust
 game/spatial/examples/kept/readings.rs,33,example,complete,3,examples.lsrk readings.lsrk vendor/data/text.lsrk,Embedded fixture with exact binary64 rounding and UTF-8 padding. Header and formatted rows integrated.
-game/spatial/examples/spatial_digest.rs,9,example,partial,2,digest.lsrk,K folds words. Simulation and terminal in Rust
+game/spatial/examples/spatial_digest.rs,9,example,complete,3,digest.lsrk swarm.lsrk,Native driver prints the K script result with K hexadecimal formatting and an exact stdout comparison.
 game/spatial/examples/spatial_digest_wasm.rs,12,example,partial,2,digest.lsrk,Wasm folds captured words. Simulation in Rust
 game/spatial/examples/spatial_entries.rs,252,example,partial,2,examples.lsrk,Regular and clustered placements. Host times and reports in Rust
 game/spatial/src/cells.rs,349,src,complete,3,table.lsrk cells.lsrk shape.lsrk,Live open addressing with gap closing and dense relaying. Separate batch has chained storage
