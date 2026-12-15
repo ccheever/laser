@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/component_costs.rs,97,src,untouched,0,,locations
-contract/cli/src/map.rs,1419,src,untouched,0,,locations
-contract/cli/src/map_tests.rs,367,test,untouched,0,,locations
-contract/cli/src/omitted_sites.rs,79,src,untouched,0,,locations
-contract/cli/src/selection_sites.rs,333,src,untouched,0,,locations
-contract/cli/src/style_sites.rs,98,src,untouched,0,,locations
-contract/cli/tests/it/source_locations.rs,487,test,untouched,0,,locations
-contract/cli/tests/it/source_map.rs,1479,test,untouched,0,,locations
+contract/cli/src/component_costs.rs,97,src,complete,2,map/component_costs.lsrk,K groups components and charges plan spans and residual pool bytes. Rust lends typed columns. Hello plan and seeded reference reuse.
+contract/cli/src/map.rs,1419,src,partial,2,digest.lsrk map/revision.lsrk map/table.lsrk map/encode.lsrk map/component_costs.lsrk map/declarations.lsrk queries/callers.lsrk queries/sites.lsrk queries/walk.lsrk,Portable XST and hashes on vectors. Rust retains compilation and graph leases and parts of the full map serializer and projections.
+contract/cli/src/map_tests.rs,367,test,replayed,0,oracle/tables.rs oracle/fixtures.rs oracle/adapter/map.rs,All six original tests reach the K adapter. Only a subset is also replayed on all three K arms. Whole-suite gate failed.
+contract/cli/src/omitted_sites.rs,79,src,partial,1,queries/omitted_sites.lsrk,K owns provenance resolution and retained counts. Rust projects Forma and assembles records and diagnostics.
+contract/cli/src/selection_sites.rs,333,src,partial,2,map/selection_sites.lsrk queries/style_sites.lsrk,Hello envelope on three arms. Signed bounds and key tests. Rust retains compilation and Plan and Forma access and selection document construction.
+contract/cli/src/style_sites.rs,98,src,partial,1,queries/style_sites.lsrk map/selection_sites.lsrk,K owns row order and spans and iterative token traversal. Rust supplies parsed declarations and Plan rows and resolves origin handles.
+contract/cli/tests/it/source_locations.rs,487,test,untouched,0,,All thirteen cases run against compiler diagnostics. The location adapter cannot replace the driver or import pipeline.
+contract/cli/tests/it/source_map.rs,1479,test,replayed,0,oracle/reach.py queries/callers.lsrk oracle/adapter/bake.rs,All 29 unmodified cases individually observe the K writer or walk or table or caller or bake resolution. Whole-suite gate failed.

@@ -1,0 +1,74 @@
+// Each input pair is two length-prefixed UTF-8 strings (u32 little endian).
+// Preserve the last text for duplicate paths before hashing in UTF-8 order.
+@export_abi
+pub fn cli_contract_revision(files: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if dst.len<32: return -1
+	var keys: Arena[u32]=arena_new(0)
+	var pos: u32=0
+	while pos<files.len:
+		let start=pos
+		for field in 0..<2:
+			if files.len-pos<4: return -2
+			let n=files.read_u32_le(pos)
+			pos+=4
+			if n>files.len-pos: return -2
+			if base_validate(files.tail(pos).take(n))!=as_u64(n): return -2
+			pos+=n
+		let path=files.tail(start+4).take(files.read_u32_le(start))
+		var lo: u32=0
+		var hi=keys.len
+		var replace=false
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			let ix=keys.at(mid)
+			let cmp=base_compare(a: path, b: files.tail(ix+4).take(files.read_u32_le(ix)))
+			if cmp==0:
+				keys[mid]=start
+				replace=true
+				break
+			if cmp<0: hi=mid
+			else: lo=mid+1
+		if not replace:
+			var i=keys.len
+			if not keys.push(start): return -1
+			while i>lo:
+				let old=keys.at(i-1)
+				keys[i]=old
+				i-=1
+			keys[lo]=start
+
+	// Hash the portable u64 frames incrementally, including empty values.
+	var h=base_sha256_init_state()
+	var block: FixedArray[u8,64]=fixed_new()
+	var size: u64=0
+	var at: u32=0
+	for i in 0..<keys.len:
+		pos=keys.at(i)
+		for field in 0..<2:
+			let n=files.read_u32_le(pos)
+			pos+=4
+			for j in 0..<8:
+				block[at]=as_u8(as_u64(n)>>(j*8))
+				at+=1
+				if at==64:
+					let _=base_sha256_compress(edit h:, block:)
+					at=0
+			for j in 0..<n:
+				block[at]=files[pos+j]
+				at+=1
+				if at==64:
+					let _=base_sha256_compress(edit h:, block:)
+					at=0
+			size+=8+as_u64(n)
+			pos+=n
+	block[at]=128
+	for j in at+1..<64: block[j]=0
+	if at>=56:
+		let _=base_sha256_compress(edit h:, block:)
+		for j in 0..<56: block[j]=0
+	let _=base_pad256(edit block:, size:)
+	let _=base_sha256_compress(edit h:, block:)
+	for i in 0..<32:
+		dst[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
+	return 32

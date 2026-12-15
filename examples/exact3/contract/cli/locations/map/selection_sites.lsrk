@@ -1,0 +1,72 @@
+// An empty selection document preserves the v1 envelope exactly.
+@export_abi
+pub fn cli_source_map_selection_table(table, selections: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if table.len<68 or not table.eq_at(0,b"XST\x01"): return -2
+	if base_validate(selections)!=as_u64(selections.len): return -2
+	if table.len>dst.len: return -1
+	if selections.len==0: return as_i64(cli_loc_copy(edit dst:,pos: 0,src: table))
+	if dst.len-table.len<4 or selections.len>dst.len-table.len-4: return -1
+	let head=cli_loc_copy(edit dst:,pos: 0,src: table.take(36))
+	dst[3]=2
+	let n=table.len-68
+	let start=cli_loc_word(edit dst:,pos: head,value: n)
+	let tail=cli_loc_copy(edit dst:,pos: start,src: table.tail(36).take(n))
+	let pos=cli_loc_copy(edit dst:,pos: tail,src: selections)
+	return cli_loc_seal(edit dst:,pos:)
+
+@export_abi
+pub fn cli_source_map_selection_keys(rows: Slice[u64],edit dst: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if rows.len%5!=0: return -2
+	let n=rows.len/5
+	if dst.len<n: return -1
+	for i in 0..<n: dst[i]=rows[5*i]
+	return as_i64(n)
+
+// A last line may lack LF. A bare CR there remains part of the line.
+@export_abi
+pub fn cli_loc_declaration_end(text: Slice[u8], line: u32) -> i64:
+	facets no_gc, fuel
+	let at=cli_loc_offset(text:,line:,col: 1)
+	if at<0: return at
+	let p=as_u32(at)
+	if p==text.len: return -4
+	var end=p
+	while end<text.len and text[end]!=10: end+=1
+	if end<text.len and end>p and text[end-1]==13: end-=1
+	return as_i64(end-p)+1
+
+fn cli_loc_arm_bounds(text: Slice[u8],row: Slice[u32],source: u32,edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if row[0]!=source or row[3]!=source: return false
+	let a=cli_loc_offset(text:,line: row[1],col: row[2])
+	let b=cli_loc_offset(text:,line: row[4],col: row[5])
+	if a<0 or b<a: return false
+	let p=as_u32(a)
+	let end=as_u32(b)
+	if p<text.len and (text[p]&192)==128: return false
+	if end<text.len and (text[end]&192)==128: return false
+	dst[0]=p
+	dst[1]=end
+	return true
+
+// Two optional sign gaps precede the yes, no and condition ranges.
+// Each endpoint is a source, a one-based line and a byte column.
+@export_abi
+pub fn cli_loc_attribute_arm(text: Slice[u8], source,mask: u32, endpoints: Slice[u32],edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if endpoints.len!=30 or mask>3 or base_validate(text)!=as_u64(text.len): return -2
+	if dst.len<6: return -1
+	var gap: FixedArray[u32,2]=fixed_new()
+	for i in 0..<2:
+		if ((mask>>i)&1)==0: continue
+		if not cli_loc_arm_bounds(text:,row: endpoints.tail(i*6),source:,edit dst: gap.as_mut_slice()): return -5
+		var p=gap[0]
+		while p<gap[1]:
+			let ch=base_scalar(s: text,at: p)
+			if not base_whitespace(as_u32(ch)): return 0
+			p=as_u32(ch>>32)
+	for i in 0..<3:
+		if not cli_loc_arm_bounds(text:,row: endpoints.tail(12+i*6),source:,edit dst: dst.tail_mut(2*i)): return -6
+	return 3

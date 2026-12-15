@@ -1,0 +1,14 @@
+fn cli_loc_digest_case(plan, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,64]=fixed_new()
+	if cli_plan_digest(plan:, edit dst: buf.as_mut_slice().take_mut(63))!=-1: return false
+	if cli_plan_digest(plan:, edit dst: buf.as_mut_slice())!=64: return false
+	return buf.as_slice().eq_at(0,expected)
+
+fn cli_loc_label_case(raw, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,73]=fixed_new()
+	if cli_contract_revision_label(raw: raw.take(31), edit dst: buf.as_mut_slice())!=-2: return false
+	if cli_contract_revision_label(raw:, edit dst: buf.as_mut_slice().take_mut(72))!=-1: return false
+	if cli_contract_revision_label(raw:, edit dst: buf.as_mut_slice())!=73: return false
+	return buf.as_slice().eq_at(0,expected)

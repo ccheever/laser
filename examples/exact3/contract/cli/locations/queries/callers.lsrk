@@ -1,0 +1,128 @@
+// Instances are pairs of optional parent and interned call span. The
+// input generation pins all IDs. The index separates an ambiguous
+// expansion (NONE) from a known caller with an empty outer chain.
+pub fn cli_source_map_captures_callers(capture_uses: bool) -> bool:
+	return capture_uses
+
+pub fn cli_source_map_component_use_count(calls: Slice[u32]) -> u32:
+	return calls.len
+
+@export_abi
+pub fn cli_source_map_caller_record_count(calls,instances: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if instances.len%2!=0: return -2
+	let n=instances.len/2
+	var count=as_i64(calls.len)
+	for i in 0..<n:
+		if instances[2*i]!=CLI_LOC_NONE and instances[2*i+1]!=CLI_LOC_NONE: count+=1
+	return count
+
+fn cli_loc_expansion(instances: Slice[u32], span: u32) -> u32:
+	facets no_gc, fuel
+	let n=instances.len/2
+	var parent=CLI_LOC_NONE
+	var found=false
+	for i in 0..<n:
+		if instances[2*i+1]==span:
+			if found: return CLI_LOC_NONE
+			found=true
+			parent=instances[2*i]
+	return parent
+
+// locations holds (source ID, first byte, last byte) per interned
+// range. Missing enclosing locations suppress the chain, never the call.
+fn cli_loc_location_ok(locations: Slice[u32], id: u32) -> bool:
+	return id<locations.len/3 and locations[id*3]!=CLI_LOC_NONE
+
+@export_abi
+pub fn cli_source_map_component_locations(calls,instances,locations: Slice[u32], edit index: Slice[u32], edit chain: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if instances.len%2!=0 or locations.len%3!=0: return -2
+	if calls.len>index.len/3: return -1
+	var pos: u32=0
+	for i in 0..<calls.len:
+		let span=calls[i]
+		if not cli_loc_location_ok(locations:,id: span): return -2
+		let base=pos
+		let at=i*3
+		index[at]=span
+		index[at+1]=base
+		index[at+2]=CLI_LOC_NONE
+		var parent=cli_loc_expansion(instances:,span:)
+		while parent!=CLI_LOC_NONE:
+			if parent>=instances.len/2 or pos-base>=instances.len/2: return -2
+			let outer=instances[2*parent]
+			if outer==CLI_LOC_NONE:
+				index[at+2]=pos-base
+				break
+			let id=instances[2*parent+1]
+			if not cli_loc_location_ok(locations:,id: id):
+				pos=base
+				break
+			if pos>=chain.len: return -1
+			chain[pos]=id
+			pos+=1
+			parent=outer
+	return as_i64(pos)
+
+pub fn cli_component_locations_get(index: Slice[u32],id: u32) -> u32:
+	if id>=index.len/3: return CLI_LOC_NONE
+	return index[3*id]
+
+pub fn cli_component_locations_calls(index: Slice[u32],edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if index.len%3!=0: return -2
+	let n=index.len/3
+	if n>dst.len: return -1
+	for i in 0..<n: dst[i]=index[3*i]
+	return as_i64(n)
+
+pub fn cli_component_locations_enclosing(index,chain: Slice[u32],id: u32,edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if id>=index.len/3: return -4
+	let i=id*3
+	let start=index[i+1]
+	let n=index[i+2]
+	if n==CLI_LOC_NONE: return -4
+	if start>chain.len or n>chain.len-start: return -2
+	if dst.len<n: return -1
+	for j in 0..<n: dst[j]=chain[start+j]
+	return as_i64(n)
+
+// The call and its owner share the same index across all walk queries.
+pub fn cli_source_map_bake_error(instances: Slice[u32], start: u32,edit related: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if instances.len%2!=0: return -2
+	var id=start
+	var n: u32=0
+	while id!=CLI_LOC_NONE:
+		if id>=instances.len/2 or n>=instances.len/2: return -2
+		let parent=instances[id*2]
+		if parent==CLI_LOC_NONE or instances[id*2+1]==CLI_LOC_NONE: break
+		if n>=related.len: return -1
+		related[n]=id
+		n+=1
+		id=parent
+	return as_i64(n)
+
+// Return the mapped node and a chain of related call IDs. The sentinel
+// also covers a failure with no measured node.
+@export_abi
+pub fn cli_loc_bake(node: u32,owners,instances: Slice[u32],edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if dst.len==0: return -1
+	if node>=owners.len:
+		dst[0]=CLI_LOC_NONE
+		return 1
+	let n=cli_source_map_bake_error(instances:,start: owners[node],edit related: dst.tail_mut(1))
+	if n<0: return n
+	dst[0]=node
+	return n+1
+
+@export_abi
+pub fn cli_loc_related_note(component: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(component)!=as_u64(component.len): return -2
+	let first=cli_loc_raw(p: 0,bytes: b"\x60",edit dst:)
+	let name=cli_loc_raw(p: first,bytes: component,edit dst:)
+	return cli_loc_raw(p: name,bytes: b"\x60 is instantiated here",edit dst:)

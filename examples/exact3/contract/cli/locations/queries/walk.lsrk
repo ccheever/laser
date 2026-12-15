@@ -1,0 +1,103 @@
+// The same call expanded twice has the same copy identity iff its parent
+// copy matches too. Instances are triples of parent, call span, component.
+@export_abi
+pub fn cli_loc_copies(inst: Slice[u32],edit copies: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	let n=inst.len/3
+	if inst.len%3!=0: return -2
+	if n>copies.len: return -1
+	var next: u32=1
+	for i in 0..<n:
+		let parent=inst[3*i]
+		let span=inst[3*i+1]
+		copies[i]=0
+		if parent==CLI_LOC_NONE or span==CLI_LOC_NONE: continue
+		if parent>=i: return -2
+		for j in 0..<i:
+			if inst[3*j+1]!=span: continue
+			let p=inst[3*j]
+			if p!=CLI_LOC_NONE and copies[p]==copies[parent]:
+				copies[i]=copies[j]
+				break
+		if copies[i]==0:
+			copies[i]=next
+			next+=1
+	return as_i64(n)
+
+record CliLocWalk:
+	from_id: u32
+	count: u32
+	lexical: bool
+
+fn cli_loc_visit(inst,copies: Slice[u32], x: u32,edit seen: Slice[u8], edit steps: Slice[u32], edit walk: CliLocWalk) -> i64:
+	facets no_gc, fuel
+	if x>=copies.len or copies[x]>=seen.len: return -2
+	if seen[copies[x]]!=0: return 0
+	seen[copies[x]]=1
+	var call=walk.from_id
+	var slot: u32=0
+	var depth: u32=0
+	while true:
+		if call>=copies.len or depth>=copies.len: return -2
+		let parent=inst[call*3]
+		if parent==x: break
+		if parent==CLI_LOC_NONE:
+			call=x
+			slot=1
+			break
+		depth+=1
+		call=parent
+	if inst[call*3+1]==CLI_LOC_NONE: return -4
+	if walk.count>=steps.len/3: return -1
+	let at=walk.count*3
+	steps[at]=call
+	steps[at+1]=x
+	steps[at+2]=slot
+	if slot==1 or call!=walk.from_id: walk.lexical=false
+	walk.count+=1
+	walk.from_id=x
+	return 0
+
+// Node groups are instance, parent, first slot, slot count, component def.
+// -4 suppresses an absent or identical lexical walk. Zero is a distinct,
+// explicitly empty page walk.
+@export_abi
+pub fn cli_loc_steps(inst,copies,nodes,hosts: Slice[u32],site: u32, edit seen: Slice[u8], edit steps: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if site>=nodes.len/5 or inst.len/3!=copies.len: return -2
+	let node=site*5
+	if nodes[node+4]!=CLI_LOC_NONE: return -4
+	let initial=nodes[node]
+	var id=initial
+	var lexical: u32=0
+	while true:
+		if id>=copies.len or lexical>=copies.len: return -2
+		if inst[id*3]==CLI_LOC_NONE: break
+		if inst[id*3+1]==CLI_LOC_NONE: return -4
+		lexical+=1
+		id=inst[id*3]
+	if copies[initial]>=seen.len: return -1
+	for i in 0..<seen.len: seen[i]=0
+	seen[copies[initial]]=1
+	var walk=CliLocWalk(from_id: initial,count: 0,lexical: true)
+	var up=nodes[node+1]
+	let start=nodes[node+2]
+	var left=nodes[node+3]
+	if start>hosts.len or left>hosts.len-start: return -2
+	var depth: u32=0
+	while true:
+		var keep: u32=0
+		if up!=CLI_LOC_NONE:
+			if up>=nodes.len/5 or depth>=nodes.len/5: return -2
+			keep=nodes[up*5+3]
+		while left>keep:
+			left-=1
+			let rc=cli_loc_visit(inst:,copies:,x: hosts[start+left],edit seen:,edit steps:,edit walk:)
+			if rc<0: return rc
+		if up==CLI_LOC_NONE: break
+		let rc=cli_loc_visit(inst:,copies:,x: nodes[up*5],edit seen:,edit steps:,edit walk:)
+		if rc<0: return rc
+		up=nodes[up*5+1]
+		depth+=1
+	if walk.lexical and walk.count==lexical: return -4
+	return as_i64(walk.count)

@@ -1,0 +1,26 @@
+const CLI_LOC_HEX: Slice[u8]=b"0123456789abcdef"
+
+fn cli_loc_hex(raw: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if raw.len>dst.len/2: return -1
+	for i in 0..<raw.len:
+		let b=as_u32(raw[i])
+		dst[2*i]=CLI_LOC_HEX[b>>4]
+		dst[2*i+1]=CLI_LOC_HEX[b&15]
+	return as_i64(raw.len)*2
+
+@export_abi
+pub fn cli_plan_digest(plan: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var hash: FixedArray[u8,32]=fixed_new()
+	let _=base_sha256(s: plan, edit dst: hash.as_mut_slice())
+	return cli_loc_hex(raw: hash.as_slice(), edit dst:)
+
+@export_abi
+pub fn cli_contract_revision_label(raw: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if raw.len!=32: return -2
+	if dst.len<73: return -1
+	let prefix=b"contract:"
+	for i in 0..<prefix.len: dst[i]=prefix[i]
+	return 9+cli_loc_hex(raw:, edit dst: dst.tail_mut(9))

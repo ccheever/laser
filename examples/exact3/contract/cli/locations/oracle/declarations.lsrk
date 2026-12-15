@@ -1,0 +1,59 @@
+pub fn test_cli_loc_declaration_bytes() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	var counts: FixedArray[u32,4]=fixed_new()
+	counts[2]=1
+	var row: FixedArray[u32,9]=fixed_new()
+	row[1]=2
+	row[2]=2
+	row[3]=2
+	row[4]=4
+	row[5]=1
+	row[6]=17
+	row[7]=1
+	row[8]=4294967295
+	let data=b"x\"a\nz"
+	let value=b"{\"slots\":{},\"derives\":{},\"resources\":{\"x\\\"\":{\"file\":\"a\\n\",\"line\":17,\"col\":1,\"end_col\":4294967295,\"component\":\"z\"}},\"actions\":{}}"
+	if cli_source_map_declarations_json(data:,rows: row.as_slice(),counts: counts.as_slice(),public_names: true,edit dst: dst.as_mut_slice().take_mut(value.len))!=as_i64(value.len): return false
+	if not dst.as_slice().eq_at(0,value): return false
+	for i in 0..<value.len:
+		if cli_source_map_declarations_json(data:,rows: row.as_slice(),counts: counts.as_slice(),public_names: true,edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+	if cli_source_map_declarations_json(data:,rows: row.as_slice(),counts: counts.as_slice(),public_names: false,edit dst: dst.as_mut_slice())!=as_i64(value.len)-1: return false
+	if dst[0]!=44 or not dst.as_slice().tail(1).eq_at(0,value.tail(1).take(value.len-2)): return false
+	if cli_source_map_declarations_json(data:,rows: row.as_slice().take(8),counts: counts.as_slice(),public_names: true,edit dst: dst.as_mut_slice())!=-2: return false
+	counts[2]=0
+	if cli_source_map_declarations_json(data:,rows: row.as_slice(),counts: counts.as_slice(),public_names: true,edit dst: dst.as_mut_slice())!=-2: return false
+	counts[2]=2
+	if cli_source_map_declarations_json(data:,rows: row.as_slice(),counts: counts.as_slice(),public_names: true,edit dst: dst.as_mut_slice())!=-2: return false
+	counts[2]=1
+	for i in 0..<6:
+		let old=row[i]
+		row[i]=55
+		if cli_source_map_declarations_json(data:,rows: row.as_slice(),counts: counts.as_slice(),public_names: true,edit dst: dst.as_mut_slice())!=-2: return false
+		row[i]=old
+	return cli_loc_quote(value: b"\x80",edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_loc_signed_literals() -> bool:
+	facets no_gc, fuel
+	if cli_loc_declaration_end(text: b"\n",line: 1)!=1: return false
+	if cli_loc_declaration_end(text: b"x\r\ny\r",line: 2)!=3: return false
+	if cli_loc_declaration_end(text: b"x\r\ny\r",line: 1)!=2: return false
+	if cli_loc_declaration_end(text: b"x\n",line: 2)!=-4: return false
+	if cli_loc_declaration_end(text: b"",line: 2)!=-5: return false
+	var e: FixedArray[u32,30]=fixed_new()
+	var result: FixedArray[u32,6]=fixed_new()
+	for i in 0..<5:
+		e[i*6+1]=1
+		e[i*6+2]=1
+		e[i*6+4]=1
+		e[i*6+5]=4
+	e[2]=2
+	e[5]=3
+	if cli_loc_attribute_arm(text: b"- 2",source: 0,mask: 1,endpoints: e.as_slice(),edit dst: result.as_mut_slice())!=3: return false
+	if result[0]!=0 or result[5]!=3: return false
+	if cli_loc_attribute_arm(text: b"-(2",source: 0,mask: 1,endpoints: e.as_slice(),edit dst: result.as_mut_slice())!=0: return false
+	if cli_loc_attribute_arm(text: b"- 2",source: 0,mask: 2,endpoints: e.as_slice(),edit dst: result.as_mut_slice())!=0: return false
+	if cli_loc_attribute_arm(text: b"- 2",source: 1,mask: 1,endpoints: e.as_slice(),edit dst: result.as_mut_slice())!=-5: return false
+	if cli_loc_attribute_arm(text: b"- 2",source: 1,mask: 0,endpoints: e.as_slice(),edit dst: result.as_mut_slice())!=-6: return false
+	e[14]=3
+	return cli_loc_attribute_arm(text: b"-\xc2\xa0",source: 0,mask: 0,endpoints: e.as_slice(),edit dst: result.as_mut_slice())==-6
