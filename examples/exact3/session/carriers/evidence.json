@@ -1,0 +1,40 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "commands": [
+      "$LASER verify channel.lsrk --lean --target=native64 --json",
+      "$LASER verify channel.lsrk --lean --target=wasm32 --json",
+      "$LASER build channel.lsrk --lean --release --emit-abi . --static-lib libcarrier.a",
+      "$LASER build channel.lsrk --lean --release --target=wasm32 -o channel.wasm"
+    ],
+    "native64": {
+      "approved": 0,
+      "residual": 0
+    },
+    "wasm32": {
+      "approved": 0,
+      "residual": 0
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc -Awarnings --edition=2021 -O wake.rs -L. -lstatic=carrier -o wake",
+      "./wake",
+      "$LASER test tests.lsrk --json",
+      "$LASER test seed.lsrk --json"
+    ],
+    "wake_vectors": 224,
+    "passed": 1,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": [
+      "post twice"
+    ]
+  }
+}

@@ -1,0 +1,82 @@
+import json, os, platform, shutil, subprocess, sys
+from pathlib import Path
+
+env = os.environ
+root = Path.cwd()
+build = Path(env["CARGO_TARGET_DIR"]).resolve() / "carriers"
+build.mkdir(exist_ok=True, parents=True)
+laser = env["LASER"]
+tree = Path(env["RUST_TREE"]).resolve()
+evidence = dict(host=platform.platform(),rust_pin=env["EXACT3_PIN"],compiler_pin=env["K_PIN"],
+                rustc=subprocess.check_output(["rustc","--version"],text=True).strip())
+stage = {}
+def run(*cmd, cwd=build, expect=True):
+    args = list(map(str,cmd))
+    name = " ".join(args).replace(laser,"$LASER").replace(str(build),"$BUILD").replace(str(root),"$GROUP")
+    stage.setdefault("commands",[]).append(name)
+    print(name,flush=True)
+    result = subprocess.run(args,cwd=cwd,capture_output=True,text=True)
+    if (result.returncode == 0) != expect:
+        print(result.stdout[-2500:],result.stderr[-2500:])
+        raise RuntimeError(name)
+    return result.stdout
+
+def sources():
+    return "\n".join(Path(p).read_text() for p in Path("sources.order").read_text().split())
+
+def compile_k():
+    global stage
+    stage = evidence["rung1"] = {}
+    (build/"channel.lsrk").write_text(sources())
+    shutil.copy("../types.lsrk",build)
+    for target in ("native64","wasm32"):
+        data=json.loads(run(laser,"verify","channel.lsrk","--lean","--target="+target,"--json"))
+        assert data["ok"] and data["lean_certify_ok"]
+        n=data["lean_approved_sites"]
+        stage[target]=dict(approved=n,residual=data["lean_total_sites"]-n)
+    run(laser,"build","channel.lsrk","--lean","--release","--emit-abi",".","--static-lib","libcarrier.a")
+    run(laser,"build","channel.lsrk","--lean","--release","--target=wasm32","-o","channel.wasm")
+
+def reference():
+    src=(tree/"session/src/carried.rs").read_text()
+    def between(a,b):
+        return src[src.index(a):src.index(b,src.index(a))]
+    # Compile the private wake methods verbatim against opaque callback payloads.
+    (build/"private.rs").write_text("impl Carried {\n"+between("    pub fn set_wake","    pub fn receive")+"}\n"+
+        between("#[derive(Default)]\nstruct Inbox","    fn put(&self")+"}\n")
+    shutil.copy("oracle/wake.rs",build)
+    run("rustc","-Awarnings","--edition=2021","-O","wake.rs","-L.","-lstatic=carrier","-o","wake")
+    return run("./wake")
+
+def replay(vectors):
+    body = ["@export_abi","pub fn test_ses_carrier_wake() -> bool:"]
+    for row in vectors.splitlines():
+        s,op,a,b,r = row.split()
+        body.append(f"\tif ses_carrier_wake(flags: {s}, op: {op}, signal: {a}, queued: {b})!={r}: return false")
+    return "\n".join(body)+"\n\treturn true\n"
+
+def suite():
+    global stage
+    stage = evidence["rung2"] = {}
+    v=reference()
+    if sys.argv[1:]==["bench"]:
+        print(run("./wake","bench"))
+        return
+    path=Path("oracle/wake.tsv")
+    if sys.argv[1:]==["record"]: path.write_text(v)
+    assert path.read_text()==v
+    stage["wake_vectors"]=len(v.splitlines())
+    code=sources()+"\n"+replay(v)
+    (build/"tests.lsrk").write_text(code)
+    result=json.loads(run(laser,"test","tests.lsrk","--json"))
+    assert result["ok"] and result["passed"]==code.count("pub fn test_")
+    assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    stage.update(passed=result["passed"],arms=result["arms"])
+    (build/"seed.lsrk").write_text(code.replace("state&7","state&3"))
+    assert json.loads(run(laser,"test","seed.lsrk","--json",expect=False))["failed"]>0
+    stage["rejected"]=["post twice"]
+    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+
+if __name__=="__main__":
+    compile_k()
+    if sys.argv[1:]!=["build"]: suite()

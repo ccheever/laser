@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 session/src/calls_tests.rs,543,test,untouched,0,,Resident and hostless calls
 session/src/captured_calls_tests.rs,154,test,untouched,0,,Resident clock and journal
-session/src/carried.rs,634,src,untouched,0,,Interface only
+session/src/carried.rs,634,src,partial,1,wake.lsrk,Wake transitions only. Private Rust methods compiled in isolation.
 session/src/carried_tests.rs,358,test,untouched,0,,Channel tests
 session/tests/calls_cli.rs,418,test,untouched,0,,CLI and process tests
