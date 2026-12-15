@@ -2,9 +2,9 @@
 import json, os
 from pathlib import Path
 
-def libraries(run,tree,package):
+def libraries(run,tree,package,*features):
     output=run('cargo','test','--offline','--locked','--no-run','--message-format=json',
-               '-p',package,cwd=tree)
+               '-p',package,*features,cwd=tree)
     paths=set()
     libs={}
     debug={}
@@ -18,7 +18,7 @@ def libraries(run,tree,package):
                 # Build-script dependencies may have a separate serde_core.
                 # Prefer the target test profile over Cargo's host override.
                 key=item['target']['name']
-                level=item['profile'].get('debuginfo') or 0
+                level=bool(item['profile'].get('debuginfo'))
                 if key not in libs or level>=debug[key]:
                     libs[key]=name
                     debug[key]=level

@@ -1,0 +1,111 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "tool_sha256": {
+    "LASER": "875913d4e1366abb6081411e90899aa56ac4d7d786279352ea72195ebf4592d4",
+    "LASER_LEAN_CHECK": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "crate_rung3": false,
+  "failures": [],
+  "rung1": {
+    "sha256": "fac90c8eec08bfaf85689360cfd92f17c9237f4e744a5833fb83143bfddd7419",
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/forma-group-edit/forma.lsrk --target=native64 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/forma-group-edit/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-group-edit/timing-abi --static-lib $CARGO_TARGET_DIR/forma-group-edit/timing-abi/libforma.a --json"
+    ],
+    "native64": {
+      "approved": 1126,
+      "residual": 1168,
+      "functions": 183
+    }
+  },
+  "rung2": {},
+  "wasm32": {},
+  "rung3": {
+    "suites": {}
+  },
+  "group": "edit",
+  "bench": {
+    "commands": [
+      "rustc --edition=2021 --crate-type=rlib --crate-name=k -O $CARGO_TARGET_DIR/forma-group-edit/timing-abi/forma.rs -o $CARGO_TARGET_DIR/forma-group-edit/timing-abi/libk.rlib",
+      "cd $CARGO_TARGET_DIR/forma-group-edit/stock && CARGO_PROFILE_RELEASE_LTO=off cargo rustc --offline --locked --release --target-dir $CARGO_TARGET_DIR/forma-group-edit/cargo -p exact-forma --example bench_edit -- --extern k=$CARGO_TARGET_DIR/forma-group-edit/timing-abi/libk.rlib -Lnative=$CARGO_TARGET_DIR/forma-group-edit/timing-abi -lstatic=forma"
+    ],
+    "workload": "role_key",
+    "operations": 600000,
+    "checksum": 7795406711392399168,
+    "samples": [
+      {
+        "stock": {
+          "ns": 35992750,
+          "rss_bytes": 2048000
+        },
+        "k": {
+          "ns": 18582959,
+          "rss_bytes": 2015232
+        },
+        "control": {
+          "ns": 37846625,
+          "rss_bytes": 2064384
+        }
+      },
+      {
+        "control": {
+          "ns": 22545208,
+          "rss_bytes": 2064384
+        },
+        "k": {
+          "ns": 12234208,
+          "rss_bytes": 1998848
+        },
+        "stock": {
+          "ns": 23316458,
+          "rss_bytes": 2048000
+        }
+      },
+      {
+        "stock": {
+          "ns": 16059041,
+          "rss_bytes": 2048000
+        },
+        "k": {
+          "ns": 14734708,
+          "rss_bytes": 2015232
+        },
+        "control": {
+          "ns": 23751917,
+          "rss_bytes": 2048000
+        }
+      },
+      {
+        "control": {
+          "ns": 18246458,
+          "rss_bytes": 2048000
+        },
+        "k": {
+          "ns": 25680083,
+          "rss_bytes": 2015232
+        },
+        "stock": {
+          "ns": 19056833,
+          "rss_bytes": 2048000
+        }
+      },
+      {
+        "stock": {
+          "ns": 26129167,
+          "rss_bytes": 2048000
+        },
+        "k": {
+          "ns": 16722208,
+          "rss_bytes": 2015232
+        },
+        "control": {
+          "ns": 22037417,
+          "rss_bytes": 2048000
+        }
+      }
+    ]
+  }
+}

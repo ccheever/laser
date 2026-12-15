@@ -15,6 +15,9 @@ the Rust toolchain of the pin with dependencies cached. The driver audits
 coverage against the tree, rebuilds native and Wasm targets, regenerates
 the vectors, checks refusal of seeded mutations and runs Cargo in a
 private copy. Scratch logs stay in the directory printed on startup.
+The default Cargo test profile omits debug symbols to conserve scratch
+space. Set CARGO_PROFILE_TEST_DEBUG to override it. Assertions and
+overflow checks keep their normal test settings.
 `./check.sh bench` measures identity and style lookup with alternating
 first arms, a Rust control and process peak RSS. See [measurements](research.md).
 
@@ -370,8 +373,11 @@ by the returned source ordinal. Rust owns the exchange buffers, converts
 the argument and result types, calls the overflow message closure when
 requested and projects the two K constant tables into static references.
 The integrated adapter also removes the tag, valued attribute, role and
-spelling implementations. Other lowerer modules, expression assembly,
-class resolution, overflow analysis and plan storage still run in Rust.
+spelling implementations. The styles adapter
+also uses K for class selection, shorthand projection, state row
+checks and press placement. K owns the atom and decoration indices
+and publication order. The remaining Rust includes condition typing and
+selection storage, expression services, overflow analysis and plan storage.
 
 The oracle links the reference and compiles the three modules with
 private helpers verbatim beside the driver. It reads the inline operand
@@ -382,6 +388,15 @@ The adapter records successful K calls in each suite. The stock tests
 do not request spelling suggestions on this pin. A separate scratch
 probe calls both spelling entry points after all stock tests finish.
 Another checks the scoped decoration table and prop rows in a textarea.
+Three more check atom forms, style bindings and face publication.
+The state probe checks complete encoded plans for class and node
+rows in both mapping modes. A shorthand probe checks all twelve border
+rows, the column-count error and both literal and conditional padding. A class
+probe pairs mixed padding declarations and checks scroll insets.
+The limits probe checks duplicate, shared and missing palette
+functions, a recursion cycle and all three fold budget diagnostics.
+The media probe checks all eleven names against both K projections
+and rejects an unknown name.
 The dependent is exact-engine-origin, whose
 tests call lower_with_collection_port. See [evidence](evidence.json)
 for commands and counts, and [research](research.md) for two additional
@@ -390,15 +405,44 @@ dependent suites with failures at the pin.
 The current evidence header records targeted foundation, import and
 adapter runs on the compiler named in pins. The combined scope field
 distinguishes this checkpoint from a full group run. Each join entry
-identifies its own K source hash. The current inventory includes the
-collections and params update after the binding adapter run.
+identifies its own K source hash. The 277-file joins include expressions
+and values. The 278-file library adds the function name index. The
+285-file library includes the class registry and the new validation
+and expression modules from the 513a16a27 merge.
+Check each snapshot's own compiler, checker and suite records before
+using it to describe the current integration.
 
 ## Joined build
 
 The check discovers group drivers in [manifest order](GROUPS.tsv),
 runs each one, tests imported record calls on native and Wasm,
-and builds a single library for the adapter. The four foundation modules
-and four modules in [tags](tags/README.md) use that library. The original
+and builds a single library for the adapter. The four foundation modules,
+the four modules in [tags](tags/README.md), the eight partial
+[styles](styles/README.md) modules and the [values](values/README.md),
+[locales](locales/README.md), [sites](sites/README.md), [expressions](expressions/README.md),
+[sources](sources/README.md), [termination](term/README.md),
+[transforms](transforms/README.md), [collections](collections/README.md), [assets](assets/README.md)
+and [layout warnings](warnings_layout/README.md)
+adapters use the same library. Both lower and origin must reach K through
+tag and value calls, locale services, site capture, selection programs, shape declarations,
+source declarations, collection flows and tree transforms. Eight
+collection work tests run again with the group's alternate bindings,
+alongside four boundary tests. Their names are checked against the
+stock results before counting them as supplemental cases. The 205 lower tests, 110 CLI
+library tests and 12 CLI termination cases each require a completed
+analysis pass plus completed termination calls. The origin suite
+lowers plans without requesting this analysis at the pin. Lower
+must also reach ten layout operations and the asset entries for
+fonts, sounds, images, icons and color. The asset projection uses
+the vendored SVG adapter with the same generated bindings. A separate layout probe replays
+the group's vectors with the joined library and checks every recorded
+operation. The width
+suite must also reach the collection width, local and field limits.
+The driver records the SHA-256 of every changed Rust source before
+appending private probes. It traces completed calls in a scratch copy
+of the generated bindings. The styles installer obtains the
+seven PAIRS from the values declaration so the remaining Rust callers
+see the same row order as K. The original
 tag match patterns remain input data for the unported Rust build script.
 A copy named patterns.txt in the scratch overlay keeps them outside the
 Rust module graph. K builds without the Rust tree. A projection of
@@ -406,7 +450,9 @@ constant storage supplies static slices to Rust. K selects descriptors,
 checks the tree, decides roles and publishes recipient keys at runtime.
 
 Run `./check.sh joined` for the group drivers, import probes and joined
-build alone. A group failure fails both commands. When the library
+build alone. Concurrent parent runs sharing a Cargo target lock each
+group's output until the evidence has been read. Different groups
+can proceed in parallel. A group failure fails both commands. When the library
 still builds, the default check continues through foundation and the
 adapter. It saves results in scratch as partial.json if a group failed,
 leaving published evidence unchanged.
@@ -417,18 +463,20 @@ The command checks each path against the pinned tree and [partition](GROUPS.tsv)
 It counts unpublished groups as untouched and follows the brief's newline
 split when a group uses physical lines. Each checked-in row has one writer.
 
-Excluded scaffolding at 3b5476346 plus the lead changes below is
+Excluded scaffolding at 513a16a27 plus the lead changes below is
 counted by physical lines in directly held source and driver files.
 Data, generated bindings and constant projections are excluded.
 
 | Directory | Rust | Python | K | JavaScript | Shell including check.sh |
 |---|---:|---:|---:|---:|---:|
-| oracle | 824 | 843 | 220 | 36 | 23 |
-| oracle/adapter | 212 | 129 | 0 | 0 | 0 |
-| tags/oracle | 1,384 | 359 | 267 | 13 | 28 |
+| oracle | 824 | 887 | 220 | 36 | 26 |
+| oracle/adapter | 230 | 502 | 0 | 0 | 0 |
+| tags/oracle | 1,384 | 356 | 267 | 13 | 28 |
 | tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |
-| styles/oracle | 5,397 | 1,191 | 1,075 | 13 | 27 |
-| styles/oracle/adapter | 2,495 | 364 | 0 | 0 | 0 |
+| styles/oracle | 8,163 | 1,712 | 2,218 | 13 | 27 |
+| styles/oracle/adapter | 3,907 | 413 | 0 | 0 | 0 |
+| values/oracle | 1,758 | 335 | 350 | 13 | 8 |
+| values/oracle/adapter | 2,077 | 240 | 0 | 0 | 0 |
 
 For mixed Rust modules, exercising a subset of the behavior through K
 does not establish replay of the entire test file. The inventory

@@ -1,5 +1,5 @@
 """Run intact test sources and identify successful K calls on each test thread."""
-import os,re
+import os,re,controls
 from pathlib import Path
 
 def trace(work,out):
@@ -15,9 +15,21 @@ def trace(work,out):
             lines.append('#[cfg(test)] if std::env::var_os("AO_SKIP_BOOT").is_some() { return Ok(0) }')
         if 'LaserError::from_status(st)?;' in line:
             lines.append(f'#[cfg(test)] crate::observed("{symbol}");')
+            lines.append(controls.inject(symbol))
     observed.write_text('\n'.join(lines)+'\n')
+    original=work/'qabi/queue.rs'
+    traced=work/'observed_queue.rs'
+    lines=[]
+    for line in original.read_text().splitlines():
+        if 'pub fn r#' in line:
+            method=line.split('r#')[1].split('(')[0]
+        lines.append(line)
+        if line.strip().startswith('status(') and line.endswith('?;'):
+            lines.append(f'#[cfg(test)] crate::observed("queue_{method}");')
+            lines.append(controls.inject('queue_'+method))
+    traced.write_text('\n'.join(lines)+'\n')
     lib=out/'src/lib.rs'
-    lib.write_text(lib.read_text().replace(str(binding),str(observed))+'''
+    lib.write_text(lib.read_text().replace(str(binding),str(observed)).replace(str(original),str(traced))+'''
 #[cfg(test)]
 fn observed(symbol:&str) {
     use std::io::Write;
@@ -27,7 +39,7 @@ fn observed(symbol:&str) {
         log.write_all(row.as_bytes()).unwrap();
     }
 }
-''')
+'''+controls.HOOK)
 
 def docs(work,args,run,env):
     lib=work/'libexact_apple_origin.rlib'
@@ -40,13 +52,14 @@ def docs(work,args,run,env):
                 '--extern','exact_apple_origin='+str(lib),*tail],env=env)
     return int(re.search(r'ok\. (\d+) passed',result).group(1))
 
-def run_matrix(tree, work, run, overlay, report):
+def run_matrix(tree, work, run, overlay, report, compact=False):
     results=report['integration']={}
     cases=[]
-    reverse=run(['cargo','tree','--offline','--locked','--workspace','-i','exact-apple-origin','--depth','1'],tree)
-    report['dependent_tree']=reverse.replace(str(tree),'$RUST_TREE').splitlines()
-    assert len(report['dependent_tree'])==1,'A dependent is available. Add its integration suite.'
-    report['rung3']='Unavailable. No dependent in the pinned workspace.'
+    if not compact:
+        reverse=run(['cargo','tree','--offline','--locked','--workspace','-i','exact-apple-origin','--depth','1'],tree)
+        report['dependent_tree']=reverse.replace(str(tree),'$RUST_TREE').splitlines()
+        assert len(report['dependent_tree'])==1,'A dependent is available. Add its integration suite.'
+        report['rung3']='Unavailable. No dependent in the pinned workspace.'
     matrix=[[],['projected-order','timer'],['notebook-write-stamps'],
             ['startup-probe','timer','notebook-write-stamps']]
     for features in matrix:
@@ -59,7 +72,7 @@ def run_matrix(tree, work, run, overlay, report):
         extras={}
         if not features:
             common=Path('oracle/product.rs').read_text()
-            extras={'lib.rs':common[common.index('fn hex('):],
+            extras={'lib.rs':common,
                     'clock.rs':Path('oracle/clock.rs').read_text(),
                     'collection.rs':Path('oracle/collection.rs').read_text(),
                     'directory.rs':Path('oracle/directory.rs').read_text(),
@@ -72,9 +85,16 @@ def run_matrix(tree, work, run, overlay, report):
         passed=set(re.findall(r'^test (\S+) \.\.\. ok$',actual,re.M))
         assert expected==passed,(expected-passed,passed-expected)
         if not features:
-            sample=run([exe,'ao_samples','--nocapture','--test-threads=1'],tree,2,env=dict(os.environ,TZ='UTC-2'))
-            reference=[line for line in Path('oracle/vectors.txt').read_text().splitlines()
-                       if not line.startswith(('start ','partition ','registry '))]
+            probes=work/'probe_calls'
+            probes.write_text('')
+            sample=run([exe,'ao_samples','--nocapture','--test-threads=1'],tree,2,env=dict(os.environ,TZ='UTC-2',AO_OBSERVE=str(probes)))
+            bindings={line.rsplit(' ',1)[1] for line in probes.read_text().splitlines()}
+            required=set('''ao_begin ao_path ao_attempt ao_access ao_signal ao_remaining ao_retry
+                ao_message ao_directory ao_directory_result ao_diagnostic ao_bind ao_start
+                ao_partition ao_collection ao_bracket ao_boot ao_read ao_scheme ea_scroll'''.split())
+            assert required<=bindings,required-bindings
+            report['probe_bindings']=sorted(bindings)
+            reference=Path('oracle/vectors.txt').read_text().splitlines()
             assert re.findall(r'AO (.+)',sample)==reference
             report['adapter_probe_vectors']=len(reference)
             report['adapter_probes']=int(re.search(r'ok\. (\d+) passed',sample).group(1))
@@ -82,6 +102,7 @@ def run_matrix(tree, work, run, overlay, report):
             bypass=run([exe,'--exact',case],tree,env=dict(os.environ,AO_SKIP_BOOT='1'),negative=True)
             assert case+' ... FAILED' in bypass and '1 failed' in bypass
             report['adapter_bypass_refused']=case
+            controls.exercise(tree,work,exe,report)
         calls={}
         for line in log.read_text().splitlines():
             thread,func=line.rsplit(' ',1)
@@ -92,7 +113,20 @@ def run_matrix(tree, work, run, overlay, report):
         results[key]=dict(stock=len(expected),through_adapter=len(passed),with_K_calls=len(passed & set(calls)),
                           stock_doc=sum(map(int,re.findall(r'ok\. (\d+) passed',stock)))-len(expected))
     native(tree,work,run,overlay,report,cases)
-    Path('oracle/cases.tsv').write_text('features\ttest\tobserved_K_calls\n'+'\n'.join(cases)+'\n')
+    # A successful unrelated binding must not stand in for a missing subsystem.
+    required=set("""ao_accept ao_arrive ao_base ao_bind ao_boot ao_bracket ao_collection
+        ao_deadline ao_directory ao_directory_result ao_drain ao_due ao_elapsed
+        ao_entry ao_leeway ao_lend ao_live ao_offset ao_open ao_partition ao_read
+        ao_registry ao_route ao_scheme ao_session ao_start ao_style ao_time ao_view
+        ao_wall ao_zone ea_location_of queue_base queue_calibrate queue_count queue_pop
+        queue_push queue_size""".split())
+    observed={symbol for row in cases for symbol in row.split('\t')[2].split()}
+    assert required<=observed,required-observed
+    active=observed|set(report['probe_bindings'])|set(report['native_probe']['bindings'])
+    assert active<=set(report['answer_controls']),active-set(report['answer_controls'])
+    report['original_test_bindings']=sorted(observed)
+    cases_path=work/'cases.tsv' if compact else Path('oracle/cases.tsv')
+    cases_path.write_text('features\ttest\tobserved_K_calls\n'+'\n'.join(cases)+'\n')
 
 FLAGS='--cfg exact_typography --cfg exact_native --cfg exact_canvas_images'
 
@@ -101,7 +135,7 @@ def native(tree,work,run,overlay,report,cases):
     import unittest.mock
     target=Path(os.environ['CARGO_TARGET_DIR'])/'apple_origin_native'
     report['native_flags']=FLAGS
-    with unittest.mock.patch.dict(os.environ,RUSTFLAGS=FLAGS,CARGO_TARGET_DIR=str(target)):
+    with unittest.mock.patch.dict(os.environ,RUSTFLAGS=(os.environ.get('RUSTFLAGS','')+' '+FLAGS).strip(),CARGO_TARGET_DIR=str(target)):
         cmd=['cargo','test','--locked','--offline','-p','exact-apple-origin','--','--test-threads=2']
         stock=run(cmd,tree)
         expected=set(re.findall(r'^test (\S+) \.\.\. ok$',stock,re.M))
@@ -122,6 +156,10 @@ def native(tree,work,run,overlay,report,cases):
             assert rows==reference and rows[-1].startswith('optional ')
             observed={line.split()[-1] for line in log.read_text().splitlines()}
             assert {'ao_native','ao_image','ao_images'}<=observed
+            delivery=run([exe,'--exact','presentation::dialog_delivery'],tree,2,env=env)
+            assert '1 passed' in delivery and 'ao_dialog' in log.read_text()
+            report['dialog_adapter_test']='presentation::dialog_delivery'
+            controls.exercise(tree,work,exe,report,native=True)
             report['native_probe']={'answers':rows,'bindings':sorted(observed)}
             log.write_text('')
             actual=run([exe,'--test-threads=2','--exact',*sorted(expected)],tree,env=env)

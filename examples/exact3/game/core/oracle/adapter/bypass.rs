@@ -41,3 +41,27 @@ mod resource_text;
 fn resource_refusals() {
     assert_eq!(resource_text::observe(), include_str!("reasons.txt"));
 }
+
+mod missing;
+#[test]
+fn required_components() {
+    assert_eq!(missing::observe(), include_str!("missing.txt"));
+}
+
+mod recursive;
+#[test]
+fn nested_scratch() {
+    assert_eq!(recursive::observe(), include_str!("busy.txt"));
+}
+
+mod pending_breaks;
+#[test]
+fn break_publication() {
+    assert_eq!(pending_breaks::observe(), include_str!("pending_breaks.txt"));
+}
+
+mod ordinals;
+#[test]
+fn staging_ordinals() {
+    assert_eq!(ordinals::observe(), include_str!("ordinals.txt"));
+}

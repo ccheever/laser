@@ -1,0 +1,13 @@
+visit 10000 0 K 3458042 ns
+visit 10000 0 Rust 3588834 ns
+visit 10000 1 Rust 2426083 ns
+visit 10000 1 K 2854083 ns
+visit 10000 2 K 2496667 ns
+visit 10000 2 Rust 2737292 ns
+visit 10000 3 Rust 2793167 ns
+visit 10000 3 K 2931375 ns
+visit 10000 4 K 2782500 ns
+visit 10000 4 Rust 2544250 ns
+visit 10000 5 Rust 2540542 ns
+visit 10000 5 K 2926625 ns
+

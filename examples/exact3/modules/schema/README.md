@@ -14,8 +14,10 @@ alone. The full check and benchmark also require `EXACT3_PIN`,
 `RUSTUP_TOOLCHAIN=1.100.1` and `RUST_TREE` (or `EXACT3_BASE`). Cargo
 runs locked and offline. Put Python 3, Node, kmutate and clang on PATH.
 The diagnostic native trace accepts a C compiler override in `CC`.
-On macOS, set `SDKROOT` to choose an SDK explicitly. Otherwise the runner
-probes installed SDKs if the default linker rejects the TAPI format.
+On macOS the runner prefers the Apple clang reported by `xcrun` and
+tests both native arms, including sanitizer startup. Set `SDKROOT` for
+the first attempt. If linking fails the runner probes other installed
+SDKs. A stuck probe times out after 60 seconds.
 
 Outputs go to `SCHEMA_SCRATCH` or a new temporary directory printed at
 startup. The full run writes `evidence.json` and `vectors.jsonl` there,
@@ -33,10 +35,13 @@ Both compare status and output bytes. The Rust suites use the original
 uninstrumented K library. Its generated Rust bindings record a successful
 return from each called K entry. Each test process gets a new directory
 for these markers. The check requires named calls from the public
-example, schema tests and receipts tests independently. The original
-Rust example must fail the same call check.
+example, schema tests and receipts tests independently. The union must cover all
+exports. The driver removes each observed marker in turn and requires
+the gate to reject the incomplete set. It also runs two real controls.
+The original Rust example and a schema suite with the Rust export
+implementation restored must both fail the witness check.
 
-The full run compares eleven entry points on one million generated
+The full run compares twelve entry points on one million generated
 inputs each. The driver in `oracle/grammar.inc` uses a recorded seed
 and prints the first mismatch, including the input. JSON reference
 functions in the scratch driver take in-memory bytes in place of file
@@ -75,13 +80,26 @@ field order and variant spellings. `rows.lsrk` validates loan framing.
 Callers must supply the typed shape for the selected function. Only entry
 points taking raw text accept untrusted syntax directly.
 
-Seven source rows are partial. Rust still runs serde to reconstruct
-published structures and supplies filesystem completions. The precise
-types and operations are in `coverage.csv`. In a floating bound slot,
-JSON null means absent and the strings `inf`, `-inf` and `NaN` encode
-nonfinite values. The adapter lifts serde_json's default recursion
-limit for K output so JSON framing does not reduce the Contract
-wrapper limit of 128. K enforces the language limit before publication.
+Nine source rows have K implementations throughout. Three remain
+partial because Rust performs filesystem calls and host dispatch for
+local modules, Apple approvals and releases. See `coverage.csv` for
+the operations that remain in each row.
+
+`ms_materialize` takes a root tag and an already published K result.
+K uses the shared string and number readers, indexes the publication,
+and returns declaration-order binary rows. K handles omitted collections,
+flattened protocol fields, variants, map pairs and view defaults.
+The adapter copies fields into Rust types using `Take`, the inverse
+of `Loan`. No serde decoder runs on these results. Original public
+types retain their derives for callers and the Rust reference tests.
+
+Floating slots distinguish null from `inf`, `-inf` and `NaN`. The numeric
+payload carries IEEE bits. Nonfinite comparisons treat NaNs as one
+class. A 160-frame stack leaves space for all 128 Contract wrappers
+and the enclosing declarations. External JSON still uses the shared
+reader's depth check. The private publication format expects K output,
+with its root tag and fields already valid. It is unsuitable as a
+general JSON input API.
 
 ## Representation and limits
 
@@ -256,7 +274,7 @@ sample. See research.md for scope and earlier failures.
 
 The root predicate re-exports and the local Apple and release re-exports use the same entries. SchemaError and ClosureError Display map to ms_schema_error_display and ms_closure_error_display. Derived traits use the row representation above.
 
-The harness has 2,940 lines across check.sh and the top-level Rust,
+The harness has 3,119 lines across check.sh and the top-level Rust,
 include, Python, JavaScript and shell sources in oracle/. The adapter
-has 908 lines including its overlay installer. Neither figure includes
+has 1,024 lines including its overlay installer. Neither figure includes
 data, K sources, generated bindings or the unmodified Rust test files.

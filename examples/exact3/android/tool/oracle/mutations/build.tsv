@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+build.lsrk	6	1	inside and not target	false	refused	4	if inside and not target: return 3
+build.lsrk	23	1	==	!=	refused	4	if completed==7 and not delivery: return 9
+build.lsrk	24	1	completed==11	true	refused	4	if completed==11: return 0

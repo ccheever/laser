@@ -7,21 +7,28 @@ import platform
 import re
 import subprocess
 import sys
+import tempfile
 
 root = Path.cwd()
 env = os.environ.copy()
-portable = sys.argv[1:] == ['k']
-tree = Path(env['RUST_TREE']).resolve() if not portable else root / 'no_rust'
-target = Path(env['CARGO_TARGET_DIR']).resolve()
+mode = sys.argv[1:]
+portable = mode in (['k'], ['replay'])
+tree = root / 'no_rust' if portable else Path(env.get('RUST_TREE') or env['EXACT3_BASE']).resolve()
+scratch = tempfile.TemporaryDirectory()
+target = Path(env.get('CARGO_TARGET_DIR', scratch.name)).resolve()
+target.mkdir(parents=True, exist_ok=True)
+env.update(CARGO_TARGET_DIR=str(target), CARGO_PROFILE_RELEASE_LTO='false')
+env.setdefault('LASER_CACHE_DIR',str(target/'laser-cache'))
+os.environ.update(env)
 laser = env['LASER']
 package, subdir, deps = Path('oracle/package').read_text().splitlines()
 src = tree / subdir
-work = target / ('k_' + package.replace('-', '_'))
+work = Path(scratch.name) if mode==['replay'] else target / ('k_' + package.replace('-', '_'))
 work.mkdir(parents=True, exist_ok=True)
 bench = sys.argv[1:] == ['bench']
-env.update(TMPDIR=str(target.parent), CARGO_MANIFEST_DIR=str(src), K_ABI=str(work/'app.rs'))
-data = dict(rust='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-            compiler='dc92ac9bdf9c69cb80b57c2959c232341494323a',
+env.update(TMPDIR=str(target), CARGO_MANIFEST_DIR=str(src), K_ABI=str(work/'app.rs'))
+data = dict(rust=env['EXACT3_PIN'],compiler=env.get('K_PIN') or env['LASER_PIN'],
+            rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
             host=platform.platform(), package=package, commands=[],
             rung3=dict(dependents=0, status='open'))
 def run(*args, cwd=work, quiet=False, refusal=False):
@@ -88,15 +95,23 @@ def native():
     data['rung1']['residual']=data['rung1']['sites']-data['rung1']['approved']
     run('clang','-O3','-ffp-contract=off','-c','app.c','-o','app.o',quiet=True)
 
+def wasm(n):
+    run(laser,'build','replay.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=1048576','-o','app.wasm')
+    count=int(run('node',root/'oracle/wasm.js',quiet=True))
+    assert count==n,(count,n)
+    assert count>0
+    return count
+
 def replay(tests):
     combined=source+'\n'+tests
     (work/'replay.lsrk').write_text(combined)
+    if mode==['replay']:
+        wasm(combined.count('pub fn test_'))
+        return
     out=run(laser,'test','replay.lsrk')
     n=int(re.search(r'(\d+)/(\d+) passed',out)[1])
     assert n and n==combined.count('pub fn test_')
-    run(laser,'build','replay.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-z,stack-size=1048576','-o','app.wasm')
-    count=int(run('node',root/'oracle/wasm.js',quiet=True))
-    assert count==n,(count,n)
+    count=wasm(n)
     data['rung2']=dict(native_sanitized_pilot=n,wasm=count,refused=[])
     for old,new in json.loads(Path('oracle/mutations.json').read_text()):
         start=source.index('// Failure never publishes')
@@ -106,19 +121,46 @@ def replay(tests):
         data['rung2']['refused'].append(old)
         print('refused',old,flush=True)
 
-if not portable: libs=cargo()
+if mode!=['replay']:
+    snapshots=next(p/'base/snapshot' for p in root.parents if (p/'base/snapshot').is_dir())
+    latest=max(p for p in snapshots.iterdir() if p.is_dir() and p.name.isdigit())
+    data['base']={}
+    for f in sorted(Path('vendor').rglob('base/*.lsrk')):
+        snapshot=latest/f.name
+        assert snapshot.read_bytes()==f.read_bytes(), f'{f} differs from {snapshot}'
+        print(f'{f} matches snapshot {latest.name}',flush=True)
+        data['base'][str(f)]=latest.name
+if not portable:
+    assert data['rustc'].startswith('rustc 1.100.1 '), data['rustc']
+    lock=(tree/'Cargo.lock').read_text()
+    dependents=re.findall(r'(?m)^ "'+re.escape(package)+r'(?: [^"]+)?",$',lock)
+    data['rung3']['dependents']=len(dependents)
+    libs=cargo()
 source='\n'.join(re.sub(r'(?m)^from .* import .*$', '',Path(p).read_text()).replace('pub record ', 'record ') for p in Path('oracle/order').read_text().split())
+declarations=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',source)
+assert len(set(declarations))==len(declarations),'duplicate K declarations'
+data['joined_sha256']=hashlib.sha256(source.encode()).hexdigest()
+if mode==['replay']:
+    vectors=Path('oracle/vectors.txt').read_text()
+    replay(vectors+Path('oracle/test.lsrk').read_text())
+    sys.exit()
 (work/'app.lsrk').write_text(source)
 native()
 if portable:
     run(laser,'build','app.lsrk','--release','--lean','--target=wasm32','-o','library.wasm')
     sys.exit()
 if bench:
+    env['OUT_DIR']=str(work)
+    rust('bench_build',root/'oracle/adapter/build.rs',link=True)
+    run(work/'bench_build',cwd=src)
     rust('memory',root/'oracle/bench.rs',['--cfg','meter'],link=True)
     print(run('./memory',quiet=True),end='')
     rust('bench',root/'oracle/bench.rs',link=True)
     print(run('./bench',quiet=True),end='')
 else:
+    exec(Path('oracle/controls.py').read_text())
     exec(Path('oracle/cases.py').read_text())
+    entries=set(re.findall(r'k::((?:duo|cal|panel)_\w+)\(', ''.join(f.read_text() for f in Path('oracle/adapter').glob('*.rs'))))
+    assert entries==set(data['bypass']), entries.symmetric_difference(data['bypass'])
 if not bench:
     Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')

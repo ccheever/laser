@@ -1,0 +1,201 @@
+// Font and dimension service replies are attached to the original row.
+fn cl_wl_font_value(d: Slice[u8], i: u32) -> u32:
+  facets no_gc, fuel
+  if cl_wl_is(d:, i: i, s: b"font"):
+    let size=cl_wl_sub(d:, i:, kind: 52)
+    return cl_wl_val(d:, i: size)
+  return cl_wl_val(d:, i: i)
+
+fn cl_wl_unsets(d: Slice[u8], i, bit: u32) -> bool:
+  facets no_gc, fuel
+  let flags=cl_wl_sub(d:, i:, kind: 55)
+  return flags!=0 and (cl_wl_x(d:, i: flags)&bit)!=0
+
+fn cl_wl_finite(x: f64) -> bool:
+  facets no_gc, fuel
+  return (f64_to_bits(x)&0x7ff0000000000000)!=0x7ff0000000000000
+
+fn cl_wl_absolute(d: Slice[u8], i: u32) -> f64:
+  facets no_gc, fuel
+  let v=cl_wl_font_value(d:, i: i)
+  if cl_wl_kind(d:, i: v)==30: return cl_wl_num(d:, i: v)
+  let response=cl_wl_sub(d:, i:, kind: 53)
+  if response!=0: return f32_to_f64(f32_from_bits(cl_wl_x(d:, i: response)))
+  return f64_from_bits(0x7ff8000000000000)
+
+fn cl_wl_font(d: Slice[u8], i, inherited, em, fallback: u32) -> u32:
+  facets no_gc, fuel
+  if i==0: return fallback
+  let v=cl_wl_font_value(d:, i: i)
+  if cl_wl_kind(d:, i: v)==30: return 1
+  if cl_wl_kind(d:, i: v)!=31: return 0
+  if cl_wl_unsets(d:, i:, bit: 4): return inherited
+  if cl_wl_finite(cl_wl_absolute(d:, i: i)): return 1
+  let rel=cl_wl_sub(d:, i:, kind: 54)
+  if rel==0: return 0
+  if f32_to_f64(f32_from_bits(cl_wl_y(d:, i: rel)))==0.0: return 1
+  if cl_wl_x(d:, i: rel)==1: return em
+  if cl_wl_x(d:, i: rel)>=2 and cl_wl_x(d:, i: rel)<=4: return 2
+  return 0
+
+fn cl_wl_fixed_bound(d: Slice[u8], i, font: u32) -> f64:
+  facets no_gc, fuel
+  let n=cl_wl_absolute(d:, i: i)
+  if cl_wl_finite(n): return n
+  let rel=cl_wl_sub(d:, i:, kind: 54)
+  if rel!=0:
+    let amount=f32_to_f64(f32_from_bits(cl_wl_y(d:, i: rel)))
+    if amount==0.0: return 0.0
+    if cl_wl_x(d:, i: rel)==1 and font!=0: return amount*cl_wl_absolute(d:, i: font)
+  return f64_from_bits(0x7ff8000000000000)
+
+fn cl_wl_flow(d: Slice[u8], i: u32) -> bool:
+  facets no_gc, fuel
+  return i==0 or cl_wl_word_is(d:, i: i, s: b"static|relative|sticky|initial|unset", mode: 2)
+
+fn cl_wl_proven(d: Slice[u8], r: Arena[u32], font, axis: u32) -> u32:
+  facets no_gc, fuel
+  let pos=cl_wl_get(d:, r:, s: b"position")
+  let absolute=cl_wl_word_is(d:, i: pos, s: b"absolute", mode: 2)
+  if not absolute and not cl_wl_flow(d:, i: pos): return 0
+  let flex=cl_wl_flex(d:, r:, width: true)
+  var bound: u32=0
+  var limit: f64=0.0
+  for j in 0..<2:
+    var a=cl_warnings_width_last(d:, r:, s: b"max-width")
+    if j==0:
+      if not absolute and axis!=1 and not (flex.grow==1 and flex.auto_width): continue
+      a=cl_warnings_width_last(d:, r:, s: b"width")
+    if a==0 or cl_wl_x(d:, i: a)==0: continue
+    let n=cl_wl_fixed_bound(d:, i: a, font:)
+    if cl_wl_finite(n) and n>=0.0 and (bound==0 or n<limit):
+      bound=a
+      limit=n
+  if bound==0: return 0
+  let minimum=cl_warnings_width_last(d:, r:, s: b"min-width")
+  let v=cl_wl_val(d:, i: minimum)
+  if minimum!=0 and not cl_wl_word_is(d:, i: v, s: b"auto", mode: 2) and not cl_wl_unsets(d:, i: minimum, bit: 2):
+    let n=cl_wl_fixed_bound(d:, i: minimum, font:)
+    if not cl_wl_finite(n): return 0
+    if n>limit:
+      bound=minimum
+      limit=n
+  if limit>0.0 and cl_wl_x(d:, i: bound)!=0: return bound
+  return 0
+
+record ClWlText:
+  font: u32
+  svg: bool
+  inline_text: bool
+  web: bool
+  skip: bool
+  scales: bool
+  propagate: bool
+  content: bool
+  bound: u32
+
+fn cl_wl_context(font: u32) -> ClWlText:
+  facets no_gc, fuel
+  return ClWlText(font:, svg: false, inline_text: false, web: false, skip: false, scales: false, propagate: true, content: false, bound: 0)
+
+fn cl_wl_text_node(d: Slice[u8], i: u32, parent: ClWlText, r: Arena[u32], layout: Arena[u32], known: bool, effective: u32) -> ClWlText:
+  facets no_gc, fuel
+  var state=cl_wl_context(0)
+  let svg=parent.svg or cl_wl_is(d:, i: i, s: b"svg")
+  let display=cl_wl_get(d:, r: layout, s: b"display")
+  if (svg and cl_wl_in(d:, i: i, s: b"defs|symbol|clipPath|mask|pattern|marker")) or cl_wl_sub(d:, i:, kind: 23)!=0 or cl_wl_word_is(d:, i: display, s: b"none", mode: 2):
+    state.skip=true
+    return state
+  let role=cl_wl_get(d:, r:, s: b"role")
+  let text=cl_wl_is(d:, i: i, s: b"text")
+  let field=cl_wl_in(d:, i: i, s: b"input|textarea") and (cl_wl_y(d:, i: i)&2)==0
+  var base=parent.font
+  if (cl_wl_is(d:, i: i, s: b"button") or field) and not parent.web:
+    base=0
+    if known and effective!=0:
+      if cl_wl_x(d:, i: effective)==2: base=2
+      if cl_wl_x(d:, i: effective)==1: base=parent.font
+  var fallback=base
+  if text and cl_wl_word_is(d:, i: role, s: b"heading", mode: 0): fallback=2
+  if not known: fallback=0
+  var font: u32=0
+  if effective!=0:
+    let offer=cl_wl_sub(d:, i: effective, kind: 25)
+    font=cl_wl_val(d:, i: offer)
+  else:
+    for j in 0..<r.len:
+      let a=r.at(j)
+      if cl_wl_in(d:, i: a, s: b"font|font-size"): font=a
+  state.font=cl_wl_font(d:, i: font, inherited: parent.font, em: base, fallback:)
+  state.svg=svg and not cl_wl_is(d:, i: i, s: b"foreignObject")
+  state.web=parent.web or cl_wl_is(d:, i: i, s: b"foreignObject")
+  state.inline_text=not svg and text
+  state.propagate=false
+  if svg: return state
+  var value=cl_wl_val(d:, i: i)
+  if cl_wl_kind(d:, i: value)<30: value=cl_wl_get(d:, r:, s: b"text")
+  state.content=text and value!=0
+  state.scales=state.font==2 and (field or (state.content and not (cl_wl_kind(d:, i: value)==31 and cl_wl_len(d:, i: value)==0)))
+  if known and (display==0 or cl_wl_word_is(d:, i: display, s: b"block|flex|grid|initial|unset", mode: 2)):
+    if not (text and parent.inline_text):
+      state.bound=cl_wl_proven(d:, r: layout, font:, axis: cl_wl_y(d:, i: effective))
+    let pos=cl_wl_get(d:, r: layout, s: b"position")
+    state.propagate=cl_wl_flow(d:, i: pos) and not cl_wl_is(d:, i: i, s: b"dialog") and cl_warnings_width_last(d:, r: layout, s: b"popover")==0
+  return state
+
+// Retire a subtree only after all of its children have contributed.
+// The reverse sweep would invert sibling diagnostics.
+fn cl_warnings_text_px_width(d: Slice[u8], edit o: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var seen: Arena[ClWlKey]=arena_new(0)
+  var states: Arena[ClWlText]=arena_new(0)
+  var r: Arena[u32]=arena_new(0)
+  var layout: Arena[u32]=arena_new(0)
+  var p: u32=0
+  if not states.push(cl_wl_context(2)): return CL_NONE
+  let n=cl_wl_end(d:, i: 0)
+  for i in 1..<n:
+    let parent=states.at(cl_wl_up(d:, i: i))
+    var state=cl_wl_context(parent.font)
+    state.skip=parent.skip
+    state.svg=parent.svg
+    state.web=parent.web
+    state.inline_text=parent.inline_text
+    if not parent.skip and cl_wl_kind(d:, i: i)==2: state=cl_wl_context(0)
+    if not parent.skip and cl_wl_kind(d:, i: i)==1:
+      r.clear()
+      let known=cl_warnings_width_rows(d:, i:, edit r:)
+      if known==CL_NONE: return CL_NONE
+      let effective=cl_wl_sub(d:, i:, kind: 24)
+      if effective!=0:
+        layout.clear()
+        if not cl_wl_append(d:, i: effective, skip: false, edit r: layout): return CL_NONE
+        state=cl_wl_text_node(d:, i:, parent:, r:, layout:, known: known==1, effective:)
+      else:
+        state=cl_wl_text_node(d:, i:, parent:, r:, layout: r, known: known==1, effective: 0)
+    if not states.push(state): return CL_NONE
+    var j=i
+    while j!=0 and cl_wl_end(d:, i: j)==i+1:
+      let done=states.at(j)
+      let up=cl_wl_up(d:, i: j)
+      if done.scales:
+        let bound=done.bound
+        if bound!=0:
+          let duplicate=cl_wl_mark(d:, i: j, name: 0, code: 7, edit seen:)
+          if duplicate==CL_NONE: return CL_NONE
+          if duplicate==0:
+            let at=p
+            p=cl_wl_begin(d:, i: j, code: 7, edit o:, p:)
+            p=cl_wl_put(edit o:, p:, s: b"this box's absolute `")
+            p=cl_wl_name(d:, i: bound, edit o:, p:)
+            p=cl_wl_put(edit o:, p:, s: b"` keeps its width bounded while its text can grow at accessibility sizes and may overrun it: express the width and its bounds in `rem` (for example, `")
+            p=cl_wl_name(d:, i: bound, edit o:, p:)
+            p=cl_wl_put(edit o:, p:, s: b"=\x223rem\x22`) so they follow the root font, or let the content determine the width. Native Apple controls use the Apple control font, which can scale with Dynamic Type; web controls inherit, and Linux control defaults are fixed")
+            p=cl_wl_finish(edit o:, at:, p:)
+            if p==CL_NONE: return p
+        var prev=states.at(up)
+        if done.propagate and not prev.content:
+          prev.scales=true
+          states[up]=prev
+      j=up
+  return p

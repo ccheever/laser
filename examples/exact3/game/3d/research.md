@@ -5,7 +5,7 @@
 The shared contract is a design for the whole crate. The implementation
 and test claims cover values, sun, clusters and parts of effects. The
 other owners can start from the checked layout and GROUPS.tsv. The
-mixed overlay does not establish coverage for the 101 other paths. The Rust implementation remains
+mixed overlay does not establish coverage for the 94 other paths. The Rust implementation remains
 the shipping reference.
 
 The 91 fixed-integer records declare 502 fields. Their imported constructor
@@ -326,3 +326,131 @@ The 40-word payload is compared byte for byte even when a field would
 cause validation to reject an upload. Placement uses two camera families.
 Only the original projection code chooses the visible corners in the
 reference. In K the unchanged render core projection handles each point.
+
+## Vertex and primitive geometry
+
+The observer reads the five constructors from the original primitive
+test and adds the cone, ring and torus inputs from the effects suite.
+The rest of the 56 meshes exercise small, odd and even counts. The
+oracle compares each ordered stream using a 64-bit rolling digest of
+all seven words of each vertex followed by every index. Counts, all
+six extrema and a separate 28-byte coloured vertex are compared directly.
+The digest is weaker than a byte comparison. The renderer overlay also
+runs the original seam and winding checks. Exact quarter turns retain
+the axis-aligned zeros. The general path uses the unchanged game-math
+sin_cos implementation. The original negative cap normals distinguish
+a negated axis with negative zero components from a literal down vector.
+
+### Architectural geometry
+
+The K builders use the unchanged math provider for normalization,
+cross products, square roots and sine and cosine. Architectural rings
+run through the raw turn routine even at quadrant boundaries. The
+ordinary sphere and cylinder deliberately snap to axis values there.
+These two paths gave matching ordered words for the 18 architectural
+and 56 primitive meshes. Polygon scratch holds indices in the effective
+winding order, so reversing a polygon never changes the caller's input.
+The triangulator keeps the reference scan position and squared iteration
+budget. A stalled scan returns the faces built so far and the side walls.
+The adapter unpacks the published prefix and formats the selected
+failure. It never triangulates a polygon or samples a profile.
+
+### Organic meshes and ribbons
+
+The initial icosahedron has twelve directions and twenty faces.
+For each subdivision the K builder saves the current index list and
+maps undirected edges to midpoint indices in first-encounter order.
+A 1,024-slot table holds at most 480 distinct edges in the last pass.
+After each pass the welded count must equal half the new face count
+plus two. Signed lattice cells use wrapping u32 hash arithmetic.
+Canopy shading uses the unchanged game math colour interpolation
+function. The ribbon owner carries the transported frames and rings
+in the scratch loan. At sharp lateral joins the reference can actually
+emit two triangles and three quads. The plan allows 18 vertices and
+24 indices per such bevel, including the two interior walls.
+
+For 96 boulders, eleven alternating samples gave medians of 2.562 ms
+for Rust packing words, 1.896 ms for K, 2.640 ms for typed Rust and
+2.667 ms for the repeated Rust word path. The paired repeat noise
+was 1.8%. Separate processes peaked at 2,621,440 bytes for Rust,
+2,211,840 for K and 2,555,904 for typed Rust. This shared-machine
+measurement includes allocation and destruction on each path. Its
+scope is CPU mesh creation. No renderer timing is inferred from it.
+
+## Spatial order and blended passes
+
+The observation harness compiles the pinned shape_order, culling,
+panes and text modules unchanged. Bound and pipeline handles name
+ordered callbacks. The harness supplies an observable spatial key
+and captures the selected bound, sort key and write order. The real
+integration calls the renderer for spatial keys with real poses and
+bounds. The K owner controls when a key is requested and whether
+records and bound associations change. Opaque payloads are interned
+only for one comparison, preserving all private generation and owner
+fields without assuming their layout. The host binds the entry names
+returned by K to the renderer's static string lifetime.
+
+## Joining geometry and visibility
+
+The six-group build runs the same record and registration callbacks as
+the focused checks. K owns the bound selection and compares payload
+identity as well as both words and the sort key. The renderer supplies
+opaque handles and the spatial key. In the joined run each of 40 named
+visibility cases reached at least one of those paths or pane declaration.
+The three shape modules and architectural facade together reached 21
+geometry cases. See the per-case function lists in evidence.json and
+the group's mutation tables for equivalent changes.
+
+## Rigid scene ownership
+
+See [the model evidence](models/research.md). The live host transports
+opaque payloads, geometry, bounds and renderer references. K selects
+the asset indices, transfers, layer addresses, publication boundary,
+stand-in changes and winding counts. The browser path uses the
+unchanged GPU wire provider and the pinned base checksum. The device
+and data providers both use private gd_ names. The joined build qualifies
+only the colliding device names in the generated output. No vendor
+source is edited. Motion and drawing have independent owners under
+the frozen plan.
+
+The indexed clip provider imports its own five K files under
+`game/clips/indexed/vendor/clips`. Its search cursor uses u32. Joining
+it to the current top-level clips cursor gave LSR0105 on the first and
+next operations, which take u64 there. The 3D snapshot includes the
+indexed provider's exact dependency graph unchanged. Clip search,
+interpolation and blend therefore use the same definitions as that
+provider. There is no local conversion or replacement cursor.
+
+A native witness records only entries that cross the adapter boundary.
+After evaluation moved inside K the original phase-key witness went
+missing, even though frame selection still called the key function.
+The adapter now checks the returned phase key against the standalone
+clock operation. This preserves the original ABI assertion and checks
+both paths on the same live playback input. All 40 cases passed again.
+
+The first pose mutation sweep rejected 33 of 40 edits. Replaying the
+no-motion bake, testing provisional storage for writes and passing
+damaged section and header rows raised this to 39. The remaining
+disjunction is an early limit check on a table that the asset owner
+already validated. Replacing it still leaves exact row and directory
+length checks. The separate rig sweep started on a copy made before
+the pairing and cache tests were added. It rejected 17 of 40. A repeat
+must use the expanded replay, including the exact 80-byte material
+and 64-byte weight destinations.
+
+## Named attachments and pose admission
+
+A host change from the world must pass through root admission. A drawn
+pair already contains those endpoints. Admitting it again changes a
+near-unit quaternion in the turning-parent test. The replay records
+both inputs, both retained endpoints, the revision, the pending and
+moving bits and the composed matrix. It compares the words of all
+128 rows, including signed zeros, same-tick changes, backwards ticks
+and wraparound. The provider functions for pose admission, pose lerp,
+matrix formation and multiplication are copied unchanged.
+
+A node with a zero-byte name is still a match. In the arm record that
+node is index 2. The search retains the first exact byte match and
+distinguishes a pending model, a rigid arrival and an absent name.
+Reversing every winding class preserves the comparison of two classes.
+A direct parity test was needed to detect that change independently.

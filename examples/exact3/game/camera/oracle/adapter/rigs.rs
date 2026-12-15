@@ -335,8 +335,7 @@ impl Blend {
         Self { m, kids }
     }
     fn replace(&mut self, op: u32, next: impl Rig, d: u32, c: Curve) {
-        let prior = self.m.words.get();
-        let req = self.m.set(op, &[d, c as u32]);
+        let (req, prior) = self.m.set_from(op, &[d, c as u32]);
         let mut dest: Child<Box<dyn Rig>> = Child::new(Box::new(next));
         match req {
             20 | 21 => {

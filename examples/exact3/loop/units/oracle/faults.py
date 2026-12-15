@@ -42,9 +42,12 @@ def ledger(paths, mode='fault', prefix=''):
         reasons=list(csv.DictReader(f,delimiter='\t'))
     files={str(p):p.read_text().splitlines() for p in paths}
     assert set(r['file'] for r in rows)==set(files)
+    pending=[]
     for r in rows:
         assert files[r['file']][int(r['line'])-1].strip().startswith(r['source'])
-        assert r['result'] in ('refused','SURVIVED')
+        if r['result'] not in ('refused','SURVIVED'):
+            assert 'time' in r['result'].lower(),r
+            pending.append(r)
     def key(r):
         return r['file'],r['line'],r['was'],r['became']
     survivors=[key(r) for r in rows if r['result']=='SURVIVED']
@@ -52,5 +55,21 @@ def ledger(paths, mode='fault', prefix=''):
     command = f"kmutate $FILE --root . --run 'bash check.sh {mode}'"
     if mode=='message':
         command = "cd .. && kmutate units/diagnostic.lsrk --root . --run 'bash units/check.sh message'"
-    return dict(command=command+" --max 500 --jobs 2 --timeout 40",
-                seeded=len(rows),refused=len(rows)-len(survivors),explained=len(survivors),timeout=0)
+    if mode=='command':
+        command = "cd .. && kmutate units/$FILE --root . --run 'bash units/check.sh command'"
+    if mode=='margin':
+        command = "cd .. && kmutate units/margin.lsrk --root . --run 'bash units/check.sh margin'"
+    if mode=='review':
+        command = "cd .. && kmutate units/review.lsrk --root . --run 'bash units/check.sh review'"
+    if mode=='covered':
+        command = "cd .. && kmutate units/covered.lsrk --root . --run 'bash units/check.sh covered'"
+    if mode=='workspaces':
+        command = "cd .. && kmutate units/workspaces.lsrk --root . --run 'bash units/check.sh workspaces'"
+    jobs=1 if mode in ('flags','lookup','wide','command','margin','scope','review','route','covered','chain','membership','index','endpoints','timing','workspaces','warning_order','copies') else 2
+    report=dict(command=command+f" --max 500 --jobs {jobs} --timeout 40",
+                seeded=len(rows),refused=len(rows)-len(survivors)-len(pending),
+                explained=len(survivors),timeout=len(pending))
+    if pending:
+        import retry
+        report['retry']=retry.verify(pending,prefix)
+    return report

@@ -1,6 +1,7 @@
 vendor/base/text.lsrk
 types.lsrk
 export.lsrk
+wide.lsrk
 build.lsrk
 vendor/apple/types.lsrk
 vendor/apple/revision.lsrk
@@ -14,3 +15,6 @@ session.lsrk
 entries.lsrk
 vendor/scene/row_pairs.lsrk
 admission.lsrk
+entry_flow.lsrk
+events.lsrk
+vendor/scene/symbol.lsrk

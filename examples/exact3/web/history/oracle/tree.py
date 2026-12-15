@@ -1,0 +1,52 @@
+from pathlib import Path
+import os, shutil, subprocess, re
+env=os.environ
+work=Path(env['TMPDIR'])
+tree=work/'probe-tree'
+rust=Path(env['RUST_TREE'])
+
+def restore():
+    if not tree.exists():
+        shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    for f in (rust/'web/src').glob('*.rs'):
+        dest=tree/'web/src'/f.name
+        if f.read_bytes()!=dest.read_bytes(): shutil.copy2(f,dest)
+    shutil.copy2(rust/'web/build.rs',tree/'web/build.rs')
+    for name in ['lib.rs','routes.rs']:
+        assert (tree/'web/src'/name).read_bytes()==(rust/'web/src'/name).read_bytes()
+
+def add(file,s):
+    with (tree/'web/src'/file).open('a') as f: f.write('\n'+s+'\n')
+
+def collect(run):
+    restore()
+    add('lib.rs','mod history_input {\n'+Path('oracle/adapter/input.rs').read_text()+'\n}')
+    add('web_settings.rs',Path('oracle/adapter/settings.rs').read_text()+Path('oracle/shape.rs').read_text())
+    add('route_scroll.rs',Path('oracle/adapter/scroll.rs').read_text())
+    scroll=(rust/'web/src/route_scroll.rs').read_text()
+    svg=scroll[scroll.index('    let svg ='):scroll.index('    let runtime = select_template(&runtime, "split-decl"')]
+    add('route_scroll.rs',Path('oracle/scroll.rs').read_text().replace('// SVG',svg))
+    split=(rust/'web/src/route_split.rs').read_text()
+    modal=split[split.index('    let has_modal ='):split.index('    let mut source = include_str!("route-split.js")')]
+    add('route_split.rs',Path('oracle/adapter/split.rs').read_text()+Path('oracle/split.rs').read_text().replace('// MODAL',modal))
+    kept=(rust/'web/src/route_kept.rs').read_text()
+    note=kept[kept.index('    let mut message ='):kept.index('    let mut note =')].replace('crate::route_scroll::path_rules(plan).is_some()','dev')
+    add('route_kept.rs',Path('oracle/adapter/kept.rs').read_text()+'\n'+Path('oracle/kept.rs').read_text().replace('// NOTE',note))
+    # Take the two private statements verbatim, with the same plan and slots.
+    raw=(rust/'web/src/route_instances.rs').read_text()
+    depth=raw[raw.index('    let reached ='):raw.index('    if !plan.facts.flat_view.get()')]
+    locals_=raw[raw.index('    let locals ='):raw.index('    if locals {')]
+    pairs=re.findall(r'\(\s*("[^"]*"),\s*("[^"]*"),?\s*\)',raw[raw.index('    let runtime = if framed_slots'):raw.index('    let route_enabled')])
+    assert len(pairs)==4,pairs
+    hooks='\n'.join(f'record(9,{i},"",concat!({a},"\\0",{b}).to_string());' for i,(a,b) in enumerate(pairs))
+    add('route_instances.rs',Path('oracle/adapter/instances.rs').read_text()+'\n'+Path('oracle/instances.rs').read_text().replace('// HOOKS',hooks).replace('// DEPTH',depth).replace('// LOCALS',locals_))
+    tab=(rust/'web/src/tab_keys.rs').read_text()
+    guards=tab[tab.index('    let mut guarded ='):tab.index('    for (id, node)')]
+    add('routes.rs',Path('oracle/probe.rs').read_text().replace('// GUARDS',guards).replace('// PERSIST',Path('oracle/persist.rs').read_text()))
+    trace=work/'calls.tsv'
+    trace.write_text('')
+    log=run('cargo','test','--offline','--locked','-p','exact-static-web','--lib','history_vectors','--','--nocapture',
+            cwd=tree,env=dict(env,HISTORY_TRACE=str(trace)))
+    assert '1 passed' in log
+    print(log[:250])
+    return ''.join(sorted(set(trace.read_text().splitlines(keepends=True))))

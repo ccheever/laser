@@ -8,7 +8,7 @@ numeric.lsrk	18	1	value<1042490	true	refused	1	if value<1042490:
 numeric.lsrk	18	1	value<1042490	false	refused	1	if value<1042490:
 numeric.lsrk	27	1	<	<=	refused	1	while i<stop:
 numeric.lsrk	28	1	i<stop-1 and jc_digit(b:, t: d.root, cp: chars[i])==0	false	refused	1	while i<stop-1 and jc_digit(b:, t: d.root, cp: chars[i])==0:
-numeric.lsrk	28	1	<	<=	SURVIVED	0	while i<stop-1 and jc_digit(b:, t: d.root, cp: chars[i])==0:
+numeric.lsrk	28	1	<	<=	SURVIVED	1	while i<stop-1 and jc_digit(b:, t: d.root, cp: chars[i])==0:
 numeric.lsrk	28	1	and	or	refused	1	while i<stop-1 and jc_digit(b:, t: d.root, cp: chars[i])==0:
 numeric.lsrk	28	1	==	!=	refused	1	while i<stop-1 and jc_digit(b:, t: d.root, cp: chars[i])==0:
 numeric.lsrk	31	1	>	>=	SURVIVED	0	if end-i>254: end=i+254
@@ -20,7 +20,7 @@ numeric.lsrk	33	1	end-i<=7	true	refused	1	if end-i<=7:
 numeric.lsrk	38	1	compact!=0	false	refused	1	if compact!=0:
 numeric.lsrk	38	1	!=	==	refused	1	if compact!=0:
 numeric.lsrk	45	1	limit-i>2	false	refused	1	while limit-i>2:
-numeric.lsrk	45	1	>	>=	SURVIVED	0	while limit-i>2:
+numeric.lsrk	45	1	>	>=	SURVIVED	1	while limit-i>2:
 numeric.lsrk	46	1	jc_digit(b:, t: d.root, cp: chars[limit-1])!=0	false	refused	1	if jc_digit(b:, t: d.root, cp: chars[limit-1])!=0: break
 numeric.lsrk	46	1	jc_digit(b:, t: d.root, cp: chars[limit-1])!=0	true	refused	1	if jc_digit(b:, t: d.root, cp: chars[limit-1])!=0: break
 numeric.lsrk	46	1	!=	==	refused	1	if jc_digit(b:, t: d.root, cp: chars[limit-1])!=0: break

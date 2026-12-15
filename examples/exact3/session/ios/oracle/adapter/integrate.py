@@ -42,6 +42,11 @@ def pool(s):
     s=once(s,"if self.row.app.is_some() && self.row.alternate.is_some() {",
            "let action=crate::k::ios_install(true,self.row.app.is_some(),self.row.alternate.is_some(),false).unwrap();\n        if action==2 {")
     s=once(s,"let slot = if self.row.app.is_none() {","let slot = if action==3 {")
+    s+=(here/"row.rs").read_text()
+    a=s.index("                let row: Row = serde_json::from_slice")
+    b=s.index("                if !row.name.starts_with",a)
+    s=s[:a]+"""                let row=decode_ownership(&fs::read(&path).map_err(|e|e.to_string())?)?;
+"""+s[b:]
     return s
 
 def install(tree,crate):
@@ -49,7 +54,11 @@ def install(tree,crate):
     assert src.resolve()!=(tree/"session/ios/src").resolve()
     for file in ("pool","lib","carrier","edit","replay","design","main"):
         s=(tree/f"session/ios/src/{file}.rs").read_text()
-        if file=="pool": s=processes(pool(s))
+        if file=="pool":
+            # The canvas integration target includes pool.rs directly,
+            # outside the library's module tree. Keep the ABI local.
+            s=processes(pool(s)).replace("crate::k::","ios_pool_abi::")
+            s+='\n#[allow(unsafe_code,dead_code)]\nmod ios_pool_abi { include!(env!("IOS_ABI")); }\n'
         if file=="carrier": s=carrier(s)
         if file=="replay": s=replay(s)
         if file=="edit": s=edit(s)
@@ -61,16 +70,13 @@ def install(tree,crate):
             s=once(s,'#![forbid(unsafe_code)]','''#![deny(unsafe_code)]
 #[allow(unsafe_code,dead_code)]
 mod k { include!(env!("IOS_ABI")); }
-#[allow(unsafe_code,dead_code)]
-mod plan_abi { include!(env!("IOS_PLAN")); }''')
+''')
         (src/(file+".rs")).write_text(s)
     (crate/"build.rs").write_text('''fn main(){
         let dir=std::env::var("IOS_LIB").unwrap();
         println!("cargo:rustc-link-search=native={dir}");
-        println!("cargo:rustc-link-lib=static=ios");
-        println!("cargo:rustc-link-lib=static=iosplan");
-        println!("cargo:rerun-if-changed={dir}/libiosplan.a");
-        println!("cargo:rerun-if-changed={dir}/libios.a");
+        println!("cargo:rustc-link-lib=static=connected");
+        println!("cargo:rerun-if-changed={dir}/libconnected.a");
     }
 ''')
 
@@ -97,10 +103,14 @@ def library(s):
     s=s.replace("exact_session_host::read_reply(listener,", "read_ios_reply(listener,")
     s=s.replace("exact_session_host::read_reply(stream,", "read_ios_reply(stream,")
     s+=(here/"reader.rs").read_text()
-    s=once(s,'let draft_key = draft_key.iter().map(|byte| format!("{byte:02x}")).collect();',
-        '''let mut hex=[0;64];
-        let n=k::ios_key(&draft_key,&mut hex).unwrap();
-        let draft_key=std::str::from_utf8(&hex[..n as usize]).unwrap().to_owned();''')
+    s=bodies(s,"reinstall")
+    a=s.index('        exact_session_host::stage::advance(root, "bundle assembly")')
+    b=s.index("        let mut host = Self {",a)
+    s=s[:a]+(here/"launch.rs").read_text()+s[b:]
+    s=once(s,"if matches!(answer, Ok(Answered::Revisions)) && background && !foregrounded {",
+            "if k::ios_verify_previous(false,matches!(answer,Ok(Answered::Revisions)),background,foregrounded,self.at==at).unwrap()==3 {")
+    s=once(s,"Ok(Answered::Revisions) if self.at == at => Ok(()),",
+            "Ok(Answered::Revisions) if k::ios_verify_previous(false,true,background,true,self.at==at).unwrap()==0 => Ok(()),")
     s=once(s,"let until = Instant::now() + Duration::from_secs(30);","let started=Instant::now();")
     s=once(s,"Err(e) if Instant::now() >= until => {","Err(e) if k::ios_connect(false,started.elapsed().as_millis() as u64).unwrap()==1 => {")
     a=s.index('        if let Some(error) = value["frameRefusal"]')
@@ -220,6 +230,9 @@ def replay(s):
     return s
 
 def edit(s):
+    a=s.index("use std::collections::BTreeSet;")
+    b=s.index("pub(super) fn prepare_style")
+    s=s[:a]+(here/"inputs.rs").read_text()+"\n"+s[b:]
     s=patch(s,"with_candidate<",(here/"candidate.rs").read_text())
     s=once(s,"""let held = exact_session_host::revision_of(&[], before.as_bytes());
         if held != wanted {""","""let mut actual=[0;16];

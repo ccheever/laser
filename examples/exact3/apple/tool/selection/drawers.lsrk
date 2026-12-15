@@ -24,7 +24,7 @@ fn at_draw_insert(name, spans, text: Slice[u8], id, count: u32, edit ids: Slice[
 // 2 refusal, 3 single refusal, 4 stderr line.
 fn at_draw_row(tag, key: u32, pos: u64, edit rows: Slice[u32]) -> u64:
 	if rows[0]>=(rows.len-2)/3:
-		rows[0]=(rows.len-2)/3+1
+		rows[0]=PLAN_NONE
 		return pos
 	let i=rows[0]*3+2
 	rows[i]=tag

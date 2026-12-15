@@ -3,13 +3,20 @@ import csv
 import os
 from pathlib import Path
 import link_tests
+import origin_tests
 import registry_tests
 import parent_tests
 import viewport_tests
 import wake_tests
+import wire_tests
 import kind_tests
 import tier_tests
+import hint_tests
+import ruling_tests
+import handle_tests
+import glyph_tests
 import transform_tests
+import conflict_tests
 import roster_tests
 import draw_tests
 import worker_tests
@@ -23,6 +30,9 @@ from replay import rows, source, ROOTS
 work = Path(os.environ["AT_WORK"]) / "selection"
 
 def checker():
+    # Let each policy case release its plan and scratch space before the
+    # next one. At -O0 one C frame for all of them exceeds the Mac stack.
+    functions=[]
     lines = ['#include "selection.h"', "#include <string.h>", "int main(void) { bool got; uint32_t id;"]
     lines.append(r"""
     static const uint32_t bad[] = {4,6,0,1,0};
@@ -57,6 +67,8 @@ def checker():
     # Start with a lone Call whose operand is itself a multi-byte
     # opcode. Loss of opcode advancement then produces a wrong result
     # before a zero-width instruction can stall the defective reader.
+    lines.append(ruling_tests.boundaries())
+    lines.append(hint_tests.boundaries())
     for r in sorted(rows(), key=lambda row: row.get("link_case") != "code-4"):
         if "publish" in r or "fetch_calls" in r:
             lines.extend(fetch_tests.comparison(r))
@@ -71,14 +83,40 @@ def checker():
         if "roster" in r:
             lines.extend(roster_tests.comparison(r))
             continue
+        if "pan_masks" in r or "gesture_styles" in r:
+            lines.extend(conflict_tests.comparison(r))
+            continue
         if "transforms" in r:
             lines.extend(transform_tests.comparison(r))
+            continue
+        if "glyph" in r:
+            lines.extend(glyph_tests.comparison(r))
+            continue
+        if "invalid_handles" in r:
+            lines.extend(handle_tests.comparison(r))
+            continue
+        if "rulings" in r:
+            key=f"style_case_{len(functions)}"
+            functions.append(f"static int {key}(void) {{ uint32_t id;")
+            functions.extend(ruling_tests.comparison(r))
+            functions.append("return 0; }")
+            lines.append(f"if({key}())return 1;")
+            continue
+        if "native_hints" in r and "tabs" in r:
+            key=f"hint_case_{len(functions)}"
+            functions.append(f"static int {key}(void) {{ bool got; uint32_t id;")
+            functions.extend(hint_tests.comparison(r))
+            functions.append("return 0; }")
+            lines.append(f"if({key}())return 1;")
             continue
         if "display_rows" in r:
             lines.extend(tier_tests.comparison(r))
             continue
         if "kind_rows" in r:
             lines.extend(kind_tests.comparison(r))
+            continue
+        if "wire" in r:
+            lines.extend(wire_tests.comparison(r))
             continue
         if "wake_rows" in r:
             lines.extend(wake_tests.comparison(r))
@@ -102,7 +140,10 @@ def checker():
         if "registry_case" in r or "grid_fragment" in r:
             lines.extend(registry_tests.comparison(r))
             continue
-        if "link_case" in r or "opener" in r:
+        if "origin_wire" in r or "origin_fixture" in r or "opener" in r:
+            lines.extend(origin_tests.comparison(r))
+            continue
+        if "link_case" in r:
             lines.extend(link_tests.comparison(r))
             continue
         lines.append("{")
@@ -142,6 +183,11 @@ def checker():
                 for compile_only, answer in enumerate(answers):
                     lines.append(f"if(laser_at_selection_app_drawers_requested(nodes,{compile_only},{mode+1},"
                                  f"(LaserMutSliceU8){{path,15}},&end) || end!={int(answer)})return 1;")
+                    reply=canvas["entry"][mode][compile_only]
+                    lines.append(f"if(laser_at_selection_canvas_entry(nodes,0,{compile_only},{mode+1},"
+                                 f"(LaserMutSliceU8){{path,15}},&end) || end!={reply})return 1;")
+            assert canvas["residents"]==[[True,None],[True,"same"]]
+            lines.append("if(laser_at_selection_canvas_entry(nodes,1,0,0,(LaserMutSliceU8){path,0},&end) || end!=2)return 1;")
             for j, (index, site, name, error) in enumerate(canvas["colours"]):
                 def string(hexadecimal):
                     return '"' + "".join("\\x"+hexadecimal[a:a+2] for a in range(0,len(hexadecimal),2)) + '"'
@@ -195,18 +241,18 @@ def checker():
                     'memcpy(&start,spans.ptr+id*8,4); memcpy(&len,spans.ptr+id*8+4,4);'
                     f'if(len!={n} || memcmp(text.ptr+start,"{text}",len))return 1;}}')
         lines.append("}")
-    return "\n".join(lines + ["return 0; }"])
+    return "\n".join(lines[:2]+functions+lines[2:]+["return 0; }"])
 
 def compile_checker():
     path = work / "expected.c"
     path.write_text(checker())
     subprocess.run(["cc","-std=c11","-I",work / "abi","-c",path,"-o",work / "expected.o"],check=True)
 
-def once():
+def once(program=None):
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         path = Path(tmp)
         link_tests.install_types(path)
-        (path / "selection.lsrk").write_text(source())
+        (path / "selection.lsrk").write_text(source() if program is None else program)
         # A one-off fault never needs its emitted IR after this trial.
         # Bound the sweep's disk use even on a large joined library.
         (path / "cache").mkdir()
@@ -215,6 +261,7 @@ def once():
                                  "--static-lib","libmutant.a","--emit-abi","abi"],cwd=path,
                                 env=env, stdout=subprocess.DEVNULL)
         if result.returncode:
+            if program is not None: raise RuntimeError("directed change failed to compile")
             return result.returncode
         subprocess.run(["cc",work / "expected.o","libmutant.a","-o","mutant","-lm"],cwd=path,check=True)
         try:
@@ -236,7 +283,10 @@ def sweep():
         return tuple(r[k] for k in ("file", "line", "was", "became"))
     documented = csv.DictReader(Path("mutation-survivors.tsv").read_text().splitlines(),
                                 delimiter="\t", quoting=csv.QUOTE_NONE)
-    expected = {key(r) for r in documented if r["reason"]}
+    # Identical tokens on the same line may be independent sites.
+    # Require a documented reason for every surviving occurrence.
+    from collections import Counter
+    expected = Counter(key(r) for r in documented if r["reason"])
     result = {}
     for name in Path("order").read_text().splitlines():
         if name.startswith("../"):
@@ -260,7 +310,9 @@ def sweep():
             if row["result"] == "refused":
                 refused += 1
             elif row["result"] == "SURVIVED" and key(row) in expected:
-                expected.remove(key(row))
+                expected[key(row)] -= 1
+                if not expected[key(row)]:
+                    del expected[key(row)]
             else:
                 raise RuntimeError(row)
         result[name] = dict(attempted=len(entries), refused=refused, equivalent=len(entries)-refused)

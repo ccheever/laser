@@ -1,0 +1,111 @@
+--- a/geometry/oracle/full/adapter/geometry.rs
++++ b/geometry/oracle/full/adapter/geometry.rs
+@@ -9,12 +9,14 @@
+ use exact_layout::*;
+
+ pub(crate) fn sides(values: [U; 4]) -> LayoutSides {
+-    let mut x = vec![5];
++    let mut x = Vec::with_capacity(5);
++    x.push(5);
+     x.extend(values.map(raw));
+     read_sides(&call!(&x, trbl(reference::sides(values))))
+ }
+ pub(crate) fn logical_sides(w: Writing, s: LayoutSides) -> [[U; 2]; 2] {
+-    let mut x = vec![6];
++    let mut x = Vec::with_capacity(7);
++    x.push(6);
+     x.extend(writing(w));
+     x.extend(trbl(s));
+     let y = call!(
+@@ -28,7 +30,8 @@
+     [[u(y[0]), u(y[1])], [u(y[2]), u(y[3])]]
+ }
+ pub(crate) fn logical_edges<T: Copy>(w: Writing, values: [T; 4]) -> [[T; 2]; 2] {
+-    let mut x = vec![7];
++    let mut x = Vec::with_capacity(7);
++    x.push(7);
+     x.extend(writing(w));
+     x.extend(0..4);
+     let y = call!(
+@@ -68,7 +71,8 @@
+     child: [U; 2],
+     origin: [i64; 2],
+ ) -> LayoutPoint {
+-    let mut x = vec![10];
++    let mut x = Vec::with_capacity(12);
++    x.push(10);
+     x.extend(writing(w));
+     x.extend(parent.map(raw));
+     x.extend(child.map(raw));
+@@ -86,7 +90,8 @@
+     }
+ }
+ pub(crate) fn union(a: LayoutRect, b: LayoutRect, offset: LayoutPoint) -> LayoutRect {
+-    let mut x = vec![11];
++    let mut x = Vec::with_capacity(11);
++    x.push(11);
+     x.extend(rect(a));
+     x.extend(rect(b));
+     x.extend([raw(offset.x), raw(offset.y)]);
+@@ -103,7 +108,8 @@
+     child: &BoxStyle,
+     axis: usize,
+ ) -> (AlignSelf, bool) {
+-    let mut x = vec![13];
++    let mut x = Vec::with_capacity(20);
++    x.push(13);
+     align_style(&mut x, parent, true);
+     align_style(&mut x, child, false);
+     x.push(axis_word(axis));
+@@ -249,7 +255,8 @@
+ }
+ impl BoxGeometry {
+     fn words(&self) -> Vec<u32> {
+-        let mut x = writing(self.writing).to_vec();
++        let mut x = Vec::with_capacity(40);
++        x.extend(writing(self.writing));
+         x.extend(trbl(self.padding));
+         x.extend(trbl(self.border));
+         x.extend(self.start.map(raw));
+@@ -486,7 +493,8 @@
+         size: U,
+         lines: Baselines,
+     ) -> Option<(U, bool)> {
+-        let mut x = vec![15];
++        let mut x = Vec::with_capacity(26);
++        x.push(15);
+         self.words(&mut x);
+         x.extend(writing(self.space.writing));
+         x.extend(writing(parent));
+@@ -503,7 +511,8 @@
+         (y[0] != 0).then(|| (u(y[1]), y[2] != 0))
+     }
+     pub fn offset(&self, axis: usize, child_size: U) -> i64 {
+-        let mut x = vec![14];
++        let mut x = Vec::with_capacity(19);
++        x.push(14);
+         self.words(&mut x);
+         x.extend([
+             axis_word(axis),
+@@ -637,7 +646,8 @@
+     x[1] += 38;
+ }
+ pub(crate) fn natural_grid_item(tree: &dyn LayoutTree, node: NodeKey, s: &BoxStyle) -> bool {
+-    let mut x = vec![26, 0];
++    let mut x = Vec::with_capacity(44);
++    x.extend([26, 0]);
+     node_words(&mut x, tree, node, s);
+     let mut visits = vec![node];
+     #[cfg(gd_capture)]
+--- a/geometry/oracle/full/adapter/wire.rs
++++ b/geometry/oracle/full/adapter/wire.rs
+@@ -166,7 +166,8 @@
+     }
+ }
+ pub(crate) fn style_words(op: u32, s: &BoxStyle) -> Vec<u32> {
+-    let mut x = vec![op];
++    let mut x = Vec::with_capacity(144);
++    x.push(op);
+     x.extend(writing(s.writing));
+     let leaf = match s.leaf_sizing {
+         LeafSizing::Intrinsic => 0,

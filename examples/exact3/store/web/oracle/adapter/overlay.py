@@ -416,6 +416,8 @@ def install(lane,work):
     change_worker(src,forward)
     from adapter.pins import change_pins
     change_pins(src,forward,replace)
+    from adapter.query import change_queries
+    change_queries(src,replace)
     from adapter.blocks import change_blocks
     change_blocks(src,forward,replace)
     from adapter.values import change_values
@@ -430,5 +432,9 @@ def install(lane,work):
     change_clean(src,forward,replace)
     from adapter.movement import change_movement
     change_movement(src,forward,replace)
+    from adapter.victim import select_victim
+    select_victim(src,forward)
+    from adapter.holder import change_holder
+    change_holder(src,forward)
     shutil.copyfile(here/"rows.rs",src/"rows.rs")
     return tree

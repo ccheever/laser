@@ -1,0 +1,85 @@
+from "text.lsrk" import base_validate
+
+// Emit literal runs directly so the last static value can merge with
+// the first live value. An empty expression still counts as a part.
+fn web_css_join(initial, text: Slice[u8], ends: Slice[u32], begin: u32, inline: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var buf: Arena[u8]=arena_new(0)
+	if initial.len>0xffffffff-text.len: return -1
+	if not web_css_space(edit buf:, n: initial.len+text.len): return -1
+	let _=web_css_put(edit dst: buf.as_mut_slice(), pos: 0, s: initial)
+	var size=initial.len
+	var pending=size!=0
+	var n: i64=0
+	if inline:
+		if not pending and begin==ends.len: return 0
+		n=web_css_put(edit dst:, pos: 0, s: b"style:")
+	var any=false
+	var start: u32=0
+	if begin!=0: start=ends[begin-1]
+	for i in begin..<ends.len:
+		let part=text.tail(start).take(ends[i]-start)
+		start=ends[i]
+		let added=web_css_literal(s: part, edit dst: buf.as_mut_slice().tail_mut(size))
+		if added>=0:
+			size+=as_u32(added)
+			pending=true
+			continue
+		if any: n=web_css_put(edit dst:, pos: n, s: b"+")
+		if pending:
+			n=web_css_quote(raw: buf.as_slice().take(size), edit dst:, pos: n)
+			n=web_css_put(edit dst:, pos: n, s: b"+")
+			pending=false
+			size=0
+		n=web_css_put(edit dst:, pos: n, s: part)
+		any=true
+	if pending:
+		if any: n=web_css_put(edit dst:, pos: n, s: b"+")
+		n=web_css_quote(raw: buf.as_slice().take(size), edit dst:, pos: n)
+	return n
+
+// ends spans the prefix, authored body and live parts in one byte loan.
+// Static optimization requires both a JSON prefix and a fully literal body.
+@export_abi
+pub fn web_css_js(edit s: Slice[u32], edit data: Slice[u8], text: Slice[u8], ends: Slice[u32], prefix, live, excluded, hoist: u32, development, link: bool, edit used: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if prefix>live or live>ends.len or hoist>2: return -3
+	if used.len==0: return -1
+	used[0]=0
+	var literals: Arena[u8]=arena_new(0)
+	if not web_css_space(edit buf: literals, n: text.len): return -1
+	var size: u32=0
+	var split: u32=0
+	var start: u32=0
+	var eligible=not development and not link
+	for i in 0..<ends.len:
+		if ends[i]<start or ends[i]>text.len: return -3
+		let part=text.tail(start).take(ends[i]-start)
+		if base_validate(part)!=as_u64(part.len): return -2
+		start=ends[i]
+		if i>=live or not eligible: continue
+		let n=web_css_literal(s: part, edit dst: literals.as_mut_slice().tail_mut(size))
+		if n<0: eligible=false
+		else:
+			size+=as_u32(n)
+			if i<prefix: split=size
+	if start!=text.len: return -3
+	if not eligible: return web_css_join(initial: b"", text:, ends:, begin: 0, inline: true, edit dst:)
+	let all=literals.as_slice().take(size)
+	var normalized: Arena[u8]=arena_new(0)
+	if size==0xffffffff or not web_css_space(edit buf: normalized, n: size+1): return -1
+	let length=web_css_normalize(prefix: all.take(split), body: all.tail(split), excluded:, edit dst: normalized.as_mut_slice())
+	if length<0: return length
+	let css=normalized.as_slice().take(as_u32(length))
+	if hoist==1 and live==ends.len:
+		if length==0: return 0
+		return web_css_attr(edit s:, edit data:, tag: 74, css:, edit used:, edit dst:)
+	if hoist==2 and live<ends.len and length>0:
+		var suffix: Arena[u8]=arena_new(0)
+		if not web_css_space(edit buf: suffix, n: dst.len): return -1
+		let extra=web_css_join(initial: b"", text:, ends:, begin: live, inline: false, edit dst: suffix.as_mut_slice())
+		if extra<0: return extra
+		let room=dst.len-as_u32(extra)
+		let n=web_css_attr(edit s:, edit data:, tag: 81, css:, edit used:, edit dst: dst.take_mut(room))
+		return web_css_put(edit dst:, pos: n, s: suffix.as_slice().take(as_u32(extra)))
+	return web_css_join(initial: css, text:, ends:, begin: live, inline: true, edit dst:)

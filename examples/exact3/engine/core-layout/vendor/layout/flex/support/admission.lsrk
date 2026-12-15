@@ -1,0 +1,100 @@
+// A height in 0..255 is Yes. Refusal and depth exhaustion differ in
+// whether they can be cached. A descent requests one nested flex loan.
+const FX_S_NO: u32=256
+const FX_S_DEEP: u32=257
+const FX_S_DESCEND: u32=258
+
+@export_abi
+fn fx_s_only_abs(rows: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<rows.len/2:
+		if rows[2*i]!=LA_DISPLAY_NONE and rows[2*i+1]!=LA_POSITION_ABSOLUTE: return false
+	return rows.len!=0
+
+fn fx_s_visible(o: u32) -> bool:
+	return o==LA_OVERFLOW_VISIBLE or o==LA_OVERFLOW_CLIP
+
+fn fx_s_plain(d: Slice[u32]) -> bool:
+	if d[0]!=LA_WRITING_MODE_HORIZONTAL_TB or d[1]!=LA_DIRECTION_LTR: return false
+	return d[102]==0 and d[109]==0
+
+fn fx_s_intrinsic(d: Slice[u32]) -> bool:
+	return fx_intrinsic_keyword(d:, at: 64) or fx_intrinsic_keyword(d:, at: 56) or fx_intrinsic_keyword(d:, at: 72)
+
+fn fx_s_container(d: Slice[u32], root: bool) -> bool:
+	if d[3]!=LA_DISPLAY_FLEX or not fx_s_plain(d) or fx_s_intrinsic(d): return false
+	if d[5]>LA_FLEX_WRAP_WRAP or (d[4]!=LA_FLEX_DIRECTION_ROW and d[4]!=LA_FLEX_DIRECTION_COLUMN): return false
+	return (root or d[6]==0 or d[126]!=0) and fx_non_scrolling(d)
+
+fn fx_s_unsolvable(d: Slice[u32]) -> bool:
+	let a=d[118]
+	if not (f32_from_bits(d[113])>0.0) or d[104]!=0: return false
+	if d[64+4*a]!=0 or d[56+4*a]!=0 or not fx_s_visible(d[10+a]): return false
+	return d[3]!=LA_DISPLAY_BLOCK or d[126]==0
+
+fn fx_s_solver(d: Slice[u32]) -> bool:
+	if d[3]==LA_DISPLAY_FLEX: return true
+	if d[3]==LA_DISPLAY_BLOCK: return (d[120]&1)!=0
+	return (d[120]&2)!=0
+
+fn fx_s_empty(d: Slice[u32]) -> u32:
+	if not fx_s_visible(d[10]) or not fx_s_visible(d[11]): return FX_S_NO
+	if d[105]!=0:
+		if (d[120]&4)==0 or d[6]!=0 or d[106]!=0 or d[107]!=0 or d[110]!=0 or d[108]==0: return FX_S_NO
+	else if (d[3]==LA_DISPLAY_BLOCK or d[3]==LA_DISPLAY_INLINE) and (d[120]&1)==0: return FX_S_NO
+	return 0
+
+fn fx_s_absolute(d: Slice[u32]) -> u32:
+	if d[3]!=LA_DISPLAY_BLOCK and d[3]!=LA_DISPLAY_FLEX and not (d[3]==LA_DISPLAY_GRID and d[115]!=0): return FX_S_NO
+	if d[100]!=LA_POSITION_ABSOLUTE or not fx_s_plain(d) or d[6]!=0 or d[111]!=0: return FX_S_NO
+	for j in 0..<4:
+		if d[40+4*j]==LA_LENGTH_VALUE_AUTO: return FX_S_NO
+	if (d[125]==0 and d[123]==0) or (d[122]==0 and d[124]==0): return FX_S_NO
+	if d[115]==0: return fx_s_empty(d)
+	if not fx_s_solver(d) or d[105]!=0 or not fx_non_scrolling(d): return FX_S_NO
+	if d[64]==0 and (d[125]==0 or d[123]==0): return FX_S_NO
+	if d[119]==0: return FX_S_DEEP
+	return 1
+
+fn fx_s_child(d: Slice[u32]) -> u32:
+	let kids=d[115]!=0
+	let grid=d[3]==LA_DISPLAY_GRID or d[3]==LA_DISPLAY_GRID_LANES
+	let flex=d[3]==LA_DISPLAY_FLEX
+	let block=d[3]==LA_DISPLAY_BLOCK
+	if not (flex or block or (not kids and d[3]==LA_DISPLAY_INLINE) or (grid and kids)): return FX_S_NO
+	if d[100]>LA_POSITION_RELATIVE or d[112]!=0 or d[101]!=LA_FLOAT_SIDE_NONE: return FX_S_NO
+	if not fx_s_plain(d) or d[103]!=0 or d[111]!=0 or fx_s_intrinsic(d): return FX_S_NO
+	let align=fx_align(parent: d[117], item: d[116])
+	if align==LA_ALIGN_ITEMS_BASELINE or align==LA_ALIGN_ITEMS_LAST_BASELINE: return FX_S_NO
+	if not kids: return fx_s_empty(d)
+	let a=d[118]
+	let auto=d[104]==0
+	let ratio=a==1 and flex and d[64]!=0 and d[68]==0 and auto and d[60]==0 and d[76]==0 and d[126]!=0
+	if fx_s_unsolvable(d) or d[105]!=0 or (d[6]!=0 and not ratio) or not fx_non_scrolling(d): return FX_S_NO
+	let grow=f32_from_bits(d[113])
+	if auto and d[64+a*4]==0 and grow==0.0:
+		let min=56+4*a
+		let bounds=(d[min]!=0 and not fx_s_zero(d:, i: min)) or d[72+a*4]!=0
+		if bounds and not (a==0 and block and d[126]!=0): return FX_S_NO
+	if d[119]==0: return FX_S_DEEP
+	if flex:
+		if d[121]==0: return 1
+		let h=d[127]
+		if h>=255: return h
+		return h+1
+	if not fx_s_solver(d): return FX_S_NO
+	let known=d[56]!=0 or not fx_s_visible(d[10])
+	if a==1 or d[64]!=0 or not auto or (block and d[126]!=0): return 1
+	if grow>=1.0 and f32_from_bits(d[114])>=1.0 and known: return 1
+	return FX_S_NO
+
+@export_abi
+fn fx_s_admit(op: u32, d: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	requires d.len>=128
+	if op==17: return as_u32(fx_s_container(d:, root: false))
+	if op==18: return as_u32(fx_s_container(d:, root: true))
+	if op==19: return as_u32(fx_s_unsolvable(d))
+	if op==20: return fx_s_absolute(d)
+	if op==21: return fx_s_child(d)
+	return FX_S_NO

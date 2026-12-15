@@ -1,0 +1,110 @@
+// Ordinary entries are UStar, with a GNU long-name record only if the
+// last parent that fits in 155 bytes still leaves more than 100 bytes.
+fn xtc_tar_octal(edit dst: Slice[u8], at,width: u32, value: u64) -> bool:
+	facets no_gc, fuel
+	var v=value
+	let n=width-1
+	for i in 0..<n:
+		dst[at+n-1-i]=48+as_u8(v&7)
+		v=v>>3
+	return v==0
+
+fn xtc_tar_header(edit h: Slice[u8], size: u64, exec,gnu: bool) -> bool:
+	facets no_gc, fuel
+	var mode: u64=420
+	if exec: mode=493
+	if not xtc_tar_octal(edit dst: h,at: 100,width: 8,value: mode): return false
+	if not xtc_tar_octal(edit dst: h,at: 108,width: 8,value: 0): return false
+	if not xtc_tar_octal(edit dst: h,at: 116,width: 8,value: 0): return false
+	if not xtc_tar_octal(edit dst: h,at: 124,width: 12,value: size): return false
+	if not xtc_tar_octal(edit dst: h,at: 136,width: 12,value: 0): return false
+	if gnu:
+		h[156]=76
+		let a=xtc_archive_put(edit dst: h,pos: 0,text: b"././@LongLink")
+		let b=xtc_archive_put(edit dst: h,pos: 257,text: b"ustar  ")
+	else:
+		let c=xtc_archive_put(edit dst: h,pos: 257,text: b"ustar\x0000")
+	var sum: u64=256
+	for i in 0..<512:
+		sum+=as_u64(h[i])
+	return xtc_tar_octal(edit dst: h,at: 148,width: 8,value: sum)
+
+fn xtc_tar_pad(n: u64) -> u64:
+	return ((n+511)>>9)<<9
+
+fn xtc_tar_split(name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if name.len<=100: return 0
+	var split: u32=0
+	for i in 0..<name.len:
+		if i>155: break
+		if name[i]==47: split=i+1
+	return split
+
+fn xtc_tar_short(name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=100
+	while n>0 and (name[n]&192)==128:
+		n-=1
+	if n>=2 and name[n-1]==46 and name[n-2]==47: return n-2
+	return n
+
+// The first UStar attempt copies complete path components until a
+// component would overflow. The GNU fallback uses the same header,
+// so bytes after a shorter UTF-8 fallback can remain in the checksum.
+fn xtc_tar_remaining(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	for i in 0..<101:
+		if s[i]==47:
+			n=i+1
+			if i==100: n=100
+	return xtc_archive_put(edit dst:,pos: 0,text: s.take(n))
+
+fn xtc_tar_bad_trunc(name: Slice[u8], split,short: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var pos=xtc_archive_put(edit dst:,pos: 0,text: b"paths in archives must not have \x60..\x60 when setting path for ")
+	pos=xtc_archive_put(edit dst:,pos:,text: name.take(split))
+	pos=xtc_archive_put(edit dst:,pos:,text: name.take(short-3))
+	return 0x8000000000000000|as_u64(pos)
+
+// On a short destination return the exact capacity and leave it intact.
+// The caller supplies archive names previously accepted by the tree walk.
+@export_abi
+pub fn xtc_archive_tar(name,data: Slice[u8], executable,finish: bool, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if finish:
+		if dst.len>=1024:
+			for i in 0..<1024:
+				dst[i]=0
+		return 1024
+	if not xtc_archive_safe(name) or base_validate(name)!=as_u64(name.len): return 0
+	let split=xtc_tar_split(name)
+	let long=name.len-split>100
+	var prefix: u64=0
+	var short: u32=0
+	if long:
+		short=xtc_tar_short(name)
+		if short>=3 and name.eq_at(short-3,b"/.."): return xtc_tar_bad_trunc(name:,split:,short:,edit dst:)
+		prefix=512+xtc_tar_pad(as_u64(name.len)+1)
+	let size=as_u64(data.len)
+	let total=prefix+512+xtc_tar_pad(size)
+	if total>as_u64(dst.len): return total
+	let n=as_u32(total)
+	for i in 0..<n:
+		dst[i]=0
+	let at=as_u32(prefix)
+	if split>0:
+		let used=xtc_archive_put(edit dst:,pos: at+345,text: name.take(split-1))
+	if long:
+		if not xtc_tar_header(edit h: dst.take_mut(512),size: as_u64(name.len)+1,exec: false,gnu: true): return 0
+		let copied=xtc_archive_put(edit dst:,pos: 512,text: name)
+		if split!=0:
+			let stale=xtc_tar_remaining(s: name.tail(split),edit dst: dst.tail_mut(at).take_mut(100))
+		if short<100: dst[at+short]=0
+		let placed=xtc_archive_put(edit dst:,pos: at,text: name.take(short))
+	else:
+		let wrote=xtc_archive_put(edit dst:,pos: at,text: name.tail(split))
+	if not xtc_tar_header(edit h: dst.tail_mut(at).take_mut(512),size:,exec: executable,gnu: false): return 0
+	let payload=xtc_archive_put(edit dst:,pos: at+512,text: data)
+	return total

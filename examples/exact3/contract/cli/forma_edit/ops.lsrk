@@ -1,0 +1,151 @@
+// Query and copy fields in Rust evaluation order. Never publish a prefix of
+// the operation list on refusal. A missing optional string uses the absent ID.
+fn cli_fe_field(s: Slice[u8], p: u32, key: Slice[u8], needed: bool, edit w: CliFeWriter, edit dst: Slice[u8]) -> bool:
+	let q=cli_fe_get(s:, p:, key:)
+	if q==CLI_FE_NONE or s[q]==0:
+		if needed: return cli_fe_error(edit w:, edit dst:, a: b"`", b: key, c: b"` is a string, and needed")
+		return cli_fe_word(edit w:, edit dst:, x: CLI_FE_NONE)
+	if s[q]!=1: return cli_fe_error(edit w:, edit dst:, a: b"`", b: key, c: b"` is a string")
+	return cli_fe_put(edit w:, edit dst:, bytes: s.tail(q+1).take(cli_fe_end(s:, p: q)-q-1))
+
+fn cli_required(s: Slice[u8], p: u32, key: Slice[u8], edit w: CliFeWriter, edit dst: Slice[u8]) -> bool:
+	return cli_fe_field(s:, p:, key:, needed: true, edit w:, edit dst:)
+
+fn cli_optional(s: Slice[u8], p: u32, key: Slice[u8], edit w: CliFeWriter, edit dst: Slice[u8]) -> bool:
+	return cli_fe_field(s:, p:, key:, needed: false, edit w:, edit dst:)
+
+fn cli_fe_list(s: Slice[u8], p: u32, key: Slice[u8], edit w: CliFeWriter, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let q=cli_fe_get(s:, p:, key:)
+	if q==CLI_FE_NONE or s[q]==0:
+		let _=cli_fe_word(edit w:, edit dst:, x: 0)
+		return CLI_FE_NONE
+	if s[q]!=2:
+		let _=cli_fe_error(edit w:, edit dst:, a: b"`", b: key, c: b"` is a list")
+		return CLI_FE_NONE
+	var n: u32=0
+	var i=q+5
+	let end=cli_fe_end(s:, p: q)
+	while i<end:
+		n+=1
+		i=cli_fe_end(s:, p: i)
+	let _=cli_fe_word(edit w:, edit dst:, x: n)
+	return q
+
+fn cli_fe_conds(s: Slice[u8], p: u32, edit w: CliFeWriter, edit dst: Slice[u8]) -> bool:
+	facets fuel
+	let q=cli_fe_list(s:, p:, key: b"when", edit w:, edit dst:)
+	if q==CLI_FE_NONE: return w.status==0
+	var i=q+5
+	let end=cli_fe_end(s:, p: q)
+	while i<end:
+		if not cli_required(s:, p: i, key: b"axis", edit w:, edit dst:): return false
+		if not cli_required(s:, p: i, key: b"value", edit w:, edit dst:): return false
+		i=cli_fe_end(s:, p: i)
+	return w.status==0
+
+fn cli_fe_many(s: Slice[u8], p: u32, key: Slice[u8], mode: u32, edit w: CliFeWriter, edit dst: Slice[u8]) -> bool:
+	facets fuel
+	let q=cli_fe_list(s:, p:, key:, edit w:, edit dst:)
+	if q==CLI_FE_NONE: return w.status==0
+	var i=q+5
+	let end=cli_fe_end(s:, p: q)
+	while i<end:
+		let next=cli_fe_end(s:, p: i)
+		if mode==2:
+			if not cli_fe_conds(s:, p: i, edit w:, edit dst:): return false
+			if not cli_required(s:, p: i, key: b"value", edit w:, edit dst:): return false
+			if not cli_optional(s:, p: i, key: b"comment", edit w:, edit dst:): return false
+		else:
+			if s[i]!=1:
+				if mode==1: return cli_fe_error(edit w:, edit dst:, a: b"each of `meta` is a `key=value` string", b: b"", c: b"")
+				return cli_fe_error(edit w:, edit dst:, a: b"each of `values` is a string", b: b"", c: b"")
+			if not cli_fe_put(edit w:, edit dst:, bytes: s.tail(i+1).take(next-i-1)): return false
+		i=next
+	return w.status==0
+
+fn cli_fe_kind(s: Slice[u8], p: u32) -> u32:
+	if cli_fe_is(s:, p:, name: b"set-dial"): return 1
+	if cli_fe_is(s:, p:, name: b"set-token"): return 2
+	if cli_fe_is(s:, p:, name: b"unset-token-when"): return 3
+	if cli_fe_is(s:, p:, name: b"add-token"): return 4
+	if cli_fe_is(s:, p:, name: b"rename-token"): return 5
+	if cli_fe_is(s:, p:, name: b"remove-token"): return 6
+	if cli_fe_is(s:, p:, name: b"add-axis-value"): return 7
+	if cli_fe_is(s:, p:, name: b"add-axis"): return 8
+	if cli_fe_is(s:, p:, name: b"set-param"): return 9
+	if cli_fe_is(s:, p:, name: b"unset-param"): return 10
+	if cli_fe_is(s:, p:, name: b"remove-axis-value"): return 11
+	return 0
+
+fn cli_fe_unknown(name: Slice[u8], edit w: CliFeWriter, edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if name.len<=1011: return cli_fe_error(edit w:, edit dst:, a: b"no operation ", b: name, c: b"")
+	var cut: u32=947
+	while cut>0 and (name[cut]&192)==128: cut-=1
+	w.n=0
+	let _=cli_fe_put(edit w:, edit dst:, bytes: b"\x01no operation ")
+	let _=cli_fe_put(edit w:, edit dst:, bytes: name.take(cut))
+	let _=cli_fe_put(edit w:, edit dst:, bytes: b"\xe2\x80\xa6 (")
+	let _=cli_fe_decimal(edit w:, edit dst:, n: as_u64(name.len)+13)
+	let _=cli_fe_put(edit w:, edit dst:, bytes: b" bytes in all)")
+	if w.status==0: w.status=1
+	return false
+
+fn cli_fe_op(s, design: Slice[u8], p: u32, edit w: CliFeWriter, edit dst: Slice[u8]) -> bool:
+	if s[p]!=3: return cli_fe_error(edit w:, edit dst:, a: b"each of `ops` is an object", b: b"", c: b"")
+	let f=cli_fe_get(s:, p:, key: b"file")
+	if f==CLI_FE_NONE or s[f]==0:
+		if not cli_fe_string(edit w:, edit dst:, s: design): return false
+	else:
+		if not cli_optional(s:, p:, key: b"file", edit w:, edit dst:): return false
+	let op=cli_fe_get(s:, p:, key: b"op")
+	let tag=cli_fe_kind(s:, p: op)
+	if tag==0:
+		if op==CLI_FE_NONE or s[op]!=1: return cli_fe_unknown(name: b"(none)", edit w:, edit dst:)
+		return cli_fe_unknown(name: s.tail(op+5).take(cli_fe_read(s:, i: op+1)), edit w:, edit dst:)
+	if not cli_fe_byte(edit w:, edit dst:, x: tag): return false
+	if tag==5:
+		if not cli_required(s:, p:, key: b"from", edit w:, edit dst:): return false
+		return cli_required(s:, p:, key: b"to", edit w:, edit dst:)
+	if tag==7 or tag==11:
+		if not cli_required(s:, p:, key: b"axis", edit w:, edit dst:): return false
+	else:
+		if not cli_required(s:, p:, key: b"name", edit w:, edit dst:): return false
+	if tag==6: return true
+	if tag==8:
+		if not cli_fe_many(s:, p:, key: b"values", mode: 0, edit w:, edit dst:): return false
+		let u=cli_fe_get(s:, p:, key: b"under")
+		if u==CLI_FE_NONE or s[u]==0: return cli_fe_byte(edit w:, edit dst:, x: 0)
+		if s[u]!=1: return cli_fe_error(edit w:, edit dst:, a: b"`under` is a string", b: b"", c: b"")
+		if not cli_fe_is(s:, p: u, name: b"scheme=dark"):
+			return cli_fe_error(edit w:, edit dst:, a: b"`under` is `scheme=dark`, not `", b: s.tail(u+5).take(cli_fe_read(s:, i: u+1)), c: b"`")
+		return cli_fe_byte(edit w:, edit dst:, x: 1)
+	if tag==2 or tag==3 or tag==9 or tag==10:
+		if not cli_fe_conds(s:, p:, edit w:, edit dst:): return false
+		if tag==3 or tag==10: return true
+	if tag==4:
+		if not cli_optional(s:, p:, key: b"kind", edit w:, edit dst:): return false
+	if not cli_required(s:, p:, key: b"value", edit w:, edit dst:): return false
+	if tag==4:
+		if not cli_fe_many(s:, p:, key: b"meta", mode: 1, edit w:, edit dst:): return false
+		if not cli_fe_many(s:, p:, key: b"whens", mode: 2, edit w:, edit dst:): return false
+	if tag==2 or tag==4:
+		if not cli_optional(s:, p:, key: b"comment", edit w:, edit dst:): return false
+	if tag==4 or tag==7: return cli_optional(s:, p:, key: b"before", edit w:, edit dst:)
+	return true
+
+@export_abi
+pub fn cli_parse_ops(s, design: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_fe_valid(s) or base_validate(design)!=as_u64(design.len): return -2
+	var w=CliFeWriter(n: 0, status: 0)
+	if s[0]!=2:
+		let _=cli_fe_error(edit w:, edit dst:, a: b"`ops` is a list", b: b"", c: b"")
+		return cli_fe_done(w)
+	if not cli_fe_byte(edit w:, edit dst:, x: 0): return -1
+	var p: u32=5
+	while p<s.len:
+		if not cli_fe_op(s:, design:, p:, edit w:, edit dst:): break
+		p=cli_fe_end(s:, p:)
+	return cli_fe_done(w)

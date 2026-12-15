@@ -1,5 +1,5 @@
 {
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -370,8 +370,8 @@
     },
     "batch": {
       "source_sha256": "6c450e5dbcbcac742a5092000ed39d179e369de5d77da104a5b4afc0b71c0f8b",
-      "approved": 50,
-      "residual": 29,
+      "approved": 51,
+      "residual": 28,
       "oracle": {
         "plans": 1000000,
         "labels": 2000000,
@@ -473,7 +473,8 @@
           "stored_variant",
           "stored_variants",
           "prerendered_variants",
-          "explore"
+          "explore",
+          "walk"
         ]
       },
       "vector_sha256": "89838688492c7e0af5507a39a4bdb9534d0f96adc47a9bca37e59f3cd55da99b",
@@ -600,6 +601,105 @@
         [
           "path.len>=14",
           "path.len>=30"
+        ]
+      ]
+    },
+    "record": {
+      "source_sha256": "d5f330efa3728f2f36bd285ecaa6dcadec41734cbfdad582c353dd6221710cf5",
+      "approved": 501,
+      "residual": 381,
+      "oracle": {
+        "encodings": 1000000,
+        "cases": 24,
+        "bytes": 60909,
+        "bypasses": [
+          "dt_encode"
+        ]
+      },
+      "vector_sha256": "f8626e53c516a4fdffa314d087cf0f9609e2821962621aabe07f60b69194ccf3",
+      "tests": 35,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 35,
+      "refused": [
+        [
+          "ends[i]<start or ends[i]>size",
+          "ends[i]<start and ends[i]>size"
+        ],
+        [
+          "ends[i]<start or ends[i]>size",
+          "false"
+        ],
+        [
+          "n+as_i64(data.len)>",
+          "n+as_i64(data.len)>="
+        ],
+        [
+          "if size==-1: return -4",
+          "if size==-1: return -2"
+        ],
+        [
+          "if size<0: return -2",
+          "if size<0: return -4"
+        ],
+        [
+          "i!=start",
+          "i==start"
+        ],
+        [
+          "ends[i]<start",
+          "ends[i]<=start"
+        ],
+        [
+          "ends[i]>size",
+          "ends[i]>=size"
+        ],
+        [
+          "if start!=size",
+          "if start==size"
+        ],
+        [
+          "left<2 or",
+          "left<=3 or"
+        ],
+        [
+          "counts[i]>left-2",
+          "counts[i]>left"
+        ],
+        [
+          "left>=1",
+          "left>=0"
+        ],
+        [
+          "if i!=0: n=",
+          "if i==0: n="
+        ],
+        [
+          "first+2+counts[i]",
+          "first+2"
+        ],
+        [
+          "data: b\"],\\\"name",
+          "data: b\"],\\\"Name"
+        ],
+        [
+          "item: first+1",
+          "item: first"
+        ],
+        [
+          "first=stop",
+          "first=0"
+        ],
+        [
+          "start: first+1",
+          "start: first"
+        ],
+        [
+          "version\\\":2",
+          "version\\\":1"
         ]
       ]
     }

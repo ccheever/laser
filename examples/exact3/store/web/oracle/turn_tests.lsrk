@@ -1,0 +1,61 @@
+fn sw_test_turn_job(present: bool, offset: u64, written, exists: bool, size: u64, fault: u32, next, charge: u64, result: u32, probes: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,5]=fixed_new()
+	var ready=false
+	var at=offset
+	var n: u32=0
+	var status=SW_NONE
+	for i in 0..<6:
+		let op=sw_job_turn(edit s: s.as_mut_slice(), present:, written:, ready:, first: 0, end: 0, offset: at)
+		if op==0:
+			status=0
+			break
+		if op==1:
+			status=4
+			break
+		if op==2:
+			if fault==3:
+				status=5
+				break
+			if probes.len==0 or probes[0]!=40: return false
+			n=1
+			var error: u32=0
+			if not exists: error=1
+			let decision=sw_extent_ready(error:, length: size)
+			if decision==2:
+				status=5
+				break
+			ready=decision==1
+		if op==3:
+			status=2
+			break
+		if op==4:
+			if probes.len<n+2 or probes[n]!=0 or probes[n+1]!=1: return false
+			n+=2
+		if op==5:
+			if fault==1:
+				status=4
+				break
+			at=next
+		if op==6:
+			status=1
+			break
+	return n==probes.len and charge==s[4] and status==result
+
+fn sw_test_turn_failure(req: u32, stopped, faulted, first, held, second: bool, probes: u32) -> bool:
+	let op=sw_turn_call(request: req, result: 0, done: false, stopped:, failed: false, again: false, end: 4097)
+	var saved=op==0
+	if not saved:
+		if op!=req+1: return false
+		let next=sw_turn_call(request: req, result: 2, done: true, stopped: false, failed: faulted, again: false, end: 4097)
+		saved=next==6
+	if saved!=held or saved!=first: return false
+	let claim=sw_turn_call(request: 0, result: 0, done: false, stopped: saved, failed: false, again: false, end: 4097)
+	return (claim==0)==second and ((claim==1 and probes==2) or (claim==0 and probes==0))
+
+fn sw_test_turn_force(before, after: u64, step, result: u32, held: bool) -> bool:
+	let op=sw_turn_call(request: 3, result: 0, done: false, stopped: false, failed: false, again: false, end: before)
+	if op==5: return result==10 and not held
+	if op!=4: return false
+	let action=sw_turn_call(request: 3, result: step, done: true, stopped: false, failed: step>=4, again: false, end: after)
+	return action==result and (action==6)==held

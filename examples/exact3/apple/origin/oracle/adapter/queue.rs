@@ -20,6 +20,12 @@ impl Drop for Queue {
 
 #[cfg(any(test, feature = "timer"))]
 impl Queue {
+    fn calibrate(&mut self, value: f64) {
+        assert!(self.0.get_mut().calibrate(0, value.to_bits()).unwrap());
+    }
+    fn base(&self) -> f64 {
+        f64::from_bits(self.0.borrow_mut().base(0).unwrap())
+    }
     fn len(&self) -> usize {
         self.0.borrow_mut().count(0).unwrap() as usize
     }
@@ -153,7 +159,7 @@ impl Presentation {
                     success = self.arrive(a);
                     #[cfg(test)]
                     if !success && self.clock.seed == Some(Seed::StopAtRefusal) {
-                        self.clock.waiting.0.get_mut().cancel(0).unwrap();
+                        assert!(self.clock.waiting.0.get_mut().cancel(0).unwrap());
                     }
                 }
                 2 => saved = std::mem::take(&mut self.error),
@@ -210,4 +216,42 @@ fn scroll(
         },
         buf,
     )
+}
+
+// The timer fixture injects a queued event through this private test hook.
+#[cfg(test)]
+impl Presentation {
+    fn verdict(
+        &mut self,
+        remedy: &str,
+        f: impl FnOnce(&mut exact_engine_origin::Collecting) -> Verdict,
+        accepted: &[Verdict],
+    ) -> bool {
+        assert_eq!(accepted, &[Verdict::Queued]);
+        self.dispatch_verdict(remedy, f, 3)
+    }
+}
+
+#[cfg(exact_native)]
+fn dialog_action(action: exact_engine_api::DialogAction) -> u32 {
+    use exact_engine_api::DialogAction::*;
+    ao_dialog(match action {
+        ShowModal => 1,
+        Close => 2,
+        Show | Hide | Toggle => 0,
+    })
+    .unwrap()
+}
+
+// The timer fixture emits no dialog commands. Exercise the installed
+// conversion separately against the original two delivery predicates.
+#[cfg(all(test, exact_native))]
+#[test]
+fn dialog_delivery() {
+    use exact_engine_api::DialogAction::*;
+    for action in [Show, Hide, Toggle, ShowModal, Close] {
+        let tag = dialog_action(action);
+        assert_eq!(tag != 0, matches!(action, ShowModal | Close));
+        assert_eq!(tag == 1, action == ShowModal);
+    }
 }

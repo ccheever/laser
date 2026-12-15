@@ -107,7 +107,7 @@ pub fn game_space_front_take(f: SpaceFront, id: u32, d: SpaceOffer, spread, sele
 		return r
 	r.used=at/2+1
 	if select and cut:
-		let added=game_space_insert_pick(edit words:, end: at, d: dist, tie:)
+		game_space_insert_pick(edit words:, end: at, d: dist, tie:)
 		if as_u64(r.used)==r.k:
 			r.limit=game_space_smaller(a: f.maximum, b: f64_from_bits(words[at]), right_ties: false)
 			r.room=game_space_room(limit: r.limit)
@@ -126,7 +126,7 @@ fn game_space_sort_picks(edit words: Slice[u64], n: u32) -> unit:
 	for i in 1..<n:
 		let d=words[2*i]
 		let tie=words[2*i+1]
-		let added=game_space_insert_pick(edit words:, end: 2*i, d:, tie:)
+		game_space_insert_pick(edit words:, end: 2*i, d:, tie:)
 
 @export_abi
 pub fn game_space_finish_front(f: SpaceFront, select, cut, empty_bound: bool, edit words: Slice[u64]) -> SpaceFront:
@@ -136,7 +136,7 @@ pub fn game_space_finish_front(f: SpaceFront, select, cut, empty_bound: bool, ed
 		r.status=3
 		return r
 	if select and not cut:
-		let sorted=game_space_sort_picks(edit words:, n: f.used)
+		game_space_sort_picks(edit words:, n: f.used)
 		if as_u64(f.used)>f.k: r.used=as_u32(f.k)
 	return r
 

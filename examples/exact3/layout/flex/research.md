@@ -815,3 +815,66 @@ and remains slower than shipping. No primary set meets the adoption
 threshold. The 9d7587d8 build retains runtime guards where Lean no
 longer discharges a bound, including one fewer approved site in
 support than the previous run. No guard was removed to recover a count.
+
+## Synchronous layout
+
+[observed] The [simple solver study](simple/research.md) measures
+the private inline path with the validated subtree flag. Over 20
+rotating pairs the linked driver took 7.739 times shipping Rust on
+rows and 7.893 times on columns. The matched comparison isolates
+adding simple layout over the same dependency stack. Its ratios were
+4.029 and 4.094. The complete share_edges driver took 1.155 times
+shipping Rust. Profile item transfers and allocation in the joined
+solver before making a performance claim. Keep shipping Rust.
+
+## Integrated frame study
+
+[observed] The [frame mapping](frame/README.md) and
+[comparison](frame/research.md) cover the complete experimental link.
+The eight preceding groups run through the API job with K control of
+frame initialization, recycling, dispatch, budget decisions and
+saved placements. Rust owns the job's trait-object handles, the
+backing storage lent through the API, and the callbacks requested by
+K. The unmodified test files remain the oracle. Only scratch copies
+carry observers. The job guard that rejects sideways writing before
+frame allocation uses the published K API rule on the linked path.
+
+The example owns its table in K and requests the actual layout
+factories. Validation of generated headers and items runs inside the
+check. It compares 2,000,516 outcomes, including rejected fields.
+The sampled boundary change that accepted a decimal digit of value
+ten now fails on the committed vectors. The [frame study](frame/research.md)
+records the other initial misses and how to reproduce the audit.
+
+[observed] The original integrated median paired time was 2.086
+times shipping. A separate profile counted 982,376 K calls, with
+routing and dispatch the two most frequent. Forced inlining in the
+three busiest forwarding functions yielded an integrated ratio of
+0.892 against the ordinary link with an interval of 0.655 to 1.042.
+That experiment remains 2.308 times shipping in its paired rerun.
+Neither shows parity. Retain shipping Rust. No language change is
+needed to run the experiment on the present compiler. Review seats
+are still open under the lane brief.
+
+## Closing inventory
+
+[observed] The merged root check on 9d7587d8 covers all 22 Rust
+files, 13,538 lines, at rung 3. Fifteen implementation and example
+files account for 10,223 lines. Seven Rust test files account for
+3,315. Each file occurs once. The nine reports contain 658,519
+differential inputs across 6,819 three-arm test blocks plus Wasm.
+These are sums of group observations. A single job can contribute
+to several groups. The 549 explicit faults were refused. The
+separate samples rejected 2,164 of 2,200 changes. The other 36
+have equivalence notes. No independent audit is claimed.
+
+The [merged build](vendor/link.json) verifies 3,338 symbols on
+native64 and 3,307 on Wasm. Lean approved 12,236 of 21,191 sites
+and 12,105 of 21,024 respectively. The remaining 8,955 and 8,919
+checks stay in the programs. The import probe read the 287 fields
+of 30 records. Both projection tests passed on all three arms.
+Every linked suite matched the original 67 release flex, 68 debug
+flex, and 155 release block successes with the same 20 block tests
+ignored. Omitting K calls caused failure in all nine integrations.
+The frame suite links the whole solver and the example. Repetition
+of a suite in isolated group checks does not increase its test count.

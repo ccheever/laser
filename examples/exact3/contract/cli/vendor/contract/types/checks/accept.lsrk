@@ -1,0 +1,62 @@
+// The two type tapes use algebra's preorder and end rows. Walking in
+// lockstep works because a wildcard consumes one complete subtree.
+fn ct_ck_subset(p: Slice[u32],names: Slice[u8],x,y: u32) -> bool:
+	for r in 0..<p[y+1]:
+		var found=false
+		for l in 0..<p[x+1]:
+			if ct_ag_same(p:,i: x+4+4*l,j: y+4+4*r,names:):
+				found=true
+				break
+		if not found: return false
+	return true
+
+fn ct_ck_accepts(p: Slice[u32],names: Slice[u8],split: u32) -> bool:
+	var x: u32=0
+	var y=split
+	while x<split and y<p.len:
+		let k=p[x]
+		let v=p[y]
+		let m=p[x+1]
+		let n=p[y+1]
+		if k==12 or v==12 or (k==4 and v==0) or (k==11 and v==11 and (m==0xffffffff or n==0xffffffff)):
+			x=ct_ag_end(p:,start: x)
+			y=ct_ag_end(p:,start: y)
+			continue
+		if k!=v and not (k==8 and v==9): return false
+		if k==0:
+			if not ct_ck_subset(p:,names:,x:,y:): return false
+			x+=8+4*m
+			y+=8+4*n
+			continue
+		if k==1 or k==2 or k==10:
+			if not ct_ag_same(p:,i: x,j: y,names:): return false
+		if k==1 and m>n: return false
+		if k==9 and n>m: return false
+		if k==11 and m!=n: return false
+		x+=4
+		y+=4
+	return x==split and y==p.len
+
+@export_abi
+pub fn ct_checks_accept(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	return ct_ag_result(code: as_u32(ct_ck_accepts(p: p.tail(1),names: a,split: p[0]-1)),n: 0)
+
+@export_abi
+pub fn ct_checks_roster(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let f=p[0]
+	let any_spec=ct_ag_eq(a:,b: b"any")
+	if p.len==1:
+		if any_spec:
+			if f==1 or f==5: return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos: 0,s: b"string | list"))
+			if f==2: return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos: 0,s: b"number | string | bool"))
+			if f==3 or f==4: return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos: 0,s: b"list"))
+		if f==6 and a.len>=5 and a.eq_at(0,b"\"USD\""):
+			return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos: 0,s: b"\"USD\" | \"EUR\" | … | 0..=100"))
+		return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos: 0,s: a))
+	if any_spec:
+		let k=p[1]
+		let list=k==8 or k==9
+		if f==1: return ct_ag_result(code: as_u32(list or k==0 or k==4),n: 0)
+		if f==2: return ct_ag_result(code: as_u32(k==0 or k==3 or k==4 or k==5),n: 0)
+		if f==3 or f==4: return ct_ag_result(code: as_u32(list),n: 0)
+	return ct_ag_result(code: ct_ag_roster(p: p.tail(1),mode: 1,s: a,names: b),n: 0)

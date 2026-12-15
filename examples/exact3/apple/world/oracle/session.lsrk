@@ -13,8 +13,10 @@ fn aw_save_case(aside, store, failed: bool, expected: Slice[u8]) -> bool:
 pub fn test_aw_commands() -> bool:
 	facets fuel
 	if not aw_run_case(code: 0, wants: false, expected: b""): return false
-	if not aw_run_case(code: 1, wants: true, expected: b"\x01\x04\x05"): return false
-	if not aw_run_case(code: 1, wants: false, expected: b"\x01\x05"): return false
+	if not aw_run_case(code: 1, wants: true, expected: b"\x01\x0b"): return false
+	if not aw_run_case(code: 1, wants: false, expected: b"\x01\x0b"): return false
+	if not aw_run_case(code: 9, wants: true, expected: b"\x04\x05"): return false
+	if not aw_run_case(code: 9, wants: false, expected: b"\x05"): return false
 	if not aw_run_case(code: 2, wants: true, expected: b"\x02\x03\x04"): return false
 	if not aw_run_case(code: 3, wants: false, expected: b"\x03"): return false
 	if not aw_run_case(code: 4, wants: false, expected: b"\x02\x03"): return false

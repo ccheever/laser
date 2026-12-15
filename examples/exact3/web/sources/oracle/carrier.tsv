@@ -1,0 +1,8 @@
+0	
+1	
+2	
+3	web refuses a source secret header. Configure auth.web as a cookie-session and send the request to a same-origin backend that adds the header
+4	
+5	
+6	
+7	

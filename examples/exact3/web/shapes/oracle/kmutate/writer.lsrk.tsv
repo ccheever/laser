@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+writer.lsrk	26	1	==	!=	refused	2	if rest==0: break
+writer.lsrk	42	1	or	and	refused	3	if e.len==0 or e[0]!=0 or e[e.len-1]!=t.len: return -3
+writer.lsrk	42	1	or	and	SURVIVED	6	if e.len==0 or e[0]!=0 or e[e.len-1]!=t.len: return -3
+writer.lsrk	44	1	<	<=	refused	3	if e[i]<e[i-1] or e[i]>t.len: return -3
+writer.lsrk	44	1	or	and	refused	2	if e[i]<e[i-1] or e[i]>t.len: return -3
+writer.lsrk	44	1	e[i]<e[i-1] or e[i]>t.len	true	refused	2	if e[i]<e[i-1] or e[i]>t.len: return -3
+writer.lsrk	48	1	op==2	true	refused	3	if op==2: return web_shapes_constant(a:, e:, t:, edit d:)
+writer.lsrk	49	1	op==3	true	refused	2	if op==3: return web_shapes_named(a:, e:, t:, edit d:)
+writer.lsrk	52	1	op==6	false	refused	3	if op==6: return web_shapes_leaf(a:, e:, edit d:)
+writer.lsrk	52	1	op==6	true	refused	2	if op==6: return web_shapes_leaf(a:, e:, edit d:)
+writer.lsrk	55	1	op==9	true	refused	3	if op==9: return web_shapes_property(a:, e:, t:, edit d:)
+writer.lsrk	56	1	op==10	true	refused	2	if op==10: return web_shapes_arms(a:, e:, t:, edit d:)
+writer.lsrk	58	1	op==20	false	refused	3	if op==20: return web_shapes_style(a:, e:, t:, edit d:)
+writer.lsrk	60	1	op==22	true	refused	3	if op==22: return web_shapes_factory(a:, e:, t:, edit d:)
+writer.lsrk	61	1	op==23	false	refused	6	if op==23: return web_component_factories_emit(a:, e:, t:, edit d:)
+writer.lsrk	61	1	op==23	true	refused	2	if op==23: return web_component_factories_emit(a:, e:, t:, edit d:)
+writer.lsrk	64	1	==	!=	refused	3	if op==26: return web_shapes_argument(a:, e:, t:, edit d:)
+writer.lsrk	64	1	op==26	false	refused	3	if op==26: return web_shapes_argument(a:, e:, t:, edit d:)
+writer.lsrk	65	1	op==27	true	refused	2	if op==27: return web_shapes_site(a:, e:, edit d:)
+writer.lsrk	65	1	==	!=	refused	3	if op==27: return web_shapes_site(a:, e:, edit d:)
+writer.lsrk	65	1	op==27	false	refused	2	if op==27: return web_shapes_site(a:, e:, edit d:)
+writer.lsrk	66	1	op==28	false	refused	4	if op==28: return web_shapes_factory_requests(a:, e:, edit d:)
+writer.lsrk	68	1	==	!=	refused	3	if op==31: return web_shapes_binding(a:, e:, t:, edit d:)
+writer.lsrk	69	1	==	!=	refused	3	if op==32: return web_shapes_fixed(a:, e:, t:, edit d:)
+writer.lsrk	70	1	op==33	false	refused	2	if op==33: return web_shapes_metrics(a:, e:, edit d:)
+writer.lsrk	71	1	==	!=	refused	3	if op==34: return web_shapes_link(a:, e:, t:, edit d:)
+writer.lsrk	73	1	op==41	false	refused	7	if op==41: return web_shapes_frame(a:, edit d:)
+writer.lsrk	76	1	op==44	true	refused	3	if op==44: return web_shapes_tables(a:, e:, t:, edit d:)
+writer.lsrk	77	1	op==45	true	refused	2	if op==45: return web_shapes_bake(a:, e:, edit d:)
+writer.lsrk	78	1	==	!=	refused	7	if op==46: return web_shapes_entries(a:, e:, t:, edit d:)
+writer.lsrk	79	1	==	!=	refused	3	if op==47: return web_shapes_defer(a:, e:, t:, edit d:)
+writer.lsrk	84	1	op==52	true	refused	3	if op==52: return web_shapes_runtime(a:, e:, t:, edit d:)
+writer.lsrk	85	1	op==53	false	refused	3	if op==53: return web_shapes_environment(a:, e:, t:, edit d:)
+writer.lsrk	85	1	==	!=	refused	4	if op==53: return web_shapes_environment(a:, e:, t:, edit d:)
+writer.lsrk	88	1	==	!=	refused	3	if op==56: return web_shapes_reader(a:, e:, t:, edit d:)
+writer.lsrk	89	1	==	!=	refused	3	if op==57: return web_shapes_action(a:, e:, t:, edit d:)
+writer.lsrk	89	1	op==57	false	refused	3	if op==57: return web_shapes_action(a:, e:, t:, edit d:)
+writer.lsrk	89	1	op==57	true	refused	2	if op==57: return web_shapes_action(a:, e:, t:, edit d:)
+writer.lsrk	90	1	op==58	true	refused	2	if op==58: return web_shapes_row(a:, e:, t:, edit d:)
+writer.lsrk	92	1	==	!=	refused	3	if op==60: return web_shapes_live(a:, e:, edit d:)

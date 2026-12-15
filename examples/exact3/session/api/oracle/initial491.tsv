@@ -1,0 +1,10 @@
+file	line	class	was	became	result	seconds	source
+wire.lsrk	128	1	==	!=	refused	18	if kind==5:
+wire.lsrk	132	1	==	!=	SURVIVED	17	if kind==9 and s[p]==110: return as_i64(sa_put(edit dst:, at:, text: b"null"))
+wire.lsrk	208	1	>=	>	SURVIVED	17	if obj>=s.len: return -2
+build.lsrk	20	1	or	and	SURVIVED	13	if at>row.len or row.len-at<4: return SA_FAIL
+build.lsrk	20	1	at>row.len or row.len-at<4	false	SURVIVED	14	if at>row.len or row.len-at<4: return SA_FAIL
+build.lsrk	130	1	result<0	false	SURVIVED	13	if result<0: return SA_FAIL
+nested.lsrk	9	1	==	!=	refused	13	if child==2: id=3
+nested.lsrk	10	1	child==3	true	refused	14	if child==3: id=2
+nested.lsrk	49	1	p>=s.len or s[p]!=123	false	SURVIVED	13	if p>=s.len or s[p]!=123: return false

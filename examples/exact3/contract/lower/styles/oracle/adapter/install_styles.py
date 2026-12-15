@@ -21,7 +21,7 @@ def install_styles(lower, tag_data):
     shutil.copyfile(here/'decor_table.rs',lower/'lower_decor_k.rs')
     shutil.copyfile(here/'paint.rs',lower/'lower_paint_k.rs')
     shutil.copyfile(here/'class_cover.rs',lower/'lower_cover_k.rs')
-    shutil.copyfile(here/'class_index.rs',lower/'lower_index_k.rs')
+    (lower/'lower_index_k.rs').write_text((here/'class_index.rs').read_text()+'\n'+(here/'class_store.rs').read_text())
     shutil.copyfile(here/'class_check.rs',lower/'lower_check_k.rs')
     shutil.copyfile(here/'class_merge.rs',lower/'lower_merge_k.rs')
     shutil.copyfile(here/'class_pairs.rs',lower/'lower_pairs_k.rs')
@@ -29,14 +29,34 @@ def install_styles(lower, tag_data):
     shutil.copyfile(here/'absolute.rs',lower/'lower_absolute_k.rs')
     shutil.copyfile(here/'class_projection.rs',lower/'lower_projection_k.rs')
     shutil.copyfile(here/'class_defaults.rs',lower/'lower_class_k.rs')
-    shutil.copyfile(here/'helpers.rs',lower/'lower_style_k.rs')
-    shutil.copyfile(here/'computed.rs',lower/'lower_computed_k.rs')
-    shutil.copyfile(here/'fold_graph.rs',lower/'lower_fold_graph.rs')
+    (lower/'lower_style_k.rs').write_text((here/'helpers.rs').read_text()+'\n'+(here/'border.rs').read_text())
+    (lower/'lower_computed_k.rs').write_text('use crate::lower_fold_graph::Roots;\n'+(here/'computed.rs').read_text())
+    (lower/'lower_fold_graph.rs').write_text((here/'fold_graph.rs').read_text()+'\n'+(here/'fold_link.rs').read_text())
     shutil.copyfile(here/'choices.rs',lower/'lower_choice_k.rs')
     lib=lower/'lib.rs'
     old="pub decorations: BTreeMap<String, serde_json::Value>,"
     assert lib.read_text().count(old)==1
-    lib.write_text(lib.read_text().replace(old,"pub decorations: BTreeMap<String, Vec<u8>>,"))
+    lib.write_text(lib.read_text().replace(old,"pub decorations: lower_decor_k::Registry,"))
+    old="pub(crate) atoms: BTreeMap<String, atoms::Declared>,"
+    assert lib.read_text().count(old)==1
+    lib.write_text(lib.read_text().replace(old,"pub(crate) atoms: atoms::AtomRegistry,"))
+    old="pub styles: BTreeMap<String, Vec<Attr>>,\n    omitted_styles: BTreeMap<String, Vec<Attr>>,"
+    assert lib.read_text().count(old)==1
+    lib.write_text(lib.read_text().replace(old,"pub styles: lower_index_k::Classes,"))
+    selection=lower/'selection.rs'
+    old="styles: &BTreeMap<String, Vec<Attr>>"
+    assert selection.read_text().count(old)==2
+    selection.write_text(selection.read_text().replace(old,"styles: &crate::lower_index_k::Classes"))
+    nodes=lower/'nodes.rs'
+    text=nodes.read_text().replace('!self.omitted_styles.is_empty()', 'self.styles.has_omissions()')
+    text=text.replace('self.omitted_styles.get(name)', 'self.styles.omitted(name)')
+    assert 'omitted_styles' not in text
+    nodes.write_text(text)
+    for source in [lib,lower/'asserts.rs']:
+        text=source.read_text().replace('styles: BTreeMap::new(),\n        omitted_styles: BTreeMap::new(),','styles: Default::default(),')
+        assert 'omitted_styles' not in text
+        source.write_text(text)
+        source.write_text(source.read_text().replace("decorations: BTreeMap::new(),", "decorations: Default::default(),").replace("atoms: BTreeMap::new(),","atoms: Default::default(),"))
     with (lower/'lib.rs').open('a') as file:
         file.write('\nmod lower_choice_k;\n')
         file.write('\nmod lower_computed_k;\n')
@@ -71,8 +91,8 @@ def install_styles(lower, tag_data):
             text=text[:start]+"""                    crate::lower_decor_k::pack(&mut rows,id,&value);""" +text[end:]
             start=text.index('            if self\n                .decorations')
             end=text.index('\n        }\n        Ok(())',start)
-            text=text[:start]+"""            let replaced=self.decorations.insert(declaration.name.clone(), rows).is_some();
-            crate::lower_paint_k::publish(&declaration.name,replaced,declaration.span)?;"""+text[end:]
+            text=text[:start]+"""            let phase=self.decorations.insert(&declaration.name, &rows);
+            crate::lower_paint_k::publish(&declaration.name,phase,declaration.span)?;"""+text[end:]
             start=text.index('    pub(super) fn bind_decorations(')
             text=text[:start]+(here/'decor_bind.rs').read_text()+"}\n"
         if module=='atoms':
@@ -82,8 +102,13 @@ def install_styles(lower, tag_data):
             start=text.index('    pub(super) fn bind_atom_faces(')
             text=text[:start]+(here/'atom_faces.rs').read_text()+"}\n"
             start=text.index('        let (values::PropSyntax::Atoms,')
-            end=text.index('            for (state, rows) in &declared.paint',start)
-            text=text[:start]+(here/'atom_names.rs').read_text()+text[end:]+(here/'atom_inputs.rs').read_text()
+            end=text.index('    /// `atomFaces=',start)
+            text=text[:start]+(here/'atom_names.rs').read_text()+(here/'atom_publish.rs').read_text()+text[end:]
+            text+=(here/'atom_registry.rs').read_text()+(here/'atom_scopes.rs').read_text()+(here/'atom_paint.rs').read_text()
+            start=text.index('/// A declared kind:')
+            end=text.index('/// Refuse `atoms`',start)
+            text=text[:start]+text[end:]
+            text=text.replace('use serde_json::{json, Map, Value};','')
         if module=='class':
             start=text.index('            for a in &s.attrs {',text.index('fn declare_styles('))
             end=text.index('            let capture = self',start)
@@ -101,13 +126,8 @@ def install_styles(lower, tag_data):
 ''' + text[end:]
             start=text.index('            if omitted.is_empty()',start)
             end=text.index('\n        }\n    }',start)
-            text=text[:start]+'''            let (insert,error)=crate::lower_index_k::publish(s,row[1],omitted.len());
-            if insert {
-                self.omitted_styles.insert(s.name.clone(),omitted);
-            } else {
-                self.omitted_styles.remove(&s.name);
-            }
-            self.styles.insert(s.name.clone(),kept);
+            text=text[:start]+'''            let (action,error)=crate::lower_index_k::publish(s,row[1],omitted.len());
+            self.styles.store(&s.name,action,kept,omitted);
             if let Some(e)=error { self.errors.push(e); }''' + text[end:]
             start=text.index('    let Some(c) = attrs.iter().find(', text.index('fn rows_mapped'))
             sides=text.index('            // Resolve the side defaults',start)
@@ -116,10 +136,12 @@ def install_styles(lower, tag_data):
             text=text[:start]+'''    let keys=crate::lower_select_k::names(attrs);
     let Some(index)=crate::lower_select_k::find(&keys,"class") else { return Ok(None) };
     let c=&attrs[index];
-    let own=|name:&str|crate::lower_select_k::find(&keys,name).is_some();
     let (label,sa,sb)=crate::lower_select_k::select(c,style)?;
     let Some(sb)=sb else {
-        return Ok(Some((label,sa.iter().filter(|s| !own(&s.name)).cloned().collect())));
+        let mut picks=vec![0;sa.len()];
+        let n=cl_ffi::cl_styles_class_single(&keys,&crate::lower_select_k::names(sa),&mut picks).unwrap();
+        crate::tags::record("class_single");
+        return Ok(Some((label,picks[..n as usize].iter().map(|&i|sa[i as usize].clone()).collect())));
     };
     let Expr::Ternary(cond,yes,no,span)=&c.value else { unreachable!() };
     let (Expr::Ident(a,_),Expr::Ident(b,_))=(&**yes,&**no) else { unreachable!() };
@@ -184,20 +206,13 @@ def install_styles(lower, tag_data):
         }
     }
     output''')
-        if module in ('atoms/style','shorthands'):
-            flag = 'true' if module=='atoms/style' else 'false'
-            text = replace(text,'fn words(',f'    crate::lower_style_k::words(text, {flag})')
         if module=='shorthands':
+            text=replace(text,'fn words(', '    crate::lower_style_k::words(text, false)')
             text = shorthand_bridge(text,tag_data)
         if module=='states':
             text = state_bridge(text)
         if module=='atoms/style':
-            start=text.index('    pub(crate) fn finish(')
-            end=text.index("impl Lowerer",start)
-            text=text[:start]+(here/'atom_finish.rs').read_text()+"}\n"+text[end:]
-            text = length_bridge(text)
-            start=text.index('    pub(crate) fn atom_style_row(')
-            text=text[:start]+(here/'atom_style.rs').read_text()+"}\n"
+            text=(here/'atom_finish.rs').read_text()+"impl Lowerer<'_> {\n"+(here/'atom_style.rs').read_text()+"}\n"
         if module=='type_tokens':
             text = type_bridge(text)
         if module=='keyframes':
@@ -208,6 +223,18 @@ def install_styles(lower, tag_data):
 def shorthand_bridge(text, tag_data):
     # Static Rust storage for the slices returned by rows. K chooses the
     # ordered wire IDs on each call. No lookup by input key is done here.
+    start=text.index('pub(crate) fn component(')
+    end=text.index('/// `scroll-timeline:',start)
+    text=text[:start]+(here/'component.rs').read_text()+'\n'+text[end:]
+    start=text.index('const FONT_LONGHANDS:')
+    end=text.index('/// `text-box` (',start)
+    text=text[:start]+text[end:]
+    start=text.index("impl Lowerer<'_> {")
+    end=text.index('/// Native interaction limits',start)
+    text=text[:start]+(here/'shorthand_bind.rs').read_text()+'\n'+text[end:]
+    start=text.index('pub fn style_values(')
+    end=text.index('/// A computed value that builds',start)
+    text=text[:start]+(here/'style_values.rs').read_text()+'\n'+text[end:]
     text=replace(text,'fn template_words(', '    crate::lower_style_k::template_words(parts, span)')
     text=replace(text,'fn sides(', '    crate::lower_style_k::sides(name, value)')
     text=replace(text,"fn computed_list<'e>(", "    crate::lower_style_k::computed_list(name, value, body)")
@@ -220,9 +247,19 @@ def shorthand_bridge(text, tag_data):
     text=replace(text,'fn check_text_box(', '    crate::lower_style_k::check_text_box(tag, parent_tag, attrs)')
     text=replace(text,'fn columns(', '    crate::lower_style_k::columns(text, span)')
     text=replace(text,'fn columns_longhand(', '    crate::lower_style_k::columns_longhand(name, text, span)')
+    text=replace(text,'fn border(','    crate::lower_style_k::border(name, text, span)')
     text=replace(text,'fn decoration(', '    crate::lower_style_k::decoration(text, span)')
     text=replace(text,'fn font(', '    crate::lower_style_k::font(text, span)')
     text=replace(text,'fn font_clear(', '    crate::lower_style_k::font_clear(text)')
+    # Rust borrows this constant outside the shorthand module too.
+    # Convert the same K row bytes used by cl_values_four_sided.
+    source=(group.parent/'values/style_syntax.lsrk').read_text()
+    pairs=ast.literal_eval(re.search(r'^const CL_VALUES_PAIRS: Slice\[u8\]=(.+)$',source,re.M)[1])
+    assert len(pairs)==14
+    items=[f'[StyleId::ALL[{a}],StyleId::ALL[{b}]]' for a,b in zip(pairs[::2],pairs[1::2])]
+    begin=text.index('pub(crate) const PAIRS:')
+    end=text.index('\n];',begin)+3
+    text=text[:begin]+'pub(crate) const PAIRS: [[StyleId; 2]; 7] = ['+','.join(items)+'];'+text[end:]
     choices=[]
     while tag_data:
         family,k=tag_data[:2]
@@ -254,6 +291,31 @@ def shorthand_bridge(text, tag_data):
 
 
 def state_bridge(text):
+    start=text.index('        let disabled_look = parts.iter()')
+    end=text.index('\n    }\n}',start)
+    text=text[:start]+(here/'state_place.rs').read_text()+text[end:]
+    text=text.replace('use contract_syntax::state::state_of;', '')
+    start=text.index("        // Each part's row,")
+    end=text.index("        // The conditions,",start)
+    text=text[:start]+(here/'state_route.rs').read_text()+text[end:]
+    start=text.index('        // The conditions,')
+    end=text.index('        // Each folded longhand',start)
+    text=text[:start]+(here/'state_conditions.rs').read_text()+text[end:]
+    start=text.index('        // Each folded longhand')
+    tail=text.index('        let mut placement=',start)
+    text=text[:start]+(here/'state_order.rs').read_text()+(here/'state_fold.rs').read_text()+text[tail:]
+    start=text.index('fn over(')
+    end=text.index('/// Whether `e` names a metric',start)
+    text=text[:start]+text[end:]
+    start=text.index('/// `value` as the cases')
+    end=text.index('/// The CSS name of a row',start)
+    text=text[:start]+(here/'state_choose.rs').read_text()+'\n'+text[end:]
+    start=text.index('fn press_row(')
+    end=text.index("impl Lowerer<'_>",start)
+    text=text[:start]+(here/'state_press.rs').read_text()+'\n'+text[end:]
+    start=text.index('fn longhands(')
+    end=text.index('/// Whether `e` names a metric',start)
+    text=text[:start]+(here/'state_parts.rs').read_text()+'\n'+text[end:]
     text=replace(text,'fn metric_in(', '    crate::lower_style_k::state_choices(e) & 1 != 0')
     text=replace(text,'fn unset_in(', '    crate::lower_style_k::state_choices(e) & 2 != 0')
     k=(group/'states.lsrk').read_text()
@@ -285,19 +347,6 @@ def state_bridge(text):
     Some(["color","background-color","opacity","box-shadow","-exact-tint-color","scale",
           "border-top-color","border-right-color","border-bottom-color","border-left-color"]
           .into_iter().find(|&s|s==name).unwrap())''')
-
-
-def length_bridge(text):
-    for name,param in [('line_width','word'),('px','text')]:
-        text=replace(text, f'fn {name}(',f'''
-    let bits=cl_ffi::cl_styles_{name}({param}.as_bytes()).unwrap();
-    crate::tags::record("atom_{name}");
-    (bits!=u64::MAX).then(||f64::from_bits(bits))''')
-    return replace(text,'fn px_or_em(','''
-    let mut dst=vec![0;352];
-    let n=cl_ffi::cl_styles_px_or_em(text.as_bytes(),&mut dst).unwrap();
-    crate::tags::record("atom_measure");
-    (n!=0).then(||crate::lower_style_k::text(dst,n))''')
 
 
 def type_bridge(text):

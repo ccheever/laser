@@ -1,0 +1,196 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "rung1": {
+    "debug_table": "all Unicode scalars match rustc",
+    "base": "$LANE_ROOT/laser/examples/exact3/web/events/vendor/base: 6 files match 006, copied 0",
+    "source_audit": {
+      "production": {
+        "duplicates": [],
+        "variable_needles": [
+          "name",
+          "path",
+          "name"
+        ],
+        "largest_numeric_array_bytes": 92,
+        "float32": 0,
+        "signed64_slices": 0
+      },
+      "replay": {
+        "duplicates": [],
+        "variable_needles": [
+          "name",
+          "path",
+          "name",
+          "text"
+        ],
+        "largest_numeric_array_bytes": 20593,
+        "float32": 0,
+        "signed64_slices": 0
+      },
+      "unique_web_paths": 13
+    },
+    "native64": {
+      "approved": 943,
+      "residual": 321
+    },
+    "wasm32": {
+      "approved": 943,
+      "residual": 321
+    }
+  },
+  "rung2": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "binding_bypasses_refused": [
+      "web_commands_browser",
+      "web_commands_call",
+      "web_commands_emit",
+      "web_commands_enabled",
+      "web_commands_error",
+      "web_commands_helper",
+      "web_commands_ordered",
+      "web_commands_transactional",
+      "web_commands_turn",
+      "web_events_anchor",
+      "web_events_argument",
+      "web_events_attribute",
+      "web_events_chords",
+      "web_events_click",
+      "web_events_control",
+      "web_events_cues",
+      "web_events_effect",
+      "web_events_extended",
+      "web_events_field",
+      "web_events_haptic",
+      "web_events_hook_error",
+      "web_events_install",
+      "web_events_keyboard",
+      "web_events_lower",
+      "web_events_patch",
+      "web_events_policy",
+      "web_events_press_map",
+      "web_events_press_rows",
+      "web_events_replace",
+      "web_events_retirement",
+      "web_events_row",
+      "web_events_runtime",
+      "web_events_shortcuts",
+      "web_events_stylesheet",
+      "web_events_text",
+      "web_events_tooltip",
+      "web_events_tooltip_part",
+      "web_focus_emit",
+      "web_focus_error"
+    ],
+    "elapsed_ms": 21706.443,
+    "failed": 0,
+    "failures": [],
+    "fuel_exhausted": 0,
+    "generated": {
+      "rounds_per_entry": 1000000,
+      "bypass_refused": [
+        "web_events_replace",
+        "web_commands_target",
+        "web_commands_path",
+        "web_focus_row",
+        "web_focus_error"
+      ],
+      "policies": {
+        "shortcuts": [
+          200403,
+          799597
+        ],
+        "tooltip": [
+          213536,
+          786464
+        ],
+        "order": [
+          "accepted",
+          "refused"
+        ],
+        "bypass": "web_events_policy"
+      }
+    },
+    "ok": true,
+    "passed": 2044,
+    "pilot_fuel": 200000000,
+    "vectors": 2004,
+    "wasm": 2044
+  },
+  "rung3": {},
+  "commands": [
+    "rustc --version",
+    "rustc --edition=2021 -O oracle/debug_table.rs -o $TMPDIR/debug_table",
+    "$TMPDIR/debug_table",
+    "python3 ../../base/refresh.py vendor/base",
+    "$LASER test $TMPDIR/eventconsumer.lsrk --json --pilot-fuel 200000000",
+    "$LASER build $TMPDIR/eventconsumer.lsrk --lean --release --target=wasm32 -o $TMPDIR/eventconsumer.wasm",
+    "node oracle/wasm.mjs $TMPDIR/eventconsumer.wasm",
+    "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000",
+    "$LASER verify $TMPDIR/webevents.lsrk --lean --target=native64 --json",
+    "$LASER verify $TMPDIR/webevents.lsrk --lean --target=wasm32 --json",
+    "$LASER build $TMPDIR/webevents.lsrk --lean --release --emit-abi $TMPDIR --static-lib $TMPDIR/libwebevents.a",
+    "$LASER build $TMPDIR/replay.lsrk --lean --release --target=wasm32 -o $TMPDIR/replay.wasm",
+    "node oracle/wasm.mjs $TMPDIR/replay.wasm",
+    "rustc --edition=2021 -O $TMPDIR/probes.rs -L $TMPDIR -lstatic=webevents -o $TMPDIR/probes",
+    "$TMPDIR/probes",
+    "env SKIP_BINDING=web_events_row $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_lower $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_text $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_field $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_extended $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_control $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_keyboard $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_argument $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_replace $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_hook_error $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_anchor $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_patch $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_retirement $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_click $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_runtime $TMPDIR/probes",
+    "env SKIP_BINDING=web_commands_emit $TMPDIR/probes",
+    "env SKIP_BINDING=web_commands_enabled $TMPDIR/probes",
+    "env SKIP_BINDING=web_commands_browser $TMPDIR/probes",
+    "env SKIP_BINDING=web_commands_transactional $TMPDIR/probes",
+    "env SKIP_BINDING=web_commands_turn $TMPDIR/probes",
+    "env SKIP_BINDING=web_commands_ordered $TMPDIR/probes",
+    "env SKIP_BINDING=web_commands_helper $TMPDIR/probes",
+    "env SKIP_BINDING=web_commands_error $TMPDIR/probes",
+    "env SKIP_BINDING=web_commands_call $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_press_map $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_press_rows $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_tooltip $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_tooltip_part $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_chords $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_shortcuts $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_policy $TMPDIR/probes",
+    "env SKIP_BINDING=web_focus_error $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_effect $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_cues $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_attribute $TMPDIR/probes",
+    "env SKIP_BINDING=web_focus_emit $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_install $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_haptic $TMPDIR/probes",
+    "env SKIP_BINDING=web_events_stylesheet $TMPDIR/probes",
+    "cargo test --offline --locked -p exact-static-web --lib -- --exact event_oracle::harvest_web_events",
+    "cargo test --locked --offline --no-run -p exact-static-web --lib --message-format=json",
+    "rustc --edition=2021 -O $TMPDIR/generated.rs --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/44d21a1b722b70e5/out/libserde_json-44d21a1b722b70e5.rlib @$TMPDIR/deps.rsp -L $TMPDIR -lstatic=webevents -o $TMPDIR/generated",
+    "$TMPDIR/generated",
+    "env EVENT_SKIP=web_events_replace $TMPDIR/generated",
+    "env EVENT_SKIP=web_commands_target $TMPDIR/generated",
+    "env EVENT_SKIP=web_commands_path $TMPDIR/generated",
+    "env EVENT_SKIP=web_focus_row $TMPDIR/generated",
+    "env EVENT_SKIP=web_focus_error $TMPDIR/generated",
+    "rustc --edition=2021 -O $TMPDIR/policies.rs --extern serde=$CARGO_TARGET_DIR/debug/build/serde/ada224bb0f1c2ccb/out/libserde-ada224bb0f1c2ccb.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/44d21a1b722b70e5/out/libserde_json-44d21a1b722b70e5.rlib @$TMPDIR/deps.rsp -L $TMPDIR -lstatic=webevents -o $TMPDIR/policies",
+    "$TMPDIR/policies",
+    "env EVENT_SKIP=web_events_policy $TMPDIR/policies"
+  ],
+  "source_sha256": "952e24c631a3575ab9f36af52a1c2550411055d8a0ec9418a3e3f4438de33e58",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

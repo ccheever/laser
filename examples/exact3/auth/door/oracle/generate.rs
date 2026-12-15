@@ -21,7 +21,134 @@ mod reference {
             | (u32::from(handle.is_some_and(|s| h.iter().any(|(_, v)| v.contains(s)))) << 1)
     }
 }
+// Run stock first, then transfer its unchanged String to the adapter. Keeping
+// just one backing allocation makes the 2^32-byte regression practical.
+fn wide_header() {
+    let mut rows = include_str!("wide-header.tsv").lines().skip(1);
+    let row = rows.next().unwrap();
+    assert!(rows.next().is_none());
+    let fields = row.split('\t').collect::<Vec<_>>();
+    let [name, byte, len, seal, "true", "None", "Ok"] = fields[..] else {
+        panic!("bad wide header vector")
+    };
+    let len = len.parse::<usize>().unwrap();
+    assert_eq!(byte.len(), 1);
+    let input = vec![(name.to_owned(), byte.repeat(len))];
+    let called = std::cell::Cell::new(false);
+    let grant = |_: &str| {
+        called.set(true);
+        true
+    };
+    let read = |_: &str| {
+        called.set(true);
+        Ok(None)
+    };
+    let rust = exact_auth_door::fill(input, seal, grant, read).expect("Rust wide header");
+    assert_eq!(rust[0].1.len(), len);
+    assert!(!called.get());
+    eprintln!("Rust returned Ok with {len} bytes");
+    let k = headers::fill(rust, seal, grant, read).expect("K wide header");
+    assert!(!called.get());
+    assert_eq!(k.len(), 1);
+    assert_eq!(k[0].0, name);
+    assert_eq!(k[0].1.len(), len);
+    assert!(k[0].1.bytes().all(|b| b == byte.as_bytes()[0]));
+    println!("{len}");
+}
+
+// Full packets on either side of the first nonzero fourth length byte.
+// Portable tests also use truncated twins to avoid a huge wasm fixture.
+fn wide_packets() {
+    let mut compared = 0;
+    for len in [(1usize << 24) - 1, 1 << 24] {
+        let name = "n".repeat(len);
+        let mut packet = u32::try_from(len).unwrap().to_le_bytes().to_vec();
+        packet.extend_from_slice(name.as_bytes());
+        assert_eq!(ad_reader(&packet, name.as_bytes(), b"other").unwrap(), 2);
+        assert_eq!(
+            ad_lookup(&packet, name.as_bytes(), &mut [0; 64]).unwrap(),
+            1
+        );
+        let mut builder = PlanBuilder::new(0, 0);
+        let ty = builder.primitive(TypeKind::String);
+        let rec = builder.record("fixture", &[(name.as_str(), ty)]);
+        let plan = builder.plan();
+        let o = AuthOutcome {
+            ok: true,
+            code: "ok",
+            message: String::new(),
+            retryable: false,
+        };
+        let rust = exact_auth_door::outcome_value(plan, rec, &o);
+        assert!(rust.is_err());
+        assert!(
+            rust == account::outcome_value(plan, rec, &o),
+            "field length {len}"
+        );
+        compared += 3;
+    }
+    for offset in [(1usize << 20) - 1, 1 << 20, (1 << 20) + 1] {
+        let input = vec![("A".to_owned(), "v".repeat(offset) + "\x01Sx\x01")];
+        let read = |_: &str| Ok(Some("filled".to_owned()));
+        let rust = exact_auth_door::fill(input.clone(), "S", |n| n == "x", read);
+        let linked = headers::fill(input, "S", |n| n == "x", read);
+        assert!(rust.is_ok() && rust == linked, "delimiter offset {offset}");
+        compared += 1;
+    }
+    println!("{compared}");
+}
+
+// Build each input independently and drop the result before the next
+// implementation runs. Both outputs must equal the same complete byte run.
+fn handle_expansion(size: usize) {
+    let handle = "\x01Sx\x01";
+    let replacement = "value";
+    for linked in [false, true] {
+        let mut value = String::with_capacity(size);
+        value.push_str(handle);
+        value.extend(std::iter::repeat_n('v', size - handle.len()));
+        let input = vec![("A".to_owned(), value)];
+        let order = std::cell::Cell::new(0);
+        let grant = |name: &str| {
+            assert_eq!(name, "x");
+            assert_eq!(order.replace(1), 0);
+            true
+        };
+        let read = |name: &str| {
+            assert_eq!(name, "x");
+            assert_eq!(order.replace(2), 1);
+            Ok(Some(replacement.to_owned()))
+        };
+        let output = if linked {
+            headers::fill(input, "S", grant, read)
+        } else {
+            exact_auth_door::fill(input, "S", grant, read)
+        }
+        .unwrap();
+        assert_eq!(order.get(), 2);
+        assert_eq!(output.len(), 1);
+        let (header, text) = &output[0];
+        assert_eq!(header, "A");
+        assert_eq!(text.len(), size + 1);
+        assert!(text.starts_with(replacement));
+        assert!(text.as_bytes()[replacement.len()..]
+            .iter()
+            .all(|&b| b == b'v'));
+        eprintln!("linked={linked} expanded {size} into {} bytes", text.len());
+    }
+    println!("{}", size + 1);
+}
+
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("handle-expansion") {
+        return handle_expansion(std::env::args().nth(2).unwrap().parse().unwrap());
+    }
+    if std::env::args().nth(1).as_deref() == Some("wide-packets") {
+        return wide_packets();
+    }
+    if std::env::args().nth(1).as_deref() == Some("wide-header") {
+        return wide_header();
+    }
     let mut seed = 0xace31u32;
     let mut draw = || {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);

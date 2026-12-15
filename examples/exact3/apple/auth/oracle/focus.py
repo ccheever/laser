@@ -5,15 +5,17 @@ from replay import joined,cases
 
 def focus(group):
     text=joined()+'\n'+cases()
+    if group=='keychain':
+        text+='\n'+Path('oracle/focused.lsrk').read_text()
     # Match complete declarations. Unused tables can dwarf the small
     # lease or answer tests. Keep only the functions and data they call.
     decls={}
     for m in re.finditer(r'^(?:pub )?(?:fn|record|const) (\w+).*?(?=^(?:@|pub |fn |record |const )|\Z)',text,re.M|re.S):
         decls[m[1]]=m[0]
     keep=set()
-    patterns={'answer':'answer','security':'query','sheet':'page|workspace|private_space',
+    patterns={'answer':'answer','security':'query','sheet':'page|prefix_negative|workspace|private_space',
               'keychain':'key|record_fences|private_modes|text_failures|lock_wait|replaced',
-              'hold':'lease_failure|replaced|probe_mark|lock_wait|private_modes'}
+              'hold':'key_11[67]|lease_failure|replaced|probe_mark|lock_wait|private_modes'}
     todo=[n for n in decls if re.match('test_aa_('+patterns[group]+')',n)]
     unique=set()
     for n in todo.copy():
