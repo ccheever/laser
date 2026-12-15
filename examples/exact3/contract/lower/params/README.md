@@ -7,17 +7,17 @@ the interface before implementation. See coverage.csv for what runs.
 
 All five source rows are partial. The interface table below describes
 the intended public surface. Only the group functions in sources.txt are
-implemented. A function accepting a borrowed text, ordered table or
-column projection does no AST traversal. Coverage follows the Rust
+implemented. K operates on projected trees, handles and borrowed text.
+Rust still traverses the source AST to supply them. Coverage follows the Rust
 file containing the replaced operation. See research.md for test limits.
 
 | File | K owns | Rust still owns |
 |---|---|---|
-| params.rs | Component identity choice and name construction, collision ordinals, indexed diagnostic spelling, fold ownership, attributes and numbers, indexed and scalar resolution, first lines, unknown and duplicate messages | Design parsing and construction, metadata conversion, package and profile integration, checked folds and range probes, converting ordinals into original spans |
-| params/rewrite.rs | Expanded reads, word, quote, escape and hole scanning, substitution and unknown offsets, transitive marks from reached text and defaults, scope messages, symbol sources and grouped style owners | AST traversal, extracting classes, style and argument scope, naming callback, editing syntax and final errors |
-| motion.rs | Helper literal dispatch, row membership, folded literals, template edits, quoted holes, ordered token sites, layout messages, fold choice and result filtering | Forma calls, expression visitor, style and keyframe walks, Site allocation and publication |
+| params.rs | Probe namespace, table handles and last replacement per line, component identity choice and name construction, collision ordinals, indexed diagnostic spelling, fold ownership, attributes and numbers, indexed and scalar resolution, first lines, unknown and duplicate messages | Design parsing and construction, metadata conversion, package and profile integration, checked folds and range probes, converting ordinals into original spans |
+| params/rewrite.rs | Scoped occurrence lookup, inherited value and quote context, original class spans and raw attributes, sole owners, expanded reads, word, quote, escape and hole scanning, substitution and unknown offsets, transitive marks from reached text and defaults, scope messages, symbol sources and grouped style owners | AST projection, class spellings, argument scope, naming callback, editing syntax and final errors |
+| motion.rs | Design requests and reuse, postorder site publication IDs, helper literal dispatch, row membership, folded literals, template edits, quoted holes, ordered token sites, layout messages, fold choice and result filtering | Forma calls, expression visitor, style and keyframe walks, Site allocation and publication |
 | scale.rs | Nine base names and measurements, CSS alternatives, per-column substitution, shadow splitting and reassembly, px rendering, request classification, distinct expansion, first failure, refusal text and first tuple placement | Declaration storage, expression evaluation, shadow codecs, conversion to column pairs |
-| var_tokens.rs | Declaration zip and hiding, call names and owner scanners, whole variable, text rewrite and fallback order, template completion, warning, kind-filtered lists and refusal text | Lazy file state, token acquisition, AST and carried row handling, role and kind candidates, row removal and publication |
+| var_tokens.rs | Cache transitions, original literal membership and carried selection, declaration zip and hiding, call names and owner scanners, whole variable, text rewrite and fallback order, template completion, warning, kind-filtered lists and refusal text | FileTokens storage and lazy initialization, token acquisition, AST and span projection, role and kind candidates, row removal and publication |
 
 The synchronous projection borrows checked input and disjoint scratch.
 K validates the table, reserves offsets and selects result prefixes.
@@ -31,20 +31,25 @@ The resolver uses linear probing with distinct full, short, owner and
 token keys. The first declaration of a token wins. See NOTES.md for
 sizing, domains and entry record details.
 
-The 18 production files in sources.txt total 2,041 lines. The six
+The 24 production files in sources.txt total 2,351 lines. The six
 unchanged files in vendor.txt add 854 lines in standalone mode. The
 aggregate reads those dependencies from the lead using base.txt.
+The lead also provides the foundation, Forma records and shared
+design, occurrences, expansion and classes modules. The production
+join strips imports and includes each dependency once. A second
+build stages the sibling imports and runs 13 consumer tests.
 
 Scaffolding is excluded from implementation counts. The four Rust
-drivers have 2,457 lines and the adapter Rust files 1,098. The two
-adapter Python scripts have 242 lines, the other Python scripts 506.
-The K replay has 805 lines, five reproducers 44, the shell scripts 26
+drivers have 2,713 lines and the adapter Rust files 1,452. The two
+adapter Python scripts have 344 lines, the other Python scripts 696.
+The K replay has 1,116 lines, five reproducers 44, the shell scripts 26
 and the Wasm runner 13. There are 780 fixed vector records. The build
 writes generated checks, joined sources and ABI files to CARGO_TARGET_DIR.
 
 ## Reproduction
 
-Source the lane environment in each shell. A clean checkout can source
+Source the lane environment in each shell. Use compiler 3214567e
+or a compatible version with test report version 2. A clean checkout can source
 the shared env.sh with the pinned compiler, checker, toolchain and
 Exact3 base. RUST_TREE overrides EXACT3_BASE. Without explicit target
 and cache directories the script uses temporary storage. Cargo requires
@@ -80,21 +85,24 @@ sign of zero.
   export CL_SESSION_TMP="$LANE_ROOT/tmp"
   python3 -B oracle/adapter/supplement.py --session
   ```
-* `./check.sh generated` compares 50 result groups over one million
+* `./check.sh generated` compares 57 result groups over one million
   seeded iterations, validates Unicode whitespace and requires all
-  51 early-return faults at the generated ABI to fail. A separate
-  inventory checks all 54 forwarding sites. Each ABI entry must also
+  58 early-return faults at the generated ABI to fail. A separate
+  inventory checks all 61 forwarding sites. Each ABI entry must also
   report a successful call before the generated run can finish.
-  A separate control corrupts the returned token name after the call.
-  A comparison that ignores the changed bytes fails the check.
+  Controls corrupt a token name and each of eight shared-service
+  answers after the call. Ignoring a changed result fails the check.
   The main check includes this step. Selection cases use projections
   of the Rust rules. See research.md for the precise boundaries.
 * `python3 -B oracle/mixed.py` after a full check reuses its native
   build for a separate differential probe. It tests 20,000 sets of
   declarations with 42 queries each, including empty and repeated
   spellings. It also checks 100,000 scale strings and ten depth and length
-  cases up to 100,000 repetitions. These probes run separately from the
-  generated comparison groups.
+  cases up to 100,000 repetitions. It also compares 10,000 expression
+  edits and motion walks, 2,500 carried views and 5,000 designs before
+  layout against the original private Rust functions. Both walks use
+  the same two-name style fixture. These probes run separately from
+  the generated comparison groups.
 * `./check.sh replay` runs the committed K tests and vectors.
   `./check.sh library` builds the static library and ABI in
   CARGO_TARGET_DIR/cl_params_library. Neither mode reads Rust.
@@ -107,7 +115,9 @@ sign of zero.
   Each copy executes the K tests with laser run. The 15-second deadline
   classifies nontermination separately from a refused mutation.
   Reports under CARGO_TARGET_DIR/cl_params_mutations are separate from the
-  behavior-specific mutations in check.sh.
+  behavior-specific mutations in check.sh. The latest incremental
+  run selected only probe, cache, carried, class_sources, visits and
+  motion_job by passing those stems as arguments.
 * `python3 -B oracle/join.py` writes the production module from the
   K checkout alone. Pass --body for the lead's aggregate.
 

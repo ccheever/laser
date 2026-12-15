@@ -1,12 +1,13 @@
 # Joining the params group
 
 Use sources.txt, or append `python3 -B oracle/join.py --body` after the
-foundation and frozen records. Omit --body for a standalone module.
+foundation, frozen records, Forma records and the four shared
+modules design, occurrences, expansion and classes. Include base/table. Omit --body for a standalone module.
 Use the original numeric sources only once per aggregate.
 
 ## For the lead
 
-On 335a4d45 the params installer is callable with
+On 3214567e the params installer is callable with
 `runpy.run_path(str(adapter / "run.py"))["install"](lower, tree, overlay)`.
 It returns the required receipt map and ABI helper text. Replace the
 parent projection with this call so new sites stay synchronized.
@@ -42,6 +43,12 @@ parent projection with this call so new sites stay synchronized.
   assembled file after K supplies the order.
 
 
+At be6944e574 the whole-crate assembler raises
+`ValueError: unreviewed vendor difference` on controls/vendor/color/common.lsrk
+and vendor/color/common.lsrk. Their SHA-256 prefixes are 7b1893e2 and
+d123af91. Review these copies in the lead and controls groups.
+The params body strips its sibling imports before concatenation.
+
 R6 is resolved. The lead ledger now contains just the four foundation
 rows. The five assigned files each have one group row.
 
@@ -55,7 +62,7 @@ those slices for this call. Fewer than two markers need no scratch.
 CL_NONE means an invalid input or insufficient space. All existing
 call sites are in this group. The three tests named by the lead,
 test_cl_params_resolve_0, test_cl_params_shown_0 and test_cl_params_shown_8,
-pass in the current 146-test replay.
+pass in the current 159-test replay.
 
 cl_scale_plan issues four words per kernel fold, the original and
 rewritten half-open byte ranges. Supply one row for an ordinary
