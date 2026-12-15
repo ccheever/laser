@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -eu
+if [[ -f ${LANE_ROOT:-.}/lane-env.sh ]]; then source "$LANE_ROOT/lane-env.sh"; fi
+w=$CC_WORK
+for mode in reference adapter; do
+    if [[ $mode == reference ]]; then
+        python3 oracle/work.py reference
+        (export RUSTC_WRAPPER="$PWD/oracle/link.sh"; cd "$w/reference"; cargo test --offline --locked --no-fail-fast -p exact-core-cost --tests -- --test-threads=1) > "$w/$mode.log" 2>&1 || { tail -50 "$w/$mode.log"; exit 1; }
+    else
+        bash oracle/adapter.sh --tests > "$w/$mode.log" 2>&1 || { tail -50 "$w/$mode.log"; exit 1; }
+    fi
+    grep '^test result:' "$w/$mode.log"
+    bash oracle/observe.sh "$mode"
+    cmp oracle/vectors.txt "$w/$mode.cc_vectors"
+    cmp oracle/judge.jsonl "$w/$mode.cases"
+    cmp oracle/trace.txt "$w/$mode.cc_trace"
+done
+cmp "$w/reference.events" "$w/adapter.events"

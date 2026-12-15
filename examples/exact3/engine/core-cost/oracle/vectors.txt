@@ -1,0 +1,264 @@
+schedule 3 cold-open Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 79 bytes: Accepted","url /","texts [\"Note 1\", \"Note 2\", \"Note 3\"]"],["/","/"]]
+schedule 3 list-reply-changed Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 79 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","press save: Queued Accepted Idle","work PATCH https://notes.example/notes/1 {\"id\":\"1\",\"title\":\"Note 1\"}","url /notes/1","reply PATCH https://notes.example/notes/1 25 bytes: Accepted","work GET https://notes.example/notes ","url /notes/1","back: Queued Accepted Idle","url /","reply GET https://notes.example/notes 80 bytes: Accepted","url /","texts [\"Note 1x\", \"Note 2\", \"Note 3\"]"],["/","/","/notes/1","/notes/1","/","/"]]
+schedule 3 list-reply-equal Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 79 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","press save: Queued Accepted Idle","work PATCH https://notes.example/notes/1 {\"id\":\"1\",\"title\":\"Note 1\"}","url /notes/1","reply PATCH https://notes.example/notes/1 25 bytes: Accepted","work GET https://notes.example/notes ","url /notes/1","back: Queued Accepted Idle","url /","reply GET https://notes.example/notes 79 bytes: Accepted","url /","texts [\"Note 1\", \"Note 2\", \"Note 3\"]"],["/","/","/notes/1","/notes/1","/"]]
+schedule 3 press-to-detail Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 79 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","texts [\"Note 1\", \"Note 1\", \"Note 2\", \"Note 3\", \"Save\"]"],["/","/","/notes/1","/notes/1"]]
+schedule 3 type Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 79 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","type title: Queued Accepted Idle","url /notes/1","texts [\"Note 1\", \"Note 1x\", \"Note 2\", \"Note 3\", \"Save\"]"],["/","/","/notes/1","/notes/1","/notes/1"]]
+schedule 3 back Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 79 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","type title: Queued Accepted Idle","url /notes/1","back: Queued Accepted Idle","url /","texts [\"Note 1\", \"Note 2\", \"Note 3\"]"],["/","/","/notes/1","/notes/1","/notes/1","/"]]
+schedule 3 save-and-refresh Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 79 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","type title: Queued Accepted Idle","url /notes/1","press save: Queued Accepted Idle","work PATCH https://notes.example/notes/1 {\"id\":\"1\",\"title\":\"Note 1x\"}","url /notes/1","reply PATCH https://notes.example/notes/1 26 bytes: Accepted","work GET https://notes.example/notes ","url /notes/1","reply GET https://notes.example/notes 80 bytes: Accepted","url /notes/1","texts [\"Note 1x\", \"Note 1x\", \"Note 2\", \"Note 3\", \"Save\"]"],["/","/","/notes/1","/notes/1","/notes/1","/notes/1"]]
+schedule 3 not-found-and-home Equal [["open /nowhere: Ok(\"/nowhere\")","work GET https://notes.example/notes ","url /nowhere","reply GET https://notes.example/notes 79 bytes: Accepted","url /nowhere","press not-found-home: Queued Accepted Idle","url /","texts [\"Note 1\", \"Note 2\", \"Note 3\"]"],["/nowhere","/nowhere","/"]]
+schedule 3 deep-link-ordered Equal [["open /notes/1: Ok(\"/notes/1\")","work GET https://notes.example/notes ","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes 79 bytes: Accepted","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","back: Queued Accepted Idle","url /","texts [\"Note 1\", \"Note 2\", \"Note 3\"]"],["/notes/1","/notes/1","/notes/1","/"]]
+schedule 3 deep-link-reversed Equal [["open /notes/1: Ok(\"/notes/1\")","work GET https://notes.example/notes ","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","reply GET https://notes.example/notes 79 bytes: Accepted","url /notes/1","back: Queued Accepted Idle","url /","texts [\"Note 1\", \"Note 2\", \"Note 3\"]"],["/notes/1","/notes/1","/notes/1","/"]]
+schedule 3 detail-after-back Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 79 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","back: Queued Accepted Idle","cancelled 1","url /","reply GET https://notes.example/notes/1 25 bytes: Cancelled","url /","press row-2: Queued Accepted Idle","work GET https://notes.example/notes/2 ","url /notes/2","reply GET https://notes.example/notes/2 25 bytes: Accepted","url /notes/2","texts [\"Note 1\", \"Note 2\", \"Note 2\", \"Note 3\", \"Save\"]"],["/","/","/notes/1","/","/notes/2","/notes/2"]]
+schedule 3 detail-status Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 79 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 Status(503): Accepted","url /notes/1","texts [\"Couldn’t load this note. Retry\", \"Note 1\", \"Note 2\", \"Note 3\", \"Save\"]"],["/","/","/notes/1","/notes/1"]]
+schedule 3 detail-failed Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 79 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 Failed(Network): Accepted","url /notes/1","type title: Queued Accepted Idle","url /notes/1","texts [\"Couldn’t load this note. Retry\", \"Note 1\", \"Note 2\", \"Note 3\", \"Save\", \"Typed\"]"],["/","/","/notes/1","/notes/1","/notes/1"]]
+schedule 3 save-failed Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 79 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","type title: Queued Accepted Idle","url /notes/1","press save: Queued Accepted Idle","work PATCH https://notes.example/notes/1 {\"id\":\"1\",\"title\":\"Note 1x\"}","url /notes/1","reply PATCH https://notes.example/notes/1 Status(500): Accepted","work GET https://notes.example/notes ","url /notes/1","back: Queued Accepted Idle","url /","texts [\"Note 1\", \"Note 2\", \"Note 3\"]"],["/","/","/notes/1","/notes/1","/notes/1","/notes/1","/"]]
+schedule 3 list-duplicate Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 79 bytes: Accepted","url /","reply GET https://notes.example/notes 80 bytes: Consumed","url /","texts [\"Note 1\", \"Note 2\", \"Note 3\"]"],["/","/"]]
+schedule 3 list-mistyped Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 20 bytes: Accepted","url /","texts [\"Couldn’t load the notes list. Retry\"]"],["/","/"]]
+schedule 24 cold-open Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 655 bytes: Accepted","url /","texts [\"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 3\", \"Note 4\", \"Note 5\", \"Note 6\", \"Note 7\", \"Note 8\", \"Note 9\"]"],["/","/"]]
+schedule 24 list-reply-changed Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 655 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","press save: Queued Accepted Idle","work PATCH https://notes.example/notes/1 {\"id\":\"1\",\"title\":\"Note 1\"}","url /notes/1","reply PATCH https://notes.example/notes/1 25 bytes: Accepted","work GET https://notes.example/notes ","url /notes/1","back: Queued Accepted Idle","url /","reply GET https://notes.example/notes 656 bytes: Accepted","url /","texts [\"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 1x\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 3\", \"Note 4\", \"Note 5\", \"Note 6\", \"Note 7\", \"Note 8\", \"Note 9\"]"],["/","/","/notes/1","/notes/1","/","/"]]
+schedule 24 list-reply-equal Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 655 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","press save: Queued Accepted Idle","work PATCH https://notes.example/notes/1 {\"id\":\"1\",\"title\":\"Note 1\"}","url /notes/1","reply PATCH https://notes.example/notes/1 25 bytes: Accepted","work GET https://notes.example/notes ","url /notes/1","back: Queued Accepted Idle","url /","reply GET https://notes.example/notes 655 bytes: Accepted","url /","texts [\"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 3\", \"Note 4\", \"Note 5\", \"Note 6\", \"Note 7\", \"Note 8\", \"Note 9\"]"],["/","/","/notes/1","/notes/1","/"]]
+schedule 24 press-to-detail Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 655 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","texts [\"Note 1\", \"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 3\", \"Note 4\", \"Note 5\", \"Note 6\", \"Note 7\", \"Note 8\", \"Note 9\", \"Save\"]"],["/","/","/notes/1","/notes/1"]]
+schedule 24 type Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 655 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","type title: Queued Accepted Idle","url /notes/1","texts [\"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 1x\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 3\", \"Note 4\", \"Note 5\", \"Note 6\", \"Note 7\", \"Note 8\", \"Note 9\", \"Save\"]"],["/","/","/notes/1","/notes/1","/notes/1"]]
+schedule 24 back Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 655 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","type title: Queued Accepted Idle","url /notes/1","back: Queued Accepted Idle","url /","texts [\"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 3\", \"Note 4\", \"Note 5\", \"Note 6\", \"Note 7\", \"Note 8\", \"Note 9\"]"],["/","/","/notes/1","/notes/1","/notes/1","/"]]
+schedule 24 save-and-refresh Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 655 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","type title: Queued Accepted Idle","url /notes/1","press save: Queued Accepted Idle","work PATCH https://notes.example/notes/1 {\"id\":\"1\",\"title\":\"Note 1x\"}","url /notes/1","reply PATCH https://notes.example/notes/1 26 bytes: Accepted","work GET https://notes.example/notes ","url /notes/1","reply GET https://notes.example/notes 656 bytes: Accepted","url /notes/1","texts [\"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 1x\", \"Note 1x\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 3\", \"Note 4\", \"Note 5\", \"Note 6\", \"Note 7\", \"Note 8\", \"Note 9\", \"Save\"]"],["/","/","/notes/1","/notes/1","/notes/1","/notes/1"]]
+schedule 24 not-found-and-home Equal [["open /nowhere: Ok(\"/nowhere\")","work GET https://notes.example/notes ","url /nowhere","reply GET https://notes.example/notes 655 bytes: Accepted","url /nowhere","press not-found-home: Queued Accepted Idle","url /","texts [\"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 3\", \"Note 4\", \"Note 5\", \"Note 6\", \"Note 7\", \"Note 8\", \"Note 9\"]"],["/nowhere","/nowhere","/"]]
+schedule 24 deep-link-ordered Equal [["open /notes/1: Ok(\"/notes/1\")","work GET https://notes.example/notes ","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes 655 bytes: Accepted","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","back: Queued Accepted Idle","url /","texts [\"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 3\", \"Note 4\", \"Note 5\", \"Note 6\", \"Note 7\", \"Note 8\", \"Note 9\"]"],["/notes/1","/notes/1","/notes/1","/"]]
+schedule 24 deep-link-reversed Equal [["open /notes/1: Ok(\"/notes/1\")","work GET https://notes.example/notes ","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","reply GET https://notes.example/notes 655 bytes: Accepted","url /notes/1","back: Queued Accepted Idle","url /","texts [\"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 3\", \"Note 4\", \"Note 5\", \"Note 6\", \"Note 7\", \"Note 8\", \"Note 9\"]"],["/notes/1","/notes/1","/notes/1","/"]]
+schedule 24 detail-after-back Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 655 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","back: Queued Accepted Idle","cancelled 1","url /","reply GET https://notes.example/notes/1 25 bytes: Cancelled","url /","press row-2: Queued Accepted Idle","work GET https://notes.example/notes/2 ","url /notes/2","reply GET https://notes.example/notes/2 25 bytes: Accepted","url /notes/2","texts [\"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 2\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 3\", \"Note 4\", \"Note 5\", \"Note 6\", \"Note 7\", \"Note 8\", \"Note 9\", \"Save\"]"],["/","/","/notes/1","/","/notes/2","/notes/2"]]
+schedule 24 detail-status Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 655 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 Status(503): Accepted","url /notes/1","texts [\"Couldn’t load this note. Retry\", \"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 3\", \"Note 4\", \"Note 5\", \"Note 6\", \"Note 7\", \"Note 8\", \"Note 9\", \"Save\"]"],["/","/","/notes/1","/notes/1"]]
+schedule 24 detail-failed Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 655 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 Failed(Network): Accepted","url /notes/1","type title: Queued Accepted Idle","url /notes/1","texts [\"Couldn’t load this note. Retry\", \"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 3\", \"Note 4\", \"Note 5\", \"Note 6\", \"Note 7\", \"Note 8\", \"Note 9\", \"Save\", \"Typed\"]"],["/","/","/notes/1","/notes/1","/notes/1"]]
+schedule 24 save-failed Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 655 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","type title: Queued Accepted Idle","url /notes/1","press save: Queued Accepted Idle","work PATCH https://notes.example/notes/1 {\"id\":\"1\",\"title\":\"Note 1x\"}","url /notes/1","reply PATCH https://notes.example/notes/1 Status(500): Accepted","work GET https://notes.example/notes ","url /notes/1","back: Queued Accepted Idle","url /","texts [\"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 3\", \"Note 4\", \"Note 5\", \"Note 6\", \"Note 7\", \"Note 8\", \"Note 9\"]"],["/","/","/notes/1","/notes/1","/notes/1","/notes/1","/"]]
+schedule 24 list-duplicate Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 655 bytes: Accepted","url /","reply GET https://notes.example/notes 656 bytes: Consumed","url /","texts [\"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 3\", \"Note 4\", \"Note 5\", \"Note 6\", \"Note 7\", \"Note 8\", \"Note 9\"]"],["/","/"]]
+schedule 24 list-mistyped Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 20 bytes: Accepted","url /","texts [\"Couldn’t load the notes list. Retry\"]"],["/","/"]]
+schedule 60 cold-open Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 1663 bytes: Accepted","url /","texts [\"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 25\", \"Note 26\", \"Note 27\", \"Note 28\", \"Note 29\", \"Note 3\", \"Note 30\", \"Note 31\", \"Note 32\", \"Note 33\", \"Note 34\", \"Note 35\", \"Note 36\", \"Note 37\", \"Note 38\", \"Note 39\", \"Note 4\", \"Note 40\", \"Note 41\", \"Note 42\", \"Note 43\", \"Note 44\", \"Note 45\", \"Note 46\", \"Note 47\", \"Note 48\", \"Note 49\", \"Note 5\", \"Note 50\", \"Note 51\", \"Note 52\", \"Note 53\", \"Note 54\", \"Note 55\", \"Note 56\", \"Note 57\", \"Note 58\", \"Note 59\", \"Note 6\", \"Note 60\", \"Note 7\", \"Note 8\", \"Note 9\"]"],["/","/"]]
+schedule 60 list-reply-changed Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 1663 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","press save: Queued Accepted Idle","work PATCH https://notes.example/notes/1 {\"id\":\"1\",\"title\":\"Note 1\"}","url /notes/1","reply PATCH https://notes.example/notes/1 25 bytes: Accepted","work GET https://notes.example/notes ","url /notes/1","back: Queued Accepted Idle","url /","reply GET https://notes.example/notes 1664 bytes: Accepted","url /","texts [\"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 1x\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 25\", \"Note 26\", \"Note 27\", \"Note 28\", \"Note 29\", \"Note 3\", \"Note 30\", \"Note 31\", \"Note 32\", \"Note 33\", \"Note 34\", \"Note 35\", \"Note 36\", \"Note 37\", \"Note 38\", \"Note 39\", \"Note 4\", \"Note 40\", \"Note 41\", \"Note 42\", \"Note 43\", \"Note 44\", \"Note 45\", \"Note 46\", \"Note 47\", \"Note 48\", \"Note 49\", \"Note 5\", \"Note 50\", \"Note 51\", \"Note 52\", \"Note 53\", \"Note 54\", \"Note 55\", \"Note 56\", \"Note 57\", \"Note 58\", \"Note 59\", \"Note 6\", \"Note 60\", \"Note 7\", \"Note 8\", \"Note 9\"]"],["/","/","/notes/1","/notes/1","/","/"]]
+schedule 60 list-reply-equal Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 1663 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","press save: Queued Accepted Idle","work PATCH https://notes.example/notes/1 {\"id\":\"1\",\"title\":\"Note 1\"}","url /notes/1","reply PATCH https://notes.example/notes/1 25 bytes: Accepted","work GET https://notes.example/notes ","url /notes/1","back: Queued Accepted Idle","url /","reply GET https://notes.example/notes 1663 bytes: Accepted","url /","texts [\"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 25\", \"Note 26\", \"Note 27\", \"Note 28\", \"Note 29\", \"Note 3\", \"Note 30\", \"Note 31\", \"Note 32\", \"Note 33\", \"Note 34\", \"Note 35\", \"Note 36\", \"Note 37\", \"Note 38\", \"Note 39\", \"Note 4\", \"Note 40\", \"Note 41\", \"Note 42\", \"Note 43\", \"Note 44\", \"Note 45\", \"Note 46\", \"Note 47\", \"Note 48\", \"Note 49\", \"Note 5\", \"Note 50\", \"Note 51\", \"Note 52\", \"Note 53\", \"Note 54\", \"Note 55\", \"Note 56\", \"Note 57\", \"Note 58\", \"Note 59\", \"Note 6\", \"Note 60\", \"Note 7\", \"Note 8\", \"Note 9\"]"],["/","/","/notes/1","/notes/1","/"]]
+schedule 60 press-to-detail Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 1663 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","texts [\"Note 1\", \"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 25\", \"Note 26\", \"Note 27\", \"Note 28\", \"Note 29\", \"Note 3\", \"Note 30\", \"Note 31\", \"Note 32\", \"Note 33\", \"Note 34\", \"Note 35\", \"Note 36\", \"Note 37\", \"Note 38\", \"Note 39\", \"Note 4\", \"Note 40\", \"Note 41\", \"Note 42\", \"Note 43\", \"Note 44\", \"Note 45\", \"Note 46\", \"Note 47\", \"Note 48\", \"Note 49\", \"Note 5\", \"Note 50\", \"Note 51\", \"Note 52\", \"Note 53\", \"Note 54\", \"Note 55\", \"Note 56\", \"Note 57\", \"Note 58\", \"Note 59\", \"Note 6\", \"Note 60\", \"Note 7\", \"Note 8\", \"Note 9\", \"Save\"]"],["/","/","/notes/1","/notes/1"]]
+schedule 60 type Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 1663 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","type title: Queued Accepted Idle","url /notes/1","texts [\"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 1x\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 25\", \"Note 26\", \"Note 27\", \"Note 28\", \"Note 29\", \"Note 3\", \"Note 30\", \"Note 31\", \"Note 32\", \"Note 33\", \"Note 34\", \"Note 35\", \"Note 36\", \"Note 37\", \"Note 38\", \"Note 39\", \"Note 4\", \"Note 40\", \"Note 41\", \"Note 42\", \"Note 43\", \"Note 44\", \"Note 45\", \"Note 46\", \"Note 47\", \"Note 48\", \"Note 49\", \"Note 5\", \"Note 50\", \"Note 51\", \"Note 52\", \"Note 53\", \"Note 54\", \"Note 55\", \"Note 56\", \"Note 57\", \"Note 58\", \"Note 59\", \"Note 6\", \"Note 60\", \"Note 7\", \"Note 8\", \"Note 9\", \"Save\"]"],["/","/","/notes/1","/notes/1","/notes/1"]]
+schedule 60 back Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 1663 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","type title: Queued Accepted Idle","url /notes/1","back: Queued Accepted Idle","url /","texts [\"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 25\", \"Note 26\", \"Note 27\", \"Note 28\", \"Note 29\", \"Note 3\", \"Note 30\", \"Note 31\", \"Note 32\", \"Note 33\", \"Note 34\", \"Note 35\", \"Note 36\", \"Note 37\", \"Note 38\", \"Note 39\", \"Note 4\", \"Note 40\", \"Note 41\", \"Note 42\", \"Note 43\", \"Note 44\", \"Note 45\", \"Note 46\", \"Note 47\", \"Note 48\", \"Note 49\", \"Note 5\", \"Note 50\", \"Note 51\", \"Note 52\", \"Note 53\", \"Note 54\", \"Note 55\", \"Note 56\", \"Note 57\", \"Note 58\", \"Note 59\", \"Note 6\", \"Note 60\", \"Note 7\", \"Note 8\", \"Note 9\"]"],["/","/","/notes/1","/notes/1","/notes/1","/"]]
+schedule 60 save-and-refresh Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 1663 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","type title: Queued Accepted Idle","url /notes/1","press save: Queued Accepted Idle","work PATCH https://notes.example/notes/1 {\"id\":\"1\",\"title\":\"Note 1x\"}","url /notes/1","reply PATCH https://notes.example/notes/1 26 bytes: Accepted","work GET https://notes.example/notes ","url /notes/1","reply GET https://notes.example/notes 1664 bytes: Accepted","url /notes/1","texts [\"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 1x\", \"Note 1x\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 25\", \"Note 26\", \"Note 27\", \"Note 28\", \"Note 29\", \"Note 3\", \"Note 30\", \"Note 31\", \"Note 32\", \"Note 33\", \"Note 34\", \"Note 35\", \"Note 36\", \"Note 37\", \"Note 38\", \"Note 39\", \"Note 4\", \"Note 40\", \"Note 41\", \"Note 42\", \"Note 43\", \"Note 44\", \"Note 45\", \"Note 46\", \"Note 47\", \"Note 48\", \"Note 49\", \"Note 5\", \"Note 50\", \"Note 51\", \"Note 52\", \"Note 53\", \"Note 54\", \"Note 55\", \"Note 56\", \"Note 57\", \"Note 58\", \"Note 59\", \"Note 6\", \"Note 60\", \"Note 7\", \"Note 8\", \"Note 9\", \"Save\"]"],["/","/","/notes/1","/notes/1","/notes/1","/notes/1"]]
+schedule 60 not-found-and-home Equal [["open /nowhere: Ok(\"/nowhere\")","work GET https://notes.example/notes ","url /nowhere","reply GET https://notes.example/notes 1663 bytes: Accepted","url /nowhere","press not-found-home: Queued Accepted Idle","url /","texts [\"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 25\", \"Note 26\", \"Note 27\", \"Note 28\", \"Note 29\", \"Note 3\", \"Note 30\", \"Note 31\", \"Note 32\", \"Note 33\", \"Note 34\", \"Note 35\", \"Note 36\", \"Note 37\", \"Note 38\", \"Note 39\", \"Note 4\", \"Note 40\", \"Note 41\", \"Note 42\", \"Note 43\", \"Note 44\", \"Note 45\", \"Note 46\", \"Note 47\", \"Note 48\", \"Note 49\", \"Note 5\", \"Note 50\", \"Note 51\", \"Note 52\", \"Note 53\", \"Note 54\", \"Note 55\", \"Note 56\", \"Note 57\", \"Note 58\", \"Note 59\", \"Note 6\", \"Note 60\", \"Note 7\", \"Note 8\", \"Note 9\"]"],["/nowhere","/nowhere","/"]]
+schedule 60 deep-link-ordered Equal [["open /notes/1: Ok(\"/notes/1\")","work GET https://notes.example/notes ","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes 1663 bytes: Accepted","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","back: Queued Accepted Idle","url /","texts [\"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 25\", \"Note 26\", \"Note 27\", \"Note 28\", \"Note 29\", \"Note 3\", \"Note 30\", \"Note 31\", \"Note 32\", \"Note 33\", \"Note 34\", \"Note 35\", \"Note 36\", \"Note 37\", \"Note 38\", \"Note 39\", \"Note 4\", \"Note 40\", \"Note 41\", \"Note 42\", \"Note 43\", \"Note 44\", \"Note 45\", \"Note 46\", \"Note 47\", \"Note 48\", \"Note 49\", \"Note 5\", \"Note 50\", \"Note 51\", \"Note 52\", \"Note 53\", \"Note 54\", \"Note 55\", \"Note 56\", \"Note 57\", \"Note 58\", \"Note 59\", \"Note 6\", \"Note 60\", \"Note 7\", \"Note 8\", \"Note 9\"]"],["/notes/1","/notes/1","/notes/1","/"]]
+schedule 60 deep-link-reversed Equal [["open /notes/1: Ok(\"/notes/1\")","work GET https://notes.example/notes ","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","reply GET https://notes.example/notes 1663 bytes: Accepted","url /notes/1","back: Queued Accepted Idle","url /","texts [\"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 25\", \"Note 26\", \"Note 27\", \"Note 28\", \"Note 29\", \"Note 3\", \"Note 30\", \"Note 31\", \"Note 32\", \"Note 33\", \"Note 34\", \"Note 35\", \"Note 36\", \"Note 37\", \"Note 38\", \"Note 39\", \"Note 4\", \"Note 40\", \"Note 41\", \"Note 42\", \"Note 43\", \"Note 44\", \"Note 45\", \"Note 46\", \"Note 47\", \"Note 48\", \"Note 49\", \"Note 5\", \"Note 50\", \"Note 51\", \"Note 52\", \"Note 53\", \"Note 54\", \"Note 55\", \"Note 56\", \"Note 57\", \"Note 58\", \"Note 59\", \"Note 6\", \"Note 60\", \"Note 7\", \"Note 8\", \"Note 9\"]"],["/notes/1","/notes/1","/notes/1","/"]]
+schedule 60 detail-after-back Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 1663 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","back: Queued Accepted Idle","cancelled 1","url /","reply GET https://notes.example/notes/1 25 bytes: Cancelled","url /","press row-2: Queued Accepted Idle","work GET https://notes.example/notes/2 ","url /notes/2","reply GET https://notes.example/notes/2 25 bytes: Accepted","url /notes/2","texts [\"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 2\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 25\", \"Note 26\", \"Note 27\", \"Note 28\", \"Note 29\", \"Note 3\", \"Note 30\", \"Note 31\", \"Note 32\", \"Note 33\", \"Note 34\", \"Note 35\", \"Note 36\", \"Note 37\", \"Note 38\", \"Note 39\", \"Note 4\", \"Note 40\", \"Note 41\", \"Note 42\", \"Note 43\", \"Note 44\", \"Note 45\", \"Note 46\", \"Note 47\", \"Note 48\", \"Note 49\", \"Note 5\", \"Note 50\", \"Note 51\", \"Note 52\", \"Note 53\", \"Note 54\", \"Note 55\", \"Note 56\", \"Note 57\", \"Note 58\", \"Note 59\", \"Note 6\", \"Note 60\", \"Note 7\", \"Note 8\", \"Note 9\", \"Save\"]"],["/","/","/notes/1","/","/notes/2","/notes/2"]]
+schedule 60 detail-status Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 1663 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 Status(503): Accepted","url /notes/1","texts [\"Couldn’t load this note. Retry\", \"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 25\", \"Note 26\", \"Note 27\", \"Note 28\", \"Note 29\", \"Note 3\", \"Note 30\", \"Note 31\", \"Note 32\", \"Note 33\", \"Note 34\", \"Note 35\", \"Note 36\", \"Note 37\", \"Note 38\", \"Note 39\", \"Note 4\", \"Note 40\", \"Note 41\", \"Note 42\", \"Note 43\", \"Note 44\", \"Note 45\", \"Note 46\", \"Note 47\", \"Note 48\", \"Note 49\", \"Note 5\", \"Note 50\", \"Note 51\", \"Note 52\", \"Note 53\", \"Note 54\", \"Note 55\", \"Note 56\", \"Note 57\", \"Note 58\", \"Note 59\", \"Note 6\", \"Note 60\", \"Note 7\", \"Note 8\", \"Note 9\", \"Save\"]"],["/","/","/notes/1","/notes/1"]]
+schedule 60 detail-failed Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 1663 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 Failed(Network): Accepted","url /notes/1","type title: Queued Accepted Idle","url /notes/1","texts [\"Couldn’t load this note. Retry\", \"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 25\", \"Note 26\", \"Note 27\", \"Note 28\", \"Note 29\", \"Note 3\", \"Note 30\", \"Note 31\", \"Note 32\", \"Note 33\", \"Note 34\", \"Note 35\", \"Note 36\", \"Note 37\", \"Note 38\", \"Note 39\", \"Note 4\", \"Note 40\", \"Note 41\", \"Note 42\", \"Note 43\", \"Note 44\", \"Note 45\", \"Note 46\", \"Note 47\", \"Note 48\", \"Note 49\", \"Note 5\", \"Note 50\", \"Note 51\", \"Note 52\", \"Note 53\", \"Note 54\", \"Note 55\", \"Note 56\", \"Note 57\", \"Note 58\", \"Note 59\", \"Note 6\", \"Note 60\", \"Note 7\", \"Note 8\", \"Note 9\", \"Save\", \"Typed\"]"],["/","/","/notes/1","/notes/1","/notes/1"]]
+schedule 60 save-failed Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 1663 bytes: Accepted","url /","press row-1: Queued Accepted Idle","work GET https://notes.example/notes/1 ","url /notes/1","reply GET https://notes.example/notes/1 25 bytes: Accepted","url /notes/1","type title: Queued Accepted Idle","url /notes/1","press save: Queued Accepted Idle","work PATCH https://notes.example/notes/1 {\"id\":\"1\",\"title\":\"Note 1x\"}","url /notes/1","reply PATCH https://notes.example/notes/1 Status(500): Accepted","work GET https://notes.example/notes ","url /notes/1","back: Queued Accepted Idle","url /","texts [\"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 25\", \"Note 26\", \"Note 27\", \"Note 28\", \"Note 29\", \"Note 3\", \"Note 30\", \"Note 31\", \"Note 32\", \"Note 33\", \"Note 34\", \"Note 35\", \"Note 36\", \"Note 37\", \"Note 38\", \"Note 39\", \"Note 4\", \"Note 40\", \"Note 41\", \"Note 42\", \"Note 43\", \"Note 44\", \"Note 45\", \"Note 46\", \"Note 47\", \"Note 48\", \"Note 49\", \"Note 5\", \"Note 50\", \"Note 51\", \"Note 52\", \"Note 53\", \"Note 54\", \"Note 55\", \"Note 56\", \"Note 57\", \"Note 58\", \"Note 59\", \"Note 6\", \"Note 60\", \"Note 7\", \"Note 8\", \"Note 9\"]"],["/","/","/notes/1","/notes/1","/notes/1","/notes/1","/"]]
+schedule 60 list-duplicate Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 1663 bytes: Accepted","url /","reply GET https://notes.example/notes 1664 bytes: Consumed","url /","texts [\"Note 1\", \"Note 10\", \"Note 11\", \"Note 12\", \"Note 13\", \"Note 14\", \"Note 15\", \"Note 16\", \"Note 17\", \"Note 18\", \"Note 19\", \"Note 2\", \"Note 20\", \"Note 21\", \"Note 22\", \"Note 23\", \"Note 24\", \"Note 25\", \"Note 26\", \"Note 27\", \"Note 28\", \"Note 29\", \"Note 3\", \"Note 30\", \"Note 31\", \"Note 32\", \"Note 33\", \"Note 34\", \"Note 35\", \"Note 36\", \"Note 37\", \"Note 38\", \"Note 39\", \"Note 4\", \"Note 40\", \"Note 41\", \"Note 42\", \"Note 43\", \"Note 44\", \"Note 45\", \"Note 46\", \"Note 47\", \"Note 48\", \"Note 49\", \"Note 5\", \"Note 50\", \"Note 51\", \"Note 52\", \"Note 53\", \"Note 54\", \"Note 55\", \"Note 56\", \"Note 57\", \"Note 58\", \"Note 59\", \"Note 6\", \"Note 60\", \"Note 7\", \"Note 8\", \"Note 9\"]"],["/","/"]]
+schedule 60 list-mistyped Equal [["open /: Ok(\"/\")","work GET https://notes.example/notes ","url /","reply GET https://notes.example/notes 20 bytes: Accepted","url /","texts [\"Couldn’t load the notes list. Retry\"]"],["/","/"]]
+row 1 0 0 0 0 2 boot 27 3932033723
+row 1 1 0 1 0 0 press-head 27 3932033723
+row 1 2 0 1 0 0 press-head 27 3932033723
+row 1 3 0 1 0 0 press-head 27 3932033723
+row 1 4 0 2 0 1 reply-equal 27 1512299453
+row 1 5 0 3 0 1 reply-one-head 28 1636436785
+row 1 6 0 3 0 1 reply-one-head 28 1636436785
+row 1 7 0 3 0 1 reply-one-head 28 1636436785
+row 1 8 0 4 0 2 reply-all 28 1636436785
+row 1 9 0 5 0 2 insert-head 53 1852830056
+row 1 10 0 5 0 2 insert-head 53 1852830056
+row 1 11 0 5 1 2 insert-tail 53 2616066792
+row 1 12 0 6 0 2 remove-head 2 2914
+row 1 13 0 6 0 2 remove-head 2 2914
+row 1 14 0 6 0 2 remove-head 2 2914
+row 1 15 0 7 0 2 move-head-to-tail 27 3932033723
+row 1 16 1 8 0 0 scroll-one-row 27 3932033723
+row 1 17 4 9 0 0 parent-property 27 3932033723
+row 1 18 2 3 0 1 list-reply-one-head 28 1636436785
+row 1 19 2 3 0 1 list-reply-one-head 28 1636436785
+row 1 20 2 3 0 1 list-reply-one-head 28 1636436785
+row 1 21 3 3 0 1 window-reply-one-head 28 1636436785
+row 1 22 3 3 0 1 window-reply-one-head 28 1636436785
+row 1 23 3 3 0 1 window-reply-one-head 28 1636436785
+row 2 0 0 0 0 2 boot 53 2616066792
+row 2 1 0 1 0 0 press-head 53 2616066792
+row 2 2 0 1 1 0 press-tail 53 2616066792
+row 2 3 0 1 1 0 press-tail 53 2616066792
+row 2 4 0 2 0 1 reply-equal 53 1699013168
+row 2 5 0 3 0 1 reply-one-head 54 384938974
+row 2 6 0 3 1 1 reply-one-tail 54 3791134884
+row 2 7 0 3 1 1 reply-one-tail 54 3791134884
+row 2 8 0 4 0 2 reply-all 55 3345649262
+row 2 9 0 5 0 2 insert-head 79 3364862739
+row 2 10 0 5 1 2 insert-tail 79 903224851
+row 2 11 0 5 2 2 insert-tail 79 1666461587
+row 2 12 0 6 0 2 remove-head 27 3523239289
+row 2 13 0 6 1 2 remove-tail 27 3932033723
+row 2 14 0 6 1 2 remove-tail 27 3932033723
+row 2 15 0 7 0 2 move-head-to-tail 53 1852830056
+row 2 16 1 8 0 0 scroll-one-row 53 2616066792
+row 2 17 4 9 0 0 parent-property 53 2616066792
+row 2 18 2 3 0 1 list-reply-one-head 54 384938974
+row 2 19 2 3 1 1 list-reply-one-tail 54 3791134884
+row 2 20 2 3 1 1 list-reply-one-tail 54 3791134884
+row 2 21 3 3 0 1 window-reply-one-head 54 384938974
+row 2 22 3 3 1 1 window-reply-one-tail 54 3791134884
+row 2 23 3 3 1 1 window-reply-one-tail 54 3791134884
+row 3 0 0 0 0 2 boot 79 1666461587
+row 3 1 0 1 0 0 press-head 79 1666461587
+row 3 2 0 1 1 0 press-middle 79 1666461587
+row 3 3 0 1 2 0 press-tail 79 1666461587
+row 3 4 0 2 0 1 reply-equal 79 333030757
+row 3 5 0 3 0 1 reply-one-head 80 537000201
+row 3 6 0 3 1 1 reply-one-middle 80 390879823
+row 3 7 0 3 2 1 reply-one-tail 80 123177305
+row 3 8 0 4 0 2 reply-all 82 449182227
+row 3 9 0 5 0 2 insert-head 105 4080954940
+row 3 10 0 5 1 2 insert-middle 105 2619302588
+row 3 11 0 5 3 2 insert-tail 105 920901436
+row 3 12 0 6 0 2 remove-head 53 1035241188
+row 3 13 0 6 1 2 remove-middle 53 2207272358
+row 3 14 0 6 2 2 remove-tail 53 2616066792
+row 3 15 0 7 0 2 move-head-to-tail 79 3518290707
+row 3 16 1 8 0 0 scroll-one-row 79 1666461587
+row 3 17 4 9 0 0 parent-property 79 1666461587
+row 3 18 2 3 0 1 list-reply-one-head 80 537000201
+row 3 19 2 3 1 1 list-reply-one-middle 80 390879823
+row 3 20 2 3 2 1 list-reply-one-tail 80 123177305
+row 3 21 3 3 0 1 window-reply-one-head 80 537000201
+row 3 22 3 3 1 1 window-reply-one-middle 80 390879823
+row 3 23 3 3 2 1 window-reply-one-tail 80 123177305
+row 10 0 0 0 0 2 boot 263 1343527952
+row 10 1 0 1 0 0 press-head 263 1343527952
+row 10 2 0 1 5 0 press-middle 263 1343527952
+row 10 3 0 1 9 0 press-tail 263 1343527952
+row 10 4 0 2 0 1 reply-equal 263 832455858
+row 10 5 0 3 0 1 reply-one-head 264 1260530566
+row 10 6 0 3 5 1 reply-one-middle 264 1645835660
+row 10 7 0 3 9 1 reply-one-tail 264 2997136508
+row 10 8 0 4 0 2 reply-all 273 3987037806
+row 10 9 0 5 0 2 insert-head 291 407658709
+row 10 10 0 5 5 2 insert-middle 291 4255040917
+row 10 11 0 5 10 2 insert-tail 291 1145211541
+row 10 12 0 6 0 2 remove-head 237 969194593
+row 10 13 0 6 5 2 remove-middle 237 2846402859
+row 10 14 0 6 9 2 remove-tail 235 3758300651
+row 10 15 0 7 0 2 move-head-to-tail 263 2664562256
+row 10 16 1 8 0 0 scroll-one-row 263 1343527952
+row 10 17 4 9 0 0 parent-property 263 1343527952
+row 10 18 2 3 0 1 list-reply-one-head 264 1260530566
+row 10 19 2 3 5 1 list-reply-one-middle 264 1645835660
+row 10 20 2 3 9 1 list-reply-one-tail 264 2997136508
+row 10 21 3 3 0 1 window-reply-one-head 264 1260530566
+row 10 22 3 3 5 1 window-reply-one-middle 264 1645835660
+row 10 23 3 3 9 1 window-reply-one-tail 264 2997136508
+row 24 0 0 0 0 2 boot 655 2325198422
+row 24 1 0 1 0 0 press-head 655 2325198422
+row 24 2 0 1 12 0 press-middle 655 2325198422
+row 24 3 0 1 23 0 press-tail 655 2325198422
+row 24 4 0 2 0 1 reply-equal 655 922404216
+row 24 5 0 3 0 1 reply-one-head 656 2357809100
+row 24 6 0 3 12 1 reply-one-middle 656 3055609924
+row 24 7 0 3 23 1 reply-one-tail 656 3364150006
+row 24 8 0 4 0 2 reply-all 679 1665722638
+row 24 9 0 5 0 2 insert-head 683 224597947
+row 24 10 0 5 12 2 insert-middle 683 321849723
+row 24 11 0 5 24 2 insert-tail 683 2387384699
+row 24 12 0 6 0 2 remove-head 629 1681704359
+row 24 13 0 6 12 2 remove-middle 627 616701841
+row 24 14 0 6 23 2 remove-tail 627 1812992913
+row 24 15 0 7 0 2 move-head-to-tail 655 2836093974
+row 24 16 1 8 0 0 scroll-one-row 655 2325198422
+row 24 17 4 9 0 0 parent-property 655 2325198422
+row 24 18 2 3 0 1 list-reply-one-head 656 2357809100
+row 24 19 2 3 12 1 list-reply-one-middle 656 3055609924
+row 24 20 2 3 23 1 list-reply-one-tail 656 3364150006
+row 24 21 3 3 0 1 window-reply-one-head 656 2357809100
+row 24 22 3 3 12 1 window-reply-one-middle 656 3055609924
+row 24 23 3 3 23 1 window-reply-one-tail 656 3364150006
+row 60 0 0 0 0 2 boot 1663 2127211466
+row 60 1 0 1 0 0 press-head 1663 2127211466
+row 60 2 0 1 30 0 press-middle 1663 2127211466
+row 60 3 0 1 59 0 press-tail 1663 2127211466
+row 60 4 0 2 0 1 reply-equal 1663 1576345196
+row 60 5 0 3 0 1 reply-one-head 1664 4113494336
+row 60 6 0 3 30 1 reply-one-middle 1664 1577802884
+row 60 7 0 3 59 1 reply-one-tail 1664 1521521666
+row 60 8 0 4 0 2 reply-all 1723 1216583566
+row 60 9 0 5 0 2 insert-head 1691 2293946415
+row 60 10 0 5 30 2 insert-middle 1691 443701743
+row 60 11 0 5 60 2 insert-tail 1691 961231343
+row 60 12 0 6 0 2 remove-head 1637 3108109595
+row 60 13 0 6 30 2 remove-middle 1635 3151506053
+row 60 14 0 6 59 2 remove-tail 1635 2983779845
+row 60 15 0 7 0 2 move-head-to-tail 1663 1965386378
+row 60 16 1 8 0 0 scroll-one-row 1663 2127211466
+row 60 17 4 9 0 0 parent-property 1663 2127211466
+row 60 18 2 3 0 1 list-reply-one-head 1664 4113494336
+row 60 19 2 3 30 1 list-reply-one-middle 1664 1577802884
+row 60 20 2 3 59 1 list-reply-one-tail 1664 1521521666
+row 60 21 3 3 0 1 window-reply-one-head 1664 4113494336
+row 60 22 3 3 30 1 window-reply-one-middle 1664 1577802884
+row 60 23 3 3 59 1 window-reply-one-tail 1664 1521521666
+row 100 0 0 0 0 2 boot 2785 4158934780
+row 100 1 0 1 0 0 press-head 2785 4158934780
+row 100 2 0 1 50 0 press-middle 2785 4158934780
+row 100 3 0 1 99 0 press-tail 2785 4158934780
+row 100 4 0 2 0 1 reply-equal 2785 2746528672
+row 100 5 0 3 0 1 reply-one-head 2786 2960787186
+row 100 6 0 3 50 1 reply-one-middle 2786 1357597934
+row 100 7 0 3 99 1 reply-one-tail 2786 80434960
+row 100 8 0 4 0 2 reply-all 2885 2029011300
+row 100 9 0 5 0 2 insert-head 2815 2266359017
+row 100 10 0 5 50 2 insert-middle 2815 3179342249
+row 100 11 0 5 100 2 insert-tail 2815 26864873
+row 100 12 0 6 0 2 remove-head 2759 2551874573
+row 100 13 0 6 50 2 remove-middle 2757 3057218231
+row 100 14 0 6 99 2 remove-tail 2755 1795449805
+row 100 15 0 7 0 2 move-head-to-tail 2785 2472822524
+row 100 16 1 8 0 0 scroll-one-row 2785 4158934780
+row 100 17 4 9 0 0 parent-property 2785 4158934780
+row 100 18 2 3 0 1 list-reply-one-head 2786 2960787186
+row 100 19 2 3 50 1 list-reply-one-middle 2786 1357597934
+row 100 20 2 3 99 1 list-reply-one-tail 2786 80434960
+row 100 21 3 3 0 1 window-reply-one-head 2786 2960787186
+row 100 22 3 3 50 1 window-reply-one-middle 2786 1357597934
+row 100 23 3 3 99 1 window-reply-one-tail 2786 80434960
+row 1000 0 0 0 0 2 boot 29787 280964174
+row 1000 1 0 1 0 0 press-head 29787 280964174
+row 1000 2 0 1 500 0 press-middle 29787 280964174
+row 1000 3 0 1 999 0 press-tail 29787 280964174
+row 1000 4 0 2 0 1 reply-equal 29787 1313551416
+row 1000 5 0 3 0 1 reply-one-head 29788 147682500
+row 1000 6 0 3 500 1 reply-one-middle 29788 769547208
+row 1000 7 0 3 999 1 reply-one-tail 29788 122430462
+row 1000 8 0 4 0 2 reply-all 30787 461274090
+row 1000 9 0 5 0 2 insert-head 29819 2489906067
+row 1000 10 0 5 500 2 insert-middle 29819 3103648659
+row 1000 11 0 5 1000 2 insert-tail 29819 1597808595
+row 1000 12 0 6 0 2 remove-head 29761 1108054559
+row 1000 13 0 6 500 2 remove-middle 29757 2937083881
+row 1000 14 0 6 999 2 remove-tail 29755 3612013161
+row 1000 15 0 7 0 2 move-head-to-tail 29787 951255694
+row 1000 16 1 8 0 0 scroll-one-row 29787 280964174
+row 1000 17 4 9 0 0 parent-property 29787 280964174
+row 1000 18 2 3 0 1 list-reply-one-head 29788 147682500
+row 1000 19 2 3 500 1 list-reply-one-middle 29788 769547208
+row 1000 20 2 3 999 1 list-reply-one-tail 29788 122430462
+row 1000 21 3 3 0 1 window-reply-one-head 29788 147682500
+row 1000 22 3 3 500 1 window-reply-one-middle 29788 769547208
+row 1000 23 3 3 999 1 window-reply-one-tail 29788 122430462
+row 10000 0 0 0 0 2 boot 317789 537274400
+row 10000 1 0 1 0 0 press-head 317789 537274400
+row 10000 2 0 1 5000 0 press-middle 317789 537274400
+row 10000 3 0 1 9999 0 press-tail 317789 537274400
+row 10000 4 0 2 0 1 reply-equal 317789 1093183564
+row 10000 5 0 3 0 1 reply-one-head 317790 237398806
+row 10000 6 0 3 5000 1 reply-one-middle 317790 111806886
+row 10000 7 0 3 9999 1 reply-one-tail 317790 3773080172
+row 10000 8 0 4 0 2 reply-all 327789 2912497568
+row 10000 9 0 5 0 2 insert-head 317823 111284621
+row 10000 10 0 5 5000 2 insert-middle 317823 980954957
+row 10000 11 0 5 10000 2 insert-tail 317823 2287872525
+row 10000 12 0 6 0 2 remove-head 317763 1092599217
+row 10000 13 0 6 5000 2 remove-middle 317757 334001243
+row 10000 14 0 6 9999 2 remove-tail 317755 4074032561
+row 10000 15 0 7 0 2 move-head-to-tail 317789 349371296
+row 10000 16 1 8 0 0 scroll-one-row 317789 537274400
+row 10000 17 4 9 0 0 parent-property 317789 537274400
+row 10000 18 2 3 0 1 list-reply-one-head 317790 237398806
+row 10000 19 2 3 5000 1 list-reply-one-middle 317790 111806886
+row 10000 20 2 3 9999 1 list-reply-one-tail 317790 3773080172
+row 10000 21 3 3 0 1 window-reply-one-head 317790 237398806
+row 10000 22 3 3 5000 1 window-reply-one-middle 317790 111806886
+row 10000 23 3 3 9999 1 window-reply-one-tail 317790 3773080172

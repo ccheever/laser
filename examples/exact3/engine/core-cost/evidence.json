@@ -22,5 +22,11 @@
   },
   "rung3": {
     "dependents": 0
+  },
+  "checkpoint": {
+    "native": "laser build library.lsrk --release --lean --emit-abi abi",
+    "lean": "562/871 CheckIr sites approved by Lean, 309 residual, output writes completed",
+    "test": "115/115 passed (Native -O3 == ASan/UBSan == Pilot) in 7550.22 ms",
+    "scope": "through classes.lsrk, before additional setup cases"
   }
 }

@@ -1,4 +1,5 @@
 from pathlib import Path
+print(Path("oracle/private.lsrk").read_text())
 lines=Path("oracle/grid.tsv").read_text().splitlines()
 for j in range(0,len(lines),12):
     print(f"pub fn test_cc_grid{j}() -> bool:")
@@ -27,3 +28,76 @@ for i,line in enumerate(Path('oracle/source.tsv').read_text().splitlines()):
     m,s,r=line.split('\t')
     print(f'pub fn test_cc_source{i}() -> bool:')
     print(f'\treturn cc_try_source(mode: {m}, src: {lit(bytes.fromhex(s))}, want: {lit(bytes.fromhex(r.replace("-","")))}, ok: {str(r!="-").lower()})')
+import json,re,struct
+for i,line in enumerate(Path('oracle/trace.txt').read_text().splitlines()):
+    name,seq=line.split()
+    print(f'''pub fn test_cc_notes{i}() -> bool:
+	facets fuel
+	var d: FixedArray[u8, 8]=fixed_new()
+	let n=cc_schedule(name: b"{name}", edit dst: d.as_mut_slice())
+	return n=={len(seq)} and d.as_slice().eq_at(0, b"{seq}")''')
+print('''fn cc_replay_rows(n, i: u32, spec: u64, name: Slice[u8], size, hash: u32) -> bool:
+	facets fuel
+	let t=cc_row(n:, i:)
+	if (t&0xffffffff00ffffff)!=spec: return false
+	var d: FixedArray[u8, 352]=fixed_new()
+	let op=as_u32((t>>8)&255)
+	let at=as_u32(t>>32)
+	let k=cc_name(subject: as_u32(t&255), op:, at:, n:, edit dst: d.as_mut_slice())
+	if k!=name.len or not d.as_slice().eq_at(0, name): return false
+	if n>10: return true
+	let m=cc_body(n:, op:, at:, edit dst: d.as_mut_slice())
+	if m!=size: return false
+	var h: u32=0
+	for j in 0..<m: h=h*%31+%as_u32(d[j])
+	return h==hash
+''')
+for line in Path('oracle/vectors.txt').read_text().splitlines():
+    if not line.startswith("row "): continue
+    _,n,i,s,op,at,law,name,size,h=line.split()
+    spec=int(s)+(int(op)<<8)+(int(law)<<16)+(int(at)<<32)
+    if i=='0': print(f'pub fn test_cc_rows{n}() -> bool:\n\tfacets fuel')
+    print(f'\tif not cc_replay_rows(n: {n}, i: {i}, spec: {spec}, name: b"{name}", size: {size}, hash: {h}): return false')
+    if i=='23':print('\treturn true')
+print('''fn cc_replay_judge(law: u32, allowance: f64, shown: bool, words, expected: Slice[u8]) -> bool:
+	facets fuel
+	var r: FixedArray[u64, 128]=fixed_new()
+	let count=words.len/8
+	for i in 0..<count:
+		r[i]=as_u64(words.read_u32_le(i*8))|(as_u64(words.read_u32_le(i*8+4))<<32)
+	var dst: FixedArray[u64, 128]=fixed_new()
+	let n=cc_judge(law:, allowance:, notes: false, whole: false, shown:, r: r.as_slice().take(count), edit dst: dst.as_mut_slice())
+	if n!=expected.len/3*5: return false
+	let failures=n/5
+	for i in 0..<failures:
+		for j in 0..<3:
+			if dst[i*5+j]!=as_u64(expected[3*i+j]): return false
+	return true
+''')
+for i,line in enumerate(Path('oracle/judge.jsonl').read_text().splitlines()):
+    law,a,shown,words,errors=json.loads(line)
+    tags=[]
+    for msg in errors:
+        if 'attempts at' in msg: tag=4
+        elif 'blocked takes beside' in msg:tag=3
+        elif 'acknowledge' in msg:tag=2
+        elif 'input' in msg:tag=1
+        elif 'blocked take' in msg:tag=6
+        else:tag=5 if law!=2 or 'take 1' in msg else 7
+        idx=int(re.search(r'take (\d+)',msg)[1]) if tag>=5 else 0
+        if tag==5 and idx==3 and words[13]==0:tag=7
+        size=int(re.findall(r'(?:to|at) (\d+)',msg)[-1])
+        tags.extend([tag,[10,100,1000,10000].index(size),idx])
+    data=struct.pack(f'<{len(words)}Q',*words)
+    print(f'pub fn test_cc_judge{i}() -> bool:\n\tfacets fuel\n\treturn cc_replay_judge(law: {law}, allowance: {a}, shown: {str(shown).lower()}, words: {lit(data)}, expected: {lit(tags)})')
+scripts=[['OBPO','oglsrKOAPO','oglsf!pagstKOLPO','oglsf!pagstKOLPO','oglsf!pagstKOLPO','oglsf!pagstKOLPO','oglsf!pagstKOLPO','oglsf!pagstKOLPO','oglswjKOChPO','oglsuKOAPO'],['oglswmsjKXhP'],['ogls1OAPO','ogls1!dasvOTPO','ogls1!dasvOGPO'],['ogls1!dasz!yagbstOLPO'],['ogs0ls21!das3vxs4bs5'],['f!pagPtqP','r!P'],['xP'],['UPR','TPR','WRpagstLPD'],['BP1HQ','1!dasz!yagbstLP1HQ','1!dasz!yagbsnLP1HQ','1EPFPzHQbs','vTPzHQ','1!dasGP1HQ','vxszSPMPNPzHQ']]
+for family,seqs in enumerate(scripts):
+    print(f'pub fn test_cc_requests{family}() -> bool:\n\tfacets fuel\n\tvar d: FixedArray[u8, 64]=fixed_new()')
+    for op,seq in enumerate(seqs):
+        print(f'\tif cc_drive(family: {family}, op: {op}, setup: false, odd: false, last: false, edit dst: d.as_mut_slice())!={len(seq)} or not d.as_slice().eq_at(0, b"{seq}"): return false')
+    print('\treturn true')
+for f,seqs in [(5,['oglP']),(6,['oglP1!daPv']),(7,['oglsr','ogls1!dasv','oglsf']),(8,['','ogls','ogls','ogls','ogls1!das','ogls','ogls1!das'])]:
+    print(f'pub fn test_cc_setup{f}() -> bool:\n\tfacets fuel\n\tvar d: FixedArray[u8, 24]=fixed_new()')
+    for op,seq in enumerate(seqs):
+        print(f'\tif cc_drive(family: {f}, op: {op}, setup: true, odd: false, last: false, edit dst: d.as_mut_slice())!={len(seq)} or not d.as_slice().eq_at(0, b"{seq}"): return false')
+    print('\treturn true')

@@ -20,3 +20,26 @@ integer against infinity exercised the finite guard. baseline.txt records
 process peaks (including startup) and raw timings for the initial grid
 corpus before those two extra cases. Both loops allocate only the common
 input array before timing. Timings include the generated ABI on the K side.
+
+## Drivers and judgment
+
+The host adapter forwards the ordered effect requests to the real generic
+Engine, including consecutive and repeated turns. K selects the work and
+bracket sequence. Host closures still bracket composite operations, collect
+sample state, project typed scene sides and format diagnostics. These are
+partial ports. Cargo's cache can reuse one workspace's library for another
+one with the same name and older sources. The adapter now has a distinct
+feature and the oracle uses a separate Cargo unit. Discard earlier results
+from before this separation.
+
+The observer builds a second copy of tests/judge.rs as an example to
+intercept both judge callbacks, keeping the real crate unchanged. Its
+27 distinct four-size groups give ordered bracket errors. Pilot compares
+the error class, size and attempt. The native adapter also compares text
+and duplicates, including floating ratios. The bulk bound specializes
+the Rust power of twelve to exponent one because each adjacent ratio is
+exactly ten. No general power function is needed. The Rust Notes match
+runs against a recorder as well as both actual engines. The recorder
+checks order and payload selection. The engine run checks lines, URLs
+and frame verdicts. Pilot checks body fingerprints through ten rows,
+native replay extends to ten thousand. Hash collisions remain possible.

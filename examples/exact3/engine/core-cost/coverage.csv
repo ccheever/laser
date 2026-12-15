@@ -9,13 +9,13 @@ engine/core-cost/examples/launch/report.rs,16,example,untouched,0,,
 engine/core-cost/examples/launch_core.rs,10,example,untouched,0,,
 engine/core-cost/examples/notes_core.rs,60,example,untouched,0,,
 engine/core-cost/examples/rows_core.rs,41,example,untouched,0,,
-engine/core-cost/src/calibrate.rs,303,src,untouched,0,,
-engine/core-cost/src/classes.rs,239,src,untouched,0,,
+engine/core-cost/src/calibrate.rs,303,src,partial,1,calibrate.lsrk,Host driver and macOS readings
+engine/core-cost/src/classes.rs,239,src,partial,1,classes.lsrk grid.lsrk,Host side projection and hits
 engine/core-cost/src/classes/grid.rs,21,src,complete,2,grid.lsrk,166 Rust inputs
-engine/core-cost/src/drive.rs,1008,src,untouched,0,,
-engine/core-cost/src/judge.rs,321,src,untouched,0,,
+engine/core-cost/src/drive.rs,1008,src,partial,1,drive.lsrk rows.lsrk phases.lsrk,Host effects and sample assembly
+engine/core-cost/src/judge.rs,321,src,partial,1,judge.lsrk rows.lsrk phases.lsrk,Host labels and callbacks
 engine/core-cost/src/lib.rs,159,src,untouched,0,,
-engine/core-cost/src/notes.rs,340,src,untouched,0,,
+engine/core-cost/src/notes.rs,340,src,partial,1,notes.lsrk,Host capabilities and diagnostics
 engine/core-cost/src/sources.rs,132,src,complete,2,sources.lsrk,32 exact results or refusals
 engine/core-cost/tests/admission.rs,53,test,untouched,0,,
 engine/core-cost/tests/classes.rs,154,test,untouched,0,,

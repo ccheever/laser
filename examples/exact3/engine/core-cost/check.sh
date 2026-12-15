@@ -32,4 +32,5 @@ sed 's/whole==units/whole!=units/' "$w/replay.lsrk" > "$w/fault.lsrk"
 if "$LASER" test "$w/fault.lsrk" > "$w/fault" 2>&1; then exit 1; fi
 grep -m1 'test_cc_grid' "$w/fault"
 bash oracle/km.sh $(grep -v vendor modules)
+bash oracle/integrate.sh
 python3 oracle/evidence.py

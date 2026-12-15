@@ -1,0 +1,21 @@
+@export_abi
+pub fn cc_capture(action: u32, active: bool, held, charge: u64) -> u64:
+	if action==0: return 0
+	if action==1 and active: return held+charge
+	return held
+
+@export_abi
+pub fn cc_dirty(dirty, active, root: bool, width: i32) -> i32:
+	if dirty and active and root: return width+64
+	return width
+
+@export_abi
+pub fn cc_calibrate(base, envelope0, gross, envelope: f64) -> u32:
+	let residual=cc_floor(x: base-envelope0, first: true)
+	let ratio=cc_floor(x: gross-envelope, first: false)/residual
+	if gross>envelope+1.25*residual: return ec_law(ratio:, bound: 1.25, awaited: false, old: 0.0)
+	return 0
+
+@export_abi
+pub fn cc_layout(first, later: f64) -> u32:
+	return cc_growth(law: 0, a: cc_floor(x: first, first: true), b: cc_floor(x: later, first: false))
