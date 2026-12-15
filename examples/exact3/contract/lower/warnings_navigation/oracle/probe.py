@@ -6,7 +6,7 @@ class Loan(c.Structure):
 def compile_probe():
     suffix='-dynamiclib' if sys.platform=='darwin' else '-shared'
     subprocess.run(['cc',suffix,'-fPIC','-ffp-contract=off','abi/nav.c','abi/types.c','-lm','-o','probe.so'],check=True)
-def replay(raw):
+def replay(raw,damaged=None):
     native=c.CDLL(str(pathlib.Path('probe.so').resolve())).laser_cl_warnings_navigation
     failed=0
     # Exercise invalid dispatcher requests over a valid input. A catch-all
@@ -28,6 +28,19 @@ def replay(raw):
         x,y=c.create_string_buffer(len(d)+1),c.create_string_buffer(len(r)+1)
         n=c.c_uint32()
         status=native(Loan(c.addressof(a),len(w)//4),Loan(c.addressof(b),len(t)),int(op),Loan(c.addressof(x),len(d)),Loan(c.addressof(y),len(r)//4),c.byref(n))
+        if damaged is not None:
+            # Each diagnostic has a distinct literal. Account for every
+            # changed byte and check that all other bytes still agree.
+            altered=bytearray(d)
+            for row in struct.iter_unpack('<9I',r):
+                a,b=row[:2]
+                if a==b: continue
+                key=d[a:b].decode()
+                damaged[key]+=1
+                altered[a]=ord('_')
+                assert x.raw[a:b]!=d[a:b]
+            assert x.raw[:-1]==altered
+            d=altered
         if status or n.value*36!=len(r) or x.raw[:-1]!=d or y.raw[:-1]!=r:
             failed+=1
             if failed<10:

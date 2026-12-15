@@ -1,19 +1,85 @@
-# Navigation port observations
+# Navigation warnings
 
-The tab visitors use preorder subtree ends to skip the inside of a tab.
-For the single-tab warning a computed role creates uncertainty. For the
-search warning only a non-element ends the walk early. Both visitors
-use ordered attribute occurrences. The search visitor calls the vendored
-kernel schema rel_has implementation. Foundation owns byte appends. The
-first replay and Lean counts are in evidence.json. The projection and ABI
-costs are still unmeasured.
+## Representation
 
-The next joined release includes nested, route and routeless headers,
-title comparison, launch identity and navigation Back. The projection
-borrows tag metadata, routes::NavPlace transition answers and the
-original spans by occurrence. Class row selection is local until the
-layout visitor shares this projection. Syntax supplies spelling and
-Unicode Debug data. Number display uses num_float mode zero. The
-seven-file build approved 1,796/2,994 sites. Runtime checks remain on
-the other 1,198. The first private harness build missed cldr/formats.json.
-Staging the adjacent fixture fixed the metadata build.
+The parent lends the typed generation. A subtree's end and its parent
+let K skip the inside of a tab, walk back up a chain of wrappers, resume
+after a conditional and distinguish a later sibling from a descendant.
+The visitors retain no references after the synchronous call. K arenas
+hold the mutable visit state, pending omissions, normalized text, action
+stack, launch values and screen candidates. Ordered UTF-8 output and
+nine-word rows preserve exact warning IDs, messages and selected spans.
+The private expression identity survives through a producer occurrence
+index. Two spans with the same displayed source line can name different
+objects. The coordinate tuple alone is insufficient.
+
+The foundation join supplies checked text and writes. The vendor list
+in sources.txt includes num formatting, the kernel schema implementation
+of rel_has, syntax spelling and the Unicode Debug table. The join already
+supplies base and syntax primitives. The syntax producer enumerates
+scoped child lists and operands. Other producer replies include whether
+a node is metadata, whether a tag is a module, NavPlace transitions and
+route chain, path and match lookups. The bridge still obtains those
+replies from the Rust producers in the mixed-language run. Replacing
+them in the whole compiler requires the corresponding producer outputs.
+K owns which predicates matter, traversal, exclusions and decisions.
+
+No shared record change was needed. A conventional recursive visitor
+with partially consumed child lists became loops over word positions.
+The most awkward part was representing branch-local progress without
+aliasing a sibling's state. For example the second arm of an if/else can
+have the very same owner as the first. Marking the owner as an else-if
+could suppress the valid screen warning. The corrective fixture remains
+in the corpus. Duplicate fixture spans also hid which occurrence was
+selected, so attributes and the synthetic pending binding now have their
+own locations.
+
+## Evidence and limits
+
+The Rust harness exposes the private warning visitors in a scratch copy
+of the pinned lower source, links the original library, and preserves
+the visitors' bodies. It extracts complete App literals from lower tests,
+adds CLI launch cases, generated choices, action and pending cases,
+typed headings and seeded tab trees. The shared projection is a source
+of correlated error. The adapter replay therefore reconstructs the
+public results and compares them again, and the integration suites also
+exercise real checked programs. Raw literal extraction alone cannot
+recover dynamically composed programs or the context of every call.
+No Rust test file belongs to this group. No claim is made for unexecuted
+paths of other groups or for all combinations of malformed producer rows.
+
+The first broad three-arm run passed 47 of 49 tests. All three arms
+rejected batches 31 and 36. After the screen and span fixes all 49
+passed on 375 vectors. The first Wasm replay frame exceeded the 65,536
+byte limit. Reducing both fixed replay arrays to 8192 elements retained
+the explicit overflow checks. The production export did not change.
+The first mutation pass caught 7 of 13. The survivors concerned invalid
+dispatch, nested status and tap targets, ignored state initializers,
+opted-out headers, inert buttons and the last sibling mark. Added cases
+exercise these boundaries. The final native probe compares 465 vectors
+across all eleven operations and includes positive output for all
+fifteen warning IDs. The stock suite remains the broader integration
+check. This is a finite differential test, not a proof of equivalence.
+
+## Two search tabs
+
+Both optimized visitors take a root tablist with two Search buttons and
+return the second-search and out-of-order warnings. The driver first
+checks full ID, message and span equality. Each sample times 20,000
+calls. The K visitor reuses result buffers. The pack column also builds
+the borrowed input at each call. The Rust column uses the original
+visitor and its normal result vector. The process peak includes setup,
+static code and the equality check. Raw times are nanoseconds and peak
+resident sizes are bytes. Order alternates between rows.
+
+| Rust | K | K with packing | Rust peak | K peak | With packing peak |
+|---:|---:|---:|---:|---:|---:|
+| 600207209 | 592689291 | 1401689125 | 2359296 | 2097152 | 2359296 |
+| 703357750 | 736731500 | 1819740208 | 2342912 | 2097152 | 2342912 |
+| 460096916 | 563429667 | 1958159584 | 2326528 | 2097152 | 2359296 |
+| 555188333 | 513999000 | 1469118042 | 2342912 | 2097152 | 2359296 |
+
+Median time per call was 28.9 microseconds for Rust, 28.9 for the K
+visitor and 82.2 including packing. The shared machine was heavily
+loaded and the ranges overlap. These samples support reusing the
+checked generation. They cannot establish a portable speed advantage.

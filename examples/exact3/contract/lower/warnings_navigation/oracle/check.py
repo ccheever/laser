@@ -83,7 +83,8 @@ if mode=='bench':
     bench.measure(tree,dependencies(),run);sys.exit()
 if mode=='mutate':
     import mutate
-    mutate.mutations(work);sys.exit()
+    mutate.mutations(work)
+    mutate.diagnostic_faults(work,laser,(src/'vectors.tsv').read_text(),source);sys.exit()
 if mode=='build':
     print(run('native',*build));sys.exit()
 if mode not in ('replay','k','wasm','probe'):
@@ -117,6 +118,7 @@ if mode=='k':Path('k.json').write_text(json.dumps(report,indent=2)+'\n')
 if not mode:
     import mutate
     report['rung2']=mutate.mutations(work)
+    report['diagnostic_faults']=mutate.diagnostic_faults(work,laser,raw,source)
     report['rung3']=integration()['results']
     report['commands'].extend(['kmutate FILE.lsrk --root . --max 1 --seed 1 --timeout 1800 --run "python3 -B oracle/check.py probe"','WN_BYPASS=OP contract_lower --exact warnings::wn_vector_replay --nocapture'])
     (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

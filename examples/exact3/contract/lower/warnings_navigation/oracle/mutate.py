@@ -3,7 +3,7 @@ from pathlib import Path
 import os, subprocess, sys, hashlib, json
 from join_wn import root,lower,library
 
-def probe(work,laser,raw,source):
+def probe(work,laser,raw,source,damaged=None):
     import probe as abi
     # Each kmutate invocation also checks an unchanged tree. Reuse just the
     # native binary for identical inputs, running all comparisons every time.
@@ -19,7 +19,7 @@ def probe(work,laser,raw,source):
         p.check_returncode()
         abi.compile_probe()
     os.chdir(cache)
-    try: abi.replay(raw)
+    try: abi.replay(raw,damaged)
     except SystemExit:
         (work/'refused').write_text(key)
         raise
@@ -39,5 +39,24 @@ def mutations(work):
         print(p.stdout[-500:],flush=True)
         result.append(dict(file=path.name,seed=seed,refused=marker.exists(),log=output.read_text() if output.exists() else '',status=p.returncode))
     (work/'mutations.json').write_text(json.dumps(result,indent=2))
-    assert all(r['refused'] for r in result)
+    assert result and all(r['refused'] and r['status']==0 and '\trefused\t' in r['log'] for r in result)
     return result
+
+def diagnostic_faults(work,laser,raw,source):
+    import re
+    damaged={}
+    for path in sorted(root.glob('*.lsrk')):
+        for key in re.findall(r'b"((?:lower|warn)-[a-z-]+)"',path.read_text()):
+            token='b"'+key+'"'
+            assert source.count(token)==1
+            source=source.replace(token,'b"_'+key[1:]+'"')
+            damaged[key]=0
+    before=Path.cwd()
+    try:
+        probe(work.parent/'wn-mutations',laser,raw,source,damaged)
+    finally:
+        os.chdir(before)
+    assert len(damaged)==15 and all(damaged.values()),damaged
+    (work/'diagnostics.json').write_text(json.dumps(damaged,indent=2))
+    print('observed diagnostic ID faults',damaged,flush=True)
+    return damaged
