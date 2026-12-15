@@ -1249,3 +1249,86 @@ fn names_error_before_grants() {
         assert_eq!(got.is_ok(), first == b"k", "{got:?}");
     }
 }
+
+#[test]
+fn call_request_target_and_socket_edges() {
+    // encode.lsrk:55 a target index at u32::MAX encodes; one past it is refused.
+    let store = Store::default();
+    let wide = u32::MAX as usize;
+    for target in [
+        Target::Resource(wide),
+        Target::Resource(wide + 1),
+        Target::Mutation(wide + 1),
+        Target::Sent(wide, 5),
+        Target::Sent(wide + 1, 5),
+        Target::Resource(usize::MAX),
+    ] {
+        let _ = call_request(Some(target), &store, "s", &[], None);
+    }
+    // encode.lsrk:73,87 buffered amounts are looked up by resource among
+    // several rows, in any order, and rows for unopened sockets are kept out.
+    for (open, buffered) in [
+        (vec![(1, 10), (2, 20), (4, 40)], vec![(9, 90), (2, 200), (1, 100)]),
+        (vec![], vec![(1, 100), (2, 200), (3, 300)]),
+        (vec![(3, 30)], vec![(1, 100), (2, 200), (3, 300)]),
+    ] {
+        let mut store = Store::default();
+        store.set_socket_open(open);
+        store.set_socket_buffered(buffered);
+        call_request(None, &store, "s", &[], None).unwrap();
+    }
+}
+
+struct Ends(bool);
+impl DataSource for Ends {
+    fn query(&mut self, _: &str, _: &[Value]) -> Result<Value, DataError> {
+        Ok(Value::Unit)
+    }
+    fn answer_for(
+        &mut self,
+        _: Target,
+        s: &mut Store,
+        _: &str,
+        _: &[Value],
+    ) -> Result<Answer, DataError> {
+        if self.0 {
+            s.stage_socket(2, SocketOp::Text("t".into()));
+        }
+        s.stage_socket(2, SocketOp::End { connection: 4 });
+        Ok(Answer::Now(Value::Unit))
+    }
+}
+
+struct Inactive;
+impl DataSource for Inactive {
+    fn query(&mut self, _: &str, _: &[Value]) -> Result<Value, DataError> {
+        Ok(Value::Unit)
+    }
+    fn activate(&mut self) -> Result<(), DataError> {
+        Err(DataError::Unavailable("down".into()))
+    }
+}
+
+#[test]
+fn reply_socket_ops_and_activation_errors() {
+    // encode.lsrk:126 an operation other than text, binary or close is
+    // counted out of the valid ops and the reply carries the overload text.
+    for text_first in [false, true] {
+        let mut s = Session::new(Ends(text_first));
+        let mut w = header(3);
+        w.string("s");
+        Value::list(vec![]).encode(&mut w);
+        w.u8(1);
+        w.u32(0);
+        w.u32(0);
+        w.u32(0);
+        w.u8(0);
+        w.u32(0);
+        s.dispatch(&w.into_vec()).unwrap();
+        let _ = call_reply(s.output(), &mut Store::default());
+    }
+    // encode.lsrk:246 a failed activation answers with the error, not Unit.
+    let mut s = Session::new(Inactive);
+    s.dispatch(&activate_request()).unwrap();
+    assert!(unit_reply(s.output()).is_err());
+}

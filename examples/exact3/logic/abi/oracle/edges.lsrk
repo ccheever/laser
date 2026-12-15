@@ -350,3 +350,240 @@ pub fn test_labi_names_before_grants() -> bool:
 	let cut=b"\x0c\x00\x00\x00\x03\x01\x00\x00\x00s\x06\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00k\x01\x00\x00\x00a\x00\x00"
 	let c=labi_decode(mode: 0,b: cut,keys: keys.as_slice(),names: b"",edit fields: fields.as_mut_slice())
 	return (c>>32)==as_u64(PLAN_TRUNCATED) and (as_u32(c)&2147483648)!=0
+
+// Host-contract checks on text spans the adapter lends to labi_encode.
+// Rust supplies these fields as String or &str and its decoder reads
+// them as text, so a span that is not UTF-8 is refused with 57, and
+// the same descriptor with valid text encodes. Raw fields accept 0xff.
+fn labi_utf8_case(mode: u32, f: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	return labi_encode(mode:,f:,b: b"a\xff",edit dst: dst.as_mut_slice())>>32
+
+pub fn test_labi_encode_text_fields() -> u32:
+	facets no_gc, fuel
+	// encode.lsrk:14 outcome failure message
+	var f1: FixedArray[u64, 3]=fixed_new()
+	f1[0]=1
+	f1[1]=0
+	f1[2]=labi_span(start: 0,size: 1)
+	if labi_utf8_case(mode: 8,f: f1.as_slice())!=0: return 100
+	f1[2]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 8,f: f1.as_slice())!=57: return 101
+	f1[2]=labi_span(start: 0,size: 1)
+	// encode.lsrk:29-36 outcome text message
+	var f2: FixedArray[u64, 7]=fixed_new()
+	f2[0]=5
+	f2[1]=0
+	f2[2]=labi_span(start: 0,size: 1)
+	f2[3]=labi_span(start: 0,size: 1)
+	f2[4]=labi_span(start: 0,size: 1)
+	f2[5]=0
+	f2[6]=labi_span(start: 0,size: 1)
+	if labi_utf8_case(mode: 8,f: f2.as_slice())!=0: return 200
+	f2[2]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 8,f: f2.as_slice())!=57: return 201
+	f2[2]=labi_span(start: 0,size: 1)
+	f2[3]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 8,f: f2.as_slice())!=57: return 202
+	f2[3]=labi_span(start: 0,size: 1)
+	f2[4]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 8,f: f2.as_slice())!=57: return 203
+	f2[4]=labi_span(start: 0,size: 1)
+	f2[6]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 8,f: f2.as_slice())!=57: return 204
+	f2[6]=labi_span(start: 0,size: 1)
+	// encode.lsrk:34 outcome binary message data is raw
+	var f3: FixedArray[u64, 7]=fixed_new()
+	f3[0]=5
+	f3[1]=1
+	f3[2]=labi_span(start: 0,size: 1)
+	f3[3]=labi_span(start: 0,size: 1)
+	f3[4]=labi_span(start: 0,size: 1)
+	f3[5]=0
+	f3[6]=labi_span(start: 0,size: 1)
+	if labi_utf8_case(mode: 8,f: f3.as_slice())!=0: return 300
+	f3[2]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 8,f: f3.as_slice())!=57: return 301
+	f3[2]=labi_span(start: 0,size: 1)
+	f3[3]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 8,f: f3.as_slice())!=57: return 302
+	f3[3]=labi_span(start: 0,size: 1)
+	f3[6]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 8,f: f3.as_slice())!=57: return 303
+	f3[6]=labi_span(start: 0,size: 1)
+	f3[4]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 8,f: f3.as_slice())!=0: return 304
+	f3[4]=labi_span(start: 0,size: 1)
+	// encode.lsrk:43 outcome surface name
+	var f4: FixedArray[u64, 4]=fixed_new()
+	f4[0]=7
+	f4[1]=0
+	f4[2]=labi_span(start: 0,size: 1)
+	f4[3]=0
+	if labi_utf8_case(mode: 8,f: f4.as_slice())!=0: return 400
+	f4[2]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 8,f: f4.as_slice())!=57: return 401
+	f4[2]=labi_span(start: 0,size: 1)
+	// encode.lsrk:49 call source
+	var f5: FixedArray[u64, 9]=fixed_new()
+	f5[0]=0
+	f5[1]=labi_span(start: 0,size: 1)
+	f5[2]=labi_span(start: 0,size: 1)
+	f5[3]=0
+	f5[4]=0
+	f5[5]=0
+	f5[6]=0
+	f5[7]=0
+	f5[8]=0
+	if labi_utf8_case(mode: 0,f: f5.as_slice())!=0: return 500
+	f5[1]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 0,f: f5.as_slice())!=57: return 501
+	f5[1]=labi_span(start: 0,size: 1)
+	// encode.lsrk:109,116 effects write name; value bytes are raw
+	var f6: FixedArray[u64, 12]=fixed_new()
+	f6[0]=0
+	f6[1]=0
+	f6[2]=0
+	f6[3]=1
+	f6[4]=labi_span(start: 0,size: 1)
+	f6[5]=labi_span(start: 0,size: 1)
+	f6[6]=0
+	f6[7]=0
+	f6[8]=LABI_ABSENT
+	f6[9]=LABI_ABSENT
+	f6[10]=0
+	f6[11]=labi_span(start: 0,size: 1)
+	if labi_utf8_case(mode: 4,f: f6.as_slice())!=0: return 600
+	f6[4]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 4,f: f6.as_slice())!=57: return 601
+	f6[4]=labi_span(start: 0,size: 1)
+	f6[5]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 4,f: f6.as_slice())!=0: return 602
+	f6[5]=labi_span(start: 0,size: 1)
+	// encode.lsrk:152 effects locked name
+	var f7: FixedArray[u64, 7]=fixed_new()
+	f7[0]=0
+	f7[1]=0
+	f7[2]=0
+	f7[3]=0
+	f7[4]=0
+	f7[5]=LABI_ABSENT
+	f7[6]=labi_span(start: 0,size: 1)
+	if labi_utf8_case(mode: 4,f: f7.as_slice())!=0: return 700
+	f7[6]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 4,f: f7.as_slice())!=57: return 701
+	f7[6]=labi_span(start: 0,size: 1)
+	// encode.lsrk:158-168 overlay source, mutation and write source
+	var f8: FixedArray[u64, 10]=fixed_new()
+	f8[0]=labi_span(start: 0,size: 1)
+	f8[1]=labi_span(start: 0,size: 1)
+	f8[2]=labi_span(start: 0,size: 1)
+	f8[3]=1
+	f8[4]=9
+	f8[5]=labi_span(start: 0,size: 1)
+	f8[6]=labi_span(start: 0,size: 1)
+	f8[7]=labi_span(start: 0,size: 1)
+	f8[8]=LABI_ABSENT
+	f8[9]=0
+	if labi_utf8_case(mode: 9,f: f8.as_slice())!=0: return 800
+	f8[0]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 9,f: f8.as_slice())!=57: return 801
+	f8[0]=labi_span(start: 0,size: 1)
+	f8[5]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 9,f: f8.as_slice())!=57: return 802
+	f8[5]=labi_span(start: 0,size: 1)
+	f8[6]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 9,f: f8.as_slice())!=57: return 803
+	f8[6]=labi_span(start: 0,size: 1)
+	// encode.lsrk:185 draw surface
+	var f9: FixedArray[u64, 17]=fixed_new()
+	f9[0]=7
+	f9[1]=0
+	f9[2]=1
+	f9[3]=labi_span(start: 0,size: 1)
+	f9[4]=labi_span(start: 0,size: 1)
+	f9[5]=0
+	f9[6]=0
+	f9[7]=0
+	f9[8]=0
+	f9[9]=0
+	f9[10]=0
+	f9[11]=0
+	f9[12]=0
+	f9[13]=0
+	f9[14]=0
+	f9[15]=0
+	f9[16]=0
+	if labi_utf8_case(mode: 1,f: f9.as_slice())!=0: return 900
+	f9[3]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 1,f: f9.as_slice())!=57: return 901
+	f9[3]=labi_span(start: 0,size: 1)
+	// encode.lsrk:223 draw reply message
+	var f10: FixedArray[u64, 4]=fixed_new()
+	f10[0]=0
+	f10[1]=0
+	f10[2]=0
+	f10[3]=labi_span(start: 0,size: 1)
+	if labi_utf8_case(mode: 6,f: f10.as_slice())!=0: return 1000
+	f10[3]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 6,f: f10.as_slice())!=57: return 1001
+	f10[3]=labi_span(start: 0,size: 1)
+	// encode.lsrk:243-244 metadata app and grants
+	var f11: FixedArray[u64, 2]=fixed_new()
+	f11[0]=labi_span(start: 0,size: 1)
+	f11[1]=labi_span(start: 0,size: 1)
+	if labi_utf8_case(mode: 2,f: f11.as_slice())!=0: return 1100
+	f11[0]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 2,f: f11.as_slice())!=57: return 1101
+	f11[0]=labi_span(start: 0,size: 1)
+	f11[1]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 2,f: f11.as_slice())!=57: return 1102
+	f11[1]=labi_span(start: 0,size: 1)
+	// encode.lsrk:257 overlay refusal text
+	var f12: FixedArray[u64, 2]=fixed_new()
+	f12[0]=2
+	f12[1]=labi_span(start: 0,size: 1)
+	if labi_utf8_case(mode: 5,f: f12.as_slice())!=0: return 1200
+	f12[1]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 5,f: f12.as_slice())!=57: return 1201
+	f12[1]=labi_span(start: 0,size: 1)
+	// encode.lsrk:228 raw bytes mode
+	var f13: FixedArray[u64, 1]=fixed_new()
+	f13[0]=labi_span(start: 0,size: 1)
+	if labi_utf8_case(mode: 12,f: f13.as_slice())!=0: return 1300
+	f13[0]=labi_span(start: 1,size: 1)
+	if labi_utf8_case(mode: 12,f: f13.as_slice())!=0: return 1301
+	f13[0]=labi_span(start: 0,size: 1)
+	return 0
+
+// encode.lsrk:121 the socket ops of a reply must fit the rest of the
+// descriptor: one op with overload and locked name exactly fits, two do
+// not and are refused before any op is written (13 bytes: flag, topics,
+// draws and writes counts).
+pub fn test_labi_effects_op_bound() -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	var f: FixedArray[u64, 11]=fixed_new()
+	f[4]=1
+	f[5]=7
+	f[8]=labi_span(start: 0,size: 1)
+	f[9]=LABI_ABSENT
+	f[10]=labi_span(start: 0,size: 1)
+	let fits=labi_encode(mode: 4,f: f.as_slice(),b: b"a",edit dst: dst.as_mut_slice())
+	if (fits>>32)!=0: return 1
+	f[4]=2
+	var w=LabiWriter(pos: 0,index: 0,error: 0)
+	if labi_send_effects(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice(),b: b"a"): return 2
+	if w.error!=57 or w.pos!=13: return 3
+	return 0
+
+// encode.lsrk:237 the header mode writes the version and the requested op.
+pub fn test_labi_header_mode() -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var f: FixedArray[u64, 1]=fixed_new()
+	f[0]=3
+	let n=labi_encode(mode: 11,f: f.as_slice(),b: b"",edit dst: dst.as_mut_slice())
+	if n!=5 or dst[0]!=12 or dst[1]!=0 or dst[4]!=3: return 1
+	return 0
