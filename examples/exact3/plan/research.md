@@ -698,3 +698,12 @@ the IDs, offsets, lengths and final bytes. Removing the last byte
 failed every comparison. The two three-arm tests cover one Rust
 batch and the resume boundary. Edits to string deduplication, code
 sharing and data lengths each failed the tests.
+
+The next builder comparison replayed 648 independently captured
+operations in 32 of 39 stock tests. All output IDs, lengths and images
+matched. The inputs include repeated primitive, record, bounded list
+and string calls. The body operations all append in this sample. K
+rebuilds the indices on each independent replay. The pool comparison
+above checks repeated bodies without a reset. The seventeen tests
+per arm include twelve observations and the separate finish boundary.
+Changing a generic member or erasing an explicit maximum was detected.

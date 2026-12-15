@@ -25,19 +25,24 @@ fn plan_builder_link(edit index: Arena[u32], hash: u64, id: u32) -> bool:
 	index[at]=id+1
 	return true
 
-// The caller discards the candidate on allocation failure. No rows move
-// during rehash and no input slices survive a call.
-fn plan_builder_reserve(edit index: Arena[u32], spans: Arena[PlanText], owned: Arena[u8]) -> bool:
+fn plan_builder_buckets(edit index: Arena[u32], count: u32) -> bool:
 	facets no_gc, fuel
-	if spans.len<(index.len>>1): return true
 	var n: u32=16
-	while spans.len>=(n>>1):
+	while count>=(n>>1):
 		if n>(PLAN_NONE>>1): return false
 		n=n<<1
 	while index.len<n:
 		if not index.push(0): return false
 	for i in 0..<n:
 		index[i]=0
+	return true
+
+// The caller discards the candidate on allocation failure. No rows move
+// during rehash and no input slices survive a call.
+fn plan_builder_reserve(edit index: Arena[u32], spans: Arena[PlanText], owned: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if spans.len<(index.len>>1): return true
+	if not plan_builder_buckets(edit index:, count: spans.len): return false
 	for id in 0..<spans.len:
 		let span=spans.at(id)
 		if span.lent or span.offset>owned.len or span.len>owned.len-span.offset: return false

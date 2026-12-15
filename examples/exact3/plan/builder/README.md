@@ -21,3 +21,22 @@ String and body indices use powers of two. At bucket i the word at
 entry. Zero terminates a chain and positive words encode ID plus one.
 Rebuilding visits IDs in insertion order. Strings and bodies can
 therefore share collision handling without retaining duplicate keys.
+
+## Reproduction
+
+Run `./builder/check.sh` with the lane environment. Cargo builds the
+unmodified library. The Rust probe compares four pool calls per input
+against the native K entry and supplies a compact batch for laser test.
+The builder fixture harvest runs the pinned tests with all assertions.
+The replay entry receives the operation, arguments and input plan. Rust
+compares its output ID, length and every byte of the new plan against
+the saved results. Each call resumes from an owned copy of its input.
+The fixtures have no unchanged code or constant images. The separate
+pool test keeps a live cache for repeated code. One observation for
+each of the twelve operations also runs on all three laser test arms.
+
+The temporary table capacities start at the incoming row counts and
+double on relocation. The type index checks all six key fields on
+collision. A change from record to string unlinks the previous key
+before linking the new key. Lookup chooses the smallest matching ID
+even if a more recent link appears at the front of the chain.

@@ -96,6 +96,21 @@ pub fn test_plan_builder_pools() -> bool:
     ('_body','if id!=PLAN_NONE: return PlanCode(offset: bodies.at(id).offset, len: body.len)',
      'if id==PLAN_NONE: return PlanCode(offset: 0, len: body.len)'),
     ('_data','len: bytes.len-offset','len: bytes.len-offset+1')])
+from samples import samples
+run('python3',root/'oracle/format_inputs.py','builder')
+folder=work/'format-inputs'
+report=json.loads((folder/'builder.json').read_text())
+assert report==json.loads((root/'oracle/builder_hashes.json').read_text())
+replay=source((oracle/'replay.lsrk').read_text())
+actual=json.loads(native('replay',replay))
+names='str primitive list list_with_maximum option record string_enum code constant query_param theme_entry theme_token'.split()
+assert len(actual)==len(names) and dict(zip(names,actual))==report['operations']
+evidence['observations']=report
+test('rows',source((oracle/'rows.lsrk').read_text()),[
+    ('_member','first: i+1, second: PLAN_NONE','first: i, second: PLAN_NONE'),
+    ('_maximum','value: as_u64(maximum)','value: 0')])
+test('steps',replay+'\n'.join(samples(folder,literal)))
+test('finish',source((oracle/'finish.lsrk').read_text()))
 assert evidence['compiler_sha256']==sha(binary)
 assert evidence['compiler_pin']==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
 evidence['ok']=True
