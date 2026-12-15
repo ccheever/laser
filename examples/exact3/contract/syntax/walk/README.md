@@ -66,7 +66,7 @@ Only the two group files are replaced in these runs.
 
 There are 523 production K lines in this directory. Excluded scaffolding
 comprises 77 lines of check.sh, 1,561 lines of test and oracle code
-(tests.lsrk and the source files directly under oracle), and 890 lines
+(tests.lsrk and the source files directly under oracle), and 892 lines
 under oracle/adapter. Counts exclude data, generated source and bindings.
 
 ## Baseline protocol

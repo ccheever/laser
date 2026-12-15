@@ -3,14 +3,16 @@ unset CS_WALK_SKIP
 cat spellings.log
 python3 -B "$group/oracle/adapter/install.py"
 python3 -B "$group/oracle/adapter/bypass.py" inject
-rustc --edition 2024 --crate-name walk_ffi --crate-type rlib checked.rs -O -L "$here" -l static=walk -o "$here/libchecked.rlib"
+# The reference executable has already linked its unmodified bindings.
+# Downstream Rust crates look up this exact stem in the dependency path.
+rustc --edition 2024 --crate-name walk_ffi --crate-type rlib checked.rs -O -L "$here" -l static=walk -o "$here/libwalk_ffi.rlib"
 (
-  cd work
-  export RUSTFLAGS="-L dependency=$here --extern walk_ffi=$here/libchecked.rlib"
+  cd work || exit 1
+  export RUSTFLAGS="-L dependency=$here --extern walk_ffi=$here/libwalk_ffi.rlib"
   export RUSTDOCFLAGS="$RUSTFLAGS" RUST_TEST_THREADS=2
-  cargo test --offline --locked -p contract-syntax -p contract-validate
-  mkdir -p contract/syntax/examples
-  cp "$group/oracle/probe.rs" contract/syntax/examples/walk_probe.rs
+  cargo test --offline --locked -p contract-syntax -p contract-validate || exit 1
+  mkdir -p contract/syntax/examples || exit 1
+  cp "$group/oracle/probe.rs" contract/syntax/examples/walk_probe.rs || exit 1
   cargo build --offline --locked -p contract-syntax --example walk_probe --message-format=json >"$here/probe.json"
 ) >integrated.log 2>&1 || { tail -80 integrated.log; exit 1; }
 grep -E 'Running |test result:' integrated.log

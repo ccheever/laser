@@ -1,0 +1,121 @@
+file	line	class	was	became	result	seconds	source
+binds.lsrk	5	1	single!=CS_NONE or index!=CS_NONE	true	refused	4	if single!=CS_NONE or index!=CS_NONE: return false
+binds.lsrk	5	1	or	and	refused	3	if single!=CS_NONE or index!=CS_NONE: return false
+binds.lsrk	5	1	single!=CS_NONE or index!=CS_NONE	false	refused	3	if single!=CS_NONE or index!=CS_NONE: return false
+binds.lsrk	5	1	!=	==	refused	3	if single!=CS_NONE or index!=CS_NONE: return false
+binds.lsrk	5	1	false	true	refused	2	if single!=CS_NONE or index!=CS_NONE: return false
+binds.lsrk	5	1	!=	==	refused	3	if single!=CS_NONE or index!=CS_NONE: return false
+binds.lsrk	6	1	names==CS_NONE	true	refused	3	if names==CS_NONE: return true
+binds.lsrk	6	1	==	!=	refused	5	if names==CS_NONE: return true
+binds.lsrk	6	1	true	false	refused	4	if names==CS_NONE: return true
+binds.lsrk	6	1	names==CS_NONE	false	refused	3	if names==CS_NONE: return true
+binds.lsrk	7	1	==	!=	refused	4	return ranges[names*2]==ranges[names*2+1]
+binds.lsrk	7	2	+	-	refused	2	return ranges[names*2]==ranges[names*2+1]
+binds.lsrk	12	1	single!=CS_NONE	true	refused	3	if single!=CS_NONE:
+binds.lsrk	12	1	single!=CS_NONE	false	refused	2	if single!=CS_NONE:
+binds.lsrk	12	1	!=	==	refused	3	if single!=CS_NONE:
+binds.lsrk	13	1	==	!=	refused	3	if at==0: return single
+binds.lsrk	13	1	at==0	false	refused	5	if at==0: return single
+binds.lsrk	13	1	at==0	true	refused	9	if at==0: return single
+binds.lsrk	15	1	!=	==	refused	5	if names!=CS_NONE:
+binds.lsrk	15	1	names!=CS_NONE	false	refused	3	if names!=CS_NONE:
+binds.lsrk	15	1	names!=CS_NONE	true	refused	1	if names!=CS_NONE:
+binds.lsrk	18	1	<	<=	refused	6	if at<n: return edges[lo+at]
+binds.lsrk	18	1	at<n	true	refused	3	if at<n: return edges[lo+at]
+binds.lsrk	18	1	at<n	false	refused	2	if at<n: return edges[lo+at]
+binds.lsrk	18	2	+	-	refused	3	if at<n: return edges[lo+at]
+binds.lsrk	19	1	at==n	true	refused	9	if at==n: return index
+binds.lsrk	19	1	at==n	false	refused	5	if at==n: return index
+binds.lsrk	19	1	==	!=	refused	2	if at==n: return index
+binds.lsrk	28	1	true	false	refused	4	while true:
+binds.lsrk	28	1	true	false	refused	3	while true:
+binds.lsrk	30	1	id==CS_NONE	false	refused	2	if id==CS_NONE: break
+binds.lsrk	30	1	id==CS_NONE	true	refused	3	if id==CS_NONE: break
+binds.lsrk	30	1	==	!=	refused	3	if id==CS_NONE: break
+binds.lsrk	32	1	ranges[id*2+1]-pos==needle.len	true	refused	4	if ranges[id*2+1]-pos==needle.len:
+binds.lsrk	32	1	ranges[id*2+1]-pos==needle.len	false	refused	2	if ranges[id*2+1]-pos==needle.len:
+binds.lsrk	32	1	==	!=	refused	4	if ranges[id*2+1]-pos==needle.len:
+binds.lsrk	33	1	text.eq_at(pos, needle)	false	refused	4	if text.eq_at(pos, needle): return true
+binds.lsrk	33	1	true	false	refused	3	if text.eq_at(pos, needle): return true
+binds.lsrk	33	1	text.eq_at(pos, needle)	true	refused	4	if text.eq_at(pos, needle): return true
+binds.lsrk	35	1	false	true	refused	3	return false
+walk.lsrk	63	1	and	or	refused	3	if mutable and tag!=3 and tag!=5:
+walk.lsrk	65	1	==	!=	refused	3	if tag==2 or tag==7 or tag==8 or tag==12: n=0
+walk.lsrk	65	1	or	and	refused	3	if tag==2 or tag==7 or tag==8 or tag==12: n=0
+walk.lsrk	82	1	tag==0 or tag==11	false	refused	2	if tag==0 or tag==11: return cs_walk_cell(slot: s+3, cells:)
+walk.lsrk	85	1	tag==4	false	refused	2	if tag==4:
+walk.lsrk	110	1	id==CS_NONE	false	refused	2	if id==CS_NONE: return CS_NONE
+walk.lsrk	112	1	==	!=	refused	2	if as_u32(cells[slot])==CS_NONE: return CS_NONE
+walk.lsrk	112	1	as_u32(cells[slot])==CS_NONE	false	refused	4	if as_u32(cells[slot])==CS_NONE: return CS_NONE
+walk.lsrk	123	1	i<skip	false	refused	3	if i<skip: return cs_walk_edge(slot: ranges[args*2]+i, edges:)
+walk.lsrk	125	1	t==1 or t==11	true	refused	4	if t==1 or t==11: attrs=as_u32(cells[s+1])
+walk.lsrk	126	1	t==10	false	refused	3	if t==10: attrs=as_u32(cells[s])
+walk.lsrk	128	1	==	!=	refused	5	if i==0: return cs_walk_cell(slot: s+2, cells:)
+walk.lsrk	131	1	==	!=	refused	2	if t==3 or t==5 or t==6 or t==9:
+walk.lsrk	132	1	==	!=	refused	3	if i==0: return cs_walk_cell(slot: s+1, cells:)
+walk.lsrk	135	1	!=	==	refused	3	if gate!=CS_NONE: return cs_walk_cell(slot: gate, cells:)
+walk.lsrk	146	1	==	!=	refused	5	if t==2:
+walk.lsrk	158	1	t==5	true	refused	3	if t==5: list_slot=s
+walk.lsrk	159	1	t==17	true	refused	3	if t==17: list_slot=s+2
+walk.lsrk	159	1	t==17	false	refused	3	if t==17: list_slot=s+2
+walk.lsrk	160	1	t==9	false	refused	3	if t==9:
+walk.lsrk	161	1	i==0	true	refused	3	if i==0: return cs_walk_cell(slot: s, cells:)
+walk.lsrk	164	1	i-skip<cs_walk_len(id: list, ranges:)	false	refused	3	if i-skip<cs_walk_len(id: list, ranges:):
+walk.lsrk	168	1	or	and	refused	4	if t==11 or t==12: return cs_walk_cell(slot: s+1, cells:)
+walk.lsrk	169	1	t==16	false	refused	4	if t==16: return cs_walk_cell(slot: s+2, cells:)
+walk.lsrk	170	1	t==21	true	refused	2	if t==21:
+walk.lsrk	179	1	i==1	false	refused	3	if i==1: branch.single=as_u32(cells[s+1])
+walk.lsrk	189	1	gate!=CS_NONE	false	refused	3	if gate!=CS_NONE:
+walk.lsrk	193	1	at<cs_walk_len(id: arms, ranges:)	true	refused	2	if at<cs_walk_len(id: arms, ranges:):
+walk.lsrk	193	1	<	<=	refused	3	if at<cs_walk_len(id: arms, ranges:):
+walk.lsrk	199	1	>=	>	refused	4	if cur.front>=cur.back: return CS_NONE
+walk.lsrk	213	1	i==CS_NONE	true	refused	3	if i==CS_NONE: return cs_walk_blank()
+walk.lsrk	244	1	stack.len==0	true	refused	3	if stack.len==0: return CsWalk(stack: CS_NONE)
+walk.lsrk	255	1	rows[root*4]==54	true	refused	2	if rows[root*4]==54: cur=cs_children(root:, rows:, cells:, ranges:)
+walk.lsrk	255	1	==	!=	refused	3	if rows[root*4]==54: cur=cs_children(root:, rows:, cells:, ranges:)
+walk.lsrk	260	1	n>=stack.len	false	refused	3	if n>=stack.len:
+walk.lsrk	282	1	mode==5	true	refused	3	if mode==5:
+walk.lsrk	282	1	mode==5	false	refused	4	if mode==5:
+walk.lsrk	286	1	true	false	refused	2	while true:
+walk.lsrk	288	1	!=	==	refused	2	if step.status!=CS_OK: return CS_NONE
+walk.lsrk	295	1	mode==2	true	refused	2	if mode==2: cur=cs_children(root:, rows:, cells:, ranges:)
+spans.lsrk	4	1	kind==39	true	refused	1	if kind==39:
+spans.lsrk	6	1	i==14 or i==15	false	refused	3	if i==14 or i==15: return i-3
+spans.lsrk	7	1	kind==98	true	refused	3	if kind==98:
+spans.lsrk	34	1	==	!=	refused	2	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
+spans.lsrk	34	1	==	!=	refused	3	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
+spans.lsrk	34	1	or	and	refused	3	if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
+spans.lsrk	41	1	<	<=	refused	0	for j in 0..<count:
+spans.lsrk	45	1	ty!=2 and (ty<13 or ty>201)	false	refused	3	if ty!=2 and (ty<13 or ty>201): continue
+spans.lsrk	45	1	!=	==	refused	3	if ty!=2 and (ty<13 or ty>201): continue
+spans.lsrk	48	1	<	<=	refused	3	if fields[pos+1]<2:
+spans.lsrk	49	1	top>=stack.len	true	refused	2	if top>=stack.len: return CS_NONE
+spans.lsrk	53	1	or	and	refused	2	if ty==173 or ty==174 or ty==175 or ty==186:
+spans.lsrk	53	1	or	and	refused	4	if ty==173 or ty==174 or ty==175 or ty==186:
+spans.lsrk	56	1	ty!=173 or kind==16	true	refused	3	if ty!=173 or kind==16:
+spans.lsrk	57	1	m+1>=maps.len	false	refused	3	if m+1>=maps.len: return CS_NONE
+spans.lsrk	61	1	len>stack.len-top	true	refused	2	if len>stack.len-top: return CS_NONE
+spans.lsrk	62	1	<	<=	refused	0	for k in 0..<len:
+spans.lsrk	71	1	rows[id*4]==175	true	refused	2	if rows[id*4]==175:
+spans.lsrk	79	1	==	!=	refused	1	if rows[a*4]==175:
+spans.lsrk	80	1	<	<=	refused	4	if cells[x]<cells[y]: return -1
+spans.lsrk	81	1	cells[x]>cells[y]	true	refused	4	if cells[x]>cells[y]: return 1
+spans.lsrk	86	1	cells[u+i]<cells[v+i]	false	refused	2	if cells[u+i]<cells[v+i]: return -1
+spans.lsrk	86	1	cells[u+i]<cells[v+i]	true	refused	2	if cells[u+i]<cells[v+i]: return -1
+spans.lsrk	97	1	<	<=	refused	0	for i in lo..<hi:
+spans.lsrk	99	1	rows[entry*4]==175	true	refused	3	if rows[entry*4]==175:
+spans.lsrk	99	1	==	!=	refused	2	if rows[entry*4]==175:
+spans.lsrk	102	1	ranges[pairs*2]<ranges[pairs*2+1]	false	refused	3	if ranges[pairs*2]<ranges[pairs*2+1]:
+spans.lsrk	102	1	ranges[pairs*2]<ranges[pairs*2+1]	true	refused	2	if ranges[pairs*2]<ranges[pairs*2+1]:
+spans.lsrk	112	1	cmp==0	true	refused	2	if cmp==0:
+spans.lsrk	113	1	true	false	refused	2	same=true
+spans.lsrk	115	1	not	(removed)	refused	3	if not same:
+spans.lsrk	115	1	not same	false	refused	3	if not same:
+spans.lsrk	117	1	j>pos	false	refused	2	while j>pos:
+spans.lsrk	128	1	maps.len==0 or maps[0]>=maps.len	false	refused	3	if maps.len==0 or maps[0]>=maps.len: return false
+spans.lsrk	129	1	or	and	refused	3	if replies.len%5!=0 or replies.len/5!=requests.len: return false
+spans.lsrk	129	1	false	true	refused	2	if replies.len%5!=0 or replies.len/5!=requests.len: return false
+spans.lsrk	139	1	<	<=	refused	0	for i in 0..<n:
+spans.lsrk	147	1	>=	>	refused	2	if at>=count: return CS_NONE
+spans.lsrk	166	1	cursor.pos!=0 and reply==0	true	refused	3	if cursor.pos!=0 and reply==0:
+spans.lsrk	170	1	j>cursor.pos	false	refused	2	while j>cursor.pos:

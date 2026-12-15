@@ -132,3 +132,14 @@ The supplemental adapter client compares the same observable results
 with the stock library. Temporary wrappers then return early for one
 K entry at a time. Both changed output and a failed client count as
 detection. The unmodified suites run with these faults disabled.
+
+## Results on the integration pin
+
+On the run recorded in [evidence.json](evidence.json), 27 three-arm
+tests passed. The native corpus compared 13,142 distinct inputs from
+159,284 boundary calls, including 13,086 available trees, 21,625 nodes,
+190,486 expressions and 315,517 span visits. The 27 named faults were
+rejected. The [supplementary sweeps](oracle/mutations.tsv) rejected
+40 sampled changes in each of the three implementation files. The
+five-second trial limit treats a nonterminating mutation as a failure.
+The limit applies only to mutation trials.
