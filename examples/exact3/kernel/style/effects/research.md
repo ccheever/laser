@@ -53,3 +53,23 @@ the pinned libm and binary32 weights found no color exactly at
 0.83077. Only (32, 32, 32) reached 0.014443844 exactly. The
 generator now repeats that enumeration as a reachability check.
 It does not count these triples as generated grammar inputs.
+
+[observed] The effects group check on 9d7587d8 compared
+23,796 fixed records and 85,000,000 generated inputs across entries.
+All 996 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 61 seeded changes
+and distinguished all 184 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 4,687 approved and 2,027 residual
+sites. Wasm had 4,687 approved and 2,027 residual sites.
+
+[observed] All twelve effects bindings were individually reached
+and distinguished. Of 2,871,209 generated powf calls, 269,969
+differed between the platform and libm by one ULP. All 796,064
+floorf calls agreed. The K differential used libm throughout.
+
+[observed] The source-only build at 33d225c5b matched the joined
+source, archive and Wasm byte for byte. Repository checks passed
+all 22 cases, issue validation and 1,840 references in 299 LLPs.
+The regression trace was added to the root after this standalone
+run. It was also run separately on the integrated test binary.
