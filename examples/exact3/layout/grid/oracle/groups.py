@@ -190,6 +190,18 @@ def checks(groups,work,details=None):
             print('Awaiting',script,flush=True)
     return results
 
+def provider_sources():
+    """Return the same three units for the build and evidence audit."""
+    track=production([Path('tracks')],schema.read_text(),distribution=False)
+    owner=track.replace('@export_abi\n','').replace('pub fn ','fn ')+'\n'+Path('tracks/owner.lsrk').read_text()
+    sizing=[Path('vendor/layout/unit/'+name+'.lsrk') for name in ('types','lib')]
+    sizing+=[schema,*track_inputs(),*sources([Path('sizing')]),Path('sizing/owner.lsrk')]
+    return {
+        'tracks': (track, None),
+        'session': (owner, 'GdTrackSession'),
+        'sizing': ('\n'.join(p.read_text() for p in sizing), 'GdSizing'),
+    }
+
 def provider_libraries(run, laser, work, abi):
     """Build the adapter-facing libraries without editing staffed directories."""
     def library(name, text, owner=None):
@@ -210,10 +222,5 @@ def provider_libraries(run, laser, work, abi):
         return dict(approved=approved,residual=total-approved,
                     sha256=hashlib.sha256(src.read_bytes()).hexdigest())
 
-    track=production([Path('tracks')],schema.read_text(),distribution=False)
-    owner=track.replace('@export_abi\n','').replace('pub fn ','fn ')+'\n'+Path('tracks/owner.lsrk').read_text()
-    sizing=[Path('vendor/layout/unit/'+name+'.lsrk') for name in ('types','lib')]
-    sizing+=[schema,*track_inputs(),*sources([Path('sizing')]),Path('sizing/owner.lsrk')]
-    return dict(tracks=library('tracks',track),
-                session=library('session',owner,'GdTrackSession'),
-                sizing=library('sizing','\n'.join(p.read_text() for p in sizing),'GdSizing'))
+    return {name:library(name, text, owner)
+            for name, (text, owner) in provider_sources().items()}

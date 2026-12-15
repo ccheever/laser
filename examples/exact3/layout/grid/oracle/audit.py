@@ -32,6 +32,29 @@ def sample(names):
     return len(files), Counter(r['result'] for r in faults)
 
 
+def replay_checks(group, result):
+    assert set(result['arms']) == {'native-o3', 'native-asan-ubsan', 'pilot'}, group
+    lines=(group/'oracle/mutations.tsv').read_text().splitlines()
+    faults=[line.split('\t') for line in lines]
+    rejected=result['rejected']
+    assert len(rejected)==len(lines)>0, group
+    if group.name=='tracks':
+        assert [row[0] for row in faults]==rejected
+        assert result['sha256']==digest((group/'oracle/vectors.tsv').read_text())
+    elif group.name=='sizing':
+        expected=[dict(refused_by=row[0],mutation=row[1]) for row in faults]
+        assert expected==rejected
+        for key in ('traces','fractional'):
+            assert result['vectors_sha256'][key]==digest((group/'oracle'/(key+'.tsv')).read_text())
+    elif group.name=='place':
+        expected=[[s.replace(r'\t','\t') for s in row[1:]] for row in faults]
+        assert expected==[item[:2] for item in rejected]
+        assert all(item[2]>0 for item in rejected)
+    else:
+        assert lines==rejected, group
+    return len(rejected)
+
+
 def validate(rust, names):
     landed = groups.inventory(rust)
     data = json.loads(Path('evidence.json').read_text())
@@ -41,8 +64,13 @@ def validate(rust, names):
     assert data['joined']['sha256'] == digest(groups.production(landed, names))
     assert data['rung1']['source_sha256'] == digest(names + Path('names/owner.lsrk').read_text())
     assert data['rung2']['vector_sha256'] == digest(Path('oracle/vectors.tsv').read_text())
+    sources=groups.provider_sources()
+    for key,(unit,_) in sources.items():
+        assert digest(unit)==data['providers'][key]['sha256'],key
+    total=replay_checks(Path('.'),data['rung2'])
     for group in landed:
         run = data['group_evidence'][group.name]
+        total+=replay_checks(group,run['rung2'])
         for key in ('rust', 'compiler', 'rustc'):
             assert run[key] == data[key], (group, key, run[key], data[key])
         if group.name in ('geometry','place','support'):
@@ -101,4 +129,5 @@ def validate(rust, names):
         assert tests['passed'] > 0 and not tests['failed']
     print('Group paths, source manifests, compiler pins and coverage agree')
     print('Rung 3 modules',len(complete),'of',sum(r['kind']=='src' for r in coverage))
+    print('Fixed mutations rejected',total)
     print('Sampled K files and outcomes', *sample(['names', *landed]))
