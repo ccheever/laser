@@ -15,6 +15,8 @@ def install(root):
     state = root / "src/state.rs"
     directory = state.with_suffix("")
     shutil.copyfile(Path(__file__).with_name("session.rs"), directory / "port.rs")
+    for name in ("action_bridge.rs", "publication.rs"):
+        shutil.copyfile(Path(__file__).with_name(name), directory / name)
     shutil.copyfile(Path(__file__).with_name("params.rs"), directory / "params.rs")
     shutil.copyfile(Path(__file__).with_name("number_pages.rs"), directory / "number_pages.rs")
     shutil.copyfile(Path(__file__).with_name("written.rs"), directory / "written.rs")

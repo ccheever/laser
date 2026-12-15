@@ -56,7 +56,7 @@ and clock faults ran before both compiler changes.
 | Session portable subset | Node passed | 249 launch and modal cases |
 | Native session adapter | 7,712/7,712 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
 | Joined graph | 13/13 | Eleven groups through op 115 on base 006 with the upstream static site archive |
-| Repository gate | Passed | 22/22 budget tests, issue checks and 2,089 references in 310 LLP documents |
+| Repository gate | Passed | 22/22 budget tests, issue checks and 2,169 references in 328 LLP documents |
 
 Lean certified 672/1,344 sites on the index trace, 4,838/7,777 on the
 session trace and 7,589/14,908 on the joined helpers. Focused replay evidence is separate from the
@@ -321,7 +321,7 @@ and 12 router positions. Both targets passed 227/227. The separate
 native comparison matched all 1,000,004 ordered batches and detected
 all five targeted mutations. The expanded lists graph joined in ten
 stages. The new repository gate passed, including 22/22 tests and
-2,089 references in 310 LLP documents.
+2,169 references in 328 LLP documents.
 The mounted checks passed routes 5/5, state 2/2, regions 34/34
 and five targeted cases. The cost phases passed four and ignored
 one, retaining 153,880 and 81,681,964 bytes. The new ticket
@@ -554,7 +554,7 @@ The op 93 dependent run matched all exact-core-cost outcomes,
 25 passed and six ignored. The retained first revision measured
 153,880 bytes for one row and 81,681,964 for ten thousand. The
 root npm gate passed in 32.01 seconds with 22/22 budget tests,
-issue format and 2,089 references in 310 documents over 47,024 files.
+issue format and 2,169 references in 328 documents over 47,024 files.
 
 The first op 96 replay raised "pinned session vectors changed"
 because the new journal trace went to stderr and the stock replay
@@ -777,3 +777,9 @@ its context restored a single target. The mounted check for this
 latest change is pending. The 335a4d45 full run reached the same
 stock failure in app_and_declared_fixture_plans at tests/census.rs,
 "census differs at line 1".
+
+The repository gate initially failed cap:lines on session.rs at
+1,772 lines against the 1,500 limit. Splitting the action and
+publication adapters left 1,220 lines. The rerun passed, including
+22/22 caps tests, issue formatting and 2,169 references in 328
+LLP documents, with zero unchecked references.
