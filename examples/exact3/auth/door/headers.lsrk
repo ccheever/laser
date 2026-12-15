@@ -109,3 +109,12 @@ pub fn ad_capacity(current, minimum: u64) -> u32:
 		return as_u32(minimum)
 	if current>2147483647: return 4294967295
 	return as_u32(current*2)
+
+// Rust strings may be longer than any one ABI loan. A literal has no
+// delimiter in any window and can be published without a draft buffer.
+// The delimiter is one byte, so splitting a UTF-8 scalar is harmless.
+@export_abi
+pub fn ad_literal(window: Slice[u8]) -> bool:
+	for i in 0..<window.len:
+		if window[i]==1: return false
+	return true

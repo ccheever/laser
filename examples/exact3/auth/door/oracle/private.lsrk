@@ -823,3 +823,9 @@ pub fn test_ad_unexpected_callback() -> bool:
 	if job[0]!=2 or job[2]!=0: return false
 	if ad_fill(header: b"X", value: input, seal: b"s", reply: 1, answer: b"ok", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
 	return job[2]==2 and dst.as_slice().eq_at(0, b"ok")
+
+pub fn test_ad_literal_windows() -> bool:
+	if not ad_literal(window: b"") or not ad_literal(window: b"v\x00\xce"): return false
+	if not ad_literal(window: b"\xb1v"): return false
+	if ad_literal(window: b"\x01") or ad_literal(window: b"vv\x01"): return false
+	return not ad_literal(window: b"\x01vv")

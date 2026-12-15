@@ -28,13 +28,21 @@ fn wide_header() {
     let row = rows.next().unwrap();
     assert!(rows.next().is_none());
     let fields = row.split('\t').collect::<Vec<_>>();
-    let [name, byte, len, seal, "true", "None", "Ok"] = fields[..] else { panic!("bad wide header vector") };
+    let [name, byte, len, seal, "true", "None", "Ok"] = fields[..] else {
+        panic!("bad wide header vector")
+    };
     let len = len.parse::<usize>().unwrap();
     assert_eq!(byte.len(), 1);
     let input = vec![(name.to_owned(), byte.repeat(len))];
     let called = std::cell::Cell::new(false);
-    let grant = |_: &str| { called.set(true); true };
-    let read = |_: &str| { called.set(true); Ok(None) };
+    let grant = |_: &str| {
+        called.set(true);
+        true
+    };
+    let read = |_: &str| {
+        called.set(true);
+        Ok(None)
+    };
     let rust = exact_auth_door::fill(input, seal, grant, read).expect("Rust wide header");
     assert_eq!(rust[0].1.len(), len);
     assert!(!called.get());
