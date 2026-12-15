@@ -26,6 +26,7 @@ required=set((Path(os.environ['src'])/'oracle/required.txt').read_text().split()
 # Include every export the installed overlay invokes, even if a branch
 # went cold and the call log no longer contains it.
 exports=set(re.findall(r'^pub fn (ct_\w+)\(', Path('ct.rs').read_text(),re.M))
+required.update(re.findall(r'^    pub fn r#(ct_\w+)\(',Path('ct.rs').read_text(),re.M))
 for file in Path('tree/text/coretext/src').rglob('*.rs'):
     required.update(exports.intersection(re.findall(r'\b(ct_\w+)\(',file.read_text())))
 tests = []

@@ -229,6 +229,14 @@ bindings, inserted = re.subn(r'(?m)^pub fn (ct_\w+)\([^\n]*\{\n',
     lambda m:m[0]+f'    if super::skip("{m[1]}") {{ return Err(LaserError::ContractViolation); }}\n',bindings)
 assert inserted == len(symbols)
 assert len(symbols)==len(re.findall(r'^pub fn ct_',bindings,re.M))<=128
+def observe_method(m):
+    name=m[2]
+    symbols.append(name)
+    skip=f'        if super::skip("{name}") {{ return Err(Error::Trap); }}\n'
+    return m[1]+skip+m[3]+f'        super::completed("{name}",{len(symbols)-1});\n'
+methods=re.findall(r'^    pub fn r#(ct_\w+)\(',bindings,re.M)
+bindings=re.sub(r'(?ms)(^    pub fn r#(ct_\w+)\([^\n]*\{\n)(.*?^        status\(\(pair >> 32\) as u32\)\?;\n)',observe_method,bindings)
+assert methods and symbols[-len(methods):]==methods and len(set(symbols))==len(symbols)<=128
 (abi/'observed.rs').write_text(bindings+'\n'+read('trace.rs'))
 swap('ffi.rs','"/ct.rs"','"/observed.rs"')
 types('        if !flow.edges.is_empty()', '        let face = |style:', '''
@@ -327,23 +335,21 @@ shape('            if self.single_char_cache.len() >= MAX_SINGLE_CHAR_CACHE', ' 
 swap('shaper.rs','cascade_chars: HashMap<(FontId, Lang), HashMap<char, FontId>>','cascade_chars: Slots<(FontId, Lang, u32), FontId>')
 swap('shaper.rs','cascade_scripts: HashMap<(FontId, Lang, CoalesceScript), Option<FontId>>','cascade_scripts: Slots<(FontId, Lang, u32), Option<FontId>>')
 shape('            let map = self.cascade_chars.entry', '        out\n    }\n    fn word_boundaries', '''
-            for (range,font) in &out{
-                if *font==requested{continue;}
-                for ch in text[range.clone()].chars(){
-                    if is_coalescable_script_char(ch){
-                        let key=(requested,lang,ch as u32);
-                        if k::ct_learn(true,self.cascade_chars.contains_key(&key),false).unwrap()==1{
-                            self.cascade_chars.insert(key,*font);
-                        }
-                    }
-                    if let Some(script)=coalesce_script_core(ch){
-                        let key=(requested,lang,script as u32);
-                        let old=self.cascade_scripts.get(&key);
-                        match k::ct_learn(false,old.is_some(),old==Some(&Some(*font))).unwrap(){
-                            1=>self.cascade_scripts.insert(key,Some(*font)),
-                            2=>self.cascade_scripts.insert(key,None),
-                            _=>()
-                        }
+            let mut lessons=vec![0;2*text.len()];
+            let n=k::ct_lessons(text.as_bytes(),&reply[..2*count],encode(requested),&mut lessons).unwrap();
+            for pair in lessons[..n as usize].chunks_exact(2){
+                let font=decode(pair[1]);
+                let key=(requested,lang,pair[0] as u32);
+                if k::ct_learn(true,self.cascade_chars.face(&key).is_some(),false).unwrap()==1{
+                    self.cascade_chars.learn(key,Some(font));
+                }
+                if let Some(script)=((pair[0]>>32) as u32).checked_sub(1){
+                    let key=(requested,lang,script);
+                    let old=self.cascade_scripts.face(&key);
+                    match k::ct_learn(false,old.is_some(),old==Some(Some(font))).unwrap(){
+                        1=>self.cascade_scripts.learn(key,Some(font)),
+                        2=>self.cascade_scripts.learn(key,None),
+                        _=>()
                     }
                 }
             }
@@ -422,7 +428,7 @@ swap(w,'self.fallback_windows.len() >= MAX_FALLBACK_WINDOWS', 'k::ct_retention(0
 swap(w,'slice.len() > MAX_FALLBACK_WINDOW_BYTES', 'k::ct_retention(slice.len() as u32,0).unwrap()==0')
 shape('/// Maximum number of recent `fallback()` windows', '#[derive(Default)]\nstruct ShapeScratch','')
 shape('fn is_safe_ltr_space_edge_neighbor(', 'impl CoreTextShaper {', '')
-shape('        if out.iter().any(|(_, f)| *f != requested)', '            for (range,font) in &out{', '''
+shape('        if out.iter().any(|(_, f)| *f != requested)', '            let mut lessons=', '''
         if k::ct_train(text.as_bytes(),&reply[..2*count],encode(requested)).unwrap(){
 ''')
 word('        if k::ct_retention(slice.len()', '        let key = WordCacheKey {','')
@@ -548,3 +554,32 @@ types('        // One glyphless interval for each preserved tab','        // Eac
 ''')
 for i,edge in enumerate(['start','end']):
     swap('typesetter.rs',f'unit(hang_{edge}, Rounding::Trunc)',f'LayoutUnit::from_raw(gaps[{i}] as i32)')
+with (src/'ffi.rs').open('a') as f:
+    f.write('mod bank {\n'+read('bank.rs')+'\n}\npub(crate) use bank::{Bank, WindowInput, decode as decode_run};\n')
+shape('struct CachedFallbackRun {', '#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]','')
+swap('shaper.rs','    collections::VecDeque,','')
+swap('shaper.rs','fallback_windows: VecDeque<FallbackWindow>', 'fallback_windows: Bank')
+swap('shaper.rs','single_char_cache: Slots<(FontId, Lang, BidiLevel, FeatureSetId, char), ShapedRun>', 'single_char_cache: Bank')
+swap('shaper.rs','cascade_chars: Slots<(FontId, Lang, u32), FontId>', 'cascade_chars: Bank')
+swap('shaper.rs','cascade_scripts: Slots<(FontId, Lang, u32), Option<FontId>>', 'cascade_scripts: Bank')
+shape('            if let Some(cached) = self.single_char_cache.get', '        let rtl=flags', '''
+            if let Some(hit)=self.single_char_cache.scalar(&key,req.target.start as u32){return hit;}
+        }
+''')
+shape('            let mut template = shaped.clone();', '        } else {\n            let store=k::ct_route', '''
+            self.single_char_cache.save_scalar((req.font,req.lang,req.level,req.features,ch),&shaped);
+''')
+swap('shaper.rs','let mut cached_runs = Vec::new();','let mut cached_runs=WindowInput::default();')
+shape('                cached_runs.push(CachedFallbackRun {','        // Learn exact', '''
+                cached_runs.append(os..oe,*out_font,first_rtl,single_clean,&gs);
+            }
+            cached_runs.send(&mut self.fallback_windows,text,lang,style.features);
+        }
+''')
+swap(w,'let mut overflow_runs = Vec::new();','let mut overflow_runs=WindowInput::default();')
+word('            overflow_runs.push(CachedFallbackRun {','        Some(out)\n', '''
+            overflow_runs.append(if is_partial{b_r}else{orig},fb_font,rtl,!rtl,&gs);
+        }
+        overflow_runs.send(&mut self.fallback_windows,if is_partial{&batch_storage}else{text},lang,features);
+''')
+swap(w,'self.single_char_cache.get(&sc_key)','self.single_char_cache.scalar(&sc_key,0)')
