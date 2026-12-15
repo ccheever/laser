@@ -3,6 +3,7 @@ include!(concat!(env!("S"), "/cells.rs"));
 
 fn main() {
     geometry();
+    rays();
     rounding();
     queries();
     terrain();
@@ -137,5 +138,23 @@ mod revision {
                 println!("co_revision_case(step: {i},mask: {bits},extent: {})",w.has::<Extent>(e));
             }
         });
+    }
+}
+include!(concat!(env!("S"),"/rotations.rs"));
+fn rays(){
+    use exact_game_collide::{Shape,Placed,ray};
+    use exact_game_math::{Vec3,Pose,Quat};
+    for words in [UNIT,PAST,LENGTH_TWO] {
+        let [x,y,z,w]=words.map(f32::from_bits);
+        let q=Quat{x,y,z,w};
+        println!("co_norm_case(x: {},y: {},z: {},w: {},want: {})",words[0],words[1],words[2],words[3],q.dot(q).to_bits());
+    }
+    let s=Placed::new(&Shape::Sphere{radius:0.5},Vec3::ZERO,&Pose::IDENTITY).unwrap();
+    for x in [-3.,-0.5,-0.25,0.,0.25,1.] {
+        for distance in [0.,1.,4.]{
+            let h=ray(Vec3::new(x,0.,0.),Vec3::X*2.,distance,&s);
+            let bytes=h.into_iter().flat_map(|t|[t.distance,t.depth,t.point.x,t.point.y,t.point.z,t.normal.x,t.normal.y,t.normal.z]).flat_map(f32::to_le_bytes).map(|b|format!("\\x{b:02x}")).collect::<String>();
+            println!("co_ray_case(x: {},max: {},want: b\"{bytes}\")",x.to_bits(),distance.to_bits());
+        }
     }
 }

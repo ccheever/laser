@@ -159,3 +159,38 @@ t=t[:a]+'''    let old=w.get::<Layers>(e).map(|l|l.0);
     if action&16!=0 {
 '''+t[b:]
 p.write_text(t)
+# Strip the reference narrow phase from the overlay completely. Only ABI
+# representations and the test's constructor marker are needed.
+p=src/'near.rs'
+t=p.read_text()
+p.write_text(t[:t.index('/// The nearest points of two cores, the first')]+t[t.index('/// The tests of a triangle core'):t.index('/// The tests of a triangle, which')]+'''pub(crate) struct Triangles;
+'''+t[t.index('#[cfg(test)]'):])
+p=src/'placed.rs'
+t=p.read_text()
+p.write_text(t[:t.index('    /// The shape moved by')]+t[t.index('\n}',t.index('    /// The shape moved by')):])
+p=src/'pair.rs'
+t=p.read_text().replace('use crate::near::{depth, near, Core, Near};','use crate::near::Core;')
+for lo,hi in [('/// The tolerance a sweep stops','/// What a sweep found'),('/// The unit direction from the second','/// A sweep\'s motion in wide'),('/// The point of `b`\'s surface','/// Where a ray from')]:
+    t=t[:t.index(lo)]+t[t.index(hi):]
+t=body(t,'pub(crate) fn check_motion(','''if port_ffi::co_motion(motion.x.to_bits(),motion.y.to_bits(),motion.z.to_bits()).unwrap()!=0{
+    crate::refusal::sweep_motion(motion.x,motion.y,motion.z);
+}
+W::of(motion)''')
+t=body(t,'pub fn touch(','''let p=self.point;
+let n=self.normal;
+let mut dst=[0;8];
+assert!(port_ffi::co_touch(&[self.t,self.depth,p.x,p.y,p.z,n.x,n.y,n.z].map(f64::to_bits),&mut dst).unwrap());
+let [distance,depth,x,y,z,a,b,c]=dst.map(f32::from_bits);
+Touch{distance,depth,point:Vec3::new(x,y,z),normal:Vec3::new(a,b,c),exact:self.exact}''')
+t=body(t,'pub(crate) fn cast(','''let point=Placed::of(Core::Point(W::of(origin)),0.0,b.seeds());
+let mut dst=[0;8];
+let rc=port_ffi::co_pair(&pack(&point),&pack(b),&[dir.x,dir.y,dir.z,max as f64].map(f64::to_bits),b.seeds(),steps,2,&mut dst).unwrap();
+assert!(rc<=3);
+let [t,depth,x,y,z,nx,ny,nz]=dst.map(f64::from_bits);
+(rc!=0).then_some(Found{t,point:W::new(x,y,z),normal:W::new(nx,ny,nz),depth,exhausted:rc>1,exact:rc!=2})''')
+t=body(t,'pub(crate) fn swept_bounds(','''let mut dst=[0;6];
+assert!(port_ffi::co_swept_bounds(&pack(self),&[motion.x,motion.y,motion.z].map(f64::to_bits),&mut dst).unwrap());
+let [a,b,c,d,e,f]=dst.map(f64::from_bits);
+(W::new(a,b,c),W::new(d,e,f))''')
+t=t.replace('finite(direction) && port_ffi::co_ray_direction','port_ffi::co_ray_direction')
+p.write_text(t)

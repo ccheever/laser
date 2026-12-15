@@ -128,24 +128,36 @@
       "exit": 1
     },
     {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/collide/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/collide/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/collide/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
-  "source_sha256": "a2d1c64938ebde25e30c66d49b7fd9a5eb012679aa48d0fcb7a4430e02579c49",
+  "source_sha256": "dd5724767ecc5d1f5a4b3da8d3d1b0039b3317f8c3f4f8f696fbaebbd9bbd904",
   "native64": {
-    "lean_approved_sites": 630,
-    "lean_total_sites": 747,
-    "residual": 117
+    "lean_approved_sites": 648,
+    "lean_total_sites": 774,
+    "residual": 126
   },
   "wasm32": {
-    "lean_approved_sites": 630,
-    "lean_total_sites": 747,
-    "residual": 117
+    "lean_approved_sites": 648,
+    "lean_total_sites": 774,
+    "residual": 126
   },
-  "vectors": 170,
-  "three_arm_passed": 170,
-  "wasm_passed": 170,
+  "vectors": 191,
+  "three_arm_passed": 191,
+  "wasm_passed": 191,
   "mutations": [
     [
       "x^0x80000000",
@@ -180,7 +192,7 @@
     [
       "d.x*s.x",
       "d.x*s.x*2.0",
-      30
+      32
     ],
     [
       "return raw-1",
@@ -246,6 +258,21 @@
       "on!=prior",
       "on==prior",
       2
+    ],
+    [
+      "h.normal=co_zero()",
+      "h.normal=co_basis(0)",
+      11
+    ],
+    [
+      "h.point=x.core.p",
+      "h.point=co_zero()",
+      8
+    ],
+    [
+      "return x*x+y*y+z*z+w*w",
+      "return x*x+y*y+z*z",
+      66
     ]
   ],
   "integration": {

@@ -18,3 +18,6 @@ if bits==0: y=0	if bits==0: y=1
 if v>=2: w=w+1.0	if v>=2: w=w+0.25
 result=result|2	result=result|0
 on!=prior	on==prior
+h.normal=co_zero()	h.normal=co_basis(0)
+h.point=x.core.p	h.point=co_zero()
+return x*x+y*y+z*z+w*w	return x*x+y*y+z*z

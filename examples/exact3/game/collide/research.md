@@ -38,3 +38,34 @@ compared to Hasher. The 170 vectors include a real World spawn, mask change,
 repeat and removal. The Rust overlay still owns leases, mark collection,
 sorting and deduplication, world mutation, source invocation, callback array
 storage, query batching and debug work counters.
+
+## Final measurements
+
+The part_cell_100000 workload produced 11 paired samples with
+matching checksums. Median elapsed nanoseconds were 64,500 for Rust
+and 117,334 for K including the native boundary. Maximum resident
+size was 2,129,920 bytes for the combined process. No per-language memory
+or whole-game speed comparison follows. See [raw samples](oracle/bench.txt).
+
+The final overlay used 191 Rust differential vectors, 191 three-arm tests,
+191 Wasm replays and 23 detected K mutations. Lean approved
+648 of 774 sites on each target, leaving 126 residual.
+Approval is conditional on entry assumptions. The remaining sites retain
+runtime checks. Only the vector subset runs on all builds. File-level
+replay uses the native overlay and preserves the original Rust assertions.
+The mixed package is not a standalone K implementation.
+
+The shared refresh is from local merge d0361425. Provider sources live
+under vendor/game. The fixed module list defines the actual build inputs.
+Base files use snapshot 002. Native integer record imports cannot remove
+the join on both targets. No other lane's source or compiler was patched.
+
+## Ray and facet integration
+
+The current overlay removes the old near implementations, keeping the
+constructor tags, equality and Debug. K now handles ray validation, the
+zero-distance inside override, swept bounds and narrowing to Touch.
+The first removal also lost the path attribute registering triangles.rs.
+That run passed only 90 default tests. Restoring the original registration
+and checking the original pass and ignore counts recovered 91. The three
+quaternion-only fallback fixture values are now harvested for direct replay.
