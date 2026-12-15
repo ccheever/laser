@@ -126,4 +126,6 @@ def link(checks):
 
 
 if __name__ == "__main__":
-    Path("vendor/link.json").write_text(json.dumps(link("--checks" in sys.argv), indent=2) + "\n")
+    checks = "--checks" in sys.argv
+    report = Path("vendor/link.json") if checks else OUT / "build-link.json"
+    report.write_text(json.dumps(link(checks), indent=2) + "\n")

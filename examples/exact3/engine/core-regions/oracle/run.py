@@ -20,8 +20,15 @@ ws = work / "reference"
 crate = ws / "engine/core-regions"
 abi = work / "abi"
 src = work / "regions.lsrk"
-report = dict(rust_pin=os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
-              compiler_pin=os.environ.get("K_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
+def compiler_id():
+    # The shared pin changes on rollout, independently of the login environment.
+    pin=Path(os.environ.get("KPORT","."))/"compiler-pin"
+    commit=pin.read_text().strip() if pin.exists() else os.environ.get("COMPILER_PIN") or os.environ["K_PIN"]
+    assert re.fullmatch("[0-9a-f]{40}",commit)
+    return commit,hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
+
+compiler, binary = compiler_id()
+report = dict(rust_pin=os.environ.get("EXACT3_PIN"), compiler_pin=compiler, compiler_sha256=binary,
               host=platform.platform(), package="exact-core-regions")
 section = report["rung2"] = {}
 
@@ -44,25 +51,7 @@ def install(source, target):
     if not target.exists() or source.read_bytes()!=target.read_bytes():
         shutil.copyfile(source, target)
 
-def join():
-    # Select whole unmodified declarations and their transitive dependencies.
-    parts = {}
-    for file in sorted(Path("vendor").glob("*/*.lsrk")):
-        for part in re.split(r"(?m)(?=^(?:pub )?(?:const|fn|record|sum) )",file.read_text()):
-            match = re.match(r"(?:pub )?(?:const|fn|record|sum) (\w+)",part)
-            if match:
-                assert match[1] not in parts,match[1]
-                parts[match[1]] = re.sub(r"(?m)^@export_abi\n?", "", part).rstrip()+"\n"
-    main = "\n".join(Path(f).read_text() for f in Path("order").read_text().split())
-    found = {}
-    def include(body):
-        for name in re.findall(r"\b\w+\b",body):
-            if name in parts and name not in found:
-                found[name] = ""
-                include(parts[name])
-                found[name] = parts[name]
-    include(main)
-    return "\n".join(found.values())+"\n"+main+"\n"
+from join import join, replay, focused
 
 def build():
     abi.mkdir(exist_ok=True)
@@ -81,6 +70,7 @@ def digest(data):
     return hashlib.sha256(data.encode()).hexdigest()
 
 reset()
+report["rustc"]=run("rustc","--version",cwd=ws).strip()
 original=(rust/"engine/core-regions/src/template/delivered.rs").read_text()
 body=original[original.index("    fn body("):original.index("    /// Each instruction")]
 install(Path("oracle/adapter/projection.rs"),crate/"examples/harvest/projection.rs")
@@ -107,7 +97,7 @@ assert vectors==Path("oracle/vectors.lsrk").read_text(), "Rust vectors changed"
 section.update(vectors_sha256=digest(vectors), comparisons=vectors.count("if "))
 suite = Path("oracle/private.lsrk").read_text()+"\n"+vectors
 test = work/"test.lsrk"
-test.write_text(raw+suite)
+test.write_text(replay(raw))
 from audit import audit
 report["audit"]=audit(raw+suite)
 verdict=json.loads(run(laser,"test",test,"--json"))
@@ -116,13 +106,18 @@ assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}
 section.update(tests=verdict["passed"],arms=verdict["arms"],rejected=[])
 def reject_mutant(pair):
     index,line=pair
-    case,old,new=line.split("\t")
-    assert old in raw,old
+    file,case,old,new=line.split("\t")
+    assert file in Path("order").read_text().split()
+    unit=Path(file).read_text()
+    assert unit.count(old)==1 and raw.count(unit)==1, (file,old)
+    changed=raw.replace(unit,unit.replace(old,new),1)
     mutant=work/f"mutant{index}.lsrk"
-    chunks = re.split(r"(?m)(?=^(?:pub )?fn )",suite)
-    subset="".join(f for f in chunks if not f.startswith("pub fn test_") or f.startswith("pub fn test_cr_"+case+"("))
+    # Retain the assigned test and its transitive declarations. A passing
+    # build of the entire unmodified suite is required above.
+    subset=focused(changed+suite,case=case)
+    assert subset!=focused(raw+suite,case=case), (file,case,old)
     assert subset.count("pub fn test_")==1
-    mutant.write_text(raw.replace(old,new,1)+subset)
+    mutant.write_text(subset)
     args=[laser,"test",str(mutant),"--json"]
     command=shlex.join(args).replace(str(lane),"$LANE_ROOT").replace(laser,"$LASER")
     print(command,flush=True)
@@ -139,6 +134,9 @@ with ThreadPoolExecutor(max_workers=2) as pool:
     for cmd,rejected in pool.map(reject_mutant,enumerate(seeds)):
         section["commands"].append(cmd)
         section["rejected"].append(rejected)
+# kmutate is an external sampler. Replay all changed survivors from the
+# committed campaign locally so an independent build needs no lane tools.
+section["kmutate"]=json.loads(run("python3","oracle/recheck.py").splitlines()[-1])
 section=report["rung1"]={}
 proof=json.loads(run(laser,"verify",src,"--lean","--json"))
 assert proof["ok"] and proof["lean_certify_ok"]
@@ -156,9 +154,11 @@ section=report["rung3"]={"scope":"partial adapter"}
 ws=work/"exact"
 crate=ws/"engine/core-regions"
 reset()
+assert run("rustc","--version",cwd=ws).strip()==report["rustc"]
 integrate(run, section, abi, ws, work)
 report["scaffolding_lines"]={"check.sh":len(Path("check.sh").read_text().splitlines())}
 for f in sorted(Path("oracle").rglob("*")):
     if f.suffix in {".rs",".py",".js",".lsrk",".tsv"}:
         report["scaffolding_lines"][str(f)]=len(f.read_text().splitlines())
+assert compiler_id()==(compiler,binary), "Compiler changed during run"
 Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

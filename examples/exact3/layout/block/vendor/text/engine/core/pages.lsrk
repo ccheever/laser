@@ -1,0 +1,80 @@
+from "shared.lsrk" import TeParts, TeWork
+
+fn te_parts_new() -> TeParts:
+	return TeParts(first: 0, count: 0, full: 0, tail: 0)
+
+// A full final page remains the tail until the next push. A pop may
+// leave the tail empty while full pages still precede it.
+fn te_parts_add(edit parts: TeParts) -> bool:
+	if parts.count==0xffffffff: return false
+	if parts.tail==256:
+		parts.full+=1
+		parts.tail=0
+	parts.count+=1
+	parts.tail+=1
+	return true
+
+fn te_parts_take(edit parts: TeParts) -> bool:
+	if parts.count==0: return false
+	if parts.tail==0:
+		parts.full-=1
+		parts.tail=256
+	parts.tail-=1
+	parts.count-=1
+	return true
+
+fn te_page_charges(width: u32) -> u32:
+	if width==0: return 1
+	return (width-1)/16+1
+
+// Rust last() borrows only from the tail. A pop can leave that tail
+// empty even though the list still owns several full pages.
+fn te_parts_last_index(parts: TeParts) -> i64:
+	if parts.tail==0 or parts.first!=0: return -1
+	return as_i64(parts.count-1)
+
+fn te_parts_index(parts: TeParts, index: u32) -> i64:
+	if index>=parts.count: return -1
+	return (as_i64(index/256)<<32)|as_i64(index%256)
+
+// A positive length is a ready transfer. A negative length includes
+// the same transfer after a single suspension. Zero finishes the walk.
+fn te_next_chunk(edit work: TeWork, left: u32, collect: bool) -> i32:
+	facets no_gc
+	if left==0: return 0
+	var size=left
+	if size>256: size=256
+	if collect: size=1
+	if te_work_due(edit work:): return 0-as_i32(size)
+	return as_i32(size)
+
+// Copy, extend and collect operate on row IDs. Filling repeats one ID.
+// A refusal leaves the old prefix intact. The owner resumes after the
+// paid checkpoint with its cursor and the same exclusive scratch loan.
+record TeTableCursor:
+	start: u32
+	written: u32
+	pending: u32
+
+fn te_table_step(edit work: TeWork, edit cursor: TeTableCursor, mode, value, count: u32, src: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if mode>2 or (mode!=1 and count>src.len): return -1
+	if cursor.start>dst.len or count>dst.len-cursor.start: return -2
+	if cursor.written>count or cursor.pending>count-cursor.written: return -3
+	if cursor.pending>256 or (mode==2 and cursor.pending>1): return -3
+	while cursor.written<count:
+		var part=cursor.pending
+		if part==0:
+			let amount=te_next_chunk(edit work:, left: count-cursor.written, collect: mode==2)
+			if amount<0:
+				cursor.pending=as_u32(0-amount)
+				return 0
+			part=as_u32(amount)
+		for i in 0..<part:
+			let index=cursor.written+i
+			var id=value
+			if mode!=1: id=src[index]
+			dst[cursor.start+index]=id
+		cursor.written+=part
+		cursor.pending=0
+	return 1

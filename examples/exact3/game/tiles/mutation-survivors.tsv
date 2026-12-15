@@ -1,0 +1,4 @@
+file	line	change	equivalence
+examples.lsrk	42	> to >=	Completion 5 also returns zero at line 44 for either waiting mode.
+payload.lsrk	5	< to <=	The branch is reached only when a and r differ.
+payload.lsrk	6	< to <=	The branch is reached only when b and s differ.

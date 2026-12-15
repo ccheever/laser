@@ -89,3 +89,6 @@ sets	if cmp==1: return gr_NONE	if cmp==2: return gr_NONE	position
 sets	if cmp!=1: return cmp	if cmp!=1: return 1	position
 presence	if gr_eq(a: word,b: query): found=1	if gr_eq(a: word,b: query): found=0	publicwords
 presence	n=gr_put(edit dst:,p: n,s: word)	n=gr_put(edit dst:,p: n,s: b"")	publicwords
+paths	if count>4294967295: return gr_NONE	if count>4294967295: return 0	prefix
+paths	if p>=parts.len: return gr_NONE	if p>=parts.len: return n	prefix
+process	if is_name: return gr_starts	if not is_name: return gr_starts	target

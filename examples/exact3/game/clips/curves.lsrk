@@ -1,10 +1,10 @@
 @export_abi
-pub fn gcx_first(n: u32) -> GcxWindow:
+pub fn gcx_first(n: u64) -> GcxWindow:
 	if n==0: return GcxWindow(low: 0, high: 0, index: 0, action: 5)
 	return GcxWindow(low: 0, high: n, index: n/2, action: 0)
 
 @export_abi
-pub fn gcx_next(window: GcxWindow, n: u32, pos: u64, tick, interp: u32) -> GcxWindow:
+pub fn gcx_next(window: GcxWindow, n, pos: u64, tick, interp: u32) -> GcxWindow:
 	let at=as_u64(tick)<<16
 	var w=window
 	if w.action==0:
@@ -28,6 +28,13 @@ pub fn gcx_next(window: GcxWindow, n: u32, pos: u64, tick, interp: u32) -> GcxWi
 	if w.action==2: w.action=4
 	return w
 
+// A completed key loan is held or interpolated at K's request.
+// The host only returns the requested fields in declaration order.
+@export_abi
+pub fn gcx_hold(v: Slice[f32], interp: u32) -> GcxValue:
+	if v.len<4: return gcx_empty()
+	return gcx_value(q: gcx_quat(v:, i: 0), steps: interp==0)
+
 // The ABI supports a packed loan or an indexed supplier using first/next.
 // Each packed key has tick, interpolation tag and three four-lane vectors.
 @export_abi
@@ -35,12 +42,14 @@ pub fn gcx_curve_sample(kind: u32, keys: Slice[u32], pos: u64) -> GcxValue:
 	facets fuel
 	let n=keys.len/14
 	if n==0 or keys.len%14!=0: return gcx_empty()
-	var w=gcx_first(n)
+	var w=gcx_first(as_u64(n))
 	var v: FixedArray[f32, 16]=fixed_new()
 	var start: u32=0
 	var interp: u32=0
-	while w.action<3:
-		let offset=w.index*14
+	// At most 32 halvings and two value reads for a u32 key count.
+	for request in 0..<34:
+		if w.action>=3: break
+		let offset=as_u32(w.index)*14
 		let tick=keys[offset]
 		let tag=keys[offset+1]
 		if w.action==1:
@@ -54,8 +63,9 @@ pub fn gcx_curve_sample(kind: u32, keys: Slice[u32], pos: u64) -> GcxValue:
 			for i in 0..<4:
 				v[4+i]=f32_from_bits(keys[offset+2+i])
 			return gcx_interpolate(kind:, interp:, start:, end: tick, pos:, v: v.as_slice(), ignore_tangents: false)
-		w=gcx_next(window: w, n:, pos:, tick:, interp: tag)
-	return gcx_value(q: gcx_quat(v: v.as_slice(), i: 0), steps: interp==0)
+		w=gcx_next(window: w, n: as_u64(n), pos:, tick:, interp: tag)
+	if w.action!=3: return gcx_empty()
+	return gcx_hold(v: v.as_slice(), interp:)
 
 fn gcx_positive(q: GMQuat) -> GMQuat:
 	var big=q.x

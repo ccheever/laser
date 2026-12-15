@@ -24,7 +24,7 @@ fn draw_wires() {
             let wire=serde_json::to_vec(&v).unwrap();
             assert_eq!(serde_json::from_slice::<DrawList>(&wire).unwrap(),v);
             let data:Vec<u8>=v.lists.iter().flatten().copied().collect();
-            let lengths:Vec<u8>=v.lists.iter().map(|l|l.len() as u8).collect();
+            let lengths:Vec<u8>=v.lists.iter().map(|l|u8::try_from(l.len()).unwrap()).collect();
             println!("draw_wire 2 {} {} {} 0 x{}{}{}",wants_frame as u8,v.lists.len(),data.len(),hex(&lengths),hex(&data),hex(&wire));
         }
     }

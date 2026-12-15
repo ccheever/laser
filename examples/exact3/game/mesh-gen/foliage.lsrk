@@ -1,0 +1,120 @@
+fn mg_random(edit rng: MgRng) -> f32:
+	rng.state=rng.state*%1664525+%1013904223
+	let denom: f32=16777216.0
+	return mg_f(rng.state>>8)/denom
+
+fn mg_blend(lo,hi: u32, t: f32) -> u32:
+	var f=t
+	if f>1.0: f=1.0
+	if f<0.0: f=0.0
+	var rgba: u32=0
+	for j in 0..<4:
+		let shift=j*8
+		let a=mg_f((lo>>shift)&255)
+		let b=mg_f((hi>>shift)&255)
+		let x=gm_round(a+(b-a)*f)
+		rgba=rgba|(as_u32(f64_to_i32_sat(f32_to_f64(x)))<<shift)
+	return rgba
+
+fn mg_lobe(s: MgSpec, i: u32, edit rng: MgRng) -> GMV3:
+	let tau: f32=6.283185307179586
+	let golden: f32=1.618034
+	let jitter: f32=0.75
+	let span: f32=1.45
+	let low: f32=0.48
+	let near: f32=0.12
+	let far: f32=0.24
+	let half: f32=0.5
+	let shift: f32=0.52
+	let range: f32=1.46
+	let lean: f32=0.26
+	let slope: f32=0.88
+	let gain: f32=0.66
+	let a=mg_random(edit rng:)
+	let b=mg_random(edit rng:)
+	let phi=mg_f(i)/mg_f(s.n)*tau*golden+a*jitter
+	var elev=b*span-low
+	let floor_: f32=-0.52
+	let cap: f32=0.94
+	if elev<floor_: elev=floor_
+	if elev>cap: elev=cap
+	var dist=s.a*near
+	if i!=0:
+		let c=mg_random(edit rng:)
+		dist=s.a*(far+half*c)
+	var h=(elev+shift)/range
+	if h>1.0: h=1.0
+	if h<0.0: h=0.0
+	let turn=gm_sin_cos(phi)
+	return gm_v3_add(a: mg_p(s),b: GMV3(x: turn.cosine*dist+s.b*(lean+h*slope),y: elev*s.a*gain,z: turn.sine*dist+s.c*(lean+h*slope)))
+
+fn mg_plane(center: GMV3, q: GMQuat, sz: f32, dir: GMV3, col: u32, edit cur: MgCursor, edit v: Slice[u32], edit t: Slice[u32]) -> bool:
+	let a: f32=0.88
+	let b: f32=0.68
+	let c: f32=0.05
+	let d: f32=0.14
+	let e: f32=0.95
+	let f: f32=0.12
+	let g: f32=0.65
+	let h: f32=0.35
+	let p0=mg_world(center:,rot: q,p: GMV3(x: 0.0,y: -sz*a,z: 0.0))
+	let p1=mg_world(center:,rot: q,p: GMV3(x: sz*b,y: -sz*c,z: sz*d))
+	let p2=mg_world(center:,rot: q,p: GMV3(x: 0.0,y: sz*e,z: -sz*f))
+	let p3=mg_world(center:,rot: q,p: GMV3(x: -sz*b,y: sz*c,z: sz*d))
+	let x=gm_v3_scale(a: dir,k: g)
+	let y=gm_v3_scale(a: gm_q_rotate(q:,v: gm_v3_z()),k: h)
+	let nf=gm_v3_unit(gm_v3_add(a: x,b: y))
+	let nb=gm_v3_unit(gm_v3_sub(a: x,b: y))
+	let _=mg_quad(edit cur:,edit v:,edit t:,a: p0,b: p1,c: p2,d: p3,n: nf,colour: col)
+	return mg_quad(edit cur:,edit v:,edit t:,a: p0,b: p3,c: p2,d: p1,n: nb,colour: col)
+
+fn mg_gradient(s: MgSpec, p,dir: GMV3) -> u32:
+	let a: f32=0.9
+	let b: f32=1.85
+	let c: f32=0.62
+	let d: f32=0.55
+	let e: f32=0.45
+	let f: f32=0.5
+	let g: f32=0.25
+	let h: f32=0.38
+	let grad=(p.y-(s.y-s.a*a))/(b*s.a)*c+((-dir.x*d+dir.y*e)*f+g)*h
+	return mg_blend(lo: s.colour,hi: s.tip,t: grad)
+
+fn mg_tuft(s: MgSpec, lobe: GMV3, edit rng: MgRng, edit cur: MgCursor, edit v: Slice[u32], edit t: Slice[u32]) -> bool:
+	let tau: f32=6.283185307179586
+	let halfpi: f32=1.5707963267948966
+	let one: f32=1.0
+	let two: f32=2.0
+	let half: f32=0.5
+	let a: f32=0.05
+	let b: f32=0.25
+	let c: f32=0.68
+	let d: f32=0.042
+	let e: f32=0.048
+	let f: f32=1.3
+	let g: f32=0.3
+	let ta=mg_random(edit rng:)*tau
+	let te=mg_random(edit rng:)*two-one
+	let tr=s.a*(a+b*mg_random(edit rng:))
+	let turn=gm_sin_cos(ta)
+	let horiz=f32_sqrt(one-te*te)*tr
+	let p=gm_v3_add(a: lobe,b: GMV3(x: turn.cosine*horiz,y: te*tr*c,z: turn.sine*horiz))
+	let sz=s.a*(d+e*mg_random(edit rng:))
+	let yaw=mg_random(edit rng:)*tau
+	let pitch=(mg_random(edit rng:)-half)*f
+	let roll=(mg_random(edit rng:)-half)*f
+	let rot=mg_angles(yaw:,pitch:,roll:)
+	let dir=gm_v3_unit(gm_v3_sub(a: p,b: GMV3(x: s.x,y: s.y-s.a*g,z: s.z)))
+	let col=mg_gradient(s:,p:,dir:)
+	let _=mg_plane(center: p,q: rot,sz:,dir:,col:,edit cur:,edit v:,edit t:)
+	let q=gm_q_mul(a: rot,b: gm_axis(axis: gm_v3_y(),angle: halfpi))
+	return mg_plane(center: p,q:,sz:,dir:,col:,edit cur:,edit v:,edit t:)
+
+fn mg_foliage(s: MgSpec, edit cur: MgCursor, edit v: Slice[u32], edit t: Slice[u32]) -> bool:
+	var rng=MgRng(state: s.seed*%747796405+%2891336453)
+	let n=s.n
+	for i in 0..<n:
+		let lobe=mg_lobe(s:,i:,edit rng:)
+		for j in 0..<28:
+			let _=mg_tuft(s:,lobe:,edit rng:,edit cur:,edit v:,edit t:)
+	return true

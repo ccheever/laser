@@ -12,6 +12,8 @@ fn table(name: &str, data: &[u8]) {
     println!("\"");
 }
 fn main() {
+    assert_eq!(char::UNICODE_VERSION,(18,0,0));
+    let mut flags = vec![0u8; 0x110000];
     let mut pairs = Vec::new();
     let mut contexts = Vec::new();
     let mut prev = 9;
@@ -31,7 +33,15 @@ fn main() {
         }
         let lo: Vec<_> = c.to_lowercase().collect();
         let hi: Vec<_> = c.to_uppercase().collect();
-        if lo != [c] || hi != [c] {
+        let changed = lo != [c] || hi != [c];
+        flags[c as usize] = c.is_alphabetic() as u8
+            | ((c.is_numeric() as u8) << 1)
+            | ((c.is_whitespace() as u8) << 2)
+            | ((c.is_control() as u8) << 3)
+            | ((c.is_uppercase() as u8) << 4)
+            | ((c.is_lowercase() as u8) << 5)
+            | ((changed as u8) << 6) | (((kind != 0) as u8) << 7);
+        if changed {
             put(&mut pairs, c);
             for mut mapping in [lo, hi] {
                 assert!(mapping.len() <= 3);
@@ -44,4 +54,13 @@ fn main() {
     }
     table("PAIRS", &pairs);
     table("CONTEXT", &contexts);
+    let mut pages = Vec::new();
+    let mut data = Vec::new();
+    for block in flags.chunks_exact(256) {
+        let index = data.chunks_exact(256).position(|v| v==block)
+            .unwrap_or_else(|| { data.extend(block); data.len()/256 - 1 });
+        pages.push(u8::try_from(index).unwrap());
+    }
+    table("PAGES", &pages);
+    table("FLAGS", &data);
 }

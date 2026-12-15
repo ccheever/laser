@@ -55,3 +55,19 @@ fn loader_put(edit dst: Slice[u8], at, value, width: u32) -> u32:
 	for i in 0..<width:
 		dst[at+i]=as_u8(value>>(8*i))
 	return at+width
+
+// Append decimal digits, including zero and the full u64 range.
+fn loader_decimal(edit dst: Slice[u8], at: u32, n: u64) -> u32:
+	facets no_gc, fuel
+	var power: u64=1
+	while power<=n/10:
+		invariant power>=1
+		power=power*10
+	var p=at
+	while power>0:
+		invariant power>=0
+		if p>=dst.len: return 4294967295
+		dst[p]=48+as_u8((n/power)%10)
+		p+=1
+		power=power/10
+	return p

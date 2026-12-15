@@ -80,3 +80,31 @@ It shared a Cargo target directory with the other overlays, so the
 doctest linkage errors need separate reproduction. No stock comparison
 for this additional suite. Keep the independently reproduced stock
 and candidate contract-difftest counts as the gate.
+
+## Compiler 378c10b8 and Rust 1.100.1
+
+[observed] The flattened source and generated tests passed the call,
+declaration, needle and local storage audit. The flagged decimal
+expressions operate on f64. The standalone build with an absent Rust
+tree passed on native64 and wasm32. Lean approved 872 sites and kept
+615 residual checks per target. All 115 vectors and three private tests
+passed on optimized native, forced sanitizers, Pilot and wasm32. All
+seven targeted changes failed. The adapter passed three crate tests.
+Stock and adapted contract-difftest both passed 98, failed the same
+four and ignored ten. Three failures name missing location or motion
+fixture packages. The fourth expects a Caltrain suggestion. The full
+check exited nonzero and the row remains at rung 2.
+
+[observed] In the first kmutate sample 27 of 86 changes survived.
+Rust limit values, malformed strings, partial writes, truncated rows
+and exact digest workspace bounds now distinguish 26 of them. The
+remaining edit replaces true with itself. There were no timeouts.
+
+[observed] The new 15 paired quote rounds measured 41.56 ns per call
+for Rust and 109.15 ns for K. The median paired change was +162.83%
+with inclusive quartiles +150.74% and +208.06%. The Rust repeat
+quartiles were −0.76% and +0.24%. The host was shared during the run.
+Both paths reuse a 128-byte String. K additionally uses a 128-byte
+buffer and the wrapper and quote body have 48 and 112 byte frames.
+The run excludes plan packing. Profile the extra validation and copy
+before measuring the whole path. Keep Rust.

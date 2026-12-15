@@ -1,0 +1,47 @@
+// Field offsets in the Rust fixture's type and field columns. Reject
+// each damaged declaration separately, with a valid table in the heap.
+pub fn test_cr_shape_damage() -> bool:
+  var p: FixedArray[u32,320]=fixed_new()
+  var heap: FixedArray[u32,4096]=fixed_new()
+  let _=cr_sample(edit p: p.as_mut_slice())
+  if cr_new(p: p.as_slice(), edit h: heap.as_mut_slice())!=0: return false
+  if heap[5]!=0 or heap[10]==0: return false
+  let table=heap[8]
+  let damaged=b"\x54\x4a\x40\x3b\x5e\x60\x64\x53"
+  for i in 0..<damaged.len:
+    let pos=as_u32(damaged[i])
+    let saved=p[pos]
+    p[pos]=0
+    if cr_shape(p: p.as_slice(), t: table, edit h: heap.as_mut_slice()): return false
+    p[pos]=saved
+  p[94]=0
+  if cr_new(p: p.as_slice(), edit h: heap.as_mut_slice())==0: return false
+  return heap[5]==0
+
+pub fn test_cr_duplicate_route() -> bool:
+  var p: FixedArray[u32,320]=fixed_new()
+  var heap: FixedArray[u32,4096]=fixed_new()
+  let _=cr_sample(edit p: p.as_mut_slice())
+  p[130]=p[121]
+  if cr_new(p: p.as_slice(), edit h: heap.as_mut_slice())==0: return false
+  let result=cr_open(raw: b"/", rooted: 0, edit h: heap.as_mut_slice())
+  return result==0 and heap[5]==0 and heap[7]!=0
+
+pub fn test_cr_metadata_projection() -> bool:
+  var p: FixedArray[u32,320]=fixed_new()
+  var heap: FixedArray[u32,4096]=fixed_new()
+  let _=cr_sample(edit p: p.as_mut_slice())
+  p[126]=282
+  p[282]=1
+  p[283]=231
+  if not rtInit(edit h: heap.as_mut_slice()): return false
+  let rows=cr_table(p: p.as_slice(), edit h: heap.as_mut_slice())
+  let item=rtAt(a: rows, i: 1, h: heap.as_slice())
+  let pages=rtGet(a: item, key: b"allowed_values", h: heap.as_slice())
+  if rtLen(a: pages, h: heap.as_slice())!=1: return false
+  p[37]=146
+  p[139]=2
+  p[140]=231
+  p[144]=3
+  let keys=cr_metadata(p: p.as_slice(), edit h: heap.as_mut_slice())
+  return heap[5]==0 and rtLen(a: keys, h: heap.as_slice())==1

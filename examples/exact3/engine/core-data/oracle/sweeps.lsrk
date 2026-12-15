@@ -1,0 +1,280 @@
+// Topological fixtures cover ties, non-appending dependencies and ignored reads.
+
+pub fn test_cd_order_0() -> bool:
+	var table: FixedArray[u32, 20]=fixed_new()
+	table[0]=1
+	table[8]=1
+	table[10]=1
+	table[11]=1
+	table[14]=1
+	table[15]=1
+	table[16]=1
+	table[18]=1
+	var bindings: FixedArray[u32, 2]=fixed_new()
+	bindings[1]=1
+	var reads: FixedArray[u32, 2]=fixed_new()
+	var edits: FixedArray[u32, 2]=fixed_new()
+	edits[0]=1
+	let b=bindings.as_slice()
+	let empty=b.take(0)
+	if not cd_order(table: table.as_slice(), bindings: b, pages: empty, failures: empty, reads: reads.as_slice(), slots: 1, mutations: 0, edit edits: edits.as_mut_slice()): return false
+	return edits[0]==1 and edits[1]==0
+
+pub fn test_cd_order_1() -> bool:
+	var table: FixedArray[u32, 20]=fixed_new()
+	table[0]=1
+	table[4]=1
+	table[5]=1
+	table[10]=1
+	table[11]=1
+	table[13]=1
+	table[14]=2
+	table[15]=3
+	table[16]=2
+	table[18]=1
+	var bindings: FixedArray[u32, 2]=fixed_new()
+	bindings[1]=1
+	var reads: FixedArray[u32, 5]=fixed_new()
+	reads[1]=1
+	reads[3]=1
+	var edits: FixedArray[u32, 2]=fixed_new()
+	edits[0]=1
+	let b=bindings.as_slice()
+	let empty=b.take(0)
+	if not cd_order(table: table.as_slice(), bindings: b, pages: empty, failures: empty, reads: reads.as_slice(), slots: 1, mutations: 0, edit edits: edits.as_mut_slice()): return false
+	return edits[0]==1 and edits[1]==0
+
+pub fn test_cd_order_2() -> bool:
+	var table: FixedArray[u32, 30]=fixed_new()
+	table[0]=1
+	table[1]=1
+	table[8]=1
+	table[10]=1
+	table[11]=2
+	table[18]=1
+	table[20]=1
+	table[24]=2
+	table[25]=2
+	table[26]=1
+	var bindings: FixedArray[u32, 3]=fixed_new()
+	bindings[0]=2
+	bindings[2]=1
+	var reads: FixedArray[u32, 3]=fixed_new()
+	reads[0]=5
+	reads[1]=9
+	reads[2]=9
+	var edits: FixedArray[u32, 3]=fixed_new()
+	edits[1]=1
+	edits[2]=2
+	let b=bindings.as_slice()
+	let empty=b.take(0)
+	if not cd_order(table: table.as_slice(), bindings: b, pages: empty, failures: empty, reads: reads.as_slice(), slots: 1, mutations: 0, edit edits: edits.as_mut_slice()): return false
+	return edits[0]==0 and edits[1]==1 and edits[2]==2
+
+pub fn test_cd_order_3() -> bool:
+	var table: FixedArray[u32, 30]=fixed_new()
+	table[0]=1
+	table[4]=1
+	table[5]=1
+	table[6]=1
+	table[10]=1
+	table[11]=1
+	table[13]=2
+	table[14]=2
+	table[15]=4
+	table[16]=1
+	table[18]=1
+	table[20]=1
+	table[21]=2
+	table[23]=5
+	table[24]=1
+	table[25]=6
+	table[28]=1
+	var bindings: FixedArray[u32, 3]=fixed_new()
+	bindings[1]=1
+	bindings[2]=2
+	var reads: FixedArray[u32, 6]=fixed_new()
+	reads[2]=1
+	reads[4]=1
+	reads[5]=1
+	var edits: FixedArray[u32, 3]=fixed_new()
+	edits[0]=1
+	edits[1]=2
+	let b=bindings.as_slice()
+	let empty=b.take(0)
+	if not cd_order(table: table.as_slice(), bindings: b, pages: empty, failures: empty, reads: reads.as_slice(), slots: 1, mutations: 0, edit edits: edits.as_mut_slice()): return false
+	return edits[0]==0 and edits[1]==2 and edits[2]==1
+
+pub fn test_cd_order_4() -> bool:
+	var table: FixedArray[u32, 30]=fixed_new()
+	table[0]=1
+	table[8]=CD_NONE
+	table[9]=CD_NONE
+	table[10]=1
+	table[11]=1
+	table[14]=1
+	table[15]=1
+	table[16]=1
+	table[18]=1
+	table[20]=1
+	table[21]=2
+	table[23]=2
+	table[24]=1
+	table[25]=3
+	table[28]=1
+	var bindings: FixedArray[u32, 3]=fixed_new()
+	bindings[1]=1
+	bindings[2]=2
+	var reads: FixedArray[u32, 3]=fixed_new()
+	reads[0]=1
+	reads[1]=1
+	reads[2]=5
+	var edits: FixedArray[u32, 2]=fixed_new()
+	edits[0]=1
+	edits[1]=2
+	let b=bindings.as_slice()
+	let empty=b.take(0)
+	if not cd_order(table: table.as_slice(), bindings: b, pages: empty, failures: empty, reads: reads.as_slice(), slots: 1, mutations: 0, edit edits: edits.as_mut_slice()): return false
+	return edits[0]==1 and edits[1]==2
+
+pub fn test_cd_order_5() -> bool:
+	var table: FixedArray[u32, 40]=fixed_new()
+	table[0]=1
+	table[1]=2
+	table[4]=1
+	table[5]=1
+	table[6]=1
+	table[8]=1
+	table[10]=1
+	table[13]=2
+	table[14]=2
+	table[15]=4
+	table[18]=CD_NONE
+	table[19]=CD_NONE
+	table[20]=1
+	table[21]=3
+	table[23]=4
+	table[24]=2
+	table[25]=6
+	table[26]=2
+	table[28]=1
+	table[30]=1
+	table[31]=1
+	table[33]=8
+	table[34]=2
+	table[35]=10
+	table[36]=1
+	table[38]=1
+	var bindings: FixedArray[u32, 4]=fixed_new()
+	bindings[0]=1
+	bindings[1]=3
+	bindings[3]=2
+	var reads: FixedArray[u32, 11]=fixed_new()
+	reads[2]=9
+	reads[4]=1
+	reads[6]=1
+	reads[8]=9
+	reads[10]=9
+	var edits: FixedArray[u32, 3]=fixed_new()
+	edits[0]=1
+	edits[1]=3
+	edits[2]=2
+	let b=bindings.as_slice()
+	let empty=b.take(0)
+	if not cd_order(table: table.as_slice(), bindings: b, pages: empty, failures: empty, reads: reads.as_slice(), slots: 1, mutations: 0, edit edits: edits.as_mut_slice()): return false
+	return edits[0]==2 and edits[1]==1 and edits[2]==3
+
+pub fn test_cd_order_6() -> bool:
+	var table: FixedArray[u32, 40]=fixed_new()
+	table[0]=1
+	table[1]=2
+	table[4]=1
+	table[5]=1
+	table[6]=1
+	table[8]=1
+	table[10]=1
+	table[11]=3
+	table[13]=2
+	table[14]=1
+	table[15]=3
+	table[18]=1
+	table[20]=1
+	table[23]=3
+	table[24]=2
+	table[25]=5
+	table[26]=2
+	table[28]=1
+	table[30]=1
+	table[31]=1
+	table[33]=7
+	table[34]=1
+	table[35]=8
+	table[36]=1
+	table[38]=1
+	var bindings: FixedArray[u32, 4]=fixed_new()
+	bindings[0]=2
+	bindings[1]=3
+	bindings[3]=1
+	var reads: FixedArray[u32, 9]=fixed_new()
+	reads[2]=9
+	reads[3]=9
+	reads[4]=13
+	reads[5]=9
+	reads[6]=13
+	reads[7]=9
+	reads[8]=9
+	var edits: FixedArray[u32, 4]=fixed_new()
+	edits[0]=1
+	edits[1]=3
+	edits[2]=2
+	let b=bindings.as_slice()
+	let empty=b.take(0)
+	if not cd_order(table: table.as_slice(), bindings: b, pages: empty, failures: empty, reads: reads.as_slice(), slots: 1, mutations: 0, edit edits: edits.as_mut_slice()): return false
+	return edits[0]==2 and edits[1]==3 and edits[2]==1 and edits[3]==0
+
+pub fn test_cd_order_7() -> bool:
+	var table: FixedArray[u32, 40]=fixed_new()
+	table[0]=1
+	table[1]=3
+	table[4]=1
+	table[5]=1
+	table[6]=1
+	table[10]=1
+	table[11]=2
+	table[13]=2
+	table[14]=1
+	table[15]=3
+	table[17]=1
+	table[18]=CD_NONE
+	table[19]=CD_NONE
+	table[20]=1
+	table[21]=1
+	table[23]=3
+	table[24]=2
+	table[25]=5
+	table[26]=2
+	table[28]=1
+	table[30]=1
+	table[33]=7
+	table[34]=3
+	table[35]=10
+	table[36]=1
+	table[38]=1
+	var bindings: FixedArray[u32, 4]=fixed_new()
+	bindings[0]=3
+	bindings[1]=2
+	bindings[2]=1
+	var reads: FixedArray[u32, 11]=fixed_new()
+	reads[3]=9
+	reads[5]=9
+	reads[7]=13
+	reads[8]=9
+	reads[9]=5
+	reads[10]=13
+	var edits: FixedArray[u32, 3]=fixed_new()
+	edits[0]=1
+	edits[1]=3
+	let b=bindings.as_slice()
+	let empty=b.take(0)
+	if not cd_order(table: table.as_slice(), bindings: b, pages: empty, failures: empty, reads: reads.as_slice(), slots: 1, mutations: 0, edit edits: edits.as_mut_slice()): return false
+	return edits[0]==3 and edits[1]==0 and edits[2]==1

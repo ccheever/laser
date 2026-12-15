@@ -62,3 +62,7 @@ pub fn test_panel_source() -> bool:
 	if panel_call(s: b"stats", edit dst: b.as_mut_slice())!=0: return false
 	let n=panel_call(s: b"stat", edit dst: b.as_mut_slice())
 	return n>0 and base_compare(a: b.as_slice().take(as_u32(n)), b: b"the monitor has no function \x60stat\x60; it answers \x60stats\x60")==0
+
+pub fn test_panel_invalid_scalar() -> bool:
+	var b: FixedArray[u8, 12]=fixed_new()
+	return panel_encode(s: b"abc\xff", edit dst: b.as_mut_slice())==-2

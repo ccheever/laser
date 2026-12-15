@@ -1,0 +1,27 @@
+fn g2_check_fx(s: Slice[u8]) -> bool:
+	facets fuel
+	var g: FixedArray[u32, 19]=fixed_new()
+	for i in 0..<19: g[i]=g2_w(s:, i:)
+	let end=g2_particle_deadline(previous: g2_wide(s:, i: 20), g: g.as_slice(), longest: g2_w(s:, i: 19))
+	if end!=g2_wide(s:, i: 22): return false
+	var bytes: FixedArray[u8, 96]=fixed_new()
+	let code=g2_particle_bytes(g: g.as_slice(), a: 7, b: 3, key: b"\x00\xff\x01", edit dst: bytes.as_mut_slice())
+	if code!=g2_w(s:, i: 24): return false
+	if code==0:
+		for i in 0..<96:
+			if bytes[i]!=s[100+i]: return false
+	return true
+
+fn g2_check_fxwrite(s: Slice[u8]) -> bool:
+	let k=g2_w(s:, i: 0)
+	let fresh=k==0
+	let update=g2_particle_update(fresh:, present: k!=7, by_y: k==6, old_key: as_u64(g2_w(s:, i: 3)), key: 3, old_base: g2_w(s:, i: 4), base: 7, old_meta: g2_w(s:, i: 5), meta: 8)
+	if update!=(g2_w(s:, i: 6)==1): return false
+	var a: FixedArray[u8, 48]=fixed_new()
+	var b: FixedArray[u8, 48]=fixed_new()
+	for i in 0..<48:
+		a[i]=5
+		b[i]=5
+	a[0]=as_u8(g2_w(s:, i: 1))
+	a[47]=as_u8(g2_w(s:, i: 2))
+	return g2_particle_write(fresh:, prior: a.as_slice(), bytes: b.as_slice())==(g2_w(s:, i: 7)==1)

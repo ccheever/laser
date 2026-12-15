@@ -25,7 +25,25 @@ def loans(table):
     return 81+8*count,pool+256
 
 
-def tests(data, limit=1536):
+def read_runs(table):
+    # A get or get_mut never consumes the input value column. Put the
+    # run length there only if every other word in the request agrees.
+    encoded=bytearray()
+    last=None
+    for op,lo,hi,value,present,answer,made,length in struct.iter_unpack("<IQQ5I",table):
+        key=op,lo,hi,present,answer,made,length
+        if op in (24,25) and key==last:
+            count+=1
+            struct.pack_into("<I",encoded,len(encoded)-40,op+13)
+            struct.pack_into("<I",encoded,len(encoded)-20,count)
+        else:
+            count=1
+            encoded.extend(struct.pack("<IQQ5I",op,lo,hi,value,present,answer,made,length))
+        last=key
+    return bytes(encoded)
+
+
+def tests(data, limit=1536, standalone=12000):
     full=partial=total=replayed=0
     groups=[]
     batch=[]
@@ -52,6 +70,28 @@ def tests(data, limit=1536):
             groups.append([piece])
             replayed+=first+1
             continue
+        if limit<n<=20000 and set(table[::40])<={22,23,24,25}:
+            packed=read_runs(table)
+            if len(packed)<=limit*40:
+                if batch:
+                    groups.append(batch)
+                    batch=[]
+                    size=0
+                groups.append([packed])
+                full+=1
+                replayed+=n
+                continue
+        # A longer owner gets its own test and fuel allowance. Keep
+        # unrelated owners in small batches to limit Pilot slice copies.
+        if limit<n<=standalone:
+            if batch:
+                groups.append(batch)
+                batch=[]
+                size=0
+            groups.append([table])
+            full+=1
+            replayed+=n
+            continue
         if n>limit:
             partial+=1
         else:
@@ -74,6 +114,6 @@ def tests(data, limit=1536):
         generated.append(f'fn test_la_directory_{i}() -> u32:\n\tfacets no_gc, fuel\n\tvar m: FixedArray[u64, {meta}]=fixed_new()\n\tvar slots: FixedArray[u64, {pool}]=fixed_new()\n\treturn la_pages_replay(edit meta: m.as_mut_slice(), edit pool: slots.as_mut_slice(), data: b"{literal}")\n')
     info={"tables":full+partial,"operations":total,"three_arm_operations":replayed,
           "three_arm_complete_tables":full,"three_arm_prefixes":partial,
-          "prefix_limit":limit,"three_arm_batches":len(groups)}
+          "prefix_limit":limit,"standalone_limit":standalone,"three_arm_batches":len(groups)}
     print("directory",info,flush=True)
     return "\n".join(generated),info

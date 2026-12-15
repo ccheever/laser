@@ -54,13 +54,5 @@ fn main() {
     }
     let elapsed = start.elapsed().as_nanos();
     assert_eq!(steps, 40000 * 64);
-    let status = std::fs::read_to_string("/proc/self/status").unwrap();
-    let rss = status
-        .lines()
-        .find(|line| line.starts_with("VmHWM:"))
-        .unwrap()
-        .split_whitespace()
-        .nth(1)
-        .unwrap();
-    println!("{elapsed} {rss} {steps}");
+    println!("{elapsed} {steps}");
 }

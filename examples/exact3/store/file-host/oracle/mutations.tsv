@@ -58,3 +58,4 @@ charge_rollover	s.owed=s.owed+%due.calls	s.owed=s.owed+due.calls
 seed_rollover	s.owed=s.owed+%1	s.owed=s.owed+1
 rewrite_rollover	b: calls+%fh_flush_calls	b: calls+fh_flush_calls
 carry_rollover	due.calls+%(sum/FH_CALL_UNITS)	due.calls+(sum/FH_CALL_UNITS)
+retain_price	if s.owed==0: s.rewrite_priced=0	if true: s.rewrite_priced=0

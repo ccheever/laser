@@ -26,8 +26,13 @@ impl Range {
 }
 impl Applicability {
     pub fn describe(self) -> &'static str {
-        static LABELS: std::sync::OnceLock<[String; 3]> = std::sync::OnceLock::new();
-        &LABELS.get_or_init(|| [1, 2, 3].map(|x| string(19, &[x], &[])))[self as usize]
+        static LABELS: [std::sync::OnceLock<String>; 3] =
+            [const { std::sync::OnceLock::new() }; 3];
+        let value = string(19, &[self as u8 + 1], &[]);
+        let slot = &LABELS[self as usize];
+        let stable = slot.get_or_init(|| value.clone());
+        assert_eq!(stable, &value);
+        stable
     }
 }
 impl Fix {

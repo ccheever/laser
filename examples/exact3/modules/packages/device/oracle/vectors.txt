@@ -269,3 +269,36 @@ pub fn test_checkpoint() -> bool:
 	if dev_schema(edit dst: dst.as_mut_slice())!=-1: return false
 	if dst[0]!=66: return false
 	return dev_initial(edit dst: dst.as_mut_slice())==4294967295
+
+pub fn test_disarm() -> bool:
+	var s: FixedArray[u64,11]=fixed_new()
+	if dev_monitor(edit s: s.as_mut_slice(), op: 0, now: 0, value: 1, flags: 0)!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 2, now: 1, value: 42, flags: 3)!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 8, now: 1, value: 0, flags: 0)!=1: return false
+	if s[9]!=0: return false
+	return dev_monitor(edit s: s.as_mut_slice(), op: 6, now: 17, value: 0, flags: 0)==0
+
+pub fn test_bad_wire() -> bool:
+	var buffer: FixedArray[u8,96]=fixed_new()
+	if dev_step(tag: 1, name: b"\xff", id: 1, now: 1, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: buffer.as_mut_slice())!=4294967294: return false
+	if dev_step(tag: 1, name: b"", id: 1, now: 1, target: b"ios", session: b"{}", durable: b"{}", payload: b"[", edit dst: buffer.as_mut_slice())!=4294967294: return false
+	if dev_num(edit dst: buffer.as_mut_slice(), at: 0, x: 31)!=2 or buffer[0]!=51 or buffer[1]!=49: return false
+	if dev_end(s: b"[{},[]],1", at: 0)!=7: return false
+	return dev_end(s: b"{},1", at: 0)==2
+
+pub fn test_corrupt_queue() -> bool:
+	var q: FixedArray[u64,5]=fixed_new()
+	q[0]=3
+	if dev_queue(edit q: q.as_mut_slice(), op: 0, id: 0, action: 0)!=18446744073709551615: return false
+	if dev_wakes(edit q: q.as_mut_slice(), push: false, id: 0, lease: 0)!=1: return false
+	q[0]=0
+	if dev_queue(edit q: q.as_mut_slice(), op: 1, id: 7, action: 2)!=0: return false
+	if dev_queue(edit q: q.as_mut_slice(), op: 1, id: 9, action: 1)!=0: return false
+	if dev_queue(edit q: q.as_mut_slice(), op: 3, id: 0, action: 0)!=7: return false
+	if dev_queue(edit q: q.as_mut_slice(), op: 2, id: 7, action: 0)!=2: return false
+	return q[0]==1 and q[1]==9 and q[2]==1
+
+pub fn test_events() -> bool:
+	var published: FixedArray[u64,2]=fixed_new()
+	if dev_event(edit published: published.as_mut_slice(), op: 1, incoming: 9)!=1: return false
+	return dev_event(edit published: published.as_mut_slice(), op: 2, incoming: 0)==1

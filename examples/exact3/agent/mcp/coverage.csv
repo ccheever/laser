@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-agent/mcp/src/bin/exact_agent_mcp.rs,123,src,partial,1,cli.lsrk,Native and wasm32 Lean builds. Adapter and differential under test.
-agent/mcp/src/dev_preflight.rs,651,src,partial,1,dev_preflight.lsrk schema.lsrk,Native and wasm32 Lean builds. Adapter and differential under test.
-agent/mcp/src/invoke.rs,530,src,partial,1,invoke.lsrk,Native and wasm32 Lean builds. Adapter and differential under test.
-agent/mcp/src/lib.rs,973,src,partial,1,session.lsrk registry.lsrk dispatch.lsrk wire.lsrk limits.lsrk,Native and wasm32 Lean builds. Adapter and differential under test.
-agent/mcp/src/query.rs,434,src,partial,1,query.lsrk,Native and wasm32 Lean builds. Adapter and differential under test.
-agent/mcp/src/tools.rs,855,src,partial,1,tools.lsrk describe.lsrk,Native and wasm32 Lean builds. Adapter and differential under test.
-agent/mcp/tests/dev_preflight.rs,625,test,untouched,0,,
-agent/mcp/tests/eval.rs,457,test,untouched,0,,
-agent/mcp/tests/hardening_and_reads.rs,1071,test,untouched,0,,
-agent/mcp/tests/mcp.rs,822,test,untouched,0,,
+agent/mcp/src/bin/exact_agent_mcp.rs,123,src,partial,3,cli.lsrk vendor/base/004/json.lsrk,"K selects arguments, projection, errors, exit and pretty output. Rust Contract compiles and projects. Host supplies paths and process I/O."
+agent/mcp/src/dev_preflight.rs,651,src,partial,3,dev_preflight.lsrk schema.lsrk limits.lsrk session.lsrk,"K drives calls, path fallback and redaction, report packing and limits. Rust Contract supplies workspace policy, compiler, fixes and cache."
+agent/mcp/src/invoke.rs,530,src,complete,3,invoke.lsrk tools.lsrk query.lsrk,"K drives nonce, verification, approval, recheck, commit, budgets and audit. Host supplies snapshots, approval and atomic persistence."
+agent/mcp/src/lib.rs,973,src,partial,3,session.lsrk registry.lsrk dispatch.lsrk wire.lsrk limits.lsrk,"K drives protocol, registry, context, error display, state and queue actions. Rust owns typed views, borrowed policy, catalog storage and audit queues."
+agent/mcp/src/query.rs,434,src,complete,3,query.lsrk,"K checks policy and cursors, builds typed requests, masks fields, packs rows and audits. Host supplies query results."
+agent/mcp/src/tools.rs,855,src,complete,3,tools.lsrk describe.lsrk invoke.lsrk dispatch.lsrk schema.lsrk,"K dispatch, argument validation, describe, probe, dry run, URL and denial handling. Operation K evaluates over host snapshots."
+agent/mcp/tests/dev_preflight.rs,625,test,replayed,3,oracle/harvest.rs oracle/replay.lsrk,8 tests. Two directly exercise Contract workspace policy with no MCP requests.
+agent/mcp/tests/eval.rs,457,test,replayed,3,oracle/harvest.rs oracle/replay.lsrk oracle/process.py,1 test including approvals and six CLI projections plus bad invocations.
+agent/mcp/tests/hardening_and_reads.rs,1071,test,replayed,3,oracle/harvest.rs oracle/replay.lsrk,"6 tests including host refusals, context, cursor and audit limits."
+agent/mcp/tests/mcp.rs,822,test,replayed,3,oracle/harvest.rs oracle/replay.lsrk,4 tests including framed streams and operation requests.

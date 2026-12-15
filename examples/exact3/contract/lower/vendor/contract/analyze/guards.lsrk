@@ -70,70 +70,8 @@ fn ca_disjoint(x: Slice[u8], a,b: u32) -> bool:
 		i=ca_end(x:, i:)
 	return true
 
-fn ca_siblings(x: Slice[u8], a,b: u32) -> bool:
-	facets no_gc, fuel
-	var i=a
-	while i!=0:
-		if ca_tag(x:, i:)==CA_ARM and b>=ca_end(x:, i:) and b<ca_end(x:, i: ca_parent(x:, i:)): return true
-		i=ca_parent(x:, i:)
-	return false
-
 fn ca_identity(x: Slice[u8], i,a: u32) -> bool:
 	facets no_gc, fuel
 	let expr=ca_child(x:, i:)
 	return ca_tag(x:, i: expr)==CA_IDENT and ca_same(x:, a: i, b: expr) and ca_bound(x:, i: expr, stop: a, mode: 0)==0
-
-fn ca_changed(x: Slice[u8], c,key,start,last,mode: u32) -> bool:
-	facets no_gc, fuel
-	let derived=mode==1 and ca_find(x:, root: c, tag: CA_DERIVE, key:)!=0
-	var i=start
-	while i<last:
-		let t=ca_tag(x:, i:)
-		if (t==CA_ASSIGN or (mode!=1 and t==CA_SEND)) and not ca_siblings(x:, a: i, b: last):
-			if derived or ca_same(x:, a: i, b: key):
-				if mode!=1 or not ca_identity(x:, i:, a: ca_ancestor(x:, i:, tag: CA_ACTION)): return true
-		i=ca_start(x:, i:)
-	return false
-
-fn ca_condition(x: Slice[u8], child: u32) -> u32:
-	let parent=ca_parent(x:, i: child)
-	let t=ca_tag(x:, i: parent)
-	if t==CA_IF or t==CA_AND or t==CA_TERNARY:
-		let first=ca_child(x:, i: parent)
-		if ca_next(x:, i: first)==child: return first
-	return 0
-
-fn ca_exclusive(x: Slice[u8], c,left,right,last,mode: u32) -> bool:
-	facets no_gc, fuel
-	var a=left
-	while a!=0:
-		let ca=ca_condition(x:, child: a)
-		var i=ca
-		while i<ca_end(x:, i: ca):
-			if ca_tag(x:, i:)==CA_AND:
-				i=ca_start(x:, i:)
-				continue
-			let pa=ca_fact(x:, cond: i)
-			if pa!=0:
-				let key=ca_path(x:, node: pa)
-				let binding=ca_bound(x:, i: key, stop: 0, mode:)
-				if binding!=0 or not ca_changed(x:, c:, key:, start: ca_end(x:, i: ca), last:, mode:):
-					var b=right
-					while b!=0:
-						let cb=ca_condition(x:, child: b)
-						var j=cb
-						while j<ca_end(x:, i: cb):
-							if ca_tag(x:, i: j)==CA_AND:
-								j=ca_start(x:, i: j)
-								continue
-							let pb=ca_fact(x:, cond: j)
-							if pb!=0 and ca_path_eq(x:, left: pa, right: pb):
-								let other=ca_bound(x:, i: ca_path(x:, node: pb), stop: 0, mode:)
-								if ca_span(x:, i: binding)==ca_span(x:, i: other) and (binding==0)==(other==0):
-									if ca_disjoint(x:, a: i, b: j): return true
-							j=ca_end(x:, i: j)
-						b=ca_parent(x:, i: b)
-			i=ca_end(x:, i:)
-		a=ca_parent(x:, i: a)
-	return false
 

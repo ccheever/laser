@@ -13,7 +13,7 @@ evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
 def run(*args, cwd=out, fail=False):
     cmd = list(map(str,args))
     p = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, text=True)
-    evidence["commands"].append(" ".join(cmd).replace(str(here),"$TREE").replace(str(out),"$OUT")
+    evidence["commands"].append(" ".join(cmd).replace(str(pin),"$COMPILER_PIN").replace(str(here),"$TREE").replace(str(out),"$OUT")
                                 .replace(str(Path(os.environ["CARGO_TARGET_DIR"])),"$TARGET").replace(laser,"laser").replace(str(out.parent),"$TARGET"))
     if (p.returncode != 0) != fail:
         print(p.stdout[-3000:])
@@ -175,11 +175,13 @@ def check():
         "return la_lengths_linear_at(expr: e, basis:)":("return la_lengths_linear_at(expr: e, basis: 0)",r"length_\d+"),
         "m[r+4]=snap.style_epoch":("m[r+4]=m[0]","restyle"),
         "if stage==14:":("if stage==13:","debug_text"),
+        "if x>=size.width or y>=size.height":("if x>size.width or y>=size.height","local_style"),
     }
     # The property contribution is observed independently of the flag bits.
     seeds.extend((a,entry[0]) for a,entry in extra.items())
     evidence["seeds"]=[a for a,_ in seeds]
-    for a,b in seeds:
+    def reject(item):
+        index,(a,b)=item
         assert replay.count(a)==1,(a,replay.count(a))
         print("Mutating",a,flush=True)
         import re
@@ -197,9 +199,13 @@ def check():
             keep="trace"
         focused=re.sub(r"pub fn test_la_tree_("+r"(?!"+keep+r"\().+?)\(",r"fn la_tree_unused_\1(",focused)
         assert "pub fn test_la_" in focused, a
-        (out/"mutant.lsrk").write_text(focused.replace(a,b))
-        m=json.loads(run(laser,"test","mutant.lsrk","--json",fail=True))
+        name=f"mutant_{index:02}.lsrk"
+        (out/name).write_text(focused.replace(a,b))
+        m=json.loads(run(laser,"test",name,"--json",fail=True))
         assert m["failed"]>0
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(reject,enumerate(seeds)))
     evidence["mutations_refused"]=len(seeds)
     if "quick" in sys.argv: return
     sys.modules["run_tree"]=sys.modules[__name__]

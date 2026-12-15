@@ -23,7 +23,7 @@ def suite(run, workspace, package, integrated=False, hourly=False):
         args.extend(["--", "--ignored"])
     flags = {}
     if integrated:
-        ext = f"--extern engine_k={scratch}/libengine_k.rlib --extern release_k={scratch}/librelease_k.rlib --extern scan_k={scratch}/libscan_k.rlib -L native={scratch} -L dependency={scratch}"
+        ext = f"--extern engine_k={scratch}/libengine_k.rlib --extern release_k={scratch}/librelease_k.rlib --extern scan_k={scratch}/libscan_k.rlib --extern paragraph_k={scratch}/libparagraph_k.rlib -L native={scratch} -L dependency={scratch}"
         flags = dict(RUSTFLAGS=ext, RUSTDOCFLAGS=ext)
     log = run(*args, cwd=workspace, env=dict(os.environ, **flags))
     suffix = "-hourly" if hourly else ""
@@ -49,6 +49,8 @@ def link(run):
 def stage(name):
     dest = prepare(name)
     engine = dest / "text/engine/src"
+    import runpy
+    runpy.run_path(str(here.parent / "flow/oracle/stage.py"))["stage"](engine)
     g = engine / "grapheme.rs"
     original = g.read_text()
     tests = original[original.index("#[cfg(test)]"):]
@@ -78,6 +80,8 @@ def integrate(run):
     link(run)
     run("rustc", "--crate-type=rlib", "--crate-name", "scan_k", "--edition=2021", "-O",
         "-L", "native=.", "-l", "static=scan", "scan/scan.rs", "-o", "libscan_k.rlib")
+    run("rustc", "--crate-type=rlib", "--crate-name", "paragraph_k", "--edition=2021", "-O",
+        "-L", "native=.", "-l", "static=paragraph", "paragraph/paragraph.rs", "-o", "libparagraph_k.rlib")
     dest = stage("integrated")
     result = {}
     for package in ("exact-text", "exact-text-balance", "exact-text-typeset"):

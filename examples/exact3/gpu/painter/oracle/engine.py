@@ -43,40 +43,7 @@ def cases(s,r,target,run):
         "exact_gpu_device="+str(next((target/"release").rglob("libexact_gpu_device*.rlib"))),"-o",s/"inspect_engine")
     data=run(s/"inspect_engine")
     Path("oracle/engine.txt").write_text(data)
-    tests=[]
-    for i,line in enumerate(data.splitlines()):
-        tag,*v=line.split()
-        match tag:
-            case 'shader': expr=f'gp_shader_case(which: {v[0]},expected: {literal(v[1])})'
-            case 'layout': expr=f'gp_layout_case({literal(v[0])})'
-            case 'capacity'|'pipeline': expr=f'gp_{tag}({v[0]})=={v[1]}'
-            case 'fits': expr=f'gp_fits(instances: {v[0]},atlas: {v[1]})=={v[2]}'
-            case 'offset':
-                args=f'slot: {v[0]},tile: {v[1]},vertical: {v[2]}'
-                expr=f'gp_blur_group({args})=={v[3]} and gp_blur_offset({args})=={v[4]}'
-            case 'instance': expr=f'gp_instance_case(y: {v[0]},expected: {literal(v[1])})'
-            case 'ink': expr=f'gp_ink_case(rgba: {v[0]},alpha: {v[1]},floor: {v[2]},expected: {literal(v[3])})'
-            case 'steps': expr=f'gp_steps_case(rows: {v[0]},expected: {literal(v[1])})'
-            case 'style': expr=f'gp_style_case(alpha: 0,expected: {literal(v[0])})'
-            case 'diminish': expr=f'gp_style_case(alpha: {v[0]},expected: {literal(v[1])})'
-            case 'entry': expr=f'gp_fragment_case(index: {v[0]},expected: {literal(v[1])})'
-            case 'list': expr=f'gp_list_case({literal(v[0])})'
-            case 'route': expr=f'gp_route(op: {v[0]},fractional: {v[1]},transparent: {v[2]}==0,floor: true,alpha: {v[2]})=={v[3]}'
-            case 'run': expr=f'gp_coverage_run(bytes: {literal(v[0])},start: {v[1]})=={v[2]}'
-            case 'admit': expr=f'gp_admit_case(tag: {v[0]},overlay: {v[1]},sigma: {v[2]},expected: {v[3]})'
-            case 'create': expr=f'gp_create_case(section: {v[0]},dim: {v[1]},format: {v[2]},expected: {literal(v[3])})'
-            case 'destroy': expr=f'gp_destroy_case(mask: {v[0]},flags: {v[1]},expected: {literal(v[2])})'
-            case 'descriptor': expr=f'gp_desc_case(index: {v[0]},expected: {literal(v[1])},text: {literal(v[2])})'
-            case 'passes': expr=f'gp_pass_case(slot: {v[0]},before: {v[1]},after: {v[2]},steps: {literal(v[3])},expected: {literal(v[4])})'
-            case 'bank': expr=f'gp_bank_case({literal(v[0])})'
-            case 'pad':
-                pixels=literal(bytes(range(1,int(v[1])+1)).hex())
-                expr=f'gp_pad_case(rgba: {v[0]},pixels: {pixels},expected: {literal(v[2])})'
-            case "session":
-                expr=f'gp_session_case(before: {literal(v[0])},event: {v[1]},sub: {v[2]},tag: {v[3]},answer: {v[4]},after: {literal(v[5])},ready: {v[6]},charge: {v[7]})'
-            case _: raise ValueError(tag)
-        tests.append(f'pub fn test_gp_{tag}_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {expr}\n')
-    assert sum('test_gp_instance' in x for x in tests)==4
+    tests=generate(data)
     return tests
 
 def check(s,r,target,run,test,e,laser):
@@ -130,3 +97,40 @@ def check(s,r,target,run,test,e,laser):
     run(laser,"build",s/"engine_test.lsrk","--lean","--release","--target=wasm32","-o",s/"engine.wasm")
     run("node","oracle/engine_wasm.js",len(rows))
     e["engine"]=dict(approved=a,residual=n-a,vectors=len(rows),mutations=len(seeds),wasm=len(rows))
+
+def generate(data):
+    tests=[]
+    for i,line in enumerate(data.splitlines()):
+        tag,*v=line.split()
+        match tag:
+            case 'shader': expr=f'gp_shader_case(which: {v[0]},expected: {literal(v[1])})'
+            case 'layout': expr=f'gp_layout_case({literal(v[0])})'
+            case 'capacity'|'pipeline': expr=f'gp_{tag}({v[0]})=={v[1]}'
+            case 'fits': expr=f'gp_fits(instances: {v[0]},atlas: {v[1]})=={v[2]}'
+            case 'offset':
+                args=f'slot: {v[0]},tile: {v[1]},vertical: {v[2]}'
+                expr=f'gp_blur_group({args})=={v[3]} and gp_blur_offset({args})=={v[4]}'
+            case 'instance': expr=f'gp_instance_case(y: {v[0]},expected: {literal(v[1])})'
+            case 'ink': expr=f'gp_ink_case(rgba: {v[0]},alpha: {v[1]},floor: {v[2]},expected: {literal(v[3])})'
+            case 'steps': expr=f'gp_steps_case(rows: {v[0]},expected: {literal(v[1])})'
+            case 'style': expr=f'gp_style_case(alpha: 0,expected: {literal(v[0])})'
+            case 'diminish': expr=f'gp_style_case(alpha: {v[0]},expected: {literal(v[1])})'
+            case 'entry': expr=f'gp_fragment_case(index: {v[0]},expected: {literal(v[1])})'
+            case 'list': expr=f'gp_list_case({literal(v[0])})'
+            case 'route': expr=f'gp_route(op: {v[0]},fractional: {v[1]},transparent: {v[2]}==0,floor: true,alpha: {v[2]})=={v[3]}'
+            case 'run': expr=f'gp_coverage_run(bytes: {literal(v[0])},start: {v[1]})=={v[2]}'
+            case 'admit': expr=f'gp_admit_case(tag: {v[0]},overlay: {v[1]},sigma: {v[2]},expected: {v[3]})'
+            case 'create': expr=f'gp_create_case(section: {v[0]},dim: {v[1]},format: {v[2]},expected: {literal(v[3])})'
+            case 'destroy': expr=f'gp_destroy_case(mask: {v[0]},flags: {v[1]},expected: {literal(v[2])})'
+            case 'descriptor': expr=f'gp_desc_case(index: {v[0]},expected: {literal(v[1])},text: {literal(v[2])})'
+            case 'passes': expr=f'gp_pass_case(slot: {v[0]},before: {v[1]},after: {v[2]},steps: {literal(v[3])},expected: {literal(v[4])})'
+            case 'bank': expr=f'gp_bank_case({literal(v[0])})'
+            case 'pad':
+                pixels=literal(bytes(range(1,int(v[1])+1)).hex())
+                expr=f'gp_pad_case(rgba: {v[0]},pixels: {pixels},expected: {literal(v[2])})'
+            case "session":
+                expr=f'gp_session_case(before: {literal(v[0])},event: {v[1]},sub: {v[2]},tag: {v[3]},answer: {v[4]},after: {literal(v[5])},ready: {v[6]},charge: {v[7]})'
+            case _: raise ValueError(tag)
+        tests.append(f'pub fn test_gp_{tag}_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {expr}\n')
+    assert sum('test_gp_instance' in x for x in tests)==4
+    return tests
