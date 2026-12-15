@@ -1,0 +1,28 @@
+# Kernel helper port study
+
+## Grant selection
+
+The nine inline tests were discovered in lib, uses and decorations despite
+the absence of separate test files. Stock Cargo passed all nine. The first
+slice covers both grant tests' grant strings, boundary lines and sixteen
+seeded combinations. Grant classification depends on trimming before
+checking exact names, prefixes with a literal space and Unicode words.
+K uses the unmodified grants text, paths, process and presence helpers
+and their types and SHA table. Local seam.lsrk supplies data-seam's
+own predicate. Only nonemptiness of io_grants is observable here.
+
+Primary baseline is a mixed four-line grant text passed 10,000 times in
+one process. Alternate order after warmup and record every elapsed ns
+and Rust heap bytes requested, comparing capability bits on every pair.
+K uses scalar locals and fixed scratch. The host clock, allocator and FFI
+are part of this diagnostic. There is no parity or shipping claim.
+
+An early dependent build lost its temporary directory during a move
+("could not parse/generate dep info ... No such file or directory").
+Rebuild in a separate stable workspace. The first Wasm probe used an
+unprefixed export ("symbol exported via --export not found: test_kh_grant").
+Use the emitted laser_ symbol and check both status and result in Node.
+
+55 three-arm replays, 55 Wasm replays, four mask mutations refused.
+Lean approved 418 of 553 sites, leaving 135 runtime checks. The retry
+of stock exact-apple-stamp passed including its three template icon cases.
