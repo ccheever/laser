@@ -1,5 +1,6 @@
 """Run in a lane-local copy. Never edit the Rust oracle."""
 from pathlib import Path
+import fcntl
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 
 root = Path.cwd()
@@ -63,6 +64,10 @@ def proof(path, target):
 
 def main():
     global phase
+    # The three overlays borrow one Cargo workspace. Serialize restoration
+    # as well as compilation so a dependent never sees an unrelated patch.
+    lock = (tmp / "workspace.lock").open("a")
+    fcntl.flock(lock, fcntl.LOCK_EX)
     if not workspace.exists():
         run("cp", "-cR", lane/"rust", workspace)
     raw = "\n".join(p.read_text() for p in sorted(root.glob("*.lsrk")))
@@ -98,10 +103,7 @@ def main():
     assert cases > 0
     (dest/"vectors.lsrk").write_text(data)
     frozen = Path("oracle/vectors.txt")
-    if frozen.exists():
-        assert frozen.read_text()==data, "Rust vectors changed"
-    else:
-        frozen.write_text(data)
+    assert frozen.read_text()==data, "Rust vectors changed"
     suite = dest/"suite.lsrk"
     suite.write_text(src.read_text()+"\n"+data)
     v = json.loads(run(laser, "test", suite, "--json").stdout)
