@@ -39,8 +39,43 @@ targets the session JSON stream. Other Serde formats and error wording
 are untested. The session host plan has no Applied implementation here.
 Its three tags live in board.lsrk.
 
-Run `./check.sh bench` for the refusal baseline. Scaffolding comprises 113
-lines of vectors, 35 of measurement, 60 of Rust bridge and build helpers,
-34 of session client, 172 of Python and 11 of Node. The runner creates
-bindings in scratch from the original type declarations. It adds the
-already locked serde_json to the adapter's dependency list there.
+Run `./check.sh bench` for the refusal baseline.
+
+The bridge dispatches Op, Said and Refused through st_call at run time.
+Only Bounds::DECLARED is read at build time. The runner emits bindings
+from the original public declarations and adds the already locked
+serde_json to the scratch adapter's dependencies.
+
+## Portable checks
+
+Set LASER to a compiler built in its Git checkout, LASER_LEAN_CHECK
+to its Lean checker, LASER_CACHE_DIR and CARGO_TARGET_DIR to writable
+build directories and RUST_TREE to the pinned Exact3 source. For a
+source export without Git metadata supply EXACT3_PIN. Select the pinned
+Rust toolchain with RUSTUP_TOOLCHAIN=1.100.1. Cargo runs locked and
+offline. Clang, Node, Bash, Git, Python 3.10+ and the Rust tools must
+be on PATH. Run these from the crate directory.
+
+* `./check.sh` regenerates the Rust vectors and requires byte equality
+  with oracle/vectors.lsrk. It tests the joined K on three arms, seeds
+  mutations, verifies with Lean, runs Wasm and exercises the adapter.
+* `env -u RUST_TREE ./check.sh build` joins the committed K in order
+  and emits the verified native library and ABI without Rust sources.
+* `env -u RUST_TREE ./check.sh replay` runs every committed case
+  with the native K runner, including the additional private checks.
+  For each local implementation file use
+  `kmutate FILE.lsrk --root . --run './check.sh replay'`.
+* `./check.sh bench` runs eight alternating timing pairs. The peak RSS
+  covers the single process running both implementations.
+
+Fresh evidence.json, bench.csv and build outputs go under
+`$CARGO_TARGET_DIR/kport-studio`. No tracked file is rewritten.
+The checked-in evidence and oracle/bench.csv are snapshots.
+
+## Scaffolding
+
+The Rust generator is 113 lines, the committed vectors
+210 lines, the private K tests 35 lines and the Rust benchmark
+35 lines. The runner uses 220 lines of Python, 11 lines of Node
+and 5 shell lines. The Rust adapter, build and client sources total
+115 lines. Generated ABI files stay in the build directory.
