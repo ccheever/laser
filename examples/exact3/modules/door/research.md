@@ -604,3 +604,14 @@ An expanded bytes mutation pass initially accepted four edits. One
 adds an unread scratch slot. The others drop foreground or redirect a
 diagnostic switch. A private case now tests both sides of each flag,
 including stale sync, parent and presentation words.
+
+### Validation paths from the owner
+
+The review noted that Store::invalid walked K rows in Rust. The owner
+now measures the dotted field and writes it backward into a single
+loan. There is no host traversal or repeated allocation of partial
+prefixes. The private K probe covers a missing field, a wrong shape,
+object and array ancestry, a literal dot, an empty key, an explicit
+result root and an unnamed root, plus exact and one-byte-short outputs.
+The native probe reads a temporary non-ASCII field name. Rust still
+converts the supplied bytes to String and projects the public error.
