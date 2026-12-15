@@ -242,3 +242,47 @@ pub fn guard_cases() {
         }
     }
 }
+
+pub fn additions() {
+    for params in ["x: string, y: option<string>","x: string, y: string","x: number, y: option<string>","x: number, y: number"] {
+        for event in ["reorderdrop","pan"]{
+            handler_case(&format!("component App\n  state n = 1\n  action go({params})\n    n = 2\n  view\n    button \"go\" {event}=go\n"));
+        }
+    }
+    for tag in ["button","canvas","input"] {
+        for attr in ["surface=World(1)","surface=foo","other=World(1)","surface=\"test\" other=World(1)"]{
+            let f=parse(&format!("component App\n  view\n    {tag} {attr}\n")).unwrap();
+            let m=std::collections::BTreeMap::new();
+            emit(9,&Doc::surfaces(&f,&m),ca::check_surface_arguments(&f,&m).err().unwrap_or_default())
+        }
+    }
+    for body in ["send saved = keep(count)\n    saved = none\n    send saved = keep(count)","count = 1\n    count = 2","send saved = keep(count)\n    saved = none\n    saved = none","if count == 1:\n      saved = none\n    else:\n      send saved = keep(count)\n    saved = none"] {
+        let src=format!("component App\n  mutation saved as shape string\n  state count = 0\n  action other\n    send saved = keep(count)\n    saved = none\n  action go\n    {body}\n  view\n    text count\n");
+        let f=parse(&src).unwrap();
+        let ck=contract_types::check(&f,|_|false).unwrap();
+        let d=Doc::expanded(&f,&ck.expanded);
+        emit(4,&d,super::passes::diagnostics(4,&d,&ck));
+        emit(5,&d,ca::send_assigned(&ck));
+    }
+    for key in ["n", "clock() + performanceNow()", "both"]{
+        let f=parse(&format!("fn clock() -> number = 2\ncomponent App\n  state n = 1\n  derive both = clock() + performanceNow()\n  task tick when {key} > 0:\n    every(100, go)\n  action go\n    n = 2\n  view\n    text n\n")).unwrap();
+        let ck=contract_types::check(&f,|_|false).unwrap();
+        let d=Doc::expanded(&f,&ck.expanded);
+        emit(2,&d,super::passes::diagnostics(2,&d,&ck))
+    }
+    for extra in ["","component Child\n  view\n    text \"a\"\n"] {
+        checked(&format!("component App\n  props\n    title: string\n  view\n    text title\n{extra}"));
+    }
+}
+
+pub fn custom_tags(){
+    let mut f=parse("component App\n  view\n    button \"ok\" press=missing\n").unwrap();
+    let base=parse("component App\n  view\n    text \"ok\"\n").unwrap();
+    for name in ["button","custom-x","-item","thing-abc","widget-panel"] {
+        let ck=contract_types::check(&base,|_|false).unwrap();
+        let (types,mut expanded)=(ck.types,ck.expanded);
+        if let Node::Element{tag,..}=&mut f.components[0].view[0]{*tag=name.into()}
+        expanded.root=f.components[0].clone();
+        both(&contract_types::Checked{file:&f,types,expanded});
+    }
+}
