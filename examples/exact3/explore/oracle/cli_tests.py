@@ -2,8 +2,7 @@
 import os, shutil, subprocess as sp, json, sys
 from pathlib import Path
 
-def compare(lane,work,copy):
-    stock=lane/'rust'
+def compare(stock,work,copy):
     cargo=shutil.which('cargo')
     env=dict(os.environ,K_BINDINGS=str(work/'explore.rs'),K_MODEL_TEST=(work/'model-test-path').read_text())
     cmd=[cargo,'build','--offline','--locked','--release','-p','exact-explore','--bin','exact-explore']
