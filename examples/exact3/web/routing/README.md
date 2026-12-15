@@ -54,12 +54,12 @@ No external handles survive a call. Shipping Rust stays in place.
 
 The full comparison links the history group’s stores_live proof for router writes. Other sibling calls use Rust. A second [joined
 probe](providers.json) replaces the scroll session with the landed
-history writer and the stateless page wrapper with the expressions
-writer. It borrows their exact sources, including the history input
-projection. Both run inside the original publication fixtures. The
-scope is those two operations. Kept history, helper definitions, plan
-lookup, canonical location, mutation and page selection still need
-providers. The full and joined runs share the same K routing sources.
+history writer, applies the retention transform, emits the URL codec
+and uses the expressions group’s stateless script wrapper. The joined
+probe reuses provider sources and their packet projections in the
+original publication fixtures. Rust supplies the scope key, app hash,
+CodecSpec construction, helper definitions, canonical location, mutation
+and page selection. The full and joined runs share the same K routing sources.
 
 ## Reproduction
 
@@ -79,7 +79,7 @@ expensive. Do not share the same scratch target across concurrent runs.
 | `./check.sh replay` | Compare committed vectors and private tests on the three Laser arms |
 | `./check.sh mutations` | Seed two changes per file with kmutate and run Wasm comparisons |
 | `./check.sh vectors` | Rebuild both targets and check the oracles and mutations, writing vectors.json in scratch |
-| `./check.sh siblings` | Join the history scroll and expression script exports and run the eight publication cases |
+| `./check.sh siblings` | Join the codec, scroll, retention and expression script exports and run the eight publication cases |
 | `./check.sh publication-cost` | Immediately after siblings, compare the saved fixture executable with stock under the same test profile |
 | `./check.sh bench` | Record 15 optimized pairs and Rust repeats on the tabs choice in route-session.js |
 
@@ -91,7 +91,7 @@ The raw benchmark includes call, allocation and UTF-8 costs. Keep Rust
 until paired primary and integrated results establish parity.
 
 The implementation has 2,070 top-level K lines. Scaffolding is separate. There are
-689 Rust adapter lines and 1,619 lines of oracle, private tests and drivers
+689 Rust adapter lines and 1,672 lines of oracle, private tests and drivers
 under oracle, excluding input vectors and diagnostics.
 
 ## Verification boundaries
