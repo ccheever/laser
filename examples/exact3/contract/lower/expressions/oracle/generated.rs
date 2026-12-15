@@ -77,7 +77,19 @@ fn project(v:&Value,id:usize,types:&mut Vec<u32>,ops:&mut Vec<u64>,text:&mut Vec
         }
     }
 }
+// Only opcode zero has a floating operand. Never classify an integer
+// handle or a packed text range as NaN, even if its bit pattern fits.
+fn same_ops(got:&[u64],want:&[u64])->bool {
+    got.len()==want.len() && got.chunks_exact(2).zip(want.chunks_exact(2)).all(|(a,b)| {
+        a[0]==b[0] && (a[1]==b[1] || (a[0]==0 && f64::from_bits(a[1]).is_nan() && f64::from_bits(b[1]).is_nan()))
+    })
+}
 fn main() {
+    let nan=f64::NAN.to_bits();
+    assert!(same_ops(&[0,nan],&[0,nan^((1u64<<63)|1)]));
+    assert!(!same_ops(&[0,nan],&[0,0]));
+    assert!(!same_ops(&[2,nan],&[2,nan^1]));
+    assert!(!same_ops(&[0,0],&[0,(-0.0f64).to_bits()]));
     let mut seed=1243;
     let mut bytes=vec![];
     let mut accepted=0;
@@ -97,7 +109,7 @@ fn main() {
         let matches=match &r {
             Ok(_)=>{
                 accepted+=1;
-                status==ops.len() as u64 && body[..ops.len()]==ops && strings[..text.len()]==text
+                status==ops.len() as u64 && same_ops(&body[..ops.len()],&ops) && strings[..text.len()]==text
             }
             Err(e)=>{
                 let n=cl_ffi::cl_expressions_data_error(status as u32,body[0],body[1],&mut message).unwrap();
@@ -111,7 +123,7 @@ fn main() {
                 for pair in ops.chunks_exact_mut(2) {
                     if pair[0]==13 {pair[1]+=2}
                 }
-                program==end as u64+8 && body[..2]==[62,0] && body[2..end]==ops
+                program==end as u64+8 && body[..2]==[62,0] && same_ops(&body[2..end],&ops)
                     && body[end..end+8].chunks_exact(2).enumerate().all(|(j,p)|p==[63+j as u64,u32::MAX as u64])
                     && strings[..text.len()]==text
             }

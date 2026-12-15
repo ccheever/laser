@@ -207,24 +207,24 @@ for name in re.findall(r'pub fn (test_cl_expressions_\w+)\(',suite):
     wasm+=['--wasm-export','laser_'+name]
 run('wasm',laser,*wasm)
 print(run('wasm_test','node',oracle/'wasm.js',str(total)),flush=True)
-if mode==['full']:
-    # Two mutation replays beside the two Cargo jobs. All edits are in
-    # kmutate's own copy. Neither workload writes the other's inputs.
-    mutations=subprocess.Popen([sys.executable,'-B',str(oracle/'check.py'),'mutate'])
-
 faults=[('modules[j]!=0 or','modules[j]==0 or'),('size+i\n','size+i+1\n'),('b"title text url files "', 'b"url text title files "')]
 faults.extend([
     ('if budget.steps>=32768:', 'if budget.steps>32768:'),
     ('if tag==31: op=49', 'if tag==31: op=48'),
     ('if tag==33: return plan_asm_store_slot', 'if tag==33: return plan_asm_load_slot'),
     ('        op=14', '        op=13'),
-    ('if phase==2:', 'if phase==1:'),
+    ('if phase==2:\n        if cursor[2]', 'if phase==1:\n        if cursor[2]'),
     ('and want==2 and same_entity', 'and want==2 and not same_entity'),
     ('if body>=rows.len/5 or rows[body*5]<32:', 'if body>=rows.len/5 or rows[body*5]<=32:'),
 ])
+assert all(body.count(old)==1 for old,_ in faults)
+if mode==['full']:
+    # Two mutation replays beside the two Cargo jobs. All edits are in
+    # kmutate's own copy. Neither workload writes the other's inputs.
+    mutations=subprocess.Popen([sys.executable,'-B',str(oracle/'check.py'),'mutate'])
+
 try:
     for i,(old,new) in enumerate(faults):
-        assert body.count(old)==1
         (work/'fault.lsrk').write_text(prefix+body.replace(old,new)+'\n'+tests)
         p=subprocess.run([laser,'test','fault.lsrk'],cwd=work,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         (work/f'fault{i}.log').write_text(p.stdout)
