@@ -84,6 +84,7 @@ Run from this directory. All compiled output belongs to scratch.
 |---|---|
 | `./check.sh` | Reharvest stock observations, compare committed inputs, verify builds and replay, then run the partial adapter, ignored fixtures, crate and dependents. Any failed suite makes the command fail. |
 | `./check.sh verify` | Use committed private observations. Recreate loader vectors from Rust, build native and wasm32, run the generator, replay and seeded faults. Writes evidence.json. |
+| `./check.sh combined` | Assemble embed, chunks, sanitize, routing, pages and regions with the lead harness in GROUPS order. Write combined.json. |
 | `./check.sh replay` | Run the three laser test arms without a Rust tree. |
 | `./check.sh harvest` | Intentionally regenerate both vector sets from the pinned Rust tree. |
 | `./oracle/mutate.sh` | Sample two source mutations per implementation file with seed 41. |
@@ -96,6 +97,6 @@ on a partial source applies to the named differentials only.
 
 Scaffolding counts exclude K production and generated bindings. There
 are 247 Rust oracle and generator lines, 32 Rust benchmark lines, 303
-Rust adapter lines, 611 Python lines including the adapter installer,
+Rust adapter lines, 716 Python lines including the adapter installer,
 23 shell and JavaScript lines in oracle and 274 K test lines. Data files
 are counted separately. See [research.md](research.md) for limitations.

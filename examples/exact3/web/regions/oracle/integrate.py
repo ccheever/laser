@@ -135,7 +135,7 @@ def install(d):
     patch("region_cold.rs","    let code = &mut script.code;", "\n}\n\nfn ancestors", (adapter/"stack.rs").read_text())
     from adapter import decisions
     decisions.install(patch)
-    return dict(RUSTC_WRAPPER=str(adapter/"wrapper.py"),REGION_LIBRARY=str(d),RUSTDOCFLAGS=f"-L dependency={d}")
+    return dict(RUSTC_WRAPPER=str(adapter/"wrapper.py"),REGION_LIBRARY=str(d),RUSTDOCFLAGS=f"-L dependency={d} --extern regions_k={d}/libregions_k.rlib")
 
 def integrated(d,quick=False):
     args=install(d)
@@ -181,3 +181,30 @@ def compare_adapter(args):
         if len(expected)!=len(actual) or result["differences"]:
             result["code"]=1
     return result
+
+def runtime_seed(d):
+    """A successful Rust build must still expose a fault in the K body."""
+    import tempfile
+    with tempfile.TemporaryDirectory(dir=work) as temp:
+        mutant=Path(temp)
+        for source in d.glob("*.lsrk"):
+            if source.name!="replay.lsrk" and not source.name.startswith("mutant"):
+                shutil.copy(source,mutant)
+        code=mutant/"regions.lsrk"
+        src=code.read_text()
+        site="if i<as_i64(at): return -3"
+        assert src.count(site)==1
+        code.write_text(src.replace(site,"if marker.len>0 or i<as_i64(at): return -3"))
+        sp.run([os.environ["LASER"],"build",code,"--release","--lean",
+                "--static-lib",mutant/"libregions.a","--emit-abi",mutant/"abi"],check=True)
+        key="seeded_region_loader_refuses_missing_and_duplicate_hooks"
+        name="regions::continuation_tests::"+key
+        opts=["-p","exact-static-web","--lib",key]
+        try:
+            failed=suite("runtime-seed",opts,**install(mutant))
+        finally:
+            control=suite("runtime-control",opts,**install(d))
+        log=(work/"runtime-seed.log").read_text()
+        assert failed["code"] and failed["failed_tests"]==[name] and "Region loader needs one" in log
+        assert control["code"]==0 and control["passed"]==1
+        return dict(site=site,seed="refuse every nonempty slot marker",refused=failed,control=control)

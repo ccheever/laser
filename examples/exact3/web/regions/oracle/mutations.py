@@ -5,7 +5,7 @@ from pathlib import Path
 # Use small witnesses for turnaround. The normal replay checks every
 # witness before any mutant runs, including on wasm32.
 faults=[
-    ("if selected:\n\t\t\tif not web_regions_put(edit dst:, edit pos:, s: s.tail(yes)", "if not selected:\n\t\t\tif not web_regions_put(edit dst:, edit pos:, s: s.tail(yes)", "custom"),
+    ("selected: as_u8((flags>>0)&1)","selected: as_u8((flags>>1)&1)","custom"),
     ("if detail==5 and", "if detail==6 and", "diagnostic"),
     ("if cells%3==0 and", "if cells%3!=0 and", "values"),
     ("if not prop or not href:","if not prop and not href:","scalar_decisions"),
@@ -36,17 +36,22 @@ faults=[
 ]
 
 def check(src,d,cases):
-    refused=[]
-    for idx,(anchor,change,group) in enumerate(faults):
+    from concurrent.futures import ThreadPoolExecutor
+    def witness(item):
+        idx,(anchor,change,group)=item
         assert src.count(anchor)==1,anchor
         chosen=[case for case in cases if ('test_web_regions_'+group) in case]
         if group=="boot": chosen=chosen[:1]
         assert chosen,group
-        f=d/"mutant.lsrk"
+        f=d/f"mutant{idx}.lsrk"
         f.write_text(src.replace(anchor,change)+"\n"+"\n".join(chosen))
         r=sp.run([os.environ["LASER"],"test",f,"--json"],stdout=sp.PIPE,text=True)
         data=json.loads(r.stdout)
         assert r.returncode and data["failed"] and not data["fuel_exhausted"],(group,r.stdout[:500])
-        refused.append(dict(site=anchor.splitlines()[0],mutation=change.splitlines()[0],witness=data["failures"][0]["test"]))
+        result=dict(site=anchor.splitlines()[0],mutation=change.splitlines()[0],witness=data["failures"][0]["test"])
         print("refused",idx,group,flush=True)
-    return refused
+        return result
+    workers=int(os.environ.get("REGIONS_MUTATION_JOBS","1"))
+    assert 1<=workers<=2
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return list(pool.map(witness,enumerate(faults)))

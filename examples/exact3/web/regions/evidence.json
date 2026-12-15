@@ -5,13 +5,13 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rung1": {
     "command": "laser build regions.lsrk --release --lean --static-lib libregions.a --emit-abi abi + --target=wasm32",
-    "approved": 1859,
-    "residual": 834,
-    "wasm_bytes": 269612
+    "approved": 1986,
+    "residual": 911,
+    "wasm_bytes": 280282
   },
   "rung2": {
     "ok": true,
-    "passed": 655,
+    "passed": 697,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -21,8 +21,8 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 31591.917,
-    "wasm_passed": 655,
+    "elapsed_ms": 19943.109,
+    "wasm_passed": 697,
     "generated_per_entry": 1000000,
     "generated_entries": [
       "sri",
@@ -31,6 +31,21 @@
       "loader_from"
     ],
     "refused": [
+      {
+        "site": "selected: as_u8((flags>>0)&1)",
+        "mutation": "selected: as_u8((flags>>1)&1)",
+        "witness": "test_web_regions_custom1"
+      },
+      {
+        "site": "if detail==5 and",
+        "mutation": "if detail==6 and",
+        "witness": "test_web_regions_diagnostic40"
+      },
+      {
+        "site": "if cells%3==0 and",
+        "mutation": "if cells%3!=0 and",
+        "witness": "test_web_regions_values33"
+      },
       {
         "site": "if not prop or not href:",
         "mutation": "if not prop and not href:",
@@ -44,12 +59,12 @@
       {
         "site": "if digest.len<44:",
         "mutation": "if digest.len<=44:",
-        "witness": "test_web_regions_map358"
+        "witness": "test_web_regions_map399"
       },
       {
         "site": "pos+=43",
         "mutation": "pos+=42",
-        "witness": "test_web_regions_chunk357"
+        "witness": "test_web_regions_chunk398"
       },
       {
         "site": "ops[p+3]!=33 or ops[p+4]!=16 or ops[p+6]!=12",
@@ -74,7 +89,7 @@
       {
         "site": "if mask!=0:",
         "mutation": "if mask==0:",
-        "witness": "test_web_regions_boot0"
+        "witness": "test_web_regions_boot41"
       },
       {
         "site": "if close.len>script.len or",
@@ -84,7 +99,7 @@
       {
         "site": "if not web_regions_put(edit dst:, edit pos:, s: b\";\"): return -1",
         "mutation": "if web_regions_put(edit dst:, edit pos:, s: b\";\"): return -1",
-        "witness": "test_web_regions_continuation372"
+        "witness": "test_web_regions_continuation413"
       },
       {
         "site": "if not web_regions_valid(paths):",
@@ -114,17 +129,17 @@
       {
         "site": "return shells>=8",
         "mutation": "return shells>8",
-        "witness": "test_web_regions_share213"
+        "witness": "test_web_regions_share254"
       },
       {
         "site": "ops[12]!=21",
         "mutation": "ops[12]==21",
-        "witness": "test_web_regions_direct419"
+        "witness": "test_web_regions_direct460"
       },
       {
         "site": "if c==95: c=47",
         "mutation": "if c==95: c=48",
-        "witness": "test_web_regions_sri194"
+        "witness": "test_web_regions_sri235"
       },
       {
         "site": "if kind==0 or (template",
@@ -134,12 +149,12 @@
       {
         "site": "regionRows=[",
         "mutation": "regionRowz=[",
-        "witness": "test_web_regions_rows388"
+        "witness": "test_web_regions_rows429"
       },
       {
         "site": "s$n=v;break;",
         "mutation": "s$n=v;break",
-        "witness": "test_web_regions_scalar427"
+        "witness": "test_web_regions_scalar468"
       },
       {
         "site": "if not changed: break",
@@ -149,7 +164,7 @@
       {
         "site": "navigation.addEventListener('navigate',regionDoor)",
         "mutation": "navigation.addEventListener('navigate',wrongDoor)",
-        "witness": "test_web_regions_boot0"
+        "witness": "test_web_regions_boot41"
       }
     ],
     "rust_oracle_rows": 562,

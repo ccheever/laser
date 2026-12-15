@@ -65,10 +65,10 @@ def tests():
 def stage(d):
     shutil.copyfile(env.get("WEB_TYPES","../types.lsrk"),d/"types.lsrk")
     for f in Path("vendor").glob("*/*.lsrk"):
-        shutil.copy(f,d)
+        shutil.copy(f,d/'routing_bytes.lsrk' if f.parent.name=='routing' else d)
     policy=(d/"chunk_policy.lsrk").read_text()
     imports=('from "types.lsrk" import WebChunkCapabilities\n'
-             'from "text.lsrk" import base_validate\n'
+             'from "text.lsrk" import base_validate, base_compare\n'
              'from "digest.lsrk" import base_sha256\n'
              'from "codec.lsrk" import base_decode64, base_encode64\n')
     (d/"chunk_policy.lsrk").write_text(imports+policy)
@@ -141,9 +141,14 @@ def main(d):
     if mode=="check":
         Path("evidence.json").write_text(json.dumps(ev,indent=2)+"\n")
         ev["rung3"]=integrate.integrated(d)
+        ev["runtime_seed"]=integrate.runtime_seed(d)
+        import bypass
+        ev["skip_probe"]=bypass.run(d)
     print(json.dumps(ev,indent=2))
     Path("evidence.json").write_text(json.dumps(ev,indent=2)+"\n")
 
+    if "unchanged" in ev.get("skip_probe",{}).get("early_return",{}).values():
+        raise SystemExit("A skipped K call gave the same observations")
     if any(r["code"] or not r["passed"] for r in ev.get("rung3",{}).values()):
         raise SystemExit(1)
 

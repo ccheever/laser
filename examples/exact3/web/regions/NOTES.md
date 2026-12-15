@@ -2,7 +2,7 @@
 
 Keep WebDocument, WebDraft, WebRegionEdit and WebColdRegion as declared.
 Use the lexical order of top-level K files. The regions directory is the
-only writer for its 13 paths. Routing and pages are absent at initial sync.
+only writer for its 13 paths. Routing and pages arrived with the latest merge.
 
 The standalone build stages sanitize.lsrk, shared.lsrk and url.lsrk from
 vendor/sanitize, with the unchanged base files. Resolve the sanitize import
@@ -14,6 +14,12 @@ The import of web_inline_digest and web_digest from chunk_policy.lsrk
 uses the unchanged chunks policy implementation with base 006 in the
 isolated build. Resolve the import in the combined unit. Both names
 belong to chunks. No addition to types.lsrk is needed for these calls.
+
+The unchanged vendor/routing/bytes.lsrk is staged as routing_bytes.lsrk
+only for the isolated build. Resolve web_routing_select against the routing
+group in the combined unit. The pages root validator is unrelated to draft
+selection. It cannot replace static-page enumeration or the activation
+provider.
 
 Regions needs three upstream interfaces before a complete split can run.
 Please publish the following in the owning groups or supply equivalents.
@@ -30,9 +36,10 @@ All spans refer to a frozen byte store for the current plan generation.
   arm, uniqueness, inactive and control flags. Activation needs opening,
   end, view start, view end and recorded control spans. Snapshot and
   active-walk owners must supply code reads, selected arms and timer gates.
-* Chunks should supply the planned web_close_templates with ordered
-  module references, closure and integrity spans, so split_drafts can
-  finalize a cold file before transfer to publication.
+* Chunks supplies a fragment implementation of web_close_templates.
+  Keep the current row interface and supply the missing Oxc-compatible
+  scope and refusal behavior before the full draft owner switches over.
+  This follows the rollout note in chunks/NOTES.md.
 
 Keep Rust active for all 13 rows. A passing isolated operation gives no
 authorization to replace the shared build adapter.
