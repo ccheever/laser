@@ -60,6 +60,7 @@ Import `shared/strings.lsrk` for `gen/action.rs`, `gen/expr.rs`, `gen/mod.rs`, `
 * For `gen/action.rs`, `gen/mod.rs`, `gen/root.rs`, replace `gen::Mutation` with `DtGenMutation` via `shared/generator.lsrk`. Use `dt_gen_mutation_` with add, find, set. Keep the slot, source name, argument types and queue permission.
 * For `gen/mod.rs`, `gen/view.rs`, replace `gen::Child` with `DtGenChild` via `shared/generator.lsrk`. Use `dt_gen_child_` with add, find, set. Retain ordered props, optional callback signature, initializer names and control suffixes.
 * For `gen/expr.rs`, replace `gen::expr.item` with `DtListItem` via `shared/visitors.lsrk`. Use `dt_list_item_` with next. Choose leaf or recursive expression requests, carry the environment and pin every element after the first.
+* For `gen/view.rs`, replace `gen::Ctx` with `DtGenContext` via `shared/generator.lsrk`. Use `dt_gen_context_` with add, find, set. Keep all four view scopes, including the more restricted head scope and enclosing indices.
 
 ### driver
 
