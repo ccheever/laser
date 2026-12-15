@@ -637,3 +637,158 @@ count and CS_NONE to find the start of the expression. Resume with
 the position after the expression to select its final token. Use
 the selected token's span so closing delimiters stay part of the
 value. A truncated loan or invalid completion returns CS_NONE.
+
+## Call argument protocol
+
+Start cs_p_call_step with five zero words and the cursor after the
+opening parenthesis. The words hold the published argument count,
+deepest completed child, next cursor, last depth and the first key
+token or CS_NONE. Pass CS_NONE as the child to request an argument.
+Status 0 returns the UTF-8 key length, zero for an unnamed argument.
+Parse the expression or arrow and submit its handle with the updated
+cursor and depth. Status 0 on submission requests another iteration.
+
+Status 26 ends the list. Status 25 rejects a colon and 8 reports
+a missing closing parenthesis. The latter two return the diagnostic
+length. On CS_NONE check the input and retry with sufficient key,
+message and handle storage. The five words are unchanged on failure.
+Ignore any handles beyond the published count, including a provisional
+write made before a failed diagnostic.
+
+## Numeric attributes
+
+Pass the unary-negation flag, numeric-child flag, outer and inner
+line and end columns, and the low and high words of the number to
+cs_p_attr_fold. A result of one flips the sign bit and returns the
+new end column. Zero leaves the expression intact. The adapter keeps
+the minus token's other coordinates and records the folded occurrence.
+
+For a numeric attribute, cs_p_attr_unit reads a single following token
+row with its text loan. A nonzero byte count on success reports
+syntax-unquoted-length. The result extends the span through the
+adjacent identifier. A different line, gap or token kind leaves the
+span alone. Retry CS_TEXT_FULL with more message space. CS_NONE
+denotes an invalid loan.
+
+## Literal lines
+
+cs_p_literal_step reads an owner name and the token, text and
+attribute loans. Pass head=CS_NONE to request the next value. On
+status zero use the returned name token and state[0] as the start
+of the expression. Status 27 ends the row. Submit the expression
+handle, tag and six words giving the number's low and high bits,
+line, column, end column and source ID. A successful submission
+returns the new count of triples (key, handle, exclusive token end).
+
+Status 28 is a malformed attribute, 30 a nonconstant expression and
+31 a number followed by an unquoted unit. The value is the message
+length. For 31 extend the number through state[1]. CS_NONE leaves
+both state words unchanged. The caller can replace a short message
+or row loan and repeat the step.
+
+## Element attributes
+
+cs_p_element_next takes mode 0 on the element's own line, 1 on
+continued lines and 2 for a nonconsuming continuation probe. The
+probe returns status one only for an ordinary or platform key. In
+the parsing modes, status zero requests a positional expression,
+one a named value, two a bare autofocus flag, three stops before
+a delimiter and four rejects a positional continuation. State holds
+the next token and key end column. The value is the number of bytes
+in the spelling or diagnostic. CS_NONE leaves state untouched.
+
+cs_p_element_name sees the original key, whether the expression is
+a string or template, whether autofocus was bare and the ranges
+of earlier canonical names. It returns a key or diagnostic. Bit
+zero requests a margin range and bit one reports a duplicate.
+Record margins before checking units. For a duplicate bare flag
+use the following token's span. Otherwise use the key span.
+
+## Import declarations
+
+Call cs_p_import_line at the use token with after=CS_NONE. K
+consumes ungrouped names, aliases, the path and the line ending.
+Status 16 requests the grouped child at the opening brace. Resume
+with the same start and the cursor immediately after the group.
+The child owns its names. K supplies the path and keyword token IDs.
+
+A successful declaration begins with the keyword, path and number
+of pairs. Each pair holds a name token and an optional alias token.
+CS_NONE means there is no alias. The three state words give the
+new cursor, the result count or offending token, and the first name
+token to enter in the source map. The last can be present even on
+error. CS_NONE as the result status leaves state unchanged. Replace
+short output loans and retry from the original position.
+
+## Completing a declaration
+
+After the typed child returns, give cs_p_decl_result its starting
+and current token indices, failure and recovery flags, prior and child
+refusal counts, and whether the file has no components yet and its
+first component was refused. The result count includes all refusals
+from the child and the current error. Status 0 continues, 23 stops
+without a file and 24 closes the file. The state words are the next
+cursor, number of hidden name pairs and first-component refusal bit.
+Each pair contains keyword and name token indices. Retry CS_NONE
+with more pair storage after checking the token and state loans.
+Only the published count makes hidden names visible.
+
+## Pending calls at file close
+
+cs_p_call_plans receives the count of free calls, a flag for
+components with external members, and the declared, hidden and
+pending name loans. Free calls precede methods. Each row has a
+name byte range, an in-block flag and a range of pending edit IDs.
+The value returned on success is the number of selected edits.
+Append that prefix to the existing order.
+
+Plan 0 drops the pending call. Plan 1 keeps the original free-call
+diagnostic. Plan 2 reports a method shadowed by a local declaration.
+Plans 3 and 4 defer a free call and a method respectively. For
+plans 2 and 4, cs_p_method_error returns the message length or
+CS_NONE for insufficient space. Keep the original error spans.
+
+## Top-level dispatch
+
+cs_p_decl_head leaves the keyword for the typed child and selects
+IDs 0 through 25 in declarations.lsrk. IDs 26 and 27 mean separator
+and EOF. ID 28 asks the caller to isolate the next declaration in a
+discard frame. The routes flag belongs to the current file, so an
+isolated child starts with no routes. On a syntax error the result
+value is the UTF-8 message length.
+
+cs_p_timeline_row takes earlier timeline keyword indices in source
+order. It returns the next token and the name token in two state
+words. CS_NONE in the second word means no name was recorded. A
+duplicate still records the name and consumes the terminator. On a
+short message buffer, retry with more space and the original cursor.
+
+## Function and action parameters
+
+cs_p_signature_step takes the keyword index and the current cursor.
+Use mode 0 for a function or 1 for an action. Pass completed parameter
+pairs and space for one more. Each pair holds the name token and
+the parameter slot for a typed argument, or CS_NONE for a bare one.
+State holds the cursor and the owner's name token if available.
+A short loan returns CS_NONE without committing state.
+
+Status 32 requests a type and optional refinement. Status 33 adds a
+bare action parameter. Advance the pair count only after the child
+succeeds. Status 35 starts an action body. For 34 read a return type
+and its refinement and resume with mode 2. Status 46 starts an
+indented function body. For 47 read an expression and its line ending.
+On a diagnostic, the result value gives the message length. The
+duplicate points at the previous token. Other failures use the cursor.
+
+## Plain blocks and diagnostics
+
+cs_p_indent consumes only an indent and returns status one on a
+match. A missing indent returns zero and the original position.
+cs_p_required returns zero for a nonempty body and writes the
+required-block diagnostic for an empty one. This parser has no
+slashdash item rule. Its message includes the word "indented".
+
+cs_p_spelling formats one eleven-word token row. cs_p_repeated
+takes the line and column of the first declaration and the kind and
+name of the repeated declaration. Both return the message size in
+bytes or CS_NONE for a failed loan.

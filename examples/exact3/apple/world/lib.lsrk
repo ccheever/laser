@@ -57,3 +57,44 @@ fn aw_skip(s: Slice[u8], start: u32) -> u32:
 		if not base_whitespace(as_u32(word)): break
 		n=as_u32(word>>32)
 	return n
+
+// Kept carries a supplied save, a directory or neither. Return the
+// next effect: 1 open, 2 load, 3 return slots, 4 forward the refusal.
+@export_abi
+pub fn aw_kept(previous: u32, directory, ok: bool) -> u32:
+	if not ok: return 4
+	if previous==0 and directory: return 1
+	if previous==1: return 2
+	return 3
+
+// Query native downcasts in Rust's order. A successful payload is lent
+// as text, failure of the final query chooses the non-string message.
+@export_abi
+pub fn aw_panic(prior: u32, found: bool) -> u32:
+	if found: return 0
+	if prior<3: return prior+1
+	return 4
+
+// 1 stop, 2 start. The audio pause operation happens before the clock.
+@export_abi
+pub fn aw_suspend(suspended: bool) -> u32:
+	if suspended: return 1
+	return 2
+
+@export_abi
+pub fn aw_session_text(code: u32, size: u64, edit buf: Slice[u8]) -> u32:
+	facets fuel
+	if buf.len<96: return 0
+	if code==1: return aw_put(edit dst: buf, pos: 0, data: b"world surface name must not be empty")
+	if code==2: return aw_put(edit dst: buf, pos: 0, data: b"this build has no headless host; fix: mount the world on a CAMetalLayer")
+	if code==3: return aw_put(edit dst: buf, pos: 0, data: b"non-string panic")
+	if code==4: return aw_put(edit dst: buf, pos: 0, data: b"world frame thread panicked: ")
+	if code==5: return aw_put(edit dst: buf, pos: 0, data: b"; fix: reopen or reset the world")
+	if code==6: return aw_put(edit dst: buf, pos: 0, data: b"exact-world-")
+	if code==7: return aw_put(edit dst: buf, pos: 0, data: b"failed to spawn world thread: ")
+	if code==8: return aw_put(edit dst: buf, pos: 0, data: b"exact-world-close")
+	let start=aw_put(edit dst: buf, pos: 0, data: b"postMessage exceeds 65536 bytes (")
+	var digits: FixedArray[u8, 20]=fixed_new()
+	let n=base_digits(bits: size, is_signed: false, edit dst: digits.as_mut_slice())
+	let stop=aw_put(edit dst: buf, pos: start, data: digits.as_slice().take(as_u32(n)))
+	return aw_put(edit dst: buf, pos: stop, data: b")")

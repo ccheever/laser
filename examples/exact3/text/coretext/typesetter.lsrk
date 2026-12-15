@@ -329,3 +329,49 @@ pub fn ct_hyphen(previous: u32, available, own: bool) -> u32:
 pub fn ct_hyphen_unit(op: u32) -> u32:
 	if op==2 or op==4: return 0x2010
 	return 45
+
+// Cell rows are (byte, flags) with bits for nonempty source, tab and
+// glyphless interval. Each pen row is (byte, pen bits, advance bits).
+// Only the first match supplies a position. An omitted directional mark
+// inherits the preceding end, even if its predecessor has no source.
+fn ct_first_pen(rows: Slice[u64], byte: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len/3:
+		if rows[3*i]==as_u64(byte): return 3*i
+	return rows.len
+
+@export_abi
+pub fn ct_gaps(cells: Slice[u32], blank, ink: Slice[u64], origin, used, retained, trailing: f64, rtl: bool, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	let bad: u32=0xffffffff
+	if cells.len%2!=0 or blank.len%3!=0 or ink.len%3!=0 or dst.len<2 or (dst.len-2)/3<cells.len/2: return bad
+	var end=origin
+	var left=origin+used
+	var right=left+trailing
+	if rtl:
+		end=left
+		right=origin+retained
+		left=right-trailing
+	dst[0]=as_u32(ct_unit_px(px: left,mode: LU_TRUNC))
+	dst[1]=as_u32(ct_unit_px(px: right,mode: LU_TRUNC))
+	var n: u32=2
+	for i in 0..<cells.len/2:
+		let byte=cells[2*i]
+		let flags=cells[2*i+1]
+		let b=ct_first_pen(rows: blank,byte:)
+		var pos=end
+		var width: i32=0
+		if b!=blank.len:
+			pos=f64_from_bits(blank[b+1])
+			end=pos+f64_from_bits(blank[b+2])
+			if (flags&1)==0: continue
+			if (flags&2)!=0: width=lu_sub(a: ct_unit_px(px: end,mode: LU_TRUNC),b: ct_unit_px(px: pos,mode: LU_TRUNC))
+		else if (flags&5)!=5:
+			let j=ct_first_pen(rows: ink,byte:)
+			if j!=ink.len: end=f64_from_bits(ink[j+1])+f64_from_bits(ink[j+2])
+			continue
+		dst[n]=i
+		dst[n+1]=as_u32(ct_unit_px(px: pos,mode: LU_TRUNC))
+		dst[n+2]=as_u32(width)
+		n=n+3
+	return n

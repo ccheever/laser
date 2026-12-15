@@ -1,0 +1,25 @@
+@export_abi
+pub fn at_resource(name: Slice[u8]) -> bool:
+	facets fuel
+	if at_eq(a: name,b: b"resources.arsc"): return true
+	if name.len<7 or not name.eq_at(0,b"res/"): return false
+	var file: u32=0
+	var ext: u32=0
+	for i in 4..<name.len:
+		let c=name[i]
+		if at_letter(c) or (c>=48 and c<=57): continue
+		if file==0:
+			if c==47 and i!=4:
+				file=i+1
+				ext=file
+			else:
+				if c!=45 and c!=43: return false
+		else:
+			if c!=46 or i==file: return false
+			ext=i+1
+	if file==0: return false
+	let a=name.tail(ext)
+	if at_eq(a:,b: b"png") or at_eq(a:,b: b"jpg") or at_eq(a:,b: b"jpeg") or at_eq(a:,b: b"webp"): return true
+	if at_eq(a:,b: b"gif") or at_eq(a:,b: b"xml") or at_eq(a:,b: b"ttf") or at_eq(a:,b: b"otf"): return true
+	if at_eq(a:,b: b"json") or at_eq(a:,b: b"txt") or at_eq(a:,b: b"ogg") or at_eq(a:,b: b"wav"): return true
+	return at_eq(a:,b: b"mp3")

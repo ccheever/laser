@@ -37,3 +37,39 @@ fn check_canvas_colour(plan: &exact_plan::Plan, node: exact_plan::NodesRow, site
         }
     }
 }
+
+pub(crate) fn drawing_worker(app: &std::path::Path, target: Option<&std::path::Path>) -> crate::Result<std::path::PathBuf> {
+    let mut state = [0; 2];
+    let mut request = Vec::new();
+    let mut event = 0;
+    let mut hourly = None;
+    let mut built = None;
+    loop {
+        let op = crate::at_bridge::at_selection_drawing_worker(target.is_some(), event,
+            &mut state, &mut request).expect("K drawing worker");
+        match op {
+            1 => {
+                crate::raise_open_file_limit();
+                event = 1;
+            }
+            2 => {
+                let key = std::str::from_utf8(&request[..state[1] as usize]).unwrap();
+                hourly = std::env::var_os(key);
+                event = if hourly.is_some() { 1 } else { 2 };
+            }
+            3..=5 => {
+                let result = match op {
+                    3 => exact_engine_carrier::built_drawing(app),
+                    4 => exact_engine_carrier::built_drawing_in(app, target.unwrap()),
+                    _ => exact_engine_carrier::built_drawing_in(app, std::path::Path::new(hourly.as_ref().unwrap())),
+                };
+                event = if result.is_ok() { 1 } else { 2 };
+                built = Some(result);
+            }
+            0 => return Ok(built.unwrap().unwrap()),
+            6 => return Err(built.unwrap().unwrap_err().into()),
+            size if size < -2 => request.resize((-size).try_into().unwrap(), 0),
+            _ => panic!("invalid drawing transition {op}"),
+        }
+    }
+}

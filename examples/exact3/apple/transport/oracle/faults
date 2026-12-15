@@ -1,0 +1,6 @@
+prefix.len==13 => prefix.len==12
+if state==2: return 3 => if state==2: return 4
+if forced: => if not forced:
+if kind==1: return 3 => if kind==1: return 4
+if index<3: return index+1 => if index<2: return index+1
+if done==3 and ok: return 4 => if done==3 and ok: return 5

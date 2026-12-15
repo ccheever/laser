@@ -1,0 +1,3 @@
+file	line	was	became	reason
+batch.lsrk	53	<	<=	When the width equals count-first both branches end at count. The sum fits exactly.
+corpus.lsrk	64	>=	>	The byte search starts at 6 and returns an absolute index or -1. Zero is unreachable.

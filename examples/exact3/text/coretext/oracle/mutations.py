@@ -11,6 +11,11 @@ source = Path(sys.argv[1]).read_text()
 functions = {m[1]:m[0] for m in re.finditer(
     r'^(?:pub )?fn (\w+)\([^\n]*\n(?:\t[^\n]*\n)+', source, re.M)}
 seeds = [
+    ('word_cache','ct_emit test_ct_packet_retry','i%5==4','i%5==3'),
+    ('certify','ct_face_step test_ct_face_transaction','0x16d6f7278','0x16d6f7279'),
+    ('certify','ct_bound_step test_ct_bound_steps','n>flags.len','n>=flags.len'),
+    ('fonts','ct_invalidate test_ct_stack','65535)!=stack','65535)==stack'),
+    ('shaper','ct_visual test_ct_visual_group','hi-lo+1!=p-first','hi-lo+1==p-first'),
     ('utf16','ct_fill test_ct_refusal_and_retry','0xd800+','0xd801+'),
     ('tables','ct_layout ct_analyze ct_compare_tables test_ct_tables','if base==0:', 'if base!=0:'),
     ('certify','ct_proof test_ct_proof_publication','if op==5: no=65536','if op==5: no=65535'),

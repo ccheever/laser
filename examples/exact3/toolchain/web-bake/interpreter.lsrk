@@ -1,0 +1,110 @@
+// Error context is per call. The first two words carry the parameters
+// of a plan decoding error. On success word 0 is the source or reply size.
+@export_abi
+pub fn wb_request(data: Slice[u8], request: bool, edit ctx: Slice[u64]) -> u32:
+	facets fuel
+	if ctx.len<2: return 99
+	if as_u64(data.len)>WB_VALUE: return 10
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var reader=plan_reader_new()
+	let root=plan_value_from_bytes(edit slots:, edit cells:, edit r: reader, data:)
+	let err=reader.error
+	if err.tag!=PLAN_OK:
+		ctx[0]=err.x
+		ctx[1]=err.y
+		return 100+err.tag
+	if not request: return 0
+	if plan_value_tag(root)!=7: return 11
+	let span=plan_items_as_slice(slots:, v: root)
+	if span.len!=2 or plan_value_tag(cells.at(span.start+1))!=6: return 12
+	let name=cells.at(span.start)
+	if not plan_value_is_str(name): return 13
+	ctx[0]=as_u64(plan_value_text_len(slots:, v: name))
+	ctx[1]=10
+	return 0
+
+@export_abi
+pub fn wb_span(span, limit: u64) -> u32:
+	let len=span>>32
+	if len>WB_VALUE: return 14
+	if (span&0xffffffff)+len>limit: return 15
+	return 0
+
+@export_abi
+pub fn wb_evaluate(s: Slice[u8], index: Slice[u32], edit state: Slice[u64], edit mem: Slice[u8], fresh: bool, input: Slice[u8], edit reply: Slice[u8], edit ctx: Slice[u64]) -> u32:
+	facets fuel
+	if ctx.len<2 or index.len<wb_words(s.len) or index.len<WB_HDR: return 99
+	if state.len<wb_storage(index) or as_u64(input.len)>WB_VALUE: return 99
+	var val: u64=0
+	if fresh:
+		if not wb_initialize(s:, index:, edit state:, edit mem:): return 8
+		if index[2]==0: return 16
+		for i in 3..<7:
+			if index[i]==0: return 9
+		let opened=wb_call(s:, index:, edit state:, edit mem:, slot: 3, ptr: 0, len: 0, edit value: val)
+		if opened!=0: return opened
+		state[1]=val
+	else:
+		state[2]=WB_FUEL
+	let allocated=wb_call(s:, index:, edit state:, edit mem:, slot: 4, ptr: 0, len: input.len, edit value: val)
+	if allocated!=0:
+		ctx[0]=val
+		return allocated
+	if val+as_u64(input.len)>state[0]*65536: return 17
+	let offset=as_u32(val)
+	let copied=wb_put(edit dst: mem, at: offset, s: input)
+	if copied==WB_BAD: return 99
+	let answered=wb_call(s:, index:, edit state:, edit mem:, slot: 6, ptr: offset, len: input.len, edit value: val)
+	if answered!=0:
+		ctx[0]=val
+		return answered
+	let bad=wb_span(span: val, limit: state[0]*65536)
+	if bad!=0: return bad
+	let start=as_u32(val)
+	let size=as_u32(val>>32)
+	if size>reply.len: return 99
+	if true:
+		let tail=mem.tail(start)
+		let bytes=tail.take(size)
+		let rejected=wb_request(data: bytes, request: false, edit ctx:)
+		if rejected!=0: return rejected
+		let written=wb_put(edit dst: reply, at: 0, s: bytes)
+	let first=wb_call(s:, index:, edit state:, edit mem:, slot: 5, ptr: offset, len: input.len, edit value: val)
+	if first!=0: return first
+	let last=wb_call(s:, index:, edit state:, edit mem:, slot: 5, ptr: start, len: size, edit value: val)
+	if last!=0: return last
+	ctx[0]=as_u64(size)
+	return 0
+
+// 0 empty, 1 retained with first, 2 retained alone, 3 replay consumed
+// the previous instance before failing. Retry then installs a new first.
+@export_abi
+pub fn wb_batch() -> u32:
+	return 0
+
+// Output 1 requests a save of this pair. Output 2 replaces only the
+// instance. Outputs 3 and 4 consume the previous instance to replay
+// the current and first requests respectively. Output 5 ends the batch.
+@export_abi
+pub fn wb_step(mode, completed: u32) -> u32:
+	if completed==0:
+		if mode==1 or mode==2: return 3
+		return 1
+	if completed==3 and mode==1: return 4
+	return 2
+
+@export_abi
+pub fn wb_finish(mode: u32) -> u32:
+	if mode==1: return 4
+	return 5
+
+@export_abi
+pub fn wb_replay(expected, got: Slice[u8]) -> u32:
+	if expected.len!=got.len or not expected.eq_at(0,got): return 18
+	return 0
+
+@export_abi
+pub fn wb_capacity(index: Slice[u32]) -> u32:
+	if index.len<WB_HDR or index[1]>1024: return 0
+	return index[1]*65536

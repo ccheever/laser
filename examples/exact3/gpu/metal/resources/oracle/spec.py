@@ -5,7 +5,8 @@ def source(root):
     def part(a,b):
         i=s.index(a)
         return s[i:s.index(b,i)]
-    return (r[r.index("#[derive(Default)]"):r.index("pub(super) type Map")] +
+    from pathlib import Path
+    return ("mod batch {"+Path("oracle/batch.rs").read_text()+"impl PipelineDevice {"+r[r.index("    fn finish_pipelines("):r.index("fn sampler(")]+"}"+r[r.index("#[derive(Default)]"):r.index("pub(super) type Map")] +
             part("pub(super) const INDIRECT_ARGS_BYTES","const CLAMP_METALLIB")+
             "impl IndirectClamp {"+part("    pub fn acquire(", "    pub fn clear(")+"}"+
             part("fn index_bytes(","/// Scans")+
@@ -18,3 +19,5 @@ faults=[("h>>59","h>>58"),("0..<data.len","0..<data.len-1"),
         ("bytes<=capacity-cursor","bytes<capacity-cursor"),("stride=4","stride=3")]
 flags=["-C","overflow-checks=yes"]
 faults += [("bytes>0xfffffffffffff000","bytes>=0xfffffffffffff000"),("reply[1]=0","reply[2]=0")]
+
+faults += [("count>1 and not loaded","count>1 or not loaded"),("key<s[4]","key>s[4]"),("s[3]<s[2]","s[3]>s[2]")]

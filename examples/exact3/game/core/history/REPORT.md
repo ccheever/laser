@@ -16,17 +16,19 @@ K now schedules installation and retirement during open and restore.
 It selects setup, tick, edit and rebuild phases, computes pause backlog
 and publishes clocks. It also issues and compares lifetime stamps and
 renders the typed argument errors. The isolated K owner retains roots
-and replays interruption and recovery. The canonical Identity codec
-and private owner earned differential evidence only. The mixed Rust
+and replays interruption and recovery. It also creates a detached
+World and takes independent pins for a loaded simulation. Only a
+successful rebuild and World boundary allow publication. The canonical
+Identity codec and private owner earned differential evidence only. The mixed Rust
 suites cannot establish whole-file replacement of these paths.
 
 ## Checks
 
 - The default check passed on Linux with compiler
-  2f0700f0 and rustc 1.100.1 (20ddd0171 2026-11-25). It compared
-  148 primary observations and 17 private checks plus
+  9d7587d8 and rustc 1.100.1 (20ddd0171 2026-11-25). It compared
+  151 primary observations and 33 private checks plus
   13 supplemental edge cases on optimized native, forced ASan/UBSan,
-  Pilot and freestanding Wasm. All 30 targeted mutations failed a test.
+  Pilot and freestanding Wasm. All 35 targeted mutations failed a test.
 - The production Wasm and native example each matched 26 Rust hashes.
   All 19 native bypasses were rejected. Skipping any of the 18 source
   bindings either changed output or failed the scenario. Replacing the
@@ -36,22 +38,29 @@ suites cannot establish whole-file replacement of these paths.
   exact-game-drift passed 16 and ignored 0. Both suites used the
   original generated bindings with no audit controls.
 - The group built with Lean on native64 and wasm32. Each target has
-  415 approved and 191 residual sites. An independent build without
-  a Rust tree or existing cache produced the same joined K.
+  460 approved and 199 residual sites. An independent build without
+  a Rust tree or existing cache produced the same joined K. The
+  release Wasm Content comparison invoked K and returned E0494.
+- Linux reproduced the Python 3.9 zip restriction with a positional-only
+  replacement and parsed the harness with the Python 3.9 grammar.
+  No Python 3.9 interpreter or Mac was available here.
 - The generated comparison ran one million inputs each through
   Identity read, Identity write and diagnostic rendering. The first
   caught error is retained as a vector.
-- kmutate tried all 49 possible mutations of physics.lsrk and refused
-  49 with no timeouts. Its per-copy harness joined the shared base
-  and replayed the frozen Rust hashes. The earlier six-file sample
-  and the targeted suite overlap with this pass.
-- The combined core build joined 144 sources. Lean approved 5,055 of
-  9,207 sites per target with 4,152 residual. Repository checks passed,
+- The exhaustive Pilot sweep covered 1,505 mutations of seven local
+  files, including all 49 in physics.lsrk. Of these, 1,492 did not
+  pass and 13 are explained in mutation-survivors.tsv. None timed out.
+  Nonpassing includes compile errors. The 35 targeted changes in the
+  main check must each fail a named test. The complete sweeps with
+  the Update 3 and Update 4 Pilot sources gave identical results.
+- The combined core build at 3b5476346 with the History changes joined
+  186 sources. Lean approved 6,365 of 11,505 sites per target with
+  5,140 residual. Repository checks passed,
   including 22 budget tests, issue formatting and the LLP reference
   scan. These are Linux results. macOS was not exercised here.
 
 The empty Scene benchmark measured 128 runs per batch. Nine batches
-had medians of 1,103,326 ns for generic Rust and 4,207 ns for specialized
+had medians of 1,168,194 ns for generic Rust and 4,276 ns for specialized
 K. Rust allocated 1,005,056 bytes per batch. The Rust allocator saw no
 traffic on the K path. This measures a closed empty game only.
 
@@ -73,13 +82,11 @@ The next integration step needs closed game implementations and payload
 providers for the same retained roots. The lane blocker log includes
 the line ranges and compiler diagnostics. The five negative K examples
 in repro isolate the unavailable direct forms. No compiler, lead,
-provider or shipping Rust files were edited. The lead ledger still
-contains six duplicate planning rows. The request to remove those is
-in NOTES.md.
+provider or shipping Rust files were edited. The lead ledger now leaves the six History paths to the group.
 
 The group files are under laser/examples/exact3/game/core/history
 relative to the lane root. See coverage.csv, evidence.json,
-research.md, oracle/update3.csv and the reproduction steps in README.md.
+research.md, oracle/update4.csv and the reproduction steps in README.md.
 
 ## Failure history
 
@@ -161,3 +168,64 @@ crate. The API tests followed it to an inline module. The adapter now
 limits those exports to the probe build and restores the private module
 and original generated ABI for the unmodified suites. Both tests retain
 their original source.
+
+## Audit and load diagnostics
+
+The initial run with a positional-only zip reproduced the reviewer's
+Python compatibility issue. The new helper rejects mismatched lengths
+before pairing the fields. The old release Wasm content arm also failed
+to compile. The new probe imports the K function through a bridge
+between the two Wasm memories. The direct Player test failed until the
+K entry checked the same upper bound as the Rust type.
+
+```text
+TypeError: zip39() got an unexpected keyword argument 'strict'
+error[E0599]: the method to_string exists for reference &Fragment, but its trait bounds were not satisfied
+undefined symbol: laser_gc_history_display
+FAIL test_gc_history_domain_limits: Return(Bool(false))
+contract clauses belong before the first statement
+[LSR0105] a sum cannot be used as a scalar
+expected binding name
+wasm-ld-18: error: undefined symbol: memmove
+```
+
+After LSR1003 on buf and pins the tests reuse an existing loan or
+a separate buffer. They declare facets first and match the sum. The detached owner used a reserved
+binding and forwarded a whole simulation. Using a different name and
+constructing the fields at publication fixed those builds.
+
+The first sweep left 151 of 1,339 changes passing. The original two
+missing guards now yield named failures when dropped, with the serial
+test returning Ok(0) and the revision test trapping on the attempted
+increment to 18446744073709551616. The first independent load sweep
+reported 7 of 161 passing. The added cases check the last alias,
+cancellation, interruption and premature release. See
+AUDIT-RESPONSE.md and mutation-survivors.tsv for details.
+
+The lead's ledger accepted 166 rows with the actual Update 3 audit
+receipt and matching archived compiler. With the new pin the same
+command, python3 ../oracle/ledger.py --groups --newlines, stopped at
+the Delivery receipt before reaching History.
+
+```text
+AssertionError: ('delivery', '2f0700f0c59dbe568fb89bcc0548a577065dcede')
+```
+
+The lead owns the mixed compiler list. A separate check verifies each
+of the six History paths, source newline counts, K paths and uniqueness
+across the port against GROUPS.tsv and the original Rust checkout.
+
+My first reduced archive omitted the shared vendor directory and
+raised `FileNotFoundError: ../vendor/game/data/text.lsrk`. Including
+that tracked directory restored the clean group build. This check
+used an empty cache and unset both RUST_TREE and EXACT3_BASE.
+The subsequent benchmark confirmed the release Rust library retained
+its hash with CARGO_PROFILE_RELEASE_LTO=false set explicitly. The
+game workspace already used this profile behavior on Linux.
+
+
+My first comparison of the two sweep logs asserted that every edit
+had a unique row key. That assertion failed because kmutate records
+the line without the column. For example, ten zeros in the same Sim
+constructor have the same location and edit text. Counting repeated
+rows with their result preserved all 1,505 trials across both runs.

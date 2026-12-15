@@ -49,21 +49,27 @@ def install(tree,crate):
     assert src.resolve()!=(tree/"session/ios/src").resolve()
     for file in ("pool","lib","carrier","edit","replay","design","main"):
         s=(tree/f"session/ios/src/{file}.rs").read_text()
-        if file=="pool": s=pool(s)
+        if file=="pool": s=processes(pool(s))
         if file=="carrier": s=carrier(s)
         if file=="replay": s=replay(s)
         if file=="edit": s=edit(s)
+        if file=="main":
+            s=patch(s,"main(", '    match exact_session_ios::leases_main(){Ok(text)=>println!("{text}"),Err(e)=>{eprintln!("{e}");std::process::exit(1)}}')
         if file=="design": s=design(s)
         if file=="lib":
-            s=library(s)
+            s=library(s)+(here/"command.rs").read_text()
             s=once(s,'#![forbid(unsafe_code)]','''#![deny(unsafe_code)]
 #[allow(unsafe_code,dead_code)]
-mod k { include!(env!("IOS_ABI")); }''')
+mod k { include!(env!("IOS_ABI")); }
+#[allow(unsafe_code,dead_code)]
+mod plan_abi { include!(env!("IOS_PLAN")); }''')
         (src/(file+".rs")).write_text(s)
     (crate/"build.rs").write_text('''fn main(){
         let dir=std::env::var("IOS_LIB").unwrap();
         println!("cargo:rustc-link-search=native={dir}");
         println!("cargo:rustc-link-lib=static=ios");
+        println!("cargo:rustc-link-lib=static=iosplan");
+        println!("cargo:rerun-if-changed={dir}/libiosplan.a");
         println!("cargo:rerun-if-changed={dir}/libios.a");
     }
 ''')
@@ -88,6 +94,9 @@ def bodies(s,module):
 
 def library(s):
     s=bodies(s,"lib")
+    s=s.replace("exact_session_host::read_reply(listener,", "read_ios_reply(listener,")
+    s=s.replace("exact_session_host::read_reply(stream,", "read_ios_reply(stream,")
+    s+=(here/"reader.rs").read_text()
     s=once(s,'let draft_key = draft_key.iter().map(|byte| format!("{byte:02x}")).collect();',
         '''let mut hex=[0;64];
         let n=k::ios_key(&draft_key,&mut hex).unwrap();
@@ -116,6 +125,8 @@ def library(s):
 
 def carrier(s):
     s+= (here/"tickets.rs").read_text()
+    s=patch(s,"decode_call_response(",(here/"decode.rs").read_text())
+    s=once(s,"exact_session_host::read_reply(stream,","read_ios_reply(stream,")
     s=once(s,"waiting: BTreeMap<Ticket, Call<CapabilityInfo>>","waiting: Tickets")
     s=once(s,"waiting: BTreeMap::new()","waiting: Tickets::default()")
     s=patch(s,"pending(","        k::ios_pending(self.waiting.len().try_into().unwrap(),self.failure.is_some()).unwrap()")
@@ -257,4 +268,28 @@ def edit(s):
 '''+s[b:]
     s=once(s,'if self.product.manifest().declared && !app.join("app.json").is_file() {',
            'if k::ios_relaunch(self.product.manifest().declared,app.join("app.json").is_file(),false,false).unwrap()==1 {')
+    return s
+
+def processes(s):
+    s=once(s,'Err(Failure::Environment(first)) =>','Err(Failure::Environment(first)) if crate::k::ios_watch(false,true).unwrap() =>')
+    s=once(s,'Err(TryLockError::WouldBlock) if started.elapsed() < wait => {',
+           'Err(TryLockError::WouldBlock) if crate::k::ios_lock(true,false,started.elapsed()<wait).unwrap()==20 => {')
+    s=once(s,'    fn leased(pool:', '''    fn change_pid(&mut self,mode:u32,pid:i32){
+        let n=self.pids.len();
+        if mode==1 {self.pids.push(0)}
+        let next=crate::k::ios_pid(&mut self.pids,n.try_into().unwrap(),mode,pid).unwrap();
+        self.pids.truncate(next.try_into().unwrap());
+    }
+    fn leased(pool:''')
+    s=s.replace('self.pids.retain(|&p| p != pid);','self.change_pid(3,pid);')
+    s=once(s,'self.pids.push(pid);','self.change_pid(1,pid);')
+    s=once(s,'self.pids.push(resumed);','self.change_pid(1,resumed);')
+    s=once(s,'self.pids.clear();','self.change_pid(4,0);')
+    s=patch(s,'stop(','''        let count=self.pids.len().try_into().unwrap();
+        if crate::k::ios_pid(&mut self.pids,count,0,pid).unwrap()<0 {
+            return Err("refusing to stop an unrecorded PID".into())
+        }
+        exact_apple_tool::terminate(pid).map_err(|e|e.to_string())?;
+        self.change_pid(2,pid);
+        Ok(())''')
     return s

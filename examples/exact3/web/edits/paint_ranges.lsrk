@@ -1,0 +1,83 @@
+// File 1 is app.contract, file 2 is app.forma. A negative result means
+// the source cannot be read yet. Zero asks Design for a full preparation.
+record WebEditsShift:
+  start: u32
+  end: u32
+  line: u32
+  column: u32
+  delta: i64
+
+fn web_edits_literal(src: Slice[u8], first, last: u32, edit span: WebEditsShift, edit raw, edit tokens, edit errors, edit stack: Slice[u32], edit text: Slice[u8]) -> i32:
+  facets no_gc, fuel
+  var stop: u32=0
+  while stop<src.len and src[stop]!=10:
+    stop+=1
+  if stop<src.len and stop>0 and src[stop-1]==13: stop-=1
+  var indent: u32=0
+  while indent<stop:
+    let cp=cs_decode(text: src, i: indent)
+    if not base_whitespace(cp.code): break
+    indent+=cp.size
+  let rest=src.tail(indent)
+  let line=rest.take(stop-indent)
+  let result=cs_tokenize(src: line, first_line: 1, edit raw:, edit tokens:, edit errors:, edit text:, edit stack:)
+  if result.status!=CS_OK: return -1
+  if result.errors!=0: return 0
+  for i in 0..<result.count:
+    let t=cs_token_at(tokens:, idx: i)
+    if t.kind!=CS_T_NUMBER and t.kind!=CS_T_STR: continue
+    let start=indent+(t.span.col-1)
+    let end=indent+(t.span.end_col-1)
+    if start<=first and last<=end:
+      span.start=start
+      span.end=end
+      return 1
+  return 0
+
+fn web_edits_multiline(src: Slice[u8], first, last: u32) -> bool:
+  facets no_gc, fuel
+  for i in first..<last:
+    if src[i]==10: return true
+  return false
+
+@export_abi
+pub fn web_paint_shift(before, after: Slice[u8], token: bool, edit dst: Slice[i64], edit raw, edit tokens, edit errors, edit stack: Slice[u32], edit text: Slice[u8]) -> i32:
+  facets no_gc, fuel
+  if base_validate(before)!=as_u64(before.len) or base_validate(after)!=as_u64(after.len): return -2
+  var first: u32=0
+  var line: u32=1
+  var base: u32=0
+  while first<before.len and first<after.len and before[first]==after[first]:
+    if before[first]==10:
+      base=first+1
+      line+=1
+    first+=1
+  if first==before.len and first==after.len: return 0
+  var a=before.len
+  var b=after.len
+  while a>first and b>first and before[a-1]==after[b-1]:
+    a-=1
+    b-=1
+  if web_edits_multiline(src: before, first:, last: a): return 0
+  if web_edits_multiline(src: after, first:, last: b): return 0
+  var shift=WebEditsShift(start: first, end: a, line:, column: 0, delta: as_i64(after.len)-as_i64(before.len))
+  var file: i32=2
+  if not token:
+    file=1
+    var old=shift
+    var next=shift
+    let prior=web_edits_literal(src: before.tail(base), first: first-base, last: a-base, edit span: old, edit raw:, edit tokens:, edit errors:, edit stack:, edit text:)
+    if prior!=1: return prior
+    let changed=web_edits_literal(src: after.tail(base), first: first-base, last: b-base, edit span: next, edit raw:, edit tokens:, edit errors:, edit stack:, edit text:)
+    if changed!=1: return changed
+    if old.start!=next.start or before.len-old.end!=after.len-next.end: return 0
+    shift.start=base+old.start
+    shift.end=base+old.end
+  if dst.len<5: return -1
+  shift.column=shift.end-base+1
+  dst[0]=as_i64(shift.start)
+  dst[1]=as_i64(shift.end)
+  dst[2]=as_i64(shift.line)
+  dst[3]=as_i64(shift.column)
+  dst[4]=shift.delta
+  return file

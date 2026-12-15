@@ -1,0 +1,84 @@
+from "text.lsrk" import base_alphanumeric, base_whitespace, base_scalar, base_compare, base_validate, base_find
+
+fn cli_grant_word(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	while i<s.len:
+		let next=base_scalar(s:, at: i)
+		let c=as_u32(next)
+		if c!=46 and c!=45 and c!=95 and not base_alphanumeric(c): break
+		i=as_u32(next>>32)
+	return i
+
+fn cli_begins(s: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	if at==0: return true
+	if at>=2 and s[at-2]==92 and (s[at-1]==110 or s[at-1]==116): return true
+	var i=at-1
+	while i>0 and s[i]>=128 and s[i]<192:
+		i-=1
+	return base_whitespace(as_u32(base_scalar(s:, at: i)))
+
+// Each CliLit borrows [start,end), followed by joined and grant.
+// The output is a sequence of byte ranges in the same source. Only
+// a definitely spelled key overrides an uncertain match.
+@export_abi
+pub fn cli_grant_keys(text: Slice[u8], lits: Slice[u32], line: Slice[u8], edit keys: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if lits.len%4!=0 or base_validate(line)!=as_u64(line.len): return -3
+	let dot=base_find(s: line, needle: b".", start: 0)
+	let prefix=as_u32(dot+1)
+	let family=line.take(prefix)
+	let name=line.tail(prefix)
+	var count: u32=0
+	var uncertain=false
+	let rows=lits.len/4
+	for row in 0..<rows:
+		let p=row*4
+		let begin=lits[p]
+		let end=lits[p+1]
+		if end<begin or end>text.len: return -3
+		let s=text.tail(begin).take(end-begin)
+		if base_validate(s)!=as_u64(s.len): return -3
+		let joined=lits[p+2]!=0
+		var next: u32=0
+		var more=true
+		// At most one match begins at each byte boundary, including EOF.
+		let budget=s.len+1
+		for attempt in 0..<budget:
+			if not more: break
+			let found=base_find(s:, needle: family, start: next)
+			if found<0: break
+			let at=as_u32(found)
+			let rest=at+prefix
+			next=rest
+			if prefix==0:
+				if at==s.len:
+					more=false
+				else:
+					next=as_u32(base_scalar(s:, at:)>>32)
+			if not cli_begins(s:, at:): continue
+			let stop=cli_grant_word(s:, start: rest)
+			if stop==s.len and joined:
+				uncertain=true
+				continue
+			if base_compare(a: name, b: s.tail(rest).take(stop-rest))!=0: continue
+			if stop==s.len or (s[stop]!=32 and s[stop]!=9):
+				uncertain=true
+				continue
+			var key=stop+1
+			while key<s.len and (s[key]==32 or s[key]==9):
+				key+=1
+			let tail=cli_grant_word(s:, start: key)
+			if key==tail or s[tail-1]==46 or (tail==s.len and joined):
+				uncertain=true
+				continue
+			if tail<s.len and s[tail]!=92 and not base_whitespace(as_u32(base_scalar(s:, at: tail))):
+				uncertain=true
+				continue
+			if keys.len-count<2: return -1
+			keys[count]=begin+key
+			keys[count+1]=begin+tail
+			count+=2
+	if count==0 and uncertain: return -2
+	return as_i64(count)

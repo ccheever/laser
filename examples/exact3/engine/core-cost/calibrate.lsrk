@@ -1,12 +1,24 @@
 @export_abi
 pub fn cc_capture(action: u32, active: bool, held, charge: u64) -> u64:
+	return cc_capture_mode(checked: false, action:, active:, held:, charge:)
+
+@export_abi
+pub fn cc_capture_mode(checked: bool, action: u32, active: bool, held, charge: u64) -> u64:
 	if action==0: return 0
-	if action==1 and active: return held+charge
+	if action==1 and active:
+		if checked: return held+charge
+		return held+%charge
 	return held
 
 @export_abi
 pub fn cc_dirty(dirty, active, root: bool, width: i32) -> i32:
-	if dirty and active and root: return width+64
+	return cc_dirty_mode(checked: false, dirty:, active:, root:, width:)
+
+@export_abi
+pub fn cc_dirty_mode(checked, dirty, active, root: bool, width: i32) -> i32:
+	if dirty and active and root:
+		if checked: return width+64
+		return width+%64
 	return width
 
 @export_abi

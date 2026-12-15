@@ -95,25 +95,33 @@ scaffolding and is excluded from coverage.
 
 ## Current implementation
 
-K owns the three-slot restart summary, the packed name directory with
-its comparison and shift counts, the preorder declaration walk and
-its refusal location, scalar and packed-colour sampling, and endpoint
-selection for generic tracks. It owns
-the session loan layouts and transfer rules in [NOTES](NOTES.md).
-The private projection stores shape IDs and byte spans. A returned
-read is a validated span for a caller with a matching shape. Debug
-formatting covers accepted records with unescaped printable names.
+K owns the three-slot restart summary, both name directories, the
+preorder declaration walk and its refusal location, scalar and packed
+colour sampling, and endpoint selection for generic tracks. K returns
+action 3 for debug fixed-point overflow. The local scalar results
+carry the overflow flag alongside the value. Read the value only on
+success. See [NOTES](NOTES.md) for session loans and transfer rules.
 
-The adapter uses the generated native ABI at runtime for restart and
-name operations, limits, projection edits, track requests, retarget
-refusals and selected row, hint and log decisions.
-Rust still owns the integrated frame, arbitrary game type dispatch,
-generic interpolation and codecs, allocation of the backing vectors,
-unwinding destructors and projection callbacks. The K session and
-projection replay independently of the Rust frame. Frames must retain
-and release interned claims. The current row directory lacks the
-partitioned spare map. A separate range specialization replays Held,
-including the measurement inputs and delayed spare fault. See [research](research.md) for costs and gaps.
+The native table uses `gc_looks_directory_step` and
+`gc_looks_directory_reserve`. K chooses the probe, compares windows of
+borrowed strings, computes insertion and removal positions and charges
+work. The adapter lends descriptors and performs K's requested storage
+operations. `gc_looks_directory_project` selects the projection edit,
+birth and swap repair. The self-contained packed alternative in the
+table above uses u32-sized loans and moves trailing bytes on edits.
+Its projection stores shape IDs and byte spans. A returned read is a
+validated span for a caller with a matching shape. Debug formatting
+covers accepted records with unescaped printable names.
+
+The adapter also calls the generated native ABI for restart operations,
+limits, track requests, retarget refusals and selected row, hint and log
+decisions. Rust owns the integrated frame, arbitrary game type dispatch,
+generic interpolation and codecs, allocation of backing vectors,
+unwinding destructors and projection callbacks. Frames must retain and
+release interned claims. For Held, `gc_looks_index_batch` updates a
+two-bank membership index per band or user set. The general row
+directory and Rust frame still use separate storage. See the
+[audit response](AUDIT-RESPONSE.md) and [research](research.md).
 
 ## Reproducing the checks
 
@@ -158,16 +166,15 @@ user-defined TrackValue and Lerp bodies, and the integrated frame buffers.
 See [NOTES](NOTES.md) for what a K game must provide.
 
 The standalone panic comparison compiles the original private name table
-and restart observer beside their K adapters. It compares seven refusals,
-including the exact panic text, the counters and which names remain after
-each overflow. The packed directory borrows u32-sized spans. Oversized
-loans are rejected at the generated ABI and the adapter checks the total
-byte count before growing the storage. The projection validates a lookup
-as a u64 before converting it to a live u32 slot.
+and restart observer beside their K adapters. It compares ten refusals
+including the capacity panic, two debug phase overflows, and the counters
+and names retained after overflow. It also checks descending serials
+and pruning at the history floor through both observers.
 
 The generated comparison uses seed 3861. A million cases per byte entry
 exercise nested typed payloads, malformed data, ordinal keys, UTF-8 names
-and invalid UTF-8. Refusals include the path, actual length, limit and
+and invalid UTF-8. Three additional million-operation streams check the
+native directory on insertion, lookup and removal. Refusals include the path, actual length, limit and
 unit. The original private limit walker is copied verbatim into the
 oracle only. Track results compare NaNs by class and all other words
 bit for bit, including both signed zeros. ProbeScene compares captured
@@ -177,9 +184,9 @@ The generic game graph, unwinding and weak references remain Rust observations.
 
 ## Size accounting
 
-The nine production sources listed in join have 1,361 lines. The
-adapter has 421 lines, comprising 233 Rust lines and 188 Python lines.
-The other harness sources and check.sh have 2,662 lines, including 1,344
+The eleven production sources listed in join have 1,585 lines. The
+adapter has 437 lines, comprising 245 Rust lines and 192 Python lines.
+The other harness sources and check.sh have 2,913 lines, including 1,514
 lines of K test fixtures. Counts use wc -l and exclude data files,
 generated programs and the two intentional compiler failures in repro/.
 Only the production sources count as the port.

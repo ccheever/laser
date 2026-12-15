@@ -10,11 +10,11 @@ case ${1:-delivery} in
     xargs cat < base/join > "$work/trial.lsrk"
     (cd delivery && xargs cat < join && cat oracle/{replay,private,vectors}.lsrk) >> "$work/trial.lsrk"
     ;;
-  base|garden)
+  base|garden|garden-wasm)
     xargs cat < base/join > "$work/trial.lsrk"
     cat delivery/loan.lsrk >> "$work/trial.lsrk"
     python3 delivery/oracle/base_replay.py >> "$work/trial.lsrk"
-    if [[ $1 == garden ]]; then
+    if [[ $1 == garden* ]]; then
         cat base/roll_at.lsrk delivery/oracle/garden.lsrk >> "$work/trial.lsrk"
         python3 delivery/oracle/garden.py >> "$work/trial.lsrk"
     fi
