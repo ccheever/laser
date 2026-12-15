@@ -81,11 +81,12 @@ pub fn test_plan_values_field_bounds() -> bool:
 	facets no_gc, fuel
 	var words: FixedArray[u32,15]=fixed_new()
 	var dst: FixedArray[u8,13]=fixed_new()
+	var page_text: FixedArray[u8,1024]=fixed_new()
 	words[0]=7
 	dst[0]=87
 	if plan_values_unpack(bits: 0, edit fields: words.as_mut_slice()) or words[0]!=7: return false
 	if plan_values_pack(words.as_slice())!=PLAN_NONE: return false
-	if plan_page_debug(fields: words.as_slice(), pretty: false, edit output: dst.as_mut_slice())!=PLAN_NONE: return false
+	if plan_page_debug(fields: words.as_slice(), pretty: false, edit output: page_text.as_mut_slice())!=PLAN_NONE: return false
 	if plan_values_field_index(words: PLAN_PAGE_FIELDS, name: b"plat")!=PLAN_NONE: return false
 	if plan_values_field_index(words: PLAN_PAGE_FIELDS, name: b"")!=PLAN_NONE: return false
 	if plan_values_answer(bits: 0, query: 0, name: b"platform", edit dst: dst.as_mut_slice())!=PLAN_NONE: return false
