@@ -94,7 +94,9 @@
         "storage/places.lsrk": "f21d7a16e1044aae8af8c7028988faca4fa98cc0ad8e4a54cbb277642a75af72",
         "storage/marker.lsrk": "dd1be76836bde392c6c2e8323025b5bffc7fb6269f8f8e52469b5fbdeeff823e",
         "storage/marker_read.lsrk": "ce3b54a5ac18878af4a3408a647767a5dd75818e6cff860077470aa8e25be7bb",
-        "storage/walk.lsrk": "d991e03cd08361150ea0198fab2c47cadba42c3fd2ca51df3a76182fec4d1100"
+        "storage/walk.lsrk": "d991e03cd08361150ea0198fab2c47cadba42c3fd2ca51df3a76182fec4d1100",
+        "storage/windows.lsrk": "56b241b5ec41eeb7f7079eafb4dde3061a3784127ac6d124c3137672e5d28e34",
+        "storage/admission.lsrk": "1e1b2ca61346494fc8ad41bb65d7c0743e8868352bb0406b21fbfeb31ac07784"
       },
       "command": "./check.sh",
       "exit": 0
@@ -191,9 +193,9 @@
   "joint": {
     "command": "python3 -B oracle/check.py full",
     "exit": 1,
-    "tail": "Lean 3020 1447 residual\n519 native adapter comparisons and 6 live host pairs\n9000000 generated payload comparisons\n519 three-arm comparisons\nseed 0 refused\nseed 1 refused\nseed 2 refused\nseed 3 refused\nseed 4 refused\nseed 5 refused\nseed 6 refused\nseed 7 refused\nseed 8 refused\nseed 9 refused\nseed 10 refused\nseed 11 refused\nseed 12 refused\nseed 13 refused\nseed 14 refused\nseed 15 refused\nseed 16 refused\nseed 17 refused\nseed 18 refused\nseed 19 refused\nseed 20 refused\nseed 21 refused\nseed 22 refused\nseed 23 refused\nseed 24 refused\nseed 25 refused\n26 mutations refused\ncargo test --offline --locked --no-fail-fast -p exact-toolchain 96 passed 0 failed 120 payload calls 3800 storage calls\ncargo test --offline --locked --no-fail-fast -p exact-cli 166 passed 1 failed 0 payload calls 2 storage calls\nTraceback (most recent call last):\n  File \"$CRATE/oracle/check.py\", line 203, in <module>\n    check()\n  File \"$CRATE/oracle/check.py\", line 200, in check\n    if mode==['full']: integration('exact-cli')\n  File \"$CRATE/oracle/check.py\", line 109, in integration\n    raise RuntimeError('integration failed, see '+str(work))\nRuntimeError: integration failed, see $WORK\n",
-    "source_sha256": "b2af85964860864d158b34cbe84e8ec67a27a241a2bf5d599b076c9450d88359",
-    "evidence_sha256": "ded2e284f6903c51185cc830267db300eb81ef5af6f77cdcdea780a5ba69ccb2"
+    "tail": "Lean 3166 1483 residual\n519 native adapter comparisons and 6 live host pairs\n9000000 generated payload comparisons\n519 three-arm comparisons\nseed 0 refused\nseed 1 refused\nseed 2 refused\nseed 3 refused\nseed 4 refused\nseed 5 refused\nseed 6 refused\nseed 7 refused\nseed 8 refused\nseed 9 refused\nseed 10 refused\nseed 11 refused\nseed 12 refused\nseed 13 refused\nseed 14 refused\nseed 15 refused\nseed 16 refused\nseed 17 refused\nseed 18 refused\nseed 19 refused\nseed 20 refused\nseed 21 refused\nseed 22 refused\nseed 23 refused\nseed 24 refused\nseed 25 refused\n26 mutations refused\ncargo test --offline --locked --no-fail-fast -p exact-toolchain 96 passed 0 failed 120 payload calls 3792 storage calls\ncargo test --offline --locked --no-fail-fast -p exact-cli 166 passed 1 failed 0 payload calls 2 storage calls\nTraceback (most recent call last):\n  File \"$CRATE/oracle/check.py\", line 203, in <module>\n    check()\n  File \"$CRATE/oracle/check.py\", line 200, in check\n    if mode==['full']: integration('exact-cli')\n  File \"$CRATE/oracle/check.py\", line 109, in integration\n    raise RuntimeError('integration failed, see '+str(work))\nRuntimeError: integration failed, see $WORK\n",
+    "source_sha256": "f814b0cca20511a4abec7be14dc7bf27e255a8aba8392547fd39c20aa59f6df6",
+    "evidence_sha256": "7d1c67ecb5ee9e0bd099bb283b77d6702c9d1c88a2e1191c193c6331f17ab382"
   },
   "passed": false
 }
