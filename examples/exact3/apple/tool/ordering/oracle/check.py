@@ -1,40 +1,98 @@
+"""Differential, portable and overlay checks. No changes to RUST_TREE."""
 from pathlib import Path
-import os,sys,re,subprocess,shutil,json,platform
-env=os.environ
-root=Path.cwd()
-work=Path(env["TMPDIR"]).resolve()
-mode=sys.argv[1:]
-laser=env["LASER"]
-commands=[]
-def run(*args,cwd=work):
-    args=list(map(str,args))
-    commands.append(" ".join("laser" if a==laser else a.replace(str(work),"$WORK") for a in args))
-    print(commands[-1],flush=True)
-    result=subprocess.run(args,cwd=cwd,text=True,capture_output=True)
-    if result.returncode:
-        print(result.stdout[-1400:],result.stderr[-1400:])
-        raise SystemExit(result.returncode)
-    return result.stdout
-src="\n".join(Path(p).read_text() for p in Path("order").read_text().splitlines())
-unit="ordering.lsrk"
-(work/unit).write_text(src)
-path=Path("oracle/vectors.lsrk")
-if mode!=["mutant"]:
-    tree=Path(env["RUST_TREE"]).resolve()
-    shutil.copyfile(tree/"apple/tool/src/build/order_file.rs",work/"order_file.rs")
-    shutil.copyfile("oracle/reference.rs",work/"reference.rs")
-    run("rustc","--edition=2021","--cfg","standalone","reference.rs","-o","reference")
-    raw=run("./reference")
-    if mode==["record"]: path.write_text(raw)
-    if raw!=path.read_text(): sys.exit("Rust vectors differ")
-tests=path.read_text()+"\n"+Path("oracle/private.lsrk").read_text()
-(work/"cases.lsrk").write_text(src+"\n"+tests)
-result=run(laser,"test","cases.lsrk","--json")
-(work/"tests.json").write_text(result)
-print(result[:250])
-if mode==["mutant"]: sys.exit(0)
-log=run(laser,"build",unit,"--release","--lean","--static-lib","libordering.a","--emit-abi","abi")
-ok,total=map(int,re.search(r"(\d+)/(\d+) CheckIr",log).groups())
-evidence=dict(exact3=env["EXACT3_PIN"],compiler=env["K_PIN"],host=platform.platform(),rustc=run("rustc","--version").strip(),
-              commands=commands,lean=dict(approved=ok,residual=total-ok),tests=json.loads(result)["passed"],oracle="unchanged order_file module")
-Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+import os,sys,shutil,subprocess,json,platform,hashlib,re,runpy
+import audit,fixture,probe,seeds
+from replay import work,run,library,replay,cases,commands,production
+
+def compile_rust(name):
+    run("rustc","-Awarnings","--edition=2021","-O",name+".rs","-L",".","-lstatic=ordering","-o",name)
+
+def standalone():
+    import integration
+    shutil.copyfile(integration.rust/integration.module,work/"order_file.rs")
+    shutil.copyfile("oracle/adapter/constants.rs",work/"emit.rs")
+    compile_rust("emit")
+    (work/"constants.rs").write_text(run("./emit"))
+    (work/"adapter.rs").write_bytes(integration.adapter())
+    shutil.copyfile("oracle/standalone.rs",work/"standalone.rs")
+    run("rustc","--edition=2021","--test","standalone.rs","-L",".","-lstatic=ordering","-o","suite")
+    log=run("./suite","--test-threads=1",log="standalone.log")
+    assert "8 passed; 0 failed" in log
+    shutil.copyfile("oracle/generated.rs",work/"generated.rs")
+    compile_rust("generated")
+    generated=json.loads(run("./generated",log="gen.log"))
+    assert min(generated["map"],generated["parse"])>=1_000_000
+    bypass=probe.probe(work)
+    return generated,bypass
+
+def bench():
+    shutil.copyfile(Path(os.environ["RUST_TREE"])/"apple/tool/src/build/order_file.rs",work/"order_file.rs")
+    shutil.copyfile("oracle/adapter/pure.rs",work/"pure.rs")
+    shutil.copyfile("oracle/bench.rs",work/"bench.rs")
+    compile_rust("bench")
+    print(run(sys.executable,"-B",Path("oracle/bench.py").resolve(),log="bench.json"),end="")
+
+def harvest():
+    import integration
+    tree=integration.tree
+    source=integration.rust
+    marker=work/".ordering-copy"
+    if tree.exists():
+        if not marker.exists() or source==tree or tree in source.parents:
+            raise ValueError("use dedicated ordering scratch")
+        shutil.rmtree(tree)
+    marker.touch()
+    def ignore(directory,names):
+        if Path(directory)==source:
+            return {".git","target"}|{p for p in names if (source/p) in work.parents}
+        return set()
+    shutil.copytree(source,tree,symlinks=True,ignore=ignore)
+    run("git","init","-q",cwd=tree)
+    runpy.run_path("oracle/prepare.py")
+    for name,target in [("ordering_ref","vectors"),("ordering_cases","fixtures")]:
+        actual=run("cargo","run","--offline","--locked","-p","exact-apple-tool","--example",name,cwd=tree,log=name+".log")
+        (work/(name+".actual")).write_text(actual)
+        if actual!=Path("oracle/"+target+".lsrk").read_text(): raise ValueError(name+" vector mismatch")
+    graph=fixture.graphs(tree)
+    (work/"graphs.lsrk").write_text(graph)
+    return graph
+
+def report(build,base,debug,generated,bypass,main,extras,faults,tests,negative):
+    evidence=dict(exact3_pin=os.environ["EXACT3_PIN"],compiler_pin=os.environ["K_PIN"],
+        rustc=run("rustc","--version").strip(),host=platform.platform(),
+        source_sha256=hashlib.sha256(production().encode()).hexdigest(),
+        compiler_sha256=hashlib.sha256(Path(os.environ["LASER"]).read_bytes()).hexdigest(),
+        rung1=build,base=base,
+        rung2=dict(ordering=main,fixtures=extras,generated=generated,bypass_refused=bypass,
+            debug_transitions=debug,kmutate=faults,fixture_seeds=negative,commands=[
+                "cargo run --offline --locked -p exact-apple-tool --example ordering_ref",
+                "cargo run --offline --locked -p exact-apple-tool --example ordering_cases",
+                "cargo tree --offline --locked -p exact-apple-session -e normal --target <rustc host> (both fixture flag sets)",
+                "rustc -O --edition=2021 generated.rs -L . -lstatic=ordering -o generated && ./generated",
+                "oracle/probe.py probe(work)","bash oracle/mutate.sh parse map escape format stage args"]),
+        rung3=dict(claimed=False,tests=tests,exclusion="lib_tests.rs termination case targets PID 1"),
+        scaffold_lines={str(p):len(p.read_bytes().splitlines()) for p in sorted(Path("oracle").rglob("*.rs"))})
+    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    if len(tests)!=4 or any(t["status"] or not t["passed"] for t in tests): sys.exit(1)
+    if tests[0]["passed"]!=8 or tests[1]["passed"]!=4: sys.exit("missing assigned tests")
+
+def main():
+    mode=sys.argv[1:]
+    if mode not in ([],["bench"],["build"]): sys.exit("usage: ./check.sh [build|bench]")
+    build=library()
+    if mode==["bench"]: return bench()
+    basic=replay("cases",cases())
+    if mode==["build"]: return
+    import integration
+    base=audit.base()
+    debug=audit.debug()
+    generated,bypass=standalone()
+    graph=harvest()
+    fixture_body=fixture.assemble(work)+graph
+    extras=replay("fixtures",fixture_body)
+    negative=seeds.refuse(fixture_body)
+    faults=audit.survey()
+    tests=integration.integrate()
+    report(build,base,debug,generated,bypass,basic,extras,faults,tests,negative)
+
+if __name__=="__main__": main()

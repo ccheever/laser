@@ -33,8 +33,12 @@ fn main(){
     assert_eq!(adapter::ValidatedOrderFile::parse_bytes(vec![],"empty").map_err(reason).unwrap_err(),
         order_file::ValidatedOrderFile::parse_bytes(vec![],"empty").map_err(reason).unwrap_err());
     fs::write(&order,"changed").unwrap();
-    let a=v.stage_private(&dir).unwrap();
+    // Both implementations start their own ticket sequence at one.
+    // Hold Rust's candidate open so K must skip an existing name.
     let b=r.stage_private(&dir).unwrap();
+    let a=v.stage_private(&dir).unwrap();
+    assert_ne!(a.path(),b.path());
+    assert_eq!(fs::read(b.path()).unwrap(),data);
     assert_eq!(fs::read(a.path()).unwrap(),data);
     assert_eq!(a.linker_args()[..3],b.linker_args()[..3]);
     assert_eq!(a.linker_args()[3],a.path().display().to_string());

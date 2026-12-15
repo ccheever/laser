@@ -1,0 +1,94 @@
+// These are Rust test inputs at the observation points, outside the
+// production archive. The contract compiler supplies the encoded plan.
+fn at_ordering_ceiling(app: Slice[u8], limit: u64, plan, error: Slice[u8]) -> bool:
+	let n=as_u64(plan.len)
+	if n<=limit: return error.len==0
+	var b: Arena[u8]=arena_new(0)
+	if not at_ordering_put(edit buf: b, s: b"device.") or not at_ordering_put(edit buf: b, s: app): return false
+	if not at_ordering_put(edit buf: b, s: b".plan_bytes: recorded ") or not at_ordering_number(edit buf: b, value: limit, radix: 10): return false
+	if not at_ordering_put(edit buf: b, s: b", measured ") or not at_ordering_number(edit buf: b, value: n, radix: 10): return false
+	if not at_ordering_put(edit buf: b, s: b", difference +") or not at_ordering_number(edit buf: b, value: n-limit, radix: 10): return false
+	if not at_ordering_put(edit buf: b, s: b" bytes exceeds its ceiling; remove plan bytes"): return false
+	return sc_eq(a: b.as_slice(), b: error)
+
+fn at_ordering_styles(css, features: Slice[u8]) -> bool:
+	var src: FixedArray[u32,2]=fixed_new()
+	src[0]=0x77676874
+	src[1]=f32_to_bits(650.0)
+	var pairs: FixedArray[u32,2]=fixed_new()
+	if sc_from_axes(src: src.as_slice(), edit pairs: pairs.as_mut_slice())!=1: return false
+	var dst: FixedArray[u8,32]=fixed_new()
+	if sc_font_css(pairs: pairs.as_slice(), axes: true, edit dst: dst.as_mut_slice())!=css.len: return false
+	if not dst.as_slice().eq_at(0,css): return false
+	if sc_font_css(pairs: pairs.as_slice().take(0), axes: false, edit dst: dst.as_mut_slice())!=features.len: return false
+	return dst.as_slice().eq_at(0,features)
+
+pub fn test_ordering_schema() -> bool:
+	if not sc_is_alert(texts: 1, actions: 2, cancels: 1) or sc_is_alert(texts: 0, actions: 2, cancels: 1) or sc_is_alert(texts: 1, actions: 3, cancels: 1): return false
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=10
+	ends[1]=21
+	let lines=b"First lineSecond line"
+	var dst: FixedArray[u8,32]=fixed_new()
+	if sc_alert_text(label: b"Title", lines:, ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=0x500000016: return false
+	if not dst.as_slice().eq_at(0,b"TitleFirst line\nSecond line"): return false
+	if sc_alert_text(label: b"", lines:, ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=0xa0000000b: return false
+	if not dst.as_slice().eq_at(0,lines): return false
+	if not sc_button_policy(style: b"glass", disabled: false) or sc_button_policy(style: b"plain", disabled: false): return false
+	ends[0]=1
+	ends[1]=64
+	if not sc_decide(children: ends.as_slice(), edit dst: dst.as_mut_slice().take_mut(2)): return false
+	if dst[0]!=0 or dst[1]!=1 or sc_rank(flags: 1, z: 5)!=10: return false
+	if sc_bar(none: true, header: false, pushed: false, back: false)!=2: return false
+	if sc_bar(none: false, header: true, pushed: false, back: false)!=0: return false
+	return sc_bar(none: false, header: false, pushed: true, back: true)==1
+
+fn at_ordering_graph(graph: Slice[u8]) -> bool:
+	if base_find(s: graph, needle: b"exact-kernel ", start: 0)>=0: return false
+	if base_find(s: graph, needle: b"taffy ", start: 0)>=0: return false
+	if base_find(s: graph, needle: b"exact-runner ", start: 0)>=0: return false
+	return base_find(s: graph, needle: b"exact-core-engine ", start: 0)>=0 and base_find(s: graph, needle: b"exact-schema ", start: 0)>=0
+
+fn at_ordering_plist(data, family: Slice[u8], flags: u32, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,4096]=fixed_new()
+	if ast_info(data:, family:, flags:, edit dst: dst.as_mut_slice())!=as_i64(expected.len): return false
+	return dst.as_slice().eq_at(0,expected)
+
+// These inputs are canonical serde_json objects from the fixture.
+fn at_ordering_launch(s: Slice[u8]) -> u32:
+	facets fuel
+	var state: FixedArray[u32,135]=fixed_new()
+	var apple=false
+	while true:
+		let event=base_pull(s:, edit state: state.as_mut_slice())
+		if event==0: return 1
+		if event>=16: return 4
+		if event!=5: continue
+		let key=s.take(state[4]).tail(state[3])
+		if state[1]==1 and sc_eq(a: key, b: b"\"apple\""):
+			if base_pull(s:, edit state: state.as_mut_slice())!=3: return 2
+			apple=true
+		else if apple and state[1]==2 and sc_eq(a: key, b: b"\"launchLink\""):
+			let tag=base_pull(s:, edit state: state.as_mut_slice())
+			if tag==8: return 1
+			if tag==12: return 0
+			return 3
+	return 4
+
+fn at_ordering_worlds(s: Slice[u8]) -> i32:
+	facets fuel
+	var state: FixedArray[u32,135]=fixed_new()
+	var count: i32=0
+	while true:
+		let event=base_pull(s:, edit state: state.as_mut_slice())
+		if event==0: return count
+		if event>=16: return -1
+		if event!=5: continue
+		if state[1]==1:
+			if not sc_eq(a: s.take(state[4]).tail(state[3]), b: b"\"worlds\""): continue
+			if base_pull(s:, edit state: state.as_mut_slice())!=3: return -1
+		else:
+			if state[4]-state[3]<=2: return -1
+			if base_pull(s:, edit state: state.as_mut_slice())!=6 or state[4]-state[3]<=2: return -1
+			count+=1
+	return -1

@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/order_file.rs,402,src,partial,1,parse.lsrk map.lsrk format.lsrk escape.lsrk stage.lsrk args.lsrk,Parser and address index plus stage requests and linker frames. Integration in progress
-apple/tool/src/launch_link_tests.rs,191,test,untouched,0,,Manifest and product fixtures
-apple/tool/tests/core_decoupling.rs,146,test,untouched,0,,Target graph and schema fixtures
-apple/tool/tests/plan_bytes.rs,67,test,untouched,0,,Device plan ceilings
+apple/tool/src/build/order_file.rs,402,src,partial,1,parse.lsrk map.lsrk format.lsrk escape.lsrk stage.lsrk args.lsrk,Stage effects and lookup in K. Mutation checks in progress.
+apple/tool/src/launch_link_tests.rs,191,test,partial,1,oracle/fixture.lsrk vendor/stamp/info.lsrk,Canonical manifest cases and rendered plist bytes. Private Swift hooks and compilation refusal still Rust.
+apple/tool/tests/core_decoupling.rs,146,test,partial,1,oracle/fixture.lsrk vendor/schema/bars.lsrk vendor/schema/confirmation.lsrk vendor/schema/fonts.lsrk vendor/schema/paint_order.lsrk,Graph and schema replay under mutation checks.
+apple/tool/tests/plan_bytes.rs,67,test,partial,1,oracle/fixture.lsrk,Encoded plan inputs and ceiling replay under mutation checks.

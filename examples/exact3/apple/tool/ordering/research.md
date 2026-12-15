@@ -59,3 +59,26 @@ the late cancel path, including cancellation after close.
 [inferred] A completion record is easier to read than indexed words,
 but the shared deconstructed format lets the link group consume this
 job without ABI changes. No new syntax or compiler change proposed.
+
+## Rust test inputs
+
+[observed] The core graph replay supplies both complete Cargo tree
+outputs at run time. Schema fixtures use vendored kernel/schema
+routines. Plan replay takes the complete encoded bytes from the
+Contract compiler at the exact test boundaries, including the one-byte
+source edit, then computes the budget result and error text in K.
+The compiler and ledger TOML are Rust test setup. Apple stamp supplies
+the plist renderer. The tool fixture owns only projections for canonical
+JSON launch and world inputs. It uses base 006 pull, with extra fields
+and numeric conversion in the test graph only.
+
+[observed] The Swift host builder, the before-compilation refusal and
+the private options construction are outside the ordering surface.
+The fixture oracle includes a copy of the private Rust options and
+manifest helpers in scratch. It runs the original launch tests as
+Rust too. Their success gives no evidence of porting the Swift text
+generation. Leave that file partial until those producers are linked.
+
+[inferred] Keep the small helper projections test-only and remove
+them as the publication and Swift groups supply the real interfaces.
+No language extension needed for these cases.
