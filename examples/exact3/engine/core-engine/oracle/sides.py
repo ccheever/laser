@@ -140,6 +140,13 @@ fn test_ce_build_policy() -> bool:
 	if ce_build_step(step:0,present:0,ok:true,edit msg:a.as_mut_slice().take_mut(0))!=0: return false
 	return true
 
+@export_abi
+fn test_ce_short_configuration() -> bool:
+	var db: FixedArray[u8,16]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	let n=ce_cfg(db:db.as_slice(),feature:0,sparse:true,pos:0,edit dst:dst.as_mut_slice())
+	return n==SC_SHORT and n!=SC_NONE
+
 fn ce_example(src, expected: Slice[u8], status: i64) -> bool:
 	facets fuel
 	var db: FixedArray[u8,512]=fixed_new()
@@ -169,7 +176,8 @@ fn ce_example(src, expected: Slice[u8], status: i64) -> bool:
         ('sparse', 'if sparse:\n\t\tif absent:', 'if not sparse:\n\t\tif absent:'),
         ('feature', 'b"images"', 'b"image"'),
         ('unknown', 'return -3\n', 'return -4\n'),
-        ('short buffer', 'if pos==SC_NONE: return -1\n\treturn as_i64(pos)', 'if pos==SC_NONE: return -2\n\treturn as_i64(pos)'),
+        ('short cfg', 'if absent: return sc_copy', 'if not absent: return sc_copy'),
+        ('short buffer', 'if pos==SC_SHORT: return -1\n\treturn as_i64(pos)', 'if pos==SC_SHORT: return -2\n\treturn as_i64(pos)'),
         ('cancel', 'if not ok: return 0', 'if not ok: return 1'),
     ])
     entry.update(synthetic_catalogues=len(rows), full_catalogue_flag_combinations=8, host_failures=4,

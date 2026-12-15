@@ -32,3 +32,35 @@ pop. Read by zero-based offset. Zero means no grant and the u32 maximum
 indicates invalid storage. The state writer retains responsibility for
 carrier and fence metadata. The lifecycle owner reads posted counts on
 each run, so direct drains between resize requests are supported.
+
+## state
+
+Keep the items handle and the two clock presence bits as described in
+NOTES.md. The carrier begins with the count. The root check uses the
+group's dependency closure, including its private evaluator span name.
+The first merge found two functions named ce_valid. I renamed the private
+paint predicate to ce_stacking_valid. No state change needed.
+
+## windows
+
+The root includes the text and checksum dependencies once and follows the
+module order in oracle/build.py. The route harness is separate from that
+implementation. No shared declaration change.
+
+## fields
+
+Keep your wc -l counts. The aggregate takes one claim per path and retains
+the lead brief's own line counts. The join includes digest and text before
+the frozen types and implementation. No shared declaration change.
+
+## native
+
+Keep the loan format in NOTES.md. The caller retains the epoch until
+success or failure. The join reads modules and shares the base 004 and
+schema files with other groups. I updated paint to distinguish SC_SHORT
+from an unknown feature. No native or shared declaration change.
+
+## snapshot
+
+Keep the group's line counts. As for fields, the aggregate uses one row
+per Rust path with the lead inventory counts. No shared declaration change.

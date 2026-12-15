@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import traceback
 import records
 
@@ -24,11 +25,26 @@ def manifest():
     return groups
 
 
+def module_paths(root, names):
+    return [root / (part + '.lsrk') for part in names.split()]
+
+
 def inputs(root):
+    if (root / 'modules').exists():
+        return module_paths(root, (root / 'modules').read_text())
     listing = root / 'join.list'
     if listing.exists():
         return [root / line.strip() for line in listing.read_text().splitlines()
                 if line.strip() and not line.startswith('#')]
+    orders = {
+        'windows': 'vendor/base/text vendor/base/checksum wake registry digest snapshot bounds window',
+        'fields': 'vendor/base/004/digest vendor/base/004/text video sites publication_helpers',
+        'state': 'refusal journal state clock_arm',
+    }
+    if root.name in orders:
+        files = module_paths(root, orders[root.name])
+        # Include any production additions until the group supplies its own list.
+        return files + sorted(set(root.glob('*.lsrk')) - set(files))
     return sorted((p for p in root.glob('*.lsrk')
                    if not p.stem.endswith(('_test', '_tests')) and not p.stem.startswith('test_')),
                   key=lambda p: (p.name != 'types.lsrk', p.name))
@@ -54,7 +70,8 @@ def assemble(groups, order):
             raise ValueError(f'import cycle through {relative}')
         working.add(key)
         body = []
-        for line in data.decode().splitlines():
+        lines = re.sub(r'^(  )+', lambda m: '\t' * (len(m[0]) // 2), data.decode(), flags=re.M)
+        for line in lines.splitlines():
             match = re.fullmatch(r'from "([^"]+)" import (.+)', line)
             if match:
                 file, names = match.groups()
@@ -65,6 +82,11 @@ def assemble(groups, order):
                 imports.extend((relative, x.strip()) for x in names.split(','))
             else:
                 body.append(line)
+        append(relative, body)
+        working.remove(key)
+        seen.add(key)
+
+    def append(relative, body):
         for line in body:
             match = re.match(r'^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_]\w*)', line)
             if match:
@@ -74,18 +96,33 @@ def assemble(groups, order):
                 symbols[name] = relative
         order.append(relative)
         chunks.append('\n'.join(body) + '\n')
-        working.remove(key)
-        seen.add(key)
-
-    for path in ('vendor/kernel/schema/types', 'vendor/base/002/text', 'vendor/kernel/schema/common',
-                 'vendor/base/002/number', 'vendor/kernel/schema/numbers', 'vendor/kernel/schema/build/json',
-                 'vendor/kernel/schema/node', 'vendor/kernel/schema/paint_order', 'types'):
+    for path in ('vendor/kernel/schema/types', 'vendor/base/004/text', 'vendor/kernel/schema/common',
+                 'vendor/base/004/fields', 'vendor/base/004/radix', 'vendor/base/004/number',
+                 'vendor/kernel/schema/numbers', 'vendor/kernel/schema/build/json',
+                 'vendor/kernel/schema/node', 'vendor/kernel/schema/paint_order'):
         add(Path(path + '.lsrk'))
+    production = []
     for group in groups:
         root = Path(group['group'])
-        if root.is_dir():
-            for path in inputs(root):
+        if not root.is_dir():
+            continue
+        files = inputs(root)
+        if root.name == 'state':
+            # Reuse the evaluator's exact reachability and private span rename.
+            body = '\n'.join(p.read_text() for p in files if 'vendor' not in p.parts)
+            deps = subprocess.check_output(
+                [sys.executable, '-B', '-c',
+                 "import sys; sys.path.insert(0,'oracle'); import join; print(join.deps(sys.stdin.read()))"],
+                cwd=root, input=body, text=True)
+            append('state/oracle/join.py (dependency closure)', deps.splitlines())
+        for path in files:
+            if 'vendor' in path.parts:
                 add(path)
+            elif path.resolve() != base / 'types.lsrk':
+                production.append(path)
+    add(Path('types.lsrk'))
+    for path in production:
+        add(path)
     for path, name in imports:
         if name not in symbols:
             raise ValueError(f'{path} imports missing {name}')
