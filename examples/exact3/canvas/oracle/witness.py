@@ -46,7 +46,7 @@ families = {
     'spacing': 'spacing-ex font-dedupe',
     'attribute': 'text-word',
     'raw': 'raw-finite measure-letter',
-    'write': 'append iterator',
+    'write': 'append iterator writer-ops writer-capacity',
 }
 family = {name: k for k, names in families.items() for name in names.split()}
 
@@ -57,7 +57,7 @@ def subset(k, kind, extras=()):
     kind = '_'.join(kinds)
     calls = [line for line in k.splitlines()
              if line.startswith(tuple('\tif not ' + root + '(' for root in roots))]
-    assert calls, kind
+    assert calls or (not kinds and extras), kind
     prefix = k.split('@export_abi\nfn test_canvas_vectors_0()')[0]
     pattern = r'^(?:@export_abi\n)?(?:pub )?(?:fn|record|const) (\w+)'
     starts = list(re.finditer(pattern, prefix, re.MULTILINE))
@@ -77,6 +77,7 @@ def subset(k, kind, extras=()):
             continue
         needed.add(name)
         stack.extend(re.findall(r'\b\w+\b', definitions[name]))
+    assert all(name in needed for name in extras)
     code = ''.join(body for name, body in definitions.items() if name in needed)
     for i in range(0, len(calls), 12):
         code += f'\n@export_abi\nfn test_canvas_{kind}_{i}() -> bool:\n\tfacets no_gc, fuel\n'
