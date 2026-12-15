@@ -114,3 +114,17 @@ samples in oracle/mutations.tsv were rejected. Four required new
 checks and isolated reruns. The template and free-call faults are
 also in the primary batched check. The fixed seed and fault limit
 are in oracle/sweep.sh.
+
+## Results at the pin
+
+The group build certified 3,170/4,960 sites on both targets. The
+remaining 1,790 sites retain runtime checks. The integrated run
+passed 167 syntax tests and one contract-validate test. The result
+uses the final production join. After adding two reserved-name
+vectors and the action descriptor assertion I reran the differential
+stages against the same compiled artifacts. All 280 three-arm
+checks passed, including 55 distinct streams from 75 input rows,
+140 grammar vectors, 74 surface projections and 11 private tests.
+Wasm matched 2,165 lookahead observations, 214 primary grammar and
+surface cases and 1,016 supplementary cases. All 18 batched faults
+failed their designated tests.
