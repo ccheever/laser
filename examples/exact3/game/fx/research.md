@@ -56,7 +56,7 @@ deadlines, horizon and four birth queries after each of 104 commands.
 They include a retry, reset, equal ticks, gaps, breaks, unchanged samples,
 density-only sampling, a generated high-word sequence and saturation.
 
-Each dynamic table has a separate owner. It validates before appending
+Each installed table has a separate owner. It validates before appending
 each row, rolls back a short allocation and uses the stored tag for lookup.
 The native session API takes a mutable borrow even for a read message.
 A Rust RefCell broke the panic tests with E0277 (RefUnwindSafe). A Mutex
@@ -88,7 +88,7 @@ the shader parser, math K and data helpers come from game/math and its vendored 
 The immutable core type catalog and asset/lib.lsrk are included unchanged
 for reference. FX borrows the owner's two scope words and instance key
 or the entity pair. It transports Picture as an opaque handle. No asset
-loader runs in FX. Admission uses base snapshot 006 text.lsrk for byte
+loader runs in FX. Admission uses base snapshot 007 text.lsrk for byte
 ordering. K supplies its own ring, queue, pinned unstable permutation,
 saturating tick arithmetic and record layout. The math port supplies
 the elementary functions. No external Rust dependency is used for them.
@@ -105,7 +105,8 @@ The first Wasm export of the history replay failed Lean's cutpoint check
 in test_fx_history. Moving the per-step checks and birth loop into
 separate functions kept the assertions and passed. The C header called
 a vendored parameter signed. Clang rejected the declaration. The native
-reading host takes only its two generated prototypes. The generated C
+reading host takes only its two generated prototypes. The Update 7
+header also passes the minimal C keyword reproduction. The generated C
 definitions themselves compiled unmodified.
 
 ## Evidence and limits
@@ -173,9 +174,9 @@ the final period cap cannot be exceeded by an otherwise valid row.
 
 oracle/bench.csv contains ten alternating pairs for each optimized
 workload. Both checksums agreed in every pair. Median paired K/Rust
-elapsed ratios were 1.245 on 200,000 division calls and 2.788 on the
-2,880-slot frame. Frame times ranged from 1.31 to 4.35 ms for Rust
-and 2.22 to 8.93 ms for K. The shared benchmark child peaked at
+elapsed ratios were 0.991 on 200,000 division calls and 1.682 on the
+2,880-slot frame. Frame times ranged from 1.33 to 1.73 ms for Rust
+and 2.21 to 2.52 ms for K. The shared benchmark child peaked at
 10,752 KiB through getrusage, including possible launcher overhead.
 The collector takes Linux KiB directly and converts bytes on macOS.
 The measure cannot separate the two languages or workloads.
@@ -184,9 +185,9 @@ Median reversed admission times in microseconds on the same host
 
 | Rows | Rust | K |
 |---:|---:|---:|
-| 1,000 | 5.97 | 7.57 |
-| 5,000 | 25.66 | 31.14 |
-| 10,000 | 55.44 | 71.31 |
+| 1,000 | 6.55 | 8.90 |
+| 5,000 | 32.00 | 43.93 |
+| 10,000 | 56.08 | 70.97 |
 
 These samples exclude constructing the inputs and verifying the result.
 The K call returns a permutation and prefix count. Rust returns a mask
@@ -202,8 +203,8 @@ change or speedup claim follows from these measurements.
 
 ## Checked result on the current pin
 
-Compiler 9d7587d8 verified the portable module with 1,280 Lean-approved
-sites and 607 residual sites. All 40 groups matched in optimized native, forced-check
+Compiler 3214567e verified the portable module with 1,282 Lean-approved
+sites and 605 residual sites. All 40 groups matched in optimized native, forced-check
 ASan/UBSan, Pilot and freestanding Wasm. They include 184 pairs of
 quotient and remainder answers, 36 density, 180 motion, 96 draw, eight
 compaction, 2,312 content, 104 state transitions and 80 particle cases,
@@ -262,27 +263,42 @@ const-compatible minify module still uses the mechanical K lowering so
 the unmodified 2D producer can build its static shader. No shader output
 is substituted for a call to compact.
 
-## Static rows and frame storage
+## Installed rows and frame storage
 
-The 18 style edits and shape and picture construction have direct K
-tests. Their public const builders in the adapter execute generated
-Rust expressions. The native table path calls compiled K to materialize
-the explicit frame tag. Compiled K chooses fresh versus cached work
-during installation. fx_stage increments the cursor and sets the region bit only after
-success. A short payload, invalid rate or failed cached installation leaves
-the cursor unchanged. The typed adapter exposes the original macro syntax
-and supplies the row at that index. Its Rust const expression forms are
-generated from the same functions. They run when called, including during
-Rust constant evaluation. The precomputed table contains only the rows
-that the Rust API itself declares constant. The native installation path
-uses fx_stage with cached set and never recompiles an accepted row.
+FxTableRow in table_row.lsrk is the single definition of an installed
+descriptor. The native owner imports it and has separate arenas for
+descriptors, packet bytes and history. The generated owner needs code
+in its entry file, so the join includes builders and look operations.
+The portable fx_stage cursor remains independently tested. Native
+installation uses the private fx_prepare_row with three exact lengths.
+It selects fx_install for checked declarations or fx_compile for fresh
+content. It materializes the frame tag and packs the bytes before any
+append. Failed appends restore the last published byte offset even when
+the packet fit and only the descriptor allocation failed.
 
-Native probes run both the regular owner and a build with a budget of
-320 bytes. The latter must refuse a larger ring, roll back to zero,
-then accept an 80-word trail. A two-row table in a separate arena must
-undo a partial third append and still have exactly 78 words. A stale
-image length must leave the caller's bytes alone. These checks exercise
-allocation failure independently of machine memory pressure.
+Rust Constants retains the named declarations and seven timing words
+for each row. Neither the old static packed array nor the Prepared
+payload vector remains. This moves packing from const evaluation to
+installation and repeats it on each installation of a declaration.
+Intervals are still computed only once for a constant. Native K fills
+the caller's result in Prepared::into_parts. Rust keeps an immutable
+boxed view of (Named, Compiled) so the public lookup methods can lend
+references. It also converts borrowed frames to cell tags for K.
+The renderer callback is open and can capture state. Update 6 only
+allows named operations with known bodies in the same module.
+
+The table also resolves Generation::deadline. One K call reads the
+generation ID, excludes trails, reads the stored longest lifetime and
+computes the result. The host converts the result or refusal. Invalid
+IDs, short or long arguments, phase, burst, bounded and unbounded
+streams are covered in the owner probe.
+
+Three owner builds exercise normal operation and two allocation limits.
+The 320-byte history budget must reject a large ring and then accept
+an 80-word trail. One table has a 400-byte packet arena and 64 bytes
+of descriptors. The other has 768 and 32 bytes respectively. Both
+must retain two rows after a failed third append. The probe checks
+lookup, publication, frame counts and deadlines after refusal.
 
 ## Dependency snapshots
 
@@ -293,7 +309,7 @@ f426f6ccb. It is included for the handle boundary only. The three data
 files are the unmodified game/math dependencies at the game/data
 revision in vendor/data/SNAPSHOT. The build compares these files to
 their sources in this checkout and records their SHA-256 digests. The core
-sampling and type files match the integrated checkout. Base 006 supplies
+sampling and type files match the integrated checkout. Base 007 supplies
 base_compare. The check compares the exported base_case
 on the entire Unicode scalar range with pinned Rust, including the 41
 mappings missing in the previous snapshot. The field, history,
@@ -344,9 +360,9 @@ generated const adapter on the same inputs as the native K comparison.
 The const translator now follows calls from the adapter so unused
 region, lookup and restore-depth functions are absent.
 
-## File mutation audit
+## File mutation audit through Update 4
 
-The 14 local implementation files were each checked with kmutate,
+The 14 original implementation files were each checked with kmutate,
 seed 1, using the default 40-edit sample. The declaration file types.lsrk
 had no eligible edits. Every unchanged control passed. The command
 joins the copy, replays the committed vectors and runs native forced
@@ -390,3 +406,54 @@ compact inputs. Bypassing the 161 scalar and five owner bindings
 produced 81 failed tests across the full 102-test suite. The adapter
 workspace deletes the original FX src directory before installing the
 typed boundary and generated bindings.
+
+## Update 7 ownership and verification
+
+The compiler changed during the Update 6 baseline. After the test runs,
+the executable hash comparison in oracle/run.py failed with AssertionError.
+That run produced no evidence. The unchanged port passed the full baseline
+again on 3214567e before the edits. The portable approval count increased
+from 1,280 to 1,282 out of 1,887. The new runner requires a complete
+version 2 test report for test.lsrk and the same test names on Wasm.
+The 40 tests are zero-argument functions joined in one file.
+
+The largest partial row, effect.rs, now uses K for both kinds of
+installation, rollback, stored frame counts and packet publication.
+For look.rs, the Rust lookup between two calls disappeared from deadline
+calculation. For minify.rs the runtime entry points were already native.
+The check now invokes both runtime wrappers alongside the ABI and the
+public const implementation for one million generated inputs per entry.
+It includes 3,210 short outputs and 15,268 invalid text prefixes.
+There are another 50,000 malformed UTF-8 compact inputs to the byte ABI.
+
+The float test injects 11 explicit values and 256 generated bit patterns
+into 18 effect and trail positions. Inputs include both zeros, both
+infinities, NaN and subnormals of both signs. The native owner accepted
+2,705 rows and refused 2,101, matching unmodified Rust. The comparison
+covers metadata, effect words, packed bytes and refusal code, field and
+fix. The same values exercise drawn_rate, reach and generation density,
+extent and scale. The 801 look comparisons check the destination after
+refusal as well as successful packets.
+
+The reach probe uses R4 for arithmetic NaNs. A separate stricter build
+failed at `reach 0 NaN`. Logging every bit difference found just extent
+0x7fceb244 on all three axes. Rust preserved that payload and K returned
+0x7fc00000. Both are quiet NaNs. The other 798 results agreed bit for
+bit. Raw payload bytes are always checked exactly.
+
+No row was promoted. On Rust 1.100.1 the actual generated fx_effect,
+fx_emit and fx_compact bindings each produced E0015 inside a const fn.
+The separate const_eval_select probe produced E0658. The runtime
+coverage and the remaining public const differences are in README.md.
+
+The file sweep uses the compiler pins and source hashes in
+oracle/sweeps/PINS. Thirteen unedited files retain the 9d7587d8
+results. Their portable vectors, probes and source are unchanged.
+On 3214567e both new controls passed. table_row.lsrk contains only a
+record declaration. Of 40 sampled owner edits, 38 were refused and two
+survived rechecking. The image flag is ignored on the only path where
+the image length can differ. The length contract always holds at the
+only call to fx_prepare_row. Across 15 files the 520 edits comprise
+510 refusals without timeout, the retained admission hang and nine
+equivalent edits. No outer timeout occurred. The owner hang from
+Update 4 is absent from the new sample.
