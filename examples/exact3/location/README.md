@@ -43,3 +43,7 @@ published. Discard the entire loan on a trap. No singleton or asynchronous work.
 
 Rust in oracle/ is test scaffolding only. The orchestrator joins K files
 in dependency order so private representation can stay local.
+
+Run `source /Users/ccheever/k-port/lanes/location/lane-env.sh` and
+`bash check.sh` from this directory. The script uses the installed 26.5 SDK
+for the native test linker. Rust's pinned toolchain links its own LTO objects.

@@ -1,7 +1,7 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
 location/src/codec.rs,456,untouched,,,Rust owns all behavior
 location/src/declared.rs,379,untouched,,,Rust owns all behavior
-location/src/entity.rs,390,untouched,,,Rust owns all behavior
+location/src/entity.rs,390,partial,entity.lsrk,check.sh,Policy conversion only. Rust owns entity keys.
 location/src/lib.rs,37,untouched,,,Rust owns all behavior
 location/src/model.rs,1395,untouched,,,Rust owns all behavior
 location/src/projection.rs,167,untouched,,,Rust owns all behavior
