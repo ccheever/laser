@@ -38,7 +38,13 @@ def clock_helpers(root):
     paths = ["vendor/base/libm/integral", "vendor/base/libm/remainder",
              "vendor/num/records", "vendor/num/writer", "vendor/num/date",
              "clocks/timers", "clocks/format", "clocks/live_time"]
-    return "\n".join((root.parent / (name + ".lsrk")).read_text() for name in paths)
+    # The clock provider now calls the same decimal display routine
+    # already supplied once by the crate join.
+    base = root.parent / "vendor/base"
+    number = (base / "number.lsrk").read_text().removeprefix(
+        'from "fields.lsrk" import base_Decimal, base_Width\n')
+    return "\n".join([(base / "fields.lsrk").read_text(), number,
+                      *((root.parent / (name + ".lsrk")).read_text() for name in paths)])
 
 
 def mounted_regions():

@@ -673,3 +673,47 @@ The first boot request is now `IntoPlan`. Return the handle to
 the selected shared plan. Release it if either admission step fails.
 The admission cursor preserves the pairing across repeated boots.
 This does not complete the independent work on `src/links.rs`.
+
+## Integration at 549c1a092f
+
+All 50 group base files match snapshot 007, including the versioned
+006 paths. Keep the existing paths. The eleven-group native join and
+all shared tests pass without any layout changes.
+
+### bytecode
+
+The corrected args[1] boundary now matches once in the joined source.
+All 29 mutation targets are unique. The aggregate uses the updated
+1,000-line code.rs claim at rung 2. Keep the reference census failure.
+
+### clocks
+
+The parent counts both rows as partial, 558 and 515 lines. Keep
+TimeContext and the timer ActionError formatting work explicit.
+Use the three-word cp_clocks_prune request and pass the old and new
+context metadata and byte loans to cp_live_times_stage_context.
+The standalone session owner now supplies base_display as well.
+
+### display
+
+Keep the two controls per entry for all 40 entry points, including
+the mixed-mode cache reset and the equal-depth frames. The parent
+preserves the group exit status and the original census check.
+
+### links
+
+Regenerate bindings for the editable u64 frame slice in
+cp_links_compare. Keep cp_links_scan's two-word cursor. A session
+count alone cannot track the external PlanRef clones or make_mut.
+Keep the shared alias and copy-on-write requirement open in SEAMS.tsv.
+
+### lists
+
+Pass the existing rule count to cp_lists_query operation 6. Preserve
+the empty and two-rule fixtures and the existing owner ABI.
+
+### native
+
+Keep the four-word command rows and 64-bit key handles. The join
+selects integral and remainder from clocks, the remaining reachable
+libm routines from native and the text page tables from base.

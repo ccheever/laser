@@ -14,18 +14,18 @@ All 115 paths remain in their original groups. The lead owns index
 and session, 1,770 and 3,399 production K lines respectively.
 The shared modules contain another 134 production lines. All twenty
 other groups can start from the published interfaces and linked slices.
-Nine collaborator directories have landed through b6a8643bd7. The
+Nine collaborator directories have landed through 549c1a092f. The
 lead answered their notes without changing the shared layout. All
-463 vendored K files match upstream. The lead uses base 006. Three
-group dependency files still match older snapshots. See LEAD-NOTES.md.
+467 vendored K files and three bridge files match upstream. All
+50 group base copies match snapshot 007. See LEAD-NOTES.md.
 
 | Highest rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
 | 0 | 74 | 38,739 | All untouched including 42 tests |
-| 1 | 1 | 1,000 | Partial bytecode implementation under audit |
-| 2 | 40 | 17,659 | 29 complete, 10 partial, one replayed test file |
+| 1 | 0 | 0 | No claims |
+| 2 | 41 | 18,659 | 28 complete, 12 partial, one replayed test file |
 | 3 or 4 | 0 | 0 | No integrated or audit credit |
-| Total | 115 | 57,398 | 29 complete files |
+| Total | 115 | 57,398 | 28 complete files |
 
 The brief counts a trailing empty split on every file, 57,513 lines.
 Run `python3 -B oracle/ledger.py --all` for all physical counts at the pin.
@@ -53,14 +53,14 @@ and clock faults ran before both compiler changes.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 40/40 native and wasm32 | 2,490 operations in 35 traces plus five private tests |
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 387/387 native and wasm32 | 8,554 operations in 314 traces, 72 private tests and one provider test |
-| Session portable subset | Node passed | 263 launch and modal cases at 0e414392be |
-| Native session adapter | 8,554/8,554 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
-| Joined graph | 13/13 | Eleven groups through op 122 on base 006 with the upstream static site archive |
+| Session owner | 393/393 native and wasm32 | 9,117 operations in 316 traces, 76 private tests and one provider test |
+| Session portable subset | Node passed | 292 portable cases through admission |
+| Native session adapter | 9,117/9,117 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
+| Joined graph | 20/20 | Eleven groups through op 126 on base 007 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,169 references in 328 LLP documents |
 
-Lean certified 672/1,344 sites on the index trace, 5,382/8,693 on the
-session trace and 7,869/15,538 on the joined helpers. Focused replay evidence is separate from the
+Lean certified 672/1,344 sites on the index trace, 6,653/8,909 on the
+session trace through admission and 7,869/15,538 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
@@ -1001,8 +1001,8 @@ The two outputs both hash to
 `7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904`.
 Cost passed 25/25 with six ignored. Held memory was 154,892 bytes
 at one row and 81,683,068 at 10,000 rows, 8,153 per added row.
-The complete combined check remains red. The stock census and the
-bytecode group's stale seed are still open. No rung 3 credit.
+The complete combined check remains red. At this revision the stock census and the
+bytecode group's stale seed were open. No rung 3 credit.
 
 The joined build passed all 17 steps, including the two owners,
 whole archive link, four shared tests per target and the wasm32
@@ -1041,3 +1041,18 @@ stock at 457 passes and the same census failure and hash above.
 Cost passed 25/25, six ignored. Held memory was 154,892 bytes for
 one row and 81,683,068 for 10,000 rows. The last merge at 22:00
 UTC was already current. The compiler and vendor pins were unchanged.
+
+## Dependency refresh at 549c1a092f
+
+Eight more targeted admission and settings mutations failed in the
+393-case replay. After the merge all 29 bytecode seed targets matched
+exactly once. The group now claims code.rs complete. The clocks audit
+returned both rows to partial. The 35 seam entries cover all 8,630
+distinct partial lines. Boot remains complete.
+
+The first refresh failed with LSR0105 for the u32 arguments to
+cd_cell and LSR0102 for base_display. I stopped the obsolete combined
+run during index, passed the checked u64 counts to the provider and
+included base fields and number in the standalone owner. The new
+joined build passed 20/20. The corrected combined run started at
+22:14 UTC. No integrated credit is claimed.
