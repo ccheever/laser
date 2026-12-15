@@ -51,3 +51,6 @@ viewport.lsrk
 wake.lsrk
 kinds.lsrk
 pin.lsrk
+../vendor/engine/core_plan/display/diagnostic.lsrk
+vectors.lsrk
+tier.lsrk

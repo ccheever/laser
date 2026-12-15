@@ -22,6 +22,7 @@ def harvest(work, root):
     (examples / "at_password.in").write_text(source[begin:end])
     selection = (app / "src/selection.rs").read_text()
     excerpts = ["use exact_apple_stamp::classify::container_nodes;"]
+    shutil.copyfile("oracle/tier.rs", examples / "at_tier.in")
     shutil.copyfile("oracle/kinds.rs", examples / "at_kinds.in")
     shutil.copyfile("oracle/wake.rs", examples / "at_wake.in")
     shutil.copyfile("oracle/viewport.rs", examples / "at_viewport.in")

@@ -146,3 +146,14 @@ def scene_inputs(app, examples):
     (examples/"at_admission.contract").write_bytes((app/"tests/scene_admission/app.contract").read_bytes())
     inputs=tier[a:b]+tier[c:d]+tests[f:g]+tests[h:j].replace("../tests/scene_admission/app.contract","at_admission.contract")
     (examples/"at_kind_inputs.in").write_text("{\n"+inputs+"    [select_plan,checkbox_plan,prose,fixture]\n}\n")
+    # Extract the original auto, balance and justify plan expressions.
+    tier_inputs=[]
+    for name in ['auto_plan','balance_plan','justify']:
+        start=tier.index(f"    let {name} =")
+        end=tier.index(".unwrap();",start)+len(".unwrap();")
+        tier_inputs.append(tier[start:end]+f"\n    tier_record(&{name},None);\n")
+    (examples/"at_tier_inputs.in").write_text("{\n"+"".join(tier_inputs)+"}\n")
+    stamp=(app.parent/"stamp/src/classify.rs").read_text()
+    start=stamp.index("fn vector_descendants(")
+    end=stamp.index("\n}",start)+2
+    (examples/"at_descendants.in").write_text(stamp[start:end]+"\n")

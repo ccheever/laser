@@ -490,3 +490,51 @@ pub fn pinned_headers(plan: &exact_plan::Plan) -> bool {
         other => panic!("pinned header projection failed with {other}"),
     }
 }
+
+pub fn vector_sites(plan: &exact_plan::Plan) -> std::collections::BTreeSet<u32> {
+    let sites = at_views::sites(plan);
+    let roots = at_views::lowered(plan);
+    let (parents, boundaries) = at_views::vector_edges(plan);
+    let mut walked = vec![0; parents.len()];
+    let mut marked = vec![0; parents.len()];
+    let mut stack = vec![0; sites.len()];
+    loop {
+        match crate::at_bridge::at_selection_vector_sites(&sites, &roots, &parents, &boundaries,
+                &mut stack, &mut walked, &mut marked).expect("K vector sites") {
+            0 => return marked.iter().enumerate().filter_map(|(i, &m)| (m != 0).then_some(i as u32)).collect(),
+            2 => stack.resize(stack.len().checked_mul(2).unwrap(), 0),
+            _ => panic!("invalid vector inputs"),
+        }
+    }
+}
+
+pub fn tier2_text_promotions(plan: &exact_plan::Plan) -> Vec<exact_core_plan::Tier2Promotion> {
+    let skip: Vec<_> = vector_sites(plan).into_iter().collect();
+    let (mut rows, bytes) = at_views::display(plan);
+    let mut out = vec![0; rows.len()];
+    let n = crate::at_bridge::at_selection_tier2_text_promotions(&skip, &bytes, &mut rows, &mut out)
+        .expect("K text promotions");
+    let word = |id: u32| -> &'static str {
+        static WORDS: [std::sync::OnceLock<String>; 512] = [const { std::sync::OnceLock::new() }; 512];
+        WORDS[id as usize].get_or_init(|| {
+            let mut text = vec![0; 128];
+            let end = crate::at_bridge::cp_display_dictionary(id, &mut text).expect("K promotion name");
+            String::from_utf8(text[..end as usize].to_vec()).unwrap()
+        })
+    };
+    out[..n as usize].chunks_exact(3).map(|r| exact_core_plan::Tier2Promotion {
+        node: r[0], property: word(r[1]), reason: word(r[2]),
+    }).collect()
+}
+
+pub fn needs_tier2_text(plan: &exact_plan::Plan) -> bool {
+    let skip: Vec<_> = vector_sites(plan).into_iter().collect();
+    let (mut rows, bytes) = at_views::display(plan);
+    let mut out = vec![0; rows.len()];
+    match crate::at_bridge::at_selection_needs_tier2_text(&skip, &bytes, &mut rows, &mut out)
+        .expect("K text promotion flag") {
+        0 => false,
+        1 => true,
+        _ => panic!("invalid text promotion projection"),
+    }
+}

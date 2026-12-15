@@ -247,3 +247,20 @@ length in words plus 15 words per binding as temporary storage. Status
 uses the final direct SemanticTag on each node and checks every authored
 PositionType in a section header. A nonliteral position may become
 sticky. A nonliteral semantic tag cannot establish a section header.
+
+## Vector sites and Tier 2 text
+
+Supply accepted root IDs from the SVG lowerer, the ancestor table and
+the parent columns of nodes and of regions, component uses and slots.
+Keep absent edges as PLAN_NONE. at_selection_vector_sites uses a private
+mark byte per node, a separate output byte per node and the core-plan
+ancestor stack. Zero publishes all bits. On 2, discard the result,
+increase the short loan and retry. A bad root or node count returns 3.
+
+Pass the marked node IDs in ascending order and the display projection
+to at_selection_tier2_text_promotions. K writes the projection's skip
+bits and output triples of node, property ID and reason ID. The return
+value counts words. PLAN_NONE means no output should be consumed.
+cp_display_dictionary supplies the original UTF-8 labels for Rust's
+static-string interface. at_selection_needs_tier2_text takes the same
+loans and returns zero, one or 2 for a failed projection.

@@ -8,6 +8,7 @@ import parent_tests
 import viewport_tests
 import wake_tests
 import kind_tests
+import tier_tests
 import re
 import subprocess
 import tempfile
@@ -122,6 +123,9 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
 	return true
 """]
     for i, row in enumerate(data):
+        if "display_rows" in row:
+            parts.append(tier_tests.test_lines(i, row, byte_literal))
+            continue
         if "kind_rows" in row:
             parts.append(kind_tests.test_lines(i, row, byte_literal))
             continue

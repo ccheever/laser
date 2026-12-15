@@ -385,3 +385,30 @@ and "cannot find struct, variant or union type KindRefusal in this
 scope". The harvested comparison and adapter probe already included
 at_kind_type.in. The generated comparison now imports the same
 verbatim declaration before the private function excerpts.
+
+## Tier 2 text and SVG subtrees
+
+The vector provider still leaves lower_plan in Rust. The adapter borrows
+its accepted roots, distinct from all authored SVG roots used in admission.
+No Rust walk or style decision supplies the K answers. K invokes stamp's
+ordered propagation. A boundary or forward edge triggers core-plan's
+ancestor traversal against the initial propagated mask. K then writes
+the display skip column before calling the promotion provider. The
+unfiltered provider Boolean would incorrectly promote text in a vector.
+
+Of 106 plans, 57 invoked the original Apple queries and 49 supplied
+root sets to the private stamp oracle, including unordered graphs and
+duplicate IDs. These covered 118 marked sites and 106 promotion triples
+across 43 positive plans. Rust supplied both names in every triple.
+Checks compare the published bytes, exact order, empty and short output,
+invalid roots, missing skip IDs and mark canaries. The Shop plan had
+nine accepted roots, 24 marked sites and eight promotions.
+
+The first draft tried to pass a shared prefix to an edit parameter,
+which produced LSR0105. The mark loan now has exactly one byte per node.
+The first Wasm test build rejected the Caltrain and Shop frames at
+95,504 and 66,624 bytes against the 65,536-byte limit. With the compiler's
+recommended 131,072-byte test stack all 1,734 tests passed, matching
+the three native arms. The production slice API stays unchanged.
+The 64-source archive rejected 72 bypasses and passed 125 Apple tool
+and 13 macOS library tests.

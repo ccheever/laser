@@ -24,9 +24,9 @@ def declarations(path, source):
     if name.endswith("vendor/engine/core_plan/sites/sites.lsrk"):
         return source[:source.index("fn cp_sites_native_paragraph(")] + selected(source, "cp_site_section_header")
     if name.endswith("vendor/engine/core_plan/display/common.lsrk"):
-        return source.splitlines()[1] + "\n" + source[source.index("fn cp_display_equal("):]
-    if name.endswith("vendor/engine/core_plan/display/promotions.lsrk"):
-        return source[:source.index("fn cp_display_pushes(")]
+        return selected(source, "CP_DISPLAY_NONE cp_display_fits cp_display_append cp_display_text cp_display_equal cp_display_direct")
+    if name.endswith("vendor/engine/core_plan/display/diagnostic.lsrk"):
+        return "@export_abi\n" + selected(source, "cp_display_dictionary")
     if name.endswith("vendor/engine/core_link/predicates.lsrk"):
         return source[source.index("fn cl_tagged("):source.index("@export_abi\npub fn cl_plan_uses_video(")]
     if name.endswith("vendor/engine/core_link/fonts.lsrk"):
@@ -35,10 +35,10 @@ def declarations(path, source):
         return (source[source.index("const SCENE_ROLES:"):source.index("// str::trim")] +
                 source[source.index("fn scene_equal_word("):source.index("// 0..N are roles")])
     if name.endswith("vendor/apple/stamp/classify.lsrk"):
-        return source[source.index("@export_abi\npub fn ast_heading("):source.index("@export_abi\npub fn ast_row_default(")]
+        return source[source.index("@export_abi\npub fn ast_heading("):source.index("@export_abi\npub fn ast_row_default(")] + selected(source, "ast_sites ast_descendant")
     if name.endswith("vendor/engine/core_plan/types.lsrk"):
         return selected(source,
-            "CpInstruction CpLiteral")
+            "CpInstruction CpLiteral CpTier2Promotion")
     if name.endswith("vendor/engine/core_plan/bytecode/vendor/core-eval/strings.lsrk"):
         return selected(source,
             "CE_BAD CE_SPACE")
