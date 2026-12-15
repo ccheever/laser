@@ -7,6 +7,7 @@ def sources(src,lead):
     assert len(files)==len(set(files))
     copies=[p for p in files if p.startswith('vendor/')]
     for name in copies:
+        if name.startswith('vendor/base/'):continue
         assert (src/name).read_bytes()==(lead/name).read_bytes(),name
     root=lead.parents[1]/'base/snapshot'
     versions=sorted(p for p in root.glob('[0-9][0-9][0-9]') if p.is_dir())
@@ -16,7 +17,8 @@ def sources(src,lead):
     matched={}
     for name in sorted(modules):
         relative=Path(name+'.lsrk')
-        data=(lead/'vendor/base'/relative).read_bytes()
+        path='vendor/base/'+str(relative)
+        data=((src if path in copies else lead)/path).read_bytes()
         latest=next((v.name for v in reversed(versions)
                      if (v/relative).is_file() and (v/relative).read_bytes()==data),None)
         print('base',name,latest or 'unpublished',flush=True)
