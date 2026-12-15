@@ -1,0 +1,38 @@
+pub record TuiListenerCommandsRow:
+	owner: u64
+	token: u64
+	kind: u32
+	server_id: u64
+	listener: u32
+	scheme_host: u32
+	policy: u32
+	connections: u64
+	request_limit: u64
+	budget: u32
+	max_buffer: u64
+	shutdown: u32
+	events: u32
+	wake: u32
+	next_request: u64
+
+pub fn tui_listener_commands_create(edit rows: Arena[TuiListenerCommandsRow],item: TuiListenerCommandsRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_listener_commands_find(rows: Arena[TuiListenerCommandsRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_listener_commands_edit(edit rows: Arena[TuiListenerCommandsRow],slot: u32,item: TuiListenerCommandsRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true

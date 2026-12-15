@@ -1,0 +1,45 @@
+pub fn test_cl_controls_limits() -> bool:
+  facets no_gc, fuel
+  if cl_fields_default()!=0: return false
+  var q: FixedArray[u8,36]=fixed_new()
+  var dst: FixedArray[u8,4]=fixed_new()
+  q[0]=36
+  q[9]=18
+  q[18]=27
+  q[0]=27
+  if cl_controls_run(op: 36, q: q.as_slice().take(27), edit dst: dst.as_mut_slice())!=CL_NONE-1: return false
+  q[0]=36
+  q[27]=36
+  if cl_controls_run(op: 36, q: q.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE-1: return false
+  if cl_controls_write(edit dst: dst.as_mut_slice(), pos: 0, word: CL_NONE)!=4: return false
+  if cl_controls_write(edit dst: dst.as_mut_slice(), pos: 1, word: 0)!=CL_NONE: return false
+  if cl_controls_write(edit dst: dst.as_mut_slice(), pos: CL_NONE-1, word: 0)!=CL_NONE: return false
+  for i in 0..<4:
+    q[32+i]=255
+  if cl_controls_valid(q.as_slice()): return false
+  for i in 0..<4:
+    q[32+i]=0
+    q[27+i]=255
+  return not cl_controls_valid(q.as_slice())
+
+pub fn test_cl_controls_targets() -> bool:
+  facets no_gc, fuel
+  let reset=b"\x1d\x00\x00\x00\x01\x07\x00\x00\x00outline\x1d\x00\x00\x00\x01\x04\x00\x00\x00none"
+  let color=b"\x1d\x00\x00\x00\x01\x07\x00\x00\x00outline\x1d\x00\x00\x00\x01\x04\x00\x00\x00blue"
+  if cl_controls_target(q: reset, a: 0)!=cl_tags_attr(b"outline"): return false
+  if cl_controls_target(q: color, a: 0)!=CL_TAGS_OUTLINE: return false
+  // Check every possible kind-zero target against cl_controls_rows' buffer.
+  var dst: FixedArray[u8,256]=fixed_new()
+  let offsets=CL_TAGS_OFFSETS
+  let data=CL_TAGS_DATA
+  for i in 0..<offsets.len/2:
+    let family=data[offsets.read_u16_le(i*2)]
+    if (family==1 or family==7) and cl_tags_kind(i)==0:
+      let count=cl_tags_entry(ordinal: i, edit dst: dst.as_mut_slice())
+      if count==0 or count>256: return false
+  let styles=CL_STYLE_OFFSET
+  for i in 0..<styles.len/2:
+    if cl_tags_kind(CL_TAGS_STYLE+i)==0:
+      let count=cl_tags_entry(ordinal: CL_TAGS_STYLE+i, edit dst: dst.as_mut_slice())
+      if count==0 or count>256: return false
+  return true

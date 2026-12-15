@@ -1,4 +1,15 @@
     use std::os::unix::ffi::OsStrExt;
+    fn refusal(code:u64,path:&[u8],doc:&[u8],events:&[u32])->String {
+        let mut dst=vec![0;256];
+        loop {
+            let n=k::ffi::lo_process_config_error(code,path,doc,events,&mut dst).unwrap() as usize;
+            if n<=dst.len() {
+                dst.truncate(n);
+                return String::from_utf8(dst).unwrap();
+            }
+            dst.resize(n,0);
+        }
+    }
     let root=root.as_os_str().as_bytes();
     let home=home.map(|h|h.as_os_str().as_bytes()).unwrap_or_default();
     let mut input=(root.len() as u64).to_le_bytes().to_vec();
@@ -21,7 +32,7 @@
             83=>{
                 let mut frames=vec![0;s[10] as usize];
                 let parent=&bytes[s[24] as usize..][..s[25] as usize];
-                let mut events=vec![0;13*(data.len()+2).min(1024)];
+                let mut events=vec![0;16*(data.len()+2).min(1024)];
                 let mut text=vec![0;data.len()];
                 let n=loop {
                     let size=k::ffi::lo_process_includes(data,parent,s[9] as u32,
@@ -30,7 +41,11 @@
                     if size>frames.len() as i64 {frames.resize(size as usize,0);continue;}
                     break size;
                 };
-                if n<0 {r[2]=(-n) as u64;frames.clear();} else {frames.truncate(n as usize);}
+                if n<0 {
+                    r[2]=(-n) as u64;
+                    message=refusal(r[2],parent,data,&events);
+                    frames.clear();
+                } else {frames.truncate(n as usize);}
                 Ok(frames)
             }
             86|88=>{
@@ -52,16 +67,17 @@
                 if r[5]<=s[10] { bytes[s[9] as usize..][..v.len()].copy_from_slice(&v); }
                 if matches!(s[4],81..=83) { pending=v; }
             }
-            Err(e)=>{message=e.to_string();r[2]=1;}
+            Err(e)=>{
+                r[2]=1;
+                if s[4]==82 {message=refusal(82,&bytes[s[7] as usize..][..s[8] as usize],e.to_string().as_bytes(),&[]);}
+            }
         }
         op=k::ffi::lo_process_step(1,5,&input,&mut s,&mut bytes,&r).unwrap();
     }
     if s[15]==0 {
         return Ok(String::from_utf8(bytes[..s[12] as usize].to_vec()).unwrap());
     }
-    let path=Path::new(std::ffi::OsStr::from_bytes(&bytes[s[24] as usize..][..s[25] as usize]));
-    let cause=match s[15] {
-        82=>message.as_str(),83=>"invalid TOML",84=>"include names a path, a list of paths or tables with a path",
-        _=>"configuration storage exhausted",
-    };
-    Err(format!("{}: {cause}; Cargo reads this configuration, so it must be a readable file",path.display()))
+    Err(match s[15] {
+        82..=84=>message,
+        _=>refusal(85,&[],&[],&[]),
+    })

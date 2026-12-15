@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+preparation.lsrk	7	1	starts.len==0 or order.len<ids.len	false	refused	6	if starts.len==0 or order.len<ids.len: return 2
+preparation.lsrk	7	1	starts.len==0 or order.len<ids.len	true	refused	5	if starts.len==0 or order.len<ids.len: return 2
+preparation.lsrk	7	1	==	!=	refused	4	if starts.len==0 or order.len<ids.len: return 2
+preparation.lsrk	7	1	<	<=	refused	7	if starts.len==0 or order.len<ids.len: return 2
+preparation.lsrk	7	1	or	and	refused	3	if starts.len==0 or order.len<ids.len: return 2
+preparation.lsrk	8	1	<	<=	refused	0	for i in 0..<starts.len: starts[i]=0
+preparation.lsrk	9	1	<	<=	refused	0	for i in 0..<ids.len:
+preparation.lsrk	10	1	ids[i]>=starts.len-1	true	refused	4	if ids[i]>=starts.len-1: return 5
+preparation.lsrk	10	1	ids[i]>=starts.len-1	false	refused	3	if ids[i]>=starts.len-1: return 5
+preparation.lsrk	10	1	>=	>	refused	4	if ids[i]>=starts.len-1: return 5
+preparation.lsrk	13	1	<	<=	refused	0	for i in 0..<starts.len:
+preparation.lsrk	16	1	<	<=	refused	0	for i in 0..<ids.len:
+preparation.lsrk	17	2	-	+	refused	3	let j=ids.len-i-1
+preparation.lsrk	28	1	root>ids.len	false	refused	4	if root>ids.len: return 5
+preparation.lsrk	28	1	>	>=	refused	3	if root>ids.len: return 5
+preparation.lsrk	28	1	root>ids.len	true	refused	4	if root>ids.len: return 5
+preparation.lsrk	29	1	<	<=	refused	0	for i in 0..<body.len: body[i]=0
+preparation.lsrk	30	1	<	<=	refused	0	for i in 0..<ids.len:
+preparation.lsrk	31	1	ids[i]>=body.len	true	refused	3	if ids[i]>=body.len: return 5
+preparation.lsrk	31	1	ids[i]>=body.len	false	refused	5	if ids[i]>=body.len: return 5
+preparation.lsrk	31	1	>=	>	refused	3	if ids[i]>=body.len: return 5
+preparation.lsrk	32	1	>=	>	refused	3	if i>=root: body[ids[i]]=1
+preparation.lsrk	32	1	i>=root	true	refused	6	if i>=root: body[ids[i]]=1
+preparation.lsrk	32	1	i>=root	false	refused	6	if i>=root: body[ids[i]]=1
+preparation.lsrk	41	1	==	!=	refused	6	if n==CL_NONE: return CL_NONE
+preparation.lsrk	41	1	n==CL_NONE	false	SURVIVED	4	if n==CL_NONE: return CL_NONE
+preparation.lsrk	41	1	n==CL_NONE	true	refused	5	if n==CL_NONE: return CL_NONE
+preparation.lsrk	42	1	false	true	refused	6	let a=base_padded(x: index,hex: false,upper: false,width: 0,at: n,edit dst:)
+preparation.lsrk	42	1	false	true	SURVIVED	4	let a=base_padded(x: index,hex: false,upper: false,width: 0,at: n,edit dst:)
+preparation.lsrk	43	1	a<0	true	refused	5	if a<0: return CL_NONE
+preparation.lsrk	43	1	a<0	false	SURVIVED	5	if a<0: return CL_NONE
+preparation.lsrk	43	1	<	<=	SURVIVED	5	if a<0: return CL_NONE
+preparation.lsrk	47	1	==	!=	refused	5	if n==CL_NONE: return CL_NONE
+preparation.lsrk	47	1	n==CL_NONE	true	refused	3	if n==CL_NONE: return CL_NONE
+preparation.lsrk	47	1	n==CL_NONE	false	SURVIVED	3	if n==CL_NONE: return CL_NONE
+preparation.lsrk	48	1	false	true	refused	4	let b=base_padded(x: most,hex: false,upper: false,width: 0,at: n,edit dst:)
+preparation.lsrk	48	1	false	true	SURVIVED	3	let b=base_padded(x: most,hex: false,upper: false,width: 0,at: n,edit dst:)
+preparation.lsrk	49	1	b<0	true	refused	6	if b<0: return CL_NONE
+preparation.lsrk	49	1	b<0	false	SURVIVED	4	if b<0: return CL_NONE
+preparation.lsrk	49	1	<	<=	SURVIVED	4	if b<0: return CL_NONE

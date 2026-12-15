@@ -1,0 +1,59 @@
+fn ce_data_check_state(state, verdict: u32) -> bool:
+	return ce_check_reply_admitted(data: true,current: 1,supplied: 1,session: true,epoch: true,construction: 0,state:,owner: 4,ticket: 4)==verdict
+
+pub fn test_ce_data_admission() -> bool:
+	if not ce_data_check_state(state: 0,verdict: 0) or not ce_data_check_state(state: 1,verdict: 12): return false
+	if not ce_data_check_state(state: 2,verdict: 14) or not ce_data_check_state(state: 3,verdict: 11): return false
+	if ce_check_reply_admitted(data: false,current: 1,supplied: 2,session: false,epoch: false,construction: 6,state: 3,owner: 0,ticket: 0)!=5: return false
+	if ce_check_reply_admitted(data: false,current: 1,supplied: 1,session: false,epoch: false,construction: 6,state: 3,owner: 0,ticket: 0)!=11: return false
+	if ce_check_reply_admitted(data: true,current: 1,supplied: 1,session: false,epoch: true,construction: 0,state: 0,owner: 0,ticket: 0)!=6: return false
+	if ce_check_reply_admitted(data: true,current: 1,supplied: 1,session: true,epoch: false,construction: 0,state: 0,owner: 0,ticket: 0)!=6: return false
+	if ce_check_reply_admitted(data: true,current: 1,supplied: 1,session: true,epoch: true,construction: 6,state: 0,owner: 0,ticket: 0)!=6: return false
+	if ce_check_reply_admitted(data: true,current: 1,supplied: 1,session: true,epoch: true,construction: 0,state: 0,owner: 1,ticket: 0)!=8: return false
+	if ce_accepts_reply(6) or not ce_accepts_reply(0): return false
+	if ce_data_sample_reply(current: 1,supplied: 2,state: 0) or ce_data_sample_reply(current: 1,supplied: 1,state: 1): return false
+	if not ce_data_sample_reply(current: 1,supplied: 1,state: 0): return false
+	if ce_replay_delivered(at_ms: 1,observed: 2,present: false,sampled: true)!=0: return false
+	if ce_replay_delivered(at_ms: 1,observed: 2,present: true,sampled: true)!=0xfffffffffffffffd: return false
+	return ce_replay_delivered(at_ms: 1,observed: 2,present: true,sampled: false)==0xfffffffffffffffe
+
+pub fn test_ce_data_reply_tags() -> bool:
+	if ce_deliver_reply(data: false,http: true,tag: 0,status: 200,failure: 0,ok: true)!=11: return false
+	if ce_deliver_reply(data: true,http: true,tag: 0,status: 199,failure: 0,ok: true)!=52: return false
+	if ce_deliver_reply(data: true,http: true,tag: 0,status: 200,failure: 0,ok: true)!=50: return false
+	if ce_deliver_reply(data: true,http: true,tag: 0,status: 299,failure: 0,ok: true)!=50: return false
+	if ce_deliver_reply(data: true,http: true,tag: 0,status: 300,failure: 0,ok: true)!=52: return false
+	if ce_deliver_reply(data: true,http: true,tag: 0,status: 304,failure: 0,ok: true)!=51: return false
+	if ce_deliver_reply(data: true,http: true,tag: 1,status: 0,failure: 0,ok: false)!=53: return false
+	if ce_deliver_reply(data: true,http: true,tag: 1,status: 0,failure: 2,ok: false)!=55: return false
+	if ce_deliver_reply(data: true,http: true,tag: 1,status: 0,failure: 4,ok: false)!=56: return false
+	if ce_deliver_reply(data: true,http: true,tag: 2,status: 0,failure: 0,ok: false)!=60: return false
+	if ce_deliver_reply(data: true,http: true,tag: 3,status: 0,failure: 0,ok: false)!=61: return false
+	if ce_deliver_reply(data: true,http: true,tag: 4,status: 0,failure: 0,ok: false)!=62: return false
+	if ce_deliver_reply(data: true,http: false,tag: 2,status: 0,failure: 0,ok: false)!=57: return false
+	if ce_deliver_reply(data: true,http: false,tag: 2,status: 0,failure: 0,ok: true)!=58: return false
+	if ce_deliver_reply(data: true,http: false,tag: 0,status: 0,failure: 0,ok: true)!=59: return false
+	return ce_deliver_reply_unlanded(false)==11 and ce_deliver_reply_unlanded(true)==0
+
+pub fn test_ce_data_landing() -> bool:
+	if ce_data_call_answer(room: false,decoded: true,conforms: true)!=1: return false
+	if ce_data_call_answer(room: true,decoded: false,conforms: true)!=21: return false
+	if ce_data_call_answer(room: true,decoded: true,conforms: false)!=21: return false
+	if ce_data_call_answer(room: true,decoded: true,conforms: true)!=0: return false
+	if ce_data_receipt(live: true,suspended: true,door: true,invalid: true)!=7: return false
+	if ce_data_receipt(live: true,suspended: false,door: true,invalid: true)!=11: return false
+	if ce_data_receipt(live: true,suspended: false,door: false,invalid: true)!=20: return false
+	if ce_data_receipt(live: false,suspended: false,door: false,invalid: true)!=21: return false
+	if ce_data_receipt(live: false,suspended: false,door: false,invalid: false)!=15: return false
+	if ce_data_land(invalid: true,refusal: 15)!=21 or ce_data_land(invalid: false,refusal: 15)!=15: return false
+	if ce_data_call_write(http: true,committed: true,member: true,paged: false,resource: true)!=0: return false
+	if ce_data_call_write(http: false,committed: false,member: true,paged: false,resource: true)!=0: return false
+	if ce_data_call_write(http: false,committed: true,member: true,paged: false,resource: false)!=2: return false
+	if ce_data_call_write(http: false,committed: true,member: false,paged: true,resource: true)!=0: return false
+	if ce_data_call_write(http: false,committed: true,member: false,paged: false,resource: false)!=0: return false
+	if ce_data_call_write(http: false,committed: true,member: false,paged: false,resource: true)!=1: return false
+	if ce_data_call_visits(visits: 1,settled: 4,keep: true)!=6 or ce_data_call_visits(visits: 1,settled: 4,keep: false)!=2: return false
+	if ce_data_routed(routes: false,router: true,written: true) or ce_data_routed(routes: true,router: false,written: true): return false
+	if ce_data_routed(routes: true,router: true,written: false) or not ce_data_routed(routes: true,router: true,written: true): return false
+	if ce_work_events(data: false,session: true) or ce_work_events(data: true,session: false): return false
+	return ce_work_events(data: true,session: true) and ce_released_calls(true) and not ce_released_calls(false)

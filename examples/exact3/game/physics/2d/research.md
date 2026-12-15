@@ -603,3 +603,175 @@ including the reported tick positions, velocities, refusals and clamps.
 The initial repository check timed out in ref-check at 60 seconds.
 The four constituent checks passed separately and the combined retry
 passed in 16.31 seconds with 22 caps tests and 310 LLP documents.
+
+## Update 6 baseline before changing the solver
+
+On 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 I rebuilt both Lean targets,
+ran the stock, adapted, differential, isolated and benchmark stages and
+regenerated the report. All 2,415 vectors matched on the three arms and
+wasm. The native matrix matched on 51,350 inputs. The trace reached 249
+cases. All 16 comparisons agreed on assertions and case outcomes including
+the shared failures. The saved-world failure still prevents rung 3.
+The baseline evidence records the previous compiler for each of the
+20 unchanged mutation samples. The next run replaces only edited samples.
+
+## Shared solver storage on 335a4d45
+
+I started with solver.rs and solver/lanes.rs, the two largest unfinished
+files. Each still crosses the retained World and contact boundary inside
+a substep. Neither qualifies for promotion. The complete scalar row
+keeps its previous status.
+
+The generated library has a separate fields.lsrk module with six public
+records. The source join preserves those definitions and imports them
+into the root. The tests use the same fields as local declarations for
+FixedArray. No Rust declaration defines the layout used by K. The Rust
+bridge converts into the compiler's binding types and copies the outputs.
+
+| Operation | Fixed vectors | Additional generated inputs | Rust reference |
+|---|---:|---:|---|
+| p2_arrange | 56 | 2,048 | Root compression, order_rows, arrange and Batches work |
+| p2_pass | 32 | 4,438 | Scalar run_solve_pass, repeated as requested |
+| p2_sleep | 31 | 4,186 | Inline sleep block of SolverScratch::solve |
+| p2_batch | 30 | 2,696 | Pack::warm, singleton warm and wide run_solve_pass |
+
+The sleep block has no independent entry point. A private method in
+scratch includes its original text from the minimum buffer binding to
+the sleep profiling boundary. The other probes call the private methods
+in the reference module. The original sources and Cargo tests stay
+unchanged. The generated pass probes vary individual float fields,
+including signed zero, infinities, a NaN and a subnormal, then use seeded
+mixtures. The packed probe targets both points. Float comparison keeps
+all bits except that any two NaNs compare equal per R4.
+
+The small scheduler uses fixed buffers for a one-pack plan. It keeps
+the same counting budget, including the 4,096-bucket limit. The arena
+path performs stable permutation by bucket and then island, or stable
+merging by the reference tuple. It also colors rows and emits pack
+indices, occupancy and work. An attempted u32 arena slice produced
+LSR0107. Using indexed arenas for the larger inputs removed the need
+for the Rust key, counter, color and temporary-order buffers.
+
+The scalar loop retains velocity, impulse and rolling work in K between
+iterations. Sleep tracks one minimum per island and examines prescribed
+endpoints before publishing quiet counts. The first samples exposed
+missing cases for hard joints, bad row endpoints, roots and edges.
+A missing first-entity comparison survived the initial scheduler sample.
+Eight reversed keys now exercise individual tie breaks. Changing a strict
+minimum to an inclusive minimum only reassigns an equal u32.
+
+The first packed comparison differed on 754 of 2,072 inputs. Pack::warm
+masks padded slots too. The fix applies the mask to four slots and
+scatters velocities only for live lanes. Later probes identified 12
+differences in 2,726 comparisons. Unordered tangent diagonals and gaps
+need the SIMD positive predicate. Negating the opposite comparison
+wrongly accepts a NaN. Six directed examples were frozen. Extracting
+one group into p2_group_solve also resolved the Lean loop check.
+
+The wasm suite grew memory during replay, detaching the original result
+view. Node first reported undefined where the harness expected zero.
+The status and the value in the new view were both zero. The harness
+now initializes and checks guard words on either side as well.
+
+### Detecting a return to the Rust solver
+
+For a negative control I copied the implementation, check.sh and oracle
+to scratch with vendor linked read-only. I left the four new exports in
+the library and changed only the two files below in that copy, taking
+their contents from the baseline commit 13dd71d931.
+
+* oracle/adapter/solver.py
+* oracle/adapter/schedule.rs
+
+I ran ./check.sh trace with P2_STOCK_TARGET pointing at the original
+Cargo test build, P2_SNAPSHOTS at the published snapshots, and a separate
+P2_SCRATCH. The same 279 case names and results as the baseline were
+observed. The final assertion in oracle/calls.py refused the run with
+`AssertionError: ['arrange', 'batch', 'pass', 'sleep']`. Empty-result
+injection is also checked separately for each of the 80 exports.
+Building with RUST_TREE empty produced byte-identical p2.lsrk, both
+graph sources, abi/p2.c and abi/p2.rs.
+
+### Dependencies after the merge
+
+The 549c1a092f merge published snapshot 007. All four vendored base
+files already matched its bytes. The final differential run verifies
+against that publication. The independent game manifest remains at
+513a16a27, the same pin used for the baseline. Later sibling changes to
+physics/core include duplicate batch handling and signed-zero selection.
+The reported library, probes and vectors use only the recorded copy.
+
+The newer core/world directory can retain column ids and writers.
+It still excludes engine writers from the game staging lookup and
+limits ordinary fixed columns to widths 1, 4 and 8. The additional
+fixed.lsrk test shows both refusals for a 16-byte Velocity2D along
+with an accepted eight-byte control. The other probes test retained
+resource payloads, producer slot selection and callback selection.
+The current physics/sources slot index and terrain operations still
+require an owner for the underlying proxy geometry and World loans.
+
+### Update 6 measurements
+
+Lean certified 1,028 sites on each target with 455 residual checks.
+The generated ABI matched 2,564 Rust vectors, 29 separately recorded
+malformed buffer cases and 64,718 additional generated inputs. All 2,564
+Rust vectors passed on the three test arms and wasm. The check rejected
+171 named changes. I re-sampled the six edited executable files on
+335a4d45 and retained the results of 18 unchanged files on 91ed8193.
+The 182 samples produced 178 refusals, no timeouts and four equivalent
+changes listed in mutation-survivors.tsv. Types-only files have no
+executable mutations.
+
+The instrumented build reached all 80 operations across 249 of 279
+cases. Of those operations 69 had calls from Rust and 11 were nested
+only. The new entry points arrange, pass, batch and sleep ran in 219,
+171, 139 and 215 cases respectively. The other 30 cases include tests
+of Rust layout, generator failures and retained state before admission.
+No new test file reached all its cases.
+
+For 200,000 square validations the nine-run medians in milliseconds
+were 12.758 Rust, 13.176 K and 11.998 Rust repeat. Peak RSS for the
+combined process was 12,188 KiB. This measures topology validation.
+The full adapter currently converts the entire row and body sets at
+solver phase boundaries. The ignored unit run took 874 seconds here,
+compared with 454 seconds on stock. These are single runs on a shared
+machine. They include the four-worker resting-stack test.
+
+### Final comparison
+
+All 16 groups matched on names, results and assertions. Default
+physics had 305 passes, one failure and 119 ignored on each side.
+Wharf passed all 20. Both isolated contact runs had 45 passes and one
+failure. The admission run had 50 passes, one failure and one ignored.
+The six absent sweep selections in the bare ignored run passed with
+their configured inputs. All 66 configured tests and 40 captured files
+agreed. Both builds passed nine release and three profiling tests.
+
+The full report exits 1. The earlier_rows reserved flags, ignored
+clamp panic and two drawn controls failed in both builds. The wide
+adjudication passed for 200,000 in-domain and 20,000 outside-domain
+scenes on each side. The report diff is confined to the slow category,
+its example and the resulting total. There were 794 in-domain findings
+for stock and 798 for the adapter, with eight and twelve slow scenes
+respectively. Neither reported outside-domain findings.
+
+The printed slow lists show at most eight seeds per build. I ran all
+11 distinct printed seeds in both release binaries with DRAWN_SEED
+and `--ignored --exact drawn::one --show-output --test-threads=1`.
+All 22 tests passed. The paired outputs matched byte for byte after
+removing the three run, judge and libtest elapsed values. Times below
+are seconds for the three runs, measured on the shared host.
+
+| Seed | Rust | Adapter |
+|---:|---:|---:|
+| 4863 | 7.090 | 6.857 |
+| 12048 | 15.309 | 23.807 |
+| 17538 | 7.081 | 9.132 |
+| 28465 | 7.120 | 9.165 |
+| 109678 | 13.856 | 19.284 |
+| 111831 | 6.172 | 9.432 |
+| 123234 | 3.722 | 4.363 |
+| 123643 | 13.315 | 19.293 |
+| 140338 | 11.297 | 16.105 |
+| 152324 | 7.835 | 11.357 |
+| 177602 | 15.162 | 18.775 |

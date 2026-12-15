@@ -1,5 +1,5 @@
 file	line	class	was	became	result	seconds	source
-admission.lsrk	77	1	or	and	refused	9	if plain: split=c==9 or c==10 or c==12 or c==13 or c==32
-admission.lsrk	77	1	or	and	refused	9	if plain: split=c==9 or c==10 or c==12 or c==13 or c==32
-admission.lsrk	88	1	at_world_trim(plain)!=0	true	refused	8	else if at_world_trim(plain)!=0: at_world_flags_split(s: plain, plain: true, edit d:, edit n:)
-admission.lsrk	90	1	p<extra.len	false	refused	8	while p<extra.len:
+admission.lsrk	77	1	or	and	refused	11	if plain: split=c==9 or c==10 or c==12 or c==13 or c==32
+admission.lsrk	77	1	or	and	refused	11	if plain: split=c==9 or c==10 or c==12 or c==13 or c==32
+admission.lsrk	88	1	at_world_trim(plain)!=0	true	refused	10	else if at_world_trim(plain)!=0: at_world_flags_split(s: plain, plain: true, edit d:, edit n:)
+admission.lsrk	90	1	p<extra.len	false	refused	11	while p<extra.len:

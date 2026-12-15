@@ -1,0 +1,33 @@
+from "shared.lsrk" import LcBox, LcPart, LcControl, LcExtra
+
+pub fn lc_control_box(span: bool, part, extra, prop: u32) -> LcBox:
+	var tag: u32=0
+	if span: tag=1
+	return LcBox(span: tag, property_first: prop, property_count: 0, extra_first: extra, extra_count: 0, part_first: part, part_count: 0)
+
+pub fn lc_box_part(edit parts: Arena[LcPart], edit item: LcBox, tag, first, n, limit: u32) -> bool:
+	if item.part_first>parts.len or item.part_count!=parts.len-item.part_first: return false
+	if tag>1 or first>limit or n>limit-first: return false
+	if tag==1 and n!=1: return false
+	if not parts.push(LcPart(tag:, first:, count: n)): return false
+	item.part_count+=1
+	return true
+
+pub fn lc_box_extra(edit extras: Arena[LcExtra], edit item: LcBox, value: LcExtra) -> bool:
+	if item.extra_first>extras.len or item.extra_count!=extras.len-item.extra_first: return false
+	if not extras.push(value): return false
+	item.extra_count+=1
+	return true
+
+pub fn lc_control_push(edit rows: Arena[LcControl], value: LcControl, bytes, boxes: u32) -> bool:
+	if value.root>=boxes or value.job_root>1: return false
+	if value.family_first>bytes or value.family_count>bytes-value.family_first: return false
+	if value.name_first>bytes or value.name_count>bytes-value.name_first: return false
+	return rows.push(value)
+
+pub fn lc_control_find(edit rows: Arena[LcControl], root: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		if r.root==root: return i
+	return rows.len

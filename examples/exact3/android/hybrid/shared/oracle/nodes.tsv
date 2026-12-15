@@ -1,0 +1,146 @@
+file	line	class	was	became	result	seconds	source
+shared/nodes.lsrk	7	1	>	>=	SURVIVED	1	requires bank.len>0
+shared/nodes.lsrk	7	3	0	1	refused	2	requires bank.len>0
+shared/nodes.lsrk	8	3	0	1	refused	4	bank[0]=0
+shared/nodes.lsrk	8	3	0	1	refused	2	bank[0]=0
+shared/nodes.lsrk	9	3	0	1	refused	1	return AhNodeSet(count:0)
+shared/nodes.lsrk	13	1	<	<=	SURVIVED	1	requires s.count<bank.len
+shared/nodes.lsrk	14	3	0	1	refused	2	var lo: u32=0
+shared/nodes.lsrk	16	1	<	<=	refused	31	while lo<hi:
+shared/nodes.lsrk	16	1	lo<hi	false	refused	3	while lo<hi:
+shared/nodes.lsrk	17	2	+	-	refused	1	let mid=lo+(hi-lo)/2
+shared/nodes.lsrk	17	2	-	+	refused	28	let mid=lo+(hi-lo)/2
+shared/nodes.lsrk	17	3	2	3	SURVIVED	1	let mid=lo+(hi-lo)/2
+shared/nodes.lsrk	17	3	2	1	refused	28	let mid=lo+(hi-lo)/2
+shared/nodes.lsrk	18	1	bank[1+mid]<id	true	refused	1	if bank[1+mid]<id: lo=mid+1
+shared/nodes.lsrk	18	1	<	<=	refused	1	if bank[1+mid]<id: lo=mid+1
+shared/nodes.lsrk	18	1	bank[1+mid]<id	false	refused	1	if bank[1+mid]<id: lo=mid+1
+shared/nodes.lsrk	18	2	+	-	refused	1	if bank[1+mid]<id: lo=mid+1
+shared/nodes.lsrk	18	2	+	-	refused	1	if bank[1+mid]<id: lo=mid+1
+shared/nodes.lsrk	18	3	1	2	refused	2	if bank[1+mid]<id: lo=mid+1
+shared/nodes.lsrk	18	3	1	2	refused	3	if bank[1+mid]<id: lo=mid+1
+shared/nodes.lsrk	18	3	1	0	refused	1	if bank[1+mid]<id: lo=mid+1
+shared/nodes.lsrk	18	3	1	0	refused	29	if bank[1+mid]<id: lo=mid+1
+shared/nodes.lsrk	20	1	and	or	refused	1	if lo<s.count and bank[lo+1]==id: return lo+1
+shared/nodes.lsrk	20	1	lo<s.count and bank[lo+1]==id	false	refused	1	if lo<s.count and bank[lo+1]==id: return lo+1
+shared/nodes.lsrk	20	1	lo<s.count and bank[lo+1]==id	true	refused	5	if lo<s.count and bank[lo+1]==id: return lo+1
+shared/nodes.lsrk	20	1	==	!=	refused	4	if lo<s.count and bank[lo+1]==id: return lo+1
+shared/nodes.lsrk	20	1	<	<=	refused	1	if lo<s.count and bank[lo+1]==id: return lo+1
+shared/nodes.lsrk	20	2	+	-	refused	1	if lo<s.count and bank[lo+1]==id: return lo+1
+shared/nodes.lsrk	20	2	+	-	refused	2	if lo<s.count and bank[lo+1]==id: return lo+1
+shared/nodes.lsrk	20	3	1	2	refused	1	if lo<s.count and bank[lo+1]==id: return lo+1
+shared/nodes.lsrk	20	3	1	2	refused	2	if lo<s.count and bank[lo+1]==id: return lo+1
+shared/nodes.lsrk	20	3	1	0	refused	2	if lo<s.count and bank[lo+1]==id: return lo+1
+shared/nodes.lsrk	20	3	1	0	refused	4	if lo<s.count and bank[lo+1]==id: return lo+1
+shared/nodes.lsrk	21	3	0	1	refused	1	return 0
+shared/nodes.lsrk	27	1	<	<=	SURVIVED	1	requires s.count<bank.len
+shared/nodes.lsrk	28	1	<=	<	refused	1	requires keys.len<=order.len
+shared/nodes.lsrk	29	3	0	1	refused	1	var old: u32=0
+shared/nodes.lsrk	30	3	0	1	refused	1	var i: u32=0
+shared/nodes.lsrk	31	3	0	1	refused	1	var n: u32=0
+shared/nodes.lsrk	32	1	dst.len<s.count	false	refused	1	if dst.len<s.count: return 0xffffffff
+shared/nodes.lsrk	32	1	dst.len<s.count	true	refused	1	if dst.len<s.count: return 0xffffffff
+shared/nodes.lsrk	32	1	<	<=	refused	3	if dst.len<s.count: return 0xffffffff
+shared/nodes.lsrk	32	3	0xffffffff	0xfffffffe	refused	1	if dst.len<s.count: return 0xffffffff
+shared/nodes.lsrk	32	3	0xffffffff	0x100000000	refused	0	if dst.len<s.count: return 0xffffffff
+shared/nodes.lsrk	33	1	<	<=	refused	1	while old<s.count or i<keys.len:
+shared/nodes.lsrk	33	1	or	and	refused	2	while old<s.count or i<keys.len:
+shared/nodes.lsrk	33	1	old<s.count or i<keys.len	false	refused	2	while old<s.count or i<keys.len:
+shared/nodes.lsrk	33	1	<	<=	refused	1	while old<s.count or i<keys.len:
+shared/nodes.lsrk	34	3	0	1	SURVIVED	1	var id: u32=0
+shared/nodes.lsrk	35	1	<	<=	refused	2	if i<keys.len:
+shared/nodes.lsrk	35	1	i<keys.len	true	refused	1	if i<keys.len:
+shared/nodes.lsrk	35	1	i<keys.len	false	refused	3	if i<keys.len:
+shared/nodes.lsrk	36	1	order[i]>=keys.len	true	refused	1	if order[i]>=keys.len: return 0xffffffff
+shared/nodes.lsrk	36	1	order[i]>=keys.len	false	refused	1	if order[i]>=keys.len: return 0xffffffff
+shared/nodes.lsrk	36	1	>=	>	refused	1	if order[i]>=keys.len: return 0xffffffff
+shared/nodes.lsrk	36	3	0xffffffff	0x100000000	refused	0	if order[i]>=keys.len: return 0xffffffff
+shared/nodes.lsrk	36	3	0xffffffff	0xfffffffe	refused	1	if order[i]>=keys.len: return 0xffffffff
+shared/nodes.lsrk	38	1	<	<=	refused	1	if old<s.count and (i==keys.len or bank[old+1]<id):
+shared/nodes.lsrk	38	1	or	and	refused	1	if old<s.count and (i==keys.len or bank[old+1]<id):
+shared/nodes.lsrk	38	1	old<s.count and (i==keys.len or bank[old+1]<id)	false	refused	1	if old<s.count and (i==keys.len or bank[old+1]<id):
+shared/nodes.lsrk	38	1	<	<=	SURVIVED	1	if old<s.count and (i==keys.len or bank[old+1]<id):
+shared/nodes.lsrk	38	1	old<s.count and (i==keys.len or bank[old+1]<id)	true	refused	3	if old<s.count and (i==keys.len or bank[old+1]<id):
+shared/nodes.lsrk	38	1	==	!=	refused	1	if old<s.count and (i==keys.len or bank[old+1]<id):
+shared/nodes.lsrk	38	1	and	or	refused	4	if old<s.count and (i==keys.len or bank[old+1]<id):
+shared/nodes.lsrk	38	2	+	-	refused	1	if old<s.count and (i==keys.len or bank[old+1]<id):
+shared/nodes.lsrk	38	3	1	2	refused	1	if old<s.count and (i==keys.len or bank[old+1]<id):
+shared/nodes.lsrk	38	3	1	0	refused	2	if old<s.count and (i==keys.len or bank[old+1]<id):
+shared/nodes.lsrk	39	2	+	-	refused	1	id=bank[old+1]
+shared/nodes.lsrk	39	3	1	2	refused	3	id=bank[old+1]
+shared/nodes.lsrk	39	3	1	0	refused	1	id=bank[old+1]
+shared/nodes.lsrk	40	3	1	2	refused	1	old+=1
+shared/nodes.lsrk	40	3	1	0	refused	29	old+=1
+shared/nodes.lsrk	42	3	1	2	refused	4	i+=1
+shared/nodes.lsrk	42	3	1	0	refused	31	i+=1
+shared/nodes.lsrk	43	1	==	!=	refused	1	if n>0 and dst[n-1]==id: continue
+shared/nodes.lsrk	43	1	>	>=	refused	1	if n>0 and dst[n-1]==id: continue
+shared/nodes.lsrk	43	1	n>0 and dst[n-1]==id	false	refused	2	if n>0 and dst[n-1]==id: continue
+shared/nodes.lsrk	43	1	n>0 and dst[n-1]==id	true	refused	1	if n>0 and dst[n-1]==id: continue
+shared/nodes.lsrk	43	1	and	or	refused	2	if n>0 and dst[n-1]==id: continue
+shared/nodes.lsrk	43	2	-	+	refused	1	if n>0 and dst[n-1]==id: continue
+shared/nodes.lsrk	43	3	1	0	refused	1	if n>0 and dst[n-1]==id: continue
+shared/nodes.lsrk	43	3	0	1	refused	2	if n>0 and dst[n-1]==id: continue
+shared/nodes.lsrk	43	3	1	2	refused	2	if n>0 and dst[n-1]==id: continue
+shared/nodes.lsrk	44	1	and	or	refused	2	if n>0 and dst[n-1]>id: return 0xffffffff
+shared/nodes.lsrk	44	1	n>0 and dst[n-1]>id	false	refused	1	if n>0 and dst[n-1]>id: return 0xffffffff
+shared/nodes.lsrk	44	1	>	>=	SURVIVED	1	if n>0 and dst[n-1]>id: return 0xffffffff
+shared/nodes.lsrk	44	1	>	>=	refused	2	if n>0 and dst[n-1]>id: return 0xffffffff
+shared/nodes.lsrk	44	1	n>0 and dst[n-1]>id	true	refused	2	if n>0 and dst[n-1]>id: return 0xffffffff
+shared/nodes.lsrk	44	2	-	+	refused	1	if n>0 and dst[n-1]>id: return 0xffffffff
+shared/nodes.lsrk	44	3	0xffffffff	0x100000000	refused	0	if n>0 and dst[n-1]>id: return 0xffffffff
+shared/nodes.lsrk	44	3	0	1	refused	2	if n>0 and dst[n-1]>id: return 0xffffffff
+shared/nodes.lsrk	44	3	1	2	refused	1	if n>0 and dst[n-1]>id: return 0xffffffff
+shared/nodes.lsrk	44	3	1	0	refused	1	if n>0 and dst[n-1]>id: return 0xffffffff
+shared/nodes.lsrk	44	3	0xffffffff	0xfffffffe	refused	1	if n>0 and dst[n-1]>id: return 0xffffffff
+shared/nodes.lsrk	45	1	n>=dst.len-s.count	true	refused	4	if n>=dst.len-s.count: return 0xffffffff
+shared/nodes.lsrk	45	1	>=	>	refused	1	if n>=dst.len-s.count: return 0xffffffff
+shared/nodes.lsrk	45	1	n>=dst.len-s.count	false	refused	2	if n>=dst.len-s.count: return 0xffffffff
+shared/nodes.lsrk	45	2	-	+	refused	1	if n>=dst.len-s.count: return 0xffffffff
+shared/nodes.lsrk	45	3	0xffffffff	0x100000000	refused	0	if n>=dst.len-s.count: return 0xffffffff
+shared/nodes.lsrk	45	3	0xffffffff	0xfffffffe	refused	1	if n>=dst.len-s.count: return 0xffffffff
+shared/nodes.lsrk	47	3	1	2	refused	1	n+=1
+shared/nodes.lsrk	47	3	1	0	refused	1	n+=1
+shared/nodes.lsrk	48	1	<	<=	refused	0	for j in 0..<s.count: dst[n+j]=bank[j+1]
+shared/nodes.lsrk	48	2	+	-	refused	2	for j in 0..<s.count: dst[n+j]=bank[j+1]
+shared/nodes.lsrk	48	2	+	-	refused	2	for j in 0..<s.count: dst[n+j]=bank[j+1]
+shared/nodes.lsrk	48	3	1	2	refused	2	for j in 0..<s.count: dst[n+j]=bank[j+1]
+shared/nodes.lsrk	48	3	1	0	refused	1	for j in 0..<s.count: dst[n+j]=bank[j+1]
+shared/nodes.lsrk	52	1	!=	==	refused	1	return (bits&1)!=0
+shared/nodes.lsrk	52	2	&	|	refused	1	return (bits&1)!=0
+shared/nodes.lsrk	52	3	0	1	refused	1	return (bits&1)!=0
+shared/nodes.lsrk	52	3	1	0	refused	1	return (bits&1)!=0
+shared/nodes.lsrk	52	3	1	2	refused	1	return (bits&1)!=0
+shared/nodes.lsrk	58	1	!=	==	refused	1	if ids.len!=flags.len: return false
+shared/nodes.lsrk	58	1	ids.len!=flags.len	true	refused	1	if ids.len!=flags.len: return false
+shared/nodes.lsrk	58	1	ids.len!=flags.len	false	refused	2	if ids.len!=flags.len: return false
+shared/nodes.lsrk	58	1	false	true	refused	1	if ids.len!=flags.len: return false
+shared/nodes.lsrk	59	3	0	1	refused	1	var count: u32=0
+shared/nodes.lsrk	60	1	<	<=	refused	0	for i in 0..<ids.len:
+shared/nodes.lsrk	61	1	>	>=	refused	2	if i>0 and ids[i-1]>=ids[i]: return false
+shared/nodes.lsrk	61	1	false	true	refused	3	if i>0 and ids[i-1]>=ids[i]: return false
+shared/nodes.lsrk	61	1	and	or	refused	8	if i>0 and ids[i-1]>=ids[i]: return false
+shared/nodes.lsrk	61	1	i>0 and ids[i-1]>=ids[i]	false	refused	3	if i>0 and ids[i-1]>=ids[i]: return false
+shared/nodes.lsrk	61	1	i>0 and ids[i-1]>=ids[i]	true	refused	4	if i>0 and ids[i-1]>=ids[i]: return false
+shared/nodes.lsrk	61	1	>=	>	refused	1	if i>0 and ids[i-1]>=ids[i]: return false
+shared/nodes.lsrk	61	2	-	+	refused	1	if i>0 and ids[i-1]>=ids[i]: return false
+shared/nodes.lsrk	61	3	0	1	refused	1	if i>0 and ids[i-1]>=ids[i]: return false
+shared/nodes.lsrk	61	3	1	2	refused	1	if i>0 and ids[i-1]>=ids[i]: return false
+shared/nodes.lsrk	61	3	1	0	refused	1	if i>0 and ids[i-1]>=ids[i]: return false
+shared/nodes.lsrk	62	1	accept(flags[i])	false	refused	1	if accept(flags[i]): count+=1
+shared/nodes.lsrk	62	1	accept(flags[i])	true	refused	1	if accept(flags[i]): count+=1
+shared/nodes.lsrk	62	3	1	0	refused	2	if accept(flags[i]): count+=1
+shared/nodes.lsrk	62	3	1	2	refused	1	if accept(flags[i]): count+=1
+shared/nodes.lsrk	63	1	>=	>	refused	2	if count>=bank.len: return false
+shared/nodes.lsrk	63	1	count>=bank.len	false	refused	2	if count>=bank.len: return false
+shared/nodes.lsrk	63	1	count>=bank.len	true	refused	1	if count>=bank.len: return false
+shared/nodes.lsrk	63	1	false	true	refused	2	if count>=bank.len: return false
+shared/nodes.lsrk	64	3	0	1	refused	1	var at: u32=0
+shared/nodes.lsrk	65	1	<	<=	refused	0	for i in 0..<ids.len:
+shared/nodes.lsrk	66	1	accept(flags[i])	true	refused	1	if accept(flags[i]):
+shared/nodes.lsrk	66	1	accept(flags[i])	false	refused	2	if accept(flags[i]):
+shared/nodes.lsrk	67	3	1	2	refused	2	at+=1
+shared/nodes.lsrk	67	3	1	0	refused	2	at+=1
+shared/nodes.lsrk	69	3	0	1	refused	2	bank[0]=count
+shared/nodes.lsrk	71	1	true	false	refused	1	return true
+shared/nodes.lsrk	75	1	<	<=	SURVIVED	1	requires s.count<bank.len

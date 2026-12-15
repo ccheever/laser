@@ -230,3 +230,177 @@ pub fn test_ss_presetguard_2() -> bool:
 	if r==0 or not sw_eq(b: dst.as_slice(),p: as_u32(r),text: b"did you mean 'caption'?"): return false
 	let s=ss_template_error(kind: 2,detail: 3,name: b"captio",screen: b"",hint: b"",edit dst: dst.as_mut_slice())
 	return s!=0 and as_u32(s)==sw_len(s)
+
+pub fn test_ss_workspace_0() -> bool:
+	var d: FixedArray[u64,1825]=fixed_new()
+	var plan: FixedArray[u32,7]=fixed_new()
+	let doc=b"x\r\nabc\nz"
+	if ss_jsonl_storage(s: doc,batch: true,d: d.as_slice(),edit plan: plan.as_mut_slice().take_mut(6)): return false
+	if ss_jsonl_storage(s: doc,batch: true,d: d.as_slice().take(1824),edit plan: plan.as_mut_slice()): return false
+	if not ss_jsonl_storage(s: doc,batch: true,d: d.as_slice(),edit plan: plan.as_mut_slice()): return false
+	if plan[0]!=82728 or plan[1]!=256 or plan[2]!=3 or plan[3]!=88 or plan[4]!=12 or plan[5]!=1048576 or plan[6]!=13: return false
+	d[7]=4294967295-82712
+	d[8]=4294967295-128
+	if not ss_jsonl_storage(s: doc,batch: false,d: d.as_slice(),edit plan: plan.as_mut_slice()): return false
+	if plan[0]!=4294967295 or plan[1]!=4294967295 or plan[2]!=8: return false
+	d[8]+=1
+	if ss_jsonl_storage(s: doc,batch: false,d: d.as_slice(),edit plan: plan.as_mut_slice()): return false
+	d[8]=0
+	d[7]+=1
+	if ss_jsonl_storage(s: doc,batch: false,d: d.as_slice(),edit plan: plan.as_mut_slice()): return false
+	d[7]=4294967296
+	if ss_jsonl_storage(s: doc,batch: false,d: d.as_slice(),edit plan: plan.as_mut_slice()): return false
+	return ss_jsonl_storage(s: b"",batch: true,d: d.as_slice(),edit plan: plan.as_mut_slice()) and plan[6]==5 and plan[2]==0
+
+pub fn test_ss_patchguard_0() -> bool:
+	var d: FixedArray[u64,1825]=fixed_new()
+	var pool: FixedArray[u8,1024]=fixed_new()
+	var a: FixedArray[u64,1024]=fixed_new()
+	var links: FixedArray[u32,128]=fixed_new()
+	var json: FixedArray[u8,1024]=fixed_new()
+	var t: FixedArray[u64,128]=fixed_new()
+	var tmp: FixedArray[u64,1024]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	var spans: FixedArray[u64,3]=fixed_new()
+	if not ss_jsonl_new(edit d: d.as_mut_slice()): return false
+	let r=ss_jsonl_feed_line_checked(line: b"{\"op\":\"patch\",\"cells\":{\"cat\":1}}",edit state: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit sizes: sizes.as_mut_slice())
+	if as_u32(r)!=11 or (r>>32)==0: return false
+	let _=ss_diagnostic(r:,t: t.as_slice(),p: d.as_slice(),a: a.as_slice(),pool: pool.as_slice(),edit dst: dst.as_mut_slice(),edit spans: spans.as_mut_slice())
+	if spans[2]!=63 or sw_len(spans[1])!=3 or not sw_eq(b: pool.as_slice(),p: as_u32(spans[1]),text: b"cat"): return false
+	d[1]=3
+	d[16]=sw_span(p: 3,n: 3)
+	d[18]=sw_span(p: 6,n: 3)
+	d[20]=sw_span(p: 9,n: 3)
+	let n=ss_directory_hint(p: d.as_slice(),op: 1,pool: b"catcazcarCAT",key: sw_span(p: 0,n: 3),edit dst: dst.as_mut_slice())
+	return n==19 and dst.as_slice().eq_at(0,b"did you mean 'car'?")
+
+pub fn test_ss_seedguard_0() -> bool:
+	var named: FixedArray[u64,6]=fixed_new()
+	var keys: FixedArray[u64,4]=fixed_new()
+	var initial: FixedArray[u64,10]=fixed_new()
+	var current: FixedArray[u64,10]=fixed_new()
+	named[0]=sw_span(p: 0,n: 1)
+	named[1]=sw_span(p: 1,n: 1)
+	named[2]=SS_NONE
+	named[4]=sw_span(p: 2,n: 1)
+	named[5]=sw_span(p: 3,n: 1)
+	keys[0]=2
+	keys[1]=named[4]
+	keys[2]=0
+	keys[3]=sw_span(p: 4,n: 1)
+	let s=b"z1a2y"
+	let size=ss_session_seed(id: 555,s:,named: named.as_slice(),catalog: keys.as_slice(),edit initial: initial.as_mut_slice(),edit current: current.as_mut_slice())
+	if size!=10 or initial[0]!=555 or initial[1]!=0: return false
+	if current[2]!=0 or current[3]!=keys[3] or current[4]!=2 or current[5]!=named[1]: return false
+	if current[6]!=2 or current[7]!=keys[1] or current[8]!=2 or current[9]!=named[5]: return false
+	for i in 0..<10:
+		if initial[i]!=current[i]: return false
+	if ss_session_seed(id: 555,s:,named: named.as_slice(),catalog: keys.as_slice(),edit initial: initial.as_mut_slice().take_mut(9),edit current: current.as_mut_slice())!=0: return false
+	if ss_session_seed(id: 555,s:,named: named.as_slice(),catalog: keys.as_slice(),edit initial: initial.as_mut_slice(),edit current: current.as_mut_slice().take_mut(9))!=0: return false
+	if ss_session_seed(id: 555,s:,named: named.as_slice(),catalog: keys.as_slice().take(3),edit initial: initial.as_mut_slice(),edit current: current.as_mut_slice())!=0: return false
+	if ss_session_seed(id: 555,s:,named: named.as_slice().take(5),catalog: keys.as_slice(),edit initial: initial.as_mut_slice(),edit current: current.as_mut_slice())!=0: return false
+	keys[0]=4294967298
+	return ss_session_seed(id: 555,s:,named: named.as_slice(),catalog: keys.as_slice(),edit initial: initial.as_mut_slice(),edit current: current.as_mut_slice())==0
+
+pub fn test_ss_fmtguard_0() -> bool:
+	var d: FixedArray[u64,1825]=fixed_new()
+	var pool: FixedArray[u8,1024]=fixed_new()
+	var a: FixedArray[u64,1024]=fixed_new()
+	var links: FixedArray[u32,128]=fixed_new()
+	var json: FixedArray[u8,1024]=fixed_new()
+	var t: FixedArray[u64,128]=fixed_new()
+	var tmp: FixedArray[u64,1024]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	var spans: FixedArray[u64,3]=fixed_new()
+	if not ss_jsonl_new(edit d: d.as_mut_slice()): return false
+	let r=ss_jsonl_feed_line_checked(line: b"{\"op\":\"node\",\"kind\":\"text\",\"fmt\":\"bad\"}",edit state: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit sizes: sizes.as_mut_slice())
+	if as_u32(r)!=15: return false
+	let _=ss_diagnostic(r:,t: t.as_slice(),p: d.as_slice(),a: a.as_slice(),pool: pool.as_slice(),edit dst: dst.as_mut_slice(),edit spans: spans.as_mut_slice())
+	return sw_len(spans[1])==3 and sw_eq(b: pool.as_slice(),p: as_u32(spans[1]),text: b"bad")
+
+pub fn test_ss_seedguard_1() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	let r=ss_template_error(kind: 6,detail: 0,name: b"x",screen: b"s",hint: b"",edit dst: dst.as_mut_slice())
+	let want=b"unknown slot 'x' on screen 's'"
+	return as_u32(r)==want.len and sw_len(r)==want.len and dst.as_slice().eq_at(0,want)
+
+pub fn test_ss_previewguard_0() -> bool:
+	var d: FixedArray[u64,1825]=fixed_new()
+	var pool: FixedArray[u8,2048]=fixed_new()
+	var a: FixedArray[u64,1024]=fixed_new()
+	var links: FixedArray[u32,128]=fixed_new()
+	var json: FixedArray[u8,1024]=fixed_new()
+	var t: FixedArray[u64,128]=fixed_new()
+	var tmp: FixedArray[u64,1024]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var rows: FixedArray[u64,10]=fixed_new()
+	var data: FixedArray[u8,1024]=fixed_new()
+	var result: FixedArray[u64,32]=fixed_new()
+	var plan: FixedArray[u32,9]=fixed_new()
+	let doc=b"{\"op\":\"patch\",\"cells\":{\"cat\":1}}\r\n\n{\"op\":\"node\",\"kind\":\"text\",\"fmt\":\"bad\"}\n"
+	if ss_preview_storage(doc:,d: d.as_slice(),edit plan: plan.as_mut_slice().take_mut(8)): return false
+	if not ss_preview_storage(doc:,d: d.as_slice(),edit plan: plan.as_mut_slice()) or plan[7]!=15: return false
+	if ss_line_span(s: b"one\r\ntwo",start: 0)!=sw_span(p: 3,n: 5) or ss_line_span(s: b"one",start: 3)!=0: return false
+	let count=ss_preview_scan(doc:,edit d: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit result: result.as_mut_slice())
+	if count!=2 or rows[0]!=1 or rows[1]!=63 or rows[5]!=3 or rows[6]!=15: return false
+	if not data.as_slice().eq_at(as_u32(rows[3]),b"cat") or not data.as_slice().eq_at(as_u32(rows[8]),b"bad"): return false
+	let short=ss_preview_scan(doc:,edit d: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(9),edit data: data.as_mut_slice(),edit result: result.as_mut_slice())
+	if short!=0xffffffff: return false
+	let tiny=ss_preview_scan(doc: b"",edit d: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(4),edit data: data.as_mut_slice(),edit result: result.as_mut_slice())
+	if tiny!=0xffffffff: return false
+	let missing=ss_preview_scan(doc: b"",edit d: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit result: result.as_mut_slice())
+	return missing==1 and rows[1]==42 and data.as_slice().eq_at(as_u32(rows[2]),b"done")
+
+pub fn test_ss_styleguard_0() -> bool:
+	var d: FixedArray[u64,1825]=fixed_new()
+	var pool: FixedArray[u8,1024]=fixed_new()
+	var a: FixedArray[u64,1024]=fixed_new()
+	var links: FixedArray[u32,128]=fixed_new()
+	var json: FixedArray[u8,1024]=fixed_new()
+	var t: FixedArray[u64,128]=fixed_new()
+	var tmp: FixedArray[u64,1024]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	var spans: FixedArray[u64,3]=fixed_new()
+	if not ss_jsonl_new(edit d: d.as_mut_slice()): return false
+	let r=ss_jsonl_feed_line_checked(line: b"{\"op\":\"node\",\"kind\":\"text\",\"style\":{\"tone\":\"bad\"}}",edit state: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit sizes: sizes.as_mut_slice())
+	if as_u32(r)!=14: return false
+	let _=ss_diagnostic(r:,t: t.as_slice(),p: d.as_slice(),a: a.as_slice(),pool: pool.as_slice(),edit dst: dst.as_mut_slice(),edit spans: spans.as_mut_slice())
+	return spans[2]==73 and sw_len(spans[1])==3 and sw_eq(b: pool.as_slice(),p: as_u32(spans[1]),text: b"bad")
+
+pub fn test_ss_styleguard_1() -> bool:
+	var d: FixedArray[u64,1825]=fixed_new()
+	var pool: FixedArray[u8,1024]=fixed_new()
+	var a: FixedArray[u64,1024]=fixed_new()
+	var links: FixedArray[u32,128]=fixed_new()
+	var json: FixedArray[u8,1024]=fixed_new()
+	var t: FixedArray[u64,128]=fixed_new()
+	var tmp: FixedArray[u64,1024]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	var spans: FixedArray[u64,3]=fixed_new()
+	if not ss_jsonl_new(edit d: d.as_mut_slice()): return false
+	let r=ss_jsonl_feed_line_checked(line: b"{\"op\":\"node\",\"kind\":\"text\",\"style\":{\"align\":\"strt\"}}",edit state: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit sizes: sizes.as_mut_slice())
+	if as_u32(r)!=14: return false
+	let n=ss_diagnostic(r:,t: t.as_slice(),p: d.as_slice(),a: a.as_slice(),pool: pool.as_slice(),edit dst: dst.as_mut_slice(),edit spans: spans.as_mut_slice())
+	return spans[2]==77 and n==21 and dst.as_slice().eq_at(0,b"did you mean 'start'?")
+
+pub fn test_ss_exprguard_0() -> bool:
+	var d: FixedArray[u64,1825]=fixed_new()
+	var pool: FixedArray[u8,1024]=fixed_new()
+	var a: FixedArray[u64,1024]=fixed_new()
+	var links: FixedArray[u32,128]=fixed_new()
+	var json: FixedArray[u8,1024]=fixed_new()
+	var t: FixedArray[u64,128]=fixed_new()
+	var tmp: FixedArray[u64,1024]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	var spans: FixedArray[u64,3]=fixed_new()
+	if not ss_jsonl_new(edit d: d.as_mut_slice()): return false
+	let r=ss_jsonl_feed_line_checked(line: b"{\"op\":\"series\",\"id\":\"s\",\"from\":\"bad\",\"to\":5,\"x\":1,\"y\":1}",edit state: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit sizes: sizes.as_mut_slice())
+	if as_u32(r)!=11: return false
+	let n=ss_diagnostic(r:,t: t.as_slice(),p: d.as_slice(),a: a.as_slice(),pool: pool.as_slice(),edit dst: dst.as_mut_slice(),edit spans: spans.as_mut_slice())
+	if spans[2]!=80 or sw_len(spans[1])!=4 or not sw_eq(b: pool.as_slice(),p: as_u32(spans[1]),text: b"from"): return false
+	return n==dst.as_slice().read_u32_le(0) and dst.as_slice().eq_at(4,b"ParseError(\"unknown identifier `bad`\")")

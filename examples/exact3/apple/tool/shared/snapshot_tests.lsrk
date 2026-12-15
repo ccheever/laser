@@ -1,0 +1,42 @@
+from "types.lsrk" import AtSnapshot
+from "snapshot_rows.lsrk" import AtWatchedInput, at_snapshot_new, at_snapshot_listing, at_snapshot_find, at_snapshot_watch, at_snapshot_present, at_snapshot_first_change
+
+@export_abi
+pub fn test_at_snapshot_ids() -> bool:
+	var snap=at_snapshot_new(files: 0, library_directories: 11, manifests: 14)
+	if snap.listing!=4294967295: return false
+	at_snapshot_listing(edit snapshot: snap, listing: 4294967294)
+	return snap.files==0 and snap.library_directories==11 and snap.listing==4294967294 and snap.manifests==14
+
+@export_abi
+pub fn test_at_snapshot_absence() -> bool:
+	facets fuel
+	var files: Arena[AtWatchedInput]=arena_new(0)
+	var small: Arena[AtWatchedInput]=arena_new(1)
+	if at_snapshot_watch(edit files: small, path: 3, state: 0): return false
+	if at_snapshot_find(files:, path: 0)!=4294967295: return false
+	if not at_snapshot_watch(edit files:, path: 0, state: 4294967295): return false
+	if not at_snapshot_watch(edit files:, path: 4294967294, state: 4294967294): return false
+	if not at_snapshot_watch(edit files:, path: 0, state: 17): return false
+	if not at_snapshot_watch(edit files:, path: 73, state: 0): return false
+	if not at_snapshot_watch(edit files:, path: 73, state: 4294967295): return false
+	if files.len!=3 or files.at(2).state!=0 or files.at(0).state!=4294967295: return false
+	if at_snapshot_present(files:, slot: 0) or not at_snapshot_present(files:, slot: 1): return false
+	if not at_snapshot_present(files:, slot: 2): return false
+	if at_snapshot_find(files:, path: 4294967294)!=1 or at_snapshot_find(files:, path: 73)!=2: return false
+	if at_snapshot_find(files:, path: 0)!=0 or at_snapshot_find(files:, path: 5)!=4294967295: return false
+	var order: FixedArray[u32, 3]=fixed_new()
+	var after: FixedArray[u32, 3]=fixed_new()
+	order[0]=2
+	order[1]=0
+	order[2]=1
+	after[1]=4294967295
+	after[2]=4294967294
+	if at_snapshot_first_change(files:, order: order.as_slice(), after: after.as_slice())!=4294967295: return false
+	after[2]=4294967295
+	if at_snapshot_first_change(files:, order: order.as_slice(), after: after.as_slice())!=4294967294: return false
+	after[1]=17
+	if at_snapshot_first_change(files:, order: order.as_slice(), after: after.as_slice())!=0: return false
+	after[0]=42
+	if at_snapshot_first_change(files:, order: order.as_slice(), after: after.as_slice())!=73: return false
+	return at_snapshot_first_change(files:, order: order.as_slice().take(0), after: after.as_slice().take(0))==4294967295

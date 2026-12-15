@@ -1665,3 +1665,395 @@ from the failing invocation. Qualifying only the line 87 type
 as crate::PointerPhase made the default and exact_game_two_contacts
 configurations compile. Please land the fix at the overlay source
 and rerun the adapter suites. This probe checked compilation only.
+
+## 21:38 UTC · shared immutable look payloads
+
+The first provider in [SEAMS.tsv](SEAMS.tsv) covers 14 waiting paths
+and 7,606 lines, counted once each. Import GcLookPool, GcLookBuffer
+and the gc_buffer functions from [shared/look_buffer.lsrk](shared/look_buffer.lsrk).
+Copy the file beside the calling module. [EXPORTS.md](EXPORTS.md)
+specifies the exact claim and failure protocol. This specialization
+owns fixed, immutable scalar payloads with bit equality. Keep open
+game operations and fallible values partial.
+
+### Frames
+
+For `src/present.rs` and `src/present/publish.rs`, replace Box<Buffer<L>>
+for lossless one-word looks with one K arena and gc_buffer_new per
+retained store. At stage_at, call gc_buffer_stage with the retained
+row's token, look ID and bits. A matching token borrows the old claim.
+Use the result in word 2 of each gc_frames_refresh hint. On failure
+release only newly allocated tokens. On success release gc_looks_retire
+results through gc_buffer_release. This pool is separate from the
+three-word gc_frames_intern pool. Never release one through the other.
+
+The first row to finish is `tests/present_cost.rs`. Replace the fabricated
+8 and 9 tokens in the entity route of oracle/warm.rs with a K Field
+that spawns Value(0), increments every Value and stages Seen for each
+physical slot. Use 1,000 and 64,000 rows, eight warm steps and the
+ninth measured presentation. Capture actual allocations and lookup
+steps around that presentation. Keep the unmodified Rust debug oracle
+and require changed and lookups equal to n with zero allocations.
+Run SecondLookup, FreshRun and SearchRetainedSlot through their real
+extra lookup, allocation and search paths and require the original
+refusals. Keep the release case of 120 presentations, discarding the
+first 20 timings, and check added plus changed each time. Refuse a
+skipped gc_buffer_stage and a substituted old token. Record ordinary
+and seeded answers on both targets before updating that row.
+
+For `src/tests/instance_edits.rs`, `src/tests/scope_turns.rs` and
+`tests/present_fixes.rs` pass the matching owner and birth before
+reusing a claim. For `src/tests/present_machine.rs` and
+`src/tests/present_prepare.rs` use this for the scalar controls only.
+The Compared, Allocated, Brittle and Fragile operations still need
+their own comparison, clone and cleanup implementations.
+
+### Looks
+
+For `src/looks.rs`, replace the scalar Buffer and Erased backing of
+current and previous values with gc_buffer_put, gc_buffer_find and
+gc_buffer_release. For `src/publish.rs`, borrow the checked value
+through gc_buffer_find while producing a projection. Hold a claim
+through projection and log retirement. Tokens from separate allocations
+do not establish inequality. Use gc_buffer_stage on the same row.
+
+### Views
+
+For `src/view.rs` keep an arena per overlay and stage a scalar replacement
+against its old token. For `src/sim/presentation.rs` use gc_buffer_retain
+on each shared proof value and gc_buffer_release on proof retirement.
+Preserve the completed shot if comparison fails. Keep custom Eq separate.
+
+### History
+
+For the presentation and view retries in `tests/poison.rs`, retain
+the prior claims until commit and drop abandoned scalar claims with
+gc_buffer_release. Keep the original panic and destructor checks.
+
+### World
+
+`tests/dense/twins.rs` uses gc_buffer_stage for Shown. Release a removed
+row before reuse, and give a replacement entity a zero current token.
+The same-generation previous value comes from gc_buffer_find. The
+ordinary and dense drivers compare both values with Sim.looks() and
+reject omission, substitution and missed release.
+
+## Queued game arguments · 335a4d45
+
+For a closed game with a one-word argument and a pause flag import
+GcQueuedArgs, GcArgumentState, GcArgumentPreview and the gc_args functions
+from [shared/arguments.lsrk](shared/arguments.lsrk). [EXPORTS.md](EXPORTS.md)
+defines the calls. Eight paths (5,830 lines) wait on this provider.
+The game decoder still owns the canonical value. Declared pause extraction
+happens just once at enqueue. Do not retain Rust references as payloads.
+
+### History
+
+For `src/sim.rs` replace the scalar game's current, setup and queued
+Rc values with one gc_args_new root. Pair gc_args_insert's rank with
+the argument rank in the pending input transaction. gc_args_preview
+replaces refresh_pause for this specialization. Use gc_args_admit
+once per unpaused tick with the count from Input. Reject a mismatch
+before publishing either side. For `src/checkpoints.rs`, gc_args_copy
+into separate candidate storage before changing any live root. Preserve
+two history pins if setup and current alias. For `tests/edges.rs`
+compare a change before and after reload, reject a malformed candidate
+before insertion and run duplicate ticks. `tests/poison.rs` still needs
+the Rust game's throwing destructor specialized in K.
+
+### Queue and Events
+
+In the closed route through `src/sim/inputs.rs` and `src/input.rs`,
+stage the input and decoded argument prefixes separately. Compare the
+rank with gc_queue_position's upper word. Roll back the candidate on
+any mismatch. Continue passing only the live prefix to the input driver.
+
+### Content
+
+Use state.setup in `src/content.rs` for the argument that sealed the
+resources. A later gc_args_admit updates only state.current. For
+`tests/content.rs`, feed Args.bytes to NoContentSetup and the computed
+Blob cases. Keep the one setup call across open and compare with
+History's three existing open and load fixtures.
+
+### Saves
+
+For `src/save.rs`, encode current and setup separately when called for.
+Walk exactly state.count entries through gc_args_at. Decode the input
+prefix before gc_args_insert and install a detached candidate only
+after the complete load succeeds.
+
+### Archives
+
+For `src/save/autosave.rs`, copy the argument root using gc_args_copy
+before the writer takes its capture. Read canonical values through
+gc_args_at. Keep the published prefix stable until capture retirement.
+
+## Shared equality for closed looks
+
+Eight rows and 5,742 lines use the comparison seam. Import GcLookBuffer
+from [shared/look_buffer.lsrk](shared/look_buffer.lsrk) and GcLookRule,
+gc_look_rule and gc_look_same from [shared/equality.lsrk](shared/equality.lsrk).
+See [EXPORTS.md](EXPORTS.md) for all six tags and their value layouts.
+The check runs the original Compared, Allocated, Fragile and Touchy
+methods and compares their answers and retry behavior with K.
+
+### Looks
+
+For `src/looks.rs`, replace row.value.same(value) in judge and the
+equivalent retained-slot comparison with gc_look_same. Look up both
+live rows first. Pass the old value on the left. Cache only the
+judgment of the same slot and birth. A failure invalidates the plan.
+
+### Frames
+
+For `src/present.rs` and `src/present/publish.rs`, use the result in
+Resolved.same. On code 2 abort before committing and preserve the
+comparison failure. For `src/tests/instance_edits.rs`, count a single
+judgment per matching birth. In `src/tests/present_machine.rs` use
+tag 2 for Compared and tag 3 for Allocated. In
+`src/tests/present_prepare.rs`, tag 4 ignores the Fragile copy number.
+Run every original fault seed. Allocation, clone and cleanup are
+separate operations.
+
+### Views
+
+For `src/view.rs`, call gc_look_same before replacing a live overlay
+token. On a Touchy failure keep the completed camera, invalidate
+interrupted overlay work and carry the updated latch into the retry.
+
+### History
+
+For `tests/poison.rs` use tag 5 in the interrupted view comparison.
+On code 2 the armed flag has already been consumed. Preserve the
+unpoisoned simulation and check the successful retry.
+
+## Shared clone, empty and cleanup operations
+
+The eight waiting paths hold 5,709 lines. Import GcLookBox, GcLookLife
+and the gc_box functions from [shared/boxes.lsrk](shared/boxes.lsrk)
+alongside [shared/look_buffer.lsrk](shared/look_buffer.lsrk).
+The lifetime and comparison tags are independent. See
+[EXPORTS.md](EXPORTS.md) for all return codes and failure rules.
+
+### Looks
+
+For `src/looks.rs`, replace the closed Buffer implementations of empty,
+boxed and clear with gc_box_empty, gc_box_clone and gc_box_clear. Store
+one claim per nonempty box. Swapping the live and spare boxes transfers
+those claims. Never run a destructor just to swap ownership.
+
+### Frames
+
+For `src/present.rs` and `src/present/publish.rs`, reserve empty spares
+and call gc_box_fill before staging. Keep preparation detached. On a
+clone failure abort without moving the published claim. For
+`src/tests/present_prepare.rs`, choose lifetime tag 1 for Brittle and
+2 for Fragile. Keep the countdown on the shared control. For
+`src/tests/present_machine.rs`, use tag 3 for Allocated and keep the
+drop trace through retry. Clear status 2 means the serial is already
+recorded. Retrying that empty box must append nothing.
+
+### Views
+
+For `src/sim/presentation.rs`, clone the proof boxes via gc_box_clone
+and unwind acquisitions in reverse order. For `src/view.rs`, preserve
+the camera and retire abandoned overlay boxes using gc_box_clear.
+Keep the comparator latch independent of the cleanup latch.
+
+### History
+
+For `tests/poison.rs`, use gc_box_clear on interrupted presentation
+values and preserve the original error channel. Component destructors
+and interrupted queue retirement still need their own providers.
+
+## Resource values behind Slot and AnyResource
+
+Eight paths depend on this across 5,671 lines. Import the GcPayload,
+GcPayloadCell and GcPayloadPool records and gc_payload functions from
+[shared/payload.lsrk](shared/payload.lsrk). Use one pool per sharing
+domain. This version handles resources represented by owned bytes
+with ordinary copying. Custom clone, hash and destructor behavior
+still need the game's concrete operations. See [EXPORTS.md](EXPORTS.md).
+
+### World
+
+For `src/resources.rs` and `src/world.rs`, pair the slot metadata with
+a typed root. At installation use gc_payload_put on a detached empty
+root, swap into the slot, invalidate marks and hashes, then release
+the old root. Bind a guard to the root identity. Read through
+gc_payload_read without marking. On mutable dereference mark first
+and use gc_payload_write. Only first write to a shared value copies.
+Keep the existing read-only, content and loan refusal channels.
+
+### History
+
+For `src/checkpoints.rs`, capture and open via gc_payload_share for
+each slot. For restore use gc_payload_restore. Result 1 leaves the
+mark intact. On 2 set the revision, restore sealed content digests
+and collect the displaced roots. Call gc_payload_release only after
+the full restore. For `tests/edges.rs`, check the open branch against
+the capture after writing the original and again after repeated
+restore. Use the crossing histories in shared/payload_test.lsrk.
+
+### Schema
+
+For `src/registry.rs`, give each concrete byte-backed resource a
+stable kind at registration. Use gc_payload_empty for an uninitialized
+slot. gc_payload_find validates the kind before the typed reader runs.
+
+### Content
+
+For `src/content.rs`, initialize a detached Blob through gc_payload_put.
+Seal its digest separately. Share the root with captures and never
+expose the mutable operation through a sealed content guard.
+
+### Saves
+
+For `src/save.rs`, gc_payload_find distinguishes absence from a live
+zero-length value. Pass gc_payload_read bytes to the concrete K Data
+encoder. Stage the decoded value via gc_payload_put before adoption.
+Keep the wire presence marker and content exclusion rules.
+
+### Archives
+
+For `src/save/autosave.rs`, acquire the frozen claim with gc_payload_share.
+Read it using gc_payload_read while the live world continues to write.
+Release the claim at completion or cancellation.
+
+## Combined run on fcaa8b4eec with compiler 335a4d45
+
+Delivery and Schema passed. The working directory was core.ShpDkyc0.
+
+### Pages
+
+The release Core run failed again in cow_paging_020.rs at 101:5,
+with 0 on the left and 16 on the right. The test passed in debug.
+The failing binary reported 324 passed, one failed and 14 ignored.
+Keep the stock release failure visible separately from K comparisons.
+
+### Events
+
+The same default release overlay failed at input/contacts.rs:87:27
+with E0425 for PointerPhase. See the qualified-name patch above.
+The automatic sweep also reported a survivor in projections.lsrk:80
+when the nodes.len<8 condition became false. Exercise the short
+workspace path or record why the caller cannot reach it.
+
+## 22:18 UTC merge of 549c1a092f
+
+The lead ledger now has 26 complete paths holding 5,345 lines and
+49 partial paths holding 23,888 lines. Group receipts are at four
+pins. A matching combined receipt remains outstanding. The queue
+and resource providers each have seven waiting paths after removing
+autosave.rs. These counts do not award a provider credit for a
+group's independent work.
+
+### Archives
+
+Accepted the two completed paths for autosave.rs and its format,
+1,361 lines by the common inventory. Removed the durable request,
+ColumnIndex, RootImage and ResourceUpdate dependencies. The requested
+Data refresh needs the current GDSip declaration plus base_validate,
+base_find and base_digits. Several independent group tests still
+consume the old text and digest files directly. The joined prelude
+can select the new files separately while those tests migrate.
+
+### Reads
+
+The wide slot repair restores read.rs, 426 lines. Use op 17 for
+native recorder slots, preserving all 64 bits. Use gc_read_words
+and gc_read_window for a bounded spill loan. End the conversion
+at the checked local word. Retired WorldInstance from the open list.
+
+### Tree
+
+Added hier.rs, 820 lines, back to the outstanding Store columns,
+Data graph and codec and derive requests. The presence bit for
+optional handles remains separate from the packed value.
+
+### Saves
+
+Recorded a segmented section cursor for save.rs, 957 lines. Keep
+the absolute offset in u64, lend one bounded section at a time,
+and validate the offset before every conversion. The joined graph
+still uses the existing History wire implementation and Tree sort.
+
+### Schema
+
+Kept both dense files. The older name collision is resolved.
+No shared layout change is needed for the ID selector.
+
+### Motion
+
+The eight-byte word loans keep their existing limits. Preserve
+4,294,967,280 as the largest aligned extent. Stage and seal must
+return their documented failure results before publishing any
+change that would exceed the limit.
+
+### Events
+
+This merge includes the qualified crate::PointerPhase in the
+adapter. Earlier failing combined runs use the old snapshot.
+
+## K declarations and resolved slots
+
+Eight waiting paths hold 4,841 lines. Import GcLookSlot, GcResolved,
+GcDeclaration and the gc_decl operations from
+[shared/declaration.lsrk](shared/declaration.lsrk). Also import
+GcLookBuffer, GcLookPool, GcLookBox, GcLookLife and GcLookRule from
+their respective sibling files. See [EXPORTS.md](EXPORTS.md).
+
+### Looks
+
+For `src/looks.rs`, replace the closed Declaration tuple and Resolved
+with one GcDeclaration row. gc_decl_find validates the retained birth.
+gc_decl_prepare acquires the insertion copy before commit. For a changed
+row gc_decl_publish moves old current into before and sends displaced
+before to the declaration. Retire only after the whole publication.
+A live before token with an older change serial stays hidden.
+
+### Frames
+
+For `src/present.rs`, keep the declaration arena across presentations
+and overwrite the edited row before advancing used. For
+`src/present/publish.rs`, run gc_decl_prepare across unique keys,
+then gc_decl_publish across all prepared rows, then gc_decl_clear.
+Keep duplicate declarations within one run coalesced by the existing
+index. A competing scope receives status 3 at reservation. On failure,
+cancel every prepared key and the partially populated candidate.
+Resume gc_decl_clear after a destructor failure without redoing publish.
+
+For `src/tests/instance_edits.rs`, use the interned owner for each
+instance and test the same birth after a key reorder. For
+`src/tests/scope_turns.rs`, put two declarations on one key in separate
+scopes and verify the second cannot claim a busy row. For
+`tests/present_fixes.rs`, reuse the physical slot and force an old
+birth before staging. For `tests/present_cost.rs`, gc_decl_trace in
+shared/declaration_test.lsrk now drives the Field value sequence and
+checks the four observations per presentation. Keep the large warm
+cases and cost controls described earlier. Only the retained path
+should run on the timed steps. The linear search on a fresh table
+is unsuitable for the 64,000-row initial fill. Use the existing
+ordered insertion index for that fill.
+Record gc_decl_probe reads while validating the retained path. A
+matching physical hint costs one read. A rejected hint incurs its
+read as well as the fallback scan.
+
+### Views
+
+For `src/view.rs`, keep overlay slots in a table with its own owner
+namespace. Prepare against the retained birth, commit once per serial
+and keep the pending cleanup list if clearing aborts. Share immutable
+values with a proof only through a new claim.
+
+### Archives and consumers of base/join
+
+The production join now uses current Game Data text and digest and
+the provider's GDSip declaration. The four supporting Base functions
+match snapshot 007. Source verification runs before building. Keep
+using base/join once. For a standalone direct import of the older pair,
+select the four current files from base/join together, in manifest
+order. A direct inclusion of current/text.lsrk alone misses the three
+text primitives and base_digits. The old paths remain available to
+independent group checks until those checks migrate.

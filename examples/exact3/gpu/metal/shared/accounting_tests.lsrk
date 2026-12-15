@@ -1,0 +1,44 @@
+from "gm_accounting.lsrk" import GmMemoryWalk, gm_account_open, gm_account_reply
+
+fn gm_account_trace(data: Slice[u8]) -> bool:
+	facets fuel
+	var marks: FixedArray[u32,80]=fixed_new()
+	var totals: FixedArray[u64,8]=fixed_new()
+	let live=data.read_u32_le(64)
+	for i in 0..<live:
+		marks[i*2]=1
+		marks[i*2+1]=2
+	var walk=GmMemoryWalk(source: 99,slot: 99,flight: 99,item: 99)
+	var request=gm_account_open(edit walk:,marks: marks.as_slice())
+	if walk.flight!=0 or walk.item!=0: return false
+	var pos: u32=68
+	while pos<data.len:
+		let code=data.read_u32_le(pos)
+		let source=code&255
+		let kind=(code>>8)&255
+		let present=(code>>16)!=0
+		let bytes=data.read_u64_le(pos+4)
+		let number=data.read_u32_le(pos+12)
+		let inner=data.read_u32_le(pos+16)
+		if request!=source or walk.source!=source: return false
+		if source==1 and walk.slot!=number: return false
+		if (source==4 or source>=13) and walk.flight!=as_u64(number): return false
+		if (source==3 or source==5 or source>=10) and walk.item!=as_u64(inner): return false
+		request=gm_account_reply(edit walk:,edit totals: totals.as_mut_slice(),marks: marks.as_slice(),present:,kind:,bytes:)
+		pos+=20
+	for i in 0..<8:
+		if totals[i]!=data.read_u64_le(i*8): return false
+	return request==8
+
+pub fn test_shared_slots() -> bool:
+	facets fuel
+	var marks: FixedArray[u32,2]=fixed_new()
+	var totals: FixedArray[u64,8]=fixed_new()
+	var walk=GmMemoryWalk(source: 0,slot: 0,flight: 0,item: 0)
+	marks[0]=2
+	marks[1]=2
+	if gm_account_open(edit walk:,marks: marks.as_slice())!=1 or walk.slot!=0: return false
+	if gm_account_reply(edit walk:,edit totals: totals.as_mut_slice(),marks: marks.as_slice(),present: true,kind: 1,bytes: 23)!=1 or walk.slot!=1: return false
+	if gm_account_reply(edit walk:,edit totals: totals.as_mut_slice(),marks: marks.as_slice(),present: false,kind: 0,bytes: 0)!=0 or walk.slot!=1: return false
+	walk.source=16
+	return gm_account_reply(edit walk:,edit totals: totals.as_mut_slice(),marks: marks.as_slice(),present: true,kind: 0,bytes: 17)==9 and totals[1]==23 and totals[4]==0

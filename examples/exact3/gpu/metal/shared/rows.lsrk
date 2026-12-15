@@ -1,0 +1,230 @@
+// Complementary Metal-owned records. An index is into a typed K arena
+// belonging to this invocation. A native token addresses a retain loan.
+// A device or manifest reference is an index into the owner's loan.
+// Optional row references use zero for None and slot+1 for Some.
+
+// Per submission owners and subresource metadata.
+pub record GmTransferBatch:
+	chunks: u32
+	cursor: u64
+	borrowed: u32
+	scratch: u32
+	indirect_cursor: u64
+	reads: u32
+	present_snapshots: u32
+	skipped: u32
+	acquired: u32
+	ticket: u32
+	snapshots: u32
+	timestamps: u32
+
+pub record GmSnapshotRead:
+	buffer: u64
+	width: u32
+	height: u32
+	pitch: u64
+	sink: u32
+
+pub record GmBeltBucket:
+	free: u32
+	quota: u64
+
+pub record GmUploadChunk:
+	buffer: u64
+	requested: u64
+
+pub record GmPendingRead:
+	kind: u32
+	readback: u32
+	format: u32
+
+pub record GmBlit:
+	encoding: u32
+
+pub record GmTextureCopy:
+	buffer: u64
+	offset: u64
+	pitch: u64
+	texture: u64
+	rect: u32
+	layer: u32
+	level: u32
+
+// A callback can cross a thread with these tokens, never an arena loan.
+pub record GmPacingShared:
+	slot: u32
+	lock: u64
+	arrival: u64
+	link_thread: u64
+
+pub record GmPacingSlot:
+	pending: u32
+	awaiting_resize: u32
+	idle: u32
+	paused: u32
+	delivered: u64
+	fault: u32
+	last_update_ns: u64
+	last_resumed_ns: u64
+	frame_thread: u64
+	begun: u64
+	generation: u64
+	stopping: u32
+	detached: u32
+	orphan: u64
+
+pub record GmPaced:
+	kind: u32
+	pacer: u32
+	reason: u32
+
+pub record GmExecutorSlot:
+	pending: u32
+	lock: u64
+
+pub record GmPacedSource:
+	shared: u32
+	control: u32
+	executor_pending: u32
+
+pub record GmLinkControl:
+	run_loop: u64
+	jobs: u32
+	lock: u64
+
+pub record GmLinkJob:
+	kind: u32
+	value_bits: u32
+	present: u32
+	reply: u64
+
+pub record GmLinkConfig:
+	rate_bits: u32
+	has_rate: u32
+	latency_bits: u32
+	has_latency: u32
+	ca_link: u32
+	paused: u32
+
+pub record GmLinkThread:
+	control: u32
+	thread: u64
+	weak_link: u64
+
+pub record GmPresentationLog:
+	lock: u64
+	entries: u32
+	head: u32
+	count: u32
+
+pub record GmDetachedLayer:
+	serial: u64
+	layer: u32
+
+pub record GmWindowSize:
+	completion: u64
+	state: u32
+	error: u32
+
+pub record GmDeviceThread:
+	host: u32
+	thread: u64
+
+// Descriptor rows borrow indices from the owning device or manifest.
+pub record GmStaged:
+	objects: u32
+	archive: u32
+
+pub record GmClamp:
+	pipeline: u64
+	free: u32
+
+pub record GmGroupEntries:
+	start: u32
+	count: u32
+
+pub record GmPrepared:
+	seal: u32
+	key: u32
+	descriptor: u64
+	depth: u64
+	desc: u32
+	stages: u32
+	minimums: u32
+
+pub record GmPipelineWork:
+	command_index: u32
+	id: u32
+	prepared: u32
+	error: u32
+
+pub record GmComputeState:
+	state: u64
+	slots: u32
+	work_x: u32
+	work_y: u32
+	work_z: u32
+	minimums: u32
+
+pub record GmPassContext:
+	no_depth: u64
+	sample: u32
+	indirect: u32
+
+pub record GmCheckedFrame:
+	changes: u32
+	minimums: u32
+	compute_minimums: u32
+	scan: u32
+
+pub record GmChecks:
+	frame: u32
+	existing: u32
+	variants: u32
+	limits: u32
+	modules: u32
+	minimums: u32
+	compute_minimums: u32
+	pipeline: u32
+	last_group: u32
+	draw_checked: u32
+	draw_bounds: u32
+	compute_pipeline: u32
+	compute_group: u32
+	compute_checked: u32
+	extent: u32
+	vertices: u32
+	indexed: u32
+
+// Preserve the full native widths of archive identities and options.
+pub record GmArchiveOrigin:
+	path: u32
+	device: u64
+	inode: u64
+
+pub record GmPipelineKey:
+	vertex: u32
+	fragment: u32
+	samples: u64
+	depth: u64
+	has_depth: u32
+	targets: u32
+
+pub record GmTargetKey:
+	format: u64
+	mask: u32
+	blend: u32
+	src_rgb: u64
+	dst_rgb: u64
+	op_rgb: u64
+	src_alpha: u64
+	dst_alpha: u64
+	op_alpha: u64
+
+pub record GmArchiveState:
+	kind: u32
+	collection: u32
+	native: u64
+	backing: u32
+	origin: u32
+	saved: u32

@@ -1,3 +1,14 @@
+from "xtc_deadline.lsrk" import XtcDeadline, xtc_deadline_new, xtc_deadline_remaining
+
+// The host converts both Instants relative to the same monotonic epoch.
+// A cutoff before that epoch cannot be reached by a later sample.
+@export_abi
+pub fn xtc_transport_remaining(seconds: u64, fraction: u32, before: bool, now: u64, sub: u32, edit left: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if fraction>=1000000000 or sub>=1000000000 or left.len!=2: return false
+	let end=xtc_deadline_new(seconds:,nanos: fraction,before:)
+	return xtc_deadline_remaining(end:,now:,sub:,edit left:)
+
 // Mode 0 runs a local worker, 1 and 2 fetch a required or optional
 // remote object, 3 samples the deadline once. Clock results are relative
 // to the same absolute Instant, including the post-delivery check.

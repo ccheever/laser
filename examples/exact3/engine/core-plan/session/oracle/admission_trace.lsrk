@@ -1,0 +1,29 @@
+// The first five words are opaque to the bridge. The last counts
+// IntoPlan conversions, as the Rust fixture does at the trait boundary.
+fn cp_admission_trace(key: Slice[u8], args: Slice[u64], edit state: Slice[u32], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let linked=msg[5]!=0
+	if linked: state[5]=0
+	if state[5]==0:
+		var step=cp_session_boot_enter(linked:, now: msg[3], column: msg[4]!=0, links: 2, edit row: state.take_mut(5))
+		if step==6 or step==7:
+			var reason: FixedArray[u8,64]=fixed_new()
+			let size=cp_session_boot_error(code: step-5, edit dst: reason.as_mut_slice())
+			if size!=key.len or not reason.as_slice().eq_at(0,key): return 8
+			msg[0]=as_u64(state[5])
+			return 1
+		if step!=1: return 8
+		state[5]+=1
+		if cp_session_admit(op: 1, handle: 1, edit row: state.take_mut(5))!=2: return 8
+		if cp_session_admit(op: 2, handle: 3, edit row: state.take_mut(5))!=3: return 8
+		if cp_session_admit(op: 3, handle: 3, edit row: state.take_mut(5))!=4: return 8
+		for i in 1..<4:
+			if cp_session_admitted(row: state.take(5), member: i)!=i: return 8
+	let result=cp_session_boot(row: state.take(5), entry: as_u32(msg[0]), offered: as_u32(msg[1]), width: cp_test_unit(bits: as_u32(msg[2])))
+	msg[0]=result&0xffffffff
+	msg[1]=result>>32
+	if (result&2)!=0:
+		if args.len!=1: return 8
+		msg[1]=args[0]
+	msg[2]=as_u64(state[5])
+	return 0

@@ -1,7 +1,7 @@
 # exact-store-web in Laser K
 
 This experimental port targets Exact3 fa6a2bcc. The [plan](PLAN.md) assigns
-ownership, release and publication. [Coverage](coverage.csv) records actual
+ownership, release and publication. Each group's `coverage.csv` (A to K, see [GROUPS.tsv](GROUPS.tsv)) records actual
 implementation and evidence, using the brief's line counts (including the
 trailing empty line). A name in this **interface design** is a target until
 its file has evidence. Rust still owns the file host, live run registry, parts of reads and
@@ -794,3 +794,22 @@ binaries, against the adapter. That run found a defect in the point
 probe adapter: the delete probe's hit (request 6) fell through to
 `unreachable!()`. Four file host tests failed on it. The earlier
 web and web-host runs passed because they never reach that path.
+
+## Groups
+
+[GROUPS.tsv](GROUPS.tsv) lists the eleven groups of the plan with
+their Rust files and needs. Every group is marked `lead`, because no
+group lane was staffed and the lead ported each group. Each Rust file
+has one row, in its own group's `coverage.csv`. The root check reads
+the union of those tables.
+
+`X/check.sh` checks group X and writes `X/evidence.json`. It selects
+the vector suites whose cases reach a K function defined in `X/`. It
+runs them on the three builds and on Wasm, and it runs every seeded
+mutation whose target text lies in `X/`. Lean verifies only the joined
+crate, so a group records the join's Lean counts. The adapter is
+crate-wide, so a group's rung-3 results come from the root
+evidence.json. The group check refuses to run unless that evidence
+names the same compiler and the same joined K source. `./check.sh`
+runs the root check and then every group. `./check.sh groups [X ...]`
+reruns only the group checks.

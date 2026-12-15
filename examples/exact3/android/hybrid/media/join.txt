@@ -1,3 +1,5 @@
+../vendor/base/order.lsrk
+../shared/nodes_api.lsrk
 vendor/base/libm/cube.lsrk
 vendor/base/libm/fused.lsrk
 vendor/base/libm/integral.lsrk

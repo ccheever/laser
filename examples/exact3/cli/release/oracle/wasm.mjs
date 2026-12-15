@@ -140,4 +140,77 @@ for(const [label,info,raw,l,r,a,b,packet,result] of JSON.parse(fs.readFileSync('
         }
     }
 }
+for(const [kind,label,...args] of JSON.parse(fs.readFileSync('symbols.json'))){
+    const answer=args.pop()
+    if(kind==='read'){
+        const [fault,symbols,error,target,archive,phase]=args
+        const read=(d,p=phase)=>k.laser_xcli_symbolicate(loan(0,fault),loan(1,symbols),loan(2,error),
+            Number(target),Number(archive),p,d,base+128)
+        verify(d=>read(d),answer)
+        assert.equal(call(read(slice(9,1024),4)),-2,label)
+        continue
+    }
+    const [info,ids,number,release,code,bundle,binary,wantBundle,wantBinary,keys,places]=args
+    function words(i,v){
+        v.forEach((x,j)=>mem.writeUInt32LE(x,at(i)+4*j))
+        return slice(i,v.length)
+    }
+    const lookup=(dst,{control=info,sites=ids,index=keys,frames=places,slots=16,tmp=256}={})=>
+        k.laser_xcli_symbols(words(0,control),words(1,sites),BigInt(number),loan(2,release),loan(3,code),
+            loan(4,bundle),loan(5,binary),loan(6,wantBundle),loan(7,wantBinary),loan(8,index),loan(10,frames),
+            slice(11,slots),slice(12,tmp),dst,base+128)
+    verify(dst=>lookup(dst),answer)
+    const run=options=>call(lookup(slice(9,2048),options))
+    assert.equal(run({control:info.slice(0,4)}),-2,label)
+    assert.equal(run({control:[5,...info.slice(1)]}),-2,label)
+    if(bundle!==wantBundle || binary!==wantBinary)continue
+    assert.equal(run({control:[...info.slice(0,4),9]}),-2,label)
+    if(info[0]!==1)assert.equal(run({sites:[1,2]}),-2,label)
+    if(info[0]===4)assert.equal(run({control:[4,0,3,0,0]}),-2,label)
+    if(answer[0]>=11)continue
+    assert.equal(run({tmp:0}),-1,label)
+    if(ids.length)assert.equal(run({slots:ids.length-1}),-1,label)
+    if(keys.length){
+        assert.equal(run({slots:ids.length}),-1,label)
+        assert.equal(run({index:keys.slice(0,-1)}),-2,label)
+        assert.equal(run({frames:places.slice(0,-1)}),-2,label)
+        assert.equal(run({frames:places.concat(0)}),-2,label)
+        const invalid=Buffer.from(places)
+        invalid.writeUInt32LE(2,12+invalid.readUInt32LE(0))
+        assert.equal(run({frames:invalid}),-2,label)
+        invalid.writeUInt32LE(0xffffffff,0)
+        assert.equal(run({frames:invalid}),-2,label)
+    }
+}
+for(const [label,inventory,prior,root,trace,expected] of JSON.parse(fs.readFileSync('migration.json'))){
+    const st=mem.subarray(at(4),at(4)+32)
+    st.fill(0)
+    for(const [words,reply,listed,truncated,file,source,data,op] of trace){
+        function step({r=reply,bytes=data,width=8,lines=words[1],cap=words[7]}={}){
+            const guard=at(9)+cap
+            mem[guard]=0xcd
+            const result=call(k.laser_xcli_migrate(Number(inventory),Number(prior),r,listed,Number(truncated),
+                loan(0,root),loan(1,file),loan(2,source),loan(3,bytes),
+                slice(4,width),slice(5,lines),slice(9,cap),base+128))
+            assert.equal(mem[guard],0xcd)
+            return result
+        }
+        const before=Buffer.from(st)
+        const used=st.readUInt32LE(4)
+        const prefix=Buffer.from(mem.subarray(at(5),at(5)+used))
+        assert.equal(step({width:7}),-2,label)
+        assert.equal(step({r:3}),-2,label)
+        if(!op)assert.equal(step({cap:expected.length-1}),-1,label)
+        if(words[1]>used)assert.equal(step({lines:words[1]-1}),-1,label)
+        if(st.readUInt32LE()===2 || reply===2)assert.equal(step({bytes:[1]}),-2,label)
+        assert.deepEqual(st,before)
+        assert.deepEqual(mem.subarray(at(5),at(5)+used),prefix)
+        assert.equal(step(),op,label)
+        words.forEach((v,i)=>assert.equal(st.readUInt32LE(4*i),v,label))
+        if(!op){
+            assert.deepEqual(mem.subarray(at(9),at(9)+expected.length),Buffer.from(expected))
+            assert.equal(step(),-2,label)
+        }
+    }
+}
 console.log(calls)

@@ -42,7 +42,7 @@ def render(rust):
             locations = []
             for source in record["k_paths"].replace(";", " ").split():
                 entry = Path(source)
-                if not entry.is_relative_to(name):
+                if not entry.is_relative_to(name) and not entry.is_relative_to("shared"):
                     entry = Path(name, entry)
                 assert entry.is_file(), (ledger, entry)
                 locations.append(entry.as_posix())

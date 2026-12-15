@@ -44,7 +44,7 @@ def harvest(ctx):
 
 def check(ctx):
     harvest(ctx)
-    replay.check(ctx,"diagnostics",MODULES,"diagnostic_mutations",render,{"sink":109,"surface":27})
+    replay.check(ctx,"diagnostics",MODULES,"diagnostic_mutations",render,{"sink":109,"surface":27},providers=("type_rows",))
 
 def bench(ctx):
     harvest(ctx)

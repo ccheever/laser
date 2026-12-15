@@ -1,0 +1,19 @@
+kmutate: manifest.lsrk: 259 possible faults, trying 259; unchanged copy passed in 7 s
+kmutate: manifest.lsrk: 259 seeded, 242 refused, 0 timed out, 17 SURVIVED
+  SURVIVED manifest.lsrk:28  `<=` -> `<`   if reading and first<=line.len and line.len-first>=5:
+  SURVIVED manifest.lsrk:57  `2` -> `1`   if rest.len<2 or rest[0]!=39: return 2
+  SURVIVED manifest.lsrk:60  `2` -> `3`   if end<0 or not at_eq(a: body.take(as_u32(end)),b: value): return 2
+  SURVIVED manifest.lsrk:78  `10` -> `11`   var minbuf: FixedArray[u8,10]=fixed_new()
+  SURVIVED manifest.lsrk:79  `10` -> `11`   var maxbuf: FixedArray[u8,10]=fixed_new()
+  SURVIVED manifest.lsrk:83  `4` -> `5`   var counts: FixedArray[u32,4]=fixed_new()
+  SURVIVED manifest.lsrk:107  `>=` -> `>`   if line.len>=6 and line.eq_at(line.len-6,b": true"):
+  SURVIVED manifest.lsrk:107  `6` -> `7`   if line.len>=6 and line.eq_at(line.len-6,b": true"):
+  SURVIVED manifest.lsrk:113  `64` -> `65`   var activity: FixedArray[u8,64]=fixed_new()
+  SURVIVED manifest.lsrk:113  `64` -> `63`   var activity: FixedArray[u8,64]=fixed_new()
+  SURVIVED manifest.lsrk:115  `<` -> `<=`   if written<0: return 6
+  SURVIVED manifest.lsrk:115  `0` -> `1`   if written<0: return 6
+  SURVIVED manifest.lsrk:118  `suffix<0` -> `false`   if suffix<0: return 6
+  SURVIVED manifest.lsrk:118  `<` -> `<=`   if suffix<0: return 6
+  SURVIVED manifest.lsrk:118  `0` -> `1`   if suffix<0: return 6
+  SURVIVED manifest.lsrk:118  `6` -> `5`   if suffix<0: return 6
+  SURVIVED manifest.lsrk:118  `6` -> `7`   if suffix<0: return 6

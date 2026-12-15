@@ -1,0 +1,57 @@
+// Error numbers use the asset reader's refusal domain. Add 1000
+// for validation of the *output* of vertex normalization.
+fn ab_refused_name(code,pos: u32, edit dst: Slice[u8]) -> u32:
+	if code==820: return ab_text(edit dst:, pos:, s:b"Short")
+	if code==821: return ab_text(edit dst:, pos:, s:b"Magic")
+	if code==822: return ab_text(edit dst:, pos:, s:b"Kind")
+	if code==823: return ab_text(edit dst:, pos:, s:b"Version")
+	if code==824: return ab_text(edit dst:, pos:, s:b"Field")
+	if code==825: return ab_text(edit dst:, pos:, s:b"Empty")
+	if code==826: return ab_text(edit dst:, pos:, s:b"Overflow")
+	if code==827: return ab_text(edit dst:, pos:, s:b"Length")
+	if code==828: return ab_text(edit dst:, pos:, s:b"Grid")
+	if code==829: return ab_text(edit dst:, pos:, s:b"Rect")
+	if code==830: return ab_text(edit dst:, pos:, s:b"Samples")
+	if code==831: return ab_text(edit dst:, pos:, s:b"Order")
+	if code==832: return ab_text(edit dst:, pos:, s:b"Place")
+	if code==833: return ab_text(edit dst:, pos:, s:b"Palette")
+	if code==834: return ab_text(edit dst:, pos:, s:b"Index")
+	if code==835: return ab_text(edit dst:, pos:, s:b"Digest")
+	if code==836: return ab_text(edit dst:, pos:, s:b"Unlike")
+	if code==837: return ab_text(edit dst:, pos:, s:b"Absent")
+	if code==838: return ab_text(edit dst:, pos:, s:b"Bound")
+	if code==839: return ab_text(edit dst:, pos:, s:b"UnsupportedEncoding")
+	return 0
+
+@export_abi
+pub fn ab_fact_error(code,bits: u32, src: Slice[u8], edit dst: Slice[u8], edit fix: Slice[u8], edit ends: Slice[u32]) -> bool:
+	if dst.len<256 or fix.len<96 or ends.len<2: return false
+	if code==1:
+		ends[0]=ab_text(edit dst:, pos:0, s:b"bytes are not a valid EXAR model record")
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"bake the glTF model first")
+	else if code==2:
+		let a=ab_text(edit dst:, pos:0, s:b"normalization scale ")
+		let n=base_display(bits:as_u64(bits), single:true, json:false, edit dst:dst.tail_mut(a))
+		if n<0: return false
+		ends[0]=ab_text(edit dst:, pos:a+as_u32(n), s:b" must be finite and positive")
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"pass a positive finite metre scale")
+	else if code==3:
+		ends[0]=ab_text(edit dst:, pos:0, s:b"cannot vertex-normalize an animated or skinned model (EXAR v2)")
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"normalize the rig in its source asset so inverse-bind matrices stay aligned")
+	else if code==4:
+		if src.len>128: return false
+		let at=ab_text(edit dst:, pos:0, s:b"wav decode failed: ")
+		ends[0]=ab_text(edit dst:, pos:at, s:src)
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"export uncompressed PCM WAV (8/16/24/32-bit int or 32-bit float)")
+	else if code>=1820:
+		let at=ab_text(edit dst:, pos:0, s:b"normalized model failed validation: ")
+		ends[0]=ab_refused_name(code:code-1000, pos:at, edit dst:)
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"inspect source vertex positions for extreme ranges")
+	else:
+		var pos: u32=0
+		if src.len>5 and src[5]==2: pos=ab_text(edit dst:, pos:, s:b"animated")
+		else: pos=ab_text(edit dst:, pos:, s:b"rigid")
+		pos=ab_text(edit dst:, pos:, s:b" model record invalid: ")
+		ends[0]=ab_refused_name(code:, pos:, edit dst:)
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"re-bake the glTF asset")
+	return ends[0]!=0

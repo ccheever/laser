@@ -1,0 +1,18 @@
+// Validate before touching drawing or transport, preserving Rust's first
+// failure. A drawing refusal returns its already-rendered message in dst.
+@export_abi
+pub fn web_mutation_wire(source, script: Slice[u8], mode, local: u8, flags: u32, edit drawn: Slice[u8], edit wired: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let checked=web_mutation_delivery(s: source)
+	if checked!=0: return checked
+	var status: FixedArray[u32, 1]=fixed_new()
+	let n=web_draw_turn(source:, script:, mode:, edit status: status.as_mut_slice(), edit dst: drawn)
+	if n<0: return n
+	if status[0]!=0:
+		let size=web_mutation_put(edit dst:, pos: 0, text: drawn.take(as_u32(n)))
+		if size<0: return size
+		return -100-size
+	let m=web_route_requests_emit(s: drawn.take(as_u32(n)), flags:, edit detail: status.as_mut_slice(), edit dst: wired)
+	if m== -3 and status[0]!=0: return -37-as_i64(status[0])
+	if m<0: return m
+	return web_mutation_transaction(wired: wired.take(as_u32(m)), local:, edit dst:)

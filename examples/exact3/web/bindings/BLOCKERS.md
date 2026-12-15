@@ -118,3 +118,10 @@ The [web join](combined.json) reports 34 declaration conflicts in sibling
 groups. The narrower expressions join still fails Lean cutpoints. See
 [NOTES.md](NOTES.md) for the dependency tests. Any failure in the
 primary suite blocks rung 3 even when restored Rust fails identically.
+
+The [linked run](integration.json) had 46 web failures and six
+dependent failures. Each recurred at the same location in the
+[stock control](stock.json). The separate [publication pair](matrix-repeats.json)
+repeated BadColor on TextColor once in 100 stock trials. All 100
+linked trials passed this time. The failure is intermittent across
+runs and remains unexplained.

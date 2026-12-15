@@ -1,0 +1,27 @@
+from "device_fault.lsrk" import GvQueuedFault, gv_device_fault_find, gv_device_fault_store, gv_device_fault_publish
+
+@export_abi
+pub fn test_gv_device_fault_table() -> bool:
+	facets fuel
+	var rows: Arena[GvQueuedFault]=arena_new(0)
+	var item=GvQueuedFault(ordinal: 4294967400, serial: 4294967401, submission: 4294967402, command: 18, reason_start: 19, reason_count: 20, published: 1)
+	if not gv_device_fault_store(edit rows:, item:): return false
+	let alt0=GvQueuedFault(ordinal: 1, serial: 4294967401, submission: 4294967402, command: 18, reason_start: 19, reason_count: 20, published: 1)
+	if not gv_device_fault_store(edit rows:, item: alt0): return false
+	if gv_device_fault_find(rows:, ordinal: alt0.ordinal)!=1: return false
+	item.published=0
+	if not gv_device_fault_store(edit rows:, item:) or rows.len!=2: return false
+	if gv_device_fault_find(rows:, ordinal: item.ordinal)!=0: return false
+	let saved=rows.at(0)
+	let other=rows.at(1)
+	if saved.published!=0 or other.published!=1: return false
+	if gv_device_fault_publish(edit row: item, through: 4294967400) or item.published!=0: return false
+	if not gv_device_fault_publish(edit row: item, through: 4294967401) or item.published!=1: return false
+	return not gv_device_fault_publish(edit row: item, through: 4294967402)
+
+@export_abi
+pub fn reject_2_device_fault(n: u32) -> bool:
+	facets fuel
+	var rows: Arena[GvQueuedFault]=arena_new(0)
+	let item=GvQueuedFault(ordinal: 4294967400, serial: 4294967401, submission: 4294967402, command: 18, reason_start: 19, reason_count: 20, published: n)
+	return gv_device_fault_store(edit rows:, item:)

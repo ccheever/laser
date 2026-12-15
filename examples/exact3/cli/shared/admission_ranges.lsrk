@@ -1,0 +1,169 @@
+// A source is an ordinal into compiled_sources. Repeated paths use the
+// last text while the span keeps its original path and source identity.
+pub record XcliSourceSlot:
+	path: u32
+	text: u32
+
+pub record XcliAuthoredRange:
+	source: u32
+	line: u32
+	column: u32
+	last: u32
+	row: u32
+
+pub fn xcli_source_slot(index: u32) -> XcliSourceSlot:
+	return XcliSourceSlot(path: index,text: index)
+
+pub fn xcli_source_replace(edit slot: XcliSourceSlot, index: u32) -> unit:
+	requires index>=slot.text
+	slot.text=index
+
+// Compare Unix Path components without a lossy UTF-8 conversion. Initial
+// dot and parent components have separate positions before normal names.
+fn xc_next(s: Slice[u8], start: u32) -> u64:
+	facets fuel
+	var i=start
+	while i<s.len:
+		if s[i]==47:
+			i+=1
+			continue
+		let lo=i
+		while i<s.len and s[i]!=47: i+=1
+		if lo!=0 and i-lo==1 and s[lo]==46: continue
+		return (as_u64(lo)<<32)|as_u64(i)
+	return 0
+
+fn xc_class(s: Slice[u8]) -> u32:
+	if s.len==1 and s[0]==46: return 1
+	if s.len==2 and s.eq_at(0,b".."): return 2
+	return 3
+
+fn xc_path(a,b: Slice[u8]) -> i32:
+	facets fuel
+	if a.len==0 and b.len!=0: return -1
+	if b.len==0 and a.len!=0: return 1
+	let abs=a.len>0 and a[0]==47
+	if abs!=(b.len>0 and b[0]==47):
+		if abs: return -1
+		return 1
+	var i: u32=0
+	var j: u32=0
+	while true:
+		let x=xc_next(s: a,start: i)
+		let y=xc_next(s: b,start: j)
+		if x==0 and y==0: return 0
+		if x==0: return -1
+		if y==0: return 1
+		i=as_u32(x)
+		j=as_u32(y)
+		let lo=as_u32(x>>32)
+		let hi=as_u32(y>>32)
+		let ax=a.tail(lo).take(i-lo)
+		let by=b.tail(hi).take(j-hi)
+		if xc_class(ax)<xc_class(by): return -1
+		if xc_class(ax)>xc_class(by): return 1
+		for k in 0..<ax.len:
+			if k>=by.len or ax[k]>by[k]: return 1
+			if ax[k]<by[k]: return -1
+		if ax.len<by.len: return -1
+	return 0
+
+fn xc_compare(paths: Slice[u8], files: Slice[u32], a,b: u32) -> i32:
+	facets fuel
+	if a==b: return 0
+	return xc_path(a: paths.tail(files[4*a]).take(files[4*a+1]),b: paths.tail(files[4*b]).take(files[4*b+1]))
+
+// The insertion point is also the lookup result for an existing key.
+fn xc_lookup(slots: Arena[XcliSourceSlot], paths: Slice[u8], files: Slice[u32], id: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=slots.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if xc_compare(paths:,files:,a: slots.at(mid).path,b: id)<0: lo=mid+1
+		else: hi=mid
+	return lo
+
+fn xc_insert(edit slots: Arena[XcliSourceSlot], paths: Slice[u8], files: Slice[u32], id: u32) -> bool:
+	facets fuel
+	let i=xc_lookup(slots:,paths:,files:,id:)
+	if i<slots.len:
+		var slot=slots.at(i)
+		if xc_compare(paths:,files:,a: slot.path,b: id)==0:
+			xcli_source_replace(edit slot:,index: id)
+			slots[i]=slot
+			return true
+	let slot=xcli_source_slot(id)
+	var j=slots.len
+	if not slots.push(slot): return false
+	while j>i:
+		let prior=slots.at(j-1)
+		slots[j]=prior
+		j-=1
+	slots[i]=slot
+	return true
+
+pub fn xcli_authored_range(points: Slice[u32], row: u32) -> XcliAuthoredRange:
+	requires row*4+4<=points.len
+	let i=4*row
+	return XcliAuthoredRange(source: points[i],line: points[i+1],column: points[i+2],last: points[i+3],row:)
+
+fn xc_order(paths: Slice[u8], files: Slice[u32], a,b: XcliAuthoredRange) -> i32:
+	facets fuel
+	let cmp=xc_compare(paths:,files:,a: a.source,b: b.source)
+	if cmp!=0: return cmp
+	if a.line<b.line: return -1
+	if a.line>b.line: return 1
+	if a.column<b.column: return -1
+	if a.column>b.column: return 1
+	if a.last<b.last: return -1
+	if a.last>b.last: return 1
+	if a.source<b.source: return -1
+	if a.source>b.source: return 1
+	return 0
+
+fn xc_take(edit rows: Arena[XcliAuthoredRange], paths: Slice[u8], files: Slice[u32], item: XcliAuthoredRange, ordered: bool) -> bool:
+	facets fuel
+	if ordered: return rows.push(item)
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let cmp=xc_order(paths:,files:,a: rows.at(mid),b: item)
+		if cmp==0: return true
+		if cmp<0: lo=mid+1
+		else: hi=mid
+	var j=rows.len
+	if not rows.push(item): return false
+	while j>lo:
+		let prior=rows.at(j-1)
+		rows[j]=prior
+		j-=1
+	rows[lo]=item
+	return true
+
+// Each file is (path offset, length, text offset, length). Each response
+// has two points (file, line, column, last), preferred then fallback.
+// Missing points use file ~0. Output pairs are point row and text row.
+pub fn xcli_authored_find(paths: Slice[u8], files, points: Slice[u32], ordered: bool, edit order: Slice[u32]) -> u32:
+	facets fuel
+	if points.len%8!=0: return ~0
+	var slots: Arena[XcliSourceSlot]=arena_new(0)
+	var rows: Arena[XcliAuthoredRange]=arena_new(0)
+	if files.len%4!=0 or order.len<points.len/4: return ~0
+	for i in 0..<files.len/4:
+		if files[i*4]>paths.len or files[i*4+1]>paths.len-files[i*4]: return ~0
+		if not xc_insert(edit slots:,paths:,files:,id: i): return ~0
+	for i in 0..<points.len/8:
+		var row=2*i
+		if points[i*8]==~0: row+=1
+		let item=xcli_authored_range(points:,row:)
+		if item.source==~0: continue
+		if item.source>=files.len/4: return ~0
+		if not xc_take(edit rows:,paths:,files:,item:,ordered:): return ~0
+	for i in 0..<rows.len:
+		let item=rows.at(i)
+		let index=xc_lookup(slots:,paths:,files:,id: item.source)
+		order[i*2]=item.row
+		order[i*2+1]=slots.at(index).text
+	return rows.len

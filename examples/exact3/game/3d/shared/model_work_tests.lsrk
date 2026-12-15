@@ -1,0 +1,26 @@
+from "model_work.lsrk" import G3ModelWork, g3_model_work_new, g3_model_work_note, g3_model_work_publish
+
+@export_abi
+pub fn test_g3_model_work_pass() -> bool:
+	var w=g3_model_work_new()
+	var d=g3_model_work_new()
+	if w.visits!=0 or w.batches!=0: return false
+	if not g3_model_work_note(edit delta: d, event: 1, count: 1): return false
+	if not g3_model_work_note(edit delta: d, event: 1, count: 5): return false
+	if not g3_model_work_note(edit delta: d, event: 0, count: 4): return false
+	if not g3_model_work_note(edit delta: d, event: 0, count: 1): return false
+	if not g3_model_work_publish(edit work: w, delta: d, development: false): return false
+	if w.batches!=0 or w.visits!=0: return false
+	if not g3_model_work_publish(edit work: w, delta: d, development: true): return false
+	if w.batches!=5 or w.visits!=6: return false
+	if not g3_model_work_publish(edit work: w, delta: d, development: true): return false
+	return w.batches==10 and w.visits==12 and d.batches==5 and d.visits==6
+
+@export_abi
+pub fn test_g3_model_work_width() -> bool:
+	var w=G3ModelWork(batches: 4294967295, visits: 4294967296)
+	var d=g3_model_work_new()
+	if not g3_model_work_note(edit delta: d, event: 0, count: 4294967297): return false
+	if not g3_model_work_note(edit delta: d, event: 1, count: 0): return false
+	if not g3_model_work_publish(edit work: w, delta: d, development: true): return false
+	return w.batches==8589934592 and w.visits==4294967296

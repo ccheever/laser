@@ -1,0 +1,45 @@
+from "pass_cache.lsrk" import GvPassCacheRow, gv_pass_cache_find, gv_pass_cache_store, gv_pass_cache_older, gv_pass_cache_victim
+
+@export_abi
+pub fn test_gv_pass_cache_table() -> bool:
+	facets fuel
+	var rows: Arena[GvPassCacheRow]=arena_new(0)
+	var item=GvPassCacheRow(kind: 15, identity: 4294967401, handle: 4294967402, serial: 4294967403, views: 19, pending: 1)
+	if not gv_pass_cache_store(edit rows:, item:): return false
+	let alt0=GvPassCacheRow(kind: 1, identity: 4294967401, handle: 4294967402, serial: 4294967403, views: 19, pending: 1)
+	if not gv_pass_cache_store(edit rows:, item: alt0): return false
+	if gv_pass_cache_find(rows:, kind: alt0.kind, identity: alt0.identity)!=1: return false
+	let alt1=GvPassCacheRow(kind: 15, identity: 1, handle: 4294967402, serial: 4294967403, views: 19, pending: 1)
+	if not gv_pass_cache_store(edit rows:, item: alt1): return false
+	if gv_pass_cache_find(rows:, kind: alt1.kind, identity: alt1.identity)!=2: return false
+	item.pending=0
+	if not gv_pass_cache_store(edit rows:, item:) or rows.len!=3: return false
+	if gv_pass_cache_find(rows:, kind: item.kind, identity: item.identity)!=0: return false
+	let saved=rows.at(0)
+	let other=rows.at(1)
+	if saved.pending!=0 or other.pending!=1: return false
+	if gv_pass_cache_victim(rows:, kind: 15, completed: 4294967402)!=3: return false
+	if gv_pass_cache_victim(rows:, kind: 15, completed: 4294967403)!=0: return false
+	if gv_pass_cache_older(row: item, prev: item) or gv_pass_cache_older(row: item, prev: alt1): return false
+	var foreign=alt0
+	foreign.pending=0
+	foreign.serial=0
+	if not gv_pass_cache_store(edit rows:, item: foreign): return false
+	if gv_pass_cache_victim(rows:, kind: 15, completed: 0)!=3: return false
+	var alt=alt1
+	alt.pending=0
+	if not gv_pass_cache_store(edit rows:, item: alt): return false
+	if gv_pass_cache_victim(rows:, kind: 15, completed: 4294967403)!=2: return false
+	item.serial=1
+	if not gv_pass_cache_store(edit rows:, item:): return false
+	if gv_pass_cache_victim(rows:, kind: 15, completed: 4294967403)!=0: return false
+	alt.serial=0
+	if not gv_pass_cache_store(edit rows:, item: alt): return false
+	return gv_pass_cache_victim(rows:, kind: 15, completed: 1)==2
+
+@export_abi
+pub fn reject_2_pass_cache(n: u32) -> bool:
+	facets fuel
+	var rows: Arena[GvPassCacheRow]=arena_new(0)
+	let item=GvPassCacheRow(kind: 15, identity: 4294967401, handle: 4294967402, serial: 4294967403, views: 19, pending: n)
+	return gv_pass_cache_store(edit rows:, item:)

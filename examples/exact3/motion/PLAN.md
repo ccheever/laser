@@ -4,7 +4,7 @@ The lead owns this contract, [types.lsrk](types.lsrk), README, the build, covera
 
 ## Representation
 
-Use [join](join) for the exact order. Read the vendored sources once, then types.lsrk, wasm_runtime.lsrk and engine/engine_index.lsrk before the groups in numeric order. Apply the shared record build below. Use tabs and a newline between files. The lead maintains the explicit file list in the checker. Use motion_ for functions, MOTION_ for constants and Motion for types. A group uses its source path with slashes changed to underscores and the suffix .lsrk. Keep nested mod files distinct. The Rust module path disambiguates free functions, and the type name disambiguates methods. [README](README.md) specifies the public names. Read the type file once even when several groups provide methods on the same record. No writer needs another writer’s source to construct a test input.
+Use [join](join) for the exact order. Read the vendored sources once, then types.lsrk, the shared modules, wasm_runtime.lsrk and engine/engine_index.lsrk before the groups in numeric order. Apply the shared record build below. Use tabs and a newline between files. The lead maintains the explicit file list in the checker. Use motion_ for functions, MOTION_ for constants and Motion for types. A group uses its source path with slashes changed to underscores and the suffix .lsrk. Keep nested mod files distinct. The Rust module path disambiguates free functions, and the type name disambiguates methods. [README](README.md) specifies the public names. Read the type file once even when several groups provide methods on the same record. No writer needs another writer’s source to construct a test input.
 
 * Records contain scalars, inline copies or owner-local references. MotionSpan counts rows, or UTF-8 bytes for a string. Check first against length before subtracting. A u32 field annotated with a collection names a table in that owner. Option references use MOTION_NONE for absence. A scalar enum field is its zero-based ordinal. A sum with payload uses a checked tag plus the corresponding Motion…VariantData row in a parallel arena. No alias survives the owner. Engine link mode replaces the function table. The lowered word is a bit mask. The four doubles of MotionValue retain the separate Oklab flag. MotionCurve is the call form of Easing with its Rust ordinal and borrowed pairs.
 * Pass immutable input slices and exclusive output slices for one call. Validate UTF-8 before accepting text. Use u32 item indices, u64 byte charges, node IDs and serials. No retained foreign references. Reject unrepresentable lengths before conversion. Callers can hold a copy of a returned value. Row references are private to one live snapshot. A checked constructor or lookup must establish bounds and identity before use.
@@ -12,9 +12,19 @@ Use [join](join) for the exact order. Read the vendored sources once, then types
 
 ## Shared record build
 
-The 76 paths in [join](join) form the input to [the build](oracle/check.py). The lead maintains one source of declarations in types.lsrk. The checker concatenates the inputs in order, then calls [separate](oracle/schemas.py) to move all 43 fixed-width integer records into a single generated sibling named schema.lsrk. Only the declaration visibility changes. It removes those declarations from motion.lsrk and prepends a direct import of the ten referenced names. A group consuming one of these records can import it and pass it to a sibling function. Both modules import the record from the same schema. An unused import fails the compiler check.
+The [join](join) manifest fixes the input order for [the build](oracle/check.py).
+[The splitter](oracle/schemas.py) publishes the 188 frozen records from
+types.lsrk as schema.lsrk. The 58 sums stay in the entry module.
+Motion imports the 34 referenced records including nested types. Each
+[shared implementation](EXPORTS.md) is a separate sibling. Both the
+library and the replay import its records and functions directly.
+No defining declaration occurs twice in a module graph.
 
-The other 145 records have floating, Boolean or nested fields. All 58 sums also require the joined module. Keep those declarations with the functions that use them. The replay uses the same sibling and the same built library body. Focused mutation controls and mutants use the identical original declarations inline. The check records the input digest and a separate digest of each generated module. It exercises every type import on both targets, then round-trips the supported records through a provider and consumer.
+The check records the concatenated input digest and the separate module
+digests. It probes every frozen declaration on both targets and tests
+record round trips through a provider and consumer. Focused mutation
+controls use the original declarations and reached implementations inline.
+Sibling storage tests also run in the linked replay.
 
 The root check validates [GROUPS.tsv](GROUPS.tsv), runs each landed group’s check in its own directory in table order, then checks the full library and dependent. Every group has a [separate ledger](README.md#group-ledgers). The shared check verifies the Rust path inventory against the reference tree, the group allocation, source sizes, K inputs and test ownership. The root ledger has no file rows. Group requests and decisions are tracked in [LEAD-NOTES.md](LEAD-NOTES.md).
 

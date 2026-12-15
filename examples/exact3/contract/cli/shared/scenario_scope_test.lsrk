@@ -1,0 +1,55 @@
+from "scenario.lsrk" import CliScenarioCell, CliPureScenario, cli_scenario_add, cli_scenario_new
+from "scenario_scope.lsrk" import CliPureQuery, CliPureAnswer, cli_scenario_dispatch
+
+fn cli_pure_case(phase, tag, index, status, value: u32) -> bool:
+	facets no_gc, fuel
+	let none: u32=4294967295
+	var slots: Arena[CliScenarioCell]=arena_new(0)
+	var derives: Arena[CliScenarioCell]=arena_new(0)
+	var params: FixedArray[u32,1]=fixed_new()
+	params[0]=23
+	var state=cli_scenario_new(9)
+	state.phase=phase
+	if not cli_scenario_add(edit cells: slots,name: 0,owner: none,code: 1,initial: 3): return false
+	if not cli_scenario_add(edit cells: slots,name: 1,owner: none,code: 2,initial: 4): return false
+	var slot=slots.at(0)
+	slot.staged=5
+	slot.allowed=true
+	slots[0]=slot
+	if not cli_scenario_add(edit cells: derives,name: 0,owner: none,code: 4294967294,initial: 7): return false
+	if not cli_scenario_add(edit cells: derives,name: 1,owner: none,code: none,initial: none): return false
+	var derived=derives.at(0)
+	derived.staged=4294967294
+	derives[0]=derived
+	let q=CliPureQuery(tag: tag,index: index,value: 11,pc: 4294967297)
+	let result=cli_scenario_dispatch(state:,query: q,edit slots:,derives:,params: params.as_slice())
+	if result.pc!=4294967297 or result.index!=index or result.status!=status or result.value!=value: return false
+	if slots.at(0).value!=3 or slots.at(1).staged!=4: return false
+	if tag==5 and status==0: return slots.at(0).staged==11
+	return slots.at(0).staged==5
+
+pub fn test_cli_scenario_scope() -> bool:
+	facets no_gc, fuel
+	if not cli_pure_case(phase: 1,tag: 0,index: 0,status: 0,value: 3): return false
+	if not cli_pure_case(phase: 2,tag: 0,index: 0,status: 0,value: 5): return false
+	if not cli_pure_case(phase: 3,tag: 0,index: 0,status: 0,value: 3): return false
+	if not cli_pure_case(phase: 1,tag: 0,index: 2,status: 1,value: 4294967295): return false
+	if not cli_pure_case(phase: 2,tag: 1,index: 0,status: 0,value: 4294967294): return false
+	if not cli_pure_case(phase: 1,tag: 1,index: 0,status: 0,value: 7): return false
+	if not cli_pure_case(phase: 1,tag: 1,index: 1,status: 1,value: 4294967295): return false
+	if not cli_pure_case(phase: 1,tag: 1,index: 2,status: 1,value: 4294967295): return false
+	if not cli_pure_case(phase: 1,tag: 2,index: 0,status: 0,value: 4294967294): return false
+	if not cli_pure_case(phase: 2,tag: 2,index: 1,status: 2,value: 4294967295): return false
+	if not cli_pure_case(phase: 3,tag: 2,index: 2,status: 2,value: 4294967295): return false
+	if not cli_pure_case(phase: 1,tag: 3,index: 4294967295,status: 0,value: 0): return false
+	if not cli_pure_case(phase: 1,tag: 3,index: 4294967294,status: 2,value: 4294967295): return false
+	if not cli_pure_case(phase: 1,tag: 3,index: 0,status: 2,value: 4294967295): return false
+	if not cli_pure_case(phase: 1,tag: 4,index: 0,status: 0,value: 23): return false
+	if not cli_pure_case(phase: 2,tag: 4,index: 0,status: 3,value: 4294967295): return false
+	if not cli_pure_case(phase: 1,tag: 4,index: 1,status: 3,value: 4294967295): return false
+	if not cli_pure_case(phase: 1,tag: 5,index: 0,status: 0,value: 11): return false
+	if not cli_pure_case(phase: 1,tag: 5,index: 1,status: 4,value: 4294967295): return false
+	if not cli_pure_case(phase: 1,tag: 5,index: 2,status: 4,value: 4294967295): return false
+	if not cli_pure_case(phase: 2,tag: 5,index: 0,status: 1,value: 4294967295): return false
+	if not cli_pure_case(phase: 1,tag: 6,index: 0,status: 1,value: 4294967295): return false
+	return true

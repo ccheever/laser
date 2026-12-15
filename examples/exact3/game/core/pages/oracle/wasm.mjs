@@ -42,3 +42,4 @@ for(let offset=0;offset<vectors.length;offset+=2736){
 }
 assert.equal(steps,672)
 console.log(steps,'wasm32 edits matched')
+import "./key_wasm.mjs"

@@ -1,0 +1,352 @@
+// Bounds, refusals and cases the crates' tests do not reach.
+
+// Write one four-word receipt edit.
+fn core_kt_edit(edit e: Slice[u64], at, kind: u32, row, arg, facts: u64) -> unit:
+	facets no_gc
+	e[at*4]=as_u64(kind)
+	e[at*4+1]=row
+	e[at*4+2]=arg
+	e[at*4+3]=facts
+
+fn core_kt_validate(edits: Slice[u64], len: u32, edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	// One edit a run here; the replays use runs of three.
+	return core_kt_admit(edits:, len:, same_base: true, run: 1, edit res:)
+
+@export_abi
+pub fn test_core_keyed_receipt_edges() -> bool:
+	facets no_gc, fuel
+	var e: FixedArray[u64, 32]=fixed_new()
+	var res: FixedArray[u64, 3]=fixed_new()
+	var work: FixedArray[u64, 32]=fixed_new()
+	let held=CORE_KR_HELD
+	// Malformed buffers and kinds.
+	if core_keyed_validate(edits: e.as_slice().take(3), first: 0, deleted: work.as_slice().take(0), same_base: true, edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	if core_keyed_validate(edits: e.as_slice().take(4), first: 0, deleted: work.as_slice().take(1), same_base: true, edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	if core_keyed_validate(edits: e.as_slice().take(4), first: 0, deleted: work.as_slice().take(0), same_base: true, edit res: res.as_mut_slice().take_mut(2))!=CORE_OUT_OF_BOUNDS: return false
+	if core_keyed_deletes(edit deleted: work.as_mut_slice().take_mut(3))!=CORE_OUT_OF_BOUNDS: return false
+	core_kt_edit(edit e: e.as_mut_slice(), at: 0, kind: 7, row: 1, arg: 0, facts: held)
+	if core_kt_validate(edits: e.as_slice().take(4), len: 1, edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	// A stale base refuses before any row is read.
+	core_kt_edit(edit e: e.as_mut_slice(), at: 0, kind: 3, row: 1, arg: 0, facts: held)
+	if core_kt_admit(edits: e.as_slice().take(4), len: 1, same_base: false, run: 1, edit res: res.as_mut_slice())!=CORE_STALE_BASE or res[0]!=0: return false
+	// Two deletes, in one run or two.
+	core_kt_edit(edit e: e.as_mut_slice(), at: 1, kind: 3, row: 2, arg: 0, facts: held)
+	if core_kt_admit(edits: e.as_slice().take(8), len: 2, same_base: true, run: 2, edit res: res.as_mut_slice())!=CORE_OK or res[0]!=2 or res[2]!=0: return false
+	if core_kt_validate(edits: e.as_slice().take(8), len: 2, edit res: res.as_mut_slice())!=CORE_OK or res[0]!=2: return false
+	// Deletes out of row order are searched in order: the later move of
+	// the first row deleted is stale.
+	core_kt_edit(edit e: e.as_mut_slice(), at: 0, kind: 3, row: 9, arg: 0, facts: held)
+	core_kt_edit(edit e: e.as_mut_slice(), at: 1, kind: 3, row: 5, arg: 0, facts: held)
+	core_kt_edit(edit e: e.as_mut_slice(), at: 2, kind: 3, row: 3, arg: 0, facts: held)
+	core_kt_edit(edit e: e.as_mut_slice(), at: 3, kind: 4, row: 9, arg: 0, facts: held)
+	if core_kt_validate(edits: e.as_slice().take(16), len: 4, edit res: res.as_mut_slice())!=CORE_STALE_BASE or res[1]!=3 or res[0]!=3: return false
+	core_kt_edit(edit e: e.as_mut_slice(), at: 0, kind: 3, row: 1, arg: 0, facts: held)
+	core_kt_edit(edit e: e.as_mut_slice(), at: 1, kind: 3, row: 2, arg: 0, facts: held)
+	// A row deleted twice is stale at the second delete, after one read.
+	core_kt_edit(edit e: e.as_mut_slice(), at: 1, kind: 3, row: 1, arg: 0, facts: held)
+	if core_kt_validate(edits: e.as_slice().take(8), len: 2, edit res: res.as_mut_slice())!=CORE_STALE_BASE or res[0]!=1 or res[1]!=1: return false
+	// A row deleted later is live before; the earliest delete counts.
+	core_kt_edit(edit e: e.as_mut_slice(), at: 0, kind: 4, row: 1, arg: 0, facts: held)
+	core_kt_edit(edit e: e.as_mut_slice(), at: 1, kind: 3, row: 1, arg: 0, facts: held)
+	core_kt_edit(edit e: e.as_mut_slice(), at: 2, kind: 5, row: 1, arg: 0, facts: held)
+	if core_kt_validate(edits: e.as_slice().take(12), len: 1, edit res: res.as_mut_slice())!=CORE_STALE_BASE or res[1]!=2: return false
+	// Deleting from an empty collection overflows (unreachable from Rust,
+	// whose held rows make the length positive).
+	core_kt_edit(edit e: e.as_mut_slice(), at: 0, kind: 3, row: 5, arg: 0, facts: held)
+	if core_kt_validate(edits: e.as_slice().take(4), len: 0, edit res: res.as_mut_slice())!=CORE_INTEGER_OVERFLOW: return false
+	// Inserts: fields, the place, and the length's limit.
+	core_kt_edit(edit e: e.as_mut_slice(), at: 0, kind: 1, row: 0, arg: 0, facts: 0)
+	if core_kt_validate(edits: e.as_slice().take(4), len: 0, edit res: res.as_mut_slice())!=CORE_TYPE_MISMATCH: return false
+	core_kt_edit(edit e: e.as_mut_slice(), at: 0, kind: 1, row: 0, arg: 2, facts: CORE_KR_FIELDS)
+	if core_kt_validate(edits: e.as_slice().take(4), len: 1, edit res: res.as_mut_slice())!=CORE_STALE_BASE: return false
+	core_kt_edit(edit e: e.as_mut_slice(), at: 0, kind: 1, row: 0, arg: 1, facts: CORE_KR_FIELDS)
+	if core_kt_validate(edits: e.as_slice().take(4), len: 1, edit res: res.as_mut_slice())!=CORE_OK: return false
+	if core_kt_validate(edits: e.as_slice().take(4), len: 0xffffffff, edit res: res.as_mut_slice())!=CORE_INTEGER_OVERFLOW: return false
+	// A delete takes the length down: a later insert at the old end is stale.
+	core_kt_edit(edit e: e.as_mut_slice(), at: 0, kind: 3, row: 8, arg: 0, facts: held)
+	core_kt_edit(edit e: e.as_mut_slice(), at: 1, kind: 1, row: 0, arg: 1, facts: CORE_KR_FIELDS)
+	if core_kt_validate(edits: e.as_slice().take(8), len: 1, edit res: res.as_mut_slice())!=CORE_STALE_BASE or res[1]!=1: return false
+	core_kt_edit(edit e: e.as_mut_slice(), at: 0, kind: 1, row: 0, arg: 1, facts: CORE_KR_FIELDS)
+	// An insert makes room for a later move to its place.
+	core_kt_edit(edit e: e.as_mut_slice(), at: 1, kind: 4, row: 3, arg: 1, facts: held)
+	if core_kt_validate(edits: e.as_slice().take(8), len: 1, edit res: res.as_mut_slice())!=CORE_OK: return false
+	if core_kt_validate(edits: e.as_slice().take(4), len: 1, edit res: res.as_mut_slice())!=CORE_OK: return false
+	// Updates: fields first, then liveness, then the key.
+	core_kt_edit(edit e: e.as_mut_slice(), at: 0, kind: 2, row: 4, arg: 0, facts: 0)
+	if core_kt_validate(edits: e.as_slice().take(4), len: 1, edit res: res.as_mut_slice())!=CORE_TYPE_MISMATCH or res[0]!=0: return false
+	core_kt_edit(edit e: e.as_mut_slice(), at: 0, kind: 2, row: 4, arg: 0, facts: CORE_KR_FIELDS)
+	if core_kt_validate(edits: e.as_slice().take(4), len: 1, edit res: res.as_mut_slice())!=CORE_STALE_BASE or res[0]!=1: return false
+	core_kt_edit(edit e: e.as_mut_slice(), at: 0, kind: 2, row: 4, arg: 0, facts: CORE_KR_FIELDS|held)
+	if core_kt_validate(edits: e.as_slice().take(4), len: 1, edit res: res.as_mut_slice())!=CORE_STALE_BASE: return false
+	core_kt_edit(edit e: e.as_mut_slice(), at: 0, kind: 2, row: 4, arg: 0, facts: CORE_KR_FIELDS|held|CORE_KR_KEY)
+	if core_kt_validate(edits: e.as_slice().take(4), len: 1, edit res: res.as_mut_slice())!=CORE_OK: return false
+	// Move-before: itself, a deleted anchor, an anchor not held, none.
+	core_kt_edit(edit e: e.as_mut_slice(), at: 0, kind: 5, row: 4, arg: 4, facts: held|CORE_KR_ANCHOR)
+	if core_kt_validate(edits: e.as_slice().take(4), len: 2, edit res: res.as_mut_slice())!=CORE_STALE_BASE or res[0]!=1: return false
+	core_kt_edit(edit e: e.as_mut_slice(), at: 0, kind: 3, row: 6, arg: 0, facts: held)
+	core_kt_edit(edit e: e.as_mut_slice(), at: 1, kind: 5, row: 4, arg: 6, facts: held|CORE_KR_ANCHOR)
+	if core_kt_validate(edits: e.as_slice().take(8), len: 2, edit res: res.as_mut_slice())!=CORE_STALE_BASE or res[0]!=2: return false
+	core_kt_edit(edit e: e.as_mut_slice(), at: 0, kind: 5, row: 4, arg: 7, facts: held)
+	if core_kt_validate(edits: e.as_slice().take(4), len: 2, edit res: res.as_mut_slice())!=CORE_STALE_BASE or res[0]!=2: return false
+	core_kt_edit(edit e: e.as_mut_slice(), at: 0, kind: 5, row: 4, arg: 0, facts: held)
+	if core_kt_validate(edits: e.as_slice().take(4), len: 2, edit res: res.as_mut_slice())!=CORE_OK or res[0]!=1: return false
+	// Move: the destination is within the current length.
+	core_kt_edit(edit e: e.as_mut_slice(), at: 0, kind: 4, row: 4, arg: 2, facts: held)
+	if core_kt_validate(edits: e.as_slice().take(4), len: 2, edit res: res.as_mut_slice())!=CORE_STALE_BASE: return false
+	// The move target.
+	if core_keyed_move_to(before: false, old: 3, dest: 1, anchor: 9)!=1: return false
+	if core_keyed_move_to(before: true, old: 1, dest: 0, anchor: 4)!=3: return false
+	if core_keyed_move_to(before: true, old: 4, dest: 0, anchor: 4)!=4: return false
+	if core_keyed_move_to(before: true, old: 4, dest: 0, anchor: 1)!=1: return false
+	// Work sizes.
+	if core_keyed_replace_words(held: 2, wanted: 3, keys: 4)!=16: return false
+	return true
+
+@export_abi
+pub fn test_core_keyed_replace_edges() -> bool:
+	facets no_gc, fuel
+	var held: FixedArray[u64, 8]=fixed_new()
+	var wanted: FixedArray[u64, 8]=fixed_new()
+	var work: FixedArray[u64, 64]=fixed_new()
+	var made: FixedArray[u64, 64]=fixed_new()
+	var res: FixedArray[u64, 2]=fixed_new()
+	if core_keyed_replace(held: held.as_slice(), wanted: wanted.as_slice(), keys: 1, edit work: work.as_mut_slice(), edit made: made.as_mut_slice(), edit res: res.as_mut_slice().take_mut(1))!=CORE_OUT_OF_BOUNDS: return false
+	// No rows held: every wanted row is inserted, given room for them.
+	if core_keyed_replace(held: held.as_slice().take(0), wanted: wanted.as_slice().take(3), keys: 1, edit work: work.as_mut_slice(), edit made: made.as_mut_slice().take_mut(8), edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	if core_keyed_replace(held: held.as_slice().take(0), wanted: wanted.as_slice().take(3), keys: 1, edit work: work.as_mut_slice(), edit made: made.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OK or res[0]!=3 or res[1]!=6: return false
+	if made[6]!=CORE_KE_INSERT or made[7]!=2 or made[8]!=2: return false
+	// Keys past the count, and a short work area.
+	held[0]=0
+	held[1]=1
+	wanted[0]=1
+	wanted[1]=2
+	if core_keyed_replace(held: held.as_slice().take(2), wanted: wanted.as_slice().take(2), keys: 2, edit work: work.as_mut_slice(), edit made: made.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	wanted[1]=0
+	held[1]=2
+	if core_keyed_replace(held: held.as_slice().take(2), wanted: wanted.as_slice().take(2), keys: 2, edit work: work.as_mut_slice(), edit made: made.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	held[1]=1
+	if core_keyed_replace(held: held.as_slice().take(2), wanted: wanted.as_slice().take(2), keys: 2, edit work: work.as_mut_slice().take_mut(9), edit made: made.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	// A swap: the second held row moves to the front, both are kept.
+	if core_keyed_replace(held: held.as_slice().take(2), wanted: wanted.as_slice().take(2), keys: 2, edit work: work.as_mut_slice(), edit made: made.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OK: return false
+	if res[0]!=3 or res[1]!=6: return false
+	if made[0]!=CORE_KE_MOVE or made[1]!=1 or made[2]!=0 or made[3]!=CORE_KE_KEEP or made[4]!=1 or made[5]!=0: return false
+	if made[6]!=CORE_KE_KEEP or made[7]!=0 or made[8]!=1: return false
+	// Duplicates: three held "a", two wanted; the last held "a" is deleted
+	// first, the first two kept in place, and a new key is inserted.
+	held[0]=0
+	held[1]=0
+	held[2]=0
+	wanted[0]=0
+	wanted[1]=1
+	wanted[2]=0
+	if core_keyed_replace(held: held.as_slice().take(3), wanted: wanted.as_slice().take(3), keys: 2, edit work: work.as_mut_slice(), edit made: made.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OK: return false
+	if res[0]!=4 or made[0]!=CORE_KE_DELETE or made[1]!=2: return false
+	if made[3]!=CORE_KE_KEEP or made[4]!=0 or made[5]!=0: return false
+	if made[6]!=CORE_KE_INSERT or made[7]!=1 or made[8]!=1: return false
+	if made[9]!=CORE_KE_KEEP or made[10]!=1 or made[11]!=2: return false
+	// Too little room for the edits.
+	if core_keyed_replace(held: held.as_slice().take(3), wanted: wanted.as_slice().take(3), keys: 2, edit work: work.as_mut_slice(), edit made: made.as_mut_slice().take_mut(2), edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	if core_keyed_replace(held: held.as_slice().take(3), wanted: wanted.as_slice().take(3), keys: 2, edit work: work.as_mut_slice(), edit made: made.as_mut_slice().take_mut(5), edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	if core_keyed_replace(held: held.as_slice().take(3), wanted: wanted.as_slice().take(3), keys: 2, edit work: work.as_mut_slice(), edit made: made.as_mut_slice().take_mut(8), edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	if core_keyed_replace(held: held.as_slice().take(3), wanted: wanted.as_slice().take(3), keys: 2, edit work: work.as_mut_slice(), edit made: made.as_mut_slice().take_mut(11), edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	// Everything deleted.
+	if core_keyed_replace(held: held.as_slice().take(3), wanted: wanted.as_slice().take(0), keys: 2, edit work: work.as_mut_slice(), edit made: made.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OK: return false
+	return res[0]==3 and res[1]==3 and made[7]==2
+
+// Write one three-word entry.
+fn core_kt_three(edit w: Slice[u64], at: u32, a, b, c: u64) -> unit:
+	facets no_gc
+	w[at*3]=a
+	w[at*3+1]=b
+	w[at*3+2]=c
+
+@export_abi
+pub fn test_core_keyed_schedule_edges() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 24]=fixed_new()
+	var span: FixedArray[u64, 3]=fixed_new()
+	var work: FixedArray[u64, 64]=fixed_new()
+	var order: FixedArray[u64, 8]=fixed_new()
+	var res: FixedArray[u64, 3]=fixed_new()
+	// Root 0 with children 1 (order 2), 2 (order 1), 3 (order 1); 4 under 3;
+	// 5 under a parent never placed; the interval holds 0's orders 2..2.
+	core_kt_three(edit w: nodes.as_mut_slice(), at: 0, a: 0, b: 0, c: 0)
+	core_kt_three(edit w: nodes.as_mut_slice(), at: 1, a: 1, b: 1, c: 2)
+	core_kt_three(edit w: nodes.as_mut_slice(), at: 2, a: 3, b: 1, c: 1)
+	core_kt_three(edit w: nodes.as_mut_slice(), at: 3, a: 2, b: 1, c: 1)
+	core_kt_three(edit w: nodes.as_mut_slice(), at: 4, a: 4, b: 4, c: 0)
+	core_kt_three(edit w: nodes.as_mut_slice(), at: 5, a: 5, b: 7, c: 0)
+	if core_keyed_schedule(nodes: nodes.as_slice().take(18), span: span.as_slice(), edit work: work.as_mut_slice(), edit order: order.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OK: return false
+	// No interval: 0, 2, 3, 4, 1 (siblings by order, then id); 5 unplaced.
+	if res[0]!=5 or res[1]!=0 or order[0]!=0 or order[1]!=2 or order[2]!=3 or order[3]!=4 or order[4]!=1: return false
+	span[0]=1
+	span[1]=1
+	span[2]=1
+	if core_keyed_schedule(nodes: nodes.as_slice().take(18), span: span.as_slice(), edit work: work.as_mut_slice(), edit order: order.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OK: return false
+	// The interval holds 2 and 3 (and so 4): its marker sits at order 1.
+	if res[0]!=2 or res[1]!=1 or res[2]!=1 or order[0]!=0 or order[1]!=1: return false
+	// A marker whose parent is never placed is not placed.
+	span[0]=7
+	if core_keyed_schedule(nodes: nodes.as_slice().take(18), span: span.as_slice(), edit work: work.as_mut_slice(), edit order: order.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OK or res[1]!=0: return false
+	// A node named twice is placed twice, its children once.
+	span[0]=0
+	core_kt_three(edit w: nodes.as_mut_slice(), at: 5, a: 3, b: 1, c: 5)
+	if core_keyed_schedule(nodes: nodes.as_slice().take(18), span: span.as_slice(), edit work: work.as_mut_slice(), edit order: order.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OK: return false
+	if res[0]!=6 or order[4]!=1 or order[5]!=3: return false
+	// Bounds.
+	if core_keyed_schedule(nodes: nodes.as_slice().take(18), span: span.as_slice(), edit work: work.as_mut_slice().take_mut(34), edit order: order.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	if core_keyed_schedule(nodes: nodes.as_slice().take(18), span: span.as_slice(), edit work: work.as_mut_slice(), edit order: order.as_mut_slice().take_mut(5), edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	if core_keyed_schedule(nodes: nodes.as_slice().take(17), span: span.as_slice(), edit work: work.as_mut_slice(), edit order: order.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	core_kt_three(edit w: nodes.as_mut_slice(), at: 5, a: 0xffffffff, b: 1, c: 5)
+	if core_keyed_schedule(nodes: nodes.as_slice().take(18), span: span.as_slice(), edit work: work.as_mut_slice(), edit order: order.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	if core_keyed_schedule_words(nodes: 3)!=20: return false
+	// Intervals.
+	// No interval holds nothing.
+	if core_keyed_contains(span: span.as_slice(), parent: 0, order: 1) or core_keyed_contains(span: span.as_slice(), parent: 1, order: 1): return false
+	span[0]=1
+	if not core_keyed_contains(span: span.as_slice(), parent: 1, order: 1) or core_keyed_contains(span: span.as_slice(), parent: 1, order: 2) or core_keyed_contains(span: span.as_slice(), parent: 2, order: 1): return false
+	if core_keyed_contains(span: span.as_slice().take(2), parent: 1, order: 1): return false
+	var sites: FixedArray[u64, 8]=fixed_new()
+	var tree: FixedArray[u64, 10]=fixed_new()
+	if core_keyed_interval(sites: sites.as_slice().take(0), edit res: res.as_mut_slice())!=CORE_OK or res[0]!=0: return false
+	if core_keyed_interval(sites: sites.as_slice().take(3), edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	sites[0]=2
+	sites[1]=4
+	sites[2]=0
+	sites[3]=1
+	sites[4]=0
+	sites[5]=9
+	if core_keyed_interval(sites: sites.as_slice().take(6), edit res: res.as_mut_slice())!=CORE_OK or res[0]!=2 or res[1]!=1 or res[2]!=9: return false
+	// A tree 0 <- 1 <- 2, 0 <- 3, 4 alone: sites under 2 and 3 share 0, at
+	// the orders their ancestors hold there.
+	tree[0]=0
+	tree[1]=0
+	tree[2]=1
+	tree[3]=5
+	tree[4]=2
+	tree[5]=3
+	tree[6]=1
+	tree[7]=7
+	tree[8]=0
+	tree[9]=0
+	sites[0]=3
+	sites[1]=2
+	sites[2]=4
+	sites[3]=6
+	if core_keyed_common(sites: sites.as_slice().take(4), tree: tree.as_slice(), edit work: work.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OK: return false
+	if res[0]!=1 or res[1]!=5 or res[2]!=7: return false
+	// Two sites under 2: its own interval.
+	sites[2]=3
+	sites[3]=1
+	if core_keyed_common(sites: sites.as_slice().take(4), tree: tree.as_slice(), edit work: work.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OK or res[0]!=3 or res[1]!=1 or res[2]!=2: return false
+	// A site in another tree: none; a first site with no parent: none.
+	sites[2]=5
+	if core_keyed_common(sites: sites.as_slice().take(4), tree: tree.as_slice(), edit work: work.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OK or res[0]!=0: return false
+	sites[0]=0
+	if core_keyed_common(sites: sites.as_slice().take(4), tree: tree.as_slice(), edit work: work.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OK or res[0]!=0: return false
+	if core_keyed_common(sites: sites.as_slice().take(0), tree: tree.as_slice(), edit work: work.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OK or res[0]!=0: return false
+	// A cycle and bounds.
+	sites[0]=1
+	tree[0]=2
+	if core_keyed_common(sites: sites.as_slice().take(2), tree: tree.as_slice(), edit work: work.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_INVALID_PLAN: return false
+	tree[0]=0
+	sites[2]=9
+	if core_keyed_common(sites: sites.as_slice().take(4), tree: tree.as_slice(), edit work: work.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	if core_keyed_common(sites: sites.as_slice().take(2), tree: tree.as_slice(), edit work: work.as_mut_slice().take_mut(14), edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	return true
+
+@export_abi
+pub fn test_core_keyed_forest_edges() -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u64, 3]=fixed_new()
+	var nodes: FixedArray[u64, 12]=fixed_new()
+	var regions: FixedArray[u64, 6]=fixed_new()
+	var uses: FixedArray[u64, 6]=fixed_new()
+	var slots: FixedArray[u64, 3]=fixed_new()
+	var skip: FixedArray[u64, 2]=fixed_new()
+	var table: FixedArray[u64, 48]=fixed_new()
+	var res: FixedArray[u64, 2]=fixed_new()
+	// Interval: node 0's orders 1..1. Nodes: 0 root; 1 under 0 at 1 (in);
+	// 2 under 0 at 3 (out, dropped); 3 in arm 0 with no parent.
+	span[0]=1
+	span[1]=1
+	span[2]=1
+	core_kt_three(edit w: nodes.as_mut_slice(), at: 0, a: 0, b: 0, c: 0)
+	core_kt_three(edit w: nodes.as_mut_slice(), at: 1, a: 0, b: 1, c: 1)
+	core_kt_three(edit w: nodes.as_mut_slice(), at: 2, a: 0, b: 1, c: 3)
+	core_kt_three(edit w: nodes.as_mut_slice(), at: 3, a: 1, b: 0, c: 0)
+	// Region 0 under node 1 at 0; region 1 skipped (no container).
+	core_kt_three(edit w: regions.as_mut_slice(), at: 0, a: 0, b: 2, c: 0)
+	skip[1]=1
+	// Use 0 in arm 0 at 0 (kept), use 1 under node 0 at 5 (dropped).
+	core_kt_three(edit w: uses.as_mut_slice(), at: 0, a: 1, b: 0, c: 0)
+	core_kt_three(edit w: uses.as_mut_slice(), at: 1, a: 0, b: 1, c: 5)
+	// Slot 0 under node 1 at 0, after the region.
+	core_kt_three(edit w: slots.as_mut_slice(), at: 0, a: 0, b: 2, c: 0)
+	if core_keyed_topology(span: span.as_slice(), nodes: nodes.as_slice(), regions: regions.as_slice(), uses: uses.as_slice(), slots: slots.as_slice(), skip: skip.as_slice(), edit topology: table.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OK: return false
+	// Node 0: node 1. Node 1: region 0, slot 0. Arm 0: use 0, node 3.
+	if res[0]!=5: return false
+	if table[0]!=0 or table[1]!=1 or table[2]!=1: return false
+	if table[3]!=1 or table[5]!=(CORE_KS_BRANCH<<32) or table[8]!=(CORE_KS_SLOT<<32): return false
+	if table[9]!=CORE_KG_ARM or table[11]!=(CORE_KS_USE<<32) or table[14]!=3: return false
+	if core_keyed_children(topology: table.as_slice(), sites: 5, group: 1, edit res: res.as_mut_slice())!=CORE_OK or res[0]!=1 or res[1]!=3: return false
+	if core_keyed_children(topology: table.as_slice(), sites: 5, group: 9, edit res: res.as_mut_slice())!=CORE_OK or res[0]!=res[1]: return false
+	// A region in another arm than its parent, or with no container.
+	core_kt_three(edit w: regions.as_mut_slice(), at: 0, a: 1, b: 2, c: 0)
+	if core_keyed_topology(span: span.as_slice(), nodes: nodes.as_slice(), regions: regions.as_slice(), uses: uses.as_slice(), slots: slots.as_slice(), skip: skip.as_slice(), edit topology: table.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_KS_CONTAINER: return false
+	skip[0]=1
+	skip[1]=0
+	if core_keyed_topology(span: span.as_slice(), nodes: nodes.as_slice(), regions: regions.as_slice(), uses: uses.as_slice(), slots: slots.as_slice(), skip: skip.as_slice(), edit topology: table.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_KS_CONTAINER: return false
+	// A skipped region; a slot with no container.
+	if core_keyed_topology(span: span.as_slice(), nodes: nodes.as_slice(), regions: regions.as_slice().take(3), uses: uses.as_slice(), slots: slots.as_slice(), skip: skip.as_slice(), edit topology: table.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OK or res[0]!=4: return false
+	core_kt_three(edit w: slots.as_mut_slice(), at: 0, a: 0, b: 0, c: 0)
+	if core_keyed_topology(span: span.as_slice(), nodes: nodes.as_slice(), regions: regions.as_slice().take(3), uses: uses.as_slice(), slots: slots.as_slice(), skip: skip.as_slice(), edit topology: table.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_KS_CONTAINER: return false
+	// A parent past the nodes, short tables, no interval.
+	core_kt_three(edit w: slots.as_mut_slice(), at: 0, a: 0, b: 9, c: 0)
+	if core_keyed_topology(span: span.as_slice(), nodes: nodes.as_slice(), regions: regions.as_slice().take(3), uses: uses.as_slice(), slots: slots.as_slice(), skip: skip.as_slice(), edit topology: table.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	if core_keyed_topology(span: span.as_slice(), nodes: nodes.as_slice(), regions: regions.as_slice().take(3), uses: uses.as_slice(), slots: slots.as_slice().take(0), skip: skip.as_slice(), edit topology: table.as_mut_slice().take_mut(20), edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	span[0]=0
+	if core_keyed_topology(span: span.as_slice(), nodes: nodes.as_slice(), regions: regions.as_slice().take(3), uses: uses.as_slice(), slots: slots.as_slice().take(0), skip: skip.as_slice(), edit topology: table.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	if core_keyed_topology_words(nodes: 1, regions: 2, uses: 3, slots: 4)!=30: return false
+	return true
+
+@export_abi
+pub fn test_core_keyed_walk_edges() -> bool:
+	facets no_gc, fuel
+	// A chain of 130 nodes, each the only child of the last, under root 0:
+	// the 129th lies 129 levels down.
+	var table: FixedArray[u64, 420]=fixed_new()
+	var branches: FixedArray[u64, 4]=fixed_new()
+	var used: FixedArray[u64, 4]=fixed_new()
+	var work: FixedArray[u64, 300]=fixed_new()
+	var found: FixedArray[u64, 140]=fixed_new()
+	var res: FixedArray[u64, 1]=fixed_new()
+	for k in 0..<130:
+		core_kt_three(edit w: table.as_mut_slice(), at: k, a: as_u64(k), b: 0, c: as_u64(k)+1)
+	if core_keyed_walk(topology: table.as_slice(), sites: 129, root: 0, branches: branches.as_slice(), use_arms: used.as_slice(), arms: 0, edit work: work.as_mut_slice(), edit found: found.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_KS_DEPTH: return false
+	// 128 levels below the root walk.
+	if core_keyed_walk(topology: table.as_slice(), sites: 128, root: 0, branches: branches.as_slice(), use_arms: used.as_slice(), arms: 0, edit work: work.as_mut_slice(), edit found: found.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OK or res[0]!=128 or found[127]!=128: return false
+	// Too few found or stack words: refused for the host to grow.
+	if core_keyed_walk(topology: table.as_slice(), sites: 128, root: 0, branches: branches.as_slice(), use_arms: used.as_slice(), arms: 0, edit work: work.as_mut_slice(), edit found: found.as_mut_slice().take_mut(10), edit res: res.as_mut_slice())!=CORE_ALLOCATION_REFUSED: return false
+	if core_keyed_walk(topology: table.as_slice(), sites: 128, root: 0, branches: branches.as_slice(), use_arms: used.as_slice(), arms: 64, edit work: work.as_mut_slice().take_mut(2), edit found: found.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_ALLOCATION_REFUSED: return false
+	// Root 0: branch 0 (arms 1..3) then use 0 (arms 1 and 2, once each)
+	// then node 5; arm 1 holds node 6, arm 2 node 7, arm 3 use 0 again.
+	core_kt_three(edit w: table.as_mut_slice(), at: 0, a: 0, b: 0, c: (CORE_KS_BRANCH<<32))
+	core_kt_three(edit w: table.as_mut_slice(), at: 1, a: 0, b: 1, c: (CORE_KS_USE<<32))
+	core_kt_three(edit w: table.as_mut_slice(), at: 2, a: 0, b: 2, c: 5)
+	core_kt_three(edit w: table.as_mut_slice(), at: 3, a: CORE_KG_ARM|1, b: 0, c: 6)
+	core_kt_three(edit w: table.as_mut_slice(), at: 4, a: CORE_KG_ARM|2, b: 0, c: 7)
+	core_kt_three(edit w: table.as_mut_slice(), at: 5, a: CORE_KG_ARM|3, b: 0, c: (CORE_KS_USE<<32))
+	branches[0]=1
+	branches[1]=3
+	used[0]=2
+	used[1]=3
+	if core_keyed_walk(topology: table.as_slice(), sites: 6, root: 0, branches: branches.as_slice().take(2), use_arms: used.as_slice().take(2), arms: 3, edit work: work.as_mut_slice(), edit found: found.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OK: return false
+	// Node 5, then arm 2 (the use's last push), arm 1, then the branch's
+	// arm 3 (its use's arms already taken), arm 2 again, arm 1 again.
+	if res[0]!=5 or found[0]!=5 or found[1]!=7 or found[2]!=6 or found[3]!=7 or found[4]!=6: return false
+	// A use arm past the count, a branch past the list.
+	if core_keyed_walk(topology: table.as_slice(), sites: 6, root: 0, branches: branches.as_slice().take(2), use_arms: used.as_slice().take(2), arms: 2, edit work: work.as_mut_slice(), edit found: found.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	if core_keyed_walk(topology: table.as_slice(), sites: 6, root: 0, branches: branches.as_slice().take(0), use_arms: used.as_slice().take(2), arms: 3, edit work: work.as_mut_slice(), edit found: found.as_mut_slice(), edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	return core_keyed_walk_words(sites: 6, arms: 65)==16

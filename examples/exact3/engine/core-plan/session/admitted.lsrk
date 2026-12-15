@@ -1,0 +1,67 @@
+from "types.lsrk" import CpAdmitted
+
+// Five private ABI words back the K cursor. Only K reads or writes
+// their contents. An uncommitted admission never yields a loan.
+fn cp_boot_read(row: Slice[u32]) -> CpBootCursor:
+	facets no_gc
+	requires row.len==5
+	let entry=CpAdmitted(plan: row[0], links: row[1], used: row[2], settings: row[3])
+	return CpBootCursor(entry:, step: row[4])
+
+fn cp_boot_write(b: CpBootCursor, edit row: Slice[u32]) -> u32:
+	facets no_gc
+	requires row.len==5
+	row[0]=b.entry.plan
+	row[1]=b.entry.links
+	row[2]=b.entry.used
+	row[3]=b.entry.settings
+	row[4]=b.step
+	return b.step
+
+pub fn cp_session_admit(op, handle: u32, edit row: Slice[u32]) -> u32:
+	facets no_gc
+	if row.len!=5: return 8
+	if op==0:
+		if handle==0: return 8
+		return cp_boot_write(b: cp_admitted_new(links: handle), edit row:)
+	var boot=cp_boot_read(row:)
+	if op==4:
+		if not cp_admitted_set_root_settings(edit boot:, store: handle): return 8
+	else:
+		if cp_admitted_answer(edit boot:, reply: op, handle:)==8: return 8
+	return cp_boot_write(b: boot, edit row:)
+
+pub fn cp_session_admitted(row: Slice[u32], member: u32) -> u32:
+	facets no_gc
+	if row.len!=5: return 0
+	return cp_admitted_member(boot: cp_boot_read(row:), member:)
+
+// The low word selects loans. The high word supplies default pixels
+// only when the caller has not provided a complete viewport geometry.
+pub fn cp_session_boot(row: Slice[u32], entry, offered: u32, width: i32) -> u64:
+	facets no_gc
+	if row.len!=5: return 0xffffffff
+	let flags=cp_admitted_boot(boot: cp_boot_read(row:), entry:, offered:)
+	if (flags&2)!=0: return as_u64(flags)
+	return (as_u64(cp_session_split_pixels(width:))<<32)|as_u64(flags)
+
+fn cp_boot_copy_error(src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if src.len>dst.len: return 0
+	for i in 0..<src.len: dst[i]=src[i]
+	return src.len
+
+pub fn cp_session_boot_error(code: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if code==1: return cp_boot_copy_error(src: b"launch clock must fit the exact nonnegative millisecond range", edit dst:)
+	if code==2: return cp_boot_copy_error(src: b"supply the host metric column before boot", edit dst:)
+	return 0
+
+// boot_linked refuses a bad launch before asking IntoPlan to transfer
+// ownership. Admitted::new has no clock or column precondition.
+pub fn cp_session_boot_enter(linked: bool, now: u64, column: bool, links: u32, edit row: Slice[u32]) -> u32:
+	facets no_gc
+	if linked:
+		let code=cp_session_launchable(now_bits: now, column:)
+		if code!=0: return 5+code
+	return cp_session_admit(op: 0, handle: links, edit row:)

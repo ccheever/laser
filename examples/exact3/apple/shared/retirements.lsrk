@@ -1,0 +1,47 @@
+from "types.lsrk" import AppleDrawing
+
+pub record AppleRetirement:
+	recorder: u64
+
+sum ApplePost:
+	Sent
+	Full
+	Disconnected
+
+pub fn apple_shared_retire_extend(edit drawing: AppleDrawing, edit rows: Arena[AppleRetirement], ids: Slice[u64]) -> bool:
+	facets fuel
+	let before=rows.len
+	if before!=drawing.retirements: return false
+	for i in 0..<ids.len:
+		if not rows.push(AppleRetirement(recorder: ids[i])):
+			for j in before..<rows.len: rows.pop()
+			return false
+	drawing.retirements=rows.len
+	return true
+
+pub fn apple_shared_retire_front(rows: Arena[AppleRetirement]) -> u64:
+	requires rows.len>0
+	return rows.at(0).recorder
+
+// The worker posts synchronously. Keep the loan until the result arrives,
+// avoiding a second allocation on Full. Return -1 for an invalid response,
+// 0 to pause pumping, 1 to continue retiring or 2 to update queue room.
+pub fn apple_shared_retire_post(edit drawing: AppleDrawing, edit rows: Arena[AppleRetirement], recorder: u64, status: u32) -> i32:
+	facets fuel
+	if rows.len==0 or drawing.retirements!=rows.len or status>2: return -1
+	if rows.at(0).recorder!=recorder: return -1
+	var action=ApplePost.Sent
+	if status==1: action=ApplePost.Full
+	if status==2: action=ApplePost.Disconnected
+	match action:
+		ApplePost.Full: return 0
+		ApplePost.Disconnected:
+			for i in 0..<rows.len: rows.pop()
+		ApplePost.Sent:
+			for i in 1..<rows.len:
+				let next=rows.at(i)
+				rows[i-1]=next
+			rows.pop()
+	drawing.retirements=rows.len
+	if rows.len==0: return 2
+	return 1

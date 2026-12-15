@@ -1505,3 +1505,31 @@ are unchanged. Both 118-test replays passed and all 34 targeted
 mutations were caught. Seed 0x11212036 exercises cursor transitions
 and checks rejection of late replies. All 36 binding bypasses were
 detected. See batch335 in evidence.json.
+
+## Keyframe call edges on 335a4d45
+
+[The scheduler](fold_requests.lsrk) uses lower's shared occurrence
+arena to discover call edges and link them in reverse discovery order.
+The Rust projection appends exactly the function requested by K and
+only converts its syntax to bytes. A repeated name reuses the first
+target or miss. The independently linked reference graph in
+oracle/reference_graph.rs remains exclusive to vector capture.
+
+The initial growth test failed when the first use at a higher offset
+was outside a shortened input. Earlier names could then be inserted
+a second time. Providing all names and a checked end for the current
+key fixed the discrepancy. The production adapter and the pinned Rust
+implementation matched 94 comparisons on the same inputs. Each of the
+seven generated bindings failed the comparison when skipped or when
+its return was replaced after the call. The tests include a duplicate
+name, a missing body, recursion, growth, budget diagnostics and theme
+substitution. The checks run in oracle/fold_diff.py.
+
+In a focused run, 1,330 fold, 1,872 math, 265 budget and 72 token
+vectors passed in 305 three-arm and 305 Wasm checks. The Wasm replay
+approved 10,567 of 14,606 sites. All seven explicit fault seeds were
+detected. The first independent 40-change scheduler sample left seven
+survivors. The new let, malformed reference, repeated edge and retry
+tests refused all 40 on rerun. The independent index sample refused
+38 of 40. The two comparisons at the exact buffer end still fail the
+four-byte requirement. No mutation timed out.
