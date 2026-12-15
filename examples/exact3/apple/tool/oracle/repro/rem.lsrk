@@ -1,0 +1,7 @@
+@export_abi
+pub fn at_rem(n: u32) -> u32:
+	let end=n%9
+	var x: u32=1
+	for i in 0..<end:
+		x=x*10
+	return x

@@ -30,3 +30,25 @@ pub fn test_g2_placeholder() -> bool:
 		if good:
 			if (i==0 or i>=11)!=(data[0]==0): return false
 	return not g2_describe(producer: b"sprites", debug: false, key: 0, meta: 13, edit data: data.as_mut_slice())
+
+@export_abi
+pub fn test_g2_debug_placeholder_bounds() -> bool:
+	facets fuel
+	// width=2, height=3, zero pivot and offset. Only the debug
+	// placeholder has sprite bounds without a colour sample.
+	var p: FixedArray[u8, 48]=fixed_new()
+	p[3]=64
+	p[6]=64
+	p[7]=64
+	var dst: FixedArray[u32, 7]=fixed_new()
+	for i in 0..<3:
+		var kind: u32=13
+		if i==2: kind=2
+		if not g2_bounds(meta: kind, colour: 7, sample: 0, debug: i!=0, p: p.as_slice(), edit dst: dst.as_mut_slice()): return false
+		if dst[4]!=0 or dst[5]!=7 or dst[6]!=0: return false
+		if dst[2]!=0x40000000 or dst[3]!=0x40400000: return false
+		if i==1:
+			if dst[0]!=0 or dst[1]!=0: return false
+		else:
+			if dst[0]!=0x40000000 or dst[1]!=0x40400000: return false
+	return true

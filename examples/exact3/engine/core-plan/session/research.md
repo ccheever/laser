@@ -934,3 +934,20 @@ It observed 368 store, two send, 11 command and ten demand checks,
 ten demand batches, 20 mixed actions with 36 stores, 258 folds,
 13 router positions, 27 ticket results, five dependency checks and
 four guard decisions. All 16 new mutations were detected.
+
+## Reading through Image
+
+The stock probe compiles the original slot and derive bodies against
+a graph and a data book that record reads. The first test receiver
+used an owned set for changes. That failed E0308 and E0599. The
+receiver now supplies the original borrowed map shape and verifies
+that an owner read bypasses the graph. The 32 source combinations
+and 96 derive combinations check source selection, refusal, forward
+wait and projection requests. Native and wasm32 passed 240 cases.
+The 3,866 mounted operations matched the stock stream with SHA-256
+5bbcd8696b9dd6fab26a58c94a7a88836126d513d29f28c73c22b3153b9dadaa.
+Those mounted plans exercised 310 graph reads and 42 derives without
+wait or projection. The other branches have isolated evidence.
+Eleven targeted edits and all eight sampled gate and intent faults
+were caught. The first intents sampling run exhausted shared storage
+during copy. The recorded samples use the successful fresh run.

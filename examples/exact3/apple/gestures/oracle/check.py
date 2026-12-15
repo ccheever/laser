@@ -3,7 +3,7 @@ from pathlib import Path
 
 env=os.environ
 root=Path.cwd()
-rust=Path(env.get("RUST_TREE") or Path(env["LANE_ROOT"])/"rust")
+rust=Path(env.get("RUST_TREE") or Path(env.get("LANE_ROOT","."))/"rust")
 d=Path(env["TMPDIR"])
 target=Path(env["CARGO_TARGET_DIR"])
 laser=env["LASER"]
@@ -26,6 +26,9 @@ def stock():
     (d/"stock").mkdir(exist_ok=True)
     (d/"stock/main.rs").write_text("use core::ffi::c_void;\n"+header+"\n"+Path("oracle/vectors.rs").read_text())
     shutil.copyfile(rust/"apple/src/gestures.rs",d/"stock/gestures.rs")
+    with (d/"stock/gestures.rs").open("a") as f: f.write("\n"+Path("oracle/probe.rs").read_text())
+    main=d/"stock/main.rs"
+    main.write_text(main.read_text().replace("fn main() {","fn main() { gestures::probe();"))
     run("rustc","--edition=2021","--cfg",'feature="gestures"',d/"stock/main.rs","--extern",f"exact_motion={quick}/debug/libexact_motion.rlib",*["-Ldependency="+p for p in deps],"-o",d/"harvest")
     vectors=run(d/"harvest")
     (d/"vectors.txt").write_text(vectors)
@@ -33,35 +36,88 @@ def stock():
     assert vectors==Path("oracle/vectors.txt").read_text()
     return vectors
 
-def replay(vectors):
-    rows=[]
-    for line in vectors.splitlines():
-        name,state,*tags=line.split()
-        assert name=="state"
-        rows.append("pub fn test_step_%d() -> bool:"%len(rows))
-        rows.append("\tvar tags: FixedArray[u32,32]=fixed_new()")
-        for i,t in enumerate(tags): rows.append(f"\ttags[{i}]={t}")
-        rows.append(f"\treturn apple_gesture_state(tags.as_slice().take({len(tags)}))=={state}")
-    return "\n".join(rows)+"\n"
+from test import joined,test
+from native import cargo
+import hashlib,re
+
+def native_summary(output):
+    groups=re.findall(r"test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored",output)
+    return dict(zip(("passed","failed","ignored"),[sum(map(int,col)) for col in zip(*groups)]))
+
+def build():
+    shutil.copyfile("../types.lsrk",d/"types.lsrk")
+    src=d/"gestures.lsrk"
+    src.write_text(joined())
+    v=json.loads(run(laser,"verify",src,"--lean","--json"))
+    assert v["ok"] and v["lean_certify_ok"] and v["verification_mode"]=="lean4"
+    report["rung1"]=dict(approved=v["lean_approved_sites"],residual=v["lean_total_sites"]-v["lean_approved_sites"],sha256=hashlib.sha256(src.read_bytes()).hexdigest())
+    run(laser,"build",src,"--release","--lean","--emit-abi",d,"--static-lib",d/"libgestures.a","--json")
+    run(sys.executable,"-B","oracle/motion.py",*sys.argv[1:])
+    if env.get("APPLE_LIBRARIES"):
+        Path(env["APPLE_LIBRARIES"]).write_text(str(d/"libgestures.a")+"\n"+str(d/"motion/abi/libmotion.a")+"\n")
+
+def replay():
+    rows=stock()
+    src=test(d/"traces.lsrk")
+    info=report["rung2"]=dict(vectors=len(rows.splitlines()),seed="0x69a41b2d")
+    info["native"]=json.loads(run(laser,"test",src,"--json"))
+    assert info["native"]["ok"] and info["native"]["arms"]==["native-o3","native-asan-ubsan","pilot"]
+    meta=json.loads(run(laser,"build",src,"--release","--lean","--target=wasm32","-o",d/"replay.wasm","--json"))
+    info["wasm32"]=json.loads(run("node","oracle/wasm.mjs",d/"replay.wasm"))
+    info["wasm32"].update(bytes=meta["wasm_bytes"],approved=meta["lean_approved"],residual=meta["lean_total"]-meta["lean_approved"])
+    assert info["wasm32"]["passed"]==info["native"]["passed"]
+    from compare import compare
+    info["adapted_rows"]=compare(run)
+
+def integrated():
+    import dependent,suite
+    group,consumer=dependent.run_cases(run)
+    stage=report["rung3"]=dict(focused=native_summary(group),dependent=native_summary(consumer),full_suite=False)
+    if sys.argv[1:]==["differential"]: return
+    env=suite.setup()
+    report["commands"].append(shlex.join(cargo()).replace(str(target),"$CARGO_TARGET_DIR"))
+    p=subprocess.run(cargo(),cwd=suite.tree,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    log=p.stdout.replace(str(target),"$CARGO_TARGET_DIR").replace(str(rust),"$RUST_TREE")
+    (d/"suite.log").write_text(log)
+    stage["combined"]=native_summary(log)
+    stage["exit"]=p.returncode
+    stage["full_suite"]=bool(not p.returncode and stage["combined"].get("passed",0)>5 and "image_snapshot_reorder_sync_cross_crate_abi_empty_and_populated ... ok" in log)
+    if not stage["full_suite"]:
+        stage["diagnostics"]="\n".join(re.findall(r"^error[^\n]*|^test [^\n]*FAILED|^---- [^\n]*|^thread [^\n]*",log,re.M))
+        print(stage["diagnostics"])
+        raise RuntimeError("Full Cargo suites did not pass")
+
+def mutate():
+    run(sys.executable,'-B','oracle/mutations.py')
+    faults=report.setdefault("rung2",{})["mutations"]={}
+    for name in ["bridge","queues","snapshot","reorder"]:
+        rows=(d/(name+".tsv")).read_text().splitlines()
+        faults[name]=rows
+    assert all("SURVIVED" not in row and "TIMEOUT" not in row for rows in faults.values() for row in rows)
 
 def main():
+    assert sys.argv[1:] in ([],["build"],["bench"],["record"],["differential"])
     report["rustc"]=run("rustc","--version").strip()
-    shutil.copyfile("../types.lsrk",d/"types.lsrk")
-    source='from "types.lsrk" import AppleGesture, AppleRequest, AppleCompletion, AppleProgress, AppleReorderRow\n'+"\n".join(Path(f).read_text() for f in Path("join").read_text().splitlines())
-    src=d/"gestures.lsrk"
-    src.write_text(source)
-    v=json.loads(run(laser,"verify",src,"--lean","--json"))
-    assert v["lean_certify_ok"]
-    report["rung1"]=dict(approved=v["lean_approved_sites"],residual=v["lean_total_sites"]-v["lean_approved_sites"])
-    run(laser,"build",src,"--release","--lean","--emit-abi",d,"--static-lib",d/"libgestures.a","--json")
-    if env.get("APPLE_LIBRARIES"): Path(env["APPLE_LIBRARIES"]).write_text(str(d/"libgestures.a")+"\n")
+    if sys.argv[1:]==["record"]:
+        stock()
+        return
+    build()
     if sys.argv[1:]==["build"]: return
-    vectors=stock()
-    test=d/"traces.lsrk"
-    test.write_text(source+replay(vectors))
-    report["replay"]=json.loads(run(laser,"test",test,"--json"))
+    if sys.argv[1:]==["bench"]:
+        run_output=run(sys.executable,"-B","oracle/bench.py")
+        print(run_output)
+        return
+    failures=[]
+    for action in (replay,mutate,integrated):
+        try: action()
+        except Exception as error:
+            failures.append(action.__name__+" "+str(error).replace(str(d),"$TMPDIR").replace(str(root),".").replace(str(rust),"$RUST_TREE"))
+            print(failures[-1],flush=True)
+    report["failures"]=failures
+    if failures: sys.exit(1)
 
 try:
     main()
 finally:
-    Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+    if not sys.argv[1:] or sys.argv[1:]==["differential"]:
+        Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

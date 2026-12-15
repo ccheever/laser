@@ -17,6 +17,7 @@ def compare(program):
 file=Path(sys.argv[1])
 if file.name=='buffers.lsrk':
     import buffers
+    compare(buffers.source()+Path('oracle/empty.lsrk').read_text())
     compare(buffers.source()+buffers.tests(cases,literal))
 elif file.name in ['bytes.lsrk','spans.lsrk','point.lsrk']:
     if file.name!='point.lsrk':compare(spans+span_test)
@@ -50,6 +51,11 @@ else:
         return seen
     if len(changed)==1 and any(k.startswith('test_col_') and closure(k)&changed for k in blocks):
         items=changed
+    # A closed upper bound can spin forever on spare backing slots.
+    # Exercise a minimal empty index before running the longer traces.
+    if 'col_stamp_seek' in items:
+        empty=closure('test_col_empty_stamps')
+        compare('\n'.join(v for k,v in blocks.items() if k in empty))
     used=set()
     for k in blocks:
         if k.startswith('test_col_') and (calls:=closure(k))&items:
