@@ -10,6 +10,7 @@ import subprocess
 import os
 
 families = {
+    'snapshot': 'snapshot-channel',
     'region': 'loop-reason when-reason',
     'segment_count': 'b7_segment_cap',
     'wire': 'pack-fit verb-tag label-utf8 encoded-size v_boundary v_drop_neg_width dash-period dash-count align parent row node-count finite trailing encoding',

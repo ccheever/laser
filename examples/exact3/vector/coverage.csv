@@ -9,4 +9,4 @@ vector/tests/lowering.rs,306,test,partial,2,oracle/replay.lsrk template.lsrk geo
 vector/tests/no_kernel_dep.rs,82,test,replayed,2,oracle/boundaries.lsrk,ID graph and seeded forbidden closure replay. Cargo supplies metadata.
 vector/tests/runtime_bounds.rs,168,test,replayed,2,runtime_bounds.lsrk swift.lsrk utf8.lsrk,All five tests. K checks wire errors and budgets through the adapter and the real Swift source through the ABI harness.
 vector/tests/seed.rs,103,test,replayed,2,seed.lsrk,Test-only mutations on every corpus d and boundaries
-vector/tests/support/oracle.rs,149,test,untouched,0,,Host engine and style snapshot oracle.
+vector/tests/support/oracle.rs,149,test,partial,2,oracle/replay.lsrk,"K visits recorded engine trees, groups SVG roots, selects fill or stroke and checks site, channel and colour in order. Rust calls contract and CoreEngine and supplies geometry presence, styles and resolved alternatives."

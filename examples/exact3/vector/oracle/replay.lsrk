@@ -565,3 +565,52 @@ fn test_vector_private_wire_header() -> bool:
 	dst[2]=65536
 	let n=vector_encode_record(r: dst.as_slice(),edit dst: bytes.as_mut_slice())
 	return as_u32(n)==25 and as_u32(n>>32)>20 and bytes[0]==114
+
+// Visit the captured engine tree in child order. Only top-level SVGs
+// start groups. Resolve the default fill and absent stroke from the mask.
+fn vector_replay_snapshot(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var depth=0
+	var root=0
+	var i=0
+	var j=0
+	while i<s.len:
+		let event=s[i]
+		i+=1
+		if event==0:
+			if depth==0: return false
+			if depth==root:
+				if j>=want.len or want[j]!=0: return false
+				j+=1
+				root=0
+			depth-=1
+		else:
+			depth+=1
+			if event==1 and root==0:
+				root=depth
+				if j>=want.len or want[j]!=1: return false
+				j+=1
+			if event==2:
+				let site=s.read_u32_le(i)
+				let fill=s[i+4]!=0
+				let stroke=s[i+5]!=0
+				i+=6
+				let a=i
+				let b=a+1+as_u32(s[a])
+				let c=b+1+as_u32(s[b])
+				i=c+1+as_u32(s[c])
+				if root!=0:
+					if j>=want.len or want[j]!=2 or want.read_u32_le(j+1)!=site: return false
+					j+=5
+					var pos=c
+					if fill: pos=a
+					let line=stroke and s[b]!=0
+					if line==(s[pos]!=0): return false
+					if line:
+						if want[j]!=1: return false
+						pos=b
+					else if want[j]!=0: return false
+					let n=as_u32(s[pos])+1
+					if base_compare(a: s.tail(pos).take(n),b: want.tail(j+1).take(n))!=0: return false
+					j+=1+n
+	return depth==0 and j==want.len
