@@ -352,5 +352,12 @@ pub fn test_term_blit() -> bool:
 	r[2]=3
 	r[3]=-1
 	if term_raster_cells(rect: r.as_slice(),cols: 3,rows: 1,data:,edit dst: dst.as_mut_slice())!=0: return false
+	// Reject negative visible height before computing the bottom edge.
+	r[3]=1
+	r[5]=-2147483647-1
+	r[7]=-1
+	if term_raster_cells(rect: r.as_slice(),cols: 3,rows: 1,data:,edit dst: dst.as_mut_slice())!=0: return false
+	r[5]=0
+	r[7]=1
 	r[3]=0
 	return term_raster_cells(rect: r.as_slice(),cols: 3,rows: 1,data:,edit dst: dst.as_mut_slice())==0
