@@ -1,2 +1,3 @@
 file	line	change	reason
-faults.lsrk	217	at<0 to at<=0	The cursor is ses_append at zero with the nonempty 13-byte prefix answer fetch and a space. Its only possible values are 13 and -1.
+faults.lsrk	219	at<0 to at<=0	The cursor comes from appending the nonempty 13-byte prefix answer fetch and a space at zero. Its only possible values are 13 and -1.
+debug.lsrk	9	byte==34 to false	The sole caller prints an unexpected byte on parse error 11. Byte 34 always starts the string branch and cannot produce that error. Quotes in strings and keys go through the separate word formatter.

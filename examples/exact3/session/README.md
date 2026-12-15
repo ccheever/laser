@@ -48,11 +48,36 @@ are registered per session. A synchronous read borrows for one call.
 | test_driver::{start_replay,parse,run,run_step,settle} | ses_test_start_replay, ses_test_parse, ses_test_run, ses_run_step, ses_settle | driver owns test session, app copy and fault table |
 | test_driver::start_observed_module_collection | ses_start_observed_module_collection | origin owns writer and observation callback |
 
-## Checks
+## Running the lead group
 
-Run `./check.sh` with LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN,
-RUST_TREE, LASER_CACHE_DIR and CARGO_TARGET_DIR set. Use `./check.sh bench`
-for the paired workload. Check scripts and Rust glue are scaffolding.
+Use `./check.sh` with LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN,
+RUST_TREE, LASER_CACHE_DIR and a private CARGO_TARGET_DIR set. Cargo
+uses the pinned toolchain offline with the lockfile. Give the target a
+short parent path supporting Unix sockets. Scratch copies live in
+session_oracle and session_measure under the target directory. The
+runner replaces those copies. No source changes go into RUST_TREE.
 
-The initial reply oracle contains 42 lines of Rust, the paired baseline
-67 lines and the integrated adapter zero lines at this checkpoint.
+The default check validates [GROUPS.tsv](GROUPS.tsv), regenerates the
+vectors from Rust, compares generated cases and tries skipped calls.
+It runs native, sanitizer, Pilot and wasm32 replays, seeded faults and
+the two Cargo suites against both the stock and adapted workspace.
+It returns failure if a suite fails on either path. See
+[evidence](evidence.json) and the [command and failure log](checks/evidence.json).
+Each writer owns a single coverage table. This lead reports the
+[checks group](checks/coverage.csv) only. No credit accrues from
+passing a Rust test that uses another group's original implementation.
+
+* `./check.sh replay` compares the frozen vectors on the three test arms.
+* `./check.sh k-only` also verifies with Lean and runs wasm32 under Node.
+  Neither replay option needs Rust sources.
+* `./check.sh bench` prints raw paired samples and records peak RSS
+  and timings in [checks/bench.json](checks/bench.json).
+
+The [checks interface](checks/README.md) specifies the byte packets,
+loans, status conventions and release protocol. The group has 680 lines
+of local K. Scaffolding consists of 932 lines of Rust harnesses including
+67 for the benchmark and 46 for the shared typed projection, 472 lines
+of Rust adapter fragments, 469 lines of Python in the group and 74 in
+the lead index, 182 lines of K replay helpers and 15 lines of Node.
+These counts exclude generated code, vendored code and the vectors.
+See [research](research.md) for the ownership limits and failed tests.

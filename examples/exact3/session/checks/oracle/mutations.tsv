@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+failure.lsrk	11	1	kind==3	false	refused	14	if kind==3: return ses_append(edit dst:, pos:, data: b"Status")
+failure.lsrk	11	1	==	!=	refused	14	if kind==3: return ses_append(edit dst:, pos:, data: b"Status")
+failure.lsrk	20	1	kind>7 or base_validate(name)!=as_u64(name.len)	true	refused	13	if kind>7 or base_validate(name)!=as_u64(name.len): return -2
+failure.lsrk	24	1	kind>=5	true	refused	14	if kind>=5:
+faults.lsrk	145	1	not	(removed)	refused	12	if not fetch: node=SES_CALL
+faults.lsrk	182	1	t.len<SES_FIRST or t[5]==0	false	refused	13	if t.len<SES_FIRST or t[5]==0: return 0
+faults.lsrk	219	1	<	<=	SURVIVED	13	if at<0: return SES_NONE
+faults.lsrk	238	1	end<start or end>data.len	false	refused	13	if end<start or end>data.len: return false
+body.lsrk	100	1	==	!=	refused	17	if n==start:
+body.lsrk	130	1	last==0 or t[parent]==5 or ses_key_cmp(data:, a: t[last+1], b: t[p+1])<0	true	refused	16	if last==0 or t[parent]==5 or ses_key_cmp(data:, a: t[last+1], b: t[p+1])<0:
+body.lsrk	149	1	data.len<s.len	true	refused	15	if data.len<s.len: return 1
+body.lsrk	230	1	==	!=	refused	15	if i==s.len or s[i]!=125: return 14
+wire.lsrk	42	1	code==25	false	refused	16	if code==25: return ses_append(edit dst:, pos:, data: b"invalid escape")
+wire.lsrk	70	1	==	!=	refused	0	if n==SES_NONE: return -1
+wire.lsrk	72	1	==	!=	refused	15	if code==12: return ses_append(edit dst:, pos:, data: b"trailing characters after JSON value")
+wire.lsrk	131	1	==	!=	refused	15	if n== -1 or n>=8589934592: return n
+debug.lsrk	5	1	true	false	refused	12	return cs_type_word(id: 0, ranges: ranges.as_slice(), text:, quote: true, at: 0, edit dst:)
+debug.lsrk	8	1	byte==39	true	refused	14	if byte==39: return cs_bytes(edit dst:, pos: 0, src: b"\\'")
+debug.lsrk	9	1	byte==34	false	SURVIVED	14	if byte==34: return cs_bytes(edit dst:, pos: 0, src: b"\x22")
+debug.lsrk	9	1	byte==34	true	refused	13	if byte==34: return cs_bytes(edit dst:, pos: 0, src: b"\x22")

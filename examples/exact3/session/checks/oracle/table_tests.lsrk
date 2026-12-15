@@ -100,3 +100,21 @@ pub fn test_ses_fault_tags() -> bool:
 	if ses_fault_error(t: t.as_slice(), p: 16, word: b"x", refusal: false, why: b"", edit dst: dst.as_mut_slice().take_mut(8))!= -1: return false
 	if ses_fault_error(t: t.as_slice(), p: 16, word: b"x", refusal: false, why: b"", edit dst: dst.as_mut_slice())<=0: return false
 	return dst.as_slice().eq_at(0, b"line 4294967295: `x` matched no release")
+
+fn ses_fault_retired(edit t: Slice[u32]) -> u32:
+	facets fuel
+	while true:
+		let r=ses_fault_drain(edit t:)
+		if r==0 or (r>>32)!=0: return as_u32(r)
+	return 0
+
+pub fn test_ses_release() -> bool:
+	var t: FixedArray[u32, 54]=fixed_new()
+	var pool: FixedArray[u8, 3]=fixed_new()
+	let a=ses_fault_arm(edit t: t.as_mut_slice(), edit pool: pool.as_mut_slice(), op: 9, name: b"/", restricted: true, method: b"GET", kind: 0, bounded: false, times: 0, line: 2, slot: 1)
+	let b=ses_fault_arm(edit t: t.as_mut_slice(), edit pool: pool.as_mut_slice(), op: 10, name: b"/", restricted: false, method: b"", kind: 1, bounded: true, times: 1, line: 3, slot: 2)
+	if a<=1 or b<=1 or ses_fault_drain(edit t: t.as_mut_slice())!=0: return false
+	if ses_fault_arm(edit t: t.as_mut_slice(), edit pool: pool.as_mut_slice(), op: 12, name: b"/", restricted: false, method: b"", kind: 0, bounded: false, times: 0, line: 4, slot: 3)!=1: return false
+	if ses_fault_drain(edit t: t.as_mut_slice())!=as_u64(a): return false
+	if ses_fault_drain(edit t: t.as_mut_slice())!=as_u64(b)+4294967296: return false
+	return ses_fault_drain(edit t: t.as_mut_slice())==0
