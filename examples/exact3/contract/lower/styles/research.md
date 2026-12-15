@@ -1251,3 +1251,10 @@ at 57942d2bf passed 176 three-arm tests with 1,330 fold, 289 computed,
 cursor control. The library approved 5,284 of 8,349 sites. The repeated
 lookup, recursive call and missing-body integration probes await
 the new library. No file is promoted by this check.
+
+The generated driver now supplies both call formats to K and compares
+the results with the same HashMap. Its one million iterations per entry
+and 499,968 ill-formed UTF-8 inputs passed. All twelve selected
+early returns produced the required panic. Reapplying the bypass
+instrumentation in a separate directory reproduced both the Rust
+driver and the instrumented binding source byte for byte.

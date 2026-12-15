@@ -1104,3 +1104,16 @@ output directories. A nonblocking second lock on term failed, assets
 remained available, and a raised exception released the lock. The
 parent also records CL_FIXTURE_ROOT before assigning TMPDIR under
 target. The params gallery checks paths outside that component.
+
+## The 285-file adapter at dc2263c22
+
+The stock lower and origin suites passed 205 and 177 tests with
+148 and 84 distinct completed bindings. Three additional operand
+cases reached 62 bindings. Two origin sessions with seed 1245
+reached 63. The ten separate probes passed, including the first
+joined media probe and the tests of class handles and missing or
+recursive keyframe references. The join_wide3 entry retains the
+installed source hashes and call lists. The subsequent join_computed
+library approves 15,425 of 24,781 sites. It contains the second
+graph entry and the isolated class publication step. Its build
+and the earlier runtime results have distinct records.

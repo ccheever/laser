@@ -6071,7 +6071,11 @@
     "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
     "commands": [
       "laser verify styles.lsrk --lean",
-      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "cargo build --offline --locked --release -p contract-lower -p contract-syntax -p exact-kernel-style -p exact-forma -p exact-num -p exact-plan -p serde_json",
+      "python3 -B styles/oracle/capture.py (scratch) and cmp answers.tsv styles/oracle/vectors.tsv",
+      "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
+      "oracle/bypass.py instrument, rustc -O styles/oracle/generate.rs, ./generate and ./generate NAME for each bypass"
     ],
     "source_sha256": "0a0a2a8595e7ee040253e07ddb939ebff22d5f9fbf3a5c865cb9094ec9cedc10",
     "vectors_sha256": "86989f4b0cf7fb27a8b92fa412fd70c956463403c0a3986102fd4aaf27540e57",
@@ -6083,6 +6087,24 @@
       "computed": 289,
       "possibilities": 8,
       "class_store": 112
-    }
+    },
+    "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+    "generated": 1000000,
+    "invalid_utf8": 499968,
+    "skipped_entries_refused": [
+      "cl_styles_absolute",
+      "cl_styles_bundled_faces",
+      "cl_styles_class_read",
+      "cl_styles_class_store",
+      "cl_styles_computed_link",
+      "cl_styles_fold_grow",
+      "cl_styles_fold_link",
+      "cl_styles_line_width",
+      "cl_styles_px",
+      "cl_styles_px_or_em",
+      "cl_styles_type_longhands",
+      "cl_styles_words"
+    ],
+    "indices_seed": "0x11212026"
   }
 }
