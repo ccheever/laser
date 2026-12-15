@@ -1,14 +1,14 @@
 fn g3_test_slack_row(row: Slice[u8], short: bool) -> bool:
 	facets fuel
-	var out: FixedArray[u32,22]=fixed_new()
-	let count=g3_cluster_loss(row: row.take(28), short:, edit dst: out.as_mut_slice())
-	if out[0]!=row.read_u32_le(28): return false
+	var samples: FixedArray[u32,22]=fixed_new()
+	let count=g3_cluster_loss(row: row.take(28), short:, edit dst: samples.as_mut_slice())
+	if samples[0]!=row.read_u32_le(28): return false
 	let n=row.read_u32_le(32)
 	if count==0: return n==0
 	if n==0 or n>21 or count!=21: return false
 	for i in 0..<n:
-		if out[i+1]!=row.read_u32_le(36+4*i): return false
-		if short and f32_from_bits(out[i+1])<=f32_from_bits(row.read_u32_le(124)): return false
+		if samples[i+1]!=row.read_u32_le(36+4*i): return false
+		if short and f32_from_bits(samples[i+1])<=f32_from_bits(row.read_u32_le(124)): return false
 	if short: return n==1 and row.read_u32_le(120)==1
 	return n==21 and row.read_u32_le(120)==0
 
@@ -22,6 +22,6 @@ pub fn test_g3_cluster_loss() -> bool:
 @export_abi
 pub fn test_g3_cluster_loss_capacity() -> bool:
 	facets fuel
-	var out: FixedArray[u32,22]=fixed_new()
-	if g3_cluster_loss(row: G3_LOSS.take(27), short: false, edit dst: out.as_mut_slice())!=GD_NONE: return false
-	return g3_cluster_loss(row: G3_LOSS.take(28), short: false, edit dst: out.as_mut_slice().take_mut(21))==GD_NONE
+	var samples: FixedArray[u32,22]=fixed_new()
+	if g3_cluster_loss(row: G3_LOSS.take(27), short: false, edit dst: samples.as_mut_slice())!=GD_NONE: return false
+	return g3_cluster_loss(row: G3_LOSS.take(28), short: false, edit dst: samples.as_mut_slice().take_mut(21))==GD_NONE

@@ -1433,3 +1433,18 @@ command in that setup, selection with the default mip bias, short
 corner, index and selection buffers, and the individual retirement
 bits. The 12:49 combined run includes these cases and the earlier
 core and configuration changes.
+
+## Cluster replay syntax
+
+The independent loss sweep initially refused to start. The child
+check in the 12:49 snapshot reported the same failure in the new
+test harness. The direct command was `./clusters/check.sh replay`.
+
+```text
+suite.lsrk: K line 4359: [LSR0002] expected binding name; found `out`
+```
+
+Renaming the result buffer to samples in clusters/oracle/slack.lsrk
+allowed the unchanged Wasm replay to pass at 12:54. The production
+loss calculation was unchanged. The snapshot with the failed child
+cannot provide joined evidence.
