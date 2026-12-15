@@ -904,8 +904,9 @@ rolls independently. The following steps cover the finished base slice.
 The 1,179 lines of oracle/base code and 412 lines of oracle/adapter
 code are scaffolding, excluded from Rust coverage. Of the latter, 294
 lines are Rust forwarding code and 118 prepare and run the overlay.
-Another 154 lines in oracle/build.sh, oracle/imports.py and oracle/join.py
-probe record support and assemble the crate. The 125 lines in oracle/ledger.py
+Another 189 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py
+and oracle/join.py probe record support, assemble the crate and map
+compiler errors to their source files. The 125 lines in oracle/ledger.py
 validate group coverage against the receipts after a combined run
 and print a new aggregate CSV for review. During a run, pass --groups
 to report individual receipts. The command identifies each group
