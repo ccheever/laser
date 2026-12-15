@@ -7,8 +7,8 @@ laser = env['LASER']
 report = dict(host=platform.platform(), rust_pin=env['EXACT3_PIN'], compiler_pin=env['K_PIN'],
               rung1={}, rung2={}, rung3={}, commands=[])
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
-if mode=='proof':
-    work=work/'proof'
+if mode in ('proof','bench'):
+    work=work/mode
     work.mkdir(exist_ok=True)
 if mode not in ('prepare','test','proof','bench','harvest','check','quick','linked','integration','report','mutations','differential','controls','census','direct','repro'):
     sys.exit('unknown check '+mode)
