@@ -471,3 +471,46 @@ isolated sort result does not outweigh them. In a separate profile,
 count FFI calls and bytes staged per warm frame, compare batched
 updates with scalar calls and repeat the same pairs with sparse
 edits. Preserve renderer epochs and payload ownership in that work.
+
+## Independent audit follow-up
+
+[observed] The optimized arm64 Rust harness selects the negative
+zero for equal minima and the positive zero for equal maxima on
+both operand orders. The x86 audit's rectangles instead retain the
+last zero. Cross-compiling the isolated probe for x86-64 Linux
+produced minss and maxss. Attempting a local x86-64 executable gave
+"bad CPU type in executable". I have only executed the arm64 binary.
+The K ABI accepts one boolean for this target convention. The
+Rust probe has no game inputs and refuses unknown sign sequences.
+The K tests exercise both choices. The literal AB case gave two
+positive-zero positions locally. Supplying negative-zero advance
+and kerning exposed the lost sign on the second glyph. Both sets of
+inputs and their reversals stay in the Rust oracle.
+
+[observed] CPU-only exclusion requires a device result, the pinned
+test inventory and a case name. The discovery experiment returned
+an artificial no-adapter error only in a disposable provider copy.
+It identified 43 required 2D cases and 18 required tiles cases.
+Another 31 2D cases and one tiles case can exercise CPU behavior
+without a GPU. The combined missing-device and old-Bun simulation
+still observed 162 of 195 executed 2D test threads and 12 of 43
+tiles test threads. It recorded 139 wrapper and binding pairs and
+108 payload cases. The payload operation for pictures was unavailable.
+The generated per-entry controls still ran.
+
+[observed] The ordinary trace and its wrapper counts are independent
+of answers. Reducing the count of sort.rekey_y from two to one in
+the two-view fixes test failed the trace audit. So did reducing
+hud.validate_clip from seven to six in the end-to-end HUD case.
+The original binding membership remained unchanged. The dedicated
+negative driver also checks the exact input words, including NaN
+and both zeros, on every invocation. The native example probes run
+the overlaid page sources with test-only allocation handles. The
+console printed 0x9afd835fcfb32ef0 and a newline.
+
+[observed] On the same rotating isolated sort comparison, the
+[post-fix run](oracle/order-post.csv) gave a paired median of
+−2.49% [−2.93%, −1.93%] and a repeat control of −0.14%
+[−0.24%, +0.01%]. The corpus is still 65,536 bytes with an eight-byte
+digest, with no heap work inside the call. This workload suppresses
+Rust inlining. It cannot establish a whole-frame speedup.

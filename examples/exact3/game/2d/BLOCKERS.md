@@ -126,8 +126,8 @@ check. It counts unchanged physical lines there, ignoring blank and
 comment-only lines, with the original file length as denominator.
 The counts include signatures and delimiters and exclude rewritten
 adapter glue. They estimate the affected share, not a measure of effort
-or a claim that every such line must stay Rust. For the separately
-implemented example the range counts the startup sequence directly.
+or a claim that every such line must stay Rust. For examples the
+ranges count the bootstrap or module declaration directly.
 
 | Rust file and measured lines | Share | Capability needed and remaining work | Minimal K |
 |---|---:|---|---|
@@ -141,6 +141,7 @@ implemented example the range counts the startup sequence directly.
 | sync.rs 11–99,124–167,185–460 | 324/460 (70.4%) | Changes-to-Records session with intact payload generations. Rust enumerates owners and performs record edits. K directs ordering, cache edits, pose flags and batching. | identity.lsrk |
 | text.rs 19–49,400–439,591–768 | 198/768 (25.8%) | Const evaluation across the K ABI for Glyph and GlyphSetId. Rust also retains the live custom set selection and registration. K owns layout, validation, text edits and indexed parts. | glyph.lsrk |
 | examples/picture_wait_wasm.rs 57–70 | 14/86 (16.3%) | Live shelf and renderer bootstrap. K chooses inputs, runs the request sequence and checks tint. Rust constructs the game, arrival, sim and view. Both cfg paths ran on the native host. | loans.lsrk |
+| examples/particles_wasm.rs 7–9 | 3/26 (11.5%) | The cfg selects the 25-line Rust helper tests/particle_arrival/wasm.rs. That helper still requests a live fixture, encodes the GPU frame pairs and publishes the page allocation. The host builds the module but does not execute its browser pointer export. | loans.lsrk |
 
 The shader extensions, look wrappers and resource setup above contain
 further separable engineering work. The named capability blocks **full
