@@ -12,7 +12,9 @@ use std::collections::BTreeMap;
 const SEED: u64 = 0xbef0_125a_14ef_3ed1;
 
 include!(env!("AST_READERS"));
+include!("build_errors.rs");
 fn main() {
+    let panics = build_errors();
     let host = rust::host_manifest::HostPackManifest::default_for(rust::SdkTarget::Device);
     let other = adapted::host_manifest::HostPackManifest::default_for(adapted::SdkTarget::Device);
     let mut tape1 = vec![0; 2048];
@@ -522,6 +524,6 @@ fn main() {
     }
     println!(
         "{}",
-        json!({"seed":format!("{SEED:#x}"),"comparisons":counts})
+        json!({"seed":format!("{SEED:#x}"),"comparisons":counts,"build_panics":panics})
     );
 }

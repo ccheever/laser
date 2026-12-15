@@ -749,3 +749,31 @@ pub fn test_ast_lib_clipboard_arity() -> bool:
 	if ast_clipboard(required: true,counts: n.as_slice(),manifest: b"{}")!=2: return false
 	n[0]=1
 	return ast_clipboard(required: true,counts: n.as_slice(),manifest: b"{")==4
+
+fn ast_build_error_test(s,apple: Slice[u8],code: i64,message: Slice[u8]) -> bool:
+	facets fuel
+	var app: FixedArray[u32,256]=fixed_new()
+	var subset: FixedArray[u32,64]=fixed_new()
+	var key: FixedArray[u8,256]=fixed_new()
+	var buf: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,192]=fixed_new()
+	let size=message.len+4
+	var short: FixedArray[u8,3]=fixed_new()
+	var header: FixedArray[u8,4]=fixed_new()
+	if ast_generate(s:,apple:,admission: b"",edit tape: app.as_mut_slice(),edit subset: subset.as_mut_slice(),edit key: key.as_mut_slice(),edit buf: buf.as_mut_slice(),edit dst: short.as_mut_slice())!=code: return false
+	if ast_generate(s:,apple:,admission: b"",edit tape: app.as_mut_slice(),edit subset: subset.as_mut_slice(),edit key: key.as_mut_slice(),edit buf: buf.as_mut_slice(),edit dst: header.as_mut_slice())!=code: return false
+	if ast_generate(s:,apple:,admission: b"",edit tape: app.as_mut_slice(),edit subset: subset.as_mut_slice(),edit key: key.as_mut_slice(),edit buf: buf.as_mut_slice(),edit dst: dst.as_mut_slice())!=code: return false
+	if header.as_slice().read_u32_le(0)!=size or dst.as_slice().read_u32_le(0)!=size: return false
+	return dst.as_slice().eq_at(4,message)
+
+@export_abi
+pub fn test_ast_build_refusal_order() -> bool:
+	facets fuel
+	let both=b"{\"properties\":{\"a\":{},\"b\":{\"x-ios-impact\":\"bad\"}}}"
+	if not ast_build_error_test(s: b"[",apple: b"[",code: -2,message: b"parse tools/browser/app.schema.json"): return false
+	if not ast_build_error_test(s: b"[]",apple: b"[",code: -3,message: b"parse apple/app.schema.json"): return false
+	if not ast_build_error_test(s: b"[]",apple: b"{}",code: -4,message: b"app.schema.json root properties"): return false
+	if not ast_build_error_test(s: both,apple: b"{\"properties\":{\"x\":{}}}",code: -7,message: b"apple/app.schema.json key `x` is missing from tools/browser/app.schema.json"): return false
+	if not ast_build_error_test(s: both,apple: b"{}",code: -5,message: b"tools/browser/app.schema.json property `root.a` lacks `x-ios-impact` (LLP 1242 D4, P15)"): return false
+	let nested=b"{\"properties\":{\"app\":{\"x-ios-impact\":\"scoped\",\"properties\":{\"id\":{\"x-ios-impact\":\"bad\"}}}}}"
+	return ast_build_error_test(s: nested,apple: b"{}",code: -6,message: b"tools/browser/app.schema.json property `app.id` has invalid `x-ios-impact`: \"bad\"")
