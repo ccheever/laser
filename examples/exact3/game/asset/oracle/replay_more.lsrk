@@ -1,0 +1,467 @@
+// The host can request size and layout decisions without allocating a
+// 128 MiB array. Exercise complete and malformed descriptor loans too.
+fn ga_writer_edges(geo: Slice[u8], edit nodes: Slice[u32], joints, bindings: Slice[u32]) -> bool:
+	if not ga_motion_layout(geo:, nn: 1, nj: 256, nb: 1): return false
+	if ga_motion_layout(geo:, nn: 1, nj: 257, nb: 1): return false
+	if ga_motion_layout(geo:, nn: 0, nj: 1, nb: 1) or ga_motion_layout(geo:, nn: 1, nj: 1, nb: 0): return false
+	if not ga_motion_fits(134217728) or ga_motion_fits(134217729): return false
+	var clips: FixedArray[u32,3]=fixed_new()
+	var curves: FixedArray[u32,3]=fixed_new()
+	var keys: FixedArray[u32,14]=fixed_new()
+	var dst: FixedArray[u8,653]=fixed_new()
+	var need: FixedArray[u32,1]=fixed_new()
+	let none=keys.as_slice().take(0)
+	clips[0]=1
+	clips[1]=42
+	clips[2]=3
+	curves[0]=1
+	let names=b"roota"
+	if ga_write_animation(geo: b"", nodes:, joints:, clips: clips.as_slice(), bindings:, weights: none, curves: curves.as_slice(), keys: keys.as_slice(), names:, edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())!=820: return false
+	if ga_write_animation(geo:, nodes:, joints:, clips: clips.as_slice(), bindings: none, weights: none, curves: curves.as_slice(), keys: keys.as_slice(), names:, edit dst: dst.as_mut_slice().take_mut(652), edit need: need.as_mut_slice())!=827: return false
+	if ga_write_animation(geo:, nodes:, joints:, clips: clips.as_slice(), bindings:, weights: none, curves: curves.as_slice(), keys: keys.as_slice(), names:, edit dst: dst.as_mut_slice().take_mut(652), edit need: need.as_mut_slice())!=0 or need[0]!=653 or dst[0]!=0: return false
+	if ga_write_animation(geo:, nodes:, joints:, clips: clips.as_slice(), bindings:, weights: none, curves: curves.as_slice(), keys: keys.as_slice(), names:, edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())!=0: return false
+	var spans: FixedArray[u32,15]=fixed_new()
+	if ga_animation(b: dst.as_slice().take(536), edit spans: spans.as_mut_slice())!=827 or spans[8]!=536: return false
+	if ga_animation(b: dst.as_slice().take(559), edit spans: spans.as_mut_slice())!=827 or spans[9]!=0: return false
+	if ga_animation(b: dst.as_slice().take(647), edit spans: spans.as_mut_slice())!=827 or spans[13]!=0: return false
+	for i in 0..<5:
+		clips[2]=3
+		clips[0]=1
+		nodes[2]=4
+		if i==0: clips[2]=2
+		if i==1: clips[0]=2
+		if i==2: nodes[2]=6
+		if i==3: nodes[2]=3
+		if i==4: curves[0]=2
+		if ga_write_animation(geo:, nodes:, joints:, clips: clips.as_slice(), bindings:, weights: none, curves: curves.as_slice(), keys: keys.as_slice(), names:, edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())!=827: return false
+	var bad: FixedArray[u32,2]=fixed_new()
+	bad[0]=2
+	if ga_write_animation(geo:, nodes:, joints:, clips: clips.as_slice(), bindings: bad.as_slice(), weights: none, curves: curves.as_slice(), keys: keys.as_slice(), names:, edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())!=827: return false
+	return true
+
+fn ga_mip_edges() -> bool:
+	var span: FixedArray[u32,3]=fixed_new()
+	if ga_level(enc: 0, size: 256, mip: 32, edit span: span.as_mut_slice()): return false
+	var info: FixedArray[u32,4]=fixed_new()
+	let v1=b"EXAR\x06\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00"
+	if ga_mips(b: v1, edit info: info.as_mut_slice())!=824: return false
+	var dst: FixedArray[u8,16]=fixed_new()
+	if ga_write_mips(enc: 0, size: 0, srgb: 0, src: b"", edit dst: dst.as_mut_slice())!=824: return false
+	if ga_write_mips(enc: 4, size: 256, srgb: 0, src: b"", edit dst: dst.as_mut_slice())!=824: return false
+	if ga_write_mips(enc: 0, size: 256, srgb: 2, src: b"", edit dst: dst.as_mut_slice())!=824: return false
+	if ga_write_mips(enc: 0, size: 256, srgb: 1, src: b"", edit dst: dst.as_mut_slice())!=827: return false
+	let length=as_u32(ga_chain_bytes(enc: 3, side: 256))
+	if ga_mip_plan(enc: 3, size: 256, srgb: 1, length:, capacity: length+15)!=838: return false
+	return ga_mip_plan(enc: 3, size: 256, srgb: 1, length:, capacity: length+16)==0
+
+// Keepers with distinct ids and independent write filtering.
+fn ga_keeper_edges(cat: Slice[u8], id: u64) -> bool:
+	var sh: FixedArray[u64,27]=fixed_new()
+	var ids: FixedArray[u32,8]=fixed_new()
+	var text: FixedArray[u8,256]=fixed_new()
+	if ga_keep(cat:, edit shelf: sh.as_mut_slice(), id: 90, w: 1, h: 2, debug: false)!=0: return false
+	if ga_keep(cat:, edit shelf: sh.as_mut_slice(), id:, w: 1, h: 3, debug: true)!=1: return false
+	if ga_keep(cat:, edit shelf: sh.as_mut_slice(), id:, w: 1, h: 4, debug: true)!=832: return false
+	if ga_owners(shelf: sh.as_slice(), id:, all: false, writing: false, edit list: ids.as_mut_slice())!=1 or ids[0]!=1: return false
+	if ga_keep_error(cat:, shelf: sh.as_slice(), id:, code: 838, edit dst: text.as_mut_slice())==0 or not text.as_slice().eq_at(0,b"more pictures"): return false
+	if not ga_set_seed(edit shelf: sh.as_mut_slice(), seed: 15): return false
+	let n=ga_keep_error(cat:, shelf: sh.as_slice(), id: 90, code: 832, edit dst: text.as_mut_slice())
+	return ga_same(a: text.as_slice().take(n), b: b"the picture 0x000000000000005a is kept by more producers than its settings state (0), each an array the bake's ledger counts: write `keepers 2` beside its `tiles` or `glyphs`")
+
+fn ga_dependency_edges(rigid: Slice[u8]) -> bool:
+	var model: FixedArray[u8,392]=fixed_new()
+	var rows: FixedArray[u64,34]=fixed_new()
+	var cat: FixedArray[u8,156]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	let _=ga_copy(edit dst: model.as_mut_slice(), p: 0, src: rigid)
+	let _=ga_put(edit b: model.as_mut_slice(), p: 28, v: 1)
+	let _=ga_put(edit b: model.as_mut_slice(), p: 256, v: 0)
+	let _=ga_wide(edit b: model.as_mut_slice(), p: 384, v: 1)
+	let group=gd_fnv1a(b"start")
+	let digest=ga_hash(model.as_slice())
+	rows[0]=1
+	rows[1]=ga_hash(b"")
+	rows[2]=group
+	rows[3]=16+ga_chain_bytes(enc: 0, side: 256)
+	rows[4]=6
+	rows[5]=3
+	rows[6]=1
+	rows[8]=1
+	rows[13]=256
+	rows[14]=256
+	rows[15]=9
+	rows[16]=1
+	rows[17]=2
+	rows[18]=digest
+	rows[19]=group
+	rows[20]=392
+	rows[21]=5
+	rows[22]=3
+	rows[30]=3
+	rows[31]=3
+	rows[32]=1
+	rows[33]=1
+	if ga_write_catalogue(layer: 1, near: 0, linear: 0, entries: rows.as_slice(), rects: empty.as_slice().take(0), variants: rows.as_slice().take(0), edit dst: cat.as_mut_slice())!=156: return false
+	return ga_dependency_trace(edit cat: cat.as_mut_slice(), model: model.as_slice(), group:, digest:)
+
+fn ga_dependency_trace(edit cat: Slice[u8], model: Slice[u8], group, digest: u64) -> bool:
+	var s: FixedArray[u64,16]=fixed_new()
+	var sh: FixedArray[u64,27]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	var slots: FixedArray[u32,26]=fixed_new()
+	var transfers: FixedArray[u32,2]=fixed_new()
+	var pair: FixedArray[u64,2]=fixed_new()
+	if ga_begin(cat:, models: true, group:, bound: 256, edit shelf: sh.as_mut_slice(), edit s: s.as_mut_slice(), edit order: order.as_mut_slice().take_mut(1), edit slots: slots.as_mut_slice())!=1: return false
+	if ga_begin(cat:, models: true, group: 0, bound: 256, edit shelf: sh.as_mut_slice(), edit s: s.as_mut_slice(), edit order: order.as_mut_slice(), edit slots: slots.as_mut_slice())!=0 or s[1]!=0: return false
+	if ga_begin(cat:, models: true, group:, bound: 256, edit shelf: sh.as_mut_slice(), edit s: s.as_mut_slice(), edit order: order.as_mut_slice(), edit slots: slots.as_mut_slice())!=0: return false
+	if s[1]!=1 or order[0]!=1: return false
+	cat[60]=0
+	if ga_admit(cat:, b: model, digest:, animated: false, edit s: s.as_mut_slice(), edit order: order.as_mut_slice(), edit slots: slots.as_mut_slice(), edit transfers: transfers.as_mut_slice())!=836: return false
+	cat[60]=1
+	if ga_admit(cat:, b: model, digest:, animated: false, edit s: s.as_mut_slice(), edit order: order.as_mut_slice(), edit slots: slots.as_mut_slice(), edit transfers: transfers.as_mut_slice())!=0: return false
+	if s[1]!=2 or order[0]!=1 or order[1]!=0: return false
+	if ga_waiting(cat:, s: s.as_slice(), order: order.as_slice(), slots: slots.as_slice(), start: 0, edit pair: pair.as_mut_slice())!=2: return false
+	if ga_admit(cat:, b: b"", digest: ga_hash(b""), animated: false, edit s: s.as_mut_slice(), edit order: order.as_mut_slice(), edit slots: slots.as_mut_slice(), edit transfers: transfers.as_mut_slice())!=820: return false
+	let invalid=b"abcdefghijklmnop"
+	let _=ga_wide(edit b: cat, p: 36, v: ga_hash(invalid))
+	if ga_admit(cat:, b: invalid, digest: ga_hash(invalid), animated: false, edit s: s.as_mut_slice(), edit order: order.as_mut_slice(), edit slots: slots.as_mut_slice(), edit transfers: transfers.as_mut_slice())!=821: return false
+	return ga_cancel(edit s: s.as_mut_slice(), edit slots: slots.as_mut_slice(), edit release: transfers.as_mut_slice())==1 and transfers[0]==1
+
+fn ga_fact_edges() -> bool:
+	var data: FixedArray[u64,6]=fixed_new()
+	var dst: FixedArray[u64,6]=fixed_new()
+	var index: FixedArray[u32,1]=fixed_new()
+	var name: FixedArray[u8,192]=fixed_new()
+	var bounds: FixedArray[u32,4]=fixed_new()
+	var answer: FixedArray[u32,2]=fixed_new()
+	if ga_data(kind: 7, values: data.as_slice(), edit dst: name.as_mut_slice().take_mut(24))!=0: return false
+	if ga_sorted(rows: data.as_slice(), order: index.as_slice().take(0), edit dst: dst.as_mut_slice()): return false
+	if ga_sorted(rows: data.as_slice().take(5), order: index.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if ga_sorted(rows: data.as_slice(), order: index.as_slice(), edit dst: dst.as_mut_slice().take_mut(5)): return false
+	index[0]=1
+	if ga_sorted(rows: data.as_slice(), order: index.as_slice(), edit dst: dst.as_mut_slice()): return false
+	bounds[1]=1
+	if ga_probe(id: 7, bit: 1, row: data.as_slice(), edit range: bounds.as_mut_slice(), edit answer: answer.as_mut_slice())!=1 or bounds[3]!=1: return false
+	data[0]=7
+	data[1]=1
+	data[2]=9
+	if ga_probe(id: 7, bit: 1, row: data.as_slice(), edit range: bounds.as_mut_slice(), edit answer: answer.as_mut_slice())!=1 or bounds[3]!=2: return false
+	if ga_probe(id: 7, bit: 1, row: data.as_slice(), edit range: bounds.as_mut_slice(), edit answer: answer.as_mut_slice())!=0 or answer[0]!=9: return false
+	if ga_fact_error(code: 800, bit: 0, id: 7, debug: true, edit dst: name.as_mut_slice())==0 or not name.as_slice().eq_at(0,b"the asset facts hold 0x0000000000000007"): return false
+	if ga_fact_error(code: 801, bit: 0, id: 7, debug: true, edit dst: name.as_mut_slice())==0 or not name.as_slice().eq_at(0,b"the asset facts of 0x0000000000000007"): return false
+	if ga_fact_name(bit: 1, edit dst: name.as_mut_slice())!=6 or not name.as_slice().eq_at(0,b"frames"): return false
+	if ga_fact_name(bit: 2, edit dst: name.as_mut_slice())!=4 or not name.as_slice().eq_at(0,b"size"): return false
+	return ga_fact_name(bit: 4, edit dst: name.as_mut_slice())==5 and name.as_slice().eq_at(0,b"ticks")
+
+fn ga_bundle_edges(wire: Slice[u8], cat: Slice[u8], families: Slice[u64], records: Slice[u64]) -> bool:
+	if not ga_many_families(wire:, records:) or not ga_shared_key(cat): return false
+	var f: FixedArray[u64,12]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	var count: FixedArray[u32,2]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	var need: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	if ga_family(b: cat, enc: 1, records:, n: 0, check: false)!=0: return false
+	if ga_bundle(b: b"EXASBND2", edit families: f.as_mut_slice(), edit records: r.as_mut_slice(), edit counts: count.as_mut_slice())!=821: return false
+	if ga_bundle(b: b"EXASBND1\x00", edit families: f.as_mut_slice(), edit records: r.as_mut_slice(), edit counts: count.as_mut_slice())!=825: return false
+	if ga_bundle(b: b"EXASBND1\x01\x03", edit families: f.as_mut_slice(), edit records: r.as_mut_slice(), edit counts: count.as_mut_slice())!=820: return false
+	let n=ga_copy(edit dst: dst.as_mut_slice(), p: 0, src: wire)
+	dst[14]=0
+	if ga_bundle(b: dst.as_slice().take(106), edit families: f.as_mut_slice(), edit records: r.as_mut_slice(), edit counts: count.as_mut_slice())!=821: return false
+	dst[14]=69
+	dst[106]=2
+	let _=ga_wide(edit b: dst.as_mut_slice(), p: n, v: 0xffffffffffffffff)
+	if ga_bundle(b: dst.as_slice().take(n+8), edit families: f.as_mut_slice(), edit records: r.as_mut_slice(), edit counts: count.as_mut_slice())!=820: return false
+	if ga_encode_bundle(b: wire, families: families.take(0), records:, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())!=825: return false
+	r[0]=records[0]+%1
+	r[1]=records[1]
+	r[2]=records[2]
+	if ga_encode_bundle(b: wire, families:, records: r.as_slice().take(3), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())!=835: return false
+	if ga_select(tags: b"\x00\x03\x01", caps: 0, exact: 4)!=0: return false
+	if ga_select(tags: b"\x00\x03\x01", caps: 32, exact: 4)!=2: return false
+	if ga_select(tags: b"\x00\x03\x01", caps: 64, exact: 4)!=1: return false
+	if ga_select(tags: b"\x00\x03\x01", caps: 0, exact: 3)!=1: return false
+	if ga_bundle_capacity(size: 4294967295, available: GA_NONE)!=0 or ga_bundle_capacity(size: 4294967296, available: 0)!=826: return false
+	if ga_encode_bundle(b: wire, families:, records:, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(0), edit need: need.as_mut_slice())!=838: return false
+	if ga_metrics(b: wire.tail(14), edit m: r.as_mut_slice())!=827: return false
+	return ga_order_edges()
+
+fn ga_order_edges() -> bool:
+	var records: FixedArray[u64,12]=fixed_new()
+	var order: FixedArray[u32,5]=fixed_new()
+	var need: FixedArray[u64,1]=fixed_new()
+	let b=b"abc"
+	var least: u32=0
+	for i in 0..<3:
+		records[i*3]=ga_hash(b.tail(i).take(1))
+		records[i*3+1]=as_u64(i)
+		records[i*3+2]=1
+		if records[i*3]<records[least]: least=i*3
+	for i in 0..<3:
+		records[9+i]=records[least+i]
+	if ga_order(b:, records: records.as_slice(), nr: 4, edit order: order.as_mut_slice(), edit need: need.as_mut_slice())!=0: return false
+	return order[4]==3 and records[order[1]*3]<records[order[2]*3]
+
+fn ga_hierarchy() -> bool:
+	var nodes: FixedArray[u8,112]=fixed_new()
+	var joint: FixedArray[u8,56]=fixed_new()
+	var pose: FixedArray[f32,20]=fixed_new()
+	var world: FixedArray[f32,24]=fixed_new()
+	var palette: FixedArray[f32,12]=fixed_new()
+	let _=ga_put(edit b: nodes.as_mut_slice(), p: 0, v: GA_NONE)
+	let one: f32=1.0
+	let two: f32=2.0
+	let three: f32=3.0
+	pose[0]=one
+	pose[10]=two
+	for i in 6..<10:
+		pose[i]=one
+		pose[i+10]=one
+	if ga_compose(nodes: nodes.as_slice(), joints: joint.as_slice(), poses: pose.as_slice().take(19), edit worlds: world.as_mut_slice().take_mut(24), edit palette: palette.as_mut_slice().take_mut(12))!=827: return false
+	if ga_compose(nodes: nodes.as_slice(), joints: joint.as_slice(), poses: pose.as_slice().take(20), edit worlds: world.as_mut_slice().take_mut(23), edit palette: palette.as_mut_slice().take_mut(12))!=827: return false
+	if ga_compose(nodes: nodes.as_slice(), joints: joint.as_slice(), poses: pose.as_slice().take(20), edit worlds: world.as_mut_slice().take_mut(24), edit palette: palette.as_mut_slice().take_mut(11))!=827: return false
+	if ga_compose(nodes: nodes.as_slice(), joints: joint.as_slice(), poses: pose.as_slice().take(20), edit worlds: world.as_mut_slice().take_mut(24), edit palette: palette.as_mut_slice().take_mut(12))!=0 or world[15]!=three: return false
+	nodes[56]=1
+	if ga_compose(nodes: nodes.as_slice(), joints: joint.as_slice(), poses: pose.as_slice().take(20), edit worlds: world.as_mut_slice().take_mut(24), edit palette: palette.as_mut_slice().take_mut(12))!=834: return false
+	nodes[56]=0
+	joint[0]=2
+	if ga_compose(nodes: nodes.as_slice(), joints: joint.as_slice(), poses: pose.as_slice().take(20), edit worlds: world.as_mut_slice().take_mut(24), edit palette: palette.as_mut_slice().take_mut(12))!=834: return false
+	joint[0]=0
+	world[3]=three
+	pose[10]=f32_from_bits(0x7f800000)
+	if ga_compose(nodes: nodes.as_slice(), joints: joint.as_slice(), poses: pose.as_slice().take(20), edit worlds: world.as_mut_slice().take_mut(24), edit palette: palette.as_mut_slice().take_mut(12))!=824 or world[3]!=three: return false
+	let zero: f32=0.0
+	pose[10]=zero
+	pose[7]=f32_from_bits(0x7f7fffff)
+	pose[17]=two
+	return ga_compose(nodes: nodes.as_slice(), joints: joint.as_slice(), poses: pose.as_slice().take(20), edit worlds: world.as_mut_slice().take_mut(24), edit palette: palette.as_mut_slice().take_mut(12))==824
+
+fn ga_joint_edges() -> bool:
+	var a: FixedArray[u8,376]=fixed_new()
+	var spans: FixedArray[u32,15]=fixed_new()
+	let _=ga_copy(edit dst: a.as_mut_slice(), p: 0, src: b"EXAR\x05\x02")
+	a[8]=123
+	a[12]=255
+	a[13]=255
+	a[17]=1
+	if ga_animation(b: a.as_slice().take(40), edit spans: spans.as_mut_slice())!=827: return false
+	a[12]=3
+	a[13]=0
+	a[17]=0
+	a[16]=3
+	for i in 0..<3:
+		let _=ga_put(edit b: a.as_mut_slice(), p: 80+i*56, v: 0x3f800000)
+		let _=ga_put(edit b: a.as_mut_slice(), p: 208+i*56, v: i)
+	let _=ga_put(edit b: a.as_mut_slice(), p: 40, v: GA_NONE)
+	let _=ga_put(edit b: a.as_mut_slice(), p: 212, v: GA_NONE)
+	a[152]=1
+	a[324]=1
+	if ga_joints(b: a.as_slice(), nodes: 40, joints: 208, text: 376)!=0: return false
+	a[16]=2
+	a[264]=0
+	let _=ga_put(edit b: a.as_mut_slice(), p: 268, v: GA_NONE)
+	if ga_joints(b: a.as_slice(), nodes: 40, joints: 208, text: 376)!=831: return false
+	var w: FixedArray[u8,156]=fixed_new()
+	w[12]=1
+	w[16]=1
+	w[24]=1
+	w[56]=1
+	w[84]=1
+	let _=ga_put(edit b: w.as_mut_slice(), p: 140, v: 0x3f800000)
+	if ga_weights(b: w.as_slice(), parts: 80, bindings: 128, weights: 136)!=0: return false
+	w[136]=1
+	return ga_weights(b: w.as_slice(), parts: 80, bindings: 128, weights: 136)==834
+
+fn ga_key_edges() -> bool:
+	var k: FixedArray[u8,112]=fixed_new()
+	// The two squares sum to exactly the lower allowed f32 norm.
+	let _=ga_put(edit b: k.as_mut_slice(), p: 8, v: 0x3f7ff972)
+	let _=ga_put(edit b: k.as_mut_slice(), p: 12, v: 0x39800000)
+	k[0]=1
+	k[56]=2
+	if ga_keys(b: k.as_slice(), first: 0, n: 2, track: 1, length: 2)!=824: return false
+	let _=ga_put(edit b: k.as_mut_slice(), p: 64, v: 0x3f800000)
+	if ga_keys(b: k.as_slice(), first: 0, n: 2, track: 1, length: 2)!=0: return false
+	k[56]=1
+	if ga_keys(b: k.as_slice(), first: 0, n: 2, track: 1, length: 2)!=831: return false
+	var c: FixedArray[u8,145]=fixed_new()
+	c[12]=1
+	c[20]=1
+	c[28]=1
+	c[44]=1
+	c[56]=2
+	c[68]=1
+	c[72]=1
+	c[80]=1
+	c[88]=2
+	c[144]=97
+	let _=ga_wide(edit b: c.as_mut_slice(), p: 48, v: ga_hash(b"a"))
+	if ga_clips(b: c.as_slice(), clips: 40, curves: 64, keys: 88, names: 144)!=0: return false
+	c[88]=3
+	if ga_clips(b: c.as_slice(), clips: 40, curves: 64, keys: 88, names: 144)!=831: return false
+	c[88]=2
+	c[56]=0
+	if ga_clips(b: c.as_slice(), clips: 40, curves: 64, keys: 88, names: 144)!=824: return false
+	c[56]=2
+	c[60]=1
+	if ga_clips(b: c.as_slice(), clips: 40, curves: 64, keys: 88, names: 144)!=824: return false
+	c[60]=0
+	c[144]=98
+	if ga_clips(b: c.as_slice(), clips: 40, curves: 64, keys: 88, names: 144)!=824: return false
+	var ends: FixedArray[u32,2]=fixed_new()
+	if not ga_curve(b: c.as_slice().tail(64), node: 0, track: 1, bytes: 56, edit ends: ends.as_mut_slice()): return false
+	if ends[0]!=56 or ends[1]!=56: return false
+	return ga_clip_stride(178956970)==4294967280 and ga_clip_stride(178956971)==GA_NONE
+
+fn ga_catalogue_edges() -> bool:
+	var rs: FixedArray[u8,64]=fixed_new()
+	var r: FixedArray[u32,8]=fixed_new()
+	var e: FixedArray[u64,17]=fixed_new()
+	e[13]=32
+	e[14]=32
+	e[15]=1
+	e[16]=2
+	if ga_rect(b: rs.as_slice(), base: 0, available: 2, e: e.as_slice(), mode: 0, key: 2, seed: 0, edit r: r.as_mut_slice())!=0: return false
+	e[7]=1
+	e[15]=0
+	rs[0]=7
+	rs[32]=9
+	if ga_rect(b: rs.as_slice(), base: 0, available: 2, e: e.as_slice(), mode: 1, key: 9, seed: 0, edit r: r.as_mut_slice())!=1 or r[0]!=9: return false
+	if ga_rect(b: rs.as_slice(), base: 0, available: 2, e: e.as_slice(), mode: 2, key: 2147483657, seed: 0, edit r: r.as_mut_slice())!=1 or r[0]!=9: return false
+	if ga_rect(b: rs.as_slice(), base: 0, available: 1, e: e.as_slice(), mode: 0, key: 1, seed: 3, edit r: r.as_mut_slice())!=2: return false
+	var keys: FixedArray[u64,3]=fixed_new()
+	if ga_insert(edit keys: keys.as_mut_slice(), n: 0, key: 5)!=1: return false
+	if ga_insert(edit keys: keys.as_mut_slice(), n: 1, key: 6)!=2 or keys[1]!=6: return false
+	if ga_insert(edit keys: keys.as_mut_slice(), n: 2, key: 5)!=2: return false
+	if ga_variant_error(b: rs.as_slice(), start: 0, p: 24)!=831: return false
+	var info: FixedArray[u32,7]=fixed_new()
+	if ga_catalogue(b: b"", seed: 0, tail: false, edit info: info.as_mut_slice())!=820: return false
+	var buf: FixedArray[u8,29]=fixed_new()
+	let empty=e.as_slice().take(0)
+	if ga_write_catalogue(layer: 0, near: 0, linear: 0, entries: empty, rects: r.as_slice().take(0), variants: empty, edit dst: buf.as_mut_slice())!=28: return false
+	if ga_catalogue(b: buf.as_slice(), seed: 4, tail: false, edit info: info.as_mut_slice())!=0: return false
+	return ga_variants(b: buf.as_slice().take(28), supported: 1, digest: true, edit dst: rs.as_mut_slice(), edit keys: keys.as_mut_slice(), edit count: r.as_mut_slice())==0
+
+fn ga_row_edges() -> bool:
+	var a: FixedArray[u8,64]=fixed_new()
+	a[28]=6
+	a[29]=3
+	a[30]=1
+	a[49]=1
+	a[53]=1
+	a[56]=9
+	a[60]=1
+	let _=ga_put(edit b: a.as_mut_slice(), p: 24, v: as_u32(16+ga_chain_bytes(enc: 0, side: 256)))
+	if ga_row(b: a.as_slice(), p: 0, base: 64, next: 0, seed: 0)!=0: return false
+	for i in 0..<10:
+		var p: u32=29+i
+		if i==5: p=40
+		if i==6: p=44
+		if i==7: p=52
+		if i==8: p=56
+		if i==9: p=60
+		let old=a[p]
+		a[p]=5
+		if ga_row(b: a.as_slice(), p: 0, base: 64, next: 0, seed: 0)!=824: return false
+		a[p]=old
+	a[30]=2
+	if ga_row(b: a.as_slice(), p: 0, base: 64, next: 0, seed: 0)!=824: return false
+	a[28]=5
+	a[30]=0
+	let _=ga_put(edit b: a.as_mut_slice(), p: 48, v: 3)
+	let _=ga_put(edit b: a.as_mut_slice(), p: 52, v: 3)
+	a[56]=1
+	if ga_row(b: a.as_slice(), p: 0, base: 64, next: 0, seed: 0)!=0: return false
+	let bytes=a.as_slice().read_u32_le(24)
+	let _=ga_put(edit b: a.as_mut_slice(), p: 24, v: 1)
+	if ga_row(b: a.as_slice(), p: 0, base: 64, next: 0, seed: 0)!=824: return false
+	let _=ga_put(edit b: a.as_mut_slice(), p: 24, v: bytes)
+	for i in 0..<5:
+		let p=48+i*4
+		if i==4:
+			a[52]=2
+		else:
+			a[p]=0
+		if ga_row(b: a.as_slice(), p: 0, base: 64, next: 0, seed: 0)!=824: return false
+		if i<2: a[p]=3
+		else if i<4: a[p]=1
+	return true
+
+fn ga_record_edges() -> bool:
+	var pixels: FixedArray[u8,8]=fixed_new()
+	var info: FixedArray[u32,12]=fixed_new()
+	info[0]=1
+	info[1]=2
+	if ga_pixels(b: b"abcdefgh", info: info.as_slice(), y: 0, rows: 2, prior: 0, above: b"", edit dst: pixels.as_mut_slice())!=0 or pixels[4]!=198: return false
+	var encoded: FixedArray[u8,37]=fixed_new()
+	if ga_write_picture(w: 1, h: 1, sampling: 0, border: 0, form: 0, a: 1, rows: 1, rects: info.as_slice().take(0), src: pixels.as_slice().take(4), edit dst: encoded.as_mut_slice().take_mut(36))!=37 or encoded[0]!=0: return false
+	if ga_write_picture(w: 1, h: 1, sampling: 0, border: 0, form: 0, a: 1, rows: 1, rects: info.as_slice().take(0), src: pixels.as_slice().take(4), edit dst: encoded.as_mut_slice())!=37 or encoded[0]!=69: return false
+	var colours: FixedArray[u32,257]=fixed_new()
+	var data: FixedArray[u8,1028]=fixed_new()
+	for i in 0..<257:
+		let _=ga_put(edit b: data.as_mut_slice(), p: i*4, v: i+1)
+	return ga_palette(src: data.as_slice(), edit colours: colours.as_mut_slice())==257 and colours[256]==0
+
+fn ga_lib_edges() -> bool:
+	var rows: FixedArray[u64,4]=fixed_new()
+	if ga_zero(b: b"ab", p: 1, n: 1): return false
+	if ga_rectangle(b: b"\xff#a", edit dst: rows.as_mut_slice())!=824: return false
+	let op=ga_install(rows: rows.as_slice(), phase: 1)
+	if op.id!=0: return false
+	var pool: FixedArray[u8,4]=fixed_new()
+	var ends: FixedArray[u32,4]=fixed_new()
+	if ga_decl_text(name: b"abcde", path: b"", file: b"", facts: b"", edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice())!=838: return false
+	if ga_decl_text(name: b"\xff", path: b"", file: b"", facts: b"", edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice())!=824: return false
+	if ga_decl_text(name: b"", path: b"\xff", file: b"", facts: b"", edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice())!=824: return false
+	return ga_decl_text(name: b"", path: b"", file: b"", facts: b"\xff", edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice())==824
+
+fn ga_chain_roundtrip() -> bool:
+	var raw: FixedArray[u8,21888]=fixed_new()
+	var wire: FixedArray[u8,21904]=fixed_new()
+	var info: FixedArray[u32,4]=fixed_new()
+	raw[21887]=42
+	if ga_write_mips(enc: 2, size: 256, srgb: 1, src: raw.as_slice(), edit dst: wire.as_mut_slice())!=0: return false
+	if ga_mips(b: wire.as_slice(), edit info: info.as_mut_slice())!=0: return false
+	return wire[21903]==42 and info[0]==256 and info[1]==1 and info[2]==2 and info[3]==9
+
+fn ga_verdict_edges() -> bool:
+	var rows: FixedArray[u8,39]=fixed_new()
+	rows[0]=1
+	rows[4]=2
+	rows[6]=29
+	let _=ga_copy(edit dst: rows.as_mut_slice(), p: 10, src: b"EXAC\x02")
+	if ga_verdicts(rows.as_slice())!=gd_fnv1a(b"E0827"): return false
+	if ga_motion_width(160)!=40 or ga_motion_width(156)!=0 or ga_motion_width(161)!=0: return false
+	var blank: FixedArray[u8,7300]=fixed_new()
+	if ga_motion_offset(blank.as_slice())!=0: return false
+	var data: FixedArray[u8,160]=fixed_new()
+	for i in 1..<4:
+		let _=ga_copy(edit dst: data.as_mut_slice(), p: 40*i, src: b"EXAR\x05\x02")
+		data[40*i+8]=1
+		data[40*i+12]=1
+	let _=ga_put(edit b: data.as_mut_slice(), p: 68, v: 0x10000000)
+	let _=ga_put(edit b: data.as_mut_slice(), p: 108, v: 0x20000002)
+	let _=ga_put(edit b: data.as_mut_slice(), p: 148, v: GA_NONE)
+	if ga_motion_changes(rows: data.as_slice(), size: 40, at: 28)!=3: return false
+	data[80]=0
+	if ga_motion_changes(rows: data.as_slice(), size: 40, at: 28)!=2: return false
+	data[148]=0
+	return ga_motion_changes(rows: data.as_slice(), size: 40, at: 28)==0
+
+fn ga_many_families(wire: Slice[u8], records: Slice[u64]) -> bool:
+	var many: FixedArray[u64,768]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	var need: FixedArray[u64,1]=fixed_new()
+	return ga_encode_bundle(b: wire, families: many.as_slice(), records:, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())==826
+
+fn ga_shared_key(cat: Slice[u8]) -> bool:
+	var pair: FixedArray[u8,156]=fixed_new()
+	var m: FixedArray[u64,6]=fixed_new()
+	let _=ga_copy(edit dst: pair.as_mut_slice(), p: 0, src: cat)
+	let _=ga_copy(edit dst: pair.as_mut_slice(), p: 92, src: cat.tail(28))
+	let _=ga_wide(edit b: pair.as_mut_slice(), p: 28, v: 1)
+	let _=ga_wide(edit b: pair.as_mut_slice(), p: 92, v: 2)
+	pair[8]=2
+	if ga_metrics(b: pair.as_slice(), edit m: m.as_mut_slice())!=0: return false
+	return m[3]==as_u64(cat.read_u32_le(52))

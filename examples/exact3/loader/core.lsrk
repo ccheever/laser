@@ -438,3 +438,42 @@ pub fn loader_failure(closed: bool, size, bound: u64, edit dst: Slice[u8]) -> u3
 	let c=loader_copy(edit dst:, at: b, s: b" bytes exceeds bound ")
 	let e=loader_decimal(edit dst:, at: c, n: bound)
 	return loader_copy(edit dst:, at: e, s: b"; raise Loader::new(body_ceiling)")
+
+// Debug observations can be deliberately corrupted by the Rust tests.
+// Preserve Rust's index -> ready queue -> group -> cache failure order.
+// Index pairs are (key, wire). Groups use nine words: map id, key, ready,
+// cached, remembered, background, waiter count, all live, original id.
+fn loader_view_row(groups: Slice[u64], id: u64) -> u32:
+	facets no_gc, fuel
+	let n=groups.len/9
+	for i in 0..<n:
+		if groups[9*i]==id: return 9*i
+	return groups.len
+
+@export_abi
+pub fn loader_view(index, groups, ready: Slice[u64], edit reason: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if reason.len<1 or index.len%2!=0 or groups.len%9!=0: return 11
+	let count=index.len/2
+	for i in 0..<count:
+		let p=loader_view_row(groups:, id: index[i*2+1])
+		if p==groups.len: return 1
+		if groups[p+1]!=index[i*2]: return 2
+		if groups[p+2]!=0: return 3
+		if groups[p+3]!=0: return 4
+	for i in 0..<ready.len:
+		let id=ready[i]
+		reason[0]=id
+		for j in i+1..<ready.len:
+			if id==ready[j]: return 5
+		let p=loader_view_row(groups:, id:)
+		if p!=groups.len and groups[p+2]==0: return 6
+	let n=groups.len/9
+	for i in 0..<n:
+		let p=i*9
+		if groups[p]!=groups[p+8]: return 7
+		if groups[p+3]!=0 and (groups[p+2]==0 or groups[p+4]==0): return 8
+		if groups[p+2]==0 and groups[p+5]==0:
+			if groups[p+6]==0: return 9
+			if groups[p+7]==0: return 10
+	return 0

@@ -1,4 +1,4 @@
-"""Reproduce the evidence for the bands group. No Rust tree needed in build mode."""
+"""Reproduce block evidence and run landed groups. Build mode needs no Rust tree."""
 import hashlib
 import json
 import lzma
@@ -113,7 +113,8 @@ def main():
         bench.bench(run, binding(), tmp/"target-reference/release")
         return
     if mode in ("corpus","paragraph"):
-        corpus(binding(), mode=="corpus")
+        groups.combined()
+        corpus(binding(combined=True), mode=="corpus")
     builds = {"native_owner":built, "native_modules":modules(),
               "schema":groups.schema(), "combined":groups.combined(mode=="check"),
               "native64":verify("native64"), "wasm32_verification":verify("wasm32")}
@@ -136,7 +137,7 @@ def main():
     report = {
         "exact3_pin":"fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
         "compiler_pin":pin, "host":platform.platform(), "rustc":run("rustc","--version").decode().strip(),
-        "scope":"bands.rs, margin_trim.rs, logical.rs and the tested subset of geometry.rs",
+        "scope":"bands.rs, margin_trim.rs, logical.rs and geometry.rs",
         "group_evidence":{name:name+"/evidence.json" for name in builds["combined"]["group_checks"] if Path(name,"evidence.json").exists()},
         "supplemental_vertical":vertical_extra,
         "commands":commands, "rung1":builds, "rung2":replay, "rung3":integrated,

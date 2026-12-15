@@ -32,7 +32,7 @@ def harvest(tmp, cases, libs):
     subprocess.run(args,check=True)
     return subprocess.check_output([tmp/'reference'],text=True)
 
-def stock(tmp, tree, cases):
+def from_cargo(tmp, tree, cases):
     args=['cargo','test','--offline','--locked','-p','exact-core-engine','--test','multi_window_1212','--message-format=json']
     print(' '.join(args),flush=True)
     result=subprocess.run(args,cwd=tree,stdout=subprocess.PIPE,text=True,check=True)

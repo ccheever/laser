@@ -26,3 +26,28 @@ pub fn test_ce_state_refusal_bounds() -> bool:
 	if not dst.as_slice().eq_at(0,b"why"): return false
 	if ce_action_refusal_message(kind: 13, retry: true, named: true, detailed: true, action: b"x", field: b"why", names: b"", trap: trap.as_slice(), x: 0, y: 0, edit dst: dst.as_mut_slice())!=CE_SPACE: return false
 	return ce_action_refusal_message(kind: 13, retry: false, named: false, detailed: false, action: b"", field: b"", names: b"", trap: trap.as_slice(), x: 0, y: 0, edit dst: dst.as_mut_slice())==CE_SPACE
+
+@export_abi
+pub fn test_ce_state_refusal_failures() -> bool:
+	var dst: FixedArray[u8, 13]=fixed_new()
+	var trap: FixedArray[u32, 4]=fixed_new()
+	if ce_reason_key(tag: 1, kind: 0, leaf: 0, outer: 0, retry: false, layout: false, selection: 0, text: b"", edit dst: dst.as_mut_slice())!=13: return false
+	if ce_action_refusal_message(kind: 9, retry: false, named: false, detailed: false, action: b"", field: b"x", names: b"", trap: trap.as_slice(), x: 0, y: 0, edit dst: dst.as_mut_slice())!=CE_SPACE: return false
+	if ce_action_refusal_message(kind: 14, retry: false, named: false, detailed: false, action: b"", field: b"", names: b"", trap: trap.as_slice(), x: 0, y: 0, edit dst: dst.as_mut_slice())!=CE_BAD: return false
+	return ce_action_refusal_message(kind: 2, retry: false, named: false, detailed: false, action: b"", field: b"", names: b"", trap: trap.as_slice(), x: 0, y: 0, edit dst: dst.as_mut_slice())==CE_BAD
+
+@export_abi
+pub fn test_ce_state_named_invalid_trap() -> bool:
+	var dst: FixedArray[u8, 40]=fixed_new()
+	var trap: FixedArray[u32, 4]=fixed_new()
+	if ce_state_take_detail(kind: 13, development: false) or ce_state_take_detail(kind: 12, development: true) or not ce_state_take_detail(kind: 13, development: true): return false
+	return ce_action_refusal_message(kind: 2, retry: false, named: true, detailed: false, action: b"x", field: b"", names: b"", trap: trap.as_slice(), x: 0, y: 0, edit dst: dst.as_mut_slice())==CE_BAD
+
+@export_abi
+pub fn test_ce_state_refusal_short_text() -> bool:
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var trap: FixedArray[u32, 4]=fixed_new()
+	if ce_action_refusal_message(kind: 8, retry: false, named: false, detailed: false, action: b"", field: b"k", names: b"", trap: trap.as_slice(), x: 0, y: 0, edit dst: dst.as_mut_slice())!=CE_SPACE: return false
+	if ce_action_refusal_message(kind: 1, retry: false, named: false, detailed: false, action: b"", field: b"bad payload", names: b"", trap: trap.as_slice(), x: 0, y: 0, edit dst: dst.as_mut_slice())!=CE_SPACE: return false
+	if ce_action_refusal_message(kind: 1, retry: false, named: true, detailed: false, action: b"\xff", field: b"x", names: b"", trap: trap.as_slice(), x: 0, y: 0, edit dst: dst.as_mut_slice())!=CE_BAD: return false
+	return ce_action_refusal_message(kind: 1, retry: false, named: false, detailed: false, action: b"", field: b"\xff", names: b"", trap: trap.as_slice(), x: 0, y: 0, edit dst: dst.as_mut_slice())==CE_BAD

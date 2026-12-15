@@ -1,0 +1,62 @@
+// Frame publication owns the presentation clock. Input time may lag it.
+fn motion_frame_max(x,y: f64) -> f64:
+	if x<y or x!=x: return y
+	return x
+
+@export_abi
+fn motion_engine_sample_time(now,shown: f64) -> f64:
+	return motion_frame_max(x: now, y: shown)
+
+@export_abi
+fn motion_engine_starts_on_frame(on: bool) -> bool:
+	return on
+
+// Bits 0,1,2 request the next rule, a drain and an unconditional drain.
+// Both time words are staged before exposing either one.
+@export_abi
+fn motion_engine_set_start_on_frame(prior,on: bool, now,at: f64, edit times: Slice[f64]) -> u32:
+	if not motion_finite(at) or times.len<2: return MOTION_NONE
+	if on: return 1
+	if not prior: return 0
+	times[0]=motion_frame_max(x: now, y: at)
+	times[1]=f64_from_bits(0xfff0000000000000)
+	return 6
+
+@export_abi
+fn motion_engine_present_frame(shown,frame: f64, all: bool) -> MotionNumber:
+	if not motion_finite(frame): return motion_no_number()
+	if all: return motion_result(frame)
+	return motion_result(motion_frame_max(x: shown, y: frame))
+
+// Non-finite begin encodes no outstanding request. The same release
+// rule drives pending transitions, clock origins and individual plays.
+@export_abi
+fn motion_frame_start(all,culled,waits: bool, begin,frame,start,origin,duration: f64, direction: u32) -> MotionNumber:
+	if not motion_finite(begin): return motion_no_number()
+	if not all and (culled or begin>frame): return motion_no_number()
+	let t=motion_frame_max(x: frame, y: begin)
+	if waits and motion_finite(origin):
+		return motion_result(motion_clock_boundary(duration:, direction:, now: t, origin:))
+	return motion_result(start+(t-begin))
+
+@export_abi
+fn motion_frame_dirty(culled: bool, end: f64) -> bool:
+	return not culled or motion_finite(end)
+
+@export_abi
+fn motion_engine_curve_start(start: f64, pending: bool) -> MotionNumber:
+	if pending: return motion_no_number()
+	return motion_result(start)
+
+// A suffix may be empty, in which case the endpoint is negative infinity.
+// Rows are start, end, pending marker for each play, in declaration order.
+@export_abi
+fn motion_engine_exit_end(count: u32, rows: Slice[f64]) -> MotionNumber:
+	let n=rows.len/3
+	var first: u32=0
+	if count<n: first=n-count
+	var latest=f64_from_bits(0xfff0000000000000)
+	for i in first..<n:
+		if rows[3*i+2]!=0.0: return motion_no_number()
+		latest=motion_frame_max(x: latest, y: rows[3*i]+rows[3*i+1])
+	return motion_result(latest)

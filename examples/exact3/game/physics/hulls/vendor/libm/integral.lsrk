@@ -1,0 +1,161 @@
+// libm 0.2.16 generic/{trunc,floor,ceil,round,rint}.rs, see libm-LICENSE.txt.
+// Modes 0 through 4 select truncation, floor, ceiling, nearest away and
+// nearest even. Work in the magnitude field to retain signed zero.
+fn base_m_integral(x: u64,p,bias,mode: u32,sign: u64) -> u64:
+	let a=x&(sign-%1)
+	let neg=x&sign
+	let e=as_u32(a>>p)
+	let one=as_u64(bias)<<p
+	if e>=bias+%p or a==0: return x
+	let up=(mode==1 and neg!=0) or (mode==2 and neg==0)
+	if e<bias:
+		let half=as_u64(bias-%1)<<p
+		if up or (mode==3 and a>=half) or (mode==4 and a>half): return neg|one
+		return neg
+	let step=as_u64(1)<<(bias+%p-%e)
+	let mask=step-%1
+	let tail=x&mask
+	let whole=x&(~mask)
+	if tail==0: return x
+	if up or (mode==3 and tail>=(step>>1)): return whole+%step
+	if mode==4:
+		if tail>(step>>1) or (tail==(step>>1) and (whole&step)!=0): return whole+%step
+	return whole
+
+@export_abi
+pub fn base_fabs(x: u64) -> u64:
+	return x&0x7fffffffffffffff
+
+@export_abi
+pub fn base_copysign(x,y: u64) -> u64:
+	return (x&0x7fffffffffffffff)|(y&0x8000000000000000)
+
+@export_abi
+pub fn base_trunc(x: u64) -> u64:
+	return as_u64(base_m_integral(x: as_u64(x),p: 52,bias: 1023,mode: 0,sign: 0x8000000000000000))
+
+@export_abi
+pub fn base_floor(x: u64) -> u64:
+	return as_u64(base_m_integral(x: as_u64(x),p: 52,bias: 1023,mode: 1,sign: 0x8000000000000000))
+
+@export_abi
+pub fn base_ceil(x: u64) -> u64:
+	return as_u64(base_m_integral(x: as_u64(x),p: 52,bias: 1023,mode: 2,sign: 0x8000000000000000))
+
+@export_abi
+pub fn base_round(x: u64) -> u64:
+	if (x&0x7fffffffffffffff)>0x7ff0000000000000: return x|0x8000000000000
+	return as_u64(base_m_integral(x: as_u64(x),p: 52,bias: 1023,mode: 3,sign: 0x8000000000000000))
+
+@export_abi
+pub fn base_roundeven(x: u64) -> u64:
+	return as_u64(base_m_integral(x: as_u64(x),p: 52,bias: 1023,mode: 4,sign: 0x8000000000000000))
+
+@export_abi
+pub fn base_fract(x: u64) -> u64:
+	if (x&0x7fffffffffffffff)>0x7ff0000000000000: return x|0x8000000000000
+	return f64_to_bits(f64_from_bits(x)-f64_from_bits(base_trunc(x)))
+
+@export_abi
+pub fn base_signum(x: u64) -> u64:
+	if (x&0x7fffffffffffffff)>0x7ff0000000000000: return 0x7ff8000000000000
+	return (x&0x8000000000000000)|0x3ff0000000000000
+
+@export_abi
+pub fn base_to_degrees(x: u64) -> u64:
+	if (x&0x7fffffffffffffff)>0x7ff0000000000000: return x|0x8000000000000
+	let scale: f64=57.29577951308232
+	return f64_to_bits(f64_from_bits(x)*scale)
+
+@export_abi
+pub fn base_to_radians(x: u64) -> u64:
+	if (x&0x7fffffffffffffff)>0x7ff0000000000000: return x|0x8000000000000
+	let scale: f64=0.017453292519943295
+	return f64_to_bits(f64_from_bits(x)*scale)
+
+@export_abi
+pub fn base_powi(x: u64,n: i32) -> u64:
+	facets fuel
+	if n==0: return 0x3ff0000000000000
+	if n==1: return x
+	if (x&0x7fffffffffffffff)>0x7ff0000000000000: return x|0x8000000000000
+	var k=as_u32(n)
+	if n<0: k=as_u32(0)-%k
+	let one: f64=1.0
+	var product=one
+	var factor=f64_from_bits(x)
+	while k!=0:
+		if (k&1)!=0: product=product*factor
+		k=k>>1
+		factor=factor*factor
+	if n<0: return f64_to_bits(one/product)
+	return f64_to_bits(product)
+
+@export_abi
+pub fn base_fabsf(x: u32) -> u32:
+	return x&0x7fffffff
+
+@export_abi
+pub fn base_copysignf(x,y: u32) -> u32:
+	return (x&0x7fffffff)|(y&0x80000000)
+
+@export_abi
+pub fn base_truncf(x: u32) -> u32:
+	return as_u32(base_m_integral(x: as_u64(x),p: 23,bias: 127,mode: 0,sign: 0x80000000))
+
+@export_abi
+pub fn base_floorf(x: u32) -> u32:
+	return as_u32(base_m_integral(x: as_u64(x),p: 23,bias: 127,mode: 1,sign: 0x80000000))
+
+@export_abi
+pub fn base_ceilf(x: u32) -> u32:
+	return as_u32(base_m_integral(x: as_u64(x),p: 23,bias: 127,mode: 2,sign: 0x80000000))
+
+@export_abi
+pub fn base_roundf(x: u32) -> u32:
+	if (x&0x7fffffff)>0x7f800000: return x|0x400000
+	return as_u32(base_m_integral(x: as_u64(x),p: 23,bias: 127,mode: 3,sign: 0x80000000))
+
+@export_abi
+pub fn base_roundevenf(x: u32) -> u32:
+	return as_u32(base_m_integral(x: as_u64(x),p: 23,bias: 127,mode: 4,sign: 0x80000000))
+
+@export_abi
+pub fn base_fractf(x: u32) -> u32:
+	if (x&0x7fffffff)>0x7f800000: return x|0x400000
+	return f32_to_bits(f32_from_bits(x)-f32_from_bits(base_truncf(x)))
+
+@export_abi
+pub fn base_signumf(x: u32) -> u32:
+	if (x&0x7fffffff)>0x7f800000: return 0x7fc00000
+	return (x&0x80000000)|0x3f800000
+
+@export_abi
+pub fn base_to_degreesf(x: u32) -> u32:
+	if (x&0x7fffffff)>0x7f800000: return x|0x400000
+	let scale: f32=57.29577951308232
+	return f32_to_bits(f32_from_bits(x)*scale)
+
+@export_abi
+pub fn base_to_radiansf(x: u32) -> u32:
+	if (x&0x7fffffff)>0x7f800000: return x|0x400000
+	let scale: f32=0.017453292519943295
+	return f32_to_bits(f32_from_bits(x)*scale)
+
+@export_abi
+pub fn base_powif(x: u32,n: i32) -> u32:
+	facets fuel
+	if n==0: return 0x3f800000
+	if n==1: return x
+	if (x&0x7fffffff)>0x7f800000: return x|0x400000
+	var k=as_u32(n)
+	if n<0: k=as_u32(0)-%k
+	let one: f32=1.0
+	var product=one
+	var factor=f32_from_bits(x)
+	while k!=0:
+		if (k&1)!=0: product=product*factor
+		k=k>>1
+		factor=factor*factor
+	if n<0: return f32_to_bits(one/product)
+	return f32_to_bits(product)

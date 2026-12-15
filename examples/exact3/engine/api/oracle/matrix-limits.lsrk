@@ -1,0 +1,11 @@
+pub fn test_ea_matrix_unknown() -> bool:
+	facets no_gc, fuel
+	if ea_matrix(name: b"", kind: b"", protocols: b"x", absent: true, native: false)!=255: return false
+	if ea_matrix(name: b"", kind: b"", protocols: b"", absent: false, native: false)!=255: return false
+	if ea_matrix(name: b"", kind: b"input", protocols: b"", absent: false, native: true)!=112: return false
+	if ea_matrix(name: b"", kind: b"executor reply", protocols: b"", absent: false, native: false)!=31: return false
+	if ea_matrix(name: b"x-draw", kind: b"other", protocols: b"", absent: false, native: false)!=255: return false
+	if ea_matrix(name: b"", kind: b"input", protocols: b"::Observed\x00", absent: false, native: false)!=111: return false
+	if ea_matrix(name: b"", kind: b"input", protocols: b"::Shown\x00", absent: false, native: false)!=46: return false
+	if ea_drawing_selected(canvas: true, protocols: b"exact_engine_api::Reply::Drawn\x00"): return false
+	return not ea_drawing_selected(canvas: false, protocols: b"exact_engine_api::Draws::take_draws\x00")

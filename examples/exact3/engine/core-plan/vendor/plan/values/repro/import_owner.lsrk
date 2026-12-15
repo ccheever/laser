@@ -1,6 +1,0 @@
-from "fields.lsrk" import PlanValuesKey
-owner PlanValuesProbe:
-	key: PlanValuesKey=PlanValuesKey(slot: 0)
-	fn get() -> u32:
-		facets no_gc
-		return key.slot

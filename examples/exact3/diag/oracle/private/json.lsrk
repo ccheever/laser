@@ -13,6 +13,9 @@ pub fn test_dg_schema_refusals() -> bool:
 	if not dg_rejects(s: b"{\"file\":\"x\"}", code: 11): return false
 	if not dg_rejects(s: b"{}", code: 12): return false
 	if not dg_rejects(s: b"{\"kind\":\"edit\"}", code: 15): return false
+	if not dg_rejects(s: b"{\"id\":\"x\",\"severity\":\"error\",\"class\":\"usage\",\"related\":[],\"fixes\":[],\"consequences\":[],\"doc\":\"x\"}", code: 10): return false
+	if not dg_rejects(s: b"{\"file\":\"x\",\"end\":1,\"line\":1,\"column\":1}", code: 11): return false
+	if not dg_rejects(s: b"{\"note\":\"x\"}", code: 12): return false
 	var t: FixedArray[u64,1]=fixed_new()
 	var nodes: FixedArray[u64,16]=fixed_new()
 	var b: FixedArray[u8,16]=fixed_new()

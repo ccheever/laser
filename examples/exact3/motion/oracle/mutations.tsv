@@ -286,3 +286,68 @@ engine_timeline	missing	else if held: local=prior	else if held: local=0.0
 engine_timeline	seek	local=progress*end	local=progress+end
 engine_timeline	moved	var moved=not held	var moved=held
 engine_timeline	unbind	return motion_result(now-prior)	return motion_result(now+prior)
+engine_path	remove	if tracked: return 1	if tracked: return 0
+engine_path	observe	if not tracked: return 2	if not tracked: return 0
+engine_path	coverage	if explicit and not covered	if explicit and covered
+engine_path	compare	not starts or not compatible	not starts or compatible
+engine_path	reverse	if easing and reverses	if easing and not reverses
+engine_path	shorten	progress*shortening	progress+shortening
+engine_path	settled	if had_slot: return 222	if had_slot: return 158
+engine_path	ends	return tracked and running	return tracked or running
+engine_path	present	if not motion_engine_path_ends	if motion_engine_path_ends
+engine_played	ownership	if owned or not running or not ready	if not running or not ready
+engine_played	copy	if spring: curve=1	if not spring: curve=1
+engine_played	start	pending: s[43], now:	pending: now, now:
+engine_played	wait	waits: r.pending!=MOTION_NONE	waits: r.pending==MOTION_NONE
+engine_played	handoff	MOTION_ENGINE_UNINDEX|0x40000	MOTION_ENGINE_UNINDEX|0
+engine_played	reclaim	if not played: return 0	if played: return 0
+engine_played	restore	if restore: return retire	if not restore: return retire
+engine_played	resume	if not done: return retire|MOTION_ENGINE_PRESENT|MOTION_ENGINE_INDEX	if not done: return retire|MOTION_ENGINE_PRESENT
+engine_played	path	return played and running and tracked	return running and tracked
+engine_played	retire	if running and not done	if running and done
+engine_hold	reserve	count>0xffffffffffffffff-serial	count>=0xffffffffffffffff-serial
+engine_hold	pair	p: 1, serial: serial+1	p: 1, serial: serial
+engine_hold	time	if at<now: return 3	if at<=now: return 3
+engine_hold	missing	if not observed: return 0	if observed: return 0
+engine_hold	supplied	if supplied: return input	if supplied: return presented
+engine_hold	preflight	if not translation or not scale	if not translation and not scale
+engine_hold	second	if not first or not second	if not first and not second
+engine_hold	held	return kind==1 and current==serial	return kind==1 or current==serial
+engine_hold	returning	kind==2 and current==serial and running	kind==1 and current==serial and running
+engine_hold	update	if not live: return 0	if live: return 0
+engine_hold	velocity	return live and motion_finite(at)	return live or motion_finite(at)
+engine_hold	sample	return motion_engine_hold_velocity(live:, at:) and	return motion_engine_hold_velocity(live:, at:) or
+engine_hold	cleanup	if held[i]==serial: return true	if held[i]!=serial: return true
+engine_hold	cancel	if release: return v	if not release: return v
+engine_hold	fallback	if fallback: return 2	if fallback: return 0
+engine_hold	still	if still: return 0	if not still: return 0
+engine_hold	declaration	if starts: return 1	if starts: return 2
+engine_hold	fling	let launch=fling and kind==MOTION_TRANSITION_SPRING	let launch=not fling and kind==MOTION_TRANSITION_SPRING
+engine_hold	release	let wait=frame and not fling	let wait=frame or not fling
+engine_hold	duration	duration: s[54], delay: s[55]	duration: s[54], delay: 0.0
+engine_hold	tracker	if not begin: return update	if begin: return update
+gesture_mod	knee	MOTION_GESTURE_SWIPE_KNEE: f64=64.0	MOTION_GESTURE_SWIPE_KNEE: f64=65.0
+gesture_mod	resistance	high+(raw-high)*resistance	high+(raw-high)/resistance
+gesture_mod	catch	low-(low-presented)/resistance	low-(low-presented)*resistance
+gesture_types	bits	return bits&63	return bits&31
+gesture_types	intersect	let bits=left&right	let bits=left|right
+gesture_types	auto	if bits==63: return bits	if bits==63: return 31
+gesture_types	horizontal	s: b"pan-x"	s: b"pan-y"
+gesture_types	vertical	s: b"pan-down"	s: b"pan-up"
+gesture_types	zoom	if (m&16)!=0	if (m&16)==0
+gesture_types	insets	trailing: inf	trailing: 0.0
+gesture_types	ios	stiffness: 300.0	stiffness: 301.0
+gesture_types	android	slop: 8.0	slop: 9.0
+gesture_types	web	damping: 30.0	damping: 33.0
+gesture_types	taps	dst[2]=0.35	dst[2]=0.36
+gesture_types	long	dst[2]=10.0	dst[2]=11.0
+gesture_types	pan	if axes==0:	if axes==1:
+gesture_types	pinch	dst[1]=0.02	dst[1]=0.03
+gesture_types	rotate	dst[1]=0.05	dst[1]=0.04
+gesture_types	duration	r[2]<=0.0: return 2	r[2]<0.0: return 2
+gesture_types	pointers	r[4]<r[3]	r[4]<=r[3]
+gesture_types	lock	r[5]>=f64_from_bits	r[5]>f64_from_bits
+gesture_types	edges	not motion_gesture_nonnegative(r[8])	motion_gesture_nonnegative(r[8])
+gesture_types	reason	tap required_taps must be >= 1	tap required_taps must be >= 2
+gesture_types	diagnostic	gesture.unknown:	gesture.absent:
+gesture_types	format	num_unsigned(edit dst:, pos: p, v: node)	num_unsigned(edit dst:, pos: p, v: 0)

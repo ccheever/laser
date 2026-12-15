@@ -105,3 +105,15 @@ fn paragraph_cases() {
     }
     std::fs::write("paragraph.bin", data).unwrap();
 }
+
+fn publication() {
+    let mut data=vec![];
+    for s in ["a  b", "字  𝄞", "   space   ", "abc é", "ببببببب", "x 🇨🇦"] {
+        let f=phase::phase_one(&Items::plain(s), &[TextStyle::default()]);
+        words(&mut data,&[s.len() as u32,f.text.len() as u32]);
+        data.extend(f.text.hash().to_le_bytes());
+        data.extend(s.as_bytes());
+        data.extend(f.text.as_bytes());
+    }
+    std::fs::write("publication.bin",data).unwrap();
+}

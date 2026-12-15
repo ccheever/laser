@@ -25,3 +25,8 @@ for(let off=0;off<data.length;count++){
 }
 console.log({count,bad})
 if(bad)process.exit(1)
+if (process.argv[4] === 'private') {
+    buf[4] = 0xdeadbeef
+    const code = instance.exports.laser_la_lengths_privates(base+16)
+    if (code || buf[4]) throw Error('private test failed '+buf[4])
+}

@@ -80,3 +80,74 @@ fn settings(w: &mut impl Write) {
         .unwrap();
     }
 }
+// Run the four original Session methods over a host that records a binding
+// operation and can refuse it. Payload numbers stand for owned handles.
+mod restoration {
+    use std::io::Write;
+    struct PlayerSettings {
+        bindings: Option<u32>,
+        volumes: Vec<Volume>,
+    }
+    type Volume = u64;
+    type Refusal = ();
+    struct Rules {
+        bindings: Option<u32>,
+        volumes: Vec<Volume>,
+        fail: bool,
+        called: u32,
+    }
+    impl Rules {
+        fn settings_bindings(&self) -> Option<u32> {
+            self.bindings
+        }
+        fn devices(&mut self, b: u32) -> Result<(), Refusal> {
+            self.called = 1;
+            self.set(b)
+        }
+        fn rebind(&mut self, b: u32) -> Result<(), Refusal> {
+            self.called = 2;
+            self.set(b)
+        }
+        fn set(&mut self, b: u32) -> Result<(), Refusal> {
+            if self.fail {
+                return Err(());
+            }
+            self.bindings = Some(b);
+            Ok(())
+        }
+    }
+    include!("restore_methods.rs");
+    pub fn cases(w: &mut impl Write) {
+        for bits in 0..16 {
+            let (present, installed, only, fail) =
+                (bits & 1 != 0, bits & 2 != 0, bits & 4 != 0, bits & 8 != 0);
+            let mut host = Rules {
+                bindings: installed.then_some(10),
+                volumes: vec![15, 300],
+                fail,
+                called: 0,
+            };
+            let settings = PlayerSettings {
+                bindings: present.then_some(20),
+                volumes: vec![29, 700],
+            };
+            let failed = if only {
+                host.restore_volumes(settings);
+                false
+            } else {
+                host.restore_settings(settings).is_err()
+            };
+            let now = host.settings();
+            assert_eq!(now.volumes, host.volumes());
+            writeln!(
+                w,
+                "restore {present} {installed} {only} {fail} {} {failed} {} {} {}",
+                host.called,
+                now.bindings.unwrap_or(0),
+                now.volumes[0],
+                now.volumes[1]
+            )
+            .unwrap();
+        }
+    }
+}

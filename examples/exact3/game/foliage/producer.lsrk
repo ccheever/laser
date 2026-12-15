@@ -18,31 +18,6 @@ pub fn fl_version() -> u32:
 pub fn fl_size() -> u32:
 	return 320
 
-@export_abi
-pub fn fl_shader_size(a,b,c,d: u32) -> u64:
-	return as_u64(a)+as_u64(b)+as_u64(c)+as_u64(d)+3
-
-fn fl_piece(s: Slice[u8], at: u32, edit dst: Slice[u8]) -> u32:
-	facets fuel
-	for i in 0..<s.len: dst[at+i]=s[i]
-	return at+s.len
-
-@export_abi
-pub fn fl_shader(cloud, road, shadow, field: Slice[u8], edit dst: Slice[u8]) -> bool:
-	facets fuel
-	let needed=fl_shader_size(a: cloud.len, b: road.len, c: shadow.len, d: field.len)
-	if needed>as_u64(dst.len): return false
-	if base_validate(cloud)!=as_u64(cloud.len) or base_validate(road)!=as_u64(road.len): return false
-	if base_validate(shadow)!=as_u64(shadow.len) or base_validate(field)!=as_u64(field.len): return false
-	let a=fl_piece(s: cloud, at: 0, edit dst:)
-	dst[a]=10
-	let b=fl_piece(s: road, at: a+1, edit dst:)
-	dst[b]=10
-	let c=fl_piece(s: shadow, at: b+1, edit dst:)
-	dst[c]=10
-	let _=fl_piece(s: field, at: c+1, edit dst:)
-	return true
-
 // Two passes allow replacement regardless of the order of changes.
 @export_abi
 pub fn fl_phase(view: bool, step: u32) -> u32:

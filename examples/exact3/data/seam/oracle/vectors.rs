@@ -14,11 +14,14 @@ fn lit(s: impl AsRef<[u8]>) -> String {
 
 fn main() {
     requests::harvest();
+    requests::process_work();
     requests::vocab();
     boundary::harvest();
+    boundary::network();
     boundary::codecs();
     state::harvest();
     state::access();
+    state::defaults();
     state::dispatch();
     session::harvest();
     fetch::harvest();

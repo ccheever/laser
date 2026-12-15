@@ -1,0 +1,8 @@
+fn seam_guard_socket_error() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,96]=fixed_new()
+	if seam_request_socket_error(status: 4,name: b"x",edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	if seam_request_socket_error(status: 2,name: b"\xff",edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	if seam_request_socket_error(status: 3,name: b"x",edit dst: dst.as_mut_slice().tail_mut(70))!=SEAM_NONE: return false
+	if seam_request_socket_error(status: 3,name: b"x",edit dst: dst.as_mut_slice().tail_mut(65))!=SEAM_NONE: return false
+	return seam_request_socket_error(status: 3,name: b"x",edit dst: dst.as_mut_slice().tail_mut(64))==32

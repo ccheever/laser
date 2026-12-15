@@ -110,7 +110,7 @@ def replay():
     def refuse(item):
         i,pair=item
         a,b = (part.replace(r'\n\t','\n\t').replace(r'\t','\t') for part in pair.split(' => '))
-        assert a in original,a
+        assert original.count(a)==1,a
         path=work/('mutant_'+str(i)+'.lsrk')
         path.write_text(src.replace(a,b,1))
         try:

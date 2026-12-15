@@ -44,8 +44,7 @@ if __name__=="__main__":
         folder=Path(os.environ["TMPDIR"])/"mutations"
         folder.mkdir(exist_ok=True)
         for name in files():
-            cmd = 'if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh" || exit 1; fi; '
-            cmd += f"python3 oracle/mutate.py {name}"
+            cmd = f"python3 oracle/mutate.py {name}"
             subprocess.run(["kmutate", name, "--root", ".", "--run", cmd, "--out",
                             folder/Path(name).with_suffix(".tsv")], check=True)
         assert verify(folder)==Path("mutation-results.tsv").read_text()

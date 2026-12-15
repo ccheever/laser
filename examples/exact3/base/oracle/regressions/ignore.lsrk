@@ -11,3 +11,21 @@ pub fn test_base_ignore_storage() -> bool:
 	if st[0]!=4 or st[2]!=3: return false
 	if base_skip_field(s: b"{\"x\": 1}", edit state: st.as_mut_slice(), edit stack: stack.as_mut_slice())!=7: return false
 	return st[0]==7 and st[2]==1
+
+@export_abi
+pub fn test_base_ignore_edges() -> bool:
+	facets no_gc, fuel
+	var st: FixedArray[u32, 135]=fixed_new()
+	var buf: FixedArray[u8, 2]=fixed_new()
+	if base_ignore(s: b"\x22\x5cb\x5ct\x5cf\x5c/\x22", start: 0, edit stack: buf.as_mut_slice())!=10: return false
+	if base_ignore(s: b"\x22", start: 0, edit stack: buf.as_mut_slice())!=-2: return false
+	if base_ignore(s: b"9E+1", start: 0, edit stack: buf.as_mut_slice())!=4: return false
+	if base_ignore(s: b"9e-1", start: 0, edit stack: buf.as_mut_slice())!=4: return false
+	if base_ignore(s: b"9e1", start: 0, edit stack: buf.as_mut_slice())!=3: return false
+	if base_ignore(s: b"null", start: 0, edit stack: buf.as_mut_slice())!=4: return false
+	if base_ignore(s: b"", start: 1, edit stack: buf.as_mut_slice())!=-2: return false
+	st[2]=3
+	st[7]=16
+	if base_skip_field(s: b":1", edit state: st.as_mut_slice(), edit stack: buf.as_mut_slice())!=-2: return false
+	st[7]=0
+	return base_skip_field(s: b":1", edit state: st.as_mut_slice().take_mut(8), edit stack: buf.as_mut_slice())==-2

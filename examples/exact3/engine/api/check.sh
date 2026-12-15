@@ -2,8 +2,13 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 source oracle/env.sh
+if [[ ${1:-} == faults ]]; then
+    shift
+    exec bash oracle/faults.sh "$@"
+fi
 if [[ ${1:-} == k ]]; then
     bash oracle/build.sh
+    bash oracle/check-matrix.sh k
     exit
 fi
 : "${RUST_TREE:?set RUST_TREE to the Exact3 checkout}"
