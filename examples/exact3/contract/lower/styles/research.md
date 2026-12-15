@@ -887,3 +887,10 @@ The revised test helpers also passed all 1,653 native three-arm
 tests over 25,396 answers. All 15 registry faults failed named tests
 in the first window. At this checkpoint the 545 mutations have been
 checked in successive slices. A full rerun is a separate check.
+
+The 213-file adapter ran the two stock suites, the three width and
+two session cases and four supplemental probes. The style probe
+observed K plan, store, pack, insert, key enumeration, gather and
+both publishing paths at run time. This raises the partial atom
+style file to rung 3. Rust still supplies the external color checker
+and expression service. The face call in atoms.rs awaits a probe.

@@ -734,3 +734,7 @@ Rechecked the integration branch at 15:37 UTC. The coordinator tip
 remains 49a000de2. The registry replay passed all 1,653 native and
 Wasm tests with all 15 new mutations detected. The 213-file adapter
 passed 205 lower and 177 origin tests in the default suites.
+All three width and two session cases and four supplemental probes
+also passed. The storage and row plan calls reached K at run time.
+The 346-line atom style file moves to partial rung 3. At this
+checkpoint the integrated count is 56 files and 21,286 lines.
