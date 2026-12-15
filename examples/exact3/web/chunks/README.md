@@ -13,10 +13,10 @@ this design have executable evidence.
 | FunctionSpan | WebFunctionSpan | caller supplies parallel nested and byte columns |
 | ChunkRatchetError | WebChunkRatchetError | K writes first failure and payload |
 | check_chunk_ratchets | web_check_chunk_ratchets | K accumulates nested bytes and checks exact ratio |
-| chunk_closure::session_names | web_session_names | K owns bound and written name sets |
-| analyse, Free | web_chunks_analyse, private reference rows | K retains byte positions, writes and shorthand flags |
-| close_templates, close_with | web_close_templates | K owns the analysis batch, live names, modules and sorted context |
-| missing_session_helpers | web_missing_session_helpers | K intersects unresolved names with required helpers |
+| chunk_closure::session_names | web_session_names | Partial. K collects bound and written name sets |
+| analyse, Free | web_chunks_analyse, private reference rows | Partial. K retains byte positions, writes and shorthand flags |
+| close_templates, close_with | web_close_templates | Partial. K builds the analysis batch, live names, modules and sorted context |
+| missing_session_helpers | web_missing_session_helpers | Partial. K intersects unresolved names with required helpers |
 | chunk_policy::digest, inline_digest | web_digest, web_inline_digest | K owns hash and encoding scratch |
 | inline_scripts | web_inline_scripts | K selects ordered script body spans over borrowed HTML |
 | ImportMap | WebSpan and digest row | publication lends an optional range per file |
