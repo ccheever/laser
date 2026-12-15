@@ -39,13 +39,29 @@ aggregate at 9a723f226 also lists the eleven Looks paths. Keep only the
 group ledger as the source for these rows when building the port-wide
 table. The aggregate copy is outside this group's write scope.
 
-The host projection can now lend a compact birth table to
-gc_looks_projection_step. The caller provides one spare slot on insert,
-the last published name for swap removal, and the same descriptor and
-text storage as the name operations. An unsuccessful edit abandons the
-candidate. The normal K projection uses the same transition with its
-eight-word descriptors. The Held test uses local range maps until the
-general partitioned store is available.
+The native projection uses gc_looks_directory_project with a borrowed
+prior birth and u64 slot. The packed K projection uses
+gc_looks_projection_step with eight-word descriptors and a bounded
+text loan. It supports a compact birth table as well. A failed
+prepared edit abandons the candidate.
+
+The audit found that the lead's vendor/game/data/text.lsrk and
+digest.lsrk differ from game/data. Their hashes still differ at
+9f4afdc09. Please review these two files when updating base/join.
+Looks has no private vendor directory or STALE-BASE.tsv entry.
+
+For consecutive integer keys, lend gc_looks_index_batch a zeroed
+six-word header followed by two equally sized u32 bitmaps. Keep the
+same loan and key extent between calls. A range must be nonempty,
+entirely absent on insertion or entirely present on removal. Delay
+leaves one replay pending until the next successful edit. Held uses
+one such index per 256-key entity band, plus user and instance maps.
+This covers membership and replay work for the fixture. The generic
+frame producer still needs its own typed storage and user mapping.
+
+K scalar track reads now return GcLooksScalarSample. Check overflow
+before taking value. The native request uses action 3 for the same
+failure. Passing mode 4 skips the debug-only check for release.
 
 The aa1a78cb3 integration adds a two-bank Frames owner.
 oracle/edges_frame.lsrk joins its implementation and Reads with Looks,

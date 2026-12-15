@@ -418,3 +418,53 @@ controls. Its serialized receipt matches the archived replay.
 The combined 170-source join passed on both targets with 5,946 of
 10,812 sites approved and 4,866 remaining. The group ledger generator
 accepted the current evidence and all eleven owned paths exactly once.
+
+## Independent audit follow-up
+
+The pre-fix inputs at 3450a6a8f exposed the wrong history and phase
+answers and the reserve panic. The nonmonotone test failed on all three
+execution arms. After correcting that result I changed the floor guard
+to strict comparison in scratch. Of four observer cases, the capacity
+case failed. I then checked both inputs against Rust through Observer.
+See [AUDIT-RESPONSE](AUDIT-RESPONSE.md) for all nine independent edits.
+
+The key difference between the two directory implementations is
+ownership of text. A packed projection owns its copy. Its u32 loans
+bound the count and total bytes, and insertion can shift all following
+bytes. The native directory borrows each static string. The K search
+state takes eight u64 words. On a 64-bit host a descriptor takes 24
+bytes. A move copies the suffix of descriptors and never reads the
+characters of unrelated names. A key longer than one K slice is lent
+in windows. The offset advances without charging another probe.
+Reserve checks the number of descriptors against the host allocation
+limit before requesting storage. Tests of the large bounds use virtual
+positions and short windows without multi-gigabyte allocations.
+
+A debug sample first forms a 16-bit fixed point time. A nonpositive
+phase casts to zero. A very large phase saturates at u64::MAX. No
+addition can overflow at zero elapsed. For elapsed ticks from 1 to
+u32::MAX, any phase near 2^48 is integral in f32. Its sum with elapsed
+is exact in f64 near the boundary. This makes the comparison against
+2^48 exact at the crossing. Mode 4 is reserved for release builds.
+The native request and the private scalar reader both report overflow.
+
+A Held map takes six u32 header words and two bitmaps. At 64,000
+keys the harness reserves two 4,008-word maps, eight words for the
+singleton and 251 bands of 22 words. This is 13,546 words or 54,184
+bytes. The allocation includes the possible next spawn. Tests compare
+the observed logical replay counts. The use of bitmaps means a dense
+settlement copies words, while the work counter charges live members.
+This is a fixed extent membership specialization. The measured Rust
+latencies and physical memory of a generic store do not transfer to it.
+
+The final per-file kmutate passes rejected 38 restart, 40 packed name,
+39 wide directory, 38 limit, 40 track, 39 decision, 38 row,
+39 transaction, 39 projection, 40 proof and 36 spare mutations.
+The directory scan initially reported one survivor and the spare scan
+four. The equality paths and settlement invariant are documented in
+mutation-survivors.tsv. I compared the actual source passed to each
+scan with the checked-in source and checked the surviving edits by
+file, line and both spellings. The eleven samples span compiler updates
+3 and 4. A replacement track scan after propagating the scalar overflow
+flag replaces an earlier 39 of 40 sample. The earlier equivalent entry
+remains documented.
