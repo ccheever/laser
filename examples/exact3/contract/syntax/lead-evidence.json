@@ -1,5 +1,5 @@
 {
-  "scope": "Compiler 9d7587d8 and base 006. Joined through assembly at e03ed7bd3. Focused cursor and lexical runs at 39a698bc3, subsequent parser slices through 0fc117ad6. Earlier sections retain their own revisions. No full combined pass.",
+  "scope": "Compiler 9d7587d8 and base 006. Joined through assembly at e03ed7bd3. Focused cursor and lexical runs at 39a698bc3, subsequent parser slices through f5cb858a3. Earlier sections retain their own revisions. No full combined pass.",
   "upstream": "3b5476346",
   "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -181,7 +181,20 @@
       "44 Wasm statement rows, 69 refusals, 2 control requests",
       "115 native statement traces matched"
     ],
-    "trace_sha256": "5bd71f7cc458c3d8f4ac77b9a809377ff440c8f5d174d746cc61d762c7cd8920"
+    "trace_sha256": "5bd71f7cc458c3d8f4ac77b9a809377ff440c8f5d174d746cc61d762c7cd8920",
+    "tree": {
+      "integrated": 168,
+      "dependent": 285,
+      "cli": 126,
+      "additional_comparison": {
+        "passed": 28,
+        "failure_sha256": {
+          "plain_plans_keep_their_wire_image": "7876067b38033392957dd499ac2bb5a19990713a4a8a0209a5264cb3466cb636",
+          "contextual_attributes_are_refused_elsewhere": "9a03a61a137714dd0d997935c3bd677816e448c2ade19b31ad31af3ddcee2479",
+          "miswiring::a_template_location_names_its_path": "18895671b637fdf9064b202fb9b7478b62bff62d9b7c6248ba455a198441a89b"
+        }
+      }
+    }
   },
   "groups": {
     "tree": {
@@ -2704,5 +2717,81 @@
       "115 native statement traces matched"
     ],
     "trace_sha256": "5bd71f7cc458c3d8f4ac77b9a809377ff440c8f5d174d746cc61d762c7cd8920"
+  },
+  "printed": {
+    "revision": "7b5f03eab",
+    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "base": "006",
+    "module_sha256": "d389b2080387908af732d28f7960e821cbe1596569d23201082f9b10de0bfe18",
+    "installed_sha256": "2e721d711acd594acef29039efd279474de6b89d12171a3c50c0c9ee1f950c2e",
+    "approved": 1878,
+    "sites": 3043,
+    "residual": 1165,
+    "tests": 83,
+    "integrated": 168,
+    "mutations_checked": [
+      "printed_type rejected",
+      "body_empty rejected",
+      "printed_indent rejected",
+      "printed_step rejected",
+      "printed_spelling rejected",
+      "printed_offset rejected",
+      "printed_column rejected",
+      "printed_label rejected",
+      "printed_required rejected",
+      "printed_construct rejected"
+    ],
+    "selectors": 412,
+    "captures": {
+      "matches.bin": "2184f1c780527c0913c1de041c70ede547b27185542c91333a84b512886e39c6",
+      "branches.bin": "c691e870e9380c4bbf2b70dad68685a86b5d763e54bbab031f628a6fc1987e86",
+      "args.bin": "226fc9b390f4daf4dd7ccbc69c92fe84f97b63efc18b7f19a8038556597aed83",
+      "literals.bin": "6d9a028932ba51c27c657778a033957b5edd904f12740561aa1b9b452670957f",
+      "uses.bin": "c86a6e1f43b3dd1a9f3d77f2b3d0277a7327fad835790cbb35b572f76ada4fb3",
+      "declarations.bin": "2be4af1d67655d239dd40305949c2ec8fa3e0bfd096a8763ae6addd1eb36ec3a",
+      "after_else.bin": "2d4d000875790f94f731f0e4bb4d3da7f9458559b48669431e26b522c70c2cf8",
+      "resolve.bin": "f5c2cd5df9d1accb93718d099376dde8f08ddeb907545255a5108af9ccc9a6bd",
+      "signatures.bin": "e14e1c47d63056524e542400623670623a0ca9872f786d44db6e816a29d04efe",
+      "expected.bin": "e73c203c5e45ae560433d149c5bf33547f7090e0f3b54b6247afacf4c4f03b15",
+      "dups.bin": "fdb8822dd5b042ed0e3eb94076e245a03b522ae3186da9fa0798aee2d62f8dcc"
+    },
+    "wasm": "22 Wasm spellings, 10 duplicates, 69 indents, 5 required blocks, 37 short loans matched"
+  },
+  "admit": {
+    "revision": "f5cb858a3",
+    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "base": "006",
+    "module_sha256": "36e862fc96f4b069eca5dac53f2365e9f61b7481ec55794bf113cb31c6a5ee61",
+    "installed_sha256": "82b8778596d1709f0c7306d9864788f1d23356f14685f20b178fb502182323f0",
+    "approved": 1882,
+    "sites": 3052,
+    "residual": 1170,
+    "tests": 84,
+    "integrated": 168,
+    "mutations_checked": [
+      "publish_kind rejected",
+      "publish_keys rejected",
+      "publish_members rejected",
+      "publish_length rejected",
+      "publish_first rejected",
+      "publish_append rejected",
+      "publish_partial rejected",
+      "publish_normalize rejected"
+    ],
+    "selectors": 420,
+    "captures": {
+      "matches.bin": "2184f1c780527c0913c1de041c70ede547b27185542c91333a84b512886e39c6",
+      "branches.bin": "c691e870e9380c4bbf2b70dad68685a86b5d763e54bbab031f628a6fc1987e86",
+      "args.bin": "226fc9b390f4daf4dd7ccbc69c92fe84f97b63efc18b7f19a8038556597aed83",
+      "literals.bin": "6d9a028932ba51c27c657778a033957b5edd904f12740561aa1b9b452670957f",
+      "uses.bin": "c86a6e1f43b3dd1a9f3d77f2b3d0277a7327fad835790cbb35b572f76ada4fb3",
+      "declarations.bin": "2be4af1d67655d239dd40305949c2ec8fa3e0bfd096a8763ae6addd1eb36ec3a",
+      "after_else.bin": "2d4d000875790f94f731f0e4bb4d3da7f9458559b48669431e26b522c70c2cf8",
+      "resolve.bin": "f5c2cd5df9d1accb93718d099376dde8f08ddeb907545255a5108af9ccc9a6bd",
+      "signatures.bin": "e14e1c47d63056524e542400623670623a0ca9872f786d44db6e816a29d04efe",
+      "expected.bin": "e73c203c5e45ae560433d149c5bf33547f7090e0f3b54b6247afacf4c4f03b15",
+      "dups.bin": "fdb8822dd5b042ed0e3eb94076e245a03b522ae3186da9fa0798aee2d62f8dcc"
+    },
+    "wasm": "128 Wasm declaration conflict probes, 24 file outcomes matched"
   }
 }
