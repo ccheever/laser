@@ -431,3 +431,29 @@ run overflow, the last representable count, and a missing saved owner
 ahead of a dead link. A normal load cannot pass a missing owner through
 Store admission. The K check still returns that invariant violation
 and the adapter restores the Rust panic message.
+
+### Mutation sweep after the fix
+
+The [audit sweep](oracle/audit.tsv) used seed 1 and eight changes per
+implementation file. The unchanged programs had to pass before the
+mutations ran. The final samples refused 70 changes and accepted two,
+with no timeouts. The two equivalent batch edits have explanations in
+[mutation-survivors.tsv](mutation-survivors.tsv).
+
+I repeated the validator and root samples after adding these tests.
+
+* Forcing the dense loan guard false accepted a misaligned row or
+  short mark array. Both cases now require rule 6 before reading.
+* Forcing the query fault true changed the work charge on an ordinary
+  load. A dead-link test checks both totals, 11 and 20.
+* A sort length test covered excess space. The sampled line contains
+  two instances of `or`. Replacing the second one with `and` escaped
+  the original replay. An incomplete pair or short scratch must leave
+  the first pair untouched. The test checks a sentinel before and after.
+
+The early archive runs were stopped as I corrected the neighbor check,
+added the missing-owner invariant and covered the two validator faults.
+Their results are excluded from the runtime totals. The separate
+Rust-free build of the final production join passed for both targets
+with 1,613 of 2,806 sites approved each. The combined 170-file join
+passed native64 and wasm32 with 5,947 of 10,813 sites approved each.

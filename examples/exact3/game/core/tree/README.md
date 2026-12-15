@@ -81,8 +81,8 @@ so that the unchanged Rust tests can examine the arithmetic result.
 
 Use the environment in [PORTING](../../../PORTING.md) and the pinned
 Exact3 tree as RUST_TREE. Its game subdirectory is the workspace.
-K_PIN and EXACT3_PIN supply the compiler and reference commits. The script prints a new
-work directory under CARGO_TARGET_DIR. Python, Node, the pinned Rust
+K_PIN and EXACT3_PIN supply the compiler and reference commits. The
+script prints a new work directory under CARGO_TARGET_DIR. Python, Node, the pinned Rust
 toolchain, a populated offline registry and the workspace version of
 Bun are needed for the full check.
 
@@ -98,8 +98,8 @@ Bun are needed for the full check.
   overlaps the core count.
   The check also generates one million single-row and one million
   multi-run inputs, comparing result, error, reader progress and work.
-  It compares public reads and all 17 load vectors against both crates. Each ABI entry
-  needs a successful call and a separate test that skips it. The
+  It compares public reads and all 17 load vectors against both crates.
+  Each ABI entry needs a successful call and a separate test that skips it. The
   receipt distinguishes a changed result from a missing call.
 * `./check.sh replay` stops after writing replay.json in the printed
   work directory. It omits the integration overlay and leaves the
@@ -114,7 +114,8 @@ Bun are needed for the full check.
   This invokes kmutate on each implementation with seed 1 and eight
   edits per file. The private type projection and unchanged upstream
   index are excluded. Results go to WORK. The ordinary check reproduces
-  the formerly surviving changes using the recorded lines from both sweeps.
+  the formerly surviving changes from the first two sweeps and the
+  extra boundary tests described in the research notes.
 
 ## Size and evidence
 
@@ -140,5 +141,7 @@ oracle, checks and unchanged dependency snapshots earn no coverage.
 [Research](research.md) records the cases, mutation sample, failures
 and limits of the timing comparison. The raw sample in
 [oracle/sample.tsv](oracle/sample.tsv) predates the initial private
-probes. [oracle/sample3.tsv](oracle/sample3.tsv) records the new sweep. Two equivalent edits are listed in
+probes. [oracle/sample3.tsv](oracle/sample3.tsv) records the compiler update sweep. The
+[latest sample](oracle/audit.tsv) retains only two equivalent edits,
+listed in
 [mutation-survivors.tsv](mutation-survivors.tsv).
