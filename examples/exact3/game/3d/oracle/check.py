@@ -164,7 +164,7 @@ def replay(code,tests):
     r['wasm']=wasm(tests)
     edits=[
         ('dst[as_u32(n)]=10','dst[as_u32(n)]=13'),
-        ('if baked: return 0','if not baked: return 0'),
+        ('if baked: return 0\n\treturn g3_kept','if not baked: return 0\n\treturn g3_kept'),
         ('roughness: 0x3f000000','roughness: 0x3f000001'),
         ('v.mask=v.mask|128','v.mask=v.mask|64'),
         ('gd_fnv1a(b"ModelLook")','gd_fnv1a(b"modelLook")'),
@@ -187,7 +187,7 @@ def replay(code,tests):
     ]
     if sun: edits=driver.mutations
     for i,(old,new) in enumerate(edits):
-        assert code.count(old)==1
+        assert code.count(old)==1,(old,code.count(old))
         (work/'bad.lsrk').write_text(code.replace(old,new)+'\n'+tests)
         bad=run(laser,'test','bad.lsrk','--json',refuse=True)
         info['commands'][-1]['mutation']=[old,new]
@@ -222,6 +222,8 @@ if not sun and mode in ('integrate','check'):
     if mode=='check':
         info['rungs'][3]['live_fits']=int(run('./trace','sun-trace.bin'))
         info['rungs'][2]['generated']=generated(flags)
+        from bypass import exercise
+        info['rungs'][3]['early_returns_refused']=exercise(run,work,src,flags)
 if mode=='check':
     Path('sun/evidence.json' if sun else 'evidence.json').write_text(json.dumps(info,indent=2)+'\n')
 print(info['rungs'])

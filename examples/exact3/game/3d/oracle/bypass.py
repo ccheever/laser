@@ -1,0 +1,45 @@
+"""Inject one early return at a time in a scratch copy of the Rust ABI."""
+from pathlib import Path
+import re,shutil
+
+def exercise(run,work,src,flags):
+    here=Path(__file__).resolve().parent
+    bindings=(work/'abi/g3.rs').read_text()
+    # Other writers own their fault suites. Limit this verifier to lead APIs.
+    names=set()
+    for sub in ('values','sun'):
+        for p in (here.parent/sub).glob('*.lsrk'):
+            names.update(re.findall(r'@export_abi\s+pub fn (g3_\w+)\(',p.read_text()))
+    seen=set()
+    def early(m):
+        name=m[1]
+        if name not in names: return m[0]
+        seen.add(name)
+        default={'g3_override_default':'G3Override {mask:1,..Default::default()}',
+                 'g3_shadow_quality_default':'1',
+                 'g3_fog_default':'G3Fog {base:1,..Default::default()}'}.get(name,'Default::default()')
+        return m[0]+f'''
+    if std::env::var("G3_BYPASS").as_deref()==Ok("{name}") {{
+        eprintln!("early return {name}");
+        return Ok({default});
+    }}'''
+    instrumented=re.sub(r'(?m)^pub fn (g3_\w+)\([^{]*?\{',early,bindings)
+    assert seen==names and names,names-seen
+    (work/'instrumented.rs').write_text(instrumented)
+    bridge=(here/'adapter/bridge.rs').read_text()
+    # Only use the transport conversions, never install impls on stock types.
+    bridge=re.sub(r'(?ms)^pub\(crate\) (?:const )?fn from_\w+\(.*?^\}', '',bridge)
+    (work/'bridge.rs').write_text(re.sub(r'(?ms)^impl Default for \w+ \{.*?^\}', '',bridge))
+    shutil.copy(here/'bypass.rs',work)
+    shutil.copy(src/'encode.rs',work)
+    for name in ['fits','plans','strings']:
+        (work/(name+'.bin')).write_bytes(bytes.fromhex((here.parent/'sun/oracle'/(name+'.hex')).read_text()))
+    run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','g3_native',
+        'instrumented.rs','-Lnative=.','-lstatic=g3','-o','libinstrumented.rlib')
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,
+        '--extern','g3_native=libinstrumented.rlib','bypass.rs','-o','bypass')
+    run('./bypass')
+    for name in sorted(names):
+        report=run('env','G3_BYPASS='+name,'./bypass',refuse=True,merged=True)
+        assert 'early return '+name in report and 'assertion' in report,report
+    return len(names)
