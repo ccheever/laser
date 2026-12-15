@@ -354,3 +354,30 @@ pub fn test_clip_spill_limits() -> bool:
 	if clip_session(pid: 42, entropy: 255, edit dst: b.as_mut_slice().take_mut(2))!=0: return false
 	if clip_session(pid: 42, entropy: 255, edit dst: b.as_mut_slice().take_mut(18))!=0: return false
 	return clip_session(pid: 42, entropy: 255, edit dst: b.as_mut_slice().take_mut(19))==19
+
+pub fn test_clip_tracker_counts() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 3]=fixed_new()
+	if clip_paths(rows.as_slice().take(0))!=0: return false
+	rows[0]=2
+	if clip_paths(rows.as_slice())!=2: return false
+	rows[0]=3
+	if clip_paths(rows.as_slice())!=0x500000000: return false
+	rows[0]=0x100000000
+	return clip_tracker(edit rows: rows.as_mut_slice(), keys: b"", key: b"", op: 0, time: 0)==0x500000000 and rows[0]==0x100000000
+
+pub fn test_clip_queue_counts() -> bool:
+	facets fuel
+	var q: FixedArray[u64, 4]=fixed_new()
+	if clip_wake(edit queue: q.as_mut_slice().take_mut(1), append: true, request: 1, lease: 1)!=1: return false
+	q[1]=0x100000000
+	if clip_wake(edit queue: q.as_mut_slice(), append: true, request: 1, lease: 1)!=1: return false
+	q[1]=1
+	if clip_wake(edit queue: q.as_mut_slice(), append: false, request: 1, lease: 1)!=1: return false
+	q[1]=2
+	q[0]=1
+	if clip_wake(edit queue: q.as_mut_slice(), append: false, request: 1, lease: 1)!=1: return false
+	q[0]=4
+	if clip_wake(edit queue: q.as_mut_slice(), append: false, request: 1, lease: 1)!=1: return false
+	q[0]=2
+	return clip_wake(edit queue: q.as_mut_slice(), append: false, request: 1, lease: 1)==0

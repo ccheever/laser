@@ -81,7 +81,8 @@ impl ClipboardTempTracker {
         }
     }
     pub fn paths(&self) -> Vec<PathBuf> {
-        self.handles.clone()
+        let n = usize::try_from(clip_paths(&self.rows).unwrap()).unwrap();
+        self.handles[..n].to_vec()
     }
     fn cleanup(&mut self, op: u32, path: &Path, time: u64) -> usize {
         let mut count = 0;
