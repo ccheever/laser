@@ -206,6 +206,23 @@ fn events() {
         span: S,
         written: true,
     };
+    // The source ID decides which of two identically spelled attributes binds.
+    for source_id in [0, 1] {
+        let mut f = app();
+        f.modules = vec![m.clone()];
+        let Node::Element { attrs, .. } = &mut f.components[0].view[0] else {
+            panic!()
+        };
+        let mut a = attr(ident("opened"));
+        a.span.source_id = source_id;
+        attrs.push(a);
+        let mut scope_pair = [Scope::default(), Scope::default()];
+        scope_pair[0].names = scopes[0].names.clone();
+        case(&f, &scope_pair, true);
+        let other = f.components[0].clone();
+        f.components.push(other);
+        case(&f, &scope_pair, false);
+    }
     for n in 0..7 {
         let mut f = app();
         f.modules = vec![m.clone()];
@@ -337,6 +354,10 @@ pub fn run() {
             vec![kw("action", string(a)), kw("label", string("A"))],
         )
     };
+    for n in [0, 4, 5] {
+        let actions = (0..n).map(|i| act(&format!("id{i}"))).collect();
+        trial(&m, vec![vec![kw("actions", list(actions))]]);
+    }
     trial(
         &m,
         vec![
@@ -400,12 +421,15 @@ pub fn run() {
                 Expr::Number(0.0, S),
                 Expr::Number(3.0, S),
                 Expr::Number(1.0, S),
+                Expr::Number(2.0, S),
             ],
         ),
         (
             r#"{"schemaWire":{"value":{"wire":{"kind":"list","max_len":1,"item":{"kind":"string","max_bytes":2}}}}}"#,
             vec![
                 list(vec![string("a"), string("b")]),
+                list(vec![]),
+                list(vec![string("é!")]),
                 list(vec![string("éé")]),
                 list(vec![string("é")]),
             ],
@@ -555,7 +579,9 @@ fn sites() {
             "delta",
             Expr::Unary(UnOp::Neg, Box::new(Expr::Number(1.0, S)), S),
         ),
+        kw("delta", Expr::Number(-9223372036854777856.0, S)),
         kw("delta", Expr::Number(-9223372036854775808.0, S)),
+        kw("delta", Expr::Number(9223372036854774784.0, S)),
         kw("delta", Expr::Number(9223372036854775808.0, S)),
     ] {
         inputs.push(vec![kw(
@@ -564,6 +590,18 @@ fn sites() {
         )]);
     }
     trial(&m, inputs);
+    let mut m = module("wire");
+    m.options = vec![field("value", named("number"))];
+    m.substitute =
+        r#"{"schemaWire":{"value":{"wire":{"kind":"float","min":-0.5,"max":0.5}}}}"#.into();
+    for request in ["schema", "schema:", "schema:wire"] {
+        m.request = request.into();
+        let calls = [-0.5000000000000001, -0.5, 0.5, 0.5000000000000001]
+            .into_iter()
+            .map(|n| vec![kw("value", Expr::Number(n, S))])
+            .collect();
+        trial(&m, calls);
+    }
     let mut m = module("draw");
     m.options = vec![field("place", named("string"))];
     m.substitute = r#"{"surfaceOptions":["place"]}"#.into();
