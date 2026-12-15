@@ -288,8 +288,8 @@ if not bench:
         stage['linked_calls']=calls
         print('Linked K entries',len(calls),'calls',sum(calls.values()),flush=True)
         observed=cargo('run','-q','-p','exact-module-schema','--example','surface')
-        assert surface==observed and len(surface.splitlines())==16
-        stage["surface_outputs"]=16
+        assert surface==observed and len(surface.splitlines())==18
+        stage["surface_outputs"]=len(surface.splitlines())
         stage["surface_sha256"]=hashlib.sha256(observed.encode()).hexdigest()
         for pkg in ['exact-module-schema','exact-module-receipts']:
             output=cargo('test','--lib','-p',pkg)

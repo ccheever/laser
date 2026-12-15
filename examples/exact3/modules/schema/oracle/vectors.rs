@@ -98,6 +98,17 @@ fn android_cases() {
     };
     let perm = |name: &str| AndroidPermission { name: name.into() };
     let frag = |xml: &str| AndroidManifestFragment { path: "broken.xml".into(), xml: xml.into() };
+    let reversed="</application><application>";
+    let none: &[BundleContribution]=&[];
+    assert!(std::panic::catch_unwind(||android::assemble_android_manifest(reversed, none)).is_err());
+    println!("{}",json!(["assemble_android_manifest",wire::manifest(reversed,none),null,""]));
+    check(reversed,&[frag("<broken>")]);
+    check(reversed,&[frag("<application"),frag("no app")]);
+    check("<application>",&[frag("no app")]);
+    check("no app",&[frag("<application")]);
+    check(BASE,&[frag("<application>"),frag("<application")]);
+    check(BASE,&[frag("<application"),frag("<application>")]);
+    check("<application></application>",&[frag("<application></application>")]);
     let a = "android/AndroidManifest.xml";
     let receiver = "        <receiver android:name=\"a.B\" android:exported=\"false\" />\n";
     check(BASE, &[perm("android.permission.INTERNET"), perm("android.permission.POST_NOTIFICATIONS"),
@@ -741,6 +752,13 @@ use serde_json::Value;
 
 fn parser_cases() {
     let id="local/scanner";
+    for bad in ["short","12345é"] {
+        let src="module:\n  value item: int\n";
+        assert!(std::panic::catch_unwind(||reference::read(src,bad)).is_err());
+        println!("{}",json!(["parse_read",(bad,src).ms_bytes(),null,""]));
+        let invalid="type Broken\nmodule:\n  value item: int\n";
+        vector("parse_read",(bad,invalid).ms_bytes(),Err(reference::read(invalid,bad).err().unwrap()));
+    }
     let check=|s:&str| {
         let expected=reference::read(s,id).map(|(unit,uses)| {
             let imports=uses.into_iter().map(|u|(u.path,u.names.into_iter().map(|n|(n.name,n.alias)).collect::<Vec<_>>())).collect::<Vec<_>>();

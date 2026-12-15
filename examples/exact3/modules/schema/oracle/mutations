@@ -185,3 +185,6 @@ module_schema_from_toml	if tag==2 and value>4294967295: return 13	if tag==2 and 
 protocol_schema_from_toml	bits=f64_to_bits(half+half)	bits=f64_to_bits(half)
 module_schema_from_toml	if err[4]!=0 and kind>=16:	if err[4]!=0 and kind>16:
 preflight_offline	if ms_num(s:, p: size)>MS_MAX_SIGNED_HEAD_BYTES:	if ms_num(s:, p: size)>=MS_MAX_SIGNED_HEAD_BYTES:
+assemble_android_manifest	if close<op: return -2	if close<op: return -3
+parse_read	if id.len<6 or (id.len>6 and id[6]>=128 and id[6]<192):	if id.len<5 or (id.len>6 and id[6]>=128 and id[6]<192):
+parse_read	if id.len<6 or (id.len>6 and id[6]>=128 and id[6]<192):	if id.len<6:
