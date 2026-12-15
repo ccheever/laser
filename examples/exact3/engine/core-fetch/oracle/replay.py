@@ -26,6 +26,10 @@ def checks(m):
             pairs.update({7:int('not JSON' in (extra['message'] or '')),13:a,14:b})
         elif 'Aggregate' in left:pairs[7]=3
         else:pairs.update({7:4,12:int(re.search('[0-9]+',left)[0])})
+        pairs[2000000+int(extra['report'])]=1 if 'Aggregate' in left else 0 if extra['message'] is None else 2 if not extra['report'] else 3 if 'List' in left else 5
+    if 'link' in extra:
+        err=extra.get('error','' if 'next' in extra else 'Rows')
+        pairs[2000002+int(bool(extra['cursor']))]=1 if err.startswith('CursorShape') else 2 if err.startswith('Rows') else 3 if not extra['cursor'] else 4 if extra.get('next') else 0
     if extra.get('cursor'):
         if 'error' in extra and extra['error'].startswith('CursorShape'):
             pairs[17]=tags.index(extra['error'].split('"')[-2])

@@ -63,33 +63,31 @@ pub fn decode_bound_paged(
     );
     let mut counts = a.counts();
     let result = (|| {
-        if a.t[17] == 9 {
-            return Err(PageFailure::CursorShape(
-                cursor.unwrap().0.into(),
-                wire::kind(9),
-            ));
-        }
-        let rows = a.result().ok_or_else(|| PageFailure::Rows(a.mismatch()))?;
-        let more = if let Some((path, key)) = cursor {
-            if a.t[17] != 0 {
-                return Err(PageFailure::CursorShape(path.into(), wire::kind(a.t[17])));
+        let more = match k::fetch_continuation(a.v, &a.t, cursor.is_some()).unwrap() {
+            0 => None,
+            1 => {
+                return Err(PageFailure::CursorShape(
+                    cursor.unwrap().0.into(),
+                    wire::kind(a.t[17]),
+                ))
             }
-            let start = a.t[15] as usize;
-            let token = String::from_utf8(a.b[start..start + a.t[16] as usize].to_vec()).unwrap();
-            if token.is_empty() {
-                None
-            } else {
+            2 => return Err(PageFailure::Rows(a.mismatch())),
+            3 => next(&reply, &mut counts, false)?.map(|url| NextRequest {
+                token: url.clone(),
+                url,
+            }),
+            4 => {
+                let start = a.t[15] as usize;
+                let token =
+                    String::from_utf8(a.b[start..start + a.t[16] as usize].to_vec()).unwrap();
                 Some(NextRequest {
-                    url: cursor_url(reply.first_url, key, &token),
+                    url: cursor_url(reply.first_url, cursor.unwrap().1, &token),
                     token,
                 })
             }
-        } else {
-            next(&reply, &mut counts, false)?.map(|url| NextRequest {
-                token: url.clone(),
-                url,
-            })
+            _ => unreachable!(),
         };
+        let rows = a.result().unwrap();
         Ok((rows, more))
     })();
     (result, counts)

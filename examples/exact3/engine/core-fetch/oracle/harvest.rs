@@ -466,3 +466,76 @@ fn requests() {
         }
     }
 }
+
+// Additional compact cases after the file fixtures. Keep the fixture
+// order stable so each seeded mutation keeps the same witness.
+pub fn boundaries() {
+    let source = "source load() -> string:\n  url \"https://example.com/api\"\ncomponent App:\n  resource answer = load() as shape string\n  view:\n    text answer\n";
+    let p = contract::compile(source).unwrap();
+    let row = &p.fetches[0];
+    let ty = p.resources[0].ty;
+    let mut f = std::fs::File::create(std::env::var("FETCH_FAILURES").unwrap()).unwrap();
+    for body in ["false", "null", "1", "{}", "[]", "{", "{}}", "\"ok\""] {
+        let why = crate::failure(&p, row, ty, body.as_bytes());
+        let Value::Option(Some(report)) = Failure::option(Some(&why)) else {
+            unreachable!()
+        };
+        let Value::Record(data) = report.as_ref() else {
+            unreachable!()
+        };
+        writeln!(f,"{}",json!({"body":body,"name":p.str(p.type_(ty).name),"code":data[0].as_str(),"message":why.message(),"reason":data[2].as_str()})).unwrap();
+    }
+    for body in [
+        b"\"\\uD83D\\uDE00\"".as_slice(),
+        b"\"a\\n\\t\\b\"",
+        b"\"\\uD83D\"",
+        b"\"\\uDF00\"",
+        b"\"\\uD83D\\u1234\"",
+        b"\"a\\q\"",
+        b"\"\\u00z0\"",
+        b"\"\\",
+        b"\"\xff\"",
+        b"\"\xe0\x80\x80\"",
+        b"\"\xf0\x9f\"",
+        b"\"a\0b\"",
+        b"\"unterminated",
+        b"\t\"x\" []",
+        b"falze",
+        b"tru",
+        b"[1,]",
+        b"{\"a\":2,}",
+    ] {
+        let _ = decode(&p, row, ty, body, None);
+        let _ = decode_bound(&p, row, ty, body);
+    }
+    for size in [0, 2, 3, 4, 5] {
+        let _ = page::<true>(&p, row, ty, "\"abcπ\"".as_bytes(), (1, size));
+    }
+}
+pub fn mapped_edges() {
+    let source = "type Row = { a: string, b: string }\nsource load() -> Row[]:\n  url \"https://example.com/api\"\ncomponent App:\n  resource answer = load() as shape Row[] else empty()\n  view:\n    text \"ok\"\n";
+    for ty in ["string", "number"] {
+        let p = contract::compile(&source.replace("b: string", &format!("b: {ty}"))).unwrap();
+        let row = &p.fetches[0];
+        let id = p.resources[0].ty;
+        for (a, b) in [
+            ("/x", "/x"),
+            ("/x", "/x/y"),
+            ("/x/y", "/x"),
+            ("/~", "/x"),
+            ("/~2", "/x"),
+            ("a", "b"),
+            ("", ""),
+            ("/0", "/1"),
+        ] {
+            for s in [
+                br#"[{"x":"x","a":"a","b":"b"}]"#.as_slice(),
+                b"[]",
+                b"[false]",
+                br#"[["a","b"]]"#,
+            ] {
+                let _ = decode_bound_mapped(&p, row, id, &[a.into(), b.into()], s);
+            }
+        }
+    }
+}

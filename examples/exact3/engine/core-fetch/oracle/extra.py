@@ -73,6 +73,19 @@ def generate():
             for j,text in enumerate(v for h in r['headers'] for v in h):
                 checks.append(matches('output',f't[{10+j*2}]',f't[{11+j*2}]',text))
         other+=test(f'request_{i}',body+['return '+' and '.join(checks)])
+    path=Path('oracle/failures.jsonl')
+    path.write_bytes((work/'failures.jsonl').read_bytes())
+    for i,line in enumerate(path.read_text().splitlines()):
+        x=json.loads(line)
+        check='n>0 and output[0]==0'
+        if x['message']!='it failed':
+            tag=1 if x['code']=='shape' else 2
+            prefix=bytes([tag])+(bytes(4) if tag==2 else b'')
+            data=prefix+x['message'].encode()
+            check=f'n=={len(data)} and output.as_slice().eq_at(0,{blob(data)})'
+        diagnostics+=test(f'failure_{i}',[array('output',256),
+            f'let n=fetch_failure(spec: {blob(bytes([3]))}, name: {lit(x["name"])}, source: b"load", path: b"", body: {lit(x["body"])}, ty: 0, graphql: false, page: false, maximum: 0, edit dst: output.as_mut_slice())',
+            'return '+check])
     return other,diagnostics
 
 if __name__=='__main__':

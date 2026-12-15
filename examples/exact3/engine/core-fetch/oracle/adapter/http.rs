@@ -93,7 +93,6 @@ fn spec(
             bytes.extend(row.fields.len.to_le_bytes());
             bytes.extend(fields)
         }
-        _ => bytes.push(255),
     }
     let id = ids.len() as u32;
     ids.insert(ty.0, id);
@@ -150,14 +149,12 @@ pub(crate) fn page<const REPORT: bool>(
     budget: (u64, usize),
 ) -> Answer {
     let a = apply(p, row, ty, s, None, 16, &[], None, budget);
-    if a.t[7] == 3 {
-        return Err(Failure::page_limit());
+    match k::fetch_page(a.v, &a.t, REPORT).unwrap() {
+        0 => Ok(a.result().unwrap()),
+        1 => Err(Failure::page_limit()),
+        2 => Err(Failure::unspecified()),
+        3 | 5 => Err(report(p, row, ty, s, true, a.t[12] as u32)),
+        4 => Err(report(p, row, ty, s, false, 0)),
+        _ => unreachable!(),
     }
-    if let Some(v) = a.result() {
-        return Ok(v);
-    }
-    if !REPORT {
-        return Err(Failure::unspecified());
-    }
-    Err(report(p, row, ty, s, true, a.t[12] as u32))
 }
