@@ -144,6 +144,41 @@ pub(super) fn run() {
         let vs=(0..8).map(|id|a+scale*g.local_point(id)).collect();
         hull(vs,box_faces.clone());
     }
+    for (j,(a,b)) in resting_pairs().into_iter().enumerate() {
+        if j%37==0 { sat_row(0,a,b); }
+    }
+    for (j,(a,b)) in turned_pairs().into_iter().enumerate() {
+        if j%193==0 { sat_row(0,a,b); }
+    }
+    let (a,b,_,_)=nearly_separated();
+    sat_row(0,a,b);
+    let turned = |axis: V, centre: V| Geometry {
+        axes: [V::X,V::Y,V::Z].map(|v| Quat::from_axis_angle(axis,0.785).rotate(v)),
+        ..cube(centre,0.,0.)
+    };
+    sat_row(0,turned(V::Z,z),turned(V::X,V::new(0.01,1.4,0.02)));
+    sat_row(0,cube(z,0.,0.),cube(z,0.,0.));
+    for id in 1..=3 {
+        for delta in [V::ZERO,V::new(0.23,0.51,-0.31),V::new(1.2,2.4,-0.1)] {
+            let mut a=cube(z,0.,0.);
+            let mut b=cube(delta,0.15,-0.43);
+            let h=Kind::Hull(Shared::new(ConvexHull3D::seal(tetra.clone(),faces.clone()).unwrap()));
+            if id&1!=0 {a.kind=h.clone();}
+            if id&2!=0 {b.kind=h.clone();}
+            sat_row(id,a,b);
+        }
+    }
+}
+
+fn sat_row(mode:u32,a:Geometry,b:Geometry) {
+    let mut row=vec![8,mode];
+    for g in [&a,&b] {
+        put(&mut row,g.centre);
+        put(&mut row,if let Kind::Box(h)=g.kind {h} else {V::ZERO});
+        for axis in g.axes {put(&mut row,axis);}
+    }
+    put_patch(&mut row,poly::sat(&a,&b,&mut GeoScratch::default()));
+    emit("sat",row);
 }
 
 fn hull(v:Vec<V>,faces:Vec<Vec<u32>>) {

@@ -64,10 +64,50 @@ fn p3_ct_hull(data: Slice[u8]) -> u32:
 		if store[i]!=data.read_u32_le(12+4*(len+i)): return 200+i
 	return 0
 
+fn p3_ct_geom(data: Slice[u8], at: u32, hull: bool) -> P3Geometry:
+	var shape=P3Kind.Box
+	if hull: shape=P3Kind.Hull
+	return P3Geometry(kind: shape, radius: 0.0, half: p3_ct_vec(data:, i: at+3), ordinal: 0, centre: p3_ct_vec(data:, i: at), x: p3_ct_vec(data:, i: at+6), y: p3_ct_vec(data:, i: at+9), z: p3_ct_vec(data:, i: at+12))
+
+fn p3_ct_sat(data: Slice[u8]) -> u32:
+	facets fuel
+	let mode=data.read_u32_le(4)
+	let a=p3_ct_geom(data:, at: 2, hull: (mode&1)!=0)
+	let b=p3_ct_geom(data:, at: 17, hull: (mode&2)!=0)
+	var src: FixedArray[u32, 32]=fixed_new()
+	var store: FixedArray[u32, 76]=fixed_new()
+	var tmp: FixedArray[u32, 48]=fixed_new()
+	if mode!=0:
+		src[0]=4
+		src[1]=4
+		src[2]=12
+		src[6]=0x3f800000
+		src[10]=0x3f800000
+		src[14]=0x3f800000
+		for i in 0..<5: src[15+i]=3*i
+		src[21]=2
+		src[22]=1
+		src[24]=1
+		src[25]=3
+		src[27]=3
+		src[28]=2
+		src[29]=1
+		src[30]=2
+		src[31]=3
+		if p3_hull_seal(src: src.as_slice(), edit s: store.as_mut_slice(), edit tmp: tmp.as_mut_slice())!=0: return 20
+	var poly: FixedArray[u32, 48]=fixed_new()
+	var buffer: FixedArray[u32, 48]=fixed_new()
+	var hits: FixedArray[u32, 128]=fixed_new()
+	let result=p3_sat(a:, sa: store.as_slice(), b:, sb: store.as_slice(), edit poly: poly.as_mut_slice(), edit buffer: buffer.as_mut_slice(), edit hits: hits.as_mut_slice())
+	if result.status!=0: return 21
+	if not p3_ct_patch(data:, i: 32, p: result.patch): return 22
+	return 0
+
 @export_abi
 pub fn p3_probe_convex(data: Slice[u8]) -> u32:
 	facets fuel
 	let tag=data.read_u32_le(0)
+	if tag==8: return p3_ct_sat(data)
 	if tag==7: return p3_ct_hull(data)
 	if tag>=4: return p3_ct_clip(data:, tag:)
 	if tag==0:

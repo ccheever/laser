@@ -18,7 +18,15 @@ def sample():
     for dep in ("core","sources","hulls"):
         (scratch/dep).symlink_to(crate.parent/dep,target_is_directory=True)
     target=src/(harness/"module").read_text().strip()
-    target.parent.joinpath("probe.rs").write_bytes((harness/"cases.rs").read_bytes())
+    observer=(harness/"cases.rs").read_text()
+    readers=harness/"inputs.tsv"
+    if readers.exists():
+        for row in readers.read_text().splitlines():
+            path,fun=row.split("\t")
+            source=(crate/path).read_text()
+            i=source.index("fn "+fun+"(")
+            observer+="\n"+source[i:source.index("\n}",i)+2]+"\n"
+    target.parent.joinpath("probe.rs").write_text(observer)
     with target.open("a") as f:
         f.write('\n#[path="probe.rs"] mod probe;\npub(crate) fn observe_for_k() {probe::run()}\n')
     before=crate/"src"/target.relative_to(src)

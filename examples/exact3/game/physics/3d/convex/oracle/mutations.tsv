@@ -22,3 +22,11 @@ winding	gm_v3_dot(a: turn, b: n)>0.0	gm_v3_dot(a: turn, b: n)>=0.0
 plane	gm_v3_dot(a: n, b: d)<=eps	gm_v3_dot(a: n, b: d)>=eps
 incidence	tmp[i+2]==tmp[i+6]	tmp[i+2]!=tmp[i+6]
 radius	distance<radius	distance>radius
+z_bottom	vertices=0x1320	vertices=0x2310
+z_top	vertices=0x6754	vertices=0x7654
+projection_tie	if d.x>0.0: id=1	if d.x<0.0: id=1
+incident	if key<best:	if key>best:
+sat_axis	if score>best.score:	if score<best.score:
+sat_edge	if gap>0.0: return gap	if gap>0.0: return -gap
+edge_normal	if len2<=1.0e-12: continue	if len2>1.0e-12: continue
+manifold	p3_convex_flip(contact.patch)	contact.patch
