@@ -5,7 +5,7 @@ game/collide/src/near.rs,518,src,untouched,0,,Pending
 game/collide/src/pair.rs,291,src,untouched,0,,Pending
 game/collide/src/placed.rs,333,src,untouched,0,,Pending
 game/collide/src/refusal.rs,187,src,untouched,0,,Pending
-game/collide/src/source.rs,451,src,partial,2,source.lsrk,Part bit layout only. Heightfield and source dispatch pending
+game/collide/src/source.rs,451,src,partial,3,source.lsrk,Part bit layout only. Heightfield and source dispatch pending
 game/collide/src/wide.rs,192,src,untouched,0,,Pending
 game/collide/src/world.rs,630,src,untouched,0,,Pending
 game/collide/tests/allocations.rs,231,test,untouched,0,,Pending
@@ -16,7 +16,7 @@ game/collide/tests/collide/heightfield.rs,384,test,untouched,0,,Pending
 game/collide/tests/collide/layers.rs,233,test,untouched,0,,Pending
 game/collide/tests/collide/main.rs,195,test,untouched,0,,Pending
 game/collide/tests/collide/offsets.rs,125,test,untouched,0,,Pending
-game/collide/tests/collide/parts.rs,41,test,replayed,2,oracle/vectors.rs,Full cell and index inputs including extrema
+game/collide/tests/collide/parts.rs,41,test,replayed,3,oracle/vectors.rs,Full cell and index inputs including extrema
 game/collide/tests/collide/queries.rs,337,test,untouched,0,,Pending
 game/collide/tests/collide/reference.rs,447,test,untouched,0,,Pending
 game/collide/tests/collide/shapes.rs,599,test,untouched,0,,Pending
