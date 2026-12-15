@@ -836,3 +836,13 @@ state_base, state_choices, state_choose, state_part, state_press and
 state_refusal. There were no state calls in the other eight traces.
 The evidence header refers to that tested adapter snapshot. The
 newer layout and placement work still needs integration replay.
+
+Upstream stayed at 74a884c05 at 16:42 UTC. npm run check passed
+299 LLP documents and 1,978 references in 43,417 files. The
+236-file library verified and built with 12,918 sites approved
+out of 21,252. The group run includes the placement helper repair.
+The first new class filter fixture could include two class rows
+with the first one unset. The Rust lowerer refused it with
+lower-class-name at line one. The direct-row driver now supplies
+identifiers for every class occurrence. The separate invalid class
+selection vectors still run.
