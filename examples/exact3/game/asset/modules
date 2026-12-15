@@ -6,6 +6,7 @@ vendor/game/data/codec.lsrk
 vendor/game/data/shape.lsrk
 vendor/game/core/types.lsrk
 vendor/game/core/chance.lsrk
+vendor/game/core/registry.lsrk
 vendor/gpu/device/schema.lsrk
 types.lsrk
 lib.lsrk

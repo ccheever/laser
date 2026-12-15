@@ -19,7 +19,7 @@ fn gr_in_list(j: Slice[u32],d: Slice[u8],i: u32,name: Slice[u8],default_app: boo
 fn gr_newline(edit dst: Slice[u8],n: u32) -> u32:
 	facets no_gc, fuel
 	if n==0: return 0
-	return gr_put(edit dst:,p: n,s: b"\n")
+	return gr_put(edit dst:,p: n,s: b"\xff")
 
 fn gr_check_packages(edit j: Slice[u32],d: Slice[u8],root,pkgs,hashes: u32,rows: Slice[u32],t: Slice[u8],edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
@@ -206,6 +206,9 @@ pub fn gr_binding(j: Slice[u32],d: Slice[u8],root: u32,rows: Slice[u32],t,princi
 	let count=j[g+9]
 	for i in 0..<count:
 		let row=gr_get(rows: rows.tail(j[g+8]),i:)
+		if row.f==9:
+			if gr_starts(s: cap,p: b"exact:mod/") and gr_eq(a: cap.tail(10),b: t.tail(row.a).take(row.b-row.a)): return true
+			continue
 		let n=gr_specifier(g: row,t:,edit dst: buf.as_mut_slice())
 		if n<=buf.len and gr_eq(a: buf.as_slice().take(n),b: cap): return true
 	return false

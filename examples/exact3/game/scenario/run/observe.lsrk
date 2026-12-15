@@ -105,3 +105,57 @@ pub fn sc_matches(data,name: Slice[u8], source: bool, index,generation: u32) -> 
 		if (not source or same) and base_compare(a: text.take(end-at-13),b: name)==0: seen+=1
 		at=end
 	return seen
+
+@export_abi
+pub fn sc_observe_text(code: u32, fields: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if code==0: return sc_slots(pattern: b"cue `\x01` from \x01 at tick \x01",fields:,edit dst:)
+	if code==1: return sc_slots(pattern: b"no entity",fields:,edit dst:)
+	if code==2: return sc_slots(pattern: b"entity \x01",fields:,edit dst:)
+	if code==3: return sc_slots(pattern: b"saw \x01; cues: \x01",fields:,edit dst:)
+	if code==4: return sc_slots(pattern: b"saw \x01; cues: \x01 earlier cues omitted; \x01",fields:,edit dst:)
+	if code==5: return sc_slots(pattern: b"`\x01` at \x01",fields:,edit dst:)
+	if code==6: return sc_slots(pattern: b"saw \x01; messages: \x01",fields:,edit dst:)
+	if code==7: return sc_slots(pattern: b"view \x01 is absent",fields:,edit dst:)
+	if code==8: return sc_slots(pattern: b"view \x01 has no camera at tick \x01; set one in `Game::view` for this tick",fields:,edit dst:)
+	if code==9: return sc_slots(pattern: b"not drawn; report had \x01 records",fields:,edit dst:)
+	if code==10: return sc_slots(pattern: b"not drawn; report had \x01 records (a scenario draws with the producers Scenario::renderer gives it)",fields:,edit dst:)
+	if code==11: return sc_slots(pattern: b"no least size",fields:,edit dst:)
+	if code==12: return sc_slots(pattern: b"at least \x01x\x01 points",fields:,edit dst:)
+	if code==13: return sc_slots(pattern: b"asked for \x01 in view \x01 rectangle [0,0,\x01,\x01]: inside view \x01, inside safe rectangle [\x01,\x01,\x01,\x01] \x01, \x01; saw rect [\x01,\x01,\x01,\x01], size \x01x\x01 points, inside view \x01, inside safe \x01",fields:,edit dst:)
+	if code==14: return sc_slots(pattern: b"no tick ran in the preceding step, so the budget has no sample",fields:,edit dst:)
+	if code==15: return sc_slots(pattern: b"this release build does not count logical work; run a development build",fields:,edit dst:)
+	if code==16: return sc_slots(pattern: b"maximum \x01 at tick \x01",fields:,edit dst:)
+	if code==17: return sc_slots(pattern: b"recorded world \x01, emitted \x01",fields:,edit dst:)
+	if code==18: return sc_slots(pattern: b"world \x01, emitted \x01",fields:,edit dst:)
+	if code==19: return sc_slots(pattern: b"expected world \x01, emitted \x01; saw world \x01, emitted \x01\x01",fields:,edit dst:)
+	if code==20: return sc_slots(pattern: b"unrecorded",fields:,edit dst:)
+	if code==21: return sc_slots(pattern: b"; first difference: \x01",fields:,edit dst:)
+	return SC_NONE
+
+@export_abi
+pub fn sc_observed(seen,expected: u64) -> u32:
+	if seen==expected: return 0
+	return 1
+
+@export_abi
+pub fn sc_look_request(present,camera: bool, records: u32) -> u32:
+	if not present: return 7
+	if not camera: return 8
+	if records==0: return 10
+	return 9
+
+@export_abi
+pub fn sc_pin_text(flags,moved: u32) -> u32:
+	if flags==0: return 17
+	if moved==0: return 18
+	return 19
+
+@export_abi
+pub fn sc_digest(value: u64, edit dst: Slice[u8]) -> u32:
+	if dst.len<18: return SC_NONE
+	let digits=b"0123456789abcdef"
+	dst[0]=48
+	dst[1]=0x78
+	for i in 0..<16:
+		dst[17-i]=digits[as_u32(value>>(i*4))&15]
+	return 18

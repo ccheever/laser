@@ -3,6 +3,7 @@ set -euo pipefail
 if [[ -n ${LANE_ROOT:-} && -f "$LANE_ROOT/lane-env.sh" ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 cd "$(dirname "$0")"
 export EC_DIR="${CARGO_TARGET_DIR:?}/ec-audit"
+if [[ ${1:-} == bench ]]; then export EC_DIR="$CARGO_TARGET_DIR/ec-bench"; fi
 export TMPDIR="$EC_DIR" EC_WORK="$EC_DIR/reference"
 mkdir -p "$EC_DIR/abi"
 grep -hv '^from ' $(cat modules) > "$EC_DIR/cost.lsrk"

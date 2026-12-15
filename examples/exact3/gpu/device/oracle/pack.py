@@ -9,8 +9,8 @@ def compress(group):
         p=40+4*u(36)
         n=u(p);p+=4
         for _ in range(n):p+=4+u(p)
-        key=b[12:p],b[end:end+20*n]
-        if prefix==key:
+        key=b[:4],b[12:p],b[end:end+20*n]
+        if prefix==key and u(0)==3:
             tail=b[p:end]
             expected=b[end+20*n:]
             b=pack('<III',6,len(tail),len(expected))+tail+expected

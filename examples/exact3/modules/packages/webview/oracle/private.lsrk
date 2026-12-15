@@ -1,0 +1,42 @@
+// Simulate OS errors the local filesystem cannot reliably inject.
+pub fn test_wv_io() -> bool:
+	if wv_io(op: 0,request: 11,result: 3)!=8: return false
+	if wv_io(op: 1,request: 12,result: 0)!=0: return false
+	if wv_io(op: 1,request: 12,result: 1)!=13: return false
+	if wv_io(op: 1,request: 13,result: 3)!=8: return false
+	if wv_io(op: 1,request: 13,result: 1)!=14: return false
+	if wv_io(op: 1,request: 14,result: 3)!=8: return false
+	if wv_io(op: 1,request: 14,result: 1)!=15: return false
+	if wv_io(op: 1,request: 14,result: 0)!=0: return false
+	if wv_io(op: 1,request: 15,result: 3)!=14: return false
+	if wv_io(op: 1,request: 15,result: 2)!=19: return false
+	if wv_io(op: 1,request: 15,result: 1)!=14: return false
+	if wv_io(op: 2,request: 15,result: 3)!=8: return false
+	if wv_io(op: 2,request: 15,result: 2)!=17: return false
+	if wv_io(op: 2,request: 15,result: 1)!=18: return false
+	if wv_io(op: 2,request: 17,result: 3)!=8: return false
+	if wv_io(op: 2,request: 18,result: 1)!=14: return false
+	if wv_io(op: 3,request: 12,result: 1)!=16: return false
+	return wv_io(op: 3,request: 16,result: 3)==8
+
+pub fn test_wv_private() -> bool:
+	facets fuel
+	var a: FixedArray[u8, 160]=fixed_new()
+	var b: FixedArray[u8, 160]=fixed_new()
+	let n=wv_init(sid: 9,generation: 1,web: true,app: b"app",edit dst: a.as_mut_slice())
+	if wv_host(state: a.as_slice(),persistent: true)!=2: return false
+	if wv_host(state: a.as_slice(),persistent: false)!=0: return false
+	if wv_mount(state: a.as_slice().take(n),ephemeral: true,key: b"",origin: b"x",policy: b"",url: b"",edit dst: b.as_mut_slice().take_mut(n))!=-1: return false
+	let r=wv_mount(state: a.as_slice().take(n),ephemeral: true,key: b"",origin: b"x",policy: b"",url: b"",edit dst: b.as_mut_slice())
+	if r!=as_i64(n)+37 or b.read_u64_le(n+4)!=1: return false
+	let sz=as_u32(r)
+	if wv_update(state: b.as_slice().take(sz),sid: 9,generation: 1,id: 1,op: 3,value: 12,origin: b"",data: b"",payload: b"",edit dst: a.as_mut_slice())!=r: return false
+	if a.read_u32_le(n+12)!=25: return false
+	if wv_update(state: b.as_slice().take(sz),sid: 9,generation: 1,id: 1,op: 3,value: 501,origin: b"",data: b"",payload: b"",edit dst: a.as_mut_slice())!=r: return false
+	if a.read_u32_le(n+12)!=500: return false
+	if wv_update(state: b.as_slice().take(sz),sid: 9,generation: 1,id: 1,op: 4,value: 1,origin: b"",data: b"",payload: b"",edit dst: a.as_mut_slice())!=r: return false
+	if wv_update(state: a.as_slice().take(sz),sid: 9,generation: 1,id: 1,op: 4,value: 3,origin: b"",data: b"",payload: b"",edit dst: b.as_mut_slice())!=r: return false
+	if b.read_u32_le(n+16)!=10: return false
+	if wv_update(state: b.as_slice().take(sz),sid: 9,generation: 1,id: 2,op: 4,value: 3,origin: b"",data: b"",payload: b"",edit dst: a.as_mut_slice())!=-5: return false
+	let end=wv_destroy(edit state: b.as_mut_slice())
+	return end==n and wv_host(state: b.as_slice(),persistent: true)==1

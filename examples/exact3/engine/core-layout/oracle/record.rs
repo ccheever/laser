@@ -85,6 +85,10 @@ fn main() {
         return bench(&columns);
     }
     tracks(&columns, 16.);
+    tables();
+    geometry();
+    fonts();
+    text_cases();
     tracks(&[], 0.);
     let mut seed = 738211u32;
     for i in 0..32 {
@@ -113,5 +117,48 @@ fn main() {
         ];
         v.rotate_left(i % 5);
         tracks(&v, [0., 1., 12.5, 16.][i % 4]);
+    }
+}
+
+fn tables() {
+    use exact_core_layout::{group, placement};
+    let fixture: &[u32] = &include!("sparse.in");
+    for s in [
+        fixture,
+        &[0],
+        &[1, 0, u32::MAX, 0, 0, 10, 0, 0, 2, 1],
+        &[3,0,1,2,1,1,1,2,1,1],
+        &[4,1,2,4,2,1,1,3,1,1],
+        &[3, 0, 1, 3, 1, 1, 1, 2, 1, 0],
+    ] {
+        emit(2, s, &group(s));
+    }
+    let mut tall = vec![201];
+    for _ in 0..200 {
+        tall.extend([0, 1000, 0]);
+    }
+    emit(2, &tall, &group(&tall));
+    let mut seed = 781221u32;
+    for rows in 1..13 {
+        let mut src = vec![rows];
+        for r in 0..rows {
+            for _ in 0..(seed % 6) {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                src.extend([r, 1 + seed % 7, (seed >> 8) % 5]);
+            }
+            seed = seed.rotate_left(7) + 1;
+        }
+        emit(2, &src, &group(&src));
+    }
+    for a in [
+        [0, 0, 0, 0, 0],
+        [0, 1, 0, 0, 3],
+        [1, 2, 3, 4, 5],
+        [7, 1, 4094, 3, 7],
+        [2147483646, 0, 4095, 1, 1],
+        [2147483647, 1, 5000, 10, 10],
+        [u32::MAX, 4, u32::MAX, u32::MAX, 0],
+    ] {
+        emit(3, &a, &placement(&a));
     }
 }
