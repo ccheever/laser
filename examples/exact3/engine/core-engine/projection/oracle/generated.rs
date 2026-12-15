@@ -47,6 +47,7 @@ fn main() {
         let got=k::ce_image_sizes_for_scene(&packet,data,&mut changes).unwrap();
         assert_eq!(got,want,"companion {i} {at} {len} {data:?}");
         if got==0 {assert_eq!(changes,[1,5,1,1,9,7,5,3,0,1],"companion {i} {at} {len} {data:?}");}
+        projection_candidate(i as usize,i as u32 ^ 0x6a44,data);
         count+=1;
     }
     println!("{count}");

@@ -21,3 +21,14 @@ This group uses checked caller loans until those owners land.
 The adapted state field requires replacing the image intrinsic BTreeMap
 declaration in scratch before overlaying any rewritten state initializer.
 See BLOCKERS.md for the shared contract fixture failure.
+
+### Requested scene owner interface
+
+Please expose session-scoped operations on CeStaged.items and
+CeProjection.tables for allocating, reading, installing and releasing
+rows and their child and side-table storage. For the absent owner the
+needed row carries node, generation, kind, flags, x_bits, y_bits,
+width_bits, height_bits, children_offset and children_count (all u32)
+and one checked handle to its child pool. Other groups should borrow
+by handle until revision acknowledgement. The local candidate uses
+indices and stores the frame bits in a private CeProjectionEdit.

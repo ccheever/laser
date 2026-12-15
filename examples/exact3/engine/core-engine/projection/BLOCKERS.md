@@ -100,3 +100,26 @@ These are integration and remaining porting gaps. They are not
 claims that further algorithmic work is impossible in K. The ownership
 split keeps the other writers' storage and fixture files outside this
 group. No change to shared types is requested.
+
+## Update 6 ownership boundary
+
+### publication.rs (1,497 assigned lines)
+
+The outstanding capability is a persistent, typed scene-row loan across
+publication and acknowledgement. Staged::install and the publisher use
+the same items, including their child lists. The K staging arena now
+keeps the entire changed node and its child descriptor until transfer.
+The lead's CeStaged and CeProjection expose table handles. No landed
+owner resolves those handles for native, dialog and publisher consumers
+across calls. A direct public record with borrowed children cannot
+provide that lifetime. The proposed lead API uses owned handles instead.
+
+Run `laser check repro/publication.lsrk` at 335a4d45.
+
+```text
+publication.lsrk: K line 4: public record fields require a fixed-width integer, float, bool or shared record
+```
+
+The 1,497 lines are held back from whole-file credit. They include
+implemented portions. This diagnostic concerns direct borrowing.
+Neither this nor the other repros rules out an integration based on IDs.

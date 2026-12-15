@@ -138,6 +138,10 @@ def walk_tests():
     return text
 
 def suites():
+    yield 'candidate',P('vendor/base/007/text.lsrk').read_text()+'\n'+P('candidate.lsrk').read_text(),P('oracle/candidate_test.lsrk').read_text(),{
+        'menu':('dst[i]=58','dst[i]=59'),
+        'changed':('a==b or ((a|b)', 'a!=b or ((a|b)'),
+        'stable':('a.ordinal<b.ordinal','a.ordinal>b.ordinal')}
     yield 'companion',P('companion.lsrk').read_text(),P('oracle/companion_test.lsrk').read_text(),{
         'role':('result[3]=a+1','result[3]=a'),
         'retained':('flags!=2','flags==2'),
@@ -162,6 +166,14 @@ def suites():
         'caption':('row[13]==0','row[13]!=0'),
         'source':('if not ce_projection_same(pool:, a: name','if ce_projection_same(pool:, a: name'),
         'finite':('bits<0x7f800000','bits<=0x7f800000')}
+
+def generate():
+    pub=(src/'publication.rs').read_text()
+    a=pub.index('let spec = format!(')
+    b=pub.index('                insert(sides, exact_scene::MenuCommand',a)
+    original='fn original_spec(menu_placement:&str,key_shortcuts:&str,title:&str)->String{'+pub[a:b]+'spec}'
+    generated=P('oracle/generated.rs').read_text()+P('oracle/candidate.rs').read_text()+original
+    (work/'generated.rs').write_text(generated)
 
 def main():
     quick='quick' in sys.argv
@@ -193,7 +205,7 @@ def main():
         runner=ThreadPoolExecutor(max_workers=1)
         reference=None if "--serial" in sys.argv else runner.submit(oracle)
     build(source(),report['rungs'][1])
-    shutil.copy('oracle/generated.rs',work)
+    generate()
     run('rustc','--edition=2021','-Awarnings','-O','generated.rs','-L','abi','-lstatic=projection','-o','generated',cwd=work)
     count=int(run('./generated',cwd=work))
     assert count>=1000000
