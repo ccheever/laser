@@ -729,3 +729,8 @@ lowerer's arena and gathers rows for aliases. The new registry adds
 The 213-file library now includes the registry. Lean approved 11,450
 of 19,240 sites. The standalone registry replay needed two test loop
 extractions before the Wasm proof passed. See styles/research.md.
+
+Rechecked the integration branch at 15:37 UTC. The coordinator tip
+remains 49a000de2. The registry replay passed all 1,653 native and
+Wasm tests with all 15 new mutations detected. The 213-file adapter
+passed 205 lower and 177 origin tests in the default suites.

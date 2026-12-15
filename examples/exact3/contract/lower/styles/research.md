@@ -883,3 +883,7 @@ failed at the test helper's attribute loop, then at the outer declaration
 loop after the first extraction. Passing both counts as parameters to
 separate helpers retained every case and passed 1,653 Wasm tests with
 30,215 of 33,089 sites approved.
+The revised test helpers also passed all 1,653 native three-arm
+tests over 25,396 answers. All 15 registry faults failed named tests
+in the first window. At this checkpoint the 545 mutations have been
+checked in successive slices. A full rerun is a separate check.
