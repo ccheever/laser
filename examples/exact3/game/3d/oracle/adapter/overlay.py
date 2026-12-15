@@ -188,7 +188,7 @@ path = "lib.rs"
     admission(src,lamp_list.replace('mod bridge; mod values_data;','').replace('g3_native::g3_list(', 'g3_native::g3_lamp_list('))
     local.append('lamps.rs')
     from effects.oracle.adapter.overlay import install as effects_install
-    local.extend(effects_install(src))
+    local.extend(effects_install(src,registry,entries))
     for sub in ['3d/tests','3d/examples','sky/tests','terrain/tests','foliage/tests','3d/src/text']:
         for p in (tree/'game'/sub).rglob('*'):
             if p.is_file(): assert p.read_bytes()==(dest/p.relative_to(tree)).read_bytes()

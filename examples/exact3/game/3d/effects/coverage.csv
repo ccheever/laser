@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/3d/src/effects.rs,496,src,untouched,0,,Interface published
-game/3d/src/glow.rs,254,src,partial,2,glow.lsrk,Track admission and shader words and displayed colours. Rust retains indexed solids and text.
+game/3d/src/glow.rs,254,src,partial,2,glow.lsrk glows.lsrk glow_shader.lsrk,Track words and displayed samples plus owner state and text. Renderer adapter pending integration.
 game/3d/src/particles.rs,549,src,untouched,0,,Interface published
 game/3d/tests/effects_and_particles.rs,625,test,untouched,0,,Interface published
 game/3d/tests/glow.rs,385,test,untouched,0,,Seven tracks and seeded failures replayed. Awaiting live renderer coverage.

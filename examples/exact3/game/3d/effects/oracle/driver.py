@@ -9,7 +9,20 @@ def harvest(run,work,src,flags,update):
     shutil.copy(base/'glow.rs',work)
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'glow.rs','-o','glow')
     run('./glow')
-    for name in ('tracks','clocks','drawn'):
+    stock=(src/'glow.rs').read_text()
+    lib=(src/'lib.rs').read_text()
+    (work/'assertions.rs').write_text(lib[lib.index('macro_rules! assert_with_values'):lib.index('mod animate;')])
+    body=stock[stock.index('use crate::Solid;'):stock.index("/// A solid's emission,")]+stock[stock.index("/// The payload's first slot"):]
+    (work/'private.rs').write_text(body)
+    change=stock.split('for (owner, glow) in changes.of::<Glow>() {',1)[1].split('\n        }\n        again')[0]
+    (work/'change.rs').write_text('{'+change.replace('self.', 'g.')+'}')
+    convert=(base/'glow.rs').read_text().split('type T =',1)[1].split('fn reading(')[0]
+    header=(work/'original_tests.rs').read_text().split('/// The first displayed')[0]
+    (work/'original_tests.rs').write_text(header+'type T ='+convert+(base/'adapter/key.rs').read_text())
+    shutil.copy(base/'owners.rs',work)
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'owners.rs','-o','owners')
+    run('./owners')
+    for name in ('tracks','clocks','drawn','owners','deadlines','text'):
         data=(work/(name+'.bin')).read_bytes()
         path=base/(name+'.hex')
         if update: path.write_text(''.join(data[i:i+80].hex()+'\n' for i in range(0,len(data),80)))
@@ -24,7 +37,11 @@ def cases(info,literal):
         info['vectors'][name]=len(data)//size
         code+=literal('G3_GLOW_'+name.upper(),data)
     info['vectors']['displayed_phases']=info['vectors']['clocks']*256
-    return code+(base/'glow.lsrk').read_text()
+    for name in ('owners','deadlines','text'):
+        data=bytes.fromhex((base/(name+'.hex')).read_text())
+        code+=literal('G3_GLOW_'+name.upper(),data)
+    info['vectors'].update(owner_edits=200,deadlines=36,glow_shader_bytes=len(data))
+    return code+(base/'glow.lsrk').read_text()+'\n'+(base/'owners.lsrk').read_text()
 
 mutations=[
     ('return G3Glow(track:)','return G3Glow(track: 0)'),
@@ -39,4 +56,25 @@ mutations=[
     ('start_phase: words[10]','start_phase: 0'),
     ('ticks: words[11]','ticks: 0'),
     ('let goal=f32_from_bits(words[c+4])','let goal=f32_from_bits(words[c])'),
+]
+
+mutations += [
+    ('if cmp<0: lo=mid+1','if cmp<0: hi=mid'),
+    ('return mid|G3_GLOW_FOUND','return mid'),
+    ('if bank.len-end<15','if bank.len-end<=15'),
+    ('if field==1 and (flags&2)!=0','if field==1 and (flags&1)!=0'),
+    ('bank[next]=bank[next]+key.len','bank[next]=bank[next]'),
+    ('bank[1]=used-n','bank[1]=used'),
+    ('bank[4+slot*15]&1','bank[4+slot*15]&2'),
+    ('dst[48+i*4+j]','dst[47+i*4+j]'),
+    ('if dst.len<96: return false\n\tlet at=5+','if dst.len<=96: return false\n\tlet at=5+'),
+    ('2+(count+1)*15','2+(count+1)*14'),
+    ('return gd_fnv1a(b"Glow")','return gd_fnv1a(b"Glows")'),
+    ('return g3_values_name(name: b"Glow",','return g3_values_name(name: b"glow",'),
+    ('let end=gc_looks_deadline(start:, ticks:, bits:)','let end=gc_looks_deadline(start:, ticks:, bits: 0)'),
+    ('if i==2: return 11','if i==2: return 10'),
+    ('as_u64(n)+3+mix.size','as_u64(n)+2+mix.size'),
+    ('to: b"var c = lit_glow(m)"','to: b"var c = lit_glow(n)"'),
+    ('if gd_find(src: src.tail(first+pat.len), pat:)!=GD_NONE','if gd_find(src: src.tail(first+pat.len), pat:)==GD_NONE'),
+    ('part: G3_GLOW_SUFFIX','part: G3_GLOW_CHANNEL'),
 ]

@@ -1,1 +1,7 @@
 ../vendor/game/core/motion/sampling.lsrk
+../vendor/game/core/looks/tracks.lsrk
+../vendor/game/math/types.lsrk
+../vendor/game/math/shader_fns.lsrk
+../vendor/game/math/shaders/definitions.lsrk
+../vendor/game/data/text.lsrk
+../vendor/base/006/text.lsrk

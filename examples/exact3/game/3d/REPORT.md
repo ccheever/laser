@@ -219,3 +219,13 @@ provider order before claiming any whole-crate rung. The separate
 development failure also requires the project's pinned Bun runtime.
 See BLOCKERS.md for the toolchain constraints and research.md for the
 limits of the release experiment.
+
+## Glow owner replay
+
+The expanded effects receipt supersedes the four-batch track receipt.
+All eight batches passed on native optimized, sanitizer, Pilot and Wasm,
+with all 30 directed mutations refused. Lean approved 298 sites and
+retained 192 checks per target. The gate also compared 200 owner changes,
+36 deadline cases and 4,429 shader bytes. The first shader join reported
+`[LSR0102] unknown K function base_find`. Adding the unchanged base text
+provider resolved it. The live adapter is awaiting integrated verification.

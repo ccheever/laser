@@ -52,7 +52,7 @@ def harvest():
     flags=['-Ldependency='+d for d in sorted({str(Path(f).parent) for f in libs.values()})]
     for name in ['exact_game_3d','exact_game_core']:
         flags.extend(['--extern',name+'='+libs[name]])
-    if focus in (None,'clusters'):
+    if focus in (None,'clusters','effects'):
         flags.extend(['--extern','exact_gpu_device='+libs['exact_gpu_device']])
         flags.extend(['--extern','exact_game_asset='+libs['exact_game_asset']])
         flags.extend(['--extern','exact_game_render_core='+libs['exact_game_render_core']])

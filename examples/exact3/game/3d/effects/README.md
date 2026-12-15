@@ -28,3 +28,22 @@ indices and generations. Removing the last value releases its cache
 slot. Forgetting a view removes only that view's rows. Session teardown
 releases the remaining rows and borrowed render handles. The K owners
 select the work and the adapter performs typed calls.
+
+## Glow storage and checks
+
+`g3_glow_space` requests the next pair of dimensions. The retained word
+bank contains a two-word count header and sorted 15-word records. Key
+bytes are complete owner encodings ordered by tag, unsigned big-endian
+numeric fields and canonical instance bytes. The search returns a row
+and a high presence bit, valid until the next edit. Each edit selects
+an insertion, preservation or removal in the opaque Solid loan table.
+The reissue count tells the renderer when a track-only change requires
+the retained solid. Packing a track touches only payload bytes 48 to 95.
+
+The effects check harvests the pinned track tests, observes 200 edits
+against the private Glows methods and checks a complete shader string.
+The channel and suffix are K constants. Core supplies the sampling
+source and deadline function, math supplies the mix definitions and
+data supplies search and replacement. The standalone gate checks all
+three native arms and Wasm. The root check also captures per-test
+native entry names for the nine development glow cases.

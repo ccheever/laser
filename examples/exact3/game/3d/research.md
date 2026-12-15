@@ -266,3 +266,13 @@ Packing preserves the phase as a whole word and the high tick half.
 Samples include the first failure of each seeded test and interpolation
 between opposite maximum finite endpoints. The first slice leaves
 producer sync, registration and shader insertion in the Rust overlay.
+
+The next glow slice moves the owner bank and shader splice into K.
+One early Wasm join gave `[LSR0102] unknown K function base_find`.
+The provider list now includes base/006/text.lsrk, which also supplies
+ordered byte comparison. Core's gc_looks_deadline distinguishes an
+exact maximum tick from overflow. A separate Rust observer uses the
+pinned private methods, replacing the change iterator with one supplied
+owner and optional value. The 200 edits include colliding prefixes,
+reused entity indexes and final releases. K matched the checked hash of
+each entire 128-byte payload and the original 4,429 shader bytes.

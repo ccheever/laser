@@ -2,13 +2,32 @@ from pathlib import Path
 import re, os
 here=Path(__file__).resolve().parent
 
-def install(src):
+def install(src,registry,entries):
     file=src/'glow.rs'
     stock=file.read_text()
-    stock=stock.replace('Glow { emissive }',
+    decl=stock[stock.index("/// A solid's emission,"):stock.index('components! {')]
+    decl=decl.replace('Glow { emissive }',
         'Glow { emissive: [emissive][g3_native::g3_glow_new(0).unwrap().track as usize] }')
-    stock=stock[:stock.index('/// Refuses a track')]+stock[stock.index('impl Glows {'):stock.index('/// A track as the shader reads it')]
-    file.write_text(stock+(here/'glow.rs').read_text())
+    rows=[('look',key,name) for kind,key,name in entries if kind=='glow']
+    listing=registry(rows).replace('mod bridge; mod values_data;','')
+    listing=listing.replace('g3_native::g3_list(', 'g3_native::g3_glow_list(')
+    listing=listing.replace('deadlines:None','deadlines:Some(exact_game_core::Keep::DEADLINES)')
+    listing=listing.replace('impl Look for Glow {}', """
+        impl Look for Glow {
+            fn until(&self)->Option<exact_game_core::Tick> {
+                let t=&self.emissive;
+                let end=g3_native::g3_glow_until(t.start.0,t.ticks,t.phase.bits() as u32).unwrap();
+                (end.status!=0).then_some(exact_game_core::Tick(end.completed))
+            }
+        }""")
+    assert 'g3_glow_until' in listing and 'Keep::DEADLINES' in listing
+    signature=stock[stock.index('pub(crate) trait Glowing'):stock.index("/// A producer's glows")]
+    code="""use crate::Solid;
+use exact_game_core::{Owner,Track};
+use exact_game_render_core::{Changes,Registrar};
+"""+decl+listing+signature
+    for name in ('glow','key','glows'): code+=(here/(name+'.rs')).read_text()
+    file.write_text(code)
     return ['glow.rs']
 
 def scenes(run,work,game):
@@ -24,6 +43,7 @@ def scenes(run,work,game):
     for line in trace.read_text().splitlines():
         test,entry=line.split('\t')
         entries[test].add(entry)
+    assert all(entries.values()),entries
     assert sum('g3_glow_drawn' in es for es in entries.values())>=3
     assert any('g3_glow_check' in es for es in entries.values())
     return {t:sorted(entries[t]) for t in sorted(entries)}
