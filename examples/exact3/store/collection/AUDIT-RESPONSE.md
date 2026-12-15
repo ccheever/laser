@@ -134,3 +134,12 @@ All five vendored base files match snapshot 006. The table still has
 rung 3. The row notes identify the separate adapter checks. There is
 no new independent review claim. The two previously reported ignored
 release failures also reproduce on the Rust reference.
+
+The final clean check used the installed compiler and Lean checker
+at `91ed8193` (update 5), which superseded the pin in the review.
+The enabled suites passed all 668 instances. The main replay passed
+189 native tests across three arms and 188 Wasm exports. The default
+gate rejected 650 seeded changes. All 45,420 files in the archive
+retained their original hashes. The two ignored failures reproduced
+on both sides again. See [the full evidence](evidence.json) and
+[the release comparison](oracle/release-check.json).

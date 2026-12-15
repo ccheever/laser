@@ -305,9 +305,10 @@ window_schedules.rs line 641. The individual seed comparison found
 the same two failures and 190 matching successes. See the historical
 [release evidence](oracle/extended.json) and [seed results](oracle/hourly.json).
 
-The [current release supplement](oracle/release-check.json) records
+The [release supplement](oracle/release-check.json) records
 the repeat of all 18 ignored cases in the collection acceptance,
 container_cost and reading binaries on 9d7587d8. Sixteen passed. Both
 anchor schedules failed again. The reference produced the same
-failures, including both locations and the step numbers. The larger
+failures, including both locations and the step numbers. The two
+schedules reproduced again on 91ed8193 in the reference and adapter. The larger
 file-host release runs above are historical.
