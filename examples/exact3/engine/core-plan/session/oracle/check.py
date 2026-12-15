@@ -14,6 +14,7 @@ from mutations import EDITS
 from source import implementation, tests, portable, unit_declarations
 sys.path.insert(0, str(Path("../oracle").resolve()))
 from pins import pins
+import parity_report
 from schema import imported_owner
 
 ROOT = Path.cwd()
@@ -27,6 +28,9 @@ evidence = dict(**pins(RUST, LASER), rungs={"1": [], "2": [], "3": []})
 
 
 def run(rung, *cmd, cwd=WORK, seed=None, wrapper=None, **details):
+    parity = cmd[:2] == (LASER, "test")
+    if parity:
+        cmd = parity_report.command(LASER, cmd[2])
     env = os.environ.copy()
     if wrapper:
         env.update(CP_INNER_WRAPPER=env.get("RUSTC_WORKSPACE_WRAPPER", ""), RUSTC_WORKSPACE_WRAPPER=str(wrapper))
@@ -44,11 +48,15 @@ def run(rung, *cmd, cwd=WORK, seed=None, wrapper=None, **details):
         good, total = [int(x) for x in lean.groups() if x]
         entry.update(lean_approved=good, lean_residual=total-good)
     result = re.search(r"(\d+)/(\d+) passed", output)
-    if result:
+    if parity:
+        passed, total = parity_report.counts(output, proc.returncode, cwd, cmd[2])
+        entry.update(passed=passed, tests=total, test_report_version=2)
+        print(f"{cmd[2]} {passed}/{total} passed", flush=True)
+    elif result:
         entry.update(passed=int(result[1]), tests=int(result[2]))
         print(output.strip().splitlines()[-1], flush=True)
     if seed:
-        entry.update(seed=seed, mutation_refused=bool(proc.returncode and result and int(result[1])<int(result[2])))
+        entry.update(seed=seed, mutation_refused=bool(parity and proc.returncode == 1 and passed < total))
     if not (entry["mutation_refused"] if seed else proc.returncode == 0):
         (WORK / "failed-command.log").write_text(output)
         print(output[:1600], output[-800:] if len(output) > 1600 else "")

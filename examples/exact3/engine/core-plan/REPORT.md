@@ -1322,3 +1322,25 @@ explicit initial field checks and queried the inactive outer
 program with windows disabled. All seven then failed on rerun.
 The unmutated shared tests passed 2/2 on both targets and the
 contract check passed again.
+
+### Update 7 and mounted probe results
+
+COMPILER.md now includes update 7. The lead scripts each selected
+a single root. Their native runs now request report version 2 with
+a one-hour native timeout. They verify the path, every test name,
+completion, totals, success flag and exit code. The verifier
+accepted a 12/12 native report and rejected eight bad reports,
+including a missing case, invalidation and an entry error. No
+private test had to be dropped or renamed.
+
+The mounted session sweep caught 150/155. The widened tag and
+wrong nested-offer input checks now fail. Three equivalent cases
+were replayed individually and are in mutation-survivors.tsv.
+The first overlay stored only a numeric row id. Its cost phases
+passed, but the original state_work_tests.rs:941 and :942 failed
+to compile with E0609, "no field fns on type &u64". The restored
+row loan includes its typed callback table. K selects the loan.
+The corrected version passed the unchanged kept-order test and
+4/4 cost phases, one ignored. It measured 154,892 bytes for one
+row and 81,683,068 for 10,000, 8,153 per added row. The earlier
+154,285-byte result belongs to the rejected numeric-only version.

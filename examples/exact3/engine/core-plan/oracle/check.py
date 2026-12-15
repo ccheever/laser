@@ -14,6 +14,7 @@ from trace import join, suite
 from scalar import replay
 from mutations import EDITS
 from pins import pins
+import parity_report
 from schema import imported_owner
 
 ROOT = Path.cwd()
@@ -30,6 +31,9 @@ errors = []
 
 def run(rung, *args, cwd=WORK, refusal=False, counts=None):
     cmd = [str(x) for x in args]
+    parity = cmd[:2] == [LASER, "test"]
+    if parity:
+        cmd = parity_report.command(LASER, cmd[2])
     proc = subprocess.run(cmd, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     description = shlex.join(cmd).replace(os.environ['CARGO_TARGET_DIR'], str(TARGET))
     for name, path in [('BUILD', WORK), ('PORT', ROOT), ('RUST_TREE', RUST),
@@ -47,15 +51,19 @@ def run(rung, *args, cwd=WORK, refusal=False, counts=None):
     m = re.search(r'(\d+)/(\d+) passed', output)
     if m:
         entry.update(passed=int(m[1]), tests=int(m[2]))
+    if parity:
+        passed, total = parity_report.counts(output, proc.returncode, cwd, cmd[2])
+        entry.update(passed=passed, tests=total, test_report_version=2)
+        output = f"{cmd[2]} {passed}/{total} passed"
     if rung:
         evidence['rungs'][str(rung)].append(entry)
     if refusal:
-        entry['mutation_refused'] = bool(proc.returncode and m and int(m[1]) < int(m[2]))
+        entry['mutation_refused'] = bool(parity and proc.returncode == 1 and passed < total)
         if not entry['mutation_refused']:
             errors.append(description)
-            print(output[-1500:])
+            print(proc.stdout[-1500:])
     elif proc.returncode:
-        print(output[-3500:])
+        print(proc.stdout[-3500:])
         raise RuntimeError(description)
     if 'passed' in entry or 'lean_approved' in entry:
         print(next((s for s in output.splitlines() if 'LEAN CHECKED' in s),
