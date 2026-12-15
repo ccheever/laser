@@ -19,6 +19,7 @@ base64 = "=0.23.1"
 fnv = "=1.0.7"
 crc32fast = "=1.5.0"
 crc32c = "=0.6.9"
+percent-encoding = "=2.3.2"
 
 [[bin]]
 name = "vectors"

@@ -77,7 +77,7 @@ See the plan for storage, rollback and release rules.
 | Shapes::depth | ct_shapes_depth | shape store |
 | Shapes::enum_record_fields | ct_shapes_enum_record_fields | shape store |
 | Shapes::enum_variant_offset | ct_shapes_enum_variant_offset | shape store |
-| Shapes::field | ct_shapes_field | shape store |
+| Shapes::field | ct_records_field | shape store |
 | Shapes::member | ct_shapes_member | shape store |
 | Shapes::named_origin_add | ct_shapes_named_origin_add | shape store |
 | Shapes::page_cursor | ct_shapes_page_cursor | shape store |
@@ -142,7 +142,9 @@ See the plan for storage, rollback and release rules.
 See [GROUPS.tsv](GROUPS.tsv) for the current 13 writers and
 [LEAD-NOTES.md](LEAD-NOTES.md) for integration status. The lead now
 includes records. The [evidence](evidence.json) covers src/url.rs,
-src/frame.rs, src/frames.rs, src/sink.rs, src/surface_arguments.rs and src/literals.rs.
+src/frame.rs, src/frames.rs, src/sink.rs, src/surface_arguments.rs,
+src/literals.rs, src/shadows.rs, src/strings.rs, src/placeholder.rs
+and src/records.rs.
 Unported paths continue in Rust.
 The [research notes](research.md) include limits and measurements.
 
@@ -221,18 +223,86 @@ all ones on a miss or disagreement and all ones minus one on misuse.
 K reads borrowed argument forms and float bits. The return word holds
 the diagnostic discriminant above the rendered byte count. The caller
 lends a byte range and retains the source spans. The edit distance row
-is an independent u32 loan. Both number and fields come from base 003.
+is an independent u32 loan. Both number and fields come from base 003, unchanged in 004.
+
+### Shadow declarations
+
+K sorts a loan of row indices for the public shadow map and preserves
+the first declaration of a standard name. The build uses Plan's
+plan_schema_vocabulary from vendor/plan/schema/runtime.lsrk with
+a NUL-delimited roster committed in K. The Rust harvester iterates
+Stdlib::ALL in declaration order. A row contains three UTF-8
+ranges for component, name and declaration kind, then the line number.
+Rust retains the rest of the source span and owns the public map for
+unconverted consumers. K selects direct and lifted matches and writes
+the note into a caller buffer after checking capacity.
+
+### Localized strings
+
+The driver lends a locale and six words per row for arguments and
+base-table entries. K checks the key, asks for each inferred type in
+source order, then asks for the table. A duplicate or a failed child
+stops further requests. The result selects the parent or child span
+and the exact UTF-8 message. The adapter preserves the public Strings
+structure. The build selects Plan's original message-piece scanner
+from the unchanged vendored source with oracle/pieces.py.
+
+### Resource placeholders
+
+Two private K stacks build default values and evaluate explicit
+overrides. Data crosses as UTF-8 and eleven-word rows. One stack
+expands types in field order and the other keeps the current path
+and next child. The result holds four-word value slots or ordered
+diagnostic ranges. Status 15 discards the candidate and retries
+with larger loans. Rust projects the existing types, enum fields and
+expressions, supplies external type display and materializes the
+returned Exact3 values without making type decisions.
+
+### Record construction and updates
+
+ct_records_cache takes shape names as UTF-8 ranges and field counts.
+Each three-word row points by ordinal to a frame loan. Its result gives
+the row in the low word and the action in the high word. Reuse on 0,
+build or replace on 1, reject malformed rows on 2. Below 16 fields K
+rebuilds from the current names. Larger shapes keep stable field names
+within a generation and invalidate the index on count changes.
+ct_records_index builds a frame with the same loans as ct_frame_new.
+ct_records_field returns a position or the frame sentinel in the low
+word and logical comparisons in the high word. The shape owner keeps
+the corresponding type payloads alive and releases the index at the
+end of the generation or after the last reader of a replaced index.
+
+ct_records_step takes modes 0 through 5 for construction, update, add,
+put, set and postfix update. Each argument has a form, name offset and
+byte length. Lend four zero words plus one word per declared field for
+private progress. Preserve the same arguments and declarations until
+completion. Reply 0 starts the walk. Return 1 requests the base type
+(reply 1), 2 requests the next field check (reply 2 or 3 for accept or
+refuse), 0 completes the walk and 3 through 10 give a diagnostic.
+The three result words select the span, field or message length, and
+work count. Discard the candidate on malformed input (14) or insufficient
+space (15). The driver calls external inference only on request.
+
+ct_records_update checks the base and previously selected shape before
+the field walk. A high word of 5 authorizes publication of a new span
+row (four coordinates and a name range). Preserve an existing row on
+conflict. ct_records_nominal compares canonical field names and type
+bytes, then writes a suggestion using declaration and source order.
 
 ### Rust boundary
 
 The scratch overlay preserves all tests and replaces the covered bodies.
-Rust keeps URL enum declarations and materializes only the original
+Rust keeps enum declarations and materializes only the original Rust
 constants from K at build time. Runtime calls cross the generated ABI.
 The unported Scope still holds Arc references and the unported Shapes
 owns declarations. Direct name reads and retyping use the Rust payload
 vector. The adapter lends K a parallel word buffer with type IDs into
 that vector. It serializes index preparation with a mutex. For member
-selection it projects the declarations into a K catalog for each call.
+selection it calls ct_shapes_member_ready and uses the same K field
+index as constructors. The pure K catalog call remains available.
+The adapter borrows Shapes.map, supplies declaration and function
+membership, locks the loans, invokes the external expression checker
+and renders Ty values for K diagnostics.
 The scratch driver substitutes the empty surface owner's constructor
 at the existing capture site. The K entry points also work without
 that bridge or any Rust source.
@@ -244,13 +314,21 @@ LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE to
 the pinned tools, writable scratch paths and pinned Exact3 root.
 LASER_PIN can label an alternate compiler when no compiler-pin file
 is available. Use Python 3, Node, the pinned Rust toolchain, the
-offline Cargo cache and LLVM ar. Run the script from any directory.
+offline Cargo cache and system ar with compiler 378c10b8. Run the script from any directory.
 
 | Command | Work |
 |---|---|
 | `./check.sh` | Regenerate and compare the Rust vectors, run all three K arms, reject mutations, verify with Lean, run Wasm and test the scratch overlay. Rewrite evidence.json only on success. |
 | `./check.sh build` | Build the native providers with ABI bindings plus joined native and Wasm modules. No RUST_TREE is needed. |
-| `./check.sh bench` | Print paired release samples, repeat controls and separate allocator traces for URL admission, indexed lookup, diagnostics, literal batches and check_all. |
+| `./check.sh audit` | Seed 40 changes per lead file with kmutate and check explanations for each equivalent survivor. |
+| `./check.sh bench` | Print paired release samples, repeat controls and separate allocator traces for URL admission, indexed lookup, diagnostics, literal batches, shadow lookups, strings, placeholders, check_all, wide records and field probes. |
+
+The audit needs kmutate on PATH. It checks native, sanitizer and Pilot
+for frames and diagnostics. The remaining audit runs each changed Wasm
+module with an eight-second execution budget. Timeouts are separate
+from ordinary rejections. See [audit counts](oracle/mutation-audit.tsv)
+and [equivalent changes](mutation-survivors.tsv). The default check tests every unmodified
+module and all directed mutations on all three native arms.
 
 All modes print the scratch work directory first. Paths in evidence use
 $WORK for this directory. Sources, generated bindings, compiled objects
@@ -258,9 +336,9 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 
 | Scaffolding excluded from coverage | Lines |
 |---|---:|
-| Rust harvesters | 771 |
-| Rust adapter including 17 lines for constant extraction | 645 |
-| Rust benchmarks and allocator meter | 401 |
-| Python runners | 729 |
-| K replay helpers and private state tests | 346 |
-| Shell entry and Node Wasm runner | 15 + 11 |
+| Rust harvesters | 1702 |
+| Rust adapter including 37 lines for constant extraction | 1533 |
+| Rust benchmarks and allocator meter | 771 |
+| Python runners | 1125 |
+| K replay helpers and private state tests | 815 |
+| Shell entry and Node Wasm runner | 12 + 11 |

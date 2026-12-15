@@ -1,10 +1,11 @@
-"""Install only the geometry adapter in a disposable copy of Exact3."""
+"""Install the geometry and session adapters in a disposable copy of Exact3."""
 from collections import Counter
 import hashlib
 import os
 from pathlib import Path
 import re
 import shutil
+import shlex
 import subprocess
 
 
@@ -26,14 +27,55 @@ def overlay(rust, dest, target):
     (dest / module).write_bytes(Path("oracle/adapter/index.rs").read_bytes() + b"\n" + tests)
     for name in ["sum_tree.rs", "work.rs"]:
         (dest / module.parent / name).unlink()
+    from session.oracle.adapter.overlay import install
+    install(dest / "engine/core-plan")
     build = dest / "engine/core-plan/build.rs"
     source = build.read_text()
     assert source.count("fn main() {") == 1
     build.write_text(source.replace("fn main() {", '''fn main() {
     println!("cargo:rustc-link-search=native={}",env!("INDEX_ABI"));
     println!("cargo:rustc-link-lib=static=cpindex");
+    println!("cargo:rustc-link-search=native={}",env!("SESSION_ABI"));
+    println!("cargo:rustc-link-lib=static=session");
+    std::fs::copy(concat!(env!("SESSION_ABI"),"/session.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("session.rs")).unwrap();
+    println!("cargo:rerun-if-changed={}/libsession.a", env!("SESSION_ABI"));
     std::fs::copy(concat!(env!("INDEX_ABI"),"/idx.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("idx.rs")).unwrap();
     println!("cargo:rerun-if-changed={}/libcpindex.a", env!("INDEX_ABI"));'''))
+
+
+def adapted_session(work, dest, env, records):
+    """Run the same public calls against the native overlay and compare every byte."""
+    from session.oracle.inputs import harvest
+    build = work / "adapted_session"
+    build.mkdir()
+    env = dict(env, CP_FIXTURES=str(build))
+    target = Path(env["CARGO_TARGET_DIR"])
+    expected = Path("session/oracle/vectors.tsv").read_text()
+    commands = []
+
+    def run(rung, *cmd, cwd=build):
+        proc = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True)
+        label = shlex.join(list(map(str, cmd)))
+        for src, name in [(target, "$CARGO_TARGET_DIR/cp_integration"), (work, "$BUILD")]:
+            label = label.replace(str(src), name)
+        commands.append(dict(command=label, cwd="$BUILD/overlay" if cwd == dest
+                             else "$BUILD/adapted_session", exit=proc.returncode))
+        with (work / "adapted-session.log").open("a") as log:
+            log.write(label + "\n" + proc.stderr)
+        if proc.returncode:
+            print(proc.stderr[-1500:], flush=True)
+            raise RuntimeError("adapted session harvest failed")
+        return proc.stdout
+
+    item = dict(command="adapted_session", steps=commands, exit=1)
+    records.append(item)
+    actual = harvest(run, dest, build)
+    (build / "actual.tsv").write_text(actual)
+    item.update(operations=len(actual.splitlines()), same_vectors_as_stock=actual == expected,
+                sha256=hashlib.sha256(actual.encode()).hexdigest(), exit=int(actual != expected))
+    if actual != expected:
+        raise RuntimeError("adapted session vectors diverged")
 
 
 def integrated(work, rust, target, records):
@@ -43,6 +85,7 @@ def integrated(work, rust, target, records):
     totals = 0
     for mode, cwd in [("stock", rust), ("overlay", dest)]:
         env = os.environ.copy()
+        env["SESSION_ABI"] = str(work / "session_abi")
         env["INDEX_ABI"] = str(work / "abi")
         if mode == "overlay":
             env["CARGO_TARGET_DIR"] = str(target / "cp_integration")
@@ -81,5 +124,7 @@ def integrated(work, rust, target, records):
                     or not entry.get("same_census_as_stock", True)):
                 totals += 1
                 print(output[-1200:], flush=True)
+    if all(r["passed"] for r in records):
+        adapted_session(work, dest, env, records)
     if totals:
         raise RuntimeError(f"{totals} integration runs failed or diverged. See rung 3.")

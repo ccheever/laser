@@ -47,7 +47,11 @@ pub fn harvest() {
                     Some("local network access is denied") => 2,
                     _ => panic!(),
                 };
-                println!("seam_local_network_refusal(origin: {},substitute: {},launch: 1,risk: {risk})=={code}",origin as u32+1,state as u32+1);
+                println!(
+                    "seam_local_network_refusal(origin: {},substitute: {},launch: 1,risk: {risk})=={code}",
+                    origin as u32 + 1,
+                    state as u32 + 1
+                );
             }
         }
     }
@@ -67,8 +71,78 @@ pub fn harvest() {
             Reach::static_risk(host)
         );
     }
+    let d = Listen::default();
+    println!(
+        "seam_test_listener(takeover: {},timed: {},timeout: {},lines: {},connections: {})",
+        d.takeover,
+        d.first_line_timeout_ms.is_some(),
+        d.first_line_timeout_ms.unwrap_or_default(),
+        d.max_line_bytes,
+        d.max_connections
+    );
+    let reader: ListenReader = std::sync::Arc::new(|t| {
+        (t == 10).then(|| ListenView {
+            address: "unix:/x".into(),
+            connections: vec![ConnectionView {
+                id: 4,
+                received: 7,
+                sent: 9,
+            }],
+        })
+    });
+    for ticket in [9, 10] {
+        let view = reader(ticket);
+        let present = view.is_some();
+        let v = view.unwrap_or_default();
+        let c = v.connections.first().cloned().unwrap_or_default();
+        println!(
+            "seam_test_listener_view(ticket: {ticket},present: {present},address: {},id: {},received: {},sent: {})",
+            lit(&v.address),
+            c.id,
+            c.received,
+            c.sent
+        );
+    }
+    for (kind, names) in [
+        (
+            "end",
+            [
+                EndReason::Peer,
+                EndReason::App,
+                EndReason::Timeout,
+                EndReason::Overflow,
+            ]
+            .map(EndReason::name),
+        ),
+        (
+            "standing",
+            [
+                Standing::default(),
+                Standing::Waiting,
+                Standing::Listening,
+                Standing::Displaced,
+            ]
+            .map(Standing::name),
+        ),
+    ] {
+        for (i, name) in names.iter().enumerate() {
+            bytes(
+                format!(
+                    "seam_listen_{kind}_name(id: {},edit dst: buf.as_mut_slice())",
+                    i + 1
+                ),
+                name.as_bytes(),
+            );
+            println!("seam_listen_{kind}_parse({})=={}", lit(name), i + 1);
+        }
+        println!("seam_listen_{kind}_parse({})==0", lit("?"));
+    }
     for s in [
         "unix:/tmp/a.sock",
+        "unix:",
+        "unix:/.",
+        "unix:/",
+        &format!("unix:/{}", "x".repeat(SUN_PATH - 1)),
         "tcp://127.0.0.1:1",
         "unix:a.sock",
         "unix:/tmp/a\0b",
@@ -85,6 +159,13 @@ pub fn harvest() {
             Err(e) if e.contains("at most") => 4,
             Err(_) => 5,
         };
+        bytes(
+            format!(
+                "seam_listen_error(code: {code},s: {},sun_path: {SUN_PATH},edit dst: buf.as_mut_slice())",
+                lit(s)
+            ),
+            unix_path(s).err().unwrap_or_default().as_bytes(),
+        );
         println!(
             "seam_listen_unix_path(address: {},sun_path: {SUN_PATH})=={code}",
             lit(s)
@@ -95,9 +176,23 @@ pub fn harvest() {
         "net.listen unix:/tmp/t3",
         "net.listen tcp://127.0.0.1",
         "net.listen unix:relative",
+        "net.listen unix:/a\0b",
+        "net.listen unix:/",
+        "net.listen unix:x",
+        "net.listen unix:/a/",
+        "net.listen unix:/a //",
         "net.listen unix:/a b",
         "net.listen unix:/tmp",
     ] {
+        if let Some(e) = grant_refusal(s) {
+            bytes(
+                format!(
+                    "seam_listen_error(code: 6,s: {},sun_path: {SUN_PATH},edit dst: buf.as_mut_slice())",
+                    lit(s)
+                ),
+                e.as_bytes(),
+            );
+        }
         let p = grant_prefix(s)
             .map(|p| (((p.as_ptr() as usize - s.as_ptr() as usize) as u64) << 32) | p.len() as u64)
             .unwrap_or(0);
@@ -140,6 +235,9 @@ pub fn harvest() {
     }
     for (ms, b, n) in [
         (None, 65536, 16),
+        (None, 0, 0),
+        (None, 1048576, 0),
+        (Some(1), 1048576, 64),
         (Some(0), 65536, 16),
         (Some(600001), 65536, 16),
         (Some(600000), 65536, 16),
@@ -159,14 +257,36 @@ pub fn harvest() {
             Some(w) if w.contains("maxLine") => 2,
             _ => 3,
         };
+        if let Some(e) = opts.refusal() {
+            bytes(
+                format!(
+                    "seam_listen_error(code: {},s: {},sun_path: {SUN_PATH},edit dst: buf.as_mut_slice())",
+                    code + 6,
+                    lit("")
+                ),
+                e.as_bytes(),
+            );
+        }
         println!(
             "seam_listen_refusal(timed: {},ms: {},bytes: {b},connections: {n})=={code}",
             ms.is_some(),
             ms.unwrap_or(0)
         );
     }
-    for s in ["net.fetch https:\nenv.launch API_BASE_URL\nenv.launch PICTURES","fs.read doc:/\ndoc.keep","process.spawn path:ssh\nenv.read login:PATH\nsecret.hold ssh.password\nfs.read home:/.ssh","browser.automation\nnet.fetch https://a.test","fs.read app:/data\nsurface.read world\ndevice.microphone p\nruntime.allow-jit Helpers/node/bin/node\nsurface.write world\nauth.session https://x.test\nauth.callback a.b:/c"] {
-        bytes(format!("seam_request_io_grants(spec: {},edit dst: buf.as_mut_slice())",lit(s)),io_grants(s).as_bytes());
+    for s in [
+        "net.fetch https:\nenv.launch API_BASE_URL\nenv.launch PICTURES",
+        "fs.read doc:/\ndoc.keep",
+        "process.spawn path:ssh\nenv.read login:PATH\nsecret.hold ssh.password\nfs.read home:/.ssh",
+        "browser.automation\nnet.fetch https://a.test",
+        "fs.read app:/data\nsurface.read world\ndevice.microphone p\nruntime.allow-jit Helpers/node/bin/node\nsurface.write world\nauth.session https://x.test\nauth.callback a.b:/c",
+    ] {
+        bytes(
+            format!(
+                "seam_request_io_grants(spec: {},edit dst: buf.as_mut_slice())",
+                lit(s)
+            ),
+            io_grants(s).as_bytes(),
+        );
     }
     for url in [
         "https://example.com/f?token=t#x",
@@ -182,7 +302,13 @@ pub fn harvest() {
         "example.com/f",
     ] {
         let (s, hidden) = grants::redacted(url);
-        println!("seam_grants_redacted(url: {},edit dst: buf.as_mut_slice())=={} and gr_eq(a: buf.as_slice().take({}),b: {})",lit(url),((hidden as u64)<<32)+s.len() as u64,s.len(),lit(s));
+        println!(
+            "seam_grants_redacted(url: {},edit dst: buf.as_mut_slice())=={} and gr_eq(a: buf.as_slice().take({}),b: {})",
+            lit(url),
+            ((hidden as u64) << 32) + s.len() as u64,
+            s.len(),
+            lit(s)
+        );
     }
     let grant = |spec: &str, scope: Option<&str>, url: &str| {
         let expected = grants::admitting(spec, scope, url).unwrap_or("");
@@ -218,8 +344,8 @@ pub fn harvest() {
         "https://good.example/api",
     );
     let fixtures: serde_json::Value = serde_json::from_str(include_str!(concat!(
-        env!("LANE_ROOT"),
-        "/rust/grants/tests/fixtures/grants.json"
+        env!("RUST_TREE"),
+        "/grants/tests/fixtures/grants.json"
     )))
     .unwrap();
     for case in fixtures.as_array().unwrap() {
@@ -257,7 +383,16 @@ pub fn harvest() {
             Err(e) if e.contains("exceeds") => 3,
             Err(_) => 4,
         };
-        println!("seam_request_surface(f: {},method: {},url: {},name: {},admitted: {},scope: {},scoped: {},restore: {restore},edit dst: buf.as_mut_slice())=={reason}",wire::flags(&q),lit(&q.method),lit(&q.url),lit("world"),lit(admitted),lit(scope.unwrap_or(admitted)),scope.is_some());
+        println!(
+            "seam_request_surface(f: {},method: {},url: {},name: {},admitted: {},scope: {},scoped: {},restore: {restore},edit dst: buf.as_mut_slice())=={reason}",
+            wire::flags(&q),
+            lit(&q.method),
+            lit(&q.url),
+            lit("world"),
+            lit(admitted),
+            lit(scope.unwrap_or(admitted)),
+            scope.is_some()
+        );
     }
 }
 
@@ -334,8 +469,8 @@ pub fn codecs() {
     }
     use canvas_capture::*;
     let mut paths: Vec<(String, bool)> = serde_json::from_str(include_str!(concat!(
-        env!("LANE_ROOT"),
-        "/rust/data/seam/tests/fixtures/canvas-capture-paths.json"
+        env!("RUST_TREE"),
+        "/data/seam/tests/fixtures/canvas-capture-paths.json"
     )))
     .unwrap();
     for n in [4096, 4097] {
@@ -403,4 +538,93 @@ pub fn codecs() {
             e.quality.is_some()
         );
     }
+}
+
+pub fn network() {
+    use local_network::*;
+    let states = [State::Granted, State::Prompt, State::Denied, State::Unknown];
+    for word in [
+        "granted", "prompt", "denied", "unknown", "Unknown", "", "denied ",
+    ] {
+        println!(
+            "seam_local_network_state_parse({})=={}",
+            lit(word),
+            State::parse(word).map_or(0, |v| v as u32 + 1)
+        );
+    }
+    for origin in [
+        CallOrigin::Device,
+        CallOrigin::Wake,
+        CallOrigin::Tool,
+        CallOrigin::Action,
+        CallOrigin::App,
+    ] {
+        bytes(
+            format!(
+                "seam_local_network_origin_name(id: {},edit dst: buf.as_mut_slice())",
+                origin as u32 + 1
+            ),
+            origin.word().as_bytes(),
+        );
+    }
+    for value in states {
+        bytes(
+            format!(
+                "seam_local_network_state_name(id: {},edit dst: buf.as_mut_slice())",
+                value as u32 + 1
+            ),
+            value.word().as_bytes(),
+        );
+    }
+    launch_once(|| true);
+    launch_once(|| panic!("repeat launch"));
+    println!(
+        "seam_test_network(op: 1,value: 0,prior: 1,ask: true,result: 0,state: {},prompts: {})",
+        fact() as u32 + 1,
+        prompts()
+    );
+    for on in [true, false] {
+        launch(on);
+        println!(
+            "seam_test_network(op: 0,value: {},prior: 4,ask: false,result: 0,state: {},prompts: {})",
+            on as u32,
+            fact() as u32 + 1,
+            prompts()
+        );
+    }
+    println!(
+        "seam_test_network(op: 2,value: 0,prior: 1,ask: false,result: {},state: 1,prompts: false)",
+        prompts() as u32
+    );
+    for prior in states {
+        for value in states {
+            report(prior);
+            let changed = report(value);
+            let n = fact() as u32 + 1;
+            println!(
+                "seam_test_network(op: 4,value: {},prior: {},ask: false,result: {},state: {n},prompts: false)",
+                value as u32 + 1,
+                prior as u32 + 1,
+                changed as u32
+            );
+            println!(
+                "seam_test_network(op: 3,value: 0,prior: {n},ask: false,result: {n},state: {n},prompts: false)"
+            );
+            let ans = Reach {
+                origin: CallOrigin::Tool,
+                substitute: None,
+            }
+            .refusal(true);
+            let tag = match ans {
+                None => 0,
+                Some("person-required") => 1,
+                Some("local network access is denied") => 2,
+                _ => unreachable!(),
+            };
+            println!(
+                "seam_local_network_refusal(origin: 3,substitute: 0,launch: {n},risk: true)=={tag}"
+            );
+        }
+    }
+    launch(false);
 }

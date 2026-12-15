@@ -338,6 +338,14 @@ fn generated() {
         v.extend([5, 0, 0, wait, 0, 0, 0, 0, 0, 0]);
         debt::transition(&v);
     }
+    // A rewrite-priced slice retains the mark until the last owed call.
+    for owed in [1, 2] {
+        for split in [0, 1] {
+            let mut v = vec![owed, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0];
+            v.extend([4, 0, 0, 1, split, 0, 0, 0, 0, 0]);
+            debt::transition(&v);
+        }
+    }
     // Owed calls can roll on the whole charge or the fractional carry.
     for seed in [0, 4, 7] {
         for calls in [0, u64::MAX] {

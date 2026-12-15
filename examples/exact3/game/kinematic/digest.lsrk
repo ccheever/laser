@@ -1,9 +1,3 @@
-// Start a pinned script, step it, then fold the two observations returned
-// by the Core host. Only phase 3 exposes a digest.
-record KinScript:
-	request: u32
-	argument: u64
-
 @export_abi
 pub fn kin_script(phase: u32, script, world: u64) -> KinScript:
 	if phase==0: return KinScript(request: 1, argument: 7)

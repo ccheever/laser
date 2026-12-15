@@ -8,6 +8,7 @@ fn model_new(edit m: Slice[u64], session: u64, press: u32) -> u32:
 	m[MODEL_NEXT_TICKET]=1
 	m[MODEL_NEXT_OP]=1
 	let wrote7=model_initial(edit m:)
+	let keys=model_keys(edit m:, head: MODEL_KEYS)
 	return model_row(edit m:, head: MODEL_PEOPLE, n: 5)
 
 fn model_create(edit m: Slice[u64], parent: u64, kind: u64, key: u64) -> u32:
@@ -223,14 +224,26 @@ fn model_capability(m: Slice[u64], ticket: u64) -> u32:
 
 fn model_ticket_verdict(m: Slice[u64], p: u32, c: u32) -> u32:
 	facets no_gc, fuel
-	if p==0: return MODEL_UNKNOWN_CAPABILITY
-	if m[p+2]!=m[MODEL_SESSION]: return MODEL_WRONG_SESSION
+	// An external capability carries authority fields independent of the
+	// receiving session's table. Check them in door order before status.
+	if p==0 and m[53]==0: return MODEL_UNKNOWN_CAPABILITY
+	var ns=m[p+2]
+	var gen=m[p+3]
 	let e=as_u32(m[p+8])
-	if not model_durable(m:, intent: e) and m[p+3]!=m[MODEL_GEN]: return MODEL_STALE_GENERATION
+	var owner=m[e]
+	var kind=m[e+1]
+	if m[53]!=0:
+		ns=m[54]
+		gen=m[55]
+		owner=m[56]
+		kind=m[57]
+	if ns!=m[MODEL_SESSION]: return MODEL_WRONG_SESSION
+	if kind<2 and gen!=m[MODEL_GEN]: return MODEL_STALE_GENERATION
 	if m[MODEL_DEAD]!=0: return MODEL_ENDED
 	if m[MODEL_PAUSED]!=0: return MODEL_SUSPENDED
-	let v=model_owner_verdict(m:, id: m[e])
+	let v=model_owner_verdict(m:, id: owner)
 	if v!=MODEL_ACCEPTED: return v
+	if p==0 or ns!=m[p+2] or gen!=m[p+3] or owner!=m[e] or kind!=m[e+1]: return MODEL_UNKNOWN_CAPABILITY
 	if m[p+5]==1: return MODEL_CONSUMED
 	if m[p+5]==2: return MODEL_CANCELLED
 	if m[c+1]==2 and m[p+6]!=m[c+5]: return MODEL_OUT_OF_ORDER
@@ -242,7 +255,7 @@ fn model_deliver(edit m: Slice[u64], r: u32, c: u32) -> u32:
 	let v=model_ticket_verdict(m:, p:, c:)
 	let drop=m[c+1]==5
 	let stale=v==MODEL_STALE_GENERATION or v==MODEL_OWNER_GONE or v==MODEL_OWNER_INACTIVE or v==MODEL_CANCELLED
-	if (drop and v==MODEL_ACCEPTED) or (stale and m[p+7]!=0):
+	if (drop and v==MODEL_ACCEPTED) or (stale and p!=0 and m[p+7]!=0):
 		m[p+5]=2
 		m[p+6]=0
 		m[p+7]=0

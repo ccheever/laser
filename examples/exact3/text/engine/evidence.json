@@ -1,8 +1,77 @@
 {
   "ok": true,
-  "scope": "core implementation only",
+  "scope": "core, group checks and joined build",
+  "combined": {
+    "checks": {
+      "flow": {
+        "result": "passed",
+        "vectors": {
+          "normal": 185,
+          "modes": 6,
+          "items": 69,
+          "cells": 52,
+          "pushes": 6,
+          "paragraph": 406
+        },
+        "passed_per_arm": 200,
+        "mutants": 44,
+        "wasm": 25
+      }
+    },
+    "joined": {
+      "paths": [
+        "flow/whitespace.lsrk",
+        "flow/items.lsrk",
+        "flow/paragraph.lsrk",
+        "flow/store.lsrk"
+      ],
+      "symbols": 1005,
+      "sha256": "15d9396e3ac198f25513daa30d9eb8c704ea7887c8135885e705250140643d08",
+      "approved": 504,
+      "residual": 280
+    },
+    "schema": {
+      "records": 78,
+      "fields": 380,
+      "sha256": "2629930db772add5220f78b6e9ef71854e52c7aff0ce3e4db29a33b898ee92db",
+      "probes": {
+        "argument": "argument.lsrk:   [LSR0203] Error line 2:1 (30..66): public symbol provider.read_row cannot be imported into K because argument 1 is neither a scalar nor a slice",
+        "change": "change.lsrk:   [LSR0203] Error line 2:1 (30..68): public symbol provider.change_row cannot be imported into K because argument 1 is neither a scalar nor a slice",
+        "result": "result.lsrk:   [LSR0203] Error line 1:1 (0..36): public symbol provider.make_row cannot be imported into K because its result is not scalar",
+        "layout": "layout.lsrk: K line 1: nested.lsrk: K line 4: public record fields require a fixed-width integer",
+        "metric": "metric.lsrk: K line 1: float.lsrk: K line 2: public record fields require a fixed-width integer",
+        "boolean": "boolean.lsrk: K line 1: flag.lsrk: K line 2: public record fields require a fixed-width integer",
+        "sum_use": "sum_use.lsrk:   [LSR0203] Error line 1:1 (0..35): module `choice` does not export public symbol `ResultTag`",
+        "owned": "experimental native options require a standalone native K module with --emit-abi",
+        "native64": "--target requires a standalone K or Beam source file",
+        "wasm32": "--target requires a standalone K or Beam source file"
+      }
+    },
+    "commands": [
+      "rustc --version",
+      "(cd $TMPDIR/group_checks/flow/examples/exact3/text/engine/flow && bash ./check.sh)",
+      "$LASER verify joined.lsrk --target=native64 --lean --json",
+      "$LASER build joined.lsrk --target=native64 --lean --release --emit-abi joined",
+      "clang -std=c11 -O3 -ffp-contract=off -c joined/joined.c -o joined.o",
+      "(cd $TMPDIR/schema_test && $LASER build consumer.lsrk --release --lean --emit-abi api)",
+      "(cd $TMPDIR/schema_test && clang -O3 -std=c11 -ffp-contract=off probe.c api/consumer.c api/shared.c -o probe)",
+      "(cd $TMPDIR/schema_test && ./probe)",
+      "(cd $TMPDIR/schema_test && $LASER test native.lsrk)",
+      "(cd $TMPDIR/schema_test && $LASER check argument.lsrk)",
+      "(cd $TMPDIR/schema_test && $LASER check change.lsrk)",
+      "(cd $TMPDIR/schema_test && $LASER check result.lsrk)",
+      "(cd $TMPDIR/schema_test && $LASER check layout.lsrk)",
+      "(cd $TMPDIR/schema_test && $LASER check metric.lsrk)",
+      "(cd $TMPDIR/schema_test && $LASER check boolean.lsrk)",
+      "(cd $TMPDIR/schema_test && $LASER check sum_use.lsrk)",
+      "(cd $TMPDIR/schema_test && $LASER build owned.lsrk --owner Example --lean --release --emit-abi own)",
+      "(cd $TMPDIR/schema_test && $LASER build native.lsrk --lean --target=native64 --emit-abi module)",
+      "(cd $TMPDIR/schema_test && $LASER build native.lsrk --lean --target=wasm32 -o module.wasm)"
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "crate": "exact-text",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "compiler_probes": {
@@ -10,28 +79,31 @@
       "$LASER test tiny.lsrk --target=native64"
     ],
     "tiny_arena": {
-      "ok": false,
+      "ok": true,
       "output": [
-        "FAIL test_te_tiny: pilot=Ok(1) arm1=`test_te_tiny 0 0` arm2=`test_te_tiny 0 0`",
-        "3-arm parity test tiny.lsrk: 0/1 passed (Native -O3 == ASan/UBSan == Pilot) in 579.27 ms"
+        "3-arm parity test tiny.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 646.55 ms"
       ]
     }
   },
   "rungs": {
     "1": {
       "native64": {
-        "approved": 249,
-        "residual": 171
+        "approved": 288,
+        "residual": 186
       },
       "wasm32": {
-        "approved": 249,
-        "residual": 171
+        "approved": 288,
+        "residual": 186
       },
       "wasm_tests": {
         "replay": 4,
         "lines": 5,
         "tables_replay": 4,
         "release_cases": 2
+      },
+      "paragraph_owner": {
+        "approved": 144,
+        "residual": 74
       },
       "retirement": {
         "native64": {
@@ -68,6 +140,7 @@
         "node $ENGINE/oracle/wasm.mjs",
         "$LASER build release_cases.lsrk --lean --target=wasm32 --release -o replay.wasm",
         "node $ENGINE/oracle/wasm.mjs",
+        "$LASER build paragraph.lsrk --owner TeFlowOwner --lean --release --emit-abi paragraph --static-lib libparagraph.a --json",
         "$LASER verify retire.lsrk --lean --target=native64 --json",
         "$LASER build retire.lsrk --release --lean --target=native64 --emit-abi retire",
         "$LASER verify retire.lsrk --lean --target=wasm32 --json",
@@ -166,11 +239,11 @@
         "rustc --edition=2021 -O -L native=. -l static=parts $ENGINE/oracle/owner.rs -o owner",
         "./owner"
       ],
-      "passed_per_arm": 45,
+      "passed_per_arm": 47,
       "vectors": {
         "grapheme": 397,
         "corpus": 271,
-        "line": 598,
+        "line": 607,
         "line_corpus": 271,
         "ascii": 128,
         "tokens": 35,
@@ -190,7 +263,7 @@
         "scan_mode": 1,
         "scan_seed": 1,
         "scan_flags": 1,
-        "scan_invalid": 2,
+        "scan_invalid": 3,
         "scan_carry": 1,
         "scan_commit": 2,
         "scan_capacity": 2,
@@ -206,7 +279,7 @@
         "page_copy": 1,
         "page_discard": 1,
         "page_rollback": 1,
-        "page_reserve": 2,
+        "page_reserve": 1,
         "page_replace": 1,
         "batch": 1,
         "gather_one": 1,
@@ -253,7 +326,7 @@
         "cancellations": 8,
         "grapheme": 397,
         "corpus": 271,
-        "line": 598,
+        "line": 607,
         "line_corpus": 271,
         "schedule": 30,
         "tokens": 35
@@ -261,7 +334,7 @@
       "sha256": {
         "grapheme": "f16973dfcf8c0b7928d61ec14479278e928b56ef74cd99057487641026071768",
         "corpus": "601d281a21df6ef1364b0236e2bc417e9d2425a67a8f6ac50b230a7f8773f9e8",
-        "line": "31d938196d5bdc4d0ce17304b8d619ef32b5d0875b730314745054e295c06fe3",
+        "line": "7b34a911ed4756a2e4e7235dc12a67e50c34d850d249188b23d7ea185469c6c7",
         "line_corpus": "df4fc11b0f8ce125beb573b3fecb8fb2a0c6f227cfbeee0e8cfc896633c9b4cc",
         "ascii": "978b7da7826f09bfc4c4a27a28e4151de588fa4ccb884ab352bae1986ba3eb6b",
         "tokens": "f36f5a48e2b2390339a440b538e726d45046d59dc7de40b326f11f0945cb8eea",
@@ -280,14 +353,15 @@
         "llvm-ar rcsD libengine.a engine.o",
         "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=engine native/engine.rs -o libengine_k.rlib",
         "rustc --crate-type=rlib --crate-name scan_k --edition=2021 -O -L native=. -l static=scan scan/scan.rs -o libscan_k.rlib",
+        "rustc --crate-type=rlib --crate-name paragraph_k --edition=2021 -O -L native=. -l static=paragraph paragraph/paragraph.rs -o libparagraph_k.rlib",
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text)",
-        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text)",
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-balance)",
-        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)",
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-typeset)",
-        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-typeset)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-typeset)",
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)",
-        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)"
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)"
       ],
       "tests": {
         "exact-text": {
@@ -313,6 +387,8 @@
         "linebreak (excluding css)",
         "Work::due",
         "Work::due_chunk",
+        "Items::push_text, virtual scalars, UTF-16 map and cell predicates",
+        "whitespace collapse, mode policies, phase_one, phase_two and collapse_normal",
         "page accounting and addressing",
         "table chunk sizes and charges",
         "inline or queued page retirement"

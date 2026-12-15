@@ -1,0 +1,54 @@
+// Normalize and sort fixture names in K. Host directory order is arbitrary.
+fn dg_files(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], s: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var r=dg_reader()
+	var head: u32=0
+	while r.i<s.len:
+		let path=dg_part(s:, edit r:)
+		let bytes=dg_part(s:, edit r:)
+		if r.bad: return false
+		let rest=s.tail(as_u32(path))
+		let rel=rest.take(dg_len(path))
+		if not dg_utf(rel): return false
+		let start=p.used
+		for i in 0..<rel.len:
+			var x=rel[i]
+			if x==92: x=47
+			if not dg_save(edit p:, edit b:, x:): return false
+		let name=dg_span(lo: start, hi: p.used)
+		let n=dg_add(edit p:, edit t:, parent: 0, key: name, kind: 1, val: bytes)
+		if n==0: return false
+		var prev: u32=0
+		var cur=head
+		while cur!=0 and dg_cmp(b:, a: t[cur+1], z: name)==0:
+			prev=cur
+			cur=dg_next(t:, n: cur)
+		if cur!=0 and dg_cmp(b:, a: t[cur+1], z: name)==1: return false
+		t[n+5]=as_u64(cur)
+		if prev==0: head=n
+		else: t[prev+5]=as_u64(n)
+	while head!=0:
+		let ok1025=dg_frame(edit w:, edit dst:, b:, a: t[head+1])
+		let ok1074=dg_frame(edit w:, edit dst:, b: s, a: t[head+2])
+		head=dg_next(t:, n: head)
+	return not w.full
+
+fn dg_directories(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], list: u32, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var r=dg_reader()
+	while r.i<s.len:
+		let part=dg_part(s:, edit r:)
+		if r.bad: return false
+		let rest=s.tail(as_u32(part))
+		let path=rest.take(dg_len(part))
+		if path.len==0 or not dg_utf(path): return false
+		if path[0]==46: continue
+		let id=dg_copy(edit p:, edit b:, v: path)
+		let n=dg_find(t:, b:, list:, id:)
+		if n==0 or t[n+13]!=0: return false
+		t[n+13]=1
+	var row=dg_first(t:, n: list)
+	while row!=0:
+		if t[row+13]==0: return false
+		row=dg_next(t:, n: row)
+	return true

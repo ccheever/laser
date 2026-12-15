@@ -13,6 +13,12 @@ fn words(kind: &str, row: &[u32]) {
 }
 include!("mirror_cases.rs");
 fn main() {
+    poses::harvest_pages();
+    poses::harvest_runs();
+    poses::harvest_endpoints();
+    poses::harvest_generations();
+    poses::harvest_index();
+    poses::harvest_owners();
     order::harvest();
     order::exercise();
     order::decisions();

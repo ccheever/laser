@@ -1,0 +1,57 @@
+{
+  "scope": "tree",
+  "compiler_sha256": "f7255f63706ab6f36b2b89a572a665fe35470f26abfb0b158b1f0ac2d4438fe4",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "module_sha256": "156b39d1eb92a30392647eff7f0eb9a3a701960ab3f94f4f98a5c6ac8ebca0db",
+  "tests_sha256": "ef4ce72ec17537b3e40201323e6a983bc2b834aa8ea641f863fc59afae6aea48",
+  "rungs": {
+    "3": {
+      "commands": [
+        "python3 oracle/adapter/install.py",
+        "cargo test --offline --locked -p contract-syntax -p contract-validate"
+      ],
+      "contract-syntax": 167,
+      "contract-validate": 1
+    },
+    "1": {
+      "commands": [
+        "laser verify joined.lsrk --lean --target=native64",
+        "laser build joined.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libtree.a",
+        "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_state_of",
+        "node oracle/wasm.js"
+      ],
+      "sites": 1342,
+      "approved": 766,
+      "residual": 576,
+      "wasm_queries": 4
+    },
+    "2": {
+      "commands": [
+        "cargo test --offline --locked -p contract-syntax",
+        "cargo build --offline --locked --release -p contract-syntax",
+        "./vectors",
+        "cmp vectors.lsrk oracle/vectors.lsrk",
+        "laser test checks.lsrk",
+        "python3 oracle/mutations.py"
+      ],
+      "harvest_tests": 167,
+      "calls": 749,
+      "unique": 41,
+      "vectors": 424,
+      "parity_tests": 21,
+      "rejected": [
+        "store",
+        "control",
+        "arms",
+        "text",
+        "part",
+        "state",
+        "spelling",
+        "suggest"
+      ]
+    }
+  }
+}

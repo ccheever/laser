@@ -4,26 +4,26 @@ store/collection/probe/output.rs,314,src,partial,3,probe_output.lsrk,Worker boun
 store/collection/probe/rows.rs,260,src,partial,3,probe_rows.lsrk,Edit versions chunk sizes masks text and cuts. Rust owns descriptors and demand construction
 store/collection/probe/store.rs,425,src,partial,3,probe_store.lsrk,Given and Asked accounting. Rust drives backends and worker
 store/collection/probe/tests.rs,864,test,untouched,0,,
-store/collection/src/coverage.rs,475,src,partial,3,coverage.lsrk,Cover and version codecs and boundary tests integrated. Query and staging in Rust
+store/collection/src/coverage.rs,475,src,partial,3,coverage.lsrk job.lsrk,K covers version decoding and job overlays. Rust stages marks and scans change points
 store/collection/src/coverage/spans.rs,56,src,complete,3,types.lsrk bytes.lsrk spans.lsrk,Native persistent arenas. Wasm allocator unavailable
-store/collection/src/layout.rs,73,src,partial,3,layout.lsrk,Layout key integrated. Rust prepares layout
+store/collection/src/layout.rs,73,src,complete,3,layout.lsrk vendor/collection-api/layout.lsrk,K selects reads and probes and stages the layout batch. Rust translates host requests and materializes the result
 store/collection/src/lib.rs,785,src,partial,3,engine.lsrk,Delivery and commit decisions. Rust still owns engine state and drives staging
-store/collection/src/origin.rs,256,src,partial,3,origin.lsrk,K checks edit head and size and computes successor. Rust drives recover and stage
-store/collection/src/origin/records.rs,482,src,partial,3,origin_records.lsrk,Head codec and catalog shape and stamp validation. Rust stages edits
+store/collection/src/origin.rs,256,src,complete,3,origin.lsrk origin_records.lsrk vendor/collection-api/origin.lsrk,K selects catalog recovery authorization edit checks and retained refusal. Rust performs requested store calls and projects results
+store/collection/src/origin/records.rs,482,src,complete,3,origin_records.lsrk primary.lsrk positions.lsrk,K owns catalog and head codecs identity validation primary scans both gathers edit ordering collision checks and charged output. Rust forwards Store requests
 store/collection/src/pages.rs,248,src,partial,3,pages.lsrk,Page membership and omission decisions integrated. Rust owns supplied set and staging
 store/collection/src/point.rs,411,src,partial,3,point.lsrk bytes.lsrk types.lsrk,K pending write owner and charges. Rust still gathers rows and stages point edits
 store/collection/src/reclaim.rs,382,src,partial,3,reclaim.lsrk,K requests commits and drains and selects pressure fallback and validates cuts. Rust computes the deletion plan and holds jobs
-store/collection/src/reclaim/job.rs,241,src,partial,3,job.lsrk,K owns job framing and cursor validation. Rust loads and stores the job map
+store/collection/src/reclaim/job.rs,241,src,complete,3,job.lsrk coverage.lsrk window_read.lsrk,K owns range loading and error priority plus durable codecs and the sorted job index. Test-only key view in Rust
 store/collection/src/served_page.rs,568,src,partial,3,served_page.lsrk,Paged head framing and UTF8. Rust serves and commits
-store/collection/src/served_page/checkpoint.rs,251,src,complete,3,checkpoint.lsrk primary.lsrk vendor/collection-api/records.lsrk vendor/base/003/digest.lsrk,K owns initialization row encoding SHA framing admission and retirement. Adapter lends typed descriptor and row values
+store/collection/src/served_page/checkpoint.rs,251,src,complete,3,checkpoint.lsrk primary.lsrk vendor/collection-api/records.lsrk vendor/base/004/digest.lsrk,K owns initialization row encoding SHA framing admission and retirement. Adapter lends typed descriptor and row values
 store/collection/src/served_page/space.rs,339,src,complete,3,space.lsrk storage.lsrk,K owns visibility mapping range commands and retained delete log. Rust forwards Store calls and materializes batches
 store/collection/src/served_page/space_tests.rs,71,test,replayed,3,space.lsrk,Unmodified complete private range test plus visibility and refusal vectors
-store/collection/src/storage.rs,415,src,partial,3,storage.lsrk primary.lsrk vendor/collection-api/records.lsrk,Key families and complete primary record codec in K. Visit and projection decisions still Rust
+store/collection/src/storage.rs,415,src,complete,3,storage.lsrk positions.lsrk primary.lsrk vendor/collection-api/records.lsrk vendor/collection-api/descriptor.lsrk,K owns key projections scans record checking and codecs. Rust lends buffers forwards reads and translates collection-api types. Reexports belong to collection-api
 store/collection/src/tickets.rs,246,src,complete,3,tickets.lsrk coverage.lsrk,K owns live books nonce stamp index retirement journal and publication in lent backing buffers. Rust grows buffers and projects test fields
 store/collection/src/window/change.rs,244,src,partial,3,window_change.lsrk,K generates ordered edit scripts. Rust still tracks point and coverage changes and transports Wire bytes
 store/collection/src/window/mod.rs,324,src,partial,3,window.lsrk,K decides acceptance supersession repair and refresh flags. Rust owns lease
-store/collection/src/window/origin.rs,170,src,partial,3,window_origin.lsrk,K builds order bounds and decides projection completeness. Rust visits rows
-store/collection/src/window/read.rs,339,src,partial,3,window_read.lsrk,K chooses nearer job cut. Rust drives scans and patches
+store/collection/src/window/origin.rs,170,src,complete,3,window_origin.lsrk positions.lsrk,K owns bounds locator journal count gather validation and result slots. Caller supplies projection link
+store/collection/src/window/read.rs,339,src,partial,3,window_read.lsrk job.lsrk,K chooses both job boundaries and scans the index. Rust drives store scans and patches
 store/collection/src/window/run.rs,458,src,partial,3,window_run.lsrk,Visible and overscan trimming and refusal suggestion. Rust gathers rows
 store/collection/tests/acceptance.rs,649,test,untouched,0,,
 store/collection/tests/container_cost.rs,498,test,untouched,0,,
@@ -59,7 +59,7 @@ store/collection/tests/model/maintenance.rs,315,test,untouched,0,,
 store/collection/tests/model/mark_seeds.rs,368,test,untouched,0,,
 store/collection/tests/model/mark_work.rs,449,test,untouched,0,,
 store/collection/tests/model/marks.rs,345,test,untouched,0,,
-store/collection/tests/model/open_refusal.rs,120,test,untouched,0,,
+store/collection/tests/model/open_refusal.rs,120,test,replayed,3,layout.lsrk vendor/collection-api/store.lsrk,All eleven injected failures through K layout opening. Rust displays the resulting descriptor error
 store/collection/tests/model/order.rs,182,test,untouched,0,,
 store/collection/tests/model/page_candidate.rs,1150,test,untouched,0,,
 store/collection/tests/model/page_stamps.rs,244,test,untouched,0,,

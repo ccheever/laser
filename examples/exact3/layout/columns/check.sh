@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
-set -eo pipefail
-if [[ -n ${LANE_ROOT:-} && -f $LANE_ROOT/lane-env.sh && -z ${LASER:-} ]]; then
-    source "$LANE_ROOT/lane-env.sh"
-fi
-set -u
+set -euo pipefail
 cd "$(dirname "$0")"
-if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
+if [[ ${1:-} != build ]]; then : "${RUST_TREE:?}"; fi
 export TMPDIR="$CARGO_TARGET_DIR/columns-check" CARGO_NET_OFFLINE=true
-mkdir -p "$TMPDIR"
+mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 ulimit -c 0
 exec python3 -Bu oracle/check.py "$@"

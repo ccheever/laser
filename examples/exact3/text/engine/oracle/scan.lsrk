@@ -89,3 +89,14 @@ fn test_te_scan_rollback() -> bool:
 	if rows.len!=257 or rows.at(255).value!=255: return false
 	if not te_scan_copy(rows:, job:, start: 256, edit dst: dst.as_mut_slice()): return false
 	return dst[0]==257
+
+@export_abi
+fn test_te_scan_line_room() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32, 3]=fixed_new()
+	var job=te_scan_new()
+	var rows: Arena[TeScanWord]=arena_new(0)
+	if te_scan_begin(edit job:, text: b"x", mode: 1, seed: words.as_slice()): return false
+	if not te_scan_begin(edit job:, text: b"x", mode: 2, seed: words.as_slice().take(0)): return false
+	if te_scan_lines(edit rows:, text: b"x", job:, limit: 0)!=-2: return false
+	return rows.len==0

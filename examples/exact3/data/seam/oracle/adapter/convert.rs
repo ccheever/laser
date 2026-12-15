@@ -40,12 +40,10 @@ pub fn protocols(q: &Request) -> Result<(), String> {
     let i = (status >> 32) as usize;
     match status as u32 {
         0 => Ok(()),
-        1 => Err("exactProtocols: only a WebSocket stream takes protocols".into()),
-        2 => Err(format!(
-            "invalid WebSocket protocol {:?}: expected a non-empty RFC 7230 token",
-            q.protocols[i]
-        )),
-        3 => Err(format!("duplicate WebSocket protocol {:?}", q.protocols[i])),
+        code @ 1..=3 => {
+            let name = q.protocols[i].as_bytes();
+            Err(text(96 + name.len() * 10, |dst| seam_k::seam_request_socket_error(code, name, dst)))
+        }
         _ => panic!("bad protocol loan"),
     }
 }
@@ -184,4 +182,56 @@ pub fn write_tape(tape: &[u8], mode: u32) -> Option<(String, usize)> {
     }
     dst.truncate(status as u32 as usize);
     Some((String::from_utf8(dst).unwrap(), (status >> 32) as usize))
+}
+
+pub fn upload(start: bool, loaded: u64, total: u64) -> crate::Message {
+    let mut bytes = [0; 96];
+    let mut sizes = [0; 3];
+    assert!(seam_k::seam_upload_message(start, loaded, total, &mut bytes, &mut sizes).unwrap());
+    let mut src = bytes.as_slice();
+    let [event, id, data] = sizes.map(|n| {
+        let (s, rest) = src.split_at(n as usize);
+        src = rest;
+        String::from_utf8(s.to_vec()).unwrap()
+    });
+    crate::Message { event, id, data, ..Default::default() }
+}
+
+pub fn static_text(
+    words: &'static [&'static str],
+    write: impl FnOnce(&mut [u8]) -> Result<u32, seam_k::LaserError>,
+) -> &'static str {
+    let mut bytes = [0; 192];
+    let n = write(&mut bytes).unwrap() as usize;
+    words.iter().copied().find(|w| w.as_bytes() == &bytes[..n]).unwrap()
+}
+
+pub fn http_reason(preload: bool) -> &'static str {
+    static_text(&["exactPreload must match ^[a-z][a-z0-9-]*$",
+        "exactPrefetch requires a plain HTTP read"],
+        |b| seam_k::seam_request_http_reason(preload,b))
+}
+
+pub fn offer(url: &str, names: impl IntoIterator<Item = impl Into<String>>) -> Result<Vec<String>, String> {
+    let mut tape = Vec::new();
+    let mut ends = Vec::new();
+    for name in names {
+        tape.extend(name.into().into_bytes());
+        ends.push(tape.len().try_into().unwrap());
+    }
+    let mut bytes = vec![0; tape.len()];
+    let mut offsets = vec![0; ends.len()];
+    let result = seam_k::seam_request_socket_offer(url.as_bytes(), &tape, &ends, &mut bytes, &mut offsets).unwrap();
+    if result != 0 {
+        let i = (result >> 32) as usize;
+        let begin = if i == 0 { 0 } else { ends[i-1] as usize };
+        let name = &tape[begin..ends[i] as usize];
+        return Err(text(96 + name.len()*10, |dst| seam_k::seam_request_socket_error(result as u32, name, dst)));
+    }
+    let mut p = 0;
+    Ok(offsets.into_iter().map(|n| {
+        let s = String::from_utf8(bytes[p..n as usize].to_vec()).unwrap();
+        p = n as usize;
+        s
+    }).collect())
 }

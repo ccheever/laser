@@ -11,10 +11,10 @@ shipping Rust. The whole renderer is incomplete.
 
 | Highest rung | Sources | Tests and fixtures | Files | Rust lines |
 |---|---:|---:|---:|---:|
-| 0 | 50 | 73 | 123 | 40,371 |
+| 0 | 48 | 67 | 115 | 37,261 |
 | 1 | 0 | 0 | 0 | 0 |
 | 2 | 0 | 0 | 0 | 0 |
-| 3 | 3 | 2 | 5 | 1,045 |
+| 3 | 5 | 8 | 13 | 4,155 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
 
@@ -27,18 +27,35 @@ The adapter supplies backing storage up to the u32 slice limit.
 
 ## Latest joined run
 
-At integration base a4758abd the native64 and Wasm builds passed
-175/175 sites each for schedule and mirror. The shared declaration
-probe passed 98/98 native imports and three-arm tests using all 484
-fields. Schedule passed nine replay tests and refused 54 mutations.
-Mirror passed five tests and refused 33 mutations across 118 Rust
-cases. The joined overlay passed 500 render-core tests and 236
-exact-game-2d tests with ten ignored. One selected post test passed.
-The first order query slice is under test. Group results live in the
-group directory. The root evidence records the last successful join.
+The integration on ff3c572c6 with changes through ed6fe0275 used
+compiler 378c10b8 and Rust 1.100.1. Lean approved 719/796 sites on
+both targets. All 77 residuals are checked at runtime inside unchanged
+game-data functions. The original suites passed 500 render-core and
+236 exact-game-2d tests with eight and two ignored respectively. One
+selected post test passed. Metal produced visible output for all
+three baseline and both pose endpoint cases. See
+oracle/adapter/owner-integration.json for this overlay run.
 
-The first mirror comparison is in storage/research.md. The K boundary
-regresses versus stock. Continue implementing storage with Rust retained.
+The 33 storage cases plus seven schedule cases cover eight test files.
+K selects order traversal and rekey neighbours, and owns all three
+pose indexes. Order still uses physical Rust owner vectors and their
+moves. Poses still relies on outer routing, callback transport and
+borrowed payloads. Both files remain partial. No coverage is claimed
+for the surrounding applications or groups.
+
+The last complete combined evidence before this overlay has 34
+storage tests, 120 targeted storage mutations, ten schedule tests,
+54 targeted schedule mutations and a 633/633 joined verification.
+The latest storage replay passed 41/41 on all three test arms and
+Wasm. The separate 600-fault kmutate audit refused 538 and left 62
+explained survivors. No generated change in owners.lsrk survived.
+
+The integrated list beat shipping Rust by 21.30% but trailed the
+batched implementation by 62.97%. Settlement cost 226.11% more
+than shipping. Owner churn cost 30.42% more. The hostless frame
+regressed 44.34%. The control and both Rust comparisons, memory
+and uncertainty are in research.md and storage/research.md.
+Keep shipping Rust.
 
 ## Schedule handoff checks
 
@@ -115,6 +132,7 @@ rerun after fixes. Absolute scratch prefixes are omitted.
   include the work directory in the binding identity. The full reruns
   passed without changing the test cases.
 
+
 ## Storage attempts
 
 * The initial K sorter used elif and failed with
@@ -128,3 +146,55 @@ rerun after fixes. Absolute scratch prefixes are omitted.
 * An adjacency mutation survived the initial check with 5/5 passing.
   Added touching intervals to both ends in the stock Rust oracle.
   The expanded trace refuses that change and all 32 others.
+
+* Selecting the first available rlib for an order fixture produced
+  error[E0463], can't find crate for exact_game_core. Use Cargo's
+  artifact paths from the same offline build.
+* The span upper-bound mutation survived 67 queries. The expanded
+  83-query suite catches it. A rewrite after the final chunk was
+  rejected by the initial edit checker. Allow the directory end.
+* The first profile with the complete join failed with
+  FileNotFoundError for imports.json. Run the import probe first.
+* The first allocation comparison raised AssertionError, native
+  storage trace mismatch. First run search count was six instead of
+  two. Start the run counter at activation and retain previous
+  single-slot statistics separately. The rerun matched all 8,192
+  decisions. A targeted mutation script saw page_insert twice across
+  production and oracle. The selector now includes the branch ending.
+
+## Pose and allocator attempts
+
+* The 510-site joined build and 16 storage tests passed, including
+  96 deliberate mutations, but the first integrated suite had
+  414 passed, 1 failed and 5 ignored in its main binary. The error
+  was `lifetimes::seeded_unchecked_allocations_are_refused ... FAILED`
+  and `refusal has no fix` followed by `assertion failed:
+  k::rc_runs_give(&mut s, &mut self.free, index, len, many, self.scan).unwrap()`.
+  The fault bypasses the producer check. The strict allocator must
+  still reject a double release. A separate status reports that
+  the tail was already returned, leaving the prefix unchanged.
+  The seeded and normal cases passed in the next full integration.
+* The failed check also printed `unexpected EOF while looking for
+  matching double quote` after the launcher changed during execution.
+  bash -n passed. Use a staged copy of the adapter and preserve the
+  launcher through each run.
+* The compiler flagged unknown K functions rc_replay_endpoints,
+  rc_replay_codec and rc_replay_generation in intermediate oracle
+  builds. Added their actual vector replays. The local names out
+  and fail each produced LSR0002 expected binding name. The tests
+  use output and rejected.
+* Slice copy in the first fill and hole shift optimization gave
+  565/572 sites. The unresolved cutpoints included
+  `cannot prove -data.len + __k1115_b + __k1115_r <= -1`.
+  Explicit bounded loops passed. The 31-test rerun and both
+  benchmarks completed with matching results.
+
+* A stale new_cells mutation produced `AssertionError: new_cells`
+  and `Combined failures: storage`. Its replacement used an obsolete
+  loop variable and failed with `[LSR0102] unknown identifier i`.
+  Using the current cursor made the test fail for the intended data
+  mismatch. The next combined run passed all 120 storage mutations.
+* The first index audit missed the observable header change on a
+  refused retry. The revised old-id and comparison assertions caught
+  both changes on rerun. See mutation-survivors.tsv for the remaining
+  equivalent mutations and their preconditions.

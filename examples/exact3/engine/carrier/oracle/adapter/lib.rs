@@ -183,7 +183,7 @@ pub fn serve_on<D: DataSource>(data: D, input: impl BufRead, mut output: impl Wr
             }
             3 => output.write_all(&wire).is_ok(),
             4 => output.flush().is_ok(),
-            5 => return eprintln!("the carrier read a line that is not a call: {error}"),
+            5 => return eprintln!("{}", process::report(11, &error)),
             _ => return,
         };
         command = ffi::ec_serve(command, ok).unwrap()

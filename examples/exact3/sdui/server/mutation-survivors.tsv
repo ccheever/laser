@@ -1,0 +1,2 @@
+file	line	change	reason
+hints.lsrk	66	t.len<3 to t.len<=3	For valid three-word tapes the root is the only record. ss_key starts at word 3 and never enters its loop. ss_jstr therefore returns SS_NONE. Both paths return 0 before writing spans or dst. Captured the seeded line to distinguish the three comparisons.

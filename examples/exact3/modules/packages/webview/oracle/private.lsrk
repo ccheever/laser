@@ -40,3 +40,158 @@ pub fn test_wv_private() -> bool:
 	if wv_update(state: b.as_slice().take(sz),sid: 9,generation: 1,id: 2,op: 4,value: 3,origin: b"",data: b"",payload: b"",edit dst: a.as_mut_slice())!=-5: return false
 	let end=wv_destroy(edit state: b.as_mut_slice())
 	return end==n and wv_host(state: b.as_slice(),persistent: true)==1
+
+pub fn test_wv_queue_edges() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 80]=fixed_new()
+	let row=b"\x09\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00x"
+	// Inserting before a larger ID must retain both records.
+	let r=wv_queue(rows: row,op: 0,id: 4,item: b"a",edit dst: dst.as_mut_slice())
+	if r!=26 or dst.read_u64_le(0)!=4 or dst.read_u64_le(13)!=9: return false
+	if wv_queue(rows: row,op: 3,id: 0,item: b"",edit dst: dst.as_mut_slice())!=4294967296: return false
+	if wv_queue(rows: row,op: 0,id: 9,item: b"b",edit dst: dst.as_mut_slice())!=4294967309: return false
+	if dst[12]!=98 or wv_queue(rows: row,op: 2,id: 1,item: b"",edit dst: dst.as_mut_slice())!=13: return false
+	if wv_queue(rows: row,op: 1,id: 9,item: b"",edit dst: dst.as_mut_slice().take_mut(16))!=18446744073709551615: return false
+	if wv_door(state: b"",event: 5,flag: false,operation: b"")!=12: return false
+	if wv_partition(b"\x01\x00\x00\x00x\x00\x00\x00\x00")!=0: return false
+	if wv_partition(b"\x0b\x00\x00\x00partitionId")!=0: return false
+	return wv_partition(b"\x00") == 0
+
+pub fn test_wv_image_edges() -> bool:
+	facets fuel
+	var a: FixedArray[u8, 128]=fixed_new()
+	var b: FixedArray[u8, 128]=fixed_new()
+	let n=wv_init(sid: 1,generation: 1,web: false,app: b"",edit dst: a.as_mut_slice().take_mut(36))
+	if n!=36: return false
+	if wv_mount(state: a.as_slice().take(n),ephemeral: true,key: b"",origin: b"",policy: b"",url: b"",edit dst: b.as_mut_slice().take_mut(n+12))!=-1: return false
+	if b[n+4]!=0: return false
+	let r=wv_mount(state: a.as_slice().take(n),ephemeral: true,key: b"",origin: b"x",policy: b"",url: b"kept",edit dst: b.as_mut_slice())
+	if r!=77: return false
+	if wv_update(state: b.as_slice().take(77),sid: 1,generation: 1,id: 1,op: 0,value: 0,origin: b"y",data: b"",payload: b"",edit dst: a.as_mut_slice())!=77: return false
+	if not a.as_slice().eq_at(73,b"kept"): return false
+	if wv_update(state: b.as_slice().take(77),sid: 1,generation: 1,id: 1,op: 4,value: 4,origin: b"",data: b"",payload: b"",edit dst: a.as_mut_slice())!=-3: return false
+	if wv_update(state: b.as_slice().take(77),sid: 1,generation: 1,id: 1,op: 5,value: 0,origin: b"",data: b"",payload: b"",edit dst: a.as_mut_slice())!=-3: return false
+	return wv_init(sid: 1,generation: 1,web: false,app: b"\xff",edit dst: a.as_mut_slice())==0
+
+pub fn test_wv_nav_buffers() -> bool:
+	facets fuel
+	var b: FixedArray[u8, 9]=fixed_new()
+	let a=b"\x09\x00\x00\x00https://a"
+	if wv_navigate(https: true,origins: a,raw: b"https://a",edit dst: b.as_mut_slice())!=9: return false
+	if wv_navigate(https: true,origins: a,raw: b"https://a",edit dst: b.as_mut_slice().take_mut(8))!=-1: return false
+	if wv_navigate(https: true,origins: a,raw: b"https://a/\xff",edit dst: b.as_mut_slice())!=-1: return false
+	if wv_nav_error(edit dst: b.as_mut_slice(),prefix: b"",subject: b"abcdefghij",suffix: b"")!=-1: return false
+	return wv_nav_error(edit dst: b.as_mut_slice(),prefix: b"",subject: b"abcdefghi",suffix: b"")==-10
+
+pub fn test_wv_store_buffers() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 40]=fixed_new()
+	if wv_names(rows: b"",name: b"\xff",unique: false,lower: false,edit dst: dst.as_mut_slice())!=-2: return false
+	if wv_names(rows: b"\xff",name: b"a",unique: true,lower: false,edit dst: dst.as_mut_slice())!=-2: return false
+	if wv_names(rows: b"\x01\x00\x00\x00a",name: b"B",unique: false,lower: false,edit dst: dst.as_mut_slice())!=10: return false
+	if not dst.as_slice().eq_at(0,b"\x01\x00\x00\x00B\x01\x00\x00\x00a"): return false
+	if wv_names(rows: b"\x01\x00\x00\x00a",name: b"A",unique: true,lower: true,edit dst: dst.as_mut_slice())!=5: return false
+	if wv_names(rows: b"",name: b"A",unique: true,lower: true,edit dst: dst.as_mut_slice())!=5 or dst[4]!=97: return false
+	if wv_invalid(app: false,value: b"x",edit dst: dst.as_mut_slice().take_mut(8))!=0: return false
+	if wv_invalid(app: false,value: b"abc",edit dst: dst.as_mut_slice().take_mut(24))!=0: return false
+	if wv_invalid(app: true,value: b"q",edit dst: dst.as_mut_slice())!=19: return false
+	return wv_invalid(app: false,value: b"\xff",edit dst: dst.as_mut_slice())==0
+
+pub fn test_wv_json_edges() -> bool:
+	facets fuel
+	if wv_field(obj: b"{\"x\"",field: b"\"x\"")!=4: return false
+	if wv_json_end(s: b"\"a,b\":1",start: 0)!=5: return false
+	// State arrives from a typed value. Missing object keys become null.
+	var b: FixedArray[u8, 64]=fixed_new()
+	var n: u32=0
+	if wv_insert_null(obj: b"{\"a\"",edit dst: b.as_mut_slice(),edit n:): return false
+	if wv_insert_null(obj: b"{",edit dst: b.as_mut_slice(),edit n:): return false
+	if wv_insert_null(obj: b"{}",edit dst: b.as_mut_slice().take_mut(1),edit n:): return false
+	if wv_reduce(call: true,web: false,operation: b"\xff",args: b"{}",durable: b"{}",edit dst: b.as_mut_slice())!=-2: return false
+	let r=wv_reduce(call: true,web: false,operation: b"deletePartition",args: b"{}",durable: b"{\"a\":1}",edit dst: b.as_mut_slice())
+	return r==8589934617 and b.as_slice().eq_at(0,b"{\"a\":1,\"partitions\":null}")
+
+pub fn test_wv_text_edges() -> bool:
+	facets fuel
+	var b: FixedArray[u8, 4]=fixed_new()
+	if not wv_put32(edit dst: b.as_mut_slice(),at: 0,word: 123): return false
+	if wv_put32(edit dst: b.as_mut_slice(),at: 1,word: 123): return false
+	if wv_put32(edit dst: b.as_mut_slice(),at: 5,word: 123): return false
+	if wv_space(s: b"\xc3\xa9",p: 0)!=0: return false
+	return wv_alnum(48) and wv_alnum(57) and wv_alnum(65) and wv_alnum(90) and wv_alnum(97) and wv_alnum(122)
+
+pub fn test_wv_jail_edges() -> bool:
+	facets fuel
+	if wv_csp(b"default-src"): return false
+	var state: FixedArray[u64, 6]=fixed_new()
+	if wv_sheet(op: 0,detent: 0,height: 1000.0,edit state: state.as_mut_slice())!=0: return false
+	if wv_resize(height: 80.0,now: 0,edit state: state.as_mut_slice())!=0: return false
+	var b: FixedArray[u8, 24]=fixed_new()
+	if wv_style(rows: b"",name: b"--forma-",value: b"red",edit dst: b.as_mut_slice().take_mut(18))!=-1: return false
+	if wv_sheet_id(detent: 3,id: b"id",edit dst: b.as_mut_slice())!=-1: return false
+	if wv_sheet_id(detent: 1,id: b"id",edit dst: b.as_mut_slice().take_mut(3))!=-1: return false
+	return wv_admin_error(code: 1,detail: b"denied",edit dst: b.as_mut_slice().take_mut(3))==0
+
+pub fn test_wv_value_buffers() -> bool:
+	facets fuel
+	var b: FixedArray[u8, 64]=fixed_new()
+	if wv_style(rows: b"\x01\x00\x00\x00-\x00\x00\x00\x00\xff",name: b"--forma-x",value: b"v",edit dst: b.as_mut_slice())!=-1: return false
+	if wv_style(rows: b"\xff",name: b"--forma-x",value: b"v",edit dst: b.as_mut_slice())!=-1: return false
+	if wv_style(rows: b"\x01\x00\x00\x00z",name: b"--forma-x",value: b"v",edit dst: b.as_mut_slice())!=-1: return false
+	if wv_admin_error(code: 0,detail: b"x",edit dst: b.as_mut_slice().take_mut(8))!=0: return false
+	let n=wv_admin_error(code: 0,detail: b"x",edit dst: b.as_mut_slice())
+	if not b.as_slice().eq_at(0,b"unsupported webview operation \x60x\x60"): return false
+	return wv_admin_error(code: 0,detail: b"x",edit dst: b.as_mut_slice().take_mut(n-1))==0
+
+pub fn test_wv_jail_encoding() -> bool:
+	facets fuel
+	if wv_ios(op: 1,quarantined: false,main_frame: false,url: b"\xff")!=255: return false
+	if wv_origin(b"https://[a]x42").scheme!=0: return false
+	if wv_iframe(parent: b"https://a",sandbox: b"https://b",attr: b"\xff",referrer: b"",allow: b"",csp: b"")!=255: return false
+	if wv_settings(flags: 1,count: 0,origin: b"",allowed: b"\x00\x00\x00\x00")!=0: return false
+	return wv_css(name: b"--forma-x",value: b"a b")==0
+
+pub fn test_wv_capacity() -> bool:
+	facets fuel
+	if not wv_fits(4294967294) or wv_fits(4294967295) or wv_fits(4294967296): return false
+	if wv_fits(18446744073709551615): return false
+	if not wv_origin_fits(2147483623) or wv_origin_fits(2147483624): return false
+	var b: FixedArray[u8, 36]=fixed_new()
+	if wv_android(nonce: b"a",edit dst: b.as_mut_slice().take_mut(35))!=-2: return false
+	if wv_android(nonce: b"a",edit dst: b.as_mut_slice())!=107374182436: return false
+	if wv_android(nonce: b"!",edit dst: b.as_mut_slice().take_mut(0))!=-1: return false
+	if wv_schema(edit dst: b.as_mut_slice())!=0: return false
+	for i in 0..<5:
+		if wv_defaults(which: i,edit dst: b.as_mut_slice().take_mut(0))!=0: return false
+	return true
+
+pub fn test_wv_exhaustion() -> bool:
+	facets fuel
+	var a: FixedArray[u8, 36]=fixed_new()
+	var b: FixedArray[u8, 72]=fixed_new()
+	if wv_init(sid: 2,generation: 5,web: true,app: b"",edit dst: a.as_mut_slice())!=36: return false
+	let ok=wv_put64(edit dst: a.as_mut_slice(),at: 16,word: 18446744073709551615)
+	if not ok or wv_mount(state: a.as_slice(),ephemeral: true,key: b"",origin: b"",policy: b"",url: b"",edit dst: b.as_mut_slice())!=-4: return false
+	if wv_mount(state: a.as_slice(),ephemeral: false,key: b"",origin: b"",policy: b"",url: b"",edit dst: b.as_mut_slice())!=72: return false
+	let full=wv_put32(edit dst: a.as_mut_slice(),at: 24,word: 4294967295)
+	if not full or wv_mount(state: a.as_slice(),ephemeral: false,key: b"",origin: b"",policy: b"",url: b"",edit dst: b.as_mut_slice())!=-4: return false
+	if wv_mount(state: a.as_slice(),ephemeral: false,key: b"",origin: b"\xff",policy: b"",url: b"",edit dst: b.as_mut_slice())!=-3: return false
+	if wv_destroy(edit state: a.as_mut_slice())!=36: return false
+	if wv_host(state: a.as_slice(),persistent: true)!=1: return false
+	if wv_mount(state: a.as_slice(),ephemeral: false,key: b"",origin: b"\xff",policy: b"",url: b"",edit dst: b.as_mut_slice())!=-2: return false
+	return wv_update(state: a.as_slice(),sid: 2,generation: 5,id: 1,op: 0,value: 0,origin: b"\xff",data: b"",payload: b"",edit dst: b.as_mut_slice())==-5
+
+pub fn test_wv_refusal_order() -> bool:
+	facets fuel
+	var b: FixedArray[u8, 256]=fixed_new()
+	if wv_ios(op: 2,quarantined: true,main_frame: false,url: b"\xff")!=14: return false
+	if wv_settings(flags: 126,count: 1,origin: b"",allowed: b"")!=20: return false
+	if wv_settings(flags: 127,count: 1,origin: b"",allowed: b"")!=21: return false
+	if wv_settings(flags: 1,count: 18446744073709551615,origin: b"",allowed: b"")!=27: return false
+	if wv_event(actions: b"",action: b"x",bytes: 18446744073709551615,gesture: false,count: 4294967295)!=8: return false
+	if wv_event(actions: b"",action: b"x",bytes: 4294967296,gesture: true,count: 4294967295)!=9: return false
+	if wv_event(actions: b"",action: b"x",bytes: 4096,gesture: true,count: 4294967295)!=11: return false
+	if wv_reduce(call: false,web: true,operation: b"deletePartition",args: b"{}",durable: b"true",edit dst: b.as_mut_slice())!=0: return false
+	if wv_reduce(call: true,web: true,operation: b"deletePartition",args: b"{}",durable: b"true",edit dst: b.as_mut_slice())<12884901888: return false
+	if wv_reduce(call: true,web: false,operation: b"listPartitions",args: b"{}",durable: b"{\x22partitions\x22:[1",edit dst: b.as_mut_slice())!=-2: return false
+	return true

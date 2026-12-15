@@ -1,5 +1,5 @@
 pub fn address(path: &str, key: &str) -> String {
-    let mut out = vec![0; path.len() + key.len() + 12];
+    let mut out = vec![0; crate::extent(key.len(), 1, crate::extent(path.len(), 1, 12).expect("address path exceeds K capacity")).expect("address exceeds K capacity") as usize];
     let n = regions_k::ffi::cr_address(path.as_bytes(), key.as_bytes(), &mut out).unwrap();
     assert!(n <= out.len() as u64);
     out.truncate(n as usize);
@@ -13,7 +13,7 @@ pub fn occurrences(address: &str) -> impl Iterator<Item = &str> {
         if span == 0 {
             return None;
         }
-        pos = span as u32;
+        pos = u32::try_from(span & 0xffff_ffff).unwrap();
         Some(&address[(span >> 32) as usize..pos as usize])
     })
 }

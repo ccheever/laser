@@ -102,7 +102,11 @@ pub fn cli_cap_diagnostics(buf: Slice[u8], rows: Slice[u32], edit slots: Slice[u
 		if kept>=CLI_MAX_DIAGNOSTICS and not cli_exempt(id): continue
 		var slot=cli_bucket(buf:, k: key)%slots.len
 		var seen=false
-		while slots[slot]!=0:
+		// At most i slots have been filled. One more probe must find
+		// a vacant cell or an earlier occurrence of this key.
+		let limit=i+1
+		for probe in 0..<limit:
+			if slots[slot]==0: break
 			let prior=cli_key(rows:, i: slots[slot]-1)
 			if cli_same_key(buf:, a: prior, b: key):
 				seen=true

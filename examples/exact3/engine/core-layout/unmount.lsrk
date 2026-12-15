@@ -1,0 +1,7 @@
+// Return the prefix promoted this poll. While removal is pending the
+// child enumeration is retained, even if it contains fewer than eight.
+@export_abi
+pub fn cl_orphans(removed: bool, left: u32) -> u32:
+	if not removed: return 0
+	if left>8: return 8
+	return left

@@ -1,5 +1,14 @@
 # Roster study
 
+## Audit revision
+
+See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) and evidence.json for
+current ownership, counts, toolchains and limits. Earlier results
+below are historical. Their Rust compiler version was unrecorded.
+The timing samples predate the audit fixes and do not measure them.
+
+## Earlier experiments
+
 Local decimal.lsrk adapts examples/decimal for the exact-num input path.
 It retains 800 digits plus sticky state and lets the exponent grow beyond
 the input length before clipping. That avoids allocating a shortened

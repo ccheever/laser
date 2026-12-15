@@ -14,17 +14,17 @@ fn sample(k: bool, input: &[u8]) -> (u128, u64) {
     }
     (start.elapsed().as_nanos(), check)
 }
+unsafe extern "C" {
+    fn loader_peak_kib() -> i64;
+}
 fn main() {
     let data = [0x54; 1024];
     if let Some(arm) = std::env::args().nth(1) {
         let (_, checksum) = sample(arm == "k", &data);
         black_box(checksum);
-        let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
-        let kib = status
-            .lines()
-            .find(|line| line.starts_with("VmHWM:"))
-            .and_then(|line| line.split_ascii_whitespace().nth(1))
-            .unwrap_or("unavailable");
+        // A no-argument getrusage query with no borrowed data.
+        let kib = unsafe { loader_peak_kib() };
+        assert!(kib >= 0);
         println!("{kib}");
         return;
     }

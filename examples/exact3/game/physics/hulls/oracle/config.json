@@ -7,6 +7,7 @@
     "exact-game-math",
     "exact-game-data"
   ],
-  "unit_tests": {"hulls.rs": "#[cfg(test)]\nmod tests {"},
-  "pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a"
+  "unit_tests": {
+    "hulls.rs": "#[cfg(test)]\nmod tests {"
+  }
 }

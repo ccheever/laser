@@ -28,7 +28,9 @@ fn la_resolve_length(value: LaLengthValue, basis: LaOptionalUnit, table: LaCalcT
 	if value.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT:
 		if not basis.present: return none
 		return la_length_answer(diagnostic: 0, present: true, raw: la_authored_percentage_against(p: value.percent, basis: basis.raw))
-	if value.tag!=LA_LENGTH_VALUE_CALC or word>=table.count or word>=rows.len/7: return invalid
+	if value.tag!=LA_LENGTH_VALUE_CALC: return invalid
+	if word>=table.count or word>=rows.len/7:
+		return la_length_answer(diagnostic: LA_LENGTHS_BAD_ID, present: false, raw: 0)
 	let expr=la_lengths_read_expr(data: rows, at: word*7)
 	if la_lengths_invalid(expr):
 		if not table.compare: return invalid

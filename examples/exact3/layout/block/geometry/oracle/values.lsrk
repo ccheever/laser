@@ -1,0 +1,82 @@
+fn lb_value_metrics(row: Slice[u8]) -> LbMetrics:
+	return LbMetrics(padding_top: as_i32(row.read_u32_le(12)),padding_right: as_i32(row.read_u32_le(16)),padding_bottom: as_i32(row.read_u32_le(20)),padding_left: as_i32(row.read_u32_le(24)),start_x: as_i32(row.read_u32_le(28)),start_y: as_i32(row.read_u32_le(32)),edges_inline: as_i32(row.read_u32_le(36)),edges_block: as_i32(row.read_u32_le(40)),has_size_inline: as_u8(row.read_u32_le(44)),has_size_block: as_u8(row.read_u32_le(48)),size_inline: as_i32(row.read_u32_le(52)),size_block: as_i32(row.read_u32_le(56)),definite_inline: as_u8(row.read_u32_le(60)),definite_block: as_u8(row.read_u32_le(64)),min_inline: as_i32(row.read_u32_le(68)),min_block: as_i32(row.read_u32_le(72)),max_inline: as_i32(row.read_u32_le(76)),max_block: as_i32(row.read_u32_le(80)),grows_inline: as_u8(row.read_u32_le(84)),grows_block: as_u8(row.read_u32_le(88)))
+
+@export_abi
+pub fn lb_value_call(row: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=21 or row.len<92: return false
+	for j in 0..<21: dst[j]=0
+	let tag=row.read_u32_le(0)
+	let x=row.read_u32_le(4)
+	let y=as_i32(row.read_u32_le(8))
+	let m=lb_value_metrics(row)
+	let content=LaMinMaxSizes(min_content: as_i32(x),max_content: y)
+	if tag==1:
+		let limits=lb_metrics_block_bounds(m)
+		dst[1]=as_u32(limits.first)
+		dst[2]=as_u32(limits.second)
+	else if tag==2:
+		return lb_write_metrics(m: lb_column_content(as_i32(x)),edit dst:)
+	else if tag==3:
+		dst[1]=as_u32(lb_metrics_clamp(m:,axis: x,border: y))
+	else if tag==4:
+		dst[1]=as_u32(lb_metrics_natural(m:,axis: x,content: y))
+	else if tag==5:
+		dst[1]=as_u32(lb_metrics_used(m:,axis: x,content: y))
+	else if tag==8:
+		let v=lb_metrics_inline_contribution(m:,content:)
+		dst[1]=as_u32(v.min_content)
+		dst[2]=as_u32(v.max_content)
+	else if tag==9:
+		let opt=lb_metrics_inner(m:,axis: x)
+		dst[1]=as_u32(lb_flag(opt.present))
+		dst[2]=as_u32(opt.raw)
+	else if tag==10:
+		dst[1]=as_u32(lb_flag(lb_metrics_can_collapse_end(m)))
+	else if tag==11:
+		dst[1]=as_u32(lb_flag(lb_metrics_empty(m)))
+	else:
+		if row.len<520: return false
+		let data=row.tail(92)
+		let s=lb_wire_style(data)
+		let sp=lb_wire_space(data)
+		let calc=data.tail(420)
+		if tag==6:
+			let sizes=lb_contribution(m:,s:,sp:,calc:,content:)
+			dst[1]=as_u32(sizes.min_content)
+			dst[2]=as_u32(sizes.max_content)
+		else if tag==7:
+			let a=lb_natural_width(m:,s:,sp:,calc:,intrinsic: content)
+			dst[0]=a.diagnostic
+			dst[1]=as_u32(a.width)
+			dst[2]=as_u32(lb_flag(a.definite))
+		else if tag==12 or tag==13:
+			let basis=LaOptionalUnit(present: x!=0,raw: y)
+			var r=LbResolvedSides(sides: lb_zero_sides(),diagnostic: 0)
+			if tag==13:
+				r=lb_block_margins(values: s.margin,trimmed: s.trimmed,basis:,calc:)
+			else:
+				r=lb_sides(values: s.margin,basis:,calc:)
+			dst[0]=r.diagnostic
+			dst[1]=as_u32(r.sides.top)
+			dst[2]=as_u32(r.sides.right)
+			dst[3]=as_u32(r.sides.bottom)
+			dst[4]=as_u32(r.sides.left)
+		else: return false
+	return true
+
+@export_abi
+pub fn lb_value_check(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	var dst: FixedArray[u32,21]=fixed_new()
+	while pos<data.len:
+		if data.len-pos<88: return false
+		let n=data.read_u32_le(pos)
+		if n>data.len-pos-88: return false
+		let row=data.tail(pos+4)
+		if not lb_value_call(row: row.take(n),edit dst: dst.as_mut_slice()): return false
+		for i in 0..<21:
+			if dst[i]!=row.read_u32_le(n+i*4): return false
+		pos+=n+88
+	return true

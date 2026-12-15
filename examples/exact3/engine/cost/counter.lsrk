@@ -24,3 +24,32 @@ pub fn ec_measure(step: u32) -> u32:
 	if step==0 or step==2: return 1
 	if step==1: return 2
 	return 0
+
+// State is [next step, instructions, system time, elapsed ns]. Step zero
+// starts a loan. 1 asks for a process record and 2 for one timed callback.
+// 0 publishes [instructions, ns, system]. Errors are 10 + counter status.
+// Never ask the host to repeat a callback, even on a failed final read.
+@export_abi
+pub fn ec_bracket(edit state: Slice[u64], supported, success, checked: bool, value, system: u64, edit result: Slice[u64]) -> u32:
+	if state.len!=4 or result.len!=3: return 14
+	if state[0]>3: return 16
+	let step=as_u32(state[0])
+	state[0]+=1
+	if step==1 or step==3:
+		let problem=ec_counter(supported:, success:, instructions: value)
+		if problem!=0:
+			state[0]=4
+			return 10+problem
+	if step==1:
+		state[1]=value
+		state[2]=system
+	if step==2: state[3]=value
+	if step==3:
+		if checked:
+			let code=ec_marked(a: state[1], before: state[2], ns: state[3], b: value, after: system, edit dst: result)
+			if code!=0: return 15
+		else:
+			result[0]=value-%state[1]
+			result[1]=state[3]
+			result[2]=system-%state[2]
+	return ec_measure(step)

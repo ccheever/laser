@@ -97,10 +97,13 @@ def join(order, names):
         for p in group_files(g):
             if p not in files:
                 files.append(p)
+    # A later group can request the full provider of constants used in core.
+    # Keep relative order within each partition, with all providers first.
+    files.sort(key=lambda p: p.parts[0] != "vendor")
     info["sources"] = list(map(str,files))
     blocks = []
     # Core borrows just the constants unless another provider needs a whole module.
-    for f in ["vendor/web/types.lsrk","vendor/api/api.lsrk"]:
+    for f in ["vendor/web/types.lsrk","vendor/api/store.lsrk"]:
         if Path(f) not in files:
             blocks.extend(line for line in Path(f).read_text().splitlines() if line.startswith("const "))
     offsets = {}
@@ -165,6 +168,7 @@ def group_check(g):
 
 def combined(build_only):
     order = groups()
+    (work/"lines.json").unlink(missing_ok=True)
     errors = []
     try:
         join(order, records())
@@ -172,7 +176,8 @@ def combined(build_only):
         context = ""
         if (work/"lines.json").exists():
             lines = json.loads((work/"lines.json").read_text())
-            for at in re.findall(r"(?:K line |: line )(\d+)", str(e)):
+            sites = re.findall(r"(?:K line |: line |Error line |joined\.lsrk:)(\d+)",str(e))
+            for at in dict.fromkeys(sites):
                 for file,(lo,hi) in lines.items():
                     if lo<=int(at)<=hi:
                         context += f"{file}:{int(at)-lo+1} "

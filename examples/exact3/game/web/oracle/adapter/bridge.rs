@@ -100,13 +100,14 @@ pub struct Bridge {
     messages: Option<(Reader, TakeMessages)>,
     pending: VecDeque<HostRecord>,
     held: Held,
-    omitted: Vec<String>,
+    omitted: Vec<u8>,
     epoch: u64,
 }
 impl Bridge {
     fn offer(&mut self, rows: &mut Vec<HostRecord>, name: &str, value: Option<&Publish>) {
         self.held.2.retain(|waiting| waiting != name);
-        let omitted = self.omitted.iter().any(|other| other == name);
+        let n = self.omitted.len() as u32;
+        let omitted = k::gw_held(&mut self.omitted, n, name.as_bytes(), 1, 0).unwrap() != 0;
         let kind = k::gw_offer(
             omitted,
             value.is_some(),
@@ -124,7 +125,13 @@ impl Bridge {
     }
     /// Omits a manifest name without a plain form before any publication is taken.
     pub fn omit(&mut self, s: &mut Session) -> u32 {
-        let done = data::decode::<String>(&s.bytes).map(|name| self.omitted.push(name));
+        let done = data::decode::<String>(&s.bytes).map(|name| {
+            let at = self.omitted.len();
+            self.omitted.resize(at + 8 + name.len(), 0);
+            let n = k::gw_held(&mut self.omitted, at as u32, name.as_bytes(), 0, 1).unwrap();
+            assert_ne!(n, u32::MAX);
+            self.omitted.truncate(n as usize)
+        });
         s.done(done.map_err(|error| crate::refusal::bad_input(crate::refusal::decode_error(error))))
     }
 

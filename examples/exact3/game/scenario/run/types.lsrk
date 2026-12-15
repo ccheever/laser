@@ -127,3 +127,106 @@ pub fn sc_target(tag,first,second,offset,length: u32, data: Slice[u8], edit dst:
 @export_abi
 pub fn sc_action(tag: u32) -> bool:
 	return tag<=2
+
+// Authored order is independent of allocation order in the two payload
+// stores. Each row names one retained Step or Expect, never a Rust pointer.
+// State words count all lines, steps, expectations and recorder requests.
+record ScLine:
+	tag: u32
+	index: u32
+
+@export_abi
+pub fn sc_add_line(edit state: Slice[u32], edit rows: Slice[u32], tag: u32) -> u32:
+	if state.len!=4 or tag>18: return SC_NONE
+	let n=state[0]
+	if n>=rows.len/2 or state[1]>n or state[2]!=n-state[1]: return SC_NONE
+	var slot: u32=1
+	if tag>=12: slot=2
+	let line=ScLine(tag:,index: state[slot])
+	rows[2*n]=line.tag
+	rows[2*n+1]=line.index
+	state[slot]=line.index+1
+	state[0]=n+1
+	if tag==11: state[3]=state[3]+1
+	return line.index
+
+@export_abi
+pub fn sc_line_at(state,rows: Slice[u32], at: u32, edit result: Slice[u32]) -> bool:
+	if state.len!=4 or result.len!=2 or at>=state[0] or at>=rows.len/2: return false
+	let line=ScLine(tag: rows[2*at],index: rows[2*at+1])
+	if line.tag>18: return false
+	var store: u32=0
+	if line.tag>=12: store=1
+	if line.index>=state[store+1]: return false
+	result[0]=store
+	result[1]=line.index
+	return true
+
+// One variant row contains a tag, eight numeric slots and two consecutive
+// byte ranges. Zero unused words so that projections never inherit data
+// from a previous line. Condition slots are indices into an open host table.
+fn sc_shape(tag: u32) -> u32:
+	if tag>18: return SC_NONE
+	if tag==10 or tag==11: return 0
+	if tag==2 or tag==7 or tag==9 or tag==16: return 2
+	if tag==5 or tag==13 or tag==14 or tag==17: return 3
+	if tag==3 or tag==18: return 5
+	if tag==15: return 8
+	return 1
+
+@export_abi
+pub fn sc_payload(tag: u32, values: Slice[u64], key,blob: Slice[u8], edit row: Slice[u64], edit bytes: Slice[u8]) -> u32:
+	let fields=sc_shape(tag)
+	if fields==SC_NONE or fields!=values.len or row.len!=11: return SC_NONE
+	if not gd_utf8(key) or blob.len>=SC_NONE-key.len: return SC_NONE
+	if key.len!=0 and (tag==3 or (tag>=6 and tag!=7 and tag!=12 and tag!=13 and tag!=14 and tag!=18)): return SC_NONE
+	if blob.len!=0 and tag!=4 and tag!=9 and tag!=15 and tag!=17: return SC_NONE
+	if tag==3 and values[2]>3: return SC_NONE
+	if tag==16 and values[0]>3: return SC_NONE
+	if tag==17 and values[0]>7: return SC_NONE
+	let need=key.len+blob.len
+	if bytes.len<need: return need
+	let mid=sc_write(edit dst: bytes,pos: 0,src: key)
+	let end=sc_write(edit dst: bytes,pos: mid,src: blob)
+	for i in 0..<8:
+		row[1+i]=0
+		if i<fields: row[1+i]=values[i]
+	row[9]=as_u64(mid)
+	row[10]=as_u64(end)
+	row[0]=as_u64(tag)
+	return end
+
+// Retain exact float bits and distinguish no minimum from a zero minimum.
+// A fresh entity clears every constraint. Later edits compose.
+@export_abi
+pub fn sc_look_edit(edit spec: Slice[u32], op,x,y: u32) -> bool:
+	if spec.len!=3 or op>3: return false
+	if op==0:
+		spec[0]=0
+		spec[1]=0
+		spec[2]=0
+	if op==1: spec[0]=spec[0]|1
+	if op==2: spec[0]=spec[0]|2
+	if op==3:
+		spec[0]=spec[0]|4
+		spec[1]=x
+		spec[2]=y
+	return true
+
+// The Read loan ends with request 1. Capture the response before the
+// runner advances. If output is short, retry publication without reading
+// the world a second time. No decision is valid after completion.
+@export_abi
+pub fn sc_condition(edit state: Slice[u32], holds: bool, seen: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if state.len!=2: return SC_NONE
+	if state[0]==0:
+		state[0]=1
+		return 1
+	if state[0]!=1 or not gd_utf8(seen): return SC_NONE
+	state[1]=seen.len
+	if seen.len>dst.len: return 2
+	let copied=sc_write(edit dst:,pos: 0,src: seen)
+	if copied==SC_NONE: return SC_NONE
+	state[0]=3
+	if holds: state[0]=4
+	return state[0]

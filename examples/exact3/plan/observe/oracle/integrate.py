@@ -3,13 +3,13 @@ import shutil,re,os
 def copy_workspace(rust,w,run):
     # The output directory may itself sit inside the reference checkout.
     if w.exists(): return
-    if os.uname().sysname=='Darwin' and rust not in w.parents and not (rust/'target').exists():
-        run('cp','-cR',rust,w)
-    else:
-        shutil.copytree(rust,w,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
+    def ignore(root, names):
+        return [name for name in names if name in ('target','.git')
+                or (Path(root)/name).resolve()==Path(os.environ['CARGO_TARGET_DIR'])]
+    shutil.copytree(rust,w,symlinks=True,ignore=ignore)
 def link(d,run):
-    run('clang','-O3','-std=c11','-ffp-contract=off','-fstack-usage','-c',d/'port.c','-o',d/'port.o')
-    run('llvm-ar','rcsD',d/'libport.a',d/'port.o')
+    run('clang','-O3','-fPIC','-std=c11','-ffp-contract=off','-fstack-usage','-c',d/'port.c','-o',d/'port.o')
+    run(os.environ.get('AR','ar'),'rcs',d/'libport.a',d/'port.o')
 def integrate(d,rust,rel,pkg,dependent,run):
     w=d/'workspace'
     copy_workspace(rust,w,run)
@@ -32,3 +32,21 @@ def integrate(d,rust,rel,pkg,dependent,run):
         results[name]['errors']=[s for s in log.splitlines() if s.startswith('error') or 'panicked at' in s or s.strip().startswith(('left:','right:'))]
         print(name,results[name],flush=True)
     return results
+
+def refusals(d,rust,rel,pkg,run):
+    # Separate targets preserve the counts for the original test suites.
+    stock=d/'stock'
+    copy_workspace(rust,stock,run)
+    counts={}
+    for root in (stock,d/'workspace'):
+        probe=root/rel/'tests/k_refusals.rs'
+        probe.parent.mkdir(exist_ok=True)
+        shutil.copyfile('oracle/refusals.rs',probe)
+        try:
+            log=run('cargo','test','--offline','--locked','-p',pkg,'--test','k_refusals',cwd=root)
+            (d/(root.name+'-refusals.log')).write_text(log)
+            counts[root.name]=int(re.search(r'test result: ok\. (\d+) passed',log)[1])
+            assert counts[root.name]==3
+        finally:
+            probe.unlink()
+    return counts

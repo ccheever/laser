@@ -1,6 +1,22 @@
 mod k {
     include!(concat!(env!("S"), "/out/ce.rs"));
 }
+fn narrow(n: usize) -> u32 {
+    assert_eq!(
+        k::ce_access(n as u64, 1u64 << 32).unwrap(),
+        0,
+        "portable word overflow"
+    );
+    u32::try_from(n).unwrap()
+}
+fn table_index(id: u32, len: usize) -> usize {
+    assert_eq!(
+        k::ce_access(id.into(), len as u64).unwrap(),
+        0,
+        "plan index out of bounds"
+    );
+    id as usize
+}
 fn dec(s: &mut &[u8]) -> Value {
     unpack(s, None)
 }
@@ -154,7 +170,7 @@ impl Demand {
 fn question_tag(site: QuestionSite) -> (u32, u32) {
     match site {
         QuestionSite::Gate => (1, 0),
-        QuestionSite::Argument(i) => (2, i as u32),
+        QuestionSite::Argument(i) => (2, narrow(i)),
         QuestionSite::List => (3, 0),
         QuestionSite::Key => (4, 0),
         QuestionSite::PageKey => (5, 0),
@@ -236,6 +252,11 @@ impl ValueSize {
         }
     }
     pub fn remaining(&self) -> (u64, usize) {
+        assert_eq!(
+            k::ce_budget_left(&self.0).unwrap(),
+            0,
+            "size budget exhausted"
+        );
         (self.0[3], self.0[4] as usize)
     }
 }
@@ -287,11 +308,7 @@ pub fn supports(name: &str) -> bool {
     k::ce_opcode(name.as_bytes()).unwrap() != BAD
 }
 pub fn handler(op: Opcode) -> Option<Handler> {
-    if matches!(op, Opcode::Call) {
-        None
-    } else {
-        symbol(op as u32)
-    }
+    symbol(k::ce_handler(op as u32, false).unwrap())
 }
 pub fn linked_body(bytes: &[u8]) -> Result<String, String> {
     let mut steps = vec![0; bytes.len() * 2];
@@ -348,7 +365,7 @@ fn drive(
     locals: &[Value],
 ) -> Result<Value, Trap> {
     let mut state = [0; 21];
-    state[2] = depth as u64;
+    state[2] = narrow(depth).into();
     execute(
         steps,
         p,
@@ -417,9 +434,11 @@ fn execute(
             .find(|(_, f)| std::ptr::fn_addr_eq(s.run, *f))
             .map_or(61, |(head, _)| *head);
         let head = k::ce_handler_word(tag, s.operand).unwrap();
-        code.extend([(s.pc as u64) << 32 | head as u64, s.operand])
+        code.extend([(narrow(s.pc) as u64) << 32 | head as u64, s.operand])
     }
-    assert_eq!(k::ce_mark_steps(&mut code, wire, markers).unwrap(), 0);
+    if k::ce_mark_steps(&mut code, wire, markers).unwrap() != 0 {
+        return Err(Trap::Malformed { pc: 0 });
+    }
     state[1] = steps.len() as u64;
 
     let mut io = Storage {
@@ -439,6 +458,7 @@ fn execute(
         scope,
         state,
         at,
+        markers,
         &code,
         &plan,
         &mut io,
@@ -499,6 +519,7 @@ fn dispatch(
     scope: &mut dyn Scope,
     state: &mut [u64; 21],
     at: &mut Marker<'_>,
+    markers: &[u32],
     code: &[u64],
     plan: &[u8],
     io: &mut Storage,
@@ -632,7 +653,12 @@ fn dispatch(
                 let values = (mem.len() / 4..state[5] as usize)
                     .map(read)
                     .collect::<Vec<_>>();
-                let made = at(arg as usize, scope, &values, tag == 163)?;
+                let index = if arg == 32766 {
+                    k::ce_marker_index(markers, narrow(pc)).unwrap()
+                } else {
+                    arg
+                };
+                let made = at(index as usize, scope, &values, tag == 163)?;
                 if tag == 163 {
                     if let Some(v) = &made {
                         handles.lend(state[8] as u32, v);
@@ -676,10 +702,10 @@ fn dispatch(
                 let s = &steps[state[7] as usize - 1];
                 let mut result = None;
                 let mut invoke = |scope: &mut dyn Scope, token: u32, step: &Step| {
-                    if !k::ce_delegate(state, token, step.pc as u32, step.operand).unwrap() {
+                    if !k::ce_delegate(state, token, narrow(step.pc), step.operand).unwrap() {
                         return Err(Trap::Malformed { pc: step.pc });
                     }
-                    result = dispatch(steps, p, scope, state, at, code, plan, io, vec![])?;
+                    result = dispatch(steps, p, scope, state, at, markers, code, plan, io, vec![])?;
                     Ok(())
                 };
                 (s.run)(
@@ -753,13 +779,13 @@ pub fn check_value(
         rows.extend([
             tag,
             row.elem.map_or(BAD, |id| id.0),
-            (fields.len() / 2) as u32,
-            row.fields.len as u32,
+            narrow(fields.len() / 2),
+            row.fields.len,
             p.list_maxima.get(i).map_or(0, |m| m.maximum),
         ]);
         for id in row.fields.iter() {
             let field = p.field(id);
-            fields.extend([field.ty.0, names.len() as u32]);
+            fields.extend([field.ty.0, narrow(names.len())]);
             let s = p.str(field.name);
             word(&mut names, s.len());
             names.extend(s.as_bytes());
@@ -787,7 +813,7 @@ impl Trap {
                     let (tag, id) = match site {
                         ReadSite::Derive(d) => (1, d.0),
                         ReadSite::Binding(b) => (2, b.0),
-                        ReadSite::Resource(i) => (3, *i as u32),
+                        ReadSite::Resource(i) => (3, narrow(*i)),
                         ReadSite::Region(i) => (4, *i),
                     };
                     assert!(k::ce_at(&mut row, tag, id).unwrap());
@@ -803,11 +829,11 @@ impl Trap {
                 _ => break,
             };
             let name = match (t, plan) {
-                (1, Some(p)) => p.str(p.derive(exact_plan::DerivesId(id)).name),
-                (3, Some(p)) => p.str(p.resources[id as usize].name),
+                (1, Some(p)) => p.str(p.derives[table_index(id, p.derives.len())].name),
+                (3, Some(p)) => p.str(p.resources[table_index(id, p.resources.len())].name),
                 _ => "",
             };
-            e.extend([t, id, names.len() as u32, name.len() as u32]);
+            e.extend([t, id, narrow(names.len()), narrow(name.len())]);
             names.extend(name.as_bytes());
         }
         let (code, pc, op, detail, text) = match node {
@@ -828,18 +854,22 @@ impl Trap {
             IterationLimit { pc } => (14, *pc, 0, 0, ""),
             RangeCount { pc, non_finite } => (15, *pc, 0, *non_finite as u32, ""),
             PathParameter { pc } => (16, *pc, 0, 0, ""),
-            Arity { pc, expected } => (17, *pc, 0, *expected as u32, ""),
+            Arity { pc, expected } => (17, *pc, 0, narrow(*expected), ""),
             CallLimit { pc } => (18, *pc, 0, 0, ""),
             NonFiniteKey { pc } => (19, *pc, 0, 0, ""),
             NoResult => (20, 0, 0, 0, ""),
-            NonFiniteSourceArgument { pc, argument } => {
-                (21, pc.unwrap_or(usize::MAX), 0, *argument as u32, "")
-            }
+            NonFiniteSourceArgument { pc, argument } => (
+                21,
+                pc.unwrap_or(u32::MAX as usize),
+                0,
+                narrow(*argument),
+                "",
+            ),
             Constraint(s) => (22, 0, 0, 0, *s),
             SlotValue { slot, typed } => (23, *slot, 0, *typed as u32, ""),
             MissingCapability { pc, capability } => (24, *pc, 0, 0, *capability),
         };
-        e[..4].copy_from_slice(&[code, pc as u32, op, detail]);
+        e[..4].copy_from_slice(&[code, narrow(pc), op, detail]);
         (e, names, text)
     }
     pub fn at(self, site: ReadSite) -> Self {
@@ -870,7 +900,7 @@ impl Trap {
     fn show(&self, p: &Plan, request: bool) -> String {
         let (e, names, t) = self.project(Some(p));
         let text = if e[0] == 23 {
-            p.str(p.slots[e[1] as usize].name)
+            p.str(p.slots[table_index(e[1], p.slots.len())].name)
         } else {
             t
         };

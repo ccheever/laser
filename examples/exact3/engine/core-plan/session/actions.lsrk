@@ -1,0 +1,71 @@
+// The argument count error carries both lengths. Unknown action wins
+// even if the argument list would also be invalid.
+pub fn cp_session_preflight(action, total, expected, actual: u64) -> u32:
+	facets no_gc
+	if action>=total: return 9
+	if actual!=expected: return 11
+	return 0
+
+// Admitted root-number actions with a single live operand. The caller
+// supplies the action table bound, parameter count and declared writes.
+// An unsupported body returns 12 without publishing any candidate.
+fn cp_session_action(edit roots: Arena[CpSessionNumber], code: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let action=msg[0]
+	let preflight=cp_session_preflight(action:, total: msg[1], expected: msg[2], actual: msg[3])
+	if preflight==11:
+		msg[0]=msg[2]
+		msg[1]=msg[3]
+	if preflight!=0: return preflight
+	if action>0xffffffff or msg[3]>as_u64(args.len): return 8
+	let count=as_u32(msg[3])
+	for i in 0..<count:
+		if not cp_session_finite(args[i]):
+			msg[0]=as_u64(i)
+			return 10
+	let status=cp_session_stage(edit roots:, action: true, edit msg:)
+	if status!=0: return status
+	var pc: u32=0
+	var full=false
+	var value: u64=0
+	var step: FixedArray[u64,4]=fixed_new()
+	while pc<code.len:
+		let next=ce_instruction(s: code, pc:, edit args: step.as_mut_slice())
+		if next==CE_BAD or next<=pc: return 8
+		let op=step[0]
+		let arg=step[1]
+		if op==40:
+			if full or next!=code.len: return 12
+			return cp_session_publish(edit roots:, report: false, edit msg:)
+		if op==34:
+			if not full or arg>=as_u64(roots.len): return 8
+			var declared=false
+			for j in count..<args.len:
+				if args[j]==arg: declared=true
+			if not declared:
+				msg[0]=as_u64(pc)
+				msg[1]=arg
+				return 13
+			if not cp_session_finite(value):
+				msg[0]=arg
+				return 10
+			let id=as_u32(arg)
+			var slot=roots.at(id)
+			slot.candidate=value
+			slot.last_pc=(action<<32)|as_u64(pc)
+			roots[id]=slot
+			full=false
+		else:
+			if full: return 12
+			if op==0: value=arg
+			else:
+				if op==6:
+					if arg>=as_u64(roots.len): return 8
+					value=cp_session_snapshot(roots.at(as_u32(arg)))
+				else:
+					if op!=9: return 12
+					if arg>=as_u64(count): return 8
+					value=args[as_u32(arg)]
+			full=true
+		pc=next
+	return 8

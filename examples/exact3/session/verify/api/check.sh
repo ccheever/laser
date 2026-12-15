@@ -7,7 +7,7 @@ export RUST_TREE="$(realpath "$RUST_TREE")"
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export CARGO_TARGET_DIR="$(realpath "$CARGO_TARGET_DIR")"
 export LASER_CACHE_DIR="$(realpath "$LASER_CACHE_DIR")"
-export TMPDIR="$CARGO_TARGET_DIR/exact3-oracles/tmp"
+export TMPDIR="${TMPDIR:-$CARGO_TARGET_DIR/tmp}"
 mkdir -p "$TMPDIR"
 export CARGO_NET_OFFLINE=true PYTHONDONTWRITEBYTECODE=1
 cd "$(dirname "$0")"

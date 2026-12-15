@@ -6,11 +6,10 @@ import subprocess
 from pathlib import Path
 
 
-def check_edges():
+def capture_edges():
     raw=D/'edges.fixtures'
     raw.write_bytes(b'')
-    libs=list((Path(os.environ['CARGO_TARGET_DIR'])/'release/deps').glob('libexact_markdown*.rlib'))
-    lib=max(libs, key=lambda path:path.stat().st_mtime_ns)
+    lib=(D/'rlib').read_text()
     subprocess.run(['rustc','--edition','2021','--test','-O','oracle/edges.rs',
                     '--extern',f'exact_markdown={lib}','-o',D/'edges'],check=True)
     subprocess.run([D/'edges','--exact','edges'],env=dict(os.environ,LOG=str(raw)),check=True)
@@ -30,25 +29,31 @@ def check_edges():
             cost+=len(row[5])+256
             capacity=max(capacity,minimum(row))
             count+=1
-    if count<90:raise ValueError('incomplete boundary cases')
+    if count<99:raise ValueError('incomplete boundary cases')
     if batch:jobs.append((capacity,bytes(batch)))
+    (D/'edge-count').write_text(str(count))
+    stream=D/'edges.bin'
+    stream.write_bytes(b''.join(data for _,data in jobs))
+    return jobs,count
+
+def check_edges():
+    jobs,count=capture_edges()
+    stream=D/'edges.bin'
     src=D/'edges.lsrk'
     with src.open('w') as f:
         f.write((D/'md.lsrk').read_text()+'\n')
-        f.write(Path('oracle/negative.lsrk').read_text())
+        for test in ['oracle/negative.lsrk','oracle/vendor_test.lsrk','video_test.lsrk']:
+            f.write(Path(test).read_text()+'\n')
         for i,(size,data) in enumerate(jobs):
             literal=''.join('\\x%02x'%b for b in data)
             f.write(f'\npub fn test_md_edge_{i}() -> u32:\n\tfacets no_gc, fuel\n\tvar w: FixedArray[u8,{size}]=fixed_new()\n\treturn md_replay(data: b"{literal}", edit w: w.as_mut_slice())\n')
-    expected=len(jobs)+5
+    expected=len(jobs)+11
     p=subprocess.run([os.environ['LASER'],'test',src],capture_output=True,text=True)
     (D/'edges.log').write_text(p.stdout+p.stderr)
     print(p.stdout[-850:].replace(str(D),"$D"),p.stderr[-300:])
     if p.returncode or f': {expected}/{expected} passed' not in p.stdout:
         raise SystemExit('boundary tests failed')
-    print('matched',count,'additional Rust boundaries in',len(jobs),'batches and five K misuse tests')
-    (D/'edge-count').write_text(str(count))
-    stream=D/'edges.bin'
-    stream.write_bytes(b''.join(data for _,data in jobs))
+    print('matched',count,'additional Rust boundaries in',len(jobs),'batches and eleven private checks')
     words=max(size for size,_ in jobs)//4
     subprocess.run(['node','oracle/wasm.js',D/'md.wasm',stream,str(words),str(count)],check=True)
     subprocess.run([D/'checked-test',stream,str(words),str(count)],check=True)

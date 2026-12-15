@@ -6,7 +6,7 @@ def literal(name, buf):
     escaped = "".join(map("\\x{:02x}".format, buf))
     print(f'const CORE_VEC_{name.upper()}: Slice[u8]=b"{escaped}"')
 
-for name in ["held","action","release","debug","columns","slots","exhaustion"]:
+for name in ["held","action","release","debug","columns","pages","slots","slot_images","exhaustion"]:
     literal(name,Path(name+".bin").read_bytes())
 literal("bounds",b"".join(struct.pack("<9I",*map(int,s.split())) for s in Path("bounds.txt").read_text().splitlines()))
 # Pack common 64-bit trace words into 16 bits, escaping everything else.
