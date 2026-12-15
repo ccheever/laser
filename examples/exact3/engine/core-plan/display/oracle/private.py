@@ -149,3 +149,7 @@ def cases():
     yield case(52,[0,NONE,0,0,0,1,1,1,0,1,0,0,0,1],0,words=[1])
     for keyword,token,ok in [(b'block',0,1),(b'block',1,0),(b'grid',0,0)]:
         yield case(52,[0,NONE,0,0,0,2,1,31,1,1,token,0,len(keyword),2]+height,ok,keyword,words=[1+ok])
+    # A nonliteral, offset needle must compare the last byte as well.
+    for key,span,answer in [(b"none",4,1),(b"nonE",4,0),(b"non",3,0),(b"none",5,NONE)]:
+        yield case(21,[0,0,0,0,1,203,1,1+span],answer,b"x"+key)
+    yield case(21,[0,0,0,0,1,203,1,0],NONE,b"x")

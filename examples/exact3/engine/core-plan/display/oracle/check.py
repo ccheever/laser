@@ -20,7 +20,7 @@ LASER = Path(os.environ["LASER"]).resolve()
 RUST = Path(os.environ.get("RUST_TREE", Path(os.environ.get("LANE_ROOT", ".")) / "rust")).resolve()
 MODE = sys.argv[1:] or ["check"]
 E = dict(host=platform.platform(), rungs={str(i): [] for i in range(1,4)})
-sources = ["vendor/base/text.lsrk"] + [line for line in Path("join.txt").read_text().splitlines()
+sources = ["vendor/base/text.lsrk", "vendor/plan/layout.lsrk", "vendor/base/radix.lsrk"] + [line for line in Path("join.txt").read_text().splitlines()
                                     if line and not line.startswith('#')]
 
 def run(rung, *cmd, cwd=WORK, refusal=False, **info):
