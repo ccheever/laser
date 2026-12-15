@@ -3,6 +3,10 @@ import csv, json, os, re, signal, subprocess, sys, tempfile
 from pathlib import Path
 here=Path.cwd()
 out=Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"txn"
+if os.environ.get("KMUTATE_ROOT"):
+    out=Path(os.environ["TXN_AUDIT_OUT"])
+else:
+    os.environ["TXN_AUDIT_OUT"]=str(out)
 
 def focus(replay,file):
     # Keep declarations verbatim. Select the test roots for the affected
@@ -14,6 +18,7 @@ def focus(replay,file):
     assert len(decl)==len(matches)
     def selected(name):
         if not name.startswith("test_la_txn_"): return False
+        if "_restore_guard" in name: return file=="restore.lsrk"
         if "_control_" in name: return file=="control.lsrk"
         if "_review_" in name: return file=="publication.lsrk"
         if "_undo_" in name: return file=="undo.lsrk"
