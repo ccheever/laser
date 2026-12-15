@@ -6,6 +6,7 @@ const LA_LEAF_ASK: u32=2
 const LA_LEAF_FAILURE: u32=3
 const LA_LEAF_LENGTH: u32=4
 const LA_LEAF_UNLINKED: u32=5
+const LA_LEAF_MISSING_KEY: u32=6
 
 record LaLeafReads:
 	source: LaMeasureLeaf
@@ -184,6 +185,17 @@ fn la_leaf_frame_step(f: LaLeafFrame, edit r: LaLeafReads) -> LaLeafOutput:
 	r.memoize=false
 	r.epoch=0
 	return la_leaf_answer_inline(f:, edit r:)
+
+// Only a successful layout requires a fragment key. Intrinsic questions
+// and refusals do not perform a graph insertion.
+fn la_leaf_install_status(status: u32, missing_key: bool) -> u32:
+	if status==LA_LEAF_INSTALL and missing_key: return LA_LEAF_MISSING_KEY
+	return status
+
+// Both constructors use the same question projection.
+@export_abi
+pub fn la_leaf_frame_intrinsic(kind: u32) -> bool:
+	return kind==2
 
 // Intrinsic questions inherit the default space except for these fields.
 fn la_leaf_intrinsic_space(input: LaIntrinsicInput, defaults: LaConstraintSpace) -> LaConstraintSpace:

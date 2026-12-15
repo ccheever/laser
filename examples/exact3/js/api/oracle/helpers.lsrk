@@ -46,3 +46,28 @@ pub fn test_ja_mode_boundaries() -> bool:
 	if ja_access(policy: 0x0102030400, mode: 3, actor: false)!=2: return false
 	if ja_access(policy: 0x0102030400, mode: 3, actor: true)!=1: return false
 	return ja_global_access(name: b"URZ", mode: 0, actor: false)==4
+
+@export_abi
+pub fn test_ja_protocol() -> bool:
+	var s=ja_init()
+	if s.retired or not s.present or s.phase!=0 or s.fault!=0: return false
+	if s.crossings!=0 or s.draws!=0 or s.replacements!=0: return false
+	if ja_step(edit s:, event: 0, args: b"", fault: 10, dead: false, draws: 0, crossings: 0)!=0: return false
+	return s.fault==0 and s.phase==0
+
+@export_abi
+pub fn test_ja_fault_capacity() -> bool:
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if ja_append(edit dst: dst.as_mut_slice(), pos: 9, text: b"")!=4294967295: return false
+	if ja_append(edit dst: dst.as_mut_slice(), pos: 8, text: b"")!=8: return false
+	if ja_append(edit dst: dst.as_mut_slice(), pos: 7, text: b"aa")!=4294967295: return false
+	if ja_render(op: 0, tag: 1, number: 0, source: b"", detail: b"", edit dst: dst.as_mut_slice())!=8: return false
+	if ja_render(op: 4, tag: 1, number: 0, source: b"", detail: b"", edit dst: dst.as_mut_slice())!=4294967295: return false
+	if ja_render(op: 0, tag: 0, number: 0, source: b"", detail: b"", edit dst: dst.as_mut_slice())!=4294967295: return false
+	return ja_render(op: 0, tag: 10, number: 0, source: b"", detail: b"", edit dst: dst.as_mut_slice())==4294967295
+
+@export_abi
+pub fn test_ja_capacity() -> bool:
+	var dst: FixedArray[u64, 3]=fixed_new()
+	if ja_decode(data: b"\x06\x00\x00\x00\x00", edit nodes: dst.as_mut_slice())!=1: return false
+	return ja_decode(data: b"\x06\x01\x00\x00\x00\x03", edit nodes: dst.as_mut_slice())==0

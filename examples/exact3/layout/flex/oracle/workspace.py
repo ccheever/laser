@@ -44,9 +44,18 @@ def snapshot(paths):
 
 
 def settle():
-    for p,(digest,mtime) in _prior.items():
-        if p.is_file() and not p.is_symlink() and hashlib.sha256(p.read_bytes()).digest()==digest:
-            os.utime(p,ns=(mtime,mtime))
+    identical = {
+        p for p, (digest, _) in _prior.items()
+        if p.is_file() and not p.is_symlink() and hashlib.sha256(p.read_bytes()).digest() == digest
+    }
+    # Cargo does not necessarily track the file passed via --extern.
+    # If either ABI changed, leave the freshly copied crate root dirty.
+    abi_changed = any(p.suffix == ".rlib" and p not in identical for p in _prior)
+    for p in identical:
+        if abi_changed and p.parts[-3:] == ("flex", "src", "lib.rs"):
+            continue
+        mtime = _prior[p][1]
+        os.utime(p, ns=(mtime, mtime))
     _prior.clear()
 
 

@@ -1,3 +1,9 @@
+// The compact object must still contain every required member after
+// dropping prose. A 20-element array has the same indexed count.
+fn plan_env_root(s: Slice[u8], ends: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	return s.len>0 and s[0]==123 and plan_schema_count(s:, ends:, arr: 0)==20
+
 // One publication for the three account, paging and collection prefixes.
 // The body layout follows the last prefix. Offsets are exclusive ends.
 fn plan_collection_schema(data: Slice[u8], regions: u32, edit dst: Arena[u8], edit ends: Slice[u32]) -> bool:
@@ -13,7 +19,7 @@ fn plan_collection_schema(data: Slice[u8], regions: u32, edit dst: Arena[u8], ed
 	if plan_env_count(s: data, pos: root, kind: 123)!=20: return false
 	let all=buf.as_slice()
 	let s=all.take(as_u32(n))
-	if s[0]!=123 or plan_schema_count(s:, ends: tape.as_slice(), arr: 0)!=20: return false
+	if not plan_env_root(s:, ends: tape.as_slice()): return false
 	let mark=dst.len
 	if not plan_env_account(s:, edit dst:): return plan_writer_rollback(edit dst:, mark:)
 	let account=dst.len

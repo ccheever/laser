@@ -1,0 +1,44 @@
+// High word is the wire status. On success the low word publishes a length.
+// On type/CRC refusals it carries the four offending bytes, little endian.
+const CLIP_CHUNKS: Slice[u8]=b"IHDRPLTEIDATIENDtRNSacTLfcTLfdATsRGBgAMApHYscHRM"
+const CLIP_SHORT: u64=0xb00000000
+const CLIP_SIGNATURE: Slice[u8]=b"\x89PNG\x0d\x0a\x1a\x0a"
+
+fn clip_alpha(c: u8) -> bool:
+	return (c>=65 and c<=90) or (c>=97 and c<=122)
+
+fn clip_be(s: Slice[u8], p: u32) -> u32:
+	return (as_u32(s[p])<<24)|(as_u32(s[p+1])<<16)|(as_u32(s[p+2])<<8)|as_u32(s[p+3])
+
+fn clip_keep(kind: u32) -> bool:
+	for i in 0..<12:
+		if CLIP_CHUNKS.read_u32_le(i*4)==kind: return true
+	return false
+
+@export_abi
+pub fn clip_png(s: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if not clip_limit(as_u64(s.len)): return 0x100000000
+	if s.len<8 or not s.eq_at(0, CLIP_SIGNATURE): return 0x200000000
+	var n: u32=0
+	if not ms_put(edit dst:, edit n:, v: CLIP_SIGNATURE): return CLIP_SHORT
+	var p: u32=8
+	while p<s.len:
+		let chunk=s.tail(p)
+		if chunk.len<12: return 0x300000000
+		let size=clip_be(s: chunk, p: 0)
+		if size>chunk.len-12: return 0x300000000
+		let kind=chunk.read_u32_le(4)
+		for j in 4..<8:
+			if not clip_alpha(chunk[j]): return 0x400000000|as_u64(kind)
+		let payload=chunk.tail(4)
+		if clip_crc(payload.take(size+4))!=clip_be(s: chunk, p: size+8): return 0x500000000|as_u64(kind)
+		if p==8 and not chunk.eq_at(4, b"IHDR"): return 0x600000000
+		if clip_keep(kind):
+			if not ms_put(edit dst:, edit n:, v: chunk.take(size+12)): return CLIP_SHORT
+		else:
+			if chunk[4]<=90: return 0x800000000|as_u64(kind)
+		if chunk.eq_at(4, b"IEND"): return as_u64(n)
+		p+=size+12
+	if p==8: return 0x600000000
+	return 0x700000000

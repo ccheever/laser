@@ -1,0 +1,249 @@
+fn lc_track(frame: LcFrame, column: u32) -> i32:
+	facets no_gc
+	let advance=lc_offset(advance: frame.advance,count: frame.count,index: column)
+	if frame.rtl: return lu_sub(a: lu_sub(a: frame.inner_width,b: frame.width),b: advance)
+	return advance
+
+fn lc_track_x(frame: LcFrame,column: u32) -> i32:
+	facets no_gc
+	return lu_add(a: frame.sx,b: lc_track(frame:,column:))
+
+// Match partition_point's probe count, including its final comparison.
+// An exact boundary belongs to the preceding static anchor, but to the
+// following band when slicing an already positioned descendant.
+fn lc_band_index(cols: Arena[LcColumn],edit frame: LcFrame,top: i32,strict: bool) -> u32:
+	facets no_gc, fuel
+	var size=cols.len
+	if size==0: return 0
+	var base: u32=0
+	var probes: u32=1
+	while size>1:
+		let half=size/2
+		let mid=base+half
+		let y=cols.at(mid).start
+		if y<top or (not strict and y==top): base=mid
+		size-=half
+		probes+=1
+	if strict: frame.static_probes+=probes
+	else: frame.probes+=probes
+	return base
+
+fn lc_flow_band(cols: Arena[LcColumn],edit frame: LcFrame,top: i32) -> LcBand:
+	facets no_gc, fuel
+	let i=lc_band_index(cols:,edit frame:,top:,strict: false)
+	var start=cols.at(i).start
+	if i+1<cols.len: return LcBand(index: i,start:,end: cols.at(i+1).start)
+	let pitch=frame.block
+	let extra=lc_max(x: 0,y: lu_sub(a: top,b: start))/pitch
+	start=lu_add(a: start,b: lu_narrow(as_i64(extra)*as_i64(pitch)))
+	var index=i+%as_u32(extra)
+	if index<i: index=LC_NONE
+	return LcBand(index:,start:,end: lu_add(a: start,b: pitch))
+
+fn lc_scroll(edit scroll: Arena[LcScroll],rect: LaLayoutRect,x,y: i32,mode: u32) -> bool:
+	facets no_gc
+	return scroll.push(LcScroll(rect:,x:,y:,mode:))
+
+fn lc_build_flow(boxes: Arena[LcBox],edit frame: LcFrame,cols: Arena[LcColumn],edit pieces: Arena[LcPiece],edit scroll: Arena[LcScroll],edit parent: LcPiece,place: LcPlaced,child: u32,shift,inner: i32) -> u32:
+	facets no_gc, fuel
+	let f=boxes.at(child)
+	let base=boxes.at(f.parent)
+	let py=lu_sub(a: lu_sub(a: place.y,b: frame.sy),b: frame.row)
+	let top=lu_add(a: lu_add(a: base.y,b: f.y),b: shift)
+	let bottom=lu_add(a: top,b: f.h)
+	var start=top
+	var ordinal: u32=0
+	while true:
+		var piece=lc_borrow(f:,id: child,x: f.x,y: f.y)
+		piece.temporary=false
+		if frame.block==0:
+			if not lc_link(edit pieces:,edit parent:,child: piece): return LC_FULL
+			return 0
+		let band=lc_flow_band(cols:,edit frame:,top: start)
+		frame.parts+=1
+		let x=lc_track_x(frame:,column: band.index)
+		piece.x=lu_add(a: f.x,b: lu_sub(a: x,b: lc_track_x(frame:,column: place.column)))
+		piece.y=lu_sub(a: lu_add(a: lu_sub(a: lu_sub(a: start,b: band.start),b: py),b: inner),b: shift)
+		let h=lc_max(x: 0,y: lu_sub(a: lc_min(x: bottom,y: band.end),b: start))
+		if h!=f.h:
+			let aligned=lc_aligned_leaf(boxes:,f:)
+			if (f.n!=0 and not aligned) or f.lines or f.decorated or f.scroll_h>=0 or (ordinal>frame.column and band.end<bottom): return 117
+			piece=lc_resize(piece:,h:,ordinal:)
+			if aligned:
+				let leaf=boxes.at(f.first)
+				let used=lu_sub(a: start,b: top)
+				if ordinal==0 or used<leaf.h:
+					let kept=lc_min(x: h,y: lu_sub(a: leaf.h,b: used))
+					var item=lc_borrow(f: leaf,id: f.first,x: leaf.x,y: leaf.y)
+					item.temporary=false
+					if kept!=leaf.h: item=lc_resize(piece: item,h: kept,ordinal:)
+					if not lc_link(edit pieces:,edit parent: piece,child: item): return LC_FULL
+		if not lc_link(edit pieces:,edit parent:,child: piece): return LC_FULL
+		if band.index>frame.column:
+			let y=lu_sub(a: lu_add(a: lu_add(a: frame.sy,b: frame.row),b: inner),b: shift)
+			if not lc_scroll(edit scroll:,rect: lc_rect(w: frame.width,h: frame.block),x:,y:,mode: 0): return LC_FULL
+		if band.end>=bottom: break
+		if band.end<=start: return 149
+		ordinal+=1
+		start=band.end
+	return 0
+
+// A replacement is observable even when its geometry is identical. It
+// adds a graph hold and one more charged retirement. Compare source ids,
+// order and offsets before asking for the replacement.
+fn lc_same_children(boxes: Arena[LcBox],pieces: Arena[LcPiece],original,parent: LcPiece) -> bool:
+	facets no_gc, fuel
+	let f=boxes.at(original.source)
+	var j=parent.first
+	if original.kind==1:
+		var old=original.first
+		while old!=LC_NONE:
+			if j==LC_NONE: return false
+			let a=pieces.at(old)
+			let b=pieces.at(j)
+			if b.kind!=0 or a.x!=b.x or a.y!=b.y: return false
+			if b.base_piece!=old and (a.kind!=0 or a.id!=b.id): return false
+			old=a.next
+			j=b.next
+	else:
+		let n=f.n
+		for i in 0..<n:
+			if j==LC_NONE: return false
+			let a=boxes.at(f.first+i)
+			let b=pieces.at(j)
+			if b.kind!=0 or a.id!=b.id or a.x!=b.x or a.y!=b.y: return false
+			j=b.next
+	return j==LC_NONE
+
+fn lc_positioned_in_flow(boxes: Arena[LcBox], lines: Arena[LcLine], edit frame: LcFrame, cols: Arena[LcColumn], edit places: Arena[LcPlaced], edit pieces: Arena[LcPiece], edit scroll: Arena[LcScroll], shift,used: i32) -> u32:
+	facets no_gc, fuel
+	var inner=shift
+	if frame.block>used: inner=0
+	let n=places.len
+	let mode=lc_bit(boxes.at(0).scroll)
+	for i in 0..<n:
+		var place=places.at(i)
+		if not place.flow: continue
+		place.flow=false
+		let original=pieces.at(place.piece)
+		let f=boxes.at(original.source)
+		var base=f
+		let root=boxes.at(0)
+		let size=root.n
+		for k in 0..<size:
+			let source=boxes.at(root.first+k)
+			if lc_same(a: source.node,b: f.node): base=source
+		var parent=original
+		parent.first=LC_NONE
+		parent.last=LC_NONE
+		parent.next=LC_NONE
+		parent.kind=4
+		parent.base_piece=place.piece
+		parent.hold=false
+		parent.temporary=false
+		if original.kind==1:
+			var j=original.first
+			while j!=LC_NONE:
+				var c=pieces.at(j)
+				c.next=LC_NONE
+				c.kind=0
+				c.hold=false
+				c.base_piece=j
+				if boxes.at(c.source).position<2:
+					if not lc_link(edit pieces:,edit parent:,child: c): return LC_FULL
+				j=pieces.at(j).next
+		else:
+			let count=f.n
+			for k in 0..<count:
+				let c=boxes.at(f.first+k)
+				if c.position>=2:
+					continue
+				let piece=lc_borrow(f: c,id: f.first+k,x: c.x,y: c.y)
+				if not lc_link(edit pieces:,edit parent:,child: piece): return LC_FULL
+		if original.index==0:
+			let count=base.n
+			for k in 0..<count:
+				let id=base.first+k
+				if boxes.at(id).position<2: continue
+				let error=lc_build_flow(boxes:,edit frame:,cols:,edit pieces:,edit scroll:,edit parent:,place:,child: id,shift:,inner:)
+				if error!=0: return error
+		var bounds=lc_rect(w: f.w,h: original.h)
+		let line_count=f.length
+		for k in 0..<line_count:
+			let l=lines.at(f.line+k)
+			if l.y>=original.from_y and l.y<original.to_y: bounds=lc_union(a: bounds,b: lc_translate(r: l.bounds,x: 0,y: original.dy))
+		var j=parent.first
+		while j!=LC_NONE:
+			let c=pieces.at(j)
+			let item=boxes.at(c.source)
+			let rect=lc_visible(f: item,rect: c.overflow,h: c.h)
+			if item.position>=2:
+				if not lc_scroll(edit scroll:,rect:,x: lu_add(a: place.x,b: c.x),y: lu_add(a: place.y,b: c.y),mode:): return LC_FULL
+			else:
+				bounds=lc_union(a: bounds,b: lc_translate(r: rect,x: c.x,y: c.y))
+			j=c.next
+		let r=original.overflow
+		if not lc_same_children(boxes:,pieces:,original:,parent:) or r.x!=bounds.x or r.y!=bounds.y or r.width!=bounds.width or r.height!=bounds.height:
+			parent.overflow=bounds
+			place.piece=pieces.len
+			if not pieces.push(parent): return LC_FULL
+		places[i]=place
+		if not lc_scroll(edit scroll:,rect: bounds,x: place.x,y: place.y,mode:): return LC_FULL
+	return 0
+
+fn lc_fixed_static(f: LcBox) -> bool:
+	facets no_gc
+	return f.display==1 and not f.scroll and not f.columns and f.width==1 and f.height==1
+
+fn lc_position(boxes: Arena[LcBox],edit frame: LcFrame,cols: Arena[LcColumn],places: Arena[LcPlaced],edit flows: Arena[LcFlow],origin: i32) -> u32:
+	facets no_gc, fuel
+	frame.height=lc_used(content: frame.row,edges: frame.edges,minimum: frame.minimum,maximum: frame.maximum,size: frame.size,fixed: frame.fixed,grows: frame.grows)
+	let root=boxes.at(0)
+	let n=flows.len
+	for i in 0..<n:
+		var e=flows.at(i)
+		let f=boxes.at(e.source)
+		let vertical=(f.insets&5)==5
+		let horizontal=(f.insets&10)==10
+		let auto=vertical and horizontal
+		if not frame.single and (vertical or horizontal): return 144
+		let fixed=lc_fixed_static(f)
+		if auto and not e.cb and (e.simple or fixed) and not f.columns and not lc_percent(f) and not e.parent_columns and e.anchor!=LC_NONE:
+			frame.anchors+=1
+			let anchor=places.at(e.anchor)
+			e.x=lu_add(a: e.local_x,b: anchor.x)
+			e.y=lu_add(a: e.local_y,b: anchor.y)
+		else:
+			if vertical or horizontal:
+				if f.columns and f.kids!=0 and auto and root.height==0 and f.height==0: return 145
+				if f.columns and f.height==0 and auto and e.nested: return 146
+				var j: u32=0
+				if (e.direct and e.simple) or (fixed and root.auto_fill and auto and not e.cb and e.block_parent):
+					j=lc_band_index(cols:,edit frame:,top: e.y,strict: true)
+				else:
+					frame.static_probes+=1
+					if cols.len>1 and e.y>=cols.at(1).start: return 147
+				var start: i32=0
+				if j<cols.len: start=cols.at(j).start
+				e.x=lu_add(a: lu_add(a: e.x,b: frame.sx),b: lc_track(frame:,column: j))
+				e.y=lu_sub(a: lu_add(a: lu_add(a: e.y,b: frame.sy),b: origin),b: start)
+		e.exported=not (e.cb or frame.contains or (frame.relative and f.position!=3))
+		flows[i]=e
+	frame.phase=6
+	return 0
+
+fn lc_anchor(boxes: Arena[LcBox],edit flows: Arena[LcFlow],d: Slice[i32]) -> bool:
+	facets no_gc, fuel
+	if d[6]!=0: return true
+	let parent=LaNodeKey(index: as_u32(d[0]),generation: as_u32(d[1]))
+	let node=LaNodeKey(index: as_u32(d[2]),generation: as_u32(d[3]))
+	let n=flows.len
+	for i in 0..<n:
+		var e=flows.at(i)
+		let child=boxes.at(e.source)
+		if lc_same(a: child.node,b: node) and lc_same(a: child.real_parent,b: parent):
+			e.local=true
+			e.local_x=d[4]
+			e.local_y=d[5]
+			flows[i]=e
+	return true

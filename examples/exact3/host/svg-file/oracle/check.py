@@ -21,8 +21,11 @@ tree = d / "tree"
 svg = tree / "host/svg-file"
 os.environ["CARGO_TARGET_DIR"] = str(d / "cargo")
 def identify():
-    root = Path(laser).resolve().parent
-    compiler = subprocess.check_output(["git","-C",root,"rev-parse","HEAD"],text=True).strip()
+    compiler = os.environ.get("LASER_PIN") or os.environ.get("K_PIN")
+    if not compiler:
+        compiler = subprocess.check_output(
+            ["git", "-C", Path(laser).resolve().parent, "rev-parse", "HEAD"], text=True
+        ).strip()
     rustc = subprocess.check_output(["rustc","--version"],text=True).strip()
     assert rustc.startswith("rustc 1.100.1 "), rustc
     return dict(rust=os.environ["EXACT3_PIN"],compiler=compiler,rustc=rustc,
@@ -73,6 +76,11 @@ if "bench" in sys.argv:
     print(samples)
     Path("oracle/bench.txt").write_text(samples)
     sys.exit()
+
+shutil.copy("oracle/unicode.rs", d)
+run("rustc","--edition=2021","-O",d/"unicode.rs","-L",d,"-lstatic=svg","-o",d/"unicode")
+results["unicode_scalars"] = int(run(d/"unicode"))
+assert results["unicode_scalars"] == 0x110000 - 0x800
 
 # Rebuild only this package in the scratch workspace. The reference stays intact.
 if not tree.exists():

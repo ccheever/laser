@@ -107,3 +107,27 @@ pub fn ss_site_file(path: Slice[u8],edit dst: Slice[u8]) -> u32:
 		let _=sw_text(edit b: dst,edit c:,t: path.tail(i))
 	if c.err!=0: return 0xffffffff
 	return c.p
+
+// Return key/value spans for the policies object. Non-string values
+// still request HTML injection, but do not install a response header.
+@export_abi
+pub fn ss_site_policies(s: Slice[u8],edit links: Slice[u32],edit json: Slice[u8],edit pool: Slice[u8],edit tape: Slice[u64],edit pairs: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if links.len<s.len: return 8
+	let n=base_json(s:,edit tape: links,edit dst: json)
+	if n== -1: return 8
+	if n<0: return 1
+	let e=ss_json_tree(s: json.take(as_u32(n)),edit pool:,edit t: tape)
+	if e!=0: return as_u64(e)
+	let root=ss_key(t: tape,pool:,at: 0,name: b"policies")
+	if root==0 or tape[root+1]!=7: return 3
+	var i=root+3
+	var p: u32=0
+	while i<as_u32(tape[root]):
+		if pairs.len-p<2: return 8
+		pairs[p]=tape[i+2]
+		pairs[p+1]=SS_NONE
+		if tape[i+4]==2: pairs[p+1]=tape[i+5]
+		i=as_u32(tape[i+3])
+		p+=2
+	return as_u64(p)<<32

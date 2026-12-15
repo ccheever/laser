@@ -1,0 +1,16 @@
+file	line	class	was	became	result
+scan.lsrk	45	1	checkpoint[1]==identity and checkpoint[2]==as_u64(index) and checkpoint[3]==as_u64(generation) and checkpoint[4]==address and checkpoint[5]==as_u64(text.len) and checkpoint[6]==version and checkpoint[7]==as_u64(rule) and checkpoint[8]==present and checkpoint[0]<=as_u64(text.len)	true	refused
+children.lsrk	35	1	false	true	refused
+storage.lsrk	4	1	value	true	refused
+heap.lsrk	28	1	==	!=	refused
+job_tree.lsrk	56	1	==	!=	refused
+bitmap.lsrk	85	1	not refused and as_u64(i)==m[r+18]	false	refused
+order.lsrk	145	1	!=	==	refused
+style.lsrk	224	1	table.compare and la_lengths_infinite(e.fraction)	false	refused
+admission.lsrk	47	1	size!=0	false	refused
+tree.lsrk	13	1	not la_simple_tree_contains(m:, key: node)	false	refused
+proofs.lsrk	59	1	==	!=	refused
+edit.lsrk	178	1	n>0	false	refused
+fields.lsrk	250	1	x.tag==4 and x.fr!=y.fr	true	refused
+undo.lsrk	122	1	or	and	refused
+state.lsrk	93	1	i>=count	true	refused

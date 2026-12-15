@@ -19,3 +19,30 @@ fn g2_check_hudlayout(s: Slice[u8]) -> bool:
 	let count=g2_hud_layout(text: s.tail(20).take(g2_w(s:, i: 1)), x: 0x40600000, y: 0x41300000, size: 0x41600000, align: g2_w(s:, i: 0), edit dst: dst.as_mut_slice())
 	if count!=g2_w(s:, i: 2): return false
 	return g2_cache_hash(previous: 0, bytes: dst.as_slice().take(count*48))==g2_wide(s:, i: 3)
+
+@export_abi
+pub fn test_g2_held_actions() -> bool:
+	if g2_hold(present: true, parts: 0, clip: false)!=1: return false
+	if g2_hold(present: true, parts: 0, clip: true)!=2: return false
+	if g2_hold(present: true, parts: 1, clip: false)!=2: return false
+	if g2_hold(present: false, parts: 0, clip: true)!=3: return false
+	if g2_hold(present: false, parts: 0, clip: false)!=0: return false
+	if g2_hold(present: false, parts: 1, clip: false)!=3: return false
+	if g2_forget_step(at: 0, count: 2, same: true)!=0x100000000: return false
+	if g2_forget_step(at: 0, count: 1, same: false)!=1: return false
+	if g2_forget_step(at: 1, count: 1, same: false)!=0: return false
+	if g2_hud_base(slot: 0)!=0 or g2_hud_base(slot: 1)!=1 or g2_hud_base(slot: 2)!=16: return false
+	if g2_hud_base(slot: 3)!=300 or g2_hud_base(slot: 4)!=0: return false
+	return g2_hud_words(kind: 17, colour: 0x12345678, layer: 0xfffe)==0xfffe000112345678
+
+@export_abi
+pub fn test_g2_hud_counter() -> bool:
+	var a: FixedArray[u32, 4]=fixed_new()
+	var b: FixedArray[u8, 4]=fixed_new()
+	a[0]=13
+	a[1]=9
+	a[2]=2
+	a[3]=14
+	if g2_hud_number(glyphs: a.as_slice(), edit dst: b.as_mut_slice().take_mut(3)): return false
+	if not g2_hud_number(glyphs: a.as_slice(), edit dst: b.as_mut_slice()): return false
+	return b.as_slice().eq_at(0,b"?29%")

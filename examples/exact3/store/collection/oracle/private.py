@@ -77,3 +77,13 @@ use super::vector;
     for tag,start,stop in [('authority','    fn check_authority(','    pub fn page('),('read','    pub fn read(&self, demand:', '    pub fn store('),('publish','self.owner.reclaim_owed |= staged.retires;', '\n    }'),('receipt','receipt == Some(next.receipt())','\n')]:
         session=session.replace('/*'+tag+'*/',section('served_page',start,stop).replace('self.owner.reclaim_owed','self.reclaim_owed'))
     (ex/'session.inc').write_text(session)
+    (ex/'points.inc').write_text(section('point','use crate::')+open('oracle/adapter/record_loan.rs').read()+open('oracle/points.rs').read())
+    snippet=section('pages','let newer_live = match old', '                writes.row_payload(row)?').rstrip()
+    assert snippet.endswith('{')
+    (ex/'batch.inc').write_text(open('oracle/batch.rs').read().replace('/*protect*/',snippet[:-1])+open('oracle/adapter/record_loan.rs').read().split('    pub(crate) fn row(')[0]+'}\n')
+    marks=section('coverage','#[derive(Clone, Copy)]','#[derive(Clone)]')+section('coverage','impl SpanKeys {')
+    (ex/'marks.inc').write_text(marks+open('oracle/marks.rs').read()+open('oracle/adapter/record_loan.rs').read().split('    pub(crate) fn row(')[0]+'}\n')
+    planner=section('reclaim','struct Slice {','fn deletions(')
+    (ex/'reap.inc').write_text(planner+open('oracle/reap.rs').read())
+    notice=open('oracle/notice.rs').read().replace('/*record*/',section('window/change','pub(super) struct Point','pub(super) fn diff'))
+    (ex/'notice.inc').write_text(notice+open('oracle/adapter/record_loan.rs').read().split('    pub(crate) fn row(')[0]+'}\n')
