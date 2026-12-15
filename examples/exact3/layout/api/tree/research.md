@@ -374,3 +374,24 @@ AssertionError
 The merge also supplied three additional transaction cases. The new
 suite checks ten cases including the original seven. A clean archive
 of the merged API, c1461ee42, isolates the build from later merges.
+
+## Final verification after steering
+
+The clean run at c1461ee42 completed both Lean builds, 152 tests
+including 136 Rust vectors, eight native and eight Wasm order traces,
+the generated comparison, 26 deliberate mutations and the 54 bypass
+controls. The stock suites passed 112 and 67 cases. Ten boundary and
+transaction checks ran on all three arms. Repeating the boundary gate
+after adding the pending-undo assertion reproduced the clean run's
+evidence byte for byte. The check validates the compiler digest and
+compares the production join with the actual built file. All nine
+assigned paths occurred exactly once across the API ledgers.
+
+State formatting now reaches rung 3. No original state_text body
+remains in the overlay. Rust provides nested Debug values on request
+and the actual Rc address. The selected keys, formatted optional
+pointer, numeric fields, list structure and field order come from K.
+Two rows remain partial due to the live ownership services documented
+in BLOCKERS.md. Their K-only implementations and Rust projections
+are tested separately. The measurements in oracle/samples.csv are
+the baseline collected before the later adapter work.
