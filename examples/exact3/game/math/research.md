@@ -237,3 +237,19 @@ its size checks and uses the intrinsic for comparison. Cargo's JSON
 build messages supply the exact Rust artifact paths, including the
 out directories used by the pinned toolchain. No dependency directory
 layout is assumed. The earlier performance measurement remains historical.
+
+The additional angle checks exercise the low-order digits the audit's
+N5 and N5b altered. To obtain the expected fraction, concatenate four,
+five or six 24-bit digits of 2/π starting at the given offset. Multiply
+the resulting integer by the mantissa, then pad to six digits on the
+right. Divide by 2^(141 − shift) and round to the nearest integer,
+rounding ties up. Retain the low two quotient bits and split the absolute
+remainder into 24-bit words. For the large-angle checks, the signed
+fraction times π/2 gives the expected f64 before narrowing. Input
+58001d47 takes one extra digit and 58382989 takes two. The last
+bit of the first residual distinguishes using six digits unconditionally.
+
+For the column ties I called the pinned Rust Quat::from_columns with
+(−Y, −X, −Z) and (−Z, −Y, −X). The two expected bit tuples are
+(bf3504f4, 3f3504f4, 0, 0) and (bf3504f4, 0, 3f3504f4, 0). Changing
+either strict diagonal comparison changes the selected quaternion.

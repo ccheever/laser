@@ -243,3 +243,28 @@ pub fn test_gm_guard_angle_rounding() -> bool:
 	if boundary.index!=0 or boundary.x!=f64_from_bits(0x3fe921fa5dde9740): return false
 	let tiny=gm_sin_cos(f32_from_bits(0xb97fffff))
 	return f32_to_bits(tiny.sine)==0xb97fffff and tiny.cosine==1.0
+
+pub fn test_gm_guard_diagonal_ties() -> bool:
+	// Right-handed half-turns with two equal largest diagonal entries.
+	// Rust Quat::from_columns selects the later axis in either tie.
+	let a=GMV3(x: -1.0, y: 0.0, z: 0.0)
+	let b=GMV3(x: 0.0, y: -1.0, z: 0.0)
+	let c=GMV3(x: 0.0, y: 0.0, z: -1.0)
+	let xy=gm_columns(x: b, y: a, z: c)
+	let xz=gm_columns(x: c, y: b, z: a)
+	if f32_to_bits(xy.x)!=0xbf3504f4 or f32_to_bits(xy.y)!=0x3f3504f4: return false
+	if f32_to_bits(xy.z)!=0 or f32_to_bits(xy.w)!=0: return false
+	if f32_to_bits(xz.x)!=0xbf3504f4 or f32_to_bits(xz.z)!=0x3f3504f4: return false
+	return f32_to_bits(xz.y)==0 and f32_to_bits(xz.w)==0
+
+pub fn test_gm_guard_equal_fields() -> bool:
+	let invalid=GMV3(x: 1.0, y: gm_nan(), z: 1.0)
+	if gm_finite3(a: invalid) or not gm_finite3(a: gm_v3_one()): return false
+	if gm_v2_eq(a: gm_v2_zero(), b: gm_v2_x()) or gm_v2_eq(a: gm_v2_zero(), b: gm_v2_y()): return false
+	let p=gm_pose_identity()
+	let q=gm_q_default()
+	if gm_q_eq(a: p.q, b: q) or not gm_q_eq(a: p.q, b: p.q): return false
+	if gm_pose_eq(a: p, b: GMPose(t: gm_v3_x(), q: p.q, s: p.s)): return false
+	if gm_pose_eq(a: p, b: GMPose(t: p.t, q:, s: p.s)): return false
+	if gm_pose_eq(a: p, b: GMPose(t: p.t, q: p.q, s: gm_v3_zero())): return false
+	return gm_pose_eq(a: p, b: p)

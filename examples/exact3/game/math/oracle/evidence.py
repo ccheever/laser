@@ -39,9 +39,9 @@ def count(log,pattern):
 targets = {t: lean(t) for t in ['native64','wasm32']}
 library = {t: lean('core-'+t) for t in targets}
 guards = json.loads(read('guards.log'))
-assert guards['ok'] and guards['failed']==0 and guards['passed']>=2
+assert guards['ok'] and guards['failed']==0 and guards['passed']==16
 legacy = json.loads(read('legacy.log'))
-assert legacy['ok'] and legacy['passed']==129
+assert legacy['ok'] and legacy['passed']==129 and legacy['arms']==guards['arms']
 replays = [json.loads(line.split(' ',1)[1]) for line in read('replay.log').splitlines()
            if line.startswith(('fixtures ', 'replay '))]
 assert all(x['ok'] and x['arms']==legacy['arms'] for x in replays)
