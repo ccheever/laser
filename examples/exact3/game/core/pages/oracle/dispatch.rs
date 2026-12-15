@@ -55,6 +55,11 @@ fn main() {
     let mut set = PagedMap::<u32, ()>::new();
     set.insert(7, ());
     println!("{:?}", step!(set_hash, set.digest(false)));
+    let prior = set.clone();
+    set.insert(2, ());
+    let mut keys = Vec::new();
+    step!(set_changes, set.changes(&prior, |k| keys.push(k)));
+    println!("{keys:?}");
     let mut entities = PagedMap::new();
     entities.insert(
         Entity {

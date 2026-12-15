@@ -216,7 +216,13 @@ impl<K: Copy + Ord + 'static> Index<K> {
                     a.step(2);
                     b.step(2);
                 }
-                5 => order = (a.head().cmp(b.head()) as i32 + 2) as u32,
+                5 => {
+                    let (x, y) = (a.head(), b.head());
+                    order = gc_pages_key_compare(encode(*x), encode(*y)).unwrap();
+                    if order == 0 {
+                        order = (x.cmp(y) as i32 + 2) as u32;
+                    }
+                }
                 _ => {
                     let left = if action & 1 != 0 {
                         a.step(1).map(|p| *p.0)
