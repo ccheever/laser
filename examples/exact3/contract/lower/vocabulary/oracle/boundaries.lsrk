@@ -154,3 +154,16 @@ pub fn test_cl_vocabulary_bytes() -> bool:
     if cl_dataset_message(code: i, tag: b"widget", name: b"gesture", literal: b"?", reason: b"bad", edit dst: dst.as_mut_slice().take_mut(n-1))!=CL_NONE: return false
     if cl_dataset_message(code: i, tag: b"widget", name: b"gesture", literal: b"?", reason: b"bad", edit dst: dst.as_mut_slice().take_mut(n))!=n: return false
   return true
+
+pub fn test_cl_vocabulary_lint() -> bool:
+  facets fuel
+  var fields: FixedArray[u32,4]=fixed_new()
+  var bytes: FixedArray[u8,64]=fixed_new()
+  if cl_vocab_hint_request(name: b"abc", edit payload: bytes.as_mut_slice().take_mut(6), edit fields: fields.as_mut_slice()): return false
+  if cl_vocab_hint_request(name: b"abc", edit payload: bytes.as_mut_slice(), edit fields: fields.as_mut_slice().take_mut(3)): return false
+  if cl_vocab_hint_request(name: b"\xff", edit payload: bytes.as_mut_slice(), edit fields: fields.as_mut_slice()): return false
+  if not cl_vocab_hint_request(name: b"abc", edit payload: bytes.as_mut_slice().take_mut(7), edit fields: fields.as_mut_slice()): return false
+  if fields[0]!=4 or fields[1]!=7 or fields[2]!=1 or fields[3]!=1 or not bytes.as_slice().eq_at(0,b"viewabc"): return false
+  let n=cl_vocab_refusal(name: b"x", tag: b"unknown tag \x60x\x60?", attr: b"\x60view\x60 has no attribute \x60x\x60?", edit dst: bytes.as_mut_slice())
+  let expected=b"\x60x\x60 is not a tag or an attribute?"
+  return n==expected.len and bytes.as_slice().eq_at(0,expected)

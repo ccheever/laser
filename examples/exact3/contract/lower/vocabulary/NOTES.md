@@ -105,3 +105,12 @@ include them twice. All motion records are private to this provider.
   3 requests the next byte range. Answer 1 for a valid light-dark or
   fixed color and 0 otherwise. Zero status accepts the complete shadow
   and 1 refuses. Row validation and order belong to the paint reader.
+
+## Vocabulary diagnostics
+
+cl_vocab_hint_request owns the synthetic Boolean occurrence, tag,
+spelling, value and written bit. The diagnostics group still needs to
+accept that request and a span, returning its unknown_attr and
+unknown_tag messages. The module predicate comes from native. A
+ClOccurrence holds no tag descriptor payload or static Rust borrow.
+See the open LowerCx vocabulary and tag naming seams in SEAMS.tsv.

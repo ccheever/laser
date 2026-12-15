@@ -33,6 +33,7 @@ def compare(work,tree,abi,records):
     expected=execute('original')
     assert 'style-undrawn' in expected and 'lower-gesture-spec' in expected
     assert 'set 2 times' in expected
+    assert '[lower-appearance] `background-color`' in expected
     rows=expected.splitlines()
     assert sum(line.startswith('paint ') for line in rows)==13
     sliders=[line for line in rows if line.startswith('slider ')]

@@ -59,6 +59,7 @@ fn main() {
         );
     }
     for body in [
+        "input type=\"text\" appearance=\"auto\" background-color=\"#ff0000\" aria-label=\"text\"",
         "button background-color=\"#ff0000\" aria-label=\"red\"",
         "column data-bad=\"ok\"",
         "column data-exact=\"x\"",
