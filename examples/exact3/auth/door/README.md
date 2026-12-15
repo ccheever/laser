@@ -25,7 +25,7 @@ its refusal. Unpublished output is discarded on a trap.
 | AccountDoor::snapshot, id, generation | — | Rust lends the controller snapshot and identity and reads the atomic generation. |
 | AccountDoor::phase, partition, engine, refusal, failure, ended | phase, partition | K decides partition visibility. Rust lends stage payloads, status, failure and last close result. |
 | AccountDoor::settled, read_landed, deadline, retry_unlock | settled, landed, deadline, retry_ms, moving | Host keeps Instant values, calls the controller on unlock and clears a refused start. |
-| AccountDoor::pump, take_calls, deliver, Drop | pump, take, deliver, live, source, follow, moving, leave, advance, refused, release | K orders the pump, start and close transitions. Rust retains queues, calls engines and publishes the generation. Drop releases the reservation. |
+| AccountDoor::pump, take_calls, deliver, Drop | pump, take, deliver, live, source, follow, moving, leave, advance, refused, release | K orders the pump, start and close transitions. The vendored origin-start K drives writer startup and close. Rust retains queues, calls engines and publishes the generation. Drop releases the reservation. |
 | AccountDoor kept file storage | kept_path, temporary, kept_io | K requests file operations and orders collision retries, synchronization and cleanup. Rust lends file handles and OS results. Non-Unix paths use the Rust directory API. |
 | Fence::new, passed, holding | passed, fence, publish | Rust holds the atomic generation, revision and closure. K authorizes one callback and decides publication. |
 | Engine(AccountEngine), Collection | — | Rust forwards opening, take_collection_work, deliver_collection, close_served, unsaved, unconfirmed, rollbacks_owed, unstored_replies and unshown_refusals. |
@@ -69,8 +69,10 @@ evidence and per-test call tables here. It rebuilds an overlay under
   combined process peak memory. See [research](research.md) for limitations.
 
 The 690 implementation lines exclude all vendored code and scaffolding.
-The adapter is 759 lines (471 Python and 288 Rust including two fragments).
-The oracle and drivers are 1,419 lines (408 Python, 576 Rust including the
+The local adapter is 763 lines (481 Python including inline Rust and 282
+Rust including two fragments). The unchanged origin-start adapter adds
+1,096 Rust lines.
+The oracle and drivers are 1,430 lines (419 Python, 576 Rust including the
 34-line benchmark, 423 private K tests and helpers, 12 JavaScript), plus a
 four-line shell launcher. Tables, generated bindings and the Rust reference
 are excluded from those counts. The adapter patches a disposable copy of

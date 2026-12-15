@@ -69,6 +69,18 @@
       "exit": 1
     },
     {
+      "command": "$LASER test fault_13.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_14.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_15.lsrk --json",
+      "exit": 1
+    },
+    {
       "command": "$LASER build replay.lsrk --target=wasm32 --lean --release -o replay.wasm",
       "exit": 0
     },
@@ -97,27 +109,28 @@
       "exit": 0
     }
   ],
-  "source_sha256": "095fe6a383a453975e2f7287338518748441dfcb446b6bd825c839bbca4ba7f2",
+  "source_sha256": "701270700753891fc17ff9c7ad15d86a57bcd0a424e89a0367deab6ca0d4528b",
   "rung1": {
-    "approved": 207,
-    "residual": 79
+    "approved": 433,
+    "residual": 153
   },
   "rung2": {
-    "tests": 233,
+    "tests": 239,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "vectors": 228,
-    "refused": 13
+    "refused": 16
   },
-  "wasm": 233,
+  "wasm": 239,
   "generated": {
     "fill": 1000000,
     "account_value": 1000000,
     "outcome_value": 1000000
   },
+  "origin_start": "vendored K and upstream Unix adapter in the same archive",
   "integration": {
     "exact-auth-door": {
       "named_tests_with_k_calls": 60,
@@ -128,6 +141,7 @@
         "ad_advance",
         "ad_advance_refresh",
         "ad_answer",
+        "ad_attempt",
         "ad_awaiting",
         "ad_bearer",
         "ad_begin",
@@ -135,6 +149,7 @@
         "ad_cancel",
         "ad_cancelled",
         "ad_capacity",
+        "ad_claim",
         "ad_credentialed",
         "ad_deadline",
         "ad_deliver",
@@ -145,10 +160,12 @@
         "ad_fence",
         "ad_fill",
         "ad_fill_failure",
+        "ad_finish",
         "ad_follow",
         "ad_handoff",
         "ad_hold",
         "ad_intercept",
+        "ad_issue",
         "ad_join_ms",
         "ad_kept_io",
         "ad_kept_path",
@@ -167,7 +184,6 @@
         "ad_pump",
         "ad_read_error",
         "ad_record",
-        "ad_refreshed",
         "ad_refused",
         "ad_release",
         "ad_reserve",
@@ -180,6 +196,7 @@
         "ad_sort",
         "ad_source",
         "ad_spend",
+        "ad_startup",
         "ad_take",
         "ad_temporary",
         "ad_try_exchange",
@@ -197,12 +214,14 @@
         "ad_advance",
         "ad_advance_refresh",
         "ad_answer",
+        "ad_attempt",
         "ad_awaiting",
         "ad_bearer",
         "ad_begin",
         "ad_can_park",
         "ad_cancelled",
         "ad_capacity",
+        "ad_claim",
         "ad_credentialed",
         "ad_deadline",
         "ad_deliver",
@@ -212,10 +231,12 @@
         "ad_fence",
         "ad_fill",
         "ad_fill_failure",
+        "ad_finish",
         "ad_follow",
         "ad_handoff",
         "ad_hold",
         "ad_intercept",
+        "ad_issue",
         "ad_join_ms",
         "ad_kept_io",
         "ad_kept_path",
@@ -235,7 +256,6 @@
         "ad_pump",
         "ad_read_error",
         "ad_record",
-        "ad_refreshed",
         "ad_refused",
         "ad_release",
         "ad_reserve",
@@ -247,6 +267,7 @@
         "ad_sort",
         "ad_source",
         "ad_spend",
+        "ad_startup",
         "ad_take",
         "ad_try_exchange",
         "ad_waiting"
@@ -254,5 +275,52 @@
       "threads": 34
     }
   },
+  "linked_exports": 67,
+  "linked_vector_functions": [
+    "ad_admits",
+    "ad_advance",
+    "ad_answer",
+    "ad_attempt",
+    "ad_awaiting",
+    "ad_bearer",
+    "ad_begin",
+    "ad_cancelled",
+    "ad_capacity",
+    "ad_credentialed",
+    "ad_deadline",
+    "ad_dispatch",
+    "ad_enter",
+    "ad_exchange",
+    "ad_fence",
+    "ad_fill",
+    "ad_finish",
+    "ad_follow",
+    "ad_hold",
+    "ad_kept_io",
+    "ad_kept_path",
+    "ad_landed",
+    "ad_leave",
+    "ad_live",
+    "ad_moving",
+    "ad_next_header",
+    "ad_open",
+    "ad_partition",
+    "ad_passed",
+    "ad_phase",
+    "ad_product",
+    "ad_publish",
+    "ad_pump",
+    "ad_record",
+    "ad_release",
+    "ad_reserve",
+    "ad_settle_attempt",
+    "ad_settled",
+    "ad_source",
+    "ad_startup",
+    "ad_state_name",
+    "ad_take",
+    "ad_try_exchange",
+    "ad_waiting"
+  ],
   "linked_vectors": 228
 }

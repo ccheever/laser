@@ -16,7 +16,17 @@ edition = "2021"
 [lib]
 path = "lib.rs"
 ''')
-    shutil.copy(adapter/'link.rs',bindings/'build.rs')
+    # Both crates share a single native archive. The upstream origin-start
+    # build script supplies the link directive, and the generated binding
+    # modules in both crates refer to the same symbols.
+    start=door.parents[1]/'engine/origin-start'
+    assert start.resolve()==door.parents[1].resolve()/'engine/origin-start'
+    for path in (start/'src').glob('*.rs'): path.unlink()
+    for path in Path('vendor/engine/origin-start/adapter').glob('*.rs'):
+        shutil.copy(path,(start if path.name=='build.rs' else start/'src')/path.name)
+    env['OST_LIB']=str(abi)
+    shutil.copy(abi/'libdoor.a',abi/'libost.a')
+    shutil.copy(abi/'door.rs',abi/'ost.rs')
     src=(abi/'door.rs').read_text()
     def trace(m):
         return m[0]+'''

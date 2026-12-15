@@ -44,14 +44,22 @@ def run(*args, cwd=work, reject=False):
 def overlay():
     src=Path(env['RUST_TREE']).resolve()
     assert evidence['rustc'].split()[1] in (src/'rust-toolchain.toml').read_text()
-    for rel, special in [('.', 'auth'), ('auth','door')]:
+    # Keep the engine parent private before replacing origin-start. Older
+    # overlays exposed this directory through a read-only source link.
+    if (tree/'engine').is_symlink(): (tree/'engine').unlink()
+    for rel, special in [('.', 'auth'), ('auth','door'), ('engine','origin-start')]:
         dst=tree/rel
         dst.mkdir(parents=True,exist_ok=True)
         for p in (src/rel).iterdir():
-            if p.name in {special,'.git','target'}: continue
+            if p.name in {special,'.git','target'} or rel=='.' and p.name=='engine': continue
             link=dst/p.name
             if link.is_symlink() or p.name=='Cargo.lock' and link.exists(): link.unlink()
             link.symlink_to(p)
+    start=tree/'engine/origin-start'
+    assert start.parent.resolve()==tree.resolve()/'engine'
+    if start.is_symlink(): start.unlink()
+    if start.exists(): shutil.rmtree(start)
+    shutil.copytree(src/'engine/origin-start',start)
     if door.exists(): shutil.rmtree(door)
     shutil.copytree(src/'auth/door',door)
     (door/'examples').mkdir(exist_ok=True)
@@ -90,6 +98,7 @@ def integrate():
         return {p.relative_to(door):p.read_bytes() for p in (door/'tests').rglob('*.rs')}
     originals=test_sources()
     install(door,abi)
+    evidence['origin_start']='vendored K and upstream Unix adapter in the same archive'
     assert originals==test_sources()
     results={}
     for pkg in ('exact-auth-door','exact-apple-account-origin'):

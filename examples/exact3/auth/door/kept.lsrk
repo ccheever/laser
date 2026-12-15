@@ -3,7 +3,7 @@
 pub fn ad_kept_path(base, key: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets fuel
 	let n=ost_path(base:, key:, edit dst:)
-	if n<=2 or dst.len-n<3: return 0
+	if n<=11 or dst.len-n<3: return 0
 	return sapi_copy(edit dst:, pos: n-6, src: b"kept.exkp")
 
 @export_abi

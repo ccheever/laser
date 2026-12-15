@@ -35,7 +35,7 @@ static label loans for Rust callers. The vector generator uses PlanBuilder
 and the public Rust functions on variable field orders, repeated and
 unknown fields, the empty record, both booleans and every login state.
 
-The join extracts unchanged declarations from base 005 and the local
+The join extracts unchanged declarations from base 006 and the local
 exact-plan and store API snapshots. Their entire source files are retained
 under vendor. The plan's general value store uses Arena, which has no Wasm
 ABI here. This projection writes only the narrow record, bool and string
@@ -50,8 +50,9 @@ credential read. The private short-buffer test copies six bytes into an
 eight-byte loan to force this case. The direct harness checks callback names
 and order as well as the precise error text. The native generator compares
 one million two-header lists and one million projections of each record kind
-against stock Rust. Rust still owns the outer Vec, allocation and callback
-objects. It receives the size request and discards the draft on refusal.
+against stock Rust. K controls the outer cursor, allocation requests and
+publication. Rust supplies the Vec backing, invokes the callback objects
+and discards the draft on refusal.
 
 ## Store and fence
 
@@ -69,7 +70,7 @@ clears the result. The corrected three-way K decision preserves this detail.
 Both suites reached the K dispatch, reservation, sign-in ticket, error,
 cancel, parking and refresh controls. On the dependent, cancellation and
 pending storage recovery were not observed. Rust still stores typed payloads,
-time points, nonce slots, weak flight references and queue vectors, drives
+time points, callback slots, weak flight references and queue vectors, drives
 the endpoint exchange and performs the atomic operations. Its backend
 performs the OAuth controller operations. No OAuth implementation was
 available at this checkout. The locally defined code handles only the
@@ -111,18 +112,18 @@ requests decode, partition admission, controller construction, entropy
 and initial load in order. Only the last failure becomes a snapshot.
 
 The implementation is portable across K targets. The driver selects whole
-unchanged declarations from eight vendored files. Plain integer imports
+unchanged declarations and whole modules from thirteen vendored K files. Plain integer imports
 cannot replace the join for plan values and slice constants. The snapshots
-are base 005 (ascii, radix, text), plan types and values (fields and scalar),
-store API (store) and origin-start (path). All eight matched the integration
-tree byte for byte at the audit. No shared type definition was forked.
+are base 006 (ascii, radix, text), plan types and values (fields and scalar),
+store API (store), engine API (model) and origin-start (path, account,
+refused, launch and run). All thirteen matched their upstream copies. No shared type definition was forked.
 
 The local record encoder covers just three plan Value forms. The local
 lease, ticket and completion tags in shared, sign_in, refresh and work
 describe the door-facing part of the OAuth interface. They do not implement
 OAuth. The startup and pump actions describe the subset of Collecting,
-origin-start, writer and store operations needed here. Rust still performs
-those operations. `url::Url` crosses as a host loan. The host executes
+writer and store operations needed here. Rust supplies engine and host
+objects. `url::Url` crosses as a host loan. The host executes
 getrandom and Unix file requests including exclusive creation using libc
 flags. The original non-Unix path builder remains and was not tested here.
 There is no local replacement for the full engine or controller.
@@ -159,3 +160,74 @@ each entry point. The mixed suites are unsuitable for timing. The label
 baseline above has a single combined RSS, no independent noise control
 and no integrated throughput measurement. It cannot establish parity for
 the crate or justify changing shipping Rust.
+
+## Evidence by file
+
+Only account.rs, headers.rs and the lib.rs reexports receive rung 3.
+The two function modules replace the complete Rust bodies. The reexports
+carry no independent behavior. The other rows have narrower claims even
+though the mixed suites passed. Rung 2 for door, fence, shared, refresh
+and work covers the projected stage and dispatch observations, fence
+and reservation traces, atomic spend, error classification, credential
+classification and scrubbed failures. The seven runtime test and fixture
+rows are capped at 2 because the tested operations still run Rust bodies.
+The sign-in and product controllers have private boundary tests and live
+linked calls, but lack standalone Rust vectors for their internal progress.
+They are conservatively at 1. The five manifest assertions give links.rs
+no runtime rung.
+
+After the merge at aa1a78cb3, the new origin-start Unix adapter and all
+five upstream K files replaced the earlier Rust dependency in the native
+overlay. Its private job arrays now drive opening, writer handoff and
+close. The adapter and the door share a single generated static archive.
+The upstream path helper changed its small status values. A nonabsolute
+base and an invalid key now yield 10 and 11. The door rejects the entire
+reserved range before subtracting the Origin suffix. Both errors have
+private tests. The original Rust capture still uses the stock dependency.
+
+## Final replay and fault sample
+
+The [check record](evidence.json) includes all 228 rows of stock output,
+239 executable tests on native O3, ASan/UBSan, Pilot and wasm32, and
+16 fixed source mutations rejected by the three-build runner. Reservation
+operations are replayed as a sequence. Other private tests cover invalid
+loan sizes, terminal reuse, operation order and growth after a granted
+read. Lean approved 433 sites and retained 153 runtime checks in the
+combined archive. The separate native comparisons reached 1,000,000
+lists, 1,000,000 account projections and 1,000,000 outcome projections.
+
+The [per-file sample](mutation-results.tsv) was taken with kmutate seed 1,
+up to 40 faults per module, using the committed vector replay on wasm32.
+Each implementation was sampled during its port. The kept module was
+resampled after adopting the new upstream path status codes. Of 371
+changes, 364 were refused and seven survived with [equivalence
+explanations](mutation-survivors.tsv). No sample timed out. The sweep
+found missing checks for invalid continuations, short ticket arrays,
+a second flight and a short partition diagnostic. Those cases were added
+before resampling. The sample covers a subset of possible faults.
+
+The linked run matched all 228 vector rows again. The door suite passed
+65 cases. Its 60 runtime cases recorded 65 distinct completed door exports.
+The 43 passing dependent cases included 32 with named traces across 61
+exports. Three Swift tests remained ignored by the upstream suite. The
+linked vector example also exercised the static label and read-landed
+API. Together these runs called all 67 door exports. A thread's first
+completion per export is recorded, so these tables cannot measure call
+frequency or attribute background worker calls to individual cases.
+
+A second run of the same label benchmark after linking the upstream
+startup code produced the following samples. Columns are workload,
+pair index, Rust ns, K ns and bytes observed. Pair 0 is warmup.
+
+```
+state_name	0	2297542	1161208	9000000
+state_name	1	2484958	1293250	9000000
+state_name	2	2293667	1161958	9000000
+state_name	3	2293542	1161750	9000000
+state_name	4	2295500	1162083	9000000
+state_name	5	2293708	1161000	9000000
+state_name	6	2293666	1161125	9000000
+state_name	7	2294709	1163459	9000000
+state_name	8	2293625	1161083	9000000
+             5931008  maximum resident set size
+```

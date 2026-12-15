@@ -17,10 +17,12 @@ def join():
         declarations('base/text','base_scalar base_validate base_find base_compare'),
         declarations('base/ascii','base_ascii_byte base_ascii_eq'),
         declarations('base/radix','base_hex_digit base_padded'),
-        declarations('store/api/store','sapi_copy sapi_word'),
+        Path('vendor/store/api/store.lsrk').read_text(),
+        Path('vendor/engine/api/model.lsrk').read_text(),
         declarations('plan/types','PLAN_NONE PlanValue'),
         declarations('plan/values/fields','plan_values_equal_at plan_values_field_index'),
         declarations('plan/values/scalar','plan_value_bool'),
-        Path('vendor/engine/origin-start/path.lsrk').read_text(),
+        *(Path('vendor/engine/origin-start',name+'.lsrk').read_text()
+          for name in ('path','refused','account','launch','run')),
         *(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
     ])
