@@ -122,5 +122,5 @@ is excluded from coverage.
 | Rust generator, observer, extra inputs and boundary checks | 1047 |
 | Rust benchmark | 63 |
 | K transport, private checks and replay | 582 |
-| Python build, integration and mutation drivers | 595 |
+| Python build, integration and mutation drivers | 598 |
 | Node Wasm replay and shell entry point | 47 |

@@ -112,7 +112,10 @@ def bench():
     lib = OUT / "libbench_leaf.rlib"
     run("rustc", "--edition=2024", "--crate-type=rlib", "--crate-name=leaf_k", "-Copt-level=3",
         OUT / "leaf.rs", f"-Lnative={OUT}", "-lstatic=leaf", "-o", lib, cwd=RUST)
-    run("rustc", *rust(), "-Clto=thin", "--extern", f"leaf_k={lib}", HERE / "oracle/bench.rs",
+    # This link explicitly requests ThinLTO. Keep bitcode in its Rust
+    # dependencies without changing the profile of any other suite.
+    flags = rust(env={**os.environ, "CARGO_PROFILE_RELEASE_LTO": "thin"})
+    run("rustc", *flags, "-Clto=thin", "--extern", f"leaf_k={lib}", HERE / "oracle/bench.rs",
         "-o", OUT / "bench", cwd=RUST)
     # Launch from the system timer so Python's pre-exec high-water mark
     # cannot dominate this small binary. Darwin reports bytes, GNU time KiB.
