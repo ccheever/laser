@@ -1,6 +1,6 @@
 # Apple tool lead handoff
 
-The crate remains incomplete. The lead owns controls. The interface,
+The crate remains incomplete. The lead owns controls and selection. The interface,
 frozen types and writer manifest are in examples/exact3/apple/tool on
 branch lane/apple-tool-lead. The 97 shared records retain their original
 digest. The inventory check matched all 274 files and 117,666 lines
@@ -8,20 +8,31 @@ exactly once across 34 groups in prerequisite order.
 
 | Highest rung | Lead files | Lead Rust lines |
 | --- | ---: | ---: |
-| 0 | 4 | 1,010 |
+| 0 | 13 | 4,113 |
 | 1 | 0 | 0 |
-| 2 | 2 | 130 |
+| 2 | 4 | 1,662 |
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
-The two completed source files are control_hooks.rs and gesture_hooks.rs.
-The four test rows have no full K replay claim. Under the one-writer
-rule the other 268 paths, totaling 116,526 lines, belong to 33 open
-groups. Ten can start now. This lane has no evidence for those paths.
-The lead's coverage.csv lists only its six rows.
+Three source files are complete at rung 2. They cover control_hooks.rs,
+gesture_hooks.rs and selection/fields.rs. Selection.rs is partial at
+rung 2. Counting the full file length does not imply all its code has
+moved. The lead has 17 paths and 5,775 lines across two tables. The
+other 257 paths and 111,891 lines are assigned to 32 open groups, 12
+ready to start. The crate-wide totals are 270 paths at rung 0 and four
+at rung 2. No test file has a full replay claim yet.
 
 ## Checks
 
+* All 97 shared declarations and their 646 fields passed across modules
+  on three native arms and Wasm. The 23-file joined archive had 1,303
+  approved and 206 residual Lean sites. In one scratch overlay, 125
+  Apple tool tests passed with 6 ignored and 13 macOS library tests
+  passed with 1 ignored. The filters cover selection and Swift hooks.
+* Selection passed 121 differential vectors and one private rejection
+  on each native arm and Wasm. Lean approved 88 with 45 residual in the
+  library and 2,932 with 168 residual in the Wasm tests. All 331 seeded
+  faults, nine directed changes and 12 adapter bypasses were rejected.
 * The 240 oracle vectors passed all three native arms and Wasm. A further
   127 plan cases passed on all native arms with both borrowed and
   materialized storage. One million generated individual events and one
@@ -57,5 +68,6 @@ The lead's coverage.csv lists only its six rows.
 * Wasm clang reports "unknown type name 'LaserArena'" for the native
   plan storage graph. The public slice variant runs on both targets.
   The lane-root BLOCKERS.md contains the reproducer and authoring notes.
-* The coordinator can staff the remaining writers from GROUPS.tsv.
+* Next are generated typed plans and the property and event queries.
+  The coordinator can staff the remaining writers from GROUPS.tsv.
   No crate-wide rung 3 or independent review is claimed.

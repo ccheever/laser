@@ -171,3 +171,25 @@ and ar reported "illegal option -- -". Supplying the filename immediately
 after --static-lib fixed it. Git's whitespace check flags the final blank
 line of vendored plan/generated/typed.lsrk. Its bytes are deliberately
 unchanged from the plan owner.
+
+## Combined library and record imports
+
+All 97 frozen records can be passed by value between separately compiled
+K files. Two sibling consumers check every field and an executable root
+calls them on native and Wasm. The compiler needs a concrete ABI entry
+at that root. Importing declarations alone did not create an archive
+entry. The plan reader also has private functions and storage types.
+The native build therefore joins those definitions in scratch and imports
+the needed shared records once. The plan and base sources are unchanged.
+
+The combined checker walks the writer manifest in dependency order and
+records the paths and source digest in joined.json. The first joined
+controls and editor graph passed 1,303 of 1,509 Lean sites. Both adapters
+called the same library in a scratch checkout. The filtered Apple tool
+library run passed 125 tests, ignored six and filtered 337. The macOS
+library run passed 13 and ignored one. A separate harness calls each
+selection adapter on the unmodified library's harvested inputs. It logs
+successful K returns and independently replaces each of the 12 adapter
+calls with a constant. Every such change failed comparison and suppressed
+the corresponding K trace. This check does not claim broader Rust test
+coverage. Full dependent and Apple tool results above used controls only.

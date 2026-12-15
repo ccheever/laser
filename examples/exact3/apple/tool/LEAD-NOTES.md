@@ -20,8 +20,9 @@ The public slice scanner also runs in Wasm. No shared layout change.
 
 ## selection
 
-The lead will publish the field and linked-input queries first. No
-group request or integration failure was present at the initial merge.
+The field and linked-input queries are available in selection/order.
+The joined archive passed the original filtered library tests. No
+shared layout requests were present at the 03:59 Pacific refresh.
 
 ## canvas
 

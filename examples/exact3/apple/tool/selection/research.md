@@ -7,8 +7,8 @@ path and links the unmodified public crate. A pair of handlers on two
 different fields cannot select completion. All 50 cases agreed on the
 three native arms and Wasm. The directed seeds failed nine assertions
 or sets of assertions. The first automatic mutation sweep exposed a
-missing boundary at a 32-row node table. No rung 2 claim until the
-survivors have been closed.
+missing boundary at a 32-row node table. Adding the stride and editor cases closed the survivors.
+All 331 generated faults and nine directed changes were rejected.
 
 The ABI borrows validated fixed-width plan nodes and bindings in their
 original 33-byte and 12-byte little-endian layouts and a projection of
