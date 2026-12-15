@@ -86,7 +86,7 @@ control::Choice	payload	kernel/style/src/control.rs,kernel/style/src/style_tree.
 GridLine	payload	kernel/style/src/style/grid.rs	1222	open
 gradient::LINKED	callback	kernel/style/src/gradient.rs	1180	open
 gradient::interpolated_with	callback	kernel/style/src/gradient.rs	1180	open
-Monospace	object	contract/cli/src/bake/layout.rs,kernel/style/src/mono_text.rs	1169	open
+Monospace	object	contract/cli/src/bake/layout.rs,kernel/style/src/mono_text.rs	1169	published
 calc::Entry	storage	kernel/style/src/style/calc/mod.rs,kernel/style/src/style/calc/substitute.rs,kernel/style/src/style/calc/wire.rs	1143	open
 AnimationDeclaration	storage	kernel/style/src/generated.rs,kernel/style/src/style.rs	1120	open
 exact_schema::FontFeatures	payload	kernel/style/src/style.rs,kernel/style/src/style/features.rs	1091	open

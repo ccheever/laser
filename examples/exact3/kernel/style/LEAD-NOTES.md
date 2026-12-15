@@ -242,3 +242,10 @@ ks_scale_all from the scale entry of shared/vendor.py. Use these
 for the column loop and first failure in collection.rs and scale.rs.
 In style/scale.rs call the evaluator after applying custom overrides.
 Keep custom substitution and environment-dependent units separate.
+
+### properties_text and contract/cli
+
+The mono entry from shared/vendor.py exposes the measurement body
+from mono_text.rs. In bake/layout.rs import ks_monospace_measure
+and call with offers 2, 1, then 0 for a known width or 1 otherwise.
+The layout host retains the original paragraph and text runs.

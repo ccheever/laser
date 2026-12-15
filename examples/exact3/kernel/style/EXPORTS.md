@@ -180,3 +180,28 @@ min, max and clamp. Absolute lengths, cells and the schema base
 names are supported. A standalone base name goes through lookup.
 This reader does not resolve arbitrary CSS variables, relative
 fonts, container or environmental units.
+
+### Monospace for contract/cli
+
+Vendor entry `mono` from [mono.lsrk](shared/linked/mono.lsrk).
+Import KsMonospace, ks_monospace_new, ks_monospace_run,
+ks_monospace_find and ks_monospace_measure. See the
+[three offers](shared/oracle/mono_tests.lsrk). This covers the
+632-line layout consumer. New supplies the Rust defaults. The
+three fields are raw f32 advance, line height and baseline factors.
+
+Pass eight u32 paragraph words for strut font size, strut height,
+height presence, whitespace, overflow wrap, line clamp, text box
+trim and text box edge. Write each twelve-word run with
+ks_monospace_run. In order these words are end byte offset, font
+size, letter spacing, line-height presence, line height, start and
+end edge, inline presence, width, height, alignment and shift.
+Lengths and sizes use f32 bits. Concatenate the run text once.
+Find returns the run containing a byte, or the run count.
+
+Offer 0 takes definite width bits, 1 requests max-content and 2
+requests min-content. Provide one u8 mark and one f32 glyph per
+text byte and three f32 outputs for width, height and baseline.
+Status 1 includes the first baseline. Empty text without an inline
+box returns 0 and zero metrics. Status 2 rejects a bad projection
+or short buffer. Ranges in one call must fit u32.
