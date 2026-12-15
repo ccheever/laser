@@ -7,6 +7,30 @@ name='collide'
 game=Path(os.environ['RUST_TREE'],'game') if os.environ.get('RUST_TREE') else None
 s=Path(os.environ['S'])
 import shutil
+
+def joined(path):
+    # fields.lsrk is already joined immediately before number.lsrk.
+    text=path.read_text()
+    if path.name=='number.lsrk':
+        header='from "fields.lsrk" import base_Decimal, base_Width'
+        assert text.splitlines()[0]==header
+        return text.split('\n',1)[1]
+    return text
+
+def verify_base():
+    snapshots=here.parents[1]/'base/snapshot'
+    manifest=json.loads(Path('oracle/base.json').read_text())
+    paths=sorted(Path('vendor/base').rglob('*.lsrk'))
+    assert set(map(str,paths))==set(manifest)
+    for path in paths:
+        digest=hashlib.sha256(path.read_bytes()).hexdigest()
+        assert digest==manifest[str(path)],path
+        if snapshots.is_dir():
+            newest=max(x for x in snapshots.iterdir() if x.is_dir() and x.name.isdecimal())
+            assert path.parent.name==newest.name and path.read_bytes()==(newest/path.name).read_bytes(),path
+        print(path,'matches snapshot',path.parent.name,flush=True)
+    return manifest
+
 laser=shutil.which(os.environ['LASER'])
 assert laser, 'LASER must identify the compiler executable'
 dep=Path(os.environ['CARGO_TARGET_DIR'],'release')
@@ -15,7 +39,7 @@ def pin(file,env):
     if root and (path:=Path(root,file)).is_file():
         return path.read_text().strip()
     return os.environ[env]
-e=dict(host=platform.platform(),commands=[])
+e=dict(host=platform.platform(),commands=[],base=verify_base())
 def run(*args,cwd=here,negative=False):
     args=list(map(str,args))
     cmd=shlex.join(args)
@@ -43,7 +67,7 @@ def rust(source,link=False):
         if lib.exists(): cmd.extend(['--extern',f'exact_game_{crate}={lib}'])
     if link: cmd.extend(['-Clink-arg='+str(s/'port.o')])
     run(*cmd,cwd=game)
-body='\n'.join(Path(p).read_text() for p in Path('modules').read_text().split())
+body='\n'.join(joined(Path(p)) for p in Path('modules').read_text().split())
 e['checked_names']=audit(body)
 e['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
 def make_suite(vectors):
