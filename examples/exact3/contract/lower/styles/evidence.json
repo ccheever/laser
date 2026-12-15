@@ -3416,7 +3416,10 @@
     "commands": [
       "laser verify styles.lsrk --lean",
       "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
-      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "laser test suite.lsrk",
+      "laser build portable.lsrk --target=wasm32 --release --lean -o suite.wasm --wasm-export laser_test_* (each test)",
+      "node oracle/wasm.js 1484"
     ],
     "source_sha256": "416961657a085ad4f102483008c0ac8d59c387349e74336eff2e3b324ba6a7e8",
     "vectors_sha256": "ed2ae839b33eac483e9e70f4b4db6597fb1fd4b72cbb2b85cc9fc953953c064b",
@@ -3425,6 +3428,130 @@
     "tests": 43,
     "vectors": {
       "decor_bind": 120
+    },
+    "full_tests": 1484,
+    "full_vectors": 22813,
+    "wasm_tests": 1484,
+    "wasm_approved": 26750,
+    "wasm_residual": 2296,
+    "mutation_replay": {
+      "command": "oracle/faults.py exercise with mutations.py seeds[377:405], numbered locally from 0, laser test mutant.lsrk",
+      "mutations_refused": 28,
+      "first_seed": 377,
+      "mutation_witnesses": [
+        {
+          "test": "test_cl_styles_seed0_paint_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed1_paint_32",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed2_paint_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed3_paint_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed4_paint_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed5_paint_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed6_paint_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed7_paint_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed8_paint_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed9_paint_0",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed10_paint_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed11_decor_table_128",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed12_decor_table_32",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed13_decor_table_64",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed14_decor_table_32",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed15_decor_table_32",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed16_decor_table_0",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed17_decor_table_64",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed18_decor_table_0",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed19_decor_bind_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed20_decor_bind_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed21_decor_bind_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed22_decor_bind_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed23_decor_bind_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed24_decor_bind_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed25_decor_bind_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed26_decor_bind_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed27_decor_bind_0",
+          "first_input": 0
+        }
+      ]
     }
   }
 }

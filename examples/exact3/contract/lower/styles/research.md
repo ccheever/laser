@@ -739,3 +739,8 @@ alias. The stock compiler produces props 277 and 278, with written
 flags true and false, and a table containing TextColor 75 and
 TextDecorationLine 71. Require both the prop sequence and exact
 serialized table, and trace the K calls after the stock suites finish.
+
+At 9d7587d8 all 1,484 native three-arm and 1,484 Wasm tests passed
+on 22,813 comparisons. Each of the 28 decoration edits failed a
+named replay. This includes the eleven paint mutations repeated
+after the pin changed, eight scope mutations and nine binding edits.
