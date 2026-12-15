@@ -1,5 +1,58 @@
 # exact-loader audit response
 
+## Final audit of 639bbf229
+
+The auditor reproduced the evidence and confirmed all 15 coverage
+rows. The original implementation matched Rust on the reported
+inputs. The gaps were in the tests. The default check now requires
+each of the eight targeted audit edits to fail in its named K test.
+
+### F1 (A). Store a zero-age response with a validator
+
+In oracle/audit/cache.lsrk, test_loader_zero_age_validator stores a
+one-byte response at time 5 with max-age zero. Without a validator
+it is discarded. With an ETag (flags 144) or Last-Modified (flags 272)
+it is published with zero fresh time and the next lookup is conditional.
+Removing the validator exception fails this test.
+
+### F2 (B). Saturate the final deadline
+
+test_loader_stale_deadline adds a publication time of 5 to stale
+intervals that end one millisecond below, at and one millisecond above
+the u64 limit. It includes the audit input with max-age
+18,446,744,073,709,551,000 ms and a 1,000,000 ms stale extension.
+The test checks the stored deadline and both sides of expiration.
+Ordinary addition fails here. The earlier M8 test covers the inner
+sum with publication time zero.
+
+### F3 (F). Retain the first validator of each kind
+
+In oracle/audit/headers.lsrk, test_loader_first_validator checks the
+span 4..5 for ETag x followed by etag y. It then checks both
+validator kinds in one list and checks the first Last-Modified span
+too. Blank first values must suppress later values. Removing the
+seen mask fails this test.
+
+The same test reuses the result array. Mutation G skips clearing its
+last word. It leaves the old Last-Modified end offset after parsing
+blank validators. The test rejects that stale output even though the
+current adapter initializes the buffer to zero on every call.
+
+The seven new public probes in oracle/refusals.rs run on the pinned
+Stub in both temporary overlays. They compare actual outgoing headers
+and delivery counts after a second GET. The checks include the last
+millisecond before the saturated deadline and the deadline itself.
+The audit's call-site guard observation still applies. An entry
+counter can detect a skipped call. It cannot prove the caller used
+the result. The public probes check the resulting behavior as well.
+
+The stale-base list refers to earlier copies. Both listed files
+match snapshot 006 byte for byte. At coordinator revision 74a884c05
+the active plan validator and carrier generator and the location
+model and declaration files were refreshed from their providers.
+
+## Prior audit
+
 The independent review found gaps in the checks and in ownership of
 diagnostic text. Its wrong results were on seeded mutants. The reference
 and original K implementations agreed on the reported inputs. The
@@ -35,7 +88,7 @@ test_loader_transfer_mixed_kinds. The default check now replays and
 mutates all four witnesses.
 
 The broader sweep uses kmutate seed 1 and up to 64 trials per local
-file. This is a sample. The four named mutations run separately every
+file. This is a sample. These four mutations run separately every
 time, independent of sampling. Use ./check.sh mutate to reproduce the
 per-file ledger and compare the identities of all survivors with
 mutation-survivors.tsv. Use ./check.sh bounds for the focused suites.
@@ -94,8 +147,8 @@ tests run again after all instrumentation has been removed.
 
 The sample contains 1,027 mutations across 18 files. There were 1,010
 refusals, 17 documented equivalents and no timeouts. Refusals include
-build failures for syntactically invalid mutations. The four named
-audit witnesses require a runtime failure. The ledger combines
+build failures for syntactically invalid mutations. All eight named
+audit mutations require a runtime failure. The ledger combines
 per-file sweeps after adding the boundary cases. The new launch
 files added two equivalent mutations. One rejects a truncated string
 through a different branch. The other rejects bytecode with no return
@@ -151,8 +204,8 @@ The text and digest files now match base 006. The plan reader uses the
 same text dependency. The check compares the actual files with all
 published snapshots when available and verifies the 006 SHA-256 values
 even in an export containing just the loader. It prints matches and
-records the two hashes. The three active location and route files
-that had fallen behind their providers also match 3b5476346.
+records the two hashes. The active location, route and plan sources
+match their providers at 0b618a2e6.
 
 ## Verification on compiler update 4
 
