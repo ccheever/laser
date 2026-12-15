@@ -127,7 +127,12 @@ fn main() {
         r.reads(2),
         FormatRange::check_rollback_compatible(r, FormatRange::new(1, 3))
     );
-    println!("{}", DurabilityClass::SoleCopyLocal.is_sole_copy());
+    for class in [
+        DurabilityClass::SoleCopyLocal,
+        DurabilityClass::Synced { source: 1 },
+    ] {
+        println!("{} {}", class.is_sole_copy(), class.is_sourced());
+    }
     println!(
         "{} {:?}",
         Refusal::Busy.remedy(),
@@ -171,6 +176,18 @@ fn main() {
     primitive(5.5f64);
     primitive(true);
     primitive(String::from("typed"));
+    for coverage in [Coverage::Hole, Coverage::Loaded] {
+        let mark = Mark {
+            span: Span {
+                prefix: vec![],
+                lo: Cut::Low,
+                hi: Cut::High,
+            },
+            coverage,
+        };
+        primitive(mark.clone());
+        primitive(DeltaEdit::Mark(mark));
+    }
     envelope();
     session();
     limits::exercise();

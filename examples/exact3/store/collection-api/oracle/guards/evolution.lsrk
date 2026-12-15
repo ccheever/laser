@@ -1,0 +1,5 @@
+pub fn test_ca_durability_selects_requested_predicate() -> bool:
+	if not ca_durability(local: true, source: 0, sole: true): return false
+	if ca_durability(local: true, source: 0, sole: false): return false
+	if ca_durability(local: false, source: 1, sole: true): return false
+	return ca_durability(local: false, source: 1, sole: false)

@@ -1,0 +1,20 @@
+// A split moves directory entries toward the nearer end. The middle
+// slot is a tie. Growing the directory also moves every old entry.
+pub fn test_ca_split_uses_nearer_end() -> bool:
+	var words: FixedArray[u64, 10]=fixed_new()
+	let a=words.as_mut_slice()
+	for i in 0..<5:
+		a[0]=as_u64(i)
+		a[1]=64
+		a[2]=64
+		a[4]=4
+		a[5]=8
+		if ca_leaf_action(op: 1, edit a:)!=2: return false
+		var moves: u64=1
+		if i==0 or i==4: moves=0
+		if i==2: moves=2
+		if a[9]!=moves: return false
+	a[0]=3
+	a[1]=64
+	a[5]=4
+	return ca_leaf_action(op: 1, edit a:)==2 and a[9]==5

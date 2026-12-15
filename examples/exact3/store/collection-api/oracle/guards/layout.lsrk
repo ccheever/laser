@@ -1,0 +1,25 @@
+// Adoption without a requested field list writes only a local marker.
+// Handle zero denotes None. Reading it as a length would copy the heap
+// header past the reserved value and overwrite the next free word.
+fn ca_local_marker(present: bool) -> bool:
+	var words: FixedArray[u64, 48]=fixed_new()
+	let h=words.as_mut_slice()
+	if not ca_init(edit h:): return false
+	let sources=ca_vec(edit h:, n: 0)
+	let d=ca_pair(edit h:, a: as_u64(sources), b: 0)
+	let key=ca_bytes(edit h:, s: b"abcdef")
+	let keys=ca_pair(edit h:, a: 1, b: as_u64(key))
+	var state=ca_open_layouts(edit h:, d:, keys:, allow_local: true)
+	if present: state.wanted=ca_bytes(edit h:, s: b"\x00\x00\x00\x01")
+	h[0]=36
+	h[40]=0x12345678
+	if not ca_layout_write(edit h:, edit a: state, id: 8, key: key): return false
+	if h[1]!=0 or h[0]!=40 or h[40]!=0x12345678 or h[state.writes]!=1: return false
+	let op=as_u32(h[state.writes+1])
+	let value=as_u32(h[op+1])
+	if h[op]!=as_u64(key) or value!=36: return false
+	if present: return h[value]==5 and h[value+1]==0x1000000
+	return h[value]==1 and h[value+1]==0
+
+pub fn test_ca_local_marker_stays_in_lease() -> bool:
+	return ca_local_marker(present: false) and ca_local_marker(present: true)

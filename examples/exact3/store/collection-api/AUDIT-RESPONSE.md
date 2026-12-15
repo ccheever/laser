@@ -1,0 +1,104 @@
+# Collection API audit response
+
+The independent review of 513a16a27 confirmed 13 complete source files
+and nine replayed test files at rung 3. It found gaps in the checks.
+It found no different public result between the port and stock Rust.
+
+## F1. A Rust fallback could hide behind another K caller
+
+The old check disabled each exported entry in turn. Restoring the Rust
+body of FormatRange::reads left is_valid calling ca_format_query, so
+the entry check still observed a difference.
+
+[sites.py](oracle/adapter/sites.py) now marks each call in the assembled
+adapter before compilation. [sites.txt](oracle/adapter/sites.txt) fixes
+the expected inventory independently of that scan. The 34 source sites
+become 44 selectable calls after expanding the primitive reader and
+writer for six types each. The two calls inside digest_id have separate
+occurrence numbers. The probe exercises both digest phases, both
+FormatRange predicates, the two envelope directions, map edits and
+cardinality, session admission and subsequent operations, typed and
+primitive reads and writes.
+
+[bypass.py](oracle/adapter/bypass.py) requires the ordinary client to
+match stock output, then runs a separate process for each entry and
+each site. An unchanged successful answer fails the check. Deleting a
+call before instrumentation also fails the inventory comparison.
+For S1 the check makes a separate scratch workspace, replaces reads
+after instrumentation with its body from the pinned Rust source and
+compiles it. The seeded client must match stock. The entry skip must
+still change the result, while skipping reads alone must have no effect.
+That last outcome is the failure the ordinary site check now rejects.
+
+## F2. A wrong envelope tag could be reported as a short packet
+
+The client compares structural and checked Batch and Receipt decoding.
+Rust gave the following structural results for the new inputs.
+
+| Bytes | Batch | Receipt |
+|---|---|---|
+| 01 02 | Tag | Tag |
+| 01 01 | Length | Tag |
+| 01 08 | Tag | Length |
+| 01 | Length | Length |
+| 00 02 | Version | Version |
+
+The earlier vectors exercised a closed packet decoder. The new
+`test_ca_envelope_tag_before_payload` calls the open Record state machine
+directly. It distinguishes a missing tag from a wrong tag, requires a
+matching tag to request the payload and checks version precedence.
+The m7 change from 103 to 102 fails this test.
+
+## F3. Duplicate of the first field needed a direct K test
+
+`test_ca_duplicate_in_first_field_precedes_zero` first accepts 42, 41,
+43. It then rejects 42, 42, 43 and 42, 42, 0 with the number 42 and
+collection 7. Starting the search at index one fails this test.
+
+## Other reviewer mutations
+
+[reviewer.py](oracle/reviewer.py) runs each unmodified group first.
+It requires a named failing test for every changed program, so a syntax
+error cannot satisfy this check.
+
+| Fault | Test in the three-arm check |
+|---|---|
+| m1, leading zero | `test_ca_seeded_one_edit_number_lexemes_are_refused` |
+| m2, odd quotient tie | `test_ca_rounding_tie_parity` |
+| m3, rollback error kind | `test_ca_seeded_incompatible_format_range_requires_staged_recovery` |
+| m4, first field | `test_ca_duplicate_in_first_field_precedes_zero` |
+| m5, checked multiplication | `test_ca_permanent_field_numbers_are_order_independent` |
+| m6, exact remaining count | `test_ca_sequence_exact_remaining` |
+| m7, tag error kind | `test_ca_envelope_tag_before_payload` |
+| m8, overflow sentinel | `test_ca_exponent_saturates_at_infinity` |
+
+For m2 the decimal 11623350096792203750e-4 rounds to bits
+`4310848cd5729dd2`. The test includes both adjacent decimal units
+and the even-quotient tie 11623350096792201250e-4. For m8 the public
+conversion rejects both infinity and NaN. The private routine promises
+a specific infinity sentinel. The test checks the last finite exponent
+and the next one with a nonzero low significand bit. Delaying overflow
+changes that sentinel, even though the public refusal is unchanged.
+
+## Additional per-file mutations
+
+The sample now uses seed 1 and two candidates per eligible file. The
+runner joins the implementation in the temporary copy, builds it with
+Lean for Wasm, runs exported tests and replays the committed Rust
+vectors. [oracle/guards](oracle/guards) holds the extra tests for each
+implementation. The three-arm supplemental program runs their union.
+
+| Sampled change | What now distinguishes it |
+|---|---|
+| forward.lsrk, defer only codes greater than 211 | Truncation fails immediately. A Boolean with the wrong tag defers error 211 until the field count is known. A short row loses the field number. A full row reports field 73. |
+| source.lsrk, drop position type and order check | Rust regenerates four two-row examples with distinct keys and matching advertised order. Only strictly increasing unsigned positions pass. Equal, decreasing and signed positions fail. |
+| codec.lsrk, skip the standalone Mark writer | Compare both coverage tags, the nested DeltaEdit variant and the short output prefix. The stock client writes and reads the same records. |
+| evolution.lsrk, always ask for sourced status | Query both predicates on both durability classes in K and on the public client. |
+| generic.lsrk, always charge the left side of the directory | Check all five split positions in a four-entry directory plus a split that grows it. |
+| layout.lsrk, append bytes even for an absent list | Check local adoption with and without a field list. A canary immediately beyond the new value and operation detects writes beyond the loan. |
+| bulk.lsrk, select the scalar copy for exactly 4,096 bytes | Compare dirty destination words and a lease one word short for 4,095, 4,096 and 4,097 bytes. The changed selector is equivalent at 4,096. |
+| lib.lsrk, always validate from byte zero | Check empty input, ASCII through 0x7f and valid and invalid sequences starting with or following ASCII. The prefix change is equivalent. |
+
+[mutation-survivors.tsv](mutation-survivors.tsv) records the exact source
+and reason for each equivalent result. A new survivor or a changed source
+line with the same location and operator fails the sweep.
