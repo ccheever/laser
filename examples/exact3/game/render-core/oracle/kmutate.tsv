@@ -559,6 +559,46 @@ storage/runs.lsrk	147	not rc_free_remove(edit holes:,used:,at: at)	true	refused	
 storage/runs.lsrk	153	true	false	refused	-
 storage/runs.lsrk	162	<	<=	refused	-
 storage/runs.lsrk	163	==	!=	refused	-
+storage/sparse.lsrk	7	t.used>6291456 or t.used%6!=0 or t.len>t.used/6	true	refused	-
+storage/sparse.lsrk	10	add and count>0	true	refused	-
+storage/sparse.lsrk	10	and	or	refused	-
+storage/sparse.lsrk	15	rows>1048576	true	refused	-
+storage/sparse.lsrk	21	id>=1048576	true	refused	-
+storage/sparse.lsrk	23	base>extent or extent-base<65	true	refused	-
+storage/sparse.lsrk	23	<	<=	refused	-
+storage/sparse.lsrk	23	base>extent or extent-base<65	false	refused	-
+storage/sparse.lsrk	31	<	<=	refused	-
+storage/sparse.lsrk	33	<	<=	SURVIVED	The base guard already requires 65 remaining words. The derived slice therefore has more than 64 words.
+storage/sparse.lsrk	33	page.len<64	false	SURVIVED	The base guard already requires 65 remaining words. The derived slice therefore has more than 64 words.
+storage/sparse.lsrk	41	<	<=	refused	-
+storage/sparse.lsrk	41	>=	>	SURVIVED	A valid base has 65 remaining words. The invalid sentinel is rejected by the second check even at maximum slice length.
+storage/sparse.lsrk	43	page.len<64	true	refused	-
+storage/sparse.lsrk	54	counts.len<4	true	refused	-
+storage/sparse.lsrk	56	need==0xffffffffffffffff	false	refused	-
+storage/sparse.lsrk	57	>	>=	refused	-
+storage/sparse.lsrk	67	left>0	false	refused	-
+storage/sparse.lsrk	67	>	>=	SURVIVED	At zero remaining the span helper immediately returns zero and the loop breaks before any access or counter change.
+storage/sparse.lsrk	73	hi<=lo or hi-lo>left	true	refused	-
+storage/sparse.lsrk	76	pair==0xffffffffffffffff and add	true	refused	-
+storage/sparse.lsrk	77	true	false	refused	-
+storage/sparse.lsrk	78	!=	==	refused	-
+storage/sparse.lsrk	83	fresh>=data.len or data.len-fresh<65	true	refused	-
+storage/sparse.lsrk	86	!=	==	refused	-
+storage/sparse.lsrk	90	used>4096	true	refused	-
+storage/sparse.lsrk	101	false	true	refused	-
+storage/sparse.lsrk	102	!=	==	refused	-
+storage/sparse.lsrk	102	tree.code!=0	true	refused	-
+storage/sparse.lsrk	121	counts.len<4 or t.used>nodes.len	true	refused	-
+storage/sparse.lsrk	131	key>=524288	false	refused	-
+storage/sparse.lsrk	131	>=	>	refused	-
+storage/sparse.lsrk	133	base>=data.len or data.len-base<65	false	refused	-
+storage/sparse.lsrk	133	base>=data.len or data.len-base<65	true	refused	-
+storage/sparse.lsrk	133	>=	>	SURVIVED	A valid base has 65 remaining words. The invalid sentinel is rejected by the second check even at maximum slice length.
+storage/sparse.lsrk	133	<	<=	refused	-
+storage/sparse.lsrk	135	>	>=	refused	-
+storage/sparse.lsrk	135	used>live	false	refused	-
+storage/sparse.lsrk	135	used>live	true	refused	-
+storage/sparse.lsrk	138	tree.code!=0	true	refused	-
 storage/walk.lsrk	7	!=	==	refused	-
 storage/walk.lsrk	7	cursor.len!=2 or chunks>8388607	true	refused	-
 storage/walk.lsrk	7	cursor.len!=2 or chunks>8388607	false	refused	-
