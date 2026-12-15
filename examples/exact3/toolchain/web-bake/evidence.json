@@ -122,6 +122,21 @@
     },
     {
       "rung": 3,
+      "command": "SKIP=words ./skip",
+      "exit": 101
+    },
+    {
+      "rung": 3,
+      "command": "SKIP=storage ./skip",
+      "exit": 0
+    },
+    {
+      "rung": 3,
+      "command": "SKIP=capacity ./skip",
+      "exit": 0
+    },
+    {
+      "rung": 3,
       "command": "SKIP=work ./skip",
       "exit": 101
     },
@@ -264,6 +279,11 @@
     },
     {
       "rung": 2,
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "rung": 2,
       "command": "./vectors $RUST_TREE/toolchain/web-bake/tests/refusals.rs vm",
       "exit": 0
     },
@@ -333,6 +353,110 @@
       "dependencies": "exact_web_bake exact_static_web exact_plan contract tempfile"
     },
     {
+      "rung": 3,
+      "command": "rustc @link.args -o probe_bake",
+      "exit": 0,
+      "source": "main.rs",
+      "dependencies": "exact_web_bake exact_static_web exact_plan contract tempfile"
+    },
+    {
+      "rung": 3,
+      "command": "rustc @link.args --test -o probe_unit",
+      "exit": 0,
+      "source": "main.rs",
+      "dependencies": "exact_web_bake exact_static_web exact_plan contract tempfile"
+    },
+    {
+      "rung": 3,
+      "command": "./probe_unit build_prepares",
+      "exit": 0
+    },
+    {
+      "rung": 3,
+      "command": "./probe_unit generated_manifest_argument",
+      "exit": 0
+    },
+    {
+      "rung": 3,
+      "command": "SKIP=prepare ./probe_unit build_prepares",
+      "exit": 101
+    },
+    {
+      "rung": 3,
+      "command": "SKIP=sources ./probe_unit build_prepares",
+      "exit": 101
+    },
+    {
+      "rung": 3,
+      "command": "SKIP=package ./probe_unit build_prepares",
+      "exit": 101
+    },
+    {
+      "rung": 3,
+      "command": "SKIP=relative ./probe_unit generated_manifest_argument",
+      "exit": 101
+    },
+    {
+      "rung": 3,
+      "command": "SKIP= exact-web-bake plan",
+      "exit": 1
+    },
+    {
+      "rung": 3,
+      "command": "SKIP= probe_bake plan",
+      "exit": 1
+    },
+    {
+      "rung": 3,
+      "command": "SKIP=command probe_bake plan",
+      "exit": 1
+    },
+    {
+      "rung": 3,
+      "command": "SKIP= exact-web-bake plan",
+      "exit": 1
+    },
+    {
+      "rung": 3,
+      "command": "SKIP= probe_bake plan",
+      "exit": 1
+    },
+    {
+      "rung": 3,
+      "command": "SKIP=usage probe_bake plan",
+      "exit": 1
+    },
+    {
+      "rung": 3,
+      "command": "SKIP= exact-web-bake plan",
+      "exit": 1
+    },
+    {
+      "rung": 3,
+      "command": "SKIP= probe_bake plan",
+      "exit": 1
+    },
+    {
+      "rung": 3,
+      "command": "SKIP=refusal probe_bake plan",
+      "exit": 1
+    },
+    {
+      "rung": 3,
+      "command": "SKIP= exact-web-bake build",
+      "exit": 1
+    },
+    {
+      "rung": 3,
+      "command": "SKIP= probe_bake build",
+      "exit": 1
+    },
+    {
+      "rung": 3,
+      "command": "SKIP=json_error probe_bake build",
+      "exit": 1
+    },
+    {
       "rung": 2,
       "command": "rustc @link.args -o json_inputs",
       "exit": 0,
@@ -357,9 +481,24 @@
       "exit": 0
     },
     {
+      "rung": 3,
+      "command": "cargo build --offline --locked --release --target wasm32-unknown-unknown --manifest-path $WORK/tmpzo09zql6/Cargo.toml",
+      "exit": 0
+    },
+    {
+      "rung": 3,
+      "command": "node $SRC/oracle/guest_probe.js $WORK/reference-cache/wasm32-unknown-unknown/release/exact_bake_5b21f3f226f81a01bd302b3600527a1a.wasm $WORK/probe-cache/wasm32-unknown-unknown/release/exact_bake_112fbfca25fce9512b2dd23a022919ec.wasm",
+      "exit": 0
+    },
+    {
       "rung": 2,
       "command": "$LASER test cli_test.lsrk --json",
       "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
     },
     {
       "rung": 2,
@@ -414,29 +553,30 @@
   ],
   "lean": {
     "wb_native": {
-      "approved": 1777,
-      "residual": 991
+      "approved": 1860,
+      "residual": 1056
     },
     "wb_wasm32": {
-      "approved": 1777,
-      "residual": 991
+      "approved": 1860,
+      "residual": 1056
     },
     "guest_native": {
-      "approved": 69,
-      "residual": 45
+      "approved": 106,
+      "residual": 55
     },
     "guest_wasm32": {
-      "approved": 69,
-      "residual": 45
+      "approved": 106,
+      "residual": 55
     }
   },
   "tests": {
     "stock": 7,
     "wasm": 2,
     "work": 16,
-    "refusal": 19,
-    "vm": 64,
-    "cli": 46,
+    "refusal": 20,
+    "vm": 68,
+    "guest_traps": 9,
+    "cli": 59,
     "unit": 3,
     "refusals": 3,
     "cargo_reuse": 1,
@@ -452,6 +592,11 @@
       "work",
       "WB_VALUE: u64=16777216",
       "WB_VALUE: u64=16777215"
+    ],
+    [
+      "refusal",
+      "if base_validate(s)!=as_u64(s.len): return 0xffffffff",
+      "if false: return 0xffffffff"
     ],
     [
       "refusal",
@@ -517,8 +662,24 @@
       "cli",
       "if step==6 and packed",
       "if step==5 and packed"
+    ],
+    [
+      "cli",
+      "dst[1]=as_u8(payload)",
+      "dst[1]=0"
     ]
   ],
+  "audit": {
+    "declarations": 608,
+    "largest_fixed_array_bytes": 640,
+    "dynamic_comparisons": [
+      "if expected.len!=got.len or not expected.eq_at(0,got): return 18",
+      "return t.stop-t.start==word.len and s.eq_at(t.start,word)",
+      "if i-start==name.len and names.eq_at(start,name): return start",
+      "return not exists or old.len!=new.len or not old.eq_at(0,new)",
+      "if root.len==0 or root.len>path.len or not path.eq_at(0,root): return 0"
+    ]
+  },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "generated": {
     "value": {
@@ -533,6 +694,10 @@
       "ok": 820512,
       "err": 179488
     },
+    "sources": {
+      "ok": 1000000,
+      "err": 0
+    },
     "metadata": {
       "ok": 375000,
       "err": 625000
@@ -542,19 +707,26 @@
       "err": 571429
     },
     "project": {
-      "ok": 333332,
-      "err": 666668
+      "ok": 555555,
+      "err": 444445
     },
     "refusal": {
       "ok": 1000000,
       "err": 0
     },
     "guest": {
-      "ok": 666666,
-      "err": 333334
+      "ok": 550998,
+      "err": 449002
+    },
+    "wire": {
+      "ok": 1000000,
+      "err": 0
     }
   },
   "bypasses_refused": [
+    "words",
+    "storage",
+    "capacity",
     "work",
     "built",
     "count",
@@ -583,8 +755,8 @@
       "sha256": "2c9ae216afd404969fc20c9a4ae46e85f1c92f756878d2ea42df0aeffd26e8ca"
     },
     "modules": {
-      "count": 47,
-      "sha256": "ca0df2cfed15608ba844031da2a4fb871231151606ef0b5d74d005b4bcd9913c"
+      "count": 48,
+      "sha256": "5a4d0255dfd66b3e597477adc9513d7374cb47fa2d564bd88910709f412699cd"
     },
     "publication": {
       "count": 12,
@@ -594,5 +766,37 @@
       "count": 21,
       "sha256": "e2ce62769d2b8d0ad32921e5722e52c2f9179f0d5eb607b8a2a36cb955ebe8d6"
     }
-  }
+  },
+  "cli_bypasses_refused": [
+    "prepare",
+    "sources",
+    "package",
+    "relative",
+    "command",
+    "usage",
+    "refusal",
+    "json_error",
+    "metadata",
+    "export_type",
+    "project",
+    "build",
+    "publish",
+    "line",
+    "changed",
+    "manifest",
+    "sha",
+    "crate",
+    "trace_module",
+    "trace_tuple",
+    "trace_work",
+    "dispatch"
+  ],
+  "guest_bypasses_refused": [
+    "open",
+    "alloc",
+    "free",
+    "give",
+    "answer",
+    "wire"
+  ]
 }
