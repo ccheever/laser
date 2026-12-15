@@ -1,5 +1,5 @@
 from "types.lsrk" import AppleSession
-from "sessions.lsrk" import apple_shared_session_open, apple_shared_session_find, apple_shared_session_turn, apple_shared_session_take
+from "sessions.lsrk" import apple_shared_session_open, apple_shared_session_find, apple_shared_session_turn, apple_shared_session_take, AppleControllerRequest, apple_shared_session_controller
 
 fn apple_fixture_session(id: u64) -> AppleSession:
 	return AppleSession(identity: id, generation: 17, engine: 0, retention: 0, settler: 3, error: 42, output: 9, clock: 0, window: 8, drawing: 2, modules: 6)
@@ -32,3 +32,28 @@ pub fn test_apple_sessions() -> bool:
 	if rows.len!=1 or rows.at(0).identity!=2 or detached.identity!=1 or detached.error!=42: return false
 	if not apple_shared_session_take(edit rows:, identity: 2, generation: 17, edit detached:): return false
 	return rows.len==0 and detached.identity==2 and detached.modules==6
+
+@export_abi
+pub fn test_apple_session_controller() -> bool:
+	facets fuel
+	var src: FixedArray[u32, 33]=fixed_new()
+	var dst: FixedArray[u32, 35]=fixed_new()
+	for i in 0..<33: src[i]=i+100
+	dst[34]=9876
+	for n in 0..<32:
+		let request=AppleControllerRequest(entry: n&1, canvas: (n>>1)&1, sample: (n>>2)&1, keyboard: (n>>3)&1, regions: (n>>4)&1)
+		dst[0]=123
+		let code=apple_shared_session_controller(request:, src: src.as_slice(), edit dst: dst.as_mut_slice())
+		if (n&6)!=4:
+			if code!=-1 or dst[0]!=123: return false
+		else:
+			if code!=1 or dst[33]!=((n>>3)&1): return false
+			for j in 0..<33:
+				var expected=j+100
+				if j==4 and (n&8)==0: expected=0
+				if j>=12 and (n&17)!=17: expected=0
+				if dst[j]!=expected: return false
+	var exact: FixedArray[u32, 34]=fixed_new()
+	let once=AppleControllerRequest(entry: 1, canvas: 0, sample: 1, keyboard: 1, regions: 1)
+	if apple_shared_session_controller(request: once, src: src.as_slice(), edit dst: exact.as_mut_slice())!=1: return false
+	return dst[34]==9876 and exact[32]==132 and exact[33]==1

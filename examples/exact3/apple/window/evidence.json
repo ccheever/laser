@@ -81,6 +81,35 @@
     "approved": 20,
     "residual": 4
   },
+  "controller": {
+    "lean": {
+      "approved": 14,
+      "residual": 10
+    },
+    "mutations": 12,
+    "sampled_on": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "native": {
+      "ok": true,
+      "passed": 65,
+      "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": []
+    },
+    "wasm": 65,
+    "bypass_changes": {
+      "skip_normal": 64,
+      "skip_canvas": 64,
+      "replace_normal": 48,
+      "replace_canvas": 64
+    },
+    "rust_traces": 128
+  },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "vectors": 217,
   "native": {
@@ -95,7 +124,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 1373.515
+    "elapsed_ms": 986.453
   },
   "wasm": 217,
   "bypasses": [

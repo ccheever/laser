@@ -8,7 +8,7 @@ def together(root, folder):
     types, imports, bodies = set(), [], []
     for path in sorted((root/'shared').glob('*.lsrk')):
         shutil.copyfile(path, folder/path.name)
-        for line in (root/'oracle/shared'/path.name).read_text().splitlines():
+        for line in (root/'shared/tests'/path.name).read_text().splitlines():
             if line.startswith('from "types.lsrk" import '):
                 types.update(line.split(' import ')[1].split(', '))
             elif line.startswith('from '):

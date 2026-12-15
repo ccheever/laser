@@ -2,7 +2,7 @@
 import csv, json, os, shutil, subprocess, sys
 from collections import Counter
 from pathlib import Path
-import records, seams
+import records, seams, storage
 
 root=Path.cwd()
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
@@ -206,6 +206,11 @@ def main():
         print(error,file=sys.stderr)
     try:
         report['shared']=seams.check()
+        if group_build:
+            clients=work/'shared-clients'
+            clients.mkdir(exist_ok=True)
+            shutil.copyfile(root/'types.lsrk',clients/'types.lsrk')
+            report['joined_clients']=storage.together(root,clients)
     except Exception as error:
         print('Shared Apple interfaces:',repr(error),file=sys.stderr)
         failed.append('shared')

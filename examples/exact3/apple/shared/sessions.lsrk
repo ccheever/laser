@@ -39,3 +39,43 @@ pub fn apple_shared_session_take(edit rows: Arena[AppleSession], identity, gener
 	rows[i]=last
 	rows.pop()
 	return true
+
+// The caller lends the engine's sample and layout words for one update.
+// The stored entry tag selects the compatibility or regions entry point.
+pub record AppleControllerRequest:
+	entry: u32
+	canvas: u32
+	sample: u32
+	keyboard: u32
+	regions: u32
+
+sum AppleControllerMode:
+	Defaults
+	Explicit
+
+fn apple_control_base(i: u32) -> bool:
+	return i<12
+
+fn apple_control_regions(i: u32) -> bool:
+	return i<33
+
+fn apple_control_copy(src: Slice[u32], edit dst: Slice[u32], accept: fn(u32) -> bool) -> unit:
+	facets fuel
+	for i in 0..<33:
+		if accept(i): dst[i]=src[i]
+		else: dst[i]=0
+
+pub fn apple_shared_session_controller(request: AppleControllerRequest, src: Slice[u32], edit dst: Slice[u32]) -> i32:
+	requires src.len>=33 and dst.len>=34
+	facets fuel
+	if request.canvas!=0 or request.sample==0: return -1
+	var mode=AppleControllerMode.Defaults
+	if request.entry==1 and request.regions!=0: mode=AppleControllerMode.Explicit
+	match mode:
+		AppleControllerMode.Defaults:
+			apple_control_copy(src:, edit dst:, accept: apple_control_base)
+		AppleControllerMode.Explicit:
+			apple_control_copy(src:, edit dst:, accept: apple_control_regions)
+	dst[33]=request.keyboard
+	if request.keyboard==0: dst[4]=0
+	return 1

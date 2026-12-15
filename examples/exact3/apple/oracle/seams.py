@@ -54,7 +54,7 @@ def prepare(name, mode):
     if folder.exists(): shutil.rmtree(folder)
     folder.mkdir(parents=True)
     for source, dest in [('types.lsrk','types.lsrk'),('shared/'+name+'.lsrk',name+'.lsrk'),
-                         ('oracle/shared/'+name+'.lsrk','client.lsrk'),
+                         ('shared/tests/'+name+'.lsrk','client.lsrk'),
                          ('oracle/shared_mutant.py','mutant.py'),('oracle/wasm.js','wasm.js')]:
         shutil.copyfile(root/source, folder/dest)
     return folder

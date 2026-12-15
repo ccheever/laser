@@ -25,7 +25,7 @@ trees. Keep build output and generated bindings in scratch.
 The pinned Swift ceiling and ModuleCarrier state checks fail on stock and
 adapted default Cargo runs. Keep both diagnostics visible.
 
-## Snapshot
+## Snapshot history
 
 Snapshot is the lead's second group. Consumers may use the preorder,
 parent, place, extent and reorder operations described in the snapshot
@@ -45,7 +45,7 @@ group directory or pending type request was present on the integration
 branch. Apple auth, inputs, stamp, tool and world are separate Rust
 packages outside the published 47 paths.
 
-## Gestures
+## Gestures history
 
 At 7ed7c602a I reviewed the request in gestures/NOTES.md. Keep
 AppleReorderRow and the other shared records unchanged. Operations
@@ -219,3 +219,394 @@ with a label arena and a sorted row arena. The old handle is returned for
 release on replacement. Cancellation finds the first name in byte order for a
 ticket. Neither lookup consumes a row. Loaders still translate the handle to
 the live exchange.
+
+## Imports by group
+
+Use [EXPORTS.md](EXPORTS.md) for signatures and [NEEDS.md](NEEDS.md) for provider work. Each row below gives the Rust responsibility to replace, its shared K module and the affected file lengths. Paths are relative to the Exact3 root. A file may need several replacements. Only the controller has moved to complete in this pass. Adopted means one checked consumer uses the interface. Waiting counts exclude that consumer.
+
+## Lead
+
+### hooks
+
+Import from [shared/hooks.lsrk](shared/hooks.lsrk). The operation constants select the host effect. Begin checks the input span. Finish consumes only a matching operation, session, generation and ticket.
+
+`apple_shared_hook_settings`, `apple_shared_hook_clipboard`, `apple_shared_hook_haptic`, `apple_shared_hook_settle`, `apple_shared_hook_row_pairs`, `apple_shared_hook_reorder_visit`, `apple_shared_hook_measure`, `apple_shared_hook_styled_measure`, `apple_shared_hook_draw_reply`, `apple_shared_hook_receive`, `apple_shared_hook_cancel`, `apple_shared_hook_wake`, `apple_shared_hook_release`, `apple_shared_hook_begin`, `apple_shared_hook_finish`.
+
+- `apple/src/links.rs` (292) — `Registry.settings`, `Registry.row_pairs`
+
+### revisions
+
+Import from [shared/revisions.lsrk](shared/revisions.lsrk). Find by identity and generation. A release consumes the loan. Replace the held scene and its rows together.
+
+`apple_shared_revision_find`, `apple_shared_revision_lend`, `apple_shared_revision_live`, `apple_shared_revision_drop`, `apple_shared_held_install`.
+
+- `apple/src/revision.rs` (31) — `RevisionLoan`
+
+## Snapshot
+
+### hooks
+
+Import from [shared/hooks.lsrk](shared/hooks.lsrk). The operation constants select the host effect. Begin checks the input span. Finish consumes only a matching operation, session, generation and ticket.
+
+`apple_shared_hook_settings`, `apple_shared_hook_clipboard`, `apple_shared_hook_haptic`, `apple_shared_hook_settle`, `apple_shared_hook_row_pairs`, `apple_shared_hook_reorder_visit`, `apple_shared_hook_measure`, `apple_shared_hook_styled_measure`, `apple_shared_hook_draw_reply`, `apple_shared_hook_receive`, `apple_shared_hook_cancel`, `apple_shared_hook_wake`, `apple_shared_hook_release`, `apple_shared_hook_begin`, `apple_shared_hook_finish`.
+
+- `apple/src/snapshot.rs` (805) — `ExactReorderVisit`
+
+### reorder
+
+Import from [shared/reorder.lsrk](shared/reorder.lsrk). Collect synchronous UTF-8 loans before returning to the visitor. Keep the suffix when the ID ends before a group name.
+
+`apple_shared_reorder_collect`, `apple_shared_reorder_id`, `apple_shared_reorder_find`, `apple_shared_reorder_clear`.
+
+- `apple/src/snapshot.rs` (805) — `ExactReorderRow`, `ExactReorderRowEmit`
+
+### revisions
+
+Import from [shared/revisions.lsrk](shared/revisions.lsrk). Find by identity and generation. A release consumes the loan. Replace the held scene and its rows together.
+
+`apple_shared_revision_find`, `apple_shared_revision_lend`, `apple_shared_revision_live`, `apple_shared_revision_drop`, `apple_shared_held_install`.
+
+- `apple/src/observation.rs` (80) — `Held`
+- `apple/src/snapshot.rs` (805) — `RevisionLoan`, `Held`
+
+## Gestures
+
+At operation 310 collect each validated row with `apple_shared_reorder_collect` into `Arena[AppleVisited]` and an owned byte arena. Resolve the node and role with `apple_shared_reorder_find`, take the split from `apple_shared_reorder_id`, and call `apple_shared_reorder_clear` after descriptor projection. Keep the original visitor ABI and node zero. The gestures lane owns its adapter and ledger.
+
+### hooks
+
+Import from [shared/hooks.lsrk](shared/hooks.lsrk). The operation constants select the host effect. Begin checks the input span. Finish consumes only a matching operation, session, generation and ticket.
+
+`apple_shared_hook_settings`, `apple_shared_hook_clipboard`, `apple_shared_hook_haptic`, `apple_shared_hook_settle`, `apple_shared_hook_row_pairs`, `apple_shared_hook_reorder_visit`, `apple_shared_hook_measure`, `apple_shared_hook_styled_measure`, `apple_shared_hook_draw_reply`, `apple_shared_hook_receive`, `apple_shared_hook_cancel`, `apple_shared_hook_wake`, `apple_shared_hook_release`, `apple_shared_hook_begin`, `apple_shared_hook_finish`.
+
+- `apple/src/gestures.rs` (1500) — `ExactReorderVisit`, `HapticEmit`
+
+### reorder
+
+Import from [shared/reorder.lsrk](shared/reorder.lsrk). Collect synchronous UTF-8 loans before returning to the visitor. Keep the suffix when the ID ends before a group name.
+
+`apple_shared_reorder_collect`, `apple_shared_reorder_id`, `apple_shared_reorder_find`, `apple_shared_reorder_clear`.
+
+- `apple/src/gestures.rs` (1500) — `ExactReorderRow`, `ExactReorderRowEmit`
+
+## Text
+
+### hooks
+
+Import from [shared/hooks.lsrk](shared/hooks.lsrk). The operation constants select the host effect. Begin checks the input span. Finish consumes only a matching operation, session, generation and ticket.
+
+`apple_shared_hook_settings`, `apple_shared_hook_clipboard`, `apple_shared_hook_haptic`, `apple_shared_hook_settle`, `apple_shared_hook_row_pairs`, `apple_shared_hook_reorder_visit`, `apple_shared_hook_measure`, `apple_shared_hook_styled_measure`, `apple_shared_hook_draw_reply`, `apple_shared_hook_receive`, `apple_shared_hook_cancel`, `apple_shared_hook_wake`, `apple_shared_hook_release`, `apple_shared_hook_begin`, `apple_shared_hook_finish`.
+
+- `apple/src/mac_text.rs` (213) — `StyledMeasure`
+- `apple/src/text.rs` (253) — `StyledMeasure`
+- `apple/tests/styled.rs` (125) — `StyledMeasure`
+
+### labels
+
+Import from [shared/labels.lsrk](shared/labels.lsrk). Store validated run bytes and span offsets in paired arenas. Keep the oldest-first cache policy within each eligible bucket.
+
+`apple_shared_label_find`, `apple_shared_label_insert`, `apple_shared_measure_append`.
+
+- `apple/src/mac_text.rs` (213) — `Labels.entries`
+- `apple/src/text.rs` (253) — `PlatformStyledMeasure.runs`
+- `apple/tests/styled.rs` (125) — `PlatformStyledMeasure.runs`
+
+### revisions
+
+Import from [shared/revisions.lsrk](shared/revisions.lsrk). Find by identity and generation. A release consumes the loan. Replace the held scene and its rows together.
+
+`apple_shared_revision_find`, `apple_shared_revision_lend`, `apple_shared_revision_live`, `apple_shared_revision_drop`, `apple_shared_held_install`.
+
+- `apple/src/tier2_text.rs` (864) — `RevisionLoan`
+
+### sessions
+
+Import from [shared/sessions.lsrk](shared/sessions.lsrk). One session arena owns identity, generation and turn retention. Controller inputs are word loans for one dispatch. See window/README.md for the layout.
+
+`apple_shared_session_find`, `apple_shared_session_open`, `apple_shared_session_turn`, `apple_shared_session_take`, `apple_shared_session_controller`.
+
+- `apple/src/text.rs` (253) — `SessionState`
+- `apple/src/tier2_text.rs` (864) — `SessionState`
+- `apple/tests/styled.rs` (125) — `SessionState`
+
+## Canvas
+
+### frames
+
+Import from [shared/frames.lsrk](shared/frames.lsrk). Frame rows point into the command arena. An error row owns no commands. A pending draw token settles once.
+
+`apple_shared_frame_begin`, `apple_shared_frame_append`, `apple_shared_frame_find`, `apple_shared_frame_settle`.
+
+- `apple/canvas/commands.rs` (91) — `Frame.rows`
+- `apple/canvas/session.rs` (751) — `Frame.rows`, `SessionDrawing.acknowledgement`
+- `apple/canvas/session_inputs_tests.rs` (221) — `Frame.rows`, `SessionDrawing.acknowledgement`
+
+### hooks
+
+Import from [shared/hooks.lsrk](shared/hooks.lsrk). The operation constants select the host effect. Begin checks the input span. Finish consumes only a matching operation, session, generation and ticket.
+
+`apple_shared_hook_settings`, `apple_shared_hook_clipboard`, `apple_shared_hook_haptic`, `apple_shared_hook_settle`, `apple_shared_hook_row_pairs`, `apple_shared_hook_reorder_visit`, `apple_shared_hook_measure`, `apple_shared_hook_styled_measure`, `apple_shared_hook_draw_reply`, `apple_shared_hook_receive`, `apple_shared_hook_cancel`, `apple_shared_hook_wake`, `apple_shared_hook_release`, `apple_shared_hook_begin`, `apple_shared_hook_finish`.
+
+- `apple/canvas/min_content.rs` (158) — `StyledMeasure`
+- `apple/canvas/min_content_tests.rs` (53) — `StyledMeasure`
+- `apple/canvas/session.rs` (751) — `StyledMeasure`
+
+### labels
+
+Import from [shared/labels.lsrk](shared/labels.lsrk). Store validated run bytes and span offsets in paired arenas. Keep the oldest-first cache policy within each eligible bucket.
+
+`apple_shared_label_find`, `apple_shared_label_insert`, `apple_shared_measure_append`.
+
+- `apple/canvas/min_content.rs` (158) — `PlatformStyledMeasure.runs`
+- `apple/canvas/min_content_tests.rs` (53) — `PlatformStyledMeasure.runs`
+- `apple/canvas/session.rs` (751) — `PlatformStyledMeasure.runs`
+
+### revisions
+
+Import from [shared/revisions.lsrk](shared/revisions.lsrk). Find by identity and generation. A release consumes the loan. Replace the held scene and its rows together.
+
+`apple_shared_revision_find`, `apple_shared_revision_lend`, `apple_shared_revision_live`, `apple_shared_revision_drop`, `apple_shared_held_install`.
+
+- `apple/canvas/session.rs` (751) — `RevisionLoan`
+- `apple/canvas/session_inputs_tests.rs` (221) — `RevisionLoan`
+
+### sessions
+
+Import from [shared/sessions.lsrk](shared/sessions.lsrk). One session arena owns identity, generation and turn retention. Controller inputs are word loans for one dispatch. See window/README.md for the layout.
+
+`apple_shared_session_find`, `apple_shared_session_open`, `apple_shared_session_turn`, `apple_shared_session_take`, `apple_shared_session_controller`.
+
+- `apple/canvas/session.rs` (751) — `SessionState`
+- `apple/canvas/session_inputs_tests.rs` (221) — `SessionState`
+
+### wakes
+
+Import from [shared/wakes.lsrk](shared/wakes.lsrk). Hold through notification and return the release operation only for the last reference.
+
+`apple_shared_wake_open`, `apple_shared_wake_hold`, `apple_shared_wake_signal`, `apple_shared_wake_drop`.
+
+- `apple/canvas/session.rs` (751) — `Worker.Wake`
+
+## Calls
+
+### calls
+
+Import from [shared/calls.lsrk](shared/calls.lsrk). Keep tickets sorted. Propose before delivery and commit only on acceptance. Take removes the row before completion or cancellation.
+
+`apple_shared_call_find`, `apple_shared_call_start`, `apple_shared_call_propose`, `apple_shared_call_commit`, `apple_shared_call_take`.
+
+- `apple/src/app_modules.rs` (411) — `Pending.live`
+- `apple/src/ibex_carrier.rs` (175) — `Pending.live`
+- `apple/src/mac_calls.rs` (382) — `Pending.live`
+- `apple/src/mac_calls/modules.rs` (106) — `Pending.live`
+- `apple/tests/ibex_carrier.rs` (580) — `Pending.live`
+
+### hooks
+
+Import from [shared/hooks.lsrk](shared/hooks.lsrk). The operation constants select the host effect. Begin checks the input span. Finish consumes only a matching operation, session, generation and ticket.
+
+`apple_shared_hook_settings`, `apple_shared_hook_clipboard`, `apple_shared_hook_haptic`, `apple_shared_hook_settle`, `apple_shared_hook_row_pairs`, `apple_shared_hook_reorder_visit`, `apple_shared_hook_measure`, `apple_shared_hook_styled_measure`, `apple_shared_hook_draw_reply`, `apple_shared_hook_receive`, `apple_shared_hook_cancel`, `apple_shared_hook_wake`, `apple_shared_hook_release`, `apple_shared_hook_begin`, `apple_shared_hook_finish`.
+
+- `apple/src/app_modules.rs` (411) — `Cancel`, `Receive`
+- `apple/src/mac_calls.rs` (382) — `Cancel`, `Receive`
+- `apple/tests/ibex_carrier.rs` (580) — `Cancel`, `Receive`
+
+### revisions
+
+Import from [shared/revisions.lsrk](shared/revisions.lsrk). Find by identity and generation. A release consumes the loan. Replace the held scene and its rows together.
+
+`apple_shared_revision_find`, `apple_shared_revision_lend`, `apple_shared_revision_live`, `apple_shared_revision_drop`, `apple_shared_held_install`.
+
+- `apple/tests/ibex_carrier.rs` (580) — `RevisionLoan`
+
+### sessions
+
+Import from [shared/sessions.lsrk](shared/sessions.lsrk). One session arena owns identity, generation and turn retention. Controller inputs are word loans for one dispatch. See window/README.md for the layout.
+
+`apple_shared_session_find`, `apple_shared_session_open`, `apple_shared_session_turn`, `apple_shared_session_take`, `apple_shared_session_controller`.
+
+- `apple/src/app_modules.rs` (411) — `SessionState`
+- `apple/src/ibex_carrier.rs` (175) — `SessionState`
+- `apple/src/mac_calls.rs` (382) — `SessionState`
+- `apple/tests/ibex_carrier.rs` (580) — `SessionState`
+
+### wakes
+
+Import from [shared/wakes.lsrk](shared/wakes.lsrk). Hold through notification and return the release operation only for the last reference.
+
+`apple_shared_wake_open`, `apple_shared_wake_hold`, `apple_shared_wake_signal`, `apple_shared_wake_drop`.
+
+- `apple/src/mac_calls.rs` (382) — `Worker.Wake`
+- `apple/tests/ibex_carrier.rs` (580) — `Worker.Wake`
+
+## Window
+
+The controller consumer in `apple/src/window/controller.rs` (76 lines) now uses `window/controller/entry.lsrk` and `apple_shared_session_controller` from `shared/sessions.lsrk`. Replace both macro bodies with the call in `window/oracle/controller_shim.rs`. K selects the operation, keyboard presence, layout defaults and payload. Keep the engine operation and resize recorder in their own rows. See the skip and replacement results in window/evidence.json.
+
+### hooks
+
+Import from [shared/hooks.lsrk](shared/hooks.lsrk). The operation constants select the host effect. Begin checks the input span. Finish consumes only a matching operation, session, generation and ticket.
+
+`apple_shared_hook_settings`, `apple_shared_hook_clipboard`, `apple_shared_hook_haptic`, `apple_shared_hook_settle`, `apple_shared_hook_row_pairs`, `apple_shared_hook_reorder_visit`, `apple_shared_hook_measure`, `apple_shared_hook_styled_measure`, `apple_shared_hook_draw_reply`, `apple_shared_hook_receive`, `apple_shared_hook_cancel`, `apple_shared_hook_wake`, `apple_shared_hook_release`, `apple_shared_hook_begin`, `apple_shared_hook_finish`.
+
+- `apple/src/window.rs` (1491) — `StyledMeasure`, `PlatformMeasure`
+- `apple/src/window/launch.rs` (61) — `StyledMeasure`
+- `apple/tests/window_abi_1212.rs` (379) — `PlatformMeasure`
+
+### labels
+
+Import from [shared/labels.lsrk](shared/labels.lsrk). Store validated run bytes and span offsets in paired arenas. Keep the oldest-first cache policy within each eligible bucket.
+
+`apple_shared_label_find`, `apple_shared_label_insert`, `apple_shared_measure_append`.
+
+- `apple/src/window.rs` (1491) — `PlatformStyledMeasure.runs`
+
+### revisions
+
+Import from [shared/revisions.lsrk](shared/revisions.lsrk). Find by identity and generation. A release consumes the loan. Replace the held scene and its rows together.
+
+`apple_shared_revision_find`, `apple_shared_revision_lend`, `apple_shared_revision_live`, `apple_shared_revision_drop`, `apple_shared_held_install`.
+
+- `apple/src/viewport.rs` (359) — `RevisionLoan`
+- `apple/src/window.rs` (1491) — `Held`
+- `apple/tests/layout_env_abi_1245.rs` (354) — `RevisionLoan`, `Held`
+- `apple/tests/window_abi_1212.rs` (379) — `RevisionLoan`, `Held`
+
+### sessions
+
+Import from [shared/sessions.lsrk](shared/sessions.lsrk). One session arena owns identity, generation and turn retention. Controller inputs are word loans for one dispatch. See window/README.md for the layout.
+
+`apple_shared_session_find`, `apple_shared_session_open`, `apple_shared_session_turn`, `apple_shared_session_take`, `apple_shared_session_controller`.
+
+- `apple/src/viewport.rs` (359) — `SessionState`, `ControllerRequest`
+- `apple/src/window.rs` (1491) — `SessionState`, `ControllerRequest`
+- `apple/tests/layout_env_abi_1245.rs` (354) — `SessionState`, `ControllerRequest`
+- `apple/tests/window_abi_1212.rs` (379) — `SessionState`, `ControllerRequest`
+
+### wakes
+
+Import from [shared/wakes.lsrk](shared/wakes.lsrk). Hold through notification and return the release operation only for the last reference.
+
+`apple_shared_wake_open`, `apple_shared_wake_hold`, `apple_shared_wake_signal`, `apple_shared_wake_drop`.
+
+- `apple/src/window.rs` (1491) — `WakeBox`
+- `apple/src/window/launch.rs` (61) — `WakeBox`
+- `apple/tests/window_abi_1212.rs` (379) — `WakeBox`
+
+### windows
+
+Import from [shared/windows.lsrk](shared/windows.lsrk). Own URL, target and navigation bytes until replacement. Keep one app hold per window and release the last handle once.
+
+`apple_shared_window_intent`, `apple_shared_window_span`, `apple_shared_window_nav`, `apple_shared_app_open`, `apple_shared_app_retain`, `apple_shared_app_release`.
+
+- `apple/src/window.rs` (1491) — `WindowIo`, `AppHandle`
+- `apple/src/window/launch.rs` (61) — `AppHandle`
+- `apple/tests/window_abi_1212.rs` (379) — `AppHandle`
+
+## Session
+
+The controller consumer in `apple/src/window/controller.rs` (76 lines) now uses `window/controller/entry.lsrk` and `apple_shared_session_controller` from `shared/sessions.lsrk`. Replace both macro bodies with the call in `window/oracle/controller_shim.rs`. K selects the operation, keyboard presence, layout defaults and payload. Keep the engine operation and resize recorder in their own rows. See the skip and replacement results in window/evidence.json.
+
+### calls
+
+Import from [shared/calls.lsrk](shared/calls.lsrk). Keep tickets sorted. Propose before delivery and commit only on acceptance. Take removes the row before completion or cancellation.
+
+`apple_shared_call_find`, `apple_shared_call_start`, `apple_shared_call_propose`, `apple_shared_call_commit`, `apple_shared_call_take`.
+
+- `apple/src/lib.rs` (1039) — `Pending.live`
+
+### exchanges
+
+Import from [shared/exchanges.lsrk](shared/exchanges.lsrk). Replace by name in byte order and return the previous loan for release. Cancellation looks up the first name for the ticket.
+
+`apple_shared_exchange_find`, `apple_shared_exchange_cancel`, `apple_shared_exchange_put`.
+
+- `apple/src/drive.rs` (278) — `SessionState.carried`
+- `apple/src/lib.rs` (1039) — `SessionState.carried`
+- `apple/src/tests.rs` (909) — `SessionState.carried`
+
+### frames
+
+Import from [shared/frames.lsrk](shared/frames.lsrk). Frame rows point into the command arena. An error row owns no commands. A pending draw token settles once.
+
+`apple_shared_frame_begin`, `apple_shared_frame_append`, `apple_shared_frame_find`, `apple_shared_frame_settle`.
+
+- `apple/src/lib.rs` (1039) — `Frame.rows`, `SessionDrawing.acknowledgement`
+
+### hooks
+
+Import from [shared/hooks.lsrk](shared/hooks.lsrk). The operation constants select the host effect. Begin checks the input span. Finish consumes only a matching operation, session, generation and ticket.
+
+`apple_shared_hook_settings`, `apple_shared_hook_clipboard`, `apple_shared_hook_haptic`, `apple_shared_hook_settle`, `apple_shared_hook_row_pairs`, `apple_shared_hook_reorder_visit`, `apple_shared_hook_measure`, `apple_shared_hook_styled_measure`, `apple_shared_hook_draw_reply`, `apple_shared_hook_receive`, `apple_shared_hook_cancel`, `apple_shared_hook_wake`, `apple_shared_hook_release`, `apple_shared_hook_begin`, `apple_shared_hook_finish`.
+
+- `apple/src/captured_session.rs` (151) — `SessionState.settle`
+- `apple/src/core_product.rs` (229) — `StyledMeasure`, `PlatformMeasure`, `SessionState.settle`, `Registry.settings`, `Registry.row_pairs`
+- `apple/src/lib.rs` (1039) — `StyledMeasure`, `PlatformMeasure`, `ExactReorderVisit`, `HapticEmit`, `SessionState.settle`, `ClipboardEmit`, `Registry.settings`, `Registry.row_pairs`
+- `apple/src/settings.rs` (100) — `Registry.settings`
+- `apple/src/tests.rs` (909) — `PlatformMeasure`, `SessionState.settle`, `ClipboardEmit`
+- `apple/tests/core_product.rs` (165) — `PlatformMeasure`
+
+### labels
+
+Import from [shared/labels.lsrk](shared/labels.lsrk). Store validated run bytes and span offsets in paired arenas. Keep the oldest-first cache policy within each eligible bucket.
+
+`apple_shared_label_find`, `apple_shared_label_insert`, `apple_shared_measure_append`.
+
+- `apple/src/core_product.rs` (229) — `Labels.entries`
+- `apple/src/lib.rs` (1039) — `PlatformStyledMeasure.runs`
+
+### reorder
+
+Import from [shared/reorder.lsrk](shared/reorder.lsrk). Collect synchronous UTF-8 loans before returning to the visitor. Keep the suffix when the ID ends before a group name.
+
+`apple_shared_reorder_collect`, `apple_shared_reorder_id`, `apple_shared_reorder_find`, `apple_shared_reorder_clear`.
+
+- `apple/src/lib.rs` (1039) — `ExactReorderRow`, `ExactReorderRowEmit`
+
+### revisions
+
+Import from [shared/revisions.lsrk](shared/revisions.lsrk). Find by identity and generation. A release consumes the loan. Replace the held scene and its rows together.
+
+`apple_shared_revision_find`, `apple_shared_revision_lend`, `apple_shared_revision_live`, `apple_shared_revision_drop`, `apple_shared_held_install`.
+
+- `apple/src/lib.rs` (1039) — `RevisionLoan`
+- `apple/src/native.rs` (193) — `RevisionLoan`
+- `apple/src/tests.rs` (909) — `RevisionLoan`, `Held`
+- `apple/tests/core_product.rs` (165) — `RevisionLoan`
+- `apple/tests/native.rs` (146) — `RevisionLoan`
+
+### sessions
+
+Import from [shared/sessions.lsrk](shared/sessions.lsrk). One session arena owns identity, generation and turn retention. Controller inputs are word loans for one dispatch. See window/README.md for the layout.
+
+`apple_shared_session_find`, `apple_shared_session_open`, `apple_shared_session_turn`, `apple_shared_session_take`, `apple_shared_session_controller`.
+
+- `apple/src/captured_session.rs` (151) — `SessionState`, `TurnRetention`
+- `apple/src/core_product.rs` (229) — `SessionState`
+- `apple/src/drive.rs` (278) — `SessionState`, `TurnRetention`
+- `apple/src/lib.rs` (1039) — `SessionState`, `TurnRetention`
+- `apple/src/native.rs` (193) — `SessionState`
+- `apple/src/tests.rs` (909) — `SessionState`, `TurnRetention`
+- `apple/tests/core_product.rs` (165) — `SessionState`
+- `apple/tests/native.rs` (146) — `SessionState`
+
+### wakes
+
+Import from [shared/wakes.lsrk](shared/wakes.lsrk). Hold through notification and return the release operation only for the last reference.
+
+`apple_shared_wake_open`, `apple_shared_wake_hold`, `apple_shared_wake_signal`, `apple_shared_wake_drop`.
+
+- `apple/src/lib.rs` (1039) — `WakeBox`
+
+### windows
+
+Import from [shared/windows.lsrk](shared/windows.lsrk). Own URL, target and navigation bytes until replacement. Keep one app hold per window and release the last handle once.
+
+`apple_shared_window_intent`, `apple_shared_window_span`, `apple_shared_window_nav`, `apple_shared_app_open`, `apple_shared_app_retain`, `apple_shared_app_release`.
+
+- `apple/src/core_product.rs` (229) — `AppHandle`
+- `apple/src/lib.rs` (1039) — `WindowIo`
+
+## Contracts
+
+No shared storage import. Keep the source checks against the pinned files. The Swift limits remain visible on both runs.

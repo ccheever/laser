@@ -1,9 +1,9 @@
 {
   "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "inputs": {
-    "client.lsrk": "13e1cc4aedc226b4eb5a81c13a76534f5f39bacc4a3ad241f75782335cbce2f5",
+    "client.lsrk": "bfc310a4651b7d0e9cf66b324239247decf087bcdf45aecd5c99b60af68fd4d3",
     "mutant.py": "8a92726b777783623d053038f760fc86b2ba12c377cb3f8c08e1ac47d110cc26",
-    "sessions.lsrk": "177428a61923790e4859c32c551972f98ac135e4ed438486318b4ebd9b936cd7",
+    "sessions.lsrk": "bfcbf99f649b0e655b30c25d99e2b3f13ad704526046260457f02b83039ca3ba",
     "types.lsrk": "96f666f4c62673accb81910ef88f517fb07a6f63b431f5a3259ae024b58126f2",
     "wasm.js": "16dd439500bed4a81b1061b51a2fec6e62efc924f2a06e871f7c267366919684"
   },
@@ -11,13 +11,13 @@
   "trials": [
     {
       "file": "sessions.lsrk",
-      "line": "9",
+      "line": "7",
       "class": "1",
-      "was": "item.identity==identity and item.generation==generation",
-      "became": "false",
+      "was": "<",
+      "became": "<=",
       "result": "refused",
       "seconds": "0",
-      "source": "if item.identity==identity and item.generation==generation: return i"
+      "source": "for i in 0..<rows.len:"
     },
     {
       "file": "sessions.lsrk",
@@ -43,8 +43,8 @@
       "file": "sessions.lsrk",
       "line": "16",
       "class": "1",
-      "was": "rows.at(i).identity==item.identity",
-      "became": "false",
+      "was": "==",
+      "became": "!=",
       "result": "refused",
       "seconds": "0",
       "source": "if rows.at(i).identity==item.identity: return false"
@@ -63,61 +63,11 @@
       "file": "sessions.lsrk",
       "line": "23",
       "class": "1",
-      "was": "or",
-      "became": "and",
-      "result": "refused",
-      "seconds": "0",
-      "source": "if i==rows.len or action==0 or action>3: return false"
-    },
-    {
-      "file": "sessions.lsrk",
-      "line": "26",
-      "class": "1",
-      "was": "!=",
-      "became": "==",
-      "result": "refused",
-      "seconds": "0",
-      "source": "if action==2 and item.retention!=2: item.retention=1"
-    },
-    {
-      "file": "sessions.lsrk",
-      "line": "26",
-      "class": "1",
-      "was": "and",
-      "became": "or",
-      "result": "refused",
-      "seconds": "0",
-      "source": "if action==2 and item.retention!=2: item.retention=1"
-    },
-    {
-      "file": "sessions.lsrk",
-      "line": "27",
-      "class": "1",
-      "was": "action==3 and item.retention==1",
-      "became": "false",
-      "result": "refused",
-      "seconds": "0",
-      "source": "if action==3 and item.retention==1: item.retention=0"
-    },
-    {
-      "file": "sessions.lsrk",
-      "line": "27",
-      "class": "1",
       "was": "==",
       "became": "!=",
       "result": "refused",
       "seconds": "0",
-      "source": "if action==3 and item.retention==1: item.retention=0"
-    },
-    {
-      "file": "sessions.lsrk",
-      "line": "35",
-      "class": "1",
-      "was": "i==rows.len",
-      "became": "true",
-      "result": "refused",
-      "seconds": "0",
-      "source": "if i==rows.len: return false"
+      "source": "if i==rows.len or action==0 or action>3: return false"
     },
     {
       "file": "sessions.lsrk",
@@ -128,6 +78,56 @@
       "result": "refused",
       "seconds": "0",
       "source": "if i==rows.len: return false"
+    },
+    {
+      "file": "sessions.lsrk",
+      "line": "41",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "return true"
+    },
+    {
+      "file": "sessions.lsrk",
+      "line": "57",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "return i<12"
+    },
+    {
+      "file": "sessions.lsrk",
+      "line": "65",
+      "class": "1",
+      "was": "accept(i)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if accept(i): dst[i]=src[i]"
+    },
+    {
+      "file": "sessions.lsrk",
+      "line": "69",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "0",
+      "source": "requires src.len>=33 and dst.len>=34"
+    },
+    {
+      "file": "sessions.lsrk",
+      "line": "73",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if request.entry==1 and request.regions!=0: mode=AppleControllerMode.Explicit"
     }
   ]
 }

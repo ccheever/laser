@@ -1,0 +1,126 @@
+{
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "trials": [
+    {
+      "file": "entry.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if flags>=32 or src.len<33 or dst.len<34: return -2"
+    },
+    {
+      "file": "entry.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "flags>=32 or src.len<33 or dst.len<34",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if flags>=32 or src.len<33 or dst.len<34: return -2"
+    },
+    {
+      "file": "entry.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "flags>=32 or src.len<33 or dst.len<34",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if flags>=32 or src.len<33 or dst.len<34: return -2"
+    },
+    {
+      "file": "entry.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if flags>=32 or src.len<33 or dst.len<34: return -2"
+    },
+    {
+      "file": "entry.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if flags>=32 or src.len<33 or dst.len<34: return -2"
+    },
+    {
+      "file": "entry.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if flags>=32 or src.len<33 or dst.len<34: return -2"
+    },
+    {
+      "file": "entry.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if flags>=32 or src.len<33 or dst.len<34: return -2"
+    },
+    {
+      "file": "entry.lsrk",
+      "line": "8",
+      "class": "2",
+      "was": "-",
+      "became": "+",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if flags>=32 or src.len<33 or dst.len<34: return -2"
+    },
+    {
+      "file": "entry.lsrk",
+      "line": "9",
+      "class": "2",
+      "was": ">>",
+      "became": "<<",
+      "result": "refused",
+      "seconds": "0",
+      "source": "let request=AppleControllerRequest(entry: flags&1, canvas: (flags>>1)&1, sample: (flags>>2)&1, keyboard: (flags>>3)&1, regions: (flags>>4)&1)"
+    },
+    {
+      "file": "entry.lsrk",
+      "line": "9",
+      "class": "2",
+      "was": "&",
+      "became": "|",
+      "result": "refused",
+      "seconds": "0",
+      "source": "let request=AppleControllerRequest(entry: flags&1, canvas: (flags>>1)&1, sample: (flags>>2)&1, keyboard: (flags>>3)&1, regions: (flags>>4)&1)"
+    },
+    {
+      "file": "entry.lsrk",
+      "line": "9",
+      "class": "2",
+      "was": ">>",
+      "became": "<<",
+      "result": "refused",
+      "seconds": "0",
+      "source": "let request=AppleControllerRequest(entry: flags&1, canvas: (flags>>1)&1, sample: (flags>>2)&1, keyboard: (flags>>3)&1, regions: (flags>>4)&1)"
+    },
+    {
+      "file": "entry.lsrk",
+      "line": "9",
+      "class": "2",
+      "was": ">>",
+      "became": "<<",
+      "result": "refused",
+      "seconds": "0",
+      "source": "let request=AppleControllerRequest(entry: flags&1, canvas: (flags>>1)&1, sample: (flags>>2)&1, keyboard: (flags>>3)&1, regions: (flags>>4)&1)"
+    }
+  ],
+  "sha256": "2c5280302cf7050e44680769f82fb4fb91f2a3f038b38433fee33c048df40d41"
+}
