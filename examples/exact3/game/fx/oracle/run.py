@@ -153,6 +153,10 @@ def replay(source,bad=False):
         assert verdict['ok'] and verdict['passed'] and len(verdict['arms'])==3
         section.update(tests=verdict['passed'],arms=verdict['arms'])
 run('clang','-std=c11','-ffp-contract=off','-O3','-c','native/fx.c','-o','fx.o')
+compile_rs('declarations','-C',f'link-arg={work}/fx.o')
+words,payload,axes=map(int,run('./declarations').split())
+assert (words,payload,axes)==(7,192,3)
+section['constant_declarations']=dict(metadata_words=words,payload_bytes=payload,reach_axes=axes)
 compile_rs('sort','-C',f'link-arg={work}/fx.o')
 section['sorted_permutations']=int(run('./sort'))
 assert section['sorted_permutations']>0

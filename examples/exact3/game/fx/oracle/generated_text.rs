@@ -1,5 +1,9 @@
 // Generated Rust ABI and the unmodified Rust oracle are both in scratch.
 include!("native/fx.rs");
+#[path = "overlay/game/fx/src/ct.rs"]
+mod ct;
+#[path = "overlay/game/fx/src/constant_text.rs"]
+mod declared;
 mod reference;
 use std::panic::catch_unwind;
 
@@ -88,6 +92,11 @@ fn main() {
             bad_compact += 1;
         }
         let expected = reference::compact::<256>(&input, shorten);
+        assert_eq!(
+            declared::compact::<256>(&input, shorten),
+            expected,
+            "const compact {i}"
+        );
         let mut bytes = [0xa5; 256];
         let result = ffi::fx_compact(input.as_bytes(), shorten, &mut bytes);
         if result != Ok(expected.1 as u64) || bytes != expected.0 {
@@ -96,6 +105,12 @@ fn main() {
         }
         if i % 257 == 0 {
             let trial = catch_unwind(|| reference::compact::<7>(&input, shorten));
+            let declaration = catch_unwind(|| declared::compact::<7>(&input, shorten));
+            assert_eq!(
+                declaration.ok(),
+                trial.as_ref().ok().copied(),
+                "const compact limit {i}"
+            );
             let mut small = [0; 7];
             let got = ffi::fx_compact(input.as_bytes(), shorten, &mut small);
             let ok = match trial {
@@ -119,6 +134,12 @@ fn main() {
             prefix.1 = 257;
         }
         let answer = catch_unwind(|| reference::text(&prefix));
+        let declaration = catch_unwind(|| declared::text(&prefix));
+        assert_eq!(
+            declaration.ok(),
+            answer.as_ref().ok().copied(),
+            "const text {i}"
+        );
         let valid = ffi::fx_text(&prefix.0, prefix.1 as u32);
         if valid != Ok(answer.is_ok())
             || answer.is_ok_and(|s| s.as_bytes() != &prefix.0[..prefix.1])

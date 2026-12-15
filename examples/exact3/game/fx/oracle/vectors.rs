@@ -12,22 +12,35 @@ fn sort_edges() {
     use exact_game_core::{Entity, Owner};
     let mut bytes = Vec::new();
     for (n, mode) in [
-        (31u32, 2u32), (32, 2), (33, 2), (216, 2), (217, 2), (218, 2),
-        (34, 9), (35, 9), (36, 9), (35, 10),
+        (31u32, 2u32),
+        (32, 2),
+        (33, 2),
+        (216, 2),
+        (217, 2),
+        (218, 2),
+        (34, 9),
+        (35, 9),
+        (36, 9),
+        (35, 10),
     ] {
-        let mut rows: Vec<_> = (0..n).map(|i| {
-            let index = match mode {
-                2 => (n - 1 - i) % 6,
-                9 => u32::from(i != n / 2),
-                _ => 1,
-            };
-            Candidate {
-                owner: Owner::Entity(Entity { index, generation: 0 }),
-                part: 0,
-                slots: i % 10 + 1,
-                rings: i,
-            }
-        }).collect();
+        let mut rows: Vec<_> = (0..n)
+            .map(|i| {
+                let index = match mode {
+                    2 => (n - 1 - i) % 6,
+                    9 => u32::from(i != n / 2),
+                    _ => 1,
+                };
+                Candidate {
+                    owner: Owner::Entity(Entity {
+                        index,
+                        generation: 0,
+                    }),
+                    part: 0,
+                    slots: i % 10 + 1,
+                    rings: i,
+                }
+            })
+            .collect();
         let mask = admit(&mut rows, 25, u32::MAX);
         let mut record = [0u32; 221];
         record[0] = n;

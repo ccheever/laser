@@ -52,11 +52,15 @@ def install(run,root,game,work):
 def integrated(run,root,game,work,section):
     local=install(run,root,game,work)
     generated_text(run,root,game,work,section)
-    from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(max_workers=1) as pool:
-        baseline=pool.submit(rust_cases,run,game,work,True)
+    if os.getenv('FX_SERIAL'):
+        reference=rust_cases(run,game,work,True)
         replayed=rust_cases(run,game,work,False)
-        reference=baseline.result()
+    else:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            baseline=pool.submit(rust_cases,run,game,work,True)
+            replayed=rust_cases(run,game,work,False)
+            reference=baseline.result()
     assert reference==replayed,set(reference)^set(replayed)
     section['reference']=len(reference)
     section['fx']=dict(passed=len(replayed),ignored=0)
@@ -113,7 +117,7 @@ def generated_text(run,root,game,work,section):
         '-C','link-arg=abi.o','-o','generated_text')
     count,short,bad,invalid=map(int,run('./generated_text').split())
     assert count>=1_000_000 and 0<short<count and 0<bad<count and 0<invalid<count
-    section['generated_text']=dict(seed='5eed2026d15ca11e',per_entry=count,
+    section['generated_text']=dict(seed='5eed2026d15ca11e',per_entry=count,const_adapter_per_entry=count,
                                    short_buffers=short,invalid_prefixes=bad,invalid_compact=invalid)
     print('generated text',section['generated_text'],flush=True)
 

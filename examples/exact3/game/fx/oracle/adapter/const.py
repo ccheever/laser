@@ -65,12 +65,23 @@ def generate(root):
     utf8=(root/'vendor/data/text.lsrk').read_text()
     utf8=utf8[utf8.index('pub fn gd_utf8'):utf8.index('fn gd_digits')]
     units=[match,utf8]+[(root/(name+'.lsrk')).read_text().split('// Runtime only')[0] for name in ['minify','frames','effect','builders']]
-    # Const declarations only validate spans. Region payloads and the
-    # regions-present query are handled exclusively by the native ABI.
-    frames=units[3]
-    units[3]=frames[:frames.index('pub fn fx_region(')]+frames[frames.index('pub fn fx_run_valid('):]
-    # Emit and Trail declarations are exclusively runtime ABI callers.
-    units[-1]=units[-1][:units[-1].index('pub fn fx_emit')]+units[-1][units[-1].index('pub fn fx_style_edit'):]
+    # Keep only functions reachable from a const call in the adapter.
+    # In particular, frame packing, lookup and generation edits are native.
+    callers=''.join(p.read_text() for p in (root/'oracle/adapter').glob('*.rs'))
+    needed=set(re.findall(r'ct::(fx_\w+)\(',callers))
+    functions={}
+    for unit in units:
+        for f in re.split(r'(?m)(?=^(?:pub )?fn )',unit):
+            m=re.match(r'(?:pub )?fn (\w+)\(',f)
+            if m: functions[m[1]]=f
+    assert needed and needed<=functions.keys()
+    pending=list(needed)
+    while pending:
+        for name in re.findall(r'\b(\w+)\(',functions[pending.pop()]):
+            if name in functions and name not in needed:
+                needed.add(name)
+                pending.append(name)
+    units=[f for name,f in functions.items() if name in needed]
     return '''#![allow(dead_code,unused_parens)]
 const fn as_u8(x:u32)->u8 {x as u8}
 const fn as_u64(x:u32)->u64 {x as u64}
