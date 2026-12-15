@@ -39,3 +39,32 @@ pub fn test_vfy_pending_key() -> bool:
   if vfy_pending(live: true,method: b"GET",url: b"/x",target: b"n",body: b"\x00\xff",edit cuts: cuts.as_mut_slice(),edit bytes: bytes.as_mut_slice())!=1: return false
   if cuts[0]!=3 or cuts[1]!=5 or cuts[2]!=6 or cuts[3]!=8: return false
   return bytes.as_slice().eq_at(0,b"GET/xn\x00\xff")
+
+@export_abi
+pub fn test_vfy_spill() -> bool:
+  var j: FixedArray[u64,3]=fixed_new()
+  var t: FixedArray[u64,1]=fixed_new()
+  t[0]=11
+  if vfy_target_page(edit j: j.as_mut_slice().take_mut(2),count: 0,size: 0,saved_size: 0,a: b"",b: b"",edit old: t.as_mut_slice(),ticket: 12)!=0: return false
+  if vfy_target_page(edit j: j.as_mut_slice(),count: 0,size: 0,saved_size: 0,a: b"",b: b"",edit old: t.as_mut_slice().take_mut(0),ticket: 12)!=1: return false
+  if vfy_target_page(edit j: j.as_mut_slice(),count: 1,size: 0,saved_size: 0,a: b"",b: b"",edit old: t.as_mut_slice().take_mut(0),ticket: 12)!=0: return false
+  j[1]=4294967295
+  if vfy_target_page(edit j: j.as_mut_slice(),count: 2,size: 1,saved_size: 1,a: b"x",b: b"x",edit old: t.as_mut_slice(),ticket: 12)!=0: return false
+  if vfy_target_page(edit j: j.as_mut_slice(),count: 2,size: 4294967297,saved_size: 4294967297,a: b"",b: b"",edit old: t.as_mut_slice(),ticket: 12)!=0: return false
+  if vfy_target_page(edit j: j.as_mut_slice(),count: 2,size: 4294967297,saved_size: 4294967297,a: b"x",b: b"",edit old: t.as_mut_slice(),ticket: 12)!=0: return false
+  if vfy_target_page(edit j: j.as_mut_slice(),count: 2,size: 4294967297,saved_size: 4294967297,a: b"xyz",b: b"xyz",edit old: t.as_mut_slice(),ticket: 12)!=0: return false
+  if vfy_target_page(edit j: j.as_mut_slice(),count: 2,size: 4294967297,saved_size: 4294967297,a: b"x",b: b"x",edit old: t.as_mut_slice(),ticket: 12)!=3: return false
+  if j[1]!=4294967296 or j[0]!=0 or t[0]!=11: return false
+  if vfy_target_page(edit j: j.as_mut_slice(),count: 2,size: 4294967297,saved_size: 4294967297,a: b"x",b: b"y",edit old: t.as_mut_slice(),ticket: 12)!=3: return false
+  if j[1]!=0 or j[0]!=1 or t[0]!=11: return false
+  if vfy_target_page(edit j: j.as_mut_slice(),count: 2,size: 0,saved_size: 1,a: b"",b: b"",edit old: t.as_mut_slice(),ticket: 12)!=3: return false
+  if j[0]!=2 or t[0]!=11: return false
+  if vfy_target_page(edit j: j.as_mut_slice(),count: 3,size: 0,saved_size: 0,a: b"",b: b"",edit old: t.as_mut_slice(),ticket: 12)!=2: return false
+  if t[0]!=12 or j[2]!=11: return false
+  var meta: FixedArray[u64,5]=fixed_new()
+  var names: FixedArray[u8,2]=fixed_new()
+  var ends: FixedArray[u32,1]=fixed_new()
+  meta[4]=1
+  if vfy_history(edit meta: meta.as_mut_slice(),edit names: names.as_mut_slice(),edit ends: ends.as_mut_slice(),edit tickets: t.as_mut_slice(),name: b"xy",ticket: 22)!=4: return false
+  if vfy_history(edit meta: meta.as_mut_slice(),edit names: names.as_mut_slice(),edit ends: ends.as_mut_slice(),edit tickets: t.as_mut_slice(),name: b"x",ticket: 22)!=1: return false
+  return vfy_history(edit meta: meta.as_mut_slice(),edit names: names.as_mut_slice(),edit ends: ends.as_mut_slice(),edit tickets: t.as_mut_slice(),name: b"",ticket: 12)==4

@@ -23,6 +23,9 @@ fn vfy_right(s: Slice[u8], end: u32) -> u32:
 fn vfy_prefix(s, needle: Slice[u8]) -> bool:
   return s.len>=needle.len and s.eq_at(0,needle)
 
+fn vfy_open_brace(delta: i32) -> i32:
+  return delta+%1
+
 fn vfy_braces(s: Slice[u8]) -> i32:
   facets fuel
   var delta: i32=0
@@ -36,7 +39,7 @@ fn vfy_braces(s: Slice[u8]) -> i32:
       else if b==34: quoted=false
     else:
       if b==34: quoted=true
-      else if b==123: delta=delta+%1
+      else if b==123: delta=vfy_open_brace(delta:)
       else if b==125: delta=delta-%1
   return delta
 

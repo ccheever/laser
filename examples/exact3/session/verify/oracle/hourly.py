@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import subprocess
+import shutil
 import sys
 
 from integrate import describe
@@ -36,6 +37,22 @@ log=work/('hourly-'+mode+'.log')
 with log.open('w') as stream:
     code=subprocess.call(cmd,cwd=root,env=env,stdout=stream,stderr=subprocess.STDOUT)
 result={' '.join(cmd):describe(log,code)}
+if mode=='release':
+    # Additional invocation after the untouched release suite. Never
+    # count it among the pinned suite's tests.
+    dest=root/'session/verify/tests/continuation.rs'
+    assert not dest.exists()
+    shutil.copyfile('oracle/continuation.rs',dest)
+    try:
+        follow=['cargo','test','--offline','--locked','-p','exact-session-verify',
+                '--release','--test','continuation']
+        log=work/'continuation.log'
+        with log.open('w') as stream:
+            supplemental=subprocess.call(follow,cwd=root,env=env,stdout=stream,stderr=subprocess.STDOUT)
+        result['supplemental '+' '.join(follow)]=describe(log,supplemental)
+        code=code or supplemental
+    finally:
+        dest.unlink()
 record=dict(**identity, build=' '.join(build), tests=result)
 (work/('hourly-'+mode+'.json')).write_text(json.dumps(record,indent=2)+'\n')
 print(json.dumps(result,indent=2))

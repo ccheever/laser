@@ -1,0 +1,2 @@
+file	change	reason
+statics.lsrk	m4 pub(self) at=10 to at=9	The matched prefix ends with ASCII space at byte 9. vfy_left skips it, so both cursors start the declaration at the same byte.

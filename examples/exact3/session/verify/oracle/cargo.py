@@ -137,7 +137,7 @@ project=json.dumps(str(Path('oracle/adapter/project.rs').resolve()))
 bench=json.dumps(str(Path('oracle/bench.rs').resolve()))
 fault.write_text(Path('oracle/reference.rs').read_text()
     .replace('mod bench;', f'#[path={bench}] mod bench;')
-    .replace('#[path = "adapter/project.rs"]\\nmod adapter;', f'#[path={project}] mod actual;'+"""
+    .replace('#[path = "adapter/project.rs"]\nmod adapter;', f'#[path={project}] mod actual;'+"""
 mod adapter {
     pub(crate) use super::actual::paged;
     pub fn projected(bytes:Vec<u8>,key:Option<&[u8]>,force:bool)->(Vec<u8>,[u8;32]){
@@ -146,6 +146,7 @@ mod adapter {
     }
 }
 """))
+assert 'mod actual;' in fault.read_text()
 compile_rs(fault,'--extern','vfy='+str(out/'libvfy_skip.rlib'),*link,'-o',out/'reference_discard')
 
 from integrate import adapters

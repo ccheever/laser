@@ -19,6 +19,9 @@ pub fn vfy_history(edit meta: Slice[u64], edit names: Slice[u8], edit ends: Slic
       return 2
     start=end
   let need=as_u64(start)+as_u64(name.len)
+  // Optional page limit keeps every requested output representable.
+  // Look up earlier tickets in this page even once the spill has begun.
+  if meta.len>=5 and (need>meta[4] or count>=meta[4]): return 4
   if need>as_u64(names.len) or rows==ends.len or rows==tickets.len:
     meta[2]=need
     meta[3]=count+1
@@ -47,3 +50,26 @@ pub fn vfy_pending(live: bool, method, url, target, body: Slice[u8], edit cuts: 
   p=vfy_append(edit dst: bytes,at: p,data: body)
   cuts[3]=as_u32(p)
   return 1
+
+// When a packed table fills, retain further targets by row. K selects
+// the row and offsets, and updates the ticket only after full equality.
+// Return 1 append, 2 replaced, 3 lend another row or window.
+@export_abi
+pub fn vfy_target_page(edit j: Slice[u64],count,size,saved_size: u64,a,b: Slice[u8],edit old: Slice[u64],ticket: u64) -> u32:
+  if j.len<3: return 0
+  if j[0]==count: return 1
+  if old.len==0: return 0
+  if size==saved_size:
+    let at=j[1]
+    if at>size or a.len!=b.len: return 0
+    let n=as_u64(a.len)
+    if n>size-at or (n==0 and at<size): return 0
+    if a.eq_at(0,b):
+      j[1]=at+n
+      if j[1]<size: return 3
+      j[2]=old[0]
+      old[0]=ticket
+      return 2
+  j[0]=j[0]+1
+  j[1]=0
+  return 3

@@ -52,18 +52,19 @@ def compare():
     observed={}
     for key,mode in groups.items():
         args = [work/'reference'] if mode is None else [work/('private' if key in private_groups else 'extended'),mode]
-        run=subprocess.run(args,check=True,capture_output=True)
+        run=subprocess.run(args,capture_output=True)
+        assert run.returncode==0,(key,run.stderr.decode()[-2000:])
         file=vector_file if mode is None else Path(f'oracle/{mode}.jsonl')
         assert run.stdout==file.read_bytes(),f'{key} vectors differ'
         observed[key]=run.stderr.decode().strip()
         if key=='walk':
-            observed[key]='\n'.join(x for x in observed[key].splitlines() if 'walk ' in x or 'gestures' in x)
+            observed[key]='\n'.join(x for x in observed[key].splitlines() if x.startswith(('walk ','apple-gestures ','exact-state budget=')))
             assert 'gestures' in observed[key]
         if key=='seed':
             observed[key]=observed[key].splitlines()[-1]
             assert observed[key]=='seed 2 restored panics in 6 launches'
         print(key,observed[key],flush=True)
-    entries={'lib':['pattern','verify','verify_text'],'walk':['next','walk_key','walk','walk_text'],'urls':['url','url_text','url_part'],'served':['serve','wire','serve_text'],'facts':['fact','termination','fact_text'],'properties':['written','eval','prop','value_text','prop_text'],'results':['results','result_claim','sample','packet','result_text'],'call_ordering':['ordering','order_root','order_text'],'authored':['schedule','authored','issued','author_text'],'failure_replay':['admit','witness_text','contract'],'requests':['request','refused','work_field','request_claim','reason_order','request_text'],'call_failures':['call_probe','call_text'],'replay':['step','directory','replay','record_input','viewport','replay_error','drive'],'orbit':['orbit','orbit_scope'],'symmetry':['sym_visit','sym_event','eligible','reason'],'world':['history','pending','provider','same_call','world_text','settle','outstanding','process'],'key':['schema','hash','visible','route','read_order','depth','control','key_text','image','state'],'child':['journal_io','child','child_text','previous','input','record','noted','journal'],'seed':['seed','seed_answer'],'failure_view':['target','guard','witness','release','read'], 'scene':['passed','ancestor','pointer','modal','focus','cover','interactive','scroll','message'],
+    entries={'lib':['pattern','verify','verify_text'],'walk':['next','walk_key','walk','walk_text'],'urls':['url','url_text','url_part'],'served':['serve','wire','serve_text'],'facts':['fact','termination','fact_text'],'properties':['written','eval','prop','value_text','prop_text'],'results':['results','result_claim','sample','packet','result_text'],'call_ordering':['ordering','order_root','order_text'],'authored':['schedule','authored','issued','author_text'],'failure_replay':['admit','witness_text','contract'],'requests':['request','refused','work_field','request_claim','reason_order','request_text'],'call_failures':['call_probe','call_text'],'replay':['step','directory','replay','record_input','viewport','replay_error','drive'],'orbit':['orbit','orbit_scope'],'symmetry':['sym_visit','sym_event','eligible','reason'],'world':['history','target_page','pending','provider','same_call','world_text','settle','outstanding','process'],'key':['schema','hash','visible','route','read_order','depth','control','key_text','image','state'],'child':['journal_io','child','child_text','previous','input','record','noted','journal'],'seed':['seed','seed_answer'],'failure_view':['target','guard','witness','release','read'], 'scene':['passed','ancestor','pointer','modal','focus','cover','interactive','scroll','message'],
              'reference':['canonical','tag','transfer','hash_page'],'scan':['scan','scan_window'],'index':['index','rehash'],
              'inventory':['root','entry','order','static_class','inventory','visit','merge_paths']}
     skipped=[]
@@ -165,11 +166,6 @@ def main(mode):
     build(tests,True)
     count=int(command('node','oracle/wasm.js',work/'verify.wasm'))
     assert count==results['passed']
-    # Start the live sweep while Cargo builds. Keep the paired timings
-    # separate from the sweep. A runner failure never earns a refusal.
-    mutation_log=(work/'mutations.log').open('w')
-    sweep=subprocess.Popen([sys.executable,'oracle/mutations.py',work],
-                           stdout=mutation_log,stderr=subprocess.STDOUT)
     subprocess.run(['python3','oracle/cargo.py',work],check=True)
     observed,skipped=compare()
     print('Rust vectors',n,flush=True)
@@ -195,10 +191,26 @@ def main(mode):
                   rung1={'laser build --release --lean':native,'laser build --target=wasm32 --release --lean':wasm},
                   rung2={'laser test':results,'node oracle/wasm.js':count,
                          'python3 oracle/cargo.py + reference':n,'extended':observed,'bypasses_refused':skipped,'forced_digest_mutant_refused':True,'scroll_mutant':scroll},rung3=None)
+    # Start the live sweep while Cargo builds. Keep the paired timings
+    # separate from the sweep. A runner failure never earns a refusal.
+    mutation_log=(work/'mutations.log').open('w')
+    sweep=subprocess.Popen([sys.executable,'oracle/mutations.py',work],
+                           stdout=mutation_log,stderr=subprocess.STDOUT)
+    extra={}
     if mode=='check':
         control=stock_macos()
-        evidence['rung3']=integrated(work)
+        reports=integrated(work)
+        evidence['rung3']=reports
         evidence['stock_macos']=control
+        hourly=env.get('VFY_HOURLY','0')
+        assert hourly in ('0','1','debug','release')
+        if hourly!='0' and len(reports)==3:
+            for profile in (['debug','release'] if hourly=='1' else [hourly]):
+                print('Testing ignored cases',profile,flush=True)
+                run=subprocess.run(['python3','oracle/hourly.py',work,profile],capture_output=True,text=True)
+                print(run.stderr,file=sys.stderr,flush=True)
+                extra.update(json.loads(run.stdout))
+            evidence['ignored_suites']=extra
     print('Awaiting live mutation results',work/'mutations.log',flush=True)
     assert sweep.wait()==0,work/'mutations.log'
     mutation_log.close()
@@ -209,29 +221,15 @@ def main(mode):
     evidence['rung2']['kmutate']=results
     if env.get('VFY_BENCH')=='1':
         benchmark()
-    print(evidence)
+    print('Live mutations refused',sum(r['refused'] for r in results.values()),flush=True)
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
-
     if mode=='check':
-        reports=evidence['rung3']
-        hourly=env.get('VFY_HOURLY','0')
-        assert hourly in ('0','1','debug','release')
-        if hourly!='0' and len(reports)==3:
-            extra={}
-            for profile in (['debug','release'] if hourly=='1' else [hourly]):
-                run=subprocess.run(['python3','oracle/hourly.py',work,profile],capture_output=True,text=True)
-                print(run.stderr,file=sys.stderr,flush=True)
-                extra.update(json.loads(run.stdout))
-            evidence['ignored_suites']=extra
-            Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
-            if any(r['exit'] for r in extra.values()):
-                raise SystemExit('Ignored tests failed. See '+str(work))
         if len(reports)==3:
             cli=list(reports.values())[-1]
             stock=next(iter(control.values()))
             for field in ('passed_tests','failures'):
                 assert set(stock[field])<=set(cli[field]),'stock macOS outcome differs'
-        if len(reports)!=3 or any(r['exit'] for r in reports.values()):
+        if len(reports)!=3 or any(r['exit'] for r in [*reports.values(),*extra.values()]):
             raise SystemExit("Integration failed. See evidence.json and logs under "+str(work))
 
 main(sys.argv[1] if len(sys.argv)>1 else 'check')

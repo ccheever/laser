@@ -275,6 +275,21 @@ impl<C> Released<C> {
             for (&id, w) in rows {
                 let mut cuts = [0; 4];
                 let need = w.method.len() + w.url.len() + w.target.len() + w.body.len();
+                if need > u32::MAX as usize {
+                    if let Some(row) = pending_pages(
+                        active,
+                        [
+                            w.method.as_bytes(),
+                            w.url.as_bytes(),
+                            w.target.as_bytes(),
+                            &w.body,
+                        ],
+                        1 << 20,
+                    ) {
+                        out.insert(id, row);
+                    }
+                    continue;
+                }
                 buf.resize(need, 0);
                 match vfy::vfy_pending(
                     active,
@@ -304,15 +319,61 @@ impl<C> Released<C> {
     }
 }
 
+// Lend at most one page of each field in a single call. The same K
+// operation selects live rows, writes each field and publishes the cuts.
+fn pending_pages(
+    active: bool,
+    fields: [&[u8]; 4],
+    width: usize,
+) -> Option<(String, String, String, Vec<u8>)> {
+    let mut dst: [Vec<u8>; 4] = Default::default();
+    let mut bytes = Vec::new();
+    let mut rest = fields;
+    loop {
+        let [m, u, t, b] = rest.map(|f| &f[..width.min(f.len())]);
+        bytes.resize(m.len() + u.len() + t.len() + b.len(), 0);
+        let mut cuts = [0; 4];
+        match vfy::vfy_pending(active, m, u, t, b, &mut cuts, &mut bytes).unwrap() {
+            0 => return None,
+            1 => (),
+            _ => unreachable!(),
+        }
+        let mut start = 0;
+        for (i, end) in cuts.into_iter().map(|n| n as usize).enumerate() {
+            dst[i].extend_from_slice(&bytes[start..end]);
+            rest[i] = &rest[i][end - start..];
+            start = end;
+        }
+        if rest.iter().all(|f| f.is_empty()) {
+            break;
+        }
+    }
+    let [m, u, t, b] = dst;
+    Some((
+        String::from_utf8(m).unwrap(),
+        String::from_utf8(u).unwrap(),
+        String::from_utf8(t).unwrap(),
+        b,
+    ))
+}
+
 #[derive(Default)]
 struct History {
-    meta: [u64; 4],
+    meta: [u64; 5],
+    spill: Vec<(Vec<u8>, u64)>,
     names: Vec<u8>,
     ends: Vec<u32>,
     tickets: Vec<u64>,
 }
 impl History {
     fn insert(&mut self, name: &str, ticket: u64) -> Option<u64> {
+        self.insert_pages(name, ticket, u32::MAX as usize)
+    }
+    fn insert_pages(&mut self, name: &str, ticket: u64, width: usize) -> Option<u64> {
+        self.meta[4] = width as u64;
+        if name.len() > width {
+            return self.insert_spill(name.as_bytes(), ticket, width);
+        }
         loop {
             match vfy::vfy_history(
                 &mut self.meta,
@@ -327,12 +388,45 @@ impl History {
                 1 => return None,
                 2 => return Some(self.meta[1]),
                 3 => {
-                    let n = u32::try_from(self.meta[2]).unwrap() as usize;
-                    let m = u32::try_from(self.meta[3]).unwrap() as usize;
+                    let n = self.meta[2] as usize;
+                    let m = self.meta[3] as usize;
                     self.names.resize(n, 0);
                     self.ends.resize(m, 0);
                     self.tickets.resize(m, 0);
                 }
+                4 => return self.insert_spill(name.as_bytes(), ticket, width),
+                _ => unreachable!(),
+            }
+        }
+    }
+    fn insert_spill(&mut self, name: &[u8], ticket: u64, width: usize) -> Option<u64> {
+        let mut job = [0; 3];
+        let count = self.spill.len() as u64;
+        loop {
+            let (saved, old): (&[u8], &mut [u64]) = match self.spill.get_mut(job[0] as usize) {
+                Some((bytes, t)) => (bytes, std::slice::from_mut(t)),
+                None => (&[], &mut []),
+            };
+            let at = job[1] as usize;
+            let end = at + width;
+            match vfy::vfy_target_page(
+                &mut job,
+                count,
+                name.len() as u64,
+                saved.len() as u64,
+                &name[at..name.len().min(end)],
+                &saved[at..saved.len().min(end)],
+                old,
+                ticket,
+            )
+            .unwrap()
+            {
+                1 => {
+                    self.spill.push((name.to_owned(), ticket));
+                    return None;
+                }
+                2 => return Some(job[2]),
+                3 => (),
                 _ => unreachable!(),
             }
         }

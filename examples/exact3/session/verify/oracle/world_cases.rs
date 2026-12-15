@@ -6,6 +6,51 @@ use std::{fs, process::Command};
 #[allow(dead_code)]
 mod k {
     include!("adapter/world.rs");
+    pub fn page_control() {
+        for width in 1..=9 {
+            let fields: [&[u8]; 4] = [b"GET", "x🌎".as_bytes(), b"xyz", b"\x00\xff"];
+            assert_eq!(
+                pending_pages(true, fields, width),
+                Some(("GET".into(), "x🌎".into(), "xyz".into(), vec![0, 255]))
+            );
+            assert!(pending_pages(false, fields, width).is_none());
+            assert_eq!(
+                pending_pages(true, [b""; 4], width),
+                Some(Default::default())
+            );
+            let mut table = History::default();
+            let mut expected = BTreeMap::new();
+            for (i, key) in [
+                "x",
+                "x",
+                "",
+                "x",
+                "yz",
+                "abc",
+                "abcdefghijkl",
+                "abcdefghijkm",
+                "yz",
+                "abc",
+                "x",
+                "",
+                "zz",
+                "z",
+                "abcdefghijkl",
+                "abcdefghijkm",
+            ]
+            .into_iter()
+            .cycle()
+            .take(150)
+            .enumerate()
+            {
+                let ticket = i as u64;
+                assert_eq!(
+                    table.insert_pages(key, ticket, width),
+                    expected.insert(key, ticket)
+                );
+            }
+        }
+    }
 }
 
 struct Answers(u8);
@@ -198,6 +243,7 @@ fn release() {
     fs::remove_dir_all(dir).unwrap();
 }
 pub fn run() {
+    k::page_control();
     cache();
     process();
     release();
