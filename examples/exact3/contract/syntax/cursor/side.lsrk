@@ -1,0 +1,42 @@
+// Append a token-based map insertion. Log length and per-kind counts
+// are independent. Cancel a loan before either counter can advance.
+const CS_SIDE_NAME: u32=2
+const CS_SIDE_SOURCE: u32=4
+const CS_SIDE_EXTENT: u32=5
+const CS_SIDE_MARGIN: u32=6
+
+fn cs_p_side_insert(edit p: CsParser, edit side: Slice[u32], edit logs: u32, kind, owner, first, last: u32) -> bool:
+  if logs>=side.len/4 or owner>=p.tokens or first>=p.tokens: return false
+  let margin=kind==CS_SIDE_MARGIN
+  if kind==CS_SIDE_NAME or kind==CS_SIDE_SOURCE:
+    if last!=0: return false
+  else:
+    if not margin and kind!=CS_SIDE_EXTENT: return false
+    if first>last or last>=p.tokens: return false
+  if margin:
+    if p.margin_ranges==CS_NONE: return false
+    p.margin_ranges=p.margin_ranges+1
+  else:
+    if p.names==CS_NONE: return false
+    p.names=p.names+1
+  let i=logs*4
+  side[i]=kind
+  side[i+1]=owner
+  side[i+2]=first
+  side[i+3]=last
+  logs=logs+1
+  return true
+
+// Rust records named_ident before expecting the right parenthesis.
+// Preserve the binding even if that later expectation fails. Work on
+// a copied parser so that an exhausted side loan can retry from start.
+fn cs_p_match_logged(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], multi: bool, slots: Slice[u32], head: u32, edit side: Slice[u32], edit logs: u32) -> CsResult:
+  var probe=p
+  let arm=cs_p_match_arm(edit p: probe, tokens:, text:, multi:, slots:)
+  if arm.status==CS_M_SOME or arm.status==CS_M_CLOSE:
+    var name=arm.value
+    if arm.status==CS_M_CLOSE: name=probe.pos-1
+    if not cs_p_side_insert(edit p: probe, edit side:, edit logs:, kind: CS_SIDE_NAME, owner: head, first: name, last: 0):
+      return CsResult(status: CS_STACK_FULL, value: p.pos)
+  p=probe
+  return arm

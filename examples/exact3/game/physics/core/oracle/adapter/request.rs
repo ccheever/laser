@@ -47,7 +47,7 @@ impl Request{
 pub fn retain(hits:&mut Vec<QueryHit>,hit:QueryHit,budget:usize){
     let keys=hits.iter().flat_map(|h|[u64::from(h.distance.to_bits()),key(h.collider)]).collect::<Vec<_>>();
     let mut order=vec![0;hits.len()+1];
-    let plan=pc_hit_order(&keys,hit.distance.to_bits(),key(hit.collider),budget.try_into().unwrap_or(u32::MAX),&mut order).unwrap();
+    let plan=pc_hit_order(&keys,hit.distance.to_bits(),key(hit.collider),budget as u64,&mut order).unwrap();
     let view=order[..plan as u32 as usize].iter().map(|&i|hits.get(i as usize).copied().unwrap_or(hit)).collect::<Vec<_>>();
     hits.clear();
     hits.extend(view);

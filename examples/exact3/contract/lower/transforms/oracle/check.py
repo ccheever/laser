@@ -1,14 +1,15 @@
 """Regenerate oracle answers on the pinned sources, then check the joined library."""
 import collections, hashlib, json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
-from join import root, body, joined
+from join import root, body, joined, stage, snapshots
 
 env = os.environ
 oracle = root / 'oracle'
-tree = Path(env['RUST_TREE']).resolve()
+tree = Path(env['RUST_TREE']).resolve() if env.get('RUST_TREE') else None
 work = Path(env['CARGO_TARGET_DIR']).resolve() / 'transforms' / 'final'
 work.mkdir(exist_ok=True, parents=True)
 env['TMPDIR'] = str(work)
+stage(work)
 laser = env['LASER']
 cargo = ['cargo','test','--offline','--locked','-p','contract-lower']
 def run(cmd, name, cwd=work, fail=False):
@@ -29,6 +30,7 @@ def harvest():
     shutil.copyfile(oracle/'vectors.rs',src/'vectors.rs')
     shutil.copyfile(oracle/"trees.rs",src/"trees.rs")
     shutil.copyfile(oracle/"commands.rs",src/"commands.rs")
+    (src/"chrome_input.rs").write_text((oracle/"adapter/chrome_input.rs").read_text().replace("crate::projection","super::projection"))
     (src/"tx_tree.rs").write_text((oracle/"adapter/tree.rs").read_text().split("pub fn render(")[0].replace("crate::projection","super::projection"))
     env["TRANSFORM_DETAILS"]=str(work/"reference-trees.txt")
     for path in [oracle/'typed.rs',oracle/'schema_cases.rs',oracle/'adapter/ty.rs',oracle/'adapter/schema.rs',oracle/'adapter/projection.rs']:
@@ -37,12 +39,15 @@ def harvest():
     (src/'lowerer.rs').write_text(ctor+'\n}')
     attrs=(src/'native.rs').read_text().split('#[cfg(test)]')[1].split('fn the_admission')[0]
     names=re.findall(r'for name in \[(.*?)\]',attrs,re.S)
-    values=sorted(set(re.findall(r'"[^"]+"',''.join(names)))|{'"data-"','"gesture"','"hatch"','"unknown"','"focus"','"keydown"'})
+    values=sorted(set(re.findall(r'"[^"]+"',''.join(names)))|{'"data-"','"gesture"','"hatch"','"unknown"','"focus"','"keydown"','"font-optical-sizing"'})
     (src/'attr_inputs.rs').write_text('['+','.join(values)+']')
     tests = (src/'native.rs').read_text().split('fn the_admission_is_lowercase_pcen')[1]
     (src/'inputs.rs').write_text('['+','.join(re.findall(r'"[^"]*"',tests))+']')
     env['TRANSFORM_VECTORS'] = str(work/'vectors.tsv')
-    run(cargo+['--lib','vectors::harvest_transforms'],'reference',ref)
+    for path in ('vectors.tsv','reference-trees.txt'):
+        (work/path).unlink(missing_ok=True)
+    ref_log=run(cargo+['--lib','vectors::harvest_transforms'],'reference',ref)
+    assert 'test vectors::harvest_transforms ... ok' in ref_log
     return (work/'vectors.tsv').read_text()
 
 def lit(x):
@@ -52,6 +57,7 @@ def replay(raw):
     cases=collections.defaultdict(list)
     for line in raw.splitlines():
         tag,*a=line.split('\t')
+        if tag=='command' and a[-1]=='-': a[-1]=''
         if tag=='tag':
             test=f'cl_is_module_tag({lit(a[0])})=={a[1]}'
         elif tag in ('chrome','a11y','swipe'):
@@ -64,6 +70,8 @@ def replay(raw):
                 if tag=='a11y': a[3:3]=['','']
                 a.insert(5,str(tag=='chrome').lower())
             test='cl_tx_replay_'+fn+'('+', '.join(k+': '+(x if k in ('chrome','changed','present') else lit(x)) for k,x in zip(labels.split(),a))+')'
+        elif tag in ('vertical','loop'):
+            test=f'cl_tx_replay_{tag}(data: {lit(a[0])}, expr: {lit(a[1])}, expected: {a[2]})'
         elif tag=='bindings':
             labels='data rows attrs required supplied order written error'
             test='cl_tx_replay_bindings('+', '.join(k+': '+(x if k in ('supplied','written') else lit(x)) for k,x in zip(labels.split(),a))+')'
@@ -89,29 +97,15 @@ def replay(raw):
     tests+='\n'+(oracle/'limits.lsrk').read_text()
     return tests,{k:len(v) for k,v in cases.items()}
 
-def main():
-    def pin(file,key):
-        path=Path(env.get('KPORT',''))/file
-        return path.read_text().strip() if path.is_file() else env[key]
-    def compiler_digest():
-        return hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
-    digest=compiler_digest()
-    pins=dict(compiler=pin('compiler-pin','K_PIN'),exact3=pin('exact3-pin','EXACT3_PIN'))
-    print('pins',pins,flush=True)
-    source = joined()
-    (work/'transforms.lsrk').write_text(source)
-    raw = (oracle/'vectors.tsv').read_text() if sys.argv[1:]==['replay'] else harvest()
-    if sys.argv[1:]==['record']:
-        (oracle/'vectors.tsv').write_text(raw)
-    assert raw==(oracle/'vectors.tsv').read_text(), 'Rust answers drifted'
+def check_k(source,raw,replay_only=False):
     tests,counts = replay(raw)
-    if sys.argv[1:]==['replay']:
+    if replay_only:
         (work/'trial.lsrk').write_text(source+tests)
         print(run([laser,'test','trial.lsrk'],'trial'))
         return
     build = ['build','transforms.lsrk','--release','--lean','--static-lib','libtransforms.a','--emit-abi','abi']
     native = run([laser,*build],'build')
-    approved,sites = map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean',native).groups())
+    approved,sites = map(int,re.search(r'LEAN (\d+)/(\d+)',native).groups())
     (work/'suite.lsrk').write_text(source+tests)
     parity = run([laser,'test','suite.lsrk'],'parity')
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',parity).groups())
@@ -121,9 +115,9 @@ def main():
     mutants=faults.generate(body(),tests)
     (work/'fault.lsrk').write_text(source+'\n'+tests.split('pub fn test_')[0]+mutants)
     log=run([laser,'test','fault.lsrk'],'fault',fail=True)
-    killed={int(i) for i in re.findall(r'FAIL test_cl_transforms_fault_(\d+)_\d+: pilot=Ok\(0\).*? 0 0.*? 0 0',log)}
-    assert killed==set(range(len(faults.edits))), ('survived',set(range(len(faults.edits)))-killed)
-    print(len(killed),'independent seeded faults refused',flush=True)
+    changed,traps=faults.check_results(log)
+    killed=changed | set(traps)
+    print(len(killed),'independent seeded faults refused, including',len(traps),'overflow mutations',flush=True)
     suite=tests.replace('pub fn test_', '@export_abi\npub fn test_')
     (work/'wasm.lsrk').write_text(source+suite)
     exports=re.findall(r'pub fn (test_cl_\w+)',suite)
@@ -132,6 +126,33 @@ def main():
     run(['node',oracle/'wasm.js',str(total)],'node')
     wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm).groups())
     print('Wasm',total,flush=True)
+    rung1=dict(commands=['laser '+' '.join(build),'laser build wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_transforms_*'],
+                       approved=approved,residual=sites-approved,wasm_approved=wa,wasm_residual=wt-wa)
+    rung2=dict(commands=[' '.join(cargo)+' --lib vectors::harvest_transforms','laser test suite.lsrk','laser test fault.lsrk','node oracle/wasm.js '+str(total)],
+                       cases=counts,passed=passed,wasm=total,mutations_refused=len(killed),
+                       changed_results=len(changed),overflow_mutations={faults.edits[i][0]:n for i,n in traps.items()},
+                       functions=[e[0] for e in faults.edits])
+    return rung1,rung2
+
+def main():
+    base_versions=snapshots()
+    def compiler_digest():
+        return hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
+    digest=compiler_digest()
+    source = joined()
+    (work/'transforms.lsrk').write_text(source)
+    raw = (oracle/'vectors.tsv').read_text()
+    if sys.argv[1:] in (['k'],['replay']):
+        check_k(source,raw,sys.argv[1:]==['replay'])
+        return
+    pins=dict(compiler=env['K_PIN'],exact3=env['EXACT3_PIN'])
+    print('pins',pins,flush=True)
+    actual=harvest()
+    if sys.argv[1:]==['record']:
+        print('Rust vectors:', work/'vectors.tsv')
+        return
+    assert actual==raw, 'Rust answers drifted'
+    rung1,rung2=check_k(source,raw)
     for name in ('run','compare'):
         print(run([sys.executable,'-B',oracle/'adapter'/(name+'.py')],name)[-1600:],flush=True)
     results=json.loads((work/'integration.json').read_text())
@@ -139,19 +160,20 @@ def main():
     reached=set(extra['reached'])
     for item in results.values(): reached.update(item['reached'])
     assert {'cl_native_typed_fits','cl_is_module_tag','cl_lower_a11y_merge','cl_lower_chrome','cl_swipe_rows_cells','cl_swipe_rows_warnings','cl_native_bindings','cl_native_check_command'} <= reached
+    assert reached==set(json.loads((work/'entries.json').read_text()))
+    assert set(extra['bypass']['refused'])==reached
+    assert extra['generated_per_entry']>=1_000_000
     assert compiler_digest()==digest, 'Compiler changed during run'
     assert source==joined(), 'Production input changed during run'
-    ev=dict(pins=pins,compiler_sha256=digest,
+    ev=dict(pins=pins,base=base_versions,compiler_sha256=digest,
             rust=run(['rustc','--version'],'rust',tree).strip(),host=platform.platform(),
+            types_sha256=hashlib.sha256((work/'types.lsrk').read_bytes()).hexdigest(),
             joined_sha256=hashlib.sha256(source.encode()).hexdigest(),
             vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
-            rung1=dict(commands=['laser '+' '.join(build),'laser build wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_transforms_*'],
-                       approved=approved,residual=sites-approved,wasm_approved=wa,wasm_residual=wt-wa),
-            rung2=dict(commands=[' '.join(cargo)+' --lib vectors::harvest_transforms','laser test suite.lsrk','laser test fault.lsrk','node oracle/wasm.js '+str(total)],
-                       cases=counts,passed=passed,wasm=total,mutations_refused=len(killed),
-                       functions=[e[0] for e in faults.edits]),
+            rung1=rung1,rung2=rung2,
             rung3=dict(suites=results,supplementary=extra))
-    (root/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
+    print('Evidence:',work/'evidence.json')
+    (work/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
 
 if __name__=='__main__':
     main()

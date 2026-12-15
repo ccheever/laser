@@ -6,15 +6,24 @@ Use the original numeric sources only once per aggregate.
 
 ## For the lead
 
-No change to the shared records requested. Tested with 378c10b8.
-The group uses ClRange, CL_NONE and the foundation text and number
-helpers. Six unchanged num files precede the group functions
-in standalone mode. The aggregate supplies them through the shared
-vendor and assets. The two copies compare byte for byte. The
-module currently exports synchronous projections. Please keep the
-full AST, package check and kernel fold calls open until those producers
-publish the generations named in README.md. In particular do not treat
-cl_params_rewrite or cl_var_tokens_rewrite as whole-file visitors.
+At 9a723f226 the lead coverage.csv also lists all five params paths.
+R6 requires just the five rows in params/coverage.csv. Please remove
+the five duplicate rows in the parent table. I left it untouched per
+the ownership split. No layout changes requested.
+
+The group now supplies base.txt listing the six shared numeric modules.
+The earlier join omitted writer, digits and text, producing LSR0102 for
+num_byte, num_bytes, num_char, num_float, num_format, num_scalar_valid and
+num_unsigned. The unchanged lead assembler resolves the paths and
+deduplicates records, decimal and lib. All six agree byte for byte with
+vendor.txt. The 142-file join passed verification and static library
+build with 7,570 of 13,024 sites certified and 5,454 residual checks.
+
+The aggregate still needs a checked view generation with pre-expansion
+source spans, the merged design fold and a per-column kernel evaluator.
+See BLOCKERS.md for reproducers. Do not treat word or template edits as
+a whole-file visitor. All workspaces in these bindings are borrowed.
+Discard their contents when releasing the matching source generation.
 
 For a batch, pack (full, token) pairs, then (identity, "") pairs even
 for components with no params. Reserve five u32 words per bucket, with
@@ -53,7 +62,7 @@ sources/vendor/types/shared.lsrk
 sources/vendor/types/url.lsrk
 ```
 
-## Current integration at 3ef372b28
+## Earlier integration at 3ef372b28
 
 The lead now supplies base 005. The standalone join prepends vendor.txt.
 The aggregate gets all six num modules before params. Its first three

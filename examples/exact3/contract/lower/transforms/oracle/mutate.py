@@ -15,5 +15,6 @@ if __name__=='__main__':
     tests,_=replay((oracle/'vectors.tsv').read_text())
     with tempfile.TemporaryDirectory(dir=work) as d:
         path=Path(d)
+        stage(path)
         cmd=compile_suite(path,joined(),tests)
         subprocess.run(cmd,cwd=path,check=True)

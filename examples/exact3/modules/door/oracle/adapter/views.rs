@@ -100,10 +100,10 @@ impl ViewCommandGate {
         self.discards()
     }
     pub fn pending_len(&self) -> usize {
-        self.k.call(46, &[]) as usize
+        usize::try_from(self.k.call(46, &[])).unwrap()
     }
     pub fn discarded(&self) -> &[DiscardedViewCommand] {
-        &self.discarded
+        &self.discarded[..self.k.count(43)]
     }
 }
 #[derive(Clone, Debug, Default)]
@@ -142,6 +142,8 @@ impl PublishedSnapshots {
             .then(|| &self.frozen[&(self.k.text(self.k.answer(0)), self.k.text(self.k.answer(1)))])
     }
     pub fn snapshot_map(&self) -> &BTreeMap<(String, String), Json> {
+        let n = usize::try_from(self.k.call(49, &[])).unwrap();
+        assert_eq!(self.frozen.len(), n);
         &self.frozen
     }
 }

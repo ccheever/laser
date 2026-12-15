@@ -1,4 +1,5 @@
 catalogue.lsrk
+build_errors.lsrk
 sides.lsrk
 packing.lsrk
 index.lsrk
@@ -7,3 +8,4 @@ stacking_absent.lsrk
 linear.lsrk
 inset.lsrk
 border.lsrk
+diagnostics.lsrk

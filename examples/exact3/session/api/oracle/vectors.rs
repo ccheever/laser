@@ -259,6 +259,17 @@ fn more() {
     println!("pub fn test_cite() -> bool:\n\tvar buf: FixedArray[u8, 256]=fixed_new()\n\tlet n=sa_cite(s: {}, edit dst: buf.as_mut_slice())\n\treturn n=={} and buf.as_slice().eq_at(0, {})\n",lit(serde_json::to_vec(&turn).unwrap()),serde_json::to_vec(&by).unwrap().len(),lit(serde_json::to_vec(&by).unwrap()));
     turn.input = Input::Edit { token: "a".into() };
     display(43, 4, &turn);
+    turn.input =
+        serde_json::from_str::<Input>(r#"{"style":{"target":"x","property":"fg","value":null}}"#)
+            .unwrap();
+    display(44, 4, &turn);
+    turn.input = serde_json::from_str::<Input>(r#"{"studio":"read"}"#).unwrap();
+    display(45, 4, &turn);
+    turn.input = Input::Back;
+    turn.mounted.clear();
+    turn.unmounted.clear();
+    turn.arrival = serde_json::from_str(r#"{"ingress_ms":1.25,"observed_ms":2.5}"#).unwrap();
+    display(46, 4, &turn);
     for i in 0..5 {
         let mut cite = by.clone();
         if i == 4 {

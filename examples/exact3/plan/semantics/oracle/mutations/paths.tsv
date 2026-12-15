@@ -1,40 +1,40 @@
 file	line	class	was	became	result	seconds	source
-semantics/paths.lsrk	2	1	source.len==0	false	refused	1	if source.len==0: return false
-semantics/paths.lsrk	2	1	==	!=	refused	0	if source.len==0: return false
+semantics/paths.lsrk	2	1	source.len==0	false	refused	0	if source.len==0: return false
+semantics/paths.lsrk	2	1	==	!=	refused	1	if source.len==0: return false
 semantics/paths.lsrk	2	1	source.len==0	true	refused	1	if source.len==0: return false
-semantics/paths.lsrk	2	1	false	true	refused	1	if source.len==0: return false
+semantics/paths.lsrk	2	1	false	true	refused	0	if source.len==0: return false
 semantics/paths.lsrk	3	1	==	!=	refused	1	if source.len==1 and source[0]==46: return false
-semantics/paths.lsrk	3	1	false	true	refused	1	if source.len==1 and source[0]==46: return false
-semantics/paths.lsrk	3	1	and	or	refused	1	if source.len==1 and source[0]==46: return false
+semantics/paths.lsrk	3	1	false	true	refused	0	if source.len==1 and source[0]==46: return false
+semantics/paths.lsrk	3	1	and	or	refused	0	if source.len==1 and source[0]==46: return false
 semantics/paths.lsrk	3	1	source.len==1 and source[0]==46	true	refused	1	if source.len==1 and source[0]==46: return false
 semantics/paths.lsrk	3	1	==	!=	refused	1	if source.len==1 and source[0]==46: return false
-semantics/paths.lsrk	4	1	!=	==	refused	1	return source.len!=2 or source[0]!=46 or source[1]!=46
-semantics/paths.lsrk	4	1	!=	==	refused	1	return source.len!=2 or source[0]!=46 or source[1]!=46
+semantics/paths.lsrk	4	1	!=	==	refused	0	return source.len!=2 or source[0]!=46 or source[1]!=46
+semantics/paths.lsrk	4	1	!=	==	refused	0	return source.len!=2 or source[0]!=46 or source[1]!=46
 semantics/paths.lsrk	4	1	or	and	refused	1	return source.len!=2 or source[0]!=46 or source[1]!=46
-semantics/paths.lsrk	4	1	or	and	refused	1	return source.len!=2 or source[0]!=46 or source[1]!=46
-semantics/paths.lsrk	4	1	!=	==	refused	1	return source.len!=2 or source[0]!=46 or source[1]!=46
+semantics/paths.lsrk	4	1	or	and	refused	0	return source.len!=2 or source[0]!=46 or source[1]!=46
+semantics/paths.lsrk	4	1	!=	==	refused	0	return source.len!=2 or source[0]!=46 or source[1]!=46
 semantics/paths.lsrk	11	1	source.len==0 or base_validate(source)!=as_u64(source.len)	true	refused	1	if source.len==0 or base_validate(source)!=as_u64(source.len): return false
-semantics/paths.lsrk	11	1	or	and	refused	1	if source.len==0 or base_validate(source)!=as_u64(source.len): return false
+semantics/paths.lsrk	11	1	or	and	refused	0	if source.len==0 or base_validate(source)!=as_u64(source.len): return false
 semantics/paths.lsrk	11	1	==	!=	refused	1	if source.len==0 or base_validate(source)!=as_u64(source.len): return false
 semantics/paths.lsrk	11	1	!=	==	refused	1	if source.len==0 or base_validate(source)!=as_u64(source.len): return false
 semantics/paths.lsrk	11	1	source.len==0 or base_validate(source)!=as_u64(source.len)	false	refused	1	if source.len==0 or base_validate(source)!=as_u64(source.len): return false
-semantics/paths.lsrk	11	1	false	true	refused	1	if source.len==0 or base_validate(source)!=as_u64(source.len): return false
+semantics/paths.lsrk	11	1	false	true	refused	0	if source.len==0 or base_validate(source)!=as_u64(source.len): return false
 semantics/paths.lsrk	13	1	<	<=	refused	0	for i in 0..<source.len:
 semantics/paths.lsrk	15	1	==	!=	refused	1	if b<32 or b==127 or b==58 or b==63 or b==35 or b==37 or b==92: return false
-semantics/paths.lsrk	15	1	==	!=	refused	1	if b<32 or b==127 or b==58 or b==63 or b==35 or b==37 or b==92: return false
-semantics/paths.lsrk	15	1	or	and	refused	1	if b<32 or b==127 or b==58 or b==63 or b==35 or b==37 or b==92: return false
-semantics/paths.lsrk	15	1	or	and	refused	1	if b<32 or b==127 or b==58 or b==63 or b==35 or b==37 or b==92: return false
-semantics/paths.lsrk	15	1	or	and	refused	1	if b<32 or b==127 or b==58 or b==63 or b==35 or b==37 or b==92: return false
-semantics/paths.lsrk	15	1	or	and	refused	1	if b<32 or b==127 or b==58 or b==63 or b==35 or b==37 or b==92: return false
-semantics/paths.lsrk	15	1	b<32 or b==127 or b==58 or b==63 or b==35 or b==37 or b==92	false	refused	1	if b<32 or b==127 or b==58 or b==63 or b==35 or b==37 or b==92: return false
-semantics/paths.lsrk	15	1	or	and	refused	0	if b<32 or b==127 or b==58 or b==63 or b==35 or b==37 or b==92: return false
-semantics/paths.lsrk	15	1	b<32 or b==127 or b==58 or b==63 or b==35 or b==37 or b==92	true	refused	1	if b<32 or b==127 or b==58 or b==63 or b==35 or b==37 or b==92: return false
 semantics/paths.lsrk	15	1	==	!=	refused	0	if b<32 or b==127 or b==58 or b==63 or b==35 or b==37 or b==92: return false
+semantics/paths.lsrk	15	1	or	and	refused	0	if b<32 or b==127 or b==58 or b==63 or b==35 or b==37 or b==92: return false
+semantics/paths.lsrk	15	1	or	and	refused	0	if b<32 or b==127 or b==58 or b==63 or b==35 or b==37 or b==92: return false
 semantics/paths.lsrk	15	1	or	and	refused	1	if b<32 or b==127 or b==58 or b==63 or b==35 or b==37 or b==92: return false
-semantics/paths.lsrk	15	1	false	true	refused	1	if b<32 or b==127 or b==58 or b==63 or b==35 or b==37 or b==92: return false
+semantics/paths.lsrk	15	1	or	and	refused	0	if b<32 or b==127 or b==58 or b==63 or b==35 or b==37 or b==92: return false
+semantics/paths.lsrk	15	1	b<32 or b==127 or b==58 or b==63 or b==35 or b==37 or b==92	false	refused	1	if b<32 or b==127 or b==58 or b==63 or b==35 or b==37 or b==92: return false
+semantics/paths.lsrk	15	1	or	and	refused	1	if b<32 or b==127 or b==58 or b==63 or b==35 or b==37 or b==92: return false
+semantics/paths.lsrk	15	1	b<32 or b==127 or b==58 or b==63 or b==35 or b==37 or b==92	true	refused	1	if b<32 or b==127 or b==58 or b==63 or b==35 or b==37 or b==92: return false
+semantics/paths.lsrk	15	1	==	!=	refused	1	if b<32 or b==127 or b==58 or b==63 or b==35 or b==37 or b==92: return false
+semantics/paths.lsrk	15	1	or	and	refused	0	if b<32 or b==127 or b==58 or b==63 or b==35 or b==37 or b==92: return false
+semantics/paths.lsrk	15	1	false	true	refused	0	if b<32 or b==127 or b==58 or b==63 or b==35 or b==37 or b==92: return false
 semantics/paths.lsrk	16	1	b==47	false	refused	1	if b==47:
 semantics/paths.lsrk	16	1	b==47	true	refused	1	if b==47:
-semantics/paths.lsrk	16	1	==	!=	refused	1	if b==47:
+semantics/paths.lsrk	16	1	==	!=	refused	0	if b==47:
 semantics/paths.lsrk	17	1	false	true	refused	1	if not plan_semantics_segment(source: source.tail(start).take(i-start)): return false
 semantics/paths.lsrk	17	1	not	(removed)	refused	1	if not plan_semantics_segment(source: source.tail(start).take(i-start)): return false
 semantics/paths.lsrk	17	1	not plan_semantics_segment(source: source.tail(start).take(i-start))	false	refused	1	if not plan_semantics_segment(source: source.tail(start).take(i-start)): return false

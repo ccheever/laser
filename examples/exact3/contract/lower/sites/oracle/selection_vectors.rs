@@ -28,7 +28,8 @@ fn arm(file: &File, attr: &Attr, painted: &[u8], variant: &str) {
         let id = shape.words[field];
         if id != ABSENT {
             let span = shape.spans[id as usize];
-            shape.words[field] = shape.spans.iter().position(|v| *v == span).unwrap() as u32;
+            shape.words[field] =
+                u32::try_from(shape.spans.iter().position(|v| *v == span).unwrap()).unwrap();
         }
     }
     let name = attr.name.as_str();
@@ -41,7 +42,7 @@ fn arm(file: &File, attr: &Attr, painted: &[u8], variant: &str) {
             id: id as u16,
             expr: Code {
                 offset: 0,
-                len: painted.len() as u32,
+                len: u32::try_from(painted.len()).unwrap(),
             },
             written: true,
         })
@@ -109,25 +110,47 @@ fn arm(file: &File, attr: &Attr, painted: &[u8], variant: &str) {
         }
         _ => {}
     }
+    let range = variant.starts_with("range");
+    if range {
+        for row in &mut rows {
+            row.expr.offset = if variant == "range_overflow" {
+                u32::MAX
+            } else {
+                1
+            };
+        }
+        if variant == "range_skip" {
+            competing.insert(last.id);
+        }
+        if variant == "range_valid" {
+            plan.code = [vec![255], painted.to_vec()].concat().into();
+        }
+    }
     let node = NodesId(0x81234567);
     sites.arm_program.extend([1, 2, 3]);
-    index.record(
-        &mut sites,
-        node,
-        &plan,
-        &rows,
-        &origins,
-        &competing,
-        &looks,
-        class.as_ref(),
-        &styles,
-    );
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        index.record(
+            &mut sites,
+            node,
+            &plan,
+            &rows,
+            &origins,
+            &competing,
+            &looks,
+            class.as_ref(),
+            &styles,
+        )
+    }));
+    let refused = result.is_err();
+    assert_eq!(refused, matches!(variant, "range_past" | "range_overflow"));
+    let group = if range { "ranges" } else { "arms" };
     let mut expected = vec![];
     if let Some(a) = sites.attribute_arms.first() {
-        let id = |s: Span| shape.spans.iter().position(|v| *v == s).unwrap() as u32;
+        let id =
+            |s: Span| u32::try_from(shape.spans.iter().position(|v| *v == s).unwrap()).unwrap();
         expected.extend([
-            (a.key >> 32) as u32,
-            a.key as u32,
+            u32::try_from(a.key >> 32).unwrap(),
+            u32::try_from(a.key & 0xffff_ffff).unwrap(),
             a.winner.offset,
             a.winner.len,
             id(a.leaves[0][0]),
@@ -140,11 +163,11 @@ fn arm(file: &File, attr: &Attr, painted: &[u8], variant: &str) {
     }
     // A row whose logical first binding declined cannot emit a second gap.
     assert!(sites.attribute_arms.len() <= 1);
-    println!("VECTOR arms cl_sites_test_arm(raw: {}, attr: {}, target: {}, other: {}, styles: {}, a: {}, b: {}, name: {}, written: {}, canonical: {}, code: {}, yes: {}, no: {}, expected: {}, program: {})",
+    println!("VECTOR {group} cl_sites_test_arm(refused: {refused}, raw: {}, attr: {}, target: {}, other: {}, styles: {}, a: {}, b: {}, name: {}, written: {}, canonical: {}, code: {}, yes: {}, no: {}, expected: {}, program: {})",
         words(&bindings(&rows,&origins)),words(&shape.words),words(&shape.rows),
         words(&conflicts(&competing,&looks)),words(&classes),ids[0],ids[1],
         bytes(name.as_bytes()),bytes(written.as_bytes()),bytes(shape.canonical.as_bytes()),
-        bytes(painted),shape.bits[0],shape.bits[1],words(&expected),bytes(&sites.arm_program[3..]));
+        bytes(&plan.code),shape.bits[0],shape.bits[1],words(&expected),bytes(&sites.arm_program[3..]));
 }
 
 fn code(op: Opcode, inv: bool, neg: bool) -> Vec<u8> {
@@ -242,6 +265,9 @@ fn arm_cases() {
             let mut trailing = original.clone();
             trailing.push(0);
             arm(&file, attr, &trailing, "normal");
+            for variant in ["range_valid", "range_skip", "range_past", "range_overflow"] {
+                arm(&file, attr, &original, variant);
+            }
         }
     }
 }
@@ -260,7 +286,7 @@ fn pipeline(file: &File) {
     .unwrap();
     let sites = sites.unwrap();
     for a in &sites.attribute_arms {
-        let n = plan.node(NodesId((a.key >> 32) as u32));
+        let n = plan.node(NodesId(u32::try_from(a.key >> 32).unwrap()));
         let b = n
             .bindings
             .iter()
@@ -323,6 +349,18 @@ pub(super) fn collect() {
             let (_, s) = super::lower(&source, mode);
             let s = s.unwrap();
             let sel = &s.selections[0];
+            let program = s.selection_program.as_ref().unwrap();
+            let guards: Vec<_> = sel.guards.iter().map(|g| bytes(program.code(*g))).collect();
+            let inputs: Vec<_> = sel
+                .inputs
+                .iter()
+                .map(|(_, _, code)| bytes(program.code(*code)))
+                .collect();
+            println!(
+                "COMPILED {} {} {guards:?} {inputs:?}",
+                sel.key,
+                bytes(program.code(sel.winner))
+            );
             println!("VECTOR lazy cl_sites_test_lazy(size: {size}, nodes: {}, candidates: {}, inputs: {}, entries: {})",s.nodes.len(),sel.candidates.len(),sel.inputs.len(),s.authored_attribute_entries);
         }
     }

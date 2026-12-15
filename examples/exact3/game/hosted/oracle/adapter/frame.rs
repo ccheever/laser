@@ -109,7 +109,7 @@ impl HostedWorld {
             3 => {
                 return Err(err(
                     "supply finite pointer coordinates and scale for the mounted view",
-                ))
+                ));
             }
             4 => return Err(err("supply finite device travel within 2^53")),
             5 => return Err(err("post bytes full; shorten or retry after a tick")),
@@ -150,7 +150,7 @@ impl HostedWorld {
         {
             0 => return Ok(a),
             1 => {
-                return Err(err("bind shaders for the recovered generation before drawing").into())
+                return Err(err("bind shaders for the recovered generation before drawing").into());
             }
             2 => return Err(err("supply a positive display period").into()),
             3 => {
@@ -169,7 +169,7 @@ impl HostedWorld {
         a.inputs = self.queue.run_until(
             c.began,
             hz,
-            ticks as u8,
+            u8::try_from(ticks).map_err(|_| err("tick count exceeds queue capacity"))?,
             |_, batch| {
                 deliver(s, w, self.post, batch)?;
                 let before = s.next_tick();
@@ -220,8 +220,11 @@ impl HostedWorld {
             why,
         })?;
         #[cfg(feature = "dev-observer")]
-        self.dev
-            .record(&mut self.w, started.elapsed().as_nanos() as u64);
+        self.dev.record(
+            &mut self.w,
+            u64::try_from(started.elapsed().as_nanos())
+                .map_err(|_| err("frame duration exceeds the clock range"))?,
+        );
         Ok(a)
     }
     fn draw(&mut self, c: FrameClock, out: &mut Frame, a: &mut FrameAnswer) -> Result<(), Refusal> {

@@ -2,24 +2,25 @@
   "group": "reads",
   "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
   "host": [
     "Linux",
     "6.8.0-149-generic",
     "x86_64",
     "rustc 1.100.1 (20ddd0171 2026-11-25)"
   ],
-  "library_sha256": "3a042b2addc10dd6953e995802d0a62d675f0e4d8f1b9d399cc0161987f3cb7e",
+  "library_sha256": "302bd90f37bcb28fd6fbe1a683906e16579f461b9ee21c51d898dafaf8b9945b",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 186,
-        "total": 313,
-        "residual": 127
+        "approved": 193,
+        "total": 326,
+        "residual": 133
       },
       "wasm32": {
-        "approved": 186,
-        "total": 313,
-        "residual": 127
+        "approved": 193,
+        "total": 326,
+        "residual": 133
       },
       "commands": [
         "laser verify reads.lsrk --lean --target=native64 --json",
@@ -31,9 +32,10 @@
     "2": {
       "clock_vectors": 252,
       "clock_sha256": "886dcc68c4e92f2297e7a247459f2520d639ad94bb6afb13d3852457106c9fa3",
-      "tests": 35,
+      "tests": 40,
       "snapshots": 537,
       "batches": 11,
+      "boundary_sha256": "9f4813cacf54200f4b77f8e09e78de9ded3c637f1668fa6ab6ea5adf189f1233",
       "snapshots_sha256": "780465c06dbd3a1148b285bc97105d4ed72afef48cf5093a2449d915b2502e8f",
       "cases_sha256": "9f9d90fb143bd2cae9388d33bd089f7bab06d7559b343ca0cff6f0cf37163cb0",
       "arms": [
@@ -42,7 +44,7 @@
         "Pilot",
         "wasm32 replay"
       ],
-      "mutations_rejected": 90,
+      "mutations_rejected": 95,
       "refused": [
         "tree_filter",
         "tree_row",
@@ -51,6 +53,11 @@
         "tree_pose",
         "tree_lives",
         "tree_unknown",
+        "width",
+        "required_live",
+        "required_absent",
+        "step_limit",
+        "invalid_target",
         "strict",
         "owner_generation",
         "owner_index",
@@ -159,6 +166,36 @@
         "passed": 16,
         "ignored": 0
       },
+      "binding_bypasses_rejected": 27,
+      "bypasses": [
+        "gc_read_before",
+        "gc_read_kind",
+        "gc_read_has_column",
+        "gc_read_column",
+        "gc_read_compare",
+        "gc_read_clear",
+        "gc_read_word",
+        "gc_read_contains",
+        "gc_read_words",
+        "gc_read_mark",
+        "gc_read_contract",
+        "gc_read_record",
+        "gc_read_finish",
+        "gc_read_dependency_name",
+        "gc_read_access",
+        "gc_read_query",
+        "gc_read_required",
+        "gc_read_instance_equal",
+        "gc_read_instance_debug",
+        "gc_read_tick_key",
+        "gc_read_hz",
+        "gc_read_dt",
+        "gc_read_lookup",
+        "gc_read_observe",
+        "gc_read_instance_needed",
+        "gc_read_wake",
+        "gc_read_steps"
+      ],
       "assigned": 24,
       "ignored_cases_run_separately": 2,
       "bun": "1.4.5",
@@ -169,7 +206,9 @@
         "cargo test --offline --locked -p exact-game-drift",
         "cargo test --offline --locked -p exact-game-core --lib -- --test-threads=1 --nocapture read::",
         "cargo test --offline --locked -p exact-game-core --test suite -- --test-threads=1 --nocapture before:: marks:: present_reads::",
-        "cargo test --offline --locked --release -p exact-game-core --test suite -- --ignored --test-threads=1 --nocapture marks::measure present_reads::scope_timing_bars"
+        "cargo test --offline --locked --release -p exact-game-core --test suite -- --ignored --test-threads=1 --nocapture marks::measure present_reads::scope_timing_bars",
+        "python3 -B oracle/adapter/bypass.py",
+        "cargo test --offline --locked -p exact-game-core --lib --no-run --message-format=json"
       ]
     }
   }

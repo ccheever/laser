@@ -24,6 +24,12 @@ def results(path):
 
 rows=list(csv.DictReader((here/'coverage.csv').open()))
 paths=[r['rust_path'] for r in rows]
+assert len(paths)==len(set(paths))
+for row in rows:
+    assert row['kind'] in ('test','src')
+    assert row['status']==('replayed' if row['kind']=='test' else 'complete')
+    assert row['rung']=='3'
+    assert all((here/f).is_file() for f in row['k_paths'].split())
 for r in rows:
     assert int(r['rust_lines'])==(rust/r['rust_path']).read_bytes().count(b'\n')
 tests=re.findall(r'(\d+)/(\d+) passed',Path('replay.log').read_text())
@@ -65,13 +71,13 @@ report=dict(host=platform.platform(),exact3_pin=pin('exact3-pin','EXACT3_PIN'),
     rungs={
     '1':dict(command='laser verify archive.lsrk --lean --target=T --json and laser build archive.lsrk --lean --release --target=T',
         files=paths,native64=lean('native64'),wasm32=lean('wasm32')),
-    '2':dict(command='cargo build --offline --locked, rustc --test record.rs, laser test replay.lsrk, node oracle/wasm.mjs, python3 oracle/mutate.py, oracle/paired.sh',
+    '2':dict(command='cargo build --offline --locked, rustc --test record.rs, laser test replay.lsrk, node oracle/wasm.mjs, python3 oracle/mutate.py, oracle/paired.sh, python3 oracle/providers.py',
         files=paths,three_arm_passed=sum(int(a) for a,b in tests),prefixes=prefixes,
         compact_refusals=int(Path("refusals.count").read_text()),harvest=results('record.log'),native_traces=dict(records),generated=generators,
-        wasm=wasm.splitlines(),mutations=refusals('mutations.log'),skips=refusals('controls.log')),
+        wasm=wasm.splitlines(),mutations=refusals('mutations.log'),skips=refusals('controls.log'),provider_skips=refusals('providers.log')),
     '3':dict(command='oracle/adapter/test.sh runs cargo test --offline --locked -p PACKAGE and compares integrated recordings with stock using diff -rq',
         files=paths,packages={p:results(p+'.log') for p in ['exact-game-core','exact-game-foresight']},
         bun=Path('bun.log').read_text().strip(),fixtures=covered,inline_overflow=True,matched_traces=sum(records.values()),
         integrated_harvest=results('comparison/record.log'))})
-(here/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 print(json.dumps(report['rungs']['3'],indent=2))

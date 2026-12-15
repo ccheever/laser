@@ -26,8 +26,9 @@ For an independent checkout supply the pinned compiler in `LASER`, the
 Lean checker in `LASER_LEAN_CHECK`, the pinned tree in `RUST_TREE` and
 writable `LASER_CACHE_DIR` and `CARGO_TARGET_DIR` paths. Scratch builds go
 beside the Cargo target. Cargo uses the locked offline registry including
-libm 0.2.16. Set `RUSTUP_TOOLCHAIN=1.100.1`. The checker reads the
-compiler commit with Git from the directory of the resolved executable.
+libm 0.2.16. Set `RUSTUP_TOOLCHAIN=1.100.1`. The checker uses the supplied
+`K_PIN` or `LASER_PIN` and hashes the executable. Without either pin it
+asks Git for the commit in the directory of the resolved executable.
 Set `LASER_SOURCE` to its build checkout if the binary is elsewhere.
 For an exported Rust tree supply `EXACT3_PIN`. A Git checkout can provide
 its own commit. The drivers use Python 3.9+, Clang with sanitizers, ar
@@ -46,7 +47,10 @@ scratch evidence.json. The [committed evidence](evidence.json) is a
 snapshot. Running the check leaves all tracked files unchanged.
 The success flag covers the native gate and the portable status query.
 The full wasm32 build has a separate recorded failure in `wasm_cut`.
-See [research.md](research.md) for Pilot coverage and compiler limits.
+The oracle compares floating results by bits including signed zeros.
+Two NaNs agree by class. See [research.md](research.md) for Pilot
+coverage and compiler limits, and [the audit response](AUDIT-RESPONSE.md)
+for the mutation witnesses and size boundaries.
 
 To build the owner without any Rust source, unset `RUST_TREE` and run
 `./check.sh k-only`. The result is a native static library and its ABI.
@@ -75,7 +79,8 @@ the slot from the painter handle and releases it after the last reference.
 The test adapter uses an Arc and serializes access with a Mutex. Its
 generated session has exclusive ownership of the native allocation.
 
-1. Call `accept` once with f64 bit patterns. Status 0 means unpaired,
+1. Pass f64 bit patterns in order. Call `feed` for each nonfinal loan
+   and `accept` once with the last one. Status 0 means unpaired,
    1 means solid, 2 means active and 3 means storage failure or misuse.
    Keep the slot only for an active pattern. The portable `dash_status`
    computes the same classification without retaining any intervals.
@@ -86,7 +91,8 @@ generated session has exclusive ownership of the native allocation.
    extent and reads the count even if the request is a tail of a larger loan.
    The trace reports remaining credit, steps, chord visits and transitions.
    Cut status 0 means success, 1 means the transition limit, 2 means
-   exhaustion and 3 means a malformed loan or call order.
+   exhaustion and 3 means a malformed loan or call order. Status 5
+   means success with a reply that requires multiple loans.
 3. On success lend `read` exactly `size()` u64 words. The `cp_dashed` reply
    starts with zero and remaining credit. Each entry has a count, a flag
    (0 for a run or 2 for a dot) and packed f32 pairs. A short read writes
@@ -95,16 +101,29 @@ generated session has exclusive ownership of the native allocation.
    release. On ordinary refusal pass the status to the painter. Drop a
    trapped session and treat the charge as unknown.
 
-The generated session accepts lengths through 2,147,483,647 words.
-`dash_fits` checks the input count before packing. This leaves room for
-536,870,908 verbs after the 14-word header. The adapter reports oversized
-patterns through Unpaired and oversized strokes through Exhausted. The
-cutter validates the full count before narrowing. An unknown verb is
-rejected on its paid arrival. A short header takes precedence over
-credit exhaustion.
+The generated Rust session limits each individual loan to 2,147,483,647
+words. A 14-word header leaves room for 536,870,908 verbs. The public
+adapter batches patterns and large paths in groups of 4,096. It drains
+the iterator without consulting its size hint. K carries the rounded
+period, soundness and parity across batches. For a large path, call
+`stage` on whole-verb requests and then `cut` with a header containing
+the total count. A failed stage or completed cut clears the staged path.
+K checks the extent before narrowing. An unknown verb is rejected on
+its paid arrival. A short header precedes any charge.
 
-The Rust adapter collects lengths and encodes the whole borrowed path
-before K runs. Logical work and credit belong to K. The Rust painter owns
+A payload of 2,147,483,645 words still fits a single read. Above that
+boundary, use `read_part` with successive word offsets from zero through
+the header and payload. The last range closes the publication. `size`
+counts both header words in u64. The adapter also uses this route for
+ordinary replies longer than 4,096 words. This tests the same code on
+practical workloads. The transfer size does not cap the stroke.
+Each K arena still has a u32 item count. An unrepresentable count or
+storage failure can refuse a pattern as Unpaired or a stroke as Exhausted.
+We did not allocate multi-gigabyte inputs. The recording budget is
+4,194,304 points. The private fixture and inspection helpers still use
+single loans.
+
+The Rust adapter encodes the borrowed path before a cut. Logical work and credit belong to K. The Rust painter owns
 recording, outline expansion and rasterization in integrated tests. The
 private test interface copies measurements and cursor snapshots. On an
 empty piece lookup it translates the K refusal back to the original
@@ -118,11 +137,11 @@ vectors and logs. Only the eight production K files count toward the port.
 
 | Files | Lines |
 |---|---:|
-| Production K | 718 |
-| Adapter Rust under oracle/adapter | 596 |
+| Production K | 813 |
+| Adapter Rust under oracle/adapter | 627 |
 | Adapter K for private tests | 171 |
-| Oracle and benchmark Rust | 782 |
-| Oracle K | 399 |
-| Python drivers | 545 |
+| Oracle and benchmark Rust | 1017 |
+| Oracle K | 531 |
+| Python drivers | 609 |
 | C replay and JavaScript wasm runner | 40 + 16 |
 | check.sh | 8 |

@@ -10,8 +10,8 @@ pub(super) struct Reply {
 impl Parser<'_>{
     pub(super) fn drive(&mut self,mode:u32,r:&mut Reply)->R<u32>{
         let mut q=vec![0;32+self.tokens.len()];
-        q[17]=self.view_depth as u32;
-        q[13]=r.flag as u32; q[14]=r.attrs.len() as u32; q[16]=r.body.len() as u32; q[31]=r.pos.len() as u32;
+        q[17]=u32::try_from(self.view_depth).expect("syntax index limit");
+        q[13]=r.flag as u32; q[14]=u32::try_from(r.attrs.len()).expect("syntax index limit"); q[16]=u32::try_from(r.body.len()).expect("syntax index limit"); q[31]=u32::try_from(r.pos.len()).expect("syntax index limit");
         q[19]=matches!(r.ty,Some(TypeExpr::Option(..))) as u32;
         q[20]=self.cst.is_some() as u32;
         q[23..27].copy_from_slice(&[r.span.line,r.span.col,r.span.end_col,r.span.source_id]);
@@ -84,7 +84,7 @@ impl Parser<'_>{
                     };
                     q[16]=matches!(value,Expr::Str(..)|Expr::Template(..)) as u32;
                     q[23..27].copy_from_slice(&[span.line,span.col,span.end_col,span.source_id]);
-                    q[14]=name.len() as u32;
+                    q[14]=u32::try_from(name.len()).expect("syntax index limit");
                     r.arg=name.clone();
                     if q[8]==0{for attr in &r.attrs{r.arg.push_str(&attr.name);r.arg.push('\0');}}
                     r.attr=Some(Attr{name,value,span,written:true});
@@ -122,11 +122,11 @@ impl Parser<'_>{
                 37=>{r.name=item(key).0;r.span=Span::at(q[23],q[24],q[25],q[26]);}
                 38|44=>{
                     self.parse_paren_element_args(if op==44{"view"}else{&r.name},&mut r.pos,&mut r.attrs)?;
-                    q[14]=r.attrs.len() as u32;
+                    q[14]=u32::try_from(r.attrs.len()).expect("syntax index limit");
                 }
                 39=>r.value=Some(self.expr()?),
                 40=>self.node_for(self.peek().span,&mut r.body)?,
-                41=>{r.body=self.view_block()?;q[16]=r.body.len() as u32;}
+                41=>{r.body=self.view_block()?;q[16]=u32::try_from(r.body.len()).expect("syntax index limit");}
                 42=>{r.out.push(Node::Slot{name:Some(r.name.clone()),span:r.span});return Ok(op)}
                 43=>{
                     r.out.push(Node::Section{name:r.name.clone(),attrs:std::mem::take(&mut r.attrs),when:r.value.take(),body:std::mem::take(&mut r.body),span:r.span});

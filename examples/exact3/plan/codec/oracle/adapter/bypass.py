@@ -1,4 +1,4 @@
-"""Refuse both early returns in a separate binding, outside the Cargo run."""
+"""Refuse each early return in a separate binding, outside the Cargo run."""
 import json
 import os
 from pathlib import Path
@@ -14,10 +14,12 @@ release=Path(env['CARGO_TARGET_DIR'])/'release'
 work=Path.cwd()
 src=work/'overlay/plan/src'
 bind=(work/'imageabi/image.rs').read_text()
-names=['plan_adapter_masks','plan_adapter_image']
+names=['plan_adapter_catalog','plan_table_name','plan_codec_table_digest',
+       'plan_adapter_masks','plan_adapter_image','plan_adapter_decode','plan_adapter_validate']
 for name in names:
     pattern='pub fn '+name+r'\([^\n]*?\) -> Result<[^\n]+?\{'
-    body=f'\n    if std::env::var("PLAN_SKIP").as_deref()==Ok("{name}") {{ eprintln!("omitted {name}"); return Ok(0); }}'
+    absent=37 if name in ('plan_adapter_decode','plan_adapter_validate') else 0
+    body=f'\n    if std::env::var("PLAN_SKIP").as_deref()==Ok("{name}") {{ eprintln!("omitted {name}"); return Ok({absent}); }}'
     bind,n=re.subn(pattern,lambda m:m[0]+body,bind)
     assert n==1,(name,n)
 (work/'fault_bind.rs').write_text(bind)
@@ -25,7 +27,7 @@ flags=[env['PLAN_RUSTC'],'--edition=2021','-O','-Cpanic=abort','-L.']
 subprocess.run([*flags,'--crate-type=rlib','--crate-name=plan_codec_k','fault_bind.rs',
                 '-lstatic=image','-o','libfaults.rlib'],check=True)
 deps=['-Ldependency='+p for p in sorted({str(p.parent) for p in release.rglob("*.rlib")})]
-for name in ['codec_k.rs','projection.rs']:
+for name in ['codec_k.rs','projection.rs','errors.rs']:
     shutil.copyfile(src/name,work/name)
 shutil.copyfile(here/'compare.rs',work/'compare.rs')
 subprocess.run([*flags,'compare.rs','--extern','plan_codec_k=libfaults.rlib',
@@ -38,4 +40,20 @@ for skip in ['',*names]:
         codes[skip]=p.returncode
     else:
         assert p.returncode==0,p.stderr
-print(json.dumps(codes))
+# Compare both sides of the actual Format-7 directory bound. Isolate
+# the aborting cases and compare the payload after the panic location.
+shutil.copyfile(here/'limit.rs',work/'limit.rs')
+subprocess.run([*flags,'limit.rs','--extern','plan_codec_k=libplan_codec_k.rlib',
+                '--extern','exact_plan='+str(release/'libexact_plan.rlib'),*deps,'-o','limit'],check=True)
+results={}
+for mode in ['fit','rust','k','structure']:
+    p=subprocess.run(['./limit',mode],capture_output=True,text=True)
+    if mode in ('rust','k'):
+        message='table `list_maxima` exceeds Format-7 24-bit row limit'
+        assert p.returncode and message in p.stderr.splitlines(),(mode,p.stderr)
+        results[mode]=message
+    else:
+        assert not p.returncode and 'bytes matched' in p.stdout,(mode,p.stderr)
+        results[mode]=p.stdout.strip()
+(work/'limits.json').write_text(json.dumps(results))
+(work/"binding_refusals.json").write_text(json.dumps(codes))

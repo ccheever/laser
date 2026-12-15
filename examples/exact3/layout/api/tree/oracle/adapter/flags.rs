@@ -13,7 +13,7 @@ impl RefusingChildren {
         self.bits.as_mut().unwrap().count=n
     }
     fn next(&self,from:usize)->Option<usize>{
-        let i=tree_k::la_tree_project_next(self.words(),from as u32).unwrap();
+        let i=tree_k::la_tree_project_next(self.words(),tree_count(from)).unwrap();
         (i!=u32::MAX).then_some(i as usize)
     }
     pub(super) fn indices(&self)->impl Iterator<Item=usize>+'_{
@@ -22,7 +22,7 @@ impl RefusingChildren {
     #[cfg(test)]
     fn plan(&self,op:u32,i:usize,to:usize,value:bool)->BitmapEdit{
         let mut data=[0;11];
-        tree_k::la_tree_project_bits(self.words(),self.count() as u32,op,i as u32,to as u32,value,&mut data).unwrap();
+        tree_k::la_tree_project_bits(self.words(),tree_count(self.count()),op,tree_count(i),tree_count(to),value,&mut data).unwrap();
         BitmapEdit(data)
     }
     #[cfg(test)]
@@ -46,10 +46,10 @@ impl RefusingChildren {
     }
     fn apply(&mut self,edit:&mut BitmapEdit,left:&mut usize,direct:bool,i:usize,value:bool)->bool{
         let mut stats=[self.words().len() as u64,self.count() as u64,(*left).min(u32::MAX as usize) as u64,0,0];
-        let need=tree_k::la_tree_project_capacity(&edit.0,stats[0] as u32,direct,i as u32,value).unwrap();
+        let need=tree_k::la_tree_project_capacity(&edit.0,u32::try_from(stats[0]).unwrap(),direct,tree_count(i),value).unwrap();
         let mut b=self.bits.take().unwrap_or_default();
         b.words.resize(need as usize,0);
-        let done=tree_k::la_tree_project_edit(&mut b.words,&mut edit.0,&mut stats,direct,i as u32,value).unwrap();
+        let done=tree_k::la_tree_project_edit(&mut b.words,&mut edit.0,&mut stats,direct,tree_count(i),value).unwrap();
         b.words.truncate(stats[0] as usize);
         b.count=stats[1] as usize;
         *left-=stats[2] as usize;

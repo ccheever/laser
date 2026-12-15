@@ -1,11 +1,12 @@
-file	line	was	became	reason
-tracks/math.lsrk	108	<	<=	When total is zero the product is zero. The sign test only affects magnitude 2^127.
-tracks/math.lsrk	108	<	<=	When weight.hi is zero the largest product magnitude is (2^64 - 1) times 2^63, strictly below 2^127.
-tracks/stages.lsrk	21	>	>=	Equal signed integer operands have the same maximum regardless of which operand is returned.
-tracks/stages.lsrk	61	flexible	false	The earlier guard restricts flexible tracks to a Flex maximum. Neither limit stage accepts Flex.
-tracks/planned.lsrk	41	>	>=	Reassigning an identical i64 leaves the cell value, dirty order and generation unchanged.
-tracks/breadth.lsrk	39	<	<=	The equality case writes the same exactly representable power of two.
-tracks/breadth.lsrk	89	low.tag==GD_FIXED	true	Every nonfixed minimum has zero raw size. Fit and Flex have already become Auto and the initial base is zero.
-tracks/owner.lsrk	27	1	2	The plan owner ignores the visit field. The span owner returned it separately to the caller for debug accounting.
-tracks/owner.lsrk	64	4096	4097	begin rejects end above 4096 and an allocation step has cursor strictly below end. This larger cap admits no further entry.
-tracks/owner.lsrk	10	0	1	init_plan replaces the initial plan before use. Span sessions never read it and fresh empty is checked before initialization.
+file	line	was	became	reason	origin
+tracks/math.lsrk	108	<	<=	When total is zero the product is zero. The sign test only affects magnitude 2^127.	kmutate
+tracks/math.lsrk	108	<	<=	When weight.hi is zero the largest product magnitude is (2^64 - 1) times 2^63, strictly below 2^127.	kmutate
+tracks/stages.lsrk	21	>	>=	Equal signed integer operands have the same maximum regardless of which operand is returned.	kmutate
+tracks/stages.lsrk	61	flexible	false	The earlier guard restricts flexible tracks to a Flex maximum. Neither limit stage accepts Flex.	kmutate
+tracks/planned.lsrk	40	>	>=	Reassigning an identical i64 leaves the cell value, dirty order and generation unchanged.	kmutate
+tracks/breadth.lsrk	39	<	<=	The equality case writes the same exactly representable power of two.	kmutate
+tracks/breadth.lsrk	89	low.tag==GD_FIXED	true	Every nonfixed minimum has zero raw size. Fit and Flex have already become Auto and the initial base is zero.	kmutate
+tracks/owner.lsrk	17	0	1	init_plan replaces the plan before use. Span sessions never read it and fresh empty is checked before initialization.	kmutate
+tracks/owner.lsrk	23	0	1	The session owns its cells directly. The plan slot is never inspected or exported by the session.	kmutate
+tracks/owner.lsrk	34	1	0	The plan ignores visits. The span has already returned that count for debug accounting.	kmutate
+tracks/math.lsrk	81	8796093022208.0	4398046511104.0	Halving this power of two halves the fraction and doubles the scaled weight exactly. Nonzero finite intermediate magnitudes stay normal (2^-85 through 2^106). The product, signed zeros and NaN classes are unchanged.	independent

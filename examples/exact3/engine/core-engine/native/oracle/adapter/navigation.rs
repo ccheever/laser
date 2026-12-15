@@ -4,7 +4,7 @@ impl Navigation {
         reader: &ReaderProjection,
         numbers: &NodeNumbers,
         sides: &Sides,
-    ) -> packet::Packet {
+    ) -> Result<packet::Packet, String> {
         let mut p = packet::Packet::new(self.nodes.keys().copied().collect());
         for (&node, n) in self.nodes.iter() {
             let mut r = [0; 32];
@@ -34,10 +34,11 @@ impl Navigation {
             p.words[at..at + 32].copy_from_slice(&r);
             n.attach(&mut p, at, true);
         }
-        assert_eq!(
-            ce_native_abi::ce_native_resolve_edges(&p.words, &mut p.edges).unwrap(),
-            0
-        );
-        p
+        let status = ce_native_abi::ce_native_resolve_edges(&p.words, &mut p.edges)
+            .map_err(|e| format!("{e:?}"))?;
+        if status != 0 {
+            return Err(format!("navigation projection refused {status}"));
+        }
+        Ok(p)
     }
 }

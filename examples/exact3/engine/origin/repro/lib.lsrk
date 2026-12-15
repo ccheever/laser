@@ -1,0 +1,3 @@
+// The origin-group entry named in engine/core-engine/PLAN.md.
+fn eo_write_turn(ticket: u64) -> u32:
+	return ce_apply_origin_writes(ticket)

@@ -80,7 +80,7 @@ fn order() {
         let child=t.insert(None,BoxStyle::default()); t.reparent(child,root,n-2);
         let mut digest=1u64;
         for &key in t.children(root) {
-            for word in [key.index,key.generation,t.child_index(key).unwrap() as u32,t.check_subtree(key).is_err() as u32] {
+            for word in [key.index,key.generation,u32::try_from(t.child_index(key).unwrap()).unwrap(),t.check_subtree(key).is_err() as u32] {
                 digest=digest.wrapping_mul(65599).wrapping_add(word as u64);
             }
         }

@@ -14,8 +14,9 @@ for lib in ['liblocales.a','libcl_ffi.rlib']:
 shutil.copytree(os.environ['RUST_TREE'],overlay,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
 lower=overlay/'contract/lower/src'
 install(lower)
-flags=f'-L dependency={link} --extern cl_ffi={link}/libcl_ffi.rlib'
-env=dict(os.environ,RUSTFLAGS=flags,RUSTDOCFLAGS=flags,RUST_TEST_THREADS='2',ORIGIN_MODEL_SEED='1245')
+flags='\x1f'.join(['-L',f'dependency={link}','--extern',f'cl_ffi={link}/libcl_ffi.rlib'])
+env=dict(os.environ,CARGO_ENCODED_RUSTFLAGS=flags,CARGO_ENCODED_RUSTDOCFLAGS=flags,
+         RUST_TEST_THREADS='2',ORIGIN_MODEL_SEED='1245')
 checks={}
 def suite(name,*args):
     log=work/(name+'.log')

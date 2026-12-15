@@ -1,0 +1,47 @@
+// Each frame is a little-endian u32 length followed by that many bytes.
+// An end of zero is reserved for malformed input, including a short header.
+fn ms_end(s: Slice[u8], p: u32) -> u32:
+	if p>s.len or s.len-p<4: return 0
+	let n=s.read_u32_le(p)
+	if n>s.len-p-4: return 0
+	return p+4+n
+
+fn ms_text(s: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	let e=ms_end(s:, p:)
+	if e==0: return 0
+	let t=s.tail(p+4)
+	let v=t.take(e-p-4)
+	if base_validate(v)!=as_u64(v.len): return 0
+	return e
+
+fn ms_cmp(s: Slice[u8], a, b: u32) -> i32:
+	facets no_gc, fuel
+	let x=s.tail(a+4)
+	let y=s.tail(b+4)
+	return base_compare(a: x.take(s.read_u32_le(a)), b: y.take(s.read_u32_le(b)))
+
+fn ms_put(edit dst: Slice[u8], edit n: u32, v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if n>dst.len or v.len>dst.len-n: return false
+	for i in 0..<v.len:
+		dst[n+i]=v[i]
+	n+=v.len
+	return true
+
+fn ms_error(edit dst: Slice[u8], prefix, why: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if not ms_put(edit dst:, edit n:, v: prefix): return -1
+	if not ms_put(edit dst:, edit n:, v: why): return -1
+	return -3-as_i64(n)
+
+fn ms_blank(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<s.len:
+		let r=base_scalar(s:, at: p)
+		let c=as_u32(r)
+		if not base_whitespace(x: c): return false
+		p=as_u32(r>>32)
+	return true

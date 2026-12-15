@@ -40,7 +40,55 @@ edits = [
     ('cl_swipe_rows_erase','return typed and','return typed or','context'),
     ('cl_tx_render','b", "','b" "','render'),
     ('cl_tx_close','if tree[p+11]!=CL_NONE:', 'if false:', 'template'),
+    ('cl_tx_render','if op==32:', 'if false:', 'render'),
+    ('cl_tx_tablist','tree[p+5]==0 and cl_tx_has(data:, tree:, attrs:, node: i, name: b"role", value: b"tablist")','true','projection'),
+    ('cl_native_program','op=13+kind','op=12+kind','program'),
+    ('cl_a11y_merge_inputs','selected[lo]=i','selected[lo]=0','inputs'),
+    ('cl_swipe_rows_inputs','mode==2','mode!=2','source'),
+    ('cl_swipe_rows_visit','context!=128','context==128','visit'),
+    ('cl_tx_expr_equal','if left[i]==23:', 'if false:', 'identity'),
+    ('cl_chrome_loop','if expr[0]==3 and stack:', 'if false:', 'loop'),
+    ('cl_chrome_vertical','if (mask&12)!=0:', 'if (mask&12)==0:', 'vertical'),
+    ('cl_native_typed_names_case','not cl_text(value): return false','not cl_text(value): return true','invalid'),
+    ('cl_tx_local','n!=CL_NONE and n>=6','n!=CL_NONE or n>=6','names'),
+    ('cl_lower_chrome','d!=CL_NONE and cl_tx_equal(data:, left: routes[j*2+1], right: tree[p+10])','true','chrome'),
+    ('cl_expand_row_deletes','if not row and (context&8)!=0: step=step|256','if true: step=step|256','rowbounds'),
+    ('cl_swipe_rows_order','dst.len<count','dst.len<=count','rowbounds'),
+    ('cl_tx_check_tree','start%4!=0 or start>attrs.len','start%4!=0 and start>attrs.len','ranges'),
+    ('cl_native_check_command','scratch.len<json.len or tag.len<json.len','scratch.len<json.len and tag.len<json.len','command_space'),
+    ('cl_expand_row_deletes','warning or kind==4','warning or kind!=4','rowbounds'),
+    ('cl_swipe_rows_stray','attrs.len%4!=0 or dst.len<count','false','placement'),
+    ('cl_expand_row_deletes','row and at==3','row or at==3','placement'),
+    ('cl_swipe_rows_identity','offsets.len!=n+1 or offsets[n]!=terms.len','false','placement'),
+    ('cl_tx_list_has','if n==CL_NONE:', 'if false:', 'names'),
+    ('cl_tx_axes','b==41 and depth>0', 'b==41 and depth>=0', 'vertical'),
+    ('cl_a11y_merge_mark_merged_view','dst.len<2 or frames.len<tree.len/2', 'false', 'shortframe'),
+    ('cl_native_check_command','tag.len<json.len or fields.len%2!=0','tag.len<json.len and fields.len%2!=0','command_space'),
+    ('cl_native_check_command','fields.len%2!=0 or nodes.len%3!=0','fields.len%2!=0 and nodes.len%3!=0','command_space'),
+    ('cl_native_check_command','nodes.len%3!=0 or attrs.len%2!=0','nodes.len%3!=0 and attrs.len%2!=0','command_space'),
+    ('cl_tx_what','r<=218','r<218','optical'),
 ]
+
+# Two edits intentionally allow checked u32 arithmetic to overflow.
+# Require the exact Pilot value and trap status 2 in both compiled arms.
+overflow_edits = {
+    ('cl_tx_list_has','if n==CL_NONE:', 'if false:', 'names'): 4294967299,
+    ('cl_tx_axes','b==41 and depth>0', 'b==41 and depth>=0', 'vertical'): -1,
+}
+
+def check_results(log):
+    expected={edits.index(edit):value for edit,value in overflow_edits.items()}
+    changed={int(i) for i in re.findall(r'FAIL test_cl_transforms_fault_(\d+)_\d+: pilot=Ok\(0\).*? 0 0.*? 0 0',log)}
+    traps={}
+    for line in log.splitlines():
+        if 'FAIL test_cl_transforms_fault_' not in line or 'pilot=Err' not in line: continue
+        match=re.search(r'FAIL (test_cl_transforms_fault_(\d+)_\d+): pilot=Err\("Trap\(Overflow .*?integer overflow: (-?\d+) outside Scalar\(U32\).*?arm1=`\1 2 0` arm2=`\1 2 0`',line)
+        assert match,line
+        traps[int(match[2])]=int(match[3])
+    assert traps==expected,('overflow mutations',traps,expected)
+    required=set(range(len(edits)))-set(expected)
+    assert changed==required,('result mutations',required-changed,changed-required)
+    return changed,traps
 
 def generate(body,tests):
     defs={}

@@ -1,6 +1,5 @@
 use crate::ffi;
 
-#[derive(Default)]
 pub struct Batches{
     rows:Vec<u32>,
     scratch:Vec<u32>,
@@ -11,6 +10,12 @@ pub struct Batches{
     state:ffi::PcBatches,
 }
 
+impl Default for Batches{
+    fn default()->Self{
+        Self{rows:vec![],scratch:vec![],result:vec![],order:vec![],
+            #[cfg(test)] seed_extra_traversal:false,state:ffi::pc_batches_new().unwrap()}
+    }
+}
 impl Batches{
     pub fn colour(&mut self,bodies:usize,rows:impl ExactSizeIterator<Item=(usize,[Option<usize>;2])>+Clone){
         let n=u32::try_from(rows.len()).unwrap();
@@ -35,6 +40,7 @@ impl Batches{
     pub fn order(&self)->&[usize]{&self.order}
     pub fn batch(&self,k:usize)->&[usize]{
         let r=ffi::pc_batch_range(&self.state,&self.result,k.try_into().unwrap()).unwrap();
+        assert_ne!(r,u64::MAX,"batch index out of bounds");
         &self.order[(r>>32) as usize..r as u32 as usize]
     }
     pub fn held_bytes(&self)->usize{

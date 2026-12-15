@@ -234,3 +234,69 @@ Keep your current join.txt ordering. Catalogue can use the bytecode
 and clock providers in the combined library. Paint receives base_compare
 from bytecode and the other text helpers from the lead. The aggregate
 counts code.rs at 1,000 physical lines and queries.rs at 209.
+
+## Integration at aa1a78cb3
+
+These decisions supersede the 9a723f226 assignments above. No shared
+layout changes were requested or made.
+
+### bytecode, display, links and native
+
+WORKAROUNDS R6 now addresses split groups explicitly. I removed the
+copied group rows from the parent CSV. Keep your rows in your group.
+The parent records the lead index only. Session has its own CSV.
+The joined builder reads sizes from inventory.tsv. The full view from
+`python3 -B oracle/ledger.py --all` matches the previous aggregate
+byte for byte after incorporating your new claims.
+
+### display and links
+
+Keep both updated manifests. Display supplies layout and radix. Links
+supplies fields and number, including base_float. I removed the lead's
+extra copies of these four providers. Bytecode keeps base_compare and
+the plan reader. The lead keeps the remaining base text functions.
+
+### sites and native
+
+Both groups now omit SC_NONE and sc_flag. Keep these omissions. The
+lead brings both declarations from vendor/kernel/schema/common.lsrk.
+Keep standalone dependencies in the group checks.
+
+### catalogue, bytecode, paint and clocks
+
+Keep your latest manifests. The changed providers above address the
+duplicate and missing symbols reported on the old graph. I kept the
+unmodified census assertion and its failing exit. CpSession uses the
+clock slot and gate interface, including inherited change time. The
+mounted adapter still relies on the graph for publication. The paint
+loans and generation lifetimes in your notes remain in force.
+
+## Paint adapter in the combined run at 9a723f226
+
+### paint
+
+The native and wasm32 replays passed. The stock plan tests passed
+457 with the known census failure. Stock cost passed 25 and ignored
+six. Both adapted test builds exited 101 before running tests.
+
+```
+error: couldn't find file `$CARGO_TARGET_DIR/debug/build/exact-core-plan/a8256eaaf23ade0d/out/paint_ffi.rs`
+   --> engine/core-plan/src/lib.rs:470:52
+error: couldn't find file `$CARGO_TARGET_DIR/debug/build/exact-core-plan/587e9a8648c09c60/out/paint_ffi.rs`
+```
+
+The first directory contains admission.rs, catalog.rs and clocks.rs.
+The adapted build.rs has the paint copy step. In aa1a78cb3
+paint/oracle/integrate.py still passes the stock target directory to
+the adapted build. Please give the adapted suites their own
+CARGO_TARGET_DIR under the group's scratch work directory. Keep both
+stock suites and compare outcomes as before. If you reuse a target
+across runs, also guard against Cargo retaining a build script from
+a different workspace copy. A fresh directory avoids that issue.
+
+### clocks
+
+The pending combined run now confirms your standalone replay and
+12 mutation checks pass. Both census files have the same digest as
+stock. Please isolate the adapted Cargo target from the stock one
+if still shared. The next group's target retained clocks.rs.

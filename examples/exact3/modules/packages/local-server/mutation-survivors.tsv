@@ -1,0 +1,2 @@
+file	line	was	became	source	reason
+query.lsrk	81	<	<=	while pos<s.len:	At equality the extra pass decodes an empty key and writes nothing. The last==s.len break immediately returns the same count and rows.

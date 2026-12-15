@@ -1,5 +1,6 @@
 """Install bindings only in a scratch copy. Never edit the Exact3 reference."""
 import os
+import fcntl
 from pathlib import Path
 import re
 import shutil
@@ -34,6 +35,7 @@ path = "lib.rs"
     shutil.copy(c.abi / 'combined.rs', bindings / 'lib.rs')
     (bindings / 'build.rs').write_text(f"""
 fn main() {{
+    println!("cargo:rerun-if-changed={{}}/libcombined.a", env!("CE_ABI"));
     println!("cargo:rustc-link-search=native={{}}", env!("CE_ABI"));
     println!("cargo:rustc-link-lib=static=combined");
 }}
@@ -70,10 +72,20 @@ fn main() {{
 
 
 def integrated(c):
+    # Each named check has its own patched tree and archives. Keep just
+    # one Cargo cache for these overlays and hold the lock across commands.
+    target = c.target / "core-engine" / "adapter-target"
+    target.mkdir(parents=True, exist_ok=True)
+    with (target / 'overlay.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return run_integrated(c, target)
+
+
+def run_integrated(c, target):
     root = overlay(c)
     results = dict(commands=[], packages={}, passed=False)
     c.report['rungs'][3] = results
-    env = dict(os.environ, CARGO_TARGET_DIR=str(c.scratch / "adapter-target"), LEAN_NUM_THREADS="2",
+    env = dict(os.environ, CARGO_TARGET_DIR=str(target), LEAN_NUM_THREADS="2",
                RUST_TEST_THREADS="3")
     # Compare the public engine trace again with the joined native library.
     examples = root / 'engine/core-engine/examples'

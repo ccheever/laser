@@ -1,0 +1,31 @@
+fn loc_table(edit a: Slice[u32], config: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let rows=loc_list(edit a: a)
+  a[5]=rows
+  let redirects=loc_list(edit a: a)
+  a[6]=redirects
+  let text=loc_lit(edit a: a, b: config)
+  if not loc_valid(a: a, s: text): return loc_error(edit a: a, code: 4, detail: b"input", fix: b"encode valid UTF-8 text")
+  var line=loc_head(a: a, xs: loc_split(edit a: a, s: text, c: 10, start: 0))
+  while line!=0 and not loc_failed(a):
+    let s=loc_key(a: a, e: line)
+    if loc_len(a: a, s: s)!=0:
+      let fields=loc_split(edit a: a, s: s, c: 124, start: 0)
+      if loc_is(a: a, s: loc_nth(a: a, xs: fields, n: 0), b: b"!"):
+        a[11]=1
+        let params=loc_csv(edit a: a, s: loc_nth(a: a, xs: fields, n: 1))
+        let queries=loc_csv(edit a: a, s: loc_nth(a: a, xs: fields, n: 2))
+        a[14]=params
+        a[15]=queries
+        line=loc_next(a: a, e: line)
+        continue
+      if loc_byte(a: a, s: s, i: 0)==62:
+        let _=loc_push(edit a: a, xs: redirects, k: s, v: fields)
+      else:
+        let row=loc_route(edit a: a, fields: fields)
+        let _=loc_push(edit a: a, xs: rows, k: loc_rname(a: a, row: row), v: row)
+    line=loc_next(a: a, e: line)
+  if loc_failed(a): return 0
+  if a[11]!=0:
+    let _=loc_declared(edit a: a, rows: rows)
+  return loc_check_table(edit a: a)

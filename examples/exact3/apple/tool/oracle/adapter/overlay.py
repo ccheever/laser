@@ -10,14 +10,14 @@ work = Path(os.environ["AT_WORK"])
 tree = work / "exact3"
 tool = tree / "apple/tool"
 
-def install():
+def install(library=work):
     subprocess.run(["rustc", "--edition=2021", "-O", str(base / "header.rs"),
-                    "-L", f"native={work}", "-l", "static=at", "-o", str(work / "header")], check=True)
+                    "-L", f"native={library}", "-l", "static=at", "-o", str(work / "header")], check=True)
     header = subprocess.check_output([work / "header"])
     expected = next(json.loads(line)["bytes"] for line in Path("oracle/vectors.jsonl").read_text().splitlines()
                     if json.loads(line).get("writer") == "header")
     assert header == expected.encode()
-    (work / "gesture.h").write_bytes(header)
+    (library / "gesture.h").write_bytes(header)
     assert not (tool / "build.rs").exists()
     shutil.copyfile(base / "build.rs", tool / "build.rs")
     shutil.copyfile(base / "bridge.rs", tool / "src/at_bridge.rs")

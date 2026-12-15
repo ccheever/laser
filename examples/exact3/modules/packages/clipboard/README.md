@@ -19,8 +19,8 @@ a trap. A synchronous host request has exactly one completion.
 | ffi::sanitize_html_bytes, sanitize_png_bytes, exact_clipboard_sanitize_html, exact_clipboard_sanitize_png, exact_clipboard_status_code | buffer, html, png, code. Host crosses raw pointers |
 | Java_exact_modules_exact_1clipboard_ExactClipboardSanitizer_sanitizeHtml and _sanitizePng | bridge, exception and byte calls. JNI performs VM requests |
 | schema | schema, declaration. K owns the declaration, JSON reader and scalar slots. Caller receives ModuleSchema |
-| ClipboardTempTracker::default, track, paths, discard, sweep_expired, destroy | tracker. K orders keys, replaces expiry and requests unlink. Host provides path storage and OS calls |
-| ClipboardReducer, L1Reducer::initial_state, step | initial, declaration, op, text_action, reserve, reduce, publish. K selects current item, state publication, effects and errors. Session retains durable values |
+| ClipboardTempTracker::default, track, paths, discard, sweep_expired, destroy | tracker, paths. K orders keys, replaces expiry and requests unlink. Host provides path storage and OS calls |
+| ClipboardReducer, L1Reducer::initial_state, step | initial, declaration, op, text_action, reserve, check_numbers, reduce, publish. K selects current item, state publication, effects and errors. Session retains durable values |
 | writer::Target, ClipboardWriter::open, begin, finish, Drop | writer_open, begin, finish, close_writer. One isolated serial session owns request counter and pending id |
 | exact_clipboard_writer_open, _begin, _finish, _close | apple_target, apple, begin, finish, close_writer. K checks arguments, host owns opaque pointer lifetime |
 | native::HostReply::{Done,Pending}, ClipboardNativeHost::new_real, new, edge, is_destroyed | host. Adapter owns injected trait object and typed Rust return storage |
@@ -34,12 +34,13 @@ a trap. A synchronous host request has exactly one completion.
 
 The standalone source order is [order](order). It joins the local files with
 unchanged Base 005 checksum, text, radix, ASCII and JSON reader, and the module schema
-wire writer. The private tag record contains a bool and stays local to the
+wire writer. Private records for tag offsets and queued packet fields stay local to the
 joined compilation unit. No Exact3 source is needed to build the K library.
 The vendored Door and Doubles files document the adjacent interfaces. The
 Rust tests supply a live ModuleDoor and the traits from those dependencies.
 K requests array conversion, dispatch, publication and exception creation.
-The shim performs only pointer, storage and VM operations for these requests.
+The JNI shim transports arrays and exceptions. The C shim holds allocations
+and lends raw input to the library for the duration of a call.
 
 A sanitizer returns a u64. The high word is zero on success or a wire status
 from 1 through 10. Internal status 11 asks for a larger output loan. The low
@@ -60,38 +61,65 @@ the Rust enums and JSON values. See [research.md](research.md) for limits.
 
 ## Reproduction
 
-Supply LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, RUST_TREE, CARGO_TARGET_DIR,
-LASER_CACHE_DIR and the pinned Rust toolchain. Use a populated Cargo cache,
-Python 3, Node, clang, wasm-ld and kmutate. The lane environment also supports
-the default Rust tree under LANE_ROOT. All Cargo commands are offline and
-locked. The only tree receiving an overlay is a fresh scratch copy.
+Use the pinned compiler, Lean checker and Rust toolchain. Supply `LASER`,
+`LASER_LEAN_CHECK`, `K_PIN`, `EXACT3_PIN` and a populated Cargo cache.
+The driver needs Python 3, Node, clang, wasm-ld and kmutate. Set
+`RUST_TREE` to the pinned Exact3 checkout or supply `EXACT3_BASE` as
+a fallback. The build and mutation modes require neither. Supply private
+`CARGO_TARGET_DIR` and `LASER_CACHE_DIR` directories or let the script
+use temporary storage. On macOS, an explicit `SDKROOT` takes precedence
+over local Command Line Tools SDK discovery. Cargo runs offline and
+locked. Only the disposable tree under the target directory receives the
+overlay. Run modes sequentially.
 
-* `./check.sh build` builds and verifies just the library for native and wasm32.
-* `./check.sh` checks the committed vectors against stock Rust, runs three-arm
-  differential tests plus Wasm, exercises named mutations and a separate
-  kmutate sample, then runs the unchanged package and registry suites through
-  the adapter. It also compares the adapter vector stream with stock Rust and
-  reruns the host suite with the JNI feature. The three package runs use one
-  test thread because two original tests share and remove the same directory.
-  The registry keeps its normal scheduling. A successful run writes
-  [evidence.json](evidence.json).
-* `./check.sh mutate` repeats the independent sample with the committed vectors.
-  `./check.sh integrate` repeats the paired stock and adapter package runs and
-  the adapter registry run. Use these diagnostic modes sequentially.
-* `./check.sh capture` explicitly refreshes the stock vectors. The ordinary
-  check compares them byte for byte without refreshing the expected output.
+The checkout stays read-only. The driver prints the output directory,
+`$CARGO_TARGET_DIR/clipboard_audit`. A successful full run produces
+`evidence.json` and `kmutate.tsv` there. The corresponding committed
+files are snapshots from the reported run. The driver also compares the
+coverage inventory with the reference files and counts newline bytes
+as `wc -l` does.
+
+* `./check.sh build` builds the native static library and wasm32 and runs
+  Lean without reading the reference sources.
+* `./check.sh` compares stock Rust with the committed vectors before
+  running the K replays under native O3, forced-check ASan/UBSan, Pilot
+  and Node wasm32. Each named fault must fail a test. The seeded Rust
+  driver compares generated HTML, plain text, malformed UTF-8, PNG and
+  checksums in process. The public driver repeats the byte corpus through
+  the adapter, C ABI and JNI dispatch up to the VM request. It also checks
+  valid and malformed serial writes against Rust UTF-8 conversion and the
+  original writer.
+* The full run also executes the original package tests on stock Rust and
+  the adapter, the registry against the adapter, the adapter vector stream
+  and the JNI-enabled package tests. Package tests use one thread because
+  two original fixtures remove the same directory. Registry scheduling is
+  unchanged. A separate instrumented build skips the first call to each K
+  clipboard entry in turn. An assertion failure or a missing completion
+  must expose each skip. The [evidence snapshot](evidence.json) records
+  the successful K calls per case and the reason each skip was caught.
+* `./check.sh mutate` repeats the independent kmutate sample on all local
+  implementation files with seed 1, up to 40 candidates per file and two
+  workers. Each copy joins the implementation with the committed corpus
+  and private tests, builds with `--lean --dev --target=wasm32` and runs
+  in Node. Build failures also count as refusals in this sample. See the
+  [raw outcomes](oracle/kmutate.tsv) and [equivalence arguments](mutation-survivors.tsv).
+* `./check.sh integrate` repeats the paired stock and adapter package runs
+  and the adapter registry run. `./check.sh capture` writes a candidate
+  `vectors.jsonl` in the output directory for comparison with the oracle.
 
 ## Baseline
 
 Run `./check.sh bench` for seven alternating pairs after warmup of IEEE CRC-32
 on the same 4 KiB input, including the native ABI call. Compare elapsed time
-and peak process RSS, with matching checksums. No shipping decision uses this
+and peak process RSS, with matching checksums. The paired measurements
+are written to `baseline.json` in the output directory. No shipping decision uses this
 baseline. The oracle and adapter are scaffolding and receive no port credit.
 
 ## Source accounting
 
-The local implementation has 754 K lines. Unchanged vendor snapshots add
-1,278 lines. Excluded adapter scaffolding comprises 1,091 Rust and 26 Python
-lines. The remaining oracle comprises 558 Rust, 380 Python, 146 private K
-test, 12 JavaScript and 9 shell lines plus the 9-line check.sh. Counts
-exclude data, generated bindings and the stock conditional JNI module.
+The local implementation has 950 K lines. Thirteen unchanged vendor files
+add 1,562 lines. The excluded adapter has 1,431 Rust and 23 Python lines.
+The remaining oracle has 946 Rust, 614 Python, 397 private K test, 12
+JavaScript and 10 shell lines. The launcher adds 18 shell lines. These
+counts exclude data, generated bindings and the three-line standalone
+[arena compiler probe](repro/owned.lsrk).

@@ -134,7 +134,7 @@ fn ca_stage_point(edit h: Slice[u64], o: CaOrigin, rows, positions: CaMap, stage
 		key=at
 		if o.projected: key=ca_key(edit h:, c: o.c, key: as_u32(h[pos+1]))
 		if key==0: return as_u32(h[1])
-		if ca_row_bytes(h:, row:)>CA_MAX_BATCH: return CA_LENGTH
+		if ca_row_bytes(h:, row:)>SAPI_MAX_BATCH_BYTES: return CA_LENGTH
 		let identity=ca_pair(edit h:, a: h[o.c], b: h[pos+1])
 		let located=ca_pair(edit h:, a: as_u64(identity), b: as_u64(pos))
 		presented=ca_pair(edit h:, a: as_u64(located), b: as_u64(row))

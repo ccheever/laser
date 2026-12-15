@@ -1,0 +1,15 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/tests/it/fixed_beside.rs,101,test,untouched,0,,layout_cases
+contract/cli/tests/it/flex_on_block.rs,269,test,untouched,0,,layout_cases
+contract/cli/tests/it/glass_tint.rs,300,test,untouched,0,,layout_cases
+contract/cli/tests/it/grouped_page.rs,191,test,untouched,0,,layout_cases
+contract/cli/tests/it/grouped_section_layout.rs,60,test,untouched,0,,layout_cases
+contract/cli/tests/it/height_binding.rs,114,test,untouched,0,,layout_cases
+contract/cli/tests/it/insets.rs,187,test,untouched,0,,layout_cases
+contract/cli/tests/it/multicol_width.rs,41,test,untouched,0,,layout_cases
+contract/cli/tests/it/negative_margin.rs,60,test,untouched,0,,layout_cases
+contract/cli/tests/it/rem.rs,227,test,untouched,0,,layout_cases
+contract/cli/tests/it/scroll_grows.rs,259,test,untouched,0,,layout_cases
+contract/cli/tests/it/text_px_width.rs,720,test,untouched,0,,layout_cases
+contract/cli/tests/it/top_layer_inheritance.rs,141,test,untouched,0,,layout_cases
+contract/cli/tests/it/transform_binding.rs,1251,test,untouched,0,,layout_cases

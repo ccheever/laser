@@ -59,6 +59,11 @@ fn bytes(words:&[u32])->String{
     words.iter().flat_map(|w|w.to_le_bytes()).map(|b|format!("\\x{b:02x}")).collect()
 }
 fn vector(op:u32,src:&[u32],status:u32,dst:&[u32]){
+    let words;
+    let dst=if matches!(op,1..=7|9..=19|30..=33|46|50){
+        words=dst.iter().map(|&v|if f32::from_bits(v).is_nan(){0x7fc00000}else{v}).collect::<Vec<_>>();
+        &words[..]
+    }else{dst};
     println!("pc_vector(op: {op}, src: b\"{}\", status: {status}, expected: b\"{}\")",bytes(src),bytes(dst));
 }
 fn math_cases(){

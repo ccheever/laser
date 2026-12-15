@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/corpus/src/property.rs,1313,src,partial,2,names.lsrk property.lsrk reduce.lsrk,All declaration families including repeat tracks and exact units. Percentage classification and ordered simplification. Rust retains application to live layout styles and test samples.
+layout/corpus/src/document.rs,335,src,partial,2,document.lsrk,K renders all three HTML forms and inserts or replaces sorted declarations. Rust retains tree allocation and leaf metrics and live computed styles.

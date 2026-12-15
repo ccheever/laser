@@ -2,6 +2,10 @@ use std::hint::black_box;
 use std::time::Instant;
 include!(concat!(env!("EOD_ABI"), "/development.rs"));
 
+use ffi as k;
+include!(concat!(env!("EOD_ABI"), "/requests.rs"));
+include!("adapter/compare.rs");
+
 fn decode(s: &str) -> Vec<u8> {
     (0..s.len())
         .step_by(2)
@@ -32,7 +36,11 @@ fn main() {
     };
     match arm.as_str() {
         "rust" => check(|a, b| a == b),
-        "k" => check(|a, b| ffi::eod_compare(a, b).unwrap()),
+        "k" => check(|a, b| match compare(a, b) {
+            EOD_TABLE => true,
+            EOD_CHANGED => false,
+            tag => panic!("unexpected comparison tag {tag}"),
+        }),
         _ => panic!("unknown implementation"),
     }
 }

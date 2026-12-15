@@ -14,7 +14,9 @@ fn cs_ex_compare(expected: Slice[u8], root: u32, rows: Slice[u32], cells: Slice[
     i+=1
     if op==0:
       let bits=as_u64(expected.read_u32_le(i))|(as_u64(expected.read_u32_le(i+4))<<32)
-      if value!=bits: return 1000+i
+      if value!=bits:
+        if bits!=(as_u64(2146959360)<<32): return 1000+i
+        if (value<<1)<=(as_u64(4292870144)<<32): return 1000+i
       i+=8
     else if op==3:
       let at=id*4

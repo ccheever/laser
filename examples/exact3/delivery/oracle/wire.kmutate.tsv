@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+wire.lsrk	9	1	<	<=	refused	1	for i in 0..<n:
+wire.lsrk	10	1	!=	==	refused	2	if s[a+i]!=s[b+i]: return false
+wire.lsrk	10	1	s[a+i]!=s[b+i]	true	refused	2	if s[a+i]!=s[b+i]: return false
+wire.lsrk	10	1	s[a+i]!=s[b+i]	false	refused	4	if s[a+i]!=s[b+i]: return false
+wire.lsrk	10	1	false	true	refused	3	if s[a+i]!=s[b+i]: return false
+wire.lsrk	10	2	+	-	refused	3	if s[a+i]!=s[b+i]: return false
+wire.lsrk	11	1	true	false	refused	3	return true
+wire.lsrk	16	1	and	or	refused	3	return n==del_word(s:, i: b) and del_same(s:, a: a+4, b: b+4, n:)
+wire.lsrk	16	1	==	!=	refused	2	return n==del_word(s:, i: b) and del_same(s:, a: a+4, b: b+4, n:)
+wire.lsrk	16	2	+	-	refused	2	return n==del_word(s:, i: b) and del_same(s:, a: a+4, b: b+4, n:)
+wire.lsrk	16	2	+	-	refused	2	return n==del_word(s:, i: b) and del_same(s:, a: a+4, b: b+4, n:)
+wire.lsrk	20	2	+	-	refused	3	return at+4+del_word(s:, i: at)
+wire.lsrk	20	2	+	-	refused	3	return at+4+del_word(s:, i: at)
+wire.lsrk	24	1	pos>dst.len or data.len>dst.len-pos	false	refused	2	if pos>dst.len or data.len>dst.len-pos: return 0xffffffff
+wire.lsrk	24	1	>	>=	refused	3	if pos>dst.len or data.len>dst.len-pos: return 0xffffffff
+wire.lsrk	24	1	pos>dst.len or data.len>dst.len-pos	true	refused	2	if pos>dst.len or data.len>dst.len-pos: return 0xffffffff
+wire.lsrk	24	1	or	and	refused	2	if pos>dst.len or data.len>dst.len-pos: return 0xffffffff
+wire.lsrk	24	1	>	>=	refused	2	if pos>dst.len or data.len>dst.len-pos: return 0xffffffff
+wire.lsrk	24	2	-	+	refused	2	if pos>dst.len or data.len>dst.len-pos: return 0xffffffff
+wire.lsrk	25	1	<	<=	refused	1	for i in 0..<data.len:
+wire.lsrk	27	2	+	-	refused	3	return pos+data.len
+wire.lsrk	33	1	x>=10	false	refused	2	while x>=10:
+wire.lsrk	33	1	>=	>	refused	2	while x>=10:
+wire.lsrk	36	1	>	>=	refused	3	if pos>dst.len or k>dst.len-pos: return 0xffffffff
+wire.lsrk	36	1	>	>=	SURVIVED	1	if pos>dst.len or k>dst.len-pos: return 0xffffffff
+wire.lsrk	36	1	or	and	refused	2	if pos>dst.len or k>dst.len-pos: return 0xffffffff
+wire.lsrk	36	1	pos>dst.len or k>dst.len-pos	true	refused	3	if pos>dst.len or k>dst.len-pos: return 0xffffffff
+wire.lsrk	36	1	pos>dst.len or k>dst.len-pos	false	refused	2	if pos>dst.len or k>dst.len-pos: return 0xffffffff
+wire.lsrk	38	1	<	<=	refused	1	for j in 0..<k:
+wire.lsrk	39	2	+	-	refused	2	dst[pos+k-j-1]=48+as_u8(x%10)
+wire.lsrk	39	2	-	+	refused	2	dst[pos+k-j-1]=48+as_u8(x%10)
+wire.lsrk	41	2	+	-	refused	4	return pos+k
+wire.lsrk	45	1	p>dst.len or dst.len-p<64	true	refused	2	if p>dst.len or dst.len-p<64: return 0xffffffff
+wire.lsrk	45	1	p>dst.len or dst.len-p<64	false	refused	3	if p>dst.len or dst.len-p<64: return 0xffffffff
+wire.lsrk	45	1	or	and	refused	3	if p>dst.len or dst.len-p<64: return 0xffffffff
+wire.lsrk	45	1	<	<=	refused	2	if p>dst.len or dst.len-p<64: return 0xffffffff
+wire.lsrk	45	1	>	>=	SURVIVED	3	if p>dst.len or dst.len-p<64: return 0xffffffff
+wire.lsrk	47	1	<	<=	refused	1	for i in 0..<32:
+wire.lsrk	50	2	+	-	refused	2	dst[p+i*2+1]=digits[b&15]
+wire.lsrk	51	2	+	-	refused	2	return p+64

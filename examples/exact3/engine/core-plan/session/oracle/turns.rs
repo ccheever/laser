@@ -131,6 +131,9 @@ fn scalar_turns() {
     ] {
         invoke_numbers(trace, &p, &mut s, id, &values);
     }
+    s.clear_last_write_pcs();
+    record(trace, 41, "", &[], &[], 0, &[]);
+    slots(trace, &s, initial.len());
 }
 
 fn invoke_numbers(trace: &str, p: &Plan, s: &mut Session, id: u32, values: &[f64]) {
@@ -527,6 +530,198 @@ fn timer_views() {
                 answer.extend([i as u64, deadline.to_bits()]);
             }
             record(trace, 34, "", &facts, &[skip as u64], 0, &answer);
+        }
+    }
+}
+
+fn inherited_timers() {
+    let source = r#"component App:
+  state enabled = false
+  state seen = 0
+  action follow:
+    seen = seen + 1
+  task follow when enabled key=0:
+    change(follow)
+  view:
+    text `${seen}`
+"#;
+    let p = Plan::decode(&contract::compile(source).unwrap().encode()).unwrap();
+    let trace = "change_key";
+    let mut s = launch(trace, &p, 414.5, true).unwrap();
+    let row = &p.timers[0];
+    assert!(row.change && row.gated && row.keyed && row.interval_ms == 0);
+    let flags = (u64::from(row.once) << 1) | 4 | 8 | 16;
+    for key in [
+        Some(19.25),
+        Some(-0.),
+        None,
+        Some(580.),
+        Some(f64::INFINITY),
+        None,
+    ] {
+        s.set_change_key(key);
+        record(
+            trace,
+            36,
+            "",
+            &[],
+            &[u64::from(key.is_some()), key.unwrap_or_default().to_bits()],
+            0,
+            &[],
+        );
+        for on in [true, false] {
+            s.write_slots(vec![(SlotsId(0), Value::Bool(on))], Vec::new())
+                .unwrap();
+            let timers = s.armed_timers();
+            let mut answer = vec![timers.len() as u64];
+            for (i, deadline) in timers {
+                answer.extend([i as u64, deadline.to_bits()]);
+            }
+            record(
+                trace,
+                38,
+                "",
+                &[flags | u64::from(on) << 8, 0],
+                &[],
+                0,
+                &answer,
+            );
+        }
+    }
+}
+
+fn write_sites() {
+    // All the actions are straight-line. Read the store inputs directly
+    // from their bytecode, then ask the session which PC it retained.
+    let p = contract::compile(
+        r#"component App
+  state first = 0
+  state second = true
+  state last = 1
+  action both
+    first = 1
+    second = false
+    first = 2
+  action third
+    last = 8
+  view
+    text "writes"
+"#,
+    )
+    .unwrap();
+    let trace = "write_sites";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    let read = |s: &Session| {
+        for slot in [2, 1, 0, u32::MAX] {
+            let answer = match s.last_write_pc(SlotsId(slot)) {
+                Some(pc) => vec![1, pc],
+                None => vec![0],
+            };
+            record(trace, 40, "", &[], &[u64::from(slot)], 0, &answer);
+        }
+    };
+    read(&s);
+    for id in [0, 1, 0] {
+        s.action(ActionsId(id), &[]).unwrap();
+        record(trace, 41, "", &[], &[], 0, &[]);
+        let mut r = exact_plan::bytes::Reader::new(p.code(p.actions[id as usize].body));
+        while !r.is_empty() {
+            let at = r.position();
+            let (op, args) = exact_core_eval::instruction(&mut r).unwrap();
+            if op == exact_plan::Opcode::StoreSlot {
+                record(trace, 39, "", &[], &[args[0], id.into(), at as u64], 0, &[]);
+            }
+        }
+        read(&s);
+        assert!(s.action(ActionsId(u32::MAX), &[]).is_err());
+        read(&s);
+    }
+    s.clear_last_write_pcs();
+    record(trace, 41, "", &[], &[], 0, &[]);
+    read(&s);
+}
+
+fn committed_effects() {
+    let source = r#"routes nav
+  tab home "/"
+  tab other "/other"
+
+component App
+  action replace
+    nav = reset(nav, path("home"))
+  action show
+    showModal("confirm")
+  action missing
+    showModal("absent")
+  action hide
+    close("confirm")
+  view
+    column
+      text "home"
+      dialog id="confirm" role="alertdialog"
+        text "confirm"
+        button commandfor="confirm" command="close"
+          text "Close"
+"#;
+    let p = contract::compile(source).unwrap();
+    let trace = "committed_effects";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    // A companion observes every accepted commit. Keep the primary
+    // session unread across refusal and replacement.
+    let mut observer = exact_core_plan::boot_selected(
+        &p, 1, Default::default(), "/", 0., exact_core_link::dynamic(StyleColumn::Web),
+    ).unwrap();
+    let route = |s: &Session| {
+        let (routes, v) = s.route().unwrap();
+        routes.router(v).unwrap()
+    };
+    let take = |s: &mut Session| {
+        let answer = s.take_did_reset();
+        record(trace, 46, "", &[], &[], 0, &[answer as u64]);
+        answer
+    };
+    assert!(!take(&mut s));
+    for (enabled, action, read) in [
+        (false, 2, true),
+        (true, 0, false),
+        (true, 2, true),
+        (true, 1, true),
+        (true, 3, true),
+        (false, 0, true),
+        (true, 0, false),
+        (false, 2, true),
+    ] {
+        s.set_validate_dialog_commands(enabled);
+        record(trace, 42, "", &[], &[enabled as u64], 0, &[]);
+        let old = route(&s);
+        let result = s.action(ActionsId(action), &[]);
+        let accepted = match result {
+            Ok(()) => true,
+            Err(ActionError::Core(exact_core::CoreVerdict::Refused(
+                exact_core::RefusalCause::Fault(exact_core::CoreFault::InvalidPlan),
+            ))) => false,
+            other => panic!("unexpected action {action} {other:?}"),
+        };
+        observer.set_validate_dialog_commands(enabled);
+        assert_eq!(observer.action(ActionsId(action), &[]).is_ok(), accepted);
+        let reset = observer.take_did_reset();
+        assert_eq!(reset, action == 0);
+        if reset {
+            assert!(accepted);
+            let new = route(&s);
+            let visits: Vec<_> = new.tabs.iter().flat_map(|t| t.stack.iter().map(|e| e.id)).collect();
+            record(trace, 44, "", &visits, &[0, old.next, new.next], 0, &[reset as u64]);
+        } else {
+            let cmd = if action == 3 { "close" } else { "showModal" };
+            let target = if action == 2 { 1 } else { 2 };
+            record(trace, 43, cmd, &[], &[1, target], if accepted { 0 } else { 17 }, &[0]);
+        }
+        if accepted {
+            record(trace, 45, "", &[], &[reset as u64], 0, &[]);
+        }
+        if read {
+            take(&mut s);
+            assert!(!take(&mut s));
         }
     }
 }

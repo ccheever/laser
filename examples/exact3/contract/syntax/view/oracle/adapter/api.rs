@@ -1,12 +1,12 @@
 impl Parser<'_> {
     pub(super) fn parse_api_decl(&mut self, file: &mut File) -> R<()> {
         use std::collections::VecDeque;
-        let mut l = Loan::new(self);
+        let mut l = Loan::new(self)?;
         let mut params = vec![];
         let mut signatures = VecDeque::new();
         let (mut name, mut endpoint, mut lines) = (String::new(), String::new(), vec![]);
         loop {
-            let (s, k) = l.step(self, 30);
+            let (s, k) = l.step(self, 30)?;
             match s {
                 140 => {
                     if k != NONE {

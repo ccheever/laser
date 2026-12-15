@@ -8,7 +8,7 @@ game/fx/src/history.rs,478,src,complete,3,history.lsrk commands.lsrk admission.l
 game/fx/src/lib.rs,64,src,complete,3,shader.lsrk,K assembles both shader variants. Rust exposes immutable constants and type aliases
 game/fx/src/look.rs,211,src,complete,3,look.lsrk builders.lsrk,K owns generation edits and registration order. Rust macro binds component types.
 game/fx/src/minify.rs,75,src,complete,3,minify.lsrk,Runtime text operations use native K. Rust const uses generated expressions.
-game/fx/src/particle.rs,164,src,complete,3,particle.lsrk,Runtime ABI and 78 direct particle cases plus digest and integrated histories
+game/fx/src/particle.rs,164,src,complete,3,particle.lsrk,Runtime ABI and 80 direct particle cases plus digest and integrated histories
 game/fx/tests/common/mod.rs,219,test,replayed,3,oracle/integrate.py,Unmodified helpers including the reading digest and validation
 game/fx/tests/constant_content.rs,186,test,replayed,3,oracle/integrate.py,Native runtime and K-derived constant rows
 game/fx/tests/corpus/mod.rs,270,test,replayed,3,oracle/integrate.py,Full content corpus at four tick rates and four atlas sizes

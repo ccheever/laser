@@ -1,0 +1,9 @@
+{
+  "portable": [
+    "alloc",
+    "lifesteps",
+    "binding",
+    "poisoned"
+  ],
+  "owners": []
+}

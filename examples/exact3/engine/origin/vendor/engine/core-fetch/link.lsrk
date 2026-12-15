@@ -31,10 +31,10 @@ fn fetch_origin(s: Slice[u8]) -> u32:
 	if s.len-colon<3: return 0
 	return fetch_delim(s:, start: colon+3, chars: b"/?#")
 
-fn fetch_join(base, ref: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) -> u32:
+fn fetch_join(base, ref: Slice[u8], edit tmp: Slice[u8], edit clean: Slice[u8], edit normalized: Slice[u8], edit dst: Slice[u8]) -> u32:
 	let head=fetch_delim(s: ref, start: 0, chars: b"/?#")
 	if fetch_delim(s: ref.take(head), start: 0, chars: b":")!=head:
-		return fetch_url(s: ref, ftp: true, edit dst:)
+		return fetch_url(s: ref, ftp: true, edit clean:, edit normalized:, edit dst:)
 	var n=fetch_delim(s: base, start: 0, chars: b"#")
 	if ref.len!=0:
 		if ref[0]==47:
@@ -50,7 +50,7 @@ fn fetch_join(base, ref: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) ->
 	let a=fetch_append(s: base.take(n), edit dst: tmp, at: 0)
 	let z=fetch_append(s: ref, edit dst: tmp, at: a)
 	if z==FETCH_NONE: return 0
-	return fetch_url(s: tmp.take(z), ftp: true, edit dst:)
+	return fetch_url(s: tmp.take(z), ftp: true, edit clean:, edit normalized:, edit dst:)
 
 fn fetch_reference(s: Slice[u8], edit h: FetchHeader) -> bool:
 	if s[h.at]!=60: return false
@@ -94,7 +94,37 @@ fn fetch_same(x, y: Slice[u8]) -> bool:
 		if x[i]!=y[i]: return false
 	return true
 
-fn fetch_header(s, base: Slice[u8], offset: u32, edit h: FetchHeader, edit buf: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) -> u32:
+// Anchors use URL joining directly. Only the eventual next target has
+// the extra strict spelling check. Normalize the parameter in its loan.
+fn fetch_anchor(base: Slice[u8], edit buf: Slice[u8], size: u32) -> u32:
+	var n: u32=0
+	var path=true
+	for i in 0..<size:
+		var c=buf[i]
+		if c==9 or (n==0 and c==32): continue
+		if c==63 or c==35: path=false
+		if path and c==92: c=47
+		buf[n]=c
+		n+=1
+	while n>0 and buf[n-1]==32:
+		n-=1
+	let colon=fetch_delim(s: base, start: 0, chars: b":")
+	if n>colon and buf[colon]==58 and fetch_ci(s: buf.take(colon), pat: base.take(colon)):
+		n=n-colon-1
+		let count=n
+		for i in 0..<count:
+			buf[i]=buf[i+colon+1]
+	if n>=2 and buf[0]==47 and buf[1]==47:
+		let end=fetch_delim(s: buf.take(n), start: 2, chars: b"/?#")
+		if end>2 and buf[end-1]==58:
+			var j=end
+			while j<n:
+				buf[j-1]=buf[j]
+				j+=1
+			n-=1
+	return n
+
+fn fetch_header(s, base: Slice[u8], offset: u32, edit h: FetchHeader, edit buf: Slice[u8], edit tmp: Slice[u8], edit clean: Slice[u8], edit normalized: Slice[u8], edit dst: Slice[u8]) -> u32:
 	while true:
 		h.at=fetch_space(s:, start: h.at, commas: true)
 		if h.at==s.len: return 0
@@ -124,7 +154,8 @@ fn fetch_header(s, base: Slice[u8], offset: u32, edit h: FetchHeader, edit buf: 
 			if not anchor and fetch_ci(s: name, pat: b"anchor"):
 				anchor=true
 				if base.len>0:
-					let z=fetch_join(base:, ref: buf.take(n), edit tmp:, edit dst:)
+					let length=fetch_anchor(base:, edit buf:, size: n)
+					let z=fetch_join(base:, ref: buf.take(length), edit tmp:, edit clean:, edit normalized:, edit dst:)
 					own=fetch_same(x: base, y: dst.take(z))
 			h.at=fetch_space(s:, start: h.at, commas: false)
 		if h.at<s.len and s[h.at]!=44: return 1
@@ -139,8 +170,8 @@ fn fetch_header(s, base: Slice[u8], offset: u32, edit h: FetchHeader, edit buf: 
 // 0 final, 1 malformed, 2 multiple, 3 fragment, 4 cross origin,
 // 5 invalid request URL, 6 next. Cross origin publishes both origins.
 @export_abi
-pub fn fetch_link(first, current, data: Slice[u8], spans: Slice[u32], repeat: bool, edit buf: Slice[u8], edit tmp: Slice[u8], edit base: Slice[u8], edit dst: Slice[u8], edit t: Slice[u32]) -> u32:
-	let n=fetch_normalize(s: current, edit dst: base)
+pub fn fetch_link(first, current, data: Slice[u8], spans: Slice[u32], repeat: bool, edit buf: Slice[u8], edit tmp: Slice[u8], edit base: Slice[u8], edit clean: Slice[u8], edit normalized: Slice[u8], edit dst: Slice[u8], edit t: Slice[u32]) -> u32:
+	let n=fetch_normalize(s: current, edit clean:, edit normalized:, edit dst: base)
 	var h=FetchHeader(at: 0, first: 0, last: 0, found: false)
 	let count=spans.len/4
 	for i in 0..<count:
@@ -151,15 +182,15 @@ pub fn fetch_link(first, current, data: Slice[u8], spans: Slice[u32], repeat: bo
 		let size=spans[p+3]
 		if repeat: t[1]=t[1]+size
 		h.at=0
-		let status=fetch_header(s: data.tail(off).take(size), base: base.take(n), offset: off, edit h:, edit buf:, edit tmp:, edit dst:)
+		let status=fetch_header(s: data.tail(off).take(size), base: base.take(n), offset: off, edit h:, edit buf:, edit tmp:, edit clean:, edit normalized:, edit dst:)
 		t[1]=t[1]+h.at
 		if status!=0: return status
 	if not h.found: return 0
 	let ref=data.tail(h.first).take(h.last-h.first)
 	if fetch_delim(s: ref, start: 0, chars: b"#")!=ref.len: return 3
-	let m=fetch_normalize(s: first, edit dst: buf)
+	let m=fetch_normalize(s: first, edit clean:, edit normalized:, edit dst: buf)
 	if m==0: return 5
-	let size=fetch_join(base: base.take(n), ref:, edit tmp:, edit dst:)
+	let size=fetch_join(base: base.take(n), ref:, edit tmp:, edit clean:, edit normalized:, edit dst:)
 	if size==0: return 1
 	let a=fetch_origin(s: buf.take(m))
 	let z=fetch_origin(s: dst.take(size))

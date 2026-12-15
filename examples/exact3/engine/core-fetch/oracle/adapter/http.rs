@@ -8,16 +8,21 @@ pub(crate) fn request(
     args: &[Value],
     seal: Option<&str>,
 ) -> Result<HttpRequest, Failure> {
-    let (a, errors) = Wire::request_input(p, row, args, seal);
+    let (a, errors) =
+        Wire::request_input(p, row, args, seal).map_err(|_| Failure::unspecified())?;
     let mut dst = vec![0; 256];
     let mut tmp = dst.clone();
-    let mut t = vec![0; 18 + a.w[17] as usize * 4];
+    let t_len = wire::end(18, a.w[17] as usize * 4).map_err(|_| Failure::unspecified())?;
+    let mut t = vec![0; t_len];
     let code = loop {
         let status = k::fetch_request(&a.w, &a.b, &mut dst, &mut tmp, &mut t).unwrap();
         if status != 1 {
             break status;
         }
-        dst.resize(dst.len() * 2, 0);
+        dst.resize(
+            wire::end(dst.len(), dst.len()).map_err(|_| Failure::unspecified())?,
+            0,
+        );
         tmp.resize(dst.len(), 0)
     };
     if code > 1 {
@@ -53,7 +58,7 @@ pub(crate) fn request(
 
 // Transport only. Intern before visiting children so recursive plan rows
 // reach the K cycle/depth checks. Index zero is always the root.
-pub(super) fn spec(p: &Plan, ty: TypesId) -> Vec<u8> {
+pub(super) fn spec(p: &Plan, ty: TypesId) -> Result<Vec<u8>, wire::WireError> {
     use exact_plan::TypeKind::*;
     let mut ids = std::collections::HashMap::from([(ty.0, 0u32)]);
     let mut queue = vec![ty];
@@ -62,15 +67,15 @@ pub(super) fn spec(p: &Plan, ty: TypesId) -> Vec<u8> {
     while at < queue.len() {
         let ty = queue[at];
         at += 1;
-        let mut intern = |child: TypesId| {
+        let mut intern = |child: TypesId| -> Result<u32, wire::WireError> {
             if child.0 as usize >= p.types.len() {
-                return child.0;
+                return Ok(child.0);
             }
-            *ids.entry(child.0).or_insert_with(|| {
-                let index = u32::try_from(queue.len()).unwrap();
+            let index = u32::try_from(queue.len())?;
+            Ok(*ids.entry(child.0).or_insert_with(|| {
                 queue.push(child);
                 index
-            })
+            }))
         };
         let Some(row) = p.types.get(ty.0 as usize) else {
             continue;
@@ -86,7 +91,7 @@ pub(super) fn spec(p: &Plan, ty: TypesId) -> Vec<u8> {
                     continue;
                 };
                 bytes.push(if row.kind == List { 14 } else { 8 });
-                bytes.extend(intern(elem).to_le_bytes());
+                bytes.extend(intern(elem)?.to_le_bytes());
                 if row.kind == List {
                     bytes.extend(p.list_maximum(ty).map_or(0, |x| x.get()).to_le_bytes())
                 }
@@ -100,10 +105,11 @@ pub(super) fn spec(p: &Plan, ty: TypesId) -> Vec<u8> {
                 bytes.push(if row.kind == Record { 5 } else { 13 });
                 bytes.extend(row.fields.len.to_le_bytes());
                 for f in rows {
-                    let child = if row.kind == Record { intern(f.ty) } else { 0 };
+                    let child = if row.kind == Record { intern(f.ty)? } else { 0 };
                     bytes.extend(child.to_le_bytes());
                     if let Some(name) = p.strings.get(f.name.0 as usize) {
-                        bytes.extend(u32::try_from(name.len()).unwrap().to_le_bytes());
+                        wire::end(bytes.len(), wire::end(4, name.len())?)?;
+                        bytes.extend(u32::try_from(name.len())?.to_le_bytes());
                         bytes.extend(name.as_bytes());
                     } else {
                         bytes.extend(u32::MAX.to_le_bytes());
@@ -112,28 +118,40 @@ pub(super) fn spec(p: &Plan, ty: TypesId) -> Vec<u8> {
             }
         }
     }
-    bytes
+    wire::end(0, bytes.len())?;
+    Ok(bytes)
 }
 fn report(p: &Plan, row: &FetchesRow, ty: TypesId, s: &[u8], page: bool, maximum: u32) -> Failure {
-    let types = if page { Vec::new() } else { spec(p, ty) };
+    let types = if page {
+        Vec::new()
+    } else if let Ok(spec) = spec(p, ty) {
+        spec
+    } else {
+        return Failure::unspecified();
+    };
+    let Ok(graphql) = k::fetch_graphql(p.str(row.body).as_bytes()) else {
+        return Failure::unspecified();
+    };
     let id = 0;
     let mut dst = vec![0; 256];
     let name = p.str(p.type_(ty).name);
     let source = p.str(p.sources[row.source.0 as usize].name);
     loop {
-        let n = diag::fetch_failure(
+        let Ok(n) = diag::fetch_failure(
             &types,
             name.as_bytes(),
             source.as_bytes(),
             p.str(row.pointer).as_bytes(),
             s,
             id,
-            k::fetch_graphql(p.str(row.body).as_bytes()).unwrap(),
+            graphql,
             page,
             maximum,
             &mut dst,
-        )
-        .unwrap() as usize;
+        ) else {
+            return Failure::unspecified();
+        };
+        let n = n as usize;
         if n > dst.len() {
             dst.resize(n, 0);
             continue;
@@ -166,7 +184,14 @@ pub(crate) fn page<const REPORT: bool>(
         0 => Ok(a.result().unwrap()),
         1 => Err(Failure::page_limit()),
         2 => Err(Failure::unspecified()),
-        3 | 5 => Err(report(p, row, ty, s, true, a.t[12] as u32)),
+        3 | 5 => Err(report(
+            p,
+            row,
+            ty,
+            s,
+            true,
+            u32::try_from(a.t[12]).map_err(|_| Failure::unspecified())?,
+        )),
         4 => Err(report(p, row, ty, s, false, 0)),
         _ => unreachable!(),
     }

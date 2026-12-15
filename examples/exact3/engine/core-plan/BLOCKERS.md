@@ -319,3 +319,11 @@ The generated native CpSession storage grew by 1072 bytes when one
 empty root arena was added. An owner with fewer persistent arena
 descriptors can still retain independent sequences in a single
 allocation. See session/research.md for sizes and the compact layout.
+
+### Paint Cargo artifact reuse
+
+At 9a723f226 the combined run reached both adapted Cargo tests but
+neither compiled. Both report engine/core-plan/src/lib.rs:470:52,
+`error: couldn't find file .../out/paint_ffi.rs`. The output directory
+for the plan still contains clocks.rs. See LEAD-NOTES.md for the two
+paths and the request to isolate the adapted target.

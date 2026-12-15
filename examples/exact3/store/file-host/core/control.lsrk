@@ -1,0 +1,83 @@
+// Native file primitives. A created descriptor transfers only after
+// recording creation. A directory descriptor is always closed here.
+const FH_MKDIR: u32=6
+const FH_RESIZE: u32=16
+const FH_COUNT_SYNC: u32=24
+const FH_GROW: u32=25
+const FH_RMDIR: u32=108
+
+fn fh_control_after_hook(cmd: u32, medium: bool) -> u32:
+	if cmd==FH_OPEN: return 0
+	if cmd==FH_DIRECTORY: return FH_OPEN
+	if cmd==FH_RMDIR: return FH_UNLINK
+	if cmd==FH_SYNC and medium: return FH_COUNT_SYNC
+	return cmd
+
+fn fh_control_first(cmd: u32, hook, medium: bool) -> u32:
+	if cmd==FH_OPEN: return FH_OPEN
+	if cmd==FH_RESIZE and medium: return FH_GROW
+	if hook: return FH_OBSERVER
+	return fh_control_after_hook(cmd:, medium:)
+
+@export_abi
+pub fn fh_control_step(request: FhIo, completions: Slice[u64]) -> FhIo:
+	facets no_gc, fuel
+	certify no_alloc
+	let cmd=request.op
+	if (completions.len%6)!=0 or (cmd!=FH_OPEN and cmd!=FH_MKDIR and cmd!=FH_RMDIR and cmd!=FH_RESIZE and cmd!=FH_SYNC and cmd!=FH_DIRECTORY):
+		return fh_core_terminal(code: 6, done: 0, remaining: 0, index: 0)
+	let hook=(request.flags&2)!=0
+	let medium=(request.flags&4)!=0
+	let cancel=(request.flags&1)!=0
+	let total=completions.len/6
+	var op=fh_control_first(cmd:, hook:, medium:)
+	var fd=request.handle
+	var retained=false
+	var code: u32=0
+	for i in 0..<total:
+		if op==0: return fh_core_terminal(code: 6, done: 0, remaining: 0, index: i)
+		if cancel and i==request.index and op!=FH_CLOSE:
+			if not retained: return fh_core_terminal(code: 6, done: 0, remaining: 0, index: i)
+			code=7
+			op=FH_CLOSE
+		let value=completions[6*i]
+		let errno=completions[6*i+1]
+		let action=op
+		op=0
+		if action==FH_CLOSE:
+			retained=false
+		else:
+			if errno!=0:
+				code=fh_read_error(errno)
+			else:
+				if action==FH_GROW:
+					op=FH_RESIZE
+					if hook: op = FH_OBSERVER
+				if action==FH_OBSERVER: op=fh_control_after_hook(cmd:, medium:)
+				if action==FH_OPEN:
+					fd=value
+					retained=true
+					if cmd==FH_OPEN:
+						if hook: op=FH_OBSERVER
+					else:
+						op=FH_SYNC
+						if medium: op=FH_COUNT_SYNC
+				if action==FH_COUNT_SYNC and value==0: op=FH_SYNC
+			if op==0 and retained and (cmd!=FH_OPEN or code!=0): op=FH_CLOSE
+	if cancel and total==request.index and op!=0 and op!=FH_CLOSE:
+		code=7
+		op=0
+		if retained: op=FH_CLOSE
+	if op==0:
+		var transfer: u64=0
+		if retained: transfer=fd
+		return fh_core_terminal(code:, done: transfer, remaining: 0, index: total)
+	var arg: u64=0
+	var length: u64=0
+	var flags: u32=0
+	if op==FH_OBSERVER: arg=as_u64(cmd)
+	if cmd==FH_RESIZE: length=request.b
+	if op==FH_OPEN and cmd==FH_OPEN: flags = 384
+	if op==FH_UNLINK: flags=512
+	if op==FH_SYNC and cmd==FH_DIRECTORY: flags=1
+	return FhIo(op:, a: arg, b: length, handle: fd, at: 0, flags:, index: total)

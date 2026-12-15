@@ -26,3 +26,29 @@ pub fn term_reload_overlay(cols,tone,details,limit: u32,headline: bool,edit colo
 		colors[1]=0xd6ffe0
 	if details>=limit: return limit
 	return 1+details
+
+// Triples are byte start, byte end and width. Zero-width and control
+// clusters are skipped, and a hard break stops the overlay row.
+@export_abi
+pub fn term_reload_line(text: Slice[u8],cols: u32,edit ends: Slice[u32],edit spans: Slice[u32]) -> u32:
+	facets fuel
+	let n=term_measure_boundaries(text:,paragraph: false,edit ends:)
+	if n>ends.len: return 0xffffffff
+	var start: u32=0
+	var used: u32=0
+	var x: u32=0
+	for i in 0..<n:
+		let end=ends[i]
+		if text[start]==13 or text[start]==10: break
+		let g=text.tail(start).take(end-start)
+		let w=term_measure_cluster_cols(g)
+		if w>0 and text[start]!=9:
+			if w>cols-x: break
+			if spans.len-used<3: return 0xffffffff
+			spans[used]=start
+			spans[used+1]=end
+			spans[used+2]=w
+			x+=w
+			used+=3
+		start=end
+	return used

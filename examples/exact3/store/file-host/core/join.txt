@@ -14,3 +14,5 @@ model.lsrk
 parent.lsrk
 read.lsrk
 metadata.lsrk
+control.lsrk
+stream.lsrk
