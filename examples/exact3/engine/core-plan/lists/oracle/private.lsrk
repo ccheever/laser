@@ -214,6 +214,9 @@ pub fn test_cp_lists_slice_needles() -> u32:
 
 @export_abi
 pub fn test_cp_lists_parent_paths() -> u32:
+	var empty:FixedArray[u32,18]=fixed_new()
+	if not cp_lists_valid(d:empty.as_slice(),s:b""): return 8
+	if cp_lists_valid(d:empty.as_slice().take(17),s:b""): return 9
 	var d:FixedArray[u32,58]=fixed_new()
 	d[0]=4
 	for i in 0..<4:
