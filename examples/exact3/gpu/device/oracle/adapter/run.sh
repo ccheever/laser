@@ -1,5 +1,4 @@
-#!/bin/bash
-source /home/ccheever/k-port/lanes/gpu-device/lane-env.sh
+#!/usr/bin/env bash
 set -eu
 python3 oracle/adapter/install.py
 rustc --edition 2021 --crate-type=rlib --crate-name gd_api "$S/abi/device.rs" -L native="$S" -l static=gd -o "$S/libgd_api.rlib"

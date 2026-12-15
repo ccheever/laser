@@ -1,0 +1,19 @@
+@export_abi
+pub fn test_ibx_worker() -> bool:
+	if ibx_worker(0,false)!=0 or ibx_worker(0,true)!=1: return false
+	if ibx_worker(1,false)!=0 or ibx_worker(1,true)!=2: return false
+	if ibx_worker(2,true)!=3 or ibx_worker(3,false)!=1: return false
+	if ibx_worker(4,false)!=0 or ibx_worker(4,true)!=5: return false
+	if ibx_worker(5,false)!=0 or ibx_worker(5,true)!=6: return false
+	return ibx_worker(7,false)==10 and ibx_worker(7,true)==8 and ibx_worker(9,true)==10
+
+@export_abi
+pub fn test_ibx_invocation() -> bool:
+	facets no_gc, fuel
+	var n: FixedArray[u64, 1]=fixed_new()
+	for j in 0..<5:
+		if ibx_invoke(edit counter: n.as_mut_slice(),done: as_u32(j),success: true,replaced: true)!=as_u32(j)+1: return false
+	if n[0]!=1: return false
+	if ibx_invoke(edit counter: n.as_mut_slice(),done: 1,success: false,replaced: false)!=6: return false
+	if ibx_invoke(edit counter: n.as_mut_slice(),done: 2,success: false,replaced: true)!=7: return false
+	return ibx_invoke(edit counter: n.as_mut_slice(),done: 4,success: false,replaced: true)==7 and n[0]==1

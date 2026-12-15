@@ -6,12 +6,13 @@
     "cargo tree --offline",
     "cargo run --offline --locked --quiet -p exact-module-receipts --example vectors"
   ],
-  "source_sha256": "37602dc0a743426b15becdfa50c1e6eddd8d1ac338f1349ccef9d39fe303e8fc",
+  "source_sha256": "b857a571d9941cf7faee6810962544b6fc48e71ce8f8d504e009d23ff58c42b1",
   "rung2": {
     "vectors": 47,
-    "sha256": "64d6085c54bc4dc88910f1c67664e47b19cb4e2e85fba1710cd077e35bfd52af",
+    "sha256": "ae0d3234158937efc5f6d5a54d292f71b043a62bc0571a0785b415b0476842c6",
     "commands": [
       "$LASER test $SCRATCH/receipts/replay.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
       "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
       "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
       "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
@@ -27,7 +28,7 @@
     ],
     "refused": [
       "s.len!=64|s.len!=63",
-      "return 2|return 0",
+      "if base_compare(a: pin, b: actual)!=0: return 2|if base_compare(a: pin, b: actual)!=0: return 0",
       "if why==2: p=|if why==1: p=",
       "word: b\"\\x1f\"|word: b\"\\x1e\"",
       "if not seen:|if seen:",
@@ -37,7 +38,8 @@
       "word: b\"U\")==unattended|word: b\"U\")!=unattended",
       "if not rc_is(s:, at: 0, word: b\"1\") or|if not rc_is(s:, at: 0, word: b\"1\") and",
       "if (rows&mask)==0: end|if (rows&mask)!=0: end",
-      "if refusal and (supported&mask)==0|if refusal and (supported&mask)!=0"
+      "if refusal and (supported&mask)==0|if refusal and (supported&mask)!=0",
+      "if size<0: return s.len|if size>0: return s.len"
     ],
     "arms": [
       "native-o3",
@@ -55,12 +57,12 @@
       "node $CRATE/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 244,
-      "residual": 131
+      "approved": 333,
+      "residual": 190
     },
     "wasm32": {
-      "approved": 244,
-      "residual": 131
+      "approved": 333,
+      "residual": 190
     },
     "wasm_tests": 47
   },
@@ -89,11 +91,11 @@
     "crate_passed": 6,
     "crate_ignored": [],
     "dependent": [
+      "tests::ios_router_join_leave_and_delegate_install_run_on_the_main_actor",
+      "tests::seeded_refuses_invalid_triggers_bad_vapid_and_post_destroy_calls",
+      "tests::seeded_tap_url_bypass_and_malformed_urls_are_refused",
       "tests::android_manifest_declares_the_kotlin_delivery_receiver_unexported",
       "tests::android_destroy_cancels_every_posted_tag_and_fences_in_flight_alarms",
-      "tests::seeded_tap_url_bypass_and_malformed_urls_are_refused",
-      "tests::seeded_refuses_invalid_triggers_bad_vapid_and_post_destroy_calls",
-      "tests::ios_router_join_leave_and_delegate_install_run_on_the_main_actor",
       "tests::local_only_links_zero_push_entitlements_and_remote_tap_without_navigate_is_preserved",
       "tests::local_slice_ships_its_receiver_manifest_into_the_assembled_app_manifest",
       "tests::regression_tap_url_encoded_traversal_ipv6_ports_and_fifo_wake_order",

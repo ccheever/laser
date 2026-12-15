@@ -71,17 +71,20 @@ fn plan_texts_piece(data: Slice[u8], text: PlanText, at: u32) -> PlanTextsPiece:
 	return plan_texts_expression(data:, at:, p:)
 
 // Returns false on refusal. An empty diagnostic then means no capacity.
-fn plan_validate_message(data: Slice[u8], text: PlanText, edit error: Arena[u8]) -> bool:
+fn plan_texts_validate_bounded(data: Slice[u8], text: PlanText, limit: u32, edit error: Arena[u8]) -> bool:
 	var at=text.offset
 	while at<text.offset+text.len:
 		let piece=plan_texts_piece(data:, text:, at:)
 		if piece.error!=0:
 			let mark=error.len
-			if not plan_texts_error(edit dst: error, data:, piece:): return plan_writer_rollback(edit dst: error, mark:)
+			if not plan_texts_error(edit dst: error, data:, piece:) or error.len>limit: return plan_writer_rollback(edit dst: error, mark:)
 			return false
 		let raw=piece.raw
 		at=raw.offset+raw.len
 	return true
+
+fn plan_validate_message(data: Slice[u8], text: PlanText, edit error: Arena[u8]) -> bool:
+	return plan_texts_validate_bounded(data:, text:, limit: PLAN_NONE, edit error:)
 
 fn plan_placeholders(data: Slice[u8], text: PlanText, edit names: Arena[PlanText]) -> bool:
 	var at=text.offset

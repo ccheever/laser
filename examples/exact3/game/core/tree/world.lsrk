@@ -63,7 +63,7 @@ fn gc_tree_frame_now(store: Slice[u32], links: Slice[u64], id: u64, edit chain: 
 		chain[depth]=as_u32(x)
 		depth+=1
 		x=links[as_u32(x)*5]
-	var f=gc_tree_plain(gc_pose_math_pose_identity())
+	var f=gc_pose_frame_identity()
 	var charge: u32=0
 	var root=true
 	while depth>0:
@@ -108,9 +108,10 @@ pub fn gc_tree_change(edit store: Slice[u32], edit links: Slice[u64], edit moved
 		if gc_tree_frame_now(store:, links:, id: child, edit chain:, edit data: w.as_mut_slice(), faults:)==GD_NONE: return full
 		r.code=gc_tree_keep(child:, parent:, world: w.as_slice(), above: a.as_slice(), edit local: local.as_mut_slice(), faults:)
 		if r.code!=0: return r
-	let mark=not gc_tree_fault(mask: faults, bit: 18)
+	let effect=gc_tree_changed(faults)
+	let mark=effect.moved!=0
 	if mark and moved[0]>=moved.len-1: return full
-	if not gc_world_teleport(edit store:, entity: e): return full
+	if effect.breaks!=0 and not gc_world_teleport(edit store:, entity: e): return full
 	if keep:
 		let at=gc_world_slot(e.index)
 		store[at+2]=1

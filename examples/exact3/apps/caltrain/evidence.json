@@ -5,7 +5,7 @@
   "package": "caltrain",
   "commands": [
     [
-      "cargo test --offline --locked -p caltrain --no-run --message-format=json",
+      "cargo test --offline --locked -p caltrain --message-format=json",
       0
     ],
     [
@@ -29,7 +29,7 @@
       0
     ],
     [
-      "$LASER build replay.lsrk --release --lean --target=wasm32 -o app.wasm",
+      "$LASER build replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z,stack-size=1048576 -o app.wasm",
       0
     ],
     [
@@ -39,24 +39,155 @@
     [
       "$LASER test fault.lsrk",
       1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER build integrated.lsrk --lean --release --emit-abi .",
+      0
+    ],
+    [
+      "clang -O3 -ffp-contract=off -c integrated.c -o app.o",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -L $WORK/deps $APP/vendor/apps/caltrain/data/adapter/lib.rs -o $WORK/libcaltrain_data.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/2bb162edf4b57971/out/libexact_data_seam-2bb162edf4b57971.rlib --crate-name caltrain_data --crate-type=rlib -Cmetadata=k_data",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -L $WORK/deps $APP/oracle/adapter/lib.rs -o $WORK/libcaltrain.rlib --extern reference=$CARGO_TARGET_DIR/debug/build/caltrain/08a0072e8ef6292c/out/libcaltrain-08a0072e8ef6292c.rlib --extern caltrain_data=$WORK/libcaltrain_data.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/9ddcc3b3c7d8c5c1/out/libcontract-9ddcc3b3c7d8c5c1.rlib --extern exact_core_engine=$CARGO_TARGET_DIR/debug/build/exact-core-engine/c6fe63ea6b3784ee/out/libexact_core_engine-c6fe63ea6b3784ee.rlib --extern exact_core_plan=$CARGO_TARGET_DIR/debug/build/exact-core-plan/e16b1662aed3e452/out/libexact_core_plan-e16b1662aed3e452.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/2bb162edf4b57971/out/libexact_data_seam-2bb162edf4b57971.rlib --extern exact_engine_api=$CARGO_TARGET_DIR/debug/build/exact-engine-api/23105459ec989616/out/libexact_engine_api-23105459ec989616.rlib --extern exact_engine_carrier=$CARGO_TARGET_DIR/debug/build/exact-engine-carrier/645c21cdd97f88f2/out/libexact_engine_carrier-645c21cdd97f88f2.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/27a2b7b6e27ac9ee/out/libexact_plan-27a2b7b6e27ac9ee.rlib --extern exact_scene=$CARGO_TARGET_DIR/debug/build/exact-scene/a1ceb8387f963b15/out/libexact_scene-a1ceb8387f963b15.rlib --crate-name caltrain --crate-type=rlib --cfg differential -Cmetadata=k_app",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -L $WORK/deps $RUST_TREE/apps/caltrain/tests/app.rs -o $WORK/suite --extern reference=$CARGO_TARGET_DIR/debug/build/caltrain/08a0072e8ef6292c/out/libcaltrain-08a0072e8ef6292c.rlib --extern caltrain_data=$WORK/libcaltrain_data.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/9ddcc3b3c7d8c5c1/out/libcontract-9ddcc3b3c7d8c5c1.rlib --extern exact_core_engine=$CARGO_TARGET_DIR/debug/build/exact-core-engine/c6fe63ea6b3784ee/out/libexact_core_engine-c6fe63ea6b3784ee.rlib --extern exact_core_plan=$CARGO_TARGET_DIR/debug/build/exact-core-plan/e16b1662aed3e452/out/libexact_core_plan-e16b1662aed3e452.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/2bb162edf4b57971/out/libexact_data_seam-2bb162edf4b57971.rlib --extern exact_engine_api=$CARGO_TARGET_DIR/debug/build/exact-engine-api/23105459ec989616/out/libexact_engine_api-23105459ec989616.rlib --extern exact_engine_carrier=$CARGO_TARGET_DIR/debug/build/exact-engine-carrier/645c21cdd97f88f2/out/libexact_engine_carrier-645c21cdd97f88f2.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/27a2b7b6e27ac9ee/out/libexact_plan-27a2b7b6e27ac9ee.rlib --extern exact_scene=$CARGO_TARGET_DIR/debug/build/exact-scene/a1ceb8387f963b15/out/libexact_scene-a1ceb8387f963b15.rlib --extern caltrain=$WORK/libcaltrain.rlib -C link-arg=$WORK/app.o --test",
+      0
+    ],
+    [
+      "./suite",
+      0
     ]
   ],
   "rung3": {
     "dependents": 0,
-    "status": "open"
+    "status": "open",
+    "adapter": 10
   },
-  "rust_tests": 0,
+  "rust_tests": 10,
   "rung1": {
-    "approved": 46,
-    "sites": 76,
-    "residual": 30
+    "approved": 69,
+    "sites": 106,
+    "residual": 37
   },
-  "vectors_sha256": "09bba5495b294102d327c60911b783f3e0c1c93fd42066b9f179302bb2156e08",
+  "vectors_sha256": "37f1887ada73825768d1270bfef06e699dff5dcd58b0f807c8170b8a89a51162",
   "rung2": {
-    "native_sanitized_pilot": 1,
-    "wasm": 1,
+    "native_sanitized_pilot": 71,
+    "wasm": 71,
     "refused": [
-      "return 390"
+      "return 390",
+      "return 844",
+      "i==2: return 16",
+      "advance=size*0.5",
+      "if b==10:",
+      "chars==per",
+      "size*1.25",
+      "size*0.75",
+      "(b&192)!=128",
+      "if op==2: next=2",
+      "req==2: next=3",
+      "result<=1",
+      "state[3]-=1",
+      "state[2]+=as_u64(count)",
+      "next=11",
+      "if op==5: next=10",
+      "next=5",
+      "dst[0]=47",
+      "app.contract",
+      "offer>2",
+      "req==9: next=6",
+      "if limit>1"
     ]
-  }
+  },
+  "integrated_lean": "327/462"
 }

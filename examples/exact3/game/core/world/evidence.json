@@ -10,7 +10,7 @@
     "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
     "system": "Linux"
   },
-  "library_sha256": "3408541647336f5012f6cd020bbd84a72afef9a03853236acc72a8eba02dc9f7",
+  "library_sha256": "349704060b31617613a645c245f572544e59bac26059370f92c71fa02820b6bd",
   "rungs": {
     "1": {
       "commands": [
@@ -19,14 +19,14 @@
         "laser build library.lsrk --lean --release --target=wasm32 -o library.wasm"
       ],
       "native64": {
-        "approved": 249,
-        "residual": 227,
-        "total": 476
+        "approved": 428,
+        "residual": 328,
+        "total": 756
       },
       "wasm32": {
-        "approved": 249,
-        "residual": 227,
-        "total": 476
+        "approved": 428,
+        "residual": 328,
+        "total": 756
       }
     },
     "2": {
@@ -39,6 +39,11 @@
       "boundary_cases": 3,
       "commands": [
         "bash oracle/record.sh $out",
+        "bash oracle/dense/check.sh $out",
+        "laser test dense_tests.lsrk --target=native64",
+        "./run-dense",
+        "node oracle/dense/wasm.mjs",
+        "python3 oracle/dense/mutate.py",
         "bash oracle/scratch/record.sh $out",
         "python3 oracle/scratch/vectors.py",
         "bash oracle/resources/record.sh $out",
@@ -102,7 +107,21 @@
           "6": 24
         }
       },
-      "events_per_arm": 4206,
+      "dense": {
+        "native_and_wasm": {
+          "digests": 6,
+          "initial": 21,
+          "ticks": 1912
+        },
+        "three_arm": {
+          "digests": 1,
+          "initial": 15,
+          "ticks": 108
+        }
+      },
+      "dense_mutations_wasm": 27,
+      "dense_sha256": "230a42f90ce60fd25d20071594d30f199c37fa4f0971fb25876fe19d0e14f8e9",
+      "events_per_arm": 4330,
       "files": [
         "game/core/src/world.rs",
         "game/core/src/staged.rs",
@@ -110,7 +129,9 @@
         "game/core/tests/boundary.rs",
         "game/core/tests/lending.rs",
         "game/core/src/scratch.rs",
-        "game/core/src/resources.rs"
+        "game/core/src/resources.rs",
+        "game/core/examples/dense_digest.rs",
+        "game/core/tests/dense/twins.rs"
       ],
       "lending_cases": 3,
       "lending_traversals": {
@@ -120,14 +141,15 @@
         "seeded": 36
       },
       "lending_vectors_sha256": "44b174d31e15d86b8b876c255c8a3ccde2050d33ec942b9183ed9e5d90d81282",
-      "mutations_rejected": 89,
+      "mutations_rejected": 117,
       "mutations_survived": 0,
-      "native_tests": 14,
+      "native_tests": 30,
       "partial": [
         "game/core/src/world.rs",
         "game/core/src/staged.rs",
         "game/core/src/scratch.rs",
-        "game/core/src/resources.rs"
+        "game/core/src/resources.rs",
+        "game/core/tests/dense/twins.rs"
       ],
       "rejected": [
         "epoch",
@@ -165,6 +187,7 @@
         "copy",
         "reopen",
         "capacity",
+        "skip_holes",
         "reserve",
         "publish",
         "cancel",
@@ -218,7 +241,34 @@
         "resource_digest",
         "resource_flag",
         "resource_width",
-        "resource_sealed"
+        "resource_sealed",
+        "dense_first",
+        "dense_optional",
+        "dense_empty",
+        "dense_order",
+        "dense_recycle",
+        "dense_fresh",
+        "dense_generation",
+        "dense_reuse",
+        "dense_run",
+        "dense_count",
+        "dense_heat",
+        "dense_step",
+        "dense_spin",
+        "dense_turn",
+        "dense_unit",
+        "dense_translation",
+        "dense_args",
+        "dense_clock",
+        "dense_seed",
+        "dense_pending",
+        "dense_omit",
+        "dense_allocator",
+        "dense_endian",
+        "dense_schema",
+        "dense_fold",
+        "dense_layouts",
+        "dense_zero"
       ],
       "resource_events": {
         "a_hook_that_writes_the_world_is_refused": 4,
@@ -228,7 +278,7 @@
         "the_hook_runs_once_at_each_boundary_after_the_tick_number": 19
       },
       "resource_vectors_sha256": "4f01b77e7ec70f0dcc660fed0984bfe85ed83ade8a8234e9713b1cd426ec7c26",
-      "scope": "empty bundles and Transform staging, leaf removal, breaks, scratch loans and proof comparison, Counter resource transactions, clock, capability boundaries and Value lending",
+      "scope": "empty bundles and Transform staging, leaf removal, breaks, scratch loans and proof comparison, Counter resource transactions, clock, capability boundaries, Value lending and the dense digest example",
       "scratch_events": 989,
       "scratch_rust": {
         "ignored": 1,

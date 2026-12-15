@@ -404,12 +404,16 @@ mod tap {
 include!(concat!(env!("TMPDIR"), "/cases.rs"));
 mod math;
 mod edges;
+mod sir;
 fn main() {
     cases::harvest();
     record(0, 6, b"boundary_and_seeded", &[], 0, &[], &[]);
     math::capture();
     edges::deep();
     edges::names();
+    sir::capture();
+    edges::events();
+    edges::frames();
     let mut x = 0x5d01u64;
     for i in 0..32 {
         x ^= x << 13;
