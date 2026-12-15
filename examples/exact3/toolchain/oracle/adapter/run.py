@@ -66,6 +66,9 @@ for crate in ['exact-toolchain',dependent]:
             try:
                 cases=collect(work,base,env,text,required,fingerprint)
                 summary['archive_cases']=cases
+                separate=sum(row['passed'] for row in cases.values())
+                if separate!=summary['passed']:
+                    raise ValueError(f"{separate} separately logged tests for {summary['passed']} passes")
                 if any(row['unreached_cases'] for row in cases.values()):status=1
             except Exception as exc:
                 summary['archive_case_error']=str(exc)[-1200:]

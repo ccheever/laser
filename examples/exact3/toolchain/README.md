@@ -111,7 +111,11 @@ bindings in scratch and verifies that the audit detects each omission. See
 [storage](storage/README.md) for descriptor loans and cache admission
 and [signing](signing/README.md) for checkpoint loans, root checks and
 role thresholds. See [archive](archive/README.md) for part installation, Windows path rules, tar writing, bounded multi-member gzip decoding, extraction, manifest encoding and validation and bootstrap arguments. Every completed call records a fingerprint of the
-linked archive and overlay sources. The original archive, target and origin tests also run one case at a time.
+linked archive and overlay sources. Each passing Cargo case runs again in isolation, including the fetch,
+payload, local and HTTP unit tests. The collector compares the test
+files with the pin, including the complete test module where a file
+also contains an adapted implementation. The separate case count
+must equal the number of original tests that passed.
 [Recorded call counts](archive/oracle/case-replay.json) cover all
 39 archive and target cases, including 15 K calls from the Python
 retention suite.
@@ -144,7 +148,7 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 2,206 | 522 |
+| oracle | 2,206 | 547 |
 | storage/oracle | 2,946 | 1,274 |
 | transport/oracle | 3,583 | 1,317 |
 | signing/oracle | 980 | 155 |
