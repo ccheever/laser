@@ -132,7 +132,8 @@ individual groups include the previously recorded runs.
 * The formatter matched 96 real runs and 1,000,000 span decisions.
   All 119 cases passed on native, sanitized native and Pilot. Wasm
   checked 9,097 calls. All 24 directed changes were detected. Neither
-  checking nor replacing established parity. Contract still supplies
+  checking nor replacing established parity. The automatic sample
+  rejected all 24 changes to the atomic writer. Contract still supplies
   the formatter itself. See admission/research.md.
 * The editor input checks reproduced 126 Rust answers and one million
   generated buffer and path cases. All 156 replays passed on three arms

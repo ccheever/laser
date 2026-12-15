@@ -179,7 +179,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 9238.994
+    "elapsed_ms": 11344.624
   },
   "wasm32": {
     "approved": 619,
@@ -198,8 +198,8 @@
     "seed": "4938004218644201785"
   },
   "integrated_lean": {
-    "approved": 4118,
-    "residual": 2556,
+    "approved": 4257,
+    "residual": 2598,
     "sources": [
       "manual/grammar.lsrk",
       "manual/words.lsrk",
@@ -249,7 +249,10 @@
       "fix/vendor/op/records.lsrk",
       "fix/schedule.lsrk",
       "fix/read.lsrk",
-      "fix/records.lsrk"
+      "fix/records.lsrk",
+      "fix/decode.lsrk",
+      "admission/atomic.lsrk",
+      "admission/fmt.lsrk"
     ],
     "pending": []
   },
@@ -294,11 +297,12 @@
       "exact-cli": {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-cli",
         "exit": 101,
-        "passed": 166,
-        "failed": 1,
+        "passed": 165,
+        "failed": 2,
         "ignored": 0,
         "failures": [
-          "every_cli_id_is_produced_by_its_fixture"
+          "every_cli_id_is_produced_by_its_fixture",
+          "one_run_decides_every_file_on_its_own"
         ],
         "output": [
           "\"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
@@ -306,7 +310,7 @@
         ],
         "named_cases": 167,
         "all_cases_named": true,
-        "same_test_outcomes": true
+        "same_test_outcomes": false
       },
       "exact-session-verify": {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-session-verify --test cli",

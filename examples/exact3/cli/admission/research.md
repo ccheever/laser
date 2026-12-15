@@ -21,6 +21,8 @@ The 119 replays include 13 synthetic write sequences. They cover a short
 write, interruption, zero progress, a failure in each fallible phase,
 cleanup failure after the first error, the last available name and all
 1,000 collisions. Wasm checked 9,097 calls including short destinations.
+The [24 automatic faults](oracle/atomic-mutations.tsv) in the atomic
+writer all failed the Wasm replay, with no timeouts.
 
 ## Cost of a real command
 
