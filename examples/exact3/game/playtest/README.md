@@ -7,7 +7,7 @@ ordered join in `modules` includes every local definition and the
 vendored definitions it uses, selected by `oracle/library.py`. K builds
 without Rust source.
 The check records `K_PIN` and `rustc --version` in `evidence.json`. The lane uses unchanged files from
-base snapshot 006 and the game dependencies at coordinator 513a16a27.
+base snapshot 007 and the game dependencies at coordinator e8e8008207.
 Remaining Rust dependencies prevent a standalone replacement of
 `PlaytestSession<G, A>`. Shipping Rust is unchanged.
 
@@ -29,14 +29,14 @@ constants and explicitly identified host-only interfaces.
 | ResetInputOutcome, FactsDelta, AudioSummary, Observation | pt_schedule, pt_delta and pt_observe. Session drains events/audio and replaces only requested baselines |
 | PlaytestAdapter, observe_facts, tick_events, build_id_scene, NoopAdapter | Host callbacks around pt_channels, pt_advance and pt_pick. Host owns the concrete game adapter, default completes with no rows |
 | LookProvider, on_reset, on_sync, snapshot, AudioProbe, drain_summary, FrameCapture, capture_png | pt_channels requests optional provider calls. Host owns provider handles and returns borrowed channel data |
-| RecordedDrive, RecordedInput, RecordedPin | pt_drive specifies pin and cursor, pt_admit chooses extension or a shared prefix. Rust retains Rc segments and serializes Data |
+| RecordedDrive, RecordedInput, RecordedPin | pt_drive specifies pin and cursor, pt_admit chooses extension or a shared prefix. pt_wire encodes records on export. Rust retains Rc segments and the public Data trait implementations |
 | OrderedMap | Host re-export and typed callback maps. K uses ordered byte rows for snapshot and fact lookup |
 | PlaytestSession, new, with_look_provider, with_audio_probe, with_frame_capture | Host constructors bind simulation and providers. pt_session controls clock and event state in four u64 words |
 | set_max_step_budget, set_max_checkpoints, max_step_budget | pt_limit and pt_budget check nonzero limits stored in the host session |
 | sim, tick, world_hash, is_paused, settings, set_settings | Host-only simulation and settings access. pt_look_request selects reset or sync from dirty flags |
 | step, run_until | pt_advance, session requests one core tick and delivery at a time. Post-tick predicates precede the next pause check |
 | save_checkpoint, restore_checkpoint, export_checkpoint | pt_save and pt_open own names, ordinals, clock and lease bytes. Core supplies captures and Delivery. Host exports the concrete checkpoint |
-| export_drive_bytes | pt_drive, session refuses while paused |
+| export_drive_bytes | pt_drive refuses while paused. pt_wire writes the envelope, input, event and pin fields and locates borrowed byte spans |
 | active_gesture, reset_input | pt_lease, pt_active and pt_schedule, session owns per-player leases, pointer geometry and bounded retired list |
 | press, press_leased, release, release_leased, release_all, release_all_leased, tap, tap_leased, axis, axis_leased, message, message_leased, set_args | pt_schedule, pt_input and pt_admit. Host encodes G::Args. Unleased methods omit the id. Publish lease and history after all Sim admissions, restore on refusal |
 | pointer, pointer_leased, drag, drag_leased, click_owner, click_owner_leased | pt_pointer, pt_gesture, pt_target and pt_owners. K validates and converts positions before admission |
@@ -111,8 +111,17 @@ A separate build replaces the adapter quote function with stock Rust,
 requires identical trace bytes and requires the runtime gate to catch
 the missing pt_quote call.
 
-The generated differential uses
-the same Rust game fixture on both sides. It records counts and refusals
+A separate control changes a successful output once per binding, after
+the K call has returned. Each probe must reach the change and fail a
+calling test or differ from the stock trace. For quote it changes only
+the first output byte. The check also builds an adapter that unwraps
+the K call and returns the Rust string. This control must keep all call
+sites and trace bytes while failing the output check. Each run selects
+one observable result per entry. It does not cover every call site or
+every output field.
+
+The generated differential uses the same Rust game fixture on both
+sides. It records counts and refusals
 per entry. It reports the seed, iteration and input on the first failure.
 For floating results the oracle compares NaNs by class and every other
 value by bits, including the sign of zero. The same K library accepts
@@ -123,14 +132,21 @@ The public JSONL limit applies at dispatch. The direct parser uses
 caller storage sized to its actual input.
 
 The check compares each vendored base file with the published snapshots
-and requires the newest one. It also compares the game copies with the
-sibling sources. For an isolated crate copy, the published digests in
+and requires the newest one. Matching bytes can occur in multiple
+snapshots. The latest match is reported. The game copies are pinned by
+digest. Changes to sibling files used by the join require identical
+production and guard definitions, including transitive dependencies.
+For an isolated crate copy, the published digests in
 [the manifest](oracle/vendor.tsv) pin those same bytes. See
 [the audit response](AUDIT-RESPONSE.md) for individual regressions.
 
 Run `./check.sh k-only` with both `RUST_TREE` and `EXACT3_BASE`
 unset to build the native library and Wasm module directly from the
 committed K. This writes `standalone.json` in the printed directory.
+
+Native tests require a complete Update 7 JSON entry for the requested
+file and a result for each test. A native timeout invalidates the run.
+The check retries once and requires complete results on retry.
 
 The main check samples four independent mutations per local module
 with seed 1. Run `./check.sh audit` for the default kmutate sample of
@@ -143,6 +159,11 @@ so these refusals are separate from the named test failures required
 for the selected mutations. Timeouts fail either run. The larger run
 permits only the exact equivalents in [mutation-survivors.tsv](mutation-survivors.tsv).
 
+[The review pins](oracle/review-pins.tsv) record which compiler ran
+each file in [the larger sample](oracle/review.tsv). The four files
+with new code or changed vector families were swept on the current
+compiler. Fourteen retained their earlier results.
+
 Run `./check.sh bench` for ten alternating pairs of 5,000 base64
 encodes of the same 4,096-byte ramp. It writes `bench.csv` and
 `memory.csv` in the printed directory. The latter uses wait4 on
@@ -150,9 +171,9 @@ fresh processes and normalizes peak RSS to KiB.
 
 ## Scaffolding
 
-The 17 local K modules total 2,422 lines. The adapter has 2,001 Rust
-lines and 277 Python lines in `oracle/adapter`. The harness outside
-that directory has 2,550 Rust, 757 Python, 1,243 K and 11 JavaScript
+The 18 local K modules total 2,468 lines. The adapter has 2,064 Rust
+lines and 282 Python lines in `oracle/adapter`. The harness outside
+that directory has 2,639 Rust, 927 Python, 1,286 K and 11 JavaScript
 lines. These figures exclude generated bindings, the shell launcher,
 vendored libraries, vectors and mutation data. Scaffolding and retained
 Rust bodies earn no port credit.

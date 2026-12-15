@@ -596,7 +596,7 @@ vendored K files matched the corresponding game sources or base snapshot
 006. The run was on Linux x86-64. The macOS path has not been exercised
 in this lane.
 
-## Corrections after the two independent audits
+## Earlier corrections after the first two independent audits
 
 See [the response](AUDIT-RESPONSE.md) for reproductions and regression
 tests. These results supersede the measurements and counts above.
@@ -674,3 +674,74 @@ hashes agree between the full check and [standalone builds](oracle/standalone.js
 where recorded. The standalone run had both Rust source variables
 unset. The benchmark reused Cargo output. All three checks left the
 names, modes and contents of 49,122 archived files unchanged.
+
+## Audit follow-up on compiler 3214567e
+
+The latest Darwin audit of d2b7df027 confirmed the six complete
+sources and the earlier repairs. Its million generated requests and
+87 edge cases found no wrong result. The reviewer observed a native
+ASan initialization hang and ran a reduced check. The new evidence
+below comes from Linux x86-64. [The response](AUDIT-RESPONSE.md)
+maps the findings to the new checks.
+
+### Deciding whether Rust uses the K result
+
+A call counter and an injected failure both miss a caller that
+unwraps a K result but computes its own answer. The scratch binding
+now changes a successful return or an output buffer. Each probe runs
+one named Rust test in a fresh process. For quote it edits only the
+first byte, preserving the returned length. A test failure or a
+different public trace establishes that the result reached the caller.
+The check also seeds an adapter that discards K's output. Its exact
+match to the stock bytes after this intervention is the reason for
+rejecting it.
+
+The first version changed only the first call. Five mutations made
+no visible difference. For instance, the first array query measures
+the count with an empty buffer. Editing that buffer tests nothing.
+The revised probes target populated indices, the event channel bit,
+a successful hex decode, a mismatched save identity and an actual
+provider request. An additional Rust case records reset, a second
+snapshot without a sync, and sync after a step. On an adoption refusal
+the host indicates whether it read a saved identity. K computes the
+actual identity difference.
+
+### Drive and replay event output
+
+The public reference-counted log remains observable to Rust tests.
+The previous export cloned every entry and invoked the derived Rust
+codec on the assembled drive. The new path counts borrowed inputs,
+asks K for the pin, and streams the header, recorded inputs and pin
+without cloning the log. K uses the vendored Data writer to encode
+numeric fields, lengths and canonical floats. Its two span offsets
+tell the host where to insert borrowed variable-length fields. The
+70-byte workspace fits the largest fixed row, a recorded pointer
+with a ray. This avoids limiting the complete drive to a single u32
+slice. The replay frame comparison uses the plain event variant.
+
+The 30 wire vectors come from stock encoding. The guard cases also
+check a short loan and the last u32 length. Two initial mutations
+let a rejected length overwrite a prefix before the Data writer
+refused it. The tests now check the prefix on refusal. All 40 sampled
+changes to drive.lsrk were refused on repeat.
+
+Update 6 private function parameters select a concrete local K
+operation. A positive test of this form passed. The exported probes
+for a game and an observer both report LSR0105. The host still needs
+to bind caller-defined game types, runtime callback objects and the
+original Rc handles. Update 7 nested numeric arrays do not carry
+these types. Public Data implementations on the recorded Rust types
+remain available to external callers. The session, input, stdio and
+types rows retain partial status. The namespace has no executable
+body and remains untouched.
+
+### Paired codec measurement
+
+In [ten pairs](oracle/bench.csv) of 5,000 base64 encodes of 4,096
+bytes, the medians were 106.48 ms for Rust and 116.14 ms for K.
+The median of the within-pair differences favored K by 13.46 ms,
+with individual differences ranging from K finishing 45.16 ms
+earlier to 19.23 ms later. This run overlapped other builds and
+cannot establish a stable speed ranking. Both [memory probes](oracle/memory.csv)
+produced checksum 350,000 and peak RSS of 25,372 KiB. The process
+high-water mark can include the launcher.
