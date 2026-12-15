@@ -91,6 +91,7 @@ fn cl_col_test_status(name, slots, expected: Slice[u8]) -> bool:
   var code: FixedArray[u8,8]=fixed_new()
   let n=cl_origin_status(name:, slots: s.as_slice().take(count), edit code: code.as_mut_slice(), edit work: work.as_mut_slice())
   if n+1!=expected.len or work[5]!=1: return false
+  if (code[7]==1)!=cl_same(a: name, b: b"failure"): return false
   code[n]=40
   return cl_same(a: code.as_slice().take(n+1), b: expected)
 
@@ -233,6 +234,12 @@ pub fn test_cl_col_source() -> bool:
 
 pub fn test_cl_col_schema_failure() -> bool:
   facets no_gc, fuel
+  if cl_col_input(op: 0, constructor: true)!=0x100000001: return false
+  if cl_col_input(op: 1, constructor: true)!=0x200000001: return false
+  if cl_col_input(op: 1, constructor: false)!=4: return false
+  if cl_col_input(op: 2, constructor: false)!=0x300000002: return false
+  if cl_col_input(op: 3, constructor: false)!=3: return false
+  if cl_col_input(op: 4, constructor: true)!=0xffffffffffffffff: return false
   var work: FixedArray[u64,9]=fixed_new()
   var f: FixedArray[u32,2]=fixed_new()
   var e: FixedArray[u32,2]=fixed_new()

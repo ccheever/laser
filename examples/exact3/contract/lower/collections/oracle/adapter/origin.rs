@@ -12,11 +12,11 @@ use exact_plan::{
 mod actions;
 use actions::spans;
 #[cfg(test)]
+mod abi_edges;
+#[cfg(test)]
 mod work;
 #[cfg(test)]
 mod work_abi;
-#[cfg(test)]
-mod abi_edges;
 const NONE: u32 = u32::MAX;
 
 pub(super) fn trace(what: &str) {
@@ -617,7 +617,7 @@ impl Lowerer<'_> {
             }
             _ => return None,
         };
-        let mut code = [0; 7];
+        let mut code = [0; 8];
         let size = k::cl_origin_status(name.as_bytes(), &slots, &mut code, &mut o.counts).unwrap();
         if size == 0 {
             return None;
@@ -625,10 +625,10 @@ impl Lowerer<'_> {
         assert_eq!(code[0], Opcode::LoadSlot as u8);
         asm.load_slot(SlotsId(u32::from_le_bytes(code[1..5].try_into().unwrap())));
         if size == 7 {
-            assert_eq!(&code[5..], &[Opcode::None as u8, Opcode::Ne as u8]);
+            assert_eq!(&code[5..7], &[Opcode::None as u8, Opcode::Ne as u8]);
             asm.simple(Opcode::None).simple(Opcode::Ne);
         }
-        Some(if name == "failure" {
+        Some(if code[7] == 1 {
             failure_type()
         } else {
             Ty::Bool
@@ -649,19 +649,25 @@ impl Lowerer<'_> {
         let op = o.table[6 * w as usize + 4];
         let binding = o.binding(w);
         let (shape, key, draft) = o.types.unwrap();
-        let argument = if op == 3 {
+        let constructor = match &args[0] {
+            Expr::Call(_, fields, _) => Some(fields.as_slice()),
+            _ => None,
+        };
+        let request = k::cl_col_input(op, constructor.is_some()).unwrap();
+        let argument = if request as u32 == 3 {
             self.expr_code(&args[0], scope, locals)?
         } else {
-            let input = if op == 2 {
-                args
-            } else if let Expr::Call(_, fields, _) = &args[0] {
-                fields.as_slice()
-            } else {
-                return err(
-                    "lower-collection-argument",
-                    "give the collection write a row constructor",
-                    args[0].span(),
-                );
+            let input = match request as u32 {
+                1 => constructor.unwrap(),
+                2 => args,
+                4 => {
+                    return err(
+                        "lower-collection-argument",
+                        "give the collection write a row constructor",
+                        args[0].span(),
+                    )
+                }
+                _ => unreachable!(),
             };
             let schema = self.b.plan().type_(shape).fields;
             let fields = self.types.shapes.map[&o.decl.shape].clone();
@@ -754,9 +760,9 @@ impl Lowerer<'_> {
                     }
                 }
             }
-            let ty = if op == 0 {
+            let ty = if request >> 32 == 1 {
                 draft.unwrap()
-            } else if dst[2] != 0 {
+            } else if request >> 32 == 2 || dst[2] != 0 {
                 shape
             } else {
                 let numbers = &dst[3 + 3 * n..3 + 3 * n + count];

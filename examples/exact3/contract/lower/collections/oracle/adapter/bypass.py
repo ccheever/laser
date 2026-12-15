@@ -5,6 +5,11 @@ import os, re, subprocess
 here=Path(__file__).resolve().parent
 
 def entries():
+    names=(here/"entries.txt").read_text().splitlines()
+    assert names==discover(), "binding list drift"
+    return names
+
+def discover():
     return sorted(set(re.findall(r'(?:cl_ffi|k)::(cl_\w+)', '\n'.join(
         (here/name).read_text() for name in (
             'origin.rs','port.rs','work.rs','flow.rs','install.py','inset.inc','template.inc','check.inc','theme.rs','nested.inc')))))

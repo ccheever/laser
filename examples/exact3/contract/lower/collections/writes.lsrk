@@ -133,3 +133,16 @@ pub fn cl_origin_write(state: Slice[u32], op, offset, arg_start, arg_length, pen
   site[8]=36
   if bind_id: site[8]=37
   return 0
+
+// Projection of the first argument and checked CollectionOp. Low word
+// selects constructor fields (1), set arguments (2), a scalar (3), or
+// a missing-constructor diagnostic (4). High word selects the keyless
+// declaration, the full shape or the set packing result respectively.
+@export_abi
+pub fn cl_col_input(op: u32, constructor: bool) -> u64:
+  if op==3: return 3
+  if op==2: return 0x300000002
+  if op>3: return 0xffffffffffffffff
+  if not constructor: return 4
+  if op==0: return 0x100000001
+  return 0x200000001
