@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/world/src/clocks.rs,91,src,complete,2,clocks.lsrk types.lsrk,Native shim reads OS clocks and executes fallback
-apple/world/src/ffi.rs,1303,src,partial,2,ffi.lsrk session.lsrk,HID and pressure and audio guards and UTF-8. Rust pointers and layer lifetime
+apple/world/src/ffi.rs,1303,src,partial,1,ffi.lsrk session.lsrk,K handles text windows and lookup and mount and close. Native pointer and callback lifetimes and audio and dispatch
 apple/world/src/host.rs,634,src,complete,1,host.lsrk session.lsrk,K owns pacing and reply and refusal queues and layer operations. Host executes atomic and lock and Metal requests and stores typed payloads.
 apple/world/src/hosted.rs,1053,src,partial,2,hosted.lsrk envelope.lsrk scene.lsrk controls.lsrk,Scene and frame debt and absence and EXAW and projection. Rust game callbacks and batch dispatch.
 apple/world/src/hosted_tests.rs,606,test,replayed,0,oracle/overlay.py,18/18 named default threads plus the conditional contact case. Native game state

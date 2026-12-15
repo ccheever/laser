@@ -379,7 +379,8 @@ def guards(s):
         if crate::k::aw_window(true,true,marker.is_some()).unwrap()==2 {""",2)
     s=change(s,'        // SAFETY: `WorldView.swift` passes','        let main=marker.unwrap();\n        // SAFETY: `WorldView.swift` passes')
     s=change(s,'        if layer.set_pixel_size(pixels, main).is_err() {','        let main=marker.unwrap();\n        if layer.set_pixel_size(pixels, main).is_err() {')
-    return s
+    from ffi_driver import install
+    return install(s,change,region)
 
 def controls(s):
     s=change(s,'view_state: Mutex<([u32; 2], f32, [f32; 4])>', 'view_state: Mutex<k::AwView>')

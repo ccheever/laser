@@ -326,3 +326,17 @@ The first build returned Result<Pacing, String> beside Result<(), String>
 (E0308). Ignoring the successful pacing token at the driver boundary
 fixed the mismatch. All 33 original library cases then passed. The
 executor configuration path has a separate test across all four flag pairs.
+
+## FFI loans and release
+
+A valid scalar can straddle the 64 KiB input boundary. The driver lends
+one byte of lookahead. K retreats to the leading byte, validates the
+complete prefix and reports consumption. For output, K chooses a window
+beginning at most three bytes before the cut. Rust retains the unsafe
+C pointer borrow and constructs the scoped str only after K accepts.
+Registry selection advances one row at a time under K control. Name
+comparison can cross many windows. K selects audio retention, snapshot
+admission, layer sizing, launch, rollback, detached close and main-queue
+release. The native caller still holds the actual foreign references,
+typed C callback values and the host-owned audio stream. The unchanged
+native library cases passed with the streaming and close paths.

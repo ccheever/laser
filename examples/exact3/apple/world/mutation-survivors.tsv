@@ -5,7 +5,7 @@ clocks.lsrk	16	>=	>	At 2^35 seconds the high limb overflow test also requests fa
 clocks.lsrk	43	q==AW_MAX	false	The last representable input below overflow is more than one ns below u64::MAX. Adjacent binary64 values there are 3814 ns apart.
 ffi.lsrk	50	>	>=	The refusal string is UTF-8. Its first byte cannot be a continuation. Both loops return zero at that boundary.
 ffi.lsrk	59	>	>=	Equal addresses produce a zero difference regardless of the order of subtraction.
-host.lsrk	11	<	<=	Assigning the lower bound to a value already at that bound is an identity.
+host.lsrk	13	>	>=	When the limit equals the bound assigning the bound leaves the limit unchanged.
 hosted.lsrk	43	rounded>=4294967295.0	false	The remaining conversion subtracts 2^31 then saturates at i32::MAX before restoring the high bit. It produces u32::MAX over this entire interval.
 lib.lsrk	12	>	>=	The clamp assigns 8192 to 8192.
 lib.lsrk	55	<	<=	At the end base_scalar returns a non-whitespace sentinel and the loop immediately breaks without advancing.
