@@ -1180,3 +1180,20 @@ Inputs::read and the adapter on each row. A separate observer still
 captures complete facts, including the fields the bridge may skip.
 The additional predicate test compares six requests for each of the
 256 byte values with the schema's NodeType methods.
+
+## Bare posting
+
+[observed] The no-std enqueue method reads a schedule before testing
+for a clock event. Security is queried first, only on native products
+and only for an unmarked event. The clock callback may return a NaN.
+The [probe](engine/oracle/enqueue.rs) checks the bits of the sample
+in the committed queue and counts calls by recording their order.
+Across both native configurations, the two data policies and three
+ring sizes, all 1,536 [traces](engine/oracle/enqueue.jsonl) match.
+The fixture selects the bare method with cfg on the Linux host.
+No cross-target product build is implied.
+
+[observed] With release LTO disabled, the Linux inset benchmark on
+9d7587d8 returned the same checksum in all [nine pairs](oracle/bench-9d75.tsv).
+Median elapsed time per 500,000 colours was 16,592,189 ns for Rust
+and 8,673,541 ns for the K path. Other checks ran concurrently.

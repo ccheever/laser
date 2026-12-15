@@ -277,3 +277,14 @@ ce_usage_key into a 32-byte loan and supply membership in the counts
 map. On 5 supply the u64 view count. On 6+i supply the UTF-8 package
 of view i. The u64 maximum signals invalid storage, count or cursor.
 Release the count and package loans when the inquiry completes.
+
+## Bare queue admission
+
+When exact_core_no_std is selected, pass the current ring count and a
+zero cursor to ce_enqueue. A full ring returns 5 before borrowing any
+caller state. Request 1 reads native security, 2 reads the schedule
+flag if data links exist, and 3 calls the host clock once. Return
+each request as the next cursor. On 4, append the original event
+with its security flag and optional f64 sample using the ring above.
+Request 0 indicates an invalid count or cursor. The standard engine
+uses the clock_arm owner for posting.

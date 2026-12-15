@@ -701,3 +701,9 @@ The full run continues.
 Engine evidence at 8578b610c records 39 passes on each native arm and
 Wasm with 164 refused changes, 1,600 data usage traces and 110,592
 dispatches. This precedes the refresh of the shared schema.
+
+The Linux release inset benchmark passed with LTO disabled. All nine
+pairs returned checksum 985408221561424. The bare enqueue comparison
+matched 1,536 calls, passed three tests per native arm and Wasm and
+rejected all six changes. The two builds reported 265 approvals and
+200 residuals. See engine/oracle/enqueue-comparison.json.
