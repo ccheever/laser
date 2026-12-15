@@ -14,7 +14,7 @@ modules = {
     (4, 5, 6, 7): ["leaf", "terminal", "inline", "modal"],
     (8,): ["math"],
     (9, 10, 24): ["oracle/poll_replay","vendor/base/003/text", "text_edit", "oracle/text_replay", "oracle/text_audit"],
-    (18,22): ["vendor/base/003/text","leaf/reservation","oracle/reservation_replay"],
+    (18,22,25): ["vendor/base/003/text","leaf/reservation","oracle/reservation_replay"],
     (19,21): ["vendor/base/003/text","leaf/select","oracle/select_replay"],
     (14,23): ["undo","oracle/undo_replay"],
     (11,12,13,15,16,17): ["vendor/layout/api/shared", "vendor/layout/api/core/budget",

@@ -20,6 +20,7 @@ fn cl_replay(op: u32, src: Slice[u32], edit dst: Slice[u32]) -> u32:
 	if op==24: return cl_poll_case(src:, edit dst:)
 	if op==23: return cl_payload_case(src:, edit dst:)
 	if op==22: return cl_map_case(src:, edit dst:)
+	if op==25: return cl_tree_case(src:, edit dst:)
 	if op==19: return cl_measure_case(src:, edit dst:)
 	if op==21: return cl_select_case(src:, edit dst:)
 	if op==20: return cl_column_case(src:, edit dst:)
@@ -107,7 +108,15 @@ pub fn test_cl_rejected_group() -> bool:
 	if cl_form_group(src: data.as_slice(), edit dst: dst.as_mut_slice().take_mut(4), edit links: links.as_mut_slice())!=2: return false
 	if cl_form_group(src: data.as_slice(), edit dst: dst.as_mut_slice(), edit links: links.as_mut_slice().take_mut(2))!=2: return false
 	if cl_place(row: 0, rows: 1, column: 0, columns: 1, grid_cols: 1, edit dst: dst.as_mut_slice().take_mut(4)): return false
-	return dst[0]==99
+	if dst[0]!=99: return false
+	data[0]=4
+	data[2]=2
+	data[5]=3
+	if cl_form_group(src: data.as_slice(), edit dst: dst.as_mut_slice(), edit links: links.as_mut_slice())!=0: return false
+	if links[0]!=1 or links[1]!=2147483650 or links[2]!=0: return false
+	data[6]=2
+	if cl_form_group(src: data.as_slice(), edit dst: dst.as_mut_slice(), edit links: links.as_mut_slice())!=0: return false
+	return links[0]==1 and links[1]==2 and links[2]==0
 
 pub fn test_cl_geometry_loans() -> bool:
 	facets fuel
