@@ -558,3 +558,13 @@ That works for lower's three style kinds. A file with a custom host
 callback would need a known replacement. I would like an imported
 generic operation specialized at the caller's known function, with
 the same effect and lifetime checks as a direct call.
+
+### Same name in a flat build
+
+The original `shared.lsrk` descriptor has two fields named `params`
+and `result`. A directory lookup in `signatures.lsrk` returns seven
+fields. Both modules publish `CtSignature`. The standalone import
+works, but flattening put them in the same namespace. The assembler
+now qualifies the reader's row only when flattening. I would like
+module-qualified imports in a joined build, checked against each
+defining record so the two layouts cannot be confused.

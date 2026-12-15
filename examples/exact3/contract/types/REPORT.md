@@ -42,7 +42,7 @@ shape and scope stores. See README.md for the exact boundary. The
 scratch driver selects the empty surface loan at the existing capture
 site. All tests and the reference checkout remain unchanged.
 
-## Verification
+## Original lead verification on the earlier pins
 
 * Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f, Laser
   2f0700f0c59dbe568fb89bcc0548a577065dcede, rustc 1.100.1 on
@@ -76,12 +76,12 @@ site. All tests and the reference checkout remain unchanged.
 * The original suites through the K adapter passed 78 contract-types,
   two contract-analyze and 205 contract-lower tests. The three ignored
   lower tests match the pinned baseline. This provides evidence for
-  the ten replaced files. All five standalone Rust test files remain
-  at rung 0 because their full inputs require other groups.
+  the ten replaced files. All five standalone Rust test files still needed other groups
+  at that point. All five have since been replayed at rung 3.
 * The separate kmutate audit seeded 400 changes across all ten files.
   Builds or replays refused 391. Two exceeded the Wasm time budget
-  and seven have per-change equivalence arguments. See
-  oracle/mutation-audit.tsv and mutation-survivors.tsv.
+  and seven had per-change equivalence arguments. See the
+  current mutation ledger below for the subsequent runs.
 * The clean build ran on macOS arm64. This lane has no independent
   Linux replay. The offline repository check covers file budgets,
   their regression suite, issue formatting and LLP references.
@@ -1734,3 +1734,25 @@ The first full run at `04caa89941` stopped before compilation with
 `ValueError: duplicate CtSignature in shared.lsrk and shared/signatures.lsrk`.
 The single-file assembler now qualifies the row returned by the
 reader. Both published module names and field lists stay intact.
+
+## Current mutation ledger
+
+[The audit](oracle/mutation-audit.tsv) covers ten lead files and
+ten shared modules. Of 800 seeded changes, 786 were refused, two
+exceeded the Wasm time limit and 12 have
+[equivalence arguments](mutation-survivors.tsv). A timeout earns
+no refusal. All 200 changes across the five requested downstream
+modules were refused. The strengthened sink and signature probes
+now reject 40 of 40 each. The hole store rejected 39, and the
+refusal buffer rejected 38. The three changes left in these two
+files write back the same data or exercise an unreachable failure.
+
+The unchanged frames, literals, placeholder, records, shadows,
+strings and URL results are retained from `378c10b8`. The changed
+frame, surface, payload, five downstream modules and catalog
+ran on `335a4d45`. Sink and hole storage straddled the rollout
+from `335a4d45` to `3214567e`. Refusals and signatures ran on
+`3214567e`. The mutation suite measures test sensitivity. The
+joined and full checks separately require a single compiler hash.
+The ledger was reconstructed from the final per-file TSVs and
+checked against every survivor key by `oracle/audit.py`.
