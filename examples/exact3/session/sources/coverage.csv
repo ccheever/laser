@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+session/src/authored.rs,687,src,partial,1,shift.lsrk graph.lsrk,Graph index and shifts in K. Rust supplies source graph and selection syntax
+session/src/provenance.rs,102,src,untouched,0,,Engine callbacks and projections
+session/tests/pinned_sources.rs,21,test,untouched,0,,Requires the pinned clipboard graph
+session/tests/style_origins.rs,137,test,untouched,0,,Style engine tests bypass the session interface
+session/tests/style_cost.rs,180,test,untouched,0,,Ignored macOS instruction counts cannot run on Linux

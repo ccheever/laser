@@ -1,0 +1,16 @@
+if first>=limit:	if first>limit:
+if last>=limit:	if last>limit:
+if shift.start<limit and	if shift.start<=limit and
+shift.start<=first	shift.start<first
+last<=limit	last<limit
+offset=0-%shift.delta	offset=shift.delta
+if text[i]==10	if text[i]==13
+left=line-1	left=line
+if reverse:	if not reverse:
+if not only and style!=0	if only and style!=0
+if at==app or at==style	if at==app and at==style
+at: 2+mid*7, name:)<0	at: 2+mid*7, name:)<=0
+and not pinned	and pinned
+hash=ses_src_digest(seed: hash, data: size.as_slice())	hash=ses_src_digest(seed: 0, data: size.as_slice())
+if fresh and t.len-end<7	if fresh and t.len-end<=7
+if t.len<2 or dst.len<16	if t.len<2 or dst.len<=16

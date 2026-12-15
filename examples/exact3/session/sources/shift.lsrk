@@ -1,0 +1,77 @@
+from "types.lsrk" import SesShift
+from "host_revision.lsrk" import host_revision
+from "text.lsrk" import base_validate, base_compare
+
+fn ses_src_same(a, b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+fn ses_src_line(text: Slice[u8], line: u32) -> u32:
+	var left=line-1
+	if left==0: return 0
+	for i in 0..<text.len:
+		if text[i]==10:
+			left-=1
+			if left==0: return i+1
+	return text.len
+
+@export_abi
+pub fn ses_shift_range(text: Slice[u8], line, col, end_col: u32, edit dst: Slice[u32]) -> bool:
+	if dst.len<2 or line==0 or col==0 or end_col==0: return false
+	if base_validate(text)!=as_u64(text.len): return false
+	let at=ses_src_line(text:, line:)
+	if at>4294967295-(col-1) or at>4294967295-(end_col-1): return false
+	dst[0]=at+(col-1)
+	dst[1]=at+(end_col-1)
+	return true
+
+// The caller publishes the two revision strings and the signed delta together.
+@export_abi
+pub fn ses_shift_new(before, after: Slice[u8], edit revisions: Slice[u8], edit delta: Slice[i64]) -> bool:
+	if revisions.len<32 or delta.len==0: return false
+	if base_validate(before)!=as_u64(before.len) or base_validate(after)!=as_u64(after.len): return false
+	if not host_revision(design: b"", source: before, edit dst: revisions.take_mut(16)): return false
+	if not host_revision(design: b"", source: after, edit dst: revisions.tail_mut(16)): return false
+	delta[0]=as_i64(after.len)-as_i64(before.len)
+	return true
+
+@export_abi
+pub fn ses_shift_advance(present: bool, before, revision: Slice[u8]) -> bool:
+	return present and ses_src_same(a: before, b: revision)
+
+// A row contains file start/length, revision start/length, start, end,
+// and a publication flag. The declaration is first, then the optional
+// caller, then enclosing callers in their original order. A positive
+// result is the one-based index of the first stale row. Preserve all
+// earlier changes but never visit a later row after a refusal.
+@export_abi
+pub fn ses_shift_apply(file, before, after: Slice[u8], start, end: u32, delta: i64, reverse: bool, data: Slice[u8], edit rows: Slice[u32]) -> i64:
+	if rows.len%7!=0: return -1
+	let shift=SesShift(file: 0, before: 0, after: 0, start:, end:, delta:, graph: 0, held: 0)
+	var limit=shift.end
+	var offset=shift.delta
+	if reverse:
+		limit=as_u32(as_i64(shift.end)+%shift.delta)
+		offset=0-%shift.delta
+	let count=rows.len/7
+	for i in 0..<count:
+		let p=i*7
+		let f=rows[p]
+		let r=rows[p+2]
+		if f>data.len or rows[p+1]>data.len-f: return -1
+		if r>data.len or rows[p+3]>data.len-r: return -1
+	for i in 0..<count:
+		let p=i*7
+		rows[p+6]=0
+		if not ses_src_same(a: file, b: data.tail(rows[p]).take(rows[p+1])): continue
+		let revision=data.tail(rows[p+2]).take(rows[p+3])
+		if reverse:
+			if not ses_src_same(a: after, b: revision): continue
+		else:
+			if not ses_src_same(a: before, b: revision): continue
+		let first=rows[p+4]
+		let last=rows[p+5]
+		if shift.start<limit and shift.start<=first and last<=limit: return as_i64(i)+1
+		if first>=limit: rows[p+4]=as_u32(as_i64(first)+%offset)
+		if last>=limit: rows[p+5]=as_u32(as_i64(last)+%offset)
+		rows[p+6]=1
+	return 0

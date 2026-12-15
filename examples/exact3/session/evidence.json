@@ -13,7 +13,7 @@
       "lines": 980
     },
     "sources": {
-      "state": "open",
+      "state": "lead",
       "files": 5,
       "lines": 1127
     },
@@ -95,11 +95,11 @@
   },
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "lead": {
     "path": "checks/evidence.json",
-    "sha256": "e731ced6d7c9bb054d4532604f150c407dd1b6f394587b290abce4939c9c2c61",
+    "sha256": "d5756c7d8d356d9b7dadaba8f70393368eb14411e9c0b019a3482fc81c459cfe",
     "command": "./checks/check.sh",
     "rung1": {
       "commands": [

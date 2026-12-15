@@ -1,0 +1,134 @@
+// An initialized index has a row count, a byte cursor and seven words
+// per public name. Prefixes are stable over a retry. Row indices are
+// private to one snapshot and may change on the next insertion.
+const SES_SRC_NIL: u32=4294967295
+const SES_SRC_HEX: Slice[u8]=b"0123456789abcdef"
+
+fn ses_src_put(edit dst: Slice[u8], pos: u32, text: Slice[u8]) -> u32:
+	if pos>dst.len or text.len>dst.len-pos: return SES_SRC_NIL
+	for i in 0..<text.len: dst[pos+i]=text[i]
+	return pos+text.len
+
+fn ses_src_name(t: Slice[u32], pool: Slice[u8], at: u32, name: Slice[u8]) -> i32:
+	return base_compare(a: pool.tail(t[at]).take(t[at+1]), b: name)
+
+fn ses_src_lower(t: Slice[u32], pool, name: Slice[u8]) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=t[0]
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if ses_src_name(t:, pool:, at: 2+mid*7, name:)<0: lo=mid+1
+		else: hi=mid
+	return 2+lo*7
+
+@export_abi
+pub fn ses_sources_find(t: Slice[u32], pool, name: Slice[u8]) -> u32:
+	if t.len<2: return 0
+	let at=ses_src_lower(t:, pool:, name:)
+	if at==2+t[0]*7 or ses_src_name(t:, pool:, at:, name:)!=0: return 0
+	return at
+
+@export_abi
+pub fn ses_sources_include(builtin, pinned, only, contract: bool) -> bool:
+	return not builtin and not pinned and (not only or contract)
+
+// Physical paths are host slots. The graph supplies public names and
+// whether each path is a contract. Raw bytes still contribute to the
+// per-file revision when their UTF-8 decoding fails.
+@export_abi
+pub fn ses_sources_accept(edit t: Slice[u32], edit pool: Slice[u8], name, text: Slice[u8], contract: bool) -> i64:
+	facets fuel
+	if t.len<2: return -1
+	if base_validate(name)!=as_u64(name.len): return -2
+	if as_u64(t[1])+as_u64(name.len)+as_u64(text.len)+16>as_u64(pool.len): return -1
+	let at=ses_src_lower(t:, pool:, name:)
+	let end=2+t[0]*7
+	let fresh=at==end or ses_src_name(t:, pool:, at:, name:)!=0
+	if fresh and t.len-end<7: return -1
+	let pos=t[1]
+	let content=ses_src_put(edit dst: pool, pos:, text: name)
+	let rev=ses_src_put(edit dst: pool, pos: content, text:)
+	if not host_revision(design: b"", source: text, edit dst: pool.tail_mut(rev)): return -1
+	if fresh:
+		var j=end
+		while j>at:
+			j-=1
+			t[j+7]=t[j]
+		t[0]+=1
+	t[at]=pos
+	t[at+1]=name.len
+	t[at+2]=content
+	t[at+3]=text.len
+	t[at+4]=0
+	if base_validate(text)==as_u64(text.len): t[at+4]=1
+	t[at+5]=0
+	if contract: t[at+5]=1
+	t[at+6]=rev
+	t[1]=rev+16
+	return as_i64(at)
+
+@export_abi
+pub fn ses_sources_entry(t: Slice[u32], pool, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let p=ses_sources_find(t:,pool:,name:)
+	if p==0 or t[p+4]==0: return -2
+	let n=ses_src_put(edit dst:, pos: 0, text: pool.tail(t[p+2]).take(t[p+3]))
+	if n==SES_SRC_NIL: return -1
+	return as_i64(n)
+
+// This is the resident's digest() contract. A zero accumulator starts
+// a fresh FNV stream, even in the middle of a graph.
+fn ses_src_digest(seed: u64, data: Slice[u8]) -> u64:
+	var h=seed
+	if h==0: h=0xcbf29ce484222325
+	for i in 0..<data.len:
+		h=(h^as_u64(data[i]))*%0x100000001b3
+	return h
+
+@export_abi
+pub fn ses_sources_revision(t: Slice[u32], pool: Slice[u8], only: bool, edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if t.len<2 or dst.len<16: return false
+	let app=ses_sources_find(t:, pool:, name: b"app.contract")
+	let style=ses_sources_find(t:, pool:, name: b"app.forma")
+	var a: u32=0
+	var n: u32=0
+	var b: u32=0
+	var m: u32=0
+	if app!=0 and t[app+4]!=0:
+		a=t[app+2]
+		n=t[app+3]
+	if not only and style!=0 and t[style+4]!=0:
+		b=t[style+2]
+		m=t[style+3]
+	if not host_revision(design: pool.tail(b).take(m), source: pool.tail(a).take(n), edit dst:): return false
+	var extra=false
+	var hash=ses_src_digest(seed: 0, data: dst.take(16))
+	var size: FixedArray[u8, 8]=fixed_new()
+	let count=t[0]
+	for i in 0..<count:
+		let at=2+i*7
+		if at==app or at==style or (only and t[at+5]==0): continue
+		extra=true
+		let len=as_u64(t[at+1])
+		for j in 0..<8: size[j]=as_u8(len>>(j*8))
+		hash=ses_src_digest(seed: hash, data: size.as_slice())
+		hash=ses_src_digest(seed: hash, data: pool.tail(t[at]).take(t[at+1]))
+		hash=ses_src_digest(seed: hash, data: pool.tail(t[at+6]).take(16))
+	if extra:
+		for i in 0..<16:
+			let shift: u32=(15-i)*4
+			dst[i]=SES_SRC_HEX[as_u32(hash>>shift)&15]
+	return true
+
+@export_abi
+pub fn ses_sources_verify(revision, current, file: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if ses_src_same(a: revision, b: current): return 0
+	var pos=ses_src_put(edit dst:, pos: 0, text: file)
+	pos=ses_src_put(edit dst:, pos:, text: b": the publication's source graph changed from ")
+	pos=ses_src_put(edit dst:, pos:, text: revision)
+	pos=ses_src_put(edit dst:, pos:, text: b" to ")
+	pos=ses_src_put(edit dst:, pos:, text: current)
+	pos=ses_src_put(edit dst:, pos:, text: b"; reopen the app before reading its source")
+	if pos==SES_SRC_NIL: return -1
+	return as_i64(pos)
