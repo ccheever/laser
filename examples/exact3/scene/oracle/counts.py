@@ -66,9 +66,15 @@ def counts(name,data):
                 result["scopes"]+=1
                 advance(8*word())
                 advance(4*word())
-        elif name=="pairs":
+        elif name in ("pairs","image_pairs"):
             advance(word()*4)
-            if word()!=0xffffffff: result["indexed"]+=1
+            if word()!=0: result["seeds"]+=1
+            if word()!=0xffffffff: result["measured"]+=1
+            calls=word()
+            if calls!=0xffffffff:
+                result["indexed"]+=1
+                result["requests"]+=calls
+                advance(8*calls)
             n=word()
             result["replacements"]+=n
             advance(8*n)

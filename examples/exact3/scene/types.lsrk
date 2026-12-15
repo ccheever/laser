@@ -86,9 +86,16 @@ record SceneWindow:
 	positions: u32
 	kids: u32
 	replaced: bool
+	images: bool
+	indexed: bool
+	seed: u32
 
 record ScenePairWork:
 	reads: u32
 	count: u32
 	left: u32
 	right: u32
+	request: u32
+	pending: bool
+	stale: bool
+	visits: u32

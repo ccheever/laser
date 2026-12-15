@@ -298,12 +298,17 @@ fn scene_replay_wire(b: Slice[u8]) -> bool:
 		i+=expected
 	return i==b.len
 
-fn scene_replay_pairs(b: Slice[u8]) -> bool:
+fn scene_replay_pair_request(data, answers: Slice[u32], k: u32, images: bool, edit scratch: Slice[u32], edit pairs: Slice[u32], edit reads: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	return scene_collect_pairs(data:, replies: answers.take(k*2), images:, indexed: true, seed: 0, edit scratch:, edit pairs:, edit lookups: reads)
+
+fn scene_replay_pair_trace(b: Slice[u8], images: bool) -> bool:
 	facets no_gc, fuel
 	var data: FixedArray[u32, 7000]=fixed_new()
 	var pairs: FixedArray[u32, 256]=fixed_new()
 	var scratch: FixedArray[u32, 256]=fixed_new()
-	var reads: FixedArray[u32, 1]=fixed_new()
+	var reads: FixedArray[u32, 3]=fixed_new()
+	var replies: FixedArray[u32, 64]=fixed_new()
 	var i: u32=0
 	while i<b.len:
 		let n=b.read_u32_le(i)
@@ -312,16 +317,39 @@ fn scene_replay_pairs(b: Slice[u8]) -> bool:
 			data[j]=b.read_u32_le(i)
 			i+=4
 		let words=data.as_slice()
-		let count=scene_collect_from_revision(data: words.take(n), edit scratch: scratch.as_mut_slice(), edit pairs: pairs.as_mut_slice(), edit lookups: reads.as_mut_slice())
-		let expected=b.read_u32_le(i)
-		if expected!=4294967295 and expected!=reads[0]: return false
-		if count!=as_i64(b.read_u32_le(i+4)): return false
+		let seed=b.read_u32_le(i)
+		let visits=b.read_u32_le(i+4)
 		i+=8
+		let expected=b.read_u32_le(i)
+		i+=4
+		let indexed=expected!=4294967295
+		var calls: u32=0
+		if indexed: calls=expected
+		for k in 0..<calls:
+			let pending=scene_replay_pair_request(data: words.take(n), answers: replies.as_slice(), k:, images:, edit scratch: scratch.as_mut_slice(), edit pairs: pairs.as_mut_slice(), edit reads: reads.as_mut_slice())
+			if pending!=-2 or reads[1]!=b.read_u32_le(i) or reads[0]!=k+1: return false
+			replies[2*k]=reads[1]
+			replies[2*k+1]=b.read_u32_le(i+4)
+			i+=8
+		let all=replies.as_slice()
+		let count=scene_collect_pairs(data: words.take(n), replies: all.take(calls*2), images:, indexed:, seed:, edit scratch: scratch.as_mut_slice(), edit pairs: pairs.as_mut_slice(), edit lookups: reads.as_mut_slice())
+		if visits!=4294967295 and reads[2]!=visits: return false
+		if indexed and expected!=reads[0]: return false
+		if count!=as_i64(b.read_u32_le(i)): return false
+		i+=4
 		let size=as_u32(count)*2
 		for j in 0..<size:
 			if pairs[j]!=b.read_u32_le(i): return false
 			i+=4
 	return i==b.len
+
+fn scene_replay_pairs(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return scene_replay_pair_trace(b:, images: false)
+
+fn scene_replay_image_pairs(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return scene_replay_pair_trace(b:, images: true)
 
 fn scene_replay_traits(b: Slice[u8]) -> bool:
 	facets no_gc, fuel

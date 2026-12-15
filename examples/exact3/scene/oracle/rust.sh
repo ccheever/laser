@@ -36,6 +36,8 @@ else
         ./placements
         "$compiler" "${flags[@]}" --cfg test "$src/oracle/pairs.rs" -o pairs
         ./pairs
+        "$compiler" "${flags[@]}" --cfg test --cfg scene_images "$src/oracle/pairs.rs" -o pairs-images
+        ./pairs-images
         json=("$CARGO_TARGET_DIR"/release/build/serde_json/*/out/libserde_json-*.rlib)
         "$compiler" "${flags[@]}" --extern serde_json="${json[0]}" "$src/oracle/select.rs" -o select
         ./select

@@ -24,7 +24,7 @@ scene/src/read.rs,781,src,partial,2,read.lsrk tier.lsrk,Core resolve and inert a
 scene/src/record_layout.rs,18,src,complete,2,types.lsrk record_layout.lsrk,Checked record field and padding spans
 scene/src/reorder_payload.rs,192,src,complete,2,reorder_payload.lsrk,Staged UTF-8 tuple parser and inline test
 scene/src/revision.rs,187,src,partial,2,revision.lsrk,Mask key and order only. Rust retains table packing traits and presentation
-scene/src/row_pairs.rs,736,src,partial,2,row_pairs.lsrk,Core shape collection and sorted lookups. Callback results supplied by index. Rust owns image dispatch
+scene/src/row_pairs.rs,736,src,complete,2,row_pairs.lsrk,Core and image matching with callback requests and counted visits. Linear equality searches replace hash buckets
 scene/src/row_pairs_tests.rs,467,test,replayed,2,row_pairs.lsrk,All eight fixture inputs and four negative controls. Private Rust work counter stays in Rust
 scene/src/sides.rs,341,src,partial,2,sides.lsrk,Text arena decode and stage. Other side rows and diff remain Rust
 scene/src/snapshot.rs,1162,src,partial,2,entry_index.lsrk snapshot.lsrk,Coverage and staged Node and Text changes. Rust owns incremental storage and other sides.

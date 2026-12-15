@@ -62,7 +62,7 @@ entry points where the prototype uses a different representation.
 | Apply a core change | `scene_apply` consumes a packet, an immutable held node array and a text arena. K checks and stages the next arrays. Publish both on status zero, discard both otherwise. A short loan returns 25. An unsupported side removal returns 26. |
 | Read a target | `scene_item` and `scene_resolve` read only published slots. Refusals identify cause, without Rust message formatting. |
 | Tier and affected nodes | `scene_tier` reads kind, flags, host and paint, clip and order facts. `scene_raising` emits IDs in table order, upserts before removals. |
-| Pair list rows | `scene_collect_from_revision` uses core discriminants and an optional sorted position index. One match owns each slot. K checks preorder and the 512-node limit before comparing parent and leaf sequences. |
+| Pair list rows | `scene_collect_from_revision` and scene_collect_pairs handle core and image catalogues. Indexed lookup suspends with -2 and a requested node. Resume with the ordered completion prefix or discard it to cancel. A mismatched response returns -3. One match owns each slot. K checks preorder and the 512-node limit before comparing parent and leaf sequences. |
 | Authored roles | `scene_authored` distinguishes absence, unknown role and invalid UTF-8. `scene_role_error` emits the diagnostic for an unknown role. |
 | EXGL | `scene_encode_exgl`, `scene_decode_exgl`, `scene_decode_exgl64` and vendored `base_encode64` handle versions 1 to 3. A zero document version carries diagnostic text. |
 | Shadow and motion | `scene_encode_shadow`, `scene_decode_shadow`, `scene_motion` and `scene_effect_wire` convert between flat documents, binary and Base64. A negative length of -1 means short storage. Other negative values encode an error string length as `-2 - result`. |
@@ -111,12 +111,14 @@ in [evidence.json](evidence.json) and live in scratch. The separate
 `./check.sh bench` path prints one table-mask workload and leaves check
 evidence alone.
 
-The adapter redirects the reorder parser, image style constructor,
-role parsing, Node key, runtime table mask uses, core tier reader and
-core collect_from_revision. Rust retains the const mask entry point
-and the callback-driven collect_indexed. Images and core have different
-kind discriminants. The core-only redirects use a separate module path
-in the scratch crate. No test source is patched for integration.
+The adapter redirects the reorder parser, image styles, roles, Node key,
+runtime table masks, core tier reads, sparse pixel grid, native stack
+selection and all three row-pair paths. The original test bodies stay
+in place. The join avoids hash collisions by comparing shapes directly.
+The indexed path replays earlier decisions on each completion and can
+cost more than Rust. It never issues the same request twice on resume.
+The harness checks visit counts for the two sorted-window fixtures.
+The const mask entry point remains Rust.
 
 The scaffold is excluded from coverage. There are 1,881 lines directly
 under oracle/ including the recorders, K replay driver and check scripts,

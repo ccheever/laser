@@ -14,6 +14,13 @@ sparse = [
     ("links[c*3+2]=links[p*3+1]","links[c*3+2]=0"),
 ]
 seeds = sparse+[
+    ("if w.images: role=41","if w.images: role=40"),
+    ("work.visits+=1","work.visits+=2"),
+    ("if not exact and bare:", "if false:"),
+    ("work.stale=true","work.stale=false"),
+    ("work.request=id","work.request=id+1"),
+    ("if index>=data[2]: return 4294967295","if index>=data[2]: return 0"),
+
     ("if not active: return entry","if not active: return 0"),
     ("comparisons[0]+=1","comparisons[0]+=2"),
     ("return as_u64(old)<<32","return 0"),
@@ -27,10 +34,10 @@ seeds = sparse+[
     ("if k%2!=0: table=table|0x80000000", "if k%2!=0: table=table|0x40000000"),
     ("if command: id=1", "if command: id=0"),
     ("if group==2: return scene_trait_match(value:, words: SCENE_CONTENT","if group==2: return scene_trait_match(value:, words: SCENE_CAPS"),
-    ("kind==4 or (kind>=18", "kind==24 or (kind>=18"),
+    ("(kind==4 and seed!=1) or (kind>=18", "kind==24 or (kind>=18"),
     ("key=key|(flags&4)", "key=key|0"),
     ("var branches: u32=0\n\tvar edits: u32=0", "if not exact: return true\n\tvar branches: u32=0\n\tvar edits: u32=0"),
-    ("if data[row+4]!=40: continue", "if false: continue"),
+    ("if w.seed!=2 and data[row+4]!=role: continue", "if false: continue"),
     ("if not gone or data[at]!=id or data[at+1]==data[row+1]", "if data[at]!=id"),
     ("count>8 or layers.len", "count>7 or layers.len"),
     ("if raw[at]>1", "if raw[at]>2"),
@@ -75,20 +82,21 @@ for index, (old, new) in enumerate(seeds):
     module=next(m for m in modules if old in pieces[m])
     source="\n".join(pieces[m] for m in ["types"]+deps.get(module,[])+[module])
     group={"presented_stack":"positions","text":"measure","vector_build":"catalogue","native_build":"traits","tier":"tiers","row_pairs":"pairs","shadow":"wire","motion":"wire","snapshot":"apply","sides":"apply","read":"apply","exgl":"exgl", "record_layout":"layouts", "codegen_layout":"layouts"}.get(module)
+    if old.startswith("if w.images:"): group="image_pairs"
     if (old,new) in sparse: group="placements"
     if old=="role `": group="roles"
     if group:
         # Keep the actual replay function and corresponding generated test.
         body=Path("replay.lsrk").read_text()
-        start=body.index("fn scene_replay_"+({"placements":"words","layouts":"decl"}.get(group,group))+"(")
+        start=body.index("fn scene_replay_"+({"pairs":"pair_request","image_pairs":"pair_request","placements":"words","layouts":"decl"}.get(group,group))+"(")
         end=body.find("\nfn scene_replay_",body.index("fn scene_replay_"+group+"(")+1)
         if end<0: end=body.index("@export_abi",start)
         test=body.split("fn test_scene_vector_"+group+"()",1)[1].split("@export_abi",1)[0]
-        parts={"placements":["bytes","pixel_grid"],"measure":["bytes","text"],"catalogue":["vector_build"],"traits":["native_build"],"tiers":["tier"],"pairs":["row_pairs"],"wire":["vendor/base/codec","bytes","shadow","motion"],"roles":["walk_stub"],"positions":["revision","bytes","presented_stack"],"apply":["bytes","sides","read","snapshot"],"exgl":["vendor/base/codec","bytes","exgl"],"layouts":["record_layout","codegen_layout"]}[group]
+        parts={"placements":["bytes","pixel_grid"],"measure":["bytes","text"],"catalogue":["vector_build"],"traits":["native_build"],"tiers":["tier"],"pairs":["row_pairs"],"image_pairs":["row_pairs"],"wire":["vendor/base/codec","bytes","shadow","motion"],"roles":["walk_stub"],"positions":["revision","bytes","presented_stack"],"apply":["bytes","sides","read","snapshot"],"exgl":["vendor/base/codec","bytes","exgl"],"layouts":["record_layout","codegen_layout"]}[group]
         prefix="\n".join(pieces[m] for m in ["types","vendor/base/text","reorder_payload"]+parts)
         source=prefix+"\n"+body[start:end]+"\n@export_abi\nfn test_scene_vector_"+group+"()"+test
-    if module=="row_pairs" and old.startswith("if data[row+4]"):
-        source=source.replace("at==0 or data[at+4]!=40", "at==0")
+    if module=="row_pairs" and old.startswith("if w.seed!=2 and data[row+4]"):
+        source=source.replace("at==0 or (w.seed!=2 and data[at+4]!=role)", "at==0")
     assert old in source, old
     Path('seed.lsrk').write_text(source.replace(old, new, 1))
     result = subprocess.run([os.environ['LASER'], 'test', 'seed.lsrk'], stdout=subprocess.PIPE,

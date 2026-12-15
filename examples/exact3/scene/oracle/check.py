@@ -71,8 +71,8 @@ def integration():
     item["counts"]={k:sum(int(r[i]) for r in cases) for i,k in enumerate(("passed","failed","ignored"))}
     item["failures"]=re.findall(r"^test (.*?) \.\.\. FAILED$",out,re.M)
     item["diagnostics"]=[x[:500] for x in re.findall(r"panicked at [^\n]+\n(?:[^\n]+\n){1,4}",out)]
-    item["packages"]=["exact-scene","exact-painted"]
-    item["cargo"]="cargo test --locked --offline --no-fail-fast -p exact-scene -p exact-painted --lib --tests"
+    item["packages"]=["exact-scene","exact-scene-images","exact-painted"]
+    item["cargo"]="cargo test --locked --offline --no-fail-fast -p exact-scene -p exact-scene-images -p exact-painted --lib --tests"
     print(item["counts"])
     return item["exit"]
 
@@ -133,7 +133,10 @@ for r in rows:
     if r["rung"]=="2":
         backing=[Path(p).stem for p in r["k_paths"].split() if Path(p).stem in tested]
         assert backing and all(m in item["modules"] and tested[m] in results["vectors"] for m in backing),r
-        results["row_vectors"][r["rust_path"]]=sorted(set(tested[m] for m in backing))
+        groups=set(tested[m] for m in backing)
+        if "row_pairs" in backing: groups.add("image_pairs")
+        if "pixel_grid" in backing: groups.add("frames")
+        results["row_vectors"][r["rust_path"]]=sorted(groups)
     assert all((src/p).is_file() for p in r["k_paths"].split())
     assert int(r["rung"])<=2
 results["coverage"]={k:Counter(r[k] for r in rows) for k in ("status","rung")}
