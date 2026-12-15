@@ -291,3 +291,23 @@ pub fn test_audit_verdict_limit() -> bool:
 	if words[0]!=0 or words[1]!=0 or words[2]!=0 or data[0]!=0: return false
 	if se_append(edit rows: words.as_mut_slice(), edit data: data.as_mut_slice(), tag: 13, verdict: 21, scalar: 0, a: b"x", b: b"", c: b"")!=1: return false
 	return words[0]==1 and words[4]==21 and data[0]==120
+
+pub fn test_capture_ceiling_and_finish() -> bool:
+	var index: FixedArray[u64, 4]=fixed_new()
+	index[0]=1
+	if se_capture_need(index: index.as_slice(), bytes: 0, path: 4294967294, body: 1)!=SE_NONE: return false
+	if se_capture_need(index: index.as_slice(), bytes: 0, path: 4294967294, body: 0)==SE_NONE: return false
+	if se_spawn(index: index.as_slice(), previous: 4, exists: false)!=5: return false
+	if se_spawn(index: index.as_slice(), previous: 5, exists: true)!=SE_NONE: return false
+	if se_token(held: true, result: 2)!=11: return false
+	return se_token(held: false, result: 3)==79
+
+pub fn test_se_note_4() -> bool:
+	var dst: FixedArray[u8, 30]=fixed_new()
+	if se_note(code: 4, a: b"/app", b: b"", edit dst: dst.as_mut_slice())!=30: return false
+	return dst.as_slice().eq_at(0, b"a session already runs at /app")
+
+pub fn test_se_note_6() -> bool:
+	var dst: FixedArray[u8, 73]=fixed_new()
+	if se_note(code: 6, a: b"/app", b: b"", edit dst: dst.as_mut_slice())!=73: return false
+	return dst.as_slice().eq_at(0, b"the captured app changed since its last edit; restore it before reopening")
