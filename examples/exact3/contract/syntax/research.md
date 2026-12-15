@@ -502,3 +502,11 @@ both target builds passed with 1,651 of 2,834 sites approved and
 walk implementations. Members passed nine parity checks. Walk passed
 one check with 39 observations. The aggregate limits new source rows
 to the verified build while the tree integration reruns.
+
+[observed] Eight ordering and property mutations failed the intended
+checks. The property-message seed then stopped with “AssertionError:
+a property lives in the test”. The test itself has the expected text,
+so two occurrences matched. Restrict this seed to the production
+write's src argument. All 88 patterns are now unique in the captured
+cursor test module. The original sixth snapshot still has the
+ambiguous selector.

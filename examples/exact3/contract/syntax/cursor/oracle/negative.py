@@ -89,7 +89,7 @@ seeds=[
     ('order_col','return rows[i+1]<rows[j+1]','return rows[i+1]>rows[j+1]','cursor_file_order'),
     ('order_empty','arrange: lexed!=0','arrange: true','cursor_file_order'),
     ('property_files','components==0 or properties==0','components==0 and properties==0','cursor_properties'),
-    ('property_msg','a property lives in the test','a property lives in a test','cursor_properties'),
+    ('property_msg','src: b"a property lives in the test','src: b"a property lives in a test','cursor_properties'),
     ('pending_group','if child.status==CS_P_GROUPED: return child','if false: return child','cursor_decl_capacity'),
     ('call_retry','if n>plans.len or','if n>=plans.len or','cursor_call_order'),
 ]
