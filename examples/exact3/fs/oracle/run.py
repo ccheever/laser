@@ -63,7 +63,7 @@ def check():
                     link = s/"deps"/Path(path).name
                     if not link.exists():
                         link.symlink_to(path)
-    body = "\n".join(Path(f).read_text() for f in Path("order").read_text().split())
+    body = "\n".join(Path(f).read_text().expandtabs(2) for f in Path("order").read_text().split())
     (s/"efs.lsrk").write_text(body)
     report["source_sha256"] = hashlib.sha256(body.encode()).hexdigest()
     if sys.argv[1:] == ["bench"]:
@@ -77,17 +77,20 @@ def check():
     Path("oracle/vectors.txt").write_text(vectors)
     phase["vectors"] = vectors.count("pub fn test_efs_")
     replay = s/"replay.lsrk"
-    replay.write_text(body+"\n"+vectors)
+    replay.write_text(body+"\n"+vectors.expandtabs(2))
     test = json.loads(run(laser,"test",replay,"--json"))
     assert set(test["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
     assert test["ok"] and test["passed"] == phase["vectors"] > 0
     phase.update(arms=test["arms"], passed=test["passed"], refused=[])
     print("Three arms",test["passed"],flush=True)
     for row in Path("oracle/mutations.tsv").read_text().splitlines():
-        label, old, new = row.split("\t")
+        suite, label, old, new = row.split("\t")
         assert old in body, label
         mutant = s/"mutant.lsrk"
-        mutant.write_text(body.replace(old,new,1)+"\n"+vectors)
+        cases = [case for case in re.split(r"(?=^pub fn test_efs_)", vectors, flags=re.M)
+                 if case.startswith("pub fn test_efs_"+suite)]
+        assert cases, suite
+        mutant.write_text(body.replace(old,new,1)+"\n"+"".join(cases).expandtabs(2))
         result = json.loads(run(laser,"test",mutant,"--json",reject=True))
         assert result["failed"], label
         phase["refused"].append(label)

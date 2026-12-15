@@ -53,3 +53,14 @@ grant rows are input facts. The host still needs to perform the requested
 I/O. The serialization cost of an entire borrowed grant set is unmeasured.
 The path stack and guest text require output loans. The generic Rust
 admit function also takes non-filesystem operations outside this subset.
+
+## Digest and lock state
+
+[observed] SHA-256 uses vendored exact-grants. SHA-384/512 use the
+unchanged data/crypto/sha512.lsrk compression function, with local
+streaming, wide length padding and hex in fs_more.lsrk. The build
+normalizes indentation in scratch. The 277 tests include 37 digest
+comparisons using two input pieces, 7 actual chmod outcomes and a
+two-session contention and release trace. All 24 mutations failed.
+Lock storage uses two header words plus one per descriptor and linear
+lookup. This has different scaling from the stock HashMap.
