@@ -196,3 +196,6 @@ stream	width*8+64	width*8+63	workspace_0
 patch	if id==65535: return 11|(as_u64(i)<<32)	if id==65535: return 11	patchguard_0
 hints	spans[2]=63+as_u64(j)	spans[2]=64+as_u64(j)	patchguard_0
 hints	b: pool.tail(as_u32(best)).take(sw_len(best)))<0	b: pool.tail(as_u32(best)).take(sw_len(best)))>0	patchguard_0
+template	reverse[as_u32(index)]=key	reverse[i]=key	seedguard_0
+template	current[i]=initial[i]	current[i]=0	seedguard_0
+template	current.len-size<4	current.len-size<=4	seedguard_0

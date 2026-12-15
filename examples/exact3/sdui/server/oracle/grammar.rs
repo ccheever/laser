@@ -346,8 +346,72 @@ fn policy(index: u32, x: u32) {
     }
 }
 
+// The original session compares f64 values, then encodes the changed
+// values. Compare complete frames so NaN payloads and signed zero survive.
+fn float_session(screen: &reference::CompiledScreen, i: u32, x: u32) {
+    use exact_sdui_wire::ScalarValue;
+    let mut session = reference::ScreenSession::new(screen.clone());
+    let mut initial = [0; 6];
+    let mut state = [0; 6];
+    let k = 1u64 << 32;
+    assert_eq!(
+        ffi::ss_session_seed(
+            screen.skeleton_id,
+            b"z1",
+            &[u64::MAX, 0, k, k + 1],
+            &[1, k],
+            &mut initial,
+            &mut state
+        )
+        .unwrap(),
+        6
+    );
+    let bits = match i % 16 {
+        0 => 0,
+        1 => (-0.0f64).to_bits(),
+        2 => f64::INFINITY.to_bits(),
+        3 => f64::NEG_INFINITY.to_bits(),
+        4 => f64::NAN.to_bits(),
+        5 => 1,
+        _ => (u64::from(x) << 32) | u64::from(i),
+    };
+    for v in [
+        bits,
+        if bits << 1 == 0 {
+            bits ^ (1 << 63)
+        } else {
+            bits
+        },
+    ] {
+        let want = session.diff(&[("z", ScalarValue::Number(f64::from_bits(v)))]);
+        let mut buf = [0; 128];
+        let r = ffi::ss_screen_session_diff(b"z1", &mut state, &[k, 0, v], &mut buf).unwrap();
+        match want {
+            Ok(bytes) => {
+                assert_eq!(r as u32, 0, "{v:x}");
+                assert_eq!(
+                    bytes.as_deref().unwrap_or_default(),
+                    &buf[..(r >> 32) as usize],
+                    "{v:x}"
+                );
+            }
+            Err(e) => {
+                assert_eq!(e.code, "WIRE_LIMIT");
+                assert_eq!(r as u32, 5);
+            }
+        }
+        assert_eq!(session.seq(), state[1]);
+    }
+}
+
 fn main() {
     scaling::measure();
+    let mut template = reference::ScreenTemplate::new("s", "", 1);
+    template.column(reference::StyleSpec::default(), |col| {
+        col.slot_text("z", reference::StyleSpec::default(), "1")
+    });
+    let screen = template.compile(1).unwrap();
+    assert_eq!(screen.slots["z"], 1);
     let seed = 0x12d7_cafeu32;
     let mut x = seed;
     let cells = BTreeMap::from([("x".into(), 0)]);
@@ -506,6 +570,7 @@ fn main() {
         line(&patch);
         batch(i, x);
         policy(i, x);
+        float_session(&screen, i, x);
         count += 1;
     }
     println!(
@@ -513,7 +578,7 @@ fn main() {
         serde_json::json!({"seed":seed,"cases_per_entry":count,"entries":[
             "validate_first_party_url","diagram_kind","parse_query","request_host_name",
             "read_request","negotiate","parse_formula","parse_interp","parse_tex_to_math_ast",
-            "compile_tex_to_wire","feed_line","patch_diagnostic","compile_document","dry_run_widget","site_policies"
+            "compile_tex_to_wire","feed_line","patch_diagnostic","float_session","compile_document","dry_run_widget","site_policies"
         ]})
     );
 }

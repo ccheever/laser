@@ -104,7 +104,7 @@ raw=raw[:raw.index("impl From<StylePreset>")] + (base/"style.rs").read_text() + 
 raw=raw[:raw.index("pub struct NodeScope")]+(base/"scope.rs").read_text()+raw[raw.index("/// Top-level declarative"):]
 raw=raw.replace("roots: Vec<ScreenNode>","roots: Forest").replace("roots: Vec::new()","roots: Forest::default()").replace("roots: vec![root]","roots: {let mut f=Forest::default(); f.push(root); f}")
 definition=raw[raw.index("/// Sealed, fingerprinted"):raw.index("impl CompiledScreen")]
-definition=definition.replace("    initial_values:","    pub(crate) initial_values:")
+definition=definition.replace("    initial_values: BTreeMap<u16, ScalarValue>,","    pub(crate) seed: (Vec<u8>, Vec<u64>),")
 (src/"template.rs").write_text(raw[:raw.index("    /// Lower the nested tree")]+ "}\n"+definition+
     "".join((base/(file+".rs")).read_text() for file in ("template","constants","tree","lower")))
 raw=ref("contract_screen")

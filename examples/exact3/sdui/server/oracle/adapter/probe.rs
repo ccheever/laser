@@ -31,6 +31,37 @@ fn interpolation() {
 
 #[test]
 fn public_results() {
+    use exact_sdui_wire::ScalarValue;
+    let mut template = ScreenTemplate::new("s", "", 1);
+    template.column(StyleSpec::default(), |col| {
+        col.slot_text("z", StyleSpec::default(), "first");
+        col.slot_text("a", StyleSpec::default(), "last");
+    });
+    let mut screen = template.compile(1).unwrap();
+    let old = screen.slots.remove("z").unwrap();
+    screen.slots.insert("y".into(), old);
+    let mut session = ScreenSession::new(screen);
+    println!(
+        "PROBE {:?}",
+        session.diff(&[("y", ScalarValue::Str("first".into()))])
+    );
+    for n in [
+        0.0,
+        -0.0,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+        f64::from_bits(1),
+    ] {
+        println!(
+            "PROBE {:?}",
+            session.diff(&[
+                ("a", ScalarValue::Number(n)),
+                ("y", ScalarValue::Number(-n))
+            ])
+        );
+    }
+    println!("PROBE {:?}", session.checkpoint_deltas());
     println!("PROBE {:?}", demo::demo_manifest());
     println!("PROBE {:?}", demo::demo_screen_slot_updates("study", 1, 2));
     println!("PROBE {:?}", demo::build_pendulum_artifact_html());

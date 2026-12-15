@@ -50,6 +50,7 @@ ss_screen_session_checkpoint_deltas
 ss_screen_session_diff
 ss_screen_template_compile
 ss_session_compact
+ss_session_seed
 ss_suggest_closest
 ss_template_error
 ss_tex_message
