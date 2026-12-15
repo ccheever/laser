@@ -74,6 +74,9 @@ def adapt(name,s):
         false => state.offered,
     };''','''*kept = [state.offered,state.kept].into_iter().nth(
         k::cli_retention_returned(state.state.reused!=0,0,1).unwrap() as usize).unwrap();''')
+        s=replace(s,'paths: state.paths,','paths: state.paths.ordered(),')
+        s=replace(s,'first: result.err().and_then(|all| all.into_iter().next()),','first: result.err().and_then(|all| { let selected=k::cli_retention_result(&state.state, u32::try_from(all.len()).unwrap()).unwrap(); all.into_iter().nth(selected.first as usize) }),')
+        s=replace(s,'std::env::var_os("EXACT_FORMA_RETENTION_VERIFY").is_some()','k::cli_verifying(std::env::var_os("EXACT_FORMA_RETENTION_VERIFY").map_or(u32::MAX, |_|0)).unwrap()')
         s=s.replace('reused: state.reused,','reused: state.state.reused!=0,')
         return replace(s,'stale: state.stale,','stale: state.state.stale!=0,')
     from session_stage import adapt_session

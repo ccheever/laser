@@ -9,7 +9,14 @@ def probe(root,work,compile_rs,run,report):
     adapter=root/'oracle/adapter'
     cache=(adapter/'cache.rs').read_text()
     view=(adapter/'views.rs').read_text()
-    names=sorted(set(re.findall(r'k::(cli_\w+)\(',cache+view+(adapter/'keys.rs').read_text())))
+    retained=(adapter/'retention.rs').read_text()
+    original=(Path(os.environ['RUST_TREE'])/'contract/cli/src/retained.rs').read_text()
+    kept=original[original.index('use crate::cx::CompileCx;')+len('use crate::cx::CompileCx;'):original.index('pub struct Retained')].rsplit('///',1)[0]
+    clear=original[original.index('fn cleared('):original.index('/// Build the app')]
+    (work/'probe_retention.rs').write_text(kept+retained+clear)
+    templates=(adapter/'build.py').read_text()+(adapter/'session_stage.py').read_text()
+    templates+= ''.join('k::cli_compile_session_'+m+'(' for m in re.findall(r"\('(compile_path\w+)'",templates))
+    names=sorted(set(re.findall(r'k::(cli_\w+)\(',templates+cache+view+retained+(adapter/'keys.rs').read_text())))
     template=(Path(os.environ['RUST_TREE'])/'contract/cli/src/cache.rs').read_text()
     stats=template[template.index('/// Session-scoped parse/design'):template.index('/// Layer 1 content')]
     (work/'probe_cache.rs').write_text(stats+cache)

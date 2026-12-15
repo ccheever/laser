@@ -102,7 +102,7 @@ def reference():
     deps=[]
     for parent in sorted({p.parent for p in files}):
         deps+=['-L','dependency='+str(parent)]
-    for name in ['contract','sha2','contract_syntax','exact_forma']:
+    for name in ['contract','sha2','contract_syntax','exact_forma','contract_types','contract_lower']:
         lib=next(p for p in files if re.match('lib'+name+r'(-\w+)?\.rlib$',p.name))
         deps+=['--extern',name+'='+str(lib)]
     (work/'deps.args').write_text('\n'.join(deps)+'\n')

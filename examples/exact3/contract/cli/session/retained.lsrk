@@ -71,3 +71,33 @@ pub fn cli_retention_returned(reused: bool, offered, kept: u32) -> u32:
 
 pub fn cli_verifying(environment_value: u32) -> bool:
 	return environment_value!=CLI_SESSION_NONE
+
+// Request each foreign Forma parse in file order. A failed completion
+// leaves the offer in place. Return NONE only after the last success.
+@export_abi
+pub fn cli_retention_next(s: CliRetentionState, count, done: u32, accepted: bool) -> u32:
+	if s.offered==CLI_SESSION_NONE or not accepted or done>count: return CLI_CACHE_INVALID
+	if done==count: return CLI_SESSION_NONE
+	return done
+
+// The checker still owns the private projection of Shapes. Its bytes
+// are compared here before expanding the verdict into stale state.
+@export_abi
+pub fn cli_retention_verify_bytes(edit state: CliRetentionState, fresh, reused: Slice[u8], expanded_equal: bool) -> bool:
+	return cli_retention_verify(edit state:, types_equal: base_compare(a: fresh, b: reused)==0, expanded_equal:)
+
+// Capture in source ID order without observation sorting or deduplication.
+@export_abi
+pub fn cli_retention_paths(edit state: CliRetentionState, edit storage: CliStore) -> bool:
+	if not cli_retention_keep_paths(edit state:, paths: 0): return false
+	storage.rows=0
+	storage.edges=0
+	storage.bytes=0
+	storage.generation=1
+	return true
+
+@export_abi
+pub fn cli_retention_result(s: CliRetentionState, count: u32) -> CliCheck:
+	var errors: FixedArray[u32, 1]=fixed_new()
+	if count==0: return cli_retention_check(state: s, errors: errors.as_slice().take(0))
+	return cli_retention_check(state: s, errors: errors.as_slice())

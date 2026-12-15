@@ -70,8 +70,8 @@ impl Overlays {
 }
 
 #[derive(Default)]
-struct Observations {
-    store: k::CliStore,
+pub(crate) struct Observations {
+    pub(crate) store: k::CliStore,
     ids: Vec<u32>,
     ends: Vec<u32>,
     bytes: Vec<u8>,
@@ -82,7 +82,7 @@ impl Observations {
         assert_ne!(frame.start, u32::MAX);
         frame
     }
-    fn record(&mut self, path: &Path) {
+    pub(crate) fn record(&mut self, path: &Path) {
         loop {
             let r = k::cli_watch_append(
                 &mut self.store,
@@ -102,6 +102,17 @@ impl Observations {
                 _ => panic!("invalid observation {r:?}"),
             }
         }
+    }
+    pub(crate) fn ordered(&self) -> Vec<PathBuf> {
+        self.ends
+            .windows(2)
+            .take(self.store.rows as usize)
+            .map(|span| {
+                PathBuf::from(OsStr::from_bytes(
+                    &self.bytes[span[0] as usize..span[1] as usize],
+                ))
+            })
+            .collect()
     }
     fn finish(&mut self, frame: k::CliRange) -> Vec<PathBuf> {
         let end = k::cli_watch_end(

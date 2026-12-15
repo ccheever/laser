@@ -204,3 +204,15 @@ callers still write through a temporary Rust vector. Resolution and
 edits need a temporary BTreeMap. No such map survives in CompileSession.
 The new benchmark keeps the nested sixteen-name workload and charges
 the adapter for the fresh backing and both output conversions.
+
+### Retention
+
+[observed] K now sequences the Forma parse requests and keeps the
+source ID path bytes as ordered ranges. Repeated paths must survive
+this capture. The retention owner also compares the two debug byte
+sequences and chooses the first refusal. Rust still has to produce
+the projection. Shapes.field_indexes is a crate-private shared mutex
+in contract/types/src/lib.rs. Public fields alone do not characterize
+the pinned Debug output. The lowerer also retains the real typed scan
+and capture until its call returns. Retaining a path costs its length
+plus an offset and an ID in the reused observation backing.

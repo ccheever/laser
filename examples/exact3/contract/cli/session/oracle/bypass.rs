@@ -8,7 +8,7 @@ include!(concat!(env!("TMPDIR"), "/fixtures.rs"));
 mod cache {
     include!(concat!(env!("TMPDIR"), "/probe_cache.rs"));
 }
-mod views {
+mod session {
     use std::collections::BTreeMap;
     use std::path::{Path, PathBuf};
     use std::sync::Arc;
@@ -69,7 +69,9 @@ fn main() {
         eprintln!("adapter check failed: {info}");
         std::process::exit(9)
     }));
-    views::check();
+    session::check();
+    staged_requests();
+    retention::check();
     keys::check();
     let mut s = cache::SessionCache::default();
     let file = std::path::Path::new("app.contract");
@@ -105,4 +107,77 @@ fn main() {
     s.clear();
     assert!(s.parse_design(PIN).is_ok());
     assert_eq!(s.stats().design_misses, 1);
+}
+
+mod retention {
+    include!(concat!(env!("TMPDIR"), "/probe_retention.rs"));
+    pub fn check() {
+        let file = contract_syntax::parse_source_partial_raw(super::OVERLAY_A, 0)
+            .ok()
+            .unwrap();
+        let checked = contract_types::check(&file, |_| false).ok().unwrap();
+        let mut run = RetentionState::new(None, StopMode::RetentionOnly);
+        assert_eq!(run.state.stop, 2);
+        run.keep(&file, &None, false, checked);
+        let mut verify = RetentionState::new(run.kept, StopMode::FirstRefusal);
+        assert_eq!(verify.state.stop, 1);
+        let (types, expanded) = verify.reuse(&file, &None, false).unwrap();
+        assert!(verify.verify((&types, &expanded), (&types, &expanded)));
+        assert!(verify.reuse(&file, &None, false).is_none());
+        verify.refused_fresh();
+        assert_eq!(verify.state.stale, 1);
+        let paths = ["z", "a", "z"].map(PathBuf::from);
+        verify.keep_paths(&paths);
+        assert_eq!(verify.paths.ordered(), paths);
+        verify.keep_paths(&[]);
+        assert!(verify.paths.ordered().is_empty());
+    }
+}
+
+// Generated fragments in build.py and session_stage.py call these bindings.
+// Check them independently of the adapters included above.
+fn staged_requests() {
+    use ffi as k;
+    let mut cx = k::cli_cx_empty().unwrap();
+    assert_eq!(cx.verification_entry, u32::MAX);
+    cx.verification_entry = 8;
+    assert!(k::cli_cx_is_verification_edit(&cx, 8).unwrap());
+    assert!(k::cli_retention_surfaces(1).unwrap());
+    assert_eq!(k::cli_retention_returned(true, 0, 1).unwrap(), 1);
+    assert_eq!(
+        k::cli_retention_result(&Default::default(), 0)
+            .unwrap()
+            .first,
+        u32::MAX
+    );
+    assert!(k::cli_verifying(0).unwrap());
+    for (start, flags) in [
+        (
+            k::cli_compile_session_compile_path_all as fn(&mut k::CliRequest, u32, bool) -> _,
+            1,
+        ),
+        (k::cli_compile_session_compile_path_mapped_with_omissions, 1),
+        (
+            k::cli_compile_session_compile_path_mapped_with_omissions_and_warnings,
+            3,
+        ),
+    ] {
+        let mut req = k::CliRequest::default();
+        assert_eq!(start(&mut req, 0, true).unwrap(), 4);
+        assert_eq!(req.flags, flags);
+    }
+    let mut req = k::CliRequest::default();
+    assert_eq!(
+        k::cli_compile_session_check_target(&mut req, 0, b"android").unwrap(),
+        4
+    );
+    assert_eq!(req.flags, 3);
+    let mut req = k::CliRequest::default();
+    assert_eq!(k::cli_compile_session_source_graph(&mut req, 0).unwrap(), 4);
+    let reply = k::CliCompletion {
+        sequence: req.sequence,
+        ..Default::default()
+    };
+    assert_eq!(k::cli_session_resume(&mut req, &reply).unwrap().status, 4);
+    assert_eq!(req.op, 28);
 }
