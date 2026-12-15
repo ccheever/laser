@@ -44,5 +44,5 @@ pub fn lo_process_step(action: u32, operation: u32, input: Slice[u8], edit state
 	if operation==1 or operation==2: return lo_process_run(edit s: state, b: bytes, r: reply)
 	if operation==5: return lo_process_config_reply(edit s: state, edit b: bytes, r: reply)
 	if operation==3: return lo_process_reap(edit s: state, edit b: bytes, r: reply)
-	if state[4]==54: return lo_process_contended(edit s: state, edit b: bytes, r: reply)
+	if state[4]==54 or state[4]==55: return lo_process_contended(edit s: state, edit b: bytes, r: reply)
 	return lo_process_lease(edit s: state, edit b: bytes, r: reply, input:)

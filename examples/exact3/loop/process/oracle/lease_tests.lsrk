@@ -120,3 +120,42 @@ pub fn test_lo_process_after_drop() -> bool:
 	var empty: FixedArray[u64,1]=fixed_new()
 	if lo_process_step(action: 1, operation: 4, input: LO_PROCESS_LOCK_INPUT, edit state: s, edit bytes: b, reply: empty.as_slice().take(0))!=0: return false
 	return seq==s[1] and s[15]==0
+
+pub fn test_lo_process_holder_growth() -> u32:
+	facets no_gc, fuel
+	for i in 0..<3:
+		var state: FixedArray[u64,48]=fixed_new()
+		var buf: FixedArray[u8,320]=fixed_new()
+		let s=state.as_mut_slice()
+		let b=buf.as_mut_slice()
+		if not lo_process_test_acquire(edit s:, edit b:, stop: 42): return 1
+		if lo_process_test_reply(edit s:, edit b:, action: 1, result: 0, error: 1, count: 0)!=3: return 2
+		let n=s[10]+as_u64(i)
+		if i==0:
+			if lo_process_test_reply(edit s:, edit b:, action: 1, result: 0, error: 0, count: n)!=5 or s[15]!=54: return 3
+		else:
+			if lo_process_test_reply(edit s:, edit b:, action: 1, result: 0, error: 0, count: n)!=1 or s[6]!=320+as_u64(i): return 4
+			var bigger: FixedArray[u8,322]=fixed_new()
+			let dst=bigger.as_mut_slice()
+			for j in 0..<b.len: dst[j]=b[j]
+			let pos=as_u32(s[9])
+			let end=lo_process_put(edit dst:, at: pos, src: b"[7,9]")
+			for j in end..<as_u32(s[6]): dst[j]=32
+			if lo_process_test_reply(edit s:, edit b: dst, action: i, result: 0, error: 0, count: n)!=5: return 5
+			if i==1 and s[15]!=42: return 6
+			if i==2 and s[15]!=0: return 7
+	return 0
+
+pub fn test_lo_process_holder_diagnostics() -> u32:
+	facets no_gc, fuel
+	var stack: FixedArray[u8,8]=fixed_new()
+	var result: FixedArray[u64,4]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let src=b"[1]"
+	if lo_process_read_holder(src:, edit result: result.as_mut_slice(), edit stack: stack.as_mut_slice()): return 1
+	let text=b"invalid length 1, expected struct Holder with 2 elements at line 1 column 3; remove the corrupt cache entry and retry"
+	let n=lo_process_holder_error(src:, code: result[2], cursor: result[3], value: 0, edit dst: dst.as_mut_slice())
+	if n!=text.len or not dst.as_slice().eq_at(0,text): return 2
+	if lo_process_holder_error(src:, code: 1, cursor: 4, value: 0, edit dst: dst.as_mut_slice())!=0: return 3
+	if lo_process_holder_error(src:, code: 1, cursor: 3, value: 0, edit dst: stack.as_mut_slice())!=0: return 4
+	return 0

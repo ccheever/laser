@@ -11,6 +11,7 @@ struct Driver {
     state: [u64; 48],
     bytes: Vec<u8>,
     file: Option<File>,
+    pending: Vec<u8>,
     temp: Option<tempfile::NamedTempFile>,
 }
 
@@ -43,7 +44,14 @@ impl Driver {
                 r[5] = data.len() as u64;
                 if r[5] <= s[10] {
                     self.bytes[s[9] as usize..][..data.len()].copy_from_slice(&data);
-                }
+                } else { self.pending=data; }
+            }
+            55 => {
+                self.bytes.try_reserve(s[6] as usize-self.bytes.len()).map_err(io::Error::other)?;
+                self.bytes.resize(s[6] as usize,0);
+                self.bytes[s[9] as usize..].copy_from_slice(&self.pending);
+                r[5]=self.pending.len() as u64;
+                self.pending.clear();
             }
             _ => unreachable!(),
         }
@@ -67,7 +75,18 @@ impl Driver {
             40 => Err("lock needs a parent directory".into()),
             42 => Err(String::from_utf8(self.bytes[..self.state[12] as usize].to_vec()).unwrap()),
             48 => Err("lease expired; retry the operation with a fresh lease".into()),
-            54 => Err("remove the corrupt cache entry and retry".into()),
+            54 => {
+                let s=&self.state;
+                let path=Path::new(OsStr::from_bytes(&self.bytes[192..][..s[27] as usize]));
+                let data=&self.bytes[192+s[27] as usize..][..s[31] as usize];
+                let mut msg=[0;256];
+                let n=crate::process::k::ffi::lo_process_holder_error(data,s[29],s[30],s[32],&mut msg).unwrap();
+                Err(format!("{}: {}",path.display(),std::str::from_utf8(&msg[..n as usize]).unwrap()))
+            }
+            55 if !errors.is_empty() => {
+                let path=Path::new(OsStr::from_bytes(&self.bytes[192..][..self.state[27] as usize]));
+                Err(format!("{}: {}",path.display(),errors.pop().unwrap()))
+            }
             n if n>=100 => Err(errors[(n-100) as usize].clone()),
             _ => Err(errors.pop().unwrap_or_else(|| "holder storage exhausted".into())),
         }
@@ -80,7 +99,7 @@ impl Lease {
         input.extend((std::process::id() as u64).to_le_bytes());
         input.extend(path.as_os_str().as_bytes());
         let bytes = vec![0; input.len()+4096];
-        let mut driver = Driver {input, bytes, state: [0;48], file: None, temp: None};
+        let mut driver = Driver {input, bytes, state: [0;48], file: None, temp: None, pending: Vec::new()};
         driver.drive(0)?;
         Ok(Self(RefCell::new(driver)))
     }
