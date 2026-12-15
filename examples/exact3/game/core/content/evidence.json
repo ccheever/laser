@@ -2,16 +2,16 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rung1": {
     "command": "laser verify --lean and laser build --lean --release",
     "native64": {
-      "approved": 2182,
-      "residual": 1748
+      "approved": 2388,
+      "residual": 1978
     },
     "wasm32": {
-      "approved": 2182,
-      "residual": 1748
+      "approved": 2388,
+      "residual": 1978
     }
   },
   "rung2": {
@@ -376,6 +376,6 @@
   },
   "sha256": {
     "vectors": "379558a9e75d0e7bfd15ad5578a2eed73222879229cceb1ff0b9fe5d6668d4b9",
-    "content.lsrk": "e5fffad6287d1c31242db6671d2e25a5fc5d089d69a2ed67d5128d35b8326387"
+    "content.lsrk": "b8149634f6526d0873667ff3e0a1f57090b13a4110ba908376ab49f86a7fa8b1"
   }
 }

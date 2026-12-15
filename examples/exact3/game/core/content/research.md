@@ -553,3 +553,13 @@ stopped with `AssertionError: ('delivery', '2f0700f0c59dbe568fb89bcc0548a577065d
 A check of GROUPS.tsv, the other coverage tables, the active pins,
 K source paths, trace, hashes and the pinned Rust files passed for
 all nine Content rows.
+
+## Update 6
+
+[Observed] Before source edits, the entire unchanged check at b6a8643bd7
+passed with compiler 335a4d45. The compiler and checker SHA-256 digests
+matched at entry and exit. Each target approved 2,388 of 4,366 sites.
+The replay passed 463 cases and caught 134 targeted faults. The five
+million comparisons matched. Core, Scene and selected Scene Text passed
+887, 127 and 27 tests. The prior seed 19 sample in oracle/sample-review.tsv
+ran with 9d7587d8. Its results remain historical for the unchanged inputs.
