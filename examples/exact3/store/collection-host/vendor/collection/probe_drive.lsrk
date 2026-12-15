@@ -252,7 +252,59 @@ pub fn col_probe_current(versions: Slice[u64],id: u32,edit value: Slice[u64]) ->
 
 @export_abi
 pub fn col_probe_drain(edit h: Slice[u64],elapsed: u64) -> bool:
-	if h.len<2 or elapsed>18446744073709551615-h[1]: return false
+	if h.len<2 or h[0]==18446744073709551615 or elapsed>18446744073709551615-h[1]: return false
 	h[0]+=1
 	h[1]+=elapsed
 	return true
+
+// The host holds the live Engine, Store, clock samples and completed
+// commits. Requests choose which handle to borrow and when to release it.
+// 1 reset counters, 2 start measurement, 3 strict barrier or 4 apply,
+// 5 take commit. A refusal ends the sequence before taking a commit.
+@export_abi
+pub fn col_probe_measure(barrier: bool,done: u32,ok: bool) -> u32:
+	if not ok or done>5: return 6
+	if done==0 and barrier: return 1
+	if done<2: return 2
+	if done==2:
+		if barrier: return 3
+		return 4
+	if done==5: return 0
+	return 5
+
+// Pace holds the zero-based input index and one-based event number.
+// Drain before emitting any replies, then emit the trailing work.
+@export_abi
+pub fn col_probe_pace(edit cursor: Slice[u64],count: u64,done: u32,ok: bool) -> u32:
+	if cursor.len<2 or count==0 or not ok or done>4: return 5
+	if done==0: cursor[0]=0
+	if done==1:
+		if cursor[0]>=count: return 5
+		cursor[0]+=1
+	if done==4: return 0
+	if done>=2: return done+1
+	if cursor[0]==count: return 2
+	cursor[1]=cursor[0]+1
+	return 1
+
+// Sync extends the fill cursor with a verification or output index.
+// 1 page, 2 maintenance, 3 barrier, 4 drain, 5 reopen, 6 lookup,
+// 7 page report, 8 barrier report, 9 drain report, 10 totals.
+@export_abi
+pub fn col_probe_sync(edit h: Slice[u64],rows,shape,done: u32,ok: bool) -> u32:
+	if h.len<6 or rows==0 or done>10 or not ok: return 11
+	if done==0 or done==2:
+		if done==0:
+			for i in 0..<6: h[i]=0
+		if col_probe_fill(edit h:,rows:,shape:,pages: true)==3: return 1
+		return 3
+	if done==5: h[5]=0
+	if done==6:
+		h[5]+=1
+		if h[5]<3: return 6
+		h[5]=0
+	if done==7:
+		h[5]+=1
+		if h[5]<h[4]: return 7
+	if done==10: return 0
+	return done+1
