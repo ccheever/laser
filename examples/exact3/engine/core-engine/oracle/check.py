@@ -16,6 +16,7 @@ import sides
 import paint
 import stack
 import palette
+import urls
 import shutil
 from adapter.run import integrated
 
@@ -198,6 +199,7 @@ def main(bench):
     sides.test(sys.modules[__name__], join.sides)
     sibling()
     stack.test(sys.modules[__name__], join.stack)
+    urls.test(sys.modules[__name__])
     palette.test(sys.modules[__name__], join.paint)
     report["differential_passed"] = True
     if sys.argv[1:] == ["differential"]:
