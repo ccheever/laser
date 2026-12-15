@@ -39,7 +39,7 @@ if '--merge' not in sys.argv:
     print(profile, len(tests), 'passed', flush=True)
 
 if '--run' not in sys.argv:
-    path = Path('evidence.json')
+    path = (s/'evidence.json')
     data = json.loads(path.read_text())
     answer = json.loads(result.read_text())
     assert data['passed'] and answer.pop('source_sha256') == data['source_sha256']
