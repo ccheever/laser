@@ -59,3 +59,29 @@ The table lends host callbacks a live or saved slot, with growth and
 ownership changes determined by K. There is no leaf-specific hashbrown or
 libm work. K integer and floating arithmetic use the shared layout unit.
 No compiler or dependency changes were needed.
+
+## Verification notes
+
+An early harness import selected the parent mutation module and stopped
+with `AttributeError: module 'mutate' has no attribute 'mutate'`. The
+leaf driver now has its own module name. A private test loop failed Lean
+with `Lean cutpoint check failed. Function not proved.` Straight-line
+calls cover the same edits. The lane blocker log has a two-function
+reduction. The production loops needed no such change.
+
+## Timing and memory
+
+[The final pairs](bench.json) use a single native release binary. The
+first pair warms the code. Across the next nine alternating pairs, 100,000
+calls took median 2.542 ms for Rust and 4.870 ms through K, about 1.92
+times as long. All return-word checksums matched. An earlier run at
+9bf9da78 took 3.589 and 6.990 ms respectively. The host is shared and the
+absolute timings varied. There is no evidence of shipping parity.
+
+The fixed-source path uses stack values. The K ABI uses 14 input and 11
+output u64 words, 200 bytes in total, before compiler temporaries.
+The combined benchmark process peaked at 1,536 KiB RSS in both runs.
+That number includes both implementations. It cannot isolate per-language
+allocator or stack costs. Transport, calls and numeric work are timed
+together. The session table, host callbacks and integrated frame latency
+remain unmeasured.

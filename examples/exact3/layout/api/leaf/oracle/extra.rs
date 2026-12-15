@@ -87,7 +87,7 @@ mod more_frames {
     }
     #[test]
     fn sizing_seeds() {
-        use LengthValue::{Auto, Keyword, Percent, Px};
+        use LengthValue::{Keyword, Percent, Px};
         use SizeKeyword::{Content, FitContent, MaxContent, MinContent, Stretch};
         let u = U::from_raw;
         for i in 0..53 {
