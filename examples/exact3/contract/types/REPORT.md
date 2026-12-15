@@ -977,3 +977,7 @@ builds agreed on 78 type tests and two analyzer tests. Of 360
 sampled mutations, 359 failed checks, 1 timed out in Wasm and
 0 were equivalent. See [evidence](patterns/evidence.json),
 [audit](patterns/oracle/mutation-audit.tsv) and [measurements](patterns/research.md).
+
+The standalone reference command passed 299 LLP documents and
+2,028 references in 46,020 files with zero errors and zero unchecked.
+Merged 513a16a27 and started the root check with patterns included.
