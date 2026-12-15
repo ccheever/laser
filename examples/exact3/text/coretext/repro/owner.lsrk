@@ -1,4 +1,7 @@
-@export_abi
-pub fn retain_slot(edit rows: Arena[u32], value: u32) -> bool:
-	facets fuel
-	return rows.push(value)
+// A public Rust lookup borrows the catalogue storage until the next edit.
+owner Catalogue:
+	handles: Arena[u64]=arena_new(0)
+
+	fn borrow_handles() -> Slice[u64]:
+		facets no_gc
+		return handles.as_slice()

@@ -1,6 +1,13 @@
-// An index belongs to a longer-lived window. Reopening it must refer
-// to the same storage after the next CTLine request completes.
-@export_abi
-pub fn remember_run(edit spans: Arena[u64], span: u64) -> bool:
-	facets fuel
-	return spans.push(span)
+// The generated persistent binding accepts flat numeric loans. Try to
+// pass the actual CTRun projection as a typed slice instead.
+pub record Glyph:
+	id: u32
+	cluster: u32
+
+owner Window:
+	runs: Arena[Glyph]=arena_new(0)
+
+	fn accept_row(rows: Slice[Glyph]) -> bool:
+		facets no_gc
+		if rows.len==0: return false
+		return runs.push(rows[0])
