@@ -8,21 +8,29 @@
       "cargo metadata --format-version 1 --offline --locked --manifest-path oracle/Cargo.toml",
       "cargo build --release --bin vectors --offline --locked --manifest-path oracle/Cargo.toml",
       "$BIN/vectors",
-      "$LASER test $WORK/reader.lsrk --json"
+      "$LASER test $WORK/reader.lsrk --json",
+      "cargo rustc --release --bin compare --offline --locked --manifest-path oracle/Cargo.toml -- -Lnative=$WORK -lstatic=reader",
+      "$BIN/compare 1000000"
     ],
     "tests": 11,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
+    ],
+    "native": [
+      "cases 783 valid 275 mismatch 0",
+      "cases 50 valid 25 mismatch 0",
+      "cases 1000000 valid 138706 mismatch 0"
     ]
   },
   "rung1": {
     "commands": [
       "$LASER verify $WORK/reader.lsrk --lean --json",
-      "$LASER build $WORK/reader.lsrk --lean --release --emit-abi $WORK"
+      "$LASER build $WORK/reader.lsrk --lean --release --emit-abi $WORK --static-lib $WORK/libreader.a",
+      "$LASER build $WORK/reader.lsrk --target=wasm32 --lean --release -o $WORK/reader.wasm"
     ],
-    "approved": 47,
-    "residual": 37
+    "approved": 536,
+    "residual": 322
   }
 }
