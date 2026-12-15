@@ -749,3 +749,11 @@ pub fn test_pt_gesture_requests() -> bool:
 				if prev!=i: return false
 			if pt_timed(previous: prev,owner: mode,ok: true,commit: as_u64(commit))!=0: return false
 	return true
+
+@export_abi
+pub fn test_pt_mask_slots() -> bool:
+	for i in 0..<8:
+		let m=pt_probes(mask: 255,looks: (i&1)!=0,audio: (i&2)!=0,capture: (i&4)!=0)
+		if m!=143+16*i: return false
+		if pt_probes(mask: 1,looks: true,audio: true,capture: true)!=1: return false
+	return true

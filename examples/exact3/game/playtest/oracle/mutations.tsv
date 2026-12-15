@@ -170,3 +170,4 @@ identity	h.code==0 and (h.logic!=logic or h.content!=content)	h.code==0 and (h.l
 identity	if v<3 or v>5:	if v<=3 or v>5:
 gesture	if not ok: return 10	if not ok: return 9
 gesture	if commit==0: return 8	if commit==1: return 8
+mask	if audio: available=pt_union(a: available,b: 32)	if audio: available=pt_union(a: available,b: 16)

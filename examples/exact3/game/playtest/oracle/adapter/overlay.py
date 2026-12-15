@@ -88,7 +88,7 @@ def overlay(src):
     code=code.replace('    Cmp, FactValue','    FactValue').replace('PlaytestError, StopOn, StopReason,','PlaytestError,')
     code=code.replace('if self.looks_need_reset {','let req=pt::pt_look_request(self.looks_need_reset,self.looks_dirty).unwrap();\n        if req==1 {')
     code=code.replace('else if self.looks_dirty {','else if req==2 {')
-    code=splice(code,'        let need_facts =','        let mut facts_map','''        let mask=ObserveMask(pt::pt_channels(mask.0).unwrap());
+    code=splice(code,'        let need_facts =','        let mut facts_map','''        let mask=ObserveMask(pt::pt_probes(mask.0,self.look_provider.is_some(),self.audio_probe.is_some(),self.frame_capture.is_some()).unwrap());
         let need_facts=mask.0&128!=0;''')
     code=code.replace('total_ticks_run: self.total_ticks_run','total_ticks_run: self.clock[0]')
     code=splice(code,'        let (events, dropped_events)', '        let looks =', '''        let dropped_events=self.clock[3];
