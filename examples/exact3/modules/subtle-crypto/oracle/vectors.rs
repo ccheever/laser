@@ -521,6 +521,37 @@ fn errors() {
 }
 
 fn audit() {
+    // For one iteration RFC 8018 defines block i as HMAC(password, salt || INT(i)).
+    for (j, offset) in [0_u64, (1 << 32) - 32, 1 << 32, (u32::MAX as u64 - 1) * 32]
+        .into_iter()
+        .enumerate()
+    {
+        let mut input = b"salt".to_vec();
+        input.extend_from_slice(&((offset / 32 + 1) as u32).to_be_bytes());
+        let answer = hmac_sign(HashAlg::Sha256, b"pw", &input).unwrap();
+        start(&format!("window{j}"));
+        println!(
+            "  if sc_derive_at(pbkdf: true,hash: 256,key: b\"pw\",salt: b\"salt\",info: b\"\",iterations: 1,amount: 32,offset: {offset},edit dst: dst.as_mut_slice())!=0: return false\n  return dst.as_slice().eq_at(0,{})",
+            b(&answer)
+        );
+    }
+    let plain = [19; 35];
+    let seal = aes_gcm_encrypt(&[1; 16], &[2; 12], b"a", &plain).unwrap();
+    start("split");
+    println!(
+        "  var state: FixedArray[u64,3]=fixed_new()\n  let data: Slice[u8]={}\n  let cipher: Slice[u8]={}\n  let key: Slice[u8]={}\n  let iv: Slice[u8]={}",
+        b(&plain),
+        b(&seal),
+        b(&[1; 16]),
+        b(&[2; 12])
+    );
+    for (opening, src, dst) in [(false, "data", "cipher"), (true, "cipher", "data")] {
+        println!(
+            "  state[2]=0\n  if sc_gcm_part(opening: {opening},key:,iv:,aad: b\"a\",data: {src}.take(16),last: false,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(16))!=0: return false\n  if sc_gcm_part(opening: {opening},key:,iv:,aad: b\"a\",data: {src}.tail(16),last: true,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice().tail_mut(16))!=0: return false\n  if not sc_same(a: dst.as_slice().take({dst}.len),b: {dst}): return false"
+        );
+    }
+    println!("  return true");
+
     let key = hex("057fafef2621ba93ad79d2ed3a614caf40cec3c2f41b37da6108e43beebf9efb21");
     let sig = hex(
         "843c2e1ed0349a9189b0ad33ab9c1419cfdc2d5860167074c6f2b38e7a2ff4403f5b909327c7ff2efa07fa7771f7f016850eabcaf624eb546562395d0f6690d8",
@@ -551,13 +582,25 @@ fn audit() {
     let even_sig = ecdsa_p256_sign(&scalar, b"audit").unwrap();
     let mut extra = sig.clone();
     extra.push(0);
-    for (i,(pk,signature)) in [
-        (key.as_slice(), &sig[..63]), (&key,&extra), (&invalid_tag,&sig),
-        (&invalid_x,&sig), (even.as_bytes(),even_sig.as_slice()),
-    ].into_iter().enumerate() {
-        case(&format!("sc_pverify_edge{i}"), format!(
-            "sc_p_verify(key: {},msg: b\"audit\",sig: {})=={}",
-            b(pk),b(signature),ecdsa_p256_verify(pk,b"audit",signature)));
+    for (i, (pk, signature)) in [
+        (key.as_slice(), &sig[..63]),
+        (&key, &extra),
+        (&invalid_tag, &sig),
+        (&invalid_x, &sig),
+        (even.as_bytes(), even_sig.as_slice()),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        case(
+            &format!("sc_pverify_edge{i}"),
+            format!(
+                "sc_p_verify(key: {},msg: b\"audit\",sig: {})=={}",
+                b(pk),
+                b(signature),
+                ecdsa_p256_verify(pk, b"audit", signature)
+            ),
+        );
     }
     for (hash, alg) in [(384, HashAlg::Sha384), (512, HashAlg::Sha512)] {
         for len in [112, 113, 240] {

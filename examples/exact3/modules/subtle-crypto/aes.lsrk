@@ -86,15 +86,20 @@ fn sc_auth(s: Slice[u8],start,h: ScPair) -> ScPair:
     z=sc_mul(x: z,h:)
   return z
 
-fn sc_tag(aad,cipher: Slice[u8],keys: FixedArray[u8,240],rounds: u32,iv: Slice[u8],edit tag: FixedArray[u8,16]) -> unit:
+fn sc_tag(aad,cipher: Slice[u8],edit state: Slice[u64],last: bool,keys: FixedArray[u8,240],rounds: u32,iv: Slice[u8],edit tag: FixedArray[u8,16]) -> unit:
   facets no_gc, fuel
   var zero: FixedArray[u8,16]=fixed_new()
   let _=sc_block(keys:,rounds:,edit block: zero)
   let h=sc_pair(zero)
-  var z=sc_auth(s: aad,start: ScPair(hi: 0,lo: 0),h:)
+  var z=ScPair(hi: state[0],lo: state[1])
+  if state[2]==0: z=sc_auth(s: aad,start: ScPair(hi: 0,lo: 0),h:)
   z=sc_auth(s: cipher,start: z,h:)
+  state[0]=z.hi
+  state[1]=z.lo
+  state[2]+=as_u64(cipher.len)
+  if not last: return
   z.hi=z.hi^(as_u64(aad.len)<<3)
-  z.lo=z.lo^(as_u64(cipher.len)<<3)
+  z.lo=z.lo^(state[2]<<3)
   z=sc_mul(x: z,h:)
   for j in 0..<12:
     tag[j]=iv[j]
@@ -115,23 +120,38 @@ fn sc_same(a,b: Slice[u8]) -> bool:
 @export_abi
 pub fn sc_gcm(opening: bool,key,iv,aad,data: Slice[u8],edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
-  let err=sc_check(opening:,k: key.len,iv: iv.len,n: data.len)
+  var state: FixedArray[u64,3]=fixed_new()
+  return sc_gcm_part(opening:,key:,iv:,aad:,data:,last: true,edit state: state.as_mut_slice(),edit dst:)
+
+// Start from zero. Carry GHASH and the byte count across aligned loans.
+// Hold every chunk private until the final call verifies the tag.
+@export_abi
+pub fn sc_gcm_part(opening: bool,key,iv,aad,data: Slice[u8],last: bool,edit state: Slice[u64],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let err=sc_check(opening: opening and last,k: key.len,iv: iv.len,n: data.len)
   if err!=0: return err
   var size=data.len
-  if opening: size-=16
-  if size>dst.len or (not opening and dst.len-size<16): return 99
+  if opening and last: size-=16
+  if state.len<3 or (state[2]&15)!=0: return 99
+  if not last and (size==0 or (size&15)!=0): return 99
+  // A 96-bit nonce permits 2^32-2 counter blocks.
+  let offset=state[2]
+  if offset>68719476704-as_u64(size):
+    if opening: return 4
+    return 13
+  if size>dst.len or (not opening and last and dst.len-size<16): return 99
   var keys: FixedArray[u8,240]=fixed_new()
   let rounds=sc_expand(key:,edit keys:)
   var tag: FixedArray[u8,16]=fixed_new()
   if opening:
-    let _=sc_tag(aad:,cipher: data.take(size),keys:,rounds:,iv:,edit tag:)
-    if not sc_same(a: tag.as_slice(),b: data.tail(size)): return 4
+    let _=sc_tag(aad:,cipher: data.take(size),edit state:,last:,keys:,rounds:,iv:,edit tag:)
+    if last and not sc_same(a: tag.as_slice(),b: data.tail(size)): return 4
   var p: u32=0
   while p<size:
     var block: FixedArray[u8,16]=fixed_new()
     for i in 0..<12:
       block[i]=iv[i]
-    let counter=(p>>4)+2
+    let counter=as_u32(offset>>4)+(p>>4)+2
     for byte in 0..<4:
       block[15-byte]=as_u8(counter>>(8*byte))
     let _=sc_block(keys:,rounds:,edit block:)
@@ -140,7 +160,8 @@ pub fn sc_gcm(opening: bool,key,iv,aad,data: Slice[u8],edit dst: Slice[u8]) -> u
       dst[p]=data[p]^block[i]
       p+=1
   if not opening:
-    let _=sc_tag(aad:,cipher: dst.take(size),keys:,rounds:,iv:,edit tag:)
-    for i in 0..<16:
-      dst[size+i]=tag[i]
+    let _=sc_tag(aad:,cipher: dst.take(size),edit state:,last:,keys:,rounds:,iv:,edit tag:)
+    if last:
+      for i in 0..<16:
+        dst[size+i]=tag[i]
   return 0

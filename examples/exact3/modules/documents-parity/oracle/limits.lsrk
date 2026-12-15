@@ -149,3 +149,20 @@ pub fn test_doc_exact_capacity() -> bool:
   if doc_escape(edit dst: dst.as_mut_slice().take_mut(2),at: 0,x: 10)!=2 or not dst.as_slice().eq_at(0,b"\\n"): return false
   if doc_put(edit dst: dst.as_mut_slice(),p: 1,s: b"abc")!=DOC_BAD: return false
   return doc_put(edit dst: dst.as_mut_slice(),p: 1,s: b"ab")==3 and dst.as_slice().eq_at(1,b"ab")
+
+@export_abi
+pub fn test_doc_diagnostic_edges() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,96]=fixed_new()
+  let unknown=b"{\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\":1}"
+  let err=doc_diagnostic(s: unknown,edit dst: dst.as_mut_slice())
+  if err==DOC_BAD or not dst.as_slice().eq_at(0,b"missing field \x60version\x60"): return false
+  if doc_scan(b"-01")!=doc_fail(code: 14,p: 3): return false
+  if doc_scan(b"-0.1")!=0: return false
+  if doc_scan(b"\"\\ud800\"")!=doc_fail(code: 27,p: 8): return false
+  if doc_scan(b"\"\\ud800")!=doc_fail(code: 6,p: 7): return false
+  if doc_scan(b"\"\\xD800\"")!=doc_fail(code: 6,p: 8): return false
+  if doc_reason(code: 25,edit dst: dst.as_mut_slice())!=30 or not dst.as_slice().eq_at(0,b"invalid kept document manifest"): return false
+  if doc_reason(code: 28,edit dst: dst.as_mut_slice())!=DOC_BAD: return false
+  let n=doc_diagnostic(s: b"\"\xff\"",edit dst: dst.as_mut_slice())
+  return n!=DOC_BAD and dst.as_slice().eq_at(0,b"invalid unicode code point")

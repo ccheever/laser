@@ -9,3 +9,6 @@ store.lsrk	77	<	<=	doc_scan validated the complete entries array. Its closing br
 store.lsrk	80	s[i]!=44	false	The syntax pass has already checked every separator in entries. The closing bracket exits the loop before this test.
 stream.lsrk	51	>	>=	At equality the assignment stores the value already in count.
 strings.lsrk	168	<	<=	doc_quote returns at least two bytes for success and a negative code for failure. Zero is unreachable.
+store.lsrk	93	>=	>	The syntax pass validated a complete entries array before iteration. Its closing bracket stops the loop with i strictly inside the input.
+manifest.lsrk	220	>48	>49	doc_unquote has a 48-byte loan. It returns at most 48 or DOC_BAD, greater than both bounds.
+schema.lsrk	134	kind==2	true	Inside kind<4 the following kind==3 and kind<2 branches each overwrite ok before its first use. Only kind 2 keeps the string predicate.

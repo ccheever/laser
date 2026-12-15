@@ -364,3 +364,43 @@ pub fn test_sc_scalar_retry() -> bool:
   w[112]=1
   if not sc_publish(w:,edit dst: dst.as_mut_slice()): return false
   return sc_read_signature(edit w:,sig: dst.as_slice()) and dst[63]==1
+
+@export_abi
+pub fn test_sc_high_counters() -> bool:
+  facets no_gc, fuel
+  // Independent OpenSSL AES-128-ECB of 96 zero bits followed by the
+  // counter 10000001, 10000002 or ffffffff (hex), under a zero key.
+  var zero: FixedArray[u8,16]=fixed_new()
+  let key=zero.as_slice()
+  let iv=key.take(12)
+  var state: FixedArray[u64,3]=fixed_new()
+  var storage: FixedArray[u8,32]=fixed_new()
+  let dst=storage.as_mut_slice()
+  let w=state.as_mut_slice()
+  if sc_gcm_part(opening: false,key:,iv:,aad: b"",data: key,last: false,edit state: w.take_mut(2),edit dst:)!=99: return false
+  if sc_gcm_part(opening: false,key:,iv:,aad: b"",data: b"",last: false,edit state: w,edit dst:)!=99: return false
+  if sc_gcm_part(opening: false,key:,iv:,aad: b"",data: iv,last: false,edit state: w,edit dst:)!=99: return false
+  w[2]=1
+  if sc_gcm_part(opening: false,key:,iv:,aad: b"",data: key,last: false,edit state: w,edit dst:)!=99: return false
+  w[2]=4294967280
+  if sc_gcm_part(opening: false,key:,iv:,aad: b"",data: key,last: false,edit state: w,edit dst:)!=0: return false
+  if w[2]!=4294967296 or not dst.eq_at(0,b"\x6a\xf5\x7a\x8e\x5e\xfe\x6e\xb5\xfa\xb4\xcf\x19\x2a\x28\x5a\x43"): return false
+  if sc_gcm_part(opening: false,key:,iv:,aad: b"",data: key,last: false,edit state: w,edit dst:)!=0: return false
+  if not dst.eq_at(0,b"\x22\x20\x08\xfb\x0d\x6a\xcd\x60\x95\x76\x13\x86\xf6\x04\x75\x68"): return false
+  w[2]=68719476688
+  if sc_gcm_part(opening: false,key:,iv:,aad: b"",data: key,last: true,edit state: w,edit dst:)!=0: return false
+  if not dst.eq_at(0,b"\x28\xc1\x63\x80\xc4\x91\x08\x8c\xa0\x19\xf8\xa7\x68\x53\xb1\xe8"): return false
+  if sc_gcm_part(opening: false,key:,iv:,aad: b"",data: b"x",last: true,edit state: w,edit dst:)!=13: return false
+  if sc_gcm_part(opening: true,key:,iv:,aad: b"",data: key,last: false,edit state: w,edit dst:)!=4: return false
+  return sc_error(code: 13,got: 0,expected: 0,detail: b"",edit dst:)==19 and dst.eq_at(0,b"AES-GCM seal failed")
+
+@export_abi
+pub fn test_sc_window_bounds() -> bool:
+  facets no_gc, fuel
+  var storage: FixedArray[u8,64]=fixed_new()
+  let dst=storage.as_mut_slice()
+  if sc_pb_limit(256)!=137438953440 or sc_pb_limit(384)!=206158430160 or sc_pb_limit(512)!=274877906880: return false
+  if sc_derive_at(pbkdf: true,hash: 256,key: b"",salt: b"",info: b"",iterations: 1,amount: 1,offset: 1,edit dst:)!=99: return false
+  if sc_derive_at(pbkdf: true,hash: 256,key: b"",salt: b"",info: b"",iterations: 1,amount: 1,offset: 137438953472,edit dst:)!=99: return false
+  if sc_derive_at(pbkdf: true,hash: 256,key: b"",salt: b"",info: b"",iterations: 1,amount: 33,offset: 137438953408,edit dst:)!=99: return false
+  return sc_derive_at(pbkdf: false,hash: 256,key: b"",salt: b"",info: b"",iterations: 1,amount: 1,offset: 32,edit dst:)==99
