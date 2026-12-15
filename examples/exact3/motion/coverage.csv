@@ -1,8 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-motion/src/animation.rs,680,src,complete,3,animation.lsrk types.lsrk,"Timing, lists, validation, tracks and sampling"
-motion/src/animation/parse.rs,885,src,complete,3,animation_parse.lsrk transitions/parse.lsrk paint/property.lsrk paint/color.lsrk,"Rules, keyframe grammar, patches, name requests, CSS and errors. Host publishes the link bit"
-motion/src/animation/schedule.rs,96,src,complete,3,animation_schedule.lsrk animation.lsrk,Next step or iteration change including reversed steps
-motion/src/animation/tests.rs,506,test,replayed,3,oracle/animation_parse.rs oracle/animation.rs,All 18 original cases including shorthand and keyframe grammar
 motion/src/engine.rs,1084,src,complete,3,engine.lsrk engine_index.lsrk engine_slots.lsrk,"Observation transactions, timing, ordered edits and frame queries. Rust projects typed payloads for borrows"
 motion/src/engine/animate.rs,485,src,complete,3,engine_animate.lsrk,"Playback changes, interruption and pending clocks"
 motion/src/engine/clock.rs,280,src,complete,3,engine_clock.lsrk vendor/base/libm,"Clock membership, phase, joining, seek and signed Euclidean remainder"
@@ -27,7 +23,6 @@ motion/src/gesture/runtime.rs,1465,src,complete,3,gesture_runtime.lsrk gesture_p
 motion/src/gesture/script.rs,266,src,complete,3,gesture_script.lsrk gesture_types.lsrk foundation/math.lsrk,"K sizing, interpolation, dispatch and refusal. Host supplies backing and answers calls"
 motion/src/gesture/types.rs,784,src,complete,3,gesture_types.lsrk types.lsrk,"Presets, validation, permissions and swipe behavior. PlatformFeel and TouchAction const methods become runtime calls in the adapter"
 motion/src/lib.rs,76,src,complete,3,join types.lsrk,76-source join with 14 modules and 48 checked re-exports
-motion/tests/it/animation.rs,805,test,replayed,3,oracle/animation.rs oracle/players.rs oracle/playback.rs,"All original cases integrated through K engine, playback and hold paths"
 motion/tests/it/cadence.rs,61,test,replayed,3,oracle/players.rs oracle/playback.rs,All original cases integrated through K playback and engine
 motion/tests/it/clock.rs,310,test,replayed,3,oracle/players.rs oracle/playback.rs,All original cases integrated through K playback and engine
 motion/tests/it/culling_and_cause.rs,366,test,replayed,3,oracle/engine.rs oracle/players.rs oracle/holds.rs,All original cases integrated through K playback and engine

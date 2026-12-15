@@ -40,7 +40,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 
 | Rust source | Public declaration | K counterpart | Owner |
 |---|---|---|---|
-| animation.rs | `animation` | `animation.lsrk` | static |
+| animation.rs | `animation` | `animation/animation.lsrk` | static |
 | animation.rs | `easing_css ← parse::easing_css` | `motion_animation_parse_easing_css` | rule holder |
 | animation.rs | `is_easing ← parse::is_easing` | `motion_animation_parse_is_easing` | rule holder |
 | animation.rs | `link ← parse::link` | `motion_animation_parse_link` | rule holder |
