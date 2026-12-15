@@ -49,9 +49,27 @@ def join(paths):
                              for s in path.read_text().splitlines(keepends=True)).rstrip('\n')+'\n')
     return ''.join(parts)
 joined = join(files)
-names = re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',joined,re.M)
-duplicates = [name for name,n in Counter(names).items() if n>1]
-assert not duplicates, duplicates
+# Unresolved functions can silently return zero. Reject a missing
+# group call up front, with an actionable location in the original file.
+definitions = {}
+calls = {}
+for path in files:
+    for number,line in enumerate(path.read_text().splitlines(),1):
+        site = f"{path.relative_to(src)}:{number}"
+        code = re.sub(r'b"(?:[^"\\]|\\.)*"|//.*', '', line)
+        m = re.match(r'^(?:pub )?(?:fn|const|record|sum|owner)\s+(\w+)',code)
+        if m:
+            name = m[1]
+            if name in definitions:
+                raise SystemExit(f"{site}: {name} already declared at {definitions[name]}")
+            definitions[name] = site
+            code = code[m.end():]
+        for call in re.findall(r'\b(cs_\w+)\s*\(',code):
+            calls.setdefault(call,site)
+missing = [f"{site}: unresolved call to {name}" for name,site in calls.items() if name not in definitions]
+if missing:
+    raise SystemExit('\n'.join(missing))
+print(len(definitions),"unique declarations,",len(calls),"resolved cs_ names")
 (out/"joined.lsrk").write_text(joined)
 (out/"syntax.lsrk").write_text(join(files[:lex_count]))
 (out/"groups.txt").write_text(''.join(g+'\n' for g in landed))
