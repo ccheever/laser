@@ -151,6 +151,13 @@ def shared_checks():
         reports[name] = dict(three_arm=count, wasm=count, lean=targets,
                              sha256=digest(driver), wasm_sha256=digest(f'shared/{name}.wasm'))
     assert reports['look']['three_arm'] >= 5
+    assert reports['payload']['three_arm'] >= 5
+    reference = digest(g/'oracle/base/payload.txt')
+    assert reference == digest('payload-rust.txt') == digest('payload-k.txt')
+    for fault in ('skip', 'replace'):
+        assert reference != digest(f'payload-{fault}.txt')
+    assert 'Wasm matched 160 Rust resource observations' in text('shared/payload.run')
+    reports['payload'].update(bytes=160, trace_sha256=reference, refused=['skip', 'replace'])
     assert reports['arguments']['three_arm'] >= 4
     reference = digest(g/'oracle/base/arguments.txt')
     assert reference == digest('arguments-rust.txt') == digest('arguments-k.txt')

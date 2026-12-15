@@ -1866,3 +1866,76 @@ Keep the comparator latch independent of the cleanup latch.
 For `tests/poison.rs`, use gc_box_clear on interrupted presentation
 values and preserve the original error channel. Component destructors
 and interrupted queue retirement still need their own providers.
+
+## Resource values behind Slot and AnyResource
+
+Eight paths depend on this across 5,671 lines. Import the GcPayload,
+GcPayloadCell and GcPayloadPool records and gc_payload functions from
+[shared/payload.lsrk](shared/payload.lsrk). Use one pool per sharing
+domain. This version handles resources represented by owned bytes
+with ordinary copying. Custom clone, hash and destructor behavior
+still need the game's concrete operations. See [EXPORTS.md](EXPORTS.md).
+
+### World
+
+For `src/resources.rs` and `src/world.rs`, pair the slot metadata with
+a typed root. At installation use gc_payload_put on a detached empty
+root, swap into the slot, invalidate marks and hashes, then release
+the old root. Bind a guard to the root identity. Read through
+gc_payload_read without marking. On mutable dereference mark first
+and use gc_payload_write. Only first write to a shared value copies.
+Keep the existing read-only, content and loan refusal channels.
+
+### History
+
+For `src/checkpoints.rs`, capture and open via gc_payload_share for
+each slot. For restore use gc_payload_restore. Result 1 leaves the
+mark intact. On 2 set the revision, restore sealed content digests
+and collect the displaced roots. Call gc_payload_release only after
+the full restore. For `tests/edges.rs`, check the open branch against
+the capture after writing the original and again after repeated
+restore. Use the crossing histories in shared/payload_test.lsrk.
+
+### Schema
+
+For `src/registry.rs`, give each concrete byte-backed resource a
+stable kind at registration. Use gc_payload_empty for an uninitialized
+slot. gc_payload_find validates the kind before the typed reader runs.
+
+### Content
+
+For `src/content.rs`, initialize a detached Blob through gc_payload_put.
+Seal its digest separately. Share the root with captures and never
+expose the mutable operation through a sealed content guard.
+
+### Saves
+
+For `src/save.rs`, gc_payload_find distinguishes absence from a live
+zero-length value. Pass gc_payload_read bytes to the concrete K Data
+encoder. Stage the decoded value via gc_payload_put before adoption.
+Keep the wire presence marker and content exclusion rules.
+
+### Archives
+
+For `src/save/autosave.rs`, acquire the frozen claim with gc_payload_share.
+Read it using gc_payload_read while the live world continues to write.
+Release the claim at completion or cancellation.
+
+## Combined run on fcaa8b4eec with compiler 335a4d45
+
+Delivery and Schema passed. The working directory was core.ShpDkyc0.
+
+### Pages
+
+The release Core run failed again in cow_paging_020.rs at 101:5,
+with 0 on the left and 16 on the right. The test passed in debug.
+The failing binary reported 324 passed, one failed and 14 ignored.
+Keep the stock release failure visible separately from K comparisons.
+
+### Events
+
+The same default release overlay failed at input/contacts.rs:87:27
+with E0425 for PointerPhase. See the qualified-name patch above.
+The automatic sweep also reported a survivor in projections.lsrk:80
+when the nodes.len<8 condition became false. Exercise the short
+workspace path or record why the caller cannot reach it.

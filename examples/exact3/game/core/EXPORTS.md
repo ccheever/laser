@@ -109,3 +109,30 @@ with the matching payload and copy serial. Allocated copies share
 the allocation and receive successive serials. The next armed
 cleanup consumes its latch. On trace exhaustion retry without
 discarding the claim.
+
+## Owned resource bytes
+
+[shared/payload.lsrk](shared/payload.lsrk) stores closed resource
+types whose complete value is a byte sequence with ordinary copy and
+drop semantics. The owner selects a stable kind for each type. These
+are in-memory values, independent of the Data wire format. A resource
+with no bytes can still be present. Keep the two arenas and records
+inside K for the lifetime of the histories that share them.
+
+| Name | Contract |
+|---|---|
+| GcPayload | Kind, slot and generation. Generation zero means absent. Each present root owns one claim. Assignment moves a claim. |
+| GcPayloadCell | Kind, claim count, generation, byte offset and size. Reacquire after release. |
+| GcPayloadPool | Bytes in use and byte limit. Pair with one Arena[GcPayloadCell] and one Arena[u8]. |
+| gc_payload_pool, gc_payload_empty | Create pool state and a typed absent root. |
+| gc_payload_put | Copy a slice into a fresh allocation for an absent root. Stage a replacement in a separate empty root. |
+| gc_payload_find, gc_payload_read | Check type and generation. Missing and stale roots give zero claims. Read requires an exact-sized destination. |
+| gc_payload_share | Acquire a claim in a typed empty destination. An absent source leaves it empty. |
+| gc_payload_write | Write one byte, detaching from captures on first write even when the value is equal. |
+| gc_payload_restore | Return 0 on failure, 1 for the same identity and 2 for replacement. Move the old value into the empty held root for deferred release. |
+| gc_payload_release | Drop a claim and empty the root. The final claim compacts the live byte prefix. Header slots recycle up to the last generation. |
+
+Start the arenas empty. Keep the live byte count within the limit.
+A failed reservation can increase spare capacity and leaves every live
+claim and byte intact. Do not mix pools. The kind and handle are internal
+to the game. World owns the borrow, marks, content policy and digest.

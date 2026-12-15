@@ -5,3 +5,5 @@ boxes.lsrk	54	0	1	Every branch that reaches retain assigns serial first. The oth
 boxes.lsrk	81	false	true	Every behavior assigns fails or returns before the flag is read.
 boxes.lsrk	91	3	2	The live lookup already succeeded. No change to rows occurs before release repeats the lookup. The error branch cannot run.
 boxes.lsrk	91	3	4	The same live lookup makes the release error branch unreachable.
+payload.lsrk	40	0	1	The reservation fills spare bytes only. Both callers overwrite the complete span before returning the new claim.
+payload.lsrk	129	>	>=	Releasing a zero-length value with compaction enabled copies each byte to itself and subtracts zero from later offsets.

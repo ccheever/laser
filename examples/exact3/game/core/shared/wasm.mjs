@@ -56,3 +56,19 @@ if (name === 'boxes') {
   }
   console.log('Wasm matched', cases.length, 'Rust clone and cleanup histories')
 }
+
+if (name === 'payload') {
+  const values = readFileSync(new URL('../oracle/base/payload.txt', import.meta.url), 'utf8')
+    .trim().split(/\s+/).map(Number)
+  assert.equal(values.length, 160)
+  for (const [i, seed] of [0, 1, 128, 255].entries()) {
+    const view = new DataView(k.memory.buffer)
+    view.setUint32(ret + 8, ret + 16, true)
+    view.setUint32(ret + 12, 40, true)
+    new Uint8Array(k.memory.buffer, ret + 16, 40).fill(0xff)
+    assert.equal(k.laser_gc_payload_trace(seed, ret + 8, ret), 0)
+    assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+    assert.deepEqual([...new Uint8Array(k.memory.buffer, ret + 16, 40)], values.slice(i * 40, i * 40 + 40))
+  }
+  console.log('Wasm matched', values.length, 'Rust resource observations')
+}

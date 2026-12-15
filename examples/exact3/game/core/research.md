@@ -1961,3 +1961,30 @@ remain in shared/mutation-survivors.tsv.
 543,602 byte image. The combined runs are tracked separately in the
 lane report. This comparison checks the published provider. The
 consumer groups still own their installation and rollback sequences.
+
+## 2026-12-15 · Owned resource values on 335a4d45
+
+[observed] The reference game holds confirmation to allow rollback.
+Without that call the stock simulation returned RestoreConfirmed at
+both tick zero and tick one. It opens a checkpoint, writes the live
+world and the opened world separately, restores twice, writes again
+and reopens. All 160 byte observations matched native and Wasm.
+Skipping the K call and replacing a restored byte both failed.
+Five tests passed on the three native arms and Wasm with 59/93
+approved and 34 residual checks per target.
+
+[observed] The K root keeps a typed generational claim. The first
+write to a shared value copies its live bytes. A repeated restore
+checks identity. Final release compacts the remaining bytes without
+changing root identity. The test game has one owned byte vector.
+The specialized resource provider leaves custom clone and drop
+behavior to game-specific functions and wire coding to Data.
+
+[observed] The 213-source join approved 6,943/12,590 per target with
+5,647 residual checks and 817 public exports in 543,602 Wasm bytes.
+The initial sweep rejected 185/190. An added test exercises a pool
+at its exact byte limit and zero-length allocations immediately before
+and after a nonempty allocation.
+The final sweep rejected 188/190 with no timeouts. Initializing spare
+capacity that is overwritten before publication and compacting a
+zero-byte span are equivalent edits. Both are recorded in shared.
