@@ -27,6 +27,12 @@ def harvest(run):
     helper=inputs[inputs.index("struct Fixed;"):inputs.index("#[test]")]
     for key,source in zip(("COUNT","ACCOUNT","DRAFT"), re.findall('r#"(.*?)"#',inputs,re.S)):
         helper+=f'const {key}: &str = r#"{source}"#;\n'
+    terminal=(rust/pkg/"src/terminal_companion.rs").read_text()
+    helper+=terminal[terminal.index("    struct Cell;"):terminal.index("    #[test]")]
+    fixtures=re.findall(r'let source = (".*?\n");',terminal,re.S)
+    assert len(fixtures)==3
+    for key,source in zip(("GRID","ABSOLUTE","LIST"),fixtures):
+        helper+=f"const {key}: &str = {source};\n"
     tests=tree/pkg/"tests"
     write(tests/"fixtures.in",helper)
     write(tests/"origin_capture.rs",P("oracle/harvest.rs").read_text())

@@ -8,6 +8,7 @@ include!("fixtures.in");
 fn harvest() {
     let mut out = std::fs::File::create(std::env::var("ORIGIN_CAPTURE").unwrap()).unwrap();
     hook_vectors(&mut out);
+    reload_vectors(&mut out);
     let plan = compile(DRAFT);
     let mut engine = CoreEngine::new(&plan, 3, host()).unwrap();
     writeln!(out,"clock 0 0 {} {} 0",engine.clock_to(0.) as u32, engine.now_ms().to_bits()).unwrap();
@@ -67,3 +68,62 @@ fn hook_vectors(out: &mut std::fs::File) {
         writeln!(out,"field {} {} {}",draft.is_open() as u8,(id=="draft") as u8,code).unwrap();
     }
 }
+
+fn terminal(source:&str, id:u64, width:f32, height:f32) -> CoreEngine {
+    CoreEngine::open_terminal(contract::compile(source).unwrap(),id,Box::new(Cell),
+        Viewport {width,height,font:16.},exact_core_link::terminal()).unwrap()
+}
+
+fn reload_vectors(out:&mut std::fs::File) {
+    use exact_core_engine::TerminalSurfaceSample;
+    let sample=TerminalSurfaceSample::default;
+    let mut engine=terminal(GRID,1,640.,384.);
+    let refreshed=engine.refresh_terminal_sources(&[]).unwrap();
+    let tickets=engine.drain_terminal_live_tickets();
+    writeln!(out,"refresh 0 {} {}",refreshed as u8,tickets.len()).unwrap();
+    let error=engine.open_terminal_with_surface("/gone",sample()).unwrap_err();
+    assert_eq!(error,"open / for a plan without routes (got /gone)");
+    writeln!(out,"launch 3 {}",engine.is_open() as u8).unwrap();
+    let initial=engine.open_terminal_with_surface("/",sample()).unwrap();
+    writeln!(out,"launch 2 {}",engine.is_open() as u8).unwrap();
+    let refreshed=engine.refresh_terminal_sources(&[]).unwrap();
+    writeln!(out,"refresh 1 {} {}",refreshed as u8,engine.drain_terminal_live_tickets().len()).unwrap();
+    assert!(engine.dispatch_terminal_key(None,None,"t").unwrap());
+    let (fresh,_,report)=engine.reload_terminal_plan(compile(GRID),2,&initial,sample()).unwrap();
+    assert_eq!(engine.slot_by_name("dim"),fresh.slot_by_name("dim"));
+    assert_eq!(engine.session(),1);
+    writeln!(out,"reload 1 2 {} {} {}",fresh.is_open() as u8,report.route_reset as u8,
+        report.carried_slots.len()).unwrap();
+    let mut routed=terminal(ROUTED,3,640.,384.);
+    let init=routed.open_terminal_with_surface("/detail",sample()).unwrap();
+    let (fresh,_,report)=routed.reload_terminal_plan(compile(GRID),4,&init,sample()).unwrap();
+    assert!(routed.is_open() && routed.session()==3);
+    writeln!(out,"reload 1 3 {} {} {}",fresh.is_open() as u8,report.route_reset as u8,
+        report.carried_slots.len()).unwrap();
+    let closed=terminal(GRID,5,640.,384.);
+    let (fresh,_,report)=closed.reload_terminal_plan(compile(GRID),6,&[],sample()).unwrap();
+    writeln!(out,"reload 0 1 {} {} {}",fresh.is_open() as u8,report.route_reset as u8,
+        report.carried_slots.len()).unwrap();
+}
+
+const ROUTED:&str=r#"routes nav
+  home "/" Home
+    detail "/detail" Detail
+  notfound NotFound
+
+component App
+  view
+    main navigationKey=`${top(nav).id}` width="100%" height="100%"
+      outlet
+component Home
+  view
+    text "Home"
+component Detail
+  view
+    text "Detail"
+component NotFound
+  props
+    url: string
+  view
+    text url
+"#;

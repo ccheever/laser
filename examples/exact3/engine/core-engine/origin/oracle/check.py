@@ -32,6 +32,11 @@ def build():
     global stage
     stage=report["rungs"][1]={}
     abi.mkdir(exist_ok=True)
+    latest=max(p for p in P("../../../base/snapshot").iterdir() if p.name.isdigit())
+    for vendor in P("vendor/base").glob("*/*.lsrk"):
+        assert vendor.read_bytes()==(latest/vendor.name).read_bytes()
+        print(vendor,"matches",latest.name)
+        stage.setdefault("vendor",{})[str(vendor)]=latest.name
     src.write_text(join())
     report["source_sha256"]=hashlib.sha256(src.read_bytes()).hexdigest()
     for arch in ["native64","wasm32"]:
@@ -55,9 +60,9 @@ def tests():
         elif op=="clock":
             args=["true" if fields[0]=="1" else "false",*fields[1:]]
             labels=["opened","bits","expected","end","start"]
-        elif op in ("write","reply","field"):
+        elif op in ("write","reply","field","reload","launch","refresh"):
             args=fields
-            labels={"write":"opened valid facts verdict invoked","reply":"seal admission saw ok verdict","field":"opened matches expected"}[op].split()
+            labels={"reload":"opened url staged reset carried","launch":"url expected","refresh":"opened expected tickets","write":"opened valid facts verdict invoked","reply":"seal admission saw ok verdict","field":"opened matches expected"}[op].split()
         else: raise ValueError(op)
         assert len(args)==len(labels)
         params=",".join(f"{k}:{v}" for k,v in zip(labels,args))
@@ -81,7 +86,10 @@ def replay():
     stage["wasm"]=int(run("node","../oracle/wasm_test.js",wasm))
     assert n==stage["wasm"]
     stage["mutations"]=[]
-    for a,b in [("changed=current!=dark","changed=current==dark"),("cutoff>=0.0","cutoff>0.0"),("at==due","at!=due")]:
+    for a,b in [("changed=current!=dark","changed=current==dark"),("cutoff>=0.0","cutoff>0.0"),("at==due","at!=due"),
+                 ("if facts: return 9","if facts: return 10"),("if admitted: return 2","if admitted: return 4"),
+                 ("and not covered","and covered"),("if not success: return 6","if not success: return 10"),
+                 ("if prior==6: return 7","if prior==6: return 8"),("if changed: return 4","if changed: return 2")]:
         assert source.count(a)==1
         mutant=work/"mutant.lsrk"
         mutant.write_text(source.replace(a,b))

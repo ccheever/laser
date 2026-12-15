@@ -97,3 +97,62 @@ pub fn test_ce_origin_loans() -> bool:
 	if ce_apply_origin_writes(prior:12,opened:true,success:false,routed:true,facts:false)!=0: return false
 	if ce_deliver_recorded(prior:3,admitted:true)!=0: return false
 	return ce_type_from_host(prior:6,opened:true,chosen:true,verdict:0)==0
+
+fn ce_origin_refresh_case(opened,expected,tickets:u32) -> bool:
+	var step=ce_refresh_terminal_sources(prior:0,opened:opened!=0,success:true,changed:false)
+	if ce_drain_terminal_live_tickets(opened!=0)!=(opened==1): return false
+	if step==1: step=ce_refresh_terminal_sources(prior:1,opened:true,success:true,changed:false)
+	return step==2 and expected==0 and tickets==0
+
+fn ce_origin_launch_case(url,expected:u32) -> bool:
+	var step:u32=0
+	var published=false
+	for i in 0..<10:
+		step=ce_origin_open_carry(prior:step,routes:true,router:false,url:,success:true)
+		if step==3: return expected==0 and not published
+		if step==9: published=true
+		if step==12: return expected==1 and published
+	return false
+
+fn ce_origin_reload_case(opened,url,staged,reset,carried:u32) -> bool:
+	var step:u32=0
+	var retry=false
+	var live=false
+	for i in 0..<8:
+		step=ce_reload_terminal_plan(prior:step,opened:opened!=0,url:,success:step!=4,same:true)
+		if step==1: live=true
+		if step==6: retry=true
+		if step==8 or step==9:
+			if live!=(opened!=0) or (carried!=0 and not live): return false
+			return staged==1 and (step==9)==(reset==1) and retry==(url==3)
+	return false
+
+fn ce_origin_open_step(prior:u32,success:bool) -> u32:
+	return ce_origin_open_carry(prior:,routes:true,router:true,url:3,success:)
+
+fn ce_origin_retry(prior:u32,success,same:bool) -> u32:
+	return ce_reload_terminal_plan(prior:,opened:true,url:3,success:,same:)
+
+@export_abi
+pub fn test_ce_origin_retry_release() -> bool:
+	if ce_origin_url(b"")!=1 or ce_origin_url(b"/")!=2 or ce_origin_url(b"//")!=3: return false
+	if ce_origin_url(b"x")!=3 or ce_origin_url(b"\xff")!=0: return false
+	if ce_open_terminal_with_surface(reloading:false,opened:true)!=2: return false
+	if ce_origin_open_step(prior:0,success:true)!=1: return false
+	if ce_origin_open_carry(prior:0,routes:false,router:true,url:2,success:true)!=2: return false
+	if ce_origin_open_step(prior:1,success:false)!=13 or ce_origin_open_step(prior:1,success:true)!=4: return false
+	if ce_origin_open_step(prior:4,success:false)!=13 or ce_origin_open_step(prior:4,success:true)!=5: return false
+	if ce_origin_open_step(prior:5,success:false)!=6 or ce_origin_open_step(prior:6,success:true)!=7: return false
+	if ce_origin_open_step(prior:7,success:true)!=0 or ce_origin_open_step(prior:5,success:true)!=8: return false
+	for i in 8..<12:
+		if ce_origin_open_step(prior:i,success:true)!=i+1: return false
+	if ce_origin_open_step(prior:12,success:true)!=0: return false
+	if ce_origin_retry(prior:3,success:false,same:false)!=10: return false
+	if ce_origin_retry(prior:4,success:true,same:false)!=9 or ce_origin_retry(prior:4,success:true,same:true)!=8: return false
+	if ce_origin_retry(prior:5,success:false,same:false)!=10: return false
+	if ce_origin_retry(prior:6,success:false,same:false)!=10: return false
+	if ce_origin_retry(prior:7,success:false,same:false)!=10: return false
+	if ce_origin_retry(prior:8,success:true,same:true)!=0: return false
+	if ce_refresh_terminal_sources(prior:1,opened:true,success:false,changed:true)!=3: return false
+	if ce_refresh_terminal_sources(prior:1,opened:true,success:true,changed:true)!=4: return false
+	return ce_refresh_terminal_sources(prior:2,opened:true,success:true,changed:true)==0

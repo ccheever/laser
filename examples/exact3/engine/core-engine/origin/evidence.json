@@ -5,6 +5,9 @@
   "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "rungs": {
     "1": {
+      "vendor": {
+        "vendor/base/007/text.lsrk": "007"
+      },
       "commands": [
         "laser verify $TMPDIR/origin.lsrk --lean --target=native64 --json",
         "laser build $TMPDIR/origin.lsrk --lean --target=native64 --release --emit-abi $TMPDIR/abi --static-lib $TMPDIR/abi/liborigin.a",
@@ -12,12 +15,12 @@
         "laser build $TMPDIR/origin.lsrk --lean --target=wasm32 --release -o $TMPDIR/origin.wasm"
       ],
       "native64": {
-        "approved": 4,
-        "residual": 0
+        "approved": 71,
+        "residual": 41
       },
       "wasm32": {
-        "approved": 4,
-        "residual": 0
+        "approved": 71,
+        "residual": 41
       }
     },
     "2": {
@@ -29,16 +32,22 @@
         "node ../oracle/wasm_test.js $TMPDIR/test.wasm",
         "laser test $TMPDIR/mutant.lsrk",
         "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
         "laser test $TMPDIR/mutant.lsrk"
       ],
-      "vectors": 36,
-      "tests": 5,
+      "vectors": 43,
+      "tests": 6,
       "arms": [
         "native -O3",
         "ASan/UBSan forced checks",
         "Pilot"
       ],
-      "wasm": 5,
+      "wasm": 6,
       "mutations": [
         [
           "changed=current!=dark",
@@ -51,11 +60,35 @@
         [
           "at==due",
           "at!=due"
+        ],
+        [
+          "if facts: return 9",
+          "if facts: return 10"
+        ],
+        [
+          "if admitted: return 2",
+          "if admitted: return 4"
+        ],
+        [
+          "and not covered",
+          "and covered"
+        ],
+        [
+          "if not success: return 6",
+          "if not success: return 10"
+        ],
+        [
+          "if prior==6: return 7",
+          "if prior==6: return 8"
+        ],
+        [
+          "if changed: return 4",
+          "if changed: return 2"
         ]
       ]
     }
   },
   "passed": true,
-  "source_sha256": "d5453d27aca74826ae8e7da7adcd36c04d1ac2078f81bea90b11adfbf5aa7dd4",
+  "source_sha256": "8756d1c051b99c8c1f2362f3b40146765ef5a9b55e228a0d09148e25bb9917bb",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

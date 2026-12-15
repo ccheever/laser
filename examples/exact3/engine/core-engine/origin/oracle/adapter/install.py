@@ -15,7 +15,7 @@ def methods(text,files):
     return "use ce_bindings as k;\n"+text if not text.startswith("//!") else text.replace("use super::*;","use super::*;\nuse ce_bindings as k;",1)
 
 def install_source(src):
-    for source,files in {"origin_hooks":["clock","hooks"]}.items():
+    for source,files in {"origin_hooks":["clock","hooks"],"terminal_reload":["reload"]}.items():
         path=src/(source+".rs")
         path.write_text(methods(path.read_text(),files))
 

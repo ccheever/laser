@@ -45,3 +45,17 @@ empty fallback and duplicate delivery. It compares outcomes at the method
 boundary. Core-plan still performs action evaluation, sealing, caching and
 the typed slot transaction. These are external calls, not K implementations
 in this group.
+
+## Reload
+
+Core-plan supplies typed TerminalCarry, live tickets, boot initializers and
+CarryReport. The transfer never edits the live engine. K selects live
+extraction or empty carry, a new sibling, the first URL, a fresh sibling
+for a removed route, and the publication point after projection. A separate
+loan holds the failed shell across retry. The Rust bridge materializes
+these typed loans and error text. Stock Rust on the grid plan carried
+one mutated slot. A routed /detail plan reloaded into that grid reset its
+URL. The same replacement from a closed engine had no reset. These cases
+do not force allocation failure or a refusal by the second shell.
+The private K replay supplies those operation errors. The portable text
+validator comes unchanged from base snapshot 007.
