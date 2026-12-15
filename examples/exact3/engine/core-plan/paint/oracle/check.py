@@ -147,7 +147,9 @@ def suite(focus=None):
             i,j,index,equal=a
             lines.append(f"cp_paint_check_indexed(i: {i}, j: {j}, index: {index}, equal: {equal})")
         elif kind=="op":
-            args=", ".join(f"{key}: {value}" for key,value in zip("code a b sub field tag x y mask".split(),a,strict=True))
+            fields="code a b sub field tag x y mask".split()
+            if len(fields)!=len(a): raise ValueError(row)
+            args=", ".join(f"{key}: {value}" for key,value in zip(fields,a))
             lines.append(f"cp_paint_check_op({args})")
         elif kind=="symbol":
             k,r,c,expect=a
@@ -279,8 +281,6 @@ def check(focus=focus):
     if focus=="shadows": focus="motion"
     if focus in ("paint","baked"):
         source=provider+Path("paint_field.lsrk").read_text()+Path(focus+".lsrk").read_text()
-    if focus=="rows":
-        source=source.replace(Path("baked.lsrk").read_text(),"")
     tests=suite(focus)
     (work/"paint.lsrk").write_text(source)
     (work/"replay.lsrk").write_text(source+tests)
@@ -313,7 +313,7 @@ def check(focus=focus):
         subject=Path(subjects[0]).stem
         if subject=="shadows": subject="motion"
         deps={"motion":["shadows","motion"],"paint":["paint"],"baked":["baked"],
-              "paint_field":[],"rows":["shadows","motion","paint","rows"]}[subject]
+              "paint_field":[],"rows":["shadows","motion","paint","baked","rows"]}[subject]
         batch=provider+"\n".join(Path(f+".lsrk").read_text() for f in ["paint_field",*deps])
         (work/"fault.lsrk").write_text(batch.replace(before,after)+suite(subject))
         run(2,laser,"test","fault.lsrk",refuse=True,seed=seed)

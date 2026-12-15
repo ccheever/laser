@@ -7,7 +7,7 @@ use exact_core::{
 use exact_plan::{BindingsId, BindingsRow, Value};
 
 const NONE: u32 = u32::MAX;
-fn key(pool: &mut Vec<u8>, v: &Value) -> [u32; 3] {
+fn key(pool: &mut TextPool, v: &Value) -> [u32; 3] {
     match v {
         Value::Option(None) => [0, 0, 0],
         Value::Number(n) => [1, n.to_bits() as u32, (n.to_bits() >> 32) as u32],
@@ -17,11 +17,36 @@ fn key(pool: &mut Vec<u8>, v: &Value) -> [u32; 3] {
         },
     }
 }
-fn intern(pool: &mut Vec<u8>, s: &str) -> u32 {
-    pool.resize(pool.len().max(4) + 4 + s.len(), 0);
-    let id = k::cp_paint_text(pool, s.as_bytes(), true).unwrap();
+// Reserve room for another directory entry. K maintains the count,
+// hashes, chains and stable ids, including relinking after growth.
+fn reserve_index(index: &mut Vec<u32>) {
+    let count = index.get(1).copied().unwrap_or(0) as usize;
+    let required = 2 + 4 * (count + 1);
+    if required > index.len() {
+        index.resize(2 + 4 * (count + 1).next_power_of_two(), 0);
+    }
+}
+#[derive(Default)]
+pub(crate) struct TextPool {
+    bytes: Vec<u8>,
+    index: Vec<u32>,
+}
+impl TextPool {
+    pub(crate) fn find(&self, s: &str) -> u32 {
+        k::cp_paint_text_find(&self.bytes, &self.index, s.as_bytes()).unwrap()
+    }
+    #[cfg(cp_adapter)]
+    pub(crate) fn used(&self) -> usize {
+        self.bytes.len()
+    }
+}
+pub(crate) fn intern(pool: &mut TextPool, s: &str) -> u32 {
+    reserve_index(&mut pool.index);
+    pool.bytes.resize(pool.bytes.len().max(4) + 4 + s.len(), 0);
+    let id = k::cp_paint_text(&mut pool.bytes, &mut pool.index, s.as_bytes(), true).unwrap();
     assert_ne!(id, NONE);
-    pool.truncate(u32::from_le_bytes(pool[..4].try_into().unwrap()) as usize);
+    pool.bytes
+        .truncate(u32::from_le_bytes(pool.bytes[..4].try_into().unwrap()) as usize);
     id
 }
 
@@ -29,6 +54,7 @@ fn intern(pool: &mut Vec<u8>, s: &str) -> u32 {
 // views are retained only for returning the original lifetime-bound API.
 struct Payloads {
     handles: Vec<u32>,
+    index: Vec<u32>,
     bytes: Vec<u8>,
     views: Vec<Declaration>,
     first: u32,
@@ -40,19 +66,29 @@ impl Payloads {
         assert_eq!(k::cp_paint_lifetime(&mut handles, 1, 1).unwrap(), 0);
         Self {
             handles,
+            index: Vec::new(),
             bytes: Vec::new(),
             views: Vec::new(),
             first,
         }
     }
     fn retain(&mut self, tag: u32, payload: &[u8], view: &Declaration) -> u32 {
+        reserve_index(&mut self.index);
         self.handles.resize(5 + 3 * (self.views.len() + 1), 0);
         self.bytes
             .resize(self.handles[1] as usize + payload.len(), 0);
         let mut id = [NONE];
         assert_eq!(
-            k::cp_paint_retain(&mut self.handles, &mut self.bytes, 1, tag, payload, &mut id)
-                .unwrap(),
+            k::cp_paint_retain(
+                &mut self.handles,
+                &mut self.index,
+                &mut self.bytes,
+                1,
+                tag,
+                payload,
+                &mut id
+            )
+            .unwrap(),
             0
         );
         if id[0] as usize == self.views.len() {
@@ -135,7 +171,7 @@ fn choices<const ROWS: u32>(
     p: &Plan,
     b: &BindingsRow,
     parse: StyleLink,
-    pool: &mut Vec<u8>,
+    pool: &mut TextPool,
     views: &mut Payloads,
     ops: &mut Vec<u32>,
 ) -> Option<Vec<u32>> {
@@ -155,8 +191,9 @@ fn choices<const ROWS: u32>(
 }
 
 struct Dynamic {
-    pool: Vec<u8>,
+    pool: TextPool,
     store: Vec<u32>,
+    map: Vec<u32>,
     views: Payloads,
 }
 pub struct PaintRows {
@@ -165,6 +202,7 @@ pub struct PaintRows {
     ids: Vec<u32>,
     keys: Vec<u32>,
     registry: Vec<u32>,
+    index: Vec<u32>,
     views: Payloads,
     dynamic: RefCell<Dynamic>,
     parse: Option<StyleLink>,
@@ -183,8 +221,10 @@ fn prepare<const BOUND: bool, const DYNAMIC: bool, const ROWS: u32>(
 ) -> Option<PaintRows> {
     let unit = ((ROWS as u64) << 32) + (BOUND as u64) + (DYNAMIC as u64);
     let mut views = Payloads::new(0);
-    let (mut pool, mut ops, mut ids, mut keys) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let (mut pool, mut ops, mut ids, mut keys) =
+        (TextPool::default(), Vec::new(), Vec::new(), Vec::new());
     let mut registry = vec![0];
+    let mut index = Vec::new();
     let mut bindings = Vec::new();
     for (node_index, node) in p.nodes.iter().enumerate() {
         let node_id = u32::try_from(node_index).unwrap();
@@ -256,10 +296,12 @@ fn prepare<const BOUND: bool, const DYNAMIC: bool, const ROWS: u32>(
                         assert_eq!(k::cp_paint_choices(&t, &mut ids, first).unwrap(), 0);
                         let regional = node.arm.is_some() || !p.regions.is_empty();
                         if regional {
-                            registry.resize(registry.len() + 5, 0);
+                            reserve_index(&mut index);
+                            registry.resize(1 + 5 * (registry[0] as usize + 1), 0);
                             assert_eq!(
                                 k::cp_paint_register(
                                     &mut registry,
+                                    &mut index,
                                     node_id,
                                     ord,
                                     keys.len() as u32,
@@ -284,10 +326,19 @@ fn prepare<const BOUND: bool, const DYNAMIC: bool, const ROWS: u32>(
                         break;
                     }
                     10 => {
-                        registry.resize(registry.len() + 5, 0);
+                        reserve_index(&mut index);
+                        registry.resize(1 + 5 * (registry[0] as usize + 1), 0);
                         assert_eq!(
-                            k::cp_paint_register(&mut registry, node_id, ord, NONE, id.0, written)
-                                .unwrap(),
+                            k::cp_paint_register(
+                                &mut registry,
+                                &mut index,
+                                node_id,
+                                ord,
+                                NONE,
+                                id.0,
+                                written
+                            )
+                            .unwrap(),
                             0
                         );
                         bindings.extend([node_id, ord, 65, id.0, 0, written, NONE, unread]);
@@ -310,6 +361,7 @@ fn prepare<const BOUND: bool, const DYNAMIC: bool, const ROWS: u32>(
     let dynamic = RefCell::new(Dynamic {
         pool,
         store: vec![0],
+        map: Vec::new(),
         views: Payloads::new(views.views.len() as u32),
     });
     let parse = (rows[3] & 2 != 0).then_some(parse);
@@ -319,6 +371,7 @@ fn prepare<const BOUND: bool, const DYNAMIC: bool, const ROWS: u32>(
         ids,
         keys,
         registry,
+        index,
         views,
         dynamic,
         parse,
@@ -344,13 +397,15 @@ impl PaintRows {
         self.choice_index(p, node, ordinal, &v)
     }
     fn choice_index(&self, p: &Plan, node: u32, ord: u16, v: &Value) -> Option<u32> {
-        let mut d = self.dynamic.borrow_mut();
+        let d = &mut *self.dynamic.borrow_mut();
+        reserve_index(&mut d.map);
         let [kind, lo, hi] = key(&mut d.pool, v);
         let mut answer = [NONE];
         let mut parsed = None;
         loop {
             let status = k::cp_paint_regional_choice(
                 &self.registry,
+                &self.index,
                 &self.keys,
                 node,
                 ord.into(),
@@ -361,6 +416,7 @@ impl PaintRows {
                     .as_ref()
                     .map_or(&[][..], |op: &[u32; 7]| op.as_slice()),
                 &mut d.store,
+                &mut d.map,
                 &mut answer,
             )
             .unwrap();
@@ -381,13 +437,15 @@ impl PaintRows {
     }
     pub(crate) fn intern_binding(&self, p: &Plan, b: &BindingsRow, v: &Value) -> Option<u32> {
         self.parse?;
-        let mut d = self.dynamic.borrow_mut();
+        let d = &mut *self.dynamic.borrow_mut();
+        reserve_index(&mut d.map);
         let [kind, lo, hi] = key(&mut d.pool, v);
         let mut answer = [NONE];
         let mut parsed = None;
         loop {
             let status = k::cp_paint_intern_binding(
                 &mut d.store,
+                &mut d.map,
                 b.id.into(),
                 b.written as u32,
                 kind,
@@ -422,7 +480,7 @@ impl PaintRows {
         turn: &mut Turn<'_>,
         site: SlotId,
     ) -> Result<(), CoreFault> {
-        let b = k::cp_paint_inline_binding(&self.registry, node, ord.into()).unwrap();
+        let b = k::cp_paint_inline_binding(&self.registry, &self.index, node, ord.into()).unwrap();
         if b != NONE {
             return self.inline(p, &p.binding(BindingsId(b)), ord, v, turn, site, None);
         }
@@ -516,7 +574,7 @@ fn publish(
 }
 struct Bound {
     keys: Option<Vec<u32>>,
-    pool: Vec<u8>,
+    pool: TextPool,
     binding: BindingsRow,
 }
 impl crate::BoundStyle for Bound {
@@ -546,12 +604,8 @@ impl crate::BoundStyle for Bound {
         {
             1 => {
                 let [kind, lo, hi] = match v.as_str() {
-                    Some(s) => [
-                        2,
-                        k::cp_paint_text_find(&self.pool, s.as_bytes()).unwrap(),
-                        0,
-                    ],
-                    None => key(&mut Vec::new(), v),
+                    Some(s) => [2, self.pool.find(s), 0],
+                    None => key(&mut TextPool::default(), v),
                 };
                 let idx =
                     k::cp_paint_choice_index(self.keys.as_ref().unwrap(), kind, lo, hi).unwrap();
@@ -576,7 +630,7 @@ fn bind_mode<const ROWS: u32>(
     parse: StyleLink,
     dynamic: bool,
 ) -> Option<Box<dyn crate::BoundStyle>> {
-    let mut pool = Vec::new();
+    let mut pool = TextPool::default();
     let keys = choices::<ROWS>(
         p,
         b,
