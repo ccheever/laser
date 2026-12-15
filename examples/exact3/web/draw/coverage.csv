@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/drawing.rs,280,src,untouched,0,,
+web/src/drawing.rs,280,src,partial,2,bytes.lsrk turn.lsrk,turn only
 web/src/drawing_layout.rs,524,src,untouched,0,,
 web/src/drawing_module.rs,260,src,untouched,0,,
 web/tests/caltrain-home/drawer.rs,128,test,untouched,0,,

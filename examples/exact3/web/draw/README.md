@@ -30,3 +30,10 @@ The test-only drawer and map body stay Rust. The host compiles them against
 generated declarations. The benchmark workload is replacement of all four
 hooks in mutation.js with viewport enabled, comparing exact output and
 recording alternating raw wall times and peak process RSS for optimized builds.
+
+Run `./check.sh` with the environment from PORTING.md, including RUST_TREE.
+Use `./check.sh k` for K-only builds and replay, and `./check.sh bench` for
+paired samples. The private Rust oracle compiles the original hook and event
+bodies verbatim from the pin and links the public web crate. The oracle
+checks committed vectors, with regeneration explicit in `./check.sh harvest`.
+The first slice has 100 Rust oracle and benchmark lines and zero adapter lines.

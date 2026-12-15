@@ -1,0 +1,55 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "failures": [],
+  "rung1": {
+    "commands": [
+      "$LASER build $TMPDIR/webdraw.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebdraw.a",
+      "$LASER build $TMPDIR/webdraw.lsrk --release --lean --target=wasm32 -o $TMPDIR/webdraw.wasm"
+    ],
+    "sha256": "14ccf1c272f758e431d186db71a489952d802e7ab27a852793c54138e109a70a",
+    "native": {
+      "approved": 97,
+      "residual": 46
+    },
+    "wasm32": {
+      "approved": 97,
+      "residual": 46
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc --version",
+      "cargo build --offline --locked -p exact-static-web --message-format=json",
+      "rustc --edition=2021 -O oracle/harvest.rs @$TMPDIR/flags -o $TMPDIR/oracle",
+      "$TMPDIR/oracle",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "node oracle/wasm.mjs $TMPDIR/webdraw.wasm",
+      "rustc --edition=2021 -O oracle/compare.rs -L $TMPDIR -lstatic=webdraw -o $TMPDIR/compare",
+      "$TMPDIR/compare",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json"
+    ],
+    "oracle_rows": 28,
+    "passed": 30,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": {
+      "calls": 56,
+      "bytes": 123764
+    },
+    "turn_generated": {
+      "success": 272400,
+      "refused": 727600
+    },
+    "mutations": [
+      "mode==2:",
+      "if at<0:"
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+}
