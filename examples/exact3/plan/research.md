@@ -726,3 +726,30 @@ first version's final loop was beyond the Lean tracker's local limit.
 Moving image projection and comparison into a separate helper passed
 with 848 of 1,224 sites approved and 376 residual checks. The production
 candidate never had this loop.
+
+## Builder and codec substitution on 2f0700f0
+
+In the [builder run](builder/evidence.json), the K owner held the
+mutable candidate through all calls. Both versions ran the same 164
+exact-plan tests with the same three ignored. The K version also
+passed all 18 attr_cuts tests in contract-lower. The snapshot exposed
+a way to test invalid intermediate states. We compared its 2,406
+bytes even for an unpublished plan and disabled each of 93 session
+bindings in a separate process. Every omission caused a mismatch or
+a failed assertion. The session verification approved 2,253 of 3,566
+sites. The caller still supplies a default Rust plan to resume. The
+scratch view loses the presence bit on invalid all-ones optional IDs
+and its Debug output omits the private indices.
+
+The [codec run](codec/evidence.json) replaced all three build functions.
+Seven separate omissions were detected. Every nonconstant lookup now
+executes K including table names and digests. The Rust test interface
+uses std and makes those two functions ordinary runtime calls. The
+unmodified tests passed with the same counts as for builder. This is
+a separate substitution. It does not show both adapters active in the
+same process. Of the 2,062 native cases 64 succeeded and 1,998 were
+refusals. The three arms covered 2,061 cases and 710 tests apiece over
+all suites. Thirty seeded edits were rejected. A further seven million
+generated decoder calls covered the seven variants equally. The largest
+legal row count produced identical 67,109,041-byte images. At one row
+over the limit the two panics identified list_maxima with the same text.

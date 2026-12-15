@@ -6,7 +6,7 @@ code	plan/src/asm.rs,plan/src/bytecode.rs,plan/build/check_code.rs,plan/src/unse
 values	plan/src/shared.rs,plan/src/value.rs,plan/src/mismatch.rs,plan/src/page.rs	lead,schema	yes	done
 texts	plan/src/strings.rs,plan/src/i18n.rs,plan/src/surface_arguments.rs	lead,schema	yes	done
 semantics	plan/src/lib.rs,plan/src/components.rs	schema,code,values,texts	yes	open
-codec	plan/build/codec.rs	schema,code,semantics	yes	lead
+codec	plan/build/codec.rs	schema,code,semantics	yes	done
 builder	plan/src/builder.rs	schema,code,values,codec	yes	lead
 launch	plan/src/launch_set.rs,plan/tests/launch_set.rs	schema,code,values,builder	yes	open
 collection	plan/src/collection.rs,plan/src/collection/body.rs,plan/src/collection/write_sites.rs	envelopes,codec	yes	lead
