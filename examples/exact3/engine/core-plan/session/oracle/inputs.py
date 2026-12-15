@@ -94,6 +94,10 @@ def project(run, rust, work, appkit):
 
 def generated(run, rust, work):
     flags = dependencies(run, rust, False)
+    code = (rust / "engine/core-plan/src/code.rs").read_text()
+    scan = code[code.index("use exact_plan::{bytes::Reader"):code.index("/// Distinct action bodies")]
+    scan += code[code.index("#[derive(Clone, Copy, Debug)]\npub(crate) enum Value"):code.index("/// Rank settled roots")]
+    (work / "scan.rs").write_text(scan)
     shutil.copy(Path(__file__).with_name("generate.rs"), work)
     run(2, "rustc", "--edition=2024", "-Copt-level=2", *flags, work / "generate.rs",
         "-L", work / "abi", "-lstatic=session", "-o", work / "generate", cwd=rust)

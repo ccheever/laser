@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,650 and 1,839 production K lines respectively. All twenty
+and session, 1,650 and 1,873 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 49a000de2. The
 lead answered their notes without changing the shared layout. All
@@ -48,14 +48,14 @@ layout turns still use Rust. See the two group READMEs.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 34/34 native and wasm32 | 2,171 operations in 29 traces plus five private tests |
 | Native index surface | 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 212/212 native and wasm32 | 3,074 operations in 176 traces plus 36 private tests |
-| Session portable subset | Node passed | 213 launch and modal cases |
+| Session owner | 215/215 native and wasm32 | 3,116 operations in 178 traces plus 37 private tests |
+| Session portable subset | Node passed | 215 launch and modal cases |
 | Native session adapter | 3,074/3,074 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
-| Joined graph | 10/10 | Eleven groups through op 69 on base 006 with the upstream static site archive |
+| Joined graph | 10/10 | Eleven groups through op 72 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 1,841 references in 299 LLP documents |
 
-Lean certified 615/1,229 sites on the index trace, 1,938/2,887 on the
-session trace and 5,119/10,139 on the joined helpers. Focused replay evidence is separate from the
+Lean certified 615/1,229 sites on the index trace, 2,013/2,978 on the
+session trace and 5,187/10,280 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
@@ -272,3 +272,16 @@ the two focused cases. The cost phases passed four and ignored one.
 The readings were 153,880 bytes for one row and 81,681,964 for
 10,000 rows. The initial Rust E0277 and K LSR0105 harness errors
 and their fixes are in session/research.md.
+
+The canvas stage passed 215/215 on both targets and the joined
+build passed ten stages. Seven mutations were detected. One
+million drawer queries and one million literal scans matched.
+The stateless Boolean plan refused admission with evaluator.unlinked.
+The static number and text plan returned no surfaces because the
+three slots had no node site. The initial adapter build returned
+E0599 on MountedState::is_some. I corrected the borrow with as_ref.
+
+The catalogue stage on base 006 passed 89/89 on both targets over
+5,367 vectors and caught 60 mutations and 44 bypasses. The two
+plan runs passed 457 and failed the census with identical candidate
+files. The two cost runs passed 25 and ignored six.

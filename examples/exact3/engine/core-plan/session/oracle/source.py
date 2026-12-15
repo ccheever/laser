@@ -84,6 +84,7 @@ def implementation():
     chunks = [(root / "../types.lsrk").read_text(), base[base.index("pub fn base_scalar("):base.index("// Case data")]]
     chunks.append(base.split("@export_abi")[1])
     chunks.append(evaluator())
+    chunks.append((root / "../bytecode/scan.lsrk").read_text())
     chunks.extend(code for _, code in region_declarations())
     chunks.append(clock_helpers(root))
     for path in fragments:

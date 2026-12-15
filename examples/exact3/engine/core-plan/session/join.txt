@@ -4,6 +4,7 @@ queues.lsrk
 commands.lsrk
 names.lsrk
 sites.lsrk
+canvas.lsrk
 components.lsrk
 failure.lsrk
 canonical.lsrk

@@ -944,3 +944,29 @@ pub fn test_cp_param_options() -> bool:
 		raw[1]=255
 		if cp_session_param(name: b"", ty: 0, rows: rows.as_slice(), fields: rows.as_slice().take(0), names: b"", edit value: raw.as_mut_slice(), edit stack: stack.as_mut_slice())!=1: return false
 	return true
+
+pub fn test_cp_surface_cancel() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u64,1]=fixed_new()
+	ends[0]=2
+	var msg: FixedArray[u64,10]=fixed_new()
+	msg[0]=1
+	msg[1]=0
+	msg[2]=1
+	if cp_session_surface(text: b"aa", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=0 or msg[0]!=0: return false
+	msg[0]=1
+	msg[1]=10
+	msg[2]=0
+	if cp_session_surface(text: b"aa", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=0 or msg[0]!=0: return false
+	msg[0]=1
+	msg[1]=10
+	msg[2]=1
+	msg[3]=3
+	if cp_session_surface(text: b"aa", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=0 or msg[0]!=1: return false
+	msg[5]=1
+	if cp_session_surface(text: b"", ends: ends.as_slice().take(0), edit msg: msg.as_mut_slice())!=0 or msg[0]!=1 or msg[1]!=1: return false
+	msg[5]=2
+	msg[6]=1
+	if cp_session_surface(text: b"", ends: ends.as_slice().take(0), edit msg: msg.as_mut_slice())!=0 or msg[0]!=0: return false
+	msg[6]=3
+	return cp_session_surface(text: b"", ends: ends.as_slice().take(0), edit msg: msg.as_mut_slice())==8

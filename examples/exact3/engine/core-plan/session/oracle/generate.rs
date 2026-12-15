@@ -123,5 +123,77 @@ fn main() {
             invalid += 1;
         }
     }
+    let (selected, skipped, literals, expressions) = canvas_cases(&mut rng);
+    println!("{selected} {skipped} {literals} {expressions}");
     println!("{} {} {} {} {}", counts.iter().sum::<usize>(), counts[0], counts[1], counts[2], invalid);
+}
+
+#[allow(dead_code)]
+mod original {
+    include!("scan.rs");
+}
+
+fn canvas_cases(rng: &mut Seed) -> (usize, usize, usize, usize) {
+    use original::{Scan, Value as Lit};
+    let mut session = host::Session::new(1).unwrap();
+    session.create(0).unwrap();
+    let mut launch = [0; 10];
+    launch[1..4].copy_from_slice(&[1, 1, u32::MAX as u64]);
+    assert_eq!(session.send(0, 0, &[], &[], &mut launch).unwrap(), 0);
+    let mut selected = 0;
+    let mut skipped = 0;
+    let mut literals = 0;
+    let mut expressions = 0;
+    for case in 0..1_000_000 {
+        let query = rng.text();
+        let name = query.text();
+        let mut drawers = std::collections::BTreeSet::new();
+        for _ in 0..rng.next()%5 {
+            drawers.insert(rng.text().text().to_owned());
+        }
+        let bits = rng.next();
+        if bits & 1 == 0 { drawers.insert(name.to_owned()); }
+        let mut text = name.as_bytes().to_vec();
+        let ends = drawers.iter().map(|d| {
+            text.extend(d.as_bytes());
+            text.len() as u64
+        }).collect::<Vec<_>>();
+        let node = if bits & 2 == 0 { 10 } else { (bits >> 8) & 255 };
+        let present = (bits >> 2) & 1;
+        let count = (bits >> 3) & 7;
+        let state = (bits >> 6) & 1;
+        let mut msg = [0; 10];
+        msg[..5].copy_from_slice(&[name.len() as u64, node, present, count, state]);
+        let wanted = if node != 10 || present == 0 || !drawers.contains(name) { 0 }
+            else if count == 0 { 3 } else { state+1 };
+        let status = session.send(0, 71, &text, &ends, &mut msg).unwrap();
+        assert_eq!((status, msg[0]), (0, wanted), "drawer {case} {name:?} {drawers:?} bits {bits}");
+        if wanted == 0 { skipped += 1; } else { selected += 1; }
+
+        let mut code = Vec::new();
+        match rng.next()%4 {
+            0 => { code.push(0); code.extend(rng.next().to_le_bytes()); }
+            1 => code.extend([1, (rng.next() & 1) as u8]),
+            2 => { code.push(2); code.extend((rng.next() as u32).to_le_bytes()); }
+            _ => {
+                code.push(0);
+                code.extend(rng.next().to_le_bytes());
+                code.push(0);
+                code.extend(rng.next().to_le_bytes());
+                code.push(exact_plan::Opcode::Add as u8);
+            }
+        }
+        code.push(40);
+        let want = match Scan::default().literal(&code) {
+            Ok(Lit::Number(n)) => Some((1, n.to_bits())),
+            Ok(Lit::Bool(v)) => Some((0, v as u64)),
+            Ok(Lit::Str(id)) => Some((2, id.0 as u64)),
+            Err(_) => None,
+        };
+        let mut dst = [0; 3];
+        let status = ffi::cp_literal(&code, &mut dst).unwrap();
+        assert_eq!((status == 0).then_some((dst[1], dst[2])), want, "literal {case} {code:?}");
+        if want.is_some() { literals += 1; } else { expressions += 1; }
+    }
+    (selected, skipped, literals, expressions)
 }

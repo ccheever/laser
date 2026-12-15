@@ -187,6 +187,8 @@ fn main() {
     visible_subject();
     design_walks();
     canvas_walks();
+    canvas_constants();
+    canvas_booleans();
     parameter_cases();
     modal_bounds("bounds_empty", &empty);
     for (name, plan) in [("empty", &empty), ("stateful", &stateful)] {

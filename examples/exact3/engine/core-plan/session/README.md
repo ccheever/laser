@@ -538,3 +538,19 @@ success, 1 for a type error, 2 for a nonfinite number and 3 for a
 string above the public limit. A leading @ selects capture semantics.
 Only a typed value loan enters the production check. This entry does
 not implement the plan file reader.
+
+## Canvas selection
+
+Op 71 receives the surface name followed by the drawer names and
+their exclusive byte ends. The first seven words give the surface
+name length, node type, surface presence, argument count, state
+presence, evaluation reply and current argument index. Start with
+reply and index zero. K skips an ineligible node with 0, requests
+a literal with 1 or a stateful argument with 2, and publishes with
+3. The next index is word 1. Reply 1 advances and reply 2 discards
+the incomplete surface. Both take empty name and drawer loans.
+
+Trace op 72 calls the bytecode group's cp_literal on an argument
+body. Successful answers include the instruction count, tag and
+payload. The adapter calls the same ABI for a stateless surface.
+Stateful expression lowering and arbitrary evaluation still use Rust.

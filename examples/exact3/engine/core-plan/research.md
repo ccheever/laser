@@ -1102,3 +1102,17 @@ text-limit cases. Session replay passed 212/212 on each target.
 The mounted replay matched 3,074 operations. See session/research.md
 for the exact error counts. Evaluation of mixed action bodies and
 host hooks and publication into the graph still depend on Rust.
+
+## Canvas filters and static expression reading
+
+The joined build passed all ten stages with the bytecode group's
+scan.lsrk included once. The session compiled the same source
+unchanged. One million drawer decisions and one million literal
+calls matched Rust. See session/research.md for the stateless case.
+
+The catalogue stage frozen on base 006 passed 89/89 on both targets
+over 5,367 vectors and caught 60 source mutations and 44 disabled
+entries. The unmodified and adapted tests both returned 101 with
+457 passes and the same census mismatch. Both cost suites passed
+25 and ignored six. Both candidate hashes remained
+7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.

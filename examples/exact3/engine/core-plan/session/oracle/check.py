@@ -67,7 +67,11 @@ def main():
     (WORK / "session.lsrk").write_text(source + Path("owner.lsrk").read_text())
     run(1, LASER, "build", "session.lsrk", "--release", "--lean", "--owner", "CpSession",
         "--emit-abi", "abi", "--static-lib", "abi/libsession.a")
-    total, valid, mismatch, nonfinite, invalid = generated(run, RUST, WORK)
+    selected, skipped, literals, expressions, total, valid, mismatch, nonfinite, invalid = generated(run, RUST, WORK)
+    if min(selected, skipped, literals, expressions) <= 0 or min(selected + skipped, literals + expressions) < 1_000_000:
+        raise ValueError("incomplete canvas comparison")
+    evidence["rungs"]["2"][-1].update(selected_drawers=selected, skipped_drawers=skipped,
+                                      literals=literals, expressions=expressions)
     if total < 1_000_000 or valid + mismatch + nonfinite != total or min(valid, mismatch, nonfinite, invalid) <= 0:
         raise ValueError("incomplete parameter comparison")
     evidence["rungs"]["2"][-1].update(generated=total, accepted=valid, type_errors=mismatch,

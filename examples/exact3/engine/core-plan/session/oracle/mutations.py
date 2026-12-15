@@ -406,3 +406,13 @@ EDITS.update({
     "argument_new_enum": ("ce_check_value(s: value, ty:, capture:", "ce_check_value(s: value, ty: 0, capture:"),
     "argument_new_text": ("if count>value.len-pos: return 1", "if count>=value.len-pos: return 1"),
 })
+
+EDITS.update({
+    "canvas_new_type": ("if msg[1]!=10 or msg[2]==0", "if false or msg[2]==0"),
+    "canvas_new_presence": ("msg[2]==0 or not matched", "false or not matched"),
+    "canvas_new_drawer": ("let matched=msg[0]!=0xffffffff", "let matched=true"),
+    "canvas_new_cancel": ("if reply==2: return 0", "if reply==1: return 0"),
+    "canvas_new_range": ("if next>=count: return 8", "if next>count: return 8"),
+    "canvas_new_mode": ("if next<count: msg[0]=1+state", "if next<count: msg[0]=1"),
+    "canvas_new_end": ("if next<count: msg[0]=1+state", "if next<=count: msg[0]=1+state"),
+})

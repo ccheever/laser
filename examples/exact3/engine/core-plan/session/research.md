@@ -829,3 +829,23 @@ a trailing byte cycling through all 256 values and malformed UTF-8.
 The comparison covers 2^26 minus one, exactly 2^26 and 2^26 plus
 one bytes of text and the last case again as a compiler capture.
 The 176 traces and 36 private tests passed on native and wasm32.
+
+## Surface arguments
+
+The pinned Boolean literal requires the evaluator. Disabling the
+stateful selection on that contract returned evaluator.unlinked.
+The number and string version booted without state. It exposed no
+sites or declarations on any of its three slots, so the first
+assertion expecting two surfaces got zero. The test now compares
+all three missing sites and the empty answer. A second contract
+uses all three literal types with state enabled. It compares two
+surfaces, their argument names and values, and exercises the
+stateless literal reader directly on the same bytes. This does
+not establish a mounted stateless argument evaluation.
+
+One million native drawer comparisons selected 129,391 surfaces.
+The original Rust Scan::literal and the bytecode group agreed on
+750,167 literals and 249,833 expressions. The seven targeted
+mutations all changed replay outcomes. Both targets passed 215/215
+on 3,116 operations. The initial Rust overlay failed E0599 when
+asking MountedState for is_some. Borrow its option through as_ref.

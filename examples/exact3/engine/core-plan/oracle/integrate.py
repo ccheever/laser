@@ -226,6 +226,32 @@ def adapted_session(work, dest, env, records):
     for row in resources:
         if row[1] == "54":
             wanted.extend([("0", row[6])] * 2)
+    surfaces = []
+    literals = []
+    import itertools
+    for op, group in itertools.groupby((line.split("\t") for line in expected.splitlines()), key=lambda r: r[1] in ("71", "72") or (r[0] == "canvas_constants" and r[1] == "54")):
+        if not op:
+            continue
+        nodes = []
+        for r in group:
+            if r[1] == "54":
+                nodes.append(("0", r[6]))
+                continue
+            if r[1] == "72":
+                if r[4] != "0":
+                    continue
+                literals.append(("0", *r[6].split(",")[1:]))
+                continue
+            args = r[4].split(",")
+            if args[5] == "0":
+                nodes.append(("0", args[7]))
+            surfaces.append((args[5], *r[6].split(",")))
+        wanted.extend(nodes * 2)
+    if not surfaces or re.findall(r"^K surface (\d+) (\d+) (\d+)$", log, re.M) != surfaces:
+        raise RuntimeError("surface requests differ from stock")
+    if re.findall(r"^K surface literal (\d+) (\d+) (\d+)$", log, re.M) != literals:
+        raise RuntimeError("static canvas arguments differ from stock")
+    item.update(surface_requests=len(surfaces), surface_literals=len(literals))
     if not wanted or re.findall(r"^K site (\d+) result (\d+)$", log, re.M) != wanted:
         raise RuntimeError("site lookup calls differ from Rust")
     if not roles or re.findall(r"^K role (\d+) shown (\d+)$", log, re.M) != roles:

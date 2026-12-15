@@ -204,6 +204,7 @@ def install(root):
     install_observer(hooks)
     install_walk(hooks)
     install_order(hooks)
+    install_canvas(hooks)
     replace(hooks, "    fn component_use_chain(", "slot: SlotId) -> Vec<u32>",
             "    pub fn component_use_chain(&self, ")
     replace(hooks, "        let digits = |text: &str|", "\n    }",
@@ -547,3 +548,48 @@ def install_order(hooks):
                   + method[body:tail].rstrip() + method[close:])
         source = source[:start] + method + source[end:]
     hooks.write_text(source)
+
+
+def install_canvas(hooks):
+    source = hooks.read_text()
+    start = source.index("    pub fn evaluate_canvas_surfaces(")
+    binding = source.index("            let (node_id, ctx)", start)
+    end = source.index("\n        }\n        out", binding)
+    hooks.write_text(source[:binding] + """
+            let Some(id) = self.node_site(slot) else { continue };
+            let row = p.node(id);
+            let surface = row.surface.map(|sid| p.surface(sid));
+            let name = surface.as_ref().map_or("", |v| p.str(v.name));
+            let mut text = name.as_bytes().to_vec();
+            let ends = drawers.iter().map(|drawer| {
+                text.extend_from_slice(drawer.as_bytes());
+                text.len() as u64
+            }).collect::<Vec<_>>();
+            let count = surface.as_ref().map_or(0, |v| v.args.len as u64);
+            let stateful = self.state.as_ref().is_some() as u64;
+            let mut request = self.port.surface(&text, &ends,
+                [name.len() as u64, row.node_type as u64, surface.is_some() as u64, count, stateful, 0, 0]);
+            let mut names = Vec::new();
+            let mut values = Vec::new();
+            loop {
+                let (mode, index) = request;
+                if mode == 0 { break; }
+                if mode == 3 {
+                    out.push((slot, name.to_owned(), names, values));
+                    break;
+                }
+                let arg = p.surface_arg(surface.as_ref().unwrap().args.iter().nth(index).unwrap());
+                names.push(p.str(arg.name).to_owned());
+                let code = p.code(arg.expr);
+                let evaluated = match mode {
+                    1 => port::Port::surface_literal(p, code),
+                    2 => exact_core_eval::lower(code).ok().and_then(|steps| {
+                        let mut image = Image::<DATA>::new(self.state.as_ref().unwrap(), &changes);
+                        if let Some((_, ctx)) = self.occurrence(slot) { image.context = ctx.clone(); }
+                        exact_core_eval::run(&steps, p, &mut image).ok()
+                    }),
+                    _ => unreachable!(),
+                };
+                let result = if let Some(v) = evaluated { values.push(v); 1 } else { 2 };
+                request = self.port.surface(&[], &[], [0, 0, 0, count, stateful, result, index as u64]);
+            }""" + source[end:])

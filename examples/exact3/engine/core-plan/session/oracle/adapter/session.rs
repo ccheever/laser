@@ -1099,3 +1099,31 @@ pub(super) fn check_parameters(
     }
     Ok(())
 }
+
+impl Port {
+    pub(super) fn surface(&self, text: &[u8], ends: &[u64], input: [u64; 7]) -> (u64, usize) {
+        let mut msg = [0; 10];
+        msg[..7].copy_from_slice(&input);
+        assert_eq!(self.0.borrow_mut().send(0, 71, text, ends, &mut msg).unwrap(), 0);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K surface {} {} {}", input[5], msg[0], msg[1]);
+        }
+        (msg[0], msg[1] as usize)
+    }
+
+    pub(super) fn surface_literal(plan: &super::Plan, code: &[u8]) -> Option<super::Value> {
+        use super::Value;
+        let mut dst = [0; 3];
+        let status = native::ffi::cp_literal(code, &mut dst).unwrap();
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K surface literal {status} {} {}", dst[1], dst[2]);
+        }
+        if status != 0 { return None; }
+        Some(match dst[1] {
+            0 => Value::Bool(dst[2] != 0),
+            1 => Value::Number(f64::from_bits(dst[2])),
+            2 => Value::str(plan.str(exact_plan::StrId(dst[2] as u32))),
+            _ => unreachable!(),
+        })
+    }
+}
