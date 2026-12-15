@@ -1,0 +1,74 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER build rows.lsrk --release --lean --emit-abi abi --static-lib abi/libcprows.a",
+        "exit": 0,
+        "approved": 3,
+        "residual": 11
+      },
+      {
+        "command": "$LASER verify suite.lsrk --lean",
+        "exit": 0,
+        "approved": 54,
+        "residual": 20
+      },
+      {
+        "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o suite.wasm",
+        "exit": 0,
+        "approved": 54,
+        "residual": 20
+      }
+    ],
+    "2": [
+      {
+        "command": "rustc --edition=2021 -O steady.rs -L abi -lstatic=cprows",
+        "exit": 0
+      },
+      {
+        "command": "./steady vectors",
+        "exit": 0,
+        "vectors": 47
+      },
+      {
+        "command": "$LASER test suite.lsrk --pilot-fuel 200000000",
+        "exit": 0,
+        "passed": 2,
+        "total": 2
+      },
+      {
+        "command": "node $PORT/oracle/wasm.js",
+        "exit": 0,
+        "passed": 2
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "mutation": [
+          "before.weight>add",
+          "before.weight>=add"
+        ],
+        "passed": 1,
+        "total": 2,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "mutation": [
+          "total>highest",
+          "total>=highest"
+        ],
+        "passed": 1,
+        "total": 2,
+        "refused": true
+      }
+    ],
+    "3": []
+  }
+}
