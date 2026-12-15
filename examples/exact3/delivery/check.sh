@@ -7,4 +7,6 @@ fi
 cd "$(dirname "$0")"
 export TMPDIR="$CARGO_TARGET_DIR/delivery/tmp"
 mkdir -p "$TMPDIR"
+# /proc/self/fd exposes canonical names even if the build cache is a symlink.
+export TMPDIR="$(cd "$TMPDIR" && pwd -P)"
 exec python3 -B oracle/check.py "$@"

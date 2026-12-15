@@ -7,6 +7,7 @@ def tests(run,work,rust,modules):
     dst=work/"overlay"
     install(rust,dst)
     from hits import bindings,compare
+    os.environ["TMPDIR"]=str(Path(os.environ["TMPDIR"]).resolve())
     baseline=run("cargo","test","--offline","--locked","-p","exact-delivery","-p","exact-apple-delivery",
                "--","--nocapture",env=dict(os.environ,RUST_TEST_THREADS="3"),cwd=rust)
     (work/"baseline.log").write_text(baseline)
