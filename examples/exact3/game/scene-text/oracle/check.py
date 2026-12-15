@@ -59,6 +59,7 @@ if mode!='replay':
     if mode!='bench':
         wasm=json.loads(run(laser,'build',k,'--lean','--release','--target=wasm32','-o','st.wasm','--json'))
         assert wasm['ok']
+        wasm_paths=int(run('node',here/'oracle/wasm.mjs'))
     if mode=='k': sys.exit(0)
     assert 'RUST_TREE' in env
     build=run('cargo','build','--offline','--locked','--release','--message-format=json','-p','exact-game-scene-text',cwd=game)
@@ -85,6 +86,12 @@ if mode!='replay':
     private+='use std::collections::HashMap;use reference::CheckedPart;\n'+bake[bake.index('fn emitting('):bake.index("impl<'a> Baker<'a>")]
     value=(src/'value.rs').read_text()
     private+=value[value.index('pub(crate) fn digits('):value.index('/// Why an integer')]
+    desc=(src/'desc.rs').read_text()
+    private+='use exact_game_core::authoring::{Node,Description};\n'+desc[desc.index("fn well_formed"):desc.index("impl Desc {")]
+    render=(src/'describe.rs').read_text()
+    private+='fn render_string(input:&str)->String{'+render[render.index('            let mut s = String::from'):render.index('        Node::Option(item)')].replace('r.str()?','input')
+    dev=(src/'development.rs').read_text()
+    private+='fn command_result(topic:&str,tag:u32,checked:Vec<u8>)->String{'+dev[dev.index('    let bytes = variant.tag'):dev.index('    let topic = q')].replace('variant.tag','tag').replace('checked.bytes','checked')+'let topic=q(topic);'+dev[dev.index('    format!',dev.index('    let topic = q')):dev.index('#[cfg(all(test')]
     env['ST_VALUES']=str(src.parent/'tests/values.rs')
     (out/'private.rs').write_text('use std::fmt;\n'+private)
     env['ST_PRIVATE']=str(out/'private.rs')
@@ -109,11 +116,13 @@ if mode!='replay':
     lex=run('./probe','lex')
     if mode=='record': Path('oracle/lex.hex').write_text(lex)
     assert lex==Path('oracle/lex.hex').read_text()
+    structures=int(run("./probe","genstructure"))
+    assert structures>=1000000
     grammar=int(run('./probe','gengrammar'))
     assert grammar>=1000000
     genlex=int(run('./probe','genlex'))
     assert genlex>=1000000
-    for name in ['edits','grammar','transport','near','numbers']:
+    for name in ['shapes','edits','grammar','transport','near','numbers']:
         data=run('./probe',name)
         file=Path('oracle',name+'.hex')
         if mode=='record': file.write_text(data)
@@ -134,7 +143,7 @@ tests+='\npub fn test_paths() -> u32:\n\tfacets no_gc, fuel\n\treturn st_paths('
 lexical=Path('oracle/lex.hex').read_text().splitlines()
 tests+='\npub fn test_lex() -> u32:\n\tfacets no_gc, fuel\n\treturn st_lex_vectors('+literal(bytes.fromhex(''.join(lexical)))+')\n'
 counts={}
-for name,fn in [('edits','st_edits'),('grammar','st_grammar_vectors'),('transport','st_transport'),('near','st_near_vectors'),('numbers','st_numbers')]:
+for name,fn in [('shapes','st_shapes'),('edits','st_edits'),('grammar','st_grammar_vectors'),('transport','st_transport'),('near','st_near_vectors'),('numbers','st_numbers')]:
     answers=Path('oracle',name+'.hex').read_text()
     counts[name]=len(answers.splitlines())
     tests+=f'\npub fn test_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn {fn}('+literal(bytes.fromhex(answers))+')\n'
@@ -142,6 +151,12 @@ passed=test(source)
 if mode in ('record','replay'): sys.exit(0)
 mutations={}
 for before,after in [
+    ('if base_control(x):','if x==0:'),
+    ('if ok: return base_hex','if not ok: return base_hex'),
+    ('if key==path.len: return key','if key==path.len: return 0'),
+    ('if paths[i]>ST_TYPE_PATH','if paths[i]>=ST_TYPE_PATH'),
+    ('if tag==5: d+=1','if tag==6: d+=1'),
+    ('v: tag)\n\tif base_hex','v: 0)\n\tif base_hex'),
     ('if not bare: sep=2','if bare: sep=2'),('if tag==17: return 4','if tag==17: return 6'),
     ('depth>ST_ENTITY_NESTING','depth>=ST_ENTITY_NESTING'),('if code==17:', 'if code==70:'),
     ('whole>8 and i==4','whole>9 and i==4'),
@@ -157,13 +172,14 @@ for before,after in [
     ('if failed or last>6','if failed and last>6'),
     ('state[2]<cost','state[2]>cost'),('next>ST_ROWS_HELD','next>=ST_ROWS_HELD'),('carry!=0','carry==0'),('not point and not exp','not point or not exp'),('width%2!=0','width%2==0'),('segments==ST_KEY_SEGMENTS','segments>ST_KEY_SEGMENTS'),('and digit>5','and digit>=5'),('return as_i64(written)','return -1')]:
     assert source.count(before)==1,before
+    print("mutate",repr(before),flush=True)
     mutations[before]=test(source.replace(before,after),True)
 if mode in ("record","diff"): sys.exit(0)
 from adapter.overlay import integrate
 integrated=integrate(here,out,root,run,env)
 evidence=dict(compiler_pin=env['K_PIN'],exact3_pin=env['EXACT3_PIN'],rustc=run('rustc','--version',cwd=game).strip(),
     host=platform.platform(),source_sha256=sha(source.encode()),commands=commands,
-    rungs={3:integrated,1:dict(approved=native['lean_approved'],residual=native['lean_total']-native['lean_approved'],wasm_bytes=(out/'st.wasm').stat().st_size),
-           2:dict(generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
+    rungs={3:integrated,1:dict(wasm_paths=wasm_paths,approved=native['lean_approved'],residual=native['lean_total']-native['lean_approved'],wasm_bytes=(out/'st.wasm').stat().st_size),
+           2:dict(generated_structures=structures,generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(evidence['rungs'])

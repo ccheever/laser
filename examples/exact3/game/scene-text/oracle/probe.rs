@@ -6,6 +6,7 @@ use std::{env, hint::black_box, time::Instant};
 mod numbers;
 mod transport;
 mod grammar;
+mod shape;
 mod k { include!(env!("ST_ABI")); }
 
 fn path(s: &str) -> Result<String, reference::Refusal> {
@@ -63,6 +64,7 @@ fn paths() -> Vec<String> {
 
 fn main() {
     let mode = env::args().nth(1).unwrap();
+    if mode=="shapes" || mode=="genstructure" {return shape::run(mode=="shapes")}
     if mode=="edits" {return grammar::edits()}
     if mode=="grammar" {return grammar::record()}
     if mode=="gengrammar" {return grammar::generate()}

@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/scene-text/src/bake.rs,851,src,partial,1,bake.lsrk,"Emission graph memo and look checksum. Rust assembles shapes, expanded bundle and look rows."
 game/scene-text/src/command.rs,580,src,partial,1,command.lsrk,"Options and late publication ordering. Rust owns preparation, lock and I/O."
 game/scene-text/src/command_defaults.rs,112,src,untouched,0,,Reference only
-game/scene-text/src/desc.rs,508,src,partial,1,desc.lsrk,"Envelope verification and listed path ceiling. Rust decodes description, checks structure and indexes names."
+game/scene-text/src/desc.rs,508,src,partial,1,desc.lsrk,"Envelope, graph validation and depth, name limits, command extents and path ceiling. Rust decodes description, indexes names and resolves tools."
 game/scene-text/src/describe.rs,280,src,partial,1,describe.lsrk,K renders string and srgb8 defaults. Rust traverses shapes and emits controls.
 game/scene-text/src/development.rs,103,src,partial,1,development.lsrk,K splits command paths and encodes replies. Rust looks up variants and checks fields.
 game/scene-text/src/edit.rs,309,src,partial,2,edit.lsrk grammar.lsrk,K normalizes paths and locates values and insertions in the parser tape and drafts edits. Rust enumerates files and runs the check.

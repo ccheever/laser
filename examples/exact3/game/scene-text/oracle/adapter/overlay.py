@@ -7,11 +7,14 @@ def integrate(here, out, root, run, env):
     tree=out/'tree'
     shutil.copytree(root,tree,symlinks=True,copy_function=shutil.copyfile,ignore=shutil.ignore_patterns('.git','target'))
     src=tree/'game/scene-text/src'
-    core=tree/'game/core/src'
-    for name in ['command_value.rs','pack.rs']:
-        shutil.copyfile(here/'vendor/game/core/content/oracle/adapter'/name,core/'authoring'/name)
-    source=(root/'game/core/src/lib.rs').read_text()
-    (core/'lib.rs').write_text(source+'\nuse st_k as content_k;\n')
+    content=here/'vendor/game/core/content/oracle/adapter'
+    command=(content/'command_value.rs').read_text()
+    command=command.replace('use crate::content_k as k;', 'use st_k as k;').replace('impl Description {',"impl super::Commands<'_> {")
+    command=command.replace('#[path = "pack.rs"]\nmod pack;\nuse pack::Packed;', 'use super::pack::Packed;')
+    (src/'desc').mkdir(exist_ok=True)
+    (src/'desc/commands.rs').write_text(command)
+    dev=src/'development.rs'
+    dev.write_text(dev.read_text().replace('desc\n        .description\n        .check_command_value','crate::desc::Commands(&desc.description).check_command_value'))
     def replace(module,start,end,fragment=None):
         f=src/(module+'.rs')
         text=f.read_text()
@@ -34,6 +37,11 @@ def integrate(here, out, root, run, env):
     replace('value','pub(crate) fn digits(', '/// Why an integer')
     replace('near','use crate::',None)
     replace('lib','impl fmt::Display for Diagnostic', '/// What a check gives','diag')
+    shutil.copyfile(content/'pack.rs',src/'st_pack.rs')
+    replace('desc','fn well_formed(', 'impl Desc {','nodes')
+    desc=src/'desc.rs'
+    desc.write_text(desc.read_text().replace('if !well_formed(&description) {','let result=structure(&description); assert_ne!(result,-2); if result<0 {').replace('let depth = deepest(&description);','let depth=result as u32;'))
+    desc.write_text(desc.read_text().replace('description\n            .check_command_extents()', 'Commands(&description).check_command_extents()'))
     replace('desc','        let Some(split) = bytes.len()', '        let description: Description')
     replace('desc','            let past = t.path.match_indices', '            if past.is_some()', 'path')
     replace('bake','    let mut emits = vec![None;', '    let mut parts = Vec::new();')

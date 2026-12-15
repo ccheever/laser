@@ -137,3 +137,61 @@ pub fn test_st_invalid_digits() -> bool:
 	if st_digits(s: b"0", radix: 1, edit limbs: limbs.as_mut_slice())!=0: return false
 	if st_digits(s: b"0", radix: 37, edit limbs: limbs.as_mut_slice())!=0: return false
 	return st_digits(s: b"1", radix: 2, edit limbs: limbs.as_mut_slice().take_mut(3))==0
+
+pub fn test_st_bad_diagnostic() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,1024]=fixed_new()
+	return st_diagnostic(file: b"\xff", id: b"a", message: b"b", path: b"", expected: b"", nearest: b"", fix: b"c", line: 0, col: 0, suggested: false, edit dst: dst.as_mut_slice()) == -2
+
+fn st_shapes(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64,128]=fixed_new()
+	var members: FixedArray[u64,64]=fixed_new()
+	var arity: FixedArray[u32,32]=fixed_new()
+	var buf: FixedArray[u8,1024]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let tag=data[at]
+		at+=1
+		if tag==0:
+			let count=as_u32(data[at])
+			let n=as_u32(data[at+1])
+			let want=data[at+2]
+			at+=3
+			for j in 0..<count:
+				arity[j]=as_u32(data[at])
+				at+=1
+			for i in 0..<count*6:
+				nodes[i]=data.read_u64_le(at)
+				at+=8
+			for i in 0..<n:
+				members[i]=data.read_u64_le(at)
+				at+=8
+			let empty=arity.as_slice().take(0)
+			let r=st_structure(nodes: nodes.as_slice().take(count*6), members: members.as_slice().take(n), arity: arity.as_slice().take(count), columns: empty, tools: empty, lists: 0)
+			if as_u8(r)!=want: return at
+			continue
+		if tag==1:
+			arity[0]=data.read_u32_le(at)
+			arity[1]=data.read_u32_le(at+4)
+			if st_names(names: arity.as_slice().take(1), paths: arity.as_slice().tail(1).take(1))!=as_u32(data[at+8]): return at
+			at+=9
+			continue
+		let raw=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+raw.len
+		var n: i64=0
+		if tag<=3:
+			n=st_default(s: raw, color: tag==3, edit dst: buf.as_mut_slice())
+		else if tag<=5:
+			n=st_canonical(bytes: raw, raw:, ok: tag==4, edit dst: buf.as_mut_slice())
+		else if tag==6:
+			if st_command_split(raw)!=as_u32(data[at]) or st_field_start(raw)!=as_u32(data[at+1]): return at
+			at+=2
+			continue
+		else:
+			n=st_command_reply(name: raw, tag: 0x1032aaff, bytes: raw, edit dst: buf.as_mut_slice())
+		let len=data.read_u32_le(at)
+		at+=4
+		if n!=as_i64(len) or not data.eq_at(at,buf.as_slice().take(len)): return at
+		at+=len
+	return 0
