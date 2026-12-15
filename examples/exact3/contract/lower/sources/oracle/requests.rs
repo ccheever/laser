@@ -13,9 +13,24 @@ pub fn vectors() {
         ("a+b", "a%2Bb"),
         ("a+b", "a+b"),
         ("cursor", "other"),
+        ("cursor", "a#frag&cursor"),
         ("�", "%ff"),
     ] {
         let text=include_str!("products.contract").replace("https://products.example/items\"",&format!("https://products.example/items?keep=1&{key}=old\"\n  pointer \"/items\"\n  next from \"/next\" query \"{name}\""));
+        cases.push((
+            contract_syntax::parse(&text).unwrap().sources[0].clone(),
+            vec![],
+        ));
+    }
+    for (depth, width) in [(0, 1), (127, 256), (128, 256), (1, 257), (1, 0)] {
+        let cursor = "/".repeat(depth);
+        let key = "x".repeat(width);
+        let text = include_str!("products.contract").replace(
+            "collection items:",
+            &format!(
+                "  pointer \"/items\"\n  next from \"{cursor}\" query \"{key}\"\ncollection items:"
+            ),
+        );
         cases.push((
             contract_syntax::parse(&text).unwrap().sources[0].clone(),
             vec![],
@@ -106,13 +121,16 @@ pub fn vectors() {
     }
     for (i, (mut d, params)) in cases.into_iter().enumerate() {
         for (j, line) in d.lines.iter_mut().enumerate() {
-            line.span.line = 5 + j as u32;
+            line.span.line = 5 + crate::pack::count(j);
         }
         let mut p = Pack::default();
         p.lines(&d);
         let at = p.rows.len();
         p.params(&d, &params);
-        let args = [at as u32, (d.profile == SourceProfile::RemoteX3rs) as u32];
+        let args = [
+            crate::pack::count(at),
+            (d.profile == SourceProfile::RemoteX3rs) as u32,
+        ];
         let mut a = vec![];
         let mut text = String::new();
         match check(&d, &params) {
@@ -121,12 +139,16 @@ pub fn vectors() {
                     text.push_str(s);
                     text.push('\0');
                 };
-                let method = METHODS.iter().position(|m| *m == fetch.method).unwrap() as u32 + 1;
-                let body = ["", "json", "graphql"]
-                    .iter()
-                    .position(|b| *b == fetch.body)
-                    .unwrap() as u32;
-                a.extend([0, method, body, fetch.headers.len() as u32]);
+                let method =
+                    crate::pack::count(METHODS.iter().position(|m| *m == fetch.method).unwrap())
+                        + 1;
+                let body = crate::pack::count(
+                    ["", "json", "graphql"]
+                        .iter()
+                        .position(|b| *b == fetch.body)
+                        .unwrap(),
+                );
+                a.extend([0, method, body, crate::pack::count(fetch.headers.len())]);
                 for s in [&fetch.url, &fetch.origin, &fetch.document, &fetch.pointer] {
                     part(s)
                 }
@@ -138,7 +160,7 @@ pub fn vectors() {
                 if let Some(pg) = fetch.paging {
                     a.extend([
                         if pg.body_cursor().is_some() { 2 } else { 1 },
-                        pg.max_pages as u32,
+                        u32::from(pg.max_pages),
                     ]);
                     if let Some((c, p)) = pg.body_cursor() {
                         part(c);
@@ -149,13 +171,13 @@ pub fn vectors() {
                 }
             }
             Err(es) => {
-                a.push(es.len() as u32);
+                a.push(crate::pack::count(es.len()));
                 for e in es {
                     let line = d
                         .lines
                         .iter()
                         .position(|l| l.span == e.span)
-                        .map_or(u32::MAX, |k| k as u32);
+                        .map_or(u32::MAX, crate::pack::count);
                     a.push(line);
                     text.push_str(e.id);
                     text.push('\0');

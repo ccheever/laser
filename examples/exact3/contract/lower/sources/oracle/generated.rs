@@ -161,6 +161,10 @@ fn request(d: &contract_syntax::SourceDecl) {
     }
 }
 fn main() {
+    let sentinel = usize::try_from(u32::MAX).unwrap();
+    assert_eq!(pack::try_count(sentinel - 1), Some(u32::MAX - 1));
+    assert_eq!(pack::try_count(sentinel), None);
+    assert_eq!(pack::try_count(sentinel + 1), None);
     // These frame sizes exceed the small Wasm harness stack. Use the
     // generated native entry and the pinned Rust conversion boundary.
     for argc in [65534u32, 65535, 65536, 65537] {
@@ -266,7 +270,11 @@ fn main() {
             Err(v) => (1, v),
         };
         assert_eq!(got >> 32, tag, "{url:?}");
-        assert_eq!(as_text(&bytes[..got as u32 as usize]), text, "{url:?}");
+        assert_eq!(
+            as_text(&bytes[..(got & 0xffff_ffff) as usize]),
+            text,
+            "{url:?}"
+        );
         let doc = rng.compose(
             &["query ", "{", "mutation ", "", "\u{feff}", "#"],
             &[
@@ -353,7 +361,7 @@ fn main() {
                 continue;
             }
             let mut span = d.span;
-            span.line += d.lines.len() as u32 + 1;
+            span.line += crate::pack::count(d.lines.len()) + 1;
             d.lines.push(SourceLine {
                 key: key.into(),
                 span,
