@@ -120,10 +120,11 @@ def main():
     result=integration(work,rust,run)
     evidence['integration']=result
     observed=result['provenance']['observed']
-    evidence['integration']['provenance']['all_cases_reached_k']=len(observed)==9
+    traced=len(observed)>0 and len(observed)==result['provenance'].get('passed')
+    evidence['integration']['provenance']['all_cases_reached_k']=traced
     record()
     negative_controls(evidence)
-    if not (len(observed)==9 and all(item['exit']==0 for item in result.values())):
+    if not (traced and all(item['exit']==0 for item in result.values())):
         raise SystemExit('Integration incomplete. See evidence.json and oracle/failures.')
 
 if __name__ == '__main__':

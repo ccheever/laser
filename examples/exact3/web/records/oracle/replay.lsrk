@@ -186,3 +186,108 @@ pub fn test_web_records_path_needles() -> bool:
 	if web_records_eq(a: needle,b: b"lette"): return false
 	if web_records_path(app: b"pre/x/letter",path: b"pre//x/lettEr/y",display: false)!=-1: return false
 	return web_records_path(app: b"pre/x/letter",path: b"pre//x/letter/y",display: false)==14
+
+fn web_records_tick(op: u32, serial: u64, status: u32, edit state: Slice[u64]) -> i64:
+	return web_records_step(op:,epoch: 7,serial:,handle: 1,status:,count: 2,bytes: 2,edit state:)
+
+@export_abi
+pub fn test_web_records_effects() -> bool:
+	facets no_gc, fuel
+	var st: FixedArray[u64,5]=fixed_new()
+	if web_records_tick(op: 1,serial: 0,status: 0,edit state: st.as_mut_slice().take_mut(4))!=-1: return false
+	if web_records_step(op: 1,epoch: 0,serial: 0,handle: 1,status: 0,count: 0,bytes: 0,edit state: st.as_mut_slice())!=-2: return false
+	if web_records_step(op: 1,epoch: 7,serial: 0,handle: 2,status: 0,count: 0,bytes: 0,edit state: st.as_mut_slice())!=-2: return false
+	for op in 0..<24:
+		st[0]=0
+		let first=web_records_tick(op:,serial: 0,status: 0,edit state: st.as_mut_slice())
+		if op==0 or (op>=6 and op!=10 and op!=11 and op!=12):
+			if first!=-3: return false
+		else:
+			if first!=as_i64(op) or st[0]!=1 or st[1]!=7 or st[2]!=as_u64(op) or st[3]!=2 or st[4]!=0: return false
+			if web_records_tick(op:,serial: 0,status: 0,edit state: st.as_mut_slice())!=-2: return false
+			if web_records_tick(op:,serial: 2,status: 0,edit state: st.as_mut_slice())!=-2: return false
+			if web_records_tick(op: op+1,serial: 1,status: 0,edit state: st.as_mut_slice())!=-2: return false
+			if web_records_step(op:,epoch: 6,serial: 1,handle: 1,status: 0,count: 2,bytes: 2,edit state: st.as_mut_slice())!=-2: return false
+			if web_records_step(op:,epoch: 7,serial: 1,handle: 0,status: 0,count: 2,bytes: 2,edit state: st.as_mut_slice())!=-2: return false
+			if web_records_step(op:,epoch: 7,serial: 1,handle: 1,status: 0,count: 2,bytes: 1,edit state: st.as_mut_slice())!=-3: return false
+			if web_records_step(op:,epoch: 7,serial: 1,handle: 1,status: 0,count: 3,bytes: 3,edit state: st.as_mut_slice())!=-3: return false
+			if web_records_tick(op:,serial: 1,status: 5,edit state: st.as_mut_slice())!=-3: return false
+			if web_records_tick(op:,serial: 1,status: 3,edit state: st.as_mut_slice())!=-3: return false
+			if web_records_tick(op:,serial: 1,status: 4,edit state: st.as_mut_slice())!=0 or st[1]!=8 or st[4]!=4: return false
+			if web_records_tick(op:,serial: 1,status: 0,edit state: st.as_mut_slice())!=-2: return false
+			st[0]=0
+			if web_records_tick(op:,serial: 0,status: 0,edit state: st.as_mut_slice())!=first: return false
+			let next=web_records_tick(op:,serial: 1,status: 0,edit state: st.as_mut_slice())
+			if op<=4 or op==10:
+				if next!=0: return false
+			else if next!=first+1: return false
+	return true
+
+@export_abi
+pub fn test_web_records_effects_sequence() -> bool:
+	facets no_gc, fuel
+	var st: FixedArray[u64,5]=fixed_new()
+	for last in 5..<22:
+		for status in 0..<3:
+			var first: u32=5
+			if last>9: first=11
+			st[0]=0
+			if web_records_tick(op: first,serial: 0,status: 0,edit state: st.as_mut_slice())!=as_i64(first): return false
+			var op=first
+			while op<=last:
+				var result: u32=0
+				if op==8: result=3
+				if op==last: result=status
+				let next=web_records_tick(op:,serial: as_u64(op-first+1),status: result,edit state: st.as_mut_slice())
+				if op==last and status!=0 and op>=17 and op<=20:
+					if next!=22 or st[3]!=0: return false
+					if web_records_step(op: 22,epoch: 7,serial: st[0],handle: 1,status: 0,count: 0,bytes: 0,edit state: st.as_mut_slice())!=0: return false
+				else if (op==last and status!=0) or op==9 or op==21 or (op==8 and last==8):
+					if next!=0: return false
+				else if next!=as_i64(op+1): return false
+				if op==7 and result==2:
+					if st[4]!=5: return false
+				else if st[4]!=as_u64(result) and result!=3: return false
+				op+=1
+	return true
+
+@export_abi
+pub fn test_web_records_effects_cancel() -> bool:
+	facets no_gc, fuel
+	var st: FixedArray[u64,5]=fixed_new()
+	for last in 16..<22:
+		st[0]=0
+		if web_records_tick(op: 11,serial: 0,status: 0,edit state: st.as_mut_slice())!=11: return false
+		var op: u32=11
+		while op<last:
+			if web_records_tick(op:,serial: as_u64(op-10),status: 0,edit state: st.as_mut_slice())!=as_i64(op+1): return false
+			op+=1
+		let next=web_records_tick(op: last,serial: as_u64(last-10),status: 4,edit state: st.as_mut_slice())
+		if last==16 or last==21:
+			if next!=0: return false
+		else:
+			if next!=22 or st[1]!=8: return false
+			if web_records_tick(op: 22,serial: st[0],status: 0,edit state: st.as_mut_slice())!=-2: return false
+	return true
+
+@export_abi
+pub fn test_web_records_leaves() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,8]=fixed_new()
+	var b: FixedArray[u8,5]=fixed_new()
+	let s=b"{\"x\":[\"a\",\"\\uD83D\\uDE00\",null,4294967299]}"
+	if web_records_leaves(s:,edit cells: c.as_mut_slice().take_mut(7),edit pool: b.as_mut_slice())!=-1: return false
+	if web_records_leaves(s:,edit cells: c.as_mut_slice(),edit pool: b.as_mut_slice().take_mut(4))!=-1: return false
+	if web_records_leaves(s: b"true",edit cells: c.as_mut_slice(),edit pool: b.as_mut_slice())!=-3: return false
+	if web_records_leaves(s: b"[",edit cells: c.as_mut_slice(),edit pool: b.as_mut_slice())!=-3: return false
+	if web_records_leaves(s:,edit cells: c.as_mut_slice(),edit pool: b.as_mut_slice())!=8: return false
+	if c[0]!=6 or c[1]!=(as_u64(1)<<32) or c[2]!=6 or c[3]!=((as_u64(5)<<32)|1): return false
+	if c[4]!=7 or c[5]!=0 or c[6]!=9 or c[7]!=(as_u64(1)<<32)+3: return false
+	return b.as_slice().eq_at(0,b"a\xf0\x9f\x98\x80")
+
+@export_abi
+pub fn test_web_records_effects_consumed() -> bool:
+	var st: FixedArray[u64,5]=fixed_new()
+	if web_records_tick(op: 1,serial: 0,status: 0,edit state: st.as_mut_slice())!=1: return false
+	if web_records_tick(op: 1,serial: 1,status: 0,edit state: st.as_mut_slice())!=0: return false
+	return web_records_tick(op: 0,serial: 1,status: 0,edit state: st.as_mut_slice())==-2

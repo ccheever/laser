@@ -2,7 +2,7 @@
 from pathlib import Path
 import shutil
 
-def install(tree, abi):
+def install(tree, abi, run):
     src = tree/'web/src'
     package = tree/'web/records-k'
     package.mkdir()
@@ -29,7 +29,11 @@ path = "lib.rs"
     lock.write_text(s[:i]+'\n "web-records-k",'+s[i:]+'\n[[package]]\nname = "web-records-k"\nversion = "0.0.0"\n')
     directory=Path(__file__).parent
     diag=src/'diagnostic.rs'
-    diag.write_text(diag.read_text().split('pub(crate) fn refusal')[0].replace('Applicability, ','').replace('Fix, ','')+(directory/'diagnostic.rs').read_text())
+    catalog=abi/'catalog.rs'
+    catalog.write_text((abi/'records.rs').read_text()+(directory/'catalog.rs').read_text())
+    run(['rustc','--edition=2021',catalog,'-L',abi.parent,'-lstatic=records','-o',abi/'catalog'])
+    ids=run([abi/'catalog'],capture=True).stdout
+    diag.write_text(ids+(directory/'diagnostic.rs').read_text()+(directory/'carrier.rs').read_text())
     path=src/'provenance.rs'
     p=path.read_text()
     def replace(start,end,body):

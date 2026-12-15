@@ -45,7 +45,7 @@ def integration(work,rust,run):
         shutil.copy(rust/'web/src'/f,t/'web/src'/f)
     for f in ('web_records_harvest.rs','web_records_receipt.rs','web_records_fields.rs'):
         (t/'web/src'/f).unlink(missing_ok=True)
-    install(t,work/'abi')
+    install(t,work/'abi',run)
     observe(t)
     example(t,rust)
     trace=work/'calls.tsv'
@@ -62,6 +62,12 @@ def integration(work,rust,run):
         return text
     test=['cargo','test','--offline','--locked','--no-fail-fast','-p']
     flags=['--','--test-threads=2']
+    from . import live
+    original=live.add(t)
+    vec=work/'live.json'
+    vec.unlink(missing_ok=True)
+    invoke('carriers',test+['exact-static-web','--lib','web_records_live']+flags,dict(env,WEB_VECTORS=str(vec)))
+    summary['carriers']['matched']=live.finish(t,original,vec)
     invoke('provenance',test+['exact-static-web','--lib','provenance::tests::']+flags+['--include-ignored'],dict(env,WEB_RECORDS_TRACE=str(trace)))
     calls=Counter()
     tests=set()
@@ -73,7 +79,7 @@ def integration(work,rust,run):
     summary['provenance'].update(calls=dict(sorted(calls.items())),observed=sorted(tests))
     text=invoke('differential',['cargo','run','--offline','--locked','-p','exact-static-web','--example','web_records_diff'],env)
     matches=re.findall(r'^compared (\[.*?\])$',text,re.M)
-    summary['differential'].update(seed=0x5eed,each=1000000,matched=dict(zip(['key','why','build_record_why'],json.loads(matches[0]) if matches else [])))
+    summary['differential'].update(seed=0x5eed,each=1000000,matched=dict(zip(['key','why','build_record_why','compiler_refusal'],json.loads(matches[0]) if matches else [])))
     (t/'web/examples/web_records_diff.rs').unlink()
     for package in ['exact-static-web','exact-sdui-server']:
         text=invoke(package,test+[package]+flags,env)

@@ -19,6 +19,8 @@ def example(tree, rust):
     let toolchain="tool";
     let app:Option<&Path>=None;
 ''' + leaf(b,'    let receipt: Receipt').replace('Ok(receipt)','Ok(receipt.build)')
+    for name,folder in [('original',src), ('via_k',tree/'web/src')]:
+        s+='#[allow(dead_code)] mod '+name+' {\n'+(folder/'diagnostic.rs').read_text()+'\n}\n'
     d=tree/'web/examples'
     d.mkdir(exist_ok=True)
     (d/'web_records_diff.rs').write_text(s)

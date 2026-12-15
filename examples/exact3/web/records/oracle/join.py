@@ -30,7 +30,7 @@ def join(files, integrated=False):
         pending |= references(definitions[n])-used
     if integrated:
         base=[Path('vendor/base')/(name+'.lsrk') for name in ('fields','text','radix','number','pull','json')]
-        deps=['from "types.lsrk" import WebSpan', '// Private vendor declarations selected by oracle/join.py for the combined web build.']
+        deps=['from "types.lsrk" import WebSpan, WebRequest, WebCompletion', '// Private vendor declarations selected by oracle/join.py for the combined web build.']
         for k,body in definitions.items():
             if k in used and paths[k] not in base:
                 deps.append(body.rstrip())

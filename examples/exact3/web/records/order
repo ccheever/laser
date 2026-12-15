@@ -6,7 +6,9 @@ vendor/base/pull.lsrk
 vendor/base/json.lsrk
 linked/private.lsrk
 build_record.lsrk
+carrier.lsrk
 diagnostic.lsrk
+effects.lsrk
 input_error.lsrk
 inputs.lsrk
 names.lsrk

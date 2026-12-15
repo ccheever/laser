@@ -1,0 +1,49 @@
+// One synchronous owner per invocation. A resource index is local to
+// this owner. The host retains the read buffer until rendering finishes.
+// state = [serial, epoch, pending operation, capacity, terminal status].
+// Serial zero begins a fresh owner. Completion status 1 means missing,
+// 2 means other failure, 3 requests app canonicalization, 4 cancels.
+// Negative answers are protocol errors. Zero means no further request.
+fn web_records_issue(op: u32, epoch, serial: u64, capacity: u32, edit state: Slice[u64]) -> i64:
+	let r=WebRequest(serial:,epoch:,operation: op,handle: 1,payload: op,capacity:)
+	state[0]=r.serial
+	state[1]=r.epoch
+	state[2]=as_u64(r.operation)
+	state[3]=as_u64(r.capacity)
+	return as_i64(r.operation)
+
+fn web_records_continue(r: WebRequest, c: WebCompletion, edit state: Slice[u64]) -> i64:
+	if c.epoch!=r.epoch or c.serial!=r.serial or c.payload!=r.payload or c.handle!=r.handle: return -2
+	if c.count>r.capacity or as_u64(c.count)!=c.bytes or c.status>4: return -3
+	let op=r.operation
+	if c.status==4:
+		state[1]=r.epoch+1
+		state[2]=0
+		state[4]=4
+		if op>=17 and op<=20: return web_records_issue(op: 22,epoch: state[1],serial: r.serial+1,capacity: 0,edit state:)
+		return 0
+	if c.status==3 and op!=8: return -3
+	state[2]=0
+	if op==22: return 0
+	if c.status==1 or c.status==2:
+		state[4]=as_u64(c.status)
+		if op==7 and c.status==2: state[4]=5
+		// Once the temp file exists, failure consumes its handle.
+		if op>=17 and op<=20: return web_records_issue(op: 22,epoch: r.epoch,serial: r.serial+1,capacity: 0,edit state:)
+		return 0
+	if op<=4 or op==9 or op==10 or op==21: return 0
+	if op==8 and c.status==0: return 0
+	return web_records_issue(op: op+1,epoch: r.epoch,serial: r.serial+1,capacity: r.capacity,edit state:)
+
+@export_abi
+pub fn web_records_step(op: u32, epoch, serial: u64, handle, status, count: u32, bytes: u64, edit state: Slice[u64]) -> i64:
+	if state.len<5: return -1
+	if serial==0:
+		if state[0]!=0 or epoch==0 or handle!=1: return -2
+		if op==0 or (op>5 and op!=10 and op!=11 and op!=12): return -3
+		state[4]=0
+		return web_records_issue(op:,epoch:,serial: 1,capacity: count,edit state:)
+	if state[2]==0: return -2
+	let r=WebRequest(serial: state[0],epoch: state[1],operation: as_u32(state[2]),handle: 1,payload: as_u32(state[2]),capacity: as_u32(state[3]))
+	let c=WebCompletion(serial:,epoch:,status:,handle:,count:,bytes:,payload: op)
+	return web_records_continue(r:,c:,edit state:)
