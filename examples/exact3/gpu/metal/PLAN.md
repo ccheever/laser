@@ -1,9 +1,9 @@
 # Metal ownership and lane interfaces
 
 [GROUPS.tsv](GROUPS.tsv) partitions 62 Rust files and 25,119 lines. The
-lead writes the crate root, reports/, oracle/ and vendor/. Every open group
+lead writes the crate root, reports/, native/, oracle/ and vendor/. Every open group
 has one writer under its named directory only, including its coverage.csv,
-oracle, checks, evidence and research. The lead table covers reports only.
+oracle, checks, evidence and research. The root table covers reports. Native keeps its own table.
 A test row belongs to its listed group even if several groups feed it.
 Leave the Rust tests intact. The lead combines adapter fragments in scratch
 and runs the crate and exact-gpu-painter against the resulting library.
@@ -12,18 +12,33 @@ and runs the crate and exact-gpu-painter against the resulting library.
 
 [shared.lsrk](shared.lsrk) is the only declaration site for shared records
 and tagged sums. Stage it unchanged beside a consumer in scratch and use
-`from "shared.lsrk" import GmCalibration`. Plain integer records can cross
-sibling K modules with the current compiler. Keep opaque invariants and
-checked constructors private to the owner. Pass copies, scalar IDs and
-call-local slices between modules. The host ABI takes scalars and slices.
-Owner builds and code sharing private arena types or editing one owner's
-fields still need a single source. Give each group a join.txt of production
-paths relative to that group in dependency order. For that build concatenate
-the necessary vendor units, shared.lsrk once and group paths in table order,
-omitting imports already satisfied by the join. No vendor tests or duplicate
-shader providers. Keep the two vendor graphs separate when linking via
-their byte interfaces. Use Gm, gm_, GM_ and test_gm_ prefixes and put the
-group name in private symbols. Use tabs and keep each source under 1,501 lines.
+`from "shared.lsrk" import GmCalibration`. The cross-module check constructs each of the 50 frozen records, sends
+it by value through another module and verifies all 261 fields on return.
+It passed with 2f0700f0 on all three builds. Direct imports are the normal
+build. No record here needs to be redeclared or textually joined. Use
+contract-free functions with read-only arguments for record exchange.
+A checked owner can validate before or after such a call. Keep the host
+ABI on scalars and call-local slices.
+
+List production paths in each group's join.txt in dependency order.
+Stage unique module names, shared.lsrk once, and the necessary unchanged
+vendor providers beside them. Use sibling imports for public records and
+functions. The group can expose a link.lsrk with a small public
+`gm_GROUP_link() -> bool` that exercises its entry modules. The aggregate
+entry imports these checks in GROUPS.tsv order. Build that graph with
+`--release --lean --emit-abi` and one `--static-lib`. Link this archive in
+the Rust test overlay. Check the list of reachable modules against the
+manifest. Each landed group also runs its independent check in order.
+
+Mutable record parameters, contracts on record-taking functions, private
+types, arena parameters and native owner builds still require local code
+or a join. For these cases concatenate just the affected units in scratch
+in manifest order. For an owner include the unchanged shared declarations
+once and omit their import. Omit other imports satisfied by the join.
+A private floating record stays local. Exchange its bits using the frozen
+integer fields. Keep the two vendor graphs separate if they would define
+the same provider. Use Gm, gm_, GM_ and test_gm_ prefixes and put the group
+name in private symbols. Use tabs and keep each source under 1,501 lines.
 
 Rows reference a private table by u32 index, with 0xffffffff absent.
 A span covers count rows beginning at start. Actual IDs retain their full

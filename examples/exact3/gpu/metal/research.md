@@ -254,3 +254,22 @@ against its providers' blob IDs.
 | probe | 29 | 27 | 2 |
 | sampling | 179 | 176 | 3 |
 | Total | 739 | 719 | 20 |
+
+## Shared declarations on compiler update 3
+
+[The schema probe](oracle/schema.py) generated a provider and an independent
+consumer from the frozen source. Each value crossed a sibling function as
+both parameter and return value. All 50 tests passed, including all 261
+fields, on optimized native, ASan plus UBSan and Pilot. The provider and
+consumer built with Lean. The values distinguish fields within each record
+and exercise the high bit. The shared file itself also checked alone.
+
+A directory build reported `no readable .lsr modules in .. For Laser K,
+pass a .lsrk entry file`. An import-only root that named unused methods
+reported LSR0202. A real root calling into the entry modules produced one
+archive with all 27 original report exports. nm confirmed this even for
+public methods the root did not itself call. There is no need to concatenate
+the 50 declarations for ordinary consumers. A standalone owner using an
+import was refused. The same owner built after staging its declaration
+and implementation in one source. The lane's BLOCKERS.md records this
+and the refused private, floating, arena, edit and contract cases.
