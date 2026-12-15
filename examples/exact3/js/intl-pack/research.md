@@ -15,3 +15,26 @@ The first replay accepted en_US. The parser now rejects underscores. A duplicate
 ## Generated comparisons and runtime checks
 
 The generated oracle compares a million grammar-composed locale tags and calendar masks. Each input reaches both public pack functions. Most individual calls add a failing suffix to exercise which locale error wins. The generator serializes every accepted tag in successful batches as well as a sample of single successful filters. For each success both catalogues must match byte for byte. The independent entry example calls both pack functions and requires a distinct missing K build for each bypass. The trace must also change after altering one output byte for each function while retaining the real K call. The two-marker and one-record fixtures in the entry mutation replay check the exact workspace for both catalogues independently. Sharing the maximum output allowance in the full replay alone could hide a size error.
+
+## Update 4 results
+
+Compiler 9d7587d8 and rustc 1.100.1 (20ddd0171 2026-11-25) on Linux x86-64. The 59 main tests and 4 additional ABI cases passed on native O3, ASan/UBSan, Pilot and Wasm. Native64 and Wasm32 each have 554 approved sites and 547 residual checks. The native residuals include 308 arithmetic overflow checks, 182 index checks and 57 slice, call or divisor checks. These remain runtime obligations. Both the crate and its dependent passed through the native adapter. See evidence.json for commands and individual counts.
+
+The runner refused 22 portable mutations and four more on full assets. Across six implementation files, kmutate refused 147 of 153 changes. The two constant files offered no mutation sites. The six equivalent changes have individual explanations in mutation-survivors.tsv. The tests now cover the first insertion and the distinction between redundant lookup and reassignment.
+
+## Measurements
+
+Seven alternating release pairs from `./check.sh bench` on a shared host. The median was 9,239,012 ns in Rust and 1,129,466 ns in K. Both implementations run in the same process and check matching results. The wait4 peak below can include the launching process before exec. A separate direct run under GNU time peaked at 13,376 KiB for the combined binary. There is no per-language memory attribution.
+
+```text
+pack base en-US Gregorian, Rust ns, K ns
+10333305,1129466
+9245331,752620
+9239012,902104
+10482629,6119248
+8873193,1300493
+8915446,8450527
+8889517,586360
+
+peak RSS KiB 74144
+```

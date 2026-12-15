@@ -1,0 +1,81 @@
+// Scalar boundaries are UTF-8 byte positions. Public offsets count
+// UTF-16 code units, so a non-BMP scalar advances by two.
+fn ks_pt_units(c: u32) -> u32:
+	if c>65535: return 2
+	return 1
+
+fn ks_pt_length(s: Slice[u8]) -> u32:
+	facets fuel
+	var p: u32=0
+	var units: u32=0
+	while p<s.len:
+		let v=base_scalar(s:,at: p)
+		units+=ks_pt_units(as_u32(v))
+		p=as_u32(v>>32)
+	return units
+
+fn ks_pt_previous(s: Slice[u8],end: u32) -> u32:
+	facets fuel
+	var p=end-1
+	while p>0 and (s[p]&192)==128: p-=1
+	return p
+
+@export_abi
+fn ks_pt_edit(before,after: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if dst.len<6 or not num_utf8(before) or not num_utf8(after): return false
+	var p: u32=0
+	var prefix: u32=0
+	while p<before.len and p<after.len:
+		let old=base_scalar(s: before,at: p)
+		if old!=base_scalar(s: after,at: p): break
+		prefix+=ks_pt_units(as_u32(old))
+		p=as_u32(old>>32)
+	var suffix: u32=0
+	var i=before.len
+	var j=after.len
+	while i>p and j>p:
+		i=ks_pt_previous(s: before,end: i)
+		j=ks_pt_previous(s: after,end: j)
+		let old=as_u32(base_scalar(s: before,at: i))
+		if old!=as_u32(base_scalar(s: after,at: j)): break
+		suffix+=ks_pt_units(old)
+	let a=ks_pt_length(before)
+	let b=ks_pt_length(after)
+	dst[0]=prefix
+	dst[1]=a-suffix
+	dst[2]=b-suffix
+	dst[3]=a
+	dst[4]=b
+	dst[5]=sc_flag(on: p!=before.len or p!=after.len,mask: 1)
+	return true
+
+@export_abi
+fn ks_pt_boundary(start,oldEnd,newEnd,offset: u32) -> u32:
+	if offset<=start: return offset
+	if offset<oldEnd: return start
+	let shift=offset-oldEnd
+	if shift>0xffffffff-newEnd: return 0xffffffff
+	return shift+newEnd
+
+@export_abi
+fn ks_pt_clamp(a,b,len: u32) -> u64:
+	if a>=b or a>=len: return 0
+	var end=b
+	if end>len: end=len
+	return (as_u64(end)<<32)|as_u64(a)
+
+// The input and result are parallel to the original span names.
+// A zero result removes the name from the resolved list.
+@export_abi
+fn ks_pt_resolve(change: Slice[u32],edit spans: Slice[u64]) -> bool:
+	if change.len<5: return false
+	for i in 0..<spans.len:
+		let bounds=spans[i]
+		let prev=ks_pt_clamp(a: as_u32(bounds),b: as_u32(bounds>>32),len: change[3])
+		if prev==0: spans[i]=0
+		else:
+			let a=ks_pt_boundary(start: change[0],oldEnd: change[1],newEnd: change[2],offset: as_u32(prev))
+			let b=ks_pt_boundary(start: change[0],oldEnd: change[1],newEnd: change[2],offset: as_u32(prev>>32))
+			spans[i]=ks_pt_clamp(a:,b:,len: change[4])
+	return true

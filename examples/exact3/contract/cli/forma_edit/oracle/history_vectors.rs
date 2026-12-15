@@ -13,6 +13,11 @@ fn fe_boundary_inputs(){
         (vec![x.clone(),y.clone(),z.clone()],vec![y.clone(),x.clone(),q.clone()]),
         (vec![x.clone(),y.clone()],vec![y.clone(),row("hover","border",3.0)]),
         (vec![z.clone()],vec![row("hover","opacity",-0.0)]),
+        (vec![z.clone()],vec![row("hover","opacity",1.0)]),
+        (vec![row("hover","opacity",1.0)],vec![z.clone()]),
+        (vec![row("hover","opacity",-0.0)],vec![row("hover","opacity",1.0)]),
+        (vec![row("hover","opacity",1.0)],vec![row("hover","opacity",-0.0)]),
+        (vec![x.clone(),y.clone(),z.clone()],vec![z.clone(),x.clone(),y.clone()]),
         (vec![x.clone(),x.clone(),y.clone()],vec![y.clone(),x.clone()]),
         (vec![x.clone()],vec![(x.0.clone(),Lit::Str("1".into()))]),
         (vec![row("","border",0.0),row("","border-left",1.0)],vec![row("","border-left",1.0),row("","border",0.0)])

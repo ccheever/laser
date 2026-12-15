@@ -36,6 +36,7 @@ assert.equal(encode(0,cap),0);
 const png=Buffer.from(mem.slice(dst,dst+size()));
 const id=png.indexOf('IDAT');
 assert.ok(id>4);
+assert.equal(png.readUInt16LE(id+7),65535);
 const raw=inflateSync(png.subarray(id+4,id+4+png.readUInt32BE(id-4)));
 assert.equal(raw.length,128*513);
 for(let row=0;row<128;row++) {
@@ -60,4 +61,12 @@ for (const n of [max, max+1]) {
     0,0,0n,0n,0n,reply),0);
   assert.equal(words[8],n===max ? 0 : 7);
   assert.equal(size(),n===max ? n-34 : n);
+}
+
+// Call the streaming prefix directly, independent of the preflight check.
+// A size request and a refusal have different codes and length payloads.
+for (const n of [max-35, max-34, max-33]) {
+  assert.equal(w.laser_fs_prefix(128,128,pack(2,save,n),0n,0n,0n,1,pack(4,dst,0),reply),0);
+  assert.equal(words[8],n>max-34 ? 7 : 9);
+  assert.equal(size(),n+(n>max-34 ? 34 : 89));
 }

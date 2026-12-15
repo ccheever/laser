@@ -12,3 +12,4 @@ path = "main.rs"
 exact-toolchain = { path = "reference/toolchain" }
 serde_json = "1"
 flate2 = "1"
+exact-grants = { path = "reference/grants" }

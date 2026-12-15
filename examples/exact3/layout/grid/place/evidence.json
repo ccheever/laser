@@ -1,7 +1,7 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
     "$LASER build $WORK/place.lsrk --lean --release --emit-abi $WORK/abi --static-lib $WORK/abi/libplace.a --json",
     "$LASER build $WORK/cells.lsrk --owner GdPlacementCells --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libcells.a --json",
@@ -9,9 +9,9 @@
     "printenv K_PIN",
     "printenv EXACT3_PIN",
     "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-    "rustc $CARGO_TARGET_DIR/grid-place-6im6t94b/place/oracle/harvest.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
+    "rustc $CARGO_TARGET_DIR/grid-place-e749hk2p/place/oracle/harvest.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
     "$WORK/harvest",
-    "rustc --edition=2021 -O $CARGO_TARGET_DIR/grid-place-6im6t94b/place/oracle/owner.rs -Lnative=$WORK/abi -lstatic=cells -o $WORK/cell-owner",
+    "rustc --edition=2021 -O $CARGO_TARGET_DIR/grid-place-e749hk2p/place/oracle/owner.rs -Lnative=$WORK/abi -lstatic=cells -o $WORK/cell-owner",
     "$WORK/cell-owner",
     "$LASER build $WORK/portable.lsrk --target=wasm32 --release --lean -o $WORK/place.wasm",
     "node oracle/wasm.js $WORK/place.wasm",
@@ -68,19 +68,19 @@
       "ignored": 0
     },
     "exact-layout-block": {
-      "passed": 192,
+      "passed": 181,
       "failed": 0,
-      "ignored": 21
+      "ignored": 4
     }
   },
   "rung1": {
-    "approved": 16,
+    "approved": 15,
     "residual": 37,
-    "source_sha256": "bd0f4794c8a43ed9ff5acbd4a192049619072c66fe85ee7bf3142d18416acc17",
+    "source_sha256": "2b2676e55536473321e4e0242345e7ab0c5db2cd437df55f7b2e5acc89319dd8",
     "cells": {
-      "approved": 215,
+      "approved": 214,
       "residual": 116,
-      "source_sha256": "9d7f3807d23c5ef1511c79927f1c352cb9fbbad0b63e57a8791a79792cb76036"
+      "source_sha256": "16372b9d2231b0ec040c2829eb9a81c99eefc4154e1bc960eaa7e1e1a1394f4e"
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -284,10 +284,14 @@
     ]
   },
   "vectors_sha256": "6de35c1af826a9131ab20f0aaec0aeeb7128232bd1915518cdf63bd8d1281392",
+  "wasm_linker": {
+    "source": "rustc --print target-libdir",
+    "version": "LLD 23.1.5"
+  },
   "fixtures": {
     "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "host": "macOS-27.2.1-arm64-arm-64bit",
+    "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "commands": [
       "rustc --version",
       "printenv K_PIN",
@@ -297,11 +301,16 @@
       "printenv K_PIN",
       "printenv EXACT3_PIN",
       "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-      "rustc $CARGO_TARGET_DIR/grid-place-6im6t94b/place/oracle/stock/boundaries.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/boundaries",
+      "rustc $CARGO_TARGET_DIR/grid-place-e749hk2p/place/oracle/stock/boundaries.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/boundaries",
       "$WORK/boundaries",
       "$LASER test $WORK/stock.lsrk --json",
       "$LASER build $WORK/stock.lsrk --target=wasm32 --lean --release -o $WORK/stock.wasm",
-      "node oracle/stock/wasm.js $WORK/stock.wasm 570"
+      "node oracle/stock/wasm.js $WORK/stock.wasm 578",
+      "$LASER test $WORK/audit.lsrk --json",
+      "$LASER test $WORK/audit.lsrk --json",
+      "$LASER test $WORK/audit.lsrk --json",
+      "$LASER test $WORK/audit.lsrk --json",
+      "$LASER test $WORK/audit.lsrk --json"
     ],
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
     "harvest": {
@@ -316,10 +325,11 @@
     },
     "steps": 31167,
     "sha256": "d73b93b347c8c9f967a132cc5a88615f0ee0c81afb7f6ba1d0dd7fa962447a07",
-    "repeat_boundaries": 11,
+    "repeat_boundaries": 14,
+    "extent_boundaries": 5,
     "stock": {
       "ok": true,
-      "passed": 98,
+      "passed": 106,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,
@@ -329,9 +339,27 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 6720.89
+      "elapsed_ms": 16305.287
     },
-    "wasm": 570
+    "wasm": 578,
+    "audit_controls": {
+      "A7": {
+        "domain": "K presence flag only",
+        "failed": 1
+      },
+      "A9": {
+        "domain": "private Rust geometry",
+        "failed": 1
+      },
+      "A10": {
+        "domain": "K host lengths",
+        "failed": 1
+      },
+      "A12-edge": {
+        "domain": "Rust extent_after",
+        "failed": 2
+      }
+    }
   },
   "adapter": {
     "cases": 59,
@@ -361,13 +389,19 @@
       "set",
       "scan"
     ],
+    "retirement_skips_refused": [
+      "retire",
+      "release"
+    ],
     "commands": [
       "rustc --version",
       "printenv K_PIN",
       "printenv EXACT3_PIN",
       "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-      "rustc --edition=2021 -O -Cpanic=abort --crate-name=gd_place --crate-type=rlib $WORK/lib.rs -Lnative=$CARGO_TARGET_DIR/grid-place-6im6t94b/bindings -lstatic=place -lstatic=cells -o $WORK/libgd_place.rlib",
-      "rustc $CARGO_TARGET_DIR/grid-place-6im6t94b/place/oracle/stock/calls.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --cfg test --extern=gd_place=$WORK/libgd_place.rlib -o $WORK/calls",
+      "rustc --edition=2021 -O -Cpanic=abort --crate-name=gd_place --crate-type=rlib $WORK/lib.rs -Lnative=$CARGO_TARGET_DIR/grid-place-e749hk2p/bindings -lstatic=place -lstatic=cells -o $WORK/libgd_place.rlib",
+      "rustc $CARGO_TARGET_DIR/grid-place-e749hk2p/place/oracle/stock/calls.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --cfg test --extern=gd_place=$WORK/libgd_place.rlib -o $WORK/calls",
+      "$WORK/calls",
+      "$WORK/calls",
       "$WORK/calls",
       "$WORK/calls",
       "$WORK/calls",
@@ -397,8 +431,8 @@
   },
   "retirement": {
     "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "host": "macOS-27.2.1-arm64-arm-64bit",
+    "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "commands": [
       "./check.sh owner",
       "rustc --version",
@@ -406,7 +440,7 @@
       "printenv EXACT3_PIN",
       "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
       "rustc --edition=2021 -O -Cpanic=abort --crate-name=gd_place --crate-type=rlib $WORK/abi/lib.rs -Lnative=$WORK/abi -lstatic=place -lstatic=cells -o $WORK/abi/libgd_place.rlib",
-      "rustc $WORK/place/oracle/stock/retire.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --extern=gd_place=$WORK/abi/libgd_place.rlib -o $WORK/retire",
+      "rustc $WORK/place/oracle/stock/retire.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --extern=gd_place=$WORK/abi/libgd_place.rlib -o $WORK/retire",
       "$WORK/retire"
     ],
     "rung3": null,
@@ -417,6 +451,25 @@
       "dense=false, prefixes=225, mismatches=0, max=90",
       "dense=true, prefixes=215, mismatches=0, max=90"
     ],
+    "additional_prefixes": [
+      "dense=false, column=true, mask=3, children=36, refused=false, prefixes=225, mismatches=0, max=77",
+      "dense=true, column=true, mask=3, children=36, refused=false, prefixes=215, mismatches=0, max=77",
+      "dense=false, column=false, mask=1, children=36, refused=false, prefixes=225, mismatches=0, max=64",
+      "dense=true, column=false, mask=1, children=36, refused=false, prefixes=215, mismatches=0, max=64",
+      "dense=false, column=false, mask=2, children=36, refused=false, prefixes=225, mismatches=0, max=52",
+      "dense=true, column=false, mask=2, children=36, refused=false, prefixes=215, mismatches=0, max=52",
+      "dense=false, column=false, mask=0, children=36, refused=false, prefixes=225, mismatches=0, max=37",
+      "dense=true, column=false, mask=0, children=36, refused=false, prefixes=215, mismatches=0, max=37",
+      "dense=false, column=false, mask=0, children=8, refused=true, prefixes=10, mismatches=0, max=0",
+      "dense=true, column=false, mask=0, children=8, refused=true, prefixes=10, mismatches=0, max=0",
+      "dense=false, column=false, mask=0, children=9, refused=true, prefixes=11, mismatches=0, max=0",
+      "dense=true, column=false, mask=0, children=9, refused=true, prefixes=11, mismatches=0, max=0",
+      "dense=false, column=false, mask=0, children=10, refused=true, prefixes=12, mismatches=0, max=10",
+      "dense=true, column=false, mask=0, children=10, refused=true, prefixes=12, mismatches=0, max=10",
+      "dense=false, column=false, mask=3, children=80, refused=false, prefixes=329, mismatches=0, max=97",
+      "dense=true, column=false, mask=3, children=80, refused=false, prefixes=329, mismatches=0, max=97"
+    ],
+    "total_prefixes": 2924,
     "rejected": [
       "sizes[0]=heap.len\tsizes[0]=0\trefused",
       "sizes[1]=store.wide\tsizes[1]=0\trefused",

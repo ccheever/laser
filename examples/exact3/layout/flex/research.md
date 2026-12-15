@@ -855,3 +855,26 @@ That experiment remains 2.308 times shipping in its paired rerun.
 Neither shows parity. Retain shipping Rust. No language change is
 needed to run the experiment on the present compiler. Review seats
 are still open under the lane brief.
+
+## Closing inventory
+
+[observed] The merged root check on 9d7587d8 covers all 22 Rust
+files, 13,538 lines, at rung 3. Fifteen implementation and example
+files account for 10,223 lines. Seven Rust test files account for
+3,315. Each file occurs once. The nine reports contain 658,519
+differential inputs across 6,819 three-arm test blocks plus Wasm.
+These are sums of group observations. A single job can contribute
+to several groups. The 549 explicit faults were refused. The
+separate samples rejected 2,164 of 2,200 changes. The other 36
+have equivalence notes. No independent audit is claimed.
+
+The [merged build](vendor/link.json) verifies 3,338 symbols on
+native64 and 3,307 on Wasm. Lean approved 12,236 of 21,191 sites
+and 12,105 of 21,024 respectively. The remaining 8,955 and 8,919
+checks stay in the programs. The import probe read the 287 fields
+of 30 records. Both projection tests passed on all three arms.
+Every linked suite matched the original 67 release flex, 68 debug
+flex, and 155 release block successes with the same 20 block tests
+ignored. Omitting K calls caused failure in all nine integrations.
+The frame suite links the whole solver and the example. Repetition
+of a suite in isolated group checks does not increase its test count.

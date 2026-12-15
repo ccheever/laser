@@ -176,3 +176,27 @@ fn select_product(
     check_links(&product.links, selected.plan()).map_err(|s| refuse(Why::Engine(s)))?;
     Ok(selected)
 }
+
+// Bind the reader, collection table and writer independently. The projected
+// C entry and both private plan fixtures consume the same K mask.
+impl Product {
+    fn apply_order(&mut self, mask: u32) {
+        self.read = match mask & 255 {
+            0 => CollectionPlan::decode_flat,
+            1 => CollectionPlan::decode,
+            _ => unreachable!(),
+        };
+        self.product_links = ProductLinks {
+            collection: match (mask >> 8) & 255 {
+                0 => CollectionLinks::FLAT,
+                8 => CollectionLinks::FLAT.with_projected_order(),
+                _ => unreachable!(),
+            },
+            writer: match mask >> 16 {
+                0 => None,
+                1 => ProjectedOrigin::LINKS,
+                _ => unreachable!(),
+            },
+        }
+    }
+}

@@ -6,12 +6,12 @@ use std::sync::mpsc;
 
 #[allow(unused_imports)]
 mod bindings {
-    include!(concat!(env!("PW_BUILD"), "/abi/writer.rs"));
+    include!(concat!(env!("PW_BUILD"), "/abi/observed.rs"));
 }
 use bindings::ffi;
 
 fn main() {
-    let path = std::env::args_os().nth(1).expect("absolute partition path");
+    let path = std::env::args_os().nth(1);
     let mut names = [0; 20];
     let mut meta = [0; 10];
     let n = ffi::pw_device_schema(&mut meta, &mut names).unwrap();
@@ -20,9 +20,9 @@ fn main() {
         .split_at(meta[0] as usize);
     let mut state = [0];
     let (tx, rx) = mpsc::channel();
-    let mut start = Some((path, tx));
+    let mut start = path.map(|path| (path, tx));
     let mut worker: Option<Worker<()>> = None;
-    let mut completion = 0;
+    let mut completion = if start.is_some() { 0 } else { 5 };
     loop {
         match ffi::pw_device(&mut state, completion).unwrap() {
             1 => {
@@ -83,6 +83,7 @@ fn main() {
                     .unwrap();
             }
             4 => return,
+            6 => panic!("absolute partition path"),
             _ => panic!("device report refused"),
         }
         completion = match rx.recv().unwrap() {

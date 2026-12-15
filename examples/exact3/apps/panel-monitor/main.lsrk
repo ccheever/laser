@@ -20,3 +20,16 @@ pub fn panel_cli_error(code: u32, edit dst: Slice[u8]) -> u32:
 	if code==9: return panel_copy(edit dst:, pos: 0, text: b"--frame needs the file to write")
 	if code==10: return panel_copy(edit dst:, pos: 0, text: b"a display needs Linux and Wayland; on this machine use --frame FILE")
 	return 0
+
+// The host supplies the opaque error from the platform operation.
+@export_abi
+pub fn panel_main_text(step: u32, path, detail: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if step==12: return panel_copy(edit dst:, pos: 0, text: b"/")
+	if step==18: return panel_copy(edit dst:, pos: 0, text: b"panel-monitor")
+	var p: u32=0
+	if step==1: p=panel_copy(edit dst:, pos: 0, text: b"panel.plan does not decode: ")
+	if step==6:
+		p=panel_copy(edit dst:, pos: 0, text: path)
+		p=panel_copy(edit dst:, pos: p, text: b": ")
+	return panel_copy(edit dst:, pos: p, text: detail)
