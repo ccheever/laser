@@ -7,7 +7,7 @@ export TMPDIR="$s"
 linker="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/host: //p')/bin/gcc-ld/wasm-ld"
 ln -sf "$linker" "$s/wasm-ld-$(clang -dumpversion | cut -d. -f1)"
 export PATH="$s:$PATH"
-cat arrival.lsrk tests/*.lsrk > "$s/api.lsrk"
+cat arrival.lsrk viewport.lsrk tests/*.lsrk > "$s/api.lsrk"
 "$LASER" test "$s/api.lsrk" --target=native64
 for target in native64 wasm32; do
     "$LASER" verify "$s/api.lsrk" --target="$target" --lean --json > "$s/$target.json"

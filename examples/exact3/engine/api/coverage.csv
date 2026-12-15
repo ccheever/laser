@@ -4,7 +4,7 @@ engine/api/src/drawing.rs,211,untouched,,,Rust only
 engine/api/src/images.rs,23,untouched,,,Rust only
 engine/api/src/lib.rs,903,partial,arrival.lsrk,oracle/main.rs,Only Arrival value semantics. Rust owns wire and remaining API
 engine/api/src/reply_authority.rs,320,untouched,,,Rust only
-engine/api/src/viewport.rs,349,untouched,,,Rust only
+engine/api/src/viewport.rs,349,complete,viewport.lsrk tests/viewport.lsrk,oracle/viewport.rs,EnvViewport is staged sample operation. Actual layout belongs to implementor
 engine/api/tests/completions.rs,296,untouched,,,Rust only
 engine/api/tests/completions/borrowing.rs,248,untouched,,,Rust only
 engine/api/tests/completions/clock.rs,546,untouched,,,Rust only

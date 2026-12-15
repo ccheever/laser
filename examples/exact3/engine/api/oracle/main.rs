@@ -1,3 +1,4 @@
+mod viewport;
 use exact_engine_api::*;
 mod k {
     include!(env!("BINDINGS"));
@@ -17,4 +18,5 @@ fn main() {
         assert_eq!(k::ea_checked_reading(bits).unwrap(), expected, "{bits:x}");
     }
     println!("10009 arrivals matched");
+    viewport::check(&mut seed);
 }

@@ -18,3 +18,10 @@ or zero and check every result before timing. Alternate order after warmup.
 Report raw elapsed ns, median paired change, spread, repeat Rust as noise
 control, live input storage and heap allocations. Include the K ABI.
 No inference about whole-engine performance.
+
+[observed] Viewport validation and row-major lookup matched 20,000 cases
+including every diagnostic. Three residual sites are the nonlinear grid
+and index arithmetic. K requires assigning a complete nested record when
+updating a field two levels deep. Four rectangles and five edge records
+are named slots. Validation and staging allocate no heap. The receiver
+passes a staged value to layout. Only the implementing engine publishes.

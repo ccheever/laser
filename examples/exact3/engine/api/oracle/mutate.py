@@ -6,6 +6,9 @@ import subprocess
 scratch = Path(os.environ['LANE_ROOT']) / 'scratch'
 source = (scratch / 'api.lsrk').read_text()
 mutants = [
+    ("inactive rectangle", "f.segment_count>3 and", "f.segment_count>=0 and"),
+    ("safe edge", "not ea_nonnegative(e.top)", "not ea_finite(e.top)"),
+    ("region fallback", "if region==4: return regions.e", "if region==4: return regions.d"),
     ('negative zero', 'or bits==0x8000000000000000', 'or bits==1'),
     ('observed validity', 'or b.ingress==0: return ea_absent()', ': return ea_absent()'),
 ]
