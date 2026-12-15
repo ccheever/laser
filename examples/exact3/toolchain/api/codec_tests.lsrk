@@ -212,3 +212,27 @@ pub fn test_tc_platform_end() -> bool:
 	var d: FixedArray[u8, 32]=fixed_new()
 	var w=tc_Writer(n: 0, escape: false)
 	return not tc_ReleasePlatform(edit d: d.as_mut_slice(), edit w:, i: 5)
+
+// These inputs cannot be represented by the Value-based oracle. It
+// merges duplicate fields before a Rust struct visitor would see them.
+pub fn test_tc_record_rejections() -> bool:
+	facets no_gc, fuel
+	if not tc_refused(b"{\"op\":\"wire\",\"type\":\"Fetch\",\"value\":null}"): return false
+	if not tc_refused(b"{\"op\":\"wire\",\"type\":\"Packed\",\"value\":false}"): return false
+	if not tc_refused(b"{\"op\":\"wire\",\"type\":\"CodemodEdit\",\"value\":{\"file\":\"x\",\"description\":\"a\",\"description\":\"b\",\"updated_content\":\"\"}}"): return false
+	if not tc_refused(b"{\"op\":\"wire\",\"type\":\"CohortRefusal\",\"value\":{\"UnsupportedLinkedSurface\":{\"binary_version\":\"a\",\"surface\":\"x\",\"surface\":\"y\"}}}"): return false
+	return tc_refused(b"{\"op\":\"wire\",\"type\":\"OsSupportPolicy\",\"value\":{\"required_ga_platforms\":[],\"conditional_ga_platforms\":[],\"post_1_0_platforms\":[],\"prior_minor_overlap_months\":1,\"deprecation_min_minors\":1,\"deprecation_min_minors\":2,\"deprecation_min_months\":1}}")
+
+// Unknown unit names are refused before opening a quoted string.
+pub fn test_tc_enum_cursor() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32, 80]=fixed_new()
+	var d: FixedArray[u8, 1]=fixed_new()
+	var w=tc_Writer(n: 0, escape: false)
+	if tc_parse(t: b"[\"HostBuildMode\",\"StabilityStatus\",\"invalid\"]", edit s: cells.as_mut_slice())!=5: return false
+	let value=tc_at(s: cells.as_slice(), a: 5, i: 2)
+	for i in 0..<2:
+		let ty=tc_at(s: cells.as_slice(), a: 5, i:)
+		if tc_wire(edit d: d.as_mut_slice(), edit w:, s: cells.as_slice(), a: value, ty:): return false
+		if w.n!=0 or w.escape: return false
+	return true
