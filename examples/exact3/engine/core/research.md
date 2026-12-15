@@ -329,3 +329,20 @@ partial clone while a retry shrank the copied map. All 39 window2d,
 shipped_ir and layout_seam tests then passed together. Lean approved
 234 of 431 sites in this bridge. The earlier timing sample predates
 the counter exhaustion changes.
+
+## Additional mutation survey
+
+The new survey driver regenerates the same Rust input sets as the
+ordinary check. It uses each module's K tests and relevant replay
+subset. For the viewport, this is the range and exhaustion sets and
+the first trace chunk. For the pool it includes both retention cases.
+For table counters all 21 generated changes failed.
+
+The initial types survey rejected 39 of 40 changes. Replacing the
+conjunction in the fault decoder precondition with a disjunction
+admitted out-of-range values. The ordinary round trip covered only
+legal codes. The new negative harness passes 0 and 35 and checks for
+a specific precondition violation from Pilot and status 4 from both
+native executables. Both invalid values ran to completion with the
+weakened precondition. The normal check and the survey now enforce
+this boundary.

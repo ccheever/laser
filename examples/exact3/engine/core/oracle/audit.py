@@ -61,6 +61,9 @@ def storage(name):
     return unit
 
 target=Path(sys.argv[1])
+if target.stem=="types":
+    from contract import check
+    check(read("types"))
 body=storage(target.stem) if target.parent.name=="storage" else lead(target.stem)
 Path("audit.lsrk").write_text(read("types")+body)
 laser=os.environ["LASER"]

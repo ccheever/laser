@@ -61,3 +61,82 @@ fn test_core_slot_limits() -> bool:
 	if core_slots_release(edit state:, edit rows:, edit undo:, stamp:, id: a.id, waiting: false, epoch: 0)!=0: return false
 	let exhausted=core_slots_allocate(edit state:, edit rows:, edit undo:, stamp:)
 	return exhausted.status==CORE_INTEGER_OVERFLOW
+
+fn test_core_slot_budget() -> bool:
+	facets no_gc, fuel
+	var state=core_slots_new()
+	let stamp=core_slots_stamp(turn: 8, watermark: 0)
+	var rows: Arena[CoreMeta]=arena_new(0)
+	var none: Arena[CoreSlotUndo]=arena_new(1)
+	var one: Arena[CoreSlotUndo]=arena_new(104)
+	var two: Arena[CoreSlotUndo]=arena_new(208)
+	var full: Arena[CoreSlotUndo]=arena_new(312)
+	var short: Arena[CoreMeta]=arena_new(112)
+	let fail_head=core_slots_allocate(edit state:, edit rows:, edit undo: none, stamp:)
+	if fail_head.status!=11 or rows.len!=0 or none.len!=0 or core_slots_same(a: state.mark, b: stamp): return false
+	let fail_page=core_slots_allocate(edit state:, edit rows:, edit undo: one, stamp:)
+	if fail_page.status!=11 or rows.len!=0 or one.len!=1: return false
+	if core_slots_rewind(edit state:, edit rows:, edit undo: one, mark: 2): return false
+	if not core_slots_rewind(edit state:, edit rows:, edit undo: one, mark: 0): return false
+	let fail_row=core_slots_allocate(edit state:, edit rows: short, edit undo: two, stamp:)
+	if fail_row.status!=11 or short.len!=2 or two.len!=2: return false
+	if not core_slots_rewind(edit state:, edit rows: short, edit undo: two, mark: 0): return false
+	if short.len!=0 or two.len!=0: return false
+	let fail_meta=core_slots_allocate(edit state:, edit rows:, edit undo: two, stamp:)
+	if fail_meta.status!=11 or rows.len!=64 or two.len!=2: return false
+	if not core_slots_rewind(edit state:, edit rows:, edit undo: two, mark: 0): return false
+	if rows.len!=0 or two.len!=0: return false
+	let ok=core_slots_allocate(edit state:, edit rows:, edit undo: full, stamp:)
+	let id=ok.id
+	if ok.status!=0 or id.slot!=0 or full.len!=3 or not core_slots_contains(rows:, id:): return false
+	let committed=core_slots_commit(edit undo: full)
+	if full.len!=0: return false
+	let next=core_slots_stamp(turn: 9, watermark: 0)
+	let fail_release=core_slots_release(edit state:, edit rows:, edit undo: none, stamp: next, id:, waiting: true, epoch: 5)
+	if fail_release!=11 or not core_slots_contains(rows:, id:): return false
+	let fail_push=core_slots_release(edit state:, edit rows:, edit undo: one, stamp: next, id:, waiting: true, epoch: 5)
+	if fail_push!=11 or one.len!=1 or not core_slots_contains(rows:, id:): return false
+	if not core_slots_rewind(edit state:, edit rows:, edit undo: one, mark: 0): return false
+	let retry=core_slots_release(edit state:, edit rows:, edit undo: two, stamp: next, id:, waiting: true, epoch: 5)
+	return retry==0 and two.len==2 and not core_slots_contains(rows:, id:)
+
+fn test_core_slot_invalid_heads() -> bool:
+	facets no_gc, fuel
+	var state=core_slots_new()
+	let stamp=core_slots_stamp(turn: 12, watermark: 0)
+	var rows: Arena[CoreMeta]=arena_new(0)
+	var undo: Arena[CoreSlotUndo]=arena_new(0)
+	if core_slots_contains(rows:, id: core_slot_id_initial(0)): return false
+	let gap=core_slots_write(edit rows:, edit undo:, stamp:, slot: 1, value: core_slots_empty())
+	if gap!=CORE_OUT_OF_BOUNDS or undo.len!=0 or rows.len!=0: return false
+	let bound=core_slots_write(edit rows:, edit undo:, stamp:, slot: 65536, value: core_slots_empty())
+	if bound!=CORE_ALLOCATION_REFUSED or undo.len!=0 or rows.len!=0: return false
+	let ok=core_slots_allocate(edit state:, edit rows:, edit undo:, stamp:)
+	if ok.status!=0 or rows.len!=64: return false
+	var h=state.heads
+	h.free=64
+	state.heads=h
+	let past=core_slots_allocate(edit state:, edit rows:, edit undo:, stamp:)
+	if past.status!=CORE_STALE_SLOT: return false
+	h.free=0
+	state.heads=h
+	let live=core_slots_allocate(edit state:, edit rows:, edit undo:, stamp:)
+	if live.status!=CORE_STALE_SLOT: return false
+	h.free=CORE_NO_SLOT
+	h.released_mounts=65
+	state.heads=h
+	let pop=core_slots_allocate(edit state:, edit rows:, edit undo:, stamp:)
+	if pop.status!=CORE_STALE_SLOT: return false
+	h.released_mounts=64
+	state.heads=h
+	let push=core_slots_release(edit state:, edit rows:, edit undo:, stamp:, id: ok.id, waiting: true, epoch: 3)
+	if push!=CORE_STALE_SLOT: return false
+	h.released_mounts=0
+	h.last=64
+	state.heads=h
+	let tail=core_slots_release(edit state:, edit rows:, edit undo:, stamp:, id: ok.id, waiting: true, epoch: 3)
+	if tail!=CORE_STALE_SLOT: return false
+	h.last=0
+	state.heads=h
+	let same=core_slots_release(edit state:, edit rows:, edit undo:, stamp:, id: ok.id, waiting: true, epoch: 3)
+	return same==CORE_STALE_SLOT and core_slots_contains(rows:, id: ok.id)

@@ -169,6 +169,10 @@ def builds():
         args=["--emit-abi","native"] if unit=="engine" else ["-o","core.wasm"]
         run(1,"build-"+target,[laser,"build",path,"--release","--lean","--target="+target,*args])
 
+def contracts():
+    entry,log=run(2,"contracts",["python3",src/"oracle/contract.py"])
+    entry.update(json.loads(log))
+
 def parity():
     replay=["oracle/window_replay","oracle/table_replay","oracle/action_replay","oracle/column_replay","oracle/slot_replay"]
     engine=Path("engine.lsrk").read_text()
@@ -237,7 +241,7 @@ def inventory():
     print(evidence["coverage"])
     assert evidence["compiler_pin"]==pin(),"compiler changed during this run"
 
-for phase in [combined,harvest,schema,landed,builds,parity,integration,baseline,inventory]:
+for phase in [combined,harvest,schema,landed,builds,contracts,parity,integration,baseline,inventory]:
     try:
         phase()
     except Exception as e:
