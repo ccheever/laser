@@ -686,6 +686,36 @@ pub fn test_host_clock_4() -> bool:
 	let n=host_timing_json(stage: b"compile", work: b"null", elapsed: f64_from_bits(18442240474082181120), epoch: f64_from_bits(9218868437227405311), edit dst: buf.as_mut_slice())
 	let view=buf.as_slice()
 	return n==53 and base_compare(a: view.take(53), b: b"\x7b\x22\x65\x6e\x64\x22\x3a\x6e\x75\x6c\x6c\x2c\x22\x6d\x73\x22\x3a\x6e\x75\x6c\x6c\x2c\x22\x73\x74\x61\x67\x65\x22\x3a\x22\x63\x6f\x6d\x70\x69\x6c\x65\x22\x2c\x22\x77\x6f\x72\x6b\x22\x3a\x6e\x75\x6c\x6c\x7d\x0a")==0
+pub fn test_host_extreme_work_0() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 512]=fixed_new()
+	let n=host_work(src: b"\x05\xff\xff\xff\xff\xff\xff\xef\x7f", edit dst: buf.as_mut_slice())
+	let view=buf.as_slice()
+	return n==23 and base_compare(a: view.take(23), b: b"\x31\x2e\x37\x39\x37\x36\x39\x33\x31\x33\x34\x38\x36\x32\x33\x31\x35\x37\x65\x2b\x33\x30\x38")==0
+pub fn test_host_extreme_work_1() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 512]=fixed_new()
+	let n=host_work(src: b"\x05\xff\xff\xff\xff\xff\xff\xef\xff", edit dst: buf.as_mut_slice())
+	let view=buf.as_slice()
+	return n==24 and base_compare(a: view.take(24), b: b"\x2d\x31\x2e\x37\x39\x37\x36\x39\x33\x31\x33\x34\x38\x36\x32\x33\x31\x35\x37\x65\x2b\x33\x30\x38")==0
+pub fn test_host_extreme_work_2() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 512]=fixed_new()
+	let n=host_work(src: b"\x05\x00\x00\x00\x00\x00\x00\x10\x00", edit dst: buf.as_mut_slice())
+	let view=buf.as_slice()
+	return n==23 and base_compare(a: view.take(23), b: b"\x32\x2e\x32\x32\x35\x30\x37\x33\x38\x35\x38\x35\x30\x37\x32\x30\x31\x34\x65\x2d\x33\x30\x38")==0
+pub fn test_host_extreme_work_3() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 512]=fixed_new()
+	let n=host_work(src: b"\x05\x01\x00\x00\x00\x00\x00\x00\x00", edit dst: buf.as_mut_slice())
+	let view=buf.as_slice()
+	return n==6 and base_compare(a: view.take(6), b: b"\x35\x65\x2d\x33\x32\x34")==0
+pub fn test_host_extreme_work_4() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 512]=fixed_new()
+	let n=host_work(src: b"\x05\x00\x00\x00\x00\x00\x00\x00\x80", edit dst: buf.as_mut_slice())
+	let view=buf.as_slice()
+	return n==4 and base_compare(a: view.take(4), b: b"\x2d\x30\x2e\x30")==0
 pub fn test_host_timing_json() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8, 512]=fixed_new()
