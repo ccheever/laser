@@ -1,0 +1,8 @@
+pub fn test_pt_spaces() -> bool:
+	facets no_gc, fuel
+	let s=b"\xc2\x85\xc2\xa0\xe1\x9a\x80\xe3\x80\x80\xe2\x80\x80\xe2\x80\xa8\xe2\x80\xa9\xe2\x80\xaf\xe2\x81\x9f"
+	if not pt_blank(b: s, a: pt_span(lo: 0, hi: s.len)): return false
+	let a=pt_span(lo: 0, hi: 3)
+	if pt_blank(b: b"\xe1\x9a\x81", a:) or pt_blank(b: b"\xe3\x80\x81", a:): return false
+	if pt_blank(b: b"\xe4\x80\x80", a:) or pt_blank(b: b"\xe4\x9a\x80", a:): return false
+	return not pt_blank(b: b"\xe2\x80\x8b", a:) and not pt_blank(b: b"\xe2\x81\x80", a:)

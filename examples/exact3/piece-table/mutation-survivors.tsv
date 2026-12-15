@@ -1,0 +1,5 @@
+file	line	was	became	reason
+revision.lsrk	10	<	<=	After the final unterminated line the local cursor is discarded. The extra increment has no observable use for messages shorter than u32::MAX.
+revision.lsrk	51	true	false	pt_credit callers consume only the counter updates. No caller reads its boolean.
+revision.lsrk	143	true	false	pt_balance callers consume only the counter and writer updates. No caller reads its boolean.
+revision.lsrk	172	<	<=	The unterminated final query has already been emitted. The local cursor is discarded for all representable framed query buffers below u32::MAX.
