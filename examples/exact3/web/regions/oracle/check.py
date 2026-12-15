@@ -53,12 +53,13 @@ def tests():
 """
     for n,line in enumerate(vectors.read_text().splitlines()):
         kind,src,data,hints,row,present,redirects,detail,text=line.split("\t")
+        kernel="K" if kind=="overlap" else "/kernel.js"
         size=len(text)//2
         expect=size if detail=="0" else -3
         yield f'''pub fn test_web_regions_{kind}_{n}() -> bool:
 	var dst: FixedArray[u8,512]=fixed_new()
 	var info: FixedArray[u32,1]=fixed_new()
-	let rc=web_regions_loader_from(src: {literal(src)}, kernel: b"/kernel.js", data: {literal(data)}, hints: {literal(hints)}, row: {literal(row)}, present: {present}, redirects: {redirects}, edit dst: dst.as_mut_slice(), edit detail: info.as_mut_slice())
+	let rc=web_regions_loader_from(src: {literal(src)}, kernel: b"{kernel}", data: {literal(data)}, hints: {literal(hints)}, row: {literal(row)}, present: {present}, redirects: {redirects}, edit dst: dst.as_mut_slice(), edit detail: info.as_mut_slice())
 	return rc=={expect} and info[0]=={detail} and dst.as_slice().eq_at(0,{literal(text)})
 '''
 
