@@ -1,0 +1,79 @@
+from "shared.lsrk" import CliCompileError
+from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnostic, cli_diagnostic_push, cli_diagnostic_find, cli_diagnostic_attach, cli_diagnostic_write
+
+pub fn test_cli_diagnostic_order() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CliCompileError]=arena_new(0)
+	let batch=cli_diagnostics(rows,3)
+	let a=cli_diagnostic(phase: 0, id: 1, message: 2, span: 3, file: 4294967295, related: 4)
+	let b=cli_diagnostic(phase: 5, id: 1, message: 6, span: 7, file: 8, related: 9)
+	if cli_diagnostic_find(rows:, batch:, id: 1, span: 3)!=4294967295: return false
+	if not cli_diagnostic_push(edit rows:,batch:,row: a): return false
+	if not cli_diagnostic_push(edit rows:,batch:,row: b): return false
+	if not cli_diagnostic_push(edit rows:,batch:,row: a): return false
+	if cli_diagnostic_push(edit rows:,batch:,row: a): return false
+	if rows.len!=3 or cli_diagnostic_find(rows:, batch:, id: 1, span: 3)!=0 or cli_diagnostic_find(rows:, batch:, id: 1, span: 7)!=1: return false
+	if cli_diagnostic_find(rows:, batch:, id: 2, span: 3)!=4294967295: return false
+	if cli_diagnostic_attach(edit rows:,batch:,index: 3,file: 0): return false
+	if cli_diagnostic_attach(edit rows:,batch:,index: 1,file: 11): return false
+	if not cli_diagnostic_attach(edit rows:,batch:,index: 0,file: 10): return false
+	if cli_diagnostic_attach(edit rows:,batch:,index: 0,file: 0): return false
+	return rows.at(0).file==10 and rows.at(1).file==8 and rows.at(2).file==4294967295
+
+pub fn test_cli_diagnostic_suffix() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CliCompileError]=arena_new(0)
+	let a=cli_diagnostic(phase: 17, id: 18, message: 19, span: 20, file: 4294967295, related: 21)
+	let first=cli_diagnostics(rows,1)
+	if not cli_diagnostic_push(edit rows:,batch: first,row: a): return false
+	let batch=cli_diagnostics(rows,1)
+	if batch.first!=1 or batch.limit!=1: return false
+	if cli_diagnostic_find(rows:, batch:, id: 18, span: 20)!=4294967295: return false
+	if not cli_diagnostic_push(edit rows:,batch:,row: a): return false
+	if cli_diagnostic_find(rows:, batch:, id: 18, span: 20)!=0: return false
+	if cli_diagnostic_push(edit rows:,batch:,row: a): return false
+	if cli_diagnostic_attach(edit rows:,batch:,index: 1,file: 42): return false
+	if not cli_diagnostic_attach(edit rows:,batch:,index: 0,file: 0): return false
+	var dst: FixedArray[u32,7]=fixed_new()
+	dst[0]=114
+	dst[6]=333
+	for n in 0..<6:
+		if cli_diagnostic_write(rows:,batch:,index: 0,edit dst: dst.as_mut_slice().take_mut(n)): return false
+	if cli_diagnostic_write(rows:,batch:,index: 1,edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=114: return false
+	if not cli_diagnostic_write(rows:,batch:,index: 0,edit dst: dst.as_mut_slice().take_mut(6)): return false
+	if dst[0]!=17 or dst[1]!=18 or dst[2]!=19 or dst[3]!=20 or dst[4]!=0 or dst[5]!=21 or dst[6]!=333: return false
+	if not cli_diagnostic_write(rows:,batch:,index: 0,edit dst: dst.as_mut_slice()): return false
+	return rows.at(0).file==4294967295 and rows.len==2 and dst[6]==333
+
+pub fn test_cli_diagnostic_invalid() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CliCompileError]=arena_new(0)
+	let batch=cli_diagnostics(rows,1)
+	let zero=cli_diagnostics(rows,0)
+	var dst: FixedArray[u32,6]=fixed_new()
+	if cli_diagnostic_write(rows:,batch:,index: 0,edit dst: dst.as_mut_slice()): return false
+	if cli_diagnostic_attach(edit rows:,batch:,index: 0,file: 0): return false
+	let a=cli_diagnostic(phase: 0, id: 0, message: 0, span: 0, file: 0, related: 0)
+	if cli_diagnostic_push(edit rows:,batch: zero,row: a): return false
+	for i in 0..<5:
+		var b=a
+		if i==0: b.pass=4294967295
+		if i==1: b.id=4294967295
+		if i==2: b.message=4294967295
+		if i==3: b.span=4294967295
+		if i==4: b.related=4294967295
+		if cli_diagnostic_push(edit rows:,batch:,row: b): return false
+	return rows.len==0
+
+pub fn test_cli_diagnostic_growth() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CliCompileError]=arena_new(0)
+	let batch=cli_diagnostics(rows,300)
+	for i in 0..<300:
+		let row=cli_diagnostic(phase: 0, id: 1, message: i, span: 300-i, file: 4294967295, related: 0)
+		if not cli_diagnostic_push(edit rows:,batch:,row:): return false
+	if cli_diagnostic_find(rows:, batch:, id: 1, span: 1)!=299: return false
+	for i in 0..<300:
+		if rows.at(i).message!=i or rows.at(i).span!=300-i: return false
+	return rows.len==300

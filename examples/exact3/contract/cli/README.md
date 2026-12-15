@@ -8,6 +8,12 @@ crate totals include that line, matching the assignment. The evidence
 lists any tables using physical line counts. [PLAN](PLAN.md) defines ownership, lifetimes,
 failure and the group interfaces. See [GROUPS](GROUPS.tsv) for writers.
 
+The lead tracks [CLI seams](SEAMS.tsv) and [external needs](NEEDS.md).
+See [stable K exports](EXPORTS.md) for signatures and
+[group notes](LEAD-NOTES.md) for integration points.
+The root starts with `./check.sh --shared`, which joins all shared K
+modules and their clients and executes each test natively and on Wasm.
+
 ## Current implementation
 
 The lead owns render, [paths](paths/README.md), [agent](agent/README.md)
@@ -235,7 +241,7 @@ generators and adapters are excluded from coverage.
 | `forma_gen` | `admitted` | `cli_admitted` | Forma conversion |
 | `forma_gen` | `run` | `cli_forma_gen_run` | Forma conversion |
 | `forma_history` | `edit_json` | `cli_edit_json` | Forma edit |
-| `forma_history` | `compare` | `cli_compare` | Forma edit |
+| `forma_history` | `compare` | `cli_history_compare` | Forma edit |
 | `forma_history` | `revert_plan` | `cli_revert_plan` | Forma edit |
 | `forma_import` | `plan_alone` | `cli_plan_alone` | Forma conversion |
 | `forma_import` | `run` | `cli_forma_import_run` | Forma conversion |

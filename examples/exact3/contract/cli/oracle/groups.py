@@ -10,8 +10,10 @@ import sys
 groups = list(csv.DictReader(open('GROUPS.tsv'), delimiter='\t'))
 if sys.argv[1:] == ['bench']:
     raise SystemExit(subprocess.call(['./render/check.sh', 'bench']))
+if sys.argv[1:] == ['--shared']:
+    raise SystemExit(subprocess.call(['./shared/check.sh']))
 if sys.argv[1:]:
-    raise SystemExit('usage: ./check.sh [bench]')
+    raise SystemExit('usage: ./check.sh [bench | --shared]')
 
 # Only these groups share the cli_k library. Other groups run their
 # own complete checks, including independent integration when present.
@@ -80,6 +82,7 @@ def record(name, result):
 
 # These independent drivers have separate scratch directories and take
 # at most two workers apiece in the lane. Other writers run serially.
+shared = run_group('shared')
 order = ('agent','paths','grants','render')
 workers = 2 if os.environ.get('CARGO_BUILD_JOBS') in ('1','2') else 1
 suite = Path(os.environ['CARGO_TARGET_DIR'])/'contract-check/suites.json'
@@ -101,6 +104,7 @@ with ThreadPoolExecutor(max_workers=workers) as pool:
 
 render = json.loads(Path('render/evidence.json').read_text())
 index = {k: render[k] for k in ('host', 'exact3_pin', 'compiler_pin', 'rustc_version', 'inventory')}
+record('shared', shared)
 for name in adapters:
     record(name, checked[name].result())
 if integration is not None:
