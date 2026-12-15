@@ -1383,3 +1383,14 @@ targeted runner initially matched nine names including printed_type.
 All eight new mutations, printed_type and the older body_empty
 selector with additional context were rejected. Both targets approved
 1,878 of 3,043 sites with 1,165 residual.
+
+## Publishing named declarations and partial files
+
+K selects the original row on duplicate names, including the single
+members slot, and decides whether to keep the file after recovery.
+Normalization and the launch selector callback still belong to their
+respective groups. The installed parser matched the 140 declaration
+captures and 128 deferred-call captures. Wasm covered 128 conflict
+probes with prefixes, case and multibyte names and 24 publication
+choices. All 84 parity checks, eight new mutations and 168 integrations
+passed. Both targets approved 1,882 of 3,052 sites with 1,170 residual.

@@ -1318,3 +1318,31 @@ console.log(signatureCases,"Wasm signatures,",sigParams,"parameters,",sigErrors,
   console.log(labels,"Wasm spellings,",duplicates,"duplicates,",indents,"indents,",
     constructs.length,"required blocks,",short,"short loans matched")
 }
+{
+  const prior=new Uint32Array(mem.buffer,events,16)
+  let conflicts=0, outcomes=0
+  for(const kind of [14,19,21,22]) for(const names of [[],["x"],["xy","x","x","π"],["Two","two","Two","ɑ"]]) {
+    const text=Buffer.from(names.join(""))
+    mem.set(text,order)
+    let offset=0
+    for(const [i,name] of names.entries()) {
+      prior[2*i]=offset
+      offset+=Buffer.byteLength(name)
+      prior[2*i+1]=offset
+    }
+    for(const name of ["x","xy","X","π","Two","two","ɑ","new"]) {
+      const n=mem.write(name,source)
+      assert.equal(api.laser_cs_p_decl_conflict(kind,pair(0,source,n),
+        pair(1,order,text.length),pair(2,events,2*names.length),out),0)
+      const first=kind===22 && names.length ? 0 : names.indexOf(name)
+      assert.deepEqual([...words.slice(24,26)],first<0 ? [0,names.length] : [21,first])
+      conflicts++
+    }
+  }
+  for(const errors of [0,1,19,20,21,0xffffffff]) for(const normalize of [0,1]) for(const first of [0,1]) {
+    assert.equal(api.laser_cs_p_file_outcome(errors,first,normalize,out),0)
+    assert.equal(words[24],errors ? 2+first : normalize)
+    outcomes++
+  }
+  console.log(conflicts,"Wasm declaration conflict probes,",outcomes,"file outcomes matched")
+}

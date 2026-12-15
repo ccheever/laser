@@ -1006,3 +1006,33 @@ pub fn test_cs_cursor_printed() -> bool:
   if need==CS_NONE or not cs_matches(data: dst.as_slice().take(need), pos: 0, word: b"\x60slot\x60 needs a non-empty indented body"): return false
   let short=cs_p_required(count: 0, construct: b"slot", edit dst: dst.as_mut_slice().take_mut(need-1))
   return short==CS_NONE
+
+pub fn test_cs_cursor_publish() -> bool:
+  var names: FixedArray[u32, 8]=fixed_new()
+  names[0]=0
+  names[1]=2
+  names[2]=2
+  names[3]=3
+  names[4]=3
+  names[5]=4
+  names[6]=4
+  names[7]=5
+  let text=b"xyxxx"
+  let key=cs_p_decl_conflict(kind: 14, name: b"x", text:, prior: names.as_slice())
+  if key.status!=21 or key.value!=1: return false
+  let source=cs_p_decl_conflict(kind: 19, name: b"xyz", text:, prior: names.as_slice())
+  if source.status!=0 or source.value!=4: return false
+  let component=cs_p_decl_conflict(kind: 21, name: b"x", text:, prior: names.as_slice())
+  if component.status!=21 or component.value!=1: return false
+  let members=cs_p_decl_conflict(kind: 22, name: b"z", text:, prior: names.as_slice())
+  if members.status!=21 or members.value!=0: return false
+  let empty=cs_p_decl_conflict(kind: 22, name: b"z", text:, prior: names.as_slice().take(0))
+  if empty.status!=0 or empty.value!=0: return false
+  let unknown=cs_p_decl_conflict(kind: 23, name: b"x", text:, prior: names.as_slice())
+  if unknown.status!=CS_NONE: return false
+  let clipped=cs_p_decl_conflict(kind: 14, name: b"x", text:, prior: names.as_slice().take(7))
+  if clipped.status!=CS_NONE: return false
+  if cs_p_file_outcome(errors: 1, first: 1, normalize: 1)!=3: return false
+  if cs_p_file_outcome(errors: 1, first: 0, normalize: 1)!=2: return false
+  if cs_p_file_outcome(errors: 0, first: 0, normalize: 1)!=1: return false
+  return cs_p_file_outcome(errors: 0, first: 0, normalize: 0)==0

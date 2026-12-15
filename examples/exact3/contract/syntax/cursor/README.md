@@ -792,3 +792,17 @@ cs_p_spelling formats one eleven-word token row. cs_p_repeated
 takes the line and column of the first declaration and the kind and
 name of the repeated declaration. Both return the message size in
 bytes or CS_NONE for a failed loan.
+
+## Publishing declarations and files
+
+cs_p_decl_conflict accepts kind 14, 19, 21 or 22. Lend the earlier
+declaration names of that kind as ranges into text. Status 21 selects
+the first conflicting row. For members, any earlier block conflicts.
+Status zero returns the slot at which to publish. Launch selectors
+remain with the steps owner.
+
+Call cs_p_file_outcome after deferred calls and misplaced properties
+have contributed their errors. Result zero publishes a clean raw file.
+One requests normalization, which can return a refusal. Two retains
+a partial file and three discards it. Keep the hidden declarations
+and sorted errors on both partial paths.

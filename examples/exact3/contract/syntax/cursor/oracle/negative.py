@@ -418,5 +418,13 @@ seeds=[
     ('printed_label', 'return cs_p_duplicate(what:, name:, first:, edit dst:)', 'return cs_p_duplicate(what: name, name:, first:, edit dst:)', 'cursor_printed'),
     ('printed_required', 'if count!=0: return 0\n  var n=cs_bytes', 'if count==0: return 0\n  var n=cs_bytes', 'cursor_printed'),
     ('printed_construct', 'return cs_bytes(edit dst:, pos: n, src: b"\\x60 needs a non-empty indented body")', 'return cs_bytes(edit dst:, pos: n, src: b"\\x60 needs a non-empty body")', 'cursor_printed'),
+    ('publish_kind', 'and kind!=CS_D_COMPONENT and kind!=CS_D_MEMBERS:', 'and kind!=CS_D_COMPONENT and kind==CS_D_MEMBERS:', 'cursor_publish'),
+    ('publish_keys', 'if not cs_p_valid_keys(keys: prior, size: text.len): return invalid', 'if cs_p_valid_keys(keys: prior, size: text.len): return invalid', 'cursor_publish'),
+    ('publish_members', 'if kind==CS_D_MEMBERS or (prior[2*i+1]', 'if kind==CS_D_SOURCE or (prior[2*i+1]', 'cursor_publish'),
+    ('publish_length', 'prior[2*i+1]-at==name.len', 'prior[2*i+1]-at>=name.len', 'cursor_publish'),
+    ('publish_first', 'return CsResult(status: CS_P_DUPLICATE, value: i)', 'return CsResult(status: CS_P_DUPLICATE, value: 0)', 'cursor_publish'),
+    ('publish_append', 'return CsResult(status: CS_OK, value: count)\n\n// Decide after deferred calls', 'return CsResult(status: CS_OK, value: 0)\n\n// Decide after deferred calls', 'cursor_publish'),
+    ('publish_partial', 'if first!=0: return 3\n    return 2', 'if first==0: return 3\n    return 2', 'cursor_publish'),
+    ('publish_normalize', 'if normalize!=0: return 1', 'if normalize==0: return 1', 'cursor_publish'),
 ]
 run(tests,seeds)
