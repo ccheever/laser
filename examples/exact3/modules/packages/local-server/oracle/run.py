@@ -20,7 +20,7 @@ def run(*args,cwd=None,fail=False):
     label=' '.join(cmd).replace(laser,'laser').replace(str(root),'.').replace(str(work),'$WORK').replace(str(tree),'$RUST_TREE').replace(str(target),'$CARGO_TARGET_DIR')
     commands.append(label)
     print(label,flush=True)
-    r=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    r=subprocess.run(cmd,cwd=cwd,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     if bool(r.returncode)!=fail:
         print(r.stdout[-4000:])
         sys.exit('unexpected command status')
@@ -158,6 +158,7 @@ evidence=dict(rust=env['EXACT3_PIN'],laser=env['K_PIN'],rustc=run('rustc','--ver
               host=platform.platform(),commands=commands)
 evidence['base']=snapshots()
 evidence['rung1']=build()
+print('Lean',evidence['rung1'],flush=True)
 if sys.argv[1:]==['bench']:
     exec((root/'oracle/bench.py').read_text())
     bench()
@@ -166,6 +167,7 @@ if sys.argv[1:] not in ([],['collect']):
     sys.exit('usage: ./check.sh [bench|build|replay|probe|scan|collect]')
 assert evidence['rustc'].split()[1]==(tree/'rust-toolchain.toml').read_text().split('channel')[1].split('"')[1]
 evidence['binary_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
+print('Compiler',evidence['laser'],evidence['binary_sha256'],flush=True)
 # Keep kmutate isolated from the reference and the Cargo overlay.
 sampler=None
 if not sys.argv[1:]:
