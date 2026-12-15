@@ -324,3 +324,21 @@ The compiler changed during a combined pass. The previous expected
 tiny-arena failure instead printed `1/1 passed (Native -O3 == ASan/UBSan
 == Pilot)`. The check now requires success for the refusal assertion.
 The main named-lines owner independently enforces its logical limit.
+
+### Integrated 16-item baseline
+
+The five-module overlay also calls K for placement edges and extents.
+The same driver creates a 4 by 4 grid for both implementations and
+checks the final geometry and credit checksum on all 15 pairs. It links
+each grid with the same layout crate. The two extra accessors only read
+the private fields used for the adapter. The pinned shipping grid source
+is the Rust comparison. Both builds use rustc -O, abort and thin LTO.
+K uses Lean release archives and includes the session and call overhead.
+
+The [paired samples](oracle/joined-solve.csv) show 22.50% slower median
+elapsed time with the K replacements, with ranks 4 and 12 at 20.97% and
+30.80%. The Rust repeat control ranged from -10.81% to +28.38% at those
+ranks. The shared host was busy. Median peak process RSS was 3,883,008
+bytes in both arms, three launches each. This result supports retaining
+Rust. Recheck the integrated workload after profiling the session calls
+and table serialization. See the [summary](oracle/joined-solve.json).

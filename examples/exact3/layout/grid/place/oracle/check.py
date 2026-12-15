@@ -93,6 +93,13 @@ def main():
     Path("oracle/vectors.txt").write_text(vectors)
     suite=list(replay(vectors.splitlines()))
     helpers=Path("oracle/edges.lsrk").read_text()+Path("oracle/replay.lsrk").read_text()
+    src=work/'portable.lsrk'
+    src.write_text(prod+helpers)
+    wasm=work/'place.wasm'
+    run(laser,'build',src,'--target=wasm32','--release','--lean','-o',wasm)
+    wasm_cases=int(run('node','oracle/wasm.js',wasm))
+    assert wasm_cases==len(suite)
+    evidence['wasm']=wasm_cases
     tests=helpers+"\n".join(suite)
     src=work/'replay.lsrk'
     src.write_text(prod+tests)

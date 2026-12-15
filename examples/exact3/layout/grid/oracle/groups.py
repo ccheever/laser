@@ -74,6 +74,9 @@ def sources(groups):
             files.extend(group/(n+'.lsrk') for n in ('flex','track_math','spread','axis','groups','step'))
         else:
             files.extend(sorted(f for f in group.glob('*.lsrk') if f.name!='owner.lsrk'))
+        if group.name in ('geometry','place'):
+            expected={p for p in group.glob('*.lsrk') if p.name!='owner.lsrk'}
+            assert expected=={p for p in files if p.parent==group},group
     assert len(set(files))==len(files), 'duplicate path in a SOURCES file'
     return files
 

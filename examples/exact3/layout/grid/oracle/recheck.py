@@ -1,6 +1,7 @@
 """Replay committed vectors in the working copy, including a kmutate copy."""
 import json
 import os
+import re
 import runpy
 import sys
 from pathlib import Path
@@ -32,7 +33,22 @@ def main(group):
         abi=check.build()
         check.native_checks(abi,check.harness())
         group='names'
-    src.write_text(replay_source(group))
+    source=replay_source(group)
+    if group=='names':
+        # A full Pilot walk of the 4,000-area stress case takes minutes.
+        # The default suite runs all three arms. Keep all 42 cases in
+        # the native mutation loop, including the large area.
+        names=re.findall(r'pub fn (test_gd_\w+)\(',source)
+        assert len(names)==42
+        source=source.replace('pub fn test_gd_', 'fn test_gd_')
+        source+='\npub fn gd_check_vectors() -> u32:\n\tfacets fuel\n'
+        for i,name in enumerate(names):
+            source+=f'\tif not {name}(): return {i}\n'
+        src.write_text(source+f'\treturn {len(names)}\n')
+        n=int(check.run(check.laser,'run',src,'--entry','gd_check_vectors','--release'))
+        assert n==len(names),names[n]
+        return
+    src.write_text(source)
     result=json.loads(check.run(check.laser,'test',src,'--json'))
     assert result['ok'] and result['passed']==src.read_text().count('pub fn test_gd_')
     print(result)

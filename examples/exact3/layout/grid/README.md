@@ -17,7 +17,9 @@ for implementation status. The no-std prelude is internal Rust glue.
 
 From this directory set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
 `CARGO_TARGET_DIR` and `RUST_TREE` to the tool and absolute tree paths.
-The lane environment supplies defaults. Use the compiler and Exact3
+The lane environment supplies defaults. For an in-progress compiler
+rollout whose K_PIN is stale, set GRID_COMPILER_COMMIT to the full
+revision resolved by git rev-parse for the deployed compiler. Use the compiler and Exact3
 revisions in [evidence.json](evidence.json). The Rust tree selects its
 own toolchain. The checks need Python 3, Node, Clang, LLVM ar and an
 offline Cargo cache.
@@ -28,6 +30,7 @@ offline Cargo cache.
 | `./check.sh` | Run the production join and each landed group, harvest, replay, test allocation and ownership failures, reject mutations, run Wasm identifiers and exercise the original grid and block tests in a disposable overlay. Write evidence.json. |
 | `./check.sh stress` | Rerun native ownership, import and boundary checks plus 23,800 differential comparisons. Write oracle/stress.json. |
 | `./check.sh bench` | Print pairs and write raw CSV and summary JSON for the section and the dependent block edit. |
+| `./check.sh joined-bench` | Measure the integrated 16-item solve against the shipping Rust source with all five module replacements and the partial adapters. |
 
 Run `./geometry/check.sh` for the geometry differential, or add `bench`
 to measure the alignment call and the integrated grid solve. The geometry
