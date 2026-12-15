@@ -48,8 +48,8 @@
         "5120 queue operations matched",
         "2400 scheduler ticks and mixes matched"
       ],
-      "additional_boundary_tests": 24,
-      "total_three_arm_tests_excluding_controls": 41,
+      "additional_boundary_tests": 28,
+      "total_three_arm_tests_excluding_controls": 45,
       "audit_mutations_rejected": 10,
       "total_mutations_rejected": 22,
       "libm": "libm v0.2.16",

@@ -19,6 +19,41 @@ generations still return 12, 13, 1 and 2 respectively. Earlier compiler
 and timing results below refer to their original runs.
 
 
+### Seed 3
+
+The 34 inputs to kmutate include the active declarations selected from
+the base and data snapshots. The sample produced 96 edits. The initial
+runs rejected 74. Seventeen more failed the new boundary cases. Two
+failure branches required a scratch build with the storage refusal
+injected at the callee or credit boundary. Both failed their named
+runtime checks. The other three edits skip an exact root shortcut or
+two pure private checks. [The ledger](mutation-survivors.tsv) explains
+why each gives the same answer. The final result is 93 rejected changes
+and three equivalent changes.
+
+The sample uses complete captures for the selected groups and three
+edits per executable source at most. It overlaps the permanent mutants.
+The sweep is reproducible with `MUTATION_SEED=3 python3 oracle/sweep.py`
+after the full check. With the added tests present, some changes now fail
+during the initial pass.
+
+### Compiler update 4 timing
+
+The offset-box driver alternated implementations across three rounds of
+100,000 placements. The rows give the workload, round, implementation,
+elapsed nanoseconds and checksum. Peak RSS covers the combined process.
+The shared machine showed substantial variation on the first round.
+
+```text
+offset-box,0,Rust,4282459,1083172401384368
+offset-box,0,K,4283125,1083172401384368
+offset-box,1,K,2427625,1083172401384368
+offset-box,1,Rust,1443833,1083172401384368
+offset-box,2,Rust,1447167,1083172401384368
+offset-box,2,K,2421708,1083172401384368
+1966080  maximum resident set size bytes
+```
+
 ## Ownership and scope
 
 A batch is a complete native K owner. The caller lends rows, commands
