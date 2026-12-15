@@ -94,7 +94,7 @@ alone use the native K object. Across the 3D crate, both runs gave 459
 passed, 2 failed and 165 ignored. All 16 rotation cases passed. The
 physics-hulls dependent gave 4 passed, 0 failed and 1 ignored on both.
 The test names, targets, statuses and failure text match after removing
-thread IDs. The [evidence](evidence.json) retains the failed assertions
+thread IDs. The [evidence](rotation/evidence.json) retains the failed assertions
 and commands from a continuous rotation run on compiler 2f0700f0. This
 run built the K object and binding before starting Cargo. It reproduced
 the same two failures seen in the earlier separate runs.

@@ -39,8 +39,7 @@ def group_check(group,fast):
     env=os.environ.copy()
     folder=root/group
     if group=="rotation":
-        folder=root
-        cmd=["python3","oracle/check.py"]
+        cmd=["bash","check.sh"]
         if fast:
             cmd.append("differential")
             env["P3_EVIDENCE"]=str(build/"rotation.json")
@@ -73,7 +72,7 @@ def main():
     rows=list(csv.DictReader(open("GROUPS.tsv"),delimiter="\t"))
     present=[row["group"] for row in rows if Path(row["group"]).is_dir()]
     groups=[g for g in present if (Path(g)/"join").is_file()]
-    checks=[g for g in present if g=="rotation" or (Path(g)/"check.sh").is_file()]
+    checks=[g for g in present if (Path(g)/"check.sh").is_file()]
     issues=[g for g in present if g not in groups or g not in checks]
     evidence.update(landed=present,missing_join_or_check=issues,checks={})
     if issues:
@@ -102,6 +101,15 @@ def main():
             passed &= result["exit"]==0
             write()
     evidence["passed"]=passed
+    if mode=="all":
+        evidence["group_evidence"]={}
+        for group in checks:
+            path=Path(group)/"evidence.json"
+            if path.is_file():
+                data=path.read_bytes()
+                evidence["group_evidence"][group]=dict(path=str(path),
+                    sha256=hashlib.sha256(data).hexdigest())
+        Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     write()
     return int(not passed)
 

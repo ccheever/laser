@@ -16,9 +16,8 @@ The files are under laser/examples/exact3/game/physics/3d.
 | Total | 111 | 35,486 |
 
 The 14 groups in GROUPS.tsv are in dependency order. The partition check
-confirmed every Rust path once and the frozen types.lsrk digest. Only
-rotation belongs to the lead coverage.csv. The other 13 groups retain
-their own files and ledgers. No stand-in or Rust algorithm fills a
+confirmed every Rust path once and the frozen types.lsrk digest. Each group owns
+its files, check and coverage table. No stand-in or Rust algorithm fills a
 rotation entry. The generated mirror uses a numeric axis tag. K decides
 the tag, owns the solve and carries unrounded momentum across the step.
 
@@ -69,7 +68,7 @@ For both assertions the pin's compact_save on the original fixture
 produces exactly the actual bytes. The stock test requires identical
 storage tags and bytes. Upstream must reconcile the fixture contract
 and compressor before rung 3 can pass. The fixtures were left untouched.
-See evidence.json for failed outputs and commands, research.md for the
+See rotation/evidence.json for failed outputs and commands, research.md for the
 limits of the samples and BLOCKERS.md in the lane root for reproducers.
 
 ## Lead follow-up

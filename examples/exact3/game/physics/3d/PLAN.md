@@ -43,8 +43,8 @@ shared interfaces and runs each landed group's check, including the
 full rotation check and Cargo suites. `./check.sh joined` uses the rotation
 differential stage during development. `./check.sh build-joined` isolates
 the build and import probes. The result is in combined.json. The root
-coverage.csv is rotation's table. Mesh and all subsequent groups use
-their own coverage.csv. See LEAD-NOTES.md for decisions on shared types.
+Each group keeps its own coverage.csv, check.sh and evidence.json.
+The root evidence indexes the results of the full combined run. See LEAD-NOTES.md for decisions on shared types.
 
 All positions are u32, and 0xffffffff is absent for optional row indices.
 A span counts rows starting at a zero-based index in its owner's table.
