@@ -106,7 +106,7 @@ def faults(code,rows):
     r={"passed":int(re.search(r"(\d+)/\d+ passed",output)[1])}
     assert r.get('passed')==len(seeds),r
     return dict(rejected=len(seeds),seeds=seeds)
-def exercise(jobs):
+def run_stages(jobs):
     for job in jobs:
         folder=s/job
         produced={'latest':['integrated.json','physics-2d.log','wharf.log'],
@@ -139,7 +139,7 @@ def main():
     if mode not in ('all','adapted','report','latest','isolated','extra','differential','harvest','build','bridge','bench','replay','audit','faults','vectors',
                     'integrate','contacts','schedule-tests','body-tests','trace'):
         raise SystemExit('Unknown check '+mode)
-    if mode=='isolated':return exercise(['contacts','schedule-tests','body-tests','trace'])
+    if mode=='isolated':return run_stages(['contacts','schedule-tests','body-tests','trace'])
     if mode=='extra':return extras()
     from snapshot import snapshots
     e['base_snapshots']=snapshots()
@@ -244,7 +244,7 @@ def main():
     (s/'verified.json').write_text(json.dumps(e,indent=2)+'\n')
     if mode in ('all','adapted'):
         subprocess.run([root/'oracle/sample.sh'],check=True)
-        exercise(['latest','contacts','schedule-tests','body-tests','trace'])
+        run_stages(['latest','contacts','schedule-tests','body-tests','trace'])
         extras()
         if mode=='all':
             subprocess.run([root/'check.sh','report'],check=True)
