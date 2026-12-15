@@ -1759,3 +1759,18 @@ The final six edits to each of paths.lsrk and record_path.lsrk were
 refused. The combined native build reported 6,240 approved and 2,987
 residual checks. The joined Wasm replay and both standalone path tests
 passed. The enclosing publish.rs still drives key loading and signing.
+
+### OriginCheckpoint
+
+The floor compares typed XtcCheckpoint rows over independent digest
+loans. The frozen record in types.lsrk is unchanged. Eight invalid
+calls cover invalid field counts, lengths on both sides of each digest
+size and out-of-range projections. Two relaxed preconditions survived
+before those controls. The final sweep refused all six changes to each
+of the shared module and publish/floor.lsrk. The standalone three-arm
+test and Wasm check passed. The joined native build reported 6,236
+approved checks and 2,985 residuals, and joined Wasm replay passed.
+The full publisher check passed 1,282 fixed cases, 18 million generated
+comparisons, 16 live pairs, six altered or omitted calls and 284 edits.
+These checks cover the representation and conflict decisions. Durable
+storage and signing still keep the enclosing Rust files partial.

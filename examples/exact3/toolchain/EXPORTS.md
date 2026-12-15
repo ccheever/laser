@@ -45,3 +45,19 @@ The last three calls require `path.used <= bytes.len`. Both edits return
 the required u64 length. A value larger than the loan leaves the row and
 bytes unchanged. Retain the original prefix on growth and retry.
 Run `./shared/paths/check.sh` to exercise the K interface on both targets.
+
+## shared/checkpoint/xtc_checkpoint.lsrk
+
+Use the existing `XtcCheckpoint` declaration from the crate's
+`types.lsrk` directly. The shared module adds these operations.
+
+| Operation | Caller contract and result |
+|---|---|
+| `xtc_checkpoint_new()` | Return zero counters and no timestamp hash. |
+| `xtc_checkpoint_bind(edit row, domain, channel, values, hashes)` | Require four u64 values and 64 or 96 digest bytes. Replace the identifiers, counters and offsets, clearing a previously present timestamp on a two-digest bind. |
+| `xtc_checkpoint_sequence(row, index)` | Indices 0 through 3 select root version, targets sequence, timestamp floor and time floor. |
+| `xtc_checkpoint_digest(row, index)` | Indices 0 through 2 select the root, targets and timestamp byte offsets. An absent timestamp yields 0xffffffff. |
+
+The caller retains the byte loan and the domain and channel name table.
+Keep the row with those loans. Check for the absence sentinel before a
+slice access. Run `./shared/checkpoint/check.sh` for both targets.

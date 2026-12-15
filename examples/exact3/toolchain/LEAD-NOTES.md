@@ -336,3 +336,30 @@ src/parts.rs. Retain the grants validation before installing entries.
 Use it for the pending and linked path lists in src/cache_update.rs
 and the application cache choice in src/update.rs. An absolute suffix
 replaces the root, so validate untrusted names before joining.
+
+## Origin checkpoint rows
+
+Import XtcCheckpoint directly from types.lsrk. The operations
+xtc_checkpoint_new, xtc_checkpoint_bind, xtc_checkpoint_sequence and
+xtc_checkpoint_digest live in shared/checkpoint/xtc_checkpoint.lsrk.
+
+### signing
+
+After the existing checkpoint decoder in src/trust_publish.rs accepts
+a row, bind the four parsed values and digest loan. Keep the domain and
+channel IDs with the same backing strings. This replaces the retained
+Rust OriginCheckpoint projection. It does not sign a message.
+
+### origin
+
+Use the sequence and digest accessors in src/trust_publish_floor.rs
+and src/trust_publish_origin.rs when comparing an authenticated
+checkpoint with signer and timestamp floors. Preserve the existing
+failure order and the independent caller-owned digest blocks.
+
+### publish
+
+src/trust_ledger.rs uses the typed row through xtc_publish_floor for
+monotonicity and equal-version conflicts. Apply the same operations
+to the checkpoint retained across src/publish.rs retries. Durable
+append and signature production are still separate operations.

@@ -120,6 +120,8 @@ def check():
         report['rungs']['1'].update(approved=a,residual=n-a)
         print('publish Lean',a,n-a,'residual',flush=True)
         if mode=='build':return
+        run(2,[root/'shared/checkpoint/check.sh'])
+        report['checkpoint_sha256']=sha((root/'shared/checkpoint/evidence.json').read_bytes())
         run(2,[root/'shared/paths/check.sh'])
         report['paths_sha256']=sha((root/'shared/paths/evidence.json').read_bytes())
         data=harvest()

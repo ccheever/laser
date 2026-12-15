@@ -17,6 +17,8 @@ root = Path.cwd()
 suite = sys.argv[1] if len(sys.argv)>1 and not sys.argv[1].startswith('--') else 'lease'
 folder = root/'shared' if suite=='lease' else root/'shared'/suite
 sources = list(folder.glob('*.lsrk'))
+if suite=='checkpoint':
+    sources.append(root/'types.lsrk')
 if suite=='paths':
     sources.append(root/'publish/record_path.lsrk')
 env = dict(os.environ)
@@ -71,11 +73,21 @@ for (const op of [0,1,2,3]) {
 }
 console.log(refused)
 """
+        if suite=='checkpoint':
+            js += """let refused = 0
+for (const [op,n,h] of [[0,3,64],[0,5,96],[0,4,63],[0,4,65],[0,4,95],[0,4,97],[1,4,0],[2,3,0]]) {
+  v.setUint32(p,0xdeadbeef,true)
+  const status=m.laser_xtc_checkpoint_contract(op,n,h,p)
+  if (!status || v.getUint32(p,true)!==0xdeadbeef) throw Error('contract '+[op,n,h,status])
+  refused++
+}
+console.log(refused)
+"""
         (work/'probe.js').write_text(js)
         output=run('node','probe.js')
-        if suite=='lease':
+        if suite in ('lease','checkpoint'):
             meta['contract_refusals'] = int(output)
-            assert meta['contract_refusals'] == 7
+            assert meta['contract_refusals'] == (7 if suite=='lease' else 8)
         meta.update(wasm32=True, passed=True)
         print('Shared records:', tests, 'three-arm tests and Wasm passed')
     finally:
