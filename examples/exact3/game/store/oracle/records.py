@@ -20,6 +20,30 @@ def declarations():
     return entries
 
 
+def joined_fragment(path):
+    """Coalesce the shared provider imports of independent group consumers."""
+    text = path.read_text()
+    if '"fields.lsrk"' not in text:
+        return text
+    records = declarations()
+    imports = set()
+
+    def local(match):
+        name = match[1]
+        if name in imports or name not in records or not records[name][2]:
+            raise ValueError(f'{path}: invalid shared record import {name}')
+        imports.add(name)
+        return ''
+
+    # The join supplies types.lsrk once. stage() later imports the referenced
+    # public declarations once on the root. Leave all other imports intact.
+    body = re.sub(r'^from "fields\.lsrk" import (\w+)[ \t]*(?://[^\n]*)?$', local, text, flags=re.M)
+    used = set(re.findall(r'\b\w+\b', re.sub(r'//[^\n]*', '', body)))
+    if imports - used:
+        raise ValueError(f'{path}: unused shared imports {sorted(imports - used)}')
+    return body
+
+
 def stage(directory, source=None):
     directory.mkdir(exist_ok=True, parents=True)
     records = declarations()
@@ -70,6 +94,9 @@ def exercise(work, run):
         ops.append(f'pub fn gs_pair_{name}(x: {name}) -> {name}:\n\treturn x\n')
         entries.append(f'from "ops.lsrk" import gs_pair_{name}\n')
     (folder/'ops.lsrk').write_text(''.join(imports)+'\n'+'\n'.join(ops))
+    # The same group fragment can join the aggregate without duplicating
+    # the imports supplied by the root or losing the original definition.
+    assert joined_fragment(folder/'ops.lsrk').strip() == '\n'.join(ops).strip()
     crossed = []
     assert len(accepted) == len(calls)
     for name, call in zip(accepted, calls):
@@ -94,7 +121,7 @@ def replay_graph(folder, suite):
     names = stage(folder, suite)
     root = folder/suite.name
     text = root.read_text()
-    unit = Path('base/present_work.lsrk').read_text()
+    unit = joined_fragment(Path('base/present_work.lsrk'))
     assert text.count(unit) == 1
     (folder/'present_work.lsrk').write_text('from "fields.lsrk" import GsPresentWork\n'+unit)
     imports = ''.join('from "present_work.lsrk" import gs_present_work_'+method+'\n'

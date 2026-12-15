@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 from base.harvest import prepare
 from owners import check_owner
-from records import stage, exercise, replay_graph
+from records import joined_fragment, stage, exercise, replay_graph
 from groups import manifest, group_checks, sources, combined, NATIVE
 from adapter.integrate import integrated
 
@@ -47,7 +47,7 @@ def digest(data):
 
 
 def join(paths):
-    return '\n'.join(Path(path).read_text() for path in paths)
+    return '\n'.join(joined_fragment(Path(path)) for path in paths)
 
 
 def generate(csv_text):

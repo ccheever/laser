@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import os
 import json
-from records import stage
+from records import joined_fragment, stage
 
 SCHEMA = ['group', 'paths', 'needs', 'ready', 'state']
 VENDOR = [Path('vendor/data')/(x+'.lsrk') for x in ('text','digest','codec','refusal')]
@@ -70,7 +70,7 @@ def manifest(report=None):
         writers[group] = dict(files=len(paths), rust_lines=total, state=state, ready=ready)
         writers[group]['coverage'] = coverage([claims[p] for p in paths])
         assigned.update(paths)
-    assert assigned == set(expected) and len(assigned) == 61
+    assert assigned == set(expected) == set(actual)
     if report is not None:
         report['coverage'] = coverage(claims.values())
     return writers
@@ -126,7 +126,7 @@ def combined(writers, work, run, verify, digest):
     text = ''
     symbols = {}
     for path in paths:
-        part = path.read_text()
+        part = joined_fragment(path)
         for name in re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)', part, re.M):
             if name in symbols:
                 raise RuntimeError(f'{name} declared in {symbols[name]} and {path}')
