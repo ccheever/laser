@@ -46,9 +46,11 @@ def harvest(game,commands):
         Path(spec[-1].strip(':').replace('::','_')+'.log').write_text(check.stdout)
         check.check_returncode()
         logs.append(check.stdout)
-    assert instance_vectors(logs[0])==(here/'instances.txt').read_text()
+    instances=instance_vectors(logs[0])
+    assert instances==(here/'instances.txt').read_text()
     actual=vectors(*logs)
     assert actual==(here/'warm.txt').read_text(),actual
+    return instances
 
 
 def body(home,core):
