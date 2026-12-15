@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/types/src/routes.rs,1416,src,untouched,0,,Original Rust body remains.
-contract/types/src/routes_guards.rs,208,src,untouched,0,,Original Rust body remains.
+contract/types/src/routes.rs,1416,src,partial,0,routes/table.lsrk routes/path.lsrk routes/query.lsrk routes/location.lsrk routes/calls.lsrk,K owns table and path operations and router calls. Rust still checks declarations.
+contract/types/src/routes_guards.rs,208,src,complete,3,routes/guards.lsrk routes/table.lsrk,K checks root references and link attributes. Syntax supplies identifiers and resource references.
 contract/types/src/routes_pages.rs,136,src,complete,3,routes/pages.lsrk,K selects source and argument types and detects unmasked component reads. The driver supplies inference and source recording.

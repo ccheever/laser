@@ -7,10 +7,10 @@ evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 38 | 21,234 |
+| 0 | 37 | 21,026 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 29 | 5,489 |
+| 3 | 30 | 5,697 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 
@@ -111,8 +111,11 @@ The last four per-file reruns refused all 160 changes.
 The route pages module passed 230 Rust comparisons, 39 tests per
 arm including Wasm, six directed faults, two binding suppressions,
 a million generated cases and all 80 type and analyzer tests.
-See routes/evidence.json and routes/research.md. Routes and guards
-still need full replacement and replay.
+With the table and guards, the next run matched 1,151 observations
+and 195 tests per arm including Wasm. It rejected 22 directed changes
+and six skipped exports. All 80 integration tests passed again.
+See routes/evidence.json and routes/research.md. The main routes
+file still needs full replacement and replay.
 
 ### Follow-up at compiler update 3
 
@@ -284,3 +287,24 @@ for the coordinator. Small compiler reproductions are in BLOCKERS.md.
   lines 26, 34, 42 and 59. Added masking and parent range probes.
   The first check_table vector build reported E0308 at table_cases.rs
   line 37. The span constructor takes a u32 line number.
+
+* Independent route-table mutations survived at lines 4, 11, 43,
+  63, 74 and 94. Nine failed on rerun after new width and length
+  probes. Only the four-byte equivalent remained. The guard scan
+  found five changes to argument and pool length checks at lines
+  5, 14, 37 and 55. Added short-loan probes.
+* The first query harness reported E0308 on two-element option
+  patterns and E0599 on members.push. These options carry a span.
+  The members field is an optional single component.
+* The first path build reported `routes.function 186 failed Lean
+  cutpoint check` for ct_routes_expand_path. The ordinary check
+  succeeded with zero diagnostics. Split output from admission.
+* Query inputs initially reported E0308 for task and sequence
+  options and E0599 for members.push. Corrected the tuple and
+  optional component projection. The fourth route replay passed
+  1,715 observations, 291 tests per arm including Wasm, 32 directed
+  mutations and all 80 integration tests.
+* Two subsequent path builds still reported `ct_routes_expand_path`
+  cutpoint failures. Separating the declaration and route library
+  loops resolved them. The first template build reported LSR0002,
+  expected parameter name, found `out`. Renamed that parameter.

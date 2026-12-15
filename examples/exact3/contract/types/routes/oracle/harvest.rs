@@ -1,4 +1,4 @@
-use crate::{Shapes, Ty, TypeError};
+use crate::{Shapes, Ty};
 use contract_syntax::{Expr, Span};
 use std::fmt::Write;
 
@@ -228,4 +228,16 @@ fn pages() {
 }
 pub fn run() {
     pages();
+    table_cases();
+    guards();
+    call_cases();
+    query_cases();
+    path_cases();
+    location_cases();
 }
+include!("table_cases.rs");
+include!("guard_cases.rs");
+include!("call_cases.rs");
+include!("query_cases.rs");
+include!("path_cases.rs");
+include!("location_cases.rs");

@@ -15,13 +15,15 @@ def source():
     files=[base/"vendor/base/text.lsrk",base/"shared.lsrk",base/"algebra/support.lsrk"]
     files.extend(base/p for p in ["vendor/base/fields.lsrk","vendor/base/number.lsrk"])
     import pieces
-    extras=[(Path("algebra/ids.lsrk"),["ct_ag_decimal"]),
+    extras=[*pieces.LITERAL.items(),(pieces.SYNTAX/"members/idioms.lsrk",["cs_refusal"]),
+            (Path("algebra/ids.lsrk"),["ct_ag_decimal"]),
             (pieces.SCHEMA,["plan_schema_span","plan_schema_vocabulary"]),
             (Path("lead/shadows.lsrk"),["CT_STANDARD_NAMES","ct_shadow_standard"])]
     files.extend(group/p for p in (group/"sources.txt").read_text().splitlines())
     report["inputs"]={str(p.relative_to(group) if p.is_relative_to(group) else Path("..")/p.relative_to(base)):ctx.sha(p) for p in files}
     report["inputs"].update({"../"+str(p):ctx.sha(p) for p,_ in extras})
-    return pieces.select(extras)+"\n"+"\n".join(re.sub(r"(?m)^from .*\n","",p.read_text().replace("@export_abi\n","")) if not p.is_relative_to(group) else p.read_text() for p in files)
+    report["inputs"].update({"../"+str(p):ctx.sha(p) for p in pieces.ROUTE_INPUTS})
+    return pieces.route()+pieces.select(extras)+"\n"+"\n".join(re.sub(r"(?m)^from .*\n","",p.read_text().replace("@export_abi\n","")) if not p.is_relative_to(group) else p.read_text() for p in files)
 
 def harvest():
     ctx.step("reference")
@@ -38,16 +40,19 @@ def harvest():
             *ctx.dependencies(),*args,"-o",work/"harvest",cwd=ctx.rust)
     return ctx.run("./harvest")
 
-def cases():
+def cases(pages_only=False):
     data=(oracle/"vectors.tsv").read_text()
     rows=list(csv.reader(data.splitlines(),delimiter="\t"))
+    if pages_only:rows=[r for r in rows if r[0] in ("pages","is_external_pages_call")]
     body=(oracle/"cases.lsrk").read_text()
     for name in sorted(set(r[0] for r in rows)):
+        heap="\tvar h: FixedArray[u32,4096]=fixed_new()\n" if name in ("check_table","expand_path","location") else ""
+        arg="edit h: h.as_mut_slice(), " if heap else ""
         body+=f"""
 fn ct_routes_test_{name}(raw,a,b,c,d: Slice[u8], code: u32, expected: Slice[u8], edit dst: Slice[u8]) -> bool:
 	var p: FixedArray[u32, 512]=fixed_new()
 	let n=ct_routes_words(raw:, edit p: p.as_mut_slice())
-	let got=ct_routes_{name}(p: p.as_slice().take(n), a:, b:, c:, d:, edit dst:)
+{heap}	let got=ct_routes_{name}(p: p.as_slice().take(n), a:, b:, c:, d:, {arg}edit dst:)
 	return ct_routes_same(got:, code:, expected:, dst:)
 """
     for i,(op,p,a,b,c,d,code,out) in enumerate(rows):
@@ -87,9 +92,16 @@ def replay(code):
         label,old,new=line.split("\t")
         old,new=(s.replace("\\n","\n").replace("\\t","\t") for s in (old,new))
         assert code.count(old)==1,(label,old)
-        path.write_text(code.replace(old,new)+tests)
-        result=json.loads(ctx.run(ctx.laser,"test",path,"--json",reject=True))
-        assert result["failed"]>0,label
+        mutant=code.replace(old,new)
+        if label in ("external","parameters","arg","typed","member","passthrough"):
+            path.write_text(mutant+cases(pages_only=True)[0])
+            result=json.loads(ctx.run(ctx.laser,"test",path,"--json",reject=True))
+            assert result["failed"]>0,label
+        else:
+            path.write_text(mutant+tests)
+            ctx.run(ctx.laser,"build",path,"--release","--lean","--target=wasm32","-o","mutant.wasm")
+            failed=ctx.run("node",base/"oracle/wasm.js",work/"mutant.wasm",reject=True)
+            assert "Error: laser_test_ct_routes_" in failed,(label,failed[:120])
         stage["rejected"].append(label)
         print("rejected",label)
     ctx.step("target")

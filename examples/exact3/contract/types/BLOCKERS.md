@@ -336,6 +336,15 @@ The K API uses an explicit status and a u32 slot. A sum carrying
 progress and a distinct end variant would express this directly.
 See WORKAROUNDS item 14 for the payload limitation.
 
+### Path verification
+
+The first route expansion combined argument insertion, table validation,
+inference requests and segment emission in one function. On 2f0700f0,
+laser check printed zero diagnostics and laser verify --lean reported
+`routes.function 186 failed Lean cutpoint check`. The reported site
+was the entire function. Separate the emission pass at ct_routes_finish.
+An indication of the specific unproved edge would help localize this.
+
 ## Group integration
 
 The lead is working through the following groups in dependency
