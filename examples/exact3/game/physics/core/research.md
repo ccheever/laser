@@ -588,3 +588,42 @@ run took 2.48 seconds in stock and 24.04 through the adapter. The
 spatial run took 11.62 and 150.93 seconds respectively. These are
 single observations on a shared host. The current adapter is slower
 on both measured workloads. Linux x86-64 was unavailable in this lane.
+
+## Audit repairs on compiler 91ed8193
+
+The [response](AUDIT-RESPONSE.md) maps each audit finding to the
+implementation and its counterexample. The following observations
+supersede the earlier dependency, coverage and call totals above.
+
+The new game dependencies are byte copies of the merged tree at
+513a16a27. All four base files match published snapshot 006. The
+full-catalog build needs fields, number and text. Only ordering is
+in the runtime join. The old text table differed on 41 upper or lower
+mappings, including U+0277 to U+A7DD. Exhaustive single-scalar
+comparisons now agree. This test does not claim exhaustive coverage
+of context-sensitive strings.
+
+The buffer layout includes logical boundaries that a slice bounds
+check alone cannot enforce. A duplicate ID can advance a cursor
+past the logical end even when the resulting word is still inside
+the starts array. The test checks for an explicit refusal before
+the write, along with the successful duplicate cases and reuse after
+shrinking. The reference comparison checks logical retained bytes.
+Actual allocations include transport vectors, as before.
+
+Equal floating-point values can differ in sign. The reported Linux
+bounds were reproduced by testing the old K against the audited
+bits. The local Rust binary kept negative zero in the same minimum.
+The join selects the comparison rule for its architecture. Running
+a million requests against the local reference also found a zero
+sign error on a collapsed axis of a nonempty region. I added a
+direct check of the stored corner. A separate local experiment
+compared 150,000 four-lane bias packs against Rust including mixed
+special values. All 600,000 lanes agreed, including 79,497 zeros.
+The committed comparison retains the distinguishing inputs.
+
+Eight rounds of 500,000 scratch charges produced the same checksum
+on each side. The medians excluding the first round were 2,591,542 ns
+for Rust and 2,104,833 ns through K. The benchmark child used 1,998,848
+bytes peak RSS. Both clean gates were running on this shared Mac,
+so these times do not establish a speedup. See [rounds](oracle/bench.txt).
