@@ -7,38 +7,6 @@ pub fn core_window_bounds(total_rows, total_cols, sticky_rows, sticky_cols, r0, 
 	if r0>r1 or r1>total_rows or c0>c1 or c1>total_cols: return CORE_OUT_OF_BOUNDS
 	return CORE_OK
 
-// A realized map is dense in the Cartesian product of the two active
-// axes. The sticky prefix occurs exactly once and precedes any gap.
-record CoreCellCoord:
-	row: u32
-	col: u32
-
-record CoreViewportCellId:
-	value: u64
-
-record CoreWindow2DDelta:
-	woke_engine: bool
-	entered: u32
-	left: u32
-
-record CoreViewport:
-	ready: bool
-	total_rows: u32
-	total_cols: u32
-	sticky_rows: u32
-	sticky_cols: u32
-	r0: u32
-	r1: u32
-	c0: u32
-	c1: u32
-	height: u32
-	width: u32
-	count: u32
-	version: u64
-	next_id: u64
-	entered: u32
-	left: u32
-
 fn core_view_empty() -> CoreViewport:
 	facets no_gc
 	return CoreViewport(ready: false, total_rows: 0, total_cols: 0, sticky_rows: 0, sticky_cols: 0, r0: 0, r1: 0, c0: 0, c1: 0, height: 0, width: 0, count: 0, version: 0, next_id: 1, entered: 0, left: 0)
