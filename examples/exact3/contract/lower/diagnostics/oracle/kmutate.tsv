@@ -3,22 +3,22 @@ compiler	seed	file	line	class	was	became	result	source
 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	clock.lsrk	90	1	==	!=	refused	if k==39 or k==41 or k==48 or k==52 or k==53 or k==54: return a
 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	clock.lsrk	170	1	==	!=	refused	if kind==4: v=4
 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	clock.lsrk	335	1	==	!=	refused	if v==CL_NONE: return CL_NONE
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	colour.lsrk	48	1	s.len<15 or s[s.len-1]!=41	true	refused	if s.len<15 or s[s.len-1]!=41: return 0
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	colour.lsrk	55	1	comma!=0	true	refused	if comma!=0: return 0
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	colour.lsrk	100	1	or	and	refused	if cl_same(a: spelling, b: word) or (cl_wl_x(d:, i: j)!=0 and cs_tree_case_eq(a: spelling, b: word)):
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	colour.lsrk	100	1	cl_same(a: spelling, b: word) or (cl_wl_x(d:, i: j)!=0 and cs_tree_case_eq(a: spelling, b: word))	true	refused	if cl_same(a: spelling, b: word) or (cl_wl_x(d:, i: j)!=0 and cs_tree_case_eq(a: spelling, b: word)):
+335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	colour.lsrk	50	1	s.len<15 or s[s.len-1]!=41	true	refused	if s.len<15 or s[s.len-1]!=41: return 0
+335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	colour.lsrk	57	1	comma!=0	true	refused	if comma!=0: return 0
+335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	colour.lsrk	102	1	or	and	refused	if cl_same(a: spelling, b: word) or (cl_wl_x(d:, i: j)!=0 and cs_tree_case_eq(a: spelling, b: word)):
+335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	colour.lsrk	102	1	cl_same(a: spelling, b: word) or (cl_wl_x(d:, i: j)!=0 and cs_tree_case_eq(a: spelling, b: word))	true	refused	if cl_same(a: spelling, b: word) or (cl_wl_x(d:, i: j)!=0 and cs_tree_case_eq(a: spelling, b: word)):
 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	dispatch.lsrk	54	1	==	!=	refused	if op==26:
 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	dispatch.lsrk	55	1	not cl_text(d)	true	refused	if not cl_text(d): return CL_NONE-1
 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	dispatch.lsrk	57	1	==	!=	refused	if answer==CL_NONE or dst.len==0: return CL_NONE
 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	dispatch.lsrk	77	1	op==12	false	refused	if op==12: return cl_lint_unused_with_views(d:, edit dst:)
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	hints.lsrk	2	1	and	or	refused	return s.len>=prefix.len and s.eq_at(0,prefix)
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	hints.lsrk	72	1	!=	==	refused	if table[i]!=0: continue
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	hints.lsrk	130	1	"cl_same(a: name, b: b""allowsPictureInPicturePlayback"")"	true	refused	"if cl_same(a: name, b: b""allowsPictureInPicturePlayback""):"
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	hints.lsrk	134	1	"cl_diagnostics_in(s: name, words: b""pointercancel\x00touchcancel\x00lostpointercapture\x00"")"	false	refused	"if cl_diagnostics_in(s: name, words: b""pointercancel\x00touchcancel\x00lostpointercapture\x00""):"
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	lint.lsrk	50	1	>	>=	refused	if count>frame.count+1:
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	lint.lsrk	60	1	not work.push(ClDiagnosticsArm(id: i, scope:, phase: 1, count:))	false	refused	if not work.push(ClDiagnosticsArm(id: i, scope:, phase: 1, count:)): return CL_NONE
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	lint.lsrk	111	1	true	false	refused	if cl_wl_kind(d:, i:)==61 and cl_wl_len(d:, i:)>0 and d[cl_wl_start(d:, i:)]==64 and cl_diagnostics_find(d:, root: i, kind: 64, name: a)!=0: return true
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	lint.lsrk	260	1	count==20	true	refused	if count==20: break
+335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	hints.lsrk	3	1	and	or	refused	return s.len>=prefix.len and cl_same(a: s.take(prefix.len), b: prefix)
+335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	hints.lsrk	73	1	!=	==	refused	if table[i]!=0: continue
+335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	hints.lsrk	131	1	"cl_same(a: name, b: b""allowsPictureInPicturePlayback"")"	true	refused	"if cl_same(a: name, b: b""allowsPictureInPicturePlayback""):"
+335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	hints.lsrk	135	1	"cl_diagnostics_in(s: name, words: b""pointercancel\x00touchcancel\x00lostpointercapture\x00"")"	false	refused	"if cl_diagnostics_in(s: name, words: b""pointercancel\x00touchcancel\x00lostpointercapture\x00""):"
+335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	lint.lsrk	51	1	>	>=	refused	if count>frame.count+1:
+335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	lint.lsrk	61	1	not work.push(ClDiagnosticsArm(id: i, scope:, phase: 1, count:))	false	refused	if not work.push(ClDiagnosticsArm(id: i, scope:, phase: 1, count:)): return CL_NONE
+335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	lint.lsrk	112	1	true	false	refused	if cl_wl_kind(d:, i:)==61 and cl_wl_len(d:, i:)>0 and d[cl_wl_start(d:, i:)]==64 and cl_diagnostics_find(d:, root: i, kind: 64, name: a)!=0: return true
+335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	lint.lsrk	261	1	count==20	true	refused	if count==20: break
 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	render.lsrk	12	1	site.token!=0	true	refused	if site.token!=0:
 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	render.lsrk	17	1	==	!=	refused	if site.token==1:
 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	render.lsrk	38	1	sites.len==1	true	refused	if sites.len==1:
