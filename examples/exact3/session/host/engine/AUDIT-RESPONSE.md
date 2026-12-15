@@ -32,6 +32,29 @@ host work changes. The observer records the actual client checkpoint,
 directory read or token source read in a normal and a changed run.
 The two runs must differ on that effect.
 
+I also applied the reviewer's Rust recomputation of se_disposition
+to the scratch adapter. It kept the ordinary probe output but discarded
+the changed successful return. The observer failed with
+`('installed adapter ignored changed K answer', 'se_disposition')`.
+
+### Fresh samples
+
+I ran the following command on each local implementation file,
+substituting its basename for FILE.
+
+```sh
+kmutate FILE.lsrk --root . --run 'python3 -B oracle/replay.py' --seed 593 --max 3 --jobs 1 --timeout 200
+```
+
+The diagnostic.lsrk sample accepted a short preimage digest as a
+match. test_preimage_short_digest now compares loans of 15 and 16
+bytes and checks the refusal leaves the first byte alone. The final
+sample refused all 18 changes.
+
+See oracle/initial593.tsv for the superseded sample and
+oracle/review593.tsv for the final samples. A kmutate refusal may
+include a compiler failure. Each directed fault must fail a test.
+
 ## Round 2 history
 
 The round 2 verdict was **verified with gaps**. The host source

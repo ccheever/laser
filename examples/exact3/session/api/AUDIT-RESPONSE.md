@@ -62,6 +62,24 @@ These paths are outside the claim of K ownership.
 | A8 | test_sa_partial_pair checks one slot with no write and two slots with a successful parse. |
 | A10 | test_sa_output_scanner checks byte values 47, 48, 57 and 58 and distinguishes 0.1e309 from 1e309. |
 
+### Fresh samples
+
+I ran the following command on each local implementation file,
+substituting its basename for FILE.
+
+```sh
+kmutate FILE.lsrk --root . --run 'python3 -B oracle/replay.py' --seed 593 --max 3 --jobs 1 --timeout 200
+```
+
+The initial record.lsrk sample forced a completion line even when
+the ticket was absent. test_display140 and test_display141 now compare
+the Rust display of the same turn with no completion and with a
+completed ticket zero. The final sample refused all 27 changes.
+
+See oracle/initial593.tsv for the superseded sample and
+oracle/review593.tsv for the final samples. A kmutate refusal may
+include a compiler failure. Each directed fault must fail a test.
+
 ## Round 2 history
 
 The independent reviewer refuted the previous revision. These repairs

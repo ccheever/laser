@@ -1,0 +1,28 @@
+file	line	class	was	became	result	seconds	source
+handles.lsrk	19	1	not dg_init(edit t: nodes)	true	refused	20	if not dg_init(edit t: nodes): return -3
+handles.lsrk	49	1	==	!=	refused	46	if s[pos]==93 or s[pos]==125:
+handles.lsrk	60	1	key.status!=0	true	refused	40	if key.status!=0: return key.status
+wire.lsrk	134	1	s[p]!=34	false	refused	28	if s[p]!=34: return -2
+wire.lsrk	153	1	<	<=	refused	22	if depth>=384 or depth>=stack.len or stack.len-depth<3: return false
+wire.lsrk	234	1	==	!=	refused	18	if step==1:
+frame.lsrk	38	1	and	or	refused	20	return c==45 or (c>=48 and c<=57)
+frame.lsrk	47	1	or	and	refused	25	if end<0 or base_space(s:, start: as_u32(end))!=s.len: return false
+frame.lsrk	86	1	at+count==total	false	refused	20	if at+count==total: return 4294967296|as_u64(total)
+checkpoint.lsrk	26	1	false	true	refused	25	if at==id.len: return false
+checkpoint.lsrk	30	1	<	<=	refused	27	if at<id.len and id[at]==43: at+=1
+checkpoint.lsrk	36	1	>=	>	refused	26	if c>=48 and c<=57:
+nested.lsrk	9	1	child==2	true	refused	31	if child==2: id=3
+nested.lsrk	10	1	==	!=	refused	20	if child==3: id=2
+nested.lsrk	61	1	item>=s.len	true	refused	15	if item>=s.len: return false
+json.lsrk	71	1	key>=s.len	true	refused	17	if key>=s.len: return s.len
+json.lsrk	109	1	s[p]!=34	false	refused	18	if s[p]!=34: return sa_raw(s:, p:, edit dst:, at:)
+json.lsrk	123	1	==	!=	refused	24	if n==SA_FAIL: return n
+record.lsrk	126	1	sa_some(s:, p: sa_field(s:, obj: obj, name: b"completed"))	true	refused	14	if sa_some(s:, p: sa_field(s:, obj: obj, name: b"completed")):
+record.lsrk	200	1	not sa_some(s:, p: settled)	false	refused	14	if not sa_some(s:, p: settled):
+record.lsrk	281	1	kind==4	true	refused	15	if kind==4:
+build.lsrk	12	1	or	and	refused	16	if at>row.len or width>row.len-at: return SA_FAIL
+build.lsrk	61	1	s[opened]==116	false	refused	16	if s[opened]==116: tag=2
+build.lsrk	113	1	n>row.len	false	refused	18	if n>row.len: return SA_FAIL
+schema.lsrk	27	1	id==19	true	refused	13	if id==19: return sa_member(s:, p:, row: b"depth?04 states?02 merge~01", edit v:, edit dst:)
+schema.lsrk	90	1	id==52	false	refused	15	if id==52: return sa_member(s:, p:, row: b"file=01 start=02 end=02 was=01", edit v:, edit dst:)
+schema.lsrk	144	1	id==79	true	refused	16	if id==79: return sa_member(s:, p:, row: b"declared?01 use_id-04 caller-A2 kind?01 at?01 now?01 reads=83", edit v:, edit dst:)
