@@ -17,3 +17,11 @@ owns the selected source registry and storage of wire answers.
 The refreshed mutation and integration runs are in progress.
 The linked app-data filter passed 13 and failed one for missing esbuild.
 See BLOCKERS.md for the remaining ownership gaps and repro files.
+
+The clean build without RUST_TREE passed all 209 cases. All five K
+dependency examples passed on three arms. Across seven pairs on
+30,000 calls with a 512-byte ASCII string, median times were 10.14 ms
+Rust and 41.50 ms K. Both processes peaked at 29,024 KiB RSS.
+The repository gate timed out at 60 seconds. All seven cap categories,
+22 cap tests, the issue check and reference check passed separately.
+The latter covered 328 documents and 2,169 references.

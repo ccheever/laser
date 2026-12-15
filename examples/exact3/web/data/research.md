@@ -315,3 +315,17 @@ million times. The initial private registry test incorrectly described
 a span ending exactly at the input limit as invalid. The corrected
 input starts at seven with length two in eight bytes. The original
 failure is in oracle/failures/probe-registry.txt.
+
+On 335a4d45 the joined build verifies 2,546 sites and keeps 1,364
+runtime checks per target. The 209 cases include the 176 original
+rows and 33 private tests. The independent build with RUST_TREE unset
+passes the same replay, and all five repro files pass laser test. The
+58 binding probes include four new entries for source and answer data.
+The current seven-pair benchmark gave medians of 10.14 ms Rust and
+41.50 ms K. Both measured 29,024 KiB peak RSS. This remains a Count
+benchmark under shared load.
+
+The new registry sample changed a private comparison for equal names
+from zero to one. Its only use is a negative test inside the lower-bound
+search, and equality is decided at the returned position with a separate
+length and byte comparison. Hence no behavior changes.
