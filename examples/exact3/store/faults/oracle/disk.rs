@@ -17,15 +17,15 @@ impl Trace {
  fn save(&self){
     let mut f=std::fs::OpenOptions::new().append(true).create(true).open(std::env::var("DISK_VECTORS").unwrap()).unwrap();
     for part in [&self.0,&self.1] {
-        f.write_all(&(part.len() as u32).to_le_bytes()).unwrap();
+        f.write_all(&(u32::try_from(part.len()).unwrap()).to_le_bytes()).unwrap();
         f.write_all(part).unwrap();
     }
  }
  fn image(&mut self,image:&Image){
-    self.1.extend((image.len() as u32).to_le_bytes());
+    self.1.extend((u32::try_from(image.len()).unwrap()).to_le_bytes());
     for (id,b) in image {
         self.1.extend(id.to_le_bytes());
-        self.1.extend((b.len() as u32).to_le_bytes());
+        self.1.extend((u32::try_from(b.len()).unwrap()).to_le_bytes());
         self.1.extend(b.iter());
     }
  }
@@ -39,7 +39,7 @@ impl PartialEq for Crash{fn eq(&self,v:&Self)->bool{self.0==v.0}}
 impl Files {
  pub fn from_image(m:Image)->Self{
     let mut t=Trace::default();
-    for (&i,b) in &m{t.step(9,i,0,b.len() as u32,b,Ok(()));}
+    for (&i,b) in &m{t.step(9,i,0,u32::try_from(b.len()).unwrap(),b,Ok(()));}
     Self(RustFiles::from_image(m),Rc::new(RefCell::new(t)))
  }
  pub fn crash(&self)->Crash{Crash(self.0.crash(),self.1.borrow().clone())}
@@ -67,13 +67,13 @@ impl FileLayer for Files {
  fn read(&mut self,id:u32,at:u64,b:&mut [u8])->Result<(),Refusal>{
     let r=self.0.read(id,at,b);
     let mut t=self.1.borrow_mut();
-    t.step(2,id,at,b.len() as u32,&[],r.clone());
+    t.step(2,id,at,u32::try_from(b.len()).unwrap(),&[],r.clone());
     if r.is_ok(){t.1.extend_from_slice(b);}
     t.save();r
  }
  fn write(&mut self,id:u32,at:u64,b:&[u8])->Result<(),Refusal>{
     let r=self.0.write(id,at,b);
-    self.record(3,id,at,b.len() as u32,b,r)
+    self.record(3,id,at,u32::try_from(b.len()).unwrap(),b,r)
  }
  fn truncate(&mut self,id:u32,n:u64)->Result<(),Refusal>{
     let r=self.0.truncate(id,n);self.record(4,id,n,0,&[],r)
@@ -87,7 +87,7 @@ impl FileInventory for Files{
     let ids=self.0.present();
     let mut t=self.1.borrow_mut();
     t.step(10,0,0,0,&[],Ok(()));
-    t.1.extend((ids.len() as u32).to_le_bytes());
+    t.1.extend((u32::try_from(ids.len()).unwrap()).to_le_bytes());
     for id in &ids{t.1.extend(id.to_le_bytes());}
     t.save();ids
  }
@@ -102,20 +102,20 @@ impl Crash{
  pub fn resolve(&self,path:&str)->Option<Image>{
     let mut t=self.1.clone();
     let r=self.0.resolve(path);
-    t.step(12,0,0,path.len() as u32,path.as_bytes(),if r.is_some(){Ok(())}else{Err(Refusal::NotFound)});
+    t.step(12,0,0,u32::try_from(path.len()).unwrap(),path.as_bytes(),if r.is_some(){Ok(())}else{Err(Refusal::NotFound)});
     if let Some(m)=&r{t.image(m);}
     t.save();r
  }
  pub fn states(&self,seed:u64,bound:usize,samples:usize)->States{
     let mut t=self.1.clone();
     let r=self.0.states(seed,bound,samples);
-    t.step(13,bound as u32,seed,samples as u32,&[],Ok(()));
+    t.step(13,u32::try_from(bound).unwrap(),seed,u32::try_from(samples).unwrap(),&[],Ok(()));
     t.1.push(r.exhaustive as u8);
-    t.1.extend((r.histories as u32).to_le_bytes());
-    t.1.extend((r.images.len() as u32).to_le_bytes());
+    t.1.extend((u32::try_from(r.histories).unwrap()).to_le_bytes());
+    t.1.extend((u32::try_from(r.images.len()).unwrap()).to_le_bytes());
     for (m,path) in &r.images{
         t.image(m);
-        t.1.extend((path.len() as u32).to_le_bytes());
+        t.1.extend((u32::try_from(path.len()).unwrap()).to_le_bytes());
         t.1.extend(path.as_bytes());
     }
     t.save();r

@@ -1,0 +1,3 @@
+file	line	was	became	source	reason
+lib.lsrk	34	<=	<	if now<=18446744073709551599: s[3]=now+16	The slot starts at u64::MAX. Only the equality case changes control flow and adding 16 there writes exactly u64::MAX.
+native.lsrk	33	>	>=	if event==1 and now>host[0]: host[0]=now	At equality the extra store writes the current high-water time. The edited slice is exclusive and the returned value is unchanged.

@@ -27,7 +27,7 @@ pub fn record_prefixes(script: &[Step]) {
             input.push(2);
             oracle.include(edits);
             let rows = oracle.prefixes.last().unwrap();
-            answer.extend((rows.len() as u32).to_le_bytes());
+            answer.extend((u32::try_from(rows.len()).unwrap()).to_le_bytes());
             for (k, v) in rows {
                 field(&mut answer, k);
                 field(&mut answer, v);
@@ -37,7 +37,7 @@ pub fn record_prefixes(script: &[Step]) {
     save(0, &input, &answer);
 }
 fn field(v: &mut Vec<u8>, data: &[u8]) {
-    v.extend((data.len() as u32).to_le_bytes());
+    v.extend((u32::try_from(data.len()).unwrap()).to_le_bytes());
     v.extend(data);
 }
 fn save(tag: u8, input: &[u8], expected: &[u8]) {

@@ -65,3 +65,38 @@ fn med_reply(edit dst: Slice[u8], at: u32, id: u64, err: bool) -> u32:
 fn med_done(edit dst: Slice[u8], at: u32) -> u32:
 	facets no_gc, fuel
 	return med_put(edit dst:, at:, v: b"}}}]]")
+
+// The typed reducer boundary lends compact serialized JSON. Reject a
+// malformed document before placing any part of the checkpoint in dst.
+fn med_valid(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var st: FixedArray[u32,135]=fixed_new()
+	while true:
+		let event=base_pull(s:, edit state: st.as_mut_slice())
+		if event==0: return true
+		if event>=16: return false
+	return false
+// Merge only the changed properties into the ordered session object.
+// pos advances past a replaced property. An empty key flushes the suffix.
+fn med_before(s: Slice[u8], edit pos: u32, key: Slice[u8], edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	var n=at
+	while pos<s.len and s[pos]==34:
+		let finish=med_end(s:, at: pos)
+		if finish>=s.len or finish<pos+2: return 4294967295
+		let field=s.tail(pos+1)
+		let order=base_compare(a: field.take(finish-pos-2), b: key)
+		if key.len!=0 and order>0: break
+		let start=pos
+		let end=med_end(s:, at: finish+1)
+		pos=end
+		if pos<s.len and s[pos]==44: pos+=1
+		if key.len!=0 and order==0: break
+		if n>2: n=med_put(edit dst:, at: n, v: b",")
+		let t=s.tail(start)
+		n=med_put(edit dst:, at: n, v: t.take(end-start))
+	if key.len==0: return n
+	if n>2: n=med_put(edit dst:, at: n, v: b",")
+	n=med_put(edit dst:, at: n, v: b"\"")
+	n=med_put(edit dst:, at: n, v: key)
+	return med_put(edit dst:, at: n, v: b"\":")

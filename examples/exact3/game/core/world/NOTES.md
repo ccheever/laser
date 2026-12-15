@@ -159,3 +159,110 @@ resets attribution before restoring. This clears only the counters
 and copy mask. The mutation now fails. The clean three-arm test still
 passed 14/14 and all 20 edits were refused. The fixtures cover one
 checkpoint at a time. Rust still owns the map cases.
+
+[observed] On 378c10b8 the new World run matched 4,378 observations
+per arm in 44 tests and rejected 137 edits. Both targets approved
+445/823 sites, leaving 378 runtime checks. The copy subset accounts
+for 48 of the observations in each arm. The two ABI runs additionally
+check all 150 snapshots on 41 worlds. This advances one test file
+to partial. General PagedMap and EntityMap behavior is pending.
+
+## Anchor guard conflicts
+
+[observed] The Rust fixture copy ran the original seven cases of
+tests/miri.rs, including its lending module, plus one seed under
+rustc 1.100.1. No Miri interpreter was invoked. The Anchor writer and
+25 additional read or write loans produced 373 operations, including
+the two identical refused queries. The other Rust cases do not receive
+coverage through this recorder. Both three-arm tests and the Wasm trace
+matched. All 16 edits failed tests. In the first draft the compiler
+rejected a mixed shift and equality with LSR0010. Explicit grouping
+fixed the expression. No change to the expected trace.
+
+## Scratch callback fixtures
+
+[observed] Linking unmodified debug exact_game_core and observing copies
+of tests/scratch.rs and tests/scratch_boundaries.rs gives 189 events.
+Nine tests passed including the seed. One proof attribution case was
+ignored upstream. The recorder observes four original cost runs,
+ten seeded cost runs, each resize, both caught failures, the lengths
+before clearing, and each retry. A callback panic leaves one element
+for the retry to clear. A clear panic leaves the flag reset. The first
+capture alone earns no coverage.
+
+[observed] The replay places each cost run's arguments ahead of its
+individual observations. K decides which ticks use the buffer, how
+often to clear, what to initialize and when to publish the length.
+The backing starts nonzero so omitted fills are visible. Retention,
+shrink and regrowth, two disjoint partitions, a stale ticket and
+exhaustion have a separate private test. A caught failure returns the
+loan with success false. The trace distinguishes the two failure
+sites by both panic code and retained state before the retry.
+
+[observed] Nine debug Rust tests passed with one upstream ignore.
+All 189 callback observations matched under the three test arms and
+Wasm. Both K tests passed and all 17 mutations were rejected by
+tests. The callback Wasm driver approved 67/185 Lean sites. This
+does not establish the enclosing history, derived-cache or poison
+semantics. Those observations use the original simulation.
+
+## Summing traversal order
+
+[observed] In a copy of tests/dense.rs the two original order cases
+and a boundary case passed. The observers record the matching Step
+and Count input rows and fold each visited Step, old Count and new
+Count in callback order. They record the first divergence reported by
+the unmodified first_order_dependence. There are 35 runs, including
+five seeds with DenseKeepsOrder and the original 848-row layout.
+The Twins control executes in Rust. No coverage is awarded for
+observation alone. The comparator in store/query/mask.lsrk is unchanged
+between the vendored a4758abd and ff3c572c.
+
+[observed] All 35 traces and the private capacity test passed on native
+-O3, ASan/UBSan with forced checks and Pilot. Wasm also matched the
+35 traces. The replay checks 244 ordered tick folds over 81,020 row
+visits and the tick of each first divergence. The two controls for
+smaller layouts passed and 18 individual edits failed tests. The Wasm
+driver approved 58/92 Lean sites. Original fixtures supply the initial
+matching rows. The order comparator comes from game/store and the two
+banks and merge passes are local. Comparison work is not equivalent
+to Rust sort_unstable_by. A matching fold is weaker than identifying
+each differing byte. Rust still handles the general order script,
+checkpoints and save comparisons. The reader, panic, watch and fallback
+cases in tests/dense.rs still need replays.
+
+[observed] The clean group check of the guard and scratch callback
+changes on 378c10b8 passed 48 three-arm tests, 4,940 observations per
+arm and 170 rejected edits. Native64 and Wasm approved 537/986 sites
+with 449 residual. This receipt predates the dense order and runtime
+scratch integration.
+
+[observed] An initial native bridge with the production World and base
+sources passed nine unmodified scratch tests with one upstream ignore.
+The bridge calls K on begin, admission, return and proof comparison.
+The follow-up moves metadata sizing into K too. Anonymous compiler
+type ids remain in the host. A per-World token table preserves exact
+Rust TypeId equality. The generic payload is still a Rust box.
+
+## Resource hash dispatch
+
+[observed] Four tests from the original scratch, content and paged
+fixtures emitted 50 calls to Resources::hash. A seed linking the
+instrumented debug library added 144 calls for present and absent
+paged and ordinary slots, cached and uncached reads, and repeated
+writes. Observing the return sites preserves the original branch
+decisions. Four calls used sealed digests, 92 cached digests, 19 a
+paged callback and 79 encoded bytes. The force-rehash fault includes
+the large content fixture. Initially rustc emitted E0433 for
+exact_game_store::PagedFault at paged.rs:289 in the copied test.
+The seed now links the matching store library too. No replay or
+coverage claim follows from this recording.
+
+[observed] All 194 hash actions matched in three tests under optimized
+native, ASan/UBSan and Pilot. Wasm matched the full stream and approved
+28/28 sites for the decision driver. All 16 edits failed tests. The
+trace supplies the typed callback's hash or encoded digest on a miss.
+K must choose the correct source, distinguish the two kinds of hits,
+and decide whether to publish and how many bytes to charge. The
+Counter replay independently compares the byte hash itself. The full
+adapter forwards actual encoded bytes to the K digest.

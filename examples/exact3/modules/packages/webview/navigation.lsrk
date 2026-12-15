@@ -6,7 +6,7 @@ fn wv_nav_error(edit dst: Slice[u8], prefix,subject,suffix: Slice[u8]) -> i64:
 	if not ms_put(edit dst:,edit n:,v: prefix): return -1
 	if subject.len>dst.len-n: return -1
 	for i in 0..<subject.len:
-		dst[n+i]=wv_fold(subject[i])
+		dst[n+i]=db_lower(subject[i])
 	n+=subject.len
 	if not ms_put(edit dst:,edit n:,v: suffix): return -1
 	return -1-as_i64(n)
@@ -26,10 +26,10 @@ pub fn wv_navigate(https: bool, origins,raw: Slice[u8], edit dst: Slice[u8]) -> 
 	if sep<0:
 		return wv_nav_error(edit dst:,prefix: b"URL must include an explicit scheme",subject: b"",suffix: b"")
 	let scheme=s.take(as_u32(sep))
-	if not wv_ci(a: scheme,b: b"https"):
+	if not db_eq(a: scheme,b: b"https"):
 		if https:
 			return wv_nav_error(edit dst:,prefix: b"scheme \x60",subject: scheme,suffix: b"\x60 refused; only \x60https\x60 is permitted by this policy")
-		if not wv_ci(a: scheme,b: b"http"):
+		if not db_eq(a: scheme,b: b"http"):
 			return wv_nav_error(edit dst:,prefix: b"scheme \x60",subject: scheme,suffix: b"\x60 is forbidden in WebView navigation")
 	let host=as_u32(sep)+3
 	var p=host
@@ -41,7 +41,7 @@ pub fn wv_navigate(https: bool, origins,raw: Slice[u8], edit dst: Slice[u8]) -> 
 		return wv_nav_error(edit dst:,prefix: b"URL authority must be a bare host without credentials",subject: b"",suffix: b"")
 	if dst.len<p: return -1
 	for i in 0..<p:
-		dst[i]=wv_fold(s[i])
+		dst[i]=db_lower(s[i])
 	if not wv_member(rows: origins,value: dst.take(p)):
 		return wv_nav_error(edit dst:,prefix: b"origin \x60",subject: s.take(p),suffix: b"\x60 is outside the WebView navigation allowlist")
 	return as_i64(p)

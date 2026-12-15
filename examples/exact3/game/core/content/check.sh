@@ -50,6 +50,7 @@ cd "$TMPDIR"
 sed 's/$/|/' vectors | cmp - "$GROUP/oracle/vectors"
 node "$GROUP/oracle/wasm.mjs" | tee wasm.count
 python3 "$GROUP/oracle/replay.py"
+python3 "$GROUP/oracle/guards.py"
 . "$GROUP/oracle/adapter/check.sh"
 cd "$TMPDIR"
 cmp compiler-pin <(pin)

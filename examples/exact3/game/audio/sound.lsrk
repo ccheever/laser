@@ -333,7 +333,9 @@ pub fn ga_bank_capacity(cap: u32) -> u32:
 
 @export_abi
 pub fn ga_bank_bytes(buses, sounds, bytes: u32) -> u64:
-	return 8+as_u64(bytes)+64*((as_u64(buses)+as_u64(sounds))/as_u64(GA_ROW))
+	let size=8+as_u64(bytes)+64*((as_u64(buses)+as_u64(sounds))/as_u64(GA_ROW))
+	if size>4294967295: return GA_MAX
+	return size
 
 @export_abi
 pub fn ga_sound_reason(code: u32, edit dst: Slice[u8]) -> u32:

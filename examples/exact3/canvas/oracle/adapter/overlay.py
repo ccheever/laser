@@ -9,20 +9,28 @@ def replace(start,end,body):
     at=s.index(start)
     s=s[:at]+body+s[s.index(end,at):]
 s=s.replace("use exact_num::{Fixed, Shortest};","")
-s=s.replace("bytes.clamp(HEADER, SEAL_BYTES)", "ffi::canvas_writer_capacity(bytes as u64).unwrap() as usize")
-replace("bytes.extend_from_slice(&MAGIC", "Writer { bytes", """bytes.resize(8, 0);
-        assert_eq!(port_canvas::ffi::canvas_writer_new(&mut bytes).unwrap(), 8);
-        """)
-replace("self.bytes.reserve(8", "self.ops += 1", """let values: Vec<_> = operands.iter().map(|v| v.to_bits()).collect();
-        let at = self.bytes.len();
-        self.bytes.resize(at + 8 + 8 * values.len(), 0);
-        let state=((self.ops as u64)<<32)|at as u64;
-        let result=ffi::canvas_writer_push(&mut self.bytes,state,op as u32,&values).unwrap();
-        assert_eq!(result as u32 as usize,self.bytes.len());
-        self.ops=(result>>32) as usize;
-        """)
-s=s.replace("self.ops += 1;","")
-replace("/// A string as list operands", "/// Appends records", "")
+replace("/// A string as list operands", "/// One decoded record.", Path(__file__).with_name("writer.rs").read_text())
+s=s.replace("match code {", """let mut buf = [0; 64];
+                if ffi::canvas_opcode(code, &mut buf).unwrap()==0 { return None; }
+                match code {""",1)
+s=s.replace("match self { $(Op::$name => $arity,)* }","""let mut buf=[0;64];
+                assert_ne!(ffi::canvas_opcode(self as u32, &mut buf).unwrap(),0);
+                (buf[0]!=254).then_some(buf[0] as usize)""")
+s=s.replace("match self { $(Op::$name => stringify!($name),)* }","""let mut buf=[0;64];
+                let n=ffi::canvas_opcode(self as u32, &mut buf).unwrap() as usize;
+                match std::str::from_utf8(&buf[1..n]).unwrap() {
+                    $(stringify!($name) => stringify!($name),)* _=>unreachable!()
+                }""")
+s=s.replace("self.raw.len() / 8","ffi::canvas_record_len(self.raw).unwrap() as usize")
+s=s.replace("self.raw.is_empty()", "self.len()==0")
+s=s.replace("(0..self.len()).map(|i| self.at(i))","""let mut i=0;
+        std::iter::from_fn(move || {
+            let mut dst=[0;1];
+            let next=ffi::canvas_operand_next(self.raw,i,&mut dst).unwrap();
+            if next==0 { return None; }
+            i=next;
+            Some(f64::from_bits(dst[0]))
+        })""")
 replace("impl std::fmt::Display for Malformed", "#[cfg(test)]",Path(__file__).with_name("list.rs").read_text()+"\n")
 replace("        f64::from_le_bytes(self.raw", "\n    }", """        assert!(i<self.len());
         f64::from_bits(ffi::canvas_record_word(self.raw,i as u32).unwrap())""")
@@ -33,11 +41,16 @@ s=p.read_text().replace("use std::fmt::Write as _;","")
 replace("impl TextEngine for Estimate {","/// " + chr(96)+"TextMetrics"+chr(96)+", as","")
 replace("pub fn baseline_shift(raw:","#[cfg(test)]","")
 s=s[:s.rindex("}",0,s.index("#[cfg(test)]"))+1]+"\n"+s[s.index("#[cfg(test)]"):]
-replace("impl Font {","/// One run to measure:",Path(__file__).with_name("font.rs").read_text())
+replace("impl Default for Font {","/// One run to measure:",Path(__file__).with_name("font.rs").read_text())
+replace("        let at = |i: usize|", "        RawMetrics {", """        let mut raw=[0.;11];
+        assert!(ffi::canvas_raw_metrics(v,&mut raw).unwrap());
+        let at=|i:usize|raw[i];
+""")
 p.write_text(s)
 p=p.with_name("geom.rs")
 s=p.read_text().replace("use std::f64::consts::{FRAC_PI_2, TAU};", "#[cfg(test)] use std::f64::consts::{FRAC_PI_2, TAU};")
-replace("    /// "+chr(96)+"self × m", "    /// The six list operands.", "")
+replace("impl Default for Matrix", "impl Matrix {", "")
+replace("    /// From six numbers.", "\n}", "")
 replace("/// The end angle Chrome", "/// One "+chr(96)+"roundRect", "")
 # Preserve the radius type and the complete cfg(test) section.
 start=s.index("pub struct Radius")
@@ -46,10 +59,31 @@ s=s[:end]+"\n"+Path(__file__).with_name("geom.rs").read_text()+s[s.index("#[cfg(
 p.write_text(s)
 p=p.with_name("path2d.rs")
 s=p.read_text()
+s=s.replace("use crate::geom::{self, Matrix, Radius, Seg};","use crate::geom::{Matrix, Radius};").replace("use crate::outline::Outline;","")
+replace("#[derive(Debug, Clone, Default)]", "/// "+chr(96)+"Path2D"+chr(96)+".", "")
+replace("macro_rules! finite", "impl Path2d {", "")
+replace("        let segments = self.d().segs.clone();","    /// "+chr(96)+"fill(path)", """
+        let data=self.d();
+        let segments: Vec<_>=crate::list::records(&data.bytes).unwrap().into_iter().map(|r|match r.op {
+            Op::MoveTo => PathSeg::Move(r.at(0), r.at(1)),
+            Op::LineTo => PathSeg::Line(r.at(0), r.at(1)),
+            Op::QuadTo => PathSeg::Quad(r.at(0), r.at(1), r.at(2), r.at(3)),
+            Op::CubicTo => PathSeg::Cubic(r.at(0), r.at(1), r.at(2), r.at(3), r.at(4), r.at(5)),
+            Op::ClosePath => PathSeg::Close,
+            _=>unreachable!()
+        }).collect();
+        drop(data);
+        #[cfg(test)]
+        {self.d().copied_segments+=segments.len();}
+        segments
+    }
+}
+""" + Path(__file__).with_name("path.rs").read_text())
 replace("struct Scan<","#[cfg(test)]",Path(__file__).with_name("svg.rs").read_text())
 p.write_text(s)
 p=p.with_name("context")/"image.rs"
 s=p.read_text()
+replace("#[derive(Default)]\nstruct ImageState", "#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]",Path(__file__).with_name("table.rs").read_text())
 replace("impl ImageData {", "    /// The same, with",Path(__file__).with_name("image.rs").read_text().rstrip()[:-1])
 replace("        let all = source", "\n    }\n}", """        let mut args = Vec::new();
         if let Some(v)=source {args.extend(v);}
@@ -82,11 +116,26 @@ s=s[:s.index(mark)]+mark+"""
 p.write_text(s)
 p=p.with_name("text.rs")
 s=p.read_text()
-replace("        let squeeze = max_width", "        text_operands(&text, &mut rec);", """        let t=&self.state.text;
-        let mut rec=vec![0.;4];
-        if !port_canvas::ffi::canvas_position(&raw.to_array(),x,y,max_width.unwrap_or(0.),max_width.is_some(),self.rtl(),t.align.into(),t.baseline.into(),&mut rec).unwrap() {return;}
-        self.send_font();
+s=s.replace("self, Estimate, Font", "self, Font")
+replace("fn spacing(", "impl Context2d {", Path(__file__).with_name("text.rs").read_text())
+methods=[]
+for tag,(name,key) in enumerate([("text_align","align"),("text_baseline","baseline"),("direction","direction"),("font_kerning","kerning"),("text_rendering","rendering"),("font_variant_caps","font.caps"),("font_stretch","font.stretch")]):
+    cast="f64" if tag==6 else "u8"
+    methods.append(f"""
+    /// Set {name}.
+    pub fn set_{name}(&self,v:&str) {{
+        let mut g=self.g();
+        let field=&mut g.state.text.{key};
+        *field=ffi::canvas_set_text({tag},v.as_bytes(),(*field).into()).unwrap() as {cast};
+    }}
+    /// Current {name}.
+    pub fn {name}(&self)->String {{
+        let mut out=[0;32];
+        let n=ffi::canvas_get_text({tag},self.g().state.text.{key}.into(),&mut out).unwrap();
+        String::from_utf8(out[..n as usize].to_vec()).unwrap()
+    }}
 """)
+replace("    fn set_enum(", "    /// "+chr(96)+"letterSpacing = v", "".join(methods))
 p.write_text(s)
 p=p.parent.parent/"lib.rs"
 s=p.read_text()
@@ -98,3 +147,40 @@ s=s[:s.index("impl std::fmt::Display for DrawError")]+Path(__file__).with_name("
 p.write_text(s)
 p=p.with_name("context.rs")
 p.write_text(p.read_text().replace("c.serialize()", "color::serialize(c)"))
+s=p.read_text()
+s=s.replace("self.writer.len() + 8 + operands.len() * 8 > SEAL_BYTES && !self.writer.is_empty()", "port_canvas::ffi::canvas_seal_before(self.writer.len() as u64,operands.len() as u32).unwrap()")
+s=s.replace("self.next_id += 1;", "self.next_id=port_canvas::ffi::canvas_next_id(id).unwrap().try_into().unwrap();")
+s=s.replace("self.id == other.id && Arc::ptr_eq(&self.inner, &other.inner)", "port_canvas::ffi::canvas_same_object(Arc::as_ptr(&self.inner) as u64,Arc::as_ptr(&other.inner) as u64,self.id,other.id).unwrap()")
+s=s.replace("!Arc::ptr_eq(&gradient.inner, &self.inner)","!port_canvas::ffi::canvas_same_object(Arc::as_ptr(&gradient.inner) as u64,Arc::as_ptr(&self.inner) as u64,0,0).unwrap()")
+replace("        match (fill, paint) {", "    /// A new id for a gradient", """        let (tag,values)=match paint {
+            Paint::Color(c,text)=>(0,self.env.operands(*c,text.as_deref()).to_vec()),
+            Paint::Gradient(id)=>(1,vec![*id as f64]),
+            Paint::Pattern(id)=>(2,vec![*id as f64]),
+        };
+        self.op(Op::from_code(port_canvas::ffi::canvas_paint_code(fill,tag).unwrap()).unwrap(),&values);
+    }
+
+""")
+s=s.replace("if !offset.is_finite() {","let check=port_canvas::ffi::canvas_stop_check(offset).unwrap(); if check==1 {",1).replace("if !(0.0..=1.0).contains(&offset) {","if check==2 {",1)
+s=s.replace("if ![x0, y0, x1, y1].iter().all(|v| v.is_finite()) {","if port_canvas::ffi::canvas_gradient_check(30,&[x0,y0,x1,y1]).unwrap()!=0 {")
+s=s.replace("if ![start_angle, x, y].iter().all(|v| v.is_finite()) {","if port_canvas::ffi::canvas_gradient_check(33,&[start_angle,x,y]).unwrap()!=0 {")
+s=s.replace("if ![x0, y0, r0, x1, y1, r1].iter().all(|v| v.is_finite()) {","let status=port_canvas::ffi::canvas_gradient_check(31,&[x0,y0,r0,x1,y1,r1]).unwrap(); if status==1 {")
+s=s.replace("if r0 < 0.0 || r1 < 0.0 {","if status>1 {").replace('if r0 < 0.0 { "r0" }','if status==2 { "r0" }')
+s=s.replace("let (s, c) = angle.sin_cos();","let mut pair=[0.;2]; assert!(port_canvas::ffi::canvas_rotation(angle,&mut pair).unwrap()); let [s,c]=pair;")
+s=s.replace("let (s, c) = (-angle).sin_cos();","assert!(port_canvas::ffi::canvas_rotation(-angle,&mut pair).unwrap()); let [s,c]=pair;")
+p.write_text(s)
+p=p.with_name("context")/"image.rs"
+s=p.read_text()
+s=s.replace("self.id == other.id && Arc::ptr_eq(&self.inner, &other.inner)", "ffi::canvas_same_object(Arc::as_ptr(&self.inner) as u64,Arc::as_ptr(&other.inner) as u64,self.id,other.id).unwrap()")
+s=s.replace("!Arc::ptr_eq(&pattern.inner, &self.inner)","!ffi::canvas_same_object(Arc::as_ptr(&pattern.inner) as u64,Arc::as_ptr(&self.inner) as u64,0,0).unwrap()")
+replace("        if !m.operands().iter()", "        lock(&self.inner).op(Op::PatternTransform", """        let mut ops=[0.;7];
+        if !ffi::canvas_pattern_matrix(self.id,&m.operands(),&mut ops).unwrap() {
+            return throw("TypeError", "The matrix has non-finite entries.");
+        }
+""")
+replace("        let rep = match repetition {", "        let mut g = self.g();", """        let rep=ffi::canvas_repetition(repetition.as_bytes()).unwrap();
+        if rep==4 {
+            return throw("SyntaxError",format!("The provided type ('{repetition}') is not one of 'repeat', 'no-repeat', 'repeat-x', or 'repeat-y'."));
+        }
+""")
+p.write_text(s)

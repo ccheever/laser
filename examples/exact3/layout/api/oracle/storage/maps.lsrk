@@ -1,8 +1,8 @@
-// Fixed loans for the stock corpus of at most 63 keys per table. Exercise
+// Use caller loans for the large fixture sessions. Exercise
 // allocation from four tokens upward, including every bucket rebuild.
 fn la_map_replay_grow(edit buckets: Slice[u64], meta: Slice[u64], capacity: u32) -> bool:
 	facets no_gc, fuel
-	if capacity>64: return false
+	if capacity>buckets.len/4 or capacity>=meta.len/3: return false
 	let n=4*capacity
 	for i in 0..<n: buckets[i]=0
 	return la_map_rebuild(edit buckets: buckets.take_mut(n), meta: meta.take(3*(capacity+1)))==0
@@ -44,7 +44,7 @@ fn la_map_replay_one(edit meta: Slice[u64], edit buckets: Slice[u64], edit keys:
 	if op==11:
 		let status=la_map_reserve(meta: meta.take(3*(capacity+1)), additional: as_u64(input))
 		if status!=0:
-			if (status>>32)!=3 or as_u32(status)>64: return 0xffffffff
+			if (status>>32)!=3: return 0xffffffff
 			capacity=as_u32(status)
 			if not la_map_replay_grow(edit buckets: buckets, meta: meta, capacity:): return 0xffffffff
 		answer=la_map_len(meta)
@@ -76,6 +76,7 @@ fn la_map_replay_one(edit meta: Slice[u64], edit buckets: Slice[u64], edit keys:
 	if op==12 or op==13:
 		if not found or op==13: values[id]=input
 		answer=values[id]
+	if op==14: answer=la_map_len(meta)
 	if op==7: answer=la_map_empty(meta)
 	if op==8: answer=la_map_replay_digest(meta: meta, keys: keys, values: values)
 	if op==9 and not found: answer=1
@@ -84,16 +85,26 @@ fn la_map_replay_one(edit meta: Slice[u64], edit buckets: Slice[u64], edit keys:
 	return capacity
 
 @export_abi
+fn la_map_stream(edit meta: Slice[u64], edit buckets: Slice[u64], edit keys: Slice[u32], edit values: Slice[u32], data: Slice[u8], is_set: u32) -> u32:
+	facets no_gc, fuel
+	if meta.len<3 or meta.len/3>keys.len or keys.len!=values.len: return 1
+	if data.len%32!=0 or is_set>1: return 1
+	meta[0]=0
+	meta[1]=0
+	meta[2]=0
+	var capacity: u32=0
+	let n=data.len/32
+	for i in 0..<n:
+		let next=la_map_replay_one(edit meta: meta, edit buckets: buckets, edit keys: keys, edit values: values, data:, is_set:, at: i*32, current: capacity)
+		if next==0xffffffff: return i+1
+		capacity=next
+	return 0
+
+@export_abi
 fn la_map_replay(data: Slice[u8], is_set: u32) -> u32:
 	facets no_gc, fuel
 	var meta: FixedArray[u64, 195]=fixed_new()
 	var buckets: FixedArray[u64, 256]=fixed_new()
 	var keys: FixedArray[u32, 65]=fixed_new()
 	var values: FixedArray[u32, 65]=fixed_new()
-	var capacity: u32=0
-	let n=data.len/32
-	for i in 0..<n:
-		let next=la_map_replay_one(edit meta: meta.as_mut_slice(), edit buckets: buckets.as_mut_slice(), edit keys: keys.as_mut_slice(), edit values: values.as_mut_slice(), data:, is_set:, at: i*32, current: capacity)
-		if next==0xffffffff: return i+1
-		capacity=next
-	return 0
+	return la_map_stream(edit meta: meta.as_mut_slice(), edit buckets: buckets.as_mut_slice(), edit keys: keys.as_mut_slice(), edit values: values.as_mut_slice(), data:, is_set:)

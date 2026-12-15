@@ -105,6 +105,9 @@ fn ss_check_session(id: u64,s,trace: Slice[u8]) -> bool:
 
 fn ss_check_demo(section: Slice[u8],rev,clicks,split: u32,want: Slice[u8]) -> bool:
 	var buf: FixedArray[u8,256]=fixed_new()
+	var small=sw_io()
+	let _=ss_decimal(edit dst: buf.as_mut_slice().take_mut(0),edit c: small,v: rev)
+	if small.err!=5: return false
 	let result=ss_demo_screen_slot_updates(section:,revision: rev,clicks:,edit dst: buf.as_mut_slice())
 	return result==sw_span(p: split,n: want.len) and sw_eq(b: buf.as_slice(),p: 0,text: want)
 
@@ -154,7 +157,7 @@ fn ss_check_line(input: Slice[u8],done: bool,nodes: u32,code,tag: u64,field,fram
 	var t: FixedArray[u64,8192]=fixed_new()
 	var counts: FixedArray[u32,7]=fixed_new()
 	counts[6]=nodes
-	let r=ss_jsonl_line(s: input,done:,counts: counts.as_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit pool: pool.as_mut_slice(),edit t: t.as_mut_slice())
+	let r=ss_jsonl_line(s: input,done:,counts: counts.as_slice(),edit links: links.as_mut_slice().take_mut(input.len),edit json: json.as_mut_slice(),edit pool: pool.as_mut_slice(),edit t: t.as_mut_slice())
 	if as_u64(as_u32(r))!=code: return false
 	if code==5 or code==6:
 		let k=t[as_u32(r>>32)+2]
@@ -172,7 +175,7 @@ fn ss_check_cell(input: Slice[u8],tag,value: u64,text: Slice[u8]) -> bool:
 	var pool: FixedArray[u8,512]=fixed_new()
 	var t: FixedArray[u64,512]=fixed_new()
 	var counts: FixedArray[u32,7]=fixed_new()
-	let r=ss_jsonl_line(s: input,done: false,counts: counts.as_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit pool: pool.as_mut_slice(),edit t: t.as_mut_slice())
+	let r=ss_jsonl_line(s: input,done: false,counts: counts.as_slice(),edit links: links.as_mut_slice().take_mut(input.len),edit json: json.as_mut_slice(),edit pool: pool.as_mut_slice(),edit t: t.as_mut_slice())
 	if r!=(as_u64(1)<<32): return false
 	let k=ss_key(t: t.as_slice(),pool: pool.as_slice(),at: 0,name: b"kind")
 	let v=ss_key(t: t.as_slice(),pool: pool.as_slice(),at: 0,name: b"value")
@@ -218,6 +221,7 @@ fn ss_check_manifest(s,wire: Slice[u8],hash: u64,ts,constants: Slice[u8]) -> boo
 
 fn ss_check_tree(s,input: Slice[u8],code: u64,skeleton,done,slots: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	if not ss_large_branch_style(): return false
 	var rows: FixedArray[u64,1024]=fixed_new()
 	var tape: FixedArray[u64,2048]=fixed_new()
 	var names: FixedArray[u64,256]=fixed_new()
@@ -249,6 +253,7 @@ fn ss_check_tree(s,input: Slice[u8],code: u64,skeleton,done,slots: Slice[u8]) ->
 	return count==0
 
 fn ss_check_plan(s,input: Slice[u8],digest,status: u64,wire: Slice[u8]) -> bool:
+	if not ss_unlabelled_button(): return false
 	var p: FixedArray[u64,4096]=fixed_new()
 	var links: FixedArray[u32,1024]=fixed_new()
 	var names: FixedArray[u64,512]=fixed_new()
@@ -290,6 +295,7 @@ fn ss_check_showcase(section: Slice[u8],hash: u64,rev,clicks: u32,unknown,matche
 	var dst: FixedArray[u8,4096]=fixed_new()
 	var init: FixedArray[u8,512]=fixed_new()
 	var done: FixedArray[u8,14]=fixed_new()
+	if ss_demo_manifest(edit s: pool.as_mut_slice().take_mut(7),edit m: scratch.as_mut_slice())!=0: return false
 	if ss_demo_envelope_digest()!=hash: return false
 	let r=ss_compile_demo_screen(section:,revision: 1,clicks: 0,unknown:,edit rows: rows.as_mut_slice(),edit dst: pool.as_mut_slice(),edit names: keys.as_mut_slice())
 	if r==0: return false
@@ -310,6 +316,10 @@ fn ss_check_caps(s,input: Slice[u8],hash: u64,ts: Slice[u8]) -> bool:
 	var used: FixedArray[u64,256]=fixed_new()
 	var m: FixedArray[u64,16391]=fixed_new()
 	var c=sw_io()
+	for j in 0..<5:
+		p[j]=5
+	let empty=ss_envelope_manifest_from_plan(s: b"",p: p.as_slice().take(5),edit pool: pool.as_mut_slice(),edit m: m.as_mut_slice(),edit buf: buf.as_mut_slice())
+	if (empty>>32)==0 or m[6]!=7: return false
 	let n=input.len/8
 	for i in 0..<n:
 		p[i]=sw_read(b: input,edit c:,n: 8)
@@ -317,3 +327,171 @@ fn ss_check_caps(s,input: Slice[u8],hash: u64,ts: Slice[u8]) -> bool:
 	if (sizes>>32)==0: return false
 	let r=ss_envelope_manifest(s: pool.as_slice().take(as_u32(sizes)),m: m.as_slice().take(as_u32(sizes>>32)),emit_ts: true,edit used: used.as_mut_slice(),edit dst: buf.as_mut_slice())
 	return r==(as_u64(ts.len)<<32) and used[0]==hash and sw_eq(b: buf.as_slice(),p: 0,text: ts)
+
+fn ss_check_document(doc,trace,preview: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not ss_no_numeric_alias(): return false
+	var d: FixedArray[u64,1825]=fixed_new()
+	var pool: FixedArray[u8,98304]=fixed_new()
+	var a: FixedArray[u64,12288]=fixed_new()
+	var links: FixedArray[u32,1024]=fixed_new()
+	var json: FixedArray[u8,8256]=fixed_new()
+	var t: FixedArray[u64,3075]=fixed_new()
+	var tmp: FixedArray[u64,12288]=fixed_new()
+	var dst: FixedArray[u8,98304]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	var spans: FixedArray[u64,2]=fixed_new()
+	if ss_jsonl_feed_line_checked(line: doc,edit state: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit sizes: sizes.as_mut_slice().take(1))!=8: return false
+	var c=sw_io()
+	var start: u32=0
+	var lines: u64=0
+	var errors: u32=0
+	for j in 0..<doc.len:
+		if doc[j]!=10 and j+1!=doc.len: continue
+		var end=j
+		if doc[j]!=10: end+=1
+		lines+=1
+		let r=ss_jsonl_feed_line_checked(line: doc.tail(start).take(end-start),edit state: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit sizes: sizes.as_mut_slice())
+		start=j+1
+		if d[13]!=lines or as_u32(r)!=sw_get(b: trace,edit c:,n: 1): return false
+		if r!=0: errors+=1
+		let frames=sw_get(b: trace,edit c:,n: 1)
+		if d[11]!=sw_read(b: trace,edit c:,n: 1) or d[9]!=sw_read(b: trace,edit c:,n: 4): return false
+		let fix=sw_get(b: trace,edit c:,n: 4)
+		if fix>0:
+			let n=ss_diagnostic(r:,t: t.as_slice(),p: d.as_slice(),a: a.as_slice(),pool: pool.as_slice(),edit dst: dst.as_mut_slice(),edit spans: spans.as_mut_slice())
+			if n!=fix or not sw_eq(b: trace,p: c.p,text: dst.as_slice().take(n)): return false
+			c.p+=n
+		var at: u32=0
+		for k in 0..<2:
+			if k>=frames:
+				if sizes[k]!=0: return false
+				continue
+			let count=sw_get(b: trace,edit c:,n: 4)
+			if count!=sizes[k] or not sw_eq(b: trace,p: c.p,text: dst.as_slice().tail(at).take(count)): return false
+			c.p+=count
+			at+=count
+	if c.err!=0 or c.p!=trace.len: return false
+	var report: FixedArray[u64,1542]=fixed_new()
+	let status=ss_dry_run_widget(d: d.as_slice(),a: a.as_slice(),errors:,edit pool: pool.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit result: report.as_mut_slice())
+	var p=sw_io()
+	if (status==0)!=(sw_get(b: preview,edit c: p,n: 1)==1): return false
+	if report[0]!=sw_read(b: preview,edit c: p,n: 8): return false
+	for i in 1..<6:
+		if report[i]!=sw_read(b: preview,edit c: p,n: 4): return false
+	if status>1: errors+=1
+	if errors!=sw_get(b: preview,edit c: p,n: 4): return false
+	let count=as_u32(report[5])
+	for i in 0..<count:
+		let key=report[6+i]
+		if sw_len(key)!=sw_get(b: preview,edit c: p,n: 4): return false
+		if not sw_eq(b: preview,p: p.p,text: pool.as_slice().tail(as_u32(key)).take(sw_len(key))): return false
+		p.p+=sw_len(key)
+	return p.err==0 and p.p==preview.len
+
+fn ss_check_builder(s,input: Slice[u8],digest: u64,version: u32,status: u64,wire: Slice[u8]) -> bool:
+	var t: FixedArray[u64,1024]=fixed_new()
+	var dst: FixedArray[u8,4096]=fixed_new()
+	var def: FixedArray[u64,2]=fixed_new()
+	var c=sw_io()
+	let count=input.len/40
+	var n: u32=8
+	for i in 0..<count:
+		let kind=as_u32(sw_read(b: input,edit c:,n: 8))
+		let parent=as_u32(sw_read(b: input,edit c:,n: 8))
+		let first=sw_read(b: input,edit c:,n: 8)
+		let second=sw_read(b: input,edit c:,n: 8)
+		let fallback=as_u32(sw_read(b: input,edit c:,n: 8))
+		let r=ss_builder_add(pool: s,count: i,parent:,kind:,first:,second:,fallback:,digest:,edit t: t.as_mut_slice().tail_mut(n),edit deferred: def.as_mut_slice())
+		if as_u32(r)!=i or (r>>32)==0: return false
+		if kind==129 and (def[0]!=first or def[1]!=as_u64(i)): return false
+		if kind!=129 and def[0]!=SS_NONE: return false
+		n+=as_u32(r>>32)
+	let result=ss_screen_builder_try_encode_skeleton(pool: s,version:,count:,edit t: t.as_mut_slice().take_mut(n+1),edit dst: dst.as_mut_slice())
+	return result==((as_u64(wire.len)<<32)|status) and sw_eq(b: dst.as_slice(),p: 0,text: wire)
+
+fn ss_check_payload(i: u32,expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,65536]=fixed_new()
+	if i==2:
+		let n=ss_build_math_diagram_payload(edit dst: dst.as_mut_slice())
+		if n==0: return false
+		var links: FixedArray[u32,4096]=fixed_new()
+		var result: FixedArray[u8,8192]=fixed_new()
+		var want: FixedArray[u8,8192]=fixed_new()
+		let x=base_json(s: dst.as_slice().take(n),edit tape: links.as_mut_slice(),edit dst: result.as_mut_slice())
+		let y=base_json(s: expected,edit tape: links.as_mut_slice(),edit dst: want.as_mut_slice())
+		return x>0 and x==y and sw_eq(b: result.as_slice(),p: 0,text: want.as_slice().take(as_u32(y)))
+	var n: u32=0
+	if i==0: n=ss_build_mortgage_x3wd(edit dst: dst.as_mut_slice())
+	if i==1: n=ss_build_quiz_x3wd(edit dst: dst.as_mut_slice())
+	return n==expected.len and sw_eq(b: dst.as_slice(),p: 0,text: expected)
+
+fn ss_check_batch(doc,trace: Slice[u8],status: u32) -> bool:
+	var d: FixedArray[u64,1825]=fixed_new()
+	var pool: FixedArray[u8,8192]=fixed_new()
+	var a: FixedArray[u64,8192]=fixed_new()
+	var links: FixedArray[u32,768]=fixed_new()
+	var json: FixedArray[u8,6208]=fixed_new()
+	var t: FixedArray[u64,2307]=fixed_new()
+	var tmp: FixedArray[u64,8192]=fixed_new()
+	var dst: FixedArray[u8,65536]=fixed_new()
+	var frames: FixedArray[u32,128]=fixed_new()
+	let r=ss_jsonl_compile_document(doc:,edit d: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit frames: frames.as_mut_slice())
+	if as_u32(r)!=status: return false
+	if status!=0: return true
+	var c=sw_io()
+	let count=sw_get(b: trace,edit c:,n: 4)
+	if count!=frames[0] or d[11]!=sw_read(b: trace,edit c:,n: 4): return false
+	let words=count*2
+	for i in 0..<words:
+		if frames[i+1]!=sw_get(b: trace,edit c:,n: 4): return false
+	return trace.len-c.p==as_u32(r>>32) and sw_eq(b: dst.as_slice(),p: 0,text: trace.tail(c.p))
+
+fn ss_check_angle(n: u32,expected: Slice[u8]) -> bool:
+	var c=sw_io()
+	for i in 0..<n:
+		let angle=ss_angle(i:,n:)
+		if base_sin(angle)!=sw_read(b: expected,edit c:,n: 8): return false
+		if base_cos(angle)!=sw_read(b: expected,edit c:,n: 8): return false
+	return c.err==0 and c.p==expected.len
+
+// Exercise private row invariants outside the safe public DSL.
+fn ss_large_branch_style() -> bool:
+	var row: FixedArray[u64,12]=fixed_new()
+	var tape: FixedArray[u64,24]=fixed_new()
+	var slots: FixedArray[u64,2]=fixed_new()
+	var presets: FixedArray[u32,65]=fixed_new()
+	let _=ss_empty_row(edit row: row.as_mut_slice())
+	row[1]=4096
+	row[6]=sw_span(p: 0,n: 3)
+	return ss_lower_tree(pool: b"bad",rows: row.as_slice(),roots: 1,digest: 0,edit t: tape.as_mut_slice(),edit slots: slots.as_mut_slice(),edit presets: presets.as_mut_slice())==2
+
+fn ss_unlabelled_button() -> bool:
+	var p: FixedArray[u64,16]=fixed_new()
+	var links: FixedArray[u32,3]=fixed_new()
+	var row: FixedArray[u64,12]=fixed_new()
+	var aux: FixedArray[u8,64]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	var c=sw_io()
+	p[4]=6
+	p[9]=6
+	p[12]=15
+	p[13]=1
+	p[14]=SS_NONE
+	p[15]=sw_span(p: 0,n: 4)
+	links[0]=SS_NO_PARENT
+	let r=ss_plan_node(s: b"send",p: p.as_slice(),links: links.as_slice(),index: 0,used: p.as_slice().take(0),edit aux: aux.as_mut_slice(),edit row: row.as_mut_slice(),edit dst: dst.as_mut_slice(),edit c:)
+	return r==0 and row[4]==p[15]
+
+fn ss_no_numeric_alias() -> bool:
+	var t: FixedArray[u64,9]=fixed_new()
+	var data: FixedArray[u64,3]=fixed_new()
+	t[0]=9
+	t[1]=7
+	t[3]=6
+	t[4]=2
+	t[5]=sw_span(p: 0,n: 3)
+	t[6]=9
+	t[7]=2
+	t[8]=sw_span(p: 3,n: 2)
+	return not ss_numeric(t: t.as_slice(),pool: b"minmd",at: 0,j: 0,edit data: data.as_mut_slice())

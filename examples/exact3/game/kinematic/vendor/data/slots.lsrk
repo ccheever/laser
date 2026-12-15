@@ -297,3 +297,29 @@ pub fn gd_repeat(index, count, fault: u32) -> u32:
 	if index>=count: return 0
 	if fault==1: return 2
 	return 1
+
+// Current variants use word 7 as a planned flag (1 or 0). An old
+// schema carries GD_NONE there and never supplies the flag.
+@export_abi
+pub fn gd_wire_plan(old, now: Slice[u64], mapping: Slice[u32], p: u32, edit entries: Slice[u32]) -> GDReader:
+	var r=gd_reader()
+	let q=mapping[p/8]
+	if q==GD_NONE or (old[p]!=15 and old[p]!=17): return r
+	if not gd_plan_needed(old:, now:, p:, q:): return r
+	if old[p]==17 and now[q+7]==0:
+		let bad=gd_schema_error(edit r:, code: 7, ty: old[p+1], tag: 0)
+		return r
+	let n=as_u32(old[p+2])
+	if n>entries.len/2:
+		r.code=8
+		return r
+	r.ty=gd_record_id(nodes: old, p:)
+	r.written=1
+	r.reads=n
+	var at=p+8
+	for i in 0..<n:
+		entries[2*i]=as_u32(old[at+3])
+		entries[2*i+1]=GD_NONE
+		if mapping[at/8]==GD_NONE: entries[2*i+1]=at/8
+		at=as_u32(old[at+4])
+	return r

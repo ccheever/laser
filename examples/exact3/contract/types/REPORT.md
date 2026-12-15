@@ -1,18 +1,48 @@
 # Contract types coordination
 
 **In progress.** The leader took the records group in 5f3292e7 and
-published all 67 assignments. At a4758abd there are no other landed
+published all 67 assignments. At ff3c572c6 there are no other landed
 group sources or layout requests. See GROUPS.tsv for readiness and
 LEAD-NOTES.md for the integration log. The report below the first
 checkpoint heading describes the original three-file slice.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 61 | 26,108 |
+| 0 | 58 | 25,659 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 6 | 615 |
+| 3 | 9 | 1,064 |
 | 4 | 0 | 0 |
+
+Nine providers passed 1,451 vectors in 180 tests per arm and Wasm.
+All 113 directed mutations were refused. Both joined targets approved
+956 Lean sites and retained 847 residual. The unmodified suites passed
+78 types, 2 analyze and 205 lower tests with three ignored. The
+placeholder workload took 324.32% longer. The integrated checker
+took 36.92% longer and requested 211,012 bytes versus 166,300.
+No adoption. See research.md for mutation audit results and retries.
+
+### Eight-provider checkpoint
+
+Eight providers passed 1,332 vectors across 151 native, sanitizer,
+Pilot and Wasm tests. All 95 targeted mutations failed. Joined builds
+approved 781 sites with 615 residual each. The 40-layout import proof
+and all 285 active overlay tests passed on compiler 378c10b8 and
+rustc 1.100.1. The strings workload regressed by 416.64%. The first
+metadata check failed on missing public docs and the harvester on
+E0451. Both are fixed. Additional kmutate audits are in progress.
+
+### Seven-provider checkpoint
+
+Seven providers passed 1,037 vectors in 113 three-arm and Wasm
+tests. The suite rejected 79 mutations. Both joined targets have 613
+sites approved by Lean and 479 residual. The overlay passed 78 types,
+2 analyze and 205 lower tests with the same three ignores. The compiler
+hash at the start of the seven-provider run already matches 378c10b8.
+The new runner also checks the hash and pin at exit. The shadow batch
+regressed by 300.98%. Shipping Rust remains in place.
+
+### Six-provider checkpoint
 
 The six providers passed 917 vectors across 92 native, sanitizer,
 Pilot and Wasm cases, plus 69 rejected mutations. Lean approved 544

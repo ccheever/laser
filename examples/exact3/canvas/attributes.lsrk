@@ -1,0 +1,103 @@
+// Field order follows the text setters. Keep their exact, case-sensitive
+// spelling separate from the case-insensitive CSS shorthand parser.
+@export_abi
+fn canvas_text_name(field,index: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if field==0: return canvas_word(table: b"start end left right center",index:,edit dst:)
+	if field==1: return canvas_word(table: b"top hanging middle alphabetic ideographic bottom",index:,edit dst:)
+	if field==2: return canvas_word(table: b"ltr rtl inherit",index:,edit dst:)
+	if field==3: return canvas_word(table: b"auto normal none",index:,edit dst:)
+	if field==4: return canvas_word(table: b"auto optimizeSpeed optimizeLegibility geometricPrecision",index:,edit dst:)
+	if field==5: return canvas_word(table: b"normal small-caps all-small-caps petite-caps all-petite-caps unicase titling-caps",index:,edit dst:)
+	if field==6: return canvas_word(table: b"ultra-condensed extra-condensed condensed semi-condensed normal semi-expanded expanded extra-expanded ultra-expanded",index:,edit dst:)
+	if field==7: return canvas_word(table: b"serif sans-serif monospace cursive fantasy system-ui ui-serif ui-sans-serif ui-monospace ui-rounded math emoji fangsong",index:,edit dst:)
+	return 0
+
+@export_abi
+fn canvas_set_text(field: u32,s: Slice[u8],previous: f64) -> f64:
+	facets no_gc, fuel
+	var name: FixedArray[u8,32]=fixed_new()
+	for i in 0..<13:
+		let n=canvas_text_name(field:,index: i,edit dst: name.as_mut_slice())
+		if n==0: break
+		if base_compare(a: name.as_slice().take(n),b: s)==0:
+			if field==6: return canvas_stretch(s)
+			return u32_to_f64(i)
+	return previous
+
+@export_abi
+fn canvas_get_text(field: u32,value: f64,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if field!=6: return canvas_text_name(field:,index: canvas_id(value),edit dst:)
+	var name: FixedArray[u8,32]=fixed_new()
+	for i in 0..<9:
+		let n=canvas_text_name(field:,index: i,edit dst: name.as_mut_slice())
+		if canvas_stretch(name.as_slice().take(n))==value: return canvas_copy(edit dst:,at: 0,s: name.as_slice().take(n))
+	return canvas_copy(edit dst:,at: 0,s: b"normal")
+
+// Return the canonical spelling and the independent px and em terms.
+// Parse only up to the first letter, so an exponent is a unit here.
+@export_abi
+fn canvas_spacing(s: Slice[u8],edit coeff: Slice[f64],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if coeff.len<2: return 0
+	let span=canvas_token(s:,at: 0)
+	let start=as_u32(span)
+	let end=as_u32(span>>32)
+	if end>s.len or start>=end: return 0
+	let rest=canvas_token(s:,at: end)
+	if as_u32(rest)!=as_u32(rest>>32) or as_u32(rest)>s.len: return 0
+	var pos=start
+	while pos<end:
+		let b=canvas_lower(s[pos])
+		if b>=97 and b<=122: break
+		pos+=1
+	if pos==start or pos==end: return 0
+	let value=canvas_num(s: s.tail(start).take(pos-start),weight: false)
+	if not canvas_finite(value): return 0
+	let unit_name=s.tail(pos).take(end-pos)
+	var px=0.0
+	var em=0.0
+	if canvas_keyword(s: unit_name,t: b"em"): em=value
+	else if canvas_keyword(s: unit_name,t: b"ch") or canvas_keyword(s: unit_name,t: b"ex"): em=value/2.0
+	else: px=canvas_length_px(s: s.tail(start).take(end-start),percent: false)
+	if not canvas_finite(px): return 0
+	let written=num_js(edit dst:,bits: f64_to_bits(value))
+	if written.status!=0 or unit_name.len>dst.len-written.end: return 0
+	for i in 0..<unit_name.len:
+		dst[written.end+i]=canvas_lower(unit_name[i])
+	coeff[0]=px
+	coeff[1]=em
+	return written.end+unit_name.len
+
+@export_abi
+fn canvas_rtl(direction: u32,inherited: bool) -> bool:
+	if direction==0: return false
+	if direction==1: return true
+	return inherited
+
+@export_abi
+fn canvas_text_drawable(x,y,max_width: f64,limited,paints: bool) -> bool:
+	if not paints or not canvas_finite(x) or not canvas_finite(y): return false
+	return not limited or (canvas_finite(max_width) and max_width>0.0)
+
+// Input is the seven numeric font attributes followed by two pairs
+// (px, em). Output carries the resolved spacing and family scalars.
+// Zero suppresses the duplicate font command. Negative means retry.
+@export_abi
+fn canvas_font_command(attrs: Slice[f64],families: Slice[u8],previous: Slice[f64],edit dst: Slice[f64]) -> i64:
+	facets no_gc, fuel
+	if attrs.len!=11 or dst.len<9: return -1
+	for i in 0..<7:
+		dst[i]=attrs[i]
+	dst[7]=attrs[7]+attrs[8]*attrs[0]
+	dst[8]=attrs[9]+attrs[10]*attrs[0]
+	let n=canvas_text_operands(s: families,edit dst: dst.tail_mut(9))
+	if n<0: return -1
+	let count=9+as_u32(n)
+	if previous.len==count:
+		var same=true
+		for i in 0..<count:
+			if previous[i]!=dst[i]: same=false
+		if same: return 0
+	return as_i64(count)

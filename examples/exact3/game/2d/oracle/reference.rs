@@ -34,7 +34,7 @@ fn order_case(b:u32, l:i16, mode:u32, w:u32, next:u32) {
 #[cfg(not(benchmark))]
 fn main(){
     std::panic::set_hook(Box::new(|_|{}));
-    let mut seed=2031; encodings(&mut seed); fonts(&mut seed); hud::checks(); pending_cases(); layouts(); atlases(); geometry_cases(&mut seed);
+    generations(); clip_cases(); set_cases(); let mut state=705; physics(&mut state); records(&mut state); layers::checks(); let mut seed=2031; encodings(&mut seed); fonts(&mut seed); hud::checks(); pending_cases(); layouts(); atlases(); geometry_cases(&mut seed);
     for i in 0..2 {
         let (key,y)=fixture(i);
         order_case(0,0,0,y.to_bits(),0);

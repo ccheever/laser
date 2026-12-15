@@ -1,3 +1,4 @@
+vendor/gpu/schema.lsrk
 vendor/base/text.lsrk
 vendor/base/radix.lsrk
 vendor/host/placement.lsrk
@@ -14,3 +15,4 @@ reload.lsrk
 schema.lsrk
 names.lsrk
 canvas.lsrk
+diagnostics.lsrk

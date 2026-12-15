@@ -1,0 +1,148 @@
+fn pc_geo_make(i: u32, edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var v: FixedArray[u64, 12]=fixed_new()
+	var t: FixedArray[u32, 32]=fixed_new()
+	if i==0:
+		v[0]=0
+		v[1]=0
+		v[2]=0
+		let vs=v.as_slice()
+		let ts=t.as_slice()
+		return pc_convex(kind: 0, vertices: vs.take(3), radius: f64_from_bits(0), edges: 0, topology: ts.take(0), solid: false, edit dst:)
+	if i==1:
+		v[0]=4616189618054758400
+		v[1]=0
+		v[2]=0
+		let vs=v.as_slice()
+		let ts=t.as_slice()
+		return pc_convex(kind: 0, vertices: vs.take(3), radius: f64_from_bits(4604930618986332160), edges: 0, topology: ts.take(0), solid: false, edit dst:)
+	if i==2:
+		v[0]=4611686018427387904
+		v[1]=13830554455654793216
+		v[2]=0
+		v[3]=4611686018427387904
+		v[4]=4607182418800017408
+		v[5]=0
+		let vs=v.as_slice()
+		let ts=t.as_slice()
+		return pc_convex(kind: 0, vertices: vs.take(6), radius: f64_from_bits(4598175219545276416), edges: 0, topology: ts.take(0), solid: false, edit dst:)
+	if i==3:
+		v[0]=13830554455654793216
+		v[1]=13830554455654793216
+		v[2]=9223372036854775808
+		v[3]=4607182418800017408
+		v[4]=13830554455654793216
+		v[5]=0
+		v[6]=4607182418800017408
+		v[7]=4607182418800017408
+		v[8]=0
+		v[9]=13830554455654793216
+		v[10]=4607182418800017408
+		v[11]=0
+		let vs=v.as_slice()
+		let ts=t.as_slice()
+		return pc_convex(kind: 1, vertices: vs.take(12), radius: f64_from_bits(4593671619917905920), edges: 0, topology: ts.take(0), solid: false, edit dst:)
+	if i==4:
+		v[0]=4613937818241073152
+		v[1]=13830554455654793216
+		v[2]=0
+		v[3]=4613937818241073152
+		v[4]=4607182418800017408
+		v[5]=0
+		let vs=v.as_slice()
+		let ts=t.as_slice()
+		return pc_convex(kind: 1, vertices: vs.take(6), radius: f64_from_bits(0), edges: 0, topology: ts.take(0), solid: false, edit dst:)
+	if i==5:
+		v[0]=13830554455654793216
+		v[1]=13830554455654793216
+		v[2]=9223372036854775808
+		v[3]=4607182418800017408
+		v[4]=13830554455654793216
+		v[5]=0
+		v[6]=4607182418800017408
+		v[7]=4607182418800017408
+		v[8]=0
+		v[9]=13830554455654793216
+		v[10]=4607182418800017408
+		v[11]=0
+		t[0]=0
+		t[1]=1
+		t[2]=1
+		t[3]=2
+		t[4]=2
+		t[5]=3
+		t[6]=3
+		t[7]=0
+		t[8]=4
+		t[9]=0
+		t[10]=1
+		t[11]=2
+		t[12]=3
+		let vs=v.as_slice()
+		let ts=t.as_slice()
+		return pc_convex(kind: 2, vertices: vs.take(12), radius: f64_from_bits(0), edges: 4, topology: ts.take(13), solid: false, edit dst:)
+	if i==6:
+		v[0]=0
+		v[1]=0
+		v[2]=0
+		v[3]=4607182418800017408
+		v[4]=0
+		v[5]=0
+		v[6]=0
+		v[7]=4607182418800017408
+		v[8]=0
+		v[9]=0
+		v[10]=0
+		v[11]=4607182418800017408
+		t[0]=0
+		t[1]=1
+		t[2]=1
+		t[3]=2
+		t[4]=2
+		t[5]=0
+		t[6]=0
+		t[7]=3
+		t[8]=1
+		t[9]=3
+		t[10]=2
+		t[11]=3
+		t[12]=3
+		t[13]=0
+		t[14]=2
+		t[15]=1
+		t[16]=3
+		t[17]=0
+		t[18]=1
+		t[19]=3
+		t[20]=3
+		t[21]=0
+		t[22]=3
+		t[23]=2
+		t[24]=3
+		t[25]=1
+		t[26]=2
+		t[27]=3
+		let vs=v.as_slice()
+		let ts=t.as_slice()
+		return pc_convex(kind: 2, vertices: vs.take(12), radius: f64_from_bits(0), edges: 6, topology: ts.take(28), solid: true, edit dst:)
+	if i==7:
+		v[0]=4616189618054758400
+		v[1]=0
+		v[2]=13830554455654793216
+		v[3]=4616189618054758400
+		v[4]=0
+		v[5]=4607182418800017408
+		let vs=v.as_slice()
+		let ts=t.as_slice()
+		return pc_convex(kind: 0, vertices: vs.take(6), radius: f64_from_bits(4593671619917905920), edges: 0, topology: ts.take(0), solid: false, edit dst:)
+	if i==8:
+		v[0]=4607182418800017408
+		v[1]=0
+		v[2]=0
+		v[3]=4607182418800017408
+		v[4]=0
+		v[5]=0
+		let vs=v.as_slice()
+		let ts=t.as_slice()
+		return pc_convex(kind: 1, vertices: vs.take(6), radius: f64_from_bits(4602678819172646912), edges: 0, topology: ts.take(0), solid: false, edit dst:)
+	return 0

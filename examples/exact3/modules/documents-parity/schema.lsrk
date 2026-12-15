@@ -158,7 +158,8 @@ fn doc_schema(s: Slice[u8],edit dst: Slice[u8]) -> u32:
             l=doc_expected(edit dst:,p: l,kind: parent)
             l=doc_put(edit dst:,p: l,s: b" with ")
             l=doc_num(edit dst:,p: l,x: as_u64(width))
-            l=doc_put(edit dst:,p: l,s: b" elements")
+            l=doc_put(edit dst:,p: l,s: b" element")
+            if width!=1: l=doc_put(edit dst:,p: l,s: b"s")
             return doc_location(s:,end: p+1,edit dst:,start: l)
         else:
           for i in 0..<width:
