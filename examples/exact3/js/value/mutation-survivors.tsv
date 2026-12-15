@@ -40,30 +40,30 @@ unicode.lsrk	30	25	<	<=	U+12F90 is the excluded end of this half-open interval a
 unicode.lsrk	33	27	<	<=	U+1D253 is the excluded end of this half-open interval and lies before the next range. Either lookup returns false.
 unicode.lsrk	35	29	<	<=	U+1E950 is the excluded end of this half-open interval and lies before the next range. Either lookup returns false.
 unicode.lsrk	39	32	cp<1114112	true	All Unicode scalars are below 0x110000. The final group lookup also returns false beyond its exclusive end.
-vendor/base/003/number.lsrk	7	121	n!=1 or a[0]!=0	true	Only the zero remainder takes the extra shift. Shifting one zero limb leaves the remainder and length unchanged.
-vendor/base/003/number.lsrk	24	324	<=	<	At min_k the entire decimal magnitude is below half the least subnormal. Exact rounding returns signed zero just like the shortcut.
-vendor/base/003/number.lsrk	26	327	<=	<	Narrowing the exact fast path at equality sends boundary values to the medium or exact converter. The exact integer and power of ten round to the same nearest-even result.
-vendor/base/003/number.lsrk	34	414	a[1]!=0	true	The added high limb is zero only for tiny mantissas. Scaling those subnormals by decimal powers fills the high limb before any magnitude comparison.
-vendor/base/003/text.lsrk	18	95	<=	<	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
-vendor/base/003/text.lsrk	19	99	lo==0	true	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
-vendor/base/003/text.lsrk	20	113	k!=2	false	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
-vendor/base/003/text.lsrk	21	129	n>dst.len-at	true	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
-vendor/base/003/text.lsrk	22	149	==	!=	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
-vendor/base/003/text.lsrk	23	154	mapped	true	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
-vendor/base/003/text.lsrk	24	155	j>0 and (not mapped or x==0)	true	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
-vendor/base/003/text.lsrk	25	155	>	>=	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
-vendor/base/003/text.lsrk	26	155	==	!=	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
-vendor/base/003/text.lsrk	27	156	==	!=	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
-vendor/base/003/text.lsrk	28	156	not	(removed)	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
-vendor/base/003/text.lsrk	29	156	and	or	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
-vendor/base/003/text.lsrk	30	156	and	or	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
-vendor/base/003/text.lsrk	31	168	at>=dst.len	true	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
-vendor/base/003/text.lsrk	32	175	<=	<	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
-vendor/base/003/text.lsrk	33	175	<=	<	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
-vendor/base/003/text.lsrk	34	176	==	!=	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
-vendor/base/003/text.lsrk	35	176	x<=0x1680	true	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
-vendor/base/003/text.lsrk	36	176	<=	<	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
-vendor/base/003/text.lsrk	37	176	==	!=	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
-vendor/base/003/text.lsrk	38	176	or	and	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
-vendor/base/003/text.lsrk	39	177	<=	<	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
-vendor/base/003/text.lsrk	40	178	or	and	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
+vendor/base/006/number.lsrk	7	121	n!=1 or a[0]!=0	true	Only the zero remainder takes the extra shift. Shifting one zero limb leaves the remainder and length unchanged.
+vendor/base/006/number.lsrk	24	324	<=	<	At min_k the entire decimal magnitude is below half the least subnormal. Exact rounding returns signed zero just like the shortcut.
+vendor/base/006/number.lsrk	26	327	<=	<	Narrowing the exact fast path at equality sends boundary values to the medium or exact converter. The exact integer and power of ten round to the same nearest-even result.
+vendor/base/006/number.lsrk	34	414	a[1]!=0	true	The added high limb is zero only for tiny mantissas. Scaling those subnormals by decimal powers fills the high limb before any magnitude comparison.
+vendor/base/006/text.lsrk	18	95	<=	<	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
+vendor/base/006/text.lsrk	19	99	lo==0	true	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
+vendor/base/006/text.lsrk	20	113	k!=2	false	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
+vendor/base/006/text.lsrk	21	129	n>dst.len-at	true	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
+vendor/base/006/text.lsrk	22	149	==	!=	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
+vendor/base/006/text.lsrk	23	154	mapped	true	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
+vendor/base/006/text.lsrk	24	155	j>0 and (not mapped or x==0)	true	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
+vendor/base/006/text.lsrk	25	155	>	>=	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
+vendor/base/006/text.lsrk	26	155	==	!=	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
+vendor/base/006/text.lsrk	27	156	==	!=	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
+vendor/base/006/text.lsrk	28	156	not	(removed)	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
+vendor/base/006/text.lsrk	29	156	and	or	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
+vendor/base/006/text.lsrk	30	156	and	or	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
+vendor/base/006/text.lsrk	31	168	at>=dst.len	true	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
+vendor/base/006/text.lsrk	32	175	<=	<	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
+vendor/base/006/text.lsrk	33	175	<=	<	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
+vendor/base/006/text.lsrk	34	176	==	!=	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
+vendor/base/006/text.lsrk	35	176	x<=0x1680	true	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
+vendor/base/006/text.lsrk	36	176	<=	<	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
+vendor/base/006/text.lsrk	37	176	==	!=	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
+vendor/base/006/text.lsrk	38	176	or	and	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
+vendor/base/006/text.lsrk	39	177	<=	<	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.
+vendor/base/006/text.lsrk	40	178	or	and	The standalone join stops before BASE_PAIRS on line 83. This unused snapshot suffix is absent from the compiled crate.

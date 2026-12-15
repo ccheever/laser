@@ -189,3 +189,9 @@ faults.extend([
     (['gc_content_provider'],'if listing:', 'if true:',447),
 ])
 faults.append((['gc_authoring_description_commands'],'roles[i]==6','roles[i]==5',448))
+faults.extend([
+    ([numeric],'nodes[at+2]!=1','nodes[at+2]==0',449),
+    (['gc_content_position'],'ticks[mid]<=tick','ticks[mid]<tick',451),
+    (['gc_authoring_look_bake'],'found!=expected','found==expected',453),
+    (['gc_authoring_look_bake'],'and not delivery','and delivery',453),
+])

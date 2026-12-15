@@ -249,3 +249,14 @@ against `exact3`'s Caltrain rectangle drawer ABI).
 **It does not allocate** a custom Wasm backend, any `exact3`-specific mode inside `laserc`,
 WASI/Tier-2 heap runtime, or JavaScript emit. No blocking check is added.
 
+## Scope movement — Wasm storage for Exact3, 2026-12-15
+
+[observed] Charlie Cheever requested removal of compiler limitations
+blocking the Exact3 port on 2026-12-15. [Request 09](https://github.com/ccheever/laser/blob/ff3c572c6e5741613aaaebf9c3cf221f6aa1b16e/examples/exact3/feedback/COMPILER-REQUESTS.md)
+identifies freestanding growable storage as a blocker across 17 lanes.
+
+[inferred] The [bounded trial](../llp/0041.006-wasm-container-storage.rfc.md)
+extends the existing Clang path to internal Arena and Pool storage in
+unshared Wasm memory. It unblocks common container source across native
+and Wasm. Defer persistent host ownership, shared memory, a public
+allocator, WASI and a new backend. No production switch or new gate.

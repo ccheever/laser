@@ -142,59 +142,7 @@ fn trees() {
     )]);
     let link =
         |tag: &str, parent: &str, items: &[(&str, Expr)], children: &[Node], terminal: bool| {
-            let lower = Lowerer {
-                profile: if terminal {
-                    Profile::Terminal
-                } else {
-                    Profile::Web
-                },
-                class: None,
-            };
-            let (s, mut a) = packet(items);
-            for (row, &index) in a.iter_mut().zip(&s.offsets) {
-                let span = Span::point(index + 1, 1);
-                match &mut row.value {
-                    Expr::Str(_, v)
-                    | Expr::Ident(_, v)
-                    | Expr::Call(_, _, v)
-                    | Expr::Template(_, v) => *v = span,
-                    _ => unreachable!(),
-                }
-            }
-            let result = lower.link_colour(tag, Some(parent), &a, children);
-            let code = if let Some(choice) = result {
-                let span = choice.span();
-                let offset = if span == Span::default() {
-                    s.data.len() as u32
-                } else {
-                    span.line - 1
-                };
-                let word = |s: &str| Expr::Str(s.into(), span);
-                let kind = if choice == word("LinkText") {
-                    1
-                } else {
-                    let to = a[s.offsets.binary_search(&offset).unwrap()].value.clone();
-                    let cond = Expr::Binary(
-                        contract_syntax::BinOp::Eq,
-                        Box::new(to),
-                        Box::new(word("")),
-                        span,
-                    );
-                    assert_eq!(
-                        choice,
-                        Expr::Ternary(
-                            Box::new(cond),
-                            Box::new(word("inherit")),
-                            Box::new(word("LinkText")),
-                            span
-                        )
-                    );
-                    2
-                };
-                (u64::from(offset) << 32) | kind
-            } else {
-                0
-            };
+            let (_, s, _, code) = link_answer(tag, parent, items, children, terminal);
             let trace = tree::tree(children, None);
             println!(
                 "link\t{}\t{}\t{}\t{}\t{}\t{terminal}\t{code}",
@@ -258,4 +206,66 @@ fn trees() {
     );
     link("link", "", &[], &[], false);
     link("text", "p", &[], &[], false);
+}
+
+fn link_answer(
+    tag: &str,
+    parent: &str,
+    items: &[(&str, Expr)],
+    children: &[Node],
+    terminal: bool,
+) -> (Lowerer<'static>, Stream, Vec<Attr>, u64) {
+    let lower = Lowerer {
+        profile: if terminal {
+            Profile::Terminal
+        } else {
+            Profile::Web
+        },
+        class: None,
+    };
+    let (s, mut a) = packet(items);
+    for (row, &index) in a.iter_mut().zip(&s.offsets) {
+        let span = Span::point(index + 1, 1);
+        match &mut row.value {
+            Expr::Str(_, v) | Expr::Ident(_, v) | Expr::Call(_, _, v) | Expr::Template(_, v) => {
+                *v = span
+            }
+            _ => unreachable!(),
+        }
+    }
+    let result = lower.link_colour(tag, Some(parent), &a, children);
+    let code = if let Some(choice) = result {
+        let span = choice.span();
+        let offset = if span == Span::default() {
+            s.data.len() as u32
+        } else {
+            span.line - 1
+        };
+        let word = |s: &str| Expr::Str(s.into(), span);
+        let kind = if choice == word("LinkText") {
+            1
+        } else {
+            let to = a[s.offsets.binary_search(&offset).unwrap()].value.clone();
+            let cond = Expr::Binary(
+                contract_syntax::BinOp::Eq,
+                Box::new(to),
+                Box::new(word("")),
+                span,
+            );
+            assert_eq!(
+                choice,
+                Expr::Ternary(
+                    Box::new(cond),
+                    Box::new(word("inherit")),
+                    Box::new(word("LinkText")),
+                    span
+                )
+            );
+            2
+        };
+        (u64::from(offset) << 32) | kind
+    } else {
+        0
+    };
+    (lower, s, a, code)
 }

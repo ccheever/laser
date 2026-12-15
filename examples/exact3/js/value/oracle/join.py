@@ -2,7 +2,7 @@
 import sys
 from pathlib import Path
 
-base = Path('vendor/base/003')
+base = Path('vendor/base/006')
 modules = """types codec index store number parse json plan shapes decode encode
 declared native unicode diagnostic project tree transfer objects rows session
 layout slab writer boundary oracle/access oracle/wire oracle/replay""".split()

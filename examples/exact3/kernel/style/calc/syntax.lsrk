@@ -1,0 +1,87 @@
+// Terminal decoding is independent of the cssparser token carrier.
+@export_abi
+fn ks_calc_unit(s: Slice[u8]) -> u32:
+	if ks_word(text: s,first: 0,end: s.len,pattern: b"cqw"): return 13
+	if ks_word(text: s,first: 0,end: s.len,pattern: b"cqh"): return 14
+	if ks_word(text: s,first: 0,end: s.len,pattern: b"cqi"): return 15
+	if ks_word(text: s,first: 0,end: s.len,pattern: b"cqb"): return 16
+	if ks_word(text: s,first: 0,end: s.len,pattern: b"cqmin"): return 17
+	if ks_word(text: s,first: 0,end: s.len,pattern: b"cqmax"): return 18
+	return 0
+
+fn ks_calc_sign(s: Slice[u8],at: u32) -> u32:
+	if at<s.len and (s[at]==43 or s[at]==45): return at+1
+	return at
+
+fn ks_calc_digits(s: Slice[u8],start: u32) -> u32:
+	facets fuel
+	var p=start
+	while p<s.len and s[p]>=48 and s[p]<=57:
+		p+=1
+	return p
+
+// Return byte offset past the number. Zero means a refusal. A unit
+// beginning with e is still a unit unless the exponent has digits.
+@export_abi
+fn ks_calc_number(s: Slice[u8],edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if dst.len==0 or not num_utf8(s): return 0
+	let sign=ks_calc_sign(s:,at: 0)
+	var end=ks_calc_digits(s:,start: sign)
+	if end<s.len and s[end]==46:
+		let fraction=ks_calc_digits(s:,start: end+1)
+		if fraction==end+1: return 0
+		end=fraction
+	else if end==sign: return 0
+	if end<s.len and (s[end]==101 or s[end]==69):
+		let at=ks_calc_sign(s:,at: end+1)
+		let next=ks_calc_digits(s:,start: at)
+		if next!=at: end=next
+	let n=num_parse_f64(s.take(end))
+	if n.status!=0: return 0
+	let m=n.bits&0x7fffffffffffffff
+	if m==0: dst[0]=0
+	else if m==0x7ff0000000000000: dst[0]=n.bits-1
+	else: dst[0]=n.bits
+	return end
+
+// The owner only requests a typed parse for a math function that
+// can read a keyboard, controller region or local fallback.
+@export_abi
+fn ks_calc_owner(text: Slice[u8],math: bool) -> bool:
+	facets fuel
+	if not math or not num_utf8(text): return false
+	if ks_style_env_reads_local_region(text): return true
+	var local=false
+	var comma=false
+	for i in 0..<text.len:
+		if text[i]==44: comma=true
+		if text[i]!=45: continue
+		if ks_env_prefix(text: text.tail(i),key: b"--exact-keyboard-inset-bottom"): return true
+		if ks_env_prefix(text: text.tail(i),key: b"--exact-safe-area-inset-"): local=true
+	return local and comma
+
+// One for a completed substitution, two for a request to check
+// the owner expression. Refusals travel unchanged at the boundary.
+@export_abi
+fn ks_calc_substitutes(found,checked,matched: bool) -> u32:
+	if found: return 1
+	if not checked: return 2
+	if matched: return 1
+	return 0
+
+// Never reuse a released handle. Three high bits are reserved on
+// the caller's target. Zero signals exhaustion.
+@export_abi
+fn ks_calc_next(last: u64,wide: bool) -> u64:
+	var limit: u64=0x1fffffff
+	if wide: limit=0x1fffffffffffffff
+	if last>=limit: return 0
+	return last+1
+
+// A stale weak value must leave its replacement alone. Always
+// retire the id. Bit one additionally unlinks the canonical key.
+@export_abi
+fn ks_calc_unlink(current,retiring: u64) -> u32:
+	if current==retiring and current!=0: return 3
+	return 1

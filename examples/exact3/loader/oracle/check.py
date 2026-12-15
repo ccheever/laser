@@ -74,6 +74,8 @@ if bench:
     sys.exit()
 build_rs("vectors",deps)
 tests=Path("oracle/boundaries/core.lsrk").read_text()+Path("oracle/round.lsrk").read_text()+run(d/"vectors")+edges()+Path("oracle/boundaries/debug.lsrk").read_text()
+for suite in ("query","terms","derive"):
+    tests+=Path(f"oracle/boundaries/{suite}.lsrk").read_text()
 scenarios=run("python3","oracle/stock.py")
 launch,body=scenarios.split("// MAIN\n")
 launch=Path("oracle/expected.lsrk").read_text()+launch.split("// LAUNCH\n")[1]
@@ -110,6 +112,9 @@ ev["rung2"]={
                 "laser test mutation.lsrk --target=native64 --json"],
     "parser_differential":differential(rust,deps),
     "loader":replay("loader",tests.expandtabs(2),[
+        ('pat: b"mutation"', 'pat: b"mutAtion"'),
+        ("if op==38:", "if op==88:"),
+        ("if index[placeholders+i]!=0", "if index[placeholders+i]==0"),
         ("now-at<book[p+6]","now-at<=book[p+6]"),
         ("if g[p+3]!=0: return EA_CONSUMED","if g[p+3]!=0: return EA_QUEUED"),
         ("if settle or h[0]<now","if true"),

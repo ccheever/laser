@@ -388,3 +388,16 @@ longer, with a paired 95% interval of +52.59% to +56.40%. Requested
 bytes rose from 166,300 to 241,736 per check. Keep Rust. See research.md
 for controls and limitations. The lane brief excludes reviewers.
 The coordinator owns rung 4.
+
+### Collection binder traversal
+
+I wanted to scan sections, binder rows and result rows in one loop
+nest and return the first refusal. With compiler 2f0700f0 the nested
+version passed all native arms then failed the wasm32 Lean cutpoint
+check. To reproduce, inline ct_collections_find and ct_collections_section
+at their only calls in collections/bindings.lsrk, preserving the early
+returns on errors and the outer continue on no match. Run
+`collections/check.sh build`. Separating lookup left two failed
+cutpoints. Separating the section scan too passed on both targets.
+A loop invariant on each range that survives an inner early return
+would avoid having to pass all of the same loans through two helpers.

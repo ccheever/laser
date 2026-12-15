@@ -1,5 +1,5 @@
 // One table per run. Header 0..8 holds free row, free byte, first/last
-// rule, open delivery, first retired diagnostic, hits, last diagnostic.
+// rule, open delivery, first retired rule, hits, last retired rule.
 // Trie roots 8 (fetch) and 12 (call) never share paths. A node stores
 // incoming byte, first child, next sibling and first rule, in that order.
 // Root nodes have no incoming byte. Keep arm and lookup counters there.
@@ -39,7 +39,6 @@ fn ses_unmet(t: Slice[u32], p: u32) -> bool:
 
 fn ses_retire_rule(edit t: Slice[u32], p: u32) -> bool:
 	t[p+2]=0
-	if not ses_unmet(t:, p:): return true
 	let last=t[7]
 	if last==0: t[5]=p
 	else: t[last+12]=p
@@ -176,13 +175,16 @@ pub fn ses_fault_finish(edit t: Slice[u32], p: u32, admitted: bool) -> i64:
 	t[6]+=1
 	return as_i64(t[6])
 
+// Drain after arm. A nonzero low word returns a payload to its owner.
+// Publish its diagnostic before release when the high word is set.
 @export_abi
-pub fn ses_fault_retired(edit t: Slice[u32]) -> u32:
+pub fn ses_fault_drain(edit t: Slice[u32]) -> u64:
 	if t.len<SES_FIRST or t[5]==0: return 0
 	let p=t[5]
 	t[5]=t[p+12]
 	if t[5]==0: t[7]=0
-	return p
+	if ses_unmet(t:, p:): return 4294967296+as_u64(p)
+	return as_u64(p)
 
 @export_abi
 pub fn ses_fault_next(t: Slice[u32], prior: u32) -> u32:

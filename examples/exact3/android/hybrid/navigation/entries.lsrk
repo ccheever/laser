@@ -1,0 +1,134 @@
+// Each scene entry is five words as in exact-scene's entry_index.
+// Columns have four u32 values: column, x_px, width_px, visible.
+fn ah_nav_pixels(value: u32) -> u32:
+	return f32_to_bits(f64_to_f32(i64_to_f64(as_i64(value))))
+
+fn ah_nav_geometry(cols: Slice[u32], column: u32) -> u64:
+	facets fuel
+	for i in 0..<cols.len/4:
+		let at=4*i
+		if cols[at]==column and cols[at+3]!=0:
+			return scene_node_key(node: ah_nav_pixels(cols[at+1]), generation: ah_nav_pixels(cols[at+2]))
+	return 0
+
+@export_abi
+pub fn ah_entries_delta_extract_entries_with(raw: Slice[u64], cols: Slice[u32], native, ranged: bool, first, end: u32, has_top: bool, top: u64, edit order: Slice[u32], edit dst: Slice[u64]) -> i32:
+	facets fuel
+	if raw.len%5!=0 or cols.len%4!=0: return -2
+	let n=raw.len/5
+	if n>order.len or raw.len>dst.len: return -1
+	let _=scene_ordered_entries(rows: raw, edit order:, n:)
+	var tabbed=false
+	for i in 0..<n:
+		if raw[5*i+4]!=0: tabbed=true
+	for i in 0..<n:
+		let at=order[i]
+		let id=raw[at+1]
+		let stack=as_u32(raw[at+2])
+		let position=scene_stack_order(stack)
+		let modal=as_u32(raw[at+3])
+		var col=as_u32(raw[at+2]>>32)
+		var present=as_u32(raw[at+3]>>32)
+		if col>255: col=0
+		if present>255: present=0
+		var xy: u64=0
+		if cols.len>4 and modal==0: xy=ah_nav_geometry(cols:, column: col)
+		var selected=as_u32(id)!=0
+		if native:
+			selected=not tabbed or raw[at+4]!=0
+		else:
+			if ranged: selected=first<=position and position<end
+		var flags=col|(present<<8)
+		if selected: flags=flags|0x10000
+		if scene_back_guarded(stack): flags=flags|0x20000
+		if has_top and top==raw[at]: flags=flags|0x80000
+		dst[5*i]=raw[at]
+		dst[5*i+1]=id
+		dst[5*i+2]=xy
+		dst[5*i+3]=scene_node_key(node: position, generation: modal)
+		dst[5*i+4]=as_u64(flags)
+	return as_i32(n)
+
+fn ah_nav_popped(popped: Slice[u64], visit: u64) -> bool:
+	facets fuel
+	for i in 0..<popped.len:
+		if popped[i]==visit: return true
+	return false
+
+fn ah_nav_split(rows, popped: Slice[u64], outlet: u32) -> bool:
+	facets fuel
+	for i in 0..<rows.len/5:
+		let r=ah_nav_row(rows:, i: 5*i)
+		if r.outlet!=outlet or r.selected==0 or r.modal_group!=0: continue
+		if ah_entries_delta_is_placeholder(r.visit) or ah_nav_popped(popped:, visit: r.visit): continue
+		if f32_from_bits(r.col_w)>0.0: return true
+	return false
+
+fn ah_nav_hidden(rows, popped: Slice[u64], cols: Slice[u32], row: AhEntryDeltaRow) -> bool:
+	facets fuel
+	if row.modal_group!=0: return false
+	if row.column<8:
+		for i in 0..<cols.len/4:
+			if cols[4*i]==as_u32(row.column) and cols[4*i+3]==0: return true
+	return f32_from_bits(row.col_w)<=0.0 and ah_nav_split(rows:, popped:, outlet: row.outlet)
+
+// Materialize exactly the non-placeholder visits left after this pop.
+// The scene provider indexes effects by row, but coverage is a set of
+// node ids. Put the covered ids in the reusable order loan.
+fn ah_nav_covered(rows, popped: Slice[u64], native, tabbed: bool, edit scene: Slice[u64], edit order: Slice[u32], edit parts: Slice[u64], edit effects: Slice[u32]) -> u32:
+	facets fuel
+	var n: u32=0
+	for i in 0..<rows.len/5:
+		let r=ah_nav_row(rows:, i: 5*i)
+		if ah_entries_delta_is_placeholder(r.visit) or ah_nav_popped(popped:, visit: r.visit): continue
+		scene[5*n]=r.visit
+		scene[5*n+1]=rows[5*i+1]
+		scene[5*n+2]=scene_node_key(node: r.order, generation: as_u32(r.column))
+		scene[5*n+3]=scene_node_key(node: r.modal_group, generation: as_u32(r.presentation))
+		scene[5*n+4]=0
+		if native and tabbed and r.selected!=0: scene[5*n+4]=1
+		n+=1
+	let _=scene_snapshot_covered_entry_roots(rows: scene.take(n*5), native:, edit order:, edit parts:, edit effects:)
+	var count: u32=0
+	for i in 0..<n:
+		if effects[i]==1:
+			order[count]=as_u32(scene[5*i+1])
+			count+=1
+	return count
+
+fn ah_nav_has_node(nodes: Slice[u32], id: u32) -> bool:
+	facets fuel
+	for i in 0..<nodes.len:
+		if nodes[i]==id: return true
+	return false
+
+// Resolve both sets before publishing a single flag. Other bits and
+// row order survive even when no eligible outgoing top exists.
+@export_abi
+pub fn ah_entries_delta_mark_back_incoming(edit rows: Slice[u64], popped: Slice[u64], cols: Slice[u32], native, tabbed: bool, edit scene: Slice[u64], edit before: Slice[u32], edit after: Slice[u32], edit parts: Slice[u64], edit effects: Slice[u32]) -> i32:
+	facets fuel
+	if rows.len%5!=0 or cols.len%4!=0: return -2
+	let n=rows.len/5
+	if scene.len<rows.len or before.len<n or after.len<n or parts.len<n or effects.len<n: return -1
+	let at=ah_nav_unique_top(rows)
+	var top_node: u32=0
+	var old: u32=0
+	var new_count: u32=0
+	if at!=rows.len and popped.len!=0:
+		let top=ah_nav_row(rows:, i: at)
+		if top.back_guarded==0 and ah_nav_popped(popped:, visit: top.visit):
+			top_node=top.node_id
+			old=ah_nav_covered(rows:, popped: popped.take(0), native:, tabbed:, edit scene:, edit order: before, edit parts:, edit effects:)
+			new_count=ah_nav_covered(rows:, popped:, native:, tabbed:, edit scene:, edit order: after, edit parts:, edit effects:)
+	for i in 0..<n:
+		let pos=5*i+4
+		rows[pos]=rows[pos]&0xffffffffffefffff
+		if old==0: continue
+		let r=ah_nav_row(rows:, i: 5*i)
+		if r.selected==0 or r.node_id==0 or r.node_id==top_node: continue
+		if ah_entries_delta_is_placeholder(r.visit) or ah_nav_popped(popped:, visit: r.visit): continue
+		if not ah_nav_has_node(nodes: before.take(old), id: r.node_id): continue
+		if ah_nav_has_node(nodes: after.take(new_count), id: r.node_id): continue
+		if ah_nav_hidden(rows:, popped:, cols:, row: r): continue
+		rows[pos]=rows[pos]|0x100000
+	return 0

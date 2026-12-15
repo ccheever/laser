@@ -137,6 +137,7 @@ fn ls_same(a, b: Slice[u8]) -> bool:
 pub fn ls_evaluate(buf: Slice[u8], rows: Slice[u32], count: i64, nonce: Slice[u8], edit fields: Slice[u32]) -> u32:
 	facets fuel
 	if count<0: return 10
+	if as_u64(count)>as_u64(rows.len)/3: return 18
 	fields[0]=0
 	fields[1]=0
 	fields[2]=0
