@@ -2,27 +2,7 @@ const SCENE_REORDER_DROP_MAX_PAYLOAD_BYTES: u64=1024
 
 fn scene_utf8(raw: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var need: u32=0
-	var lo: u8=128
-	var hi: u8=191
-	for j in 0..<raw.len:
-		let c=raw[j]
-		if need!=0:
-			if c<lo or c>hi: return false
-			need-=1
-			lo=128
-			hi=191
-			continue
-		if c<128: continue
-		if c<194 or c>244: return false
-		need=1
-		if c>=224: need=2
-		if c>=240: need=3
-		if c==224: lo=160
-		if c==237: hi=159
-		if c==240: lo=144
-		if c==244: hi=143
-	return need==0
+	return base_validate(raw)==as_u64(raw.len)
 
 fn scene_space(b: Slice[u8], pos: u32) -> u32:
 	facets no_gc, fuel
@@ -68,11 +48,6 @@ fn scene_emit_scalar(edit dst: Slice[u8], pos, code: u32) -> u32:
 		dst[p]=as_u8(192|(code>>6))
 	dst[p+1]=as_u8(128|(code&63))
 	return p+2
-
-record SceneReorderDropPayload:
-	pos: u32
-	used: u32
-	before: bool
 
 fn scene_json_string(b: Slice[u8], edit dst: Slice[u8], edit state: SceneReorderDropPayload) -> bool:
 	facets no_gc, fuel

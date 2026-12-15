@@ -6,6 +6,14 @@ reserves an interface for a writer. Only implemented groups have runnable
 entry points. The pinned Rust crate remains the reference for every row.
 See [PLAN.md](PLAN.md) for writers, build order and the publication rules.
 
+The lead port covers entry, bytes and pool. The four group slices
+cover schema hashing, bytecode flags, page state and hour cycles. The shared file also has
+the ID, span, error and row layouts. The [envelopes](envelopes/README.md) group generates the three collection files.
+Remaining Rust behavior includes the other build generators, plan codec and validation, builders, values,
+messages, launch sets and collections. No separate test file has full
+vector coverage. Run [check.sh](check.sh) for [evidence](evidence.json)
+and see [research.md](research.md) for limits and residual checks.
+
 ## Public interface
 
 The mapping covers the crate root and its public modules at the pin,
@@ -753,7 +761,7 @@ a fixed-seed corpus. Invalid UTF-8 is refused before a Rust str exists.
 ```bash
 source /home/ccheever/k-port/lanes/plan-lead/lane-env.sh
 cd "$LANE_ROOT/laser/examples/exact3/plan"
-bash oracle/run.sh
+./check.sh
 ```
 
 The reader takes the same immutable data loan at every call. Read
@@ -766,3 +774,88 @@ first error and returns zero on later reads. Ordinary reads start afresh.
 a validated PlanBytes inside data. Use the raw u64 of an f64 field to
 round-trip NaNs exactly. The reader oracle cross-checks both modes,
 including progress through the following byte, with full-state Wasm replay.
+
+check.sh rebuilds the Rust oracle and writes evidence.json. It harvests
+the four embedded pool cases through the pinned source file because its
+decoder has crate visibility. The other drivers link the release crate.
+Temporary streams and K test literals stay in scratch. Their hashes are
+in evidence.json. Run `./check.sh bench` separately for paired entry
+timings. Scaffolding totals 1,620 lines of oracle and gate code outside
+the adapter, plus 7 in check.sh. oracle/adapter/ has 464 Rust, 220 K
+and 40 Python lines. Counts exclude raw samples and generated bindings.
+These files earn no port coverage.
+
+Create a Writer with `var dst: Arena[u8]=arena_new(0)`. Append methods
+return false on refusal, roll back the field and leave dst usable.
+The scope can read the arena directly or call plan_writer_into_vec with
+a measured destination. Success clears the buffer, failure changes
+neither side. plan_reader_string appends the validated bytes to its
+destination and returns a span there. On capacity refusal it restores
+the reader position. The owning scope releases the arenas on exit.
+
+## String store
+
+Join debug.lsrk before pool.lsrk. Start one PlanSession(last: 0) per
+key space and issue every store with plan_strings_new. An id of zero
+means exhausted. Each store owns its PlanStrings, Arena[PlanText] and
+Arena[u8]. Decode into an empty store. Supply the same immutable data
+for every loan, even after cloning. A non-lent decode copies the encoded
+records once. Decode publishes on success only. A capacity refusal
+restores the original position, a wire error reports progress through
+the offending field. Use the span from plan_strings_get only after
+checking len against PLAN_NONE. Use plan_text_byte for indexed access.
+Consume plan_strings_iter with next or next_back until PLAN_NONE, with
+back minus front IDs remaining. Extend accepts an iterator over another
+store. For an external producer push one string per yield.
+
+A pooled replacement materializes loans, preserves IDs and changes
+the cache key. Replacing an extra leaves the key and pooled loans
+alone. Compare keys only within one session. The K key represents
+storage identity without exposing an address. Clone has its own key.
+Equality uses exact UTF-8 bytes. Debug appends a quoted list to a
+writer. The owning scope releases the arenas on cancellation or exit.
+
+## Integrated tests
+
+The native adapter compiles the generated bindings in a separate
+rlib. It copies Exact3 to scratch and replaces the bodies in entry.rs,
+bytes.rs and pool.rs there. The pool tests are copied verbatim from
+the original module. The stock and adapted suites share the same
+locked dependencies. The unchanged exact-js-value tests exercise
+the writer and pool through the value codec and builder. Three
+additional Contract watch-manifest tests exercise entry_identifier.
+The check requires a first-call trace from each of these paths.
+
+A PlanBridge session holds a K writer or string store. Rust passes
+borrowed input, retains an opaque Sticky error payload, and allocates
+the requested output for Vec, String and borrowed &str. A loan into
+K-owned bytes requires a copy into the Rust output cache. An exclusive
+edit invalidates it. A static loan goes directly to the original input.
+Clone and equality use copied messages between owner sessions. Rust
+assigns each session a namespace for keys that cross this boundary.
+Local adapters target the native tests. They do not promise thread
+sharing, no_std, or the allocation profile of the original Rust types.
+
+Wasm runs the entry, Reader and Sticky paths that use only slices.
+The gate also reproduces the missing Wasm arena runtime in a separate
+probe. Its diagnostic remains in evidence.json. Writer, owned string
+reads and the pool have native evidence only.
+
+## Combined check
+
+The root check builds both the standalone join and the native import
+projection from [PLAN.md](PLAN.md). It runs every landed group check
+in its own copy under scratch, records its receipt in evidence.json
+and updates the 41-row view from the checks that ran. A nested crate
+such as plan/observe has its own ledger. See [LEAD-NOTES.md](LEAD-NOTES.md)
+for dependency status, reader imports and shared type decisions.
+The lead vendors base snapshot 002. Include text.lsrk before reader.lsrk.
+
+
+The envelope group has 474 additional oracle lines and a 39-line
+Rust build-script I/O adapter. Its K generator runs in the root gate
+before compiling exact-plan. The check compares all three emitted
+files with the stock build and verifies that the crate and dependent
+suites pass. Its standalone check records differential evidence.
+The root gate supplies the integrated evidence. The checked-in schema,
+code, values and texts launchers keep their own test counts.

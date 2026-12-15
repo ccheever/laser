@@ -1252,3 +1252,16 @@ record LaForwardStyle:
 record LaStaticSpace:
 	low: i32
 	size: i32
+
+// PageKey preserves the entire slot, including the high half of a custom key.
+// Marks use caller-owned words. Entries counts occupied three-word nodes.
+record LaPageKey:
+	lo: u64
+	hi: u64
+
+record LaDefaultHasher:
+	state: u64
+
+record LaNodeMarks:
+	entries: u32
+	count: u32

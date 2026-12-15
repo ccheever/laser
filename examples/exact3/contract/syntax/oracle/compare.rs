@@ -11,122 +11,222 @@ fn units() {
     let mut state = 0x1223u32;
     for _ in 0..1000 {
         state = state.wrapping_mul(1664525).wrapping_add(1013904223);
-        cases.push((0..state % 6).map(|i| (b'a' + ((state >> (i * 4)) % 26) as u8) as char).collect());
+        cases.push(
+            (0..state % 6)
+                .map(|i| (b'a' + ((state >> (i * 4)) % 26) as u8) as char)
+                .collect(),
+        );
     }
     for word in &cases {
         let expected = gt::known_unit_static(word)
             .map(|w| gt::KNOWN_UNITS.iter().position(|u| *u == w).unwrap() as u32)
             .unwrap_or(u32::MAX);
-        assert_eq!(k::cs_known_unit_static(word.as_bytes()).unwrap(), expected, "{word:?}");
+        assert_eq!(
+            k::cs_known_unit_static(word.as_bytes()).unwrap(),
+            expected,
+            "{word:?}"
+        );
     }
     println!("{} matched unit queries", cases.len());
 }
 
-use contract_syntax::{lex_raw, HOST_COMMANDS};
-use std::io::{BufWriter, Write};
-use std::path::Path;
+use contract_syntax::{HOST_COMMANDS, lex_raw};
 
 fn tables() {
     let tables = [
-        gt::KEYWORDS, gt::TOP_LEVEL_KEYWORDS, gt::KNOWN_UNITS, gt::OPERATORS,
-        gt::CONTINUATION_OPERATORS, gt::STATE_PSEUDOS, gt::PART_PSEUDOS, HOST_COMMANDS
+        gt::KEYWORDS,
+        gt::TOP_LEVEL_KEYWORDS,
+        gt::KNOWN_UNITS,
+        gt::OPERATORS,
+        gt::CONTINUATION_OPERATORS,
+        gt::STATE_PSEUDOS,
+        gt::PART_PSEUDOS,
+        HOST_COMMANDS,
     ];
     for (id, table) in tables.into_iter().enumerate() {
         let expected = table.join("\0") + "\0";
-        let mut bytes = vec![0xa5; expected.len()+1];
-        assert_eq!(k::cs_grammar_table(id as u32, &mut bytes[..expected.len()-1]).unwrap(), u32::MAX);
-        assert!(bytes.iter().all(|&b| b==0xa5));
-        assert_eq!(k::cs_grammar_table(id as u32, &mut bytes).unwrap() as usize, expected.len());
-        assert_eq!(&bytes[..expected.len()],expected.as_bytes());
-        assert_eq!(bytes[expected.len()],0xa5);
+        let mut bytes = vec![0xa5; expected.len() + 1];
+        assert_eq!(
+            k::cs_grammar_table(id as u32, &mut bytes[..expected.len() - 1]).unwrap(),
+            u32::MAX
+        );
+        assert!(bytes.iter().all(|&b| b == 0xa5));
+        assert_eq!(
+            k::cs_grammar_table(id as u32, &mut bytes).unwrap() as usize,
+            expected.len()
+        );
+        assert_eq!(&bytes[..expected.len()], expected.as_bytes());
+        assert_eq!(bytes[expected.len()], 0xa5);
         for &word in table {
-            assert_eq!(k::cs_is_top_level_keyword(word.as_bytes()).unwrap(),gt::is_top_level_keyword(word));
-            assert_eq!(k::cs_is_known_unit(word.as_bytes()).unwrap(),gt::is_known_unit(word));
+            assert_eq!(
+                k::cs_is_top_level_keyword(word.as_bytes()).unwrap(),
+                gt::is_top_level_keyword(word)
+            );
+            assert_eq!(
+                k::cs_is_known_unit(word.as_bytes()).unwrap(),
+                gt::is_known_unit(word)
+            );
         }
     }
-    for word in gt::KNOWN_UNITS.iter().chain(&["xx","%","s-","0px",""]) {
-        for number in ["","1.0","001","1e-2","x.1","🙂1"] {
-            let input=format!("{number}{word}");
-            let actual=k::cs_split_unit_number(input.as_bytes()).unwrap();
-            let parts=lex_raw::split_unit_number(&input);
-            assert_eq!(parts, (actual.status!=u32::MAX).then(|| (&input[..actual.value as usize],gt::KNOWN_UNITS[actual.status as usize])));
+    for word in gt::KNOWN_UNITS.iter().chain(&["xx", "%", "s-", "0px", ""]) {
+        for number in ["", "1.0", "001", "1e-2", "x.1", "🙂1"] {
+            let input = format!("{number}{word}");
+            let actual = k::cs_split_unit_number(input.as_bytes()).unwrap();
+            let parts = lex_raw::split_unit_number(&input);
+            assert_eq!(
+                parts,
+                (actual.status != u32::MAX).then(|| (
+                    &input[..actual.value as usize],
+                    gt::KNOWN_UNITS[actual.status as usize]
+                ))
+            );
         }
     }
     println!("8 ordered tables, 102 split queries matched");
 }
 
-fn collect(dir:&Path, sources:&mut Vec<String>) {
-    let mut paths: Vec<_> = std::fs::read_dir(dir).unwrap().map(|p|p.unwrap().path()).collect();
-    paths.sort();
-    for path in paths {
-        if path.is_symlink() { continue; }
-        if path.is_dir() { collect(&path,sources); }
-        else if path.extension().is_some_and(|s| s=="contract") {
-            if let Ok(s)=std::fs::read_to_string(path) { sources.push(s); }
-        }
-    }
-}
-
-fn inputs() -> Vec<String> {
-    let mut v=vec![
-        "", "\r", "\r\n", "α\r\n🙂", "rows.1.0", "rows. 1.0", "1.1e-x 2E+0px 3s- 0.1.2",
-        "-webkit-a= --foo == --x = -apple-b= -exact-c = a-b --y=1 #ffa",
-        "\u{feff}component App\n  view\n    text \"x\"\n",
-        "component App {\n  state n: number = 1\n  view {\n    column(gap=14px, width=100%, margin-top=-8px) {\n      /- text(\"off\")\n      text(\"ok\")\n    }\n  }\n}\n",
-        "assert a?.b ?? 1 === 1\n", "test \"x\"\n  size 1200x800\n  tap midi \"k\" 90 3c 40\n",
-        "a\x00x //🙂\r\n", "\"\\\r\n", "\"\\é\"", "button#save #fx\n", "\t\t// x\n",
-    ].into_iter().map(String::from).collect::<Vec<_>>();
-    v.push(gt::OPERATORS.join(" "));
-    v.push("\x60a$\x7b {\"}\":\x60$\x7bx}\x60} } b\x60x".to_string());
-    v.push(format!("{}{}", "\x60$\x7b".repeat(200),"}\x60".repeat(200)));
-    let chunks = ["a","1","9","0","_", "px"," .","ms","\"","\\","\x60","$\x7b","}","{","[","]","(",")","//","/-","--",
-        "-webkit-","-","=","==","===","!","??","\r","\t","\n","\r\n","\0","😀","é"," ","  ","#",";","e","/","component","\"text\"","+",".","?","\\u","<","!=","\u{feff}"];
-    let mut seed=0xa9d11223u32;
-    for _ in 0..3000 {
-        let mut s=String::new();
-        for _ in 0..seed%61 {
-            seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
-            s.push_str(chunks[(seed>>8) as usize%chunks.len()]);
-        }
-        seed=seed.rotate_left(11).wrapping_add(59);
-        v.push(s);
-    }
-    let before=v.len();
-    collect(&Path::new(&std::env::var("LANE_ROOT").unwrap()).join("rust"),&mut v);
-    println!("{} UTF-8 repository files plus {} constructed cases",v.len()-before,before);
-    v
-}
-
-fn raw(src:&str, dst:&mut impl Write) -> usize {
-    let rows=lex_raw::scan_raw(src);
-    let mut words=vec![0xa5a5a5a5;5*rows.len()+1];
-    let mut stack=vec![0;src.len()+1];
-    let res=k::cs_scan_raw(src.as_bytes(),&mut words,&mut stack).unwrap();
-    assert_eq!((res.status,res.progress as usize,res.count as usize,res.lines as usize,res.remaining),(0,src.len(),rows.len(),src.lines().count(),0),"{src:?}");
-    assert_eq!(words.pop(),Some(0xa5a5a5a5));
-    let mut end=0;
-    for (tok,got) in rows.iter().zip(words.chunks_exact(5)) {
-        assert_eq!(got,[tok.kind as u32,tok.start,tok.end,tok.line,tok.col],"{src:?} {tok:?}");
-        assert_eq!(end,tok.start);
-        assert_eq!(&src[got[1] as usize..got[2] as usize],tok.text(src));
-        assert_eq!(tok.is_trivia(),matches!(got[0],1..=3));
-        end=tok.end;
-    }
-    assert_eq!(src.len(),end as usize);
-    dst.write_all(&(src.len() as u32).to_le_bytes()).unwrap();
-    dst.write_all(src.as_bytes()).unwrap();
-    dst.write_all(&(rows.len() as u32).to_le_bytes()).unwrap();
-    for w in words { dst.write_all(&w.to_le_bytes()).unwrap(); }
-    rows.len()
-}
-
 fn main() {
+    let mut ids = [0; 512];
+    let used = k::cs_error_ids(&mut ids).unwrap() as usize;
+    assert_eq!(&ids[..used],b"syntax-tab-indent\0syntax-bad-dedent\0syntax-unexpected-char\0syntax-unterminated-template\0syntax-bad-number\0syntax-bad-escape\0syntax-unterminated-string\0");
     units();
     tables();
-    let mut dst=BufWriter::new(std::fs::File::create("cases.bin").unwrap());
-    let mut count=0;
-    for src in inputs() {
-        count+=raw(&src,&mut dst);
+    for event in ["selectionchange", "navigate", "click", ""] {
+        for control in [
+            None,
+            Some("iframe"),
+            Some("field"),
+            Some("markdown"),
+            Some("input"),
+        ] {
+            let mut out = [0u8; 32];
+            let n = k::cs_typed_event(event.as_bytes(), control.unwrap_or("").as_bytes(), &mut out)
+                .unwrap();
+            assert_eq!(
+                &out[..n as usize],
+                contract_syntax::typed_event(event, control).as_bytes()
+            );
+        }
     }
-    println!("{count} raw tokens matched");
+    println!("20 typed events matched");
+    let data = std::fs::read("cases.bin").unwrap();
+    let mut bytes = data.as_slice();
+    let mut count = 0;
+    while !bytes.is_empty() {
+        let mut h = [0; 8];
+        for w in &mut h {
+            *w = u32::from_le_bytes(bytes[..4].try_into().unwrap()) as usize;
+            bytes = &bytes[4..];
+        }
+        let [len, line, col, sid, n, t, e, b] = h;
+        let s = &bytes[..len];
+        let raw_end = len + n * 20;
+        let expected = &bytes[len..raw_end];
+        let end = raw_end + t * 40 + e * 28 + b;
+        let mut raw = vec![0xa5a5a5a5; 5 * n + 1];
+        let mut stack = vec![0; len + 1];
+        let r = k::cs_scan_raw(s, &mut raw, &mut stack).unwrap();
+        assert_eq!(
+            (r.status, r.count as usize, r.progress as usize, r.remaining),
+            (0, n, len, 0)
+        );
+        assert_eq!(
+            r.lines as usize,
+            std::str::from_utf8(s).unwrap().lines().count()
+        );
+        assert_eq!(raw[5 * n], 0xa5a5a5a5);
+        for (i, w) in expected.chunks_exact(4).enumerate() {
+            assert_eq!(
+                raw[i],
+                u32::from_le_bytes(w.try_into().unwrap()),
+                "vector {count} word {i}"
+            );
+        }
+        let mut tokens = vec![0; 11 * (4 * n + 3)];
+        let mut errors = vec![0; 140];
+        let mut text = vec![0; len + 8192];
+        let why = || {
+            format!(
+                "vector {count} {:?}",
+                String::from_utf8_lossy(&s[..len.min(500)])
+            )
+        };
+        let result = k::cs_lex(
+            s,
+            line as u32,
+            col as u32,
+            sid as u32,
+            0,
+            &mut raw,
+            &mut tokens,
+            &mut errors,
+            &mut text,
+            &mut stack,
+        )
+        .unwrap_or_else(|e| panic!("{} {e:?}", why()));
+        assert_eq!(
+            (
+                result.status,
+                result.raw_count as usize,
+                result.count as usize,
+                result.errors as usize,
+                result.bytes as usize
+            ),
+            (0, n, t, e, b),
+            "{}",
+            why()
+        );
+        assert_eq!(
+            (
+                result.progress as usize,
+                result.raw_left,
+                result.tokens_left as usize,
+                result.errors_left as usize,
+                result.text_left as usize
+            ),
+            (len, 0, tokens.len() / 11 - t, 20 - e, text.len() - b)
+        );
+        for (i, w) in bytes[raw_end..end - b].chunks_exact(4).enumerate() {
+            let got = if e != 0 {
+                errors[i]
+            } else {
+                tokens[11 * (i / 10) + i % 10 + usize::from(i % 10 >= 5)]
+            };
+            assert_eq!(
+                got,
+                u32::from_le_bytes(w.try_into().unwrap()),
+                "{} word {i}",
+                why()
+            );
+        }
+        assert_eq!(&text[..b], &bytes[end - b..end], "{}", why());
+        if e != 0 {
+            let expected = errors[..7].to_vec();
+            let first = k::cs_lex(
+                s,
+                line as u32,
+                col as u32,
+                sid as u32,
+                1,
+                &mut raw,
+                &mut tokens,
+                &mut errors,
+                &mut text,
+                &mut stack,
+            )
+            .unwrap();
+            assert_eq!(
+                (first.status, first.count, first.errors, first.bytes),
+                (0, 0, 1, expected[6])
+            );
+            assert_eq!(&errors[..7], expected);
+            assert_eq!(
+                &text[..first.bytes as usize],
+                &bytes[end - b..end - b + first.bytes as usize]
+            );
+        }
+        count += 1;
+        bytes = &bytes[end..];
+    }
+    println!("{count} native vectors matched");
 }

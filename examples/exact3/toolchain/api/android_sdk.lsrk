@@ -1,0 +1,160 @@
+// The OS may expose paths with no UTF-8 spelling. Transport them as
+// bytes on Unix or UTF-16 code units on Windows, never as lossy text.
+fn tc_path(s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	if s.at(a)==5: return true
+	if s.at(a)!=6: return false
+	var j=a+5
+	while j<s.at(a+1):
+		if not tc_uint(s:, a: j, limit: 65535): return false
+		j=s.at(j+1)
+	return true
+
+fn tc_suffix(edit d: Slice[u8], edit w: tc_Writer, t: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<t.len:
+		if w.n>1:
+			let wrote14=tc_put(edit d:, edit w:, t: b",")
+		let wrote15=tc_dec(edit d:, edit w:, v: as_u64(as_u32(t.at(i))))
+	return true
+
+fn tc_units(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32, windows, local, mac: bool) -> bool:
+	facets no_gc, fuel
+	if not tc_path(s:, a:): return false
+	let wrote20=tc_put(edit d:, edit w:, t: b"[")
+	var j=a+5
+	var last: u64=0
+	while j<s.at(a+1):
+		if j!=a+5:
+			let wrote25=tc_put(edit d:, edit w:, t: b",")
+		last=tc_num(s:, a: j)
+		let wrote27=tc_atom(edit d:, edit w:, s:, a: j)
+		j=s.at(j+1)
+	if s.at(a+2)>0 and last!=47 and (not windows or last!=92):
+		if windows:
+			let wrote31=tc_put(edit d:, edit w:, t: b",92")
+		else:
+			let wrote33=tc_put(edit d:, edit w:, t: b",47")
+	if windows and not local:
+		let wrote35=tc_suffix(edit d:, edit w:, t: b"AppData/Local\\")
+	if mac:
+		let wrote37=tc_suffix(edit d:, edit w:, t: b"Library/Android/sdk")
+	else:
+		let wrote39=tc_suffix(edit d:, edit w:, t: b"Android/Sdk")
+	let wrote40=tc_put(edit d:, edit w:, t: b"]")
+	return true
+
+const tc_TARGET_SDK: u32=36
+
+// Missing keys ask the host for one observation. JSON null records a miss.
+fn tc_root(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	let home=tc_get(s:, a: a, key: b"ANDROID_HOME")
+	if home==0: return tc_put(edit d:, edit w:, t: b"?ANDROID_HOME")
+	if s.at(home+2)>0:
+		if not tc_path(s:, a: home): return false
+		return tc_json(edit d:, edit w:, s:, a: home)
+	let sdk=tc_get(s:, a: a, key: b"ANDROID_SDK_ROOT")
+	if sdk==0: return tc_put(edit d:, edit w:, t: b"?ANDROID_SDK_ROOT")
+	if s.at(sdk+2)>0:
+		if not tc_path(s:, a: sdk): return false
+		return tc_json(edit d:, edit w:, s:, a: sdk)
+	let os=tc_get(s:, a: a, key: b"os")
+	let windows=tc_eq(s:, a: os, t: b"windows")
+	let local=tc_get(s:, a: a, key: b"LOCALAPPDATA")
+	if windows and local==0: return tc_put(edit d:, edit w:, t: b"?LOCALAPPDATA")
+	var base=tc_get(s:, a: a, key: b"home")
+	if windows and s.at(local+2)>0: base=local
+	if base==0: return tc_put(edit d:, edit w:, t: b"?home")
+	if s.at(base)==1: return tc_put(edit d:, edit w:, t: b"null")
+	if s.at(base)==6: return tc_units(edit d:, edit w:, s:, a: base, windows:, local: s.at(local+2)>0, mac: tc_eq(s:, a: os, t: b"macos"))
+	if s.at(base)!=5: return false
+	let wrote18=tc_quote(edit d:, edit w:)
+	let wrote19=tc_text(edit d:, edit w:, s:, a: base)
+	if s.at(base+2)>0:
+		let last=s.at(s.at(base+1)-1)
+		if last!=47 and (not windows or last!=92):
+			if windows:
+				let wrote24=tc_char(edit d:, edit w:, b: 92)
+			else:
+				let wrote26=tc_char(edit d:, edit w:, b: 47)
+	if windows and s.at(local+2)==0:
+		let wrote28=tc_put(edit d:, edit w:, t: b"AppData/Local")
+		let wrote29=tc_char(edit d:, edit w:, b: 92)
+	if tc_eq(s:, a: os, t: b"macos"):
+		let wrote31=tc_put(edit d:, edit w:, t: b"Library/Android/sdk")
+	else:
+		let wrote33=tc_put(edit d:, edit w:, t: b"Android/Sdk")
+	let wrote34=tc_quote(edit d:, edit w:)
+	return true
+
+fn tc_platform(s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	if not tc_match(s:, a:, pos: 0, t: b"android-"): return false
+	var pos: u32=8
+	while true:
+		let part=tc_number_part(s:, a:, pos:)
+		if part.end==0 or (pos==8 and part.value<tc_TARGET_SDK): return false
+		if part.end==s.at(a+2): return true
+		if s.at(a+5+part.end)!=46: return false
+		pos=part.end+1
+	return false
+
+// Padding shorter lists with zero implements trailing-zero normalization.
+fn tc_newer(s: Slice[u32], a, b: u32) -> bool:
+	facets no_gc, fuel
+	var i: u32=8
+	var j: u32=8
+	while i<s.at(a+2) or j<s.at(b+2):
+		var l: u32=0
+		var r: u32=0
+		if i<s.at(a+2):
+			let part=tc_number_part(s:, a:, pos: i)
+			l=part.value
+			i=part.end+1
+		if j<s.at(b+2):
+			let other=tc_number_part(s:, a: b, pos: j)
+			r=other.value
+			j=other.end+1
+		if l!=r: return l>r
+	return tc_cmp(s:, a: a, b: b)==2
+
+fn tc_jar(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a, rows: u32, allow: bool) -> bool:
+	facets no_gc, fuel
+	let exact=tc_get(s:, a: a, key: b"exact")
+	if rows==0 and exact==0: return tc_put(edit d:, edit w:, t: b"?platforms/android-36/android.jar")
+	if rows==0 and allow and not tc_yes(s:, a: exact): return tc_put(edit d:, edit w:, t: b"?platforms")
+	let sdk=tc_get(s:, a: a, key: b"sdk")
+	var pinned=tc_yes(s:, a: exact)
+	var best: u32=0
+	var j=rows+5
+	while j<s.at(rows+1):
+		if s.at(j)!=6 or s.at(j+2)!=2: return false
+		let name=j+5
+		let file=s.at(name+1)
+		if s.at(name)!=5: return false
+		if tc_yes(s:, a: file) and tc_eq(s:, a: name, t: b"android-36"): pinned=true
+		if allow and tc_platform(s:, a: name):
+			if s.at(file)==1:
+				let wrote82=tc_put(edit d:, edit w:, t: b"?platforms/")
+				let wrote83=tc_text(edit d:, edit w:, s:, a: name)
+				let wrote84=tc_put(edit d:, edit w:, t: b"/android.jar")
+				return true
+			if tc_yes(s:, a: file) and (best==0 or tc_newer(s:, a: name, b: best)): best=name
+		j=s.at(j+1)
+	if best==0 and not pinned:
+		let wrote89=tc_put(edit d:, edit w:, t: b"Android SDK platform 36 is missing; run sdkmanager 'platforms;android-36'")
+		return true
+	if sdk==0:
+		let wrote92=tc_put(edit d:, edit w:, t: b"sdk/")
+	else:
+		let wrote94=tc_text(edit d:, edit w:, s:, a: sdk)
+		if s.at(sdk+2)>0 and s.at(s.at(sdk+1)-1)!=47:
+			let wrote96=tc_put(edit d:, edit w:, t: b"/")
+	let wrote97=tc_put(edit d:, edit w:, t: b"platforms/")
+	if pinned:
+		let wrote99=tc_put(edit d:, edit w:, t: b"android-36")
+	else:
+		let wrote101=tc_text(edit d:, edit w:, s:, a: best)
+	let wrote102=tc_put(edit d:, edit w:, t: b"/android.jar")
+	return true

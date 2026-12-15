@@ -1,0 +1,156 @@
+// Adapted from data/crypto/sha512.lsrk for segmented HMAC input.
+fn sc_wide(prefix,head,data,tail: Slice[u8], short: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var h: FixedArray[u64,8]=fixed_new()
+  var size: u32=64
+  if short:
+    size=48
+    h[0]=0xcbbb9d5dc1059ed8
+    h[1]=0x629a292a367cd507
+    h[2]=0x9159015a3070dd17
+    h[3]=0x152fecd8f70e5939
+    h[4]=0x67332667ffc00b31
+    h[5]=0x8eb44a8768581511
+    h[6]=0xdb0c2e0d64f98fa7
+    h[7]=0x47b5481dbefa4fa4
+  else:
+    h[0]=0x6a09e667f3bcc908
+    h[1]=0xbb67ae8584caa73b
+    h[2]=0x3c6ef372fe94f82b
+    h[3]=0xa54ff53a5f1d36f1
+    h[4]=0x510e527fade682d1
+    h[5]=0x9b05688c2b3e6c1f
+    h[6]=0x1f83d9abfb41bd6b
+    h[7]=0x5be0cd19137e2179
+  if dst.len<size: return 0
+  let lead=as_u64(prefix.len)
+  let mid=lead+as_u64(head.len)
+  let body=mid+as_u64(data.len)
+  let total=body+as_u64(tail.len)
+  let blocks=as_u32((total+144)>>7)
+  var w: FixedArray[u64,80]=fixed_new()
+  var pos: u64=0
+  for block in 0..<blocks:
+    for i in 0..<16:
+      var word: u64=0
+      for j in 0..<8:
+        var byte: u8=0
+        if pos<lead:
+          byte=prefix[as_u32(pos)]
+        else if pos<mid:
+          byte=head[as_u32(pos-lead)]
+        else if pos<body:
+          byte=data[as_u32(pos-mid)]
+        else if pos<total:
+          byte=tail[as_u32(pos-body)]
+        else if pos==total:
+          byte=128
+        word=(word<<8)|as_u64(byte)
+        pos+=1
+      w[i]=word
+    if block+1==blocks: w[15]=total<<3
+    let _=crypto_compress(edit h:, edit w:)
+  for i in 0..<size:
+    dst[i]=as_u8(h[i>>3]>>((as_u32(7)-(i&7))*8))
+  return size
+
+@export_abi
+pub fn sc_size(hash: u32) -> u32:
+  if hash==256: return 32
+  if hash==384: return 48
+  if hash==512: return 64
+  return 0
+
+fn sc_digest(hash: u32,prefix,head,data,tail: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if hash!=256: return sc_wide(prefix:,head:,data:,tail:,short: hash==384,edit dst:)
+  var h: FixedArray[u32,26]=fixed_new()
+  let _=gr_sha_init(edit h: h.as_mut_slice())
+  let _=gr_sha_update(edit h: h.as_mut_slice(),s: prefix)
+  let _=gr_sha_update(edit h: h.as_mut_slice(),s: head)
+  let _=gr_sha_update(edit h: h.as_mut_slice(),s: data)
+  let _=gr_sha_update(edit h: h.as_mut_slice(),s: tail)
+  let _=gr_sha_final(edit h: h.as_mut_slice(),edit dst:)
+  return 32
+
+fn sc_mac(hash: u32,key,head,data,tail: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var width: u32=128
+  if hash==256: width=64
+  var pad: FixedArray[u8,128]=fixed_new()
+  if key.len>width:
+    let _=sc_digest(hash:,prefix: b"",head: b"",data: key,tail: b"",edit dst: pad.as_mut_slice())
+  else:
+    for i in 0..<key.len:
+      pad[i]=key[i]
+  for i in 0..<width:
+    pad[i]=pad[i]^54
+  var inner: FixedArray[u8,64]=fixed_new()
+  let size=sc_digest(hash:,prefix: pad.as_slice().take(width),head:,data:,tail:,edit dst: inner.as_mut_slice())
+  for i in 0..<width:
+    pad[i]=pad[i]^106
+  return sc_digest(hash:,prefix: pad.as_slice().take(width),head: b"",data: inner.as_slice().take(size),tail: b"",edit dst:)
+
+@export_abi
+pub fn sc_hmac(hash: u32,key,data: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if key.len==0: return 5
+  let size=sc_size(hash)
+  if size==0 or dst.len<size: return 99
+  let _=sc_mac(hash:,key:,head: b"",data:,tail: b"",edit dst:)
+  return 0
+
+@export_abi
+pub fn sc_verify(hash: u32,key,data,tag: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var mac: FixedArray[u8,64]=fixed_new()
+  let code=sc_hmac(hash:,key:,data:,edit dst: mac.as_mut_slice())
+  if code!=0: return code
+  if sc_same(a: mac.as_slice().take(sc_size(hash)),b: tag): return 0
+  return 1
+
+@export_abi
+pub fn sc_derive(pbkdf: bool,hash: u32,key,salt,info: Slice[u8],iterations: u32,amount: u64,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let size=sc_size(hash)
+  if size==0: return 99
+  if pbkdf:
+    if iterations==0: return 6
+    if amount==0: return 7
+  else if amount==0 or amount>as_u64(size*255):
+    return 8
+  if amount>as_u64(dst.len): return 99
+  let n=as_u32(amount)
+  var prk: FixedArray[u8,64]=fixed_new()
+  if not pbkdf:
+    let _=sc_mac(hash:,key: salt,head: b"",data: key,tail: b"",edit dst: prk.as_mut_slice())
+  var counter: FixedArray[u8,4]=fixed_new()
+  var prev: FixedArray[u8,64]=fixed_new()
+  var tmp: FixedArray[u8,64]=fixed_new()
+  var result: FixedArray[u8,64]=fixed_new()
+  var p: u32=0
+  var used: u32=0
+  var block: u32=1
+  while p<n:
+    for i in 0..<4:
+      counter[3-i]=as_u8(block>>(8*i))
+    if pbkdf:
+      let _=sc_mac(hash:,key:,head: b"",data: salt,tail: counter.as_slice(),edit dst: prev.as_mut_slice())
+      for i in 0..<size:
+        result[i]=prev[i]
+      for j in 1..<iterations:
+        let _=sc_mac(hash:,key:,head: b"",data: prev.as_slice().take(size),tail: b"",edit dst: tmp.as_mut_slice())
+        for i in 0..<size:
+          prev[i]=tmp[i]
+          result[i]=result[i]^tmp[i]
+    else:
+      let _=sc_mac(hash:,key: prk.as_slice().take(size),head: prev.as_slice().take(used),data: info,tail: counter.as_slice().tail(3),edit dst: result.as_mut_slice())
+      for i in 0..<size:
+        prev[i]=result[i]
+      used=size
+    for i in 0..<size:
+      if p==n: break
+      dst[p]=result[i]
+      p+=1
+    block+=1
+  return 0

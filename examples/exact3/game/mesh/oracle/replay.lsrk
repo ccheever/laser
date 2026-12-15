@@ -1,0 +1,32 @@
+fn replay_gmsh_models(d: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	var indices: FixedArray[u32,18]=fixed_new()
+	var ranges: FixedArray[u32,514]=fixed_new()
+	var reason: FixedArray[u32,1]=fixed_new()
+	while i<d.len:
+		let want=as_u32(d[i])
+		let vertices=d.read_u32_le(i+1)
+		let n=d.read_u32_le(i+5)
+		let m=d.read_u32_le(i+9)*2
+		i+=13
+		for j in 0..<n:
+			indices[j]=d.read_u32_le(i)
+			i+=4
+		for j in 0..<m:
+			ranges[j]=d.read_u32_le(i)
+			i+=4
+		let ix=indices.as_slice()
+		let parts=ranges.as_slice()
+		if gmsh_model(registered: false, vertices:, indices: ix.take(n), ranges: parts.take(m), edit reason: reason.as_mut_slice())!=want: return false
+	return true
+
+fn replay_gmsh_limit(d: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var args: FixedArray[u64,2]=fixed_new()
+	if gmsh_limit(count: 65535, faults: 0, edit args: args.as_mut_slice())!=0: return false
+	for i in 0..<2:
+		let row=d.tail(i*20)
+		if gmsh_limit(count: 65536+i, faults: 0, edit args: args.as_mut_slice())!=row.read_u32_le(0): return false
+		if args[0]!=row.read_u64_le(4) or args[1]!=row.read_u64_le(12): return false
+	return true

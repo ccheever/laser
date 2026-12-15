@@ -1,0 +1,93 @@
+@export_abi
+pub fn doc_boundary(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if s.len==0 or s.len>70 or not doc_text(s): return false
+  for i in 0..<s.len:
+    if s[i]==13 or s[i]==10: return false
+  return true
+
+// Kind 0 is text, 1 a stream, 2 the closing delimiter and 3 Content-Type.
+@export_abi
+pub fn doc_header(kind: u32,boundary,name,value,mime: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not doc_boundary(boundary) or not doc_text(name) or not doc_text(value) or not doc_text(mime): return DOC_BAD
+  if kind==3:
+    let j=doc_put(edit dst:,p: 0,s: b"multipart/form-data; boundary=")
+    return doc_put(edit dst:,p: j,s: boundary)
+  var p=doc_put(edit dst:,p: 0,s: b"--")
+  p=doc_put(edit dst:,p:,s: boundary)
+  if kind==2: return doc_put(edit dst:,p:,s: b"--\r\n")
+  p=doc_put(edit dst:,p:,s: b"\r\nContent-Disposition: form-data; name=\"")
+  p=doc_put(edit dst:,p:,s: name)
+  if kind==0:
+    p=doc_put(edit dst:,p:,s: b"\"\r\n\r\n")
+    p=doc_put(edit dst:,p:,s: value)
+    return doc_put(edit dst:,p:,s: b"\r\n")
+  p=doc_put(edit dst:,p:,s: b"\"; filename=\"")
+  p=doc_put(edit dst:,p:,s: value)
+  p=doc_put(edit dst:,p:,s: b"\"\r\nContent-Type: ")
+  p=doc_put(edit dst:,p:,s: mime)
+  return doc_put(edit dst:,p:,s: b"\r\n\r\n")
+
+// Phase, offset, part. A body request returns 2^32. The host supplies
+// completion on the next call. A read error leaves the same body live.
+// A nameless stream after text is the reference's internal body marker.
+@export_abi
+pub fn doc_read(edit state: Slice[u32],kinds,frame: Slice[u8],completed: bool,n: u32,edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if state.len<3: return 0x200000000
+  if dst.len==0 or state[0]==3: return 0
+  let part=state[2]
+  if state[0]==1:
+    if not completed: return 0x100000000
+    if n>dst.len: return 0x200000000
+    if n>0: return as_u64(n)
+    state[0]=2
+  let pos=state[1]
+  var end=frame.len
+  if state[0]==2: end=2
+  if pos>=end: return 0x200000000
+  var count=end-pos
+  if count>dst.len: count=dst.len
+  for j in 0..<count:
+    if state[0]==2:
+      if j+pos==0:
+        dst[j]=13
+      else:
+        dst[j]=10
+    else:
+      dst[j]=frame[pos+j]
+  state[1]=pos+count
+  if state[1]==end:
+    state[1]=0
+    if part>=kinds.len:
+      state[0]=3
+    else if state[0]==2:
+      state[0]=0
+      state[2]=part+1
+    else if kinds[part]!=0:
+      state[0]=1
+    else:
+      state[2]=part+1
+      if part+1<kinds.len and kinds[part+1]==2: state[0]=1
+  return as_u64(count)
+
+// OS requests: parent, mkdir, create, write-all, sync, close, rename,
+// parent sync, success. A failed write or sync still needs close.
+@export_abi
+pub fn doc_write(prev: u32,ok,unix: bool) -> u32:
+  if prev==8 or (ok and prev==7 and not unix): return 9
+  if not ok:
+    if prev==4 or prev==5: return 10
+    return 0
+  if prev==10: return 0
+  return prev+1
+
+@export_abi
+pub fn doc_stage(pid: u32,name: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p=doc_put(edit dst:,p: 0,s: b".tmp-")
+  p=doc_num(edit dst:,p:,x: as_u64(pid))
+  p=doc_put(edit dst:,p:,s: b"-")
+  if not doc_text(name) or name.len==0: return doc_put(edit dst:,p:,s: b"doc")
+  return doc_put(edit dst:,p:,s: name)

@@ -1,0 +1,96 @@
+
+fn gd_replay_slot(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let a=v.read_u32_le(0)
+	let x=v.tail(4)
+	let b=x.read_u32_le(a)
+	let y=x.tail(a+4)
+	let c=y.read_u32_le(b)
+	let z=y.tail(b+4)
+	let src=z.take(c)
+	let fault=z.read_u32_le(c)
+	let reads=z.read_u32_le(c+4)
+	let manual=z[c+8]
+	let d=z.read_u32_le(c+9)
+	let extra=z.tail(c+13)
+	let want=extra.tail(d)
+	var old: FixedArray[u64, 1024]=fixed_new()
+	var now: FixedArray[u64, 1024]=fixed_new()
+	var offsets: FixedArray[u32, 128]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let saved=gd_shape_decode(src: x.take(a), edit nodes: old.as_mut_slice())
+	let current=gd_shape_decode(src: y.take(b), edit nodes: now.as_mut_slice())
+	if saved.code!=0 or current.code!=0: return false
+	let prev=old.as_slice()
+	let next=now.as_slice()
+	var retired: FixedArray[u64, 2]=fixed_new()
+	let wire=gd_evolved(old: prev, now: next, retired: retired.as_slice(), edit mapping: offsets.as_mut_slice(), ty: 0)
+	if manual==0 and wire.code!=0: return false
+	if manual==1 and (wire.code!=3 or wire.ty!=prev[1] or wire.tag!=1): return false
+	let got=gd_decode(old: prev, now: next, src:, defaults: extra.take(d), edit dst: dst.as_mut_slice(), edit offsets: offsets.as_mut_slice(), fault:, read_limit: 1000)
+	if not gd_outcome(r: got, v: want, p: 0): return false
+	if got.reads!=reads: return false
+	let n=want.read_u32_le(28)
+	let body=want.tail(32)
+	if got.code==0:
+		if got.written!=n or not gd_match(src: dst.as_slice(), pat: body.take(n), at: 0): return false
+	var tail=gd_reader()
+	tail.pos=got.pos
+	let sentinel=gd_read(edit r: tail, src:, kind: 3)
+	return gd_outcome(r: tail, v: body, p: n) and as_u32(sentinel)==body.read_u32_le(n+28)
+
+fn gd_replay_loose(v: Slice[u8]) -> bool:
+	var r=gd_reader()
+	r.fault=v.read_u32_le(0)
+	let ty=v.read_u64_le(4)
+	let tail=v.tail(12)
+	let src=tail.take(8)
+	let first=gd_seek(edit r:, ty:, tag: 0, offset: 0, required: true)
+	let a=gd_read(edit r:, src:, kind: 3)
+	let second=gd_seek(edit r:, ty:, tag: 1, offset: GD_NONE, required: true)
+	if r.code==0:
+		let b=gd_read(edit r:, src:, kind: 3)
+		if as_u32(a)!=v.read_u32_le(48) or as_u32(b)!=v.read_u32_le(52): return false
+		let done=gd_cursor_finish(edit r:, end: 4)
+	return gd_outcome(r:, v:, p: 20)
+
+fn gd_replay_plans(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let fault=v.read_u32_le(0)
+	let payload=v.tail(4)
+	let data=payload.take(5)
+	let n=v.read_u32_le(9)
+	let at=13+4*n
+	var saved: FixedArray[u64, 4]=fixed_new()
+	for i in 0..<n:
+		let tag=v.read_u32_le(13+4*i)
+		var item=as_u64(tag)
+		if tag==9: item=item|4294967296
+		saved[i]=item
+	var declared: FixedArray[u64, 2]=fixed_new()
+	declared[0]=7
+	declared[1]=4294967298
+	var offsets: FixedArray[u32, 2]=fixed_new()
+	offsets[0]=GD_NONE
+	offsets[1]=GD_NONE
+	let source=saved.as_slice()
+	let fields=declared.as_slice()
+	var r=gd_reader()
+	let count=n+1
+	for i in 0..<count:
+		r=gd_slot_next(ty: 31, saved: source.take(n), declared: fields, edit offsets: offsets.as_mut_slice(), index: i, pos: r.pos)
+		if r.code!=0: return gd_outcome(r:, v:, p: at)
+		if r.written==0: break
+		let kind=r.written
+		let value=gd_read(edit r:, src: data, kind: kind)
+		if r.code!=0: return false
+	let end=r.pos
+	for i in 0..<2:
+		r=gd_cursor_read(ty: 31, tag: as_u32(fields[i]), offset: offsets.at(i), pos: r.pos, fault:, required: i==0)
+		if r.code!=0: return false
+		var value: u64=0
+		if r.written==1: value=gd_read(edit r:, src: data, kind: 1)
+		if r.written==2: value=88
+		if value!=as_u64(v[at+28+i]): return false
+	r.pos=gd_cursor_end(pos: r.pos, end:, fault:)
+	return gd_outcome(r:, v:, p: at)

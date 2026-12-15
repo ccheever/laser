@@ -28,19 +28,6 @@ const EA_DURABLE: u32=2
 const EA_IDEMPOTENT: u32=0
 const EA_UNKNOWN: u32=1
 
-record EaCapabilityInfo:
-	ticket: u64
-	session: u64
-	generation: u64
-	owner: u64
-	kind: u32
-	recovery: u32
-
-record EaSource:
-	file: u32
-	start: u32
-	end: u32
-
 fn ea_delivered(status: u32) -> bool:
 	facets no_gc
 	return status==EA_ACCEPTED or status==EA_COMMIT_REFUSED or status==EA_REPLY_REFUSED

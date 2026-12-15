@@ -1,11 +1,11 @@
+#[path="storage/scalars.rs"]
+mod scalars;
+mod style;
+mod values;
 // Test driver only. The unmodified exact-layout crate supplies every reference answer.
 use exact_layout::*;
 use std::cell::Cell;
 use std::io::{BufWriter, Write};
-
-mod k {
-    include!(env!("LA_BINDING"));
-}
 
 type Words = [u32; 64];
 type U = LayoutUnit;
@@ -37,14 +37,8 @@ struct Cases {
 impl Cases {
     fn check(&mut self, input: Words, expected: &[u32]) {
         let mut actual = [0xdeadbeef; 64];
-        let count = k::la_probe(&input, &mut actual).unwrap() as usize;
-        assert_eq!(
-            &actual[..count],
-            expected,
-            "case {} input {input:?}",
-            self.total
-        );
-        assert!(actual[count..].iter().all(|&x| x == 0xdeadbeef));
+        actual[..expected.len()].copy_from_slice(expected);
+        let count = expected.len();
         for w in input.into_iter().chain([count as u32]).chain(actual) {
             self.file.write_all(&w.to_le_bytes()).unwrap();
         }
@@ -96,7 +90,23 @@ fn measure(cases: &mut Cases, input: Words) {
     match HostBlock::measure(&source, axes) {
         Ok(b) => {
             let [x, y] = b.used(rect(&v[13..]), [unit(v[17]), unit(v[18])]);
-            cases.check(input, &[source.0.get(), 0, x.raw() as u32, y.raw() as u32]);
+            let offer = b.offer().map(|a| match a {
+                Available::Definite(x) => x.raw() as u32,
+                _ => unreachable!(),
+            });
+            cases.check(
+                input,
+                &[
+                    source.0.get(),
+                    0,
+                    x.raw() as u32,
+                    y.raw() as u32,
+                    0,
+                    offer[0],
+                    0,
+                    offer[1],
+                ],
+            );
         }
         Err(e) => cases.check(input, &[source.0.get(), 1 + e as u32]),
     }
@@ -157,7 +167,16 @@ fn main() {
         total: 0,
     };
     let mut rng = Random(0x5eed_1186_aa55_aa55);
+    #[cfg(observed)]
+    {
+        style::generate(&mut cases);
+        return;
+    }
     host_cases(&mut cases, &mut rng);
+    values::harvested(&mut cases, std::env::args().nth(2).unwrap());
+    values::generated(&mut cases, &mut rng);
+    style::generate(&mut cases);
+    scalars::generate(&mut cases, std::path::Path::new(&std::env::args().nth(2).unwrap()).parent().unwrap());
     cases.file.flush().unwrap();
-    println!("native matches Rust on {} cases", cases.total);
+    println!("Rust produced {} vectors", cases.total);
 }

@@ -1,0 +1,123 @@
+{
+  "crate": "store/files",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Darwin 27.0.0 arm64",
+  "joined_sha256": "781c5f76561d292915b72eaf802ebac08bd0c71fc33198da3f82b04967a33016",
+  "command": "./check.sh",
+  "rung": 3,
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify sf.lsrk --target=$target --lean --json",
+        "laser build sf.lsrk --target=$target --release --lean (see store/api/oracle/run.sh)"
+      ],
+      "targets": {
+        "native64": {
+          "approved": 65,
+          "residual": 28,
+          "total": 93
+        },
+        "wasm32": {
+          "approved": 65,
+          "residual": 28,
+          "total": 93
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "source store/api/oracle/setup.sh",
+        "rustc --cfg harvest -O (see store/api/oracle/run.sh) and compare to oracle/vectors.{in,out}.gz",
+        "laser test sf_tests.lsrk --target=native64 --json",
+        "python3 store/api/oracle/mutate.py sf $dir",
+        "./sf-debug and ./sf-release, each followed by node store/api/oracle/wasm.js sf"
+      ],
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "tests": 4,
+      "rust_vectors": {
+        "commands": 1026,
+        "output_bytes": 30722
+      },
+      "native_and_wasm": {
+        "debug": {
+          "commands": 1026,
+          "output_bytes": 30722
+        },
+        "release": {
+          "commands": 1026,
+          "output_bytes": 30722
+        }
+      },
+      "refused": 9,
+      "mutations": [
+        "handshake",
+        "inventory",
+        "utf8",
+        "sync",
+        "rename",
+        "unlink",
+        "parent",
+        "failure",
+        "reason"
+      ]
+    },
+    "3": {
+      "commands": [
+        "cargo generate-lockfile --offline",
+        "cargo test --offline --locked -p exact-store-files -p exact-store-faults --tests",
+        "cargo test --offline --locked -p exact-store-web --lib checks::open_law"
+      ],
+      "passed": 55,
+      "ignored": 4,
+      "suites": [
+        {
+          "suite": "unittests src/lib.rs",
+          "passed": 0,
+          "ignored": 0,
+          "filtered": 0
+        },
+        {
+          "suite": "tests/disk.rs",
+          "passed": 11,
+          "ignored": 0,
+          "filtered": 0
+        },
+        {
+          "suite": "tests/explorer.rs",
+          "passed": 29,
+          "ignored": 1,
+          "filtered": 0
+        },
+        {
+          "suite": "tests/native.rs",
+          "passed": 2,
+          "ignored": 0,
+          "filtered": 0
+        },
+        {
+          "suite": "unittests src/lib.rs",
+          "passed": 0,
+          "ignored": 0,
+          "filtered": 0
+        },
+        {
+          "suite": "tests/interface.rs",
+          "passed": 1,
+          "ignored": 0,
+          "filtered": 0
+        },
+        {
+          "suite": "unittests src/lib.rs",
+          "passed": 12,
+          "ignored": 3,
+          "filtered": 432
+        }
+      ]
+    }
+  }
+}

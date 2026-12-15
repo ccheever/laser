@@ -1,0 +1,337 @@
+"""Overlay only the paths implemented in K. Each edit names its exact old boundary."""
+def apply(src):
+    def region(module,start,end,replacement):
+        file=src/(module+'.rs')
+        code=file.read_text()
+        i=code.index(start)
+        j=code.index(end,i+len(start))
+        file.write_text(code[:i]+replacement+code[j:])
+    region('capsule','        self.tick.encode(&mut w);','        for frame in &self.frames','')
+    region('capsule','        let mut h = Hasher::new();','\n    }','''        grbindings::ffi::gr_chain(previous,self.tick.0,w.as_bytes(),
+            self.hash.is_some(),self.hash.unwrap_or_default(),
+            self.emitted.is_some(),self.emitted.unwrap_or_default()).unwrap()''')
+    region('events','    match e.kind {','\n}', '''    let kind = match e.kind {
+        InputKind::Arguments(_) => 4,
+        InputKind::Message(_) => 5,
+        _ => 0,
+    };
+    grbindings::ffi::gr_category(kind,e.player.0).unwrap() as u16''')
+    search=src/'search.rs'
+    search.write_text(search.read_text().split('pub(crate) fn search(')[0]+
+                      (type(src)('oracle/adapter/search.rs')).read_text())
+    region('codec','    if count > 0 && least == 0','    Ok(count)', '''    match grbindings::ffi::gr_count(count as u32,left as u64,least as u64).unwrap(){
+        956=>return Err(refusal::nothing_held(count,at)),
+        929=>return Err(refusal::count(count,at,left)),
+        _=>{}
+    }
+''')
+    region('codec','        let mut w = Writer::new();\n        w.raw(MAGIC);','\n    }','''        let mut w=Writer::new();
+        for p in self.parts(){p.write(&mut w);}
+        let mut bytes=vec![0;w.as_bytes().len()+23];
+        let n=grbindings::ffi::gr_encode(&mut bytes,w.as_bytes()).unwrap();
+        assert_eq!(n as usize,bytes.len());
+        bytes''')
+    region('codec','        let mut chain_seen = true;','            match tag {','''        let mut state=grbindings::ffi::gr_parts().unwrap();
+        for p in all {
+            state=grbindings::ffi::gr_part(&state,p.tag as u32,p.required,p.bytes.len() as u32).unwrap();
+            match state.code {
+                906=>return Err(refusal::header_fact()),
+                908=>return Err(refusal::tick_fact()),
+                911=>return Err(refusal::unknown_part(p.tag)),
+                _=>{}
+            }
+            let tag=state.action as u16;
+''')
+    region('codec','                1..=11 | 13 if','                    records.push', '''                1..=11 | 13 => headers[tag as usize]=Some(p.bytes),
+                12=>starting_save=Some(p.bytes),
+                20=>{
+''')
+    region('codec','                    chain_seen = false;','                    let r = records.last_mut()', '''                }
+                21..=25 | 256..=511=>{
+''')
+    region('codec','                41 if p.required','        data::shared_sort_by', '''                41=>crashed=true,
+                40=>pending=Some(frame_data(&p.bytes,&_options)?.1),
+                255|0=>{},
+                _=>unreachable!()
+            }
+        }
+''')
+    region('capsule','            let valid = crate::events','                return Err(refusal::invalid_frame', '''            if grbindings::ffi::gr_frame_validate(self.tick().0,self.tag() as u32,e.at.0,
+                crate::events::category(e) as u32).unwrap()!=0 {
+''')
+    region('capsule','        if h.hash_every == 0','        if self.records.windows', '''        match grbindings::ffi::gr_tick_range(h.start_tick.0,h.end_tick.0,h.hash_every).unwrap(){
+            915=>return Err(refusal::tick_range()),
+            916 if !crate::fault!(_options,IgnoreFoldBound)=>return Err(refusal::hash_ceiling()),
+            _=>{}
+        }
+''')
+    region('capsule','            let interval = (r.tick','        if self.pending.iter()', '''            if grbindings::ffi::gr_interval_facts(h.start_tick.0,r.tick.0,h.hash_every,
+                !r.frames.is_empty(),r.hash.is_some(),r.emitted.is_some(),r.chain).unwrap()!=0 {
+                return Err(refusal::interval_facts());
+            }
+            anchors+=u64::from(r.hash.is_some());
+        }
+''')
+    region('codec','                        23 if r.hash.is_none()', '                        256..=511 =>', '''                        23=>r.hash=Some(data::decode(&p.bytes).map_err(malformed)?),
+                        24=>r.emitted=Some(data::decode(&p.bytes).map_err(malformed)?),
+                        25=>r.chain=data::decode(&p.bytes).map_err(malformed)?,
+''')
+    region("capsule","use exact_game_data::{Data, Hasher, Writer};","use std::fmt;", "use exact_game_data::Writer;\n")
+    def swap(module,old,new):
+        path=src/(module+'.rs')
+        data=path.read_text()
+        assert data.count(old)==1,old
+        path.write_text(data.replace(old,new))
+    swap('recorder','if len > MAX_CAPSULE_BYTES {','if grbindings::ffi::gr_measure(len as u64,MAX_CAPSULE_BYTES as u64,true).unwrap()!=0 {')
+    swap('recorder','match len > self.limit &&','match grbindings::ffi::gr_measure(len as u64,self.limit as u64,false).unwrap()!=0 &&')
+    swap('recorder','if sim.tick() == start || !(sim.tick().0 - start.0).is_multiple_of(every) {','if !grbindings::ffi::gr_recorder_roll(start.0,sim.tick().0,every).unwrap() {')
+    region('recorder','        if state.tick().0.checked_sub','        if fault!(self, DropArguments)', '')
+    region('recorder','        let interval = (state.tick()', '        let hash = ||', '''        let spacing=if fault!(self,AlwaysCheckpoint){64}else{self.capsule.header.checkpoint_every};
+        let plan=|frames,save|grbindings::ffi::gr_grow(start,tick.0,state.tick().0,self.capsule.header.hash_every,
+            spacing,len as u64,frames,save,MAX_CAPSULE_BYTES as u64,fault!(self,DenseTicks),false).unwrap();
+        let needs=plan(0,0);
+        if needs.code==964 {return Err(refusal::one_tick());}
+        let interval=needs.hashed!=0;
+''')
+    region('recorder','        let kept = interval','        Ok(Growth {','''        let save=(needs.checkpoint!=0).then(||(state.tick(),state.save()));
+        let charge=plan(r.frames.iter().map(|f|part(f.bytes().len()) as u64).sum(),
+            save.as_ref().map_or(0,|s|s.1.len() as u64));
+        let kept=charge.keep!=0;
+        let len=charge.length as usize;
+''')
+    region('recorder','        if *sim.lifetime() != self.lifetime {\n            return Err(refusal::recorder_history());\n        }\n        if sim.tick()', '        let tick = self.capsule.end_tick();','''        let confirmed=sim.confirmed_through()==sim.tick().0.checked_sub(1).map(Tick);
+        match grbindings::ffi::gr_recorder_observe(0,true,*sim.lifetime()==self.lifetime,
+            sim.tick().0,self.capsule.end_tick().0,confirmed || fault!(self,RecordUnconfirmed)).unwrap(){
+            960=>return Err(refusal::recorder_history()),
+            1=>return Ok(()),
+            961=>return Err(refusal::observe_unconfirmed()),
+            _=>{}
+        }
+''')
+    swap('replay','CHECKPOINT_INTERVAL.div_ceil(h.hash_every) * h.hash_every','grbindings::ffi::gr_spacing(h.hash_every).unwrap()')
+    region('replay','        if target < self.capsule.header.start_tick','        Ok(())','''        if grbindings::ffi::gr_replay_request(self.capsule.header.start_tick.0,
+            self.capsule.end_tick().0,self.sim.tick().0,target.0,0,true).unwrap()==979 {
+            return Err(refusal::outside(target.0));
+        }
+''')
+    swap('replay','if self.halted.is_some() || target < self.sim.tick() {','''if grbindings::ffi::gr_replay_request(self.capsule.header.start_tick.0,self.capsule.end_tick().0,
+            self.sim.tick().0,target.0,self.halted.is_some() as u32,true).unwrap()==1 {''')
+    swap('replay','if self.sim.tick() == tick {','if grbindings::ffi::gr_replay_step(tick.0,self.sim.tick().0,false,0).unwrap()==993 {')
+    region('replay','            if r.hash.is_some_and','                return Err(refusal::hash_differs', '''            if grbindings::ffi::gr_boundary(r.hash.is_some(),r.hash.unwrap_or_default(),
+                r.hash.map_or(0,|_|self.sim.hash()),r.emitted.is_some(),r.emitted.unwrap_or_default(),
+                r.emitted.map_or(0,|_|self.sim.emitted_digest()),false).unwrap()!=0 {
+''')
+    region('replay','            if saved.identity != identity','        }\n        if fault!(_options, DefaultSetup)', '''            let check=grbindings::ffi::gr_checkpoint_contract(
+                saved.identity==identity||fault!(_options,IgnoreIdentity),
+                schema(&saved.description)==h.schema||fault!(_options,IgnoreSchema),
+                saved.description.tick_rate==h.tick_rate||fault!(_options,IgnoreRate),
+                saved.arguments==h.initial_arguments||fault!(_options,IgnoreStartingArguments),
+                saved.seed==h.seed,saved.tick.0,h.start_tick.0,h.end_tick.0).unwrap();
+            match check {
+                972=>return Err(refusal::checkpoint_identity()),
+                973=>return Err(refusal::checkpoint_schema()),
+                974=>return Err(refusal::starting_arguments()),
+                975=>return Err(refusal::checkpoint_seed()),
+                _=>{}
+            }
+''')
+    region('rollback','        if self.frames.len() as u64 +','            && !fault!(self, UnboundedStall)','''        if grbindings::ffi::gr_slot(self.frames.len() as u64,self.window,self.sim.tick().0,
+            self.frontier.0,adds,advance).unwrap()!=0
+''')
+    swap('rollback','if (old.tag(), old.bytes()) != (frame.tag(), frame.bytes())','if grbindings::ffi::gr_duplicate(old.tag() as u32,frame.tag() as u32,&old.bytes(),&frame.bytes()).unwrap()!=0')
+    region('rollback','        if self.sim.confirmed_through().is_some_and','        let merged = self.merged(tick, false', '''        let confirmed=self.sim.confirmed_through();
+        let oldest=self.checkpoints.first_key_value().unwrap().0;
+        match grbindings::ffi::gr_receive(tick.0,self.frontier.0,oldest,
+            confirmed.is_some() && !fault!(self,AcceptConfirmed),confirmed.map_or(0,|t|t.0)).unwrap(){
+            995=>return Err(refusal::confirmed(tick.0)),
+            996=>return Err(refusal::future(tick.0,now.0)),
+            997=>{
+                if fault!(self,KeepExpired){self.frames.set(tick.0,vec![frame]);}
+                return Err(refusal::outside_window(tick.0,self.window,now.0));
+            }
+            _=>{}
+        }
+''')
+    region('rollback','        if through >= self.sim.tick()', '        if let Some(recorder) = self','''        let end=self.recorder.as_ref().map(|r|r.capsule.end_tick().0);
+        match grbindings::ffi::gr_confirm(through.0,self.sim.tick().0,end.unwrap_or_default(),
+            end.is_some(),end.is_some_and(|t|self.checkpoints.contains_key(t))).unwrap(){
+            998=>return Err(refusal::unrun()),
+            999=>return Err(refusal::released()),
+            _=>{}
+        }
+''')
+    swap('rollback','if r.capsule.end_tick() != self.sim.tick() && r.full.is_none() {',
+        'if grbindings::ffi::gr_rollback_finish(true,r.full.is_some(),r.capsule.end_tick().0,self.sim.tick().0).unwrap()!=0 {')
+    region('history','        let at = usize::try_from(at)', '\n    }','''        Ok(grbindings::ffi::gr_sink_read(self,at,out).unwrap() as usize)''')
+    swap('history','if begins >= to || ends <= from {','if !grbindings::ffi::gr_intersects(begins.0,ends.0,from.0,to.0).unwrap() {')
+    swap('history','if crate::capsule::digest(&bytes) != digest && !unchecked {',
+        'if grbindings::ffi::gr_read_chunk(&bytes,len,digest).unwrap()!=0 && !unchecked {')
+    swap('history','added.iter().map(|r| encoded(r).len()).sum::<usize>()','''added.iter().map(|r|
+            grbindings::ffi::gr_archive_bytes(r.hash.is_some(),r.emitted.is_some(),r.frames.len() as u32,
+                r.frames.iter().map(|f|f.bytes().len() as u64).sum()).unwrap() as usize).sum::<usize>()''')
+    swap('rule','fed: Option<exact_game_core::Tick>,','fed: grbindings::ffi::GrSupply,')
+    swap('rule','fed: None,','fed: grbindings::ffi::gr_supply_new(sim.tick().0,sim.tick().0).unwrap(),')
+    region('rule','        if tick >= self.capsule.end_tick()', '            for e in self','''        self.fed=grbindings::ffi::gr_supply_before(&self.fed,tick.0,self.capsule.end_tick().0).unwrap();
+        if self.fed.code!=0 {return Err(refusal::outside(tick.0));}
+        if self.fed.queue!=0 {
+''')
+    swap('recorder','if sim.tick() != Tick(0) || !sim.holding().is_empty() {',
+        'if grbindings::ffi::gr_claim_start(sim.tick().0,!sim.holding().is_empty()).unwrap()!=0 {')
+    region('rule','        match &e.kind {','\n    }\n}', '''        let (kind,valid)=match &e.kind {
+            InputKind::Content{..}=>(6,false),
+            InputKind::Arguments(bytes)=>(4,_seed||pause_only(&self.shape,pause,&self.args,bytes)),
+            _=>(0,true),
+        };
+        match grbindings::ffi::gr_policy(2,kind,valid).unwrap(){
+            512=>Err(refusal::claim_content(tick)),
+            513=>Err(refusal::claim_arguments(tick)),
+            _=>{
+                if let InputKind::Arguments(bytes)=&e.kind {if note {self.args.clone_from(bytes);}}
+                Ok(())
+            }
+        }''')
+    def shim(name):
+        return (type(src)('oracle/adapter')/(name+'.rs')).read_text()+'\n'
+    region('text','pub(crate) fn hex','fn parse<',shim('text'))
+    region('text','    match len > MAX_CAPSULE_BYTES','\n}', '''    match grbindings::ffi::gr_text_room(w.as_bytes().len() as u64,payload as u64).unwrap(){
+        0=>Ok(()),
+        _=>Err(refusal::capsule_size(len,MAX_CAPSULE_BYTES)),
+    }''')
+    region('refusal','            #[cfg(not(all(target_arch', '        } )*', '            fragment(stringify!($name),vec![$(Slot::from($arg)),*])\n')
+    region('refusal','macro_rules! refusals','    ($( $name',shim('fragment')+'macro_rules! refusals {\n')
+    # Restore &'static str from K's numeric code without leaking a String.
+    import re
+    declarations=(src/'refusal.rs').read_text()
+    codes=re.findall(r'= "E(\d{4})":',declarations)
+    assert len(codes)==119
+    arms=''.join(f'{int(c)}=>"E{c}",' for c in codes)
+    with (src/'refusal.rs').open('a') as f:
+        f.write("fn code_literal(id:u32)->&'static str{match id{"+arms+"_=>unreachable!()}}\n")
+    region('cause','    match e.kind()','\n}', '''    let kind=match e.kind(){
+        IntErrorKind::Empty=>0,IntErrorKind::InvalidDigit=>1,
+        IntErrorKind::PosOverflow=>2,IntErrorKind::NegOverflow=>3,
+        IntErrorKind::Zero=>4,_=>5,
+    };
+    match grbindings::ffi::gr_int_cause(kind).unwrap(){
+        500=>int_empty(),953=>int_digit(),501=>int_over(),
+        502=>int_under(),503=>int_zero(),504=>int_other(),_=>unreachable!(),
+    }.0''')
+    region('cause','    match e.error_len()', '\n}', '''    match grbindings::ffi::gr_utf8_cause(e.error_len().is_none()).unwrap(){
+        954=>crate::refusal::utf8_invalid(e.error_len().unwrap(),e.valid_up_to()).0,
+        955=>crate::refusal::utf8_incomplete(e.valid_up_to()).0,
+        _=>unreachable!()
+    }''')
+    region('text','            let (key, rest) = line.split_once', '            room(&w, bytes.len())?', '''            let plan=grbindings::ffi::gr_line(line.as_bytes(),current.unwrap_or_default(),current.is_some()).unwrap();
+            match plan.code{
+                0=>{},
+                945=>return Err(refusal::text_field()),
+                946=>return Err(refusal::text_number()),
+                948=>return Err(refusal::text_tick_first()),
+                950=>return Err(refusal::optional_payload()),
+                951=>return Err(refusal::text_part()),
+                _=>unreachable!()
+            }
+            let tag=plan.tag as u16;
+            let required=plan.required!=0;
+            let rest=&line[plan.body as usize..];
+            let bytes=match plan.format{
+                0=>vec![],
+                1=>{
+                    let mut v=rest.split_whitespace();
+                    let id=Identity{logic:parse(v.next())?,content:parse(v.next())?};
+                    if v.next().is_some(){return Err(refusal::identity_field());}
+                    data::encode(&id)
+                }
+                2=>payload(&w,rest)?,
+                3=>data::encode(&(plan.value as u32)),
+                4=>{
+                    if tag==20{current=Some(plan.value);}
+                    data::encode(&plan.value)
+                }
+                5=>frame(&w,plan.value,rest,&shapes)?,
+                _=>unreachable!()
+            };
+''')
+    swap('codec','capsule::{digest, FrameData}', 'capsule::FrameData')
+    region('codec','    if source.len() > MAX_CAPSULE_BYTES', '    Ok(out)', '''    use data::DecodeError;
+    let mut out=Vec::new();
+    let mut at=0;
+    loop {
+        let part=grbindings::ffi::gr_next(source,at,crate::fault!(_options,TrailingParts),
+            crate::fault!(_options,IgnoreDigest)).unwrap();
+        let offset=part.at as usize;
+        match part.code{
+            900=>return Err(refusal::capsule_size(source.len(),MAX_CAPSULE_BYTES)),
+            901=>return Err(malformed(match part.detail{
+                0=>DecodeError::End{at:offset},
+                1=>DecodeError::Invalid{at:offset,what:"a bool"},
+                2=>DecodeError::Invalid{at:offset,what:"the end of the value"},
+                _=>unreachable!()
+            })),
+            902=>return Err(refusal::format()),
+            903=>return Err(refusal::suffix()),
+            904=>return Err(refusal::end_digest()),
+            0=>{},
+            _=>unreachable!()
+        }
+        if at!=0 {
+            out.push(Part{tag:part.tag as u16,required:part.required!=0,
+                bytes:source[part.body as usize..part.end as usize].to_vec()});
+        }
+        at=part.end;
+        if at as usize==source.len(){break;}
+    }
+''')
+    region('codec','        w.u16(self.tag);','\n    }','''        let mut bytes=vec![0;7+self.bytes.len()];
+        let n=grbindings::ffi::gr_write_part(&mut bytes,0,self.tag as u32,self.required,&self.bytes).unwrap();
+        assert_eq!(bytes.len(),n as usize);
+        w.raw(&bytes);''')
+    region('replay','        if h.identity != identity','        if !fault!(_options, IgnoreShapes)', '''        match grbindings::ffi::gr_replay_contract(h.identity==identity||fault!(_options,IgnoreIdentity),
+                h.schema==schema(&d)||fault!(_options,IgnoreSchema),0,true,true).unwrap(){
+            967=>return Err(refusal::identity()),
+            968=>return Err(refusal::schema()),
+            _=>{}
+        }
+''')
+    region('replay','        if h.chance != d.chance','        let args = exact_game_data', '''        match grbindings::ffi::gr_replay_contract(true,true,0,h.chance==d.chance||fault!(_options,IgnoreChance),
+                h.tick_rate==d.tick_rate||fault!(_options,IgnoreRate)).unwrap(){
+            969=>return Err(refusal::chance()),
+            970=>return Err(refusal::rate()),
+            _=>{}
+        }
+''')
+    region('replay','    let either = |name:', '    for (id, variants)', '')
+    region('replay','            if after.is_some_and(|before| at < before)', '                    let by_print =', '''            let action=grbindings::ffi::gr_compatible(after.unwrap_or_default(),at as u32,v.print,n.print,
+                v.name.as_bytes(),n.name.as_bytes(),_mode as u32).unwrap();
+            after=Some(at as u32);
+            match action{
+                1=>return Err(changed((input,&n.name))),
+                2=>{
+''')
+    region('replay','            } else if v.name.is_empty() || n.name.is_empty()', '        }\n    }\n    #[cfg(test)]','''                510=>return Err(refusal::unprinted()),
+                3=>return Err(changed((input,&v.name))),
+                _=>{}
+            }
+''')
+    # Transport payloads according to the frozen GcLoadError and GcRefused
+    # variant order. K selects the table row, including saved content class.
+    codes=[150,151,152,153,154,167,168,155,176,156,None,157,159,None,None,158]
+    literal=lambda code:f'"E{code:04d}"'
+    for kind,code in enumerate(codes,1):
+        if code: swap('cause',literal(code),f'cause_literal(grbindings::ffi::gr_load_cause({kind},false).unwrap())')
+    swap('cause','if *saved_content { "E0169" } else { "E0170" }',
+        'cause_literal(grbindings::ffi::gr_load_cause(11,*saved_content).unwrap())')
+    refused=[160,161,162,163,175,164,165,166]
+    for kind,code in enumerate(refused,1):
+        swap('cause',literal(code),f'cause_literal(grbindings::ffi::gr_refused_cause({kind}).unwrap())')
+    with (src/'cause.rs').open('a') as f:
+        arms=''.join(f'{c}=>{literal(c)},' for c in codes+refused+[169,170] if c)
+        f.write("fn cause_literal(id:u32)->&'static str{match id{"+arms+"_=>unreachable!()}}\n")
+    region('events','                let n = words\n                    .next()?', '                words.fits(w, 4)?;', '''                let result=grbindings::ffi::gr_sequence(words.next()?.as_bytes(),words.left as u32,least==0).unwrap();
+                let n=result.written as usize;
+                match result.code {
+                    956=>return Err(refusal::nothing_held(n,r.position())),
+                    936=>return Err(refusal::event_count()),
+                    _=>{}
+                }
+''')

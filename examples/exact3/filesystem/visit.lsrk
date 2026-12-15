@@ -83,6 +83,9 @@ fn fs_visit(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[Fs
 			total+=info.len
 			continue
 		if fs_eq(b:, p: leaf, s: b".DS_Store"): continue
+		if mode==4:
+			let visited=fs_call(edit io:, log:, op: 19, fd: frame.dir, a: path, b: leaf, c: 0, d: 0)
+			continue
 		left=fs_leaf(edit io:, log:, edit b:, edit js:, obj:, mode:, dir: frame.dir, leaf:, path:, left:)
 	return total
 

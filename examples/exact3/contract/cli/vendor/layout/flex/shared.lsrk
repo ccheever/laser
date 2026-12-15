@@ -1,0 +1,356 @@
+// @ref LLP 0040.001.000#schema-only-revision — sibling imports share one declaration.
+// Integer fields only. Slot numbers refer to the current frame's typed
+// tables. No copied record acquires an arena reference. See PLAN.md.
+pub record FxAlignment:
+	alignment: u32
+	stretch: u8
+
+pub record FxPair:
+	x: i32
+	y: i32
+
+pub record FxAxes:
+	main: u32
+	flex_reverse: u8
+	reverse: u8
+
+pub record FxBoxMetrics:
+	padding: u32
+	border: u32
+	edge_inline: i32
+	edge_block: i32
+	size_inline: i32
+	size_block: i32
+	has_size: u8
+	min_inline: i32
+	min_block: i32
+	max_inline: i32
+	max_block: i32
+	has_max: u8
+	has_ratio: u8
+	ratio: u32
+	ratio_edge_inline: i32
+	ratio_edge_block: i32
+
+pub record FxContainer:
+	metrics: u32
+	inner_inline: i32
+	inner_block: i32
+	has_inner: u8
+	definite: u8
+	ratio_axes: u8
+	main: u32
+	reverse: u8
+	flex_reverse: u8
+	gap_inline: i32
+	gap_block: i32
+	writing: u32
+
+pub record FxSourceOrder:
+	nodes: u32
+	head: u32
+	length: u32
+
+pub record FxItem:
+	node: u64
+	metrics: u32
+	keywords: u8
+	axis: u32
+	margin: u32
+	auto_margin: u8
+	alignment: u32
+	stretch: u8
+	single_line: u8
+	base: i32
+	has_base: u8
+	basis_definite: u8
+	minimum: i32
+	has_minimum: u8
+	deferred: u8
+	cross: i32
+	has_cross: u8
+	suggestion: i32
+	has_suggestion: u8
+	natural: i32
+	baseline: i32
+	natural_cross: u8
+	relative: u8
+	clips_overflow: u8
+	final_id: u32
+	has_final: u8
+
+// Through is the binary64 prefix in CSS order. Grow and shrink are
+// untouched binary32 words, including NaN payloads. Store only the sign
+// of a row violation. The cursor needs the full signed sum.
+pub record FxTarget:
+	through: u64
+	sign: i32
+	base: i32
+	low: i32
+	high: i32
+	grow: u32
+	shrink: u32
+	size: i32
+	frozen: u32
+
+pub record FxShares:
+	remaining: i64
+
+pub record FxResolution:
+	capacity: i64
+	initial: i64
+	free: i64
+	remaining: i64
+	violations: i64
+	factors: u64
+	weights: u64
+	active: u32
+	index: u32
+	phase: u32
+	growing: u32
+
+pub record FxProgress:
+	paid: u32
+
+pub record FxStack:
+	index: u32
+	remaining: i64
+
+pub record FxExit:
+	node: u64
+	property: u32
+	diagnostic: u32
+
+pub record FxAdmission:
+	parent: u64
+	grows: u64
+	grow_node: u64
+	has_grow_node: u8
+	exit_node: u64
+	property: u32
+
+pub record FxBases:
+	growing_total: i64
+	grows: u64
+	shrink: u64
+	has_shrink: u8
+
+pub record FxLine:
+	start: u32
+	end: u32
+	hypothetical: i64
+	extras: i64
+	bases: u32
+	cross: i32
+	ascent: i32
+	has_ascent: u8
+	descent: i32
+	last_ascent: i32
+	has_last_ascent: u8
+	last_descent: i32
+	main_used: i64
+	auto_margins: u32
+	has_baseline: u8
+
+pub record FxIntrinsic:
+	input: u32
+	container: u32
+	children: u32
+	pending: u32
+	has_pending: u8
+	min_sum: i64
+	max_sum: i64
+	count: u32
+	measuring_columns: u8
+	has_baseline_item: u8
+	has_column_child: u8
+
+pub record FxResume:
+	list: u32
+	first: u32
+	end: u32
+	rows: u32
+	next: u32
+	solved_index: u32
+	cursor: i64
+
+pub record FxResumeResult:
+	status: u32
+	list: u32
+	height: i32
+	baselines: u32
+
+pub record FxExtras:
+	ordered: u32
+	positioned: u32
+	pending_oof: u32
+	oof: u32
+	position: u32
+	has_position: u8
+
+pub record FxScratch:
+	items: u32
+	targets: u32
+
+// The current phase selects the active offer, available or flag payload.
+// Resolution tag 0 is idle, 1 is Stack and 2 is General.
+pub record FxLayout:
+	container: u32
+	space: u32
+	phase: u32
+	offer: i32
+	available: u32
+	flag: u8
+	children: u32
+	source_order: u32
+	admission: u32
+	fast: u8
+	scratch: u32
+	lines: u32
+	line: u32
+	i: u32
+	natural_main: i32
+	main: i32
+	cross: i32
+	ratio_block_floor: u8
+	cross_sum: i64
+	resolution_tag: u32
+	resolution: u32
+	main_cursor: i64
+	cross_cursor: i64
+	line_offset: i64
+	auto_index: u32
+	descendants: u32
+	placed: u32
+	extras: u32
+	has_extras: u8
+	held_count: u32
+	arena: u32
+	bounds: u32
+	baselines: u32
+	first_aligned: u8
+	last_aligned: u8
+	proved: u8
+	independent: u8
+	sole_flex: u64
+	flex_count: u8
+	resume: u32
+	has_resume: u8
+
+pub record FxFrame:
+	generation: u64
+	state: u32
+	question: u32
+	payload: u32
+	scratch: u32
+	enable_fast: u8
+	measured: u8
+	whole: u8
+	has_resume: u8
+	resume: u32
+
+pub record FxSubtree:
+	tag: u32
+	height: u8
+
+pub record FxSimpleItem:
+	node: u64
+	padding: u32
+	border: u32
+	edge_inline: i32
+	edge_block: i32
+	margin: u32
+	min_inline: i32
+	min_block: i32
+	max_inline: i32
+	max_block: i32
+	size_inline: i32
+	size_block: i32
+	alignment: u32
+	child_display: u32
+	prebuilt_proof: u32
+	flags: u8
+	auto_margin: u8
+	viol_sign: i32
+	frozen: u8
+	obs_flags: u8
+	obs_serial: u64
+	grow: u32
+	shrink: u32
+	through: u64
+	base: i32
+	min_content_main: i32
+	hypothetical: i32
+	target: i32
+	cross_known: i32
+	cross_used: i32
+	prebuilt_width: i32
+	prebuilt_height: i32
+	prebuilt_overflow: u32
+	prebuilt_baselines: u32
+	nat_min_w: i32
+	nat_w: i32
+	nat_h: i32
+	nat_block_cap: i32
+	nat_baseline: i32
+	has_nat_baseline: u8
+	baseline: i32
+	has_baseline: u8
+
+pub record FxSimpleLine:
+	start: u32
+	end: u32
+	extras: i64
+	hyp_sum: i64
+	grow_total: u64
+	grow_clamped: u8
+	any_shrink: u8
+	auto_main_margins: u32
+	cross: i32
+	ascent: i32
+	has_ascent: u8
+	descent: i32
+	main_used: i64
+	offset: i64
+
+pub record FxContainerMetrics:
+	a: u32
+	b: u32
+	padding: u32
+	border: u32
+	edges: u32
+	minimum: u32
+	maximum: u32
+	inner: u32
+	definite: u8
+	fit_offer: i32
+	has_fit_offer: u8
+	col_max_content: u8
+	gap: u32
+	item_basis: u32
+	sole_flex: u64
+	has_sole_flex: u8
+	abs_count: u32
+
+pub record FxPrebuilt:
+	arena: u32
+	ids: u32
+
+// Nested cold solves suspend on a child request. Only a successful
+// result transfers the root hold. Every other payload is borrowed.
+pub record FxChildRequest:
+	child: u64
+	display: u32
+	space: u32
+	provisional: u64
+	has_provisional: u8
+	previous: u32
+	has_previous: u8
+	depth: u8
+	validated: u8
+
+pub record FxColdResult:
+	tag: u32
+	fragment: u32
+	refusal: u32
+	request: u32

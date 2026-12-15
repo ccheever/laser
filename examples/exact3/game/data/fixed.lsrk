@@ -22,9 +22,6 @@ fn gd_seq_length(edit r: GDReader, src: Slice[u8], cap: u32) -> u32:
 		return 0
 	return n
 
-record GDSeq:
-	len: u32
-	empty: u64
 
 fn gd_seq(edit items: Slice[u64], empty: u64) -> GDSeq:
 	for i in 0..<items.len:

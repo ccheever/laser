@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+source oracle/env.sh
+if [[ ${1:-} == k ]]; then
+    bash oracle/build.sh
+    exit
+fi
+: "${RUST_TREE:?set RUST_TREE to the Exact3 checkout}"
+if [[ ${1:-} == bench ]]; then
+    if [[ ! -x "$s/compare" || oracle/main.rs -nt "$s/compare" || ! -f evidence.json ]]; then bash check.sh; fi
+    "$s/compare" bench
+    exit
+fi
+rm -f evidence.json
+bash oracle/ignored.sh stock
+bash oracle/harvest.sh
+bash oracle/ignored.sh harvest
+bash oracle/vectors.sh
+python3 oracle/pack.py
+python3 oracle/pack.py --small
+bash oracle/check.sh | tee "$s/check.log"
+python3 oracle/mutate.py > "$s/mutations.log"
+bash oracle/adapter/run.sh
+bash oracle/ignored.sh adapter
+python3 oracle/evidence.py

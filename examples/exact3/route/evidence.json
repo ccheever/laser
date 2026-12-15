@@ -1,0 +1,121 @@
+{
+  "crate": "exact-route",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "command": "bash check.sh",
+  "coverage": {
+    "complete_source_files": 5,
+    "replayed_rust_test_files": 3,
+    "lines": 4556,
+    "cumulative_rung": 3
+  },
+  "rungs": {
+    "1": {
+      "passed": true,
+      "commands": [
+        "bash oracle/build.sh",
+        "bash oracle/hinge.sh"
+      ],
+      "targets": [
+        "native64",
+        "wasm32"
+      ],
+      "lean_approved": 1641,
+      "lean_total": 1896,
+      "lean_residual": 255,
+      "hinge_cases": 40000
+    },
+    "2": {
+      "passed": true,
+      "commands": [
+        "cargo test --offline --locked --release -p exact-route -- --test-threads=3",
+        "bash oracle/reference.sh",
+        "HARVEST_ONLY=1 python3 oracle/compare.py",
+        "python3 oracle/compare.py",
+        "node oracle/wasm.js",
+        "bash oracle/forced.sh",
+        "python3 oracle/replay.py 0 1 2 44 88 109 122 129 146 154 160 162 1668 1891 1905 5142 4847 4973 1944 1842 2023 1701 1702 1703 1961 4842 4958 5248 5249 4936",
+        "python3 oracle/pieces.py",
+        "bash oracle/packed.sh",
+        "bash oracle/pilot.sh",
+        "python3 oracle/mutate.py"
+      ],
+      "rust_tests": {
+        "exact-route": 40
+      },
+      "vector_seed": 1038,
+      "operations": {
+        "canonical": 338,
+        "location": 271,
+        "fragment": 263,
+        "component": 257,
+        "search": 275,
+        "fragment_id": 257,
+        "protocol": 8,
+        "params_map": 1,
+        "check": 112,
+        "names": 3,
+        "tabs": 3,
+        "named": 54,
+        "match": 441,
+        "pattern": 80,
+        "chain": 9,
+        "path": 29,
+        "indices": 73,
+        "run": 2333,
+        "read": 86,
+        "validate": 94,
+        "project": 216,
+        "rects": 108,
+        "insert": 4
+      },
+      "vectors_sha256": "ca38a41b662acc9b66eb8369fd579e949ef1b7c064e2be8369e3ff980b1d1a79",
+      "rust_vectors": 5315,
+      "native_optimized": 5315,
+      "forced_asan_ubsan": 5315,
+      "wasm32": 5315,
+      "laser_test_vectors": 30,
+      "three_arm_k_tests": 4,
+      "mutations_refused": 46,
+      "three_arm_vectors": 5315,
+      "pilot_calls": 6337,
+      "pilot_full_input_vectors": 5311,
+      "pilot_split_vectors": 2,
+      "pilot_shorter_vectors": 2,
+      "pilot_coverage": [
+        "All 5,315 original vectors ran at full size on optimized native, forced ASan/UBSan and Wasm32.",
+        "The pinned Pilot interpreter received byte slices from Rust. The same packed K ran on both native builds with all original inputs and every additional piece.",
+        "For vectors 2108 and 2109 each 4,096-segment prefix was split into 512 groups of eight. Every group retained the root and both suffixes. The recombined visit count was 20,490.",
+        "The 16,384-byte protocol round trip timed out in Pilot. For 167 and 5252 Pilot used one x, the smallest nonempty payload, with the original escaping, query and fragment. Both native builds ran the full 16,384 bytes.",
+        "The three 200-screen vectors used 100 million Pilot fuel units to run the original inputs intact. Other calls used five million."
+      ],
+      "packed_native_optimized": 6341,
+      "packed_forced_asan_ubsan": 6341,
+      "packed_lean_approved": 1805,
+      "packed_lean_total": 2868,
+      "packed_lean_residual": 1063,
+      "packed_source_sha256": "0e9bbd63adc13fe6bb29e747fe36bf35d8361a4572a3d3c0cc635f2e6a9c9aab",
+      "oversize_words": {
+        "2108": 1213228,
+        "2109": 2221186
+      }
+    },
+    "3": {
+      "commands": [
+        "bash oracle/adapter/run.sh"
+      ],
+      "integrated_tests": {
+        "exact-core-route": 22,
+        "exact-route": 40
+      },
+      "integration_passed": true,
+      "credited": true
+    },
+    "4": {
+      "commands": [],
+      "reviews": 0,
+      "credited": false
+    }
+  }
+}

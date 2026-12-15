@@ -1,0 +1,17 @@
+role==3 and length==0	role==4 and length==0
+if (flags&64)!=0: level	if (flags&32)!=0: level
+if seen:	if not seen:
+r.x=r.x+other.x	r.x=r.x-other.x
+if endx<x: endx=x	if endx<x: endx=endx
+if (bits&32)!=0: size	if (bits&32)==0: size
+if covered:	if not covered:
+if control!=0:	if control==0:
+r.w<=zero	r.w<zero
+if full and colour.len!=0:	if full and colour.len==1:
+if revision==0:	if revision==7:
+tags[i]==0	tags[i]==1
+b"  level="	b" level="
+b" paint="	b" painted="
+b"clip facts are unspecified; publish clip and spatial records before rasterizing"	b"missing"
+value/divisor	value%divisor
+b"owned="	b"owner="

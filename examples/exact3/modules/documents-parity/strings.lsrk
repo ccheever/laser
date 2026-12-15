@@ -1,0 +1,178 @@
+const DOC_JSON_HEX: Slice[u8]=b"0123456789abcdef"
+
+// Decode one JSON string unit. The high word is the next input offset.
+// End quote sorts before any scalar. Zero means a malformed unit.
+fn doc_quad(s: Slice[u8], at: u32) -> u32:
+  if s.len-at<4: return 65536
+  var x: u32=0
+  for i in 0..<4:
+    let b=as_u32(s[at+i])
+    let c=b|32
+    if b>=48 and b<=57:
+      x=x*16+(b-48)
+    else:
+      if c<97 or c>102: return 65536
+      x=x*16+(c-87)
+  return x
+
+fn doc_unit(s: Slice[u8], at: u32) -> u64:
+  if at>=s.len: return 0
+  let c=as_u32(s[at])
+  if c<32: return 0
+  if c==34: return as_u64(at+1)<<32
+  if c!=92: return base_scalar(s:, at:)+1
+  if s.len-at<2: return 0
+  let b=as_u32(s[at+1])
+  var end=at+2
+  var x=b
+  if b==117:
+    x=doc_quad(s:, at: end)
+    if x>65535 or (x>=56320 and x<=57343): return 0
+    end+=4
+    if x>=55296 and x<56320:
+      if s.len-end<6 or s[end]!=92 or s[end+1]!=117: return 0
+      let y=doc_quad(s:, at: end+2)
+      if y<56320 or y>57343: return 0
+      x=65536+(x-55296)*1024+(y-56320)
+      end+=6
+  else:
+    if b!=34 and b!=92 and b!=47:
+      if b!=98 and b!=116 and b!=110 and b!=102 and b!=114: return 0
+      if b==98: x=8
+      if b==116: x=9
+      if b==110: x=10
+      if b==102: x=12
+      if b==114: x=13
+  return (as_u64(end)<<32)|as_u64(x+1)
+
+// Escaping and UTF-8 emission share the same capacity check in both writers.
+fn doc_escape(edit dst: Slice[u8], at, x: u32) -> i64:
+  var code: u32=0
+  if x==34 or x==92: code=x
+  if x==8: code=98
+  if x==9: code=116
+  if x==10: code=110
+  if x==12: code=102
+  if x==13: code=114
+  let left=dst.len-at
+  if code!=0:
+    if left<2: return -1
+    dst[at]=92
+    dst[at+1]=as_u8(code)
+    return as_i64(at)+2
+  if x<32:
+    if left<6: return -1
+    dst[at]=92
+    dst[at+1]=117
+    dst[at+2]=48
+    dst[at+3]=48
+    dst[at+4]=DOC_JSON_HEX[x>>4]
+    dst[at+5]=DOC_JSON_HEX[x&15]
+    return as_i64(at)+6
+  var width: u32=1
+  var prefix: u32=0
+  if x>=128:
+    width=2
+    prefix=192
+  if x>=2048:
+    width=3
+    prefix=224
+  if x>=65536:
+    width=4
+    prefix=240
+  if left<width: return -1
+  var v=x
+  for i in 1..<width:
+    dst[at+width-i]=as_u8(128|(v&63))
+    v=v>>6
+  dst[at]=as_u8(prefix|v)
+  return as_i64(at+width)
+
+
+fn doc_quote(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+  facets no_gc, fuel
+  if base_validate(s)!=as_u64(s.len): return -2
+  if dst.len<2: return -1
+  dst[0]=34
+  var n: u32=1
+  var i: u32=0
+  while i<s.len:
+    let next=base_scalar(s:, at: i)
+    let end=doc_escape(edit dst:, at: n, x: as_u32(next))
+    if end<0: return -1
+    n=as_u32(end)
+    i=as_u32(next>>32)
+  if n>=dst.len: return -1
+  dst[n]=34
+  return as_i64(n)+1
+
+record DocJsonStep:
+  end: u32
+  written: u32
+  status: i64
+
+fn doc_bad(code: i64) -> DocJsonStep:
+  return DocJsonStep(end: 0, written: 0, status: code)
+
+fn doc_string(s: Slice[u8], start: u32, write: bool, edit dst: Slice[u8], at: u32) -> DocJsonStep:
+  facets no_gc, fuel
+  var i=start+1
+  var n=at
+  if write:
+    if n==dst.len: return doc_bad(-1)
+    dst[n]=34
+    n+=1
+  while i<s.len:
+    let next=doc_unit(s:, at: i)
+    if next==0: return doc_bad(-2)
+    i=as_u32(next>>32)
+    let x=as_u32(next)
+    if x==0:
+      if write:
+        if n==dst.len: return doc_bad(-1)
+        dst[n]=34
+        n+=1
+      return DocJsonStep(end: i, written: n, status: 0)
+    if write:
+      let end=doc_escape(edit dst:, at: n, x: x-1)
+      if end<0: return doc_bad(-1)
+      n=as_u32(end)
+  return doc_bad(-2)
+
+// A failed append poisons the cursor, so no prefix can be published.
+const DOC_BAD: u32=4294967295
+
+fn doc_put(edit dst: Slice[u8],p: u32,s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if p>dst.len or s.len>dst.len-p: return DOC_BAD
+  for i in 0..<s.len:
+    dst[p+i]=s[i]
+  return p+s.len
+
+fn doc_num(edit dst: Slice[u8],p: u32,x: u64) -> u32:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,20]=fixed_new()
+  var v=x
+  var start: u32=20
+  for i in 0..<20:
+    start-=1
+    buf[start]=48+as_u8(v%10)
+    v=v/10
+    if v==0: break
+  return doc_put(edit dst:,p:,s: buf.as_slice().tail(start))
+
+fn doc_q(edit dst: Slice[u8],p: u32,s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if p>dst.len: return DOC_BAD
+  let n=doc_quote(s:,edit dst: dst.tail_mut(p))
+  if n<0: return DOC_BAD
+  return p+as_u32(n)
+
+fn doc_bool(edit dst: Slice[u8],p: u32,v: bool) -> u32:
+  facets no_gc, fuel
+  if v: return doc_put(edit dst:,p:,s: b"true")
+  return doc_put(edit dst:,p:,s: b"false")
+
+fn doc_text(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return base_validate(s)==as_u64(s.len)

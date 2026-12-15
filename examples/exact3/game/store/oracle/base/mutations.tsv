@@ -1,0 +1,61 @@
+rounded	refuse_nan	magnitude>0x7f800000	magnitude>=0x7f800000
+rounded	round_toward_zero	magnitude&0xffffff00	magnitude&0xffffff80
+rounded	negative_order	0-%key	key
+counter	counter_overflow	n>18446744073709551615-old	n>=18446744073709551615-old
+counter	counter_snapshot	snapshot[i]=values[i]	snapshot[i]=0
+counter	counter_read	return snapshot[count]	return 0
+counter	counter_reset	values[i]=0	values[i]=1
+fault	fault_privilege	not privileged and gs_work_unsound(fault)	privileged and gs_work_unsound(fault)
+fault	fault_high	high>>(fault-64)	low>>(fault-64)
+fault	mode_copy	gs_work_permute(low:, high:, seed:, enabled: permuted!=0)	gs_work_permute(low:, high: 0, seed:, enabled: permuted!=0)
+present	present_default	gathered: 0, comparisons: 0	gathered: 1, comparisons: 0
+present	present_equality	if a.gathered!=b.gathered: return false	if a.gathered!=b.gathered: return true
+present_tags	present_tag	GS_PRESENT_FAULT_MISS_ROW: u32=10	GS_PRESENT_FAULT_MISS_ROW: u32=11
+stats	occupancy	capacity==0: return 0x3f800000	capacity==0: return 0
+stats	amplification	a: writes, b: width	a: writes, b: 1
+stats	projection	rows!=512 or pages==0	rows!=64 or pages==0
+stats	saturation	ah!=0 and bh!=0: return 18446744073709551615	ah!=0 and bh!=0: return 0
+stats	rounding	rest>half or	rest>=half or
+entity	entity_order	at: 0, kind: 3, bits: as_u64(index)	at: 0, kind: 3, bits: as_u64(generation)
+entity	entity_short	pos: reader.pos	pos: 8
+entity	entity_display	dst[sep]=118	dst[sep]=86
+entity	entity_shape	gd_fnv1a(b"Entity")	gd_fnv1a(b"entity")
+list	list_lookup	bases[at]==list	bases[at]!=list
+list	list_overflow	base>4294967295-as_u64(index)	base>4294967295
+distance	finite	&0x7fffffff)>=0x7f800000	&0x7fffffff)>0x7f800000
+distance	distance_axes	gap=gap+delta*delta	gap=delta*delta
+walk	permutation	seed:, permuted: 1	seed:, permuted: 0
+walk	winner	order==2 and greatest	order==0 and greatest
+walk	tied_winner	by_walk or winner<candidate	by_walk or winner>candidate
+walk	runner_up	larger<tied	larger>tied
+alloc	alloc_reuse	if a.free>a.retired: return a.lowest	if a.free>a.retired: return GS_NONE
+alloc	alloc_lowest	if index<a.lowest: a.lowest=index	if index>a.lowest: a.lowest=index
+alloc	alloc_fresh	a.lowest=index+1	a.lowest=index
+alloc	alloc_keep	if not keep:	if keep:
+alloc	alloc_retire	if next==GS_NONE: a.retired+=1	if next==GS_NONE: a.retired+=0
+alloc	alloc_match	return alive and stored==expected	return alive
+alloc	alloc_absent	absent=(~word)>>(from_index&63)	absent=word>>(from_index&63)
+alloc	upcoming_limit	if fresh>GS_NONE-len:	if fresh==GS_NONE-len:
+alloc	upcoming_skip	if skip: reused=0	if not skip: reused=0
+alloc	upcoming_reuse	if reused>count: reused=count	if reused>count: reused=0
+marks	mark_floor	if floor>since: return	if floor<since: return
+marks	mark_before	if since<start: candidates	if since<=start: candidates
+marks	mark_quarter	for probe in 0..<16:	for probe in 0..<15:
+marks	mark_fault	if every or since<prior or rest!=0:	if since<prior or rest!=0:
+marks	mark_old	if every or since<prior or rest!=0:	if every or rest!=0:
+marks	mark_order	words[i]=word&(word-1)	words[i]=0
+marks	mark_span	let end=512-j*64-clz64(hi)	let end=511-j*64-clz64(hi)
+visible	mark_deaths	return present or not skip_death	return present
+query	query_exclude	if ((excluded>>i)&1)!=0: has=~has	if ((excluded>>i)&1)==0: has=~has
+query	query_fallback	has=has|pairs[p+1]	has=has&pairs[p+1]
+query	query_charge	work[0]=words	work[0]=words+1
+query	query_high	if drop_high: bits=	if not drop_high: bits=
+query	query_every	if inspect:	if not inspect:
+query	query_covers	return missing==0	return missing!=0
+query	dense_mixed	if first==1: change=~change	if first==0: change=~change
+query	dense_primary	return GsSpan(first:, count: next-start)	return GsSpan(first: 0, count: next-start)
+dense	dense_merge	row=(row/64+1)*64	row=end
+dense	dense_skip	row+=ctz64(rest)	row+=ctz64(rest)+1
+permute	query_seed	let salt=gs_query_mix(seed+%1)	let salt=gs_query_mix(seed)
+permute	query_page	let left=gs_query_mix(salt^as_u64(a>>shift))	let left=gs_query_mix(salt^as_u64(a))
+permute	query_complement	let x=gs_query_mix(salt^as_u64(~a))	let x=gs_query_mix(salt^as_u64(a))

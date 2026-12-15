@@ -54,9 +54,9 @@ fn gi_line(edit h: Slice[u32],s: Slice[u8],line: u32,loose: bool) -> u32:
 	let verb=s.tail(t1.at).take(t1.n)
 	var tag: u32=3
 	let t4=gi_token(s:,pos: t3.at+t3.n)
-	if t4.n==0 and gi_compare(s: verb,t: b"action")==0: tag=0
-	if gi_compare(s: verb,t: b"axis")==0: tag=1
-	if gi_compare(s: verb,t: b"composite")==0:
+	if t4.n==0 and base_compare(a: verb,b: b"action")==0: tag=0
+	if base_compare(a: verb,b: b"axis")==0: tag=1
+	if base_compare(a: verb,b: b"composite")==0:
 		let t5=gi_token(s:,pos: t4.at+t4.n)
 		let t6=gi_token(s:,pos: t5.at+t5.n)
 		if t6.n!=0: tag=2
@@ -89,12 +89,12 @@ fn gi_line(edit h: Slice[u32],s: Slice[u8],line: u32,loose: bool) -> u32:
 		if eq==opt.len: return gi_syntax(edit h:,line:,prefix: b"",s: opt,quote: false)
 		let key=opt.take(eq)
 		let val=opt.tail(eq+1)
-		let parsed=gi_read_decimal(s: val,single: true)
+		let parsed=base_read_decimal(s: val,single: true)
 		if parsed.status!=0: return gi_syntax(edit h:,line:,prefix: b"bad `",s: val,quote: true)
-		if gi_compare(s: key,t: b"scale")==0:
+		if base_compare(a: key,b: b"scale")==0:
 			scale=as_u32(parsed.bits)
 		else:
-			if gi_compare(s: key,t: b"dead_zone")!=0: return gi_syntax(edit h:,line:,prefix: b"unknown `",s: key,quote: true)
+			if base_compare(a: key,b: b"dead_zone")!=0: return gi_syntax(edit h:,line:,prefix: b"unknown `",s: key,quote: true)
 			dz=as_u32(parsed.bits)
 	let cfg=gi_config(dz:,scale:)
 	let err=gi_config_error(edit h:,cfg:,limit: 0x44800000)

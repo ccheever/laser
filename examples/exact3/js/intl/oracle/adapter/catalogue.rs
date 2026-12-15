@@ -1,0 +1,284 @@
+use intl_abi::catalogue::*;
+
+pub struct IntlCatalogue {
+    provider: crate::PostcardBlobProvider,
+    state: Vec<u64>,
+    keys: Vec<u8>,
+}
+
+impl IntlCatalogue {
+    pub fn provider(&self) -> &crate::PostcardBlobProvider {
+        &self.provider
+    }
+}
+
+fn option(value: Option<u8>) -> u32 {
+    value.map(u32::from).unwrap_or(256)
+}
+
+impl NumberOptions {
+    fn abi(&self) -> (u64, &[u8]) {
+        let (style, code): (u64, &[u8]) = match &self.style {
+            NumberStyle::Decimal => (0, &[]),
+            NumberStyle::Percent => (1, &[]),
+            NumberStyle::Currency { code, display } => {
+                (2 | ((*display as u64) << 4), code.as_bytes())
+            }
+        };
+        (
+            style
+                | ((self.notation as u64) << 2)
+                | ((self.use_grouping as u64) << 6)
+                | (u64::from(option(self.min_fraction_digits)) << 8)
+                | (u64::from(option(self.max_fraction_digits)) << 24),
+            code,
+        )
+    }
+}
+impl PartialEq for NumberOptions {
+    fn eq(&self, other: &Self) -> bool {
+        let (a, x) = self.abi();
+        let (b, y) = other.abi();
+        intl_equal(a, b, x, y).unwrap()
+    }
+}
+
+fn resolved_fraction_digits(options: &NumberOptions) -> (Option<u8>, Option<u8>) {
+    let v = intl_fractions(
+        options.abi().0 as u32 & 3,
+        options.notation as u32,
+        option(options.min_fraction_digits),
+        option(options.max_fraction_digits),
+    )
+    .unwrap();
+    ((v & 65535).try_into().ok(), (v >> 16).try_into().ok())
+}
+
+fn f64_to_decimal_scaled(
+    value: f64,
+    scale: i16,
+    min: Option<u8>,
+    max: Option<u8>,
+) -> Result<String, String> {
+    let mut dst = [0; 660];
+    let n = intl_scaled(
+        value.to_bits(),
+        scale as u32,
+        option(min),
+        option(max),
+        &mut dst,
+    )
+    .unwrap();
+    if n < 0 {
+        return Err(format!("decimal status {n}"));
+    }
+    Ok(String::from_utf8(dst[..n as usize].to_vec()).unwrap())
+}
+
+fn status(n: i64) -> Result<usize, String> {
+    n.try_into().map_err(|_| format!("Intl status {n}"))
+}
+
+impl IntlCatalogue {
+    pub fn from_postcard(bytes: &[u8]) -> Result<Self, String> {
+        let provider = crate::PostcardBlobProvider::from_bytes(bytes)?;
+        let mut state = vec![0; 3527];
+        let rc = intl_open(&provider.bytes, &provider.index, &mut state).unwrap();
+        if rc != 0 {
+            return Err(format!("Intl open status {rc}"));
+        }
+        Ok(Self {
+            provider,
+            state,
+            keys: vec![0; 512 * 320],
+        })
+    }
+    pub fn formatter_builds(&self) -> u64 {
+        self.state[0]
+    }
+    pub fn cache_len(&self) -> (usize, usize, usize, usize, usize) {
+        let s = &self.state;
+        (s[1] as _, s[2] as _, s[3] as _, s[4] as _, s[5] as _)
+    }
+    pub fn validate_locale(&self, tag: &str) -> Result<(), String> {
+        if intl_locale(tag.as_bytes(), false, &mut [0; 512]).unwrap() == 0 {
+            return Err(format!("invalid BCP 47 locale `{tag}`"));
+        }
+        Ok(())
+    }
+    fn ensure(&mut self, tag: &str, category: u32, opts: u32, code: &[u8]) -> Result<(), String> {
+        let n = intl_ensure(
+            &self.provider.bytes,
+            &self.provider.index,
+            tag.as_bytes(),
+            category,
+            opts,
+            code,
+            &mut self.state,
+            &mut self.keys,
+        )
+        .unwrap();
+        status(n).map(|_| ())
+    }
+    pub fn validate_number_options(
+        &mut self,
+        tag: &str,
+        options: &NumberOptions,
+    ) -> Result<(), String> {
+        let (o, c) = options.abi();
+        self.ensure(tag, 0, o as u32 & 127, c)
+    }
+    pub fn validate_list_options(
+        &mut self,
+        tag: &str,
+        kind: ListKind,
+        width: ListWidth,
+    ) -> Result<(), String> {
+        self.ensure(tag, 3, kind as u32 + 4 * width as u32, &[])
+    }
+    pub fn validate_plural_options(&mut self, tag: &str, kind: PluralKind) -> Result<(), String> {
+        self.ensure(tag, 2, kind as u32, &[])
+    }
+    fn call(
+        &mut self,
+        tag: &str,
+        category: u32,
+        opts: u32,
+        code: &[u8],
+        v: f64,
+        precision: (u32, u32),
+        text: &[u8],
+        ends: &[u32],
+        dst: &mut [u8],
+    ) -> Result<usize, String> {
+        status(
+            intl_call(
+                &self.provider.bytes,
+                &self.provider.index,
+                tag.as_bytes(),
+                category,
+                opts,
+                code,
+                v.to_bits(),
+                precision.0,
+                precision.1,
+                text,
+                ends,
+                &mut self.state,
+                &mut self.keys,
+                dst,
+            )
+            .unwrap(),
+        )
+    }
+    pub fn format_number(
+        &mut self,
+        tag: &str,
+        options: &NumberOptions,
+        value: f64,
+    ) -> Result<String, String> {
+        let (o, c) = options.abi();
+        let mut dst = vec![0; 4096];
+        let n = self.call(
+            tag,
+            0,
+            o as u32 & 127,
+            c,
+            value,
+            (
+                option(options.min_fraction_digits),
+                option(options.max_fraction_digits),
+            ),
+            &[],
+            &[],
+            &mut dst,
+        )?;
+        dst.truncate(n);
+        Ok(String::from_utf8(dst).unwrap())
+    }
+    pub fn select_plural(
+        &mut self,
+        tag: &str,
+        kind: PluralKind,
+        value: f64,
+    ) -> Result<&'static str, String> {
+        let n = self.call(
+            tag,
+            2,
+            kind as u32,
+            &[],
+            value,
+            (256, 256),
+            &[],
+            &[],
+            &mut [],
+        )?;
+        ["zero", "one", "two", "few", "many", "other"]
+            .get(n)
+            .copied()
+            .ok_or("invalid plural data".into())
+    }
+    pub fn format_list(
+        &mut self,
+        tag: &str,
+        kind: ListKind,
+        width: ListWidth,
+        items: &[&str],
+    ) -> Result<String, String> {
+        let mut text = String::new();
+        let mut ends = Vec::new();
+        for item in items {
+            text.push_str(item);
+            ends.push(text.len().try_into().map_err(|_| "list too long")?);
+        }
+        let mut dst = vec![0; text.len() + 64 * (items.len() + 1)];
+        let n = self.call(
+            tag,
+            3,
+            kind as u32 + 4 * width as u32,
+            &[],
+            0.,
+            (256, 256),
+            text.as_bytes(),
+            &ends,
+            &mut dst,
+        )?;
+        dst.truncate(n);
+        Ok(String::from_utf8(dst).unwrap())
+    }
+    pub fn format_relative_time(
+        &mut self,
+        tag: &str,
+        unit: RelativeUnit,
+        width: RelativeWidth,
+        numeric: RelativeNumeric,
+        value: f64,
+    ) -> Result<String, String> {
+        let mut dst = vec![0; 4096];
+        let n = self.call(
+            tag,
+            4,
+            unit as u32 * 3 + width as u32 + numeric as u32 * 24,
+            &[],
+            value,
+            (256, 256),
+            &[],
+            &[],
+            &mut dst,
+        )?;
+        dst.truncate(n);
+        Ok(String::from_utf8(dst).unwrap())
+    }
+    fn case(&self, tag: &str, text: &str, upper: bool) -> Result<String, String> {
+        let mut dst = vec![0; 4 * text.len()];
+        let n = status(intl_case(tag.as_bytes(), text.as_bytes(), upper, &mut dst).unwrap())?;
+        dst.truncate(n);
+        Ok(String::from_utf8(dst).unwrap())
+    }
+    pub fn to_locale_upper_case(&self, tag: &str, text: &str) -> Result<String, String> {
+        self.case(tag, text, true)
+    }
+    pub fn to_locale_lower_case(&self, tag: &str, text: &str) -> Result<String, String> {
+        self.case(tag, text, false)
+    }
+}
