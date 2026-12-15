@@ -621,3 +621,24 @@ pub fn test_web_events_missing_address() -> bool:
 	if web_events_spans(data: b"xx", start: 1, middle: 0, end: 2)!=-3: return false
 	if web_events_spans(data: b"xx", start: 0, middle: 2, end: 1)!=-3: return false
 	return web_events_spans(data: b"xx", start: 0, middle: 2, end: 3)==-3
+
+pub fn test_web_events_dynamic_needles() -> bool:
+	facets fuel
+	// Equal lengths force each comparison to examine the bytes.
+	if web_commands_reaches(value: b"open", name: b"oven"): return false
+	if web_events_expect_lower(kind: 0, window: 0, flags: 3, text: b"clack"): return false
+	var rows: FixedArray[u32, 5]=fixed_new()
+	rows[3]=1
+	rows[4]=2
+	var sources: FixedArray[u32, 3]=fixed_new()
+	if web_events_address(data: b"ab", rows: rows.as_slice(), sources: sources.as_slice(), path: b"a", emitted: 1)!=1: return false
+	if web_events_address(data: b"ab", rows: rows.as_slice(), sources: sources.as_slice(), path: b"b", emitted: 1)!=0: return false
+	var routes: FixedArray[u32, 4]=fixed_new()
+	routes[2]=1
+	routes[3]=1
+	var templates: FixedArray[u32, 3]=fixed_new()
+	templates[0]=1
+	templates[1]=2
+	templates[2]=2
+	var dst: FixedArray[u8, 64]=fixed_new()
+	return web_events_press_map(data: b"ab", routes: routes.as_slice(), templates: templates.as_slice(), redirects: 0, edit scratch: rows.as_mut_slice(), edit sources: sources.as_mut_slice(), edit dst: dst.as_mut_slice())==-4
