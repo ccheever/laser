@@ -728,3 +728,20 @@ reference. An unavailable processor path can still be tested with
 a recorded accumulator. The combined overlay passed the 456
 ordinary and 457 profiling tests with 3,696 approvals of 5,944
 sites on both targets in scratch/pubabi1.log.
+
+## Detached value accounting and delivery
+
+[observed] The reference host records scatter widths and individual
+retry positions. The cases include singletons, six-value extents,
+host failures, short reads and reverse request order. They check
+the remaining loan count, the last borrower and the cutoff for
+applying signed charges from the published prefix. Limits include
+the smallest signed delta and the largest unsigned running total.
+
+[observed] The 179 additional cases passed all three arms and
+Wasm and rejected 27 mutations. See scratch/valprobe1.log,
+valwasm1.log and valmut1.log. The ordinary and profiling tests
+passed 456 and 457 cases respectively in scratch/valabi1.log.
+This run spanned a compiler rollout. The recorded 3,717 native
+and 3,716 Wasm approvals of 5,970 are provisional. A new complete
+run checks the whole program on one pin.

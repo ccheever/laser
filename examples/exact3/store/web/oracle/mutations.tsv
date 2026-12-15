@@ -923,3 +923,30 @@ publishcharge	pubMissing	if id==SW_NONE: return false	if id==SW_NONE: return tru
 publishcharge	pubKind	if files[at+1]!=0: return false	if files[at+1]==0: return false
 publishcharge	pubTotal	files[at+2]+=reached[2*i+1]	files[at+2]=reached[2*i+1]
 publishcharge	pubPage	return not parts_only or emptying!=as_u64(file)+1	return parts_only or emptying!=as_u64(file)+1
+valueaccount	valueBound	sa_compare(a: key, b: boundary)<=0	sa_compare(a: key, b: boundary)<0
+valueaccount	valueAll	immediate or not limited or	immediate or limited or
+valueaccount	valueFuture	sa_compare(a: key, b: boundary)<=0	sa_compare(a: key, b: boundary)>=0
+valueaccount	valueKind	live.len!=1 or not values	live.len!=1 or values
+valueaccount	valueSubtract	if live[0]<bytes: return 2	if live[0]<=bytes: return 2
+valueaccount	valueAddition	if live[0]>SW_LIMIT-bytes: return 2	if live[0]>=SW_LIMIT-bytes: return 2
+valueaccount	valueReleased	live[0]-=bytes	live[0]-=0
+valueaccount	valueCredited	live[0]+=bytes	live[0]+=0
+valueapart	valueAbsent	if not present: return 0	if present: return 0
+valueapart	valuePointer	if pointer: return 1	if pointer: return 0
+valueapart	valueCut	bytes>=threshold	bytes>threshold
+valueapart	valueLog	if log and not never	if not log and not never
+valuegather	valueComplete	if code==0: return 0	if code==0: return 1
+valuegather	valueTooShort	if count>1:	if count>=1:
+valuegather	valueRetry	if trusts: return 0	if not trusts: return 0
+valuegather	valueRefusal	if retries: return 1	if not retries: return 1
+valuegather	valueSpan	return first+count	return first
+valuegather	valueNoExtent	if extent>=outcomes.len: return 1	if extent>=outcomes.len: return 0
+valuegather	valueOutcome	return outcomes[extent]	return 0
+valueborrow	valueSingle	count<=1 or short	count<1 or short
+valueborrow	valueLoaded	if unread: return 1	if not unread: return 1
+valueborrow	valueSpent	left[extent]-=1	left[extent]-=0
+valueborrow	valueMark	if left[extent]==0: return extent+1	if left[extent]==0: return extent
+valueborrow	valueExpected	unchecked or actual==expected	unchecked or actual!=expected
+valuejoins	valueJoinGap	limits[0]=4096	limits[0]=0
+valuejoins	valueJoinBudget	limits[1]=window+window/4	limits[1]=window
+valuejoins	valueJoinAlone	return not alone	return alone

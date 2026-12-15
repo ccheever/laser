@@ -173,8 +173,8 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-The Rust harness has 8,919 lines and the benchmark has 32. The adapter
-has 5,664 lines including its overlay scripts. Python and JS runners
+The Rust harness has 9,164 lines and the benchmark has 32. The adapter
+has 5,776 lines including its overlay scripts. Python and JS runners
 add 573 lines. K replay helpers use 1,418 lines. These counts exclude
 generated bindings, generated vectors and the mutation manifest.
 
@@ -605,3 +605,19 @@ With profiling enabled the host applies available processor
 instructions and returns the accumulator. Without profiling the
 cursor uses K's Castagnoli table. A wide step closes its span
 before counting the scalar remainder.
+
+## Detached values
+
+K selects the representation at flush and applies signed reference
+changes only through the last published key. The first missing
+file, wrong file kind or overflow stops the changes. Earlier
+charges remain visible. Rust supplies storage and runs the append
+and file callbacks.
+
+The extent planner returns the permutation for scatter reads.
+K assigns each extent its interval in that permutation and chooses
+the response to a short or refused read. A short multiple read
+retries its values separately. A short singleton fails at its
+turn in the original order. In a scan the last borrower marks
+the extent for release after the visitor returns. Rust keeps the
+file buffers and performs the reads and releases.

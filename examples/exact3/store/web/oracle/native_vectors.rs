@@ -28,8 +28,26 @@ impl RunFiles for Fixture {
     fn check_run(&mut self, _: u32) -> Result<(), DiskError> {
         Ok(())
     }
-    fn read_into(&mut self, _: u32, _: u64, _: &mut [&mut [u8]]) -> Result<(), DiskError> {
-        unreachable!()
+    fn read_into(
+        &mut self,
+        file: u32,
+        mut at: u64,
+        outs: &mut [&mut [u8]],
+    ) -> Result<(), DiskError> {
+        self.scatters.borrow_mut().push(outs.len());
+        match self.fail.get() {
+            6 => return Err(DiskError::ShortRead),
+            7 => return Err(DiskError::Host("scatter refused".into())),
+            _ => {}
+        }
+        let bytes = self.bytes.borrow();
+        let data = bytes.get(&file).ok_or(DiskError::NotFound)?;
+        for out in outs {
+            let end = at as usize + out.len();
+            out.copy_from_slice(data.get(at as usize..end).ok_or(DiskError::ShortRead)?);
+            at = end as u64;
+        }
+        Ok(())
     }
     fn advise(&mut self, extents: &[(u32, u64, u64)]) -> Result<(), DiskError> {
         self.advice.borrow_mut().push(extents.len());
