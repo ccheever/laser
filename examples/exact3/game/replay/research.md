@@ -667,7 +667,7 @@ LSR0102 at the merged revision. The offline repository checks passed
 ## Independent audit preparation at 57ddbe47c
 
 The merge did not supply the six missing game/core providers. The
-compiler pin was 378c10b8. The silent findings for replay matched
+first rerun used 378c10b8. The silent findings for replay matched
 the audit's own deliberately bad input. The production join has no
 arithmetic with an untyped f32 literal. No platform math was needed.
 
@@ -727,3 +727,48 @@ comparisons include the decoded graph because encode can return preserved
 original bytes. Refusal comparisons include the nested Fragment and
 Display. The hidden debug entry that intentionally trusts corrupt counts
 is a negative control in the original Rust tests.
+
+## Queue integration at 9a723f226
+
+The hourly merge published gc_sim_check_capsule_inputs and
+gc_sim_record_capsule_inputs. The 20 copied K files match their
+providers byte for byte. gr_pending_gate now submits the canonical
+pending queue for the core check before the frame or saved-state
+checks. Development recording and delivery retain their separate
+diagnostics. The lease controls exercise a valid new generation, a busy
+guard, exhausted generations and a reserved message preceding both.
+The first draft of those controls accidentally replaced the QUEUE
+substring in three constant names. The log batch failed with LSR0001,
+expected a closing parenthesis. Restoring the names fixed the controls.
+
+The new core operation takes a pending slice, an active bit and a
+generation. These are private to the running Rust simulator. The K
+lease tests can supply all three, but the integrated recorder still
+needs the real trace guard and the lifetime of its simulation. The
+recorder reduction therefore checks gc_sim_lifetime. The earlier
+missing name gc_sim_record_capsule_inputs is now resolved. All six
+current reductions still diagnose LSR0102.
+
+The pinned environment changed to 2f0700f0 during the preparation.
+The no-source and full builds use that compiler. The extra provider
+bodies raise the counts to 1,692 approved sites and 1,014 residual
+checks on each target. The standalone production join matches the
+archive's full join. The previous benchmark remains dated to its
+original compiler.
+
+The first run of the early-return check stopped at the required entry
+list with AssertionError on gr_claim_field. This helper now runs inside
+gr_claim_select, the call that also checks the record shape. The list
+now names that entry and requires gr_binary_gate, gr_history_cut,
+gr_window_valid and gr_record_interval as well. All 168 injected early
+returns failed the selected tests with the corrected list. The next
+archive was stopped during debug compilation to pick up the new queue
+provider. This produced a nonzero Cargo exit. The following clean run
+also requires the new gr_pending_gate call.
+
+The new capsule export changed the population sampled by kmutate.
+The next capsule sample missed a hash or emitted flag inconsistent
+with the tick interval, a missing end anchor and a short topic error
+buffer. Seven assertions now distinguish those cases and valid
+neighbors. The verification run with the earlier assertions was
+superseded after native parity. All tests run from the updated join.
