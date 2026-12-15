@@ -507,3 +507,11 @@ ses_factory_take and ses_factory_finish from shared/module_factory.lsrk.
 Consume the registration before invoking a host. Retain the encoded plan
 for a registered worker. The inline worker receives an empty plan.
 Route the result to the same notice link on both outcomes.
+
+## carriers
+
+For post and ModuleAsk in carried.rs import SesPost, ses_post_new,
+ses_post_begin and ses_post_finish from shared/module_ask.lsrk.
+Supply a SesAsked from types.lsrk after saving the capability. Module
+posts carry epoch zero. Complete the mutable callback on return from
+submission. Leave answer matching to ses_carrier_put.

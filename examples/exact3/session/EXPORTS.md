@@ -237,3 +237,11 @@ from `shared/module_factory.lsrk`. ses_factory_new selects an inline
 worker (0) or registered factory (1). ses_factory_take transfers the
 request once. The inline worker already owns the plan. ses_factory_finish
 records an ask callback or error for the associated notice link.
+
+## Carrier posts
+
+Import SesAsked from `types.lsrk` and SesPost(kind, operation, current,
+pending) from `shared/module_ask.lsrk`. ses_post_new selects a process
+(0) or module (1). ses_post_begin takes one exclusive post for a saved
+request. ses_post_finish releases it after submission with the matching
+epoch and ticket. The mailbox owns the later answer.

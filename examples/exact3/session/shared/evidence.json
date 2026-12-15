@@ -9,6 +9,7 @@
     "carrying.lsrk": "51b9a6c9bf4f3d73e828b2c6f47e0438ad4b53c828fb699f6579afd1b7e4baf4",
     "compile_request.lsrk": "b39637ae1d3db611dbc0578efdd5babc2a2188bc18951cece638f920a4439f0b",
     "compiled.lsrk": "e15e16bd7fd305aa766777d1e19c9b5b238807f8f9e9e3af188efefc9be11f4a",
+    "module_ask.lsrk": "5ad1fef8635e7a0a5532899fb106bddca970eaf1f2f3b9a709bfa66d7c278f81",
     "module_factory.lsrk": "5cd06e864156b0e71ba60fc83855ee0e253fa28bf8848ebefc149135fda4e73e",
     "refusal.lsrk": "e4ae027fb19c30f570abbe14cae3e5b0f0217b307f31b8584da6345e9abf9658",
     "selected.lsrk": "ec20332bf3fe45f269bad5148aa16ff4d8faa9cd783e499d08adf44ef9fb033e",
@@ -43,6 +44,8 @@
     "test_mapped_missing_2",
     "test_bad_plan_rank",
     "test_bad_mapped_rank",
+    "test_bad_post_kind",
+    "test_bad_post_reference",
     "test_bad_factory_kind",
     "test_bad_factory_ref",
     "test_no_bind_rank",
@@ -71,13 +74,13 @@
     "ses_probe_rank",
     "ses_probe_index_contract"
   ],
-  "passed": 25,
+  "passed": 26,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "consumer": "270dd56f719c82bcb899ce88ce174c0976dfee7cf8a6871a9e5e1d0d4dfc0a3f",
+  "consumer": "d09da630c4244a5748f5c769e76848fe634fa919ee360770142be9832e11bd3a",
   "native64": {
     "approved": 108,
     "residual": 21
@@ -86,5 +89,5 @@
     "approved": 108,
     "residual": 21
   },
-  "wasm": 25
+  "wasm": 26
 }

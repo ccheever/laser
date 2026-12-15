@@ -22,7 +22,7 @@ Carrying	callback	session/src/carried.rs	634	published
 Starts	callback	session/src/carried.rs	634	published
 AppStartup	callback	session/src/carried.rs	634	published
 ModuleFactory	callback	session/src/carried.rs	634	published
-ModuleAsk	callback	session/src/carried.rs	634	open
+ModuleAsk	callback	session/src/carried.rs	634	published
 ModuleNotice	callback	session/src/carried.rs	634	open
 CarrierStarts	storage	session/src/carried.rs	634	open
 Work	payload	session/src/handles.rs	386	open
