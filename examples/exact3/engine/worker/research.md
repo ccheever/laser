@@ -115,3 +115,19 @@ allocation, linking, dispatch or the ABI. Per-call crossings and the extra
 metadata are plausible costs. There is no performance parity claim.
 Keep shipping Rust. A future pass could measure a paged queue and separate
 observation storage for the rare motion case.
+
+## Final run
+
+The [recorded run](evidence.json) matched 143,080 fresh transitions, in
+addition to the fixed corpus. All 303 three-build tests also passed on
+Wasm. The library Lean gate accepted 313 of 689 sites and retained 376
+checks. This is evidence about checks under entry assumptions. It does
+not prove thread scheduling or resource lifetime. [All 92 sampled
+mutations](oracle/mutations.tsv) were refused, with no timeouts. Five
+separate adapter bypasses each made a running Rust test fail.
+
+Default worker, AppKit worker and Apple Inputs passed 41, 42 and 34 tests
+respectively, with identical counts on stock and adapter. Apple Inputs
+kept its two upstream ignores. Four additional probes passed against the
+adapter. A separate Rust-free copy passed both K suites and both Wasm
+runs. No shipping deployment or independent review was performed.

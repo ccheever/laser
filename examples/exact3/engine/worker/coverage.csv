@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/worker/src/lib.rs,754,src,partial,1,capacity.lsrk state.lsrk mailbox.lsrk,Integrated tests passed. Mutation evidence pending
-engine/worker/src/tests.rs,1230,test,replayed,1,state.lsrk mailbox.lsrk,Integrated run pending evidence write
-engine/worker/src/tests/reader.rs,262,test,replayed,1,state.lsrk mailbox.lsrk,Integrated run pending evidence write
-engine/worker/src/tests/shutdown.rs,102,test,replayed,1,state.lsrk mailbox.lsrk,Integrated run pending evidence write
-engine/worker/src/tests/slice.rs,675,test,replayed,1,state.lsrk mailbox.lsrk,Integrated run pending evidence write
+engine/worker/src/lib.rs,754,src,complete,3,capacity.lsrk state.lsrk mailbox.lsrk,K owns worker state and decisions. Host supplies foreign slots and executes engine calls and thread operations.
+engine/worker/src/tests.rs,1230,test,replayed,3,capacity.lsrk state.lsrk mailbox.lsrk,31 default cases and one additional AppKit case including seeded faults.
+engine/worker/src/tests/reader.rs,262,test,replayed,3,state.lsrk mailbox.lsrk,Three callback and clock cases with both row counts.
+engine/worker/src/tests/shutdown.rs,102,test,replayed,3,mailbox.lsrk,Terminal mailbox remains readable during a blocked destructor.
+engine/worker/src/tests/slice.rs,675,test,replayed,3,state.lsrk mailbox.lsrk,Six cases including direct presentation control and delivered notes comparisons.

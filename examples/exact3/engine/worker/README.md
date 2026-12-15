@@ -51,7 +51,7 @@ named offsets and [mailbox.lsrk](mailbox.lsrk) for the dispatcher.
 Responses 0 through 21 use the engine API verdict table. Larger responses
 request an effect. On 34, grow the two backing loans to the requested slot
 and word counts and retry with the same clock completion. On 35 or 36,
-move the payload into the selected slot. Only 35 needs a new signal. A
+move the payload into the selected slot. For single calls only 35 signals. A
 synchronous call takes a physical slot with sequence zero. The watermark
 for an unread revision survives individual reads until a drain.
 
