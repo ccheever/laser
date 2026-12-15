@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 scene/build.rs,1161,build,partial,2,tier.lsrk vector_build.lsrk,Core tiers and feature filtering. Rust owns schema compilation and remaining code generation
-scene/codegen_exgl.rs,995,src,partial,2,exgl.lsrk vendor/base/codec.lsrk,K wire runtime. Rust generates source for other languages
+scene/codegen_exgl.rs,995,src,complete,2,exgl.lsrk vendor/base/codec.lsrk exgl_source.lsrk wire_source.lsrk,Wire codecs plus typed schema checks and template emission for all original targets
 scene/codegen_kotlin.rs,338,src,untouched,0,,Platform source generation or platform test orchestration remains Rust
 scene/codegen_layout.rs,127,src,complete,2,codegen_layout.lsrk layout_source.lsrk,Placement and exact Rust declaration and catalogue emission over stored field descriptors
-scene/codegen_motion.rs,860,src,partial,2,motion.lsrk shadow.lsrk,Motion wire runtime. Rust generates readers
-scene/codegen_shadow.rs,410,src,partial,2,shadow.lsrk,Shadow wire runtime. Rust generates readers
-scene/native_build.rs,88,src,partial,2,native_build.lsrk,Commands and field tokens. Rust emits source and formats errors
+scene/codegen_motion.rs,860,src,complete,2,motion.lsrk shadow.lsrk motion_source.lsrk wire_source.lsrk,Wire codecs plus typed schema checks and template emission for all original targets
+scene/codegen_shadow.rs,410,src,complete,2,shadow.lsrk shadow_source.lsrk wire_source.lsrk,Wire codecs plus typed schema checks and template emission for all original targets
+scene/native_build.rs,88,src,complete,2,native_build.lsrk native_source.lsrk,Core and field event ordering and admission enums plus Rust command and UIKit trait source on typed schema tokens
 scene/src/apply_bench_tests.rs,121,test,untouched,0,,Full side ownership and retained work counters remain Rust
 scene/src/apply_growth_tests.rs,498,test,untouched,0,,Full side ownership and retained work counters remain Rust
 scene/src/apply_refusal_tests.rs,1060,test,untouched,0,,Full side ownership and retained work counters remain Rust
@@ -42,6 +42,6 @@ scene/tests/kotlin_layout/drift.rs,305,test,untouched,0,,Platform source generat
 scene/tests/kotlin_layout/jvm.rs,386,test,untouched,0,,Platform source generation or platform test orchestration remains Rust
 scene/tests/kotlin_layout/review.rs,98,test,untouched,0,,Platform source generation or platform test orchestration remains Rust
 scene/tests/kotlin_layout/tiers.rs,81,test,untouched,0,,Platform source generation or platform test orchestration remains Rust
-scene/tests/tier.rs,267,test,partial,2,tier.lsrk,Tier and scope inputs from all seven fixtures. Swift source assertions remain Rust
+scene/tests/tier.rs,267,test,replayed,2,tier.lsrk,All seven fixtures including the generated Swift source and six diagnostic controls
 scene/tests/unbound_tabs.rs,38,test,replayed,2,entry_index.lsrk read.lsrk snapshot.lsrk,Both original trees and native entry fixtures through apply and inert
 scene/vector_build.rs,54,src,complete,2,vector_build.lsrk,Selection and headers over an immutable schema with nullable u64 version triples and indexed row overrides

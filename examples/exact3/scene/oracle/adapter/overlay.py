@@ -68,8 +68,48 @@ patch("walk_stub.rs","        if let Some(work)","    }\n}", """
 """)
 
 layout=root.parent/"codegen_layout.rs"
-head=layout.read_text().split("impl<'a> Layout",1)[0]
+head=layout.read_text().replace("use std::fmt::Write;","").split("impl<'a> Layout",1)[0]
 layout.write_text(head.replace("pub extent: usize,", "pub extent: usize,\n    data:Vec<u8>, sizes:Vec<u64>,")+
                   (src/"layout.rs").read_text())
 kotlin=root.parent/"codegen_kotlin.rs"
 kotlin.write_text(kotlin.read_text().replace("fields, padding, extent }", "fields, padding, extent, .. }"))
+
+# These build scripts generate source. The adapter only projects the
+# already parsed JSON values, supplies writable storage and forwards.
+def generator(name, family, targets):
+    tys=",".join(["String"]*targets)
+    calls=",".join(f"render({i})" for i in range(targets))
+    (root.parent/("codegen_"+name+".rs")).write_text((src/"spec.rs").read_text()+f"""
+pub(super) fn generate(table:&serde_json::Value)->({tys}){{
+    let data=spec(table,{family});
+    let render=|target|{{
+        let mut bytes=vec![0;16384];
+        loop {{
+            let size=scene_k::ffi::scene_generate_{name}(&data,target,&mut bytes).unwrap();
+            if size == -1 {{bytes.resize(bytes.len()*2,0);continue}}
+            bytes.truncate(usize::try_from(size).unwrap());
+            break String::from_utf8(bytes).unwrap();
+        }}
+    }};
+    ({calls})
+}}
+""")
+generator("exgl",0,3)
+generator("shadow",1,3)
+generator("motion",2,2)
+
+(root.parent/"native_build.rs").write_text((src/"native.rs").read_text()+"""
+pub fn generate(table:&serde_json::Value,rust:&mut String,swift:&mut String) {
+    let packet=native_packet(table,std::env::var_os("CARGO_CFG_EXACT_CANVAS_FIELD_EVENTS").is_some());
+    let mut slots=vec![0;packet.len()];
+    let mut dst=vec![0;16384];
+    for (language,output) in [(false,rust),(true,swift)] {
+        loop {
+            let n=scene_k::ffi::scene_generate_native(&packet,language,&mut slots,&mut dst).unwrap();
+            if n== -1 {dst.resize(dst.len()*2,0);continue}
+            output.push_str(std::str::from_utf8(&dst[..usize::try_from(n).expect("native schema")]).unwrap());
+            break
+        }
+    }
+}
+""")
