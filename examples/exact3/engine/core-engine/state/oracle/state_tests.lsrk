@@ -151,3 +151,33 @@ pub fn test_ce_state_split_edges() -> bool:
 	var empty: FixedArray[u64, 1]=fixed_new()
 	if ce_reason(indices: empty.as_slice(), turn: 1)!=0: return false
 	return ce_state_scaled_metric(bits: 0x7e800000, scale: 0x3f800000)==0x7e800000
+
+@export_abi
+pub fn test_ce_state_boxed_and_missing() -> bool:
+	var h: FixedArray[u32, 6]=fixed_new()
+	var dst: FixedArray[u32, 6]=fixed_new()
+	var dims: FixedArray[i32, 6]=fixed_new()
+	h[0]=f32_to_bits(30.0)
+	h[1]=f32_to_bits(1.0)
+	h[4]=f32_to_bits(40.0)
+	h[5]=f32_to_bits(60.0)
+	if ce_layout_env(boxed: h.as_slice(), dimensions: dims.as_slice(), points: h.as_slice(), edit result: dst.as_mut_slice())!=0 or dst[4]!=h[4]: return false
+	let empty_left=ce_split_geometry(width: 6400, cols: 2, separating: true, split: h.as_slice())
+	if empty_left.x!=30 or empty_left.span!=1: return false
+	h[3]=f32_to_bits(20.0)
+	h[5]=0
+	let empty_right=ce_split_geometry(width: 6400, cols: 2, separating: true, split: h.as_slice())
+	if empty_right.x!=30 or empty_right.span!=1: return false
+	h[5]=f32_to_bits(60.0)
+	h[4]=f32_to_bits(12.0)
+	let overlap=ce_split_geometry(width: 6400, cols: 2, separating: true, split: h.as_slice())
+	if overlap.x!=30: return false
+	h[4]=f32_to_bits(100.0)
+	let outside=ce_split_geometry(width: 6400, cols: 2, separating: true, split: h.as_slice())
+	if outside.span!=0 or outside.x!=0: return false
+	let p=h.as_slice()
+	if ce_slot_inert(selection: 1, slot: 0, flags: b"\x01", parents: p.take(0)): return false
+	if ce_pending_projection(based: true, edits: true, change: true, created: true, removed: false, parents: false, routed: false, guards: false, entries: false, last: false, updated: b"")!=2: return false
+	if ce_pending_projection(based: true, edits: true, change: true, created: false, removed: true, parents: false, routed: false, guards: false, entries: false, last: false, updated: b"")!=2: return false
+	if ce_pending_projection(based: true, edits: true, change: true, created: false, removed: false, parents: true, routed: false, guards: false, entries: false, last: false, updated: b"")!=2: return false
+	return ce_pending_projection(based: true, edits: true, change: true, created: false, removed: false, parents: false, routed: true, guards: false, entries: false, last: false, updated: b"")==2

@@ -44,7 +44,7 @@ def clock(code):
     return code
 
 def install(rust,tmp):
-    root=workspace(rust,tmp)
+    root=workspace(rust,tmp/'reference')
     package=root/'engine/core-engine'
     src=package/'src'
     dep=package/'state-k'
@@ -187,4 +187,75 @@ CLOCK.update({
         }
         if plan[4]!=0 {self.timing.arm.turn_sample=Some(f64::from_bits(!plan[4]));}
         verdict''',
+})
+
+# Keep payloads in their owning Rust types while K moves their indices
+# and attaches relative, wrapping fence keys.
+CLOCK.update({
+'take_posted(':'''        let mut queue=[0u64;211];
+        let mut batch=[0u64;211];
+        queue[0]=self.queue.len() as u64;
+        for i in 0..self.queue.len(){queue[4+i*10]=i as u64+1;}
+        #[cfg(exact_back_fence_active)]
+        let (base,epoch)={
+            queue[1]=self.back_fences.1.len() as u64;
+            for (row,(index,target)) in queue[163..].chunks_exact_mut(3).zip(&self.back_fences.1){
+                row.copy_from_slice(&[*index,target.is_some() as u64,target.unwrap_or(0)]);
+            }
+            (self.back_fences.0,self.window.seen_auth_epoch)
+        };
+        #[cfg(not(exact_back_fence_active))]
+        let (base,epoch)=(0,0);
+        let v=state_k::ce_take_posted(&mut queue,&mut batch,base,epoch).unwrap();
+        if v!=0 {return Err(Verdict::ALL[v as usize]);}
+        #[cfg(exact_back_fence_active)]
+        self.back_fences.1.clear();
+        let items=(0..batch[0] as usize).map(|i|{
+            assert_eq!(batch[4+i*10],i as u64+1);
+            self.queue.pop_front().unwrap()
+        }).collect();
+        Ok(PostedInputs{
+            items,
+            #[cfg(exact_back_fence_active)]
+            fences:batch[163..].chunks_exact(3).take(batch[1] as usize)
+                .map(|r|(r[0] as usize,(r[1]!=0).then_some(r[2]))).collect(),
+            #[cfg(exact_back_fence_active)]
+            auth_epoch:batch[2],
+        })''',
+'restore_posted(':'''        let mut queue=[0u64;211];
+        let mut batch=[0u64;211];
+        batch[0]=inputs.items.len() as u64;
+        for i in 0..inputs.items.len(){batch[4+i*10]=i as u64+1;}
+        #[cfg(exact_back_fence_active)]
+        let (base,epoch)={
+            self.sync_auth_fence();
+            batch[1]=inputs.fences.len() as u64;
+            batch[2]=inputs.auth_epoch;
+            for (row,(index,target)) in batch[163..].chunks_exact_mut(3).zip(inputs.fences){
+                row.copy_from_slice(&[index as u64,target.is_some() as u64,target.unwrap_or(0)]);
+            }
+            (self.back_fences.0,self.window.seen_auth_epoch)
+        };
+        #[cfg(not(exact_back_fence_active))]
+        let (base,epoch)=(0,0);
+        queue[0]=self.queue.len() as u64;
+        let v=state_k::ce_restore_posted(&mut queue,&mut batch,base,epoch,cfg!(exact_back_fence_active)).unwrap();
+        if v!=0 {return Err(Verdict::ALL[v as usize]);}
+        self.queue.extend(inputs.items.into_iter().enumerate().take(queue[0] as usize).map(|(i,x)|{
+            assert_eq!(queue[4+i*10],i as u64+1);
+            x
+        }));
+        #[cfg(exact_back_fence_active)]
+        {
+            self.back_fences.1.clear();
+            self.back_fences.1.extend(queue[163..].chunks_exact(3).take(queue[1] as usize)
+                .map(|r|(r[0],(r[1]!=0).then_some(r[2]))));
+        }
+        Ok(())''',
+'clock_floor(':'''        let now=self.session.as_ref().map_or(0.,Session::now);
+        let mut bits=state_k::ce_state_max_arrival(!now.to_bits(),self.timing.arm.last_arrival.map_or(0,|v|!v.to_bits())).unwrap();
+        for item in &self.queue {
+            bits=state_k::ce_state_max_arrival(bits,item.arrival.map_or(0,|a|!a.ms().to_bits())).unwrap();
+        }
+        f64::from_bits(!bits)''',
 })

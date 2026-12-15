@@ -153,3 +153,21 @@ pub fn test_ce_state_settlement() -> bool:
 	if ce_settle_timed_arrival(ingress: base, observed: 0, order: 2, worker: 5.0, live: true, opened: true, sample: 8.0, now: 3.0, edit plan: p.as_mut_slice())!=0 or p[3]!=0: return false
 	if ce_settle_timed_arrival(ingress: base, observed: 0, order: 0, worker: 0.0, live: false, opened: true, sample: 10.0, now: 3.0, edit plan: p.as_mut_slice())!=0 or p[1]!=base or p[2]!=0 or p[4]!=0: return false
 	return ce_settle_timed_arrival(ingress: 0, observed: 0, order: 0, worker: 0.0, live: true, opened: true, sample: 99.0, now: 3.0, edit plan: p.as_mut_slice())==0 and p[1]==0
+
+@export_abi
+pub fn test_ce_state_queue_limits() -> bool:
+	var short_q: FixedArray[u64, 1]=fixed_new()
+	var q: FixedArray[u64, 211]=fixed_new()
+	if ce_restore_posted(edit q: short_q.as_mut_slice(), edit batch: q.as_mut_slice(), base: 0, current: 0, tracked: true)!=16: return false
+	let item=CeQueuedInput(arrival_ms: 0, event: 1, present: 0, secure: 0, captured: 0, wake: 0, arrival: 0, order: 0, worker_ms: 0)
+	if ce_push_input(edit q: q.as_mut_slice(), item:, ingress: 1, observed: 0, owner: 0)!=16: return false
+	if ce_queue_deadline(edit q: q.as_mut_slice(), status: 0, event: 3, wake: 0, owner: 1, end: 0.0)!=8: return false
+	if ce_queue_deadline(edit q: q.as_mut_slice(), status: 0, event: 3, wake: 1, owner: 0, end: 0.0)!=8: return false
+	if q[0]!=0: return false
+	if ce_state_stamp(count: 0, supplied: false, order: 0, clock: false, live: false, uncaptured: false, selected: false, schedule: false, previous: false)!=0: return false
+	if ce_state_stamp_value(policy: 0, sample: 3.0, now: 1.0, floor: 1.0)!=0: return false
+	if ce_state_stamp_value(policy: 1, sample: 3.0, now: 1.0, floor: 1.0)!=~f64_to_bits(3.0): return false
+	var p: FixedArray[u64, 5]=fixed_new()
+	if ce_post_worker_input(count: 0, refused: 0, live: true, floor: 1.0, stamp: ~f64_to_bits(CE_STATE_MAX_CLOCK), edit plan: p.as_mut_slice())!=1: return false
+	if ce_settle_timed_arrival(ingress: ~f64_to_bits(10.0), observed: 0, order: 0, worker: 0.0, live: true, opened: true, sample: 4.0, now: 1.0, edit plan: p.as_mut_slice())!=0: return false
+	return p[3]==~f64_to_bits(4.0)

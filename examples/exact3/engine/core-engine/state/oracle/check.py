@@ -1,4 +1,4 @@
-import json, os, platform, re, subprocess, sys
+import hashlib, json, os, platform, re, subprocess, sys
 import join, vectors, reference, verify
 from pathlib import Path
 
@@ -84,7 +84,7 @@ parts=['refusal','journal','state','clock_arm']
 
 def main():
     body=join.join(parts)
-    report['joined_sha256']=verify.hashlib.sha256(body.encode()).hexdigest()
+    report['joined_sha256']=hashlib.sha256(body.encode()).hexdigest()
     if mode=='build':
         build('state_k',body)
         return
@@ -98,6 +98,8 @@ def main():
     if mode not in ('all','differential','replay'):
         raise SystemExit('expected build, bench, differential, replay, mutations, or no arguments')
     raw=Path('oracle/vectors.tsv').read_text()
+    ulps=[abs(int(row[3])-int(row[4])) for row in map(str.split,raw.splitlines()) if row[0]=='metric']
+    report['ceilf_scaled']=dict(samples=len(ulps),libm='0.2.16',platform_differences=sum(n!=0 for n in ulps),max_ulp=max(ulps))
     if mode!='replay':
         report['commands'].append('cargo test --offline --locked -p exact-core-engine --lib state_oracle::state_vectors')
         assert reference.harvest(rust,tmp)==raw, 'changed oracle/vectors.tsv'
@@ -109,6 +111,7 @@ def main():
         replay(name,join.join([name],tests),tests,n,vectors.faults[name])
     assert sum(report['rungs']['2'][name]['vectors'] for name in parts)==len(raw.splitlines())
     report['rungs']['2']['arms']=['Native -O3','ASan/UBSan forced checks','Pilot','Wasm32']
+    print('differential passed')
     if mode=='all':
         from adapter.run import integrated
         report['rungs']['3']=integrated(rust,tmp)
@@ -116,6 +119,7 @@ def main():
     if mode!='replay':
         path=Path('evidence.json') if mode=='all' else tmp/'differential.json'
         path.write_text(json.dumps(report,indent=2)+'\n')
-    print('differential passed')
+    if mode=='all' and not report['rungs']['3']['passed']:
+        raise SystemExit('Rung 3 blocked by pinned core-link fixture (E0063). See evidence.json.')
 
 if __name__=='__main__': main()

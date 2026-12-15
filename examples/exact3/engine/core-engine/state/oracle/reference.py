@@ -16,8 +16,10 @@ def workspace(rust,tmp):
     return tree
 
 def harvest(rust,tmp):
-    tree=workspace(rust,tmp)
+    tree=workspace(rust,tmp/"reference")
     src=tree/'engine/core-engine/src'
+    manifest=src.parent/"Cargo.toml"
+    manifest.write_text(manifest.read_text().replace("[dev-dependencies]", '[dev-dependencies]\nlibm = "=0.2.16"'))
     copyif(Path('oracle/harvest.rs'),src/'state_oracle.rs')
     copyif(Path('oracle/adapter/values.rs'),src/'state_oracle/values.rs')
     copyif(Path("oracle/adapter/fault.rs"),src/"state_oracle/fault.rs")

@@ -49,7 +49,7 @@ def refusal(data):
     tests=Path('oracle/refusal_tests.lsrk').read_text()
     count=0
     for line in data.splitlines():
-        case,a,b,*_=line.split('\t')
+        case,a,b,*_=(line+'\t').split('\t')
         lines=['var dst: FixedArray[u8, 256]=fixed_new()']
         if case=='fault':
             kind,core,layout,field,names,trap,x,y,name,named=json.loads(a)
@@ -81,7 +81,10 @@ def state(data):
     count=0
     for line in data.splitlines():
         tag,*args=line.split('\t')
-        if tag=='forget':
+        if tag=='metric':
+            sample,scale,result,platform=args
+            lines=[f'if ce_state_scaled_metric(bits: {sample}, scale: {scale})!={result}: return false']
+        elif tag=='forget':
             old,n,before,kept,nxt,result=map(int,args)
             lines=[f'if ce_forget(forgotten: {old}, before: {before}, count: {n})!={result}: return false',
                    f'if ce_next_index(forgotten: {old}, count: {n})!={nxt}: return false',
@@ -105,6 +108,28 @@ def clock_arm(data):
            'let item=CeQueuedInput(arrival_ms: 0, event: 1, present: 0, secure: 0, captured: 0, wake: 0, arrival: 0, order: 0, worker_ms: 0)']
     for line in data.splitlines():
         tag,*args=line.split('\t')
+        if tag=='mode':
+            clock,shown,mode,refused=args
+            lines.append(f'if ce_state_mode(clock: {clock}, shown: {shown})!={mode} or ce_refuses_raw_clock(mode: {mode}, selected: false, live: false, clock: true)!={refused}: return false')
+            count+=1
+            continue
+        if tag=='worker':
+            live,floor,stamp,v,a,o,w=args
+            seq=['var plan: FixedArray[u64, 5]=fixed_new()',
+                f'if ce_post_worker_input(count: 1, refused: 0, live: {live}, floor: f64_from_bits({floor}), stamp: {stamp}, edit plan: plan.as_mut_slice())!={v}: return false',
+                f'if plan[0]!={a} or plan[1]!={o} or plan[2]!={w}: return false']
+            tests+=test('worker_'+str(count),seq)
+            count+=1
+            continue
+        if tag=='settle':
+            order,worker,ingress,obs,commit,now,v,by,sampled,observation,settled,end=json.loads(args[0])
+            seq=['var plan: FixedArray[u64, 5]=fixed_new()',
+                f'if ce_settle_timed_arrival(ingress: {ingress}, observed: {obs}, order: {order}, worker: f64_from_bits({worker}), live: true, opened: true, sample: 20.0, now: f64_from_bits({now}), edit plan: plan.as_mut_slice())!={v}: return false',
+                f'if plan[0]!={by} or plan[1]!={ingress} or plan[2]!={observation} or plan[4]!={sampled}: return false',
+                f'if f64_to_bits(ce_finish_timed_arrival(committed: {boolean(commit)}, opened: true, sample: plan[4], now: f64_from_bits({settled})))!={end}: return false']
+            tests+=test('settled_'+str(count),seq)
+            count+=1
+            continue
         if tag!='post': continue
         i,n,bits,v,after=args
         lines+=[f'if ce_posted_len(q.as_slice())!={n}: return false',

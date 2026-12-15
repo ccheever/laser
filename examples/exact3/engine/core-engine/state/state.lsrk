@@ -119,14 +119,7 @@ fn ce_session_inputs(host: CeHostConfig, window: CeWindowState, env: CeBoxedEnv,
 pub fn ce_state_scaled_metric(bits, scale: u32) -> u32:
 	let factor=f32_from_bits(scale)
 	let product=f32_from_bits(bits)*factor
-	let raw=f32_to_bits(product)
-	var rounded=product
-	if (raw&0x7fffffff)<0x4b000000 and product!=0.0:
-		let whole=f64_to_f32(i64_to_f64(f64_to_i64_sat(f32_to_f64(product))))
-		rounded=whole
-		let one: f32=1.0
-		if whole<product: rounded=whole+one
-		if rounded==0.0: rounded=f32_from_bits(raw&0x80000000)
+	let rounded=f32_from_bits(base_ceilf(f32_to_bits(product)))
 	return f32_to_bits(rounded/factor)
 
 fn ce_kept_new() -> CeKeptStore:
