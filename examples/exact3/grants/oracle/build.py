@@ -6,7 +6,7 @@ S=Path(os.environ['GR_WORK'])
 names=Path('order').read_text().split()
 lib='\n'.join(Path(n+'.lsrk').read_text() for n in names)
 (S/'grants.lsrk').write_text(lib)
-tags='service local metadata name component windows path cover sha line validate spawn admit spawns process twice presence presence_line under origin single sub permit parse fixture map policy resolve binding load ota diff projection typed rawop executor ceiling diffhas position publicwords prefix target'.split()
+tags='service local metadata name component windows path cover sha line validate spawn admit spawns process twice presence presence_line under origin single sub permit parse fixture map policy resolve binding load ota diff projection typed rawop executor ceiling diffhas position publicwords prefix target biometry package'.split()
 def raw(x):return x.encode() if isinstance(x,str) else bytes.fromhex(x['hex'])
 def lit(data):return 'b"'+''.join(chr(c) if 32<=c<127 and c not in (34,92) else '\\x%02x'%c for c in data)+'"'
 groups=collections.defaultdict(list)

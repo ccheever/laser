@@ -202,3 +202,121 @@ pub fn ce_keyframe_anim_row(node: u32, entries: Slice[u8], edit scratch: Slice[u
 	let pos=sc_copy(edit dst:,pos:at,s:suffix)
 	for i in 0..<len: dst[pos+i]=scratch[i]
 	return -2-as_i64(pos+len)
+
+// Convert the plan's option columns to one scene stop. Easing is zero
+// for absence, otherwise 1 + the plan tag, followed by four points.
+// Five presence bits in separate columns precede nine payload words.
+fn ce_fields_stop(stop: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if stop.len<20 or stop[1]>6: return -2
+	var mask: u32=0
+	var bytes: u32=12
+	if stop[1]!=0: bytes+=4
+	if stop[1]==6: bytes+=16
+	for j in 0..<5:
+		if stop[6+j]>1: return -2
+		if stop[6+j]==1:
+			mask=mask|(1<<j)
+			bytes+=4
+			if j==1: bytes+=12
+			if j==4: bytes+=4
+	if dst.len<bytes: return -1
+	let _=scene_put32(edit dst:,i:0,v:stop[0])
+	var at: u32=8
+	if stop[1]==0:
+		let _=scene_put32(edit dst:,i:4,v:0)
+	else:
+		let _=scene_put32(edit dst:,i:4,v:1)
+		let _=scene_put32(edit dst:,i:8,v:stop[1]-1)
+		at=12
+		if stop[1]==6:
+			for j in 0..<4:
+				let _=scene_put32(edit dst:,i:at,v:stop[2+j])
+				at+=4
+	let _=scene_put32(edit dst:,i:at,v:mask)
+	at+=4
+	for i in 0..<9:
+		var bit: u32=16
+		if i==0: bit=1
+		else if i<5: bit=2
+		else if i==5: bit=4
+		else if i==6: bit=8
+		if (mask&bit)!=0:
+			let _=scene_put32(edit dst:,i:at,v:stop[11+i])
+			at+=4
+	return as_i64(at)
+
+// Each entry points into the name pool and the 20-word stop table.
+// Keep the raw f32 bits through validation and encoding.
+fn ce_fields_anim(entry, stops: Slice[u32], names: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let start=entry[0]
+	let n=entry[1]
+	let first=entry[14]
+	let count=entry[15]
+	if start>names.len or n>names.len-start: return -2
+	if first>stops.len/20 or count>stops.len/20-first: return -2
+	if entry[5]>1 or entry[6]>1 or entry[9]>5: return -2
+	var size: u32=36
+	if entry[9]==5: size+=16
+	if dst.len<size or n>dst.len-size: return -1
+	let _=scene_put32(edit dst:,i:0,v:n)
+	for i in 0..<n: dst[4+i]=names[start+i]
+	var at=4+n
+	for j in 0..<3:
+		let _=scene_put32(edit dst:,i:at,v:entry[2+j])
+		at+=4
+	let _=scene_put32(edit dst:,i:at,v:entry[7])
+	let _=scene_put32(edit dst:,i:at+4,v:entry[8])
+	let _=scene_put32(edit dst:,i:at+8,v:entry[5]|(entry[6]<<1))
+	let _=scene_put32(edit dst:,i:at+12,v:entry[9])
+	at+=16
+	if entry[9]==5:
+		for j in 0..<4:
+			let _=scene_put32(edit dst:,i:at,v:entry[10+j])
+			at+=4
+	let _=scene_put32(edit dst:,i:at,v:count)
+	at+=4
+	for j in 0..<count:
+		let used=ce_fields_stop(stop:stops.tail((first+j)*20),edit dst:dst.tail_mut(at))
+		if used<0: return used
+		at+=as_u32(used)
+	return as_i64(at)
+
+// Borrowed enter, borrowed exit, owned enter, owned exit. Each pair
+// is a first index and a count. An owned empty list overrides a loan.
+@export_abi
+pub fn ce_fields_motion_document(owned: u32, lists, entries, stops: Slice[u32], names: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if lists.len!=8 or owned>3 or entries.len%16!=0 or stops.len%20!=0: return -2
+	if dst.len<8: return -1
+	var at: u32=8
+	for side in 0..<2:
+		var p=side*2
+		if (owned&(1<<side))!=0: p+=4
+		let first=lists[p]
+		let count=lists[p+1]
+		if first>entries.len/16 or count>entries.len/16-first: return -2
+		let _=scene_put32(edit dst:,i:side*4,v:count)
+		for j in 0..<count:
+			let used=ce_fields_anim(entry:entries.tail((first+j)*16),stops:,names:,edit dst:dst.tail_mut(at))
+			if used<0: return used
+			at+=as_u32(used)
+	return as_i64(at)
+
+// Select before limiting to the first eight layers. A fixed colour
+// has one payload word, a light/dark pair supplies both.
+@export_abi
+pub fn ce_fields_shadow_list(owned: bool, borrowed, local: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if owned: return ce_fields_layers(src:local,edit dst:)
+	return ce_fields_layers(src:borrowed,edit dst:)
+
+fn ce_fields_layers(src: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if src.len%8!=0: return -2
+	var layers: FixedArray[u32,56]=fixed_new()
+	var n=src.len/8
+	if n>8: n=8
+	for i in 0..<n:
+		let p=i*8
+		for j in 0..<5: layers[i*7+j]=src[p+j]
+		if src[p+5]>1: return -2
+		layers[i*7+5]=src[p+6]
+		layers[i*7+6]=src[p+6+src[p+5]]
+	return ce_box_shadow_row(layers:layers.as_slice().take(7*n),edit dst:)

@@ -49,6 +49,9 @@ cargo = ["--manifest-path", "oracle/Cargo.toml", "--offline", "--locked", "--rel
 def command(*args, **kw):
     env = kw.get("env", {})
     prefix = "".join(f"{k}={env[k]} " for k in ("BASE_BINDINGS", "BASE_CASES", "BASE_SKIP") if k in env)
+    if "BASE_ARENA_HEADER" in env:
+        prefix += 'BASE_CLANG="${LASER_WASM_CC:-$(command -v clang)}" '
+        prefix += 'BASE_ARENA_HEADER="$WORK/vector/arena.h" LASER_WASM_CC=./oracle/arena_cc.py '
     commands.append((prefix + shlex.join(list(map(str, args)))).replace(str(work), "$WORK")
                     .replace(str(root), ".").replace(str(scratch), "$CARGO_TARGET_DIR/base-check")
                     .replace(str(bin_dir), "$CARGO_TARGET_DIR/release")
@@ -139,6 +142,26 @@ def differential(name, d, bench=False):
     return result.splitlines()
 
 
+def arena_env(d):
+    # The stock Wasm build omits Arena. Use the exact declarations from
+    # this build's emitted ABI, together with a test-only heap. Nothing
+    # in the generated translation unit or the compiler is edited.
+    header = (d / "laser_rt.h").read_text()
+    start = header.index("typedef void (*LaserDropFn)")
+    end = header.index("/* Reset `len = 0`", start)
+    runtime = header[start:end]
+    heap = Path("oracle/wasm_heap.h").read_text()
+    include = d / "arena.h"
+    include.write_text(heap + runtime)
+    meta = {"runtime_sha256": sha(runtime), "heap_sha256": sha(heap),
+            "allocator": "one live 64 KiB block for vector tests only"}
+    cc = os.environ.get("LASER_WASM_CC") or shutil.which("clang")
+    if not cc:
+        sys.exit("Set LASER_WASM_CC to Wasm clang")
+    return dict(os.environ, BASE_CLANG=cc, BASE_ARENA_HEADER=str(include),
+                LASER_WASM_CC=str(root / "oracle/arena_cc.py")), meta
+
+
 def check(name):
     global commands
     d = work / name
@@ -157,6 +180,7 @@ def check(name):
     info["source_sha256"] = sha(raw)
     regression = root / "oracle/regressions" / (name + ".lsrk")
     tests = regression.read_text() if regression.exists() else ""
+    info["rung2"]["regression_sha256"] = sha(tests)
     # Explicit target selection requires one standalone file. Also test
     # actual import resolution for the JSON entry before joining its bodies.
     deps = ""
@@ -204,15 +228,34 @@ def check(name):
         tests=verdict["passed"], arms=verdict["arms"], rejected=[])
     print("three arms", verdict["passed"], "including", count, "vectors", flush=True)
     for line in Path("oracle/mutations.tsv").read_text().splitlines():
-        module, old, new = line.split("\t")
+        module, old, new, *scope = line.split("\t")
         if module != name:
             continue
         assert old in raw, old
         mutant = d / ("mutation%d.lsrk" % len(info["rung2"]["rejected"]))
-        mutant.write_text(join(raw.replace(old, new, 1)))
+        body = raw
+        if scope:
+            entry, test = scope
+            start = raw.index("pub fn " + entry + "(")
+            stop = raw.find("\n@export_abi", start)
+            if stop == -1:
+                stop = len(raw)
+            assert raw[start:stop].count(old) == 1
+            body = raw[:start] + raw[start:].replace(old, new, 1)
+        else:
+            body = raw.replace(old, new, 1)
+        mutant.write_text(join(body))
         p = command(laser, "test", mutant, *target, "--json")
         if not p.returncode or not json.loads(p.stdout)["failed"]:
             raise RuntimeError(line + "\n" + p.stdout)
+        if scope:
+            binary = mutant.with_suffix(".wasm")
+            run(laser, "build", mutant, "--target=wasm32", "--lean", "--release", "-o", binary)
+            fail = command("node", "oracle/wasm.js", binary)
+            if not fail.returncode or "Error: laser_" + test + "\n" not in fail.stdout:
+                raise RuntimeError(line + "\n" + fail.stdout)
+            info["rung2"].setdefault("wasm_rejected", []).append([entry, test, old, new])
+            print("refused hosted and Wasm", entry, test, flush=True)
         info["rung2"]["rejected"].append([old, new])
     assert info["rung2"]["rejected"]
     commands = info["rung1"]["commands"]
@@ -228,11 +271,14 @@ def check(name):
         (d / "wasm-error").write_text(wasm.stdout)
         if name != "vector" or "undeclared identifier 'LaserArena'" not in wasm.stdout:
             raise RuntimeError(wasm.stdout)
-        info["wasm32"]["blocked"] = wasm.stdout.splitlines()[1]
-    else:
-        result = run("node", "oracle/wasm.js", d / "test.wasm")
-        assert int(result.split()[-1]) == verdict["passed"]
-        info["wasm32"]["passed"] = verdict["passed"]
+        info["wasm32"]["stock_error"] = wasm.stdout.splitlines()[1]
+        env, info["wasm32"]["test_runtime"] = arena_env(d)
+        run(laser, "build", src, "--target=wasm32", "--lean", "--release",
+            "-o", d / "test.wasm", env=env)
+    flags = ["--heap"] if "test_runtime" in info["wasm32"] else []
+    result = run("node", "oracle/wasm.js", d / "test.wasm", *flags)
+    assert int(result.split()[-1]) == verdict["passed"]
+    info["wasm32"]["passed"] = verdict["passed"]
     info["rung"] = 2
     print("Lean", info["rung1"]["native64"], "Wasm", info["wasm32"], flush=True)
 

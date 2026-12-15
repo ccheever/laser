@@ -1,0 +1,120 @@
+// Scratch state belongs to one call. [depth, newly created, removed,
+// deferred failure]. The host lends the path chain and open handles.
+// Completion 0 succeeds, 1 unavailable, 2 quota, 3 fault, 4 missing,
+// 5 existing, 6 no more entries, 7 entry, 8 parent.
+@export_abi
+pub fn gn_open(request, reply, seed: u32, absolute: bool, name: Slice[u8], edit s: Slice[u32]) -> u32:
+	if s.len<4: return 101
+	if request==0:
+		for i in 0..<4: s[i]=0
+		if not absolute and seed!=3: return 1
+		return 2
+	if reply>=1 and reply<=3: return 100+reply
+	if request==1: return 2
+	if request==2:
+		if reply==4: return 3
+	if request==3:
+		if reply!=8 or s[0]==4294967295: return 101
+		s[0]=s[0]+1
+		s[1]=1
+		return 2
+	if request==2 or request==4:
+		if s[0]>0:
+			s[0]=s[0]-1
+			return 4
+		if s[1]==1 and seed==2: return 103
+		if seed==4: return 8
+		return 5
+	if request==5:
+		if reply!=8: return 8
+		if seed==6: return 101
+		return 6
+	if request==6: return 7
+	if request==7: return 5
+	if request==8: return 9
+	if request==9:
+		if seed==1: return 11
+		return 10
+	if request==10: return 11
+	if request==11: return 12
+	if request==12:
+		if reply==7:
+			if name.len>=11 and name.eq_at(0,b".exact-tmp-"): return 13
+			return 12
+		if reply!=6: return 101
+		if s[2]!=0:
+			if seed==6: return 101
+			return 14
+	if request==13:
+		s[2]=1
+		return 12
+	if request==12 or request==14:
+		if seed==1: return 100
+		return 15
+	if request==15: return 100
+	return 101
+
+// op 1 put, 2 get, 3 drop. An unlock never rolls back a rename.
+// Drop reports the first failure, including an unlock error on success.
+@export_abi
+pub fn gn_blob(op, request, reply: u32, skip, fail_sync: bool, name: Slice[u8], edit prior: Slice[u32]) -> u32:
+	if prior.len==0: return 101
+	if request==0:
+		prior[0]=0
+		if gdur_valid_name(name)!=0: return 104
+		if op==2: return 3
+		return 1
+	if request==1:
+		if reply!=0: return 100+reply
+		if op==1: return 2
+		return 4
+	if request==3:
+		if reply==4: return 105
+		return 100+reply
+	if request==2:
+		prior[0]=reply
+		return 7
+	if request==4:
+		if reply==4 and skip: return 7
+		if reply==0 or reply==4:
+			if not fail_sync: return 5
+			prior[0]=1
+		else:
+			prior[0]=reply
+		return 7
+	if request==5:
+		if reply==0: return 6
+		prior[0]=reply
+		return 7
+	if request==6: return 7
+	if request==7:
+		if prior[0]!=0 or op==1: return 100+prior[0]
+		return 100+reply
+	return 101
+
+// Each packed entry is one length byte followed by up to 64 ASCII bytes.
+// Return indices in Rust str order. No index is published on bad input.
+@export_abi
+pub fn gn_store_order(names: Slice[u8], edit order: Slice[u32]) -> bool:
+	facets fuel
+	if names.len%65!=0 or names.len/65!=order.len: return false
+	for i in 0..<order.len:
+		if names[i*65]>64: return false
+	for i in 0..<order.len:
+		let item=names.tail(65*i+1).take(as_u32(names[65*i]))
+		var low: u32=0
+		var high=i
+		while low<high:
+			let mid=low+(high-low)/2
+			let j=order[mid]*65
+			let other=names.tail(j+1).take(as_u32(names[j]))
+			if base_compare(a: item,b: other)<0:
+				high=mid
+			else:
+				low=mid+1
+		var pos=i
+		while pos>low:
+			order[pos]=order[pos-1]
+			pos=pos-1
+		order[low]=i
+	return true

@@ -199,8 +199,8 @@ each field. No syntax change is proposed for these decisions.
 
 [observed] At compiler 2f0700f0 the production join builds without the
 Rust workspace. The harness requires LSR0102 for a deliberate missing
-call and rejects duplicate joined symbols. The first audit of existing
-code found no dynamic eq_at, arena budget or Slice[i64] dependence.
+call and rejects duplicate joined symbols. Production has no
+Arena or Slice[i64] dependency.
 Terminal zero now has an explicit f32 binding. The new code uses dynamic
 needles after length checks. Same-length mismatches in options,
 reservations and short text distinguish a false positive. WebAssembly
@@ -223,7 +223,10 @@ and the live change decision. The four UTF-8 validators also received
 Rust's text edit and label APIs require valid strings. The generator
 checks invalid raw bytes against Rust UTF-8 validation before the
 typed boundary. The comparison cursor uses a Rust slice oracle. The
-full poll trace uses the original private method.
+full poll trace uses the original private method. Another 4,096
+generated row groups check sparse overlap, zero spans and saturated
+endpoints against form_grid. Every invalid presence and operation
+tag in the one-byte range is rejected.
 
 The independent per-file mutation command runs the relevant committed
 rows and guards on Wasm, including an extra check for malformed
@@ -237,12 +240,15 @@ on failing test names in core-layout, core-plan and core-http. All
 nonignored core-cost tests pass. These observations do not establish
 whole-driver ownership, full case replay, or adoption readiness.
 
-[observed] The ff3c572c6 refresh includes the shared declarations,
-budget, tree orphan operation and base snapshot 003 UTF-8 validation.
+[observed] The aa1a78cb3 snapshot includes the shared declarations,
+budget, orphan operation and its new 64-child limit helper. The UTF-8
+validator uses base snapshot 003. All 11 job call sites in repro now
+type-check with the published layout/api join. None of these probes
+runs a live session. The core flush_sync call is still unavailable.
 Local encodings still cover kind tags, font identifiers, style words,
 the grid maximum, tracks, cursor words and scalar calculation tags.
-The other vendor files are snapshots. BLOCKERS.md gives missing job
-and session operations with their source sites. No new language change
+The other vendor files are snapshots. BLOCKERS.md lists the missing
+session transfers at each source site. No new language change
 or adoption proposal. The lane disallows reviewers and remote commands.
 
 ## Updated release measurements
@@ -262,16 +268,19 @@ with the middle half in parentheses. The control column uses the
 median paired control/stock change. RSS is median process high water
 in KiB from Darwin time -l, stock then mixed. It includes startup and
 libraries, so a small difference cannot establish allocation parity.
-The machine was shared and the final mutation sweep overlapped timing.
+The machine was shared. The bulk measurements ran between sweeps.
 Raw samples are in oracle/paired.csv.
 
 | Workload | Calls per batch | Stock ns | Mixed ns | Paired change | Control | RSS KiB |
 |---|---:|---:|---:|---:|---:|---:|
-| undo | 2,000 | 506.1 | 2,679.4 | +430.9% (+381.8 to +471.1) | +1.1% | 2,720 / 2,688 |
-| grid | 400 | 16,129.5 | 14,765.4 | -8.5% (-11.4 to +4.1) | -2.2% | 2,688 / 2,704 |
-| reserve | 20,000 | 20.5 | 52.3 | +153.6% (+107.1 to +157.2) | -2.8% | 2,960 / 2,976 |
-| select | 20,000 | 117.6 | 449.1 | +276.3% (+265.4 to +296.2) | +2.0% | 3,024 / 3,136 |
-| rollback | 1,000 | 1,351.8 | 1,437.9 | +11.2% (-27.4 to +27.3) | -0.8% | 3,200 / 3,184 |
+| undo | 2,000 | 500.0 | 2,650.4 | +421.4% (+408.7 to +432.9) | -3.1% | 2,736 / 2,640 |
+| grid | 400 | 15,966.1 | 14,552.3 | -8.5% (-11.4 to -6.3) | -0.8% | 2,704 / 2,672 |
+| reserve | 20,000 | 21.9 | 46.3 | +111.0% (+89.3 to +134.2) | +0.5% | 2,976 / 2,944 |
+| select | 20,000 | 118.5 | 442.9 | +274.3% (+253.2 to +284.6) | +0.8% | 3,056 / 3,104 |
+| rollback | 1,000 | 1,236.4 | 1,452.6 | +16.7% (+8.9 to +32.0) | -1.3% | 3,168 / 3,152 |
+| insert128 | 640 | 7,545.0 | 9,778.1 | +28.7% (+25.8 to +38.2) | +0.8% | 3,376 / 3,456 |
+| insert2048 | 40 | 267,675.0 | 204,706.2 | -25.4% (-29.2 to -21.6) | -2.6% | 7,776 / 8,176 |
+| insert8192 | 10 | 1,235,100.0 | 921,820.8 | -25.4% (-35.2 to -21.5) | +2.4% | 21,664 / 23,248 |
 
 One undo call pushes and pops 129 root records across three chunks
 then settles. Grid copies and summarizes 8,193 bytes of three-byte lines.
@@ -280,16 +289,27 @@ entries. Select collects four captions. Rollback begins a turn, mounts
 a text node, changes its reservation and polls rollback to completion.
 For the two caption microbenchmarks, the harness mounts text nodes
 and installs a synthetic caption list. It calls the real select label
-method directly. The reservation checksum consumes the input length,
-with the map itself passed to black_box. The paired checksums alone
-would miss a bad map update. Differential traces compare live contents.
-Rollback is the integrated sample. It does not run a full document flush.
+method directly. The reservation checksum now consumes the
+length retrieved from the live map. Rollback is the integrated sample.
+It omits full document flush.
 
-[inferred] The mixed path regressed on undo, reservation updates and
-select. Grid's apparent improvement and the integrated turn's overhead
-both have a middle half crossing zero. Neither establishes parity.
-Keep shipping Rust. In a separate integrated profiling pass, measure
-how much time goes to per-record ABI transfers and repeated packing.
-Try lending chunks for batch drains and retaining caption buffers,
-then repeat all affected comparisons and drop checks. Those are
-hypotheses, with no adoption decision based on them.
+Each insert call starts a turn with N mounted captions, sets and reads
+each reservation once and rolls back to the empty map. Mounting occurs
+before timing. Each batch handles 81,920 reservations. From 2,048 to
+8,192 entries, a fourfold increase in work took 4.50 times as long in
+the mixed driver. Peak RSS for the largest batch was 1,584 KiB higher
+in the mixed driver. Rust and K use different storage layouts. The host
+retains a parallel sparse hold table and a word buffer in the K case.
+The radix depth bound and geometric capacity bound explain why the live
+implementation avoids quadratic byte copying. Timings alone cannot
+establish asymptotic behavior.
+
+[inferred] Large insertion batches and grid text improved in this run.
+Undo, individual reservation updates, small batches, select, template
+resolution and the integrated rollback path regressed. Keep shipping
+Rust. The bulk insertion timings include driver lookup and rollback, so
+they cannot isolate the cost of a tree operation. In a separate profiling
+pass measure per-record ABI transfers, packing and hold storage. Test
+batching chunk transfers and retaining caption buffers, then rerun the
+affected comparisons and drop checks. No adoption or syntax change is
+proposed.

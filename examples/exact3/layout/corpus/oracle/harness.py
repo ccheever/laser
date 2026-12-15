@@ -1,7 +1,7 @@
 """Link a recorder to the exact Cargo artifacts of the locked binary crate.
 
-Corpus is a binary, so rustc takes a private copy of its modules. Append only
-recorder functions for access to private items. No cargo target is edited.
+Corpus is a binary, so rustc takes a private copy of its modules. Append recorder
+functions or install the requested private call-site probes. No cargo target is edited.
 """
 import json
 import os
@@ -29,7 +29,7 @@ def compile_oracle(name, main, additions=None, libraries=()):
     if not (stage.parent/"data").exists(): (stage.parent/"data").symlink_to(manifest/"data")
     for file,addition in (additions or {}).items():
         p=stage/file
-        p.write_text(p.read_text()+'\n'+addition+'\n')
+        p.write_text(addition(p.read_text()) if callable(addition) else p.read_text()+'\n'+addition+'\n')
     (stage/'probe.rs').write_text((SRC/'main.rs').read_text().split('fn run(')[0]+main)
     flags=['--cfg','test','--edition=2024','-Awarnings','-O','-Clto=thin']
     for path in sorted(set(p.parent for p in deps.values())):

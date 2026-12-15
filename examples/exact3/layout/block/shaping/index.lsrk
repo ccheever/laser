@@ -1,0 +1,61 @@
+// Ready runs, em sizes, and resolved metrics are append-only until
+// retirement. Buckets link dense rows, so a new loan can grow in place.
+// The paragraph hash only filters candidates. Ask for a byte comparison
+// when the ticket fields agree and identity differs.
+@export_abi
+pub fn lb_batch_same(a,b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return a.len==b.len and a.eq_at(0,b)
+
+@export_abi
+pub fn lb_batch_index(key: Slice[u32],start: u32,create: bool,edit table: Slice[u32],edit reply: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let width=key.len
+	if (width!=2 and width!=14) or reply.len<3: return false
+	let stride=width+1
+	reply[0]=0
+	reply[1]=0
+	reply[2]=0
+	if table.len<258:
+		if start!=0: return false
+		if create: reply[2]=258+4*stride
+		return true
+	let n=table[0]
+	if n>(table.len-258)/stride or start>n: return false
+	var h: u32=0
+	for i in 0..<width: h=(h^key[i])*%16777619
+	let bucket=1+h%257
+	var id=table[bucket]
+	if start!=0: id=table[258+(start-1)*stride]
+	while id!=0:
+		if id>n: return false
+		let p=258+(id-1)*stride
+		var equal=true
+		for i in 0..<width:
+			if table[p+1+i]!=key[i]:
+				equal=false
+				break
+		if equal:
+			reply[0]=id
+			return true
+		let next=table[p]
+		if next>=id: return false
+		id=next
+	if not create: return true
+	if n==(table.len-258)/stride:
+		return lb_directory_grow(n:,stride:,edit reply:)
+	let p=258+n*stride
+	table[p]=table[bucket]
+	for i in 0..<width: table[p+1+i]=key[i]
+	table[0]=n+1
+	table[bucket]=n+1
+	reply[0]=n+1
+	reply[1]=1
+	return true
+
+// Width is either a font triple or the 15-word request row.
+// Both maximum whole row counts are odd.
+fn lb_directory_grow(n,stride: u32,edit reply: Slice[u32]) -> bool:
+	if n>(0xffffffff-258)/stride/2: return false
+	reply[2]=258+(2*n+1)*stride
+	return true

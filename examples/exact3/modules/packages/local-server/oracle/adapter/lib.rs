@@ -236,15 +236,27 @@ impl LocalServerSession {
         self.tcp.get(id).map(|r| r.1)
     }
     pub fn close_listener(&mut self, id: u64) -> bool {
-        if self.tcp.take(id).is_some() {
-            return true;
-        }
+        let mut phase = 0;
+        let mut tcp = false;
         #[cfg(unix)]
-        if let Some((_, p)) = self.unix.take(id) {
-            let _ = std::fs::remove_file(p);
-            return true;
+        let mut path = None;
+        #[cfg(not(unix))]
+        let path: Option<()> = None;
+        loop {
+            phase = ls_close(phase, cfg!(unix), tcp, path.is_some()).unwrap();
+            match phase {
+                1 => tcp = self.tcp.take(id).is_some(),
+                #[cfg(unix)]
+                2 => path = self.unix.take(id).map(|(_, p)| p),
+                #[cfg(unix)]
+                3 => {
+                    let _ = std::fs::remove_file(path.as_ref().unwrap());
+                }
+                4 => return true,
+                5 => return false,
+                _ => unreachable!(),
+            }
         }
-        false
     }
     fn counts(&self, op: u32) -> u64 {
         #[cfg(unix)]
@@ -416,35 +428,49 @@ impl LocalServerSession {
             9 => return Err(io("HTTP request head too large")),
             _ => return Err(io(e.unwrap())),
         }
-        let req = parse(&head, addr.port())?;
-        let (status, headers, body) = responder(&req);
-        let mut resp = vec![];
-        let mut part = |tag, k: &str, v: &str| -> Result<(), LocalServerError> {
-            let mut dst = vec![0; capacity(5, k.len() + v.len())];
-            let n = ls_response(
-                tag,
-                status.into(),
-                k.as_bytes(),
-                v.as_bytes(),
-                body.len() as u64,
-                &mut dst,
-            )
-            .unwrap();
-            if n == 0 {
-                return Err(LocalServerError::InvalidArgument(
-                    "HTTP response header contains forbidden CR/LF or control characters".into(),
-                ));
+        let request = parse(&head, addr.port());
+        let mut callback = Some(responder);
+        let mut job = [0; 2];
+        let mut failure = request.as_ref().err().cloned();
+        let mut response = Vec::new();
+        let (mut status, mut headers, mut body) = (0u16, Vec::new(), Vec::new());
+        loop {
+            let phase = ls_serve(&mut job, headers.len() as u64, failure.is_some()).unwrap();
+            match phase {
+                1 => (status, headers, body) = callback.take().unwrap()(request.as_ref().unwrap()),
+                2..=4 => {
+                    let (k, v) = match phase {
+                        3 => {
+                            let (key, value) = &headers[job[1] as usize - 1];
+                            (key.as_str(), value.as_str())
+                        }
+                        _ => ("", ""),
+                    };
+                    let mut dst = vec![0; capacity(5, k.len() + v.len())];
+                    let n = ls_response(
+                        phase - 2,
+                        status.into(),
+                        k.as_bytes(),
+                        v.as_bytes(),
+                        body.len() as u64,
+                        &mut dst,
+                    )
+                    .unwrap();
+                    if n == 0 {
+                        failure = Some(LocalServerError::InvalidArgument(
+                            "HTTP response header contains forbidden CR/LF or control characters"
+                                .into(),
+                        ));
+                    } else {
+                        response.extend_from_slice(&dst[..n as usize]);
+                    }
+                }
+                5 => failure = send(&mut stream, deadline, false, &response, &body).err(),
+                6 => return request,
+                7 => return Err(failure.unwrap()),
+                _ => unreachable!(),
             }
-            resp.extend_from_slice(&dst[..n as usize]);
-            Ok(())
-        };
-        part(0, "", "")?;
-        for (k, v) in headers {
-            part(1, &k, &v)?
         }
-        part(2, "", "")?;
-        send(&mut stream, deadline, false, &resp, &body)?;
-        Ok(req)
     }
 }
 

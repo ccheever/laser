@@ -167,6 +167,7 @@ pub(super) fn probe_limits(){
     case!("solve",[r.n,axis,axis,r.mu,r.depth,s.mass_scale,s.impulse_scale,s.bias_rate,r.gap,false,false,false,
         c.max_push_out_speed,c.restitution_threshold,c.slop,h,false,r.j,r.t,false,false,Endpoint(a),Endpoint(b)],
         [row.j,row.t,row.responded[0],row.responded[1],bodies[0].v,bodies[0].spin,bodies[1].v,bodies[1].spin]);
+    probe_limits_extra();
     let mut t=Row{count:2,..r};
     t.capture(&[a,b],h,0.5);
     case!("record_contact",[axis,r.n,r.geometric_gap,2u32,false,t.restitution,h,0.5f32,Endpoint(a),Endpoint(b),
@@ -300,6 +301,57 @@ fn probe_row_edges() {
         let mut row=r;
         row.solve_inner(&mut pair,c,h,false);
         case!("solve",[r.n,normal,tangent,r.mu,r.depth,soft.mass_scale,soft.impulse_scale,soft.bias_rate,r.gap,false,false,false,
+            c.max_push_out_speed,c.restitution_threshold,c.slop,h,false,r.j,r.t,false,false,Endpoint(a),Endpoint(b)],
+            [row.j,row.t,row.responded[0],row.responded[1],pair[0].v,pair[0].spin,pair[1].v,pair[1].spin]);
+    }
+}
+
+fn probe_limits_extra(){
+    let c=PhysicsConfig::default();
+    let h=c.dt/c.substeps as f32;
+    let mut a=Body::default();
+    a.rot=V::X;
+    let mut b=a;
+    b.mass.inv_mass=1.;
+    for count in 0..=2 {
+        for j in [V::ZERO,V::X,V::Y,V::ONE] {
+            for gap in [V::ZERO,V::X,V::Y,V::ONE] {
+                let r=Row{count,j,swept:true,geometric_gap:gap,..Default::default()};
+                case!("bears_load",[true,false,count as u32,j,gap,r.depth],[r.bears_load()]);
+            }
+        }
+    }
+    for (count,x,y,swept) in [(1,c.slop.next_up(),0.,true),(2,f32::EPSILON,0.,false)] {
+        let mut r=Row{ids:[0,1],n:V::X,count,anchors:[[V::ZERO;2],[V::new(x,1.),V::new(y,-1.)]],
+            swept,..Default::default()};
+        probe_transitions(r,[a,b],c,h);
+        r.joint=Some(EntityKey::default().to_entity());
+        r.rest=0.75;
+        probe_transitions(r,[a,b],c,h);
+    }
+    let normal=Axis{diag:V::ONE,..Default::default()};
+    for gap in [V::new(0.,c.slop),V::new(0.,c.slop.next_up())] {
+        let r=Row{ids:[0,1],n:V::X,count:2,normal,tangent:normal,mu:0.5,swept:true,gap,j:V::ONE,..Default::default()};
+        b.v=V::new(0.,2.);
+        let mut pair=[a,b];
+        let mut row=r;
+        row.solve_inner(&mut pair,c,h,false);
+        let s=SoftCoeffs::HARD;
+        case!("solve",[r.n,normal,normal,r.mu,r.depth,s.mass_scale,s.impulse_scale,s.bias_rate,r.gap,true,false,true,
+            c.max_push_out_speed,c.restitution_threshold,c.slop,h,false,r.j,r.t,false,false,Endpoint(a),Endpoint(b)],
+            [row.j,row.t,row.responded[0],row.responded[1],pair[0].v,pair[0].spin,pair[1].v,pair[1].spin]);
+    }
+    b.v=V::new(-0.,-0.);
+    b.spin=-1.;
+    let axis=Axis{diag:V::ONE,arm:[V::ZERO,V::new(0.,2.)],..Default::default()};
+    let s=SoftCoeffs{mass_scale:1.,impulse_scale:-0.,bias_rate:1.};
+    for depth in [-0.,0.]{
+        let r=Row{ids:[0,1],n:V::X,count:2,normal:axis,tangent:normal,depth,gap:V::new(-0.,0.),
+            j:V::new(-0.,-1.),coeff:Some(s),..Default::default()};
+        let mut pair=[a,b];
+        let mut row=r;
+        row.solve_inner(&mut pair,c,h,false);
+        case!("solve",[r.n,axis,normal,r.mu,r.depth,s.mass_scale,s.impulse_scale,s.bias_rate,r.gap,true,false,false,
             c.max_push_out_speed,c.restitution_threshold,c.slop,h,false,r.j,r.t,false,false,Endpoint(a),Endpoint(b)],
             [row.j,row.t,row.responded[0],row.responded[1],pair[0].v,pair[0].spin,pair[1].v,pair[1].spin]);
     }

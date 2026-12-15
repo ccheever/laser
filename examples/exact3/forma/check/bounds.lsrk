@@ -1,0 +1,139 @@
+const FORMA_AXES: u32=32
+const FORMA_WHENS: u32=64
+const FORMA_REFERENCE_DEPTH: u32=512
+const FORMA_REFERENCE_MESSAGE: Slice[u8]=b"a chain of tokens naming one another, with the functions their values nest, is at most 512 deep"
+
+// First word is the current depth. Walks also have a one-based first
+// failed token. A failed enter leaves the matching exit count unchanged.
+@export_abi
+pub fn forma_depth(op,token: u32,edit state: Slice[u32]) -> u32:
+	if state.len==0 or (op==2 and state.len<2): return FORMA_SHORT
+	if op==0:
+		if state[0]>0: state[0]-=1
+		return 1
+	if state[0]>=FORMA_REFERENCE_DEPTH:
+		if op==2 and state[1]==0: state[1]=token+1
+		return 0
+	state[0]+=1
+	return 1
+
+@export_abi
+pub fn forma_too_deep(edit dst: Slice[u8]) -> u32:
+	let pos=forma_string(edit dst:,pos: 0,s: b"forma-reference-depth")
+	return forma_string(edit dst:,pos:,s: FORMA_REFERENCE_MESSAGE)
+
+fn forma_count(s: Slice[u8],field: u32) -> u32:
+	let p=s.read_u32_le(field)
+	if p==0: return 0
+	return s.read_u32_le(p)
+
+fn forma_entry(s: Slice[u8],field,i: u32) -> u32:
+	return s.read_u32_le(s.read_u32_le(field)+4+4*i)
+
+fn forma_diag_open(edit dst: Slice[u8],pos,line,col: u32,id: Slice[u8]) -> u32:
+	let p=forma_write(edit dst:,pos:,v: line)
+	let q=forma_write(edit dst:,pos: p,v: col)
+	return forma_string(edit dst:,pos: q,s: id)
+
+fn forma_diag_count(edit dst: Slice[u8],pos,line,col: u32,id,a,b: Slice[u8],n: u32) -> u32:
+	var digits: FixedArray[u8,20]=fixed_new()
+	let m=as_u32(base_digits(bits: as_u64(n),is_signed: false,edit dst: digits.as_mut_slice()))
+	let p=forma_diag_open(edit dst:,pos:,line:,col:,id:)
+	let start=forma_write(edit dst:,pos: p,v: a.len+b.len+m)
+	let x=forma_add(edit dst:,pos: start,s: a)
+	let y=forma_add(edit dst:,pos: x,s: b)
+	return forma_add(edit dst:,pos: y,s: digits.as_slice().take(m))
+
+fn forma_bound_size(edit dst: Slice[u8],pos,line,col: u32,what: Slice[u8],n: u32) -> u32:
+	if n<=FORMA_VALUE_BYTES: return pos
+	return forma_diag_count(edit dst:,pos:,line:,col:,id: b"forma-value-size",a: what,b: b" is at most 4096 bytes; this one is ",n:)
+
+fn forma_bound_word(s: Slice[u8],field,at: u32,what: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	return forma_bound_size(edit dst:,pos:,line: s.read_u32_le(at+4),col: s.read_u32_le(at+8),what:,n: forma_count(s:,field:))
+
+fn forma_bound_value(s: Slice[u8],field,at: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	let n=forma_count(s:,field:)
+	if n>FORMA_VALUE_BYTES: return forma_bound_word(s:,field:,at:,what: b"a value",edit dst:,pos:)
+	let depth=forma_vdepth(s.tail(s.read_u32_le(field)+4).take(n))
+	if depth<=FORMA_VALUE_DEPTH: return pos
+	return forma_diag_count(edit dst:,pos:,line: s.read_u32_le(at+4),col: s.read_u32_le(at+8),id: b"forma-value-depth",a: FORMA_DEEP,b: b"; this one nests ",n: depth)
+
+// Group 0 is a token, 1 a dial and 2 a component parameter.
+fn forma_bound_row(s: Slice[u8],row,group: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=forma_bound_word(s:,field: row,at: row,what: b"a name",edit dst:,pos:)
+	if group!=1 and s.read_u32_le(row+24)!=0:
+		p=forma_bound_word(s:,field: row+24,at: row,what: b"a kind",edit dst:,pos: p)
+	let v=row+12
+	p=forma_bound_value(s:,field: v,at: v,edit dst:,pos: p)
+	if group==0:
+		let whens=forma_count(s:,field: row+28)
+		for i in 0..<whens:
+			let w=forma_entry(s:,field: row+28,i:)
+			p=forma_bound_value(s:,field: w,at: w,edit dst:,pos: p)
+			let pairs=forma_count(s:,field: w+20)
+			for j in 0..<pairs:
+				let c=forma_entry(s:,field: w+20,i: j)
+				p=forma_bound_word(s:,field: c,at: w,what: b"a name",edit dst:,pos: p)
+				p=forma_bound_word(s:,field: c+4,at: w,what: b"a name",edit dst:,pos: p)
+	else:
+		let limits=s.read_u32_le(row+28)
+		if limits!=0:
+			p=forma_bound_value(s:,field: limits,at: v,edit dst:,pos: p)
+			p=forma_bound_value(s:,field: limits+4,at: v,edit dst:,pos: p)
+	let meta=forma_count(s:,field: row+32)
+	for i in 0..<meta:
+		let pair=forma_entry(s:,field: row+32,i:)
+		let n=forma_count(s:,field: pair)+1+forma_count(s:,field: pair+4)
+		p=forma_bound_size(edit dst:,pos: p,line: s.read_u32_le(v+4),col: s.read_u32_le(v+8),what: b"a metadata word",n:)
+	return p
+
+fn forma_bound_whens(s: Slice[u8],field: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	let count=forma_count(s:,field:)
+	for i in 0..<count:
+		let list=forma_entry(s:,field:,i:)+28
+		let n=forma_count(s:,field: list)
+		if n>FORMA_WHENS:
+			let w=forma_entry(s:,field: list,i: FORMA_WHENS)
+			p=forma_diag_count(edit dst:,pos: p,line: s.read_u32_le(w+12),col: s.read_u32_le(w+16),id: b"forma-whens",a: b"a token or param has at most 64 `when` lines; this one has ",b: b"",n:)
+	return p
+
+@export_abi
+pub fn forma_preflight(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=forma_bound_size(edit dst:,pos: 0,line: 1,col: 1,what: b"a name",n: forma_count(s:,field: 0))
+	for g in 0..<3:
+		let field=12+4*g
+		let n=forma_count(s:,field:)
+		for i in 0..<n:
+			p=forma_bound_row(s:,row: forma_entry(s:,field:,i:),group: 0,edit dst:,pos: p)
+	let dials=forma_count(s:,field: 8)
+	for i in 0..<dials:
+		p=forma_bound_row(s:,row: forma_entry(s:,field: 8,i:),group: 1,edit dst:,pos: p)
+	let components=forma_count(s:,field: 24)
+	for i in 0..<components:
+		let row=forma_entry(s:,field: 24,i:)
+		p=forma_bound_word(s:,field: row,at: row,what: b"a name",edit dst:,pos: p)
+		let params=forma_count(s:,field: row+12)
+		for j in 0..<params:
+			p=forma_bound_row(s:,row: forma_entry(s:,field: row+12,i: j),group: 2,edit dst:,pos: p)
+	let axes=forma_count(s:,field: 4)
+	if axes>FORMA_AXES:
+		let at=forma_entry(s:,field: 4,i: FORMA_AXES)
+		p=forma_diag_count(edit dst:,pos: p,line: s.read_u32_le(at+4),col: s.read_u32_le(at+8),id: b"forma-axes",a: b"a design has at most 32 axes; this one has ",b: b"",n: axes)
+	p=forma_bound_whens(s:,field: 12,edit dst:,pos: p)
+	p=forma_bound_whens(s:,field: 20,edit dst:,pos: p)
+	for i in 0..<axes:
+		let a=forma_entry(s:,field: 4,i:)
+		p=forma_bound_word(s:,field: a,at: a,what: b"a name",edit dst:,pos: p)
+		let n=forma_count(s:,field: a+16)
+		let items=s.read_u32_le(a+16)+4
+		for j in 0..<n:
+			p=forma_bound_word(s:,field: items+4*j,at: a,what: b"a name",edit dst:,pos: p)
+	let exports=forma_count(s:,field: 28)
+	for i in 0..<exports:
+		let e=forma_entry(s:,field: 28,i:)
+		p=forma_bound_word(s:,field: e,at: e,what: b"a name",edit dst:,pos: p)
+	return p

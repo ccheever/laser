@@ -731,3 +731,151 @@ The mounted overlay through the end-growth changes matched the 1,281
 stock session observations. The dependent phases suite passed four
 and ignored one. It held 153,952 bytes for one row, 81,682,036 for
 10,000 rows and 8,153 per added row. Expressions passed 4/4.
+
+## Paint build artifacts in the combined run
+
+The paint group at 9a723f226 passed its native and wasm32 replays.
+Both adapted packages stopped before tests with missing paint_ffi.rs
+at engine/core-plan/src/lib.rs:470:52. The shared target contained the
+earlier clocks.rs. Repeating the adapted census with its own clean
+Cargo target produced a separate E0432 at paint_field.rs:41.
+The host build script also imports this field file. The 9a723f226
+adapter put its bindings only in the library. The aa1a78cb3 adapter
+includes them in both places. The lead has asked for isolated targets
+in LEAD-NOTES.md.
+
+The combined runner now rewrites absolute scratch and source prefixes
+even inside nested compiler diagnostics. The pruned proof still has
+both paint errors and the same exit codes. Five synthetic evidence
+cases passed, including rejection of missing or malformed proof data.
+
+The isolated aa1a78cb3 paint overlay now builds and the adapted census
+candidate is identical to stock. The 9a723f226 combined links suite
+passed 142/142 with 877 vectors. The stock and adapted plan suites
+each passed 457 and failed the census with the same candidate. Both
+cost suites passed 25 and ignored six.
+
+The session resource views use declaration search and a second K
+decision on pending values. See session/research.md for the retained
+value and stand-in cases and the remaining host equality boundary.
+
+## Merge at f871cbfb9
+
+Both standalone groups now include SC_NONE and sc_flag. The lead
+removes an optional projection only when its whole declaration agrees
+with the canonical definition. For each of sites and native the join
+accepted absent declarations and rejected a different constant,
+a different function body and a repeated constant. All eight probes
+passed. The ten-group join has 91 fragments and two native owners.
+All 393 K dependencies compare byte for byte with their providers.
+This refresh removes the obsolete core-eval trig file. The compiler
+pin and the compiler bulletin are unchanged.
+
+The first focused session replay returned 101 in Cargo after a lock
+wait on the target used by display. The harness truncated the
+diagnostic to the opening compiler-artifact lines and the final
+build-finished success false. Retrying under a separate stock target.
+
+All nine joined stages passed at f871cbfb9 including both native
+owners and the forced full link. The combined source has 4,745
+approvals in 9,408 sites. Display under 9a723f226 passed 114/114
+on native and wasm32. Its adapted exact-engine-origin passed 176
+with two ignored. Both doctest targets failed with E0463 for missing
+exact_core_data, exact_core_regions, exact_core_engine, exact_core_plan,
+exact_origin_state and exact_core_fetch. A stock session compile used
+the same target after the display cargo test released the build lock.
+The combined runner now scopes Cargo targets by combined work directory
+and group. Session failures also retain the full failed command output.
+
+The older display run detected 497 of 503 mutations. Five had
+explanations and the sixth was blocks.lsrk:47, and changed to or.
+The newer display sample records this change as refused. All 535
+observations matched 206 distinct scopes. Sites passed one test over
+113 vectors and detected one mutation. Native passed 16 tests over
+113 vectors and detected seven mutations. The old combined session
+step failed at the same stock cargo build with exit 101. The fresh
+isolated stock retry passed 61/61, and Node passed 81 vectors.
+
+The combined command over the 9a723f226 groups has finished. The
+final nine-stage join passed with 4,206 of 8,408 sites certified in
+the shared code. The run exited 1. The index refused 84/84 seeded
+changes, bytecode 33/33, clocks 12/12, paint 15/15, links 44/44,
+sites 1/1 and native 7/7. The old runner used the truth value of
+a batch refusal count. For display it incorrectly reported 4/4.
+Reaggregating the eight groups' original records preserved the other
+seven counts and yielded 500 of 506 for display, including three
+manual seeds. The evidence now retains the entire survivor list and
+the group's failed comparison. Six malformed count probes failed as
+expected. The corrected aggregation leaves the failed exits intact.
+
+## Independent error display
+
+The Rust error can outlive its index. Exporting the K formatter as
+a free function avoids manufacturing a session to render one. The
+native probe presents nine stock messages through a dyn Error and
+checks the result byte for byte, including the empty duplicate key
+and a repeated multibyte key with NULs. Each short buffer retained
+all its sentinels. Four private cases and 27 traces passed on all
+three arms, with 1,947 operations and 572 approvals in 1,168 sites.
+The five error mutations altered exact-fit behavior, short capacity,
+UTF-8 rejection, a suffix byte and the key variant. All were caught.
+
+## Mounted page and mutation views
+
+The manual overlay first failed on the tuple insertion marker described
+in session/research.md. The next scratch build used the same default
+symbol prefix for both K libraries and rust-lld rejected duplicate
+laser_base_scalar and laser_base_validate. Rebuilding the session
+with the standard combined runner's cps_ prefix fixed that link.
+All 1,774 operations matched, including all 48 five-bit failure inputs
+and their answers. The original visible page failure test passed
+1/1, expressions 4/4 and phases four with one ignored. The live byte
+totals were 153,860 and 81,682,036 at one and ten thousand rows.
+The joined-only command then passed 9/9 with 4,747 approvals in
+9,418 sites. The repeated repository gate passed 22/22 budget
+tests, issue checks and 1,707 references across 271 LLP documents.
+
+## Anchor resolver calls and root reads
+
+The adapter previously resolved an existing reading row before op 32
+validated the viewport. An invalid viewport could therefore run a
+callback with side effects. K now answers the preflight and supplies
+the observed request bit in word 8. The stock probe counts actual
+closure invocations, including a callback returning no survivor. It
+also records work on refused inputs, a zero viewport, missing anchors,
+followed ends and a moved row. The new trace contributes 112 operations
+including launch. All 32 cases passed over 2,059 operations. The
+native probe checked 394 measurement and geometry calls including
+111 in the new trace, with status, resolver counts and logical reads.
+
+## Named pins at the window boundary
+
+All eight targeted anchor changes were detected. In a related case
+the native wrapper used to look up both window pins before asking
+whether the viewport was valid. The new owner entry borrows two
+names and presence bits. K checks geometry first and owns lookup,
+positive ranges, coalescing and segment publication. Rust retains the
+returned ranges as its public Window. The new trace covers empty and
+missing keys, NULs, equal pins, distinct Unicode strings, zero-height
+leaves, an empty collection, all-zero rows, unequal overscan leads,
+a negative viewport and a NaN offset. A private test also rejects
+malformed UTF-8 or tags without changing the last segment list.
+The expanded 2,171 operations pass 34/34 with 615 approvals in
+1,229 sites. Native now matches 505 measurement and geometry calls.
+
+The seven pin mutations and both re-anchored counter seeds were
+detected. The live completion projection now delegates deadline
+selection to the current clocks functions. See session/research.md
+for the keyed phase and the remaining data-book boundary.
+
+## Mounted clocks
+
+The first completion overlay compared all 1,824 calls and passed the
+three original timers tests, four expressions tests and four cost phase
+tests with one ignored. The subsequent overlay also replaces timer
+initialization, gate stepping, publication, firing and completion with
+the clocks group's own adapter. It passed the same 1,824 calls and
+three timer tests. Both use the original test modules. Session and
+clocks share one set of timer functions and one stored change key.
+Rust retains the slot buffer, evaluates expressions and executes
+actions outside the numeric subset.

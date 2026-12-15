@@ -1,0 +1,16 @@
+// Insert after the first closing field, preserving arbitrary source bytes.
+@export_abi
+pub fn rc_splice_time(src: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let field=b"    time: vec4u,\n"
+	var cut: u32=0
+	for i in 0..<src.len:
+		if src.len-i>=4 and src.eq_at(i,b">,\n}"):
+			cut=i+3
+			break
+	var n=as_u64(src.len)
+	if cut!=0: n+=as_u64(field.len)
+	if n>as_u64(dst.len): return n
+	var at=gd_copy(edit dst:,at: 0,src: src.take(cut))
+	if cut!=0: at=gd_copy(edit dst:,at:,src: field)
+	return as_u64(gd_copy(edit dst:,at:,src: src.tail(cut)))

@@ -1,0 +1,11 @@
+pub fn test_short_gv_readings_directory() -> bool:
+	var q: FixedArray[u64, 2]=fixed_new()
+	return gv_readings_directory(edit q: q.as_mut_slice())==3
+
+pub fn test_short_gv_readings_spans() -> bool:
+	var q: FixedArray[u64, 8]=fixed_new()
+	return gv_readings_spans(edit q: q.as_mut_slice())==1
+
+pub fn test_short_gv_readings_thermal() -> bool:
+	var q: FixedArray[u64, 1]=fixed_new()
+	return gv_readings_thermal(edit q: q.as_mut_slice())==2

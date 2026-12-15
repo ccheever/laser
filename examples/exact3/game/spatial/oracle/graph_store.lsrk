@@ -115,3 +115,23 @@ pub fn test_space_graph_reuse() -> u32:
 	let both=game_space_graph_query(rows: rows.as_slice(), grid: grid.as_slice(), edit hits: hits.as_mut_slice(), b: pair)
 	if both.required!=8 or both.used!=8 or hits[7]!=0x700000006: return 10
 	return 0
+
+pub fn test_space_graph_full_width() -> u32:
+	facets no_gc
+	var grid: FixedArray[u32, 78]=fixed_new()
+	var hits: FixedArray[u64, 1]=fixed_new()
+	var edges: FixedArray[u32, 1]=fixed_new()
+	var rows: FixedArray[u32, 11]=fixed_new()
+	let zero=game_space_zero()
+	let point=SpaceBox3(lo: zero, hi: zero)
+	if not game_space_graph_init(edit grid: grid.as_mut_slice(), size: 1.0, coarse: 0xffffffff): return 1
+	let add=game_space_graph_update(edit grid: grid.as_mut_slice(), edit hits: hits.as_mut_slice(), edit rows: rows.as_mut_slice(), edit edges: edges.as_mut_slice(), used: 0, id: 0, generation: 7, b: point, margin: zero)
+	if add.status!=0: return 2
+	// 65535 * 65537 cells. A separate coarse pass cannot be appended
+	// to a u32 range of this size.
+	let query=SpaceBox3(lo: zero, hi: SpacePoint3(x: 65534.0, y: 65536.0, z: 0.0))
+	let span=game_space_graph_cells(grid: grid.as_slice(), b: query)
+	if game_space_volume(span:)!=0xffffffff: return 3
+	let result=game_space_graph_query(rows: rows.as_slice(), grid: grid.as_slice(), edit hits: hits.as_mut_slice(), b: query)
+	if result.status!=0 or result.required!=1 or hits[0]!=7: return 4
+	return 0

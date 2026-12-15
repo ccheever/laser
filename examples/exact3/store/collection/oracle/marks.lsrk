@@ -75,8 +75,10 @@ fn col_case_loaded(b: Slice[u8]) -> bool:
 	for pass in 0..<2:
 		var p: u32=0
 		while true:
+			let prev=p
 			p=col_marks_next(h: h.as_slice(),data: data.as_slice(),lo: b"",hi: b"",last: p,mode: pass)
 			if p==0: break
+			if p==prev: return false
 			var pair: FixedArray[u64,2]=fixed_new()
 			if not col_mark_split(edit h: h.as_mut_slice(),data: data.as_slice(),prefix:,p:,edit pair: pair.as_mut_slice()): return false
 			let cut=data.as_slice().tail(as_u32(h[p])+n).take(as_u32(pair[1]))
@@ -114,6 +116,7 @@ fn col_case_mark_steps(b: Slice[u8]) -> bool:
 			if step==0: break
 			if step==16: return at+1==b.len and b[at]==16
 			if step>15: return false
+			if (trace&(1<<as_u64(step)))!=0: return false
 			trace=trace|(1<<as_u64(step))
 			if step==1: state[2]=col_u64(src: b,at: 2)
 			if step==4: low=state[2]

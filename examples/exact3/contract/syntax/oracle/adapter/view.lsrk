@@ -3,3 +3,26 @@
 pub fn cs_text_query(kind, start, end, line, col: u32) -> CsRange:
   let row=CsRawToken(kind:, start:, end:, line:, col:)
   return cs_raw_token_text(row)
+
+@export_abi
+pub fn cs_coordinate_order(a, b: Slice[u32]) -> i32:
+  if a.len!=4 or b.len!=4: return 2
+  let left=cs_span_at(line: a[0], col: a[1], end_col: a[2], source_id: a[3])
+  let right=cs_span_at(line: b[0], col: b[1], end_col: b[2], source_id: b[3])
+  if cs_span_eq(a: left, b: right): return 0
+  return cs_span_cmp(a: left, b: right)
+
+@export_abi
+pub fn cs_coordinate_words(line, col, end_col, source_id: u32, edit words: Slice[u32]) -> bool:
+  let s=cs_span_at(line:, col:, end_col:, source_id:)
+  return cs_span_hash(span: s, edit words:)
+
+@export_abi
+pub fn cs_coordinate_text(line, col, end_col, source_id: u32, edit dst: Slice[u8]) -> u32:
+  let s=cs_span_at(line:, col:, end_col:, source_id:)
+  return cs_span_fmt(span: s, edit dst:)
+
+@export_abi
+pub fn cs_token_position(line, col, end_col, source_id, expression: u32) -> CsSpan:
+  let s=CsSpan(line:, col:, end_col:, source_id:, expression:)
+  return cs_span_token(s)

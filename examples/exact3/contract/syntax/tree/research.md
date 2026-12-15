@@ -31,19 +31,19 @@ round,rust_ns,k_ns,checksum
 This checkout lacked the unrelated offline JS Git source. The initial
 Cargo build reported “can't checkout from 'https://github.com/expo/ibex3':
 you are in the offline mode (--offline)”. The harness selects syntax and
-validate in a temporary workspace, preserves fixture directories and checks
+its downstream tests in a temporary workspace, preserves fixture directories and checks
 the reduced lock against the original. Direct macOS linking reported
 “Not an int attribute (Producer: 'LLVM23.1.5-rust-1.100.1-stable' Reader:
 'LLVM APPLE_1_2100.4.1.1_0')”. Enabling Rust thin LTO on the harness
 matches the release workspace and lets rustc consume its own bitcode.
 
 K skips exact spellings, gives ASCII case priority and returns the last
-matching index for repeated equal candidates. The Rust adapter gathers the
-finite iterable into contiguous bytes and end offsets. This costs a copy
-and consumes even a suffix Rust might skip. The three bodies for state
-and part and both for spelling are replaced in the integration copy.
-The suites passed 167 syntax tests and one validator regression. Spelling
-coverage comes primarily from the linked oracle, including random swaps.
+matching index for repeated equal candidates. The audit caught an eager
+iterator conversion. The adapter now feeds one candidate at a time to
+cs_suggestion_step. The packed selector uses the same K state transitions.
+Probes verify the number of items consumed in both passes and the pointer
+identity of the final duplicate. The primary generated oracle links stock
+Rust without any adapter.
 
 ## Document and controls
 
@@ -107,40 +107,42 @@ the supplied resource rename closure for K-selected cases, and lends
 packed fields for each query. The original Rust parser continues to
 construct caller-side values. At publication, record-only route, colour
 and module fields cross the K builder and return from its allocated
-rows. Thirteen additional constructed Rust inputs check these records
+rows. Additional constructed Rust inputs check these records
 and their variants. The codec used by both sides knows the same field
 order. Agreement cannot rule out a shared mistake in that order.
 The typed store also gets direct tests of capacity, malformed tags,
 wrong references, exact allocation, rollback, publication and retry.
 
-The default run captured 2,505 selected calls from all 167 syntax tests
-and deduplicated them to 1,250 argument records. The public extent query uses
-crate-private occurrence data. Its recording keeps source, length, occurrence
-and answer presence, without retaining the whole syntax tree. The
-other queries use the linked reference, including constructed and
-seeded inputs. The 723 generated checks include 38 packed batches for
-1,191 extent cases. This yields 1,876 cases in 31 replay functions plus
-30 private tests. The counts describe projected inputs and fixtures.
-They do not measure every parser call or branch. The integrated run
-exercises all original test bodies, including the dependent's single
-allowlist regression. Downstream coverage beyond that test is unknown.
+The audit run captured 2,505 selected calls from 167 syntax tests and
+deduplicated them to 1,250 argument records. The extent query records
+source, length, occurrence and answer presence. Other queries use the
+linked reference. The 727 fixed checks include 38 packed batches for
+1,191 extents, giving 1,880 cases in 31 replay functions. The 39 private
+tests include guards, rollback and differential regressions. Native
+optimized, forced-check ASan/UBSan, Pilot and Wasm passed all 70 tests.
+There were four more direct Wasm queries. The production join on
+compiler 2f0700f0 had 1,025 approved sites of 1,748. The 723 residual
+checks remain active.
 
-On the lex and tree join Lean approved 990 of 1,692 sites. The 702
-residual checks remain. Native optimized, forced-check ASan/UBSan and
-Pilot agreed on all 61 tests. The freestanding build passed the same
-61 through Node and four direct state calls. In the larger join with
-members, walk and cursor, 42 production files built on both targets
-with 1,827 of 3,121 sites approved. No other group's coverage is claimed.
+The 27-entry seeded differential runs before harvest. Its generator
+forms full typed operands and uses nested Let, Match, EnumMatch and
+Ternary trees. It includes empty words, control characters, embedded
+newlines, 63/64/65-byte spellings, multibyte text, invalid UTF-8 and
+all byte values. Comparison includes diagnostic bytes, absence, chosen
+indices and ordered merge results. Each run processes one million
+cases per entry. Counts include repeats at the boundaries. The linked
+oracle shares the adapter's projection
+format for controls, which can hide a correlated encoding error.
 
 ## Mutation sampling and misses
 
-All 48 retained seeds must produce an actual test failure. Separately,
+All 59 retained seeds must produce an actual test failure. Separately,
 [the sampled sweeps](oracle/sweep.tsv) used kmutate with 40 faults on
 each executable file. The schema ROM supplied no eligible faults. Earlier sweeps exposed missed
 refusals for bad field lengths, one-past-end action lists, trailing
 transfer words, stale metadata and insufficient output. Additional
-private tests reject these faults. The last samples rejected 356 of 360.
-The four [survivors](mutation-survivors.tsv) are equivalent under the
+private tests reject these faults. The last samples rejected 354 of 360.
+The six [survivors](mutation-survivors.tsv) are equivalent under the
 input contract. This is a sample, and the targeted runs retain only the
 relevant vector groups and private tests. The default replay is unfiltered.
 For each sampled fault, trial.py locates the changed declaration in the
@@ -155,9 +157,12 @@ guard precedence and both sides of each scalar width. During this audit
 an invalid control loan could select the ordinary input fallback. K now
 reserves that fallback for valid data. An oversized cell read also needed
 an explicit check before conversion. Boundary tests exercise both cases.
-The repeated samples used the same line numbers and substitutions. The
-last store survivor changes the guard so it refuses the largest u32.
-That value is already the absence sentinel returned on refusal.
+The independent audit added a source-ID comparison fault, a full
+usize boundary and a sweep with fresh line numbers. The repeat samples
+exercise unpublished rows, list bounds, nested action capacity, right
+halves of sorted maps, unequal span columns, empty map keys and scalar
+rebasing. The missed early-return and comparison branches and their
+equivalence arguments are in mutation-survivors.tsv.
 
 The transfer fixtures first produced LSR0105 (take returned an immutable
 slice) and LSR0108 (a positional call needed argument labels). The tests
@@ -187,20 +192,37 @@ snapshot alone. I compared the bytes of every group file before and after
 running a git archive with fresh caches on macOS arm64. Linux x86-64 was
 unavailable here. The launcher uses the same code on both.
 
-The marker in the scratch Rust ABI runs only after a successful native
-return. The original suites covered 36 of 66 exported tree functions.
-Separate tests call the Rust adapter on the remainder. A missing export
-fails the check. Every one of the 93 production K functions is reachable
-from the replay suite. That call graph check alone cannot show that every
-branch ran. Rust const contexts, iterator consumption and host-owned
-storage are detailed in README.md. No floating-point arithmetic, source
-Unicode tables or platform math occur in these ten files.
+Every Rust ABI wrapper marks its first successful return in the test
+process. The check separates original-suite calls, stock versus adapter
+driver comparisons and supplemental probes. A deliberate early return
+at each of the 68 exports must trigger either a test failure or a missing
+marker. The supplemental probes alone must reach all 68. They do not
+raise a coverage rung. The driver path uses the original test modules
+without the engine runner. The contextual vocabulary test is copied
+verbatim because adjacent tests launch a TypeScript-enabled CLI.
+See AUDIT-RESPONSE.md for details of the stock driver comparisons.
+
+## Source index and lookup cost
+
+The Rust map loan can arrive unordered. K uses four stable byte passes
+to index left source IDs in ascending order. Extra space is four bytes
+per ID plus 256 counters. The right side stays in iteration order. On a
+decrease K switches to lower bounds for all subsequent queries. Time
+is O(L + R) on sorted runs and O(L + R log(L+1)) for unordered IDs.
+The caller supplies two u32 buffers for the left side, including input.
+The disjoint growth check times ordered calls separately from the cost
+of indexing reversed left IDs and testing shuffled right IDs. Rust map
+construction is outside the sample. Span and pair lookups use binary
+search. Strings take work proportional to the prefixes compared.
+Packing whole maps for the Rust ABI still costs O(N) per lookup, and
+recovering a Rust reference by ordinal can require walking the values.
+K can reuse an existing projection for repeated queries.
 
 ## Timing and storage
 
 [The paired baseline](oracle/baseline.csv) used 200,000 state_of calls
 per sample, alternating order for ten pairs. Median Rust elapsed time
-was 1.433 ms per batch and K took 11.504 ms. K was slower in every
+was 0.662 ms per batch and K took 5.920 ms. K was slower in every
 pair. Every batch produced checksum 429496730380000. This workload
 includes the ABI and K's explicit UTF-8 validation. Both routines use
 borrowed bytes with zero heap allocation by inspection. This says

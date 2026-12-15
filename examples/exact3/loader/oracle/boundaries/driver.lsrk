@@ -172,3 +172,74 @@ pub fn test_loader_invalid_slots() -> bool:
 	if not loader_valid(g: g.as_slice(), q: q.as_slice(), w: w.as_slice(), book: b.as_slice()): return false
 	g[16]=1
 	return not loader_valid(g: g.as_slice(), q: q.as_slice(), w: w.as_slice(), book: b.as_slice())
+
+pub fn test_loader_table_minima() -> bool:
+	facets no_gc, fuel
+	var g: FixedArray[u64, 8]=fixed_new()
+	var b: FixedArray[u64, 8]=fixed_new()
+	var short: FixedArray[u64, 7]=fixed_new()
+	var q: FixedArray[u64, 3]=fixed_new()
+	var unused: FixedArray[u64, 1]=fixed_new()
+	let empty=unused.as_slice().take(0)
+	if loader_init(edit g: short.as_mut_slice(), edit book: b.as_mut_slice(), bound: 1, cap: 2, default_cap: false): return false
+	if loader_init(edit g: g.as_mut_slice(), edit book: short.as_mut_slice(), bound: 1, cap: 2, default_cap: false): return false
+	if not loader_init(edit g: g.as_mut_slice(), edit book: b.as_mut_slice(), bound: 1, cap: 2, default_cap: false): return false
+	if loader_valid(g: short.as_slice(), q: q.as_slice(), w: empty, book: b.as_slice()): return false
+	if loader_valid(g: g.as_slice(), q: q.as_slice().take(1), w: empty, book: b.as_slice()): return false
+	if loader_valid(g: g.as_slice(), q: q.as_slice(), w: q.as_slice().take(2), book: b.as_slice()): return false
+	if not loader_valid(g: g.as_slice(), q: q.as_slice().take(2), w: empty, book: b.as_slice()): return false
+	q[1]=1
+	if loader_valid(g: g.as_slice(), q: q.as_slice(), w: empty, book: b.as_slice()): return false
+	q[0]=1
+	q[2]=9
+	if loader_valid(g: g.as_slice(), q: q.as_slice().take(2), w: empty, book: b.as_slice()): return false
+	return loader_valid(g: g.as_slice(), q: q.as_slice(), w: empty, book: b.as_slice())
+
+pub fn test_loader_cancel_and_tombstone() -> bool:
+	facets no_gc, fuel
+	var g: FixedArray[u64, 20]=fixed_new()
+	var w: FixedArray[u64, 3]=fixed_new()
+	var q: FixedArray[u64, 3]=fixed_new()
+	var b: FixedArray[u64, 8]=fixed_new()
+	var r: FixedArray[u64, 5]=fixed_new()
+	g[4]=1
+	g[8]=1
+	w[2]=42
+	for i in 0..<3:
+		w[0]=8
+		g[18]=1
+		var seed: u32=0
+		if i==1: seed=3
+		if i==2: g[16]=1
+		let k=loader_cancel(edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), ticket: 42, seed:, edit result: r.as_mut_slice())
+		if i==0 and k!=3: return false
+		if i!=0 and k!=2: return false
+	g[16]=0
+	g[15]=1
+	q[0]=1
+	q[2]=1
+	if loader_valid(g: g.as_slice(), q: q.as_slice(), w: w.as_slice(), book: b.as_slice()): return false
+	g[11]=1
+	if not loader_valid(g: g.as_slice(), q: q.as_slice(), w: w.as_slice(), book: b.as_slice()): return false
+	q[2]=2
+	r[0]=3
+	if loader_dispatch(g: g.as_slice(), edit q: q.as_mut_slice(), seed: 7, event: false, edit drive: r.as_mut_slice())!=2 or q[0]!=0: return false
+	q[0]=1
+	r[0]=3
+	return loader_dispatch(g: g.as_slice(), edit q: q.as_mut_slice(), seed: 0, event: false, edit drive: r.as_mut_slice())==6 and q[0]==0
+
+pub fn test_loader_suspended_view() -> bool:
+	facets no_gc, fuel
+	var g: FixedArray[u64, 9]=fixed_new()
+	var r: FixedArray[u64, 1]=fixed_new()
+	var unused: FixedArray[u64, 1]=fixed_new()
+	let empty=unused.as_slice().take(0)
+	g[3]=1
+	g[4]=1
+	if loader_view(index: empty, groups: g.as_slice(), ready: empty, edit reason: r.as_mut_slice())!=8: return false
+	g[2]=1
+	if loader_view(index: empty, groups: g.as_slice(), ready: empty, edit reason: r.as_mut_slice())!=0: return false
+	g[3]=0
+	g[2]=0
+	g[5]=1
+	return loader_view(index: empty, groups: g.as_slice(), ready: empty, edit reason: r.as_mut_slice())==0

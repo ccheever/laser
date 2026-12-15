@@ -1,0 +1,92 @@
+fn aw_stem_case(name, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 512]=fixed_new()
+	let n=aw_stem(name:, edit dst: dst.as_mut_slice())
+	if n!=as_i64(expected.len): return false
+	return dst.as_slice().eq_at(0, expected)
+
+fn aw_suffix_case(slot: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 25]=fixed_new()
+	let n=aw_suffix(slot:, lock_file: false, partial: false, edit dst: dst.as_mut_slice())
+	return n==expected.len and dst.as_slice().eq_at(0, expected)
+
+pub fn test_aw_store_progress() -> bool:
+	facets fuel
+	var s=aw_store_begin(op: 1, inhibited: false)
+	for i in 1..<4:
+		if s.request!=i: return false
+		let fail_at=aw_store_step(state: s, result_code: 3, same: false)
+		if fail_at.failure!=i or fail_at.request!=0 or fail_at.inhibit: return false
+		s=aw_store_step(state: s, result_code: 0, same: false)
+	if s.request!=0 or s.failure!=0: return false
+	let stopped=aw_store_step(state: s, result_code: 1, same: true)
+	if stopped.failure!=0: return false
+	let busy=aw_store_step(state: AwStore(request: 3, slot: 0, failure: 0, inhibit: false, present: false), result_code: 2, same: false)
+	if busy.failure!=14: return false
+	s=aw_store_begin(op: 2, inhibited: false)
+	if s.request!=4: return false
+	let missing=aw_store_step(state: s, result_code: 1, same: false)
+	if missing.present or missing.failure!=0 or missing.request!=0: return false
+	let loaded=aw_store_step(state: s, result_code: 0, same: false)
+	if not loaded.present or loaded.request!=0: return false
+	let bad=aw_store_step(state: s, result_code: 3, same: false)
+	if bad.failure!=4: return false
+	s=aw_store_begin(op: 4, inhibited: true)
+	if s.request!=5 or s.slot!=1: return false
+	let absent=aw_store_step(state: s, result_code: 1, same: false)
+	if absent.request!=7: return false
+	let broken=aw_store_step(state: s, result_code: 3, same: false)
+	if broken.failure!=5 or not broken.inhibit: return false
+	s=aw_store_step(state: s, result_code: 0, same: false)
+	if s.request!=6: return false
+	let refused=aw_store_step(state: s, result_code: 1, same: false)
+	if refused.failure!=6 or not refused.inhibit: return false
+	let same=aw_store_step(state: s, result_code: 0, same: aw_equal(a: b"refused-a", b: b"refused-a"))
+	if same.request!=0 or same.failure!=0: return false
+	let retry=aw_store_step(state: s, result_code: 0, same: aw_equal(a: b"refused-a", b: b"refused-b"))
+	if retry.request!=5 or retry.slot!=2: return false
+	s.slot=4294967294
+	s=aw_store_step(state: s, result_code: 0, same: false)
+	if s.slot!=4294967295 or s.request!=5: return false
+	s=aw_store_step(state: s, result_code: 0, same: false)
+	s=aw_store_step(state: s, result_code: 0, same: false)
+	if s.failure!=16 or not s.inhibit: return false
+	let later=aw_store_begin(op: 3, inhibited: s.inhibit)
+	return later.failure==15 and later.request==0
+
+pub fn test_aw_store_writes() -> bool:
+	facets fuel
+	for slot in 0..<2:
+		var s=aw_store_begin(op: 3, inhibited: false)
+		if slot!=0:
+			s=aw_store_begin(op: 4, inhibited: false)
+			s=aw_store_step(state: s, result_code: 1, same: false)
+		for i in 7..<14:
+			if s.request!=i or s.slot!=slot: return false
+			let failed=aw_store_step(state: s, result_code: 3, same: false)
+			if failed.request!=0 or failed.failure!=i or failed.inhibit!=(slot==1): return false
+			s=aw_store_step(state: s, result_code: 0, same: false)
+		if s.request!=0 or s.failure!=0 or s.inhibit: return false
+	var buf: FixedArray[u8, 25]=fixed_new()
+	if aw_stem(name: b"\xff", edit dst: buf.as_mut_slice())!=-2: return false
+	if aw_stem(name: b"..........", edit dst: buf.as_mut_slice())!=-1: return false
+	if aw_suffix(slot: 0, lock_file: true, partial: false, edit dst: buf.as_mut_slice())!=5: return false
+	if not buf.as_slice().eq_at(0, b".lock"): return false
+	if aw_suffix(slot: 4294967295, lock_file: false, partial: true, edit dst: buf.as_mut_slice())!=25: return false
+	return buf.as_slice().eq_at(0, b".aside.4294967295.partial")
+
+fn aw_failure_case(code: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 512]=fixed_new()
+	let n=aw_failure(code:, dir: b"dir", save: b"dir/world.save", surface: b"world", why: b"reason", edit dst: dst.as_mut_slice())
+	return n==expected.len and dst.as_slice().eq_at(0, expected)
+
+pub fn test_aw_store_finished() -> bool:
+	facets fuel
+	let stopped=AwStore(request: 0, slot: 12, failure: 7, inhibit: true, present: false)
+	let after=aw_store_step(state: stopped, result_code: 0, same: false)
+	if after.request!=0 or after.failure!=7 or not after.inhibit: return false
+	var short: FixedArray[u8, 24]=fixed_new()
+	if aw_suffix(slot: 0, lock_file: true, partial: false, edit dst: short.as_mut_slice())!=0: return false
+	return aw_failure_case(code: 14, expected: b"the world's save directory dir is already locked by another session for world; fix: close the existing session before mounting world again")

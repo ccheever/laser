@@ -55,11 +55,14 @@ pub fn ls_head(s: Slice[u8], port: u32, oauth, captured: bool, path: Slice[u8], 
 				n+=1
 			let v=n
 			n=ls_put(edit dst: buf, at: n, data: value)
-			count=as_u32(ls_insert(buf:, edit rows:, count:, a: k, b: v, end: n, replace: true))
+			rows[count*3]=k
+			rows[count*3+1]=v
+			rows[count*3+2]=n
+			count+=1
 	if hosts==0: return 4
 	if hosts!=1: return 6
 	if not valid: return 5
-	meta[2]=count
+	meta[2]=as_u32(ls_sorted(buf:, edit rows:, count:, replace: true))
 	if oauth:
 		let q=ls_until(s: line.take(b), start: a+1, sep: 63)
 		if not ls_same(a: line.tail(a+1).take(q-a-1), b: path): return 7
