@@ -100,7 +100,7 @@ pub(crate) fn shape<const LISTS: bool, const ROWS: u32>(
                 let cmd = k::cp_links_shape(
                     ROWS,
                     LISTS,
-                    p.surface == "terminal" || crate::IMAGE_NODES,
+                    k::cp_links_images(p.surface.as_bytes(), crate::IMAGE_NODES).unwrap(),
                     columns.is_some(),
                     b.kind == exact_plan::BindingKind::Style,
                     b.id.into(),

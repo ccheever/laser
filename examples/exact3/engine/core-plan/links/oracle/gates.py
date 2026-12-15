@@ -48,6 +48,7 @@ mutations=[
     ("columns","1000000.0","100000.0"),
     ("columns","if not base_whitespace","if base_whitespace"),
     ("columns","if i!=0 and prop<=prior","if i!=0 and prop<prior"),
+    ("regions","surface.len==8","surface.len==7"),
     ("regions","payload>=36","payload>36"),
     ("regions","payload<44","payload<=44"),
     ("regions","if rule==4: index=id","if rule==5: index=id"),
