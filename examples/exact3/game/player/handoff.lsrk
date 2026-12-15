@@ -62,3 +62,30 @@ pub fn ply_clear(q: PlyRing) -> PlyRing:
 pub fn ply_music_trim(head, size: u32) -> u32:
 	if head>=size or head>4096: return head
 	return 0
+
+// BatchQueue packs packets densely. The mutex owner detaches the entire
+// loan before invoking the player, so submissions may proceed concurrently.
+@export_abi
+pub fn ply_packet_write(edit meta: Slice[u64], edit data: Slice[u8], index, start: u32, arrived: u64, src: Slice[u8]) -> u32:
+	let end=start+src.len
+	if end>data.len or index>=meta.len/3: return 0
+	let at=index*3
+	meta[at]=arrived
+	meta[at+1]=as_u64(start)
+	meta[at+2]=as_u64(end)
+	for i in 0..<src.len:
+		data[start+i]=src.at(i)
+	return end
+
+@export_abi
+pub fn ply_packet_read(meta: Slice[u64], index: u32) -> PlyPacket:
+	let at=index*3
+	return PlyPacket(arrived: meta.at(at), start: as_u32(meta.at(at+1)), end: as_u32(meta.at(at+2)))
+
+@export_abi
+pub fn ply_bridge(tick: u64, head, available, frames: u32) -> PlyBridge:
+	var r=PlyBridge(tick:, head:, end: head+frames*2, request: 0)
+	if r.end>available:
+		r.request=1
+		if tick<18446744073709551615: r.tick=tick+1
+	return r

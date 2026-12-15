@@ -1,6 +1,6 @@
 use exact_game_audio_player::*;
 fn main(){
-    extra();
+    extra();clocks();
     let mut seed=33u32;
     for rate in [0,1,999,1000,1999,2000,8000,24000,44100,48000,192000,u32::MAX]
         .into_iter().chain((0..16).map(|_|{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);seed})) {
@@ -24,6 +24,7 @@ fn extra(){
     }
     for n in [0,1,17,513]{
         let mut p=Player::new(48000,60,2,false);
+        p.paused=1;
         p.render(n);
         println!("ply_silence(n: {n}, idle: {}, digest: {})",p.counter(Count::Idle),p.counter(Count::Digest));
     }
@@ -35,5 +36,27 @@ fn extra(){
         let state=node.sender().stream_state();
         let packed=if result.is_ok(){(state.generation as u64)<<32|state.sample_rate_hz as u64}else{0};
         println!("ply_configure(previous: {old}, rate: {rate})=={packed}");
+    }
+}
+
+fn clocks(){
+    use exact_game_audio::{Audio,Stream,encode};
+    use exact_game_core::Tick;
+    for (start,hz) in [(0,100),( (1u64<<53)+7,100),(0,1000)] {
+        for (held,delay,lead) in [(true,2,0),(true,2,1),(false,2,1),(false,2,2),
+            (false,2,3),(false,2,4),(false,2,6),(false,2,7),(false,2,10),
+            (false,2,11),(false,2,50),(false,0,0)] {
+            let mut p=Player::new(8000,hz,delay,held);
+            p.input=Audio::default().encode();
+            assert_eq!(p.open(),0);
+            let mut stream=Stream::begin(1,Tick(start),8000,hz);
+            p.input=encode(&stream.batch([]));
+            assert_eq!(p.push(start+lead),0);
+            p.render(1);
+            let a=p.all();
+
+            println!("ply_clock_case(hz: {hz}, refused: {}, start: {start}, lead: {lead}, held: {held}, delay: {delay}, next: {}, ticks: {}, skipped: {}, resyncs: {}, shrunk: {}, starved: {}, bucket: {})",
+                a[13],a[15],a[1],a[8],a[7],a[6],a[2],a[18..].iter().enumerate().map(|(i,n)|(i as u64+1)*n).sum::<u64>());
+        }
     }
 }

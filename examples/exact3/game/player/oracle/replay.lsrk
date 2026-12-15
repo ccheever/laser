@@ -17,3 +17,28 @@ fn ply_silence(n: u32, idle, digest: u64) -> bool:
 	let b: Slice[f32]=fifo.as_slice()
 	let m=ply_mix(m: ply_mix_new(), fifo: b.take(0), edit dst: a.take_mut(n*2), edit counts: counts.as_mut_slice(), rate: 48000, quiet: true, resumed: false)
 	return counts.at(12)==idle and gd_finish(v: m.digest, rounds: 1, final_rounds: 3)==digest
+
+// One render quantum with successful empty-bank mixer completions.
+fn ply_clock_case(hz: u32, refused, start, lead: u64, held: bool, delay: u32, next, ticks, skipped, resyncs, shrunk, starved, bucket: u64) -> bool:
+	facets no_gc, fuel
+	var counts: FixedArray[u64, 14]=fixed_new()
+	var leads: FixedArray[u64, 16]=fixed_new()
+	var clock=ply_player_new(rate: 8000, hz: hz, delay:)
+	clock=ply_player_push(c: clock, edit counts: counts.as_mut_slice(), arrived: start+lead, history: 1, start:, begins: true, restart: false, keep: false)
+	clock.credit=ply_skip
+	for i in 0..<6:
+		clock=ply_produce(c: clock, edit counts: counts.as_mut_slice(), edit leads: leads.as_mut_slice(), held:, whole: false, cuts: false, fast: false)
+		if clock.action==1 or clock.action==2:
+			clock=ply_tick(c: clock, edit counts: counts.as_mut_slice(), starts: 0, drops: 0, late: 0, repeated: 0)
+		if clock.action==4:
+			// At 1 kHz a shrink would consume the entire 8-frame tick.
+			if clock.amount>=as_u64(game_music_tick(tick: clock.next, rate: 8000, hz:)):
+				if not ply_refuse(edit counts: counts.as_mut_slice(), occupied: false): return false
+				clock.action=0
+			else if not ply_held(edit counts: counts.as_mut_slice(), frames: -as_i64(clock.amount)): return false
+		if clock.action<=1:
+			var hist: u64=0
+			for j in 0..<16:
+				hist=hist+as_u64(j+1)*leads.at(j)
+			return counts.at(13)==refused and clock.next==next and counts.at(1)==ticks and counts.at(8)==skipped and counts.at(7)==resyncs and counts.at(6)==shrunk and counts.at(2)==starved and hist==bucket
+	return false

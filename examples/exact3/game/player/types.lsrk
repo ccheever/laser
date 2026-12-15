@@ -31,3 +31,14 @@ record PlyRing:
 	capacity: u32
 	status: u32
 	dropped: u64
+
+record PlyPacket:
+	arrived: u64
+	start: u32
+	end: u32
+
+record PlyBridge:
+	tick: u64
+	head: u32
+	end: u32
+	request: u32

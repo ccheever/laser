@@ -3,3 +3,7 @@ q.count>=q.capacity	q.count>q.capacity
 level>1000	level>=1000
 previous+%1	previous+%2
 counts.at(12)+%1	counts.at(12)+%2
+lead<delay	lead<=delay
+error< -ply_resync	error<= -ply_resync
+ply_skip: u64=8	ply_skip: u64=7
+lead+8	lead+7
