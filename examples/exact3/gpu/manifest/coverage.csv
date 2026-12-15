@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/manifest/src/dxil.rs,329,src,complete,0,dxil.lsrk checksum.lsrk verify.lsrk digest.lsrk,Includes two embedded tests
 gpu/manifest/src/dxil_file.rs,67,src,complete,0,file.lsrk records.lsrk verify.lsrk,DXIL codec and identity checks
-gpu/manifest/src/file.rs,432,src,complete,0,file.lsrk reader.lsrk records.lsrk digest.lsrk bytes.lsrk,Canonical packed values
+gpu/manifest/src/file.rs,432,src,complete,0,file.lsrk reader.lsrk records.lsrk digest.lsrk bytes.lsrk vendor/base/001/text.lsrk,Canonical packed values
 gpu/manifest/src/file_tests.rs,159,test,replayed,0,tests.lsrk,Five cases including 691 field mutations
 gpu/manifest/src/hash.rs,126,src,complete,0,hash.lsrk digest.lsrk api.lsrk,Streaming SHA and tagged keys
-gpu/manifest/src/lib.rs,171,src,complete,0,types.lsrk records.lsrk device.lsrk api.lsrk metal.lsrk,Local device views and stage indices
+gpu/manifest/src/lib.rs,171,src,complete,0,types.lsrk records.lsrk device.lsrk vendor/device/shader.lsrk api.lsrk metal.lsrk,Device views and stage indices
 gpu/manifest/src/library.rs,79,src,complete,0,library.lsrk quote.lsrk,Names borrow library ranges
 gpu/manifest/src/library_tests.rs,57,test,replayed,0,tests.lsrk,One case
 gpu/manifest/src/tests.rs,389,test,replayed,0,tests.lsrk,Ten cases including split and one-shot FIPS

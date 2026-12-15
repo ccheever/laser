@@ -47,3 +47,22 @@ run. Discard that run for pin accounting. The import extension covers
 plain integer declarations. We already declare each record once.
 gm_entry and gm_record both take an editable cursor and return a
 record across source files. This still needs a fixed-order join.
+
+[observed] The update also brought in the first base snapshot and
+gpu/device's shader declarations. base_validate, base_scalar and
+base_compare replaced local UTF-8 and comparison loops. The device
+entry type replaced a local record. Its end offset was redundant with
+the cursor. The local subset still reads packed layout and reflection
+fields. The Metal diagnostic formatter uses a local range table for
+Rust Debug Unicode escapes, reproduced with oracle/printable.rs. SHA-256
+and MD5 are local K implementations of the reference algorithms.
+
+[observed] The first evidence collector failed on
+`assert len(src.read_text().splitlines())==int(row['rust_lines'])`.
+The inventory counts the final empty line in all 13 files. Splitting on
+the newline byte reproduces 2,632 lines, including 1,818 in the nine
+source rows and 814 in four test rows. The two DXIL tests stay in the
+source row. The CLI also rejected an exploratory Wasm build with
+`wasm32 builds produce a Wasm module, not native artifacts`.
+Debian clang expected wasm-ld-21. The scoped symlink uses the installed
+rust-lld driver, and the exported symbol is laser_gm_call.
