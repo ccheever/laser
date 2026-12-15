@@ -427,3 +427,14 @@ Median paired change was −32.8% with inclusive quartiles −77.7% and
 ranged from −14.8% to +250.6% relative to its paired Rust sample.
 This shared-machine run is too noisy for a speed claim. Both predicates
 still borrow the input with zero heap allocations by inspection.
+
+## Schema output boundaries
+
+The 40-fault generator sample missed the short end array on the inner
+publication and the check after stripping prose. The outer ABI had a
+short-output check of its own. The private entry now receives just two
+end slots with initialized sentinels and a valid full declaration. A
+separate compact root check rejects an object that loses its twentieth
+member and a twenty-element array. These cases, the account limits and
+the full generator pass on all three arms. A zero-length successful
+JSON document is impossible at this interface.

@@ -22,3 +22,16 @@ pub fn test_plan_env_account_limits() -> bool:
 	let no_frame=b"{\x22account_origin_policies\x22:{\x22keep_sealed\x22:0}}"
 	if plan_env_account(s: no_frame, edit dst:): return false
 	return dst.len==0
+
+pub fn test_plan_env_root() -> bool:
+	facets no_gc, fuel
+	var tape: FixedArray[u32, 256]=fixed_new()
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let data=b"{\x22_\x22:0,\x22a\x22:0,\x22b\x22:0,\x22c\x22:0,\x22d\x22:0,\x22e\x22:0,\x22f\x22:0,\x22g\x22:0,\x22h\x22:0,\x22i\x22:0,\x22j\x22:0,\x22k\x22:0,\x22l\x22:0,\x22m\x22:0,\x22n\x22:0,\x22o\x22:0,\x22p\x22:0,\x22q\x22:0,\x22r\x22:0,\x22s\x22:0}"
+	if plan_env_count(s: data, pos: 0, kind: 123)!=20: return false
+	let n=plan_schema_read(input: data, edit ends: tape.as_mut_slice(), edit dst: buf.as_mut_slice())
+	if n<=0: return false
+	if plan_env_root(s: buf.as_slice().take(as_u32(n)), ends: tape.as_slice()): return false
+	let array=b"[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]"
+	if not plan_schema_index(s: array, edit ends: tape.as_mut_slice()): return false
+	return not plan_env_root(s: array, ends: tape.as_slice())

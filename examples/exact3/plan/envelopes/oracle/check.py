@@ -104,7 +104,7 @@ def main():
     replay=run(2,'python3',src/'oracle/embed.py')
     (work/'replay.lsrk').write_text(code+'\n'+replay)
     run(2,laser,'test','replay.lsrk','--target=native64','--json')
-    assert proof['rungs']['2'][-1]['passed']==len(rows)+1
+    assert proof['rungs']['2'][-1]['passed']==len(rows)+2
     samples={}
     for key,old,new,test in [
         ('policy','edit dst:, n: policy','edit dst:, n: policy+1','0'),
