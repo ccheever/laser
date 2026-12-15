@@ -179,10 +179,8 @@ def gate(e):
     e["rung3"] = dict(scope=SOURCES + ["core/geometry.lsrk", "core/lengths.lsrk", "core/metrics.lsrk"],
                       suites=integrated())
     e["rung3"]["adapter"] = "oracle/adapter/integrate.py using clang -O3 -ffp-contract=off and llvm-ar for native and wasm32"
-    release, debug, dependent = e["rung3"]["suites"]
-    assert release["passed"] == e["stock"]["passed"] == 67 and debug["passed"] == 68
-    assert release["ignored"] == debug["ignored"] == 0
-    assert dependent["passed"] >= 155 and dependent["ignored"] <= 20
+    from workspace import compare_suites
+    compare_suites(e)
     e["ok"] = True
 
 
