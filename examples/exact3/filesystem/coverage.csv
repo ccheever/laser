@@ -1,0 +1,7 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+filesystem/src/directory.rs,396,untouched,,,Unix backend
+filesystem/src/directory_windows.rs,632,untouched,,,NT backend
+filesystem/src/lib.rs,46,untouched,,,Kind and visitor
+filesystem/src/main.rs,543,untouched,,,CLI and session
+filesystem/src/tests.rs,692,untouched,,,17 Rust tests
+filesystem/src/windows_tests.rs,373,untouched,,,13 Windows tests
