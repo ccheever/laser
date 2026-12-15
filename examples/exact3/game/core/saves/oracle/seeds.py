@@ -78,4 +78,5 @@ fails=re.findall(r'FAIL (test_\w+):',proc.stdout)
 assert all(f.startswith('test_gc_saves_bad_') for f in fails)
 for key,_,_ in seeds:
     assert any(f.startswith('test_gc_saves_bad_'+key+'_') for f in fails), (key, proc.stdout[-512:])
+Path('seed-names').write_text(''.join(key+'\n' for key,_,_ in seeds))
 print(len(seeds))

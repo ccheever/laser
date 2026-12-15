@@ -60,6 +60,25 @@ fn selected(id:u64, steps:&[Migration], content:bool) -> (crate::ks::GcSavesPlan
         let compatible=old.evolved(now,id,&mut Wire::default()).is_ok();
         let changed=crate::ks::gc_saves_change(before,after.unwrap_or_default(),compatible,removed).unwrap();
 ''')
+    s=s.replace('    pending.migrate_content(steps);','''
+    pending.migrate_content(steps);
+    let registered=super::saved_ids(schema.resources.len(),schema.resources.iter().map(|r|r.id));''')
+    s=replace(s,'                schema\n                    .resources\n                    .iter()\n                    .find(|r| r.id == plan.id)', '                    .map(|r| (r.shape)())','''
+                let slot=crate::ks::gc_saves_slot(&registered,plan.id).unwrap();
+                schema.resources.get(slot as usize)
+''')
+    s=s.replace('        crate::data::shared_sort_by_key(entries, |e| e.0);','''
+        // Data sorts (id, original index) pairs stably. Move the owned
+        // typed payload exactly once in the order returned by K.
+        let mut order:Vec<u64>=entries.iter().enumerate()
+            .flat_map(|(i,e)| [e.0,u64::try_from(i).unwrap()]).collect();
+        let mut work=vec![0;order.len()];
+        assert!(crate::ks::gd_sort(&mut order,&mut work,false).unwrap());
+        let mut loans:Vec<_>=entries.drain(..).map(Some).collect();
+        for pair in order.chunks_exact(2) {
+            entries.push(loans[usize::try_from(pair[1]).unwrap()].take().unwrap());
+        }
+''')
     return s
 
 
