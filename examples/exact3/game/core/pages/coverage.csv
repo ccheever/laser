@@ -11,4 +11,4 @@ game/core/tests/paged_edit_work.rs,145,test,replayed,3,index.lsrk pool.lsrk,Orig
 game/core/tests/paged_identity.rs,249,test,replayed,3,index.lsrk registration.lsrk,Original fixture and structural phases. Engine layout registry remains Rust
 game/core/tests/paged_range.rs,116,test,replayed,3,cursor.lsrk stream.lsrk,All probes and hint relocation cases
 game/core/tests/paged_set.rs,314,test,replayed,3,index.lsrk walk.lsrk,Original model and path work bounds including root split
-game/core/tests/paged_unwind.rs,217,test,replayed,3,cursor.lsrk policy.lsrk,Original comparator and allocation sweeps. Rust delivers panic
+game/core/tests/paged_unwind.rs,217,test,replayed,3,cursor.lsrk policy.lsrk,Original comparator and allocation sweeps plus 685 ordered operand pairs. Rust delivers panic

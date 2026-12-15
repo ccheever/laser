@@ -67,35 +67,32 @@ impl<K: Copy + Ord> Index<K> {
         let r = gc_paged_map_first_key(&self.pool.borrow(), self.root).unwrap();
         (r.kind == 1).then(|| self.key(r.key))
     }
-    fn seek(&self, path: &mut Path, key: Option<&K>, mode: u32, range: bool) -> GcPagesRead {
+    fn seek(&self, path: &mut Path, key: Option<&K>, mode: u32) -> GcPagesRead {
         let mut answer = 0;
         loop {
             let r = gc_pages_seek(&self.pool.borrow(), self.root, path, mode, answer).unwrap();
-            if range {
-                self.work.add(Count::PagedSpine, r.visits as u64);
-            }
+            self.work.add(Count::PagedSpine, r.visits as u64);
             if r.kind != 2 {
                 assert_ne!(r.kind, 3);
-                if !range {
-                    self.work.add(Count::PagedSpine, 1);
-                }
                 return r;
             }
-            answer = (self.key(r.key).cmp(key.unwrap()) as i32 + 2) as u32;
+            let target = key.unwrap();
+            let stored = self.key(r.key);
+            let order = if r.slot == 1 {
+                target.cmp(stored).reverse()
+            } else {
+                stored.cmp(target)
+            };
+            answer = (order as i32 + 2) as u32;
         }
     }
     pub fn get(&self, key: &K) -> Option<(&K, u32)> {
-        let r = self.seek(&mut [0; 40], Some(key), 0, false);
+        let r = self.seek(&mut [0; 40], Some(key), 0);
         (r.kind == 1).then(|| (self.key(r.key), r.slot))
     }
     fn edit(&mut self, key: Option<K>, op: u32, slot: u32) -> Option<(K, u32)> {
         let mut path = [0; 40];
-        self.seek(
-            &mut path,
-            key.as_ref(),
-            if key.is_none() { 2 } else { 1 },
-            false,
-        );
+        self.seek(&mut path, key.as_ref(), if key.is_none() { 5 } else { 1 });
         let mut pool = self.pool.borrow_mut();
         let id = gc_pages_ticket(&pool, self.root).unwrap();
         let r = loop {
@@ -140,7 +137,7 @@ impl<K: Copy + Ord> Index<K> {
     }
     pub fn range(&self, key: Option<&K>, reseek: bool) -> Range<'_, K> {
         let mut path = [0; 40];
-        self.seek(&mut path, key, if key.is_none() { 2 } else { 3 }, true);
+        self.seek(&mut path, key, if key.is_none() { 2 } else { 3 });
         Range {
             owner: self,
             path,
@@ -241,7 +238,7 @@ impl<'a, K: Copy + Ord> Range<'a, K> {
         self.owner.work.add(Count::PagedSpine, r.visits as u64);
         if r.kind == 5 {
             self.owner
-                .seek(&mut self.path, Some(self.owner.key(r.key)), 4, true);
+                .seek(&mut self.path, Some(self.owner.key(r.key)), 4);
         }
         matches!(r.kind, 1 | 5).then(|| (self.owner.key(r.key), r.slot))
     }

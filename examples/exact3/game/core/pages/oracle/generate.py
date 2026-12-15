@@ -21,3 +21,5 @@ for i in range(8):
     data=data[4+n:]
     print(f'pub fn test_gc_pages_map_{i}() -> u32:\n\treturn gc_pages_map_trace(b: b"{encoded}", set_only: {str(bool(i%2)).lower()})')
 assert not data
+trace = ''.join(f'\\x{x:02x}' for x in Path('order.bin').read_bytes())
+print(f'pub fn test_gc_pages_order() -> u32:\n\treturn gc_pages_call_order(b"{trace}")')

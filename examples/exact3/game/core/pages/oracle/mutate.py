@@ -7,6 +7,8 @@ directory=''.join(read(name+'.lsrk') for name in ['pool','cursor','index'])
 production=''.join(read('../vendor/game/data/'+f+'.lsrk') for f in ['text','digest'])
 production+=''.join(read(name) for name in read('join').splitlines())
 cases=[
+    ('direction','p[node+4+2*n], slot: 1','p[node+4+2*n], slot: 0','order'),
+    ('schedule','if cmp!=3: path[36]','if cmp==1: path[36]','order'),
     ('live','live[index]!=4294967296+generation','live[index]==4294967296+generation','transactions'),
     ('retain','if keep[i]==0','if keep[i]!=0','transactions'),
     ('shared','if shared and a==b','if false and a==b','sharing'),
@@ -37,7 +39,8 @@ def select(s, root):
     return ''.join('pub fn test_gc_pages_'+part for part in s.split('pub fn test_gc_pages_')[1:] if part.startswith(root))
 failures=[]
 for name,old,new,test in cases:
-    if test=='validation': body=read('registration.lsrk')
+    if test=='order': body=directory+read('oracle/order.lsrk')
+    elif test=='validation': body=read('registration.lsrk')
     elif test.startswith('index') or test=='retry':
         body=directory+read('oracle/replay.lsrk')
     elif test.startswith('map'): body=production+read('oracle/map_replay.lsrk')

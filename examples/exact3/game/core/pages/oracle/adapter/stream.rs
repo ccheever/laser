@@ -42,7 +42,7 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
 
     pub fn insert_hinted(&mut self, edits: impl Iterator<Item = (K, V, u32)>) {
         self.check();
-        self.state = gc_pages_window(self.state,true).unwrap();
+        self.state = gc_pages_window(self.state, true).unwrap();
         let mut feed = edits.peekable();
         let mut s = GcPagesStream::default();
         loop {
@@ -92,6 +92,6 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
                 _ => unreachable!(),
             }
         }
-        self.state = gc_pages_window(self.state,false).unwrap();
+        self.state = gc_pages_window(self.state, false).unwrap();
     }
 }
