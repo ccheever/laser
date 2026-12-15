@@ -6,7 +6,7 @@ order	if order>0: break	if order<0: break
 bounds	order==0 and (r.lo!=1	order==0 and (r.lo!=2
 limit	if r.limit==0:	if r.limit==1:
 empty	pos: i*4, n: 4294967295	pos: i*4, n: 0
-kind	b"a SQLite store"	b"SQLite"
+kind	src: b"a SQLite store"	src: b"SQLite"
 display	b"epoch "	b"Epoch "
 capacity	batch.status=SAPI_FULL	batch.status=SAPI_BUSY
 utf8-surrogate	if c==237: high=159	if c==237: high=191

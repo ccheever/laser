@@ -1,6 +1,6 @@
 leading-dot	name[0]==46	name[0]==45
 code	b"E0741"	b"E0641"
-quota	b"{size}"	b"{n}"
+quota	src: b"{size}"	src: b"{n}"
 flush	s.stop==GDUR_DIRECTORY_FLUSH	s.stop==GDUR_PARENT_DIRECTORY_FLUSH
 page	s.stop==GDUR_TRANSACTION_COMPLETE	s.stop==GDUR_PARENT_DIRECTORY_FLUSH
 early	s.seed==GDUR_DONE_AT_WRITE	s.seed==99

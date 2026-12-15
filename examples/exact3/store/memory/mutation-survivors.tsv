@@ -7,3 +7,4 @@ writes.lsrk	39	true	true	The replacement leaves the source unchanged.
 protocol.lsrk	48	!=	==	sm_range computes identical offsets and count either way. The cursor direction field is discarded here and ADVANCE reads the unchanged words[4].
 protocol.lsrk	87	space.limited	false	sm_space always returns unlimited space.
 protocol.lsrk	88	sm_maintain()	false	sm_maintain always returns false and has no side effects.
+oracle/adapter/abi.lsrk	7	>	>=	FULL on reads or cursor advancement always requests strictly more bytes than the supplied output. An exact fit succeeds.
