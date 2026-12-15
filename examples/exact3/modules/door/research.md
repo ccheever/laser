@@ -634,3 +634,10 @@ of test names and individual outcomes. This prevents a failed batch
 from counting as a refused edit. The driver also replaces the source
 path before the working path in command records, so an archive named
 door-checkout-* cannot accidentally become $WORKout-*.
+
+The first clean integration build at 3a48984a56 stopped after replay
+and the 41 directed controls. Rust reported
+`error[E0609]: no field 'session' on type '&store::Borrowed<T>'`.
+I had inserted the new validation_path wrapper twice, once in the
+unrelated borrow container. I removed that duplicate. The skipped
+dispatch control then rejected the bypass in 15 original tests.

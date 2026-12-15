@@ -196,13 +196,6 @@ impl<T> Borrowed<T> {
     pub fn reset(&mut self) {
         self.0.take();
     }
-    pub fn validation_path(&self, status: u64) -> String {
-        let mut session = self.session.borrow_mut();
-        let size = session.validation_path(0, status, &mut []).unwrap();
-        let mut dst = vec![0; usize::try_from(size).unwrap()];
-        assert_eq!(session.validation_path(0, status, &mut dst).unwrap(), size);
-        String::from_utf8(dst).unwrap()
-    }
     pub fn get(&self, k: &Store, tag: u64, key: u64, read: impl FnOnce(u64) -> T) -> Option<&T> {
         let rank = k.call(137, &[tag, key]).checked_sub(1)?;
         let p = k.answer(0);
