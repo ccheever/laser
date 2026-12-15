@@ -945,13 +945,13 @@ pub fn test_cl_expressions_statement_empty_package() -> bool:
   facets fuel
   var row: FixedArray[u32,3]=fixed_new()
   row[1]=1
-  let names=row.as_slice().take(1)
-  if cl_expressions_local_write(text: b"m", modules: row.as_slice(), commands: names, receiver: 9)!=0: return false
+  var names: FixedArray[u32,1]=fixed_new()
+  if cl_expressions_local_write(text: b"m", modules: row.as_slice(), commands: names.as_slice(), receiver: 9)!=0: return false
   row[2]=1
-  if cl_expressions_local_write(text: b"m", modules: row.as_slice(), commands: names, receiver: 9)!=CL_NONE: return false
+  if cl_expressions_local_write(text: b"m", modules: row.as_slice(), commands: names.as_slice(), receiver: 9)!=CL_NONE: return false
   row[2]=0
   row[1]=2
-  return cl_expressions_local_write(text: b"m", modules: row.as_slice(), commands: names, receiver: 9)==CL_NONE
+  return cl_expressions_local_write(text: b"m", modules: row.as_slice(), commands: names.as_slice(), receiver: 9)==CL_NONE
 
 pub fn test_cl_expressions_template_input_ranges() -> bool:
   facets fuel
