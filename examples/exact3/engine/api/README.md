@@ -37,8 +37,8 @@ nested arrays, duplicate and unknown fields, UTF-8 and size failures.
 ea_decode_image, ea_box_read and ea_list_read take a mutable byte
 stack. One byte per input byte is sufficient. The derived records
 skip unknown values with base_ignore. The untagged Arrival reader
-materializes JSON content under the ordinary serde recursion rules.
-It normalizes URLs, hashes collection names, selects operation and reply
+validates all JSON content under the ordinary serde recursion rules.
+K normalizes URLs, hashes collection names, selects operation and reply
 kinds and formats store and origin refusals with their payloads. A
 format adapter forwards primitive fields using K's keys, order and masks.
 Rust serde still handles generic primitive and nested values, unknown

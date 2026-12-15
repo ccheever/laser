@@ -86,7 +86,10 @@ and reruns it with each binding individually bypassed. A restored Rust
 body loses the required return marker even if its output matches. The
 negative run must actually enter the bypass. The evidence separates
 output or status changes from failures detected by the missing marker.
-No application source is instrumented in the reference tree.
+All 55 bypass trials failed the comparison. In 51 of them the output
+or status differed. I also substituted the stock probe executable in
+scratch and confirmed that byte-identical stdout with no return markers
+failed the same check. No reference source was modified.
 
 The public probe covers segment and region lookup, negative dimensions,
 projection, all eleven validation diagnostics, and the successful case.
@@ -102,7 +105,7 @@ and publishes only after all checks pass. It never rescans earlier
 reports. Expected work is linear in slots, reports and source bytes
 under ordinary hash distribution. Colliding keys can increase lookup
 cost up to the slot count. The native stress case uses 100,000 identical
-reports and then a conflict at the end of a batch. Direct K tests cover
+reports and a second case with a conflict in the final report. Direct K tests cover
 collisions, short workspace, invalid live ranges and maximum identities.
 
 The packed byte and row ABI still uses u32 offsets and lengths. The
