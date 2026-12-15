@@ -72,3 +72,25 @@ fn refusal_and_output() {
     assert_eq!(ops[0], exact_plan::Opcode::BindLocal as u32);
     assert_eq!(k::cl_col_template(true, true, true).unwrap(), 3);
 }
+
+#[test]
+fn checked_work_limits() {
+    use super::work_abi::{within_admission_bound, within_descriptor_bound};
+    use std::panic::catch_unwind;
+
+    assert!(!within_descriptor_bound(Default::default(), 991_146_299));
+    assert!(catch_unwind(|| within_descriptor_bound(Default::default(), 991_146_300)).is_err());
+    assert!(within_admission_bound(u32::MAX, 1_431_655_765));
+    assert!(catch_unwind(|| within_admission_bound(0, 1_431_655_766)).is_err());
+
+    // 65,537 sites times (one initial pass + 65,534 distinct offsets).
+    let mut offsets: Vec<u32> = (0..65_534).collect();
+    offsets.extend([0, 1, 2]);
+    let mut table = vec![0; 1 << 18];
+    assert_eq!(
+        k::cl_col_filter_visits(&offsets, &mut table).unwrap(),
+        u64::from(u32::MAX)
+    );
+    offsets[65_536] = u32::MAX;
+    assert_eq!(k::cl_col_filter_visits(&offsets, &mut table).unwrap(), u64::MAX);
+}

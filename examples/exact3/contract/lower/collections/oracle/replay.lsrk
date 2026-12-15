@@ -638,6 +638,10 @@ pub fn test_cl_col_action_edges() -> bool:
   if cl_origin_status(name: b"failed", slots: at.take(2), edit code: code.as_mut_slice().take_mut(7), edit work: w.as_mut_slice())!=7: return false
   if cl_origin_status(name: b"pending", slots: at, edit code: code.as_mut_slice(), edit work: w.as_mut_slice())!=CL_NONE: return false
   if cl_origin_status(name: b"\xff", slots: at.take(2), edit code: code.as_mut_slice(), edit work: w.as_mut_slice())!=CL_NONE: return false
+  // One different span coordinate rules the subject out before capacity.
+  stream[2]=1
+  if cl_origin_subject(reads: stream.as_slice().take(4), at:, edit code: code.as_mut_slice().take_mut(0))!=0: return false
+  if cl_origin_subject(reads: stream.as_slice().take(4), at:, edit code: code.as_mut_slice())!=0: return false
   if cl_origin_subject(reads: at, at:, edit code: code.as_mut_slice().take_mut(5))!=1: return false
   if cl_col_schema(fields: at.take(1), entities: at.take(1), key: 1, add: false, edit dst: slots.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
   if cl_col_schema(fields: at.take(1), entities: at.take(0), key: 0, add: false, edit dst: slots.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
@@ -693,6 +697,12 @@ pub fn test_cl_col_write_edges() -> bool:
   names[0]=CL_NONE
   names[1]=2
   let empty=names.as_slice().take(0)
+  // Invalid operations must win over the short result buffer.
+  if cl_col_arguments(op: 4, fields: 1, key: 0, args: empty, edit dst: dst.as_mut_slice().take_mut(0), edit work: w.as_mut_slice())!=5: return false
+  // Insert omits the key. It must not be prepended as it is for set.
+  dst[3]=0
+  if cl_col_pack(op: 0, fields: 2, key: 1, edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=0: return false
+  if dst[0]!=1 or dst[9]!=0: return false
   if cl_col_arguments(op: 4, fields: 1, key: 0, args: empty, edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
   if cl_col_arguments(op: 0, fields: 0, key: 0, args: empty, edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
   if cl_col_arguments(op: 0, fields: 65537, key: 0, args: empty, edit dst: dst.as_mut_slice(), edit work: w.as_mut_slice())!=5: return false
@@ -749,6 +759,17 @@ pub fn test_cl_col_flow_edges() -> bool:
   if cl_col_mode(edit state: modes.as_mut_slice(), first: true, hairline: true, points: 37)!=0: return false
   if modes[0]!=2 or modes[1]!=0: return false
   var a: FixedArray[u32,20]=fixed_new()
+  // A column needs a non-auto height or max-height. The display alone is insufficient.
+  a[0]=2
+  a[1]=1
+  if cl_col_axis(attrs: a.as_slice().take(4), row: false)!=14: return false
+  a[0]=13
+  if cl_col_axis(attrs: a.as_slice().take(4), row: false)!=0: return false
+  a[1]=4
+  if cl_col_axis(attrs: a.as_slice().take(4), row: false)!=14: return false
+  a[0]=12
+  a[1]=0
+  if cl_col_axis(attrs: a.as_slice().take(4), row: false)!=0: return false
   a[0]=1
   a[2]=1
   a[4]=12

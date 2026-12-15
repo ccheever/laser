@@ -109,7 +109,7 @@ fn predicate(value: u32) -> bool {
         _ => unreachable!(),
     }
 }
-fn within_descriptor_bound(w: Work, n: u32) -> bool {
+pub(super) fn within_descriptor_bound(w: Work, n: u32) -> bool {
     let words = [
         w.declaration,
         w.schema_fields,
@@ -123,7 +123,7 @@ fn within_descriptor_bound(w: Work, n: u32) -> bool {
     ];
     predicate(k::cl_col_descriptor_bound(&words.map(u64::from), n).unwrap())
 }
-fn within_admission_bound(visits: u32, n: u32) -> bool {
+pub(super) fn within_admission_bound(visits: u32, n: u32) -> bool {
     predicate(k::cl_col_admission_bound(visits, n).unwrap())
 }
 fn seeded_filter_visits(plan: &CollectionPlan) -> u32 {
