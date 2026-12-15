@@ -142,3 +142,66 @@ and ks_comparison_find in shared/comparison.lsrk. In wire/codec.rs
 install validated trees after decoding and select them before
 encoding. In row_json.rs borrow the selected range for the CSS
 writer. Neither lookup bypasses canonical validation.
+
+## ColorValue
+
+For each group below import KsPackedColor, KsColorTable,
+ks_color_pack, ks_color_table, ks_color_set, ks_color_get,
+ks_color_find and ks_color_valid from shared/color.lsrk. Use the
+[layout and lifetime rules](EXPORTS.md#authored-colors). Packing
+preserves IDs and motion lanes without resolving them.
+
+### gradients
+
+Use ks_color_pack and ks_color_set on the selected source and the
+solid average in gradient/placed.rs. ks_grad_publish in
+gradients/publish.lsrk supplies the returned stop list and requests
+resolution when needed. In gradient.rs replace the per-stop Rust
+color vector with the same table, retaining the color registry and
+the interpolation method through the last lookup.
+
+### colors
+
+In style/profiled.rs and style/wide.rs return the packed ID when
+interning. In style/wide/marks.rs and style/wide/reclaim.rs read
+tags 4 and 6 through ks_color_get before tracing and remap IDs with
+ks_color_set. Keep mark and retirement state in the registry.
+
+### roles
+
+In style/roles.rs and style/roles/session.rs replace stored
+ColorValue overrides, fallback pairs and reported values with
+table indices. Resolve the role or platform tag on lookup and
+replace entries with ks_color_set on session updates.
+
+### effects
+
+In style/border.rs, style/shadow.rs, style/stroke.rs and
+style/symbols.rs store the packed color beside each accepted
+layer. Use ks_color_get for projection and ks_color_find when
+sharing a color table. Preserve the absence bit separately.
+
+### svg
+
+In svg/filter.rs and svg/mod.rs retain paint and effect colors
+through ks_color_set. Select with ks_color_get before the filter
+or paint resolver runs. An absent paint is distinct from RGBA zero.
+
+### rows
+
+In style.rs use ks_color_pack for ColorValue and ks_color_get for
+row reads. Dispatch appearance and override queries by the returned
+tag, leaving registry access to the corresponding owner.
+
+### tree
+
+In style_tree.rs capture packed local and inherited colors with
+ks_color_set, then read the live prefix for cascade comparisons.
+Retain the registry snapshot through the final reader of the tree.
+
+### wire
+
+In wire/codec.rs decode into ks_color_pack and ks_color_set after
+validating the wire discriminant. In row_json.rs and wire/codec.rs
+read through ks_color_get and dispatch to the appropriate writer.
+A packed ID is local to its registry and cannot be sent as a color.

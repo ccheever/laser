@@ -33,3 +33,31 @@ of evaluated environment leaves for one Env, after substitution of
 text entries. The object stores and selects those trees. It does not
 parse CSS or mint a new global identity. A key cannot be reused with
 different leaves in the same snapshot.
+
+## Authored colors
+
+Import KsColorTable, KsPackedColor and the six public functions
+below from [shared/color.lsrk](shared/color.lsrk). The
+[tests](shared/color_tests.lsrk) are a separate importing module.
+Keep tags and payloads in equal-length, disjoint u32 and u64 buffers.
+KsColorTable.count is the length of the initialized prefix. A table
+owns its entries and borrows the buffers for each operation. Discard
+the buffers together or copy that prefix to grow. A referenced
+registry entry must outlive the last use of the color.
+
+| Operation | Contract |
+|---|---|
+| ks_color_table | Return an empty table. |
+| ks_color_pack | Convert the five fields of KsColorValue in types.lsrk into KsPackedColor. Ignore unused lanes. Invalid tags or values outside their lane return tag 7. |
+| ks_color_valid | Check the tag and width of an already packed color. No registry lookup is implied. |
+| ks_color_set | Edit the table and both buffers. Append at count or replace a live row. A gap, full append or invalid value leaves all three unchanged. |
+| ks_color_get | Read by index. Return tag 7 outside the live prefix. |
+| ks_color_find | Return the first matching tag and payload or count when absent. |
+
+KsPackedColor holds tag as u32 and bits as u64. Tags 0 and 1 store
+a fixed RGBA word or two words with light below dark. Tag 2 is a u8
+role. Tags 3, 4 and 6 are u16 platform, wide and profile IDs. Tag 5
+holds three raw signed 16-bit components from the low end followed
+by u8 alpha. All unused high bits are zero. The registry owns the
+target of each ID. A table keeps the authored value independent of
+theme, appearance and display color space.

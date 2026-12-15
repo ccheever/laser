@@ -1239,3 +1239,11 @@ Only the copied index changed. This crate has no TOML dependency.
 The build checks all published hashes and the latest snapshot
 directory. The combined check also recomputes each waiting total
 from the group ledgers and requires every partial row to appear.
+
+[observed] A new steering request interrupted the combined check
+during properties_text. It also interrupted the separate color
+run during calc. The completed standalone tree comparison used
+base 006. It passed 1,714 replay tests, 101 seeded changes and 287
+skipped binding checks. Neither interrupted run is joined evidence.
+The color publication and probes are in gradients/research.md.
+The stale outline coverage path now refers to base 007.

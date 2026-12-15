@@ -15,6 +15,17 @@ def imports(work,run,laser,arms,execute):
             assert native['ok'] and native['arms']==arms and native['passed']==len(tests)>0
             item.update(passed=native['passed'],arms=arms,wasm=tests)
     assert probes
+    for test in sorted(Path('shared').glob('*_contracts.lsrk')):
+        wasm=work/(test.stem+'.wasm')
+        proof=json.loads(run(laser,'build',test,'--release','--lean','--target=wasm32','-o',wasm,'--json'))
+        assert proof['ok'] and proof['verification_mode']=='lean4'
+        item=probes[test.stem]=dict(approved=proof['checks_elided'],residual=proof['checks_emitted'])
+        if execute:
+            raw=json.loads(run(laser,'test',test,'--json',rejected=True))
+            names=contract_errors(raw,arms)
+            wasm_names=json.loads(run('node','shared/oracle/contracts.mjs',wasm))
+            assert sorted('laser_'+n for n in names)==sorted(wasm_names)
+            item.update(rejected=names,arms=arms,wasm=wasm_names)
     return probes
 
 
@@ -52,3 +63,18 @@ def waiting():
             states[state]=states.get(state,0)+1
     assert pending==set(sizes),set(sizes)-pending
     return dict(states=states,partial=len(sizes),lines=sum(sizes.values()))
+
+
+def contract_errors(raw,arms):
+    # A false result, build failure, bounds trap or timeout is not a contract violation.
+    names=[]
+    assert raw['arms']==arms and not raw['ok'] and raw['passed']==raw['fuel_exhausted']==0
+    for failure in raw['failures']:
+        name=failure['test']
+        assert name.startswith('test_ks_invalid_') and name not in names
+        assert 'ContractViolation' in failure['pilot'] and 'precondition failed' in failure['pilot']
+        for arm in ['native-o3','native-asan-ubsan']:
+            assert failure[arm]==name+' 4 0',failure
+        names.append(name)
+    assert len(names)==raw['failed']>0
+    return names

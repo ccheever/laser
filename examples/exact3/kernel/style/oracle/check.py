@@ -226,7 +226,7 @@ def check():
     import shared
     stage['seams']=shared.waiting()
     stage['shared_imports']=shared.imports(work,run,laser,arms,not standalone and not bench)
-    body += source(['shared/records','shared/comparison'])
+    body += source(['shared/records','shared/comparison','shared/color'])
     body += schema_provider()+source(["build_validate","build_codec","debug_data","debug","build_defaults","build_templates","build_storage","build_sections","build_dynamic","build_driver","generated","error_names","error","error_traits","build_shape","build_value","build_skip","build_input","build_host","masks","transfer","blocks","diff"]+landed+["lib"])
     stage = report["rung1"]
     src = work/"style.lsrk"

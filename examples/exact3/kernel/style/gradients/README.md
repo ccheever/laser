@@ -22,7 +22,8 @@ Rust presents the public gradient and stop vectors, binds the
 Wasm link, dispatches each color request, drives appearance and
 wide lookups, resolves and interpolates colors and writes CSS
 and wire text. During microscopic repetition it supplies the
-requested resolved ramp and publishes the two average stops.
+requested resolved ramp. K publishes both fixed colors, the
+positions and the interpolation policy in publish.lsrk.
 The callback trace carries the exact joined token and the status
 returned by the original color owner. The K replay compares that
 token before consuming the status.
@@ -36,5 +37,5 @@ The math reference uses libm 0.2.16. Platform differences are
 reported by call with the maximum ULP distance, with NaNs compared
 by class. Positions and geometry otherwise retain all binary32 bits.
 
-The Rust harness has 526 lines and the adapter has 287 lines.
-They share another 55 lines of ABI conversions. None count as K.
+The Rust harness has 615 lines and the adapter has 321 lines.
+They share another 73 lines of ABI conversions. None count as K.
