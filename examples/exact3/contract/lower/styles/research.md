@@ -1352,3 +1352,11 @@ The f0dba3069 library with 1974eb92d0 test helpers refused all 29
 selected mutations. Each error names a seeded test in the cursor
 entry of evidence.json. This includes the declaration cursor, border
 projection and previous component dispatch, before slot assignment.
+
+State selection emitted a prefix plan and left a growing Vec of
+boxed expressions to the adapter. K now checks every source index
+and constructor arity, assigns a destination for each command and
+computes the peak number of live expressions in one pass. Rust
+retains the syntax objects and follows that schedule. Two isolated
+tests passed on three arms and on Wasm with 87 of 123 sites certified.
+All 12 changed copies failed named tests. Full replay is pending.

@@ -296,7 +296,7 @@ assert checks["atom_style"] and {"atom_form","atom_style","atom_pack","atom_scop
 checks["atom_faces"]=suite("atom_faces","lower_adapter_atom_faces_probe",binary=binary)
 assert checks["atom_faces"] and {"atom_faces","atom_scoped","atom_publish"} <= set(checks["atom_faces"]["tag_traces"])
 checks["states"]=suite("states","lower_adapter_states_probe",binary=binary)
-assert checks["states"] and {"state_row_name","state_route","state_base","state_part","state_press","state_choose","state_place","state_conditions","state_order","state_write","state_under","state_source","class_single"} <= set(checks["states"]["tag_traces"])
+assert checks["states"] and {"state_row_name","state_route","state_base","state_part","state_press","state_choose","state_slots","state_place","state_conditions","state_order","state_write","state_under","state_source","class_single"} <= set(checks["states"]["tag_traces"])
 checks["style_values"]=suite("style_values","lower_adapter_style_values_probe",binary=binary)
 assert checks["style_values"] and {"style_values","component","component_error","component_width","border","border_hint","border_part","sides_literal","sides"} <= set(checks["style_values"]["tag_traces"])
 assert "cl_styles_border_part" in checks["style_values"]["bindings_called"]

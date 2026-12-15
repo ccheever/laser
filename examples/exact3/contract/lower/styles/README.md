@@ -15,7 +15,7 @@ selection arms, omitted spans, calls and budgets.
 | shorthands::bind_shorthand | cl_styles_bind_shorthand emits validation and publication commands. The caller supplies typing and Plan services. |
 | class::rows, rows_mapped, scroll_sheet, declare_styles | cl_styles_class_index and cl_styles_class_publish plan declarations. cl_styles_class_store and cl_styles_class_read index both views. cl_styles_class_select, cl_styles_class_single, cl_styles_class_cover, cl_styles_class_pairs and cl_styles_class_merge select and pair rows. The caller stores syntax and choices. |
 | states::admitted, literal_rows, refusal, checked_as, row_name | cl_styles_admitted, cl_styles_literal_rows, cl_styles_refusal, cl_styles_checked_as and cl_styles_row_name select valid targets, diagnostic text and names. |
-| states::choose, press_row, fold_states | cl_styles_state_choose, cl_styles_state_press and cl_styles_state_place plan branches and press rows. cl_styles_state_route, cl_styles_state_conditions, cl_styles_state_order, cl_styles_state_under, cl_styles_state_write and cl_styles_state_source control the fold. Rust supplies type and selection services. |
+| states::choose, press_row, fold_states | cl_styles_state_choose, cl_styles_state_slots, cl_styles_state_press and cl_styles_state_place plan branches and press rows. cl_styles_state_route, cl_styles_state_conditions, cl_styles_state_order, cl_styles_state_under, cl_styles_state_write and cl_styles_state_source control the fold. Rust supplies type and selection services. |
 | decorations::check_field, declare_decorations | cl_styles_decorations_check_field, cl_styles_paint, cl_styles_decor_table, cl_styles_decor_insert, cl_styles_decor_select, cl_styles_decor_json and cl_styles_decor_bind drive the table, serialization and publication. Rust supplies expression and style validation. |
 | type_tokens::tokens_named, theme_stacks, type_font, family_token | cl_styles_tokens_named, cl_styles_theme_stacks and cl_styles_type_bindings select and bind rows. The caller supplies measured theme values and stores stack IDs. |
 | keyframes::constant, constant_template, computed_string, condition, tokens, Limit | cl_styles_class_find selects the first exact declaration for constant. cl_styles_fold modes 0 through 3 evaluate projected expressions. cl_styles_tokens substitutes theme values and cl_styles_fold_diagnostic renders the first budget error. The caller supplies function references and buffers. |
@@ -820,6 +820,16 @@ press checks, discarded duplicates, output slots, early indices and
 class boundary. The adapter supplies the separate disabled-look
 service and reconstructs syntax values and spans. See coverage.csv
 for the remaining Rust and evidence.json for each replay snapshot.
+
+`cl_styles_state_slots` takes the successful prefix plan, the number
+of source expressions and a writable u32 per command. Zero means
+an invalid command, source, tree shape or short buffer. Otherwise
+the result is the number of expression slots to lend. Run the
+commands in reverse. Each given slot is the destination. For a
+three-child command, take children from offsets 2, 1 and 0, in
+that order. For two children use offsets 1 and 0. For a single
+child take the destination itself before replacing it. The root
+occupies slot zero.
 
 ### Conditions and folded rows
 

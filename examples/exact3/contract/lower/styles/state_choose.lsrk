@@ -132,3 +132,30 @@ pub fn cl_styles_state_choose(nodes: Slice[u32], text, reads: Slice[u8], empty: 
   if empty and work[1]!=0: return cl_state_chain(nodes:, edit work:, edit plan:, edit message:)
   if cl_put(edit dst: message, pos: 0, part: CL_STATE_NAME)==CL_NONE: return CL_TAGS_BAD
   return cl_state_over(nodes:, text:, reads:, edit work:, edit plan:)
+
+// A prefix command fills one pending destination and creates a
+// destination for each child. Construct in reverse, taking children
+// from the highest slot down and replacing the last with the parent.
+// Return the peak number of simultaneous syntax loans, or 0 on error.
+@export_abi
+pub fn cl_styles_state_slots(plan: Slice[u32], sources: u32, edit slots: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if plan.len>slots.len: return 0
+  var pending: u32=1
+  var peak: u32=1
+  for i in 0..<plan.len:
+    let word=plan[i]
+    if pending==0 or (word>>4)>=sources: return 0
+    let op=word&15
+    if op==0 or op>11: return 0
+    var children: u32=0
+    if op==4 or op==5 or op==7 or op==9: children=2
+    if op==8: children=3
+    if op==10: children=1
+    pending-=1
+    slots[i]=pending
+    if children>plan.len-i-1 or pending>plan.len-i-1-children: return 0
+    pending+=children
+    if pending>peak: peak=pending
+  if pending!=0: return 0
+  return peak

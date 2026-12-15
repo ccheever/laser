@@ -165,6 +165,9 @@ fn cl_styles_test_state_choose(input, expected: Slice[u8], status: u64) -> bool:
   if (action>>32)!=status: return false
   if status==2: return as_u32(action)==expected.len and message.as_slice().eq_at(0,expected)
   if not (input[0]==1 and work[1]!=0) and not message.as_slice().eq_at(0,b"$state-base\x00"): return false
+  var slots: FixedArray[u32,256]=fixed_new()
+  let peak=cl_styles_state_slots(plan: plan.as_slice().take(as_u32(action)), sources: words/3, edit slots: slots.as_mut_slice())
+  if peak==0 or slots[0]!=0: return false
   return cl_styles_test_state_tree(nodes: nodes.as_slice().take(words), work: work.as_slice(), plan: plan.as_slice().take(as_u32(action)), expected:)
 
 pub fn test_cl_styles_state_choose_capacity() -> bool:
@@ -401,3 +404,36 @@ pub fn test_cl_styles_state_fold_errors() -> bool:
   if cl_styles_state_under(key: b"x", implied: b"bad", previous: 0, found: 0)!=CL_TAGS_BAD: return false
   if cl_styles_state_source(row: b"x", phase: 1, flags: 40, reply: 0, edit label: label.as_mut_slice())!=CL_TAGS_BAD: return false
   return cl_styles_state_source(row: b"", phase: 0, flags: 0, reply: 0, edit label: label.as_mut_slice())==CL_TAGS_BAD
+
+pub fn test_cl_styles_state_slots() -> bool:
+  facets no_gc, fuel
+  // Generated ternary with conjunction, captured match and old ternary.
+  var plan: FixedArray[u32,13]=fixed_new()
+  var slots: FixedArray[u32,13]=fixed_new()
+  let words=b"\x08\x09\x02\x0a\x1b\x07\x03\x05\x06\x01\x04\x01\x01"
+  let expected=b"\x00\x02\x03\x02\x02\x01\x02\x01\x02\x01\x00\x01\x00"
+  for i in 0..<13:
+    plan[i]=as_u32(words[i])
+  if cl_styles_state_slots(plan: plan.as_slice(), sources: 2, edit slots: slots.as_mut_slice())!=4: return false
+  for i in 0..<13:
+    if slots[i]!=as_u32(expected[i]): return false
+  return true
+
+pub fn test_cl_styles_state_slot_bounds() -> bool:
+  facets no_gc, fuel
+  var plan: FixedArray[u32,2]=fixed_new()
+  var slots: FixedArray[u32,2]=fixed_new()
+  if cl_styles_state_slots(plan: plan.as_slice().take(0), sources: 1, edit slots: slots.as_mut_slice())!=0: return false
+  if cl_styles_state_slots(plan: plan.as_slice().take(1), sources: 1, edit slots: slots.as_mut_slice())!=0: return false
+  plan[0]=12
+  if cl_styles_state_slots(plan: plan.as_slice().take(1), sources: 1, edit slots: slots.as_mut_slice())!=0: return false
+  plan[0]=17
+  if cl_styles_state_slots(plan: plan.as_slice().take(1), sources: 1, edit slots: slots.as_mut_slice())!=0: return false
+  plan[0]=1
+  plan[1]=1
+  if cl_styles_state_slots(plan: plan.as_slice(), sources: 1, edit slots: slots.as_mut_slice())!=0: return false
+  plan[0]=4
+  if cl_styles_state_slots(plan: plan.as_slice(), sources: 1, edit slots: slots.as_mut_slice())!=0: return false
+  plan[0]=10
+  if cl_styles_state_slots(plan: plan.as_slice(), sources: 1, edit slots: slots.as_mut_slice().take_mut(1))!=0: return false
+  return cl_styles_state_slots(plan: plan.as_slice(), sources: 1, edit slots: slots.as_mut_slice())==1

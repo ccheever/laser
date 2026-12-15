@@ -118,18 +118,17 @@ fn compare_indices(rng: &mut Rng, value: &str) {
         assert_eq!(next, 1, "{i} {keys:?}");
         let len = name.len() as u32;
         offset += 2 * (8 + len);
-        assert_eq!(cursor, [offset, 2 * i as u32 + 1, duplicate, offset - len - 4]);
+        assert_eq!(
+            cursor,
+            [offset, 2 * i as u32 + 1, duplicate, offset - len - 4]
+        );
         let id = (classes.len() + 1) as u32;
         let handle = *classes.entry(name).or_insert(id);
         let hidden = rng.next() & 1 == 1;
         let mut bytes = vec![0; name.len() + 64];
-        let result = k::cl_styles_class_publish(
-            name.as_bytes(),
-            duplicate,
-            u32::from(hidden),
-            &mut bytes,
-        )
-        .unwrap();
+        let result =
+            k::cl_styles_class_publish(name.as_bytes(), duplicate, u32::from(hidden), &mut bytes)
+                .unwrap();
         assert_eq!(result >> 32, 1 + u64::from(hidden));
         let message = if duplicate == 0 {
             String::new()
@@ -274,7 +273,43 @@ fn compare_components(rng: &mut Rng) {
     assert_eq!(&slots[..2 * n], tree.slots, "{:?}", tree.kinds);
 }
 
+// Assign slots recursively, keeping the right siblings live until
+// their parent can consume them. A prefix missing its last leaf must fail.
+fn compare_state_slots(rng: &mut Rng) {
+    fn visit(rng: &mut Rng, depth: u8, slot: u32, nodes: &mut Vec<u32>, slots: &mut Vec<u32>) {
+        let op = if depth == 0 {
+            rng.pick(&[1, 2, 3, 6, 11])
+        } else {
+            rng.pick(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
+        };
+        nodes.push(((rng.next() as u32 & 31) << 4) | op);
+        slots.push(slot);
+        match op {
+            4 | 5 | 7..=9 => {
+                if op == 8 {
+                    visit(rng, depth - 1, slot + 2, nodes, slots);
+                }
+                visit(rng, depth - 1, slot + 1, nodes, slots);
+                visit(rng, depth - 1, slot, nodes, slots);
+            }
+            10 => visit(rng, depth - 1, slot, nodes, slots),
+            _ => {}
+        }
+    }
+    let mut nodes = Vec::new();
+    let mut expected = Vec::new();
+    visit(rng, 4, 0, &mut nodes, &mut expected);
+    let mut slots = [u32::MAX; 121];
+    let actual = &mut slots[..nodes.len()];
+    let peak = k::cl_styles_state_slots(&nodes, 32, actual).unwrap();
+    assert_eq!(peak, expected.iter().max().unwrap() + 1);
+    assert_eq!(actual, expected.as_slice(), "{nodes:?}");
+    nodes.pop();
+    assert_eq!(k::cl_styles_state_slots(&nodes, 32, actual).unwrap(), 0);
+}
+
 fn main() {
+    let mut state_rng = Rng(0x1121_2028);
     let mut component_rng = Rng(0x1121_2027);
     let mut index_rng = Rng(0x1121_2026);
     let mut position_rng = Rng(0x1074_0001);
@@ -413,6 +448,7 @@ fn main() {
         );
         compare_indices(&mut index_rng, &value);
         compare_components(&mut component_rng);
+        compare_state_slots(&mut state_rng);
         let mut bad = value.into_bytes();
         bad.push(i as u8);
         if std::str::from_utf8(&bad).is_err() {

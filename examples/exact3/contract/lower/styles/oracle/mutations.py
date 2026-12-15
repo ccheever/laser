@@ -1006,3 +1006,17 @@ seeds += [
     ('component', 'stack[0]=peak', 'stack[0]=live'),
     ('component', 'if not cl_component_slots(plan: plan.take(n)', 'if cl_component_slots(plan: plan.take(n)'),
 ]
+seeds += [
+    ('state_choose','if plan.len>slots.len: return 0','if plan.len>=slots.len: return 0'),
+    ('state_choose','if pending==0 or (word>>4)>=sources:', 'if pending==0 and (word>>4)>=sources:'),
+    ('state_choose','if pending==0 or (word>>4)>=sources:', 'if pending==0 or (word>>4)>sources:'),
+    ('state_choose','if op==0 or op>11:', 'if op==0 and op>11:'),
+    ('state_choose','if op==0 or op>11:', 'if op==0 or op>12:'),
+    ('state_choose','or op==7 or op==9: children=2', 'or op==7: children=2'),
+    ('state_choose','if op==8: children=3', 'if op==8: children=2'),
+    ('state_choose','if op==10: children=1', 'if op==10: children=0'),
+    ('state_choose','slots[i]=pending', 'slots[i]=pending+1'),
+    ('state_choose','pending>plan.len-i-1-children:', 'pending>=plan.len-i-1-children:'),
+    ('state_choose','if pending>peak: peak=pending', 'if pending<peak: peak=pending'),
+    ('state_choose','if pending!=0: return 0\n  return peak', 'if pending==0: return 0\n  return peak'),
+]
