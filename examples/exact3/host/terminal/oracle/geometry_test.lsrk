@@ -121,6 +121,8 @@ fn term_check_fit(w,h: i32,sw,sh,fit,cw,ch: u32,answer: Slice[u8]) -> bool:
 pub fn test_term_bad_fit() -> bool:
 	var r: FixedArray[i32,4]=fixed_new()
 	var s: FixedArray[f64,4]=fixed_new()
+	if not term_raster_fit(x: 0,y: 0,w: 1,h: 49,sw: 1,sh: 49,fit: 2,cw: 1,ch: 1,edit rect: r.as_mut_slice(),edit src: s.as_mut_slice()): return false
+	if s[2]!=1.0 or s[3]!=49.00000000000001: return false
 	if term_raster_fit(x: 0,y: 0,w: 1,h: 1,sw: 1,sh: 1,fit: 3,cw: 1,ch: 1,edit rect: r.as_mut_slice().take_mut(3),edit src: s.as_mut_slice()): return false
 	if term_raster_fit(x: 0,y: 0,w: 1,h: 1,sw: 1,sh: 1,fit: 3,cw: 1,ch: 1,edit rect: r.as_mut_slice(),edit src: s.as_mut_slice().take_mut(3)): return false
 	if term_raster_fit(x: 0,y: 0,w: 1,h: 1,sw: 0,sh: 1,fit: 3,cw: 1,ch: 1,edit rect: r.as_mut_slice(),edit src: s.as_mut_slice()): return false
@@ -339,5 +341,16 @@ pub fn test_term_blit() -> bool:
 	if term_raster_cells(rect: r.as_slice(),cols: 3,rows: 1,data:,edit dst: dst.as_mut_slice())!=0: return false
 	r[4]=2
 	if term_raster_cells(rect: r.as_slice(),cols: 3,rows: 1,data:,edit dst: dst.as_mut_slice())!=6: return false
+	if dst[4]!=0x1000000: return false
+	r[5]=1
+	if term_raster_cells(rect: r.as_slice(),cols: 3,rows: 1,data:,edit dst: dst.as_mut_slice())!=0: return false
+	r[5]=-1
+	if term_raster_cells(rect: r.as_slice(),cols: 3,rows: 1,data:,edit dst: dst.as_mut_slice())!=0: return false
+	r[5]=0
+	r[2]=-1
+	if term_raster_cells(rect: r.as_slice(),cols: 3,rows: 1,data:,edit dst: dst.as_mut_slice())!=0: return false
+	r[2]=3
+	r[3]=-1
+	if term_raster_cells(rect: r.as_slice(),cols: 3,rows: 1,data:,edit dst: dst.as_mut_slice())!=0: return false
 	r[3]=0
 	return term_raster_cells(rect: r.as_slice(),cols: 3,rows: 1,data:,edit dst: dst.as_mut_slice())==0
