@@ -1797,3 +1797,18 @@ initially omitted a file that the normal integration stages and
 reported `error[E0583]: file not found for module text` twice.
 Copying the original text.rs as the gate does made all 449 probes
 pass. All 1,544 directed targets resolved in the complete tree.
+
+## Development run on all three shared records
+
+At 14:36 the unfiltered 3D and sky development run on the new native
+archive exited 101. It ran eight test programs with 354 passes, one
+failure, 44 ignores and no filters. The original suite accounted for
+the only failure. The other seven programs passed. See
+[the development receipt](oracle/development.json) for the command,
+archive hash and combined totals.
+
+```text
+test every_test_file_is_registered ... FAILED
+error: Bun 1.4.2 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under “Pinned Bun”, then run this command again
+test result: FAILED. 317 passed; 1 failed; 42 ignored; 0 measured; 0 filtered out; finished in 59.57s
+```
