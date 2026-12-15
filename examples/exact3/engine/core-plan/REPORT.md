@@ -12,17 +12,17 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 All 115 paths remain in their original groups. The lead owns index
 and session, 1,600 and 1,230 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
-Eight collaborator directories have landed through aa1a78cb3. The
+Eight collaborator directories have landed through f871cbfb9. The
 lead answered their notes without changing the shared layout. All
-361 vendored K files match upstream.
+393 vendored K files match upstream.
 
 | Highest rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
 | 0 | 77 | 39,994 | All untouched including 42 tests |
-| 1 | 5 | 1,688 | Two complete, three partial |
-| 2 | 33 | 15,716 | Fifteen complete, 17 partial, one replayed test file |
+| 1 | 0 | 0 | No path stops at rung 1 |
+| 2 | 38 | 17,404 | 26 complete, 11 partial, one replayed test file |
 | 3 or 4 | 0 | 0 | No integrated or audit credit |
-| Total | 115 | 57,398 | Seventeen complete files |
+| Total | 115 | 57,398 | 26 complete files |
 
 The brief counts a trailing empty split on every file, 57,513 lines.
 Run `python3 -B oracle/ledger.py --all` for all physical counts at the pin.
@@ -96,6 +96,10 @@ Rust vectors. Both plan suites passed 457 and failed the census with
 identical output. Both cost suites passed 25 and ignored six. Display
 passed 114/114 on native and wasm32. Its stock plan run passed 457
 and failed the census.
+
+The first focused session replay after the merge stopped at Cargo
+exit 101 after waiting on the shared target. The truncated diagnostic
+only showed a failed build. An isolated retry is in progress.
 
 ## Earlier failures and corrections
 

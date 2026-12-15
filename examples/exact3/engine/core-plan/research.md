@@ -758,3 +758,20 @@ cost suites passed 25 and ignored six.
 The session resource views use declaration search and a second K
 decision on pending values. See session/research.md for the retained
 value and stand-in cases and the remaining host equality boundary.
+
+## Merge at f871cbfb9
+
+Both standalone groups now include SC_NONE and sc_flag. The lead
+removes an optional projection only when its whole declaration agrees
+with the canonical definition. For each of sites and native the join
+accepted absent declarations and rejected a different constant,
+a different function body and a repeated constant. All eight probes
+passed. The ten-group join has 91 fragments and two native owners.
+All 393 K dependencies compare byte for byte with their providers.
+This refresh removes the obsolete core-eval trig file. The compiler
+pin and the compiler bulletin are unchanged.
+
+The first focused session replay returned 101 in Cargo after a lock
+wait on the target used by display. The harness truncated the
+diagnostic to the opening compiler-artifact lines and the final
+build-finished success false. Retrying under a separate stock target.

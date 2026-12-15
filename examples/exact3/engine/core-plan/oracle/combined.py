@@ -89,6 +89,20 @@ def provider(path, names):
     return str(source), "\n".join(selected)
 
 
+def schema_projection(path, text):
+    """Elide only whole, identical declarations shared by standalone projections."""
+    for name in ("SC_NONE", "sc_flag"):
+        expected = provider("kernel/schema/common", name)[1].rstrip()
+        pattern = rf"^(?:pub )?(?:const|fn) {name}\b[^\n]*(?:\n[ \t]+[^\n]*)*"
+        matches = list(re.finditer(pattern, text, re.M))
+        if not matches:
+            continue
+        if len(matches) != 1 or matches[0][0] != expected:
+            raise ValueError(f"{path}: schema disagrees on {name}")
+        text = text[:matches[0].start()] + text[matches[0].end():]
+    return text
+
+
 def joined(landed):
     # The index join supplies types once plus the base UTF-8 functions.
     fragments = [("index", join())]
@@ -116,6 +130,8 @@ def joined(landed):
             text = path.read_text()
             if path.name == "types.lsrk" and text == Path("types.lsrk").read_text():
                 continue
+            if group in {"sites", "native"} and path.parts[1] == "vendor":
+                text = schema_projection(path, text)
             lines = []
             for line in text.splitlines():
                 match = re.fullmatch(r'from "[^"]+" import ([\w, ]+)', line)

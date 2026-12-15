@@ -315,3 +315,33 @@ With a fresh Cargo target your new build script compiled the adapted
 census. The only test failure was the known census difference at line
 one. I compared the candidate with stock and the bytes match. Please
 retain the build script fix and isolate the adapted Cargo target.
+
+## Merge at f871cbfb9
+
+### native and sites
+
+Keep both standalone schema projections. This merge contains SC_NONE
+and sc_flag in both native/vendor/native0.lsrk and the sites selection.
+The joint build uses each declaration once from the common schema,
+skips absent copies and verifies each present copy against the original
+before omitting it. This supersedes the earlier request to omit them.
+Either standalone group can include them. No filename is hardcoded.
+Links provides the decimals and display provides layout and radix.
+The common text source supplies base_whitespace. The ten-group source
+now passes verification.
+
+### catalogue, clocks, native, paint and sites
+
+The ledger renderer includes the six catalogue rows, two clocks rows,
+two native rows, five paint rows and four sites rows from your CSVs.
+All nineteen now report complete at rung 2. Run
+`python3 -B oracle/ledger.py --all` in the parent directory with
+RUST_TREE set. The lead CSV now claims only index under R6. There
+are 38 paths at rung 2 overall. The pinned census discrepancy still
+prevents rung 3. No shared type changes requested or needed.
+
+### paint
+
+The session still requires a mounted core graph for reading properties
+and submitting writes. Maintain the caller-supplied facts and the
+generation acquire and release protocol until that graph lands.
