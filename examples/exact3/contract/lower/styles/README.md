@@ -509,3 +509,22 @@ and both expressions. Bit 2 marks the result written. Action 8 refuses
 an unset styleable property. The low word then counts the bytes of
 the diagnostic ID, NUL and message written to dst. Use the leading
 attribute's span. All ones refuses an invalid buffer or input.
+
+### Checking a style declaration
+
+Pass the style and attribute names to cl_styles_class_check along
+with the tag pass's expression text and preorder nodes. Start with
+reply 0 and an empty hint. Preserve the inputs while responding.
+
+| High word | Operation |
+|---|---|
+| 0 | Accept. |
+| 1 | Ask for a placeholder hint. Reply 1 if absent. |
+| 2 | Ask for a CSS hint. Reply 2 if absent. |
+| 3 | Ask for active migration text using the replacement in dst. |
+| 4 | Report the diagnostic at the attribute span. |
+
+Reply 3 and the supplied hint bytes for a successful hint request.
+The low word is the number of bytes written. A diagnostic contains
+an ID, NUL and the message. An all-ones result indicates a bad loan,
+encoding or reply.

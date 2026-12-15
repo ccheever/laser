@@ -18,6 +18,7 @@ def replace(text, signature, body):
 
 
 def install_styles(lower, tag_data):
+    shutil.copyfile(here/'class_check.rs',lower/'lower_check_k.rs')
     shutil.copyfile(here/'class_merge.rs',lower/'lower_merge_k.rs')
     shutil.copyfile(here/'class_pairs.rs',lower/'lower_pairs_k.rs')
     shutil.copyfile(here/'class_select.rs',lower/'lower_select_k.rs')
@@ -32,6 +33,7 @@ def install_styles(lower, tag_data):
         file.write('\nmod lower_choice_k;\n')
         file.write('\nmod lower_computed_k;\n')
         file.write('\nmod lower_fold_graph;\n')
+        file.write('\nmod lower_check_k;\n')
         file.write('\nmod lower_merge_k;\n')
         file.write('\nmod lower_pairs_k;\n')
         file.write('\nmod lower_select_k;\n')
@@ -49,6 +51,14 @@ def install_styles(lower, tag_data):
             text = replace(text,'fn scheme(','''    crate::tags::record("atom_scheme");
     cl_ffi::cl_styles_scheme(text.as_bytes()).unwrap()''')
         if module=='class':
+            start=text.index('            for a in &s.attrs {',text.index('fn declare_styles('))
+            end=text.index('            let capture = self',start)
+            text=text[:start]+'''            for a in &s.attrs {
+                if let Err(e)=crate::lower_check_k::validate(&s.name,a) {
+                    self.errors.push(e);
+                }
+            }
+''' + text[end:]
             start=text.index('    let Some(c) = attrs.iter().find(', text.index('fn rows_mapped'))
             sides=text.index('            // Resolve the side defaults',start)
             finish=text.index('            Ok(Some((format!',sides)

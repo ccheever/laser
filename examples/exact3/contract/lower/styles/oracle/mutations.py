@@ -397,7 +397,7 @@ seeds += [
 ]
 seeds += [
     ('class_merge','if cl_tags_kind(ordinal)!=1: return false','if cl_tags_kind(ordinal)==1: return false'),
-    ('class_merge','flags!=SC_NONE and (flags&8)!=0','flags!=SC_NONE and (flags&8)==0'),
+    ('class_merge','return flags!=SC_NONE and (flags&8)!=0','return flags!=SC_NONE and (flags&8)==0'),
     ('class_merge','if left[0]!=right[0]: return false','if left[0]!=right[0]: return true'),
     ('class_merge','if left[0]==2: return cl_same(a: left, b: right)','if left[0]==2: return not cl_same(a: left, b: right)'),
     ('class_merge','f64_from_bits(left.read_u64_le(1))==f64_from_bits(right.read_u64_le(1))','left.read_u64_le(1)==right.read_u64_le(1)'),
@@ -408,4 +408,20 @@ seeds += [
     ('class_merge','if written and not metric_a and not metric_b: action+=4','if not written and not metric_a and not metric_b: action+=4'),
     ('class_merge','if cl_class_equal(left:, right:): action=1','if cl_class_equal(left:, right:): action=2'),
     ('class_merge','value[0]==3 and value.len==9','value[0]==3 and value.len==8'),
+]
+seeds += [
+    ('class_check','if flags!=SC_NONE and (flags&8)!=0: return true','if flags!=SC_NONE and (flags&8)==0: return true'),
+    ('class_check','return prop==data.as_slice().read_u16_le(1)','return prop!=data.as_slice().read_u16_le(1)'),
+    ('class_check','a style holds style rows and styleable props','a style holds style rows and props'),
+    ('class_check','if not hidden:\n    if reply==0:', 'if hidden:\n    if reply==0:'),
+    ('class_check','if reply==1: return cl_tags_failure(p: 2, size: 0)\n  var n=cl_put','if reply==1: return cl_tags_failure(p: 1, size: 0)\n  var n=cl_put'),
+    ('class_check',"the press's opacity is","the press opacity is"),
+    ('class_check','if count>=8 and target.eq_at(0,b":active "):','if count>=8 and target.eq_at(0,b":hover "):'),
+    ('class_check','part: b"` is spelled `"','part: b"` is named `"'),
+    ('class_check','part: b"; did you mean `"','part: b"; do you mean `"'),
+    ('class_check','if not cl_same(a: name, b: CL_PRESS_OPACITY_TO):\n    target=', 'if cl_same(a: name, b: CL_PRESS_OPACITY_TO):\n    target='),
+    ('class_check','if target==CL_NONE and offset!=0 and not hidden:', 'if target==CL_NONE and offset==0 and not hidden:'),
+    ('class_check','let hidden=cl_same(a: row, b: CL_PRESS_OPACITY_TO)','let hidden=cl_same(a: name, b: CL_PRESS_OPACITY_TO)'),
+    ('class_check','if kind==1 and cl_class_declared_prop(target): return 0','if kind==1 and cl_class_declared_prop(target): return 1'),
+    ('class_check','if kind==0 or kind==4 or kind==5: return 0\n  if kind==1', 'if kind==0 or kind==4: return 0\n  if kind==1'),
 ]

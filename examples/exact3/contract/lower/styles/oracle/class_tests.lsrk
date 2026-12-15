@@ -207,3 +207,33 @@ pub fn test_cl_styles_class_merge_bounds() -> bool:
     if cl_styles_class_merge(name: b"x", a: b"A", b: b"B", left: number.take(i), right: number, written: true, metric_a: false, metric_b: false, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
   if cl_styles_class_merge(name: b"x", a: b"A", b: b"B", left: number, right: b"\x02\xff", written: true, metric_a: false, metric_b: false, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
   return cl_styles_class_merge(name: b"glassGroup", a: b"A", b: b"B", left: b"\x01", right: number, written: true, metric_a: false, metric_b: false, edit dst: dst.as_mut_slice())==CL_TAGS_BAD
+
+fn cl_styles_test_declaration(name, input, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,768]=fixed_new()
+  var nodes: FixedArray[u32,32]=fixed_new()
+  let text=input.tail(2).take(as_u32(input[0]))
+  let count=as_u32(input[1])
+  var p=2+text.len
+  for i in 0..<count:
+    nodes[i]=as_u32(input[p+i])
+  p+=count
+  var reply: u32=0
+  var hint_at: u32=0
+  var hint_len: u32=0
+  for i in 0..<4:
+    let code=cl_styles_class_check(style: b"S/\xc3\xa9", name:, text:, nodes: nodes.as_slice().take(count), hint: input.tail(hint_at).take(hint_len), reply:, edit dst: dst.as_mut_slice())
+    let op=as_u32(code>>32)
+    let n=as_u32(code)
+    if op==0: return code==0 and p==input.len and expected.len==0
+    if op==4: return p==input.len and n==expected.len and cl_same(a: dst.as_slice().take(n), b: expected)
+    if p>=input.len or op!=as_u32(input[p]): return false
+    if n!=as_u32(input[p+1]): return false
+    if not cl_same(a: dst.as_slice().take(n), b: input.tail(p+2).take(n)): return false
+    p+=2+n
+    hint_len=input.read_u16_le(p)
+    hint_at=p+2
+    p=hint_at+hint_len
+    reply=op
+    if hint_len!=0: reply=3
+  return false

@@ -21,7 +21,12 @@ mod decorations {
     use super::*;
     include!("decorations.rs");
 }
+mod spelling;
+mod declaration_cases;
+use declaration_cases::{fields,lint};
 mod tags {
+    pub(crate) use crate::spelling::similar_attr;
+    pub use contract_lower::tags::renamed;
     pub use contract_lower::tags::{rows,tag,attr,attr_valued,AttrTarget};
     include!("paragraph.rs");
 }
@@ -117,6 +122,7 @@ fn main() {
     select_cases::run();
     select_cases::pairs();
     select_cases::merges();
+    declaration_cases::run();
     side_cases::run();
     tokens::run();
     face_cases::run();

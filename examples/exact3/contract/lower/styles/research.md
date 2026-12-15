@@ -631,3 +631,25 @@ The complete pairing checkpoint passed 1,260 native three-arm and
 1,260 Wasm tests with 19,324 Rust answers. Each of the 14 independent
 edits to class_pairs failed with the first 48 inputs or the private
 probes in the same suite. Portable Lean approved 23,005 of 25,153 sites.
+
+## Style declarations
+
+K consults the valued target first, then the state row as allowed
+by class.rs. A hidden press row has its own diagnostic. A declaration
+admits listStyle in addition to the properties with the schema's
+styleable flag. K selects the first available hint from the field,
+lint, rename and spelling producers. It uses the K tags and spelling
+implementations directly. Field and lint hints still use Rust.
+
+The oracle runs declare_styles verbatim, recording requests to the
+pinned field and lint functions as well as the final diagnostic.
+The 854 answers cover the style table, state prefixes, property
+admission, expression-dependent targets, hidden rows and suggestions.
+Lean approved 3,350 of 5,356 sites and all 87 focused tests passed.
+A seed targeting the styleable flag initially matched two sites.
+Including the return statement makes the earlier mutation unique
+while leaving the edited K unchanged.
+
+The preceding class_merge checkpoint passed 1,367 native three-arm
+and 1,367 portable tests over 21,018 Rust answers. Its 197-input
+aggregate built with 10,682 of 17,997 sites approved.

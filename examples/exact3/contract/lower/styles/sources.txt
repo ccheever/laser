@@ -34,3 +34,4 @@ absolute.lsrk
 class_select.lsrk
 class_pairs.lsrk
 class_merge.lsrk
+class_check.lsrk
