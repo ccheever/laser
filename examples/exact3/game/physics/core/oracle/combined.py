@@ -7,6 +7,11 @@ def collect():
     e=load('evidence.json')
     full,extra,fixtures=[load('oracle/'+file+'.json') for file in ('extended','supplement','fixtures')]
     assert all(data['source_sha256']==e['source_sha256'] for data in (full,extra,fixtures))
+    drawn=load('oracle/drawn.json')
+    assert drawn['source_sha256']==e['source_sha256']
+    e['drawn_kept']={k:dict(command=drawn[k]['command'],matched=drawn[k]['matched'],
+        stock=drawn[k]['stock']['totals'],overlay=drawn[k]['overlay']['totals'],
+        failed=[f[0] for f in drawn[k]['overlay']['failures']]) for k in ['2d','3d']}
     observed=load('oracle/observed.json')
     assert observed['source_sha256']==e['source_sha256']
     e['observed']={k:dict(command=observed[k]['command'],threads=len(observed[k]['calls']),

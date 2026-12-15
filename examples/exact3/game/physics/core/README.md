@@ -4,6 +4,13 @@ Experimental partial port for the Exact3 pin in [PORTING](../../../PORTING.md). 
 defines the target interface. [Coverage](coverage.csv) records which parts
 actually run. Rust remains responsible for every pending operation. A rung on a partial row applies only to the operations named in its coverage note.
 
+Of 22 source files, math and wide arithmetic have complete K ownership.
+The other 20 have integrated operations and remaining Rust dependencies.
+Of 65 test files, 36 have per-case replay evidence. Three default tier
+tests and three normally ignored kept-scene tests fail identically
+on the original and adapted builds. [Research](research.md) gives the
+counts and assertion differences.
+
 ## Interface and ownership
 
 In this table a type T maps to PcT, a constant C to PC_C, a function f
@@ -76,6 +83,8 @@ sharing a scratch directory or this evidence directory must run in series.
   query, layout, load, energy, thin contact and phase cases, reduced and
   prescribed sweeps, fixture printing, release allocation tests and a
   seeded skipped solver pass per dimension under physics_profile.
+  It also runs all 26 kept scene tests in each dimension, including
+  [the ignored regressions](oracle/drawn.json).
   See [full results](oracle/extended.json), [solver laws](oracle/supplement.json)
   and [extra fixtures](oracle/fixtures.json). These groups overlap the
   default gate. Do not add their counts.
@@ -143,7 +152,7 @@ The adapter is the executable specification of the Rust projections.
 
 Line counts include blank lines. The collectors, constant exporter and smoke test use 871
 Rust lines. The adapter has 477 Rust lines and 633 Python generator
-lines. The build, capture and evidence scripts add 744 Python lines,
+lines. The build, capture and evidence scripts add 766 Python lines,
 761 K replay and fixture lines, eight JavaScript lines and 13 shell lines.
 Generated vectors, the generated ABI, temporary overlay sources, test
 logs and vendor files are excluded from these counts and from the

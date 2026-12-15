@@ -121,7 +121,7 @@ assert e["laser"]==compiler_pin()
 Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
 if sys.argv[1:]==["extended"]:
     status=0
-    for script in ("extended","supplement","fixtures","observed"):
+    for script in ("extended","supplement","fixtures","observed","drawn"):
         result=subprocess.run(["python3",here/("oracle/"+script+".py")])
         status|=result.returncode
     from combined import collect

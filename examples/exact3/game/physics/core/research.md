@@ -295,3 +295,55 @@ the manifold and point totals, then selects the failing phase in
 substep-major order. The Rust collector captures this order on the
 pinned implementation with a scripted clock. Rust still obtains
 Instant readings, supplies backing storage and formats the messages.
+
+### Downstream failures at the Rust pin
+
+Both final full commands exited 101 on both builds. All 425 planar
+outcomes and 626 spatial outcomes matched, including every sorted test
+name and the complete assertion text. Extended mode deliberately
+returns this failure. The two stock suites had the same failures before
+introducing the ManifoldKey binding. No fixture was rewritten.
+
+| Package | Passed | Failed | Ignored | Failed case and output |
+|---|---:|---:|---:|---|
+| 2D | 305 | 1 | 119 | earlier_rows.rs:48, raw_worlds_continue_as_the_earlier_tree_stepped_them. The first differing text at offset 24 is Invalid("reserved_body_flags") for resting reserved [0, 1]. The fixture expects 857c737db5c9ef56. |
+| 3D | 459 | 2 | 165 | shared/durable_save.rs:132, the_earlier_builds_hull_save_continues_each_tick. The left and right arrays contain 5,318 and 5,733 bytes. First difference at offset 1,788. |
+| 3D | | | | observe.rs:553, saved_worlds_continue_with_the_pinned_observations. The generated-4 loaded boundary arrays contain 5,143 and 5,544 bytes. First difference at offset 882. |
+
+Offsets are zero-based. The [paired logs](oracle/extended.json) preserve
+the complete assertion strings. The extra query and layout targets ran
+12 and one ignored case respectively per tier. Neither this comparison
+nor the sampled tick hashes establishes cross-platform determinism for
+a full native or Wasm game. The host here is Apple silicon. Wasm ran
+the vector suite and the private tests in Node.
+
+The separate [kept-scene run](oracle/drawn.json) enabled the ignored
+tests in drawn/kept.rs. It returned 101 for each package. Stock and
+adapter matched for all 26 tests per tier. In 2D, 24 passed and
+two failed. In 3D, 25 passed and one failed. The planar chain-end
+judge returned `[]` at kept.rs:670. The warm-start assertion at
+kept.rs:449 returned `284057.25 after 0.0000000105355866253376`
+in 2D and `384018.8125 after 0.000000018655555322766304` in 3D.
+These are additional known failures outside the default Rust run.
+The full wide draw, service loop, and sweep-product matrix have no
+coverage claim.
+
+### Final coverage
+
+All 22 source rows have runtime evidence at rung 3 for the K operations
+listed in coverage.csv. Two are complete and 20 remain partial.
+There are 36 replayed test files at rung 3 and 29 uncredited test
+files. The final [binding census](oracle/observed.json) saw K return
+successfully in 149 of 154 selected 2D test threads and 151 of 154
+selected 3D threads. The two independent candidate-shape cases and a
+sleep-judge case stay entirely in Rust. The two spatial-only cases
+return early in 2D. Each of the 12 included sweep-path cases called K
+in both tiers. The unmodified profile negative controls passed in both
+dimensions under physics_profile.
+
+The ledger is deliberately narrower than a count of passing tests.
+The paired extended commands ran on an alternate scratch checkout as
+well as the lane source. The final run included the ManifoldKey codec.
+The additional mutation, boundary and kept-scene passes were also run
+separately while integrating them into check.sh. Their individual
+commands, counts and failed assertions are recorded in the receipts.

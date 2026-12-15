@@ -1629,6 +1629,857 @@
       "3d": 600
     }
   },
+  "full_suites": {
+    "2d": {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--no-fail-fast",
+        "-p",
+        "exact-game-physics-2d"
+      ],
+      "matched": true,
+      "additional": {
+        "queries": {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-2d",
+            "--lib",
+            "--",
+            "--ignored",
+            "query_api::",
+            "--test-threads=1"
+          ],
+          "stock": {
+            "exit": 0,
+            "totals": [
+              12,
+              0,
+              0
+            ],
+            "tests": [
+              [
+                "query_api::oracle::candidate_answers::definitions_and_seeded_changes",
+                "ok"
+              ],
+              [
+                "query_api::oracle::candidate_answers::inscribed_cylinder_deficit_is_bounded_and_attained_between_vertices",
+                "ok"
+              ],
+              [
+                "query_api::oracle::every_query_kind_meets_the_independent_reference",
+                "ok"
+              ],
+              [
+                "query_api::oracle::planted_wrong_answers_are_refused",
+                "ok"
+              ],
+              [
+                "query_api::oracle::point_hull_queries_meet_the_independent_reference",
+                "ok"
+              ],
+              [
+                "query_api::oracle::prism_queries_meet_the_independent_reference",
+                "ok"
+              ],
+              [
+                "query_api::tests::a_request_over_a_floor_visits_only_the_leaves_it_meets",
+                "ok"
+              ],
+              [
+                "query_api::tests::offscreen_colliders_do_not_enter_the_narrow_query",
+                "ok"
+              ],
+              [
+                "query_api::tests::rebuilt_and_retained_indices_match_every_query",
+                "ok"
+              ],
+              [
+                "query_api::tests::refused_index_refresh_leaves_the_step_retry_unchanged",
+                "ok"
+              ],
+              [
+                "query_api::twins::generated_sequences_ask_without_writing",
+                "ok"
+              ],
+              [
+                "query_api::twins::twins_take_a_shape",
+                "ok"
+              ]
+            ],
+            "failures": []
+          },
+          "overlay": {
+            "exit": 0,
+            "totals": [
+              12,
+              0,
+              0
+            ],
+            "tests": [
+              [
+                "query_api::oracle::candidate_answers::definitions_and_seeded_changes",
+                "ok"
+              ],
+              [
+                "query_api::oracle::candidate_answers::inscribed_cylinder_deficit_is_bounded_and_attained_between_vertices",
+                "ok"
+              ],
+              [
+                "query_api::oracle::every_query_kind_meets_the_independent_reference",
+                "ok"
+              ],
+              [
+                "query_api::oracle::planted_wrong_answers_are_refused",
+                "ok"
+              ],
+              [
+                "query_api::oracle::point_hull_queries_meet_the_independent_reference",
+                "ok"
+              ],
+              [
+                "query_api::oracle::prism_queries_meet_the_independent_reference",
+                "ok"
+              ],
+              [
+                "query_api::tests::a_request_over_a_floor_visits_only_the_leaves_it_meets",
+                "ok"
+              ],
+              [
+                "query_api::tests::offscreen_colliders_do_not_enter_the_narrow_query",
+                "ok"
+              ],
+              [
+                "query_api::tests::rebuilt_and_retained_indices_match_every_query",
+                "ok"
+              ],
+              [
+                "query_api::tests::refused_index_refresh_leaves_the_step_retry_unchanged",
+                "ok"
+              ],
+              [
+                "query_api::twins::generated_sequences_ask_without_writing",
+                "ok"
+              ],
+              [
+                "query_api::twins::twins_take_a_shape",
+                "ok"
+              ]
+            ],
+            "failures": []
+          },
+          "matched": true
+        },
+        "layouts": {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-2d",
+            "--test",
+            "save_layout",
+            "--",
+            "--ignored",
+            "shared::record_layouts"
+          ],
+          "stock": {
+            "exit": 0,
+            "totals": [
+              1,
+              0,
+              0
+            ],
+            "tests": [
+              [
+                "shared::record_layouts",
+                "ok"
+              ]
+            ],
+            "failures": []
+          },
+          "overlay": {
+            "exit": 0,
+            "totals": [
+              1,
+              0,
+              0
+            ],
+            "tests": [
+              [
+                "shared::record_layouts",
+                "ok"
+              ]
+            ],
+            "failures": []
+          },
+          "matched": true
+        }
+      },
+      "stock": [
+        305,
+        1,
+        119
+      ],
+      "overlay": [
+        305,
+        1,
+        119
+      ],
+      "failed": [
+        "raw_worlds_continue_as_the_earlier_tree_stepped_them"
+      ],
+      "cases": {
+        "answer_oracle.rs": [
+          "every_query_kind_meets_the_independent_reference",
+          "prism_queries_meet_the_independent_reference",
+          "point_hull_queries_meet_the_independent_reference",
+          "planted_wrong_answers_are_refused",
+          "the_named_answers_are_right_and_enormous_requests_are_refused"
+        ],
+        "authoring.rs": [
+          "authoring_refuses_a_bad_part_before_writing_a_root_or_a_child",
+          "a_compound_shape_edit_retains_the_part_key_and_refuses_atomically",
+          "changing_motion_can_resume_dynamic_motion",
+          "mass_and_inertia_follow_density_and_explicit_lock",
+          "every_nonzero_load_wakes_and_zero_loads_preserve_sleep",
+          "sleep_permission_survives_a_save",
+          "a_force_changes_at_most_two_saved_rows_independent_of_retained_bodies",
+          "representable_inverse_inertia_admits_a_small_solid",
+          "authoring_work_is_bounded_by_the_edited_assembly",
+          "a_compound_root_without_a_mass_row_takes_loads",
+          "a_motion_change_validates_every_collider_the_root_owns",
+          "a_one_radian_tick_is_admitted_and_a_typed_hold_is_the_raw_row",
+          "a_game_reads_mass_sleep_and_bodies_and_sets_damping",
+          "a_spawned_pin_holds_its_body_and_a_bad_joint_writes_nothing",
+          "rolling_resistance_is_set_on_every_part_and_refused_by_name",
+          "a_spring_with_coefficients_out_of_range_is_refused_by_both_paths",
+          "rolling_resistance_reaches_every_collider_the_root_owns",
+          "writing_the_effective_rolling_arm_changes_nothing_saved",
+          "a_rolling_arm_on_a_root_with_no_collider_is_refused_by_the_step"
+        ],
+        "block_order.rs": [
+          "two_point_block_order_matches_the_stored_impulses"
+        ],
+        "candidate_answers.rs": [
+          "inscribed_cylinder_deficit_is_bounded_and_attained_between_vertices",
+          "definitions_and_seeded_changes"
+        ],
+        "capacity.rs": [
+          "sized_limits_admit_the_scene_their_counts_state",
+          "every_capacity_refusal_names_its_field_its_need_and_its_limit",
+          "impacts_past_capacity_are_reported_first_in_canonical_order",
+          "keeping_the_last_impacts_is_refused",
+          "sized_limits_admit_the_candidates_they_state"
+        ],
+        "capped_normal.rs": [
+          "capped_contact_balances_its_held_impulse_before_adding_push_out",
+          "impact_bias_on_either_side_of_the_resting_speed"
+        ],
+        "clamp_law.rs": [
+          "clamp_law_three_balls",
+          "clamp_law_planes",
+          "clamp_law_prescribed_rates",
+          "clamp_law_coupled_moving_partner",
+          "clamp_law_meets_both_walls_at_every_interior_degree",
+          "clamp_law_oracle_refuses_a_lost_crease_velocity",
+          "clamp_law_discards_an_abandoned_attempt",
+          "sweep_domain_accepts_each_boundary_and_refuses_the_next_placement"
+        ],
+        "compound_hold.rs": [
+          "child_shape",
+          "child_material",
+          "child_pose",
+          "shape_table"
+        ],
+        "drawn_reductions.rs": [
+          "drawn_reductions"
+        ],
+        "durable_save.rs": [
+          "record_scene",
+          "a_reader_exchanging_two_dampings_is_refused"
+        ],
+        "energy.rs": [
+          "swept_stacks_and_moving_supports_hold_for_600_ticks",
+          "a_late_kick_exceeds_the_energy_and_drift_bounds",
+          "a_body_moving_with_its_support_stays_within_one_slop",
+          "a_disturbed_sleeping_publication_is_refused_at_tick_300",
+          "entering_sleep_finishes_the_last_drift_once"
+        ],
+        "heap.rs": [
+          "a_warm_tick_retains_no_additional_allocation",
+          "seeded_retention_is_refused_by_the_allocator",
+          "a_rollback_window_of_the_packed_pile_stays_within_its_bar",
+          "seeded_unreleased_rollback_window_is_refused",
+          "seeded_bytes_held_across_one_checkpoint_of_the_slide_are_refused",
+          "a_window_of_scattered_impulses_retains_its_eight_hot_pages_an_input",
+          "seeded_map_rebuild_exceeds_the_scattered_bar"
+        ],
+        "identical_writes.rs": [
+          "an_edit_that_changes_no_bit_wakes_nothing",
+          "an_edit_that_changes_a_bit_wakes_as_before",
+          "the_row_comparison_seeds_are_refused",
+          "a_joint_changed_and_restored_keeps_its_warm_impulse",
+          "identical_pose_writes_on_either_hierarchy_wake_nothing",
+          "a_refused_step_leaves_the_wake_obligation_as_it_was",
+          "a_pose_restored_across_a_boundary_wakes_as_its_save_does"
+        ],
+        "impact_kinds.rs": [
+          "a_resting_or_rolling_swept_ball_reports_no_impact",
+          "a_landing_swept_ball_reports_its_landing_alone",
+          "publishing_every_response_is_refused",
+          "a_strike_after_a_slow_response_of_the_same_pair_is_published",
+          "a_retried_step_reports_the_responses_of_the_attempt_it_keeps"
+        ],
+        "index_queries.rs": [
+          "rebuilt_and_retained_indices_match_every_query",
+          "offscreen_colliders_do_not_enter_the_narrow_query",
+          "refused_index_refresh_leaves_the_step_retry_unchanged",
+          "a_request_over_a_floor_visits_only_the_leaves_it_meets"
+        ],
+        "kinematic.rs": [
+          "one_prescription_carries_and_reports_a_rider_after_load",
+          "one_pose_command_writes_one_row_at_both_sizes",
+          "the_first_velocity_sweeps_from_the_accepted_pose",
+          "a_swept_push_is_reported_when_no_impact_is_published",
+          "angular_velocity_refuses_an_ambiguous_turn_without_consuming_the_pending_move",
+          "a_push_completed_in_the_first_substep_is_reported"
+        ],
+        "loads.rs": [
+          "overlapping_pairs_under_load",
+          "a_stationary_airborne_body_is_seen_before_it_sleeps",
+          "a_soft_pair_and_both_column_orders_measure_the_tick_of_travel",
+          "changed_normals_diverge_from_the_control",
+          "accelerating_press_preserves_the_dynamic_order"
+        ],
+        "phase_laws.rs": [
+          "pile_work_follows_active_contacts",
+          "one_waker_follows_its_local_contacts",
+          "churn_work_follows_replaced_bodies",
+          "seeded_excess_phase_work_and_retention_are_refused",
+          "thin_stack_work_follows_the_swept_pairs"
+        ],
+        "pile_sleep.rs": [
+          "persistent_normal_bias_misses_the_sleep_deadline",
+          "a_new_topple_renews_the_deadline_and_a_wake_breaks_the_hold",
+          "piles_on_continuously_translating_support_gain_no_energy"
+        ],
+        "plate_drops.rs": [
+          "tilted_sliding_and_spinning_plates"
+        ],
+        "play.rs": [
+          "play_continues_through_the_games_session",
+          "seeded_omitting_the_push_is_refused_by_the_motion_witness"
+        ],
+        "prescribed_families.rs": [
+          "spinning_carries",
+          "thin_prescribed_solids"
+        ],
+        "queries.rs": [
+          "every_shape_pair_reaches_the_known_axis_contact",
+          "grazing_inside_parallel_zero_length_and_result_order",
+          "queries_see_edits_and_match_live_fork_restore_and_load_mid_cursor"
+        ],
+        "query_twins.rs": [
+          "the_named_sequences_ask_without_writing",
+          "generated_sequences_ask_without_writing",
+          "a_sphere_carried_to_two_to_the_127_is_found_live_and_loaded",
+          "twins_take_a_shape"
+        ],
+        "refused_tick.rs": [
+          "a_refusal_past_each_capacity_writes_nothing_in_either_island_order",
+          "seeded_writes_before_a_refusal_are_seen",
+          "seeded_write_restored_before_a_refusal_is_seen_by_its_copied_page",
+          "a_step_past_the_impact_limit_is_not_refused_and_publishes_the_first_strikes",
+          "seeded_truncations_of_the_strikes_are_seen"
+        ],
+        "rest_transitions.rs": [
+          "removing_a_settled_load_bounds_the_next_ten_speeds",
+          "removing_the_load_from_a_compressed_column",
+          "a_fresh_impact_at_the_resting_threshold_has_no_held_lift",
+          "the_raised_resting_threshold_bounds_a_struck_column"
+        ],
+        "rolling.rs": [
+          "a_ball_with_rolling_resistance_stops_where_the_closed_form_says",
+          "unbounded_rolling_resistance_is_refused",
+          "rolling_resistance_continues_after_a_load_and_an_identical_write_wakes_nothing",
+          "rolling_resistance_stays_within_the_load_a_later_pass_leaves",
+          "rolling_resistance_stays_with_its_contact_when_another_island_sorts_first",
+          "rolling_read_by_solve_position_is_refused"
+        ],
+        "save_layout.rs": [
+          "record_layouts",
+          "every_owned_saved_layout_matches_its_version",
+          "seeded_layout_changes_are_refused",
+          "a_save_of_an_unknown_layout_version_is_refused_by_name"
+        ],
+        "sweep_audit.rs": [
+          "extra_clamps_require_a_later_material_meeting"
+        ],
+        "swept_cases.rs": [
+          "a_thin_pair_keeps_its_side",
+          "a_rebounding_body_closes_the_geometric_gap",
+          "both_redirected_paths_reach_the_middle",
+          "slow_contact_with_a_clamped_blocker",
+          "touching_nonturning_pair_emits_no_impact",
+          "a_stationary_box_keeps_sleepers_out_of_its_pairs",
+          "a_tilted_capsule_settles_on_a_short_face",
+          "a_capsule_frozen_or_launched_at_the_angle_change_is_refused",
+          "a_second_plane_that_stops_the_root_also_stops_its_velocity"
+        ],
+        "thin.rs": [
+          "a_small_change_in_sliding_speed_misses_the_stopping_distance",
+          "thin_plates_and_floors_support_sliding_and_sleep",
+          "twenty_thin_plates_settle_in_order",
+          "disturbed_plates_are_refused_at_the_first_settled_tick",
+          "small_ball_rolls_down_a_slope",
+          "a_displaced_or_slipping_ball_is_refused",
+          "a_closing_pair_publishes_an_impact_where_it_strikes",
+          "an_end_hit_leaves_a_slow_resting_pair_clear",
+          "plates_land_and_cross_a_seam_at_the_surface",
+          "a_plate_must_finish_at_its_surface"
+        ],
+        "tick_reads.rs": [
+          "a_world_loaded_mid_run_gives_a_tick_the_same_answers",
+          "a_report_that_reads_unsaved_state_is_refused"
+        ]
+      }
+    },
+    "3d": {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--no-fail-fast",
+        "-p",
+        "exact-game-physics-3d"
+      ],
+      "matched": true,
+      "additional": {
+        "queries": {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-3d",
+            "--lib",
+            "--",
+            "--ignored",
+            "query_api::",
+            "--test-threads=1"
+          ],
+          "stock": {
+            "exit": 0,
+            "totals": [
+              12,
+              0,
+              0
+            ],
+            "tests": [
+              [
+                "query_api::oracle::candidate_answers::definitions_and_seeded_changes",
+                "ok"
+              ],
+              [
+                "query_api::oracle::candidate_answers::inscribed_cylinder_deficit_is_bounded_and_attained_between_vertices",
+                "ok"
+              ],
+              [
+                "query_api::oracle::every_query_kind_meets_the_independent_reference",
+                "ok"
+              ],
+              [
+                "query_api::oracle::planted_wrong_answers_are_refused",
+                "ok"
+              ],
+              [
+                "query_api::oracle::point_hull_queries_meet_the_independent_reference",
+                "ok"
+              ],
+              [
+                "query_api::oracle::prism_queries_meet_the_independent_reference",
+                "ok"
+              ],
+              [
+                "query_api::tests::a_request_over_a_floor_visits_only_the_leaves_it_meets",
+                "ok"
+              ],
+              [
+                "query_api::tests::offscreen_colliders_do_not_enter_the_narrow_query",
+                "ok"
+              ],
+              [
+                "query_api::tests::rebuilt_and_retained_indices_match_every_query",
+                "ok"
+              ],
+              [
+                "query_api::tests::refused_index_refresh_leaves_the_step_retry_unchanged",
+                "ok"
+              ],
+              [
+                "query_api::twins::generated_sequences_ask_without_writing",
+                "ok"
+              ],
+              [
+                "query_api::twins::twins_take_a_shape",
+                "ok"
+              ]
+            ],
+            "failures": []
+          },
+          "overlay": {
+            "exit": 0,
+            "totals": [
+              12,
+              0,
+              0
+            ],
+            "tests": [
+              [
+                "query_api::oracle::candidate_answers::definitions_and_seeded_changes",
+                "ok"
+              ],
+              [
+                "query_api::oracle::candidate_answers::inscribed_cylinder_deficit_is_bounded_and_attained_between_vertices",
+                "ok"
+              ],
+              [
+                "query_api::oracle::every_query_kind_meets_the_independent_reference",
+                "ok"
+              ],
+              [
+                "query_api::oracle::planted_wrong_answers_are_refused",
+                "ok"
+              ],
+              [
+                "query_api::oracle::point_hull_queries_meet_the_independent_reference",
+                "ok"
+              ],
+              [
+                "query_api::oracle::prism_queries_meet_the_independent_reference",
+                "ok"
+              ],
+              [
+                "query_api::tests::a_request_over_a_floor_visits_only_the_leaves_it_meets",
+                "ok"
+              ],
+              [
+                "query_api::tests::offscreen_colliders_do_not_enter_the_narrow_query",
+                "ok"
+              ],
+              [
+                "query_api::tests::rebuilt_and_retained_indices_match_every_query",
+                "ok"
+              ],
+              [
+                "query_api::tests::refused_index_refresh_leaves_the_step_retry_unchanged",
+                "ok"
+              ],
+              [
+                "query_api::twins::generated_sequences_ask_without_writing",
+                "ok"
+              ],
+              [
+                "query_api::twins::twins_take_a_shape",
+                "ok"
+              ]
+            ],
+            "failures": []
+          },
+          "matched": true
+        },
+        "layouts": {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-3d",
+            "--test",
+            "save_layout",
+            "--",
+            "--ignored",
+            "shared::record_layouts"
+          ],
+          "stock": {
+            "exit": 0,
+            "totals": [
+              1,
+              0,
+              0
+            ],
+            "tests": [
+              [
+                "shared::record_layouts",
+                "ok"
+              ]
+            ],
+            "failures": []
+          },
+          "overlay": {
+            "exit": 0,
+            "totals": [
+              1,
+              0,
+              0
+            ],
+            "tests": [
+              [
+                "shared::record_layouts",
+                "ok"
+              ]
+            ],
+            "failures": []
+          },
+          "matched": true
+        }
+      },
+      "stock": [
+        459,
+        2,
+        165
+      ],
+      "overlay": [
+        459,
+        2,
+        165
+      ],
+      "failed": [
+        "the_earlier_builds_hull_save_continues_each_tick",
+        "saved_worlds_continue_with_the_pinned_observations"
+      ],
+      "cases": {
+        "answer_oracle.rs": [
+          "every_query_kind_meets_the_independent_reference",
+          "prism_queries_meet_the_independent_reference",
+          "point_hull_queries_meet_the_independent_reference",
+          "planted_wrong_answers_are_refused",
+          "the_named_answers_are_right_and_enormous_requests_are_refused"
+        ],
+        "authoring.rs": [
+          "authoring_refuses_a_bad_part_before_writing_a_root_or_a_child",
+          "a_compound_shape_edit_retains_the_part_key_and_refuses_atomically",
+          "changing_motion_can_resume_dynamic_motion",
+          "mass_and_inertia_follow_density_and_explicit_lock",
+          "every_nonzero_load_wakes_and_zero_loads_preserve_sleep",
+          "sleep_permission_survives_a_save",
+          "a_force_changes_at_most_two_saved_rows_independent_of_retained_bodies",
+          "representable_inverse_inertia_admits_a_small_solid",
+          "authoring_work_is_bounded_by_the_edited_assembly",
+          "a_compound_root_without_a_mass_row_takes_loads",
+          "a_motion_change_validates_every_collider_the_root_owns",
+          "a_one_radian_tick_is_admitted_and_a_typed_hold_is_the_raw_row",
+          "a_game_reads_mass_sleep_and_bodies_and_sets_damping",
+          "a_spawned_pin_holds_its_body_and_a_bad_joint_writes_nothing",
+          "rolling_resistance_is_set_on_every_part_and_refused_by_name",
+          "a_spring_with_coefficients_out_of_range_is_refused_by_both_paths",
+          "rolling_resistance_reaches_every_collider_the_root_owns",
+          "writing_the_effective_rolling_arm_changes_nothing_saved",
+          "a_rolling_arm_on_a_root_with_no_collider_is_refused_by_the_step"
+        ],
+        "block_order.rs": [
+          "two_point_block_order_matches_the_stored_impulses"
+        ],
+        "candidate_answers.rs": [
+          "inscribed_cylinder_deficit_is_bounded_and_attained_between_vertices",
+          "definitions_and_seeded_changes"
+        ],
+        "capacity.rs": [
+          "sized_limits_admit_the_scene_their_counts_state",
+          "every_capacity_refusal_names_its_field_its_need_and_its_limit",
+          "impacts_past_capacity_are_reported_first_in_canonical_order",
+          "keeping_the_last_impacts_is_refused",
+          "sized_limits_admit_the_candidates_they_state"
+        ],
+        "capped_normal.rs": [
+          "capped_contact_balances_its_held_impulse_before_adding_push_out",
+          "impact_bias_on_either_side_of_the_resting_speed"
+        ],
+        "clamp_law.rs": [
+          "clamp_law_three_balls",
+          "clamp_law_planes",
+          "clamp_law_prescribed_rates",
+          "clamp_law_coupled_moving_partner",
+          "clamp_law_meets_both_walls_at_every_interior_degree",
+          "clamp_law_oracle_refuses_a_lost_crease_velocity",
+          "clamp_law_discards_an_abandoned_attempt",
+          "sweep_domain_accepts_each_boundary_and_refuses_the_next_placement"
+        ],
+        "compound_hold.rs": [
+          "child_shape",
+          "child_material",
+          "child_pose",
+          "shape_table"
+        ],
+        "drawn_reductions.rs": [
+          "drawn_reductions"
+        ],
+        "durable_save.rs": [
+          "record_scene",
+          "a_reader_exchanging_two_dampings_is_refused"
+        ],
+        "energy.rs": [
+          "swept_stacks_and_moving_supports_hold_for_600_ticks",
+          "a_late_kick_exceeds_the_energy_and_drift_bounds",
+          "a_body_moving_with_its_support_stays_within_one_slop",
+          "a_disturbed_sleeping_publication_is_refused_at_tick_300",
+          "entering_sleep_finishes_the_last_drift_once"
+        ],
+        "heap.rs": [
+          "a_warm_tick_retains_no_additional_allocation",
+          "seeded_retention_is_refused_by_the_allocator",
+          "a_rollback_window_of_the_packed_pile_stays_within_its_bar",
+          "seeded_unreleased_rollback_window_is_refused",
+          "seeded_bytes_held_across_one_checkpoint_of_the_slide_are_refused",
+          "a_window_of_scattered_impulses_retains_its_eight_hot_pages_an_input",
+          "seeded_map_rebuild_exceeds_the_scattered_bar"
+        ],
+        "identical_writes.rs": [
+          "an_edit_that_changes_no_bit_wakes_nothing",
+          "an_edit_that_changes_a_bit_wakes_as_before",
+          "the_row_comparison_seeds_are_refused",
+          "a_joint_changed_and_restored_keeps_its_warm_impulse",
+          "identical_pose_writes_on_either_hierarchy_wake_nothing",
+          "a_refused_step_leaves_the_wake_obligation_as_it_was",
+          "a_pose_restored_across_a_boundary_wakes_as_its_save_does"
+        ],
+        "impact_kinds.rs": [
+          "a_resting_or_rolling_swept_ball_reports_no_impact",
+          "a_landing_swept_ball_reports_its_landing_alone",
+          "publishing_every_response_is_refused",
+          "a_strike_after_a_slow_response_of_the_same_pair_is_published",
+          "a_retried_step_reports_the_responses_of_the_attempt_it_keeps"
+        ],
+        "index_queries.rs": [
+          "rebuilt_and_retained_indices_match_every_query",
+          "offscreen_colliders_do_not_enter_the_narrow_query",
+          "refused_index_refresh_leaves_the_step_retry_unchanged",
+          "a_request_over_a_floor_visits_only_the_leaves_it_meets"
+        ],
+        "kinematic.rs": [
+          "one_prescription_carries_and_reports_a_rider_after_load",
+          "one_pose_command_writes_one_row_at_both_sizes",
+          "the_first_velocity_sweeps_from_the_accepted_pose",
+          "a_swept_push_is_reported_when_no_impact_is_published",
+          "angular_velocity_refuses_an_ambiguous_turn_without_consuming_the_pending_move",
+          "a_push_completed_in_the_first_substep_is_reported"
+        ],
+        "loads.rs": [
+          "overlapping_pairs_under_load",
+          "a_stationary_airborne_body_is_seen_before_it_sleeps",
+          "a_soft_pair_and_both_column_orders_measure_the_tick_of_travel",
+          "changed_normals_diverge_from_the_control",
+          "accelerating_press_preserves_the_dynamic_order"
+        ],
+        "phase_laws.rs": [
+          "pile_work_follows_active_contacts",
+          "one_waker_follows_its_local_contacts",
+          "churn_work_follows_replaced_bodies",
+          "seeded_excess_phase_work_and_retention_are_refused",
+          "thin_stack_work_follows_the_swept_pairs"
+        ],
+        "pile_sleep.rs": [
+          "persistent_normal_bias_misses_the_sleep_deadline",
+          "a_new_topple_renews_the_deadline_and_a_wake_breaks_the_hold",
+          "piles_on_continuously_translating_support_gain_no_energy"
+        ],
+        "plate_drops.rs": [
+          "tilted_sliding_and_spinning_plates"
+        ],
+        "play.rs": [
+          "play_continues_through_the_games_session",
+          "seeded_omitting_the_push_is_refused_by_the_motion_witness"
+        ],
+        "prescribed_families.rs": [
+          "spinning_carries",
+          "thin_prescribed_solids"
+        ],
+        "queries.rs": [
+          "every_shape_pair_reaches_the_known_axis_contact",
+          "grazing_inside_parallel_zero_length_and_result_order",
+          "queries_see_edits_and_match_live_fork_restore_and_load_mid_cursor"
+        ],
+        "query_twins.rs": [
+          "the_named_sequences_ask_without_writing",
+          "generated_sequences_ask_without_writing",
+          "a_sphere_carried_to_two_to_the_127_is_found_live_and_loaded",
+          "twins_take_a_shape"
+        ],
+        "refused_tick.rs": [
+          "a_refusal_past_each_capacity_writes_nothing_in_either_island_order",
+          "seeded_writes_before_a_refusal_are_seen",
+          "seeded_write_restored_before_a_refusal_is_seen_by_its_copied_page",
+          "a_step_past_the_impact_limit_is_not_refused_and_publishes_the_first_strikes",
+          "seeded_truncations_of_the_strikes_are_seen"
+        ],
+        "rest_transitions.rs": [
+          "removing_a_settled_load_bounds_the_next_ten_speeds",
+          "removing_the_load_from_a_compressed_column",
+          "a_fresh_impact_at_the_resting_threshold_has_no_held_lift",
+          "the_raised_resting_threshold_bounds_a_struck_column"
+        ],
+        "rolling.rs": [
+          "a_ball_with_rolling_resistance_stops_where_the_closed_form_says",
+          "unbounded_rolling_resistance_is_refused",
+          "rolling_resistance_continues_after_a_load_and_an_identical_write_wakes_nothing",
+          "rolling_resistance_stays_within_the_load_a_later_pass_leaves",
+          "rolling_resistance_stays_with_its_contact_when_another_island_sorts_first",
+          "rolling_read_by_solve_position_is_refused"
+        ],
+        "save_layout.rs": [
+          "record_layouts",
+          "every_owned_saved_layout_matches_its_version",
+          "seeded_layout_changes_are_refused",
+          "a_save_of_an_unknown_layout_version_is_refused_by_name"
+        ],
+        "sweep_audit.rs": [
+          "extra_clamps_require_a_later_material_meeting"
+        ],
+        "swept_cases.rs": [
+          "a_thin_pair_keeps_its_side",
+          "a_rebounding_body_closes_the_geometric_gap",
+          "both_redirected_paths_reach_the_middle",
+          "slow_contact_with_a_clamped_blocker",
+          "touching_nonturning_pair_emits_no_impact",
+          "a_stationary_box_keeps_sleepers_out_of_its_pairs",
+          "a_tilted_capsule_settles_on_a_short_face",
+          "a_capsule_frozen_or_launched_at_the_angle_change_is_refused",
+          "a_second_plane_that_stops_the_root_also_stops_its_velocity"
+        ],
+        "thin.rs": [
+          "a_small_change_in_sliding_speed_misses_the_stopping_distance",
+          "thin_plates_and_floors_support_sliding_and_sleep",
+          "twenty_thin_plates_settle_in_order",
+          "disturbed_plates_are_refused_at_the_first_settled_tick",
+          "small_ball_rolls_down_a_slope",
+          "a_displaced_or_slipping_ball_is_refused",
+          "a_closing_pair_publishes_an_impact_where_it_strikes",
+          "an_end_hit_leaves_a_slow_resting_pair_clear",
+          "plates_land_and_cross_a_seam_at_the_surface",
+          "a_plate_must_finish_at_its_surface"
+        ],
+        "tick_reads.rs": [
+          "a_world_loaded_mid_run_gives_a_tick_the_same_answers",
+          "a_report_that_reads_unsaved_state_is_refused"
+        ]
+      }
+    }
+  },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "boundary_checks": {
     "commands": [
@@ -1667,7 +2518,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 4594.132
+      "elapsed_ms": 4730.507
     },
     "wasm": 15,
     "tests": [
@@ -1697,5 +2548,1518 @@
     "files": 25,
     "seeded": 96,
     "refused": 96
+  },
+  "drawn_kept": {
+    "2d": {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--no-fail-fast",
+        "-p",
+        "exact-game-physics-2d",
+        "--test",
+        "drawn",
+        "--",
+        "--include-ignored",
+        "--test-threads=1",
+        "drawn::kept::"
+      ],
+      "matched": true,
+      "stock": [
+        24,
+        2,
+        0
+      ],
+      "overlay": [
+        24,
+        2,
+        0
+      ],
+      "failed": [
+        "drawn::kept::awaited_a_ball_crossing_beside_a_chain_end_is_seen",
+        "drawn::kept::awaited_a_stopped_ball_gains_no_speed_from_the_warm_start"
+      ]
+    },
+    "3d": {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--no-fail-fast",
+        "-p",
+        "exact-game-physics-3d",
+        "--test",
+        "drawn",
+        "--",
+        "--include-ignored",
+        "--test-threads=1",
+        "drawn::kept::"
+      ],
+      "matched": true,
+      "stock": [
+        25,
+        1,
+        0
+      ],
+      "overlay": [
+        25,
+        1,
+        0
+      ],
+      "failed": [
+        "drawn::kept::awaited_a_stopped_ball_gains_no_speed_from_the_warm_start"
+      ]
+    }
+  },
+  "observed": {
+    "core": {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--no-fail-fast",
+        "-p",
+        "exact-game-physics-core",
+        "--",
+        "--test-threads=2"
+      ],
+      "threads": 30,
+      "totals": [
+        37,
+        0,
+        0
+      ],
+      "files": []
+    },
+    "sources": {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--no-fail-fast",
+        "-p",
+        "exact-game-physics-sources",
+        "--",
+        "--test-threads=2"
+      ],
+      "threads": 1,
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "files": []
+    },
+    "2d": {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--no-fail-fast",
+        "-p",
+        "exact-game-physics-2d",
+        "--lib",
+        "--test",
+        "authoring",
+        "--test",
+        "continuation",
+        "--test",
+        "durable_save",
+        "--test",
+        "kinematic",
+        "--test",
+        "play",
+        "--test",
+        "queries",
+        "--test",
+        "save_layout",
+        "--test",
+        "swept_rest",
+        "--",
+        "--include-ignored",
+        "--test-threads=2",
+        "every_query_kind_meets_the_independent_reference",
+        "prism_queries_meet_the_independent_reference",
+        "point_hull_queries_meet_the_independent_reference",
+        "planted_wrong_answers_are_refused",
+        "the_named_answers_are_right_and_enormous_requests_are_refused",
+        "authoring_refuses_a_bad_part_before_writing_a_root_or_a_child",
+        "a_compound_shape_edit_retains_the_part_key_and_refuses_atomically",
+        "changing_motion_can_resume_dynamic_motion",
+        "mass_and_inertia_follow_density_and_explicit_lock",
+        "every_nonzero_load_wakes_and_zero_loads_preserve_sleep",
+        "sleep_permission_survives_a_save",
+        "a_force_changes_at_most_two_saved_rows_independent_of_retained_bodies",
+        "representable_inverse_inertia_admits_a_small_solid",
+        "authoring_work_is_bounded_by_the_edited_assembly",
+        "a_compound_root_without_a_mass_row_takes_loads",
+        "a_motion_change_validates_every_collider_the_root_owns",
+        "a_one_radian_tick_is_admitted_and_a_typed_hold_is_the_raw_row",
+        "a_game_reads_mass_sleep_and_bodies_and_sets_damping",
+        "a_spawned_pin_holds_its_body_and_a_bad_joint_writes_nothing",
+        "rolling_resistance_is_set_on_every_part_and_refused_by_name",
+        "a_spring_with_coefficients_out_of_range_is_refused_by_both_paths",
+        "rolling_resistance_reaches_every_collider_the_root_owns",
+        "writing_the_effective_rolling_arm_changes_nothing_saved",
+        "a_rolling_arm_on_a_root_with_no_collider_is_refused_by_the_step",
+        "two_point_block_order_matches_the_stored_impulses",
+        "inscribed_cylinder_deficit_is_bounded_and_attained_between_vertices",
+        "definitions_and_seeded_changes",
+        "sized_limits_admit_the_scene_their_counts_state",
+        "every_capacity_refusal_names_its_field_its_need_and_its_limit",
+        "impacts_past_capacity_are_reported_first_in_canonical_order",
+        "keeping_the_last_impacts_is_refused",
+        "sized_limits_admit_the_candidates_they_state",
+        "capped_contact_balances_its_held_impulse_before_adding_push_out",
+        "impact_bias_on_either_side_of_the_resting_speed",
+        "clamp_law_three_balls",
+        "clamp_law_planes",
+        "clamp_law_prescribed_rates",
+        "clamp_law_coupled_moving_partner",
+        "clamp_law_meets_both_walls_at_every_interior_degree",
+        "clamp_law_oracle_refuses_a_lost_crease_velocity",
+        "clamp_law_discards_an_abandoned_attempt",
+        "sweep_domain_accepts_each_boundary_and_refuses_the_next_placement",
+        "a_stationary_sphere_beside_a_finite_face_is_clear",
+        "child_shape",
+        "child_material",
+        "child_pose",
+        "shape_table",
+        "drawn_reductions",
+        "record_scene",
+        "a_reader_exchanging_two_dampings_is_refused",
+        "swept_stacks_and_moving_supports_hold_for_600_ticks",
+        "a_late_kick_exceeds_the_energy_and_drift_bounds",
+        "a_body_moving_with_its_support_stays_within_one_slop",
+        "a_disturbed_sleeping_publication_is_refused_at_tick_300",
+        "entering_sleep_finishes_the_last_drift_once",
+        "an_edit_that_changes_no_bit_wakes_nothing",
+        "an_edit_that_changes_a_bit_wakes_as_before",
+        "the_row_comparison_seeds_are_refused",
+        "a_joint_changed_and_restored_keeps_its_warm_impulse",
+        "identical_pose_writes_on_either_hierarchy_wake_nothing",
+        "a_refused_step_leaves_the_wake_obligation_as_it_was",
+        "a_pose_restored_across_a_boundary_wakes_as_its_save_does",
+        "a_resting_or_rolling_swept_ball_reports_no_impact",
+        "a_landing_swept_ball_reports_its_landing_alone",
+        "publishing_every_response_is_refused",
+        "a_strike_after_a_slow_response_of_the_same_pair_is_published",
+        "a_retried_step_reports_the_responses_of_the_attempt_it_keeps",
+        "rebuilt_and_retained_indices_match_every_query",
+        "offscreen_colliders_do_not_enter_the_narrow_query",
+        "refused_index_refresh_leaves_the_step_retry_unchanged",
+        "a_request_over_a_floor_visits_only_the_leaves_it_meets",
+        "one_prescription_carries_and_reports_a_rider_after_load",
+        "one_pose_command_writes_one_row_at_both_sizes",
+        "the_first_velocity_sweeps_from_the_accepted_pose",
+        "a_swept_push_is_reported_when_no_impact_is_published",
+        "angular_velocity_refuses_an_ambiguous_turn_without_consuming_the_pending_move",
+        "a_push_completed_in_the_first_substep_is_reported",
+        "overlapping_pairs_under_load",
+        "a_stationary_airborne_body_is_seen_before_it_sleeps",
+        "a_soft_pair_and_both_column_orders_measure_the_tick_of_travel",
+        "changed_normals_diverge_from_the_control",
+        "accelerating_press_preserves_the_dynamic_order",
+        "pile_work_follows_active_contacts",
+        "one_waker_follows_its_local_contacts",
+        "churn_work_follows_replaced_bodies",
+        "seeded_excess_phase_work_and_retention_are_refused",
+        "thin_stack_work_follows_the_swept_pairs",
+        "persistent_normal_bias_misses_the_sleep_deadline",
+        "a_new_topple_renews_the_deadline_and_a_wake_breaks_the_hold",
+        "piles_on_continuously_translating_support_gain_no_energy",
+        "tilted_sliding_and_spinning_plates",
+        "play_continues_through_the_games_session",
+        "seeded_omitting_the_push_is_refused_by_the_motion_witness",
+        "spinning_carries",
+        "thin_prescribed_solids",
+        "every_shape_pair_reaches_the_known_axis_contact",
+        "grazing_inside_parallel_zero_length_and_result_order",
+        "queries_see_edits_and_match_live_fork_restore_and_load_mid_cursor",
+        "the_named_sequences_ask_without_writing",
+        "generated_sequences_ask_without_writing",
+        "a_sphere_carried_to_two_to_the_127_is_found_live_and_loaded",
+        "twins_take_a_shape",
+        "a_refusal_past_each_capacity_writes_nothing_in_either_island_order",
+        "seeded_writes_before_a_refusal_are_seen",
+        "seeded_write_restored_before_a_refusal_is_seen_by_its_copied_page",
+        "a_step_past_the_impact_limit_is_not_refused_and_publishes_the_first_strikes",
+        "seeded_truncations_of_the_strikes_are_seen",
+        "removing_a_settled_load_bounds_the_next_ten_speeds",
+        "removing_the_load_from_a_compressed_column",
+        "a_fresh_impact_at_the_resting_threshold_has_no_held_lift",
+        "the_raised_resting_threshold_bounds_a_struck_column",
+        "a_ball_with_rolling_resistance_stops_where_the_closed_form_says",
+        "unbounded_rolling_resistance_is_refused",
+        "rolling_resistance_continues_after_a_load_and_an_identical_write_wakes_nothing",
+        "rolling_resistance_stays_within_the_load_a_later_pass_leaves",
+        "rolling_resistance_stays_with_its_contact_when_another_island_sorts_first",
+        "rolling_read_by_solve_position_is_refused",
+        "record_layouts",
+        "every_owned_saved_layout_matches_its_version",
+        "seeded_layout_changes_are_refused",
+        "a_save_of_an_unknown_layout_version_is_refused_by_name",
+        "extra_clamps_require_a_later_material_meeting",
+        "a_thin_pair_keeps_its_side",
+        "a_rebounding_body_closes_the_geometric_gap",
+        "both_redirected_paths_reach_the_middle",
+        "slow_contact_with_a_clamped_blocker",
+        "touching_nonturning_pair_emits_no_impact",
+        "a_stationary_box_keeps_sleepers_out_of_its_pairs",
+        "a_tilted_capsule_settles_on_a_short_face",
+        "a_capsule_frozen_or_launched_at_the_angle_change_is_refused",
+        "a_second_plane_that_stops_the_root_also_stops_its_velocity",
+        "a_small_change_in_sliding_speed_misses_the_stopping_distance",
+        "thin_plates_and_floors_support_sliding_and_sleep",
+        "twenty_thin_plates_settle_in_order",
+        "disturbed_plates_are_refused_at_the_first_settled_tick",
+        "small_ball_rolls_down_a_slope",
+        "a_displaced_or_slipping_ball_is_refused",
+        "a_closing_pair_publishes_an_impact_where_it_strikes",
+        "an_end_hit_leaves_a_slow_resting_pair_clear",
+        "plates_land_and_cross_a_seam_at_the_surface",
+        "a_plate_must_finish_at_its_surface",
+        "a_world_loaded_mid_run_gives_a_tick_the_same_answers",
+        "a_report_that_reads_unsaved_state_is_refused",
+        "exhausted_partial_certificates_make_counted_progress",
+        "clamp_law_released_end_keeps_the_incident_earlier_plane",
+        "an_inner_advance_cannot_round_past_its_last_safe_clock",
+        "coincident_grid_jumps_and_a_terminal_snap_have_separate_clocks",
+        "first_rounded_centre_placement_is_inside_the_straight_bound",
+        "a_column_shares_the_floor_impulse_across_its_active_planes",
+        "clamp_law_accepts_the_full_range_of_positive_inverse_masses",
+        "clamp_law_tangential_speed_does_not_hide_a_closing_rate",
+        "clamp_law_dependent_planes_at_speed",
+        "clamp_law_a_carried_partner_supplies_its_rate",
+        "clamp_law_tighter_dependent_plane_releases_the_old_multiplier",
+        "clamp_law_large_loaded_pile_with_one_hold"
+      ],
+      "threads": 149,
+      "totals": [
+        154,
+        0,
+        0
+      ],
+      "files": [
+        "authoring.rs",
+        "block_order.rs",
+        "capacity.rs",
+        "capped_normal.rs",
+        "clamp_law.rs",
+        "compound_hold.rs",
+        "drawn_reductions.rs",
+        "durable_save.rs",
+        "energy.rs",
+        "identical_writes.rs",
+        "impact_kinds.rs",
+        "index_queries.rs",
+        "kinematic.rs",
+        "loads.rs",
+        "phase_laws.rs",
+        "plate_drops.rs",
+        "play.rs",
+        "prescribed_families.rs",
+        "queries.rs",
+        "query_twins.rs",
+        "refused_tick.rs",
+        "rest_transitions.rs",
+        "rolling.rs",
+        "save_layout.rs",
+        "sweep_audit.rs",
+        "swept_cases.rs",
+        "thin.rs",
+        "tick_reads.rs",
+        "tier_sweep_paths_tests.rs"
+      ]
+    },
+    "3d": {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--no-fail-fast",
+        "-p",
+        "exact-game-physics-3d",
+        "--lib",
+        "--test",
+        "authoring",
+        "--test",
+        "continuation",
+        "--test",
+        "durable_save",
+        "--test",
+        "kinematic",
+        "--test",
+        "play",
+        "--test",
+        "queries",
+        "--test",
+        "save_layout",
+        "--test",
+        "swept_rest",
+        "--",
+        "--include-ignored",
+        "--test-threads=2",
+        "every_query_kind_meets_the_independent_reference",
+        "prism_queries_meet_the_independent_reference",
+        "point_hull_queries_meet_the_independent_reference",
+        "planted_wrong_answers_are_refused",
+        "the_named_answers_are_right_and_enormous_requests_are_refused",
+        "authoring_refuses_a_bad_part_before_writing_a_root_or_a_child",
+        "a_compound_shape_edit_retains_the_part_key_and_refuses_atomically",
+        "changing_motion_can_resume_dynamic_motion",
+        "mass_and_inertia_follow_density_and_explicit_lock",
+        "every_nonzero_load_wakes_and_zero_loads_preserve_sleep",
+        "sleep_permission_survives_a_save",
+        "a_force_changes_at_most_two_saved_rows_independent_of_retained_bodies",
+        "representable_inverse_inertia_admits_a_small_solid",
+        "authoring_work_is_bounded_by_the_edited_assembly",
+        "a_compound_root_without_a_mass_row_takes_loads",
+        "a_motion_change_validates_every_collider_the_root_owns",
+        "a_one_radian_tick_is_admitted_and_a_typed_hold_is_the_raw_row",
+        "a_game_reads_mass_sleep_and_bodies_and_sets_damping",
+        "a_spawned_pin_holds_its_body_and_a_bad_joint_writes_nothing",
+        "rolling_resistance_is_set_on_every_part_and_refused_by_name",
+        "a_spring_with_coefficients_out_of_range_is_refused_by_both_paths",
+        "rolling_resistance_reaches_every_collider_the_root_owns",
+        "writing_the_effective_rolling_arm_changes_nothing_saved",
+        "a_rolling_arm_on_a_root_with_no_collider_is_refused_by_the_step",
+        "two_point_block_order_matches_the_stored_impulses",
+        "inscribed_cylinder_deficit_is_bounded_and_attained_between_vertices",
+        "definitions_and_seeded_changes",
+        "sized_limits_admit_the_scene_their_counts_state",
+        "every_capacity_refusal_names_its_field_its_need_and_its_limit",
+        "impacts_past_capacity_are_reported_first_in_canonical_order",
+        "keeping_the_last_impacts_is_refused",
+        "sized_limits_admit_the_candidates_they_state",
+        "capped_contact_balances_its_held_impulse_before_adding_push_out",
+        "impact_bias_on_either_side_of_the_resting_speed",
+        "clamp_law_three_balls",
+        "clamp_law_planes",
+        "clamp_law_prescribed_rates",
+        "clamp_law_coupled_moving_partner",
+        "clamp_law_meets_both_walls_at_every_interior_degree",
+        "clamp_law_oracle_refuses_a_lost_crease_velocity",
+        "clamp_law_discards_an_abandoned_attempt",
+        "sweep_domain_accepts_each_boundary_and_refuses_the_next_placement",
+        "a_stationary_sphere_beside_a_finite_face_is_clear",
+        "child_shape",
+        "child_material",
+        "child_pose",
+        "shape_table",
+        "drawn_reductions",
+        "record_scene",
+        "a_reader_exchanging_two_dampings_is_refused",
+        "swept_stacks_and_moving_supports_hold_for_600_ticks",
+        "a_late_kick_exceeds_the_energy_and_drift_bounds",
+        "a_body_moving_with_its_support_stays_within_one_slop",
+        "a_disturbed_sleeping_publication_is_refused_at_tick_300",
+        "entering_sleep_finishes_the_last_drift_once",
+        "an_edit_that_changes_no_bit_wakes_nothing",
+        "an_edit_that_changes_a_bit_wakes_as_before",
+        "the_row_comparison_seeds_are_refused",
+        "a_joint_changed_and_restored_keeps_its_warm_impulse",
+        "identical_pose_writes_on_either_hierarchy_wake_nothing",
+        "a_refused_step_leaves_the_wake_obligation_as_it_was",
+        "a_pose_restored_across_a_boundary_wakes_as_its_save_does",
+        "a_resting_or_rolling_swept_ball_reports_no_impact",
+        "a_landing_swept_ball_reports_its_landing_alone",
+        "publishing_every_response_is_refused",
+        "a_strike_after_a_slow_response_of_the_same_pair_is_published",
+        "a_retried_step_reports_the_responses_of_the_attempt_it_keeps",
+        "rebuilt_and_retained_indices_match_every_query",
+        "offscreen_colliders_do_not_enter_the_narrow_query",
+        "refused_index_refresh_leaves_the_step_retry_unchanged",
+        "a_request_over_a_floor_visits_only_the_leaves_it_meets",
+        "one_prescription_carries_and_reports_a_rider_after_load",
+        "one_pose_command_writes_one_row_at_both_sizes",
+        "the_first_velocity_sweeps_from_the_accepted_pose",
+        "a_swept_push_is_reported_when_no_impact_is_published",
+        "angular_velocity_refuses_an_ambiguous_turn_without_consuming_the_pending_move",
+        "a_push_completed_in_the_first_substep_is_reported",
+        "overlapping_pairs_under_load",
+        "a_stationary_airborne_body_is_seen_before_it_sleeps",
+        "a_soft_pair_and_both_column_orders_measure_the_tick_of_travel",
+        "changed_normals_diverge_from_the_control",
+        "accelerating_press_preserves_the_dynamic_order",
+        "pile_work_follows_active_contacts",
+        "one_waker_follows_its_local_contacts",
+        "churn_work_follows_replaced_bodies",
+        "seeded_excess_phase_work_and_retention_are_refused",
+        "thin_stack_work_follows_the_swept_pairs",
+        "persistent_normal_bias_misses_the_sleep_deadline",
+        "a_new_topple_renews_the_deadline_and_a_wake_breaks_the_hold",
+        "piles_on_continuously_translating_support_gain_no_energy",
+        "tilted_sliding_and_spinning_plates",
+        "play_continues_through_the_games_session",
+        "seeded_omitting_the_push_is_refused_by_the_motion_witness",
+        "spinning_carries",
+        "thin_prescribed_solids",
+        "every_shape_pair_reaches_the_known_axis_contact",
+        "grazing_inside_parallel_zero_length_and_result_order",
+        "queries_see_edits_and_match_live_fork_restore_and_load_mid_cursor",
+        "the_named_sequences_ask_without_writing",
+        "generated_sequences_ask_without_writing",
+        "a_sphere_carried_to_two_to_the_127_is_found_live_and_loaded",
+        "twins_take_a_shape",
+        "a_refusal_past_each_capacity_writes_nothing_in_either_island_order",
+        "seeded_writes_before_a_refusal_are_seen",
+        "seeded_write_restored_before_a_refusal_is_seen_by_its_copied_page",
+        "a_step_past_the_impact_limit_is_not_refused_and_publishes_the_first_strikes",
+        "seeded_truncations_of_the_strikes_are_seen",
+        "removing_a_settled_load_bounds_the_next_ten_speeds",
+        "removing_the_load_from_a_compressed_column",
+        "a_fresh_impact_at_the_resting_threshold_has_no_held_lift",
+        "the_raised_resting_threshold_bounds_a_struck_column",
+        "a_ball_with_rolling_resistance_stops_where_the_closed_form_says",
+        "unbounded_rolling_resistance_is_refused",
+        "rolling_resistance_continues_after_a_load_and_an_identical_write_wakes_nothing",
+        "rolling_resistance_stays_within_the_load_a_later_pass_leaves",
+        "rolling_resistance_stays_with_its_contact_when_another_island_sorts_first",
+        "rolling_read_by_solve_position_is_refused",
+        "record_layouts",
+        "every_owned_saved_layout_matches_its_version",
+        "seeded_layout_changes_are_refused",
+        "a_save_of_an_unknown_layout_version_is_refused_by_name",
+        "extra_clamps_require_a_later_material_meeting",
+        "a_thin_pair_keeps_its_side",
+        "a_rebounding_body_closes_the_geometric_gap",
+        "both_redirected_paths_reach_the_middle",
+        "slow_contact_with_a_clamped_blocker",
+        "touching_nonturning_pair_emits_no_impact",
+        "a_stationary_box_keeps_sleepers_out_of_its_pairs",
+        "a_tilted_capsule_settles_on_a_short_face",
+        "a_capsule_frozen_or_launched_at_the_angle_change_is_refused",
+        "a_second_plane_that_stops_the_root_also_stops_its_velocity",
+        "a_small_change_in_sliding_speed_misses_the_stopping_distance",
+        "thin_plates_and_floors_support_sliding_and_sleep",
+        "twenty_thin_plates_settle_in_order",
+        "disturbed_plates_are_refused_at_the_first_settled_tick",
+        "small_ball_rolls_down_a_slope",
+        "a_displaced_or_slipping_ball_is_refused",
+        "a_closing_pair_publishes_an_impact_where_it_strikes",
+        "an_end_hit_leaves_a_slow_resting_pair_clear",
+        "plates_land_and_cross_a_seam_at_the_surface",
+        "a_plate_must_finish_at_its_surface",
+        "a_world_loaded_mid_run_gives_a_tick_the_same_answers",
+        "a_report_that_reads_unsaved_state_is_refused",
+        "exhausted_partial_certificates_make_counted_progress",
+        "clamp_law_released_end_keeps_the_incident_earlier_plane",
+        "an_inner_advance_cannot_round_past_its_last_safe_clock",
+        "coincident_grid_jumps_and_a_terminal_snap_have_separate_clocks",
+        "first_rounded_centre_placement_is_inside_the_straight_bound",
+        "a_column_shares_the_floor_impulse_across_its_active_planes",
+        "clamp_law_accepts_the_full_range_of_positive_inverse_masses",
+        "clamp_law_tangential_speed_does_not_hide_a_closing_rate",
+        "clamp_law_dependent_planes_at_speed",
+        "clamp_law_a_carried_partner_supplies_its_rate",
+        "clamp_law_tighter_dependent_plane_releases_the_old_multiplier",
+        "clamp_law_large_loaded_pile_with_one_hold"
+      ],
+      "threads": 151,
+      "totals": [
+        154,
+        0,
+        0
+      ],
+      "files": [
+        "answer_oracle.rs",
+        "authoring.rs",
+        "block_order.rs",
+        "capacity.rs",
+        "capped_normal.rs",
+        "clamp_law.rs",
+        "compound_hold.rs",
+        "drawn_reductions.rs",
+        "durable_save.rs",
+        "energy.rs",
+        "identical_writes.rs",
+        "impact_kinds.rs",
+        "index_queries.rs",
+        "kinematic.rs",
+        "loads.rs",
+        "phase_laws.rs",
+        "plate_drops.rs",
+        "play.rs",
+        "prescribed_families.rs",
+        "queries.rs",
+        "query_twins.rs",
+        "refused_tick.rs",
+        "rest_transitions.rs",
+        "rolling.rs",
+        "save_layout.rs",
+        "sweep_audit.rs",
+        "swept_cases.rs",
+        "thin.rs",
+        "tick_reads.rs",
+        "tier_sweep_paths_tests.rs"
+      ]
+    },
+    "compile": [
+      "rustc",
+      "--edition=2021",
+      "--crate-type=rlib",
+      "--crate-name=pc_bridge",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/observe/tracked.rs",
+      "-L",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch",
+      "-lstatic=pc",
+      "-o",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/observe/libpc_bridge.rlib"
+    ],
+    "SWEEP_CASES": "0,1,2,3,4,5,6,7,8,9,10,11"
+  },
+  "supplement": {
+    "source_sha256": "a961277a94d0f84db474612d782206cc4f475ff46d1bfe04a4949182d9a83996",
+    "SWEEP_CASES": "0,1,2,3",
+    "2d": {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--no-fail-fast",
+        "-p",
+        "exact-game-physics-2d",
+        "--lib",
+        "--",
+        "--ignored",
+        "--test-threads=1",
+        "work_laws::laws::",
+        "support_tests::loads::",
+        "support_tests::energy::",
+        "support_tests::thin::",
+        "support_tests::plate_drops::",
+        "resting_stacks::transitions::",
+        "sweep_families::generated::drawn_reductions"
+      ],
+      "stock": {
+        "exit": 0,
+        "totals": [
+          22,
+          0,
+          0
+        ],
+        "tests": [
+          [
+            "support_tests::energy::a_body_moving_with_its_support_stays_within_one_slop",
+            "ok"
+          ],
+          [
+            "support_tests::energy::a_disturbed_sleeping_publication_is_refused_at_tick_300",
+            "ok"
+          ],
+          [
+            "support_tests::energy::a_late_kick_exceeds_the_energy_and_drift_bounds",
+            "ok"
+          ],
+          [
+            "support_tests::energy::swept_stacks_and_moving_supports_hold_for_600_ticks",
+            "ok"
+          ],
+          [
+            "support_tests::loads::changed_normals_diverge_from_the_control",
+            "ok"
+          ],
+          [
+            "support_tests::loads::overlapping_pairs_under_load",
+            "ok"
+          ],
+          [
+            "support_tests::plate_drops::tilted_sliding_and_spinning_plates",
+            "ok"
+          ],
+          [
+            "support_tests::resting_stacks::transitions::removing_the_load_from_a_compressed_column",
+            "ok"
+          ],
+          [
+            "support_tests::thin::a_displaced_or_slipping_ball_is_refused",
+            "ok"
+          ],
+          [
+            "support_tests::thin::a_plate_must_finish_at_its_surface",
+            "ok"
+          ],
+          [
+            "support_tests::thin::a_small_change_in_sliding_speed_misses_the_stopping_distance",
+            "ok"
+          ],
+          [
+            "support_tests::thin::disturbed_plates_are_refused_at_the_first_settled_tick",
+            "ok"
+          ],
+          [
+            "support_tests::thin::plates_land_and_cross_a_seam_at_the_surface",
+            "ok"
+          ],
+          [
+            "support_tests::thin::small_ball_rolls_down_a_slope",
+            "ok"
+          ],
+          [
+            "support_tests::thin::thin_plates_and_floors_support_sliding_and_sleep",
+            "ok"
+          ],
+          [
+            "support_tests::thin::twenty_thin_plates_settle_in_order",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::drawn_reductions",
+            "ok"
+          ],
+          [
+            "work_laws::laws::churn_work_follows_replaced_bodies",
+            "ok"
+          ],
+          [
+            "work_laws::laws::one_waker_follows_its_local_contacts",
+            "ok"
+          ],
+          [
+            "work_laws::laws::pile_work_follows_active_contacts",
+            "ok"
+          ],
+          [
+            "work_laws::laws::seeded_excess_phase_work_and_retention_are_refused",
+            "ok"
+          ],
+          [
+            "work_laws::laws::thin_stack_work_follows_the_swept_pairs",
+            "ok"
+          ]
+        ],
+        "failures": []
+      },
+      "overlay": {
+        "exit": 0,
+        "totals": [
+          22,
+          0,
+          0
+        ],
+        "tests": [
+          [
+            "support_tests::energy::a_body_moving_with_its_support_stays_within_one_slop",
+            "ok"
+          ],
+          [
+            "support_tests::energy::a_disturbed_sleeping_publication_is_refused_at_tick_300",
+            "ok"
+          ],
+          [
+            "support_tests::energy::a_late_kick_exceeds_the_energy_and_drift_bounds",
+            "ok"
+          ],
+          [
+            "support_tests::energy::swept_stacks_and_moving_supports_hold_for_600_ticks",
+            "ok"
+          ],
+          [
+            "support_tests::loads::changed_normals_diverge_from_the_control",
+            "ok"
+          ],
+          [
+            "support_tests::loads::overlapping_pairs_under_load",
+            "ok"
+          ],
+          [
+            "support_tests::plate_drops::tilted_sliding_and_spinning_plates",
+            "ok"
+          ],
+          [
+            "support_tests::resting_stacks::transitions::removing_the_load_from_a_compressed_column",
+            "ok"
+          ],
+          [
+            "support_tests::thin::a_displaced_or_slipping_ball_is_refused",
+            "ok"
+          ],
+          [
+            "support_tests::thin::a_plate_must_finish_at_its_surface",
+            "ok"
+          ],
+          [
+            "support_tests::thin::a_small_change_in_sliding_speed_misses_the_stopping_distance",
+            "ok"
+          ],
+          [
+            "support_tests::thin::disturbed_plates_are_refused_at_the_first_settled_tick",
+            "ok"
+          ],
+          [
+            "support_tests::thin::plates_land_and_cross_a_seam_at_the_surface",
+            "ok"
+          ],
+          [
+            "support_tests::thin::small_ball_rolls_down_a_slope",
+            "ok"
+          ],
+          [
+            "support_tests::thin::thin_plates_and_floors_support_sliding_and_sleep",
+            "ok"
+          ],
+          [
+            "support_tests::thin::twenty_thin_plates_settle_in_order",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::drawn_reductions",
+            "ok"
+          ],
+          [
+            "work_laws::laws::churn_work_follows_replaced_bodies",
+            "ok"
+          ],
+          [
+            "work_laws::laws::one_waker_follows_its_local_contacts",
+            "ok"
+          ],
+          [
+            "work_laws::laws::pile_work_follows_active_contacts",
+            "ok"
+          ],
+          [
+            "work_laws::laws::seeded_excess_phase_work_and_retention_are_refused",
+            "ok"
+          ],
+          [
+            "work_laws::laws::thin_stack_work_follows_the_swept_pairs",
+            "ok"
+          ]
+        ],
+        "failures": []
+      },
+      "matched": true
+    },
+    "3d": {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--no-fail-fast",
+        "-p",
+        "exact-game-physics-3d",
+        "--lib",
+        "--",
+        "--ignored",
+        "--test-threads=1",
+        "work_laws::laws::",
+        "support_tests::loads::",
+        "support_tests::energy::",
+        "support_tests::thin::",
+        "support_tests::plate_drops::",
+        "resting_stacks::transitions::",
+        "sweep_families::generated::drawn_reductions"
+      ],
+      "stock": {
+        "exit": 0,
+        "totals": [
+          22,
+          0,
+          0
+        ],
+        "tests": [
+          [
+            "support_tests::energy::a_body_moving_with_its_support_stays_within_one_slop",
+            "ok"
+          ],
+          [
+            "support_tests::energy::a_disturbed_sleeping_publication_is_refused_at_tick_300",
+            "ok"
+          ],
+          [
+            "support_tests::energy::a_late_kick_exceeds_the_energy_and_drift_bounds",
+            "ok"
+          ],
+          [
+            "support_tests::energy::swept_stacks_and_moving_supports_hold_for_600_ticks",
+            "ok"
+          ],
+          [
+            "support_tests::loads::changed_normals_diverge_from_the_control",
+            "ok"
+          ],
+          [
+            "support_tests::loads::overlapping_pairs_under_load",
+            "ok"
+          ],
+          [
+            "support_tests::plate_drops::tilted_sliding_and_spinning_plates",
+            "ok"
+          ],
+          [
+            "support_tests::resting_stacks::transitions::removing_the_load_from_a_compressed_column",
+            "ok"
+          ],
+          [
+            "support_tests::thin::a_displaced_or_slipping_ball_is_refused",
+            "ok"
+          ],
+          [
+            "support_tests::thin::a_plate_must_finish_at_its_surface",
+            "ok"
+          ],
+          [
+            "support_tests::thin::a_small_change_in_sliding_speed_misses_the_stopping_distance",
+            "ok"
+          ],
+          [
+            "support_tests::thin::disturbed_plates_are_refused_at_the_first_settled_tick",
+            "ok"
+          ],
+          [
+            "support_tests::thin::plates_land_and_cross_a_seam_at_the_surface",
+            "ok"
+          ],
+          [
+            "support_tests::thin::small_ball_rolls_down_a_slope",
+            "ok"
+          ],
+          [
+            "support_tests::thin::thin_plates_and_floors_support_sliding_and_sleep",
+            "ok"
+          ],
+          [
+            "support_tests::thin::twenty_thin_plates_settle_in_order",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::drawn_reductions",
+            "ok"
+          ],
+          [
+            "work_laws::laws::churn_work_follows_replaced_bodies",
+            "ok"
+          ],
+          [
+            "work_laws::laws::one_waker_follows_its_local_contacts",
+            "ok"
+          ],
+          [
+            "work_laws::laws::pile_work_follows_active_contacts",
+            "ok"
+          ],
+          [
+            "work_laws::laws::seeded_excess_phase_work_and_retention_are_refused",
+            "ok"
+          ],
+          [
+            "work_laws::laws::thin_stack_work_follows_the_swept_pairs",
+            "ok"
+          ]
+        ],
+        "failures": []
+      },
+      "overlay": {
+        "exit": 0,
+        "totals": [
+          22,
+          0,
+          0
+        ],
+        "tests": [
+          [
+            "support_tests::energy::a_body_moving_with_its_support_stays_within_one_slop",
+            "ok"
+          ],
+          [
+            "support_tests::energy::a_disturbed_sleeping_publication_is_refused_at_tick_300",
+            "ok"
+          ],
+          [
+            "support_tests::energy::a_late_kick_exceeds_the_energy_and_drift_bounds",
+            "ok"
+          ],
+          [
+            "support_tests::energy::swept_stacks_and_moving_supports_hold_for_600_ticks",
+            "ok"
+          ],
+          [
+            "support_tests::loads::changed_normals_diverge_from_the_control",
+            "ok"
+          ],
+          [
+            "support_tests::loads::overlapping_pairs_under_load",
+            "ok"
+          ],
+          [
+            "support_tests::plate_drops::tilted_sliding_and_spinning_plates",
+            "ok"
+          ],
+          [
+            "support_tests::resting_stacks::transitions::removing_the_load_from_a_compressed_column",
+            "ok"
+          ],
+          [
+            "support_tests::thin::a_displaced_or_slipping_ball_is_refused",
+            "ok"
+          ],
+          [
+            "support_tests::thin::a_plate_must_finish_at_its_surface",
+            "ok"
+          ],
+          [
+            "support_tests::thin::a_small_change_in_sliding_speed_misses_the_stopping_distance",
+            "ok"
+          ],
+          [
+            "support_tests::thin::disturbed_plates_are_refused_at_the_first_settled_tick",
+            "ok"
+          ],
+          [
+            "support_tests::thin::plates_land_and_cross_a_seam_at_the_surface",
+            "ok"
+          ],
+          [
+            "support_tests::thin::small_ball_rolls_down_a_slope",
+            "ok"
+          ],
+          [
+            "support_tests::thin::thin_plates_and_floors_support_sliding_and_sleep",
+            "ok"
+          ],
+          [
+            "support_tests::thin::twenty_thin_plates_settle_in_order",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::drawn_reductions",
+            "ok"
+          ],
+          [
+            "work_laws::laws::churn_work_follows_replaced_bodies",
+            "ok"
+          ],
+          [
+            "work_laws::laws::one_waker_follows_its_local_contacts",
+            "ok"
+          ],
+          [
+            "work_laws::laws::pile_work_follows_active_contacts",
+            "ok"
+          ],
+          [
+            "work_laws::laws::seeded_excess_phase_work_and_retention_are_refused",
+            "ok"
+          ],
+          [
+            "work_laws::laws::thin_stack_work_follows_the_swept_pairs",
+            "ok"
+          ]
+        ],
+        "failures": []
+      },
+      "matched": true
+    }
+  },
+  "fixtures": {
+    "source_sha256": "a961277a94d0f84db474612d782206cc4f475ff46d1bfe04a4949182d9a83996",
+    "SWEEP_CASES": "0,1,2,3,4,5,6,7,8,9,10,11",
+    "2d": {
+      "prescribed": {
+        "command": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--no-fail-fast",
+          "-p",
+          "exact-game-physics-2d",
+          "--lib",
+          "--",
+          "--ignored",
+          "--test-threads=1",
+          "spinning_carries",
+          "thin_prescribed_solids"
+        ],
+        "stock": {
+          "exit": 0,
+          "totals": [
+            2,
+            0,
+            0
+          ],
+          "tests": [
+            [
+              "sweep_families::generated::spinning_carries",
+              "ok"
+            ],
+            [
+              "sweep_families::generated::thin_prescribed_solids",
+              "ok"
+            ]
+          ],
+          "failures": []
+        },
+        "overlay": {
+          "exit": 0,
+          "totals": [
+            2,
+            0,
+            0
+          ],
+          "tests": [
+            [
+              "sweep_families::generated::spinning_carries",
+              "ok"
+            ],
+            [
+              "sweep_families::generated::thin_prescribed_solids",
+              "ok"
+            ]
+          ],
+          "failures": []
+        },
+        "matched": true
+      },
+      "scene": {
+        "command": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--no-fail-fast",
+          "-p",
+          "exact-game-physics-2d",
+          "--test",
+          "durable_save",
+          "--",
+          "--ignored",
+          "record_scene"
+        ],
+        "stock": {
+          "exit": 0,
+          "totals": [
+            1,
+            0,
+            0
+          ],
+          "tests": [
+            [
+              "shared::record_scene",
+              "ok"
+            ]
+          ],
+          "failures": []
+        },
+        "overlay": {
+          "exit": 0,
+          "totals": [
+            1,
+            0,
+            0
+          ],
+          "tests": [
+            [
+              "shared::record_scene",
+              "ok"
+            ]
+          ],
+          "failures": []
+        },
+        "matched": true
+      },
+      "retained": {
+        "command": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--no-fail-fast",
+          "-p",
+          "exact-game-physics-2d",
+          "--release",
+          "--test",
+          "retained_allocation",
+          "--",
+          "--test-threads=1"
+        ],
+        "stock": {
+          "exit": 0,
+          "totals": [
+            7,
+            0,
+            0
+          ],
+          "tests": [
+            [
+              "heap::a_rollback_window_of_the_packed_pile_stays_within_its_bar",
+              "ok"
+            ],
+            [
+              "heap::a_warm_tick_retains_no_additional_allocation",
+              "ok"
+            ],
+            [
+              "heap::a_window_of_scattered_impulses_retains_its_eight_hot_pages_an_input",
+              "ok"
+            ],
+            [
+              "heap::seeded_bytes_held_across_one_checkpoint_of_the_slide_are_refused",
+              "ok"
+            ],
+            [
+              "heap::seeded_map_rebuild_exceeds_the_scattered_bar",
+              "ok"
+            ],
+            [
+              "heap::seeded_retention_is_refused_by_the_allocator",
+              "ok"
+            ],
+            [
+              "heap::seeded_unreleased_rollback_window_is_refused",
+              "ok"
+            ]
+          ],
+          "failures": []
+        },
+        "overlay": {
+          "exit": 0,
+          "totals": [
+            7,
+            0,
+            0
+          ],
+          "tests": [
+            [
+              "heap::a_rollback_window_of_the_packed_pile_stays_within_its_bar",
+              "ok"
+            ],
+            [
+              "heap::a_warm_tick_retains_no_additional_allocation",
+              "ok"
+            ],
+            [
+              "heap::a_window_of_scattered_impulses_retains_its_eight_hot_pages_an_input",
+              "ok"
+            ],
+            [
+              "heap::seeded_bytes_held_across_one_checkpoint_of_the_slide_are_refused",
+              "ok"
+            ],
+            [
+              "heap::seeded_map_rebuild_exceeds_the_scattered_bar",
+              "ok"
+            ],
+            [
+              "heap::seeded_retention_is_refused_by_the_allocator",
+              "ok"
+            ],
+            [
+              "heap::seeded_unreleased_rollback_window_is_refused",
+              "ok"
+            ]
+          ],
+          "failures": []
+        },
+        "matched": true
+      },
+      "profile": {
+        "command": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--no-fail-fast",
+          "-p",
+          "exact-game-physics-2d",
+          "--test",
+          "benchmark",
+          "--",
+          "--ignored",
+          "benchmark_seeded_skipped_solver"
+        ],
+        "stock": {
+          "exit": 0,
+          "totals": [
+            1,
+            0,
+            0
+          ],
+          "tests": [
+            [
+              "benchmark_seeded_skipped_solver_row_is_refused - should panic",
+              "ok"
+            ]
+          ],
+          "failures": []
+        },
+        "overlay": {
+          "exit": 0,
+          "totals": [
+            1,
+            0,
+            0
+          ],
+          "tests": [
+            [
+              "benchmark_seeded_skipped_solver_row_is_refused - should panic",
+              "ok"
+            ]
+          ],
+          "failures": []
+        },
+        "matched": true,
+        "extra_rustflags": "--cfg physics_profile"
+      }
+    },
+    "3d": {
+      "prescribed": {
+        "command": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--no-fail-fast",
+          "-p",
+          "exact-game-physics-3d",
+          "--lib",
+          "--",
+          "--ignored",
+          "--test-threads=1",
+          "spinning_carries",
+          "thin_prescribed_solids"
+        ],
+        "stock": {
+          "exit": 0,
+          "totals": [
+            2,
+            0,
+            0
+          ],
+          "tests": [
+            [
+              "sweep_families::generated::spinning_carries",
+              "ok"
+            ],
+            [
+              "sweep_families::generated::thin_prescribed_solids",
+              "ok"
+            ]
+          ],
+          "failures": []
+        },
+        "overlay": {
+          "exit": 0,
+          "totals": [
+            2,
+            0,
+            0
+          ],
+          "tests": [
+            [
+              "sweep_families::generated::spinning_carries",
+              "ok"
+            ],
+            [
+              "sweep_families::generated::thin_prescribed_solids",
+              "ok"
+            ]
+          ],
+          "failures": []
+        },
+        "matched": true
+      },
+      "scene": {
+        "command": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--no-fail-fast",
+          "-p",
+          "exact-game-physics-3d",
+          "--test",
+          "durable_save",
+          "--",
+          "--ignored",
+          "record_scene"
+        ],
+        "stock": {
+          "exit": 0,
+          "totals": [
+            1,
+            0,
+            0
+          ],
+          "tests": [
+            [
+              "shared::record_scene",
+              "ok"
+            ]
+          ],
+          "failures": []
+        },
+        "overlay": {
+          "exit": 0,
+          "totals": [
+            1,
+            0,
+            0
+          ],
+          "tests": [
+            [
+              "shared::record_scene",
+              "ok"
+            ]
+          ],
+          "failures": []
+        },
+        "matched": true
+      },
+      "retained": {
+        "command": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--no-fail-fast",
+          "-p",
+          "exact-game-physics-3d",
+          "--release",
+          "--test",
+          "retained_allocation",
+          "--",
+          "--test-threads=1"
+        ],
+        "stock": {
+          "exit": 0,
+          "totals": [
+            7,
+            0,
+            0
+          ],
+          "tests": [
+            [
+              "heap::a_rollback_window_of_the_packed_pile_stays_within_its_bar",
+              "ok"
+            ],
+            [
+              "heap::a_warm_tick_retains_no_additional_allocation",
+              "ok"
+            ],
+            [
+              "heap::a_window_of_scattered_impulses_retains_its_eight_hot_pages_an_input",
+              "ok"
+            ],
+            [
+              "heap::seeded_bytes_held_across_one_checkpoint_of_the_slide_are_refused",
+              "ok"
+            ],
+            [
+              "heap::seeded_map_rebuild_exceeds_the_scattered_bar",
+              "ok"
+            ],
+            [
+              "heap::seeded_retention_is_refused_by_the_allocator",
+              "ok"
+            ],
+            [
+              "heap::seeded_unreleased_rollback_window_is_refused",
+              "ok"
+            ]
+          ],
+          "failures": []
+        },
+        "overlay": {
+          "exit": 0,
+          "totals": [
+            7,
+            0,
+            0
+          ],
+          "tests": [
+            [
+              "heap::a_rollback_window_of_the_packed_pile_stays_within_its_bar",
+              "ok"
+            ],
+            [
+              "heap::a_warm_tick_retains_no_additional_allocation",
+              "ok"
+            ],
+            [
+              "heap::a_window_of_scattered_impulses_retains_its_eight_hot_pages_an_input",
+              "ok"
+            ],
+            [
+              "heap::seeded_bytes_held_across_one_checkpoint_of_the_slide_are_refused",
+              "ok"
+            ],
+            [
+              "heap::seeded_map_rebuild_exceeds_the_scattered_bar",
+              "ok"
+            ],
+            [
+              "heap::seeded_retention_is_refused_by_the_allocator",
+              "ok"
+            ],
+            [
+              "heap::seeded_unreleased_rollback_window_is_refused",
+              "ok"
+            ]
+          ],
+          "failures": []
+        },
+        "matched": true
+      },
+      "profile": {
+        "command": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--no-fail-fast",
+          "-p",
+          "exact-game-physics-3d",
+          "--test",
+          "benchmark",
+          "--",
+          "--ignored",
+          "benchmark_seeded_skipped_solver"
+        ],
+        "stock": {
+          "exit": 0,
+          "totals": [
+            1,
+            0,
+            0
+          ],
+          "tests": [
+            [
+              "benchmark_seeded_skipped_solver_group_is_refused - should panic",
+              "ok"
+            ]
+          ],
+          "failures": []
+        },
+        "overlay": {
+          "exit": 0,
+          "totals": [
+            1,
+            0,
+            0
+          ],
+          "tests": [
+            [
+              "benchmark_seeded_skipped_solver_group_is_refused - should panic",
+              "ok"
+            ]
+          ],
+          "failures": []
+        },
+        "matched": true,
+        "extra_rustflags": "--cfg physics_profile"
+      }
+    }
   }
 }
