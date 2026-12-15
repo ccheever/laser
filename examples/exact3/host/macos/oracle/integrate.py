@@ -49,6 +49,16 @@ def overlay(rust, work):
             '    let worker_engine = crate::adapter::k::mac_worker(config.worker_engine, release, scroll, '
             'no_std, virtual_lists, config.workspace.is_some()).unwrap();\n')
     metadata(src,replace)
+    # Keep all test files and inline test modules byte-for-byte.
+    for subdir in ('host/macos','cli'):
+        for original in (rust/subdir).rglob('*.rs'):
+            relative=original.relative_to(rust)
+            if 'tests' in relative.parts or original.name.endswith('_tests.rs'):
+                assert original.read_bytes()==(root/relative).read_bytes(),relative
+    for name in ('package','prebuilt','publish'):
+        def test_module(path):
+            return path.read_bytes().split(b'#[cfg(test)]\nmod tests {',1)[1]
+        assert test_module(rust/'host/macos/src'/(name+'.rs'))==test_module(src/(name+'.rs')),name
     return root
 
 

@@ -174,6 +174,16 @@ def main():
         return
     if 'integrate' in sys.argv:
         result = integrated()
+        # Refresh only the integrated evidence for an unchanged K build.
+        path=Path('evidence.json')
+        if path.exists():
+            previous=json.loads(path.read_text())
+            if (previous['rung1']==lean and previous['rust']==env['EXACT3_PIN']
+                    and previous['compiler']==env['LASER_PIN']
+                    and previous['rustc']==run('rustc','--version').strip()
+                    and previous['host']==platform.platform()):
+                previous.update(rung3=result,rung3_passed=not failed(result))
+                path.write_text(json.dumps(previous,indent=2)+'\n')
         if failed(result):
             raise SystemExit(1)
         return

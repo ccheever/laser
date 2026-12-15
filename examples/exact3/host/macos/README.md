@@ -58,7 +58,7 @@ The remaining source files have narrower K implementations.
 * Rust still converts JSON subtrees, builds most typed plans and config
   structures, orchestrates development builds, resolves packages, carries
   diagnostics and implements substantial filesystem and process logic.
-  The Rust projection reads plan columns. Core-plan operation 13 supplies
+  The Rust projection reads plan columns. Core-plan operation 3 selects clipboard reachability, 13 supplies
   literal numeric choices and operation 26 supplies application sources.
   The adapter also supplies Unicode-folded filesystem names. The macOS
   host retains native file descriptors, application frameworks and tools.
@@ -83,7 +83,7 @@ driver uses the installed macOS 26 Command Line Tools SDK if available.
 | `./check.sh differential` | Reharvest from locked, offline Rust, compare fixtures, run generated inputs, replay and two deliberate faults |
 | `./check.sh host` | Compare launch directories with the stock source walker and streaming digests with hashlib in host-evidence.json |
 | `./check.sh bench` | Six alternating process pairs measuring executable names in bench.json |
-| `./check.sh integrate` | Both unmodified suites in a disposable Rust copy with K-backed bodies |
+| `./check.sh integrate` | Both unmodified suites in a disposable Rust copy. Refreshes integration evidence only for matching IR, pins, host and toolchain |
 | `./check.sh sweeps` | Resample each local K implementation in scratch. Equivalent survivors also cause nonzero exit |
 | `./check.sh` | Native host probes, differential, two reference failure probes and both integrated suites. Writes evidence.json and integration.json and fails if either integrated suite fails |
 
@@ -97,9 +97,9 @@ needs every named case observed for even the provisional replay credit.
 The 200 dedicated tests include one Linux-only case. Six more cases
 live in implementation files. Cargo runs or ignores 205 cases on macOS.
 
-Scaffolding counts are physical source lines. There are 549 Rust adapter
+Scaffolding counts are physical source lines. There are 556 Rust adapter
 lines plus 216 in the shared table projector, 639 Rust harness lines,
-984 Python lines including the overlay, 62 shell lines and 300 K protocol
+1,009 Python lines including the overlay, 62 shell lines and 300 K protocol
 test lines. None are counted as ported. Generated ABI bindings, fixtures
 and vendored dependencies are excluded from the implementation count.
 This native host targets macOS. The Rust crate has no wasm32 host.

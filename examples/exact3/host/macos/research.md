@@ -205,3 +205,12 @@ bytes. These supplement the Rust digest and three-arm padding cases.
 They do not test a counter carry above four GiB. The benchmark was
 renewed with 9d7587d8 after the compiler update. Both implementations
 ran on a shared machine under load.
+
+The fifth overlay passed 126 macOS tests and failed two. The extra
+failure was hostless.rs:851, which checks the actual spelling of
+exact_core_plan::has_app_sources(plan) in build.rs. Replacing the call
+site changed the text. The adapter now imports the K-backed query module
+under the original dependency name. The compiled fallback expression
+stays intact, including that query and clipboard_writer_required. The
+latter uses core-plan operation 3. The overlay verifies byte equality
+of test files and three inline test modules before running Cargo.

@@ -53,3 +53,10 @@ pub(crate) fn macos_target_triple()->&'static str{
 pub(crate) fn swift_target_triple(minimum:&str)->String{
     render(|dst|k::mac_target(cfg!(target_arch="x86_64"),true,minimum.as_bytes(),dst))
 }
+
+pub(crate) mod core_plan {
+    pub(crate) use super::has_app_sources;
+    pub(crate) fn clipboard_writer_required(plan:&exact_plan::Plan)->bool {
+        super::query(plan,&super::tables::Tables::new(plan),3,0).0
+    }
+}

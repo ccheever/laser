@@ -179,9 +179,14 @@ def metadata(src, replace):
                 return Err(format!("host.macos.workspace references missing literal testId {id:?}"));
             };
 ''')
-    for file in ['calls.rs','select.rs','build.rs']:
+    # Keep the development fallback expression in the compiled Rust module.
+    # Both core-plan calls in that module resolve to vendored K queries.
+    p=src/'build.rs'
+    p.write_text(p.read_text()+'\nuse crate::adapter::core_plan as exact_core_plan;\n')
+    for file in ['calls.rs','select.rs']:
         p=src/file
         text=p.read_text().replace('exact_core_plan::has_app_sources(', 'crate::adapter::has_app_sources(')
+        text=text.replace('exact_core_plan::clipboard_writer_required(', 'crate::adapter::core_plan::clipboard_writer_required(')
         p.write_text(text.replace('exact_core_plan::app_sources(', 'crate::adapter::app_sources('))
     shutil.copyfile('oracle/adapter/queries.rs',src/'queries.rs')
     shutil.copyfile('vendor/engine/core-plan/bytecode/oracle/adapter/tables.rs',src/'tables.rs')
