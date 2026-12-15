@@ -16,10 +16,19 @@ fn cp_display_case(packet: Slice[u8]) -> bool:
 	let text=packet.tail(pos).take(m)
 	var room: u32=4096
 	var bytes: u32=1024
-	if op>=100:
+	if op>=300 and op<400:
+		// Direct helper probes use their own capacities and comparison spans.
+		if op==300: return cp_display_append(edit dst: dst.as_mut_slice().take_mut(a[0]), pos: a[1], s: text)==result
+		if op==301: return cp_display_number(edit dst: dst.as_mut_slice().take_mut(a[0]), pos: a[1], x: a[2])==result
+		if op==302: return cp_display_flag(cp_display_equal(s: text, lo: a[0], hi: a[1], word: text.tail(a[2])))==result
+		if op==303: return cp_display_direct(expr: text, op: 2)==result
+		if op==304: return cp_display_flag(cp_display_string(rows: a.as_slice().take(n), pool: text, id: a[0], word: text))==result
+		return false
+	if op>=100 and op<300:
 		room=0
 		bytes=1
 	if op==210: room=6
+	if op>=400: room=nw
 	if op==11:
 		let first=cp_display_query(op: 10, a: a.as_slice().take(n), text:, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())
 		if first!=result: return false

@@ -153,3 +153,33 @@ def cases():
     for key,span,answer in [(b"none",4,1),(b"nonE",4,0),(b"non",3,0),(b"none",5,NONE)]:
         yield case(21,[0,0,0,0,1,203,1,1+span],answer,b"x"+key)
     yield case(21,[0,0,0,0,1,203,1,0],NONE,b"x")
+    # An empty append can start at capacity. The radix writer emits at
+    # least one digit even for zero and refuses insufficient space.
+    for cap,start,s,ret in [(0,0,b'',0),(0,1,b'',NONE),(2,1,b'a',2),(1,1,b'a',NONE)]:
+        yield case(300,[cap,start],ret,s)
+    for cap,start,x,ret in [(1,0,0,1),(2,1,9,2),(2,1,10,NONE),(2,0,10,2),(0,0,0,NONE)]:
+        yield case(301,[cap,start,x],ret)
+    for lo,hi,start,ret in [(2,2,2,1),(2,1,2,0),(2,3,1,0),(0,2,0,1),(0,1,1,0)]:
+        yield case(302,[lo,hi,start],ret,b'ab')
+    for raw in [b'\x03\0\0\0\0(',b'\x02\0\0\0\0)',b'\x02\0\0\0\0(\0',b'']:
+        yield case(303,[],NONE,raw)
+    yield case(303,[],1,b'\x02\1\0\0\0(')
+    # The sentinel following the empty string table belongs to the next
+    # row. Treating its node type as an end offset would match the word.
+    yield case(304,[0,1,0,6,0,0],0,b'inline')
+    prefix=[1,1,0,7,0,0,1,1,68,7]
+    push=b'\x02\0\0\0\0'
+    for code,hit in [(b'\x3d',0),(b'\x3c',0),(push,1),(push[:-1],0),(b'\x09\0\0'+push,1)]:
+        yield case(1,prefix+[7+len(code)],3*hit,b'justify'+code,words=[0,68,324] if hit else [])
+    yield case(1,prefix[:-1]+[6,7],NONE,b'justify')
+    yield case(1,prefix+[6],NONE,b'justify')
+    yield case(1,prefix+[8],NONE,b'justify')
+    yield case(1,[0,1,0,1,0,1,1,65535,0,0],0)
+    for kind,style,hit in [(0,31,0),(1,30,0),(1,31,1)]:
+        yield case(1,[1,1,0,6,0,0,2,kind,style,6,11,1,6,11,11],3*hit,b'inline'+push,
+                   words=[0,6,256] if hit else [])
+    yield case(401,[0,1,0,1,0,1,1,92,0,0],3,words=[0,92,348])
+    yield case(3,[0,1,2],NONE,b'\xffx')
+    yield case(3,[0,1,2],NONE,b'x\xff')
+    yield case(3,[0,1,1],NONE,b'')
+    yield case(3,[0,1,0],NONE,b'x')
