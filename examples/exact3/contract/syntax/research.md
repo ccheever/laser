@@ -792,3 +792,16 @@ made the per-group fallback select it twice. The fallback now leaves
 it to the final join. Lex with cursor, declaration and expression
 selections all generated their own independent inputs without it.
 The final combined graph remained byte-identical.
+
+## Tenth merge
+
+The tenth fetch was unchanged at 9a723f226. The 80-source graph
+approved 4,008 of 6,471 sites with 2,463 residual. The three
+assembly checks and six mutations passed again. The corrected members
+fixture enabled 2,017 vectors, 567 parity checks, 567 Wasm checks,
+38 targeted faults in 65 negative tests, 84 sampled faults with
+zero survivors, 168 original integrations and three panic checks on
+2f0700f0. The group owns nine complete files. Its own ledger is the
+only source for those claims. The 91 binder cases had nine more
+negative checks, all caught, taking the cursor total to 188 before
+the interval tests.

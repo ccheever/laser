@@ -235,3 +235,19 @@ to form a checked statement. cs_p_if_row folds checked conditional
 children. The integration fixtures in oracle/assembly.lsrk exercise
 both production paths including retry. Standalone group commands
 retain their original dependencies.
+
+## Tenth merge at 9a723f226
+
+No additional group requests landed. The joined graph used 80 sources,
+11 imported records and 352 resolved helper names. The aggregate
+approved 4,008/6,471 checks in both module arrangements. Its three
+assembly tests passed and all six assembly mutations were caught.
+
+### members
+
+The explicit ParamValue sample fixed the fixture. The ninth clean
+snapshot passed the whole group check on compiler 2f0700f0. The group
+is done. Its 2,017 vectors covered 91 layouts and 47 step kinds.
+Both targets passed 567 checks. All 84 sampled mutations were refused
+with no timeouts. The scratch adapter passed 167 syntax tests and
+one validation regression, plus the expected panic checks.
