@@ -126,13 +126,14 @@ impl AutosaveTracker {
             blobs.extend(b);
             ends[i] = blobs.len().try_into().unwrap();
         };
-        for (i, pair) in r.live.chunks_exact(2).enumerate() {
-            if pair[0] != attempt {
-                let b = fetch(pair[0])?;
-                if gc::gc_archives_sparse(pair[1], b.len() as u64).unwrap() {
-                    pin(&mut chosen, i, b)
-                }
+        let mut i = gc::gc_archives_scan(&r.live, attempt, 0).unwrap();
+        while i != u32::MAX {
+            let at = i as usize * 2;
+            let b = fetch(r.live[at])?;
+            if gc::gc_archives_sparse(r.live[at + 1], b.len() as u64).unwrap() {
+                pin(&mut chosen, i as usize, b);
             }
+            i = gc::gc_archives_scan(&r.live, attempt, i + 1).unwrap();
         }
         loop {
             let i = gc::gc_archives_extra(&r.live, &chosen, attempt).unwrap();
@@ -215,13 +216,17 @@ impl AutosaveTracker {
         )
         .unwrap();
         let target = gc::gc_archives_target(&self.state).unwrap();
-        let result = (|| {
-            if s.puts == 2 {
-                store.put(&name(&self.prefix, 2, s.attempt), &delta)?;
-            }
-            store.put(&name(&self.prefix, target, 0), &root.b)
-        })();
-        self.state = gc::gc_archives_ack(&self.state, &d.desc, &s, result.is_ok()).unwrap();
+        let mut request = gc::gc_archives_publish(s.puts, target, 5, true).unwrap();
+        let mut result = Ok(());
+        while request < 3 {
+            let payload = match request {
+                2 => &delta,
+                _ => &root.b,
+            };
+            result = store.put(&name(&self.prefix, request, s.attempt), payload);
+            request = gc::gc_archives_publish(s.puts, target, request, result.is_ok()).unwrap();
+        }
+        self.state = gc::gc_archives_ack(&self.state, &d.desc, &s, request == 3).unwrap();
         result?;
         self.roots[target as usize] = Some(root);
         let [a, b] = self

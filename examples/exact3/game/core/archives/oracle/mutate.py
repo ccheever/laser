@@ -17,6 +17,7 @@ faults += [('r.at=head.at','r.at=head.at+1','refusals'),
            ('if size<5:', 'if size<=5:', 'spans'),
            ('if not content: continue','if content: continue','small')]
 faults += [("if request==3: r.request=5","if request==3: r.request=4","effects"),("if r.index<s.limit: r.request=6","if r.index<=s.limit: r.request=6","freeze")]
+faults += [("if present or s.full==0:", "if present or s.full!=0:", "capture"), ("if request==5 and puts==2:", "if request==5 and puts==1:", "publish")]
 for i,(old,new,case) in enumerate(faults):
     assert src.count(old)==1,old
     p=Path(f'fault{i}.lsrk')

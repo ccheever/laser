@@ -19,6 +19,7 @@ if len(sys.argv)==1:
             'gc_autosave_delta_spans_encoded':'1',
             'gc_autosave_delta_rows_encoded':'1',
             'gc_background_saver_spawn':'1',
+            'gc_archives_publish':'3',
         }.get(m[1],'Default::default()')
         if m[1].startswith('gc_background_saver_submit_'): value='13'
         return m[0]+'''
@@ -44,7 +45,7 @@ if len(sys.argv)==1:
     sys.exit(0)
 expected=Path('exact_game_core.log').read_bytes()
 skips=[
-    'archives_prefix','archives_name','archives_start','archives_loaded','autosave_error_message','archives_small','archives_write',
+    'archives_capture','archives_group','archives_part','archives_metadata','archives_publish','archives_prefix','archives_name','archives_start','archives_loaded','autosave_error_message','archives_small','archives_write',
     'archives_decode','assemble_autosave','compact_save','sim_freeze',
     'sim_freeze_with_content','frozen_snapshot_identity','frozen_snapshot_tick',
     'frozen_snapshot_uncompressed_bytes','frozen_snapshot_supplied_content',
