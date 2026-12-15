@@ -6,7 +6,7 @@ impl KernelMetricsEntry {
                 0 => return,
                 1 => self.is_vm.store(cell[0] != 0, Ordering::Release),
                 2 => self.generation.store(cell[0], Ordering::Release),
-                3 if action == 2 => self.last_us.store(cell[0], Ordering::Relaxed),
+                6 => self.last_us.store(cell[0], Ordering::Relaxed),
                 3 => self.last_us.store(cell[0], Ordering::Release),
                 4 => {
                     *self.last_error.lock().unwrap() = [None, error.take()][cell[0] as usize].take()

@@ -140,3 +140,18 @@ call gate. Removing any one member from the collected set also failed
 it. This proves use of exports, not full ownership of the Rust bodies.
 One of 40 shape mutants read the longest table unconditionally. The
 unused read is in bounds and overwritten before publication.
+
+## Delivered status
+
+The session lends a ten-word TuiStatus projection to K. K validates
+incoming fields before any write, initializes the default, advances the
+visible generation and applies the two runtime settings. The VM's
+setAutoReload treats zero and the empty string as enabled. The adapter
+passes primitive tags and borrows the error payload separately. It reads
+the published settings back for the event. K also distinguishes a
+relaxed latency store from the release store during reset. The original
+Rust 2024 harvest build printed `error: expected identifier, found reserved
+keyword \`gen\``. Renaming the binding generation resolved it.
+All 47 tests passed per arm and Wasm, with 625 assertions, 25 explicit
+faults refused, 464 Lean approvals and 200 residual sites. Both default
+integration runs passed 15 cases.

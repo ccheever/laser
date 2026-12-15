@@ -26,7 +26,7 @@ fn main() {
     code=replace_between(code,'#[cfg(feature = "dev-reload")]\npub struct GenerationRing',
                          '/// Portable non-blocking',Path("oracle/adapter/ring.rs").read_text())
     from adapter.hot import hot
-    reload.write_text(shape(hot(metrics(labels(code)))))
+    reload.write_text(status(shape(hot(metrics(labels(code))))))
     with (crate/"examples/harvest.rs").open("a") as out:
         out.write('\n#[allow(unused_imports)] mod tui_abi { include!(env!("TUI_ABI")); }\n')
     shutil.copyfile("oracle/adapter/wake.rs",src/"wake.rs")
@@ -77,3 +77,28 @@ def shape(code):
         set_prop(vm,r_hot_obj,&name,val).map_err(|_|format!("failed setting tui.hot.{name}"))?;
     }
 """)
+
+def status(code):
+    code=replace_between(code, "impl Default for ReloadStatus {", "#[derive(Clone, Debug, Default)]\npub struct ReloadResult",
+                         Path("oracle/adapter/status.rs").read_text())
+    code=replace_between(code, "    let status = ReloadStatus {","    HOT_CTX.with(|c| {",
+                         "    let status = DeliveredStatus::install(enabled);")
+    code=replace_between(code, "            let enabled_flag = val", "            HOT_CTX.with(|c| {", """
+            let tag=match val.as_bool() {
+                Some(false)=>2,
+                Some(true)=>3,
+                None if val.is_undefined()=>0,
+                None if val.is_null()=>1,
+                None=>4,
+            };""")
+    for old,new,count in [
+        ("    status: ReloadStatus,\n    r_hot_obj:", "    status: DeliveredStatus,\n    r_hot_obj:", 1),
+        ('.status.clone()', '.status.view()', 1),
+        ('ctx.status.auto_reload = enabled_flag;', 'ctx.status.edit(3,tag); let enabled_flag=ctx.status.words[2]!=0;', 1),
+        ('ctx.status.overlay = mode;', 'ctx.status.edit(4,mode as u64); let mode=ctx.status.overlay();', 1),
+        ('ctx.status.generation=ctx.session[3];', 'ctx.status.edit(1,ctx.session[3]);', 2),
+        ('ctx.status = status.clone();', 'ctx.status.deliver(&status);', 1),
+    ]:
+        assert code.count(old)==count,(old,code.count(old))
+        code=code.replace(old,new)
+    return code

@@ -509,6 +509,23 @@ pub fn test_tui_shapes() -> bool:
 	if not tui_shape_case(kind: 2,mask: 15,names: b"\x66\x69\x6c\x65\x2c\x6c\x69\x6e\x65\x2c\x63\x6f\x6c\x75\x6d\x6e\x2c\x69\x64\x2c\x6d\x65\x73\x73\x61\x67\x65\x2c\x66\x69\x78"): return false
 	if not tui_shape_case(kind: 3,mask: 0,names: b"\x6f\x6b\x2c\x67\x65\x6e\x65\x72\x61\x74\x69\x6f\x6e\x2c\x72\x6f\x6c\x6c\x65\x64\x42\x61\x63\x6b\x2c\x72\x65\x73\x65\x74\x53\x6c\x6f\x74\x73\x2c\x72\x6f\x75\x74\x65\x52\x65\x73\x65\x74\x2c\x64\x75\x72\x61\x74\x69\x6f\x6e\x4d\x73\x2c\x64\x69\x61\x67\x6e\x6f\x73\x74\x69\x63\x73"): return false
 	return true
+pub fn test_tui_status_delivery() -> bool:
+	var w: FixedArray[u64, 10]=fixed_new()
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 0,arg: 1,enabled: 1,generation: 0,auto_flag: 1,overlay: 0,phase: 0,contract_flag: 0,ts: 0,rollback: 0,reloads: 0,error: 4294967295): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 2,arg: 0,enabled: 1,generation: 87,auto_flag: 0,overlay: 2,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 1,arg: 100,enabled: 1,generation: 100,auto_flag: 0,overlay: 2,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 3,arg: 0,enabled: 1,generation: 100,auto_flag: 0,overlay: 2,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 3,arg: 3,enabled: 1,generation: 100,auto_flag: 1,overlay: 2,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 3,arg: 1,enabled: 1,generation: 100,auto_flag: 0,overlay: 2,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 3,arg: 4,enabled: 1,generation: 100,auto_flag: 1,overlay: 2,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 3,arg: 2,enabled: 1,generation: 100,auto_flag: 0,overlay: 2,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 3,arg: 4,enabled: 1,generation: 100,auto_flag: 1,overlay: 2,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 3,arg: 0,enabled: 1,generation: 100,auto_flag: 0,overlay: 2,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 3,arg: 4,enabled: 1,generation: 100,auto_flag: 1,overlay: 2,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 4,arg: 0,enabled: 1,generation: 100,auto_flag: 1,overlay: 0,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 4,arg: 1,enabled: 1,generation: 100,auto_flag: 1,overlay: 1,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	if not tui_status_case(edit words: w.as_mut_slice(),op: 4,arg: 2,enabled: 1,generation: 100,auto_flag: 1,overlay: 2,phase: 5,contract_flag: 1,ts: 1,rollback: 1,reloads: 21,error: 0): return false
+	return true
 pub fn test_tui_wake_0() -> bool:
 	var op=tui_wake(op: 0, reply: 0, mask: 2048)
 	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: -3): return false

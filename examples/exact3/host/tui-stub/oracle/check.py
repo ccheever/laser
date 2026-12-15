@@ -56,10 +56,10 @@ def vendors():
 vendor = read("vendor/base/text.lsrk","vendor/grants/text.lsrk","vendor/grants/codec.lsrk",
               "vendor/grants/sha256.lsrk","vendor/plan/kernel-helpers/types.lsrk",
               "vendor/plan/kernel-helpers/debug.lsrk")
-prod = vendor + read("types.lsrk","reload/shape.lsrk","reload/metrics.lsrk","reload/labels.lsrk", "reload/ring.lsrk", "reload/wake.lsrk")
+prod = vendor + read("types.lsrk","reload/status.lsrk","reload/shape.lsrk","reload/metrics.lsrk","reload/labels.lsrk", "reload/ring.lsrk", "reload/wake.lsrk")
 hot=read("reload/hot.lsrk")
 prod+=hot.split("\n",1)[1]
-suite = read("oracle/shape.lsrk","oracle/hot.lsrk","oracle/metrics.lsrk","oracle/labels.lsrk","oracle/ring.lsrk","oracle/wake.lsrk")
+suite = read("oracle/status.lsrk","oracle/shape.lsrk","oracle/hot.lsrk","oracle/metrics.lsrk","oracle/labels.lsrk","oracle/ring.lsrk","oracle/wake.lsrk")
 vectors = Path("oracle/vectors.txt")
 if mode=="replay":
     print(test(prod+suite+vectors.read_text()))
@@ -119,13 +119,14 @@ faults += [("if s[0]==0 or s[2]==0:", "if s[0]!=0 or s[2]==0:"),
            ("if interval: return 2","if interval: return 1"),
            ("if migrate_object: return 3","if migrate_object: return 2")]
 faults += [('name: b"state"','name: b"State"'), ('if cursor==5 and (mask&8)==0:', 'if cursor==5 and (mask&8)!=0:')]
+faults += [("if arg>=3: words", "if arg>3: words"), ("words[i]=packet[i]", "words[i]=packet[0]"), ("cell[0]=value\n\t\treturn 6","cell[0]=value\n\t\treturn 3")]
 for a,b in faults:
     assert prod[len(vendor):].count(a)==1,a
     mutant=tmp/"mutant.lsrk"
     target=next(p.stem for p in Path("reload").glob("*.lsrk") if a in p.read_text())
     prefix=vendor if target=="labels" else ""
     if target=="metrics": prefix=read("vendor/base/text.lsrk")
-    selectors={"shape":"shape","hot":"hot","ring":"ring","wake":"wake","labels":"labels|diagnostics","metrics":"metric"}
+    selectors={"status":"status","shape":"shape","hot":"hot","ring":"ring","wake":"wake","labels":"labels|diagnostics","metrics":"metric"}
     matches="".join(block for block in re.split("(?=pub fn test_)",answers)
                     if re.match("pub fn test_tui_("+selectors[target]+")",block))
     mutant.write_text(prefix+("" if target=="hot" else read("types.lsrk"))+read("reload/"+target+".lsrk").replace(a,b)+read("oracle/"+target+".lsrk")+matches)

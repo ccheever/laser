@@ -1,6 +1,6 @@
 // One atomic store or mutex update at a time in Rust order. Actions 0
 // default, 1 activate VM, 2 record elapsed, 3 fault, 4 reactivate AOT.
-// Requests 1 activity, 2 generation, 3 time, 4 error, 0 end, 5 refusal.
+// Requests 1 activity, 2 generation, 3 release time, 4 error, 0 end, 5 refusal, 6 relaxed time.
 @export_abi
 pub fn tui_metric(action, step: u32, value: u64, edit cell: Slice[u64]) -> u32:
 	if cell.len==0: return 5
@@ -18,7 +18,7 @@ pub fn tui_metric(action, step: u32, value: u64, edit cell: Slice[u64]) -> u32:
 	if action==2:
 		if step!=0: return 0
 		cell[0]=value
-		return 3
+		return 6
 	if action==3:
 		if step==0:
 			cell[0]=0

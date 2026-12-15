@@ -5,8 +5,11 @@ fn tui_metric_case(edit state: Slice[u64], op: u32, value: u64, active: u32, gen
 		let request=tui_metric(action: op,step:,value:,edit cell: cell.as_mut_slice())
 		if request==0:
 			return state[0]==as_u64(active) and state[1]==generation and f64_to_bits(tui_metric_ms(state[2]))==ms and state[3]==fault
-		if request>4: return false
-		state[request-1]=cell[0]
+		if request==6:
+			state[2]=cell[0]
+		else:
+			if request>4: return false
+			state[request-1]=cell[0]
 	return false
 
 fn tui_index_case(names: Slice[u8], ends: Slice[u32], key: Slice[u8], index: u32, exists: bool) -> bool:
@@ -54,6 +57,8 @@ pub fn test_tui_metric_invalid() -> bool:
 
 pub fn test_tui_metric_publication() -> bool:
 	var cell: FixedArray[u64, 1]=fixed_new()
+	if tui_metric(action: 2,step: 0,value: 7,edit cell: cell.as_mut_slice())!=6 or cell[0]!=7: return false
+	if tui_metric(action: 4,step: 2,value: 7,edit cell: cell.as_mut_slice())!=3 or cell[0]!=0: return false
 	if tui_metric(action: 1,step: 0,value: 7,edit cell: cell.as_mut_slice())!=2 or cell[0]!=7: return false
 	if tui_metric(action: 1,step: 1,value: 7,edit cell: cell.as_mut_slice())!=1 or cell[0]!=1: return false
 	if tui_metric(action: 1,step: 2,value: 7,edit cell: cell.as_mut_slice())!=4 or cell[0]!=0: return false

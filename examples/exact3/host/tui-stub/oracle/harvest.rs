@@ -54,6 +54,7 @@ fn main() {
     hot();
     real_pipe();
     fields();
+    statuses();
 }
 use exact_tui_stub::reload::{OverlayMode, ReloadDiagnostic, ReloadPhase, current_stub_profile};
 
@@ -451,6 +452,102 @@ fn fields() {
     reload::settle_reload_request(&mut vm, req_id, &reload::ReloadResult::default(), &logs);
     let _ = vm.drain_microtasks();
     record(&mut vm, 3, 0, "globalThis.result");
+    reload::clear_hot_reload_api();
+    println!("\treturn true");
+}
+
+fn statuses() {
+    let mut vm = Vm::new(VmConfig {
+        lockdown: false,
+        ..VmConfig::default()
+    })
+    .unwrap();
+    let (tx, rx) = mpsc::channel();
+    let logs = Mutex::new(Vec::new());
+    reload::install_hot_reload_api(&mut vm, true, tx, Arc::new(|| {}), Arc::default()).unwrap();
+    println!("pub fn test_tui_status_delivery() -> bool:");
+    println!("\tvar w: FixedArray[u64, 10]=fixed_new()");
+    let observe = |vm: &mut Vm, op: u32, arg: u64| {
+        script(
+            vm,
+            r#"
+          const s=hot.status();
+          globalThis.statusValues=[
+             +s.enabled,s.generation,+s.autoReload,
+             ['auto','errors-only','off'].indexOf(s.overlay),
+             ['idle','compiling','staged','waiting_for_match','applying','error'].indexOf(s.phase),
+             +s.pendingContract,+s.pendingTs,+s.canRollback,s.reloadsInVm,
+             s.lastError===null ? 4294967295 : 0
+          ].join(',');
+        "#,
+        );
+        let v = vm.get_global("statusValues");
+        let s = ibex_vm::coerce::to_string_val(vm, v).unwrap();
+        let fields: Vec<_> = s.split(',').map(|v| v.parse::<u64>().unwrap()).collect();
+        let [
+            enabled,
+            generation,
+            auto_flag,
+            overlay,
+            phase,
+            contract_flag,
+            ts,
+            rollback,
+            reloads,
+            error,
+        ] = fields[..]
+        else {
+            panic!("{s}")
+        };
+        println!(
+            "\tif not tui_status_case(edit words: w.as_mut_slice(),op: {op},arg: {arg},enabled: {enabled},generation: {generation},auto_flag: {auto_flag},overlay: {overlay},phase: {phase},contract_flag: {contract_flag},ts: {ts},rollback: {rollback},reloads: {reloads},error: {error}): return false"
+        );
+        (auto_flag, overlay)
+    };
+    observe(&mut vm, 0, 1);
+    reload::dispatch_reload_status(
+        &mut vm,
+        reload::ReloadStatus {
+            enabled: true,
+            generation: 87,
+            auto_reload: false,
+            overlay: OverlayMode::Off,
+            phase: ReloadPhase::Error,
+            pending_contract: true,
+            pending_ts: true,
+            can_rollback: true,
+            reloads_in_vm: 21,
+            last_error: Some(vec![]),
+        },
+        &logs,
+    );
+    observe(&mut vm, 2, 0);
+    reload::set_hot_reload_visible_generation(&mut vm, 100);
+    observe(&mut vm, 1, 100);
+    for (tag, expr) in [
+        (0, ""),
+        (3, "true"),
+        (1, "null"),
+        (4, "0"),
+        (2, "false"),
+        (4, "''"),
+        (0, "undefined"),
+        (4, "{}"),
+    ] {
+        script(&mut vm, &format!("hot.setAutoReload({expr});"));
+        let WorkerReloadEvent::SetAutoReload { enabled } = rx.try_recv().unwrap() else {
+            panic!()
+        };
+        assert_eq!(observe(&mut vm, 3, tag).0, u64::from(enabled));
+    }
+    for (i, s) in ["auto", "errors-only", "off"].iter().enumerate() {
+        script(&mut vm, &format!("hot.setOverlay('{s}');"));
+        let WorkerReloadEvent::SetOverlay { mode } = rx.try_recv().unwrap() else {
+            panic!()
+        };
+        assert_eq!(observe(&mut vm, 4, i as u64).1, mode as u64);
+    }
+    assert!(rx.try_recv().is_err());
     reload::clear_hot_reload_api();
     println!("\treturn true");
 }
