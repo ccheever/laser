@@ -44,7 +44,7 @@ def prepare(rust,work):
         if not dest.exists():dest.symlink_to(path)
     dest=root/"secrets"
     shutil.copytree(rust/"secrets",dest,dirs_exist_ok=True)
-    for relative,fn in [("lib.rs",library)]:
+    for relative,fn in [("lib.rs",library),("desktop.rs",desktop)]:
         path=dest/"src"/relative
         path.write_text(fn(path.read_text()))
     for src in (rust/"secrets").rglob("*.rs"):
@@ -58,3 +58,20 @@ def prepare(rust,work):
         }
     }''')
     return root
+
+def desktop(s):
+    s=replace(s,'use sha2::{Digest, Sha256};','')
+    s=region(s,'impl SecretScope {','/// Probe result',(here/'desktop.rs').read_text()+'\n')
+    s=region(s,'        let mut hasher','\n    }','''        digest(&serde_json::to_vec(entries).unwrap(),Some(seq))''')
+    s=replace(s,'format!("{:x}", Sha256::digest(target_name.as_bytes()))','digest(target_name.as_bytes(),None)')
+    s=region(s,'        match (s0, s1)','\n    }','''        let tag=|raw:bool,s:&Option<ChecksummedSlot>| if s.is_some(){2}else{u32::from(raw)};
+        let seq=|s:&Option<ChecksummedSlot>|s.as_ref().map_or(0,|a|a.seq);
+        let slot=match k::sec_latest(tag(raw0,&s0),tag(raw1,&s1),seq(&s0),seq(&s1)).map_err(trap)?{
+            0=>s0.unwrap(),
+            1=>s1.unwrap(),
+            2=>return Ok((0,BTreeMap::new())),
+            _=>return Err(SecretStoreError::Corrupted{reason:"both checksummed secret slots are corrupted".into()}),
+        };
+        Ok((slot.seq,slot.entries))''')
+    start=s.rindex('    pub fn read_secret(&self, name:')
+    return s[:start]+s[s.index('    pub fn fallback_journal',start):]

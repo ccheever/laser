@@ -33,7 +33,9 @@ def verify(src, target):
 def test():
     global commands
     src=work/"sec.lsrk"
-    parts=["vendor/grants/text","lib"]
+    base=["vendor/grants/text","lib"]
+    desktop=base+["vendor/grants/sha256","desktop"]
+    parts=desktop
     body="\n".join(Path(f+".lsrk").read_text() for f in parts)
     src.write_text(body)
     report["rung1"]["sha256"]=hashlib.sha256(body.encode()).hexdigest()
@@ -52,7 +54,8 @@ def test():
         print("pair,rust_ns,k_ns,checksum")
         print(run("/usr/bin/time","-f","peak_combined_rss_kib=%M",work/"target/release/pairs"),end="")
         return
-    replay("names",parts)
+    replay("desktop",desktop)
+    replay("names",base)
     commands=report["rung1"]["commands"]
     owner=work/"records.lsrk"
     owner.write_text(join(["types","memory","owner"]))

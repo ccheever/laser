@@ -29,3 +29,12 @@ names per sample. Rust ranged from 3.025 to 3.064 ms and K from 0.911 to
 0.956 ms. Peak RSS was 2,356 KiB for the combined process. K returned
 codes while Rust built and dropped errors. This measures classification
 only. It does not establish full error or shipping parity.
+
+[observed] The integrated desktop path now passes the three real local-auth
+tests and six desktop tests. An overly broad substitution removed declarations
+(E0432) in the initial overlay. Restricting the replacement to the original
+impl fixed the build. K validates and percent-encodes the target, refuses
+locked probes, hashes domain-separated slot bytes and plain target bytes,
+and selects the highest verified sequence. Rust still serializes, owns
+the fallback map and executes platform operations. Synthetic torn slots
+and the unmodified checksum assertion exercise both digest paths.

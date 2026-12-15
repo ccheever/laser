@@ -1,3 +1,4 @@
+mod desktop;
 mod memory;
 use exact_secrets::*;
 use std::collections::BTreeSet;
@@ -71,6 +72,9 @@ fn code(r: Result<(), SecretError>) -> u32 {
 }
 
 fn main() {
+    if std::env::args().nth(2).as_deref() == Some("desktop") {
+        return desktop::emit();
+    }
     if std::env::args().nth(2).as_deref() == Some("memory") {
         return memory::emit();
     }
