@@ -770,9 +770,9 @@ cases reached K for lexical work independently of their owner’s test status. R
 of the mixed pipeline. The final Wasm run checks the lexer vectors
 again in Node. Only a successful run writes [evidence.json](evidence.json).
 
-Scaffolding measured with wc -l comprises 3,483 lines in check.sh and
+Scaffolding measured with wc -l comprises 3,915 lines in check.sh and
 the top level of oracle/, plus 554 lines in oracle/adapter/. The cursor
-check and oracle add 8,380 lines, including its adapter. The compiler
+check and oracle add 8,764 lines, including its adapter and omission checks. The compiler
 emits bindings in scratch. None of these lines count as ported.
 
 Leave CS_SHARD_CACHE unset for a clean audit. During overlapping merge
@@ -812,12 +812,19 @@ kmutate cursor/blocks.lsrk --root . --seed 1 --max 5 --jobs 1 \
   --run 'python3 -B oracle/audit.py cursor'
 ```
 
-The graph exports cs_p_action_line. The [ABI guide](cursor/README.md)
-describes the fresh statement generation. The combined check replays
-the Rust statement capture against Wasm, then checks the native
-binding against every published field, cell, byte, event and log
-entry from that run. Conditional and match samples verify dispatch
-only in this particular comparison.
+The graph exports cs_p_action_line and cs_p_action. The latter
+owns nested control statements. The [ABI guide](cursor/README.md)
+describes the fresh statement generation and fallback on collection
+writes. The combined check replays 115 Rust statement samples and
+178 conditional and match samples against Wasm. Native K then checks
+every published field, cell, byte, event and log entry from that run.
+The two control families also run under laser test. For a mutation
+of cursor/assembly.lsrk, use the joined tests in the disposable copy.
+
+```bash
+kmutate cursor/assembly.lsrk --root . --seed 1 --max 5 --jobs 1 \
+  --run 'python3 -B oracle/join.py . && python3 -B oracle/assembly.py --prepare && "$LASER" test assembled.lsrk'
+```
 
 The full lex corpus remains in the normal check. This audit uses the
 focused cases to keep repeated mutations practical.

@@ -625,3 +625,231 @@ pub fn test_cs_joint_collect() -> bool:
   if calls[3]!=0 or calls[4]!=2 or calls[8]!=2 or calls[9]!=4 or calls[13]!=0 or calls[14]!=0: return false
   if edits[3]!=3 or edits[6]!=4 or edits[7]!=7 or edits[8]!=7 or edits[9]!=7 or edits[10]!=7 or edits[11]!=14: return false
   return cs_matches(data: dst.as_slice(), pos: 0, word: b").foo()).bar()")
+
+// Both captures store initial depth, final cursor and emitted slashdash
+// count. Match rows additionally record multi-arm lookahead and the
+// token ID bound by some(). Compare every initialized refusal byte.
+fn cs_joint_controls(data: Slice[u8], origin, count: u32) -> bool:
+  facets no_gc, fuel
+  var raw: FixedArray[u32, 600]=fixed_new()
+  var toks: FixedArray[u32, 880]=fixed_new()
+  var errors: FixedArray[u32, 28]=fixed_new()
+  var stack: FixedArray[u32, 240]=fixed_new()
+  var text: FixedArray[u8, 160]=fixed_new()
+  var msg: FixedArray[u8, 350]=fixed_new()
+  var events: FixedArray[u32, 100]=fixed_new()
+  var side: FixedArray[u32, 128]=fixed_new()
+  var maps: FixedArray[u32, 48]=fixed_new()
+  var state: FixedArray[u32, 24]=fixed_new()
+  var rows: FixedArray[u32, 300]=fixed_new()
+  var cells: FixedArray[u64, 340]=fixed_new()
+  var ranges: FixedArray[u32, 160]=fixed_new()
+  var kinds: FixedArray[u8, 80]=fixed_new()
+  var edges: FixedArray[u32, 96]=fixed_new()
+  var buf: FixedArray[u8, 200]=fixed_new()
+  var aliases: FixedArray[u32, 1]=fixed_new()
+  var pos: u32=0
+  for i in 0..<count:
+    let size=data.read_u32_le(pos)
+    let src=data.tail(pos+4).take(size)
+    pos+=4+size
+    let lex=cs_lex(src:, line: 1, col: 1, source_id: origin, mode: 0, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: text.as_mut_slice(), edit stack: stack.as_mut_slice())
+    if lex.status!=0 or lex.errors!=0: return false
+    let depth=data.read_u32_le(pos)
+    pos+=4
+    var tag=CS_ST_IF
+    if origin==97:
+      tag=CS_ST_MATCH+data.read_u32_le(pos)
+      pos+=4
+    let end=data.read_u32_le(pos)
+    let disabled=data.read_u32_le(pos+4)
+    pos+=8
+    for j in 0..<24:
+      state[j]=0
+    state[1]=lex.count
+    state[7]=1
+    state[8]=depth
+    let tokens=toks.as_slice().take(lex.count*11)
+    let result=cs_p_action(tokens:, text: text.as_slice().take(lex.bytes), aliases: aliases.as_slice().take(0), names: b"", edit state: state.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice(), edit stk: stack.as_mut_slice(), edit side: side.as_mut_slice(), edit events: events.as_mut_slice(), edit msg: msg.as_mut_slice(), edit maps: maps.as_mut_slice())
+    if state[0]!=end or state[8]!=depth or result.status==CS_EX_FULL: return false
+    var skipped: u32=0
+    for j in 0..<state[7]:
+      if events[j*4+2]==8: skipped+=1
+    if skipped!=disabled: return false
+    if origin==97:
+      var binder=CS_NONE
+      for j in 0..<state[21]:
+        if maps[j*4]==CS_SIDE_NAME and maps[j*4+1]==0: binder=maps[j*4+2]
+      if binder!=data.read_u32_le(pos): return false
+      pos+=4
+    let failure=data.read_u32_le(pos)
+    pos+=4+failure
+    if failure!=0:
+      if result.status==0 or result.status==CS_ACTION_CHILD: return false
+      let length=data.read_u32_le(pos)
+      if state[14]!=length or not cs_matches(data:, pos: pos+4, word: msg.as_slice().take(length)): return false
+      pos+=4+length
+      for j in 0..<4:
+        if state[10+j]!=data.read_u32_le(pos+4*j): return false
+      pos+=16
+      continue
+    if result.status!=0 or result.value>=state[16]: return false
+    let root=cs_tree_read(id: result.value, rows: rows.as_slice())
+    if root.type_id!=51 or root.variant!=tag: return false
+    let r=rows.as_slice()
+    let c=cells.as_slice()
+    let rr=ranges.as_slice()
+    if origin==93:
+      let n=data.read_u32_le(pos)
+      pos+=4
+      var branch=result.value
+      for j in 0..<n:
+        let at=cs_tree_cell(id: branch, field: 3, rows: r, cells: c)
+        let token=data.read_u32_le(pos)
+        if cs_tree_cell(id: at, field: 0, rows: r, cells: c)!=tokens[token*11+1]: return false
+        let yes=cs_tree_range(id: cs_tree_cell(id: branch, field: 1, rows: r, cells: c), ranges: rr)
+        let no=cs_tree_range(id: cs_tree_cell(id: branch, field: 2, rows: r, cells: c), ranges: rr)
+        if yes.end-yes.start!=data.read_u32_le(pos+4): return false
+        if j+1==n:
+          if no.end-no.start!=data.read_u32_le(pos+8): return false
+        else:
+          if no.end-no.start!=1: return false
+          branch=edges[no.start]
+        pos+=12
+      continue
+    let length=data.read_u32_le(pos)
+    let name=data.tail(pos+4).take(length)
+    pos+=4+length
+    if data.read_u32_le(pos)!=tag: return false
+    pos+=4
+    let a=cs_tree_cell(id: result.value, field: 1, rows: r, cells: c)
+    let b=cs_tree_range(id: cs_tree_cell(id: result.value, field: 2, rows: r, cells: c), ranges: rr)
+    if tag==CS_ST_MATCH:
+      let key=cs_tree_cell(id: a, field: 0, rows: r, cells: c)
+      if not cs_ex_equals(ranges: rr, buf: buf.as_slice(), id: key, word: name): return false
+      let some=cs_tree_range(id: cs_tree_cell(id: a, field: 1, rows: r, cells: c), ranges: rr)
+      if some.end-some.start!=data.read_u32_le(pos) or b.end-b.start!=data.read_u32_le(pos+4): return false
+      pos+=8
+    else:
+      if a!=CS_NONE or b.end-b.start!=data.read_u32_le(pos): return false
+      pos+=4
+      for j in b.start..<b.end:
+        let at=cs_tree_cell(id: edges[j], field: 2, rows: r, cells: c)
+        let token=data.read_u32_le(pos)
+        if cs_tree_cell(id: at, field: 0, rows: r, cells: c)!=tokens[token*11+1]: return false
+        let body=cs_tree_range(id: cs_tree_cell(id: edges[j], field: 1, rows: r, cells: c), ranges: rr)
+        if body.end-body.start!=data.read_u32_le(pos+4): return false
+        pos+=8
+  return pos==data.len
+
+pub fn test_cs_joint_controls_branches() -> bool:
+  return cs_joint_controls(data: CS_CURSOR_BRANCHES, origin: 93, count: 87)
+
+pub fn test_cs_joint_controls_matches() -> bool:
+  return cs_joint_controls(data: CS_CURSOR_MATCHES, origin: 97, count: 91)
+
+// Probe K-only storage boundaries, isolation and suspended parent reuse.
+// All short loans must leave every published state word untouched.
+fn cs_joint_nested(src: Slice[u8], mode: u32) -> bool:
+  facets no_gc, fuel
+  var raw: FixedArray[u32, 640]=fixed_new()
+  var toks: FixedArray[u32, 880]=fixed_new()
+  var errors: FixedArray[u32, 28]=fixed_new()
+  var stack: FixedArray[u32, 192]=fixed_new()
+  var text: FixedArray[u8, 160]=fixed_new()
+  var msg: FixedArray[u8, 350]=fixed_new()
+  var events: FixedArray[u32, 100]=fixed_new()
+  var side: FixedArray[u32, 128]=fixed_new()
+  var maps: FixedArray[u32, 48]=fixed_new()
+  var state: FixedArray[u32, 24]=fixed_new()
+  var rows: FixedArray[u32, 300]=fixed_new()
+  var cells: FixedArray[u64, 340]=fixed_new()
+  var ranges: FixedArray[u32, 160]=fixed_new()
+  var kinds: FixedArray[u8, 80]=fixed_new()
+  var edges: FixedArray[u32, 96]=fixed_new()
+  var buf: FixedArray[u8, 200]=fixed_new()
+  var aliases: FixedArray[u32, 1]=fixed_new()
+  let lex=cs_lex(src:, line: 1, col: 1, source_id: 93, mode: 0, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: text.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if lex.status!=0 or lex.errors!=0: return false
+  if mode==4:
+    // The lexer normally elides empty indents. Exercise the block
+    // consumer directly with a synthetic adjacent indent and dedent.
+    var last=CS_NONE
+    for j in 0..<lex.count:
+      if toks[j*11]==CS_T_INDENT: last=j
+    if last==CS_NONE or last+1>=lex.count: return false
+    toks[(last+1)*11]=CS_T_DEDENT
+  let tokens=toks.as_slice().take(lex.count*11)
+  var first: u32=7
+  if mode==0: first=0
+  for i in first..<8:
+    state[1]=lex.count
+    state[7]=1
+    state[8]=2
+    for j in 9..<24:
+      state[j]=j+10
+    var words: u32=192
+    var n: u32=300
+    var room: u32=100
+    var links: u32=96
+    var names: u32=48
+    if i==0: words=7
+    if i==1: words=15
+    if i==2: words=23
+    if i==3: n=119
+    if i==4: room=11
+    if i==5: links=7
+    if i==6: names=11
+    let result=cs_p_action(tokens:, text: text.as_slice().take(lex.bytes), aliases: aliases.as_slice().take(0), names: b"", edit state: state.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(n), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice().take_mut(links), edit buf: buf.as_mut_slice(), edit stk: stack.as_mut_slice().take_mut(words), edit side: side.as_mut_slice(), edit events: events.as_mut_slice().take_mut(room), edit msg: msg.as_mut_slice(), edit maps: maps.as_mut_slice().take_mut(names))
+    if state[8]!=2: return false
+    if i<7 or mode==3:
+      if mode==3:
+        if result.status!=CS_ACTION_CHILD or result.value!=CS_ST_WRITE: return false
+      else if result.status!=CS_EX_FULL or result.value!=CS_NONE: return false
+      for j in 0..<24:
+        var want: u32=0
+        if j==1: want=lex.count
+        if j==7: want=1
+        if j==8: want=2
+        if j>=9: want=j+10
+        if state[j]!=want: return false
+      continue
+    if mode==4: return result.status==CS_IF_EMPTY_ELSE and result.value==0 and state[14]==38
+    if mode==2:
+      return result.status==CS_ST_BARE and state[0]==15 and state[10]==4 and state[11]==5 and state[5]==1 and state[9]==1 and state[16]==2 and state[21]==0 and state[22]==0
+    if result.status!=0 or state[0]+1!=lex.count or state[23]!=CS_ST_IF: return false
+    if state[9]!=state[5] or state[21]!=state[22]: return false
+    let r=rows.as_slice()
+    let c=cells.as_slice()
+    let rr=ranges.as_slice()
+    let then=cs_tree_range(id: cs_tree_cell(id: result.value, field: 1, rows: r, cells: c), ranges: rr)
+    if mode==1:
+      if state[5]!=2 or state[7]!=5 or state[9]!=2 or state[15]!=6: return false
+      if state[16]!=8 or state[17]!=31 or state[18]!=4 or state[19]!=1 or state[20]!=2: return false
+      return state[21]==1 and then.end==then.start+1 and buf[1]==98 and maps[0]==CS_SIDE_EXTENT
+    if then.end!=then.start+2 or state[5]!=5 or state[7]!=3 or state[21]!=3: return false
+    let m=edges[then.start]
+    if rows[m*4+1]!=9 or rows[edges[then.start+1]*4+1]!=CS_ST_ASSIGN: return false
+    let arms=cs_tree_range(id: cs_tree_cell(id: m, field: 2, rows: r, cells: c), ranges: rr)
+    if arms.end!=arms.start+2: return false
+    for j in 0..<2:
+      let arm=edges[arms.start+j]
+      let body=cs_tree_range(id: cs_tree_cell(id: arm, field: 1, rows: r, cells: c), ranges: rr)
+      if body.end!=body.start+1: return false
+      let tag=rows[edges[body.start]*4+1]
+      if j==0 and tag!=CS_ST_IF: return false
+      if j==1 and tag!=CS_ST_COMMAND: return false
+  return true
+
+pub fn test_cs_joint_nested_retry() -> bool:
+  return cs_joint_nested(src: b"if x:\n  match a:\n    case Blue:\n      if y:\n        refresh z\n    case Red:\n      call()\n  b=1\nelse:\n  d=1\n", mode: 0)
+
+pub fn test_cs_joint_nested_discard() -> bool:
+  if not cs_joint_nested(src: b"if x:\n  /- if y:\n    a=1\n  b=2\n/- else if z:\n  c=3\n", mode: 1): return false
+  return cs_joint_nested(src: b"if x:\n  /- if y:\n    refresh z\n    b\n  x=1\n", mode: 2)
+
+pub fn test_cs_joint_nested_write() -> bool:
+  return cs_joint_nested(src: b"if x:\n  write result = add item\n", mode: 3)
+
+pub fn test_cs_joint_controls_branches_empty() -> bool:
+  return cs_joint_nested(src: b"if x:\n  a=1\nelse:\n  b=1\n", mode: 4)

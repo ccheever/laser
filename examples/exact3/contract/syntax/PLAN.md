@@ -461,6 +461,13 @@ reply. Continuation 8 identifies shorthand, while 3 can select a
 style list for explicit non-text assignments. For cs_ex_suffix
 pass the numeric tag as a boolean before the value bits.
 
+Use cs_p_action for a fresh statement, including nested conditional
+chains and option or pattern matches. It owns the suspended parent
+arena, body lists and rollback. A collection write at any depth
+returns 201 with tag 11 and the original state. Keep cs_p_action_line
+for callers that already supply their own control drivers. Both use
+the same 24-word state described in the cursor README.
+
 A declaration request at status 402 holds its own construction loan.
 Cache each child reply as operation, start token, end token and handle,
 then any projection. Pass that immutable prefix when replaying the

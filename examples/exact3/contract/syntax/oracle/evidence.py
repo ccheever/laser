@@ -152,13 +152,19 @@ def combined():
     roots,refusals,controls=numbers("actions.log",r"(\d+) Wasm statement rows, (\d+) refusals, (\d+) control requests")
     assert roots+refusals+controls==115 and roots and refusals and controls==2
     assert (roots,refusals,controls)==(44,69,2)
-    assert (115,)==numbers("actions.log",r"(\d+) native statement traces matched")
+    branches=numbers("actions.log",r"BRANCHES (\d+) Wasm control rows, (\d+) refusals")
+    matches=numbers("actions.log",r"MATCHES (\d+) Wasm control rows, (\d+) refusals")
+    assert branches==(40,47) and matches==(36,55)
+    native,=numbers("actions.log",r"(\d+) native statement traces matched")
+    assert native==115+sum(branches)+sum(matches)
     graph["actions"]=dict(commands=["node oracle/actions.js actions.bin","K_ACTION_ABI=$PWD/graph_abi/graph.rs rustc --edition 2024 -O -L $PWD -l static=graph oracle/actions.rs -o actions","./actions"],
-                          rows=roots,refusals=refusals,requests=controls,native=115,trace_sha256=digest("actions.bin"))
+                          rows=roots,refusals=refusals,requests=controls,native=native,
+                          branches=dict(rows=branches[0],refusals=branches[1]),
+                          matches=dict(rows=matches[0],refusals=matches[1]),trace_sha256=digest("actions.bin"))
     tests,total_tests=numbers("assembled.log",r"(\d+)/(\d+) passed")
-    assert tests==total_tests and tests>=18
+    assert tests==total_tests and tests>=24
     mutations=get("assembly.negative.log").splitlines()
-    assert len(mutations)>=59 and all(s.endswith(" rejected") for s in mutations)
+    assert len(mutations)>=73 and all(s.endswith(" rejected") for s in mutations)
     graph["assembly"]=dict(commands=["laser test assembled.lsrk","python3 oracle/assembly.py"],
                            sha256=digest("assembled.lsrk"),tests=tests,mutations_rejected=len(mutations))
     groups = {}
