@@ -16,6 +16,11 @@ pub fn harvest() {
             [authority.is_development() as u8],
         );
     }
+    for n in [1048575u32,1048576,1048577] {
+        let doc = r#"{"embedded":{"trust":"development"}}"#;
+        let padded = format!("{doc}{}", " ".repeat(n as usize-doc.len()));
+        f.case(7,n.to_le_bytes(),[production(&padded) as u8]);
+    }
     let def = Delivery::default();
     f.case(3, [], wire(&def));
     let selected = Delivery {

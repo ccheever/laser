@@ -109,17 +109,20 @@ fn pa_shape(s: Slice[u8], ty, root, start: u32, published: bool, w: Slice[u32], 
 				let key=s.tail(span.offset).take(span.len)
 				node=0
 				if obj!=0 and not (published and top==1 and pa_eq(a: key, b: PA_SURFACE_HOST_FIELDS)):
-					node=pa_key_lookup(w:, text: d, begin: obj+8, end: w[obj+4], key:)
+					node=pa_key_lookup(w:, text: d, obj:, key:)
 			else:
 				id=s.read_u32_le(parent+4)
 				node=obj
 				if kind==5:
-					if j==0: node=obj+8
+					if j==0: node=obj+PA_NODE_WORDS
 					frames[a+1]=w[node+4]
 			break
 		if top==0: break
 	if p==PA_FULL: return p
 	return pa_copy(edit d:, pos: 0, start:, n: p-start)
+
+fn pa_surface_large(bytes: u32) -> bool:
+	return as_u64(bytes)>PA_SURFACE_MAX_BYTES
 
 fn pa_too_large(bytes: u64, edit d: Slice[u8]) -> u32:
 	if d.len==0: return PA_FULL
@@ -136,7 +139,7 @@ fn pa_decode(s: Slice[u8], ty: u32, text: Slice[u8], present, published: bool, e
 	var r=PaReader(at: 0, used: 8, text: 0, error: 0, key: 0)
 	var root: u32=0
 	if present:
-		if as_u64(text.len)>PA_SURFACE_MAX_BYTES:
+		if pa_surface_large(bytes: text.len):
 			return pa_too_large(bytes: as_u64(text.len), edit d:)
 		let error=pa_parse(s: text, edit r:, edit w:, edit d:)
 		if error!=0: return pa_parse_error(edit d:, r:, error:)
@@ -164,6 +167,7 @@ fn pa_answer(s: Slice[u8], i: u32, edit d: Slice[u8], edit w: Slice[u32]) -> u32
 @export_abi
 pub fn pa_surface(op: u32, s: Slice[u8], edit d: Slice[u8], edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
+	if op==4: return pa_byte(edit d:, p: 0, v: pa_flag(pa_surface_large(bytes: s.read_u32_le(0))))
 	let ty=s.read_u32_le(92)
 	if op==3 and ty>=pa_count(s:, t: 4): return PA_RANGE
 	if op!=3 and ty>=pa_count(s:, t: 2): return PA_RANGE

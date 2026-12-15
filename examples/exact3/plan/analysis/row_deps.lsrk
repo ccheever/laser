@@ -1,23 +1,51 @@
 const PA_ALL_FRAMES: u64=0xffffffffffffffff
-// Inputs are sorted by (variant, index). A single ordered insertion
-// handles duplicates across all bodies, including executable aliases.
+// Append in scan order, then heapsort once and compact equal neighbors.
+// The tuple occupies five bytes in the tentative output throughout.
 fn pa_insert(edit d: Slice[u8], pos, tag, id: u32) -> u32:
-	facets no_gc, fuel
-	var p: u32=9
-	while p<pos:
-		let t=as_u32(d[p])
-		let x=d.read_u32_le(p+1)
-		if tag==t and x==id: return pos
-		if tag<t or (tag==t and id<x): break
-		p+=5
 	if d.len-pos<5: return PA_FULL
-	var q=pos
-	while q>p:
-		q-=1
-		d[q+5]=d[q]
-	d[p]=as_u8(tag)
-	let saved=pa_word(edit d:, p: p+1, v: id)
-	return pos+5
+	d[pos]=as_u8(tag)
+	return pa_word(edit d:, p: pos+1, v: id)
+
+fn pa_input(d: Slice[u8], i: u32) -> u64:
+	let p=9+5*i
+	return (as_u64(d[p])<<32)|as_u64(d.read_u32_le(p+1))
+
+fn pa_swap(edit d: Slice[u8], i, j: u32) -> bool:
+	let a=9+5*i
+	let b=9+5*j
+	for k in 0..<5:
+		let tmp=d[a+k]
+		d[a+k]=d[b+k]
+		d[b+k]=tmp
+	return true
+
+fn pa_sift(edit d: Slice[u8], root, n: u32) -> bool:
+	facets no_gc, fuel
+	var i=root
+	while i<n/2:
+		var j=2*i+1
+		if j+1<n and pa_input(d:, i: j)<pa_input(d:, i: j+1): j+=1
+		if pa_input(d:, i:)>=pa_input(d:, i: j): break
+		let moved=pa_swap(edit d:, i:, j:)
+		i=j
+	return true
+
+fn pa_order_inputs(edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	let n=(pos-9)/5
+	if n<2: return pos
+	for i in 0..<n/2:
+		let heap=pa_sift(edit d:, root: n/2-1-i, n:)
+	for i in 1..<n:
+		let swapped=pa_swap(edit d:, i: 0, j: n-i)
+		let down=pa_sift(edit d:, root: 0, n: n-i)
+	var write: u32=1
+	for i in 1..<n:
+		if pa_input(d:, i: write-1)!=pa_input(d:, i:):
+			if write!=i:
+				let moved=pa_swap(edit d:, i:, j: write)
+			write+=1
+	return 9+5*write
 
 fn pa_out_of(mask: u64, depth: u32) -> u64:
 	if (mask>>63)!=0:
@@ -136,4 +164,4 @@ fn pa_dependencies(s: Slice[u8], id: u32, edit d: Slice[u8], edit w: Slice[u32])
 				if pos==PA_FULL: return pos
 	let frames=pa_out_of(mask: d.read_u64_le(0), depth: 1)
 	let done=pa_long(edit d:, p: 0, v: frames)
-	return pos
+	return pa_order_inputs(edit d:, pos:)

@@ -55,9 +55,12 @@ fn pa_refuse(s: Slice[u8]) -> bool:
 	let b=pa_member(s: obj, key: b"analysis", strict: false)
 	return pa_eq(a: obj.tail(b.start).take(b.size), b: b"true")
 
+fn pa_compat_large(bytes: u32) -> bool:
+	return bytes>1048576
+
 fn pa_production(s: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	if s.len>1048576 or not base_accept(s): return true
+	if pa_compat_large(bytes: s.len) or not base_accept(s): return true
 	let a=pa_member(s:, key: b"embedded", strict: true)
 	if a.count!=1: return true
 	let obj=s.tail(a.start).take(a.size)
@@ -172,6 +175,7 @@ fn pa_compat(s, json: Slice[u8], edit d: Slice[u8]) -> u32:
 @export_abi
 pub fn pa_delivery(op: u32, s: Slice[u8], edit d: Slice[u8], edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
+	if op==7: return pa_byte(edit d:, p: 0, v: pa_flag(pa_compat_large(bytes: s.read_u32_le(0))))
 	if op==6: return pa_byte(edit d:, p: 0, v: pa_authority(as_u32(s[0])))
 	if op==0:
 		if pa_refuse(s): return pa_add(edit d:, p: 0, s: b"this is a compatibility analysis artifact; publish and rebake before launch")

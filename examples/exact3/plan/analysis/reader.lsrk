@@ -42,13 +42,82 @@ fn pa_parse_number(s: Slice[u8], edit r: PaReader, edit w: Slice[u32], node: u32
 	w[node+2]=as_u32(v.bits>>32)
 	return 0
 
-fn pa_key_lookup(w: Slice[u32], text: Slice[u8], begin, end: u32, key: Slice[u8]) -> u32:
+// Each object owns an AVL index of decoded member names. Its root is in
+// payload word 1. Children and height belong to the member, even if its
+// value is itself an object. Tape order remains the JSON order.
+const PA_NODE_WORDS: u32=11
+
+fn pa_key_order(w: Slice[u32], text, key: Slice[u8], i: u32) -> i32:
+	return base_compare(a: key, b: text.tail(w[i+5]).take(w[i+6]))
+
+fn pa_key_lookup(w: Slice[u32], text: Slice[u8], obj: u32, key: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	var i=begin
-	while i<end:
-		if pa_eq(a: key, b: text.tail(w[i+5]).take(w[i+6])): return i
-		i=w[i+4]
+	var i=w[obj+1]
+	while i!=0:
+		let cmp=pa_key_order(w:, text:, key:, i:)
+		if cmp==0: return i
+		i=w[i+8+pa_flag(cmp>0)]
 	return 0
+
+fn pa_height(w: Slice[u32], node: u32) -> u32:
+	if node==0: return 0
+	return w[node+10]
+
+fn pa_update_height(edit w: Slice[u32], node: u32) -> u32:
+	let a=pa_height(w:, node: w[node+8])
+	let b=pa_height(w:, node: w[node+9])
+	var h=a
+	if b>a: h=b
+	w[node+10]=h+1
+	return h+1
+
+fn pa_rotate(edit w: Slice[u32], node, side: u32) -> u32:
+	let pivot=w[node+side]
+	let edge=pivot+(17-side)
+	w[node+side]=w[edge]
+	w[edge]=node
+	let lower=pa_update_height(edit w:, node:)
+	let upper=pa_update_height(edit w:, node: pivot)
+	return pivot
+
+fn pa_balance(edit w: Slice[u32], node: u32) -> u32:
+	let a=pa_height(w:, node: w[node+8])
+	let b=pa_height(w:, node: w[node+9])
+	if a<=b+1 and b<=a+1:
+		let h=pa_update_height(edit w:, node:)
+		return node
+	let side=8+pa_flag(b>a)
+	let other=17-side
+	let child=w[node+side]
+	if pa_height(w:, node: w[child+other])>pa_height(w:, node: w[child+side]):
+		let moved=pa_rotate(edit w:, node: child, side: other)
+		w[node+side]=moved
+	return pa_rotate(edit w:, node:, side:)
+
+// Height 48 requires over a billion nodes, more than fit in a u32 tape.
+fn pa_index_key(edit w: Slice[u32], text, key: Slice[u8], parent, node: u32) -> bool:
+	facets no_gc, fuel
+	var links: FixedArray[u32, 48]=fixed_new()
+	var depth: u32=0
+	var link=parent+1
+	while w[link]!=0:
+		let i=w[link]
+		let cmp=pa_key_order(w:, text:, key:, i:)
+		if cmp==0: return false
+		links[depth]=link
+		depth+=1
+		link=i+8+pa_flag(cmp>0)
+	w[link]=node
+	w[node+8]=0
+	w[node+9]=0
+	w[node+10]=1
+	while depth>0:
+		depth-=1
+		let at=links[depth]
+		let root=w[at]
+		let next=pa_balance(edit w:, node: root)
+		w[at]=next
+	return true
 
 fn pa_token(s: Slice[u8], edit r: PaReader, edit w: Slice[u32], edit d: Slice[u8], node: u32) -> u32:
 	let b=pa_peek(s:, at: r.at)
@@ -65,6 +134,7 @@ fn pa_token(s: Slice[u8], edit r: PaReader, edit w: Slice[u32], edit d: Slice[u8
 	if b==45 or (b>=48 and b<=57): return pa_parse_number(s:, edit r:, edit w:, node:)
 	if b==123 or b==91:
 		w[node]=5+pa_flag(b==123)
+		w[node+1]=0
 		r.at+=1
 		return 0
 	if b==110:
@@ -92,7 +162,7 @@ fn pa_parse_key(s: Slice[u8], edit r: PaReader, edit w: Slice[u32], edit d: Slic
 	let n=q.pos-r.text
 	w[node+5]=r.text
 	w[node+6]=n
-	if pa_key_lookup(w:, text: d, begin: parent+8, end: node, key: d.tail(r.text).take(n))!=0:
+	if not pa_index_key(edit w:, text: d, key: d.tail(r.text).take(n), parent:, node:):
 		r.key=r.text
 		r.text=q.pos
 		return 19
@@ -106,7 +176,7 @@ fn pa_parse(s: Slice[u8], edit r: PaReader, edit w: Slice[u32], edit d: Slice[u8
 	while true:
 		r.at=pa_white(s:, i: r.at)
 		let node=r.used
-		if node>w.len or w.len-node<8: return PA_FULL
+		if node>w.len or w.len-node<PA_NODE_WORDS: return PA_FULL
 		if parent!=0 and w[parent]==6:
 			let error=pa_parse_key(s:, edit r:, edit w:, edit d:, parent:, node:)
 			if error!=0: return error
@@ -118,7 +188,7 @@ fn pa_parse(s: Slice[u8], edit r: PaReader, edit w: Slice[u32], edit d: Slice[u8
 		if parent!=0: w[parent+3]=w[parent+3]+1
 		w[node+3]=0
 		w[node+7]=parent
-		r.used+=8
+		r.used+=PA_NODE_WORDS
 		if w[node]>=5:
 			r.at=pa_white(s:, i: r.at)
 			if pa_peek(s:, at: r.at)!=b+2:

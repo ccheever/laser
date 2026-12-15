@@ -33,7 +33,7 @@ pub fn test_pa_depth_and_order() -> bool:
 	let a=pa_insert(edit d: d.as_mut_slice(), pos: 9, tag: 4, id: 2)
 	let b=pa_insert(edit d: d.as_mut_slice(), pos: a, tag: 4, id: 3)
 	let c=pa_insert(edit d: d.as_mut_slice(), pos: b, tag: 4, id: 1)
-	if c!=24 or d.as_slice().read_u32_le(15)!=2: return false
+	if pa_order_inputs(edit d: d.as_mut_slice(), pos: c)!=24 or d.as_slice().read_u32_le(15)!=2: return false
 	var s: FixedArray[u8, 112]=fixed_new()
 	s[48]=72
 	s[52]=64
@@ -42,3 +42,14 @@ pub fn test_pa_depth_and_order() -> bool:
 	let owner=pa_word(edit d: s.as_mut_slice(), p: 80, v: 1)
 	let parent=pa_word(edit d: s.as_mut_slice(), p: 0, v: PA_FULL)
 	return pa_depth(s: s.as_slice(), r: 0, start: 1, count: 1)==1
+
+pub fn test_pa_small_scan_loan() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u8, 88]=fixed_new()
+	var d: FixedArray[u8, 9]=fixed_new()
+	var w: FixedArray[u32, 1]=fixed_new()
+	s[4]=10
+	s[68]=72
+	s[76]=6
+	s[81]=6
+	return pa_scan_code(s: s.as_slice(), row: 0, depth: 0, pos: 9, edit d: d.as_mut_slice(), edit w: w.as_mut_slice())==PA_FULL

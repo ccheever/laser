@@ -259,7 +259,7 @@ fn viewport() {
             Ok(a) => {
                 d.push(0);
                 for z in a.into_iter().flatten() {
-                    d.extend(z.to_le_bytes())
+                    d.extend(if z.is_nan() {f64::NAN} else {z}.to_le_bytes())
                 }
             }
             Err(e) => {

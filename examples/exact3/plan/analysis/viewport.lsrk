@@ -60,7 +60,14 @@ fn pa_grid(edit d: Slice[u8], cols, rows: u32) -> u32:
 	p=pa_byte(edit d:, p:, v: 120)
 	return pa_decimal(edit d:, p:, v: as_u64(rows))
 
-fn pa_segments(s: Slice[u8], edit d: Slice[u8]) -> u32:
+fn pa_grid_bits(x: f64) -> u64:
+	if x!=x: return 0x7ff8000000000000
+	return f64_to_bits(x)
+
+// Debug Rust checks the product. Release tests its low word for one.
+// Keep the full cell count for enumeration in both profiles.
+fn pa_segments(s: Slice[u8], checked: bool, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
 	let width=f64_from_bits(s.read_u64_le(0))
 	let height=f64_from_bits(s.read_u64_le(8))
 	let gap=f64_from_bits(s.read_u64_le(16))
@@ -74,8 +81,8 @@ fn pa_segments(s: Slice[u8], edit d: Slice[u8]) -> u32:
 		p=pa_float(edit d:, p:, v: gap)
 		return pa_add(edit d:, p:, s: b" is not a non-negative length")
 	let cells=as_u64(cols)*as_u64(rows)
-	if not pa_fits(cells): return PA_LIMIT
-	if cols==1 and rows==1: return pa_byte(edit d:, p: 0, v: 0)
+	if checked and not pa_fits(cells): return PA_LIMIT
+	if (cells&4294967295)==1: return pa_byte(edit d:, p: 0, v: 0)
 	let bx=u32_to_f64(cols-1)*gap
 	let by=u32_to_f64(rows-1)*gap
 	if bx>=width or by>=height:
@@ -87,17 +94,24 @@ fn pa_segments(s: Slice[u8], edit d: Slice[u8]) -> u32:
 		p=pa_add(edit d:, p:, s: b" \xc3\x97 ")
 		p=pa_float(edit d:, p:, v: height)
 		return pa_byte(edit d:, p:, v: 41)
-	if cells>134217727: return PA_LIMIT
-	if d.len==0 or cells>as_u64((d.len-1)/32): return PA_FULL
+	var start: u64=0
+	if s.len==40: start=s.read_u64_le(32)
+	if start>=cells: return PA_RANGE
+	var n=cells-start
+	if n>1024: n=1024
+	if d.len==0 or n>as_u64((d.len-1)/32): return PA_FULL
 	let dx=(width-bx)/u32_to_f64(cols)
 	let dy=(height-by)/u32_to_f64(rows)
-	var pos=pa_byte(edit d:, p: 0, v: 0)
-	for y in 0..<rows:
-		for x in 0..<cols:
-			pos=pa_long(edit d:, p: pos, v: f64_to_bits(u32_to_f64(x)*(dx+gap)))
-			pos=pa_long(edit d:, p: pos, v: f64_to_bits(u32_to_f64(y)*(dy+gap)))
-			pos=pa_long(edit d:, p: pos, v: f64_to_bits(dx))
-			pos=pa_long(edit d:, p: pos, v: f64_to_bits(dy))
+	let more=pa_flag(start+n<cells)
+	var pos=pa_byte(edit d:, p: 0, v: 2*more)
+	for i in 0..<as_u32(n):
+		let cell=start+as_u64(i)
+		let x=as_u32(cell%as_u64(cols))
+		let y=as_u32(cell/as_u64(cols))
+		pos=pa_long(edit d:, p: pos, v: pa_grid_bits(u32_to_f64(x)*(dx+gap)))
+		pos=pa_long(edit d:, p: pos, v: pa_grid_bits(u32_to_f64(y)*(dy+gap)))
+		pos=pa_long(edit d:, p: pos, v: pa_grid_bits(dx))
+		pos=pa_long(edit d:, p: pos, v: pa_grid_bits(dy))
 	return pos
 
 @export_abi
@@ -112,7 +126,7 @@ pub fn pa_viewport(op: u32, s: Slice[u8], edit d: Slice[u8], edit w: Slice[u32])
 		for i in 0..<11: bits=bits|(as_u32(s[i])<<as_u32(PA_SHIFTS[i]))
 		return pa_word(edit d:, p: 0, v: bits)
 	if op==2: return pa_field(s:, id: pa_find(s: PA_VIEWPORT_FIELDS, key: s.tail(46)), edit d:)
-	if op==3: return pa_segments(s:, edit d:)
+	if op==3 or op==10: return pa_segments(s:, checked: op==10, edit d:)
 	if op==4: return pa_byte(edit d:, p: 0, v: pa_flag(pa_valid(s)))
 	if op==5: return pa_byte(edit d:, p: 0, v: pa_flag(pa_fold(cols: s.read_u32_le(0), rows: s.read_u32_le(4))))
 	if op==6: return pa_keyword(edit d:, id: as_u32(s[0]), x: as_u32(s[1]))

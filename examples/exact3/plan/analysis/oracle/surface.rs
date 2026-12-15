@@ -10,6 +10,12 @@ fn result(x: Result<Value, String>) -> Vec<u8> {
 pub fn harvest() {
     let mut f = Cases::new("surface");
     let mut p = values::sample();
+    for n in [16777215u32,16777216,16777217] {
+        let padded = format!("{{}}{}", " ".repeat(n as usize-2));
+        let result=decode(&p,TypesId(6),Some(&padded));
+        if let Err(message)=&result {assert_eq!(message,&oversize(n as usize));}
+        f.case(4,n.to_le_bytes(),[result.is_err() as u8]);
+    }
     let mut cases = vec![
         "",
         r#"{"quality":"\ud800\udc00\udbff\udfff\u0800 \u007f\u0080"}"#,
@@ -25,6 +31,9 @@ pub fn harvest() {
         "null",
         "1",
         "false",
+        "falsX",
+        r#"{"e":0,"d":0,"c":0,"b":0,"a":0,"e":1}"#,
+        r#"{"c":1,"a":0,"b":0,"e":0,"d":0,"quality":"yes"}"#,
         "true",
         "{}",
         "{",
@@ -59,6 +68,10 @@ pub fn harvest() {
     ];
     let deep = "[".repeat(33);
     cases.push(&deep);
+    let at_limit = format!("{}0{}", "[".repeat(32), "]".repeat(32));
+    cases.push(&at_limit);
+    let nested = format!("{}{{}}{}", "[".repeat(32), "]".repeat(32));
+    cases.push(&nested);
     for text in cases {
         for op in [1, 2] {
             let mut s = wire::pack(&p, 6);
