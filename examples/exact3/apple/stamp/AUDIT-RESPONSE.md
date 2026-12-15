@@ -1,6 +1,6 @@
 # Apple stamp audit response
 
-The review used f871cbfb9 and compiler 2f0700f0. The current [evidence](evidence.json) records the compiler, host, Rust version, Exact3 pin and check results. This is a mixed port. The [coverage table](coverage.csv) assigns each Rust file one row and describes the work still in Rust.
+The review used f871cbfb9 and compiler 2f0700f0. An archived run at 38b9b347a passed under 91ed8193. Compiler update 6 triggered a second run from a fresh archive at 9a860a4673. Both archives contain the same K, checker scripts and adapters. The current [evidence](evidence.json) records the compiler, host, Rust version, Exact3 pin and check results. This is a mixed port. The [coverage table](coverage.csv) assigns each Rust file one row and describes the work still in Rust.
 
 ## 1. Clipboard depth
 
