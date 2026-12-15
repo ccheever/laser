@@ -1,15 +1,15 @@
 #!/bin/bash
-source "$LANE_ROOT/lane-env.sh"
 set -euo pipefail
 export PYTHONOPTIMIZE=0
 if [[ $# -gt 1 || ( $# -eq 1 && "$1" != bench ) ]]; then
     echo "usage: bash check.sh [bench]" >&2
     exit 1
 fi
-cd "$LANE_ROOT/laser/examples/exact3/route"
-source oracle/env.sh
+source "$(dirname "$0")/oracle/env.sh"
 mkdir -p "$S"
-cp "$KPORT/compiler-pin" "$S/route-pin"
+pin="${COMPILER_PIN_FILE:-${KPORT:?set COMPILER_PIN_FILE or KPORT}/compiler-pin}"
+rustc --version | tee "$S/rustc.log"
+cp "$pin" "$S/route-pin"
 (cd "$R" && cargo test --offline --locked --release -p exact-route -- --test-threads=3) > "$S/rust-release.log" 2>&1 || { cat "$S/rust-release.log"; exit 1; }
 grep 'test result:' "$S/rust-release.log"
 bash oracle/reference.sh
@@ -30,5 +30,5 @@ bash oracle/pilot.sh
 python3 oracle/mutate.py | tee "$S/mutations.log"
 bash oracle/adapter/run.sh > "$S/integrate.log" 2>&1 || { cat "$S/integrate.log"; exit 1; }
 grep 'test result:' "$S/integrate.log"
-cmp "$KPORT/compiler-pin" "$S/route-pin"
+cmp "$pin" "$S/route-pin"
 python3 oracle/evidence.py

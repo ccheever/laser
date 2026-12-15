@@ -1,8 +1,8 @@
 from pathlib import Path
 import struct
 
-tags = "unit light constant options record admit service".split()
-widths = [1, 3, 2, 2, 3, 10, 38]
+tags = "unit light constant options record admit service match fault tally draw latch publish transfer account".split()
+widths = [1, 3, 2, 2, 3, 10, 38, 4, 9, 9, 4, 9, 17, 20, 14]
 
 
 def encode(n):
@@ -20,10 +20,36 @@ def test(i, data, expr):
 
 
 def tests(rows):
-    code = [Path("oracle/replay.lsrk").read_text()]
+    code = [Path("core/oracle/replay.lsrk").read_text()+"\n"+Path("core/oracle/publication.lsrk").read_text()+"\n"+Path("oracle/replay.lsrk").read_text()]
+    code.append(Path("core/oracle/made.lsrk").read_text())
     cases = []
+    equal = []
     for row in rows:
         name,*words = row.split()
+        if name == "same":
+            expected, *names = words
+            a,b=(bytes.fromhex(w[1:]) for w in names)
+            equal.append(bytes((len(a),len(b),int(expected)))+a+b)
+            continue
+        if name == "made":
+            op,count,expected=map(int,words[:3])
+            names=[bytes.fromhex(w) for w in words[3:]]
+            assert len(names)==count+expected<16
+            data=bytes(map(len,names))+b"".join(names)
+            check=f"fh_probe_made(data: DATA, op: {op}, count: {count}, expected: {expected})"
+            code.append(test(len(code),data,check))
+            continue
+        if name == "stage":
+            path, answer = (bytes.fromhex(w[1:]) for w in words)
+            check = f"fh_probe_stage(data: DATA, cut: {len(path)})"
+            code.append(test(len(code),path+answer,check))
+            continue
+        if name == "class":
+            leaf, parent, category = words
+            cut = len(leaf)//2
+            check = f"fh_probe_class(data: DATA, cut: {cut}, kind: {category})"
+            code.append(test(len(code),bytes.fromhex(leaf+parent),check))
+            continue
         values = list(map(int,words))
         if name == "measure":
             size,n,*pairs = values
@@ -34,6 +60,9 @@ def tests(rows):
         index = tags.index(name)
         assert len(values) == widths[index], row
         cases.append(bytes([index+1,len(values)]) + b''.join(map(encode,values)))
+    for first in range(0,len(equal),64):
+        part=equal[first:first+64]
+        code.append(test(len(code),b"".join(part),f"fh_probe_equal(data: DATA, rows: {len(part)})"))
     for start in range(0,len(cases),128):
         group = cases[start:start+128]
         code.append(test(len(code),b''.join(group),f"fh_replay(data: DATA, count: {len(group)})"))

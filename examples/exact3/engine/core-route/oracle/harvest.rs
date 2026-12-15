@@ -18,7 +18,7 @@ fn hex(b: &[u8]) -> String {
     b.iter().map(|c| format!("{c:02x}")).collect()
 }
 fn save(p: &Plan, raw: &str, mode: u32, r: Result<String, Refusal>) -> Result<String, Refusal> {
-    let data = wire::Wire::plan(p).0;
+    let data = wire::Wire::plan(p).unwrap().0;
     let mut guard = OUTPUT.lock().unwrap();
     let (f, last) = guard.get_or_insert_with(|| {
         (

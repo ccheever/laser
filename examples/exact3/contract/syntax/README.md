@@ -12,9 +12,14 @@ strings, rounds decimal literals, recovers from malformed lines and
 decides which rows to publish. It owns span operations, typed event
 selection, host command vocabulary and type display on borrowed rows.
 K also owns lossless tree construction from grammar events, raw delimiter
-grouping, child order and node addresses. The [cursor notes](cursor/README.md)
+grouping, child order and node addresses. The parser cursor handles
+top-level dispatch, recovery, disabled declarations, timelines,
+ungrouped imports, call delimiters and argument names. The [cursor notes](cursor/README.md)
 describe the representation. Grammar event production and most parsing,
 expansion, rewriting and source formatting still use Rust.
+The shared base helpers in vendor/base come from snapshot 004. The
+number module imports the fields in a native graph. PLAN.md describes
+the standalone join for native64 and Wasm.
 Shipping Rust is unchanged. The ownership table describes the finished
 design, including groups that have only declarations today.
 
@@ -757,17 +762,44 @@ case reached K for lexical work. Read their other assertions as checks
 of the mixed pipeline. The final Wasm run checks the lexer vectors
 again in Node. Only a successful run writes [evidence.json](evidence.json).
 
-Scaffolding measured with wc -l comprises 1,766 lines in check.sh and
+Scaffolding measured with wc -l comprises 1,856 lines in check.sh and
 the top level of oracle/, plus 265 lines in oracle/adapter/. The cursor
-check and oracle add 891 lines, including its adapter. The compiler
+check and oracle add 2,765 lines, including its adapter. The compiler
 emits bindings in scratch. None of these lines count as ported.
 
 Leave CS_SHARD_CACHE unset for a clean audit. During overlapping merge
 cycles the lead can point it at private scratch to reuse passing lex
 parity logs keyed by all generated program bytes, shard, host platform
 and compiler pin. The evidence records the number of reused shards.
+CS_SHARD_JOBS limits concurrent lexer replays to 1, 2 or 3 workers.
+The default is 3. All settings run the same corpus.
 
 Run `./check.sh bench` separately for the sole workload, tokenizing
 apps/forma-starter/app.contract. Each timed sample covers 2,000 calls
 with fresh loans. The trace build prints peak requested heap bytes
 and allocation calls. The benchmark has no effect on coverage.
+
+## Focused mutation audit
+
+The compressed vector fragments in oracle/vectors/ come from the same
+Rust producers as the full check. The check regenerates each fragment
+and compares it byte for byte. Run the focused replays without Rust
+using the compiler and cache environment from Reproduction.
+
+```bash
+python3 -B oracle/audit.py lex
+python3 -B oracle/audit.py cursor
+```
+
+Run kmutate from the syntax directory, passing one production file
+at a time. Use the lex command for shared.lsrk and the lexer files.
+Select cursor for the cursor production files. For example, the
+bounded sample uses the following command.
+
+```bash
+kmutate cursor/blocks.lsrk --root . --seed 1 --max 5 --jobs 1 \
+  --run 'python3 -B oracle/audit.py cursor'
+```
+
+The full lex corpus remains in the normal check. This audit uses the
+focused cases to keep repeated mutations practical.

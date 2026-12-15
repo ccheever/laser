@@ -10,12 +10,14 @@ the plan provider for decoded plans and derived launch rows.
 
 Run `./check.sh` here with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR and RUST_TREE pointing to the tools, build directories
-and pinned Rust tree. In the lane the script sources the environment
+and pinned Rust tree. Supply EXACT3_PIN and either KPORT with its
+compiler-pin file or K_PIN. In the lane the script sources the environment
 and defaults RUST_TREE to the disposable checkout. A populated Cargo
 cache, the reference Rust toolchain, clang, llvm-ar, Python 3 and Node
 are required. The check builds native64 and wasm32, regenerates Rust
 vectors, runs three-arm tests and wasm, compares traces, runs integration
-and checks mutations. It writes evidence.json and oracle/traces.json.
+and checks mutations. It writes evidence.json after comparing the
+reference with the committed oracle/traces.json and both trace trees.
 Detailed logs, generated sources and scratch workspaces live under
 CARGO_TARGET_DIR/loader-check. No Rust files supply production K code.
 
@@ -23,6 +25,18 @@ Run `./check.sh build` for the two K libraries alone. No Rust checkout
 is needed for that target. `./check.sh bench` prints raw prefix1024 pairs
 with a separate peak RSS probe per implementation. See research.md for
 the measurements, negative controls and limits of the checks.
+
+The default check also runs the focused K boundary suites. Use
+`./check.sh bounds` to replay only these tests and
+`./check.sh mutate` to run kmutate and verify both mutation ledgers.
+Use `./check.sh all` for the default check followed by the full mutation sweep.
+The focused checks use the local K sources and committed vectors without a Rust tree.
+For each file, oracle/mutate.py joins the transitive declarations needed
+by that file's tests in the trial copy. It builds with Lean for wasm32
+and checks every test export in Node. The full integration gate uses the
+whole production modules. The ledger covers local implementations of
+complete rows plus the digest helper. The records in types.lsrk contain
+no seedable operations and run the URL suite as a baseline.
 
 ## Interface and ownership
 
@@ -38,13 +52,13 @@ byte charges and times use u64. An unexpected trap discards the session.
 |---|---|
 | Time, Request = Work<()> | Milliseconds and borrowed work fields. Caller supplies time and UTF-8 bytes |
 | Transport::start, abort | Start and abort actions. Host performs transport and holds the token |
-| Exchange, info, failure, Clone, Debug | Session and exchange ids, life and complete. Host clones handles and materializes CapabilityInfo and failure |
+| Exchange, info, failure, Clone, Debug | token, session, life, failure and complete. K writes the four-word shared cell. Host clones handles and materializes CapabilityInfo and Reply |
 | DEFAULT_CACHE_BYTES | DEFAULT_CACHE_BYTES constant. Session owns the byte limit |
 | Loader<C>, new, with_cache_ceiling | init creates the session. K owns group and waiter slots, the ready queue, cache, id allocation and limits |
 | Loader::complete | complete admits one completion, records invalidation and enforces the bound |
 | Loader::pump | dispatch and pump drive cancellation, ready and held queues, delivery, work and storage. Host dispatches Engine and Transport calls |
 | Loader::close, Drop | close retires all pending exchanges and cache entries. Host releases backing storage |
-| faults::Action (Answer, Unreachable, Dropped with status and headers, Pass), Row (prefix, method, action, after, park, times), Clone and Debug | Tagged input rows and opaque replies. K owns matching, counts and due times |
+| faults::Action (Answer, Unreachable, Dropped with status and headers, Pass), Row (prefix, method, action, after, park, times), Clone and Debug | fault_action and fault_message. K selects the tag, reply slot and header span and writes network errors |
 | faults::Faults, new, Default, clock, pass, hits | faults, fault_clock and pass own ordered rows, armed flags, clock and hit counters |
 | Faults::start, abort, take_started, take_aborted | fault_start, fault_action, enqueue, queue and transfer own work and cancellation order |
 | Faults::settle, release, Settled (completed, parked), Default and Debug | fault_settle and transfer. Transport owns pending rows until transfer. Parked observations borrow identity |
@@ -57,7 +71,7 @@ byte charges and times use u64. An unexpected trap discards the session.
 | exls::EXLS_MAGIC, EXLS_VERSION, EXLS_MAX_BYTES, EXLS_MAX_HEADERS, EXLS_MAX_BODY_BYTES, EXLS_FLAG_HAS_ROUTE_GUARDS, EXLS_FLAG_HAS_ROUTE_DEPENDENT | EXLS wire constants. K owns limits and flags |
 | exls::ExlsRow (method, url, headers, body), ExlsManifest (flags, plan_sha256_prefix, pre_url_rows), Clone, Debug, PartialEq, Eq | Ordered row fields and manifest header. K checks ranges. Host materializes, copies, displays and compares Rust values |
 | ExlsManifest::has_route_guards, has_route_dependent | flag on the manifest value |
-| exls::encode_for_plan, encode, decode | plan_begin, plan_step, plan_flags, plan_row, encode and decode. K publishes bytes or a refusal. Caller owns the backing loan |
+| exls::encode_for_plan, encode, decode | plan_begin, plan_step, plan_flags, plan_row, encode, decode and exls_message. K publishes bytes or a refusal. Caller owns the backing loan |
 | exls::sha256_bytes, sha256_prefix_8 | sha256_bytes and sha256_prefix_8 over base snapshot 003. Private stack state |
 
 ## Storage and adapter boundary
@@ -74,12 +88,14 @@ byte charges and times use u64. An unexpected trap discards the session.
   request. An in-flight response retains the original Rust buffer until
   K requests transfer to the last waiter. This preserves pointer identity.
 * The fault owner selects a row, decrements its remaining uses and
-  transfers queue entries by opaque slot. Rust retains the typed Action,
-  Work, Reply and Exchange objects. Rust also supplies the concrete
-  Engine, caller clock readings, turn counter, callback execution, Rc
-  identities, error rendering and backing allocations. K owns refusal
-  indices, ticket, verdict and URL storage. K tells the host which engine
-  turns to request and how to merge and prune them.
+  transfers queue entries by opaque slot. Four words encode each action
+  as a tag, status or reply index, and a span of header bytes. The host
+  supplies Work and Reply buffers, the Engine, clock observations, turn
+  counter, callback execution, Rc handles and backing allocations. K
+  owns exchange transitions and public failures. Rust supplies Debug
+  quoting for EXLS fields and header tuples. K owns refusal indices,
+  ticket, verdict and URL storage. K tells the host which engine turns
+  to request and how to merge and prune them.
 * K validates the pinned EXPL envelope and controls guard checks,
   resolution, admission and publication. The two dependency operations
   for full plan decoding and launch derivation still use exact-plan.
@@ -97,9 +113,9 @@ byte charges and times use u64. An unexpected trap discards the session.
 
 ## Size
 
-The 2,084 lines of local production K exclude all vendor files. Scaffolding
-consists of 780 lines of Rust oracle and benchmark code, 1,704 lines
-of Rust adapter including typed projections, 265 lines of K replay
-helpers and 275 lines of Python, shell and JavaScript. These counts
-exclude generated bindings, the unchanged tests and generated vectors.
+The 2,208 lines of local production K exclude all vendor files. Scaffolding
+consists of 780 lines of Rust oracle and benchmark code, 1,697 lines
+of Rust adapter including typed projections, 991 lines of K replay
+helpers and 401 lines of Python, shell and JavaScript. These counts
+exclude generated bindings, the unchanged Rust tests and scratch-generated vectors.
 No scaffolding counts as ported code.

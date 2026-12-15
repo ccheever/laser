@@ -1,7 +1,7 @@
 // The local exact-plan subset stores each type once. References are row
 // numbers, including the children of option and list rows. Name offsets
 // address the original type blob. Hand-built shapes have no depth limit.
-fn jv_types(s: Slice[u8], edit types: Arena[JvType], edit fields: Arena[JvField]) -> bool:
+fn jv_types(ordered: bool, s: Slice[u8], edit types: Arena[JvType], edit fields: Arena[JvField]) -> bool:
 	var at: u32=0
 	for step in 0..<s.len:
 		if at==s.len: break
@@ -10,11 +10,14 @@ fn jv_types(s: Slice[u8], edit types: Arena[JvType], edit fields: Arena[JvField]
 		at+=1
 		var elem=JV_END
 		var n: u32=0
-		let first=fields.len
+		var first=fields.len
+		if not ordered and tag==15:
+			first=JV_END
+			tag=JV_NULL
 		if tag==JV_ARRAY or tag==JV_OPTION or tag==14:
 			if s.len-at<4: return false
 			elem=jv_word(s:, at:)
-			if elem>=types.len: return false
+			if ordered and elem>=types.len: return false
 			at+=4
 			if tag==14:
 				tag=JV_ARRAY
@@ -31,35 +34,29 @@ fn jv_types(s: Slice[u8], edit types: Arena[JvType], edit fields: Arena[JvField]
 					let ty=jv_word(s:, at:)
 					let size=jv_word(s:, at: at+4)
 					at+=8
-					if (ty>=types.len and tag!=13) or size>s.len-at: return false
+					if not ordered and size==JV_END:
+						if not fields.push(JvField(name: JV_END, size: 0, ty:)): return false
+						continue
+					if (ordered and ty>=types.len and tag!=13) or size>s.len-at: return false
 					if not jv_valid(s:, start: at, n: size): return false
 					if not fields.push(JvField(name: at, size:, ty:)): return false
 					at+=size
 			else:
 				if tag>JV_STR: return false
 		if tag==13: tag=JV_STR
+		if first==JV_END: tag=JV_OBJECT
 		if not types.push(JvType(maximum:, tag:, elem:, first:, count: n, height: JV_END)): return false
-	return types.len!=0 and at==s.len
+	return (not ordered or types.len!=0) and at==s.len
 
 fn jv_valid(s: Slice[u8], start, n: u32) -> bool:
-	var pos=start
-	let end=start+n
-	for i in start..<end:
-		if i<pos: continue
-		let x=as_u32(s[i])
-		if x<128: continue
-		if end-i<2: return false
-		let w=jv_width(x:, y: as_u32(s[i+1]))
-		if w==0 or w>end-i: return false
-		for j in 2..<w:
-			if (as_u32(s[i+j])&192)!=128: return false
-		pos=i+w
-	return true
+	if start>s.len or n>s.len-start: return false
+	let rest=s.tail(start)
+	return base_validate(rest.take(n))==as_u64(n)
 
 fn jv_frame(ty, id, field: u32) -> JvFrame:
 	return JvFrame(ty:, id:, index: 0, child: JV_END, field:)
 
-fn jv_build(edit types: Arena[JvType], fields: Arena[JvField], root: u32, edit count: u32) -> u32:
+fn jv_build(edit types: Arena[JvType], fields: Arena[JvField], root: u32, edit count: u32, edit missing: u32) -> u32:
 	facets fuel, no_gc
 	var stack: Arena[JvFrame]=arena_new(0)
 	if not stack.push(jv_frame(ty: root, id: 0, field: JV_END)): return JV_END
@@ -68,7 +65,9 @@ fn jv_build(edit types: Arena[JvType], fields: Arena[JvField], root: u32, edit c
 		let top=stack.len-1
 		let f=stack[top]
 		if top>64: return 1
-		if f.ty>=types.len: return 2
+		if f.ty>=types.len:
+			missing=f.ty
+			return 2
 		let row=types[f.ty]
 		if row.height!=JV_END:
 			if row.height>64-top: return 1
@@ -90,12 +89,17 @@ fn jv_build(edit types: Arena[JvType], fields: Arena[JvField], root: u32, edit c
 		if row.tag==JV_OBJECT:
 			let field=fields[row.first+f.index]
 			child=field.ty
-		if child>=types.len: return 2
+		if child>=types.len:
+			missing=child
+			return 2
 		let inner=types[child]
 		if inner.height==JV_END:
 			if not stack.push(jv_frame(ty: child, id: 0, field: JV_END)): return JV_END
 		else:
 			if inner.height>=64-top: return 1
+			if row.tag==JV_OBJECT:
+				let field=fields[row.first+f.index]
+				if field.name==JV_END: return 5
 			var next=f
 			next.index=f.index+1
 			if inner.height>=f.id: next.id=inner.height+1
@@ -105,14 +109,15 @@ fn jv_build(edit types: Arena[JvType], fields: Arena[JvField], root: u32, edit c
 fn jv_plan(s, query: Slice[u8], edit buf: Arena[u8]) -> bool:
 	var types: Arena[JvType]=arena_new(0)
 	var fields: Arena[JvField]=arena_new(0)
-	if not jv_types(s:, edit types:, edit fields:): return false
+	if not jv_types(ordered: false, s:, edit types:, edit fields:): return false
 	var count: u32=0
+	var missing: u32=0
 	let root=jv_word(s: query, at: 0)
-	let error=jv_build(edit types:, fields:, root:, edit count:)
+	let error=jv_build(edit types:, fields:, root:, edit count:, edit missing:)
 	if not jv_bit(edit buf:, flag: error!=0): return false
-	if error!=0: return jv_plan_error(edit buf:, error:, root:)
+	if error!=0: return jv_plan_error(edit buf:, error:, root: missing)
 	let prev=count
-	if jv_build(edit types:, fields:, root:, edit count:)!=0 or prev!=count: return false
+	if jv_build(edit types:, fields:, root:, edit count:, edit missing:)!=0 or prev!=count: return false
 	return jv_put(edit buf:, x: count)
 
 fn jv_match(pool: Arena[u8], at, size: u32, s: Slice[u8], field: JvField) -> bool:
@@ -143,5 +148,44 @@ fn jv_plan_error(edit buf: Arena[u8], error, root: u32) -> bool:
 		if not jv_append(edit buf:, s: b"no type row "): return false
 		return jv_uint(edit buf:, x: as_u64(root))
 	if error==3: return jv_append(edit buf:, s: b"an option or list without an element type")
+	if error==5: return jv_append(edit buf:, s: b"a record's field name runs past the string table")
 	if error==4: return jv_append(edit buf:, s: b"a record's fields run past the table")
 	return false
+
+// Compare two roots in one table, visiting each shared pair once.
+fn jv_shape_equal(s: Slice[u8], types: Arena[JvType], fields: Arena[JvField], a, b: u32) -> bool:
+	facets fuel, no_gc
+	var pending: Arena[JvFrame]=arena_new(0)
+	var seen: Arena[u64]=arena_new(0)
+	if not pending.push(jv_frame(ty: a, id: b, field: JV_END)): return false
+	var at: u32=0
+	while at<pending.len:
+		invariant at<=pending.len
+		let pair=pending[at]
+		at+=1
+		if pair.ty==pair.id: continue
+		let x=types[pair.ty]
+		let y=types[pair.id]
+		if x.tag!=y.tag: return false
+		let key=(as_u64(pair.ty)<<32)|as_u64(pair.id)
+		var skip=false
+		for i in 0..<seen.len:
+			if seen[i]==key:
+				skip=true
+				break
+		if skip: continue
+		if not seen.push(key): return false
+		if x.tag==JV_OPTION or x.tag==JV_ARRAY:
+			if not pending.push(jv_frame(ty: x.elem, id: y.elem, field: JV_END)): return false
+		if x.tag==JV_OBJECT:
+			if x.count!=y.count: return false
+			let n=x.count
+			for i in 0..<n:
+				let u=fields[x.first+i]
+				let v=fields[y.first+i]
+				if u.size!=v.size: return false
+				let m=u.size
+				for j in 0..<m:
+					if s[u.name+j]!=s[v.name+j]: return false
+				if not pending.push(jv_frame(ty: u.ty, id: v.ty, field: JV_END)): return false
+	return true

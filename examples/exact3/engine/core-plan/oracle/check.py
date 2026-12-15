@@ -1,9 +1,7 @@
 """Rebuild from the pin. All generated artifacts live under CARGO_TARGET_DIR."""
-import hashlib
 import json
 import os
 from pathlib import Path
-import platform
 import re
 import shlex
 import shutil
@@ -13,7 +11,9 @@ import tempfile
 
 sys.dont_write_bytecode=True
 from trace import join, suite
+from scalar import replay
 from mutations import EDITS
+from pins import pins
 
 ROOT = Path.cwd()
 RUST = Path(os.environ["RUST_TREE"]).resolve()
@@ -23,10 +23,7 @@ WORK = Path(tempfile.mkdtemp(dir=TARGET, prefix="cp_"))
 os.environ["TMPDIR"] = str(WORK)
 LASER = os.environ["LASER"]
 os.environ["LASER_CACHE_DIR"] = str(Path(os.environ["LASER_CACHE_DIR"]).resolve() / "cp")
-evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-                compiler="dc92ac9bdf9c69cb80b57c2959c232341494323a",
-                compiler_sha256=hashlib.sha256(Path(LASER).read_bytes()).hexdigest(),
-                host=platform.platform(), rungs={str(i): [] for i in range(1,4)})
+evidence = dict(**pins(RUST, LASER), rungs={str(i): [] for i in range(1,4)})
 errors = []
 
 
@@ -78,30 +75,6 @@ def harness():
     if data != (ROOT/'oracle/vectors.tsv').read_text():
         raise ValueError('pinned Rust answers or inputs changed')
     return data
-
-
-def replay(data):
-    lines = []
-    for row in data.splitlines():
-        kind,*a = row.split()
-        if kind == 'trace': continue
-        if kind == 'valid':
-            n,h,p = a
-            lines.append(f'cp_index_height_status(f64_from_bits({n}))=={h} and cp_index_port_status(f64_from_bits({n}))=={p}')
-        elif kind == 'split':
-            lo,hi,l,r,x = a
-            lines.append(f'f64_to_bits(cp_index_split(before: f64_from_bits({lo}), after: f64_from_bits({hi}), left: f64_from_bits({l}), right: f64_from_bits({r})))=={x}')
-        elif kind == 'token':
-            epoch,generation,ok=a
-            lines.append(f'cp_index_token_matches(epoch: 1, generation: 1, sent_epoch: {epoch}, sent_generation: {generation})=={["false","true"][int(ok)]}')
-        elif kind == 'edge':
-            n,_,_,_,mid,hi,_,_=a
-            lines.append(f'f64_to_bits(cp_index_split(before: 0.0, after: f64_from_bits({hi}), left: f64_from_bits({n}), right: f64_from_bits({n})))=={mid}')
-        else:
-            raise ValueError(row)
-    body = '\npub fn test_cp_units() -> bool:\n\tfacets no_gc\n'
-    body += ''.join(f'\tif not ({s}): return false\n' for s in lines)
-    return body+'\treturn true\n',len(lines)
 
 
 def units(data):
@@ -159,6 +132,11 @@ def main():
         seeds()
         return
     from integrate import integrated
+    sys.path.insert(0, str(ROOT))
+    from session.oracle.source import implementation
+    (WORK / 'session.lsrk').write_text(implementation() + Path('session/owner.lsrk').read_text())
+    run(1,LASER,'build','session.lsrk','--release','--lean','--owner','CpSession',
+        '--symbol-prefix','cps_','--emit-abi','session_abi','--static-lib','session_abi/libsession.a')
     if int(os.environ.get("CARGO_BUILD_JOBS", "4")) > 2:
         seeds()
         integrated(WORK, RUST, TARGET, evidence["rungs"]["3"])

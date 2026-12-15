@@ -142,6 +142,29 @@ pub fn cd_viewport_project(v, meta: Slice[u32], schema, shape: Slice[u8], ios: b
 		if not cd_field(schema:, at: p, edit field:): return 0
 		let tail=schema.tail(field.start)
 		let name=tail.take(field.size)
-		if not cd_view_field(v:, meta:, schema:, shape:, name:, field:, ios:, edit dst:, edit w:): return 0
+		if field.kind==5 and meta.len!=2:
+			if i>=meta.len/4: return 0
+			let m=meta.tail(i*4)
+			let constraints=m.take(2)
+			let start=m[2]
+			let size=m[3]
+			if start>shape.len or size>shape.len-start: return 0
+			let rest=shape.tail(start)
+			let record_shape=rest.take(size)
+			if not cd_view_field(v:, meta: constraints, schema:, shape: record_shape, name:, field:, ios:, edit dst:, edit w:): return 0
+		else:
+			if not cd_view_field(v:, meta:, schema:, shape:, name:, field:, ios:, edit dst:, edit w:): return 0
 	if field.end!=schema.len: return 0
 	return w.pos
+
+// The Book owns the resource indices and the 34-word snapshots.
+record CdViewportSamples:
+	first: u32
+	count: u32
+	snapshot: u32
+	projector: u32
+
+@export_abi
+pub fn cd_viewport_dispatch(projector: u32, v, meta: Slice[u32], schema, shape: Slice[u8], ios: bool, edit dst: Slice[u8]) -> u32:
+	if projector!=2: return 0
+	return cd_viewport_project(v:, meta:, schema:, shape:, ios:, edit dst:)

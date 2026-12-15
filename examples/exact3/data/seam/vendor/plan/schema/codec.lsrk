@@ -1,0 +1,78 @@
+// Codec tags 1..7 also identify Opcode operands.
+@export_abi
+pub fn plan_schema_codec(text: Slice[u8]) -> u32:
+	facets no_gc
+	if base_compare(a: text, b: b"u8")==0: return 1
+	if base_compare(a: text, b: b"u16")==0: return 2
+	if base_compare(a: text, b: b"u32")==0: return 3
+	if base_compare(a: text, b: b"f64")==0: return 4
+	if base_compare(a: text, b: b"str")==0: return 5
+	if text.len>=5 and base_compare(a: text.take(5), b: b"enum:")==0: return 6
+	if text.len>=4 and base_compare(a: text.take(4), b: b"idx:")==0: return 7
+	if text.len>=4 and base_compare(a: text.take(4), b: b"opt:")==0: return 8
+	if text.len>=6 and base_compare(a: text.take(6), b: b"range:")==0: return 9
+	if base_compare(a: text, b: b"code")==0: return 10
+	if base_compare(a: text, b: b"bytes")==0: return 11
+	if base_compare(a: text, b: b"bool")==0: return 12
+	if base_compare(a: text, b: b"i32")==0: return 13
+	if base_compare(a: text, b: b"string")==0: return 14
+	return 0
+
+@export_abi
+pub fn plan_schema_width(tag: u32) -> u32:
+	facets no_gc
+	if tag==1 or tag==6 or tag==12: return 1
+	if tag==2: return 2
+	if tag==4 or (tag>=9 and tag<=11): return 8
+	if tag==0 or tag>=14: return 0
+	return 4
+
+fn plan_schema_kind(s: Slice[u8], ends: Slice[u32], p: u32) -> u32:
+	facets no_gc
+	if p>=s.len or s[p]!=34: return 0
+	return plan_schema_codec(s.tail(p+1).take(ends[p]-p-2))
+
+fn plan_schema_target(s: Slice[u8], ends: Slice[u32], p: u32) -> u32:
+	facets no_gc, fuel
+	var i=p+1
+	while i<ends[p]-1:
+		if s[i]==58: return i+1
+		i+=1
+	return i
+
+fn plan_schema_name(s: Slice[u8], ends: Slice[u32], arr, i: u32) -> u32:
+	facets no_gc, fuel
+	let p=plan_schema_nth(s:, ends:, arr:, i:)
+	if p==s.len or s[p]==34: return p
+	return plan_schema_get(s:, ends:, obj: p, key: b"name")
+
+fn plan_schema_lookup(s: Slice[u8], ends: Slice[u32], arr: u32, name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if arr>=s.len or (s[arr]!=91 and s[arr]!=123): return 4294967295
+	var p=arr+1
+	var i: u32=0
+	while p<ends[arr]-1:
+		var key=p
+		if s[p]==123: key=plan_schema_get(s:, ends:, obj: p, key: b"name")
+		if key<s.len and s[key]==34 and base_compare(a: s.tail(key+1).take(ends[key]-key-2), b: name)==0: return i
+		if s[arr]==123: p=ends[p]+1
+		p=ends[p]+1
+		i+=1
+	return 4294967295
+
+fn plan_schema_list(s: Slice[u8], ends: Slice[u32], key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return plan_schema_get(s:, ends:, obj: 0, key:)
+
+@export_abi
+pub fn plan_schema_icon_path(table, field: Slice[u8]) -> bool:
+	facets no_gc
+	return base_compare(a: table, b: b"icons")==0 and base_compare(a: field, b: b"path")==0
+
+@export_abi
+pub fn plan_schema_row_width(tags: Slice[u8]) -> u32:
+	facets no_gc
+	var n: u32=0
+	for i in 0..<tags.len:
+		n+=plan_schema_width(as_u32(tags[i]))
+	return n

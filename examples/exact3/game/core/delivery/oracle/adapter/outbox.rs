@@ -13,6 +13,7 @@ fn checked(r: gc::GDReader) -> Result<gc::GDReader, DecodeError> {
                 3 => "a count within the bytes",
                 4 => "UTF-8",
                 5 => "the end of the value",
+                9 => "a growing list whose items encode to at least one byte",
                 _ => "valid shape",
             },
         }),
@@ -28,7 +29,9 @@ fn materialize<T: Data>(payload: &[u8], cue: bool) -> Result<T, DecodeError> {
     let mut shape = data::Writer::new();
     T::shape().encode(&mut shape);
     let shape = shape.as_bytes();
-    let mut nodes = vec![0; shape.len() * 8];
+    let words = u32::try_from(shape.len()).ok().and_then(|n| n.checked_mul(8))
+        .expect("delivery shape exceeds the portable node budget");
+    let mut nodes = vec![0; words as usize];
     let read = if cue {
         gc::gc_cue_value
     } else {

@@ -184,3 +184,123 @@ backend I/O and formats output. The first grouped probe mutation matched
 a string in both K and its replay. The selector now excludes test helpers.
 A manual replay without SDKROOT repeated the documented TAPI linker error.
 The scripted SDK selection and a repeat on that SDK passed.
+
+### Checkpoint and primary records
+
+Wire, records, types and the two apart codec definitions come directly
+from the refreshed collection-api sources. The build joins only the
+needed contiguous apart section. Typed values arrive in tag and payload
+words plus raw blobs. K builds the collection-api heap, serializes
+records and rows, and reads complete primary values including summaries.
+The adapter projects borrowed handles back to Rust only after success.
+The same row encoder now supplies checkpoint hashes. The differential
+covers malformed records, null slots, text, signed zeros, non-finite
+numbers, summary positions and trailing data. All 3,060 vectors passed.
+The first combined test reported `wasm32 Lean certify gate failed
+(1823/3240 sites Lean-certified)` in col_case_start. Extracting output
+comparison into its own function fixed verification.
+
+The first integrated build failed paged_retention with
+`prior inline bodies were retained: peak 3150934, retained 2240`.
+The adapter held three copies while materializing a row. Releasing
+the owned store reply before translating the verified heap restored
+the two-body maximum. The unmodified positive and seeded tests passed.
+
+### Keys, visits and checked records
+
+The original typed-key adapter eagerly encoded an entire loan. The first
+container_cost run showed `left: 1054632 right: 0` for a 1 MiB key
+and `left: [(9, 2914), (13, 5182)] right: [(0, 0), (13, 3382)]`
+for compound removal. K now takes one borrowed component at a time,
+uses bounded staging, and rewinds each temporary allocation. Only the
+final key is copied out. Both allocation tests passed unchanged.
+The replay includes marked and unmarked escaped width boundaries, mixed
+orders, decoded cuts, raw primary suffixes and range failures. It checks
+the stored identity collection and projected position. The identity key
+is intentionally not compared separately because the oracle does not.
+
+The expanded replay failed with `wasm32 Lean certify gate failed
+(2249/4396 sites Lean-certified)`. Verifying the module joined to the
+replay helpers without generated vector literals isolated col_case_keys.
+I split the streaming comparison from the two batch projections.
+
+### Opening a layout
+
+K builds the entire catalog from borrowed descriptor words. It selects
+a batched read for marked layouts and issues one read per collection
+otherwise. Each store completion advances the access state in the K
+heap. A failure suppresses later requests. The original collection-api
+layout code handles marked changes and probes. The local driver uses
+the same checks for unmarked adoption and adds the batch charge.
+The adapter submits exactly the requested keys and reconstructs the
+final typed batch after admission. A scripted StoreRead records every
+request and response while the pinned layout module executes. The
+60 traces include short reads, ownership changes, paged records, malformed
+layouts, busy reads, failed visits, occupied families and successful
+adoption. The order of the descriptor fixture matches batch key order.
+Extra vectors with a different permutation would improve coverage.
+The compiler rejected a replay variable named `fail` with
+`expected binding name`. Renaming it to refusal resolved this.
+
+### Job index
+
+On the merge to e1c90be60 I checked the new compiler notes. No collection
+entry appeared in the silent findings list. The declaration-only import
+feature still excludes the heap records passed between these functions.
+Snapshot 004 digest failed when joined with `mixed indentation. Use
+one tab or two spaces per level throughout the file`. The build normalizes
+indentation only on the generated compilation unit. Vendor files are
+unchanged. The reference uses Rust 1.100.1.
+
+The flat K job index stores collection and generation in order, followed
+by offset, size and pressure. It reclaims bytes on replacement and removal.
+This makes removal linear. The private abort tests use Rust indexing by
+reference. The first build failed with `E0608 cannot index into a value
+of type Jobs`. The test-only view materializes keys on demand.
+An initial pressure mutation survived. Both staging and publication
+flipped the same flag, cancelling each other. The replay checks the
+staged flag as well as the oldest published job. Job lookup projects
+from immutable key ranges. A mutable borrowed slice was rejected with
+LSR1013, so the nearest-cut scan retains offsets.
+
+### Origin admission and ordered reads
+
+K compares the complete app and collection names, checks catalog and
+layout records, requests a family occupancy probe on creation, and keeps
+the latest blocking refusal and its borrowed or copied name fields.
+The fixture replay includes six admissions, 44 recovery states and six
+interrupted opens. It compares the next head and retry after each stop.
+A second replay projects ordered records through both link modes and
+checks a missing and a corrupted locator. The K journal dictates the
+gather order, the remaining count and the return order. The adapter
+invokes product links supplied by callers. The private harness initially
+failed with E0382 (moved collection) and E0507 (moving a static schema).
+It now borrows the fixture fields for each fresh descriptor.
+
+The integrated catalog tests exercised these paths. The differential
+traces are a subset of the full origin suite and do not justify marking
+all the individual Rust test files replayed. The current fault counts
+cover our explicit seeds. The expanded mutation audit is pending.
+
+### Origin edit staging
+
+A K heap records the changes, unique keys and locators. Two gathers
+read only the requested primaries and positions, in order. Invalid
+changes remain pending until earlier errors have been checked. K applies
+successive edits to the staged version of each row. A batch is published
+only after conflict, width and storage charge checks. The adapter lends
+the backing store and converts ordered requests to Store calls. A
+32-trace replay checks every observed read and the entire batch of
+puts and deletes, matching entries independently of map iteration order.
+There are 24 more range traces, and 16 combinations of generation,
+stamp, and key equality. The harvest initially failed with E0425 and
+E0308 because the original module's PrimaryRecord and the library's
+PrimaryRecord are distinct types. The harness now uses the defining
+module at each boundary.
+
+The check reads both pins from the coordinator's pin commands in the
+lane and captures rustc --version. For an independent checkout set
+RUST_TREE to the Exact3 Git checkout, CARGO_TARGET_DIR to a dedicated
+scratch target, and select the pinned toolchain and Laser tools. Without
+the coordinator environment the check reads the repository commits
+from the tool and Rust checkouts.

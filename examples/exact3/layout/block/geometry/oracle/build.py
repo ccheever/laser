@@ -3,8 +3,9 @@ import sys, json
 
 sys.path.append("oracle")
 from run import tmp, units, join, laser, run
-src = ["vendor/layout/api/shared.lsrk",*units,"vendor/layout/api/core/types.lsrk","shared.lsrk"]
-src += ["geometry/"+name for name in Path("geometry/SOURCES").read_text().splitlines()]
+src = ["vendor/layout/api/shared.lsrk",*units,"vendor/layout/api/core/types.lsrk",
+       "vendor/layout/api/core/ratio.lsrk","vendor/layout/api/views/scroll.lsrk","shared.lsrk"]
+src += ["geometry/logical.lsrk","geometry/geometry.lsrk"]
 src += ["geometry/oracle/wire.lsrk"]
 geo = tmp/"geometry"
 geo.mkdir(exist_ok=True)

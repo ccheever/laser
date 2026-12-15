@@ -1,0 +1,54 @@
+file	line	was	became	reason
+chain.lsrk	48	>=	>	rtRootFor already walks this same parent chain to a root or null and rejects the out-of-range sentinel. The remaining cycle test is unchanged.
+codec.lsrk	59	<	<=	With exactly six bytes left the pair can consume the entire input, leaving no string terminator. Both versions reject that truncated request.
+codec.lsrk	179	>=	>	The loop head already requires divisor positive. The stronger assertion is true on every body entry and has no effect on the digit stream.
+geometry.lsrk	5	>=	>	At x equal to width, width minus x is zero. Every unsigned w then satisfies the following edge rejection.
+geometry.lsrk	12	false	true	The changed test still returns true. The separating zero-width hinge is at 450 and the conditional failure is unreachable.
+geometry.lsrk	12	route_hinge(width: 900, dual: 1, separating: 1, x: 450, w: 0)!=450	false	The changed test still returns true. The separating zero-width hinge is at 450 and the conditional failure is unreachable.
+geometry.lsrk	13	false	true	The changed test still returns true. Any nonzero dual flag and either interior coordinate give zero for a nonseparating zero-width hinge.
+geometry.lsrk	13	route_hinge(width: 900, dual: 1, separating: 0, x: 450, w: 0)!=0	false	The changed test still returns true. Any nonzero dual flag and either interior coordinate give zero for a nonseparating zero-width hinge.
+geometry.lsrk	13	450	449	The changed test still returns true. Any nonzero dual flag and either interior coordinate give zero for a nonseparating zero-width hinge.
+geometry.lsrk	13	1	2	The changed test still returns true. Any nonzero dual flag and either interior coordinate give zero for a nonseparating zero-width hinge.
+geometry.lsrk	14	route_hinge(width: 800, dual: 1, separating: 0, x: 780, w: 32)!=0	false	The changed test still returns true. Both 780 + 32 and 781 + 32 exceed 800, so the hinge is absent.
+geometry.lsrk	14	false	true	The changed test still returns true. Both 780 + 32 and 781 + 32 exceed 800, so the hinge is absent.
+geometry.lsrk	14	780	781	The changed test still returns true. Both 780 + 32 and 781 + 32 exceed 800, so the hinge is absent.
+geometry.lsrk	15	0	1	Only test data changes. With positive width 32 strictly inside the viewport, separating does not affect the returned x.
+project.lsrk	142	==	!=	A stored owner is followed by a column increment. Revisiting an owned column is possible only at column 2, where the increment is capped and the owner has no other reader.
+project.lsrk	191	>	>=	At equality this assignment stores the existing maximum.
+project.lsrk	204	>	>=	At equality col + 1 already equals the maximum, so the extra assignment is idempotent.
+router.lsrk	147	>	>=	Equal ranks require identical tab names. A retained tab with that name already returned at the start of rtSeat, before insertion.
+runner.lsrk	68	h[5]!=0	false	With refusal latched, rtJson cannot allocate or enter its body. The final latch check still returns zero before writing any destination byte.
+vendor/location/store.lsrk	63	<=	<	When end equals i both paths allocate one empty buffer. The copy loop has zero iterations.
+table.lsrk	142	symbolic and rtWild(part: value, h: h)	false	In this branch seg is literal. A wildcard value starts with a colon and cannot be equal to seg, so the following equality check rejects it.
+table.lsrk	246	false	true	The literal set is used only after pattern validation on tables without captures. Domains are absent and no value is a wildcard, so symbolic and concrete comparison agree.
+vendor/base/text.lsrk	9	a.len<b.len	true	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/base/text.lsrk	16	start>s.len or needle.len>s.len-start	true	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/base/text.lsrk	16	>	>=	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/base/text.lsrk	20	true	false	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/base/text.lsrk	21	<	<=	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/base/text.lsrk	22	s[i+j]!=needle[j]	true	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/base/text.lsrk	33	<	<=	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/base/text.lsrk	46	upper and x>=97 and x<=122	false	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/base/text.lsrk	47	not upper and x>=65 and x<=90	false	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/base/text.lsrk	76	<	<=	At end of input base_scalar returns 0xffffffff. Its high word is zero so the error expression returns exactly the length, as the loop exit does.
+vendor/base/text.lsrk	99	==	!=	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/base/text.lsrk	110	at<s.len	false	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/base/text.lsrk	113	!=	==	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/base/text.lsrk	113	k!=2	false	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/base/text.lsrk	113	k!=2	true	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/base/text.lsrk	123	x>=2048	true	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/base/text.lsrk	123	x>=2048	false	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/base/text.lsrk	126	x>=65536	true	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/base/text.lsrk	129	n>dst.len-at	true	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/base/text.lsrk	131	<	<=	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/base/text.lsrk	140	!=	==	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/base/text.lsrk	155	j>0 and (not mapped or x==0)	false	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/base/text.lsrk	155	j>0 and (not mapped or x==0)	true	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/base/text.lsrk	156	and	or	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/base/text.lsrk	156	==	!=	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/base/text.lsrk	158	end==n	false	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/base/text.lsrk	161	k!=2	false	The source join extracts only base_scalar and base_validate (53–80). This mutation leaves every joined byte unchanged.
+vendor/location/url.lsrk	5	true	false	Only typed query encoding uses mode zero. Route uses component, fragment, path and browser query encoding.
+vendor/location/url.lsrk	63	>	>=	The changed byte limit is guarded by decode mode zero. Route only uses fragment decoding in mode one and lossy decoding in mode two.
+vendor/location/url.lsrk	96	left	true	All calls reachable from route pass left=true. The sole false call is in the unused loc_encode_fragment helper.
+values.lsrk	213	<	<=	At the end of the array rtAt returns zero. Even if that compares equal to an empty key, the following value read also returns zero, the same absent result.

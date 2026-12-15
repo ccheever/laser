@@ -45,3 +45,125 @@ pub fn sc_actions(data: Slice[u8], edit order: Slice[u32]) -> u32:
 @export_abi
 pub fn sc_binding(player,owner: u32, shaped: bool) -> bool:
 	return player==owner and not shaped
+
+// Each frozen origin points into a backing table supplied by the caller.
+// st holds the pending request and the next source content index.
+// 1 decode arguments, 2 construct world, 3 load save, 4 decode capsule,
+// 5 open replay, 6 seek, 7 load replay save, 8 add content, 9 load with
+// source. 10 propagates an effect refusal, 11 rejects absent starts.
+record ScOrigin:
+	tag: u32
+	sources: u32
+
+@export_abi
+pub fn sc_origin(edit st: Slice[u32], tag,sources: u32, ok: bool) -> u32:
+	if st.len!=2: return SC_NONE
+	let origin=ScOrigin(tag:,sources:)
+	let phase=st[0]
+	if not ok: return 10
+	if phase==0:
+		st[1]=0
+		if origin.tag>3: return 11
+		if origin.tag==0: st[0]=1
+		if origin.tag==1: st[0]=3
+		if origin.tag==2: st[0]=4
+		if origin.tag==3:
+			st[0]=9
+			if origin.sources!=0: st[0]=8
+	else if phase==1 or (phase>=4 and phase<=6):
+		st[0]=phase+1
+	else if phase==8:
+		st[1]=st[1]+1
+		if st[1]==origin.sources: st[0]=9
+	else if phase==2 or phase==3 or phase==7 or phase==9:
+		st[0]=12
+		return 0
+	else: return SC_NONE
+	return st[0]
+
+@export_abi
+pub fn sc_has_action(data,name: Slice[u8]) -> bool:
+	if not gd_utf8(name): return false
+	var at: u32=0
+	while at<data.len:
+		let end=sc_end(data,at)
+		if end==SC_NONE: return false
+		let tail=data.tail(at+4)
+		if base_compare(a: tail.take(end-at-4),b: name)==0: return true
+		at=end
+	return false
+
+@export_abi
+pub fn sc_settings(motion,contrast,dark: bool) -> u32:
+	var flags: u32=8
+	if motion: flags+=1
+	if contrast: flags+=2
+	if dark: flags+=4
+	return flags
+
+// Create, apply insets, then install anchors in insertion order.
+@export_abi
+pub fn sc_view_request(phase,count: u32) -> u32:
+	if phase<2: return phase+1
+	if phase-2<count: return 3
+	return 0
+
+// Build a frozen origin from public Data effects. The host encodes an
+// argument (1), encodes a capsule (2), or visits Content (3). Request 4
+// copies the primary blob, then 5 copies each source. The tag, clock,
+// identity, content cursor and next request are retained across calls.
+@export_abi
+pub fn sc_freeze(edit meta: Slice[u64], tag: u32, stamp,logic,content: u64, sources: u32, ok: bool) -> u32:
+	if meta.len!=6 or not ok: return SC_NONE
+	let phase=meta[5]
+	if phase==0:
+		if tag>3: return SC_NONE
+		meta[0]=as_u64(tag)
+		meta[1]=0
+		meta[2]=0
+		meta[3]=0
+		meta[4]=0
+		if tag==0 or tag==2:
+			meta[1]=stamp
+			meta[2]=logic
+			meta[3]=content
+		meta[5]=4
+		if tag==0: meta[5]=1
+		if tag==2: meta[5]=2
+		if tag==3: meta[5]=3
+	else if phase<4: meta[5]=4
+	else if phase==4 or phase==5:
+		if phase==5: meta[4]=meta[4]+1
+		if meta[0]!=3 or meta[4]>=as_u64(sources):
+			meta[5]=6
+			return 0
+		meta[5]=5
+	else: return SC_NONE
+	return as_u32(meta[5])
+
+// Directory entries are cumulative ends. Retry after growth leaves both
+// directory and the last published offset intact, even for empty blobs.
+@export_abi
+pub fn sc_blob(n: u32, src: Slice[u8], edit ends: Slice[u32], edit store: Slice[u8]) -> u32:
+	if n>=ends.len: return SC_NONE
+	var at: u32=0
+	if n!=0: at=ends[n-1]
+	if src.len>=SC_NONE-at: return SC_NONE
+	let end=at+src.len
+	if end>store.len: return end
+	ends[n]=sc_write(edit dst: store,pos: at,src:)
+	return end
+
+// Preserve every input bit, including NaNs, through view construction.
+// Insets are in top, right, bottom, left order.
+@export_abi
+pub fn sc_view_data(edit fields: Slice[u32], id,width,height,scale: u32, safe: Slice[u32]) -> bool:
+	if fields.len!=8 or (safe.len!=0 and safe.len!=4): return false
+	fields[0]=id
+	fields[1]=width
+	fields[2]=height
+	fields[3]=scale
+	for i in 0..<4:
+		fields[4+i]=0
+		if safe.len==4: fields[4+i]=safe[i]
+	return true

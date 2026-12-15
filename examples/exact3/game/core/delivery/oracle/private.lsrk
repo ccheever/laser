@@ -81,10 +81,12 @@ pub fn test_gc_delivery_projection() -> bool:
 	let short=gc_delivery_plan(state: s, messages: m.as_slice(), cues: c.as_slice(), mr: mr.as_slice(), cr: cr.as_slice(), confirmed: 2, through: 0, mode: 0, edit order: order.as_mut_slice().take_mut(3))
 	if short.full!=1 or short.required!=4 or short.written!=0 or short.through!=0 or order[1]!=0: return false
 	let live=gc_delivery_plan(state: s, messages: m.as_slice(), cues: c.as_slice(), mr: mr.as_slice(), cr: cr.as_slice(), confirmed: 2, through: 0, mode: 0, edit order: order.as_mut_slice())
-	if live.full!=0 or live.written!=4 or live.messages!=2 or live.cues!=2 or live.through!=2: return false
+	if live.retain!=0 or live.full!=0 or live.written!=4 or live.messages!=2 or live.cues!=2 or live.through!=2: return false
 	if order[0]!=0 or order[1]!=4294967296 or order[2]!=1 or order[3]!=4294967297: return false
 	let stage=gc_delivery_plan(state: s, messages: m.as_slice(), cues: c.as_slice(), mr: mr.as_slice(), cr: cr.as_slice(), confirmed: 3, through: 1, mode: 1, edit order: order.as_mut_slice())
-	if stage.written!=0 or stage.messages!=0 or stage.cues!=0 or stage.through!=1: return false
+	if stage.retain!=1 or stage.written!=0 or stage.messages!=0 or stage.cues!=0 or stage.through!=1: return false
+	let invalid=gc_delivery_plan(state: s, messages: m.as_slice(), cues: c.as_slice(), mr: mr.as_slice(), cr: cr.as_slice(), confirmed: 3, through: 1, mode: 3, edit order: order.as_mut_slice().take_mut(0))
+	if invalid.full!=2 or invalid.retain!=1 or invalid.through!=1 or invalid.required!=0: return false
 	let replay=gc_delivery_plan(state: s, messages: m.as_slice(), cues: c.as_slice(), mr: mr.as_slice(), cr: cr.as_slice(), confirmed: 3, through: 1, mode: 2, edit order: order.as_mut_slice())
 	if replay.written!=1 or order[0]!=8589934593 or replay.messages!=3 or replay.through!=3: return false
 	let entry=gc_delivery_emission(order[0])
@@ -141,3 +143,44 @@ pub fn test_gc_delivery_snapshot() -> bool:
 	if gc_outbox_equal(a: s, b: other, am: m.as_slice(), ac: b"", bm: data.as_slice().tail(4), bc: b""): return false
 	data[20]=114
 	return not gc_outbox_equal(a: s, b: s, am: m.as_slice(), ac: b"", bm: data.as_slice().tail(4), bc: b"")
+
+pub fn test_gc_delivery_request_precedence() -> bool:
+	if gc_delivery_room(have: 16, need: 16)!=16: return false
+	if gc_delivery_room(have: 17, need: 16)!=17: return false
+	if gc_delivery_room(have: 0, need: 0)!=0: return false
+	if gc_delivery_room(have: 9, need: 20)!=20: return false
+	var m: FixedArray[u8, 24]=fixed_new()
+	var rows: FixedArray[u32, 1]=fixed_new()
+	let s=gc_outbox_new()
+	let full=gc_outbox_message(state: s, edit stream: m.as_mut_slice().take_mut(20), edit rows: rows.as_mut_slice(), tick: 5, topic: b"aa", payload: b"xyz")
+	if full.status!=1 or full.bytes!=40 or full.rows!=1 or full.slots!=0 or full.message_end!=0 or m[0]!=0: return false
+	let text=gc_outbox_message(state: s, edit stream: m.as_mut_slice().take_mut(1), edit rows: rows.as_mut_slice(), tick: 5, topic: b"\xff", payload: b"x")
+	if text.status!=3 or text.messages!=0 or m[0]!=0: return false
+	var high=s
+	high.message_end=4294967290
+	let limit=gc_outbox_message(state: high, edit stream: m.as_mut_slice(), edit rows: rows.as_mut_slice(), tick: 5, topic: b"A", payload: b"")
+	if limit.status!=2 or limit.message_end!=high.message_end or limit.bytes!=0: return false
+	let both=gc_outbox_message(state: high, edit stream: m.as_mut_slice(), edit rows: rows.as_mut_slice(), tick: 5, topic: b"\xff", payload: b"")
+	return both.status==3 and both.message_end==high.message_end and m[0]==0
+
+pub fn test_gc_delivery_reader_precedence() -> bool:
+	var nodes: FixedArray[u64, 32]=fixed_new()
+	let full=gc_message_value(shape: b"\x00", payload: b"\x02", edit nodes: nodes.as_mut_slice().take_mut(7))
+	if full.code!=8 or full.written!=0: return false
+	let bad=gc_cue_value(shape: b"\x11", payload: b"", edit nodes: nodes.as_mut_slice().take_mut(0))
+	if bad.code!=2 or bad.why!=6 or bad.at!=0: return false
+	let trailing=gc_cue_value(shape: b"\x03x", payload: b"", edit nodes: nodes.as_mut_slice())
+	if trailing.code!=2 or trailing.why!=5 or trailing.at!=1: return false
+	let empty=gc_message_value(shape: b"\x0c\x0d\x00\x00\x00\x00\x01", payload: b"\x01\x00\x00\x00x", edit nodes: nodes.as_mut_slice())
+	if empty.code!=2 or empty.why!=9 or empty.at!=4: return false
+	let variant=gc_message_value(shape: b"\x10\x23\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", payload: b"\x07\x00\x00\x00", edit nodes: nodes.as_mut_slice())
+	if variant.code!=5 or variant.tag!=7 or variant.ty!=35: return false
+	var stream: FixedArray[u8, 16]=fixed_new()
+	var rows: FixedArray[u32, 1]=fixed_new()
+	let small=gc_delivery_open(src: b"\x01\x00\x00\x00abcdefgh", cue: false, edit stream: stream.as_mut_slice().take_mut(7), edit rows: rows.as_mut_slice())
+	if small.code!=8 or small.tag!=1 or small.written!=0: return false
+	let ok=gc_delivery_open(src: b"\x00\x00\x00\x00", cue: true, edit stream: stream.as_mut_slice().take_mut(0), edit rows: rows.as_mut_slice().take_mut(0))
+	if ok.code!=0 or ok.tag!=0 or ok.written!=0: return false
+	let m=gc_outbox_open(messages: small, cues: ok, digest: 11)
+	let c=gc_outbox_open(messages: ok, cues: small, digest: 11)
+	return m.status==2 and c.status==2 and m.digest==0 and c.digest==0

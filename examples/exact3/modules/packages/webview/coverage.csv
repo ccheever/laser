@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-modules/packages/webview/src/adapter_tests.rs,579,test,untouched,0,,Interface only
-modules/packages/webview/src/artifact_jail.rs,531,src,partial,2,artifact_jail.lsrk,Jail checks and controller transitions. Rust projects public fields and maps
-modules/packages/webview/src/lib.rs,784,src,untouched,0,,Interface only
-modules/packages/webview/src/native.rs,457,src,untouched,0,,Interface only
-modules/packages/webview/src/tests.rs,1379,test,partial,0,artifact_jail.lsrk,Jail cases only
+modules/packages/webview/src/adapter_tests.rs,579,test,replayed,3,schema.lsrk vendor/base/text.lsrk oracle/vectors.txt,Four Linux tests. Source probes replay original and seeded files. macOS probe inputs only
+modules/packages/webview/src/artifact_jail.rs,531,src,complete,3,artifact_jail.lsrk values.lsrk types.lsrk text.lsrk store.lsrk,K controls jail and public field updates. Rust projects caller-editable values
+modules/packages/webview/src/lib.rs,784,src,complete,3,schema.lsrk store.lsrk session.lsrk reducer.lsrk values.lsrk text.lsrk,K session image and filesystem requests. Zoom and permissions called through adapter. Host performs I/O and projects borrowed data
+modules/packages/webview/src/native.rs,457,src,complete,3,native.lsrk navigation.lsrk session.lsrk store.lsrk values.lsrk,K navigation and queue transitions. External ModuleDoor executes requests
+modules/packages/webview/src/tests.rs,1379,test,replayed,3,oracle/vectors.txt oracle/private.lsrk vendor/base/text.lsrk,Eight Linux cases plus Swift adapter input replay. No macOS execution

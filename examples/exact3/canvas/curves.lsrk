@@ -251,7 +251,7 @@ fn canvas_round_rect(a: Slice[f64],edit dst: Slice[f64]) -> u32:
 		let sum=r[2*i+axis]+r[2*((i+1)%4)+axis]
 		var side=w
 		if axis==1: side=h
-		if sum>0.0 and side/sum<scale: scale=side/sum
+		if sum>0.0 and side/sum<=scale: scale=side/sum
 	if scale<1.0:
 		for i in 0..<8:
 			r[i]=r[i]*scale

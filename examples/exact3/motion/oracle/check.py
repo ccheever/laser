@@ -24,8 +24,9 @@ pin = Path(os.environ["KPORT"]) / "compiler-pin"
 abi = d / "abi"
 oracle = Path("oracle")
 adapt = oracle / "adapter"
-entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition","parse","animation","animation_schedule"]
+entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition","parse","animation","animation_schedule","animation_parse","engine_slots","engine_links","engine","engine_first_frame","engine_schedule","engine_clock","engine_animate","engine_timeline","engine_path","engine_played","engine_hold","gesture_mod","gesture_types"]
 module_paths = {k:k.replace("_","/")+".rs" for k in entries}
+module_paths["engine_first_frame"]="engine/first_frame.rs"
 color_math = ["vendor/color/"+f for f in ("common","math","trig")]
 color = ["vendor/color/"+Path(f).stem for f in Path("vendor/color/join").read_text().split()]
 num = ["vendor/num/"+f for f in ("records","decimal","writer","lib","digits","text","utf8")]
@@ -93,17 +94,89 @@ def suites(folder, env=None):
     return results
 
 
+def stock_libraries():
+    log=cargo("stock","build","-p","exact-motion","--message-format=json")
+    libs={}
+    for line in log.splitlines():
+        if line.startswith("{"):
+            item=json.loads(line)
+            if item.get("reason")=="compiler-artifact":
+                for filename in item["filenames"]:
+                    if filename.endswith(".rlib"):
+                        libs[item["target"]["name"]]=Path(filename)
+    assert set(libs)=={"exact_num","libm","exact_color","exact_motion"}, libs
+    return libs
+
+
+def dependencies(libs):
+    flags=["--extern", "stock="+str(libs["exact_motion"])]
+    for path in sorted({p.parent for name,p in libs.items() if name!="exact_motion"}):
+        flags.extend(["-L","dependency="+str(path)])
+    return flags
+
+
+def internal_cases():
+    path=workspace("private")/"motion/src/engine/slots.rs"
+    with path.open("a") as out:
+        out.write("\n"+(oracle/"engine_slots.rs").read_text())
+    log=cargo("private","test","--lib","-p","exact-motion","slot_observer::capture","--","--nocapture","--test-threads=1")
+    rows=re.findall(r"SLOT ([a-f0-9]{52})",log)
+    assert len(rows)==15904 and "1 passed; 0 failed" in log, (len(rows),log[-500:])
+    return "\n".join(rows)+"\n"
+
+
+def engine_cases():
+    root=workspace("observe")/"motion"
+    path=root/"src/engine.rs"
+    test=root/"tests/it"
+    main=(test/"main.rs").read_text()
+    cases=main[main.index("pub fn keyframed"):]
+    for case in ("engine","height","culling_and_cause","presence"):
+        code=(test/(case+".rs")).read_text().replace("exact_motion::","crate::").replace("use crate::keyframed;","use super::keyframed;")
+        for method in ["observe","observe_with_cause","advance","snap","observe_settled"]:
+            code=code.replace("."+method+"(",".capture_"+method+"(")
+        cases+="\nmod case_"+case+"{\n"+code+"\n}\n"
+    with path.open("a") as out:
+        out.write("\n"+(oracle/"engine_rows.rs").read_text()+"\n")
+        out.write('include!("../engine_probe.rs");\n')
+    (root/"engine_probe.rs").write_text((oracle/"engine.rs").read_text().replace("// CASES",cases))
+    log=cargo("observe","test","--lib","-p","exact-motion","engine_probe::","--","--nocapture","--test-threads=1")
+    rows=re.findall(r"ENGINE ([a-f0-9]+)",log)
+    assert "39 passed; 0 failed" in log and len(rows)>500,(len(rows),log[-360:])
+    return "\n".join(rows)+"\n"
+
+
 def vectors(entry, lib):
-    fixture(d, entry)
-    if entry=="animation": shutil.copy(oracle/"anim_rows.rs",d)
-    src=shutil.copy(oracle/(entry+".rs"),d)
-    extras=[]
-    if entry in ["spring","uikit"]:
-        libm, = (lib/"deps").glob("liblibm-*.rlib")
-        extras=["--extern","libm="+str(libm)]
-    call("rustc","--edition=2021",src,*extras,"--extern","stock="+str(lib/"libexact_motion.rlib"),
-         "-L","dependency="+str(lib/"deps"),"-o",d/("harvest_"+entry))
-    raw = call(d/("harvest_"+entry))
+    if entry=="engine_slots":
+        raw=internal_cases()
+    elif entry.startswith("gesture_"):
+        import importlib
+        probe=importlib.import_module(entry).probe
+        raw=probe(workspace(entry)/"motion",cargo)
+    elif entry=="engine_hold":
+        from holds import probe
+        raw=probe(workspace("holds")/"motion",cargo)
+    elif entry=="engine_played":
+        from tracks import probe
+        raw=probe(workspace("tracks")/"motion",cargo)
+    elif entry=="engine_animate":
+        from players import probe
+        raw=probe(workspace("players")/"motion",cargo)
+    elif entry=="engine_clock":
+        from playback import probe
+        raw=probe(workspace("playback")/"motion",cargo)
+    elif entry=="engine":
+        raw=engine_cases()
+    else:
+        fixture(d, entry)
+        if entry in ("animation","animation_parse"): shutil.copy(oracle/"anim_rows.rs",d)
+        src=shutil.copy(oracle/(entry+".rs"),d)
+        extras=[]
+        if entry in ["spring","uikit"]:
+            libm = lib["libm"]
+            extras=["--extern","libm="+str(libm)]
+        call("rustc","--edition=2021",src,*extras,*dependencies(lib),"-o",d/("harvest_"+entry))
+        raw = call(d/("harvest_"+entry))
     packed=oracle/(entry+".bin.gz")
     if packed.exists():
         assert raw and bytes.fromhex(raw)==gzip.decompress(packed.read_bytes()), "vector drift in "+entry
@@ -115,12 +188,10 @@ def vectors(entry, lib):
 
 
 def harvest():
-    cargo("stock", "build", "-p", "exact-motion")
-    lib = target/"stock/debug"
+    lib=stock_libraries()
     shutil.copy(oracle/"velocity.rs", d)
     shutil.copy(rust/"motion/tests/it/engine.rs", d)
-    call("rustc","--edition=2021","--test",d/"velocity.rs","--extern",
-         "stock="+str(lib/"libexact_motion.rlib"), "-L", "dependency="+str(lib/"deps"),
+    call("rustc","--edition=2021","--test",d/"velocity.rs",*dependencies(lib),
          "-o",d/"harvest")
     log = call(d/"harvest","--nocapture","--test-threads=1")
     assert totals(log) == 22
@@ -133,7 +204,7 @@ def harvest():
     tests = 'const MOTION_VELOCITY_VECTORS: Slice[u8]=b"'+data+'"\n'+(oracle/"velocity.lsrk").read_text()
 
 
-    return {"velocity":tests, **{entry:vectors(entry,lib) for entry in entries[1:] if entry not in ("color_css","animation_schedule")}}
+    return {"velocity":tests, **{entry:vectors(entry,lib) for entry in entries[1:] if entry not in ("color_css","animation_schedule","engine_first_frame","engine_schedule","engine_timeline","engine_path","gesture_mod")}}
 
 
 def verify(src, arch):
@@ -151,7 +222,7 @@ def source(files):
 
 def build():
     src = d/"motion.lsrk"
-    files=["vendor/base/text"]+num+color+["types","wasm_runtime"]+entries
+    files=["vendor/base/text"]+num+color+["types","wasm_runtime","engine_index"]+entries
     seen={}
     for name in files:
         for item in re.findall(r"^(?:pub )?(?:fn|sum|record|const) (\w+)",source([name]),re.M):
@@ -185,7 +256,17 @@ def replay(body):
         mutations = list(csv.reader(f,delimiter="\t"))
     def refuse(row):
         entry, label, before, after = row
+        playback=["engine_first_frame","engine_schedule","engine_clock"]
+        playback_deps=["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition","animation"]
         deps = {
+            "gesture_mod": num+["velocity","gesture_types"],
+            "gesture_types": num+["velocity","gesture_mod"],
+            "engine_hold": playback_deps+["engine_slots","engine_links","engine","engine_first_frame","engine_clock"],
+            "engine_played": playback_deps+["engine_slots","engine_links","engine","engine_path"],
+            "engine_path": playback_deps+["engine_slots","engine_links","engine","engine_played"],
+            "engine_animate": playback_deps+["engine_slots","engine_first_frame","engine_clock","engine_timeline"],
+            "engine_timeline": playback_deps+["engine_slots","engine_first_frame","engine_clock","engine_animate"],
+            **{e:playback_deps+[f for f in playback if f!=e] for e in playback},
             "velocity": [], "word": num, "math": color_math,
             "easing": num+["velocity","word"],
             "spring": num+color_math+entries[:4],
@@ -196,13 +277,18 @@ def replay(body):
             "path": num+["velocity"],
             "transition": num+color+["velocity","word","easing","math","spring","property"],
             "animation": num+color+["velocity","word","easing","math","spring","property","transition","animation_schedule"],
+            "engine_slots": num+color+["velocity","property"],
+            "engine": num+color+["velocity","word","easing","math","spring","property","transition","animation","animation_schedule","engine_slots","engine_links","engine_index"],
+            "engine_index": num+color+["velocity","word","easing","math","spring","property","transition","animation","animation_schedule","engine_slots","engine_links","engine"],
+            "engine_links": num+color+["velocity","word","easing","property"],
+            "animation_parse": ["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition","color_css","color","parse","animation","animation_schedule"],
             "animation_schedule": num+color+["velocity","word","easing","math","spring","property","transition","animation"],
             "parse": ["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition"]
         }[entry]
         original=source([entry])
         assert original.count(before)==1 and before!=after, (entry,label)
         mutant = d/("mutant_"+entry+"_"+label+".lsrk")
-        replay_case=cases[{"color_css":"color","animation_schedule":"animation"}.get(entry,entry)]
+        replay_case=cases[{"color_css":"color","animation_schedule":"animation","engine_index":"engine","engine_first_frame":"engine_clock","engine_schedule":"engine_clock","engine_timeline":"engine_animate","engine_path":"engine_played","gesture_mod":"gesture_types"}.get(entry,entry)]
         mutant.write_text(source(deps+["types"])+original.replace(before,after)+replay_case)
         v = json.loads(call(laser,"test",mutant,"--json",reject=True))
         assert v["failed"]>0 and v["arms"]==arms and not v["ok"], (label, v)
@@ -265,12 +351,54 @@ def main():
     tools.mkdir(exist_ok=True)
     if not (tools/"ar").exists(): (tools/"ar").symlink_to(shutil.which("llvm-ar"))
     os.environ["PATH"]=str(tools)+":"+os.environ["PATH"]
+    report["rustc"]=call("rustc","--version").strip()
     workspace("stock")
     if not bench: stage["stock"]=suites("stock")
     stage=report["rung1"]
     body=build()
     if not bench: replay(body)
     integrate()
+
+
+def link_adapter(original,impl):
+    decl=original[original.index("use super::*;"):original.index("impl EngineLinks {")]
+    decl=decl.replace("pub struct EngineLinks {","pub struct EngineLinks {\n    mode:u32,")
+    names=re.findall(r"pub\(super\) (\w+):",decl)
+    argc=[3,2,1,3,3,3,3,3,3,4,3,3,1,1,3,3,4,1,3,3,4,4,5,4,3,4,4]
+    assert len(names)==len(argc)==27
+    call("rustc","--edition=2021",oracle/"link_table.rs","--extern","laser_motion="+str(abi/"liblaser_motion.rlib"),
+         "-Lnative="+str(abi),"-o",d/"link_table")
+    rows=call(d/"link_table").splitlines()
+    assert len(rows)==2
+    tables=[]
+    for mode,row in enumerate(rows):
+        label,*tags=row.split()
+        assert len(tags)==27
+        which=["ALL","SETTLE"][mode]
+        fields=[f'name:"{label}"',f'mode:{mode}']
+        for name,arity,tag in zip(names,argc,map(int,tags)):
+            if tag==0: value="Engine::"+name+"_full"
+            elif tag==1: value="settle_observe"
+            elif tag==2: value="settle_advance"
+            else:
+                body={3:"None",4:"()",5:"Ok(())",6:"Ok(engine.now)",7:"Ok(None)",8:"Ok(false)",9:"false"}[tag]
+                args=["_"]*arity
+                if tag==6: args[0]="engine"
+                value="|"+",".join(args)+"|"+body
+            fields.append(name+":"+value)
+        tables.append(f"/// Static {which} table.\npub const {which}:EngineLinks=EngineLinks{{"+",".join(fields)+"};\n")
+    return impl.replace("// DECLARATIONS",decl).replace("// TABLES","\n".join(tables))
+
+
+def engine_adapter(original,impl):
+    head=original[original.index("use crate::property"):original.index("use std::collections")]
+    head+=original[original.index("mod animate;"):original.index("/// Bitwise")]
+    head+=original[original.index("/// One process-unique"):original.index("// Engine keys")]
+    head+=original[original.index("/// The motion state of every node"):original.index("impl Engine {")]
+    head=head.replace("HashSet<(u64, Property), BuildHasherDefault<SlotHasher>>","Set<(u64, Property)>").replace("BTreeSet<","Set<").replace("BTreeMap<","Table<")
+    if "engine_animate" in entries: head=head.replace("lowered: [bool; Property::SLOTS]","lowered: u32")
+    assert "fn " not in head
+    return impl.replace("// DECLARATIONS",head).replace("// INDEX",(adapt/"engine_index.rs").read_text()).replace("// ROWS",(oracle/"engine_rows.rs").read_text())
 
 
 def integrate():
@@ -281,6 +409,24 @@ def integrate():
         dest=base/"motion/src"/module_paths[entry]
         original=dest.read_text()
         impl=(adapt/(entry+".rs")).read_text()
+        if entry=="engine_links": impl=link_adapter(original,impl)
+        if entry=="engine": impl=engine_adapter(original,impl)
+        if entry.startswith("gesture_"):
+            from gesture import adapter
+            impl=adapter(entry,original,impl)
+        if entry=="engine_hold":
+            decl=original[original.index("use super::"):original.index("impl HoldToken {")]
+            decl+=original[original.index("/// A hold's identity"):original.index("impl TransformHold {")]
+            decl+=original[original.index("/// How ownership"):original.index("impl Engine {")]
+            impl=impl.replace("// DECLARATIONS",decl)
+        if entry=="engine_path":
+            impl=impl.replace("// DECLARATIONS",original[original.index("/// One path"):original.index("impl PathTrack {")])
+        if entry=="engine_played":
+            impl=impl.replace("// DECLARATIONS",original[original.index("use super::*;"):original.index("impl Engine {")])
+        if entry=="engine_timeline":
+            impl=impl.replace("// DECLARATIONS",original[original.index("/// What a consumer"):original.index("/// The timelines, in declaration order")])
+        if entry=="engine_animate":
+            impl=impl.replace("// DECLARATIONS",original[original.index("/// One animation playing"):original.index("impl AnimationPlay {")])
         if entry=="animation":
             decl=original[original.index("mod parse;"):original.index("impl Direction")]
             for name,following in [("pub struct Keyframe {","impl Keyframe {"),
@@ -292,6 +438,12 @@ def integrate():
             decl+='\nconst NAMES:&str="'+names+'";\n'
             assert "fn " not in decl
             impl=impl.replace("// DECLARATIONS",decl).replace("// ROWS",(oracle/"anim_rows.rs").read_text())
+        if entry=="animation_parse":
+            decl=declarations(original,["Role","Slots"])
+            decl+=original[original.index("/// The eight longhands"):original.index("impl Animation {")]
+            decl+=original[original.index("/// The most axes"):]
+            assert "fn " not in decl
+            impl=impl.replace("// DECLARATIONS",decl)
         if entry=="parse":
             decl=declarations(original,["ParseError"])
             decl+=original[original.index("///",original.index("pub(crate) fn time")):original.index("pub(crate) fn easing")]
@@ -331,7 +483,7 @@ def integrate():
             decl = original[original.index("/// Where"):original.index("impl StepPosition")]
             decl += original[original.index("///",original.index("\n}",original.index("impl StepPosition"))):original.index("impl std::fmt::Display")]
             impl=impl.replace("// DECLARATIONS",decl)
-        if "#[cfg(test)]" in original:
+        if entry!="engine_slots" and "#[cfg(test)]" in original:
             impl+="\n"+original[original.index("#[cfg(test)]"):]
         dest.write_text(impl)
     flags=f"-Ldependency={abi} --extern=laser_motion={abi}/liblaser_motion.rlib"

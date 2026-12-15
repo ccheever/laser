@@ -4,7 +4,7 @@ import shutil,os,subprocess,re
 
 d=Path(os.environ['TMPDIR'])
 root=d/'integrated'
-rust=Path(os.environ['LANE_ROOT'])/'rust'
+rust=Path(os.environ['RUST_TREE'])
 stock=d/'stock'
 src=root/'data/seam/src'
 root.mkdir(exist_ok=True)
@@ -24,7 +24,11 @@ with (root/'data/seam/Cargo.toml').open('a') as f:f.write('\nseam-k={path="../..
 with (src/'lib.rs').open('a') as f:f.write('\nmod wire;\n')
 adapter=Path(__file__).parent
 (src/'wire.rs').write_text((adapter/'wire.rs').read_text().replace('exact_data_seam::','crate::')+(adapter/'convert.rs').read_text()+(adapter/'values.rs').read_text())
-changed=[]
+# Retirement has no inline tests. Its private representation changes
+# to separate K slot ownership from the Rust read-loan lifetime.
+assert '#[test]' not in (src/'retirement.rs').read_text()
+shutil.copy(adapter/'retirement.rs',src/'retirement.rs')
+changed=['retirement//'+name for name in ('instance','retire','eq','failure','strong_count','clone','drop','default')]
 def replace(file,name,body,scope=''):
     path=src/(file+'.rs')
     text=path.read_text()
@@ -48,15 +52,20 @@ for name,mask in [('timeout','u32::MAX'),('idle_timeout','!16384u32')]:
 req('ceiling_refusal','crate::wire::reason(crate::wire::LIMIT,seam_k::seam_request_ceiling(crate::wire::flags(self),crate::wire::limit(self)).unwrap())')
 req('long_poll_refusal','let p=self.long_poll.as_ref()?;crate::wire::reason(crate::wire::POLL,seam_k::seam_request_long_poll(crate::wire::flags(self),self.method.as_bytes(),self.url.as_bytes(),p.cursor.as_bytes(),p.from.as_bytes()).unwrap())')
 req('stream','let limit=seam_k::seam_request_stream(crate::wire::flags(&request),crate::wire::limit(&request)).unwrap();request.stream=true;request.http=HttpScheduling::Independent{max_response_bytes:limit};Answer::Later(request)','request','impl Answer {')
-req('prefetch_refusal','seam_k::seam_request_http_prefetch(crate::wire::flags(self),self.method.as_bytes(),self.url.as_bytes()).unwrap().then_some("exactPrefetch requires a plain HTTP read")','request_http')
-req('preload_refusal','(!seam_k::seam_request_http_preload(self.preload.as_ref()?.as_bytes()).unwrap()).then_some("exactPreload must match ^[a-z][a-z0-9-]*$")','request_http')
-req('protocols_refusal','seam_k::seam_request_socket_refusal(crate::wire::flags(self),self.url.as_bytes(),self.protocols.len().try_into().unwrap()).unwrap().then_some("exactProtocols: only a WebSocket stream takes protocols")','request_socket')
+req('prefetch_refusal','seam_k::seam_request_http_prefetch(crate::wire::flags(self),self.method.as_bytes(),self.url.as_bytes()).unwrap().then(||crate::wire::http_reason(false))','request_http')
+req('preload_refusal','(!seam_k::seam_request_http_preload(self.preload.as_ref()?.as_bytes()).unwrap()).then(||crate::wire::http_reason(true))','request_http')
+req('protocols','self.protocols=crate::wire::offer(&self.url,names)?;Ok(self)','request_socket')
+req('socket_url','seam_k::seam_request_socket_url(self.url.as_bytes()).unwrap()','request_socket')
+req('protocols_refusal','seam_k::seam_request_socket_refusal(crate::wire::flags(self),self.url.as_bytes(),self.protocols.len().try_into().unwrap()).unwrap().then(||crate::wire::static_text(&["exactProtocols: only a WebSocket stream takes protocols"],|dst|seam_k::seam_request_socket_error(1,b"",dst)))','request_socket')
 req('check_protocols','crate::wire::protocols(self)','request_socket')
-req('upload_progress_refusal','crate::wire::reason(crate::wire::UP,seam_k::seam_upload_refusal(crate::wire::flags(self),self.method.as_bytes(),self.url.as_bytes(),self.redirect as u32).unwrap())','upload')
+req('upload_progress_refusal','let id=seam_k::seam_upload_refusal(crate::wire::flags(self),self.method.as_bytes(),self.url.as_bytes(),self.redirect as u32).unwrap();(id!=0).then(||crate::wire::static_text(crate::wire::UP,|dst|seam_k::seam_upload_reason(id,dst)))','upload')
 req('upload_started','seam_k::seam_upload_started(self.event.as_bytes(),self.id.as_bytes()).unwrap()','upload')
 req('sent','let mut v=[0;2];seam_k::seam_upload_sent(self.event.as_bytes(),self.id.as_bytes(),self.data.as_bytes(),&mut v).unwrap().then_some((v[0],v[1]))','upload')
-req('upload_progress','Message{event:UPLOAD_PROGRESS.into(),id:PROGRESS_ID.into(),data:crate::wire::text(64,|b|seam_k::seam_upload_progress(loaded,total,b)),..Message::default()}','upload','impl Message {')
-
+req('upload_progress','crate::wire::upload(false,loaded,total)','upload','impl Message {')
+req('upload_start','crate::wire::upload(true,0,0)','upload','impl Message {')
+req('upload_progress','self.upload_progress=seam_k::seam_upload_enable(crate::wire::flags(&self)).unwrap()&128!=0; self','upload','impl Request {')
+req('prefetch','self.prefetch=seam_k::seam_request_http_set_prefetch(crate::wire::flags(&self)).unwrap()&8192!=0; self','request_http')
+req('preload','self.preload=Some(crate::wire::optional(name.len(),|dst|seam_k::seam_request_http_set_preload(name.as_bytes(),dst)).ok_or_else(||crate::wire::http_reason(true))?.into()); Ok(self)','request_http')
 for cache,kind,variants,names in [('true','CacheMode','Unspecified Default NoStore Reload NoCache ForceCache OnlyIfCached','default no-store reload no-cache force-cache only-if-cached'),('false','Redirect','Follow Manual Error','follow manual error')]:
     family='cache' if cache=='true' else 'redirect'
     table=','.join('Self::'+v for v in variants.split())
@@ -70,6 +79,10 @@ replace('failure','from_name','Self::ALL.get(seam_k::seam_failure_parse(name.as_
 replace('failure','of_kind','Self::ALL[(seam_k::seam_failure_of_kind(kind as u32).unwrap()-1) as usize]')
 replace('failure','seam_error','let reason=reason.unwrap_or("");match seam_k::seam_failure_seam_error(failure.unwrap_or("").as_bytes(),reason.as_bytes()).unwrap(){0=>DataError::Unavailable(message),n=>DataError::Failed(Self::ALL[n as usize-1],message,reason.into())}')
 replace('failure','exposed_code','let word=crate::wire::text(8+self.reason.len(),|b|seam_k::seam_failure_exposed_code(self.code as u32+1,self.reason.as_bytes(),b));[self.reason.as_str(),self.code.name()].into_iter().find(|s|*s==word).unwrap()')
+import process
+process.install(replace)
+import network
+network.install(replace,src,adapter)
 import boundary
 boundary.install(replace)
 import state
@@ -78,6 +91,12 @@ import auth
 auth.install(replace)
 import fetch
 fetch.install(replace)
+import drawing
+drawing.install(replace)
+path=src/'store.rs'
+text=path.read_text()
+pos=text.index("impl Store {")
+path.write_text(text[:pos]+(adapter/'store.rs').read_text()+text[pos:])
 # EXTENSIONS
 subprocess.run(['cargo','metadata','--offline','--format-version=1'],cwd=root,check=True,stdout=subprocess.DEVNULL)
 for f in (rust/'data/seam').rglob('*.rs'):

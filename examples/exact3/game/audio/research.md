@@ -8,7 +8,7 @@ overlong and empty reads, clear and reuse. Six traces matched on three
 native arms and wasm32. Four independent changes failed with wrong answers.
 Lean certified the module with 15 of 53 check sites approved. Bounds and
 nonlinear arithmetic still carry checks. The two host buffers are sized by K.
-The adapter allocates and drops them, so storage ownership remains partial.
+At this checkpoint allocation and drop were recorded as partial ownership.
 
 The first [raw pairs](oracle/paired.txt) time both release builds with 2,000
 pushes of 1,024 frames and reads of 768 per sample, alternating first arm.
@@ -104,7 +104,7 @@ bounded fixtures are replayed on all three builds. The native trace
 comparison supplements them. The first full Wasm replay ran out of
 stack. See BLOCKERS.md for the failing frame and explicit link size.
 
-## Checks and costs at handoff
+## Checks and costs before the follow-up
 
 * The two original Cargo packages and their overlaid equivalents each
   passed 130 audio tests (14 unit, 114 integration, 2 doc) and 4 music
@@ -145,18 +145,18 @@ stack. See BLOCKERS.md for the failing frame and explicit link size.
   scratch vectors and the host's public projections are material for
   small games. The ring comparison is not a mixer benchmark.
 
-The [repeat run](oracle/final-pairs.txt) uses the final library on the
+The [repeat run](oracle/final-pairs.txt) uses the first integrated library on the
 same shared machine. The two ring windows retain the same payload size
 as at the first checkpoint. Warm-up, memory contention and execution
 order limit what can be inferred from the timings.
 
-For 2,000 push/read operations the final nine-pair median was
+For 2,000 push/read operations the earlier nine-pair median was
 16,580,226 ns for Rust and 8,417,874 ns for the K path. A separate
 invocation of the paired driver measured 2,620 KiB peak process RSS
 on Linux. That number includes both implementations and process startup.
 It cannot isolate allocator overhead by arm.
 
-The final run passed 25 bounded cases on all three arms and in Node.
+That run passed 25 bounded cases on all three arms and in Node.
 All 51 single edits returned false on all three arms. The fixed streams
 produced `747643874a81c314` and `686a4f375328f7fb` in the Rust reference,
 the native adapter, the native K exports and the Wasm K exports.
@@ -179,3 +179,166 @@ selects the float sampler, leaving its unused colour and WGSL functions
 out. The delivery name and pose helpers and core types are copied
 unchanged. Base text, fields and number now use snapshot 003. Updated
 data text and codec use the same number helpers.
+
+## Follow-up ownership and checks
+
+The earlier storage findings are resolved under the caller-lent buffer
+convention in WORKAROUNDS 09, 17, 18 and 37. All ten partial files now
+have K requests or results for the decisions formerly left in the host.
+K validates the reverse ring loans, publishes ledger view updates and
+UTF-8 finding spans, checks the two modal work buffers, commits or clears
+a reusable wire batch and owns the bank's implicit master and name spans.
+The refusal codebook constructs and compares two tagged leaves in K.
+The renderer accepts the allocator's completion before it writes a new
+header. The caller owns actual storage, public Rust projections and drops.
+
+K selects world observations and consumes replies for placed shots,
+listener scans, changed looks, marked poses, placed rows and debug
+restatements. The Rust core provides the observations, including pose
+admission with its private store state. Shot cancellation and duplicate
+completion are tested. Command undo capacity now covers two edits per
+incoming row plus the old prefix. Two placed voices followed by a rebuild
+need four undo entries for three commands. A retry vector and mutation
+exercise the bound and reversal.
+
+The adapter needs a const expression for sound and bus names in unchanged
+tests. A scoped compiler feature in the generated bindings crate selects
+the compile-time hash or the runtime K result. The same dispatch selects
+the immutable modal view. The native test checks both choices with distinct
+input sentinels. This ties the adapter to the pinned rustc and the
+availability of const_eval_select. The K build is independent of it.
+
+The final joined verifier approved 2,177 of 3,680 sites. The remaining
+1,503 checks stay live. The separate diagnostics count is 1,915. The
+Lean gate passed. A scalar verifier call into the new core sampler failed
+outside the helper's input domain. The diagnostic from --lean --explain was
+
+    FALSIFIED (confirmed bug via Pilot PBT) gc_sampling_exact_track_past: inputs=[Int(0), Int(1), Int(2), Int(16)] -> Overflow { detail: "integer overflow: -15 outside Scalar(U32) [0, 4294967295]" }
+
+The helper subtracts the two high words after the sampler checks the
+track has started. The join makes this helper private to the library.
+The regression calls ga_at with these words and checks the constant,
+interpolated and finished values. Its mutation removes the correct
+pre-start return. The vendored file remains unchanged.
+
+The expanded suite passed 38/38 cases on native, sanitizer, Pilot and
+Wasm. All 65 targeted edits returned false on all three test arms.
+The native stock and overlay suites each passed 130 audio and 4 music
+cases. The separate trace comparison matched all 114 integration cases,
+27,900 probes and 384,000 raw PCM words. Both example digests still match.
+These results leave untested inputs outside the bounded fixtures and
+give no full-length Pilot timing.
+
+The [follow-up run](oracle/followup-pairs.txt) repeated the reverse-ring
+workload on the shared host. Median times for 2,000 operations were
+20,276,227 ns in Rust and 10,244,539 ns through K. A separate invocation
+of the same paired executable measured 2,716 KiB peak RSS for the
+combined process. The timing covers the ring only. The standalone
+native64 and wasm32 builds passed with RUST_TREE set to an absent path.
+
+## Clean checkout audit on compiler 378c10b8
+
+The compiler changed after the earlier runs. The four game/audio findings
+in SILENT-FINDINGS were in the false-positive column. The library builds
+with the committed expansion and vendored core track sampler. Arithmetic
+on binary32 constants uses typed locals. The regression in
+test_ga_precision checks rounding at a tiny increment, the coefficient
+product and numeric conversions. The joins check for missing call targets,
+duplicate names and unsupported byte comparisons before any replay.
+
+The committed answer vectors are regenerated by the stock Rust oracle
+and compared byte for byte. A separate Rust driver constructs the 33
+leaf refusals and records the exact typed arguments, receipt and display.
+The nested batch refusal 457 is in the original vectors. The limit probes
+check conflicting errors, zero and maximum extents, caller buffer sizes,
+and whether a refusal leaves publication and the queue intact. A failed
+bus lookup returns 463 from K before the adapter restores the original
+panic. A view probe also caught a case where make_room cleared an earlier
+Rendered value. Reservation now preserves that value until a successful
+render replaces it.
+
+The check obtains the compiler revision from the Git checkout containing
+the executable. The generated bindings banner had used the caller's
+checkout instead. A tar archive produced an unknown revision, leading to
+`TypeError: 'NoneType' object is not subscriptable` in the original banner
+parser. The check now records the executable hash as well as the revision
+and reads the Rust version in the reference tree. A development run
+printed `Verified 77 three-arm cases, 65 mutation refusals, 134 integrated
+tests` then failed with `./check.sh: line 68: ython3: command not found`
+when the script was edited while Bash was reading it. Only the unchanged
+archive rerun counts as the final check.
+
+### Independent seed generation
+
+The first kmutate pass accepted 264 of 648 sampled changes. In particular
+the short Pilot tests never invoke the full example exports. New cases
+isolate controller state, signal shape, first failing wire cursor,
+saturation and partial-buffer behavior. A stereo interpolation trial
+initially reported `test_ga_stereo_edges Return(Bool(false))`. The
+one-shot final sample interpolates to zero, so a quarter of the way from
+0.5 it produces 0.375. Looping playback wraps to the first sample.
+The short tests now distinguish those paths.
+
+The second pass uses the same default seed and sample limit. For the
+long examples, AUDIO_WASM builds the copy, runs the suite and compares
+the two entire-stream hashes against oracle/digests.txt. Other modules
+use the compiler's Pilot interpreter with a fresh five-million-step
+budget per test. The small runner links against the compiler's existing
+release artifacts. Building this helper with the reference toolchain
+failed with Rust E0514 because the rlibs used another compiler. Selecting
+the matching installed stable rustc for the helper leaves the reference,
+adapter and Cargo tests on 1.100.1.
+
+The two nonterminating mixer changes deserve separate reporting. At
+line 193 replacing the consumption predicate with false leaves a due
+event pending forever. At line 309 admitting equality lets the next
+segment start and end at the same frame. Both stalled for over 120
+seconds on the first run. The second pass uses kmutate's 15-second
+timeout for Pilot. Its refused count includes errors during checking,
+traps and mismatched answers. Only the targeted three-arm sweep requires
+an explicit false return on every arm.
+
+The [repeat sweep](oracle/sweep.tsv) sampled 648 changes across 19 files.
+626 were refused, two timed out, and all 20 remaining changes have
+[per-edit explanations](mutation-survivors.tsv). Types and constant
+fixtures yielded zero candidates. All eight edits of the long examples
+were refused under Wasm. The summary script matched every survivor
+by file, line and both tokens. The raw kmutate output stays in scratch.
+This is a sample of possible faults and cannot establish equivalence on
+every input.
+
+The [audit timing run](oracle/audit-pairs.txt) used the release oracle's
+bench command after the archive build. Nine alternating pairs for 2,000
+reverse pushes and reads had medians of 43,682,989 ns for Rust and
+24,950,572 ns for K. Peak combined RSS was 2,820 KiB. Other builds ran
+on this shared machine at the same time. These costs cover the reverse
+window only.
+
+### Entry coverage and integrated evidence
+
+The checked C entry audit in oracle/entries.py touched 210 of 210 local
+functions across the 102 short cases and both full digests. This includes
+the local shader expansion, example functions and replay, and excludes
+vendored modules. Entry coverage leaves individual branches unmeasured.
+The uninstrumented run is the source of evidence.json.
+
+The Linux x86-64 archive of 9be35a80d passed all 102 cases on optimized
+native, ASan/UBSan, Pilot and Wasm. Both example hashes matched. All
+65 targeted mutations returned false on all three test arms. The stock
+and K overlay each passed 130 audio and four music cases. The comparison
+of 114 integration traces, 27,900 probes and 384,000 raw PCM words was
+byte-exact. The before and after checksums of all 99 archived crate
+files were identical. The separate standalone native64 and wasm32 builds
+passed with RUST_TREE unset. No macOS host was available.
+
+The joined library's Lean gate approved 2,205 of 3,703 sites. The
+remaining 1,498 checks stay live. The diagnostic count was 1,906 with
+the same direct pre-start counterexample in the private core helper
+described above. The function-entry driver and independent seed sweep
+are optional experiments separate from the regular check.
+
+A second Linux archive at 2637c4a4a ran with an initially absent
+CARGO_TARGET_DIR. This isolated the build from an overlapping K-only
+run that used the first archive's output directory. Both complete runs
+produced byte-identical evidence.json files. All 101 files in the
+second archive retained their checksums.

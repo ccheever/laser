@@ -86,7 +86,7 @@ pub fn cd_kept_declared(keep, transient, fetch: bool, each: u32) -> bool:
 @export_abi
 pub fn cd_fetch_uses_secret(header: Slice[u8]) -> bool:
 	for i in 0..<header.len:
-		if header.eq_at(i, b"{secret:"): return true
+		if header.len-i>=8 and header.eq_at(i, b"{secret:"): return true
 	return false
 
 // declaration contains the eleven plan wire Values without their outer

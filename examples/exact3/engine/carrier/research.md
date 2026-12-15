@@ -1,18 +1,113 @@
-The call outcome oracle covers the probe, bad arguments and unknown names.
-The initial macOS link failed with ld64.lld: error: undefined symbol: printf.
-Removing -fuse-ld=lld for Laser fixed the link. The timing workload will
-compare Adapter::answer on one empty echo list in alternating order.
+# Carrier findings
 
-The 40-case run includes exact call and reply bytes, typed outcomes, value
-rendering, source discovery and the multi-block digest. The queue tests
-exercise full draws, full retirements, notification and stopped workers.
-The Rust integration uses a private copy, retaining platform-only input.rs
-and patching individual functions of build.rs. Rust still walks paths,
-handles Cargo and TOML, transports thread messages and owns the opaque app
-and recorder handles. The adapter calls the original dependency codecs for
-app-side values and draw messages. Only K's validation admits a query.
-The portable reader in value.lsrk uses the plan wire tags and an explicit
-depth stack. plan/values needs native Arena and its round-trip export
-does not project a list arity. Exact num supplies shortest decimal text,
-style/api supplies a JSON tape, kernel/style supplies Unicode trim and
-base snapshot 002 supplies UTF-8, integer parsing, JSON units and SHA.
+## What ran
+
+The [replay](evidence.json) uses 43 Rust-generated cases and 32 K tests.
+It compares ask and answer bytes, failure categories, plan listings,
+source selection and framed SHA. Private tests cover the queue, recorder
+slots, stop and retry, manifest projection, sorted and FIFO path order,
+symlink cycles, process termination and Cargo output selection. All
+75 ran on optimized native, ASan/UBSan, Pilot and Wasm. Lean approved
+2,412 sites and left 1,106 residual sites per target. Residual checks
+remain in the build.
+
+Integration links generated bindings in a private copy. The original
+build.rs tests and build_tests.rs stay intact. The regular run includes
+13 unit tests, one built test, five process tests and ten Caltrain tests.
+One of the 13 exercises only the platform input implementation. The two
+ignored builds run explicitly in a second pass. They build a Caltrain
+worker, exercise real calls and check cache reuse. The drawing
+configuration runs three more tests including current color and
+direction and a panicking executor. Child death, broken framing, same
+and different digest races and a full pipe are exercised by live tests.
+The static vectors cover a subset of the live cases. They cannot
+establish timing equivalence, arbitrary thread interleavings or cleanup
+under every OS fault. No Windows host was exercised.
+
+## Ownership and dependencies
+
+K validates the value tape before requesting a data call and formats
+listings including decode failures. It owns call wire encoding, parsing
+and failure selection. The adapter projects the opaque app's query into
+a completion, catches unwinds, materializes typed values and dispatches
+I/O. The serde facade still handles foreign Reply variants and malformed
+input diagnostics. Byte-equivalence for all serde spellings, escaped
+member names and duplicate fields remains unproved.
+
+Path interning keeps a FIFO for graph discovery and a distinct sorted
+order for hashing. K chooses cycle and hidden-entry handling, SHA frames,
+config error policy, cache rechecks, staging and publication. The walk
+continuation holds depth and canonical-release flags. Rust stores
+opaque path handles and executes one directory, metadata, symlink,
+read or release request at a time. The K byte stream for a crate,
+directory and file is checked against an independently calculated
+SHA-256. Failure of an I/O request discards the unpublished walk.
+The host still orchestrates parts of the digest, collects environment
+values, stages files and launches Cargo.
+
+The shared K TOML reader now validates documents and decodes names
+and dependency paths. An initial probe showed a dropped dotted
+crates.io patch when only an explicit section was recognized. The
+writer now builds assignments from decoded events before resolving
+relative paths. Dotted, inline, multiline and individual dependency
+tables are covered. Arbitrarily nested patch values, byte-identical
+toml::to_string output, detailed parser errors and non-UTF-8 platform
+paths still need work.
+
+The worker asks K to reserve credit before sending and to decide
+between settling a full draw and retaining a retirement for retry.
+K handles failed compare and send completions, owns the surface and recorder indexes, chooses which opaque handle
+to swap out, and uses the logic ABI lane's draw encoder and reply
+decoder. Session::draw and its live drawing contexts remain in the app.
+Rust holds typed generic capabilities, channel buffers, synchronization
+objects and callbacks. Platform-specific input.rs is left untouched.
+
+Base snapshot 002 supplies the text, number, JSON, SHA and hex helpers.
+The exact num, style API tape, kernel style words and logic ABI files
+are vendored unchanged. The numeric files are from 4c2a6677. The
+later records file adds only the unused NumSegment record. The local
+merge at a4758abd supplied the ABI codec.
+The plan/values bridge, session owner and formatting code need a native
+Arena. value.lsrk is the local portable reader and renderer. The data
+seam port has no untyped plan value renderer yet. The shared TOML reader and position code are vendored unchanged from
+base/toml. cargo.lsrk consumes events and manifest.lsrk writes patches. Native
+integer record imports cannot move callback payloads or borrowed views
+and do not remove the joined build for both targets.
+
+## Compiler and mutation audit
+
+The join on 378c10b8 has 529 unique declarations and eight literal
+eq_at needles. There are no Slice[i64] or arena_new calls. f32
+thresholds in the numeric vendor code use typed locals. Scaling uses
+f64 conversions. The largest fixed local is 800 bytes and Wasm
+replays use a 1 MiB stack.
+
+Run kmutate FILE.lsrk --root . --run 'python3 oracle/mutate.py' with
+TMPDIR set to scratch. Every copy joins the K files, tests and committed
+vectors inside the copy. The [reports](oracle/km) include nine files
+and two different revisions of drawing.lsrk. Each run seeded 40 edits
+except answer.lsrk which had 33 possible. Of 393 trials, 324 were
+initially refused and 69 survived. No timeout occurred. Five edits
+are [equivalent](mutation-survivors.tsv). The others led to tests
+including worker liveness, full buffers, wrong JSON tags, Cargo
+scope filtering and short directory stacks. Discovery-time line
+numbers may precede edits. These counts describe the discovery runs.
+All 102 directed mutations of the final join failed at least one of the
+75 tests. The full runner rejects compiler failures as evidence of a kill.
+
+## Failures and baseline
+
+The first link failed with "ld64.lld: error: undefined symbol: printf".
+The driver removes the forced linker only for Laser commands. A graph
+integration run with a target directory shared across two workspaces
+failed with "error[E0463]: can't find crate for exact_core_engine" and
+"error: doctest failed, to rerun pass -p caltrain --doc". Isolating the
+carrier Cargo output fixed the rerun, including doctests. A binding
+named out failed Beam lowering. Explicit edit arguments and a local
+named expected resolved the graph test compilation issues.
+
+The [nine alternating pairs](oracle/timing.txt) cover 50,000
+empty-list Adapter echoes. Median elapsed time was 2.59 ms for Rust and
+3.41 ms for the linked K adapter. Checksums matched. Combined peak RSS
+was 2,211,840 bytes in macOS time -l. Both implementations ran
+in one process, so the measurement cannot separate per-arm memory.

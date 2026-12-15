@@ -231,3 +231,64 @@ record PcCold:
 	emit: bool
 	output: PcKey
 	more: bool
+
+record PcCells:
+	clock: f32
+	elapsed: f32
+	end: f32
+	depth: f32
+	lo: f32
+	hi: f32
+	good: f32
+	bad: f32
+	index: u32
+	splits: u32
+	action: u32
+	dt: f32
+	result: f32
+
+record PcEnd:
+	first: u32
+	clock: u32
+	limit: u32
+	error: f64
+	room: f64
+	work: u64
+	action: u32
+	ok: bool
+
+record PcBatches:
+	next_slots: u64
+	level_slots: u64
+	order_slots: u64
+	start_slots: u64
+	rows: u32
+	count: u32
+	work: u64
+
+// StepError. Static field labels are indices into the caller's label
+// table. EntityKey is index in the high word and generation in the low.
+// For a squeeze, low and high are followed by the respective sources.
+record PcStepError:
+	tag: u32
+	field: u32
+	bound: u32
+	value_bits: u64
+	low: u64
+	high: u64
+	left_source: u64
+	right_source: u64
+	required: u64
+	limit: u64
+
+record PcProfileRequest:
+	sample: bool
+	words: u32
+	bytes: u32
+
+record PcPrint:
+	tag: u32
+	next: u32
+	at: u32
+	a: u32
+	b: u32

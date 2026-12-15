@@ -74,6 +74,7 @@ impl<'a> Catalogue<'a> {
         }
     }
     fn open(bytes: &'a [u8], seed: u32) -> Result<Self, Refused> {
+        crate::count(bytes.len())?;
         let mut info = [0; 7];
         result(k::ga_catalogue(bytes, seed, false, &mut info).unwrap())?;
         Ok(Self::view(bytes, info, seed))
@@ -86,10 +87,10 @@ impl<'a> Catalogue<'a> {
         Self::open(bytes, seed as u32 + 1)
     }
     pub fn len(&self) -> usize {
-        self.info[0] as usize
+        k::ga_entry_count(self.bytes).unwrap() as usize
     }
     pub fn is_empty(&self) -> bool {
-        self.len() == 0
+        k::ga_catalogue_empty(self.bytes).unwrap()
     }
     pub fn entry(&self, i: usize) -> Option<Entry> {
         let mut e = [0; 17];
@@ -134,6 +135,7 @@ impl<'a> Catalogue<'a> {
         self.lookup(e, 2, frame.into())
     }
     pub fn select_encoding(bytes: &[u8], supported: EncodingSet) -> Result<Vec<u8>, Refused> {
+        crate::count(bytes.len())?;
         let mut dst = vec![0; bytes.len()];
         let mut n = [0];
         result(
@@ -152,6 +154,7 @@ impl<'a> Catalogue<'a> {
     }
 }
 pub fn digests(bytes: &[u8]) -> Result<Vec<u64>, Refused> {
+    crate::count(bytes.len())?;
     let mut n = [0];
     let mut keys = Vec::new();
     loop {
@@ -173,6 +176,12 @@ pub fn write_with_variants(
     rects: &[Rect],
     variants: &[Variant],
 ) -> Vec<u8> {
+    let base = crate::capacity(entries.len(), 64, 28).expect("catalogue size");
+    let end = crate::capacity(rects.len(), 32, base).expect("rectangle size");
+    if !variants.is_empty() {
+        let start = crate::capacity(1, 12, end).expect("variant header");
+        crate::capacity(variants.len(), 24, start).expect("variant size");
+    }
     let e = entries.iter().flat_map(fields).collect::<Vec<_>>();
     let r = rects
         .iter()
@@ -186,10 +195,16 @@ pub fn write_with_variants(
         |dst: &mut [u8]| k::ga_write_catalogue(layer, pools[0], pools[1], &e, &r, &v, dst).unwrap();
     let mut dst = vec![0; write(&mut []) as usize];
     write(&mut dst);
-    if variants.is_empty() {
-        Catalogue::read(&dst).expect("catalogue");
-    } else {
-        Catalogue::select_encoding(&dst, EncodingSet::ALL).expect("variants");
+    if let Err(why) = Catalogue::read(&dst[..end as usize]) {
+        panic!("a catalogue the reader refuses: {}", why.code());
+    }
+    if !variants.is_empty() {
+        if let Err(why) = Catalogue::select_encoding(&dst, EncodingSet::ALL) {
+            panic!(
+                "a multi-variant catalogue the reader refuses: {}",
+                why.code()
+            );
+        }
     }
     dst
 }

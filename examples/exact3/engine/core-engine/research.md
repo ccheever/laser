@@ -185,3 +185,150 @@ resident set of 2,304 KiB. This includes both implementations, runtime
 and benchmark driver, so it cannot apportion memory to either path.
 The earlier and later medians differ even on the Rust side. Measurements
 on this shared runner do not establish a stable speed ratio.
+
+[observed] On 378c10b8 a repeat of the same 500,000-colour benchmark
+under load gave [nine pairs](oracle/bench-current.tsv) with medians of
+37,847,698 ns Rust and 23,660,945 ns K. Both paths again produced the
+same checksum in every pair. The combined process peak was 2,304 KiB.
+The large timing spread reinforces the need for separate controlled
+measurements before drawing a performance conclusion.
+
+## Paint-only integration
+
+[observed] The lead scope reached rung 2. See [the report](REPORT.md)
+and [raw results](evidence.json). On each platform the production join
+had 298 approved sites and 179 residual checks, and the build visitor had
+364 approved sites and 259 residual checks. These are separate joins
+with shared prerequisites. All 154 tests passed on each of four execution
+paths. The sibling probe passed separately on three. All 81 mutations
+were rejected by value tests. Surviving untested behavior could still
+include deeper ancestry, extreme storage sizes and platform-specific
+configuration combinations.
+
+[observed] The paint bridge passed 41 worker tests and 89 engine library
+tests with four ignored. The stock and adapted full-check blocker remains
+E0063. The diagnostic with regenerated external input passed 326 tests,
+six ignored. Its total includes library cases. It does not show that the
+other 19 groups run in K. The combined check returned 1 and recorded
+the two Cargo exit codes of 101. See [blockers](BLOCKERS.md).
+
+## Lifecycle admission and ordering
+
+The public Rust harness takes the lifecycle regression's contract, drives
+119 operations and checks activity records against the turn at entry.
+It compares callback selection, held completions, changed activity and
+the visible viewport after each step. The wrapped engine supplies pending
+event counts before and after. Direct engine calls can reduce that prefix
+between viewport requests. K subtracts the drained prefix from the oldest
+requests first, preserving the order of later arrivals. One fixed loan of
+68 u32 words holds the two flags, counts and sixteen queued samples.
+The spent-wake set reuses the sorted K store from paint. Storage growth,
+publisher effects, sample validation, session records and turn execution
+still need the adapter. A raw NaN width denotes a refused sample in the
+trace. This does not check general viewport conversion.
+
+The four link combinations are compared against public edits and routes.
+Retirement uses the hello fixture of initial_tests. The first probe
+records the external trace. Private checks exercise poll and release order.
+No test file is credited. The initial engine group check passed nine tests on all
+three native arms and Wasm, and refused nineteen changes. The paint timing
+baseline does not measure this queue.
+
+## Posted event queue
+
+The engine group uses a 16-slot ring. K assigns a slot on push, resolves
+an offset on read and releases the oldest grant on pop. A full push and
+empty pop preserve both cursor words. Rust supplies the payload storage
+for QueuedInput and its non-copy event, clock stamps and capture metadata.
+The adapter replaces the engine VecDeque in scratch, including iteration,
+queue transfer, clear and destruction. The unmodified public API supplied
+99 observations of pushes, pops and inspection of transferred events,
+using clock intervals as distinct payloads. The K test inspects the same
+order by index. Transfer into the carrier is checked in the Rust adapter.
+
+The queue baseline replays those 99 operations and a final drain 10,000
+times per sample. The two implementations start with storage for sixteen
+u32 payloads. Each checks every returned value. The harness warms both
+paths once and alternates order for [nine pairs](engine/oracle/bench.tsv).
+The median was 1,342,386 ns for Rust VecDeque and 2,553,794 ns through
+the optimized K ABI. All checksums were 19,420,000. GNU time reported
+1,536 KiB maximum RSS for the combined process. The measured path pays
+one checked K boundary per operation and includes no heap growth, clock
+effects or event dispatch. This is a loss on the measured boundary.
+Use `engine/check.sh bench` to reproduce the comparison.
+
+## Launch and turn sequencing
+
+The lead adapter links libcombined.a and uses the generated Rust entry
+points for the build visitor and runtime. It replaces CoreEngine's
+queue, post filters, run and sync scheduling, dynamic mask, kept launch
+policy, one-shot image selection and retirement loop. Lifecycle now uses
+K for activity, presentation, suspension, wake tracking, viewport order
+and drain progress. SessionRecord payloads, publisher calls, engine
+callbacks, validation and projection into Rust return types remain Rust.
+The spans of lib.rs and lifecycle.rs in coverage include this work still
+to do. The Rust const edits and routes selectors remain available for
+compile-time use. Their four input pairs have separate K comparisons.
+
+A post returns a slot to the caller only when there is room. On run the
+event is removed before wake or shown admission. Timed input processes
+due work before target validation. Invalid targets skip the event log.
+A dispatched event is logged after settlement and optional masking,
+even when a due verdict wins. The order tests exercise private requests
+and completions. The external oracle replays clock queue transfers on a
+live session and the adapter compares the whole captured output. Callback
+bodies in input, state, data and publication are still Rust.
+
+The launch vectors include the root-only case before and after a
+successful boot. Six saved-image cases use the note resource fixture from
+kept_answers_tests.rs, with and without an account key, empty input and
+an unreadable image. The harness records cold and repeated takes around
+a successful response. K chooses whether to decode, boot with the image,
+retry cold, install a fresh account image and encode a dirty image.
+Decoding, resource type checks, actual boot, installation of a Rust
+KeptStore and encoding still use the original dependencies. Failure
+injection at the boot boundary uses private K action checks.
+
+The engine API and scene declarations were refreshed from ff3c572c6.
+The checked schema helpers retain their original snapshot. The newer
+schema common file reserves SC_NONE minus one for short writes. That
+value already names unsupported features in the visitor. Adopting the
+new capacity result requires changing those two cases together.
+
+## Mutation sampling
+
+Run `oracle/mutations.sh` to apply kmutate's default seed and at most
+40 mutations per implementation file. Each isolated copy replays the
+committed inputs. The [file totals](oracle/mutation-results.json) include
+the source hashes. Of 382 generated changes 373 failed their commands.
+The [nine survivors](mutation-survivors.tsv) are equivalent on the tested
+input domain. The audit checks line content and refuses unexplained
+survivors or stale explanations. These figures are separate from the
+targeted behavioral mutations refused by value assertions in check.sh.
+The generator offered no changes to the constant colour table. A direct
+table regeneration check and exhaustive RGB sweep protect that table.
+
+The first engine launch check stopped on an ambiguous mutation of
+`return 6`. The retirement test now matches the preceding ready check
+too. The isolated audit initially lacked RUST_TREE and failed before
+seeding. It now supplies that environment variable. An earlier shell
+loop encountered an unexpected EOF while the launcher was being edited.
+The affected files were rerun after fixing the script. No mutation gets
+credit for a failing baseline.
+
+## Joined library checks
+
+The combined graph built from 21 inputs with 636 approved and 452
+residual sites on each target. The [engine evidence](engine/evidence.json)
+records 15 passing tests on each arm and 39 refused targeted changes.
+The joined library matched the public Rust trace byte-for-byte for all
+235 observations, including six root opens and six saved-image cases.
+The raw event and publication callbacks still run in Rust. The K trace
+compares the order and the decisions for which it has K owners.
+
+An additional scratch overlay made with oracle/adapter/run.py and
+the same joined archive ran `cargo test --offline --locked -p
+exact-core-engine --lib --features development`. It passed 94 and
+ignored four, including the debug workload and generated fresh-session
+comparison in the passing set. This extra feature run is outside the
+default check and does not advance the coverage rung.

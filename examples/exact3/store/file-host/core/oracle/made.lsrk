@@ -1,0 +1,82 @@
+fn fh_probe_equal(data: Slice[u8], rows: u32) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	for i in 0..<rows:
+		let size=as_u32(data[pos])
+		let other=as_u32(data[pos+1])
+		let same=data[pos+2]!=0
+		pos+=3
+		let a=data.tail(pos)
+		let b=a.tail(size)
+		if fh_same_path(left: a.take(size), right: b.take(other))!=same: return false
+		pos+=size+other
+	return pos==data.len
+
+fn fh_probe_made(data: Slice[u8], op, count, expected: u32) -> bool:
+	facets no_gc, fuel
+	var starts: FixedArray[u32, 16]=fixed_new()
+	var positions: FixedArray[u32, 16]=fixed_new()
+	let total=count+expected
+	var n=fh_probe_names()
+	n.made=count-1
+	if op==11: n.made=count-2
+	for i in 0..<total:
+		starts[i+1]=starts[i]+as_u32(data[i])
+	let paths=data.tail(total)
+	let loan=paths.take(starts[count])
+	if not fh_made(edit state: n, op:, paths: loan, offsets: starts.as_slice().take(count+1), edit order: positions.as_mut_slice()): return false
+	if n.made!=expected: return false
+	for i in 0..<expected:
+		let idx=positions[i]
+		if idx>=count: return false
+		let a=starts[idx]
+		let size=starts[idx+1]-a
+		if size!=as_u32(data[count+i]): return false
+		let bytes=paths.tail(a)
+		if not paths.eq_at(starts[count+i], bytes.take(size)): return false
+	return true
+
+@export_abi
+pub fn test_fh_refuse_bad_list() -> bool:
+	facets no_gc, fuel
+	var n=fh_probe_names()
+	n.made=1
+	var offsets: FixedArray[u32, 3]=fixed_new()
+	var order: FixedArray[u32, 1]=fixed_new()
+	order[0]=91
+	offsets[1]=1
+	offsets[2]=2
+	if fh_made(edit state: n, op: 2, paths: b"ab", offsets: offsets.as_slice(), edit order: order.as_mut_slice()): return false
+	if fh_made(edit state: n, op: 10, paths: b"ab", offsets: offsets.as_slice(), edit order: order.as_mut_slice()): return false
+	if fh_made(edit state: n, op: 11, paths: b"ab", offsets: offsets.as_slice(), edit order: order.as_mut_slice()): return false
+	if fh_made(edit state: n, op: 9, paths: b"a", offsets: offsets.as_slice(), edit order: order.as_mut_slice()): return false
+	offsets[0]=1
+	if fh_made(edit state: n, op: 9, paths: b"ab", offsets: offsets.as_slice(), edit order: order.as_mut_slice()): return false
+	offsets[0]=0
+	offsets[1]=3
+	if fh_made(edit state: n, op: 9, paths: b"ab", offsets: offsets.as_slice(), edit order: order.as_mut_slice()): return false
+	if order[0]!=91 or n.made!=1: return false
+	offsets[1]=1
+	if not fh_made(edit state: n, op: 9, paths: b"ab", offsets: offsets.as_slice(), edit order: order.as_mut_slice()): return false
+	if order[0]!=0 or n.made!=1: return false
+	n.made=4294967295
+	return not fh_made(edit state: n, op: 9, paths: b"ab", offsets: offsets.as_slice(), edit order: order.as_mut_slice())
+
+fn fh_probe_io(base: u64) -> FhCounters:
+	return FhCounters(read_calls: 1, read_bytes: 2, advised: 3, write_calls: base, write_bytes: base, idle_log_bytes: 4, fill_log_bytes: base, run_allocations: base, run_allocated_bytes: base, sync_calls: base, renames: base, directory_syncs: base, unlinks: base, maintenance_slices: 5, run_opens: 6, reopens: 7, closes: 8, call_closes: 9, most_call_files: 10, most_descriptors: 11)
+
+fn fh_probe_account(v: FixedArray[u64, 38]) -> bool:
+	var io=fh_probe_io(v[1])
+	if not fh_name_account(edit io:, op: as_u32(v[0]), start: v[2], amount: v[3]): return false
+	if v[0]==103:
+		if not fh_name_account(edit io:, op: 13, start: v[2], amount: v[3]): return false
+	if io.renames!=v[5] or io.unlinks!=v[6] or io.directory_syncs!=v[7] or io.sync_calls!=v[8]: return false
+	if io.write_calls!=v[9] or io.write_bytes!=v[10] or io.fill_log_bytes!=v[11]: return false
+	if io.run_allocations!=v[12] or io.run_allocated_bytes!=v[13]: return false
+	if io.read_calls!=1 or io.read_bytes!=2 or io.advised!=3 or io.idle_log_bytes!=4: return false
+	return io.maintenance_slices==5 and io.run_opens==6 and io.reopens==7 and io.closes==8 and io.call_closes==9 and io.most_call_files==10 and io.most_descriptors==11
+
+@export_abi
+pub fn test_fh_unknown_account() -> bool:
+	var io=fh_probe_io(5)
+	return not fh_name_account(edit io:, op: 0, start: 0, amount: 0)

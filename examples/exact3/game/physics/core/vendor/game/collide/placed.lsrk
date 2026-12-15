@@ -21,7 +21,7 @@ pub fn co_place(a: Slice[u32],seeds: u32,edit dst: MutSlice[u64]) -> u32:
 	let qy=f32_from_bits(a[11])
 	let qz=f32_from_bits(a[12])
 	let qw=f32_from_bits(a[13])
-	if qx*qx+qy*qy+qz*qz+qw*qw<=zero: return 2
+	if co_rotation_square(x: qx,y: qy,z: qz,w: qw)<=zero: return 2
 	let s=co_xyz(a:,i: 14)
 	if s.x<=0.0 or s.y<=0.0 or s.z<=0.0: return 2
 	for i in 4..<7:
@@ -140,3 +140,23 @@ pub fn co_extent(row: Slice[u64],pose: Slice[u32],seeds: u32,edit dst: MutSlice[
 		let padded=co_at(v: h,i:)*(1.0+1.0/8192.0)+pad
 		dst[i]=co_outward(bits: f64_to_bits(padded),up: true)
 	return true
+
+fn co_rotation_square(x,y,z,w: f32) -> f32:
+	return x*x+y*y+z*z+w*w
+
+// The host supplies Debug tokens for public Rust values. Compose the exact
+// display message from the placement tag, including both stretched fields.
+@export_abi
+pub fn co_unplaced(tag: u32,value,scale: Slice[u8],edit dst: MutSlice[u8]) -> u32:
+	var end: u32=0
+	if tag==1 or tag==4: end=gd_copy(edit dst:,at: 0,src: b"the shape ")
+	if tag==2: end=gd_copy(edit dst:,at: 0,src: b"the pose ")
+	if tag==3: end=gd_copy(edit dst:,at: 0,src: b"the offset ")
+	if end==0: return GD_NONE
+	end=gd_copy(edit dst:,at: end,src: value)
+	if tag==1: return gd_copy(edit dst:,at: end,src: b" has a length below zero or not finite; give every radius, half height and half extent a finite length of at least zero")
+	if tag==2: return gd_copy(edit dst:,at: end,src: b" cannot place a shape; give it a finite translation, a rotation of nonzero length and a scale above zero on every axis")
+	if tag==3: return gd_copy(edit dst:,at: end,src: b" is not finite; give a finite offset")
+	end=gd_copy(edit dst:,at: end,src: b" is a sphere or a capsule under the scale ")
+	end=gd_copy(edit dst:,at: end,src: scale)
+	return gd_copy(edit dst:,at: end,src: b", which differs by axis; scale it the same on every axis, or use a box")

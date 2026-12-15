@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/terrain/src/lib.rs,510,src,untouched,0,,Interface only
-game/terrain/src/road.rs,147,src,partial,2,road.lsrk,center_x only
-game/terrain/tests/terrain.rs,289,test,untouched,0,,Interface only
+game/terrain/src/lib.rs,510,src,complete,3,terrain.lsrk shader.lsrk,Renderer executes requests. WGPU road and Foliage readbacks passed
+game/terrain/src/road.rs,147,src,complete,3,road.lsrk shader.lsrk,Road math and shader data
+game/terrain/tests/terrain.rs,289,test,replayed,3,oracle/vectors.rs oracle/private.rs,All inputs through adapter. Warm road pixel checked

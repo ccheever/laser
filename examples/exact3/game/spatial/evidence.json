@@ -1,6 +1,7 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "host": "Darwin 27.2.0 arm64",
   "crate": "exact-game-spatial",
   "command": "bash check.sh",
@@ -13,35 +14,40 @@
         "node oracle/wasm.mjs"
       ],
       "native64": {
-        "approved": 314,
-        "residual": 151,
-        "total": 465,
-        "functions": 98
+        "approved": 889,
+        "residual": 617,
+        "total": 1506,
+        "functions": 273
       },
       "wasm_checks": 226,
       "wasm_lean": {
         "approved": 411,
-        "total": 416,
-        "residual": 5
+        "total": 417,
+        "residual": 6
       },
       "wasm_scope": "Geometry, root streams and order. Dynamic arena batches are native only.",
       "digest_wasm": {
         "checks": 1,
-        "approved": 78,
-        "total": 93,
-        "residual": 15
+        "approved": 85,
+        "total": 102,
+        "residual": 17
       },
       "example_lean": {
-        "approved": 65,
-        "residual": 38,
-        "total": 103,
-        "functions": 24
+        "approved": 118,
+        "residual": 99,
+        "total": 217,
+        "functions": 30
       },
       "members_lean": {
-        "approved": 51,
-        "residual": 97,
-        "total": 148,
-        "functions": 19
+        "approved": 112,
+        "residual": 136,
+        "total": 248,
+        "functions": 31
+      },
+      "comparisons_lean": {
+        "approved": 8,
+        "total": 17,
+        "residual": 9
       }
     },
     "2": {
@@ -58,7 +64,18 @@
         "source oracle/examples.sh",
         "bash oracle/runs.sh",
         "bash oracle/run_native.sh",
-        "bash oracle/run_mutate.sh"
+        "bash oracle/run_mutate.sh",
+        "bash oracle/graph_store.sh",
+        "bash oracle/table.sh",
+        "source oracle/rounds.sh",
+        "source oracle/front.sh",
+        "source oracle/meter.sh",
+        "source oracle/exact.sh",
+        "source oracle/swarm.sh",
+        "source oracle/policy.sh",
+        "source oracle/layer_cases.sh",
+        "bash oracle/sqrt.sh",
+        "laser test boundaries.lsrk --target=native64"
       ],
       "harvest_checks": 14,
       "three_arm_tests": 150,
@@ -77,39 +94,110 @@
       },
       "extra_cases": 11,
       "extra_checks": 40,
-      "example_checks": 2,
+      "example_checks": 12,
+      "format_mutants": 2,
       "members": {
         "harvest": 4,
-        "grouped": 4,
+        "grouped": 5,
         "individual": [
           "masks_grow_and_recycle matched 152 edits",
           "edits_name_only_run_occupancy_changes matched 6 edits",
           "seeded_linear_growth_is_refused matched 507 edits",
           "set_growth_is_counted_and_amortized matched 128000 edits"
         ],
-        "controls": 3,
-        "mutations_rejected": 3
+        "controls": 4,
+        "mutations_rejected": 5
       },
       "narrowing": {
         "three_arm_tests": 17,
         "mutations_rejected": 1
       },
-      "total_three_arm_tests_excluding_controls": 500,
-      "total_mutations_rejected": 22
+      "cell_table": {
+        "three_arm_tests": 1,
+        "mutations_rejected": 1
+      },
+      "persistent_graph": {
+        "three_arm_tests": 2,
+        "mutations_rejected": 2
+      },
+      "search": {
+        "three_arm_tests": 10,
+        "mutations_rejected": 3,
+        "ring_traces": 96,
+        "ray_traces": 48
+      },
+      "front": {
+        "three_arm_tests": 33,
+        "offers": 768,
+        "mutations_rejected": 4
+      },
+      "meter": {
+        "three_arm_tests": 1,
+        "mutations_rejected": 1
+      },
+      "exact": {
+        "three_arm_tests": 9,
+        "mutations_rejected": 3
+      },
+      "swarm": {
+        "three_arm_tests": 64,
+        "mutations_rejected": 4,
+        "spawns": 830,
+        "chases": 1200,
+        "moves": 2400,
+        "hashes": "script 0xb69420f927aa4289, AxisBox 0x6ee0e6856dc113b2"
+      },
+      "policy": {
+        "three_arm_tests": 3,
+        "mutations_rejected": 3
+      },
+      "laws": {
+        "three_arm_tests": 12,
+        "mutations_rejected": 4,
+        "debug_cases": 13
+      },
+      "sqrt": "sqrt, 400000 exact libm matches, 0 platform differences, max 0 ULP",
+      "additional_boundary_tests": 17,
+      "cycle_mutant_rejected": 1,
+      "total_three_arm_tests_excluding_controls": 663,
+      "total_mutations_rejected": 52
     },
     "3": {
       "commands": [
         "bash oracle/integrate.sh",
+        "bash oracle/graph_integrate.sh",
+        "cargo run --release --offline --locked -p exact-game-spatial --example digest_abi",
         "cargo test --offline --locked --no-fail-fast -p exact-game-spatial -p exact-game-steer",
+        "cargo run --release --offline --locked -p exact-game-spatial --example check_readings -- lines.bin",
         "cargo run --release --offline --locked -p exact-game-spatial --example geometry"
       ],
-      "scope": "shape and grid arithmetic only. Rust maintains the ECS, index and traversal in this adapter.",
-      "passed": 188,
+      "scope": "Shape, grid arithmetic and persistent overlap graph, cell tables, membership runs, shared query jobs, nearest frontiers and ray traversal. Also mask filters, packed ordering, revision and row action decisions, simulated swarm and formatting. Rust maintains the ECS, index and query callbacks.",
+      "comparison_driver_repeat": 13,
+      "printed_digest": "0xb69420f927aa4289",
+      "formatted_lines": 72,
+      "graph_trace": 1,
+      "meter_adapter_cases": 1,
+      "exact_adapter_cases": 9,
+      "swarm_adapter_cases": 2,
+      "passed": 201,
       "spatial": 123,
       "steer": 65,
       "ignored_in_steer": 2,
       "geometry": "300000 box placements, 100000 query and grid inputs. Tie mask 0xee, sign differences 0.",
-      "adapter": "oracle/adapter/spatial.patch"
+      "adapters": [
+        "oracle/adapter/spatial.patch",
+        "oracle/adapter/overlap.rs",
+        "oracle/adapter/members.rs",
+        "oracle/adapter/cells.rs",
+        "oracle/adapter/search.rs",
+        "oracle/adapter/readings.rs",
+        "oracle/adapter/meter.rs",
+        "oracle/adapter/exact.rs",
+        "oracle/adapter/script.rs",
+        "oracle/adapter/spatial_digest.rs",
+        "oracle/adapter/near.rs",
+        "oracle/adapter/live.patch"
+      ]
     }
   },
   "native_only": {

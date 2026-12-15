@@ -1,12 +1,12 @@
-source "$LANE_ROOT/lane-env.sh"
-source oracle/env.sh
+source "$(dirname "$0")/env.sh"
 here="$PWD"
 cd "$S"
 python3 "$here/oracle/pack.py"
+cat "$here/oracle/packed/values.lsrk" "$here/oracle/packed/routes.lsrk" | cmp - packed.lsrk
 "$LASER" build packed.lsrk --target=native64 --lean --release --emit-abi pnative > pnative.log
 "$LASER" build packed.lsrk --target=native64 --lean --dev --force-all-checks --emit-abi pforced > pforced.log
-clang -DPACKED -O3 -ffp-contract=off -Ipnative pnative/packed.c "$here/oracle/forced.c" -o pack-fast
-clang -DPACKED -O0 -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all \
+"$CC" -DPACKED -O3 -ffp-contract=off -Ipnative pnative/packed.c "$here/oracle/forced.c" -o pack-fast
+"$CC" -DPACKED -O0 -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all \
     -Ipforced pforced/packed.c "$here/oracle/forced.c" -o pack-san
 cat replay.bin pieces.bin > packed.bin
 ./pack-fast < packed.bin > pack-fast.log

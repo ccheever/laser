@@ -1,70 +1,132 @@
-// The insertion point doubles as a release cursor for the core adapter.
-// GrKeeper owns the ordered directory. A pin identifies a core checkpoint
-// by tick within this one history, never by address.
-fn gr_due(state: GrKeeperState, tick: u64) -> bool:
+// Three words per entry. Active ticks grow up from zero, retired ticks
+// occupy the suffix. A handle and a vacant handle share a word. K chooses
+// the size of the next loan and every release. No borrowed address survives.
+@export_abi
+pub fn gr_keeper_new(start, spacing: u64, cap: u32) -> GrKeeperState:
+	var state=GrKeeperState(start:, spacing:, cap:, size: 0, allocated: 0, need: 3, assigned: 4294967295, thins: 1)
+	if spacing==0 or cap<2: state.need=0
+	return state
+
+@export_abi
+pub fn gr_due(state: GrKeeperState, tick: u64) -> bool:
 	if tick<state.start or state.spacing==0: return false
 	return (tick-state.start)%state.spacing==0
 
-fn gr_locate(pins: Arena[GrPin], tick: u64, upper: bool) -> u32:
+@export_abi
+pub fn gr_pin(store: Slice[u64], index: u32, retired: bool) -> GrPin:
+	if index>=store.len/3: return GrPin(tick: 0, slot: 4294967295)
+	let at=index*3
+	if retired: return GrPin(tick: store[at+2], slot: as_u32(store[at+1]>>32))
+	return GrPin(tick: store[at], slot: as_u32(store[at+1]))
+
+fn gr_set_pin(edit store: Slice[u64], index: u32, pin: GrPin, retired: bool) -> bool:
+	let at=index*3
+	if retired:
+		store[at+2]=pin.tick
+		store[at+1]=(store[at+1]&4294967295)|(as_u64(pin.slot)<<32)
+	else:
+		store[at]=pin.tick
+		store[at+1]=(store[at+1]&0xffffffff00000000)|as_u64(pin.slot)
+	return true
+
+fn gr_locate(store: Slice[u64], size: u32, tick: u64, upper: bool) -> u32:
 	var low: u32=0
-	var high=pins.len
+	var high=size
 	for step in 0..<33:
 		if low==high: break
 		let mid=low+(high-low)/2
-		let pin=pins.at(mid)
-		if pin.tick<tick or (upper and pin.tick==tick):
+		let t=store[mid*3]
+		if t<tick or (upper and t==tick):
 			low=mid+1
 		else:
 			high=mid
 	return low
 
-fn gr_before(pins: Arena[GrPin], tick: u64) -> u32:
-	let at=gr_locate(pins:, tick:, upper: true)
+@export_abi
+pub fn gr_before(store: Slice[u64], state: GrKeeperState, tick: u64) -> u32:
+	if state.size==0 or state.size>store.len/3: return 4294967295
+	let at=gr_locate(store:, size: state.size, tick:, upper: true)
 	if at==0: return 0
 	return at-1
 
-fn gr_reset(edit pins: Arena[GrPin], n: u32) -> bool:
-	let size=pins.len
-	for i in n..<size:
-		pins.pop()
-	return true
+@export_abi
+pub fn gr_find(store: Slice[u64], state: GrKeeperState, tick: u64) -> u64:
+	if state.size>store.len/3: return 18446744073709551615
+	let at=gr_locate(store:, size: state.size, tick:, upper: false)
+	if at<state.size and store[at*3]==tick: return as_u64(at)
+	return 4294967296+as_u64(at)
 
-fn gr_keep(edit pins: Arena[GrPin], edit state: GrKeeperState, tick: u64, thins: bool) -> bool:
-	let size=pins.len
-	if state.cap<2 or state.spacing==0 or tick<state.start: return false
-	let at=gr_locate(pins:, tick:, upper: false)
-	if at<size:
-		let existing=pins.at(at)
-		if existing.tick==tick: return true
-	let pin=GrPin(tick:)
-	if not pins.push(pin): return false
+// A successful keep returns the assigned slot. Newly vacated handles
+// occupy [size, old_size+1). A nonzero need asks the caller for more
+// words and leaves the old directory usable. Repeat with the same tick.
+@export_abi
+pub fn gr_keep(edit store: Slice[u64], old_state: GrKeeperState, tick: u64, thins: bool) -> GrKeeperState:
+	var state=old_state
+	state.assigned=4294967295
+	state.need=0
+	let size=state.size
+	if state.cap<2 or state.spacing==0 or tick<state.start: return state
+	if size==0 and tick!=state.start: return state
+	if state.allocated>store.len/3 or size>state.allocated: return state
+	let at=gr_locate(store:, size:, tick:, upper: false)
+	if at<size and store[at*3]==tick: return state
+	if size==store.len/3:
+		if size>=1431655765: return state
+		state.need=(size+1)*3
+		return state
+	var slot=size
+	if size==state.allocated:
+		state.allocated+=1
+	else:
+		let vacant=gr_pin(store:, index: size, retired: true)
+		slot=vacant.slot
+	let pin=GrPin(tick:, slot:)
 	for j in at..<size:
 		let i=size-(j-at)
-		let prev=pins.at(i-1)
-		pins[i]=prev
-	pins[at]=pin
-	if not thins: return true
+		let prev=gr_pin(store:, index: i-1, retired: false)
+		let _=gr_set_pin(edit store:, index: i, pin: prev, retired: false)
+	let _=gr_set_pin(edit store:, index: at, pin:, retired: false)
+	state.size+=1
+	state.assigned=slot
+	state.thins=0
+	if not thins: return state
+	state.thins=1
 	for round in 0..<64:
-		let count=pins.len
+		let count=state.size
 		if count<=state.cap: break
 		if state.spacing>9223372036854775807:
 			state.spacing=18446744073709551615
 		else:
 			state.spacing=state.spacing*2
 		var n: u32=0
+		var free=count
 		for i in 0..<count:
-			let old=pins.at(i)
+			let old=gr_pin(store:, index: i, retired: false)
 			if gr_due(state:, tick: old.tick):
-				pins[n]=old
+				let kept=gr_set_pin(edit store:, index: n, pin: old, retired: false)
 				n=n+1
-		let trimmed=gr_reset(edit pins:, n:)
-	return true
+			else:
+				free-=1
+				let gone=gr_set_pin(edit store:, index: free, pin: old, retired: true)
+		state.size=n
+	return state
 
-// Return a checkpoint request only if it could be inserted.
-fn gr_offer(pins: Arena[GrPin], state: GrKeeperState, tick: u64) -> u32:
-	if not gr_due(state:, tick:): return 4294967295
-	let at=gr_locate(pins:, tick:, upper: false)
-	if at<pins.len:
-		let old=pins.at(at)
+@export_abi
+pub fn gr_offer(store: Slice[u64], state: GrKeeperState, tick: u64) -> u32:
+	if not gr_due(state:, tick:) or state.size>store.len/3: return 4294967295
+	let at=gr_locate(store:, size: state.size, tick:, upper: false)
+	if at<state.size:
+		let old=gr_pin(store:, index: at, retired: false)
 		if old.tick==tick: return 4294967295
 	return at
+
+@export_abi
+pub fn gr_release(edit store: Slice[u64], state: GrKeeperState) -> GrKeeperState:
+	var next=state
+	let size=state.size
+	if size==0 or size>store.len/3: return next
+	for i in 1..<size:
+		let pin=gr_pin(store:, index: i, retired: false)
+		let _=gr_set_pin(edit store:, index: i, pin:, retired: true)
+	next.size=1
+	return next

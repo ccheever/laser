@@ -2,9 +2,9 @@ fn result(r: port_ffi::FsResult, id: Option<Identity>)->Result<port_ffi::FsResul
     use MomentRefusal::*;
     Err(match r.code {
         0=>return Ok(r),
-        1=>NotPng,2=>TruncatedChunk,3=>CorruptCrc{chunk:(r.size as u32).to_be_bytes()},
-        4=>NoMomentChunk,5=>InvalidMagic,6=>UnsupportedVersion{found:r.size as u16},
-        7=>Oversized{bytes:r.size as usize,max:MAX_MOMENT_BYTES},
+        1=>NotPng,2=>TruncatedChunk,3=>CorruptCrc{chunk:(u32::try_from(r.size).unwrap()).to_be_bytes()},
+        4=>NoMomentChunk,5=>InvalidMagic,6=>UnsupportedVersion{found:u16::try_from(r.size).unwrap()},
+        7=>Oversized{bytes:usize::try_from(r.size).unwrap(),max:MAX_MOMENT_BYTES},
         8=>IdentityMismatch{expected:id.unwrap(),found:Identity{logic:r.logic,content:r.content}},
         10=>panic!("rgba buffer must match width * height * 4"),
         _=>panic!("unexpected output request {r:?}")
@@ -14,10 +14,10 @@ fn write(mut call:impl FnMut(&mut [u8])->port_ffi::FsResult)->Result<Vec<u8>,Mom
     let mut bytes=Vec::new();
     let mut r=call(&mut bytes);
     if r.code==9 {
-        bytes.resize(r.size as usize,0);
+        bytes.resize(usize::try_from(u32::try_from(r.size).expect("output exceeds K slice range")).unwrap(),0);
         r=call(&mut bytes);
     }
-    bytes.truncate(result(r,None)?.size as usize);
+    bytes.truncate(usize::try_from(result(r,None)?.size).unwrap());
     Ok(bytes)
 }
 pub fn encode_playable_png(w:u32,h:u32,rgba:&[u8],m:&PlayableMoment)->Result<Vec<u8>,MomentRefusal>{
@@ -32,7 +32,7 @@ pub fn decode_playable_png(png:&[u8],id:Option<Identity>)->Result<PlayableMoment
     let decode=|dst:&mut [u8]|port_ffi::fs_decode(png,id.is_some(),i.logic,i.content,dst).unwrap();
     let mut r=decode(&mut save_bytes);
     if r.code==9 {
-        save_bytes.resize(r.size as usize,0);
+        save_bytes.resize(usize::try_from(u32::try_from(r.size).expect("output exceeds K slice range")).unwrap(),0);
         r=decode(&mut save_bytes);
     }
     let r=result(r,id)?;

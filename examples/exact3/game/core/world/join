@@ -5,9 +5,17 @@ world.lsrk
 staged.lsrk
 scratch.lsrk
 resources.lsrk
+hash_plan.lsrk
+restore.lsrk
 boundary.lsrk
 lending.lsrk
+vendor/game/store/base/column_stats.lsrk
+column.lsrk
+holds.lsrk
+guards.lsrk
+vendor/game/store/query/mask.lsrk
 vendor/game/store/query/dense.lsrk
+dense/order.lsrk
 dense/geometry.lsrk
 dense/twins.lsrk
 dense/digest.lsrk

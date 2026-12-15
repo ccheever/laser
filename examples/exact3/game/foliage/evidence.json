@@ -1,8 +1,10 @@
 {
-  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
     {
       "command": "$LASER verify port.lsrk --lean --json",
       "exit": 0
@@ -24,8 +26,15 @@
       "exit": 0
     },
     {
+      "command": "node $ROOT/oracle/wasm.mjs",
+      "exit": 0
+    },
+    {
       "command": "cargo test --offline --locked -p exact-game-foliage --lib port_oracle::harvest",
       "exit": 0,
+      "cases": [
+        "port_oracle::harvest"
+      ],
       "passed": 1,
       "failed": 0
     },
@@ -35,13 +44,457 @@
     },
     {
       "command": "$LASER test mutant0.lsrk",
-      "exit": 1
+      "exit": 1,
+      "detected_by": [
+        "test_fl_count160000"
+      ]
+    },
+    {
+      "command": "$LASER test mutant1.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_count0",
+        "test_fl_count1",
+        "test_fl_count1000",
+        "test_fl_count10000",
+        "test_fl_count40000",
+        "test_fl_count100000",
+        "test_fl_count160000",
+        "test_fl_scene0",
+        "test_fl_scene1"
+      ]
+    },
+    {
+      "command": "$LASER test mutant2.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_scene0",
+        "test_fl_scene1"
+      ]
+    },
+    {
+      "command": "$LASER test mutant3.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_scene0",
+        "test_fl_scene1"
+      ]
+    },
+    {
+      "command": "$LASER test mutant4.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_scene0",
+        "test_fl_scene1",
+        "test_fl_direction_loan"
+      ]
+    },
+    {
+      "command": "$LASER test mutant5.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_scene0",
+        "test_fl_scene1"
+      ]
+    },
+    {
+      "command": "$LASER test mutant6.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_scene0",
+        "test_fl_scene1"
+      ]
+    },
+    {
+      "command": "$LASER test mutant7.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_scene0",
+        "test_fl_scene1"
+      ]
+    },
+    {
+      "command": "$LASER test mutant8.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_scene0",
+        "test_fl_scene1"
+      ]
+    },
+    {
+      "command": "$LASER test mutant9.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_scene0",
+        "test_fl_scene1"
+      ]
+    },
+    {
+      "command": "$LASER test mutant10.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_scene0",
+        "test_fl_scene1"
+      ]
+    },
+    {
+      "command": "$LASER test mutant11.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_scene0",
+        "test_fl_scene1"
+      ]
+    },
+    {
+      "command": "$LASER test mutant12.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_scene0",
+        "test_fl_scene1"
+      ]
+    },
+    {
+      "command": "$LASER test mutant13.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_scene0",
+        "test_fl_scene1"
+      ]
+    },
+    {
+      "command": "$LASER test mutant14.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_scene0",
+        "test_fl_scene1"
+      ]
+    },
+    {
+      "command": "$LASER test mutant15.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_scene0",
+        "test_fl_scene1"
+      ]
+    },
+    {
+      "command": "$LASER test mutant16.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_scene0",
+        "test_fl_scene1"
+      ]
+    },
+    {
+      "command": "$LASER test mutant17.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_scene0",
+        "test_fl_scene1"
+      ]
+    },
+    {
+      "command": "$LASER test mutant18.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_shader3"
+      ]
+    },
+    {
+      "command": "$LASER test mutant19.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_shader0"
+      ]
+    },
+    {
+      "command": "$LASER test mutant20.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_shader1",
+        "test_fl_shader2",
+        "test_fl_shader3"
+      ]
+    },
+    {
+      "command": "$LASER test mutant21.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_combined0",
+        "test_fl_combined1",
+        "test_fl_combined2",
+        "test_fl_combined3",
+        "test_fl_shader_parts",
+        "test_fl_bad_shader_utf8"
+      ]
+    },
+    {
+      "command": "$LASER test mutant22.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_order"
+      ]
+    },
+    {
+      "command": "$LASER test mutant23.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_order"
+      ]
+    },
+    {
+      "command": "$LASER test mutant24.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_order"
+      ]
+    },
+    {
+      "command": "$LASER test mutant25.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_order"
+      ]
+    },
+    {
+      "command": "$LASER test mutant26.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_order"
+      ]
+    },
+    {
+      "command": "$LASER test mutant27.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_limits"
+      ]
+    },
+    {
+      "command": "$LASER test mutant28.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_until1"
+      ]
+    },
+    {
+      "command": "$LASER test mutant29.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_until0",
+        "test_fl_until1",
+        "test_fl_until3",
+        "test_fl_until4"
+      ]
+    },
+    {
+      "command": "$LASER test mutant30.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_limits"
+      ]
+    },
+    {
+      "command": "$LASER test mutant31.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_passes"
+      ]
+    },
+    {
+      "command": "$LASER test mutant32.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_passes"
+      ]
+    },
+    {
+      "command": "$LASER test mutant33.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_passes"
+      ]
+    },
+    {
+      "command": "$LASER test mutant34.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_state"
+      ]
+    },
+    {
+      "command": "$LASER test mutant35.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_state"
+      ]
+    },
+    {
+      "command": "$LASER test mutant36.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_state"
+      ]
+    },
+    {
+      "command": "$LASER test mutant37.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_shader0",
+        "test_fl_shader1",
+        "test_fl_shader2",
+        "test_fl_unchanged"
+      ]
+    },
+    {
+      "command": "$LASER test mutant38.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_scene0",
+        "test_fl_scene1"
+      ]
+    },
+    {
+      "command": "$LASER test mutant39.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_combined0",
+        "test_fl_combined1",
+        "test_fl_combined2",
+        "test_fl_combined3"
+      ]
+    },
+    {
+      "command": "$LASER test mutant40.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_short_loans"
+      ]
+    },
+    {
+      "command": "$LASER test mutant41.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_short_loans"
+      ]
+    },
+    {
+      "command": "$LASER test mutant42.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_short_loans"
+      ]
+    },
+    {
+      "command": "$LASER test mutant43.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_short_loans"
+      ]
+    },
+    {
+      "command": "$LASER test mutant44.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_short_loans"
+      ]
+    },
+    {
+      "command": "$LASER test mutant45.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_short_loans"
+      ]
+    },
+    {
+      "command": "$LASER test mutant46.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_short_loans"
+      ]
+    },
+    {
+      "command": "$LASER test mutant47.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_unchanged"
+      ]
+    },
+    {
+      "command": "$LASER test mutant48.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_shader1",
+        "test_fl_shader2",
+        "test_fl_shader3",
+        "test_fl_unchanged"
+      ]
+    },
+    {
+      "command": "$LASER test mutant49.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_unchanged"
+      ]
+    },
+    {
+      "command": "$LASER test mutant50.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_combined0",
+        "test_fl_combined1",
+        "test_fl_combined2",
+        "test_fl_combined3",
+        "test_fl_shader_parts",
+        "test_fl_bad_shader_utf8"
+      ]
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-foliage --no-fail-fast -p exact-game-storm",
+      "exit": 0,
+      "cases": [
+        "foliage_shader_version_pins_source_digest",
+        "seeded_invalid_foliage_bounds_and_counts_are_refused",
+        "seeded_excess_foliage_cpu_work_is_refused",
+        "foliage_validates_zero_to_three_cascades_and_draws_golden_wheat",
+        "seeded_clipped_white_frame_is_refused_by_metrics",
+        "storm_shaders_validate_and_scene_renders_with_expected_contrast_and_headroom",
+        "tests::seeded_road_camera_fails_to_centre_each_landmark_on_replay"
+      ],
+      "passed": 7,
+      "failed": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-foliage --no-fail-fast -p exact-game-storm",
+      "exit": 0,
+      "cases": [
+        "foliage_shader_version_pins_source_digest",
+        "seeded_invalid_foliage_bounds_and_counts_are_refused",
+        "seeded_excess_foliage_cpu_work_is_refused",
+        "foliage_validates_zero_to_three_cascades_and_draws_golden_wheat",
+        "seeded_clipped_white_frame_is_refused_by_metrics",
+        "storm_shaders_validate_and_scene_renders_with_expected_contrast_and_headroom",
+        "tests::seeded_road_camera_fails_to_centre_each_landmark_on_replay"
+      ],
+      "passed": 7,
+      "failed": 0
     }
   ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_sha256": "f7255f63706ab6f36b2b89a572a665fe35470f26abfb0b158b1f0ac2d4438fe4",
+  "k_sha256": "065cb885f8de07383ce6768fa8ccea097658b6d0609be3e9ba099df1d79c22ac",
   "lean": {
-    "approved": 0,
-    "residual": 0
+    "approved": 94,
+    "residual": 48
   },
-  "three_arm_tests": 9,
-  "refused_mutations": 1
+  "vectors_sha256": "585d571edbf07f34605eb062e9024548e3406088dd001923c8138ef58bcfb1b7",
+  "three_arm_tests": 35,
+  "refused_mutations": 51,
+  "integrated": {
+    "dependent": "exact-game-storm",
+    "reference": 7,
+    "passed": 7
+  }
 }

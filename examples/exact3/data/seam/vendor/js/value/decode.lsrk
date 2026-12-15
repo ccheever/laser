@@ -66,6 +66,10 @@ fn jv_decode(spec: Slice[u8], types: Arena[JvType], fields: Arena[JvField], ty: 
 		let row=types[f.ty]
 		var v=jv_node(JV_NULL)
 		if f.id!=JV_END: v=t[f.id]
+		if v.tag==JV_HANDLE:
+			if not buf.push(8) or not jv_put(edit buf:, x: as_u32(v.bits)): return false
+			stack.pop()
+			continue
 		if v.tag==JV_REF:
 			if not jv_copy(edit buf:, pool:, at: v.off, n: v.count): return false
 			stack.pop()
@@ -88,6 +92,9 @@ fn jv_decode(spec: Slice[u8], types: Arena[JvType], fields: Arena[JvField], ty: 
 				if not jv_describe(edit buf: why, tag: row.tag): return false
 				if not jv_append(edit buf: why, s: b", got "): return false
 				return jv_describe(edit buf: why, tag: actual)
+			if v.tag==JV_FLOAT and (v.bits&0x7ff0000000000000)==0x7ff0000000000000:
+				if not jv_path(edit why:, stack:, fields:, spec:): return false
+				return jv_append(edit buf: why, s: b"a non-finite number")
 			if not jv_value(edit buf:, pool:, v:, tag: actual, count: row.count): return false
 			f.child=v.first
 		if row.tag==JV_ARRAY and f.index<v.count:
@@ -167,7 +174,7 @@ fn jv_decode_text(spec, s: Slice[u8], envelope, lazy, projection: bool, edit dst
 	if e!=0:
 		if not dst.push(1): return false
 		return jv_error_text(edit buf: dst, s:, c:, code: e)
-	if not jv_types(s: spec, edit types:, edit fields:): return false
+	if not jv_types(ordered: true, s: spec, edit types:, edit fields:): return false
 	var root: u32=0
 	if envelope:
 		root=jv_remove(edit t:, pool:, root: 0, key: b"value")

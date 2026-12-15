@@ -1,76 +1,78 @@
 {
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "workload": "64-child intrinsic admission",
   "frames": 40000,
   "samples": [
     {
       "rust": {
-        "ns": 34538512,
-        "peak_rss_kib": 2704
+        "ns": 79264310,
+        "peak_rss_kib": 2560
       },
       "k": {
-        "ns": 48186639,
-        "peak_rss_kib": 2692
+        "ns": 107952237,
+        "peak_rss_kib": 2432
       }
     },
     {
       "k": {
-        "ns": 48531562,
-        "peak_rss_kib": 2668
+        "ns": 145519163,
+        "peak_rss_kib": 2560
       },
       "rust": {
-        "ns": 38759209,
-        "peak_rss_kib": 2700
+        "ns": 65392611,
+        "peak_rss_kib": 2560
       }
     },
     {
       "rust": {
-        "ns": 34394239,
-        "peak_rss_kib": 2764
+        "ns": 134517907,
+        "peak_rss_kib": 2560
       },
       "k": {
-        "ns": 47483288,
-        "peak_rss_kib": 2700
+        "ns": 161147387,
+        "peak_rss_kib": 2560
       }
     },
     {
       "k": {
-        "ns": 48961075,
-        "peak_rss_kib": 2636
+        "ns": 108492480,
+        "peak_rss_kib": 2560
       },
       "rust": {
-        "ns": 49141306,
-        "peak_rss_kib": 2700
+        "ns": 66537017,
+        "peak_rss_kib": 2560
       }
     },
     {
       "rust": {
-        "ns": 34321351,
-        "peak_rss_kib": 2800
+        "ns": 76322070,
+        "peak_rss_kib": 2560
       },
       "k": {
-        "ns": 47475033,
-        "peak_rss_kib": 2716
+        "ns": 103445986,
+        "peak_rss_kib": 2560
       }
     },
     {
       "k": {
-        "ns": 47740836,
-        "peak_rss_kib": 2672
+        "ns": 80424105,
+        "peak_rss_kib": 2560
       },
       "rust": {
-        "ns": 34651405,
-        "peak_rss_kib": 2788
+        "ns": 99655441,
+        "peak_rss_kib": 2688
       }
     },
     {
       "rust": {
-        "ns": 34579439,
-        "peak_rss_kib": 2748
+        "ns": 58878168,
+        "peak_rss_kib": 2688
       },
       "k": {
-        "ns": 48246573,
-        "peak_rss_kib": 2668
+        "ns": 96166617,
+        "peak_rss_kib": 2560
       }
     }
   ]

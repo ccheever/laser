@@ -13,6 +13,8 @@ impl Doc {
         }
     }
     pub fn open(&mut self, t: u8, s: &str, at: Span) {
+        let end=self.data.len().checked_add(25).and_then(|v|v.checked_add(s.len()));
+        assert!(matches!(end, Some(0..=0x7fff_ffff)), "analysis document exceeds ABI limit");
         let offset = u32::try_from(self.data.len()).unwrap();
         let id = self.spans.iter().position(|v| *v == at).unwrap_or_else(|| {
             self.spans.push(at);
@@ -22,7 +24,7 @@ impl Doc {
         for n in [
             self.parent,
             0,
-            id as u32,
+            u32::try_from(id).expect("too many source spans"),
             at.line,
             s.len().try_into().unwrap(),
             at.col,
@@ -344,6 +346,7 @@ impl Doc {
                 (T_STATE, &ct.slots),
                 (T_DERIVE, &ct.derives),
                 (T_RESOURCE, &ct.resources),
+                (T_MUTATION, &ct.mutations),
             ] {
                 for t in vec {
                     let ty = t.to_string();

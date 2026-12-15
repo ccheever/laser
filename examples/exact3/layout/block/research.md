@@ -206,3 +206,164 @@ on the same band-index workload give Rust 6.227 ms and K 10.191 ms.
 The median paired increase was 63.1%, range 49.7% to 80.6%. Rust control
 pairs ranged from -0.9% to +13.4%. Median process RSS was 2,768,896
 bytes for Rust and 2,736,128 for K. These supersede the initial baseline.
+
+The lead added a local length resolver in geometry/resolution.lsrk for
+the missing API resolve_length, stretch, calc and signed sides. It uses
+the API percentage and aspect ratio code and Lu arithmetic unchanged.
+A bounded iterative stack evaluates the reference's 64-node prefix trees.
+The scratch API exposes authored percentage words, aspect components and
+a borrowed calc table. No private state is inferred from Rust memory.
+The initial Wasm check matched 10,249 distinct sizing cases, including
+seed 0x9e5124. This alone does not raise coverage.
+
+The expanded sizing fixture holds 10,289 distinct calls, 10,280 successes
+and nine diagnostics. All 233 batches passed on three arms. Both Wasm
+builds also matched. Lean approved 548/688 sites. The first mutation sample
+missed a changed grow flag and a changed min comparison. Keeping rare
+automatic minima and adding all comparison forms caught both mutations.
+The final check rejects all 26. An isolated stock run supplied 192 block
+tests and the sizing driver added one test. The native joined adapter
+passed the same 436 tests with Metrics::new now delegated to K. The
+remaining frame methods on geometry.rs still execute in Rust.
+
+## Margin trimming
+
+The native shim replaces the entire Rust traversal, including collect.
+K decides visit order, skip and stop conditions, collapse groups and the
+first fixed-height cutoff. It requests and allocates logical slots in two
+caller-backed buffers, clearing the draft length on terminal failure.
+The host supplies named tree reads, physical capacity and the returned Vec.
+The caller can cancel by dropping the private buffers. This arrangement
+keeps the same algorithm on Wasm and native. K tests include a stale child,
+a crossed traversal and a retry at short capacity.
+
+The two unmodified feature tests and the extra driver (seed 0xd39f12a7)
+yielded 914 resolutions with 5,215 visits and 5,870 edges. Of these,
+553 succeeded. There were 75 container, 111 flow, 172 layout and three
+length refusals. All 103 tests passed on three arms and all 29 mutations
+were caught. Lean approved 634/779 sites in the replay. Each Wasm build
+made 230 midwalk growth requests. Every short request preserved state
+and the entire drafted edge buffer byte for byte. The block and parity
+suites passed with the native shim. The resumed feature test also runs
+unported Rust control flow. Its replay credit covers the trim calls only.
+
+## API adoption at e1c90be60
+
+All 93 vendored K files match their sources byte for byte. The standalone
+base text copy used by API text and tree is snapshot 002. The full link
+uses text 003 once for the API and text engine, plus table 002 for API
+core. The layout/api, layout/unit, text/engine and text/tables SNAPSHOT
+files identify the upstream revision. There was no group request or
+landed block group other than the lead at this merge.
+
+The temporary resolver and comparison evaluator are gone. The public
+byte loan feeds layout/api/lengths through rebased seven-word rows.
+A CSS expression has at most 64 contiguous terms. Each of four sides
+has its own window. Missing IDs stay invalid. This preserves the public
+loan without bounding the session table. The mutation checks now target
+the joined API code, including comparison, decimal, clamp and signed
+edge semantics. Additional mutations alter the window start, length and
+comparison permission. No vendored source is changed on disk.
+
+All five layout/block scan results were classified as false alarms in the
+compiler team's report. With 378c10b8 the signed i64 store built for Wasm,
+the one-byte refusal passed all three arms and system ar produced a native
+archive. The sibling record tests still passed and all four record or arena
+signature probes were rejected with LSR0102. The nested record, owner and
+Wasm imports are still unsupported. The portable band index still needs
+bounded storage because the growable Wasm Arena probe fails in clang.
+
+The updated compiler and Rust 1.100.1 reran the [band sweep](oracle/baseline.csv).
+Median elapsed time was 14.627 ms in Rust and 21.495 ms in K. K's paired
+median increase was 62.7%, with pairs from -25.9% to +442.9%. Rust against
+itself ranged from -39.4% to +47.5%. Peak process RSS medians were
+2,883,584 and 3,047,424 bytes respectively. These are noisy shared-machine
+measurements of a single component. The same checksum appears in every row.
+
+## Vertical finalization
+
+The dedicated Rust driver (seed 0x849ebb5f) is the vertical coverage.
+The unmodified block and parity suites made zero calls to these functions.
+There are 500 flow snapshots and 504 overflow snapshots. A mutation that
+included zero-area rectangles survived the random data. Adding one zero
+and one positive unit on each axis outside the parent rectangle caught it.
+All 20 mutations are now refused and 18 test batches passed on three arms.
+The Wasm drivers check short input, short output and exact output, with
+945/1,298 Lean sites approved for the production test link.
+
+The first comparison of native replies failed to parse a binary record.
+The runner had combined stderr counts and buffered stdout records in one
+stream. An explicit flush after each complete packet fixed the ordering.
+The 1,004 integrated replies then matched all the stock bytes. The two
+passes retain caller-owned lists, asking for output capacity before any
+placement change. The API graph, scroll and out-of-flow K services handle
+child clipping, scroll reachability and forwarding.
+
+## Intrinsic and empty-frame replay
+
+At ff3c572c6 the 93 vendored K files matched their sources byte for byte.
+The new tree manifest omits a redundant base text entry. No sibling block
+group or request had arrived. Rust reference recording used seed 0x463a95ed.
+The 15,113 distinct calls split into 1,548 clear operations, 1,186 floats,
+1,436 contributions, 937 child updates and 10,006 empty queries. There are
+546 NanInput diagnostics. All 454 batches and the private graph test passed
+on three arms. Both Wasm builds matched, with Lean approving 1,188 of
+1,672 sites on each target. The adapter writes the five K run fields back
+to the parent, which still owns its scheduling. It inserts a successful
+answer in the caller's Rust arena. The production K publisher independently
+uses the La graph. The private test checks keys, proof, offsets, overflow,
+padding, release, short rows, full slots and refusal before publication.
+
+The first Rust probe panicked at layout/api/src/space.rs:411:52 with
+`unknown interned value`. A synthetic break ID used to decline a request
+cannot also serve as an internable key. Intern a real default key and
+keep the synthetic input local to the refused request. Another failure was
+`immutable_store_visits_are_linear_across_nested_layout_questions` at
+tree_stores.rs:106:5 with `[(16, 152, 171), (64, 618, 699), (256, 2482, 2812)]`.
+Reading child and text fields unconditionally in a recorder changed the
+count. Record the stock decision as it happens. In the integrated path K
+requests only those fields the active decision needs. Text remains unread
+when children already disqualify the shortcut.
+
+The first mutation sample missed the keyword fast path. Combining an
+intrinsic maximum with a fixed minimum or bad padding exposed the skipped
+work. SimpleTree normalizes mixed overflow, so a private check supplies a
+raw one-axis pair. Comparing the unread text marker with 1 distinguishes
+it from a true text result and catches deletion of the children guard.
+An untyped zero offset failed compilation. An i32 mutation survived the
+small sample until it included successful nonzero strut and BFC offsets.
+
+## Joined runner and mutation audit
+
+The runner uses an isolated copy for each sibling check, collects failures
+in assignment order and still attempts the production link. In a temporary
+two-group probe, the first check returned 27. Both original evidence files
+were unchanged, the second check emitted its report and the joined archive
+was built before the runner reported the first failure. The ledger counted
+only the three assigned paths in a simulated claim over all 66 rows. This
+probe used no sibling code and earns no coverage.
+
+The first kmutate sweep tested the native index and its private tests.
+Starting promotion at one active node escaped the native traces because
+reserve initializes all arena rows. The same change skips root installation
+in a dirty Wasm table. The committed Wasm comparison rejected it with
+`AssertionError [ERR_ASSERTION]: Expected values to be strictly equal`.
+The runner now uses both storage models for shared index sources.
+
+The first joined check with all four geometry source files passed 436
+tests with 67 ignored. The combined native library approved 6,032 of
+10,370 Lean sites. The portable band harness approved 176 of 273. The
+nine feature cases were rerun separately after the full integration with
+per-call markers in the adapter. Each ratio case reached Metrics, each
+length-math case reached dimension resolution and each trim case reached
+the K traversal. No case or threshold in the Rust tests was changed.
+
+The remaining local projection of scroll-container behavior had duplicated
+the API's mixed-axis predicate, nonnegative gutter, padding-edge inset and
+specified border-size logic. The lead now passes a LaScrollStyle directly
+to views/scroll.lsrk for those operations. The block ratio rules still
+follow geometry.rs, which subtracts the gutter from the transfer edges.
+Before replacing the old helpers, a scratch assembly passed the committed
+geometry, sizing, dimension, frame, vertical and trim vectors on Wasm.
+The revised gutter and growth mutations were refused. The exact vendor
+sources on disk remain untouched.

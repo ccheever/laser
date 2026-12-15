@@ -37,7 +37,7 @@ fn jv_conforms(spec, name: Slice[u8], types: Arena[JvType], fields: Arena[JvFiel
 			if not ok:
 				if not jv_mismatch(edit why:, name:, spec:, fields:, stack:): return false
 				if not jv_append(edit buf: why, s: b"a String was declared, and "): return false
-				if not jv_quote(edit buf: why, pool:, off: v.off, n: v.count): return false
+				if not jv_debug_string(edit buf: why, pool:, off: v.off, n: v.count): return false
 				return jv_append(edit buf: why, s: b" answered")
 		if row.tag==JV_ARRAY:
 			if row.maximum!=0 and v.count>row.maximum:
@@ -100,12 +100,13 @@ fn jv_project(spec, name, source, path, body: Slice[u8], ty: u32, graphql: bool,
 		if not jv_append(edit buf: dst, s: b"the reply has nothing at `"): return false
 		if not jv_append(edit buf: dst, s: path): return false
 		return dst.push(96)
-	if not jv_types(s: spec, edit types:, edit fields:): return false
+	if not jv_types(ordered: false, s: spec, edit types:, edit fields:): return false
 	var count: u32=0
-	let failcode=jv_build(edit types:, fields:, root: ty, edit count:)
+	var missing: u32=0
+	let failcode=jv_build(edit types:, fields:, root: ty, edit count:, edit missing:)
 	if failcode!=0:
 		if failcode==JV_END or not dst.push(3): return false
-		return jv_plan_error(edit buf: dst, error: failcode, root: ty)
+		return jv_plan_error(edit buf: dst, error: failcode, root: missing)
 	var why: Arena[u8]=arena_new(0)
 	var value: Arena[u8]=arena_new(0)
 	if not jv_decode(spec:, types:, fields:, ty:, t:, pool:, root:, projection: true, edit buf: value, edit why:): return false
@@ -118,10 +119,15 @@ fn jv_project(spec, name, source, path, body: Slice[u8], ty: u32, graphql: bool,
 	return jv_copy(edit buf: dst, pool: value, at: 0, n: value.len)
 
 fn jv_source(a, b: Slice[u8], edit dst: Arena[u8]) -> bool:
-	if a.len<9: return false
-	let ty=jv_word(s: a, at: 1)
-	let n=jv_word(s: a, at: 5)
-	let rest=a.tail(9)
+	if a.len<12: return false
+	let ty=jv_word(s: a, at: 0)
+	let len=jv_word(s: a, at: 4)
+	if len>a.len-12: return false
+	let modes=a.tail(8)
+	let mode=modes.take(len)
+	if not jv_valid(s: mode, start: 0, n: len): return false
+	let n=jv_word(s: a, at: 8+len)
+	let rest=a.tail(12+len)
 	if n>rest.len: return false
 	let source=rest.take(n)
 	let pointers=rest.tail(n)
@@ -138,4 +144,4 @@ fn jv_source(a, b: Slice[u8], edit dst: Arena[u8]) -> bool:
 	let name=nn.take(k)
 	let spec=nn.tail(k)
 	if not jv_valid(s: source, start: 0, n:) or not jv_valid(s: name, start: 0, n: k) or not jv_valid(s: path, start: 0, n: m): return false
-	return jv_project(spec:, name:, source:, path:, body: b, ty:, graphql: a[0]!=0, edit dst:)
+	return jv_project(spec:, name:, source:, path:, body: b, ty:, graphql: jv_strings(a: mode, b: b"graphql"), edit dst:)

@@ -1,3 +1,4 @@
+vendor/base/checksum.lsrk
 vendor/device/wire.lsrk
 types.lsrk
 encoding.lsrk
@@ -5,3 +6,5 @@ table.lsrk
 buffer.lsrk
 geometry.lsrk
 gpu_frame.lsrk
+descriptors.lsrk
+scene.lsrk

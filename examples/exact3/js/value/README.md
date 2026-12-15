@@ -1,6 +1,7 @@
 # exact-js-value in Laser K
 
-Experimental mapping at Exact3 fa6a2bcc. See coverage.csv for implemented scope.
+This experimental port targets Exact3 fa6a2bcc and Laser 378c10b8.
+See coverage.csv for file status and evidence.json for measured checks.
 The joined module uses the jv prefix (Jv for records, JV for constants,
 test_jv for test discovery). IDs belong to one K allocation scope. A node ID
 takes the place of an Rc, Arc or borrow. Copying a handle shares the backing
@@ -15,23 +16,23 @@ are joined in source order because K imports cannot yet carry these records.
 | Rust item | K interface | Owner |
 |---|---|---|
 | RecordFields, new, From, as_ptr, Deref, AsRef, IntoIterator, PartialEq | record field range, first ID, indexed field iteration, shape_equal | K shape store, immutable field IDs |
-| Shape Number, Bool, String, Unit, Option, List, Record, option, list, record, PartialEq | JvType tags, types and shape_equal | K shape store shares children |
-| PlanShapes new, shape, constructions, Shape from_plan | types, build, memo count | K plan builder publishes once per completed row |
+| Shape Number, Bool, String, Unit, Option, List, Record, option, list, record, PartialEq | JvType tags, types, same_shape and shape_equal | K shape store shares children |
+| PlanShapes new, shape, constructions, Shape from_plan | types, build, shapes, updates and memo count | K plan builder publishes once per completed row |
 | to_json, from_json, project_json | encode, decode with projection switch | K value store |
 | from_json_text | decode_text | K parser and value store |
-| Reply fields/value, reply_from_json_text, reply_from_json_slice, reply_reusing | decode_text, reuse, envelope and answer | K envelope owns metadata and answer separately |
-| Rows Default, len, is_empty | Arena[JvRow], len and zero test | K source owns held and next rows, settles on parse completion |
+| Reply fields/value, reply_from_json_text, reply_from_json_slice, reply_reusing | decode_text, session, reuse, envelope and answer | K envelope owns metadata and answer separately |
+| Rows Default, len, is_empty | Arena[JvRow], resume, save and held | K source owns held and next rows, settles on parse completion |
 | declared Error Shape, Data, Unavailable, project | project_source, project and conforms with status, message and code | K source projection |
 | declared pointer, array_index, graphql_error | pointer, array_index, graphql_error | temporary token storage and borrowed tree |
-| json Error, Display, parse | parse status and error_text, parse | parser owns cursor, stack and location |
-| json Reply fields/value, reply, encode, decode | decode_text with lazy flag, encode, decode | K envelope and value store |
-| json Json Null, Bool, Number, String, Array, Object, Default, Clone, PartialEq | JvNode and tag, node(JV_NULL), clone and equal | K node and UTF-8 storage |
+| json Error, Display, parse | parse, location, error_text and display | parser owns cursor, stack and location |
+| json Reply fields/value, reply, encode, decode | transfer, transfer_tree, encode and decode | K envelope and value store |
+| json Json Null, Bool, Number, String, Array, Object, Default, Clone, PartialEq | JvNode and tag, node(JV_NULL), copy_tree and equal_tree | K node and UTF-8 storage |
 | Number PosInt, NegInt, Float | tagged u64 payload | node preserves float bits |
-| Object new, get, insert, remove, len, is_empty, iter, keys, FromIterator, object | node(JV_OBJECT), get, insert, remove, count, first/next and sort | K object owns sorted member links |
-| Json get, as_u64, as_i64, as_f64, as_str, as_bool, as_array, as_object, is_null | get, as_u64, as_i64, as_f64, number_bits, tag, bits and pool ranges | borrowed node |
+| Object new, get, insert, remove, len, is_empty, iter, keys, FromIterator, object | node(JV_OBJECT), get, insert, remove, member, count, first/next and sort | K object owns sorted member links |
+| Json get, as_u64, as_i64, as_f64, as_str, as_bool, as_array, as_object, is_null | get, as_u64, as_i64, as_f64, number_bits, accessible, payload and pool ranges | borrowed node |
 | Json text, write, Display | write, starting at zero or appending | K byte writer |
-| Json Index str/usize, IndexMut str | or_null with get or item, ensure | K object editor creates missing nulls |
-| Json PartialEq bool/i32/u64/str/&str/String | typed accessor plus comparison | borrowed node |
+| Json Index str/usize, IndexMut str | or_null with get or item, ensure, borrow and member | K object editor creates missing nulls |
+| Json PartialEq bool/i32/u64/str/&str/String | typed accessors, strings and equal_tree | borrowed node |
 | Json From bool/&str/String/u64/u32/u16/i64/f64/Vec/Object, both serde_json conversions | node, string_node, add, import and clone with native flag | K uses one common representation for both trees |
 | SLAB_MAGIC, SLAB_VERSION, SLAB_HEADER_BYTES, SLAB_DIR_ENTRY_BYTES, DIR_ENTRY_BYTES, FLAG_ASCII_ONLY, FLAG_STR_OFFS_UTF16, FLAG_HAS_NULL_MASK, JS_MAX_SAFE_INT, JS_MIN_SAFE_INT | corresponding JV constants | immutable |
 | StringOffsetUnit Utf8Bytes/Utf16CodeUnits, ColumnKind F64/Number/I64/U32/Bool/String/Unit | UTF16 switch, wire tags 1 through 6 | layout |
@@ -45,21 +46,47 @@ are joined in source order because K imports cannot yet carry these records.
 
 ## Running the trial
 
-Use the pinned lane environment and the original, unmodified Rust checkout.
+Run from this directory with the Laser compiler in `LASER`, Lean checker
+in `LASER_LEAN_CHECK`, caches in `CARGO_TARGET_DIR` and `LASER_CACHE_DIR`,
+and an unmodified Exact3 checkout in `RUST_TREE`. Use Rust 1.100.1, Clang
+with ASan/UBSan and Wasm support, Python 3 and Node. Cargo uses the local
+registry with `--offline --locked`. The scripts also accept the supplied
+environment for this port. The audit runner can pass `COMPILER_PIN` and
+`EXACT3_PIN` when the coordinator pin files are absent.
 
 ```bash
-source /home/ccheever/k-port/lanes/js-value/lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/js/value"
+./check.sh build
 ./check.sh
 ```
 
-The check writes all binaries, joined sources, generated FFI and vector
-bytes to lane scratch. It regenerates evidence.json here. The three-arm
-replays run in up to four processes. Large fixtures take minutes. A
-successful run records the expected full Wasm compiler failure as a
-limitation. Only the index module runs in Node. For timing use
-`./check.sh bench` once in the same environment. See research.md for the
-recorded samples and missing Pilot coverage.
+The first command builds the joined native module without consulting
+Exact3. The second runs the reference suite, harvest, three-arm batches,
+mutants, Lean, full native comparisons, integration and Wasm checks.
+It writes `evidence.json` and all other output under
+`$CARGO_TARGET_DIR/js-value`. The checked-in evidence is a snapshot. It runs up to four heavy processes. A
+successful run records the expected full Wasm compiler failure. The index
+module runs in Node. The single timing workload is `./check.sh bench`.
+See research.md for the original samples.
+
+The caller supplies the toolchain through `RUSTUP_TOOLCHAIN`. For
+distributed builds, supply the commit that produced `LASER` as
+`COMPILER_PIN` and the reference as `EXACT3_PIN`. The coordinator's
+pin files or local Git checkouts can supply missing pins. The check
+also hashes the executable, records `rustc --version`, and rechecks
+identity at the end. Provide `WASM_LD` for a custom linker if needed.
+
+From the crate directory a single independent fault sweep is
+
+```bash
+kmutate index.lsrk --root . --run 'python3 -B oracle/fault.py'
+```
+
+The fault runner joins the copy under test, builds with Lean and all
+checks forced, and runs the K unit probes and compact `oracle/vectors.gz`
+sample. The full check regenerates the sample in memory from the current
+Rust harvest and requires byte equality after decompression. Only an
+explicit `python3 oracle/sample.py --freeze` with `JV_OUT` set to the
+harvest directory replaces that fixture.
 
 ## Boundaries
 
@@ -77,10 +104,21 @@ separates success from expected failure. For native tree loans the adapter
 matches K preorder node numbers with Rust references. For slab strings it
 borrows the original validated range. The adapter reopens the slab at
 each boundary. K callers can keep the validated index for the loan.
-The K cache owns a generation per source and shape table. Supply the same
-shape table while reusing a cache. The private collision switch is used
-only by the oracle. A parse refusal clears held rows. A metadata envelope
-without an answer preserves them.
+For cross-call storage the host lends K a byte image and an output
+buffer. If the buffer is short, the function returns the required length
+and the same immutable input can be retried. `jv_shapes` publishes one
+height per type, the cumulative construction count and completed handles
+in dependency order. The adapter mirrors only the native Arc values.
+
+`jv_session` owns the retention decision for each record. Its reply names
+the new native handles to construct and the subset to carry into the next
+call. Retained row bytes, shape identities and hashes live in the K image.
+Identities are opaque integers. K never dereferences them. Syntax errors
+clear the cache, metadata preserves it and a value publishes a replacement
+generation even on shape failure. A private test switch forces hash
+collisions. For sorted objects `jv_member` returns an action and slot.
+Rust applies that action to the public storage so its borrow checker can
+enforce the requested reference lifetime.
 
 ## Evidence and remaining Rust
 
@@ -94,14 +132,23 @@ plan (10), access (11), layouts and views (13–15), pointer (16), declared
 source (17) and shape equality (18). Harvesting also runs against the
 adapter and the complete files are compared.
 
-The scratch adapter forwards declared sources, slab layout and I/O,
-from_json_text, ordinary JSON replies, parse, encode, decode, write,
-from_json and project_json. It rebuilds the existing public Rust types
-from K output. Rust retains RecordFields and PlanShapes construction and
-sharing, mutable Json and Object traits, the Rows owner and the visitor
-used by reply_reusing. These paths prevent a whole-crate integration claim.
-The shipping code and tests remain unchanged.
+All six source modules use K at runtime in the private integration build.
+The adapter retains the public Rust types, associated constants, native
+storage for returned values and handles, trait signatures, borrowing and
+iterator glue. It translates between native types and the K tables and
+byte buffers. There is no original Rust parser, reply visitor, cache
+algorithm, shape builder, key sorter or slab codec in this build. The
+shipping checkout stays unchanged.
 
-The oracle has 1,256 lines outside adapter/ and the adapter has 753 lines,
-including its transfer code and install scripts. Both counts exclude the
-check driver and generated files. Neither contributes ported lines.
+Two 50,000-member objects and the 800-call random sequence run intact on
+both native builds and through the adapter. For Pilot the check also runs
+400 chunks of 250 members, every distinct generated row, the widest
+window twice and the 26 other cache calls. These are bounded checks.
+The complete ordering of the long trace and the two single-call wide
+sorts have no Pilot result. The integration dependent exercises declared
+selectors. A second test in exact-js-ibex checks both slab offset units.
+The crate suite exercises slab and shared-handle APIs.
+
+The oracle has 1,545 lines outside adapter/ and the adapter has 1,164
+lines including its installer and scripts. Both counts exclude check.sh,
+generated files and vendored code. Neither contributes ported lines.

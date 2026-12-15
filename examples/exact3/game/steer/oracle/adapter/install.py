@@ -2,11 +2,13 @@ dependent='exact-game-lantern-field'
 p=src/'lib.rs'
 t=p.read_text()
 start=t.index('        motion::check_ge0("max_speed"')
-t=t[:start]+'''        match port_ffi::st_limits_new(max_speed.to_bits(),turn_rate.to_bits(),hz).unwrap() {
+t=t[:start]+'''        let cfg=port_ffi::st_limits(max_speed.to_bits(),turn_rate.to_bits(),hz,0,0).unwrap();
+        match cfg.code {
             0=>{},1=>refusal::negative_scalar("max_speed",max_speed),
             2=>refusal::negative_scalar("turn_rate",turn_rate),
             _=>refusal::hz_zero(hz)
         }
+        let (max_speed,turn_rate,hz)=(f32::from_bits(cfg.speed),f32::from_bits(cfg.rate),cfg.hz);
 '''+t[t.index('        Self {',start):]
 p.write_text(body(t,'pub fn dt(','f32::from_bits(port_ffi::st_limits_dt(self.hz).unwrap())'))
 p=src/'behaviours.rs'
@@ -118,6 +120,8 @@ p=src/'refusal.rs'
 t=p.read_text().replace('raise($code, vec![$($arg.into()),*]);','{let args=vec![$($arg.into()),*];raise(diagnostic(stringify!($name),args.len()),args);}')
 t=t.replace('Fragment::new(format!($message), $code, vec![$($arg.into()),*])','{let text=format!($message);let args=vec![$($arg.into()),*];Fragment::new(text,diagnostic(stringify!($name),args.len()),args)}')
 t=t.replace('Fragment::delivery($code, vec![$($arg.into()),*])','{let args=vec![$($arg.into()),*];Fragment::delivery(diagnostic(stringify!($name),args.len()),args)}')
+t=t.replace('panic!($message);','panic!("{}",render(stringify!($name),&[$((&$arg,&$arg)),*]));')
+t=t.replace('let text=format!($message);','let text=render(stringify!($name),&[$((&$arg,&$arg)),*]);')
 p.write_text(t+Path('oracle/adapter/diagnostic.rs').read_text())
 p=src/'motion.rs'
 t=body(p.read_text(),'pub(crate) fn check_pose(','''let t=p.translation;
@@ -182,3 +186,29 @@ p.write_text(body(p.read_text(),'fn main(','''use std::io::Write;
 let mut bytes=[0;19];
 let n=port_ffi::st_print_digest(script::digest_600(),&mut bytes).unwrap();
 std::io::stdout().write_all(&bytes[..n as usize]).unwrap();'''))
+p=src/'school.rs'
+t=p.read_text()
+a=t.index('    if port_ffi::st_school_check')
+b=t.index('    if ml == 0',a)
+t=t[:a]+'''    #[cfg(debug_assertions)] let fault=r.limits.fault as u32;
+    #[cfg(not(debug_assertions))] let fault=0;
+    let values=[r.radius,r.separation_radius,r.separation,r.alignment,r.cohesion];
+    let plan=port_ffi::st_school_plan(ml as u64,ol as u64,r.max_neighbours as u64,scratch.found.len() as u64,r.filter==Filter::ALL,fault,&values.map(f32::to_bits)).unwrap();
+    match plan.code{
+        0=>{},356=>crate::refusal::school_len(ol,ml),
+        i=>{let j=i as usize-1;crate::refusal::negative_scalar(["rule.radius","rule.separation_radius","rule.separation","rule.alignment","rule.cohesion"][j],values[j]);}
+    }
+'''+t[b:]
+a=t.index('    let ov =')
+b=t.index('    scratch.requests.clear()',a)
+t=t[:a]+'''    let excludes_self=plan.exclude!=0;
+    let k=plan.k.min(usize::MAX as u64) as usize;
+'''+t[b:]
+a=t.index('    scratch\n        .found\n        .resize_with')
+b=t.index('    let found_lists',a)
+t=t[:a]+'''    scratch.found.resize_with(plan.lists as usize,Vec::new);
+'''+t[b:]
+for case,field in [('KeepSchoolProjection','keep'),('CheckAllSchoolPoses','check_all'),('ScanAllMovers','scan'),('FreshNeighbourLists','reset'),('IndexOrder','in_order')]:
+    t=t.replace('is_fault!(r.limits, '+case+')','plan.'+field+'!=0')
+t=t.replace('pose.0 == entity.generation','port_ffi::st_slot(true,pose.0,entity.generation).unwrap()').replace('pose.0 == n.entity.generation','port_ffi::st_slot(true,pose.0,n.entity.generation).unwrap()')
+p.write_text(t)

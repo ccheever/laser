@@ -16,7 +16,7 @@ laser=env['LASER']
 work=Path(tempfile.mkdtemp(dir=env['TMPDIR'],prefix='envelope.'))
 print(work,flush=True)
 proof={k+'_pin':(pins/(k+'-pin')).read_text().strip() for k in ('compiler','exact3')}
-proof.update(host=platform.platform(),rungs={'1':[],'2':[]},files={},ok=False)
+proof.update(host=platform.platform(),rustc=env['PLAN_TOOLCHAIN'],rungs={'1':[],'2':[]},files={},ok=False)
 
 def run(rung,*args,refusal=None):
     cmd=list(map(str,args))
@@ -68,8 +68,11 @@ def loans():
     code='\n'.join((src.parent/(name+'.lsrk')).read_text() for name in parts)
     (work/'loans.lsrk').write_text(code)
     run(2,laser,'test','loans.lsrk','--target=native64','--json')
-    assert proof['rungs']['2'][-1]['passed']==3
+    assert proof['rungs']['2'][-1]['passed']==4
     for name,old,new,test in [
+        ('empty_offset','text.offset=r.pos','text.offset=r.pos-1','empty'),
+        ('empty_prefix','if not dst.push(0) or not dst.push(0) or',
+                        'if not dst.push(1) or not dst.push(0) or','empty'),
         ('owned','if not text.lent or text.offset','if text.offset','loans'),
         ('site_tag','as_u32(site.operation)>=PLAN_ENV_OPERATIONS','as_u32(site.operation)>PLAN_ENV_OPERATIONS','loans'),
         ('page_restore','text: item.query_param): return plan_writer_rollback(edit dst:, mark:)',
@@ -96,10 +99,13 @@ def main():
     code='\n'.join(re.sub('(?m)^from .* import .*\n','',p.read_text()) for p in paths)
     (work/'env.lsrk').write_text(code)
     kernels(code)
+    omitted=run(2,'python3',src/'oracle/body.py')
+    (work/'limits.lsrk').write_text(code+'\n'+(src/'oracle/limits.lsrk').read_text()+omitted)
+    run(2,laser,'test','limits.lsrk','--target=native64','--json')
     replay=run(2,'python3',src/'oracle/embed.py')
     (work/'replay.lsrk').write_text(code+'\n'+replay)
     run(2,laser,'test','replay.lsrk','--target=native64','--json')
-    assert proof['rungs']['2'][-1]['passed']==len(rows)+1
+    assert proof['rungs']['2'][-1]['passed']==len(rows)+2
     samples={}
     for key,old,new,test in [
         ('policy','edit dst:, n: policy','edit dst:, n: policy+1','0'),
@@ -149,6 +155,7 @@ def main():
     run(1,laser,'verify','env.lsrk','--lean','--target=native64','--json')
     run(1,laser,'build','env.lsrk','--target=native64','--release','--lean','--emit-abi','abi','--static-lib','libenv.a')
     proof['files']={'plan/build/account_origin.rs':2,'plan/build/collection.rs':2}
+    assert proof['compiler_pin']==(pins/'compiler-pin').read_text().strip(), 'Compiler changed during run'
     proof['ok']=True
 
 if __name__=='__main__':

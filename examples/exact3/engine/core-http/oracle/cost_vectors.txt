@@ -1,0 +1,58 @@
+INPUT false 10 calibration 263 334
+INPUT false 10 None IngestionCounters { bytes: 263, fields: 20, old_rows: 20, order_steps: 1, key_operations: 0, comparisons: 30, fallback_entries: 0 }
+INPUT false 10 Some(0) IngestionCounters { bytes: 264, fields: 20, old_rows: 20, order_steps: 1, key_operations: 0, comparisons: 30, fallback_entries: 0 }
+INPUT false 10 Some(5) IngestionCounters { bytes: 264, fields: 20, old_rows: 20, order_steps: 1, key_operations: 0, comparisons: 30, fallback_entries: 0 }
+INPUT false 10 Some(9) IngestionCounters { bytes: 264, fields: 20, old_rows: 20, order_steps: 1, key_operations: 0, comparisons: 30, fallback_entries: 0 }
+INPUT false 100 calibration 2785 3492
+INPUT false 100 None IngestionCounters { bytes: 2785, fields: 200, old_rows: 200, order_steps: 7, key_operations: 0, comparisons: 300, fallback_entries: 0 }
+INPUT false 100 Some(0) IngestionCounters { bytes: 2786, fields: 200, old_rows: 200, order_steps: 7, key_operations: 0, comparisons: 300, fallback_entries: 0 }
+INPUT false 100 Some(50) IngestionCounters { bytes: 2786, fields: 200, old_rows: 200, order_steps: 7, key_operations: 0, comparisons: 300, fallback_entries: 0 }
+INPUT false 100 Some(99) IngestionCounters { bytes: 2786, fields: 200, old_rows: 200, order_steps: 7, key_operations: 0, comparisons: 300, fallback_entries: 0 }
+INPUT false 1000 calibration 29787 36853
+INPUT false 1000 None IngestionCounters { bytes: 29787, fields: 2000, old_rows: 2000, order_steps: 66, key_operations: 0, comparisons: 3000, fallback_entries: 0 }
+INPUT false 1000 Some(0) IngestionCounters { bytes: 29788, fields: 2000, old_rows: 2000, order_steps: 66, key_operations: 0, comparisons: 3000, fallback_entries: 0 }
+INPUT false 1000 Some(500) IngestionCounters { bytes: 29788, fields: 2000, old_rows: 2000, order_steps: 66, key_operations: 0, comparisons: 3000, fallback_entries: 0 }
+INPUT false 1000 Some(999) IngestionCounters { bytes: 29788, fields: 2000, old_rows: 2000, order_steps: 66, key_operations: 0, comparisons: 3000, fallback_entries: 0 }
+INPUT false 10000 calibration 317789 388454
+INPUT false 10000 None IngestionCounters { bytes: 317789, fields: 20000, old_rows: 20000, order_steps: 665, key_operations: 0, comparisons: 30000, fallback_entries: 0 }
+INPUT false 10000 Some(0) IngestionCounters { bytes: 317790, fields: 20000, old_rows: 20000, order_steps: 665, key_operations: 0, comparisons: 30000, fallback_entries: 0 }
+INPUT false 10000 Some(5000) IngestionCounters { bytes: 317790, fields: 20000, old_rows: 20000, order_steps: 665, key_operations: 0, comparisons: 30000, fallback_entries: 0 }
+INPUT false 10000 Some(9999) IngestionCounters { bytes: 317790, fields: 20000, old_rows: 20000, order_steps: 665, key_operations: 0, comparisons: 30000, fallback_entries: 0 }
+INPUT false 10000 walk 0 IngestionCounters { bytes: 317789, fields: 20000, old_rows: 20000, order_steps: 665, key_operations: 0, comparisons: 30000, fallback_entries: 0 }
+INPUT false 10000 walk 1 IngestionCounters { bytes: 317789, fields: 20000, old_rows: 20000, order_steps: 665, key_operations: 0, comparisons: 30000, fallback_entries: 0 }
+INPUT false 10000 walk 2 IngestionCounters { bytes: 317789, fields: 20000, old_rows: 20000, order_steps: 665, key_operations: 0, comparisons: 30000, fallback_entries: 0 }
+INPUT false 10000 walk 3 IngestionCounters { bytes: 317789, fields: 20000, old_rows: 20000, order_steps: 665, key_operations: 0, comparisons: 30000, fallback_entries: 0 }
+INPUT false 10000 walk 4 IngestionCounters { bytes: 317789, fields: 20000, old_rows: 20000, order_steps: 665, key_operations: 0, comparisons: 30000, fallback_entries: 0 }
+INPUT false 10000 walk 5 IngestionCounters { bytes: 317789, fields: 20000, old_rows: 20000, order_steps: 665, key_operations: 0, comparisons: 30000, fallback_entries: 0 }
+INPUT false 10000 walk 6 IngestionCounters { bytes: 317789, fields: 20000, old_rows: 20000, order_steps: 665, key_operations: 0, comparisons: 30000, fallback_entries: 0 }
+INPUT true 10 calibration 263 334
+INPUT true 10 None IngestionCounters { bytes: 263, fields: 20, old_rows: 20, order_steps: 1, key_operations: 0, comparisons: 30, fallback_entries: 0 }
+INPUT true 10 Some(0) IngestionCounters { bytes: 264, fields: 20, old_rows: 20, order_steps: 1, key_operations: 0, comparisons: 30, fallback_entries: 0 }
+INPUT true 10 Some(5) IngestionCounters { bytes: 264, fields: 20, old_rows: 20, order_steps: 1, key_operations: 0, comparisons: 30, fallback_entries: 0 }
+INPUT true 10 Some(9) IngestionCounters { bytes: 264, fields: 20, old_rows: 20, order_steps: 1, key_operations: 0, comparisons: 30, fallback_entries: 0 }
+INPUT true 10 restore IngestionCounters { bytes: 263, fields: 20, old_rows: 20, order_steps: 5, key_operations: 44, comparisons: 30, fallback_entries: 6 }
+INPUT true 100 calibration 2785 3492
+INPUT true 100 None IngestionCounters { bytes: 2785, fields: 200, old_rows: 200, order_steps: 7, key_operations: 0, comparisons: 300, fallback_entries: 0 }
+INPUT true 100 Some(0) IngestionCounters { bytes: 2786, fields: 200, old_rows: 200, order_steps: 7, key_operations: 0, comparisons: 300, fallback_entries: 0 }
+INPUT true 100 Some(50) IngestionCounters { bytes: 2786, fields: 200, old_rows: 200, order_steps: 7, key_operations: 0, comparisons: 300, fallback_entries: 0 }
+INPUT true 100 Some(99) IngestionCounters { bytes: 2786, fields: 200, old_rows: 200, order_steps: 7, key_operations: 0, comparisons: 300, fallback_entries: 0 }
+INPUT true 100 restore IngestionCounters { bytes: 2785, fields: 200, old_rows: 200, order_steps: 14, key_operations: 44, comparisons: 300, fallback_entries: 6 }
+INPUT true 1000 calibration 29787 36853
+INPUT true 1000 None IngestionCounters { bytes: 29787, fields: 2000, old_rows: 2000, order_steps: 66, key_operations: 0, comparisons: 3000, fallback_entries: 0 }
+INPUT true 1000 Some(0) IngestionCounters { bytes: 29788, fields: 2000, old_rows: 2000, order_steps: 66, key_operations: 0, comparisons: 3000, fallback_entries: 0 }
+INPUT true 1000 Some(500) IngestionCounters { bytes: 29788, fields: 2000, old_rows: 2000, order_steps: 66, key_operations: 0, comparisons: 3000, fallback_entries: 0 }
+INPUT true 1000 Some(999) IngestionCounters { bytes: 29788, fields: 2000, old_rows: 2000, order_steps: 66, key_operations: 0, comparisons: 3000, fallback_entries: 0 }
+INPUT true 1000 restore IngestionCounters { bytes: 29787, fields: 2000, old_rows: 2000, order_steps: 76, key_operations: 44, comparisons: 3000, fallback_entries: 6 }
+INPUT true 10000 calibration 317789 388454
+INPUT true 10000 None IngestionCounters { bytes: 317789, fields: 20000, old_rows: 20000, order_steps: 665, key_operations: 0, comparisons: 30000, fallback_entries: 0 }
+INPUT true 10000 Some(0) IngestionCounters { bytes: 317790, fields: 20000, old_rows: 20000, order_steps: 665, key_operations: 0, comparisons: 30000, fallback_entries: 0 }
+INPUT true 10000 Some(5000) IngestionCounters { bytes: 317790, fields: 20000, old_rows: 20000, order_steps: 665, key_operations: 0, comparisons: 30000, fallback_entries: 0 }
+INPUT true 10000 Some(9999) IngestionCounters { bytes: 317790, fields: 20000, old_rows: 20000, order_steps: 665, key_operations: 0, comparisons: 30000, fallback_entries: 0 }
+INPUT true 10000 restore IngestionCounters { bytes: 317789, fields: 20000, old_rows: 20000, order_steps: 679, key_operations: 44, comparisons: 30000, fallback_entries: 6 }
+INPUT true 10000 walk 0 IngestionCounters { bytes: 317789, fields: 20000, old_rows: 20000, order_steps: 663, key_operations: 0, comparisons: 30000, fallback_entries: 0 }
+INPUT true 10000 walk 1 IngestionCounters { bytes: 317789, fields: 20000, old_rows: 20000, order_steps: 663, key_operations: 0, comparisons: 30000, fallback_entries: 0 }
+INPUT true 10000 walk 2 IngestionCounters { bytes: 317789, fields: 20000, old_rows: 20000, order_steps: 663, key_operations: 0, comparisons: 30000, fallback_entries: 0 }
+INPUT true 10000 walk 3 IngestionCounters { bytes: 317789, fields: 20000, old_rows: 20000, order_steps: 663, key_operations: 0, comparisons: 30000, fallback_entries: 0 }
+INPUT true 10000 walk 4 IngestionCounters { bytes: 317789, fields: 20000, old_rows: 20000, order_steps: 663, key_operations: 0, comparisons: 30000, fallback_entries: 0 }
+INPUT true 10000 walk 5 IngestionCounters { bytes: 317789, fields: 20000, old_rows: 20000, order_steps: 663, key_operations: 0, comparisons: 30000, fallback_entries: 0 }
+INPUT true 10000 walk 6 IngestionCounters { bytes: 317789, fields: 20000, old_rows: 20000, order_steps: 663, key_operations: 0, comparisons: 30000, fallback_entries: 0 }

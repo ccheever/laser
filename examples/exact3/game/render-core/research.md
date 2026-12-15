@@ -295,3 +295,93 @@ and scalar or slice calls. Keep the ordered join for record arguments,
 record results and both explicit targets. The root check compiles a
 single schema and production bodies in manifest order. Group checks run
 in disposable copies to leave each group's evidence under its writer.
+
+## Whole frame with storage
+
+[observed] The 378c10b8 production join includes the list, mirror and
+the first pose units. The frame harness has no moving instances and no
+draw-list edits. Its K binding profile (oracle/schedule/with-storage-profile.csv)
+recorded 7,077 drains and 7,077 acknowledgements in setup plus 1,011
+frames, with zero uploads. Skip borrowing an empty prefix when the K
+descriptor publishes zero dirty entries. Nonempty drains still require
+K acknowledgement after the callback returns.
+
+[observed] oracle/schedule/with-storage-base and after-drain retain
+raw samples and the builder, screen and fit reruns. Before the change
+the frame estimate was +29.14% [−35.56%, +78.48%] with the duplicate
+Rust arm at +31.72% [−24.54%, +82.59%]. After the change, +14.72%
+[+12.37%, +19.53%] and control +4.39% [−1.15%, +9.27%]. Median peak
+RSS was 3,522,560 bytes for shipping and 3,604,480 for the integrated
+run. All checksums and command bytes matched.
+
+[inferred] Baseline noise precludes attributing a specific percentage
+improvement to the change. The post-change regression still rules out
+adoption. The storage group study measures actual list edits separately.
+
+## Pose provider at e1c90be60
+
+[observed] The provider's vector, mix, scalar, shader helpers and
+generated definitions supply all 27 functions reached from the
+two pose math calls. The vendor files remain byte copies. The join
+uses the transitive closure so the unrelated shader parser and its
+data dependency stay out. All selected names resolve under 378c10b8.
+No stand-in is used. Record-bearing and nested floating-point values
+remain local to the joined source. The designated Rust toolchain
+is 1.100.1. The oracle compares all ten words after admission and
+interpolation, including signed zero, negative quaternion signs and
+differences which would overflow ordinary interpolation.
+
+## Mutation audit at 378c10b8
+
+[observed] The coordinator's kmutate sampled 40 changes in each of
+15 implementation files. Each command rebuilt the changed K with
+--release --lean for WebAssembly and ran the checked-in vector replay
+through Node. The 600 results in oracle/kmutate.tsv include compile
+refusals. Of these, 538 were refused and 62 survived. Each remaining
+change has an explanation in mutation-survivors.tsv. The private
+0xfffffffe dirty limit is equivalent at the publication boundary
+only. An extra word in uncommitted scratch is never consumed.
+The handwritten mutations require an actual failed test and are
+counted separately.
+
+[observed] Additional checks now cover a two-element heap, nested
+intervals, a single changed pose buffer, partial strides, malformed
+edit plans, allocation conversion, stale slots, a full directory,
+a zero-length write at the logical end, and the last camera. The
+maximum valid directory needs an eight MiB loan. The extra check runs
+directly through the generated Wasm export in storage/oracle/wasm.js.
+The first combined run after changing mirror fill failed because the
+new_cells mutation still referenced the removed loop variable i.
+Its replacement now uses cursor and must fail by replay.
+
+## Joined tree and owner measurements
+
+[observed] See [the storage results](storage/research.md#indexed-poses-and-full-walks)
+for independent list, mirror, slot and settlement workloads. The
+[joined frame](oracle/schedule/with-index-frame/frame.csv) regressed
+44.34% against shipping with a 95% paired interval of +17.94% to
++47.39%. The duplicate Rust control shifted by +1.55% with interval
+−11.92% to +15.50%. Median peak RSS was 3,522,560 bytes for both
+Rust arms and 3,571,712 for K. The frame has no live owner churn.
+The [builder](oracle/schedule/with-index-frame/builder.csv),
+[projection](oracle/schedule/with-index-frame/screen.csv) and
+[fit](oracle/schedule/with-index-frame/fit.csv) runs preserve all
+21 pairs as well. Keep shipping Rust.
+
+[inferred] Passing descriptors by value and editing the backing by
+loan preserves the provider's layout. The index provider is the only
+source of residual checks. A checked six-word node view would make
+the offsets explicit and let the verifier reuse one bounds proof.
+The existing stride proposal covers checked offsets. Requiring every
+adapter to hand-code the same split creates an additional opportunity
+to lose a guard on the second word. No compiler change was made.
+
+
+[observed] The index audit first left a short-loan mutation in place.
+The callee also refused the short loan, but changed the old payload
+id and comparisons on the return path. The revised test requires the
+header to be unchanged apart from code 12. The rerun rejected both
+edits. Four surviving checks at index.lsrk line 64 follow successful
+removal of a full six-word node. Two at walk.lsrk line 31 follow a
+guard requiring the chunk and predecessor width to be zero together.
+No generated change to owners.lsrk survived.

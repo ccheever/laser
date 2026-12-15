@@ -1,0 +1,133 @@
+// A present, non-text rejection list invalidates the pair. A preview
+// still has a destination when there is no final-drop policy.
+fn ce_native_policy(accept,reject: u32) -> bool:
+	return accept>=2 and reject!=1
+
+@export_abi
+pub fn ce_native_publish_drop(pool: Slice[u8],accept,reject: u32,preview: Slice[u32],edit dst: Slice[u32],edit buf: Slice[u8]) -> u32:
+	if preview.len!=3 or not ce_native_valid(pool:,h:accept) or not ce_native_valid(pool:,h:reject): return 2
+	if dst.len<6: return 1
+	let policy=ce_native_policy(accept:,reject:)
+	dst[0]=0
+	if not policy and (preview[0]|preview[1]|preview[2])==0: return 0
+	var k: u32=0
+	var n: u32=0
+	if policy:
+		let a=ce_native_span(pool:,h:accept)
+		let b=ce_native_span(pool:,h:reject)
+		k=sc_copy(edit dst:buf,pos:0,s:pool.tail(a.first).take(a.count))
+		n=sc_copy(edit dst:buf,pos:k,s:pool.tail(b.first).take(b.count))
+		if n>=SC_SHORT: return 1
+	dst[1]=k
+	for j in 0..<3: dst[2+j]=preview[j]
+	dst[5]=n
+	dst[0]=1
+	return 0
+
+fn ce_native_encoded(data,id: Slice[u8]) -> bool:
+	var at: u32=0
+	for j in 0..<data.len:
+		let c=as_u32(data[j])
+		if loc_escape_byte(c:,mode:1):
+			if id.len-at<3 or id[at]!=37 or as_u32(id[at+1])!=loc_nibble(c>>4) or as_u32(id[at+2])!=loc_nibble(c&15): return false
+			at+=3
+		else:
+			if at==id.len or id[at]!=data[j]: return false
+			at+=1
+	return at==id.len
+
+fn ce_native_rejected(data,list: Slice[u8]) -> bool:
+	var start: u32=0
+	for i in 0..<list.len:
+		if list[i]!=10: continue
+		if ce_native_encoded(data:,id:list.tail(start).take(i-start)): return true
+		start=i+1
+	return start<list.len and ce_native_encoded(data:,id:list.tail(start))
+
+// Event discriminator 0 preview, 1 leave, 2 drop. Results contain raw
+// coordinate bits in record order, kind length, data offset and item count.
+// The fixed empty list and four false modifiers occupy fields 2 through 6.
+@export_abi
+pub fn ce_native_local_drop(pool: Slice[u8],accept,reject: u32,wire: Slice[u8],event: u32,edit dst: Slice[u64]) -> u32:
+	if event>2 or not sc_utf8(wire) or not ce_native_valid(pool:,h:accept) or not ce_native_valid(pool:,h:reject): return 2
+	if dst.len<11: return 1
+	let end=sc_delim(s:wire,pos:0,c:10)
+	if end<=8 or end==wire.len or not wire.eq_at(0,b"x-exact/"): return 5
+	var p=end+1
+	var coord: FixedArray[u64,4]=fixed_new()
+	for j in 0..<4:
+		let next=sc_delim(s:wire,pos:p,c:10)
+		if next==wire.len: return 5
+		let v=base_read_decimal(s:wire.tail(p).take(next-p),single:false)
+		if v.status!=0 or ((v.bits>>52)&2047)==2047: return 5
+		coord[j]=v.bits
+		p=next+1
+	if event!=1:
+		if ce_native_policy(accept:,reject:):
+			if not ce_native_word(pool:,h:accept,s:wire.take(end)): return 5
+			let ids=ce_native_span(pool:,h:reject)
+			if ce_native_rejected(data:wire.tail(p),list:pool.tail(ids.first).take(ids.count)): return 5
+		else if event==2: return 5
+	dst[0]=coord[2]
+	dst[1]=coord[3]
+	for j in 2..<7: dst[j]=0
+	dst[7]=coord[0]
+	dst[8]=coord[1]
+	dst[9]=as_u64(end)
+	dst[10]=(as_u64(p)<<32)|as_u64(sc_flag(on:event==2,mask:1))
+	return 0
+
+fn ce_native_lines(pool: Slice[u8],h: u32) -> u32:
+	let span=ce_native_span(pool:,h:)
+	let data=pool.tail(span.first).take(span.count)
+	var n: u32=0
+	for i in 0..<data.len:
+		if data[i]==10: n+=1
+	if data.len>0 and data[data.len-1]!=10: n+=1
+	return n
+
+fn ce_native_ground(pool: Slice[u8],h: u32) -> u32:
+	if ce_native_word(pool:,h:,s:b"transparent"): return 1
+	if ce_native_word(pool:,h:,s:b"-exact-background"): return 2
+	if ce_native_word(pool:,h:,s:b"-exact-grouped-background"): return 3
+	if ce_native_word(pool:,h:,s:b"-exact-secondary-grouped-background"): return 4
+	if ce_native_word(pool:,h:,s:b"-exact-tertiary-grouped-background"): return 5
+	return 0
+
+// 0 draggable, 1..7 text/html/type/data/files/pictures/names, 8 ground,
+// 9 view declaration. Handler rows use 1 for start and 2 for end.
+@export_abi
+pub fn ce_native_publish_drag_offer(a: Slice[u32],pool: Slice[u8],handlers: Slice[u32],inset,radius: f32,edit dst: Slice[u32],edit buf: Slice[u8]) -> u32:
+	if a.len<10: return 2
+	if dst.len<14: return 1
+	for i in 0..<14: dst[i]=0
+	if a[0]==0: return 0
+	for j in 1..<9:
+		if not ce_native_valid(pool:,h:a[j]): return 2
+	let files=a[5]!=0
+	if files and (not ce_native_full(pool:,h:a[5]) or ce_native_lines(pool:,h:a[5])!=ce_native_lines(pool:,h:a[7])): return 0
+	if not files and not ce_native_full(pool:,h:a[1]) and not ce_native_full(pool:,h:a[2]): return 0
+	var p: u32=0
+	for j in 1..<7:
+		var h=a[j]
+		if j==5 and not files: h=a[6]
+		if j==6:
+			h=0
+			if files: h=a[7]
+		let s=ce_native_span(pool:,h:)
+		p=sc_copy(edit dst:buf,pos:p,s:pool.tail(s.first).take(s.count))
+		if p>=SC_SHORT: return 1
+		if j<6: dst[j]=p
+	dst[6]=sc_flag(on:a[6]!=0,mask:1)
+	if a[9]==0:
+		for j in 0..<handlers.len:
+			if handlers[j]==1: dst[7]=1
+			if handlers[j]==2: dst[8]=1
+	if sc_finite(inset) and sc_finite(radius) and radius>=0.0:
+		dst[9]=1
+		dst[10]=f32_to_bits(inset)
+		dst[11]=f32_to_bits(radius)
+	dst[12]=ce_native_ground(pool:,h:a[8])
+	dst[13]=p
+	dst[0]=1
+	return 0

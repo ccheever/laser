@@ -1,0 +1,15 @@
+literals	method	if method and i==0:	if method and i==1:
+literals	separator	needle: b" | "	needle: b" / "
+literals	match	b: value)==0: return 0	b: value)!=0: return 0
+literals	expression	if literal==0: return ct_lit_emit	if literal==1: return ct_lit_emit
+literals	whole	return (bits&mask)==0	return true
+literals	high	v<=ct_lit_limit(hi)	v<ct_lit_limit(hi)
+literals	low	v>=ct_lit_limit(lo)	v>ct_lit_limit(lo)
+literals	negation	if form==2: pos=ct_lit_emit	if form==1: pos=ct_lit_emit
+literals	digits_limit	if base_float(s:, single: false, edit dst: b.as_mut_slice())!=0	if base_float(s:, single: false, edit dst: b.as_mut_slice())==0
+literals	currency	if code==1:	if code==2:
+literals	decimal	b"decimal")==0: return 0	b"decimal")!=0: return 0
+literals	missing	code==0 and currency	code==0 and not currency
+literals	distance	if as_u32(x)!=as_u32(y): v+=1	if as_u32(x)==as_u32(y): v+=1
+literals	row	if m>=row.len:	if m>row.len:
+literals	space	if message.len>dst.len	if message.len>=dst.len

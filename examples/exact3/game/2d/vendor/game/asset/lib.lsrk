@@ -1,0 +1,126 @@
+const GA_NONE: u32=4294967295
+const GA_MAX: u64=134217728
+const GA_PICTURE_BYTES: u64=1073741824
+const GA_NAMED: u32=2147483648
+
+fn ga_long(b: Slice[u8], p: u32) -> u64:
+	return as_u64(b.read_u32_le(p))|(as_u64(b.read_u32_le(p+4))<<32)
+
+fn ga_put(edit b: Slice[u8], p, v: u32) -> u32:
+	for i in 0..<4:
+		b[p+i]=as_u8(v>>(i*8))
+	return p+4
+
+fn ga_wide(edit b: Slice[u8], p: u32, v: u64) -> u32:
+	for i in 0..<8:
+		b[p+i]=as_u8(v>>(i*8))
+	return p+8
+
+fn ga_copy(edit dst: Slice[u8], p: u32, src: Slice[u8]) -> u32:
+	for i in 0..<src.len:
+		dst[p+i]=src[i]
+	return p+src.len
+
+fn ga_zero(b: Slice[u8], p, n: u32) -> bool:
+	for i in 0..<n:
+		if b[p+i]!=0: return false
+	return true
+
+@export_abi
+pub fn ga_hash(b: Slice[u8]) -> u64:
+	let state=gd_hash_bytes(v: gd_hasher(), data: b, rounds: 1)
+	return gd_finish(v: state, rounds: 1, final_rounds: 3)
+
+@export_abi
+pub fn ga_named(b: Slice[u8]) -> u64:
+	let pair=gc_name_words(b)
+	return pair.value
+
+@export_abi
+pub fn ga_words(id: u64) -> GcRollKey:
+	return gc_roll_key_words(kind: 3, value: id)
+
+@export_abi
+pub fn ga_key(id: u64) -> u32:
+	return as_u32(id)&0x7fffffff
+
+@export_abi
+pub fn ga_frame(key: u32) -> u32:
+	return key|GA_NAMED
+
+@export_abi
+pub fn ga_rectangle(b: Slice[u8], edit dst: Slice[u64]) -> u32:
+	if not gd_utf8(b): return 824
+	for i in 0..<b.len:
+		let p=b.len-i-1
+		if b[p]==35:
+			dst[0]=gd_fnv1a(b.take(p))
+			dst[1]=as_u64(ga_key(gd_fnv1a(b.tail(p+1))))
+			return 0
+	return 824
+
+// Core registration rows are (tag, id, name offset, name length).
+// Supplied content references the resource by id.
+@export_abi
+pub fn ga_list(edit rows: Slice[u64], edit names: Slice[u8]) -> u32:
+	var resource: FixedArray[u64,3]=fixed_new()
+	let id=ga_register(edit resource: resource.as_mut_slice())
+	if rows.len<12 or names.len<64: return 838
+	let p=ga_copy(edit dst: names, p: 0, src: b"exact-game-asset::exact_game_asset")
+	let end=ga_copy(edit dst: names, p:, src: b"exact.asset.facts")
+	rows[0]=0
+	rows[1]=id
+	rows[2]=0
+	rows[3]=as_u64(p)
+	rows[4]=3
+	rows[5]=resource[0]
+	rows[6]=as_u64(p)
+	rows[7]=as_u64(end-p)
+	rows[8]=12
+	rows[9]=resource[0]
+	rows[10]=0
+	rows[11]=0
+	return 0
+
+fn ga_install(rows: Slice[u64], phase: u32) -> GaRegistration:
+	if phase==0: return GaRegistration(op: GaInstall.List, id: rows[1])
+	if phase==1:
+		let i=gc_registration_supplied_ids(rows:, start: 0)
+		if i!=GC_SCHEMA_NONE: return GaRegistration(op: GaInstall.Supply, id: rows[i*4+1])
+	return GaRegistration(op: GaInstall.Finished, id: 0)
+
+// Acknowledgements identify the list or supplied resource installed by core.
+@export_abi
+pub fn ga_registration(rows: Slice[u64], edit state: Slice[u64], ack: u64) -> u32:
+	if rows.len!=12 or rows[0]!=0 or rows[4]!=3 or rows[8]!=12 or rows[5]!=rows[9]: return 824
+	if state[1]!=ack: return 824
+	let phase=as_u32(state[0])
+	let task=ga_install(rows:, phase:)
+	state[1]=task.id
+	if phase<2: state[0]+=1
+	match task.op:
+		GaInstall.Finished: return 0
+		GaInstall.List: return 1
+		GaInstall.Supply: return 2
+
+// Declaration text is retained in one indexed pool. A NUL separates fact
+// identifiers, preserving unknown names, duplicates and declaration order.
+@export_abi
+pub fn ga_decl_text(name, path, file, facts: Slice[u8], edit pool: Slice[u8], edit ends: Slice[u32]) -> u32:
+	let size=as_u64(name.len)+as_u64(path.len)+as_u64(file.len)+as_u64(facts.len)
+	if size>as_u64(pool.len) or ends.len<4: return 838
+	if not gd_utf8(name) or not gd_utf8(path) or not gd_utf8(file) or not gd_utf8(facts): return 824
+	ends[0]=ga_copy(edit dst: pool, p: 0, src: name)
+	ends[1]=ga_copy(edit dst: pool, p: ends[0], src: path)
+	ends[2]=ga_copy(edit dst: pool, p: ends[1], src: file)
+	ends[3]=ga_copy(edit dst: pool, p: ends[2], src: facts)
+	return 0
+
+@export_abi
+pub fn ga_decl_kind(ty: Slice[u8]) -> u32:
+	if ty.len==7 and ty.eq_at(0,b"Picture"): return 1
+	if ty.len==5 and ty.eq_at(0,b"Sound"): return 2
+	if ty.len==9 and ty.eq_at(0,b"Rectangle"): return 3
+	if ty.len==7 and ty.eq_at(0,b"Texture"): return 4
+	if ty.len==5 and ty.eq_at(0,b"Model"): return 5
+	return 0

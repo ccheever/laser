@@ -128,3 +128,163 @@ partial, including the distinct clone and slice accounting.
 
   Borrowed the whole array with `edit dst: dst.as_mut_slice()`, checked
   capacity and filled just the requested prefix.
+
+### Cases still requiring a join at 378c10b8
+
+All examples below use this sibling `pair.lsrk`.
+
+```
+pub record CpPair:
+	value: u32
+```
+
+With this provider in `provider.lsrk`, the declarations import. Three
+calls below do not. SizeIndex needs these capabilities for token input,
+token output and tree loans.
+
+```
+from "pair.lsrk" import CpPair
+pub fn cp_take(p: CpPair) -> u32:
+	facets no_gc
+	return p.value
+pub fn cp_pair(x: u32) -> CpPair:
+	facets no_gc
+	return CpPair(value: x)
+pub fn cp_put(edit a: Arena[u32]) -> bool:
+	facets no_gc
+	return a.push(1)
+```
+
+`laser check take.lsrk`
+
+```
+from "pair.lsrk" import CpPair
+from "provider.lsrk" import cp_take
+pub fn cp_run(x: u32) -> u32:
+	facets no_gc
+	return cp_take(CpPair(value: x))
+```
+
+```
+[LSR0203] Error line 2:1 (31..66): public symbol provider.cp_take cannot be imported into K because argument 1 is neither a scalar nor a slice
+```
+
+`laser check returning.lsrk`
+
+```
+from "pair.lsrk" import CpPair
+from "provider.lsrk" import cp_pair
+pub fn cp_run(x: u32) -> u32:
+	facets no_gc
+	let p=cp_pair(x)
+	return p.value
+```
+
+```
+[LSR0203] Error line 2:1 (31..66): public symbol provider.cp_pair cannot be imported into K because its result is not scalar
+```
+
+`laser check loan.lsrk`
+
+```
+from "provider.lsrk" import cp_put
+pub fn cp_run(x: u32) -> bool:
+	facets no_gc
+	var a: Arena[u32]=arena_new(0)
+	return cp_put(edit a:)
+```
+
+```
+[LSR0203] Error line 1:1 (0..34): public symbol provider.cp_put cannot be imported into K because argument 1 is neither a scalar nor a slice
+```
+
+Use a scalar or slice API, or join the actual helper. The compiler also
+reports LSR0102 on each unresolved call.
+
+The first standalone restriction concerns portable scalar tests like
+the geometry validators. `laser test portable.lsrk` passes 1/1 but
+`laser build portable.lsrk --release --lean --target=wasm32 -o portable.wasm`
+prints `--target requires a standalone K or Beam source file`.
+
+```
+from "pair.lsrk" import CpPair
+pub fn test_cp_pair() -> bool:
+	facets no_gc
+	let p=CpPair(value: 7)
+	return p.value==7
+```
+
+The other affects the persistent SizeIndex owner.
+`laser build owned.lsrk --release --lean --owner CpOwner --emit-abi abi`
+prints `experimental native options require a standalone native K module with --emit-abi`.
+
+```
+from "pair.lsrk" import CpPair
+owner CpOwner:
+	p: CpPair=CpPair(value: 0)
+
+	fn get() -> u32:
+		facets no_gc
+		return p.value
+```
+
+Supply the schema once inside the standalone build input for these two
+targets. Native helper builds read the one shared file directly.
+
+### Mutated loops and native integration
+
+An index preview saves tree ancestors before replacing a height.
+Changing `while p>0` to `while p>=0` in the preview fault set leads to
+unbounded undo allocation on the native arms. The initial run was
+stopped by PID. The fast mutation commands now set a process CPU
+limit. A bounded fuel budget honored across all three test arms would
+avoid this difference. The production loop halves a positive integer.
+
+A pair of standalone owner libraries both exported laser_base_scalar
+and laser_base_validate. Wanted to link unchanged independent owner
+archives. Passing `--symbol-prefix cp_CpSession_` and a different prefix
+for every owner permits an all-members native link.
+
+### Session dependencies
+
+The pinned upstream census still stops rung 3. At 95645d51d six groups
+added production fragments and display supplied its interface.
+None yet provides a complete mounted session dependency. Admitted plans, route and column links, the
+mounted graph and layout turn, clocks, tabs, windows and data are
+needed to replace the remaining linked Rust paths. The native session
+experiment owns the independently testable operations described in
+session/README.md. K still needs a shared full-graph staging path to
+replace the integrated settlement. The local conversion of modal
+dimensions depends on exact-core Constraints::from_points.
+
+### Clock harness
+
+The per-group check at 95645d51d fails with LSR0102 on base_floor and
+base_validate at lines 710 and 755 of clocks.lsrk. The lead join passes
+with snapshot 005 math, snapshot 004 UTF-8 and the number helpers.
+The group owns its standalone script. See LEAD-NOTES.md.
+
+### Native harness
+
+At 95645d51d the native check asks rustc to create an executable named
+words in the same directory as the ABI directory called words. It
+reports `error: the generated executable for the input file "$PORT/oracle/words.rs" conflicts with the existing directory "words"`.
+The isolated slice passed and the full pinned Rust harvest produced
+the expected 113 rows when compiled to scan_words. Asked the group
+writer to change the executable name in LEAD-NOTES.md.
+
+### Replay cutpoint and retained owner storage
+
+Two additional local preview arenas in the general byte-frame
+interpreter passed all three arms but verify reported
+`[LEAN_CUTPOINT_FAIL] cp_trace ... Lean Checker rejected function
+cp_trace cutpoints or acyclicity check (entire function mask revoked fail-closed)`.
+Moving the two calls to a helper still failed. A generated sequence of
+calls outside the main loop passed the full verifier.
+
+The cost test for a single revision failed at phases.rs:158 with
+`156072 bytes at one row` on the third overlay. The limit is 155000.
+The generated native CpSession storage grew by 1072 bytes when one
+empty root arena was added. An owner with fewer persistent arena
+descriptors can still retain independent sequences in a single
+allocation. See session/research.md for sizes and the compact layout.

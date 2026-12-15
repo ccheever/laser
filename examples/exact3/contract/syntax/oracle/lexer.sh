@@ -26,6 +26,7 @@ link_driver() {
 }
 if [[ $# == 0 ]]; then
     python3 "$src/oracle/replay.py" | tee pilot.txt
+    python3 -B "$src/oracle/audit.py" lex --compare
     cat syntax.lsrk "$src/oracle/base_tests.lsrk" "$src/lex/tests.lsrk" query_data.lsrk "$src/oracle/replay.lsrk" replay_data.lsrk "$src/oracle/type_replay.lsrk" type_data.lsrk > cases.lsrk
     "$LASER" test cases.lsrk 2>&1 | tee parity.log
     python3 "$src/oracle/corpus.py" | tee corpus.log

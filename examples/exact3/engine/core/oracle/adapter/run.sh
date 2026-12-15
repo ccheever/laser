@@ -18,6 +18,7 @@ ld -r -u __llvm_profile_runtime instrumented.o "$runtime" -o bridge.o
 ar rcs libbridge.a bridge.o
 "$CORE_RUSTC" --edition 2021 --crate-name core_k --crate-type rlib -C opt-level=3 -L native=. -l static=bridge core_k.rs
 cp "$src/oracle/adapter/probe.rs" probe.rs
+cat workspace/engine/core/src/window2d.rs "$src/oracle/adapter/seed.rs" > window_probe.rs
 "$CORE_RUSTC" --edition 2021 -C panic=abort --extern core_k=libcore_k.rlib \
     --extern exact_core="$CARGO_TARGET_DIR/release/libexact_core.rlib" probe.rs -o probe
 LLVM_PROFILE_FILE="$BRIDGE/probe.profraw" ./probe

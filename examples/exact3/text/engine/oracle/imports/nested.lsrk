@@ -1,0 +1,4 @@
+pub record Inner:
+	key: u32
+pub record Outer:
+	inner: Inner

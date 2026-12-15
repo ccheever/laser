@@ -3,12 +3,13 @@ use exact_game_math::{Vec3,Pose};
 use super::{wide::{v,f},geometry::shape};
 fn key(index:u32)->EntityKey{EntityKey{index,generation:1}}
 pub fn cases(){
+    let all=QueryFilter::ALL;println!("pc_all_test(layers: {}, sensors: {}, has_except: {})",all.layers,all.include_sensors,all.except.is_some());
     let z=Vec3::ZERO;
     let x=Vec3::X;
     let y=Vec3::Y;
     let large=Vec3::new(f32::MAX,f32::MAX,0.);
     for planar in [true,false]{
-        for (k,a,b,d) in [(0,z,x,8.),(0,z,z,1.),(0,z,z,0.),(0,z,x,-2.),(0,z,x,f32::NAN),
+        for (k,a,b,d) in [(0,z,x,8.),(0,z,Vec3::new(f32::NAN,1.,0.),1.),(4,z,Vec3::new(0.,0.,f32::NAN),0.),(0,z,z,1.),(0,z,z,0.),(0,z,x,-2.),(0,z,x,f32::NAN),
             (0,z,Vec3::Z,2.),(0,Vec3::new(f32::NAN,0.,0.),x,0.),(1,large,z,0.),(1,x*6.,z,0.),
             (2,large,z,0.),(2,z,z,0.),(3,z,z,0.),(4,x,y,0.),(4,z,z,0.),(4,z,x,0.),(4,z,x+y,0.),
             (4,z,Vec3::new(2.,2.,2.),0.),(4,z,Vec3::new(0.,2.,2.),0.),(5,z,z,1.),(5,y,z,10.)]{
@@ -44,9 +45,11 @@ pub fn cases(){
             let h=QueryHit{collider:key(9-i as u32),body:key(2),point:z,normal:z,distance:d,fraction:0.};
             let mut data=String::new();
             for old in &hits{let old:&QueryHit=old;for n in [old.distance.to_bits(),old.collider.index]{for b in n.to_le_bytes(){data+=&format!("\\x{b:02x}");}}}
+            let old=hits.clone();
             retain(&mut hits,h,budget);
+            let slots=hits.iter().map(|a|format!("\\x{:02x}",old.iter().position(|v|v==a).unwrap_or(old.len()))).collect::<String>();
             let at=hits.iter().position(|a|*a==h).map_or(u32::MAX,|i|i as u32);
-            println!("pc_retain_test(keys: b\"{data}\", d: {}, id: {}, budget: {budget}, expected: {})",d.to_bits(),h.collider.index,(u64::from(at)<<32)|hits.len() as u64);
+            println!("pc_retain_test(keys: b\"{data}\", d: {}, id: {}, budget: {budget}, slots: b\"{slots}\", expected: {})",d.to_bits(),h.collider.index,(u64::from(at)<<32)|hits.len() as u64);
         }
     }
 }

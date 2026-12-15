@@ -1,0 +1,82 @@
+fn hu_equal(b: Slice[u32], expected: Slice[u8]) -> bool:
+	var pos: u32=0
+	let n=b[0]*3
+	for i in 0..<n:
+		if b[i+2]!=expected.read_u32_le(pos): return false
+		pos+=4
+	let f=b[1]
+	for i in 0..<f:
+		let start=194+i*65
+		let len=b[start]+1
+		for j in 0..<len:
+			if b[start+j]!=expected.read_u32_le(pos): return false
+			pos+=4
+	return pos==expected.len
+
+@export_abi
+pub fn test_hu_refusal() -> bool:
+	var b: FixedArray[u32,3]=fixed_new()
+	var p: FixedArray[u32,3]=fixed_new()
+	var w: FixedArray[u64,4]=fixed_new()
+	if hu_build(src: p.as_slice(), edit dst: b.as_mut_slice(), edit work: w.as_mut_slice())!=7: return false
+	return hu_prism(radius: 1.0, height: 1.0, edit dst: b.as_mut_slice())==7 and hu_sealed(prism: false, ok: false)==6
+
+@export_abi
+pub fn test_plane_edges() -> bool:
+	var w: FixedArray[u64,4]=fixed_new()
+	var p: FixedArray[f64,12]=fixed_new()
+	p[3]=1.0
+	p[7]=1.0
+	p[11]=HU_EPS
+	let flat=hu_plane(p: p.as_slice(),n: 4,i: 0,j: 1,k: 2,edit work: w.as_mut_slice())
+	if flat.mask!=0: return false
+	p[3]=0.0
+	p[5]=1.0
+	p[6]=1.0
+	p[7]=-1.0
+	p[9]=1.0
+	let tie=hu_plane(p: p.as_slice(),n: 4,i: 0,j: 1,k: 2,edit work: w.as_mut_slice())
+	return tie.mask==7 and tie.axis==1 and tie.rev
+
+@export_abi
+pub fn test_outline_order() -> bool:
+	var w: FixedArray[u64,4]=fixed_new()
+	var p: FixedArray[f64,15]=fixed_new()
+	var dst: FixedArray[u32,65]=fixed_new()
+	p[0]=1.0
+	p[1]=1.0
+	p[4]=1.0
+	p[9]=1.0
+	p[14]=HU_EPS
+	let face=HuPlane(mask: 31,axis: 2,rev: false)
+	if hu_outline(p: p.as_slice(),n: 2,face:,edit dst: dst.as_mut_slice(),start: 0,edit work: w.as_mut_slice())!=6: return false
+	if hu_outline(p: p.as_slice(),n: 5,face:,edit dst: dst.as_mut_slice(),start: 0,edit work: w.as_mut_slice())!=0: return false
+	return dst[0]==4 and dst[1]==0 and dst[2]==1 and dst[3]==2 and dst[4]==3
+
+@export_abi
+pub fn test_scalar_edges() -> bool:
+	let negative_zero=f64_from_bits(0x8000000000000000)
+	if f64_to_bits(hu_abs(negative_zero))!=0: return false
+	if f64_to_bits(hu_sqrt(negative_zero))!=0x8000000000000000: return false
+	if f64_to_bits(hu_sqrt(f64_from_bits(1)))!=0x1e60000000000000: return false
+	return f64_to_bits(hu_sqrt(2.0))==0x3ff6a09e667f3bcd
+
+@export_abi
+pub fn test_extrema() -> bool:
+	// Both Y extrema are internal after sorting by X. Y sets the scale.
+	var input: FixedArray[u32,12]=fixed_new()
+	var dst: FixedArray[u32,65]=fixed_new()
+	var p: FixedArray[f64,12]=fixed_new()
+	var w: FixedArray[u64,4]=fixed_new()
+	input[1]=0x40000000
+	input[3]=0x3f800000
+	input[6]=0x40000000
+	input[7]=0x41000000
+	input[8]=0x3f800000
+	input[9]=0x40400000
+	input[10]=0x40400000
+	input[11]=0x40000000
+	if hu_prepare(src: input.as_slice(),edit dst: dst.as_mut_slice(),edit p: p.as_mut_slice())!=0: return false
+	if dst[0]!=4 or p[1]!=0.25 or p[3]!=0.125 or p[4]!=0.0 or p[7]!=1.0 or p[9]!=0.375: return false
+	let empty=HuPlane(mask: 0,axis: 0,rev: false)
+	return hu_outline(p: p.as_slice(),n: 4,face: empty,edit dst: dst.as_mut_slice(),start: 0,edit work: w.as_mut_slice())==6

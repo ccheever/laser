@@ -1,0 +1,32 @@
+fn cl_styles_test_state(mode: u32, state, attr: Slice[u8], code: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  var n=CL_NONE
+  if mode==0:
+    if cl_styles_admitted(name: attr, state:)!=((code&1)!=0): return false
+    if cl_styles_literal_rows(state)!=((code&2)!=0): return false
+    n=cl_styles_checked_as(state:, row: attr, edit dst: dst.as_mut_slice())
+  if mode==1:
+    n=cl_styles_row_name(id: as_u32(code), edit dst: dst.as_mut_slice())
+  if mode>=2:
+    let result=cl_styles_refusal(state:, attr:, values: mode==3, edit dst: dst.as_mut_slice())
+    if result!=code: return false
+    n=as_u32(result)
+  let bytes=dst.as_slice()
+  return n==expected.len and cl_same(a: bytes.take(n), b: expected)
+
+pub fn test_cl_styles_reject_state() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,1]=fixed_new()
+  if cl_styles_admitted(name: b"color", state: b"\xff"): return false
+  if cl_styles_literal_rows(b"\xff"): return false
+  if cl_styles_checked_as(state: b"active", row: b"color", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_checked_as(state: b"", row: b"\x80", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_checked_as(state: b"\xff", row: b"", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_refusal(state: b"hover", attr: b"", values: false, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_refusal(state: b"hover", attr: b"x", values: false, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  let one=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+  let two=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+  if cl_styles_refusal(state: b"hover", attr: one, values: false, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_refusal(state: b"\xff", attr: one, values: false, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  return cl_styles_refusal(state: b"hover", attr: two, values: false, edit dst: dst.as_mut_slice())==CL_TAGS_BAD

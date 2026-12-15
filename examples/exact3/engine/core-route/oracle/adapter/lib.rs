@@ -18,12 +18,24 @@ use wire::Wire;
 fn bytes(data: &[u32]) -> String {
     String::from_utf8(data.iter().map(|&x| x as u8).collect()).unwrap()
 }
+fn limit(_: &str) -> Refusal {
+    Refusal {
+        reason: Reason::Limit,
+        detail: wire::LIMIT.into(),
+        fix: "shorten the route data",
+    }
+}
 fn resolve(plan: &Wire, raw: &str, op: u32, origin: &str) -> Result<Option<String>, Refusal> {
-    let mut a = vec![0; plan.0.len() + 4096 + raw.len() * 16];
+    wire::width(raw.len()).map_err(limit)?;
+    wire::width(origin.len()).map_err(limit)?;
+    let size = plan.0.len() + 4096 + raw.len() * 16;
+    wire::width(size).map_err(limit)?;
+    let mut a = vec![0; size];
     loop {
         let value =
             k::cr_canonical(&plan.0, raw.as_bytes(), op, origin.as_bytes(), &mut a).unwrap();
         if a[1] != 0 {
+            wire::width(a.len() * 2).map_err(limit)?;
             a.resize(a.len() * 2, 0);
             continue;
         }
@@ -62,11 +74,11 @@ fn resolve(plan: &Wire, raw: &str, op: u32, origin: &str) -> Result<Option<Strin
     }
 }
 pub fn web_entry_url(p: &Plan, raw: &str) -> Result<String, Refusal> {
-    resolve(&Wire::plan(p), raw, 1, "").map(Option::unwrap)
+    resolve(&Wire::plan(p).map_err(limit)?, raw, 1, "").map(Option::unwrap)
 }
 pub fn canonical_url(p: &Plan, raw: Option<&str>) -> Result<String, Refusal> {
     resolve(
-        &Wire::plan(p),
+        &Wire::plan(p).map_err(limit)?,
         raw.unwrap_or(""),
         if raw.is_none() { 2 } else { 0 },
         "",
@@ -74,7 +86,7 @@ pub fn canonical_url(p: &Plan, raw: Option<&str>) -> Result<String, Refusal> {
     .map(Option::unwrap)
 }
 pub fn check_open_patterns(p: &Plan) -> Result<(), Refusal> {
-    resolve(&Wire::plan(p), "", 3, "").map(|_| ())
+    resolve(&Wire::plan(p).map_err(limit)?, "", 3, "").map(|_| ())
 }
 pub struct Routes {
     pub table: Table,
@@ -87,22 +99,13 @@ pub struct Routes {
     identity: Vec<String>,
     refused: Option<String>,
     rooted: bool,
+    slot: RefCell<[u32; 3]>,
     last: RefCell<Option<Read>>,
 }
 struct Read {
     key: Value,
-    router: Option<Router>,
-    spelling: Option<Option<String>>,
-}
-fn cache(slot: &Option<Read>, v: &Value, action: u32) -> u32 {
-    let same = matches!((v,slot),(Value::Record(a),Some(Read{key:Value::Record(b),..})) if exact_plan::Items::ptr_eq(a,b));
-    k::cr_cache(
-        matches!(v, Value::Record(_)) as u32,
-        same as u32,
-        slot.as_ref().is_some_and(|r| r.spelling.is_some()) as u32,
-        action,
-    )
-    .unwrap()
+    region: Heap,
+    spelling: Option<String>,
 }
 pub struct Selected<'a> {
     before: u32,
@@ -122,25 +125,12 @@ fn ids(h: &Heap, v: u32) -> Vec<u64> {
 }
 impl Routes {
     pub fn new(p: &Plan) -> Result<Self, String> {
-        let wire = Wire::plan(p);
+        let wire = Wire::plan(p)?;
         let (h, err) = Heap(Vec::new()).work(|h| k::cr_new(&wire.0, h).unwrap());
         if err != 0 {
             return Err(h.text(err));
         }
-        let table = Table {
-            routes: p
-                .routes
-                .iter()
-                .map(|r| exact_route::Route {
-                    name: p.str(r.name).into(),
-                    pattern: p.str(r.pattern).into(),
-                    parent: r.parent.map(|v| v.0 as usize),
-                    tab: r.tab,
-                    notfound: r.notfound,
-                    allowed_values: p.route_static_pages(r),
-                })
-                .collect(),
-        };
+        let table = h.table();
         let mut presentations = Vec::new();
         let mut windows = Vec::new();
         let mut detents = Vec::new();
@@ -171,6 +161,7 @@ impl Routes {
             identity,
             rooted: false,
             refused: None,
+            slot: RefCell::new([0; 3]),
             last: RefCell::new(None),
         })
     }
@@ -190,7 +181,7 @@ impl Routes {
         self.detents.get(i).map_or("", String::as_str)
     }
     pub fn canonical_url(&self, raw: &str) -> Result<String, String> {
-        resolve(&self.wire, raw, 0, "")
+        resolve(&self.wire.current(&self.table)?, raw, 0, "")
             .map(Option::unwrap)
             .map_err(|e| e.to_string())
     }
@@ -201,7 +192,7 @@ impl Routes {
         origin: Option<&str>,
     ) -> Result<Option<String>, String> {
         resolve(
-            &self.wire,
+            &self.wire.current(&self.table)?,
             raw,
             match reuse {
                 None => 4,
@@ -213,28 +204,44 @@ impl Routes {
         .map_err(|e| e.to_string())
     }
     pub fn resolve_redirect(&self, raw: &str) -> String {
-        resolve(&self.wire, raw, 7, "")
+        self.wire
+            .current(&self.table)
             .ok()
-            .flatten()
-            .unwrap_or_else(|| raw.into())
+            .and_then(|w| resolve(&w, raw, 7, "").ok().flatten())
+            .unwrap_or_else(|| raw.to_owned())
     }
-    fn open(&self, raw: &str, rooted: bool, boot: bool) -> Result<Value, String> {
+    fn current(&self) -> Result<Heap, &'static str> {
+        let plan = self.wire.current(&self.table)?;
+        Ok(self.heap.work(|h| k::cr_table(&plan.0, h).unwrap()).0)
+    }
+    fn open(&self, raw: &str, rooted: bool, boot: bool) -> Result<(Value, Option<String>), String> {
         let s = self.resolve_redirect(raw);
-        let (h, v) = self
-            .heap
-            .work(|h| k::cr_launch(s.as_bytes(), rooted as u32, boot as u32, h).unwrap());
+        let fallback = if boot {
+            self.resolve_redirect("/")
+        } else {
+            String::new()
+        };
+        wire::width(s.len())?;
+        let (h, v) = self.current()?.work(|h| {
+            k::cr_launch(
+                s.as_bytes(),
+                fallback.as_bytes(),
+                rooted as u32,
+                boot as u32,
+                h,
+            )
+            .unwrap()
+        });
         if v == 0 {
-            return Err(h.text(h.0[12]));
+            return Err(h.text(h.0[7]));
         }
-        Ok(h.value(v))
+        Ok((h.value(v), (h.0[12] != 0).then(|| h.text(h.0[12]))))
     }
     fn start(p: &Plan, raw: &str, rooted: bool) -> Result<(Self, Value), String> {
         let mut r = Self::new(p)?;
         r.rooted = rooted;
-        let v = r.open(raw, rooted, true).or_else(|e| {
-            r.refused = Some(e);
-            r.open("/", rooted, false)
-        })?;
+        let (v, refused) = r.open(raw, rooted, true)?;
+        r.refused = refused;
         Ok((r, v))
     }
     pub fn from_launch(p: &Plan, raw: &str) -> Result<(Self, Value), String> {
@@ -247,10 +254,10 @@ impl Routes {
         self.refused.as_deref()
     }
     pub fn launch(&self, raw: &str) -> Result<Value, String> {
-        self.open(raw, false, false)
+        self.open(raw, false, false).map(|x| x.0)
     }
     pub fn launch_rooted(&self, raw: &str) -> Result<Value, String> {
-        self.open(raw, true, false)
+        self.open(raw, true, false).map(|x| x.0)
     }
     pub fn value(&self, r: &Router) -> Value {
         let mut heap = self.heap.clone();
@@ -265,7 +272,9 @@ impl Routes {
         h.value(a)
     }
     fn run(&self, v: &Value, op: u32, arg: u32, id: u64) -> (Heap, u32) {
-        let mut heap = self.heap.clone();
+        let Ok(mut heap) = self.current() else {
+            return (Heap(vec![0; 16]), 0);
+        };
         let value = heap.input(v);
         heap.run(op, value, arg, id)
     }
@@ -273,17 +282,36 @@ impl Routes {
         let (h, a) = self.run(v, 2, 0, 0);
         (a != 0).then(|| h.read_entry(a))
     }
+    fn cache(&self, v: &Value, action: u32, router: u32) -> u32 {
+        let last = self.last.borrow();
+        let same = matches!((v,&*last),(Value::Record(a),Some(Read{key:Value::Record(b),..})) if exact_plan::Items::ptr_eq(a,b));
+        k::cr_cache(
+            matches!(v, Value::Record(_)) as u32,
+            same as u32,
+            action,
+            router,
+            &mut *self.slot.borrow_mut(),
+        )
+        .unwrap()
+    }
     pub fn router(&self, v: &Value) -> Option<Router> {
-        let status = cache(&self.last.borrow(), v, 0);
-        if status == 1 {
-            return self.last.borrow().as_ref().unwrap().router.clone();
+        if self.cache(v, 0, 0) == 1 {
+            let offset = self.slot.borrow()[1];
+            return (offset != 0).then(|| {
+                self.last
+                    .borrow()
+                    .as_ref()
+                    .unwrap()
+                    .region
+                    .read_router(offset)
+            });
         }
         let (h, a) = self.run(v, 3, self.rooted as u32, 0);
         let router = (a != 0).then(|| h.read_router(a));
-        if status == 2 {
+        if self.cache(v, 1, a) == 2 {
             self.last.replace(Some(Read {
                 key: v.clone(),
-                router: router.clone(),
+                region: h,
                 spelling: None,
             }));
         }
@@ -295,13 +323,12 @@ impl Routes {
         spell: impl FnOnce(&Router) -> Option<String>,
     ) -> Option<Option<String>> {
         let router = self.router(v)?;
-        if cache(&self.last.borrow(), v, 1) == 1 {
-            return self.last.borrow().as_ref()?.spelling.clone();
+        if self.cache(v, 2, 0) == 1 {
+            return Some(self.last.borrow().as_ref()?.spelling.clone());
         }
         let s = spell(&router);
-        let mut slot = self.last.borrow_mut();
-        if cache(&slot, v, 2) == 1 {
-            slot.as_mut()?.spelling = Some(s.clone())
+        if self.cache(v, 3, 0) == 1 {
+            self.last.borrow_mut().as_mut()?.spelling = s.clone();
         }
         Some(s)
     }
