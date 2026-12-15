@@ -314,3 +314,9 @@ pub fn test_gc_schema_kinds() -> bool:
 	if gc_registration_saved_slot(rows:, id: 42)!=1: return false
 	if gc_registration_saved_slot(rows:, id: 0)!=GC_SCHEMA_NONE: return false
 	return gc_registration_saved_slot(rows:, id: 22)==2
+
+fn gc_schema_unpack(src: Slice[u8], edit words: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len%8!=0 or words.len!=src.len/8: return false
+	for i in 0..<words.len: words[i]=src.read_u64_le(i*8)
+	return true

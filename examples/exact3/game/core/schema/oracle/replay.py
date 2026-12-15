@@ -7,6 +7,7 @@ def array(name, values, kind='u64'):
         f'{name}[{i}]={v}' for i,v in enumerate(values) if int(v)]
 
 def fixture(op,v):
+    if op=="author": return author_test(v)
     if op in ("pages","activity","deny"): return marks_test(op,v)
     if op=="empty": return zero_width(v)
     if op=="message": return diagnostic(v)
@@ -207,3 +208,22 @@ def marks_test(op,v):
         f'if {event(4)}!=3: return false',
         f'if s[0]!=1 or s[1]!={resources} or s[2]!=0: return false',
         f'return {event(5)}==0']
+
+def author_test(v):
+    fmt,hz,chance,*tables,text,digest,encoded=v
+    params=[]
+    body=[]
+    for label,table in zip(['lists','columns','tools','nodes','members','names','assets'],tables,strict=True):
+        length=len(table)//16
+        body.append(f'var {label}: FixedArray[u64, {max(1,length)}]=fixed_new()')
+        if length:
+            body.append(f'if not gc_schema_unpack(src: {literal(table)}, edit words: {label}.as_mut_slice()): return false')
+        params.append(f'{label}: {label}.as_slice()'+('' if length else '.take(0)'))
+    n=len(encoded)//2
+    params=', '.join(params)
+    return body+[
+        f'let header=GcAuthoringDescription(format: {fmt}, hz: {hz}, chance: {chance})',
+        f'var dst: FixedArray[u8, {n}]=fixed_new()',
+        f'let count=gc_authoring_description_unchecked(header:, {params}, text: {literal(text)}, keep_names: true, edit dst: dst.as_mut_slice())',
+        f'if not gc_schema_bytes(got: dst.as_slice(), expected: {literal(encoded)}, count: count): return false',
+        f'return gc_authoring_description_digest(dst.as_slice())=={digest}']
