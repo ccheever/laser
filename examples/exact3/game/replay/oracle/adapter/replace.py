@@ -435,7 +435,9 @@ def apply(src):
         self.resize(at+bytes.len(),0);
         assert_eq!(k::gr_sink_write(&mut self[at..],bytes).unwrap() as usize,bytes.len());''')
     swap('history','capsule.checkpoints.retain(|(at, _)| *at > from);',
-        'capsule.checkpoints.retain(|(at, _)| k::gr_history_retain(at.0,from.0).unwrap());')
+        '''let ticks:Vec<_>=capsule.checkpoints.iter().map(|(t,_)|t.0).collect();
+        let retire=k::gr_history_cut(&ticks,from.0).unwrap();
+        capsule.checkpoints.drain(..retire as usize);''')
     region('history','            if read.ok() != Some(bytes.len())', '            out.extend(decoded', '''            let ok=read.is_ok();
             let count=read.unwrap_or_default() as u64;
             if k::gr_history_completed(&bytes,count,digest,ok,fault!(self,SpillDigestUnchecked)).unwrap()!=0 {
