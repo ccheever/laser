@@ -177,7 +177,8 @@ def bench():
 
 
 def main():
-    words=source(['vendor/base/text','words'])
+    from join import dependencies
+    words=dependencies(source(['words']))+source(['words'])
     if mode[0]!='replay': library('words',words)
     if mode==['bench']: return bench()
     if mode==['build']: return
