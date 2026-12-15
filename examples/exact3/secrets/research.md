@@ -159,7 +159,7 @@ REPORT.md. Subsequent npm runs use offline mode and disable the updater.
 The active check runs Cargo with --show-output so a runtime binding
 trace can be associated with a particular test. The adapter is prepared
 in the scratch tree. The ordinary case inventory is collected before
-adding a publication and a public contract probe. The skip runs may
+adding the publication and two public contract probes. The skip runs may
 use either inventory. A rejected skip requires the specific marker,
 a failed test and the test executable's failure status.
 
@@ -238,3 +238,35 @@ refusal, propagation of the OS error, rejection of a nonregular entry
 or reading an ordinary file. A Rust fixture checks missing, symlink
 and directory entries, including the refused target's path and unchanged
 contents. The mode and descriptor operations still belong to the host.
+
+## Final observations
+
+The final check on 335a4d45 passed all seven groups. The checks used
+toolchain 1.100.1 and seed 193545481182957. The release comparison
+completed 1,000,000 iterations. Lean approved 606 sites on both targets,
+leaving 321 residual checks on each. The native owner added 19 approved
+and 50 residual. Neither build assumes that a residual check succeeds.
+
+| Group | Rust vectors | Private cases | Rejected faults |
+|---|---:|---:|---:|
+| Errors | 9 | 1 | 5 |
+| Slot and journal | 21 | 1 | 7 |
+| Files | 7 | 9 | 35 |
+| Android | 19 | 1 | 4 |
+| Desktop | 21 | 2 | 10 |
+| Names | 71 | 0 | 2 |
+| Memory | 2 | 5 | 9 |
+| Total | 150 | 19 | 72 |
+
+All 169 cases passed in each of native optimized, native sanitized,
+Pilot and Node Wasm runs. All 52 skipped bindings were detected.
+The original and adapted inventories had identical names. The 83
+unit cases plus three seeded cases passed in both trees. Of these,
+85 emitted a direct trace in the adapted log. The remaining test
+runs a child process and captures its output. Running the same binary
+with EXACT_TEST_RELATIVE_SECRET_STORE=1 and EXACT_K_TRACE=1 on the
+relative-root case with --exact and --show-output passed and recorded
+780 calls to 22 distinct K bindings. The desktop symlink test recorded
+two calls to sec_open_read. In exact-pkg-local-auth all three tests
+passed in both trees. Only strong_class3_local_auth_pairs_with_scoped_secret_keep
+exercised this dependency. The other two cases supply no K evidence.
