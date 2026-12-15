@@ -8,7 +8,10 @@ fn ordered(n: u64) -> u64 {
     if n >> 63 != 0 { !n } else { n ^ (1 << 63) }
 }
 
+include!(concat!(env!("CD_HARNESS"), "/empty.rs"));
+
 fn main() {
+    empty_scratch();
     let mut scalars = 0u32;
     for c in (0..=0x10ffff).filter_map(char::from_u32) {
         assert_eq!(k::base_whitespace(c.into()).unwrap(), c.is_whitespace(), "{c:?}");

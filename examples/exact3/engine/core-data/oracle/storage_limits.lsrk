@@ -113,3 +113,45 @@ fn cd_store_quota(i: u32) -> bool:
 	if cd_store_record(edit entries:, edit bytes: small, names:, resources: r.as_slice(), index: 0, account: true, key: k.as_slice(), value: b"\x03", etag: b"e", modified: b"m"): return false
 	if small.len!=0 or entries.len!=0: return false
 	return true
+
+pub fn test_cd_rollback_short_records() -> bool:
+	var entries: Arena[CdEntry]=arena_new(0)
+	var a: Arena[u8]=arena_new(31)
+	var b: Arena[u8]=arena_new(32)
+	let names=b"\x01\x00\x00\x00x"
+	var r: FixedArray[u32, 4]=fixed_new()
+	r[2]=5
+	var k: FixedArray[u8, 32]=fixed_new()
+	if cd_store_record(edit entries:, edit bytes: a, names:, resources: r.as_slice(), index: 0, account: true, key: k.as_slice(), value: b"", etag: b"", modified: b""): return false
+	if cd_store_record(edit entries:, edit bytes: b, names:, resources: r.as_slice(), index: 0, account: true, key: k.as_slice(), value: b"\x03", etag: b"", modified: b""): return false
+	return entries.len==0 and a.len==0 and b.len==0
+
+pub fn test_cd_image_refusals() -> bool:
+	if cd_kept_declared(keep: false, transient: false, fetch: true, each: 0): return false
+	if cd_kept_declared(keep: true, transient: true, fetch: true, each: 0): return false
+	if cd_kept_declared(keep: true, transient: false, fetch: false, each: 0): return false
+	if cd_kept_declared(keep: true, transient: false, fetch: true, each: 1): return false
+	if cd_read_text(s: b"\x01\x00\xff", p: 0, validator: false)!=CD_NONE: return false
+	var rows: FixedArray[u32, 10]=fixed_new()
+	var zero: FixedArray[u8, 1]=fixed_new()
+	var short: FixedArray[u8, 51]=fixed_new()
+	var dst: FixedArray[u8, 96]=fixed_new()
+	var key: FixedArray[u8, 32]=fixed_new()
+	if cd_request_key_scoped(declaration: b"", account: b"", secret: false, edit scratch: zero.as_mut_slice(), edit key: key.as_mut_slice()): return false
+	if cd_kept_decode(s: b"EXKP\x04\x00\x00\x00", account: b"", scoped: false, edit rows: rows.as_mut_slice())!=CD_NONE: return false
+	if cd_kept_decode(s: b"EXKP\x04\x00\x01\x00a\x00\x00", account: b"b", scoped: true, edit rows: rows.as_mut_slice())!=CD_NONE: return false
+	if cd_kept_decode(s: b"EXKP\x04\x00\x01\x00a\x00\x00", account: b"a", scoped: true, edit rows: rows.as_mut_slice())!=0: return false
+	if cd_kept_decode(s: b"FAIL\x03\x00\x00\x00", account: b"", scoped: false, edit rows: rows.as_mut_slice())!=CD_NONE: return false
+	if cd_kept_begin(account: b"", edit dst: dst.as_mut_slice())!=8: return false
+	if cd_kept_append(edit dst: dst.as_mut_slice(), pos: 8, count_at: 9, name: b"x", key: key.as_slice(), etag: b"", modified: b"", value: b"\x03")!=0: return false
+	if cd_kept_append(edit dst: short.as_mut_slice(), pos: 8, count_at: 6, name: b"x", key: key.as_slice(), etag: b"", modified: b"", value: b"\x03")!=0: return false
+	if short[8]!=0: return false
+	if cd_kept_append(edit dst: dst.as_mut_slice(), pos: 8, count_at: 6, name: b"x", key: key.as_slice(), etag: b"", modified: b"", value: b"\x03")!=52: return false
+	if cd_kept_append(edit dst: dst.as_mut_slice(), pos: 52, count_at: 6, name: b"x", key: key.as_slice(), etag: b"", modified: b"", value: b"\x03")!=96: return false
+	if cd_kept_decode(s: dst.as_slice(), account: b"", scoped: false, edit rows: rows.as_mut_slice())!=CD_NONE: return false
+	dst[54]=121
+	if cd_kept_decode(s: dst.as_slice(), account: b"", scoped: false, edit rows: rows.as_mut_slice())!=2: return false
+	dst[6]=255
+	dst[7]=255
+	if cd_kept_append(edit dst: dst.as_mut_slice(), pos: 8, count_at: 6, name: b"x", key: key.as_slice(), etag: b"", modified: b"", value: b"\x03")!=52: return false
+	return dst[6]==255 and dst[7]==255

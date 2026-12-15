@@ -59,6 +59,8 @@ def generate(rows,case):
             for name,values in [('rows',deriv),('pages',pages),('resources',resources),('types',types),('fields',fields)]:
                 body.append(f'var {name}: FixedArray[u32, {len(values)}]=fixed_new()')
                 body.extend(f'{name}[{j}]={v}' for j,v in enumerate(values) if v)
+            if result!='4294967295':
+                body.append(f'if cd_landing(code: {literal(code)}, rows: rows.as_slice().take(0), pool: b"", pages: pages.as_slice(), resources: resources.as_slice(), types: types.as_slice(), fields: fields.as_slice())!=0: return false')
             body.extend([f'let ok=cd_derive(rows: rows.as_slice(), code: {literal(code)}, index: 0, pages: pages.as_slice(), resources: resources.as_slice(), types: types.as_slice(), fields: fields.as_slice(), edit dst: view.as_mut_slice())', 'if ok==0: return CD_NONE=='+result,'if ok!=1: return false','return view[0]=='+result])
             case(f'derive_{i}',"\n\t".join(body))
         if op=='charges':
