@@ -53,3 +53,44 @@ pub fn harvest(){
             hex(&baked.catalogue),hex(baked.paths.as_bytes()),hex(&baked.facts),hex(baked.ledger.as_bytes()));
     }
 }
+
+// Extract the actual base and EXCV1 records from the stock baker, including
+// a base chosen by the user and a defaulted RGBA base.
+pub fn variants(){
+    use exact_game_asset_bake::model_picture;
+    let serialize=|v:&[u64]|hex(&v.iter().flat_map(|n|n.to_le_bytes()).collect::<Vec<_>>());
+    for list in ["rgba8","astc4x4","bc7 astc4x4","astc4x4 rgba8","astc8x8 bc7 astc4x4","bc7 astc8x8 rgba8 astc4x4"]{
+        let mut input=game::game(0,None);
+        let text=format!("pictures {list}\n");
+        input.files[0].1=text.as_bytes().to_vec();
+        let png=game::picture(4,2,1);
+        input.files.extend([("m.glb".into(),models::textured("paint.png",true)),("paint.png".into(),png.clone())]);
+        input.files.sort();
+        input.declared.push(game::declared("m.glb",5,&[],1));
+        let baked=bake(&input,&Memo::default(),Seeds::default()).unwrap();
+        let mut records=Vec::new();
+        let mut joint=Vec::new();
+        let encs=settings::manifest(&text).unwrap().model_pictures.resolved();
+        println!("dispatch {} {} {} {}",encs.len(),baked.work.hashed,baked.work.decoded,baked.work.made);
+        for &enc in &encs{
+            let raw=model_picture::bake_encoded(&png,true,enc,Seeds::default()).unwrap();
+            let digest=baked.records.iter().find(|(_,r)|**r==raw[..]).unwrap().0;
+            joint.push((enc as u64,digest));
+            records.extend([enc as u64,digest,raw.len()as u64]);
+        }
+        joint.sort_unstable();
+        let joint=joint.iter().flat_map(|&(a,b)|[a,b]).collect::<Vec<_>>();
+        let start=baked.catalogue.len()-24*(encs.len()-1);
+        let end=if encs.len()==1{start}else{start-12};
+        let name=b"paint.png#colour";
+        assert_eq!(Catalogue::read(&baked.catalogue[..end]).unwrap().find(fnv1a(name)).unwrap().digest,records[1]);
+        let mut trailer=vec![];
+        for row in baked.catalogue[start..].chunks_exact(24){
+            for field in [&row[..8],&row[8..16]]{trailer.push(u64::from_le_bytes(field.try_into().unwrap()));}
+            trailer.push(u32::from_le_bytes(row[16..20].try_into().unwrap()) as u64);
+            trailer.push(row[20]as u64);
+        }
+        assert!(baked.paths.contains("model-pictures"));
+        println!("variants {} {} {} {}",hex(name),serialize(&records),serialize(&joint),serialize(&trailer));
+    }
+}

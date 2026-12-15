@@ -4,7 +4,7 @@ from run import join, tmp
 from sizing_check import sources
 
 def source():
-    return join(sources+['vendor/layout/api/lengths/positioned.lsrk']+["flow/"+s for s in Path("flow/SOURCES").read_text().splitlines()]+["flow/oracle/replay.lsrk"])
+    return join(sources+['vendor/layout/api/lengths/positioned.lsrk','shared/alignment.lsrk']+["flow/"+s for s in Path("flow/SOURCES").read_text().splitlines()]+["flow/oracle/replay.lsrk"])
 
 def delta(old, row):
     changed=[struct.pack("<BI",i,v) for i,v in enumerate(row) if old[i]!=v]

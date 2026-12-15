@@ -1,0 +1,33 @@
+from "types.lsrk" import SesShift
+
+// The file name and both fixed-width revision strings share a loan.
+// Optional graph revisions and the held identity use capture-local IDs.
+pub record SesShiftCapture:
+	row: SesShift
+	graph_after: u32
+
+pub fn ses_shift_capture(edit dst: Arena[SesShiftCapture], edit bytes: Slice[u8], file, revisions: Slice[u8], limit, start, end: u32, delta: i64) -> bool:
+	requires start<=end
+	facets fuel
+	if revisions.len!=32: return false
+	var p: u32=0
+	if dst.len!=0: p=dst[dst.len-1].row.after+16
+	if p>bytes.len or file.len>bytes.len-p: return false
+	let before=p+file.len
+	if bytes.len-before<32: return false
+	let row=SesShift(file: p,before:,after: before+16,start:,end:,delta:,graph: 0,held: 0)
+	if dst.len>=limit or not dst.push(SesShiftCapture(row:,graph_after: 0)): return false
+	for i in 0..<file.len: bytes[p+i]=file[i]
+	for i in 0..<32: bytes[before+i]=revisions[i]
+	return true
+
+pub fn ses_shift_associate(edit captured: SesShiftCapture, old, next, held: u32) -> bool:
+	if (old==0)!=(next==0): return false
+	captured.row.graph=old
+	captured.graph_after=next
+	captured.row.held=held
+	return true
+
+pub fn ses_shift_revision(captured: SesShiftCapture, observed: u32) -> u32:
+	if captured.row.graph!=0 and captured.row.graph==observed: return captured.graph_after
+	return observed

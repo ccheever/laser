@@ -1,6 +1,6 @@
 import artifacts
 from pathlib import Path
-import hashlib
+import hashlib, tempfile
 
 def compare(s,r,target,run,e):
     device=artifacts.device()
@@ -44,3 +44,23 @@ def compare(s,r,target,run,e):
         samples.append(dict(scene=name,frames=int(count),bytes=len(a),sha256=hashlib.sha256(a).hexdigest()))
     e['frames']=samples
     print(len(samples),"scene calls matched",sum(v['bytes'] for v in samples),"bytes")
+
+    # Compare complete wire bytes, including NaN sign and payload. The
+    # fixture captures refusals and state after replies in the same row.
+    with tempfile.TemporaryDirectory(dir=s) as directory:
+        root=Path(directory)
+        for label,path in [('original',target/"release/libexact_gpu_painter.rlib"),('ported',lib)]:
+            (root/label).mkdir()
+            run("rustc",*args,"oracle/record_cases.rs","--extern","exact_gpu_painter="+str(path),
+                "-L",s,"-o",root/"record_cases")
+            run(root/"record_cases",root/label)
+        digest=hashlib.sha256()
+        refused=0
+        for i in range(256):
+            a,b=[(root/k/f'{i}.bin').read_bytes() for k in ('original','ported')]
+            assert a==b,('Record comparison failed',i)
+            refused+=a.startswith(b'Err(')
+            digest.update(a)
+        assert 0<refused<256
+        e['record_cases']=dict(cases=256,refused=refused,sha256=digest.hexdigest())
+        print(256,'generated submission comparisons matched including',refused,'refusals')

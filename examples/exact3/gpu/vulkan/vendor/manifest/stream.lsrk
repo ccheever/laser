@@ -1,0 +1,87 @@
+// Traverse typed values without building a contiguous record. The host
+// presents slots in declaration order. K requests them in digest order.
+// Each request is (child operation << 8) | slot, with 0 denoting end.
+// Operations 11..25 are ordinary record shapes (values.lsrk).
+@export_abi
+pub fn gm_request(t, i: u32) -> u32:
+	facets no_gc
+	// Metadata for a Metal seal follows the array of library digests.
+	if t==34:
+		if i==0: return (43<<8)|7
+		if i<=6: return (gm_child(t: 11, i:)<<8)|(i-1)
+		return 0
+	// Vulkan and DXIL split reflection into key and entry list.
+	if t==35 or t==36:
+		if i==0: return 37<<8
+		if i==1: return (43<<8)|3
+		if i==2: return (69<<8)|1
+		if i==3: return 38<<8
+		if i==4: return (88<<8)|4
+		return 0
+	if t==37 and i==0: return 5<<8
+	if t==38 and i==0: return (39<<8)|1
+	if t==39: return 40
+	if t==40:
+		if i<2: return (gm_child(t: 18, i:)<<8)|i
+		if i==2: return (66<<8)|3
+		if i==3: return (83<<8)|2
+		return 0
+	if t==43: return 44
+	if t>=64: return t-64
+	if t<11 or t>25: return 0
+	let field=gm_child(t:, i:)
+	if field==0: return 0
+	return (field<<8)|gm_column(t:, i:)
+
+@export_abi
+pub fn gm_stream_start(t: u32, edit state: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if state.len<104: return GM_SPACE
+	if t==34: return gm_sha_chunk(mode: 3, first: true, last: false, s: b"exact-metal-manifest-v5\x00", edit state:)
+	if t==35:
+		let _=gm_sha_chunk(mode: 3, first: true, last: false, s: b"exact-vulkan-shader-v3\x00", edit state:)
+		let _=gm_sha_chunk(mode: 3, first: false, last: false, s: GM_VULKAN_SHADER_ABI, edit state:)
+	else if t==36:
+		let _=gm_sha_chunk(mode: 3, first: true, last: false, s: b"exact-dxil-shader-v1\x00", edit state:)
+		let _=gm_sha_chunk(mode: 3, first: false, last: false, s: GM_DXIL_SHADER_ABI, edit state:)
+	else:
+		return gm_sha_chunk(mode: t, first: true, last: false, s: b"", edit state:)
+	return gm_sha_chunk(mode: 3, first: false, last: false, s: b"\x00", edit state:)
+
+// Emit a single scalar or sequence count to a bounded staging buffer.
+@export_abi
+pub fn gm_stream_cell(t: u32, x: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if dst.len<8: return GM_SPACE
+	var n: u32=8
+	var value=x
+	if t==1 or t==9: n=1
+	if t==2: n=4
+	if t>=27 and t<=33:
+		if x==0: return GM_BAD
+		n=1
+		value=x-1
+	if t==7 or t==8:
+		dst[0]=0
+		if x==0xffffffffffffffff: return 1
+		dst[0]=1
+		n=1
+		if t==8: n=4
+		return as_u64(gm_put(edit dst:, at: 1, v: x, n:))
+	return as_u64(gm_put(edit dst:, at: 0, v: value, n:))
+
+// Narrow projections used when unrelated fields would exceed the arena.
+// A stage match requires equal lengths and equal bytes in every loan.
+@export_abi
+pub fn gm_name_part(want, actual: u32, a_len, b_len: u64, a, b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return want==actual and a_len==b_len and base_compare(a:, b:)==0
+
+@export_abi
+pub fn gm_location(stage, location: u32, attrs: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if stage!=0: return true
+	let n=attrs.len/4
+	for i in 0..<n:
+		if attrs.read_u32_le(i*4)==location: return true
+	return false

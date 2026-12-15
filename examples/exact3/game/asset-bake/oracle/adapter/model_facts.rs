@@ -26,19 +26,10 @@ impl FitContract {
 }
 
 fn model_error(code:u32,bytes:&[u8],scale:f32)->Fault{
-    let variants=["Short","Magic","Kind","Version","Field","Empty","Overflow","Length","Grid","Rect","Samples","Order","Place","Palette","Index","Digest","Unlike","Absent","Bound","UnsupportedEncoding"];
-    let (message,fix)=match code{
-        1=>("bytes are not a valid EXAR model record".into(),"bake the glTF model first"),
-        2=>(format!("normalization scale {scale} must be finite and positive"),"pass a positive finite metre scale"),
-        3=>("cannot vertex-normalize an animated or skinned model (EXAR v2)".into(),"normalize the rig in its source asset so inverse-bind matrices stay aligned"),
-        820..=839=>{
-            let kind=if bytes[5]==2{"animated"}else{"rigid"};
-            (format!("{kind} model record invalid: {}",variants[(code-820)as usize]),"re-bake the glTF asset")
-        }
-        1820..=1839=>(format!("normalized model failed validation: {}",variants[(code-1820)as usize]),"inspect source vertex positions for extreme ranges"),
-        _=>unreachable!(),
-    };
-    Fault::new("A-fit",message,fix)
+    let (mut dst,mut fix,mut ends)=([0;256],[0;96],[0;2]);
+    assert!(ab_bridge::ab_fact_error(code,scale.to_bits(),bytes,&mut dst,&mut fix,&mut ends).unwrap());
+    Fault::new(if code==4{"A-decode"}else{"A-fit"},String::from_utf8(dst[..ends[0]as usize].to_vec()).unwrap(),
+        std::str::from_utf8(&fix[..ends[1]as usize]).unwrap())
 }
 
 pub fn baked_model_facts(baked:&BakedModel)->Result<ModelFacts,Fault>{

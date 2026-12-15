@@ -1,0 +1,7 @@
+from "calls.lsrk" import SesCallSite, ses_call_save
+pub fn test_bad_call_file() -> bool:
+	var sites: Arena[SesCallSite]=arena_new(0)
+	return ses_call_save(edit sites:,file: 0,line: 1,col: 2,span: 1,first: 0,count: 0,limit: 0)
+pub fn test_bad_call_span() -> bool:
+	var sites: Arena[SesCallSite]=arena_new(0)
+	return ses_call_save(edit sites:,file: 1,line: 1,col: 2,span: 0,first: 0,count: 0,limit: 0)

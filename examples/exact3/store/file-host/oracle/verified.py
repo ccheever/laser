@@ -11,6 +11,10 @@ def fingerprint(group):
     paths=[Path('check.sh'),Path('types.lsrk')]
     paths.extend(p for p in Path('oracle').rglob('*') if p.name not in ('group.py',) or group!='core')
     paths.extend(p for p in Path(group).rglob('*') if p.suffix not in ('.md','.csv','.json'))
+    if group!='core':
+        import links
+        for p in Path(group).glob("*.lsrk"):
+            paths.extend(links.graph(p.read_text()).values())
     if group=='core':
         paths.extend(Path(p) for p in Path('core/join.txt').read_text().splitlines() if p.startswith('vendor/'))
         paths.extend(map(Path,['vendor/api/store.lsrk','vendor/web/types.lsrk']))

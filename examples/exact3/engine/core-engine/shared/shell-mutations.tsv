@@ -1,0 +1,35 @@
+file	line	class	was	became	result	seconds	source
+shared/shell.lsrk	7	3	0	1	refused	2	return CeEngine(session_id:id,plan:,links:,admitted:,session:0,closed:0,retired:0,url:0,queue:,fences:,receiver:,reply_epoch:epoch,window:,host:,log:,timing:,view:,kept:0,calls:,module_samples:modules,inspection:)
+shared/shell.lsrk	7	3	0	1	refused	2	return CeEngine(session_id:id,plan:,links:,admitted:,session:0,closed:0,retired:0,url:0,queue:,fences:,receiver:,reply_epoch:epoch,window:,host:,log:,timing:,view:,kept:0,calls:,module_samples:modules,inspection:)
+shared/shell.lsrk	7	3	0	1	refused	2	return CeEngine(session_id:id,plan:,links:,admitted:,session:0,closed:0,retired:0,url:0,queue:,fences:,receiver:,reply_epoch:epoch,window:,host:,log:,timing:,view:,kept:0,calls:,module_samples:modules,inspection:)
+shared/shell.lsrk	7	3	0	1	refused	2	return CeEngine(session_id:id,plan:,links:,admitted:,session:0,closed:0,retired:0,url:0,queue:,fences:,receiver:,reply_epoch:epoch,window:,host:,log:,timing:,view:,kept:0,calls:,module_samples:modules,inspection:)
+shared/shell.lsrk	7	3	0	1	refused	2	return CeEngine(session_id:id,plan:,links:,admitted:,session:0,closed:0,retired:0,url:0,queue:,fences:,receiver:,reply_epoch:epoch,window:,host:,log:,timing:,view:,kept:0,calls:,module_samples:modules,inspection:)
+shared/shell.lsrk	15	1	>	>=	refused	2	requires life.engine>0 and life.engine<=engines.len
+shared/shell.lsrk	15	1	and	or	refused	2	requires life.engine>0 and life.engine<=engines.len
+shared/shell.lsrk	15	1	<=	<	refused	1	requires life.engine>0 and life.engine<=engines.len
+shared/shell.lsrk	15	3	0	1	refused	1	requires life.engine>0 and life.engine<=engines.len
+shared/shell.lsrk	16	2	-	+	refused	2	return engines.at(life.engine-1)
+shared/shell.lsrk	16	3	1	2	refused	2	return engines.at(life.engine-1)
+shared/shell.lsrk	16	3	1	0	refused	2	return engines.at(life.engine-1)
+shared/shell.lsrk	22	1	>	>=	refused	3	requires session>0 and url>0
+shared/shell.lsrk	22	1	>	>=	refused	2	requires session>0 and url>0
+shared/shell.lsrk	22	1	and	or	refused	2	requires session>0 and url>0
+shared/shell.lsrk	22	3	0	1	refused	2	requires session>0 and url>0
+shared/shell.lsrk	22	3	0	1	refused	2	requires session>0 and url>0
+shared/shell.lsrk	39	3	1	2	refused	2	shell.retired=1
+shared/shell.lsrk	39	3	1	0	refused	2	shell.retired=1
+shared/shell.lsrk	44	1	>	>=	refused	2	requires shell.session>0
+shared/shell.lsrk	44	3	0	1	refused	2	requires shell.session>0
+shared/shell.lsrk	46	3	0	1	refused	2	shell.session=0
+shared/shell.lsrk	52	1	and	or	refused	2	requires life.engine>0 and life.engine<=engines.len
+shared/shell.lsrk	52	1	>	>=	refused	2	requires life.engine>0 and life.engine<=engines.len
+shared/shell.lsrk	52	1	<=	<	refused	2	requires life.engine>0 and life.engine<=engines.len
+shared/shell.lsrk	52	3	0	1	refused	2	requires life.engine>0 and life.engine<=engines.len
+shared/shell.lsrk	53	2	-	+	refused	2	let index=life.engine-1
+shared/shell.lsrk	53	3	1	2	refused	2	let index=life.engine-1
+shared/shell.lsrk	53	3	1	0	refused	2	let index=life.engine-1
+shared/shell.lsrk	55	1	old.session_id!=shell.session_id	false	refused	2	if old.session_id!=shell.session_id: return false
+shared/shell.lsrk	55	1	!=	==	refused	2	if old.session_id!=shell.session_id: return false
+shared/shell.lsrk	55	1	old.session_id!=shell.session_id	true	refused	2	if old.session_id!=shell.session_id: return false
+shared/shell.lsrk	55	1	false	true	refused	2	if old.session_id!=shell.session_id: return false
+shared/shell.lsrk	57	1	true	false	refused	2	return true

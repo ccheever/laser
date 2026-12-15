@@ -1,0 +1,258 @@
+// 0..28 are property slots. 29 names all properties and 30 all border
+// colors. Timing 0..7 indexes the easing kind, 8 selects the spring.
+const MOTION_TRANSITION_MAX_TRANSITIONS: u32=8
+const MOTION_TRANSITION_ALL: u32=29
+const MOTION_TRANSITION_BORDER: u32=30
+const MOTION_TRANSITION_SPRING: u32=8
+const MOTION_TRANSITIONS_NONE: u32=0
+const MOTION_TRANSITION_NAMES: Slice[u8]=b"allborder-color"
+
+@export_abi
+fn motion_transition_property_covers(selector,p: u32) -> bool:
+	if selector==MOTION_TRANSITION_ALL: return true
+	if selector==MOTION_TRANSITION_BORDER: return p>=17 and p<=20
+	if selector==22: return p==22 or p==23
+	return selector==p
+
+fn motion_transition_eq(s,t: Slice[u8]) -> bool:
+	if s.len!=t.len: return false
+	for i in 0..<s.len:
+		if s[i]!=t[i]: return false
+	return true
+
+@export_abi
+fn motion_transition_property_from_name(s: Slice[u8]) -> u32:
+	if motion_transition_eq(s:, t: b"all"): return MOTION_TRANSITION_ALL
+	if motion_transition_eq(s:, t: b"border-color"): return MOTION_TRANSITION_BORDER
+	if motion_transition_eq(s:, t: b"d"): return 28
+	return motion_property_from_author_name(s)
+
+// The two static name tables form one virtual string.
+@export_abi
+fn motion_transition_property_css_name(selector: u32) -> MotionSpan:
+	let at=MOTION_PROPERTY_NAMES.len
+	if selector==MOTION_TRANSITION_ALL: return MotionSpan(first: at, count: 3)
+	if selector==MOTION_TRANSITION_BORDER: return MotionSpan(first: at+3, count: 12)
+	return motion_property_css_name(selector)
+
+@export_abi
+fn motion_transition_new(selector: u32, duration: f64, timing: u32) -> MotionTransition:
+	return MotionTransition(property: selector, duration:, delay: 0.0, timing:)
+
+@export_abi
+fn motion_transitions_initial() -> MotionTransition:
+	return motion_transition_new(selector: MOTION_TRANSITION_ALL, duration: 0.0, timing: 1)
+
+@export_abi
+fn motion_transitions_matching(selectors: Slice[u32], p: u32) -> u32:
+	for offset in 0..<selectors.len:
+		let i=selectors.len-1-offset
+		if motion_transition_property_covers(selector: selectors[i], p:): return i
+	return MOTION_NONE
+
+@export_abi
+fn motion_transition_validate(d: MotionTransition, c: MotionCurve, stops: Slice[f64], spring: MotionSpringConfig) -> u32:
+	if not motion_finite(d.duration): return 2
+	if not motion_finite(d.delay): return 3
+	if d.duration<0.0: return 4
+	if d.timing==MOTION_TRANSITION_SPRING:
+		if d.duration!=0.0: return 5
+		if d.delay<0.0: return 6
+		let code=motion_spring_config_validate(spring)
+		if code!=0: return 20+code
+		return 0
+	let code=motion_easing_validate(c:, stops:)
+	if code!=0: return 10+code
+	return 0
+
+@export_abi
+fn motion_transition_is_finite(d: MotionTransition, c: MotionCurve, stops: Slice[f64], spring: MotionSpringConfig) -> bool:
+	if not motion_finite(d.duration) or not motion_finite(d.delay): return false
+	if d.timing==MOTION_TRANSITION_SPRING: return motion_spring_config_is_finite(spring)
+	return motion_easing_is_finite(c:, stops:)
+
+@export_abi
+fn motion_transitions_validate(statuses: Slice[u32]) -> u32:
+	if statuses.len>MOTION_TRANSITION_MAX_TRANSITIONS: return 1
+	for i in 0..<statuses.len:
+		if statuses[i]!=0: return statuses[i]
+	return 0
+
+@export_abi
+fn motion_transitions_is_finite(finite: Slice[u8]) -> bool:
+	for i in 0..<finite.len:
+		if finite[i]==0: return false
+	return true
+
+@export_abi
+fn motion_transition_error_fmt(code: u32, field: Slice[u8], edit dst: Slice[u8]) -> NumWrite:
+	if code>20: return motion_spring_error_fmt(code: code-20, edit dst:)
+	if code>10: return motion_easing_error_fmt(code: code-10, edit dst:)
+	var n=as_u64(0)
+	if code==1: n=num_bytes(edit dst:, pos: 0, s: b"a node takes at most 8 transitions")
+	else if code==2 or code==3 or code==7:
+		if not num_utf8(field): return num_reject(cap: dst.len, at: 0)
+		n=num_bytes(edit dst:, pos: 0, s: b"a transition's ")
+		if code==2: n=num_bytes(edit dst:, pos: n, s: b"duration")
+		else if code==3: n=num_bytes(edit dst:, pos: n, s: b"delay")
+		else: n=num_bytes(edit dst:, pos: n, s: field)
+		n=num_bytes(edit dst:, pos: n, s: b" is finite")
+	else if code==4: n=num_bytes(edit dst:, pos: 0, s: b"a duration is 0 or more")
+	else if code==5: n=num_bytes(edit dst:, pos: 0, s: b"a spring's duration follows from its stiffness, damping and mass, and the first time beside `-exact-spring()` is a duration: write no time, or `0s` and then the delay (`opacity 0s -exact-spring() 200ms`)")
+	else if code==6: n=num_bytes(edit dst:, pos: 0, s: b"a spring's delay is 0 or more")
+	else: return num_reject(cap: dst.len, at: 0)
+	return num_finish(cap: dst.len, at: 0, pos: n)
+
+@export_abi
+fn motion_transition_governing(d: MotionTransition, p: u32, spring: MotionSpringConfig, edit dst: Slice[f64]) -> i32:
+	if d.timing!=MOTION_TRANSITION_SPRING or motion_property_springs(p): return 0
+	return motion_spring_config_easing(c: spring, edit dst:)
+
+fn motion_nonnegative(x: f64) -> f64:
+	if x<0.0 or x!=x: return 0.0
+	return x
+
+@export_abi
+fn motion_transition_starts(d: MotionTransition) -> bool:
+	if d.timing==MOTION_TRANSITION_SPRING: return true
+	return motion_nonnegative(d.duration)+d.delay>0.0
+
+fn motion_transition_settle(c: MotionSpringConfig, d,v: MotionValue) -> f64:
+	var end=0.0
+	for i in 0..<4:
+		let a=motion_transition_channel(c: d, i:)
+		let speed=motion_transition_channel(c: v, i:)
+		if a!=0.0 or speed!=0.0:
+			let t=motion_spring_config_settle_time(c:, a:, v: speed)
+			if t>end: end=t
+	return end
+
+fn motion_transition_channel(c: MotionValue, i: u32) -> f64:
+	if i==0: return c.x
+	if i==1: return c.y
+	if i==2: return c.z
+	return c.w
+
+fn motion_transition_put(v: MotionValue, at: u32, edit dst: Slice[f64]) -> unit:
+	dst[at]=v.x
+	dst[at+1]=v.y
+	dst[at+2]=v.z
+	dst[at+3]=v.w
+	if v.oklab: dst[at+4]=1.0
+	else: dst[at+4]=0.0
+
+// Output holds the effective duration and starting velocity. If short,
+// return an invalid curve handle and leave the caller's cells intact.
+@export_abi
+fn motion_running_start(d: MotionTransition, spring: MotionSpringConfig, origin,to,v: MotionValue, now: f64, adjusted: MotionValue, factor: f64, edit dst: Slice[f64]) -> MotionRunning:
+	if dst.len<6:
+		return MotionRunning(origin:, to:, start: 0.0, curve: MOTION_NONE, reversing_adjusted_start: adjusted, reversing_shortening: factor, pending: MOTION_NONE)
+	var a=origin
+	var b=to
+	var rev=adjusted
+	var velocity=v
+	var delay=d.delay
+	var duration=d.duration*factor
+	if a.oklab!=b.oklab:
+		a=motion_value_to_oklab(a)
+		b=motion_value_to_oklab(b)
+		rev=motion_value_to_oklab(rev)
+		velocity=motion_value_oklab(l: 0.0, a: 0.0, b: 0.0, alpha: 0.0)
+	if d.timing==MOTION_TRANSITION_SPRING:
+		duration=motion_transition_settle(c: spring, d: motion_value_sub(a:, b:), v: velocity)
+	else if delay<0.0: delay=delay*factor
+	dst[0]=duration
+	let _=motion_transition_put(v: velocity, at: 1, edit dst:)
+	return MotionRunning(origin: a, to: b, start: now+delay, curve: d.timing, reversing_adjusted_start: rev, reversing_shortening: factor, pending: MOTION_NONE)
+
+fn motion_running_wait(r: MotionRunning, pending,now: f64) -> f64:
+	if r.pending==MOTION_NONE: return 0.0
+	return motion_nonnegative(now-pending)
+
+@export_abi
+fn motion_running_start_at(r: MotionRunning, pending,now: f64) -> f64:
+	return r.start+motion_running_wait(r:, pending:, now:)
+
+@export_abi
+fn motion_running_end_time(r: MotionRunning, duration: f64) -> f64:
+	if r.curve==MOTION_TRANSITION_SPRING: return r.start+duration
+	return r.start+motion_nonnegative(duration)
+
+@export_abi
+fn motion_running_end_at(r: MotionRunning, duration,pending,now: f64) -> f64:
+	return motion_running_end_time(r:, duration:)+motion_running_wait(r:, pending:, now:)
+
+fn motion_running_clock(r: MotionRunning, pending,now: f64) -> f64:
+	if r.pending!=MOTION_NONE: return pending
+	return now
+
+@export_abi
+fn motion_running_easing_progress(r: MotionRunning, c: MotionCurve, stops: Slice[f64], duration,pending,now: f64) -> f64:
+	facets no_gc, fuel
+	if r.curve==MOTION_TRANSITION_SPRING: return 1.0
+	let t=motion_running_clock(r:, pending:, now:)
+	if t<=r.start: return motion_easing_progress(c:, stops:, input: 0.0).value
+	if duration<=0.0: return 1.0
+	return motion_easing_progress(c:, stops:, input: (t-r.start)/duration).value
+
+fn motion_transition_axis(c: MotionSpringConfig, x,v,t: f64) -> MotionSpringSample:
+	if x==0.0 and v==0.0: return MotionSpringSample(displacement: 0.0, velocity: 0.0)
+	return motion_spring_config_sample(c:, a: x, v:, t:)
+
+fn motion_transition_spring(c: MotionSpringConfig, d,v: MotionValue, t: f64) -> MotionRunningSample:
+	let x=motion_transition_axis(c:, x: d.x, v: v.x, t:)
+	let y=motion_transition_axis(c:, x: d.y, v: v.y, t:)
+	let z=motion_transition_axis(c:, x: d.z, v: v.z, t:)
+	let w=motion_transition_axis(c:, x: d.w, v: v.w, t:)
+	let value=motion_value_four(x: x.displacement, y: y.displacement, z: z.displacement, w: w.displacement)
+	let velocity=motion_value_four(x: x.velocity, y: y.velocity, z: z.velocity, w: w.velocity)
+	return MotionRunningSample(value:, velocity:, done: false)
+
+@export_abi
+fn motion_running_sample(r: MotionRunning, c: MotionCurve, stops: Slice[f64], spring: MotionSpringConfig, velocity: MotionValue, duration,pending,now: f64) -> MotionRunningSample:
+	facets no_gc, fuel
+	let t=motion_running_clock(r:, pending:, now:)
+	let zero=motion_value_zero()
+	let physical=r.curve==MOTION_TRANSITION_SPRING
+	if t<r.start:
+		if physical: return MotionRunningSample(value: r.origin, velocity:, done: false)
+		return MotionRunningSample(value: r.origin, velocity: zero, done: false)
+	let elapsed=t-r.start
+	if elapsed>=duration or (not physical and duration<=0.0):
+		return MotionRunningSample(value: r.to, velocity: zero, done: true)
+	if physical:
+		let d=motion_value_sub(a: r.origin, b: r.to)
+		let s=motion_transition_spring(c: spring, d:, v: velocity, t: elapsed)
+		return MotionRunningSample(value: motion_value_add(a: r.to, b: s.value), velocity: s.velocity, done: false)
+	let progress=motion_easing_progress(c:, stops:, input: elapsed/duration).value
+	let step=1.0/MOTION_SPRING_SAMPLE_RATE
+	let before=motion_easing_progress(c:, stops:, input: motion_nonnegative(elapsed-step)/duration).value
+	var upper=elapsed+step
+	if upper>duration or upper!=upper: upper=duration
+	let after=motion_easing_progress(c:, stops:, input: upper/duration).value
+	let slope=(after-before)/(2.0*step)
+	let delta=motion_value_sub(a: r.to, b: r.origin)
+	let speed=MotionValue(x: delta.x*slope, y: delta.y*slope, z: delta.z*slope, w: delta.w*slope, oklab: delta.oklab)
+	return MotionRunningSample(value: motion_value_lerp(a: r.origin, b: r.to, t: progress), velocity: speed, done: false)
+
+// Return 0 for an easing, or the checked frame count, negated on
+// insufficient capacity. Cell zero precedes all five-lane value rows.
+@export_abi
+fn motion_running_spring_frames(r: MotionRunning, spring: MotionSpringConfig, velocity: MotionValue, duration: f64, edit dst: Slice[f64]) -> i32:
+	if r.curve!=MOTION_TRANSITION_SPRING: return 0
+	let end=motion_running_end_time(r:, duration:)-r.start
+	if end<=0.0:
+		if dst.len<11: return -2
+		dst[0]=0.0
+		let _=motion_transition_put(v: r.origin, at: 1, edit dst:)
+		let _=motion_transition_put(v: r.to, at: 6, edit dst:)
+		return 2
+	let count=as_u32(f64_to_i32_sat(f64_round(end*MOTION_SPRING_SAMPLE_RATE)))
+	if as_u64(count)*5+6>as_u64(dst.len): return -as_i32(count)-1
+	let d=motion_value_sub(a: r.origin, b: r.to)
+	dst[0]=end
+	for i in 0..<count:
+		let s=motion_transition_spring(c: spring, d:, v: velocity, t: u32_to_f64(i)/MOTION_SPRING_SAMPLE_RATE)
+		let _=motion_transition_put(v: motion_value_add(a: r.to, b: s.value), at: i*5+1, edit dst:)
+	let _=motion_transition_put(v: r.to, at: count*5+1, edit dst:)
+	return as_i32(count)+1

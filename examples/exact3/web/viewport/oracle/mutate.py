@@ -19,7 +19,7 @@ def sweep(work):
     seed=here/'src'
     seed.mkdir(exist_ok=True)
     for p in Path('order').read_text().splitlines(): shutil.copy(p,seed)
-    for p in [*Path('vendor/base').glob('*.lsrk'),*Path('vendor/contract').glob('*.lsrk'),Path('../types.lsrk'),Path('../sanitize/sanitize.lsrk')]:
+    for p in [*Path('vendor/base').glob('*.lsrk'),*Path('vendor/contract').glob('*.lsrk'),Path('../types.lsrk'),Path('oracle/vendor/web/sanitize/sanitize.lsrk')]:
         shutil.copy(p,here)
     from stage import stage
     stage(here)

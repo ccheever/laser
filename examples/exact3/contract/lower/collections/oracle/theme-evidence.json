@@ -2,10 +2,10 @@
   "seed": "c077ec7116c",
   "theme": 1000000,
   "alias": 1000000,
-  "normalize": 1000000,
-  "source_sha256": "9b85482f3fa01570122400291eac33a639505a11ea341d08d4dda0c1898ae490",
-  "native_sha256": "97adb41617821c3bca04ec5c2a9970fa6328b46148aa3937b1ab5311258f2158",
-  "harness_sha256": "a82dfb078fda0bd7f43123decad9b6d94ffc62d4b70c02f89417bab65eee79bd",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "normalize": 1000014,
+  "source_sha256": "f49b7ec75364749f482369b2953f9194df980e1fee90ec3f71f466c9b3bd3417",
+  "native_sha256": "540cb9b5671ba2c57cf9d239af5f8c9f990e7e234e88e36ae13705c9f4c6872a",
+  "harness_sha256": "15a00445265df05831e3f82654b09ee8911bd6ebc32bf5fb945938e0e51043b4",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "command": "python3 -B oracle/theme.py \"$BUILD\""
 }

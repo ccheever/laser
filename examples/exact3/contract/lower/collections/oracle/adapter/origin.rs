@@ -1,6 +1,6 @@
 use crate::{err, expr, LowerError, Lowerer};
 use cl_ffi as k;
-use contract_syntax::{Attr, CollectionDecl, CollectionWrite, Expr, File, Node, Span};
+use contract_syntax::{Attr, CollectionDecl, Expr, File, Node, Span};
 use contract_types::{Scope, StatusRef, Ty};
 use exact_plan::{
     asm::Asm,
@@ -41,7 +41,7 @@ pub(super) struct Origin<'a> {
 pub(super) struct OriginState {
     decl: CollectionDecl,
     paging: Option<Paging>,
-    writes: Vec<(Span, CollectionWrite)>,
+    subjects: Vec<String>,
     table: Vec<u32>,
     reads: Vec<u32>,
     read_index: Vec<u32>,
@@ -65,11 +65,7 @@ impl Origin<'_> {
         let selected = crate::collection::selected(file)?;
         trace("select");
         Ok(selected.map(|d| {
-            let writes: Vec<_> = file
-                .names
-                .collection_writes()
-                .map(|(s, w)| (*s, w.clone()))
-                .collect();
+            let writes = file.names.collection_writes();
             let reads = spans(file.names.collection_reads());
             let mut read_index = vec![0; reads.len() / 2 + 1];
             assert!(k::cl_col_read_index(&reads, &mut read_index).unwrap());
@@ -78,8 +74,10 @@ impl Origin<'_> {
                 state: OriginState {
                     decl: d.clone(),
                     paging: None,
-                    table: actions::writes(&writes),
-                    writes,
+                    table: actions::writes(file.names.collection_writes()),
+                    subjects: writes
+                        .map(|(_, w)| w.result.as_ref().map(|r| r.0.clone()).unwrap_or_default())
+                        .collect(),
                     reads,
                     read_index,
                     slots: vec![],
@@ -161,7 +159,8 @@ impl OriginState {
         self.lookup(at) != NONE
     }
     fn subject(&self, list: &Expr, code: &mut [u8]) -> bool {
-        k::cl_origin_subject(&self.reads, &self.read_index, &spans(&[list.span()]), code).unwrap() == 1
+        k::cl_origin_subject(&self.reads, &self.read_index, &spans(&[list.span()]), code).unwrap()
+            == 1
     }
     pub(super) fn list_pitch(&mut self, attrs: &[Attr], children: &[Node]) {
         let [Node::Each { list, .. }] = children else {
@@ -187,12 +186,10 @@ impl OriginState {
         )
     }
     fn binding(&self, index: u32) -> Option<(SlotsId, SlotsId)> {
-        let ordinal = *self.slots.get(3 + index as usize)?;
-        if ordinal == NONE {
-            return None;
-        }
-        let p = 3 + 2 * ordinal as usize;
-        Some((SlotsId(self.statuses[p]), SlotsId(self.statuses[p + 1])))
+        let mut pair = [NONE; 2];
+        k::cl_col_binding(&self.slots, &self.statuses, index, &mut pair)
+            .unwrap()
+            .then(|| (SlotsId(pair[0]), SlotsId(pair[1])))
     }
     fn encode(&mut self, plan: Plan) -> Result<(CollectionPlan, Vec<u8>), LowerError> {
         let d = &self.decl;
@@ -205,12 +202,14 @@ impl OriginState {
             .as_ref()
             .map(|_| served_part(&plan, shape, d))
             .transpose()?;
-        let order = plan
-            .type_(shape)
-            .fields
-            .iter()
-            .find(|&id| plan.str(plan.field(id).name) == d.order)
-            .unwrap_or(key);
+        let schema = plan.type_(shape).fields;
+        let names = symbols(
+            schema
+                .iter()
+                .map(|id| Some(plan.str(plan.field(id).name)))
+                .chain([Some(d.order.as_str())]),
+        );
+        let order = FieldsId(k::cl_col_order_field(&names, schema.start, key.0).unwrap());
         let mut out = [0; 8];
         assert_eq!(
             k::cl_origin_encode(
@@ -274,31 +273,51 @@ impl OriginState {
     }
 }
 
-#[derive(Default)]
-struct Symbols(std::collections::HashMap<String, u32>);
-impl Symbols {
-    fn id(&mut self, s: &str) -> u32 {
-        let index = u32::try_from(self.0.len()).expect("projection exceeds u32");
-        *self.0.entry(s.to_string()).or_insert(index)
-    }
+// A batch of borrowed names crosses the ABI as one byte pool. Only K
+// assigns IDs. The absent marker distinguishes an unnamed argument
+// from the valid empty name.
+fn symbols<'a>(names: impl IntoIterator<Item = Option<&'a str>>) -> Vec<u32> {
+    let mut text = String::new();
+    let ends: Vec<_> = names
+        .into_iter()
+        .map(|name| {
+            let Some(name) = name else { return NONE };
+            text.push_str(name);
+            let end = u32::try_from(text.len()).expect("projection exceeds u32");
+            assert_ne!(end, NONE);
+            end
+        })
+        .collect();
+    let mut ids = vec![0; ends.len()];
+    assert_eq!(
+        k::cl_col_symbols(text.as_bytes(), &ends, &mut ids).unwrap(),
+        0
+    );
+    ids
 }
 
 fn served_part(plan: &Plan, shape: TypesId, d: &CollectionDecl) -> Result<ServedPart, LowerError> {
     let from = d.served.as_ref().unwrap();
     let name = &from.source;
     let list = plan.str(plan.type_(shape).name);
-    let mut symbols = Symbols::default();
+    let names = symbols(
+        plan.fetches
+            .iter()
+            .map(|r| Some(plan.str(plan.sources[r.source.0 as usize].name)))
+            .chain([Some(name.as_str())]),
+    );
     let mut text = String::new();
     let rows: Vec<_> = plan
         .fetches
         .iter()
-        .flat_map(|r| {
+        .zip(&names)
+        .flat_map(|(r, &symbol)| {
             let s = &plan.sources[r.source.0 as usize];
             let ty = plan.type_(s.ty);
             let start = text.len();
             text.push_str(plan.str(r.pointer));
             [
-                symbols.id(plan.str(s.name)),
+                symbol,
                 u32::from(plan.str(r.body) == "graphql"),
                 s.params.len,
                 ty.kind as u32,
@@ -309,7 +328,7 @@ fn served_part(plan: &Plan, shape: TypesId, d: &CollectionDecl) -> Result<Served
         })
         .collect();
     let result = k::cl_col_served(
-        symbols.id(name),
+        *names.last().unwrap(),
         shape.0,
         u32::try_from(from.arguments.len()).expect("projection exceeds u32"),
         &rows,
@@ -363,25 +382,29 @@ fn served_part(plan: &Plan, shape: TypesId, d: &CollectionDecl) -> Result<Served
         }
         _ => unreachable!(),
     }
-    let mut symbols = Symbols::default();
     let schema = plan.type_(shape).fields;
-    let fields: Vec<_> = schema
-        .iter()
-        .map(|id| symbols.id(plan.str(plan.field(id).name)))
-        .collect();
+    let names = symbols(
+        schema
+            .iter()
+            .map(|id| Some(plan.str(plan.field(id).name)))
+            .chain(d.field_paths.iter().map(|p| Some(p.field.as_str())))
+            .chain([d.second_key.as_ref().map(|(name, _)| name.as_str())]),
+    );
+    let (fields, extra) = names.split_at(schema.len as usize);
     let paths: Vec<_> = d
         .field_paths
         .iter()
-        .flat_map(|p| {
+        .zip(extra)
+        .flat_map(|(p, &id)| {
             [
-                symbols.id(&p.field),
+                id,
                 u32::try_from(p.pointer.len()).expect("projection exceeds u32"),
             ]
         })
         .collect();
-    let second = d.second_key.as_ref().map_or(NONE, |(n, _)| symbols.id(n));
+    let second = *extra.last().unwrap();
     let mut map = vec![0; 2 * fields.len() + 1];
-    let status = k::cl_col_mapping(&fields, &paths, second, &mut map).unwrap();
+    let status = k::cl_col_mapping(fields, &paths, second, &mut map).unwrap();
     if status != 0 {
         let path = &d.field_paths[((status - 1) / 2) as usize];
         if status % 2 == 1 {
@@ -481,7 +504,7 @@ impl Lowerer<'_> {
         }
         let shape = self.ty_id(&Ty::Record(o.decl.shape.clone()))?;
         let (events, at) = actions::project(self.root);
-        o.slots.resize(3 + 2 * o.writes.len(), 0);
+        o.slots.resize(3 + 2 * o.subjects.len(), 0);
         let result = k::cl_declare_origin(
             &events,
             &spans(&at),
@@ -502,11 +525,13 @@ impl Lowerer<'_> {
         assert_eq!(result, 0);
         let p = self.b.plan();
         let fields = p.type_(shape).fields;
-        let mut symbols = Symbols::default();
-        let names: Vec<_> = fields
-            .iter()
-            .map(|id| symbols.id(p.str(p.field(id).name)))
-            .collect();
+        let mut names = symbols(
+            fields
+                .iter()
+                .map(|id| Some(p.str(p.field(id).name)))
+                .chain([Some(o.decl.key.as_str())]),
+        );
+        let key_name = names.pop().unwrap();
         let ty = &self.types.shapes.map[&o.decl.shape];
         let entities: Vec<_> = ty
             .iter()
@@ -527,7 +552,7 @@ impl Lowerer<'_> {
             k::cl_col_schema(
                 &names,
                 &entities,
-                symbols.id(&o.decl.key),
+                key_name,
                 o.slots[1] != 0,
                 &mut schema,
                 &mut o.counts
@@ -567,11 +592,10 @@ impl Lowerer<'_> {
             (failure, self.b.constant(&Value::Option(None))),
         ];
         for i in 0..3 + 2 * o.slots[2] as usize {
-            let subject = if i < 3 {
-                &o.decl.name
-            } else {
-                let w = o.slots[3 + o.writes.len() + (i - 3) / 2];
-                &o.writes[w as usize].1.result.as_ref().unwrap().0
+            let owner = k::cl_col_slot_owner(&o.slots, u32::try_from(i).unwrap()).unwrap();
+            let subject = match owner {
+                0 => &o.decl.name,
+                n => &o.subjects[(n - 1) as usize],
             };
             let mut name = vec![0; subject.len() + 32];
             let encoded = k::cl_col_slot(
@@ -688,21 +712,14 @@ impl Lowerer<'_> {
             };
             let schema = self.b.plan().type_(shape).fields;
             let fields = self.types.shapes.map[&o.decl.shape].clone();
-            let mut symbols = Symbols::default();
-            for (name, _) in &fields {
-                symbols.id(name);
-            }
             let n = fields.len();
-            let names: Vec<_> = input
-                .iter()
-                .map(|e| {
-                    if let Expr::NamedArg(name, ..) = e {
-                        symbols.id(name)
-                    } else {
-                        NONE
-                    }
-                })
-                .collect();
+            let ids = symbols(fields.iter().map(|(name, _)| Some(name.as_str())).chain(
+                input.iter().map(|e| match e {
+                    Expr::NamedArg(name, ..) => Some(name.as_str()),
+                    _ => None,
+                }),
+            ));
+            let names = &ids[n..];
             let mut dst = vec![0; 3 + 4 * n];
             #[cfg(test)]
             let rescan = o.rescan_seed && op == 2;
@@ -712,7 +729,7 @@ impl Lowerer<'_> {
                 assert_eq!(
                     k::cl_col_rescan(
                         u32::try_from(n).expect("projection exceeds u32"),
-                        &names,
+                        names,
                         &mut dst,
                         &mut o.counts
                     )
@@ -731,7 +748,7 @@ impl Lowerer<'_> {
                     op,
                     u32::try_from(n).expect("projection exceeds u32"),
                     key.0 - schema.start,
-                    &names,
+                    names,
                     &mut dst,
                     &mut o.counts,
                 )
@@ -803,7 +820,8 @@ impl Lowerer<'_> {
                 let p = self.b.plan();
                 let next = u32::try_from(p.types.len()).expect("projection exceeds u32");
                 let result = loop {
-                    let result = k::cl_col_draft(numbers, next, cache, &mut state.draft_index).unwrap();
+                    let result =
+                        k::cl_col_draft(numbers, next, cache, &mut state.draft_index).unwrap();
                     if result != u64::MAX - 1 {
                         assert_ne!(result, u64::MAX, "invalid draft storage");
                         break result;

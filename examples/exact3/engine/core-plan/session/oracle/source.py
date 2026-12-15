@@ -38,7 +38,13 @@ def clock_helpers(root):
     paths = ["vendor/base/libm/integral", "vendor/base/libm/remainder",
              "vendor/num/records", "vendor/num/writer", "vendor/num/date",
              "clocks/timers", "clocks/format", "clocks/live_time"]
-    return "\n".join((root.parent / (name + ".lsrk")).read_text() for name in paths)
+    # The clock provider now calls the same decimal display routine
+    # already supplied once by the crate join.
+    base = root.parent / "vendor/base"
+    number = (base / "number.lsrk").read_text().removeprefix(
+        'from "fields.lsrk" import base_Decimal, base_Width\n')
+    return "\n".join([(base / "fields.lsrk").read_text(), number,
+                      *((root.parent / (name + ".lsrk")).read_text() for name in paths)])
 
 
 def mounted_regions():
@@ -146,6 +152,22 @@ def runner_declarations():
             yield block
 
 
+def shared_declarations():
+    # Executable imports cannot be used by --owner. Preserve the same
+    # bodies that ordinary clients import from the shared modules.
+    folder = Path(__file__).resolve().parents[2] / "shared"
+    for filename in ("settings_types.lsrk", "settings.lsrk", "admission_types.lsrk", "admission.lsrk",
+                     "image_types.lsrk", "image.lsrk", "run_types.lsrk", "run.lsrk"):
+        path = folder / filename
+        source = path.read_text()
+        for header in ['from "types.lsrk" import CpAdmitted', 'from "settings_types.lsrk" import CpRootSettings',
+                       'from "admission_types.lsrk" import CpBootCursor',
+                       'from "image_types.lsrk" import CpImageSlot', 'from "image_types.lsrk" import CpImageReads',
+                       'from "run_types.lsrk" import CpRunLink', 'from "run_types.lsrk" import CpRunCall']:
+            source = source.removeprefix(header + "\n")
+        yield "shared/" + filename, source
+
+
 def implementation():
     root = Path(__file__).resolve().parents[1]
     fragments = (root / "join.txt").read_text().splitlines()
@@ -170,6 +192,7 @@ def implementation():
         for name in names.split():
             block, = re.findall(r"^(?:fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
             chunks.append(block)
+    chunks.extend(code for _, code in shared_declarations())
     chunks.extend(runner_declarations())
     chunks.extend(code for _, code in frame_declarations())
     chunks.extend(code for _, code in location_declarations())
@@ -186,7 +209,7 @@ def implementation():
 
 
 def private_tests():
-    return "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "command_private.lsrk"))
+    return "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "transaction_private.lsrk", "command_private.lsrk", "setting_private.lsrk", "boot_private.lsrk", "image_trace.lsrk", "run_trace.lsrk"))
 
 
 def tests(data):
@@ -231,7 +254,7 @@ def tests(data):
     sys.path.insert(0, str(Path("../oracle").resolve()))
     from owner_replay import native_fields
     code = native_fields(Path("oracle/replay.lsrk").read_text(), "owner.lsrk",
-                         "cp_session_send", {"s": "cp_session_empty"})
+                         "cp_session_send_registered", {"s": "cp_session_empty", "settings": "cp_session_no_settings"})
     for name, sequence in traces.items():
         literal = "".join(f"\\x{b:02x}" for b in sequence)
         code += f'\npub fn test_cp_session_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn cp_session_replay(b"{literal}")\n'
@@ -246,7 +269,7 @@ def tests(data):
         literal = "".join(f"\\x{b:02x}" for b in urls)
         wire = "".join(f"\\x{b:02x}" for word in plan for b in struct.pack("<I", word))
         code += "\n" + case.replace("PLAN_DATA", wire).replace("PLAN_WORDS", str(len(plan))).replace("URL_DATA", literal)
-    return code + private_tests(), len(traces) + int(bool(parameters)) + int(bool(urls))
+    return Path("oracle/admission_trace.lsrk").read_text() + "\n" + code + private_tests(), len(traces) + int(bool(parameters)) + int(bool(urls))
 
 
 def portable(data):

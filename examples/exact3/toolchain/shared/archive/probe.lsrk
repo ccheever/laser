@@ -1,0 +1,49 @@
+from "types.lsrk" import XtcArchive
+from "xtc_archive.lsrk" import xtc_archive_new, xtc_archive_bind, xtc_archive_matches, xtc_archive_attach, xtc_archive_release
+
+pub fn test_archive_pin() -> bool:
+	facets no_gc, fuel
+	let bytes=b"x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	let hash=bytes.tail(1)
+	var row=xtc_archive_new()
+	if row.hash!=0xffffffff or row.length!=0 or row.data!=0 or row.files!=0: return false
+	if xtc_archive_attach(edit row:,data: 1,files: 2): return false
+	if xtc_archive_matches(row:,bytes:,hash:,length: 0): return false
+	if not xtc_archive_bind(edit row:,bytes:,offset: 1,width: 64,length: 536870912): return false
+	if xtc_archive_bind(edit row:,bytes:,offset: 0,width: 64,length: 0): return false
+	if xtc_archive_bind(edit row:,bytes:,offset: 0,width: 64,length: 536870913): return false
+	if xtc_archive_bind(edit row:,bytes:,offset: 0,width: 63,length: 1): return false
+	if xtc_archive_bind(edit row:,bytes:,offset: 0,width: 65,length: 1): return false
+	if xtc_archive_bind(edit row:,bytes:,offset: 2,width: 64,length: 1): return false
+	if xtc_archive_bind(edit row:,bytes:,offset: 0xffffffff,width: 64,length: 1): return false
+	if row.hash!=1 or row.length!=536870912: return false
+	if not xtc_archive_matches(row:,bytes:,hash:,length: 536870912): return false
+	if xtc_archive_matches(row:,bytes:,hash: bytes.take(64),length: 536870912): return false
+	if xtc_archive_matches(row:,bytes:,hash:,length: 1): return false
+	if xtc_archive_matches(row:,bytes: bytes.take(64),hash:,length: 536870912): return false
+	if xtc_archive_matches(row:,bytes: b"",hash:,length: 536870912): return false
+	if xtc_archive_matches(row:,bytes:,hash: hash.take(63),length: 536870912): return false
+	if not xtc_archive_attach(edit row:,data: 7,files: 8): return false
+	if xtc_archive_attach(edit row:,data: 1,files: 2): return false
+	if xtc_archive_bind(edit row:,bytes:,offset: 0,width: 64,length: 1): return false
+	if xtc_archive_release(edit row:,data: 1,files: 8): return false
+	if xtc_archive_release(edit row:,data: 7,files: 2): return false
+	if not xtc_archive_release(edit row:,data: 7,files: 8): return false
+	if row.data!=0 or row.files!=0: return false
+	return xtc_archive_bind(edit row:,bytes:,offset: 0,width: 64,length: 1)
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_archive_pin(): return 1
+	return 0
+
+@export_abi
+pub fn xtc_archive_contract(op,data,files: u32) -> u32:
+	facets no_gc, fuel
+	var row=xtc_archive_new()
+	if op==0:
+		if xtc_archive_attach(edit row:,data:,files:): return 1
+		return 0
+	if xtc_archive_release(edit row:,data:,files:): return 1
+	return 0

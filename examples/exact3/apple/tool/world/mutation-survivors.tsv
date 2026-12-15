@@ -1,0 +1,2 @@
+site	change	reason
+bytes.lsrk@30	p>s.len to p>=s.len	At equality the next condition s.len-p<4 already returns 0. Larger offsets short circuit before subtraction in both versions.

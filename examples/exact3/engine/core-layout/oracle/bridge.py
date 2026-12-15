@@ -25,7 +25,10 @@ def probe(root, work, tree, crate, source, adapter):
     append("lib.rs", (ref/"lib.rs").read_text()[len(source("lib.rs")):].replace(
         "reservations.contains_key(&id)", "reservations.entry(&id).is_some()"))
     for module in ["inline", "modal", "observations", "terminal", "table"]:
-        append(module+".rs",read(module+".rs"))
+        body=read(module+".rs")
+        if module=="inline":
+            body=body.replace("inline.lines.get(&id).copied()", "inline.lines.apply(0,false,id,0)")
+        append(module+".rs",body)
     append("undo.rs",read("undo.rs").replace(".flatten()", ".flat_map(Chunk::retire)"))
     tracks=read("adapter/tracks.rs")
     entry=tracks[tracks.index("pub fn k_tracks("):tracks.index("fn decode_tracks")]
@@ -36,7 +39,8 @@ impl Reservations {
         self.apply(id, Some(&value)).unwrap();
     }
 }""")
-    append("leaf.rs",read("leaf.rs")+read("select.rs"))
+    append("leaf.rs",read("leaf.rs").replace("d.intrinsic.get(&id).copied()", "d.intrinsic.get(id)").replace(
+        "d.intrinsic.len() as u64 | ((d.intrinsic_before.is_some() as u64)<<32)", "d.intrinsic.control(5,0)")+read("select.rs"))
     append("text_edit.rs",read("text.rs").replace("copy.advance(value);","copy.advance(value).unwrap();")+"""
 pub(crate) fn check_size() {
     // Force an impossible String allocation, without allocating a 4 GiB fixture.
@@ -72,6 +76,9 @@ pub fn check_limits() { text_edit::check_size(); undo::check_settle(); }
             "cl_undo_settle":"out_ret=0;",
             "cl_undo_transfer":"out_ret=0;",
             "cl_columns_query":"out_ret=1;",
+            "cl_sizes":"if op==0 && out_ret!=0 {out_ret^=1;}",
+            "cl_order":"out_ret=0;",
+            "cl_lines":"if op==0 && out_ret!=0 {out_ret^=1;}",
             "cl_hist_words":"out_ret=0;",
             "cl_window_slots":"out_ret=0;",
             "cl_edit_window":"out_ret=7;",
@@ -100,13 +107,13 @@ pub fn check_limits() { text_edit::check_size(); undo::check_settle(); }
     if std::env::var("CL_CHANGE").as_deref()==Ok("{name}") {{
         {change}
     }}''')
-    traced=re.sub(r'(pub fn (cl_\w+)\([^\n]+\{.*?LaserError::from_status\(st\)\?;)',wrap,bindings,flags=re.S)
+    traced=re.sub(r'(pub fn (cl_\w+)\([^\n]+\{.*?(?:LaserError::from_status\(st\)|\.map_err\(\|_\| LaserError::ContractViolation\))\?;)',wrap,bindings,flags=re.S)
     assert traced.count("completed cl_")==bindings.count("pub fn cl_")
     (work/"trace.rs").write_text(traced)
     out=work/"traced"
     out.mkdir(exist_ok=True)
     subprocess.run(["rustc","--edition","2021","-O","--crate-type","rlib","--crate-name","cl_abi",
-        "trace.rs","-Lnative=abi","-lstatic=cl","--out-dir",out],cwd=work,check=True)
+        "trace.rs","-Lnative=abi","-lstatic=cl","-lstatic=lines","-lstatic=sizes","--out-dir",out],cwd=work,check=True)
     os.environ["CL_LIB"]=str(out)
     cmd=["cargo","rustc","--offline","--locked","--release","-p","exact-core-layout","--bin","record",
         "--","--extern","cl_abi="+str(out/"libcl_abi.rlib")]

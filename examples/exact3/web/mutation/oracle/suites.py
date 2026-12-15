@@ -81,3 +81,20 @@ def hourly(work,stock=False):
     result=dict(totals(log.read_text()),exit=rc,command=' '.join(cmd),calls=calls)
     (work/(label+'.json')).write_text(json.dumps(result))
     return result
+
+def mode_repeats(work):
+    """Retest a linked-only failure on the same binary before switching trees."""
+    log=(work/'linked-web.log').read_text()
+    binary=Path(re.search(r'(?m)^     Running tests/mode_pins.rs \((.+)\)$',log)[1])
+    name='window::window_mode_names_tokens_with_incompatible_shapes'
+    cmd=[str(binary),'--exact',name]
+    trials=[]
+    for i in range(5):
+        proc=subprocess.run(offline(cmd),cwd=work/'workspace/web',text=True,
+            env=dict(os.environ,NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"'),
+            stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        (work/f'mode-repeat-{i}.log').write_text(proc.stdout)
+        trial=totals(proc.stdout)
+        assert trial['passed']+trial['failed']==1
+        trials.append(dict(trial,exit=proc.returncode))
+    return dict(case=name,trials=trials)

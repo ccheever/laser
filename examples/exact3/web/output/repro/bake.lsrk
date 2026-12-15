@@ -1,0 +1,12 @@
+// A refused bake returns before the publisher. The harness cannot
+// obtain an output trace on that branch by changing output.
+fn publish_after_bake(accepted: bool, edit calls: Slice[u32]) -> bool:
+	if not accepted: return false
+	if calls.len==0: return false
+	calls[0]=1
+	return true
+
+pub fn test_bake_refusal() -> bool:
+	var calls: FixedArray[u32,1]=fixed_new()
+	if publish_after_bake(accepted: false, edit calls: calls.as_mut_slice()): return false
+	return calls[0]==0 and publish_after_bake(accepted: true, edit calls: calls.as_mut_slice()) and calls[0]==1

@@ -1,0 +1,72 @@
+from "geometry.lsrk" import P3GeometryRow
+
+// Advance by one item. The full product of two u32 lengths fits in u64.
+// Once exhausted the cursor stays exhausted, including for an empty input.
+pub record P3WalkCursor:
+	columns: u32
+	next: u64
+	end: u64
+
+pub record P3WalkItem:
+	present: bool
+	i: u64
+	j: u64
+
+pub fn p3_walk_begin(a, b: P3GeometryRow, active: bool) -> P3WalkCursor:
+	var end: u64=0
+	if active: end=as_u64(a.parts)*as_u64(b.parts)
+	return P3WalkCursor(columns: b.parts, next: 0, end:)
+
+@export_abi
+pub fn p3_walk_next(edit cursor: P3WalkCursor) -> P3WalkItem:
+	if cursor.next>=cursor.end or cursor.columns==0:
+		return P3WalkItem(present: false, i: 0, j: 0)
+	let at=cursor.next
+	let width=as_u64(cursor.columns)
+	cursor.next=at+1
+	return P3WalkItem(present: true, i: at/width, j: at%width)
+
+// An ordinary walk selects the supplied cold ordinal unchanged. It
+// observes no path publications and never overrides rediscovery.
+@export_abi
+pub fn p3_walk_cold(i, j: u64) -> P3WalkItem:
+	return P3WalkItem(present: true, i:, j:)
+
+@export_abi
+pub fn p3_walk_rediscovered() -> u32:
+	return 0
+
+// A registered field walk can replace the full product with a selected
+// list. An ordinary walk never consumes grid or path state.
+pub record P3WalkPlan:
+	load_grids: bool
+	record_paths: bool
+	full_product: bool
+
+sum P3WalkDispatch:
+	Ordinary
+	Fields
+
+fn p3_walk_dispatch(fields: bool) -> P3WalkDispatch:
+	if fields: return P3WalkDispatch.Fields
+	return P3WalkDispatch.Ordinary
+
+fn p3_ordinary_accept(selected: u32) -> bool:
+	return true
+
+fn p3_field_accept(selected: u32) -> bool:
+	return selected==0
+
+fn p3_walk_accept(active: bool, selected: u32, accept: fn(u32) -> bool) -> bool:
+	return active and accept(selected)
+
+@export_abi
+pub fn p3_walk_plan(fields, changed, indexed, active: bool, selected: u32) -> P3WalkPlan:
+	let kind=p3_walk_dispatch(fields)
+	match kind:
+		P3WalkDispatch.Ordinary:
+			let full=p3_walk_accept(active, selected, p3_ordinary_accept)
+			return P3WalkPlan(load_grids: false, record_paths: false, full_product: full)
+		P3WalkDispatch.Fields:
+			let full=p3_walk_accept(active, selected, p3_field_accept)
+			return P3WalkPlan(load_grids: changed, record_paths: indexed, full_product: full)

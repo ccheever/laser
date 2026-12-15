@@ -1,0 +1,7 @@
+// Even a valid first frame supplies no outside accessibility snapshot.
+// Start a fresh job and stop at the first missing simctl completion.
+pub fn test_repro_suite() -> bool:
+	facets fuel
+	var job: FixedArray[u64,27]=fixed_new()
+	if at_simulator_named(edit job: job.as_mut_slice(), borrowed: 0)!=0: return false
+	return job[2]==1 and job[3]==21 and job[8]==0

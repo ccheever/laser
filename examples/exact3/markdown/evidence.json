@@ -6,7 +6,7 @@
         "command": "$LASER verify $D/md.lsrk --lean",
         "exit": 0,
         "counts": [
-          "verify $D/md.lsrk: PROVED (portable K claims and postconditions only) (11181.07 ms)"
+          "verify $D/md.lsrk: PROVED (portable K claims and postconditions only) (9472.15 ms)"
         ]
       },
       {
@@ -14,6 +14,20 @@
         "exit": 0,
         "counts": [
           "  1924/4523 CheckIr sites approved by Lean, 2599 residual, output writes completed"
+        ]
+      },
+      {
+        "command": "$LASER build $D/mw.lsrk --target=native64 --release --lean --emit-abi $D/k --static-lib $D/k/libmw.a",
+        "exit": 0,
+        "counts": [
+          "  3038/4458 CheckIr sites approved by Lean, 1420 residual, output writes completed"
+        ]
+      },
+      {
+        "command": "$LASER build $D/mx.lsrk --target=native64 --release --lean --emit-abi $D/k --static-lib $D/k/libmx.a",
+        "exit": 0,
+        "counts": [
+          "  2842/4818 CheckIr sites approved by Lean, 1976 residual, output writes completed"
         ]
       }
     ],
@@ -24,16 +38,16 @@
         "counts": [
           "test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
           "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 68 filtered out; finished in 0.00s",
-          "test result: ok. 68 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.97s",
-          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s"
+          "test result: ok. 68 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.31s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s"
         ]
       },
       {
         "command": "bash oracle/capture.sh",
         "exit": 0,
         "counts": [
-          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 92 filtered out; finished in 0.01s",
-          "test result: ok. 93 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.15s"
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 92 filtered out; finished in 0.00s",
+          "test result: ok. 93 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.44s"
         ]
       },
       {
@@ -59,7 +73,7 @@
         "command": "$LASER test $D/boundary.lsrk",
         "exit": 0,
         "counts": [
-          "3-arm parity test $D/boundary.lsrk: 4/4 passed (Native -O3 == ASan/UBSan == Pilot) in 14555.32 ms"
+          "3-arm parity test $D/boundary.lsrk: 4/4 passed (Native -O3 == ASan/UBSan == Pilot) in 13957.13 ms"
         ]
       },
       {
@@ -85,7 +99,7 @@
         "command": "$LASER build $D/md.lsrk --target=wasm32 --release --lean -o $D/md.wasm",
         "exit": 0,
         "counts": [
-          "built md (wasm32 freestanding, -O3, 294325 bytes, 13720.01 ms, elided=570, emitted=2522, LEAN 1924/4523)"
+          "built md (wasm32 freestanding, -O3, 294325 bytes, 12483.64 ms, elided=570, emitted=2522, LEAN 1924/4523)"
         ]
       },
       {
@@ -118,7 +132,7 @@
         "command": "python3 oracle/generate.py",
         "exit": 0,
         "counts": [
-          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 21.13s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 12.62s",
           "replayed 198656 vectors",
           "replayed 198656 vectors",
           "replayed 198656 vectors on Wasm32",
@@ -143,11 +157,11 @@
         "command": "python3 oracle/mutations.py",
         "exit": 0,
         "counts": [
-          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.07s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.04s",
           "replayed 1093 vectors on Wasm32",
           "replayed 1093 vectors",
           "replayed 85965 vectors on Wasm32",
-          "3-arm parity test $D/edges.lsrk: 132/132 passed (Native -O3 == ASan/UBSan == Pilot) in 16634.36 ms",
+          "3-arm parity test $D/edges.lsrk: 132/132 passed (Native -O3 == ASan/UBSan == Pilot) in 15811.72 ms",
           "matched 1093 additional Rust boundaries in 80 batches and 52 private checks",
           "refused 52/52 mutations at 1-based cases pair=85942 caret=85943 empty=85949 face-index=998 reply-bytes=1089 bad-name=1046 blocked=417 heading-max=1048 nesting=1038 surrogate=195 suffix=519 utf16=221 heading=109 emphasis=134 code-space=224 mail=1548 title=1195 autolink=1567 reveal=1 ordinal=25 plain=74 provider=15 widget=562 table=171 relative=400 prefix=138 role=995 scale=5 limit=135 quoting=208 formats=2470 command=114 bold=114 italic=114 strike=2041 ticks=335 level=109 bullet=2018 outdent=2027 link=223 task=2020 toggle=2021 indent=1071 quote=2024 ordered=2019 fence=229 figure=262 footnote=420 renumber=209 apply=85894 spoken=85932 styled=390"
         ]
@@ -160,10 +174,18 @@
         ]
       },
       {
+        "command": "python3 oracle/wide_check.py",
+        "exit": 0,
+        "counts": [
+          "matched 72572 committed vectors on 8 banks, retry and all bank crossings",
+          "matched 72572 committed vectors on 128 banks, retry and all bank crossings"
+        ]
+      },
+      {
         "command": "python3 oracle/fault.py",
         "exit": 0,
         "counts": [
-          "built fault (wasm32 freestanding, -O3, 341231 bytes, 18119.54 ms, elided=728, emitted=2654, LEAN 2470/5224)",
+          "built fault (wasm32 freestanding, -O3, 341231 bytes, 12181.17 ms, elided=728, emitted=2654, LEAN 2470/5224)",
           "replayed 72572 vectors on Wasm32",
           "matched private guards"
         ]
@@ -183,59 +205,66 @@
         "counts": [
           "test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
           "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 68 filtered out; finished in 0.01s",
-          "test result: ok. 69 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.24s",
-          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s",
+          "test result: ok. 69 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.73s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s",
           "matched exact-markdown runtime request 5",
           "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
           "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-          "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.09s",
+          "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s",
           "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
           "matched llp-terminal runtime request 5",
           "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-          "matched large 8506923 bytes style Rust 52928 us K 6049 us",
-          "matched large 9000000 bytes segments Rust 881 us K 704 us",
-          "matched pipes 1000 bytes segments Rust 4 us K 6 us",
-          "matched pipes 1000 bytes style Rust 18 us K 5 us",
+          "matched large 8506923 bytes style Rust 47449 us K 6066 us",
+          "matched large 9000000 bytes segments Rust 733 us K 606 us",
+          "matched pipes 1000 bytes segments Rust 2 us K 5 us",
+          "matched pipes 1000 bytes style Rust 17 us K 4 us",
           "matched stars 1000 bytes segments Rust 1 us K 1 us",
-          "matched stars 1000 bytes style Rust 2 us K 102 us",
-          "matched ticks 1000 bytes segments Rust 1 us K 13 us",
-          "matched ticks 1000 bytes style Rust 1 us K 22 us",
+          "matched stars 1000 bytes style Rust 2 us K 97 us",
+          "matched ticks 1000 bytes segments Rust 2 us K 28 us",
+          "matched ticks 1000 bytes style Rust 13 us K 25 us",
           "matched prose 994 bytes segments Rust 0 us K 1 us",
-          "matched prose 994 bytes style Rust 24 us K 2 us",
-          "matched emphasis 996 bytes style Rust 91 us K 132 us",
-          "matched pipes 10000 bytes segments Rust 1 us K 2 us",
-          "matched pipes 10000 bytes style Rust 38 us K 5 us",
-          "matched stars 10000 bytes segments Rust 12 us K 1 us",
-          "matched stars 10000 bytes style Rust 11 us K 311 us",
-          "matched ticks 10000 bytes segments Rust 10 us K 111 us",
-          "matched ticks 10000 bytes style Rust 6 us K 217 us",
-          "matched prose 9996 bytes segments Rust 2 us K 2 us",
-          "matched prose 9996 bytes style Rust 41 us K 8 us",
-          "matched emphasis 9996 bytes style Rust 3007 us K 1625 us",
-          "matched pipes 100000 bytes segments Rust 8 us K 10 us",
-          "matched pipes 100000 bytes style Rust 596 us K 58 us",
-          "matched stars 100000 bytes segments Rust 139 us K 9 us",
-          "matched stars 100000 bytes style Rust 94 us K 3710 us",
-          "matched ticks 100000 bytes segments Rust 89 us K 1018 us",
-          "matched ticks 100000 bytes style Rust 37 us K 2375 us",
-          "matched prose 99995 bytes segments Rust 12 us K 11 us",
-          "matched prose 99995 bytes style Rust 509 us K 66 us",
-          "matched emphasis 99996 bytes style Rust 326086 us K 22176 us",
+          "matched prose 994 bytes style Rust 30 us K 2 us",
+          "matched emphasis 996 bytes style Rust 96 us K 142 us",
+          "matched pipes 10000 bytes segments Rust 0 us K 2 us",
+          "matched pipes 10000 bytes style Rust 37 us K 7 us",
+          "matched stars 10000 bytes segments Rust 13 us K 1 us",
+          "matched stars 10000 bytes style Rust 13 us K 318 us",
+          "matched ticks 10000 bytes segments Rust 12 us K 123 us",
+          "matched ticks 10000 bytes style Rust 5 us K 203 us",
+          "matched prose 9996 bytes segments Rust 3 us K 3 us",
+          "matched prose 9996 bytes style Rust 45 us K 7 us",
+          "matched emphasis 9996 bytes style Rust 2425 us K 1403 us",
+          "matched pipes 100000 bytes segments Rust 5 us K 7 us",
+          "matched pipes 100000 bytes style Rust 352 us K 54 us",
+          "matched stars 100000 bytes segments Rust 126 us K 7 us",
+          "matched stars 100000 bytes style Rust 129 us K 3136 us",
+          "matched ticks 100000 bytes segments Rust 111 us K 1228 us",
+          "matched ticks 100000 bytes style Rust 43 us K 2119 us",
+          "matched prose 99995 bytes segments Rust 9 us K 8 us",
+          "matched prose 99995 bytes style Rust 432 us K 62 us",
+          "matched emphasis 99996 bytes style Rust 232515 us K 14013 us",
           "matched plain 1000000 -> 500000",
           "matched plain 16000000 -> 8000000",
           "matched plain 80000000 -> 40000000",
           "matched plain 256000000 -> 128000000",
-          "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 160.96s",
+          "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 96.72s",
+          "matched six operations on 1000000 bytes",
+          "matched six operations on 16000000 bytes",
+          "matched six operations on 80000000 bytes",
+          "matched six operations on 256000000 bytes",
+          "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 280.84s",
           "matched validation and both case mappings on 1112064 scalars",
           "refused 5 adapter bypasses against stock Rust",
+          "matched 30 public functions to completed K calls",
+          "refused stock wire::json_string after matching its output",
           "matched 1000000 generated inputs per typed entry and raw UTF-8 pair"
         ]
       }
     ]
   },
   "complete": true,
-  "compiler_sha256": "e10467a90cac5b9281d06fa85488ae79cd7f4735c3d9f9365f11083fdd12270d",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_sha256": "ee4f3e086e8ccc624914d8a5b3cd2ba4aae14d6c671abf10a94a101722cd4598",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "vendor": [
@@ -243,6 +272,16 @@
     "vendor/base: 1 files match 006, copied 0"
   ],
   "source_sha256": "546249ae57245919d7bdca9de96210751cb3a1e0ecaf1afdd564a3465617488e",
+  "wide": {
+    "mw": {
+      "banks": 8,
+      "source_sha256": "0f41e41902ad6e1ae8e1896b9b88810e85996a61afc994cef4e8be89ffd6ea47"
+    },
+    "mx": {
+      "banks": 128,
+      "source_sha256": "7c41bb9fe836cb9d92bf4dd3f682224b129a07d1b22463a7cea222898eb34380"
+    }
+  },
   "unicode_check": "matched all Rust scalar boundaries",
   "vectors": {
     "total": 84872,
@@ -1335,6 +1374,14 @@
     "md_ws": {
       "source": "base.lsrk",
       "visited": 1
+    }
+  },
+  "wasm": {
+    "bytes": 294325,
+    "sha256": "22e182b136d211f2d6ef55e617dfebb3d640ebac4434223deec1331a462acb56",
+    "tools": {
+      "clang": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+      "wasm-ld": "Homebrew LLD 22.1.8"
     }
   },
   "pilot_results": [

@@ -1,0 +1,101 @@
+from "shared.lsrk" import CliCompileError, CliRelatedLocation, CliSpan, CliRange
+from "source_table.lsrk" import CliSourceUnit, CliSourceTable, cli_source_table, cli_source_append, cli_source_find, cli_source_unit, cli_source_relocate, cli_source_resolve
+
+const CLI_SRC_0: u32=20
+const CLI_SRC_1: u32=10
+const CLI_SRC_2: u32=77
+const CLI_SRC_3: u32=10
+const CLI_SRC_4: u32=30
+const CLI_SRC_5: u32=4294967295
+const CLI_SRC_6: u32=20
+const CLI_SRC_7: u32=31
+const CLI_SRC_8: u32=4
+
+fn cli_two_units(edit units: Arena[CliSourceUnit], edit table: CliSourceTable) -> bool:
+	facets no_gc
+	let a=CliSourceUnit(path: 10, origin: 1, home: 4294967295, digest: 30, text: 40)
+	let b=CliSourceUnit(path: 20, origin: 2, home: 4, digest: 31, text: 41)
+	if not cli_source_append(edit units:, edit table:, unit: a): return false
+	return cli_source_append(edit units:, edit table:, unit: b)
+
+pub fn test_cli_resolve_files() -> bool:
+	facets no_gc, fuel
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var table=cli_source_table(units)
+	if not cli_two_units(edit units:, edit table:): return false
+	let a=cli_source_unit(units,table,0)
+	let b=cli_source_unit(units,table,1)
+	if a.path!=CLI_SRC_3 or a.digest!=CLI_SRC_4 or a.home!=CLI_SRC_5: return false
+	if b.path!=CLI_SRC_6 or b.digest!=CLI_SRC_7 or b.home!=CLI_SRC_8: return false
+	var spans: Arena[CliSpan]=arena_new(0)
+	var lists: Arena[CliRange]=arena_new(0)
+	var related: Arena[CliRelatedLocation]=arena_new(0)
+	for i in 0..<3:
+		if not spans.push(CliSpan(line: 0, col: 0, end_col: 0, source_id: i, expression: 0)): return false
+	if not lists.push(CliRange(start: 0, end: 2)): return false
+	if not related.push(CliRelatedLocation(span: 0,file: 4294967295,note: 17)): return false
+	if not related.push(CliRelatedLocation(span: 99,file: 77,note: 18)): return false
+	var err=CliCompileError(pass: 8, id: 2, message: 3, span: 1, file: 99, related: 0)
+	if not cli_source_resolve(units:,table:,spans:,lists:,edit related:,edit error: err): return false
+	if err.file!=CLI_SRC_0 or related.at(0).file!=CLI_SRC_1 or related.at(1).file!=CLI_SRC_2: return false
+	if err.span!=1 or related.at(1).note!=18: return false
+	// Unknown related source, unknown span, missing list, malformed range.
+	for i in 0..<7:
+		err.file=91
+		related[0]=CliRelatedLocation(span: 0,file: 4294967295,note: 17)
+		related[1]=CliRelatedLocation(span: 2,file: 4294967295,note: 18)
+		if i==1: related[1]=CliRelatedLocation(span: 3,file: 4294967295,note: 18)
+		if i==2: err.related=1
+		if i==3:
+			err.related=0
+			lists[0]=CliRange(start: 1,end: 0)
+		if i==4: lists[0]=CliRange(start: 0,end: 3)
+		if i==5:
+			lists[0]=CliRange(start: 1,end: 1)
+			err.span=2
+		if i==6: err.span=3
+		if cli_source_resolve(units:,table:,spans:,lists:,edit related:,edit error: err): return false
+		if err.file!=91 or related.at(0).file!=4294967295: return false
+	err.span=0
+	return cli_source_resolve(units:,table:,spans:,lists:,edit related:,edit error: err) and err.file==10
+
+pub fn test_cli_relocate() -> bool:
+	facets no_gc, fuel
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var first=cli_source_table(units)
+	if not cli_two_units(edit units:,edit table: first): return false
+	var table=cli_source_table(units)
+	if cli_source_find(units,table,10)!=4294967295: return false
+	if not cli_two_units(edit units:,edit table:): return false
+	if cli_source_find(units,table,10)!=0 or cli_source_find(units,table,20)!=1: return false
+	if cli_source_find(units,table,999)!=4294967295: return false
+	var paths: FixedArray[u32,2]=fixed_new()
+	paths[0]=41
+	paths[1]=4294967295
+	if cli_source_relocate(edit units:, table:, paths: paths.as_slice().take(1)): return false
+	if cli_source_relocate(edit units:, table:, paths: paths.as_slice()): return false
+	if units.at(2).path!=10 or units.at(3).path!=20: return false
+	paths[1]=42
+	if not cli_source_relocate(edit units:, table:, paths: paths.as_slice()): return false
+	if units.at(0).path!=10 or units.at(1).path!=20: return false
+	let a=cli_source_unit(units,table,0)
+	let b=cli_source_unit(units,table,1)
+	if a.path!=41 or b.path!=42 or a.origin!=1 or b.text!=41 or b.home!=4: return false
+	if cli_source_append(edit units:, edit table: first, unit: a): return false
+	for i in 0..<4:
+		var bad=a
+		if i==0: bad.path=4294967295
+		if i==1: bad.origin=4294967295
+		if i==2: bad.text=4294967295
+		if i==3: bad.digest=4294967295
+		if cli_source_append(edit units:, edit table:, unit: bad): return false
+	return table.count==2 and units.len==4
+
+pub fn test_cli_source_budget() -> bool:
+	facets no_gc, fuel
+	var units: Arena[CliSourceUnit]=arena_new(1)
+	var table=cli_source_table(units)
+	if cli_two_units(edit units:,edit table:): return false
+	var empty: FixedArray[u32,1]=fixed_new()
+	if not cli_source_relocate(edit units:,table:,paths: empty.as_slice().take(0)): return false
+	return units.len==0 and table.first==0 and table.count==0

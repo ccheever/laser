@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+table.lsrk	8	1	and	or	refused	12	if base.len!=0 and base[base.len-1]!=47: at_world_byte(edit d:,edit n:,v: 47)
+table.lsrk	104	1	<	<=	refused	1	for j in 0..<path.len:
+table.lsrk	137	1	true	false	refused	12	n=bw_string(edit dst: d,at: n,v: key,key: true)
+table.lsrk	141	1	false	true	refused	13	n=bw_string(edit dst: d,at: n,v: dir,key: false)

@@ -22,8 +22,10 @@ text result with its own discriminator. No call retains a reference.
 | typescript_exporting | cli_typescript_exporting | K named types, summaries, sources, tokens and tools |
 | design_exports | cli_design_exports via cli_emit_resume | K requests path, file and Forma results and projects the export list |
 
-The crate-private Rust naming, collision and reach helpers belong with
-the printers. TypeScript Node, Table and Noted use indexed type rows and
+K indexes normalized names in an ordered [trie](index.lsrk). It checks
+record fields, then source name conflicts, then the return type before
+the parameters of each source. Refusals precede any generated output.
+TypeScript Node, Table and Noted use indexed type rows and
 an ordered K work list. The symbols group also consumes inline, record,
 parameter and key. See coverage.csv for test scope.
 
@@ -110,6 +112,6 @@ K tests in a fresh Wasm instance per mutant. See [audit response](AUDIT-RESPONSE
 The benchmark uses the adapter's emit function and separately times prevalidated
 writers. See [research](research.md) for comparison limits.
 
-The check uses 2,365 lines of harness under oracle, 833 in oracle/adapter
+The check uses 2,620 lines of harness under oracle, 833 in oracle/adapter
 and six in check.sh. These counts include test code and exclude data,
 generated bindings, vendored files and shared tools.

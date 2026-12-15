@@ -1,0 +1,208 @@
+from "shared.lsrk" import DtOptions
+
+// verify::Options. Retain optional proof text and explicit walk seed separately from their absence.
+pub fn dt_verify_options_find(rows: Arena[DtOptions], walks: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.walks==walks: return i
+	return 0xffffffff
+
+pub fn dt_verify_options_add(edit rows: Arena[DtOptions], value: DtOptions, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.types>1 or value.runner_only>1 or value.has_seed>1: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_verify_options_set(edit rows: Arena[DtOptions], id: u32, value: DtOptions) -> bool:
+	requires id<rows.len
+	if value.types>1 or value.runner_only>1 or value.has_seed>1: return false
+	rows[id]=value
+	return true
+
+// receipt::Delivery. Keep delivery counts and ordered partial and skipped details.
+pub record DtReceiptDelivery:
+	settle_bounds: u64
+	until_met: u64
+	until_not_met: u64
+	mutation_events: u64
+	mutation_bounds: u64
+	whole: u64
+	partial: u32
+	skipped: u32
+	walks: u64
+	stores: u64
+
+pub fn dt_receipt_delivery_find(rows: Arena[DtReceiptDelivery], whole: u64, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.whole==whole: return i
+	return 0xffffffff
+
+pub fn dt_receipt_delivery_add(edit rows: Arena[DtReceiptDelivery], value: DtReceiptDelivery, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_receipt_delivery_set(edit rows: Arena[DtReceiptDelivery], id: u32, value: DtReceiptDelivery) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// receipt::Identity. Retain the app, tests, embedding and commit digests independently.
+pub record DtIdentity:
+	app: u32
+	tests: u32
+	embedding: u32
+	commit: u32
+
+pub fn dt_receipt_identity_find(rows: Arena[DtIdentity], app: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.app==app: return i
+	return 0xffffffff
+
+pub fn dt_receipt_identity_add(edit rows: Arena[DtIdentity], value: DtIdentity, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_receipt_identity_set(edit rows: Arena[DtIdentity], id: u32, value: DtIdentity) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// receipt::Receipt. Group the full replay inputs and summary handles with original elapsed time bits.
+pub record DtReceipt:
+	file: u32
+	options: u32
+	seed: u64
+	identity: u32
+	delivery: u32
+	census: u32
+	plan: u32
+	never: u32
+	properties: u32
+	property_files: u32
+	report: u32
+	semantics: u32
+	runner_time_bits: u64
+	candidates: u64
+	precision: u32
+
+pub fn dt_receipt_row_find(rows: Arena[DtReceipt], file: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.file==file: return i
+	return 0xffffffff
+
+pub fn dt_receipt_row_add(edit rows: Arena[DtReceipt], value: DtReceipt, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_receipt_row_set(edit rows: Arena[DtReceipt], id: u32, value: DtReceipt) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// receipt::Semantics. Keep opt-out reason, counts, outside cases and trace disagreement.
+pub record DtReceiptSemantics:
+	reason: u32
+	run: u64
+	agreed: u64
+	outside: u32
+	trace_disagreed: u8
+	seconds_bits: u64
+	candidates: u64
+
+pub fn dt_receipt_semantics_find(rows: Arena[DtReceiptSemantics], reason: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.reason==reason: return i
+	return 0xffffffff
+
+pub fn dt_receipt_semantics_add(edit rows: Arena[DtReceiptSemantics], value: DtReceiptSemantics, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.trace_disagreed>1: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_receipt_semantics_set(edit rows: Arena[DtReceiptSemantics], id: u32, value: DtReceiptSemantics) -> bool:
+	requires id<rows.len
+	if value.trace_disagreed>1: return false
+	rows[id]=value
+	return true
+
+// verify::Found. Attach observations and predicate to the located script, preserving store-only findings.
+pub record DtFound:
+	located: u32
+	observation: u32
+	predicate: u32
+	store_only: u8
+
+pub fn dt_found_row_find(rows: Arena[DtFound], located: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.located==located: return i
+	return 0xffffffff
+
+pub fn dt_found_row_add(edit rows: Arena[DtFound], value: DtFound, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.store_only>1: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_found_row_set(edit rows: Arena[DtFound], id: u32, value: DtFound) -> bool:
+	requires id<rows.len
+	if value.store_only>1: return false
+	rows[id]=value
+	return true
+
+// verify::Located. Retain path and span pairs for each delivered step.
+pub record DtLocated:
+	scripted: u32
+	steps: u32
+
+pub fn dt_located_row_find(rows: Arena[DtLocated], scripted: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.scripted==scripted: return i
+	return 0xffffffff
+
+pub fn dt_located_row_add(edit rows: Arena[DtLocated], value: DtLocated, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_located_row_set(edit rows: Arena[DtLocated], id: u32, value: DtLocated) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true

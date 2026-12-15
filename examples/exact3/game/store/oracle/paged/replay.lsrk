@@ -1,4 +1,5 @@
 fn gs_replay_cursor(data: Slice[u8]) -> bool:
+	if not gs_replay_loan_edits(): return false
 	if gs_paged_append(len: 3, rows: 128, levels: 0).first!=0: return false
 	if gs_paged_append(len: 3, rows: 64, levels: 7).first!=0: return false
 	let maximum=gs_paged_append(len: 4294967294, rows: 64, levels: 6)
@@ -6,6 +7,9 @@ fn gs_replay_cursor(data: Slice[u8]) -> bool:
 	if gs_paged_path(index: 7, shift: 9, levels: 0)!=0: return false
 	if gs_paged_path(index: 4294967294, shift: 6, levels: 6)!=1073741793: return false
 	var edge: FixedArray[u64, 8]=fixed_new()
+	let bad=gs_paged_loan(mask: edge.as_slice(), start: 1, len: 2, rows: 128)
+	if bad.first!=0 or bad.ready!=0 or bad.count!=GS_NONE: return false
+	if gs_paged_loan(mask: edge.as_slice(), start: 10, len: 10, rows: 64).count!=0: return false
 	edge[0]=as_u64(3)<<62
 	edge[1]=1
 	let done=gs_paged_cursor(mask: edge.as_slice(), start: 63, len: 63, rows: 512)
@@ -57,3 +61,19 @@ fn gs_replay_paged(data: Slice[u8]) -> bool:
 			digest=digest+%gs_paged_hash(index: j, encoding: bytes.as_slice().take(size), indexed:)
 		if digest!=data.read_u64_le(at+24): return false
 	return true
+
+fn gs_replay_loan_edits() -> bool:
+	if gs_paged_contains(start: 2, len: 2) or not gs_paged_contains(start: 1, len: 2): return false
+	var mask: FixedArray[u64, 1]=fixed_new()
+	mask[0]=18446744073709551615
+	var marks: FixedArray[u64, 64]=fixed_new()
+	var loan=gs_paged_loan(mask: mask.as_slice(), start: 66, len: 69, rows: 64)
+	if loan.start!=66 or loan.first!=2 or loan.count!=3 or loan.ready!=0: return false
+	if gs_paged_write(loan:)!=1: return false
+	var short: FixedArray[u64, 1]=fixed_new()
+	if gs_paged_publish(edit loan:, edit marks: short.as_mut_slice()) or loan.ready!=0: return false
+	marks[2]=33
+	if not gs_paged_publish(edit loan:, edit marks: marks.as_mut_slice()): return false
+	if marks[1]!=0 or marks[2]!=33 or marks[3]!=33 or marks[4]!=33 or marks[5]!=0: return false
+	if gs_paged_publish(edit loan:, edit marks: marks.as_mut_slice()): return false
+	return gs_paged_write(loan:)==2

@@ -1,0 +1,28 @@
+from "ends.lsrk" import TeEndCursor
+
+pub record TePaintTrim:
+	first: u32
+	end: u32
+	fit: u32
+	places: u32
+	hyphen: u32
+	phase: u32
+
+pub fn te_paint_trim(first, end: u32) -> TePaintTrim:
+	requires first<=end
+	return TePaintTrim(first:, end:, fit: end, places: end, hyphen: 0, phase: 0)
+
+pub fn te_paint_take(edit job: TePaintTrim, cursor: TeEndCursor) -> bool:
+	if job.phase!=0 or cursor.phase!=3: return false
+	if job.first!=cursor.first or job.end!=cursor.end: return false
+	if cursor.places<job.first or cursor.places>cursor.fit or cursor.fit>job.end: return false
+	job.fit=cursor.fit
+	job.places=cursor.places
+	job.hyphen=cursor.hyphen
+	job.phase=1
+	return true
+
+pub fn te_paint_cancel(edit job: TePaintTrim) -> bool:
+	if job.phase!=0: return false
+	job.phase=2
+	return true

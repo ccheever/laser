@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/source_files.lsrk	17	1	>	>=	SURVIVED	3	requires rank>0 and tree>0
+shared/source_files.lsrk	18	1	false	true	refused	1	if start>capacity or size>capacity-start: return false
+shared/source_files.lsrk	18	1	or	and	refused	1	if start>capacity or size>capacity-start: return false
+shared/source_files.lsrk	21	1	slot==0	false	refused	1	if slot==0: return files.push(file)
+shared/source_files.lsrk	23	1	true	false	refused	1	return true
+shared/source_files.lsrk	26	1	>	>=	SURVIVED	3	requires rank>0
+shared/source_files.lsrk	28	1	slot==0	true	refused	1	if slot==0: return 0
+shared/source_files.lsrk	28	1	slot==0	false	refused	1	if slot==0: return 0

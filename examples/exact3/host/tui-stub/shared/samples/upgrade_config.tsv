@@ -1,0 +1,25 @@
+file	line	class	was	became	result
+upgrade_config.lsrk	12	1	rows.push(item)	true	refused
+upgrade_config.lsrk	12	1	rows.push(item)	false	refused
+upgrade_config.lsrk	13	3	0xffffffff	0x100000000	refused
+upgrade_config.lsrk	13	3	0xffffffff	0xfffffffe	refused
+upgrade_config.lsrk	18	1	i!=0	false	refused
+upgrade_config.lsrk	18	1	!=	==	refused
+upgrade_config.lsrk	18	3	0	1	refused
+upgrade_config.lsrk	19	3	1	0	refused
+upgrade_config.lsrk	19	3	1	2	refused
+upgrade_config.lsrk	21	1	r.owner==owner and r.token==token	false	refused
+upgrade_config.lsrk	21	1	==	!=	refused
+upgrade_config.lsrk	21	1	r.owner==owner and r.token==token	true	refused
+upgrade_config.lsrk	21	1	and	or	refused
+upgrade_config.lsrk	21	1	==	!=	refused
+upgrade_config.lsrk	22	3	0xffffffff	0xfffffffe	refused
+upgrade_config.lsrk	22	3	0xffffffff	0x100000000	refused
+upgrade_config.lsrk	25	1	<	<=	SURVIVED
+upgrade_config.lsrk	27	1	r.owner!=item.owner or r.token!=item.token	true	refused
+upgrade_config.lsrk	27	1	false	true	refused
+upgrade_config.lsrk	27	1	!=	==	refused
+upgrade_config.lsrk	27	1	or	and	refused
+upgrade_config.lsrk	27	1	r.owner!=item.owner or r.token!=item.token	false	refused
+upgrade_config.lsrk	27	1	!=	==	refused
+upgrade_config.lsrk	29	1	true	false	refused

@@ -1,5 +1,6 @@
 """A missing library call must be observable by the unchanged flex tests."""
 import re
+from adapter import seam_controls
 from workspace import HERE, run
 
 
@@ -31,7 +32,7 @@ def harness(name, source, folder):
     body = re.sub(r"^pub fn (fx_\w+)\(.*?-> Result<.*?, LaserError> \{", inject, source.read_text(), flags=re.M)
     assert seeded, group
     path = folder/"guarded.rs"
-    path.write_text(body)
+    path.write_text(seam_controls.inject(body, group))
     return path
 
 
@@ -46,4 +47,4 @@ def reject_skip(cmd, work, env, label):
     assert p.returncode and skipped and "test result: FAILED." in p.stdout, (label,p.stdout[-500:])
     print(label, "refused omitted K calls", skipped)
     return dict(command=" ".join(cmd), env={"FX_TEST_SKIP_K":"1"}, refused=True,
-                observed_before_failure=skipped)
+                observed_before_failure=skipped, shared=seam_controls.reject(cmd, work, env, label))

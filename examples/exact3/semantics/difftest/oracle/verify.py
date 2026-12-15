@@ -24,9 +24,9 @@ def capture(run,build):
     text=run(*cargo,'-p','contract-difftest','--lib','--','--exact','dt_harvest','--nocapture',
              cwd=overlay.work).decode()
     counts={name:int(n) for name,n in re.findall(r'DT_COUNT (\w+) (\d+)',text)}
-    assert len(counts)==5 and min(counts.values())>=1_000_000
+    assert len(counts)==6 and min(counts.values())>=1_000_000
     counts['adapter_bypasses']=int(re.search(r'DT_BYPASS (\d+)',text).group(1))
-    assert counts['adapter_bypasses']==15
+    assert counts['adapter_bypasses']==16
     counts['captured'] = {name:int(n) for name,n in re.findall(r'DT_CAPTURE (\w+) (\d+)',text)}
     assert set(counts['captured']) == {'reasons','steps','items'}
     sidecars=re.search(r'DT_SIDECARS (\d+) (\d+) (\d+)',text)
@@ -202,6 +202,7 @@ def integrated(run,build):
               'dt_exp_verdict','dt_digest_init','dt_digest_add','dt_digest_hex','dt_property_step','dt_property_clock','dt_suggest_frame','dt_property_action',
               'dt_launch_key','dt_mutation_clock','dt_script_holds','dt_script_delivered',
               'dt_observe_value','dt_oracle_hash','dt_gen_choice','dt_gen_names',
+              'dt_gen_note','dt_gen_wrote','dt_gen_join','dt_gen_stale','dt_gen_readable','dt_gen_lets',
               'dt_rng_new','dt_rng_next_u64','dt_rng_below','dt_rng_chance','dt_rng_pick',
               'dt_rng_range','dt_rng_weighted','dt_state_value','dt_state_item',
               'dt_refusal_class','dt_census_observe','dt_census_passed',
@@ -227,7 +228,7 @@ def integrated(run,build):
     results['missing_calls']+=sorted(scheduler.difference(live))
     derivation=fresh_gate(run,build,'adapter')
     results['fresh_gate']={'adapter':derivation}
-    results['missing_calls']+=sorted({'dt_cli_route','dt_record','dt_gate_hash','dt_gate_checksum','dt_gate_same'}.difference(derivation['calls']))
+    results['missing_calls']+=sorted({'cli_string','dt_cli_route','dt_record','dt_gate_hash','dt_gate_checksum','dt_gate_same'}.difference(derivation['calls']))
     if results['missing_calls'] or 'dt_rng_new' not in results['adapter'][packages[1]]['calls']:
         results['ok']=False
     results['cli']={'adapter':cli(run,build,'adapter')}

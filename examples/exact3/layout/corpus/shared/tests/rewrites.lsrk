@@ -1,0 +1,40 @@
+from "shared.lsrk" import LcNode
+from "nodes.lsrk" import lc_node_new
+from "rewrites.lsrk" import LcRewrite, lc_rewrite_index, lc_rewrite_owner
+
+pub fn test_lc_rewrite_indices() -> bool:
+	facets fuel
+	var rows: Arena[LcRewrite]=arena_new(48)
+	var n=lc_node_new(id: 0, element: 0)
+	n.text_count=4
+	if lc_rewrite_index(edit rows:, rule: 4, node: n, nonblank: true): return false
+	for i in 0..<6:
+		n.has_size=0
+		if i==2: n.has_size=1
+		if i==5: n.text_count=0
+		if not lc_rewrite_index(edit rows:, rule: 1, node: n, nonblank: i!=1): return false
+	let boxes=b"023468"
+	let owners=b"123578"
+	for i in 0..<6:
+		if lc_rewrite_owner(edit rows:, original: i, text: false)!=as_u32(boxes[i])-48: return false
+		if lc_rewrite_owner(edit rows:, original: i, text: true)!=as_u32(owners[i])-48: return false
+	if lc_rewrite_owner(edit rows:, original: 6, text: false)!=4294967295: return false
+	return not lc_rewrite_index(edit rows:, rule: 1, node: n, nonblank: false)
+
+pub fn test_lc_rewrite_other() -> bool:
+	facets fuel
+	var rows: Arena[LcRewrite]=arena_new(24)
+	var n=lc_node_new(id: 0, element: 1)
+	n.text_count=5
+	for i in 0..<4:
+		if i==1: continue
+		if not lc_rewrite_index(edit rows:, rule: i, node: n, nonblank: true): return false
+	return lc_rewrite_owner(edit rows:, original: 2, text: true)==2
+
+pub fn test_lc_rewrite_id_limit() -> bool:
+	var rows: Arena[LcRewrite]=arena_new(16)
+	let n=lc_node_new(id: 0, element: 0)
+	if not rows.push(LcRewrite(box: 4294967294, span: 0)): return false
+	if lc_rewrite_index(edit rows:, rule: 1, node: n, nonblank: false): return false
+	rows[0]=LcRewrite(box: 4294967293, span: 4294967294)
+	return not lc_rewrite_index(edit rows:, rule: 1, node: n, nonblank: false) and rows.len==1

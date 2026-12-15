@@ -1,0 +1,79 @@
+
+pub fn test_cl_components_catalog_table() -> bool:
+  facets no_gc, fuel
+  var keys: FixedArray[u32,7]=fixed_new()
+  var dst: FixedArray[u32,14]=fixed_new()
+  keys[1]=1
+  keys[2]=3
+  keys[3]=4
+  keys[4]=5
+  keys[5]=6
+  keys[6]=6
+  if cl_components_catalog(pool: b"baabac",ends: keys.as_slice(),lexical: true,edit dst: dst.as_mut_slice())!=5: return false
+  if dst[0]!=0 or dst[1]!=3 or dst[2]!=2 or dst[3]!=3 or dst[4]!=1 or dst[5]!=4 or dst[6]!=0: return false
+  if dst[7]!=0 or dst[8]!=4 or dst[9]!=2 or dst[10]!=1 or dst[11]!=5: return false
+  if cl_components_catalog(pool: b"baabac",ends: keys.as_slice(),lexical: false,edit dst: dst.as_mut_slice())!=5: return false
+  if dst[0]!=0 or dst[1]!=1 or dst[2]!=2 or dst[3]!=1 or dst[4]!=3 or dst[5]!=4 or dst[6]!=0: return false
+  if dst[7]!=0 or dst[8]!=1 or dst[9]!=2 or dst[10]!=4 or dst[11]!=5: return false
+  if cl_components_catalog(pool: b"baabac",ends: keys.as_slice(),lexical: false,edit dst: dst.as_mut_slice().take_mut(13))!=CL_NONE: return false
+  if cl_components_catalog(pool: b"baaba",ends: keys.as_slice(),lexical: true,edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_components_catalog(pool: b"baabacc",ends: keys.as_slice(),lexical: true,edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  keys[6]=5
+  return cl_components_catalog(pool: b"baaba",ends: keys.as_slice(),lexical: false,edit dst: dst.as_mut_slice())==CL_NONE
+
+pub fn test_cl_components_catalog_indices() -> bool:
+  facets no_gc, fuel
+  var keys: FixedArray[u32,6]=fixed_new()
+  var dst: FixedArray[u32,6]=fixed_new()
+  var ids: FixedArray[u32,4]=fixed_new()
+  keys[0]=3
+  keys[2]=3
+  keys[3]=3
+  keys[4]=1
+  if cl_components_writes(values: keys.as_slice(),edit dst: dst.as_mut_slice())!=3: return false
+  if dst[0]!=0 or dst[1]!=1 or dst[2]!=3: return false
+  if cl_components_writes(values: keys.as_slice(),edit dst: dst.as_mut_slice().take_mut(5))!=CL_NONE: return false
+  if cl_components_link(ids: keys.as_slice(),split: 3,first: true,edit index: ids.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(3))!=0: return false
+  if dst[0]!=1 or dst[1]!=0 or dst[2]!=2: return false
+  if cl_components_link(ids: keys.as_slice(),split: 3,first: false,edit index: ids.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+  if dst[0]!=3 or dst[1]!=0 or dst[2]!=2: return false
+  if cl_components_link(ids: keys.as_slice(),split: 2,first: true,edit index: ids.as_mut_slice().take_mut(3),edit dst: dst.as_mut_slice())!=5: return false
+  if cl_components_link(ids: keys.as_slice(),split: 7,first: false,edit index: ids.as_mut_slice(),edit dst: dst.as_mut_slice())!=5: return false
+  return cl_components_link(ids: keys.as_slice(),split: 3,first: false,edit index: ids.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(2))==2
+
+pub fn test_cl_components_catalog_edges() -> bool:
+  facets no_gc, fuel
+  var defs: FixedArray[u32,4]=fixed_new()
+  var refs: FixedArray[u32,12]=fixed_new()
+  var dst: FixedArray[u32,12]=fixed_new()
+  var sort: FixedArray[u32,4]=fixed_new()
+  defs[1]=3
+  defs[3]=4
+  refs[0]=2
+  refs[1]=4
+  refs[2]=5
+  refs[3]=1
+  refs[6]=2
+  refs[7]=6
+  if cl_components_ordered(defs: defs.as_slice(),refs: refs.as_slice(),edit order: sort.as_mut_slice(),edit rows: dst.as_mut_slice())!=0: return false
+  if dst[0]!=1 or dst[3]!=2 or dst[4]!=4 or dst[5]!=5 or dst[6]!=2 or dst[7]!=6 or dst[9]!=0: return false
+  if cl_components_ordered(defs: defs.as_slice().take(3),refs: refs.as_slice(),edit order: sort.as_mut_slice(),edit rows: dst.as_mut_slice())!=5: return false
+  if cl_components_ordered(defs: defs.as_slice(),refs: refs.as_slice().take(11),edit order: sort.as_mut_slice(),edit rows: dst.as_mut_slice())!=5: return false
+  if cl_components_ordered(defs: defs.as_slice(),refs: refs.as_slice(),edit order: sort.as_mut_slice(),edit rows: dst.as_mut_slice().take_mut(11))!=2: return false
+  if cl_components_ordered(defs: defs.as_slice(),refs: refs.as_slice(),edit order: sort.as_mut_slice().take_mut(3),edit rows: dst.as_mut_slice())!=2: return false
+  defs[3]=5
+  if cl_components_ordered(defs: defs.as_slice(),refs: refs.as_slice(),edit order: sort.as_mut_slice(),edit rows: dst.as_mut_slice())!=5: return false
+  defs[3]=2
+  if cl_components_ordered(defs: defs.as_slice(),refs: refs.as_slice(),edit order: sort.as_mut_slice(),edit rows: dst.as_mut_slice())!=5: return false
+  defs[3]=3
+  return cl_components_ordered(defs: defs.as_slice(),refs: refs.as_slice(),edit order: sort.as_mut_slice(),edit rows: dst.as_mut_slice())==5
+
+pub fn test_cl_components_catalog_tail() -> bool:
+  facets no_gc, fuel
+  var values: FixedArray[u32,5]=fixed_new()
+  var dst: FixedArray[u32,5]=fixed_new()
+  for i in 0..<5: values[i]=5-i
+  if cl_components_writes(values: values.as_slice(),edit dst: dst.as_mut_slice())!=5: return false
+  for i in 0..<5:
+    if dst[i]!=i+1: return false
+  return cl_components_writes(values: values.as_slice().take(1),edit dst: dst.as_mut_slice())==1 and dst[0]==5

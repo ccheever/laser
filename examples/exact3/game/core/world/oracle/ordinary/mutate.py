@@ -17,10 +17,13 @@ edits = {
     'trap': ('tick==layout.panic_at:', 'tick==layout.panic_at+1:', 'watch'),
     'poison': ('if watch.poison: return GS_NONE\n\twatch.seen=0', 'if false: return GS_NONE\n\twatch.seen=0', 'watch'),
     'eligibility': ('if (rows[at+1]&2)==0:', 'if (rows[at+1]&4)==0:', 'shown'),
-    'generation': ('prior[old+1]==gen', 'prior[old+1]<=gen', 'shown'),
-    'unchanged': (' and prior[old+2]!=value:', ' and prior[old+2]==value:', 'shown'),
-    'previous': ('published[p+4]=prior[old+2]', 'published[p+4]=value', 'shown'),
-    'current': ('published[p+2]=value', 'published[p+2]=rows[at+2]', 'shown'),
+    'generation': ('prior[old]==gen', 'prior[old]<=gen', 'shown'),
+    'unchanged': (' and current!=fresh:', ' and current==fresh:', 'shown'),
+    'previous': ('published[p+4]=as_u32(before.value)', 'published[p+4]=value', 'shown'),
+    'skip': ('gc_buffer_stage(edit pool:, edit rows: values, current:, look: 1, value: as_u64(value))', 'current', 'shown'),
+    'answer': ('let shown=gc_buffer_find(edit rows: values, token: fresh)', 'let shown=gc_buffer_find(edit rows: values, token: current)', 'shown'),
+    'release': ('token!=0 and token!=fresh:', 'token==0 and token!=fresh:', 'shown'),
+    'current': ('published[p+2]=as_u32(shown.value)', 'published[p+2]=rows[at+2]', 'shown'),
 }
 for name, (old, new, observation) in edits.items():
     assert source.count(old) == 1, (name, old)

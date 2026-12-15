@@ -1,0 +1,9 @@
+// One cursor per ordered batch. The store is a host capability id,
+// never a pointer. Zero denotes the absence of a store.
+pub record CpRootSettings:
+	store: u32
+	phase: u32
+	size: u32
+	next: u32
+	slot: u32
+	waiting: bool

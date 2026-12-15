@@ -1,0 +1,80 @@
+const CE_DATA_CD_KEPT_VALIDATOR_BYTES: u64=512
+
+fn ce_data_cd_white(c: u32) -> bool:
+	return base_whitespace(c)
+
+// Trim Unicode White_Space and return the borrowed start and end.
+fn ce_data_cd_trim(s: Slice[u8], start, end: u32) -> u64:
+	facets fuel
+	var a=end
+	var z=end
+	var i=start
+	while i<end:
+		let c=ce_scalar(s:, i:)
+		if c==CE_BAD: return 0
+		let next=i+ce_width(c)
+		if not ce_data_cd_white(c):
+			if a==end: a=i
+			z=next
+		i=next
+	return (as_u64(a)<<32)|as_u64(z)
+
+@export_abi
+pub fn ce_data_cd_valid_validator(s: Slice[u8]) -> u64:
+	let bounds=ce_data_cd_trim(s:, start: 0, end: s.len)
+	let a=as_u32(bounds>>32)
+	let z=as_u32(bounds)
+	if a>=z or as_u64(z-a)>CE_DATA_CD_KEPT_VALIDATOR_BYTES: return 0
+	for i in a..<z:
+		if s[i]<32 or s[i]==127: return 0
+	return bounds
+
+fn ce_data_cd_ascii_word(s: Slice[u8], start, end: u32, word: Slice[u8]) -> bool:
+	if end-start!=word.len: return false
+	for j in 0..<word.len:
+		var c=s[start+j]
+		if c>=65 and c<=90: c+=32
+		if c!=word[j]: return false
+	return true
+
+fn ce_data_cd_delimiter(s: Slice[u8], start, end: u32, delim: u8) -> u32:
+	for i in start..<end:
+		if s[i]==delim: return i
+	return end
+
+// Fold these bits across headers. A malformed UTF-8 input is a refusal.
+@export_abi
+pub fn cd_forbids_keep(name, value: Slice[u8]) -> u32:
+	if not ce_state_utf8(name) or not ce_state_utf8(value): return 0xffffffff
+	let control=ce_data_cd_ascii_word(s: name, start: 0, end: name.len, word: b"cache-control")
+	let vary=ce_data_cd_ascii_word(s: name, start: 0, end: name.len, word: b"vary")
+	if not control and not vary: return 0
+	var start: u32=0
+	while start<value.len:
+		let end=ce_data_cd_delimiter(s: value, start:, end: value.len, delim: 44)
+		var stop=end
+		if control: stop=ce_data_cd_delimiter(s: value, start:, end:, delim: 61)
+		let span=ce_data_cd_trim(s: value, start:, end: stop)
+		let a=as_u32(span>>32)
+		let z=as_u32(span)
+		if control and ce_data_cd_ascii_word(s: value, start: a, end: z, word: b"no-store"): return 1
+		if vary and ce_data_cd_ascii_word(s: value, start: a, end: z, word: b"*"): return 2
+		if end==value.len: break
+		start=end+1
+	return 0
+
+@export_abi
+pub fn cd_extract_validators(name, value: Slice[u8], edit offsets: Slice[u64], base: u32) -> bool:
+	if not ce_state_utf8(name) or offsets.len!=2 or value.len>0xffffffff-base: return false
+	var slot: u32=2
+	if ce_data_cd_ascii_word(s: name, start: 0, end: name.len, word: b"etag"): slot=0
+	if ce_data_cd_ascii_word(s: name, start: 0, end: name.len, word: b"last-modified"): slot=1
+	if slot==2: return true
+	let bounds=ce_data_cd_valid_validator(value)
+	if bounds!=0 and offsets[slot]==0:
+		offsets[slot]=bounds+(as_u64(base)<<32)+as_u64(base)
+	return true
+
+@export_abi
+pub fn cd_kept_declared(keep, transient, fetch: bool, each: u32) -> bool:
+	return keep and not transient and each==0 and fetch

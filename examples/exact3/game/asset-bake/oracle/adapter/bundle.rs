@@ -1,6 +1,11 @@
 pub fn bake_dual_family(baked:&crate::Baked)->Result<(AssetBundle,Vec<u8>),Fault>{
     use exact_game_asset::AssetFamily;
-    let fault=|why:String|Fault::new("A-bundle",why,"supply a valid baked catalogue and its records");
+    let fault=|stage,code,digest|{
+        let (mut msg,mut fix,mut ends)=([0;192],[0;128],[0;2]);
+        let id=ab_bridge::ab_bundle_error(stage,code,digest,&mut msg,&mut fix,&mut ends).unwrap();
+        Fault::new(["","A-bundle","A-model-picture"][id as usize],
+            String::from_utf8(msg[..ends[0]as usize].to_vec()).unwrap(),std::str::from_utf8(&fix[..ends[1]as usize]).unwrap())
+    };
     let mut src=baked.catalogue.clone();
     let mut records=vec![];
     for (id,record) in &baked.records{
@@ -15,14 +20,7 @@ pub fn bake_dual_family(baked:&crate::Baked)->Result<(AssetBundle,Vec<u8>),Fault
         match c{
             0=>break,
             254=>{work.resize(state[0]as usize,0);rows.resize(state[1]as usize,0);}
-            1=>return Err(fault(format!("missing record {:016x}",state[2]))),
-            11..=14=>{
-                let why=["invalid model picture record","expected an uncompressed RGBA8 model picture record",
-                    "missing mip level in model picture record","invalid ASTC 4x4 mip chain"][(c-11)as usize];
-                return Err(Fault::new("A-model-picture",why.into(),"supply a valid uncompressed RGBA8 model picture record"));
-            }
-            2826=>return Err(fault("asset bundle encode refused: E0826".into())),
-            _=>return Err(fault(format!("invalid baked catalogue: E{c:04}"))),
+            _=>return Err(fault(0,c,state[2])),
         }
     }
     rows.truncate(state[3]as usize);
@@ -32,12 +30,12 @@ pub fn bake_dual_family(baked:&crate::Baked)->Result<(AssetBundle,Vec<u8>),Fault
     loop{
         let c=ab_bridge::ga_encode_bundle(&work,&families,&rows,&mut order,&mut wire,&mut need).unwrap();
         if c==838 && need[0]>wire.len()as u64{wire.resize(need[0]as usize,0);continue;}
-        if c!=0{return Err(fault(format!("asset bundle encode refused: E{c:04}")));}
+        if c!=0{return Err(fault(1,c,0));}
         break;
     }
     let mut counts=[0;2];
     let c=ab_bridge::ga_bundle(&wire,&mut families,&mut rows,&mut counts).unwrap();
-    if c!=0{return Err(fault(format!("asset bundle decode refused: E{c:04}")));}
+    if c!=0{return Err(fault(2,c,0));}
     let copy=|r:&[u64]|wire[r[1]as usize..(r[1]+r[2])as usize].to_vec();
     let families=families.chunks_exact(3).take(counts[0]as usize).map(|r|AssetFamily{
         encoding:[Encoding::Rgba8,Encoding::Astc4x4][r[0]as usize],catalogue:copy(r)

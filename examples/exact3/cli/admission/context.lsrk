@@ -1,0 +1,219 @@
+from "admission_ranges.lsrk" import xcli_authored_find
+from "admission_context.lsrk" import XcliAdmissionContext, xcli_context, xcli_context_bind, xcli_context_find, xcli_context_call
+from "cp_types.lsrk" import CpInstruction
+
+// Requests are triples (operation, node or action, wire or PC). The host
+// projects each requested foreign row and supplies no fallback policy.
+fn xcli_q_put(edit requests: Slice[u64], edit pos: u32, op: u32, index: u64, arg: u32) -> unit:
+	if pos<=requests.len and requests.len-pos>=3:
+		requests[pos]=as_u64(op)
+		requests[pos+1]=index
+		requests[pos+2]=as_u64(arg)
+	pos+=3
+
+fn xcli_q_context(key,host: Slice[u8], listed,missing: bool, count: u32, p: Slice[u32], text: Slice[u8]) -> XcliAdmissionContext:
+	facets fuel
+	var shadowed=false
+	var row=p[21]
+	while row<p[22]:
+		if cp_bytecode_word(p:,text:,id: p[p[19]+4*p[row]],word: b"copyText"):
+			shadowed=true
+			break
+		row+=7
+	var index: FixedArray[u64,1]=fixed_new()
+	let style=xcli_admit_style(key:,edit index: index.as_mut_slice())
+	var ctx=xcli_context(key:,host:,listed:,missing:,shadowed:,sites: count,style:,index: index[0])
+	if ctx.route==4 or ctx.route==7 or ctx.route==8:
+		let name=key.tail(ctx.suffix)
+		var sid: u32=~0
+		var pid: u32=~0
+		if ctx.route!=8: sid=xcli_admit_lookup(name:,style: true)
+		if ctx.route==8 or (ctx.route==4 and sid==~0): pid=xcli_admit_lookup(name:,style: false)
+		if not xcli_context_bind(edit ctx:,style: sid,prop: pid): return ctx
+	return ctx
+
+// Typed AdmissionSite loan. Ordinals follow the provider variant order.
+// A missing key and an explicit zero-length set have distinct meanings.
+fn xcli_q_has(ids: Slice[u32], tag, id: u32) -> bool:
+	for i in 0..<ids.len/3:
+		if ids[i*3]==tag and ids[i*3+1]==id: return true
+	return false
+
+fn xcli_q_actions(ctx: XcliAdmissionContext, name: Slice[u8], ids,p: Slice[u32], text,pool: Slice[u8], edit work: Slice[u32], edit native: Slice[u64], edit requests: Slice[u64], edit pos: u32) -> bool:
+	facets fuel
+	let n=(p[7]-p[6])/4
+	if ctx.route==6:
+		if native.len==0: return false
+		native[0]=0
+		if not cp_native_action_entries(p:,edit w: work,edit dst: native): return false
+	for action in 0..<n:
+		if ctx.route==6 and work[action]==0: continue
+		let row=p[6]+4*action
+		let code=pool.tail(p[row]).take(p[row+1])
+		var pc: u32=0
+		var ins=cp_bytecode_empty()
+		while pc<code.len:
+			let at=pc
+			pc=cp_bytecode_step(code:,pc:,edit ins:)
+			if pc==CE_BAD: break
+			let id=ins.string_id
+			if id>=(p[1]-p[0])/2: continue
+			let offset=p[0]+id*2
+			var clipboard=false
+			if ctx.route==6:
+				clipboard=cp_clipboard_command(p:,text:,name: text.tail(p[offset]).take(p[offset+1]),packages: true)
+			if xcli_context_call(ctx:,op: as_u32(ins.op),same: cp_bytecode_word(p:,text:,id:,word: name),clipboard:,module_source: xcli_q_has(ids:,tag: 2,id:),send: xcli_q_has(ids:,tag: 3,id:)):
+				xcli_q_put(edit requests:,edit pos:,op: 9,index: as_u64(action),arg: at)
+	return true
+
+fn xcli_q_binding(p: Slice[u32], node, id: u32, edit requests: Slice[u64], edit pos: u32) -> unit:
+	let b=p[5]+id*5
+	xcli_q_put(edit requests:,edit pos:,op: 6-p[b],index: as_u64(node),arg: p[b+1])
+
+fn xcli_q_node(ty: u32, name: Slice[u8]) -> bool:
+	facets fuel
+	let row=sc_by_id(rows: sc_group(b"nodeTypes"),id: ty)
+	if row==0: return false
+	let label=sc_spelling(row)
+	return sc_ci(a: name,b: SC_ROM.tail(label+5).take(sc_len(label)))
+
+// The provider's node rows hold arm and binding/handler intervals.
+// CLI extra columns carry node wire, parent and region parent, then
+// offsets and lengths of each handler's Debug name in names.
+fn xcli_q_nodes(ctx: XcliAdmissionContext, name: Slice[u8], ids,p,extra: Slice[u32], names: Slice[u8], edit requests: Slice[u64], edit pos: u32) -> unit:
+	facets fuel
+	let n=(p[13]-p[12])/5
+	for i in 0..<n:
+		let row=p[12]+5*i
+		if ctx.route==9 or ctx.route==11:
+			if ctx.route==9:
+				if p[row]==~0 or extra[3*i+1]!=~0 or extra[3*i+2]!=~0: continue
+				if not xcli_q_node(ty: extra[3*i],name: b"svg"): continue
+			else if not xcli_q_node(ty: extra[3*i],name:): continue
+			xcli_q_put(edit requests:,edit pos:,op: 4,index: as_u64(i),arg: 0)
+		else if ctx.route==10:
+			for j in 0..<p[row+4]:
+				let h=p[row+3]+j
+				let word=3*n+2*h
+				if sc_ci(a: name,b: names.tail(extra[word]).take(extra[word+1])):
+					xcli_q_put(edit requests:,edit pos:,op: 7,index: as_u64(i),arg: h)
+					break
+		else:
+			for j in 0..<p[row+2]:
+				let id=p[row+1]+j
+				let b=p[5]+5*id
+				if xcli_context_find(ctx:,binding: 2-p[b],wire: p[b+1]) or xcli_q_has(ids:,tag: 4,id:):
+					xcli_q_binding(p:,node: i,id:,edit requests:,edit pos:)
+
+// requests[0] is the route. Ordered collections keep plan order. Other
+// completions are unioned by authored path and span in K.
+@export_abi
+pub fn xcli_admit_requests(key,host: Slice[u8], listed,missing: bool, ids,p: Slice[u32], text,pool: Slice[u8], extra: Slice[u32], names: Slice[u8], edit work: Slice[u32], edit native: Slice[u64], edit requests: Slice[u64]) -> u32:
+	facets fuel
+	if ids.len%3!=0 or requests.len==0 or not cp_bytecode_valid(p:,text:,pool:): return 0
+	let ctx=xcli_q_context(key:,host:,listed:,missing:,count: ids.len/3,p:,text:)
+	let route=ctx.route
+	let name=key.tail(ctx.suffix)
+	requests[0]=as_u64(route)
+	var pos: u32=1
+	var calls=route==5 or route==6
+	var nodes=route>=7 and route<=11
+	if route>=1 and route<=3: xcli_q_put(edit requests:,edit pos:,op: route,index: 0,arg: 0)
+	if route==4: xcli_q_put(edit requests:,edit pos:,op: 4+ctx.binding,index: ctx.node,arg: ctx.wire)
+	if route==12:
+		for i in 0..<ids.len/3:
+			let tag=ids[3*i]
+			let a=ids[3*i+1]
+			let b=ids[3*i+2]
+			if tag==0: xcli_q_put(edit requests:,edit pos:,op: 4,index: as_u64(a),arg: 0)
+			else if tag==1: xcli_q_put(edit requests:,edit pos:,op: 7,index: as_u64(a),arg: b)
+			else if tag==2 or tag==3: calls=true
+			else if tag==4: nodes=true
+			else if tag==5: xcli_q_binding(p:,node: a,id: b,edit requests:,edit pos:)
+			else if tag==6: xcli_q_put(edit requests:,edit pos:,op: 8,index: as_u64(a),arg: 0)
+			else: return 0
+		if calls:
+			for i in 0..<(p[9]-p[8])/9:
+				if xcli_q_has(ids:,tag: 2,id: p[p[8]+i*9+1]):
+					xcli_q_put(edit requests:,edit pos:,op: 8,index: as_u64(i),arg: 0)
+	if nodes: xcli_q_nodes(ctx:,name:,ids:,p:,extra:,names:,edit requests:,edit pos:)
+	if calls and not xcli_q_actions(ctx:,name:,ids:,p:,text:,pool:,edit work:,edit native:,edit requests:,edit pos:): return 0
+	return pos
+
+// Resolve the path index before computing byte ranges. A missing
+// preferred span allows a node fallback. A present but invalid span
+// is discarded without trying the fallback.
+@export_abi
+pub fn xcli_admit_ranges(route: u32, paths,text: Slice[u8], files,points: Slice[u32], edit order: Slice[u32], edit d: Slice[u8]) -> i64:
+	facets fuel
+	let n=xcli_authored_find(paths:,files:,points:,ordered: route==1 or route==2,edit order:)
+	if n==~0: return -1
+	var pos: u32=0
+	for i in 0..<n:
+		let j=order[2*i]*4
+		let t=order[2*i+1]*4
+		if files[t+2]>text.len or files[t+3]>text.len-files[t+2]: return -1
+		let src=text.tail(files[t+2]).take(files[t+3])
+		let at=xcli_a_span(s: src,line: points[j+1],col: points[j+2],end_col: points[j+3])
+		if at==~0: continue
+		xcli_p_u(edit d:,edit p: pos,x: points[j])
+		xcli_a_range(s: src,span: at,edit d:,edit p: pos)
+	if pos>d.len: return -1
+	return as_i64(pos)
+
+// A locale may be data-only. The catalog filename declares its site.
+@export_abi
+pub fn xcli_admit_locale(root,name: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	var pos: u32=4
+	if name.len==0 or name[0]!=47:
+		xcli_p_b(edit d:,edit p: pos,s: root)
+		if root.len!=0 and root[root.len-1]!=47: xcli_p_b(edit d:,edit p: pos,s: b"/")
+		xcli_p_b(edit d:,edit p: pos,s: b"strings/")
+	xcli_p_b(edit d:,edit p: pos,s: name)
+	xcli_p_b(edit d:,edit p: pos,s: b".json")
+	xcli_p_close(edit d:,p: pos,start: 0)
+	xcli_a_range(s: b"",span: 0,edit d:,edit p: pos)
+	if pos>d.len: return -1
+	return as_i64(pos)
+
+// Iterate primary and related locations here, with one equality rule
+// for both. Each record contains a framed previous key and packed range.
+@export_abi
+pub fn xcli_admit_previous(key,wanted,rows: Slice[u8], count: u32) -> bool:
+	facets fuel
+	var pos: u32=0
+	while pos<rows.len:
+		let a=ms_text(s: rows,p: pos)
+		if a==0: return false
+		let b=ms_end(s: rows,p: a)
+		if b==0: return false
+		if xcli_admit_duplicate(key:,previous: rows.tail(pos+4).take(a-pos-4),wanted:,other: rows.tail(a+4).take(b-a-4),count:): return true
+		pos=b
+	return false
+
+// The Rust signatures borrow two independent maps. Their key orders
+// need not agree. Return the next byte cursor, count, optional site
+// ordinal (one-based) and the new diagnostic count.
+@export_abi
+pub fn xcli_admit_next(keys,sites: Slice[u8], cursor: u32, errors: u64, edit reply: Slice[u64]) -> bool:
+	facets fuel
+	if reply.len<4 or cursor>=keys.len: return false
+	let end=ms_text(s: keys,p: cursor)
+	if end==0 or keys.len-end<8: return false
+	let key=keys.tail(cursor+4).take(end-cursor-4)
+	var pos: u32=0
+	var i: u64=0
+	reply[0]=as_u64(end+8)
+	reply[1]=keys.read_u64_le(end)
+	reply[2]=0
+	reply[3]=errors+1
+	while pos<sites.len:
+		let next=ms_text(s: sites,p: pos)
+		if next==0: return false
+		i+=1
+		if sc_eq(a: key,b: sites.tail(pos+4).take(next-pos-4)):
+			reply[2]=i
+			break
+		pos=next
+	return true

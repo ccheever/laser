@@ -35,6 +35,10 @@ def main():
     groups=list(csv.DictReader(Path('GROUPS.tsv').read_text().splitlines(),delimiter='\t'))
     evidence={'compiler_pin':os.environ['K_PIN'],'exact3_pin':os.environ['EXACT3_PIN'],
               'groups':{},'checks':{},'mode':mode,'base':check_base()}
+    subprocess.run(['bash','shared/check.sh'],check=True)
+    evidence['seams']=json.loads(Path('shared/evidence.json').read_text())
+    for key in ('compiler_pin','exact3_pin'):
+        assert evidence['seams'][key]==evidence[key]
     errors=[]
     paths=[]
     unique=set()
@@ -77,6 +81,15 @@ def main():
             taken.append(str(path))
             unique.add(digest)
         evidence['groups'][name]=taken
+    # Shared modules which do not yet have an integrated consumer still
+    # participate in the joined build and the sibling-module tests.
+    for path in sorted(Path('shared').glob('*.lsrk')):
+        digest=hashlib.sha256(path.read_bytes()).hexdigest()
+        if digest not in unique:
+            paths.append(path)
+            unique.add(digest)
+    evidence['shared_modules']=[str(p) for p in paths if p.parent==Path('shared')]
+    evidence['joined_sources']=len(paths)
     dest=OUT/'combined'
     dest.mkdir(exist_ok=True)
     target=dest/'joined.lsrk'
@@ -103,6 +116,8 @@ def main():
                         errors.append(f'root produced evidence for a different {pin}')
         if mode==['full']:
             Path('combined.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        else:
+            Path('shared/joined.json').write_text(json.dumps(evidence,indent=2)+'\n')
     print('Joined',list(evidence['groups']),len(paths),'sources;',len(evidence['shared']['records']),'imports',flush=True)
     if errors: raise SystemExit('\n'.join(errors))
 

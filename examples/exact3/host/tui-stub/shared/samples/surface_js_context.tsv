@@ -1,0 +1,25 @@
+file	line	class	was	became	result
+surface_js_context.lsrk	16	1	rows.push(item)	true	refused
+surface_js_context.lsrk	16	1	rows.push(item)	false	refused
+surface_js_context.lsrk	17	3	0xffffffff	0x100000000	refused
+surface_js_context.lsrk	17	3	0xffffffff	0xfffffffe	refused
+surface_js_context.lsrk	22	1	i!=0	false	refused
+surface_js_context.lsrk	22	1	!=	==	refused
+surface_js_context.lsrk	22	3	0	1	refused
+surface_js_context.lsrk	23	3	1	0	refused
+surface_js_context.lsrk	23	3	1	2	refused
+surface_js_context.lsrk	25	1	r.owner==owner and r.token==token	false	refused
+surface_js_context.lsrk	25	1	==	!=	refused
+surface_js_context.lsrk	25	1	r.owner==owner and r.token==token	true	refused
+surface_js_context.lsrk	25	1	and	or	refused
+surface_js_context.lsrk	25	1	==	!=	refused
+surface_js_context.lsrk	26	3	0xffffffff	0xfffffffe	refused
+surface_js_context.lsrk	26	3	0xffffffff	0x100000000	refused
+surface_js_context.lsrk	29	1	<	<=	SURVIVED
+surface_js_context.lsrk	31	1	r.owner!=item.owner or r.token!=item.token	true	refused
+surface_js_context.lsrk	31	1	false	true	refused
+surface_js_context.lsrk	31	1	!=	==	refused
+surface_js_context.lsrk	31	1	or	and	refused
+surface_js_context.lsrk	31	1	r.owner!=item.owner or r.token!=item.token	false	refused
+surface_js_context.lsrk	31	1	!=	==	refused
+surface_js_context.lsrk	33	1	true	false	refused

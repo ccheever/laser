@@ -6,7 +6,12 @@ def apply(dest):
     here=Path(__file__).parent
     p=root/"cells.rs"
     c=p.read_text()
-    p.write_text(c[:c.index("/// Each side")]+(here/"cells.rs").read_text()+"\n"+c[c.index("#[cfg(test)]"):])
+    units=(here.parent/'units.lsrk').read_text()
+    names=dict(re.findall(r'^const KS_CELL_(\w+): [^=]+=b?(.+)$',units,re.M))
+    constants=''.join(f'pub const {key}: f32 = f32::from_bits({names[key]});\n'
+                      for key in ('COLUMN','ROW'))
+    constants+='const EXPECTED: [&str;3] = ['+','.join(names[k] for k in ('LENGTH','PIXELS','SIGN'))+'];\n'
+    p.write_text(c[:c.index("/// One column")]+constants+(here/"cells.rs").read_text()+"\n"+c[c.index("#[cfg(test)]"):])
     p=root/"env.rs"
     c=p.read_text()
     c=c[:c.index("struct Hooks")]+"pub const ENV_NAMES"+c.split("pub const ENV_NAMES",1)[1]

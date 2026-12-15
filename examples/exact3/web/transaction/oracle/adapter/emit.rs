@@ -13,7 +13,5 @@
                 context_literal.as_bytes(),&store,&pairs,nav_path.as_deref().unwrap_or("").as_bytes(),
                 url_map_json.as_bytes(),init.as_bytes(),doc.has_inline_tabs,any_dynamic_validators,
                 any_hoisted_mutations,defer_nav,dst,&mut tmp)
-        }).map_err(|err|match err{
-            -4=>format!("Duplicate tx boot marker in {}",doc.file),
-            _=>format!("Invalid transaction bytes {err}")
-        })?;
+        }).map_err(|code|crate::tx_patch::write_tx(doc.file.len(),|dst|
+            transaction_k::web_transaction_region_errors(code,doc.file.as_bytes(),dst)).unwrap())?;

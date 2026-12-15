@@ -31,6 +31,7 @@ def run(level,cmd,cwd,log,settings):
 
 def check():
     one,two=meta['rungs']['1'],meta['rungs']['2']
+    meta['rustc']=run(2,['rustc','--version'],work,'rustc.log',env).strip()
     build=run(1,['./check.sh','build'],root,'build.log',dict(env,CARGO_TARGET_DIR=str(stage)))
     one['approved'],one['residual']=map(int,re.search(r'Lean (\d+) (\d+) residual',build).groups())
     source=(work/'xtc.lsrk').read_text()

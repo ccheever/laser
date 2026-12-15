@@ -1,0 +1,33 @@
+from "compile_turn.lsrk" import GvCompileTurn, gv_compile_turn_find, gv_compile_turn_store, gv_compile_turn_return
+
+@export_abi
+pub fn test_gv_compile_turn_table() -> bool:
+	facets fuel
+	var rows: Arena[GvCompileTurn]=arena_new(0)
+	var item=GvCompileTurn(batch: 4294967400, ticket: 4294967401, thread: 4294967402, nanos: 4294967403, from_cpu: 19, to_cpu: 20, beside: 21, warm: 22, fault: 23, turn: 2)
+	if not gv_compile_turn_store(edit rows:, item:): return false
+	let alt0=GvCompileTurn(batch: 1, ticket: 4294967401, thread: 4294967402, nanos: 4294967403, from_cpu: 19, to_cpu: 20, beside: 21, warm: 22, fault: 23, turn: 2)
+	if not gv_compile_turn_store(edit rows:, item: alt0): return false
+	if gv_compile_turn_find(rows:, batch: alt0.batch, ticket: alt0.ticket)!=1: return false
+	let alt1=GvCompileTurn(batch: 4294967400, ticket: 1, thread: 4294967402, nanos: 4294967403, from_cpu: 19, to_cpu: 20, beside: 21, warm: 22, fault: 23, turn: 2)
+	if not gv_compile_turn_store(edit rows:, item: alt1): return false
+	if gv_compile_turn_find(rows:, batch: alt1.batch, ticket: alt1.ticket)!=2: return false
+	item.turn=0
+	if not gv_compile_turn_store(edit rows:, item:) or rows.len!=3: return false
+	if gv_compile_turn_find(rows:, batch: item.batch, ticket: item.ticket)!=0: return false
+	let saved=rows.at(0)
+	let other=rows.at(1)
+	if saved.turn!=0 or other.turn!=2: return false
+	if gv_compile_turn_return(row: item, first_back: false)!=1: return false
+	item.turn=1
+	if gv_compile_turn_return(row: item, first_back: false)!=2: return false
+	item.turn=2
+	if gv_compile_turn_return(row: item, first_back: false)!=0: return false
+	return gv_compile_turn_return(row: item, first_back: true)==1
+
+@export_abi
+pub fn reject_3_compile_turn(n: u32) -> bool:
+	facets fuel
+	var rows: Arena[GvCompileTurn]=arena_new(0)
+	let item=GvCompileTurn(batch: 4294967400, ticket: 4294967401, thread: 4294967402, nanos: 4294967403, from_cpu: 19, to_cpu: 20, beside: 21, warm: 22, fault: 23, turn: n)
+	return gv_compile_turn_store(edit rows:, item:)

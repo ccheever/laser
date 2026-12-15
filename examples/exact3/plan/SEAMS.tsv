@@ -1,0 +1,5 @@
+seam	kind	rows waiting	lines waiting	state
+Plan	storage	plan/src/lib.rs,plan/src/builder.rs,plan/build/rows.rs	3127	published
+Builder indices	map	plan/src/builder.rs	1488	open
+Schema	object	plan/build.rs	937	open
+WriteSites	storage	plan/src/collection/write_sites.rs	110	open

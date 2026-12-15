@@ -1,0 +1,29 @@
+// The compiler owns the parsed File. The edit capture owns this binding
+// and the source bytes. Keys are one-based ranks from the source index.
+pub record SesSourceFile:
+	rank: u32
+	start: u32
+	size: u32
+	tree: u32
+
+pub fn ses_files_find(edit files: Arena[SesSourceFile], rank: u32) -> u32:
+	requires rank>0
+	facets fuel
+	for i in 0..<files.len:
+		if files[i].rank==rank: return i+1
+	return 0
+
+pub fn ses_files_bind(edit files: Arena[SesSourceFile], rank, tree, start, size, capacity: u32) -> bool:
+	requires rank>0 and tree>0
+	if start>capacity or size>capacity-start: return false
+	let slot=ses_files_find(edit files:,rank:)
+	let file=SesSourceFile(rank:,start:,size:,tree:)
+	if slot==0: return files.push(file)
+	files[slot-1]=file
+	return true
+
+pub fn ses_files_tree(edit files: Arena[SesSourceFile], rank: u32) -> u32:
+	requires rank>0
+	let slot=ses_files_find(edit files:,rank:)
+	if slot==0: return 0
+	return files[slot-1].tree

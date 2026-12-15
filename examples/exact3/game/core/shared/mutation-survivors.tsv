@@ -1,0 +1,12 @@
+file	line	was	became	reason
+look_buffer.lsrk	19	>	>=	The private key builder receives 1 for an appended slot or old.generation+1 for a reused slot. The maximum generation is retired. Neither caller can supply zero.
+arguments.lsrk	68	false	true	Admission reads only due and paused from the preview. The initial folded bit changes neither. The caller observes folded separately before admission.
+boxes.lsrk	54	0	1	Every branch that reaches retain assigns serial first. The others return without reading it.
+boxes.lsrk	81	false	true	Every behavior assigns fails or returns before the flag is read.
+boxes.lsrk	91	3	2	The live lookup already succeeded. No change to rows occurs before release repeats the lookup. The error branch cannot run.
+boxes.lsrk	91	3	4	The same live lookup makes the release error branch unreachable.
+payload.lsrk	40	0	1	The reservation fills spare bytes only. Both callers overwrite the complete span before returning the new claim.
+payload.lsrk	129	>	>=	Releasing a zero-length value with compaction enabled copies each byte to itself and subtracts zero from later offsets.
+declaration.lsrk	88	0	1	The temporary value passed to gc_look_same is never stored. Its generation is never read.
+declaration.lsrk	88	0	1	The same temporary value has no free-list membership. Its next field is never read.
+declaration.lsrk	88	1	2	Comparison only checks that the temporary right operand has a nonzero claim count. Both one and two satisfy it.
