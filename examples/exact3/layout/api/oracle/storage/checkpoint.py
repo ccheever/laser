@@ -3,6 +3,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import struct
+import resource
 from run import LASER, OUT, build, join, run
 from storage.pages import tables, loans
 
@@ -99,6 +100,24 @@ def extend(data, directory):
             "prefix_only":sorted(prefixes.keys()-completed.keys())}
 
 
+def long_test(path, fuel):
+    # The largest input uses over 5 MiB of fixed arrays before
+    # sanitizer red zones and call frames. Restore the caller's limit.
+    soft, hard = resource.getrlimit(resource.RLIMIT_STACK)
+    wanted = 64 * 1024 * 1024
+    if hard != resource.RLIM_INFINITY:
+        wanted = min(wanted, hard)
+    grow = soft != resource.RLIM_INFINITY and soft < wanted
+    if grow:
+        resource.setrlimit(resource.RLIMIT_STACK, (wanted, hard))
+    try:
+        return json.loads(run(LASER, "test", path, "--target=native64",
+                              "--pilot-fuel", str(fuel), "--json", capture=True))
+    finally:
+        if grow:
+            resource.setrlimit(resource.RLIMIT_STACK, (soft, hard))
+
+
 def whole_owners(data, directory):
     """Run each long history from the empty state, without a continuation."""
     assert sha256(data).hexdigest()==Path("oracle/storage/pages.sha256").read_text().strip()
@@ -121,7 +140,7 @@ def whole_owners(data, directory):
                         f"\tvar slots: FixedArray[u64, {pool}]=fixed_new()\n"
                         "\treturn la_pages_replay(edit meta: m.as_mut_slice(), "
                         f"edit pool: slots.as_mut_slice(), data: {literal(table)})\n")
-        report=json.loads(run(LASER,"test",path,"--target=native64","--pilot-fuel",str(fuel),"--json",capture=True))
+        report=long_test(path, fuel)
         assert report["ok"] and not report["failed"] and report["passed"]==1
         assert report["pilot_fuel"]==fuel and report["fuel_exhausted"]==0
         assert set(report["arms"])=={"native-o3","native-asan-ubsan","pilot"}

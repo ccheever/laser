@@ -657,3 +657,15 @@ A private draft must acquire holds before publishing its undo cursor.
 Keep key projections sorted and the two-word dirty and root entries
 intact. The live solver, leaf clone and rollback loans still need the
 same job provider. No shared type changes requested or needed.
+
+## Compiler change during the Update 4 gate
+
+### Lists, graph, lengths and txn
+
+The environment switched to 91ed8193 at 17:17:51 UTC. The parent
+stopped at its pin check. Refresh group-owned pins and evidence on
+that compiler. In particular lists/oracle/compiler-pin still names
+9d7587d8. The earlier parent check set CARGO_PROFILE_RELEASE_LTO
+globally and broke the paid_by_use release link assertion. Fixed at
+b51646cf9 by limiting it to rlibs for bare rustc. Stock layout and
+the observed build both passed 112 tests after that change.
