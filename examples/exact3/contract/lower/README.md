@@ -421,14 +421,19 @@ the four modules in [tags](tags/README.md), the eight partial
 [styles](styles/README.md) modules and the [values](values/README.md),
 [locales](locales/README.md), [sites](sites/README.md), [expressions](expressions/README.md),
 [sources](sources/README.md), [termination](term/README.md),
-[transforms](transforms/README.md), [collections](collections/README.md), [assets](assets/README.md)
+[transforms](transforms/README.md), [collections](collections/README.md),
+[params](params/README.md), [assets](assets/README.md)
 and [layout warnings](warnings_layout/README.md)
 adapters use the same library. Both lower and origin must reach K through
 tag and value calls, locale services, site capture, selection programs, shape declarations,
 source declarations, collection flows and tree transforms. Eight
 collection work tests run again with the group's alternate bindings,
 alongside four boundary tests. Their names are checked against the
-stock results before counting them as supplemental cases. The 205 lower tests, 110 CLI
+stock results before counting them as supplemental cases. The
+parameter call inventory is checked against the five installed
+modules. Both lower and the 25 core evaluation tests must reach
+their required parameter entries. The evaluation suite must also
+reach layout and asset services. The 205 lower tests, 110 CLI
 library tests and 12 CLI termination cases each require a completed
 analysis pass plus completed termination calls. The origin suite
 lowers plans without requesting this analysis at the pin. Lower
@@ -470,7 +475,7 @@ Data, generated bindings and constant projections are excluded.
 | Directory | Rust | Python | K | JavaScript | Shell including check.sh |
 |---|---:|---:|---:|---:|---:|
 | oracle | 824 | 887 | 220 | 36 | 26 |
-| oracle/adapter | 230 | 502 | 0 | 0 | 0 |
+| oracle/adapter | 230 | 660 | 0 | 0 | 0 |
 | tags/oracle | 1,384 | 356 | 267 | 13 | 28 |
 | tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |
 | styles/oracle | 8,163 | 1,712 | 2,218 | 13 | 27 |

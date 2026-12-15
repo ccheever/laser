@@ -4,7 +4,7 @@ import hashlib, json, os, re, runpy, shutil, subprocess, sys
 sys.dont_write_bytecode = True
 from rom import rom, string, tables
 from observed import observed
-import group_projections
+import group_projections, params_projection
 
 adapter = Path(__file__).resolve().parent
 work = Path.cwd()
@@ -90,8 +90,9 @@ module.write_text(text.replace(marker,marker+"""
     if matches!(r >> 32, 10 | 11) {
         assert_eq!(r as u32, row_syntax(rows) as u32);
     }"""))
+param_calls,param_helpers=params_projection.install(lower,tree,overlay)
 bindings=work/'observed.rs'
-bindings.write_text(observed((work/'combined_abi/combined.rs').read_text()))
+bindings.write_text(observed((work/'combined_abi/combined.rs').read_text())+'\n'+param_helpers)
 # Record the stock build inputs before appending any supplemental probes.
 manifest={}
 for package in ('contract/lower','contract/types','plan','host/svg-file'):
@@ -146,7 +147,7 @@ def suite(name, args, *, binary=None):
     if binary is None:
         expected={"integrated":(205,0,3),"dependent":(177,0,2),
                   "width":(3,0,0),"sessions":(2,0,0),
-                  "cli":(110,0,0),"termination":(12,0,0)}[name]
+                  "cli":(110,0,0),"termination":(12,0,0),"eval":(25,0,0)}[name]
     else:
         expected=(1,0,0)
     if (passed,failed,ignored)!=expected:
@@ -161,6 +162,14 @@ def suite(name, args, *, binary=None):
     print("Completed bindings",len(bindings_called),"locale modules",locale_modules,flush=True)
     if not bindings_called:
         sys.exit(f"{name} did not complete a K call")
+    if name in ("integrated","eval"):
+        required={entry for entry,packages in param_calls.items() if args[0] in packages}
+        assert required
+        if missing:=required.difference(bindings_called):
+            sys.exit(f"{name} did not reach parameter calls {sorted(missing)}")
+    if name=="eval":
+        assert "cl_warnings_layout" in bindings_called and 13 in layout_ops
+        assert {"cl_assets_default_intent","cl_assets_generic"}<=set(bindings_called)
     analyzed=term.exists() and term.read_text()=="termination"
     # The origin tests lower plans. The CLI asks for the analysis pass.
     if name in ("integrated","cli","termination"):
@@ -217,6 +226,7 @@ def suite(name, args, *, binary=None):
 checks={}
 checks["lower"]=suite("integrated",["contract-lower"])
 checks["dependent"]=suite("dependent",["exact-engine-origin"])
+checks["eval"]=suite("eval",["exact-core-eval"])
 checks["cli"]=suite("cli",["contract","--lib"])
 checks["termination"]=suite("termination",["contract","--test","termination_coverage"])
 if checks["lower"]:

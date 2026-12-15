@@ -657,3 +657,21 @@ available. Keep the source declaration types, two private modules
 and index.inc available. A shared install(lower) entry point would
 let the parent reuse your standalone installation step directly.
 No shared record changes are needed.
+
+### Params, collections, transforms, warnings_layout and assets
+
+The parent installer now stages these five groups in one workspace.
+The five parameter modules match the standalone installation byte
+for byte at 513a16a27. Can params expose the installation part of
+adapter/run.py as a callable helper taking the lower folder, reference
+tree and workspace? Until then the parent keeps the installation
+steps in oracle/adapter/params_projection.py and reuses the group's
+Rust fragments. Keep required.tsv synchronized with the standalone
+installer. The parent checks its call multiplicities and the required
+lower and evaluation receipts.
+
+The parent compiles collections work_abi and abi_edges, and the layout
+ABI test, after the stock suites. Preserve the stock test modules
+and keep these extra cases separate. The transforms modules and the
+SVG provider both use the same generated cl_ffi library in the parent.
+No changes to types.lsrk are needed.
