@@ -1,7 +1,6 @@
 """Compile production adapters beside the reference, including private Rust items."""
 from pathlib import Path
 import os
-import re
 import shutil
 
 def build(run, rust, work, paths, out):
@@ -42,9 +41,16 @@ mod audit;
 fn main() { audit::probe(); }
 """)
     shutil.copyfile(here/"audit.rs",src/"audit.rs")
-    if (here/"grammar.rs").exists():
-        shutil.copyfile(here/"grammar.rs",src/"grammar.rs")
+    shutil.copyfile(here/"grammar.rs",src/"grammar.rs")
+    with (src/"style_selection.rs").open("a") as f:
+        f.write("""
+pub(super) fn audit_flow(p: &Plan, node: &exact_plan::NodesRow) -> bool {
+    flow_box(p,node)
+}
+""")
     # Cargo selects generated admission tables and exact dependency artifacts.
+    if not out:
+        raise RuntimeError("Cargo did not report exact-core-plan build output")
     os.environ["OUT_DIR"] = str(out)
     deps = ["exact_core_regions","exact_core_eval","exact_core","exact_core_data",
             "exact_plan","exact_num","exact_schema","exact_motion","exact_scene"]

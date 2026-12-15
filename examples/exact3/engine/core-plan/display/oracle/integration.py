@@ -38,6 +38,8 @@ def trial(work,cwd,label,args,entries):
     cmd=CARGO+args
     ledger=work/(label+'.tsv')
     env=dict(os.environ,EXACT_CORE_PLAN_CENSUS_OUTPUT=str(ledger))
+    if label!='stock':
+        env['CARGO_TARGET_DIR']=str(work/(label+'-target'))
     if label=='observe':
         env['DISPLAY_TRACE']=str(work/'trace')
     p=subprocess.run(cmd,cwd=cwd,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
@@ -76,6 +78,7 @@ def integrated(rust,work,record=False):
         lines=trace.read_text().splitlines()
         expected=PORT/'scope.tsv'
         distinct=''.join(s+'\n' for s in sorted(set(lines)))
+        (work/'scope.tsv').write_text(distinct)
         if record:
             expected.write_text(distinct)
         observed.update(calls=len(lines),distinct=len(set(lines)),matches=expected.read_text()==distinct)
