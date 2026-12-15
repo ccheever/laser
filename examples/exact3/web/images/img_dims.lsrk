@@ -1,9 +1,228 @@
+// Rust string indexing can panic at either byte boundary in a Unicode tag.
+const WEB_IMAGES_PANIC: u64=0xffffffffffffffff
+
 fn web_images_valid(w, h: u32) -> u64:
 	if w==0 or h==0 or w>65535 or h>65535: return 0
 	return (as_u64(w)<<32)|as_u64(h)
 
+fn web_images_be16(s: Slice[u8], i: u32) -> u32:
+	return (as_u32(s[i])<<8)|as_u32(s[i+1])
+
+fn web_images_be32(s: Slice[u8], i: u32) -> u32:
+	return (web_images_be16(s:, i:)<<16)|web_images_be16(s:, i: i+2)
+
+fn web_images_jpeg(s: Slice[u8]) -> u64:
+	facets fuel
+	var i: u32=2
+	while i<s.len:
+		if s[i]!=255: return 0
+		while i<s.len and s[i]==255: i+=1
+		if i==s.len: return 0
+		let m=s[i]
+		i+=1
+		if m<=1 or (m>=208 and m<=216): continue
+		if m==217 or m==218 or s.len-i<2: return 0
+		let n=web_images_be16(s:, i:)
+		if n<2 or n>s.len-i: return 0
+		if m>=192 and m<=207 and m!=196 and m!=200 and m!=204:
+			if n<7: return 0
+			return web_images_valid(w: web_images_be16(s:, i: i+5), h: web_images_be16(s:, i: i+3))
+		i+=n
+	return 0
+
+fn web_images_webp(s: Slice[u8]) -> u64:
+	if s.eq_at(12,b"VP8L") and s[20]==47:
+		let bits=s.read_u32_le(21)
+		return web_images_valid(w: (bits&16383)+1, h: ((bits>>14)&16383)+1)
+	if s.len<30: return 0
+	if s.eq_at(12,b"VP8 ") and (s[20]&1)==0 and s.eq_at(23,b"\x9d\x01\x2a"):
+		return web_images_valid(w: s.read_u16_le(26)&16383, h: s.read_u16_le(28)&16383)
+	if s.eq_at(12,b"VP8X"):
+		let w=s.read_u16_le(24)|(as_u32(s[26])<<16)
+		let h=s.read_u16_le(27)|(as_u32(s[29])<<16)
+		return web_images_valid(w: w+1, h: h+1)
+	return 0
+
+fn web_images_ci(s, lower: Slice[u8]) -> bool:
+	if s.len!=lower.len: return false
+	for i in 0..<s.len:
+		if (s[i]|32)!=lower[i]: return false
+	return true
+
+fn web_images_space(b: u8) -> bool:
+	return b==32 or b==9 or b==10 or b==12 or b==13
+
+// Rust trims Unicode whitespace around '=' and numbers, ASCII between names.
+fn web_images_skip(s: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var i=start
+	while i<s.len:
+		let x=base_scalar(s:, at: i)
+		if not base_whitespace(as_u32(x)): break
+		i=as_u32(x>>32)
+	return i
+
+fn web_images_rtrim(s: Slice[u8]) -> u32:
+	facets fuel
+	var n=s.len
+	while n>0:
+		var i=n-1
+		while i>0 and (s[i]&192)==128: i-=1
+		if not base_whitespace(as_u32(base_scalar(s:, at: i))): break
+		n=i
+	return n
+
+fn web_images_px(s: Slice[u8]) -> u32:
+	let i=web_images_skip(s:, start: 0)
+	let text=s.tail(i)
+	var end=web_images_rtrim(text)
+	if end>=2 and (text[end-2]&192)==128: return 65536
+	if end>=2 and web_images_ci(s: text.tail(end-2).take(2), lower: b"px"):
+		end=web_images_rtrim(text.take(end-2))
+	if end==0: return 0
+	for j in 0..<end:
+		let c=text[j]
+		if c!=46 and (c<48 or c>57): return 0
+	var bits: FixedArray[u64,1]=fixed_new()
+	if base_float(s: text.take(end), single: false, edit dst: bits.as_mut_slice())!=0: return 0
+	let v=f64_from_bits(bits[0])
+	let rounded=f64_round(v)
+	if rounded<1.0 or rounded>65535.0: return 0
+	if v-rounded>0.000001 or rounded-v>0.000001: return 0
+	return as_u32(f64_to_i32_sat(rounded))
+
+fn web_images_attributes(s: Slice[u8]) -> u64:
+	facets fuel
+	var w: u32=0
+	var h: u32=0
+	var i: u32=0
+	while i<s.len:
+		if web_images_space(s[i]) or s[i]==47:
+			i+=1
+			continue
+		let start=i
+		while i<s.len and not web_images_space(s[i]) and s[i]!=61 and s[i]!=47: i+=1
+		let name=s.tail(start).take(i-start)
+		i=web_images_skip(s:, start: i)
+		if i==s.len or s[i]!=61: continue
+		i=web_images_skip(s:, start: i+1)
+		var a=i
+		var b=i
+		if i<s.len and (s[i]==34 or s[i]==39):
+			let quote=s[i]
+			i+=1
+			a=i
+			while i<s.len and s[i]!=quote: i+=1
+			if i==s.len: return 0
+			b=i
+			i+=1
+		else:
+			while i<s.len and not web_images_space(s[i]) and s[i]!=47: i+=1
+			b=i
+		let raw=s.tail(a).take(b-a)
+		if web_images_ci(s: name, lower: b"width"):
+			w=web_images_px(raw)
+			if w==65536: return WEB_IMAGES_PANIC
+			if w==0: return 0
+		if web_images_ci(s: name, lower: b"height"):
+			h=web_images_px(raw)
+			if h==65536: return WEB_IMAGES_PANIC
+			if h==0: return 0
+	return web_images_valid(w:, h:)
+
+fn web_images_svg(s: Slice[u8]) -> u64:
+	facets fuel
+	var i: u32=0
+	while i<s.len:
+		if s[i]!=60:
+			i+=1
+			continue
+		let t=s.tail(i)
+		if t.len<2: return 0
+		if t[1]==33 or t[1]==63:
+			var end=base_find(s: t, needle: b">", start: 0)
+			var n: u32=1
+			if t[1]==63:
+				end=base_find(s: t, needle: b"?>", start: 0)
+				n=2
+			if t.len>=4 and t.eq_at(0,b"<!--"):
+				end=base_find(s: t, needle: b"-->", start: 0)
+				n=3
+			if end<0: return 0
+			i+=as_u32(end)+n
+			continue
+		if t.len>=5 and (t[4]&192)==128: return WEB_IMAGES_PANIC
+		if t.len<5 or not web_images_ci(s: t.tail(1).take(3), lower: b"svg") or not web_images_space(t[4]): return 0
+		var quote: u8=0
+		for j in 5..<t.len:
+			let c=t[j]
+			if quote!=0:
+				if c==quote: quote=0
+			else:
+				if c==34 or c==39: quote=c
+				if c==62: return web_images_attributes(t.tail(5).take(j-5))
+		return 0
+	return 0
+
 @export_abi
 pub fn web_img_dims_decode(s: Slice[u8]) -> u64:
+	if s.len>=24 and s.eq_at(0,b"\x89PNG\r\n\x1a\n") and s.eq_at(12,b"IHDR"):
+		return web_images_valid(w: web_images_be32(s:, i: 16), h: web_images_be32(s:, i: 20))
+	if s.len>=4 and s.eq_at(0,b"\xff\xd8"): return web_images_jpeg(s)
 	if s.len>=10 and (s.eq_at(0,b"GIF87a") or s.eq_at(0,b"GIF89a")):
-		return web_images_valid(w: s.read_u16_le(6), h: s.read_u16_le(8))
+		let gif=web_images_valid(w: s.read_u16_le(6), h: s.read_u16_le(8))
+		if gif!=0: return gif
+	if s.len>=25 and s.eq_at(0,b"RIFF") and s.eq_at(8,b"WEBP"):
+		let webp=web_images_webp(s)
+		if webp!=0: return webp
+	var limit=s.len
+	if limit>8192: limit=8192
+	return web_images_svg(s.take(as_u32(base_validate(s.take(limit)))))
+
+// Bindings carry kind, wire id and the plan's literal predicate.
+@export_abi
+pub fn web_img_dims_binding(tag: Slice[u8], bindings: Slice[u32], count: u32) -> u32:
+	if count==0 or tag.len!=3 or not tag.eq_at(0,b"img") or bindings.len%3!=0: return 0
+	for i in 0..<bindings.len/3:
+		if bindings[i*3]==0 and bindings[i*3+1]==1: return i+1
 	return 0
+
+pub fn web_img_dims_resolve(dims: u64, bindings: Slice[u32]) -> WebImgPolicy:
+	var axes: u32=0
+	let absent=WebImgPolicy(width: 0, height: 0, auto_css: 0)
+	let w=as_u32(dims>>32)
+	let h=as_u32(dims)
+	if web_images_valid(w:, h:)==0 or bindings.len%3!=0: return absent
+	for i in 0..<bindings.len/3:
+		if bindings[i*3]!=1: continue
+		let id=bindings[i*3+1]
+		if id>5 and id!=30: continue
+		if bindings[i*3+2]!=1: return absent
+		axes=axes|(1<<id)
+	var css: u32=0
+	if (axes&42)!=0 and (axes&1)==0: css=1
+	if (axes&0x40000015)!=0 and (axes&2)==0: css+=2
+	return WebImgPolicy(width: w, height: h, auto_css: css)
+
+// mode 0 CSS, 1 static markup, 2 live properties
+@export_abi
+pub fn web_img_dims_write(mode: u32, dims: u64, bindings: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if mode>2: return -3
+	let p=web_img_dims_resolve(dims:, bindings:)
+	if p.width==0: return 0
+	var n: i64=0
+	if mode==0:
+		if (p.auto_css&1)!=0: n=web_images_put(edit dst:, pos: n, data: b"width:auto;")
+		if (p.auto_css&2)!=0: n=web_images_put(edit dst:, pos: n, data: b"height:auto;")
+		return n
+	if mode==1:
+		n=web_images_put(edit dst:, pos: n, data: b" width=\"")
+		n=web_images_number(edit dst:, pos: n, x: p.width)
+		n=web_images_put(edit dst:, pos: n, data: b"\" height=\"")
+		n=web_images_number(edit dst:, pos: n, x: p.height)
+		return web_images_put(edit dst:, pos: n, data: b"\"")
+	n=web_images_put(edit dst:, pos: n, data: b"width:'")
+	n=web_images_number(edit dst:, pos: n, x: p.width)
+	n=web_images_put(edit dst:, pos: n, data: b"',height:'")
+	n=web_images_number(edit dst:, pos: n, x: p.height)
+	return web_images_put(edit dst:, pos: n, data: b"',")

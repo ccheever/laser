@@ -39,7 +39,7 @@ def headers():
     run('rustc','--edition=2021','-O',rust,'-o',work/'headers')
     vectors=run(work/'headers')
     save('headers',vectors)
-    return funcs
+    return funcs+cases.split('fn seeded_tx_img_dims_decoders')[0]
 
 def save(name,vectors):
     p=Path('oracle',name+'.tsv')
@@ -51,17 +51,38 @@ def literal(data):
     return 'b"'+''.join('\\x%02x'%c for c in data)+'"'
 
 def tests():
-    lines=[]
-    for i,line in enumerate(Path('oracle/headers.tsv').read_text().splitlines()):
-        s,w,h=line.split('\t')
+    from struct import pack
+    data=bytearray()
+    for line in Path('oracle/headers.tsv').read_text().splitlines():
+        s,w,h=line.split(chr(9))
         b=bytes.fromhex(s)
-        if not b.startswith(b'GIF'): continue
-        lines.append(f'\tif web_img_dims_decode({literal(b)})!={(int(w)<<32)+int(h)}: return {i+1}')
-    return '\npub fn test_web_images_decode() -> u32:\n'+'\n'.join(lines)+'\n\treturn 0\n'
+        data+=pack('<III',len(b),int(w),int(h))+b
+    return """
+pub fn test_web_images_decode() -> u32:
+	facets fuel
+	let data="""+literal(data)+"""
+	var i: u32=0
+	var n: u32=0
+	while i<data.len:
+		let size=data.read_u32_le(i)
+		let expected=(as_u64(data.read_u32_le(i+4))<<32)|as_u64(data.read_u32_le(i+8))
+		i+=12
+		n+=1
+		if web_img_dims_decode(data.tail(i).take(size))!=expected: return n
+		i+=size
+	return 0
+"""
 
 def stage_k():
     src=work/'webimages.lsrk'
-    src.write_text(Path('img_dims.lsrk').read_text())
+    latest=max(Path('../../base/snapshot').glob('[0-9]*'))
+    for f in Path('vendor/base').glob('*/*.lsrk'):
+        assert f.read_bytes()==(latest/f.name).read_bytes(),f
+        shutil.copyfile(f,work/f.name)
+    stage['base']=latest.name
+    print('base snapshot',latest.name)
+    shutil.copyfile('../types.lsrk',work/'types.lsrk')
+    src.write_text('\n'.join(Path(name+'.lsrk').read_text() for name in ['imports','bytes','img_dims']))
     stage['sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
     for target,flags in [('native',['--emit-abi',work,'--static-lib',work/'libwebimages.a']),
                          ('wasm32',['--target=wasm32','-o',work/'webimages.wasm'])]:
@@ -74,7 +95,7 @@ def replay(src):
     cases=tests()
     p=work/'replay.lsrk'
     p.write_text(src+cases)
-    result=json.loads(run(laser,'test',p,'--json'))
+    result=json.loads(run(laser,'test',p,'--pilot-fuel','50000000','--json'))
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
     assert result['ok'] and result['passed']==cases.count('pub fn test_')>0
     stage['replay']=result
@@ -84,7 +105,7 @@ def replay(src):
     for name,a,b in faults:
         assert src.count(a)==1,a
         p.write_text(src.replace(a,b)+cases)
-        r=json.loads(run(laser,'test',p,'--json',reject=True))
+        r=json.loads(run(laser,'test',p,'--pilot-fuel','50000000','--json',reject=True))
         assert not r['ok'] and r['failed']>0
         stage['refused'].append(name)
 
@@ -95,8 +116,9 @@ def main():
     stage=evidence['rung2']=dict(commands=[])
     evidence['rustc']=run('rustc','--version').strip()
     assert evidence['rustc'].split()[1] in (Path(env['RUST_TREE'])/'rust-toolchain.toml').read_text()
-    headers()
-    replay(src)
+    from native import compare
+    compare(mode,run,work,stage,headers())
+    if mode!='bench': replay(src)
 
 if __name__=='__main__':
     try: main()
