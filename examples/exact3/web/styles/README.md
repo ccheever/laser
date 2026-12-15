@@ -88,7 +88,9 @@ the Rust pin, K_PIN and EXACT3_PIN set and a writable CARGO_TARGET_DIR.
 When omitted, the Rust tree defaults to EXACT3_BASE and the build cache
 to a private temporary directory. The K and Wasm replay modes use only
 the committed sources and vectors. The optional STYLE_SHELL_INIT points
-to an environment script sourced by each mutation shell.
+to an environment script sourced by each mutation shell. Set
+STYLE_MUTATION_JOBS=1 to run the same sample with one worker while
+other builds are active. The default is two workers.
 The command `./check.sh` builds, verifies, checks Rust vectors, tests the
 three K builds, tests Wasm, runs seeded mutations and links both suites.
 The integrated run writes evidence and returns failure if a suite fails.
@@ -110,7 +112,7 @@ cache. None of the test programs or fixtures are edited.
 | `./check.sh integrate` | Relink scoped, crate and dependent tests after vectors |
 | `./check.sh bench` | Seven timed pairs for the HTML attribute workload and peak RSS |
 
-The harness counts 3,245 lines of Python, Rust, JavaScript and K under
+The harness counts 3,247 lines of Python, Rust, JavaScript and K under
 oracle, plus 784 Rust lines in oracle/adapter. The integration driver
 retains the Rust type declarations and literal root constants in scratch.
 Scaffolding and dependencies are excluded from source coverage.

@@ -8,7 +8,9 @@ def sources():
 
 def command(name,folder=P('$TMPDIR/mutations')):
     run='if [ -n "$STYLE_SHELL_INIT" ]; then . "$STYLE_SHELL_INIT"; fi; python3 -B oracle/mutate.py'
-    return ['kmutate',name,'--root','.', '--jobs','2','--max','40','--seed','1055','--out',str(folder/(name+'.tsv')),'--run',run]
+    jobs=os.environ.get('STYLE_MUTATION_JOBS','2')
+    assert jobs in ('1','2')
+    return ['kmutate',name,'--root','.', '--jobs',jobs,'--max','40','--seed','1055','--out',str(folder/(name+'.tsv')),'--run',run]
 
 def record(stage,folder,name):
     assert (folder/name).read_bytes()==P(name).read_bytes()
