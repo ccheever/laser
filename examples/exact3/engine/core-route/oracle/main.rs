@@ -235,6 +235,10 @@ fn invalid_tables() {
                 .flat_map(|w| w.to_le_bytes())
                 .collect::<Vec<_>>())
         );
+        match exact_core_route::Routes::new(p) {
+            Ok(_) => println!("table_new ."),
+            Err(err) => println!("table_new {}", hex(err.as_bytes())),
+        }
         for (mode, raw) in [
             (2, ""),
             (0, "/products"),

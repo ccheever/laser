@@ -35,6 +35,17 @@ pub fn invalid_tables() -> Vec<(&'static str, PlanBuilder)> {
     let mut max_parent = fixture();
     max_parent.route("orphan", "/orphan", Some(RoutesId(u32::MAX)), false, false);
     let mut cases = vec![("orphan", orphan), ("max_parent", max_parent)];
+    let mut order = fixture();
+    order.route(
+        "other",
+        "/r20_0/:id",
+        Some(RoutesId(u32::MAX)),
+        false,
+        false,
+    );
+    let nf = order.route("r20_1", "/products", Some(RoutesId(u32::MAX)), false, true);
+    order.set_route_pages(nf, "@static", &[Value::str("é")]);
+    cases.push(("parent_order", order));
     for (label, name, pattern, conflict, pages) in [
         ("shadow", "home", "", false, true),
         ("pattern", "home", "/p/:id", false, true),

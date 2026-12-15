@@ -10,6 +10,11 @@ def replay(lines):
         elif op=='table':
             label,plan=args
             yield f"const CR_TABLE_{label}: Slice[u8]={lit(plan)}\n"
+        elif op=='table_new':
+            error='' if args[0]=='.' else args[0]
+            yield f"""pub fn test_cr_new_{label}() -> bool:
+  return cr_constructor(plan: CR_TABLE_{label}, error: {lit(error)})
+"""
         elif op=='table_url':
             mode,raw,code,value,fix=['' if v=='.' else v for v in args]
             yield f"""pub fn test_cr_{label}_{i}() -> bool:

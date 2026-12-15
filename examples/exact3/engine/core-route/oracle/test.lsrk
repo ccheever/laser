@@ -79,3 +79,13 @@ pub fn test_cr_json_depth() -> bool:
     value=rtAdd(a: parent, v: value, edit h: heap.as_mut_slice())
   let refused=rtJson(root: value, edit h: heap.as_mut_slice())
   return refused==0 and heap[5]==0
+
+fn cr_constructor(plan, error: Slice[u8]) -> bool:
+  var data: FixedArray[u32,1024]=fixed_new()
+  let count=plan.len/4
+  for i in 0..<count: data[i]=plan.read_u32_le(i*4)
+  var heap: FixedArray[u32,4096]=fixed_new()
+  let refusal=cr_new(p: data.as_slice().take(count), edit h: heap.as_mut_slice())
+  if heap[5]!=0: return false
+  if error.len==0: return refusal==0
+  return refusal!=0 and rtIs(a: refusal, s: error, h: heap.as_slice())
