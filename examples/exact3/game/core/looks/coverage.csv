@@ -9,4 +9,4 @@ game/core/src/tests/present_retirement.rs,160,test,replayed,2,looks/transaction.
 game/core/src/tests/present_values.rs,71,test,replayed,2,looks/transaction.lsrk looks/oracle/fixtures.lsrk,Counted field claims at both sizes including copy seed
 game/core/tests/hints.rs,124,test,replayed,2,looks/oracle/row_tests.lsrk looks/rows.lsrk looks/transaction.lsrk,Original game and extended two-present windows
 game/core/tests/publications.rs,102,test,replayed,2,looks/publish.lsrk looks/oracle/fixtures.lsrk,HUD typed shape and byte reads including missing name and both mismatch diagnostics
-game/core/tests/spare.rs,191,test,untouched,0,,Requires spare index and frame scope users. Rust suite runs with integrated hooks
+game/core/tests/spare.rs,191,test,replayed,2,looks/oracle/spare.lsrk,Held range specialization for every batch and measurement input. Compares counts and seeded refusal. General index remains Rust
