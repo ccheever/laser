@@ -55,7 +55,7 @@ Once slots are gone, send LA_LEAF_RETIRE until the saved stack is empty.
 Return drained=true at that point. All loans can then be released.
 
 The combined build receives its text module from the text group.
-Refresh that module to 006 and keep it ahead of tree in the join. No new shared
+Keep it ahead of tree and include it once in the join. No new shared
 records are requested.
 
 ## Integrated test handoff
@@ -99,8 +99,9 @@ check the lead can still collect a fresh file in its disposable copy.
 
 The existing vendor/base/002/text.lsrk path now contains the bytes of
 snapshot 006. Keep it at that path for the leaf and graph consumers.
-The root build at 57a646087 reported text/vendor/base/text.lsrk still
-matching 001 and 002. That separate copy belongs to the text group.
+The root build at 57a646087 reported an old text group copy. The
+merge at 8962c013c1 brought in the group's refresh. Both text files
+now match 006.
 The tree check validates its own text file, the parent table and the
 lengths math files against BASE_SNAPSHOTS or the published snapshots
 in a full checkout. The full parent join uses the text group's copy.
@@ -110,3 +111,11 @@ ordinal and one permutation word per sibling. A new child adds one
 entry. Physical slot numbers are translated back only for changed
 ordinals. The bitmap loan stays separate. The heap retains the two
 header words and keeps free blocks in address order for coalescing.
+
+The parent journal service at 8962c013c1 now connects the transaction
+insert, move and finish operations on K test trees. Keep the same
+job and owner token while detaching and attaching. An outstanding
+ancestor walk can persist after the insertion is undone. In a live
+job the provider must evict the cache and measured leaf before undo,
+and supply saved removal payloads until release. This still requires
+the shared job service above.

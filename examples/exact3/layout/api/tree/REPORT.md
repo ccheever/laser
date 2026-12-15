@@ -26,8 +26,8 @@ and standalone Rust tests in scope.
   predicates. K validates ancestor cycles, positions and recycling.
   The adapter still uses Rust slots and Rc payloads for insert, style
   replacement, anonymous style construction and structural mutation.
-  The packed K version uses one u32-indexed loan for rows. 562 of 1,429 lines occur in
-  unchanged Rust function bodies, including wrappers.
+  The packed K version uses one u32-indexed loan for rows. Of 1,429
+  lines, 562 occur in unchanged Rust functions, including wrappers.
 * style/undo.rs still needs the transfer of held payloads from live jobs
   to rollback and retirement. K chooses the ancestor repair order,
   reparent phases, child batch boundaries and restoration requests.
@@ -51,11 +51,11 @@ unchanged. The Python scripts parse under Python 3.9 grammar.
 The Darwin SDK linker failure remains unverified on this machine.
 
 Standalone native64 and wasm32 Lean each approved 2,714 of 4,527 sites
-with 1,813 residual. The combined build approved 7,418 of 12,967 per
-target with 5,549 residual. All four release builds passed. The joined
-Wasm module had no imports. The separate text group still supplied an
-older base text module in the combined build. The tree group uses the
-published snapshot 006 and verifies every base dependency it joins.
+with 1,813 residual. After the integration merge at 8962c013c1, the
+combined build approved 7,513 of 13,120 per target with 5,607 residual.
+All four release builds passed. The joined Wasm module had no imports.
+The combined build confirmed both text modules match snapshot 006.
+The tree check verifies its text, the parent table and five math files.
 
 The main suite passed 161 checks on native-o3, native-asan-ubsan and
 Pilot, including 136 harvested from Rust. The second suite passed 14
@@ -75,6 +75,12 @@ The stock release suites passed all 112 exact-layout and 67
 exact-layout-flex cases, including normally ignored tests. Rust warned
 about unused imports, variables and helpers. The later check adds
 more private boundary tests and instruments the K adapter files.
+
+The archived kmutate sweep refused 35 of 36 sampled changes across
+15 production files and three K adapter files. No fault timed out.
+It exited 1 for the equivalent free-list comparison described in
+mutation-survivors.tsv. The site-by-site record is in oracle/audit.tsv.
+The sample does not cover every possible change.
 
 ## Baseline
 

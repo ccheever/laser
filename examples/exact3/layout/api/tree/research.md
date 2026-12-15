@@ -606,3 +606,21 @@ For the combined sample I used the script and sources from a single
 unchanging archive. The audit is separate from the 29 deterministic
 mutations in check.sh. It leaves every survivor visible even when the
 change is equivalent.
+
+The archived audit of a35e4eccc completed with 35 refusals and one
+equivalent survivor in 36 seeded changes. All 18 reports recorded zero
+timeouts. The sampled sites, substitutions and results match the
+committed ledger. The audit exited 1 with the following output.
+
+```
+kmutate: heap.lsrk: 2 seeded, 1 refused, 0 timed out, 1 SURVIVED
+  SURVIVED heap.lsrk:49  `<` -> `<=`   while next!=0 and next<id:
+```
+
+The merge of 7ed7c602af brought in the updated parent journal service,
+the cold drain and the text group's refreshed Unicode module. I compared
+the joined tree and main replay against the archived inputs byte for
+byte. The transaction and graph sources selected by limits.py and the
+Rust overlay helper were unchanged. The parent build at 8962c013c1
+reported both copies of text matching 005 and 006. Both targets approved
+7,513 of 13,120 sites and the linked Wasm had zero imports.
