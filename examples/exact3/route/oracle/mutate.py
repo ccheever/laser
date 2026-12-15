@@ -66,7 +66,7 @@ seeds += [
     ("A12", "d=65536+(d-55296)", "d=65537+(d-55296)"),
     ("A13", "return 390", "return 391"),
     ("A14", "if c<2048:", "if c<2047:"),
-    ("A15", "if n!=1:\n      let ignored142", "if n==1:\n      let ignored142"),
+    ("A15", "if n!=1:\n      let ignored142", "if n>1:\n      let ignored142"),
 ]
 failures = []
 for name,old,new in seeds:
