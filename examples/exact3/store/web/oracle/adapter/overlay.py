@@ -295,6 +295,43 @@ def change_table(src):
     path.write_text(text+"\n"+(here/"table.rs").read_text())
 
 
+def change_group(src):
+    path=src/"native/group.rs"
+    text=path.read_text()
+    text=text[:text.index("#[derive(Clone, Debug)]\npub struct Group")]+text[text.index("/// One of the engine's logs"):]
+    text=text[:text.index("    fn new(p: &Packet)")]+text[text.index("    /// An empty segment"):]
+    text=text[:text.index("#[derive(Clone)]\nstruct Packet")]+text[text.index("/// The chain as the design"):]
+    text=text[:text.index("/// A group read at a place")]+text[text.index('#[cfg(test)]\n#[path = "group_tests.rs"]'):]
+    text=forward(text,{
+        "log_first":"""let mut b=vec![0;UNIT];
+            assert!(k::sw_log_first(store as u64,(store>>64)as u64,file,&mut b).unwrap());
+            group_meter(4,b.len() as u64);
+            b""",
+        "log_view":"""group_meter(4,b.len() as u64);
+            k::outcome(k::sw_log_view(b,store as u64,(store>>64)as u64,file).unwrap()).map(drop)""",
+        "segment_data":"""let mut dst=vec![0;HOST];
+            k::outcome(k::sw_segment_data(number,engine,&mut dst).unwrap())?;
+            Ok(dst)""",
+        "empty":"""let mut logical=vec![0;UNIT];
+            assert!(k::sw_segment_empty(epoch,first,&mut logical).unwrap());
+            Ok(Self{number,frame,logical,records:Vec::new(),group_starts:Vec::new()})""",
+        "records":"""let mut cursor=[0;3];
+            let mut answer=Vec::new();
+            while let Some(segment)=self.segments.get(cursor[0] as usize){
+                match k::sw_chain_cursor(&mut cursor,self.segments.len() as u32,segment.records.len() as u32).unwrap(){
+                    0=>break,
+                    1=>continue,
+                    2=>answer.push(segment.records[cursor[2] as usize]),
+                    _=>unreachable!()
+                }
+            }
+            answer""",
+        "epoch":"k::sw_segment_read(&self.logical,false).unwrap()",
+        "first":"k::sw_segment_read(&self.logical,true).unwrap()",
+    })
+    path.write_text(text+"\n"+(here/"group.rs").read_text())
+
+
 def install(lane,work):
     tree=work/"overlay"
     if not (tree/"Cargo.lock").exists():
@@ -326,5 +363,6 @@ def install(lane,work):
     change_log(src)
     change_plan(src)
     change_table(src)
+    change_group(src)
     shutil.copyfile(here/"rows.rs",src/"rows.rs")
     return tree

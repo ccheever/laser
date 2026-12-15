@@ -1,0 +1,65 @@
+// The caller resolves one catalogue handle per request. Keep the query
+// order and the site mask together, including the shared applying site.
+@export_abi
+fn es_site(step: u32, found: bool, edit mask: Slice[u32]) -> u32:
+	if mask.len==0 or step>4: return STYLE_BAD
+	if step==0:
+		mask[0]=0
+		return 3
+	if found: mask[0]=mask[0]|1<<(step-1)
+	if step==1: return 4
+	if step==2: return 7
+	if step==3: return 5
+	return 0
+
+// Low bit selects a named token, high bit the effective colour scheme.
+@export_abi
+fn es_context(named, supplied, dark, viewport: bool) -> u32:
+	var tag: u32=0
+	if named: tag=1
+	if (supplied and dark) or (not supplied and viewport): tag+=2
+	return tag
+
+@export_abi
+fn es_trace_error(code,node: u32, text: Slice[u8], near: Slice[u32], edit dst: Slice[u8]) -> u32:
+	if code==1: return style_write(edit dst:, p: 0, s: b"losing declaration claimed as token winner; rebuild development sites")
+	if code==2: return style_write(edit dst:, p: 0, s: b"missing effective mode")
+	if code==7: return style_write(edit dst:, p: 0, s: b"a shared style has no applying range; rebuild development sites")
+	if code==11: return style_write(edit dst:, p: 0, s: b"missing applying declaration")
+	if code==12: return style_write(edit dst:, p: 0, s: b"invalid selected token")
+	if code==13: return style_write(edit dst:, p: 0, s: b"invalid computed style")
+	if code==14: return style_write(edit dst:, p: 0, s: b"development sites: corrupt table; rebuild the development bundle")
+	if code==15: return style_write(edit dst:, p: 0, s: b"invalid selection program bytes")
+	var p: u32=0
+	if code==5: return style_write(edit dst:, p:, s: text)
+	if code==6:
+		p=style_write(edit dst:, p:, s: text)
+		return style_write(edit dst:, p:, s: b"; reopen before reading origins")
+	if code==9:
+		p=style_write(edit dst:, p:, s: b"no node ")
+		if p>=dst.len: return STYLE_BAD
+		let n=base_digits(bits: as_u64(node), is_signed: false, edit dst: dst.tail_mut(p))
+		if n<0: return STYLE_BAD
+		return style_write(edit dst:, p: p+as_u32(n), s: b" is mounted")
+	if code==256:
+		p=style_write(edit dst:, p:, s: b"`")
+		p=style_write(edit dst:, p:, s: text)
+		return style_write(edit dst:, p:, s: b"` is a property, not a style; choose a schema style property")
+	if code==257:
+		if near.len<3: return STYLE_BAD
+		p=style_write(edit dst:, p:, s: b"no schema style property `")
+		p=style_write(edit dst:, p:, s: text)
+		p=style_write(edit dst:, p:, s: b"`; near names: ")
+		for i in 0..<3:
+			if i!=0: p=style_write(edit dst:, p:, s: b", ")
+			if p>=dst.len: return STYLE_BAD
+			let n=sc_name(family: b"StyleId", id: near[i], edit dst: dst.tail_mut(p))
+			if n>=SC_SHORT: return STYLE_BAD
+			p+=n
+		return p
+	if code==3: p=style_write(edit dst:, p:, s: b"token `")
+	else if code==8: p=style_write(edit dst:, p:, s: b"style property `")
+	else: return STYLE_BAD
+	p=style_write(edit dst:, p:, s: text)
+	if code==3: return style_write(edit dst:, p:, s: b"` has no source range; rebuild development sites")
+	return style_write(edit dst:, p:, s: b"` has no origin; rebuild development sites")

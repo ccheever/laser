@@ -42,7 +42,7 @@ fn mcp_resource(s: Slice[u8], c: McpCall, edit dst: Slice[u8]) -> u64:
 				n=mcp_put(edit dst:, at: n, text: b"`")
 				return mcp_done(tag: 7, n:)
 			n=mcp_context_json(s:, ctx: mcp_get(s:, p: c.cfg, key: b"c"), epoch: c.epoch, edit dst:)
-			if n>MCP_MAX_CONTEXT_BYTES: return mcp_text(edit dst:, tag: 7, text: b"context exceeds 4096 byte limit")
+			if n>MCP_MAX_CONTEXT_BYTES: return mcp_text(edit dst:, tag: 21, text: b"context exceeds 4096 byte limit")
 	return mcp_done(tag: 20, n:)
 
 fn mcp_budget_detail(edit dst: Slice[u8], at: u32, dim: u32, used, limit, requested: u64) -> u32:

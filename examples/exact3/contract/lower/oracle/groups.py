@@ -1,0 +1,97 @@
+"""Discover group checks and join production files in the published order."""
+from pathlib import Path
+import csv,hashlib,json,os,re
+from join import joined, parts,src
+from records import probe
+
+def entries(root, name):
+    manifest=root/name
+    if not manifest.exists():
+        return []
+    return [line for raw in manifest.read_text().splitlines()
+            if (line:=raw.split('#',1)[0].strip())]
+
+def groups():
+    with (src/'GROUPS.tsv').open() as f:
+        for record in csv.DictReader(f,delimiter='\t'):
+            directory=src/record['group']
+            if directory.is_dir():
+                yield directory
+
+def sources(folder):
+    if folder.name=='foundation':
+        return [folder/(part+'.lsrk') for part in parts]
+    if (folder/'sources.txt').exists():
+        return [folder/rel for rel in entries(folder,'sources.txt')]
+    return [p for p in sorted(folder.glob('*.lsrk')) if not p.stem.startswith(('test_', 'check_'))
+            and not p.stem.endswith(('_tests','_test')) and p.stem!='tests']
+
+def assemble():
+    base=['fields.lsrk','text.lsrk','checksum.lsrk','radix.lsrk','cursor.lsrk']
+    group_paths={}
+    for folder in groups():
+        for module in entries(folder,'base.txt'):
+            module=Path(module).with_suffix('.lsrk').as_posix()
+            if module not in base:
+                base.append(module)
+        files=sources(folder)
+        for file in files:
+            assert file.is_file() and file.resolve().is_relative_to(folder),file
+        if files:
+            group_paths[folder.name]=files
+    paths=[src/'vendor/base'/name for name in base]+[src/'types.lsrk']
+    paths.extend(path for group in group_paths.values() for path in group)
+    assert len(set(map(Path.resolve,paths)))==len(paths)
+    names={}
+    bodies=[]
+    for path in paths:
+        body=joined(path).expandtabs(2)
+        for symbol in re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',body,re.M):
+            if symbol in names:
+                raise ValueError(f'{path}: duplicate {symbol} from {names[symbol]}')
+            names[symbol]=path
+        bodies.append(body)
+    return '\n'.join(bodies),[str(p.relative_to(src)) for p in paths]
+
+def check(run,work,laser):
+    results={}
+    failures=[]
+    for folder in groups():
+        if folder.name=='foundation':
+            continue
+        if not (folder/'check.sh').is_file():
+            if sources(folder):
+                failures.append(folder.name+' has sources but no check.sh')
+            continue
+        print('Checking',folder.name,flush=True)
+        cmd=['bash','check.sh']
+        if 'LANE_ROOT' in os.environ:
+            cmd=['bash','-c','source "$LANE_ROOT/lane-env.sh" && exec bash ./check.sh']
+        p=run(*cmd, cwd=folder, log='group_'+folder.name,success=False)
+        results[folder.name]=dict(command=folder.name+'/check.sh',status=p.returncode)
+        if not p.returncode and (folder/'evidence.json').exists():
+            results[folder.name]['evidence']=json.loads((folder/'evidence.json').read_text())
+        if p.returncode:
+            print(p.stdout[-1800:],flush=True)
+            failures.append(folder.name+' check failed')
+    records,fields=probe(src,work)
+    run(laser,'build','records.lsrk','--release','--lean','--static-lib','librecords.a',log='records_build')
+    output=run(laser,'test','records.lsrk',log='records').stdout
+    assert f'{records}/{records} passed' in output
+    print(output.strip(),flush=True)
+    source,paths=assemble()
+    (work/'combined.lsrk').write_text(source)
+    verify=run(laser,'verify','combined.lsrk','--lean',log='combined_verify')
+    approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify.stdout).groups())
+    run(laser,'build','combined.lsrk','--release','--lean','--static-lib','libcombined.a',
+        '--emit-abi','combined_abi',log='combined_build')
+    print('Combined library',len(paths),'files, Lean',approved,'/',sites,flush=True)
+    report=dict(groups=results,paths=paths,records=records,fields=fields,
+                commands=['laser test records.lsrk','laser verify combined.lsrk --lean',
+                          'laser build combined.lsrk --release --lean --static-lib libcombined.a --emit-abi combined_abi'],
+                source_sha256=hashlib.sha256(source.encode()).hexdigest(),
+                approved=approved,residual=sites-approved,failures=failures)
+    (work/'combined.json').write_text(json.dumps(report,indent=2)+'\n')
+    if failures:
+        raise SystemExit('\n'.join(failures))
+    return report

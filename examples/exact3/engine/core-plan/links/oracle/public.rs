@@ -1,0 +1,87 @@
+use exact_core_plan::*;
+
+fn main() {
+    columns();
+    // The full engine and paged source chains from src/tests.rs, followed
+    // by single operations, order reversals and seeded compositions.
+    for (i, start) in [READS, CALL_SENDS, HTTP_SENDS, SOURCES, SCHEDULED_HTTP_SENDS].iter().enumerate() {
+        let mut seed = 0xc03015u32;
+        for input in ["5023","6","","0","1","2","3","4","5","32","33","65","56","0123456","-","-","-"] {
+            let random: String = (0..12).map(|_| {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                (b'0' + ((seed >> 12) % 7) as u8) as char
+            }).collect();
+            let ops = if input == "-" { &random } else { input };
+            let mut s = **start;
+            for op in ops.bytes() {
+                s = match op {
+                    b'0' => s.with_viewport(),
+                    b'1' => s.with_terminal_surface(),
+                    b'2' => s.with_host_facts(),
+                    b'3' => s.with_page(),
+                    b'4' => s.with_accounts(),
+                    b'5' => s.with_members(),
+                    b'6' => s.with_pages(),
+                    _ => unreachable!(),
+                }
+            }
+            println!("source\t{i}\t{ops}\t{}\t{}", s.reads_page() as u32, s.has_schedule() as u32);
+        }
+    }
+}
+
+fn hex(s: &[u8]) -> String {
+    s.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn columns() {
+    use exact_core::scene_delta::columns::Kind::*;
+    use exact_plan::Value as V;
+    let mut table = vec![];
+    for prop in (0..=333).chain([65535]) {
+        table.push(carried_kind(prop).map_or(255, |k| k as u8));
+        if prop % 32 == 31 || prop == 333 || prop == 65535 {
+            println!("kinds\t{}\t{}", prop as usize + 1 - table.len(), hex(&table));
+            table.clear();
+        }
+        if [0,5,18,38,80,127,128,227,253,295,331,332,65535].contains(&prop) {
+            println!("line\t{prop}\t{}",(COLUMNS.store.line)(prop));
+        }
+    }
+    let mut cases = vec![vec![], vec![(5,Bool,V::Bool(false)), (10,Bool,V::Bool(false)),(13,Int,V::Number(-2.0))]];
+    for p in [5,10,24,25,26,29,31] {
+        for on in [true,false] { cases.push(vec![(p,Bool,V::Bool(on))]); }
+    }
+    for p in [26,28,73,224,231] {
+        for s in ["true","false","off","polite","assertive","vertical","vertical!",""] {
+            cases.push(vec![(p,Str,V::from(s))]);
+        }
+    }
+    for (n,lo,hi) in [("bad","0","2"),("5","",""),("-1","1","2"),("1","0","3"),
+        ("10","20","1"),("7","3","3"),("2","0","1"),(" 2.5e-2\u{3000}","-0.1","1.5"),
+        ("inf","NaN","-inf"),("3e38","-3e38","3e38"),("0.0000005","0","1")] {
+        cases.push(vec![(256,Str,V::from(n)), (257,Str,V::from(lo)), (258,Str,V::from(hi))]);
+    }
+    cases.push(vec![(256,Str,V::from("12.34"))]);
+    cases.push(vec![(5,Float,V::Number(-1.0)),(10,Int,V::Number(0.0)),(13,Int,V::Number(-1.0))]);
+    for (i,rows) in cases.into_iter().enumerate() {
+        let mut session=exact_core::CoreSession::new(i as u64+1);
+        session.turn(|turn| {
+            let id=turn.create_text("item")?;
+            for (p,k,v) in rows {
+                assert!((COLUMNS.publish)(COLUMNS.store,turn,id,p,k,Some(&v))?);
+            }
+            Ok(())
+        }).unwrap();
+        let props=session.reader().node_at(0).unwrap().properties;
+        state(&props, 9, [8,4]);
+    }
+}
+
+fn state(p: &exact_core::scene_delta::Properties, flags:u32, masks:[u32;2]) {
+    let mut bytes=Vec::new();
+    if let Some(set)=p.carried() {set.encode(&mut bytes)} else {bytes.extend([0,0])}
+    let f=(COLUMNS.flags)(p,flags,masks);
+    let (b,v)=(COLUMNS.state)(p);
+    println!("state\t{}\t{flags}\t{}\t{}\t{f}\t{b}\t{v}",hex(&bytes),masks[0],masks[1]);
+}

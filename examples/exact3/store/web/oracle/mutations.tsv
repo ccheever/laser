@@ -162,3 +162,66 @@ covers	at_edge	sa_compare(a: key, b: last)<=0	sa_compare(a: key, b: last)<0
 stretch	across	let across=sums[5]+other[4]	let across=sums[5]+other[5]
 stretch	leading	if sums[1]==sums[2]: sums[4]=across	if sums[1]!=sums[2]: sums[4]=across
 stretch	trailing	if other[1]==other[2]: sums[5]=across	if other[1]!=other[2]: sums[5]=across
+logfirst	group_header	sw_make_header(edit dst:, version: 4, kind: 2, tear: 12)	sw_make_header(edit dst:, version: 4, kind: 2, tear: 0)
+logview	group_short	if b.len<4096: return SW_MISSING_LOG	if b.len<4096: return SW_INVALID_LOG
+logview	group_identity	pos: 52)!=file: return SW_OTHER_LOG	pos: 52)==file: return SW_OTHER_LOG
+logview	group_zero	sw_zero(b:, pos: 60, end: 4092)	sw_zero(b:, pos: 61, end: 4092)
+logview	group_kind	if kind!=2: return SW_EXPECT_LOG	if kind==2: return SW_EXPECT_LOG
+engine	engine_size	if engine.len<36: return SW_SHORT_ENGINE	if engine.len<37: return SW_SHORT_ENGINE
+engine	engine_extra	pos: 36, end: engine.len	pos: engine.len, end: engine.len
+engine	engine_name	pos: 24, n: number	pos: 25, n: number
+segment	segment_epoch	pos: 16, n: epoch	pos: 17, n: epoch
+segment	segment_number	if number: pos=24	if number: pos=16
+group	group_tag	if not floor and s[4]!=s[5]:	if not floor and s[4]==s[5]:
+group	group_crc	sw_crc_eight(prior: sum, bytes: data)	sw_crc_eight(prior: 0, bytes: data)
+group	group_logical	pos: 48, n: logical	pos: 48, n: physical
+group	group_boundary	cursor[1]=as_u32(4096-physical%4096)	cursor[1]=4096
+group	group_copy	pos: as_u32(s[6]), src: bytes	pos: 0, src: bytes
+group	group_cover	sw_boundary(sw_boundary(s[5])+s[6])	sw_boundary(s[5]+s[6])
+group	group_barrier	s[4]=sw_boundary(at+s[6])	s[4]=at
+host	replica	b[1]=1	b[1]=0
+host	before	n: primary-s[4]	n: primary-s[5]
+host	empty_space	pos: as_u32(s[6]), end: n	pos: n, end: n
+floor	debt	s[8]=s[7]-1	s[8]=0
+floor	copy_limit	if n>65536: return 0	if n>=65536: return 0
+floor	floor_pad	dst[4096+i]=dst[i]	dst[4096+i]=0
+floor	open_floor	mode>2 or s[4]!=s[5]	mode>2
+floor	forget	s[4]+=8192	s[4]+=4096
+floor	after	if after: s[9]=1	if after: s[9]=0
+reservation	reserved_bytes	written-s[4]>65536	written-s[4]>0
+reservation	reserved_copy	s[6]+prefix+size	s[6]+size
+reservation	reserved_extent	let have=sw_boundary(extent)	let have=extent
+packet	packet_tag	if tag==0: return false	if tag!=0: return false
+packet	packet_foreign	if not any:	if any:
+packet	packet_marker	if not sw_zero(b:, pos:, end: pos+8): return SW_NONE	if false: return SW_NONE
+packet	packet_verify	header.read_u32_le(60): return false	header.read_u32_le(56): return false
+packet	packet_length	32+as_u64(n))==as_u64(data.len)	33+as_u64(n))==as_u64(data.len)
+packet	packet_complement	prefix.as_slice().read_u32_le(4)!=~n	prefix.as_slice().read_u32_le(4)==~n
+packet	packet_host	data[1]>1	data[1]>3
+packet	packet_reserved	sw_zero(b: data, pos: 2, end: 8)	sw_zero(b: data, pos: 4, end: 8)
+packet	packet_truncate	s[5]=68	s[5]=69
+packet	packet_work	s[7]=60+s[5]	s[7]=64+s[5]
+groupwork	frame_work	meter[0]+=60+n	meter[0]+=64+n
+groupwork	host_work	meter[0]+=8184	meter[0]+=4092
+groupwork	read_work	n>=4096: meter[0]+=4092	n>=4095: meter[0]+=4092
+sessions	chain_session	if c[17]!=0 or c[3]==1: c[7]=0	if true: c[7]=0
+sessions	chain_kept	if c[3]!=5: c[10]=as_u64(used)	if false: c[10]=as_u64(used)
+sessions	chain_start	rows[pos+3]=1	rows[pos+3]=0
+sessions	chain_advance	c[11]=sw_boundary(at+span)	c[11]=at
+frozen	chain_cut	place!=until: return SW_FROZEN_SHORT	place!=until: return 0
+frozen	chain_seed	return SW_ORIGIN_UNREACHED	return SW_COPY_CONFLICT
+frozen	chain_segment	head[0]=as_u64(b.read_u32_le(at+24))	head[0]=as_u64(b.read_u32_le(at+25))
+frozen	chain_named	c[6]=p[3]	c[6]=from_pos
+frozen	chain_host_lookup	cache[slot]==c[5]+1	cache[slot]==SW_LIMIT
+mirror	chain_payload	return sa_compare(a: b.tail(as_u32(one[0])).take(n), b: b.tail(as_u32(two[0])).take(n))==0	return true
+mirror	chain_disagree	d.as_slice()): return SW_COPY_CONFLICT	d.as_slice()): return SW_FROZEN_SHORT
+mirror	chain_copied	c[25]=1	c[25]=0
+mirror	chain_fallback	let use_copy=sw_chain_keep(edit dst: a.as_mut_slice(), p: d.as_slice())	return SW_COPY_CONFLICT
+mirror	chain_record	start: 0, at: as_u32(row[0]), edit dst:	start: 0, at: as_u32(row[0])-1, edit dst:
+witness	chain_floor	if c[20]==0: c[20]=c[5]	if c[20]==0: c[20]=0
+witness	chain_floor_copy	return p[1]==3 and p[3]==place	return i==0 and p[1]==3 and p[3]==place
+witness	chain_evidence	if c[3]==2 or until!=SW_LIMIT: return 0	if true: return 0
+witness	chain_read_cost	c[4]+=p[7]	c[4]+=60
+chainerror	chain_break	return SW_LOGICAL_BREAK	return SW_COPY_CONFLICT
+chainerror	chain_absent	if c[15]==0: return SW_NO_SEGMENT	if c[15]==0: return SW_COPY_CONFLICT
+flatten	chain_project	cursor[2]=cursor[1]	cursor[2]=0

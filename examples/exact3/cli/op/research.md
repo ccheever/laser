@@ -1,5 +1,14 @@
 # Operation results
 
+## Audit revision
+
+See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) and evidence.json for
+current ownership, counts, toolchains and limits. Earlier results
+below are historical. Their Rust compiler version was unrecorded.
+The timing samples predate the audit fixes and do not measure them.
+
+## Earlier experiments
+
 The collector copies the four original test bodies into scratch and
 records calls to Verdict::of, Outcome::refused and Envelope::new as it
 executes their assertions against Rust. Boundary and seeded additions

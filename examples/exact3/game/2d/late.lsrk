@@ -1,0 +1,20 @@
+// Replace pivot, UV and sample together, keeping the remaining bytes.
+@export_abi
+pub fn g2_arrived(edit bytes: Slice[u8], placement: Slice[u32]) -> bool:
+	if bytes.len!=48 or placement.len!=7: return false
+	for i in 0..<7:
+		var at=8+i*4
+		if i==6: at=40
+		for j in 0..<4: bytes[at+j]=as_u8(placement[i]>>(j*8))
+	return true
+
+// A renderer owns the opaque keys. Bit 0 clears freed storage before
+// any edits, then bit 1 upserts and waits, 2 erases, 3 cancels the scope.
+@export_abi
+pub fn g2_wait(ready, next, removed, present: bool, count: u32) -> u32:
+	var actions: u32=0
+	if removed: actions=1
+	if next and not ready: return actions|2
+	if not present: return actions
+	if count==1: return actions|12
+	return actions|4

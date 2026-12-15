@@ -328,3 +328,48 @@ The complete check.sh invocation exited zero. Under the updated rule
 allowing a smaller same-operation witness for an individually oversized
 input, all 12 source and six test rows now have rung 3 evidence. Rung 4
 belongs to the coordinator.
+
+## Clean-checkout audit preparation
+
+The compiler update did not flag any Markdown sites in the silent-findings
+list. Scale and indentation use typed f32 locals in pieces.lsrk. On the
+first rerun with Rust 1.100.1, reference compilation passed but the
+observer picked a library left in an old Cargo output directory.
+
+    error[E0514]: found crate exact_markdown compiled by an incompatible version of rustc
+    error[E0432]: unresolved import Command
+    error: aborting due to 2 previous errors
+
+The harness now takes the rlib named by that run's Cargo artifact message.
+The gate records rustc output, the compiler pin supplied with the binary
+and its SHA-256. Evidence and logs go into the build directory. The
+committed evidence is a copy taken after success.
+
+The integrated adapter formerly converted public atom fields back to
+parse inputs. That was lossy if a caller edited a record. For example,
+Rust retains a face at the empty key in a manually constructed map, but
+parsing its serialization drops the row. An explicit materialized-record
+flag now preserves empty keys, names, prefixes, noncanonical directions
+and the case of a supplied scheme. Scheme and Relative have different
+field names in this mode. The extra tests use both Rust constructions
+and the K adapter. The adapter probe writes a marker only after successful
+K dispatch in each suite, with separate paths in a fresh overlay.
+
+Input lengths and segment limits must fit u32. The region estimate uses
+wider arithmetic with a checked conversion to the slice width. Growth is
+checked before allocation. The overlong-reply path needs only a directory.
+Misordered replacements panic in the original slice expression. The K
+entry returns 3 and the adapter tests inspect the resulting panic payload.
+A reversed range by itself is legal and clips its end to the start.
+The precedence tests combine invalid text, short storage, invalid
+configuration and malformed fields. Source and argument validation precede
+admission, then configuration encoding, configuration space and tag checks.
+The special reply path validates just the source before its directory check.
+
+The ledger counts newline bytes at the Rust pin. The 18-file manifest
+counted an extra line per file. The resulting totals are 5,202 source
+lines and 3,396 test lines. A separate native replay instruments a copy
+of emitted C at function entry and fails for a missing definition or
+unvisited local function. It excludes the oracle, tests and shared base
+snapshot. Only base_scalar and base_validate serve Markdown. Additional
+snapshot tests exercise the rest of that file separately.

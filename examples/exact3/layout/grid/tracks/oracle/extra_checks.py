@@ -15,6 +15,6 @@ def mixed(run, rust, work):
         assert len(details)==2
         results.append("\n".join(details)+"\n")
     assert results[0]==results[1]
-    Path("oracle/uncached-seed-1.txt").write_text(results[0])
+    assert Path("oracle/uncached-seed-1.txt").read_bytes()==results[0].encode()
     return dict(passed_each=1,failed_each=1,failed="insertion_reuse_without_origin_and_incremental_equals_fresh",
                 assertion="uncached seed 1",identical_tree_output=hashlib.sha256(results[0].encode()).hexdigest())

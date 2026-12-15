@@ -1,0 +1,2 @@
+file	line	was	became	reason
+declarations.lsrk	100	<	<=	At start == n both loc_find calls return n. No bytes are appended, then start advances past n. A stored string fits within the arena including its header.

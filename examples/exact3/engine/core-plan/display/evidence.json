@@ -1,0 +1,70 @@
+{
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER build display.lsrk --release --lean --emit-abi abi --static-lib abi/libdisplay.a",
+        "exit": 0,
+        "lean_approved": 0,
+        "lean_residual": 0
+      },
+      {
+        "command": "$LASER verify suite.lsrk --lean",
+        "exit": 0,
+        "lean_approved": 4,
+        "lean_residual": 3
+      },
+      {
+        "command": "$LASER build suite.lsrk --target=wasm32 --release --lean -o suite.wasm",
+        "exit": 0,
+        "lean_approved": 4,
+        "lean_residual": 3
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --offline --locked --release -p exact-core-plan --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2024 -Clto=thin -Cpanic=abort @deps --extern=exact_core_plan=$TARGET/release/libexact_core_plan.rlib --extern=exact_plan=$TARGET/release/build/exact-plan/1691adce896d29af/out/libexact_plan-1691adce896d29af.rlib $PORT/oracle/harvest.rs -o harvest",
+        "exit": 0
+      },
+      {
+        "command": "./harvest",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 0,
+        "vectors": 292,
+        "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
+        "passed": 1,
+        "tests": 1
+      },
+      {
+        "command": "node $PORT/oracle/wasm.js suite.wasm",
+        "exit": 0,
+        "passed": 1,
+        "tests": 1
+      },
+      {
+        "command": "$LASER test seed.lsrk",
+        "exit": 1,
+        "mutation": [
+          "id==204",
+          "id==203"
+        ],
+        "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      }
+    ],
+    "3": []
+  },
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e"
+}

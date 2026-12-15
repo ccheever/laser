@@ -5,6 +5,11 @@ record GaMode:
 	decay: f32
 	gain: f32
 
+record GaQuotient:
+	hi: u64
+	lo: u64
+	valid: u32
+
 record GaWide:
 	hi: u64
 	lo: u64

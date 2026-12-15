@@ -18,3 +18,40 @@ two UTF-8 ranges per error, documented in README.md. The two consumer
 test confirmed every shared layout. Keep using named imports for native
 modules with scalar and slice calls. Native and Wasm joined builds of
 the lead including literals pass.
+
+## 01:31 Pacific
+
+Merged e1c90be60. There are still no landed group checks, production
+files or requests. The compiler is 378c10b8. No shared layout change.
+The three base files are byte-identical to snapshot 004. The Plan
+message scanner is staged from unchanged files under vendor/plan.
+The new PORTING.md requires Rust 1.100.1 and kmutate on each K
+implementation file. Keep a reason for every equivalent survivor.
+
+## 01:49 Pacific
+
+Merged ff3c572c6. No other type group or shared-type request landed.
+The route owners supplied corrections to the previously unchecked
+invariants. Synced their files and the new stdlib Unicode data
+unchanged. The 378c10b8 compiler and 1.100.1 Rust pins are current.
+The additional PORTING.md libm comparison does not affect these
+providers. No lead call uses the platform math library.
+
+## 02:04 Pacific
+
+Current at ff3c572c6. No incoming group changes or requests. The ten
+lead modules build together. The compiler still accepts every shared
+record unchanged. Use ct_records_index and ct_records_field with the
+frame loan described in README.md. Constructors, updates and member
+selection share that index. Use ct_records_step for child inference
+and ct_strings_step for localization. Keep borrowed inputs stable
+throughout a walk.
+
+## 02:12 Pacific
+
+Merged 95645d51d. No other group sources or NOTES.md requests landed.
+The lead passed 1,715 vectors in 230 tests per arm, 136 directed
+changes and 285 integrated tests on the original ten providers.
+The lead row is done. The Plan runtime now supplies a vocabulary
+lookup. The next check will exercise it and the updated snapshots.
+The syntax spelling provider is still unported.

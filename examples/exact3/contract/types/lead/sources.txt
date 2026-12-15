@@ -6,3 +6,7 @@ surface_arguments.lsrk
 ../vendor/base/fields.lsrk
 ../vendor/base/number.lsrk
 literals.lsrk
+shadows.lsrk
+strings.lsrk
+placeholder.lsrk
+records.lsrk

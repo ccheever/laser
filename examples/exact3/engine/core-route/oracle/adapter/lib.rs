@@ -18,12 +18,24 @@ use wire::Wire;
 fn bytes(data: &[u32]) -> String {
     String::from_utf8(data.iter().map(|&x| x as u8).collect()).unwrap()
 }
+fn limit(_: &str) -> Refusal {
+    Refusal {
+        reason: Reason::Limit,
+        detail: wire::LIMIT.into(),
+        fix: "shorten the route data",
+    }
+}
 fn resolve(plan: &Wire, raw: &str, op: u32, origin: &str) -> Result<Option<String>, Refusal> {
-    let mut a = vec![0; plan.0.len() + 4096 + raw.len() * 16];
+    wire::width(raw.len()).map_err(limit)?;
+    wire::width(origin.len()).map_err(limit)?;
+    let size = plan.0.len() + 4096 + raw.len() * 16;
+    wire::width(size).map_err(limit)?;
+    let mut a = vec![0; size];
     loop {
         let value =
             k::cr_canonical(&plan.0, raw.as_bytes(), op, origin.as_bytes(), &mut a).unwrap();
         if a[1] != 0 {
+            wire::width(a.len() * 2).map_err(limit)?;
             a.resize(a.len() * 2, 0);
             continue;
         }
@@ -62,11 +74,11 @@ fn resolve(plan: &Wire, raw: &str, op: u32, origin: &str) -> Result<Option<Strin
     }
 }
 pub fn web_entry_url(p: &Plan, raw: &str) -> Result<String, Refusal> {
-    resolve(&Wire::plan(p), raw, 1, "").map(Option::unwrap)
+    resolve(&Wire::plan(p).map_err(limit)?, raw, 1, "").map(Option::unwrap)
 }
 pub fn canonical_url(p: &Plan, raw: Option<&str>) -> Result<String, Refusal> {
     resolve(
-        &Wire::plan(p),
+        &Wire::plan(p).map_err(limit)?,
         raw.unwrap_or(""),
         if raw.is_none() { 2 } else { 0 },
         "",
@@ -74,7 +86,7 @@ pub fn canonical_url(p: &Plan, raw: Option<&str>) -> Result<String, Refusal> {
     .map(Option::unwrap)
 }
 pub fn check_open_patterns(p: &Plan) -> Result<(), Refusal> {
-    resolve(&Wire::plan(p), "", 3, "").map(|_| ())
+    resolve(&Wire::plan(p).map_err(limit)?, "", 3, "").map(|_| ())
 }
 pub struct Routes {
     pub table: Table,
@@ -113,7 +125,7 @@ fn ids(h: &Heap, v: u32) -> Vec<u64> {
 }
 impl Routes {
     pub fn new(p: &Plan) -> Result<Self, String> {
-        let wire = Wire::plan(p);
+        let wire = Wire::plan(p)?;
         let (h, err) = Heap(Vec::new()).work(|h| k::cr_new(&wire.0, h).unwrap());
         if err != 0 {
             return Err(h.text(err));
@@ -169,7 +181,7 @@ impl Routes {
         self.detents.get(i).map_or("", String::as_str)
     }
     pub fn canonical_url(&self, raw: &str) -> Result<String, String> {
-        resolve(&self.wire.current(&self.table), raw, 0, "")
+        resolve(&self.wire.current(&self.table)?, raw, 0, "")
             .map(Option::unwrap)
             .map_err(|e| e.to_string())
     }
@@ -180,7 +192,7 @@ impl Routes {
         origin: Option<&str>,
     ) -> Result<Option<String>, String> {
         resolve(
-            &self.wire.current(&self.table),
+            &self.wire.current(&self.table)?,
             raw,
             match reuse {
                 None => 4,
@@ -192,13 +204,15 @@ impl Routes {
         .map_err(|e| e.to_string())
     }
     pub fn resolve_redirect(&self, raw: &str) -> String {
-        resolve(&self.wire.current(&self.table), raw, 7, "")
-            .unwrap()
-            .unwrap()
+        self.wire
+            .current(&self.table)
+            .ok()
+            .and_then(|w| resolve(&w, raw, 7, "").ok().flatten())
+            .unwrap_or_else(|| raw.to_owned())
     }
-    fn current(&self) -> Heap {
-        let plan = self.wire.current(&self.table);
-        self.heap.work(|h| k::cr_table(&plan.0, h).unwrap()).0
+    fn current(&self) -> Result<Heap, &'static str> {
+        let plan = self.wire.current(&self.table)?;
+        Ok(self.heap.work(|h| k::cr_table(&plan.0, h).unwrap()).0)
     }
     fn open(&self, raw: &str, rooted: bool, boot: bool) -> Result<(Value, Option<String>), String> {
         let s = self.resolve_redirect(raw);
@@ -207,7 +221,8 @@ impl Routes {
         } else {
             String::new()
         };
-        let (h, v) = self.current().work(|h| {
+        wire::width(s.len())?;
+        let (h, v) = self.current()?.work(|h| {
             k::cr_launch(
                 s.as_bytes(),
                 fallback.as_bytes(),
@@ -257,7 +272,9 @@ impl Routes {
         h.value(a)
     }
     fn run(&self, v: &Value, op: u32, arg: u32, id: u64) -> (Heap, u32) {
-        let mut heap = self.current();
+        let Ok(mut heap) = self.current() else {
+            return (Heap(vec![0; 16]), 0);
+        };
         let value = heap.input(v);
         heap.run(op, value, arg, id)
     }

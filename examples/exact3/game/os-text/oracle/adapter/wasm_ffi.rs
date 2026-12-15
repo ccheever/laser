@@ -59,60 +59,86 @@ impl WebOsTextBridge {
         }
     }
 
-    fn call_into_scratch(&self, call: impl FnMut(&mut [u8]) -> u32) -> Option<Vec<u8>> {
-        let mut loan = self.scratch.try_lock();
-        let size = crate::k::got_scratch(loan.is_ok()).unwrap();
-        if size == 0 {
-            read_packet(loan.as_mut().unwrap(), call)
-        } else {
-            read_packet(&mut vec![0; size as usize], call)
+    #[cfg(test)]
+    fn call_into_scratch(&self, mut call: impl FnMut(&mut [u8]) -> u32) -> Option<Vec<u8>> {
+        self.run(false, &[], |_, buf| call(buf))
+    }
+
+    fn run(
+        &self,
+        raster: bool,
+        text: &[u8],
+        mut invoke: impl FnMut(u32, &mut [u8]) -> u32,
+    ) -> Option<Vec<u8>> {
+        let mut state = [0; 4];
+        let mut completion = 0;
+        let mut loan = None;
+        let mut private = Vec::new();
+        loop {
+            let op = crate::k::got_web(&mut state, raster, text, completion).unwrap();
+            match op {
+                1 => {
+                    loan = self.scratch.try_lock().ok();
+                    completion = loan.as_ref().map_or(0, |v| v.len() as u32);
+                }
+                2 | 3 | 4 => {
+                    let buf = if state[3] == 0 {
+                        &mut **loan.as_mut().unwrap()
+                    } else {
+                        &mut private
+                    };
+                    if op == 4 {
+                        return Some(buf[..state[0] as usize].to_vec());
+                    }
+                    buf.resize(state[0] as usize, 0);
+                    completion = invoke(op, buf);
+                }
+                5 => return None,
+                _ => unreachable!(),
+            }
         }
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    #[allow(unsafe_code)]
+    fn request(
+        &self,
+        raster: bool,
+        text: &[u8],
+        face: u32,
+        gid: u16,
+        size: f32,
+        bold: bool,
+    ) -> Option<Vec<u8>> {
+        self.run(raster, text, |op, buf| {
+            let (dst, cap) = (buf.as_mut_ptr(), buf.len() as u32);
+            // SAFETY: The import consumes only the synchronous text and scratch loans.
+            unsafe {
+                match op {
+                    2 => shape_line(
+                        text.as_ptr(),
+                        text.len() as u32,
+                        size,
+                        u32::from(bold),
+                        dst,
+                        cap,
+                    ),
+                    3 => rasterize_glyph(face, u32::from(gid), size, dst, cap),
+                    _ => unreachable!(),
+                }
+            }
+        })
     }
 }
 
-fn read_packet(buf: &mut Vec<u8>, mut call: impl FnMut(&mut [u8]) -> u32) -> Option<Vec<u8>> {
-    let mut state = [0; 2];
-    let mut written = 0;
-    loop {
-        match crate::k::got_packet(&mut state, buf.len() as u32, written).unwrap() {
-            0 => return None,
-            1 => {
-                buf.resize(state[0] as usize, 0);
-                written = call(buf);
-            }
-            2 => return Some(buf[..state[0] as usize].to_vec()),
-            _ => unreachable!(),
-        }
-    }
-}
 #[cfg(target_arch = "wasm32")]
 impl OsTextBridge for WebOsTextBridge {
-    #[allow(unsafe_code)]
     fn shape_line(&self, text: &str, size_px: f32, bold: bool) -> Option<Vec<u8>> {
-        let bytes = text.as_bytes();
-        let len = u32::try_from(bytes.len()).ok()?;
-        let bold_u32 = u32::from(bold);
-        self.call_into_scratch(|out| {
-            // SAFETY: both slices remain live for this synchronous import.
-            unsafe {
-                shape_line(
-                    bytes.as_ptr(),
-                    len,
-                    size_px,
-                    bold_u32,
-                    out.as_mut_ptr(),
-                    out.len() as u32,
-                )
-            }
-        })
+        self.request(false, text.as_bytes(), 0, 0, size_px, bold)
     }
 
-    #[allow(unsafe_code)]
     fn rasterize_glyph(&self, face_index: u32, gid: u16, size_px: f32) -> Option<Vec<u8>> {
-        self.call_into_scratch(|out| {
-            // SAFETY: the import may write up to the length of this exclusive slice.
-            unsafe { rasterize_glyph(face_index, gid, size_px, out.as_mut_ptr(), out.len() as u32) }
-        })
+        self.request(true, &[], face_index, gid, size_px, false)
     }
 }
 

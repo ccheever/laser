@@ -62,3 +62,66 @@ pub fn cl_resolve_tracks(src: Slice[u32], rem_bits: u32, edit dst: Slice[u32]) -
 	dst[1]=first
 	dst[2]=mode
 	return 0
+
+// A loan starts as sorted (id, track count) pairs followed by all tracks.
+// On success it becomes an immutable resolver. Replace counts by offsets
+// only after validating the entire directory. A second install takes a
+// fresh loan and the enclosing driver relinquishes its previous one.
+// Status 4 is the original install error on a non-core driver.
+@export_abi
+pub fn cl_columns_install(core_driver: bool, edit plan: Slice[u32]) -> u32:
+	facets fuel, no_gc
+	if not core_driver: return 4
+	if plan.len==0: return 1
+	let rows=plan[0]
+	if rows>(plan.len-1)/2: return 1
+	let start=1+2*rows
+	var next=start
+	for i in 0..<rows:
+		let p=1+2*i
+		if i>0 and plan[p]<=plan[p-2]: return 1
+		let size=plan[p+1]
+		if size>(plan.len-next)/5: return 1
+		next+=5*size
+	if next!=plan.len: return 1
+	var cursor=start
+	for i in 0..<rows:
+		let field=2+2*i
+		let size=plan[field]
+		plan[field]=cursor
+		cursor+=5*size
+	return 0
+
+// 0 absent, 1 corrupt, or the required number of output words (>=3).
+// No reserved template ID. Empty recipes are observable and occupy three
+// output words. A valid plan can be queried with a different rem each time.
+fn cl_columns_find(plan: Slice[u32], id: u32) -> u32:
+	facets fuel
+	if plan.len==0: return 1
+	let n=plan[0]
+	if n>(plan.len-1)/2: return 1
+	var lo: u32=0
+	var hi=n
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let key=plan[1+mid*2]
+		if key<id: lo=mid+1
+		else: hi=mid
+	if lo==n or plan[1+lo*2]!=id: return 0
+	return 2+lo*2
+
+@export_abi
+pub fn cl_columns_query(plan: Slice[u32], id, rem_bits: u32, edit dst: Slice[u32]) -> u32:
+	facets fuel, no_gc
+	let field=cl_columns_find(plan:, id:)
+	if field<2: return field
+	let start=plan[field]
+	var end=plan.len
+	if field/2<plan[0]: end=plan[field+2]
+	if start<1+2*plan[0] or end<start or end>plan.len: return 1
+	let len=end-start
+	if len%5!=0 or len/5>613566756: return 1
+	let required=3+len/5*7
+	if dst.len<required: return required
+	if cl_resolve_tracks(src: plan.tail(start).take(len), rem_bits:, edit dst:)!=0: return 1
+	return required

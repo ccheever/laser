@@ -17,7 +17,7 @@ fn decode(p:u32)->u64 {
     }
 }
 fn main(){
-    more();frame_vectors();owners();errors();predicate();audit_vectors();
+    more();frame_vectors();owners();errors();predicate();audit_vectors();scene_wire();
     let mut seed=71u32;
     for x in [0,1,2,10,11,12,255,256,65535,MAX_OBJECT_ID,MAX_OBJECT_ID+1,0xff000000,0x80000001,u32::MAX]
         .into_iter().chain((0..16).map(|_|{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);seed})) {
@@ -177,4 +177,24 @@ fn audit_vectors(){
             println!("idp_audit_vector(slot: {id}, empty: {empty}, tag: {tag}, total: {total})");
         }
     }
+}
+
+fn scene_wire(){
+    fn escaped(v:&[u8])->String {v.iter().map(|b|format!("\\x{b:02x}")).collect()}
+    for n in [0,1,2,3] {for baked in [false,true] {
+        let (vertices,indices)=quad(-1.0,-1.0,1.0,1.0,0.9);
+        let mut scene=IdScene{width:319,height:161,items:vec![]};
+        let mut matrix=IDENTITY;
+        matrix[1][2]=-0.0;
+        let words=matrix.iter().flatten().copied().chain(vertices.iter().flat_map(|v|v.position.into_iter().chain(v.uv)))
+            .map(f32::to_bits).chain(indices.iter().copied()).flat_map(u32::to_le_bytes).collect::<Vec<_>>();
+        for j in 0..n {
+            let mask=(j!=1).then(||IdAlphaMask{width:3,height:2,alpha:vec![0,1,3,7,128,255],cutoff:133});
+            scene.items.push(IdDrawItem{id:0x1200fe+j,mvp:matrix,vertices:vertices.clone(),indices:indices.clone(),alpha_mask:mask});
+        }
+        let key=baked.then_some(exact_gpu_device::ShaderKey(std::array::from_fn(|i|i as u8)));
+        let frame=build_geometry_id_frame_with_shader(&scene,u32::MAX-12,0x11223344,0x1234567887654321,key).unwrap();
+        let data=exact_gpu_device::encode(&frame);
+        println!("idp_scene_vector(n: {n}, baked: {baked}, mesh: b\"{}\", expected: b\"{}\")",escaped(&words),escaped(&data));
+    }}
 }

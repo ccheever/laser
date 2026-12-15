@@ -65,3 +65,7 @@ pub fn la_lists_lane_same(a, left, b, right: Slice[u64]) -> bool:
 	let first=LaLaneItemList(directory: as_u32(left[0]), count: as_u32(left[1]))
 	let second=LaLaneItemList(directory: as_u32(right[0]), count: as_u32(right[1]))
 	return la_lane_item_list_partial_eq(a:, left: first, b:, right: second)
+
+@export_abi
+pub fn la_lists_lane_empty(state: Slice[u64]) -> bool:
+	return la_lane_item_list_is_empty(LaLaneItemList(directory: as_u32(state[0]), count: as_u32(state[1])))

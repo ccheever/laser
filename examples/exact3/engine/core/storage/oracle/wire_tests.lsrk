@@ -102,3 +102,81 @@ pub fn core_replay_wire(data: Slice[u8]) -> bool:
 			if not core_test_wire_decode(desc:, fields:, input:, expected:, ok: flags==3): return false
 		pos+=size+want
 	return pos==data.len and pos!=0
+
+pub fn test_core_wire_budget() -> bool:
+	facets no_gc, fuel
+	var codec=CoreBinaryCodec(fields_decoded: 1, debug: true)
+	var fields: Arena[CoreFieldDesc]=arena_new(0)
+	var values: Arena[CoreFieldValue]=arena_new(0)
+	let f=CoreFieldDesc(id: 1, wire_kind: CoreWireKind.Bool, offset: 0, max_len: 1)
+	if not fields.push(f): return false
+	let desc=CoreTypeDesc(tag: 4, version: 3, fields: CoreSpan(offset: 0, count: 1))
+	let v=CoreFieldValue(kind: CoreWireKind.Bool, bits: 1, bytes: CoreSpan(offset: 0, count: 0))
+	if not values.push(v): return false
+	var record_bytes: FixedArray[u8,25]=fixed_new()
+	let encoded=core_binary_codec_encode(desc:, fields:, values:, payload: b"", edit dst: record_bytes.as_mut_slice())
+	if encoded.status!=0 or encoded.completed!=25: return false
+	var short: Arena[CoreFieldValue]=arena_new(1)
+	let failed=core_binary_codec_decode(edit codec:, desc:, fields:, bytes: record_bytes.as_slice(), edit result: short)
+	if failed!=CORE_ALLOCATION_REFUSED or short.len!=0 or codec.fields_decoded!=1: return false
+	codec.fields_decoded=18446744073709551615
+	let ok=core_binary_codec_decode(edit codec:, desc:, fields:, bytes: record_bytes.as_slice(), edit result: values)
+	if ok!=0 or values.len!=2 or codec.fields_decoded!=18446744073709551615: return false
+	codec.debug=false
+	return core_binary_codec_fields_decoded(codec)==0
+
+pub fn test_core_wire_rollback() -> bool:
+	facets no_gc, fuel
+	var codec=CoreBinaryCodec(fields_decoded: 5, debug: true)
+	var fields: Arena[CoreFieldDesc]=arena_new(0)
+	var values: Arena[CoreFieldValue]=arena_new(0)
+	let f=CoreFieldDesc(id: 1, wire_kind: CoreWireKind.Bool, offset: 0, max_len: 1)
+	let g=CoreFieldDesc(id: 2, wire_kind: CoreWireKind.Bool, offset: 1, max_len: 1)
+	if not fields.push(f) or not fields.push(g): return false
+	let desc=CoreTypeDesc(tag: 9, version: 3, fields: CoreSpan(offset: 0, count: 2))
+	let v=CoreFieldValue(kind: CoreWireKind.Bool, bits: 1, bytes: CoreSpan(offset: 0, count: 0))
+	if not values.push(v) or not values.push(v): return false
+	var record_bytes: FixedArray[u8,42]=fixed_new()
+	let encoded=core_binary_codec_encode(desc:, fields:, values:, payload: b"", edit dst: record_bytes.as_mut_slice())
+	if encoded.status!=0 or encoded.completed!=42: return false
+	var short: Arena[CoreFieldValue]=arena_new(48)
+	let marker=CoreFieldValue(kind: CoreWireKind.U32, bits: 7, bytes: CoreSpan(offset: 0, count: 0))
+	if not short.push(marker): return false
+	let failed=core_binary_codec_decode(edit codec:, desc:, fields:, bytes: record_bytes.as_slice(), edit result: short)
+	if failed!=CORE_ALLOCATION_REFUSED or short.len!=1 or short.at(0).bits!=7 or codec.fields_decoded!=5: return false
+	short.pop()
+	let ok=core_binary_codec_decode(edit codec:, desc:, fields:, bytes: record_bytes.as_slice(), edit result: short)
+	return ok==0 and short.len==2 and short.at(0).bits==1 and short.at(1).bits==1 and codec.fields_decoded==7
+
+// The host can supply a widened descriptor before a checked conversion.
+pub fn test_core_wire_descriptor_limits() -> bool:
+	facets no_gc, fuel
+	var fields: Arena[CoreFieldDesc]=arena_new(0)
+	let f=CoreFieldDesc(id: 65535, wire_kind: CoreWireKind.Bytes, offset: 65535, max_len: 4294967295)
+	if not core_codec_span(f:, tag: 4, size: 4294901760, prev: 65535): return false
+	if core_codec_span(f:, tag: 4, size: 4294901761, prev: 65535): return false
+	var desc=CoreTypeDesc(tag: 65535, version: 65535, fields: CoreSpan(offset: 0, count: 1))
+	if core_codec_prefix(desc:, fields:)!=0: return false
+	if not fields.push(f) or core_codec_prefix(desc:, fields:)!=24: return false
+	desc.tag=65536
+	if core_codec_prefix(desc:, fields:)!=0: return false
+	desc.tag=65535
+	desc.version=65536
+	if core_codec_prefix(desc:, fields:)!=0: return false
+	desc.version=65535
+	desc.fields=CoreSpan(offset: 1, count: 0)
+	if core_codec_prefix(desc:, fields:)!=16: return false
+	desc.fields=CoreSpan(offset: 2, count: 0)
+	if core_codec_prefix(desc:, fields:)!=0: return false
+	desc.fields=CoreSpan(offset: 0, count: 65536)
+	return core_codec_prefix(desc:, fields:)==0
+
+// The field count occupies a u16 in the wire header. Every id here
+// stays distinct so the upper bound is tested with a valid descriptor.
+pub fn test_core_wire_count_limit() -> bool:
+	facets no_gc, fuel
+	var fields: Arena[CoreFieldDesc]=arena_new(0)
+	for i in 0..<65535:
+		if not fields.push(CoreFieldDesc(id: i, wire_kind: CoreWireKind.Null, offset: 0, max_len: 0)): return false
+	let desc=CoreTypeDesc(tag: 0, version: 0, fields: CoreSpan(offset: 0, count: 65535))
+	return core_codec_prefix(desc:, fields:)==786432

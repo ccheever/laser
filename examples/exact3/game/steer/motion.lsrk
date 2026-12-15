@@ -30,7 +30,10 @@ fn st_wrap(a: f32) -> f32:
 	let st_pi: f32=ST_PI
 	let st_tau: f32=ST_TAU
 	let st_zero: f32=ST_ZERO
-	let r=a-gm_floor((a+st_pi)/st_tau)*st_tau
+	let shifted: f32=a+st_pi
+	let turns: f32=gm_floor(shifted/st_tau)
+	let back: f32=turns*st_tau
+	let r: f32=a-back
 	if r<= -st_pi: return r+st_tau
 	return r+st_zero
 

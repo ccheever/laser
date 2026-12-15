@@ -1,0 +1,22 @@
+@export_abi
+pub fn test_base_merge_limits() -> bool:
+	facets no_gc, fuel
+	if base_merge_step(width: 0x80000000, n: 0xffffffff)!=0: return false
+	if base_merge_step(width: 8, n: 16)!=0 or base_merge_step(width: 8, n: 17)!=16: return false
+	var a: FixedArray[u64, 2]=fixed_new()
+	var b: FixedArray[u32, 2]=fixed_new()
+	var c: FixedArray[u32, 2]=fixed_new()
+	c[0]=42
+	if not base_merge(keys: a.as_slice(), order: 0, edit p: b.as_mut_slice(), edit work: c.as_mut_slice()): return false
+	if c[0]!=42: return false
+	var keys: FixedArray[u64, 1]=fixed_new()
+	var p: FixedArray[u32, 1]=fixed_new()
+	var w: FixedArray[u32, 1]=fixed_new()
+	p[0]=1
+	if base_merge(keys: keys.as_slice(), order: 4, edit p: p.as_mut_slice(), edit work: w.as_mut_slice()): return false
+	if base_merge(keys: keys.as_slice(), order: 0, edit p: p.as_mut_slice(), edit work: w.as_mut_slice().take_mut(0)): return false
+	if base_merge(keys: keys.as_slice(), order: 0, edit p: p.as_mut_slice().take_mut(0), edit work: w.as_mut_slice()): return false
+	if base_binary_search(keys: keys.as_slice(), p: p.as_slice().take(0), key: 0, order: 0)!=-4294967297: return false
+	if base_binary_search(keys: keys.as_slice(), p: p.as_slice(), key: 0, order: 0)!=-4294967297: return false
+	p[0]=0
+	return base_binary_search(keys: keys.as_slice(), p: p.as_slice(), key: 0, order: 4)==-4294967297

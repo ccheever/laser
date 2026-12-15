@@ -1,0 +1,85 @@
+// Layer flags and depth from game/tiles. The centre and its eight
+// neighbours arrive in X-major order, with a missing cell read as zero.
+fn rg_kind(flags: u64) -> u64:
+	if (flags&2)!=0: return 2
+	return flags&1
+
+fn rg_at(block: Slice[u64],x,y: i32) -> u64:
+	return rg_kind(block[as_u32(4+3*x+y)])
+
+fn rg_dx(face: u32) -> i32:
+	if face==0: return -1
+	if face==1: return 1
+	return 0
+fn rg_dy(face: u32) -> i32:
+	if face==2: return -1
+	if face==3: return 1
+	return 0
+
+fn rg_turn(block: Slice[u64],face: u32,along: i32,one: bool,ledge: u64) -> u64:
+	let nx=rg_dx(face)
+	let ny=rg_dy(face)
+	let ax=ny*along
+	let ay= -nx*along
+	let side=rg_at(block:,x: ax,y: ay)
+	if rg_at(block:,x: ax+nx,y: ay+ny)==1: return 3
+	if side==1 or (face==3 and side==2) or (face<2 and ay==1 and rg_fault(bits: ledge,n: face)): return 1
+	if one: return 0
+	return 2
+
+fn rg_line(i: i32,offset: i32,flags: u64) -> u64:
+	return rg_nearest(v: i64_to_f64(as_i64(i)+as_i64(offset)),faults: flags)
+
+fn rg_apart(x: i32,flags: u64) -> bool:
+	facets fuel
+	var prev=rg_f(rg_line(i: x,offset: -1,flags:))
+	for j in 0..<3:
+		let v=rg_f(rg_line(i: x,offset: as_i32(j),flags:))
+		if v<=prev: return false
+		prev=v
+	return true
+
+@export_abi
+pub fn rg_tile(p,flags: u64,listed: u32,block: Slice[u64],edit g: Slice[u64]) -> bool:
+	facets fuel
+	let own=rg_kind(block[4])
+	if own==0: return false
+	let one=own==2
+	var exposed: u64=48
+	if one: exposed=0
+	var ledge: u64=0
+	for i in 0..<4:
+		let side=rg_at(block:,x: rg_dx(i),y: rg_dy(i))
+		if side!=1 and (not one or i==3): exposed=exposed|(as_u64(1)<<i)
+		if i<2 and side==2 and not one and not rg_fault(bits: flags,n: 34): ledge=ledge|(as_u64(1)<<i)
+	var corners: u64=0
+	var turns: u64=0
+	for i in 0..<4:
+		let sx=as_i32(i&1)*2-1
+		let sy=as_i32(i>>1)*2-1
+		let faces=rg_fault(bits: exposed,n: i&1) and rg_fault(bits: exposed,n: 2+(i>>1))
+		var keep=faces
+		if one: keep=sy==1 and exposed!=0
+		if sy==1 and rg_at(block:,x: sx,y: 0)!=0: keep=false
+		if keep and rg_at(block:,x: sx,y: sy)!=1: corners=corners|(as_u64(1)<<i)
+		if rg_fault(bits: exposed,n: i):
+			let a=rg_turn(block:,face: i,along: -1,one:,ledge:)
+			let b=rg_turn(block:,face: i,along: 1,one:,ledge:)
+			turns=turns|((a|(b<<2))<<(as_u32(4)*i))
+		g[8+i]=rg_line(i: rg_x(p),offset: as_i32(i)-1,flags:)
+		g[12+i]=rg_line(i: rg_y(p),offset: as_i32(i)-1,flags:)
+	if rg_fault(bits: flags,n: 0):
+		exposed=63
+		corners=15
+		turns=0xaaaa
+	if rg_fault(bits: flags,n: 27): turns=0
+	g[0]=1+2*rg_bit(one)
+	g[1]=p
+	g[2]=flags
+	g[3]=0
+	if rg_fault(bits: flags,n: 1): g[3]=as_u64(listed)*16
+	g[4]=exposed
+	g[5]=corners
+	g[6]=ledge
+	g[7]=turns
+	return true

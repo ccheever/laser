@@ -1,0 +1,86 @@
+[
+  {
+    "rust": {
+      "ns": 540458,
+      "digest": "160000",
+      "peak_rss_bytes": 1998848
+    },
+    "k": {
+      "ns": 1365500,
+      "digest": "160000",
+      "peak_rss_bytes": 2031616
+    }
+  },
+  {
+    "k": {
+      "ns": 1366708,
+      "digest": "160000",
+      "peak_rss_bytes": 2031616
+    },
+    "rust": {
+      "ns": 613625,
+      "digest": "160000",
+      "peak_rss_bytes": 1998848
+    }
+  },
+  {
+    "rust": {
+      "ns": 613500,
+      "digest": "160000",
+      "peak_rss_bytes": 1998848
+    },
+    "k": {
+      "ns": 1377416,
+      "digest": "160000",
+      "peak_rss_bytes": 2031616
+    }
+  },
+  {
+    "k": {
+      "ns": 1332500,
+      "digest": "160000",
+      "peak_rss_bytes": 2031616
+    },
+    "rust": {
+      "ns": 616042,
+      "digest": "160000",
+      "peak_rss_bytes": 1998848
+    }
+  },
+  {
+    "rust": {
+      "ns": 507750,
+      "digest": "160000",
+      "peak_rss_bytes": 1998848
+    },
+    "k": {
+      "ns": 1387916,
+      "digest": "160000",
+      "peak_rss_bytes": 2031616
+    }
+  },
+  {
+    "k": {
+      "ns": 1367875,
+      "digest": "160000",
+      "peak_rss_bytes": 2031616
+    },
+    "rust": {
+      "ns": 515042,
+      "digest": "160000",
+      "peak_rss_bytes": 1998848
+    }
+  },
+  {
+    "rust": {
+      "ns": 482458,
+      "digest": "160000",
+      "peak_rss_bytes": 1998848
+    },
+    "k": {
+      "ns": 1553084,
+      "digest": "160000",
+      "peak_rss_bytes": 2031616
+    }
+  }
+]

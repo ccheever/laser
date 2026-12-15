@@ -76,7 +76,7 @@ def apply(src):
     for kind,method in enumerate(["bound","item","index"]):
         start=source.index("        if self.forwards_payload()")
         end=source.index("\n    }",start)
-        source=source[:start]+f"""        match regions_k::ffi::cr_payload(self.region.is_some(),self.value.is_some(),self.index.is_some(),depth as u32,{kind}).unwrap(){{
+        source=source[:start]+f"""        match regions_k::ffi::cr_payload(self.region.is_some(),self.value.is_some(),self.index.is_some(),u32::from(depth),{kind}).unwrap(){{
             0=>Err(Trap::BadScope{{pc,depth}}),
             1=>Ok(self.value.unwrap().clone()),
             2=>Ok(Value::Number(self.index.unwrap() as f64)),
@@ -93,7 +93,7 @@ def apply(src):
             let wanted=region.unwrap_or(u32::MAX);
             let cut=regions_k::ffi::cr_cut(own,wanted,u32::MAX).unwrap();
             if cut==0{return Some(0)}
-            u16::try_from(regions_k::ffi::cr_cut(own,wanted,self.outer.cut(region)? as u32).unwrap()).ok()
+            u16::try_from(regions_k::ffi::cr_cut(own,wanted,u32::from(self.outer.cut(region)?)).unwrap()).ok()
         }
 """+source[end:]
     lib.write_text(source)
@@ -103,7 +103,7 @@ def apply(src):
             Props::Captured(values)=>(values.len(),true,false),
             Props::Lazy{args,cache}=>(args.len(),false,cache.get(index).is_some_and(Option::is_some))
         };
-        let request=regions_k::ffi::cr_prop(self.props_start,derive,len as u32,captured,cached,depth as u64).unwrap();
+        let request=regions_k::ffi::cr_prop(self.props_start,derive,crate::count32(len)?,captured,cached,depth as u64).unwrap();
         match (&mut self.props,request){
             (Props::Captured(values),1)=>Ok(Some(values[index].clone())),
             (Props::Lazy {cache,..},2)=>{
@@ -128,12 +128,13 @@ def apply(src):
 """)
     lib.write_text(lib.read_text().replace("if let Some(v) = self.initializing.get(&id.0) {\n            return Ok(v.clone());",
         "let v=self.initializing.get(&id.0);\n        if regions_k::ffi::cr_slot(v.is_some(),false,false).unwrap()==1 {\n            return Ok(v.unwrap().clone());")
-        .replace("if depth != 0 {\n            self.outside();","if regions_k::ffi::cr_outside(true,depth as u32).unwrap() {\n            self.outside();"))
+        .replace("if depth != 0 {\n            self.outside();","if regions_k::ffi::cr_outside(true,u32::from(depth)).unwrap() {\n            self.outside();"))
     from adapter.walk import install
     install(gated,True)
     template.write_text(template.read_text()+"\n"+snippet("child"))
-    replace(gated,"                            for (slot, body) in initializers", "                            Ok(init.initializing)",
-        "                            let bodies=initializers;\n"+snippet("init").replace("FRAME","&mut init").replace("INIT","init.initializing"))
+    gated.write_text(gated.read_text().replace("        frame: Enclosing,", "        mut frame: Enclosing,"))
+    replace(gated,"        self.outer(prefix.len()", "    /// The children of `group`",
+        snippet("arm").replace("INITIALIZE",snippet("init").replace("FRAME","&mut init").replace("INIT","init.initializing")))
     replace(gated,"        match self.initializing.get(&id.0) {","    fn derive(", """
         let value=self.initializing.get(&id.0);
         match regions_k::ffi::cr_slot(value.is_some(),false,false).unwrap(){
@@ -149,3 +150,22 @@ def apply(src):
     wire(template,replace)
     template.write_text(template.read_text().replace("BindingsId, NodesId, Opcode, Plan,", "BindingsId, NodesId, Plan,")
         .replace("fn push_decimal(", "#[cfg(test)]\nfn push_decimal(")+"\n#[cfg(test)]\nuse exact_plan::Opcode;\n")
+    # Resume the suspended read owner even when evaluation trapped.
+    lib.write_text(lib.read_text().replace("cache: Vec<Option<(Value, BTreeSet<usize>)>>",
+        "cache: Vec<Option<(Value, Vec<u64>)>>").replace("cells.extend(reads)","replay_reads(cells,reads)")
+        + "\n" + snippet("reads"))
+    replace(lib, "                let reads = match (prior, self.outer.reads())", "                Ok(Some(value))", """
+                let (reads,publish)=finish_reads(prior,self.outer.reads(),value.is_ok());
+                if !publish {return Err(value.unwrap_err())}
+                let value=value.unwrap();
+                cache[index]=Some((value.clone(),cell_ids(&reads)));
+""")
+    for path in (gated,template):
+        replace(path,"let reads = match (scope.reads(), earlier)", "result.map_err(|e| e.at(ReadSite::Region(region)))?",
+            "let (reads,_) = crate::finish_reads(earlier,scope.reads(),result.is_ok());\n        ")
+    replace(template,"        let link = core::iter::successors(self.call", "/// Restores a caller", snippet("enclosing"))
+    replace(template,"        let same = *reads == self.reads;", "        same && value.is_ok_and", """
+        let latest = core::mem::replace(reads, earlier);
+        let same = regions_k::ffi::cr_check_style(&crate::cell_ids(&self.reads),
+            &crate::cell_ids(&latest),value.is_ok()).unwrap();
+""")

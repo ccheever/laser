@@ -4,7 +4,7 @@ mod tx;
 use exact_plan::Value as V;
 use std::fs::write;
 fn part(d: &mut Vec<u8>, bytes: &[u8]) {
-    d.extend((bytes.len() as u32).to_le_bytes());
+    d.extend(u32::try_from(bytes.len()).unwrap().to_le_bytes());
     d.extend(bytes);
 }
 fn main() {
@@ -65,7 +65,7 @@ fn main() {
             V::List(a) | V::Record(a) => Some((tx::items(a), a.len())),
             _ => None,
         } {
-            d.extend((len as u32).to_le_bytes());
+            d.extend(u32::try_from(len).unwrap().to_le_bytes());
             part(&mut d, &input);
             part(&mut d, &v.to_bytes());
         }

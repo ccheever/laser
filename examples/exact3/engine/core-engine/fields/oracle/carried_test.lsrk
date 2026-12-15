@@ -1,0 +1,29 @@
+@export_abi
+pub fn test_ce_fields_actions() -> bool:
+	if not ce_separator_role(appkit:true,is_box:true,tag:b"hr"): return false
+	if ce_separator_role(appkit:false,is_box:true,tag:b"hr"): return false
+	if ce_video_props(present:true,tag:b"audio",src:b"a",columns:0)!=-1: return false
+	if ce_target_prop(appkit:true,present:false,readable:false,keys:b"  shift+x Cmd+comma")!=2: return false
+	if ce_target_prop(appkit:true,present:true,readable:false,keys:b"meta+,")!=0: return false
+	if ce_target_prop(appkit:false,present:true,readable:true,keys:b"")!=1: return false
+	if ce_control_type_of(live:true,authored:0,fallback:2)!=2: return false
+	if ce_control_type_of(live:false,authored:1,fallback:2)!=0: return false
+	if not ce_uses_pointer(b"style.cursor") or ce_uses_pointer(b"style"): return false
+	if not ce_uses_reorder(b"prop.reorderFor") or ce_uses_reorder(b"prop.ReorderFor"): return false
+	if ce_keyboard_hints(explicit:true,retain:true,policy:b"descendants")!=11: return false
+	if ce_keyboard_hints(explicit:false,retain:false,policy:b"none")!=4: return false
+	if ce_dialog_command_of(command:b"",target:b"id"): return false
+	var events: FixedArray[u32,3]=fixed_new()
+	var cursors: FixedArray[u32,2]=fixed_new()
+	var row: FixedArray[u32,4]=fixed_new()
+	events[0]=3
+	events[1]=1
+	events[2]=1
+	cursors[1]=7
+	if ce_run_dialog_command_button(command:b"show-modal",target:3,ids:events.as_slice())!=1: return false
+	if ce_run_dialog_command_button(command:b"close",target:2,ids:events.as_slice())!=0: return false
+	if ce_run_dialog_command_button(command:b"request-close",target:1,ids:events.as_slice())!=2: return false
+	if ce_pointer_target(decl:0,events:events.as_slice(),down:1,motion:2,up:3,cursors:cursors.as_slice(),edit result:row.as_mut_slice())!=0: return false
+	if row[0]!=1 or row[1]!=0 or row[2]!=1 or row[3]!=7: return false
+	if ce_publish_refresh(enabled:true,scroll:true,decl:3,events:events.as_slice(),refresh:1,present:true,active:true)!=3: return false
+	return ce_publish_refresh(enabled:true,scroll:true,decl:0xffffffff,events:events.as_slice(),refresh:1,present:false,active:true)==-1

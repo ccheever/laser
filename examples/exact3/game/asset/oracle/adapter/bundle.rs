@@ -5,6 +5,7 @@ impl AssetBundle {
         let mut bytes = vec![];
         let mut cursor = [0; 2];
         let mut add = |key: u64, src: &[u8], table: &mut Vec<u64>| -> Result<(), Refused> {
+            crate::count(src.len())?;
             let mut desc = [0; 3];
             loop {
                 let code = k::ga_store(key, src, &mut bytes, &mut desc, &mut cursor).unwrap();
@@ -38,6 +39,7 @@ impl AssetBundle {
         }
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, Refused> {
+        crate::count(bytes.len())?;
         let mut f = [0; 12];
         let mut r = vec![];
         let mut count = [0; 2];
@@ -50,7 +52,7 @@ impl AssetBundle {
             r.resize(count[1] as usize * 3, 0);
         }
         let own = |d: &[u64]| {
-            let mut value = vec![0; d[2] as usize];
+            let mut value = vec![0; usize::try_from(d[2]).unwrap()];
             assert_eq!(k::ga_extract(bytes, d, &mut value).unwrap(), 0);
             value
         };

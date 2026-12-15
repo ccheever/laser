@@ -51,3 +51,65 @@ pub fn test_fl_passes() -> bool:
 	if fl_draw(held: false, dummy: true, role: 2, post_depth: false, linear: true, cascades: 3, sampled: true)!=0: return false
 	if fl_draw(held: true, dummy: false, role: 2, post_depth: false, linear: true, cascades: 3, sampled: true)!=0: return false
 	return fl_draw(held: true, dummy: true, role: 2, post_depth: false, linear: true, cascades: 3, sampled: true)==3
+
+pub fn test_fl_short_loans() -> bool:
+	var row: FixedArray[u32, 80]=fixed_new()
+	var scene: FixedArray[u32, 52]=fixed_new()
+	var bytes: FixedArray[u8, 320]=fixed_new()
+	var state: FixedArray[u32, 5]=fixed_new()
+	row[0]=44
+	bytes[0]=55
+	state[0]=88
+	if fl_field(scene: scene.as_slice().take(51), edit dst: row.as_mut_slice()): return false
+	if fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice().take_mut(79)): return false
+	if fl_validate(row.as_slice().take(79))!=6: return false
+	if fl_encode(row: row.as_slice().take(79), edit dst: bytes.as_mut_slice()): return false
+	if fl_encode(row: row.as_slice(), edit dst: bytes.as_mut_slice().take_mut(319)): return false
+	if fl_seed(edit state: state.as_mut_slice().take_mut(4)): return false
+	if fl_commit(action: 1, row: row.as_slice(), edit state: state.as_mut_slice().take_mut(4)): return false
+	if fl_commit(action: 3, row: row.as_slice().take(79), edit state: state.as_mut_slice()): return false
+	if fl_commit(action: 4, row: row.as_slice(), edit state: state.as_mut_slice()): return false
+	return row[0]==44 and bytes[0]==55 and state[0]==88 and state[4]==0
+
+pub fn test_fl_unchanged() -> bool:
+	if fl_sync(phase: 1, present: true, held: true, same: true, valid: true, payload: true)!=0: return false
+	if fl_sync(phase: 2, present: false, held: true, same: true, valid: false, payload: true)!=0: return false
+	if fl_sync(phase: 1, present: false, held: false, same: true, valid: false, payload: true)!=0: return false
+	if fl_draw(held: true, dummy: true, role: 0, post_depth: true, linear: true, cascades: 3, sampled: true)!=0: return false
+	if fl_sample(cascades: 2, index: 2) or fl_sample(cascades: 4, index: 3): return false
+	return fl_last(0)==3 and fl_last(3)==2 and fl_last(4)==3
+
+pub fn test_fl_direction_loan() -> bool:
+	var src: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u32, 3]=fixed_new()
+	src[0]=0x3f800000
+	dst[0]=99
+	if fl_direction(src: src.as_slice(), i: 4, edit dst: dst.as_mut_slice()): return false
+	if fl_direction(src: src.as_slice(), i: 3, edit dst: dst.as_mut_slice()): return false
+	if fl_direction(src: src.as_slice().take(2), i: 0, edit dst: dst.as_mut_slice()): return false
+	if fl_direction(src: src.as_slice(), i: 0, edit dst: dst.as_mut_slice().take_mut(2)): return false
+	if dst[0]!=99: return false
+	if not fl_direction(src: src.as_slice(), i: 0, edit dst: dst.as_mut_slice()): return false
+	return dst[0]==0xbf800000
+
+// Padding in a borrowed row is unspecified. No stale bits can enter a payload.
+pub fn test_fl_padding() -> bool:
+	var row: FixedArray[u32, 80]=fixed_new()
+	var bytes: FixedArray[u8, 320]=fixed_new()
+	for i in 0..<80: row[i]=0x3f800001
+	if not fl_encode(row: row.as_slice(), edit dst: bytes.as_mut_slice()): return false
+	for j in 0..<4:
+		if bytes[28+j]!=0 or bytes[60+j]!=0 or bytes[92+j]!=0: return false
+		if bytes[108+j]!=0 or bytes[300+j]!=0 or bytes[316+j]!=0: return false
+	return bytes[24]==1 and bytes[312]==1
+
+pub fn test_fl_bad_shader_utf8() -> bool:
+	var dst: FixedArray[u8, 8]=fixed_new()
+	dst[0]=83
+	if fl_shader(cloud: b"\xff", road: b"r", shadow: b"s", field: b"f", edit dst: dst.as_mut_slice()): return false
+	if fl_shader(cloud: b"c", road: b"\xff", shadow: b"s", field: b"f", edit dst: dst.as_mut_slice()): return false
+	if fl_shader(cloud: b"c", road: b"r", shadow: b"\xff", field: b"f", edit dst: dst.as_mut_slice()): return false
+	if fl_shader(cloud: b"c", road: b"r", shadow: b"s", field: b"\xff", edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=83: return false
+	if not fl_shader(cloud: b"", road: b"", shadow: b"", field: b"", edit dst: dst.as_mut_slice()): return false
+	return dst[0]==10 and dst[1]==10 and dst[2]==10 and dst[3]==0

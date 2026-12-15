@@ -32,3 +32,34 @@ def prepare(r,s):
     original=rule[rule.index('#[derive'):rule.index('impl Recorder {')]
     take=rule[rule.index('    pub(crate) fn take('):rule.index('/// A capsule that supplies')]
     (s/'original_rule.rs').write_text(original+'\nimpl Cursor {\n'+take)
+    history=(r/'src/history.rs').read_text()
+    (s/'original_archive.rs').write_text(history[history.index('fn invalid('):])
+    test=(r/'tests/round.rs').read_text()
+    stem=test[test.index('    let record = |extra:'):test.index('    assert!(crate::history::decoded')]
+    (s/'round_chunk.rs').write_text('fn fixture(extra:&[u8],tail:&[u8],tag:u16)->Vec<u8>{\n'+stem+'chunk(record(extra,tag),tail)\n}\n')
+    replay=(r/'src/replay.rs').read_text()
+    helpers=replay[replay.index('    type At<'):replay.index('    let saved = Inputs::read')]
+    mutate=replay[replay.index('    fn mutate(shape:'):replay.index("    /// A fixture's bytes.")]
+    (s/'original_same.rs').write_text(helpers+'\n'+mutate)
+    # Evaluate the original macro under both cfg selections without
+    # enabling cfg(test) for unrelated modules in the harvest driver.
+    lib=(r/'src/lib.rs').read_text()
+    enum=(r/'tests/faults.rs').read_text()
+    names=re.findall(r'^    (\w+),$',enum,re.M)
+    body=lib[lib.index('macro_rules! fault'):lib.index('pub(crate) use fault;')]
+    test=body.replace('#[cfg(test)]','').replace('#[cfg(not(test))]','#[cfg(any())]')
+    lines=[enum,'struct Choice { fault: Fault }','fn faults(){', test]
+    for a,b in zip(names,names[1:]+names[:1]):
+        lines.append(f'let c=Choice{{fault:Fault::{a}}};')
+        for want in (a,b):
+            lines.append(f'vector("fault",&[1,c.fault as u8,Fault::{want} as u8,fault!(c,{want}) as u8]);')
+    lines+=[body,'vector("fault",&[0,0,0,fault!(c,None) as u8]);','}']
+    (s/'fault.rs').write_text('\n'.join(lines))
+    with (s/'cases.rs').open('a') as f:
+        f.write('''
+pub fn extra_tag(bytes:&[u8],tag:u16,required:bool)->Vec<u8>{
+    let mut p=parts(bytes);
+    p.push((tag,required,vec![]));
+    sealed(&p)
+}
+''')
