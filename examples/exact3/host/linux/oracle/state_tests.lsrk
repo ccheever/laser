@@ -335,6 +335,8 @@ pub fn test_lx_mail() -> bool:
 pub fn test_lx_widest() -> bool:
   facets fuel
   var buf: FixedArray[u8,32]=fixed_new()
+  let soft=lx_wrap(s: b"aaaa i a",limit: 0,mode: 0,edit dst: buf.as_mut_slice())
+  if as_u32(soft>>32)!=lx_width(b"aaaa"): return false
   let first=lx_wrap(s: b"aaaa\na\ni",limit: 0,mode: 2,edit dst: buf.as_mut_slice())
   if as_u32(first>>32)!=lx_width(b"aaaa"): return false
   let last=lx_wrap(s: b"a\naaaa",limit: 0,mode: 2,edit dst: buf.as_mut_slice())

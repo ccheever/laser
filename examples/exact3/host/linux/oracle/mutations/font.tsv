@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-font.lsrk	7	1	c<32 or c>126	true	refused	6	if c<32 or c>126: return 31*37
-font.lsrk	7	1	c<32 or c>126	false	refused	8	if c<32 or c>126: return 31*37
+font.lsrk	7	1	c<32 or c>126	false	refused	4	if c<32 or c>126: return 31*37
+font.lsrk	7	1	>	>=	refused	7	if c<32 or c>126: return 31*37
 font.lsrk	13	1	row==18	true	refused	3	if row==18: return as_u32(LX_FONT[at])
-font.lsrk	19	1	bits>=0x7f800000	false	refused	3	if bits>=0x7f800000: return 0
-font.lsrk	27	1	n==0	false	refused	3	if n==0: return 1
-font.lsrk	47	1	==	!=	refused	3	return b==32 or b==9 or b==10 or b==12 or b==13
-font.lsrk	54	1	==	!=	refused	5	let preserve=mode==2 or mode==3
-font.lsrk	56	1	!=	==	refused	5	let bounded=mode!=1 and mode!=2
-font.lsrk	64	1	i<s.len	false	refused	6	while i<s.len:
-font.lsrk	66	1	pos>=dst.len	false	refused	4	if pos>=dst.len: return 0xffffffffffffffff
-font.lsrk	70	1	ink>widest	true	SURVIVED	5	if ink>widest: widest=ink
-font.lsrk	75	1	not preserve and lx_space(s[i])	false	refused	326	if not preserve and lx_space(s[i]):
-font.lsrk	83	1	and	or	refused	122	if (breaks and b==10) or (not preserve and lx_space(b)): break
-font.lsrk	87	1	not base_whitespace(c)	true	refused	4	if not base_whitespace(c): mark=step
-font.lsrk	87	1	not base_whitespace(c)	false	refused	2	if not base_whitespace(c): mark=step
-font.lsrk	89	1	and	or	refused	5	if preserve and b==32: break
-font.lsrk	89	1	preserve and b==32	false	refused	3	if preserve and b==32: break
-font.lsrk	91	1	pos!=line and not preserve	false	refused	6	if pos!=line and not preserve: space=lx_glyph(c: 32, row: LX_LINE)
-font.lsrk	91	1	pos!=line and not preserve	true	refused	3	if pos!=line and not preserve: space=lx_glyph(c: 32, row: LX_LINE)
-font.lsrk	94	1	and	or	refused	6	if bounded and pos!=line and lx_visible(joined)>limit:
-font.lsrk	94	1	and	or	refused	7	if bounded and pos!=line and lx_visible(joined)>limit:
-font.lsrk	96	1	pos>=dst.len	false	refused	6	if pos>=dst.len: return 0xffffffffffffffff
-font.lsrk	104	1	pos>=dst.len	false	refused	4	if pos>=dst.len: return 0xffffffffffffffff
-font.lsrk	111	1	>=	>	refused	2	if pos>=dst.len: return 0xffffffffffffffff
-font.lsrk	115	1	pos>=dst.len	false	refused	6	if pos>=dst.len: return 0xffffffffffffffff
-font.lsrk	115	1	pos>=dst.len	true	refused	3	if pos>=dst.len: return 0xffffffffffffffff
-font.lsrk	117	1	ink>widest	true	SURVIVED	4	if ink>widest: widest=ink
-font.lsrk	117	1	>	>=	SURVIVED	4	if ink>widest: widest=ink
-font.lsrk	117	1	ink>widest	false	SURVIVED	3	if ink>widest: widest=ink
-font.lsrk	123	1	metrics.len<3	true	refused	6	if metrics.len<3: return false
-font.lsrk	123	1	<	<=	refused	3	if metrics.len<3: return false
-font.lsrk	126	1	offer==0	true	SURVIVED	2	if offer==0: limit=lx_pixels(width)/scale
-font.lsrk	127	1	offer==1	false	refused	6	if offer==1: limit=0
-font.lsrk	129	1	false	true	refused	4	if result==0xffffffffffffffff: return false
-font.lsrk	129	1	==	!=	refused	3	if result==0xffffffffffffffff: return false
-font.lsrk	134	1	==	!=	SURVIVED	7	if work[i]==10: lines+=1
-font.lsrk	158	1	base_validate(s)!=as_u64(s.len)	false	refused	6	if base_validate(s)!=as_u64(s.len): return 0xffffffffffffffff
-font.lsrk	170	1	<	<=	refused	2	while i<lines.len:
-font.lsrk	170	1	i<lines.len	false	refused	2	while i<lines.len:
-font.lsrk	171	1	lines[i]==10	true	refused	4	if lines[i]==10: return i
+font.lsrk	19	1	bits>=0x7f800000	false	refused	5	if bits>=0x7f800000: return 0
+font.lsrk	20	1	bits>=0x4f800000	true	refused	5	if bits>=0x4f800000: return 0xffffffff
+font.lsrk	54	1	==	!=	refused	4	let preserve=mode==2 or mode==3
+font.lsrk	54	1	==	!=	refused	6	let preserve=mode==2 or mode==3
+font.lsrk	54	1	or	and	refused	3	let preserve=mode==2 or mode==3
+font.lsrk	66	1	pos>=dst.len	true	refused	4	if pos>=dst.len: return 0xffffffffffffffff
+font.lsrk	75	1	not preserve and lx_space(s[i])	false	refused	4	if not preserve and lx_space(s[i]):
+font.lsrk	87	1	not	(removed)	refused	4	if not base_whitespace(c): mark=step
+font.lsrk	87	1	not base_whitespace(c)	true	refused	5	if not base_whitespace(c): mark=step
+font.lsrk	89	1	preserve and b==32	false	refused	4	if preserve and b==32: break
+font.lsrk	90	1	i==start	true	refused	4	if i==start: return 0xffffffffffffffff
+font.lsrk	92	1	pos!=line and not preserve	true	refused	6	if pos!=line and not preserve: space=lx_glyph(c: 32, row: LX_LINE)
+font.lsrk	92	1	not	(removed)	refused	4	if pos!=line and not preserve: space=lx_glyph(c: 32, row: LX_LINE)
+font.lsrk	95	1	>	>=	refused	6	if bounded and pos!=line and lx_visible(joined)>limit:
+font.lsrk	96	1	ink>widest	true	SURVIVED	3	if ink>widest: widest=ink
+font.lsrk	97	1	pos>=dst.len	false	refused	6	if pos>=dst.len: return 0xffffffffffffffff
+font.lsrk	97	1	pos>=dst.len	true	refused	5	if pos>=dst.len: return 0xffffffffffffffff
+font.lsrk	104	1	!=	==	refused	5	if space!=0:
+font.lsrk	105	1	pos>=dst.len	true	refused	5	if pos>=dst.len: return 0xffffffffffffffff
+font.lsrk	111	1	j<i	false	refused	6	while j<i:
+font.lsrk	111	1	<	<=	refused	6	while j<i:
+font.lsrk	112	1	pos>=dst.len	true	refused	5	if pos>=dst.len: return 0xffffffffffffffff
+font.lsrk	118	1	ink>widest	true	refused	3	if ink>widest: widest=ink
+font.lsrk	124	1	metrics.len<3	false	refused	3	if metrics.len<3: return false
+font.lsrk	124	1	<	<=	refused	3	if metrics.len<3: return false
+font.lsrk	127	1	offer==0	true	refused	4	if offer==0: limit=lx_pixels(width)/scale
+font.lsrk	128	1	offer==1	true	refused	5	if offer==1: limit=0
+font.lsrk	130	1	==	!=	refused	4	if result==0xffffffffffffffff: return false
+font.lsrk	135	1	==	!=	refused	6	if work[i]==10: lines+=1
+font.lsrk	139	1	>	>=	refused	5	if as_u32(result>>32)>maximum/scale or lines>maximum/LX_LINE/scale: return false
+font.lsrk	139	1	or	and	refused	6	if as_u32(result>>32)>maximum/scale or lines>maximum/LX_LINE/scale: return false
+font.lsrk	143	1	true	false	refused	6	return true
+font.lsrk	161	1	or	and	refused	6	if at>text.len or s.len>text.len-at: return 0xffffffffffffffff
+font.lsrk	164	1	first	true	refused	6	if first: style=size
+font.lsrk	165	1	<	<=	refused	1	for i in 0..<s.len:
+font.lsrk	174	1	<	<=	refused	5	while i<lines.len:
+font.lsrk	174	1	i<lines.len	false	refused	4	while i<lines.len:
