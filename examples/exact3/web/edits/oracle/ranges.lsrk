@@ -59,3 +59,10 @@ pub fn test_web_edits_shift_limits() -> bool:
   if web_edits_shift_fields(file: 2, shift: v.take(5), edit text: text.as_mut_slice().take_mut(35), edit events: events.as_mut_slice())!=-1: return false
   if web_edits_shift_fields(file: 2, shift: v.take(5), edit text: text.as_mut_slice().take_mut(36), edit events: events.as_mut_slice())!=36: return false
   return events[7]==4294967295 and events[23]==-4294967295
+
+// CRLF at offsets zero, one (an otherwise empty CR line), and two.
+// For the one-byte line, trimming CR as indentation has the same result.
+pub fn test_web_edits_cr_boundary() -> bool:
+  if not web_edits_check_shift(a: b"\n", b: b"1\n", t: false, file: 0, start: 0, end: 0, line: 0, column: 0, delta: 0): return false
+  if not web_edits_check_shift(a: b"\r\n", b: b"1\r\n", t: false, file: 0, start: 0, end: 0, line: 0, column: 0, delta: 0): return false
+  return web_edits_check_shift(a: b"1\r\n", b: b"22\r\n", t: false, file: 1, start: 0, end: 1, line: 1, column: 2, delta: 1)

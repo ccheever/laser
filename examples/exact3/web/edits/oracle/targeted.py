@@ -3,7 +3,9 @@ import json
 import os
 import subprocess
 
+token_policy = 'if token: expected=3\n      if (before&7)!=expected'
 faults = {
+    'token_policy': (token_policy, token_policy.replace('expected=3','expected=1')),
     'coalesce': ('if parts[i]!=old[i]: return 2','if parts[i]==old[i]: return 2'),
     'unique_readers': ('if last.at(b)==mark: continue', 'if last.at(b)!=mark: continue'),
     'render': ('if (before&8)!=(after&8): return -8','if (before&8)==(after&8): return -8'),
@@ -31,6 +33,8 @@ def targeted(work):
         result = json.loads(p.stdout)
         if result['ok'] or not result['failed']:
             raise RuntimeError('semantic mutation survived: '+name)
+        if name=='token_policy':
+            assert any(f['test']=='test_web_edits_token_render' for f in result['failures'])
         report[name] = result['failed']
         print('rejected', name, report[name], flush=True)
     return dict(command='laser test seeded.lsrk --json per oracle/targeted.py',

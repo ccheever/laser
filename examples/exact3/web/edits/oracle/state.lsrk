@@ -343,3 +343,51 @@ pub fn test_web_edits_render_exhaustion() -> bool:
   parts[2]=17
   let n=web_edits_render(css: b"x", declarations: b"", rows: rows.as_slice(), token: false, edit dst: dst.as_mut_slice().take_mut(0), edit parts: parts.as_mut_slice())
   return n==-1 and parts[2]==17
+
+// Exercise the exported render policy directly, without leaf_request's
+// earlier admission check. A token must be themed on both sides.
+pub fn test_web_edits_token_render() -> bool:
+  var row: FixedArray[u32,10]=fixed_new()
+  var dst: FixedArray[u8,11]=fixed_new()
+  var parts: FixedArray[u32,3]=fixed_new()
+  row[2]=10
+  row[3]=1
+  row[5]=10
+  row[7]=10
+  row[8]=11
+  for i in 0..<10:
+    row[6]=3
+    row[9]=3
+    var answer: i64=11
+    if i==1:
+      row[6]=1
+      answer=-6
+    if i==2:
+      row[9]=1
+      answer=-7
+    if i==3:
+      row[6]=2
+      answer=-6
+    if i==4:
+      row[9]=7
+      answer=-7
+    if i==5:
+      row[9]=11
+      answer=-8
+    if i==6:
+      row[6]=11
+      row[9]=11
+    if i==7: answer=-6
+    if i==8:
+      row[6]=1
+      answer=-7
+    if i==9:
+      row[6]=1
+      row[9]=1
+    let n=web_edits_render(css: b"color:red;", declarations: b"color:red;color:blue;", rows: row.as_slice(), token: i<7, edit dst: dst.as_mut_slice(), edit parts: parts.as_mut_slice())
+    if n!=answer: return false
+    if n==11:
+      let text=dst.as_slice()
+      if not text.eq_at(0,b"color:blue;"): return false
+      if parts[0]!=0 or parts[1]!=0 or parts[2]!=11: return false
+  return true
