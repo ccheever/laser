@@ -349,3 +349,19 @@ errors and 102,603 precision errors. The additional 128 non-UTF-8
 single bytes were refused by K. Rust FromStr only takes valid text.
 No transaction implementation decodes JSON or TOML or has a serde
 derive. Formatting and typed I/O remain with the Rust examples.
+
+[observed] The second clean target ran the full group build with
+RUST_TREE, EXACT3_BASE and LANE_ROOT unset and an independent empty
+cache. It produced the identical txn.lsrk. Both targets approved
+6,936 of 12,112 sites with 5,176 residual. The twelve-group production
+join on that checkout resolved 2,449 declarations, approved 6,675 of
+11,644 sites with 4,969 residual on each target, and had zero Wasm
+imports. The group suites are separate from that production-only run.
+
+[observed] The paired heap run on 2f0700f0 produced median times of
+969,750 ns for Rust and 3,021,750 ns for K. Each side reserved 32,768
+bytes and agreed on every hash. See oracle/bench-update3.csv. The host
+was running other builds. The regular Darwin archive and a separate
+object compiled with function and data sections both gave 0, 2 and 11
+leaf symbols, zero unrelated matches and five matching outputs. The
+ELF link step was not executed on this Darwin arm64 host.

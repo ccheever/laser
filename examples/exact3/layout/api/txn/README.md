@@ -85,7 +85,7 @@ at run time. All dependency locations come from Cargo JSON. Run here.
   Rust overlays and bypass tests provide the integration evidence.
 * `./check.sh bench` prints the paired heap benchmark. The initial
   baseline is in oracle/bench.csv. The earlier pinned rerun is in
-  oracle/bench-steer.csv.
+  oracle/bench-steer.csv. The current run is in oracle/bench-update3.csv.
 
 A successful run writes `$CARGO_TARGET_DIR/txn/evidence.json`. The
 checked-in file is a snapshot. The lead also collects the new file
