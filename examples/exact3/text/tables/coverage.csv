@@ -1,0 +1,7 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+text/tables/src/gen_bidi.rs,407,untouched,,,Bidi and glyph tries
+text/tables/src/gen_grapheme.rs,493,untouched,,,Grapheme and pictographic tries
+text/tables/src/gen_lb.rs,668,untouched,,,Break and width tries
+text/tables/src/gen_script.rs,924,untouched,,,Script and extension tries
+text/tables/src/lib.rs,290,untouched,,,Lookup and five unit tests
+text/tables/tests/ucd_roundtrip.rs,328,untouched,,,Budget and ignored UCD test
