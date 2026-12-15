@@ -1,12 +1,12 @@
 from adapter.overlay import integrate
-import json, os, platform, subprocess, sys, tempfile
+import re, json, os, platform, subprocess, sys, tempfile
 from pathlib import Path
 
 env = os.environ
 laser = env['LASER']
 work = Path(tempfile.mkdtemp(dir=env['TMPDIR']))
 mode = (sys.argv[1:] or ['check'])[0]
-modules = ['vendor/base/roots','clock','view','post','input','lifecycle']
+modules = ['vendor/base/roots','clock','view','post','input','lifecycle','events','boundary']
 vectors = Path('oracle/vectors.txt')
 records = []
 
@@ -31,8 +31,22 @@ def join(replay=False):
     path.write_text('\n'.join(f.read_text() for f in files))
     return path
 
+def selected(program,module):
+    # Scope fault runs to the module's own replay groups. The baseline
+    # always runs every test, including the wasm replay.
+    groups = dict(clock='clock requests', view='view view_loans density', post='post post_misuse haptic',
+        input='distance pad input_private pad_exact_loan', lifecycle='focus lifecycle lifecycle_private seed_loss',
+        events='events motion_requests', boundary='boundary extents motion_requests')
+    wanted = set(groups[module].split())
+    def keep(m):
+        return m[0] if m[1] in wanted else ''
+    return re.sub(r'(?m)^pub fn test_ash_(\w+)\(\).*\n(?:\t.*\n)*',keep,program)
+
 def test():
-    data = json.loads(run(laser,'test',join(True),'--json',native=True))
+    program = join(True)
+    if len(sys.argv)>2:
+        program.write_text(selected(program.read_text(),sys.argv[2]))
+    data = json.loads(run(laser,'test',program,'--json',native=True))
     assert data['ok'] and data['passed'] and len(data['arms'])==3, data
     return {k:data[k] for k in ('arms','passed','failed')}
 
@@ -66,7 +80,7 @@ def faults():
         fragment = Path(module+'.lsrk').read_text()
         assert fragment.count(before)==1, row
         program = work/'mutant.lsrk'
-        program.write_text(source.replace(fragment,fragment.replace(before, after)))
+        program.write_text(selected(source.replace(fragment,fragment.replace(before, after)),module))
         try:
             run(laser,'test',program,'--json',native=True)
         except subprocess.CalledProcessError as exc:
@@ -93,6 +107,8 @@ def main():
     env['ASH_ABI'] = str(work/'abi')
     fixture = (Path(env['RUST_TREE'])/'android/shell/tests/crossing.rs').read_text()
     (work/'abi/raw.rs').write_text(fixture[fixture.index('fn raw('):fixture.index('struct Owner')])
+    events = (Path(env['RUST_TREE'])/'android/shell/src/boundary/handlers/tests/events.rs').read_text()
+    (work/'abi/event_fixture.rs').write_text(events[events.index('struct Flags('):events.index('impl Motion {')]+events[events.index('#[derive(Clone, Copy)]\nstruct Key'):events.index('fn motion_event(')])
     inp = (Path(env['RUST_TREE'])/'android/shell/src/input.rs').read_text()
     distance = inp[inp.index('fn units('):inp.index('#[derive',inp.index('fn units('))]
     old = '(p[0] - anchor[0]).hypot(p[1] - anchor[1])'
@@ -110,6 +126,9 @@ def main():
     assert wasm['ok']
     count = int(run('node','oracle/wasm.js',work/'shell.wasm'))
     assert count == result['passed']
+    if mode=='wasm':
+        print(result, lean, count)
+        return
     refused = faults()
     mixed = integrate(work,run)
     evidence = dict(hypot=(work/'abi/math.txt').read_text(),mixed_integration=mixed,mutations_refused=refused,exact3=env['EXACT3_PIN'], compiler=env['LASER_PIN'], host=platform.platform(),

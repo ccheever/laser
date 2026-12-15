@@ -30,3 +30,13 @@ lifecycle	base+3]=input_ns	base+3]=wall
 lifecycle	if tag==5: w=false	if tag==5: w=true
 lifecycle	desired and n>=64	desired and n>64
 lifecycle	tag==1 or tag==4	tag==1 or tag==5
+events	code==96	code==95
+events	0x01000600	0x01000200
+events	if index==4: return 23	if index==4: return 22
+events	(flags&32)	(flags&16)
+events	kind==0 or kind==1	kind==0 or kind==2
+boundary	0x100000001b3	0x100000001b4
+boundary	holders!=0	holders==0
+boundary	width<0	width<=0
+boundary	rects[i]<0	rects[i]<=0
+boundary	if completed: return 4	if completed: return 3

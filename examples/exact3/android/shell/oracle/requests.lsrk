@@ -124,3 +124,21 @@ pub fn test_ash_seed_loss() -> bool:
 	if q[2]!=2 or q[3]!=0: return false
 	if ash_lifecycle(edit q: q.as_mut_slice(), tag: 6, payload: 0, wall: 68, input_ns: 68)!=2: return false
 	return q[2]==0 and q[3]==0
+
+pub fn test_ash_motion_requests() -> bool:
+	if ash_motion(kind: 0, flags: 32)!=1 or ash_motion(kind: 5, flags: 0)!=2: return false
+	if ash_motion(kind: 1, flags: 0)!=3 or ash_motion(kind: 6, flags: 32)!=4: return false
+	if ash_motion(kind: 2, flags: 0)!=5 or ash_motion(kind: 3, flags: 0)!=6: return false
+	if ash_motion(kind: 4, flags: 32)!=0: return false
+	if ash_motion_index(kind: 0, index: 2)!=0 or ash_motion_index(kind: 1, index: 2)!=0: return false
+	if ash_motion_index(kind: 6, index: 2)!=2: return false
+	if ash_axis_reply(index: 4, bits: 0x80000000, retry: false)!=23: return false
+	if ash_axis_reply(index: 4, bits: 0, retry: true)!=0: return false
+	if ash_axis_reply(index: 4, bits: 1, retry: false)!=0: return false
+	if ash_axis_reply(index: 5, bits: 0x7f800000, retry: true)!=-1: return false
+	if ash_axis_reply(index: 5, bits: 0xffc00000, retry: false)!=-1: return false
+	if ash_publication(valid: false, published: false, completed: false)!=3: return false
+	if ash_publication(valid: false, published: false, completed: true)!=4: return false
+	if ash_publication(valid: true, published: false, completed: true)!=2: return false
+	if ash_publication(valid: true, published: true, completed: false)!=1: return false
+	return ash_publication(valid: true, published: false, completed: false)==0

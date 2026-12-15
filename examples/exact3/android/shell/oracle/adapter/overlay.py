@@ -6,7 +6,7 @@ def replace(text, start, end, body):
     lo = text.index(start)
     return text[:lo] + body + text[text.index(end,lo):]
 
-def prepare(work):
+def prepare(work,run):
     root = Path(os.environ['RUST_TREE']).resolve()
     dest = Path(os.environ['TMPDIR'])/'integration-tree'
     if dest.exists():
@@ -45,6 +45,7 @@ def prepare(work):
     post.write_text(before + statuses + (adapter/'post.rs').read_text() + data[data.index('#[cfg(test)]\nmod tests'):])
     patch_input(src,adapter)
     patch_lifecycle(src,adapter)
+    patch_boundary(src,adapter,work,run)
     for path in (root/'android/shell').rglob('*.rs'):
         rel = path.relative_to(root/'android/shell')
         if 'tests' in rel.parts or path.name=='tests.rs':
@@ -52,7 +53,7 @@ def prepare(work):
     return dest/'game'
 
 def integrate(work, run):
-    game = prepare(work)
+    game = prepare(work,run)
     counts = {}
     for name in ['exact-android-shell','exact-game-android']:
         data = run('cargo','test','--offline','--locked','--no-fail-fast','-p',name,
@@ -104,3 +105,51 @@ def patch_lifecycle(src,adapter):
         if effect!=1 {
 ''')
     path.write_text(data.replace('if self.len() == INPUT_CAPACITY {','if effect==3 {'))
+
+def patch_boundary(src,adapter,work,run):
+    os.environ['ASH_ABI']=str(work/'abi')
+    run('rustc','--edition=2021',adapter/'constants.rs','-L',work,'-lstatic=ash','-o',work/'constants')
+    table=run(work/'constants')
+    path=src/'boundary.rs'
+    data=replace(path.read_text(),'macro_rules! table {','// The Android library',table)
+    data=replace(data,'const fn hash_field','pub(crate) mod handlers;', '')
+    path.write_text('#[cfg(target_os = "android")]\nuse crate::android as _;\n'+data)
+    path=src/'android/events.rs'
+    data=replace(path.read_text(),'macro_rules! decode_key {','#[cfg(test)]\npub(crate) use',(adapter/'events.rs').read_text())
+    path.write_text(data)
+    path=src/'boundary/handlers.rs'
+    data=path.read_text().replace('super::BOUNDARY_FINGERPRINT','ash::ash_fingerprint().unwrap()')
+    data=data.replace('open || !self.holders.is_empty()', 'ash::ash_retain(open,self.holders.len() as u64).unwrap()')
+    data=replace(data,'        let refusal = match (u32::try_from(width)','        if let Some(refusal)', '''        let refusal=match ash::ash_change(width,height).unwrap() {
+            0=>{holder.extent=[width as u32,height as u32];None}
+            1=>Some(ExtentRefusal::Negative),
+            2=>Some(ExtentRefusal::UnsupportedExtent),
+            _=>unreachable!()
+        };
+''')
+    data=replace(data,'        fn read_insets(', '        let [width_px, height_px]', '''        if !ash::ash_insets([status,navigation,caption,cutout].as_flattened()).unwrap() {
+            return Err(InsetRefusal::Negative);
+        }
+        let read_insets=|s:[i32;4]|Ok::<_,InsetRefusal>(Insets(s.map(|x|x as u32)));
+''')
+    data=replace(data,'                if facts.derive().is_none() {','                completed_holder = true;', '''                let valid=facts.derive().is_some();
+                let published=valid && self.publish_facts(token,facts,at_ns);
+                match ash::ash_publication(valid,published,!published && self.holders[&token].id.completed()).unwrap() {
+                    0=>return Ok(()),
+                    1=>{self.insets_observed=true;return Ok(())}
+                    2=>{},
+                    3=>return Err(InsetRefusal::Projection),
+                    4=>{refused_projection=true;continue}
+                    _=>unreachable!()
+                }
+''')
+    data=replace(data,'    let phase = match action.kind {','            return input(MotionInput::Moves(','''    let request=ash::ash_motion(action.kind,action.flags).unwrap();
+    let phase=match request {
+        1|2=>Phase::Down,3=>Phase::Up,4=>Phase::Cancel,
+        5=>{
+''')
+    data=data.replace('        3 => {\n            return input(MotionInput::Cancel', '        6 => {\n            return input(MotionInput::Cancel')
+    data=replace(data,'    let fresh = action.kind == 0;', '    match pointers.nth(index)', '''    let fresh=request==1;
+    let index=ash::ash_motion_index(action.kind,action.index as u64).unwrap() as usize;
+''')
+    path.write_text(data)

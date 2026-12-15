@@ -69,3 +69,16 @@ differs from Rust's linked pending chain. The applied prefix remains
 Arc-linked so the original tests can inspect identity. Private
 lifecycle cases include the original injected sticky loss bits. The
 focus permutations are checked against the live stock crossing.
+
+## JNI boundary and event decisions
+
+The K table stores all four zero-terminated fields of each entry. The
+harness checks each byte and the fingerprint against the public Rust
+constants. The adapter materializes only those original constants at
+build time, using the generated ABI. Runtime handler calls recompute
+the fingerprint. JNI registration, handles, callback effects and Java
+objects remain on the host. The key vectors use the original event
+double and decode macros. Axis probes check fallback reads and
+disconnected sources. The private request tests cover canceled up,
+single-pointer indexing and publication after completion. They do not
+replace a device run.

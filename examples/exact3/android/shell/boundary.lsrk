@@ -1,0 +1,45 @@
+// BoundaryEntry rows in registration order. Each field ends in a zero byte.
+const ash_table: Slice[u8]=b"nativeBoundaryFingerprint\x00()J\x00\x0064-bit fingerprint\x00nativeOpen\x00(Ldev/exact/shell/ExactSurfaceActivity;Ljava/lang/String;Landroid/content/res/AssetManager;Ljava/lang/String;)J\x00ExactSurfaceActivity activity, String game, AssetManager assets, String filesDir\x00activity callback, intent value, asset manager, absolute path\x00nativeSurfaceCreated\x00(JJLandroid/view/Surface;)V\x00long handle, long holder, Surface surface\x00activity handle, holder window token, surface reference\x00nativeSurfaceChanged\x00(JJIIIF)V\x00long handle, long holder, int format, int width, int height, float density\x00activity handle, holder window token, pixel format, pixels, pixels, pixels per point\x00nativeSurfaceDestroyed\x00(JJ)J\x00long handle, long holder\x00activity handle, holder window token, remaining handle or zero\x00nativeInsets\x00(JLandroid/graphics/Insets;Landroid/graphics/Insets;Landroid/graphics/Insets;Landroid/graphics/Insets;F)V\x00long handle, Insets status, Insets navigation, Insets caption, Insets cutout, float density\x00activity handle, stable status-bar, navigation-bar, caption-bar and cutout pixels, pixels per point\x00nativeStart\x00(J)V\x00long handle\x00activity handle\x00nativeStop\x00(J)V\x00long handle\x00activity handle\x00nativePause\x00(J)V\x00long handle\x00activity handle\x00nativeResume\x00(J)V\x00long handle\x00activity handle\x00nativeDestroy\x00(J)J\x00long handle\x00activity handle, remaining holder handle or zero\x00nativeWindowFocus\x00(JZ)V\x00long handle, boolean focused\x00activity handle, focus flag\x00nativeTrimMemory\x00(JI)V\x00long handle, int level\x00activity handle, platform trim level\x00nativeTouch\x00(JLandroid/view/MotionEvent;)Z\x00long handle, MotionEvent event\x00activity handle, motion samples in pixels and monotonic nanoseconds\x00nativeKey\x00(JLandroid/view/KeyEvent;)Z\x00long handle, KeyEvent event\x00activity handle, physical key, repeat count and monotonic nanoseconds\x00"
+
+@export_abi
+pub fn ash_boundary_byte(index: u32) -> u32:
+	if index>=ash_table.len: return 256
+	return as_u32(ash_table[index])
+
+@export_abi
+pub fn ash_fingerprint() -> u64:
+	facets fuel
+	var hash: u64=0xcbf29ce484222325
+	for i in 0..<ash_table.len:
+		hash=(hash^as_u64(ash_table[i]))*%0x100000001b3
+	return hash
+
+@export_abi
+pub fn ash_retain(open: bool, holders: u64) -> bool:
+	return open or holders!=0
+
+// 0 valid, 1 negative, 2 unsupported. Stale tokens are ignored before validation.
+@export_abi
+pub fn ash_change(width, height: i32) -> u32:
+	if width<0 or height<0: return 1
+	if not ash_extent(w: as_u32(width), h: as_u32(height)): return 2
+	return 0
+
+@export_abi
+pub fn ash_insets(rects: Slice[i32]) -> bool:
+	facets fuel
+	if rects.len!=16: return false
+	for i in 0..<16:
+		if rects[i]<0: return false
+	return true
+
+// Publication completion: 0 declined live, 1 publish succeeded,
+// 2 try next completed holder, 3 refuse projection, 4 stale projection.
+@export_abi
+pub fn ash_publication(valid, published, completed: bool) -> u32:
+	if not valid:
+		if completed: return 4
+		return 3
+	if published: return 1
+	if completed: return 2
+	return 0
