@@ -201,7 +201,7 @@ section(elapsed,'        // The frame belongs','\n    }','''
             elapsed:level.elapsed_ns,position:level.position,phase:level.phase as u32
         };
         let rows:Vec<_>=input.messages().iter().flat_map(|msg|match msg.topic.as_str(){
-            "elapsed"=>[1,msg.value::<u64>().unwrap()],
+            "elapsed"=>msg.value::<u64>().map(|n|[1,n]).unwrap_or([7,0]),
             "last-pickup"=>[2,0],"gate-open"=>[3,0],"enter-exit"=>[4,0],
             "next"=>[5,0],"restart"=>[6,0],_=>[0,0]
         }).collect();
@@ -210,11 +210,21 @@ section(elapsed,'        // The frame belongs','\n    }','''
         level.position=state.position;
         level.phase=[Phase::Playing,Phase::Reveal,Phase::Results][state.phase as usize];
         level.elapsed_ns=state.elapsed;
-        level.splits.extend_from_slice(&splits[..n as usize]);''')
+        match n {
+            u32::MAX=>panic!("invalid level message buffer"),
+            4294967294=>panic!("attempt to add with overflow"),
+            4294967293=>panic!("invalid elapsed payload"),
+            _=>level.splits.extend_from_slice(&splits[..n as usize]),
+        }''')
 section(elapsed,'        if let Some(previous) = self.previous.replace(now_ns)', '        let (ticks, _) = self.clock.due','''
         let previous=self.previous.replace(now_ns);
-        self.pending_ns=session_k::ffi::gs_pending(self.pending_ns,previous.unwrap_or(0),now_ns,
+        let next=session_k::ffi::gs_pending(self.pending_ns,previous.unwrap_or(0),now_ns,
             previous.is_some(),sim.world().resource::<Level>().phase==Phase::Playing).unwrap();
+        self.pending_ns=match next.error{
+            0=>next.value,
+            1=>panic!("attempt to subtract with overflow"),
+            _=>panic!("attempt to add with overflow"),
+        };
 ''')
 
 path=src/'settings.rs'

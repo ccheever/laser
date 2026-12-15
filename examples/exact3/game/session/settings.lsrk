@@ -137,3 +137,18 @@ pub fn gs_volume_snapshot(rows: Slice[u64], edit dst: Slice[u64]) -> u32:
 	if rows.len%2!=0 or rows.len>dst.len: return GS_VOLUME_FULL
 	for i in 0..<rows.len: dst[i]=rows[i]
 	return rows.len/2
+
+// Header validation precedes the optional input-provider parse. A failed
+// parse masks every fault in the following volume section.
+@export_abi
+pub fn gs_binding_result(header: GsSettings, refused: bool) -> u32:
+	if header.error!=0: return header.error
+	if header.present!=0 and refused: return 10
+	return 0
+
+// Reject the envelope before allocation or conversion to slice lengths.
+@export_abi
+pub fn gs_settings_capacity(bytes, count: u64) -> u32:
+	if bytes>4294967277: return 0
+	if count>(4294967277-bytes)/10: return 0
+	return as_u32(gs_settings_size(bytes: as_u32(bytes), count: as_u32(count)))

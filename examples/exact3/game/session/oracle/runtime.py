@@ -27,3 +27,31 @@ def inventory(calls):
     assert calls<=set.union(*exports.values())
     return {p:dict(observed=sorted(names&calls),unobserved=sorted(names-calls))
             for p,names in exports.items()}
+
+def validate(abi, tests):
+    """Audit every local body. Static reachability alone earns no ABI hit."""
+    def calls(source):
+        return set(re.findall(r'\b(gs_\w+)\s*\(',source))
+    graph={}
+    for path in Path('.').glob('*.lsrk'):
+        for body in re.split(r'(?m)(?=^(?:pub )?fn )',path.read_text())[1:]:
+            name,=calls(body.splitlines()[0])
+            assert name not in graph
+            graph[name]=calls(body)-{name}
+    def reachable(roots):
+        names=set(roots)
+        while True:
+            more=names|set().union(*(graph.get(n,set()) for n in names))
+            if more==names:
+                return names
+            names=more
+    assert set(graph)<=reachable(calls(tests)), sorted(set(graph)-reachable(calls(tests)))
+    direct={n for row in abi.values() for n in row['observed']}
+    assert inventory(direct)==abi
+    nested=reachable(direct)-direct
+    remaining=set(graph)-direct-nested
+    # gs_pixels is only a vector/benchmark convenience. Production calls
+    # gs_size, gs_side and gs_within separately to preserve error order.
+    assert remaining=={'gs_pixels'}, sorted(remaining)
+    return dict(local_bodies=len(graph),direct_abi=len(direct),
+                nested_candidates=sorted(nested),replay_only=sorted(remaining))

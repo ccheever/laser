@@ -232,6 +232,9 @@ def integrate():
     replay=observed(*example[:-1],'scene',cwd=overlay/'game',extra=extra).splitlines()[-1]
     assert stock==replay
     proof['rung3']['appkit_trace']=replay
+    import probe
+    proof['rung3']['suite_calls']=sorted(calls)
+    proof['rung3']['private_probe']=probe.exercise(r,w,overlay,extra,run,observed)
     proof['rung3']['abi']=runtime.inventory(calls)
 
 def mutations():
@@ -248,7 +251,7 @@ def mutations():
         bad=directory/'mutant.lsrk'
         module,=[f for f in P('join').read_text().split() if old in P(f).read_text()]
         focus={'devices.lsrk':'units|hostpad','data.lsrk':'axis|resume|control|binding|raw|same|query','travel.lsrk':'units|travel|wheel|blend|source|drive','held.lsrk':'hold|take','lib.lsrk':'pixels','deliver.lsrk':'queue|delivery',
-               'work.lsrk':'work','advance.lsrk':'advance|split','settings.lsrk':'settings|volume|restore|no_capacity'}
+               'work.lsrk':'work','advance.lsrk':'advance|split','settings.lsrk':'settings|volume|restore|no_capacity|binding_failure'}
         for file,tests_for_file in {
             'live':'draw_request','views':'safe|dirty', 'origin':'splitblob|content', 'arrive':'open|bound|encodings',
             'hosted':'rebuild|supported|reopen','keys':'keys|key_request','publications':'history|changed|publication',

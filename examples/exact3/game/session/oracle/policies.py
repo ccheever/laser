@@ -65,6 +65,21 @@ def harvest(src,w):
     (w/'policies.rs').write_bytes(P('oracle/policies.rs').read_bytes())
 
 def replay(op,args):
+    if op=='pending':
+        value,error,initial,previous,now,sampled,playing=args
+        return op,f'''	let p=gs_pending(pending: {initial}, previous: {previous}, now: {now}, sampled: {sampled}, playing: {playing})
+	return p.error=={error} and p.value=={value}
+'''
+    if op=='level_limit':
+        pos,start,delta,valid,status,after,elapsed=args
+        return op,f'''	var level=GsLevel(elapsed: {start}, position: {pos}, phase: 0)
+	var msgs: FixedArray[u64, 2]=fixed_new()
+	var splits: FixedArray[u64, 1]=fixed_new()
+	msgs[0]={1 if valid=="true" else 7}
+	msgs[1]={delta}
+	if gs_tick(edit level:, messages: msgs.as_slice(), edit splits: splits.as_mut_slice())!={status}: return false
+	return level.position=={after} and level.elapsed=={elapsed}
+'''
     if op=='colours':return op,colour_test(args)
     if op=='level':return op,test_level(args)
     if op=='key_request':
