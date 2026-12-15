@@ -1,11 +1,112 @@
-# Response to the contract-analyze audit
+# Response to the contract-analyze audits
+
+## Rounds 2 and 3
+
+The two reports cover the same analyzer tree at aa1a78cb and 513a16a27.
+They supersede the first response below. I reconstructed the cases from
+both reports. The Linux reviewer drivers were unavailable on this host.
+These are lane results on macOS arm64, pending independent review.
+
+I merged 513a16a27, copied the three base files from snapshot 006 and
+removed the obsolete number-only pin in 8c5e21d45. The check compares
+each file with the published snapshot and prints its version. Standalone
+archives carry the three published SHA-256 digests. The vectors, Unicode
+data check and build evidence use compiler 91ed8193.
+
+Commit 39cbdf41e records the stock results before the K changes in
+def37000f. The old K passed the first 1,534 vectors and differed on
+21 of the 33 additions. Counts below use zero-based vector indices.
+The original failure set was 1534–1542, 1545–1547 and 1549–1557.
+
+### F-1 and R2-1. Embedded NUL
+
+The first repair covered chord slices only. K now quotes zero as 0xfe
+in every framed name, displayed identifier and normalized origin,
+including URL refusal text. The adapter restores the zero before
+constructing the public string. Raw Display output is length-delimited.
+In a chain or optional slot, a one-byte 0xfd field preserves an empty
+string separately from a terminator or absent slot. Neither reserved
+byte occurs in valid UTF-8. Binary span indices and counters stay raw.
+
+- 1534–1536 exercise forwarded and conditional shortcuts, their notes
+  and the world key with embedded zeros in both surface and action.
+- 1537–1544 compare both check_all and check on the bad declaration,
+  bad source URL, normalized NUL host, and permitted normalized host.
+- 1551–1557 cover missing After names, unresolved Clock text, offending
+  slots, multi-link chains and allowed writes, including empty strings.
+  1558 compares Display with NUL in both message and note.
+- The full check uses both URL APIs on a seeded million source words.
+  It compares complete typed diagnostics including their spans and
+  notes, and checks the first-error result for every input. The run
+  included 350,526 NUL inputs and 102,015 permitted URLs overall.
+  The independent million-chord stream remains in the check.
+
+### F-2 and R2-2. Locality Debug escaping
+
+K now calls ca_quote for each read slot or component in a Debug
+collection. Single matches retain the original name. Vectors 1545–1550
+cover zero, one and multiple matches with NUL, quotes, backslash,
+newline, combining marks, controls and non-ASCII text. The full check
+compares the Unicode table with all scalar values on the pinned Rust.
+
+### F-3 and R2-3. Four undetected changes
+
+The previous owner case allowed x while writing n. That could not
+distinguish the arm filter. Vectors 1559–1562 cross Root and Arm owners
+with an empty allowlist and an allowlist containing n. The clock pair
+1563–1564 changes only the resource name. The capability tests use
+distinct command spans so deduplication cannot hide a missing command.
+The four independent mutations are permanent in oracle/reviewer.py.
+The check requires a matching control and a byte mismatch for each edit.
+
+| Edit in both audits | First mismatch | Operation |
+|---|---:|---:|
+| n07 / r07 remove wakelock | 1565 | 7 |
+| n08 / r08 remove openDevTools | 1566 | 7 |
+| n10 / r10 ignore Arm ownership | 1561 | 22 |
+| n12 / r12 lose the exactTime clock flag | 1563 | 17 |
+
+### F-4 and R2-4. Span table cost
+
+Doc::open now interns Span with a HashMap using the syntax type's own
+Hash and Eq. The vector still supplies first-seen IDs and the original
+coordinates for lookup. The adapter does one expected constant-time
+lookup per row. It never iterates the map to assign IDs. The full
+check compares stock and integrated calls to check_all, check, warnings,
+check_windows_shortcuts and resource_clock_warnings on 5,000 buttons
+and 15,000 text nodes. The two cases carried 10,002 and 30,002 distinct
+spans. Timings go to stock-spans.log and spans.log in the run directory.
+The final five-call debug measurements on macOS were 104.7 ms through
+the adapter versus 10.1 ms stock for buttons, and 299.7 ms versus 8.1 ms
+for text. This still leaves substantial integration overhead. Different
+machines make the Linux audit timings unsuitable as a paired baseline.
+
+### Broader recheck
+
+The [36 file sweeps](oracle/sweep.tsv) cover 1,439 sampled changes.
+[Replaying the 22 survivors](oracle/recheck.tsv) against the extended
+suite caught missing mutation and timer targets, a spurious call frame,
+an empty witness link, a duplicated modifier, an invalid F-key digit and
+two absent-row reads. The remaining 14 have individual explanations in
+[mutation-survivors.tsv](mutation-survivors.tsv). The earlier ledgers
+are retained for the first review. See [research.md](research.md) for
+the batching method and [timeout replays](oracle/timeouts.tsv).
+
+The extended suite contains 1,586 vectors and 130 private tests. Both
+native64 and Wasm32 certified 3,232 of 4,461 sites, with 1,229 residual.
+The check enforces those bounds. The three partial Rust rows and the
+document and workspace width limits remain as described in README.md.
+In particular, the lib.rs advice for inferred record fields can still
+show the generic type placeholder. No large-address-space parity or
+new independent verdict is claimed.
+
+## Round 1 history
 
 The audit of 95645d51d refuted the original completeness claim. I removed
 the source-expression tests, fixed the observed differences and reduced
-three coverage rows to partial. This is a lane rerun. Independent review
-of the revised port is still pending.
+three coverage rows to partial. The later reviewers reproduced additional defects in that revision.
 
-## Reproduction
+### Reproduction
 
 The report names a Linux scratch driver and case directories outside this
 lane. The files themselves were unavailable here. I reconstructed inputs
@@ -21,7 +122,7 @@ mutation review exposed another discrepancy. Commit 922591bca reproduced
 four missing module-event hints before 6d7300661 fixed the element-name
 offset. The table below uses zero-based vector numbers.
 
-## Findings and checks
+### Findings and checks
 
 | Finding | Change | Evidence |
 |---|---|---|
@@ -31,18 +132,18 @@ offset. The table below uses zero-based vector numbers.
 | F4, quoted dots | K extracts the final segment from the rendered argument, preserving the closing quote. | Single and repeated dots in audit::cases and the hand-built Checked cases. |
 | F5, debug text | The committed escape ranges come from the pinned Rust toolchain. K formats scalars and checks alphabetic initials with the base snapshot. | The full check regenerates and compares all 1,112,064 Unicode scalars. audit::cases and suggestions::propagation exercise diagnostic bytes, including combining marks, invisible characters and controls. |
 | F6, textarea | K treats markup other than none as an editor. | Absent, none and markdown select diagnostics in audit::cases and audit::handlers. |
-| F7, NUL | K quotes an embedded zero as 0xfe in text fields. The Rust transport restores it before constructing a String. | Five Windows shortcut cases in audit::cases, including repeated NUL. The old adapter panicked with length 8 and index 1646273122. |
+| F7, NUL | The first patch quoted zero in direct chord text only. See F-1 above for the remaining paths. The Rust transport restores it before constructing a String. | Five Windows shortcut cases in audit::cases, including repeated NUL. The old adapter panicked with length 8 and index 1646273122. |
 | F8, surviving faults | The full check now includes all twelve reviewer edits and a passing control. | The fault table below gives the individual refusals. |
 | F9, circular tests | Removed all 327 extracted guard tests and the generator. New differential cases run public operations and private reference passes. The K-only fixtures call the actual routines for workspace, state and order. The wire constant table also checks the caller's tag numbering. | 1,534 comparisons and 125 private tests. The two ledgers below replace the previous follow-up claims. |
-| F10a, owners | The adapter sends one owner tag per entry. K selects the corresponding owner by state index and omits missing or arm-owned entries. | suggestions::cases exercises short, empty, root, instance and mixed arm-owner vectors. |
+| F10a, owners | The adapter sends one owner tag per entry. K selects the corresponding owner by state index and omits missing or arm-owned entries. | The original suggestions::cases allowlist missed this guard. See F-3 above for the replacement cases. |
 | F10b–f, projection | Incomplete type text now rejects a question-mark component. General inference and public type reexports remain partial. Rust still supplies type displays, lexical bindings, retained expansion, module markers and decimal spelling. | coverage.csv and research.md identify the boundary. The full comparison, entry trace and per-operation bypass tests measure what runs in K. |
-| F11, evidence | Added Lean regression bounds, explicit calls to all 24 operations and generated chords. | Both targets must reach 3,219 approved and at most 1,230 residual sites. The current result is 3,221 approved and 1,228 residual. Standalone counts include 32 surfaces, 20 properties, 12 clock, 17 slot reads, 225 chord, 24 declaration, 29 Windows and 43 world checks. |
+| F11, evidence | Added Lean regression bounds, explicit calls to all 24 operations and generated chords. | The first target was 3,219 approved and at most 1,230 residual sites. That run recorded 3,221 approved and 1,228 residual. Standalone counts include 32 surfaces, 20 properties, 12 clock, 17 slot reads, 225 chord, 24 declaration, 29 Windows and 43 world checks. |
 | F12, compiler | No silent defect was reported. Preserved the targeted compiler checks and verified on the updated pin. | Full native and Wasm builds, Pilot, sanitizers and all comparisons. |
 | F13, limits | Kept the explicit ABI width and retry limits visible. They remain restrictions on the experiment. | Width, malformed tree and exhaustion tests, 4,485 loan probes and one-byte validation over all 256 byte values. No multi-gigabyte execution claim. |
 
-## Reviewer mutations
+### Reviewer mutations
 
-The 32 existing changes and 11 additional edits must produce a byte
+The 32 original changes and 11 round 1 edits must produce a byte
 mismatch. For m09, crossing the list sentinel can consume workspace
 without changing public output. The check compiles the edited routine
 and requires a failure of the named three-arm test.
@@ -62,7 +163,7 @@ and requires a failure of the named three-arm test.
 | m11, conditional shortcut | vector 205 |
 | m12, line number | vector 595 |
 
-## Mutation records
+### Mutation records
 
 - [Historical follow-ups](oracle/mutation-followup.tsv) covers exactly
   the 421 former expression-only rows. I replayed the edits on 407
@@ -70,11 +171,11 @@ and requires a failure of the named three-arm test.
   with the corresponding regression family recorded. Repeated operator
   positions are listed separately within the row.
 - [Per-file replay](oracle/mutation-replay.tsv) records each of the 342
-  accepted edits from the most recent per-file sweeps. Follow-up checks
+  accepted edits from the round 1 sweeps. Follow-up checks
   include 110 public or private pass vectors, 17 capacity checks and
   202 private K tests. Thirteen have equivalence arguments.
 - [Remaining equivalent edits](mutation-survivors.tsv) gives a reason
-  for each of the 18 distinct edits across both sets. These arguments
+  for each of the 18 distinct edits across those sets, plus one from the new sweep. These arguments
   concern documents in the caller's wire contract. They are reviewable
   reasoning, not machine proofs. The counts for the two sets overlap.
 

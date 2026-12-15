@@ -54,11 +54,11 @@ dependency closure, runs the original tests and requires the stock Rust
 harvest to match the committed stream byte for byte. Each vector records
 an operation, hex input and hex result.
 
-The 1,534 comparisons cover 24 operations and all 30 diagnostic IDs.
+The 1,586 comparisons cover 24 operations and all 30 diagnostic IDs.
 Wasm compares the full stream and probes capacity, malformed rows and
 single-byte UTF-8 boundaries. Optimized native, ASan/UBSan and Pilot
-replay the vectors and 125 private state, ABI and failure tests.
-Forty-three injected source changes must change the returned bytes.
+replay the vectors and 130 private state, ABI and failure tests.
+Forty-seven injected source changes must change the returned bytes.
 A separate three-arm test requires the list and literal-set mutation
 to fail in the merge routine. The control must pass in each case.
 
@@ -66,7 +66,8 @@ The integrated copy replaces analyzer bodies with a Rust adapter over K.
 It keeps both unmodified inline tests. The original reread test asks
 for four deliberately incorrect variants, which also run in K.
 The full run checks contract-lower, compares the integrated stream,
-compares a million seeded chords, records K entries and requires an
+compares a million seeded chords and a million source URLs, and checks
+5,000 buttons and 15,000 text nodes. It records K entries and requires an
 early return for each operation to break the comparison.
 See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the findings and
 [research.md](research.md) for the dependency boundary and mutation run.
@@ -94,7 +95,10 @@ and NUL-terminated message. Empty IDs attach related notes to the preceding
 diagnostic. Collections use marker bytes, lengths or terminators as decoded
 in oracle/adapter. In text fields, the byte 0xfe encodes embedded NUL.
 This byte cannot occur in validated UTF-8. The adapter reverses the
-mapping before returning a diagnostic. This is a local test transport.
+mapping before returning a diagnostic. A 0xfd field denotes an empty
+chain member or present empty slot. A bare zero ends a chain or
+denotes absence. Display returns raw UTF-8 with an explicit byte count.
+Span IDs follow first occurrence. A hash table indexes the span vector.
 
 K owns analysis, traversal, storage within the loans and retry decisions.
 The Rust caller owns the original syntax tree, dependency expansion,
@@ -104,8 +108,8 @@ pattern bindings, module markers, display types and decimal literals.
 Full handler argument inference is still missing. The partial rows
 are lib.rs, rereads.rs and suggestions.rs.
 
-The local implementation has 4,854 lines across 36 K modules, plus a
-two-line generated Unicode table. The oracle has 2,696 lines of Rust,
-Python, JS and K in its top directory and 1,332 lines in the adapter
+The local implementation has 4,869 lines across 36 K modules, plus a
+two-line generated Unicode table. The oracle has 3,166 lines of Rust,
+Python, JS and K in its top directory and 1,342 lines in the adapter
 directory. These counts exclude manifests, lockfiles, vectors, logs,
 generated bindings and copied reference modules.

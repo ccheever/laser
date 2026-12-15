@@ -9,7 +9,7 @@ def literal(data):
 def suite():
     tags={k:int(v) for k,v in re.findall(r'T_(\w+): u8 = (\d+);',Path('oracle/adapter/tags.rs').read_text())}
     result=[]
-    def case(name,rows,body,space=0,output=0):
+    def case(name,rows,body,space=0,output=0,root=''):
         data=bytearray([0])
         at=[]
         def add(parent,t,s,*children):
@@ -21,7 +21,7 @@ def suite():
             data.extend(text)
             for child in children:add(start,*child)
             struct.pack_into('<I',data,start+5,len(data))
-        add(0,'FILE','',*rows)
+        add(0,'FILE',root,*rows)
         fields=['\npub fn test_'+name+'() -> bool:','  facets no_gc, fuel']
         if 'x:' in body or 'x.' in body:fields.append('  let x='+literal(data))
         if space:
@@ -516,4 +516,26 @@ def suite():
         if ca_http(x:, i: @1, D!, pos: 1)!=1: return false
         return ca_normal(x:, i: @1, D!, pos: 1)==1
     ''',0,1)
+    case('missing_then_target',[('ACTION','run',('SEND','m')),('MUTATION','m',('THEN','lost'))],'''
+        w[23]=x.len
+        return ca_action(x:, c: 1, action: @1, suggest: true, W!)==@4
+    ''','16')
+    case('missing_scheduled_target',[('TASK','tick',('TIMER','lost'))],'''
+        w[23]=x.len
+        return ca_action(x:, c: 1, action: 0, suggest: true, W!)==@2
+    ''','16')
+    case('terminal_frame',[('ACTION','run',('LET','x'))],'''
+        return ca_action(x:, c: 1, action: @1, suggest: false, W!)==0
+    ''','3')
+    case('empty_action_name',[('ACTION','',('ASSIGN','x'))],'''
+        if ca_action(x:, c: 1, action: @1, suggest: false, W!)!=0: return false
+        let n=ca_chain(x:, W?, start: w[@2+17], cycle: false, D!, pos: 0)
+        return n==11 and d[0]==253 and d[1]==0 and d[2]==119 and d[8]==120 and d[9]==0 and d[10]==0
+    ''','32',16)
+    case('absent_fields',[],'''
+        if ca_start(x:, i: 0)!=0 or ca_end(x:, i: 0)!=0: return false
+        if ca_parent(x:, i: 0)!=0 or ca_span(x:, i: 0)!=0: return false
+        if ca_line(x:, i: 0)!=1 or ca_col(x:, i: 0)!=1: return false
+        return ca_len(x:, i: 0)==0 and ca_len(x:, i: 1)==5
+    ''',root='Named')
     return ''.join(result)

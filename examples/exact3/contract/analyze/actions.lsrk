@@ -175,7 +175,10 @@ fn ca_chain(x: Slice[u8], w: Slice[u32], start: u32, cycle: bool, edit d: Slice[
 		let key=w[start+4+i]
 		if ca_tag(x:, i: key)==CA_THEN:
 			p=ca_text(edit d:, p:, s: b"then ")
-		p=ca_name(edit d:, p:, x:, i: key)
+		if cycle or ca_tag(x:, i: key)==CA_THEN:
+			p=ca_name(edit d:, p:, x:, i: key)
+		else:
+			p=ca_member_name(edit d:, p:, x:, i: key)
 		if cycle:
 			p=ca_text(edit d:, p:, s: b" -> ")
 		else:

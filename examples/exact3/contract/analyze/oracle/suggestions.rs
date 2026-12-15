@@ -12,7 +12,7 @@ fn probe(f: &File, e: &Expanded, ps: &[PropertyDecl]) {
                 out.push(1);
                 for n in v {
                     out.push(1);
-                    out.extend(n.as_bytes());
+                    out.extend(n.bytes().map(|b| if b==0 {254} else {b}));
                     out.push(0)
                 }
                 out.push(0)
@@ -21,7 +21,7 @@ fn probe(f: &File, e: &Expanded, ps: &[PropertyDecl]) {
                 out.push(2);
                 out.extend(rule.as_bytes());
                 out.push(0);
-                out.extend(reason.as_bytes());
+                out.extend(reason.bytes().map(|b| if b==0 {254} else {b}));
                 out.push(0)
             }
         }
@@ -205,4 +205,15 @@ pub fn propagation(){
     }
     file.components[0].states[0].expr=Expr::Typed(Box::new(Expr::Number(1.,at)),TypeExpr::Named("number".into(),at),at);
     check(&file,&expand(&file).unwrap());
+}
+
+pub fn arm_cases() {
+    let f=parse("component App\n  state x = 1\n  state n = 2\n  action go\n    n = 3\n  view\n    text n\n").unwrap();
+    let mut e=expand(&f).unwrap();
+    for owner in [Owner::Root,Owner::Arm{tag:2,arm:1}] {
+        e.owners=vec![Owner::Root,owner];
+        for allow in [vec![],vec!["n".into()]] {
+            probe(&f,&e,&[prop(PropertyKind::After("go".into()),PropertyForm::OnlyWrites(allow))]);
+        }
+    }
 }
