@@ -844,3 +844,16 @@ contains no routes. The [route study](routes/research.md) adds
 a sixteen-route file and exposes the cost of rebuilding route
 storage around each lookup. Both joined targets approved 4,083
 sites and retained 2,643 runtime checks. Keep Rust.
+
+## Five groups with collections
+
+The [joined samples](oracle/bench-joined-collections.txt) used
+9d7587d8 and optimized shipping Rust. The joined checker on a
+virtualized list with a named add took 95.37% longer (95% paired
+interval +86.41% to +100.60%). Four calls requested 409,860 bytes
+in 4,492 allocations against 190,452 in 2,540 for Rust. The
+32-state checker took 67.19% longer (+54.23% to +70.53%). Requests
+rose from 166,300 to 270,753 bytes per check. The group-only
+collection fixture regressed 41.66% with the same application.
+This does not isolate the cost of any single provider. Retain the
+full baselines for the integrated profiling pass. Rust stays in use.

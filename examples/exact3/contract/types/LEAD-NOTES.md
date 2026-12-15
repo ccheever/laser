@@ -137,3 +137,9 @@ Collections reached rung 3. The joined graph uses the standard-name
 and shape providers and the vendored host command table. The grouped
 and combined Rust overlays install the same collection adapter.
 No record layout changes were needed. The next open group is data.
+
+## 06:22 Pacific
+
+Integrated 3b5476346, including the compiler at 9d7587d8. The clean
+archive at e3988bcb8 is under test. No data directory arrived in the
+merge. The lead claimed static data alone in a80bedff5.

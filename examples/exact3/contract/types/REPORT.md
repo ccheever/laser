@@ -481,3 +481,17 @@ change. Discarded that run. The five-group native and Wasm graphs
 now build on 9d7587d8 with 4,360 approvals and 3,114 residuals.
 The joined Wasm exports matched 12,744 observations. A complete
 root run will replace the older aggregate artifact after the merge.
+
+The complete repeat run passed 985 tests on each of the three arms
+and Wasm, 5,813 observations, 74 directed changes, all 11 suppressed
+exports, a million generated cases for each of four entries and
+78 plus two original tests. See collections/evidence.json. The joined
+collection workload regressed 95.37% and requested 409,860 bytes
+per four checks against 190,452 for Rust. The previous root SHA
+failure has a fresh rerun underway at e3988bcb8 on 9d7587d8.
+
+## Static data in progress
+
+The first fixture insertion emitted a literal backslash and rustc
+reported "unknown start of token". Correcting the insertion harvested
+834 JSON observations. The data group is the only row marked lead.

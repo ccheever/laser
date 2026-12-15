@@ -205,7 +205,7 @@
       "(cd $WORK && node ./oracle/direct.js fault.wasm collections ./collections/oracle/vectors.tsv)"
     ],
     "vectors": 5813,
-    "tests": 982,
+    "tests": 985,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -297,9 +297,9 @@
     ]
   },
   "wasm": {
-    "approved": 6509,
-    "residual": 718,
-    "passed": 982
+    "approved": 6582,
+    "residual": 726,
+    "passed": 985
   },
   "rung1": {
     "commands": [
@@ -386,7 +386,13 @@
       "(cd $WORK && ./roster)"
     ],
     "per_entry": 1000000,
-    "generator": "271d143348b6b44b4cd36d328b22ed734b7e18accbdd5d8ea467171081d1f609"
+    "generator": "b548359c604ec506f78f104f1d4320c34165559e3598068958629bbe59d23493",
+    "operations": [
+      "count",
+      "window",
+      "write",
+      "lookup"
+    ]
   },
   "rung3": {
     "commands": [
