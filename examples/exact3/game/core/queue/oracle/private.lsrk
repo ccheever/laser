@@ -152,3 +152,13 @@ pub fn test_gc_queue_empty_payload() -> bool:
 	if view.status!=0 or view.count!=1 or view.bytes!=8 or view.cursor!=3: return false
 	let plan=gc_queue_retain(log: buf.as_slice(), from_tick: 4)
 	return plan.status==0 and plan.at==20 and plan.length==0
+
+pub fn test_gc_queue_reserved_suffix() -> bool:
+	// Seed 0x770a7e5d672a6611. A reserved message plus an extra byte.
+	let queue=b"\x01\x00\x00\x00\x66\x2a\x67\x5d\x7e\x0a\x77\x00\x11\x05\x00\x00\x00\x0a\x00\x00\x00exact.dev/\x03\x00\x00\x00\x11\x66\x2a\x00"
+	if gc_sim_check_capsule_inputs(queue.take(queue.len-1))!=761: return false
+	if gc_sim_check_capsule_inputs(queue)!=GC_QUEUE_INVALID: return false
+	var two: FixedArray[u8, 39]=fixed_new()
+	let _=gd_copy(edit dst: two.as_mut_slice(), at: 0, src: queue)
+	two[0]=2
+	return gc_sim_check_capsule_inputs(two.as_slice())==GC_QUEUE_INVALID
