@@ -227,10 +227,12 @@ pub fn args_capture(
     (args, p.pos, p.last, p.expression_ranges)
 }
 
+/// The nonzero source occurrence assigned by record_expression.
 pub fn arg_position(arg: &Expr) -> u32 {
     arg.expression_id().unwrap().get()
 }
 
+/// Position and optional refusal after the else keyword.
 pub fn after_else_capture(src: &str) -> (usize, Option<SyntaxError>) {
     let mut p = Parser::for_file(Lexer::tokenize(src, 1).unwrap(), src);
     p.expect_word("else").unwrap();
