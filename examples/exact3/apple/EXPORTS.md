@@ -97,6 +97,22 @@ pub pub fn apple_shared_hook_begin(edit pending: AppleRequest, request: AppleReq
 pub pub fn apple_shared_hook_finish(edit pending: AppleRequest, reply: AppleCompletion) -> bool:
 ```
 
+## jobs
+
+[shared/jobs.lsrk](shared/jobs.lsrk) · [Client](shared/tests/jobs.lsrk)
+
+Retain opaque engine and VM loans under the outer ticket. Return replaced loans and detach before resuming a job.
+
+```text
+pub pub record ApplePausedJob:
+	ticket: u64
+	capability: u64
+	call: u64
+pub pub fn apple_shared_job_find(rows: Arena[ApplePausedJob], ticket: u64) -> u32:
+pub pub fn apple_shared_job_put(edit worker: AppleWorker, edit rows: Arena[ApplePausedJob], value: ApplePausedJob, edit prior: ApplePausedJob) -> u32:
+pub pub fn apple_shared_job_take(edit worker: AppleWorker, edit rows: Arena[ApplePausedJob], ticket: u64, edit job: ApplePausedJob) -> bool:
+```
+
 ## labels
 
 [shared/labels.lsrk](shared/labels.lsrk) · [Client](shared/tests/labels.lsrk)

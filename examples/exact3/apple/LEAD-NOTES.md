@@ -98,7 +98,7 @@ the caller and its Rust comparison use it.
 
 | Group | Modules in shared/ |
 | --- | --- |
-| calls | calls, completions, hooks, notices, revisions, sessions, wakes |
+| calls | calls, completions, hooks, jobs, notices, revisions, sessions, wakes |
 | canvas | frames, hooks, labels, revisions, sessions, wakes |
 | gestures | hooks, queues, reorder |
 | lead | hooks, revisions |
@@ -430,6 +430,16 @@ Import from [shared/hooks.lsrk](shared/hooks.lsrk). The operation constants sele
 - `apple/src/app_modules.rs` (411) — `Cancel`, `Receive`
 - `apple/src/mac_calls.rs` (382) — `Cancel`, `Receive`
 - `apple/tests/ibex_carrier.rs` (580) — `Cancel`, `Receive`
+
+### jobs
+
+Import from [shared/jobs.lsrk](shared/jobs.lsrk). Retain opaque engine and VM loans under the outer ticket. Return replaced loans and detach before resuming a job.
+
+`apple_shared_job_find`, `apple_shared_job_put`, `apple_shared_job_take`.
+
+- `apple/src/mac_calls.rs` (382) — `Jobs.live`
+- `apple/src/mac_calls/modules.rs` (106) — `Jobs.live`
+- `apple/tests/ibex_carrier.rs` (580) — `Jobs.live`
 
 ### notices
 
