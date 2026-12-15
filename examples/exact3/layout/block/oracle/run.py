@@ -108,13 +108,16 @@ def portable(library, execute):
     return result
 
 
-def binding():
+def binding(combined=False):
     # Give Cargo a new path on every change of the generated owner.
-    key = hashlib.sha256((owner/"libblock.a").read_bytes()+(owner/"library.rs").read_bytes())
+    folder = tmp if combined else owner
+    name = "combined" if combined else "block"
+    rust = tmp/"combined/combined.rs" if combined else owner/"library.rs"
+    key = hashlib.sha256((folder/("lib"+name+".a")).read_bytes()+rust.read_bytes())
     path = owner / key.hexdigest()[:16]
     path.mkdir(exist_ok=True)
     run("rustc","--edition=2021","-O","--crate-type","rlib","--crate-name","lb_native",
-        owner/"library.rs","-L","native="+str(owner),"-l","static=block","--out-dir",path)
+        rust,"-L","native="+str(folder),"-l","static="+name,"--out-dir",path)
     return path
 
 

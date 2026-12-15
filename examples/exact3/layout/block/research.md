@@ -126,8 +126,8 @@ unit arithmetic and distribution, API core, snapshot 002 base text,
 Unicode grapheme tables, text work and grapheme helpers, all three schemas
 and the bands owner. It approved 407/541 Lean sites. It built with RUST_TREE
 set to a missing directory. Only unit operations are needed by bands.
-The remaining 13 groups have no integrated K bodies in this checkout.
-The 315 lines of bands.rs reach rung 3. The other 26,204 lines remain at
+At that checkpoint the other 13 groups had no integrated K bodies.
+The 315 lines of bands.rs reached rung 3. The other 26,204 lines were at
 rung 0, including every standalone test and example. Line totals follow
 the pinned inventory, including the empty line after a final newline.
 
@@ -157,7 +157,7 @@ The expectations are unchanged. This suite provides no passing rung.
 
 ## Baseline result
 
-[Samples](oracle/baseline.csv) on Apple arm64 give median 8.247 ms in Rust
+The initial samples on Apple arm64 gave median 8.247 ms in Rust
 and 13.823 ms through K. K took 72.0% longer by the median paired ratio
 (range +60.4% to +79.3%). The three Rust control changes ranged from
 +0.9% to +14.8%. Median process peak RSS was 2,834,432 bytes for Rust
@@ -168,3 +168,41 @@ so the retained run uses a multiplicative accumulator as a second check.
 The timing includes boundary conversion, storage and cleanup. The shared
 host and small sample preclude attributing the difference to one operation.
 There is no integrated performance claim. Keep shipping Rust.
+
+## Geometry and joins at a4758abd
+
+The coordinator now has twelve groups. The lead took geometry and merged
+bands and trim into it. Each group owns 1,083 to 3,534 Rust lines. There
+were no block requests in this merge. The sibling graph imported all 34
+unchanged layouts, constructed and read every field and called a sibling
+consumer on all three test arms. The small argument, result, edit, arena,
+nested field, owner and Wasm probes in the lane report still failed on
+dc92ac9b. Native tests alone do not force a join. The full assembly includes
+published API core, lengths, text, lists, tree, graph and text engine work,
+grapheme and line breaking. No shared schema was forked.
+
+The geometry overlay bypasses the 21 pure Rust functions in its operation
+list during integration. All 192 block and 161 parity tests passed, plus
+17 columns and 66 flex, with the same ignore counts. The recorder ran those
+block tests and one extra boundary test (seed 0xa1561f37). Its first
+in-process deduplication table triggered the stock assertion
+`no_process_state_and_interleaved_sessions` at line 545, which named
+`layout/block/src/geo.rs`. Moving deduplication to the external collector
+removed this process state. No test was edited. The recorder now emits
+about 1.5 GiB before deduplication. This is test overhead only.
+
+[Geometry evidence](geometry/evidence.json) records 190,830 distinct
+pure input and answer rows. Of those, 165,300 are point construction.
+The 83 dense point batches and 160 general batches passed on three arms.
+All 26 geometry mutations failed. Both Wasm builds agreed and approved
+213/267 Lean sites. The joined native adapter approved 1,204/1,888.
+The two partial rows conservatively retain rung 2 pending the rest of
+their bodies.
+
+On Rust 1.100.1 the old hardcoded deps path caused
+`error[E0463]: can't find crate for exact_layout`. Cargo now reports
+the artifact directories to the oracle and benchmark. [Pinned samples](oracle/baseline.csv)
+on the same band-index workload give Rust 6.227 ms and K 10.191 ms.
+The median paired increase was 63.1%, range 49.7% to 80.6%. Rust control
+pairs ranged from -0.9% to +13.4%. Median process RSS was 2,768,896
+bytes for Rust and 2,736,128 for K. These supersede the initial baseline.
