@@ -345,3 +345,4 @@ fn gn_gpu_message(kind:u32,index:u32,message:&str)->String{
         let mut indices=vec![0;all.len()];
         assert!(gn::gn_quantiles(&all,&mut keys,&mut indices,&mut result).unwrap());
         let [low,median,high,p99,max]=result.map(f64::from_bits);''')
+    body('reload.rs','fn parse_held_list(', '/// Runs the `O14`',P('oracle/adapter/actions.rs').read_text())

@@ -1,5 +1,5 @@
 from probes import bypass
-from reference import text_stress,group_stress,keys_stress,float_stress
+from reference import text_stress,group_stress,keys_stress,float_stress,actions_stress
 from fixtures import wharf,bundle,launch,gates
 import hashlib,json,os,platform,re,subprocess,sys,tempfile
 from pathlib import Path as P
@@ -127,7 +127,7 @@ else:
     (work/'stress.rs').write_text(stress)
     run('rustc','--edition=2021','-O','-Coverflow-checks=yes',work/'stress.rs','--extern','native='+str(binding),'-o',work/'stress')
     proof['stress']=[run(work/'stress').strip()]
-    for label,code in [('float_stress',float_stress(rust)),('keys_stress',keys_stress(rust)),('group_stress',group_stress(rust)),('text_stress',text_stress(rust)),('names_stress',names(rust).split('fn main()')[0]+P('oracle/names_stress.rs').read_text()),
+    for label,code in [('actions_stress',actions_stress(rust)),('float_stress',float_stress(rust)),('keys_stress',keys_stress(rust)),('group_stress',group_stress(rust)),('text_stress',text_stress(rust)),('names_stress',names(rust).split('fn main()')[0]+P('oracle/names_stress.rs').read_text()),
                        ('command_stress',command_stress(rust))]:
         path=work/(label+'.rs')
         path.write_text(code)
@@ -142,6 +142,7 @@ else:
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',report).groups())
     assert passed==total and total>=sum(counts.values())
     mutations=[
+     ('actions','if p<=255 and at>digits','if p<255 and at>digits'),
      ('timing','if position-u32_to_f64(lo)>=0.5', 'if position-u32_to_f64(lo)>0.5'),
      ('submission','if not current: return 0','if current: return 0'),
      ('notices','if dst.len<25','if dst.len<=25'),

@@ -229,3 +229,9 @@ def float_stress(src):
     original=span((src/'lib.rs').read_text(),'        all.sort_by(f64::total_cmp);','        println!("{name}: 5%')
     visible=span((src/'held.rs').read_text(),'        let on_screen = l.is_finite()', '        format!(')
     return pointer(src).split('fn main(){')[0]+Path('oracle/float_stress.rs').read_text().replace('// QUANTILES',original).replace('// VISIBLE',visible)
+
+def actions_stress(src):
+    s=(src/'reload.rs').read_text()
+    source=span(s,'fn json_str(', 'fn json_bool(')+span(s,'fn parse_held_list(', '/// Runs the `O14`')
+    adapter=Path('oracle/adapter/actions.rs').read_text().replace('fn ', 'pub(super) fn ')
+    return Path('oracle/actions_stress.rs').read_text().replace('// SOURCE',source).replace('// ADAPTER',adapter)
