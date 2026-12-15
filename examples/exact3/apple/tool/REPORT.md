@@ -368,3 +368,12 @@ contract compiler refused the cookie fixture at source level. Replacing
 the header references in a compiled plan let both decoders exercise it.
 The separate 184-source build passed all five group build commands,
 including four seed cases. The compiler and checker hashes were stable.
+
+The first joined run after adding wire_links built 185 sources with
+6,613 of 10,593 sites approved. Diagnostics stopped at
+diagnostic_labels.rs:41 with E0425, “cannot find function stamp_inputs
+in module views”. Its reference uses an older lead adapter. Symbols
+passed 27 Rust cases, 620 replays on each arm and Wasm, 20 adapter checks
+and 14 bypasses. It then reported “RuntimeError: stale evidence
+mutations.json”. The source hash now matches. Both stored compiler pins
+are still 9d7587d8. These failures remain separate from the Swift ceiling.

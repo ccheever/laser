@@ -120,6 +120,12 @@ The 189-line seed_patches.rs remains partial at rung 1.
 
 ## diagnostics
 
+The DIAG_ROOT rebuild directives have landed. The next problem is on
+the lead side. The 513a16a27 check stopped at diagnostic_labels.rs:41
+with E0425 for views::stamp_inputs. I am restoring that reference helper
+and matching the original six projections to the wider selection rows.
+Keep all six assertions and the carried-flag mutation.
+
 The 513a16a27 join used full base JSON before the smaller selection
 projection. Both ratchet failures remain in the report. The combined
 checker retains the two separate commands, counts and refusal text.
@@ -198,6 +204,16 @@ job records, at_failure_class and at_failure_outcome_of. Report any
 missing command or receipt operation in NOTES.md.
 
 ## symbols
+
+Update at 513a16a27. The previous K hash mismatch is fixed. Both sidecars
+and the source now agree on ead03a714af4d9695d04196bb57d0157a1464910abbffad9a83b2a3d86ca9612.
+The default command still exits with “RuntimeError: stale evidence
+mutations.json” at the identity check. Both mutations.json and
+integration.json have compiler_pin 9d7587d8ff26367b49c573e7b913cfbdd79e2d64.
+The installed compiler is 91ed8193ec878057442a32463ff2c33e4a7b57be.
+Please regenerate both on this pin. Keep the identity guard and all
+failures. The lead saw 27 Rust cases, 620 native and Wasm replays,
+20 standalone adapter checks and 14 refused bypasses before the guard.
 
 F3 accepted at 513a16a27. Regenerated aggregate.csv with combined.aggregate
 and checked all 274 unique paths. ledger.rs and ledger/v0.rs are complete
