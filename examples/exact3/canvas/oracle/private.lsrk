@@ -104,4 +104,9 @@ fn test_canvas_private_angle_equal() -> bool:
 	var dst: FixedArray[f64,2]=fixed_new()
 	let e=f64_from_bits(0xbfd21fb54442d17f)
 	if not canvas_angles(start: 6.0,end: e,anticlockwise: true,edit dst: dst.as_mut_slice()): return false
-	return f64_to_bits(dst[1])==0xbfd21fb54442d180
+	if f64_to_bits(dst[1])!=0xbfd21fb54442d180: return false
+	// Both the sum and difference round to the even value at tau.
+	let start=f64_from_bits(0x3cc0000000000000)
+	let end=f64_from_bits(0x401921fb54442d19)
+	if not canvas_angles(start:,end:,anticlockwise: false,edit dst: dst.as_mut_slice()): return false
+	return f64_to_bits(dst[1])==0x401921fb54442d18
