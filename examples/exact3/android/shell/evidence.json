@@ -8,13 +8,13 @@
   },
   "kmutate_sample": {
     "sampled": 740,
-    "refused": 727,
+    "refused": 728,
     "refused_by_module": {
       "platform": 37,
       "clock": 20,
       "view": 39,
       "post": 38,
-      "input": 37,
+      "input": 38,
       "lifecycle": 40,
       "events": 40,
       "boundary": 40,
@@ -30,13 +30,13 @@
       "contacts": 40,
       "planning": 39
     },
-    "equivalent": 13,
+    "equivalent": 12,
     "source": "oracle/mutations.tsv",
     "regenerate": "./check.sh audit"
   },
   "crate_rung3": false,
   "vector_groups": 22,
-  "hypot": "76 pairs, 0 different, max 0 ULP",
+  "hypot": "80 pairs, 0 different, max 0 ULP",
   "mixed_integration": {
     "test_groups": {
       "boundary::handlers::tests": 34,
@@ -46,6 +46,8 @@
       "crossing::tests": 29,
       "crossing::tests::release_order": 6,
       "view_reports::tests": 1,
+      "tests/crossing.rs": 27,
+      "diagnostics child waits": 2,
       "thermal::tests": 30
     },
     "thermal": {
@@ -323,21 +325,22 @@
       "exact-game-android": "stock bypass refused"
     },
     "required_bindings": 110,
+    "omitted_traces_refused": 119,
     "named_threads_with_calls": {
-      "exact-android-shell": 206,
-      "exact-game-android": 41
+      "exact-android-shell": 207,
+      "exact-game-android": 42
     },
     "stock_test_names_identical": true
   },
-  "mutations_refused": 114,
+  "mutations_refused": 118,
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
-    "approved": 438,
-    "residual": 464,
-    "emitted": 456
+    "approved": 437,
+    "residual": 468,
+    "emitted": 459
   },
   "rung2": {
     "arms": [
@@ -350,9 +353,9 @@
   },
   "wasm": 54,
   "commands": [
+    "$LASER build $OUT/shell.lsrk --lean --release --emit-abi $OUT/abi --static-lib $OUT/libash.a --json",
     "cargo build -p exact-android-shell --release --offline --locked --message-format=json",
     "cargo build -p libm --release --offline --locked --message-format=json",
-    "$LASER build $OUT/shell.lsrk --lean --release --emit-abi $OUT/abi --static-lib $OUT/libash.a --json",
     "rustc --edition=2021 -O -L dependency=$CARGO_TARGET_DIR/release/build/rustversion/8fb26282adad29ec/out -L dependency=$CARGO_TARGET_DIR/release/build/arc-swap/fdb52bb5059147dd/out --extern arc_swap=$CARGO_TARGET_DIR/release/build/arc-swap/fdb52bb5059147dd/out/libarc_swap-fdb52bb5059147dd.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_android_shell=$CARGO_TARGET_DIR/release/libexact_android_shell.rlib -L dependency=$CARGO_TARGET_DIR/release --extern libm=$CARGO_TARGET_DIR/release/liblibm.rlib oracle/generated.rs -L $OUT -lstatic=ash -o $OUT/generated",
     "$OUT/generated",
     "rustc --edition=2021 -Cdebug-assertions=yes oracle/post-contract.rs -L $OUT -lstatic=ash -o $OUT/post-contract",
@@ -482,6 +485,10 @@
     "$LASER test $OUT/mutant.lsrk --json",
     "$LASER test $OUT/mutant.lsrk --json",
     "$LASER test $OUT/mutant.lsrk --json",
+    "$LASER test $OUT/mutant.lsrk --json",
+    "$LASER test $OUT/mutant.lsrk --json",
+    "$LASER test $OUT/mutant.lsrk --json",
+    "$LASER test $OUT/mutant.lsrk --json",
     "cargo test --offline --locked --no-fail-fast -p exact-android-shell -- --test-threads=2",
     "cargo test --offline --locked --no-fail-fast -p exact-game-android -- --test-threads=2",
     "rustc --edition=2021 oracle/adapter/constants.rs -L $OUT -lstatic=ash -o $OUT/constants",
@@ -495,5 +502,11 @@
     "debug assertions enabled",
     "debug assertions disabled"
   ],
-  "test_files_verified": 17
+  "test_files_verified": 17,
+  "base_snapshots": {
+    "vendor/base/fields.lsrk": "006",
+    "vendor/base/libm-LICENSE.txt": "006",
+    "vendor/base/number.lsrk": "006",
+    "vendor/base/roots.lsrk": "006"
+  }
 }

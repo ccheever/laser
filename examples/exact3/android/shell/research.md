@@ -281,3 +281,15 @@ binding at a time tests the trace validator. These omissions simulate
 lost calls and do not inject a separate compiled adapter per binding.
 Build-time JNI declarations and the hash are constant data. Live
 registration, handler and publication calls have separate traces.
+
+On macOS arm64 the full check from a Git archive of 137c9c526
+left the SHA-256 hashes of all 82 crate files unchanged. It passed
+242 shell cases, 80 dependent cases and 30 additional thermal cases.
+The 110 required calls in the main suites include ash_retain and
+ash_register from the dependent. Both stock runs lacked the required
+calls. The standard and supplemental traces rejected 119 omissions.
+The check has yet to run on Linux x86-64.
+
+The nine clock samples in that archive had matching checksums.
+A million translations took 0.382–0.393 ms in Rust and 0.808–0.829 ms
+through K, with two 16-byte carriers and no allocation in the loop.
