@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/publication.rs,574,src,partial,1,publication.lsrk json_view.lsrk,K orders install and cleanup and checks ownership. Rust reads journals and manages descriptors and lock set.
-contract/cli/src/reach.rs,246,src,untouched,0,,publish
+contract/cli/src/reach.rs,246,src,partial,1,reach.lsrk json_view.lsrk,K checks app identity and navigation and validates catalogs and tool faces. Rust projects plan rows and formats errors.
 contract/cli/src/surface.rs,183,src,partial,1,surface.lsrk json_view.lsrk,K selects newer sources and validates maps and shape. Rust walks directories and materializes returned maps.
-contract/cli/tests/it/launch_identity.rs,147,test,untouched,0,,publish
-contract/cli/tests/it/plan_surface.rs,105,test,untouched,0,,publish
+contract/cli/tests/it/launch_identity.rs,147,test,untouched,0,,22 Rust inputs captured. K compile_warned and lowering unavailable.
+contract/cli/tests/it/plan_surface.rs,105,test,untouched,0,,8 Rust inputs captured. Missing K driver and command prevent full replay.

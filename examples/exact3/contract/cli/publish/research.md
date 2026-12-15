@@ -45,3 +45,23 @@ directory handles. Its reference fragments are listed in
 canonicalization, lock set, recovery walk and diagnostic formatting
 prevent a complete row. The integration copy leaves the original tests
 intact. All 16 focused observations passed in the first adapted run.
+
+## Manifest reach and fixtures
+
+The oracle reuses the private faces and catalog bodies, an existing
+tool-bearing app and generated JSON values. K validates price types,
+unique item IDs, allowed doors, destructive consequences, description,
+name length, parameter declarations and return shape. It uses a bounded
+open-addressed index for catalog IDs. The corresponding adapter still
+converts borrowed manifest and signature values, calls the agent and auth
+passes, mutates the plan and renders diagnostics. In particular the
+negative face replay compares refusal class, not final diagnostic text.
+
+The 22 launch calls and 8 GUI, terminal and CLI invocations are captured
+separately in [compiler_inputs.jsonl](oracle/compiler_inputs.jsonl).
+These are observations of the Rust compiler. They do not certify K
+lowering, encoding, generators or command handling. Driver, analysis and
+command have only inventories in this checkout. The two test rows stay
+at zero. The mutation audit and full stock/adapted suite are independent
+of the 3-arm replay. Neither a stock failure nor matching failure lists
+give integration credit.

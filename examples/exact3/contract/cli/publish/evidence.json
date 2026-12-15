@@ -16,12 +16,25 @@
         "command": "$LASER build publisher.lsrk --release --lean --emit-abi abi --static-lib libpublisher.a",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 880,
-        "total": 1368,
-        "residual": 488
+        "approved": 993,
+        "total": 1512,
+        "residual": 519
+      },
+      {
+        "name": "wasm_build",
+        "command": "$LASER build wasm_cases.lsrk --release --lean --target=wasm32 $EXPORTED_TESTS -o publisher.wasm",
+        "cwd": "$WORK",
+        "exit": 0,
+        "exported_tests": 266
       }
     ],
     "2": [
+      {
+        "name": "cli",
+        "command": "cargo build --offline --locked -p contract --bin contract",
+        "cwd": "$WORK/tree",
+        "exit": 0
+      },
       {
         "name": "harvest",
         "command": "cargo run --quiet --locked --offline -p contract --example harvest",
@@ -33,21 +46,49 @@
         "command": "$LASER test tests.lsrk",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 225,
-        "tests": 225
+        "passed": 266,
+        "tests": 266
       },
       {
         "name": "reverse_time",
         "command": "$LASER test fault.lsrk",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 198,
-        "tests": 225,
+        "passed": 239,
+        "tests": 266,
         "refused": true
+      },
+      {
+        "name": "sweep_build",
+        "command": "cargo rustc --offline --locked -p contract --example sweep -- -C opt-level=3 -L native=$WORK -l static=publisher",
+        "cwd": "$WORK/tree",
+        "exit": 0
+      },
+      {
+        "name": "sweep",
+        "command": "$CARGO_TARGET_DIR/debug/examples/sweep",
+        "cwd": "$WORK",
+        "exit": 0,
+        "seed": "3f17a29d",
+        "counts": {
+          "arguments": 1000000,
+          "keys": 1000000,
+          "slots": 1000000,
+          "mtime": 1000000
+        },
+        "output": "sweep [1000000, 1000000, 1000000, 1000000] valid 335047 refused 664953 key_maps 136759 invalid_utf8 165668"
+      },
+      {
+        "name": "wasm_run",
+        "command": "node $GROUP/oracle/wasm.js publisher.wasm",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 266
       }
     ],
     "3": []
   },
   "failed_steps": [],
-  "vectors": 224
+  "compiler_inputs": 30,
+  "vectors": 258
 }

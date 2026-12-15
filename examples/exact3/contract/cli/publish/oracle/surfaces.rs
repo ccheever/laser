@@ -40,3 +40,29 @@ fn surfaces(root: &Path) {
     }
     fs::remove_dir_all(root).unwrap();
 }
+fn shapes(){
+    use exact_plan::TypeKind;
+    let src=include_str!("../../../corpus/surface.contract");
+    for perf in [false,true] {
+        let text=if perf {src.replace("exactSurface","exactCanvasPerformance")}else{src.to_owned()};
+        for mutation in 0..4{
+            let mut p=contract::compile(&text).unwrap();
+            if mutation==1{p.resources[0].args.len=0;}
+            if mutation==2{let ty=p.resources[0].ty;p.types[ty.0 as usize].kind=TypeKind::Number;}
+            if mutation==3{p.surfaces.clear();}
+            let row=&p.resources[0];
+            let name=exact_plan_analysis::surface_record::surface_name(&p,row);
+            let valid=exact_plan_analysis::canvas_performance::validate(&p,row.ty).is_ok();
+            let used=p.surfaces.iter().any(|s|Some(p.str(s.name))==name);
+            let got=match surface::shape(&p){
+                Ok(())=>5,
+                Err(BakeError::Lint{message,..}) if message.contains("takes exactly one")=>1,
+                Err(BakeError::Lint{message,..}) if message.contains("must be `as shape`")=>2,
+                Err(BakeError::Lint{message,..}) if message.contains("not used by a canvas")=>4,
+                Err(BakeError::Lint{message,..}) if message.contains("has no field")=>3,
+                other=>panic!("{other:?}"),
+            };
+            println!("{}",json!(["shape",p.str(row.source),name.is_some(),p.type_(row.ty).kind==TypeKind::Record,valid,used,got]));
+        }
+    }
+}

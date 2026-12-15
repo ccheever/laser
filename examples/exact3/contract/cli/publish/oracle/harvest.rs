@@ -19,7 +19,11 @@ fn write_at(root: &Path, file: &str, seconds: u64, ns: u32) {
 
 fn main() {
     let dir = std::env::temp_dir().join(format!("surface-oracle-{}", std::process::id()));
+    reach::capture(&dir);
+    launch::run();
+    plans(&dir);
     surfaces(&dir);
+    shapes();
     reference::capture(&dir);
     let clock = |path: &str| {
         let time = fs::metadata(dir.join(path))
@@ -109,3 +113,28 @@ fn main() {
 include!("cases/surfaces.rs");
 pub use contract::plan_digest;
 include!("cases/publication.rs");
+use contract::faces;
+mod reach { include!("cases/reach.rs"); }
+mod launch { include!("cases/launch.rs"); }
+include!("cases/plans.rs");
+fn plans(root:&Path){
+    fs::create_dir_all(root).unwrap();
+    let path=root.join("app.contract");
+    fs::write(&path,SOURCE).unwrap();
+    for (mode,plan) in [
+        ("gui",contract::compile(SOURCE).unwrap()),("gui-path",contract::compile_path(&path).unwrap()),
+        ("terminal",contract::compile_terminal(SOURCE).unwrap()),("terminal-path",contract::compile_path_terminal(&path).unwrap())
+    ]{
+        let bytes=plan.encode();
+        println!("{}",json!(["plan",SOURCE,mode,plan.surface,exact_plan::Plan::decode(&bytes).is_ok(),exact_plan::Plan::decode_terminal(&bytes).is_ok()]));
+    }
+    fs::write(&path,BUILD).unwrap();
+    for args in ARGS {
+        let built=std::process::Command::new(std::env::var_os("PUBLISH_CLI").unwrap()).arg("build").args(*args).current_dir(root).output().unwrap();
+        let ids:Vec<_>=serde_json::from_slice::<Vec<serde_json::Value>>(&built.stdout).unwrap_or_default().into_iter().map(|v|json!([v["id"],v["severity"]])).collect();
+        let bytes=fs::read(root.join(args[2])).ok();
+        let surface=bytes.and_then(|b|exact_plan::Plan::decode(&b).or_else(|_|exact_plan::Plan::decode_terminal(&b)).ok()).map(|p|p.surface);
+        println!("{}",json!(["build",BUILD,args,built.status.code(),ids,surface]));
+    }
+    fs::remove_dir_all(root).unwrap();
+}

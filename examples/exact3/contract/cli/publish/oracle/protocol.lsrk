@@ -92,3 +92,22 @@ pub fn test_cli_publish_restores() -> bool:
 	ids[0]=0
 	ids[7]=1
 	return cli_publish_restore(row: 2,ids: ids.as_slice())==2
+
+pub fn test_cli_publish_surface_boundaries() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if cli_surface_newer_rust(edit dst: dst.as_mut_slice().take_mut(20))!=-1: return false
+	if cli_surface_arguments(doc: b"{", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_surface_arguments(doc: b"{}",edit dst: dst.as_mut_slice().take_mut(1))!=-1: return false
+	if cli_surface_arguments(doc: b"0",edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_surface_shape(source: b"custom",literal: false,shaped: false,valid: false,used: false)!=0: return false
+	if cli_publish_before(a: b"a.rs",b: b"a.rs"): return false
+	if cli_publish_before(a: b"a.rs.rs",b: b"a.rs"): return false
+	return cli_publish_before(a: b"a.rs",b: b"a.rs.rs")
+
+pub fn test_cli_publish_admission_order() -> bool:
+	if cli_from_manifest(declared: false,current: b"a",id: b"b",root: false,shortcuts: true,quick: true,search: true)!=0: return false
+	if cli_from_manifest(declared: true,current: b"a",id: b"b",root: false,shortcuts: true,quick: true,search: true)!=2: return false
+	if cli_from_manifest(declared: true,current: b"a",id: b"a",root: false,shortcuts: false,quick: true,search: true)!=3: return false
+	if cli_from_manifest(declared: true,current: b"",id: b"b",root: false,shortcuts: true,quick: false,search: true)!=3: return false
+	if cli_from_manifest(declared: true,current: b"",id: b"b",root: false,shortcuts: false,quick: false,search: true)!=4: return false
+	return cli_from_manifest(declared: true,current: b"",id: b"b",root: true,shortcuts: true,quick: true,search: true)==1

@@ -1,4 +1,5 @@
 from join import source
+from fixtures import stage
 import json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 
@@ -56,12 +57,21 @@ def harvest():
     assert len(orders)==2
     rows=['vec!['+','.join('('+file+',110,0)' for file in order.split(', '))+',("logic/z.rs",120,0)]' for order in orders]
     (ex/'cases').mkdir(exist_ok=True)
-    for name in ('surfaces.rs','publication.rs'): shutil.copyfile(root/'oracle'/name,ex/'cases'/name)
+    for name in ('surfaces.rs','publication.rs','reach.rs'): shutil.copyfile(root/'oracle'/name,ex/'cases'/name)
+    stage(rust/'contract/cli',ex/'cases')
+    run(2,'cli',['cargo','build','--offline','--locked','-p','contract','--bin','contract'],tree)
+    env['PUBLISH_CLI']=str(target/'debug/contract')
     (ex/'mtime.rs').unlink(missing_ok=True)
     (ex/'cases/mtime.rs').write_text('vec!['+','.join(rows)+']')
     s=run(2,'harvest',['cargo','run','--quiet','--locked','--offline','-p','contract','--example','harvest'],tree)
     vectors=''.join(line+'\n' for line in s.splitlines() if line.startswith('["'))
     assert vectors
+    fixture=''.join(s+'\n' for s in vectors.splitlines() if json.loads(s)[0] in ('launch','plan','build'))
+    vectors=''.join(s+'\n' for s in vectors.splitlines() if json.loads(s)[0] not in ('launch','plan','build'))
+    f=root/'oracle/compiler_inputs.jsonl'
+    if '--capture' in sys.argv: f.write_text(fixture)
+    assert f.read_text()==fixture and len(fixture.splitlines())==30
+    results['compiler_inputs']=len(fixture.splitlines())
     path=root/'oracle/vectors.jsonl'
     (work/'observed.jsonl').write_text(vectors)
     if '--capture' in sys.argv: path.write_text(vectors)
@@ -112,6 +122,23 @@ def replay():
             body=f'return cli_publish_slot_valid({lit(v[0])})=={str(v[1]).lower()}'
         elif kind=='install':
             body=f'return cli_publish_owner_first(refused: {str(v[0]).lower()},regular: {str(v[1]).lower()},size: {v[2]})'
+        elif kind=='shape':
+            src,literal,shaped,valid,used,want=v
+            body=f'return cli_surface_shape(source: {lit(src)},literal: {str(literal).lower()},shaped: {str(shaped).lower()},valid: {str(valid).lower()},used: {str(used).lower()})=={want}'
+        elif kind=='catalog':
+            doc,ans=v
+            body=f'var ids: FixedArray[u32, {len(doc.encode())//32+1}]=fixed_new()\n\treturn cli_reach_catalog(doc: {lit(doc)},edit ids: ids.as_mut_slice())=={ans}'
+        elif kind=='face':
+            name,desc,sig,face,kinds,want=v
+            body='var info: FixedArray[u32, 2]=fixed_new()\n\tvar dst: FixedArray[u8, 256]=fixed_new()\n\t'
+            body+=f'let n=cli_reach_face(name: {lit(name)},description: {lit(desc)},sig: {lit(sig)},face: {lit(face)},kinds: {lit(kinds)},edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())\n\t'
+            if want.startswith('['):
+                body+=f'return n=={len(want)} and dst.as_slice().eq_at(0,{lit(want)})'
+            else:
+                errors={'intents-tool':-3,'intents-door':-4,'intents-destroys-door':-5,'intents-web-description':-6,'intents-web-name':-7,
+                        'type` may only':-8,'entity kind':-9,'only a string':-10,"a face's parameter":-11,'names parameter':-12,'returns':-13}
+                code=next(n for k,n in errors.items() if k in want)
+                body+=f'return n=={code}'
         elif kind=='default':
             body=f'var buf: FixedArray[u8, {len(v[0])}]=fixed_new()\n\tif cli_surface_newer_rust(edit dst: buf.as_mut_slice())!={len(v[0])}: return false\n\treturn buf.as_slice().eq_at(0,{lit(v[0])})'
         else: raise ValueError(kind)
@@ -128,6 +155,30 @@ def build():
     print(run(2,'replay',[laser,'test','tests.lsrk'])[-240:])
     (work/'fault.lsrk').write_text(tests.replace('return sec>prior','return sec<prior'))
     run(2,'reverse_time',[laser,'test','fault.lsrk'],negative=True)
+
+def wasm():
+    s=(work/'tests.lsrk').read_text()
+    names=re.findall(r'^pub fn (test_cli_publish_\w+)\(',s,re.M)
+    (work/'wasm_cases.lsrk').write_text(s.replace('pub fn test_cli_publish_','@export_abi\npub fn test_cli_publish_'))
+    exports=[arg for name in names for arg in ['--wasm-export','laser_'+name]]
+    run(1,'wasm_build',[laser,'build','wasm_cases.lsrk','--release','--lean','--target=wasm32',*exports,'-o','publisher.wasm'])
+    item=results['rungs']['1'][-1]
+    item['command']=item['command'].split(' --wasm-export')[0]+' $EXPORTED_TESTS -o publisher.wasm'
+    item['exported_tests']=len(names)
+    s=run(2,'wasm_run',['node',root/'oracle/wasm.js','publisher.wasm'])
+    assert int(s.split()[-1])==len(names)
+    results['rungs']['2'][-1]['passed']=len(names)
+
+def sweep():
+    ex=tree/'contract/cli/examples'
+    shutil.copyfile(root/'oracle/sweep.rs',ex/'sweep.rs')
+    shutil.copyfile(work/'abi/publisher.rs',ex/'cases/abi.rs')
+    run(2,'sweep_build',['cargo','rustc','--offline','--locked','-p','contract','--example','sweep','--','-C','opt-level=3','-L','native='+str(work),'-l','static=publisher'],tree)
+    text=run(2,'sweep',[target/'debug/examples/sweep'])
+    print(text)
+    counts=json.loads(re.search(r'sweep (\[.*?\])',text)[1])
+    assert min(counts)>=1000000
+    results['rungs']['2'][-1].update(seed='3f17a29d',counts=dict(zip(('arguments','keys','slots','mtime'),counts)),output=text.strip())
 
 def bench():
     import resource
@@ -155,6 +206,8 @@ if __name__=='__main__':
     try:
         harvest()
         build()
+        sweep()
+        wasm()
     except Exception as e:
         results['failed_steps'].append(clean(str(e)))
         raise
