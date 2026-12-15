@@ -46,7 +46,7 @@ A browser operation lends four zeroed words to got_web. Operation 1 requests a s
 Run from this directory with the compiler and target directories set.
 
 ```bash
-for file in decode.lsrk engine.lsrk fallback.lsrk packet.lsrk session.lsrk; do
+for file in apple.lsrk decode.lsrk engine.lsrk fallback.lsrk packet.lsrk session.lsrk; do
     kmutate "$file" --root . --seed 1 --max 40 --run 'python3 -B oracle/mutate.py'
 done
 ```
@@ -58,3 +58,6 @@ done
 A session lends the K book a sorted array of 256 GotAppleFace rows and a byte store. The slot on each row stays stable as names move. Only a successful CFRetain publishes a new slot. The adapter holds the referenced objects until the session ends. The line cursor requests CoreText operations and maps each returned UTF-16 position to the first byte of its scalar. The bitmap request computes the padded rectangle, signed bearings, format, stride and draw point. K reports overflow before a CoreGraphics call when Exact3 would panic on checked i32 arithmetic.
 
 The differential harness rebinds only the framework symbols on the original Apple backend to a scripted C ABI. It compares all calls, including object releases, UTF-16 units and draw arguments, as well as face names, line fields and pixel buffers. The same generated K bindings serve scripted and native calls. This tests the platform-independent logic. Font availability, actual drawing and Metal readback require an Apple host.
+
+[Compiler pins by file](oracle/kmutate-pins.tsv) identify the separate discovery samples. Unchanged files retain their original samples. The full check reruns every mandatory mutation on the recorded build compiler.
+The [Apple sample](oracle/kmutate-apple.tsv) rejected 38 of 40 changes. Both survivors are covered by the equivalence notes.
