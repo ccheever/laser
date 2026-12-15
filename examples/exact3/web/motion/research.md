@@ -238,3 +238,28 @@ versus 1,784 inline bytes for Rust Motion. These figures exclude code,
 temporary stack space, heap overhead, additional node rows and browser
 memory growth. Each web node currently reserves 2,016 words for all
 five property slots even when only one is used.
+
+## Final run
+
+On Linux x86-64, a Git archive of f7fe5a841 passed ./check.sh with
+fresh build and compiler caches. All 154 files in the crate had identical
+hashes before and after the run. The reference came from EXACT3_BASE
+pointing to the pinned disposable checkout. A separate ./check.sh k run
+with RUST_TREE, EXACT3_BASE, LASER_CACHE_DIR and CARGO_TARGET_DIR unset
+produced byte-identical native and Wasm binaries. No macOS runner was
+available. evidence.json records the actual pins, commands and results.
+
+On Laser 2f0700f0 both targets verified 427 functions with 3,005 approved
+and 2,911 residual sites each. All 11 K tests passed on optimized native,
+native ASan/UBSan and Pilot. The 1,478 fixed vectors comprise 142 node
+cases, 92 codec cases, 424 session calls and 820 browser calls. The
+session trace compares 37,777 reply words. All 39 browser exports ran
+and the out-of-bounds transition read trapped on both modules.
+
+All six million generated comparisons matched. Of the native inputs,
+651,902 chains, 139,749 transitions and 327,386 gesture programs were
+accepted. All 54 seeded changes failed their semantic check. Disabling
+the session failed 12 original tests, disabling the codec failed five
+and disabling Wasm delegation failed the Rust comparison. All 13 original
+tests and seven extra cases passed through the working K adapter. The
+unchanged web consumer passed one Bun test with 22 expectations.
