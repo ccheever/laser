@@ -74,9 +74,9 @@ The corrected comparison includes the formatted error and islands result.
 All 88 dumps agreed over 72,845,161 bytes. The 327 K tests and Wasm
 exports passed, all 44 mutations failed, and both Cargo suites passed.
 
-## Dependencies at the last merge
+## Dependencies at the first integration
 
-The final build uses base snapshot 003, including radix for hexadecimal
+The first integrated build used base snapshot 003, including radix for hexadecimal
 digits, number for signed integers, text for scalar and substring work,
 table for interned names, and order for hit sorting. Selector hashes
 compare keys in different buffers, so they need their own probe.
@@ -110,7 +110,7 @@ results. A hostile input pushing a buffer beyond the u32 representation
 is outside this ABI. Fuzzing and per-arm peak-memory isolation remain
 open. No independent review is claimed.
 
-## Final run
+## Pre-update run
 
 The last step moved patch publication and writes to the per-node weight
 array into K. A refused setter can trigger one numeric retry. An empty
@@ -122,8 +122,59 @@ Lean approved 1,420 sites and left 926 residual. The native adapter
 again matched all 88 results and passed 30 SVG and 205 contract-lower
 tests. These figures supersede the intermediate runs above.
 
-The eight 100,000-call SVG header batches in oracle/bench.txt took
+The previous eight 100,000-call SVG header batches took
 42.30–44.75 ms in optimized K with bindings and 10.74–12.18 ms in
 optimized Rust. The paired process peaked at 2,452 KiB RSS on Linux.
 The header was already in memory. The workload excludes file access,
 full XML parsing and style resolution. The slowdown is a regression.
+
+## Compiler update 2
+
+The joined sources passed the declaration and duplicate-name checks.
+The silent-result audit found no unguarded eq_at, missing target,
+arena use, Slice[i64] or unbound arithmetic f32 literal. Scalar
+conversions remain explicit. All replay storage is bounded. The tree
+tests have the largest fixed scratch and exercise the Wasm build.
+The source join still resolves dependencies for Wasm. All vendored
+files matched the merged provider files. Snapshot 005 replaces the
+local selector table. The two base predicates agree with Rust 1.100.1
+over all 1,112,064 Unicode scalars.
+
+The sample in oracle/km has 406 edits. The initial runs refused 315,
+accepted 86 and timed out on five. Timeouts count as unresolved until
+replayed. Ten accepted edits have no observable effect on valid inputs
+as detailed in mutation-survivors.tsv. The tests now check the other
+76 and all five timeouts. Some edits correspond to several identical
+operators in a line. Test each position. The XML and sniff changes
+are in mutations.py and regressions.py reads the other changed lines
+from the raw logs. Moving the shared text-run loop made its advancement
+testable in isolation. Testing the returned status alone missed a
+stale inline read followed by a storage refusal. A spare pair of
+offsets now exposes that write. A malformed quoted font needed a
+terminal newline so a later syntax error could not mask the edit.
+
+The public parser comparison compiles a scratch Cargo example from the
+original module files and an appended driver. The dependency package
+is the adapted library. The generator seed is 0x7bafa90116d1e308.
+It varies tag bytes, nesting, names, prefixes, units, delimiters, line
+breaks, stylesheet limits, malformed entities and attribute values.
+It mutates byte prefixes independently of the UTF-8 input to the string
+APIs. Debug output includes all document fields and typed operation
+payloads. Natural size compares float bits. This is native evidence
+for the port with the real Rust kernel-style dependency. The generator
+does not exhaust the grammar or replace the compact Wasm vectors.
+
+The updated sample uses the same in-memory 100,000-header probe. In
+eight batches, K with bindings took 225.38–337.25 ms and Rust took
+37.95–77.69 ms. Shared process peak RSS was 2,420 KiB. Concurrent
+builds on the host made both arms slower than the previous samples.
+The measurement still shows a regression relative to Rust.
+
+The revised vectors total 368, with 22 private tests. All 390 passed
+on optimized native, sanitizer, Pilot and Wasm. Lean approved 1,429
+sites with 928 residual. The named negative batches rejected 76 and
+92 changes. All 88 document dumps matched over 72,845,161 bytes,
+and all 30 SVG and 205 contract-lower tests passed with K. The
+seeded comparison matched on one million cases. All ten public
+adapter probes passed with both implementations and failed when
+their respective methods returned before calling K.
