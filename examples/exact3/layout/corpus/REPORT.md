@@ -24,6 +24,42 @@ on a partial row applies to the described behavior only.
 
 ## Group results
 
+All 16 groups reached differential testing. Integration is blocked
+across the crate. For each partial file the coverage note identifies
+the tested behavior and the part still in Rust. The incomplete named
+solver-removal target stays at rung 0. The other 82 partial files have
+rung 2 for the stated subset. No release change is proposed.
+
+### Replay totals
+
+The three K test arms are optimized native, native with sanitizers and
+Pilot. Each runs the same tests. The two private measurement tests use
+a native owner. The targeted fault column counts separate changes
+that each caused at least one test to fail. It excludes sweep and
+skip trials. The supplementary sample covers every production file
+in the group directories. [Seven survivors](mutation-survivors.tsv)
+have equivalent results on the stated domains.
+
+| Group | Per K arm | Wasm | Targeted faults caught | Sample caught | Sample tried |
+|---|---:|---:|---:|---:|---:|
+| frames | 790 | 788 | 26 | 198 | 200 |
+| styles | 556 | 556 | 11 | 31 | 32 |
+| generator | 235 | 235 | 10 | 44 | 45 |
+| engine | 1102 | 1102 | 12 | 20 | 20 |
+| captures | 314 | 314 | 14 | 15 | 16 |
+| computed | 644 | 644 | 11 | 11 | 12 |
+| ledger | 326 | 326 | 13 | 12 | 12 |
+| controls | 541 | 541 | 11 | 14 | 14 |
+| inline | 555 | 555 | 34 | 204 | 204 |
+| blocks | 311 | 311 | 36 | 26 | 26 |
+| columns | 368 | 368 | 10 | 16 | 16 |
+| grid | 490 | 490 | 9 | 15 | 16 |
+| flex | 843 | 843 | 7 | 24 | 24 |
+| position | 1322 | 1322 | 8 | 6 | 6 |
+| replaced | 668 | 668 | 10 | 16 | 16 |
+| equivalence | 635 | 635 | 11 | 8 | 8 |
+| Total | 9,700 | 9,698 | 233 | 660 | 667 |
+
 ### Equivalence
 
 All 635 vectors passed on optimized native, sanitizer, Pilot and Wasm.
@@ -224,8 +260,8 @@ failures. The gate now rejects the recorder in either suite. The corrected
 run is the one in evidence.json.
 
 The numbers in the earlier frames and inline section refer to the first
-two-group builds. The newest complete combined result is recorded in
-combined.json. The next full run includes every group at its commit.
+two-group builds. The latest joined build and per-group exit codes are in
+[combined.json](combined.json).
 
 ## Blockers
 
@@ -244,6 +280,13 @@ combined.json. The next full run includes every group at its commit.
    operations and some ledger and observation code. The group tables
    name the residual behavior per file. The lane blocker log gives
    reproducers for the missing dependencies and live tests.
+4. The nested solver-removal workspace omits
+   `layout/parity/replaced-clamp-contexts.tsv`. Supplying that unchanged
+   pin file allows all 12 draw removals to pass. The control test then
+   stops on a stale source pattern. It looks for
+   `AlignItems::Baseline => AlignItems::Start,` in `layout.rs`, where
+   there are no matches. See [the original targets](flex/removals.json)
+   and the reproducer in the lane's BLOCKERS.md.
 
 ## Performance
 
