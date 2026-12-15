@@ -822,3 +822,11 @@ pub fn test_web_events_command_walk() -> bool:
 	if base_find(s: dst.as_slice(), needle: b"opening it.", start: 0)<0: return false
 	if web_commands_error(code: 34, name: b"", target: b"", edit dst: dst.as_mut_slice())!=-3: return false
 	return web_commands_error(code: 33, name: b"\xff", target: b"", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_web_events_exact_copy() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 3]=fixed_new()
+	if web_events_copy(s: b"abc", edit dst: dst.as_mut_slice())!=3: return false
+	if not dst.as_slice().eq_at(0,b"abc"): return false
+	if web_events_copy(s: b"abc", edit dst: dst.as_mut_slice().take_mut(2))!=-1: return false
+	return web_events_copy(s: b"", edit dst: dst.as_mut_slice().take_mut(0))==0
