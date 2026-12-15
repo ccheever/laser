@@ -36,8 +36,8 @@ The values overlay passed 500 render-core and 236 dependent tests,
 with ten ignored and one extra post case passing. The 17 fallback
 cases were repeated with visible device output. The 1,271 vectors
 ran under 21 tests and rejected 18 directed mutations plus 191
-generated ones. The initial integration used the original mirrored
-fault. Its replacement in K awaits the full combined run. The fault
+generated ones. The combined run included the mirrored
+fault in K. Lean approved 971 of 1092 sites on both targets. The fault
 tag set is complete. Component registration, refusal formatting and
 some value wrappers stay in Rust. Projection took 26.78% longer than
 shipping Rust. See values/research.md for the workload.
