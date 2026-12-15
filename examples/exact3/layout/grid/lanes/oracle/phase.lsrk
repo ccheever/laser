@@ -78,3 +78,28 @@ pub fn test_gd_lane_fresh_state() -> bool:
 	if s.phase!=GD_LANE_INIT or s.pending!=0 or s.ordered or s.intrinsic: return false
 	if s.bookmark or s.contained or not s.equal or not s.proved or s.definite: return false
 	return not s.infinite and not s.has_basis and not s.baseline
+
+pub fn test_gd_lane_short_and_long_replies() -> bool:
+	facets fuel
+	var s=gd_lane_new()
+	var tracks: Arena[GdLaneTrack]=arena_new(0)
+	var items: Arena[GdLaneItem]=arena_new(0)
+	var order: Arena[u32]=arena_new(0)
+	var oof: Arena[u64]=arena_new(0)
+	var heap: Arena[GdRank]=arena_new(0)
+	var src: FixedArray[u64,32]=fixed_new()
+	var dst: FixedArray[u64,32]=fixed_new()
+	if gd_lane_init(edit s:,v: src.as_slice())!=GD_LANE_FAIL: return false
+	if gd_lane_absolute(edit s:,v: src.as_slice().take(5),edit dst: dst.as_mut_slice())!=GD_LANE_FAIL: return false
+	if gd_lane_absolute(edit s:,v: src.as_slice().take(7),edit dst: dst.as_mut_slice())!=GD_LANE_FAIL: return false
+	if gd_lane_accept(edit s:,edit tracks:,v: src.as_slice(),edit dst: dst.as_mut_slice())!=GD_LANE_FAIL: return false
+	if gd_lane_probe_reply(edit s:,v: src.as_slice(),edit items:,order:)!=GD_LANE_FAIL: return false
+	if gd_lane_snapshot(s:,tracks:,edit dst: dst.as_mut_slice())!=GD_LANE_FAIL: return false
+	if gd_lanes_step(edit s:,edit items:,edit oof:,edit heap:,edit order:,edit tracks:,op: 0,v: src.as_slice(),edit dst: dst.as_mut_slice().take_mut(15))!=GD_LANE_FAIL: return false
+	if gd_lanes_step(edit s:,edit items:,edit oof:,edit heap:,edit order:,edit tracks:,op: 999,v: src.as_slice(),edit dst: dst.as_mut_slice())!=GD_LANE_FAIL: return false
+	if gd_lane_collect(edit s:,v: src.as_slice().take(1),edit items:,edit oof:,edit heap:,edit order:)!=GD_LANE_FAIL: return false
+	s.phase=GD_LANE_COLLECT
+	if gd_lane_collect(edit s:,v: src.as_slice().take(2),edit items:,edit oof:,edit heap:,edit order:)!=GD_LANE_FAIL: return false
+	if gd_lane_begin(edit s:,v: src.as_slice().take(8),edit tracks:,oof:)!=GD_LANE_FAIL: return false
+	if gd_lane_size(edit s:,v: src.as_slice(),edit dst: dst.as_mut_slice(),edit tracks:,items:,order:)!=GD_LANE_FAIL: return false
+	return true
