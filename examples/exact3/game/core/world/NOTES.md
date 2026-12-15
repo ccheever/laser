@@ -127,3 +127,13 @@ The selected game/math operations retain the original arithmetic
 order. The math types file contains its original extra blank line
 at EOF, flagged by git diff --check. It compares byte for byte with
 the source, as required for vendored files.
+
+## Copy-on-write traces
+
+[observed] The two existing cow_paging_020 tests passed in the Rust
+recorder. The extra seed first failed with `RestoreConfirmed { checkpoint:
+Tick(0), confirmed: Tick(1) }`. Holding confirmation for the additional
+experiments lets each restore reach its original checkpoint. Three tests
+passed unchanged apart from observation calls in the fixture copy.
+The recorded 150 audits include 600 per-column snapshots. The PagedMap
+and EntityMap checks still execute in Rust and require separate replay.
