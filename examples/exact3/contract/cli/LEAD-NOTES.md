@@ -507,6 +507,13 @@ batch above for the first three paths.
 
 ## paths
 
+For src/resolve.rs stage `shared/missing_key.lsrk` as missing.lsrk
+with `session_keys.lsrk` from shared/oracle/stage_session.py. Replace
+the prior standalone key traversal with `cli_missing` from this join.
+The session group's cli_cx_key_step decides whether the leaf is
+absent and joins its canonical parent. Retain the old paths module only
+for the independent session comparison until its writer retires it.
+
 For src/resolve.rs replace ResolveInputs construction and policy
 borrowing with `cli_resolve_open` and `cli_resolve_borrow` in
 `shared/resolve_inputs.lsrk`. In the relative branch call
@@ -713,4 +720,7 @@ The `with_context.lsrk` join on 335a4d45 passed 74 cases on each target.
 The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
 
 The `resolve_inputs.lsrk` join on 335a4d45 passed 76 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `missing_key.lsrk` join on 335a4d45 passed 78 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.

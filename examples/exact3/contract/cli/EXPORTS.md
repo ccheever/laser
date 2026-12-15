@@ -507,3 +507,13 @@ to import the session owner's request and resume bodies unchanged.
 | `cli_resolve_open`, `cli_resolve_borrow` | Select session or plain inputs and validate a replacement policy index. |
 | `cli_resolve_probe` | Ask for a missing-file key only for an app's Contract file when overlays exist. Supply the final filename. |
 | `cli_resolve_held` | Check workspace containment on the canonical key and membership of the overlay map. Supply root and path bytes from their pinned IDs. |
+
+## Missing file keys
+
+[missing_key.lsrk](shared/missing_key.lsrk) uses the session owner's
+cx_keys.lsrk with sibling imports supplied by shared/oracle/stage_session.py.
+`cli_missing` converts the paths group's cursor to that producer's
+absent-leaf operation. Requests 1, 2 and 3 ask for symlink metadata,
+canonical parent and directory status. Keep the parent reply during
+the final check. Return 4 for a joined key, 0 for no key, -1 for a
+short loan and -2 for invalid state.
