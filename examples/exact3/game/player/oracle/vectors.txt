@@ -1,3 +1,24 @@
+ply_check_queue(step: 0, status: 1, count: 0, dropped: 0)
+ply_check_queue(step: 1, status: 2, count: 0, dropped: 0)
+ply_check_queue(step: 2, status: 0, count: 1, dropped: 0)
+ply_check_queue(step: 3, status: 0, count: 2, dropped: 0)
+ply_check_queue(step: 4, status: 3, count: 2, dropped: 1)
+(ply_volume(level: 0, stopped: false)<=1000)==true
+(ply_volume(level: 1, stopped: false)<=1000)==true
+(ply_volume(level: 999, stopped: false)<=1000)==true
+(ply_volume(level: 1000, stopped: false)<=1000)==true
+(ply_volume(level: 1001, stopped: false)<=1000)==false
+(ply_volume(level: 65535, stopped: false)<=1000)==false
+ply_silence(n: 0, idle: 0, digest: 6430443921827041953)
+ply_silence(n: 1, idle: 1, digest: 6430443921827041953)
+ply_silence(n: 17, idle: 17, digest: 6430443921827041953)
+ply_silence(n: 513, idle: 513, digest: 6430443921827041953)
+ply_configure(previous: 0, rate: 48000)==4295015296
+ply_configure(previous: 1, rate: 48000)==8589982592
+ply_configure(previous: 2, rate: 44100)==12884945988
+ply_configure(previous: 3, rate: 24000)==17179893184
+ply_configure(previous: 4, rate: 7999)==0
+ply_configure(previous: 4, rate: 192001)==0
 ply_stretch(0)==1
 ply_stretch(1)==1
 ply_stretch(999)==1

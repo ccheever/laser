@@ -21,12 +21,12 @@ def run(*args,cwd=here,negative=False):
 def rust(source,link=False):
     cmd=['rustc','--edition=2021','-Copt-level=3','-Coverflow-checks=yes',here/'oracle'/f'{source}.rs','-L',f'dependency={dep}/deps','-o',s/source]
     for folder in dep.glob("build/*/*/out"): cmd.extend(["-L","dependency="+str(folder)])
-    for crate in [name.replace('-', '_'),'core']:
+    for crate in [name.replace('-', '_'),'core','audio','host']:
         lib=dep/f'libexact_game_{crate}.rlib'
         if lib.exists(): cmd.extend(['--extern',f'exact_game_{crate}={lib}'])
     if link: cmd.extend(['-Clink-arg='+str(s/'port.o')])
     run(*cmd,cwd=game)
-run('cargo','build','--offline','--locked','--release','-p','exact-game-'+name,'-p','exact-game-core',cwd=game)
+run('cargo','build','--offline','--locked','--release','-p','exact-game-'+name,'-p','exact-game-core','-p','exact-game-audio','-p','exact-game-host',cwd=game)
 body='\n'.join(Path(p).read_text() for p in Path('modules').read_text().split())
 e['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
 src=s/'port.lsrk'
