@@ -1,0 +1,13 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/src/lib.rs,1039,src,partial,2,policy.lsrk,K handles URLs and byte admission and modal and verdict policy. Rust retains the session loader and acknowledgement state
+apple/src/core_product.rs,229,src,partial,2,policy.lsrk,K selects row pairing. Engine construction and product link selection and plan loading remain external
+apple/src/captured_session.rs,151,src,partial,2,policy.lsrk,Captured read and forwarded verdicts use K. Typed handles and capture macros remain Rust
+apple/src/drive.rs,278,src,partial,2,policy.lsrk,K owns query precedence and dispatch flags. JSON and exchange maps remain Rust
+apple/src/native.rs,193,src,partial,2,policy.lsrk,K selects payload actions. The typed event and key bound callback still come from the engine
+apple/src/settings.rs,100,src,partial,2,policy.lsrk,K owns settings key construction and byte and character limits. Encoded values and CFPreferences remain external
+apple/src/settings/tests.rs,56,test,partial,2,policy.lsrk,"Bundle, missing app and overflow cases compared. Persisted values still use the Rust codec"
+apple/src/mac_markdown.rs,41,src,partial,2,policy.lsrk,K selects styles with or without a range or edit. Markdown wire and C string allocation remain host operations
+apple/src/no_std_rt.rs,81,src,untouched,0,,System allocator and panic and unwind hooks are a platform interface
+apple/src/tests.rs,909,test,partial,2,policy.lsrk,Scheme and verdict inputs and malformed reads replayed. Full revision lifecycle still uses engine and loader
+apple/tests/core_product.rs,165,test,untouched,0,,Product links required for the Hello and dynamic fetch tests
+apple/tests/native.rs,146,test,untouched,0,,These tests post directly to the engine with exact_native

@@ -3,6 +3,20 @@
   "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "snapshots": {
+    "vendor/base/text.lsrk": "006"
+  },
+  "coverage": {
+    "files": 22,
+    "lines": 7283,
+    "by_status": {
+      "complete": 14,
+      "replayed": 8
+    },
+    "by_rung": {
+      "3": 22
+    }
+  },
   "rungs": {
     "1": {
       "commands": [
@@ -13,32 +27,35 @@
       ],
       "lean": {
         "native64": {
-          "approved": 2042,
-          "residual": 2418,
-          "functions": 361
+          "approved": 2393,
+          "residual": 2797,
+          "functions": 401
         },
         "wasm32": {
-          "approved": 2042,
-          "residual": 2418,
-          "functions": 361
+          "approved": 2393,
+          "residual": 2797,
+          "functions": 401
         },
         "wide_native64": {
-          "approved": 2055,
-          "residual": 2437,
-          "functions": 363
+          "approved": 2406,
+          "residual": 2816,
+          "functions": 403
         },
         "wide_wasm32": {
-          "approved": 2055,
-          "residual": 2437,
-          "functions": 363
+          "approved": 2406,
+          "residual": 2816,
+          "functions": 403
         }
       },
       "wasm_tests": 18,
-      "module_sha256": "17635c51c8eaf931b5628c8fd3858417b5714050f2e26a62860b78d95becdae4",
-      "wide_module_sha256": "be1c3f05f662d0fe83344c1a79a0483fae865aa368f91ce126f68c2523d33c79"
+      "wide_wasm_tests": 18,
+      "module_sha256": "0cc4ff4c4258d5a8ff6c9cfd83d20236d677a320386173dd12fe1e93b7afc917",
+      "wide_module_sha256": "143e737eb14b17f2ca6a40e556d97cf4aabb8bfbfb9a1ce387bfb93be0634451"
     },
     "2": {
       "commands": [
+        "rustc -O oracle/unicode.rs -o \"$S/unicode\"",
+        "\"$S/unicode\" > \"$S/unicode.table\"",
         "source oracle/stock.sh",
         "source oracle/harvest.sh",
         "python3 oracle/replay.py",
@@ -50,6 +67,7 @@
         "python3 oracle/pages.py",
         "python3 oracle/limit.py",
         "python3 oracle/retained.py",
+        "python3 oracle/preflight.py",
         "python3 oracle/suites.py",
         "python3 oracle/owner.py",
         "laser test replay.lsrk --target=native64 --pilot-fuel 200000000",
@@ -67,17 +85,311 @@
         "gzip -dc oracle/vectors.gz | cmp - \"$S/vectors\"",
         "cmp oracle/witness.lsrk \"$S/witness.lsrk\"",
         "python3 oracle/audit.py",
-        "kmutate FILE --root . --run \"python3 oracle/audit.py\" --max 1 --seed 1 --jobs 1 --timeout 600"
+        "kmutate FILE --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 oracle/audit.py' --max 1 --seed 1 --jobs 1 --timeout 600"
       ],
       "native_vectors": 19589,
       "wasm_vectors": 19589,
       "stock": 69,
       "extra_native": {
+        "Unicode scalars": 1112064,
         "rollback pairs": 10000,
         "field digests": 1000,
         "SHA-256 IDs": 1024,
-        "numeric conversions": 15171,
+        "numeric conversions": 3015171,
         "structural packets": 6532
+      },
+      "generated": {
+        "typed": [
+          {
+            "kind": 1,
+            "inputs": 1000000,
+            "accepted": 154400
+          },
+          {
+            "kind": 2,
+            "inputs": 1000000,
+            "accepted": 52544
+          },
+          {
+            "kind": 3,
+            "inputs": 1000000,
+            "accepted": 103891
+          },
+          {
+            "kind": 4,
+            "inputs": 1000000,
+            "accepted": 59429
+          },
+          {
+            "kind": 5,
+            "inputs": 1000000,
+            "accepted": 665498
+          },
+          {
+            "kind": 6,
+            "inputs": 1000000,
+            "accepted": 381802
+          },
+          {
+            "kind": 7,
+            "inputs": 1000000,
+            "accepted": 571081
+          },
+          {
+            "kind": 8,
+            "inputs": 1000000,
+            "accepted": 54689
+          },
+          {
+            "kind": 9,
+            "inputs": 1000000,
+            "accepted": 270745
+          },
+          {
+            "kind": 10,
+            "inputs": 1000000,
+            "accepted": 255494
+          },
+          {
+            "kind": 11,
+            "inputs": 1000000,
+            "accepted": 52997
+          },
+          {
+            "kind": 12,
+            "inputs": 1000000,
+            "accepted": 76710
+          },
+          {
+            "kind": 13,
+            "inputs": 1000000,
+            "accepted": 506281
+          },
+          {
+            "kind": 14,
+            "inputs": 1000000,
+            "accepted": 350661
+          },
+          {
+            "kind": 15,
+            "inputs": 1000000,
+            "accepted": 246104
+          },
+          {
+            "kind": 16,
+            "inputs": 1000000,
+            "accepted": 104130
+          },
+          {
+            "kind": 17,
+            "inputs": 1000000,
+            "accepted": 615082
+          },
+          {
+            "kind": 18,
+            "inputs": 1000000,
+            "accepted": 867359
+          },
+          {
+            "kind": 19,
+            "inputs": 1000000,
+            "accepted": 744359
+          },
+          {
+            "kind": 20,
+            "inputs": 1000000,
+            "accepted": 881288
+          },
+          {
+            "kind": 21,
+            "inputs": 1000000,
+            "accepted": 866787
+          },
+          {
+            "kind": 22,
+            "inputs": 1000000,
+            "accepted": 673559
+          },
+          {
+            "kind": 23,
+            "inputs": 1000000,
+            "accepted": 628664
+          },
+          {
+            "kind": 24,
+            "inputs": 1000000,
+            "accepted": 452184
+          },
+          {
+            "kind": 25,
+            "inputs": 1000000,
+            "accepted": 118568
+          },
+          {
+            "kind": 26,
+            "inputs": 1000000,
+            "accepted": 300617
+          },
+          {
+            "kind": 27,
+            "inputs": 1000000,
+            "accepted": 348512
+          },
+          {
+            "kind": 28,
+            "inputs": 1000000,
+            "accepted": 480412
+          },
+          {
+            "kind": 29,
+            "inputs": 1000000,
+            "accepted": 418214
+          },
+          {
+            "kind": 30,
+            "inputs": 1000000,
+            "accepted": 348717
+          },
+          {
+            "kind": 31,
+            "inputs": 1000000,
+            "accepted": 246398
+          },
+          {
+            "kind": 32,
+            "inputs": 1000000,
+            "accepted": 35483
+          },
+          {
+            "kind": 33,
+            "inputs": 1000000,
+            "accepted": 639567
+          },
+          {
+            "kind": 34,
+            "inputs": 1000000,
+            "accepted": 91389
+          },
+          {
+            "kind": 35,
+            "inputs": 1000000,
+            "accepted": 91349
+          },
+          {
+            "kind": 36,
+            "inputs": 1000000,
+            "accepted": 159341
+          },
+          {
+            "kind": 37,
+            "inputs": 1000000,
+            "accepted": 948519
+          },
+          {
+            "kind": 38,
+            "inputs": 1000000,
+            "accepted": 913637
+          },
+          {
+            "kind": 39,
+            "inputs": 1000000,
+            "accepted": 898677
+          },
+          {
+            "kind": 40,
+            "inputs": 1000000,
+            "accepted": 871858
+          },
+          {
+            "kind": 41,
+            "inputs": 1000000,
+            "accepted": 91610
+          },
+          {
+            "kind": 42,
+            "inputs": 1000000,
+            "accepted": 61583
+          },
+          {
+            "kind": 39,
+            "inputs": 1000000,
+            "accepted": 898677
+          },
+          {
+            "kind": 43,
+            "inputs": 1000000,
+            "accepted": 542085
+          }
+        ],
+        "packets": [
+          {
+            "tag": 1,
+            "inputs": 1000000,
+            "structural": 357462,
+            "checked": 185780
+          },
+          {
+            "tag": 2,
+            "inputs": 1000000,
+            "structural": 259591,
+            "checked": 181758
+          },
+          {
+            "tag": 3,
+            "inputs": 1000000,
+            "structural": 384955,
+            "checked": 296052
+          },
+          {
+            "tag": 4,
+            "inputs": 1000000,
+            "structural": 273574,
+            "checked": 136290
+          },
+          {
+            "tag": 5,
+            "inputs": 1000000,
+            "structural": 425905,
+            "checked": 279034
+          },
+          {
+            "tag": 6,
+            "inputs": 1000000,
+            "structural": 594045,
+            "checked": 594045
+          },
+          {
+            "tag": 7,
+            "inputs": 1000000,
+            "structural": 315705,
+            "checked": 315705
+          },
+          {
+            "tag": 8,
+            "inputs": 1000000,
+            "structural": 445407,
+            "checked": 358582
+          },
+          {
+            "tag": 9,
+            "inputs": 1000000,
+            "structural": 413016,
+            "checked": 413016
+          },
+          {
+            "tag": 10,
+            "inputs": 1000000,
+            "structural": 238615,
+            "checked": 238615
+          }
+        ],
+        "decimal_per_scalar": 1000000,
+        "layouts": {
+          "inputs": 1000000,
+          "readable": 331018,
+          "paged": 109843,
+          "filled": 286337
+        }
       },
       "harvested": {
         "1": 131,
@@ -234,74 +546,92 @@
       "suites": {
         "replay": {
           "tests": 798,
-          "sha256": "895cfb12a83e44d979384bcac1f3cff591f627308e2afea9c77083688bd11a90",
+          "sha256": "f233d031cd00eaba722b98ba7f04e51f3df77b0cadccb95dc3f69cd1bfe54fab",
           "vectors": 6567
         },
         "packets": {
           "tests": 327,
-          "sha256": "1a7c9705f05976b567c3867d63ba210b0db9717e40ade4d08e8ff597e8215887",
+          "sha256": "bf4f765fe59524a9bbea8edc2a542832e90ed7de6cc90942b173d40b1a4f3cb0",
           "vectors": 2660
         },
         "traces": {
           "tests": 44,
-          "sha256": "d96d9ddef57f34fbc503b3221f3653ae2b88b5036e0b5ae6674790a63d9f7751",
+          "sha256": "e4b12ec4b63f2d22a2d52f7a1f9f1ba6d57d41cb3b821b1a0eebdcd26d02a926",
           "vectors": 5164
         },
         "expanded": {
           "tests": 82,
-          "sha256": "73f8386ccb4eaa4d6e678c4e7139b1a6ed3b90f11d76955934b355d0f86a3a4b",
+          "sha256": "1fd10816f361ecf01331e37fc174a62dfd31f31106338ca79a27691fc1840c02",
           "vectors": 64
         },
         "lexemes": {
           "tests": 26,
-          "sha256": "34c58a1eced5af629b5566398feb676910f06826a873f4b7522f40e777830d1d",
+          "sha256": "a3f9e2181599dcadbb4954432fe136dc43d4390333ee63f9623f86545d44aec7",
           "vectors": 8
         },
         "oversize": {
           "tests": 20,
-          "sha256": "a9d38fef5ed135da4c21f680fe64982b04394e3e89acf66fb5a879e3dafa30e1",
+          "sha256": "27a674e54a454f3cac428b073f2c664614ec9380104369f37b500dda1d707e8f",
           "vectors": 3
         },
         "pages": {
           "tests": 21,
-          "sha256": "b1de4ef31c0466b7f93ed1dead8ca37c8752199732e31c920e1ba2f21140f1e3",
+          "sha256": "5a7123b3ba16cf3b2976fa28f855d23d476dbd72f4f3302408e06890f80ef0a0",
           "vectors": 3
         },
         "counted": {
           "tests": 21,
-          "sha256": "14efdf845465521d35858449b1c35d8b10b43fdbb39ff4a35e0a331ad7c19647",
+          "sha256": "e74e1e096a9b01c80a6136916e16da541cc760ef33effd252c46ce9b9366a685",
           "vectors": 3
         },
         "limit": {
           "tests": 19,
-          "sha256": "f0055d4e3e2a416a6059838ba367660df7859d1b078fef605919463876cf33f6",
+          "sha256": "fa555aef8f15097fbfe76036ca6584cf14e40782d0e104faef625e35ccd6e931",
           "vectors": 4
         },
         "retained": {
           "tests": 19,
-          "sha256": "9a222c9b41d9dcb04c90124e1b7ddeb1fa59a18a18b212cc9c8c2ea1b706bb7e",
+          "sha256": "a47b61e7524112e56b4aacf0b42747da1b4e4d33fa181dc6311d0672babd5427",
           "vectors": 2306
         }
       },
-      "three_arm_tests": 1412,
+      "three_arm_tests": 1439,
       "audit": {
-        "inputs": "6739aaad0dbb216758a79e5063426cdc0361e4105858c488ecf86cc93a291b2c",
+        "inputs": "21622407589822a9f89bde2153f843bb93f0a2cdc1caab3dbddb55da63b7c55f",
         "results": {
+          "forward.lsrk": [
+            {
+              "line": "81",
+              "class": "1",
+              "was": "h[state+9]!=2",
+              "became": "false",
+              "result": "refused"
+            }
+          ],
+          "source.lsrk": [
+            {
+              "line": "132",
+              "class": "1",
+              "was": "==",
+              "became": "!=",
+              "result": "refused"
+            }
+          ],
           "apart.lsrk": [
             {
-              "line": "106",
+              "line": "18",
               "class": "1",
-              "was": "h[v]==0",
-              "became": "false",
+              "was": "ca_byte(h:, p: key, i:)!=ca_byte(h:, p: prefix, i:)",
+              "became": "true",
               "result": "refused"
             }
           ],
           "boundary.lsrk": [
             {
-              "line": "16",
+              "line": "37",
               "class": "1",
-              "was": "d==0",
-              "became": "true",
+              "was": ">",
+              "became": ">=",
               "result": "refused"
             }
           ],
@@ -314,12 +644,21 @@
               "result": "refused"
             }
           ],
+          "codec.lsrk": [
+            {
+              "line": "15",
+              "class": "1",
+              "was": "==",
+              "became": "!=",
+              "result": "refused"
+            }
+          ],
           "descriptor.lsrk": [
             {
-              "line": "74",
+              "line": "78",
               "class": "1",
-              "was": "h[v]==0 and h[f+2]!=0",
-              "became": "true",
+              "was": "==",
+              "became": "!=",
               "result": "refused"
             }
           ],
@@ -334,38 +673,39 @@
           ],
           "evolution.lsrk": [
             {
-              "line": "52",
+              "line": "61",
               "class": "1",
-              "was": "==",
-              "became": "!=",
+              "was": "or",
+              "became": "and",
               "result": "refused"
             }
           ],
-          "forward.lsrk": [
+          "generic.lsrk": [
             {
-              "line": "82",
+              "line": "95",
               "class": "1",
-              "was": "h[state+7]==0",
+              "was": "a[0]>a[2] or (a[0]==a[2] and a[1]>=a[3])",
               "became": "false",
               "result": "refused"
             }
           ],
           "layout.lsrk": [
             {
-              "line": "149",
+              "line": "112",
               "class": "1",
-              "was": "phase==3",
+              "was": "layout.adopt",
               "became": "false",
               "result": "refused"
             }
           ],
           "lib.lsrk": [
             {
-              "line": "104",
+              "line": "102",
               "class": "1",
-              "was": "true",
-              "became": "false",
-              "result": "refused"
+              "was": "s[i]>=128",
+              "became": "true",
+              "result": "equivalent",
+              "reason": "The skipped prefix consists entirely of ASCII, each byte a complete UTF-8 scalar. Starting base_validate at byte zero accepts exactly the same suffixes as starting at the first non-ASCII byte. Empty input still returns true. Only the amount of work changes."
             }
           ],
           "messages.lsrk": [
@@ -397,16 +737,25 @@
           ],
           "origin.lsrk": [
             {
-              "line": "205",
+              "line": "246",
               "class": "1",
-              "was": "==",
-              "became": "!=",
+              "was": "seq==o.seq",
+              "became": "false",
+              "result": "refused"
+            }
+          ],
+          "projection.lsrk": [
+            {
+              "line": "23",
+              "class": "1",
+              "was": "i==CA_NONE",
+              "became": "true",
               "result": "refused"
             }
           ],
           "records.lsrk": [
             {
-              "line": "702",
+              "line": "706",
               "class": "1",
               "was": "true",
               "became": "false",
@@ -431,12 +780,21 @@
               "result": "refused"
             }
           ],
-          "source.lsrk": [
+          "session.lsrk": [
             {
-              "line": "144",
+              "line": "53",
               "class": "1",
-              "was": "!=",
-              "became": "==",
+              "was": "stage==0",
+              "became": "true",
+              "result": "refused"
+            }
+          ],
+          "storage.lsrk": [
+            {
+              "line": "45",
+              "class": "1",
+              "was": "d==0",
+              "became": "true",
               "result": "refused"
             }
           ],
@@ -459,22 +817,35 @@
               "result": "refused"
             }
           ],
+          "view.lsrk": [
+            {
+              "line": "14",
+              "class": "1",
+              "was": "h[f+2]!=0 and tag==3",
+              "became": "true",
+              "result": "refused"
+            }
+          ],
           "wire.lsrk": [
             {
-              "line": "67",
+              "line": "137",
               "class": "1",
-              "was": "true",
+              "was": "remaining<room",
               "became": "false",
               "result": "refused"
             }
           ]
         },
         "seed": 1,
-        "max_per_file": 1
+        "max_per_file": 1,
+        "counts": {
+          "refused": 25,
+          "equivalent": 1
+        }
       },
       "extra_rust_vectors": 11,
-      "owner_tests": 35,
-      "owner_sha256": "4c42edf38a0019066039386c5fbed001b25eaafa2669b00b85fadc599002c1c4",
+      "owner_tests": 62,
+      "owner_sha256": "6fec2a489bd69267b55029ab8a787c99bb2415747827dc659d45fd28cc4e292e",
       "mutations": 30,
       "work_seed_sizes": {
         "linear": [
@@ -504,16 +875,71 @@
         "cargo test --release --offline --locked --no-fail-fast -p exact-collection-api -p exact-collection"
       ],
       "integrated": [
-        "digest_id",
-        "number::convert",
-        "Descriptor::validate_owners",
-        "DescriptorError::fmt",
-        "Record::validate",
-        "shape_digest_by_field_number",
-        "validate_permanent_field_numbers",
-        "field_key",
-        "origin::collection_id"
+        "ca_cursor",
+        "ca_digest_fields",
+        "ca_digest_part",
+        "ca_durability",
+        "ca_endpoint",
+        "ca_envelope",
+        "ca_field_name",
+        "ca_format_query",
+        "ca_format_schema",
+        "ca_leaf_action",
+        "ca_origin_id",
+        "ca_origin_text",
+        "ca_prepare",
+        "ca_projection",
+        "ca_remedy_text",
+        "ca_require",
+        "ca_rollback",
+        "ca_seek",
+        "ca_sequence",
+        "ca_session",
+        "ca_storage",
+        "ca_store_code",
+        "ca_typed_status",
+        "ca_validate_schema",
+        "ca_view",
+        "ca_wire_read",
+        "ca_wire_write"
       ],
+      "abi_bypasses": {
+        "ca_cursor": "mismatch",
+        "ca_digest_fields": "mismatch",
+        "ca_digest_part": "mismatch",
+        "ca_durability": "mismatch",
+        "ca_endpoint": "mismatch",
+        "ca_envelope": "failed",
+        "ca_field_name": "mismatch",
+        "ca_format_query": "mismatch",
+        "ca_format_schema": "failed",
+        "ca_leaf_action": "mismatch",
+        "ca_origin_id": "mismatch",
+        "ca_origin_text": "failed",
+        "ca_prepare": "failed",
+        "ca_projection": "failed",
+        "ca_remedy_text": "failed",
+        "ca_require": "mismatch",
+        "ca_rollback": "mismatch",
+        "ca_seek": "failed",
+        "ca_sequence": "mismatch",
+        "ca_session": "failed",
+        "ca_storage": "mismatch",
+        "ca_store_code": "mismatch",
+        "ca_typed_status": "failed",
+        "ca_validate_schema": "failed",
+        "ca_view": "failed",
+        "ca_wire_read": "failed",
+        "ca_wire_write": "failed"
+      },
+      "probe_command": "python3 oracle/adapter/bypass.py",
+      "generated": {
+        "Plan.convert": 1000000,
+        "Plan.convert_flat": 1000000,
+        "Vec<Option<Value>>::read": 1000000,
+        "Option<Value>::read": 1000000
+      },
+      "dependent": "exact-collection",
       "api_passed": 69,
       "dependent_passed": 313,
       "ignored": 18

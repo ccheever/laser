@@ -1,0 +1,26 @@
+split_parts 120000 calls per arm, ns, alternating first arm
+rust=335039292 k=322881167 checksum=1460000
+rust=86985292 k=154547500 checksum=1460000
+rust=71571750 k=221674125 checksum=1460000
+rust=111932958 k=207127291 checksum=1460000
+rust=43759916 k=221382291 checksum=1460000
+rust=40026375 k=205666125 checksum=1460000
+1000000 generated splits matched
+       14.18 real         0.93 user         0.02 sys
+             2326528  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 317  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                1056  involuntary context switches
+          2788578822  instructions retired
+          1304211633  cycles elapsed
+             1540456  peak memory footprint

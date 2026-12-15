@@ -1,7 +1,7 @@
 impl Active<'_> {
     fn apply(&mut self, position: usize, (index, entering): Event) {
         count_selection!(self.units.work.steps(1));
-        #[cfg(test)]
+        #[cfg(any(test, debug_assertions))]
         if std::env::var("LOOP_UNIT_BYPASS").as_deref() == Ok("price_event") {
             return;
         }

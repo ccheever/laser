@@ -1,0 +1,93 @@
+from "text.lsrk" import base_scalar
+
+// Count scalar values for the fixed measurer, UTF-16 units for span ends.
+fn ah_text_units(text: Slice[u8], utf16: bool) -> u32:
+	facets fuel
+	var i: u32=0
+	var count: u32=0
+	while i<text.len:
+		let next=base_scalar(s: text,at: i)
+		let code=as_u32(next)
+		if code==0xffffffff: return 0xffffffff
+		i=as_u32(next>>32)
+		count+=1
+		if utf16 and code>0xffff: count+=1
+	return count
+
+@export_abi
+pub fn ah_measure_fixed(text: Slice[u8],size,line,width: u32,edit output: Slice[u32]) -> bool:
+	facets fuel
+	if output.len<3: return false
+	let count=ah_text_units(text:,utf16: false)
+	if count==0xffffffff: return false
+	let zero=f32_from_bits(0)
+	let px=f32_from_bits(size)
+	let natural=f64_to_f32(i64_to_f64(as_i64(count)))*px*f32_from_bits(0x3f0ccccd)
+	var height=px*f32_from_bits(0x3fa00000)
+	if f32_from_bits(line)>zero: height=f32_from_bits(line)
+	var measured=natural
+	if scene_finite(bits: width):
+		let limit=f32_from_bits(width)
+		if limit>zero and natural>limit:
+			measured=limit
+			var lines=f32_from_bits(base_ceilf(x: f32_to_bits(natural/limit)))
+			if lines<f32_from_bits(0x3f800000): lines=f32_from_bits(0x3f800000)
+			height=lines*height
+		else:
+			var bound=limit
+			if limit<=zero: bound=zero
+			if not (natural<bound): measured=bound
+	output[0]=f32_to_bits(measured)
+	output[1]=f32_to_bits(height)
+	output[2]=size
+	return true
+
+// The first seven words describe the strut. Every run then lends its
+// cumulative byte end, size, weight, family, style, numeric flags, line.
+// Key words are size, weight, family, italic, line, tabular, width, bytes.
+@export_abi
+pub fn ah_measure_measure_paragraph(text: Slice[u8],styles: Slice[u32],offer,width: u32,edit key: Slice[u8],edit selected: Slice[u32]) -> i64:
+	facets fuel
+	if styles.len<7 or styles.len%7!=0 or offer>2: return -2
+	let runs=styles.len/7-1
+	var spans=runs
+	if runs<=1: spans=0
+	let need=32+as_u64(text.len)+14*as_u64(spans)
+	if need>as_u64(key.len) or selected.len<1: return -1
+	var row: u32=0
+	if runs==1: row=7
+	var end: u32=0
+	var units: u32=0
+	for i in 0..<runs:
+		let j=7+i*7
+		let next=styles[j]
+		if next<end or next>text.len: return -2
+		let count=ah_text_units(text: text.tail(end).take(next-end),utf16: true)
+		if count==0xffffffff: return -2
+		units+=count
+		end=next
+		if spans==0: continue
+		let at=32+text.len+14*i
+		scene_put32(edit dst: key,i: at,v: units)
+		scene_put32(edit dst: key,i: at+4,v: styles[j+1])
+		scene_put32(edit dst: key,i: at+8,v: (styles[j+2]&65535)|(styles[j+3]<<16))
+		key[at+12]=as_u8(styles[j+4])
+		key[at+13]=as_u8(styles[j+5]&1)
+	if end!=text.len: return -2
+	var italic: u32=0
+	if styles[row+4]!=0: italic=1
+	var w=width
+	if offer==1: w=0
+	if offer==2: w=0x7f800000
+	scene_put32(edit dst: key,i: 0,v: styles[row+1])
+	scene_put32(edit dst: key,i: 4,v: styles[row+2])
+	scene_put32(edit dst: key,i: 8,v: styles[row+3])
+	scene_put32(edit dst: key,i: 12,v: italic)
+	scene_put32(edit dst: key,i: 16,v: styles[row+6])
+	scene_put32(edit dst: key,i: 20,v: styles[row+5]&1)
+	scene_put32(edit dst: key,i: 24,v: w)
+	scene_put32(edit dst: key,i: 28,v: text.len)
+	for i in 0..<text.len:
+		key[32+i]=text[i]
+	selected[0]=row/7
+	return as_i64(need)

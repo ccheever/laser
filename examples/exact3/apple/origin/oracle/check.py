@@ -38,7 +38,7 @@ def source():
         Path('vendor/engine/origin/types.lsrk').read_text(),
         section('engine/origin/links','fn eo_from_bits','// Plan facts'),
         section('engine/origin/links','pub fn eo_unbits','// Digests'),
-        section('apple/links','pub fn apple_links_select','// BorderGrid'),
+        section('apple/links','pub fn apple_links_create','// BorderGrid'),
         Path('vendor/apple/links.lsrk').read_text().split('// Probe the plan')[1].split('\n',1)[1],
         section('store/file-host/native/native','pub fn fh_partition_segment','@export_abi'),
         Path('lib.lsrk').read_text(),
@@ -52,6 +52,7 @@ def source():
         Path('begin.lsrk').read_text(),
         Path('attempt.lsrk').read_text(),
         Path('directory.lsrk').read_text(),
+        Path('diagnostic.lsrk').read_text(),
         Path('clock.lsrk').read_text()
     ])
 
@@ -86,7 +87,7 @@ def replay(rows,private=True):
             continue
         tests.append(f'pub fn test_ao_{kind}_{i}() -> bool:\n\treturn {expr}\n')
     if not private: return '\n'.join(tests)
-    return '\n'.join(tests)+Path('oracle/begin.lsrk').read_text()+Path('oracle/presentation.lsrk').read_text()+'\n'+Path('oracle/private.lsrk').read_text()+Path("oracle/queue.lsrk").read_text()
+    return '\n'.join(tests)+Path('oracle/attempt.lsrk').read_text()+Path('oracle/diagnostic.lsrk').read_text()+Path('oracle/begin.lsrk').read_text()+Path('oracle/presentation.lsrk').read_text()+'\n'+Path('oracle/private.lsrk').read_text()+Path("oracle/queue.lsrk").read_text()
 
 def test(src,negative=False):
     file=work/'ao_tests.lsrk'
@@ -153,7 +154,10 @@ def overlay(tree,features,additions,adapt=False,optimized=False,native=False):
 
 def harvest(tree):
     exe=overlay(tree,[],{'collection.rs':Path('oracle/collection.rs').read_text(),
-                    'directory.rs':Path('oracle/directory.rs').read_text(),'presentation.rs':'use exact_engine_api::scroll_observation as scroll;\n'+Path('oracle/view.rs').read_text(),'attempt.rs':Path('oracle/attempt.rs').read_text()+Path('oracle/host.rs').read_text(),'lib.rs':Path('oracle/product.rs').read_text(),'clock.rs':Path('oracle/clock.rs').read_text()})
+                    'directory.rs':Path('oracle/directory.rs').read_text(),'presentation.rs':'use exact_engine_api::scroll_observation as scroll;\n'+Path('oracle/view.rs').read_text(),'attempt.rs':'''unsafe fn host_path(p: *const std::ffi::c_char) -> std::path::PathBuf {
+    std::path::PathBuf::from(std::ffi::CStr::from_ptr(p).to_string_lossy().into_owned())
+}
+'''+Path('oracle/attempt.rs').read_text()+Path('oracle/host.rs').read_text(),'lib.rs':Path('oracle/product.rs').read_text(),'clock.rs':Path('oracle/clock.rs').read_text()})
     log=run([exe,'ao_samples','--nocapture','--test-threads=1'],tree,2,env=dict(os.environ,TZ='UTC-2'))
     rows=re.findall(r'AO (.+)',log)
     assert rows
@@ -164,6 +168,7 @@ def harvest(tree):
 def generated(tree):
     libs,paths,_=artifacts(tree,[])
     args=['rustc','-O','--edition=2021','generated.rs','-Lnative=.','-lstatic=ao',
+          '--extern','exact_store_file_host='+str(libs['exact_store_file_host']),
           '--extern','exact_apple_session='+str(libs['exact_apple_session'])]
     for d in sorted(paths): args+=['-L','dependency='+str(d)]
     shutil.copyfile('oracle/generated.rs',work/'generated.rs')
@@ -189,7 +194,7 @@ def vendor():
 
 def main():
     src=source()
-    if mode in ('view','url','clock','begin','directory','collection'):
+    if mode in ('view','url','clock','begin','directory','collection','diagnostic','attempt','lib'):
         import focus
         return focus.focused(mode,src,replay,test)
     if mode=="fifo": return test(fifo.source())
@@ -226,6 +231,7 @@ def main():
     test(suite)
     wasm(suite)
     generated(tree)
+    audit.bypass(work,run,report)
     seeds.check(src,replay(rows),test,report)
     integration.run_matrix(tree,work,run,overlay,report)
     import csv

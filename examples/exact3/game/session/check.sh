@@ -2,6 +2,7 @@
 set -eu
 cd "$(dirname "$0")"
 : "${CARGO_TARGET_DIR:?set a scratch target directory}"
+export CARGO_PROFILE_RELEASE_LTO=false
 export SESSION_RESULTS="${SESSION_RESULTS:-$CARGO_TARGET_DIR/game-session-check}"
 mkdir -p "$SESSION_RESULTS"
 if [ "${1:-}" = guards ]; then exec python3 -B oracle/guards.py; fi

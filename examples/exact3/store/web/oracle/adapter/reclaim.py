@@ -3,6 +3,22 @@ from pathlib import Path
 def change_clean(src,forward,replace):
     path=src/"native/runs/clean.rs"
     s=forward(path.read_text(),{
+        "cleaning_bytes":"crate::k::sw_clean_bytes(&self.reclaim_state()).unwrap()",
+        "reaches":"""let io=PageIo{parts:self,files,out:None};
+            let refs=Table::new(io).pages(root)?;
+            let mut numbers=[0;32];
+            for group in refs.chunks(numbers.len()){
+                for (n,r) in numbers.iter_mut().zip(group){*n=r.file;}
+                if crate::k::sw_clean_reaches(&numbers[..group.len()],file).unwrap(){return Ok(true)}
+            }
+            Ok(false)""",
+        "moves_pages":"""#[cfg(any(test,feature="observe"))]
+            let parts_only=self.seed==super::Seed::PartsOnly;
+            #[cfg(not(any(test,feature="observe")))]
+            let parts_only=false;
+            crate::k::sw_clean_moving(1,parts_only).unwrap()!=0""",
+        "emptying":"""let victim=self.cleaning.map_or(0,|c|u64::from(c.0)+1);
+            crate::k::sw_clean_moving(victim,false).unwrap().checked_sub(1).map(|id|id as u32)""",
         "clean":Path(__file__).with_name("cleaning.rs").read_text(),
         "note_copy":"""#[cfg(any(test,feature="observe"))] {
             let mut counts=self.counts.get();

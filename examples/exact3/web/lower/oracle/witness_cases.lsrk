@@ -1,0 +1,67 @@
+pub fn test_web_lower_witness_records() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,18]=fixed_new()
+	var index: FixedArray[u32,20]=fixed_new()
+	var dst: FixedArray[u8,240]=fixed_new()
+	rows[1]=1
+	rows[4]=1
+	rows[5]=1
+	rows[6]=2
+	rows[7]=1
+	rows[10]=0xffffffff
+	rows[12]=3
+	rows[13]=1
+	rows[14]=1
+	rows[15]=2
+	rows[16]=4
+	rows[17]=4
+	let n=web_build_witness(artifact: b"abc", recipe: b"r", store: b"a1bcx=42", rows: rows.as_slice(), derives: 1, edit dst: dst.as_mut_slice(), edit index: index.as_mut_slice())
+	if n!=222 or index[4]!=2 or index[5]!=1: return false
+	if not dst.as_slice().eq_at(0,b"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"): return false
+	if not dst.as_slice().eq_at(index[6],b"derive a"): return false
+	if not dst.as_slice().eq_at(index[8],b"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"): return false
+	if not dst.as_slice().eq_at(index[10],b"1"): return false
+	if not dst.as_slice().eq_at(index[12],b"action c"): return false
+	if not dst.as_slice().eq_at(index[16],b"x=42"): return false
+	if not dst.as_slice().eq_at(index[18],b"action b"): return false
+	if web_build_witness(artifact: b"", recipe: b"r", store: b"a1bcx=42", rows: rows.as_slice(), derives: 1, edit dst: dst.as_mut_slice().take_mut(221), edit index: index.as_mut_slice())!=-1: return false
+	if web_build_witness(artifact: b"", recipe: b"r", store: b"a1bcx=42", rows: rows.as_slice(), derives: 1, edit dst: dst.as_mut_slice(), edit index: index.as_mut_slice().take_mut(19))!=-1: return false
+	if web_build_witness(artifact: b"", recipe: b"\xff", store: b"", rows: rows.as_slice().take(0), derives: 0, edit dst: dst.as_mut_slice(), edit index: index.as_mut_slice())!=-2: return false
+	return web_build_witness_for_files(files: b"", spans: rows.as_slice().take(0), recipe: b"", store: b"", rows: rows.as_slice().take(0), derives: 0, edit dst: dst.as_mut_slice(), edit index: index.as_mut_slice())==64
+
+pub fn test_web_lower_witness_priority() -> bool:
+	facets fuel
+	if web_validate_witness(artifact: b"x", actual: b"y", recipe: b"1", expected: b"2", closed: true, unknown: 1, bodies: b"1", rebuilt: b"2")!=1: return false
+	if web_validate_witness(artifact: b"x", actual: b"x", recipe: b"1", expected: b"2", closed: true, unknown: 1, bodies: b"1", rebuilt: b"2")!=2: return false
+	if web_validate_witness(artifact: b"x", actual: b"x", recipe: b"1", expected: b"1", closed: true, unknown: 1, bodies: b"1", rebuilt: b"2")!=3: return false
+	if web_validate_witness(artifact: b"x", actual: b"x", recipe: b"1", expected: b"1", closed: false, unknown: 1, bodies: b"1", rebuilt: b"2")!=4: return false
+	return web_validate_witness(artifact: b"x", actual: b"x", recipe: b"1", expected: b"1", closed: false, unknown: 1, bodies: b"1", rebuilt: b"1")==0
+
+pub fn test_web_lower_witness_action() -> bool:
+	facets fuel
+	var graph: FixedArray[u64,56]=fixed_new()
+	var spans: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	graph[0]=1
+	graph[1]=6
+	graph[8]=2
+	graph[9]=1
+	graph[16]=17
+	graph[17]=8
+	graph[18]=1
+	graph[24]=16
+	graph[26]=2
+	graph[32]=15
+	graph[40]=17
+	graph[41]=4
+	graph[42]=4
+	graph[48]=16
+	graph[50]=5
+	graph[51]=3
+	let expected=b"s8=true;s4=undefined"
+	if web_lower_witness_js(graph: graph.as_slice(), action: true, text: b"", spans: spans.as_slice(), edit dst: dst.as_mut_slice())!=as_i64(expected.len): return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	if web_lower_witness_js(graph: graph.as_slice(), action: false, text: b"", spans: spans.as_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	if web_lower_witness_js(graph: graph.as_slice(), action: true, text: b"", spans: spans.as_slice(), edit dst: dst.as_mut_slice().take_mut(3))!=-1: return false
+	graph[51]=6
+	return web_lower_witness_js(graph: graph.as_slice(), action: true, text: b"", spans: spans.as_slice(), edit dst: dst.as_mut_slice())==-3

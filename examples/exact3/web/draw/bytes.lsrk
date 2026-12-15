@@ -12,3 +12,11 @@ fn web_draw_copy(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 	if s.len>dst.len: return -1
 	for i in 0..<s.len: dst[i]=s[i]
 	return as_i64(s.len)
+
+// A framing error is a mismatch, even if a caller hands us an invalid
+// offset. Check subtraction first so an overflowing end cannot wrap.
+fn web_draw_matches(s: Slice[u8],at: u32,word: Slice[u8]) -> bool:
+	if at>s.len or word.len>s.len-at: return false
+	for i in 0..<word.len:
+		if s[at+i]!=word[i]: return false
+	return true

@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+web/src/build_entry.rs,402,src,untouched,0,,Entry and receipts
+web/src/embed_build.rs,378,src,untouched,0,,Embed and fragments
+web/src/lib.rs,1463,src,untouched,0,,Preparation
+web/src/tests.rs,182,test,untouched,0,,Build fixtures
+web/tests/caltrain-home.rs,1469,test,untouched,0,,Publication and runner
+web/tests/caltrain-home/home_oracle.rs,50,test,untouched,0,,Plan fixtures
+web/tests/caltrain-home/home_parity.rs,310,test,untouched,0,,Runner parity
+web/tests/caltrain-home/home_tick_work.rs,94,test,untouched,0,,Board visits

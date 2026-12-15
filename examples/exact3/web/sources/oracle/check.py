@@ -1,0 +1,102 @@
+from pathlib import Path
+import json, os, platform, re, shlex, shutil, subprocess, sys
+
+env = os.environ
+work = Path(env['TMPDIR'])
+laser = env['LASER']
+mode = sys.argv[1] if len(sys.argv)>1 else 'check'
+info = dict(host=platform.platform(),compiler_pin=env['K_PIN'],rust_pin=env['EXACT3_PIN'],failures=[])
+stage = info['rung1'] = {'commands':[]}
+
+def clean(s):
+    for k in ('TMPDIR','LASER','RUST_TREE','CARGO_TARGET_DIR','HOME'):
+        if env.get(k):
+            s=s.replace(env[k],'$'+k)
+    return s
+
+def run(*args, reject=False, **kw):
+    command=clean(shlex.join(list(map(str,args))))
+    stage['commands'].append(command)
+    print(command[:150],flush=True)
+    p=subprocess.run(args,text=True,capture_output=True,**kw)
+    if bool(p.returncode)!=reject:
+        raise RuntimeError(command+'\n'+p.stdout[-2000:]+p.stderr[-3000:])
+    return p.stdout
+
+def rust():
+    root=Path(env['RUST_TREE'])
+    info['rustc']=run('rustc','--version').strip()
+    assert info['rustc'].split()[1] in (root/'rust-toolchain.toml').read_text()
+    src=(root/'web/src/sources.rs').read_text()
+    body=src[src.index('#[derive(Clone, Copy, Debug)]\npub(crate) enum Carrier'):src.index('/// Sources that post')]
+    src=work/'reference.rs'
+    src.write_text(body+Path('oracle/carrier.rs').read_text())
+    run('rustc','--edition=2021','-O',src,'-o',work/'reference')
+    return run(work/'reference')
+
+def cases():
+    lines=[]
+    for line in Path('oracle/carrier.tsv').read_text().splitlines():
+        tag,msg=line.split('\t')
+        lines.append(f'pub fn test_web_sources_carrier_{tag}() -> bool:\n\treturn web_sources_carrier({tag})=={int(bool(msg))}')
+        if msg:
+            n=len(msg)
+            lines.append(f"""pub fn test_web_sources_secret() -> bool:
+\tvar buf: FixedArray[u8,{n}]=fixed_new()
+\tif web_sources_carrier_error(edit dst: buf.as_mut_slice().take_mut({n-1}))!=-1: return false
+\tif web_sources_carrier_error(edit dst: buf.as_mut_slice())!={n}: return false
+\treturn buf.as_slice().eq_at(0,b"{msg}")""")
+    lines.append('pub fn test_web_sources_invalid() -> bool:\n\treturn web_sources_carrier(8)==-3 and web_sources_carrier(255)==-3')
+    return '\n'.join(lines)+'\n'
+
+def replay(code, reject=False):
+    p=work/'replay.lsrk'
+    p.write_text(code+'\n'+cases())
+    result=json.loads(run(laser,'test',p,'--json',reject=reject))
+    if reject:
+        assert not result['ok'] and result['failed']>0
+    else:
+        assert result['ok'] and result['passed']==cases().count('pub fn test_')
+        assert result['arms']==['native-o3','native-asan-ubsan','pilot']
+        stage.update(passed=result['passed'],arms=result['arms'])
+
+def main():
+    global stage
+    src=work/'websources.lsrk'
+    code='\n'.join(f.read_text() for f in sorted(Path('.').glob('*.lsrk')))
+    src.write_text(code)
+    if mode=='replay':
+        replay(code)
+        return
+    shutil.copyfile('../types.lsrk',work/'types.lsrk')
+    for target,flags in [('native64',['--emit-abi',work,'--static-lib',work/'libwebsources.a']),
+                          ('wasm32',['--target=wasm32','-o',work/'websources.wasm'])]:
+        log=run(laser,'build',src,'--release','--lean',*flags)
+        v=json.loads(run(laser,'verify',src,'--target='+target,'--lean','--json'))
+        assert v['ok'] and v['lean_certify_ok']
+        a,t=v['lean_approved_sites'],v['lean_total_sites']
+        stage[target]=dict(approved=a,residual=t-a)
+    stage=info['rung2']={'commands':[]}
+    vectors=Path('oracle/carrier.tsv')
+    if mode!='k':
+        data=rust()
+        if mode=='harvest':
+            vectors.write_text(data)
+        assert vectors.read_text()==data
+        stage['carrier_vectors']=len(data.splitlines())
+    replay(code)
+    stage['refused']=[]
+    for a,b in [('tag==3','tag==2'),('tag>7','tag>8'),('dst.len<WEB_SOURCES_SECRET.len','dst.len<=WEB_SOURCES_SECRET.len')]:
+        assert code.count(a)==1
+        replay(code.replace(a,b),True)
+        stage['refused'].append(a)
+    info['rung3']={'commands':[], 'passed':0}
+
+try:
+    main()
+except Exception as e:
+    info['failures'].append(clean(str(e) or repr(e)))
+    raise
+finally:
+    if mode in ['check','harvest']:
+        Path('evidence.json').write_text(json.dumps(info,indent=2)+'\n')

@@ -4,6 +4,7 @@ from pathlib import Path
 import os
 import re
 import subprocess
+import sys
 
 
 def instrument(src):
@@ -71,7 +72,12 @@ def exercised(work,tree,env,log):
     missing=sorted(set(by_op)-set(answer))
     # Requiring the first successful run's ABI entries makes a subsequent
     # uninstrumented fallback fail even if it produces matching Rust bytes.
-    required=Path('oracle/required-returns.txt')
-    if required.exists():
-        missing+=sorted(set(required.read_text().split())-set(by_op))
+    missing+=missing_returns(by_op,sys.platform)
     return dict(entries=answer,missing=missing)
+
+
+def missing_returns(observed,platform):
+    required=set(Path('oracle/required-returns.txt').read_text().split())
+    if platform=='darwin':
+        required.update(Path('oracle/darwin-returns.txt').read_text().split())
+    return sorted(required-set(observed))

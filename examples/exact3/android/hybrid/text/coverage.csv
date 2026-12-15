@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+android/hybrid/src/measure.rs,246,src,partial,2,measure.lsrk cache.lsrk,K forms span keys and selects style and width. K owns measurement rollover and eviction. Inline-text tested. Host provides platform metrics and trait dispatch.
+android/hybrid/src/measure/tests.rs,146,test,replayed,2,measure.lsrk cache.lsrk,Every request and outcome checked against native K. Initial keys per case also replayed on three builds and Wasm.
+android/hybrid/src/jni_measure.rs,426,src,complete,2,jni_measure.lsrk,Exception order local-ref release fallback and thread attachment requests are K decisions. Host performs the requested VM calls.
+android/hybrid/src/tier2_text.rs,380,src,partial,2,tier2_text.lsrk,K selects stack names updates revision and encodes glyph deltas. Engine shaper and JNI setup remain in Rust.
+android/hybrid/tests/custom_fonts.rs,355,test,untouched,0,,Compiler admission and shaping require the session and Android bridge.
+android/hybrid/tests/tier2_text.rs,576,test,untouched,0,,Kotlin source checks and window lifecycle have no complete replay.

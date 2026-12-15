@@ -81,7 +81,18 @@ def overlay():
 def cargo(*args):
     return run('cargo',args[0],'--offline','--locked','-p',package,*args[1:],cwd=game)
 
+def base():
+    # A vendored base file must equal the newest published snapshot.
+    # refresh.py prints the snapshots each file equals and exits nonzero
+    # when a file equals none or is older than the newest snapshot.
+    home=root.parents[1]/'base'
+    out=run(sys.executable,os.path.relpath(home/'refresh.py',root),'vendor/base',cwd=root)
+    print(out,flush=True)
+    files,snapshot=re.search(r': (\d+) files match (\d{3}), copied 0',out).groups()
+    evidence['base']={'snapshot':snapshot,'files':int(files)}
+
 def build():
+    base()
     src=joined()
     unique(src)
     evidence['compiler']=env.get('K_PIN') or env.get('LASER_PIN')

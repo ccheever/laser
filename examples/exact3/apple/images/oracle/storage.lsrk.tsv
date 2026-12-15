@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 storage.lsrk	6	1	count==cap	true	refused	4	if count==cap:
-storage.lsrk	6	1	count==cap	false	refused	5	if count==cap:
-storage.lsrk	6	1	==	!=	refused	3	if count==cap:
-storage.lsrk	7	1	not slots.push(cap)	true	refused	3	if not slots.push(cap): return 4294967295
-storage.lsrk	7	1	not slots.push(cap)	false	refused	3	if not slots.push(cap): return 4294967295
-storage.lsrk	7	1	not	(removed)	refused	3	if not slots.push(cap): return 4294967295
-storage.lsrk	8	1	head!=0	true	refused	4	if head!=0:
-storage.lsrk	8	1	head!=0	false	refused	3	if head!=0:
-storage.lsrk	10	1	>	>=	SURVIVED	3	while j>head:
-storage.lsrk	10	1	j>head	false	refused	3	while j>head:
-storage.lsrk	16	1	>=	>	refused	3	if at>=as_u64(slots.len): at-=as_u64(slots.len)
-storage.lsrk	16	1	at>=as_u64(slots.len)	true	refused	3	if at>=as_u64(slots.len): at-=as_u64(slots.len)
-storage.lsrk	16	1	at>=as_u64(slots.len)	false	refused	3	if at>=as_u64(slots.len): at-=as_u64(slots.len)
-storage.lsrk	21	1	index>=count	false	refused	3	if index>=count: return 4294967295
-storage.lsrk	21	1	>=	>	refused	3	if index>=count: return 4294967295
-storage.lsrk	26	1	==	!=	refused	3	if count==0: return 4294967295
-storage.lsrk	29	1	==	!=	refused	3	if head==slots.len: head=0
-storage.lsrk	29	1	head==slots.len	false	refused	2	if head==slots.len: head=0
-storage.lsrk	29	1	head==slots.len	true	refused	3	if head==slots.len: head=0
-storage.lsrk	37	1	lo<hi	false	refused	3	while lo<hi:
-storage.lsrk	40	1	row.node<node	true	refused	3	if row.node<node:
-storage.lsrk	51	1	<	<=	refused	3	if index<end:
+storage.lsrk	6	1	count==cap	false	refused	4	if count==cap:
+storage.lsrk	6	1	==	!=	refused	6	if count==cap:
+storage.lsrk	7	1	not slots.push(cap)	true	refused	4	if not slots.push(cap): return 4294967295
+storage.lsrk	7	1	not slots.push(cap)	false	refused	4	if not slots.push(cap): return 4294967295
+storage.lsrk	7	1	not	(removed)	refused	5	if not slots.push(cap): return 4294967295
+storage.lsrk	8	1	head!=0	true	refused	5	if head!=0:
+storage.lsrk	8	1	head!=0	false	refused	5	if head!=0:
+storage.lsrk	10	1	>	>=	SURVIVED	4	while j>head:
+storage.lsrk	10	1	j>head	false	refused	5	while j>head:
+storage.lsrk	16	1	>=	>	refused	4	if at>=as_u64(slots.len): at-=as_u64(slots.len)
+storage.lsrk	16	1	at>=as_u64(slots.len)	true	refused	4	if at>=as_u64(slots.len): at-=as_u64(slots.len)
+storage.lsrk	16	1	at>=as_u64(slots.len)	false	refused	5	if at>=as_u64(slots.len): at-=as_u64(slots.len)
+storage.lsrk	21	1	index>=count	false	refused	4	if index>=count: return 4294967295
+storage.lsrk	21	1	>=	>	refused	4	if index>=count: return 4294967295
+storage.lsrk	26	1	==	!=	refused	9	if count==0: return 4294967295
+storage.lsrk	29	1	==	!=	refused	5	if head==slots.len: head=0
+storage.lsrk	29	1	head==slots.len	false	refused	4	if head==slots.len: head=0
+storage.lsrk	29	1	head==slots.len	true	refused	4	if head==slots.len: head=0
+storage.lsrk	37	1	lo<hi	false	refused	4	while lo<hi:
+storage.lsrk	40	1	row.node<node	true	refused	4	if row.node<node:
+storage.lsrk	51	1	<	<=	refused	4	if index<end:
 storage.lsrk	51	1	index<end	false	refused	4	if index<end:
-storage.lsrk	51	1	index<end	true	refused	3	if index<end:
-storage.lsrk	53	1	row.node==node	false	refused	3	if row.node==node:
-storage.lsrk	53	1	==	!=	refused	3	if row.node==node:
-storage.lsrk	53	1	row.node==node	true	refused	4	if row.node==node:
-storage.lsrk	54	1	clear	true	refused	3	if clear:
-storage.lsrk	54	1	clear	false	refused	3	if clear:
+storage.lsrk	51	1	index<end	true	refused	4	if index<end:
+storage.lsrk	53	1	row.node==node	false	refused	5	if row.node==node:
+storage.lsrk	53	1	==	!=	refused	5	if row.node==node:
+storage.lsrk	53	1	row.node==node	true	refused	8	if row.node==node:
+storage.lsrk	54	1	clear	true	refused	6	if clear:
+storage.lsrk	54	1	clear	false	refused	8	if clear:
 storage.lsrk	55	1	<	<=	refused	0	for j in index+1..<end: rows[j-1]=rows.at(j)
-storage.lsrk	59	1	true	false	refused	3	return true
-storage.lsrk	60	1	clear	false	refused	2	if clear: return true
-storage.lsrk	60	1	clear	true	refused	4	if clear: return true
-storage.lsrk	61	1	not rows.push(value)	true	refused	3	if not rows.push(value): return false
-storage.lsrk	61	1	not	(removed)	refused	3	if not rows.push(value): return false
-storage.lsrk	61	1	not rows.push(value)	false	refused	2	if not rows.push(value): return false
-storage.lsrk	61	1	false	true	refused	3	if not rows.push(value): return false
-storage.lsrk	63	1	>	>=	refused	4	while i>index:
-storage.lsrk	63	1	i>index	false	refused	4	while i>index:
-storage.lsrk	67	1	true	false	refused	6	return true
+storage.lsrk	59	1	true	false	refused	4	return true
+storage.lsrk	60	1	clear	false	refused	5	if clear: return true
+storage.lsrk	60	1	clear	true	refused	5	if clear: return true
+storage.lsrk	61	1	not rows.push(value)	true	refused	4	if not rows.push(value): return false
+storage.lsrk	61	1	not	(removed)	refused	5	if not rows.push(value): return false
+storage.lsrk	61	1	not rows.push(value)	false	refused	4	if not rows.push(value): return false
+storage.lsrk	61	1	false	true	refused	5	if not rows.push(value): return false
+storage.lsrk	63	1	>	>=	refused	3	while i>index:
+storage.lsrk	63	1	i>index	false	refused	5	while i>index:
+storage.lsrk	67	1	true	false	refused	4	return true
