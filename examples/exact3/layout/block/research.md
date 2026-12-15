@@ -1056,3 +1056,11 @@ The two readouts are compared in order, including the transaction after
 the second layout, cancellation, retirement and destruction. Costs are
 excluded from this equality. Measurements use a fresh workspace without
 observers or the band logging used to count calls.
+
+Of 40 independently seeded edits, two only stored the current minimum
+again on a tie. See bounds/mutation-survivors.tsv. A third changed the
+adjusted threshold for a raw crossing. The probe now gives the second
+sample 1,000,909 instructions and one more unit of kernel time than
+the first. It has raw excess, adjusted cost exactly 1,000,000, and
+one unread crossing. The distinction disappears if only raw equality
+or only adjusted values strictly below the bound are exercised.

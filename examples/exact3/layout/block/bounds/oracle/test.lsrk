@@ -29,6 +29,13 @@ pub fn lb_bounds_contract() -> bool:
 	r[28]=2
 	if lb_cost_call(row: r.as_slice(),edit dst: d.as_mut_slice()): return false
 	r[28]=1
+	// One kernel time unit brings 1,000,909 exactly to the bound.
+	r[64]=205
+	r[65]=69
+	r[66]=15
+	r[72]=1
+	if not lb_cost_call(row: r.as_slice(),edit dst: d.as_mut_slice()): return false
+	if d[4]!=1 or d[11]!=1000000 or d[13]!=909: return false
 	r[79]=255
 	if lb_cost_call(row: r.as_slice(),edit dst: d.as_mut_slice()): return false
 	r[72]=182
