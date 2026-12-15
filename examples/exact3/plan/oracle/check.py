@@ -321,14 +321,16 @@ if sys.argv[1:] == ['bench']:
     bench()
 elif sys.argv[1:] == ['damaged']:
     sys.exit(subprocess.call([sys.executable,oracle/'damaged.py'],cwd=work))
-elif sys.argv[1:] == ['builder']:
+elif sys.argv[1:] in (['fixtures'], ['builder']):
+    # The probes link the top-level release rlib explicitly. Cargo test
+    # alone can leave it absent in a clean target directory.
     run(0,'cargo','build','--offline','--locked','--release','-p','exact-plan',cwd=rust)
     run(0,'cargo','test','--offline','--locked','--release','-p','exact-plan','--no-run',cwd=rust)
-    print(run(0,'python3',oracle/'format_inputs.py','builder',output='builder-inputs.log'))
-elif sys.argv[1:] == ['fixtures']:
-    run(0,'cargo','test','--offline','--locked','--release','-p','exact-plan','--no-run',cwd=rust)
-    fixtures()
-    print(evidence['fixture_harvest'])
+    if sys.argv[1]=='builder':
+        print(run(0,'python3',oracle/'format_inputs.py','builder',output='builder-inputs.log'))
+    else:
+        fixtures()
+        print(evidence['fixture_harvest'])
 elif len(sys.argv) == 1:
     try:
         main()
