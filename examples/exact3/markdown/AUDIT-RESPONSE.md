@@ -122,3 +122,22 @@ and 73 passed. There were no timeouts. I mapped each accepted location
 to the corrected source. The [replay list](oracle/mutation-tests.tsv)
 has 54 of these faults and 12 from the reviewer. The equivalence ledger
 accounts for the other 19 and m08. Sampling leaves untested fault sites.
+
+## Additional checks from the updated Rust guidance
+
+The full check also runs [a million-input comparison](oracle/million.rs)
+against optimized stock Rust and the adapter over native K. Each iteration
+exercises the typed operations, including edit application, atom fields,
+provider names and wire projections, plus raw video and request handling.
+It compares raw bytes with Rust UTF-8 admission, tests unsupported tags
+and prints the failing input, range, argument seed and configuration on
+a difference. Four deterministic streams share the grammar with the
+smaller cross-target run. A million calls per entry includes repetitions,
+particularly on small argument domains. It does not reproduce the
+independent reviewer's exact sample.
+
+[The bypass check](oracle/bypass.py) runs five comparisons against stock,
+then repeats with each adapter binding returning zero before calling K.
+Every comparison must fail in the second run. The integrated test list
+is compared with the stock list on the host including the ignored case.
+The overlay uses no serde decoder or encoder.
