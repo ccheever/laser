@@ -15,3 +15,22 @@ borrowed 192 bytes of input and allocated nothing in the hot loop. The
 combined process peak was 21504 ru_maxrss on Linux. K lost this experiment.
 This measures neither end-to-end plan compilation nor live string lookup.
 The paired order alternates and load varies. No shipping conclusion follows.
+
+## Dependency loans
+
+The adapter uses the Canvas list scanner with gradient storage, the
+core-plan bytecode reader for resource names, and core-link press and
+animation predicates. The dependency archive selects declarations from
+unchanged files in vendor. Its second ABI keeps core-eval's instruction
+reader and base helpers separate from the lead's providers. The copied
+tables.rs lends Plan columns, including code ranges, unchanged. The
+first selector stopped at a blank line in base_inverse, causing LSR0105
+at the end of the function. Keeping internal blank lines fixed that.
+Base 007 matches all four copies. The separate archive built under Lean.
+
+Both stock and integrated builds used the same target in the first
+trial. Reusing the workspace-relative crate outputs invalidated the stock
+archives. The current driver keeps the stock graph in its own target.
+Selecting exact_apple_canvas only on apple caused E0599 for
+presentable_with_canvas and advance_drawing. The integrated workspace
+also selects the cfg on scene, which supplies those methods.
