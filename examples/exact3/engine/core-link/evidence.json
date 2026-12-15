@@ -7,17 +7,25 @@
       {
         "command": "$LASER build cl.lsrk --release --lean --emit-abi abi --static-lib abi/libcl.a",
         "exit": 0,
-        "approved": 1662,
-        "residual": 1407
+        "approved": 2286,
+        "residual": 1676
       },
       {
         "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o suite.wasm",
         "exit": 0,
-        "approved": 7213,
-        "residual": 2432
+        "approved": 10538,
+        "residual": 3078
       }
     ],
     "2": [
+      {
+        "command": "rustc --edition=2021 -Lnative=abi -lstatic=cl catalogue.rs -o catalogue",
+        "exit": 0
+      },
+      {
+        "command": "./catalogue",
+        "exit": 0
+      },
       {
         "command": "cargo build --offline --locked --lib -p exact-core-link -p contract --message-format=json",
         "exit": 0
@@ -103,167 +111,320 @@
         "plans": 26
       },
       {
-        "command": "$LASER test suite.lsrk",
-        "exit": 0,
-        "vectors": 1115,
-        "private": 10,
-        "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 1125,
-        "total": 1125
+        "command": "rustc --edition=2021 --crate-type=rlib --crate-name=cl_abi -O abi/audited.rs -Lnative=abi -lstatic=cl -o abi/libcl_abi.rlib",
+        "exit": 0
       },
       {
-        "command": "node $PORT/oracle/wasm.js suite.wasm 1125",
+        "command": "rustc --edition=2021 @benchdeps --crate-name=cl_mixed --crate-type=rlib --extern=cl_abi=abi/libcl_abi.rlib -Ldependency=abi $WORK/workspace/engine/core-link/src/lib.rs -o libcl_mixed.rlib",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 @deps -Ldependency=abi --extern=cl_mixed=libcl_mixed.rlib --extern=cl_abi=abi/libcl_abi.rlib $PORT/oracle/cross.rs -o cross",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 @deps -O -Ldependency=abi --extern=cl_mixed=libcl_mixed.rlib --extern=cl_abi=abi/libcl_abi.rlib $PORT/oracle/box_check.rs -o box-check",
+        "exit": 0
+      },
+      {
+        "command": "./box-check",
         "exit": 0,
-        "passed": 1125,
-        "total": 1125
+        "box_values": 1000000,
+        "box_refused": 592418
+      },
+      {
+        "command": "./box-check --skip",
+        "exit": 42,
+        "refused": true
+      },
+      {
+        "command": "./cross",
+        "exit": 0,
+        "checks": 813,
+        "apps": 15,
+        "collections": 8,
+        "entries": 55,
+        "missing": 0
+      },
+      {
+        "command": "./cross --skip",
+        "exit": 42,
+        "refused": true,
+        "checks": 813,
+        "apps": 15,
+        "collections": 8,
+        "entries": 55,
+        "missing": 55
+      },
+      {
+        "command": "rustc --edition=2021 @deps -O --extern=cl_abi=abi/libcl_abi.rlib $PORT/oracle/argv.rs -o argv",
+        "exit": 0
+      },
+      {
+        "command": "./argv",
+        "exit": 0,
+        "argv": 1000000,
+        "cli_errors": 874170
+      },
+      {
+        "command": "./argv --skip",
+        "exit": 42,
+        "refused": true
+      },
+      {
+        "command": "rustc --edition=2021 @deps -O -Ldependency=abi --extern=cl_mixed=libcl_mixed.rlib --extern=cl_abi=abi/libcl_abi.rlib $PORT/oracle/bindings.rs -o binding-test",
+        "exit": 0
+      },
+      {
+        "command": "./binding-test",
+        "exit": 0,
+        "plans": 1000000,
+        "comparisons": 17000000,
+        "press_hits": 148382
+      },
+      {
+        "command": "rustc --edition=2021 @deps -O -Lnative=abi -lstatic=cl $PORT/oracle/generated.rs -o generated",
+        "exit": 0
+      },
+      {
+        "command": "./generated",
+        "exit": 0,
+        "manifests": 1000000,
+        "decoded": 361975,
+        "bodies": 1000000,
+        "errors": 975074,
+        "tracks": 1000000,
+        "refused": 474401,
+        "commands": 1000000,
+        "returns": 1000000,
+        "positive": 116922,
+        "edge_styles": 1000000,
+        "edge_sets": 1000000,
+        "active": 109522
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 0,
+        "vectors": 1837,
+        "private": 34,
+        "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
+        "passed": 1871,
+        "total": 1871
+      },
+      {
+        "command": "node $PORT/oracle/wasm.js suite.wasm 1871",
+        "exit": 0,
+        "passed": 1871,
+        "total": 1871
       },
       {
         "command": "$LASER test fault.lsrk",
         "exit": 1,
         "mutation": "image kind 2 to 3",
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 1090,
-        "total": 1125,
+        "passed": 1836,
+        "total": 1871,
         "refused": true
       },
       {
-        "command": "kmutate predicates.lsrk --root . --jobs 1 --seed 1 --max 4 --out $WORK/predicates.lsrk.tsv --run './check.sh replay predicates.lsrk'",
+        "command": "kmutate predicates.lsrk --root . --jobs 1 --seed 1 --out $WORK/predicates.lsrk.tsv --run './check.sh fault predicates.lsrk'",
+        "exit": 1,
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          "if rows.len<3 or rows[0]>rows.len-3: return false"
+        ]
+      },
+      {
+        "command": "kmutate tier2.lsrk --root . --jobs 1 --seed 1 --out $WORK/tier2.lsrk.tsv --run './check.sh fault tier2.lsrk'",
+        "exit": 0,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": []
+      },
+      {
+        "command": "kmutate fonts.lsrk --root . --jobs 1 --seed 1 --out $WORK/fonts.lsrk.tsv --run './check.sh fault fonts.lsrk'",
+        "exit": 1,
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          "if end<0: return CP_DISPLAY_NONE"
+        ]
+      },
+      {
+        "command": "kmutate development.lsrk --root . --jobs 1 --seed 1 --out $WORK/development.lsrk.tsv --run './check.sh fault development.lsrk'",
+        "exit": 1,
+        "seeded": 32,
+        "refused": 30,
+        "survivors": [
+          "if accounts: sources=sources|32",
+          "return (as_u64(sources|64)<<32)|as_u64(mask)"
+        ]
+      },
+      {
+        "command": "kmutate links.lsrk --root . --jobs 1 --seed 1 --out $WORK/links.lsrk.tsv --run './check.sh fault links.lsrk' --max 4",
         "exit": 0,
         "seeded": 4,
         "refused": 4,
         "survivors": []
       },
       {
-        "command": "kmutate tier2.lsrk --root . --jobs 1 --seed 1 --max 4 --out $WORK/tier2.lsrk.tsv --run './check.sh replay tier2.lsrk'",
+        "command": "kmutate commands.lsrk --root . --jobs 1 --seed 1 --out $WORK/commands.lsrk.tsv --run './check.sh fault commands.lsrk'",
+        "exit": 0,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": []
+      },
+      {
+        "command": "kmutate native.lsrk --root . --jobs 1 --seed 1 --out $WORK/native.lsrk.tsv --run './check.sh fault native.lsrk'",
+        "exit": 1,
+        "seeded": 40,
+        "refused": 37,
+        "survivors": [
+          "if hi-at<6 or s[at+1]!=117: return false",
+          "if st[0]<=before: break",
+          "if event==2 and depth==1: scanning=false"
+        ]
+      },
+      {
+        "command": "kmutate paint_values.lsrk --root . --jobs 1 --seed 1 --out $WORK/paint_values.lsrk.tsv --run './check.sh fault paint_values.lsrk' --max 4",
         "exit": 0,
         "seeded": 4,
         "refused": 4,
         "survivors": []
       },
       {
-        "command": "kmutate fonts.lsrk --root . --jobs 1 --seed 1 --max 4 --out $WORK/fonts.lsrk.tsv --run './check.sh replay fonts.lsrk'",
+        "command": "kmutate box_values.lsrk --root . --jobs 1 --seed 1 --out $WORK/box_values.lsrk.tsv --run './check.sh fault box_values.lsrk'",
+        "exit": 1,
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          "if value<0.0: adjusted=value-0.5"
+        ]
+      },
+      {
+        "command": "kmutate style.lsrk --root . --jobs 1 --seed 1 --out $WORK/style.lsrk.tsv --run './check.sh fault style.lsrk' --max 4",
         "exit": 0,
         "seeded": 4,
         "refused": 4,
         "survivors": []
       },
       {
-        "command": "kmutate development.lsrk --root . --jobs 1 --seed 1 --max 4 --out $WORK/development.lsrk.tsv --run './check.sh replay development.lsrk'",
+        "command": "kmutate grid.lsrk --root . --jobs 1 --seed 1 --out $WORK/grid.lsrk.tsv --run './check.sh fault grid.lsrk' --max 4",
         "exit": 0,
         "seeded": 4,
         "refused": 4,
         "survivors": []
       },
       {
-        "command": "kmutate links.lsrk --root . --jobs 1 --seed 1 --max 4 --out $WORK/links.lsrk.tsv --run './check.sh replay links.lsrk'",
+        "command": "kmutate math.lsrk --root . --jobs 1 --seed 1 --out $WORK/math.lsrk.tsv --run './check.sh fault math.lsrk' --max 4",
         "exit": 0,
         "seeded": 4,
         "refused": 4,
         "survivors": []
       },
       {
-        "command": "kmutate commands.lsrk --root . --jobs 1 --seed 1 --max 4 --out $WORK/commands.lsrk.tsv --run './check.sh replay commands.lsrk'",
+        "command": "kmutate cli.lsrk --root . --jobs 1 --seed 1 --out $WORK/cli.lsrk.tsv --run './check.sh fault cli.lsrk'",
+        "exit": 1,
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          "if state[4]==0 or state[4]>answers.len: return 0xffffffff"
+        ]
+      },
+      {
+        "command": "kmutate product.lsrk --root . --jobs 1 --seed 1 --out $WORK/product.lsrk.tsv --run './check.sh fault product.lsrk' --max 4",
         "exit": 0,
         "seeded": 4,
         "refused": 4,
         "survivors": []
       },
       {
-        "command": "kmutate native.lsrk --root . --jobs 1 --seed 1 --max 4 --out $WORK/native.lsrk.tsv --run './check.sh replay native.lsrk'",
+        "command": "kmutate scan.lsrk --root . --jobs 1 --seed 1 --out $WORK/scan.lsrk.tsv --run './check.sh fault scan.lsrk' --max 4",
         "exit": 0,
         "seeded": 4,
         "refused": 4,
         "survivors": []
       },
       {
-        "command": "kmutate paint_values.lsrk --root . --jobs 1 --seed 1 --max 4 --out $WORK/paint_values.lsrk.tsv --run './check.sh replay paint_values.lsrk'",
+        "command": "kmutate press.lsrk --root . --jobs 1 --seed 1 --out $WORK/press.lsrk.tsv --run './check.sh fault press.lsrk' --max 4",
         "exit": 0,
         "seeded": 4,
         "refused": 4,
         "survivors": []
       },
       {
-        "command": "kmutate box_values.lsrk --root . --jobs 1 --seed 1 --max 4 --out $WORK/box_values.lsrk.tsv --run './check.sh replay box_values.lsrk'",
+        "command": "kmutate nodes.lsrk --root . --jobs 1 --seed 1 --out $WORK/nodes.lsrk.tsv --run './check.sh fault nodes.lsrk' --max 4",
         "exit": 0,
         "seeded": 4,
         "refused": 4,
         "survivors": []
       },
       {
-        "command": "kmutate style.lsrk --root . --jobs 1 --seed 1 --max 4 --out $WORK/style.lsrk.tsv --run './check.sh replay style.lsrk'",
+        "command": "kmutate bodies.lsrk --root . --jobs 1 --seed 1 --out $WORK/bodies.lsrk.tsv --run './check.sh fault bodies.lsrk'",
+        "exit": 1,
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          "if cmp<0: lo=mid+1"
+        ]
+      },
+      {
+        "command": "kmutate queries.lsrk --root . --jobs 1 --seed 1 --out $WORK/queries.lsrk.tsv --run './check.sh fault queries.lsrk'",
+        "exit": 1,
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          "if (result&2048)==0 and cp_clipboard_command(p:,text:,name:,packages: false): result=result|1024"
+        ]
+      },
+      {
+        "command": "kmutate collection.lsrk --root . --jobs 1 --seed 1 --out $WORK/collection.lsrk.tsv --run './check.sh fault collection.lsrk' --max 4",
         "exit": 0,
         "seeded": 4,
         "refused": 4,
         "survivors": []
       },
       {
-        "command": "kmutate grid.lsrk --root . --jobs 1 --seed 1 --max 4 --out $WORK/grid.lsrk.tsv --run './check.sh replay grid.lsrk'",
+        "command": "kmutate manifest.lsrk --root . --jobs 1 --seed 1 --out $WORK/manifest.lsrk.tsv --run './check.sh fault manifest.lsrk'",
+        "exit": 0,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": []
+      },
+      {
+        "command": "kmutate targets.lsrk --root . --jobs 1 --seed 1 --out $WORK/targets.lsrk.tsv --run './check.sh fault targets.lsrk'",
+        "exit": 0,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": []
+      },
+      {
+        "command": "kmutate surface.lsrk --root . --jobs 1 --seed 1 --out $WORK/surface.lsrk.tsv --run './check.sh fault surface.lsrk' --max 4",
         "exit": 0,
         "seeded": 4,
         "refused": 4,
         "survivors": []
       },
       {
-        "command": "kmutate math.lsrk --root . --jobs 1 --seed 1 --max 4 --out $WORK/math.lsrk.tsv --run './check.sh replay math.lsrk'",
+        "command": "kmutate configure.lsrk --root . --jobs 1 --seed 1 --out $WORK/configure.lsrk.tsv --run './check.sh fault configure.lsrk' --max 4",
         "exit": 0,
         "seeded": 4,
         "refused": 4,
         "survivors": []
       },
       {
-        "command": "kmutate cli.lsrk --root . --jobs 1 --seed 1 --max 4 --out $WORK/cli.lsrk.tsv --run './check.sh replay cli.lsrk'",
+        "command": "kmutate terminal.lsrk --root . --jobs 1 --seed 1 --out $WORK/terminal.lsrk.tsv --run './check.sh fault terminal.lsrk' --max 4",
         "exit": 0,
         "seeded": 4,
         "refused": 4,
         "survivors": []
       },
       {
-        "command": "kmutate product.lsrk --root . --jobs 1 --seed 1 --max 4 --out $WORK/product.lsrk.tsv --run './check.sh replay product.lsrk'",
+        "command": "kmutate dimensions.lsrk --root . --jobs 1 --seed 1 --out $WORK/dimensions.lsrk.tsv --run './check.sh fault dimensions.lsrk'",
         "exit": 0,
-        "seeded": 4,
-        "refused": 4,
-        "survivors": []
-      },
-      {
-        "command": "kmutate scan.lsrk --root . --jobs 1 --seed 1 --max 4 --out $WORK/scan.lsrk.tsv --run './check.sh replay scan.lsrk'",
-        "exit": 0,
-        "seeded": 4,
-        "refused": 4,
-        "survivors": []
-      },
-      {
-        "command": "kmutate press.lsrk --root . --jobs 1 --seed 1 --max 4 --out $WORK/press.lsrk.tsv --run './check.sh replay press.lsrk'",
-        "exit": 0,
-        "seeded": 4,
-        "refused": 4,
-        "survivors": []
-      },
-      {
-        "command": "kmutate nodes.lsrk --root . --jobs 1 --seed 1 --max 4 --out $WORK/nodes.lsrk.tsv --run './check.sh replay nodes.lsrk'",
-        "exit": 0,
-        "seeded": 4,
-        "refused": 4,
-        "survivors": []
-      },
-      {
-        "command": "kmutate bodies.lsrk --root . --jobs 1 --seed 1 --max 4 --out $WORK/bodies.lsrk.tsv --run './check.sh replay bodies.lsrk'",
-        "exit": 0,
-        "seeded": 4,
-        "refused": 4,
-        "survivors": []
-      },
-      {
-        "command": "kmutate queries.lsrk --root . --jobs 1 --seed 1 --max 4 --out $WORK/queries.lsrk.tsv --run './check.sh replay queries.lsrk'",
-        "exit": 0,
-        "seeded": 4,
-        "refused": 4,
-        "survivors": []
-      },
-      {
-        "command": "kmutate collection.lsrk --root . --jobs 1 --seed 1 --max 4 --out $WORK/collection.lsrk.tsv --run './check.sh replay collection.lsrk'",
-        "exit": 0,
-        "seeded": 4,
-        "refused": 4,
+        "seeded": 40,
+        "refused": 40,
         "survivors": []
       }
     ],
@@ -283,7 +444,7 @@
         "command": "cargo test --offline --locked -p exact-core-link --no-run",
         "exit": 101,
         "scope": "full mixed workspace",
-        "diagnostic": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-link/examples/../tests/fixtures/products/style.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`",
+        "diagnostic": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-link/examples/../tests/fixtures/products/branch.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`",
         "blocked": true
       },
       {
@@ -297,7 +458,7 @@
       {
         "command": "cargo build --offline --locked -p exact-core-link --bin exact-core-link",
         "exit": 0,
-        "cli_comparisons": 43
+        "cli_comparisons": 45
       },
       {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-core-products",

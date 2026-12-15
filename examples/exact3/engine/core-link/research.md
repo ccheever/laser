@@ -295,3 +295,21 @@ Ignored release tests also rely on native linker symbols and section
 retention that the combined library does not establish. Some other
 targets ran to completion through the mixed adapter. No row receives
 rung 3 and no test source is marked replayed.
+
+[observed] Lean approved 2,286 library sites with 1,676 residual.
+The Wasm test build had 10,538 approved and 3,078 residual. The bad
+image tag passed only 1,836 of 1,871 tests. Of 564 deterministic
+mutations in 26 local files, 553 failed and 11 were equivalent.
+The 13 files named by complete rows received 512 of those faults
+(40 each except all 32 available for development). The remaining
+13 files received four each. No timeout occurred. Each survivor
+matches exactly one entry in the register. These are samples and
+leave untested paths.
+
+[observed] The mixed run passed 61 core-link tests with 18 ignored,
+21 exact-core-products tests and 45 CLI process comparisons.
+The default check exited 1 after writing [evidence](evidence.json)
+and [the mutation table](mutation-results.tsv). The failure is the
+unmodified fixture error in both full builds. The six complete files
+account for 700 Rust lines. The six partial files account for 4,728.
+All twelve are at rung 2 for their stated scope.
