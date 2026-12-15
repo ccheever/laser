@@ -65,6 +65,16 @@ seeds=[
  ("abi_handles","if kind>2 or not gi_utf8(s) or gi_put","if kind>3 or not gi_utf8(s) or gi_put"),
  ("abi_handles","return (as_u64(cfg.scale)<<32)","return (as_u64(cfg.dz)<<32)"),
  ("abi_handles","(r-GI_HEADER)%GI_ROW!=0","(r-GI_HEADER)%GI_ROW==0"),
+ # Round 2. Preserve the mixed target, device and clock observations.
+ (213,"if not active or axis!=0:", "if true:"),
+ (214,"active=(x&0x7fffffff)!=0","active=((x|y)&0x7fffffff)!=0"),
+ (219,"h[32+p]=3\n\tlet r=gi_binding","let _=gi_count(h)\n\tlet r=gi_binding"),
+ (217,"if h[x]!=h[pair]: break\n\t\tif gi_matches","if false: break\n\t\tif gi_matches"),
+ (226,"and h[x+2]==2 and h[x+3]<256","and h[x+2]==2"),
+ (221,"if pair==GI_NONE: return t!=GI_NONE","if pair==GI_NONE: return false"),
+ (225,"if not relative or at<gi_load(h:,at: GI_CLOCK):","if not relative:"),
+ (223,"if h[x]!=h[pair]: break\n\t\tif not gi_same_row","if i!=0: break\n\t\tif not gi_same_row"),
+ (201,"let _=gi_store(edit h:,at: GI_CLOCK,v: at)\n\th[32+p]=3","let _=gi_store(edit h:,at: GI_CLOCK,v: 0)\n\th[32+p]=3"),
 ]
 failed=[]
 def run_seed(i):

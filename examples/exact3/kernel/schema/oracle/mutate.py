@@ -35,3 +35,14 @@ assert all(results)
 code,log=mutate('checked','hash','*%0x517cc1b727220a95','*0x517cc1b727220a95')
 assert code!=0 and 'FAIL test_sc_mutation: pilot=Err("Trap(Overflow' in log and 'arm1=`test_sc_mutation 2 0` arm2=`test_sc_mutation 2 0`' in log,log[:600]
 print('checked hash overflow observed in all three arms')
+
+# The reviewer's lower axis bound and mismatched array edits both trap.
+# Keep them distinct from wrong answers, with the exact expected trap class.
+for group,old,new,trap,status in [
+    ('axis_letter','if c<120 or c>122','if c<119 or c>122','Overflow',2),
+    ('child_lengths','if flags.len!=z.len','if flags.len<z.len','Bounds',1)
+]:
+    code,log=mutate(group,group,old,new)
+    assert code!=0 and f'FAIL test_sc_mutation: pilot=Err("Trap({trap}' in log,log[:500]
+    assert f'arm1=\x60test_sc_mutation {status} 0\x60 arm2=\x60test_sc_mutation {status} 0\x60' in log,log[:500]
+    print('guard trap',group,trap)

@@ -33,7 +33,7 @@ fn ss_check_math(s: Slice[u8],code: u32,wire: Slice[u8],rule: bool) -> bool:
 	else:
 		result=ss_compile_tex_to_wire(s:,edit dst: dst.as_mut_slice())
 	if as_u32(result)!=code: return false
-	if code!=0: return true
+	if code!=0 and code!=11: return true
 	if as_u32(result>>32)!=wire.len: return false
 	return base_compare(a: dst.as_slice().take(wire.len),b: wire)==0
 
@@ -128,13 +128,16 @@ fn ss_check_stream(init,skel,done,delta,expected: Slice[u8]) -> bool:
 	let r=ss_compiled_screen_encode_stream_with_deltas(init:,skeleton: skel,deltas: delta,done:,ends: ends.as_slice(),include_skeleton: true,edit dst: dst.as_mut_slice())
 	return r==(as_u64(expected.len)<<32) and sw_eq(b: dst.as_slice(),p: 0,text: expected)
 
-fn ss_check_formula(input: Slice[u8],interp: bool,code: u64,words,strings,idx: Slice[u8]) -> bool:
+fn ss_check_formula(input: Slice[u8],interp: bool,code: u64,words,strings,idx,message: Slice[u8]) -> bool:
 	var buf: FixedArray[u8,4096]=fixed_new()
 	var t: FixedArray[u64,1024]=fixed_new()
 	var c=sw_io()
 	let _=sw_text(edit b: buf.as_mut_slice(),edit c:,t: input)
 	let result=ss_fixture(edit b: buf.as_mut_slice(),size: input.len,interp:,edit t: t.as_mut_slice())
-	if code!=0: return code==result
+	if code!=0:
+		var dst: FixedArray[u8,4096]=fixed_new()
+		let n=ss_formula_error(code: as_u32(result),b: buf.as_slice(),t: t.as_slice(),edit dst: dst.as_mut_slice())
+		return code==result and n==message.len and sw_eq(b: dst.as_slice(),p: 0,text: message)
 	if result!=(as_u64(words.len/8)<<32): return false
 	var cursor=sw_io()
 	var j=sw_io()
@@ -252,7 +255,7 @@ fn ss_check_tree(s,input: Slice[u8],code: u64,skeleton,done,slots: Slice[u8]) ->
 		count-=1
 	return count==0
 
-fn ss_check_plan(s,input: Slice[u8],digest,status: u64,wire: Slice[u8]) -> bool:
+fn ss_check_plan(s,input: Slice[u8],digest,status: u64,split: u32,wire: Slice[u8]) -> bool:
 	if not ss_unlabelled_button(): return false
 	var p: FixedArray[u64,4096]=fixed_new()
 	var links: FixedArray[u32,1024]=fixed_new()
@@ -267,7 +270,10 @@ fn ss_check_plan(s,input: Slice[u8],digest,status: u64,wire: Slice[u8]) -> bool:
 	for i in 0..<size:
 		p[i]=sw_read(b: input,edit c:,n: 8)
 	let r=ss_compile_plan_to_screen(s:,p: p.as_slice().take(size),edit links: links.as_mut_slice(),edit names: names.as_mut_slice(),edit aux: aux.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dst: pool.as_mut_slice())
-	if status!=0: return r==status
+	if status!=0:
+		if r!=status: return false
+		let pair=ss_plan_error(code: as_u32(r),index: links[0],s:,p: p.as_slice().take(size),edit dst: dst.as_mut_slice())
+		return pair==sw_span(p: split,n: wire.len) and sw_eq(b: dst.as_slice(),p: 0,text: wire)
 	if (r>>32)==0: return false
 	let encoded=ss_screen_template_compile(edit pool: pool.as_mut_slice(),used: as_u32(r>>32),rows: rows.as_slice().take(as_u32(r)*12),roots: 1,version: 1,digest:,edit t: tape.as_mut_slice(),edit slots: names.as_mut_slice(),edit dst: dst.as_mut_slice())
 	return encoded==(as_u64(wire.len)<<32) and sw_eq(b: dst.as_slice(),p: 0,text: wire)
@@ -330,7 +336,7 @@ fn ss_check_caps(s,input: Slice[u8],hash: u64,ts: Slice[u8]) -> bool:
 
 fn ss_check_document(doc,trace,preview: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	if not ss_no_numeric_alias(): return false
+	if not ss_no_numeric_alias() or not ss_missing_name(): return false
 	var d: FixedArray[u64,1825]=fixed_new()
 	var pool: FixedArray[u8,98304]=fixed_new()
 	var a: FixedArray[u64,12288]=fixed_new()
@@ -341,12 +347,15 @@ fn ss_check_document(doc,trace,preview: Slice[u8]) -> bool:
 	var dst: FixedArray[u8,98304]=fixed_new()
 	var sizes: FixedArray[u32,2]=fixed_new()
 	var spans: FixedArray[u64,2]=fixed_new()
-	if ss_jsonl_feed_line_checked(line: doc,edit state: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit sizes: sizes.as_mut_slice().take(1))!=8: return false
+	if ss_jsonl_feed_line_checked(line: doc,edit state: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit sizes: sizes.as_mut_slice().take_mut(1))!=8: return false
 	var c=sw_io()
 	var start: u32=0
 	var lines: u64=0
 	var errors: u32=0
-	for j in 0..<doc.len:
+	var pos: u32=0
+	while pos<doc.len:
+		let j=pos
+		pos+=1
 		if doc[j]!=10 and j+1!=doc.len: continue
 		var end=j
 		if doc[j]!=10: end+=1
@@ -362,30 +371,38 @@ fn ss_check_document(doc,trace,preview: Slice[u8]) -> bool:
 			let n=ss_diagnostic(r:,t: t.as_slice(),p: d.as_slice(),a: a.as_slice(),pool: pool.as_slice(),edit dst: dst.as_mut_slice(),edit spans: spans.as_mut_slice())
 			if n!=fix or not sw_eq(b: trace,p: c.p,text: dst.as_slice().take(n)): return false
 			c.p+=n
-		var at: u32=0
-		for k in 0..<2:
-			if k>=frames:
-				if sizes[k]!=0: return false
-				continue
-			let count=sw_get(b: trace,edit c:,n: 4)
-			if count!=sizes[k] or not sw_eq(b: trace,p: c.p,text: dst.as_slice().tail(at).take(count)): return false
-			c.p+=count
-			at+=count
+		if not ss_trace_frames(sizes: sizes.as_slice(),frames:,trace:,dst: dst.as_slice(),edit c:): return false
 	if c.err!=0 or c.p!=trace.len: return false
 	var report: FixedArray[u64,1542]=fixed_new()
 	let status=ss_dry_run_widget(d: d.as_slice(),a: a.as_slice(),errors:,edit pool: pool.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit result: report.as_mut_slice())
+	return ss_trace_preview(status:,errors:,report: report.as_slice(),pool: pool.as_slice(),preview:)
+
+fn ss_trace_frames(sizes: Slice[u32],frames: u32,trace,dst: Slice[u8],edit c: SwIO) -> bool:
+	var at: u32=0
+	for k in 0..<2:
+		if k>=frames:
+			if sizes[k]!=0: return false
+			continue
+		let count=sw_get(b: trace,edit c:,n: 4)
+		if count!=sizes[k] or not sw_eq(b: trace,p: c.p,text: dst.tail(at).take(count)): return false
+		c.p+=count
+		at+=count
+	return true
+
+fn ss_trace_preview(status,errors: u32,report: Slice[u64],pool,preview: Slice[u8]) -> bool:
 	var p=sw_io()
 	if (status==0)!=(sw_get(b: preview,edit c: p,n: 1)==1): return false
 	if report[0]!=sw_read(b: preview,edit c: p,n: 8): return false
 	for i in 1..<6:
 		if report[i]!=sw_read(b: preview,edit c: p,n: 4): return false
-	if status>1: errors+=1
-	if errors!=sw_get(b: preview,edit c: p,n: 4): return false
+	var total=errors
+	if status>1: total+=1
+	if total!=sw_get(b: preview,edit c: p,n: 4): return false
 	let count=as_u32(report[5])
 	for i in 0..<count:
 		let key=report[6+i]
 		if sw_len(key)!=sw_get(b: preview,edit c: p,n: 4): return false
-		if not sw_eq(b: preview,p: p.p,text: pool.as_slice().tail(as_u32(key)).take(sw_len(key))): return false
+		if not sw_eq(b: preview,p: p.p,text: pool.tail(as_u32(key)).take(sw_len(key))): return false
 		p.p+=sw_len(key)
 	return p.err==0 and p.p==preview.len
 
@@ -495,3 +512,44 @@ fn ss_no_numeric_alias() -> bool:
 	t[7]=2
 	t[8]=sw_span(p: 3,n: 2)
 	return not ss_numeric(t: t.as_slice(),pool: b"minmd",at: 0,j: 0,edit data: data.as_mut_slice())
+
+fn ss_missing_name() -> bool:
+	var t: FixedArray[u64,9]=fixed_new()
+	var spans: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	t[0]=9
+	t[1]=7
+	t[5]=2<<32
+	t[6]=9
+	t[7]=2
+	t[8]=(4<<32)+2
+	let _=ss_diagnostic(r: 3,t: t.as_slice(),p: t.as_slice(),a: t.as_slice(),pool: b"opcell",edit dst: dst.as_mut_slice(),edit spans: spans.as_mut_slice())
+	return spans[0]==t[8]
+
+fn ss_check_frames(mode: u32,section: Slice[u8],rev,clicks: u32,unknown,present: bool,client,seq,id: u64,a,b,c: Slice[u8]) -> bool:
+	var pool: FixedArray[u8,4096]=fixed_new()
+	var meta: FixedArray[u64,9]=fixed_new()
+	var slots: FixedArray[u64,24]=fixed_new()
+	var init: FixedArray[u8,512]=fixed_new()
+	var sk: FixedArray[u8,4096]=fixed_new()
+	var last: FixedArray[u8,14]=fixed_new()
+	var dst: FixedArray[u8,8192]=fixed_new()
+	let r=ss_demo_frames(mode:,section:,revision: rev,clicks:,unknown:,present:,client:,seq:,edit pool: pool.as_mut_slice(),edit meta: meta.as_mut_slice(),edit slots: slots.as_mut_slice(),edit init: init.as_mut_slice(),edit skeleton: sk.as_mut_slice(),edit done: last.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if meta[3]!=id or meta[6]!=as_u64(a.len) or meta[7]!=as_u64(b.len) or r!=(as_u64(c.len)<<32): return false
+	return sw_eq(b: init.as_slice(),p: 0,text: a) and sw_eq(b: sk.as_slice(),p: 0,text: b) and sw_eq(b: dst.as_slice(),p: 0,text: c)
+
+fn ss_check_rule_limit(n,count,width,x: u32,expected: Slice[u8]) -> bool:
+	var src: FixedArray[u8,66000]=fixed_new()
+	var buf: FixedArray[u8,65536]=fixed_new()
+	var c=sw_io()
+	c.p=8
+	for i in 0..<count:
+		let _=sw_put(edit b: src.as_mut_slice(),edit c:,x: as_u64(width),n: 4)
+		let _=sw_put(edit b: src.as_mut_slice(),edit c:,x: as_u64(n),n: 4)
+		if n!=0:
+			let _=sw_put(edit b: src.as_mut_slice(),edit c:,x: as_u64(x),n: 4)
+			c.p+=8*n-4
+	let r=ss_lower_math_rules_to_vector(s: src.as_slice().take(c.p),edit dst: buf.as_mut_slice())
+	if expected.len==0: return as_u32(r)==0
+	let size=ss_rule_message(status: r,edit dst: buf.as_mut_slice())
+	return as_u32(r)!=0 and size==expected.len and sw_eq(b: buf.as_slice(),p: 0,text: expected)

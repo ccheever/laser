@@ -70,11 +70,18 @@ def execute(*args):
 execute("ar","rcs",s/"libpc.a",s/"pc.o")
 execute("rustc","--edition=2021","--crate-type=rlib","--crate-name=pc_bridge",s/"abi/pc.rs",
         "-L",s,"-lstatic=pc","-o",s/"libpc_bridge.rlib")
-# QueryFilter::ALL is a Rust constant. Only this expression is evaluated at build time.
+# Emit only Rust constants and static type declarations at build time.
 execute("rustc","--edition=2021",Path(__file__).parent/"query_constant.rs","-Ldependency="+str(s),
         "--extern","pc_bridge="+str(s/"libpc_bridge.rlib"),"-o",s/"query_constant")
 commands.append([str(s/"query_constant")])
-expr=subprocess.check_output(commands[-1],text=True).strip()
+expr,*lists,rolling=subprocess.check_output(commands[-1],text=True).splitlines()
+p=src/"registration.rs"
+code=p.read_text()
+lo=code.index("        $declare! { shared")
+hi=code.index("\n    };",lo)
+code=code[:lo]+"\n".join("        "+v for v in lists)+code[hi:]
+lo=code.index("exact_game_core::components!",code.index("mod rolling {"))
+p.write_text(code[:lo]+rolling+code[code.index("\n",lo):])
 p=src/"query/mod.rs"
 code=p.read_text()
 start=code.index("pub const ALL: Self = ")+len("pub const ALL: Self = ")

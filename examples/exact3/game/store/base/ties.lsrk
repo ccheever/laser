@@ -2,15 +2,19 @@
 // for this drain only. No address or input text is retained.
 fn gs_tie_trim(edit text: Arena[u8], end: u32) -> bool:
 	facets no_gc, fuel
-	while text.len>end:
-		invariant text.len>=end
+	let removed=text.len-end
+	for i in 0..<removed:
 		text.pop()
 	return true
+
+fn gs_tie_fits(first, count: u32) -> bool:
+	facets no_gc
+	return count<=GS_NONE-first
 
 fn gs_tie_append(edit ties: Arena[GsTie], edit text: Arena[u8], at: u32, winner, other: u64, key: Slice[u8], limit: u32) -> bool:
 	facets no_gc, fuel
 	let first=text.len
-	if key.len>GS_NONE-first or ties.len>=limit: return false
+	if not gs_tie_fits(first:, count: key.len) or ties.len>=limit: return false
 	let n=key.len
 	for i in 0..<n:
 		if not text.push(key[i]):
@@ -56,6 +60,7 @@ fn gs_tie_key(ties: Arena[GsTie], text: Arena[u8], i: u32, edit dst: Slice[u8]) 
 
 fn gs_ties_clear(edit ties: Arena[GsTie], edit text: Arena[u8]) -> bool:
 	facets no_gc, fuel
-	while ties.len>0:
+	let pending=ties.len
+	for i in 0..<pending:
 		ties.pop()
 	return gs_tie_trim(edit text:, end: 0)

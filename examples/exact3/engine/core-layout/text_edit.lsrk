@@ -116,3 +116,54 @@ pub fn cl_copy_edit(value: Slice[u8], grid: bool, edit state: Slice[u32], edit h
 	state[3]=inside
 	state[4]=count
 	return 0
+
+// High word requests: 0 yield after comparing, 1 unchanged, 2 clear,
+// 3 copy short (no summary), 4 allocate and yield on mismatch, 5 allocate
+// and advance, 6 resume, 7 invalid continuation. Low word = next cursor.
+// Identity compares session handles, never dereferences a saved address.
+@export_abi
+pub fn cl_edit_poll(value, previous: Slice[u8], has_previous, pending, copying, same_call, same_arguments: bool, compared: u32) -> u64:
+	facets fuel, no_gc
+	if pending and (not same_call or not same_arguments): return 30064771072
+	if copying:
+		if not pending: return 30064771072
+		return 25769803776|as_u64(compared)
+	if not pending and value.len<=4096:
+		if has_previous and value.len==previous.len and value.eq_at(0, previous): return 4294967296
+		if value.len==0: return 8589934592
+		return 12884901888
+	if not has_previous or previous.len!=value.len: return 21474836480
+	let answer=cl_compare_edit(value:, previous:, offset: compared)
+	let outcome=answer>>32
+	if outcome==2: return 17179869184|as_u64(compared)
+	if outcome==3: return 30064771072
+	return answer
+
+// Checkpoints for summary acquisition. Mode 0 imports an owned string,
+// 1 requests default grid measurement, 2 starts a summary, 3 retires
+// pending scratch. A zero result means there is no work.
+@export_abi
+pub fn cl_text_work(mode, bytes, entries: u32, present, grid: bool) -> bool:
+	if mode==0: return bytes!=0
+	if not present: return false
+	if mode==1: return entries!=0 and grid
+	if mode==2: return entries==0
+	return mode==3 and grid
+
+// The driver lends an index into releafed and a node handle for one
+// checkpoint at a time. Stages 1 charge next node, 2 inspect, 3 charge
+// copy, 4 advance, 5 require key, 6 stale, 7 publish. Zero stops.
+@export_abi
+pub fn cl_summary(stage, left: u32, grid, live, caption, eligible, needs_copy, done, key: bool) -> u32:
+	if not grid: return 0
+	if stage==1: return 2
+	if stage==2 and live and not caption and eligible and needs_copy: return 3
+	if stage==3: return 4
+	if stage==4:
+		if done: return 5
+		return 3
+	if stage==5:
+		if key: return 7
+		return 6
+	if left!=0: return 1
+	return 0

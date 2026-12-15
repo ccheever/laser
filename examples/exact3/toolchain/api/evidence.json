@@ -84,7 +84,7 @@
           "status": 0
         },
         {
-          "command": "python3 replays.py tc 416",
+          "command": "python3 replays.py tc 418",
           "cwd": "$CARGO_TARGET_DIR/exact3-oracles/tc",
           "status": 0
         },
@@ -102,12 +102,12 @@
         }
       ],
       "original_tests": 8,
-      "snapshot_vectors": 416,
-      "native64": 416,
-      "wasm32": 416,
-      "three_arm_vectors": 416,
+      "snapshot_vectors": 418,
+      "native64": 418,
+      "wasm32": 418,
+      "three_arm_vectors": 418,
       "private_tests": 15,
-      "mutations_refused": 25
+      "mutations_refused": 26
     },
     "3": {
       "commands": [
@@ -202,6 +202,6 @@
     }
   },
   "source_sha256": "f98d1408cbece5bb8b935b0ff48dfc2f6171110de4b4e417aa6a9153012fbed7",
-  "cases.jsonl": "b2d99a66e61183463bb9cb7fc07617fe0653601264136b3a2b75f728b2d583f1",
-  "answers.jsonl": "ea410eb81107fb5b6851dccb14fe69ef8b089d95c26ff4bbd70c84218d6cafcf"
+  "cases.jsonl": "79f68022f03f9ce7f3a39593a787bed62e3c2c98d3b00d2c3fd1e7a80948a55d",
+  "answers.jsonl": "2b50a21d52c81995ca1369ebb1acae0e0cd4ac8b61d51426babacc0e019ffdf2"
 }

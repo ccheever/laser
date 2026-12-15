@@ -31,6 +31,9 @@ fn sample() -> Vec<u8> {
 fn main() {
     original();
     let data=sample();
+    let mut other=data.clone();
+    other[12..16].copy_from_slice(b"head");
+    probe(&other);
     for n in [0,4,5,6,12,16,27,28,39,40,44,59,60,79,80,99,100,103,104] {
         let mut s=data[..n].to_vec();
         if n>=28 {s[24..28].copy_from_slice(&((n-28) as u32).to_be_bytes());}

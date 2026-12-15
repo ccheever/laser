@@ -39,6 +39,20 @@ for line in gzip.decompress(Path('oracle/vectors.gz').read_bytes()).splitlines()
     if group=='motion' and len(row)>4096:continue
     pages.setdefault(group,[]).append(row)
 assert set(pages)==set(wanted)
+if target=='asset_refusals_wasm':
+    # The example's private offset helper must check the last four-byte
+    # count independently of whether the outer record itself is valid.
+    # Extend the name pool of the committed single-node example until
+    # that count is exactly at the end, then one byte past it.
+    motion=pages['model_verdicts'][0][392:940]
+    assert len(motion)==548 and motion[-4:]==b'root'
+    for size,expected in [(7632,7628),(7631,0)]:
+        wire=bytearray(motion)+bytes(size-len(motion))
+        struct.pack_into('<I',wire,32,size-544)
+        literal=''.join(f'\\x{x:02x}' for x in wire)
+        name=f'fault_offset_{size}'
+        defs[name]=f'fn {name}() -> bool:\n\treturn ga_motion_offset(b"{literal}")=={expected}'
+        calls.append(name+'()')
 for g,rows in pages.items():
     if target=='example_inputs':
         calls.append(f'ga_example_{g}()=={int.from_bytes(rows[0][:4 if g=="motion_counts" else 8],"little")}')

@@ -5,9 +5,14 @@ export LC_ALL=C
 export BINDINGS="$s/abi/port.rs"
 crate=exact_$(basename "$PWD" | tr - _)
 source oracle/link.sh
-rustc --edition 2021 -C opt-level=3 -C lto=thin -C codegen-units=1 -C panic=abort -L "$s" -l static=port "${args[@]}" --extern "$crate=$lib/lib$crate.rlib" oracle/check.rs -o "$s/check"
+rustc --edition 2021 -C opt-level=3 -C lto=thin -C codegen-units=1 -C panic=abort -L "$s" -l static=port "${args[@]}" --extern "$crate=$oracle_lib" oracle/check.rs -o "$s/check"
 if [ "${1:-}" = bench ]; then
-    command time -l "$s/check" bench
+    python3 - "$s/check" <<'PYTIME'
+import resource, subprocess, sys
+subprocess.run([sys.argv[1], "bench"], check=True)
+rss = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+print("peak RSS bytes", rss if sys.platform == "darwin" else rss * 1024)
+PYTIME
 else
     "$s/check"
 fi

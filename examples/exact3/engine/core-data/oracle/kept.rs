@@ -80,7 +80,7 @@ fn kept_cases() {
         for (j, sz) in [0, 7, wire.len() - 1, wire.len()].into_iter().enumerate() {
             let expected =
                 KeptImage::decode_for_account(p, &wire[..sz], image.account_key.as_deref())
-                    .map_or(u32::MAX, |i| i.entries.len() as u32);
+                    .map_or(u32::MAX, |i| u32::try_from(i.entries.len()).unwrap());
             println!("pub fn test_cd_decode_{i}_{j}() -> bool:\n\tvar rows: FixedArray[u32, 5]=fixed_new()\n\treturn cd_kept_decode(s: {}, account: {acc}, scoped: {}, edit rows: rows.as_mut_slice())=={expected}",kbytes(&wire[..sz]),i==1);
         }
     }
@@ -98,7 +98,7 @@ fn images() {
     b.set_resource_keep(r);
     let p=b.plan();
     let (types,fields,mut names)=tables(p);
-    let resources=[names.len() as u32,ty.0,5,0];
+    let resources=[u32::try_from(names.len()).unwrap(),ty.0,5,0];
     names.extend(4u32.to_le_bytes());
     names.extend(b"feed");
     let init=array("types",&types)+&array("fields",&fields)+&array("resources",&resources);
@@ -108,7 +108,7 @@ fn images() {
         let value=Value::record(vec![Value::list(xs)]);
         assert!(image.record(p,0,[1;32],value));
         let wire=image.encode();
-        let count=KeptImage::decode(p,&wire).map_or(u32::MAX,|image|image.entries.len() as u32);
+        let count=KeptImage::decode(p,&wire).map_or(u32::MAX,|image|u32::try_from(image.entries.len()).unwrap());
         println!("pub fn test_cd_typed_image_{i}() -> bool:\n{init}\tvar rows: FixedArray[u32, 5]=fixed_new()\n\tif not cd_has_kept_declared(resources.as_slice()): return false\n\treturn cd_decode_for_account(s: {}, account: b\"\", scoped: false, types: types.as_slice(), fields: fields.as_slice(), resources: resources.as_slice(), names: {}, edit rows: rows.as_mut_slice())=={count}",kbytes(&wire),kbytes(&names));
     }
 }
@@ -129,12 +129,21 @@ fn sorted_store(){
     let mut resources=vec![];
     let mut lines=String::new();
     for (i,name) in ["z","a"].iter().enumerate(){
-        resources.extend([names.len() as u32,ty.0,5,0]);
+        resources.extend([u32::try_from(names.len()).unwrap(),ty.0,5,0]);
         names.extend(1u32.to_le_bytes());
         names.extend(name.as_bytes());
-        let key=[i as u8;32];
-        let value=Value::Number(i as f64);
-        for _ in 0..2 {
+        let key=[u8::try_from(i).unwrap();32];
+        // Dirty writes use structural Value equality, including nested numbers.
+        let mut values=vec![Value::Number(i as f64), Value::Number(i as f64)];
+        if i==0 {
+            values.push(Value::Number(-0.0));
+            for n in [0.0,-0.0,1.0,f64::NAN,f64::NAN,f64::INFINITY,f64::INFINITY] {
+                values.push(Value::record(vec![Value::str("a"),Value::Bool(true),
+                    Value::list(vec![Value::Number(n)])]));
+            }
+            values.push(Value::Number(0.0));
+        }
+        for value in values {
             let changed=image.record(p,i,key,value.clone());
             lines+=&format!("\tif cd_store_record(edit entries:, edit bytes:, names:, resources: resources.as_slice(), index: {i}, account: false, key: {}, value: {}, etag: b\"\", modified: b\"\")!={changed}: return false\n",kbytes(&key),kbytes(&value.to_bytes()));
         }
@@ -161,8 +170,8 @@ fn declarations(){
         let p=b.plan();
         let mut names=vec![];
         let mut put=|s:&str|{
-            let id=names.len() as u32;
-            names.extend((s.len() as u32).to_le_bytes());
+            let id=u32::try_from(names.len()).unwrap();
+            names.extend((u32::try_from(s.len()).unwrap()).to_le_bytes());
             names.extend(s.as_bytes());
             id
         };

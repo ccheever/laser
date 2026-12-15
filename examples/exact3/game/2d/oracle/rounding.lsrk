@@ -1,0 +1,14 @@
+// Arithmetic NaNs compare by class. All other bits, including signed
+// zero, must match. Raw pixel and payload encodings never use this test.
+fn g2_same_float(a, b: u32) -> bool:
+	if a==b: return true
+	return (a&0x7fffffff)>0x7f800000 and (b&0x7fffffff)>0x7f800000
+
+@export_abi
+pub fn test_g2_round_between_ops() -> bool:
+	let one: f32=1.0
+	let x=f32_from_bits(0x33800000)
+	if f32_to_bits((one+x)-one)!=0: return false
+	if not g2_same_float(a: 0xffc12345, b: 0x7f800001): return false
+	if g2_same_float(a: 0x7f800000, b: 0xffc00000): return false
+	return not g2_same_float(a: 0x80000000, b: 0)

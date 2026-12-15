@@ -266,3 +266,150 @@ K must choose the correct source, distinguish the two kinds of hits,
 and decide whether to publish and how many bytes to charge. The
 Counter replay independently compares the byte hash itself. The full
 adapter forwards actual encoded bytes to the K digest.
+
+## Resource checkpoints
+
+[observed] The registered Map and Values seed matched its original
+144 hash calls after adding a separate restore test. The new test
+calls restore or opens a checkpoint 24 times, including two empty
+slots, unchanged values, and a mix of marked and unmarked resources.
+The observer records resource identity only within a single call.
+The old and captured references both stay live while it assigns
+integer tokens. No address enters the trace. Each record has all slot
+marks and digest options before and after restore, followed by the
+ordered references held for later release. No new coverage yet.
+
+[observed] On 378c10b8 the automatic kmutate pass over hash_plan.lsrk
+tried all 54 edits and returned exit 1. It reported 53 refused, zero
+timeouts and one survivor. In gc_resource_hash_finish the preceding
+branch returns for source 4, so admitting 4 again in the subsequent
+comparison changes no execution. See [the survivor](mutation-survivors.tsv).
+The automatic count includes possible compiler rejections. The
+separate 16 handpicked edits must fail by a test assertion.
+
+[observed] The five Rust fixture tests in scratch, paged, content and
+content_initialisers all passed. Together with the seed they supplied
+33 captured digest options and 35 restores over 66 slots. The two
+SkipRestore calls preserve the debug fault. The Rust return lists
+retain 42 values, including absent values, in slot order.
+
+[observed] Four tests passed on optimized native, ASan/UBSan with
+forced checks and Pilot. Wasm matched the same trace and approved
+55/131 Lean sites for the replay driver. All 19 behavioral edits
+failed assertions. Replay checks every slot, including unchanged
+marks and memos, then checks the count and identity of each deferred
+release. The private tests distinguish a missing digest from a zero
+digest, identities above 32 bits and a short input loan. The host
+still owns resource payloads, pinning and the act of dropping a value.
+
+## Small paged map in miri.rs
+
+[observed] A typed observer forwards the original small map case to
+the release Rust crate and records calls, results, counts, iteration
+order, clone boundaries and the digest just before each release. A
+second test creates a split map, removes from both forks, replaces
+values, reads after releasing the parent and visits both u32 limits.
+Two tests passed under rustc and emitted 242 events. This observation
+used the normal toolchain, without the Miri interpreter.
+
+[observed] The [small map replay](oracle/maps) uses Pages' numeric
+map with its existing text and digest dependencies. Two three-arm
+tests and Wasm matched 242 events, including 95 inserts, 45 removes,
+three clones, all 76 visited entries and five releases. The pool
+ended with all issued pages on the free list. Each of 12 mutations
+compiled on Wasm and reported a trace mismatch. The unmodified Wasm
+driver approved 507/1,074 sites. A result here applies only to this
+case and seed. Other ownership, checkpoint and fork cases in miri.rs
+need their own checks.
+
+## Saved column selection
+
+[observed] Four original staging tests and a seeded game with three
+user-written saved columns and one additional engine-written column
+passed. A passive observer on the original binary search emitted 92
+requests, including 14 hits at slots 0, 5, 6 and 7 and 78 refusals.
+The inputs include nearest neighbors, unknown ids, engine and derived
+columns, u64 endpoints, and an out-of-range ordinal that must not
+take precedence over a column refusal. Nine requests used the default
+two saved columns and 83 used the six-column schema.
+
+[observed] All 92 lookups agreed in two three-arm tests and the Wasm
+run. The Wasm driver approved 20/35 sites and each of 11 mutations
+failed a test. Private cases cover empty and truncated descriptors,
+u64::MAX as a real column id, an invalid writer and excessive slot ids.
+The selector checks a saved-column directory, not the validity of
+user-defined row bytes.
+
+[observed] The automatic column audit attempted 50 edits. It exited
+1 with 45 refusals, three equivalent survivors and two timeouts.
+The surviving third-point pivot and two ways of spelling the same
+slot sentinel are in [the table](mutation-survivors.tsv). Changing
+the search condition to lo<=hi or the advance to lo=mid+0 can leave
+the same interval on a missing identifier. Both timed out after 12
+seconds. Neither counts as an assertion failure.
+
+[observed] The clean 378c10b8 group check including the order replay
+and runtime scratch bridge completed with 85 three-arm tests, 5,184
+observations per arm and 191 refused mutations. Each library build
+approved 649/1,183 sites. The integrated core suite passed 887 with
+19 ignored and Drift passed 16. This receipt covers the scratch bridge,
+before the hash, checkpoint planner, map test and saved column additions.
+
+[observed] The restore planner automatic audit returned 1, with 62
+refused, zero timeouts and one real gap. Dividing the word count by
+four instead of five had the same answer through three input rows.
+The expanded four-row test passed all three arms on the original.
+The exact surviving edit now fails test_gc_restore_digest_options,
+with Pilot reporting slice.at(22) out of bounds (len=20). Retain that
+edit in the regular mutation suite.
+
+## Registered writes and retirement
+
+The write guard has four outcomes. A unique first mutable access
+marks the resource, a shared first access also requests a clone,
+and a repeat access reuses the unique value. A missing owner or
+a still shared value on retry refuses mutable access. A weak owner
+also rules out direct mutation. The K stamp carries the current mark
+and digest option. Replacement publishes a cleared stamp before
+releasing an old value. The DropResourceFirst fault reverses those
+events, so a panicking destructor can interrupt publication. The
+retained Rust code owns the payload, Rc lifetime, RefCell borrowing,
+the revision clock and calls into the registered clone and drop.
+
+On 378c10b8 the private ownership, revision boundary and interrupted
+replacement tests passed optimized, checked sanitizer and Pilot
+execution. All 16 targeted edits were refused. This is only the
+private part of the test suite. The later Rust trace and integrated
+run must pass before these paths contribute to the ledger.
+
+A focused native harness linked the generated ABI to Rust with only
+the covered bodies replaced. It passed 28 tests with one upstream
+ignore. It included the two replacement laws from edges.rs, staged,
+paged and scratch cases and seeds. Four Rust fixture cases and a
+seed recorded 151 events in a separate instrumented copy. K matched
+44 mark comparisons, 42 unique first writes, 28 repeat writes, 27
+replacements, nine copies and one interrupted release. The four
+three-arm tests and Wasm replay passed. All 16 targeted edits failed
+in the extended tests. The World production library at this step
+built on both targets with 663/1,220 sites approved and 557 residual.
+This focused harness does not replace the full Cargo and Drift check.
+
+The additional kmutate sweep of writes.lsrk returned 1 after refusing
+40 of 41 edits, without timeouts. At line 37 the changed digest value
+is ignored for an absent digest. The constructor canonicalizes it to
+zero. See mutation-survivors.tsv and test_gc_stamp_boundaries.
+
+## Resource directory
+
+The Store dependency is the function gs_listed_slot from
+game/store/base/component.lsrk at 887c49379, copied unchanged.
+The full Cargo recorder also confirmed the earlier 151-event write
+trace byte for byte. The directory observer records the ordinal of
+the actual matched registration through pointer equality on borrowed
+entries. It never uses function addresses as persistent identities.
+Five sealed bindings and nine paged bindings occurred in 23 rows.
+The 75 lookups include real list and ordinal pairs. Private cases
+exercise duplicate ids, checked addition and missing lists.
+The separate kmutate sweep of directory.lsrk refused all 12 edits
+with no timeouts. Thirteen targeted edits to the directory and
+Store lookup were also refused by the combined replay.

@@ -8,11 +8,11 @@
       "cd $CARGO_TARGET_DIR/fh_bench && $LASER verify $CARGO_TARGET_DIR/fh_bench/host.lsrk --lean --json",
       "cd $CARGO_TARGET_DIR/fh_bench && $LASER build $CARGO_TARGET_DIR/fh_bench/host.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/fh_bench --static-lib $CARGO_TARGET_DIR/fh_bench/libfh.a"
     ],
-    "verified_functions": 24,
-    "total_functions": 41,
+    "verified_functions": 31,
+    "total_functions": 60,
     "counterexamples": 0,
-    "approved": 128,
-    "residual": 94
+    "approved": 223,
+    "residual": 181
   },
   "rung2": {
     "commands": []
@@ -26,6 +26,8 @@
     "types.lsrk",
     "vendor/web/types.lsrk",
     "vendor/api/store.lsrk",
+    "vendor/faults/types.lsrk",
+    "vendor/faults/disk.lsrk",
     "core/pool.lsrk",
     "core/request.lsrk",
     "core/service.lsrk",
@@ -33,9 +35,13 @@
     "core/names.lsrk",
     "core/publication.lsrk",
     "core/stage.lsrk",
-    "core/transfer.lsrk"
+    "core/transfer.lsrk",
+    "core/made.lsrk",
+    "core/account.lsrk",
+    "core/model.lsrk",
+    "core/parent.lsrk"
   ],
-  "sha256": "9b6994200a104c92cb9de79ee1140ce4c096c87a0441eb1ede7b9173cb243c08",
+  "sha256": "3ba1a463151e5440dbbae42c87db6e2b1ec52573b8d78697a62bf94675b8632a",
   "bench": {
     "workload": "native_admission",
     "commands": [
@@ -47,89 +53,89 @@
       {
         "round": "0",
         "calls": "592896",
-        "rust_ns": "1839834",
-        "k_ns": "2445917",
-        "rust_repeat_ns": "1801416"
+        "rust_ns": "1819000",
+        "k_ns": "3023541",
+        "rust_repeat_ns": "1821666"
       },
       {
         "round": "1",
         "calls": "592896",
-        "rust_ns": "1848208",
-        "k_ns": "2792208",
-        "rust_repeat_ns": "1785917"
+        "rust_ns": "1883875",
+        "k_ns": "2694250",
+        "rust_repeat_ns": "3866625"
       },
       {
         "round": "2",
         "calls": "592896",
-        "rust_ns": "1777875",
-        "k_ns": "3012167",
-        "rust_repeat_ns": "1639916"
+        "rust_ns": "1821958",
+        "k_ns": "4275917",
+        "rust_repeat_ns": "1892458"
       },
       {
         "round": "3",
         "calls": "592896",
-        "rust_ns": "1649833",
-        "k_ns": "2793583",
-        "rust_repeat_ns": "1694666"
+        "rust_ns": "1715250",
+        "k_ns": "2988833",
+        "rust_repeat_ns": "1639625"
       },
       {
         "round": "4",
         "calls": "592896",
-        "rust_ns": "1918958",
-        "k_ns": "3017667",
-        "rust_repeat_ns": "1834459"
+        "rust_ns": "6064083",
+        "k_ns": "3566042",
+        "rust_repeat_ns": "1630083"
       },
       {
         "round": "5",
         "calls": "592896",
-        "rust_ns": "1786917",
-        "k_ns": "2832250",
-        "rust_repeat_ns": "1931708"
+        "rust_ns": "3494834",
+        "k_ns": "4933958",
+        "rust_repeat_ns": "1787584"
       },
       {
         "round": "6",
         "calls": "592896",
-        "rust_ns": "1950667",
-        "k_ns": "2754875",
-        "rust_repeat_ns": "1750583"
+        "rust_ns": "1820791",
+        "k_ns": "2444959",
+        "rust_repeat_ns": "1816959"
       },
       {
         "round": "7",
         "calls": "592896",
-        "rust_ns": "5629750",
-        "k_ns": "3050708",
-        "rust_repeat_ns": "1848084"
+        "rust_ns": "15407792",
+        "k_ns": "2450666",
+        "rust_repeat_ns": "7230458"
       },
       {
         "round": "8",
         "calls": "592896",
-        "rust_ns": "1846375",
-        "k_ns": "2493750",
-        "rust_repeat_ns": "2795625"
+        "rust_ns": "7693083",
+        "k_ns": "2605833",
+        "rust_repeat_ns": "1819500"
       },
       {
         "round": "9",
         "calls": "592896",
-        "rust_ns": "1843375",
-        "k_ns": "4246083",
-        "rust_repeat_ns": "1865791"
+        "rust_ns": "1645417",
+        "k_ns": "2602875",
+        "rust_repeat_ns": "6716208"
       },
       {
         "round": "10",
         "calls": "592896",
-        "rust_ns": "1859708",
-        "k_ns": "3366125",
-        "rust_repeat_ns": "3474750"
+        "rust_ns": "1638166",
+        "k_ns": "4371375",
+        "rust_repeat_ns": "5683333"
       }
     ],
     "input_count": 579,
     "median_ns": {
-      "rust_ns": 1846375,
-      "k_ns": 2832250,
-      "rust_repeat_ns": 1834459
+      "rust_ns": 1821958,
+      "k_ns": 2988833,
+      "rust_repeat_ns": 1821666
     },
     "peak_bytes": {
-      "rust": 2277376,
+      "rust": 2244608,
       "k": 2260992
     }
   }

@@ -1,0 +1,16 @@
+// Validate the largest slice (13 u32s per TOML event) before allocation.
+fn event_capacity(n: usize) -> Result<usize, &'static str> {
+    let words = n.checked_mul(13).ok_or("TOML event capacity overflow")?;
+    u32::try_from(words).map_err(|_| "TOML events exceed ABI capacity")?;
+    Ok(words)
+}
+
+fn wire_capacity(lengths: [usize; 5]) -> Result<usize, &'static str> {
+    let mut total = 128usize;
+    for n in lengths {
+        u32::try_from(n).map_err(|_| "input exceeds ABI capacity")?;
+        total = total.checked_add(n).ok_or("input capacity overflow")?;
+    }
+    event_capacity(total)?;
+    Ok(total)
+}

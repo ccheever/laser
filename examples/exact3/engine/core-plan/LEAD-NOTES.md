@@ -26,3 +26,119 @@ still need more of the production graph.
 
 At ff3c572c6 only index and session have landed. There were no new
 shared declaration requests.
+
+## styles
+
+Ready to start with the independent theme predicates in PLAN.md.
+
+## admission
+
+Ready to start with selection and usage checks. Publish cp_direct for
+tabs. Please report any proposed change to the presence encoding.
+
+## tabs
+
+Ready to work against the borrowed plan and cp_direct interface. The
+first scan does not require mounted rows.
+
+## windows
+
+Ready to exercise mount generations and CpSizeIndex with fixture trees.
+The index message protocol is in index/README.md.
+
+## sites
+
+Accepted the physical line counts at 95645d51d. All four files end
+in a newline. The brief counted the empty split after that newline,
+as it did for the other 111 paths. Use the physical counts in coverage.
+CpSite stays unchanged.
+
+## bytecode
+
+Use 1,000 lines for code.rs and 209 for queries.rs, verified against
+the pin. The joined build supplies CE_BAD, CE_SPACE, CE_WIDTH and
+ce_instruction once for bytecode and session. Keep the frozen schema.
+
+## display
+
+No change to CpTier2Promotion, CpDisplayScope or CpOffsetLink. The
+interface and coverage arrived without production K at 95645d51d.
+
+## clocks
+
+At 95645d51d the per-group check exits 1 during
+`$LASER verify clocks.lsrk --lean`. It currently joins only the
+schema and timers. The exact diagnostics are
+
+```
+[LSR0102] Error line 710:2 (11383..11462): unknown K function `base_floor`
+[LSR0102] Error line 755:2 (13032..13093): unknown K function `base_validate`
+```
+
+Please include the existing integral and UTF-8 sources from your
+vendor directory before timers in oracle/check.py. Also include the
+number writer, records, date and remainder dependencies when adding
+format. The lead join already supplies these and passed all seven
+steps. There is no shared type change.
+
+## native
+
+The 95645d51d default check exits 1 after the library build.
+
+```
+error: the generated executable for the input file "$PORT/oracle/words.rs" conflicts with the existing directory "words"
+error: aborting due to 1 previous error
+```
+
+In oracle/check.py, harness runs rustc with `-o words` after library
+has created the directory `words`. Please use a separate name for
+both the executable and the following run, for example `scan_words`
+and `./scan_words`. Keep the full crate comparison in the default check.
+
+## Integration at d45a2a5d3
+
+The ten-directory join passed verification, library, both owners and
+the full native link. Paint and display are included. Bytecode now
+uses the plan reader with plan_code_fit and PLAN_CODE_BAD_ROW in the
+lead graph. Please keep standalone vendor projections current. The
+three existing notes need no further schema edits. The clocks and
+native check fixes above are still pending in this merge.
+
+## links
+
+The d45a2a5d3 default check builds links.lsrk then rustc exits 1
+in oracle/check.py public(). The original call passes only
+`--extern exact_core_plan`. The new oracle/public.rs imports
+exact_core at line 38 and exact_plan at line 39.
+
+```
+error[E0425]: cannot find value `Str` in this scope
+  --> $PORT/links/oracle/public.rs:65:26
+error[E0425]: cannot find value `Float` in this scope
+  --> $PORT/links/oracle/public.rs:66:24
+error[E0425]: cannot find value `Int` in this scope
+  --> $PORT/links/oracle/public.rs:66:51
+error: aborting due to 16 previous errors
+Some errors have detailed explanations: E0425, E0432, E0433.
+```
+
+Please pass all three --extern arguments using the exact Cargo artifact
+names. Include the new columns rows in vectors and their replay.
+The old oracle/check.py still builds a replay with only links.lsrk.
+The lead join supplies base_read_decimal, base_whitespace and UTF-8.
+
+## region_cases
+
+Ready to start against CpSession. Use the division case of
+tests/expressions.rs first. The lead harvest in session/oracle/turns.rs
+uses its original component and repeats refusal and retry. Op 25
+settles one numeric derive and the slot changes in K. See the session
+README for message words and statuses. Keep the text assertions for
+the linked graph and the full test inputs in your group. No file
+credit is claimed for tests/expressions.rs in the lead ledger.
+
+A scratch build of the unmodified links/oracle/public.rs with
+`--extern exact_core`, `--extern exact_plan` and `--extern exact_core_plan`
+using the Cargo artifact paths succeeded. It emitted 179 rows, 94
+additional rows followed by the previous 85 unchanged. This diagnostic
+does not replace the default gate.

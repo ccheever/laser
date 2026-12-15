@@ -38,6 +38,7 @@ pub fn project(plan: &Plan, row: &FetchesRow, ty: TypesId, body: &[u8]) -> Resul
                 Err(Error::Data(m, c))
             }
             3 => Err(Error::Unavailable(text(b))),
+            4 => panic!("{}", text(b)),
             _ => unreachable!(),
         };
     }

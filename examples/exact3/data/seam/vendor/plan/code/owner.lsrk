@@ -10,8 +10,10 @@ owner PlanCodeAssembler:
 		facets no_gc
 		return plan_asm_position(dst)
 
-	fn op(byte, ka, kb, kc: u8, va, vb, vc: u64) -> bool:
+	fn op(count: u64, byte, ka, kb, kc: u8, va, vb, vc: u64) -> bool:
 		facets no_gc, fuel
+		let base=as_u32(byte)*14
+		if base>=PLAN_CODE_LAYOUT.len or count!=as_u64(PLAN_CODE_LAYOUT[base]): return false
 		let a=plan_code_arg(kind: ka, bits: va)
 		let b=plan_code_arg(kind: kb, bits: vb)
 		let c=plan_code_arg(kind: kc, bits: vc)
@@ -26,17 +28,20 @@ owner PlanCodeAssembler:
 		facets no_gc
 		return plan_asm_place(state:, dst:, edit labels:, label: PlanLabel(index:))
 
-	fn placed(index: u32) -> bool:
+	fn placed(index: u32) -> u32:
 		facets no_gc
-		return plan_asm_is_placed(labels:, label: PlanLabel(index:))
+		if index>=labels.len: return 2
+		if plan_asm_is_placed(labels:, label: PlanLabel(index:)): return 1
+		return 0
 
 	fn branch(byte: u8, index: u32) -> bool:
 		facets no_gc, fuel
 		let label=PlanLabel(index:)
+		if byte<29 or byte>31: return false
+		if index>=state.labels: return plan_code_enqueue(edit state:, edit dst:, edit patches:, op: byte, label:)
 		if byte==29: return plan_asm_jump(edit state:, edit dst:, edit patches:, label:)
 		if byte==30: return plan_asm_jump_if_false(edit state:, edit dst:, edit patches:, label:)
-		if byte==31: return plan_asm_jump_if_none(edit state:, edit dst:, edit patches:, label:)
-		return plan_asm_each_item(edit state:, edit dst:, edit patches:, op: byte, label:)
+		return plan_asm_jump_if_none(edit state:, edit dst:, edit patches:, label:)
 
 	fn finish(edit result: Slice[u8]) -> bool:
 		facets no_gc, fuel
@@ -167,4 +172,6 @@ owner PlanCodeAssembler:
 
 	fn each(byte: u8, index: u32) -> bool:
 		facets no_gc, fuel
-		return plan_asm_each_item(edit state:, edit dst:, edit patches:, op: byte, label: PlanLabel(index:))
+		if index<state.labels: return plan_asm_each_item(edit state:, edit dst:, edit patches:, op: byte, label: PlanLabel(index:))
+		if byte!=48 and byte!=49: return false
+		return plan_code_enqueue(edit state:, edit dst:, edit patches:, op: byte, label: PlanLabel(index:))

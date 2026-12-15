@@ -63,13 +63,51 @@ def sources(group):
             yield path
 
 
+def provider(path, names):
+    """Use whole declarations from the pinned vendor, including private helpers."""
+    source = Path("vendor", path + ".lsrk")
+    blocks = re.split(r"(?=^(?:pub )?(?:const|record|fn) )", source.read_text(), flags=re.M)
+    selected = []
+    for name in names.split():
+        block, = [b for b in blocks if re.match(r"(?:pub )?(?:const|record|fn) " + name + r"\b", b)]
+        selected.append(block.replace("@export_abi\n", ""))
+    return str(source), "\n".join(selected)
+
+
 def joined(landed):
     # The index join supplies types once plus the base UTF-8 functions.
     fragments = [("index", join())]
-    if "session" in landed:
-        sys.path.insert(0, str(ROOT))
-        from session.oracle.source import instruction
-        fragments.append(("vendor/engine/core-eval/wire.lsrk", instruction()))
+    if "session" in landed or "bytecode" in landed:
+        sys.path.insert(0, str(Path.cwd()))
+        from session.oracle.source import evaluator
+        fragments.append(("vendor/engine/core-eval", evaluator()))
+    if "clocks" in landed:
+        for rel in ("base/005/libm/integral", "base/005/libm/remainder",
+                    "num/records", "num/writer", "num/date"):
+            path = Path("vendor", rel + ".lsrk")
+            fragments.append((str(path), path.read_text()))
+    if "bytecode" in landed:
+        fragments.extend([
+            provider("base/004/text", "base_compare"),
+            provider("plan/types", "PLAN_NONE PlanCode plan_code_fit"),
+            provider("plan/code/unsettled", "PLAN_CODE_BAD_ROW plan_unsettled_body "
+                     "plan_code_derive plan_code_alias plan_code_next_alias plan_read_code"),
+            provider("plan/semantics/sources", "PLAN_RUNNER_OWNED_SOURCES plan_semantics_words "
+                     "plan_is_account_source plan_runner_owned_source plan_host_owned_source"),
+        ])
+    if "display" in landed:
+        fragments.extend([
+            provider("base/004/radix", "base_hex_digit base_padded"),
+            provider("plan/code/layout", "PLAN_CODE_LAYOUT"),
+        ])
+    if "links" in landed:
+        fragments.append(provider("base/004/fields", "base_Decimal base_Width"))
+        path = Path("vendor/base/004/number.lsrk")
+        fragments.append((str(path), path.read_text().split("@export_abi")[0].split("\n", 1)[1]))
+    if "native" in landed or "links" in landed:
+        path = Path("vendor/base/004/text.lsrk")
+        text = path.read_text()
+        fragments.append((str(path), text[text.index("pub fn base_whitespace("):]))
     owners = [("index/owner.lsrk", "CpSizeIndex", Path("index/owner.lsrk").read_text())]
     imports = []
     for group in landed:
@@ -111,11 +149,46 @@ def execute(log, label, command, cwd, **details):
     env = dict(os.environ, CARGO_NET_OFFLINE="true", PYTHONDONTWRITEBYTECODE="1")
     if label.endswith("/check.sh"):
         env["LASER_CACHE_DIR"] = str(Path(env["LASER_CACHE_DIR"]) / "cp_groups" / cwd.name)
+    proof = cwd / "evidence.json"
+    before = proof.stat().st_mtime_ns if proof.exists() else None
     proc = subprocess.run(command, cwd=cwd, env=env, text=True, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, errors="replace")
     output = proc.stdout
     desc = shlex.join([str(arg) for arg in command]).replace(LASER, "$LASER")
-    item = dict(step=label, command=desc, exit=proc.returncode, **details)
+    item = dict(step=label, command=desc.replace(sys.executable, "python3"), exit=proc.returncode, **details)
+    if label == "index" or label.endswith("/check.sh"):
+        # Never parse the first test count from the combined stdout.
+        # It omits other suites and can be an intentionally failed mutant.
+        log.append(item)
+        if not proof.exists() or before == proof.stat().st_mtime_ns:
+            item.update(exit=proc.returncode or 1, failure="no fresh evidence")
+        else:
+            data = json.loads(proof.read_text())
+            rungs = data.get("rungs", {})
+            cases = rungs.get("2", [])
+            faults = [t for t in cases if any(k in t for k in ("seed", "mutation", "refused", "mutation_refused"))]
+            positive = [t for t in cases if t not in faults]
+            if "vectors" in data:
+                item["vectors"] = data["vectors"]
+            item.update(
+                verified=[t for t in rungs.get("1", []) if "lean_approved" in t or "approved" in t],
+                replays=[t for t in positive if "passed" in t or "vectors" in t],
+                mutations=len(faults),
+                refused=sum(bool(t.get("mutation_refused", t.get("refused"))) for t in faults),
+                integration=rungs.get("3", []),
+            )
+            if "failure" in data:
+                item["failure"] = str(data["failure"]).replace(os.environ["CARGO_TARGET_DIR"], "$CARGO_TARGET_DIR").replace(str(TARGET), "$CARGO_TARGET_DIR")[:240]
+        if proc.returncode:
+            item["diagnostics"] = [line.strip() for line in output.splitlines()
+                                   if re.search(r"\[LSR\d+\]|^error\[|^error:|^RuntimeError: \$LASER", line)][:12]
+        (Path(env["TMPDIR"]) / (label.replace("/", "_") + ".log")).write_text(output)
+        print(label, item["exit"], item.get("failure", ""), flush=True)
+        for row in item.get("integration", []):
+            print({k: v for k, v in row.items() if k != "steps"}, flush=True)
+        if proc.returncode and not item.get("integration"):
+            print(output[-1800:], flush=True)
+        return
     match = re.search(r"(\d+)/(\d+) sites Lean-certified|LEAN (\d+)/(\d+)", output)
     if match:
         good, total = [int(x) for x in match.groups() if x]
@@ -176,24 +249,35 @@ def main():
     checks = report["checks"] = []
     try:
         if not args:
-            # Leave each writer's tracked evidence alone. Index is the lead's
-            # original harness and writes the crate's top-level evidence.
+            # Freeze every group's sources together. Later merges must not
+            # change the join after the first group's replay has started.
             replica = work / "port"
             shutil.copytree(ROOT, replica, ignore=shutil.ignore_patterns("__pycache__", "target", ".git"))
+            os.chdir(replica)
             for group in landed:
                 if group == "index":
-                    execute(checks, "index", [sys.executable, "-B", "oracle/check.py"], ROOT)
+                    execute(checks, "index", [sys.executable, "-B", "oracle/check.py"], replica)
                 elif (replica / group / "check.sh").is_file():
                     execute(checks, group + "/check.sh", ["bash", "./check.sh"], replica / group)
                 elif list(sources(group)):
                     checks.append(dict(step=group + "/check.sh", exit=1, failure="missing group check.sh"))
+                else:
+                    checks.append(dict(step=group, exit=0, interface_only=True))
         build(checks, work, landed)
     except Exception as exc:
         report["failure"] = str(exc).replace(str(work), "$BUILD")
         raise
     finally:
+        os.chdir(ROOT)
         output = "joined-evidence.json" if args else "combined-evidence.json"
         Path(output).write_text(json.dumps(report, indent=2) + "\n")
+        if not args and checks and "integration" in checks[0]:
+            # Preserve the original index evidence and its failures. Include
+            # the session replay and joined checks in the crate-level proof.
+            top = Path("evidence.json")
+            index = json.loads((replica / "evidence.json").read_text())
+            index["combined"] = report
+            top.write_text(json.dumps(index, indent=2) + "\n")
         if "failure" in report or any(r["exit"] for r in checks):
             print("Logs and joined sources retained at", work)
         else:

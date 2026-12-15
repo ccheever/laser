@@ -20,9 +20,6 @@ fn lb_sum(s: LaMarginStrut) -> i32:
 fn lb_positioned(position: u32) -> bool:
 	return position==LA_POSITION_ABSOLUTE or position==LA_POSITION_FIXED
 
-fn lb_scrollable(overflow: u32) -> bool:
-	return overflow==LA_OVERFLOW_HIDDEN or overflow==LA_OVERFLOW_SCROLL or overflow==LA_OVERFLOW_AUTO
-
 fn lb_columns(display: u32, count, width, replaced: bool) -> bool:
 	if replaced or not (count or width): return false
 	return display==LA_DISPLAY_BLOCK or display==LA_DISPLAY_FLOW_ROOT or display==LA_DISPLAY_INLINE_BLOCK
@@ -31,7 +28,7 @@ fn lb_separate(display, position, float_side, align_content, overflow_inline, ov
 	if lb_positioned(position) or float_side!=LA_FLOAT_SIDE_NONE or align_content!=LA_ALIGN_CONTENT_NORMAL: return true
 	if display==LA_DISPLAY_FLOW_ROOT or display==LA_DISPLAY_INLINE_BLOCK or display==LA_DISPLAY_TABLE_CELL: return true
 	if lb_solver(display)!=LA_SOLVER_BLOCK: return true
-	if lb_scrollable(overflow_inline) or lb_scrollable(overflow_block): return true
+	if la_overflow_is_scrollable(overflow_inline) or la_overflow_is_scrollable(overflow_block): return true
 	return lb_columns(display:,count:,width:,replaced:)
 
 fn lb_solver(display: u32) -> u32:

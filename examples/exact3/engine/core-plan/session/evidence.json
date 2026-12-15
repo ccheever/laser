@@ -20,14 +20,14 @@
         "command": "$LASER verify trace.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 241,
-        "lean_residual": 130
+        "lean_approved": 467,
+        "lean_residual": 398
       },
       {
         "command": "$LASER build portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 355,
+        "lean_approved": 357,
         "lean_residual": 0
       }
     ],
@@ -51,23 +51,23 @@
         "command": "$LASER test trace.lsrk",
         "cwd": "$BUILD",
         "exit": 0,
-        "traces": 23,
-        "operations": 573,
-        "passed": 25,
-        "tests": 25
+        "traces": 24,
+        "operations": 761,
+        "passed": 28,
+        "tests": 28
       },
       {
         "command": "node wasm.js portable.wasm test_cp_portable",
         "cwd": "$BUILD",
         "exit": 0,
-        "vectors": 61
+        "vectors": 62
       },
       {
         "command": "$LASER test mut_clock_limit.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 23,
-        "tests": 25,
+        "passed": 26,
+        "tests": 28,
         "seed": "clock_limit",
         "mutation_refused": true
       },
@@ -75,8 +75,8 @@
         "command": "$LASER test mut_negative_delta.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 22,
-        "tests": 25,
+        "passed": 25,
+        "tests": 28,
         "seed": "negative_delta",
         "mutation_refused": true
       },
@@ -84,8 +84,8 @@
         "command": "$LASER test mut_finite.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 23,
-        "tests": 25,
+        "passed": 26,
+        "tests": 28,
         "seed": "finite",
         "mutation_refused": true
       },
@@ -93,8 +93,8 @@
         "command": "$LASER test mut_launch.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 18,
-        "tests": 25,
+        "passed": 19,
+        "tests": 28,
         "seed": "launch",
         "mutation_refused": true
       },
@@ -102,8 +102,8 @@
         "command": "$LASER test mut_column.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 22,
-        "tests": 25,
+        "passed": 25,
+        "tests": 28,
         "seed": "column",
         "mutation_refused": true
       },
@@ -111,8 +111,8 @@
         "command": "$LASER test mut_mount.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 20,
-        "tests": 25,
+        "passed": 22,
+        "tests": 28,
         "seed": "mount",
         "mutation_refused": true
       },
@@ -120,8 +120,8 @@
         "command": "$LASER test mut_generation.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 27,
+        "tests": 28,
         "seed": "generation",
         "mutation_refused": true
       },
@@ -129,8 +129,8 @@
         "command": "$LASER test mut_detach.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 27,
+        "tests": 28,
         "seed": "detach",
         "mutation_refused": true
       },
@@ -138,8 +138,8 @@
         "command": "$LASER test mut_replace.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 27,
+        "tests": 28,
         "seed": "replace",
         "mutation_refused": true
       },
@@ -147,8 +147,8 @@
         "command": "$LASER test mut_pack_tail.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 23,
-        "tests": 25,
+        "passed": 26,
+        "tests": 28,
         "seed": "pack_tail",
         "mutation_refused": true
       },
@@ -156,8 +156,8 @@
         "command": "$LASER test mut_modal_order.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 27,
+        "tests": 28,
         "seed": "modal_order",
         "mutation_refused": true
       },
@@ -165,8 +165,8 @@
         "command": "$LASER test mut_prepend.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 23,
-        "tests": 25,
+        "passed": 27,
+        "tests": 28,
         "seed": "prepend",
         "mutation_refused": true
       },
@@ -174,8 +174,8 @@
         "command": "$LASER test mut_overload.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 27,
+        "tests": 28,
         "seed": "overload",
         "mutation_refused": true
       },
@@ -183,8 +183,8 @@
         "command": "$LASER test mut_keep.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 23,
-        "tests": 25,
+        "passed": 26,
+        "tests": 28,
         "seed": "keep",
         "mutation_refused": true
       },
@@ -192,8 +192,8 @@
         "command": "$LASER test mut_journal.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 23,
-        "tests": 25,
+        "passed": 26,
+        "tests": 28,
         "seed": "journal",
         "mutation_refused": true
       },
@@ -201,8 +201,8 @@
         "command": "$LASER test mut_geometry.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 23,
-        "tests": 25,
+        "passed": 26,
+        "tests": 28,
         "seed": "geometry",
         "mutation_refused": true
       },
@@ -210,8 +210,8 @@
         "command": "$LASER test mut_drop_prior.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 23,
-        "tests": 25,
+        "passed": 26,
+        "tests": 28,
         "seed": "drop_prior",
         "mutation_refused": true
       },
@@ -219,8 +219,8 @@
         "command": "$LASER test mut_retry.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 27,
+        "tests": 28,
         "seed": "retry",
         "mutation_refused": true
       },
@@ -228,8 +228,8 @@
         "command": "$LASER test mut_refusal.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 27,
+        "tests": 28,
         "seed": "refusal",
         "mutation_refused": true
       },
@@ -237,8 +237,8 @@
         "command": "$LASER test mut_mount_gate.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 23,
-        "tests": 25,
+        "passed": 25,
+        "tests": 28,
         "seed": "mount_gate",
         "mutation_refused": true
       },
@@ -246,8 +246,8 @@
         "command": "$LASER test mut_offset.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 23,
-        "tests": 25,
+        "passed": 26,
+        "tests": 28,
         "seed": "offset",
         "mutation_refused": true
       },
@@ -255,8 +255,8 @@
         "command": "$LASER test mut_sample_rollback.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 27,
+        "tests": 28,
         "seed": "sample_rollback",
         "mutation_refused": true
       },
@@ -264,8 +264,8 @@
         "command": "$LASER test mut_sample_backwards.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 27,
+        "tests": 28,
         "seed": "sample_backwards",
         "mutation_refused": true
       },
@@ -273,8 +273,8 @@
         "command": "$LASER test mut_sample_limit.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 27,
+        "tests": 28,
         "seed": "sample_limit",
         "mutation_refused": true
       },
@@ -282,8 +282,8 @@
         "command": "$LASER test mut_unknown.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 27,
+        "tests": 28,
         "seed": "unknown",
         "mutation_refused": true
       },
@@ -291,8 +291,8 @@
         "command": "$LASER test mut_arity.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 27,
+        "tests": 28,
         "seed": "arity",
         "mutation_refused": true
       },
@@ -300,8 +300,8 @@
         "command": "$LASER test mut_snapshot.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 27,
+        "tests": 28,
         "seed": "snapshot",
         "mutation_refused": true
       },
@@ -309,8 +309,8 @@
         "command": "$LASER test mut_declared.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 27,
+        "tests": 28,
         "seed": "declared",
         "mutation_refused": true
       },
@@ -318,8 +318,8 @@
         "command": "$LASER test mut_pc.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 25,
+        "tests": 28,
         "seed": "pc",
         "mutation_refused": true
       },
@@ -327,8 +327,8 @@
         "command": "$LASER test mut_literal.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 26,
+        "tests": 28,
         "seed": "literal",
         "mutation_refused": true
       },
@@ -336,8 +336,8 @@
         "command": "$LASER test mut_direct.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 27,
+        "tests": 28,
         "seed": "direct",
         "mutation_refused": true
       },
@@ -345,8 +345,8 @@
         "command": "$LASER test mut_clear.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 26,
+        "tests": 28,
         "seed": "clear",
         "mutation_refused": true
       },
@@ -354,8 +354,8 @@
         "command": "$LASER test mut_signed_zero.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 27,
+        "tests": 28,
         "seed": "signed_zero",
         "mutation_refused": true
       },
@@ -363,8 +363,8 @@
         "command": "$LASER test mut_validate_write.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 27,
+        "tests": 28,
         "seed": "validate_write",
         "mutation_refused": true
       },
@@ -372,8 +372,8 @@
         "command": "$LASER test mut_reserve.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 27,
+        "tests": 28,
         "seed": "reserve",
         "mutation_refused": true
       },
@@ -381,8 +381,8 @@
         "command": "$LASER test mut_bound_limit.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 27,
+        "tests": 28,
         "seed": "bound_limit",
         "mutation_refused": true
       },
@@ -390,8 +390,8 @@
         "command": "$LASER test mut_bound_height.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 27,
+        "tests": 28,
         "seed": "bound_height",
         "mutation_refused": true
       },
@@ -399,8 +399,8 @@
         "command": "$LASER test mut_bound_noop.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 27,
+        "tests": 28,
         "seed": "bound_noop",
         "mutation_refused": true
       },
@@ -408,8 +408,8 @@
         "command": "$LASER test mut_bound_group.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 27,
+        "tests": 28,
         "seed": "bound_group",
         "mutation_refused": true
       },
@@ -417,9 +417,108 @@
         "command": "$LASER test mut_bound_reserve.lsrk",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 24,
-        "tests": 25,
+        "passed": 27,
+        "tests": 28,
         "seed": "bound_reserve",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_drain_boundary.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 26,
+        "tests": 28,
+        "seed": "drain_boundary",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_modal_boundary.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 27,
+        "tests": 28,
+        "seed": "modal_boundary",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_journal_boundary.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 26,
+        "tests": 28,
+        "seed": "journal_boundary",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_param_index.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 27,
+        "tests": 28,
+        "seed": "param_index",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_local.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 27,
+        "tests": 28,
+        "seed": "local",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_jump.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 27,
+        "tests": 28,
+        "seed": "jump",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_math.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 27,
+        "tests": 28,
+        "seed": "math",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_nonfinite_pc.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 27,
+        "tests": 28,
+        "seed": "nonfinite_pc",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_store_limit.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 27,
+        "tests": 28,
+        "seed": "store_limit",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_store_pc.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 27,
+        "tests": 28,
+        "seed": "store_pc",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_step_limit.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 27,
+        "tests": 28,
+        "seed": "step_limit",
         "mutation_refused": true
       }
     ],

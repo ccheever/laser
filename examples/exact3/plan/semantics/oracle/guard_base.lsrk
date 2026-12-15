@@ -1,0 +1,6 @@
+pub fn test_plan_absent_text_slot() -> bool:
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	if not plan_semantics_load(edit tables:, edit cells:, data: b"", owned: false): return false
+	let slot=plan_semantics_text_slot(tables:, cells:, data: b"", id: PLAN_NONE)
+	return slot.id==PLAN_NONE and not slot.owned and not slot.late and not slot.persist and slot.kind==0

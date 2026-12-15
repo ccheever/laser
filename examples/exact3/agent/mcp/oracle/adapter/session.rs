@@ -1,5 +1,5 @@
 fn number(v: &Value) -> usize {
-    v.as_u64().unwrap() as usize
+    usize::try_from(v.as_u64().unwrap()).expect("host count does not fit usize")
 }
 fn text(v: &Value) -> String {
     v.as_str().unwrap().to_owned()
@@ -28,15 +28,67 @@ fn effect_name(e: exact_operation::EffectClass) -> String {
 fn message(buf: &[u8], n: usize) -> String {
     serde_json::from_str(&format!("\"{}\"", std::str::from_utf8(&buf[..n]).unwrap())).unwrap()
 }
+// Backing bytes for K's two circular histories. Only the public Rust
+// accessor requires a borrowed VecDeque, materialized until the next write.
+struct History {
+    queue: [u32; 2],
+    commits: bool,
+    slots: Vec<Vec<u8>>,
+    view: std::sync::OnceLock<VecDeque<AuditEntry>>,
+}
+impl History {
+    fn new(commits: bool, capacity: usize) -> Self {
+        Self {
+            queue: [0; 2],
+            commits,
+            slots: vec![Vec::new(); capacity],
+            view: Default::default(),
+        }
+    }
+    fn store(&mut self, flags: u64, row: &[u8]) {
+        let slot = ffi::mcp_enqueue(&mut self.queue, self.commits, flags).unwrap();
+        if slot != 0 {
+            self.view.take();
+            self.slots[slot as usize - 1] = row.to_vec();
+        }
+    }
+    fn borrow(&self) -> &VecDeque<AuditEntry> {
+        self.view.get_or_init(|| {
+            (0..self.queue[1])
+                .map(|ordinal| {
+                    let slot = ffi::mcp_history_index(&self.queue, self.commits, ordinal).unwrap();
+                    let v: Value = serde_json::from_slice(&self.slots[slot as usize - 1]).unwrap();
+                    let a = &v[2];
+                    AuditEntry {
+                        seq: v[0].as_u64().unwrap(),
+                        delegate_id: text(&v[1]),
+                        operation: text(&a[0]),
+                        kind: text(&a[1]),
+                        outcome: text(&a[2]),
+                        committed: a[3].as_bool().unwrap(),
+                        receipt: optional(&a[4]),
+                        read_count: number(&a[5]),
+                        changed_rows: number(&a[6]),
+                        changed_fields: number(&a[7]),
+                        handoff_url: optional(&a[8]),
+                    }
+                })
+                .collect()
+        })
+    }
+}
+fn catalog(input: &str, section: u32) -> String {
+    let bytes = lend(|dst| ffi::mcp_catalog(input.as_bytes(), section, dst).unwrap());
+    String::from_utf8(bytes).unwrap()
+}
 pub struct McpSession<H> {
     st: State,
     policy: OwnedDelegationPolicy,
     host: H,
-    cfg: Value,
     packet: String,
     forms: BTreeMap<String, Checked>,
-    log: VecDeque<AuditEntry>,
-    commits: VecDeque<AuditEntry>,
+    log: History,
+    commits: History,
 }
 impl<H: OperationHost> McpSession<H> {
     pub fn new(
@@ -45,16 +97,22 @@ impl<H: OperationHost> McpSession<H> {
         delegate_id: impl Into<String>,
         host: H,
     ) -> Self {
-        let cfg = json!({"m":manifest.to_json(),"o":[],"q":[],"l":[],"a":policy.allowed_collections,"d":delegate_id.into(),"c":null});
+        let input = format!(
+            " {}",
+            json!([
+                policy.allowed_collections,
+                delegate_id.into(),
+                manifest.to_json()
+            ])
+        );
         Self {
             st: state(false),
             host,
             policy,
-            packet: cfg.to_string(),
-            cfg,
+            packet: catalog(&input, 0),
             forms: BTreeMap::new(),
-            log: VecDeque::new(),
-            commits: VecDeque::new(),
+            log: History::new(false, AUDIT_CAP),
+            commits: History::new(true, COMMIT_AUDIT_CAP),
         }
     }
     pub fn host(&self) -> &H {
@@ -76,10 +134,10 @@ impl<H: OperationHost> McpSession<H> {
         self.st[8]
     }
     pub fn audit_log(&self) -> &VecDeque<AuditEntry> {
-        &self.log
+        self.log.borrow()
     }
     pub fn commit_audit_log(&self) -> &VecDeque<AuditEntry> {
-        &self.commits
+        self.commits.borrow()
     }
     pub fn handle_line(&mut self, line: &str) -> Option<String> {
         self.frame(line.as_bytes(), false)
@@ -89,10 +147,12 @@ impl<H: OperationHost> McpSession<H> {
     }
 
     fn label(&mut self, row: Value) {
-        let s = format!(" {}", json!([row, self.cfg["l"]]));
+        let s = format!(" [{row},{}]", self.packet);
         let buf = lend(|dst| ffi::mcp_label(s.as_bytes(), dst).unwrap());
-        self.cfg["l"] = serde_json::from_slice(&buf).unwrap();
-        self.packet = self.cfg.to_string();
+        self.packet = catalog(
+            &format!(" [{},{}]", std::str::from_utf8(&buf).unwrap(), self.packet),
+            3,
+        );
     }
     pub fn set_collection_name(&mut self, c: u16, n: impl Into<String>) {
         self.label(json!([0, c, 0, n.into()]))
@@ -105,14 +165,13 @@ impl<H: OperationHost> McpSession<H> {
     }
     pub fn set_context(&mut self, ctx: Option<ContextSnapshot>) -> Result<(), ContextError> {
         let v=ctx.map(|c|json!({"active_route":c.active_route,"query_params":c.query_params,"selection":c.selection})).unwrap_or_default();
-        let s = format!(" {}", json!([v, self.cfg["m"]["routes"]]));
+        let s = format!(" [{v},{}]", self.packet);
         let mut buf = vec![0; s.len() + 256];
         let r = ffi::mcp_context(s.as_bytes(), self.st[8], &mut buf).unwrap();
         let found = r as u32 as usize;
         match r >> 32 {
             0 => {
-                self.cfg["c"] = v;
-                self.packet = self.cfg.to_string();
+                self.packet = catalog(&s, 4);
                 Ok(())
             }
             2 => Err(ContextError::TooManyQueryParams {
@@ -133,14 +192,20 @@ impl<H: OperationHost> McpSession<H> {
         }
     }
     fn register(&mut self, reg: Value, key: &str) -> Result<(), RegisterError> {
-        let s = format!(" {}", json!([reg, self.cfg[key], self.cfg["m"]["routes"]]));
+        let s = format!(" [{reg},{}]", self.packet);
         let mut buf = vec![0; s.len() + 256];
         let r = ffi::mcp_register(s.as_bytes(), key == "q", &mut buf).unwrap();
         let i = r as u32 as usize;
         match r >> 32 {
             0 => {
-                self.cfg[key] = serde_json::from_slice(&buf[..i]).unwrap();
-                self.packet = self.cfg.to_string();
+                self.packet = catalog(
+                    &format!(
+                        " [{},{}]",
+                        std::str::from_utf8(&buf[..i]).unwrap(),
+                        self.packet
+                    ),
+                    if key == "q" { 2 } else { 1 },
+                );
                 Ok(())
             }
             1 => Err(RegisterError::EmptyName),
@@ -172,12 +237,16 @@ impl<H: OperationHost> McpSession<H> {
 
 impl<H: OperationHost> Driver for McpSession<H> {
     fn logs(&self) -> (Value, Value) {
-        (json!(self.log.back()), json!(self.commits.back()))
+        (
+            json!(self.audit_log().back()),
+            json!(self.commit_audit_log().back()),
+        )
     }
     fn parts(&self) -> (&State, &str) {
         (&self.st, &self.packet)
     }
     fn publish(&mut self, tag: u32, lines: &[&[u8]]) {
+        let count = u32::try_from(lines.len()).expect("audit count does not fit the ABI");
         let mut committed = false;
         let mut rows = 0;
         let mut fields = 0;
@@ -186,39 +255,17 @@ impl<H: OperationHost> Driver for McpSession<H> {
             committed = a[3].as_bool().unwrap();
             rows = a[6].as_u64().unwrap();
             fields = a[7].as_u64().unwrap();
-            let mut plan = [0u64; 2];
-            assert!(ffi::mcp_log(
+            let plan = audit_plan(
                 self.st[11],
-                i as u32,
-                self.log.len() as u32,
-                self.commits.len() as u32,
+                u32::try_from(i).expect("index bounded by audit count"),
+                self.log.queue[1],
+                self.commits.queue[1],
                 committed,
-                &mut plan
-            )
-            .unwrap());
-            let entry = AuditEntry {
-                seq: plan[0],
-                delegate_id: text(&self.cfg["d"]),
-                operation: text(&a[0]),
-                kind: text(&a[1]),
-                outcome: text(&a[2]),
-                committed,
-                receipt: optional(&a[4]),
-                read_count: number(&a[5]),
-                changed_rows: rows as usize,
-                changed_fields: fields as usize,
-                handoff_url: optional(&a[8]),
-            };
-            if plan[1] & 1 != 0 {
-                self.log.pop_front();
-            }
-            self.log.push_back(entry.clone());
-            if plan[1] & 2 != 0 {
-                if plan[1] & 4 != 0 {
-                    self.commits.pop_front();
-                }
-                self.commits.push_back(entry);
-            }
+            );
+            let cfg = format!(" {}", self.packet);
+            let row = lend(|dst| ffi::mcp_entry(cfg.as_bytes(), line, plan[0], dst).unwrap());
+            self.log.store(plan[1], &row);
+            self.commits.store(plan[1], &row);
         }
         assert_eq!(
             ffi::mcp_publish(
@@ -227,7 +274,7 @@ impl<H: OperationHost> Driver for McpSession<H> {
                 committed,
                 rows,
                 fields,
-                lines.len() as u32
+                count
             )
             .unwrap(),
             1
@@ -271,4 +318,18 @@ impl fmt::Display for ContextError {
             },
         )
     }
+}
+
+fn audit_plan(seq: u64, index: u32, used: u32, commits: u32, committed: bool) -> [u64; 2] {
+    let mut plan = [0u64; 2];
+    if !ffi::mcp_log(seq, index, used, commits, committed, &mut plan).unwrap() {
+        panic!("attempt to add with overflow");
+    }
+    plan
+}
+
+#[test]
+#[should_panic(expected = "attempt to add with overflow")]
+fn audit_sequence_overflow() {
+    audit_plan(u64::MAX, 0, 0, 0, false);
 }

@@ -5,17 +5,21 @@ pub fn idp_scene_dimensions(width, height: u32) -> IdpError:
 
 @export_abi
 pub fn idp_scene_credit(items: u32) -> u32:
+	if items>306783376: return 0
 	return 18+14*items
 
 @export_abi
 pub fn idp_upload_credit(prepared: u32) -> u32:
+	if prepared>=357913941: return 0
 	return 12*(prepared+1)
 
 @export_abi
 pub fn idp_wire_credit(s: IdpFrame) -> u32:
 	// The largest fixed command is the 197-byte render pipeline.
 	// Each mask adds one eight-byte texture handle to the pass.
-	return 32+s.commands*197+s.prepared*8+s.offset
+	let n=32+as_u64(s.commands)*197+as_u64(s.prepared)*8+as_u64(s.offset)
+	if n>4294967295: return 0
+	return as_u32(n)
 
 @export_abi
 pub fn idp_stage(edit rows: Slice[u32], edit payload: Slice[u8], slot, at: u32, d: IdpDraw, matrix, vertices, indices: Slice[u32], id: u32, mask: IdpMask, alpha: Slice[u8]) -> u32:
@@ -68,7 +72,8 @@ fn idp_pass(c: IdpScene, rows: Slice[u32], prepared, p: u32, edit dst: Slice[u8]
 @export_abi
 pub fn idp_scene_wire(c: IdpScene, s: IdpFrame, ops, shader, payload: Slice[u8], rows: Slice[u32], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if s.status!=0 or dst.len<idp_wire_credit(s) or payload.len!=s.offset: return 0
+	let credit=idp_wire_credit(s)
+	if s.status!=0 or credit==0 or dst.len<credit or payload.len!=s.offset: return 0
 	if shader.len!=0 and shader.len!=32: return 0
 	let cleared=idp_zero_frame(edit dst:, used: dst.len)
 	let start=idp_copy(src: b"EGPU\x05\x00\x00\x00", edit dst:, start: 0)

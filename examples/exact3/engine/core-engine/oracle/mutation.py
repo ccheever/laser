@@ -36,14 +36,49 @@ def source(group):
     if group in ('packing', 'stacking', 'stacking_absent'):
         stack.replay(case, join.stack, Path('oracle/stack.jsonl').read_text())
         return join.stack + '\n'.join(case.parts)
-    if group in ('lib', 'lifecycle', 'queue', 'launch', 'run'):
+    if group in ('lib', 'lifecycle', 'queue', 'launch', 'run', 'revision'):
         sys.path.insert(0, 'engine/oracle')
         import run
         return run.source + run.suite(Path('engine/oracle/cases.jsonl').read_text())
     raise ValueError(group)
 
 
+def audit(names):
+    import csv
+    import hashlib
+    def signature(row):
+        return tuple(row[x] for x in ('file', 'line', 'was', 'became'))
+
+    with open('mutation-survivors.tsv') as stream:
+        documented = {signature(row) for row in csv.DictReader(stream, delimiter='\t') if row['reason']}
+    observed = set()
+    results = {}
+    for name in names:
+        path = Path('paint', name + '.lsrk')
+        if not path.exists():
+            path = Path('engine', name + '.lsrk')
+        lines = path.read_text().splitlines()
+        with (Path(os.environ['TMPDIR']) / (name + '.tsv')).open() as stream:
+            rows = list(csv.DictReader(stream, delimiter='\t', quoting=csv.QUOTE_NONE))
+        assert rows or name == 'linear', name
+        for row in rows:
+            assert row['file'] == str(path) and lines[int(row['line'])-1].strip() == row['source'], row
+            if row['result'] == 'SURVIVED':
+                observed.add(signature(row))
+            else:
+                assert row['result'] == 'refused', row
+        results[str(path)] = dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                                  seeded=len(rows), refused=sum(r['result']=='refused' for r in rows))
+    expected = {item for item in documented if item[0] in results}
+    if expected != observed:
+        raise SystemExit(f'Unexplained {observed - expected}, obsolete {expected - observed}')
+    print(json.dumps(results, indent=2))
+
+
 if __name__ == "__main__":
+    if sys.argv[1] == '--audit':
+        audit(sys.argv[2:])
+        sys.exit(0)
     with tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"]) as tmp:
         file = Path(tmp) / 'trial.lsrk'
         file.write_text(source(sys.argv[1]))

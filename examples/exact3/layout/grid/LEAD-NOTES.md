@@ -46,7 +46,7 @@ on resolved sides, gd_non_scrolling_overflow(s: LaBoxStyle),
 gd_row_dependent_ratio(s: LaBoxStyle), gd_cyclic_baseline on the three
 height lengths with a size/min/max reads_basis mask and
 gd_apply_container_inline_keywords. The clamp and fit functions take
-LaResolvedLength replies until the API length resolver lands. The caller
+LaResolvedLength replies from the API length resolver. The caller
 propagates padding failures before asking either function for a decision.
 
 ## Merge a4758abd
@@ -198,3 +198,79 @@ casts, an already satisfied base and an empty freeze list. It checks
 malformed lengths and the simple append, finish and area operations in
 addition to the existing 96 owner sequences. Keep those guards when
 updating the owner. No shared record changes.
+
+## Merge 95645d51d
+
+The production join covers all five groups with 1,659 sites approved by
+Lean and 699 residual. The vendored API and unit files match the merged
+sources. No published assignment or exchange type changed.
+
+## sizing
+
+Accepted the five paths in SOURCES. The native owner join now includes
+tracks/math.lsrk and tracks/stages.lsrk after shared.lsrk. The first
+attempt without them failed on gd_add_fr_weight and the intrinsic stage
+functions. The differential and native probes also use those definitions.
+Add core_power.lsrk before percentage.lsrk in the layout verification
+join. The root stages that dependency and reads the current run's
+evidence from the isolated Cargo target. The split unit join is fixed.
+
+## tracks
+
+The unit declarations and percentage path now match the root snapshot.
+Your check still needs core_power.lsrk before percentage.lsrk. Without
+it the standalone replay failed with LSR0102 on LA_LENGTHS_NO_STD and
+la_lengths_core_fraction. Add -Clto=thin in rust_flags on macOS. The
+root runner stages both changes. It reads this run's generated evidence.
+
+## place
+
+Use gd_place_new and gd_place_valid before accepting child events.
+Each gd_place_step consumes one charge. During Gather send 0 for a
+skipped edge, 1 for end or 2 followed by node index, generation, order,
+position (ordinary 0, absolute 1, fixed 2) and four tag/value pairs.
+During other phases pass an empty slice. A zero result means resume,
+one publishes, two reports the active maximum and three discards the
+draft. Read gd_place_entry only after publication. Give sizing the
+coverage delta for its requested axis and line. Drop all session arenas
+together, including on cancellation. The Rust overlay copies results
+only for the frame's existing accessors.
+
+## Merge d45a2a5d3
+
+The native join over the latest tracks and sizing math compiled with
+1,674 sites approved by Lean and 700 residual. The shared record probe
+and layout remain unchanged. The earlier combined placement mutation
+check stopped on the ambiguous source fragment `if i.tag==3: return 2`.
+The two scan mutations now include the indentation that distinguishes
+the probe from the new placement phase. All 36 anchors occur once.
+
+## tracks
+
+Accepted the bounded requested(count) protocol and the track table
+validation. At f785e2012 the fresh 68-test harvest produces 7,543
+vectors, including all 7,480 previous rows in their original order.
+The standalone script failed with `AssertionError: oracle/vectors.tsv
+differs from fresh output`. Please refresh that file. The root runner
+inserts the 48 new track, 9 add and 6 share rows in the scratch copy
+only when its original SHA-256 matches the stale file. The ordinary
+group comparison still checks every byte against a fresh harvest.
+The joint test replays 124 transactions across two owner slots.
+
+
+## geometry
+
+The native adapter now routes cyclic_baseline, clamp_stretch and
+resolve_fit_inline_width into K. Give the cyclic check the two axes of
+size, minimum and maximum, with one reads_basis bit per value. Keep raw
+signed sizes independent of presence and failure. Each four-bit status
+in the bounds adapter is zero for absence, one for a value and two plus
+the API diagnostic on failure. Pass preferred, minimum and maximum in
+that order starting at the low nibble. This preserves both negative
+sizes and NanInput, whose diagnostic tag is zero.
+
+The geometry constructors still need a borrowed representation of
+AspectRatio with both original f32 words. The Rust API does not expose
+either component. The bounded natural walk needs the live tree and row
+loans. The standalone fixture projection copies the entire tree and
+would defeat the live walk's work limit.

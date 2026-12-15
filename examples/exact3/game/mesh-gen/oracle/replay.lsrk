@@ -167,3 +167,63 @@ pub fn test_finish_contract() -> bool:
 	w[2]=0
 	t[2]=2
 	return mg_finish(edit state: w.as_mut_slice(),v: v.as_slice(),t: t.as_slice())==74
+
+@export_abi
+pub fn test_zero_dimension() -> bool:
+	var t: FixedArray[u32,3]=fixed_new()
+	var a=mg_fixture(2)
+	a.a=0.0
+	if mg_validate(s: a,count: 0,tri: t.as_slice())!=7: return false
+	a.a=1.0
+	a.b=0.0
+	if mg_validate(s: a,count: 0,tri: t.as_slice())!=7: return false
+	a.b=1.0
+	a.c=0.0
+	if mg_validate(s: a,count: 0,tri: t.as_slice())!=7: return false
+	a=mg_fixture(6)
+	a.a=0.0
+	if mg_validate(s: a,count: 0,tri: t.as_slice())!=22: return false
+	a.a=1.0
+	a.b=f32_from_bits(0x7f800000)
+	if mg_validate(s: a,count: 0,tri: t.as_slice())!=22: return false
+	a.b=0.0
+	a.n=0
+	return mg_validate(s: a,count: 0,tri: t.as_slice())==22
+
+@export_abi
+pub fn test_import_capacity() -> bool:
+	var w: FixedArray[u32,5]=fixed_new()
+	var s=mg_fixture(7)
+	if mg_limit(s:,base: 1,prior: 4294967292,count: 613566755,narrow: false)!=0: return false
+	if mg_limit(s:,base: 1,prior: 4294967292,count: 613566756,narrow: false)!=28: return false
+	if mg_limit(s:,base: 1,prior: 4294967293,count: 1,narrow: false)!=28: return false
+	if mg_import(s:,edit state: w.as_mut_slice(),vertices: 613566756,indices: 4294967295)!=0: return false
+	if mg_import(s:,edit state: w.as_mut_slice(),vertices: 613566757,indices: 3)!=28: return false
+	if mg_import(s:,edit state: w.as_mut_slice(),vertices: 4294967296,indices: 3)!=28: return false
+	w[2]=0
+	if mg_import(s:,edit state: w.as_mut_slice(),vertices: 4294967295,indices: 3)!=28: return false
+	w[2]=0
+	if mg_import(s:,edit state: w.as_mut_slice(),vertices: 4294967296,indices: 3)!=67: return false
+	w[2]=0
+	if mg_import(s:,edit state: w.as_mut_slice(),vertices: 1,indices: 4294967296)!=25: return false
+	w[2]=0
+	s.x=f32_from_bits(0x7f800000)
+	if mg_import(s:,edit state: w.as_mut_slice(),vertices: 1,indices: 4294967296)!=23: return false
+	w[2]=0
+	s=mg_fixture(8)
+	if mg_import(s:,edit state: w.as_mut_slice(),vertices: 1,indices: 4294967296)!=28: return false
+	w[2]=0
+	return mg_import(s:,edit state: w.as_mut_slice(),vertices: 4294967296,indices: 3)==68
+
+@export_abi
+pub fn test_budget_order() -> bool:
+	for i in 3..<7:
+		let s=mg_fixture(i)
+		var tri: FixedArray[u32,1]=fixed_new()
+		let p=mg_size(s:,base: 0,prior: 0,count: 0,tri: tri.as_slice(),narrow: false)
+		let v=4000000-p.vertices
+		let t=12000000-p.indices
+		if mg_limit(s:,base: v,prior: t,count: 0,narrow: false)!=0: return false
+		if mg_limit(s:,base: v+1,prior: t+1,count: 0,narrow: false)!=40+i: return false
+		if mg_limit(s:,base: v,prior: t+1,count: 0,narrow: false)!=50+i: return false
+	return true

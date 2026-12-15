@@ -6,7 +6,7 @@ import os
 import platform
 
 from build import geo, tmp, laser, path, run, compile_geo
-from run import commands
+from run import commands, compiler_pin
 from harvest import record
 from replay import replay
 from mutate import mutations
@@ -31,11 +31,12 @@ def portable():
 
 
 def check():
+    pin=compiler_pin()
     result=compile_geo()
     counts,by,data=record()
     assert data==lzma.decompress(Path("geometry/oracle/geometry.bin.xz").read_bytes())
-    report=dict(scope="21 geometry and logical operations plus Metrics construction, 13 dimension and margin operations and margin trimming plus vertical placement and overflow",
-                compiler_pin=(Path(os.environ.get("KPORT","oracle"))/"compiler-pin").read_text().strip(),
+    report=dict(scope="21 geometry and logical operations plus Metrics construction, 13 dimension and margin operations and margin trimming plus vertical placement, overflow, intrinsic runs and empty answers",
+                compiler_pin=pin,rustc=run("rustc","--version").decode().strip(),
                 exact3_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",host=platform.platform(),
                 commands=commands, stock_with_one_extra=counts, distinct=len(data)//112,
                 by_operation=dict(sorted(by.items())), sha256=hashlib.sha256(data).hexdigest(),
@@ -48,6 +49,11 @@ def check():
     report["values"]["mutations"]=value_mutations()
     report["vertical"]=check_vertical()
     report["vertical"]["mutations"]=vertical_mutations()
+    from frame_check import check_frame
+    from frame_mutations import mutations as frame_mutations
+    report["frame"]=check_frame()
+    report["frame"]["mutations"]=frame_mutations()
+    assert pin==compiler_pin()
     Path("geometry/evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 
 

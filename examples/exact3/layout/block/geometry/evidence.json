@@ -1,5 +1,5 @@
 {
-  "scope": "21 geometry and logical operations plus Metrics construction, 13 dimension and margin operations and margin trimming",
+  "scope": "21 geometry and logical operations plus Metrics construction, 13 dimension and margin operations and margin trimming plus vertical placement, overflow, intrinsic runs and empty answers",
   "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
@@ -155,7 +155,87 @@
     "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
     "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
     "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
-    "laser test $TMPDIR/geometry/changedvalue.lsrk --json"
+    "laser test $TMPDIR/geometry/changedvalue.lsrk --json",
+    "python3 oracle/workspace.py reference",
+    "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
+    "laser verify $TMPDIR/geometry/vertical.lsrk --target=native64 --lean --json",
+    "laser verify $TMPDIR/geometry/vertical.lsrk --target=wasm32 --lean --json",
+    "laser build $TMPDIR/geometry/vertical.lsrk --target=wasm32 --release --lean -o $TMPDIR/geometry/vertical_release.wasm --json",
+    "node geometry/oracle/vertical.mjs $TMPDIR/geometry/vertical_release.wasm $TMPDIR/vertical.bin",
+    "laser build $TMPDIR/geometry/vertical.lsrk --target=wasm32 --release --lean --force-all-checks -o $TMPDIR/geometry/vertical_forced.wasm --json",
+    "node geometry/oracle/vertical.mjs $TMPDIR/geometry/vertical_forced.wasm $TMPDIR/vertical.bin",
+    "laser test $TMPDIR/geometry/verticaltest.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "laser test $TMPDIR/geometry/verticalchange.lsrk --json",
+    "python3 oracle/workspace.py reference",
+    "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
+    "laser verify $TMPDIR/geometry/frameops.lsrk --target=native64 --lean --json",
+    "laser verify $TMPDIR/geometry/frameops.lsrk --target=wasm32 --lean --json",
+    "laser build $TMPDIR/geometry/frameops.lsrk --target=wasm32 --release --lean -o $TMPDIR/geometry/frameops_release.wasm --json",
+    "node geometry/oracle/metrics.mjs $TMPDIR/geometry/frameops_release.wasm $TMPDIR/frame.bin frame",
+    "laser build $TMPDIR/geometry/frameops.lsrk --target=wasm32 --release --lean --force-all-checks -o $TMPDIR/geometry/frameops_forced.wasm --json",
+    "node geometry/oracle/metrics.mjs $TMPDIR/geometry/frameops_forced.wasm $TMPDIR/frame.bin frame",
+    "laser test $TMPDIR/geometry/frameprivate.lsrk --json",
+    "laser test $TMPDIR/geometry/frameops0.lsrk --json",
+    "laser test $TMPDIR/geometry/frameops5000.lsrk --json",
+    "laser test $TMPDIR/geometry/frameops10000.lsrk --json",
+    "laser test $TMPDIR/geometry/frameops15000.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json",
+    "laser test $TMPDIR/geometry/framechange.lsrk --json"
   ],
   "stock_with_one_extra": {
     "passed": 193,
@@ -969,6 +1049,424 @@
         "before": "if (trimmed&8)!=0: sides.left=0",
         "after": "if (trimmed&8)==0: sides.left=0",
         "failed": 2
+      }
+    }
+  },
+  "vertical": {
+    "stock_with_extra": {
+      "passed": 193,
+      "failed": 0,
+      "ignored": 21
+    },
+    "cases": 1004,
+    "sha256": "125ac353d2897e4b5aa614b18e6dd9c9be1c293ba4aaeae2ea902e6b1dc1a380",
+    "operations": {
+      "1": 500,
+      "2": 504
+    },
+    "native64": {
+      "approved": 945,
+      "total": 1298
+    },
+    "wasm32": {
+      "approved": 945,
+      "total": 1298
+    },
+    "release": {
+      "lean_approved": 945,
+      "lean_total": 1298,
+      "wasm_bytes": 94863,
+      "checks_emitted": 351
+    },
+    "forced": {
+      "lean_approved": 945,
+      "lean_total": 1298,
+      "wasm_bytes": 95714,
+      "checks_emitted": 582
+    },
+    "tests": {
+      "passed": 18,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "mutations": {
+      "horizontal skip": {
+        "before": "if mode==LA_WRITING_MODE_HORIZONTAL_TB: n=0",
+        "after": "if mode!=LA_WRITING_MODE_HORIZONTAL_TB: n=0",
+        "failed": 18
+      },
+      "direct static": {
+        "before": "rect_width: as_i32(data[p+2])",
+        "after": "rect_width: 0",
+        "failed": 18
+      },
+      "placed size": {
+        "before": "child_width: size.width",
+        "after": "child_width: 0",
+        "failed": 18
+      },
+      "child offset": {
+        "before": "offset: origin,size:",
+        "after": "offset: logical,size:",
+        "failed": 18
+      },
+      "forward order": {
+        "before": "p: p+18+12*j",
+        "after": "p: p+18+12*(count-1-j)",
+        "failed": 18
+      },
+      "containing block": {
+        "before": "has_containing_block: data[p+4]!=0",
+        "after": "has_containing_block: false",
+        "failed": 18
+      },
+      "fixed child": {
+        "before": "child_position: data[p+11]",
+        "after": "child_position: LA_POSITION_ABSOLUTE",
+        "failed": 18
+      },
+      "key": {
+        "before": "dst[q]=f.node.index",
+        "after": "dst[q]=f.node.index+1",
+        "failed": 18
+      },
+      "border": {
+        "before": "border: lb_v_sides(data:,p: p+9)",
+        "after": "border: lb_zero_sides()",
+        "failed": 18
+      },
+      "gutter": {
+        "before": "gutter: lb_v_sides(data:,p: p+13)",
+        "after": "gutter: lb_zero_sides()",
+        "failed": 18
+      },
+      "low edge": {
+        "before": "lb_min(a: r.x,b: left)",
+        "after": "lb_max(a: r.x,b: left)",
+        "failed": 9
+      },
+      "bottom": {
+        "before": "b: child.height",
+        "after": "b: 0",
+        "failed": 8
+      },
+      "area": {
+        "before": "else if la_has_scrollable_area(r):",
+        "after": "else if true:",
+        "failed": 1
+      },
+      "physical overflow": {
+        "before": "mode: data[p+8],overflow: axes",
+        "after": "mode: 0,overflow: axes",
+        "failed": 17
+      },
+      "flow": {
+        "before": "padding: style.border",
+        "after": "padding: lb_zero_sides()",
+        "failed": 18
+      },
+      "positioned": {
+        "before": "if lb_positioned(data[p+11]):",
+        "after": "if false:",
+        "failed": 18
+      },
+      "reverse": {
+        "before": "la_writing_reversed_physical_axes(lb_v_writing(data:,p: 1))",
+        "after": "LaAxes(x: false,y: false)",
+        "failed": 18
+      },
+      "scrollport": {
+        "before": "p: 5,r: result.value.port",
+        "after": "p: 5,r: result.value.overflow",
+        "failed": 18
+      },
+      "final union": {
+        "before": "bounds=la_scroll_geometry_border_overflow",
+        "after": "let discarded=la_scroll_geometry_border_overflow",
+        "failed": 18
+      },
+      "publish": {
+        "before": "dst[4]=1",
+        "after": "dst[4]=0",
+        "failed": 18
+      }
+    }
+  },
+  "frame": {
+    "distinct": 15113,
+    "sha256": "2460b77ad1f06734bc4df09aa3d0608bf179e3e30cd7dda8d630fd28ff619bee",
+    "diagnostics": {
+      "0": 14567,
+      "1": 546
+    },
+    "by_tag": {
+      "0": 1548,
+      "1": 1186,
+      "2": 1436,
+      "3": 937,
+      "4": 10006
+    },
+    "native64": {
+      "approved": 1188,
+      "total": 1672
+    },
+    "wasm32": {
+      "approved": 1188,
+      "total": 1672
+    },
+    "release": {
+      "lean_approved": 1188,
+      "lean_total": 1672,
+      "wasm_bytes": 114466,
+      "checks_emitted": 481
+    },
+    "forced": {
+      "lean_approved": 1188,
+      "lean_total": 1672,
+      "wasm_bytes": 113802,
+      "checks_emitted": 788
+    },
+    "publication": {
+      "passed": 1,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "tests": [
+      {
+        "passed": 124,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "passed": 162,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "passed": 162,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "passed": 6,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      }
+    ],
+    "mutations": {
+      "clear left": {
+        "before": "clear_left and run.left>0",
+        "after": "clear_left and run.left<0",
+        "failed": 23
+      },
+      "clear right": {
+        "before": "clear_right and run.right>0",
+        "after": "clear_right and run.right<0",
+        "failed": 21
+      },
+      "reset peak": {
+        "before": "clear_left and clear_right: peak=0",
+        "after": "clear_left or clear_right: peak=0",
+        "failed": 12
+      },
+      "clear peak": {
+        "before": "lb_max(a: run.peak,b: sum)",
+        "after": "run.peak",
+        "failed": 5
+      },
+      "float side": {
+        "before": "if lb_left(side:,direction:):",
+        "after": "if not lb_left(side:,direction:):",
+        "failed": 14
+      },
+      "float min": {
+        "before": "a: run.sizes.min_content,b: low),max_content: lb_max(a: cleared",
+        "after": "a: run.sizes.min_content,b: 0),max_content: lb_max(a: cleared",
+        "failed": 14
+      },
+      "float max": {
+        "before": "a: cleared.sizes.max_content,b: sum",
+        "after": "a: cleared.sizes.max_content,b: 0",
+        "failed": 14
+      },
+      "float peak": {
+        "before": "a: cleared.peak,b: sum",
+        "after": "a: cleared.peak,b: 0",
+        "failed": 14
+      },
+      "child float": {
+        "before": "if side!=LA_FLOAT_SIDE_NONE: return lb_record",
+        "after": "if side==LA_FLOAT_SIDE_NONE: return lb_record",
+        "failed": 8
+      },
+      "separate": {
+        "before": "if separate:",
+        "after": "if not separate:",
+        "failed": 5
+      },
+      "reset run": {
+        "before": "left: 0,right: 0,peak: 0",
+        "after": "left: run.left,right: 0,peak: 0",
+        "failed": 5
+      },
+      "child min": {
+        "before": "a: run.sizes.min_content,b: low),max_content: lb_max(a: previous",
+        "after": "a: run.sizes.min_content,b: 0),max_content: lb_max(a: previous",
+        "failed": 5
+      },
+      "margins": {
+        "before": "b: pair.inline_high",
+        "after": "b: 0",
+        "failed": 22
+      },
+      "basis": {
+        "before": "let basis=lb_metrics_inner(m:,axis: 0)",
+        "after": "let basis=lb_absent()",
+        "failed": 22
+      },
+      "replaced": {
+        "before": "if replaced or orthogonal",
+        "after": "if orthogonal",
+        "failed": 17
+      },
+      "orthogonal": {
+        "before": "if replaced or orthogonal",
+        "after": "if replaced",
+        "failed": 15
+      },
+      "intrinsic": {
+        "before": "or lb_intrinsic_keyword(child):",
+        "after": ":",
+        "failed": 17
+      },
+      "margin error": {
+        "before": "if resolved.diagnostic!=0:",
+        "after": "if resolved.diagnostic==0:",
+        "failed": 22
+      },
+      "size error": {
+        "before": "diagnostic: r.diagnostic)",
+        "after": "diagnostic: 0)",
+        "failed": 16
+      },
+      "kind": {
+        "before": "kind!=LA_CACHE_KIND_MEASURE",
+        "after": "kind==LA_CACHE_KIND_MEASURE",
+        "failed": 2
+      },
+      "formatting context": {
+        "before": "not sp.new_formatting_context or ",
+        "after": "",
+        "failed": 2
+      },
+      "fragmentainer": {
+        "before": " or sp.has_fragmentainer or sp.incoming_break",
+        "after": " or sp.incoming_break",
+        "failed": 2
+      },
+      "break": {
+        "before": " or sp.incoming_break.present",
+        "after": "",
+        "failed": 3
+      },
+      "horizontal": {
+        "before": " or sp.writing.mode!=LA_WRITING_MODE_HORIZONTAL_TB",
+        "after": "",
+        "failed": 3
+      },
+      "display": {
+        "before": "display!=LA_DISPLAY_BLOCK or ",
+        "after": "",
+        "failed": 2
+      },
+      "ratio": {
+        "before": " or s.has_ratio or columns",
+        "after": " or columns",
+        "failed": 1
+      },
+      "columns": {
+        "before": " or s.has_ratio or columns",
+        "after": " or s.has_ratio",
+        "failed": 2
+      },
+      "scroll": {
+        "before": " or lb_scrollable(s.overflow.second)",
+        "after": "",
+        "failed": 1
+      },
+      "keyword": {
+        "before": " or lb_intrinsic_keyword(s):",
+        "after": ":",
+        "failed": 1
+      },
+      "children": {
+        "before": " or children or text:",
+        "after": " or text:",
+        "failed": 2
+      },
+      "text": {
+        "before": " or children or text:",
+        "after": " or children:",
+        "failed": 2
+      },
+      "charge": {
+        "before": "edit budget:,units: 1",
+        "after": "edit budget:,units: 2",
+        "failed": 4
+      },
+      "length failure": {
+        "before": "lb_empty_decline(result.diagnostic)",
+        "after": "lb_empty_decline(0)",
+        "failed": 2
+      },
+      "proof": {
+        "before": "and m.definite_block!=0: proof",
+        "after": "and m.definite_block==0: proof",
+        "failed": 4
+      },
+      "offset": {
+        "before": "offset=sp.bfc_offset.y",
+        "after": "offset=0",
+        "failed": 2
+      },
+      "strut": {
+        "before": "var offset=lb_sum(sp.margin_strut)",
+        "after": "var offset: i32=0",
+        "failed": 2
+      },
+      "publication": {
+        "before": "f.padding=answer.padding",
+        "after": "f.padding=answer.border",
+        "failed": 1
+      },
+      "failure publication": {
+        "before": "or answer.diagnostic!=0 or slots.len",
+        "after": "or slots.len",
+        "failed": 1
       }
     }
   }

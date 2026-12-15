@@ -123,3 +123,85 @@ pub fn ee_serial(text: Slice[u8], edit dst: Slice[u64]) -> u32:
 	if text.len<6 or not text.eq_at(0, b"timer:"): return 0
 	if base_integer(s: text.tail(6), is_signed: false, edit dst:)!=0: return 2
 	return 1
+
+// Node directory for a single shown revision. Two header words count
+// entries and UTF-8 bytes. Each entry stores start, length and node.
+// A duplicate name replaces its node without consuming either loan.
+fn ee_node_row(rows: Slice[u32], bytes, name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=rows[0]
+	for i in 0..<n:
+		let p=2+3*i
+		if rows[p+1]!=name.len: continue
+		if base_compare(a: bytes.tail(rows[p]).take(name.len), b: name)==0: return p
+	return 0
+
+@export_abi
+pub fn ee_node(rows: Slice[u32], bytes, name: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let p=ee_node_row(rows:, bytes:, name:)
+	if p==0: return 0
+	return 1+as_u64(rows[p+2])
+
+@export_abi
+pub fn ee_display(edit rows: Slice[u32], edit bytes: Slice[u8], name: Slice[u8], node: u32, reset: bool) -> u32:
+	facets no_gc, fuel
+	if rows.len<2: return 0
+	if reset:
+		rows[0]=0
+		rows[1]=0
+		return 1
+	if base_validate(name)!=as_u64(name.len): return 2
+	let row=ee_node_row(rows:, bytes:, name:)
+	if row!=0:
+		rows[row+2]=node
+		return 1
+	let p=2+3*rows[0]
+	let start=rows[1]
+	if rows.len-p<3 or bytes.len-start<name.len: return 0
+	let copied=ee_copy(edit dst: bytes.tail_mut(start), text: name)
+	rows[p]=start
+	rows[p+1]=copied
+	rows[p+2]=node
+	rows[0]+=1
+	rows[1]+=copied
+	return 1
+
+// A capability stays in the provider. Only clock work carries the two
+// conditions for reconfiguration. The request code doubles as the
+// continuation when the driver reports the operation's completion.
+sum EeDeliveryKind:
+	Call
+	Clock
+
+record EeDelivery:
+	kind: EeDeliveryKind
+	configure: bool
+
+fn ee_start_delivery(work: EeDelivery) -> u32:
+	match work.kind:
+		EeDeliveryKind.Call: return 1
+		EeDeliveryKind.Clock:
+			if work.configure: return 3
+			return 7
+
+@export_abi
+pub fn ee_delivery_request(clock: Slice[u64], timer, current, held: bool, done, verdict: u32) -> u32:
+	if done==0:
+		var kind=EeDeliveryKind.Call
+		if timer: kind=EeDeliveryKind.Clock
+		return ee_start_delivery(EeDelivery(kind:, configure: ee_configure(clock:, current:)))
+	if done==1: return 2
+	if done==2 or done==8: return 0
+	if done==3:
+		if held: return 4
+		return 7
+	if done==4 and verdict==1: return 5
+	if done==4 or done==5:
+		if verdict==0: return 6
+		return 0
+	if done==6: return 7
+	if done==7:
+		if verdict==1: return 8
+		return 0
+	return 255

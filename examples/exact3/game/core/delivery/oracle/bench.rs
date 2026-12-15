@@ -15,6 +15,7 @@ mod adapter {
     use crate::{data, Data, Entity, Tick};
     use data::DecodeError;
     use reference::{Cue, CueKey, CueKind, Message};
+    include!(env!("GC_CAPS"));
     include!(env!("GC_ADAPTER"));
 }
 
@@ -58,13 +59,5 @@ fn main() {
         assert_eq!(black_box(run()), expected);
     }
     let ns = start.elapsed().as_nanos();
-    let status = std::fs::read_to_string("/proc/self/status").unwrap();
-    let rss = status
-        .lines()
-        .find(|line| line.starts_with("VmHWM:"))
-        .unwrap()
-        .split_whitespace()
-        .nth(1)
-        .unwrap();
-    println!("{ns} {rss} {} {} {}", expected.0, expected.1, expected.2);
+    println!("{ns} {} {} {}", expected.0, expected.1, expected.2);
 }

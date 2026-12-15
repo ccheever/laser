@@ -57,3 +57,15 @@ toml.lsrk
 toml_fields.lsrk
 toml_decode.lsrk
 inputs.lsrk
+literals.lsrk
+vendor/base/toml/reader.lsrk
+vendor/base/toml/position.lsrk
+vendor/contract/syntax/shared.lsrk
+vendor/contract/syntax/lex/grammar_table.lsrk
+vendor/contract/syntax/lex/text.lsrk
+vendor/contract/syntax/lex/lib.lsrk
+vendor/contract/syntax/lex/lex_raw.lsrk
+vendor/contract/syntax/lex/literals.lsrk
+vendor/contract/syntax/lex/rows.lsrk
+vendor/contract/syntax/cursor/parser.lsrk
+vendor/contract/syntax/cursor/names.lsrk

@@ -73,6 +73,13 @@ KiB peak RSS for both together. The control repeats Rust. FFI and the
 extra error copy are included. This is a loss on a small workload and
 does not estimate integrated performance.
 
+The repeat with the refreshed compiler and same workload is in
+oracle/benchmark-378c10b8.txt. Rust and K medians were 8.54 and 11.14 ms
+respectively. Peak RSS was 2,504 KiB for the combined process. The samples
+were taken on a shared machine. A slow Rust repeat coincided with one of
+the slowest pairs. Treat these as raw baselines, with no attribution of
+memory to either arm.
+
 ## Runtime boundary and private state
 
 K receives the six-word command and offsets from the explore packer.
@@ -143,3 +150,35 @@ uses a conservative rule. Where an entire Rust test file calls the K
 adapter, replay refers to the native adapter run. There is no separate
 rung claim for those test files. Direct compiler probes, census, pure
 Rust helpers, ignored inputs and mixed files receive no replay credit.
+
+## Refreshed results
+
+The compiler pin came from compiler-pin (378c10b8), which differed from
+the value still exported as K_PIN. Rust reported 1.100.1. Lean approved
+1,846 sites and left 1,863 runtime checks on the joined library. The
+public oracle generated 69 cases. The internal oracle generated 158.
+Nine K checks cover private state, refusal and misuse. All 236 passed
+on native O3, forced ASan/UBSan, Pilot and Wasm32. The earlier combined
+Wasm check reported "wasm32 Lean certify gate failed (1877/3758 sites
+Lean-certified)" before the payload-cursor split. All 61 targeted K edits
+produced test failures. After adding oracle/edges.lsrk the independent
+rerun refused 20 of 21 samples. The reviewed equivalent is the only
+survivor. The six supplemental boundary tests run with the relevant
+kmutate groups and are separate from the 236 main cases.
+
+## Integrated result
+
+Using Cargo's host-dev profile, both complete runs returned 101. Across
+ten suites each passed 95, failed six and ignored one. The sorted names,
+outcomes and captured diagnostic excerpts agree. Cargo metadata lists no
+real dependent. The Rust test sources and fixture data matched byte for
+byte. The debug reference also produced the same named outcomes.
+
+All six failures are in tests/census.rs. Five include the unclassified
+EnvViewport::resize_with_sample method. The seeded durable input test
+fails TOML parsing with "unexpected content, expected nothing". The stock
+reader test direct_reply_leaves_independent_poll_behind_press is ignored.
+The two full Cargo logs are retained in the build directory. The evidence
+collector returns 1 and records the failing names and diagnostics.
+Five test rows reach the adapter for all their cases. Fourteen receive
+no full replay credit. No complete source row or rung 3 is claimed.

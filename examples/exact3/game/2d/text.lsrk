@@ -243,3 +243,17 @@ pub fn g2_prepare_rows(x, y, replacement: u32, edit glyphs: Slice[u32]) -> u32:
 	for i in 0..<count:
 		if glyphs[i*8]==replacement: found=i
 	return found
+
+// Inline labels own their UTF-8 bytes. Initialize the entire tail so
+// reconstructing a shorter value cannot retain bytes from its predecessor.
+@export_abi
+pub fn g2_inline(text: Slice[u8], edit bytes: Slice[u8]) -> u32:
+	facets fuel
+	if text.len>128: return 280
+	if bytes.len!=G2_TEXT_BYTES or base_validate(text)!=as_u64(text.len): return 1
+	for i in 0..<128:
+		if i<text.len:
+			bytes[i]=text[i]
+		else:
+			bytes[i]=as_u8(0)
+	return 0

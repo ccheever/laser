@@ -1,0 +1,198 @@
+fn la_jobs_sample_ticket(session, generation, serial: u64, index, generation_node: u32, epoch: u64, run: u32) -> LaShapeTicket:
+	return LaShapeTicket(session:, generation:, job_id: serial, node: LaNodeKey(index:, generation: generation_node), epoch:, run_index: run)
+
+fn la_jobs_ticket_case(t: LaShapeTicket, arm: u32, expected, cached: bool) -> bool:
+	facets fuel
+	var j=la_layout_job_new(session: t.session, generation: t.generation, tree: 1, arena: 1)
+	j.serial=t.job_id-1
+	if not la_layout_job_start(edit job: j): return false
+	let _=la_job_start_post(edit job: j, count: 1)
+	if not j.posting or j.requested!=1 or j.received!=0: return false
+	let issued=la_job_ticket(edit job: j, node: t.node, epoch: t.epoch)
+	var data: FixedArray[u64, 12]=fixed_new()
+	if la_job_pending(edit data: data.as_mut_slice(), ticket: issued, index: 0, issue: true)!=1: return false
+	var candidate=t
+	if arm==1: candidate.session=t.session+1
+	if arm==2: candidate.generation=t.generation+1
+	if arm==3: candidate.job_id=t.job_id+1
+	if arm==4: candidate.node=LaNodeKey(index: t.node.index+1, generation: t.node.generation)
+	if arm==5: candidate.node=LaNodeKey(index: t.node.index, generation: t.node.generation+1)
+	if arm==6: candidate.epoch=t.epoch+1
+	if arm==7: candidate.run_index=t.run_index+1
+	if arm==8:
+		let _=la_layout_job_cancel(edit job: j)
+	let got=la_layout_job_deliver_shaping(edit job: j, edit pending: data.as_mut_slice(), ticket: candidate, validating: false, present: true, epoch: t.epoch)
+	if got.present!=expected or (got.id!=0)!=cached: return false
+	if expected and j.received!=1: return false
+	if not expected and j.received!=0: return false
+	let retry=la_layout_job_deliver_shaping(edit job: j, edit pending: data.as_mut_slice(), ticket: t, validating: false, present: true, epoch: t.epoch)
+	return retry.present!=cached and data[2]==0
+
+pub fn test_la_jobs_rehash() -> bool:
+	facets fuel
+	var data: FixedArray[u64, 48]=fixed_new()
+	let t=la_jobs_sample_ticket(session: 4, generation: 8, serial: 6, index: 13, generation_node: 9, epoch: 17, run: 3)
+	if la_job_pending(edit data: data.as_mut_slice().take_mut(11), ticket: t, index: 3, issue: true)!=0: return false
+	if la_job_pending(edit data: data.as_mut_slice().take_mut(12), ticket: t, index: 3, issue: true)!=1: return false
+	if la_job_pending(edit data: data.as_mut_slice().take_mut(12), ticket: t, index: 4, issue: true)!=0: return false
+	var other=t
+	other.run_index=8
+	if la_job_pending(edit data: data.as_mut_slice().take_mut(12), ticket: other, index: 7, issue: true)!=0: return false
+	let _=la_job_rehash(edit data: data.as_mut_slice())
+	if la_job_pending(edit data: data.as_mut_slice(), ticket: other, index: 7, issue: true)!=2: return false
+	if data[2]!=2 or data[11]!=4 or data[20]!=8: return false
+	if la_job_pending(edit data: data.as_mut_slice(), ticket: t, index: 0, issue: false)!=1: return false
+	let _=la_job_rehash(edit data: data.as_mut_slice())
+	if la_job_pending(edit data: data.as_mut_slice(), ticket: other, index: 0, issue: false)!=2: return false
+	if la_job_pending(edit data: data.as_mut_slice(), ticket: t, index: 1, issue: true)!=2: return false
+	if la_job_shape_is_current(active: true, validating: true, serial: 6, present: true, epoch: 17, ticket: t): return false
+	if la_job_shape_is_current(active: true, validating: false, serial: 5, present: true, epoch: 17, ticket: t): return false
+	if la_job_shape_is_current(active: true, validating: false, serial: 6, present: false, epoch: 17, ticket: t): return false
+	return not la_job_shape_is_current(active: true, validating: false, serial: 6, present: true, epoch: 18, ticket: t)
+
+pub fn test_la_jobs_metric_cache() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 3074]=fixed_new()
+	var key: FixedArray[u64, 12]=fixed_new()
+	key[0]=567
+	if la_job_metric(edit rows: rows.as_mut_slice().take_mut(13), key: key.as_slice(), insert: true)!=0: return false
+	if la_job_metric(edit rows: rows.as_mut_slice(), key: key.as_slice(), insert: true)!=1: return false
+	if la_job_metric(edit rows: rows.as_mut_slice(), key: key.as_slice(), insert: true)!=0: return false
+	for i in 0..<12:
+		let old=key[i]
+		key[i]=old+1
+		if la_job_metric(edit rows: rows.as_mut_slice(), key: key.as_slice(), insert: false)!=0: return false
+		key[i]=old
+	if la_job_metric_standing(rows: rows.as_slice(), hash: 567)!=1: return false
+	if la_job_metric_standing(rows: rows.as_slice(), hash: 999)!=0: return false
+	if la_job_metric(edit rows: rows.as_mut_slice(), key: key.as_slice(), insert: false)!=1: return false
+	// Boundary reached by the oracle's 256-edit sequence. Start here
+	// to avoid copying 3,074 words at every Pilot comparison.
+	rows[0]=255
+	rows[1]=256
+	key[0]=999
+	if la_job_metric(edit rows: rows.as_mut_slice(), key: key.as_slice(), insert: true)!=256: return false
+	if rows[0]!=0 or rows[1]!=256: return false
+	key[0]=998
+	if la_job_metric(edit rows: rows.as_mut_slice(), key: key.as_slice(), insert: true)!=1: return false
+	return rows[0]==1 and la_job_metric_standing(rows: rows.as_slice(), hash: 567)==0
+
+fn la_jobs_check_case(first: bool, prev, c0, c1, font: u32, want: bool) -> bool:
+	facets fuel
+	var words: FixedArray[u32, 10]=fixed_new()
+	words[4]=c0
+	words[9]=c1
+	let range=LaRange(start: 0, end: 3)
+	let req=LaShapeRequest(paragraph: LaSpan(start: 0, count: 3), shared: la_job_none(), target: range, context: range, font: la_font_id(4), features: 0, level: 0, script: 0, lang: 0)
+	return la_job_check_shape(req:, store: b"abc", size_bits: font, words: words.as_slice(), first:, previous: LaOptionalId(present: not first, id: prev))==want
+
+pub fn test_la_jobs_shape_limits() -> bool:
+	facets fuel
+	if la_job_compare_text(text: b"abc", cached: b"abc", start: 0)!=1: return false
+	if la_job_compare_text(text: b"abc", cached: b"ab", start: 0)!=0: return false
+	if la_job_compare_text(text: b"abc", cached: b"abd", start: 1)!=0: return false
+	if la_job_chunk(start: 1024, end: 3000, limit: LA_JOB_GLYPHS)!=2048: return false
+	if la_job_chunk(start: 2048, end: 3000, limit: LA_JOB_GLYPHS)!=3000: return false
+	if la_job_chunk(start: 5, end: 70000, limit: LA_JOB_TEXT)!=65541: return false
+	if la_job_chunk(start: 0, end: 900, limit: LA_JOB_POSTS)!=32: return false
+	if la_job_shape_stage(checked: 1024, total: 3000, valid: true)!=1: return false
+	if la_job_shape_stage(checked: 3000, total: 3000, valid: true)!=2: return false
+	return la_job_shape_stage(checked: 1024, total: 3000, valid: false)==0
+
+pub fn test_la_jobs_sync() -> bool:
+	let p=LaShapeParagraph(id: 4, text: LaSpan(start: 0, count: 3), hash: 1)
+	let range=LaRange(start: 0, end: 3)
+	var input=LaShapeInput(paragraph: p, target: range, context: range, font: la_font_id(4), features: 0, level: 0, script: 0, lang: 0, metric_revision: 0)
+	let service=LaOptionalId(present: true, id: 0)
+	if la_job_shape_sync(shaper: la_job_none(), input:, store: b"abc")!=0: return false
+	if la_job_shape_sync(shaper: service, input:, store: b"abc")!=2: return false
+	input.target=LaRange(start: 0, end: 4)
+	if la_job_shape_sync(shaper: service, input:, store: b"abc")!=1: return false
+	if la_job_text_decision(equal: false, same_source: true, replaced: true)!=1: return false
+	if la_job_text_decision(equal: true, same_source: false, replaced: true)!=2: return false
+	if la_job_text_decision(equal: true, same_source: false, replaced: false)!=3: return false
+	return la_job_text_decision(equal: false, same_source: false, replaced: false)==4
+
+pub fn test_la_jobs_post_requests() -> bool:
+	facets fuel
+	var s: FixedArray[u32, 5]=fixed_new()
+	s[2]=0xfffffffe
+	for i in 0..<32:
+		if la_job_post(edit state: s.as_mut_slice(), action: 0, reply: 1, same: false, other: false)!=1: return false
+		if la_job_post(edit state: s.as_mut_slice(), action: 1, reply: 0, same: false, other: false)!=10: return false
+	if s[1]!=32 or s[0]!=32: return false
+	if la_job_post(edit state: s.as_mut_slice(), action: 10, reply: 1, same: false, other: false)!=13: return false
+	if la_job_post(edit state: s.as_mut_slice(), action: 10, reply: 0, same: false, other: false)!=12: return false
+	s[0]=0
+	if la_job_post(edit state: s.as_mut_slice(), action: 1, reply: 1, same: true, other: false)!=2: return false
+	if la_job_post(edit state: s.as_mut_slice(), action: 2, reply: 0, same: false, other: false)!=3: return false
+	if la_job_post(edit state: s.as_mut_slice(), action: 3, reply: 1, same: true, other: false)!=8: return false
+	if la_job_post(edit state: s.as_mut_slice(), action: 8, reply: 1, same: false, other: false)!=9 or s[1]!=33: return false
+	if la_job_post(edit state: s.as_mut_slice(), action: 9, reply: 1, same: false, other: false)!=1: return false
+	if la_job_post(edit state: s.as_mut_slice(), action: 1, reply: 1, same: false, other: false)!=3: return false
+	if la_job_post(edit state: s.as_mut_slice(), action: 3, reply: 0, same: false, other: false)!=8: return false
+	if la_job_post(edit state: s.as_mut_slice(), action: 8, reply: 0, same: false, other: false)!=11: return false
+	if s[4]!=0xfffffffe or s[2]!=0xffffffff: return false
+	if la_job_post(edit state: s.as_mut_slice(), action: 11, reply: 1, same: false, other: false)!=1: return false
+	return la_job_post(edit state: s.as_mut_slice(), action: 3, reply: 1, same: false, other: true)==14
+
+pub fn test_la_jobs_post_replaced() -> bool:
+	var s: FixedArray[u32, 5]=fixed_new()
+	if la_job_post(edit state: s.as_mut_slice(), action: 3, reply: 1, same: false, other: false)!=4: return false
+	if la_job_post(edit state: s.as_mut_slice(), action: 4, reply: 65536, same: false, other: true)!=5 or s[3]!=65536: return false
+	if la_job_post(edit state: s.as_mut_slice(), action: 1, reply: 65536, same: false, other: true)!=4 or s[3]!=65536: return false
+	if la_job_post(edit state: s.as_mut_slice(), action: 4, reply: 1, same: false, other: true)!=5 or s[3]!=0: return false
+	if la_job_post(edit state: s.as_mut_slice(), action: 4, reply: 0, same: true, other: true)!=8: return false
+	if la_job_post(edit state: s.as_mut_slice(), action: 4, reply: 1, same: false, other: false)!=6: return false
+	if la_job_post(edit state: s.as_mut_slice(), action: 6, reply: 0, same: false, other: false)!=8: return false
+	if la_job_post(edit state: s.as_mut_slice(), action: 4, reply: 0, same: false, other: false)!=7: return false
+	if la_job_post(edit state: s.as_mut_slice(), action: 7, reply: 0, same: false, other: false)!=11: return false
+	return s[2]==1 and s[4]==0 and s[1]==0
+
+pub fn test_la_jobs_shape_delivery() -> bool:
+	facets fuel
+	var n: FixedArray[u32, 1]=fixed_new()
+	if la_job_shape_reply(live: true, success: true, glyphs: 1024, edit received: n.as_mut_slice())!=1 or n[0]!=1: return false
+	if la_job_shape_reply(live: false, success: true, glyphs: 1025, edit received: n.as_mut_slice())!=2 or n[0]!=1: return false
+	if la_job_shape_reply(live: true, success: false, glyphs: 1025, edit received: n.as_mut_slice())!=0 or n[0]!=2: return false
+	if la_job_shape_finish(live: false, success: true)!=0 or la_job_shape_finish(live: true, success: false)!=2 or la_job_shape_finish(live: true, success: true)!=1: return false
+	if la_job_shape_cache(standing: false, same: false, text: b"a", cached: b"")!=1: return false
+	if la_job_shape_cache(standing: true, same: true, text: b"a", cached: b"a")!=1: return false
+	if la_job_shape_cache(standing: true, same: false, text: b"a", cached: b"a")!=2: return false
+	if la_job_shape_cache(standing: true, same: false, text: b"a", cached: b"b")!=0: return false
+	if la_job_shape_grow(238609293)!=477218587 or la_job_shape_grow(238609294)!=0 or la_job_shape_grow(0)!=1: return false
+	return la_job_await_post(1) and not la_job_await_post(0)
+
+pub fn test_la_jobs_shape_release() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 38]=fixed_new()
+	var ids: FixedArray[u32, 3]=fixed_new()
+	rows[1]=3
+	rows[2]=7
+	rows[14]=7
+	rows[26]=8
+	if la_job_shape_owners(rows: rows.as_slice(), edit representatives: ids.as_mut_slice())!=2 or ids[0]!=0 or ids[1]!=2: return false
+	if la_job_shape_service(linked: false, valid: true)!=0 or la_job_shape_service(linked: true, valid: false)!=1 or la_job_shape_service(linked: true, valid: true)!=2: return false
+	if la_job_shape_release(posting: false, pending: false, after: 0)!=5: return false
+	if la_job_shape_release(posting: false, pending: true, after: 0)!=4: return false
+	for i in 0..<3:
+		if la_job_shape_release(posting: true, pending: false, after: i)!=i+1: return false
+	for j in 4..<8:
+		if la_job_shape_release(posting: false, pending: true, after: j)!=j+1: return false
+	return la_job_shape_release(posting: true, pending: true, after: 3)==0 and la_job_shape_release(posting: false, pending: false, after: 8)==0
+
+pub fn test_la_jobs_malformed_glyph_buffer() -> bool:
+	facets fuel
+	let range=LaRange(start: 0, end: 1)
+	let req=LaShapeRequest(paragraph: LaSpan(start: 0, count: 1), shared: la_job_none(), target: range, context: range, font: la_font_id(1), features: 0, level: 0, script: 0, lang: 0)
+	var words: FixedArray[u32, 5125]=fixed_new()
+	if la_job_check_shape(req:, store: b"a", size_bits: 0, words: words.as_slice().take(1), first: false, previous: la_job_none()): return false
+	return not la_job_check_shape(req:, store: b"a", size_bits: 0, words: words.as_slice(), first: false, previous: la_job_none())
+
+pub fn test_la_jobs_line_visit() -> bool:
+	var buffer: FixedArray[u32, 1]=fixed_new()
+	if la_job_line_visit(phase: 0, id: 19, count: 5, held: false, edit buffer: buffer.as_mut_slice())!=1 or buffer[0]!=19: return false
+	if la_job_line_visit(phase: 1, id: 19, count: 5, held: false, edit buffer: buffer.as_mut_slice())!=4: return false
+	if la_job_line_visit(phase: 1, id: 19, count: 5, held: true, edit buffer: buffer.as_mut_slice())!=2 or buffer[0]!=5: return false
+	if la_job_line_visit(phase: 2, id: 19, count: 5, held: true, edit buffer: buffer.as_mut_slice())!=3: return false
+	return la_job_line_visit(phase: 3, id: 19, count: 0, held: false, edit buffer: buffer.as_mut_slice())==0

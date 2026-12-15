@@ -24,3 +24,38 @@ pub fn test_dg_compile_table() -> bool:
 	if not dg_compile_case(op: 24, table: b"budget.ids=true\ndiagnostic=[]", s: b"", status: 4294967296, want: b""): return false
 	if not dg_compile_case(op: 24, table: b"x=\n", s: b"", status: 8589934594, want: b""): return false
 	return dg_compile_case(op: 29, table:, s: b"", status: 4294967296, want: b"")
+
+pub fn test_dg_build_storage() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,256]=fixed_new()
+	var tiny: FixedArray[u64,16]=fixed_new()
+	var b: FixedArray[u8,64]=fixed_new()
+	var events: FixedArray[u32,256]=fixed_new()
+	var raw: FixedArray[u8,64]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	var short_: FixedArray[u8,1]=fixed_new()
+	let s=b"budget.ids=0\ndiagnostic=[]"
+	if not dg_table_ok(s): return false
+	if dg_compile(op: 26, table: s, s: b"", edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice())!=~as_u64(0): return false
+	if dg_compile(op: 26, table: s, s: b"", edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: short_.as_mut_slice(), edit dst: dst.as_mut_slice())!=~as_u64(0): return false
+	var p=dg_state()
+	let full=dg_import(edit p:, edit t: tiny.as_mut_slice(), edit b: b.as_mut_slice(), s: b"", edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice())
+	if full!=0 or p.err!=1: return false
+	p=dg_state()
+	let bad=dg_import(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), s: b"x=true", edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice())
+	return bad==0 and p.err==0
+
+pub fn test_dg_preflight_refusals() -> bool:
+	facets no_gc, fuel
+	let table=b"budget.ids=1\n[[diagnostic]]\nid='a.b'\nclass='finding'\nseverity='warning'\nlayer='x'\ntitle='t'\nrule='y'"
+	if not dg_compile_case(op: 28, table: b"diagnostic=[]", s: b"", status: 4294967296, want: b""): return false
+	if not dg_compile_case(op: 28, table:, s: b"\x00", status: 4294967296, want: b""): return false
+	if not dg_compile_case(op: 28, table:, s: b"\x00\x00\x00\x00\x01\x01", status: 4294967296, want: b""): return false
+	if not dg_compile_case(op: 28, table:, s: b"\x03\x00\x00\x00a.b\x01", status: 4294967296, want: b""): return false
+	if not dg_preflight_case(table:, inventory: b"\x03\x00\x00\x00a.b\x01\x01\x01\x00\x00\x00x\x00\x00\x01\x00\x00\x00y\x00\x00", want: b"fixtures/x has no row in tables/diagnostics.toml: add the row or delete the fixture"): return false
+	var t: FixedArray[u64,1024]=fixed_new()
+	var b: FixedArray[u8,1024]=fixed_new()
+	var raw: FixedArray[u8,512]=fixed_new()
+	var events: FixedArray[u32,1024]=fixed_new()
+	var tiny: FixedArray[u8,1]=fixed_new()
+	return dg_compile(op: 28, table:, s: b"", edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: tiny.as_mut_slice())==~as_u64(0)

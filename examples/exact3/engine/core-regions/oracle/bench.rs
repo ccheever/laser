@@ -30,7 +30,7 @@ fn sample(mode: usize) -> (u128, usize) {
                 if span == 0 {
                     break;
                 }
-                cursor = span as u32;
+                cursor = u32::try_from(span & 0xffff_ffff).unwrap();
                 sum += black_box(&s[(span >> 32) as usize..cursor as usize]).len()
             }
         } else {

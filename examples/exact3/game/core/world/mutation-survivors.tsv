@@ -1,0 +1,6 @@
+file	line	was	became	reason
+hash_plan.lsrk	32	3	4	The preceding source==4 branch returns unconditionally. Extending the upper bound from 3 to 4 cannot admit another value here.
+columns.lsrk	11	2	3	A third-point pivot still lies in [lo, hi), selects the same exact match in the strictly sorted directory and strictly shrinks the interval on every miss. No comparison count is public.
+columns.lsrk	21	>	>=	An exact u32 max slot returns u32 max through either the checked refusal or the final conversion. Both represent no slot.
+columns.lsrk	21	4294967295	4294967294	Only u32 max now returns early. Its converted value was the same refusal sentinel.
+writes.lsrk	37	0	1	The stamp constructor always stores zero when known is false. The changed digest argument cannot reach a live or pending stamp.

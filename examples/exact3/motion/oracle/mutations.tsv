@@ -286,3 +286,170 @@ engine_timeline	missing	else if held: local=prior	else if held: local=0.0
 engine_timeline	seek	local=progress*end	local=progress+end
 engine_timeline	moved	var moved=not held	var moved=held
 engine_timeline	unbind	return motion_result(now-prior)	return motion_result(now+prior)
+engine_path	remove	if tracked: return 1	if tracked: return 0
+engine_path	observe	if not tracked: return 2	if not tracked: return 0
+engine_path	coverage	if explicit and not covered	if explicit and covered
+engine_path	compare	not starts or not compatible	not starts or compatible
+engine_path	reverse	if easing and reverses	if easing and not reverses
+engine_path	shorten	progress*shortening	progress+shortening
+engine_path	settled	if had_slot: return 222	if had_slot: return 158
+engine_path	ends	return tracked and running	return tracked or running
+engine_path	present	if not motion_engine_path_ends	if motion_engine_path_ends
+engine_played	ownership	if owned or not running or not ready	if not running or not ready
+engine_played	copy	if spring: curve=1	if not spring: curve=1
+engine_played	start	pending: s[43], now:	pending: now, now:
+engine_played	wait	waits: r.pending!=MOTION_NONE	waits: r.pending==MOTION_NONE
+engine_played	handoff	MOTION_ENGINE_UNINDEX|0x40000	MOTION_ENGINE_UNINDEX|0
+engine_played	reclaim	if not played: return 0	if played: return 0
+engine_played	restore	if restore: return retire	if not restore: return retire
+engine_played	resume	if not done: return retire|MOTION_ENGINE_PRESENT|MOTION_ENGINE_INDEX	if not done: return retire|MOTION_ENGINE_PRESENT
+engine_played	path	return played and running and tracked	return running and tracked
+engine_played	retire	if running and not done	if running and done
+engine_hold	reserve	count>0xffffffffffffffff-serial	count>=0xffffffffffffffff-serial
+engine_hold	pair	p: 1, serial: serial+1	p: 1, serial: serial
+engine_hold	time	if at<now: return 3	if at<=now: return 3
+engine_hold	missing	if not observed: return 0	if observed: return 0
+engine_hold	supplied	if supplied: return input	if supplied: return presented
+engine_hold	preflight	if not translation or not scale	if not translation and not scale
+engine_hold	second	if not first or not second	if not first and not second
+engine_hold	held	return kind==1 and current==serial	return kind==1 or current==serial
+engine_hold	returning	kind==2 and current==serial and running	kind==1 and current==serial and running
+engine_hold	update	if not live: return 0	if live: return 0
+engine_hold	velocity	return live and motion_finite(at)	return live or motion_finite(at)
+engine_hold	sample	return motion_engine_hold_velocity(live:, at:) and	return motion_engine_hold_velocity(live:, at:) or
+engine_hold	cleanup	if held[i]==serial: return true	if held[i]!=serial: return true
+engine_hold	cancel	if release: return v	if not release: return v
+engine_hold	fallback	if fallback: return 2	if fallback: return 0
+engine_hold	still	if still: return 0	if not still: return 0
+engine_hold	declaration	if starts: return 1	if starts: return 2
+engine_hold	fling	let launch=fling and kind==MOTION_TRANSITION_SPRING	let launch=not fling and kind==MOTION_TRANSITION_SPRING
+engine_hold	release	let wait=frame and not fling	let wait=frame or not fling
+engine_hold	duration	duration: s[54], delay: s[55]	duration: s[54], delay: 0.0
+engine_hold	tracker	if not begin: return update	if begin: return update
+gesture_mod	knee	MOTION_GESTURE_SWIPE_KNEE: f64=64.0	MOTION_GESTURE_SWIPE_KNEE: f64=65.0
+gesture_mod	resistance	high+(raw-high)*resistance	high+(raw-high)/resistance
+gesture_mod	catch	low-(low-presented)/resistance	low-(low-presented)*resistance
+gesture_types	bits	return bits&63	return bits&31
+gesture_types	intersect	let bits=left&right	let bits=left|right
+gesture_types	auto	if bits==63: return bits	if bits==63: return 31
+gesture_types	horizontal	s: b"pan-x"	s: b"pan-y"
+gesture_types	vertical	s: b"pan-down"	s: b"pan-up"
+gesture_types	zoom	if (m&16)!=0	if (m&16)==0
+gesture_types	insets	trailing: inf	trailing: 0.0
+gesture_types	ios	stiffness: 300.0	stiffness: 301.0
+gesture_types	android	slop: 8.0	slop: 9.0
+gesture_types	web	damping: 30.0	damping: 33.0
+gesture_types	taps	dst[2]=0.35	dst[2]=0.36
+gesture_types	long	dst[2]=10.0	dst[2]=11.0
+gesture_types	pan	if axes==0:	if axes==1:
+gesture_types	pinch	dst[1]=0.02	dst[1]=0.03
+gesture_types	rotate	dst[1]=0.05	dst[1]=0.04
+gesture_types	duration	r[2]<=0.0: return 2	r[2]<0.0: return 2
+gesture_types	pointers	r[4]<r[3]	r[4]<=r[3]
+gesture_types	lock	r[5]>=f64_from_bits	r[5]>f64_from_bits
+gesture_types	edges	not motion_gesture_nonnegative(r[8])	motion_gesture_nonnegative(r[8])
+gesture_types	reason	tap required_taps must be >= 1	tap required_taps must be >= 2
+gesture_types	diagnostic	gesture.unknown:	gesture.absent:
+gesture_types	format	num_unsigned(edit dst:, pos: p, v: node)	num_unsigned(edit dst:, pos: p, v: 0)
+gesture_commit	wire	return tag+9	return tag+8
+gesture_commit	before	if has_before: pos=	if not has_before: pos=
+gesture_commit	escape	if byte==8:	if byte==9:
+gesture_commit	hex	b"0123456789abcdef"	b"0123456789ABCDEF"
+gesture_commit	width	if tag==4: return 6	if tag==4: return 5
+gesture_commit	delimiter	if i!=0: p=num_byte	if i==0: p=num_byte
+gesture_commit	finite	if not motion_finite(numbers[i])	if motion_finite(numbers[i])
+gesture_commit	height	numbers[0]>=0.0	numbers[0]>0.0
+gesture_commit	scale	zoom>0.0 and motion_finite(zoom)	zoom>=0.0 and motion_finite(zoom)
+gesture_commit	payload	w.needed<=as_u64	w.needed<as_u64
+gesture_commit	drop	has_before and base_compare	has_before or base_compare
+gesture_commit	tap	taps>=2	taps>=3
+gesture_commit	haptic	return 0x020308	return 0x020803
+gesture_commit	capture	return 0x090807060504	return 0x09080706
+gesture_commit	commit	return 0x0c0d0a0504	return 0x0c0d0a04
+gesture_commit	quick	if phase==1 and active	if phase==1 and not active
+gesture_commit	cancel	return 0x080b	return 0x08
+gesture_commit	limit	if x< -12000.0: return -12000.0	if x< -12000.0: return -13000.0
+gesture_program	power	if y==0.0 or x==1.0: return 1.0	if y==0.0 or x==1.0: return 0.0
+gesture_program	near	let t=a-1.0	let t=a-1.1
+gesture_program	lower	s=0.000001	s=0.00001
+gesture_program	inverse	power: 1.0/resistance	power: resistance
+gesture_program	map	if m[4]!=0.0	if m[4]==0.0
+gesture_program	height	if p==4 and (low<0.0	if p==4 and (low< -10.0
+gesture_program	scale	if p==1 and low<=0.0	if p==1 and low< -10.0
+gesture_program	opacity	high>1.0): return 32	high>5.0): return 32
+gesture_program	hard	b[5]>b[7]: return 11	b[5]<b[7]: return 11
+gesture_program	knee	if not motion_program_resistance(b[3])	if motion_program_resistance(b[3])
+gesture_program	order	d[i-1]>=d[i]	d[i-1]>d[i]
+gesture_program	detents	if d.len==0 or d.len>	if d.len==0 or d.len<
+gesture_program	tau	r[1]<0.0: return 17	r[1]< -2.0: return 17
+gesture_program	threshold	r[2]<0.0: return 16	r[2]< -2.0: return 16
+gesture_program	target	if r[4]!=0.0 and not motion_finite(r[5])	if r[4]==0.0 and not motion_finite(r[5])
+gesture_program	spring	if motion_spring_config_validate(s)!=0	if motion_spring_config_validate(s)==0
+gesture_program	transform	a[6]<=0.0: return 27	a[6]<0.0: return 27
+gesture_program	pan	a[32],high: a[33]	a[33],high: a[32]
+gesture_program	channel	a[2]==2.0 and p!=0	a[2]==2.0 and p==0
+gesture_program	gain	a[3]==0.0: return 5	a[3]==1.0: return 5
+gesture_program	haptic	h[i*4+2]<0.0	h[i*4+2]< -2.0
+gesture_program	companion	c[j]<1.0 or c[j]>4.0	c[j]<0.0 or c[j]>4.0
+gesture_program	range	c[j+3]==c[j+4]	c[j+3]!=c[j+4]
+gesture_program	initial	if not motion_value_is_finite(v) or	if motion_value_is_finite(v) or
+gesture_program	node	as_u64(f64_to_i64_sat(a[36]))<<32	as_u64(f64_to_i64_sat(a[36]))<<31
+gesture_program	capacity	if a.len<38 or h.len<need: return 0xffffffff	if a.len<38 or h.len<need: return 0
+gesture_program	swipe	a[6]= -knee	a[6]=knee
+gesture_program	sheet	a[14]=0.15	a[14]=0.2
+gesture_program	drag	gain: -1.0,resistance:	gain: 1.0,resistance:
+gesture_program	center	a[2]=y	a[2]=x
+gesture_program	catch	if delta==0.0: return MotionFour(x: caught	if delta==0.0: return MotionFour(x: origin
+gesture_program	clamp	if l<b[1] and v>l	if l>b[1] and v>l
+gesture_program	bound	raw: origin+delta	raw: caught+delta
+gesture_program	speed	if x< -limit: return -limit	if x< -limit: return limit
+gesture_program	mask	if p==0 and ch==1	if p==0 and ch==0
+gesture_program	projection	current+velocity*tau	current-velocity*tau
+gesture_program	tie	and velocity>0.0	and velocity<0.0
+gesture_dsl	cycle	if state[child]==1: return 301	if state[child]==1: return 302
+gesture_dsl	depth	if d>MOTION_GESTURE_TYPES_MAX_COMBINATOR_DEPTH	if d>=MOTION_GESTURE_TYPES_MAX_COMBINATOR_DEPTH
+gesture_dsl	lookup	or b>=u32_to_f64(n): return 6	or b>=u32_to_f64(n): return 5
+gesture_dsl	self	if a==b: return 41	if a==b: return 42
+gesture_dsl	gap	edges[at+4]<=0.0	edges[at+4]<0.0
+gesture_dsl	exclusive	if prev==1.0 and reverse: return 44	if prev==1.0 and reverse: return 43
+gesture_dsl	simultaneous	if prev==1.0: return 42	if prev==1.0: return 43
+gesture_dsl	duplicate	if error!=0 and error!=304	if error!=0 and error!=305
+gesture_dsl	index	and digit>5	and digit>6
+gesture_dsl	scroll	b"handoff"): return 4	b"handoff"): return 3
+gesture_dsl	number	if not motion_finite(x): return 11	if not motion_finite(x): return 10
+gesture_dsl	pointers	if count>255: return 30	if count>256: return 30
+gesture_dsl	range	r[4]=u32_to_f64(b)	r[4]=u32_to_f64(a)
+gesture_dsl	space	if motion_parse_space(as_u32(c)):	if as_u32(c)==32:
+gesture_dsl	direction	b"negative"): r[0]=1.0	b"negative"): r[0]=2.0
+gesture_dsl	height	b"height"):	b"heights"):
+gesture_dsl	axis	r[7]=MOTION_GESTURE_SWIPE_EDGE	r[7]=0.0
+gesture_dsl	target	has: r[3]!=0.0	has: r[3]==0.0
+gesture_dsl	swipe	r[1]=MOTION_GESTURE_SWIPE_KNEE	r[1]=16.0
+gesture_dsl	tap	if n>255: return 24	if n>256: return 24
+gesture_dsl	press	duration: 0.4,edit dst: r	duration: 0.5,edit dst: r
+gesture_dsl	pinch	r[1]=0.05	r[1]=0.02
+gesture_dsl	rotate	r[1]*0.017453292519943295	r[1]*0.017
+gesture_dsl	center	x: r[2],y: r[3],low:	x: r[3],y: r[2],low:
+gesture_dsl	detents	r[10]=u32_to_f64(n+1)	r[10]=u32_to_f64(n)
+gesture_dsl	split	if depth==0: return 7	if depth==0: return 8
+gesture_dsl	empty	if raw.count==0: return 3	if raw.count==0: return 2
+gesture_dsl	limit	if count>=256 and	if count>=255 and
+gesture_dsl	staging	if not num_utf8(s): return 401	if not num_utf8(s): return 400
+gesture_script	empty	if cursor==r.len: return 0	if cursor==r.len: return 1
+gesture_script	single	if v==0: return 1	if v==0: return 2
+gesture_script	capacity	if n+as_u64(used)>=0xffffffff: return MOTION_NONE	if n+as_u64(used)>=0xffffffff: return 1
+gesture_script	push	dst[i]=r[i]	dst[i]=0
+gesture_script	chain	dst[at+9+i]=chain[i]	dst[at+9+i]=0
+gesture_script	edge	leading: f64_from_bits(r[4])	leading: f64_from_bits(r[5])
+gesture_script	release	if i>steps: return 2	if i>=steps: return 2
+gesture_script	move	x+(y-x)*f	x+(x-y)*f
+gesture_script	drag	let x=motion_script_lerp(a: r[1]	let x=motion_script_lerp(a: r[2]
+gesture_script	rotation	let dy=radius*motion_math_sin(angle)	let dy=radius*motion_math_cos(angle)
+gesture_script	pair	x: cx+dx	x: cx-dx
+gesture_script	order	pointer_id: as_u32(r[1]),phase:,x: cx+dx	pointer_id: as_u32(r[0]),phase:,x: cx+dx
+gesture_script	read	time_s: f64_from_bits(r[5]),edge:	time_s: f64_from_bits(r[4]),edge:
+gesture_script	refuse	if failed or cursor>r.len	if cursor>r.len
+gesture_script	arena	var op=action[0]+1	var op=action[0]+2
+gesture_script	cancel	op=7	op=6
+gesture_script	enable	op=8	op=7
+gesture_script	interrupt	op=9	op=6

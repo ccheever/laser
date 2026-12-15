@@ -18,6 +18,46 @@ pub fn boundaries(id: usize, visit: &mut dyn FnMut(Words)) {
             x.to_bits()
         }
     };
+    // Audit counterexamples, both sides of the ratio cut, and powf's
+    // large-exponent shortcut where platform powf and libm disagree.
+    match (name, single) {
+        ("atan2", true) => {
+            for y in [0xcb7fffff, 0xcb800000, 0xcb800001] {
+                visit([y, 0x3e800000, 0]);
+            }
+        }
+        ("sin" | "cos" | "sincos" | "tan", true) => {
+            for x in [0x5b934bde, 0x59f0d69d, 0x4d40c197, 0xcd40c197] {
+                visit([x, 0, 0]);
+                visit([x, 1, 0]);
+            }
+        }
+        ("sin" | "cos" | "sincos" | "tan", false) => {
+            for x in [
+                0x42f938db8e9b7fcf,
+                0x40f8ac3800000000,
+                0xc0feca06315c6c15,
+                0x7506ac5b262ca1ff,
+                0xf506ac5b262ca1ff,
+            ] {
+                visit([x, 0, 0]);
+                visit([x, 1, 0]);
+            }
+        }
+        ("log1p", false) => visit([0x4343109520000005, 0, 0]),
+        ("pow", true) => {
+            visit([0x3f7ffff7, 0xcd0c9090, 0]);
+            visit([0x3f7ffff5, 0x4d0fed32, 0]);
+        }
+        ("fma", true) => visit([1, 0x4b800000, 3]),
+        ("fma", false) => {
+            visit([0, inf, 0x7ff8000000001234]);
+            visit([0x40f86a0000000000, inf + 1, inf + 2]);
+        }
+        ("fmod" | "pow", false) => visit([0x7ff8000000001234, inf + 1, 0]),
+        ("hypot", true) => visit([inf + 1, inf + 2, 0]),
+        _ => {}
+    }
     let mut near = |v: u64| {
         for a in [v - 1, v, v + 1] {
             for x in [a, a | sign] {

@@ -4,8 +4,8 @@ use exact_gpu_device::{ShaderEntryReflection, ShaderKey, ShaderReflection, Stage
 use exact_gpu_manifest::{encode_vulkan_manifest, vulkan::BakedVulkanShader};
 use std::time::Instant;
 
-fn main() {
-    for n in [2_000, 8_000, 32_000] {
+pub fn main() {
+    for n in [255, 256, 257, 2_000, 8_000, 32_000] {
         for repeat in [false, true] {
             let mut entries = Vec::new();
             let mut input = 1u64.to_le_bytes().to_vec();
@@ -43,7 +43,13 @@ fn main() {
             let rust = start.elapsed();
             assert_eq!(expected.contains("duplicate"), repeat);
             let mut out = vec![0; n * 4];
-            assert_eq!(gm_call(26, 0, &input, &mut out[..4 * n - 1]), Ok(2 << 32));
+            let short = gm_call(26, 0, &input, &mut out[..4 * n - 1]);
+            let refusal = Ok((1 << 32) | expected.len() as u64);
+            assert_eq!(
+                short,
+                if n <= 256 { refusal } else { Ok(2 << 32) },
+                "short heap loan, n={n}"
+            );
             let start = Instant::now();
             assert_eq!(
                 gm_call(26, 0, &input, &mut out),

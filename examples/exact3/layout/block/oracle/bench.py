@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import statistics
 import subprocess
+import sys
 
 tmp = Path(os.environ["TMPDIR"])
 exe = tmp / "bench"
@@ -13,12 +14,14 @@ checksum = set()
 
 
 def sample(mode):
-    p = subprocess.run(["/usr/bin/time", "-l", exe, mode], text=True, capture_output=True, check=True)
+    # GNU time reports KiB. Darwin time reports bytes.
+    opts = ["-f", "%M maximum resident set size"] if sys.platform=="linux" else ["-l"]
+    p = subprocess.run(["/usr/bin/time", *opts, exe, mode], text=True, capture_output=True, check=True)
     elapsed, answer = map(int, p.stdout.split())
     checksum.add(answer)
     assert len(checksum)==1 and answer!=0
     rss = int(re.search(r"(\d+)\s+maximum resident set size", p.stderr)[1])
-    return elapsed, rss, answer
+    return elapsed, rss*1024 if sys.platform=="linux" else rss, answer
 
 
 def bench(run, owner, deps):

@@ -14,7 +14,7 @@ edits = [
  ('fixed','held[i]=0','held[i]=1'),
  ('required','if count>0xffffffff-start: return -1','if count>0xffffffff-start: return 0'),
  ('product','end>0xffffffff/stride: return -1','end>0xffffffff/stride: return 0'),
- ('new_cells','data[cursor]=fill[k]','data[i]=0'),
+ ('new_cells','data[cursor]=fill[k]','data[cursor]=0'),
  ('zero','data[i]=0','data[i]=1'),
  ('reserve','need>as_i64(data.len)','need>=as_i64(data.len)'),
  ('mark','if ticket.first>ticket.end or ticket.end>m.elements: return -1','if ticket.first>ticket.end or ticket.end>m.elements: return -2'),
@@ -134,4 +134,51 @@ edits.extend([
 edits.extend([
     ('dirty_two','if count<2: return count','if count<=2: return count'),
     ('dirty_nested','else if (current&0xffffffff)>(last&0xffffffff):','else if true:'),
+])
+edits.extend([
+    ('index_size','as_u64(words/6)','as_u64(words/3)'),
+    ('index_key','(nodes[p]<<32)|nodes[p+1]','nodes[p]|nodes[p+1]'),
+    ('index_stale','next.old=found&0xffffffff','next.old=0'),
+    ('index_used','if t.used>nodes.len: return next','if t.used>=nodes.len: return next'),
+    ('index_free','slot=nodes[p+1]','slot=0'),
+    ('index_detach','nodes[p+1]=next.old','nodes[p+1]=0'),
+    ('walk_step','cursor[0]=next','cursor[0]=head'),
+    ('walk_left','cursor[1]=left','cursor[1]=remaining'),
+    ('walk_limit','width>512 or width>remaining','width>=512 or width>remaining'),
+    ('side_before','a=(at<<9)|(place-1)','a=(at<<9)|place'),
+    ('side_after','b=(at<<9)|(place+1)','b=(at<<9)|place'),
+    ('side_cut','b=(at+1)<<9','b=at<<9'),
+    ('side_previous','a=((at-1)<<9)|(previous-1)','a=((at-1)<<9)|previous'),
+])
+edits.extend([
+    ('owner_view','h=(h^as_u32(scope>>32))*%16777619','h=h*%16777619'),
+    ('owner_key','h=(h^as_u32(key[i]))*%16777619','h=h*%16777619'),
+    ('owner_entity','if kind==1:\n\t\tfor i in 0..<key.len:', 'if kind==0:\n\t\tfor i in 0..<key.len:'),
+    ('owner_probe','if at+1<count: return as_u64(at+1)','if at+1<count: return as_u64(at)'),
+    ('owner_hit','if cmp==0: return 0x100000000|as_u64(at)', 'if cmp==0: return 0x100000000'),
+    ('owner_swap','if count==1: return 0x100000000','if count!=1: return 0x100000000'),
+])
+edits.extend([
+    ('sparse_request','as_u64(rows*%65)','as_u64(rows*%64)'),
+    ('sparse_addr','let base=as_u32(id)*%65','let base=as_u32(id)*%64'),
+    ('sparse_slot','slot>>12,first: false','slot>>13,first: false'),
+    ('sparse_read','return rc_page_has(words: page.take(64),slot:)','return false'),
+    ('sparse_raw','let initial=counts[0]','let initial: u64=0'),
+    ('sparse_fresh','data[fresh+j]=0','data[fresh+j]=1'),
+    ('sparse_delta','delta=delta+%changed','delta=changed'),
+    ('sparse_purge','if key>=524288: break','if key>524288: break'),
+    ('sparse_forget','live-=used','live+=used'),
+    ('sparse_release','if (op>>32)==2:', 'if (op>>32)==3:'),
+    ('sparse_data','page[64]=(op>>16)&65535','page[64]=op&65535'),
+    ('sparse_missing','if pair==0xffffffffffffffff and add:', 'if pair==0xffffffffffffffff:'),
+])
+edits.extend([
+    ('scope_world','if present: flag=1','if present: flag=0'),
+    ('scope_tag','return (tag<<32)|(id&0xffffffff)','return id&0xffffffff'),
+    ('route_slot','if slot<0x80000000: return 0','if slot<=0x80000000: return 0'),
+    ('route_latest','if latest: return 2','if latest: return 1'),
+    ('route_extent','if second>first: high=second','if second<first: high=second'),
+    ('route_copy','let source=((dst^1)<<31)|start','let source=(dst<<31)|start'),
+    ('route_limit','count>0x80000000-start','count>=0x80000000-start'),
+    ('route_conversion','if run: return (as_u64(holes)<<32)|2','if run: return 2'),
 ])

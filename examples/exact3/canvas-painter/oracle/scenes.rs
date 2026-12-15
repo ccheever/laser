@@ -236,6 +236,7 @@ fn main() {
         &[shade, (ShadowOffset, &[1., 0.]), rect],
         &[shade, (ShadowBlur, &[1.0e7]), rect],
         &[(PutImageData, &[64., 0., 1., 1., 42.])],
+        &[(PutImageData, &[0., 64., 1., 1., 42.])],
         &[(GlobalAlpha, &[1.]), (Font, &[0.; 9]), rect],
         &[g, (StrokeGradient, &[4.]), (StrokeRect, &[0., 0., 4., 4.])],
         &[
@@ -260,6 +261,15 @@ fn main() {
     ] {
         draw(&mut fresh(), ops);
     }
+    draw(
+        &mut fresh(),
+        &[
+            (MoveTo, &[1., 1.]),
+            (QuadTo, &[2., 6., 4., 4.]),
+            (CubicTo, &[6., 1., 9., 2., 7., 7.]),
+            (Stroke, &[]),
+        ],
+    );
     for repetition in 0..4 {
         let mut cx = fresh();
         let image = Image {
@@ -285,6 +295,16 @@ fn main() {
                 (StrokeRect, &[0., 0., 7., 7.]),
             ],
         );
+        let fill = (FillPattern, &[1.][..]);
+        let shift = (ShadowOffset, &[1., 1.][..]);
+        let high = (ImageSmoothing, &[1., 2.][..]);
+        let singular = (PatternTransform, &[1., 0., 0., 0., 0., 0., 0.][..]);
+        let blend = (Composite, &[1.][..]);
+        draw(&mut cx, &[fill, singular, high, shade, shift, blend, rect]);
+        draw(&mut cx, &[fill, high, shade, shift, blend, rect]);
+        draw(&mut cx, &[fill, shade, shift, blend, rect]);
+        // All three draws were refused. The old transform must still work.
+        draw(&mut cx, &[fill, rect]);
         let draw_image = (DrawImage, &[1., 0., 0., 2., 2., 0., 0., 1., 1.][..]);
         draw(&mut cx, &[(ImageSmoothing, &[1., 1.]), draw_image]);
         draw(&mut cx, &[(ImageSmoothing, &[1., 2.]), draw_image]);

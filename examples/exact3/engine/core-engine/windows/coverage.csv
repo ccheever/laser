@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-engine/src/app.rs,742,src,partial,2,wake.lsrk registry.lsrk digest.lsrk snapshot.lsrk bounds.lsrk window.lsrk,registry and EXNV replayed - engine integration pending
-engine/core-engine/tests/multi_window_1212.rs,1181,test,untouched,0,,eight cases
+engine/core-engine/src/app.rs,742,src,complete,2,wake.lsrk registry.lsrk digest.lsrk snapshot.lsrk bounds.lsrk window.lsrk effects.lsrk,K owns policies and effect sequencing - host executes requests and loans
+engine/core-engine/tests/multi_window_1212.rs,1181,test,replayed,2,oracle/vectors.tsv oracle/adapter,8 unmodified cases passed - full gate blocked by E0063 and missing Lake

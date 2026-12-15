@@ -1,5 +1,5 @@
 """Run one kmutate copy against the appropriate fresh Rust vectors."""
-import os, sys
+import os, shutil, sys
 from pathlib import Path
 
 def read(stem):
@@ -10,12 +10,12 @@ def lead(name):
         files=["vendor/base/text","lead/action_bits","lead/action","oracle/action_replay"]
         keys=["held","action"]
     elif name in ("window2d","window_storage"):
-        files=["lead/window2d","lead/window_storage","oracle/window_trace","oracle/native",
-               "oracle/window_replay","lead/window2d_tests"]
+        files=["lead/window2d","lead/window_storage","lead/window2d_tests","oracle/window_trace","oracle/native",
+               "oracle/window_replay"]
         keys=["bounds","traces_0","exhaustion"]
     elif name in ("column","types"):
         files=["lead/column","oracle/column_replay","lead/types_tests"]
-        keys=["columns"]
+        keys=["columns","pages"]
     elif name=="slot":
         files=["lead/slot","oracle/slot_replay","lead/slot_tests"]
         keys=["slots","slot_images"]
@@ -39,6 +39,7 @@ def lead(name):
 
 def storage(name):
     parts={
+        "word_pool":[("word_pool","pool")],
         "shared":[("shared","pool"),("retention","retention")],
         "directory":[("directory","short_directory")],
         "ordered":[("ordered","short_ordered"),("cost","cost")],
@@ -47,6 +48,7 @@ def storage(name):
         "table":[("table","table")],
     }
     unit=""
+    if name=="word_pool": unit+=read("storage/shared")
     if name=="wire": unit+=read("vendor/base/text")
     if name in ("index","table"): unit+=read("storage/directory")
     if name=="table": unit+=read("storage/index")
@@ -61,6 +63,11 @@ def storage(name):
     return unit
 
 target=Path(sys.argv[1])
+if target.stem=="word_pool":
+    sys.path.insert(0,str(Path.cwd()/"storage/oracle"))
+    from paged import check_paged
+    shutil.copyfile(Path(os.environ["STORE_VECTORS"])/"retention.bin","retention.bin")
+    check_paged(Path.cwd(), Path.cwd()/"storage")
 if target.stem=="types":
     from contract import check
     check(read("types"))

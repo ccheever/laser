@@ -97,7 +97,7 @@ byte-identical. No new numeric conversion, JSON parser or collection
 was implemented locally. The whitespace predicate implements Rust
 White_Space and the JSON projection is specific to this adapter.
 
-## Remaining integration
+## Integration at the three-file checkpoint
 
 The checker and editor still determine the designs, values, ops and
 callback answers. Calling either suite therefore tests the substitutions
@@ -108,9 +108,9 @@ private-to-public conversions and vectors. In particular, the proposed
 request sequence for file publication has no implementation here.
 No independent reviewer was invoked and no shipping change follows.
 
-## Combined core result
+## Three-file core result
 
-[Evidence](evidence.json) covers 36 functions on native64 and wasm32.
+The first combined run covered 36 functions on native64 and wasm32.
 Lean approved 147 of 218 sites on each target. The other 71 retain
 runtime checks. The native sibling smoke test loads seven modules.
 The Wasm library occupied 14,234 bytes. The replay module, including
@@ -119,7 +119,7 @@ its vectors, occupied 276,116 bytes. Node ran all seven checks.
 All seven checks passed on optimized native, forced-check ASan/UBSan
 and Pilot over 1,809 Rust rows across the four streams. A row may be
 one operation within a trace. These are not 1,809 Rust unit tests.
-All 44 [mutants](oracle/mutations.tsv) were refused by replay. With
+Replay refused all 44 mutations at that checkpoint. With
 all three production modules bypassed, the unmodified suites passed
 279 Forma and 205 contract-lower tests. Upstream ignores three
 operand_limits cases in both runs. The suite retains 46 Forma unit
@@ -298,3 +298,28 @@ rounds gave K/stock median 0.596 (0.326–1.118) and control/stock
 0.947 (0.729–1.141). One K sample was slower than stock. Each median
 peak RSS was 2,162,688 bytes. The control variation and narrow workload
 preclude an adoption decision.
+
+## Verified six-file integration
+
+The [combined check](evidence.json) on 378c10b8 and rustc 1.100.1
+ran the same 33 checks on optimized native, forced-check ASan/UBSan,
+Pilot and Node Wasm. The 2,189 Rust rows include 716 names, 81
+selector traces, 739 lexical rows, 273 budget operations, 64 condition
+cases, 138 designs and 178 layout or replacement cases. Replay rejected
+all 78 targeted mutations. The native stress loop again matched all
+36,000 results. The second native audit reproduced the sampled outcomes
+above, including the single timeout.
+
+Lean approved 515 of 932 sites across 83 functions on each target.
+The 417 remaining checks stay in place. The Wasm library used 61,047
+bytes and replay used 550,836 bytes. Joining production code without
+a Rust tree, running the combined build after merging ff3c572c6 and
+running the benchmark all yielded the same K source digest.
+
+Stock and integrated runs each passed 279 Forma tests and 205
+contract-lower tests. Both also passed all three ignored operand
+limit cases when run separately. The adapter bypasses six of 53
+source files. All nine cases of tests/it/fmt.rs run against K.
+The other 47 source and 22 test files belong to ten open groups.
+No group checks or requests had arrived at this merge. Passing the
+suites with remaining Rust bodies only supports the [listed rows](core/coverage.csv).

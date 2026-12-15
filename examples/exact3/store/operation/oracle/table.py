@@ -8,8 +8,7 @@ import subprocess
 s = Path(os.environ['S'])
 laser = os.environ['LASER']
 raw = (Path(os.environ['R']) / 'tables/operation.json').read_bytes()
-rust = next((Path(os.environ['CARGO_TARGET_DIR']) / 'release/build').glob(
-    'exact-operation/*/out/operation.rs')).read_text()
+rust = (s/'operation.rs').read_text()
 constants = dict(re.findall(r'pub const (\w+): \w+ = (\d+);', rust))
 assert len(constants) == 10
 enums, instructions = rust.split("pub enum Instruction")
@@ -49,7 +48,10 @@ fn op_table_case(data: Slice[u8], wanted: bool) -> bool:
     return op_same_bytes(a: abi.as_slice(), b: {literal((s/'types.rs').read_bytes())}, n: lens[1])
 """
 cases = [raw]
-for before, after in [(b'"tag": 12', b'"tag": 11'), (b'"tag": 1,', b'"tag": 256,'),
+for before, after in [(b'"magic"', b'"mag ic"'), (b'"Type":', b'"":'),
+                      (b'"Text": 1', b'"1ext": 1'), (b'"Bool": 3', b'"Bool": 256'),
+                      (b'key_arity', b'key_aritx'), (b'["i64"]', b'["i65"]'),
+                      (b'"tag": 12', b'"tag": 11'), (b'"tag": 1,', b'"tag": 256,'),
                       (b'"Bool": 3', b'"Bool": 2'), (b'tags": []', b'tags": [0]'),
                       (b'tags": []', b'tags": [99,99]'), (b'0-or-1', b'anything'),
                       (b'["arity", "u8"]', b'["arity", "u8foo"]'),
@@ -68,11 +70,14 @@ pub fn test_op_table_{i}() -> bool:
     return op_table_case(data: {literal(data)}, wanted: {str(i == 0).lower()})
 """
 src = src.replace('    ', '\t')
+vectors = src[src.index('fn op_same_bytes'):]
+assert vectors == Path('oracle/schema-vectors.lsrk').read_text()
+src += Path('oracle/schema-guards.lsrk').read_text()
 path = s / 'schema_tests.lsrk'
 path.write_text(src)
 answer = subprocess.check_output([laser, 'test', str(path), '--json'])
 (s/'schema.json').write_bytes(answer)
-assert json.loads(answer)['passed'] == len(cases)
+assert json.loads(answer)['passed'] == len(cases)+1
 path.write_text(src.replace('if tags[retired]!=0:', 'if tags[retired]==0:'))
 mutant = subprocess.run([laser, 'test', str(path), '--json'], capture_output=True)
 (s/'schema_mutation.json').write_bytes(mutant.stdout)
@@ -82,7 +87,7 @@ assert mutant.returncode and json.loads(mutant.stdout)['failed'] > 0
 path.write_text(src.replace('if v!=op_capacity(name:): return false', 'if v>65535: return false'))
 unsafe = subprocess.run([laser, 'test', str(path), '--json'], capture_output=True)
 (s/'capacity_mutation.json').write_bytes(unsafe.stdout)
-assert unsafe.returncode and json.loads(unsafe.stdout)['failed'] == 9
+assert unsafe.returncode and json.loads(unsafe.stdout)['failed'] == 10
 
 # The counting allocator in Rust cannot observe allocations by native K.
 # Inject one into the decoder path and require the allocation gate to stop it.

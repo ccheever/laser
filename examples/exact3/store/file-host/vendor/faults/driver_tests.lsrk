@@ -81,3 +81,62 @@ pub fn test_sf_view_read() -> bool:
 	request[21]=4
 	request[20]=1
 	return sf_driver(input: request.as_slice(),edit output: dst.as_mut_slice())==9 and dst[0]==0 and dst[1]==3
+
+pub fn test_sf_invalid_counts() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32,104]=fixed_new()
+	var one: FixedArray[u32,1]=fixed_new()
+	var eleven: FixedArray[u32,11]=fixed_new()
+	one[0]=90
+	eleven[0]=91
+	dst[0]=99
+	if sf_masks(sectors: 32, edit dst: dst.as_mut_slice())!=SF_NONE: return false
+	if sf_masks(sectors: 2, edit dst: one.as_mut_slice())!=SF_NONE: return false
+	if sf_generated(seed: 0,count: 65536,edit dst: dst.as_mut_slice())!=SF_NONE: return false
+	if sf_generated(seed: 0,count: 2,edit dst: eleven.as_mut_slice())!=SF_NONE: return false
+	return one[0]==90 and eleven[0]==91 and dst[0]==99
+
+pub fn test_sf_short_replay() -> bool:
+	facets no_gc, fuel
+	var fields: FixedArray[u32,6]=fixed_new()
+	var seed: FixedArray[u64,1]=fixed_new()
+	seed[0]=78
+	fields[0]=92
+	let text: Slice[u8]=b"seed=1 point=p choices=- rule=Input"
+	for i in 0..<30:
+		if sf_replay(line: text.take(i),edit fields: fields.as_mut_slice(),edit seed: seed.as_mut_slice()): return false
+	if sf_replay(line: b"seed=18446744073709551616 point=p choices=- rule=Input",edit fields: fields.as_mut_slice(),edit seed: seed.as_mut_slice()): return false
+	if fields[0]!=92 or seed[0]!=78: return false
+	return sf_replay(line: text,edit fields: fields.as_mut_slice(),edit seed: seed.as_mut_slice()) and seed[0]==1
+
+pub fn test_sf_short_display() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,2]=fixed_new()
+	dst[0]=73
+	if sf_display(line: b"abc",edit output: dst.as_mut_slice()): return false
+	if sf_display(line: b"\xff",edit output: dst.as_mut_slice()): return false
+	if dst[0]!=73: return false
+	return sf_display(line: b"ab",edit output: dst.as_mut_slice()) and dst[0]==97 and dst[1]==98
+
+// Non-space injected errors precede extent validation, which precedes
+// file lookup for nonempty writes. Empty writes skip extent validation.
+pub fn test_sf_fault_order() -> bool:
+	facets no_gc, fuel
+	var req: FixedArray[u8,35]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	for i in 0..<35: req[i]=0
+	req[0]=8
+	req[5]=1
+	req[13]=5
+	req[17]=3
+	req[25]=1
+	req[30]=1
+	if sf_driver(input: req.as_slice(),edit output: dst.as_mut_slice())!=1 or dst[0]!=5: return false
+	req[13]=3
+	if sf_driver(input: req.as_slice(),edit output: dst.as_mut_slice())!=1 or dst[0]!=3: return false
+	req[5]=2
+	if sf_driver(input: req.as_slice(),edit output: dst.as_mut_slice())!=1 or dst[0]!=3: return false
+	req[30]=0
+	if sf_driver(input: req.as_slice().take(34),edit output: dst.as_mut_slice())!=1 or dst[0]!=1: return false
+	req[17]=4
+	return sf_driver(input: req.as_slice().take(34),edit output: dst.as_mut_slice())==1 and dst[0]==1

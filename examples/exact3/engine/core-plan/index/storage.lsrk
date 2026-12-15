@@ -31,7 +31,9 @@ record CpIndexState:
 	trailing: u64
 	gap: u64
 	armed: bool
+	journal_work: u64
 	entries: u64
+	visits: u64
 
 record CpIndexUndo:
 	at: u32
@@ -39,7 +41,7 @@ record CpIndexUndo:
 
 fn cp_index_empty() -> CpIndexState:
 	facets no_gc
-	return CpIndexState(start: 0, base: 0, head: 0, length: 0, zeros: 0, front: 0, back: 0, text: 0, text_end: 0, active_bytes: 0, epoch: 1, generation: 0, estimate: 0, leading: 0, trailing: 0, gap: 0, armed: false, entries: 0)
+	return CpIndexState(start: 0, base: 0, head: 0, length: 0, zeros: 0, front: 0, back: 0, text: 0, text_end: 0, active_bytes: 0, epoch: 1, generation: 0, estimate: 0, leading: 0, trailing: 0, gap: 0, armed: false, journal_work: 0, entries: 0, visits: 0)
 
 fn cp_index_vacant() -> CpIndexNode:
 	facets no_gc
@@ -103,6 +105,11 @@ fn cp_index_trim(edit nodes: Arena[CpIndexNode], edit bytes: Arena[u8], n, m: u3
 	while bytes.len>m: bytes.pop()
 	return true
 
+fn cp_index_span_fits(first, cap: u32) -> bool:
+	facets no_gc
+	if first>CP_MISS-cap: return false
+	return true
+
 // The original tree stays valid until all replacement storage is ready.
 fn cp_index_allocate(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], n: u32) -> bool:
 	facets no_gc, fuel
@@ -111,7 +118,7 @@ fn cp_index_allocate(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], n: u3
 	while base<n: base=base*2
 	let cap=base*2
 	let first=nodes.len
-	if first>CP_MISS-cap: return false
+	if not cp_index_span_fits(first:, cap:): return false
 	let blank=cp_index_vacant()
 	for i in 0..<cap:
 		if not nodes.push(blank):
@@ -283,6 +290,7 @@ fn cp_index_compact(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit b
 fn cp_index_disarm(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit bytes: Arena[u8], edit undo: Arena[CpIndexUndo]) -> u32:
 	facets no_gc, fuel
 	s.armed=false
+	s.journal_work=0
 	while undo.len>0: undo.pop()
 	let compacted=cp_index_compact(edit s:, edit nodes:, edit bytes:)
 	return 0
@@ -294,4 +302,58 @@ fn cp_size_index_new(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], estim
 	if not cp_index_allocate(edit s:, edit nodes:, n: 0): return 6
 	s.estimate=estimate
 	if f64_from_bits(estimate)==0.0: s.estimate=0
+	return 0
+
+// Cloning Positions and the base rows charges one per entry. The two
+// Entries trees each have twice base cells. The growth buffers, keys
+// and individual row preimages are ordinary vectors or shared strings.
+fn cp_index_copy_cost(s: CpIndexState) -> u64:
+	facets no_gc
+	let rows=s.length-s.front-s.back
+	return as_u64(s.length)+as_u64(rows)+as_u64(s.base)*4
+
+fn cp_index_copy_storage(nodes: Arena[CpIndexNode], bytes: Arena[u8], edit tree: Arena[CpIndexNode], edit text: Arena[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<nodes.len:
+		let node=nodes.at(i)
+		if not tree.push(node):
+			while tree.len>0: tree.pop()
+			return 6
+	for i in 0..<bytes.len:
+		let byte=bytes.at(i)
+		if not text.push(byte):
+			let empty=cp_index_trim(edit nodes: tree, edit bytes: text, n: 0, m: 0)
+			return 6
+	return 0
+
+// Copy a committed index into empty stores. Relative links, byte
+// offsets and tree shape stay intact, including rounding at the root.
+// An active transaction also owns undo entries and cannot be lent here.
+fn cp_index_copy_committed(s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[u8], edit dst: CpIndexState, edit tree: Arena[CpIndexNode], edit text: Arena[u8]) -> u32:
+	facets no_gc, fuel
+	if s.base==0 or s.armed or s.start!=0 or s.text!=0: return 8
+	if dst.base!=0 or tree.len!=0 or text.len!=0: return 8
+	let status=cp_index_copy_storage(nodes:, bytes:, edit tree:, edit text:)
+	if status!=0: return status
+	dst=s
+	dst.entries=cp_index_copy_cost(s)
+	return 0
+
+// An armed copy includes both sides of every replacement and every
+// in-place undo record. Publish its checkpoint only after all stores fit.
+fn cp_index_copy_armed(s, saved: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[u8], undo: Arena[CpIndexUndo], edit dst: CpIndexState, edit checkpoint: CpIndexState, edit tree: Arena[CpIndexNode], edit text: Arena[u8], edit log: Arena[CpIndexUndo]) -> u32:
+	facets no_gc, fuel
+	if not s.armed or saved.base==0 or saved.armed: return 8
+	if dst.base!=0 or tree.len!=0 or text.len!=0 or log.len!=0: return 8
+	let status=cp_index_copy_storage(nodes:, bytes:, edit tree:, edit text:)
+	if status!=0: return status
+	for i in 0..<undo.len:
+		let entry=undo.at(i)
+		if not log.push(entry):
+			while log.len>0: log.pop()
+			let clear=cp_index_trim(edit nodes: tree, edit bytes: text, n: 0, m: 0)
+			return 6
+	checkpoint=saved
+	dst=s
+	dst.entries=cp_index_copy_cost(s)+s.journal_work
 	return 0

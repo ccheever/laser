@@ -4,9 +4,7 @@ impl LayoutJob {
         loop {
             let t = &mut self.state.txn;
             let pending = walk.pending();
-            let wide = !commit && !pending && t.undo.last_mut()
-                .is_some_and(|item| Self::wide_order_undo(&self.tree,item));
-            let action = txn_k::la_txn_end_poll(&mut cursor,commit,pending,wide,
+            let action = txn_k::la_txn_end_poll(&mut cursor,commit,pending,false,
                 !t.retiring.is_empty(),!t.removed_on_commit.is_empty(),!t.undo.is_empty(),
                 !t.dirty.is_empty(),self.tree.leaves.is_some(),
                 self.tree.calc.expressions.len()>t.calculations).unwrap();
@@ -19,14 +17,7 @@ impl LayoutJob {
                     let key=*t.removed_on_commit.last().unwrap();
                     if !self.uncount_chain(key) {continue;}
                     self.state.txn.removed_on_commit.pop();
-                    self.state.caches.remove(&key);
-                    self.state.leaf_memos.remove(&key);
-                    self.state.arena.clear_natural(&key);
-                    if let Some((s,_,f))=self.state.accepted_roots.remove(&key) {
-                        self.state.arena.release_space(s);
-                        self.state.arena.release(f);
-                    }
-                    self.forget_patched(key);
+                    self.txn_evict(key);
                 }
                 3 => t.undo.pop().unwrap().release(&self.state.arena),
                 4 => {
@@ -34,6 +25,12 @@ impl LayoutJob {
                         if self.tree.restore_children(removed) {continue;}
                     }
                     if !self.restore_patched() {continue;}
+                    let item=self.state.txn.undo.last_mut().unwrap();
+                    if Self::wide_order_undo(&self.tree,item) {
+                        let ok=txn_k::la_txn_wide_credit(cursor[2],cursor[3]).unwrap();
+                        cursor[2]=0;
+                        if !ok {continue;}
+                    }
                     let item=self.state.txn.undo.pop().unwrap();
                     self.undo_record(item,walk);
                 }

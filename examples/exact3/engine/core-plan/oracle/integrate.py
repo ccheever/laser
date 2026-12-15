@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import shlex
 import subprocess
 
 
@@ -42,6 +43,47 @@ def overlay(rust, dest, target):
     println!("cargo:rerun-if-changed={}/libcpindex.a", env!("INDEX_ABI"));'''))
 
 
+def adapted_session(work, dest, env, records):
+    """Run the same public calls against the native overlay and compare every byte."""
+    from session.oracle.inputs import harvest
+    build = work / "adapted_session"
+    build.mkdir()
+    env = dict(env, CP_FIXTURES=str(build), CP_TRACE_NUMBERS="1")
+    target = Path(env["CARGO_TARGET_DIR"])
+    expected = Path("session/oracle/vectors.tsv").read_text()
+    commands = []
+
+    def run(rung, *cmd, cwd=build):
+        proc = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True)
+        label = shlex.join(list(map(str, cmd)))
+        for src, name in [(target, "$CARGO_TARGET_DIR/cp_integration"), (work, "$BUILD")]:
+            label = label.replace(str(src), name)
+        commands.append(dict(command=label, cwd="$BUILD/overlay" if cwd == dest
+                             else "$BUILD/adapted_session", exit=proc.returncode))
+        with (work / "adapted-session.log").open("a") as log:
+            log.write(label + "\n" + proc.stderr)
+        if proc.returncode:
+            print(proc.stderr[-1500:], flush=True)
+            raise RuntimeError("adapted session harvest failed")
+        return proc.stdout
+
+    item = dict(command="adapted_session", steps=commands, exit=1)
+    records.append(item)
+    actual = harvest(run, dest, build)
+    (build / "actual.tsv").write_text(actual)
+    calls = re.findall(r"^K action (\d+) stores (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    item.update(numeric_actions=len(calls), numeric_stores=sum(int(n) for _, n in calls))
+    # Unknown ids, bad arity and nonfinite parameters fail before evaluation.
+    # Division by zero and overflow still send their intents to settlement.
+    if len(calls) != 17 or item["numeric_stores"] != 30:
+        raise RuntimeError("expected seventeen numeric actions and thirty stores in K")
+    item.update(operations=len(actual.splitlines()), same_vectors_as_stock=actual == expected,
+                sha256=hashlib.sha256(actual.encode()).hexdigest(), exit=int(actual != expected))
+    if actual != expected:
+        raise RuntimeError("adapted session vectors diverged")
+
+
 def integrated(work, rust, target, records):
     dest = work / "overlay"
     overlay(rust, dest, target)
@@ -58,6 +100,8 @@ def integrated(work, rust, target, records):
         for package in ["exact-core-plan", "exact-core-cost"]:
             cmd = ["cargo", "test", "--offline", "--locked", "--no-fail-fast",
                    "-p", package, "--", "--test-threads=2"]
+            if package == "exact-core-cost":
+                cmd.append("--show-output")
             log = work / f"{mode}-{package}.log"
             print(mode, package, flush=True)
             with log.open("w") as stream:
@@ -69,6 +113,13 @@ def integrated(work, rust, target, records):
             entry = dict(command=" ".join(cmd), cwd="$RUST_TREE" if mode == "stock" else "$BUILD/overlay",
                          exit=proc.returncode, passed=passed, failed=failed, ignored=ignored,
                          failures=[name for name, result in tests if result == "FAILED"])
+            held = re.search(r"HELD first revision: one row (\d+) bytes, 10,000 rows (\d+), (\d+) a row", output)
+            if held:
+                entry["first_revision_bytes"] = dict(zip(("one", "ten_thousand", "per_row"), map(int, held.groups())))
+            if proc.returncode:
+                errors = [line for line in output.splitlines() if line.startswith("error[") or "panicked at" in line]
+                if errors:
+                    entry["errors"] = errors[:8]
             if package == "exact-core-plan" and census.is_file():
                 entry["census_sha256"] = hashlib.sha256(census.read_bytes()).hexdigest()
                 for line in output.splitlines():
@@ -88,5 +139,7 @@ def integrated(work, rust, target, records):
                     or not entry.get("same_census_as_stock", True)):
                 totals += 1
                 print(output[-1200:], flush=True)
+    if all(r["passed"] for r in records):
+        adapted_session(work, dest, env, records)
     if totals:
         raise RuntimeError(f"{totals} integration runs failed or diverged. See rung 3.")

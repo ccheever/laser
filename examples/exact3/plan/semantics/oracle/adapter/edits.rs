@@ -1,11 +1,12 @@
 use super::*;
 use plan_semantics_k::ffi as k;
 include!("projection.rs");
+include!("ranges.rs");
 
 fn text(p: &Plan) -> Vec<u8> {
     let mut v = Vec::new();
     for s in p.strings.iter() {
-        v.extend((s.len() as u32).to_le_bytes());
+        v.extend((u32::try_from(s.len()).unwrap()).to_le_bytes());
         v.extend(s.as_bytes());
     }
     v
@@ -14,7 +15,10 @@ fn words(p: &Plan) -> (Vec<u8>, Vec<u64>) {
     let mut bytes = Vec::new();
     let mut spans = Vec::new();
     for s in p.strings.iter() {
-        spans.push(bytes.len() as u64 | ((s.len() as u64) << 32));
+        spans.push(
+            u64::from(u32::try_from(bytes.len()).unwrap())
+                | (u64::from(u32::try_from(s.len()).unwrap()) << 32),
+        );
         bytes.extend(s.as_bytes());
     }
     (bytes, spans)
@@ -85,8 +89,7 @@ pub(super) fn design<'a>(p: &Plan, next: &'a Plan) -> Option<Cow<'a, Plan>> {
     }
 }
 pub(super) fn data(p: &mut Plan, sources: &[ResourceSource], all: bool) {
-    let mut spans = Vec::new();
-    p.each_bytes_mut(&mut |b| spans.push(b.offset as u64 | ((b.len as u64) << 32)));
+    let spans = byte_ranges(p);
     let kinds = sources
         .iter()
         .map(|s| match s {
@@ -104,7 +107,7 @@ pub(super) fn data(p: &mut Plan, sources: &[ResourceSource], all: bool) {
             &p.data,
             &spans,
             &kinds,
-            p.resources.len() as u32,
+            u32::try_from(p.resources.len()).unwrap(),
             all,
             output,
             offsets,
@@ -120,14 +123,12 @@ pub(super) fn data(p: &mut Plan, sources: &[ResourceSource], all: bool) {
         n = run(&mut dst, &mut offsets);
     }
     assert_eq!(n >> 32, 0);
-    let mut iter = offsets.into_iter();
-    p.each_bytes_mut(&mut |b| {
-        let v = iter.next().unwrap();
+    for (b, v) in resource_ranges(p).zip(offsets) {
         *b = Bytes {
             offset: v as u32,
             len: (v >> 32) as u32,
         };
-    });
+    }
     dst.truncate(n as usize);
     p.data = Cow::Owned(dst);
 }
@@ -174,7 +175,7 @@ pub(super) fn packages(p: &Plan) -> BTreeMap<&str, &str> {
 pub(super) fn edit(
     p: &mut Plan,
     op: u32,
-    i: u32,
+    i: u64,
     name: &str,
     interface: (&str, &str),
     binds: &[&str],
@@ -184,7 +185,7 @@ pub(super) fn edit(
     let mut ends = Vec::new();
     for s in binds {
         raw.extend(s.as_bytes());
-        ends.push(raw.len() as u32);
+        ends.push(u32::try_from(raw.len()).unwrap());
     }
     let mut scratch = vec![0; raw.len() + ends.len()];
     let mut output =
@@ -211,9 +212,15 @@ pub(super) fn edit(
         p.strings
             .push(core::str::from_utf8(&output[pair[0] as usize..pair[1] as usize]).unwrap());
     }
+    if op >= 3 {
+        assert_eq!(r[1], 0, "invalid edit index");
+    }
     r
 }
 pub(super) fn pages(p: &Plan, route: &RoutesRow) -> Option<Vec<String>> {
+    if !k::plan_semantics_static(p.str(route.pages).as_bytes()).unwrap() {
+        return None;
+    }
     let bytes = p.bytes(route.pages_args);
     let mut dst = vec![0; bytes.len()];
     let mut spans = vec![0; bytes.len()];

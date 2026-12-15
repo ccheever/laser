@@ -32,8 +32,10 @@ s=s.replace("(0..self.len()).map(|i| self.at(i))","""let mut i=0;
             Some(f64::from_bits(dst[0]))
         })""")
 replace("impl std::fmt::Display for Malformed", "#[cfg(test)]",Path(__file__).with_name("list.rs").read_text()+"\n")
-replace("        f64::from_le_bytes(self.raw", "\n    }", """        assert!(i<self.len());
-        f64::from_bits(ffi::canvas_record_word(self.raw,i as u32).unwrap())""")
+replace("        f64::from_le_bytes(self.raw", "\n    }", """        let mut word=[0;1];
+        let next=ffi::canvas_operand_next(self.raw,u32::try_from(i).unwrap_or(u32::MAX),&mut word).unwrap();
+        assert_ne!(next,0,"operand index out of range");
+        f64::from_bits(word[0])""")
 p.write_text(s)
 p.with_name("outline.rs").write_text(Path(__file__).with_name("outline.rs").read_text())
 p=p.with_name("font.rs")
@@ -83,7 +85,7 @@ replace("struct Scan<","#[cfg(test)]",Path(__file__).with_name("svg.rs").read_te
 p.write_text(s)
 p=p.with_name("context")/"image.rs"
 s=p.read_text()
-replace("#[derive(Default)]\nstruct ImageState", "#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]",Path(__file__).with_name("table.rs").read_text())
+replace("#[derive(Default)]\nstruct ImageState", "/// HTML's `PredefinedColorSpace`",Path(__file__).with_name("table.rs").read_text())
 replace("impl ImageData {", "    /// The same, with",Path(__file__).with_name("image.rs").read_text().rstrip()[:-1])
 replace("        let all = source", "\n    }\n}", """        let mut args = Vec::new();
         if let Some(v)=source {args.extend(v);}
@@ -148,7 +150,7 @@ p.write_text(s)
 p=p.with_name("context.rs")
 p.write_text(p.read_text().replace("c.serialize()", "color::serialize(c)"))
 s=p.read_text()
-s=s.replace("self.writer.len() + 8 + operands.len() * 8 > SEAL_BYTES && !self.writer.is_empty()", "port_canvas::ffi::canvas_seal_before(self.writer.len() as u64,operands.len() as u32).unwrap()")
+s=s.replace("self.writer.len() + 8 + operands.len() * 8 > SEAL_BYTES && !self.writer.is_empty()", "port_canvas::ffi::canvas_seal_before(self.writer.len() as u64,u32::try_from(operands.len()).expect(\"operand count exceeds u32\")).unwrap()")
 s=s.replace("self.next_id += 1;", "self.next_id=port_canvas::ffi::canvas_next_id(id).unwrap().try_into().unwrap();")
 s=s.replace("self.id == other.id && Arc::ptr_eq(&self.inner, &other.inner)", "port_canvas::ffi::canvas_same_object(Arc::as_ptr(&self.inner) as u64,Arc::as_ptr(&other.inner) as u64,self.id,other.id).unwrap()")
 s=s.replace("!Arc::ptr_eq(&gradient.inner, &self.inner)","!port_canvas::ffi::canvas_same_object(Arc::as_ptr(&gradient.inner) as u64,Arc::as_ptr(&self.inner) as u64,0,0).unwrap()")

@@ -2,18 +2,19 @@
 
 Twelve launch groups partition all 110 files. The lead owns core and
 the common records. GROUPS.tsv was committed at f4712c07. No other
-file-host group had landed through e1c90be60. The shared import probe
-passed 36 records and all 273 fields. All 65 dependency files match
+file-host group had landed through d45a2a5d3. The shared import probe
+passed 36 records and all 273 fields. All 67 dependency files match
 their providers. The new compiler accepts the system archive tool.
 
 ## Core check on 378c10b8
 
 The reference is fa6a2bcc with rustc 1.100.1 (20ddd0171 2026-11-25). The core
-join has zero counterexamples and 105 approved and 66 residual sites.
-35,235 rows passed 361 tests on optimized native, forced checks
-under ASan/UBSan and Pilot. Each of 118 targeted changes failed a test.
+join has zero counterexamples and 162 approved and 111 residual sites.
+37,902 rows passed 499 tests on optimized native, forced checks
+under ASan/UBSan and Pilot. Each of 164 targeted changes failed a test.
 
-The adapter passed 1,007 file-host cases and 56 SQLite cases. The
+The adapter matched 87,381 raw Unix staging names against the Rust
+standard library. It passed 1,007 file-host cases and 56 SQLite cases. The
 default suites ignored 117 and 7 respectively. The hourly service
 case and hourly error explorer also passed. The explorer injected
 5,459 failed operations with 0 findings. This brings the

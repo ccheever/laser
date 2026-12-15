@@ -129,3 +129,129 @@ the many same-width stores. The lack of a single borrowed store bundle
 adds repetition to callers. Retain the lead's explicit store arguments
 for now. The joined source is the unit of privacy. No change to the
 language is needed to preserve diagnostic order.
+
+## Compiler update 378c10b8
+
+[observed] The silent findings table has no semantics entry. The one
+eq_at in the implementation uses a guarded literal. No f32 operations,
+Slice[i64], nonzero arena budgets or exported arena arguments occur.
+The two fixed traversal arrays are 64 and 1,024 bytes and stay outside
+the Wasm subset. The checker rejects duplicate declarations and missing
+plan or base helpers. The new compiler also rejects unresolved methods.
+The first merged join was missing four schema functions that had moved
+to wire.lsrk. Adding that source fixed the join. System ar now works.
+The native imports still require the shared definition join for nested
+records.
+
+[observed] Changing the color-2 test made a reverse-edge fixture
+revisit an already completed vertex indefinitely. The exploratory
+native run was stopped. Moving a forward-chain check ahead of the
+whole corpus lets the same mutant fail on a wrong result. In the
+default sample, skipping the finished-root shortcut and skipping the
+unframed shortcut are equivalent for observable behavior. Both changes
+waste work. Keep the shortcuts.
+
+## Diagnostics and data edits
+
+[observed] K now formats the compact PlanError display using the
+lead's tags and UTF-8 quoting. Each format consumes the resolved
+labels and numeric payloads by index. No borrowed label survives the
+call. The eight nested errors carry pc and value separately. The
+adapter preserves the high bits of host-created usize PCs across the
+wire-sized PlanCodeError. The icon marker stays private to the join.
+Only the test adapter exposes the raw reader to its Rust counterpart.
+All 35 plan variants and all eight nested code variants are covered.
+Extra cases cover all three region kinds, both italic states and
+escaping a long multilingual string. Each test checks a short buffer
+before retrying at exact size.
+
+[observed] Replacing each_bytes_mut in the test adapter removed a
+dependency on Rust choosing the traversal order. K visits each of
+the three resource columns in order, then the routes. The Rust side
+only presents and stores rows. The check pins the four schema fields
+and replays overlapping spans that would change the output if visited
+in row order. Replacing the callback with an explicit cursor works
+without requiring a language change.
+
+[inferred] Keep the explicit error projection. The representation
+needs an agreed field order and casts. A typed enum payload would
+help prevent a mismatch, but the existing joined declarations and
+the comparison with Rust cover this case. No new sub-RFC is proposed.
+Redecode and structure generation still depend on the codec group.
+The probe in repro/codec.lsrk establishes the absence of those names.
+
+## Update 2 measurements
+
+[observed] [New samples](update2.csv) use the same rotating benchmark
+on 378c10b8 and Rust 1.100.1. K took a median 5.340 ms, shipping Rust
+1.369 ms, repeat control 1.367 ms and validating Rust 1.974 ms. Median
+paired K/Rust ratios and sample quartiles were 3.91 (3.19–3.92) and
+2.69 (2.26–2.74) respectively. Both kernels retain constant scratch
+and zero heap allocation. This shared-host run overlapped test work.
+The quartiles describe sample dispersion. Neither the integrated cost
+nor the peak process memory was measured. Keep shipping Rust. A future
+optimization pass should separate the checked call boundary and the
+second scan over validated bytes before drawing compiler conclusions.
+
+[observed] The initial joined-source audit counted 240 distinct declarations
+in the Wasm predicate source and 966 in the native test source. No
+duplicates, missing plan or base calls, reserved scalar field names,
+dynamic eq_at needles, nonzero arena budgets, exported arenas, f32
+operations or Slice[i64] parameters appeared. The Wasm source had no
+fixed arrays. The new native diagnostic formatter adds a 20-byte
+decimal scratch array.
+
+## Standalone audit
+
+[observed] The previous queries bypassed plan_owner_region in the
+adapter. It now receives the slot's owner through the K call. The
+invalid-range probe also showed why returning a normalized empty range
+would lose a Rust panic. A packed invalid range with the low word set
+to all ones and the high word zero is disjoint from any valid window.
+Module and tool replacement exposed a different ordering constraint.
+Rust interns first. On a bad index the adapter now publishes that suffix
+and raises the panic. The indices stay u64 through the bounds check.
+
+[observed] The first mutation sample missed the effect of exhausted
+diagnostic writers, non-default page query keys, CSS escapes at EOF,
+and owned design substitutions. Guard cases now start with nonempty
+scratch, restrict allocation budgets, compare exact offsets and test
+both sides of the 256-site depth bound. The K implementation keeps the
+query writer in its own call scope. Moving arena_new into the page
+loop still fails LSR1005. A separate buffer-taking helper makes the
+capacity branch directly testable without changing production limits.
+The private tests intentionally use small nonzero arena budgets.
+
+[observed] The final [ten receipts](oracle/mutations) cover 400 sampled
+changes. Of these 395 fail and [five](mutation-survivors.tsv) preserve
+the result. Two read a missing row after removing an early guard. The
+generated accessor leaves its fixed array zeroed on refusal. The
+following checks still reject the plan with the same field and row.
+These equivalences depend on the shared row-reader contract and need
+review if it changes. Sampling leaves unsampled changes unresolved.
+
+[inferred] The observed defects can be handled with checked conversion,
+explicit ownership of scratch and a distinct refusal value. No language
+change is proposed. The existing timing comparison still covers only
+the unchanged path routine. This audit supplies no new evidence for
+integrated parity or adoption.
+
+
+[observed] The updated join has 240 distinct declarations in the
+predicate module and 1,052 in the full test module. The scratch
+adapter rebuilt three additional Rust drivers against K. Their
+source, semantic and edit outputs agreed byte for byte with the
+release Rust drivers. The mutation suite covers production K files
+in this group only. The codec, platform portability and real workloads
+remain separate questions.
+
+[observed] The [archive benchmark](audit.csv) repeated the 14-path
+workload, 10,000 passes per observation with three warmups and 15
+rotating measurements. Median elapsed times were 5.416 ms for K,
+1.368 ms for shipping Rust, 1.367 ms for the repeat control and
+1.966 ms for Rust checking UTF-8. Median paired K/Rust ratios were
+3.95 with quartiles 3.91–4.65 against shipping and 2.75 with quartiles
+2.54–2.77 against checked Rust. The repeat/shipping control ratio was
+0.998 with quartiles 0.994–1.006. These are exclusive sample quartiles
+on the shared host while the archive tests ran. Both path routines
+use constant scratch and no heap. Retain Rust.

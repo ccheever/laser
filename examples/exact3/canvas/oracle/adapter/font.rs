@@ -12,9 +12,9 @@ impl Font {
         data.extend(self.weight.to_le_bytes());
         data.extend(self.stretch.to_le_bytes());
         data.extend(self.size.to_le_bytes());
-        data.extend((self.families.len() as u32).to_le_bytes());
+        data.extend((u32::try_from(self.families.len()).expect("length exceeds u32")).to_le_bytes());
         for family in &self.families {
-            data.extend((family.len() as u32).to_le_bytes());
+            data.extend((u32::try_from(family.len()).expect("length exceeds u32")).to_le_bytes());
             data.extend(family.as_bytes());
         }
         let mut out = vec![0; data.len() * 2 + 80];

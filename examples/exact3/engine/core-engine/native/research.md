@@ -34,3 +34,148 @@ The schema snapshots provide trimming, ASCII role matching, symbol lookup,
 header and gradient math. The dialog title selection keeps only the title
 from the confirmation rule. Core-plan popover tests, alert parts and scene
 command IDs are local because their runtime interfaces were absent.
+
+## Navigation and native side rows
+
+The first differential replay captured 17 dialog calls (including two
+distinct bad positions and three UIKit refusals), 23 tab passes and 23
+navigation passes from the pinned Rust bodies. It compares raw header
+fields and exact variable bytes. Identical nav and tab packets share one
+replay. On the first adapter run all 81 library tests and all 41 worker
+tests passed when K supplied chrome, dialogs, menus and tabs. Rust still
+owned retained node maps in that run.
+
+The navigation shape walks a preorder copy using schema bars. Back selection
+skips a hidden branch and any nested navigation entry. The collapse helper
+implements the portion of exact-text whitespace needed here, including bidi
+controls and zero-width spaces across segment breaks. Transfer borrows the
+escape predicate and hex nibble from exact-location and compares directly
+to the reject list. Decimal reading uses base snapshot 004. Field tokens,
+dialog link facts and gesture decoding are local. The presentation selectors
+delegate effects owned by the fields group. Their own row implementations
+are outside this group. No host callback runs during traversal.
+
+The first two mutation survivors exposed untested AppKit invocation and
+descriptor alignment paths. Both now fail their focused tests. A bounded
+sample of mutations leaves substantial uncertainty about unexercised paths.
+
+## Differential coverage and retained state
+
+The final harness copies the pinned source into scratch, wraps the
+original publication bodies there to log borrowed input rows and calls
+the original bodies for expected output. The three native test cases
+remain verbatim. The harness adds six versions of a two-route Contract
+and a private side probe. The second harvest matched all four JSONL
+files byte for byte. It recorded 23 navigation and 23 tab calls
+(8 and 9 distinct packets), 17 dialog calls, 8 gestures and 57 drops.
+The drop probe includes negative zero, decimal overflow, subnormals,
+nonfinite values, malformed coordinates and a seeded coordinate. It
+compares the four raw number fields and refusal. Other checks cover
+policy, item count and rejection. It does not compare the whole
+foreign Value allocation. The gesture probe includes escaped quotes,
+UTF-8 and an incomplete escape.
+
+The initial adapter kept payloads in typed Rust cells. In K,
+ce_native_retain and ce_native_find implement a sorted vector with
+stable slots and a free suffix. Each mutation validates the inverse
+permutation. It can replace a row at capacity and reject insertion
+without modifying state. Edits are linear in table size. The live Rust
+index uses balanced trees. Reverse lookups for the first matching ID
+also scan the rows. A long list or dense menu with repeated lookups
+could regress substantially. The encoding benchmark does not time
+these choices.
+
+New tests check deleting node zero, duplicate replacement, a full
+table, reuse, corruption, command and ID deltas, and a retained dialog
+ancestor. After adding delta support the seeded mutation in entries
+changed. It replaced a guard's disjunction with a conjunction and
+survived. The tests now pass short and misaligned edit loans, a
+mismatched node and a sentinel slot. The seeded audit samples one
+fault per local implementation file, plus two independent encoder
+faults. This gives no exhaustive mutation guarantee.
+
+## Completion on K 378c10b8
+
+Retained state now consists of a slot index and the K payload format
+in NOTES.md. The adapter lends contiguous buffers. K owns the byte
+offsets, child IDs, entry liveness and allocation within the buffers.
+It preserves child order across partial edits and distinguishes a
+replacement with zero children. Publication resolves child IDs against
+the final sorted rows. This permits a parent edit before the child
+exists. The replay packs and reattaches each captured navigation and
+dialog row, compares relocated strings by bytes and checks child order.
+Reader-only columns stay outside the retained row.
+
+Integer lift pixels round directly to f32. Dividing the magnitude into
+a retained significand, first discarded bit and a flag for any further
+ones avoids double rounding through f64. The tests include a midpoint
+plus one, both directions of ties to even, the minimum i64, signed zero
+and NaN by class. The presentation row orders nine actions. A second
+join checks this sequence with K implementations from fields.
+
+The silent-result audit found a dynamic byte comparison. The packet
+reader now checks the length and compares each byte. Tests include a
+mismatch in the last byte, short descriptors and a truncated body.
+The encoder replay emits literal needles. The join rejects duplicate
+declarations. The group has no arena or i64 slice. The arithmetic
+scale is a typed f32 local. The only engine entry in SILENT-FINDINGS
+was paint/inset.lsrk, already using a typed local at this merge.
+
+One sampled transfer fault allowed an empty suffix after x-exact/.
+The new Rust probe adds seven wires times three events. They include
+the exact prefix, a one-byte suffix, a shorter prefix, a wrong prefix
+and missing or empty fields. In total the Rust harness yields 128
+calls. After deduplicating navigation and tabs only, the 99 replay
+cases, 18 private tests and six vendor
+tests run together. A separate 33 tests cover the two encoders and
+invalid input. The Wasm build initially failed its Lean gate on the
+nested child lookup despite all 123 three-arm tests passing. Binding
+the length alone did not fix it. Passing the length and start to two
+separate checked loops allowed certification.
+
+## Integration limits
+
+The reference fails to compile the contract target with E0063. The
+fixture includes a Links initializer older than the clipboard field.
+The ordinary adapter package test reports the same failure. The lead's
+fixture generator is copied unchanged for a separate scratch run.
+An unmodified full package pass remains unavailable. The code used
+here targets exact_native and exact_typography. It does not establish
+coverage of every product, AppKit, image or scene admission configuration.
+A private test covers the AppKit popover branch. Foreign property
+lifetimes, allocation faults when copying Text and actual scene table
+writes require the shared reader and projection owners. No independent
+review or shipping claim is implied.
+
+## Shared assembly at 95645d51d
+
+The lead's assembler deduplicates exact source bytes. Its schema common
+and base snapshot 002 differ from this group's snapshots. The join list
+uses the lead's base text, number, types and common declarations once,
+plus the newer radix writer and the schema modules that are missing.
+Location files have two-space indentation. Mixing those directly with
+tabbed sources failed at K line 3481. The lead join includes the five
+required functions with indentation normalized. Standalone builds keep
+the original dependencies and normalize only the scratch join.
+
+The older common helpers use the absence sentinel for a short copy.
+Native now checks the gesture byte capacity directly and maps a short
+photo or symbol write to a capacity refusal. The standalone and lead
+joins exercise short and exact writes. The 42-file lead join with
+paint, engine and native passed verification and release compilation.
+It approved 1,902 sites, retained 1,417 runtime checks and passed 17
+tests on all three builds. The full integration manifest had the same
+32 distinct verification diagnostics with native removed. These include
+missing EaReplyEpoch, CeWriter and route_hinge and a ce_valid slice
+type mismatch. The other groups are outside this lane's edit scope.
+
+At d45a2a5d3 the paint and engine join passed 21 tests and the fields
+join passed nine. The full assembly and the assembly without native
+both yielded the same 41 distinct messages. BLOCKERS.md lists them.
+
+The independent Rust oracle target failed on the unmodified reference
+and in the scratch diagnostic. Three tests panic in mirror.rs:176 with
+an empty root vector. Two need lake, which is absent. The Laser Lean
+checker is a separate executable and verified both K targets. The
+diagnostic runs all integration test targets using the generated
+external fixture. The native views count is included in that total.

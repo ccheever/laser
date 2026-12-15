@@ -349,3 +349,60 @@ pub fn ee_compare(edit report: Slice[u64], blocked, witness, dropped: bool, expe
 pub fn ee_difference(expected, actual: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	return base_compare(a: expected, b: actual)!=0
+
+// Counts, live sides and first-failure step numbers live in the loan.
+// A side that refused is never advanced again. Other sides keep running.
+@export_abi
+pub fn ee_sides(report: Slice[u64]) -> u32:
+	var mask: u32=0
+	if report[3]==0: mask=1
+	if report[4]==0: mask+=2
+	return mask
+
+@export_abi
+pub fn ee_finish_step(edit report: Slice[u64], step: u32, reference, engine, witness, dropped: bool, expected, actual: u32) -> u32:
+	if not reference and report[3]==0: report[3]=as_u64(step)+1
+	if not engine and report[4]==0: report[4]=as_u64(step)+1
+	let blocked=ee_sides(report:)!=3
+	return ee_compare(edit report:, blocked:, witness:, dropped:, expected:, actual:)
+
+fn ee_channel(channel: u32, edit dst: Slice[u8]) -> u32:
+	if channel==1: return ee_copy(edit dst:, text: b"calls")
+	if channel==2: return ee_copy(edit dst:, text: b"writes")
+	if channel==3: return ee_copy(edit dst:, text: b"deadlines")
+	if channel==4: return ee_copy(edit dst:, text: b"content")
+	return 0
+
+// Header words are difference count and byte cursor. Rows carry the
+// step and three offsets delimiting kind and detail. Status 0 requests
+// larger loans, 1 is equality, 2 publishes a row, 3 rejects bad input.
+@export_abi
+pub fn ee_report(edit rows: Slice[u32], edit text: Slice[u8], step, channel: u32, expected, actual: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if channel>4 or base_validate(expected)!=as_u64(expected.len) or base_validate(actual)!=as_u64(actual.len): return 3
+	if not ee_difference(expected:, actual:): return 1
+	if rows.len<2 or rows[0]>=(rows.len-2)/4: return 0
+	let i=2+4*rows[0]
+	let start=rows[1]
+	if start>text.len: return 0
+	var pos=start
+	if channel==0:
+		pos=ee_append(edit dst: text, pos:, s: b"verdict/")
+		pos=ee_append(edit dst: text, pos:, s: expected)
+		pos=ee_append(edit dst: text, pos:, s: b"/")
+		pos=ee_append(edit dst: text, pos:, s: actual)
+	else:
+		pos+=ee_channel(channel:, edit dst: text.tail_mut(start))
+	let mid=pos
+	pos=ee_append(edit dst: text, pos:, s: b"oracle ")
+	pos=ee_append(edit dst: text, pos:, s: expected)
+	pos=ee_append(edit dst: text, pos:, s: b", engine ")
+	pos=ee_append(edit dst: text, pos:, s: actual)
+	if pos>text.len: return 0
+	rows[i]=step
+	rows[i+1]=start
+	rows[i+2]=mid
+	rows[i+3]=pos
+	rows[1]=pos
+	rows[0]+=1
+	return 2

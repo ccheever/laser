@@ -6,8 +6,8 @@ seeds = [
     ('attr', 'if target!=CL_NONE: return target', 'if target!=CL_NONE: return CL_NONE'),
     ('head', 'if index==i:', 'if index!=i:'),
     ('prop', 'if prop>=types.len', 'if prop>types.len'),
-    ('style', 'b":active "', 'b":Active "'),
-    ('style', 'b":focus-visible "', 'b":focus-Visible "'),
+    ('style','if space==CS_NONE: return 0','if space!=CS_NONE: return 0'),
+    ('style','return space+1','return space'),
     ('para', 'b"text") or cl_same(a: tag', 'b"text") and cl_same(a: tag'),
     ('html', 'family: 3, name:', 'family: 2, name:'),
     ('rename', 'family: 2, name: old', 'family: 1, name: old'),
@@ -32,4 +32,62 @@ seeds = [
     ('role', 'or c==12 or', 'or c==11 or'),
     ('role', 'or pick==CL_SPELL_AMBIGUOUS', 'or pick!=CL_SPELL_AMBIGUOUS'),
     ('role', 'if n==CL_NONE: return 0xffffffffffffffff', 'if n==CL_NONE: return 0'),
+]
+seeds += [
+    ('list','list and attrs[p]==3', 'list and attrs[p]==2'),
+    ('list','if count!=CL_NONE: return cl_tags_list_reason','if count==CL_NONE: return cl_tags_list_reason'),
+    ('list','num>=1.0','num>1.0'),
+    ('list','num<=64.0','num<64.0'),
+    ('list','bits<0x7ff0000000000000','bits<=0x7ff0000000000000'),
+    ('list','if kind==5: bits=', 'if kind==6: bits='),
+    ('list','if not list:', 'if list:'),
+    ('list','if fixed!=CL_NONE:', 'if fixed==CL_NONE:'),
+    ('list','if estimate==CL_NONE: return 0','if estimate!=CL_NONE: return 0'),
+    ('wrap','if parent: return 0','if not parent: return 0'),
+    ('wrap','b"position_type"', 'b"position"'),
+    ('wrap','ok=attrs[position]!=1','ok=attrs[position]==1'),
+    ('flex','name: b"display", last: true','name: b"display", last: false'),
+    ('multicol','b"column-rule-color"', 'b"column-rule-colour"'),
+]
+seeds += [
+    ('tag','if as_u32(table[pos])==family and','if as_u32(table[pos])==family or'),
+    ('host','if nodes[p]==1 and repeated==0:', 'if nodes[p]==4 and repeated==0:'),
+    ('host','if walk==CL_NONE: return 0', 'if walk!=CL_NONE: return 0'),
+    ('host','if boxes[parent*7+2]==2: break','if boxes[parent*7+2]!=2: break'),
+    ('host','if boxes[parent*7+3]==1:', 'if boxes[parent*7+3]!=1:'),
+    ('host','if data[target]!=1 or data[id]!=1: return true','if data[target]!=1 or data[id]!=1: return false'),
+    ('host','if table[p]==23','if table[p]==24'),
+    ('host','if nodes[a*12+i]<nodes[b*12+i]:','if nodes[a*12+i]>nodes[b*12+i]:'),
+    ('link','if terminal or not cl_same', 'if not terminal or not cl_same'),
+    ('link','if href==CL_NONE: return (', 'if href!=CL_NONE: return ('),
+    ('link','if n==0: return 0\n    return span|1','if n==0: return span|1\n    return span|1'),
+    ('link','word: b"path"', 'word: b"Path"'),
+    ('link','if attrs[href]==8 and n!=0:', 'if attrs[href]==8 and n==0:'),
+    ('link','if completion!=1: return CL_NONE','if completion==1: return CL_NONE'),
+    ('link','  return 75\n','  return 74\n'),
+]
+seeds += [
+    ('list','if attrs.len-p<9:', 'if attrs.len-p<=9:'),
+    ('list','name: b"scroll-start", last: false', 'name: b"scroll-start", last: true'),
+    ('wrap','if cl_tags_named(a: fixed, p:, name: b"position_type") and cl_tags_is(a: fixed, p:, word: b"absolute"):', 'if true:'),
+    ('flex','if not cl_text(tag) or not cl_tags_valid(attrs): return CL_NONE', 'if not cl_text(tag) and not cl_tags_valid(attrs): return CL_NONE'),
+]
+seeds += [
+    ('host','name: b"id", last: false','name: b"id", last: true'),
+    ('host','if count>=dst.len: return CL_NONE','if count>dst.len: return CL_NONE'),
+]
+seeds += [
+    ('link','if nodes[p]>=3: return false','if nodes[p]>3: return false'),
+    ('link','not cl_text(tag) or not cl_text(parent)','not cl_text(tag) and not cl_text(parent)'),
+]
+seeds += [
+    ('valued','if cl_style_lower(text[start+i])!=expected[i]:','if false:'),
+    ('valued','else if kind==2 or kind==3 or kind==6:', 'else if true:'),
+    ('valued','else if kind!=0:', 'else if false:'),
+]
+seeds += [
+    ('role','if n>64: continue','if false: continue'),
+    ('role','if nodes[i*3]==1:', 'if true:'),
+    ('role','if n>0: return (as_u64(i)<<32)', 'if n>=0: return (as_u64(i)<<32)'),
+    ('tag','CL_TAGS_ROLE_END: u32=813','CL_TAGS_ROLE_END: u32=812'),
 ]

@@ -10,12 +10,12 @@ clang -std=c11 -ffp-contract=off -O3 -c "$S/faultabi/faults.c" -o "$S/faults.o"
 python3 oracle/adapter/prepare.py
 cp oracle/adapter/Cargo.lock "$S/integrated/"
 cp oracle/cap.rs "$S/cap.rs"
+link="$PWD/oracle/link.py"
 cd "$S/integrated"
 export CARGO_TARGET_DIR="$S/integrated-target"
 export CARGO_ENCODED_RUSTFLAGS="-Clink-arg=$S/model.o"$'\x1f'"-Clink-arg=$S/packed.o"
-cargo build --release --offline --locked -p exact-model
-d="$CARGO_TARGET_DIR/release"
-rustc --edition=2024 -O "$S/cap.rs" --extern exact_model="$d/libexact_model.rlib" -L "$d/deps" -C "link-arg=$S/model.o" -C "link-arg=$S/packed.o" -o "$S/integrated-cap"
+cargo build --release --offline --locked -p exact-model --message-format=json > "$S/adapter-artifacts"
+python3 "$link" "$S/adapter-artifacts" "$S/cap.rs" "$S/integrated-cap" "$S/model.o" "$S/packed.o"
 "$S/integrated-cap" >"$S/integrated-cap.log"
 diff -u "$S/reference-cap.log" "$S/integrated-cap.log"
 cargo test --release --offline --locked -p exact-explore >"$S/dependent.log" 2>&1

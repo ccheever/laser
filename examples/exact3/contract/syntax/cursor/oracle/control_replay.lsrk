@@ -329,3 +329,250 @@ fn cs_verify_dups(data: Slice[u8]) -> bool:
     if actual!=bytes or not cs_matches(data: dst.as_slice(), pos: 0, word: expected.take(bytes)): return false
     pos+=4+bytes
   return pos==data.len
+
+fn cs_verify_resolve(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var declared: FixedArray[u32, 4]=fixed_new()
+  var hidden: FixedArray[u32, 4]=fixed_new()
+  var calls: FixedArray[u32, 5]=fixed_new()
+  var plans: FixedArray[u32, 1]=fixed_new()
+  var order: FixedArray[u32, 3]=fixed_new()
+  var text: FixedArray[u8, 32]=fixed_new()
+  var dst: FixedArray[u8, 300]=fixed_new()
+  var pos: u32=0
+  while pos<data.len:
+    let len=data.read_u32_le(pos)
+    let rest=data.tail(pos+4)
+    let name=rest.take(len)
+    pos+=4+len
+    let flags=data.read_u32_le(pos)
+    let mode=data.read_u32_le(pos+4)
+    let edits=data.read_u32_le(pos+8)
+    let n=data.read_u32_le(pos+12)
+    pos+=16
+    let end=cs_bytes(edit dst: text.as_mut_slice(), pos: 0, src: name)
+    text[end]=88
+    declared[3]=len+1
+    if (flags&1)!=0: declared[3]=len
+    hidden[3]=len+1
+    if (flags&2)!=0: hidden[3]=len
+    let host=(flags&4)!=0
+    let method=(flags&16)!=0
+    calls[1]=len
+    calls[2]=(flags>>3)&1
+    calls[3]=11
+    calls[4]=13
+    var p=cs_p_init(1)
+    p.edits=1
+    order[0]=7
+    if method:
+      p.methods=1
+    else:
+      p.free=1
+    if edits!=0:
+      let short=cs_p_finish_calls(edit p:, text: text.as_slice(), declared: declared.as_slice(), hidden: hidden.as_slice(), calls: calls.as_slice(), host:, edit plans: plans.as_mut_slice(), edit order: order.as_mut_slice().take_mut(2))
+      if short.status!=CS_TOKEN_FULL or p.edits!=1 or p.free!=1 or p.methods!=0: return false
+    let r=cs_p_finish_calls(edit p:, text: text.as_slice(), declared: declared.as_slice(), hidden: hidden.as_slice(), calls: calls.as_slice(), host:, edit plans: plans.as_mut_slice(), edit order: order.as_mut_slice().take_mut(1+edits))
+    if r.status!=CS_OK or r.value!=1 or plans[0]!=mode: return false
+    if p.free!=0 or p.methods!=0 or p.edits!=1+edits or order[0]!=7: return false
+    if edits!=0 and (order[1]!=11 or order[2]!=12): return false
+    if mode==CS_CALL_SHADOW or mode==CS_CALL_METHOD_LATER:
+      let small=cs_p_shadow_message(name:, plan: mode, edit dst: dst.as_mut_slice().take_mut(n-1))
+      if small!=CS_NONE: return false
+      let actual=cs_p_shadow_message(name:, plan: mode, edit dst: dst.as_mut_slice().take_mut(n))
+      if actual!=n or not cs_matches(data:, pos:, word: dst.as_slice().take(n)): return false
+    else if mode==CS_CALL_SKIP:
+      if n!=0: return false
+    else:
+      if n!=18 or not cs_matches(data:, pos:, word: b"captured free call"): return false
+    pos+=n
+  return pos==data.len
+
+// File close runs before the optional merge with lexical diagnostics.
+// The capture assigns each pending message its decimal input index.
+fn cs_verify_closing(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32, 237]=fixed_new()
+  var order: FixedArray[u32, 79]=fixed_new()
+  var pos: u32=0
+  while pos<data.len:
+    let n=data.read_u32_le(pos)
+    let count=data.read_u32_le(pos+4)
+    pos+=8
+    let size=n*3
+    for i in 0..<size:
+      rows[i]=data.read_u32_le(pos)
+      pos+=4
+    let r=cs_p_file_refusals(rows: rows.as_slice().take(size), edit order: order.as_mut_slice().take_mut(n))
+    if r.status!=0 or r.value!=count: return false
+    for i in 0..<count:
+      if order[i]!=data.read_u32_le(pos): return false
+      pos+=4
+  return pos==data.len
+
+// Children here are single-token literals and identifiers. The full
+// expression and unit grammars are separate producers.
+fn cs_verify_literals(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var raw: FixedArray[u32, 120]=fixed_new()
+  var toks: FixedArray[u32, 180]=fixed_new()
+  var errors: FixedArray[u32, 28]=fixed_new()
+  var stack: FixedArray[u32, 32]=fixed_new()
+  var bytes: FixedArray[u8, 100]=fixed_new()
+  var msg: FixedArray[u8, 320]=fixed_new()
+  var rows: FixedArray[u32, 9]=fixed_new()
+  var pos: u32=0
+  while pos<data.len:
+    let size=data.read_u32_le(pos)
+    let src=data.tail(pos+4).take(size)
+    pos+=4+size
+    let width=data.read_u32_le(pos)
+    let context=data.tail(pos+4).take(width)
+    pos+=4+width
+    let end=data.read_u32_le(pos)
+    let want=data.read_u32_le(pos+4)
+    pos+=8
+    let r=cs_lex(src:, line: 1, col: 1, source_id: 51, mode: 0, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: bytes.as_mut_slice(), edit stack: stack.as_mut_slice())
+    if r.status!=0 or r.errors!=0: return false
+    var p=cs_p_init(r.count)
+    let text=bytes.as_slice()
+    let tokens=toks.as_slice()
+    var count: u32=0
+    var status: u32=0
+    var n: u32=0
+    var error=cs_span_point(line: 0, col: 0)
+    while p.pos<p.tokens:
+      let req=cs_p_literal_next(edit p:, tokens:, text:)
+      if req.status==CS_P_ATTR_END: break
+      if req.status!=0:
+        status=CS_P_ATTR_FORM
+        let first=cs_p_peek(p:, tokens:)
+        error=first.span
+        n=cs_p_literal_expected(p:, tokens:, text:, context:, status: req.status, edit dst: msg.as_mut_slice())
+        break
+      let child=cs_p_next(edit p:, tokens:)
+      var tag: u32=0
+      if child.kind==CS_T_STR: tag=1
+      if child.kind==CS_T_IDENT:
+        tag=7
+        if cs_token_word(t: child, text:, word: b"true") or cs_token_word(t: child, text:, word: b"false"): tag=3
+        if cs_token_word(t: child, text:, word: b"none"): tag=4
+      let res=cs_p_literal_resume(p:, tokens:, text:, context:, head: req.value, tag:, value: tag, index: count, bits: child.bits, at: child.span, edit error:, edit dst: msg.as_mut_slice(), edit attrs: rows.as_mut_slice())
+      if res.status!=0:
+        status=res.status
+        n=res.value
+        break
+      if res.value!=count+1: return false
+      count=res.value
+    if p.pos!=end or status!=want: return false
+    if status==0:
+      if count!=data.read_u32_le(pos): return false
+      pos+=4
+      let words=count*3
+      for i in 0..<words:
+        if rows[i]!=data.read_u32_le(pos): return false
+        pos+=4
+    else:
+      if not cs_check_span(data:, pos:, at: error): return false
+      pos+=16
+      if n==CS_NONE or n!=data.read_u32_le(pos): return false
+      if not cs_matches(data:, pos: pos+4, word: msg.as_slice().take(n)): return false
+      pos+=4+n
+  return pos==data.len
+
+// The oracle invokes the full grammar. These cases have one-token
+// parameter and return types, numeric function bodies and empty actions.
+fn cs_check_signature_id(word: Slice[u8], status: u32) -> bool:
+  if status==CS_SIG_WRITES: return cs_sig_word_eq(a: word, b: b"syntax-writes-clause")
+  if status==CS_SIG_LEGACY: return cs_sig_word_eq(a: word, b: b"syntax-legacy-fn-return")
+  if status==CS_SIG_BRACES: return cs_sig_word_eq(a: word, b: b"syntax-legacy-brace-block")
+  if status==CS_SIG_REPEATED: return cs_sig_word_eq(a: word, b: b"syntax-duplicate-declaration")
+  if status==CS_SIG_EMPTY: return cs_sig_word_eq(a: word, b: b"syntax-empty-block")
+  if status==CS_P_RESERVED or status==CS_P_EXPECTED_NAME:
+    return cs_sig_word_eq(a: word, b: b"syntax-expected-name")
+  return cs_sig_word_eq(a: word, b: b"syntax-expected")
+
+fn cs_sig_word_eq(a, b: Slice[u8]) -> bool:
+  return a.len==b.len and cs_matches(data: a, pos: 0, word: b)
+
+fn cs_verify_signatures(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var raw: FixedArray[u32, 240]=fixed_new()
+  var toks: FixedArray[u32, 350]=fixed_new()
+  var errors: FixedArray[u32, 28]=fixed_new()
+  var stack: FixedArray[u32, 32]=fixed_new()
+  var bytes: FixedArray[u8, 100]=fixed_new()
+  var msg: FixedArray[u8, 300]=fixed_new()
+  var params: FixedArray[u32, 8]=fixed_new()
+  var pos: u32=0
+  while pos<data.len:
+    let size=data.read_u32_le(pos)
+    let src=data.tail(pos+4).take(size)
+    pos+=4+size
+    let action=data.read_u32_le(pos)!=0
+    let end=data.read_u32_le(pos+4)
+    let length=data.read_u32_le(pos+8)
+    let word=data.tail(pos+12).take(length)
+    pos+=12+length
+    let r=cs_lex(src:, line: 1, col: 1, source_id: 83, mode: 0, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: bytes.as_mut_slice(), edit stack: stack.as_mut_slice())
+    if r.status!=0 or r.errors!=0: return false
+    var p=cs_p_init(r.count)
+    let text=bytes.as_slice()
+    let tokens=toks.as_slice()
+    var count: u32=0
+    var failure=CsResult(status: CS_OK, value: 0)
+    while p.pos<p.tokens:
+      let req=cs_p_signature_next(edit p:, tokens:, text:, head: 0, action:, params: params.as_slice(), count:)
+      if req.status==CS_SIG_TYPED or req.status==CS_SIG_BARE:
+        let type_id=p.pos
+        if req.status==CS_SIG_TYPED:
+          let ty=cs_p_next(edit p:, tokens:)
+          if ty.kind!=CS_T_IDENT: return false
+        let added=cs_p_signature_add(request: req, type_id:, count:, edit params: params.as_mut_slice())
+        if added.status!=0 or added.value!=count+1: return false
+        count=added.value
+      else if req.status==CS_SIG_RETURN:
+        let ret=cs_p_next(edit p:, tokens:)
+        if ret.kind!=CS_T_IDENT: return false
+        let body=cs_p_fn_body(edit p:, tokens:, text:)
+        if body.status!=CS_SIG_INLINE and body.status!=CS_SIG_BLOCK:
+          failure=body
+          break
+        let child=cs_p_next(edit p:, tokens:)
+        if child.kind!=CS_T_NUMBER: return false
+        let finish=cs_p_newline(edit p:, tokens:)
+        if finish.status!=0: return false
+        if body.status==CS_SIG_BLOCK:
+          let close=cs_p_next(edit p:, tokens:)
+          if close.kind!=CS_T_DEDENT: return false
+        break
+      else if req.status==CS_SIG_ACTION:
+        let finish=cs_p_newline(edit p:, tokens:)
+        if finish.status!=0: return false
+        break
+      else:
+        failure=req
+        break
+    if p.pos!=end: return false
+    if failure.status==0:
+      if length!=0 or count!=data.read_u32_le(pos): return false
+      pos+=4
+      for i in 0..<count:
+        let name=params[i*2]
+        if name!=data.read_u32_le(pos): return false
+        if data.read_u32_le(pos+4)==1:
+          if params[i*2+1]!=name+2: return false
+        else if params[i*2+1]!=CS_NONE: return false
+        pos+=8
+    else:
+      if not cs_check_signature_id(word:, status: failure.status): return false
+      var id=failure.value
+      if failure.status==CS_SIG_REPEATED: id=p.pos-1
+      let token=cs_token_at(tokens:, idx: id)
+      if not cs_check_span(data:, pos:, at: token.span): return false
+      pos+=16
+      let n=cs_p_signature_message(p:, tokens:, text:, head: 0, action:, r: failure, edit dst: msg.as_mut_slice())
+      if n==CS_NONE or n!=data.read_u32_le(pos): return false
+      if not cs_matches(data:, pos: pos+4, word: msg.as_slice().take(n)): return false
+      pos+=4+n
+  return pos==data.len

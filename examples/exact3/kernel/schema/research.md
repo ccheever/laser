@@ -84,3 +84,26 @@ Residual sites retain runtime checks. A minimal projection of a literal byte str
 [observed] The first repository check after committing the generated image reported "rom.lsrk:1: malformed LLP target". It parsed an Exact3 reference inside schema prose as a Laser reference. The K emitter now escapes byte 64, with a direct assertion in test_sc_source. The only change to the generated module was the spelling of 339 at signs. The 270,453 indexed bytes, canonical digest and reader Lean counts were unchanged. The next npm run check passed 22/22 regressions and 1,185 reference checks.
 
 [observed] The complete gate passed again from a clean archive of 05688014 after escaping the image. The generated native C, Wasm binary and evidence.json matched the first successful audit follow-up byte for byte. All executable inputs and the coverage manifest matched the handoff tree.
+
+## Round 2 audit follow-up
+
+[observed] The second review confirmed all 24 coverage rows. It found five accepted guard edits, 19 functions exercised only through the optimized native oracle, stale compiler evidence and an invalid C header. Including the old header under C11 produced the diagnostic "'bool' cannot be signed or unsigned" at the signed parameter of base_integer and base_digits. Both vendored modules now match snapshot 002 byte for byte. The three tests removed from the snapshot remain in the replay and generator. Both header checks now pass. Rust library paths come from Cargo compiler-artifact records.
+
+[observed] I ran the bounded kmutate sweep described in README.md against the pre-expansion implementation. The unchanged copies passed. Across 34 files there were 424 attempts, 275 initial refusals, 148 survivors and one timeout. That first refusal count can include compilation failures. The UTF-8 cursor edit at vendor/base/text.lsrk line 78 timed out. A valid ASCII probe now rejects the same edit before malformed strings are tried.
+
+[observed] Some first attempts still accepted edits. A missing closing backtick after a single digit hit a length guard before the missing terminator check. Two digits now reach that check. Leading zeros with exponent 37 or 307 stayed within range after moving the decimal cursor. Exponents 38 and 308 expose the erroneous overflow. Factoring the capacity guard out of sc_copy lets the tests reach the reserved u32 positions without allocating a four-gigabyte buffer. A preliminary build of the added scale test failed with "contract clauses belong before the first statement". Moving its fuel clause above the first assertion restored the unchanged probe. The failed compilation was discarded and the edits were retested.
+
+[observed] The revised native probe passes 527 exported tests and regenerates the committed image. It combines runtime and build files in one executable, so shared tests run once. The clean full gate runs the reader, audit and runtime separately. The final replay uses 3,878 predicates in 63 groups. The additional comparisons include all 240 metrics across six columns, a sample for each named kind and length combination, each SVG length keyword and one missing index per specification. The remaining formerly native-only functions are sampled, including sc_style_enum through sc_style_name. No whole-file integration claim changed.
+
+[observed] On macOS arm64 the repeated alert baseline used 4,096 seeded triples and 512 iterations. The control took 2,330,834 ns. In execution order Rust took 2,555,250 ns, K 3,343,208 ns, K 3,379,000 ns and Rust 2,427,833 ns. Each measured implementation returned 403,968 and each process peaked at 2,179,072 bytes RSS. K was slower in both pairs. This is one run of one classifier on a shared host.
+
+| Module from clean export 095075ed9 | Lean approved | Residual |
+|---|---:|---:|
+| Standalone K library, each width | 1,262 of 1,855 | 593 |
+| Reader | 365 of 594 | 229 |
+| Build audit | 1,384 of 1,889 | 505 |
+| Replay, each width | 5,536 of 6,207 | 671 |
+
+[observed] The reader, build audit and replay passed 9/9, 14/14 and 517/517 on optimized native, forced-check sanitizer native and Pilot. The Wasm runner passed all 514 schema exports. Its name filter omits the three base tests. The index remains 270,453 bytes and the digest is 0x53d84c4c883593c1. Both regenerated files matched. Residual Lean sites keep runtime checks. Invalid schema cases remain sampled and the build targets the pinned schema.
+
+[observed] All 74 focused wrong-answer mutations returned false on all three arms. The checked hash and axis mutants produced Overflow and the mismatched-slice mutant produced Bounds on all three. The integrated run passed 12 schema tests and 37 scene/images tests. The existing core_ios_fallback_reads_follow_the_change test remained ignored. The repository check passed 22 regressions and validated 1,497 references. The compiler and Rust versions in evidence.json come from the clean run.
