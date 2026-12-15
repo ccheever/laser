@@ -133,5 +133,7 @@ fn plan_codec_header(edit r: PlanReader, data: Slice[u8], admitted: PlanMask, mo
 	let s=h.surface
 	let terminal=s.len==8 and data.eq_at(s.offset,b"terminal")
 	if terminal!=(mode==PLAN_CODEC_TERMINAL):
-		r.error=plan_error(tag: PLAN_WRONG_SURFACE, x: as_u64(s.offset)|(as_u64(s.len)<<32), y: as_u64(mode))
+		var host: u64=0
+		if mode==PLAN_CODEC_TERMINAL: host=1
+		r.error=plan_error(tag: PLAN_WRONG_SURFACE, x: as_u64(s.offset)|(as_u64(s.len)<<32), y: host)
 	return h
