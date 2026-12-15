@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 const { instance } = await WebAssembly.instantiate(readFileSync(process.argv[2]))
 const { memory, __heap_base, laser_la_accepted_read, laser_la_accepted_change } = instance.exports
 const base = __heap_base.value
-memory.grow(1)
+memory.grow(16)
 const args = new Uint32Array(memory.buffer, base, 16)
 let top = base + 64
 function loan(i, kind, n, width = 1) {
@@ -118,4 +118,50 @@ count(20, 0n, 1)
 count(26, 0n, 2)
 assert.equal(reply[2] >> 32n, 1n)
 count(26, 0n, null)
-console.log(JSON.stringify({ calls, row_bytes: row.byteLength, counter_calls: counterCalls }))
+
+// Replay the stock Rust sequence. Each table keeps its own directory,
+// pool and iteration cursor. All payload values are outputs of K calls.
+const controls = { calls, row_bytes: row.byteLength, counter_calls: counterCalls }
+const stock = readFileSync(process.argv[3])
+assert(stock.length > 0 && stock.length % 40 === 0)
+const words = new Uint32Array(stock.buffer, stock.byteOffset, stock.length / 4)
+const rootMeta = loan(0, BigUint64Array, 81 + 80 * 8)
+const rootPool = loan(2, BigUint64Array, 80 * 512)
+loan(4, Uint32Array, 80)
+loan(6, Uint32Array, 80, 3)
+const countMeta = loan(0, BigUint64Array, 81 + 80 * 8)
+const countPool = loan(2, BigUint64Array, 80 * 512)
+let previous = 0
+for (let i = 0; i < words.length; i += 10) {
+  const [op, index, generation, space, solver, fragment, present, x, y, z] = words.subarray(i, i + 10)
+  const id = BigInt(index) | (BigInt(generation) << 32n)
+  const expected = present ? [x, y, z] : null
+  args[0] = (op >= 100 ? countMeta : rootMeta).byteOffset
+  args[2] = (op >= 100 ? countPool : rootPool).byteOffset
+  if (op !== previous) reply.fill(0n)
+  if (op === 27 || op === 24) {
+    read(id, expected, op === 27)
+  } else if (op === 127) {
+    assert.equal(instance.exports.laser_la_pages_nodes(base, base + 8, base + 40, base + 48), 0)
+    const tagged = new BigUint64Array(memory.buffer, base + 48, 1)[0]
+    assert.equal(tagged, present ? 0x100000000n + BigInt(x) : 0n)
+  } else if (op >= 100) {
+    count(op - 100, id, present ? x : null)
+  } else {
+    row.set([space, solver, fragment])
+    change(op, id, 0)
+    assert.equal(reply[0], BigInt(present), 'presence at row ' + i / 10)
+    if (present) assert.deepEqual([...row], expected, 'displaced value at row ' + i / 10)
+  }
+  if ((op === 27 || op === 127) && present) {
+    assert.equal(reply[1], BigInt(index))
+    assert.equal(reply[2], BigInt(generation))
+  }
+  previous = op
+}
+if (process.argv[4] === '--private') {
+  args[12] = 0xffffffff
+  assert.equal(instance.exports.laser_la_private_checks(base + 48), 0)
+  assert.equal(args[12], 0, 'private test index')
+}
+console.log(JSON.stringify({ ...controls, stock_rows: stock.length / 40 }))

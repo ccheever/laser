@@ -8,17 +8,18 @@ import sys
 from run import OUT, build, join, run
 
 
-def audit():
+def audit(typed=False):
     # Reuse only the stock data. Each mutant gets its own source and Wasm module.
     fixtures=Path(os.environ.get("LA_FIXTURES",OUT))
     files=[fixtures/(name+".bin") for name in ["cases","marks","pages","maps"]]
-    for path in files:
+    for path in ([] if typed else files):
         assert path.is_file() and path.stat().st_size>0,path
     tests=Path("core/tests.lsrk").read_text()
     names=re.findall(r"^fn (test_la_\w+)\(\) -> bool:",tests,re.M)
     assert names and len(names)==tests.count("fn test_")
-    src=join(["oracle/probe.lsrk","oracle/storage/marks.lsrk","oracle/storage/pages.lsrk",
-              "oracle/storage/maps.lsrk","core/tests.lsrk"])
+    transport=["oracle/probe.lsrk","oracle/storage/marks.lsrk","oracle/storage/pages.lsrk",
+               "oracle/storage/maps.lsrk"]
+    src=join(([] if typed else transport)+["core/tests.lsrk"])
     src+="\n@export_abi\nfn la_private_checks() -> u32:\n\tfacets no_gc, fuel\n"
     for i,name in enumerate(names,1):
         src+=f"\tif not {name}(): return {i}\n"
@@ -28,7 +29,10 @@ def audit():
         path.write_text(src)
         wasm=path.with_suffix(".wasm")
         build(path,"wasm32",["-o",wasm])
-        run("node","oracle/check.mjs",wasm,*files,"--private")
+        from storage.typed import fixture
+        run("node","oracle/accepted.mjs",wasm,fixture(path.parent),"--private")
+        if not typed:
+            run("node","oracle/check.mjs",wasm,*files,"--private")
 
 
 def session_audit():
@@ -54,6 +58,8 @@ def session_audit():
 if __name__=="__main__":
     if sys.argv[1:]==["session"]:
         session_audit()
+    elif sys.argv[1:]==["typed"]:
+        audit(typed=True)
     else:
         assert not sys.argv[1:]
         audit()

@@ -68,6 +68,12 @@ def main(e):
     trace=harvest()
     assert trace["passed"]==stock["passed"] and trace["ignored"]==stock["ignored"]==0
     wire=generate()
+    from storage.typed import check as typed_check
+    e["typed_pages"]=typed_check()
+    assert e["typed_pages"]["sha256"]==e["combined"]["accepted_roots"]["sha256"]
+    e["combined"]["commands"].extend([
+        "rustc with the stock generator flags against oracle/storage/typed.rs -o typed_stock",
+        "compare ./typed_stock stdout with typed.bin and replay the control and each typed page seed in Wasm"])
     from storage.marks import tests as mark_tests
     run("rustc",*rust(),API/"oracle/storage/session.rs","-o",OUT/"session",cwd=RUST)
     run(OUT/"session",OUT)

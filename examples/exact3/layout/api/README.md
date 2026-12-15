@@ -1432,7 +1432,11 @@ An audit build calls the same stock driver with one Rust binding
 returning zero before entering K. Each omitted call must change the
 result or trigger a Rust panic. The normal suites use unmodified
 generated bindings. A failed group check keeps its exit code
-and any fresh counts. The core run still executes after a successful joined
+and any fresh counts. The combined Wasm module runs the storage
+boundary checks and replays all 1,620 rows of oracle/storage/typed.xz
+through the typed payload and counter bindings. The full gate
+regenerates these rows from unmodified Rust Pages and exercises
+each seeded fault in a fresh Wasm build. The core run still executes after a successful joined
 build. Check both `core_passed` and the overall `passed` result. The root
 checks K_PIN or LASER_PIN against the current compiler and recorded pin. Standalone checkouts use the recorded pin in oracle/compiler-pin.
 It inventories all 61 reference files, runs the stock suite, harvests fixture
@@ -1537,11 +1541,11 @@ each row and the complete batch. See [research](research.md).
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 38 |
 | oracle/*.rs excluding bench.rs | 1266 |
-| oracle/*.py excluding bench.py | 1772 |
-| oracle/*.lsrk and oracle/*.mjs excluding bench files | 2307 |
+| oracle/*.py excluding bench.py | 1785 |
+| oracle/*.lsrk and oracle/*.mjs excluding bench files | 2353 |
 | oracle/adapter sources | 1606 |
 | oracle/bench.rs, bench.py, bench.lsrk and bench.mjs | 218 |
-| oracle/storage sources | 1650 |
+| oracle/storage sources | 1821 |
 | core/tests.lsrk | 613 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.
