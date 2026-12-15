@@ -59,3 +59,43 @@ fn cl_tx_replay_attr(tag, name: Slice[u8], left: bool, expected: Slice[u8]) -> b
   if cl_native_leftover(tag:, name:)!=left: return false
   let n=cl_native_refused(data: b"", rows: rows.as_slice().take(0), tag:, name:, edit dst: dst.as_mut_slice())
   return n==expected.len and cl_same(a: dst.as_slice().take(n), b: expected)
+
+fn cl_tx_replay_command(data, json, fields, nodes, attrs: Slice[u8], declared, call: bool, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var f: FixedArray[u32,16]=fixed_new()
+  var t: FixedArray[u32,32]=fixed_new()
+  var a: FixedArray[u32,32]=fixed_new()
+  var scratch: FixedArray[u8,256]=fixed_new()
+  var tag: FixedArray[u8,256]=fixed_new()
+  var buf: FixedArray[u8,256]=fixed_new()
+  let nf=cl_tx_words(bytes: fields, edit dst: f.as_mut_slice())
+  let nt=cl_tx_words(bytes: nodes, edit dst: t.as_mut_slice())
+  let na=cl_tx_words(bytes: attrs, edit dst: a.as_mut_slice())
+  let n=cl_native_check_command(data:, json:, fields: f.as_slice().take(nf), nodes: t.as_slice().take(nt), attrs: a.as_slice().take(na), declared:, call:, edit scratch: scratch.as_mut_slice(), edit tag: tag.as_mut_slice(), edit dst: buf.as_mut_slice())
+  return n==expected.len and cl_same(a: buf.as_slice().take(n), b: expected)
+
+fn cl_tx_replay_bindings(data, rows, attrs, required: Slice[u8], supplied: u32, order: Slice[u8], written: u32, error: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var r: FixedArray[u32,16]=fixed_new()
+  var a: FixedArray[u32,16]=fixed_new()
+  var q: FixedArray[u32,16]=fixed_new()
+  var dst: FixedArray[u32,16]=fixed_new()
+  var buf: FixedArray[u8,256]=fixed_new()
+  let nr=cl_tx_words(bytes: rows, edit dst: r.as_mut_slice())
+  let na=cl_tx_words(bytes: attrs, edit dst: a.as_mut_slice())
+  let nq=cl_tx_words(bytes: required, edit dst: q.as_mut_slice())
+  let status=cl_native_bindings(data:, rows: r.as_slice().take(nr), tag: b"a-b", attrs: a.as_slice().take(na), supplied:, required: q.as_slice().take(nq), edit dst: dst.as_mut_slice())
+  if dst[0]!=0: return false
+  if status!=0:
+    if status<10 or status>12: return false
+    var key: u32=0
+    if status==11:
+      key=q[dst[3]]
+    else:
+      key=a[dst[3]*2]
+    let name=data.tail(key+4).take(cl_tx_size(data:, id: key))
+    let size=cl_native_binding_error(code: status, tag: b"a-b", key: name, decl: b"", ty: b"", edit dst: buf.as_mut_slice())
+    return size==error.len and cl_same(a: buf.as_slice().take(size), b: error)
+  let count=order.len/4
+  if error.len!=0 or dst[1]!=count or dst[2]!=written: return false
+  return cl_tx_check_counts(counts: dst.as_slice().tail(4), expected: order)

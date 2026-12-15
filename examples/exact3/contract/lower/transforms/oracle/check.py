@@ -28,6 +28,7 @@ def harvest():
         f.write('\n#[cfg(test)] mod vectors;\n')
     shutil.copyfile(oracle/'vectors.rs',src/'vectors.rs')
     shutil.copyfile(oracle/"trees.rs",src/"trees.rs")
+    shutil.copyfile(oracle/"commands.rs",src/"commands.rs")
     (src/"tx_tree.rs").write_text((oracle/"adapter/tree.rs").read_text().replace("crate::projection","super::projection"))
     env["TRANSFORM_DETAILS"]=str(work/"reference-trees.txt")
     for path in [oracle/'typed.rs',oracle/'schema_cases.rs',oracle/'adapter/ty.rs',oracle/'adapter/schema.rs',oracle/'adapter/projection.rs']:
@@ -63,6 +64,9 @@ def replay(raw):
                 if tag=='a11y': a[3:3]=['','']
                 a.insert(5,str(tag=='chrome').lower())
             test='cl_tx_replay_'+fn+'('+', '.join(k+': '+(x if k in ('chrome','changed','present') else lit(x)) for k,x in zip(labels.split(),a))+')'
+        elif tag=='bindings':
+            labels='data rows attrs required supplied order written error'
+            test='cl_tx_replay_bindings('+', '.join(k+': '+(x if k in ('supplied','written') else lit(x)) for k,x in zip(labels.split(),a))+')'
         elif tag=='attr':
             test=f'cl_tx_replay_attr(tag: {lit(a[0])}, name: {lit(a[1])}, left: {a[2]}, expected: {lit(a[3])})'
         elif tag=='type':
@@ -71,8 +75,8 @@ def replay(raw):
             test=f'cl_native_typed_names_case(decl: {lit(a[0])}, value: {lit(a[1])})=={a[2]}'
         elif tag=='schema':
             test=f'cl_tx_replay_schema(data: {lit(a[0])}, words: {lit(a[1])}, depth: {a[2]}, expected: {lit(a[3])})'
-        elif tag in ('event','prop','used'):
-            labels,n={'prop':('data rows tag name index yes',4),'event':('data args params name action code expected',4),'used':('data rows tags expected',4)}[tag]
+        elif tag in ('event','prop','used','command'):
+            labels,n={'command':('data json fields nodes attrs declared call expected',5),'prop':('data rows tag name index yes',4),'event':('data args params name action code expected',4),'used':('data rows tags expected',4)}[tag]
             test='cl_tx_replay_'+tag+'('+', '.join(k+': '+(lit(x) if i<n or k=='expected' else x) for i,(k,x) in enumerate(zip(labels.split(),a)))+')'
         else:
             raise ValueError(line)

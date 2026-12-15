@@ -204,18 +204,13 @@ pub(crate) fn grouped(node: &Node, row: &Style<'_>) -> Node {
         if i >= 2 && dst[i] == 1 {
             let (content, rows) = swiped(n, row, span);
             *n = content;
-            for r in rows {
-                if !outer.iter().any(|a| a.name == r.name) {
-                    outer.push(r);
-                }
-            }
+            outer.extend(rows);
         }
     });
     let Node::Element { attrs, .. } = &mut result else {
         unreachable!()
     };
-    outer.append(attrs);
-    *attrs = outer;
+    *attrs = order(outer, attrs, true);
     result
 }
 pub(crate) fn cells(children: &[Node]) -> Option<Vec<Node>> {
@@ -251,8 +246,18 @@ fn drawn(attrs: &[Attr], styles: &[StyleDecl]) -> Vec<Attr> {
     if let Ok(Some((_, rows))) = crate::class::rows(own, &style, &[]) {
         sheet.extend(rows);
     }
-    sheet.extend(own.iter().filter(|a| a.name != "class").cloned());
-    sheet
+    order(sheet, own, false)
+}
+fn order(mut rows: Vec<Attr>, own: &[Attr], outer: bool) -> Vec<Attr> {
+    let at = rows.len().try_into().unwrap();
+    rows.extend_from_slice(own);
+    let t = project(&rows);
+    let mut dst = vec![0; rows.len()];
+    let n = cl_swipe_rows_order(&t.data, &t.attrs, at, outer, &mut dst).unwrap();
+    dst[..n as usize]
+        .iter()
+        .map(|&i| rows[i as usize].clone())
+        .collect()
 }
 fn message(code: u32, span: Span) -> LowerError {
     let id = [
@@ -274,7 +279,7 @@ fn walk(
     styles: &[StyleDecl],
     ctx: u32,
     warn: bool,
-    errors: &mut Vec<LowerError>,
+    errors: &mut Vec<(u32, Span)>,
 ) {
     for node in nodes {
         let kind = crate::tx_tree::kind(node);
@@ -288,10 +293,7 @@ fn walk(
             let step =
                 cl_expand_row_deletes(&t.data, &t.attrs, tag.as_bytes(), ctx, kind, warn).unwrap();
             if warn && step & 64 != 0 {
-                errors.push(message(
-                    1,
-                    attrs.iter().find(|a| a.name == "delete").unwrap().span,
-                ));
+                errors.push((1, attrs.iter().find(|a| a.name == "delete").unwrap().span));
             }
             if step & 32 != 0 {
                 *node = grouped(node, &|n, swiped| {
@@ -358,10 +360,10 @@ fn walk(
             )
             .unwrap();
             if warn && next & 16 != 0 {
-                errors.push(message(2, sp));
+                errors.push((2, sp));
             }
             if warn && next & 32 != 0 {
-                errors.push(message(3, sp));
+                errors.push((3, sp));
             }
             next &= 15;
             if !warn {
@@ -389,7 +391,17 @@ pub fn expand_row_deletes(view: &[Node], styles: &[StyleDecl]) -> Vec<Node> {
 pub(crate) fn unplaced(view: &[Node], styles: &[StyleDecl]) -> Vec<LowerError> {
     let mut errors = vec![];
     walk(&mut view.to_vec(), styles, 0, true, &mut errors);
-    let mut seen = std::collections::BTreeSet::new();
-    errors.retain(|e| seen.insert((e.id, e.span)));
-    errors
+    let mut rows = vec![];
+    for &(code, s) in &errors {
+        rows.extend([code, s.source_id, s.line, s.col, s.end_col]);
+    }
+    let mut dst = vec![0; errors.len()];
+    let n = cl_swipe_rows_warnings(&rows, &mut vec![0; errors.len() * 2 + 1], &mut dst).unwrap();
+    dst[..n as usize]
+        .iter()
+        .map(|&i| {
+            let (code, span) = errors[i as usize];
+            message(code, span)
+        })
+        .collect()
 }

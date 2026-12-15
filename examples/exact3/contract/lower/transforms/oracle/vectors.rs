@@ -33,7 +33,9 @@ fn harvest_transforms() {
     attributes(&mut vectors);
     schema_cases(&mut vectors);
     view_cases(&mut vectors);
+    binding_cases(&mut vectors);
     tree_cases(&mut vectors);
+    commands(&mut vectors);
     fs::write(env::var("TRANSFORM_VECTORS").unwrap(), vectors).unwrap();
 }
 
@@ -55,3 +57,4 @@ fn attributes(v:&mut String) {
     }
 }
 include!("trees.rs");
+include!("commands.rs");

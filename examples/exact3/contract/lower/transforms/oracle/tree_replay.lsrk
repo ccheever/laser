@@ -6,8 +6,6 @@ fn cl_tx_replay_edits(data, rows, props, ds, rs: Slice[u8], chrome, present: boo
   var r: FixedArray[u32,16]=fixed_new()
   var scratch: FixedArray[u32,128]=fixed_new()
   var dst: FixedArray[u32,256]=fixed_new()
-  var counts: FixedArray[u32,6]=fixed_new()
-  var buf: FixedArray[u8,512]=fixed_new()
   let n=cl_tx_words(bytes: rows, edit dst: t.as_mut_slice())
   let m=cl_tx_words(bytes: props, edit dst: a.as_mut_slice())
   let tree=t.as_slice().take(n)
@@ -21,6 +19,19 @@ fn cl_tx_replay_edits(data, rows, props, ds, rs: Slice[u8], chrome, present: boo
   else:
     if cl_a11y_merge_needs_pass(data:, tree:, attrs:)!=present: return false
     if cl_lower_a11y_merge(data:, tree:, attrs:, edit frames: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+  return cl_tx_edits_match(dst: dst.as_slice(), expected:, message:)
+
+fn cl_tx_check_counts(counts: Slice[u32], expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let checks=expected.len/4
+  for j in 0..<checks:
+    if counts[j]!=expected.read_u32_le(j*4): return false
+  return true
+
+fn cl_tx_edits_match(dst: Slice[u32], expected, message: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var counts: FixedArray[u32,6]=fixed_new()
+  var buf: FixedArray[u8,512]=fixed_new()
   let records=(dst[0]-2)/6
   var size: u32=0
 
@@ -37,9 +48,7 @@ fn cl_tx_replay_edits(data, rows, props, ds, rs: Slice[u8], chrome, present: boo
     if op==39:
       if counts[5]==0: size=cl_chrome_message(code: dst[i+2], comp: b"Page", edit dst: buf.as_mut_slice())
       counts[5]=counts[5]+1
-  let checks=expected.len/4
-  for j in 0..<checks:
-    if counts[j]!=expected.read_u32_le(j*4): return false
+  if not cl_tx_check_counts(counts: counts.as_slice(), expected:): return false
   return size==message.len and cl_same(a: buf.as_slice().take(size), b: message)
 
 fn cl_tx_replay_swipe(data, rows, props: Slice[u8], changed: bool, kept, sizes, message: Slice[u8]) -> bool:

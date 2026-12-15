@@ -99,3 +99,66 @@ fn view_cases(v:&mut String) {
         writeln!(v,"event\t{}\t{}\t{}\t{}\t{action}\t{code}\t{}",hex(&data),words(&decl),words(&params),hex(n.as_bytes()),hex(msg.as_bytes())).unwrap();
     }
 }
+
+// Candidate ordinals are checked against the actual Plan body emitted by
+// the reference builder. Values are distinct even for equal keys.
+fn binding_cases(v:&mut String) {
+    use crate::*;
+    use contract_types::Scope;
+    use contract_syntax::{Expr,Attr,Span};
+    use exact_plan::asm::Asm;
+    use projection::*;
+    let file=&contract_syntax::parse("component App\n  view\n    text \"ok\"\n").unwrap();
+    let checked=contract_types::check(file,crate::is_module_tag).unwrap();
+    let ex=&checked.expanded;
+    let root=&ex.root;
+    let shared:Vec<contract_syntax::Expr>=vec![];
+    let mut l=include!("lowerer.rs");
+    let sp=Span::default();
+    for (i,(keys,order)) in [
+        ("",vec![]),("a",vec![0]),("aa",vec![1]),("ba",vec![1,0]),
+        ("baa",vec![2,0]),("bab",vec![1,2]),("ba",vec![1,0]),
+        ("b",vec![1,0]),("x",vec![]),("a",vec![]),("a",vec![]),
+    ].into_iter().enumerate(){
+        let mut view=DeclaredView{extension:"local/p".into(),props:[("b".into(),"string".into()),("a".into(),"string".into())].into(),..Default::default()};
+        if i==6||i==7{view.defaults.insert("a".into(),serde_json::json!("fallback"));}
+        if i==9{view.required.push("b".into());}
+        if i==10{view.defaults.insert("b".into(),serde_json::json!([]));}
+        l.cx.declared_views.insert("a-b".into(),view.clone());
+        let (mut data,rows)=views(&l.cx);
+        let mut input=vec![];
+        let mut exprs=vec![];
+        let mut pairs=vec![];
+        for (j,key) in keys.chars().enumerate(){
+            let name=key.to_string();
+            let value=j.to_string();
+            let written=i!=4;
+            input.extend([add(&mut data,name.as_bytes()),written as u32]);
+            pairs.push((name.clone(),value.clone()));
+            exprs.push(Attr{name,value:Expr::Str(value,sp),span:sp,written});
+        }
+        let supplied=exprs.len();
+        for (name,value) in &view.defaults{
+            input.extend([add(&mut data,name.as_bytes()),if value.is_array(){4}else{1}]);
+            pairs.push((name.clone(),value.as_str().unwrap_or("").into()));
+        }
+        let required:Vec<_>=view.required.iter().map(|n|add(&mut data,n.as_bytes())).collect();
+        let mut bindings=vec![];
+        let result=l.native_bindings("a-b",&exprs.iter().collect::<Vec<_>>(),&Scope::default(),0,&mut bindings,&mut vec![]);
+        let (written,err)=match result {
+            Ok(())=>{
+                let mut asm=Asm::new();
+                for &j in &order{
+                    let (key,value)=&pairs[j as usize];
+                    asm.str(l.b.str(key));
+                    asm.str(l.b.str(value));
+                }
+                asm.native_props(order.len() as u32);
+                assert_eq!(l.b.code(asm),bindings[1].expr,"{keys}");
+                (bindings[1].written as u32,String::new())
+            }
+            Err(e)=>(0,e.message),
+        };
+        writeln!(v,"bindings\t{}\t{}\t{}\t{}\t{supplied}\t{}\t{written}\t{}",hex(&data),words(&rows),words(&input),words(&required),words(&order),hex(err.as_bytes())).unwrap();
+    }
+}

@@ -270,3 +270,58 @@ pub fn cl_swipe_rows_message(code: u32, edit dst: Slice[u8]) -> u32:
   if code==2: return cl_put(edit dst:, pos: 0, part: b"this `list` holds a `section` but has no `listStyle`, so it is neither a grouped list nor a list of cells: its rows are drawn as written, with none of the platform's separators or pressed-row highlight, and a row's `delete=` does nothing. Sections are a grouped list's: write `listStyle=\x22inset-grouped\x22` (`\x22grouped\x22`, or `\x22plain\x22` for a plain list's look) on the list and put each of its children in a `section`, or drop the `section` so each child of the list is a cell; rows of your own drawing say `listStyle=\x22none\x22` (docs/recipes/list-rows.md)")
   if code==3: return cl_put(edit dst:, pos: 0, part: b"if this button deletes the row, write `delete=<its press>` on the row and iOS offers it as a swipe (docs/recipes/list-rows.md)")
   return CL_NONE
+
+// A repeated component warns once at each authored source location.
+// Keys are (warning, source, line, byte column, exclusive byte end).
+// Span equality excludes the parser's expression occurrence.
+@export_abi
+pub fn cl_swipe_rows_warnings(rows: Slice[u32], edit table: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let count=rows.len/5
+  if rows.len%5!=0 or table.len<=count or dst.len<count: return CL_NONE
+  for i in 0..<table.len:
+    table[i]=CL_NONE
+  var n: u32=0
+  for i in 0..<count:
+    let p=i*5
+    var hash: u64=0
+    for j in 0..<5:
+      hash=(hash*65599+as_u64(rows[p+j]))&4294967295
+    var slot=as_u32(hash)%table.len
+    while true:
+      let old=table[slot]
+      if old==CL_NONE:
+        table[slot]=p
+        dst[n]=i
+        n=n+1
+        break
+      var same=true
+      for j in 0..<5:
+        if rows[p+j]!=rows[old+j]: same=false
+      if same: break
+      slot=slot+1
+      if slot==table.len: slot=0
+  return n
+
+// Sheet rows precede class rows, which precede the authored tail.
+// Outer rows contributed by mutually exclusive arms keep their first
+// occurrence. There are only three possible names for these additions.
+@export_abi
+pub fn cl_swipe_rows_order(data: Slice[u8], attrs: Slice[u32], own: u32, outer: bool, edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let count=attrs.len/4
+  if attrs.len%4!=0 or own>count or dst.len<count: return CL_NONE
+  var n: u32=0
+  for i in 0..<count:
+    let id=attrs[i*4]
+    if not outer and i>=own and cl_tx_match(data:, id:, name: b"class"): continue
+    var duplicate=false
+    if outer and i<own:
+      var j: u32=0
+      while j<n:
+        if cl_tx_equal(data:, left: id, right: attrs[dst[j]*4]): duplicate=true
+        j=j+1
+    if not duplicate:
+      dst[n]=i
+      n=n+1
+  return n
