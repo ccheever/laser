@@ -354,3 +354,19 @@ digest and EXNV. Fields contributes video flags and development sites.
 Native contributes dialog, menu and tab packet operations for builds
 that select native. Snapshot contributes the development index.
 The tests exercise only code selected by the configurations built.
+
+The seven-group development library run on the 52-input graph passed
+94 tests with four ignored. This included original generated fuzz
+turns. The first sample on the updated visitor accepted a mutation that
+ignored key lengths and one that dropped the catalogue watch message.
+The new tests use a longer key starting with tables and check the
+exact rerun directive. Both changes also have targeted mutations.
+
+The revision controller adds a 53rd input to the production join. Its
+three new public observations use a closed session, an initial render
+and a held revision. A private test checks the operation sequence for
+all 256 flag combinations. The first trial used the reserved identifier
+project, which the parser rejected with LSR0002. With action as the
+local identifier, the standalone case and all 16 engine tests passed
+the three-arm replay. Delta generation and scene publication still
+require the publisher.

@@ -106,6 +106,8 @@ fn test_ce_build_messages() -> bool:
 	if as_u32(b)!=2 or not sc_eq(a:a.as_slice().take(as_u32(b>>32)),b:b"CARGO_CFG_EXACT_BACK_FENCE"): return false
 	let d=ce_build_request(cursor:4,edit msg:a.as_mut_slice())
 	if as_u32(d)!=2 or not sc_eq(a:a.as_slice().take(as_u32(d>>32)),b:b"CARGO_CFG_EXACT_DIALOGS"): return false
+	let watch=ce_build_request(cursor:7,edit msg:a.as_mut_slice())
+	if as_u32(watch)!=1 or not sc_eq(a:a.as_slice().take(as_u32(watch>>32)),b:b"cargo:rerun-if-changed=../../scene/tables/scene.json"): return false
 	let p=ce_build_request(cursor:8,edit msg:a.as_mut_slice())
 	if as_u32(p)!=3 or not sc_eq(a:a.as_slice().take(as_u32(p>>32)),b:b"../../scene/tables/scene.json"): return false
 	let f=ce_build_request(cursor:9,edit msg:a.as_mut_slice())
@@ -159,6 +161,14 @@ fn ce_example(src, expected: Slice[u8], status: i64) -> bool:
 	if not sc_eq(a:dst.as_slice().take(expected.len),b:expected): return false
 	return ce_sides(src:,edit db:db.as_mut_slice(),edit refs:refs.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(expected.len-1)) == -1
 """
+    # An object with a longer key that has the query as its prefix must miss.
+    prefix = literal(b'{"tables_extra":[]}')
+    tests += f"""
+@export_abi
+fn test_ce_field_length() -> bool:
+	facets fuel
+	return ce_example(src:{prefix},expected:b"",status:-2)
+"""
     for i, (s, result) in enumerate(rows):
         if result is None:
             code = -2 if i < 2 else (-4 if 'true' in s else -3)
@@ -171,6 +181,8 @@ fn ce_example(src, expected: Slice[u8], status: i64) -> bool:
         ('environment flags', '1<<(step+6)', '1<<(step+5)'),
         ('skip dialogs', 'step==4 and (cursor&512)!=0', 'step==4 and (cursor&512)==0'),
         ('output path', '0xffffffff00000000)|7','0xffffffff00000000)|2'),
+        ('field length', 'if db.read_u32_le(k+1)==key.len:', 'if true:'),
+        ('watch catalogue', 'if step==7: n=sc_copy', 'if false: n=sc_copy'),
         ('nodes', 'value:b"nodes"', 'value:b"node"'),
         ('fence', '(present&6)!=0', '(present&2)!=0'),
         ('sparse', 'if sparse:\n\t\tif absent:', 'if not sparse:\n\t\tif absent:'),
