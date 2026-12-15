@@ -44,3 +44,11 @@ record_args	if n==size:	if n>=size+1:
 record_args	if c!=91: return 0	if c==91: return 0
 scalars	if c==116: payload[0]=1	if c==116: payload[0]=0
 scalars	if c!=110: return 0	if c==110: return 0
+edit_probe	state[2]=old-len	state[2]=0
+edit_probe	if kept: return false	if not kept: return false
+match_prefix	state[2]=1	state[2]=0
+scopes_frame	if depth>=64: return 4	if depth>64: return 4
+scopes_frame	if outer>=65535	if outer>65535
+scopes_frame	if refused: return 0	if refused: return 1
+visit_order	if size==0: state[1]=2	if size==2: state[1]=2
+visit_order	if initializing: return 1	if initializing: return 2

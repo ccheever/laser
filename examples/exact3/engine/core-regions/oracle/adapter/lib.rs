@@ -50,14 +50,6 @@ impl Counts {
     }
 }
 
-fn counted<'a>(identities: impl Iterator<Item = &'a str>, capacity: usize) -> Counts {
-    let mut counts = Counts::new(capacity);
-    for key in identities {
-        counts.add(key, true, &mut []);
-    }
-    counts
-}
-
 fn numbered(text: String, repeats: &mut Counts) -> String {
     let mut out = vec![0; text.len() + 12];
     let len = repeats.add(&text, false, &mut out);

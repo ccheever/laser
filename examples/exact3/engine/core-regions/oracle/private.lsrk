@@ -268,3 +268,52 @@ fn cr_scalar(s: Slice[u8], tag: u32) -> u64:
 	let op=cr_argument(s: all.take(as_u32(length)), types: shape.as_slice(), fields: shape.as_slice(), names: b"", edit stack: stack.as_mut_slice(), edit payload: data.as_mut_slice(), edit text: text.as_mut_slice())
 	if op!=tag: return 18446744073709551615
 	return data[0]
+
+pub fn test_cr_edit_probe() -> bool:
+	var state: FixedArray[u32, 5]=fixed_new()
+	var cost: FixedArray[u64, 1]=fixed_new()
+	if cr_end_probe(old: 3, size: 1, edit state: state.as_mut_slice(), edit budget: cost.as_mut_slice(), reply: 0, bytes: 0)!=1: return false
+	if cr_end_probe(old: 3, size: 1, edit state: state.as_mut_slice(), edit budget: cost.as_mut_slice(), reply: 2, bytes: 0)!=1: return false
+	if state[2]!=2 or state[3]!=0: return false
+	if cr_end_probe(old: 3, size: 1, edit state: state.as_mut_slice(), edit budget: cost.as_mut_slice(), reply: 1, bytes: 27)!=4: return false
+	if cost[0]!=27: return false
+	if cr_end_probe(old: 1, size: 4, edit state: state.as_mut_slice(), edit budget: cost.as_mut_slice(), reply: 0, bytes: 0)!=1: return false
+	if cr_end_probe(old: 1, size: 4, edit state: state.as_mut_slice(), edit budget: cost.as_mut_slice(), reply: 2, bytes: 0)!=1 or state[3]!=3: return false
+	if cr_end_probe(old: 1, size: 4, edit state: state.as_mut_slice(), edit budget: cost.as_mut_slice(), reply: 1, bytes: 4294967295)!=3: return false
+	if cr_end_probe(old: 1, size: 4, edit state: state.as_mut_slice(), edit budget: cost.as_mut_slice(), reply: 0, bytes: 0)!=1: return false
+	if cr_end_probe(old: 1, size: 4, edit state: state.as_mut_slice(), edit budget: cost.as_mut_slice(), reply: 1, bytes: 4294967295)!=5: return false
+	var slots: FixedArray[u64, 4]=fixed_new()
+	if cr_unique(kept: true, keys: b"a", at: 0, edit slots: slots.as_mut_slice()): return false
+	if not cr_unique(kept: false, keys: b"a", at: 0, edit slots: slots.as_mut_slice()): return false
+	return not cr_unique(kept: false, keys: b"aa", at: 1, edit slots: slots.as_mut_slice())
+
+pub fn test_cr_match_prefix() -> bool:
+	var state: FixedArray[u32, 4]=fixed_new()
+	let actions=b"\x01\x01\x02\x03\x04\x05\x06\x02\x05\x06\x07"
+	for i in 0..<actions.len:
+		if cr_match(edit state: state.as_mut_slice(), size: 3, ok: i!=2 and i!=4)!=as_u32(actions[i]): return false
+	return state[0]==3 and state[3]==1
+
+pub fn test_cr_scopes_frame() -> bool:
+	if cr_prop(start: 5, derive: 4, len: 2, captured: true, cached: true, depth: 0)!=0: return false
+	if cr_prop(start: 5, derive: 6, len: 2, captured: false, cached: true, depth: 64)!=2: return false
+	if cr_prop(start: 5, derive: 6, len: 2, captured: false, cached: false, depth: 64)!=4: return false
+	if cr_cut(region: 1, wanted: 3, outer: 65535)!=CR_NONE: return false
+	if cr_cut(region: 1, wanted: 3, outer: 7)!=8: return false
+	if cr_payload(region: false, value: true, index: true, depth: 1, kind: 1)!=3: return false
+	if cr_payload(region: true, value: true, index: true, depth: 0, kind: 0)!=0: return false
+	if cr_payload(region: true, value: true, index: false, depth: 0, kind: 0)!=1: return false
+	if cr_text(failed: true, refused: true, string: false)!=0: return false
+	return cr_text(failed: false, refused: false, string: false)==2
+
+pub fn test_cr_visit_order() -> bool:
+	var state: FixedArray[u32, 2]=fixed_new()
+	if cr_visit(edit state: state.as_mut_slice(), size: 2, reply: 0)!=1: return false
+	if cr_visit(edit state: state.as_mut_slice(), size: 2, reply: 1)!=1 or state[0]!=1: return false
+	if cr_visit(edit state: state.as_mut_slice(), size: 2, reply: 2)!=0: return false
+	if cr_visit(edit state: state.as_mut_slice(), size: 2, reply: 1)!=2 or state[0]!=0: return false
+	if cr_visit(edit state: state.as_mut_slice(), size: 2, reply: 1)!=2 or state[0]!=1: return false
+	if cr_visit(edit state: state.as_mut_slice(), size: 2, reply: 1)!=3: return false
+	if cr_slot(initializing: true, owner: true, track: true)!=1: return false
+	if cr_slot(initializing: false, owner: true, track: true)!=3: return false
+	return not cr_outside(payload: true, depth: 0) and cr_outside(payload: true, depth: 1)

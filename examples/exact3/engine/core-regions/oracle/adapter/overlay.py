@@ -57,3 +57,75 @@ def apply(src):
     comp=src/"template/components.rs"
     comp.write_text(comp.read_text().split("/// Lowered once")[0]+snippet("calls"))
     template.write_text(template.read_text()+"\npub(crate) use components::programs;\n")
+    replace(lib,"    fn append_keys(", "/// A key's evaluation",snippet("matching"))
+    lib.write_text(lib.read_text().replace("raw.text_len().saturating_add(24)", "regions_k::ffi::cr_key_bytes(raw.text_len() as u64).unwrap() as usize"))
+    for path, end in [(lib,"    budget.charge(value.text_len()"),(gated,"        self.outer(value.text_len()")]:
+        begin="let value = match run(body, "
+        start=path.read_text().index(begin)
+        call=path.read_text()[start+len("let value = match "):].split(" {")[0]
+        replace(path,begin,end,"""let result = """+call+""";
+        let action=regions_k::ffi::cr_text(result.is_err(),result.as_ref().is_err_and(|e|e.refused()),result.as_ref().is_ok_and(|v| v.is_str())).unwrap();
+        let value=match action {
+            0=>return Ok(None),
+            1=>return Err(result.unwrap_err()),
+            2=>return Err(Trap::TypeMismatch{pc:body.last().map_or(0,|s|s.pc),op:Opcode::Return}),
+            3=>result.unwrap(),
+            _=>unreachable!()
+        };""")
+    source=lib.read_text()
+    for kind,method in enumerate(["bound","item","index"]):
+        start=source.index("        if self.forwards_payload()")
+        end=source.index("\n    }",start)
+        source=source[:start]+f"""        match regions_k::ffi::cr_payload(self.region.is_some(),self.value.is_some(),self.index.is_some(),depth as u32,{kind}).unwrap(){{
+            0=>Err(Trap::BadScope{{pc,depth}}),
+            1=>Ok(self.value.unwrap().clone()),
+            2=>Ok(Value::Number(self.index.unwrap() as f64)),
+            3=>{{if let Some(record)=self.track{{record(template::WindowRead::Enclosing)}} self.outer.{method}(depth,pc)}},
+            4=>self.outer.{method}(depth-1,pc),
+            _=>unreachable!()
+        }}"""+source[end:]
+    source=source[:source.index("    fn forwards_payload")]+source[source.index("}\nimpl Scope for Item"):]
+    for owner,region in [("Item","self.region.unwrap_or(u32::MAX)"),("ComponentFrame","self.carrier_region")]:
+        start=source.index("    fn cut(",source.index("impl Scope for "+owner))
+        end=source.index("    fn clock",start)
+        source=source[:start]+"""    fn cut(&self,region:Option<u32>)->Option<u16>{
+            let own="""+region+""";
+            let wanted=region.unwrap_or(u32::MAX);
+            let cut=regions_k::ffi::cr_cut(own,wanted,u32::MAX).unwrap();
+            if cut==0{return Some(0)}
+            u16::try_from(regions_k::ffi::cr_cut(own,wanted,self.outer.cut(region)? as u32).unwrap()).ok()
+        }
+"""+source[end:]
+    lib.write_text(source)
+    replace(lib,"        let Some(index) = derive.checked_sub(self.props_start)", "                let prior = self.outer.reads()", """
+        let index=derive.wrapping_sub(self.props_start) as usize;
+        let (len,captured,cached)=match &self.props{
+            Props::Captured(values)=>(values.len(),true,false),
+            Props::Lazy{args,cache}=>(args.len(),false,cache.get(index).is_some_and(Option::is_some))
+        };
+        let request=regions_k::ffi::cr_prop(self.props_start,derive,len as u32,captured,cached,depth as u64).unwrap();
+        match (&mut self.props,request){
+            (Props::Captured(values),1)=>Ok(Some(values[index].clone())),
+            (Props::Lazy {cache,..},2)=>{
+                let (value,reads)=cache[index].as_ref().unwrap();
+                if let Some(cells)=self.outer.reads(){cells.extend(reads)}
+                Ok(Some(value.clone()))
+            }
+            (_,4)=>Err(Trap::CallDepth{pc}),
+            (Props::Lazy {args,cache},3)=>{
+""")
+    replace(lib,"        // Every key is validated","    /// An item's identity",snippet("visit"))
+    replace(lib,"    let Some((_, value)) = context.owner_slot", "pub(crate) struct Item", """
+    let value=context.owner_slot(id.0);
+    match regions_k::ffi::cr_slot(false,value.is_some(),track_owned).unwrap(){
+        0=>outer.slot(id,pc),
+        op=>{
+            if op==3 {if let Some(cells)=outer.reads(){cells.insert(id.0 as usize);}}
+            Ok(value.unwrap().1.clone())
+        }
+    }
+}
+""")
+    lib.write_text(lib.read_text().replace("if let Some(v) = self.initializing.get(&id.0) {\n            return Ok(v.clone());",
+        "let v=self.initializing.get(&id.0);\n        if regions_k::ffi::cr_slot(v.is_some(),false,false).unwrap()==1 {\n            return Ok(v.unwrap().clone());")
+        .replace("if depth != 0 {\n            self.outside();","if regions_k::ffi::cr_outside(true,depth as u32).unwrap() {\n            self.outside();"))
