@@ -12,7 +12,7 @@ import sys
 env = os.environ
 mode = sys.argv[1]
 w = Path(env['TMPDIR'])
-root = Path(env['RUST_TREE'])
+root = Path(env.get('RUST_TREE',w/'no-rust')).resolve()
 laser = env['LASER']
 k = w/'webderives.lsrk'
 abi = w/'webderives.rs'
