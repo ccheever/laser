@@ -55,5 +55,8 @@ def seed(work,stage,run,laser,tests):
         p.write_text(mutated+'\n'+'\n'.join(selected).expandtabs(2))
         result=json.loads(run(laser,'test',p,'--json',reject=True))
         assert not result['ok'] and result['failed']>0
+        entry,=result['entries']
+        assert entry['path']==str(p) and entry['status']=='complete' and result['entry_errors']==0
+        assert result['failed']==sum(t['status']=='failed' for t in entry['tests'])
         stage['refused'].append(dict(file=name,original=good,fault=bad,failed=result['failed']))
         print(name,good,result['failed'],flush=True)
