@@ -42,3 +42,9 @@ The new tests cover a zero-byte append at the exact end, insufficient
 space for a null field and a scalar string starting with a closing
 bracket in place of the list. Replaying each changed program failed
 case 56. Additional tests check failure precedence and invalid tags.
+
+The archived checkout passed 56 cases per arm and on Wasm. Lean
+approved 527 sites, leaving 359 checks. All seven original seeds failed.
+The dependent passed its one test, three explicit session checks passed
+and the adapter reproduced all 53 Rust vectors. The crate still has zero
+tests of its own. The full sampled faults are in [the log](oracle/kmutate.tsv).
