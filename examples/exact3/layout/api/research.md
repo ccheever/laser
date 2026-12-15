@@ -639,3 +639,19 @@ session checks passed on three arms and direct Wasm with 24 separate
 mutation failures. No Rust coverage promotion. Snapshot backing is
 indexed by undo slot even for a sparse mix of record kinds. Whole-job
 cost and memory remain unmeasured.
+
+## Loan and retirement mutation audit
+
+With 40 kmutate seeds per file the original four-stream Wasm replay
+and private tests missed 11 loan changes and 14 retirement changes.
+The directory reader uses typed operations directly, bypassing the
+read dispatcher. New private tests call it for lazy insertion, length,
+emptiness and a missing key. They exercise the last doubling below
+overflow, the eight-page shrink threshold, exact drain capacity, dense
+ring wrap with a gap and an exact seven-word diagnostic result.
+
+The unmodified control passed 21/21 three-arm private checks. Replaying
+the surviving edits one at a time on those checks rejected all 11 loan
+edits and 11 of the 14 retirement edits. Three changes have the same
+result on a valid input. See mutation-survivors.tsv. No timeout or
+compile failure entered these totals.

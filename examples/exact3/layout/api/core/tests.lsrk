@@ -328,3 +328,58 @@ fn test_la_host_padding_ignores_unused_payload() -> bool:
 	if la_host_padding(length: auto_value, reply: stale)!=0: return false
 	if la_host_padding(length: keyword, reply: absent)!=0: return false
 	return la_host_padding(length: px, reply: stale)==19
+
+// Exercise the request ABI, including read-only requests the directory
+// replay normally dispatches directly to the typed K operations.
+fn test_la_table_queries_and_shrink() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 153]=fixed_new()
+	var pool: FixedArray[u64, 258]=fixed_new()
+	var spare: FixedArray[u32, 1]=fixed_new()
+	var reply: FixedArray[u64, 2]=fixed_new()
+	if la_pg_reserve(current: 0x7fffffff, minimum: 0x80000000)!=0xfffffffe: return false
+	if la_pg_reserve(current: 0x80000000, minimum: 0x80000001)!=0x80000001: return false
+	if la_table_read(meta: meta.as_slice(), pool: pool.as_slice(), op: 21, lo: 0, hi: 0)!=LA_PAGE_MAKE: return false
+	if la_table_read(meta: meta.as_slice(), pool: pool.as_slice(), op: 28, lo: 0, hi: 0)!=1: return false
+	if la_table_read(meta: meta.as_slice(), pool: pool.as_slice(), op: 33, lo: 0, hi: 0)!=0: return false
+	for i in 0..<2:
+		let size=145+(i*8)
+		if la_table_change(edit meta: meta.as_mut_slice().take_mut(size), edit pool: pool.as_mut_slice(), edit spare: spare.as_mut_slice(), op: 20, lo: 0, hi: 0, edit reply: reply.as_mut_slice())!=0: return false
+		if la_table_read(meta: meta.as_slice(), pool: pool.as_slice(), op: 21, lo: 0, hi: 0)!=LA_PAGE_SOME: return false
+		if la_table_read(meta: meta.as_slice(), pool: pool.as_slice(), op: 27, lo: 0, hi: 0)!=1: return false
+		if la_table_read(meta: meta.as_slice(), pool: pool.as_slice(), op: 28, lo: 0, hi: 0)!=0: return false
+		if la_table_change(edit meta: meta.as_mut_slice().take_mut(size), edit pool: pool.as_mut_slice(), edit spare: spare.as_mut_slice(), op: 23, lo: 0, hi: 0, edit reply: reply.as_mut_slice())!=0: return false
+		if reply[1]!=as_u64(i*113): return false
+	let full=la_table_drain(edit meta: meta.as_mut_slice().take_mut(81), edit pool: pool.as_mut_slice().take_mut(257))
+	return full==0x100000101 and meta[7]==0 and meta[6]==257
+
+fn test_la_directory_projection_limits() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 105]=fixed_new()
+	var pool: FixedArray[u64, 1]=fixed_new()
+	var reply: FixedArray[u64, 7]=fixed_new()
+	reply[3]=45
+	if la_pg_dense_count(meta.as_slice().take(0))!=0: return false
+	if la_pages_directory(meta: meta.as_slice().take(0), edit reply: reply.as_mut_slice())!=0 or reply[3]!=0: return false
+	// A partial dense chunk remains allocated after the last removal.
+	meta[3]=1
+	meta[17]=1
+	if la_pages_directory(meta: meta.as_slice().take(81), edit reply: reply.as_mut_slice())!=0: return false
+	if reply[0]!=0 or reply[1]!=1 or reply[2]!=1 or reply[3]!=1 or reply[6]!=0: return false
+	// The ring wraps from physical chunk 63 to 0 with a gap at 0.
+	meta[2]=63
+	meta[3]=16641
+	meta[17]=0
+	meta[18]=257
+	meta[80]=1
+	meta[5]=2
+	if la_pages_directory(meta: meta.as_slice(), edit reply: reply.as_mut_slice())!=0: return false
+	if reply[0]!=63 or reply[1]!=16641 or reply[2]!=3 or reply[3]!=5: return false
+	if reply[4]!=3 or reply[5]!=1 or reply[6]!=1: return false
+	if la_pages_release(edit meta: meta.as_mut_slice().take_mut(0), pool: pool.as_slice(), mode: 1)!=0: return false
+	if la_pages_release(edit meta: meta.as_mut_slice().take_mut(81), pool: pool.as_slice(), mode: 2)!=0: return false
+	meta[0]=1
+	meta[1]=1
+	meta[84]=0x100000001
+	if la_pages_release(edit meta: meta.as_mut_slice(), pool: pool.as_slice(), mode: 0)!=0: return false
+	return meta[0]==1 and meta[1]==1
