@@ -67,7 +67,8 @@ fn game_music_gap_case(blob: Slice[u8], frame: u64, first, second: u32, missed: 
 	var tags: FixedArray[u64, 8]=fixed_new()
 	var pcm: FixedArray[f32, 16384]=fixed_new()
 	var dst: FixedArray[f32, 4]=fixed_new()
-	var q=game_music_seek(q: game_music_new(), frame:, total: h.total)
+	var q=game_music_new()
+	if frame!=0: q=game_music_seek(q:, frame:, total: h.total)
 	for i in 0..<2:
 		var block=first
 		if i==1: block=second
