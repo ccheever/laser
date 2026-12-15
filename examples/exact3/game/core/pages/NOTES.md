@@ -29,10 +29,10 @@ hash walk. gc_pages_blocks_drop returns the number of retired nodes.
 No shared declaration request. The local retained tree for typed game
 loans is in blocks.lsrk, with the existing word pool. Consolidate the
 typed storage contract with Store when its retained owner lands.
- At integration d45a2a5d3, the full
-production join still contains two Tree uses of the old return type
-of gc_pose_compositions. The 110-file join failed native verification
-with LSR0105 at joined.lsrk:11235. In tree/batch.lsrk:114, bind the
+
+At integration 57ddbe47c, the production join still contains two Tree
+uses of the old return type of gc_pose_compositions. The 119-file join failed native verification
+with LSR0105 at joined.lsrk:11839. In tree/batch.lsrk:114, bind the
 GcPoseCount result, handle its overflow flag before publication and
 assign its count to r.compositions. In tree/frames.lsrk:57 the initial
 count is zero. Convert the result's count field to u32. Pose already
@@ -42,3 +42,10 @@ The fresh Pages check records both profiles and preserves a nonzero
 exit for either full suite failure. Development needs Bun 1.4.5 or
 newer. Release fails the unrelated column copy audit on stock Rust
 and on the adapter. The independent reproduction is oracle/reference.sh.
+
+The coverage audit found all 13 Pages paths in both core/coverage.csv
+and pages/coverage.csv. The former still has the older rung 3 claims.
+Please keep the 13 authoritative rows in pages/coverage.csv and make
+the aggregate a build output. Both oracle/join.py and oracle/ledger.py
+currently consume the root table, so change those readers together.
+The Pages ledger contains exactly the GROUPS.tsv assignment.
