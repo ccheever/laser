@@ -782,3 +782,19 @@ pub fn test_ad_last_attempt() -> bool:
 	if not ad_attempt(edit state: login.as_mut_slice(), event: 1, generation: 7, nonce: 9): return false
 	if ad_attempt(edit state: login.as_mut_slice(), event: 0, generation: 0, nonce: 0): return false
 	return login[0]==18446744073709551615 and login[1]==1 and login[3]==login[0] and login[4]==9
+
+pub fn test_ad_last_refresh() -> bool:
+	var f: FixedArray[u64, 6]=fixed_new()
+	f[0]=18446744073709551614
+	if ad_issue(edit flight: f.as_mut_slice(), hi: 1, lo: 2, revision: 3, turn: 4)!=18446744073709551615: return false
+	if not ad_finish(edit flight: f.as_mut_slice()): return false
+	if ad_issue(edit flight: f.as_mut_slice(), hi: 1, lo: 2, revision: 3, turn: 4)!=0: return false
+	if f[0]!=18446744073709551615 or f[1]!=0 or f[5]!=0: return false
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[3]=18446744073709551614
+	s[2]=1
+	if ad_sweep(edit state: s.as_mut_slice(), event: 3, empty: false, turn: 0, generation: 0, count: 0)!=3: return false
+	if ad_sweep(edit state: s.as_mut_slice(), event: 3, empty: false, turn: 0, generation: 0, count: 0)!=1: return false
+	s[2]=1
+	if ad_sweep(edit state: s.as_mut_slice(), event: 3, empty: false, turn: 0, generation: 0, count: 0)!=4: return false
+	return s[2]==1 and s[3]==18446744073709551615

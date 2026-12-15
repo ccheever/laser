@@ -116,12 +116,21 @@ impl Refreshes {
         // An engine call can re-enter the door. Resume the outer snapshot
         // using its own remaining length after any nested drain.
         assert_eq!(
-            ad_bindings::ad_sweep(&mut self.sweep, 2, false, 0, 0, slots.len() as u64).unwrap(),
+            ad_bindings::ad_sweep(
+                &mut self.sweep,
+                2,
+                false,
+                0,
+                0,
+                u64::try_from(slots.len()).unwrap()
+            )
+            .unwrap(),
             2
         );
         match ad_bindings::ad_sweep(&mut self.sweep, 3, false, 0, 0, 0).unwrap() {
             1 => None,
             3 => Some(slots.next().unwrap()),
+            4 => panic!("attempt to add with overflow"),
             _ => unreachable!(),
         }
     }
@@ -466,7 +475,9 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
             turn,
         )
         .unwrap();
-        assert_ne!(attempt, 0);
+        if attempt == 0 {
+            panic!("attempt to add with overflow")
+        }
         let ticket = RefreshTicket {
             door: self.id,
             attempt,

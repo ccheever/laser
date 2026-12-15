@@ -27,3 +27,4 @@ refresh.lsrk	if alive and not retiring	if alive or not retiring
 shared.lsrk	if capacity>4294967295 or used>capacity	if capacity>=4294967295 or used>capacity
 headers.lsrk	if current>=4294967295 or minimum>4294967295	if current>4294967295 or minimum>4294967295
 sign_in.lsrk	if state[0]==18446744073709551615: return false	if state[0]>=18446744073709551614: return false
+refresh.lsrk	if state[3]==18446744073709551615: return 4	if state[3]>=18446744073709551614: return 4
