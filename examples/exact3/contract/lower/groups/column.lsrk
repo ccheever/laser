@@ -108,13 +108,13 @@ pub fn cl_grouped_column(x: Slice[u8], edit dst: Slice[u8]) -> u32:
       pos=cl_put(edit dst:, pos:, part: b"-")
     else:
       let choice=choices.at(id-2)
-      pos=cl_put(edit dst:, pos:, part: b"?")
       if choice.yes==choice.no:
         pos=cl_put(edit dst:, pos:, part: b"!")
         pos=cl_put(edit dst:, pos:, part: x.tail(choice.cond+9).take(cl_g_body(x:, p: choice.cond)-choice.cond-9))
         pos=cl_put(edit dst:, pos:, part: b"\x00")
         if pos==CL_NONE: return CL_NONE
         continue
+      pos=cl_put(edit dst:, pos:, part: b"?")
       // Equal conditions (including spans) share the first projection.
       var key=choice.cond
       var i:u32=0
