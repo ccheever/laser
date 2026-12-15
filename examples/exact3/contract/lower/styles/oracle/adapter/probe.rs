@@ -135,3 +135,29 @@ component App
         );
     }
 }
+
+#[test]
+fn lower_adapter_style_values_probe() {
+    use contract_syntax::{Expr,Span};
+    use exact_kernel_style::StyleId::*;
+    let at = Span::point(34, 9);
+    let border = Expr::Str("3pt SoLiD red".into(),at);
+    let rows = crate::style_values("border",&border).unwrap();
+    let ids = [BorderWidthTop,BorderStyleTop,BorderColorTop,BorderWidthRight,
+               BorderStyleRight,BorderColorRight,BorderWidthBottom,BorderStyleBottom,
+               BorderColorBottom,BorderWidthLeft,BorderStyleLeft,BorderColorLeft];
+    let components = [Expr::Number(4.0,at),Expr::Str("solid".into(),at),Expr::Str("red".into(),at)];
+    assert_eq!(rows.len(),ids.len());
+    for (i,(id,value)) in rows.into_iter().enumerate() {
+        assert_eq!((id,value),(ids[i],components[i%3].clone()));
+    }
+    let failure = crate::style_values("column-count",&Expr::Number(0.0,at)).unwrap_err();
+    assert_eq!(failure.id,"lower-attr-value");
+    assert_eq!(failure.span,at);
+    assert_eq!(failure.message,"`column-count` is a positive integer or `auto`");
+    let values = crate::style_values("padding",&Expr::Str("1px 2px".into(),at)).unwrap();
+    assert_eq!(values.len(),4);
+    assert_eq!(values[0].1,values[2].1);
+    assert_eq!(values[1].1,values[3].1);
+    assert_ne!(values[0].1,values[1].1);
+}

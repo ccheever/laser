@@ -96,4 +96,6 @@ checks["atom_faces"]=suite("atom_faces",["contract-lower","--lib","lower_adapter
 assert checks["atom_faces"] and {"atom_faces","atom_scoped","atom_publish"} <= set(checks["atom_faces"]["tag_traces"])
 checks["states"]=suite("states",["contract-lower","--lib","lower_adapter_states_probe"])
 assert checks["states"] and {"state_route","state_base","state_part","state_press","state_choose","state_place","state_conditions","state_order","state_write","state_under","state_source","class_single"} <= set(checks["states"]["tag_traces"])
+checks["style_values"]=suite("style_values",["contract-lower","--lib","lower_adapter_style_values_probe"])
+assert checks["style_values"] and {"style_values","component","component_error","component_width","border","sides"} <= set(checks["style_values"]["tag_traces"])
 (work/"integration.json").write_text(json.dumps(checks))

@@ -825,3 +825,45 @@ returning the error. No output borrow outlives the source generation.
 resolved declaration. It returns zero-based source ordinals, keeping
 duplicate declarations in order and suppressing every occurrence of
 a name the node supplies. This path does not split shorthand rows.
+
+## Shorthand projection and binding
+
+`cl_style_values` accepts the same UTF-8 bytes and expression nodes
+as `cl_tags_attr_valued`. The output contains style IDs in publication
+order. A high word of 0 returns no rows, 1 copies the input expression,
+2 requests a sides result, 3 requests one component per row, and 4
+uses the side at each index. Reply 1 if sides returned no split and 2
+if it supplied expressions. Return service failures immediately. The
+pair and quadruple tables match the two-row and four-row families in
+the pinned schema.
+
+`cl_styles_component` walks an expression projection in preorder.
+Each node has a kind byte and a binary64 payload slot. Two stack
+words and three plan words per node suffice. The caller follows the
+triples of source ordinal, operation and component index. Leaf services
+execute left to right. Constructors follow their children. They reuse
+conditions, subjects, binders and source spans. The width operation
+preserves named lengths, converts point lengths by four thirds, and
+parses the original text at binary64 precision after CSS admission at
+binary32. Numeric errors use the vendored number formatter.
+
+`cl_styles_border` walks CSS words with the same offsets as the
+shorthand splitter. It returns a counted width, style and colour or
+a diagnostic ID and message separated by NUL. The high word is 0 for
+success, 1 for a diagnostic and 2 to 4 for service requests by word
+index. Each word starts with reply zero. A dynamic kernel colour
+check replies 1 if accepted and 2 otherwise. A role hint replies 3
+with the lead text or 4 if absent. For a dotted design name, reply 8
+plus bits for a bound theme, a named token, a scale base and a length
+measurement. The returned storage belongs to the calling projection.
+Rust still supplies the kernel colour and design services and the
+edit wording from edits.rs.
+
+`cl_styles_bind_shorthand` publishes triples for normalization,
+component selection, typed compilation, validation, row publication
+and the implied font marker. A type-font request returns before any
+normal row. Reply 1 if already handled and 2 to continue. Clearing
+the font compiles once and validates all nine rows before publication.
+A normal component publishes as soon as its check succeeds. A later
+failure retains that prefix. An invalid projection or short exchange
+buffer returns CL_TAGS_BAD and publishes no command.

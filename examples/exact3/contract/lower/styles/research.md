@@ -1055,3 +1055,16 @@ changes to writes, expression selection and source attribution,
 and six direct class filters. The cumulative total through this
 checkpoint is 686. The last three surviving the 240-case prefix
 failed in the remaining input range.
+
+## Components, border and shorthand publication
+
+The pinned Rust capture produced 1,312 border, 1,222 component,
+1,960 style value and 960 binding results. The four families and
+private probes passed 396 tests under Native, ASan/UBSan and Pilot.
+Lean approved 4,758 of 7,557 production sites. The remaining sites
+keep their checks. These fixtures include binary64 widths, nested
+expressions, role suggestions, typed service refusals and the
+publication prefix. See README.md for service inputs and ownership.
+The component fixture substitutes distinguishable leaf services to
+compare traversal and reconstruction independently of each grammar.
+The integrated adapter calls the actual leaf services.
