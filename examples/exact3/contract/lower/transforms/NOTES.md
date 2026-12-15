@@ -43,3 +43,9 @@ The pop now returns at top <= depth so it cannot underflow even if
 the induction only retains the upper bound. The standalone library
 uses import_records with a sibling types.lsrk. The regression tests
 cover a push at depth 15, refusal at 16, exact and one-short buffers.
+
+The separate verifier reproduced the lead's cutpoint message even
+with the pop guard. Both descents now converge at one guarded push.
+There is one loop back-edge and the invariant is unchanged. The
+2f0700f0 verification of the imported module no longer reports
+LEAN_CUTPOINT_FAIL.
