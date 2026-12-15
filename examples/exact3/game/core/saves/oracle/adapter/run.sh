@@ -7,6 +7,9 @@ bun --version > "$out/bun-version"
 export TMPDIR="$out"
 export SAVES_ABI="$out/abi/saves.rs" CARGO_TARGET_DIR="$out/integrated-target" CARGO_PROFILE_DEV_DEBUG=0
 export CARGO_ENCODED_RUSTFLAGS="-L$out" CARGO_ENCODED_RUSTDOCFLAGS="-L$out"
+export SAVES_LABELS="$out/labels.rs"
+rustc --edition 2021 -Lnative="$out" -lstatic=saves "$adapter/labels.rs" -o "$out/labels"
+"$out/labels" > "$SAVES_LABELS"
 python3 "$(dirname "$0")/overlay.py" "$out"
 cd "$out/integrated/game"
 for package in exact-game-core exact-game-drift; do

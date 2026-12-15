@@ -48,3 +48,37 @@ pub fn gc_saves_refusal(logic, content, candidate_logic, candidate_content: u64,
 	n=gd_copy(edit dst:, at: n, src: b" does not match candidate ")
 	n=gc_saves_show(edit dst:, start: n, logic: candidate_logic, content: candidate_content)
 	return gd_copy(edit dst:, at: n, src: b" and no migration upgraded it")
+
+// A single adoption has one header, one candidate, and one report loan.
+// 0 starts. 1 inspect, 2 register, 3 load, 4 describe. Terminal tags
+// 5 and 6 move the candidate out, 7 forwards the failed host operation's
+// text, 8 formats the identity error. 9 rejects an invalid completion.
+@export_abi
+pub fn gc_saves_step(action: u32, ok: bool, logic, content, candidate_logic, candidate_content: u64, saved, current: Slice[u8], records, fields: Slice[u64]) -> GcSavesAdoption:
+	if action==0: return GcSavesAdoption(action: 1, known: false, changed: false)
+	if action==1:
+		if ok: return GcSavesAdoption(action: 2, known: true, changed: false)
+		return GcSavesAdoption(action: 7, known: false, changed: false)
+	let decision=gc_saves_adopt(inspected: true, accepted: action!=2 or ok, logic:, content:, candidate_logic:, candidate_content:)
+	let changed=decision.changed
+	if action==2:
+		if decision.action==1: return GcSavesAdoption(action: 8, known: true, changed:)
+		return GcSavesAdoption(action: 3, known: true, changed:)
+	if action==3:
+		if not ok: return GcSavesAdoption(action: 7, known: true, changed:)
+		if changed: return GcSavesAdoption(action: 6, known: true, changed:)
+		return GcSavesAdoption(action: 4, known: true, changed:)
+	if action!=4 or records.len%6!=0 or fields.len%5!=0:
+		return GcSavesAdoption(action: 9, known: false, changed: false)
+	if gc_saves_outcome(changed:, saved:, current:, counters: records.take(0))!=0:
+		return GcSavesAdoption(action: 6, known: true, changed:)
+	for i in 0..<records.len:
+		if i%6>=2 and records[i]!=0: return GcSavesAdoption(action: 6, known: true, changed:)
+	for i in 0..<fields.len:
+		if i%5>=2 and fields[i]!=0: return GcSavesAdoption(action: 6, known: true, changed:)
+	return GcSavesAdoption(action: 5, known: true, changed:)
+
+// Payload projections borrow the sole report (1) or refusal (2).
+@export_abi
+pub fn gc_saves_payload(kind, requested: u32) -> bool:
+	return (kind==1 or kind==2) and kind==requested

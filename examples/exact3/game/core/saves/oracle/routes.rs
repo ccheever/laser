@@ -30,6 +30,8 @@ fn main() {
         check(&reg,&path,103,false);
     }
     for outcome in [AdoptOutcome::Continued,AdoptOutcome::Restored(Default::default()),AdoptOutcome::Restarted("why".into())] {
+        assert_eq!(outcome.refusal(),if matches!(outcome,AdoptOutcome::Restarted(_)){Some("why")}else{None});
+        assert_eq!(outcome.report().is_some(),matches!(outcome,AdoptOutcome::Restored(_)));
         println!("label {}",outcome.as_str());
     }
     let bytes=Sim::new::<Drift>(Args::default(),23,id(101)).unwrap().save();
@@ -38,6 +40,7 @@ fn main() {
     println!("same {}",outcome.as_str());
     for candidate in [id(102),Identity{logic:101,content:u64::MAX}] {
         let e=Sim::adopt_save::<Drift>(&bytes,candidate,None).err().unwrap();
+        assert_eq!(e.to_string(),e.reason);
         println!("refuse {} {} {} {} {}",candidate.logic,candidate.content,u8::from(e.saved_identity.is_some()),u8::from(e.identity_changed),e.reason);
     }
     let e=Sim::adopt_save::<Drift>(&[],id(101),None).err().unwrap();

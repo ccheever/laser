@@ -59,44 +59,4 @@ fn chain_ids(r: crate::ks::GcSavesRoute) -> (Identity,Identity) {
 
 
 def adopt(s):
-    s=replace(s,'fn report_has_changes','impl Sim {','''
-fn wire(d: &crate::Description) -> Vec<u8> {
-    let mut w=Writer::new();
-    w.u32(d.tick_rate);
-    w.u64(d.chance);
-    d.content.encode(&mut w);
-    d.arguments.encode(&mut w);
-    for group in [&d.columns,&d.resources] {
-        w.len(group.len());
-        for (id,shape) in group { w.u64(*id); shape.encode(&mut w); }
-    }
-    w.into_bytes()
-}
-''')
-    return s[:s.index('        let header = Sim::inspect')]+'''
-        use crate::ks as k;
-        let header=Sim::inspect(bytes).map_err(|e| {
-            let r=k::gc_saves_adopt(false,false,0,0,current_identity.logic,current_identity.content).unwrap();
-            AdoptRefusal {reason:e.to_string(),saved_identity:None,identity_changed:r.changed}
-        })?;
-        let old=header.identity;
-        let now=current_identity;
-        let accepted=G::registration().accepts_identity(old,now);
-        let r=k::gc_saves_adopt(true,accepted,old.logic,old.content,now.logic,now.content).unwrap();
-        let saved_identity=r.known.then_some(old);
-        if r.action==1 {
-            let mut text=[0;256];
-            let n=k::gc_saves_refusal(old.logic,old.content,now.logic,now.content,&mut text).unwrap();
-            return Err(AdoptRefusal {reason:String::from_utf8(text[..n as usize].to_vec()).unwrap(),
-                saved_identity,identity_changed:r.changed});
-        }
-        let (sim,report)=Sim::load_reported_with::<G>(bytes,content).map_err(|e|
-            AdoptRefusal {reason:e.to_string(),saved_identity,identity_changed:r.changed})?;
-        let mut counters:Vec<_>=report.records.iter().flat_map(|x| [x.migrated,x.changed,x.defaulted,x.removed]).collect();
-        counters.extend(report.fields.iter().flat_map(|x|[x.changed,x.defaulted,x.removed]));
-        let current=if r.changed { Vec::new() } else {wire(&Sim::describe::<G>())};
-        let result=k::gc_saves_outcome(r.changed,&wire(&header.description),&current,&counters).unwrap();
-        Ok((sim,match result {0=>AdoptOutcome::Continued,1=>AdoptOutcome::Restored(report),_=>unreachable!()}))
-    }
-}
-'''
+    return s[:s.index('impl AdoptOutcome')] + Path(__file__).with_name('adoption.rs').read_text()
