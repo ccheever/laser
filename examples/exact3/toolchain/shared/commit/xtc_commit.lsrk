@@ -1,0 +1,41 @@
+from "types.lsrk" import XtcCommit
+
+// The fields are word offsets into the decoded table. Tree and version
+// distinguish None from Some(""). Each present string is (start, length).
+pub fn xtc_commit_new() -> XtcCommit:
+	return XtcCommit(commit: 0,tree: 0xffffffff,version: 0xffffffff,target: 6,core: 10,parts: 15)
+
+pub fn xtc_commit_span(words: Slice[u64], at: u32, used: u64) -> bool:
+	requires at+1<words.len
+	facets no_gc, fuel
+	if words[at]>used: return false
+	return words[at+1]<=used-words[at]
+
+// Bind only after parsing the complete object, including any duplicate
+// part names. Failure leaves the previous binding unchanged.
+pub fn xtc_commit_bind(edit row: XtcCommit, words: Slice[u64], capacity: u32) -> bool:
+	requires words.len>=70
+	facets no_gc, fuel
+	let used=words[9]
+	if used>as_u64(capacity) or words[8]>3: return false
+	var next=xtc_commit_new()
+	if (words[8]&1)!=0: next.tree=2
+	if (words[8]&2)!=0: next.version=4
+	for i in 0..<4:
+		if not xtc_commit_span(words:,at: 2*i,used:): return false
+	for id in 0..<12:
+		let at=next.core+id*5
+		if not xtc_commit_span(words:,at:,used:): return false
+		if not xtc_commit_span(words:,at: at+2,used:): return false
+	row=next
+	return true
+
+// Slot zero always denotes the core. Component IDs 1 through 11
+// address the same deterministic table in every consuming group.
+pub fn xtc_commit_part(row: XtcCommit, words: Slice[u64], id: u32) -> u32:
+	requires words.len>=70 and id<12 and row.core==10 and row.parts==15
+	facets no_gc, fuel
+	if id==0: return row.core
+	let at=row.parts+(id-1)*5
+	if words[at+1]==0: return 0xffffffff
+	return at

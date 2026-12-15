@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/assets.rs,1300,src,complete,2,assets.lsrk cache.lsrk index.lsrk flow.lsrk walk.lsrk paths.lsrk bytes.lsrk plan/resource.lsrk,K decodes resources and owns traversal and cache order and I/O transitions. Rust lends plan facts and payload buffers and executes file requests
-web/src/image_hint_tests.rs,196,test,untouched,0,,Three cases reach K. The invalid case stops in the contract compiler
-web/src/img_dims.rs,594,src,complete,2,img_dims.lsrk bytes.lsrk,K headers and policy. Vendored K plan literal test. Sibling lowering
+web/src/assets.rs,1300,src,complete,2,assets.lsrk cache.lsrk index.lsrk flow.lsrk walk.lsrk paths.lsrk bytes.lsrk plan/resource.lsrk plan/stream.lsrk,K hashes file windows and decodes resources and owns traversal and cache order and I/O transitions. Rust lends plan facts and payload buffers and executes file requests
+web/src/image_hint_tests.rs,196,test,replayed,1,vendor/contract/lower/assets/images.lsrk img_dims.lsrk,All four original cases reached the K hint validator including invalid input. Linked native run includes the ignored matrix
+web/src/img_dims.rs,594,src,complete,2,img_dims.lsrk bytes.lsrk,K headers and policy. K returns where Rust does not terminate on SVG > at an attribute-name position. Sibling lowering
 web/src/media.rs,280,src,complete,2,media.lsrk bytes.lsrk,K rows runtime hooks and escaping. URL admission and lowering belong to siblings
 web/tests/root-assets.rs,564,test,replayed,1,walk.lsrk assets.lsrk paths.lsrk cache.lsrk,All five passed through K. Full publication assertions run on the linked native build

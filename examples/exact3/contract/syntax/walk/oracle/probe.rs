@@ -90,6 +90,122 @@ pub(crate) fn main() {
     let mut map = BTreeMap::from([(s, Span::point(4, 2)), (Span::point(9, 1), s)]);
     map.visit_spans(&mut |span| span.line = 12 - span.line);
     println!("{map:?}");
+    deep();
+    names();
+    if let Ok(path) = std::env::var("CS_WALK_INPUTS") {
+        harvested(&path);
+    }
+}
+
+// Rust's walks iterate with a heap stack, so a chain of any depth answers
+// on the default main-thread stack. Build and take the chains apart in
+// loops: a recursive drop would overflow in stock Rust as well.
+fn deep() {
+    let s = Span::point(1, 1);
+    let depth = 150_000;
+    let mut e = Expr::None(s);
+    for _ in 0..depth {
+        e = Expr::Some(Box::new(e), s);
+    }
+    println!("deep expr walk {}", e.walk().count());
+    println!("deep expr operands {}", e.operands().count());
+    while let Expr::Some(inner, _) = e {
+        e = *inner;
+    }
+    let mut nodes = vec![Node::Empty(s)];
+    for _ in 0..depth {
+        nodes = vec![Node::Element {
+            tag: "e".into(),
+            positional: vec![],
+            attrs: vec![],
+            children: nodes,
+            span: s,
+            instance: 0,
+        }];
+    }
+    println!("deep node walk {}", Node::walk(&nodes).count());
+    while let Some(Node::Element { children, .. }) = nodes.pop() {
+        nodes = children;
+    }
+}
+
+// Every public NameSpans map, with keys the visitor reverses and folds
+// together, so K must sort each map and keep the last of equal keys.
+fn names() {
+    let mut ns = NameSpans::default();
+    for i in 0..40u32 {
+        let k = Span::at(i + 1, 2, 3, 0);
+        ns.extents.insert(k, Span::at(i + 1, 4, 5, 0));
+        ns.names.insert(Span::at(i + 1, 6, 7, 0), k);
+        ns.sources.insert(Span::at(i + 1, 8, 9, 0), k);
+        ns.margin_values
+            .insert(Span::at(i + 1, 10, 11, 1), (k, format!("m{i}").into()));
+    }
+    let mut calls = 0u32;
+    ns.visit_spans(&mut |span| {
+        calls += 1;
+        span.line = 100 - span.line % 13;
+        span.end_col = span.col;
+    });
+    println!("names {calls} {ns:?}");
+    // 15,000 keys in reverse: the rebuild is a sort, not a shifted prefix.
+    let mut big: BTreeMap<Span, u32> = (0..15_000).map(|i| (Span::at(i + 1, 1, 1, 0), i)).collect();
+    big.visit_spans(&mut |span| span.line = 20_000 - span.line);
+    let first = big.iter().next().map(|(k, v)| (k.line, *v));
+    println!("reversed {} {:?} {:?}", big.len(), first, big.values().last());
+    let mut wide = NameSpans::default();
+    for i in 0..15_000u32 {
+        wide.extents.insert(Span::at(i + 1, 1, 1, 0), Span::at(i + 1, 2, 2, 0));
+    }
+    wide.visit_spans(&mut |span| span.line = 20_000 - span.line / 2);
+    let first = wide.extents.iter().next().map(|(k, v)| (k.line, v.line));
+    println!("reversed extents {} {:?}", wide.extents.len(), first);
+}
+
+// Visit whole parsed files from the harvested suite inputs with a visitor
+// that moves and merges keys. Prints counts and a digest of every result.
+fn harvested(path: &str) {
+    let bytes = std::fs::read(path).unwrap();
+    let mut data = &bytes[..];
+    let word = |data: &mut &[u8]| {
+        let (a, b) = data.split_at(4);
+        *data = b;
+        u32::from_le_bytes(a.try_into().unwrap())
+    };
+    let (mut files, mut maps, mut margins, mut writes) = (0u64, 0u64, 0u64, 0u64);
+    let mut digest = 0xcbf2_9ce4_8422_2325u64;
+    while !data.is_empty() {
+        let len = word(&mut data);
+        let (_line, _col, id) = (word(&mut data), word(&mut data), word(&mut data));
+        let (src, rest) = data.split_at(len as usize);
+        data = rest;
+        let Ok(text) = std::str::from_utf8(src) else { continue };
+        let mut file = match contract_syntax::parse_source_partial(text, id) {
+            Ok(f) => f,
+            Err(p) => match p.file {
+                Some(f) => *f,
+                None => continue,
+            },
+        };
+        let mut n = 0u32;
+        file.visit_spans(&mut |span| {
+            n = n.wrapping_add(1);
+            span.line = (span.line % 5) + 1 + n % 2;
+            span.end_col = span.col;
+        });
+        files += 1;
+        let names = &file.names;
+        maps += (names.extents.len() + names.names.len() + names.sources.len()) as u64;
+        margins += names.margin_values.len() as u64;
+        let text = format!("{file:?}");
+        if !text.contains("writes: {}") && text.contains("writes: {") {
+            writes += 1;
+        }
+        for b in text.bytes() {
+            digest = (digest ^ u64::from(b)).wrapping_mul(0x100_0000_01b3);
+        }
+    }
+    println!("harvested files {files} map entries {maps} margin values {margins} files with writes {writes} digest {digest:016x}");
 }
 
 // Byte equality is the sole text operation. Both arguments are Rust str.

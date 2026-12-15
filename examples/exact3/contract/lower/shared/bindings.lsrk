@@ -1,0 +1,55 @@
+// One lowerer-owned batch per destination. Plan owns its descriptor,
+// row layout, growth, copying, readback and rollback. Reconstitute the
+// descriptor from a private cursor over owned (never borrowed) cells.
+pub record ClBindingBatch:
+  generation: u64
+  first: u32
+  count: u32
+
+pub fn cl_bind_begin(generation: u64) -> ClBindingBatch:
+  return ClBindingBatch(generation:, first: 0, count: 0)
+
+fn cl_bind_table(batch: ClBindingBatch) -> PlanTable:
+  var table=plan_rows_new(PLAN_LAYOUT_BINDINGS)
+  table.first=batch.first
+  table.rows=batch.count
+  return table
+
+// A validated property (0) or style (1). The active builder has
+// already admitted the code range. Markers pass written=false here.
+pub fn cl_bind_push(edit batch: ClBindingBatch, edit cells: Arena[u64], generation: u64, kind, id, offset, length: u32, written: bool, limit: u32) -> bool:
+  facets fuel
+  requires kind<=1 and id<=65535
+  if batch.generation!=generation: return false
+  let code=PlanCode(offset:, len: length)
+  let value=PlanBindingsRow(kind: PlanBindingKind(wire: as_u8(kind)), id:, expr: code, written:)
+  var table=cl_bind_table(batch:)
+  if not plan_bindings_append(edit t: table, edit cells:, data: b"", value:, limit:): return false
+  batch.first=table.first
+  batch.count=table.rows
+  return true
+
+// Reply layout from type, decoration and atom lowering. Preserve an
+// already emitted prefix when a later row or the builder refuses.
+pub fn cl_bind_extend(edit batch: ClBindingBatch, edit cells: Arena[u64], generation: u64, rows: Slice[u32], limit: u32) -> bool:
+  facets fuel
+  if rows.len%5!=0 or batch.generation!=generation: return false
+  for i in 0..<rows.len/5:
+    let at=i*5
+    if rows[at]>1 or rows[at+1]>65535 or rows[at+4]>1: return false
+    if not cl_bind_push(edit batch:, edit cells:, generation:, kind: rows[at], id: rows[at+1], offset: rows[at+2], length: rows[at+3], written: rows[at+4]==1, limit:): return false
+  return true
+
+pub fn cl_bind_read(batch: ClBindingBatch, cells: Arena[u64], generation: u64, index: u32, edit row: Slice[u32]) -> bool:
+  facets fuel
+  requires row.len>=5
+  if batch.generation!=generation or index>=batch.count: return false
+  let table=cl_bind_table(batch:)
+  if not plan_rows_fits(t: table, cells:, data: b"", layout: PLAN_LAYOUT_BINDINGS): return false
+  let value=plan_bindings_read(t: table, cells:, data: b"", id: index)
+  row[0]=as_u32(value.kind.wire)
+  row[1]=value.id
+  row[2]=value.expr.offset
+  row[3]=value.expr.len
+  row[4]=as_u32(value.written)
+  return true

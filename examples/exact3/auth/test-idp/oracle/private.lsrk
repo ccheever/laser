@@ -300,6 +300,7 @@ pub fn test_id_status_precedence() -> bool:
 	if id_test_status(form: b"a&a", status: b"4", body: b"", flags: 768)!=400: return false
 	if id_test_status(form: b"", status: b"42", body: b"", flags: 768)!= -3: return false
 	if id_test_status(form: b"", status: b"42\xc3\xa9", body: b"", flags: 768)!= -3: return false
+	if id_test_status(form: b"", status: b"42\xc2\x80", body: b"", flags: 768)!= -3: return false
 	if id_test_status(form: b"", status: b"42x", body: b"", flags: 768)!=0: return false
 	if id_test_status(form: b"", status: b"499", body: b"", flags: 768)!=499: return false
 	if id_test_status(form: b"", status: b"302", body: b"", flags: 768)!=302: return false
@@ -592,3 +593,98 @@ pub fn test_id_read_length_bound() -> bool:
 	if not id_headers(s: ok, end: ok.len, edit spans: spans.as_mut_slice()): return false
 	if spans[7]!=ok.len+16384: return false
 	return not id_headers(s: bad, end: bad.len, edit spans: spans.as_mut_slice())
+
+// kmutate survivors in redirect.lsrk: an invalid second hex digit, a
+// single leading colon, a later double colon and the native query mode.
+pub fn test_id_redirect_survivors() -> bool:
+	var d: FixedArray[u8, 128]=fixed_new()
+	if id_http_host(b"127.0.0.1%fz")!=0 or id_http_host(b"127.0.0.1%Fz")!=0 or id_http_host(b"127.0.0.1%2z")!=0: return false
+	if id_http_host(b"127.0.0.1%z1")!=0 or id_http_host(b"127.0.0.1%g0")!=0 or id_http_host(b"127.0.0.%z1")!=0: return false
+	if id_redirect(uri: b"no_tes:/cb", cfg: b"", edit dst: d.as_mut_slice())!=0 or id_redirect(uri: b"n!x:/cb", cfg: b"", edit dst: d.as_mut_slice())!=0: return false
+	if id_redirect(uri: b"notes://u@h/cb", cfg: b"", edit dst: d.as_mut_slice())!=0 or id_redirect(uri: b"notes://:p@h/cb", cfg: b"", edit dst: d.as_mut_slice())!=0: return false
+	if id_redirect(uri: b"notes://u:@h/cb", cfg: b"", edit dst: d.as_mut_slice())!=0: return false
+	let native=b"\x04\x06\x00\x00\x00no_tes\x04\x07\x00\x00\x00a-b.c+d"
+	if id_redirect(uri: b"no_tes:/cb", cfg: native, edit dst: d.as_mut_slice())!=0: return false
+	if id_redirect(uri: b"a-b.c+d:/cb", cfg: native, edit dst: d.as_mut_slice())!=12 or not d.as_slice().eq_at(0,b"a-b.c+d:/cb?"): return false
+	if id_redirect(uri: b"notes://[:11:2]/", cfg: b"", edit dst: d.as_mut_slice())!=0: return false
+	if id_redirect(uri: b"notes://[::11:2]/", cfg: b"", edit dst: d.as_mut_slice())!=18: return false
+	if not d.as_slice().eq_at(0,b"notes://[::11:2]/?"): return false
+	if id_redirect(uri: b"notes://[1::2]/", cfg: b"", edit dst: d.as_mut_slice())!=16: return false
+	if not d.as_slice().eq_at(0,b"notes://[1::2]/?"): return false
+	if id_redirect(uri: b"notes:/cb?a'b", cfg: b"", edit dst: d.as_mut_slice())!=14: return false
+	return d.as_slice().eq_at(0,b"notes:/cb?a'b&")
+
+// id_headers called on a request cut short at each stage refuses it
+// without reading past the end (kmutate survivors in wire.lsrk).
+pub fn test_id_headers_cut() -> bool:
+	var spans: FixedArray[u32, 10]=fixed_new()
+	if id_headers(s: b"\x0d", end: 1, edit spans: spans.as_mut_slice()): return false
+	if id_headers(s: b"GET /abc", end: 8, edit spans: spans.as_mut_slice()): return false
+	if id_headers(s: b"GET / HTTP/1.1\x0d", end: 15, edit spans: spans.as_mut_slice()): return false
+	if id_headers(s: b"GET / HTTP/1.1\x0d\x0aX: ", end: 19, edit spans: spans.as_mut_slice()): return false
+	if id_headers(s: b"GET / HTTP/1.1\x0d\x0aX: y", end: 20, edit spans: spans.as_mut_slice()): return false
+	return id_headers(s: b"GET / HTTP/1.1\x0d\x0aX: y\x0d\x0a\x0d\x0a", end: 24, edit spans: spans.as_mut_slice())
+
+// Empty pairs are skipped, so neither a single one nor a run of them
+// adds a field or a duplicate.
+pub fn test_id_field_empties() -> bool:
+	var d: FixedArray[u8, 64]=fixed_new()
+	var a: Arena[u32]=arena_new(0)
+	if id_fields(s: b"a=1&&&b=2", edit buf: d.as_mut_slice(), edit ix: a)!=7: return false
+	var b: Arena[u32]=arena_new(0)
+	return id_fields(s: b"&a=1&", edit buf: d.as_mut_slice(), edit ix: b)==4
+
+// id_space sizes the three loans. Pin each formula.
+pub fn test_id_space_formula() -> bool:
+	var m: FixedArray[u64, 20]=fixed_new()
+	m[5]=7
+	m[17]=11
+	let cfg=b"\x01\x00\x00\x00\x00"
+	if id_space(m: m.as_slice(), cfg:, method: b"GET", target: b"/x", form: b"abcd", body: b"123456", which: 0)!=875: return false
+	if id_space(m: m.as_slice(), cfg:, method: b"GET", target: b"/x", form: b"abcd", body: b"123456", which: 1)!=2892: return false
+	return id_space(m: m.as_slice(), cfg:, method: b"GET", target: b"/x", form: b"abcd", body: b"123456", which: 2)==267
+
+fn id_test_respond(edit m: Slice[u64], target: Slice[u8], flags: u32) -> i64:
+	var d: FixedArray[u8, 4096]=fixed_new()
+	var outbuf: FixedArray[u8, 8192]=fixed_new()
+	var saved: FixedArray[u8, 1024]=fixed_new()
+	return id_respond(edit m:, edit d: d.as_mut_slice(), edit outbuf: outbuf.as_mut_slice(), edit saved: saved.as_mut_slice(), cfg: b"\x01\x00\x00\x00\x00", method: b"GET", target:, bearer: b"", form: b"", random: b"", status: b"", body: b"", flags:, now: 10)
+
+// A shorter request keeps the high-water mark of a longer one.
+pub fn test_id_respond_highwater() -> bool:
+	var m: FixedArray[u64, 20]=fixed_new()
+	if not id_config(edit m: m.as_mut_slice(), cfg: b"\x01\x00\x00\x00\x00", ttl: 0, access: 0, defaults: 3): return false
+	if id_test_respond(edit m: m.as_mut_slice(), target: b"/nowhere/long", flags: 2048)<=0 or m[17]!=300: return false
+	if id_test_respond(edit m: m.as_mut_slice(), target: b"/x", flags: 2048)<=0: return false
+	return m[17]==300
+
+// A live row ahead of an expired one. Bit 12 asks id_respond to scan past it.
+fn id_scan_visits(flags: u32) -> u64:
+	var m: FixedArray[u64, 20]=fixed_new()
+	var d: FixedArray[u8, 4096]=fixed_new()
+	var outbuf: FixedArray[u8, 8192]=fixed_new()
+	var saved: FixedArray[u8, 1024]=fixed_new()
+	let cfg=b"\x01\x00\x00\x00\x00"
+	if not id_config(edit m: m.as_mut_slice(), cfg:, ttl: 0, access: 0, defaults: 3): return 99
+	if not id_insert(edit m: m.as_mut_slice(), edit d: d.as_mut_slice(), kind: 1, until: 50, key: b"a", client: b"", subject: b"", uri: b"", challenge: b""): return 99
+	if not id_insert(edit m: m.as_mut_slice(), edit d: d.as_mut_slice(), kind: 1, until: 5, key: b"b", client: b"", subject: b"", uri: b"", challenge: b""): return 99
+	d[8]=100
+	d[45]=1
+	if id_respond(edit m: m.as_mut_slice(), edit d: d.as_mut_slice(), edit outbuf: outbuf.as_mut_slice(), edit saved: saved.as_mut_slice(), cfg:, method: b"GET", target: b"/x", bearer: b"", form: b"", random: b"", status: b"", body: b"", flags:, now: 10)<=0: return 99
+	return m[8]*1000+m[5]
+
+pub fn test_id_respond_scan() -> bool:
+	if id_scan_visits(0)!=1000+74+41: return false
+	return id_scan_visits(4096)==2000+41
+
+// A header shorter than 20 words or a configuration shorter than one tag
+// and length is refused before any other check.
+pub fn test_id_respond_short_header() -> bool:
+	var m: FixedArray[u64, 20]=fixed_new()
+	if not id_config(edit m: m.as_mut_slice(), cfg: b"\x01\x00\x00\x00\x00", ttl: 0, access: 0, defaults: 3): return false
+	if id_test_respond(edit m: m.as_mut_slice().take_mut(19), target: b"/x", flags: 2048)!= -2: return false
+	var d: FixedArray[u8, 4096]=fixed_new()
+	var outbuf: FixedArray[u8, 8192]=fixed_new()
+	var saved: FixedArray[u8, 1024]=fixed_new()
+	if id_respond(edit m: m.as_mut_slice(), edit d: d.as_mut_slice(), edit outbuf: outbuf.as_mut_slice(), edit saved: saved.as_mut_slice(), cfg: b"\x01\x00\x00\x00", method: b"GET", target: b"/x", bearer: b"", form: b"", random: b"", status: b"", body: b"", flags: 2048, now: 10)!= -2: return false
+	return id_test_respond(edit m: m.as_mut_slice(), target: b"/x", flags: 2048)>0

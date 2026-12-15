@@ -1,0 +1,1537 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "entry": "./check.sh",
+  "commands": [],
+  "base": {
+    "vendor/base/fields.lsrk": "006",
+    "vendor/base/json.lsrk": "006",
+    "vendor/base/libm/integral.lsrk": "006",
+    "vendor/base/number.lsrk": "006",
+    "vendor/base/radix.lsrk": "006",
+    "vendor/base/text.lsrk": "006",
+    "vendor/engine/stdlib/vendor/base/text.lsrk": "006",
+    "vendor/num/vendor/base/006/text.lsrk": "006",
+    "vendor/route/vendor/base/text.lsrk": "006"
+  },
+  "inputs": {
+    "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "../shared.lsrk": "8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a",
+    "../algebra/support.lsrk": "2cb555c000b5a610400e0645bb86516c47ba571b1481c459f96859aeb189189d",
+    "format.lsrk": "39071d63ab36c96b3fb2cc80e55f34a12402e74eb0b02ad3c1e8991fe33a8cd4",
+    "parse.lsrk": "10d10f37dd8494c9921d364d25d359cee2ef6b5651974bbc45a65f592b781864",
+    "describe.lsrk": "4c2e7b672640ec2744c78c38387bcaee183fa5222bea9a5b24253f40d7a2eab2",
+    "scope.lsrk": "b5c803df3406b2a9eae161d611ee7134b7f0571d46bf1a6726415026053ddd72",
+    "publish.lsrk": "d2521e4bd3a8d2db9461df36dfe04f2cfc1018661c100217f70679b05e7cf158",
+    "suppress.lsrk": "bfb897a7c87c37f11f22cd1c44a48eb9c830e838f02edba680facd3654979900",
+    "attr.lsrk": "dbcf8529191e941f5d81d14d09bb3ae6bd833d015911b269d810847071c71ee4",
+    "expect.lsrk": "135d11a2cfda1873350255bc208f6ceade1c63f071d26015adf2787c57d8152b",
+    "call.lsrk": "583c82f9274a0e115191269542fb7c1ef12a46289bb1a9cea6d2b4653dfdab0a",
+    "bind.lsrk": "8772a275bb3eaa2166fcd01df7db6e65243e99e0ee8a83e6feca01fa7e67aaf6",
+    "site.lsrk": "08c3260f88da0589ad23d3bc20695daaaf36fe1da13105f36cfe45edf6b50cb6",
+    "plan.lsrk": "58040797e411ca35e4b80ab0aabb5f7a64b159f1050d4c31fdd624ae1625df91",
+    "review.lsrk": "5ce5dba73a80c61b34919aad5fd0139b26122d4dc8b6c81c7f10110d6c2ae1dc",
+    "action.lsrk": "526deef0f1554f49a64cf3140c610cb49cf0eb9e264d6e05ebc059477277f72f",
+    "lookup.lsrk": "0879be3840b729e5eb61b7c9f8217f5e5d2ab7bac38a2948e6c3e184fbf0146e",
+    "resource.lsrk": "86efb802787c8184a7b2b54aba6925fdfeecf14fef42b230420aa7619af49039",
+    "../vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "../algebra/ids.lsrk": "2e9de74e9bd398aa6117acfda4828897a4cc12cee9a3fe52d9cea54c581aace7",
+    "../checks/cycles.lsrk": "f7293cbfc5d92f7a9762d33ffb4c36a6e2b88055bda204f0da731c7ede8029b1",
+    "../calls/schedule.lsrk": "ae18974d39fd698ab2c2e5dd16adfa9818c2bea4d5af6ee041aada745d5b5449"
+  },
+  "reference": {
+    "commands": [
+      "(cd $RUST_TREE && rustc --version)",
+      "(cd $RUST_TREE && cargo build --release --offline --locked --message-format=json -p contract-types -p contract-syntax -p exact-plan -p exact-num -p exact-route -p exact-stdlib)",
+      "(cd $RUST_TREE && rustc --edition=2021 -O -Clto=thin -Cpanic=abort --cfg record_vectors $WORK/reference/lib.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-syntax/6b51eb2bcd763ecd/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-types/c07afc27d209854c/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/bc79d42f0a03b80c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/ad38e50beaee9984/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/5ce7adc3868b0145/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/ab9905d8c95b8067/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/3b8149fe77c1b616/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out --extern contract_syntax=$WORK/stock-archives/libcontract_syntax.rlib --extern exact_plan=$WORK/stock-archives/libexact_plan.rlib --extern exact_num=$WORK/stock-archives/libexact_num.rlib --extern exact_route=$WORK/stock-archives/libexact_route.rlib --extern exact_stdlib=$WORK/stock-archives/libexact_stdlib.rlib -o $WORK/harvest)",
+      "(cd $WORK && ./harvest)"
+    ]
+  },
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung2": {
+    "commands": [
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER build $WORK/faults0.lsrk --release --lean --target=wasm32 -o $WORK/faults0.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm holes ./holes/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm holes ./holes/oracle/vectors.tsv fault0_ ct_holes_format)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm holes ./holes/oracle/vectors.tsv fault1_ ct_holes_format)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm holes ./holes/oracle/vectors.tsv fault2_ ct_holes_format)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm holes ./holes/oracle/vectors.tsv fault3_ ct_holes_format)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm holes ./holes/oracle/vectors.tsv fault4_ ct_holes_format)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm holes ./holes/oracle/vectors.tsv fault5_ ct_holes_format)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm holes ./holes/oracle/vectors.tsv fault6_ ct_holes_parse)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm holes ./holes/oracle/vectors.tsv fault7_ ct_holes_parse)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm holes ./holes/oracle/vectors.tsv fault8_ ct_holes_parse)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm holes ./holes/oracle/vectors.tsv fault9_ ct_holes_parse)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm holes ./holes/oracle/vectors.tsv fault10_ ct_holes_parse)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm holes ./holes/oracle/vectors.tsv fault11_ ct_holes_parse)",
+      "(cd $WORK && $LASER build $WORK/faults12.lsrk --release --lean --target=wasm32 -o $WORK/faults12.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm holes ./holes/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm holes ./holes/oracle/vectors.tsv fault12_ ct_holes_parse)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm holes ./holes/oracle/vectors.tsv fault13_ ct_holes_parse)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm holes ./holes/oracle/vectors.tsv fault14_ ct_holes_parse)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm holes ./holes/oracle/vectors.tsv fault15_ ct_holes_parse)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm holes ./holes/oracle/vectors.tsv fault16_ ct_holes_parse)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm holes ./holes/oracle/vectors.tsv fault17_ ct_holes_parse)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm holes ./holes/oracle/vectors.tsv fault18_ ct_holes_parse)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm holes ./holes/oracle/vectors.tsv fault19_ ct_holes_parse)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm holes ./holes/oracle/vectors.tsv fault20_ ct_holes_parse)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm holes ./holes/oracle/vectors.tsv fault21_ ct_holes_describe)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm holes ./holes/oracle/vectors.tsv fault22_ ct_holes_describe)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm holes ./holes/oracle/vectors.tsv fault23_ ct_holes_describe)",
+      "(cd $WORK && $LASER build $WORK/faults24.lsrk --release --lean --target=wasm32 -o $WORK/faults24.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm holes ./holes/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm holes ./holes/oracle/vectors.tsv fault24_ ct_holes_describe)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm holes ./holes/oracle/vectors.tsv fault25_ ct_holes_describe)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm holes ./holes/oracle/vectors.tsv fault26_ ct_holes_describe)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm holes ./holes/oracle/vectors.tsv fault27_ ct_holes_describe)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm holes ./holes/oracle/vectors.tsv fault28_ ct_holes_describe)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm holes ./holes/oracle/vectors.tsv fault29_ ct_holes_scope)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm holes ./holes/oracle/vectors.tsv fault30_ ct_holes_scope)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm holes ./holes/oracle/vectors.tsv fault31_ ct_holes_scope)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm holes ./holes/oracle/vectors.tsv fault32_ ct_holes_scope)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm holes ./holes/oracle/vectors.tsv fault33_ ct_holes_scope)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm holes ./holes/oracle/vectors.tsv fault34_ ct_holes_scope)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm holes ./holes/oracle/vectors.tsv fault35_ ct_holes_scope)",
+      "(cd $WORK && $LASER build $WORK/faults36.lsrk --release --lean --target=wasm32 -o $WORK/faults36.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm holes ./holes/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm holes ./holes/oracle/vectors.tsv fault36_ ct_holes_scope)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm holes ./holes/oracle/vectors.tsv fault37_ ct_holes_scope)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm holes ./holes/oracle/vectors.tsv fault38_ ct_holes_scope)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm holes ./holes/oracle/vectors.tsv fault39_ ct_holes_scope)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm holes ./holes/oracle/vectors.tsv fault40_ ct_holes_scope)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm holes ./holes/oracle/vectors.tsv fault41_ ct_holes_scope)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm holes ./holes/oracle/vectors.tsv fault42_ ct_holes_scope)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm holes ./holes/oracle/vectors.tsv fault43_ ct_holes_scope)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm holes ./holes/oracle/vectors.tsv fault44_ ct_holes_scope)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm holes ./holes/oracle/vectors.tsv fault45_ ct_holes_scope)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm holes ./holes/oracle/vectors.tsv fault46_ ct_holes_scope)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm holes ./holes/oracle/vectors.tsv fault47_ ct_holes_publish ct_holes_suppress)",
+      "(cd $WORK && $LASER build $WORK/faults48.lsrk --release --lean --target=wasm32 -o $WORK/faults48.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm holes ./holes/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm holes ./holes/oracle/vectors.tsv fault48_ ct_holes_publish ct_holes_suppress)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm holes ./holes/oracle/vectors.tsv fault49_ ct_holes_publish)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm holes ./holes/oracle/vectors.tsv fault50_ ct_holes_publish)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm holes ./holes/oracle/vectors.tsv fault51_ ct_holes_publish)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm holes ./holes/oracle/vectors.tsv fault52_ ct_holes_suppress)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm holes ./holes/oracle/vectors.tsv fault53_ ct_holes_suppress)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm holes ./holes/oracle/vectors.tsv fault54_ ct_holes_suppress)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm holes ./holes/oracle/vectors.tsv fault55_ ct_holes_suppress)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm holes ./holes/oracle/vectors.tsv fault56_ ct_holes_suppress)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm holes ./holes/oracle/vectors.tsv fault57_ ct_holes_suppress)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm holes ./holes/oracle/vectors.tsv fault58_ ct_holes_suppress)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm holes ./holes/oracle/vectors.tsv fault59_ ct_holes_suppress)",
+      "(cd $WORK && $LASER build $WORK/faults60.lsrk --release --lean --target=wasm32 -o $WORK/faults60.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm holes ./holes/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm holes ./holes/oracle/vectors.tsv fault60_ ct_holes_suppress)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm holes ./holes/oracle/vectors.tsv fault61_ ct_holes_suppress)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm holes ./holes/oracle/vectors.tsv fault62_ ct_holes_attr)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm holes ./holes/oracle/vectors.tsv fault63_ ct_holes_attr)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm holes ./holes/oracle/vectors.tsv fault64_ ct_holes_attr)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm holes ./holes/oracle/vectors.tsv fault65_ ct_holes_attr)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm holes ./holes/oracle/vectors.tsv fault66_ ct_holes_attr)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm holes ./holes/oracle/vectors.tsv fault67_ ct_holes_expect)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm holes ./holes/oracle/vectors.tsv fault68_ ct_holes_expect)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm holes ./holes/oracle/vectors.tsv fault69_ ct_holes_expect)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm holes ./holes/oracle/vectors.tsv fault70_ ct_holes_expect)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm holes ./holes/oracle/vectors.tsv fault71_ ct_holes_expect)",
+      "(cd $WORK && $LASER build $WORK/faults72.lsrk --release --lean --target=wasm32 -o $WORK/faults72.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm holes ./holes/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm holes ./holes/oracle/vectors.tsv fault72_ ct_holes_expect)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm holes ./holes/oracle/vectors.tsv fault73_ ct_holes_expect)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm holes ./holes/oracle/vectors.tsv fault74_ ct_holes_call)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm holes ./holes/oracle/vectors.tsv fault75_ ct_holes_call)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm holes ./holes/oracle/vectors.tsv fault76_ ct_holes_call)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm holes ./holes/oracle/vectors.tsv fault77_ ct_holes_call)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm holes ./holes/oracle/vectors.tsv fault78_ ct_holes_call)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm holes ./holes/oracle/vectors.tsv fault79_ ct_holes_call)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm holes ./holes/oracle/vectors.tsv fault80_ ct_holes_call)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm holes ./holes/oracle/vectors.tsv fault81_ ct_holes_call)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm holes ./holes/oracle/vectors.tsv fault82_ ct_holes_call)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm holes ./holes/oracle/vectors.tsv fault83_ ct_holes_call)",
+      "(cd $WORK && $LASER build $WORK/faults84.lsrk --release --lean --target=wasm32 -o $WORK/faults84.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm holes ./holes/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm holes ./holes/oracle/vectors.tsv fault84_ ct_holes_bind)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm holes ./holes/oracle/vectors.tsv fault85_ ct_holes_bind)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm holes ./holes/oracle/vectors.tsv fault86_ ct_holes_bind)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm holes ./holes/oracle/vectors.tsv fault87_ ct_holes_bind)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm holes ./holes/oracle/vectors.tsv fault88_ ct_holes_bind)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm holes ./holes/oracle/vectors.tsv fault89_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm holes ./holes/oracle/vectors.tsv fault90_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm holes ./holes/oracle/vectors.tsv fault91_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm holes ./holes/oracle/vectors.tsv fault92_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm holes ./holes/oracle/vectors.tsv fault93_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm holes ./holes/oracle/vectors.tsv fault94_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm holes ./holes/oracle/vectors.tsv fault95_ ct_holes_site)",
+      "(cd $WORK && $LASER build $WORK/faults96.lsrk --release --lean --target=wasm32 -o $WORK/faults96.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm holes ./holes/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm holes ./holes/oracle/vectors.tsv fault96_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm holes ./holes/oracle/vectors.tsv fault97_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm holes ./holes/oracle/vectors.tsv fault98_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm holes ./holes/oracle/vectors.tsv fault99_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm holes ./holes/oracle/vectors.tsv fault100_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm holes ./holes/oracle/vectors.tsv fault101_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm holes ./holes/oracle/vectors.tsv fault102_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm holes ./holes/oracle/vectors.tsv fault103_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm holes ./holes/oracle/vectors.tsv fault104_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm holes ./holes/oracle/vectors.tsv fault105_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm holes ./holes/oracle/vectors.tsv fault106_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm holes ./holes/oracle/vectors.tsv fault107_ ct_holes_site)",
+      "(cd $WORK && $LASER build $WORK/faults108.lsrk --release --lean --target=wasm32 -o $WORK/faults108.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm holes ./holes/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm holes ./holes/oracle/vectors.tsv fault108_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm holes ./holes/oracle/vectors.tsv fault109_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm holes ./holes/oracle/vectors.tsv fault110_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm holes ./holes/oracle/vectors.tsv fault111_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm holes ./holes/oracle/vectors.tsv fault112_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm holes ./holes/oracle/vectors.tsv fault113_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm holes ./holes/oracle/vectors.tsv fault114_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm holes ./holes/oracle/vectors.tsv fault115_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm holes ./holes/oracle/vectors.tsv fault116_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm holes ./holes/oracle/vectors.tsv fault117_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm holes ./holes/oracle/vectors.tsv fault118_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm holes ./holes/oracle/vectors.tsv fault119_ ct_holes_site)",
+      "(cd $WORK && $LASER build $WORK/faults120.lsrk --release --lean --target=wasm32 -o $WORK/faults120.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm holes ./holes/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm holes ./holes/oracle/vectors.tsv fault120_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm holes ./holes/oracle/vectors.tsv fault121_ ct_holes_site)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm holes ./holes/oracle/vectors.tsv fault122_ ct_holes_action)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm holes ./holes/oracle/vectors.tsv fault123_ ct_holes_action)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm holes ./holes/oracle/vectors.tsv fault124_ ct_holes_action)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm holes ./holes/oracle/vectors.tsv fault125_ ct_holes_action)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm holes ./holes/oracle/vectors.tsv fault126_ ct_holes_action)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm holes ./holes/oracle/vectors.tsv fault127_ ct_holes_review)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm holes ./holes/oracle/vectors.tsv fault128_ ct_holes_review)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm holes ./holes/oracle/vectors.tsv fault129_ ct_holes_review)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm holes ./holes/oracle/vectors.tsv fault130_ ct_holes_review)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm holes ./holes/oracle/vectors.tsv fault131_ ct_holes_review)",
+      "(cd $WORK && $LASER build $WORK/faults132.lsrk --release --lean --target=wasm32 -o $WORK/faults132.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm holes ./holes/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm holes ./holes/oracle/vectors.tsv fault132_ ct_holes_review)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm holes ./holes/oracle/vectors.tsv fault133_ ct_holes_review)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm holes ./holes/oracle/vectors.tsv fault134_ ct_holes_review)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm holes ./holes/oracle/vectors.tsv fault135_ ct_holes_review)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm holes ./holes/oracle/vectors.tsv fault136_ ct_holes_review)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm holes ./holes/oracle/vectors.tsv fault137_ ct_holes_review)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm holes ./holes/oracle/vectors.tsv fault138_ ct_holes_resource)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm holes ./holes/oracle/vectors.tsv fault139_ ct_holes_resource)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm holes ./holes/oracle/vectors.tsv fault140_ ct_holes_resource)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm holes ./holes/oracle/vectors.tsv fault141_ ct_holes_lookup)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm holes ./holes/oracle/vectors.tsv fault142_ ct_holes_lookup)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm holes ./holes/oracle/vectors.tsv fault143_ ct_holes_plan)",
+      "(cd $WORK && $LASER build $WORK/faults144.lsrk --release --lean --target=wasm32 -o $WORK/faults144.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm holes ./holes/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm holes ./holes/oracle/vectors.tsv fault144_ ct_holes_action)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm holes ./holes/oracle/vectors.tsv fault145_ ct_holes_action)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm holes ./holes/oracle/vectors.tsv fault146_ ct_holes_action)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm holes ./holes/oracle/vectors.tsv fault147_ ct_holes_action)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm holes ./holes/oracle/vectors.tsv fault148_ ct_holes_review)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm holes ./holes/oracle/vectors.tsv fault149_ ct_holes_review)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm holes ./holes/oracle/vectors.tsv fault150_ ct_holes_review)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm holes ./holes/oracle/vectors.tsv fault151_ ct_holes_review)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm holes ./holes/oracle/vectors.tsv fault152_ ct_holes_review)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm holes ./holes/oracle/vectors.tsv fault153_ ct_holes_resource)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm holes ./holes/oracle/vectors.tsv fault154_ ct_holes_resource)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults144.wasm holes ./holes/oracle/vectors.tsv fault155_ ct_holes_resource)",
+      "(cd $WORK && $LASER build $WORK/faults156.lsrk --release --lean --target=wasm32 -o $WORK/faults156.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults156.wasm holes ./holes/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults156.wasm holes ./holes/oracle/vectors.tsv fault156_ ct_holes_resource)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults156.wasm holes ./holes/oracle/vectors.tsv fault157_ ct_holes_resource)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults156.wasm holes ./holes/oracle/vectors.tsv fault158_ ct_holes_resource)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults156.wasm holes ./holes/oracle/vectors.tsv fault159_ ct_holes_resource)",
+      "(cd $WORK && $LASER verify $WORK/cases.lsrk --lean --json --target=wasm32)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o test.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/test.wasm)"
+    ],
+    "vectors": 2825,
+    "tests": 487,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": [
+      "header",
+      "no-candidates",
+      "candidate-join",
+      "scope-header",
+      "no-scope",
+      "scope-pairs",
+      "candidate-empty",
+      "candidate-sep",
+      "trim",
+      "scope-field",
+      "quotes",
+      "nest-angle",
+      "nest-square",
+      "nest-paren",
+      "close",
+      "top-level",
+      "prefix",
+      "expected",
+      "second",
+      "third",
+      "marker",
+      "any-kind",
+      "unknown",
+      "view-label",
+      "style-label",
+      "sum-label",
+      "list-label",
+      "option-label",
+      "action-label",
+      "reject-view",
+      "list-compat",
+      "option-compat",
+      "numeric-compat",
+      "closed-action",
+      "action-source",
+      "erased-got",
+      "event-fit",
+      "erased-target",
+      "arity",
+      "unification",
+      "exclude-unknown",
+      "typed",
+      "internal-prefix",
+      "lifted",
+      "capture",
+      "shadow",
+      "skip-hidden",
+      "span-tail",
+      "span-order",
+      "stable",
+      "publish-empty",
+      "deduplicate",
+      "missing-request",
+      "condition",
+      "template",
+      "operand",
+      "prop",
+      "mismatch",
+      "action-arg",
+      "cannot-infer",
+      "unrelated",
+      "decl-site",
+      "handler",
+      "style",
+      "aria",
+      "numeric-attr",
+      "meter",
+      "some-parent",
+      "list-parent",
+      "add-parent",
+      "arm-parent",
+      "child-known",
+      "comparable",
+      "arm-fallback",
+      "shape-field",
+      "fn-call",
+      "call-count",
+      "cb-bool",
+      "cb-sort",
+      "cb-map",
+      "call-numeric",
+      "call-string",
+      "call-at",
+      "includes-list",
+      "wildcard",
+      "outcome-first",
+      "outcome-some",
+      "outcome-error",
+      "variant-length",
+      "slot-known",
+      "site-resolved",
+      "site-0",
+      "site-1",
+      "site-2",
+      "site-3",
+      "site-4",
+      "site-5",
+      "site-6",
+      "site-7",
+      "site-8",
+      "site-9",
+      "site-10",
+      "site-11",
+      "site-12",
+      "site-13",
+      "site-14",
+      "site-15",
+      "site-16",
+      "site-17",
+      "site-18",
+      "site-19",
+      "site-20",
+      "site-21",
+      "site-22",
+      "site-23",
+      "site-24",
+      "site-25",
+      "site-26",
+      "site-27",
+      "site-28",
+      "site-29",
+      "site-30",
+      "vnext-action-label-16",
+      "vnext-action-label-23",
+      "vnext-action-label-26",
+      "vnext-action-label-28",
+      "vnext-action-label-29",
+      "vnext-review-label-9",
+      "vnext-review-label-10",
+      "vnext-review-label-12",
+      "vnext-review-label-13",
+      "vnext-review-label-14",
+      "vnext-review-label-15",
+      "vnext-review-label-18",
+      "vnext-review-label-19",
+      "vnext-review-label-21",
+      "vnext-review-label-23",
+      "vnext-review-label-24",
+      "vnext-resource-label-29",
+      "vnext-resource-label-33",
+      "vnext-resource-label-35",
+      "vnext-first",
+      "vnext-offset",
+      "vnext-first-error",
+      "vnext-erased",
+      "vnext-parameter",
+      "vnext-typed",
+      "vnext-arity",
+      "vnext-boolean",
+      "vnext-unknown",
+      "vnext-default",
+      "vnext-present",
+      "vnext-action-prop",
+      "vnext-host",
+      "vnext-route",
+      "vnext-keep",
+      "vnext-state",
+      "vnext-derive",
+      "vnext-match",
+      "vnext-reads"
+    ],
+    "sha256": "6f3db97cc79da1ccac1260a1340648a2ed8bb7243ba072e31a653cf4e341f28e",
+    "faults": {
+      "header": {
+        "exports": [
+          "ct_holes_format"
+        ],
+        "sha256": "5261008463e5980ae6b15a467799aa78b499b04e0fb185fd50c9a14c9485084b"
+      },
+      "no-candidates": {
+        "exports": [
+          "ct_holes_format"
+        ],
+        "sha256": "fff18bb58d7213f56a3b0d7b5d35f60411610ae6ec58c1a0754fdf6f779904b2"
+      },
+      "candidate-join": {
+        "exports": [
+          "ct_holes_format"
+        ],
+        "sha256": "73eebd122fc143c1c05f14c2cf773de6e773536bb0e7b8c83ffb8dced232026e"
+      },
+      "scope-header": {
+        "exports": [
+          "ct_holes_format"
+        ],
+        "sha256": "3437242ec7c2fd117ca1e1d2d7d4f72810364a4a5cf3ba9fa464418659bf4964"
+      },
+      "no-scope": {
+        "exports": [
+          "ct_holes_format"
+        ],
+        "sha256": "557b305c995578a76d7cfa3d1a887ef045f0f3aab72ce2d8746dd4b6c9d88760"
+      },
+      "scope-pairs": {
+        "exports": [
+          "ct_holes_format"
+        ],
+        "sha256": "da5940ce16b3ea67f2d132e7c427c5798ccf7ae4518da4a274d93f129c1033cf"
+      },
+      "candidate-empty": {
+        "exports": [
+          "ct_holes_parse"
+        ],
+        "sha256": "bfa52ef68ac89617cb0a167f537fc4c710ef6728e401ef36f3a57a2ec1a7e302"
+      },
+      "candidate-sep": {
+        "exports": [
+          "ct_holes_parse"
+        ],
+        "sha256": "0f64217d592c8aaa1ad5370b968796b55f3d32e2cf025594b808d77db110c440"
+      },
+      "trim": {
+        "exports": [
+          "ct_holes_parse"
+        ],
+        "sha256": "e2a021a33b0edb1930bf2bbdfc793f6fe0d11a5f086b22e667c86b153a5c7a7c"
+      },
+      "scope-field": {
+        "exports": [
+          "ct_holes_parse"
+        ],
+        "sha256": "f05c40ba943e76947069043483abf8109ef644dd4d441c82f41196665d34b3e4"
+      },
+      "quotes": {
+        "exports": [
+          "ct_holes_parse"
+        ],
+        "sha256": "2c3777d5ed845fcc359046fb874fc6dd733ce670416b47141f5ea2b3df7b8e86"
+      },
+      "nest-angle": {
+        "exports": [
+          "ct_holes_parse"
+        ],
+        "sha256": "4ab1dbaf826b9a45ad3ea196d4a3b1e771b4e75a81e0e4f5cb4d3fd90e63e6a2"
+      },
+      "nest-square": {
+        "exports": [
+          "ct_holes_parse"
+        ],
+        "sha256": "dd07b5fc2b85362aac5468f79597167d6fcdbd1b077fb0cb73877dabe949f298"
+      },
+      "nest-paren": {
+        "exports": [
+          "ct_holes_parse"
+        ],
+        "sha256": "990badb464542815154fb46b931218e0ec337369b10d85805bac90b81356c6bb"
+      },
+      "close": {
+        "exports": [
+          "ct_holes_parse"
+        ],
+        "sha256": "ceafd0cfc979e93f2d6b7da606a5709eb1f006919a5a1651aa2d96ac1d45087f"
+      },
+      "top-level": {
+        "exports": [
+          "ct_holes_parse"
+        ],
+        "sha256": "be91573a26b94e23bef89de53e1cca6c4f1e6d82406ef89a435c5b6d05ab4a20"
+      },
+      "prefix": {
+        "exports": [
+          "ct_holes_parse"
+        ],
+        "sha256": "d79d6ae258946f8144b76e5019e33a374fc07a0d87f1744044f0c2ec21fc4626"
+      },
+      "expected": {
+        "exports": [
+          "ct_holes_parse"
+        ],
+        "sha256": "d457974667564f594d6d2471a02eedf6f987682ec8f10823520e3bfdc82215b1"
+      },
+      "second": {
+        "exports": [
+          "ct_holes_parse"
+        ],
+        "sha256": "f4dc74461d5454a6740d9f100786e15496ced735238f56171e080d75529abe5a"
+      },
+      "third": {
+        "exports": [
+          "ct_holes_parse"
+        ],
+        "sha256": "95d9ed6960b919fc5158875aaf4de14150c649d8e4d3b4b16a73c7d5a2d6841e"
+      },
+      "marker": {
+        "exports": [
+          "ct_holes_parse"
+        ],
+        "sha256": "19e1eddb77b8c28a0072a986d9d8b949bac6a8629cf41d29f090f730231b1b17"
+      },
+      "any-kind": {
+        "exports": [
+          "ct_holes_describe"
+        ],
+        "sha256": "c06ae36167296f49b0e28f71f4dd638243fb1aa7f6ca50996a21036c041c8c2d"
+      },
+      "unknown": {
+        "exports": [
+          "ct_holes_describe"
+        ],
+        "sha256": "3546a983dcbde138f6aa194d9b4508f9594ef4c4df97eafcec32cc2b0f11ab17"
+      },
+      "view-label": {
+        "exports": [
+          "ct_holes_describe"
+        ],
+        "sha256": "73e01cb460278763235ae65147a0f8f38a8a883fcd01672a12b1983ece449470"
+      },
+      "style-label": {
+        "exports": [
+          "ct_holes_describe"
+        ],
+        "sha256": "35e71bd53af91ad18aa3a9210c0faa01d93dd562b3199bd41798f4818d02cb7a"
+      },
+      "sum-label": {
+        "exports": [
+          "ct_holes_describe"
+        ],
+        "sha256": "5f208a626a22ad7f6f8d65e90d9221dc647f432b6933a082f2488105d26a8f6e"
+      },
+      "list-label": {
+        "exports": [
+          "ct_holes_describe"
+        ],
+        "sha256": "ed0f4a8ad40e623e6c363083fd8836ded7e4c20db8b782871f752d53ceb4115f"
+      },
+      "option-label": {
+        "exports": [
+          "ct_holes_describe"
+        ],
+        "sha256": "c486f72061b04679d75991967dea3b43e7ea58a9b22843476263ea4939c7c599"
+      },
+      "action-label": {
+        "exports": [
+          "ct_holes_describe"
+        ],
+        "sha256": "c0dada0e0d6d731032e3b8f7eeaaf225e651d347a893a8da779f1ee7fd82f508"
+      },
+      "reject-view": {
+        "exports": [
+          "ct_holes_scope"
+        ],
+        "sha256": "7258620d35e4417115d36044b8e5b512729a45ca85c0a47851b79fbd1b4fc4fe"
+      },
+      "list-compat": {
+        "exports": [
+          "ct_holes_scope"
+        ],
+        "sha256": "f69e160bdcb21cf6b33e50887b832985d08bfee5148e44be0d26ef8f935474c6"
+      },
+      "option-compat": {
+        "exports": [
+          "ct_holes_scope"
+        ],
+        "sha256": "e7c463195032cb854b302d163d995f5fd7b1dd0e52fe80cb749e1d79e4da4513"
+      },
+      "numeric-compat": {
+        "exports": [
+          "ct_holes_scope"
+        ],
+        "sha256": "b438f822c0650ed557ffc96e4f6636faed4805863dc575e3aa26f89f04590653"
+      },
+      "closed-action": {
+        "exports": [
+          "ct_holes_scope"
+        ],
+        "sha256": "4530905055c437296ae257ac46c95bf4a3a46bc96e260bf39dccb16bdf2b9ee1"
+      },
+      "action-source": {
+        "exports": [
+          "ct_holes_scope"
+        ],
+        "sha256": "e099f91909aa70f07205e5a78e03bad84259c839c8dcde8f789a31ddfb4f8a23"
+      },
+      "erased-got": {
+        "exports": [
+          "ct_holes_scope"
+        ],
+        "sha256": "d159aceb759bb351dd64d4fd3559acce441fbb6d400a9bfe83e850c1dd49fa1c"
+      },
+      "event-fit": {
+        "exports": [
+          "ct_holes_scope"
+        ],
+        "sha256": "b33649a56a0ad02a56ade01a336e65f820bc914b9f9113a38d21ee228e74d856"
+      },
+      "erased-target": {
+        "exports": [
+          "ct_holes_scope"
+        ],
+        "sha256": "4c59b1826b9a912f25e0db913779ad4c7bdc6b2b47e66ef6577814970b61096c"
+      },
+      "arity": {
+        "exports": [
+          "ct_holes_scope"
+        ],
+        "sha256": "bf44f63965497c1e16126991f9654b8c3347f2ec384c6b468769058bfaaaf26e"
+      },
+      "unification": {
+        "exports": [
+          "ct_holes_scope"
+        ],
+        "sha256": "79f5f7c36bd5ebebd54a9f43f77d4fd9a21255f24d9d3855d9d2c1c1c39bcb0f"
+      },
+      "exclude-unknown": {
+        "exports": [
+          "ct_holes_scope"
+        ],
+        "sha256": "b2df9c62fd43b7c1249300d0ec9f647502cead1ed6b8142d6df67c90fce83c05"
+      },
+      "typed": {
+        "exports": [
+          "ct_holes_scope"
+        ],
+        "sha256": "b6ef791c64b5490edf8d8ad53b0e92070f20e3abbdb3558166ab6e4334582315"
+      },
+      "internal-prefix": {
+        "exports": [
+          "ct_holes_scope"
+        ],
+        "sha256": "f15c5f4c4f43ad5edf8ec0f6ec252605edf97d88c476542fcf66562e39248b05"
+      },
+      "lifted": {
+        "exports": [
+          "ct_holes_scope"
+        ],
+        "sha256": "e67b9e9563e135b8ce62b03a807db3cefc1f7e5f552485dd02b4f195cd51d5cb"
+      },
+      "capture": {
+        "exports": [
+          "ct_holes_scope"
+        ],
+        "sha256": "83fc20ba7ef6c638edf5aba28bb50a4957c695fab1e2a83e7ea3f78624925c62"
+      },
+      "shadow": {
+        "exports": [
+          "ct_holes_scope"
+        ],
+        "sha256": "48b940c0bf3a936d46dd77c48d143ff2ecf5c11ed6051023b22bb13d178e83bd"
+      },
+      "skip-hidden": {
+        "exports": [
+          "ct_holes_scope"
+        ],
+        "sha256": "c18950f74b112bec9ae9bffe052bd4314bd9e68c1ade3c9a0c0b140c635c32db"
+      },
+      "span-tail": {
+        "exports": [
+          "ct_holes_publish",
+          "ct_holes_suppress"
+        ],
+        "sha256": "fe7fc9e027f70c7541733b20ed3c5a14345282fd76f5147136cc78c124700075"
+      },
+      "span-order": {
+        "exports": [
+          "ct_holes_publish",
+          "ct_holes_suppress"
+        ],
+        "sha256": "48342d643f537e63ccb65c897b966352a3afa6a051a3f46676365fc24eca8150"
+      },
+      "stable": {
+        "exports": [
+          "ct_holes_publish"
+        ],
+        "sha256": "1a5c1ff799c91053d1707a3200c047bf98d8dfbaadbe0de0fb648bdbdbc5872b"
+      },
+      "publish-empty": {
+        "exports": [
+          "ct_holes_publish"
+        ],
+        "sha256": "38ba54a098b017cce26901c57d4502ccc112e9756048418d25ac2749d5e0aa17"
+      },
+      "deduplicate": {
+        "exports": [
+          "ct_holes_publish"
+        ],
+        "sha256": "ab784f59bfa2ab123069f42c2ea86d5e42103eb40c7cfa0b2474749d51010752"
+      },
+      "missing-request": {
+        "exports": [
+          "ct_holes_suppress"
+        ],
+        "sha256": "6001d6d4d398bb6179288720eabd3cda3715287ed7eae0a2026d28a89521de87"
+      },
+      "condition": {
+        "exports": [
+          "ct_holes_suppress"
+        ],
+        "sha256": "8dabc5e4ef2297833643189d3a779372515859947e5fd7720205f1ad8b961b21"
+      },
+      "template": {
+        "exports": [
+          "ct_holes_suppress"
+        ],
+        "sha256": "0e69f072ac6266a1b7841d7a7f7eb092773e268d7c2af220dde9f1986b9d3f7d"
+      },
+      "operand": {
+        "exports": [
+          "ct_holes_suppress"
+        ],
+        "sha256": "0b0f72651e42635f0570272090f45195bbd7ec8d986c21b05a73002b41d1f1bf"
+      },
+      "prop": {
+        "exports": [
+          "ct_holes_suppress"
+        ],
+        "sha256": "64abbaf7a26911d606bab44997922408dc228bf84ce5ebde1b11e42a34c70ded"
+      },
+      "mismatch": {
+        "exports": [
+          "ct_holes_suppress"
+        ],
+        "sha256": "e949724fd5bf450672cfbe8aff170efb9bc74a9301b452be796e4639dcd98a22"
+      },
+      "action-arg": {
+        "exports": [
+          "ct_holes_suppress"
+        ],
+        "sha256": "f15ae81bda59d25a12566bf074d2bb77336451a893f73006fb28bd76bfe29d8f"
+      },
+      "cannot-infer": {
+        "exports": [
+          "ct_holes_suppress"
+        ],
+        "sha256": "4d9897974cd42f1c8dc3e156300a89a35004d6a01bde9ec8b07a50783046c38f"
+      },
+      "unrelated": {
+        "exports": [
+          "ct_holes_suppress"
+        ],
+        "sha256": "6b83581b73be163de406a8dbf268d59df3453fae35a7f24216dc4d8b1c6aa815"
+      },
+      "decl-site": {
+        "exports": [
+          "ct_holes_suppress"
+        ],
+        "sha256": "40b116f5334d754e292eb369ee6fb6d5643901e10c6a2a51abe6bc78d8364429"
+      },
+      "handler": {
+        "exports": [
+          "ct_holes_attr"
+        ],
+        "sha256": "034d3fd6e9ececf12a6ede783466e2627c3e630a11514d0e148bd41ed6d828df"
+      },
+      "style": {
+        "exports": [
+          "ct_holes_attr"
+        ],
+        "sha256": "31960283c69336d773d50c6942f15a71e7304a223fb44c027167cdc323375d6b"
+      },
+      "aria": {
+        "exports": [
+          "ct_holes_attr"
+        ],
+        "sha256": "72c3e12eab5c6aa953815d7005a2bc22c32ac369b0b59b79b8c2dbfdd86185be"
+      },
+      "numeric-attr": {
+        "exports": [
+          "ct_holes_attr"
+        ],
+        "sha256": "956ed4366c7da225ee45b36f7440a282a3007f61f4fd7ba4b28485be7b4aa861"
+      },
+      "meter": {
+        "exports": [
+          "ct_holes_attr"
+        ],
+        "sha256": "7692742d72e7e5f617bb1844bfdb4baf1ee7bea4a1364a5d01508faaa07b9670"
+      },
+      "some-parent": {
+        "exports": [
+          "ct_holes_expect"
+        ],
+        "sha256": "35f153a7850ab2bc5629a385c4e2bc6fe485981f3eb507774c21f7b9f6968780"
+      },
+      "list-parent": {
+        "exports": [
+          "ct_holes_expect"
+        ],
+        "sha256": "c673e32d07267e880babe052d75e086a9f38391d2f158fd51cc9aff0fe7130fe"
+      },
+      "add-parent": {
+        "exports": [
+          "ct_holes_expect"
+        ],
+        "sha256": "30bec881d92a1bb70d85b60a3fe6327582358e3a2a851ed278c3c0c7c1dc574e"
+      },
+      "arm-parent": {
+        "exports": [
+          "ct_holes_expect"
+        ],
+        "sha256": "668b931abe9d3c667dfb53505e8f73ae720041dcc7874b72d867e5ee7f516f75"
+      },
+      "child-known": {
+        "exports": [
+          "ct_holes_expect"
+        ],
+        "sha256": "a1adaf62474f923004a72ed2ae4cea8eb91b9e0eb31d5fe403c6468ee5ee78a1"
+      },
+      "comparable": {
+        "exports": [
+          "ct_holes_expect"
+        ],
+        "sha256": "dfe86417064203fe4051df26905830b7ed9ac7d185b84f613158a35946e15957"
+      },
+      "arm-fallback": {
+        "exports": [
+          "ct_holes_expect"
+        ],
+        "sha256": "b2919bf570eed6d567cf20bb786a0d1684af3b4a71b62b7096d11de29634ad9f"
+      },
+      "shape-field": {
+        "exports": [
+          "ct_holes_call"
+        ],
+        "sha256": "f329f16e9d9872d0ffa06155e220f23a37458cb453489c3f1646ebe15c27c279"
+      },
+      "fn-call": {
+        "exports": [
+          "ct_holes_call"
+        ],
+        "sha256": "53f3a777386c938fc10cb3d4e9fbbd50acb343b2dfcdc99895ed7adae26cc330"
+      },
+      "call-count": {
+        "exports": [
+          "ct_holes_call"
+        ],
+        "sha256": "7055f61395b02e2566ad4b4af3afd0d24540792073a5694a74fd8cae3d632eb2"
+      },
+      "cb-bool": {
+        "exports": [
+          "ct_holes_call"
+        ],
+        "sha256": "353917d64d3608da0eed890e1bcb2b793215dd5d8a59f2971c0e7b89a84d552a"
+      },
+      "cb-sort": {
+        "exports": [
+          "ct_holes_call"
+        ],
+        "sha256": "ae757f87927c72b366d9ad78a994c1da5b80b9d85ed8cb429e1d38fbb526a607"
+      },
+      "cb-map": {
+        "exports": [
+          "ct_holes_call"
+        ],
+        "sha256": "983518279169af64bea88dff489b25bf8092244b6aba3a9c18f2ecc8bd3510f3"
+      },
+      "call-numeric": {
+        "exports": [
+          "ct_holes_call"
+        ],
+        "sha256": "df96d3fd0cf5d363099bc0b05179d00296637ab2d8836400d440f9065d9f2414"
+      },
+      "call-string": {
+        "exports": [
+          "ct_holes_call"
+        ],
+        "sha256": "e158ae503dfd6042f033e2695d6a31b09de6ae7dbb6f006fdc368a78de7f1f70"
+      },
+      "call-at": {
+        "exports": [
+          "ct_holes_call"
+        ],
+        "sha256": "ef93d8afe90117df127ed2b714bc81e31d79e50d99037d06c36cf523b2a1508e"
+      },
+      "includes-list": {
+        "exports": [
+          "ct_holes_call"
+        ],
+        "sha256": "a82e90ff6a4471b60c0f9108ca5cccf63b0597506ba6f4f8111ae1324280bdbe"
+      },
+      "wildcard": {
+        "exports": [
+          "ct_holes_bind"
+        ],
+        "sha256": "41b6bec0fd7b23936f1b705bdcdb08d56e1144e117717cb925455df18fc6b2d6"
+      },
+      "outcome-first": {
+        "exports": [
+          "ct_holes_bind"
+        ],
+        "sha256": "a58922f74c2bf77bbbfcb5822cb507ecd39907404d5e57f2520410f0b60a2a74"
+      },
+      "outcome-some": {
+        "exports": [
+          "ct_holes_bind"
+        ],
+        "sha256": "2b911ad8062a238a29022f71e7b09054e6337217766a5bb21043cc709afe225e"
+      },
+      "outcome-error": {
+        "exports": [
+          "ct_holes_bind"
+        ],
+        "sha256": "9075cdafd7a7a2dc41fe8426c3159bd711d8e68a6cda9b1d176f7be8208ec652"
+      },
+      "variant-length": {
+        "exports": [
+          "ct_holes_bind"
+        ],
+        "sha256": "e484496d1249a2b28ea868fd3c974fa172199eec46913dc81dfdcd36098e5a83"
+      },
+      "slot-known": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "e92dd8dc79bfcfe3e26a7a8005bb9adcb7a9859ff8b71092451317b710db85b3"
+      },
+      "site-resolved": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "c3964b364635d170fc90a9560a838dcd378ba13a5bff8188cb62ce9c62663483"
+      },
+      "site-0": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "c29dd32a801eb670623fc639e767ff33c29b7febadee88b05be518f1e31f1c24"
+      },
+      "site-1": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "9139a56f42bd3cfbe7e18f125539f3737f6a3ab3fa726afa048ed5004da23ff3"
+      },
+      "site-2": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "9549e0934210b32cfbdac35d14d0f083592e05c84aa48515b71f7222e065a91c"
+      },
+      "site-3": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "82a98b9e1940622a9e7771bcde79bb78ff27d694919468fd611d927d9e9de32f"
+      },
+      "site-4": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "c4eff07ce5632a07243ce2ecc33dae3fef50e9c49536b6c36f17d87828f03c3c"
+      },
+      "site-5": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "aa001444bafd079175db8517e83abc395059ba7e48fdaa38a377d6aac943ba21"
+      },
+      "site-6": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "39a33fb234d9d49b8d8c0e54efb7d82d933fcae63cfe1a5fc55108c05dbd7d27"
+      },
+      "site-7": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "fb112f11f7b88a8ecb941196533efeaae9c4cedadbe1d5841526f532379faf75"
+      },
+      "site-8": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "d082478aa77605b5c21b9e3c5c50cd6d31d2288baf732db705e3478379cdd4fd"
+      },
+      "site-9": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "126bb79c73b8ca26871f90db06c0b86e9c106bef4e1366ea90588fe149bbb0d1"
+      },
+      "site-10": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "f685a7f824ebbc2f375f6497cf51dd3d76ac8ff076dae0d2c3e482521bad61e2"
+      },
+      "site-11": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "cb9a76092fceb705d8b75789a650d3cd2af73b45fe2b81589b3715b3dd80624d"
+      },
+      "site-12": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "12985cd48ee76ba648ad3b9c75a632c92894011c660dcb4448085b207f11ef8c"
+      },
+      "site-13": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "fc03335e9267056c536f1b3a3c658da9b1e6241d96ce60c172ee32d695e69433"
+      },
+      "site-14": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "7214c4a505e0eb6faad3fa03041d099bbc41c5735d027074f3a4dbb4ec4fa579"
+      },
+      "site-15": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "42a950bf6cd438b408fc7616e88cd562c6ef2048555b9cbff378c6be6f061c69"
+      },
+      "site-16": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "29a0ca252882452cdc42439b66bf6de6e242131291fbbde2941952465d6fba60"
+      },
+      "site-17": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "3e631c8e81e4ae39265f0be0fbb94e3b7f5ca9e867355dec35c13c804b8f6aeb"
+      },
+      "site-18": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "322303ccf9d7dc76b86416f92ba30c2d9d33e2e198ffc3158015a49b4254cc06"
+      },
+      "site-19": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "b7f944d6a7e16750049a0d968f6dee664a8e9e942551c89ddb329e7f567a8574"
+      },
+      "site-20": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "b1db1018ec215b491f4ae42b24dd15b935367a00d00cb8dd58bf170fd0e7fb11"
+      },
+      "site-21": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "0ebe985dc6395735b4be76395d3b644b45660af8a94df24e3253cd155d99a1da"
+      },
+      "site-22": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "8a11661bf4da49e62938f65eb465ca65458c2f9250ad15d9191c6b09270bf79c"
+      },
+      "site-23": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "38acc23336af58718dfcca205b48e97b0150ee1208f5f424237be6d8ac3983e3"
+      },
+      "site-24": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "31f772f615293570dba6a85714cc911e1ee3e71c65c637a576e8edb8a4f0a3b1"
+      },
+      "site-25": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "33f2ee63e959ee9060c2d7086d787b143f97ba5dd3f0c56568d6cd0ec2eab294"
+      },
+      "site-26": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "acf3412728c8ddfe6655a2b5a6e7cee2d19e7290e592b9e34b01310ab8645283"
+      },
+      "site-27": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "6a40bde1f7ee6bc3bf56094c552607b63fe03792f7fa8c7b29c361d839be73fe"
+      },
+      "site-28": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "984315f774e2fc7b0efba2123d56d33ad4f0d297b8060e3ee775436f81ff03cd"
+      },
+      "site-29": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "c5d28648c4279f591e756256151c4403d471b3459090097cc4142d0922935777"
+      },
+      "site-30": {
+        "exports": [
+          "ct_holes_site"
+        ],
+        "sha256": "fc0381dc9636d064651076962bcc9365ccb2f22039bd32a8b6cc5d79a5a4ab1e"
+      },
+      "vnext-action-label-16": {
+        "exports": [
+          "ct_holes_action"
+        ],
+        "sha256": "8849343de4c563c0317b9cb1b312a44fe1bba0ce502e367789e32d8bb35e5d77"
+      },
+      "vnext-action-label-23": {
+        "exports": [
+          "ct_holes_action"
+        ],
+        "sha256": "f3a8aa5b126499ea6a1a80958aff69bed3090ff7c9c2ea068af4b69d63cfd2bd"
+      },
+      "vnext-action-label-26": {
+        "exports": [
+          "ct_holes_action"
+        ],
+        "sha256": "0e75819c7e507c09180cb6c4f4349e643c058f7abbf27ab48753a328584b1dbf"
+      },
+      "vnext-action-label-28": {
+        "exports": [
+          "ct_holes_action"
+        ],
+        "sha256": "9ed87dabafe15593b6ca1285bbf2e3c973c1d64952fe83789aed5a416192f757"
+      },
+      "vnext-action-label-29": {
+        "exports": [
+          "ct_holes_action"
+        ],
+        "sha256": "ae691df847b9c87a1fb215d40ad3b08a376fd7dd9f5a7e409a908feb09b40975"
+      },
+      "vnext-review-label-9": {
+        "exports": [
+          "ct_holes_review"
+        ],
+        "sha256": "42efd433d3f2be0faef991ee52d1f281ecdee335cbefb562c8b73d81fba11352"
+      },
+      "vnext-review-label-10": {
+        "exports": [
+          "ct_holes_review"
+        ],
+        "sha256": "6c1cdac08431253ebeef9dfe50686bc64c4d7a8db24a67f4d89d28482e28a350"
+      },
+      "vnext-review-label-12": {
+        "exports": [
+          "ct_holes_review"
+        ],
+        "sha256": "6ce8764cb8eedb7c02a16a10d2d9c9903f37c33d92c2744c958b0f7738e8902e"
+      },
+      "vnext-review-label-13": {
+        "exports": [
+          "ct_holes_review"
+        ],
+        "sha256": "8851dd04d7db7b17c6bc967e0ac47b77d2598f793f7e49f990e63333b13b47a7"
+      },
+      "vnext-review-label-14": {
+        "exports": [
+          "ct_holes_review"
+        ],
+        "sha256": "997821a74499fa1fb18cd7d0d650ffa9ec92c05a250319bad424ed35389596a6"
+      },
+      "vnext-review-label-15": {
+        "exports": [
+          "ct_holes_review"
+        ],
+        "sha256": "e459f0ef20e451b79287d73afa08f2e4e45a55bc90d172cc19f5ce5d96e8ab3b"
+      },
+      "vnext-review-label-18": {
+        "exports": [
+          "ct_holes_review"
+        ],
+        "sha256": "869714b0aa1d477775a91c54209f74612b40803a36080dedf3f9be2dca98af8f"
+      },
+      "vnext-review-label-19": {
+        "exports": [
+          "ct_holes_review"
+        ],
+        "sha256": "5ba1fd70f3632029ca5196b8fa66ec2695bfa9b6955174d46d4af4693649232f"
+      },
+      "vnext-review-label-21": {
+        "exports": [
+          "ct_holes_review"
+        ],
+        "sha256": "d5db5e1783bbedfe8712beff18229f6596a133ee4a2d6eee3d254466543277b3"
+      },
+      "vnext-review-label-23": {
+        "exports": [
+          "ct_holes_review"
+        ],
+        "sha256": "5f6ee1ca36f019fbdbc32034d6c9a40d76d189f26753ff842462fa71184d8cec"
+      },
+      "vnext-review-label-24": {
+        "exports": [
+          "ct_holes_review"
+        ],
+        "sha256": "fc5ad6a31072adda348e957e98743ab2683ef90173085483beb3f2a21e9da7bb"
+      },
+      "vnext-resource-label-29": {
+        "exports": [
+          "ct_holes_resource"
+        ],
+        "sha256": "1f2d84ccfab3ba4f6fd94f2277fb763d6386a6c044f186e0f9848cd3e26c77c2"
+      },
+      "vnext-resource-label-33": {
+        "exports": [
+          "ct_holes_resource"
+        ],
+        "sha256": "682e514619b9250024db3512a06802870d079ad2f4bcb032733fef2b3723a878"
+      },
+      "vnext-resource-label-35": {
+        "exports": [
+          "ct_holes_resource"
+        ],
+        "sha256": "e6ca1534930d4611fbb95f510ec041199fa6b94c8c2a6a23f681fb1d6ababab9"
+      },
+      "vnext-first": {
+        "exports": [
+          "ct_holes_lookup"
+        ],
+        "sha256": "966f7e430a1e70d408f056e8bdd8bf3f04caa3491af2452d642caf7322c9f912"
+      },
+      "vnext-offset": {
+        "exports": [
+          "ct_holes_lookup"
+        ],
+        "sha256": "2acb25e5aa5fbf562e362c7270f64430366d766e5aa117fe6b469845b860eded"
+      },
+      "vnext-first-error": {
+        "exports": [
+          "ct_holes_plan"
+        ],
+        "sha256": "7e0ed4f79ce1641da21c2d4f5b9cbb6cf9a9fea90410e22c8a7010fc6cb11d3f"
+      },
+      "vnext-erased": {
+        "exports": [
+          "ct_holes_action"
+        ],
+        "sha256": "cd448aee4b0c5a2d3d66dd21b673517874416fb0e2592b987359d7991b4d2525"
+      },
+      "vnext-parameter": {
+        "exports": [
+          "ct_holes_action"
+        ],
+        "sha256": "3cd3765a9807b6abc07bad524f0e74a2f193305fb2a71435286ba476c804240d"
+      },
+      "vnext-typed": {
+        "exports": [
+          "ct_holes_action"
+        ],
+        "sha256": "82a196796663f01e94f4a9b3bb9f18d204a75c5fed440a42bfb5799241dcb67e"
+      },
+      "vnext-arity": {
+        "exports": [
+          "ct_holes_action"
+        ],
+        "sha256": "34a3866ce39360f11a35cc9be3c625a3dbc69dfd5acd82ce622c349a9161ceb9"
+      },
+      "vnext-boolean": {
+        "exports": [
+          "ct_holes_review"
+        ],
+        "sha256": "e5c92be736548b018f569b291e6c300a9743998ed6ac74b19dae50aee4e93cb8"
+      },
+      "vnext-unknown": {
+        "exports": [
+          "ct_holes_review"
+        ],
+        "sha256": "6c1d3aa5e0438a7b72c570cc7f2b2033f03cf2a057ebe1895701d5a2da7ba587"
+      },
+      "vnext-default": {
+        "exports": [
+          "ct_holes_review"
+        ],
+        "sha256": "2bb08f937be754ecb9ac9f878b4215322513ffce87c02ca3ba7268cf7f4e13cd"
+      },
+      "vnext-present": {
+        "exports": [
+          "ct_holes_review"
+        ],
+        "sha256": "abc5a9552ac18c62a45061c5c4c04e2b2eff781a08464d0511031df07202d78d"
+      },
+      "vnext-action-prop": {
+        "exports": [
+          "ct_holes_review"
+        ],
+        "sha256": "d8f20730350d384a6c8850f98471e562031347ac1b37259f993cce24c66e2b04"
+      },
+      "vnext-host": {
+        "exports": [
+          "ct_holes_resource"
+        ],
+        "sha256": "123cbbe9fc00abb154c685b19dacddb7228c3a53267201a6433240d9ff7cfa8d"
+      },
+      "vnext-route": {
+        "exports": [
+          "ct_holes_resource"
+        ],
+        "sha256": "a7a2a8c465900f7e81879539d23360a63af6136af996c64f52a6858841bf8bb4"
+      },
+      "vnext-keep": {
+        "exports": [
+          "ct_holes_resource"
+        ],
+        "sha256": "d4074fcafd166e7c2ac45d0e9539578ca8503a67342a5c320ba81bc82f29c782"
+      },
+      "vnext-state": {
+        "exports": [
+          "ct_holes_resource"
+        ],
+        "sha256": "f6282aa7d79c4d749c1d16e7de146df49a120ea2812dac71d55ff9b9ebce7aa0"
+      },
+      "vnext-derive": {
+        "exports": [
+          "ct_holes_resource"
+        ],
+        "sha256": "7cf1428e1501d14908b6d868fdcc8bf0d5a16fae3ac690839d943a84bb086aa9"
+      },
+      "vnext-match": {
+        "exports": [
+          "ct_holes_resource"
+        ],
+        "sha256": "523c30a9d997fef92dea93353a82c7d3f711ebb0b56c8843db10f36b6080a980"
+      },
+      "vnext-reads": {
+        "exports": [
+          "ct_holes_resource"
+        ],
+        "sha256": "bf1fda18ad24d80fb0042bd5d49c5cf098a83f84f21eae6c2868483f405f152a"
+      }
+    }
+  },
+  "wasm": {
+    "approved": 3325,
+    "residual": 353,
+    "passed": 487
+  },
+  "rung1": {
+    "commands": [
+      "(cd $WORK && $LASER verify $WORK/holes.lsrk --lean --json)",
+      "(cd $WORK && $LASER build $WORK/holes.lsrk --release --lean --static-lib $WORK/libholes.a --emit-abi $WORK/abi)",
+      "(cd $RUST_TREE && rustc --edition=2021 --crate-type=rlib --crate-name holes_ffi -O $WORK/abi/holes.rs -Lnative=$WORK -lstatic=holes -o $WORK/libholes_ffi.rlib)"
+    ],
+    "native": {
+      "approved": 337,
+      "residual": 332
+    }
+  },
+  "bypass": {
+    "commands": [
+      "(cd $RUST_TREE && rustc --edition=2021 --crate-type=rlib --crate-name holes_ffi -O $WORK/probe.rs -Lnative=$WORK -lstatic=holes -o $WORK/libprobe.rlib)",
+      "(cd $RUST_TREE && rustc --edition=2021 -O -Clto=thin -Cpanic=abort $WORK/reference/lib.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-syntax/6b51eb2bcd763ecd/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-types/c07afc27d209854c/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/bc79d42f0a03b80c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/ad38e50beaee9984/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/5ce7adc3868b0145/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/ab9905d8c95b8067/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/3b8149fe77c1b616/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out --extern contract_syntax=$WORK/stock-archives/libcontract_syntax.rlib --extern exact_plan=$WORK/stock-archives/libexact_plan.rlib --extern exact_num=$WORK/stock-archives/libexact_num.rlib --extern exact_route=$WORK/stock-archives/libexact_route.rlib --extern exact_stdlib=$WORK/stock-archives/libexact_stdlib.rlib -o $WORK/before)",
+      "(cd $RUST_TREE && rustc --edition=2021 -O -Clto=thin -Cpanic=abort $WORK/adapted/lib.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-syntax/6b51eb2bcd763ecd/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-types/c07afc27d209854c/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/bc79d42f0a03b80c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/ad38e50beaee9984/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/5ce7adc3868b0145/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/ab9905d8c95b8067/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/3b8149fe77c1b616/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out --extern contract_syntax=$WORK/stock-archives/libcontract_syntax.rlib --extern exact_plan=$WORK/stock-archives/libexact_plan.rlib --extern exact_num=$WORK/stock-archives/libexact_num.rlib --extern exact_route=$WORK/stock-archives/libexact_route.rlib --extern exact_stdlib=$WORK/stock-archives/libexact_stdlib.rlib --extern holes_ffi=$WORK/libprobe.rlib -o $WORK/after)",
+      "(cd $WORK && ./before)",
+      "(cd $WORK && ./after)",
+      "CT_SUPPRESS=ct_holes_format ./after",
+      "CT_SUPPRESS=ct_holes_parse ./after",
+      "CT_SUPPRESS=ct_holes_describe ./after",
+      "CT_SUPPRESS=ct_holes_scope ./after",
+      "CT_SUPPRESS=ct_holes_publish ./after",
+      "CT_SUPPRESS=ct_holes_suppress ./after",
+      "CT_SUPPRESS=ct_holes_attr ./after",
+      "CT_SUPPRESS=ct_holes_expect ./after",
+      "CT_SUPPRESS=ct_holes_call ./after",
+      "CT_SUPPRESS=ct_holes_bind ./after",
+      "CT_SUPPRESS=ct_holes_site ./after",
+      "CT_SUPPRESS=ct_holes_plan ./after",
+      "CT_SUPPRESS=ct_holes_review ./after",
+      "CT_SUPPRESS=ct_holes_action ./after",
+      "CT_SUPPRESS=ct_holes_lookup ./after",
+      "CT_SUPPRESS=ct_holes_resource ./after"
+    ],
+    "observations": 2825,
+    "mismatches": [
+      {
+        "export": "ct_holes_format",
+        "exit": 0
+      },
+      {
+        "export": "ct_holes_parse",
+        "exit": 0
+      },
+      {
+        "export": "ct_holes_describe",
+        "exit": -6
+      },
+      {
+        "export": "ct_holes_scope",
+        "exit": 0
+      },
+      {
+        "export": "ct_holes_publish",
+        "exit": -6
+      },
+      {
+        "export": "ct_holes_suppress",
+        "exit": 0
+      },
+      {
+        "export": "ct_holes_attr",
+        "exit": -6
+      },
+      {
+        "export": "ct_holes_expect",
+        "exit": -6
+      },
+      {
+        "export": "ct_holes_call",
+        "exit": -6
+      },
+      {
+        "export": "ct_holes_bind",
+        "exit": 0
+      },
+      {
+        "export": "ct_holes_site",
+        "exit": 0
+      },
+      {
+        "export": "ct_holes_plan",
+        "exit": -6
+      },
+      {
+        "export": "ct_holes_review",
+        "exit": 0
+      },
+      {
+        "export": "ct_holes_action",
+        "exit": 0
+      },
+      {
+        "export": "ct_holes_lookup",
+        "exit": 0
+      },
+      {
+        "export": "ct_holes_resource",
+        "exit": 0
+      }
+    ]
+  },
+  "generated": {
+    "commands": [
+      "(cd $RUST_TREE && cargo build --release --offline --locked --message-format=json -p contract-types -p contract-syntax -p exact-plan -p exact-num -p exact-route -p exact-stdlib)",
+      "(cd $RUST_TREE && rustc --edition=2021 -O -Clto=thin -Cpanic=abort $WORK/generated/lib.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-syntax/6b51eb2bcd763ecd/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-types/c07afc27d209854c/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/bc79d42f0a03b80c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/ad38e50beaee9984/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/5ce7adc3868b0145/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/ab9905d8c95b8067/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/3b8149fe77c1b616/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out --extern contract_types=$WORK/stock-archives/libcontract_types.rlib --extern contract_syntax=$WORK/stock-archives/libcontract_syntax.rlib --extern exact_plan=$WORK/stock-archives/libexact_plan.rlib --extern exact_num=$WORK/stock-archives/libexact_num.rlib --extern exact_route=$WORK/stock-archives/libexact_route.rlib --extern exact_stdlib=$WORK/stock-archives/libexact_stdlib.rlib --extern holes_ffi=$WORK/libholes_ffi.rlib -o $WORK/roster)",
+      "(cd $WORK && ./roster)"
+    ],
+    "entries": [
+      "ct_holes_format",
+      "ct_holes_parse",
+      "ct_holes_describe",
+      "ct_holes_scope",
+      "ct_holes_publish",
+      "ct_holes_suppress",
+      "ct_holes_attr",
+      "ct_holes_expect",
+      "ct_holes_call",
+      "ct_holes_bind",
+      "ct_holes_site",
+      "ct_holes_plan",
+      "ct_holes_review",
+      "ct_holes_action",
+      "ct_holes_lookup",
+      "ct_holes_resource"
+    ],
+    "setup": "4c06ace76b8b7de43f8efec7892372b4ca8be3eb6c12c095fd62d779c77e1fde",
+    "per_entry": 1000000,
+    "generator": "a953eae59932a64109022146f39f43374273c676f11f43dae976886e050288b9"
+  },
+  "rung3": {
+    "commands": [
+      "(cd $RUST_TREE && cargo test --offline --locked -p contract-types -p contract-analyze)",
+      "(cd $WORK/integration && cargo test --offline --locked -p contract-types)",
+      "(cd $WORK/integration && cargo test --offline --locked -p contract-analyze)"
+    ],
+    "bypassed": [
+      "holes.rs",
+      "vnext.rs"
+    ],
+    "adapter": {
+      "ho.rs": "95f815df27a5cdec19082ebeb1e1646e93f7a516eac1e9d50d6a53c504253faf",
+      "holes.rs": "cc2ce8d4a7484a7360f22809662be013dc398c7eaa3c5f3ad53fda1532f1d923",
+      "vnext.rs": "b25525e43bca8e33cf26e05394b13fa623b2779e5b6fb2f5a7f9b0ffb5ed1e48"
+    },
+    "contract-types": 78,
+    "contract-analyze": 2
+  }
+}

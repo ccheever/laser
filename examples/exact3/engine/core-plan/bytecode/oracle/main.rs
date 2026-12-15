@@ -57,7 +57,7 @@ fn scan(body: &[u8]) {
 include!("plans.rs");
 #[cfg(bench)]
 include!("bench.rs");
-#[cfg(not(bench))]
+#[cfg(all(not(bench), not(generated)))]
 fn main() {
     plans();
     for body in [

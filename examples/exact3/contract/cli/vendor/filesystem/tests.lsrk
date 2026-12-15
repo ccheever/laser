@@ -44,6 +44,7 @@ pub fn test_fs_names_bounded_stops_early_and_flags_truncation() -> bool:
 			if not fs_entry(edit io:, b:, edit names:, start:, leaf:, limit:):
 				truncated=true
 				break
+		let sorted=fs_sort(b:, edit names:, start:)
 		if pass==0 and (not truncated or names.len-start!=3): return false
 		if pass==1 and (truncated or names.len-start!=5): return false
 	return io.err==0 and fs_eq(b:, p: names.at(0), s: b"c.contract") and fs_eq(b:, p: names.at(3), s: b"a.contract")
@@ -57,3 +58,78 @@ pub fn test_fs_bounds_and_parents() -> bool:
 	let good=fs_text(edit io:, edit b:, s: b"missing/a")
 	if fs_relative(b:, p: bad) or not fs_relative(b:, p: good): return false
 	return fs_limit(FS_MAX)==FS_MAX and fs_limit(0)==1 and fs_mac_alias(b"/etc/config") and not fs_mac_alias(b"/etc-old")
+
+// An allocation refusal leaves the empty sentinel and prior bytes alone.
+pub fn test_fs_span_boundaries() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 128]=fixed_new()
+	let b=buf.as_mut_slice()
+	b[0]=42
+	var io=fs_init(1)
+	if io.mac or fs_len(b:, p: 0)!=0: return false
+	let prefix=fs_text(edit io:, edit b:, s: b"1")
+	let longer=fs_decimal(edit io:, edit b:, value: 10, width: 0)
+	if not fs_eq(b:, p: longer, s: b"10") or fs_cmp(b:, x: prefix, y: longer)!=-1: return false
+	let bad=fs_text(edit io:, edit b:, s: b"ag")
+	if not fs_hex(b:, p: longer, n: 2) or fs_hex(b:, p: longer, n: 1) or fs_hex(b:, p: bad, n: 2): return false
+	if fs_digit(96)!=16 or fs_digit(97)!=10 or fs_digit(102)!=15 or fs_digit(103)!=16: return false
+	io.top=128
+	let t=fs_text(edit io:, edit b:, s: b"x")
+	if t!=0 or io.err!=FS_MORE or b[0]!=42: return false
+	io.err=0
+	let d=fs_decimal(edit io:, edit b:, value: 10, width: 2)
+	if d!=0 or io.err!=FS_MORE or b[0]!=42: return false
+	io.err=0
+	let huge=fs_space(edit io:, cap: 128, n: 4294967291)
+	return huge==0 and io.err==FS_FULL
+
+pub fn test_fs_codec_boundaries() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 64]=fixed_new()
+	let b=buf.as_mut_slice()
+	b[0]=42
+	var io=fs_init(1)
+	let p=fs_text(edit io:, edit b:, s: b"hi")
+	io.top=64
+	io.err=13
+	let skipped=fs_encode(edit io:, edit b:, p: FS_NONE)
+	if skipped!=0 or io.err!=13: return false
+	io.err=0
+	let hash=fs_sha(edit io:, edit b:, p:)
+	if hash!=0 or io.err!=FS_MORE or b[0]!=42: return false
+	io.err=0
+	let encoded=fs_encode(edit io:, edit b:, p:)
+	if encoded!=0 or io.err!=FS_MORE or b[0]!=42: return false
+	// At the largest encodable length the span header fits in u32.
+	// Use a synthetic header and no physical allocation.
+	io=fs_init(1)
+	io.top=1
+	b[p]=250
+	b[p+1]=255
+	b[p+2]=255
+	b[p+3]=191
+	let last=fs_encode(edit io:, edit b:, p:)
+	if last!=0 or io.err!=FS_MORE or io.a!=4294967294: return false
+	io.err=0
+	b[p]=251
+	let over=fs_encode(edit io:, edit b:, p:)
+	return over==0 and io.err==FS_FULL
+
+pub fn test_fs_get_capacity() -> bool:
+	facets no_gc, fuel
+	if fs_capacity(old: 0, minimum: 100)!=100: return false
+	if fs_capacity(old: 100, minimum: 101)!=200: return false
+	if fs_capacity(old: 67108864, minimum: 67108865)!=83886080: return false
+	if fs_capacity(old: 4000000000, minimum: FS_NONE)!=FS_NONE: return false
+	var buf: FixedArray[u8, 28]=fixed_new()
+	let b=buf.as_mut_slice()
+	var io=fs_init(1)
+	let p=fs_text(edit io:, edit b:, s: b"abcd")
+	let short=fs_get_reply(edit io:, edit b:, p:)
+	if short!=0 or io.err!=FS_MORE or io.a!=29 or not fs_eq(b:, p:, s: b"abcd"): return false
+	var full: FixedArray[u8, 29]=fixed_new()
+	let dst=full.as_mut_slice()
+	io=fs_init(1)
+	let text=fs_text(edit io:, edit b: dst, s: b"abcd")
+	let exact=fs_get_reply(edit io:, edit b: dst, p: text)
+	return exact==p and io.top==29 and dst.eq_at(p,b"{\"value\":\"YWJjZA==\"}\n")

@@ -8,7 +8,7 @@ Shipping and all unported behavior stay in Rust.
 
 ## Landed group coverage
 
-At 513a16a27 all 12 groups report coverage. Each writer records only
+At 7ed7c602af all 12 groups report coverage. Each writer records only
 its own paths. The joined build checks the assignments, rejects duplicate
 claims and reports all 61 paths in combined.reported_coverage. The
 inventory counts the final empty segment in each file. Some group ledgers
@@ -16,15 +16,16 @@ use newline counts. The report uses the inventory totals throughout.
 
 | Highest rung | Complete | Partial | Replayed | Untouched |
 |---|---:|---:|---:|---:|
-| 3 | 38 | 7 | 9 | 0 |
-| 2 | 0 | 3 | 2 | 0 |
+| 3 | 36 | 7 | 8 | 0 |
+| 2 | 0 | 5 | 3 | 0 |
 | 1 | 0 | 0 | 0 | 0 |
 | 0 | 0 | 2 | 0 | 0 |
 
 These are the individual writers' claims. Core,
-[tree](tree/coverage.csv), [observe](observe/coverage.csv),
+[text](text/coverage.csv), [tree](tree/coverage.csv), [observe](observe/coverage.csv),
 [jobs](jobs/coverage.csv) and [txn](txn/coverage.csv) retain partial
-rows. [Lengths](lengths/coverage.csv), [text](text/coverage.csv),
+rows. Text has reopened wide inputs and bypass checks.
+[Lengths](lengths/coverage.csv),
 [lists](lists/coverage.csv), [graph](graph/coverage.csv), [scene](scene/coverage.csv),
 [views](views/coverage.csv) and [leaf](leaf/coverage.csv) report
 complete sources and any assigned tests as replayed. See LEAD-NOTES.md
@@ -45,10 +46,20 @@ tree and its grow, refusal and reclamation decisions. Callers provide word
 buffers and honor return codes as described in LEAD-NOTES.md. Pages uses a caller-owned index and a separate slot pool. K allocates
 page and radix entries, publishes handles only after successful reservation,
 tracks free lists, compacts the directory, and walks retirement from the
-last page. The Rust adapter supplies typed V storage and the arena queue.
+last page. The accepted root table uses a K slice of LaAcceptedRoot.
+For [patch counts](core/counters.lsrk) the slot contains the count
+itself. There is no separate token, value vector or free list for that
+payload. A count of one disappears on subtraction. Missing keys make
+subtraction a no-op. Growth and directory trims follow the same rules
+as the generic table. A saturated count refuses addition without an edit.
+For arbitrary V the adapter still supplies typed storage and the arena queue.
 A drain releases handle storage and retains at most one partial dense
 chunk of the pool. The K-backed map adapter covers operations used here
-and by block layout. Generic key hashing and equality are callbacks.
+and by block layout. The [fragment ownership comparison](core/owners.lsrk)
+stores FragmentId in each token's full hash word and its usize count
+in a separate numeric loan. K counts holds, takes reported entries
+and returns remaining pairs. The state writer still sorts the remaining
+pairs for display. Other key types still call Rust for hashing and equality.
 DefaultHasher uses K. Each map token needs four bucket words. The
 last growth step can request 1,073,741,823 tokens, subject to the
 host's available memory. Hashbrown's broader API and exact bucket order
@@ -291,6 +302,16 @@ and the actual opaque leaf object. These tests exercise isolated K
 transfers. They add no coverage credit for the provider.
 
 ## Publishing a root
+
+The live adapter for job.rs:549 uses [the typed table](core/accepted.lsrk).
+Each row occupies 12 bytes. K reads and writes space, solver and fragment
+together. A miss is distinct from a triple of zeros. The Rust caller lends
+buffers, grows them to the requested lengths, translates solver tags and
+performs its existing retain and release calls. Reads return a copy.
+Replacement, removal and pop transfer the old value to the caller. A
+failed reservation leaves the incoming row intact for retry. The audit
+driver compares two fills and drains with stock Pages, including high
+generations, removal, replacement, restoration and node iteration.
 
 [roots.lsrk](roots.lsrk) installs one completed layout in the
 directory entry borrowed from the provider. LaSessionRoot owns the
@@ -1387,6 +1408,13 @@ values and 65,536 seeded operand pairs. Run from this directory.
 ./check.sh
 ```
 
+The aggregate writes shared public records to fields.lsrk and the
+private declarations and executable code to combined.lsrk. The
+consumer imports the records it uses, including nested fields. See
+[the module recipe](PLAN.md) for individual group builds. The core
+adapter and independent group checks can still use their own single
+source harnesses.
+
 Use `./check.sh build` for the joined build with no Rust tree.
 `./check.sh joined` also runs the all-group three-arm tests from the
 checked-in stock inputs. Its combined.json records groups_checked as
@@ -1408,7 +1436,12 @@ An audit build calls the same stock driver with one Rust binding
 returning zero before entering K. Each omitted call must change the
 result or trigger a Rust panic. The normal suites use unmodified
 generated bindings. A failed group check keeps its exit code
-and any fresh counts. The core run still executes after a successful joined
+and any fresh counts. The combined Wasm module runs the storage
+boundary checks and replays all 1,914 rows of oracle/storage/typed.xz.
+The first 1,620 use typed page and counter bindings. The last 294
+use the fragment ownership map. The full gate regenerates these
+rows from unmodified Rust Pages and HashMap and exercises
+each seeded fault in a fresh Wasm build. The core run still executes after a successful joined
 build. Check both `core_passed` and the overall `passed` result. The root
 checks K_PIN or LASER_PIN against the current compiler and recorded pin. Standalone checkouts use the recorded pin in oracle/compiler-pin.
 It inventories all 61 reference files, runs the stock suite, harvests fixture
@@ -1513,12 +1546,14 @@ each row and the complete batch. See [research](research.md).
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 38 |
 | oracle/*.rs excluding bench.rs | 1266 |
-| oracle/*.py excluding bench.py | 1668 |
-| oracle/*.lsrk and oracle/*.mjs excluding bench files | 2186 |
-| oracle/adapter sources | 1305 |
+| oracle/*.py excluding bench.py | 1983 |
+| oracle/*.lsrk and oracle/*.mjs excluding bench files | 2584 |
+| oracle/adapter sources | 1775 |
 | oracle/bench.rs, bench.py, bench.lsrk and bench.mjs | 218 |
-| oracle/storage sources | 1650 |
-| core/tests.lsrk | 588 |
+| oracle/storage sources | 2701 |
+| oracle/seam-sweep.sh | 16 |
+| shared/*_tests.lsrk | 1287 |
+| core/tests.lsrk | 638 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.
 The 368 vendored unit lines belong to layout/unit. The temporary

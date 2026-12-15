@@ -1,8 +1,11 @@
-te_end_step
+te_end_open
+te_end_read
+te_end_trim
+te_end_tick
 te_expand_space
 te_extent
 te_font_extent
 te_fragment
 te_logical_pen
 te_piece_place
-te_skip_space
+te_end_finish

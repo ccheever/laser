@@ -30,12 +30,16 @@ def order(group):
                   if not p.stem.startswith(('test','check')))
 
 
-def stitch(work, rows):
+def stitch(work, rows, root=root):
     # One location per source identity, even when two groups vendor it.
     pending = []
     paths = {}
     imports = {}
     bodies = []
+    schema=root/'admission/vendor/schema'
+    containment=root/'release/vendor/containment'
+    push=containment.is_dir() and any(r['group']=='release' for r in rows)
+    seen_schema=False
     for item in rows:
         folder = root/item['group']
         files = order(folder)
@@ -43,6 +47,35 @@ def stitch(work, rows):
             if folder.exists():
                 pending.append(folder.name)
             continue
+        if item['group']=='release' and (folder/'vendor/toolchain').is_dir():
+            from module_schema import select
+            for provider in ['toolchain','storage','providers','evolution']:
+                directory=folder/'vendor'/provider
+                if not directory.is_dir(): continue
+                modules,functions=select(directory)
+                for path in modules:
+                    paths[path.resolve()]=None
+                bodies.append(functions)
+        if (item['group']=='admission' or (item['group']=='release' and push)) and schema.is_dir() and not seen_schema:
+            from module_schema import select
+            modules,functions=select(schema,containment if push else None)
+            for path in modules:
+                paths[path.resolve()]=None
+            bodies.append(functions)
+            seen_schema=True
+        if item['group']=='admission' and (folder/'vendor/schema').is_dir():
+            from module_schema import select
+            for provider in ['keys','bytecode']:
+                directory=folder/'vendor'/provider
+                if not directory.is_dir(): continue
+                if provider=='bytecode':
+                    src=directory/'types.lsrk'
+                    paths[src.resolve()]=None
+                    shutil.copyfile(src,work/'cp_types.lsrk')
+                modules,functions=select(directory)
+                for path in modules:
+                    paths[path.resolve()]=None
+                bodies.append(functions)
         for path in files:
             location = path.resolve()
             if location in paths:
@@ -62,6 +95,10 @@ def stitch(work, rows):
             bodies.append('\n'.join(lines))
     for path in [root/'shared.lsrk', *(root/'vendor/base').glob('*.lsrk')]:
         shutil.copy(path, work/path.name)
+    for path in sorted((root/'shared').glob('*.lsrk')):
+        if path.name in imports:
+            paths[path.resolve()]=None
+            shutil.copyfile(path,work/path.name)
     for row in rows:
         if row['group']!='catalog': continue
         for path in (root/row['group']/'vendor/base').glob('*.lsrk'):
@@ -82,8 +119,8 @@ def stitch(work, rows):
     return [str(p.relative_to(root)) for p in paths],pending
 
 
-def build(work,rows):
-    files, pending = stitch(work,rows)
+def build(work,rows,source=root):
+    files, pending = stitch(work,rows,source)
     result = dict(sources=files, pending=pending)
     for target, flags in [('native',['--emit-abi','abi','--static-lib','libjoined.a']),
                           ('wasm32',['--target=wasm32','--wasm-export','laser_xcli_word',
@@ -100,6 +137,12 @@ def build(work,rows):
     return result
 
 
+def inputs(folder):
+    # A later group revision may already have newer evidence.
+    return {p.relative_to(folder):p.read_bytes() for p in folder.rglob('*')
+            if p.is_file() and p.suffix in ('.lsrk','.py','.rs','.mjs','.sh','.jsonl','.bin')}
+
+
 def main(mode):
     rows=groups()
     report=dict(compiler=os.environ['K_PIN'],exact3=os.environ['EXACT3_PIN'],groups={})
@@ -107,27 +150,33 @@ def main(mode):
     seen=set()
     work=Path(tempfile.mkdtemp(dir=os.environ['TMPDIR'],prefix='joined_'))
     report['shared']=probe(root,work/'shared')
+    sys.path.insert(0,str(root/'shared'))
+    from check import check_shared
+    report['seams']=check_shared(root,work/'seams')
+    print('CLI shared modules',report['seams'],flush=True)
+    overlay=work/'tree'/'examples'/'exact3'/'cli'
     for row in rows:
         group=row['group']
         deps=set(row['needs'].split(','))-{'-'}
         assert deps<=seen, (group,deps-seen)
         seen.add(group)
-        check=root/group/'check.sh'
-        if group=='manual' or not check.exists() or mode=='join':
+        if group=='manual' or mode=='join':
             continue
-        # A group's own driver may rewrite its evidence. Run a private copy.
-        overlay=work/'tree'/'examples'/'exact3'/'cli'
+        # A check can outlive a merge. Resolve the group checks and
+        # compile the joined library from the same private source tree.
         if not overlay.is_dir():
             shutil.copytree(root,overlay,ignore=shutil.ignore_patterns('.git','__pycache__'))
             for base, actual in [(overlay.parent,root.parent),(overlay.parents[2],root.parents[2])]:
                 for child in actual.iterdir():
                     if child.is_dir() and not (base/child.name).exists() and child.name!='.git':
                         (base/child.name).symlink_to(child, target_is_directory=True)
+        if not (overlay/group/'check.sh').is_file():
+            continue
         args=['./check.sh']+(['k'] if mode=='k' else [])
         run=subprocess.run(args,cwd=overlay/group)
         report['groups'][group]=dict(command=args,exit=run.returncode)
         ok &= run.returncode==0
-        if mode=='all' and group in ('parse','catalog','fix') and not run.returncode:
+        if mode=='all' and group in ('parse','catalog','fix','admission','release') and not run.returncode:
             # The lead owns this group and its evidence. Leave every other
             # writer's evidence in the private workspace.
             evidence=overlay/group/'evidence.json'
@@ -135,8 +184,11 @@ def main(mode):
             assert summary['compiler']==report['compiler'] and summary['exact3']==report['exact3']
             report['groups'][group]['tests']=summary['tests']['passed']
             report['groups'][group]['faults']=len(summary['mutations'])
-            shutil.copyfile(evidence,root/group/'evidence.json')
-    report['joined']=build(work,rows)
+            current=inputs(overlay/group)==inputs(root/group) and inputs(overlay/'shared')==inputs(root/'shared')
+            report['groups'][group]['inputs_current']=current
+            if current:
+                shutil.copyfile(evidence,root/group/'evidence.json')
+    report['joined']=build(work,rows,overlay if overlay.is_dir() else root)
     print('Shared records:',report['shared']['tests'],'Joined:',report['joined'],flush=True)
     if mode=='all':
         (root/'joined.json').write_text(json.dumps(report,indent=2)+'\n')

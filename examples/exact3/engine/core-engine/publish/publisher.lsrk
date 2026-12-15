@@ -1,0 +1,244 @@
+// Exclusive session loan. Words hold session, generation, sequence,
+// acknowledged revision, flight (zero if absent), development stamp.
+@export_abi
+fn ce_publish_ack(edit state: Slice[u64], session: u64, generation: u32, revision: u64) -> u32:
+	if state.len!=6: return 3
+	if state[0]!=session or state[1]!=as_u64(generation): return 1
+	if revision!=0 and state[3]==revision: return 0
+	if revision==0 or state[4]!=revision: return 2
+	state[3]=revision
+	state[4]=0
+	return 0
+
+@export_abi
+fn ce_publish_new(edit state: Slice[u64], session: u64, generation: u32) -> bool:
+	if state.len!=6 or session==0 or generation==0: return false
+	state[0]=session
+	state[1]=as_u64(generation)
+	for i in 2..<6:
+		state[i]=0
+	return true
+
+@export_abi
+fn ce_publish_session(state: Slice[u64]) -> u64:
+	requires state.len==6
+	return state[0]
+
+@export_abi
+fn ce_publish_generation(edit state: Slice[u64], generation: u32) -> unit:
+	requires state.len==6
+	if generation!=0: state[1]=as_u64(generation)
+
+@export_abi
+fn ce_publish_based(state: Slice[u64]) -> bool:
+	requires state.len==6
+	return state[3]!=0 and state[4]==0
+
+@export_abi
+fn ce_publish_reset(edit state: Slice[u64]) -> unit:
+	requires state.len==6
+	state[3]=0
+	state[4]=0
+
+@export_abi
+fn ce_publish_mark(edit state: Slice[u64]) -> unit:
+	requires state.len==6
+	state[5]=1
+
+@export_abi
+fn ce_publish_forget(edit state: Slice[u64]) -> unit:
+	requires state.len==6
+	state[3]=0
+	state[5]=0
+
+@export_abi
+fn ce_publish_stamp(state: Slice[u64]) -> u32:
+	requires state.len==6
+	var bits: u32=0
+	if state[3]!=0 and state[3]==state[2]: bits=1
+	if state[4]!=0: bits+=2
+	if state[5]!=0: bits+=4
+	return bits
+
+// Modes: 0 unchanged, 1 whole, 2 delta, 3 missing base, 4 seeded refusal.
+@export_abi
+fn ce_publish_make(state: Slice[u64], held, identical: bool) -> u32:
+	if not held or not ce_publish_based(state:): return 1
+	if identical: return 0
+	return 2
+
+@export_abi
+fn ce_publish_change(state: Slice[u64], items, sides, removals, refused: bool) -> u32:
+	if not ce_publish_based(state:): return 3
+	if not items and not sides and not removals: return 0
+	if refused: return 4
+	return 2
+
+@export_abi
+fn ce_publish_empty(state: Slice[u64]) -> bool:
+	return ce_publish_based(state:)
+
+// Write a private candidate. Install only after encoding and shown-part
+// admission succeed. The input stamp records the attempt, even on failure.
+@export_abi
+fn ce_publish_prepare(edit state: Slice[u64], whole: bool, edit candidate: Slice[u64]) -> bool:
+	if state.len!=6 or candidate.len!=5: return false
+	state[5]=1
+	if state[2]==18446744073709551615: return false
+	candidate[0]=state[0]
+	candidate[1]=state[1]
+	candidate[2]=state[2]+1
+	candidate[3]=state[3]
+	candidate[4]=0
+	if whole:
+		candidate[3]=0
+		candidate[4]=1
+	return true
+
+@export_abi
+fn ce_publish_commit(edit state: Slice[u64], candidate: Slice[u64]) -> bool:
+	if state.len!=6 or candidate.len!=5: return false
+	if state[0]!=candidate[0] or state[1]!=candidate[1]: return false
+	if state[2]==18446744073709551615 or candidate[2]!=state[2]+1: return false
+	if candidate[4]==1:
+		if candidate[3]!=0: return false
+	else:
+		if candidate[4]!=0 or candidate[3]!=state[3] or not ce_publish_based(state:): return false
+	state[2]=candidate[2]
+	state[4]=candidate[2]
+	return true
+
+// 0 append, 1 settle one by one, 2 fold, 3 apply immediately.
+@export_abi
+fn ce_publish_drain(count: u32, whole, read, fold: bool) -> u32:
+	if not read and not whole and count<64: return 0
+	if count==0: return 3
+	if fold and count>1: return 2
+	return 1
+// Use the header's saturated bit for extension tables. Shown masks
+// intentionally exclude all but Node and Entry even for removals.
+@export_abi
+fn ce_publish_bit(table: u32) -> u64:
+	if table>=63: return as_u64(1)<<63
+	return as_u64(1)<<table
+
+@export_abi
+fn ce_publish_shown(tables: u64, node, entry: u32) -> u64:
+	return tables&(ce_publish_bit(table:node)|ce_publish_bit(table:entry))
+
+@export_abi
+fn ce_publish_kept(table, node, entry: u32) -> bool:
+	return table==node or table==entry
+
+// One count per node, then one UTF-8 length per side row. Table ids
+// follow the same order and continue through the removal suffix.
+// Result words are roots, mask, final child and byte lengths followed
+// by one offset per row. Only success grants access to the prefix.
+@export_abi
+fn ce_publish_encode(roots: u64, nodes: u32, tables: Slice[u32], counts: Slice[u64], edit result: Slice[u64]) -> u32:
+	if nodes>counts.len or counts.len>tables.len: return 3
+	if result.len<4 or counts.len>result.len-4: return 3
+	if roots>4294967295: return 1
+	var children=roots
+	var bytes: u64=0
+	var mask: u64=0
+	for i in 0..<tables.len:
+		mask=mask|ce_publish_bit(table:tables[i])
+		if i<counts.len:
+			let n=counts[i]
+			if i<nodes:
+				if children>4294967295 or n>4294967295: return 1
+				result[4+i]=children
+				children+=n
+			else:
+				if bytes>4294967295 or n>4294967295: return 2
+				result[4+i]=bytes
+				bytes+=n
+	result[0]=roots
+	result[1]=mask
+	result[2]=children
+	result[3]=bytes
+	return 0
+
+// A generation is the high word of a node key. Navigation keys
+// keep all 64 bits. Position handles point into immutable row loans.
+fn ce_publish_id(key: u64, node: bool) -> u64:
+	if node: return key&as_u64(4294967295)
+	return key
+
+// Input events are keyed by one table, in application order. A
+// zero payload is a removal. Deduplicate on insert by binary search.
+// A sorted prefix lets us emit the ordered diff against the held keys.
+@export_abi
+fn ce_publish_fold(node: bool, held, keys, values: Slice[u64], edit rows: Slice[u64]) -> u32:
+	if keys.len!=values.len or keys.len>rows.len/3: return 4294967295
+	var used: u32=0
+	for j in 0..<keys.len:
+		let id=ce_publish_id(key:keys[j],node:)
+		var lo: u32=0
+		var hi=used
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			if ce_publish_id(key:rows[3*mid],node:)<id:
+				lo=mid+1
+			else:
+				hi=mid
+		if lo==used or ce_publish_id(key:rows[3*lo],node:)!=id:
+			var cursor=used
+			while cursor>lo:
+				rows[3*cursor]=rows[3*(cursor-1)]
+				rows[3*cursor+1]=rows[3*(cursor-1)+1]
+				cursor-=1
+			used+=1
+		rows[3*lo]=keys[j]
+		rows[3*lo+1]=values[j]
+	for i in 0..<used:
+		let pos=3*i
+		let current=rows[pos]
+		let id=ce_publish_id(key:current,node:)
+		rows[pos+2]=0
+		for j in 0..<held.len:
+			let old=held[j]
+			if ce_publish_id(key:old,node:)==id:
+				if rows[pos+1]==0 or old!=current: rows[pos+2]=as_u64(j)+1
+				break
+	return used
+// The adapter projects typed values into row handles. Ask it for
+// equality only for a matched pair. A zero match means absent.
+@export_abi
+fn ce_publish_compare(node: bool, old, fresh: Slice[u64], edit matches: Slice[u32], edit gone: Slice[u32]) -> bool:
+	if matches.len<fresh.len or gone.len<old.len: return false
+	for i in 0..<old.len:
+		gone[i]=1
+	for j in 0..<fresh.len:
+		let id=ce_publish_id(key:fresh[j],node:)
+		matches[j]=0
+		for i in 0..<old.len:
+			if ce_publish_id(key:old[i],node:)==id:
+				matches[j]=i+1
+				if old[i]==fresh[j]: gone[i]=0
+				break
+	return true
+
+// Child, parent pairs come from the original preorder. A high bit
+// distinguishes parent zero from the absence of a parent.
+fn ce_publish_parent(edges: Slice[u64], id: u64) -> u64:
+	var parent: u64=0
+	for i in 0..<edges.len:
+		if (edges[i]&as_u64(4294967295))==id:
+			parent=(edges[i]>>32)+1
+	return parent
+
+@export_abi
+fn ce_publish_item(key: u64, equal: bool, previous, current: Slice[u64]) -> bool:
+	if not equal: return true
+	let id=ce_publish_id(key:,node:true)
+	return ce_publish_parent(edges:previous,id:)!=ce_publish_parent(edges:current,id:)
+
+@export_abi
+fn ce_publish_side(key: u64, by_node, equal, removing: bool, wiped: Slice[u64]) -> bool:
+	if by_node:
+		let id=ce_publish_id(key:,node:true)
+		for i in 0..<wiped.len:
+			if ce_publish_id(key:wiped[i],node:true)==id: return not removing
+	return not equal

@@ -1,3 +1,5 @@
+from "fields.lsrk" import P2RowKey
+
 record P2Velocity:
 	v: GMV2
 	spin: f32
@@ -173,22 +175,6 @@ record P2Ends:
 	hi: u32
 	count: u32
 
-// The scheduler serializes these twelve words in this order. The bucket
-// stores i32 bits. A joint tag of zero makes the last two words inactive.
-record P2RowKey:
-	a: u32
-	b: u32
-	bucket: u32
-	low: u32
-	lowgen: u32
-	high: u32
-	highgen: u32
-	part0: u32
-	part1: u32
-	joint: u32
-	entity: u32
-	generation: u32
-
 // Endpoint values are borrowed for the duration of one operation.
 record P2Endpoint:
 	position: GMV2
@@ -214,6 +200,12 @@ record P2Constraint:
 	close0: bool
 	close1: bool
 	rate: GMV2
+
+// A sparse loan has two slots in body-array order. The indices can coincide.
+record P2Targets:
+	active: bool
+	low: u32
+	high: u32
 
 record P2Updated:
 	state: P2Constraint
@@ -305,3 +297,16 @@ record P2Read:
 	mass: f32
 	inertia: f32
 	prescribed: GMV2
+
+// FixedArray cells require flat numeric fields. Keep the same leaf order
+// as P2Endpoint, with the body position and rotation before the velocity.
+record P2Cell:
+	x: f32
+	y: f32
+	c: f32
+	s: f32
+	vx: f32
+	vy: f32
+	spin: f32
+	mass: f32
+	inertia: f32

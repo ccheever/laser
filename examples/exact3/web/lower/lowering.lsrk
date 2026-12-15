@@ -1,3 +1,5 @@
+from "types.lsrk" import WebExpr
+
 // A node keeps expression identity across a shared stack prefix. Tag 16
 // links a persistent list, 17 a write, 18..20 the three stage variants.
 // References are one based. Node zero is the empty list or absent child.
@@ -57,7 +59,7 @@ fn web_lower_properties(tag, data: u32, x, y, z: WebLowerNode) -> u32:
 	if data==20: return x.flags&3
 	if data<15 or data>19: return flags
 	if data==18 or data==19:
-		if y.tag==0 and (y.bits&0x7fffffffffffffff)>=0x3ff0000000000000: return (x.flags&2)|1
+		if y.tag==0 and (y.bits&0x7fffffffffffffff)<=0x7ff0000000000000 and (y.bits&0x7fffffffffffffff)>=0x3ff0000000000000: return (x.flags&2)|1
 		return 1
 	var limit: u64=0x41efffffffe00000
 	if data==17: limit=0x3ff0000000000000
@@ -276,17 +278,102 @@ pub fn web_lower_refusal(op, arg: u32, bits: u64, scalar: bool) -> i64:
 	if op<=7 or op==9 or (op>=15 and op<=30) or op==34 or (op>=37 and op<=40): return 0
 	return -100-as_i64(op)
 
+// Imported arguments use postorder four-word WebExpr rows and a separate
+// stream of child triples. Reference zero means absent. Rebuild bounds
+// and effect flags in the same arena as the bytecode result.
+fn web_lower_import(edit nodes: Arena[WebLowerNode], params: Slice[u64], links, roots: Slice[u32]) -> i64:
+	facets fuel
+	if params.len%4!=0 or links.len%3!=0: return -3
+	for i in 0..<params.len/4:
+		let at=i*4
+		if params[at]>15 or params[at+1]>0xffffffff or params[at+2]>as_u64(links.len/3): return -3
+		let row=WebExpr(tag: as_u32(params[at]), payload: as_u32(params[at+1]), args: as_u32(params[at+2]), bits: params[at+3])
+		var a: u32=0
+		var b: u32=0
+		var c: u32=0
+		if row.args!=0:
+			let index=(row.args-1)*3
+			a=links[index]
+			b=links[index+1]
+			c=links[index+2]
+			if a>i or b>i or c>i: return -3
+		var arity: u32=0
+		if row.tag==4:
+			if row.payload<15 or row.payload>28: return -3
+			arity=2
+			if row.payload==20 or row.payload==27: arity=1
+		if row.tag==5:
+			arity=web_lower_arity(row.payload)
+			if arity==0: return -3
+		if row.tag==6: arity=3
+		if row.tag==7 and a!=0: arity=1
+		if row.tag==8: return -3
+		if row.tag==9 or row.tag==10: arity=2
+		if row.tag>=11 and row.tag<=13: arity=1
+		if (arity>0)!=(a!=0) or (arity>1)!=(b!=0) or (arity>2)!=(c!=0): return -3
+		if web_lower_node(edit nodes:, tag: row.tag, data: row.payload, a:, b:, c:, bits: row.bits)==0: return -1
+	for i in 0..<roots.len:
+		if roots[i]==0 or roots[i]>=nodes.len: return -3
+	return 0
+
+// Each successful text fold appends a new span. The caller's original
+// spellings and all older node handles remain valid across later calls.
+fn web_lower_fold_node(edit nodes: Arena[WebLowerNode], f, a, b, c: u32, edit spans: Slice[u32], edit pool: Slice[u8], edit count: u32, edit used: u32, edit scratch: Slice[u8]) -> i64:
+	facets fuel
+	let left=nodes.at(a)
+	if left.tag!=1 or f==4: return 0
+	if left.data>=count: return -3
+	let second=nodes.at(b)
+	let third=nodes.at(c)
+	let at=left.data*2
+	var start: u32=0
+	var length: u32=0
+	if second.tag==1:
+		if second.data>=count: return -3
+		start=spans[second.data*2]
+		length=spans[second.data*2+1]
+	var result: FixedArray[u64,2]=fixed_new()
+	let n=web_lower_fold(f:, a: left.tag, b: second.tag, c: third.tag, s: pool.tail(spans[at]).take(spans[at+1]), t: pool.tail(start).take(length), x: second.bits, y: third.bits, edit result: result.as_mut_slice(), edit dst: scratch)
+	if n<0: return n
+	let tag=as_u32(result[0])
+	if tag==5: return 0
+	var data: u32=0
+	var bits=result[1]
+	if tag==2: data=as_u32(bits)
+	if tag==1:
+		if count>=spans.len/2: return -1
+		let end=web_lower_put(edit dst: pool, pos: as_i64(used), s: scratch.take(as_u32(n)))
+		if end<0: return end
+		data=count
+		bits=as_u64(n)
+		spans[2*count]=used
+		spans[2*count+1]=as_u32(n)
+		count+=1
+		used=as_u32(end)
+	let child=web_lower_node(edit nodes:, tag:, data:, a: 0, b: 0, c: 0, bits:)
+	if child==0: return -1
+	return as_i64(child)
+
 // Each instruction carries pc, opcode, operand and literal bits (or UTF-8
 // length). The root precedes derive ranges. Slots contain one scalar flag
 // per plan slot. The returned prefix is private until the body succeeds.
-fn web_lower_run(code: Slice[u64], start, root: u32, derives: Slice[u32], slots: Slice[u8], args: u32, routed, checked: bool, edit dst: Slice[u64]) -> i64:
+@export_abi
+pub fn web_lower_graph(code: Slice[u64], start, root: u32, derives: Slice[u32], slots: Slice[u8], args: u32, params: Slice[u64], links, roots: Slice[u32], routed, checked: bool, fold: bool, entries, bytes: u32, edit spans: Slice[u32], edit pool: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u64]) -> i64:
 	facets fuel
+	if entries>spans.len/2 or bytes>pool.len or (roots.len!=0 and roots.len!=args): return -3
+	var strings=entries
+	var filled=bytes
+	for i in 0..<entries:
+		let off=spans[i*2]
+		if off>bytes or spans[i*2+1]>bytes-off: return -3
 	if code.len%4!=0 or derives.len%2!=0 or start>root or root>code.len/4: return -3
 	var nodes: Arena[WebLowerNode]=arena_new(0)
 	var calls: Arena[WebLowerFrame]=arena_new(0)
 	var choices: Arena[WebLowerFrame]=arena_new(0)
 	var joins: Arena[WebLowerFrame]=arena_new(0)
 	if not nodes.push(web_lower_blank()): return -1
+	let imported=web_lower_import(edit nodes:, params:, links:, roots:)
+	if imported<0: return imported
 	var frame=web_lower_frame(start:, end: root, depth: 0)
 	var used: u32=0
 	while true:
@@ -413,7 +500,12 @@ fn web_lower_run(code: Slice[u64], start, root: u32, derives: Slice[u32], slots:
 			if op==9:
 				if id>=args: return -8
 				tag=14
-			value=web_lower_node(edit nodes:, tag:, data: id, a: 0, b: 0, c: 0, bits:)
+			if op==9 and roots.len!=0:
+				let copy=nodes.at(roots[id])
+				if not nodes.push(copy): return -1
+				value=nodes.len-1
+			else:
+				value=web_lower_node(edit nodes:, tag:, data: id, a: 0, b: 0, c: 0, bits:)
 		else:
 			var arity: u32=2
 			var tag: u32=4
@@ -446,8 +538,13 @@ fn web_lower_run(code: Slice[u64], start, root: u32, derives: Slice[u32], slots:
 					let check=web_lower_expr(edit nodes:, tag: 9, data: 0, a:, b:, c: 0)
 					frame.checks=web_lower_link(edit nodes:, head: check, prior: frame.checks)
 					if frame.checks==0: return -1
-			value=web_lower_expr(edit nodes:, tag:, data:, a:, b:, c:)
-			stage=checked and (tag==10 or op==18 or op==19 or (op==33 and id==62))
+			if fold and op==33:
+				let folded=web_lower_fold_node(edit nodes:, f: id, a:, b:, c:, edit spans:, edit pool:, edit count: strings, edit used: filled, edit scratch:)
+				if folded<0: return folded
+				value=as_u32(folded)
+			if value==0:
+				value=web_lower_expr(edit nodes:, tag:, data:, a:, b:, c:)
+				stage=checked and (tag==10 or op==18 or op==19 or (op==33 and id==62))
 		if value==0: return -1
 		if stage:
 			let temp=web_lower_temporary(edit nodes:, edit used:, pc:)
@@ -480,6 +577,23 @@ fn web_lower_run(code: Slice[u64], start, root: u32, derives: Slice[u32], slots:
 		dst[pos+6]=row.bound
 		dst[pos+7]=as_u64(row.flags)
 	return as_i64(nodes.len)*8
+
+fn web_lower_apply(code: Slice[u64], start, root: u32, derives: Slice[u32], slots: Slice[u8], args: u32, params: Slice[u64], links, roots: Slice[u32], routed, checked: bool, edit dst: Slice[u64]) -> i64:
+	facets fuel
+	var span: FixedArray[u32,1]=fixed_new()
+	var pool: FixedArray[u8,1]=fixed_new()
+	var scratch: FixedArray[u8,1]=fixed_new()
+	return web_lower_graph(code:, start:, root:, derives:, slots:, args:, params:, links:, roots:, routed:, checked:, fold: false, entries: 0, bytes: 0, edit spans: span.as_mut_slice(), edit pool: pool.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit dst:)
+
+fn web_lower_run(code: Slice[u64], start, root: u32, derives: Slice[u32], slots: Slice[u8], args: u32, routed, checked: bool, edit dst: Slice[u64]) -> i64:
+	facets fuel
+	var empty: FixedArray[u32,1]=fixed_new()
+	return web_lower_apply(code:, start:, root:, derives:, slots:, args:, params: code.take(0), links: empty.as_slice().take(0), roots: derives.take(0), routed:, checked:, edit dst:)
+
+@export_abi
+pub fn web_lower_bound_parameters(code: Slice[u64], root: u32, derives: Slice[u32], slots: Slice[u8], params: Slice[u64], links, roots: Slice[u32], routed: bool, edit dst: Slice[u64]) -> i64:
+	facets fuel
+	return web_lower_apply(code:, start: 0, root:, derives:, slots:, args: roots.len, params:, links:, roots:, routed:, checked: not routed, edit dst:)
 
 @export_abi
 pub fn web_lower(code: Slice[u64], root: u32, derives: Slice[u32], slots: Slice[u8], routed: bool, edit dst: Slice[u64]) -> i64:

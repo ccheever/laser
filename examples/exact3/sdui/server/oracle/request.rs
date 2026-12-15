@@ -1,4 +1,50 @@
 fn requests() {
+    let mut files = BTreeMap::new();
+    for (key, val) in [
+        ("z", &b"\xff"[..]),
+        ("a\\b", b"old"),
+        ("a", b""),
+        ("", b"0"),
+        ("a/b", b"</head>"),
+    ] {
+        files.insert(key.replace('\\', "/"), val.to_vec());
+    }
+    for key in ["a/b", "z"] {
+        let raw = files.get_mut(key).unwrap();
+        if let Ok(html) = std::str::from_utf8(raw) {
+            *raw = inject_demo_assets(html, "S").into_bytes();
+        }
+    }
+    for (i, name) in ["a/b", "z", "a", "", "x", "a\\b", "aa", "zz"]
+        .iter()
+        .enumerate()
+    {
+        let want = files.get(*name);
+        test(
+            "siteindex",
+            i,
+            format!(
+                "ss_check_siteindex(key: {},want: {},html: {},hit: {})",
+                bytes(name.as_bytes()),
+                bytes(want.map(Vec::as_slice).unwrap_or_default()),
+                bytes(&files["a/b"]),
+                want.is_some()
+            ),
+        );
+    }
+    for (i, n) in [0, 1, 55, 56, 63, 64, 65, 128].into_iter().enumerate() {
+        let js: Vec<u8> = (0..n).map(|v| (v * 173) as u8).collect();
+        let expected = format!("sha256-{}", sha256_b64(&js));
+        test(
+            "integrity",
+            i,
+            format!(
+                "ss_check_integrity(js: {},expected: {})",
+                bytes(&js),
+                bytes(expected.as_bytes())
+            ),
+        );
+    }
     for (i, s) in [
         "",
         "GET",

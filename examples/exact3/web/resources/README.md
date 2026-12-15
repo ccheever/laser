@@ -31,3 +31,49 @@ failed drafts. The census alone applies records and refusals.
 The public names in tests/support/feed.rs are test fixtures. TEXTS, Step,
 schedules, reply, reply_keys, trace, trace_keys, app, Scenario, product,
 replace_once and source stay in the Rust oracle.
+
+## Running the group
+
+Use the environment in PORTING.md, including RUST_TREE at the pin.
+Run from examples/exact3/web/resources. All builds go under CARGO_TARGET_DIR.
+The Cargo commands use the locked graph offline. Node executes the Wasm
+probes. The web tests also use Bun and the Rust wasm32 target.
+
+* `./check.sh` refreshes evidence.json. It rebuilds the Rust expression
+  harnesses, compares the committed vectors, verifies and builds both K
+  targets, runs the Wasm probes, runs laser test and rejects seeded edits.
+* `./check.sh harvest` deliberately replaces the extracted fixture vectors.
+  `./check.sh plans` records compiled-plan vectors from the original
+  private modules with an extra Rust test beside them in scratch.
+* `./check.sh integrate` checks compiled-plan vectors before the K replay,
+  then installs the experimental adapter in that scratch copy and runs
+  the library resource tests, four integration targets with ignored cases,
+  the dependent and the full package. Inspect integration.json and the
+  logs under web_resources. When scheduling the same commands separately,
+  use `./check.sh record` after all suites finish to collect the existing
+  integration and audit receipts into evidence.json. The overlay is partial even on a green run.
+* `./check.sh audit` runs kmutate serially, sampling one seed per source.
+  Optional file arguments restrict it to named implementation files.
+  `./check.sh bench` measures the flat, scoped each hook on resource.js.
+
+## Ownership today
+
+K controls the order of live and turn queries, checks lowered heading
+metadata, traverses selected child ranges, and writes private output.
+It uses stable ordering for style and child rows and a two-pass partition
+for stepped range attributes. It selects and prints node fragments,
+handlers, nonflat region calls, resource rows and activation bytes.
+The isolated replay consumes the landed sibling declarations named
+in NOTES.md. The shared join resolves them in their owning groups.
+
+Rust still controls recursive traversal and calls into census, expression
+lowering, routes, styles, bindings, sources, controls, component factories
+and cold publication. It gathers the plan facts and performs bridge
+conversion. The plan retains caches and borrowed arrays. No consumer
+should treat these staged calls as a full page builder. See research.md
+for evidence boundaries and coverage.csv for the two partial files.
+
+Scaffolding currently comprises 749 lines of Rust, JS and Python oracle
+and driver code, 819 adapter lines and 290 K test lines. This excludes
+vectors, generated replay and bindings, the shell launcher and vendor
+files. None of that code contributes coverage.

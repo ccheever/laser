@@ -134,8 +134,9 @@ impl<E: LocalAuthEdge> LocalAuthNativeHost<E> {
             13 => (13, Err(text(14))),
             12 => {
                 let outcome = self.edge.evaluate_prompt(reason.unwrap(), false, &ctx);
+                let mut next = self.count;
                 let code = k::la_native(
-                    &mut self.count,
+                    &mut next,
                     2,
                     true,
                     false,
@@ -144,7 +145,10 @@ impl<E: LocalAuthEdge> LocalAuthNativeHost<E> {
                 )
                 .unwrap();
                 match code {
-                    0 => (0, Ok(value(26))),
+                    0 => {
+                        self.count[0] = super::checked_count(next[0]);
+                        (0, Ok(value(26)))
+                    }
                     n => (n, Err(text(n))),
                 }
             }

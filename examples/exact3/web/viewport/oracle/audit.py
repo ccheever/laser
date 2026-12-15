@@ -6,7 +6,11 @@ from collections import Counter
 def trial():
     d=Path(os.environ['VP_AUDIT'])
     root=Path(os.environ['VP_ROOT'])
-    private=(d/'private.txt').read_text().replace('pub fn test_', '@export_abi\npub fn test_')
+    from pressure import limited
+    private=(d/'private.txt').read_text()
+    if d.name=='pointer.lsrk':
+        private+=limited(Path('pointer.lsrk').read_text())
+    private=private.replace('pub fn test_', '@export_abi\npub fn test_')
     src=d/'trial.lsrk'
     src.write_text('\n'.join(Path(p).read_text() for p in (d/'order').read_text().splitlines())+'\n'+private)
     subprocess.run([os.environ['LASER'],'build',src,'--target=wasm32','--release','--lean','-o',d/'trial.wasm'],check=True)
@@ -23,7 +27,7 @@ def main(files):
         src.mkdir(parents=True,exist_ok=True)
         shutil.copy('order',d)
         for p in Path('order').read_text().splitlines(): shutil.copy(p,src)
-        for p in [*Path('vendor/base').glob('*.lsrk'),*Path('vendor/contract').glob('*.lsrk'),Path('../types.lsrk'),Path('../sanitize/sanitize.lsrk')]:
+        for p in [*Path('vendor/base').glob('*.lsrk'),*Path('vendor/contract').glob('*.lsrk'),Path('../types.lsrk'),Path('oracle/vendor/web/sanitize/sanitize.lsrk')]:
             shutil.copy(p,d)
         from stage import stage
         stage(d)

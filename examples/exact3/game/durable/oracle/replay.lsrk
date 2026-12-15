@@ -2,6 +2,7 @@
 pub fn gdur_replay(input: Slice[u8], edit dst: Slice[u8], edit work: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var s=gdur_store()
+	var session=gdur_session(0)
 	var copy: FixedArray[u8, 8192]=fixed_new()
 	var meta: FixedArray[u64, 6]=fixed_new()
 	var sizes: FixedArray[u32, 3]=fixed_new()
@@ -29,9 +30,9 @@ pub fn gdur_replay(input: Slice[u8], edit dst: Slice[u8], edit work: Slice[u8]) 
 		if op==1 or op==2:
 			meta[0]=as_u64(s.used)
 			status=gdur_plan(meta: meta.as_slice(), op:, x: as_u64(m), y: as_u64(n), edit sizes: sizes.as_mut_slice())
-		if op==1 and status==0: status=gdur_put(edit s:, edit data: work, name: x, bytes: y)
-		if op==2 and status==0: status=gdur_put_page(edit s:, edit data: work, name: x, bytes: y)
-		if op==3: status=gdur_drop(edit s:, edit data: work, name: x)
+		if op>=1 and op<=3 and status==0:
+			let result=gdur_write(edit session:, edit s:, edit data: work, op:, name: x, value: y)
+			status=result.status
 		if op==4: s=gdur_stopping(s:, step: a)
 		if op==5: s=gdur_stopping_on_call(s:, step: a, index: as_u64(b))
 		if op==6: s=gdur_seeded(s:, seed: a)
@@ -40,15 +41,15 @@ pub fn gdur_replay(input: Slice[u8], edit dst: Slice[u8], edit work: Slice[u8]) 
 			if not gdur_reopen(s:, data: work, edit dst: copy.as_mut_slice(), edit result: r): return 0
 			if not gdur_clone(s: r, data: copy.as_slice(), edit dst: work, edit result: s): return 0
 		p=gdur_word(edit dst:, pos: p, n: status)
-		let read=gdur_get(s:, data: work, name: x, edit dst: copy.as_mut_slice())
+		let read=gdur_read(edit session:, s:, data: work, op: GDUR_STORE_GET, name: x, edit dst: copy.as_mut_slice())
 		p=gdur_word(edit dst:, pos: p, n: read.status)
-		if read.found:
-			p=gdur_word(edit dst:, pos: p, n: read.n)
-			p=gdur_copy(edit dst:, pos: p, src: copy.as_slice().take(read.n))
+		if read.found!=0:
+			p=gdur_word(edit dst:, pos: p, n: as_u32(read.size))
+			p=gdur_copy(edit dst:, pos: p, src: copy.as_slice().take(as_u32(read.size)))
 		else:
 			p=gdur_word(edit dst:, pos: p, n: 4294967295)
-		let names=gdur_names(s:, data: work, edit dst: copy.as_mut_slice())
-		p=gdur_word(edit dst:, pos: p, n: names.n)
-		p=gdur_copy(edit dst:, pos: p, src: copy.as_slice().take(names.n))
+		let names=gdur_read(edit session:, s:, data: work, op: GDUR_STORE_NAMES, name: b"", edit dst: copy.as_mut_slice())
+		p=gdur_word(edit dst:, pos: p, n: as_u32(names.size))
+		p=gdur_copy(edit dst:, pos: p, src: copy.as_slice().take(as_u32(names.size)))
 		p=gdur_copy(edit dst:, pos: p, src: work.take(s.used))
 	return p

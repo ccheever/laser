@@ -1,0 +1,109 @@
+from "native_host.lsrk" import gm_native_background
+from "native_present.lsrk" import gm_native_presented
+
+// Only the tag, destination and ticket are captured. Each delivered
+// signal is consumed once by the owner that issued that ticket.
+pub record GmSignal:
+	tag: u32
+	destination: u64
+	ticket: u64
+	pending: bool
+
+sum GmHandler:
+	Presented
+	Record
+	Completed
+	Report
+	Pipeline
+
+fn gm_handler(tag: u32) -> GmHandler:
+	if tag==0: return GmHandler.Presented
+	if tag==1: return GmHandler.Record
+	if tag==2: return GmHandler.Completed
+	if tag==3: return GmHandler.Report
+	return GmHandler.Pipeline
+
+@export_abi
+pub fn gm_signal_open(edit signal: GmSignal, tag: u32, destination, ticket: u64) -> bool:
+	requires tag<=4
+	if signal.pending: return false
+	signal.tag=tag
+	signal.destination=destination
+	signal.ticket=ticket
+	signal.pending=true
+	return true
+
+// 0 ignore, 1 set first-picture flag, 2 deliver drawable id and time,
+// 3 deliver error, 4/5 report completed/failed, 6 move the pipeline,
+// 7 release an unclaimed pipeline. No user code runs under a K loan.
+@export_abi
+pub fn gm_signal_finish(edit signal: GmSignal, ticket: u64, ok, listening: bool, status, completed: u64) -> u32:
+	requires signal.tag<=4
+	if not signal.pending or ticket!=signal.ticket: return 0
+	signal.pending=false
+	match gm_handler(signal.tag):
+		GmHandler.Presented: return 1
+		GmHandler.Record:
+			if ok: return 2
+			return 3
+		GmHandler.Completed:
+			if gm_native_presented(status:,completed:): return 1
+			return 0
+		GmHandler.Report:
+			if gm_native_presented(status:,completed:): return 4
+			return 5
+		GmHandler.Pipeline:
+			if not listening:
+				if ok: return 7
+				return 0
+			if ok: return 6
+			return 3
+
+fn gm_accept_code(code: u32, accept: fn(u32) -> bool) -> bool:
+	return accept(code)
+
+fn gm_is_background(code: u32) -> bool:
+	return code==2
+
+fn gm_is_ok(code: u32) -> bool:
+	return code==0
+
+// The SDK code is observed only for a matching Metal domain.
+@export_abi
+pub fn gm_completion_failure(metal: bool, code, denied: u64) -> bool:
+	return gm_accept_code(gm_native_background(metal:,read: true,code:,denied:),gm_is_background)
+
+// 1 execute now with a main-thread marker, 2 post the owned operation.
+@export_abi
+pub fn gm_on_main(main_thread: bool) -> u32:
+	if main_thread: return 1
+	return 2
+
+// Apply once. On failure request restoration, preserve the first error
+// on success, or require replacement after the second failure.
+@export_abi
+pub fn gm_restore_layer(applied, restored, restore_ok: bool) -> u32:
+	if applied: return 0
+	if not restored: return 1
+	if restore_ok: return 2
+	return 3
+
+// Return 0 for success, 1 for a consumed payload and 2 for a save error.
+// A failed probe must not turn a write failure into a cache refusal.
+@export_abi
+pub fn gm_serialized(status: u32, probe_ok, consumed: bool) -> u32:
+	if gm_accept_code(status,gm_is_ok): return 0
+	if probe_ok and consumed: return 1
+	return 2
+
+@export_abi
+pub fn gm_open_cached(status: u32, handle: u64) -> u64:
+	if gm_accept_code(status,gm_is_ok): return handle
+	return 0
+
+// 1 run the supplied check under the lock, 2 remove, 0 leave untouched.
+@export_abi
+pub fn gm_discard_checked(device, inode, current_device, current_inode: u64, checked: bool) -> u32:
+	if device!=current_device or inode!=current_inode: return 0
+	if checked: return 2
+	return 1

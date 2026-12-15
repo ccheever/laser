@@ -53,7 +53,48 @@ fn wide_header() {
     assert_eq!(k[0].0, name);
     assert_eq!(k[0].1.len(), len);
     assert!(k[0].1.bytes().all(|b| b == byte.as_bytes()[0]));
-    println!("{len}");
+    // Reuse the literal as an account subject. Compare the typed field,
+    // never the plan's u32 wire encoding. Drop each result before the next.
+    let mut builder = PlanBuilder::new(0, 0);
+    let string = builder.primitive(TypeKind::String);
+    let record = builder.record("wide", &[("subject", string), ("state", string)]);
+    let mut snapshot = AccountSnapshot {
+        state: AccountState::SignedIn,
+        issuer: String::new(),
+        account_key: String::new(),
+        subject: k.into_iter().next().unwrap().1,
+        error: String::new(),
+        generation: 1,
+    };
+    let mut measured = 0;
+    for signed_in in [true, false] {
+        snapshot.state = if signed_in {
+            AccountState::SignedIn
+        } else {
+            AccountState::SignedOut
+        };
+        for linked in [false, true] {
+            let record = if linked {
+                account::account_value(builder.plan(), record, &snapshot)
+            } else {
+                exact_auth_door::account_value(builder.plan(), record, &snapshot)
+            }
+            .unwrap();
+            let exact_plan::Value::Record(fields) = record else {
+                panic!("record required")
+            };
+            assert_eq!(fields.len(), 2);
+            let subject = fields[0].as_str().unwrap();
+            assert_eq!(subject.len(), if signed_in { len } else { 0 });
+            assert!(subject.bytes().all(|b| b == byte.as_bytes()[0]));
+            assert_eq!(
+                fields[1].text(),
+                if signed_in { "signed-in" } else { "signed-out" }
+            );
+            measured = measured.max(subject.len());
+        }
+    }
+    println!("[{len},{measured}]");
 }
 
 // Full packets on either side of the first nonzero fourth length byte.

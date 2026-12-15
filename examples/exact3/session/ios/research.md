@@ -182,9 +182,9 @@ test files remain untouched.
 
 ## Audit notes
 
-The ten paired samples for this checkout have medians of 22.41 ms for Rust
-and 37.78 ms for K. Process maxima for the two separate runs are 1,933,312
-bytes each. The native microbenchmark includes the ABI crossing.
+The ten paired samples for this checkout have medians of 6.43 ms for Rust
+and 27.51 ms for K. Process maxima for the two separate runs are 1,949,696
+and 1,933,312 bytes respectively. The native microbenchmark includes the ABI crossing.
 Machine contention and the small workload make these poor predictors for
 a device session.
 
@@ -207,7 +207,7 @@ compiler. The registry, combined archive and tests all load from disk.
 The earlier checks used the lane environment pin 9d7587d8. When the
 environment moved to 91ed8193 I stopped that run during the stock
 command phase (exit 143) and restarted both the benchmark and full check
-with the new compiler and Lean checker. The timings above use this pin.
+with the new compiler and Lean checker. The final timings above use the subsequent 335a4d45 pin.
 
 A direct rustc preview of the adapter first needed the canvas fixture
 and Debug for Tickets. An overlapping Cargo rebuild temporarily removed
@@ -257,3 +257,144 @@ modules, now in oracle/providers. Its own coverage still places target
 selection and edit proof in Rust. Refreshing the changed Forma files
 and Plan schema rows left all four joined K inputs byte identical. The
 updated public row iterator is outside the reachable Plan decoder.
+
+The final integration tracer inserts the thread name and export name
+after the generated LaserError::from_status check. All 70 iOS wrappers
+have that insertion point. This counts successful ABI returns, including
+ordinary refusals. Per-thread counts can distinguish cases reaching K
+from other Rust tests. Identical names across test binaries aggregate.
+The standalone command comparison requires completed calls to both the
+controller and JSON writer in addition to comparing stdout, stderr and
+exit status. The file audit includes the external Apple canvas tests.
+
+## Scope check and test calls
+
+A broad filesystem equality check failed with `AssertionError`. It picked
+up tests/call-fixture/data/src/lib.rs, the independent app-calls-data
+workspace used as a fixture. Comparing the path, line count and kind
+columns to the brief instead agrees in all 34 rows and every listed file
+has the expected length. The fixture source stays in the oracle, and the
+overlay test-file check includes it.
+
+The pool tests reached K on 23 of the 25 named cases. The pinned runtime
+lookup failure returns before the K scan. The ignored-shards audit checks
+Rust test registration itself. Neither reaches the K adapter, so even a
+green pool test run cannot cover that full test file. The design fixture
+has one test. Its forward and inverse, unchanged, invalid and dynamic
+inputs enter ios_prepare. Inspect the completed calls by test thread under
+rung3, including the private replica of the two launch refusals.
+
+The later npm run check on 513a16a27 reported the same three ETIMEDOUT
+lines as above and `4 check(s) failed in 60.27s.` The cap budget scan
+completed. Individual untimed results are in the final report.
+
+The merge to 7ed7c602a refreshed session host and channel files. The
+provider inventory includes stage, lease, identity and build JSON. They
+belong to the host's registry and stage API. The Apple simulator command
+is a separate API with read_dir ordering and different record and error
+requirements. The joined sources still match the tested bytes.
+
+## Integration failures on the new compiler
+
+The first mixed test run returned exit 101, with 73 passed, 2 failed,
+87 ignored and the one filtered case. The launch refusal replica counts
+as one additional test. The canvas binary includes a second copy of the
+pool tests, so these are test executions. The failures were as follows.
+
+* resident_tests::replacement_compile_refusal_leaves_no_output at
+  resident_tests.rs:690 reported
+  `prebuilt host c8997814551c97c888b815326177425a7eb828cfffecd118b0f28415a2bb4914 rebuild unavailable; wait for its builder`.
+  The direct preview was still compiling the release static archive. I
+  stopped its parent test (exit 143). Despite the private target and
+  temporary paths, the Apple builder uses HOME for its separate cache,
+  so the preview created a lock in ~/.cache/exact3/ios-development.
+  The test was interrupted before host publication. No external cleanup
+  was attempted. The check now assigns a private HOME and cache paths
+  before starting Cargo, preserving the offline toolchain and dependencies.
+* a_refused_publication_or_fixture_leaves_both_journeys_observable
+  printed `Error: Internal("seed anchor \"  action save\\n\" matched 0 times")`.
+  The Apple products helper expects a line ending directly after save.
+  In the reference, apps/navigation-forms/app.contract:77 has a colon
+  after save. Keep the original test, seed helper and fixture intact.
+  The runner tests the stock crate in scratch before installing the adapter.
+
+The repository whitespace check on the whole delta reported
+`examples/exact3/session/ios/vendor/session/carriers/startup.lsrk:137: new blank line at EOF.`
+The vendor must match the provider. git diff --check excluding vendor
+passed.
+
+## Update 6
+
+With 335a4d45 a sibling can now work on a borrowed arena for a single
+invocation and accept an edit of a shared numeric record. The joined
+sources keep private records, vendor definitions with non-numeric
+fields and the connected native export set. No local record definition
+is duplicated. The ticket, row and progress arrays are already controlled
+by K over lent buffers. The channel payloads still reference live Rust
+callbacks and workers. Callbacks with captures or stored choices cannot
+be supplied as a K function parameter, and borrowed arenas cannot retain
+them across ABI calls. The design path requires the compiler and typed
+Forma projection. Shared numeric records alone do not replace these.
+
+The first dependent run passed 69 tests on the selected targets with no
+iOS calls in their threads. The separate exact open ios probe refused
+the Swift input with exit 2 and exact close returned 0. An incorrect
+split on a literal backslash plus t in the CLI-only trace parser retained
+the thread name in the key. The raw trace contained one ios_launch_at
+and three ios_setup lines, with the main thread named '-'. The check
+failed (`RuntimeError: Cargo test failure, see rung3`) with the two
+reported iOS failures and the probe count lookup. All three readers
+now use an actual tab delimiter.
+
+## File mutation inventory
+
+For the linked core after the added witnesses the command used on each
+of the seven module filenames was as follows. Run in this directory with
+the compiler's LASER_STD set to the checkout's std directory and temporary
+storage in scratch. The runner compiles the declarations reachable from
+the mutated module and its committed callers.
+
+```sh
+kmutate pool.lsrk --root . --max 6 --timeout 600 --run 'python3 -B oracle/fault.py pool.lsrk'
+```
+
+The seven *-current.tsv files ran with 335a4d45. They refused 41 of 42.
+The exact remaining output was
+`SURVIVED main.lsrk:92  \`error<0\` -> \`false\`   if error<0: return -1`.
+The other three samples, plan.tsv, registry.tsv and launch.tsv, used
+9d7587d8 with the same implementation text and refused 17 of 18.
+Both equivalent programs are in mutation-survivors.tsv, together with
+the earlier expiry equivalence. These sampled 58 refusals and two
+equivalences are separate from the 41 named witness checks in the driver.
+Earlier development samples predate the final linked corpus and include
+misses. They confer no additional row credit.
+
+## Apple provider at 549c1a092f
+
+The coordinator now supplies apple/tool/devices. I copied all 14 device
+files and the frozen Apple type file unchanged. Three files supply the
+reachable lease command, request, completion and byte routines. The rest
+are retained as providers. This supersedes the earlier account of the
+local stand-in. The updated job calls at_leases_command and at_leases.
+iOS K retains the error formatter and private JSON writer, since the
+directory job requests a read and expects the caller to consume the bytes.
+A single live path slot is enough. K resumes the read request only after
+the host has supplied the bytes and K has staged a complete JSON value.
+A failed read or staging refusal propagates as an error completion with
+no new lease in the completed count. The driver lends 18 initialized u64
+words and holds the OS and buffer resources. The updated session host and
+carrier vendor files changed no reachable declaration.
+
+I stopped the first update 6 run (exit 143) after its stock control and
+before integrated tests so that the shared command could replace the
+stand-in in the tested archive. Its original, unmodified navigation test
+failed with exactly the seed anchor diagnostic above, 0 passed, 1 failed
+and 9 filtered. That control runs again on the final revision.
+
+The replacement main.lsrk has a separate kmutate sample in
+oracle/main-device.tsv, also on 335a4d45. Six mutations were refused
+and none timed out. This replaces main-current.tsv for the final tally
+of 59 refused out of 60, with only the equivalent PlanText mutation
+remaining in the current samples. The older rows and misses stay for
+comparison. The final linked witnesses include a new command failure
+test and check the count on the successful path.

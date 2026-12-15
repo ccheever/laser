@@ -8,11 +8,8 @@ LOCAL = 'codec session spring transitions engine holds diagnostics programs gest
 
 def source():
     v = Path("vendor/motion")
-    files = [v/'vendor/base/text']
-    files += [v/'vendor/num'/f for f in "records decimal writer lib digits text utf8".split()]
-    files += [v/'vendor/color'/f for f in (v/'vendor/color/join').read_text().split()]
-    files += sorted(Path('vendor/base/libm').glob('*.lsrk'))
-    files += [v/f for f in "types wasm_runtime velocity word easing math spring property transition parse animation engine_clock engine_first_frame engine_slots engine_index engine_links engine engine_hold gesture_mod gesture_types gesture_program gesture_dsl gesture_commit gesture_arena_mod gesture_arena_step".split()]
+    files = [Path('vendor/base/libm')/Path(f).name if f.startswith('vendor/base/libm/')
+             else v/f for f in (v/'join').read_text().split()]
     local = '\n'.join(Path(f+'.lsrk').read_text() for f in LOCAL.split())+'\n'
     blocks = {}
     keep = set()
@@ -21,10 +18,14 @@ def source():
         decls = list(DECL.finditer(body))
         for i, d in enumerate(decls):
             name = d[1]
+            # Color math callbacks come from transitions.lsrk, backed by
+            # base/libm. Keep only the shared angle constant from trig.
+            if path.parent.name == 'color' and path.stem in ('math','trig') and name != 'COLOR_PI':
+                continue
             assert name not in blocks, (path, name)
             end = decls[i+1].start() if i+1<len(decls) else len(body)
             blocks[name] = body[d.start():end]
-            if path.name == 'types':
+            if path.stem == 'types':
                 keep.add(name)
     todo = list(keep) + re.findall(r'\b\w+\b', local)
     seen = set()

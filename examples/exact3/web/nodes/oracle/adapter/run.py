@@ -20,7 +20,12 @@ def setup():
     shutil.copytree(target,root,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     subprocess.run(['rustc','--crate-name','webnodes_k','--edition=2021','--crate-type=rlib','-O',
         work/'webnodes.rs','-L','native='+str(work),'-lstatic=nodes','-o',work/'libwebnodes_k.rlib'],check=True)
+    patch()
+
+def patch():
     build=root/'web/build.rs'
+    for name in ('build.rs','src/lib.rs','src/props.rs','src/nodes.rs','src/idref.rs'):
+        shutil.copy2(target/'web'/name,root/'web'/name)
     source=build.read_text()
     assert 'fn main() {' in source
     build.write_text(source.replace('fn main() {','''fn main() {
@@ -31,16 +36,38 @@ def setup():
     lib.write_text(lib.read_text()+'\n'+read('host'))
     nodes=src/'nodes.rs'
     text=nodes.read_text()
-    nodes.write_text(text[:text.index('pub(crate) const fn disposition')]+read('nodes')+text[text.index("pub(crate) fn element"):])
+    text=text[:text.index('/// Specialise the live DOM')]+read('runtime')+text[text.index('/// Element selection is fixed'):]
+    text=text[:text.index('fn hook(text:')]+text[text.index('pub(crate) fn extra_attributes'):]
+    text=text[:text.index('pub(crate) fn heading_tag')]+read('nodes')+text[text.index('fn changing_control_membership('):]
+    text=text[:text.index('pub(crate) fn needs_control(')]+read('controls')+text[text.index('// Extract immutable plan'):]
+    nodes.write_text(text[:text.rindex('pub(crate) fn extra_attributes')])
     props=src/'props.rs'
     text=props.read_text()
-    for start,end in [('#[rustfmt::skip]','pub(crate) fn editor_scope'),
+    for start,end in [('pub(crate) fn offsets(', 'pub(crate) fn accepts('),
+                      ('pub(crate) fn data_name(', 'pub(crate) fn omitted('),
+                      ('pub(crate) fn record_hero_preload(', 'fn alert_targets('),
+                      ('#[rustfmt::skip]','pub(crate) fn editor_scope'),
                       ('pub(crate) fn omitted','// Compare with the last request'),
+                      ('pub(crate) fn editor_scope','pub(crate) const ACTIVE_SITE_WORD'),
+                      ('/// Sources from app data','/// Maps internal'),
+                      ('pub(crate) fn image_runtime','pub(crate) const RASTER_TINT'),
+                      ('/// Shared default','/// Record up to 2'),
                       ('/// Maps internal','pub(crate) fn has_prop')]:
         text=text[:text.index(start)]+text[text.index(end):]
+    text=text[:text.index('pub(crate) fn viewport_meta(')]+read('viewport')+text[text.index('pub(crate) fn attribute_at('):]
+    start=text.index("    if matches!(\n        disposition(id)",text.index("fn attribute_with_plan("))
+    text=text[:start]+read('attribute')+text[text.index('/// A live row uses native',start):]
     props.write_text(text+'\n'+read('props'))
     ids=src/'idref.rs'
     text=ids.read_text()
+    text=text[:text.index('fn parent_arms(')]+text[text.index('pub(crate) fn site_scope'):]
+    text=text[:text.index('#[derive(PartialEq, serde::Deserialize)]')]+text[text.index('pub(crate) fn share_dialog_copies'):]
+    text=text[:text.index('    for key_value in')]+read('keyed')+text[text.index('fn possible_id'):]
+    text=text[:text.index('pub(crate) fn instance_id')]+read('idref')+text[text.index('fn route_owner'):]
+    text=text[:text.index('    pub(crate) fn concat(left: Option')]+text[text.index('    fn could_be'):]
+    text=text[:text.index('fn possible_id(')]+read('resolver')+text[text.index('/// A constant expansion'):]
+    text=text[:text.index('fn unique_constant(plan: &Plan')]+text[text.index('fn parent(plan: &Plan'):]
+    text=text[:text.index('fn route_owner(')]+text[text.index('fn id_binding('):]
     start=text.index('name.starts_with(prefix) && name.ends_with(suffix)')
     ids.write_text(text[:start]+'''crate::webnodes_k::ffi::web_nodes_edges(
         name.as_bytes(),prefix.as_bytes(),suffix.as_bytes(),false).unwrap()'''+text[text.index(',',start):])
@@ -49,10 +76,11 @@ def setup():
 
 def suites():
     result={}
-    cases=[('group',['exact-static-web','--lib','--','--include-ignored','nodes_tests::','regressions_tests::']),
-           ('nodes',['exact-static-web','--test','nodes','--test','wprops']),
+    cases=[('group',['exact-static-web','--lib','--','--include-ignored','nodes_tests::','regressions_tests::','projection::props::publisher_data_names_are_reserved']),
+           ('nodes',['exact-static-web','--test','nodes','--test','wprops','--','--include-ignored']),
            ('dependent',['exact-session-web'])]
     if 'full' in sys.argv: cases.append(('web',['exact-static-web']))
+    if 'observe' in sys.argv: cases=cases[:1]
     for name,args in cases:
         calls=work/(name+'.trace')
         calls.write_bytes(b'')
@@ -70,9 +98,20 @@ def suites():
             stats['error']=text[-2400:].replace(str(work),'$TMPDIR')
         result[name]=stats
         print(stats,flush=True)
-        Path('integration.json').write_text(json.dumps(result,indent=2)+'\n')
+        if name=='group' and not code:
+            from cases import observe
+            executable=re.search(r'Running unittests src/lib.rs \((.+)\)',text).group(1)
+            stats['individual']=observe((root/executable).resolve(),work)
+        if name=='nodes' and not code:
+            from cases import standalone
+            stats['individual']=standalone(work)
+        Path('individual.json' if 'observe' in sys.argv else 'integration.json').write_text(json.dumps(result,indent=2)+'\n')
     return any('error' in s for s in result.values())
 
 if __name__=='__main__':
-    setup()
+    if 'observe' in sys.argv: sys.exit(suites())
+    if 'refresh' in sys.argv:
+        patch()
+    else:
+        setup()
     if 'prepare' not in sys.argv: sys.exit(suites())

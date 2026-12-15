@@ -1,4 +1,4 @@
-import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
+import hashlib, json, os, platform, re, shlex, subprocess, sys
 from pathlib import Path
 
 env = os.environ
@@ -10,6 +10,7 @@ stage = result['rung1'] = dict(commands=[])
 
 
 def clean(s):
+    s=s.replace(sys.executable,'python3')
     for key in ('LASER', 'TMPDIR', 'CARGO_TARGET_DIR', 'RUST_TREE', 'HOME'):
         if key in env:
             s = s.replace(env[key], '$'+key)
@@ -22,9 +23,15 @@ def run(*args, fail=False, **kwargs):
     stage['commands'].append(label)
     # Older LLVM linkers cannot parse the arm64e.x1 stanza of SDK 27.
     if args[:2] == (laser, 'test') and sys.platform == 'darwin' and not env.get('SDKROOT'):
-        sdk = Path('/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk')
-        if sdk.is_dir():
-            kwargs['env'] = dict(env, SDKROOT=str(sdk))
+        receipt=subprocess.run(['pkgutil','--files','com.apple.pkg.CLTools_SDK_macOS_LMOS'],
+                               capture_output=True,text=True)
+        for item in receipt.stdout.splitlines():
+            if item.endswith('.sdk') and Path(item).name.startswith('MacOSX26'):
+                sdk=Path(Path.cwd().anchor,item)
+                if sdk.is_dir():
+                    kwargs['env']=dict(env,SDKROOT=str(sdk))
+                    result['test_sdk']=sdk.name
+                break
     p = subprocess.run(args, capture_output=True, text=True, **kwargs)
     if bool(p.returncode) != fail:
         raise RuntimeError(clean(p.stdout[-3000:]+p.stderr[-3000:]))
@@ -84,6 +91,9 @@ def main():
     src = work/'pages.lsrk'
     src.write_text(text)
     stage['sha256'] = hashlib.sha256(text.encode()).hexdigest()
+    names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',text)
+    assert len(names)==len(set(names)), 'duplicate declaration'
+    stage['declarations']=len(names)
     if mode!='replay':
         build(src)
     if mode=='build':
@@ -92,7 +102,6 @@ def main():
     stage = result['rung2'] = dict(commands=[])
     if mode not in ['k','replay']:
         stock()
-    if mode not in ['k','replay']:
         env['BINDINGS'] = str(work/'pages.rs')
         run('rustc','--edition=2021','-O','oracle/bench.rs','-L',work,'-lstatic=pages','-o',work/'bench')
         rows = run(work/'bench').splitlines()
@@ -101,11 +110,24 @@ def main():
         if mode == 'bench':
             print('fragment roots: Rust ns, K ns, checksum')
             print(*rows,sep='\n')
+            # Heap traffic of the measured predicates is zero. Peak RSS
+            # is taken in a fresh process so compiler high water is excluded.
+            rss = run(sys.executable,'-B','oracle/rss.py',work/'bench').strip()
+            print('benchmark process peak RSS bytes',rss)
+            Path('oracle/baseline.txt').write_text('\n'.join(rows)+'\npeak_rss_bytes '+rss+'\n')
             return
-    import fragments, observed
+    import fragments, observed, known, limits
     if mode not in ['k','replay']:
         fragments.harvest(work,run,mode)
-    tests = '\n'.join([cases(),fragments.vectors(literal),observed.vectors(literal),Path('oracle/private.lsrk').read_text()])
+        known.harvest(work,run,mode)
+        import grammar
+        grammar.build(work,run)
+        stage['grammar']=json.loads(run(work/'generated'))
+        g=stage['grammar']
+        assert g['valid']>=1000000 and g['invalid']>0
+        assert g['lists'] and g['absent'] and g['lists']+g['absent']==g['valid']+g['invalid']
+    tests = '\n'.join([cases(),fragments.vectors(literal),observed.vectors(literal),known.vectors(literal),limits.width_test(text),Path('oracle/private.lsrk').read_text()])
+    stage['admissions']=len(Path('oracle/known.tsv').read_text().splitlines())
     stage['fragments']=len(Path('oracle/fragment.tsv').read_text().splitlines())
     stage['observed']=len(Path('oracle/observed.tsv').read_text().splitlines())
     replay = work/'replay.lsrk'
@@ -127,10 +149,46 @@ def main():
         bad = json.loads(run(laser,'test',replay,'--json',fail=True))
         assert bad['failed'] and not bad['ok']
         stage['refused'].append(before+' -> '+after)
-    print(stage)
-    if mode in ['harvest','check']:
-        Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')
+    import faults
+    stage['export_faults']=faults.check(text,tests,work,laser,run)
+    print(info['passed'],'tests per arm,',stage['export_faults']['refused'],'export faults refused',flush=True)
+    if mode in ('k','harvest'): return
+    if mode not in ('check','compare','differential'): raise ValueError(mode)
+    from dependencies import route, records, inputs
+    from results import reference, compare
+    from concurrent.futures import ThreadPoolExecutor
+    # Keep the Cargo job count from the environment. One mutation at a time.
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        sweep=pool.submit(subprocess.run,['bash','oracle/mutate.sh'],capture_output=True,text=True)
+        try:
+            if mode=='differential':
+                return
+            stage = result['rung3'] = dict(commands=[],complete=False)
+            route(work,run)
+            records(work,run)
+            inputs(work,run)
+            if mode=='check': reference()
+            complete=compare(stage,run)
+        finally:
+            m=sweep.result()
+            print(m.stdout,m.stderr,flush=True)
+            m.check_returncode()
+            from mutations import outcomes
+            seeds=[]
+            for path in sorted(Path('.').glob('*.lsrk')):
+                seeds.extend(outcomes(path,int(env.get('KMUTATE_MAX','5'))))
+            result['rung2']['kmutate']=dict(command='bash oracle/mutate.sh',seeds=seeds)
+    if not complete: raise SystemExit(1)
 
 
 if __name__=='__main__':
-    main()
+    try:
+        main()
+    except Exception as e:
+        result['error']=clean(repr(e))
+        raise
+    finally:
+        if mode=='differential':
+            (work/'differential.json').write_text(json.dumps(result,indent=2)+'\n')
+        if mode in ['check','compare']:
+            Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')

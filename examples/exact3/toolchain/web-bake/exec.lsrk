@@ -9,7 +9,8 @@
 
 const WB_FUEL: u64=10000000
 const WB_DEPTH: u32=1000
-const WB_CELLS: u64=1000000
+// wasmi's value stack: 1,000,000 bytes of 8-byte cells.
+const WB_CELLS: u64=125000
 
 // Instance state words, then globals, dropped element segments, dropped
 // data segments and tables ([size, cells...] each, sized by maximum).
@@ -57,7 +58,8 @@ pub fn wb_capacity(index: Slice[u32]) -> u32:
 	if index.len<WB_HDR2 or index[WB_H_MAGIC]!=WB_MAGIC2 or index[WB_H_MEM_MAX]>1024: return 0
 	return index[WB_H_MEM_MAX]*65536
 
-// Bytes of the engine record: one translated flag per function.
+// Bytes of the engine record, one per function: 0 untranslated,
+// 1 translated, 2 refused by the translator.
 @export_abi
 pub fn wb_engine(index: Slice[u32]) -> u32:
 	if index.len<WB_HDR2 or index[WB_H_MAGIC]!=WB_MAGIC2: return 0
@@ -129,8 +131,10 @@ fn wb_move(edit vals: Arena[u64], base, keep: u32) -> bool:
 
 // Enters function f, whose arguments are on top of vals. wasmi first
 // translates a function on its first call in this module, charging 7
-// fuel per body byte, then pushes its frame. A tail call replaces the
-// current frame. Returns 0 or a trap code.
+// fuel per body byte; a function its translator refuses fails then and
+// on every later call. Then it pushes the frame: wasmi's slots for the
+// function (C_FRAME) from the caller's first argument. A tail call
+// replaces the current frame. Returns 0 or a trap code.
 fn wb_enter(idx: Slice[u32], edit eng: Slice[u8], edit st: Slice[u64], edit vals: Arena[u64], edit frames: Arena[WbFr], f, ret: u32, tail: bool, edit pc: u32) -> u32:
 	facets fuel
 	let hdr=idx[idx[WB_H_FUNCS]+f*WB_FN+WB_FN_PC]
@@ -141,6 +145,14 @@ fn wb_enter(idx: Slice[u32], edit eng: Slice[u8], edit st: Slice[u64], edit vals
 			return WT_TRANSLATE
 		st[WB_S_FUEL]=st[WB_S_FUEL]-need
 		eng[f]=1
+		// LocalsRegistry's limit, then the u16 slot count.
+		if idx[hdr+WB_C_NLOCALS]>30000:
+			eng[f]=2
+			return WT_TOO_MANY_LOCALS
+		if idx[hdr+WB_C_FRAME]>65535:
+			eng[f]=2
+			return WT_TOO_MANY_SLOTS
+	if eng[f]==2: return WT_LAZY_FAILED
 	let np=idx[hdr+WB_C_NP]
 	var base=vals.len-np
 	if tail:
@@ -347,12 +359,12 @@ fn wb_exec(s: Slice[u8], idx: Slice[u32], edit eng: Slice[u8], edit st: Slice[u6
 							if not vals.push(as_u64(idx[pc+1])|(as_u64(idx[pc+2])<<32)): return WT_STACK
 							pc+=3
 						else:
-							if wb_is_num(op:):
+							if wb_is_num(op: op&0xffff):
 								var trap: u32=0
-								if wb_num_binary(op:):
+								if wb_num_binary(op: op&0xffff):
 									let b=wb_pop(edit vals:)
 									let a=wb_pop(edit vals:)
-									let v=wb_binary(op:, a:, b:, edit trap:)
+									let v=wb_binary(code: op, a:, b:, edit trap:)
 									if trap!=0: return trap
 									let _=vals.push(v)
 								else:

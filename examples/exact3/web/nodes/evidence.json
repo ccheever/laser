@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung1": {
     "commands": [
@@ -8,35 +8,37 @@
       "$LASER build $TMPDIR/webnodes.lsrk --release --lean --target=wasm32 -o $TMPDIR/nodes.wasm"
     ],
     "native": {
-      "approved": 334,
-      "residual": 150
+      "approved": 2256,
+      "residual": 1038
     },
     "wasm32": {
-      "approved": 334,
-      "residual": 150
+      "approved": 2256,
+      "residual": 1038
     }
   },
-  "source_sha256": "05336e03216b18712b9368959fcfc39a58a2aaa4005b7d04bc81a58a7f7206ca",
+  "source_sha256": "54d772a0a6cbe27adb07c9d4530295ce8b8d23eac40f605b46e7af78e22e8901",
   "rung2": {
     "commands": [
       "rustc --version",
       "rustc --edition=2021 -O $TMPDIR/links.rs -L $TMPDIR -lstatic=nodes -o $TMPDIR/links",
       "$TMPDIR/links vectors",
+      "node oracle/wasm.mjs $TMPDIR/nodes.wasm",
       "rustc --edition=2021 $TMPDIR/tables.rs -o $TMPDIR/tables",
       "$TMPDIR/tables",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 50000000 --json",
-      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 50000000 --json",
-      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 50000000 --json"
+      "node oracle/tables.mjs $TMPDIR/nodes.wasm"
     ],
     "links": 116,
+    "wasm": 116,
     "tables": {
       "rows": 376,
       "values": 235,
-      "edges": 176
+      "edges": 176,
+      "urls": 272
     },
     "replay": {
       "ok": true,
-      "passed": 5,
+      "passed": 35,
       "failed": 0,
       "pilot_fuel": 50000000,
       "fuel_exhausted": 0,
@@ -46,12 +48,430 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 398045.426
+      "elapsed_ms": 648415.537
     },
     "refused": [
-      "token",
-      "window"
-    ]
+      {
+        "mutation": "token",
+        "detected": "web_nodes_case_noopener"
+      },
+      {
+        "mutation": "window",
+        "detected": "web_nodes_case_window"
+      },
+      {
+        "mutation": "edges",
+        "detected": "web_nodes_case_edges"
+      },
+      {
+        "mutation": "void anchor",
+        "detected": "web_nodes_case_runtime_atomic"
+      },
+      {
+        "mutation": "control",
+        "detected": "web_nodes_case_control_state"
+      },
+      {
+        "mutation": "registry",
+        "detected": "web_nodes_case_rows"
+      },
+      {
+        "mutation": "element",
+        "detected": "web_nodes_case_semantic"
+      },
+      {
+        "mutation": "metadata",
+        "detected": "web_nodes_case_metadata"
+      },
+      {
+        "mutation": "dataset",
+        "detected": "web_nodes_case_dataset_state"
+      },
+      {
+        "mutation": "live",
+        "detected": "web_nodes_case_live_writers"
+      },
+      {
+        "mutation": "escape",
+        "detected": "web_nodes_case_scalars"
+      },
+      {
+        "mutation": "editable",
+        "detected": "web_nodes_case_page"
+      },
+      {
+        "mutation": "drag",
+        "detected": "web_nodes_case_input_fields"
+      },
+      {
+        "mutation": "placement",
+        "detected": "web_nodes_case_placement"
+      },
+      {
+        "mutation": "printer",
+        "detected": "web_nodes_case_placement"
+      },
+      {
+        "mutation": "loading",
+        "detected": "web_nodes_case_loading_binding"
+      },
+      {
+        "mutation": "copies",
+        "detected": "web_nodes_case_copies"
+      },
+      {
+        "mutation": "keyed",
+        "detected": "web_nodes_case_proofs"
+      },
+      {
+        "mutation": "frame namespace",
+        "detected": "web_nodes_case_scalar_errors"
+      },
+      {
+        "mutation": "frame property",
+        "detected": "web_nodes_case_frame_refusals"
+      },
+      {
+        "mutation": "semantic binding",
+        "detected": "web_nodes_case_semantic_binding"
+      },
+      {
+        "mutation": "finite",
+        "detected": "web_nodes_case_scalars"
+      }
+    ],
+    "mutation_run": "oracle/audit.py, release --lean static library and cc -O3 -ffp-contract=off driver",
+    "wasm_tables": 1059
   },
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "initial_integration": {
+    "group": {
+      "passed": 78,
+      "failed": 0,
+      "ignored": 0,
+      "command": "cargo test --locked --offline --no-fail-fast -p exact-static-web --lib -- --include-ignored nodes_tests:: regressions_tests:: projection::props::publisher_data_names_are_reserved",
+      "exit": 0,
+      "calls": 465
+    }
+  },
+  "stock": {
+    "commands": [
+      "cargo test --offline --locked --manifest-path $TMPDIR/stock/Cargo.toml -p exact-static-web --lib -- --exact projection::linked_nodes_oracle::harvest",
+      "cmp $TMPDIR/linked.tsv oracle/tables.tsv",
+      "cmp $TMPDIR/linked.links oracle/links.tsv"
+    ],
+    "passed": 1,
+    "tables": 1059,
+    "links": 116,
+    "vectors": 1175,
+    "original_bodies": true
+  },
+  "collection": "Separate scratch runs with identical production source and pins. Rebuild together with ./check.sh full.",
+  "rung3": {
+    "commands": [
+      "cargo test --locked --offline --no-fail-fast -p exact-static-web --lib -- --include-ignored nodes_tests:: regressions_tests:: projection::props::publisher_data_names_are_reserved",
+      "cargo test --locked --offline --no-fail-fast -p exact-static-web --test nodes --test wprops -- --include-ignored"
+    ],
+    "suites": {
+      "group": {
+        "passed": 78,
+        "failed": 0,
+        "ignored": 0,
+        "command": "cargo test --locked --offline --no-fail-fast -p exact-static-web --lib -- --include-ignored nodes_tests:: regressions_tests:: projection::props::publisher_data_names_are_reserved",
+        "exit": 0,
+        "calls": 465
+      },
+      "nodes": {
+        "passed": 23,
+        "failed": 0,
+        "ignored": 0,
+        "command": "cargo test --locked --offline --no-fail-fast -p exact-static-web --test nodes --test wprops -- --include-ignored",
+        "exit": 0,
+        "calls": 57,
+        "individual": {
+          "nodes": {
+            "nodes_vectors_images_and_properties_publish_without_script": {
+              "ok": true,
+              "traces": 316,
+              "operations": [
+                "control",
+                "control facts",
+                "element",
+                "node",
+                "prop",
+                "resolve",
+                "scalar"
+              ]
+            },
+            "props_placeholder_publishes_without_script": {
+              "ok": true,
+              "traces": 29,
+              "operations": [
+                "control facts",
+                "element",
+                "node",
+                "prop",
+                "scalar"
+              ]
+            }
+          },
+          "wprops": {
+            "viewport_fit_publishes_safe_area_environment_lengths": {
+              "ok": true,
+              "traces": 45,
+              "operations": [
+                "control facts",
+                "element",
+                "prop",
+                "scalar",
+                "viewport"
+              ]
+            },
+            "wprops_a_run_an_arm_shows_is_inline_in_both_publications": {
+              "ok": true,
+              "traces": 392,
+              "operations": [
+                "control facts",
+                "element",
+                "prop",
+                "runtime",
+                "scalar"
+              ]
+            },
+            "wprops_ambiguous_reference_names_both_sites": {
+              "ok": true,
+              "traces": 162,
+              "operations": [
+                "control",
+                "control facts",
+                "element",
+                "prop",
+                "resolve",
+                "scalar"
+              ]
+            },
+            "wprops_feature_costs_hold_their_ratchets": {
+              "ok": true,
+              "traces": 718,
+              "operations": [
+                "control",
+                "control facts",
+                "element",
+                "node",
+                "prop",
+                "resolve",
+                "runtime",
+                "scalar",
+                "url"
+              ]
+            },
+            "wprops_function_choices_resolve_app_icons_and_sf_names": {
+              "ok": true,
+              "traces": 180,
+              "operations": [
+                "control",
+                "control facts",
+                "element",
+                "node",
+                "prop",
+                "runtime",
+                "scalar",
+                "symbol"
+              ]
+            },
+            "wprops_image_state_without_resources_activates": {
+              "ok": true,
+              "traces": 156,
+              "operations": [
+                "control",
+                "control facts",
+                "element",
+                "node",
+                "prop",
+                "scalar"
+              ]
+            },
+            "wprops_literal_marker_text_does_not_link_image_code": {
+              "ok": true,
+              "traces": 874,
+              "operations": [
+                "control",
+                "control facts",
+                "element",
+                "node",
+                "prop",
+                "resolve",
+                "runtime",
+                "scalar",
+                "url"
+              ]
+            },
+            "wprops_live_symbol_rows_publish": {
+              "ok": true,
+              "traces": 361,
+              "operations": [
+                "control",
+                "control facts",
+                "element",
+                "node",
+                "prop",
+                "runtime",
+                "scalar",
+                "symbol"
+              ]
+            },
+            "wprops_named_portable_symbols_publish_only_their_art": {
+              "ok": true,
+              "traces": 165,
+              "operations": [
+                "control facts",
+                "element",
+                "prop",
+                "scalar",
+                "symbol"
+              ]
+            },
+            "wprops_navigation_metadata_keeps_authored_structure": {
+              "ok": true,
+              "traces": 224,
+              "operations": [
+                "control",
+                "control facts",
+                "element",
+                "prop",
+                "scalar"
+              ]
+            },
+            "wprops_nested_row_ids_publish": {
+              "ok": true,
+              "traces": 233,
+              "operations": [
+                "control",
+                "control facts",
+                "element",
+                "prop",
+                "resolve",
+                "runtime"
+              ]
+            },
+            "wprops_paragraph_runs_project_inline_in_both_publications": {
+              "ok": true,
+              "traces": 463,
+              "operations": [
+                "control facts",
+                "element",
+                "prop",
+                "runtime",
+                "scalar"
+              ]
+            },
+            "wprops_prose_projects_in_both_publications": {
+              "ok": true,
+              "traces": 801,
+              "operations": [
+                "control facts",
+                "element",
+                "prop",
+                "runtime",
+                "scalar"
+              ]
+            },
+            "wprops_publication": {
+              "ok": true,
+              "traces": 794,
+              "operations": [
+                "control",
+                "control facts",
+                "element",
+                "node",
+                "prop",
+                "resolve",
+                "runtime",
+                "scalar",
+                "viewport"
+              ]
+            },
+            "wprops_raster_accent_keeps_the_image_in_both_publications": {
+              "ok": true,
+              "traces": 121,
+              "operations": [
+                "control facts",
+                "element",
+                "node",
+                "prop",
+                "runtime",
+                "scalar",
+                "url"
+              ]
+            },
+            "wprops_raster_tint_keeps_its_named_mask_dependency": {
+              "ok": true,
+              "traces": 54,
+              "operations": [
+                "control facts",
+                "element",
+                "node",
+                "prop"
+              ]
+            },
+            "wprops_repeated_alerts_publish": {
+              "ok": true,
+              "traces": 231,
+              "operations": [
+                "control",
+                "control facts",
+                "element",
+                "prop",
+                "runtime"
+              ]
+            },
+            "wprops_static_repeated_references_are_scoped": {
+              "ok": true,
+              "traces": 177,
+              "operations": [
+                "control",
+                "control facts",
+                "element",
+                "prop",
+                "resolve"
+              ]
+            },
+            "wprops_symbol_delivery_compares_inline_and_sprite": {
+              "ok": true,
+              "traces": 595,
+              "operations": [
+                "control facts",
+                "element",
+                "node",
+                "prop",
+                "scalar",
+                "symbol"
+              ]
+            },
+            "wprops_symbol_refusal_names_missing_licensed_art": {
+              "ok": true,
+              "traces": 24,
+              "operations": [
+                "control facts",
+                "element",
+                "symbol"
+              ]
+            },
+            "wprops_tint_prints_current_color_ink": {
+              "ok": true,
+              "traces": 45,
+              "operations": [
+                "control facts",
+                "element",
+                "node",
+                "prop",
+                "scalar"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "claimed": false
+  }
 }

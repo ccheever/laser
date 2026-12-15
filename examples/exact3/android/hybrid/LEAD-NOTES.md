@@ -85,3 +85,136 @@ The joined hostless tests retain the device and JVM ignore attributes.
 The separate JVM mode selects the four host suites by name. Its
 scratch package links the same K functions. A successful Kotlin-only
 case does not establish a Rust dependent or a K replay of Kotlin.
+
+## Session and window
+
+On update 5, delta supplies the byte rotation used by the field
+hints writer. Flight owns the publication decision. The session
+checks the target and chooses a drain and pump policy. Window
+requests a simple or placed resize and decides when to restore
+saved navigation. The window adapter can coexist with the session
+adapter because the former calls the latter's resize method. The
+engine and the storage backing a Rust session remain in Rust.
+The shared layouts have not changed. The individual group ledgers
+list the live boundaries and the tests still outside K.
+
+## Compiler update 6
+
+The lead implemented all 14 groups. No other group writer or change
+to the shared declarations arrived through b6a8643bd7. The manifest
+keeps the assigned paths and dependencies. Read the coverage tables
+for the remaining Rust and platform ownership in each group.
+
+The combined check verified all 31 imported records and four locally
+joined sums on both targets. The session's material table uses the
+original AhScopeKey declaration. Each group consumes the same copy
+of types.lsrk. The native replacement runs the joined library.
+The separate JNI check uses a mock function table on Linux.
+
+## Node membership across groups
+
+The [seam table](SEAMS.tsv) ranks direct users of each local Rust
+store or callback by the size of their source files at inventory
+time. A file can appear under multiple operations. A seam is adopted
+when an integrated path has replaced the Rust owner. Other consumers
+may still be waiting. See [exports](EXPORTS.md) for the layouts and
+[provider requests](NEEDS.md) for types defined by other crates.
+
+### Media
+
+Import `shared/nodes.lsrk` through `shared/nodes_api.lsrk`.
+Replace the three BTreeSet fields with independent word banks.
+`ah_live_index` replaces the Rust union of changed, removed, projected
+and retained IDs. `ah_live_publish` replaces clear and reinsert after
+a successful frame. Use both calls even for empty output. This frees
+video.rs and vectors.rs. transforms.rs still requires engine and
+dialog callbacks for external hrefs.
+
+### Session
+
+Import `shared/nodes.lsrk`. Use `ah_nodes_create` for the live
+sets in lib.rs. Keep separate storage for scrollable nodes, the
+entry projection, inert nodes and cover roots. Use `ah_nodes_find`
+for hit checks. The integrated media path installs its own three
+loans at Session construction. The engine handle is still external.
+
+### Delta
+
+Import `shared/nodes.lsrk`. Use `ah_nodes_merge` with the permutation
+from base_sort32 for touched scrolls, previous cover roots and inert
+nodes in delta.rs. After writing the complete draft, use
+`ah_nodes_commit` with one flag per sorted ID. The media tail calls
+already publish this way. Side tables and the other caches remain.
+
+### Flight
+
+Import `shared/nodes.lsrk` and call `ah_nodes_create` for each bank
+invalidated by flight.rs. The ABI equivalent is `ah_live_reset`.
+The refusal path clears the three media banks through this function.
+Separate caches also require invalidation on a refused revision.
+
+### Motion
+
+Import `shared/nodes.lsrk` for gesture_nodes in gestures.rs.
+`ah_nodes_merge` combines registration keys with retained IDs and
+`ah_nodes_commit` drops unregistered nodes. Gesture payloads and
+the style cache are separate.
+
+### Views
+
+Import `shared/nodes.lsrk` for live_native_views in native_views.rs.
+`ah_nodes_find` also answers membership in the supplied cover roots.
+Use `ah_nodes_commit` for the new live bits. Retain the separate
+inert and covered flag pair until the same frame succeeds.
+
+### Dialogs
+
+Import `shared/nodes.lsrk` for hidden_roots and closed_in_pending_turn
+in dialogs.rs. Use `ah_nodes_find` while walking parent IDs and
+`ah_nodes_commit` after reconciling the two independent projections.
+The open stack remains ordered by presentation, never by ID.
+
+### Text
+
+Import `shared/nodes.lsrk` for seen glyph node IDs in tier2_text.rs.
+Use a scratch set initialized by `ah_nodes_create` and query it with
+`ah_nodes_find`. Keep the face cursor distinct from per-frame IDs.
+The shaper still belongs to the Android text provider.
+
+## Session frame bytes
+
+### Delta
+
+Import `shared/frame_store.lsrk` through `shared/frame_api.lsrk`.
+In delta.rs use `ah_buffer_begin` for clear, `ah_buffer_reserve` for
+a writable section and `ah_buffer_finish` for the emitted length.
+Use `ah_buffer_write` for sections returned in a separate loan.
+The integrated adapter uses this path. Its scene lookup and change
+caches still need other owners.
+
+### Session
+
+Import `shared/frame_store.lsrk`. In lib.rs keep one
+`ah_frame_create` header for delta_buf and an independent byte loan.
+Preserve the used prefix when `ah_frame_request` requests growth.
+The engine still owns session and snapshot objects.
+
+### Dialogs
+
+Import `shared/frame_api.lsrk`. In dialogs.rs keep the previous
+tail independent from the current frame. Append its completed bytes
+with `ah_buffer_reserve` and `ah_buffer_write`. The open stack and
+cached tail remain separate pieces of state.
+
+### Flight
+
+Import `shared/frame_api.lsrk`. In flight.rs return only the prefix
+reported by `ah_buffer_view` at offset zero. The integrated loan
+performs that query for a repeat delivery as well as a fresh one.
+The snapshot and engine acknowledgement are still separate calls.
+
+### JNI
+
+Import `shared/frame_api.lsrk`. In jni.rs use `ah_buffer_view` on
+the selected flight before lending bytes to the VM. Never expose
+spare capacity. Java references and copying remain host operations.

@@ -15,7 +15,11 @@ from partition import check
 
 
 def write():
-    Path("combined.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    data=json.dumps(evidence,indent=2)+"\n"
+    Path("combined.json").write_text(data)
+    # An interruption must not leave a passing record from an earlier run.
+    if evidence["mode"]=="all":
+        Path("evidence.json").write_text(data)
 
 
 def joined(groups):
@@ -74,16 +78,22 @@ def main():
     groups=[g for g in present if (Path(g)/"join").is_file()]
     checks=[g for g in present if (Path(g)/"check.sh").is_file()]
     issues=[g for g in present if g not in groups or g not in checks]
-    evidence.update(landed=present,missing_join_or_check=issues,checks={})
+    evidence.update(landed=present,missing_join_or_check=issues,checks={},pending=list(checks) if mode!="build-joined" else [],passed=False)
+    write()
     if issues:
         print("Missing join or check.sh",issues,flush=True)
     passed=not issues
     wasm_linker()
     (build/"fields.lsrk").write_text(headers())
-    for action in ("joins","imports"):
+    for action in ("joins","imports","shared"):
         try:
             if action=="joins":
                 joined(groups)
+            elif action=="shared":
+                subprocess.run(["bash","shared/check.sh"],check=True)
+                direct=json.loads(Path("shared/evidence.json").read_bytes())
+                assert direct["compiler"]==evidence["compiler"] and direct["modules"]
+                evidence["shared"]=direct["modules"]
             else:
                 probes=experiment(build/"imports")
                 Path("imports.json").write_text(json.dumps(probes,indent=2)+"\n")
@@ -98,6 +108,7 @@ def main():
         for g in checks:
             result=group_check(g,mode=="joined")
             evidence["checks"][g]=result
+            evidence["pending"].remove(g)
             passed &= result["exit"]==0
             write()
     evidence["passed"]=passed
@@ -109,7 +120,6 @@ def main():
                 data=path.read_bytes()
                 evidence["group_evidence"][group]=dict(path=str(path),
                     sha256=hashlib.sha256(data).hexdigest())
-        Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     write()
     return int(not passed)
 

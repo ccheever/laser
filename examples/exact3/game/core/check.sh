@@ -36,6 +36,7 @@ fi
 source "$GC_ROOT/oracle/compiler.sh"
 cd "$out"
 record_compiler
+python3 "$GC_ROOT/oracle/providers.py"
 if [[ -n ${KPORT:-} && -f $KPORT/exact3-pin ]]; then
     cat "$KPORT/exact3-pin" > exact3-pin
 else

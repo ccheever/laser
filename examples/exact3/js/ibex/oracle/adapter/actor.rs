@@ -1,5 +1,4 @@
 fn schedule_timer() {
-    let labels = &mut self.labels;
     let mut slot = crate::k::ibx_schedule(
         &mut self.clock,
         &mut self.slots,
@@ -10,7 +9,7 @@ fn schedule_timer() {
     .unwrap();
     if slot == u32::MAX {
         self.slots.resize(self.slots.len() + 3, 0);
-        labels.push(None);
+        self.labels.push(Default::default());
         slot = crate::k::ibx_schedule(
             &mut self.clock,
             &mut self.slots,
@@ -30,7 +29,7 @@ fn schedule_timer() {
             name: "setTimeout".into(),
         });
     }
-    labels[slot as usize] = Some(label.into());
+    self.set_label(slot, &label.into());
     Ok(self.slots[slot as usize * 3])
 }
 
@@ -39,7 +38,7 @@ fn cancel_timer() {
     if slot == u32::MAX {
         return false;
     }
-    self.labels[slot as usize] = None;
+    self.set_label(slot, "");
     true
 }
 
@@ -52,16 +51,19 @@ fn advance_clock_ms() {
     due[..n as usize * 4]
         .chunks_exact(4)
         .map(|x| {
-            let label = &mut self.labels[x[0] as usize];
+            let row = crate::k::ibx_delivery(x).unwrap();
+            let desc = self.labels[row.slot as usize];
+            let a = desc.at as usize;
+            let label =
+                String::from_utf8(self.label_bytes[a..a + desc.size as usize].to_vec()).unwrap();
+            if row.keep == 0 {
+                self.set_label(u32::try_from(row.slot).unwrap(), "");
+            }
             ScheduledTimer {
-                id: x[1],
-                fire_at_ms: x[2] as i64,
-                repeat_ms: (x[3] != 0).then_some(x[3] as i64),
-                label: if x[3] == 0 {
-                    label.take().unwrap()
-                } else {
-                    label.clone().unwrap()
-                },
+                id: row.id,
+                fire_at_ms: row.deadline,
+                repeat_ms: (row.keep != 0).then_some(row.period),
+                label,
             }
         })
         .collect()
@@ -70,6 +72,7 @@ fn advance_clock_ms() {
 fn begin_shutdown() {
     let n = crate::k::ibx_shutdown(&mut self.clock, &mut self.slots).unwrap();
     self.labels.clear();
+    self.label_bytes.clear();
     self.slots.clear();
     self.engine = None;
     assert!(crate::k::ibx_actor_closed(&mut self.clock).unwrap());
@@ -96,7 +99,8 @@ fn new() {
             detail: format!("invalid allowed origin: {raw}"),
         };
         let used = u32::try_from(keys.len()).map_err(|_| invalid())?;
-        let size = u32::try_from(key.len()).ok()
+        let size = u32::try_from(key.len())
+            .ok()
             .and_then(|n| used.checked_add(n))
             .and_then(|n| n.checked_add(4))
             .ok_or_else(invalid)?;
@@ -113,6 +117,7 @@ fn new() {
         clock,
         slots: Vec::new(),
         labels: Vec::new(),
+        label_bytes: Vec::new(),
     })
 }
 fn account_partition_epoch() {

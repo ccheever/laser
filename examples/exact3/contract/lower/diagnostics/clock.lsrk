@@ -1,0 +1,354 @@
+// Each name holds a monotone set of possible clock origins. Zero is
+// unresolved. A literal placeholder must not manufacture a span or time.
+const CL_DIAGNOSTICS_TIME: u32=1
+const CL_DIAGNOSTICS_SPAN: u32=2
+const CL_DIAGNOSTICS_CONST: u32=4
+const CL_DIAGNOSTICS_UNSEEN: u32=8
+const CL_DIAGNOSTICS_EPOCH: u32=16
+const CL_MAX_WARNINGS: u32=20
+
+fn cl_diagnostics_pair(op, x, y: u32) -> u32:
+  if op==0:
+    if (x|y)==17: return CL_DIAGNOSTICS_UNSEEN
+    if (x|y)==3: return CL_DIAGNOSTICS_TIME
+  if op==1:
+    if x==1 and (y==1 or y==8): return CL_DIAGNOSTICS_SPAN
+    if x==1 or y==1: return CL_DIAGNOSTICS_TIME
+  if y==4: return x
+  if x==4: return y
+  return x|y
+
+fn cl_diagnostics_arith(op,a,b: u32) -> u32:
+  facets no_gc, fuel
+  var result: u32=0
+  for i in 0..<5:
+    let x: u32=1<<i
+    if (a&x)==0: continue
+    for j in 0..<5:
+      let y: u32=1<<j
+      if (b&y)!=0: result=result|cl_diagnostics_pair(op:, x:, y:)
+  return result
+
+record ClDiagnosticsLocal:
+  name: u32
+  kinds: u32
+  stop: u32
+
+record ClDiagnosticsEval:
+  id: u32
+  child: u32
+  base: u32
+  scope: u32
+  mark: u32
+  depth: u32
+  expanded: bool
+
+fn cl_diagnostics_binding(d: Slice[u8], i: u32) -> u32:
+  facets no_gc, fuel
+  let state=cl_diagnostics_find(d:, root: 0, kind: 80, name: i)
+  if state!=0: return state
+  return cl_diagnostics_find(d:, root: 0, kind: 63, name: i)
+
+fn cl_diagnostics_kinds(d: Slice[u8], frame: ClDiagnosticsEval, names: Arena[u32], locals: Arena[ClDiagnosticsLocal], values: Arena[u32]) -> u32:
+  facets no_gc, fuel
+  let i=frame.id
+  let k=cl_wl_kind(d:, i:)
+  let x=cl_wl_x(d:, i:)
+  let base=frame.base
+  let size=values.len-base
+  if frame.expanded: return values.at(values.len-1)
+  if k==49: return 0
+  if k==32:
+    var j=locals.len
+    while j>frame.scope:
+      j-=1
+      let item=locals.at(j)
+      if cl_wl_same(d:, i:, j: item.name): return item.kinds
+    let decl=cl_diagnostics_binding(d:, i:)
+    if decl==0: return CL_DIAGNOSTICS_UNSEEN
+    return names.at(decl)
+  var a: u32=0
+  var b: u32=0
+  if size>0: a=values.at(base)
+  if size>1: b=values.at(base+1)
+  if k==37:
+    if cl_wl_is(d:, i:, s: b"epochAtZero"): return CL_DIAGNOSTICS_EPOCH
+    return 8|(a&17)
+  if k==36:
+    if cl_diagnostics_find(d:, root: 0, kind: 81, name: i)!=0:
+      var any: u32=8
+      for j in base..<values.len: any=any|values.at(j)
+      return any
+    if x==1: return CL_DIAGNOSTICS_TIME
+    if x>=2: return CL_DIAGNOSTICS_CONST
+    if size==0: return CL_DIAGNOSTICS_UNSEEN
+    for j in base+1..<values.len: a=cl_diagnostics_arith(op: 2, a:, b: values.at(j))
+    return a
+  if k==43 and x<=4: return cl_diagnostics_arith(op: x, a:, b:)
+  if k==42 and x==0: return a
+  if k==46: return b
+  if k==39 or k==41 or k==48 or k==52 or k==53 or k==54: return a
+  if k==44:
+    var template: u32=4
+    for j in base..<values.len: template=template|(values.at(j)&1)
+    return template
+  if k==34 or k==35 or k==47 or k==38 or k==50 or k==51:
+    var result: u32=0
+    var skip: u32=0
+    if k==34 or k==35: skip=1
+    if k==47: skip=1+x
+    for j in 0..<size:
+      if j>=skip: result=result|values.at(base+j)
+    return result
+  return CL_DIAGNOSTICS_CONST
+
+// Explicit postorder frames avoid recursive calls. A function invocation
+// sees its own parameters and global names. Its arguments see the caller.
+fn cl_diagnostics_eval(d: Slice[u8], id: u32, names: Arena[u32], edit locals: Arena[ClDiagnosticsLocal]) -> u32:
+  facets no_gc, fuel
+  var stack: Arena[ClDiagnosticsEval]=arena_new(0)
+  var values: Arena[u32]=arena_new(0)
+  if not stack.push(ClDiagnosticsEval(id:, child: id+1, base: 0, scope: 0, mark: locals.len, depth: 4, expanded: false)): return CL_NONE
+  while stack.len!=0:
+    let top=stack.len-1
+    var f=stack.at(top)
+    let i=f.id
+    let k=cl_wl_kind(d:, i:)
+    let j=f.child
+    if j<cl_wl_end(d:, i:):
+      f.child=cl_wl_end(d:, i: j)
+      stack[top]=f
+      let kind=cl_wl_kind(d:, i: j)
+      if kind==15 or kind==45: continue
+      let mark=locals.len
+      if (k==35 or k==46 or k==47) and values.len>f.base:
+        var binding=j+1
+        while binding<cl_wl_end(d:, i: j):
+          if cl_wl_kind(d:, i: binding)==15 and (k!=47 or not cl_wl_is(d:, i: binding, s: b"_")):
+            if not locals.push(ClDiagnosticsLocal(name: binding, kinds: values.at(f.base), stop: 0)): return CL_NONE
+          binding=cl_wl_end(d:, i: binding)
+      if not stack.push(ClDiagnosticsEval(id: j, child: j+1, base: values.len, scope: f.scope, mark:, depth: f.depth, expanded: false)): return CL_NONE
+      continue
+    if k==36 and f.depth!=0 and not f.expanded:
+      let decl=cl_diagnostics_find(d:, root: 0, kind: 81, name: i)
+      if decl!=0:
+        let scope=locals.len
+        var arg=f.base
+        var body=decl+1
+        while body<cl_wl_end(d:, i: decl) and cl_wl_kind(d:, i: body)==82:
+          if arg<values.len:
+            if not locals.push(ClDiagnosticsLocal(name: body, kinds: values.at(arg), stop: 0)): return CL_NONE
+            arg+=1
+          body=cl_wl_end(d:, i: body)
+        if body>=cl_wl_end(d:, i: decl): return CL_NONE
+        f.expanded=true
+        stack[top]=f
+        if not stack.push(ClDiagnosticsEval(id: body, child: body+1, base: values.len, scope:, mark: scope, depth: f.depth-1, expanded: false)): return CL_NONE
+        continue
+    let value=cl_diagnostics_kinds(d:, frame: f, names:, locals:, values:)
+    while locals.len>f.mark: locals.pop()
+    while values.len>f.base: values.pop()
+    if not values.push(value): return CL_NONE
+    stack.pop()
+  return values.at(0)
+
+fn cl_diagnostics_clock_scope(d: Slice[u8], site: u32, names: Arena[u32], edit locals: Arena[ClDiagnosticsLocal]) -> bool:
+  facets no_gc, fuel
+  var path: Arena[u32]=arena_new(0)
+  var p=site
+  while p!=0:
+    if cl_wl_kind(d:, i: p)==14 and not path.push(p): return false
+    p=cl_wl_up(d:, i: p)
+  while path.len>0:
+    let arm=path.at(path.len-1)
+    path.pop()
+    let owner=cl_wl_up(d:, i: arm)
+    let kind=cl_wl_kind(d:, i: owner)
+    var j=arm+1
+    while j<cl_wl_end(d:, i: arm) and cl_wl_kind(d:, i: j)==15:
+      var v: u32=8
+      if kind==4: v=4
+      if kind==5 or kind==7 or (kind==4 and cl_wl_same(d:, i: owner, j:)):
+        let value=cl_wl_val(d:, i: owner)
+        if value==0: return false
+        v=cl_diagnostics_eval(d:, id: value, names:, edit locals:)
+      if v==CL_NONE or not locals.push(ClDiagnosticsLocal(name: j, kinds: v, stop: 0)): return false
+      j=cl_wl_end(d:, i: j)
+  return true
+
+fn cl_diagnostics_clock_body(d: Slice[u8], action: u32, names: Arena[u32], edit next: Arena[u32], edit locals: Arena[ClDiagnosticsLocal], publish: bool, edit seen: Arena[ClWlKey], edit sends: Arena[u32]) -> bool:
+  facets no_gc, fuel
+  let stop=cl_wl_end(d:, i: action)
+  for i in action+1..<stop:
+    let k=cl_wl_kind(d:, i:)
+    if k<84 or k>89: continue
+    while locals.len>0:
+      let last=locals.at(locals.len-1)
+      if last.stop>i: break
+      locals.pop()
+    if k==84 or (k==85 and not publish):
+      let e=cl_wl_val(d:, i:)
+      if e==0: return false
+      let v=cl_diagnostics_eval(d:, id: e, names:, edit locals:)
+      if v==CL_NONE: return false
+      if k==84:
+        let scope=cl_wl_end(d:, i: cl_wl_up(d:, i:))
+        if not locals.push(ClDiagnosticsLocal(name: i, kinds: v, stop: scope)): return false
+      else:
+        let id=cl_diagnostics_binding(d:, i:)
+        if id!=0: next[id]=next.at(id)|v
+    if k==89:
+      let arm=cl_wl_up(d:, i:)
+      let owner=cl_wl_up(d:, i: arm)
+      if cl_wl_kind(d:, i: owner)==93 and cl_wl_is(d:, i:, s: b"_"): continue
+      let subject=cl_wl_val(d:, i: owner)
+      if subject==0: return false
+      let v=cl_diagnostics_eval(d:, id: subject, names:, edit locals:)
+      if v==CL_NONE or not locals.push(ClDiagnosticsLocal(name: i, kinds: v, stop: cl_wl_end(d:, i: arm))): return false
+    if k==86 and publish:
+      var e=i+1
+      while e<cl_wl_end(d:, i:):
+        let v=cl_diagnostics_eval(d:, id: e, names:, edit locals:)
+        if v==CL_NONE: return false
+        if (v&1)!=0:
+          let duplicate=cl_wl_mark(d:, i: e, name: 0, code: 1, edit seen:)
+          if duplicate==CL_NONE: return false
+          if duplicate==0 and not sends.push(e): return false
+        e=cl_wl_end(d:, i: e)
+  return true
+
+// Keep correlations between parameters. Calling once with the union of
+// each parameter's kinds invents combinations that never occur together.
+fn cl_diagnostics_entry(d: Slice[u8], action, site, arity: u32, names: Arena[u32], edit next: Arena[u32], edit signatures: Arena[u32], publish: bool, edit seen: Arena[ClWlKey], edit sends: Arena[u32]) -> bool:
+  facets no_gc, fuel
+  var scope: Arena[ClDiagnosticsLocal]=arena_new(0)
+  var locals: Arena[ClDiagnosticsLocal]=arena_new(0)
+  if site!=0 and not cl_diagnostics_clock_scope(d:, site:, names:, edit locals: scope): return false
+  let stop=cl_wl_end(d:, i: action)
+  let start=signatures.len
+  var p=action+1
+  for i in 0..<arity:
+    var v: u32=8
+    if site!=0:
+      let arg=cl_wl_child(d:, i: site, k: i)
+      if arg!=0: v=cl_diagnostics_eval(d:, id: arg, names:, edit locals: scope)
+    if v==CL_NONE or not signatures.push(v): return false
+    if not locals.push(ClDiagnosticsLocal(name: p, kinds: v, stop:)): return false
+    p=cl_wl_end(d:, i: p)
+  var prior: u32=0
+  while prior<start:
+    var same=true
+    for j in 0..<arity:
+      if signatures.at(prior+j)!=signatures.at(start+j): same=false
+    if same:
+      while signatures.len>start: signatures.pop()
+      return true
+    prior+=arity
+  return cl_diagnostics_clock_body(d:, action:, names:, edit next:, edit locals:, publish:, edit seen:, edit sends:)
+
+fn cl_diagnostics_entries(d: Slice[u8], action: u32, names: Arena[u32], edit next: Arena[u32], publish: bool, edit seen: Arena[ClWlKey], edit sends: Arena[u32]) -> bool:
+  facets no_gc, fuel
+  var signatures: Arena[u32]=arena_new(0)
+  var arity: u32=0
+  var p=action+1
+  while p<cl_wl_end(d:, i: action) and cl_wl_kind(d:, i: p)==82:
+    arity+=1
+    p=cl_wl_end(d:, i: p)
+  var inlined=false
+  var host=false
+  if arity>0:
+    for i in 1..<cl_wl_end(d:, i: 0):
+      let k=cl_wl_kind(d:, i:)
+      if k==87 and cl_wl_same(d:, i:, j: action): inlined=true
+      if k==90 and cl_wl_same(d:, i:, j: action): host=true
+      if k!=20 or (cl_wl_x(d:, i:)&1)==0: continue
+      if cl_wl_kind(d:, i: cl_wl_up(d:, i:))!=1: continue
+      let site=cl_wl_val(d:, i:)
+      let kind=cl_wl_kind(d:, i: site)
+      if (kind!=36 and kind!=32) or not cl_wl_same(d:, i: site, j: action): continue
+      if not cl_diagnostics_entry(d:, action:, site:, arity:, names:, edit next:, edit signatures:, publish:, edit seen:, edit sends:): return false
+  if host or (signatures.len==0 and not inlined):
+    return cl_diagnostics_entry(d:, action:, site: 0, arity:, names:, edit next:, edit signatures:, publish:, edit seen:, edit sends:)
+  return true
+
+fn cl_diagnostics_placeholder(d: Slice[u8], state: u32) -> bool:
+  facets no_gc, fuel
+  var targeted=false
+  for i in 1..<cl_wl_end(d:, i: 0):
+    if cl_wl_kind(d:, i:)!=85 or not cl_wl_same(d:, i:, j: state): continue
+    targeted=true
+    for j in i+1..<cl_wl_end(d:, i:):
+      if cl_wl_kind(d:, i: j)==32 and cl_wl_same(d:, i: j, j: state): return false
+  return targeted
+
+fn cl_diagnostics_clock_error(d: Slice[u8], i: u32, state: bool, pos: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=cl_wl_begin(d:, i:, code: 1, edit o: dst, p: pos)
+  if state:
+    n=cl_put(edit dst:, pos: n, part: b"the persisted state \x60")
+    n=cl_wl_name(d:, i:, edit o: dst, p: n)
+    n=cl_put(edit dst:, pos: n, part: b"\x60 holds a time computed from \x60performanceNow()\x60, the milliseconds since this launch, which start again at 0 on every launch, so the kept value is wrong after a relaunch. Keep the wall-clock time, \x60time.epochAtZero + performanceNow()\x60 (with \x60resource time = exactTime() as shape T\x60 and \x60epochAtZero: number\x60 in \x60T\x60), or a duration, \x60performanceNow() - start\x60 (docs/recipes/timer-that-survives-relaunch.md)")
+  else:
+    n=cl_put(edit dst:, pos: n, part: b"this argument to \x60")
+    n=cl_wl_name(d:, i: cl_wl_up(d:, i:), edit o: dst, p: n)
+    n=cl_put(edit dst:, pos: n, part: b"\x60 is computed from \x60performanceNow()\x60, the milliseconds since this launch, which start again at 0 on every launch, so a time the source keeps is wrong after a relaunch. Send the wall-clock time, \x60time.epochAtZero + performanceNow()\x60 (with \x60resource time = exactTime() as shape T\x60 and \x60epochAtZero: number\x60 in \x60T\x60), or a duration, \x60performanceNow() - start\x60 (docs/contract-grammar.md, \x60performanceNow()\x60)")
+  return cl_wl_finish(edit o: dst, at: pos, p: n)
+
+fn cl_diagnostics_performance_now(d: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_wl_x(d:, i: 0)==0 and cl_wl_y(d:, i: 0)==0: return 0
+  let size=cl_wl_end(d:, i: 0)
+  var higher: u32=0
+  var defs: Arena[u32]=arena_new(0)
+  var actions: Arena[u32]=arena_new(0)
+  var masks: Arena[u32]=arena_new(0)
+  var i: u32=1
+  while i<size:
+    let k=cl_wl_kind(d:, i:)
+    if k==71:
+      let msg=cl_wl_val(d:, i:)
+      let id=d.tail(cl_wl_start(d:, i:)).take(cl_wl_len(d:, i:))
+      let text=d.tail(cl_wl_start(d:, i: msg)).take(cl_wl_len(d:, i: msg))
+      if cl_warning_rank_rank(id:, message: text)<=1: higher+=1
+      if higher==CL_MAX_WARNINGS: return 0
+    if k==80 or k==63:
+      var mask: u32=31
+      if k==80 and cl_diagnostics_placeholder(d:, state: i): mask=1
+      if not defs.push(i) or not masks.push(mask): return CL_NONE
+    if k==83 and not actions.push(i): return CL_NONE
+    i=cl_wl_end(d:, i:)
+  var names: Arena[u32]=arena_new(0)
+  var next: Arena[u32]=arena_new(0)
+  var locals: Arena[ClDiagnosticsLocal]=arena_new(0)
+  var sends: Arena[u32]=arena_new(0)
+  var seen: Arena[ClWlKey]=arena_new(0)
+  for j in 0..<size:
+    if not names.push(0) or not next.push(0): return CL_NONE
+  // Each changed round adds at least one of five possible bits.
+  let rounds=(defs.len+1)*5
+  for r in 0..<rounds:
+    for j in 0..<defs.len:
+      let decl=defs.at(j)
+      let body=cl_wl_val(d:, i: decl)
+      if body==0: return CL_NONE-1
+      let v=cl_diagnostics_eval(d:, id: body, names:, edit locals:)
+      if v==CL_NONE: return CL_NONE
+      next[decl]=names.at(decl)|(v&masks.at(j))
+    for j in 0..<actions.len:
+      if not cl_diagnostics_entries(d:, action: actions.at(j), names:, edit next:, publish: false, edit seen:, edit sends:): return CL_NONE
+    var changed=false
+    for j in 0..<defs.len:
+      let decl=defs.at(j)
+      if names.at(decl)!=next.at(decl): changed=true
+      names[decl]=next.at(decl)
+    if not changed: break
+  for j in 0..<actions.len:
+    if not cl_diagnostics_entries(d:, action: actions.at(j), names:, edit next:, publish: true, edit seen:, edit sends:): return CL_NONE
+  var n: u32=0
+  for j in 0..<defs.len:
+    let decl=defs.at(j)
+    if cl_wl_kind(d:, i: decl)==80 and cl_wl_x(d:, i: decl)!=0 and (names.at(decl)&1)!=0:
+      n=cl_diagnostics_clock_error(d:, i: decl, state: true, pos: n, edit dst:)
+  for j in 0..<sends.len:
+    n=cl_diagnostics_clock_error(d:, i: sends.at(j), state: false, pos: n, edit dst:)
+  return n

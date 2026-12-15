@@ -45,9 +45,7 @@ fn ca_check_locality(x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8]) -> u32
 			if not first:
 				p=ca_text(edit d:, p:, s: b", ")
 			first=false
-			p=ca_byte(edit d:, p:, v: 34)
-			p=ca_name(edit d:, p:, x:, i:)
-			p=ca_byte(edit d:, p:, v: 34)
+			p=ca_quote(x:, i:, edit d:, pos: p)
 		i=ca_next(x:, i:)
 	if matches==0:
 		p=ca_text(edit d:, p:, s: b"} spans multiple components or shared state")
@@ -56,6 +54,12 @@ fn ca_check_locality(x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8]) -> u32
 		p=ca_text(edit d:, p:, s: b"]")
 		p=ca_byte(edit d:, p:, v: 0)
 	return p
+
+// Preserve Some("") and empty chain members separately from None/end.
+fn ca_member_name(edit d: Slice[u8], p: u32, x: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	if ca_len(x:, i:)==0: return ca_byte(edit d:, p:, v: 253)
+	return ca_name(edit d:, p:, x:, i:)
 
 fn ca_check_only_writes(x: Slice[u8], edit d: Slice[u8]) -> u32:
 	facets no_gc, fuel
@@ -67,7 +71,7 @@ fn ca_check_only_writes(x: Slice[u8], edit d: Slice[u8]) -> u32:
 		if fp==0:
 			p=ca_byte(edit d:, p:, v: 0)
 			p=ca_byte(edit d:, p:, v: 0)
-			p=ca_name(edit d:, p:, x:, i: kind)
+			p=ca_member_name(edit d:, p:, x:, i: kind)
 			p=ca_byte(edit d:, p:, v: 0)
 			p=ca_byte(edit d:, p:, v: 0)
 			p=ca_text(edit d:, p:, s: b"unknown action `")
@@ -94,11 +98,11 @@ fn ca_check_only_writes(x: Slice[u8], edit d: Slice[u8]) -> u32:
 	while i!=0:
 		if ca_tag(x:, i:)==CA_WRITE and ca_find(x:, root: 1, tag: CA_ALLOW, key: i)==0:
 			p=ca_byte(edit d:, p:, v: 0)
-			p=ca_name(edit d:, p:, x:, i:)
+			p=ca_member_name(edit d:, p:, x:, i:)
 			p=ca_byte(edit d:, p:, v: 0)
 			var j=ca_child(x:, i:)
 			while j!=0:
-				p=ca_name(edit d:, p:, x:, i: j)
+				p=ca_member_name(edit d:, p:, x:, i: j)
 				p=ca_byte(edit d:, p:, v: 0)
 				j=ca_next(x:, i: j)
 			p=ca_byte(edit d:, p:, v: 0)
@@ -120,7 +124,7 @@ fn ca_check_only_writes(x: Slice[u8], edit d: Slice[u8]) -> u32:
 	i=ca_child(x:, i: fp)
 	while i!=0:
 		if ca_tag(x:, i:)==CA_WRITE:
-			p=ca_name(edit d:, p:, x:, i:)
+			p=ca_member_name(edit d:, p:, x:, i:)
 			p=ca_byte(edit d:, p:, v: 0)
 		i=ca_next(x:, i:)
 	p=ca_byte(edit d:, p:, v: 0)

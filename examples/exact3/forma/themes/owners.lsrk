@@ -1,0 +1,81 @@
+// Three indices over non-colours by variable, token and base.
+// The other four address redefinitions, inline shadows, colour
+// variables and the names of the colours that actually mapped.
+fn forma_twoff(s: Slice[u8],field: u32) -> u32:
+	facets no_gc, fuel
+	var p=9*(2*forma_count(s:,field: 0)+1)
+	for i in 1..<field/4: p+=3*(2*forma_count(s:,field: 4*i)+1)
+	return p
+
+fn forma_twfind(s,key: Slice[u8],tab: Slice[u32],field: u32) -> u32:
+	let id=forma_xlookup(s:,key:,tab:,start: forma_twoff(s:,field:),count: 2*forma_count(s:,field:)+1)
+	if id==0: return 0
+	return forma_entry(s:,field:,i: id-1)
+
+fn forma_twstem(name: Slice[u8]) -> u32:
+	if name.len<2: return name.len
+	return forma_tsub(s: name,start: 2)
+
+fn forma_twbase_id(s,key: Slice[u8],tab: Slice[u32]) -> u32:
+	let count=2*forma_count(s:,field: 0)+1
+	return forma_xlookup(s:,key:,tab:,start: 6*count,count:)
+
+fn forma_twgear(s: Slice[u8],edit tab: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 0)
+	let base=forma_twoff(s:,field: 20)
+	if base+4*n>tab.len: return FORMA_SHORT
+	let count=forma_xindex(s:,field: 0,start: 0,last: false,edit tab:)
+	for i in 3*count..<9*count: tab[i]=0
+	for i in 1..<5:
+		let f=4*i
+		let used=forma_xindex(s:,field: f,start: forma_twoff(s:,field: f),last: false,edit tab:)
+	for i in base..<base+4*n: tab[i]=0
+	for i in 0..<n:
+		let registered=forma_twregister(s:,i:,base:,count:,edit tab:)
+	return base
+
+@export_abi
+pub fn forma_theme_substitute(s,key: Slice[u8],tab: Slice[u32],edit dst: Slice[u8]) -> u32:
+	let c=forma_twfind(s:,key:,tab:,field: 12)
+	if c!=0 and forma_twfind(s:,key: s.tail(s.read_u32_le(c+4)+4).take(forma_count(s:,field: c+4)),tab:,field: 16)!=0: return forma_string(edit dst:,pos: 0,s: s.tail(s.read_u32_le(c+4)+4).take(forma_count(s:,field: c+4)))
+	let id=forma_twbase_id(s:,key:,tab:)
+	if id==0: return 0
+	let row=forma_entry(s:,field: 0,i: id-1)
+	return forma_string(edit dst:,pos: 0,s: s.tail(s.read_u32_le(row+8)+4).take(forma_count(s:,field: row+8)))
+
+fn forma_twvalue(s,key: Slice[u8],tab: Slice[u32]) -> u32:
+	let redefined=forma_twfind(s:,key:,tab:,field: 4)
+	if redefined!=0: return FORMA_SHORT
+	if forma_twbase_id(s:,key: key.take(forma_twstem(name: key)),tab:)==0: return 0
+	return forma_xlookup(s:,key:,tab:,start: 0,count: 2*forma_count(s:,field: 0)+1)
+
+fn forma_twregister(s: Slice[u8],i,base,count: u32,edit tab: Slice[u32]) -> bool:
+	let row=forma_entry(s:,field: 0,i:)
+	let name=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+	let token=s.tail(s.read_u32_le(row+8)+4).take(forma_count(s:,field: row+8))
+	let stem=name.take(forma_twstem(name:))
+	let a=base+4*i
+	if forma_twfind(s:,key: token,tab:,field: 16)!=0:
+		tab[a+3]=FORMA_SHORT
+		return false
+	let slot=forma_bucket(data: s,key: token,table: tab,start: 3*count,count:)
+	let old=tab[slot+2]
+	if old==0:
+		let t=forma_bucket_set(edit table: tab,p: slot,off: s.read_u32_le(row+8)+4,size: token.len,value: i+1)
+		tab[a]=i+1
+		if forma_twfind(s:,key: stem,tab:,field: 4)==0:
+			let b=forma_bucket(data: s,key: stem,table: tab,start: 6*count,count:)
+			let id=forma_bucket_set(edit table: tab,p: b,off: s.read_u32_le(row)+4,size: stem.len,value: i+1)
+	else:
+		let first=forma_entry(s:,field: 0,i: old-1)
+		let v=s.tail(s.read_u32_le(first)+4).take(forma_count(s:,field: first))
+		if not forma_equal(a: stem,b: v.take(forma_twstem(name: v))):
+			tab[a+3]=old
+			return false
+		let g=base+4*(old-1)
+		let last=tab[g]
+		tab[base+4*(last-1)+1]=i+1
+		tab[g]=i+1
+	if name.len==stem.len: tab[base+4*(tab[slot+2]-1)+2]=i+1
+	return true

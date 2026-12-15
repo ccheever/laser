@@ -1,0 +1,51 @@
+from "types.lsrk" import CpAdmitted
+from "admission_types.lsrk" import CpBootCursor
+from "admission.lsrk" import cp_admitted_new
+from "admission.lsrk" import cp_admitted_answer
+from "admission.lsrk" import cp_admitted_member
+from "admission.lsrk" import cp_admitted_set_root_settings
+from "admission.lsrk" import cp_admitted_boot
+
+pub fn test_cp_admit_order() -> bool:
+	facets no_gc, fuel
+	var b=cp_admitted_new(links: 17)
+	if b.step!=1 or b.entry.plan!=0 or b.entry.used!=0 or b.entry.settings!=0: return false
+	if cp_admitted_answer(edit boot: b, reply: 2, handle: 42)!=8: return false
+	if cp_admitted_answer(edit boot: b, reply: 1, handle: 9)!=2: return false
+	if cp_admitted_member(boot: b, member: 1)!=0: return false
+	if cp_admitted_answer(edit boot: b, reply: 2, handle: 42)!=3: return false
+	if cp_admitted_answer(edit boot: b, reply: 3, handle: 43)!=8: return false
+	if cp_admitted_set_root_settings(edit boot: b, store: 27): return false
+	if cp_admitted_boot(boot: b, entry: 0, offered: 0)!=0xffffffff: return false
+	if cp_admitted_answer(edit boot: b, reply: 3, handle: 42)!=4: return false
+	if cp_admitted_answer(edit boot: b, reply: 4, handle: 42)!=8: return false
+	if cp_admitted_member(boot: b, member: 1)!=9 or cp_admitted_member(boot: b, member: 2)!=17: return false
+	if cp_admitted_member(boot: b, member: 3)!=42 or cp_admitted_member(boot: b, member: 4)!=0: return false
+	if not cp_admitted_set_root_settings(edit boot: b, store: 27): return false
+	if cp_admitted_member(boot: b, member: 4)!=27 or cp_admitted_member(boot: b, member: 5)!=0: return false
+	if not cp_admitted_set_root_settings(edit boot: b, store: 4): return false
+	if cp_admitted_member(boot: b, member: 4)!=4: return false
+	for mask in 0..<32:
+		if cp_admitted_boot(boot: b, entry: 0, offered: mask)!=0: return false
+		if cp_admitted_boot(boot: b, entry: 1, offered: mask)!=mask%2: return false
+		if cp_admitted_boot(boot: b, entry: 2, offered: mask)!=((mask%8)|2): return false
+		if cp_admitted_boot(boot: b, entry: 3, offered: mask)!=((mask%16)|2): return false
+	return cp_admitted_boot(boot: b, entry: 4, offered: 0)==0xffffffff
+
+pub fn test_cp_admit_refusal() -> bool:
+	facets no_gc, fuel
+	for stop in 1..<4:
+		var b=cp_admitted_new(links: 2)
+		for i in 1..<stop:
+			if cp_admitted_answer(edit boot: b, reply: i, handle: 88)!=i+1: return false
+		if cp_admitted_answer(edit boot: b, reply: stop, handle: 0)!=5: return false
+		if b.step!=5 or b.entry.plan!=0 or b.entry.links!=0 or b.entry.used!=0 or b.entry.settings!=0: return false
+		if cp_admitted_answer(edit boot: b, reply: 5, handle: 88)!=8: return false
+	return true
+
+pub fn test_cp_admit_start() -> bool:
+	facets no_gc
+	var b=cp_admitted_new(links: 1)
+	if b.entry.links!=1: return false
+	b.step=0
+	return cp_admitted_answer(edit boot: b, reply: 0, handle: 10)==8 and b.step==0

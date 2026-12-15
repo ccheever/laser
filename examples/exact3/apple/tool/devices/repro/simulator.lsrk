@@ -1,0 +1,4 @@
+// Can the host retain and lend a K-owned path arena between installations?
+@export_abi
+pub fn retain_bundle(edit paths: Arena[u8], byte: u8) -> bool:
+	return paths.push(byte)

@@ -45,17 +45,17 @@ column id and canonical bytes to gc_staging_stage. The result gives
 status and byte offset. gc_staging_cancel releases unpublished rows and
 gc_staging_commit publishes in ordinal order, including empty bundles.
 Breaks carry the committed handles. Read a Transform only after checking
-gc_world_has. Despawn operates on leaves. Tree will provide postorder
-for a whole subtree. K scans free slots in index order and permanently
+gc_world_has. Despawn operates on leaves. [Tree](../tree/world.lsrk) supplies
+postorder for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 15,857 lines of oracle code include the Rust observers, K replay driver,
+Its 18,929 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. The current runtime
-bridge uses K for column lookup, both ordinal checks and the
-pending pose break queue. Rust still stores arbitrary typed rows.
+bridge uses K for column lookup, both ordinal checks, duplicate
+row admission and the pending pose break queue. Rust still stores arbitrary typed rows.
 See [the receipt](evidence.json) for the last full run.
 
 ## Scratch ownership
@@ -132,11 +132,15 @@ releasing the writer. K hashes the presence byte and canonical word
 with game/data's length-prefixed SipHash and invalidates the digest on
 change. A content owner supplies its sealed digest on replacement.
 
-The [typed path](access.lsrk) keeps a u64 per slot. Zero is free,
+[GcResourceGuards](guard_owner.lsrk) stores a content flag and a u64
+in a typed K arena per World. Each [transition](access.lsrk) operates
+on the selected slot. The packed control retains its own copy of
+that word to compare the same transitions. Zero is free,
 u64 max means one writer, and other values count readers. Pass the
 current word and the backing borrow result to gc_resource_open.
 Only a zero status grants access. Status 1 means unset, 2 conflict,
 3 frozen world, 4 immutable content and 5 exhausted reader count.
+The session refuses a nonexistent physical slot with status 6.
 Keep the returned word until another admission or release changes
 it. Call gc_resource_close once for each successful guard, using
 the current word and the guard's mode. The Rust host retains
@@ -278,9 +282,18 @@ outside this implementation.
 
 The World check joins the base and World libraries and reuses the
 [lead adapter](../oracle/adapter/test.sh) with --joined. The same
-bridge serves the full combined build. Allocate gc_scratch_words(n)
-words for n types. A zero result refuses the allocation. Keep all
-metadata private to the World. The [search](scratch_search.lsrk) requests TypeId
+bridge serves the full combined build. Each World starts a
+[GcScratchLoans](scratch_owner.lsrk) session at epoch zero. A K arena
+keeps the successful epoch and live ticket of each type. It refuses
+an epoch change during a loan. An interrupted clear or callback
+returns the slot with the previous epoch marker. A retry in the
+same tick must clear it again.
+
+Only a proof needs a packed projection. For that comparison lend
+gc_scratch_words(n) words for n types. A zero result refuses the
+allocation. Keep all metadata private to the World. The separate
+packed implementation remains in the differential controls.
+The [search](scratch_search.lsrk) requests TypeId
 equality one slot at a time in insertion order. A match selects
 that slot. On exhaustion K asks for the default value of one new
 slot. The adapter constructs it before publishing, so a panic
@@ -343,13 +356,18 @@ release. A final count checks that all issued pages were freed.
 
 ## Registered staged writes
 
-Call [gc_staging_column](columns.lsrk) with a directory of saved
+The runtime adapter creates one [GcStageDirectory](column_owner.lsrk)
+per immutable schema on first lookup. Each arena entry holds the saved
+id, physical slot and game writer flag together. Insertion checks order,
+uniqueness and the reserved slot before publishing the entry. A failed
+lookup leaves the directory intact. The host drops the session with
+the schema. The separate packed comparison calls
+[gc_staging_column](columns.lsrk) with a directory of saved
 column ids in strictly increasing order. Each record holds three u64
 words, the id, the physical slot and the writer. The writer is 1 for
 a game and 0 for the engine. An accepted row returns its physical u32
 slot. The sentinel u32 max covers a missing id, an engine column and a
 malformed row. Resolve the slot before checking the entity ordinal.
-The runtime adapter caches this directory once per immutable schema.
 The typed Rust store still validates and decodes registered rows. The
 separate Transform specialization above owns all of those steps in K.
 
@@ -381,12 +399,14 @@ the sealed flag and the first matching operation ordinal with
 the typed slot. The u32 maximum means there is no paged callback.
 Both loans end after construction.
 
-For each resource list, keep the original list id followed by its
-widened base in a single u64 loan for the world's lifetime. The
+[GcResourceLists](list_owner.lsrk) keeps each list id and u32 base
+in a K arena for the world's lifetime. Lookups select the first
+matching registration, even when consecutive lists have the same
+base. The packed control still lends a flat table of u64 pairs. The
 [Store lookup](vendor/game/store/base/listed_slot.lsrk) checks the
 u32 addition. Results 4294967296 and 4294967297 distinguish a missing
 list from overflow or a malformed loan. Rust still supplies the type
-constants, registered names, payload operations and diagnostic text.
+constants, registered names, payload operations and panic delivery.
 
 ## Owning rows in the fork test
 
@@ -667,6 +687,14 @@ Immutable content uses its registered name. A zero length refuses
 an inconsistent request before touching the buffer. The runtime
 adapter retains Rust's panic payload type and forwards the text.
 
+When gs_listed_slot reports an absent list, gc_resource_unlisted
+formats the complete registration hint. Pass the type name plus
+128 bytes of output space. The delivery flag omits the type name.
+The [observer](oracle/resource_text/observe.rs) tries both read
+methods, mutable access and insertion. A fifth case passes the
+empty release name directly to Store. Each K call first gets a
+loan one byte too short and then an exact fit.
+
 The [restore replay](oracle/scratch_restore/replay.lsrk) uses the same
 Example steps for the two original games and the loaded game. It
 creates the engine column shapes and the Total resource, writes the
@@ -724,11 +752,15 @@ World guards. Successful loans keep their tickets. A conflicting
 access preserves the borrow error. Only absence writes a diagnostic.
 The [formatter](missing.lsrk) needs the type name length plus 64
 bytes of scratch. Too little space leaves the destination unchanged.
-The native adapter asks Store for the typed loan and supplies K with
-the entity, liveness and type name after a miss. Rust unwinds with the
-returned string. The release Wasm host keeps its numeric error path.
-The [replay](oracle/missing/replay.lsrk) compares ten messages,
-including an old generation after reuse and the maximum handle.
+The native adapter asks Store for the typed loan. On a miss it
+calls World::alive. That method probes the allocator once through
+Store::at. The [Store matcher](vendor/game/store/store/allocator.lsrk)
+checks occupancy and compares the requested generation with the
+row. K then formats the error. Rust unwinds with the returned
+string. The release Wasm host keeps its numeric error path.
+The [replay](oracle/missing/replay.lsrk) compares fourteen messages,
+including a vacant slot at generation zero, a recycled index, a
+generation differing only in its top bit and the maximum handle.
 
 ## The ignored scratch assertion
 
@@ -850,23 +882,41 @@ with the byte string obtained from the unmodified crate.
 
 ### Pending pose breaks
 
-[The queue](pending_breaks.lsrk) is shared by ordinary spawns,
-staging commits, parent changes and teleports. Its first u64
-counts active requests. Each subsequent word stores the index
-below the generation. Request the backing length from
-gc_pending_break_words before a batch. Preserve its prefix on
-growth. Zero indicates an invalid header or unrepresentable
-length. A failed push leaves every word unchanged.
+Ordinary spawns, staging commits, parent changes and teleports
+append to the same queue. [gc_pending_break_span](break_pages.lsrk)
+accepts a u64 offset and the number still to append. It gives the
+page, slot, count on that page and the next offset. A nonempty
+request gets zero count if its final offset would overflow.
 
-gc_pending_break_take consumes the prefix without deallocating
-storage. Hold the loan exclusively while reading the returned
-number of requests through gc_pending_break_entity. The new
-queue is empty even if the caller stops reading early. Tree still
-filters dead generations and determines unique roots. The host
-keeps the typed Entity conversion and provides backing storage.
+Each [GcBreakPage](break_owner.lsrk) owns an arena for 256
+[GcEntity](../types.lsrk) rows. The [native adapter](../oracle/adapter/breaks.rs)
+keeps the session directory and the u64 cursor between calls.
+The generated host API constructs and drops each page. The K
+owner refuses an append past the last slot. Its take method
+retains a readable prefix for one exclusive loan. Further appends
+reuse the arena and discard even an unread suffix. A second take
+returns zero. Reads before take, past the prefix or into a short
+buffer fail without writing. Tree filters dead generations and
+determines unique roots.
+
+The [packed ABI](pending_breaks.lsrk) also runs in a separate
+control executable. The first u64 counts active requests. Each
+subsequent word stores the index below the generation. Request
+the backing length from gc_pending_break_words before each run.
+Preserve the prefix on growth. A failed push leaves every word
+unchanged. Hold the loan exclusively after gc_pending_break_take
+while reading its prefix through gc_pending_break_entity.
 [The replay](oracle/pending_breaks/replay.lsrk) compares every
 queued handle with the bounded World owner and checks the six
 flat-world presentations from the original Rust game.
+
+The [packed](oracle/break_pages/replay.lsrk) and
+[arena](oracle/break_pages/owner_replay.lsrk) comparisons check
+1,032 returned handles over six drains, including an empty
+drain and one stopped after its first row. The largest batch
+spans three pages. The [offset tests](oracle/break_pages/limits.lsrk)
+cross 2^32 requests, 2^32 pages and the u64 end. They exercise
+the arithmetic without allocating all preceding pages.
 
 ### Missing capabilities
 
@@ -964,3 +1014,157 @@ checkpoints and compares every encoding and digest after replacement,
 write and restore. The [native sample](oracle/string_resources/sample.rs)
 compares both accepted and refused UTF-8 inputs to the Rust codec.
 This specialization is separate from the generic runtime bridge.
+
+## Pose revision publication
+
+[GcPoseCursor](propagation.lsrk) belongs to one World. Call
+gc_world_begin_pose with the current store revision before handing
+the World and cursor.published to hierarchy propagation. Finish
+once with the outcome. A failed call discards the pending revision.
+A successful call publishes the sampled revision even when writing
+the computed poses changed the store. A checkpoint restore or a
+derived-column rebuild uses gc_world_adopt_pose after the columns
+are ready. A second start or adoption while running fails without
+changing the cursor.
+
+The [adapter](../oracle/adapter/propagation.rs) catches an unwind
+to release the cursor and resumes the same panic. The hierarchy
+code still owns traversal and composition. The [observer](oracle/propagation/observe.rs)
+runs against the unmodified crate and a copy that logs the private
+revisions. Of 20 propagation calls, seven changed the store revision
+during the step. The trace also covers three rebuilds and three
+checkpoint restores. Failed, nested and stale acknowledgements
+have separate K controls.
+
+## Stage a row once per column
+
+The [admission bitset](staging_keys.lsrk) uses one bit per
+ordinal in each column reached by a staging. Start each column
+with an empty loan. After the column and ordinal checks, call
+gc_stage_admit before the reader. A duplicate returns the text
+of the Invalid reason at offset zero. A zero word count with no
+reason means the caller supplied an invalid ordinal, bitset or
+diagnostic buffer. Extend the bitset to the requested word count
+with zeroes before lending it back. The limit is the batch size
+rounded up to a whole word.
+
+Keep the staging exclusive until gc_stage_finish receives the
+reader's result. It sets the bit only on success. A decoder error
+or panic leaves the row available for retry. Commit and cancel
+both release the bitsets. The [adapter](../oracle/adapter/staging_keys.rs)
+uses the selected physical slot in a generated session.
+Each [GcStageKeys](stage_owner.lsrk) owns a growable arena of
+u64 words for one physical column. Admission grows it only as far
+as the requested word. The owner lends a single copied word at
+ordinal k modulo 64 to the same packed admission and completion
+functions. It writes the resulting word back after completion.
+The [owner replay](oracle/staging_keys/owner_replay.lsrk) and
+the separate packed control use the same Rust observations.
+
+Store retains the typed payload
+and checks its own table when it receives a fresh key. Duplicates
+never reach its decoder. Readers for arbitrary game types and the
+general move into Store still run in Rust.
+
+The [Rust observer](oracle/staging_keys/observe.rs) submits 704
+requests in two batches of 267. The first is cancelled and the
+second committed. Both columns see truncated, valid and duplicate
+writes on both sides of word boundaries. The native adapter also
+checks the complete public error string and committed values.
+
+## Scratch epoch exhaustion
+
+[gc_scratch_epoch](epochs.lsrk) advances the same scratch metadata
+used by the clear and loan operations. Give it 24 bytes for a
+diagnostic. Zero means success. At the final epoch the call writes
+the reason and returns its length without changing the owner. The
+adapter raises an owned String, matching the payload of Rust's
+checked increment. A malformed owner, a live loan or an undersized
+diagnostic loan on exhaustion returns u32 max.
+
+The [private observer](oracle/epochs/observe.rs) sets the starting
+epoch in a temporary copy of the scratch module. Each of seven
+starts has three calls. The six exhausted calls retain the
+maximum value. Only the private comparison and omission probe
+get the test accessor. Neither stock Cargo suite sees it.
+
+## Retry after a resource clone panics
+
+[gc_resource_write_claim](clone_failure.lsrk) checks uniqueness
+on each mutable dereference. The adapter publishes the returned
+guard state and marks the slot before calling a game's Clone
+implementation. If that callback panics, the guard stays written
+and the slot keeps its original shared value. A second request
+while still shared returns the diagnostic. The adapter raises an
+owned String as Rust's Option::expect does. If the last other
+owner drops, a written guard can use its now exclusive value.
+
+The [fixture](oracle/clone_failure/observe.rs) holds a checkpoint
+through a failing clone and two retries. A new guard copies once
+and makes three writes. Opening the checkpoint still yields the
+original value. The comparison records values, clone counts and
+both panic payload types over three rounds. Rust supplies the
+opaque allocation, Clone callback and unwind.
+
+## Resource presence and encoding
+
+[GcResourceCell](cells.lsrk) owns the presence byte, revision
+and cached digest of a physical slot. A zero presence byte is an
+absent value. The digest of that one-byte encoding may itself be
+cached. A present resource starts with byte one, followed by its
+typed encoding. The adapter borrows the underlying cell on each
+read to preserve borrow errors, even when it needs only the tag.
+A restore installs the tag and any seal together. The host still
+keeps the typed reference and calls the resource's encoder.
+
+[GcResourceCells](cell_owner.lsrk) keeps those records in a K arena.
+The host holds a shared session handle plus a physical ordinal per
+slot. A read projects the revision, known bit, digest and tag in
+that order. The projection is temporary. The packed comparison uses
+the same transitions on an explicitly lent record.
+
+Call gc_cell_swap after swapping the payload. On a normal write
+it publishes the new revision and clears the cache. For the seeded
+early destructor it publishes only the new presence byte and asks
+for release. If release returns, repeat with first=false to finish
+invalidation. The early destructor can unwind before that point.
+The [control](oracle/cells/limits.lsrk) checks both states.
+
+The [fixture](oracle/cells/observe.rs) runs 96 requests including
+a stored zero, u32 max, mutable writes and restores to a retained
+checkpoint and an empty one. The [private probe](oracle/cells/probe.rs)
+calls the original presence test, encoder and hash methods. Its
+adapter copy calls the replacements. The byte and digest replay
+uses a single u32 resource. Arbitrary resource encoders remain
+host callbacks.
+
+## Content seals
+
+[gc_seal_claim](seals.lsrk) accepts operation 0 for an insert,
+1 for an ordinary decoded value and 2 for a digest read. A successful
+read returns the stored digest, including zero. The first two calls
+succeed only on ordinary slots. Give the check 128 bytes for its
+diagnostic. Status 1 requests a static string. Status 2 requests
+an owned String. For status 3, insert the registered resource name
+at the split point. Release Wasm retains the E0498 callback. Status
+4 reports an invalid operation or too little space for a refusal.
+
+The [probe](oracle/seals/probe.rs) uses an ordinary resource, a
+computed resource and two deliberately inconsistent setups in
+private copies. One setup removes the digest. The other removes
+the callback. Neither is a public setup path. The probe checks the
+post-call value, the digest or the panic payload and its exact text.
+The [K replay](oracle/seals/replay.lsrk) computes the content digest
+from a single byte. It hashes the presence byte too for an ordinary
+resource. The live adapter keeps the opaque codec and unwinding.
+
+### Scratch storage limits
+
+The [limits test](oracle/scratch/limits.lsrk) uses two more instances
+of the same owner body. The first uses a 16-byte arena and begins two
+tickets below exhaustion. An append past that capacity must leave
+the first loan live and the last ticket available. The final loan can
+then complete. The next request must refuse before charging a clear.
+The second instance passes the first unrepresentable type count
+to the size calculation. This exercises the zero-length refusal
+without allocating hundreds of millions of entries.

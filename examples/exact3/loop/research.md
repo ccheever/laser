@@ -519,3 +519,62 @@ adapter. The larger unit run is in progress. Both evidence files
 retain the previous run's input digests. Reader and census coverage
 await the live replay. See units/research.md for the standalone
 comparisons, the missed cases and the four separate timeout retries.
+
+## Price events in the combined library
+
+The full Linux check on 111bd8f6a passed with compiler 91ed8193.
+The evidence copy matched 344 tracked files by Git object ID before
+publication. Native and Wasm each had 1,914 approved and 1,778 residual
+sites. Each K mode passed 78 scheduler, 49 process and 1,449 unit
+batches. There were 777 distinct scheduler inputs and 1,954 Wasm calls.
+The common module replayed 256 path index cases and 193 event traces.
+All 89 records and 503 fields passed. A joint adapter passed 17 original
+cases and two contracts. It made 507 selection calls and 45 dependency
+queries. Both bypasses failed their controls. The five process service
+walks included a chain of 1,100 aliases.
+
+This checkpoint predates workspace discovery and copied declarations.
+The first standalone replay of those changes reached the Wasm lookup
+timeout recorded in units/research.md. The compact lookup trial passed
+on its own. Coverage remains unchanged until the expanded group passes.
+
+## Vendored TOML reader
+
+vendor/toml holds reader, position, diagnostic, render, projection and
+map from examples/exact3/base/toml at c0653f73d unchanged (see
+vendor/toml/SOURCE). units/decode.lsrk uses schema 4 for Unit. These
+are not part of snapshot 006, whose 13-word reader under
+vendor/base/toml stays with the process services archive. The two
+layouts never share a module. Replace with the snapshot that
+publishes the 16-word reader when it lands.
+
+## Unit declarations, validation and selection in K
+
+On compiler 335a4d45 the units group moved the remaining Rust bodies of
+unit loading into K, apart from file IO. lo_units_decode replaces
+parse_unit through the vendored TOML reader and projection. Unit
+validation, settings, pooled limits, the budget path projection,
+undeclared-path classification and selection each have their own K
+entry and LOOP_UNIT_BYPASS control. The Rust adapter now only lists and
+reads table files, interns the catalog and computes artifact keys. See
+units/README.md for the interfaces and units/research.md for the
+evidence.
+
+Two kinds of evidence changed the code this session:
+
+* Mutation ledgers. Retesting each survivor against the harness showed
+  four gaps: unknown message codes, subjects that are not UTF-8, a
+  dotted timing path, and an owner-less match on an empty package. New
+  Rust rows and replay checks close them. The decode sweep showed that
+  a generous dst precheck hid every capacity guard. The replay now
+  searches the least loan of each kind for every row.
+* A native differential test of one million mutated declarations. It
+  found that the vendored projection accepted `platform.linux = "p"`
+  and located an unknown variant given as a table at its value.
+  decode.lsrk now matches serde on both. It also found that the
+  vendored reader converts numbers while reading, while toml 1.x
+  converts them lazily. That is reported against base/toml in
+  BLOCKERS.md, and its 172 refusals are counted apart from passes.
+
+All 107 pinned files now have a coverage row. The lead's ledger holds
+untouched rows for the 89 files of groups that have not started.

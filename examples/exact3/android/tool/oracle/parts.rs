@@ -3,6 +3,9 @@ fn emit(tag: &str, bytes: &[u8], answer: String) {
     println!("{tag} {raw} {answer}");
 }
 
+fn lit(v: &[u8]) -> String {
+    format!("b\"{}\"", v.iter().map(|b| format!("\\x{b:02x}")).collect::<String>())
+}
 fn measure_case(data: &[u8], hello: bool, delivery: bool, save: bool) {
     let product = if hello {
         Product::Hello
@@ -53,6 +56,11 @@ fn measure_case(data: &[u8], hello: bool, delivery: bool, save: bool) {
                 "PT_LOAD #1",
             ];
             code = reasons.iter().position(|r| e.starts_with(r)).unwrap() + 1;
+            // Rust names the entry in these two texts; K reports its span.
+            if code == 4 || code == 6 {
+                let name = e.split_once(" entry ").unwrap().1.rsplit_once("; ").unwrap().0;
+                checks.push_str(&format!(" and problem[1]=={} and s.eq_at(problem[0],{})", name.len(), lit(name.as_bytes())));
+            }
         }
     }
     emit("apk",data,format!("var sizes: FixedArray[u64,7]=fixed_new()|var problem: FixedArray[u32,2]=fixed_new()|return at_measure(data: s,hello: {hello},delivery: {delivery},edit sizes: sizes.as_mut_slice(),edit problem: problem.as_mut_slice())=={code}{checks}"));
@@ -84,6 +92,9 @@ fn text_case(s: &str, save: bool) {
     } else {
         0
     };
+    assert_eq!(is_bundled_image_asset(s),adapted::is_bundled_image_asset(s),"{s:?}");
+    assert_eq!(is_bundled_video_asset(s),adapted::is_bundled_video_asset(s),"{s:?}");
+    assert_eq!(is_bundled_font_asset(s),adapted::is_bundled_font_asset(s),"{s:?}");
     let idx = dex_entry_index(s);
     let package = normalize_package(s);
     assert_eq!(package, adapted::normalize_package(s), "{s:?}");
@@ -140,6 +151,10 @@ fn args_case(args: &[&str], save: bool) {
                 "return {call}=={}",
                 reasons.iter().position(|s| error.starts_with(s)).unwrap() + 1
             ));
+            // The unknown flag is named by its argv position.
+            if let Some(p) = args.iter().position(|a| error.starts_with(&format!("unknown verify-hybrid flag {a:?};"))) {
+                body.push_str(&format!(" and opts[0]=={p}"));
+            }
         }
         Ok(o) => {
             let index = |s: Option<&str>| {
@@ -171,10 +186,74 @@ fn args_case(args: &[&str], save: bool) {
     emit("args", args.concat().as_bytes(), body);
 }
 fn main() {
+    // A sparse zero-initialized allocation touches only the EOCD page.
+    #[cfg(target_pointer_width = "64")]
+    {
+        let mut large = vec![0u8; (1usize << 32) + 1];
+        for len in [large.len(), large.len() - 1, large.len() - 2] {
+            let data = &large[..len];
+            let expected = measure(data, Product::Hello, false);
+            assert_eq!(
+                expected,
+                Err("APK ZIP directory is malformed; rebuild the APK".into())
+            );
+            assert_eq!(
+                adapted::measure(data, Product::Hello, false),
+                expected,
+                "len {len}"
+            );
+        }
+        // Relocate the same signed fixture beyond the 32-bit size limit.
+        // Only the central directory, footer and signature need new offsets.
+        let original = fixtures::archive(0, 16384, true);
+        let (_, cd, _) = directory(&original).unwrap();
+        let block = signature(&original, cd).unwrap();
+        let shifted = large.len() - (original.len() - cd);
+        large[..cd - block].copy_from_slice(&original[..cd - block]);
+        large[shifted - block..].copy_from_slice(&original[cd - block..]);
+        let off = large.len() - 6;
+        large[off..off + 4].copy_from_slice(&(shifted as u32).to_le_bytes());
+        let expected = measure(&large, Product::Hello, false);
+        assert!(expected.is_ok(), "{expected:?}");
+        assert_eq!(adapted::measure(&large, Product::Hello, false), expected);
+        assert_eq!(adapted::directory_in_range(&large, 3, 6), directory(&large));
+        drop(large);
+        // A signature length word with a nonzero high half: Rust refuses it.
+        // A reader that dropped or shifted the high half would find a block
+        // 2 GiB long, so the 3 GiB input carries a start word for that block.
+        let len = 3usize << 30;
+        let mut wide = vec![0u8; len];
+        let n = (1u64 << 32) + 24;
+        wide[len - 24..len - 16].copy_from_slice(&n.to_le_bytes());
+        wide[len - 16..].copy_from_slice(b"APK Sig Block 42");
+        for shifted in [(1u64 << 31) + 24, 24] {
+            let start = len - shifted as usize - 8;
+            wide[start..start + 8].copy_from_slice(&shifted.to_le_bytes());
+        }
+        assert_eq!(signature(&wide, len), None);
+        assert_eq!(adapted::signature(&wide, len), None);
+    }
     assert_eq!(
         parse_verify_hybrid_args(&[], "usage").is_err(),
         ffi::at_parse_args(b"", &[0], &mut [0; 10]).unwrap() != 0
     );
+    zip_extent_cases();
+    parts_count_cases();
+    apk_flip_table();
+    elf_flip_table();
+    text_tables();
+    symbol_tables();
+    needle_tables();
+    sort_tables();
+    signer_table();
+    hybrid_tables();
+    symbol_line_cases();
+    launch_number_cases();
+    signature_length_cases();
+    directory_count_cases();
+    entry_field_cases();
+    apk_matrix_cases();
+    elf_edge_cases();
     generated_cases();
     app_cases();
     vector_cases();
@@ -182,10 +261,12 @@ fn main() {
     hosts::host_cases();
     selectors::cases();
     game_ref::cases();
+    game_ref::tables();
     rows::fixture_cases();
     rows::cases();
     rows::generated();
     dex_inputs();
+    dex_tables();
     let mut zero = fixtures::bundle(b"ok");
     zero[8] = 0;
     game_case(&zero, true);
@@ -335,11 +416,27 @@ fn main() {
         game_case(&shader[..i], true);
     }
     for s in [
-        b"EXASBND1\x01abcd",
+        &b"EXASBND1\x01abcd"[..],
         b"EXASBND1\x00abcd",
         b"EXASBND1\x01abcx",
+        b"EXASBND1\x01abc",
     ] {
         game_case(s, true);
+    }
+    // One key row whose word block is longer than the rest of the bundle.
+    for words in [26u32, 27, 100] {
+        let mut b = b"EXGSKEY1".to_vec();
+        for v in [1u32, 0, words] {
+            b.extend(v.to_le_bytes());
+        }
+        b.extend([0u8; 40]);
+        b.extend(std::iter::repeat(0x11).take(words as usize * 4));
+        b.extend(b"EXVKMNF1");
+        b.extend(1u64.to_le_bytes());
+        b.push(b'a');
+        b.extend(1u64.to_le_bytes());
+        b.push(0);
+        game_case(&b, true);
     }
     let line="V3.0 Signer: certificate SHA-256 digest: ab12\nV3.0 Signer: certificate SHA-1 digest: cd\n";
     for s in [
@@ -387,6 +484,15 @@ fn main() {
         text_case(&format!("assets/app_assets/{path}"), true)
     }
     args_case(&[], true);
+    for args in [
+        &["x"][..], &["x", "--expect-world", "w"], &["x", "--no-world", "--expect-world", "w"],
+        &["x", "--expect-world", "w", "--no-world"], &["x", "--package", "p", "--package", "q"],
+        &["x", "--app-dir", "d", "--unknown"], &["x", "--allow-cleartext", "--expect-dynamic-colours", "--bogus"],
+        &["x", "--expect-world", "\u{e9}"], &["x", "--package", "a.b", "--expect-world", "w", "--app-dir", "d"],
+        &["x", "--unstripped-android", "a", "--unstripped-surface", "b", "--expect-native-views"],
+    ] {
+        args_case(args, true);
+    }
     for flag in [
         "--app-dir",
         "--package",

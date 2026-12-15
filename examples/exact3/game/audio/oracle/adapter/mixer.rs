@@ -192,15 +192,16 @@ impl Mixer {
             usize::try_from(info[4]).unwrap(),
             usize::try_from(info[7]).unwrap(),
         );
-        let Some(sizes) = room(nb, queued, n, frames) else {
-            return Err(error(k::ga_alloc_failure(&mut self.m, end).unwrap(), &info));
-        };
+        let request = room(nb, queued, n, frames);
         let r = &mut self.spare;
-        let ready = buffers(r, sizes, true)
-            .and_then(|_| reserve(&mut self.levels, sizes[4]))
-            .and_then(|_| reserve(&mut self.report, sizes[5]))
-            .is_ok();
+        let ready = request.is_some_and(|sizes| {
+            buffers(r, sizes, true)
+                .and_then(|_| reserve(&mut self.levels, sizes[4]))
+                .and_then(|_| reserve(&mut self.report, sizes[5]))
+                .is_ok()
+        });
         if ready {
+            let sizes = request.unwrap();
             if info[6] != 0 {
                 std::hint::black_box(vec![0u8; usize::try_from(info[6]).unwrap()]);
             }

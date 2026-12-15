@@ -1,6 +1,6 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": [
@@ -177,15 +177,6 @@
         "vectors": 178
       },
       {
-        "name": "reject_tab",
-        "cwd": "$WORK/fault_tab",
-        "command": "$LASER test excerpt_test.lsrk",
-        "exit": 1,
-        "passed": 59,
-        "tests": 81,
-        "refused": true
-      },
-      {
         "name": "reject_bom",
         "cwd": "$WORK/fault_bom",
         "command": "$LASER test excerpt_test.lsrk",
@@ -195,11 +186,11 @@
         "refused": true
       },
       {
-        "name": "reject_left",
-        "cwd": "$WORK/fault_left",
+        "name": "reject_tab",
+        "cwd": "$WORK/fault_tab",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
-        "passed": 74,
+        "passed": 59,
         "tests": 81,
         "refused": true
       },
@@ -209,6 +200,15 @@
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 79,
+        "tests": 81,
+        "refused": true
+      },
+      {
+        "name": "reject_left",
+        "cwd": "$WORK/fault_left",
+        "command": "$LASER test excerpt_test.lsrk",
+        "exit": 1,
+        "passed": 74,
         "tests": 81,
         "refused": true
       },
@@ -231,15 +231,6 @@
         "refused": true
       },
       {
-        "name": "reject_width",
-        "cwd": "$WORK/fault_width",
-        "command": "$LASER test excerpt_test.lsrk",
-        "exit": 1,
-        "passed": 51,
-        "tests": 81,
-        "refused": true
-      },
-      {
         "name": "reject_short",
         "cwd": "$WORK/fault_short",
         "command": "$LASER test excerpt_test.lsrk",
@@ -249,8 +240,17 @@
         "refused": true
       },
       {
-        "name": "reject_overlay",
-        "cwd": "$WORK/fault_overlay",
+        "name": "reject_width",
+        "cwd": "$WORK/fault_width",
+        "command": "$LASER test excerpt_test.lsrk",
+        "exit": 1,
+        "passed": 51,
+        "tests": 81,
+        "refused": true
+      },
+      {
+        "name": "reject_disk",
+        "cwd": "$WORK/fault_disk",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 80,
@@ -258,8 +258,8 @@
         "refused": true
       },
       {
-        "name": "reject_disk",
-        "cwd": "$WORK/fault_disk",
+        "name": "reject_overlay",
+        "cwd": "$WORK/fault_overlay",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 80,
@@ -285,20 +285,20 @@
         "refused": true
       },
       {
-        "name": "reject_position",
-        "cwd": "$WORK/fault_position",
-        "command": "$LASER test excerpt_test.lsrk",
-        "exit": 1,
-        "passed": 80,
-        "tests": 81,
-        "refused": true
-      },
-      {
         "name": "reject_file",
         "cwd": "$WORK/fault_file",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 77,
+        "tests": 81,
+        "refused": true
+      },
+      {
+        "name": "reject_position",
+        "cwd": "$WORK/fault_position",
+        "command": "$LASER test excerpt_test.lsrk",
+        "exit": 1,
+        "passed": 80,
         "tests": 81,
         "refused": true
       },
@@ -672,15 +672,6 @@
         "refused": true
       },
       {
-        "name": "reject_exact_window",
-        "cwd": "$WORK/fault_exact_window",
-        "command": "$LASER test excerpt_test.lsrk",
-        "exit": 1,
-        "passed": 79,
-        "tests": 81,
-        "refused": true
-      },
-      {
         "name": "reject_id_bytes",
         "cwd": "$WORK/fault_id_bytes",
         "command": "$LASER test cap_test.lsrk",
@@ -690,12 +681,12 @@
         "refused": true
       },
       {
-        "name": "reject_shorter",
-        "cwd": "$WORK/fault_shorter",
-        "command": "$LASER test diff_test.lsrk",
+        "name": "reject_exact_window",
+        "cwd": "$WORK/fault_exact_window",
+        "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
-        "passed": 82,
-        "tests": 83,
+        "passed": 79,
+        "tests": 81,
         "refused": true
       },
       {
@@ -708,11 +699,11 @@
         "refused": true
       },
       {
-        "name": "reject_left_limit",
-        "cwd": "$WORK/fault_left_limit",
+        "name": "reject_shorter",
+        "cwd": "$WORK/fault_shorter",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
-        "passed": 78,
+        "passed": 82,
         "tests": 83,
         "refused": true
       },
@@ -722,6 +713,15 @@
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
         "passed": 82,
+        "tests": 83,
+        "refused": true
+      },
+      {
+        "name": "reject_left_limit",
+        "cwd": "$WORK/fault_left_limit",
+        "command": "$LASER test diff_test.lsrk",
+        "exit": 1,
+        "passed": 78,
         "tests": 83,
         "refused": true
       },
@@ -739,6 +739,9 @@
         "cwd": "$WORK/audit",
         "command": "kmutate cap.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/cap-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test cap_test.lsrk'",
         "exit": 1,
+        "reused": true,
+        "inputs_sha256": "d7a389f9b4055ddbbd619d2e60b10d408ae8bd807ff5e5b42230a56b9f0cc4a4",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "seeded": 40,
         "refused_count": 39,
         "timeouts": [],
@@ -760,6 +763,9 @@
         "cwd": "$WORK/audit",
         "command": "kmutate excerpt.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/excerpt-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test excerpt_test.lsrk'",
         "exit": 1,
+        "reused": true,
+        "inputs_sha256": "e105466a38b36a087f81eb721618d3323132d5036a3d3ccc269060d44788b8f5",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "seeded": 40,
         "refused_count": 35,
         "timeouts": [],
@@ -801,7 +807,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "5",
+            "seconds": "4",
             "source": "if count>140 and first>46: start=first-46"
           },
           {
@@ -811,7 +817,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "5",
+            "seconds": "4",
             "source": "if count-start>140: stop=start+140"
           }
         ]
@@ -821,6 +827,9 @@
         "cwd": "$WORK/audit",
         "command": "kmutate diff.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/diff-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test diff_test.lsrk'",
         "exit": 0,
+        "reused": true,
+        "inputs_sha256": "16fd28f5e7a36785998117ba3725fbb4b331662570ba60ae1c0aa22a699bdd3d",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "seeded": 40,
         "refused_count": 40,
         "timeouts": [],
@@ -832,7 +841,19 @@
   "inventory": {
     "files": 372,
     "lines": 168522,
-    "groups": 48
+    "groups": 48,
+    "physical_line_tables": [
+      "bake",
+      "projection",
+      "emit",
+      "proof",
+      "vocabulary",
+      "publish",
+      "session",
+      "locations",
+      "forma_edit",
+      "forma_emit"
+    ]
   },
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "pin_commands": [

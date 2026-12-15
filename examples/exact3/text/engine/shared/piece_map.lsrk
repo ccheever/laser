@@ -1,0 +1,45 @@
+pub record TePieceKey:
+	child: u32
+	part: u32
+	value: u32
+	zero: u32
+	one: u32
+
+fn te_piece_id(child, part: u32) -> u64:
+	return (as_u64(part)<<32)|as_u64(child)
+
+pub fn te_piece_value(rows: Arena[TePieceKey], child, part: u32) -> i64:
+	facets no_gc, fuel
+	var key=te_piece_id(child:, part:)
+	var i: u32=0
+	while i<rows.len:
+		let row=rows.at(i)
+		if row.child==child and row.part==part: return as_i64(row.value)
+		i=row.zero
+		if (key&1)!=0: i=row.one
+		key=key>>1
+	return -1
+
+pub fn te_piece_insert(edit rows: Arena[TePieceKey], child, part, value: u32) -> u32:
+	facets no_gc, fuel
+	let entry=TePieceKey(child:, part:, value:, zero: 0xffffffff, one: 0xffffffff)
+	if rows.len==0:
+		if rows.push(entry): return 1
+		return 2
+	var key=te_piece_id(child:, part:)
+	var i: u32=0
+	while i<rows.len:
+		var row=rows.at(i)
+		if row.child==child and row.part==part: return 0
+		var next=row.zero
+		if (key&1)!=0: next=row.one
+		if next==0xffffffff:
+			let slot=rows.len
+			if not rows.push(entry): return 2
+			if (key&1)!=0: row.one=slot
+			else: row.zero=slot
+			rows[i]=row
+			return 1
+		i=next
+		key=key>>1
+	return 2

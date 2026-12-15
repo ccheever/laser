@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 import run
+import links
 
 root = Path.cwd()
 work = run.work / 'joined'
@@ -127,6 +128,7 @@ def join(order, names):
     # Keep relative order within each partition, with all providers first.
     files.sort(key=lambda p: p.parts[0] != "vendor")
     info["sources"] = list(map(str,files))
+    imports = []
     blocks = []
     # Core borrows just the constants unless another provider needs a whole module.
     for f in ["vendor/web/types.lsrk","vendor/api/store.lsrk"]:
@@ -137,6 +139,10 @@ def join(order, names):
     for p in files:
         src = p.read_text()
         src = re.sub(r'^from "(?:.*/)?types\.lsrk" import Fh.*$', '', src, flags=re.M)
+        def imported(m):
+            if m[0] not in imports: imports.append(m[0])
+            return ""
+        src=re.sub(links.IMPORT,imported,src,flags=re.M)
         if re.search(r'^from "',src,re.M):
             raise ValueError(f"{p} needs its providers listed first in join.txt")
         offsets[str(p)] = [start, start+src.count("\n")]
@@ -146,14 +152,19 @@ def join(order, names):
     body = "\n".join(blocks)
     used = set(re.findall(r'\bFh\w+\b',re.sub(r'//.*','',body)))
     header = 'from "types.lsrk" import '+', '.join(n for n in names if n in used)
+    if imports:
+        header+='\n'+'\n'.join(imports)
+        offsets={p:[i+len(imports),j+len(imports)] for p,(i,j) in offsets.items()}
+        (work/"lines.json").write_text(json.dumps(offsets,indent=2)+"\n")
     joined = header+'\n'+body+'\n'
     decl = re.findall(r"^(?:pub )?(?:const|record|fn|sum|owner) (\w+)",joined,re.M)
     dup = sorted({name for name in decl if decl.count(name)>1 or name in names})
     assert not dup, f"duplicate declarations {dup}"
     calls = set(re.findall(r'\b(fh_\w+)\(',re.sub(r'//.*','',joined)))
+    decl.extend(n for line in imports for n in line.split(' import ')[1].split(', '))
     assert not calls-set(decl), f"missing callees {sorted(calls-set(decl))}"
     (work/"joined.lsrk").write_text(joined)
-    info['sha256']=hashlib.sha256(Path("types.lsrk").read_bytes()+joined.encode()).hexdigest()
+    info['sha256'],info['modules']=links.stage(joined,work)
     proof = json.loads(run.run("joined",run.laser,"verify","joined.lsrk","--lean","--json",cwd=work))
     assert proof["ok"] and proof["lean_certify_ok"] and proof["counterexamples"]==0, proof
     info.update(approved=proof["lean_approved_sites"],residual=proof["lean_total_sites"]-proof["lean_approved_sites"])
@@ -205,6 +216,9 @@ def combined(build_only):
     errors = []
     try:
         join(order, records())
+        if Path("checks/seams.py").exists():
+            run.run("joined",sys.executable,"-B","checks/seams.py",work,cwd=root)
+            info["targets"]=json.loads((work/"targets.json").read_text())
     except Exception as e:
         context = ""
         if (work/"lines.json").exists():

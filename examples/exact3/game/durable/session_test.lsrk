@@ -1,0 +1,93 @@
+// One outstanding command per provider. A delayed or duplicate reply
+// must never acknowledge a newer request, even for the same operation.
+pub fn test_gdur_store_order() -> bool:
+	facets no_gc, fuel
+	var session=gdur_session(17)
+	let first=gdur_begin(edit session:, op: GDUR_STORE_PUT, name: b"a-r-a")
+	if first.status!=0 or first.provider!=17 or first.ticket!=1 or first.op!=1: return false
+	let busy=gdur_begin(edit session:, op: GDUR_STORE_GET, name: b"a-r-a")
+	if busy.status!=GDUR_SEQUENCE or busy.ticket!=0 or session.pending!=1: return false
+	var wrong=first
+	wrong.provider=18
+	let other=gdur_complete(edit session:, request: wrong, status: 0, found: 1, size: 9)
+	if other.status!=GDUR_SEQUENCE or session.pending!=1: return false
+	wrong=first
+	wrong.op=GDUR_STORE_GET
+	let kind=gdur_complete(edit session:, request: wrong, status: 0, found: 0, size: 0)
+	if kind.status!=GDUR_SEQUENCE or session.pending!=1: return false
+	wrong=first
+	wrong.status=GDUR_NAME
+	let invalid=gdur_complete(edit session:, request: wrong, status: 0, found: 0, size: 0)
+	if invalid.status!=GDUR_SEQUENCE or session.pending!=1: return false
+	let unknown=gdur_complete(edit session:, request: first, status: 5, found: 0, size: 0)
+	if unknown.status!=GDUR_SEQUENCE or session.pending!=1: return false
+	let failed=gdur_complete(edit session:, request: first, status: GDUR_UNAVAILABLE, found: 1, size: 20)
+	if failed.status!=GDUR_UNAVAILABLE or failed.found!=0 or failed.size!=0 or session.pending!=0: return false
+	let retry=gdur_begin(edit session:, op: GDUR_STORE_PUT, name: b"a-r-a")
+	if retry.ticket!=2 or retry.status!=0: return false
+	let late=gdur_complete(edit session:, request: first, status: 0, found: 0, size: 0)
+	if late.status!=GDUR_SEQUENCE or session.pending!=1: return false
+	let ok=gdur_complete(edit session:, request: retry, status: 0, found: 1, size: 20)
+	if ok.status!=0 or ok.found!=0 or ok.size!=0 or session.pending!=0: return false
+	let again=gdur_complete(edit session:, request: retry, status: 0, found: 0, size: 0)
+	return again.status==GDUR_SEQUENCE and session.serial==2
+
+pub fn test_gdur_store_guards() -> bool:
+	facets no_gc, fuel
+	var session=gdur_session(1)
+	var s=gdur_store()
+	var data: FixedArray[u8, 8]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	let a=gdur_write(edit session:, edit s:, edit data: data.as_mut_slice(), op: 0, name: b"x", value: b"")
+	let b=gdur_write(edit session:, edit s:, edit data: data.as_mut_slice(), op: 4, name: b"x", value: b"")
+	let c=gdur_read(edit session:, s:, data: data.as_slice(), op: 3, name: b"x", edit dst: dst.as_mut_slice())
+	let d=gdur_read(edit session:, s:, data: data.as_slice(), op: 6, name: b"x", edit dst: dst.as_mut_slice())
+	if a.status!=5 or b.status!=5 or c.status!=5 or d.status!=5: return false
+	let invalid=gdur_write(edit session:, edit s:, edit data: data.as_mut_slice(), op: 1, name: b".", value: b"z")
+	if invalid.status!=GDUR_NAME or session.serial!=0 or s.calls!=0: return false
+	let large=gdur_write(edit session:, edit s:, edit data: data.as_mut_slice(), op: 1, name: b"x", value: b"zz")
+	if large.status!=GDUR_QUOTA or large.size!=2 or s.used!=0: return false
+	session.serial=18446744073709551614
+	let last=gdur_begin(edit session:, op: GDUR_STORE_NAMES, name: b"")
+	if last.status!=0 or last.ticket!=18446744073709551615: return false
+	let reply=gdur_complete(edit session:, request: last, status: GDUR_QUOTA, found: 0, size: 4294967297)
+	if reply.status!=GDUR_QUOTA or reply.size!=4294967297: return false
+	let exhausted=gdur_begin(edit session:, op: GDUR_STORE_NAMES, name: b"")
+	return exhausted.status==GDUR_SEQUENCE and exhausted.ticket==0 and session.pending==0
+
+pub fn test_gdur_store_retry() -> bool:
+	facets no_gc, fuel
+	var session=gdur_session(3)
+	var s=gdur_stopping_on_call(s: gdur_store(), step: GDUR_RENAME, index: 1)
+	var data: FixedArray[u8, 96]=fixed_new()
+	var dst: FixedArray[u8, 48]=fixed_new()
+	var small: FixedArray[u8, 1]=fixed_new()
+	let blob=gdur_write(edit session:, edit s:, edit data: data.as_mut_slice(), op: GDUR_STORE_PUT, name: b"a-d-0000000000000001", value: b"")
+	if blob.status!=0 or session.serial!=1: return false
+	let root=gdur_write(edit session:, edit s:, edit data: data.as_mut_slice(), op: GDUR_STORE_PUT, name: b"a-r-a", value: b"new")
+	if root.status!=GDUR_FAULT or session.pending!=0: return false
+	let absent=gdur_read(edit session:, s:, data: data.as_slice(), op: GDUR_STORE_GET, name: b"a-r-a", edit dst: dst.as_mut_slice())
+	let empty=gdur_read(edit session:, s:, data: data.as_slice(), op: GDUR_STORE_GET, name: b"a-d-0000000000000001", edit dst: dst.as_mut_slice())
+	if absent.status!=0 or absent.found!=0 or empty.status!=0 or empty.found!=1 or empty.size!=0: return false
+	let retry=gdur_write(edit session:, edit s:, edit data: data.as_mut_slice(), op: GDUR_STORE_PUT, name: b"a-r-a", value: b"new")
+	if retry.status!=0 or s.calls!=3: return false
+	let short=gdur_read(edit session:, s:, data: data.as_slice(), op: GDUR_STORE_GET, name: b"a-r-a", edit dst: small.as_mut_slice())
+	if short.status!=GDUR_QUOTA or short.size!=3 or short.found!=0: return false
+	let read=gdur_read(edit session:, s:, data: data.as_slice(), op: GDUR_STORE_GET, name: b"a-r-a", edit dst: dst.as_mut_slice())
+	if read.status!=0 or read.size!=3 or read.found!=1 or not dst.as_slice().eq_at(0,b"new"): return false
+	let list=gdur_read(edit session:, s:, data: data.as_slice(), op: GDUR_STORE_NAMES, name: b"", edit dst: dst.as_mut_slice())
+	if list.status!=0 or list.size!=27 or list.found!=1 or dst.at(0)!=20 or dst.at(21)!=5: return false
+	let drop=gdur_write(edit session:, edit s:, edit data: data.as_mut_slice(), op: GDUR_STORE_DROP, name: b"a-r-a", value: b"")
+	return drop.status==0 and s.used==26 and s.calls==4 and session.serial==9 and session.pending==0
+
+pub fn test_gdur_store_uncertain() -> bool:
+	facets no_gc, fuel
+	var session=gdur_session(0)
+	var s=gdur_seeded(s: gdur_store(), seed: GDUR_COMMIT_BUT_ERROR)
+	var data: FixedArray[u8, 32]=fixed_new()
+	var dst: FixedArray[u8, 3]=fixed_new()
+	let write=gdur_write(edit session:, edit s:, edit data: data.as_mut_slice(), op: GDUR_STORE_PUT, name: b"a-r-b", value: b"new")
+	if write.status!=GDUR_FAULT or s.calls!=1 or session.pending!=0: return false
+	let read=gdur_read(edit session:, s:, data: data.as_slice(), op: GDUR_STORE_GET, name: b"a-r-b", edit dst: dst.as_mut_slice())
+	if read.status!=0 or read.found!=1 or read.size!=3 or not dst.as_slice().eq_at(0,b"new"): return false
+	return session.serial==2 and s.calls==1

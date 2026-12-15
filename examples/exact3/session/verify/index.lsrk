@@ -17,7 +17,9 @@ pub fn vfy_rehash(edit heads: Slice[u32], edit links: Slice[u32], hashes: Slice[
 // job = size, merges, collisions, current link, previous link, result.
 // Only K writes it. Caller retains each newly accepted (digest, bytes,
 // index) triple by row and lends it on request. Return 0 invalid, 1 grow,
-// 2 lend job[3]-1, 3 duplicate, 4 publish the new row.
+// 2 lend job[3]-1, 3 duplicate, 4 publish the new row. The paged
+// form appends both byte lengths and the current offset. Return 5
+// for another loan from this row, without charging a collision.
 @export_abi
 pub fn vfy_index(edit job: Slice[u64], edit heads: Slice[u32], edit links: Slice[u32], edit hashes: Slice[u32], digest, bytes, saved_digest, saved: Slice[u8], index: u64) -> u32:
   facets no_gc
@@ -31,7 +33,19 @@ pub fn vfy_index(edit job: Slice[u64], edit heads: Slice[u32], edit links: Slice
   if row!=0:
     if saved_digest.len!=32: return 0
     if digest.eq_at(0,saved_digest):
-      if bytes.len==saved.len and bytes.eq_at(0,saved):
+      var same=bytes.len==saved.len and bytes.eq_at(0,saved)
+      if job.len>=9:
+        let offset=job[8]
+        if offset>job[6] or offset>job[7]: return 0
+        let n=as_u64(bytes.len)
+        if n>job[6]-offset or as_u64(saved.len)>job[7]-offset: return 0
+        if job[6]!=job[7]: same=false
+        if same and n<job[6]-offset:
+          if n==0: return 0
+          job[8]=offset+n
+          return 5
+        job[8]=0
+      if same:
         job[1]=job[1]+1
         job[5]=index
         job[3]=0

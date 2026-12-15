@@ -39,8 +39,8 @@ pub fn cli_emit_trial(n: u32) -> u32:
 	return cli_emit_probe(edit a: a.as_mut_slice())
 ```
 
-The comparison of two generated identifiers needs a scope to end the
-write loan before reading the same arena. I used the following form.
+An earlier comparison of two normalized names borrowed one writable
+arena twice. It needed an explicit scope before the following read.
 
     if true:
         let buf=scratch.as_mut_slice()
@@ -48,11 +48,10 @@ write loan before reading the same arena. I used the following form.
         second=cli_emit_ident(s: right, field:, edit dst: buf.tail_mut(as_u32(first)))
     let keys=scratch.as_slice()
 
-I wanted the loan to end at the final use of buf without the conditional.
-The example elides the two negative length checks. The current code has
-both checks. This scope also explains the identity mutant at reach.lsrk
-line 14. Shared record imports work for the options. Slice and arena
-operations on the writable writer and its private rows still share a join.
+I wanted the loan to end at the final use of buf. The new trie removes
+the paired normalization and this workaround. The writer owns its
+arenas and passes them between helpers. Update 6 still reports LSR0107
+for the word-tape probe. The caller supplies that mutable slice.
 
 ## Test coverage
 
@@ -91,8 +90,8 @@ do
 done
 ```
 
-    missing_typescript.lsrk:   [LSR0102] Error line 2338:2 (161320..161408): unknown K function `cli_compile_path_source_all`
-    missing_typescript_refusals.lsrk:   [LSR0102] Error line 2338:2 (161325..161354): unknown K function `cli_compile`
+    missing_typescript.lsrk:   [LSR0102] Error line 2440:2 (165694..165782): unknown K function `cli_compile_path_source_all`
+    missing_typescript_refusals.lsrk:   [LSR0102] Error line 2440:2 (165699..165728): unknown K function `cli_compile`
 
 ## Integration
 
@@ -116,4 +115,4 @@ for border_radius_top_left. None of the failures is an assigned case.
 Both arms kept all original assertions. These are Rust test failures
 outside the emitter. There is no missing K syntax to reproduce here.
 See [the paired suite logs](oracle/suite-output.txt.gz). Separate from
-the correctness gate, all three integrated timings regress against Rust.
+the correctness gate, all three integrated median times exceed Rust. The intervals for Post and TypeScript are inconclusive.

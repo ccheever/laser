@@ -1,4 +1,5 @@
 """Release graph and checks, in the order of the published group manifest."""
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import json
 import os
@@ -78,6 +79,9 @@ def joined(work, landed):
             body = body[body.index(b"fn sc_suffix("):]
         if path == ROOT / "media/vendor/svg/transform.lsrk":
             body, = [l for l in body.splitlines() if l.startswith(b"const SVG_FULL:")]
+        if path == ROOT / "session/vendor/engine/core-link/predicates.lsrk":
+            # Use only the two complete predicates over numeric bindings.
+            body = body[body.index(b"// A binding word"):body.index(b"// The same direct-literal")]
         if body == shared_types or body in seen:
             continue
         seen.add(body)
@@ -159,9 +163,36 @@ def group_copy(group):
     for path in ROOT.iterdir():
         if path.is_file():
             shutil.copy2(path, parent / path.name)
-        elif path.name in (*groups(), "vendor", "oracle"):
+        elif path.name in (*groups(), "vendor", "oracle", "shared"):
             shutil.copytree(path, parent / path.name)
     return parent / group
+
+
+def execute_groups(landed, mode):
+    # Every reader sees the same source revision, before any evidence
+    # is collected. Two groups can overlap K replay with a Rust build.
+    # The package lease still serializes all access to the Cargo tree.
+    jobs = []
+    for group in landed:
+        if group == "lead":
+            cmd = [sys.executable, "oracle/check.py", mode]
+            cwd = ROOT
+        else:
+            cwd = group_copy(group)
+            cmd = ["bash", "./check.sh"]
+            if mode == "audit" and (group == "navigation" or "oracle/group.py" in (cwd/"check.sh").read_text()):
+                cmd.append("audit")
+        if group != "lead":
+            (cwd / "evidence.json").unlink(missing_ok=True)
+        jobs.append((group,cmd,cwd))
+
+    def execute(job):
+        group,cmd,cwd=job
+        print("+", group, *cmd, flush=True)
+        return group,cmd,cwd,subprocess.run(cmd,cwd=cwd).returncode
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        yield from pool.map(execute,jobs)
 
 
 def main():
@@ -174,19 +205,7 @@ def main():
         info["shared"] = probe()
     except Exception as error:
         failures.append(f"shared declarations {error}")
-    for group in landed:
-        if group == "lead":
-            cmd = [sys.executable, "oracle/check.py", mode]
-            cwd = ROOT
-        else:
-            cwd = group_copy(group)
-            cmd = ["bash", "./check.sh"]
-            if mode == "audit" and (group == "navigation" or "oracle/group.py" in (cwd/"check.sh").read_text()):
-                cmd.append("audit")
-        print("+", group, *cmd, flush=True)
-        if group != "lead":
-            (cwd / "evidence.json").unlink(missing_ok=True)
-        status = subprocess.run(cmd, cwd=cwd).returncode
+    for group,cmd,cwd,status in execute_groups(landed,mode):
         report = dict(command=" ".join(cmd[1:]), exit=status)
         info["checks"][group] = report
         if status:
@@ -223,6 +242,14 @@ def main():
                               native=evidence["native"], faults=len(evidence["faults"]))
     if failures:
         raise SystemExit("\n".join(failures))
+    cmd = ["bash", "./shared/check.sh"]
+    if mode == "audit":
+        cmd.append("audit")
+    subprocess.run(cmd, cwd=ROOT, check=True)
+    shared_report = json.loads((WORK/"shared/check/evidence.json").read_text())
+    assert shared_report["compiler"] == os.environ["K_PIN"]
+    assert shared_report["exact3"] == os.environ["EXACT3_PIN"]
+    info["seams"] = shared_report
     path = ROOT / "evidence.json"
     data = json.loads(path.read_text())
     data["combined"] = info

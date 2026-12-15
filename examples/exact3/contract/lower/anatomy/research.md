@@ -1,0 +1,184 @@
+# Anatomy port study
+
+## Slot reachability
+
+K maintains separate discovery and pending lists. Popping the newest
+reference while returning insertion order matters on diamonds. The
+probe checks missing names, cycles, repeats, the first matching token,
+zero output, short outputs and invalid reached ranges. Small runs use
+a source extract of reach on token fixtures while Cargo builds. Only
+the linked crate harvest can qualify the differential.
+
+The reach16 workload alternates Rust and K order over seven pairs of
+10,000 calls. Both materialize owned name strings. K reuses a projection
+and work storage prepared before timing. The process RSS includes both
+engines, the fixture and startup. No inference of shipping parity.
+
+## Anatomy, platform and controls
+
+The joined K projection uses u32 ordinals to avoid comparing syntax
+addresses. A mark supervisor returns the first conflicting ordinal.
+Control tests give K all attribute-presence bits and type alternatives,
+including absent label and progress maxima. A postorder reduction represents
+the all-arms requirement for text. The namespace scan carries open quotes
+between fragments. The later expression fragment checks cover glue across choices.
+
+Viewport propagation reaches a fixed point on single-input edges and
+two-input call edges. Both a function summary and a tainted argument
+must hold before that call carries a viewport. A scoped register graph
+is needed from the syntax producer. Hand-projected fixtures do not test
+that producer or replacement of Rust's lexical traversal.
+
+## Denial decisions
+
+The tag reader removes a state prefix before cl_tags_rows. The slot
+writer uses cl_params_trim and base_float from the common join. Checking
+the exponent before consuming an e distinguishes 0em from 1e-9. Zero,
+underflow and negative lengths exercise different paths from opacity.
+The kernel still has to supply relative lengths, shorthand components,
+math and transform replies. The provisional oracle compiled the original
+denied body with the pinned kernel. It compared 249 reasons, including
+empty success and a buffer one byte short for each refusal. All 917
+provisional inputs passed in 154 tests across three engines and Wasm.
+The control fixture projects literal attributes. Platform fixtures supply
+the fact graph by hand. Neither is a whole component differential.
+
+## Call gate mutation
+
+A gate reversal in viewport propagation survived seven examples.
+The monotone loop could first see an empty summary, incorrectly enable
+a call, then retain the fact when the summary became true. A constant
+function with no return edge distinguishes the two programs. The same
+mutation remains in the replay. A snapshot seed added during the run
+was absent from the already compiled first suite.
+
+## Snapshot closure
+
+The by-token relation keeps one pair per chain and canonical key. Empty
+touch sets select every admitted entry, including empty chains. Selection
+by a base name must traverse a cycle and retain the first visit to an
+alias. The 64 mask cases use a non-library member and a wrong-typed library
+flag alongside three visible candidate chains. The oracle uses the server
+diagnostic order to observe the selected chains. Each selected chain has
+one failing row. This leaves empty-chain publication and deduplication
+of several reasons at one source span outside that differential.
+
+## Scoped reads and providers
+
+The read corpus includes shadowing in the enclosing context, a let
+whose value sees the outer name, nested choices and repeated operands.
+A name bound in one arm remains visible in its sibling. The 64 provider
+graphs vary a second path, an intermediate provider of an ordinary
+value, a cycle, the name supplied, and two independent package bits.
+The oracle parses complete components and runs the pinned platform
+visitor. The projection supplies use edges, provision registers, and a
+single inject. It does not test expression compilation or multiple rounds
+of interdependent injects. The release harness initially lacked proc
+macro paths. Reading all target directories from Cargo fixed the link.
+
+## First joined differential
+
+On compiler 335a4d45 the linked harness agreed with all 1,088 answers.
+All 173 tests passed on optimized native, ASan/UBSan, Pilot and Wasm.
+Lean approved 961 of 1,590 production sites. The ten families each
+reported a failure under their corresponding injected change. The
+rung covers only the tested projections. Unexercised helpers and the
+missing calls in coverage.csv receive no additional credit. The first
+adapter build hit the crate's missing_docs lint because an inserted
+helper separated reach from its documentation. The helper now follows
+the exported function.
+
+## Expression fragments and mutation findings
+
+Empty fragments relay their neighbor's word edge. A hole can glue on
+either side. Concatenation threads the outgoing quote into its next
+fragment, whereas both choice arms start with the same incoming quote.
+Differing results suppress reads from the following text. The 46 Rust
+answers compare the selected token spellings in order and the final
+quote. Blank replacement in Rust may change the byte offset of a later
+token. K returns offsets into the original pool and the replay extracts
+the names there. All 180 tests including these fragments and private
+snapshot checks passed on three engines and Wasm.
+
+A snapshot mutation merged different reasons at the same span, and
+another admitted the first line reserved for packages. The private
+case now separates server and compiler deduplication and checks both
+sides of the package boundary. Two component mutations ignored either
+ownership or a missing declaration and accepted an invalid state ID.
+Two more assumed first-row coverage of longhands. Tests for these
+private cases now include a second descriptor and a layer change.
+
+## Parameter resolution
+
+The 28 inputs pair a library component with either a unique identity or
+an app namesake. They include a removed parameter, a missing package
+member, a complete name, an app warning, a dotless query and an ambiguous
+short name. The harness calls both original diagnostic functions with the
+real resolver, checks their source coordinates and requires at most one
+result. K compares the kind and every message byte. A first attempt used
+the diagnostic severity as the generated family name and failed with
+LSR0102 duplicate function test_cl_anatomy_1_0. The two fields now have
+separate names. Textual answers have explicit string quoting to preserve
+the empty message as a field.
+
+## Timing and memory
+
+The seven reach16 pairs are in oracle/baseline.csv. Each times 10,000
+calls. The median elapsed time was 396,058,042 ns in Rust and 85,032,500
+ns for K plus materialization. The process peaked at 4,784 KiB RSS on
+macOS arm64. The measurements used the 1,134-case build at 335a4d45,
+with release LTO disabled and the same reach function. The samples vary
+substantially under shared machine load. The paired numbers exclude K
+interning and do not establish an end-to-end application speedup or a
+per-engine memory comparison.
+
+## Snapshot and policy projections
+
+SlotChains::from_ir is also tested as a parser. The unmodified Rust
+implementation reads a serde_json value. The harness observes its two
+private fields by compiling the original definitions in the oracle.
+It sorts map keys to stabilize the recording, then compares the entire
+ordered chain stream and the set of postings, including their chain
+order per key. The cases cover a nonarray root, duplicate keys, a
+wrong-typed last value, absent fields, truncated rows, nested arrays,
+lone nodes, embedded NUL, Unicode spaces and a surrogate pair.
+Malformed suffixes and exhausted storage are private K tests.
+
+The class corpus uses the real tags::rows and native_row. It supplies
+one style and a marked element. K sees even the longhands the element
+overrides. The comparison checks refusal kind, source ordinal and order.
+Tag, control membership, a mixed declaration, own margin shorthand and
+repeated appearance rows vary independently. The fixture does not
+establish condition evaluation, style lookup or diagnostic wording.
+
+A parameter fault suppressed the export membership test. Keeping the
+same declarations while withdrawing the export gives the missing
+negative case. The linked harvest now includes that configuration.
+
+## Declaration order and source locations
+
+The 80 component cases run the original check on marked syntax. They
+compare the kinds and lines of declaration and mark errors in order.
+Synthetic node spans deliberately have no matching element. Element
+row checks have their own corpus. A bad range mutation survived this
+valid-only input. The private misuse check now tries a one-byte text
+with a two-byte name. The first location replay had swapped value and
+key arguments (LSR0109). The helper signature now matches the call.
+
+The 108 location inputs cross nine spellings with twelve candidate
+and previous graph pairs. The original line function reads both
+foldings. A removed name can be present only through an old alias.
+A current direct name may beat a current transitive match. A package
+line must be skipped. These cases compare both line and column.
+
+## Knob expressions
+
+The 32 literal observations use parsed library components and run
+check_all, analysis and lower_all in the linked Rust libraries. The
+observer counts only lower-library-literal for one margin-top row.
+The 2px control requires exactly one diagnostic. This isolates D1
+from the independent validation of CSS values. The K fixture supplies
+one named length and one role. The numeric parser and scale lookup
+come from the shared assembly. K tracks nested function and group
+cursors explicitly and accumulates whether any named knob occurred.
+A percentage can be a mix weight but cannot stand for a calc length.

@@ -16,6 +16,7 @@ mkdir -p "$TMPDIR"
 # the current snapshot and the complete set of sibling imports.
 if [[ ${1:-} != fault || -f ../../base/refresh.py ]]; then
     python3 ../../base/refresh.py vendor/base
+    for lib in vendor/vector/libm/*.lsrk; do cmp "$lib" "../../base/libm/${lib##*/}"; done
 fi
 export PATH="$TMPDIR:$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/gcc-ld:$PATH"
 if command -v wasm-ld >/dev/null; then

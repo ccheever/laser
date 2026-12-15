@@ -1,0 +1,348 @@
+from "reader.lsrk" import base_toml_sorted, base_toml_get
+from "diagnostic.lsrk" import base_toml_diagnostic, base_toml_context, base_toml_write
+from "projection.lsrk" import base_toml_project
+from "map.lsrk" import base_toml_remove
+from "number.lsrk" import base_digits, base_display
+
+// Rust parse_unit: toml::from_str::<Unit> then Table::contains_key("requires").
+// The decoded row is 26 header words followed by list words. Word 0 holds
+// the defaulted flags, word 1 marks each present optional word by its
+// index. Text values are spans (start<<32|count) into dst. Lists are
+// ranges (start<<32|count) into the words after the header.
+const LO_UNITS_DECODE_HEAD: u32=26
+// A projected row that does not fit the Unit shape. Never a message length.
+const LO_UNITS_DECODE_BROKEN: i64=-9223372036854775807
+
+fn lo_units_decode_is(dst: Slice[u8], at, n: u32, name: Slice[u8]) -> bool:
+	return n==name.len and dst.eq_at(at,name)
+
+// Each Unit field name maps to its header word. Flags use 64 plus the bit.
+fn lo_units_decode_slot(dst: Slice[u8], at, n: u32) -> u32:
+	if lo_units_decode_is(dst:, at:, n:, name: b"whole_tables"): return 64
+	if lo_units_decode_is(dst:, at:, n:, name: b"cargo_inputs"): return 65
+	if lo_units_decode_is(dst:, at:, n:, name: b"quiet"): return 66
+	if lo_units_decode_is(dst:, at:, n:, name: b"daily"): return 67
+	if lo_units_decode_is(dst:, at:, n:, name: b"warm"): return 68
+	if lo_units_decode_is(dst:, at:, n:, name: b"block_on_dependency_change"): return 69
+	if lo_units_decode_is(dst:, at:, n:, name: b"check"): return 2
+	if lo_units_decode_is(dst:, at:, n:, name: b"prepare"): return 3
+	if lo_units_decode_is(dst:, at:, n:, name: b"build_prepare"): return 4
+	if lo_units_decode_is(dst:, at:, n:, name: b"tool_build"): return 5
+	if lo_units_decode_is(dst:, at:, n:, name: b"hourly_seconds"): return 6
+	if lo_units_decode_is(dst:, at:, n:, name: b"budget_ms"): return 7
+	if lo_units_decode_is(dst:, at:, n:, name: b"linux_budget_ms"): return 8
+	if lo_units_decode_is(dst:, at:, n:, name: b"measured_ms"): return 9
+	if lo_units_decode_is(dst:, at:, n:, name: b"readings_ms"): return 10
+	if lo_units_decode_is(dst:, at:, n:, name: b"max_format_files"): return 11
+	if lo_units_decode_is(dst:, at:, n:, name: b"platform"): return 12
+	if lo_units_decode_is(dst:, at:, n:, name: b"publishes"): return 13
+	if lo_units_decode_is(dst:, at:, n:, name: b"simulator_slots"): return 14
+	if lo_units_decode_is(dst:, at:, n:, name: b"builds"): return 15
+	if lo_units_decode_is(dst:, at:, n:, name: b"gate"): return 16
+	if lo_units_decode_is(dst:, at:, n:, name: b"unavailable_exit"): return 17
+	if lo_units_decode_is(dst:, at:, n:, name: b"awaited"): return 18
+	if lo_units_decode_is(dst:, at:, n:, name: b"package"): return 21
+	if lo_units_decode_is(dst:, at:, n:, name: b"exclusive"): return 22
+	if lo_units_decode_is(dst:, at:, n:, name: b"prebuilt"): return 23
+	if lo_units_decode_is(dst:, at:, n:, name: b"paths"): return 24
+	if lo_units_decode_is(dst:, at:, n:, name: b"requires"): return 25
+	return 0
+
+fn lo_units_decode_value(rows: Slice[u32], r: u32) -> u64:
+	let kind=rows[r+3]
+	if kind==14: return (as_u64(rows[r+4])<<32)|as_u64(rows[r+5])
+	return as_u64(rows[r+4])|(as_u64(rows[r+5])<<32)
+
+// Append the elements of the array at row r. Returns the range or all
+// ones when the unit words are too short.
+fn lo_units_decode_list(rows: Slice[u32], used, r: u32, edit unit: Slice[u64], edit next: u32) -> u64:
+	facets fuel
+	let start=next
+	var i: u32=10
+	while i+10<=used:
+		if rows[i]==r:
+			if next>=unit.len: return 0xffffffffffffffff
+			unit[next]=lo_units_decode_value(rows:, r: i)
+			next+=1
+		i+=10
+	return (as_u64(start-LO_UNITS_DECODE_HEAD)<<32)|as_u64(next-start)
+
+fn lo_units_decode_rows(s: Slice[u8], events: Slice[u32], text: Slice[u8], rows: Slice[u32], used: u32, dst: Slice[u8], edit unit: Slice[u64]) -> i64:
+	facets fuel
+	if unit.len<LO_UNITS_DECODE_HEAD: return 0
+	for i in 0..<LO_UNITS_DECODE_HEAD:
+		unit[i]=0
+	var next=LO_UNITS_DECODE_HEAD
+	var flags: u64=0
+	var present: u64=0
+	var r: u32=10
+	while r+10<=used:
+		let parent=rows[r]
+		if parent==0:
+			let slot=lo_units_decode_slot(dst:, at: rows[r+1], n: rows[r+2])
+			let kind=rows[r+3]
+			if slot>=64:
+				if rows[r+4]!=0: flags=flags|(as_u64(1)<<as_u64(slot-64))
+			else if slot==18:
+				present=present|(as_u64(1)<<18)
+				var c: u32=10
+				while c+10<=used:
+					if rows[c]==r:
+						var at=19
+						if lo_units_decode_is(dst:, at: rows[c+1], n: rows[c+2], name: b"reason"): at=18
+						else if lo_units_decode_is(dst:, at: rows[c+1], n: rows[c+2], name: b"diagnostic"): at=20
+						else if not lo_units_decode_is(dst:, at: rows[c+1], n: rows[c+2], name: b"until"): return LO_UNITS_DECODE_BROKEN
+						unit[at]=lo_units_decode_value(rows:, r: c)
+						if at==20: present=present|(as_u64(1)<<20)
+					c+=10
+			else if slot==10 or slot>=22:
+				let range=lo_units_decode_list(rows:, used:, r:, edit unit:, edit next:)
+				if range==0xffffffffffffffff: return 0
+				unit[slot]=range
+				if slot==10: present=present|(as_u64(1)<<10)
+			else if slot==12:
+				// The enum projects its variant name.
+				present=present|(as_u64(1)<<12)
+				if rows[r+5]==5 and dst.eq_at(rows[r+4],b"linux"): unit[12]=0
+				else: unit[12]=1
+			else if slot>=2:
+				if kind==5 or kind==1: return LO_UNITS_DECODE_BROKEN
+				present=present|(as_u64(1)<<as_u64(slot))
+				unit[slot]=lo_units_decode_value(rows:, r:)
+			else:
+				return LO_UNITS_DECODE_BROKEN
+		r+=10
+	if base_toml_get(events:, text:, parent: 0, key: b"requires")!=0: flags=flags|(64)
+	unit[0]=flags
+	unit[1]=present
+	return as_i64(next)
+
+fn lo_units_decode_extension(message: Slice[u8]) -> bool:
+	if message.len>=14 and message.eq_at(0,b"unknown field "): return true
+	return message.len>=16 and message.eq_at(0,b"unknown variant ")
+
+// Rust table_error: "table-schema: FILE: ERROR". An unknown field or
+// variant trims the trailing newline and adds the extension advice.
+fn lo_units_decode_refusal(file: Slice[u8], n, start: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let extension=b"If this field is a deliberate extension of the table, land the parser first, then the tables that use it."
+	let p=16+file.len
+	var at=base_toml_write(edit dst:, at: 0, src: b"table-schema: ")
+	at=base_toml_write(edit dst:, at:, src: file)
+	at=base_toml_write(edit dst:, at:, src: b": ")
+	var end=p+n
+	if lo_units_decode_extension(message: dst.tail(p+start).take(n-start)):
+		while end>p:
+			let c=dst[end-1]
+			if c!=32 and c!=9 and c!=10 and c!=13 and c!=11 and c!=12: break
+			end-=1
+		if as_u64(end)+1+as_u64(extension.len)>as_u64(dst.len): return 0
+		end=base_toml_write(edit dst:, at: end, src: b"\n")
+		end=base_toml_write(edit dst:, at: end, src: extension)
+	return -as_i64(end)
+
+// serde's Unexpected display for a TOML value that is not a string.
+fn lo_units_decode_unexpected(e: Slice[u32], c: u32, edit dst: Slice[u8], at: u32) -> u32:
+	facets fuel
+	let kind=e[c]
+	let bits=as_u64(e[c+8])|(as_u64(e[c+9])<<32)
+	if kind==5 or kind==6: return base_toml_write(edit dst:, at:, src: b"sequence")
+	if kind==9:
+		if bits!=0: return base_toml_write(edit dst:, at:, src: b"boolean `true`")
+		return base_toml_write(edit dst:, at:, src: b"boolean `false`")
+	if kind!=7 and kind!=8: return base_toml_write(edit dst:, at:, src: b"map")
+	var buf: FixedArray[u8, 350]=fixed_new()
+	var len: i64=0
+	if kind==8: len=base_display(bits:, single: false, json: false, edit dst: buf.as_mut_slice())
+	else: len=base_digits(bits:, is_signed: true, edit dst: buf.as_mut_slice())
+	let n=as_u32(len)
+	var i=at
+	if kind==8: i=base_toml_write(edit dst:, at: i, src: b"floating point `")
+	else: i=base_toml_write(edit dst:, at: i, src: b"integer `")
+	i=base_toml_write(edit dst:, at: i, src: buf.as_slice().take(n))
+	if kind==8 and n>0 and buf[n-1]>=48 and buf[n-1]<=57:
+		var point=false
+		for j in 0..<n:
+			if buf[j]==46: point=true
+		if not point: i=base_toml_write(edit dst:, at: i, src: b".0")
+	return base_toml_write(edit dst:, at: i, src: b"`")
+
+// The derived Awaited visitor also accepts a sequence: reason, until and
+// diagnostic in order. Extra elements are ignored. Writes the refusal
+// after the prefix and returns its length, or zero when the sequence is
+// accepted. Accepted elements are written to found as event offsets.
+fn lo_units_decode_sequence(s: Slice[u8], e: Slice[u32], n: u32, edit dst: Slice[u8], tail: u32, edit found: Slice[u32]) -> u32:
+	facets fuel
+	var c=e[n+10]
+	for i in 0..<3:
+		if c==0:
+			let ctx=base_toml_context(s:, start: e[n+5], width: e[n+6]-e[n+5], edit dst: dst.tail_mut(tail))
+			var at=base_toml_write(edit dst:, at: tail+ctx, src: b"invalid length ")
+			var digits: FixedArray[u8, 24]=fixed_new()
+			let k=base_digits(bits: as_u64(i), is_signed: false, edit dst: digits.as_mut_slice())
+			at=base_toml_write(edit dst:, at:, src: digits.as_slice().take(as_u32(k)))
+			at=base_toml_write(edit dst:, at:, src: b", expected struct Awaited with 3 elements\n")
+			return at-tail
+		if e[c]!=14:
+			let ctx=base_toml_context(s:, start: e[c+5], width: e[c+6]-e[c+5], edit dst: dst.tail_mut(tail))
+			var at=base_toml_write(edit dst:, at: tail+ctx, src: b"invalid type: ")
+			at=lo_units_decode_unexpected(e:, c:, edit dst:, at:)
+			at=base_toml_write(edit dst:, at:, src: b", expected a string\n")
+			return at-tail
+		found[i]=c
+		c=e[c+11]
+	return 0
+
+fn lo_units_decode_message(dst: Slice[u8], n: u32, ending: Slice[u8]) -> bool:
+	return n>=ending.len and dst.eq_at(n-ending.len,ending)
+
+fn lo_units_decode_prefix(dst: Slice[u8], word: Slice[u8]) -> bool:
+	return dst.len>=word.len and dst.eq_at(0,word)
+
+// The single entry of a platform table when it names linux or macos with
+// a value serde refuses: anything but an empty table or array. Else 0.
+fn lo_units_decode_platform(e: Slice[u32], text: Slice[u8]) -> u32:
+	let node=base_toml_get(events: e, text:, parent: 0, key: b"platform")
+	if node==0 or e[node]>4: return 0
+	let c=e[node+10]
+	if c==0 or e[c+11]!=0: return 0
+	let key=text.tail(e[c+2]).take(e[c+4])
+	if key.len!=5 or not (key.eq_at(0,b"linux") or key.eq_at(0,b"macos")): return 0
+	let tag=e[c]
+	if tag<=6 and e[c+8]==0: return 0
+	return c
+
+// serde's refusal for the value of a unit variant, after tail. Returns
+// the counted length.
+fn lo_units_decode_variant(s: Slice[u8], e: Slice[u32], c: u32, edit dst: Slice[u8], tail: u32) -> u32:
+	facets fuel
+	let ctx=base_toml_context(s:, start: e[c+5], width: e[c+6]-e[c+5], edit dst: dst.tail_mut(tail))
+	var at=tail+ctx
+	let tag=e[c]
+	if tag<=4: at=base_toml_write(edit dst:, at:, src: b"expected empty table")
+	else if tag<=6: at=base_toml_write(edit dst:, at:, src: b"expected empty array")
+	else:
+		at=base_toml_write(edit dst:, at:, src: b"expected table, found ")
+		if tag==14: at=base_toml_write(edit dst:, at:, src: b"string")
+		else if tag==7: at=base_toml_write(edit dst:, at:, src: b"integer")
+		else if tag==8: at=base_toml_write(edit dst:, at:, src: b"float")
+		else if tag==9: at=base_toml_write(edit dst:, at:, src: b"boolean")
+		else: at=base_toml_write(edit dst:, at:, src: b"datetime")
+	at=base_toml_write(edit dst:, at:, src: b"\n")
+	return at-tail
+
+// Replace the excerpt before the message at dst[tail+start..tail+m) with
+// one for span k, width. Returns the new start<<32|m, or all ones when
+// dst is short.
+fn lo_units_decode_reframe(s: Slice[u8], k, width, tail, start, m: u32, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let need=base_toml_context(s:, start: k, width:, edit dst: dst.tail_mut(dst.len))
+	let body=m-start
+	if as_u64(tail)+as_u64(need)+as_u64(body)>as_u64(dst.len): return 0xffffffffffffffff
+	if need>start:
+		var j=body
+		while j>0:
+			j-=1
+			dst[tail+need+j]=dst[tail+start+j]
+	else:
+		for j in 0..<body:
+			dst[tail+need+j]=dst[tail+start+j]
+	let written=base_toml_context(s:, start: k, width:, edit dst: dst.tail_mut(tail))
+	return (as_u64(written)<<32)|as_u64(written+body)
+
+// Bytes the projection used in dst: the furthest key or string end.
+fn lo_units_decode_used(rows: Slice[u32], used: u32) -> u32:
+	facets fuel
+	var end: u32=0
+	var r: u32=0
+	while r+10<=used:
+		if rows[r+1]+rows[r+2]>end: end=rows[r+1]+rows[r+2]
+		if rows[r+3]==14 and rows[r+4]+rows[r+5]>end: end=rows[r+4]+rows[r+5]
+		r+=10
+	return end
+
+// Returns the decoded word count, the negated length of the refusal in
+// dst, or zero when any loan is too short. Retry zero with larger loans:
+// 16*(s.len+2) event words, s.len text bytes, and more rows, dst and unit.
+@export_abi
+pub fn lo_units_decode(file, s: Slice[u8], edit events: Slice[u32], edit text: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8], edit unit: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	let p=16+as_u64(file.len)
+	// The refusal prefix comes first. Every later write is counted and
+	// checked against dst before it is published.
+	if p>as_u64(dst.len) or rows.len<10: return 0
+	let tail=as_u32(p)
+	let read=base_toml_sorted(s:, edit events:, edit text:)
+	if read==-4294967297: return 0
+	if read<0:
+		let n=base_toml_diagnostic(s:, events:, full: true, edit dst: dst.tail_mut(tail))
+		if n>dst.len-tail: return 0
+		return lo_units_decode_refusal(file:, n:, start: n, edit dst:)
+	var size=as_u32(read)
+	// The vendored projection accepts any value under a unit variant given
+	// as a table. Retag such a table so the projection refuses it where
+	// serde visits it, then name the value as serde does.
+	let bad=lo_units_decode_platform(e: events.take(size), text:)
+	if bad!=0: events[base_toml_get(events: events.take(size), text:, parent: 0, key: b"platform")]=7
+	var projected=base_toml_project(s:, events: events.take(size), text:, schema: 4, edit rows:, edit dst:)
+	if projected==0: return 0
+	var found: FixedArray[u32, 3]=fixed_new()
+	var sequence=false
+	if projected<0:
+		let n=as_u64(-projected)
+		if n+p>as_u64(dst.len): return 0
+		let node=base_toml_get(events: events.take(size), text:, parent: 0, key: b"awaited")
+		if node!=0 and (events[node]==5 or events[node]==6) and lo_units_decode_message(dst:, n: as_u32(n), ending: b"invalid type: sequence, expected struct Awaited\n"):
+			let m=lo_units_decode_sequence(s:, e: events.take(size), n: node, edit dst:, tail:, edit found: found.as_mut_slice())
+			if m!=0:
+				if as_u64(m)+p>as_u64(dst.len): return 0
+				return lo_units_decode_refusal(file:, n: m, start: 0, edit dst:)
+			// Accepted: decode the other fields without it.
+			let removed=base_toml_remove(edit events: events.take_mut(size), text:, parent: 0, key: b"awaited")
+			if removed<=0: return LO_UNITS_DECODE_BROKEN
+			sequence=true
+			projected=base_toml_project(s:, events: events.take(size), text:, schema: 4, edit rows:, edit dst:)
+			if projected==0: return 0
+	if projected<0:
+		// Recover the projection's refusal and prefix it.
+		let n=as_u64(-projected)
+		if n+p>as_u64(dst.len): return 0
+		var i=as_u32(n)
+		while i>0:
+			i-=1
+			dst[tail+i]=dst[i]
+		var start: u32=0
+		var m=as_u32(n)
+		if bad!=0 and lo_units_decode_message(dst: dst.tail(tail), n: m, ending: b"wanted string or table\n"):
+			// The retagged platform table: serde's unit variant wants it empty.
+			let w=lo_units_decode_variant(s:, e: events.take(size), c: bad, edit dst:, tail:)
+			if as_u64(w)+p>as_u64(dst.len): return 0
+			return lo_units_decode_refusal(file:, n: w, start: 0, edit dst:)
+		if rows[2]==1:
+			start=base_toml_context(s:, start: rows[0], width: rows[1]-rows[0], edit dst: dst.tail_mut(tail))
+			// serde names a variant given as a table by its key. Move the
+			// excerpt from the value to that key.
+			let node=base_toml_get(events: events.take(size), text:, parent: 0, key: b"platform")
+			if node!=0 and events[node]<=4 and events[node+10]!=0 and lo_units_decode_prefix(dst: dst.tail(tail+start).take(m-start), word: b"unknown variant "):
+				// Words 2 and 3 of an entry hold its key's source span.
+				let c=events[node+10]
+				let moved=lo_units_decode_reframe(s:, k: events[c+2], width: events[c+3]-events[c+2], tail:, start:, m:, edit dst:)
+				if moved==0xffffffffffffffff: return 0
+				start=as_u32(moved>>32)
+				m=as_u32(moved)
+		return lo_units_decode_refusal(file:, n: m, start:, edit dst:)
+	let used=as_u32(projected)
+	let count=lo_units_decode_rows(s:, events: events.take(size), text:, rows:, used:, dst:, edit unit:)
+	if count<=0 or not sequence: return count
+	// Publish the accepted sequence after the projection's bytes.
+	var at=lo_units_decode_used(rows:, used:)
+	for i in 0..<3:
+		let c=found[i]
+		let start=events[c+5]
+		let n=events[c+7]
+		if start>text.len or n>text.len-start: return LO_UNITS_DECODE_BROKEN
+		if as_u64(at)+as_u64(n)>as_u64(dst.len): return 0
+		unit[18+i]=(as_u64(at)<<32)|as_u64(n)
+		at=base_toml_write(edit dst:, at:, src: text.tail(start).take(n))
+	unit[1]=unit[1]|(as_u64(1)<<18)|(as_u64(1)<<20)
+	return count

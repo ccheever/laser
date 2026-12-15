@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+identity.lsrk	6	1	tag==0	true	refused	7	if tag==0: return bits
+identity.lsrk	13	1	!=	==	refused	7	if a.length!=b.length: return false
+identity.lsrk	13	1	a.length!=b.length	true	refused	8	if a.length!=b.length: return false
+identity.lsrk	56	1	cl_dr_cell_equal(data: cells,a: rows.at(old),b: row)	false	refused	8	if cl_dr_cell_equal(data: cells,a: rows.at(old),b: row):
+identity.lsrk	72	1	false	true	refused	7	if v>=sites.len: return false
+identity.lsrk	75	1	v>=ids.len	true	refused	7	if v>=ids.len: return false
+identity.lsrk	81	1	!=	==	refused	8	if labels.len%6!=0 or keys.len!=labels.len or payload.len!=ends.len: return CL_NONE
+identity.lsrk	83	1	<	<=	refused	1	for i in 0..<labels.len/6:

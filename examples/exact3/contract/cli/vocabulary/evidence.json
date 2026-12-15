@@ -1,0 +1,2326 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rungs": {
+    "1": [
+      {
+        "command": "python3 $GROUP/../../../base/refresh.py $GROUP/vendor/base",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build v.lsrk --release --lean --static-lib libv.a --emit-abi abi",
+        "exit": 0,
+        "approved": 119,
+        "residual": 43
+      },
+      {
+        "command": "$LASER build guides_k.lsrk --release --lean --static-lib libguides.a --emit-abi guidesabi",
+        "exit": 0,
+        "approved": 242,
+        "residual": 121
+      },
+      {
+        "command": "$LASER build docs_tests.lsrk --release --lean --static-lib libdocs_tests.a",
+        "exit": 0,
+        "approved": 320,
+        "residual": 126
+      },
+      {
+        "command": "$LASER build catalogue.lsrk --release --lean --static-lib libcatalogue.a --emit-abi catabi",
+        "exit": 0,
+        "approved": 795,
+        "residual": 418
+      },
+      {
+        "command": "$LASER build tryout.lsrk --release --lean --static-lib libtryout.a --emit-abi tryabi",
+        "exit": 0,
+        "approved": 2113,
+        "residual": 1081
+      },
+      {
+        "command": "$LASER build tryout.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_vocab_run -o vocab.wasm",
+        "exit": 0,
+        "approved": 2113,
+        "residual": 1081
+      }
+    ],
+    "2": [
+      {
+        "command": "rustc --edition=2021 -O frames.rs",
+        "exit": 0
+      },
+      {
+        "command": "./frames",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O guides.rs",
+        "exit": 0
+      },
+      {
+        "command": "./guides",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test guide_tests.lsrk --pilot-fuel 200000000",
+        "exit": 0,
+        "passed": 819,
+        "tests": 819
+      },
+      {
+        "command": "$LASER test guide_fault.lsrk",
+        "exit": 1,
+        "passed": 12,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test guide_fault.lsrk",
+        "exit": 1,
+        "passed": 13,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test guide_fault.lsrk",
+        "exit": 1,
+        "passed": 12,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test guide_fault.lsrk",
+        "exit": 1,
+        "passed": 13,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test guide_fault.lsrk",
+        "exit": 1,
+        "passed": 13,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test replay.lsrk",
+        "exit": 0,
+        "passed": 158,
+        "tests": 158
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "passed": 157,
+        "tests": 158,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "passed": 157,
+        "tests": 158,
+        "refused": true
+      },
+      {
+        "command": "env CARGO_MANIFEST_DIR=$RUST_TREE/contract/cli rustc --edition=2021 -Adead_code -O documents/documents.rs -o docs_oracle",
+        "exit": 0
+      },
+      {
+        "command": "./docs_oracle",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test docs_tests.lsrk --pilot-fuel 500000000",
+        "exit": 0,
+        "passed": 152,
+        "tests": 152
+      },
+      {
+        "command": "$LASER test docs_fault.lsrk --pilot-fuel 500000000",
+        "exit": 1,
+        "passed": 146,
+        "tests": 152,
+        "refused": true
+      },
+      {
+        "command": "$LASER test docs_fault.lsrk --pilot-fuel 500000000",
+        "exit": 1,
+        "passed": 151,
+        "tests": 152,
+        "refused": true
+      },
+      {
+        "command": "$LASER test docs_fault.lsrk --pilot-fuel 500000000",
+        "exit": 1,
+        "passed": 150,
+        "tests": 152,
+        "refused": true
+      },
+      {
+        "command": "cargo build --offline --locked --release --manifest-path $RUST_TREE/Cargo.toml -p contract --bin contract --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -Cpanic=abort -O functions.rs @link.args",
+        "exit": 0
+      },
+      {
+        "command": "./functions $CARGO_TARGET_DIR/release/contract",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test funcs.lsrk --pilot-fuel 200000000",
+        "exit": 0,
+        "passed": 144,
+        "tests": 144
+      },
+      {
+        "command": "$LASER test fm.lsrk --pilot-fuel 200000000",
+        "exit": 1,
+        "passed": 6,
+        "tests": 8,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fm.lsrk --pilot-fuel 200000000",
+        "exit": 1,
+        "passed": 6,
+        "tests": 8,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fm.lsrk --pilot-fuel 200000000",
+        "exit": 1,
+        "passed": 7,
+        "tests": 8,
+        "refused": true
+      },
+      {
+        "command": "rustc --edition=2021 -Cpanic=abort -O h/cli/src/commands.rs --cfg k -L . -lstatic=tryout @commands.args --cfg trace_k",
+        "exit": 0
+      },
+      {
+        "command": "./commands",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -Cpanic=abort -O sections/cli/src/sections.rs -Adead_code @commands.args -o read_sections",
+        "exit": 0
+      },
+      {
+        "command": "./read_sections",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -Cpanic=abort -O h/cli/src/commands.rs --cfg k --cfg generated -Aunreachable_code -L . -lstatic=tryout @commands.args -o generated",
+        "exit": 0
+      },
+      {
+        "command": "./generated",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test vtest.lsrk --pilot-fuel 500000000",
+        "exit": 0,
+        "passed": 3255,
+        "tests": 3255
+      },
+      {
+        "command": "node $GROUP/oracle/wasm.js vocab.wasm $GROUP/oracle/commands.jsonl.gz",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -Cpanic=abort -O h/cli/src/commands.rs --cfg k -L . -lstatic=tryout @commands.args --cfg trace_k -o bypass",
+        "exit": 0
+      },
+      {
+        "command": "./bypass",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "command": "rustc --edition=2021 -Cpanic=abort -O h/cli/src/commands.rs --cfg k -L . -lstatic=tryout @commands.args --cfg trace_k -o substitute",
+        "exit": 0
+      },
+      {
+        "command": "./substitute",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_streams.lsrk --pilot-fuel 500000000",
+        "exit": 1,
+        "passed": 12,
+        "tests": 13,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_status.lsrk --pilot-fuel 500000000",
+        "exit": 1,
+        "passed": 10,
+        "tests": 13,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_json.lsrk --pilot-fuel 500000000",
+        "exit": 1,
+        "passed": 12,
+        "tests": 13,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_recipe.lsrk --pilot-fuel 500000000",
+        "exit": 1,
+        "passed": 10,
+        "tests": 13,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_concept.lsrk --pilot-fuel 500000000",
+        "exit": 1,
+        "passed": 11,
+        "tests": 13,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_overflow.lsrk --pilot-fuel 500000000",
+        "exit": 1,
+        "passed": 12,
+        "tests": 13,
+        "refused": true
+      },
+      {
+        "command": "rustc --edition=2021 -Adead_code -Aunused_imports -Cpanic=abort -O sections/cli/src/bypass.rs -L . -lstatic=tryout @commands.args -o private_bypass",
+        "exit": 0
+      },
+      {
+        "command": "./private_bypass",
+        "exit": 0
+      },
+      {
+        "command": "./private_bypass signature",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass function",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass functions",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass names",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass section",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass overrides",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass function_lines",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass tag_lines",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass steps",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass operations",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass part_calls",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass hows",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass card",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass concepts",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass contract",
+        "exit": 8,
+        "refused": true
+      },
+      {
+        "command": "./private_bypass stock",
+        "exit": 8,
+        "refused": true
+      }
+    ],
+    "3": [
+      {
+        "phase": "stock",
+        "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
+        "contract_observed": {
+          "ok": 1794,
+          "FAILED": 82,
+          "ignored": 1
+        },
+        "dependent": {
+          "ok": 19,
+          "FAILED": 0,
+          "ignored": 0
+        },
+        "failed_targets": [
+          "-p contract --test compile_cost",
+          "-p contract --test it",
+          "-p contract --test llp1248_wave1",
+          "-p contract --test pages",
+          "-p contract --test ported",
+          "-p contract --test vnext"
+        ],
+        "stack_overflow": true,
+        "integration_binary": 1928,
+        "it_results": {
+          "ok": 1819,
+          "FAILED": 107,
+          "ignored": 1
+        },
+        "uncompleted": [
+          "stack_depth::deep_whens_fit_a_small_stack"
+        ],
+        "it_failures": [
+          "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+          "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+          "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+          "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+          "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+          "borders::an_empty_font_family_keeps_its_written_bit",
+          "borders::two_value_shorthands_split_into_their_rows",
+          "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+          "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+          "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+          "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+          "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+          "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+          "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+          "compose::a_view_when_and_a_state_as_name_the_contract_form",
+          "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+          "current::a_refresh_and_a_with_value_leave_it_current",
+          "current::new_arguments_are_not_current_until_their_answer_lands",
+          "current::the_placeholder_is_not_current_and_the_answer_is",
+          "diagnostics::authored::authored_refusals_name_the_fix",
+          "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+          "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+          "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+          "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+          "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+          "document::routes_declare_their_render_and_activation_policies",
+          "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+          "document::the_innermost_active_head_wins_field_by_field",
+          "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+          "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+          "headings::font_inherit_clears_every_font_longhand",
+          "insets::dismiss_reaches_the_host_as_a_blur_command",
+          "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+          "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+          "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+          "lint::a_platform_colour_is_a_plan_literal_never_data",
+          "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+          "lint::the_element_lint_finds_nothing_in_any_app",
+          "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+          "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+          "lists::index_of_and_split_take_list_steps",
+          "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+          "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+          "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+          "live_time::live_time_advances_without_evaluating_the_app",
+          "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+          "miswiring::a_template_location_names_its_path",
+          "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+          "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+          "named_windows::a_rooted_router_survives_a_reload",
+          "named_windows::a_window_opened_at_a_route_is_rooted_there",
+          "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+          "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+          "packages::exact_content_draws_round_buttons_and_answer_tiles",
+          "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+          "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+          "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+          "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+          "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+          "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+          "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+          "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+          "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+          "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+          "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+          "rem::the_apps_percentage_follows_the_hosts_size",
+          "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+          "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+          "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+          "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+          "shared_derives::executable_call_limit_names_the_load_instruction",
+          "sheet_page::a_modal_route_is_on_the_pages_background",
+          "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+          "styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name",
+          "styles_rows::a_class_choice_is_the_class_it_chooses",
+          "styles_rows::explicit_clear_intent_differs_from_a_missing_class_row",
+          "styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount",
+          "styles_rows::non_web_hosts_accept_and_ignore_containment_properties",
+          "styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again",
+          "tables::a_rows_cells_may_come_from_a_for",
+          "theme::a_plan_without_overrides_leaves_another_sessions_its_own",
+          "theme::a_refused_boot_keeps_the_threads_overrides",
+          "theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles",
+          "theme::a_reload_with_other_overrides_re_presents",
+          "theme::a_role_replaced_by_a_tint_role_paints_the_tint",
+          "theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it",
+          "theme::an_unbound_resolve_beside_another_session_asserts",
+          "theme::two_plans_each_read_their_own_names",
+          "theme::white_on_an_accent_fill_is_not_one_scheme",
+          "timelines::a_row_outside_its_grammar_is_refused_by_name",
+          "top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert",
+          "top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events",
+          "transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values",
+          "typography::text_box_trims_a_paragraph_to_its_edges",
+          "visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else",
+          "visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared",
+          "vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note",
+          "vocab::contextual_attributes_are_refused_elsewhere",
+          "vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling",
+          "vocab::every_concepts_code_compiles_and_its_names_are_its_own",
+          "vocab::no_name_prints_the_card_and_all_prints_every_table",
+          "vocab::the_grammars_words_each_answer_in_under_a_kilobyte",
+          "when::a_refresh_while_idle_asks_nothing",
+          "when::a_store_write_settles_while_a_store_reader_sleeps",
+          "when::closing_lets_go_of_the_request_and_keeps_the_value",
+          "when::opening_asks_and_its_answer_is_current",
+          "when::waking_asks_again_and_is_not_current_until_it_answers"
+        ],
+        "other_failures": [
+          "a_ported_entry_that_keeps_no_omissions_is_refused",
+          "compile_cost",
+          "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+          "llp1223_001::llp1223_first_class_typed_ast",
+          "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+          "llp1223_003::llp1223_real_app_vnext_dogfooding",
+          "llp1248_wave1_bit_identical_plans_across_flagship_apps",
+          "plain_plans_keep_their_wire_image",
+          "style_chrome_a11y_api_query"
+        ],
+        "unit": {
+          "functions::tests::a_call_cell_names_each_call_once": "ok",
+          "functions::tests::a_signature_brackets_its_optional_tail": "ok",
+          "vocab::card::tests::every_function_every_part_every_step_and_the_operations_are_on_it": "ok",
+          "vocab::card::tests::every_tag_attribute_and_event_the_card_names_is_real": "ok",
+          "vocab::card::tests::the_card_holds_its_size": "ok",
+          "vocab::card::tests::the_cards_example_compiles_with_no_diagnostic": "ok",
+          "vocab::card::tests::the_names_the_card_says_are_absent_say_what_to_write": "ok",
+          "vocab::card::tests::the_roles_the_how_to_names_are_colour_roles": "ok",
+          "vocab::card::tests::every_how_to_snippet_compiles_parses_or_names_real_flags": "ok"
+        },
+        "selected_command": "it vocab:: docs:: --test-threads=2",
+        "selected": {
+          "ok": 55,
+          "FAILED": 6,
+          "ignored": 0
+        },
+        "selected_failures": [
+          "vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note",
+          "vocab::contextual_attributes_are_refused_elsewhere",
+          "vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling",
+          "vocab::every_concepts_code_compiles_and_its_names_are_its_own",
+          "vocab::no_name_prints_the_card_and_all_prints_every_table",
+          "vocab::the_grammars_words_each_answer_in_under_a_kilobyte"
+        ],
+        "supplemental_command": "it --test-threads=2 --exact <remaining names, bisected on abort>",
+        "supplemental_runs": 19,
+        "case_inputs": {
+          "docs::content_design_readout_has_no_width_ceiling_warning": {
+            "status": "ok",
+            "vectors": [],
+            "other_commands": []
+          },
+          "docs::every_contract_example_in_the_guides_compiles_and_every_test_parses": {
+            "status": "ok",
+            "vectors": [],
+            "other_commands": []
+          },
+          "docs::every_pattern_compiles_with_expected_diagnostics": {
+            "status": "ok",
+            "vectors": [],
+            "other_commands": []
+          },
+          "docs::every_split_app_in_the_guides_compiles_assembled": {
+            "status": "ok",
+            "vectors": [],
+            "other_commands": []
+          },
+          "docs::the_long_list_recipe_appends_pages_and_stops_at_the_last": {
+            "status": "ok",
+            "vectors": [],
+            "other_commands": []
+          },
+          "docs::the_paging_columns_recipe_ignores_leave_and_loads_until_the_last_page": {
+            "status": "ok",
+            "vectors": [],
+            "other_commands": []
+          },
+          "vocab::a_closed_output_pipe_ends_quietly": {
+            "status": "ok",
+            "vectors": [
+              0,
+              5,
+              8
+            ],
+            "other_commands": [
+              [
+                "--help"
+              ],
+              [
+                "symbols",
+                "apps/caltrain/app.contract"
+              ]
+            ]
+          },
+          "vocab::a_colour_lists_the_roles_it_takes": {
+            "status": "ok",
+            "vectors": [
+              223,
+              1486,
+              1583,
+              1609,
+              1683,
+              1899,
+              1937,
+              2725
+            ],
+            "other_commands": []
+          },
+          "vocab::a_content_part_says_its_props_and_what_it_draws": {
+            "status": "ok",
+            "vectors": [
+              73,
+              1464
+            ],
+            "other_commands": []
+          },
+          "vocab::a_function_shows_its_signature_rules_and_example": {
+            "status": "ok",
+            "vectors": [
+              1926,
+              2275,
+              2284,
+              2352,
+              2511
+            ],
+            "other_commands": []
+          },
+          "vocab::a_function_the_web_has_and_contract_refuses_says_what_to_write": {
+            "status": "ok",
+            "vectors": [
+              1927,
+              2183,
+              2237,
+              2327,
+              2518,
+              2662
+            ],
+            "other_commands": []
+          },
+          "vocab::a_handler_and_a_tag_say_what_they_are": {
+            "status": "ok",
+            "vectors": [
+              1689,
+              2338
+            ],
+            "other_commands": []
+          },
+          "vocab::a_handler_leads_with_the_action_it_calls": {
+            "status": "ok",
+            "vectors": [
+              1054,
+              2338,
+              2424,
+              2473
+            ],
+            "other_commands": []
+          },
+          "vocab::a_handler_names_its_parameters_and_record_as_data": {
+            "status": "ok",
+            "vectors": [
+              11
+            ],
+            "other_commands": []
+          },
+          "vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note": {
+            "status": "FAILED",
+            "vectors": [
+              2226
+            ],
+            "other_commands": []
+          },
+          "vocab::a_miss_points_at_what_it_means": {
+            "status": "ok",
+            "vectors": [
+              1668,
+              1668,
+              1745,
+              2004,
+              2152,
+              2357,
+              2358,
+              2469,
+              2506,
+              2506,
+              2534,
+              2553,
+              2556,
+              2556,
+              2622
+            ],
+            "other_commands": []
+          },
+          "vocab::a_name_that_is_an_attribute_and_a_function_shows_both": {
+            "status": "ok",
+            "vectors": [
+              1868
+            ],
+            "other_commands": []
+          },
+          "vocab::a_recipe_name_prints_the_recipe_in_its_place": {
+            "status": "ok",
+            "vectors": [
+              592,
+              2579,
+              2604,
+              2606
+            ],
+            "other_commands": []
+          },
+          "vocab::a_style_shows_its_rows_codec_and_default": {
+            "status": "ok",
+            "vectors": [
+              2239
+            ],
+            "other_commands": []
+          },
+          "vocab::an_empty_symbol_name_is_no_symbol": {
+            "status": "ok",
+            "vectors": [],
+            "other_commands": []
+          },
+          "vocab::an_exact_name_is_looked_up_and_the_platforms_spellings_name_it": {
+            "status": "ok",
+            "vectors": [
+              1375,
+              1420,
+              1493,
+              2146
+            ],
+            "other_commands": []
+          },
+          "vocab::an_iframe_takes_a_frame_name": {
+            "status": "ok",
+            "vectors": [],
+            "other_commands": []
+          },
+          "vocab::an_unknown_name_gets_the_compilers_suggestion_and_exit_1": {
+            "status": "ok",
+            "vectors": [
+              1910,
+              2238
+            ],
+            "other_commands": []
+          },
+          "vocab::appearance_vocab_explains_authored_bars": {
+            "status": "ok",
+            "vectors": [
+              1522,
+              1523
+            ],
+            "other_commands": []
+          },
+          "vocab::button_states_the_platforms_default_style_per_host": {
+            "status": "ok",
+            "vectors": [
+              289,
+              1648,
+              1648,
+              1649
+            ],
+            "other_commands": []
+          },
+          "vocab::collection_edges_name_the_required_shape_and_the_plain_feed_alternative": {
+            "status": "ok",
+            "vectors": [
+              995,
+              996,
+              2364,
+              2365
+            ],
+            "other_commands": []
+          },
+          "vocab::color_scheme_and_exact_midi_say_what_a_port_asked": {
+            "status": "ok",
+            "vectors": [
+              1685,
+              1823,
+              2161
+            ],
+            "other_commands": []
+          },
+          "vocab::concepts_answer_together_after_the_tags_of_their_name": {
+            "status": "ok",
+            "vectors": [
+              5,
+              1820,
+              2368,
+              2425,
+              2450,
+              2580
+            ],
+            "other_commands": []
+          },
+          "vocab::contextual_attributes_are_refused_elsewhere": {
+            "status": "FAILED",
+            "vectors": [],
+            "other_commands": []
+          },
+          "vocab::entries::compiler_attributes_answer_in_text_json_and_listings": {
+            "status": "ok",
+            "vectors": [
+              5,
+              8,
+              40,
+              312,
+              904,
+              1397,
+              1672,
+              2271
+            ],
+            "other_commands": []
+          },
+          "vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling": {
+            "status": "FAILED",
+            "vectors": [],
+            "other_commands": []
+          },
+          "vocab::entries::headings_answer_in_text_json_and_listings": {
+            "status": "ok",
+            "vectors": [
+              5,
+              8,
+              593,
+              594,
+              595,
+              596,
+              597,
+              598,
+              599,
+              600,
+              601,
+              602,
+              603,
+              1956,
+              1957,
+              1958,
+              1959,
+              1960,
+              1961,
+              1962,
+              1963,
+              1964,
+              1965
+            ],
+            "other_commands": []
+          },
+          "vocab::entries::listed_keywords_compile_and_refused_ones_are_named": {
+            "status": "ok",
+            "vectors": [
+              289,
+              1317,
+              1354,
+              2692,
+              2731
+            ],
+            "other_commands": []
+          },
+          "vocab::entries::module_tags_distinguish_app_props_from_package_declarations": {
+            "status": "ok",
+            "vectors": [
+              5,
+              8,
+              460,
+              1822
+            ],
+            "other_commands": []
+          },
+          "vocab::event_records_and_recipe_words_answer_in_one_lookup": {
+            "status": "ok",
+            "vectors": [
+              96,
+              1468
+            ],
+            "other_commands": []
+          },
+          "vocab::every_concepts_code_compiles_and_its_names_are_its_own": {
+            "status": "FAILED",
+            "vectors": [
+              8,
+              64,
+              131,
+              310,
+              345,
+              384,
+              397,
+              526,
+              554,
+              574,
+              605,
+              630,
+              692,
+              713,
+              755,
+              765,
+              769,
+              787,
+              792,
+              895,
+              919,
+              938,
+              982,
+              1024,
+              1051,
+              1054,
+              1099,
+              1121,
+              1174,
+              1207,
+              1238,
+              1285,
+              1290,
+              1321
+            ],
+            "other_commands": []
+          },
+          "vocab::every_content_part_ends_with_one_working_call": {
+            "status": "ok",
+            "vectors": [
+              73,
+              76,
+              80,
+              82,
+              105,
+              106,
+              107,
+              112,
+              114,
+              1430,
+              1433,
+              1437,
+              1439,
+              1462,
+              1463,
+              1465,
+              1471,
+              1473
+            ],
+            "other_commands": []
+          },
+          "vocab::every_function_has_rows_and_every_written_example_holds": {
+            "status": "ok",
+            "vectors": [],
+            "other_commands": []
+          },
+          "vocab::every_recipe_and_pattern_answers_by_name": {
+            "status": "ok",
+            "vectors": [
+              1495,
+              1521,
+              1586,
+              1587,
+              1664,
+              1665,
+              1666,
+              1701,
+              1712,
+              1722,
+              1725,
+              1739,
+              1746,
+              1750,
+              1763,
+              1794,
+              1795,
+              1816,
+              1861,
+              1864,
+              1871,
+              1894,
+              1920,
+              1933,
+              1945,
+              1955,
+              2020,
+              2039,
+              2070,
+              2071,
+              2076,
+              2078,
+              2079,
+              2148,
+              2151,
+              2153,
+              2158,
+              2159,
+              2164,
+              2181,
+              2185,
+              2187,
+              2188,
+              2207,
+              2285,
+              2287,
+              2290,
+              2320,
+              2321,
+              2349,
+              2351,
+              2358,
+              2359,
+              2394,
+              2395,
+              2396,
+              2458,
+              2476,
+              2486,
+              2497,
+              2507,
+              2509,
+              2516,
+              2576,
+              2594,
+              2604,
+              2604,
+              2615,
+              2644,
+              2648,
+              2649,
+              2650,
+              2657,
+              2669,
+              2689,
+              2717,
+              2718,
+              2719
+            ],
+            "other_commands": []
+          },
+          "vocab::font_family_vocabulary_describes_runtime_native_lists": {
+            "status": "ok",
+            "vectors": [
+              1896
+            ],
+            "other_commands": []
+          },
+          "vocab::header_states_when_it_is_the_navigation_bar": {
+            "status": "ok",
+            "vectors": [
+              608,
+              1970,
+              2166
+            ],
+            "other_commands": []
+          },
+          "vocab::json_lists_everything_and_one_entry": {
+            "status": "ok",
+            "vectors": [
+              8,
+              139
+            ],
+            "other_commands": []
+          },
+          "vocab::link_transfer_reports_a_record_and_its_public_fields": {
+            "status": "ok",
+            "vectors": [
+              383
+            ],
+            "other_commands": []
+          },
+          "vocab::menu_bar_attributes_explain_the_fixed_removal_ids": {
+            "status": "ok",
+            "vectors": [
+              1386,
+              1387,
+              1388
+            ],
+            "other_commands": []
+          },
+          "vocab::min_max_and_step_say_a_negative_number_is_written_bare": {
+            "status": "ok",
+            "vectors": [
+              2118,
+              2140,
+              2543
+            ],
+            "other_commands": []
+          },
+          "vocab::navigation_detent_vocab_names_its_validated_forms": {
+            "status": "ok",
+            "vectors": [
+              2168,
+              2169
+            ],
+            "other_commands": []
+          },
+          "vocab::no_name_prints_the_card_and_all_prints_every_table": {
+            "status": "FAILED",
+            "vectors": [
+              0
+            ],
+            "other_commands": []
+          },
+          "vocab::placeholder_answers_with_its_block": {
+            "status": "ok",
+            "vectors": [
+              8,
+              1421,
+              2295
+            ],
+            "other_commands": []
+          },
+          "vocab::range_is_the_function_and_names_the_slider": {
+            "status": "ok",
+            "vectors": [
+              991,
+              2360
+            ],
+            "other_commands": []
+          },
+          "vocab::right_to_left_leads_to_the_strings_table": {
+            "status": "ok",
+            "vectors": [
+              1766,
+              1767,
+              2401,
+              2411
+            ],
+            "other_commands": []
+          },
+          "vocab::screen_lock_help_reports_the_engine_refusal_in_both_formats": {
+            "status": "ok",
+            "vectors": [
+              2219,
+              2220,
+              2715,
+              2716
+            ],
+            "other_commands": []
+          },
+          "vocab::several_names_print_in_order_and_one_unknown_exits_1": {
+            "status": "ok",
+            "vectors": [
+              439,
+              1141,
+              1923,
+              2240
+            ],
+            "other_commands": []
+          },
+          "vocab::symbol_lists_the_roles": {
+            "status": "ok",
+            "vectors": [
+              1215,
+              2588
+            ],
+            "other_commands": []
+          },
+          "vocab::text_path_refusal_names_the_supported_svg_text": {
+            "status": "ok",
+            "vectors": [
+              2635,
+              2636
+            ],
+            "other_commands": []
+          },
+          "vocab::text_width_vocabulary_names_the_accessibility_warning_and_rem_repair": {
+            "status": "ok",
+            "vectors": [
+              1899,
+              1900,
+              2725,
+              2726
+            ],
+            "other_commands": []
+          },
+          "vocab::the_functions_are_listed_and_in_the_json": {
+            "status": "ok",
+            "vectors": [
+              5,
+              8,
+              559,
+              1149
+            ],
+            "other_commands": []
+          },
+          "vocab::the_grammars_words_each_answer_in_under_a_kilobyte": {
+            "status": "FAILED",
+            "vectors": [
+              135,
+              459,
+              1103,
+              1238
+            ],
+            "other_commands": []
+          },
+          "vocab::the_host_commands_are_listed_and_answer_by_name": {
+            "status": "ok",
+            "vectors": [
+              5,
+              8,
+              2481
+            ],
+            "other_commands": []
+          },
+          "vocab::time_names_numeric_instant_sources": {
+            "status": "ok",
+            "vectors": [
+              1271,
+              2645
+            ],
+            "other_commands": []
+          },
+          "vocab::titlebar_vocab_explains_routes_that_withhold_their_bars": {
+            "status": "ok",
+            "vectors": [
+              2659
+            ],
+            "other_commands": []
+          },
+          "vocab::transform_vocab_names_the_box_refusal_and_individual_properties": {
+            "status": "ok",
+            "vectors": [
+              1299,
+              2674
+            ],
+            "other_commands": []
+          }
+        },
+        "captured": 307,
+        "same_inputs": true,
+        "exit": 101,
+        "output": "error: test failed, to rerun pass `-p contract --test compile_cost`\nfatal runtime error: stack overflow, aborting\nerror: test failed, to rerun pass `-p contract --test it`\nerror: test failed, to rerun pass `-p contract --test llp1248_wave1`\nerror: test failed, to rerun pass `-p contract --test pages`\nerror: test failed, to rerun pass `-p contract --test ported`\nerror: test failed, to rerun pass `-p contract --test vnext`\n---- vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note stdout ----\nthread 'vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note' (1032917875) panicked at contract/cli/tests/it/vocab.rs:572:5:\n---- vocab::contextual_attributes_are_refused_elsewhere stdout ----\nthread 'vocab::contextual_attributes_are_refused_elsewhere' (1032920685) panicked at contract/cli/tests/it/vocab.rs:531:5:\nassertion `left == right` failed: every CONTEXTUAL entry needs a case\n---- vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling stdout ----\nthread 'vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling' (1032920983) panicked at contract/cli/tests/it/vocab/entries.rs:173:13:\n---- vocab::every_concepts_code_compiles_and_its_names_are_its_own stdout ----\nthread 'vocab::every_concepts_code_compiles_and_its_names_are_its_own' (1032921862) panicked at contract/cli/tests/it/vocab.rs:1147:5:\n---- vocab::no_name_prints_the_card_and_all_prints_every_table stdout ----\nthread 'vocab::no_name_prints_the_card_and_all_prints_every_table' (1032925857) panicked at contract/cli/tests/it/vocab.rs:868:9:\n---- vocab::the_grammars_words_each_answer_in_under_a_kilobyte stdout ----\nthread 'vocab::the_grammars_words_each_answer_in_under_a_kilobyte' (1032927099) panicked at contract/cli/tests/it/vocab.rs:1048:9:\ntest result: FAILED. 55 passed; 6 failed; 0 ignored; 0 measured; 1867 filtered out; finished in 18.81s"
+      },
+      {
+        "phase": "adapter",
+        "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
+        "contract_observed": {
+          "ok": 1794,
+          "FAILED": 82,
+          "ignored": 1
+        },
+        "dependent": {
+          "ok": 19,
+          "FAILED": 0,
+          "ignored": 0
+        },
+        "failed_targets": [
+          "-p contract --test compile_cost",
+          "-p contract --test it",
+          "-p contract --test llp1248_wave1",
+          "-p contract --test pages",
+          "-p contract --test ported",
+          "-p contract --test vnext"
+        ],
+        "stack_overflow": true,
+        "integration_binary": 1928,
+        "it_results": {
+          "ok": 1819,
+          "FAILED": 107,
+          "ignored": 1
+        },
+        "uncompleted": [
+          "stack_depth::deep_whens_fit_a_small_stack"
+        ],
+        "it_failures": [
+          "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+          "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+          "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+          "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+          "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+          "borders::an_empty_font_family_keeps_its_written_bit",
+          "borders::two_value_shorthands_split_into_their_rows",
+          "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+          "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+          "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+          "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+          "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+          "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+          "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+          "compose::a_view_when_and_a_state_as_name_the_contract_form",
+          "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+          "current::a_refresh_and_a_with_value_leave_it_current",
+          "current::new_arguments_are_not_current_until_their_answer_lands",
+          "current::the_placeholder_is_not_current_and_the_answer_is",
+          "diagnostics::authored::authored_refusals_name_the_fix",
+          "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+          "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+          "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+          "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+          "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+          "document::routes_declare_their_render_and_activation_policies",
+          "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+          "document::the_innermost_active_head_wins_field_by_field",
+          "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+          "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+          "headings::font_inherit_clears_every_font_longhand",
+          "insets::dismiss_reaches_the_host_as_a_blur_command",
+          "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+          "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+          "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+          "lint::a_platform_colour_is_a_plan_literal_never_data",
+          "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+          "lint::the_element_lint_finds_nothing_in_any_app",
+          "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+          "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+          "lists::index_of_and_split_take_list_steps",
+          "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+          "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+          "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+          "live_time::live_time_advances_without_evaluating_the_app",
+          "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+          "miswiring::a_template_location_names_its_path",
+          "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+          "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+          "named_windows::a_rooted_router_survives_a_reload",
+          "named_windows::a_window_opened_at_a_route_is_rooted_there",
+          "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+          "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+          "packages::exact_content_draws_round_buttons_and_answer_tiles",
+          "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+          "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+          "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+          "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+          "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+          "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+          "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+          "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+          "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+          "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+          "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+          "rem::the_apps_percentage_follows_the_hosts_size",
+          "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+          "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+          "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+          "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+          "shared_derives::executable_call_limit_names_the_load_instruction",
+          "sheet_page::a_modal_route_is_on_the_pages_background",
+          "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+          "styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name",
+          "styles_rows::a_class_choice_is_the_class_it_chooses",
+          "styles_rows::explicit_clear_intent_differs_from_a_missing_class_row",
+          "styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount",
+          "styles_rows::non_web_hosts_accept_and_ignore_containment_properties",
+          "styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again",
+          "tables::a_rows_cells_may_come_from_a_for",
+          "theme::a_plan_without_overrides_leaves_another_sessions_its_own",
+          "theme::a_refused_boot_keeps_the_threads_overrides",
+          "theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles",
+          "theme::a_reload_with_other_overrides_re_presents",
+          "theme::a_role_replaced_by_a_tint_role_paints_the_tint",
+          "theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it",
+          "theme::an_unbound_resolve_beside_another_session_asserts",
+          "theme::two_plans_each_read_their_own_names",
+          "theme::white_on_an_accent_fill_is_not_one_scheme",
+          "timelines::a_row_outside_its_grammar_is_refused_by_name",
+          "top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert",
+          "top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events",
+          "transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values",
+          "typography::text_box_trims_a_paragraph_to_its_edges",
+          "visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else",
+          "visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared",
+          "vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note",
+          "vocab::contextual_attributes_are_refused_elsewhere",
+          "vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling",
+          "vocab::every_concepts_code_compiles_and_its_names_are_its_own",
+          "vocab::no_name_prints_the_card_and_all_prints_every_table",
+          "vocab::the_grammars_words_each_answer_in_under_a_kilobyte",
+          "when::a_refresh_while_idle_asks_nothing",
+          "when::a_store_write_settles_while_a_store_reader_sleeps",
+          "when::closing_lets_go_of_the_request_and_keeps_the_value",
+          "when::opening_asks_and_its_answer_is_current",
+          "when::waking_asks_again_and_is_not_current_until_it_answers"
+        ],
+        "other_failures": [
+          "a_ported_entry_that_keeps_no_omissions_is_refused",
+          "compile_cost",
+          "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+          "llp1223_001::llp1223_first_class_typed_ast",
+          "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+          "llp1223_003::llp1223_real_app_vnext_dogfooding",
+          "llp1248_wave1_bit_identical_plans_across_flagship_apps",
+          "plain_plans_keep_their_wire_image",
+          "style_chrome_a11y_api_query"
+        ],
+        "unit": {
+          "functions::tests::a_call_cell_names_each_call_once": "ok",
+          "functions::tests::a_signature_brackets_its_optional_tail": "ok",
+          "vocab::card::tests::every_function_every_part_every_step_and_the_operations_are_on_it": "ok",
+          "vocab::card::tests::every_how_to_snippet_compiles_parses_or_names_real_flags": "ok",
+          "vocab::card::tests::every_tag_attribute_and_event_the_card_names_is_real": "ok",
+          "vocab::card::tests::the_card_holds_its_size": "ok",
+          "vocab::card::tests::the_cards_example_compiles_with_no_diagnostic": "ok",
+          "vocab::card::tests::the_names_the_card_says_are_absent_say_what_to_write": "ok",
+          "vocab::card::tests::the_roles_the_how_to_names_are_colour_roles": "ok"
+        },
+        "selected_command": "it vocab:: docs:: --test-threads=2",
+        "selected": {
+          "ok": 55,
+          "FAILED": 6,
+          "ignored": 0
+        },
+        "selected_failures": [
+          "vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note",
+          "vocab::contextual_attributes_are_refused_elsewhere",
+          "vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling",
+          "vocab::every_concepts_code_compiles_and_its_names_are_its_own",
+          "vocab::no_name_prints_the_card_and_all_prints_every_table",
+          "vocab::the_grammars_words_each_answer_in_under_a_kilobyte"
+        ],
+        "supplemental_command": "it --test-threads=2 --exact <remaining names, bisected on abort>",
+        "supplemental_runs": 19,
+        "case_inputs": {
+          "docs::content_design_readout_has_no_width_ceiling_warning": {
+            "status": "ok",
+            "vectors": [],
+            "other_commands": []
+          },
+          "docs::every_contract_example_in_the_guides_compiles_and_every_test_parses": {
+            "status": "ok",
+            "vectors": [],
+            "other_commands": []
+          },
+          "docs::every_pattern_compiles_with_expected_diagnostics": {
+            "status": "ok",
+            "vectors": [],
+            "other_commands": []
+          },
+          "docs::every_split_app_in_the_guides_compiles_assembled": {
+            "status": "ok",
+            "vectors": [],
+            "other_commands": []
+          },
+          "docs::the_long_list_recipe_appends_pages_and_stops_at_the_last": {
+            "status": "ok",
+            "vectors": [],
+            "other_commands": []
+          },
+          "docs::the_paging_columns_recipe_ignores_leave_and_loads_until_the_last_page": {
+            "status": "ok",
+            "vectors": [],
+            "other_commands": []
+          },
+          "vocab::a_closed_output_pipe_ends_quietly": {
+            "status": "ok",
+            "vectors": [
+              0,
+              5,
+              8
+            ],
+            "other_commands": [
+              [
+                "--help"
+              ],
+              [
+                "symbols",
+                "apps/caltrain/app.contract"
+              ]
+            ]
+          },
+          "vocab::a_colour_lists_the_roles_it_takes": {
+            "status": "ok",
+            "vectors": [
+              223,
+              1486,
+              1583,
+              1609,
+              1683,
+              1899,
+              1937,
+              2725
+            ],
+            "other_commands": []
+          },
+          "vocab::a_content_part_says_its_props_and_what_it_draws": {
+            "status": "ok",
+            "vectors": [
+              73,
+              1464
+            ],
+            "other_commands": []
+          },
+          "vocab::a_function_shows_its_signature_rules_and_example": {
+            "status": "ok",
+            "vectors": [
+              1926,
+              2275,
+              2284,
+              2352,
+              2511
+            ],
+            "other_commands": []
+          },
+          "vocab::a_function_the_web_has_and_contract_refuses_says_what_to_write": {
+            "status": "ok",
+            "vectors": [
+              1927,
+              2183,
+              2237,
+              2327,
+              2518,
+              2662
+            ],
+            "other_commands": []
+          },
+          "vocab::a_handler_and_a_tag_say_what_they_are": {
+            "status": "ok",
+            "vectors": [
+              1689,
+              2338
+            ],
+            "other_commands": []
+          },
+          "vocab::a_handler_leads_with_the_action_it_calls": {
+            "status": "ok",
+            "vectors": [
+              1054,
+              2338,
+              2424,
+              2473
+            ],
+            "other_commands": []
+          },
+          "vocab::a_handler_names_its_parameters_and_record_as_data": {
+            "status": "ok",
+            "vectors": [
+              11
+            ],
+            "other_commands": []
+          },
+          "vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note": {
+            "status": "FAILED",
+            "vectors": [
+              2226
+            ],
+            "other_commands": []
+          },
+          "vocab::a_miss_points_at_what_it_means": {
+            "status": "ok",
+            "vectors": [
+              1668,
+              1668,
+              1745,
+              2004,
+              2152,
+              2357,
+              2358,
+              2469,
+              2506,
+              2506,
+              2534,
+              2553,
+              2556,
+              2556,
+              2622
+            ],
+            "other_commands": []
+          },
+          "vocab::a_name_that_is_an_attribute_and_a_function_shows_both": {
+            "status": "ok",
+            "vectors": [
+              1868
+            ],
+            "other_commands": []
+          },
+          "vocab::a_recipe_name_prints_the_recipe_in_its_place": {
+            "status": "ok",
+            "vectors": [
+              592,
+              2579,
+              2604,
+              2606
+            ],
+            "other_commands": []
+          },
+          "vocab::a_style_shows_its_rows_codec_and_default": {
+            "status": "ok",
+            "vectors": [
+              2239
+            ],
+            "other_commands": []
+          },
+          "vocab::an_empty_symbol_name_is_no_symbol": {
+            "status": "ok",
+            "vectors": [],
+            "other_commands": []
+          },
+          "vocab::an_exact_name_is_looked_up_and_the_platforms_spellings_name_it": {
+            "status": "ok",
+            "vectors": [
+              1375,
+              1420,
+              1493,
+              2146
+            ],
+            "other_commands": []
+          },
+          "vocab::an_iframe_takes_a_frame_name": {
+            "status": "ok",
+            "vectors": [],
+            "other_commands": []
+          },
+          "vocab::an_unknown_name_gets_the_compilers_suggestion_and_exit_1": {
+            "status": "ok",
+            "vectors": [
+              1910,
+              2238
+            ],
+            "other_commands": []
+          },
+          "vocab::appearance_vocab_explains_authored_bars": {
+            "status": "ok",
+            "vectors": [
+              1522,
+              1523
+            ],
+            "other_commands": []
+          },
+          "vocab::button_states_the_platforms_default_style_per_host": {
+            "status": "ok",
+            "vectors": [
+              289,
+              1648,
+              1648,
+              1649
+            ],
+            "other_commands": []
+          },
+          "vocab::collection_edges_name_the_required_shape_and_the_plain_feed_alternative": {
+            "status": "ok",
+            "vectors": [
+              995,
+              996,
+              2364,
+              2365
+            ],
+            "other_commands": []
+          },
+          "vocab::color_scheme_and_exact_midi_say_what_a_port_asked": {
+            "status": "ok",
+            "vectors": [
+              1685,
+              1823,
+              2161
+            ],
+            "other_commands": []
+          },
+          "vocab::concepts_answer_together_after_the_tags_of_their_name": {
+            "status": "ok",
+            "vectors": [
+              5,
+              1820,
+              2368,
+              2425,
+              2450,
+              2580
+            ],
+            "other_commands": []
+          },
+          "vocab::contextual_attributes_are_refused_elsewhere": {
+            "status": "FAILED",
+            "vectors": [],
+            "other_commands": []
+          },
+          "vocab::entries::compiler_attributes_answer_in_text_json_and_listings": {
+            "status": "ok",
+            "vectors": [
+              5,
+              8,
+              40,
+              312,
+              904,
+              1397,
+              1672,
+              2271
+            ],
+            "other_commands": []
+          },
+          "vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling": {
+            "status": "FAILED",
+            "vectors": [],
+            "other_commands": []
+          },
+          "vocab::entries::headings_answer_in_text_json_and_listings": {
+            "status": "ok",
+            "vectors": [
+              5,
+              8,
+              593,
+              594,
+              595,
+              596,
+              597,
+              598,
+              599,
+              600,
+              601,
+              602,
+              603,
+              1956,
+              1957,
+              1958,
+              1959,
+              1960,
+              1961,
+              1962,
+              1963,
+              1964,
+              1965
+            ],
+            "other_commands": []
+          },
+          "vocab::entries::listed_keywords_compile_and_refused_ones_are_named": {
+            "status": "ok",
+            "vectors": [
+              289,
+              1317,
+              1354,
+              2692,
+              2731
+            ],
+            "other_commands": []
+          },
+          "vocab::entries::module_tags_distinguish_app_props_from_package_declarations": {
+            "status": "ok",
+            "vectors": [
+              5,
+              8,
+              460,
+              1822
+            ],
+            "other_commands": []
+          },
+          "vocab::event_records_and_recipe_words_answer_in_one_lookup": {
+            "status": "ok",
+            "vectors": [
+              96,
+              1468
+            ],
+            "other_commands": []
+          },
+          "vocab::every_concepts_code_compiles_and_its_names_are_its_own": {
+            "status": "FAILED",
+            "vectors": [
+              8,
+              64,
+              131,
+              310,
+              345,
+              384,
+              397,
+              526,
+              554,
+              574,
+              605,
+              630,
+              692,
+              713,
+              755,
+              765,
+              769,
+              787,
+              792,
+              895,
+              919,
+              938,
+              982,
+              1024,
+              1051,
+              1054,
+              1099,
+              1121,
+              1174,
+              1207,
+              1238,
+              1285,
+              1290,
+              1321
+            ],
+            "other_commands": []
+          },
+          "vocab::every_content_part_ends_with_one_working_call": {
+            "status": "ok",
+            "vectors": [
+              73,
+              76,
+              80,
+              82,
+              105,
+              106,
+              107,
+              112,
+              114,
+              1430,
+              1433,
+              1437,
+              1439,
+              1462,
+              1463,
+              1465,
+              1471,
+              1473
+            ],
+            "other_commands": []
+          },
+          "vocab::every_function_has_rows_and_every_written_example_holds": {
+            "status": "ok",
+            "vectors": [],
+            "other_commands": []
+          },
+          "vocab::every_recipe_and_pattern_answers_by_name": {
+            "status": "ok",
+            "vectors": [
+              1495,
+              1521,
+              1586,
+              1587,
+              1664,
+              1665,
+              1666,
+              1701,
+              1712,
+              1722,
+              1725,
+              1739,
+              1746,
+              1750,
+              1763,
+              1794,
+              1795,
+              1816,
+              1861,
+              1864,
+              1871,
+              1894,
+              1920,
+              1933,
+              1945,
+              1955,
+              2020,
+              2039,
+              2070,
+              2071,
+              2076,
+              2078,
+              2079,
+              2148,
+              2151,
+              2153,
+              2158,
+              2159,
+              2164,
+              2181,
+              2185,
+              2187,
+              2188,
+              2207,
+              2285,
+              2287,
+              2290,
+              2320,
+              2321,
+              2349,
+              2351,
+              2358,
+              2359,
+              2394,
+              2395,
+              2396,
+              2458,
+              2476,
+              2486,
+              2497,
+              2507,
+              2509,
+              2516,
+              2576,
+              2594,
+              2604,
+              2604,
+              2615,
+              2644,
+              2648,
+              2649,
+              2650,
+              2657,
+              2669,
+              2689,
+              2717,
+              2718,
+              2719
+            ],
+            "other_commands": []
+          },
+          "vocab::font_family_vocabulary_describes_runtime_native_lists": {
+            "status": "ok",
+            "vectors": [
+              1896
+            ],
+            "other_commands": []
+          },
+          "vocab::header_states_when_it_is_the_navigation_bar": {
+            "status": "ok",
+            "vectors": [
+              608,
+              1970,
+              2166
+            ],
+            "other_commands": []
+          },
+          "vocab::json_lists_everything_and_one_entry": {
+            "status": "ok",
+            "vectors": [
+              8,
+              139
+            ],
+            "other_commands": []
+          },
+          "vocab::link_transfer_reports_a_record_and_its_public_fields": {
+            "status": "ok",
+            "vectors": [
+              383
+            ],
+            "other_commands": []
+          },
+          "vocab::menu_bar_attributes_explain_the_fixed_removal_ids": {
+            "status": "ok",
+            "vectors": [
+              1386,
+              1387,
+              1388
+            ],
+            "other_commands": []
+          },
+          "vocab::min_max_and_step_say_a_negative_number_is_written_bare": {
+            "status": "ok",
+            "vectors": [
+              2118,
+              2140,
+              2543
+            ],
+            "other_commands": []
+          },
+          "vocab::navigation_detent_vocab_names_its_validated_forms": {
+            "status": "ok",
+            "vectors": [
+              2168,
+              2169
+            ],
+            "other_commands": []
+          },
+          "vocab::no_name_prints_the_card_and_all_prints_every_table": {
+            "status": "FAILED",
+            "vectors": [
+              0
+            ],
+            "other_commands": []
+          },
+          "vocab::placeholder_answers_with_its_block": {
+            "status": "ok",
+            "vectors": [
+              8,
+              1421,
+              2295
+            ],
+            "other_commands": []
+          },
+          "vocab::range_is_the_function_and_names_the_slider": {
+            "status": "ok",
+            "vectors": [
+              991,
+              2360
+            ],
+            "other_commands": []
+          },
+          "vocab::right_to_left_leads_to_the_strings_table": {
+            "status": "ok",
+            "vectors": [
+              1766,
+              1767,
+              2401,
+              2411
+            ],
+            "other_commands": []
+          },
+          "vocab::screen_lock_help_reports_the_engine_refusal_in_both_formats": {
+            "status": "ok",
+            "vectors": [
+              2219,
+              2220,
+              2715,
+              2716
+            ],
+            "other_commands": []
+          },
+          "vocab::several_names_print_in_order_and_one_unknown_exits_1": {
+            "status": "ok",
+            "vectors": [
+              439,
+              1141,
+              1923,
+              2240
+            ],
+            "other_commands": []
+          },
+          "vocab::symbol_lists_the_roles": {
+            "status": "ok",
+            "vectors": [
+              1215,
+              2588
+            ],
+            "other_commands": []
+          },
+          "vocab::text_path_refusal_names_the_supported_svg_text": {
+            "status": "ok",
+            "vectors": [
+              2635,
+              2636
+            ],
+            "other_commands": []
+          },
+          "vocab::text_width_vocabulary_names_the_accessibility_warning_and_rem_repair": {
+            "status": "ok",
+            "vectors": [
+              1899,
+              1900,
+              2725,
+              2726
+            ],
+            "other_commands": []
+          },
+          "vocab::the_functions_are_listed_and_in_the_json": {
+            "status": "ok",
+            "vectors": [
+              5,
+              8,
+              559,
+              1149
+            ],
+            "other_commands": []
+          },
+          "vocab::the_grammars_words_each_answer_in_under_a_kilobyte": {
+            "status": "FAILED",
+            "vectors": [
+              135,
+              459,
+              1103,
+              1238
+            ],
+            "other_commands": []
+          },
+          "vocab::the_host_commands_are_listed_and_answer_by_name": {
+            "status": "ok",
+            "vectors": [
+              5,
+              8,
+              2481
+            ],
+            "other_commands": []
+          },
+          "vocab::time_names_numeric_instant_sources": {
+            "status": "ok",
+            "vectors": [
+              1271,
+              2645
+            ],
+            "other_commands": []
+          },
+          "vocab::titlebar_vocab_explains_routes_that_withhold_their_bars": {
+            "status": "ok",
+            "vectors": [
+              2659
+            ],
+            "other_commands": []
+          },
+          "vocab::transform_vocab_names_the_box_refusal_and_individual_properties": {
+            "status": "ok",
+            "vectors": [
+              1299,
+              2674
+            ],
+            "other_commands": []
+          }
+        },
+        "captured": 307,
+        "same_inputs": true,
+        "exit": 101,
+        "output": "error: test failed, to rerun pass `-p contract --test compile_cost`\nfatal runtime error: stack overflow, aborting\nerror: test failed, to rerun pass `-p contract --test it`\nerror: test failed, to rerun pass `-p contract --test llp1248_wave1`\nerror: test failed, to rerun pass `-p contract --test pages`\nerror: test failed, to rerun pass `-p contract --test ported`\nerror: test failed, to rerun pass `-p contract --test vnext`\n---- vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note stdout ----\nthread 'vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note' (1033470830) panicked at contract/cli/tests/it/vocab.rs:572:5:\n---- vocab::contextual_attributes_are_refused_elsewhere stdout ----\nthread 'vocab::contextual_attributes_are_refused_elsewhere' (1033471407) panicked at contract/cli/tests/it/vocab.rs:531:5:\nassertion `left == right` failed: every CONTEXTUAL entry needs a case\n---- vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling stdout ----\nthread 'vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling' (1033471602) panicked at contract/cli/tests/it/vocab/entries.rs:173:13:\n---- vocab::every_concepts_code_compiles_and_its_names_are_its_own stdout ----\nthread 'vocab::every_concepts_code_compiles_and_its_names_are_its_own' (1033472444) panicked at contract/cli/tests/it/vocab.rs:1147:5:\n---- vocab::no_name_prints_the_card_and_all_prints_every_table stdout ----\nthread 'vocab::no_name_prints_the_card_and_all_prints_every_table' (1033474873) panicked at contract/cli/tests/it/vocab.rs:868:9:\n---- vocab::the_grammars_words_each_answer_in_under_a_kilobyte stdout ----\nthread 'vocab::the_grammars_words_each_answer_in_under_a_kilobyte' (1033476427) panicked at contract/cli/tests/it/vocab.rs:1048:9:\ntest result: FAILED. 55 passed; 6 failed; 0 ignored; 0 measured; 1867 filtered out; finished in 7.43s"
+      }
+    ]
+  },
+  "frames": 156,
+  "guides": 819,
+  "guide_inputs": {
+    "doc": 2,
+    "recipe": 71,
+    "retired": 71,
+    "pattern": 7,
+    "blocks": 131,
+    "retired_matches": {
+      "native-views.md": 2
+    }
+  },
+  "commands": 3233,
+  "captured": 307,
+  "distinct_captured": 278,
+  "random_and_boundary": 485,
+  "sections": 8,
+  "generated": "generated 1000000 per reader, 12 readers, plus 128 invalid single bytes each",
+  "wasm_commands": 3233,
+  "private_bypasses": 15,
+  "kmutate": [
+    {
+      "file": "bytes.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "21",
+      "source": "if src.len>dst.len: return -1"
+    },
+    {
+      "file": "frames.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": "cli_v_eq(a: name, b: b\"FrameNewWindow\")",
+      "became": "false",
+      "result": "refused",
+      "seconds": "20",
+      "source": "if cli_v_eq(a: name, b: b\"FrameNewWindow\"): return cli_v_copy(src: b\"an `iframe` guest's window request: `url`, and `disposition`, name for it: `new-window` (a "
+    },
+    {
+      "file": "writer.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "18",
+      "source": "return CliVWriter(n: 0, depth: 0, escape: false, fresh: false)"
+    },
+    {
+      "file": "guides.lsrk",
+      "line": "4",
+      "class": "3",
+      "was": "7",
+      "became": "6",
+      "result": "refused",
+      "seconds": "19",
+      "source": "const CLI_PATTERNS_COUNT: u32=7"
+    },
+    {
+      "file": "recipes.lsrk",
+      "line": "38",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "17",
+      "source": "while b>a and source[b-1]<=32: b=b-1"
+    },
+    {
+      "file": "concepts.lsrk",
+      "line": "85",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "15",
+      "source": "any=true"
+    },
+    {
+      "file": "roster.lsrk",
+      "line": "5",
+      "class": "3",
+      "was": "8",
+      "became": "9",
+      "result": "refused",
+      "seconds": "15",
+      "source": "const CLI_V_INTRINSICS_COUNT: u32=8"
+    },
+    {
+      "file": "functions.lsrk",
+      "line": "83",
+      "class": "1",
+      "was": "span[i]==46",
+      "became": "true",
+      "result": "refused",
+      "seconds": "16",
+      "source": "if span[i]==46: first=i+1"
+    },
+    {
+      "file": "carddata.lsrk",
+      "line": "9",
+      "class": "3",
+      "was": "98",
+      "became": "97",
+      "result": "refused",
+      "seconds": "27",
+      "source": "const CLI_V_SYMBOLS_COUNT: u32=98"
+    },
+    {
+      "file": "card.lsrk",
+      "line": "109",
+      "class": "1",
+      "was": "wire",
+      "became": "true",
+      "result": "refused",
+      "seconds": "21",
+      "source": "if wire: cli_v_byte(edit dst:, edit w:, c: 0)"
+    },
+    {
+      "file": "catalog.lsrk",
+      "line": "4",
+      "class": "3",
+      "was": "256",
+      "became": "257",
+      "result": "refused",
+      "seconds": "17",
+      "source": "const CLI_V_STYLES_COUNT: u32=256"
+    },
+    {
+      "file": "styles.lsrk",
+      "line": "183",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "14",
+      "source": "if name.len>=15 and name.eq_at(0,b\"-exact-hit-slop\"):"
+    },
+    {
+      "file": "elements.lsrk",
+      "line": "340",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "17",
+      "source": "if calls.len!=0 and not cli_v_eq(a: name, b: b\"contextmenu\") and not cli_v_eq(a: name, b: b\"navigate\"):"
+    },
+    {
+      "file": "entries.lsrk",
+      "line": "59",
+      "class": "1",
+      "was": "json",
+      "became": "true",
+      "result": "refused",
+      "seconds": "14",
+      "source": "if json:"
+    },
+    {
+      "file": "listing.lsrk",
+      "line": "82",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "SURVIVED",
+      "seconds": "13",
+      "source": "let size=base_digits(bits: as_u64(n), is_signed: false, edit dst: temp.as_mut_slice())"
+    },
+    {
+      "file": "hints.lsrk",
+      "line": "3",
+      "class": "3",
+      "was": "11",
+      "became": "10",
+      "result": "refused",
+      "seconds": "17",
+      "source": "const CLI_V_SVG_COUNT: u32=11"
+    },
+    {
+      "file": "lookup.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "16",
+      "source": "if a.len!=b.len: return false"
+    },
+    {
+      "file": "vocab.lsrk",
+      "line": "190",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "20",
+      "source": "cli_v_words(edit dst:, edit w:, t: CLI_V_SYMBOLS, sep: b\"\", json: true)"
+    },
+    {
+      "file": "projections.lsrk",
+      "line": "93",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "14",
+      "source": "if c!=95 and not (c>=48 and c<=57) and not (c>=65 and c<=90) and not (c>=97 and c<=122): ok=false"
+    },
+    {
+      "file": "views.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "15",
+      "source": "else if kind==2:"
+    }
+  ],
+  "seeded_faults": 19,
+  "kmutate_command": "python3 oracle/mutate.py (kmutate --max 1 on each K file)",
+  "same_case_inputs": true,
+  "integration_delta": {
+    "adapter_only": [],
+    "stock_only": []
+  }
+}

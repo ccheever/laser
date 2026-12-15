@@ -8,11 +8,21 @@ pub fn cal_input(i: u32) -> u32:
 	return 0
 
 // Wire format for the private measurement boundary uses IEEE words.
-// The host concatenates runs without separators and passes the first style.
+// The single-loan entry owns its initial counters.
 @export_abi
 pub fn cal_measure(text: Slice[u8], offer, width_bits, size_bits: u32, has_run: bool, edit metrics: Slice[u32]) -> bool:
 	facets no_gc, fuel
-	if metrics.len<3 or offer>2: return false
+	var counts: FixedArray[u64, 3]=fixed_new()
+	return cal_chunk(text:, offer:, width_bits:, size_bits:, has_run:, edit counts: counts.as_mut_slice(), edit metrics:)
+
+// Continue at a UTF-8 boundary. Carry the widest line, completed line
+// count and current column. The final line is counted only in the metrics.
+@export_abi
+pub fn cal_chunk(text: Slice[u8], offer, width_bits, size_bits: u32, has_run: bool, edit counts: Slice[u64], edit metrics: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if metrics.len<3 or offer>2 or counts.len<3: return false
+	let room: u64=0x7fffffffffffffff-as_u64(text.len)
+	if counts[0]>room or counts[1]>=room or counts[2]>room: return false
 	var width=f32_from_bits(width_bits)
 	if offer==1: width=0.0
 	if offer==2: width=f32_from_bits(0x7f800000)
@@ -25,9 +35,9 @@ pub fn cal_measure(text: Slice[u8], offer, width_bits, size_bits: u32, has_run: 
 	let limit=f64_to_i64_sat(f32_to_f64(width/advance))
 	var per: u64=1
 	if limit>1: per=as_u64(limit)
-	var widest: u64=0
-	var lines: u64=0
-	var chars: u64=0
+	var widest=counts[0]
+	var lines=counts[1]
+	var chars=counts[2]
 	// Decode non-ASCII once. Reject malformed input before publishing.
 	var at: u32=0
 	while at<text.len:
@@ -47,8 +57,11 @@ pub fn cal_measure(text: Slice[u8], offer, width_bits, size_bits: u32, has_run: 
 				chars=0
 			chars+=1
 			if chars>widest: widest=chars
+	counts[0]=widest
+	counts[1]=lines
+	counts[2]=chars
 	lines+=1
-	var measured=advance*f64_to_f32(u32_to_f64(as_u32(widest)))
+	var measured=advance*f64_to_f32(i64_to_f64(as_i64(widest)))
 	if width<measured or measured!=measured: measured=width
 	// The pinned Rust target preserves a negative zero on either side of min.
 	if width_bits==0x80000000 and offer==0 and measured==0.0: measured=width

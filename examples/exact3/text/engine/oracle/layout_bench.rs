@@ -55,6 +55,17 @@ fn main() {
     let settings=|direction|Settings {width:LayoutUnit::from_f64(320.,Rounding::Trunc).unwrap(),direction,..Default::default()};
     let make=|items:&Items,direction|Prepared::new(items,&styles,settings(direction),&mut DeterministicShaper::default()).unwrap();
     let prepared:Vec<_>=inputs.iter().map(|(items,direction)|make(items,*direction)).collect();
+    let mut placed = Items::plain("x");
+    for index in 0..512usize {
+        let pos = 1 + 2 * index;
+        placed.push_text(" ", pos, 0);
+        placed.push(exact_text::items::ItemKind::AtomicInline {
+            node: NodeKey { index: index as u32, generation: 0 },
+            width: LayoutUnit::ZERO, height: LayoutUnit::ZERO, baseline: LayoutUnit::ZERO,
+            vertical_align: VerticalAlign::Baseline, out_of_flow: true,
+        }, pos+1..pos+2, 0);
+    }
+    let end_walk = make(&placed, Direction::Ltr);
     let offer=exact_text::lines::LineOffer::width(prepared[0].settings.width);
     if let Some(path) = std::env::args().nth(1) {
         let mut flow = std::io::BufWriter::new(std::fs::File::create(format!("{path}.flow")).unwrap());
@@ -73,6 +84,7 @@ fn main() {
             let metrics=p.measure_block(offer,Some(&mut sh));
             writeln!(detail,"{:?}",(b,items,&p.breaks,p.estimated_bytes(),min,metrics)).unwrap();
         }
+        writeln!(detail,"{:?}",end_walk.layout(&mut sh,None)).unwrap();
         let edits=edit_trace();
         writeln!(detail,"{:?}",(edits.text(),edits.epoch(),edits.lines())).unwrap();
         detail.flush().unwrap();
@@ -91,7 +103,7 @@ fn main() {
         start.elapsed().as_nanos()
     };
     println!(
-        "{result} {} {} {} {} {} {} {} {} {} {} {} {} {}",
+        "{result} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
         cancellation(2048, 0),
         cancellation(8192, 33),
         cancellation(65536, 257),
@@ -122,7 +134,8 @@ fn main() {
         section(|| for p in &prepared {
             black_box(black_box(p).measure_block(offer,Some(&mut DeterministicShaper::default())));
         }),
-        section(|| { black_box(edit_trace()); })
+        section(|| { black_box(edit_trace()); }),
+        section(|| { black_box(black_box(&end_walk).layout(&mut DeterministicShaper::default(),None)); })
     );
 }
 

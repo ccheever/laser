@@ -4,7 +4,7 @@ The rows include all fields and variants. See coverage.csv for implementation st
 
 | Rust item | K interface | Owner |
 |---|---|---|
-| Ack, BudgetError, DecodeBudget, Envelope, GrantCredit, WireMessage, OwnerLife, Prepare, RetireCarrier, StatelessCall, StatelessReply, WireError, WIRE_VERSION_V2 | vendor/wire codec, wire_check, life and version tags | Wire dependency and caller-owned values |
+| Ack, BudgetError, DecodeBudget, Envelope, GrantCredit, WireMessage, OwnerLife, Prepare, RetireCarrier, StatelessCall, StatelessReply, WireError, WIRE_VERSION_V2 | Rust types of the exact-engine-wire dependency. K calls wire_add (vendor/wire/budget.lsrk) and wire_valid (vendor/wire/utf8.lsrk, over base_validate from vendor/base/text.lsrk) | Wire dependency and caller-owned values |
 | InstanceKey | model path identity | Model dependency, re-export only |
 | DEFAULT_MAX_ORDERING_CURSORS | ACTOR_DEFAULT | K constant |
 | DurableOpId, EffectClass | u64, ActorEffect tag and strict fields with UTF-8 key | Caller value |

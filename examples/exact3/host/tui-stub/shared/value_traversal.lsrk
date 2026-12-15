@@ -1,0 +1,34 @@
+pub record TuiValueTraversalRow:
+	owner: u64
+	token: u64
+	node: u32
+	schema: u32
+	depth: u32
+	tag: u32
+	child: u32
+	count: u32
+	parent: u32
+	root: u64
+	prefix: u32
+
+pub fn tui_value_traversal_create(edit rows: Arena[TuiValueTraversalRow],item: TuiValueTraversalRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_value_traversal_find(rows: Arena[TuiValueTraversalRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_value_traversal_edit(edit rows: Arena[TuiValueTraversalRow],slot: u32,item: TuiValueTraversalRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true
