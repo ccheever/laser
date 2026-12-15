@@ -260,3 +260,12 @@ the earlier run stopped with `Unchanged replay failed for validate.lsrk`.
 The worker loaded the updated script without its parent's new directory
 setting. The new launcher passes that directory explicitly so sourcing
 the lane environment in the worker preserves the chosen audit inputs.
+
+[observed] The first style overlay exercised the seven style_forms
+tests in isolation. To check the composed paths, the second integration
+uses its eight adapted modules in a fresh transaction workspace with
+the same K library. It preserves every test file and the Send and Sync
+assertion. Both workspaces passed the 115 exact-layout and 65 grid tests
+with zero ignored, including the release link test. Each matched all five
+product outputs. This is the basis for moving the style test row to rung 3.
+It adds no production lines to this group.

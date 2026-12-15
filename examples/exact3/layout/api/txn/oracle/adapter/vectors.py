@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 
 def replay():
     target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
@@ -34,8 +35,18 @@ def replay():
             path.unlink(missing_ok=True)
     return results
 
+def combined():
+    here=Path.cwd()
+    sys.path[:0]=[str(here/"oracle"),str(here.parent/"oracle")]
+    from integrate import integrate
+    os.chdir(here)
+    suites,products=integrate(with_styles=True)
+    assert all(s["exit"]==0 and s["passed"]>0 and s["ignored"]==0 for s in suites)
+    return dict(suites=suites,products=products)
+
 if __name__=="__main__":
     # This is the final step of check.sh, after the suites have succeeded.
     data=json.loads(Path("evidence.json").read_text())
     data["rung3"]["adapter_vectors"]=replay()
+    data["rung3"]["with_styles"]=combined()
     Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")

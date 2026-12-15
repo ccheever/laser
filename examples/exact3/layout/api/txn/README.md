@@ -71,7 +71,9 @@ at run time. All dependency locations come from Cargo JSON. Run here.
 * `./check.sh` also compares Rust vectors, runs the three-arm and Wasm
   replays, inspects release products, runs the mutation sample and
   executes the adapted Rust suites. It also checks the live adapter against
-  the original turn and root vectors before recording the row counts.
+  the original turn and root vectors. A second complete suite run includes
+  K lengths and style admission in the same transaction workspace. The
+  Rust compiler checks the original Send and Sync constraints.
 * `./check.sh audit` runs the deterministic kmutate sample separately.
   Optionally append a production filename to inspect that file only.
 * `./check.sh replay` exercises the committed tree, root and product
@@ -88,8 +90,8 @@ on f32 literals. Calculation keys are input bits, including signed zeros.
 These vectors contain no computed NaN result.
 
 The fifteen entries in SOURCES contain 1,867 K lines. Local scaffolding
-has 933 K test lines, 14 K reproducer lines, 107 Rust harness and
-benchmark lines, 561 Rust adapter lines, 476 Python adapter lines, 474
+has 954 K test lines, 14 K reproducer lines, 107 Rust harness and
+benchmark lines, 561 Rust adapter lines, 496 Python adapter lines, 479
 other Python lines, 17 C lines, 14 JavaScript lines and 18 shell lines.
 Counts include blanks and comments. Generated bindings, committed data
 and the other groups' producer bridges are excluded.

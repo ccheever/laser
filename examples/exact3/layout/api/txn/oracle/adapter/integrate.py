@@ -51,9 +51,17 @@ def producers(src):
         txn_k::la_parent_summary_eq(&summary_style(style),&summary(a),&summary(b)).unwrap()""")
     path.write_text(s)
 
-def overlay():
-    work=mirror("txn_overlay")
+def overlay(with_styles=False):
+    work=mirror("txn_styles" if with_styles else "txn_overlay")
     src=work/"layout/api/src"
+    if with_styles:
+        # The lengths and admission overlay changed disjoint modules.
+        # Use the same generated K binding for all of them.
+        style=out/"style/adapter/layout/api/src"
+        for name in ("lib.rs","lengths_bridge.rs","percentage.rs","positioned.rs",
+                     "calculation.rs","style_forms.rs","style/resolve.rs","style/admission.rs"):
+            body=(style/name).read_text()
+            (src/name).write_text(body.replace("lengths_k::","txn_k::"))
     producers(src)
     examples=src.parent/"examples"
     (examples/"common/mod.rs").write_text((folder/"common.rs").read_text())
@@ -231,15 +239,16 @@ def binding():
         out/"txn.rs",f"-Lnative={out}","-lstatic=txn","-o",lib,cwd=RUST)
     return f"-Ldependency={out} --extern=txn_k={lib}"
 
-def integrate():
-    work=overlay()
+def integrate(with_styles=False):
+    work=overlay(with_styles)
+    target=out/("adapted_styles" if with_styles else "adapted")
     flags=binding()
-    env={**os.environ,"RUSTFLAGS":flags,"RUSTDOCFLAGS":flags,"CARGO_TARGET_DIR":str(out/"adapted")}
+    env={**os.environ,"RUSTFLAGS":flags,"RUSTDOCFLAGS":flags,"CARGO_TARGET_DIR":str(target)}
     env.pop("CCC_OVERRIDE_OPTIONS",None)
     suites=[]
     for pkg in ("exact-layout","exact-layout-grid"):
         cmd=["cargo","test","--offline","--locked","-p",pkg,"--","--include-ignored"]
-        log=out/(pkg+".log")
+        log=out/(("styles-" if with_styles else "")+pkg+".log")
         with log.open("w") as f:
             p=subprocess.run(cmd,cwd=work,env=env,stdout=f,stderr=subprocess.STDOUT)
         data=log.read_text()
