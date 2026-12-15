@@ -49,51 +49,51 @@
     ]
   },
   "retained.lsrk": {
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "source": "2e2614ac97c1116759f5a6d59be65704ca457264865b9808e2993e5faf779805",
-    "tests": "c48d809ea5db17e1cb8f35da02ff7288bfb2ac89aa20e7aac5c7ed666260945c",
-    "vectors": "6ae62c07681a9174b240bbefc6a7bba09602fe0cb445367a8565c345765e2378",
-    "command": "kmutate retained.lsrk --root . --seed 1121 --max 4 --out $WORK/retained.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "3ac87b08514ab2448b9295928dbf00fae4018b014c55fa9d89f1a390156f21c3",
+    "tests": "d7bc7ca09a9c25eaafbb8393bebb9bdb16b72332194b66ebf1575f21a4301f01",
+    "vectors": "b93014c1858a0beffeaaa95d082cb11207f74e01f617c4bd77292ddd1e3a5606",
+    "command": "kmutate retained.lsrk --root . --seed 1121 --max 4 --out $WORK/retained.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk conditions.lsrk visits.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
     "cases": [
       {
         "file": "retained.lsrk",
-        "line": "26",
+        "line": "4",
         "class": "1",
-        "was": "publish",
-        "became": "true",
+        "was": "==",
+        "became": "!=",
         "result": "refused",
-        "seconds": "8",
-        "source": "if publish:"
+        "seconds": "25",
+        "source": "return offer.declared==declared and offer.views==views and offer.carried_rows==carried"
       },
       {
         "file": "retained.lsrk",
-        "line": "36",
+        "line": "15",
         "class": "1",
-        "was": "!=",
-        "became": "==",
-        "result": "refused",
-        "seconds": "8",
-        "source": "if prior.len!=current.len or not prior.eq_at(0,current): views=2"
-      },
-      {
-        "file": "retained.lsrk",
-        "line": "36",
-        "class": "1",
-        "was": "not",
-        "became": "(removed)",
-        "result": "refused",
-        "seconds": "8",
-        "source": "if prior.len!=current.len or not prior.eq_at(0,current): views=2"
-      },
-      {
-        "file": "retained.lsrk",
-        "line": "37",
-        "class": "1",
-        "was": "true",
+        "was": "cl_design_snapshot_equal(offer: old, declared:, views:, carried:)",
         "became": "false",
         "result": "refused",
-        "seconds": "10",
-        "source": "let action=cl_theme_retained_scan(keep: true,stop:,declared: 0,views:,carried: 0,offer:)"
+        "seconds": "29",
+        "source": "if cl_design_snapshot_equal(offer: old, declared:, views:, carried:): action=3"
+      },
+      {
+        "file": "retained.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "26",
+        "source": "if prior.len!=current.len or not prior.eq_at(0,current): views=2"
+      },
+      {
+        "file": "retained.lsrk",
+        "line": "39",
+        "class": "1",
+        "was": "(action&2)!=0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "31",
+        "source": "if (action&2)!=0:"
       }
     ]
   },

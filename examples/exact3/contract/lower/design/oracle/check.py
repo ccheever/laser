@@ -33,14 +33,14 @@ def native(source):
 def check(source,rows):
     suite=source+replay(rows)
     (work/'parity.lsrk').write_text(suite)
-    log=run('parity',[laser,'test','parity.lsrk'])
-    print(log[-350:],flush=True)
-    passed,n=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
-    assert n==passed and n>0 and '3-arm parity' in log
+    from test_report import checked_tests
+    log=run('parity',[laser,'test','parity.lsrk','--json'])
+    passed=checked_tests(log,'parity.lsrk')
+    n=len(passed)
     suite=suite.replace('pub fn test_cl_design_', '@export_abi\npub fn test_cl_design_')
     (work/'suite.lsrk').write_text(suite)
     exports=re.findall(r'^(?:pub )?fn (test_(?:cl_design_|sc_)\w+)\(',suite,re.M)
-    assert len(exports)==n
+    assert len(exports)==n and set(exports)==passed
     args=[laser,'build','suite.lsrk','--target=wasm32','--release','--lean']
     for name in exports:
         args+=['--wasm-export','laser_'+name]
