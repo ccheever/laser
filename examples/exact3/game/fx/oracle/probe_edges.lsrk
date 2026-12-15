@@ -1,0 +1,63 @@
+// Fixed-width Rust records contain the size, pattern, admission count
+// and every original index after sorting, including the refused suffix.
+fn fx_sort_edge(case_id: u32, edit rows: Slice[u32], edit order: Slice[u32]) -> bool:
+	let v=FX_SORT_EDGES.tail(case_id*884)
+	let n=v.read_u32_le(0)
+	let mode=v.read_u32_le(4)
+	if order.len!=n: return false
+	for i in 0..<n:
+		var id: u32=1
+		if mode==2: id=(n-1-i)%6
+		if mode==9 and i==n/2: id=0
+		rows[8*i+1]=id
+		rows[8*i+6]=i%10+1
+		rows[8*i+7]=i
+	let admitted=fx_admission(rows: rows.take(8*n), keys: b"", slots: 25, rings: 0xffffffff, edit order:)
+	if admitted!=v.read_u32_le(8): return false
+	for i in 0..<n:
+		if order[i]!=v.read_u32_le(12+i*4): return false
+	return true
+
+pub fn test_fx_sort_edges() -> bool:
+	var rows: FixedArray[u32, 1744]=fixed_new()
+	var o31: FixedArray[u32, 31]=fixed_new()
+	if not fx_sort_edge(case_id: 0, edit rows: rows.as_mut_slice(), edit order: o31.as_mut_slice()): return false
+	var o32: FixedArray[u32, 32]=fixed_new()
+	if not fx_sort_edge(case_id: 1, edit rows: rows.as_mut_slice(), edit order: o32.as_mut_slice()): return false
+	var o33: FixedArray[u32, 33]=fixed_new()
+	if not fx_sort_edge(case_id: 2, edit rows: rows.as_mut_slice(), edit order: o33.as_mut_slice()): return false
+	var o216: FixedArray[u32, 216]=fixed_new()
+	if not fx_sort_edge(case_id: 3, edit rows: rows.as_mut_slice(), edit order: o216.as_mut_slice()): return false
+	var o217: FixedArray[u32, 217]=fixed_new()
+	if not fx_sort_edge(case_id: 4, edit rows: rows.as_mut_slice(), edit order: o217.as_mut_slice()): return false
+	var o218: FixedArray[u32, 218]=fixed_new()
+	if not fx_sort_edge(case_id: 5, edit rows: rows.as_mut_slice(), edit order: o218.as_mut_slice()): return false
+	var o34: FixedArray[u32, 34]=fixed_new()
+	if not fx_sort_edge(case_id: 6, edit rows: rows.as_mut_slice(), edit order: o34.as_mut_slice()): return false
+	var o35: FixedArray[u32, 35]=fixed_new()
+	if not fx_sort_edge(case_id: 7, edit rows: rows.as_mut_slice(), edit order: o35.as_mut_slice()): return false
+	var o36: FixedArray[u32, 36]=fixed_new()
+	if not fx_sort_edge(case_id: 8, edit rows: rows.as_mut_slice(), edit order: o36.as_mut_slice()): return false
+	if not fx_sort_edge(case_id: 9, edit rows: rows.as_mut_slice(), edit order: o35.as_mut_slice()): return false
+	return FX_SORT_EDGES.len==8840
+
+// motion.bin starts with 12 ordinary readings. Each of four crossover
+// groups has 2 bracketing rows, two 17-phase sweeps and 6 endpoint rows.
+pub fn test_fx_motion_switches() -> bool:
+	if FX_MOTION.len!=180*32: return false
+	for group in 0..<4:
+		for sweep in 0..<2:
+			var first: f32=0.0
+			var previous: f32=0.0
+			for i in 0..<17:
+				let row=FX_MOTION.tail((14+42*group+17*sweep+i)*32)
+				let velocity=f32_from_bits(row.read_u32_le(0))
+				let gravity=f32_from_bits(row.read_u32_le(4))
+				let drag=f32_from_bits(row.read_u32_le(8))
+				let age=f32_from_bits(row.read_u32_le(12))
+				let value=fx_motion(origin: 0.0, velocity:, gravity:, drag:, age:)
+				if f32_to_bits(value)!=row.read_u32_le(24) or value<previous: return false
+				if i==0: first=value
+				previous=value
+			if previous<=first: return false
+	return true

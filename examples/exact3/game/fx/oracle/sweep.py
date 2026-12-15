@@ -12,7 +12,7 @@ laser=os.environ['LASER']
 def literal(b):
     return 'b"'+''.join('\\x%02x'%i for i in b)+'"'
 def run(*a):
-    subprocess.run(a,cwd=w,check=True,stdout=subprocess.DEVNULL,timeout=20 if a[0]=='./limited_test' else 300)
+    subprocess.run(a,cwd=w,check=True,stdout=subprocess.DEVNULL,timeout=20 if a[0] in ('./limited_test','./check') else 300)
 def portable(s):
     for p in sorted(gold.glob('*.bin')):
         s+='\nconst FX_'+p.stem.upper()+': Slice[u8]='+literal(p.read_bytes())+'\n'
