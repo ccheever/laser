@@ -131,3 +131,27 @@ pub fn ce_native_publish_drag_offer(a: Slice[u32],pool: Slice[u8],handlers: Slic
 	dst[13]=p
 	dst[0]=1
 	return 0
+
+// A lifted pixel is a tagged scene column. Keep integer rounding direct:
+// the binary64 intermediary can round an i64 onto a binary32 midpoint.
+@export_abi
+pub fn ce_native_pixel(tag: u32,raw: u64) -> u32:
+	if tag==3: return f32_to_bits(f64_to_f32(f64_from_bits(raw)))
+	if tag!=2: return 0x7fc00000
+	var magnitude=raw
+	var sign: u32=0
+	if (raw>>63)!=0:
+		magnitude=0-%raw
+		sign=0x80000000
+	if magnitude<16777216: return sign|f32_to_bits(f64_to_f32(u32_to_f64(as_u32(magnitude))))
+	var exponent: u32=150
+	var sticky=false
+	var guard=false
+	while magnitude>=16777216:
+		sticky=sticky or guard
+		guard=(magnitude&1)!=0
+		magnitude=magnitude>>1
+		exponent+=1
+	var fraction=as_u32(magnitude)-8388608
+	if guard and (sticky or (fraction&1)!=0): fraction+=1
+	return sign|((exponent<<23)+fraction)

@@ -65,12 +65,14 @@ The compiler, checker, cache and kmutate are supplied by the environment.
   for byte. `./check.sh mutations` runs one seed per implementation
   file. `./check.sh integrated` uses the library from the K stage.
   The individual stages write JSON under CARGO_TARGET_DIR/native.
+* `./check.sh join` applies the lead’s join recipe to paint, engine and
+  native, then verifies, builds and runs the shared source on native64.
 * `./check.sh bench` runs the paired specification encoding workload.
   [Samples](baseline.txt) report times in nanoseconds and buffer capacity
   in bytes. The hardware was shared with other builds.
 
 The adapter directory has 1,255 source lines including its installer.
-Other oracle and check sources have 1,017 lines including tests,
+Other oracle and check sources have 1,091 lines including tests,
 measurement, the fixture generator and the runner. Counts exclude
 vector data, vendored dependencies and generated bindings. Neither
 scaffolding count contributes to ported Rust lines.
