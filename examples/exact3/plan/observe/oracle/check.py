@@ -56,6 +56,9 @@ def join():
         code=Path(stem+'.lsrk').read_text()
         if stem.startswith('vendor/'):
             code=re.sub('^(from .*|@export_abi)$','',code,flags=re.M)
+        if stem.endswith('/digest'):
+            # Normalize indentation only in the flattened unit.
+            code=re.sub(r'^(  )+',lambda m:'\t'*(len(m[0])//2),code,flags=re.M)
         parts.append(code)
     return '\n'.join(parts)
 code=join()

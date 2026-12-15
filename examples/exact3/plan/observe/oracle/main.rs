@@ -42,6 +42,7 @@ fn more() {
         br#""\u+041""#,
         br#""\u+fff""#,
         br#""\u+Zzz""#,
+        b"\x0c\"ok\"\x0c",
         br#"xhello""#,
         b" \"a\" \t",
         b"\"\xff\"",
@@ -99,6 +100,7 @@ fn more() {
     let s = b.string_enum(&["red".to_string(), "blue".to_string()]);
     let opt = b.option(n);
     let list = b.list(opt);
+    let bounded = b.list_with_maximum(yes, std::num::NonZeroU32::new(2));
     let rec = b.record("Row", &[("label", s), ("items", list)]);
     b.slot("state", rec, Default::default());
     b.slot("same", rec, Default::default());
@@ -128,6 +130,10 @@ fn more() {
         (yes, "true"),
         (rec, "[]"),
         (list, "1]"),
+        (n, "\x0c1\x0c"),
+        (bounded, "[true]"),
+        (bounded, "[true,false]"),
+        (bounded, "[true,false,true]"),
         (n, r#""-Nan""#),
         (n, r#""NotANumb""#),
         (s, r#""bad""#),

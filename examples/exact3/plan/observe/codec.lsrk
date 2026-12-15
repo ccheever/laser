@@ -144,6 +144,9 @@ fn obs_allowed(t, start, size: u32, types, fields: Slice[u32], names, text: Slic
 pub fn obs_admit(bytes: u64) -> bool:
 	return bytes<=2097152
 
+fn obs_full(n: u32) -> bool:
+	return n/3>=OBS_MAX_VALUES
+
 // types: kind, element, first field, field count, maximum, name offset/length.
 // fields: type, name offset/length. meta[0] is examined+1, zero or OBS_NONE.
 @export_abi
@@ -162,7 +165,7 @@ pub fn obs_decode(s: Slice[u8], root: u32, observed: bool, types, fields: Slice[
 	var depth: u32=0
 	while true:
 		if depth>32 or (not observed and depth>2): return 0
-		if observed and n/3>=OBS_MAX_VALUES: return 0
+		if observed and obs_full(n:): return 0
 		if ty>=types.len/7: return obs_bad_plan(edit meta:)
 		if rows.len-n<3: return 0
 		at=obs_space(s:, at:)
