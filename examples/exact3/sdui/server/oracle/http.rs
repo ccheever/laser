@@ -6,6 +6,7 @@ struct DemoState {
     include_unknown: bool,
 }
 include!(env!("HTTP_SOURCE"));
+include!(env!("HTTP_INTEGRITY"));
 fn bytes(b: &[u8]) -> String {
     format!(
         "b\"{}\"",

@@ -63,8 +63,10 @@ fn wire(diag: JsonlDiagnostic)->u32{
 }
 """+cut(diagnostics,'pub(crate) fn diag_to_wire_error','pub(crate) fn json_to_scalar')
     stream=(Path(os.environ["RUST_TREE"])/"web/src/sdui/stream.rs").read_text()
-    fixture+="\n"+cut(stream,"use base64::","use std::collections::")
-    fixture+=cut(stream,"pub fn sha256_b64(","/// Build-closed")
+    integrity=cut(stream,"use base64::","use std::collections::")
+    integrity+=cut(stream,"pub fn sha256_b64(","/// Build-closed")
+    (work/'integrity.rs').write_text(integrity)
+    os.environ['HTTP_INTEGRITY']=str(work/'integrity.rs')
     (work/'source.rs').write_text(fixture)
     os.environ["HTTP_SOURCE"]=str(work/'source.rs')
     laser=os.environ["LASER"]

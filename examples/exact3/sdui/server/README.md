@@ -353,10 +353,10 @@ every possible mutation will be rejected.
 |---|---:|
 | K implementation | 6,233 |
 | Vendored K, including unused modules | 38,120 |
-| Rust oracle and timing | 3,330 |
+| Rust oracle and timing | 3,331 |
 | K replay helpers | 867 |
 | K private regression tests | 232 |
-| Python runner | 503 |
+| Python runner | 505 |
 | JavaScript runner | 11 |
 | Shell entry | 20 |
 | Rust adapter | 3,270 |
