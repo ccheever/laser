@@ -1,0 +1,13 @@
+fn cli_ranges(data: Slice[u8], spans: Slice[u32], expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if spans.len%2!=0: return false
+	var at: u32=0
+	for i in 0..<spans.len/2:
+		if expected.len-at<4: return false
+		let k=expected.read_u32_le(at)
+		at+=4
+		let first=spans[2*i]
+		if k>expected.len-at or spans[2*i+1]!=first+k: return false
+		if not data.eq_at(first,expected.tail(at).take(k)): return false
+		at+=k
+	return at==expected.len

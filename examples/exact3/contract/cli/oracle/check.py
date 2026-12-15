@@ -395,6 +395,13 @@ def integrate(groups='render'):
         required |= expected('tests/it/midi.rs','midi')
     if 'paths' in groups.split(','):
         required |= expected('tests/it/sdk_root.rs','sdk_root')
+    if 'proof' in groups.split(','):
+        for module in ('lists','when','clock_timeline'):
+            text=(rust/'contract/cli/tests/it'/(module+'.rs')).read_text()
+            names={re.search(r'fn (\w+)\(',block)[1] for block in text.split('#[test]')[1:]
+                   if 'contract::lean::lean(' in block}
+            assert names, module
+            required.update(module+'::'+name for name in names)
     evidence['required_cases']=sorted(required)
     failed = {}
     for stage, name in [('stock', 'reference_suite'), ('install', 'adapter_suite')]:

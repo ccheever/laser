@@ -1,0 +1,78 @@
+from "strings.lsrk" import cli_lean_put, cli_lean_string
+
+// Each term is five words: Ty discriminant, name byte range, edge word
+// range. Children precede their parent. IDs are offsets in nodes.
+@export_abi
+pub fn cli_ty(root: u32, nodes, edges: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var at=root
+	var n: u32=0
+	var depth: u32=0
+	for step in 0..<nodes.len/5:
+		if at%5!=0 or at>=nodes.len or nodes.len-at<5: return -2
+		let tag=nodes[at]
+		if tag==8 or tag==9:
+			let p=nodes[at+3]
+			if p>=edges.len or edges[p]>=at: return -2
+			if tag==8:
+				n=cli_lean_put(pos: n, text: b"(.option ", edit dst:)
+			else:
+				n=cli_lean_put(pos: n, text: b"(.list ", edit dst:)
+			at=edges[p]
+			depth+=1
+			continue
+		if tag==4 or tag==1:
+			n=cli_lean_put(pos: n, text: b".number", edit dst:)
+		else if tag==5 or tag==0 or tag==2:
+			n=cli_lean_put(pos: n, text: b".string", edit dst:)
+		else if tag==6:
+			n=cli_lean_put(pos: n, text: b".bool", edit dst:)
+		else if tag==7:
+			n=cli_lean_put(pos: n, text: b".unit", edit dst:)
+		else if tag==3 or tag==11:
+			let begin=nodes[at+1]
+			let stop=nodes[at+2]
+			if begin>stop or stop>data.len: return -2
+			n=cli_lean_put(pos: n, text: b"(.record ", edit dst:)
+			n=cli_lean_string(pos: n, s: data.tail(begin).take(stop-begin), edit dst:)
+			depth+=1
+		else:
+			if tag>13: return -2
+			n=cli_lean_put(pos: n, text: b".unknown", edit dst:)
+		if n>dst.len or dst.len-n<depth: return -1
+		for i in 0..<depth:
+			dst[n+i]=41
+		return as_i64(n+depth)
+	return -2
+
+// Enumerate record references in type order. Action arguments contribute
+// references, while the checked bounded-list type is an opaque leaf.
+@export_abi
+pub fn cli_record_names(root: u32, nodes, edges: Slice[u32], edit stack: Slice[u32], edit ranges: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if stack.len==0: return -1
+	stack[0]=root
+	var depth: u32=1
+	var n: u32=0
+	while depth>0:
+		depth-=1
+		let at=stack[depth]
+		if at%5!=0 or at>=nodes.len or nodes.len-at<5: return -2
+		let tag=nodes[at]
+		if tag>13: return -2
+		if tag==3 or tag==11:
+			if ranges.len-n<2: return -1
+			ranges[n]=nodes[at+1]
+			ranges[n+1]=nodes[at+2]
+			n+=2
+		if tag==8 or tag==9 or tag==12:
+			let first=nodes[at+3]
+			let end=nodes[at+4]
+			if end<first or end>edges.len: return -2
+			if end-first>stack.len-depth: return -1
+			for i in first..<end:
+				let child=edges[i]
+				if child>=at: return -2
+				stack[depth+(end-1-i)]=child
+			depth+=end-first
+	return as_i64(n)

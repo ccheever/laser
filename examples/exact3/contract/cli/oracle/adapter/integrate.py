@@ -32,7 +32,7 @@ def stock():
     if (work / 'test-target').exists():
         (work / 'test-target').rename(tree / 'target')
     # Restoring reference files with old mtimes can reuse an adapted build.
-    for module in ('excerpt.rs', 'diff.rs', 'root.rs', 'workspace_policy.rs', 'resolve.rs', 'lib.rs', 'faces.rs', 'agent_manifest.rs', 'grants.rs', 'grants/literals.rs'):
+    for module in ('excerpt.rs', 'diff.rs', 'root.rs', 'workspace_policy.rs', 'resolve.rs', 'lib.rs', 'faces.rs', 'agent_manifest.rs', 'grants.rs', 'grants/literals.rs', 'lean.rs'):
         (tree / 'contract/cli/src' / module).touch()
 
 
@@ -55,7 +55,7 @@ def install():
             shutil.copyfile(artifacts/('abi/'+module+'.rs'), work/('abi/'+module+'.rs'))
         bindings += (path_adapter / 'link.rs').read_text()
     overlays = []
-    for group in ('agent', 'grants'):
+    for group in ('agent', 'grants', 'proof'):
         if group not in groups:
             continue
         directory = adapters.parents[1] / group / 'oracle/adapter'

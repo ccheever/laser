@@ -1,0 +1,38 @@
+from "terms.lsrk" import cli_ty, cli_record_names
+from "zero.lsrk" import cli_lean_zero
+
+fn cli_term_case(root: u32, ns, es, ss, fs, data, term, zero, names: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var n: FixedArray[u32, 256]=fixed_new()
+	var e: FixedArray[u32, 256]=fixed_new()
+	var s: FixedArray[u32, 256]=fixed_new()
+	var f: FixedArray[u32, 256]=fixed_new()
+	for i in 0..<ns.len/4:
+		n[i]=ns.read_u32_le(4*i)
+	for i in 0..<es.len/4:
+		e[i]=es.read_u32_le(4*i)
+	for i in 0..<ss.len/4:
+		s[i]=ss.read_u32_le(4*i)
+	for i in 0..<fs.len/4:
+		f[i]=fs.read_u32_le(4*i)
+	let nodes=n.as_slice().take(ns.len/4)
+	let edges=e.as_slice().take(es.len/4)
+	let shapes=s.as_slice().take(ss.len/4)
+	let fields=f.as_slice().take(fs.len/4)
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	var stack: FixedArray[u32, 256]=fixed_new()
+	var spans: FixedArray[u32, 256]=fixed_new()
+	for i in 0..<term.len:
+		if cli_ty(root:, nodes:, edges:, data:, edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+	let tn=cli_ty(root:, nodes:, edges:, data:, edit dst: dst.as_mut_slice().take_mut(term.len))
+	if tn!=as_i64(term.len) or not dst.as_slice().eq_at(0,term): return false
+	let count=cli_record_names(root:, nodes:, edges:, edit stack: stack.as_mut_slice(), edit ranges: spans.as_mut_slice())
+	if count<0: return false
+	if not cli_ranges(data:, spans: spans.as_slice().take(as_u32(count)), expected: names): return false
+	if count>0:
+		if cli_record_names(root:, nodes:, edges:, edit stack: stack.as_mut_slice(), edit ranges: spans.as_mut_slice().take_mut(as_u32(count)-1))!=-1: return false
+	if cli_record_names(root:, nodes:, edges:, edit stack: stack.as_mut_slice(), edit ranges: spans.as_mut_slice().take_mut(as_u32(count)))!=count: return false
+	for i in 0..<zero.len:
+		if cli_lean_zero(root:, nodes:, edges:, shapes:, fields:, data:, edit frames: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+	let zn=cli_lean_zero(root:, nodes:, edges:, shapes:, fields:, data:, edit frames: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(zero.len))
+	return zn==as_i64(zero.len) and dst.as_slice().eq_at(0,zero)

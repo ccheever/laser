@@ -1,0 +1,79 @@
+from "text.lsrk" import base_find, base_validate, base_scalar
+
+const CLI_NO_ROOM: u32=4294967295
+
+pub fn cli_lean_put(pos: u32, text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if pos>dst.len or text.len>dst.len-pos: return CLI_NO_ROOM
+	for i in 0..<text.len:
+		dst[pos+i]=text[i]
+	return pos+text.len
+
+// Emit a literal into an existing Lean term. Only ASCII needs escaping.
+pub fn cli_lean_string(pos: u32, s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let begin=cli_lean_put(pos:, text: b"\"", edit dst:)
+	let n=cli_lean_fragment(pos: begin, s:, edit dst:)
+	return cli_lean_put(pos: n, text: b"\"", edit dst:)
+
+pub fn cli_lean_fragment(pos: u32, s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let hex=b"0123456789abcdef"
+	var n=pos
+	for i in 0..<s.len:
+		if n>=dst.len: return CLI_NO_ROOM
+		let b=s[i]
+		if b==34 or b==92 or b==10 or b==9 or b==13:
+			if dst.len-n<2: return CLI_NO_ROOM
+			dst[n]=92
+			var escape=b
+			if b==10: escape=110
+			if b==9: escape=116
+			if b==13: escape=114
+			dst[n+1]=escape
+			n+=2
+		else if b<32 or b==127:
+			if dst.len-n<4: return CLI_NO_ROOM
+			dst[n]=92
+			dst[n+1]=120
+			dst[n+2]=hex[as_u32(b)>>4]
+			dst[n+3]=hex[as_u32(b)&15]
+			n+=4
+		else:
+			dst[n]=b
+			n+=1
+	return n
+
+@export_abi
+pub fn cli_string(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	let n=cli_lean_string(pos: 0, s:, edit dst:)
+	if n==CLI_NO_ROOM: return -1
+	return as_i64(n)
+
+// Match Rust str::match_indices, including the empty prefix at every
+// UTF-8 boundary. The next closing quote may serve several matches.
+@export_abi
+pub fn cli_quoted_after(text, prefix: Slice[u8], edit ranges: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if base_validate(text)!=as_u64(text.len) or base_validate(prefix)!=as_u64(prefix.len): return -2
+	var n: u32=0
+	var at: u32=0
+	var end: u32=0
+	for step in 0..<text.len:
+		if at>=text.len: break
+		let found=base_find(s: text, needle: prefix, start: at)
+		if found<0: break
+		let start=as_u32(found)+prefix.len
+		if end<start: end=start
+		while end<text.len and text[end]!=34:
+			end+=1
+		if end==text.len: break
+		if ranges.len-n<2: return -1
+		ranges[n]=start
+		ranges[n+1]=end
+		n+=2
+		at=start
+		if prefix.len==0: at=as_u32(base_scalar(s: text, at:)>>32)
+	return as_i64(n)
