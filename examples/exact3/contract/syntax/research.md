@@ -967,3 +967,14 @@ two Rust projections of a timer with minus, plus and dot separators.
 Both exact mutations were rejected on replay. The 68-test run included
 the new source repair exports. Wasm matched 120 name cases and 65 short
 loans. The full cursor sweep now includes both regression seeds.
+
+## Thirteenth joined check
+
+Both forms on 28f8fff1d built for native64 and wasm32. Each
+approved 6,498 of 10,337 sites with 3,839 residual. The native
+and Wasm statement traces agreed on all 115 probes. All 11 joined
+tests passed and all 29 assembly faults were rejected. The complete
+eleventh cursor rerun on aea779b74 passed 63 parity tests, 204
+mutations and 168 integrations. The twelfth tree, members and
+walk checks passed. These results precede the module replacement.
+The lead evidence separates the later focused runs.
