@@ -91,6 +91,16 @@ fn invoke(main: fn(), args: &[String]) -> Host {
 }
 fn main() {
     let skip = std::env::args().any(|v| v == "--skip");
+    if !skip {
+        let args = ["link".to_owned()];
+        let want = invoke(stock::run, &args);
+        assert_eq!(invoke(candidate::run, &args), want);
+        for symbol in ["step", "message"] {
+            cl_abi::arm(symbol);
+            let changed = invoke(candidate::run, &args);
+            assert!(cl_abi::finish() && changed != want, "ignored cl_{symbol}");
+        }
+    }
     let mut seed = 0x762b9fd5u64;
     let mut next = |limit: usize| {
         seed ^= seed << 13;

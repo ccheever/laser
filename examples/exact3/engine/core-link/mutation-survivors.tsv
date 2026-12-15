@@ -10,3 +10,10 @@ native.lsrk	33	st[0]<=before	false	base_pull consumes at least one byte on every
 cli.lsrk	93	state[4]==0 or state[4]>answers.len	false	The final query branch follows a checked two-byte write at state[4]-2. The first query starts with i=0 and ends.len>=3 so it cannot take this branch. The just-written length is in 2..=answers.len.
 native.lsrk	41	==	!=	Changing event==2 to event!=2 leaves scanning set after the outer grants array closes. The next key at depth one clears it before any new array can start. Otherwise the object ends. Nested array closes at depth two are unaffected.
 box_values.lsrk	11	<	<=	The differing input is signed zero. Both +0.5 and -0.5 truncate to the same signed integer zero.
+grid.lsrk	32	>=	>	Only the three-byte word rem can change branches. Its empty numeric prefix fails base_float. The fallback rejects the same word because it does not end in %.
+paint_values.lsrk	13	<	<=	At equality assigning i to lo writes back its current value.
+style.lsrk	24	<	<=	At the end of the slice ce_instruction returns CE_BAD immediately. Both routes return false.
+style.lsrk	26	next==CE_BAD	false	ce_instruction fails before writing args. Initially the opcode is zero. After DropLocal the bad PC exits the loop and after Jump the saved destination equals at so the forward guard fails. Each route returns false.
+surface.lsrk	49	bit==0 or (bit&result)!=0	false	The skipped lookup can only OR in zero or an already present bit. It writes temporary scratch only. Each new lookup initializes its own result and the returned mask is unchanged.
+box_values.lsrk	13	>2147483647	>2147483646	At scale 64 the adjacent f32 products are 2147483520 and 2147483648. At scale 100 they are 2147483600 and 2147483800. None rounds to 2147483647.
+vendor/engine/core-layout/math.lsrk	31	>33554432.0	>33554433.0	The next f32 above 33554432 is 33554436. The entire changed interval rounds to the clamp result. A change to 33554436 is rejected by the replay.

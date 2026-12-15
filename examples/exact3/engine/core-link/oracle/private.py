@@ -1,7 +1,20 @@
 """Access private Rust reference functions without replacing their bodies."""
-def access(copy):
+def access(copy,mixed=False):
+    if not mixed:
+        with (copy/'lib.rs').open('a') as f:
+            print('\npub use grid::canonical; pub fn units(n:f32,s:f64)->Option<i32>{style::oracle_units(n,s)}',file=f)
+    for name,accessor in {
+        'grid': '' if mixed else 'pub fn canonical(s:&str)->Option<Vec<Track>>{let mut v=vec![];lower(s,&mut v,&mut false)?;Some(v)}',
+        'box_values': '' if mixed else 'pub(crate) fn oracle_units(n:f32,s:f64)->Option<i32>{units(n,s)}',
+        'style':('' if mixed else 'pub(crate) use box_values::oracle_units; ')+'pub(crate) fn oracle_placement(s:&str)->Option<[u32;2]>{pack_grid_placement(s)}',
+        'lib':'pub fn clip(p:&Plan)->&str{native::clipboard_admission_link(p)} pub fn bodies(p:&Plan,s:bool,d:bool)->Result<String,String>{native::body_links(p,s,d)}  pub fn placement(s:&str)->Option<[u32;2]>{style::oracle_placement(s)} pub use grid::tracks; pub fn format_op(op:exact_core_layout::math::MathOp)->String{style::math::format_op(op)} pub fn reads_env(ops:&[exact_core_layout::math::MathOp])->bool{style::math::reads_env(ops)} pub fn combine(kind:u32,size:usize,fixed:u16)->(Option<u16>,Vec<exact_core_layout::math::MathOp>){use style::math::Combine::*;let mut ops=vec![exact_core_layout::math::MathOp::Auto;size];let root=[Sum,Min,Max][kind as usize].apply(&mut ops,fixed);(root,ops.split_off(size))}'
+    }.items():
+        with (copy/(name+'.rs')).open('a') as f: print('\n'+accessor,file=f)
     for name,src in {
-        'grid':'''
+        'grid':'''pub fn configured(p:&Plan)->Option<Vec<u32>> {
+    configure_with(p,exact_core_layout::driver_all_without_inline(),false).ok().map(|_|vec![])
+}
+''' if mixed else '''
 pub fn configured(p:&Plan)->Option<Vec<u32>> {
     let result=configure_with(p,exact_core_layout::driver_all_without_inline(),|_,rows|Err(rows.keys().map(u32::to_string).collect::<Vec<_>>().join(",")));
     match result {
