@@ -135,9 +135,30 @@ int alternate(void) {
         "--wasm-shim",
         "growth.c",
         "-o",
+        "defaults.wasm",
+    ];
+    t.run(LASER, &build, true);
+    build.pop();
+    // @ref LLP 0041.006#stack-observation — a linker may omit the stack
+    // global under --export-dynamic. Request it only for this test.
+    build.extend([
         "bounded.wasm",
         "--wasm-ld-arg=--max-memory=262144",
-    ];
+        "--wasm-export",
+        "__stack_pointer",
+        "--wasm-export",
+        "__heap_base",
+        "--wasm-export",
+        "laser_fill",
+        "--wasm-export",
+        "laser_pool",
+        "--wasm-export",
+        "laser_held",
+        "--wasm-export",
+        "laser_failure",
+        "--wasm-export",
+        "alternate",
+    ]);
     t.run(LASER, &build, true);
     build.truncate(8);
     build.extend([
@@ -160,6 +181,10 @@ function load(file) {
     return e
 }
 const page=65536
+const defaults=load('defaults.wasm')
+assert(defaults.__heap_base.value <= 2*page)
+for (const name of ['laser_fill','laser_pool','laser_held','laser_failure','alternate'])
+    assert.equal(typeof defaults[name],'function')
 const e=load('bounded.wasm')
 assert(e.__heap_base.value <= 2*page)
 const p=e.memory.grow(1)*page
