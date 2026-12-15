@@ -1,0 +1,9 @@
+open-continuation 0 n=200000 rust_ns=8215983 k_ns=18168063
+open-continuation 1 n=200000 rust_ns=17366851 k_ns=17917999
+open-continuation 2 n=200000 rust_ns=11146043 k_ns=26741574
+open-continuation 3 n=200000 rust_ns=8137456 k_ns=27383267
+open-continuation 4 n=200000 rust_ns=11152993 k_ns=17794233
+open-continuation 5 n=200000 rust_ns=11084580 k_ns=17744328
+open-continuation 6 n=200000 rust_ns=8218808 k_ns=16303044
+open-continuation 7 n=200000 rust_ns=11138320 k_ns=19368276
+token bytes Rust=256 K=176

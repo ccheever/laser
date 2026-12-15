@@ -52,7 +52,7 @@ fn ss_node_style(pool: Slice[u8],row: Slice[u64],edit presets: Slice[u32]) -> u3
 		if span==0xffffffffffffffff: continue
 		if not sw_utf8(b: pool,s: span): return 0x104
 		let v=sw_style_name(field: j,name: pool.tail(as_u32(span)).take(sw_len(span)))
-		if v==255: return 0x104
+		if v==255: return 512+j
 		preset=sw_with(preset:,field: j,v:)
 	return sw_intern(edit entries: presets,preset:)
 
@@ -100,8 +100,15 @@ fn ss_lower_tree(pool: Slice[u8],rows: Slice[u64],roots: u32,digest: u64,edit t:
 			if j==3 and row[j]==0xffffffffffffffff: continue
 			if not sw_utf8(b: pool,s: row[j]): return 6
 		let rule=ss_node_style(pool:,row:,edit presets:)
-		if rule==0x104: return 2
-		if rule==0x105 or n==4096: return 3
+		if rule>=512:
+			t[0]=as_u64(rule-512)
+			t[1]=row[6+rule-512]
+			return 2
+		if rule==0x104: return 6
+		if rule==0x105 or n==4096:
+			t[0]=0
+			if n==4096: t[0]=1
+			return 3
 		if t.len-size<16 or slots.len<2*n+2: return 6
 		size+=ss_emit_node(row:,edit t: t.tail_mut(size),parent: as_u64(parent[d]),rule: as_u64(rule),fallback: as_u64(fallback),digest:)
 		slots[n*2]=0xffffffffffffffff
@@ -109,7 +116,9 @@ fn ss_lower_tree(pool: Slice[u8],rows: Slice[u64],roots: u32,digest: u64,edit t:
 			let prev=n
 			for j in 0..<prev:
 				let old=slots[j*2]
-				if old!=0xffffffffffffffff and sw_same(b: pool,a: old,d: row[3]): return 4
+				if old!=0xffffffffffffffff and sw_same(b: pool,a: old,d: row[3]):
+					t[1]=row[3]
+					return 4
 			slots[n*2]=row[3]
 			slots[n*2+1]=row[4]
 			if kind==5: slots[n*2+1]=row[5]
@@ -159,7 +168,11 @@ pub fn ss_screen_template_compile(edit pool: Slice[u8],used: u32,rows: Slice[u64
 	if style.err!=0: return 6
 	let n=as_u32(r>>32)
 	t[n]=sw_span(p: used,n: style.p)
-	return ss_seal(pool:,edit t: t.take_mut(n+1),sandbox: false,edit dst:)
+	let sealed=ss_seal_checked(pool:,edit t: t.take_mut(n+1),sandbox: false,edit dst:)
+	if as_u32(sealed)!=0:
+		t[0]=as_u64(as_u32(sealed))
+		return 5
+	return sealed
 
 @export_abi
 pub fn ss_screen_done(id: u64,sandbox: bool,edit dst: Slice[u8]) -> u64:

@@ -1,0 +1,177 @@
+// Native facade for clients that need to hold a partially written body
+// between calls. Session destruction cancels the whole private candidate.
+owner PlanCodeAssembler:
+	dst: Arena[u8]=arena_new(0)
+	labels: Arena[u64]=arena_new(0)
+	patches: Arena[PlanCodePatch]=arena_new(0)
+	state: PlanAsm=PlanAsm(labels: 0, patches: 0, finished: false)
+
+	fn position() -> u32:
+		facets no_gc
+		return plan_asm_position(dst)
+
+	fn op(count: u64, byte, ka, kb, kc: u8, va, vb, vc: u64) -> bool:
+		facets no_gc, fuel
+		let base=as_u32(byte)*14
+		if base>=PLAN_CODE_LAYOUT.len or count!=as_u64(PLAN_CODE_LAYOUT[base]): return false
+		let a=plan_code_arg(kind: ka, bits: va)
+		let b=plan_code_arg(kind: kb, bits: vb)
+		let c=plan_code_arg(kind: kc, bits: vc)
+		return plan_asm_op(state:, edit dst:, op: byte, a:, b:, c:)
+
+	fn label() -> u32:
+		facets no_gc
+		let l=plan_asm_label(edit state:, edit labels:)
+		return l.index
+
+	fn place(index: u32) -> bool:
+		facets no_gc
+		return plan_asm_place(state:, dst:, edit labels:, label: PlanLabel(index:))
+
+	fn placed(index: u32) -> u32:
+		facets no_gc
+		if index>=labels.len: return 2
+		if plan_asm_is_placed(labels:, label: PlanLabel(index:)): return 1
+		return 0
+
+	fn branch(byte: u8, index: u32) -> bool:
+		facets no_gc, fuel
+		let label=PlanLabel(index:)
+		if byte<29 or byte>31: return false
+		if index>=state.labels: return plan_code_enqueue(edit state:, edit dst:, edit patches:, op: byte, label:)
+		if byte==29: return plan_asm_jump(edit state:, edit dst:, edit patches:, label:)
+		if byte==30: return plan_asm_jump_if_false(edit state:, edit dst:, edit patches:, label:)
+		return plan_asm_jump_if_none(edit state:, edit dst:, edit patches:, label:)
+
+	fn finish(edit result: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if result.len<=dst.len: return false
+		if not plan_asm_finish(edit state:, edit dst:, labels:, patches:): return false
+		return plan_writer_into_vec(edit dst:, edit result:)
+
+	fn adopt(bytes: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if dst.len!=0 or state.finished: return false
+		return plan_writer_bytes(edit dst:, b: bytes)
+
+	fn emit_command(name, n: u32) -> bool:
+		facets no_gc, fuel
+		return plan_asm_command(state:, edit dst:, name:, n:)
+
+	fn emit_send(mutation, source, n: u32) -> bool:
+		facets no_gc, fuel
+		return plan_asm_send(state:, edit dst:, mutation:, source:, n:)
+
+	fn emit_bool(value: bool) -> bool:
+		facets no_gc, fuel
+		return plan_asm_bool(state:, edit dst:, value:)
+
+	fn emit_bind_local() -> bool:
+		facets no_gc, fuel
+		return plan_asm_bind_local(state:, edit dst:)
+
+	fn emit_drop_local() -> bool:
+		facets no_gc, fuel
+		return plan_asm_drop_local(state:, edit dst:)
+
+	fn emit_number(value: u64) -> bool:
+		facets no_gc, fuel
+		return plan_asm_number(state:, edit dst:, value:)
+
+	fn emit_str(value: u32) -> bool:
+		facets no_gc, fuel
+		return plan_asm_str(state:, edit dst:, value:)
+
+	fn emit_load_slot(value: u32) -> bool:
+		facets no_gc, fuel
+		return plan_asm_load_slot(state:, edit dst:, value:)
+
+	fn emit_load_derive(value: u32) -> bool:
+		facets no_gc, fuel
+		return plan_asm_load_derive(state:, edit dst:, value:)
+
+	fn emit_load_resource(value: u32) -> bool:
+		facets no_gc, fuel
+		return plan_asm_load_resource(state:, edit dst:, value:)
+
+	fn emit_load_param(value: u32) -> bool:
+		facets no_gc, fuel
+		return plan_asm_load_param(state:, edit dst:, value:)
+
+	fn emit_load_item(value: u32) -> bool:
+		facets no_gc, fuel
+		return plan_asm_load_item(state:, edit dst:, value:)
+
+	fn emit_load_index(value: u32) -> bool:
+		facets no_gc, fuel
+		return plan_asm_load_index(state:, edit dst:, value:)
+
+	fn emit_load_bound(value: u32) -> bool:
+		facets no_gc, fuel
+		return plan_asm_load_bound(state:, edit dst:, value:)
+
+	fn emit_field(value: u32) -> bool:
+		facets no_gc, fuel
+		return plan_asm_field(state:, edit dst:, value:)
+
+	fn emit_record(value: u32) -> bool:
+		facets no_gc, fuel
+		return plan_asm_record(state:, edit dst:, value:)
+
+	fn emit_list(value: u32) -> bool:
+		facets no_gc, fuel
+		return plan_asm_list(state:, edit dst:, value:)
+
+	fn emit_native_props(value: u32) -> bool:
+		facets no_gc, fuel
+		return plan_asm_native_props(state:, edit dst:, value:)
+
+	fn emit_call(value: u32) -> bool:
+		facets no_gc, fuel
+		return plan_asm_call(state:, edit dst:, value:)
+
+	fn emit_store_slot(value: u32) -> bool:
+		facets no_gc, fuel
+		return plan_asm_store_slot(state:, edit dst:, value:)
+
+	fn emit_refresh(value: u32) -> bool:
+		facets no_gc, fuel
+		return plan_asm_refresh(state:, edit dst:, value:)
+
+	fn emit_pending_resource(value: u32) -> bool:
+		facets no_gc, fuel
+		return plan_asm_pending_resource(state:, edit dst:, value:)
+
+	fn emit_pending_mutation(value: u32) -> bool:
+		facets no_gc, fuel
+		return plan_asm_pending_mutation(state:, edit dst:, value:)
+
+	fn emit_failed_mutation(value: u32) -> bool:
+		facets no_gc, fuel
+		return plan_asm_failed_mutation(state:, edit dst:, value:)
+
+	fn emit_failure_mutation(value: u32) -> bool:
+		facets no_gc, fuel
+		return plan_asm_failure_mutation(state:, edit dst:, value:)
+
+	fn emit_failed_resource(value: u32) -> bool:
+		facets no_gc, fuel
+		return plan_asm_failed_resource(state:, edit dst:, value:)
+
+	fn emit_failure_resource(value: u32) -> bool:
+		facets no_gc, fuel
+		return plan_asm_failure_resource(state:, edit dst:, value:)
+
+	fn emit_current_resource(value: u32) -> bool:
+		facets no_gc, fuel
+		return plan_asm_current_resource(state:, edit dst:, value:)
+
+	fn emit_load_local(value: u32) -> bool:
+		facets no_gc, fuel
+		return plan_asm_load_local(state:, edit dst:, value:)
+
+	fn each(byte: u8, index: u32) -> bool:
+		facets no_gc, fuel
+		if index<state.labels: return plan_asm_each_item(edit state:, edit dst:, edit patches:, op: byte, label: PlanLabel(index:))
+		if byte!=48 and byte!=49: return false
+		return plan_code_enqueue(edit state:, edit dst:, edit patches:, op: byte, label: PlanLabel(index:))

@@ -56,6 +56,26 @@ fn batch(file: &mut impl Write, mask: u32, operations: &[(u32, u32, u32)]) {
                 map.get(&key).copied()
             }
             14 => Some(map.len() as u32),
+            15 => {
+                let mut entries = map.clone().into_iter();
+                let mut digest = 0u32;
+                let mut left = map.len();
+                while let Some((k, v)) = entries.next() {
+                    left -= 1;
+                    assert_eq!(entries.size_hint(), (left, Some(left)));
+                    digest = digest.wrapping_add(k.0.wrapping_mul(65599) ^ v);
+                }
+                assert_eq!(left, 0);
+                assert!(entries.next().is_none() && entries.next().is_none());
+                Some(digest)
+            }
+            16 | 17 => {
+                let mut other = map.clone();
+                if op == 16 {
+                    other.insert(key, input);
+                }
+                Some((map == other) as u32)
+            }
             _ => unreachable!(),
         };
         output.extend([
@@ -127,6 +147,30 @@ fn main() {
             (8, 0, 0),
         ],
     );
+    // Include a hole, a reused token, unequal lengths, unequal values,
+    // a matching replacement and an initially and finally empty map.
+    for mask in [0, u32::MAX] {
+        let mut cases = Vec::new();
+        for edit in [
+            (7, 0, 0),
+            (1, 0, 77),
+            (1, u32::MAX, 1),
+            (1, 3, 5),
+            (4, u32::MAX, 0),
+            (1, 7, 3),
+            (4, 3, 0),
+            (4, 0, 0),
+            (4, 7, 0),
+        ] {
+            cases.push(edit);
+            cases.push((15, 0, 0));
+            cases.push((17, 0, 0));
+            for (key, value) in [(0, 77), (7, 0), (3, 5), (u32::MAX, 2)] {
+                cases.push((16, key, value));
+            }
+        }
+        batch(&mut file, mask, &cases);
+    }
     let mut seed = 0x5d1ef2u32;
     for _ in 0..64 {
         let mut ops = Vec::new();

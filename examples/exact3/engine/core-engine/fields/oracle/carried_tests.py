@@ -8,9 +8,16 @@ names = dict(carried=['keyboard','source','payload','word'], controls=['progress
 
 def source(group):
     if group=='sides': return join.join('sides')
-    if group=='markdown': return join.join(join.base+'text')+join.md+join.join('markdown')
+    if group=='markdown': return join.join(join.text)+join.md+join.join('markdown')
     if group=='carried': return join.words+join.join('video','carried')
     return join.words+join.numbers+(join.scene if group=='effects' else '')+join.join(group)
+
+
+def differs(call, expected):
+    # NaN payload and sign may differ between K, Wasm and the Rust host.
+    if (int(expected)&0x7fffffffffffffff)>0x7ff0000000000000:
+        return f'({call}&0x7fffffffffffffff)<=0x7ff0000000000000'
+    return f'{call}!={expected}'
 
 
 def test(kind, row):
@@ -50,10 +57,11 @@ def test(kind, row):
         return f'\tif ce_progress_valued_state(present:true,value:b"{value}",max_text:b"{high}")!={result}: return false\n'
     if kind=='range':
         lo,hi,step,v,a,b,c,answer=row
+        sanitize=f'ce_sanitize_range_value(low:bounds[0],high:bounds[1],step:bounds[2],value:{v})'
         return f'''	var bounds: FixedArray[u64,3]=fixed_new()
 	if ce_range_bounds_from_props(low:b"{lo}",high:b"{hi}",step:b"{step}",kinds:0,a:0,b:0,c:0,edit bounds:bounds.as_mut_slice())!=0: return false
 	if bounds[0]!={a} or bounds[1]!={b} or bounds[2]!={c}: return false
-	if ce_sanitize_range_value(low:bounds[0],high:bounds[1],step:bounds[2],value:{v})!={answer}: return false
+	if {differs(sanitize,answer)}: return false
 '''
     if kind=='glass':
         display,direction,r,c,v,mode,gap=row

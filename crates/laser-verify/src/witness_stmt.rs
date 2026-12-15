@@ -1,8 +1,6 @@
 //! Statement-level total `TypedIR -> CheckIr` lowering and cutpoint witness synthesis
 //! (`LLP 0019.000 §1.1`). Split out of `witness.rs` to stay cleanly under the 1,500-LOC cap.
 
-use std::collections::BTreeMap;
-
 use laser_ir::*;
 use laser_syntax::ParamMode;
 
@@ -658,7 +656,7 @@ impl<'a> FnWitnessBuilder<'a> {
                     for (_, a) in args {
                         self.emit_eval_if_needed(a, hyps, &mut out);
                     }
-                    *hyps = vec![LinIneq { coeffs: BTreeMap::new(), rhs: -1 }];
+                    *hyps = vec![LinIneq::from_terms([], -1)];
                     *oct = ClosedOctagon::bottom(self.vmap.n());
                     if !self.ens_goals.is_empty() {
                         self.ens_certs.push(vec![None; self.ens_goals.len()]);
@@ -681,7 +679,7 @@ impl<'a> FnWitnessBuilder<'a> {
                         self.ens_certs.push(self.ens_goals.iter()
                             .map(|goal| extract_proof_cert(&ret_hyps, goal)).collect());
                     }
-                    *hyps = vec![LinIneq { coeffs: BTreeMap::new(), rhs: -1 }];
+                    *hyps = vec![LinIneq::from_terms([], -1)];
                     *oct = ClosedOctagon::bottom(self.vmap.n());
                     out.push(format!("(ret {vs})"));
                 }
@@ -689,7 +687,7 @@ impl<'a> FnWitnessBuilder<'a> {
                     if break_cut.is_some() {
                         break_hyps_out.push(hyps.clone());
                     }
-                    *hyps = vec![LinIneq { coeffs: BTreeMap::new(), rhs: -1 }];
+                    *hyps = vec![LinIneq::from_terms([], -1)];
                     *oct = ClosedOctagon::bottom(self.vmap.n());
                     out.push("brk".into());
                 }
@@ -705,7 +703,7 @@ impl<'a> FnWitnessBuilder<'a> {
                         };
                         cont_hyps_out.push(c_hyps);
                     }
-                    *hyps = vec![LinIneq { coeffs: BTreeMap::new(), rhs: -1 }];
+                    *hyps = vec![LinIneq::from_terms([], -1)];
                     *oct = ClosedOctagon::bottom(self.vmap.n());
                     out.push("cont".into());
                 }
@@ -824,7 +822,7 @@ impl<'a> FnWitnessBuilder<'a> {
                 }
                 IrStmt::Fail { value, .. } => {
                     self.emit_eval_if_needed(value, hyps, &mut out);
-                    *hyps = vec![LinIneq { coeffs: BTreeMap::new(), rhs: -1 }];
+                    *hyps = vec![LinIneq::from_terms([], -1)];
                     *oct = ClosedOctagon::bottom(self.vmap.n());
                     if !self.ens_goals.is_empty() {
                         self.ens_certs.push(vec![None; self.ens_goals.len()]);
@@ -849,10 +847,14 @@ impl<'a> FnWitnessBuilder<'a> {
         if let Some((v, c)) = eval_var_plus_const(value, &self.vmap) {
             if v == dst_v {
                 oct.assign_increment(dst_v, c);
-                return;
+            } else {
+                oct.forget(dst_v);
+                oct.add_eq_offset(dst_v, v, c);
             }
-            oct.forget(dst_v);
-            oct.add_eq_offset(dst_v, v, c);
+            // @ref LLP 0041#counted-loop-expressions — a successful
+            // assignment still fits its declared type. Keep the check on
+            // the RHS independent from every fact about the result.
+            reseed_var_type_bounds(oct, dst_v, &self.f.locals, &self.vmap);
             return;
         }
         let iv = eval_interval(value, oct, &self.vmap);

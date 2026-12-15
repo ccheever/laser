@@ -15,6 +15,8 @@ def harvest(work, workspace, run):
         ("made", "native/names.rs", "made"),
         ("account", "native/names.rs", "account"),
         ("model", "fault.rs", "model"),
+        ("read", "native/names.rs", "reads"),
+        ("metadata", "native/names.rs", "metadata"),
     ]
     for key,target,source in observers:
         if source:
@@ -26,7 +28,7 @@ def harvest(work, workspace, run):
         paths.append(trace)
     output=run("rung2","cargo","test","--offline","--locked","--release",
                "-p","exact-store-file-host","--features","observe","--lib","fh_core_","--","--test-threads=1",cwd=root)
-    assert "7 passed; 0 failed; 0 ignored" in output, output
+    assert "9 passed; 0 failed; 0 ignored" in output, output
     return "".join(path.read_text() for path in paths)
 
 
@@ -46,6 +48,11 @@ def adapt(package):
 
     names=package/"src/native/names.rs"
     src=splice(names.read_text(),"#[inline(always)]\npub(super) fn tally(","/// The file operations counted")
+    src=splice(src,"/// A whole file read by name:", "/// A test fails the first operation")
+    src=splice(src,"pub(super) fn random_bits()", '#[cfg(any(target_os = "linux", target_os = "android"))]')
+    src+="\n"+Path("core/oracle/adapter/read.rs").read_text()
+    src=splice(src,"    /// A read of a file", "    /// Takes the exclusive lease")
+    src+="\n"+Path("core/oracle/adapter/metadata.rs").read_text()
     src=splice(src,"    /// Every file operation answers","    pub fn armed(")
     src=splice(src,"    pub fn check(&self)", "    pub fn fresh(")
     src=splice(src,"    /// A call begins:","    /// Every sync,")

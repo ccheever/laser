@@ -7,9 +7,8 @@ release. Rust retains all unported bodies and remains the test oracle. Run
 `./check.sh` from this directory for evidence and `./check.sh bench` for
 the paired baseline. Supply LASER (path to the pinned executable), LASER_LEAN_CHECK,
 LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE (Exact3 at the pin).
-Set LASER_PIN to identify the compiler build. In a lane the latest
-COMPILER.md update supplies the revision. The checkout must have its
-commit. Set EXACT3_PIN and RUSTUP_TOOLCHAIN for Rust comparisons.
+Set LASER_PIN or K_PIN to the compiler revision. The local repository
+must have the commit. Set EXACT3_PIN and RUSTUP_TOOLCHAIN for Rust comparisons.
 The check uses Python 3, Cargo offline, LLVM ar, clang, wasm-ld and Node.
 Use `./check.sh build` with only the compiler and output variables for the
 native library and Wasm without Rust sources. Look in
@@ -461,7 +460,7 @@ each file). For a partial file the count is its full Rust size. Only
 the behavior in its notes is claimed. No full-file credit follows
 from passing a suite while another body remains in Rust.
 
-The harness has 1,859 Rust lines and the adapters have 952. The benchmark
+The harness has 2,351 Rust lines and the adapters have 1,216. The benchmark
 has 37 more. All scaffolding is excluded from coverage. See
 [evidence](evidence.json) and [research](research.md).
 
@@ -485,7 +484,7 @@ separate, admits_auto, refuses_percent and ends. Success returns a
 byte length, -1 indicates malformed input, and -2 minus the length
 requests more capacity. A diagnostic carries bit 32 and its own
 length. The generator example supplies typed data for unit comparisons.
-The integrated build reads the schema through the host protocol. Generated row operations remain Rust pending their K ports.
+The integrated build reads the schema through the host protocol. The generated runtime is partly ported as described below.
 
 `ks_codec_emit` selects a Rust storage type, read or write expression,
 copy flag, optional grid dispatch or storage path. The adapter transports
@@ -519,15 +518,18 @@ first occurrence and sends grid rows through their own dispatch.
 
 `ks_generated_safe_area_bits` trims plan text and calls the schema
 provider's sc_ignore. All ones indicates a refusal. The Rust adapter
-converts the result to Option<u8>. The build output still implements
-the runtime storage and row methods in Rust.
+converts the result to Option<u8>. Typed payloads still live in Rust.
+The K selection and mask operations are described below.
 
 `ks_decode_error_from_style_domain_error` converts a KsError in domain
 1 into domain 2. The domain and payload conventions are in LEAD-NOTES.md.
 `ks_error_format` writes compact Debug or Display bytes for a borrowed
 error and the static message owned by its caller. The adapter transports
-typed Rust variants and their payloads. Debug derivations on the Rust
-side remain available for testing. Names and format data in error_names
+typed Rust variants and their payloads.
+A K copy consists of the fixed record and the same borrowed static
+message. Cloning the Rust carrier copies only those payloads. There is
+no owned buffer to acquire or release. The Error markers have no source
+or custom methods. ViewId is a u32. Names and format data in error_names
 are in the declaration or wire order of the pinned types.
 
 ## Schema input and file requests
@@ -557,5 +559,79 @@ oracle/mutate.py ratio'` from this directory with the compiler and
 cache variables set. Substitute the implementation file name and stem
 for each sweep. The harness assembles the affected K tests and reads
 the committed vectors. [Equivalent changes](mutation-survivors.tsv)
-are listed with their reasons. The normal check additionally reruns
-the deterministic faults in oracle/mutations.tsv.
+are listed with their reasons. The [initial sweep counts](oracle/sweeps.tsv)
+distinguish timeouts from refusals. The normal check additionally
+reruns the deterministic faults in oracle/mutations.tsv. Each focused
+test gets a passing control, the entire implementation file and the
+functions used by the original and changed expressions. All positive
+vectors still run together in the complete module.
+
+## Patch and copy operations
+
+All masks contain four little-endian u64 words in StyleId order.
+`ks_style_props_apply_patch`, `ks_style_props_clear` and
+`ks_style_props_clear_authored` prepare four masks for a commit.
+Copy from defaults for the first mask and the patch for the second.
+The third and fourth are the new presence and writer masks.
+`ks_style_props_cleared_mask` compares the requested clear with
+both current masks and returns only changed rows.
+
+`ks_style_props_copy_rows` emits row IDs in the schema writer's order
+and computes the resulting mask. It skips a rare or cold block when
+both sides are still initial. Overlapping groups or malformed mask
+widths return -1. Insufficient capacity returns -2 minus the number
+of IDs and leaves the published mask intact. Discard the partial
+ID buffer in that case.
+
+For integration the build script saves a second copy of the generated
+source with six method bodies replaced. The adapter executes the
+returned ID list with typed projections from the K generator.
+Rust retains typed payloads, Arc storage and the relative-row copy
+until those types have K owners. The test compares the first generated
+file byte for byte with the original and compiles the second.
+
+`ks_style_props_changed_mask` compares membership and authorship
+and returns requests for relative-value comparisons. The second phase
+`ks_style_props_changed_relative` marks differences and selects the
+remaining typed payload comparisons. A matching relative length suppresses
+that last comparison even if it resolved to a different number of pixels.
+`ks_style_props_changed_values` merges the requested results. The
+adapter still borrows the Rust relative values and compares typed payloads.
+
+## Shared row blocks
+
+For a group of fixed-width scalar rows allocate one u32 owner ID
+per live snapshot, one u32 count per backing slot and a flat word table
+with one row per slot. Initialize the IDs to 0xffffffff and counts to
+zero. Keep the same defaults and column count for the table's lifetime.
+`ks_rows_bind` shares a source owner's block or releases the destination
+when the source is 0xffffffff. `ks_rows_set` initializes an absent block,
+writes in place for a single holder or copies to a free slot before
+publishing a change. Only the owner API may modify the IDs or counts.
+A table is exclusive to its caller. A payload reference must remain live
+while any slot contains it. This layer manages the blocks themselves.
+
+The update status is 0 on success, 1 for a full table or count, 2 for
+invalid arguments and 3 for a stale slot. `ks_rows_at` returns the status
+in the high word and a value in the low word. An absent owner sees the
+initial value. This separate K table is checked against Rust Arc behavior
+at rung 2. Typed Rust references in unported rows still use Arc.
+
+The replay carries binary32 storage words verbatim, including signed
+zero and a specified NaN payload. These are copies with no floating-point
+arithmetic. The NaN in the changed-mask cases is observed only through
+Rust's typed inequality result. Debug escaping uses the pinned Rust
+toolchain. Each full check regenerates the Unicode ranges and compares
+the complete table against debug_data.lsrk.
+
+## Error formatting and equality
+
+`ks_error_equal` compares canonical KsError records and message bytes.
+Zero unused fields on admission. `ks_error_debug` writes either the
+complete compact or indented string, or a stream for a Rust Formatter.
+In the latter mode bytes 1 through 3 request Debug formatting of
+needed, available and row. K emits all other bytes, including variant
+names, escaped message text, field labels and punctuation. The numeric
+callbacks preserve the caller's lower and upper hexadecimal flags.
+Bit 32 plus a length requests scratch capacity. Output shortfall uses
+-2 minus the length. Invalid tags or invalid UTF-8 return -1.

@@ -1,0 +1,7 @@
+record TeIndex:
+	byte: u32
+	level: u8
+
+@export_abi
+pub fn te_levels(rows: Slice[TeIndex]) -> u32:
+	return rows.len
