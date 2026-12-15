@@ -53,3 +53,36 @@ path	lerp	x[k]+(y[k]-x[k])*t	x[k]+(y[k]-x[k])
 path	digits	mode: 0, frac: 0	mode: 2, frac: 0
 path	credit	remaining: cap-n	remaining: cap
 path	space	if j>0: p=num_byte	if j>1: p=num_byte
+property	css	if p==21: return motion_property_span(29)	if p==21: return motion_property_span(21)
+property	author	p!=23 and motion_property_matches	p!=21 and motion_property_matches
+property	wire	if i<MOTION_PROPERTY_COUNT:	if i<26:
+property	color	p>=17 and p<=21	p>=17 and p<=22
+property	springs	p<=4 or p==27	p<=4 or p==28
+property	shape	p==22 or p==26	p==22 or p==25
+property	identity	p==1 or p==3	p==1 or p==4
+property	axis	u32_to_f64(tag>>16)	u32_to_f64(tag>>15)
+property	tag	motion_tag_word(v.y)<<16	motion_tag_word(v.z)<<16
+property	rgba	x: r*a, y: g*a	x: r, y: g*a
+property	linear	var space=COLOR_SRGB	var space=COLOR_LINEAR
+property	lab	x: l*alpha, y: a*alpha	x: l, y: a*alpha
+property	byte	motion_property_unit(x)*255.0	motion_property_unit(x)*254.0
+property	same	x.x==y.x and x.y==y.y	x.x==y.x and x.y!=y.y
+property	finite	motion_finite(v.x) and motion_finite(v.y) and motion_finite(v.z) and motion_finite(v.w)	true
+property	fits	if n==3: return v.w==0.0	if n==3: return true
+property	lerp	x.x+(y.x-x.x)*t	x.x+(y.x-x.x)
+property	add	x.x+y.x, y: x.y+y.y	x.x-y.x, y: x.y+y.y
+property	sub	x.x-y.x, y: x.y-y.y	x.x+y.x, y: x.y-y.y
+property	map	requests[2]=x.y	requests[2]=x.z
+property	zip	requests[5]=y.z	requests[5]=y.w
+color_css	link	if (state&1)==0: return state|1	if (state&1)==0: return state|2
+color_css	wide_alpha	alpha=pixel.alpha	alpha=p.alpha
+color_css	canvas_alpha	if quantize: rgba[3]=f64_round(alpha*255.0)/255.0	if quantize: rgba[3]=alpha
+color_css	wide_check	space!=COLOR_P3_LINEAR	space!=COLOR_P3
+color_css	operands	as_u32(c.b)), w: c.a	as_u32(c.r)), w: c.a
+color_css	alpha	for i in 0..<3:	for i in 0..<1:
+color_css	hex	b"0123456789abcdef"	b"0123456789ABCDEF"
+color_css	capacity	n==0 or n>dst.len	n>dst.len
+color	motion_link	(links&2)==0	(links&2)!=0
+color	legacy	b: rgb.z, a: p.alpha	b: rgb.x, a: p.alpha
+color	motion_css	b" / "	b"/"
+color	straight	x=v/a	x=v
