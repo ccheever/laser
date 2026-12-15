@@ -85,8 +85,14 @@ the Cargo targets from metadata and runs each test target once, plus the
 library and documentation. On Linux the web lead's offline runner blocks
 Internet sockets. Keep the original tests and receipts intact.
 
-The opt-in phase reuses the assigned binaries and runs the three census
-cases and the three Duo Lab cases separately from Cargo's normal counts.
+The opt-in phase stages Cargo's assigned binaries, builds the workspace's
+exact-web-bake offline and supplies it to the three Duo Lab tests. These
+and the three extra census cases run separately from Cargo's normal counts.
+After a full run, `./check.sh editor`, `./check.sh bake` and
+`./check.sh controls` repeat the editor probe, staged Duo Lab checks and
+three local stock comparisons respectively. The last command checks
+agreement on the outcome and panic site, so see the per-process exit
+codes in [the control report](oracle/local-controls.json).
 A temporary additional integration target compares complete diagnostic
 output for six editor inputs through both fresh and reused sessions.
 The bypass probe returns a default result early at each generated entry
@@ -96,5 +102,6 @@ case through the mixed library cannot by itself earn a replay row.
 
 The Rust vector harness, editor probe and benchmark have 620, 27 and 30
 lines. Rust adapter fragments total 583 lines. The Python installer
-and integration driver have 81 and 187 lines, with another 77 for the
-assigned cases and 36 for the editor comparison. All are test scaffolding.
+and integration driver have 81 and 197 lines. The assigned case runner
+has 110, the editor comparison 56 and local controls 56. All are test
+scaffolding.
