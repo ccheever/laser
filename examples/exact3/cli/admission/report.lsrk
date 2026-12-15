@@ -3,7 +3,6 @@
 // in the CLI. An absent hole is distinct from an empty expected type.
 fn xcli_r_hole(hole, file: Slice[u8], pos: Slice[u32], edit d: Slice[u8], edit p: u32) -> bool:
 	facets fuel
-	if hole.len<3 or hole[0]!=123 or hole[hole.len-1]!=125: return false
 	let start=p
 	p+=4
 	xcli_p_b(edit d:, edit p:, s: hole.take(hole.len-1))
@@ -52,7 +51,8 @@ pub fn xcli_check_issue(id, msg, file, src, expected, hole: Slice[u8], info: Sli
 		xcli_p_u(edit d:,edit p:,x: 2)
 		xcli_p_s(edit d:,edit p:,s: expected)
 		xcli_p_s(edit d:,edit p:,s: b"?")
-		if hole.len<3 or hole[0]!=123 or hole[hole.len-1]!=125: return -2
+		// The smallest object with a field has six bytes, e.g. {"":0}.
+		if hole.len<6 or hole[0]!=123 or hole[hole.len-1]!=125: return -2
 		if not xcli_r_hole(hole:,file:,pos: info,edit d:,edit p:): return -1
 	else if generic:
 		xcli_p_u(edit d:,edit p:,x: 1)

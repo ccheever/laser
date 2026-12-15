@@ -263,3 +263,19 @@ the whole process maximum. Intervals bootstrap paired median changes.
 reader traverses the serialized schema for each lookup. Measure the
 combined command before changing storage. A precomputed name index
 in the schema provider could remove repeated object scans. Keep Rust.
+
+## Hole object boundary
+
+[observed] The independent report sample on 335a4d45 rejected 22 of
+24 faults. A duplicate guard masked the first survivor. The public
+entry point already checked the same bytes before calling the private
+writer. The second survivor changed acceptance of a three-byte object.
+No nonempty object fits in three bytes. Removed the duplicate and
+required at least six bytes, the size of {"":0}. The accepted loan
+still comes from the typed compiler. This check only guards its shape.
+
+[observed] Replaying the 434 report tests on all three arms passed.
+Two new probes refused both an off-by-one minimum and a short-object
+fault. The expanded admission Wasm run passed 17,458 calls including
+bad opening and closing delimiters. The earlier random sample used
+the old guard and remains recorded as 22 of 24.

@@ -332,6 +332,12 @@ for(const [kind,...v] of JSON.parse(fs.readFileSync('report.json'))){
         if(v[5]){
             mem[at(5)]=0
             assert.equal(call(issue(slice(9,1024))),-2)
+            for (const hole of ['{','{}','{ }','{   }','{"":0]', '["":0}']){
+                args[5]=loan(5,hole)
+                assert.equal(call(issue(slice(9,1024))),-2)
+            }
+            args[5]=loan(5,'{"":0}')
+            assert.ok(call(issue(slice(9,1024)))>0)
         }
         break
     }

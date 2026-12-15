@@ -25,3 +25,17 @@ fn xcli_r_final_test(target,host,holes,lines: Slice[u8],present,ok,findings: boo
 
 fn xcli_r_platform_test(host: Slice[u8],present,strict,ok: bool,expected: u32) -> bool:
 	return xcli_check_platform(host:,present:,strict:,ok:)==expected
+
+fn xcli_r_boundary(hole: Slice[u8]) -> i64:
+	facets fuel
+	var info: FixedArray[u32,6]=fixed_new()
+	var d: FixedArray[u8,256]=fixed_new()
+	return xcli_check_issue(id: b"x",msg: b"",file: b"",src: b"",expected: b"",hole:,info: info.as_slice(),edit d: d.as_mut_slice())
+
+pub fn test_xcli_report_short_object() -> bool:
+	facets fuel
+	return xcli_r_boundary(hole: b"{ }")==-2 and xcli_r_boundary(hole: b"{   }")==-2
+
+pub fn test_xcli_report_min_object() -> bool:
+	facets fuel
+	return xcli_r_boundary(hole: b"{\x22\x22:0}")>0

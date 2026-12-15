@@ -2,6 +2,8 @@ from batch import refuse
 
 def mutations(run,body,tests):
     seeds=[
+        ('short object','hole.len<6','hole.len<5','short_object'),
+        ('minimum object','hole.len<6','hole.len<=6','min_object'),
         ('generic warning','tag==0 or tag==2','tag==0 or tag==3','issue_33'),
         ('generic error','tag==0 or tag==2','tag==1 or tag==2','issue_0'),
         ('hole marker','s: b"?"','s: b"!"','issue_2'),
