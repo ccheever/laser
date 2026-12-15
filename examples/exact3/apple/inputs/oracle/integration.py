@@ -35,7 +35,27 @@ def calls(directory):
         hits.setdefault(thread,set()).update(names.split())
     return {key:sorted(value) for key,value in sorted(hits.items())}
 
-def check_calls(pkg,tests,hits):
+def compare_tokens(run,root,flags,libs,library):
+    # The worker may coalesce the tap and timer. Compare the public Rust
+    # and mixed ABI directly as well, in a trace separate from libtest.
+    with tempfile.TemporaryDirectory(dir=root) as log:
+        for path in (libs['exact_apple_inputs'],str(library)):
+            exe=root/'identity'
+            run('rustc','--edition=2021','oracle/same.rs',*flags,'-L',root,
+                '--extern','exact_apple_inputs='+path,'--extern','exact_engine_api='+libs['exact_engine_api'],
+                '-o',exe)
+            if path!=str(library):
+                expected=run(exe).splitlines()
+            else:
+                os.environ['INPUTS_CALL_LOG']=log
+                try: actual=run(exe).splitlines()
+                finally: del os.environ['INPUTS_CALL_LOG']
+        assert expected==actual and set(expected)=={'true','false'},(expected,actual)
+        observed=calls(log)
+        assert any('ai_same_arm' in f for f in observed.values()),observed
+        return dict(results=actual,calls=observed)
+
+def check_calls(pkg,tests,hits,identity):
     active={t.removesuffix(' - should panic') for t,status in tests if status=='ok'}
     direct=active.intersection(hits)
     if pkg=='exact-apple-inputs':
@@ -45,6 +65,8 @@ def check_calls(pkg,tests,hits):
         assert active-direct==active.intersection(bypass),sorted(active-direct)
         required=set(Path('oracle/required-calls').read_text().split())
         seen={fn for names in hits.values() for fn in names}
+        if any('ai_same_arm' in f for f in identity['calls'].values()):
+            seen.add('ai_same_arm')
         assert not required-seen,sorted(required-seen)
         url='worker::worker_tests::carrier_open_kept_strips_per_app_url_scheme'
         assert 'ai_location' in hits[url],hits[url]
@@ -106,6 +128,7 @@ def integrated(run,tree,root):
             assert combined['passed']==mixed[pkg]['passed'] and combined['ignored']==mixed[pkg]['ignored']
             library=root/'libexact_apple_inputs.rlib'
             run(*args,'--crate-type=rlib','-o',library)
+            identity=compare_tokens(run,root,flags,libs,library)
             if mac:
                 libs['exact_apple_inputs']=str(library)
                 run('rustc','--edition=2021','--test',src/'tests/scroll_window_cost.rs',
@@ -128,7 +151,7 @@ def integrated(run,tree,root):
         log.cleanup()
         a,b=sorted(stock[pkg].pop('tests')),sorted(mixed[pkg].pop('tests'))
         assert len(a)==sum(stock[pkg].values()) and a==b,(set(a)^set(b),stock,mixed)
-        count=check_calls(pkg,a,hits[pkg])
+        count=check_calls(pkg,a,hits[pkg],identity)
         print(pkg,stock[pkg],count,'test threads called K',flush=True)
         assert stock[pkg]==mixed[pkg] and hits[pkg],(stock,mixed,hits)
     os.environ['CARGO_MANIFEST_DIR']=str(tree/'apple/inputs')
@@ -140,6 +163,12 @@ def integrated(run,tree,root):
         '--cfg','feature="captured-carrier"','--cfg','feature="clipboard-writer"',
         '--cfg','feature="worker-haptics"',*flags,'-L',root,'-l','static=inputs',
         '-l','static=fixture',*extern(libs,direct+' '+dev+mac),src/'lib.rs','-o',binary)
+    bothlib=root/'libfeature_inputs.rlib'
+    run('rustc','--crate-type=rlib','--edition=2021','--crate-name','exact_apple_inputs',
+        '--cfg','feature="captured-carrier"','--cfg','feature="clipboard-writer"',
+        '--cfg','feature="worker-haptics"',*flags,'-L',root,'-l','static=inputs',
+        '-l','static=fixture',*extern(libs,direct),src/'lib.rs','-o',bothlib)
+    feature_identity=compare_tokens(run,root,flags,libs,bothlib)
     with tempfile.TemporaryDirectory(dir=root) as logs:
         env['INPUTS_CALL_LOG']=logs
         try:
@@ -150,10 +179,10 @@ def integrated(run,tree,root):
         expected=[t for t in reference.pop('tests') if t!=('scroll_window_cost','ignored')]
         actual=feature.pop('tests')
         assert sorted(expected)==sorted(actual),(expected,actual)
-        feature['direct']=check_calls(inputs,actual,calls(logs))
+        feature['direct']=check_calls(inputs,actual,calls(logs),feature_identity)
     print('feature unit tests',feature,flush=True)
     producer=producer_traces(run,tree,root)
-    return dict(producer=producer,features=feature,feature_cargo=reference,stock=stock,mixed=mixed,dependent=vectors,called=hits,forced_refusal=fail_case,
+    return dict(identity=identity,feature_identity=feature_identity,producer=producer,features=feature,feature_cargo=reference,stock=stock,mixed=mixed,dependent=vectors,called=hits,forced_refusal=fail_case,
                 with_worker_k=combined,worker_ops=opcodes,scope='partial body replacement only')
 
 def producer_traces(run,tree,root):
