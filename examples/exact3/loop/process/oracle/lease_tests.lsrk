@@ -159,3 +159,21 @@ pub fn test_lo_process_holder_diagnostics() -> u32:
 	if lo_process_holder_error(src:, code: 1, cursor: 4, value: 0, edit dst: dst.as_mut_slice())!=0: return 3
 	if lo_process_holder_error(src:, code: 1, cursor: 3, value: 0, edit dst: stack.as_mut_slice())!=0: return 4
 	return 0
+
+pub fn test_lo_process_lease_boundary() -> u32:
+	facets no_gc, fuel
+	var state: FixedArray[u64,48]=fixed_new()
+	var bytes: FixedArray[u8,256]=fixed_new()
+	var short: FixedArray[u8,223]=fixed_new()
+	let b=bytes.as_mut_slice()
+	let s=state.as_mut_slice()
+	if lo_process_test_reply(edit s:, edit b: short.as_mut_slice(), action: 0, result: 0, error: 0, count: 0)!=0: return 1
+	if s[11]!=3 or s[6]!=224+as_u64(LO_PROCESS_LOCK_INPUT.len): return 2
+	let doc=b"[\x0a-1,2]"
+	var result: FixedArray[u64,4]=fixed_new()
+	var stack: FixedArray[u8,8]=fixed_new()
+	if lo_process_read_holder(src: doc, edit result: result.as_mut_slice(), edit stack: stack.as_mut_slice()): return 3
+	let n=lo_process_holder_error(src: doc, code: result[2], cursor: result[3], value: result[0], edit dst: b)
+	let want=b"invalid value: integer `-1`, expected u32 at line 2 column 2; remove the corrupt cache entry and retry"
+	if n!=want.len or not b.eq_at(0,want): return 4
+	return 0

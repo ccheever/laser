@@ -5,3 +5,4 @@ watch.lsrk	28	<	<=	Phase 159 returns from the previous line before this conditio
 commands.lsrk	68	bin<=1	false	An absolute answer always has at least the leading slash. With no other slash the next end<=1 check returns the same code.
 commands.lsrk	71	>	>=	The prior bin<=1 guard and leading slash ensure end stops at 1 or higher.
 reader_services.lsrk	10	<	<=	Every successful base_toml emits a root of 13 words. Late conversion failures point at a conversion event and return a negative position. Zero is unreachable.
+lease.lsrk	140	err!=0	true	The only extra call passes 0 to lo_process_error. It writes 0 only if the first error is already 0.

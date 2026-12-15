@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+lease.lsrk	99	1	b.len<224 or input.len>b.len-200	false	SURVIVED	15	if b.len<224 or input.len>b.len-200:
+lease.lsrk	127	1	!=	==	refused	15	if s[24]!=0: return lo_process_request(edit s:, op: 11, stage: 51, slot: 1)
+lease.lsrk	134	1	==	!=	refused	13	if stage==49:
+lease.lsrk	140	1	err!=0	true	SURVIVED	13	if err!=0: lo_process_error(edit s:, code: err)
+lease.lsrk	142	1	!=	==	refused	13	if s[17]!=0: return lo_process_release(edit s:)
+lease.lsrk	148	1	stage==51	true	refused	12	if stage==51: s[24]=0
+lease.lsrk	205	1	not stack.push(0)	true	refused	14	if not stack.push(0):
+lease.lsrk	257	1	or	and	refused	11	if dst.len<256 or cursor>as_u64(src.len): return 0
+lease.lsrk	262	1	src[i]==10	false	SURVIVED	15	if src[i]==10:
+lease.lsrk	275	1	tag==10	false	SURVIVED	15	if tag==10:
