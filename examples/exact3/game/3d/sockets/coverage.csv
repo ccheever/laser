@@ -1,0 +1,13 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/3d/examples/socket_lamps_wasm.rs,16,example,untouched,0,,Interface published
+game/3d/src/socket_draw.rs,206,src,untouched,0,,Interface published
+game/3d/src/socket_motion.rs,641,src,untouched,0,,Interface published
+game/3d/src/sockets.rs,46,src,untouched,0,,Interface published
+game/3d/tests/socket_blended.rs,85,test,untouched,0,,Interface published
+game/3d/tests/socket_bounds.rs,149,test,untouched,0,,Interface published
+game/3d/tests/socket_changes.rs,162,test,untouched,0,,Interface published
+game/3d/tests/socket_fallbacks.rs,253,test,untouched,0,,Interface published
+game/3d/tests/socket_mirrors.rs,232,test,untouched,0,,Interface published
+game/3d/tests/socket_scene/mod.rs,396,test,untouched,0,,Interface published
+game/3d/tests/socket_work.rs,217,test,untouched,0,,Interface published
+game/3d/tests/sockets.rs,571,test,untouched,0,,Interface published

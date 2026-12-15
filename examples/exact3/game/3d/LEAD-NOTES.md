@@ -84,3 +84,10 @@ Commit ba7512d6b reserved animation after the coordinator fetch. The
 instance and progress records. The sockets and producer groups can use
 the current table. No additional shared types were requested as of the
 09:39 merge at 0b618a2e6. The shared layout is unchanged.
+
+## Sockets
+
+Commit 5225bc28d reserved sockets after fetching the shared ref at
+513a16a27 and checking for a group directory. The [socket interface](sockets/README.md)
+uses G3AtJoint, G3Host, G3Socket and G3SocketView unchanged. The 09:58
+merge brought no new requests for shared records.
