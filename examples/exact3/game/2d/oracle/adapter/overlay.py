@@ -107,4 +107,4 @@ def integrate(run,work,target,tree):
     assert timing.count('1 passed; 0 failed')==2
     from .arrival import arrival
     return dict(packages=counts,timing_passed=2,archive_sha256=digest,visits=collect(work,log,timing),
-                arrival=arrival(run,work,overlay))
+                arrival=arrival(run,work,overlay,native))

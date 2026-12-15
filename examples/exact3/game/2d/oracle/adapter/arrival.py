@@ -2,14 +2,22 @@
 import json,os
 from pathlib import Path
 
-def arrival(run,work,overlay):
+def arrival(run,work,overlay,native):
     game=overlay/'game'
     probe=game/'2d/tests/g2_arrival.rs'
     assert not probe.exists()
-    probe.write_text('''#[path="../examples/picture_wait_wasm.rs"]
+    row,=[s.split() for s in (work/'vectors.txt').read_text().splitlines() if s.startswith('example ')]
+    digest=int(row[1]) | (int(row[2])<<32)
+    probe.write_text(f'extern crate {native} as k;\nconst DIGEST:u64={digest};\n'+'''#[path="../examples/picture_wait_wasm.rs"]
 mod example;
 #[test]
 fn arrival() { assert_eq!(example::picture_arrived(),1); }
+#[test]
+fn hash_line() {
+    let mut bytes=[0;19];
+    assert!(k::g2_hash_line(&mut bytes).unwrap());
+    assert_eq!(&bytes[..],format!("{:#018x}\\n",DIGEST).as_bytes());
+}
 ''')
     results={}
     try:
@@ -24,9 +32,10 @@ fn arrival() { assert_eq!(example::picture_arrived(),1); }
             artifacts=[json.loads(row) for row in report.splitlines() if row.startswith('{')]
             exe,=[a['executable'] for a in artifacts if a.get('executable') and a['target']['name']=='g2_arrival']
             output=run(exe)
-            assert '1 passed; 0 failed' in output
+            assert '2 passed; 0 failed' in output
             visited=sorted({row.split('\t')[2] for path in trace.iterdir() for row in path.read_text().splitlines()})
             assert visited and ('g2_wait' in visited)==waiting and ('g2_arrived' in visited)==waiting,visited
+            assert 'g2_hash_line' in visited
             results[name]=visited
     finally:
         probe.unlink()
