@@ -76,7 +76,7 @@ def check_join(text):
 def wasm_replay(tests, allow=False):
     check_join(tests)
     (work/"suite.lsrk").write_text(tests)
-    run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=2097152")
+    run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm","--wasm-ld-arg","-zstack-size=2097152")
     names=re.findall(r"pub fn test_(\w+)",tests)
     assert names
     return run("node",here/"oracle/wasm.mjs",*["laser_test_"+t for t in names],allow=allow)
@@ -205,7 +205,7 @@ def replay(code):
     (work/"suite.lsrk").write_text(tests)
     msg=run(laser,"test","suite.lsrk").stdout
     assert f"{len(groups)}/{len(groups)} passed" in msg,msg
-    run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=2097152")
+    run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm","--wasm-ld-arg","-zstack-size=2097152")
     run("node",here/"oracle/wasm.mjs",*["laser_test_"+t for t in groups])
     trace_entries(groups)
     killed=[]
