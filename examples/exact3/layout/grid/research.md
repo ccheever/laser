@@ -699,3 +699,36 @@ the first invalid placement and the same ownership and charge checks.
 Measure the extra live bytes for any proposed batch. Do not infer an
 improvement from fewer calls alone. The lane excludes reviewers, so
 this assessment has no independent panel or rung 4 claim.
+
+## Compiler 2f0700f0 and sizing follow-up
+
+A compiler rollout overlapped the aggregate run at 0e1102dd5.
+Tracks recorded compiler 378c10b8 while sizing found 2f0700f0. That
+mixed run was stopped and excluded from the totals. Merge 9a723f226
+also supplied a new sizing owner and extended the axis adapter.
+GdSizing returns request_line presence separately from the signed
+payload. It checks wide indices before narrowing and accepts three or
+six words in read. The extended tests passed 96 replay cases and
+96 owner lifetimes. Sizing now lists the power helper in its own
+join. The lead stages the original vendor tree unchanged.
+
+### Record imports revisited
+
+The declaration-only shared.lsrk passed laser check. The runner generates
+a sibling with one identity function per record. Each takes and returns
+a record by value. A third module constructs each record, passes it across
+that boundary, then checks every field against its input. All 30 types
+and 198 fields passed optimized native, forced sanitizers, Pilot and a
+compiled Wasm module running in Node. The combination replaces the
+earlier scalar-only check. The edge consumer takes GdLine directly now.
+The declaration hash, names, field order and offsets are unchanged.
+
+The editable Pair experiment failed LSR0203 with the requirement for
+read-only inputs and no projections. An imported bool or record-valued
+field still gave "public record fields require a fixed-width integer".
+An owner importing a simple Pair still gave "experimental native options
+require a standalone native K module with --emit-abi". The examples are
+in BLOCKERS.md. These limits keep the ordinary production owner join.
+The aggregate native archive retained 1,964 approved and 805 residual
+sites. Three updated source files received fresh four-fault samples.
+The equality case for the signed count clamp is still equivalent.

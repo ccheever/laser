@@ -11,10 +11,10 @@ sizing/groups.lsrk	77	1	==	!=	refused	3	if min==3: s.flags=s.flags|4
 sizing/groups.lsrk	110	1	span.end>=slots.len or span.start>=span.end	false	refused	4	if span.end>=slots.len or span.start>=span.end: return false
 sizing/groups.lsrk	127	1	len==1 and start.item!=GD_SZ_NIL	true	refused	3	if len==1 and start.item!=GD_SZ_NIL:
 sizing/groups.lsrk	227	1	==	!=	refused	4	if k==0: break
-sizing/owner.lsrk	28	1	!=	==	refused	4	if s.phase!=0 or s.index!=0: return false
-sizing/owner.lsrk	87	1	or	and	refused	3	if dst.len<2 or first>=end or end>tracks.len: return false
-sizing/owner.lsrk	105	1	<	<=	refused	3	if data.len<14 or states.len!=0 or failed: return false
-sizing/owner.lsrk	110	1	states.len!=0 or failed	true	refused	3	if states.len!=0 or failed: return GD_SZ_MISSING
+sizing/owner.lsrk	27	1	states.len==0 or failed	true	refused	6	if states.len==0 or failed: return false
+sizing/owner.lsrk	55	1	data.len<14	false	refused	5	if data.len<14: return false
+sizing/owner.lsrk	80	1	or	and	refused	8	if failed or states.len==0 or data.len<13: return false
+sizing/owner.lsrk	94	1	or	and	refused	5	if failed or dst.len<2 or first>=end or end>as_u64(tracks.len): return false
 sizing/spread.lsrk	50	1	true	false	refused	4	entry.dirty=true
 sizing/spread.lsrk	69	1	p.stage==2 or p.stage>=4	false	refused	5	if p.stage==2 or p.stage>=4: entry.beyond=fit
 sizing/spread.lsrk	94	1	true	false	refused	4	return true

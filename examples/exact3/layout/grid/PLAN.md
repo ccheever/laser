@@ -23,15 +23,18 @@ change before starting work.
 
 `shared.lsrk` is the only grid exchange schema, SHA-256
 `2418181e227169eeb6c65b91754d896c1c0091a614f39d72a6ab599c8c29a25c`.
-It has no functions. Use direct sibling imports of its public records for
-native modules, e.g. `from "shared.lsrk" import GdLine, GdPair`.
-Stage files as siblings in scratch. This is the preferred path for a
-native consumer with a scalar boundary. The combined check constructs all
-30 records from the imported file and reads all 198 fields on all three
-arms. See names/edge.lsrk for a production example. No transitive re-export or second declaration.
-Imported records contain only fixed integers. Cross-file calls accept scalars and
-slices. For record calls, edited state, sums, nested types, owner builds and
-single-file Wasm, join once in this order, omitting imports resolved by the join.
+It has no functions. With compiler 2f0700f0 stage it as a sibling and
+import the records in both the caller and the implementation. Use
+direct imports for read-only arguments and results in contract-free K
+functions. The same graph works on native and Wasm. See names/edge.lsrk
+and oracle/imports.lsrk for a GdLine example. The combined check passes
+all 30 records across files in both directions and checks all 198 fields
+on optimized native, sanitized native, Pilot and Wasm.
+
+Keep each declaration unique. Imports of records with nested or bool
+fields still fail. Edited records, imported signatures with contracts
+and generated owner libraries still need a join. For these targets,
+remove imports that the join resolves and concatenate once in this order.
 
 1. `vendor/layout/api/shared.lsrk` unchanged (La types), layout/unit and API
    implementation files needed by the group, each once. This snapshot

@@ -24,7 +24,9 @@ for implementation status. The no-std prelude is internal Rust glue.
 
 From this directory set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
 `CARGO_TARGET_DIR` and `RUST_TREE` to the tool and absolute tree paths.
-The lane environment supplies defaults. For an in-progress compiler
+The lane environment supplies defaults. GRID_CHECK_JOBS defaults to
+one. Use two to run independent group replays concurrently after the
+ordered build. Each group writes its own results. For an in-progress compiler
 rollout whose K_PIN is stale, set GRID_COMPILER_COMMIT to the full
 revision resolved by git rev-parse for the deployed compiler. Use the compiler and Exact3
 revisions in [evidence.json](evidence.json). The Rust tree selects its
@@ -33,7 +35,7 @@ offline Cargo cache.
 
 | Command | Work |
 |---|---|
-| `./check.sh build` | Build the native library with Lean, check all shared imports and build the joined archive with vendored layout API and units. No Rust checkout required. |
+| `./check.sh build` | Build the native library with Lean, round-trip the shared records on native and Wasm and build the joined archive with vendored layout API and units. No Rust checkout required. |
 | `./check.sh` | Run the production join and each landed group, harvest, replay, test allocation and ownership failures, reject mutations, run Wasm identifiers and exercise the original grid and block tests in a disposable overlay. Write evidence.json. |
 | `./check.sh audit` | Compare recorded evidence, source hashes, fixed assignments, toolchain revisions, coverage paths and sampled mutations with the checkout. |
 | `./check.sh handoffs` | Compare the live frames and the adapter's fragment drops with the Rust oracle. Run the enabled suites and compare two ignored block tests against the reference. |
@@ -72,11 +74,11 @@ The shell launchers add 61 lines. No scaffolding counts as ported code.
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 865 | 1036 | 201 | 21 | 217 |
+| oracle | 865 | 1051 | 201 | 27 | 217 |
 | geometry/oracle | 641 | 199 | 246 | 35 | 268 |
 | tracks/oracle | 1047 | 549 | 429 | 15 | 432 |
 | place/oracle | 1175 | 269 | 174 | 27 | 413 |
-| sizing/oracle | 505 | 377 | 181 | 18 | 289 |
+| sizing/oracle | 773 | 456 | 305 | 18 | 319 |
 | support/oracle | 603 | 199 | 197 | 16 | 319 |
 
 ## Public interface

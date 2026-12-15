@@ -31,8 +31,8 @@ names/debug.lsrk	21	1	<	<=	refused	6	if j+1<end and gd_greater(keys:, entries:, 
 names/debug.lsrk	37	1	>	>=	refused	6	while root>0:
 names/debug.lsrk	52	1	meta.len-pos<2	false	refused	6	if meta.len-pos<2: return false
 names/debug.lsrk	61	1	p!=0	false	refused	6	while p!=0:
-names/edge.lsrk	8	1	edge.tag==1 and edge.value!=0 and edge.value>=-2147483648 and edge.value<=2147483647	true	refused	6	if edge.tag==1 and edge.value!=0 and edge.value>=-2147483648 and edge.value<=2147483647:
-names/edge.lsrk	8	1	and	or	refused	6	if edge.tag==1 and edge.value!=0 and edge.value>=-2147483648 and edge.value<=2147483647:
+names/edge.lsrk	8	1	edge.tag==1 and edge.value!=0 and edge.value>=-2147483648 and edge.value<=2147483647	true	refused	5	if edge.tag==1 and edge.value!=0 and edge.value>=-2147483648 and edge.value<=2147483647:
+names/edge.lsrk	8	1	and	or	refused	8	if edge.tag==1 and edge.value!=0 and edge.value>=-2147483648 and edge.value<=2147483647:
 names/edge.lsrk	10	1	edge.tag==2 and edge.value>0 and edge.value<=4294967295	false	refused	6	if edge.tag==2 and edge.value>0 and edge.value<=4294967295:
 names/edge.lsrk	10	1	edge.tag==2 and edge.value>0 and edge.value<=4294967295	true	refused	6	if edge.tag==2 and edge.value>0 and edge.value<=4294967295:
 names/identifier.lsrk	15	1	true	false	refused	5	var first=true
@@ -45,8 +45,8 @@ names/owner.lsrk	66	1	false	true	refused	8	if n==4294967295: return false
 names/owner.lsrk	67	1	n>tracks	false	refused	5	if n>tracks: tracks=n
 names/query.lsrk	2	1	>	>=	SURVIVED	5	if count>2147483647: return 2147483647
 names/query.lsrk	15	1	==	!=	refused	5	if op==0: first=gd_checked(tag: 1, value: gd_resolve(keys:, buckets:, entries:, lines:, name: a))
-names/query.lsrk	23	1	op==4	false	refused	5	if op==4:
-names/query.lsrk	29	1	==	!=	refused	5	if (left>>32)==3 or (right>>32)==3: return false
+names/query.lsrk	23	1	op==4	false	refused	7	if op==4:
+names/query.lsrk	29	1	==	!=	refused	7	if (left>>32)==3 or (right>>32)==3: return false
 names/resolve.lsrk	49	1	not forward	true	refused	5	if not forward: p=e.tail
 names/resolve.lsrk	117	1	"gd_equal(s: word, key: b""span"")"	true	refused	5	"if gd_equal(s: word, key: b""span""):"
 names/resolve.lsrk	153	1	!=	==	refused	6	if c.kind!=0:
