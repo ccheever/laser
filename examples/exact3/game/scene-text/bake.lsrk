@@ -14,7 +14,11 @@ pub fn st_digest(description: u64, rows: Slice[u8]) -> u64:
 pub fn st_emitting(own: Slice[u8], ends, edges: Slice[u32], edit memo: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if own.len!=ends.len or memo.len!=own.len: return false
-	var stack: Arena[u32]=arena_new(0)
+	return st_emit_walk(own:, ends:, edges:, edit memo:, budget: 0)
+
+fn st_emit_walk(own: Slice[u8], ends, edges: Slice[u32], edit memo: Slice[u8], budget: u32) -> bool:
+	facets no_gc, fuel
+	var stack: Arena[u32]=arena_new(budget)
 	var progress: Arena[u32]=arena_new(0)
 	var start: u32=0
 	for i in 0..<own.len:

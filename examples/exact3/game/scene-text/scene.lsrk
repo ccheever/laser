@@ -212,7 +212,7 @@ pub fn st_scene_keys(data: Slice[u8], rows: Slice[StKey], mode, flags: u32, edit
 			if item.id==id:
 				let prev=rows[at]
 				if prev.past-prev.at==n and data.eq_at(prev.at,key): duplicate=true
-				if decisions[at]==0: first=at
+				first=st_first_id(previous: first, index: at, decision: decisions[at])
 			cursor=item.link
 		var verdict: u64=0
 		if mode==0: probes+=2
@@ -227,6 +227,15 @@ pub fn st_scene_keys(data: Slice[u8], rows: Slice[StKey], mode, flags: u32, edit
 		if not chain.push(StSeen(id:, link: head)): return -1
 		// The linear seed compares even invalid earlier keys. The
 		// unseeded table claims valid spellings before checking IDs.
-		if verdict==0 or (mode==1 and (linear or verdict>=0x300000000)):
-			if not duplicate: buckets[bucket]=i+1
+		if st_claim_spelling(verdict:, mode:, linear:, duplicate:): buckets[bucket]=i+1
 	return as_i64(probes)
+
+// A spelling can be reserved without owning its hash. Walking to the
+// oldest accepted row keeps the witness stable on a third collision.
+fn st_first_id(previous, index: u32, decision: u64) -> u32:
+	if decision==0: return index
+	return previous
+
+fn st_claim_spelling(verdict: u64, mode: u32, linear, duplicate: bool) -> bool:
+	if duplicate: return false
+	return verdict==0 or (mode==1 and (linear or verdict>=0x300000000))

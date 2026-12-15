@@ -72,7 +72,7 @@ pub fn st_range(data: Slice[u8], rows: Slice[StKey], order: Slice[u32], key: Sli
 	if order.len!=rows.len or pair.len<2: return false
 	let lo=st_bound(data:, rows:, order:, key:, upper: false)
 	let hi=st_bound(data:, rows:, order:, key:, upper: true)
-	if hi>0xffffffff or lo>hi: return false
+	if hi>as_u64(order.len) or lo>hi: return false
 	pair[0]=as_u32(lo)
 	pair[1]=as_u32(hi)
 	return true

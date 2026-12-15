@@ -73,7 +73,7 @@ pub fn st_ticks(number: Slice[u8], hz, unit: u32, early: bool, edit limbs: Slice
 		if number[i]==46: dot=i
 	if unit==0 and dot<number.len: return 3
 	var end=number.len
-	if dot<number.len:
+	if dot!=number.len:
 		while end>dot+1 and (number[end-1]==48 or number[end-1]==95):
 			end=end-1
 	var rate=hz
