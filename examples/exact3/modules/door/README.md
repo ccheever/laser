@@ -101,25 +101,36 @@ owner in Wasm. See [the study](research.md) and [probes](BLOCKERS.md).
 
 ## Checks
 
-Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE
-to the pinned compiler, its checker, cache, dedicated build directory and
-pinned Exact3 tree. Run these commands from this directory.
+Use LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR for
+the pinned compiler, checker, cache and dedicated build directory. The
+full comparison and benchmark also take RUST_TREE, RUSTUP_TOOLCHAIN,
+EXACT3_PIN and K_PIN (or LASER_PIN) from the environment. From this
+directory run
 
 ```sh
 ./check.sh
 ./check.sh bench
+env -u RUST_TREE ./check.sh k-only
 ```
 
 The driver makes a disposable Exact3 copy under door-check beside
 CARGO_TARGET_DIR. It replaces that copy on each run. Each Cargo invocation
-uses --offline --locked. The K sources build independently of Rust. To
+uses --offline --locked. The new evidence.json and baseline.json stay
+in that output directory. The generated vectors.txt and skip.json must
+match the committed fixtures. To refresh evidence after a verified run,
+copy the output files to evidence.json and oracle/baseline.json here.
+The K-only build runs Lean, native ABI checks, the three replay arms
+and portable Wasm against the committed vectors in door-k-only. To
 assemble the owner alone, concatenate the .lsrk files in [order](order)
 with a newline between files, then use the owner build command in
 [evidence.json](evidence.json). The schema dependency has its own manifest.
 The integration script extracts declarations only and byte-compares both
 test files. Two negative controls bypass the common K command channel and
 invert the live-session gate. Both must fail tests in both packages before
-the positive integration can pass. The generated differential compares
+the positive integration can pass. After the ordinary comparisons,
+a separate instrumented build checks each public Rust method against
+thread-local counts of actual returns from the generated K bindings.
+The generated differential compares
 one million paths, one million URLs and every Unicode scalar. A further
 million invalid UTF-8 loans must be refused by all three text entry points.
 
@@ -130,9 +141,9 @@ door-mutations beside CARGO_TARGET_DIR. See the [sample counts](oracle/mutations
 and [survivors](mutation-survivors.tsv).
 A surviving edit can give kmutate a nonzero exit even when equivalent.
 
-The committed adapter has 2,474 Rust lines, including 165 unchanged schema
-loan lines. The harness has 1,835 Rust lines and 1,064 lines of Python, K
-replay and JavaScript. The two shell launchers, 37 mutation entries,
+The committed adapter has 2,496 Rust lines, including 165 unchanged schema
+loan lines. The harness has 1,894 Rust lines and 1,207 lines of Python, K
+replay and JavaScript. The two shell launchers, 38 mutation entries,
 generated ABI files, extracted declarations, vector data and vendored K are
 separate. No scaffolding counts toward port coverage.
 

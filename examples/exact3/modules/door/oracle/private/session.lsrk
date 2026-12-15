@@ -58,6 +58,10 @@ pub fn test_session_boundaries() -> bool:
 	if at==0: return false
 	let got=r.at(as_u32(at))
 	if got.b!=20 or got.a!=11: return false
+	r[1].b=18446744073709551615
+	x[0]=1
+	if door_step(edit r:,op: 107,x: x.as_slice())!=0: return false
+	if door_step(edit r:,op: 107,x: x.as_slice())!=1: return false
 	return door_test_lease_copy()
 
 fn door_test_lease_copy() -> bool:
