@@ -10,10 +10,10 @@ shipping Rust. The whole renderer is incomplete.
 
 | Highest rung | Sources | Tests and fixtures | Files | Rust lines |
 |---|---:|---:|---:|---:|
-| 0 | 14 | 43 | 57 | 20,304 |
+| 0 | 14 | 39 | 53 | 19,226 |
 | 1 | 0 | 0 | 0 | 0 |
-| 2 | 14 | 0 | 14 | 4,889 |
-| 3 | 25 | 32 | 57 | 16,223 |
+| 2 | 8 | 0 | 8 | 3,127 |
+| 3 | 31 | 36 | 67 | 19,063 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
 
@@ -348,3 +348,13 @@ selector. Correcting its newlines restored the independent build.
 All 528 rows pass in eight tests. The 14 directed faults and 75
 of 80 generated changes were refused. The five equivalent changes
 are documented per site. The optimized Rust batch is faster.
+
+## Producer integration and trace correction
+
+All 500 render-core and 236 dependent cases passed with ten
+ignored. There were 182 individual bypass failures. Two routes
+require additional evidence. The typed receipt passed without
+a trace of rc_receipt_part. The data archive in Cargo's shared
+target predates the patch. The seeded model-limit test stopped in
+mesh before constructing a renderer. Both files remain at zero
+until explicit witnesses pass in a fresh integration target.
