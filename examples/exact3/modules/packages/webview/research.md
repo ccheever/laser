@@ -13,12 +13,11 @@ and both arms linked into one binary. This baseline cannot decide adoption.
 The directory and layout graph examples illustrate checking before
 publication and retaining live state until a release. Their native arenas
 do not fit the portable target. No original examples changed.
-Snapshot 003 supplies UTF-8, comparison and whitespace. The schema lane
-supplies the length-prefixed wire primitives. These remain unchanged.
-The door's native row type is vendored for reference. ModuleDoor itself is
-a separate dependency supplied by the caller. The doubles lane has no K
-implementation here. Its reducer interface needs only input tags, the Web
-target discriminator, state bytes and reply rows.
+Base snapshot 004 supplies UTF-8, byte comparison, whitespace and hex
+digits. Schema supplies framing and Unicode debug escaping, doubles
+supplies wire operations and door supplies the diagnostic projection.
+The external driver uses the real door supplied by the caller. No local
+Exact3 dependency implementation remains.
 
 ## iOS decisions
 
@@ -42,7 +41,7 @@ Rust and 63,123,124 ns in K. Process RSS medians were 2,367,488 and
 2,342,912 bytes. K revalidates UTF-8 on each call and returns a code.
 The Rust caller already has str and error values allocate. This small
 sample is inconclusive for deployment and shows a regression in time.
-See oracle/baseline.json for all pairs.
+See oracle/initial-baseline.json for those pairs.
 
 ## Store, reducer and views
 
@@ -81,3 +80,73 @@ come from the shared lane. Schema wire and debug helpers and base text
 and codec are copied unchanged. WebView's own compact JSON scanner
 keeps ranges for nested values. No independent JSON input parser is
 needed at this typed ABI.
+
+## Friction and misses
+
+K can represent a compact byte image on all targets. A growable owner
+with portable slice methods would avoid rebuilding it, and shared record
+imports across targets would remove the fixed join order. An inline u64
+shift by 8*i hit LSR0105. Giving the count its own u32 binding worked.
+In a private test a duplicated name produced "duplicate Lean function
+599". Giving the new test a distinct name resolved that error.
+
+During mutation development the diagnostic "3-arm parity test
+seed.lsrk: 3/57 passed" exposed the three weak store probes above. A
+subsequent "AssertionError" for state[28] in wv_door caught a selector
+matching two branches. The selector now includes the surrounding event.
+Two later survivors out of 85 required the empty-authority case and a
+successful completion to exercise their branches. The failure reporter
+initially listed unaffected probes as well. The final gate uses the
+machine-readable counts and requires every selected case to fail.
+
+The larger survey runs one edit at a time per copy. A looping edit in
+the initial text sweep needed its runner stopped. Replays now give the
+executable eight seconds. A refusal here includes compilation failure,
+trap or a nonzero exit, and is weaker evidence than a specific expected
+mismatch. The survey prompted new checks for empty frames, truncated
+records after a valid pair, output just short of a record header,
+malformed UTF-8, CSS spaces, bracket suffixes and diagnostic buffers.
+
+## Optimized sample
+
+On compiler 378c10b84, 100,000 four-decision batches took a median
+27,657,795 ns in Rust and 180,292,545 ns in K (6.52 times as long).
+Median peak process RSS was 2,359,296 and 2,342,912 bytes respectively.
+See oracle/baseline.json for seven raw pairs. The earlier run used
+dc92ac9bd. The shared host varied between runs. Each arm checks 200,000
+admissions and 200,000 refusals, with UTF-8 validation and ABI crossing
+on K and Rust error construction on Rust. RSS covers the whole process.
+This workload says little about the cost of large live session images,
+filesystem work or retained projections.
+
+## Integration evidence
+
+The final harness includes malformed caller state, committed URL
+retention, refusal and retry, queue cancellation after a grant, release
+on destruction, source probes and generated Swift, Kotlin and TypeScript
+inputs. The reference catches Rust panics for invalid viewport caps and
+scalar durable state on deletion. K returns a status before publication
+and the compatibility adapter reproduces the panic. Missing partitions
+on an object now inserts the null field in canonical key order.
+
+On Linux with rustc 1.100.1, 478 Rust answers matched and 11 private
+tests passed on native O3, native sanitizer with forced checks, Pilot
+and Wasm. The 88 targeted mutants failed. Lean approved 630 sites and
+retained checks at 323 on each target. All 478 answers matched again
+through the adapter. The Linux suites passed 12 WebView tests and
+41 registry tests. Registry left 23 ignored. Two ignored macOS-only
+Swift probes are compiled out here. Byte search on their inputs cannot
+establish Swift compilation or the behavior of a platform index.
+No hardware or browser execution is claimed. The Rust reference remains
+the shipping implementation.
+
+The default kmutate sample covered all ten local files. Nine had 40
+seeded edits each and the record-only file had none. After rerunning
+the files with new tests, 354 of 360 edits were refused and six had
+equivalent outcomes. The four reducer misses in the penultimate run
+involved a truncated key, missing closing brace, short output and
+invalid UTF-8. All four now fail. See mutation-survivors.tsv for the
+remaining comparisons and oracle/survey.json for per-file counts.
+This sample uses a native development build, separate from the
+88 targeted three-arm checks. The survey totals combine the per-file
+runs, with reruns after fixes. They do not establish exhaustive coverage.
