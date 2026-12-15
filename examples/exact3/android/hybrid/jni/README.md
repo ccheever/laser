@@ -48,3 +48,17 @@ are platform shims. Their portable behavior belongs to the effects
 and colours groups. No Android ART, APK, device, platform clipboard
 or palette delivery is claimed. The host checks keep the JVM and
 two device tests ignored and separately run the IME source check.
+
+Run `./jni/check.sh` for the capture, differential comparison,
+replacement, bypass checks and mutation review. Use `audit` for
+a fresh mechanical sample and `bench` for the timing comparison.
+[Evidence](evidence.json) covers 56 passing reference cases, 55
+passing replacement cases, 82 records, six three-arm tests and
+Wasm. The first short-loan tests missed a header with no IDs
+and a string cut after the first scalar. The updated check caught
+all 90 sampled changes, 20 directed edits and 13 bypasses.
+
+The implementation has 108 K lines. Scaffolding consists of
+104 K replay lines, 78 Rust adapter lines, 68 Rust capture lines,
+200 Rust host fixture lines, 145 Rust generator and timing lines,
+152 Python lines for setup and substitution and ten shell lines.

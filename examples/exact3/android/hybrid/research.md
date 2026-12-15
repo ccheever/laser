@@ -608,3 +608,32 @@ batches of 200,000 calls after warmup cycle four short inputs.
 The K name buffer is 65 bytes independent of input length. A
 four-megabyte scheme is covered by replay, outside the timing set.
 The Rust call still owns the public error string and formatting.
+
+## Window integration and JNI
+
+The joined native and Wasm build through window approved 3,481
+of 6,116 sites on each target. The check exposed JNI on Linux in a
+test-only build of the scratch package. The function table tests
+can observe the exact UTF-16 units and the bytes passed to ThrowNew.
+They leave Android reference lifetime, object identity, pending
+thread exceptions and activity delivery unverified. The two
+platform-only files forward clipboard and palette operations to
+existing session work. The group has no independent copy of the
+session, scene or application registry.
+
+A byte literal needs a named slice before indexing. A field
+replacement in the first Rust probe also matched loader_now_ms.
+The probe now replaces the longer name first. Mechanical testing
+found missing short-output cases for the count-only first chunk
+and the second scalar on a partly filled string loan.
+
+[JNI measurements](jni/oracle/bench.tsv) use the optimized test
+driver for 200,000 calls per batch across nine rotated batches
+after warmup. The median original UTF-16 conversion was 303.35 ns,
+the K conversion into a prepared byte slice 188.33 ns and the
+adapter 385.76 ns. The replacement spends additional time allocating
+and collecting 16-bit words. Its temporary byte allocation is at
+most 128 KiB per chunk in addition to the owned result. The sample
+includes embedded NUL, supplementary scalars and bidirectional text.
+It excludes calls to ART. No whole-session speed gain follows from
+these measurements.

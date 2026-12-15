@@ -45,6 +45,8 @@ pub fn test_ah_jni_short() -> bool:
 	var four: FixedArray[u8,4]=fixed_new()
 	if ah_jni_string(op:1,src:b"a",edit dst:one.as_mut_slice())!=-2: return false
 	if ah_jni_string(op:1,src:b"a",edit dst:two.as_mut_slice())!=2: return false
+	if ah_jni_string(op:1,src:b"ab",edit dst:three.as_mut_slice())!=-2: return false
+	if ah_jni_string(op:1,src:b"a\xf0\x90\x80\x80",edit dst:four.as_mut_slice())!=-2: return false
 	if ah_jni_string(op:1,src:b"\xf0\x90\x80\x80",edit dst:three.as_mut_slice())!=-2: return false
 	if ah_jni_string(op:1,src:b"\xf0\x90\x80\x80",edit dst:four.as_mut_slice())!=4: return false
 	if ah_jni_string(op:2,src:b"ab",edit dst:one.as_mut_slice())!=-2: return false
