@@ -18,6 +18,9 @@ fn rtRequest(req: u32, edit h: Slice[u32]) -> u32:
   if rtFlag(a: req, key: b"indexed", h: h):
     let ignored17=rtIndex(t: t, launch: true, edit h: h)
   let r=rtRestore(r: rtGet(a: req, key: b"router", h: h), edit h: h)
+  if rtIs(a: op, s: b"rects", h: h): return rtRects(req: req, specs: rtGet(a: req, key: b"specs", h: h), edit h: h)
+  if rtIs(a: op, s: b"project", h: h): return rtLayout(req: req, r: r, projected: rtProject(t: t, r: r, req: req, edit h: h), edit h: h)
+  if rtIs(a: op, s: b"layout", h: h): return rtLayout(req: req, r: r, projected: rtGet(a: req, key: b"projected", h: h), edit h: h)
   if rtIs(a: op, s: b"run", h: h): return rtRun(t: t, req: req, r: r, checked: checked, edit h: h)
   if rtIs(a: op, s: b"read", h: h): return rtRead(r: r, key: a, edit h: h)
   if rtIs(a: op, s: b"validate", h: h):

@@ -43,3 +43,9 @@ of retaining visit 2. Only replace_entity now reads that list. The first
 After merging ede7efbc the local URL port was replaced with unchanged
 location/store.lsrk and location/url.lsrk from that snapshot. The loan header
 passes between K allocators. No numbered base JSON snapshot was available.
+
+Projection vectors include the reference sample stacks and hinges, generated
+presentations and split thresholds, zero-width outlets, and u32 boundary
+cases. The K projection uses zero for an absent modal handle. A numeric
+visit with id zero has a nonzero handle and starts a real group. Native and
+Wasm matched 5,238 requests through this step.
