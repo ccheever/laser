@@ -1128,3 +1128,18 @@ added a space to a test attribute in operand_limits.rs, then independently
 in keyframes.rs. Both comparisons failed. Restoring those files restored
 the counts. The parent now checks before the stock runs and separately
 hashes the modules used only after these runs.
+
+## The intersect trace after collection installation
+
+At 8d67536ac the 285-file adapter passed 205 lower and 177 origin
+tests, then stopped at `dependent did not reach locale modules
+['intersect']`. The two suites completed 333 and 182 bindings. The
+origin trace includes cl_col_reach. Before collection installation
+the Rust implementation of reach_margin called intersect::css_number
+through the public binding. The installed collection K calls
+cl_intersect_margin and its number parser internally. This removed
+the Rust-side trace at that boundary. In the combined adapter each
+accepted reach margin now also goes through the public K margin
+service. Require identical normalized bytes and check each number
+through the public K number entry. Require all three completed
+bindings in origin, alongside the previous locale trace requirement.

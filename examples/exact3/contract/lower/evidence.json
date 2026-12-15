@@ -19633,6 +19633,35 @@
         "rows.lsrk": "80c6796c40381131f8f1ae78e7264086e93cc01bf943f2dd2390f0b52d30d824",
         "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638"
       }
+    },
+    "adapter_failure": {
+      "adapter": "python3 -B oracle/adapter/run.py at 8d67536ac",
+      "failure": "dependent did not reach locale modules ['intersect']",
+      "integrated": {
+        "passed": 205,
+        "failed": 0,
+        "ignored": 3,
+        "completed_bindings": 333,
+        "locales": [
+          "formats",
+          "frames",
+          "live_time",
+          "media",
+          "strings"
+        ]
+      },
+      "dependent": {
+        "passed": 177,
+        "failed": 0,
+        "ignored": 2,
+        "completed_bindings": 182,
+        "locales": [
+          "frames",
+          "live_time",
+          "media",
+          "strings"
+        ]
+      }
     }
   },
   "join_wide3": {

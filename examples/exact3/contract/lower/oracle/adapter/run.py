@@ -194,6 +194,8 @@ def suite(name, args, *, binary=None):
                         "cl_sources_index","cl_sources_slot","cl_sources_untyped","cl_tools"})
         entries.update({"cl_a11y_merge_needs_pass","cl_chrome_needs_pass","cl_native_leftover",
                         "cl_native_typed_used_extensions","cl_swipe_rows_cells","cl_swipe_rows_stray"})
+        if name=="dependent":
+            entries.update({"cl_col_reach","cl_intersect_margin","cl_intersect_css_number"})
         if name=="integrated":
             entries.update({"cl_tx_render","cl_warnings_layout","cl_assets_bundled_arm",
                             "cl_assets_sound_step","cl_assets_default_intent",

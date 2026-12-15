@@ -129,6 +129,25 @@ def collections(lower):
     b=original.index('fn is_virtual_list',a)
     path.write_text(original[:a]+(here/'port.rs').read_text()+'\n'+original[b:])
     runpy.run_path(str(here/'install.py'))['install'](lower)
+    # The joint cl_col_reach calls the locale parser internally.
+    # Check every accepted reply against the public locale bindings,
+    # including the normalized bytes and the number in each field.
+    content=path.read_text()
+    reach='k::cl_col_reach(bytes,text.is_some(),virtualized,&mut vec![0;bytes.len()]).unwrap()'
+    assert content.count(reach)==1
+    path.write_text(content.replace(reach, """
+            let mut normalized = vec![0; bytes.len()];
+            let result = k::cl_col_reach(bytes, text.is_some(), virtualized, &mut normalized).unwrap();
+            if result == 0 {
+                let Expr::Str(margin, _) = crate::intersect::margin(&a.value, a.span).unwrap()
+                    else { panic!("expected a normalized margin") };
+                assert_eq!(margin.as_bytes(), normalized);
+                for part in margin.split_ascii_whitespace() {
+                    let digits = part.strip_suffix("px").or_else(|| part.strip_suffix('%')).unwrap();
+                    assert!(crate::intersect::css_number(digits));
+                }
+            }
+            result"""))
     origin=(here/'origin.rs').read_text()
     probes=''
     for module in ('abi_edges','work_abi'):
