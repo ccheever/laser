@@ -1,0 +1,2 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/types/src/static_data.rs,1446,src,untouched,0,,Original Rust body remains.
