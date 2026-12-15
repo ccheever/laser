@@ -192,3 +192,68 @@ and refused 74 seeded mutations. Lean approved 5,275 sites and retained
 1,445 residual sites on each target. The 4,096 ABI scans, 26 canvas tests
 and 32 painter-dash tests all passed. The single timing pair above
 preceded the list description work. Its header scan did not change.
+
+## Compiler 378c10b8 and mutation follow-up
+
+The fresh Rust 1.100.1 harvest contains 3,066 vectors. Both native64 and
+wasm32 Lean runs approved 5,873 sites with 1,607 residual in the main
+module. The 274 tests passed on each native arm and Wasm. The separate
+six private tests passed on the same four executions with 684 approved
+and 451 residual sites per target. The test module and library are
+assembled in a fixed order with duplicate checks. The variable-needle
+control now works. Caller storage, typed f32 operands and 1 MiB Wasm
+stacks keep this implementation independent of the old arena and
+integer-slice issues. The timing pair above is from the earlier pin.
+
+The command stream now carries a four-number path cursor, outline and
+EC2D bytes. An append consumes a detached snapshot, including self-add
+and singular transforms. The oracle compares 32 detached streams. The
+image table runs 32 streams of 40 events each both continuously and with
+compaction and reentry after each event. Rust owns the external handles,
+locks, image generation cache and exception spelling. Numeric batches
+still lack full live context dispatch. The object calls in evidence.json
+are integrated at runtime.
+
+Keyword changes, spacing, the estimate or measurement request, metric
+sanitation and font command suppression run in K. The caller holds the
+parent context slots and invokes a host engine for request 2. List
+construction and iteration use K state and offsets even though Rust
+owns the allocated buffers in the adapter. The font, text, geometry
+and list rows join seam and outline at rung 3. The active integration
+results are 18 unit tests, eight case tests and 32 painter-dash tests.
+
+The wider geometry harvest exposed a real K mismatch. Both native
+executables and Pilot returned false for the signed-zero ties.
+
+```text
+FAIL test_canvas_probe_32: pilot=Ok(0) arm1=`test_canvas_probe_32 0 0` arm2=`test_canvas_probe_32 0 0`
+FAIL test_canvas_probe_33: pilot=Ok(0) arm1=`test_canvas_probe_33 0 0` arm2=`test_canvas_probe_33 0 0`
+```
+
+Keeping the later factor on equal scale fixed roundRect. The tests also
+exercise 33 sine/cosine exponent cases. This comparison samples binary64
+results and gives no all-input rounding guarantee. Separate ULP tests
+exercise both directions of a full-turn sweep rounded exactly to tau.
+
+An initial joined build reported `[LSR0002] expected binding name` for
+a local called out. A rename fixed that. Lean cutpoint failures in
+canvas_replay_images and canvas_replay_detached went away when output
+publication moved to helpers. The supplemental truncation and capacity
+loops needed the same treatment. The first integration run failed with
+`error: missing documentation for an enum` at ColorSpace. The overlay
+had dropped an adjacent doc comment. Narrowing that replacement kept
+the original comment and the original missing-docs lint. The check
+resumed at the native comparison and reran both integration packages.
+
+The latest per-file sampler runs in oracle/kmutate.tsv total 481 faults,
+406 refusals, zero timeouts and 75 survivors before follow-up. This
+includes zero eligible faults for the types and two data tables. The
+per-file results are a development record. Replaying the missed sites
+with private tests exposed missing coverage of exact-capacity output,
+truncated font headers, quoted family escapes, a zero-length tangent
+with an infinite opposite point and full-turn equality. The sampler
+also changed an exclusive range to an invalid inclusive token. When
+the relevant function was selected the compiler rejected the mutation
+with `expected exclusive upper bound '..<'`. No such diagnostic counts
+as a failing named test. Equivalent changes and their reasoning are
+in mutation-survivors.tsv. No claim of exhaustive mutation coverage.
