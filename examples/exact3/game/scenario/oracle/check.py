@@ -21,45 +21,59 @@ def run(*args, cwd=None, reject=False, env=None):
         raise RuntimeError(command)
     return p.stdout
 
-def commit(name, env, checkout):
-    if 'KPORT' in os.environ:
-        path=Path(os.environ['KPORT'])/(name+'-pin')
-        if path.is_file():
-            value=run('cat',path).strip()
-            log[-1]['command']='cat $KPORT/'+name+'-pin'
-            return value
-    if os.environ.get(env): return run('printenv',env).strip()
-    for parent in checkout.resolve().parents:
-        if (parent/'.git').exists():
-            return run('git','rev-parse','HEAD',cwd=parent).strip()
-    raise RuntimeError('Set '+env+' for a standalone binary or snapshot without Git metadata')
+def compiler_pin():
+    env='K_PIN' if os.environ.get('K_PIN') else 'LASER_PIN'
+    pin=run('printenv',env).strip()
+    assert re.fullmatch('[0-9a-f]{40}',pin),pin
+    assert not os.environ.get('LASER_PIN') or pin==os.environ['LASER_PIN']
+    return pin
+
+def artifacts(deps):
+    messages=run('cargo','build','--offline','--locked','--release','--message-format=json-render-diagnostics',
+                 *[a for d in deps for a in ('-p','exact-game-'+d)],cwd=r)
+    libraries={}
+    directories=set()
+    for line in messages.splitlines():
+        if not line.startswith('{'): continue  # Cargo progress uses stderr.
+        obj=json.loads(line)
+        if obj['reason']!='compiler-artifact': continue
+        for name in obj['filenames']:
+            path=Path(name)
+            if path.suffix in ('.rlib','.dylib','.so','.dll','.rmeta'):
+                directories.add(path.parent)
+            if path.suffix=='.rlib':
+                libraries[obj['target']['name']]=path
+    return libraries,sorted(directories)
 
 def rust():
     ev['rustc']=run('rustc','--version',cwd=r).strip()
-    ev['exact3']=commit('exact3','EXACT3_PIN',r)
+    ev['exact3']=run('printenv','EXACT3_PIN').strip()
     assert ev['rustc'].startswith('rustc 1.100.1 '),ev['rustc']
     deps = ['scenario','core','data','render-core','replay','input']
-    run('cargo','build','--offline','--locked','--release',*[a for d in deps for a in ('-p','exact-game-'+d)],cwd=r)
-    release = target/'release'
-    flags = ['--edition=2021','-O','-Coverflow-checks=yes']
-    for path in [release/'deps', *sorted(release.glob('build/*/*/out'))]:
+    libraries,directories=artifacts(deps)
+    flags=['--edition=2021','-O','-Coverflow-checks=yes']
+    for path in directories:
         flags.extend(['-L','dependency='+str(path)])
     for d in deps:
-        name = 'exact_game_'+d.replace('-','_')
-        flags.extend(['--extern',f'{name}={release}/lib{name}.rlib'])
+        name='exact_game_'+d.replace('-','_')
+        flags.extend(['--extern',f'{name}={libraries[name]}'])
     src = Path('oracle/bench.rs' if bench else 'oracle/vectors.rs').resolve()
     if bench: flags += ['-L',s,'-lstatic=sc']
     run('rustc',*flags,src,'-o',s/'stock',cwd=r)
     if bench:
         result=run('time','-l' if sys.platform=='darwin' else '-v',s/'stock')
-        Path('oracle/bench.txt').write_text(result)
+        (s/'bench.txt').write_text(result)
         print(result)
         return
     run('rustc',*flags,Path('oracle/cli.rs').resolve(),'-o',s/'stock-cli',cwd=r)
+    stock=run('cargo','test','--offline','--locked','-p','exact-game-scenario',cwd=r)
+    (s/'stock-tests.log').write_text(stock)
+    ev['stock_tests']=sum(map(int,re.findall(r'test result: ok. (\d+) passed',stock)))
+    assert ev['stock_tests']>0
     raw=run(s/'stock')
     from workspace import harvest
     raw+=harvest(s,r,run,ev)
-    Path('oracle/vectors.txt').write_text(raw)
+    (s/'vectors.txt').write_text(raw)
     ev['vectors_sha256']=hashlib.sha256(raw.encode()).hexdigest()
     from cases import cases
     tests=cases(raw,ev)
@@ -68,7 +82,7 @@ def rust():
 
 def main():
     if sys.argv[1:]!=['build']:
-        ev['laser']=commit('compiler','COMPILER_PIN',Path(laser))
+        ev['laser']=compiler_pin()
         ev['compiler_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     # Resolve native-only imports in the fixed join. Original files stay byte-identical.
     body='\n'.join(re.sub(r'^from "fields.lsrk" import .*$', '', Path(x).read_text(),flags=re.M)
@@ -133,10 +147,10 @@ def main():
     ev['rungs'][2]=dict(vectors=sum(ev['vectors'].values()),mutations=killed,
                         controls=len(controls),tests_per_arm=count,wasm=wasm.strip())
     print(wasm.strip(),len(killed),'mutations refused',flush=True)
-    assert commit('compiler','COMPILER_PIN',Path(laser))==ev['laser']
+    assert compiler_pin()==ev['laser']
     assert hashlib.sha256(Path(laser).read_bytes()).hexdigest()==ev['compiler_sha256']
     ev['passed']=True
 try:
     main()
 finally:
-    if not sys.argv[1:]: Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
+    if not sys.argv[1:]: (s/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
