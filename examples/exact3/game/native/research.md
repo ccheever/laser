@@ -300,3 +300,16 @@ sites. A standalone three-arm replay passed all 2,358 tests.
 The [update 5 benchmark](oracle/bench_update5.csv) had 11 matching
 pairs. Median time in milliseconds per batch was 234.8 Rust,
 1,556.5 K and 242.6 in the second Rust timing.
+
+## Guide and native runtime calls
+
+On 9d7587d8, all 22 exact-game-guide tests passed. The guide linked
+the same overlay and reached six bindings. Its end-to-end game called
+gn_capture. The native tests entered all 60 distinct bindings required
+in oracle/scope.tsv. A second pass over 22 tests used a separate trace
+directory per test, so a child running Drift or resolving a default
+store could be matched to its parent. Only ten test files, comprising
+99 cases, have evidence of a call in every case. The 13 source and
+example rows with runtime evidence are all partial. The remaining
+17 partial rows have build credit only. The failure in native-sound
+is preserved separately.
