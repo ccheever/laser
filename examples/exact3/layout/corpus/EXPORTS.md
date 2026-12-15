@@ -144,3 +144,14 @@ The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam.
 * `pub fn lc_control_digest_kind(family: Slice[u8]) -> u32`
 * `pub fn lc_digest_project(edit row: LcFrame, mask: bool, words: Slice[i32], zero: u32) -> bool`
 * `pub fn lc_digest_consistent(expected, actual: Slice[u8], unpublished: u32, matched: bool) -> bool`
+
+## Cluster bindings and scores
+
+[shared/clusters.lsrk](shared/clusters.lsrk) Bind the cluster shape to an arena row with the vendored byte map. Accumulate counts and retain the first minimum under the Rust nodes, properties, text bytes, HTML bytes ordering. The candidate is an index into the reduction arena.
+
+* `from "shared.lsrk" import LcSpan`
+* `from "keys.lsrk" import lc_key_get, lc_key_see`
+* `pub record LcCluster`
+* `pub fn lc_cluster_new(seed: u64, candidate: u32, score: Slice[u32]) -> LcCluster`
+* `pub fn lc_cluster_less(a, b: LcCluster) -> bool`
+* `pub fn lc_cluster_bind(edit rows: Arena[LcCluster], edit slots: Slice[u64], data: Slice[u8], shape: LcSpan, value: LcCluster) -> bool`
