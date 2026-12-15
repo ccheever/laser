@@ -172,6 +172,13 @@ An [isolated retry](oracle/failures/doc-retry-exact-session-verify.txt)
 after the web suite rebuilt the dependencies and rustdoc exited zero.
 There were no doctests in this package.
 
+The [stock control](oracle/failures/control.txt) ran exactly the six
+failed tests across five targets. It used another copy of the pinned
+workspace, its own Cargo target, no adapter and the same socket and
+temporary-directory settings. All six failed at the same Rust locations
+as the linked run. Run ./check.sh control to repeat this comparison.
+Its success checks that the failures reproduced. Cargo exited 101.
+
 The evidence audit compared all 149 Rust files in web/tests and 43 in
 session/verify to the pin. It also checked the complete hint module and
 the Rust test sections of img_dims, media and assets byte for byte. The
