@@ -28,7 +28,7 @@ pub fn test_gs_slice() -> bool:
 FAIL test_gs_slice: pilot=Err("Trap(ContractViolation { kind: \"requires\", detail: \"precondition failed on `gs_take`\" })") arm1=`test_gs_slice 4 0` arm2=`test_gs_slice 4 0`
 ```
 
-I want to express the logical length condition directly. Passing the header as a scalar to gs_note_index and checking `requires i<n` preserves the condition and passes all three arms and Wasm. The earlier version of test_gs_queue failed on gs_tie_header with status 4 on Wasm too.
+I want to express the logical length condition directly. Passing the header as a scalar to gs_note_index and checking `requires i<n` preserves the condition and passes all three arms and Wasm. The earlier version of test_gs_queue failed on gs_tie_header with status 4 on Wasm too. On 378c10b8 this example instead produces `[LSR0107] contract expression cannot discard a call or checked read`. The scalar version still passes.
 
 ### Generic row lifecycle and callbacks
 
@@ -165,7 +165,7 @@ pub fn gs_use() -> u32:
 	return gs_make().count
 ```
 
-`"$LASER" check client.lsrk` reports `[LSR0203] Error line 1:1 (0..33): public symbol result.gs_make cannot be imported into K because its result is not scalar`. The store needs this form for marks and dense spans. Keep each call and definition in one consumer until the result can cross files.
+`"$LASER" check client.lsrk` reports `[LSR0203] Error line 1:1 (0..33): public symbol result.gs_make cannot be imported into K because its result is not scalar`. On 378c10b8 the same LSR0203 is accompanied by `[LSR0102] unknown K function gs_make`. The store needs this form for marks and dense spans. Keep each call and definition in one consumer until the result can cross files.
 
 ### Targets with imports
 

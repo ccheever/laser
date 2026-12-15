@@ -20,7 +20,7 @@ from adapter.integrate import integrated
 
 lane = Path(os.environ['LANE_ROOT'])
 scratch = lane / 'scratch'
-work = scratch / 'store-check'
+work = scratch / ('store-benchmark' if sys.argv[1:] == ['bench'] else 'store-check')
 laser = os.environ['LASER']
 cargo = ['--manifest-path', 'oracle/Cargo.toml', '--locked', '--offline']
 oracle = Path('oracle/base')
@@ -98,13 +98,17 @@ def benchmark():
                   columns=['rust_ns', 'k_ns', 'rust_repeat_ns', 'checksum'], samples=pairs,
                   paired_percent=round(100*med(k/r-1 for r,k,_,_ in pairs), 2),
                   control_percent=round(100*med(c/r-1 for r,_,c,_ in pairs), 2),
-                  peak_rss_bytes=rss, commands=steps)
+                  peak_rss_bytes=rss, commands=steps,
+                  compiler_pin=report['compiler_pin'], rust_pin=report['rust_pin'],
+                  rustc=report['rustc'], host=report['host'],
+                  source_sha256=digest((work/'store.lsrk').read_text()))
     Path('bench.json').write_text(json.dumps(result, indent=2)+'\n')
     print(result['paired_percent'], result['control_percent'], rss)
 
 
 def check(bench):
     global phase
+    phase = 'setup'
     if work.exists():
         shutil.rmtree(work)
     work.mkdir()
