@@ -108,12 +108,18 @@ and 20,000 for short cases. It checks the unchanged copy first. A timeout
 or an unexplained survivor fails. See [equivalences](mutation-survivors.tsv).
 The full unmodified suite still runs under Lean, native parity and wasm.
 
+For a separate negative control, run `python3 -B oracle/skip.py DIR`
+with the scratch directory printed by `./check.sh` or `./check.sh oracle`.
+This creates its own overlay under DIR and writes results.json there in
+a fresh skip directory. It requires both rejection by the call audit and
+a failing test or changed public output for every skipped binding.
+
 ## Size
 
 The ten implementation files total 1,562 K lines excluding vendor code.
 Scaffolding is excluded from coverage. The adapter has 1,670 Rust lines,
 including public declarations and private test projections. The original
 55-line host trait and data declarations have no method bodies and remain
-in the overlay. The oracle adds 368 Rust lines, 699 Python, 925 K, 13
+in the overlay. The oracle adds 368 Rust lines, 789 Python, 925 K, 13
 JavaScript and 13 shell lines. Bindings, opcode constants and generated
 test functions are build output.

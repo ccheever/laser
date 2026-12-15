@@ -189,3 +189,20 @@ bindings, including the view operation from the shared host port.
 Coverage counts each original file once. The runner reads the files as
 bytes to check the newline counts against the committed inventory.
 The original Rust mutation script remains the sole partial test row.
+
+The full seed-1 sweep tried 385 mutations across the ten implementation
+files. 379 were refused. Six changes survived and are listed individually
+in mutation-survivors.tsv. Three affect an assignment at a tie in the
+forecast. An equal submission id and an equal live and remaining count
+give the same answer under either comparison. Moving a timestamp past
+an equal neighbor in the partial admission sort preserves the sequence.
+No mutation timed out in this run.
+
+The first leave-one-out experiment detected all 21 bypasses by call
+markers. Three selected cases had the same output with their binding
+skipped. Requiring a separate external difference initially failed for
+the wait bound because a zero-duration wait is already below the cap.
+The final probes select the holder's duration test, actual clock waits,
+a pending end and the unread record case. They require every bypass to
+change the stock transcript or fail an acceptance test as well as omit
+the call marker.
