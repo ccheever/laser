@@ -1,6 +1,6 @@
 # Layout corpus lead report
 
-The lead has taken fourteen groups in dependency order. Two remain open.
+The lead has taken fifteen groups in dependency order. Equivalence remains open.
 The pinned corpus fails the paragraph checks in stock Rust and with K.
 That failure prevents rung 3. The tables below track the highest passing
 evidence for each file.
@@ -9,20 +9,30 @@ The record declarations were frozen in 5f1f9f83f before the plan in
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 12 | 2,108 |
+| 0 | 4 | 1,252 |
 | 1 | 0 | 0 |
-| 2 | 90 | 27,834 |
+| 2 | 98 | 28,690 |
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 | Total | 102 | 29,942 |
 
-Coverage by status includes 17 complete (3,838 lines), 72 partial (23,708 lines), 2 replayed (300 lines), 11 untouched (2,096 lines).
+Coverage by status includes 17 complete (3,838 lines), 80 partial (24,564 lines), 2 replayed (300 lines), 3 untouched (1,240 lines).
 
 Each source or test appears in one group only. The root coverage table
 contains frames. Every other table is under the named directory. Rung 2
 on a partial row applies to the described behavior only.
 
 ## Group results
+
+### Replaced elements
+
+The ten families provide 640 complete Node or Control trees. Each
+of the 668 checks passed on optimized native, sanitizer, Pilot and
+Wasm. The standalone native run compared all trees, ran 20 offline
+checks and detected omissions of each of 14 selectors and ten
+constructors. The terminal-bound trial failed all 17 affected tests
+and the gate refused ten additional faults. The shared adapter now
+recognizes test-only SVGs with and without a view box.
 
 ### Position controls
 

@@ -48,7 +48,7 @@ selects the system linker for native tests.
   and replay its independent Rust recordings. Root `build` and `replay`
   exercise frames within the integrated K library.
 * Run `styles/check.sh`, `generator/check.sh`, `engine/check.sh`,
-  `captures/check.sh`, `computed/check.sh`, `ledger/check.sh`, `controls/check.sh`, `blocks/check.sh`, `columns/check.sh`, `grid/check.sh`, `flex/check.sh` or `position/check.sh` for
+  `captures/check.sh`, `computed/check.sh`, `ledger/check.sh`, `controls/check.sh`, `blocks/check.sh`, `columns/check.sh`, `grid/check.sh`, `flex/check.sh`, `position/check.sh` or `replaced/check.sh` for
   the standalone behavior, native differential, Wasm and mutation checks.
   Each group keeps its local coverage, evidence and research beside the
   launcher. Optional `replay` uses the committed inputs only.
@@ -152,7 +152,7 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 |---|---:|---:|---:|---:|
 | frames | 579 | 752 | 370 | 1,472 |
 | styles | 312 | 182 | 62 | 68 |
-| generator | 516 | 200 | 59 | 59 |
+| generator | 522 | 200 | 59 | 59 |
 | engine | 261 | 332 | 143 | 187 |
 | captures | 98 | 488 | 98 | 122 |
 | computed | 76 | 349 | 25 | 118 |
@@ -164,6 +164,7 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 | grid | 0 | 1 | 22 | 146 |
 | flex | 48 | 124 | 42 | 297 |
 | position | 12 | 29 | 29 | 156 |
+| replaced | 20 | 22 | 0 | 128 |
 
 The full command also runs the debug-only
 `scrollbar_measurement_observes_each_scroller_once_per_round` test after
