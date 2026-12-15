@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+build.lsrk	4	1	true	false	refused	7	if p==s.len: return true
+build.lsrk	11	1	left<before.len and left<after.len	false	refused	8	while left<before.len and left<after.len:
+build.lsrk	12	1	before[left]!=after[left]	true	refused	7	if before[left]!=after[left]: break
+build.lsrk	18	1	>	>=	refused	8	while right>left and end>left:
+build.lsrk	18	1	>	>=	SURVIVED	8	while right>left and end>left:
+build.lsrk	18	1	and	or	refused	8	while right>left and end>left:
+build.lsrk	29	1	==	!=	refused	8	if splice==18446744073709551615 or span.len<4: return 2
+build.lsrk	36	1	i==left	false	refused	8	if i==left:
+build.lsrk	44	1	left==right	false	refused	7	if left==right:
+build.lsrk	52	1	and	or	refused	7	return not ios and not clear and present
+build.lsrk	58	1	host_byte(src:, edit r:)==0	true	refused	6	if host_byte(src:, edit r:)==0: return host_write(edit w:, edit dst:, s: b" changed")
+build.lsrk	60	1	i==2	false	refused	7	if i==2:
+build.lsrk	72	1	false	true	SURVIVED	6	if r.bad or w.failed: return false
+build.lsrk	72	1	r.bad or w.failed	false	SURVIVED	6	if r.bad or w.failed: return false
+build.lsrk	86	1	==	!=	refused	8	if reused==1:
+build.lsrk	88	1	==	!=	refused	8	if reused==2:
+build.lsrk	90	1	host_byte(src:, edit r:)!=0	false	refused	7	if host_byte(src:, edit r:)!=0:
+build.lsrk	92	1	host_byte(src:, edit r:)!=0	true	refused	8	if host_byte(src:, edit r:)!=0:
+build.lsrk	92	1	!=	==	refused	8	if host_byte(src:, edit r:)!=0:
+build.lsrk	92	1	host_byte(src:, edit r:)!=0	false	refused	7	if host_byte(src:, edit r:)!=0:
+build.lsrk	96	1	!=	==	refused	8	if host_byte(src:, edit r:)!=0:
+build.lsrk	100	1	not	(removed)	SURVIVED	8	return not r.bad and not w.failed
+build.lsrk	106	1	rebuilt	true	refused	8	if rebuilt:
+build.lsrk	119	1	r.bad or w.failed	false	SURVIVED	8	if r.bad or w.failed: return false
+build.lsrk	119	1	or	and	SURVIVED	8	if r.bad or w.failed: return false
+build.lsrk	129	1	not	(removed)	SURVIVED	7	return not r.bad and not w.failed
+build.lsrk	133	1	false	true	refused	8	var w=HostWriter(at: 0, failed: false)
+build.lsrk	135	1	single	true	refused	7	if single:
+build.lsrk	139	1	r.bad or count>src.len-r.pos	false	refused	58	if r.bad or count>src.len-r.pos: return -2
+build.lsrk	140	1	true	false	refused	8	var unchanged=true
+build.lsrk	142	1	host_byte(src:, edit r:)!=0	true	refused	7	if host_byte(src:, edit r:)!=0: unchanged=false
+build.lsrk	145	1	unchanged	true	refused	8	if unchanged:
+build.lsrk	155	1	host_byte(src:, edit r:)!=0	true	refused	8	if host_byte(src:, edit r:)!=0:
+build.lsrk	158	1	or	and	SURVIVED	7	if r.bad or w.failed: break
+build.lsrk	161	1	r.bad or r.pos!=src.len	false	refused	7	if r.bad or r.pos!=src.len: return -2
+build.lsrk	168	1	present.len!=values.len	true	refused	6	if present.len!=values.len: return false
+build.lsrk	168	1	present.len!=values.len	false	refused	7	if present.len!=values.len: return false
+build.lsrk	168	1	!=	==	refused	6	if present.len!=values.len: return false
+build.lsrk	170	1	present[i]>1	false	refused	8	if present[i]>1: return false
+build.lsrk	170	1	>	>=	refused	8	if present[i]>1: return false

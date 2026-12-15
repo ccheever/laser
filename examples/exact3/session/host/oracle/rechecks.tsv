@@ -13,3 +13,21 @@ launch.lsrk	163	event>=16	false	test_host_design_errors
 selection.lsrk	8	tag==0	false	test_host_identity_target
 identity.lsrk	101	>=	>	test_host_debug_truncation
 identity.lsrk	142	w.failed	false	test_host_debug_truncation
+build.lsrk	18	>	>=	test_host_splice_empty_sides
+build.lsrk	72	false	true	test_host_publication_reader
+build.lsrk	72	r.bad or w.failed	false	test_host_publication_reader
+build.lsrk	100	not	(removed)	test_host_publication_reader
+build.lsrk	119	r.bad or w.failed	false	test_host_step_reader
+build.lsrk	119	or	and	test_host_step_reader
+build.lsrk	129	not	(removed)	test_host_step_reader
+build.lsrk	158	or	and	test_host_truncated_build_order
+build_json.lsrk	7	>	>=	test_host_json_input_limits
+build_json.lsrk	7	r.bad or n>src.len-r.pos	false	test_host_json_input_limits
+build_json.lsrk	34	and	or	test_host_json_input_limits
+build_json.lsrk	34	not	(removed)	test_host_json_input_limits
+build_json.lsrk	42	i!=0	false	test_host_json_selection_separator
+build_json.lsrk	67	and	or	test_host_json_selection_separator
+build_json.lsrk	82	true	false	test_host_json_input_limits
+build_json.lsrk	102	not	(removed)	test_host_json_input_limits test_host_step_reader
+build_json.lsrk	102	and	or	test_host_json_input_limits
+build_json.lsrk	109	>	>=	test_host_json_input_limits
