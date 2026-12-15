@@ -66,5 +66,9 @@ pub fn test_ibx_typed_terminal() -> bool:
 	c[3]=3
 	if ibx_typed(bytes: b"\x00\x00\x00\x00\x00\x00\x00\x00", arity: 1, edit cursor: c.as_mut_slice(), row: row.as_slice(), name: b"")!=1: return false
 	if ibx_typed(bytes: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00", arity: 1, edit cursor: c.as_mut_slice(), row: row.as_slice(), name: b"")!=0: return false
+	// Leave a second parameter pending. A missing boolean payload must
+	// refuse before the cursor can request the next parameter.
+	c[8]=3
+	c[10]=1
 	row[0]=1
 	return ibx_typed(bytes: b"\x01", arity: 1, edit cursor: c.as_mut_slice(), row: row.as_slice(), name: b"")==1
