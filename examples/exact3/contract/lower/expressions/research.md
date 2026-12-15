@@ -55,8 +55,10 @@ The value generator uses seed 1243. One eighth of its inputs enumerate
 all tag bytes with varying suffixes. The others nest scalar, option,
 record and list encodings and vary truncation, byte corruption, trailing
 data and depth. Unmodified Plan accepted 399,236 and refused 600,764.
-On accepted inputs the comparison covers each operation, raw numeric
-bits and concatenated text. On refusal it compares the Rust debug text
+On accepted inputs the comparison covers both the inline operation stream
+and the derive schedule, with each reservation relocated, and the text.
+Number operands compare by bits except for NaNs, which compare by class.
+Dedicated checks distinguish opposite signed zeros and keep integer words exact. On refusal it compares the Rust debug text
 including counts and lengths. The generated comparison uses the native
 release ABI. The smaller committed set also runs in the sanitizer,
 interpreter and Wasm. Validated static references retain one cache entry
@@ -67,8 +69,8 @@ indices, UTF-8 range checks, ABI crossing and reconstruction of borrowed
 references. Median elapsed time in the first seven pairs was 4.71 ms for
 Rust and 63.07 ms for K per 100,000 calls. Median process peak RSS was
 2,228,224 and 2,441,216 bytes respectively. In the final rerun recorded
-in oracle/bench-current.csv the respective medians were 6.25 and 91.71
-ms, and 2,211,840 and 2,457,600 bytes. Other builds were running on this
+in oracle/bench-current.csv the respective medians were 4.03 and 47.28
+ms, and 2,228,224 and 2,473,984 bytes. Other builds were running on this
 shared machine. The result measures a bridge with packing on each call,
 and cannot predict the performance of a K caller retaining its rows.
 
@@ -78,15 +80,21 @@ The unchanged Plan files in vendor/plan are from the lead's Plan snapshot.
 The type algebra and collection files are copied from the contract types
 port. The base snapshot is supplied by the lead. For picture validation
 the K pass uses base_map_bytes and its own last-attribute selection.
-The group-local postorder projection, request cursors and checked row
-conversions stand in for live job services. No host string or number
-formatter has been substituted for expression templates. Template
-compilation remains in the unported visitor.
+The group-local postorder projection and service cursors are the borrowed
+form of the live job. Templates use the vendored exact-num JavaScript
+writer. Static strings and numbers fold together. A dynamic part requests
+expression compilation and the K part rule decides conversion and concat.
 
-A marker written after each ABI call permits the adapter probe to detect
-a skipped call even when the selected fixture has the same final output.
-The recorded answers_changed field distinguishes these cases. A marker
-alone is weaker than an observed result change. The three operand tests
+A skipped-call probe returns a default result before each generated ABI
+call in turn. A trace records reach but cannot by itself reject a skip.
+The observed process must fail or change the Rust capture. Direct private
+controls cover guards and requests that the source fixtures cannot reach.
+An early run stopped at `AssertionError: cl_expr_visit`. The original
+sample gave the same answer when the visit mask was zero. The probe now
+checks both action mode and nested motion as well as the general examples.
+The same issue affected budget, carrier, status and argument limits on
+the earlier compiler. The updated controls exercise nonzero outcomes.
+The three operand tests
 exercise the original generated wide programs. The first refusal belongs
 to the type checker, the second to the expression operand check and the
 last to foundation's local cursor. They share a single sequential run.
@@ -120,19 +128,100 @@ None of their Rust test bodies is translated or edited.
   the name items. The test retries a short result buffer, commits the
   same pending left code and rejects duplicate completion.
 
-The mutation sample is four faults per implementation file. This is not
-an exhaustive search. A compiler refusal, a trap or a parity failure can
+The mutation driver joins the production dependencies with committed K
+tests and generated calls to replay the fixed TSV. Every implementation
+file gets four trials at seed 1243. Each private file also gets the
+default seed and 40 trials against its smaller dependency closure. Each
+focused run checks for its corresponding Rust vector group before starting.
+Overlapping samples are trials, not unique source edits. A compiler refusal, a trap or a parity failure can
 reject a kmutate sample. The additional targeted replacements require
 a reported failing K test. An accepted mutation is never silently counted
 as a refusal. See BLOCKERS.md for the build issues and remaining ownership
 gaps.
+
+Four changes in the wider sample survived before the boundary tests
+were added. An enum stack exactly as deep as the type table was refused.
+An empty package at the end of the byte plane was rejected. A comparison
+unconditionally converted the right operand. An unknown template tag
+was interpreted as dynamic input. The tests now pair the exact depth
+with a cyclic type, the empty slice with two invalid ranges, the mixed
+carriers with equal carriers and malformed template tags with dynamic
+parts. The driver also checks that each targeted replacement has a
+unique source site. Adding a second phase-2 branch required qualifying
+the assertion replacement with the pending left operand check.
 
 ## Inventory validation
 
 The lead's inventory normalizes trailing newlines when merging ledgers.
 This group retains the brief's 2,942 physical lines. The aggregate counts
 2,949 split segments. The stock oracle's tab-separated records deliberately
-use an empty last column for empty text or an empty result. Consequently
-`git diff --check` against the integration branch reports ten
-`trailing whitespace` entries in oracle/vectors.tsv. Removing those
-delimiters drops fields. The check is clean outside the vector file.
+use an empty last column for empty text or an empty result. For example the empty evaluation in row two ends in a tab.
+Removing that delimiter drops the last field. The whitespace check
+outside the vector file is clean.
+
+## Widening on the new compiler
+
+Both dynamic byte comparisons are now bounded cl_same calls. The new
+command and shape cases compare equal-length distractors at nonzero
+offsets. The joined library checks declaration uniqueness. No private
+arithmetic f32 literals, Slice[i64] or unresolved functions were needed.
+The new Wasm test hit a cutpoint limit on the malformed picture loops.
+BLOCKERS.md records that output and the slice split that cleared it.
+
+* Static data uses its own stack and job-local derive cache. A first
+  implementation collected type requests after the shape walk and could
+  hide the earlier type error. The ordered tape now retains the prefix
+  through the failing row, including the type reservation. The adapter
+  maps Ty references to a finite graph and services the resulting requests.
+  Serialized values carry u32 lengths. The oversized list diagnostic is
+  tested separately because that size cannot appear in this encoding.
+* Evaluation uses a disposable job. The adapter materializes the Rust
+  service objects referenced by a K job and borrows Checked. K requests
+  sharing, declaration, both expression sides, locale bake, and finish.
+  Refusals retain the original error order and no partial plan escapes.
+* Tagged enum constructors zip the active payload and emit typed zeros
+  for all other variants. A postorder work stack visits recursive fields.
+  Match arms consume the binding count returned by match_view. A stale
+  count used to survive mutation. The tests now refuse it explicitly.
+* Statements retain source IDs as well as line and columns. K scans the
+  projected forest for reads, schedules temporary locals and rebases retry
+  branches and action PCs. Projecting names, children and type handles can
+  cost more than the original short-circuit lookup. The final statement
+  changes exposed three surviving edits, `not cl_text(tag) -> false` and
+  disabled comparisons for share and scrollIntoView. Test both valid and
+  malformed tag bytes and verify the precise order of validation requests.
+* The general expression adapter still borrows the reference visitor.
+  A resolved K occurrence cannot recover a checked scope from an integer
+  in isolation. See the reduced example and line ranges in BLOCKERS.md.
+  The direct ABI assertions complement the stock comparison. They do not
+  establish that every service can be supplied by the current K entry.
+
+
+## Clean checkout audit
+
+A review of refusals found that the adapter omitted the backticks around
+the two quoted sortBy directions. The reference capture now takes that
+message from the original expression source and compares it byte for
+byte. K writes the public messages, including field names and counts
+above u32::MAX. The eight diagnostic vectors cover all five kinds.
+Additional tests cover short buffers, malformed UTF-8, missing targets
+in four tables, and the precedence of an oversized table over a missing
+index. Transport counters use checked conversion. Packed IDs, opcode
+ordinals and the two halves of an f64 still use explicit bit extraction.
+
+The first wider default sample reported eight survivors in expr, fourteen
+in callbacks and one in commands. Stock Plan bytes now cover the last
+item index and the no-op string formatId path. Direct tests exercise
+status opcodes, carrier and call precedence, an empty range at the end
+of the command text, scope and depth transitions, exhausted locals,
+unplaced labels and a full output arena. For the limits file, four edits
+are equivalent. The ledger identifies the effects of decimal formatting
+and the propagation of the failed append sentinel.
+
+The first new K tests failed on a reserved binding name and field
+order. The messages included `[LSR0002] expected binding name` and
+`[LSR0109] expected constructor field`. Renaming fail to refusal and
+listing expansions before steps fixed the tests. A standalone mutation
+trial outside the driver also reported "the command does not pass on
+the unchanged copy". With the same SDK discovery as the driver the
+unchanged program passed and all four seed-1243 edits were refused.

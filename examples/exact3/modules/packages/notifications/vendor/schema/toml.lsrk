@@ -109,6 +109,8 @@ fn ms_t_atom_error(s: Slice[u8], start, at, end: u32, edit width: u32) -> i32:
 // event tape. Delimiters in a quoted string or a comment are data.
 fn ms_t_context(s: Slice[u8], at: u32) -> i32:
 	facets no_gc, fuel
+	// The reader points past a CR when it cannot consume its LF.
+	if at>0 and s[at-1]==13 and (at==s.len or s[at]!=10): return 80
 	var stack: FixedArray[u8,80]=fixed_new()
 	var depth: u32=0
 	var q: u8=0
@@ -131,6 +133,7 @@ fn ms_t_context(s: Slice[u8], at: u32) -> i32:
 		if bt_ws(c) or bt_line(c): continue
 		if c==35:
 			p=ms_char(s: s.take(at), i: p, c: 10)
+			if p==at and at<s.len and bt_control(s[at]) and not bt_line(s[at]): return 79
 			continue
 		if c==34 or c==39:
 			q=c

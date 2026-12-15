@@ -81,10 +81,19 @@ fn generated() {
         check(&src,clock::wire(&blank,src.clone(),header[0]!=0,header[1]!=0),result,status[0],&buf);
         if i%16==0 {
             let mut bad_src=src.as_bytes().to_vec();
-            bad_src.push((128+(seed&127)) as u8);
+            bad_src.push((128+((i/16)&127)) as u8);
             assert!(std::str::from_utf8(&bad_src).is_err());
-            assert_eq!(k::web_turn_work_emit(0,&bad_src,&mut buf,&mut status).unwrap(),-2);
-            assert_eq!(k::web_clock_emit(&header,&bad_src,&mut buf,&mut status).unwrap(),-2);
+            for kind in 0..3 {
+                assert_eq!(k::web_turn_work_emit(kind,&bad_src,&mut buf,&mut status).unwrap(),-2,"turn {kind} {bad_src:?}");
+            }
+            assert_eq!(k::web_clock_interval(&bad_src,&mut buf,&mut status).unwrap(),-2,"interval {bad_src:?}");
+            assert_eq!(k::web_clock_preflight(&bad_src,0,0,0,&mut buf,&mut status).unwrap(),-2,"preflight {bad_src:?}");
+            assert_eq!(k::web_clock_emit(&header,&bad_src,&mut buf,&mut status).unwrap(),-2,"clock {bad_src:?}");
+            assert_eq!(k::web_wall_time_admit(&admit_data,&bad_src,&mut buf,&mut status).unwrap(),-2,"admit {bad_src:?}");
+            assert_eq!(k::web_wall_time_emit(&row_data,&bad_src,&mut buf,&mut status).unwrap(),-2,"row {bad_src:?}");
+            assert_eq!(k::web_wall_time_reads(&[],&fields,&bad_src,&mut ids).unwrap(),-2,"reads {bad_src:?}");
+            assert_eq!(k::web_wall_time_sample(0,&[0,0],&bad_src,&mut buf).unwrap(),-2,"sample {bad_src:?}");
+            assert_eq!(k::web_wall_time_events(0,&[],&bad_src,&mut buf).unwrap(),-2,"events {bad_src:?}");
             invalid+=1;
         }
         bad.args.len=seed&1;

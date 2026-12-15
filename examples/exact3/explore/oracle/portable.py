@@ -1,5 +1,5 @@
 """Locations common to a standalone check and its integration subprocesses."""
-import os, shutil, re, collections
+import os, re, collections
 from pathlib import Path
 
 root = Path.cwd()
@@ -14,7 +14,8 @@ rust = Path(tree).resolve() if tree else None
 laser = os.environ['LASER']
 
 def prepare(mode):
-    global work
+    global work,rust
+    if mode=='k-only': rust=None
     if mode in ('bench', 'k-only'):
         work = work.with_name(name+'-'+mode)
     if mode != 'k-only' and not rust:

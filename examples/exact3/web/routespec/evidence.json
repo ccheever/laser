@@ -1,27 +1,381 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rung1": {
     "commands": [
-      "$LASER check $TMPDIR/routespec.lsrk",
-      "$LASER verify $TMPDIR/routespec.lsrk --lean",
-      "$LASER build $TMPDIR/routespec.lsrk --release --lean --static-lib $TMPDIR/libroutespec.a --emit-abi $TMPDIR/abi",
-      "$LASER build $TMPDIR/routespec.lsrk --release --lean --target=wasm32 -o $TMPDIR/routespec.wasm"
+      "$LASER check $TMPDIR/joined/webjoined.lsrk",
+      "$LASER verify $TMPDIR/joined/webjoined.lsrk --lean --target=native64 --json",
+      "$LASER build $TMPDIR/joined/webjoined.lsrk --release --lean --static-lib $TMPDIR/joined/libwebjoined.a --emit-abi $TMPDIR/joined/abi",
+      "$LASER verify $TMPDIR/joined/webjoined.lsrk --lean --target=wasm32 --json",
+      "$LASER build $TMPDIR/joined/webjoined.lsrk --release --lean --target=wasm32 -o $TMPDIR/joined/webjoined.wasm"
     ],
-    "lean": "verify $TMPDIR/routespec.lsrk: CHECKED (no entry certify claims or postconditions) (4279.14 ms)\n  Tier-1 verified 1/2 fns, score=0.400\n  Tier-1 fn web_routespec_segment: 3/3 checks deleted, 0 farkas certs, 0 residuals\n  Tier-1 fn web_routespec_split: 12/14 checks deleted, 0 farkas certs, 2 residuals\n  LEAN CHECKED (382.61 ms, 12/18 sites Lean-certified, fail-closed mask applied)\n    [LEAN_CERT_MISSING] web_routespec_segment (line 10:2 (376..416)) site #2 [arith_overflow]: cannot prove `-pos + start <= 0` from cutpoint facts: s.len >= 0, pos >= "
+    "graph": {
+      "sources": [
+        "sanitize/vendor/contract/shared.lsrk",
+        "sanitize/vendor/contract/url.lsrk",
+        "sanitize/sanitize.lsrk",
+        "facts/vendor/base/006/text.lsrk",
+        "facts/vendor/plan/types.lsrk",
+        "facts/vendor/plan/entry.lsrk",
+        "facts/vendor/plan/reader.lsrk",
+        "facts/vendor/plan/writer.lsrk",
+        "facts/vendor/plan/code/layout.lsrk",
+        "facts/vendor/plan/code/decode.lsrk",
+        "facts/vendor/plan/values/slots.lsrk",
+        "facts/vendor/plan/values/scalar.lsrk",
+        "facts/vendor/plan/values/shared.lsrk",
+        "facts/vendor/plan/values/text.lsrk",
+        "facts/vendor/plan/values/value.lsrk",
+        "facts/baked_arms.lsrk",
+        "facts/plan.lsrk",
+        "facts/vendor/base/006/pull.lsrk",
+        "facts/vendor/base/006/json.lsrk",
+        "facts/list_maximum.lsrk",
+        "facts/list_hint.lsrk",
+        "routespec/vendor/location/location_store.lsrk",
+        "routespec/vendor/location/location_url.lsrk",
+        "routespec/split.lsrk",
+        "routespec/rows.lsrk",
+        "routespec/codec_read.lsrk",
+        "routespec/runtime.lsrk",
+        "routespec/enforce.lsrk",
+        "routespec/names.lsrk",
+        "routespec/locations.lsrk",
+        "routespec/codec_emit.lsrk",
+        "routespec/guards.lsrk",
+        "routespec/flow.lsrk",
+        "routespec/url_inputs.lsrk"
+      ],
+      "sha256": {
+        "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
+        "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+        "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+        "webjoined.lsrk": "3457bf3ef9f8d2682dde592400011319877e40008b0f557f256f1b89116fa52b"
+      }
+    },
+    "check": "check $TMPDIR/joined/webjoined.lsrk (7 modules): OK (9021.65 ms, 0 diags, 1122/2575 checks deleted)",
+    "native64": {
+      "approved": 2764,
+      "residual": 1349
+    },
+    "wasm32": {
+      "approved": 2764,
+      "residual": 1349
+    }
   },
   "rung2": {
     "commands": [
       "rustc --version",
       "rustc --edition=2021 -O $TMPDIR/split.rs -o $TMPDIR/split",
       "$TMPDIR/split",
-      "$LASER test $TMPDIR/replay.lsrk",
-      "$LASER test $TMPDIR/fault.lsrk"
+      "rustc --edition=2021 -O $TMPDIR/joined/bench.rs -L $TMPDIR/joined -l static=webjoined -o $TMPDIR/joined/bench",
+      "$TMPDIR/joined/bench",
+      "time -f rss=%M $TMPDIR/joined/bench rust",
+      "time -f rss=%M $TMPDIR/joined/bench k",
+      "python3 -B oracle/overlay.py capture",
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib -- --test-threads=2 routes::codec::tests routespec_ --nocapture",
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --test route_conformance --test declarative_routing_1209 -- --test-threads=2",
+      "rustc --edition=2021 $TMPDIR/joined/replay.rs -L $TMPDIR/joined -l static=webjoined -o $TMPDIR/joined/replay",
+      "$TMPDIR/joined/replay $TMPDIR/capture.bin",
+      "$LASER test $TMPDIR/joined/vectors.lsrk --pilot-fuel 200000000",
+      "$LASER build $TMPDIR/joined/vectors.lsrk --release --lean --target=wasm32 -o $TMPDIR/joined/vectors.wasm",
+      "node oracle/wasm.mjs $TMPDIR/joined/vectors.wasm 323",
+      "python3 -B oracle/sweep.py",
+      "$LASER build $TMPDIR/joined/fieldfault.lsrk --release --lean --target=wasm32 -o $TMPDIR/joined/fieldfault.wasm",
+      "node oracle/wasm.mjs $TMPDIR/joined/fieldfault.wasm 323"
     ],
     "split_vectors": 146,
-    "result": "3-arm parity test $TMPDIR/replay.lsrk: 147/147 passed (Native -O3 == ASan/UBSan == Pilot) in 102682.93 ms\n",
-    "mutation": "web_routespec_split_142: pilot=Ok(0) arm1=`test_web_routespec_split_142 0 0` arm2=`test_web_routespec_split_142 0 0`\n  FAIL test_web_routespec_split_144: pilot=Ok(0) arm1=`test_web_routespec_split_144 0 0` arm2=`test_web_routespec_split_144 0 0`\n3-arm parity test $TMPDIR/fault.lsrk: 76/147 passed (Native -O3 == ASan/UBSan == Pilot) in 116578.18 ms\n"
+    "bench": "split_parts 120000 calls per arm, ns, alternating first arm\nrust=3891505 k=17437641 checksum=1460000\nrust=4648237 k=17482686 checksum=1460000\nrust=4781620 k=16657003 checksum=1460000\nrust=3601576 k=16031590 checksum=1460000\nrust=3641031 k=13115361 checksum=1460000\nrust=3340612 k=13213226 checksum=1460000\n1000000 generated splits matched\n",
+    "rust_peak_rss_bytes": 2228224,
+    "k_peak_rss_bytes": 2359296,
+    "harvest_units": {
+      "exit": 0,
+      "counts": {
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0
+      },
+      "failures": []
+    },
+    "generated_bytecode": 1000000,
+    "harvest_apps": {
+      "exit": 0,
+      "counts": {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      },
+      "failures": []
+    },
+    "observations": 246,
+    "by_operation": {
+      "0": 16,
+      "1": 9,
+      "2": 9,
+      "3": 9,
+      "4": 13,
+      "5": 7,
+      "6": 5,
+      "7": 2,
+      "8": 6,
+      "9": 6,
+      "10": 2,
+      "11": 78,
+      "12": 1,
+      "13": 2,
+      "14": 2,
+      "15": 4,
+      "16": 1
+    },
+    "sha256": "a46efd14f8532c33de25541d7fb627d63ef6d3152fbc0bffbaccca6c2157f158",
+    "native": "246 vectors, 0 failed",
+    "three_arm": "3-arm parity test $TMPDIR/joined/vectors.lsrk: 323/323 passed (Native -O3 == ASan/UBSan == Pilot) in 28010.18 ms",
+    "wasm": {
+      "passed": 323,
+      "bytes": 627404
+    },
+    "mutations": [
+      {
+        "file": "codec_emit.lsrk",
+        "line": "180",
+        "class": "1",
+        "was": "comma",
+        "became": "false",
+        "result": "refused",
+        "seconds": "18",
+        "source": "if comma:"
+      },
+      {
+        "file": "codec_read.lsrk",
+        "line": "158",
+        "class": "1",
+        "was": "(r.tag==2 or r.tag==3) and r.y!=0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "17",
+        "source": "if (r.tag==2 or r.tag==3) and r.y!=0: f.typed=true"
+      },
+      {
+        "file": "enforce.lsrk",
+        "line": "61",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "19",
+        "source": "return w.err==0"
+      },
+      {
+        "file": "flow.lsrk",
+        "line": "187",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "for i in 0..<depth:"
+      },
+      {
+        "file": "guards.lsrk",
+        "line": "86",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "15",
+        "source": "if src==rows.len or target==rows.len or web_routespec_compare(d:, a: r, b: rows.at(src))!=0: continue"
+      },
+      {
+        "file": "locations.lsrk",
+        "line": "29",
+        "class": "1",
+        "was": "r.y!=0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "18",
+        "source": "if r.y!=0:"
+      },
+      {
+        "file": "names.lsrk",
+        "line": "103",
+        "class": "1",
+        "was": "item.tag!=13",
+        "became": "true",
+        "result": "refused",
+        "seconds": "20",
+        "source": "if item.tag!=13: break"
+      },
+      {
+        "file": "rows.lsrk",
+        "line": "120",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "19",
+        "source": "return false"
+      },
+      {
+        "file": "runtime.lsrk",
+        "line": "113",
+        "class": "1",
+        "was": "f.scoped",
+        "became": "true",
+        "result": "refused",
+        "seconds": "17",
+        "source": "if f.scoped:"
+      },
+      {
+        "file": "split.lsrk",
+        "line": "16",
+        "class": "1",
+        "was": "fallback>1",
+        "became": "true",
+        "result": "refused",
+        "seconds": "22",
+        "source": "if fallback>1: return -3"
+      },
+      {
+        "file": "url_inputs.lsrk",
+        "line": "197",
+        "class": "1",
+        "was": "sensitive!=0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "10",
+        "source": "if sensitive!=0: return sensitive"
+      }
+    ],
+    "field_mutation": "node:internal/modules/run_main:107\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: laser_test_web_routespec_plans_108\n\n0 !== 1\n\n    at file://$ROUTESPEC_ROOT/oracle/wasm.mjs:13:12 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: 0,\n  expected: 1,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v24.13.1\n",
+    "passed": true
   },
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung3": {
+    "commands": [
+      "python3 -B oracle/overlay.py restore",
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib --test route_conformance --test declarative_routing_1209 -- --test-threads=2",
+      "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check -- --test-threads=2",
+      "python3 -B oracle/overlay.py adapt",
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib -- --test-threads=2 routes::codec::tests",
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib --test route_conformance --test declarative_routing_1209 -- --test-threads=2",
+      "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check -- --test-threads=2",
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib -- --test-threads=2 routes::codec::tests",
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --test route_conformance --test declarative_routing_1209 -- --test-threads=2",
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib -- --test-threads=2 routespec_diagnostics --nocapture"
+    ],
+    "stock_web": {
+      "exit": 101,
+      "counts": {
+        "passed": 455,
+        "failed": 4,
+        "ignored": 117
+      },
+      "failures": [
+        "app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases",
+        "modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies",
+        "modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session",
+        "regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact"
+      ],
+      "output": "\nfailures:\n\n---- app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases stdout ----\n\nthread 'app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases' (3916833) panicked at web/src/app_data_esm.rs:1271:6:\ncalled `Result::unwrap()` on an `Err` value: \"missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies stdout ----\n\nthread 'modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies' (3918171) panicked at web/src/modules/local_tests.rs:101:5:\nassertion `left == right` failed: [Diagnostic { id: \"web.input-invalid\", class: Finding, severity: Error, message: \"local/one: missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory\", range: None, lost: Some(\"No site is published.\"), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: \"web\", fact: \"This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources.\" }), fixes: [Fix { title: \"Declare the package in app.json \\\"packages\\\" (or custom tag in \\\"modules\\\") and provide its web module under modules/web/index.js or modules/packages/\", applicability: None, action: Command { argv: [\"exact\", \"--static-web\", \"build\", \"APP\", \"--out\", \"DIRECTORY\"] } }], doc: \"web/README.md#refusals\", consequences: [] }]\n  left: Findings\n right: Pass\n\n---- modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session stdout ----\n\nthread 'modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session' (3918172) panicked at web/src/modules/local_tests.rs:191:5:\nassertion `left == right` failed: [Diagnostic { id: \"web.input-invalid\", class: Finding, severity: Error, message: \"local/meter: missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory\", range: None, lost: Some(\"No site is published.\"), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: \"web\", fact: \"This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources.\" }), fixes: [Fix { title: \"Declare the package in app.json \\\"packages\\\" (or custom tag in \\\"modules\\\") and provide its web module under modules/web/index.js or modules/packages/\", applicability: None, action: Command { argv: [\"exact\", \"--static-web\", \"build\", \"APP\", \"--out\", \"DIRECTORY\"] } }], doc: \"web/README.md#refusals\", consequences: [] }]\n  left: Findings\n right: Pass\n\n---- regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact stdout ----\n\nthread 'regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact' (3919906) panicked at web/src/regions/data_split_tests.rs:891:5:\nassertion `left == right` failed: [Diagnostic { id: \"web.input-invalid\", class: Finding, severity: Error, message: \"local/item-code: missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory\", range: None, lost: Some(\"No site is published.\"), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: \"web\", fact: \"This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources.\" }), fixes: [Fix { title: \"Declare the package in app.json \\\"packages\\\" (or custom tag in \\\"modules\\\") and provide its web module under modules/web/index.js or modules/packages/\", applicability: None, action: Command { argv: [\"exact\", \"--static-web\", \"build\", \"APP\", \"--out\", \"DIRECTORY\"] } }], doc: \"web/README.md#refusals\", consequences: [] }]\n  left: 1\n right: 0\n\n\nfailures:\n    app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases\n    modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies\n    modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session\n    regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact\n\ntest result: FAILED. 451 passed; 4 failed; 117 ignored; 0 measured; 0 filtered out; finished in 62.79s\n\nerror: test failed, to rerun pass `-p exact-static-web --lib`\n     Running tests/declarative_routing_1209.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/7277b9612762c519/out/declarative_routing_1209-7277b9612762c519)\n\nrunning 3 tests\ntest unrouted_hello_and_interactive_apps_emit_zero_router_or_codec_bytes ... ok\ntest declarative_routed_app_publishes_compiled_codec_with_zero_precommit_dependency ... ok\ntest visit_owned_route_resources_and_typed_path_queries_publish_on_web ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s\n\n     Running tests/route_conformance.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/daf0b194bb0c4c42/out/route_conformance-daf0b194bb0c4c42)\n\nrunning 1 test\ntest web_emitted_routing_matches_rust_oracles_and_refuses_seeded_drifts ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.16s\n\nerror: 1 target failed:\n    `-p exact-static-web --lib`\n"
+    },
+    "stock_dependent": {
+      "exit": 101,
+      "counts": {
+        "passed": 86,
+        "failed": 5,
+        "ignored": 21
+      },
+      "failures": [
+        "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+        "declared_split::declared_split_byte_record",
+        "keyboard::seeded_keyboard_hostless_comparison",
+        "routes_publication_awaits_named_lowering",
+        "tabs::routes_tabs_script_cost"
+      ],
+      "output": "\nfailures:\n\n---- awaited::seeded_routes_awaited_stale_missing_and_wrong_reason stdout ----\n\nthread 'awaited::seeded_routes_awaited_stale_missing_and_wrong_reason' (3931400) panicked at web/tests/routes/awaited.rs:12:85:\nmissing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder\nmissing record for known key regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js; run its recorder\nmissing record for known key regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js; run its recorder\nmissing record for known key regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js; run its recorder\nrecord for unknown key regions/3wcXx2PbE0PbaYpBeXS_zULzZv1swGiYl3zbilD37aI.js; remove it\nrecord for unknown key regions/8MiNzmcW6rtI5wmVY4x4yXqvAUJVDPqRFS0SpMNm9fE.js; remove it\nrecord for unknown key regions/lRa6dk70SRacbP8CVgMJh95u_b0mg6oRyqYRN0I9fJ4.js; remove it\nrecord for unknown key regions/w5BBXT84wEEsZunkaNjCY7-6BR_CXcybJdT4wd1U0Sc.js; remove it\n\"404.html\" raw: 2541; record what the growth buys beside its ceiling\n\"index.html\" brotli: 3099; record what the growth buys beside its ceiling\n\"regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js\" raw: 28839; record what the growth buys beside its ceiling\n\"regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js\" brotli: 9139; record what the growth buys beside its ceiling\n\"regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js\" raw: 17118; record what the growth buys beside its ceiling\n\"regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js\" brotli: 4821; record what the growth buys beside its ceiling\n\"regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js\" raw: 14429; record what the growth buys beside its ceiling\n\"regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js\" brotli: 4548; record what the growth buys beside its ceiling\n\"regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js\" raw: 17715; record what the growth buys beside its ceiling\n\"regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js\" brotli: 5594; record what the growth buys beside its ceiling\n\"routes/1.html\" raw: 9228; record what the growth buys beside its ceiling\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- declared_split::declared_split_byte_record stdout ----\n\nthread 'declared_split::declared_split_byte_record' (3931655) panicked at web/tests/routes/declared_split.rs:92:5:\npaired split byte delta differs in [\"release\"]\n\n---- keyboard::seeded_keyboard_hostless_comparison stdout ----\n\nthread 'keyboard::seeded_keyboard_hostless_comparison' (3933297) panicked at web/tests/routes/keyboard.rs:193:13:\nseed not-focusable needs \"{tag:'button',key:'n2'+k,attrs:{type:\\\"button\\\",\"\n\n---- routes_publication_awaits_named_lowering stdout ----\n\nthread 'routes_publication_awaits_named_lowering' (3941969) panicked at web/tests/routes/awaited.rs:12:85:\nmissing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder\nmissing record for known key regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js; run its recorder\nmissing record for known key regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js; run its recorder\nmissing record for known key regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js; run its recorder\nrecord for unknown key regions/3wcXx2PbE0PbaYpBeXS_zULzZv1swGiYl3zbilD37aI.js; remove it\nrecord for unknown key regions/8MiNzmcW6rtI5wmVY4x4yXqvAUJVDPqRFS0SpMNm9fE.js; remove it\nrecord for unknown key regions/lRa6dk70SRacbP8CVgMJh95u_b0mg6oRyqYRN0I9fJ4.js; remove it\nrecord for unknown key regions/w5BBXT84wEEsZunkaNjCY7-6BR_CXcybJdT4wd1U0Sc.js; remove it\n\"404.html\" raw: 2541; record what the growth buys beside its ceiling\n\"index.html\" brotli: 3099; record what the growth buys beside its ceiling\n\"regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js\" raw: 28839; record what the growth buys beside its ceiling\n\"regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js\" brotli: 9139; record what the growth buys beside its ceiling\n\"regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js\" raw: 17118; record what the growth buys beside its ceiling\n\"regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js\" brotli: 4821; record what the growth buys beside its ceiling\n\"regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js\" raw: 14429; record what the growth buys beside its ceiling\n\"regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js\" brotli: 4548; record what the growth buys beside its ceiling\n\"regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js\" raw: 17715; record what the growth buys beside its ceiling\n\"regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js\" brotli: 5594; record what the growth buys beside its ceiling\n\"routes/1.html\" raw: 9228; record what the growth buys beside its ceiling\n\n---- tabs::routes_tabs_script_cost stdout ----\ntabs release script: 624 raw, 354 Brotli; documents: [{\"brotli\":891,\"file\":\"404.html\",\"raw\":3491},{\"brotli\":883,\"file\":\"cart/index.html\",\"raw\":3351},{\"brotli\":881,\"file\":\"index.html\",\"raw\":3351},{\"brotli\":8908,\"file\":\"regions/bOR1PxQATGK1Mrem_BbMssE-iaKRSOIKOjAx1CrUcRg.js\",\"raw\":31413},{\"brotli\":4921,\"file\":\"regions/oCueegI0vgUdHcD7YSgnZIfL0xXHnAAdvcTCt1AUtCw.js\",\"raw\":14672},{\"brotli\":4073,\"file\":\"regions/yZ2HAMu3VcxD9-OxG3UcDHgEq8WU4TdyRZRpsESSfCU.js\",\"raw\":12485},{\"brotli\":133,\"file\":\"routes.json\",\"raw\":444},{\"brotli\":886,\"file\":\"routes/1.html\",\"raw\":3471},{\"brotli\":3553,\"file\":\"routes/2.html\",\"raw\":11169},{\"brotli\":883,\"file\":\"search/index.html\",\"raw\":3355}]\nroutes source: 5944 lines\n\nthread 'tabs::routes_tabs_script_cost' (3944791) panicked at web/tests/routes/tabs.rs:415:5:\nassertion failed: source <= limits[\"routes_source\"][\"lines\"].as_integer().unwrap() as usize\n\n\nfailures:\n    awaited::seeded_routes_awaited_stale_missing_and_wrong_reason\n    declared_split::declared_split_byte_record\n    keyboard::seeded_keyboard_hostless_comparison\n    routes_publication_awaits_named_lowering\n    tabs::routes_tabs_script_cost\n\ntest result: FAILED. 86 passed; 5 failed; 21 ignored; 0 measured; 0 filtered out; finished in 71.79s\n\nerror: test failed, to rerun pass `-p exact-web-routes-check --test routes`\nerror: 1 target failed:\n    `-p exact-web-routes-check --test routes`\n"
+    },
+    "bypassed_exports": 14,
+    "bypass": {
+      "exit": 101,
+      "counts": {
+        "passed": 0,
+        "failed": 6,
+        "ignored": 0
+      },
+      "failures": [
+        "routes::codec::tests::compiled_codec_matches_rust_for_fragments_typed_params_scoped_queries_redirects_and_guards",
+        "routes::codec::tests::compiled_plan_codec_and_session_verbs_execute_typed_params_redirects_guards_reset_and_replace",
+        "routes::codec::tests::cross_host_rust_and_emitted_js_agree_on_contexts_redirects_fragments_and_types",
+        "routes::codec::tests::guard_expr_covers_param_eq_query_ne_not_and_or",
+        "routes::codec::tests::seeded_compiled_route_codec_refuses_type_and_guard_drift",
+        "routes::codec::tests::web_session_boots_without_navigation_api_and_fences_reload_after_reset"
+      ],
+      "output": "\nfailures:\n\n---- routes::codec::tests::compiled_codec_matches_rust_for_fragments_typed_params_scoped_queries_redirects_and_guards stdout ----\n\nthread 'routes::codec::tests::compiled_codec_matches_rust_for_fragments_typed_params_scoped_queries_redirects_and_guards' (3953627) panicked at web/src/route_codec_tests.rs:563:5:\nassertion failed: spec.has_typed_params()\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- routes::codec::tests::compiled_plan_codec_and_session_verbs_execute_typed_params_redirects_guards_reset_and_replace stdout ----\n\nthread 'routes::codec::tests::compiled_plan_codec_and_session_verbs_execute_typed_params_redirects_guards_reset_and_replace' (3953628) panicked at web/src/route_codec_tests.rs:709:5:\nassertion failed: spec.has_typed_params()\n\n---- routes::codec::tests::guard_expr_covers_param_eq_query_ne_not_and_or stdout ----\n\nthread 'routes::codec::tests::guard_expr_covers_param_eq_query_ne_not_and_or' (3953631) panicked at web/src/route_codec_tests.rs:649:5:\nassertion failed: expr.emit_js().contains(\"||\")\n\n---- routes::codec::tests::seeded_compiled_route_codec_refuses_type_and_guard_drift stdout ----\n\nthread 'routes::codec::tests::seeded_compiled_route_codec_refuses_type_and_guard_drift' (3953632) panicked at web/src/route_codec_tests.rs:621:5:\nassertion `left != right` failed\n  left: \"\"\n right: \"\"\n\n---- routes::codec::tests::cross_host_rust_and_emitted_js_agree_on_contexts_redirects_fragments_and_types stdout ----\n\nthread 'routes::codec::tests::cross_host_rust_and_emitted_js_agree_on_contexts_redirects_fragments_and_types' (3953629) panicked at web/src/route_codec_tests.rs:939:17:\nRust vs JS error reason mismatch on /product/42: rust=\"UnknownRoute: product; fix: use a destination declared in the routes table\", js=\"ReferenceError: routeURL is not defined\"\n\n---- routes::codec::tests::web_session_boots_without_navigation_api_and_fences_reload_after_reset stdout ----\n\nthread 'routes::codec::tests::web_session_boots_without_navigation_api_and_fences_reload_after_reset' (3953633) panicked at web/src/route_codec_tests.rs:1043:5:\nbun fallback test failed: 11 | const r = { textContent: '', dataset: {} };\n12 | const routeRetire = () => {};\n13 | const routeAdmit = d => d;\n14 | const turn = fn => fn();\n15 | \n16 | const scopeKey=\"5cff0fd5059bff8a\";function routeShape(value){return Object.defineProperties(value,{stack:{get(){return routeTab(this.tabs,this.tab)?.[1]||[];},set(v){routeTab(this.tabs,this.tab)[1]=v;},enumerable:true},0:{get(){return this.tab;}},1:{get(){return this.tabs;}},2:{get(){return this.next;}}});}const routeTabIndex=Object.create(null);for(let i=0,n=0;i<routeRows.length;i++)if(!routeRows[i].notfound&&routeRows[i].parent===null)routeTabIndex[routeRows[i].name]=n++;const routeTab=(t,k)=>{const i=routeTabIndex[k];return i!==undefined&&t[i]?.[0]===k?t[i]:t.find(x=>x[0]===k);};const routeTop=()=>nav.stack.at(-1);function routeMove(op,live,raw,d,arrival){routeCapture();const out=routeShape({tabs:live.tabs.map(t=>[...t]),tab:live.tab,next:live.next});const mint=(row,url,params,tab=out.tab,frag='',id=out.next++)=>[id,row.name,url,tab,paramNames.map(n=>params?.[n]||''),frag];if(arrival){const tab=routeTab(out.tabs,arrival.tab);if(tab)out.tab=tab[0];const saved=arrival.stack,stack=out.stack,top=saved.at(-1),i\n\nReferenceError: routeRows is not defined\n      at <anonymous> ($TMPDIR/tree/web/[stdin]:16:367)\n      at $TMPDIR/tree/web/[stdin]:40:3\n\nBun v1.3.14 (Linux x64)\n\n\n\nfailures:\n    routes::codec::tests::compiled_codec_matches_rust_for_fragments_typed_params_scoped_queries_redirects_and_guards\n    routes::codec::tests::compiled_plan_codec_and_session_verbs_execute_typed_params_redirects_guards_reset_and_replace\n    routes::codec::tests::cross_host_rust_and_emitted_js_agree_on_contexts_redirects_fragments_and_types\n    routes::codec::tests::guard_expr_covers_param_eq_query_ne_not_and_or\n    routes::codec::tests::seeded_compiled_route_codec_refuses_type_and_guard_drift\n    routes::codec::tests::web_session_boots_without_navigation_api_and_fences_reload_after_reset\n\ntest result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 566 filtered out; finished in 0.15s\n\nerror: test failed, to rerun pass `-p exact-static-web --lib`\nerror: 1 target failed:\n    `-p exact-static-web --lib`\n"
+    },
+    "adapter_web": {
+      "exit": 101,
+      "counts": {
+        "passed": 455,
+        "failed": 4,
+        "ignored": 117
+      },
+      "failures": [
+        "app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases",
+        "modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies",
+        "modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session",
+        "regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact"
+      ],
+      "output": "\nfailures:\n\n---- app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases stdout ----\n\nthread 'app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases' (3957673) panicked at web/src/app_data_esm.rs:1271:6:\ncalled `Result::unwrap()` on an `Err` value: \"missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies stdout ----\n\nthread 'modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies' (3959038) panicked at web/src/modules/local_tests.rs:101:5:\nassertion `left == right` failed: [Diagnostic { id: \"web.input-invalid\", class: Finding, severity: Error, message: \"local/one: missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory\", range: None, lost: Some(\"No site is published.\"), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: \"web\", fact: \"This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources.\" }), fixes: [Fix { title: \"Declare the package in app.json \\\"packages\\\" (or custom tag in \\\"modules\\\") and provide its web module under modules/web/index.js or modules/packages/\", applicability: None, action: Command { argv: [\"exact\", \"--static-web\", \"build\", \"APP\", \"--out\", \"DIRECTORY\"] } }], doc: \"web/README.md#refusals\", consequences: [] }]\n  left: Findings\n right: Pass\n\n---- modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session stdout ----\n\nthread 'modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session' (3959043) panicked at web/src/modules/local_tests.rs:191:5:\nassertion `left == right` failed: [Diagnostic { id: \"web.input-invalid\", class: Finding, severity: Error, message: \"local/meter: missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory\", range: None, lost: Some(\"No site is published.\"), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: \"web\", fact: \"This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources.\" }), fixes: [Fix { title: \"Declare the package in app.json \\\"packages\\\" (or custom tag in \\\"modules\\\") and provide its web module under modules/web/index.js or modules/packages/\", applicability: None, action: Command { argv: [\"exact\", \"--static-web\", \"build\", \"APP\", \"--out\", \"DIRECTORY\"] } }], doc: \"web/README.md#refusals\", consequences: [] }]\n  left: Findings\n right: Pass\n\n---- regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact stdout ----\n\nthread 'regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact' (3960135) panicked at web/src/regions/data_split_tests.rs:891:5:\nassertion `left == right` failed: [Diagnostic { id: \"web.input-invalid\", class: Finding, severity: Error, message: \"local/item-code: missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory\", range: None, lost: Some(\"No site is published.\"), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: \"web\", fact: \"This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources.\" }), fixes: [Fix { title: \"Declare the package in app.json \\\"packages\\\" (or custom tag in \\\"modules\\\") and provide its web module under modules/web/index.js or modules/packages/\", applicability: None, action: Command { argv: [\"exact\", \"--static-web\", \"build\", \"APP\", \"--out\", \"DIRECTORY\"] } }], doc: \"web/README.md#refusals\", consequences: [] }]\n  left: 1\n right: 0\n\n\nfailures:\n    app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases\n    modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies\n    modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session\n    regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact\n\ntest result: FAILED. 451 passed; 4 failed; 117 ignored; 0 measured; 0 filtered out; finished in 41.11s\n\nerror: test failed, to rerun pass `-p exact-static-web --lib`\n     Running tests/declarative_routing_1209.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/c8aad6ddb187d0f4/out/declarative_routing_1209-c8aad6ddb187d0f4)\n\nrunning 3 tests\ntest unrouted_hello_and_interactive_apps_emit_zero_router_or_codec_bytes ... ok\ntest declarative_routed_app_publishes_compiled_codec_with_zero_precommit_dependency ... ok\ntest visit_owned_route_resources_and_typed_path_queries_publish_on_web ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s\n\n     Running tests/route_conformance.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/a69f2747f2598216/out/route_conformance-a69f2747f2598216)\n\nrunning 1 test\ntest web_emitted_routing_matches_rust_oracles_and_refuses_seeded_drifts ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s\n\nerror: 1 target failed:\n    `-p exact-static-web --lib`\n"
+    },
+    "adapter_dependent": {
+      "exit": 101,
+      "counts": {
+        "passed": 86,
+        "failed": 5,
+        "ignored": 21
+      },
+      "failures": [
+        "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+        "declared_split::declared_split_byte_record",
+        "keyboard::seeded_keyboard_hostless_comparison",
+        "routes_publication_awaits_named_lowering",
+        "tabs::routes_tabs_script_cost"
+      ],
+      "output": "\nfailures:\n\n---- awaited::seeded_routes_awaited_stale_missing_and_wrong_reason stdout ----\n\nthread 'awaited::seeded_routes_awaited_stale_missing_and_wrong_reason' (3964727) panicked at web/tests/routes/awaited.rs:12:85:\nmissing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder\nmissing record for known key regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js; run its recorder\nmissing record for known key regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js; run its recorder\nmissing record for known key regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js; run its recorder\nrecord for unknown key regions/3wcXx2PbE0PbaYpBeXS_zULzZv1swGiYl3zbilD37aI.js; remove it\nrecord for unknown key regions/8MiNzmcW6rtI5wmVY4x4yXqvAUJVDPqRFS0SpMNm9fE.js; remove it\nrecord for unknown key regions/lRa6dk70SRacbP8CVgMJh95u_b0mg6oRyqYRN0I9fJ4.js; remove it\nrecord for unknown key regions/w5BBXT84wEEsZunkaNjCY7-6BR_CXcybJdT4wd1U0Sc.js; remove it\n\"404.html\" raw: 2541; record what the growth buys beside its ceiling\n\"index.html\" brotli: 3099; record what the growth buys beside its ceiling\n\"regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js\" raw: 28839; record what the growth buys beside its ceiling\n\"regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js\" brotli: 9139; record what the growth buys beside its ceiling\n\"regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js\" raw: 17118; record what the growth buys beside its ceiling\n\"regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js\" brotli: 4821; record what the growth buys beside its ceiling\n\"regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js\" raw: 14429; record what the growth buys beside its ceiling\n\"regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js\" brotli: 4548; record what the growth buys beside its ceiling\n\"regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js\" raw: 17715; record what the growth buys beside its ceiling\n\"regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js\" brotli: 5594; record what the growth buys beside its ceiling\n\"routes/1.html\" raw: 9228; record what the growth buys beside its ceiling\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- declared_split::declared_split_byte_record stdout ----\n\nthread 'declared_split::declared_split_byte_record' (3964755) panicked at web/tests/routes/declared_split.rs:92:5:\npaired split byte delta differs in [\"release\"]\n\n---- keyboard::seeded_keyboard_hostless_comparison stdout ----\n\nthread 'keyboard::seeded_keyboard_hostless_comparison' (3964927) panicked at web/tests/routes/keyboard.rs:193:13:\nseed not-focusable needs \"{tag:'button',key:'n2'+k,attrs:{type:\\\"button\\\",\"\n\n---- routes_publication_awaits_named_lowering stdout ----\n\nthread 'routes_publication_awaits_named_lowering' (3966105) panicked at web/tests/routes/awaited.rs:12:85:\nmissing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder\nmissing record for known key regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js; run its recorder\nmissing record for known key regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js; run its recorder\nmissing record for known key regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js; run its recorder\nrecord for unknown key regions/3wcXx2PbE0PbaYpBeXS_zULzZv1swGiYl3zbilD37aI.js; remove it\nrecord for unknown key regions/8MiNzmcW6rtI5wmVY4x4yXqvAUJVDPqRFS0SpMNm9fE.js; remove it\nrecord for unknown key regions/lRa6dk70SRacbP8CVgMJh95u_b0mg6oRyqYRN0I9fJ4.js; remove it\nrecord for unknown key regions/w5BBXT84wEEsZunkaNjCY7-6BR_CXcybJdT4wd1U0Sc.js; remove it\n\"404.html\" raw: 2541; record what the growth buys beside its ceiling\n\"index.html\" brotli: 3099; record what the growth buys beside its ceiling\n\"regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js\" raw: 28839; record what the growth buys beside its ceiling\n\"regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js\" brotli: 9139; record what the growth buys beside its ceiling\n\"regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js\" raw: 17118; record what the growth buys beside its ceiling\n\"regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js\" brotli: 4821; record what the growth buys beside its ceiling\n\"regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js\" raw: 14429; record what the growth buys beside its ceiling\n\"regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js\" brotli: 4548; record what the growth buys beside its ceiling\n\"regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js\" raw: 17715; record what the growth buys beside its ceiling\n\"regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js\" brotli: 5594; record what the growth buys beside its ceiling\n\"routes/1.html\" raw: 9228; record what the growth buys beside its ceiling\n\n---- tabs::routes_tabs_script_cost stdout ----\ntabs release script: 624 raw, 354 Brotli; documents: [{\"brotli\":891,\"file\":\"404.html\",\"raw\":3491},{\"brotli\":883,\"file\":\"cart/index.html\",\"raw\":3351},{\"brotli\":881,\"file\":\"index.html\",\"raw\":3351},{\"brotli\":8908,\"file\":\"regions/bOR1PxQATGK1Mrem_BbMssE-iaKRSOIKOjAx1CrUcRg.js\",\"raw\":31413},{\"brotli\":4921,\"file\":\"regions/oCueegI0vgUdHcD7YSgnZIfL0xXHnAAdvcTCt1AUtCw.js\",\"raw\":14672},{\"brotli\":4073,\"file\":\"regions/yZ2HAMu3VcxD9-OxG3UcDHgEq8WU4TdyRZRpsESSfCU.js\",\"raw\":12485},{\"brotli\":133,\"file\":\"routes.json\",\"raw\":444},{\"brotli\":886,\"file\":\"routes/1.html\",\"raw\":3471},{\"brotli\":3553,\"file\":\"routes/2.html\",\"raw\":11169},{\"brotli\":883,\"file\":\"search/index.html\",\"raw\":3355}]\nroutes source: 5549 lines\n\nthread 'tabs::routes_tabs_script_cost' (3967090) panicked at web/tests/routes/tabs.rs:415:5:\nassertion failed: source <= limits[\"routes_source\"][\"lines\"].as_integer().unwrap() as usize\n\n\nfailures:\n    awaited::seeded_routes_awaited_stale_missing_and_wrong_reason\n    declared_split::declared_split_byte_record\n    keyboard::seeded_keyboard_hostless_comparison\n    routes_publication_awaits_named_lowering\n    tabs::routes_tabs_script_cost\n\ntest result: FAILED. 86 passed; 5 failed; 21 ignored; 0 measured; 0 filtered out; finished in 47.11s\n\nerror: test failed, to rerun pass `-p exact-web-routes-check --test routes`\nerror: 1 target failed:\n    `-p exact-web-routes-check --test routes`\n"
+    },
+    "assigned_units": {
+      "exit": 0,
+      "counts": {
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0
+      },
+      "failures": []
+    },
+    "assigned_apps": {
+      "exit": 0,
+      "counts": {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      },
+      "failures": []
+    },
+    "assigned_passed": 10,
+    "passed": false,
+    "diagnostics": {
+      "exit": 0,
+      "counts": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "failures": []
+    },
+    "diagnostic_comparisons": 24
+  }
 }

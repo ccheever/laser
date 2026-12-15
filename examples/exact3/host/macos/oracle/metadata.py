@@ -17,17 +17,7 @@ def metadata(src, replace):
     p=src/'build.rs'
     replace(p,'    format!("{:x}", Sha256::digest(bytes))','\n}', '    crate::adapter::sha(bytes)')
     replace(p,'    let mut flags = if release {','\n}', '    crate::adapter::swift_job(work,release,help)')
-    p=src/'prebuilt.rs'
-    replace(p,'    let mut input = fs::File::open(file)', '\n}', open('oracle/adapter/digest.rs').read())
-    p.write_text(p.read_text().replace('format!("{:x}", Sha256::digest(inputs))','crate::adapter::sha(&inputs)'))
-    shutil.copyfile('oracle/adapter/recipe.rs',src/'recipe.rs')
-    replace(p,'    let inputs = serde_json::to_vec(&(', '    Ok(Record {',
-            '    let inputs=crate::adapter::recipe_bytes(&args,plan.deployment_target.as_deref(),links,store.as_deref(),&plan.mac_store_sources);\n')
-    replace(p,'    let manifest =\n        serde_json::to_vec', '    fs::write(dir.join("host.json")',
-        """    let r=record(builder,selected,links,&copy)?;
-    let manifest=crate::adapter::render(|dst|crate::adapter::k::mac_pack_record(
-        r.builder.as_bytes(),r.recipe.as_bytes(),r.archive.as_bytes(),dst));
-""")
+    prebuilt(src/'prebuilt.rs',replace)
     p=src/'package.rs'
     p.write_text(p.read_text().replace('reply.id.trim().is_empty() || reply.status != "Accepted"',
                     '!crate::adapter::k::mac_accepted(reply.id.as_bytes(),reply.status.as_bytes()).unwrap()'))
@@ -220,3 +210,13 @@ def publication(p,replace):
             open('oracle/adapter/tree.rs').read()+'\n')
     replace(p,'    let mut paths: Vec<(PathBuf, PathBuf, bool)>', '\n}',
             open('oracle/adapter/preflight.rs').read()+open('oracle/adapter/publication.rs').read())
+
+
+def prebuilt(p,replace):
+    replace(p,'    let mut input = fs::File::open(file)', '\n}', open('oracle/adapter/digest.rs').read())
+    p.write_text(p.read_text().replace('format!("{:x}", Sha256::digest(inputs))','crate::adapter::sha(&inputs)'))
+    shutil.copyfile('oracle/adapter/recipe.rs',p.parent/'recipe.rs')
+    replace(p,'    let inputs = serde_json::to_vec(&(', '    Ok(Record {',
+            '    let inputs=crate::adapter::recipe_bytes(&args,plan.deployment_target.as_deref(),links,store.as_deref(),&plan.mac_store_sources);\n')
+    replace(p,'pub(super) fn export(', '#[cfg(test)]',
+            open('oracle/adapter/pack.rs').read()+'\n')

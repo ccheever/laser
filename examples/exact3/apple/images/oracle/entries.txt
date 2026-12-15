@@ -14,6 +14,7 @@ native 7 true true 1
 field 0 false false false false false 0
 field 1 true true true false false 1
 field 2 true true true false true 1
+field-error "invalid utf-8 sequence of 1 bytes from index 0"
 field 3 false false false false false 0
 field 4 true false false false false 0
 create 0 true 1 [[115, 116, 97, 114]] []
@@ -30,3 +31,15 @@ create 10 true 1 [[115, 116, 97, 114]] []
 create 11 true 1 [[115, 116, 97, 114]] []
 modal false no-publication
 modal true false [(6, true)]
+dialogs 0 false Ok(()) 0 true
+dialogs 0 true Ok(()) 0 true
+sizes 0 Idle None
+dialogs 65535 false Ok(()) 65535 true
+dialogs 65535 true Err("dialog acknowledgement returned a popover action; publish ShowModal or Close") 0 true
+sizes 65535 WrongSession None
+dialogs 65536 false Ok(()) 65536 true
+dialogs 65536 true Err("dialog acknowledgement returned a popover action; publish ShowModal or Close") 0 true
+sizes 65536 WrongSession None
+dialogs 65537 false Ok(()) 65537 true
+dialogs 65537 true Err("dialog acknowledgement returned a popover action; publish ShowModal or Close") 0 true
+sizes 65537 WrongSession None

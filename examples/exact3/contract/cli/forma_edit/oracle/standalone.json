@@ -1,4 +1,7 @@
 {
+  "design_tests": 64,
+  "design_wasm_cases": 64,
+  "design_sha256": "31523da4bb3360ee2838ed3191755d88d6cc38d15927970d91b72503ccb43e82",
   "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "runs": [
@@ -13,14 +16,39 @@
       "command": "$LASER test replay.lsrk",
       "exit": 0,
       "rung": 2,
-      "passed": 346
+      "passed": 348
     },
     {
       "command": "$LASER build wasm_tests.lsrk --target=wasm32 --lean --release --wasm-export laser_cli_fe_wasm --wasm-ld-arg -zstack-size=1048576 -o tests.wasm",
       "exit": 0,
       "rung": 1,
-      "approved": 4141,
+      "approved": 4169,
       "residual": 742
+    },
+    {
+      "command": "node wasm.js",
+      "exit": 0,
+      "rung": 2
+    },
+    {
+      "command": "$LASER build fe_design.lsrk --lean --release --emit-abi design-abi --static-lib libfe_design.a",
+      "exit": 0,
+      "rung": 1,
+      "approved": 673,
+      "residual": 762
+    },
+    {
+      "command": "$LASER test design_tests.lsrk",
+      "exit": 0,
+      "rung": 2,
+      "passed": 64
+    },
+    {
+      "command": "$LASER build wasm_tests.lsrk --target=wasm32 --lean --release --wasm-export laser_cli_fe_wasm --wasm-ld-arg -zstack-size=1048576 -o tests.wasm",
+      "exit": 0,
+      "rung": 1,
+      "approved": 809,
+      "residual": 764
     },
     {
       "command": "node wasm.js",
@@ -28,8 +56,8 @@
       "rung": 2
     }
   ],
-  "tests": 346,
-  "wasm_cases": 346,
+  "tests": 348,
+  "wasm_cases": 348,
   "source_sha256": "ead67328b11354ca31aa789beddc2f65e60540ec62751902b0a3ac3931c92079",
-  "replay_sha256": "a21fff2933606dded56e1e030cb0d3c9c17796793458398cc8cc4adc948999ef"
+  "replay_sha256": "3109a6a20aa8b1df4f400a5b18fb215ec94515f396c8e892b071c7987f0f75f0"
 }

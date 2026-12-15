@@ -1,0 +1,127 @@
+"""Rebuild private entry vectors against the pinned crate and its Cargo artifacts."""
+import json
+import os
+import shutil
+from pathlib import Path
+
+def harvest(run, tmp, save):
+    root=Path(os.environ["RUST_TREE"])
+    src=root/"web/src"
+    for filename, func, name in [("modules","runtime","runtime_body"),("modules/local","shape","shape"),("world","zero_value","zero"),("world","surface_decode","decode"),("list_maximum","limit","limit"),("preview","url_origin","origin"),("resource","quote","quote"),("routes","select_template","select")]:
+        text=(src/(filename+".rs")).read_text()
+        start=text.index("fn "+func+"(")
+        start=text.rfind("\n",0,start)+1
+        (tmp/(name+".rs")).write_text(text[start:text.index("\n}",start)+2])
+    shutil.copy(src/"world_message.rs",tmp/"message.rs")
+    for script in ("world","preview","modules","world-mount","world-send"):
+        shutil.copy(src/(script+".js"),tmp)
+    shutil.copy("oracle/runtime.rs",tmp)
+    shutil.copy("oracle/harvest.rs",tmp)
+    log=run("cargo","test","--manifest-path",root/"Cargo.toml","--offline","--locked","-p","exact-static-web","--test","pinned_modules","--test","products","--lib","--no-run","--message-format=json")
+    crates={}
+    paths=set()
+    for item in map(json.loads,log.splitlines()):
+        if item["reason"]!="compiler-artifact": continue
+        for filename in item["filenames"]:
+            p=Path(filename)
+            if p.suffix not in (".rlib",".so",".dylib"): continue
+            paths.add(p.parent)
+            crates[item["target"]["name"]]=p
+    libs=[]
+    for dep in ("exact_static_web","exact_plan","url","serde_json","base64"):
+        libs.extend(["--extern",dep+"="+str(crates[dep])])
+    for path in sorted(paths):
+        libs.extend(["-L","dependency="+str(path)])
+    run("rustc","--edition=2021",tmp/"harvest.rs",*libs,"-o",tmp/"harvest")
+    result=run(tmp/"harvest")
+    committed=Path("oracle/vectors.jsonl")
+    if save: committed.write_text(result)
+    assert result==committed.read_text(),"oracle vectors changed"
+
+def literal(s):
+    if isinstance(s,str): s=s.encode()
+    return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else '\\x%02x'%x for x in s)+'"'
+
+def array(name,values):
+    yield f'\tvar {name}: FixedArray[u32, {max(len(values),1)}]=fixed_new()'
+    for i,x in enumerate(values):
+        if x: yield f'\t{name}[{i}]={x}'
+
+def replay():
+    for i,line in enumerate(Path("oracle/vectors.jsonl").read_text().splitlines()):
+        r=json.loads(line)
+        op=r['op']
+        if op=='types':
+            layout=r
+            names=''.join(n for n,t in r['fields'])
+            lengths=[len(n.encode()) for n,t in r['fields']]
+            yield 'fn web_modules_message_case(argc: u32, surface, topic, value, id, request, doc, expected: Slice[u8], ok: bool) -> bool:\n\tfacets fuel'
+            yield from array('types',r['types'])
+            yield from array('fields',[t for n,t in r['fields']])
+            yield from array('ends',[sum(lengths[:i+1]) for i in range(len(lengths))])
+            yield '\tvar buf: FixedArray[u8, 1024]=fixed_new()\n\tvar why: FixedArray[u8, 512]=fixed_new()\n\tvar scratch: FixedArray[u8, 128]=fixed_new()'
+            call='web_world_send(argc:, surface:, topic:, value:, id:, request:, doc:, types: types.as_slice(), fields: fields.as_slice(), names: '+literal(names)+', ends: ends.as_slice(), edit scratch: scratch.as_mut_slice(), edit why: why.as_mut_slice(), edit dst: buf.as_mut_slice())'
+            yield '\tlet result='+call
+            yield '\tif ok: return result==as_i64(expected.len) and buf.as_slice().eq_at(0,expected)'
+            yield '\treturn result== -10-as_i64(expected.len) and why.as_slice().eq_at(0,expected)\n'
+            continue
+        yield f'pub fn test_web_modules_{op}_{i}() -> bool:\n\tfacets fuel'
+        answer=r['answer']
+        if op=='send':
+            args=r['args']
+            values=', '.join(k+': '+literal(x) for k,x in zip(('surface','topic','value','id','request'),args+['']*5))
+            yield f'\treturn web_modules_message_case(argc: {len(args)}, {values}, doc: {literal(r["doc"])}, expected: {literal(answer)}, ok: {str(r["ok"]).lower()})\n'
+            continue
+        if op in ('schema','surface'):
+            yield from array('types',layout['types'])
+            yield from array('fields',[t for n,t in layout['fields']])
+            yield from array('ends',[sum(lengths[:j+1]) for j in range(len(lengths))])
+            rows=f'types: types.as_slice(), fields: fields.as_slice(), names: {literal(names)}, ends: ends.as_slice(), '
+            if op=='schema':
+                yield from array('params',r['params'])
+                call=f'web_modules_local_schema(params: params.as_slice().take({len(r["params"])}), '+rows
+                if answer is None:
+                    yield '\tvar buf: FixedArray[u8, 128]=fixed_new()'
+                    yield '\treturn '+call+'edit dst: buf.as_mut_slice())== '+('-6' if r['params']==[10] else '-7')+'\n'
+                    continue
+            else:
+                yield '\tvar path: FixedArray[u8, 64]=fixed_new()\n\tvar flags: FixedArray[u8, 1]=fixed_new()'
+                call=f'web_world_resource_row(named: 1, present: 1, metrics: 0, valid: 1, name: b"world", resource: b"hud", root: {r["id"]}, '+rows+'edit path: path.as_mut_slice(), edit flags: flags.as_mut_slice(), '
+        if op=='origin':
+            call=f'web_preview_origin(source: {literal(r["source"])}, '
+            if answer is None:
+                yield '\tvar buf: FixedArray[u8, 256]=fixed_new()'
+                yield '\treturn '+call+'edit dst: buf.as_mut_slice())== -5\n'
+                continue
+        if op=='runtime':
+            parts=[s for pair in sorted(r['loaders'].items()) for s in pair]
+            yield from array('offsets',[len(''.join(parts[:j+1]).encode()) for j in range(len(parts))])
+            call=f'web_modules_runtime(routes: {int(r["routed"])}, embed: 0, fragment: 0, has_views: 1, loaders: {literal("".join(parts))}, ends: offsets.as_slice(), configs: {literal(r["configs"])}, views: {literal(r["views"])}, grants: {literal(r["grants"])}, '
+        if op=='mount':
+            args=', '.join(f'{k}: {str(bool(r["mask"]&(1<<j))).lower()}' for j,k in enumerate(('metrics','scale','shortcuts','late','frames','send')))
+            call=f'web_modules_mount({args}, '
+        if op=='host': call=f'web_modules_host(has_local: {int(r["local"])}, '
+        if op=='asset': call='web_preview_asset('
+        if op=='world':
+            yield '\tvar empty: FixedArray[u32, 1]=fixed_new()'
+            call=f'web_world_runtime(enabled: 1, metrics: 0, scale: 0, shortcuts: 0, development: 0, sending: 0, cursor: {int(r["cursor"])}, bundles: b"", ends: empty.as_slice().take(0), '
+        if op=='digest':
+            f=r['files']
+            keys=['embed.mjs','chunks/game.mjs','bridge.json']
+            data=b''.join(bytes(f[k]) for k in keys)
+            yield from array('ends',[sum(map(len,keys[:j+1])) for j in range(3)])
+            yield from array('offsets',[sum(len(f[k]) for k in keys[:j+1]) for j in range(3)])
+            yield '\tvar order: FixedArray[u32, 3]=fixed_new()\n\tvar bounds: FixedArray[u32, 4]=fixed_new()'
+            call=f'web_world_bundle_emit(dir: b"preview", manifest: {literal(f["bridge.json"])}, names: {literal("".join(keys))}, ends: ends.as_slice(), contents: {literal(data)}, offsets: offsets.as_slice(), status: b"\\x00\\x00\\x00", late: 0, edit order: order.as_mut_slice(), edit bounds: bounds.as_mut_slice(), '
+            answer='/worlds/'+answer+'/embed.mjs'
+        n=len(answer.encode())
+        if n>3000:
+            yield f'\tvar buf: Arena[u8]=arena_new(0)\n\tfor i in 0..<{n}:\n\t\tif not buf.push(0): return false'
+        else:
+            yield f'\tvar buf: FixedArray[u8, {n}]=fixed_new()'
+        yield '\tlet n='+call+'edit dst: buf.as_mut_slice())'
+        if op=='surface':
+            yield f'\tif flags[0]!={int(r["bounded"])}: return false'
+        if op=='digest':
+            yield '\tif bounds[3]!=3 or order[0]!=2 or order[1]!=1 or order[2]!=0: return false'
+        yield f'\treturn n=={n} and buf.as_slice().eq_at(0,{literal(answer)})\n'

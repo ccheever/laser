@@ -186,7 +186,7 @@ def check(build, unit, portable):
         src.write_text(text.replace(before,after,1)+'\n'+tests)
         trial=sp.run([laser,'test',src,'--json'],capture_output=True,timeout=60)
         if not (trial.returncode and b'"failed":' in trial.stdout and json.loads(trial.stdout)['failed']):
-            raise RuntimeError((before,after,trial.stderr[:500]))
+            raise RuntimeError((before,after,trial.stderr[:500],trial.stderr[-1500:]))
         stats['refused'].append([before,after])
     print(unit, count, 'tests per arm and Wasm,',len(stats['refused']),'faults rejected',flush=True)
     return stats

@@ -1,0 +1,41 @@
+pub fn test_gc_str_resource_refusals() -> bool:
+	facets no_gc, fuel
+	var backing: FixedArray[u64,6]=fixed_new()
+	var holds: FixedArray[u64,1]=fixed_new()
+	var data: FixedArray[u8,4]=fixed_new()
+	var temp: FixedArray[u8,9]=fixed_new()
+	let pool=backing.as_mut_slice()
+	let loans=holds.as_mut_slice()
+	let heap=data.as_mut_slice()
+	let tmp=temp.as_mut_slice()
+	var s=gc_resources_new(false)
+	var saved=gc_resource_current(s)
+	if gc_string_resource_encode(s:, pool:, heap:, edit dst: tmp.take_mut(0))!=0: return false
+	if not gc_string_resource_put(edit s:, edit pool:, edit heap:, edit scratch: tmp, value: b"abcd", ticket: 0, revision: 1): return false
+	let first=gc_string_resource_hash(edit s:, pool:, heap:, edit scratch: tmp, cached: true)
+	if not first.valid or not first.publish or first.charged!=9: return false
+	if not gc_resource_capture(s:, edit pool:, edit saved:): return false
+	let writer=gc_world_resource_mut(edit s:, edit loans:, frozen: false)
+	if writer.status!=0: return false
+	if gc_string_resource_encode(s:, pool:, heap:, edit dst: tmp)!=0: return false
+	if gc_string_resource_hash(edit s:, pool:, heap:, edit scratch: tmp, cached: false).valid: return false
+	if gc_string_resource_put(edit s:, edit pool:, edit heap:, edit scratch: tmp, value: b"x", ticket: writer.ticket, revision: 2): return false
+	if gc_string_resource_put(edit s:, edit pool:, edit heap:, edit scratch: tmp.take_mut(3), value: b"", ticket: writer.ticket, revision: 2): return false
+	if gc_string_resource_put(edit s:, edit pool:, edit heap:, edit scratch: tmp, value: b"", ticket: writer.ticket+1, revision: 2): return false
+	if s.written or s.row!=saved.row or s.revision!=1 or pool[0]!=2 or not s.cached or s.digest!=first.digest: return false
+	if not heap.eq_at(0,b"abcd"): return false
+	if not gc_string_resource_put(edit s:, edit pool:, edit heap:, edit scratch: tmp, value: b"", ticket: writer.ticket, revision: 2): return false
+	if not gc_resource_return(edit s:, edit loans:, loan: writer): return false
+	if gc_string_resource_put(edit s:, edit pool:, edit heap:, edit scratch: tmp, value: b"", ticket: 0, revision: 3): return false
+	if not gc_resource_restore(edit s:, edit pool:, saved:, revision: 4): return false
+	if not gc_resource_release(edit pool:, handle: saved): return false
+	tmp[0]=255
+	if gc_string_resource_encode(s:, pool:, heap:, edit dst: tmp.take_mut(8))!=0 or tmp[0]!=255: return false
+	if gc_string_resource_encode(s:, pool:, heap:, edit dst: tmp)!=9 or not tmp.eq_at(5,b"abcd"): return false
+	if gc_string_resource_put(edit s:, edit pool:, edit heap:, edit scratch: tmp, value: b"abcde", ticket: 0, revision: 5): return false
+	if gc_string_resource_put(edit s:, edit pool:, edit heap:, edit scratch: tmp, value: b"\xed\xa0\x80", ticket: 0, revision: 5): return false
+	if s.revision!=4 or not heap.eq_at(0,b"abcd"): return false
+	if not gc_string_resource_put(edit s:, edit pool:, edit heap:, edit scratch: tmp.take_mut(0), value: b"wxyz", ticket: 0, revision: 6): return false
+	if not heap.eq_at(0,b"wxyz") or s.cached: return false
+	var sealed=gc_resources_new(true)
+	return not gc_string_resource_put(edit s: sealed, edit pool:, edit heap:, edit scratch: tmp, value: b"abc", ticket: 0, revision: 7)

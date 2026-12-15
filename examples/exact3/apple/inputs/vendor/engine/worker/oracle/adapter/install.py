@@ -15,6 +15,7 @@ def install(tree, work, rust):
     (dst/'src/lib.rs').write_text(source)
     shutil.copy2(work/'abi/worker.rs',dst/'src/k.rs')
     (dst/'build.rs').write_text('''fn main() {
+    println!("cargo:rerun-if-env-changed=EW_LIB");
     let path=std::env::var("EW_LIB").unwrap();
     println!("cargo:rustc-link-search=native={path}");
     println!("cargo:rustc-link-lib=static=worker");

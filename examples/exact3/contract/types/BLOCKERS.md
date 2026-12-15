@@ -1,5 +1,31 @@
 # Contract types
 
+## Resolved during compiler update 5
+
+At 09:17 the compiler changed during root and calls runs. With
+91ed8193 and the previous Lean checker, native and Wasm both
+reported `base_scale10 (function 1), declared on K line 11: Lean
+cutpoint check failed. Function not proved. See loops on K lines
+14, 18.` The unchanged reproducer passed on both targets after
+the checker was rebuilt at 09:19. From this directory, reproduce
+the check using the current environment and snapshot 006.
+
+```sh
+source "$LANE_ROOT/lane-env.sh"
+out="$LANE_ROOT/scratch"
+sed -n '12,32p' vendor/base/number.lsrk >"$out/scale10.lsrk"
+cat >>"$out/scale10.lsrk" <<'EOF'
+
+@export_abi
+pub fn ct_probe_scale(x:u32) -> u32:
+	var a: FixedArray[u32,120]=fixed_new()
+	a[0]=1
+	return base_scale10(edit a:,used: 1,exponent: x%300)
+EOF
+"$LASER" build "$out/scale10.lsrk" --release --lean -o "$out/scale"
+"$LASER" build "$out/scale10.lsrk" --release --lean --target=wasm32 -o "$out/scale.wasm"
+```
+
 ## Friction
 
 Update 3 (2f0700f0) resolves the imported Pair example on native
@@ -445,3 +471,13 @@ a static slice would make the labels easier to audit. Passing
 LSR0105 and left later alias conflicts in the test. The probe now
 uses its own four-word array. A mutable prefix operation would let
 it share the original one.
+
+### Projected names and temporary views
+
+The property matcher needed a slice whose bytes come only from
+`a`, with offsets in `p`. The compiler reported LSR1002 for
+`fn ct_pa_name(p: Slice[u32],a: Slice[u8],at: u32) -> Slice[u8]`
+with “without exactly one project root parameter”. Returning
+`a.tail(p[at]).take(p[at+1])` is easy to inline. A diagnostic with
+the exact position of the projection annotation and a suggested
+parameter would make this straightforward to share.
