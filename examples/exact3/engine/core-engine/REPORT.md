@@ -1561,3 +1561,15 @@ The separate scratch diagnostic passed 327 with six ignored after
 regenerating only that external fixture. These are pre-merge results.
 The new dispatch check passed with 143 inputs, 11,304 approved and
 6,881 residual sites on each target and 38 tests on every arm and Wasm.
+
+### Paint rows and counters
+
+The typed maps, vector payloads and shared counters in paint_store.lsrk
+serve border.rs (441 lines) and stacking.rs (240 lines). The packed
+reader and scene APIs are still external. The first sweep rejected 36
+of 40. An immediate lookup before a later replacement detects a lost
+key. Exact-length source and counter tests cover clone and export.
+A restricted Wasm instance forces a failed clone and checks that no
+write is charged or published. The final sweep rejected all 40.
+The 144-input check passed with 11,343 approved and 6,903 residual
+sites on each target. All 41 tests passed on three arms and Wasm.

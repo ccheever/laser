@@ -1451,3 +1451,33 @@ explicit targets approved 74 sites out of 74. See
 invocation. A session crossing Rust calls still needs an external
 owner for non-Copy event objects and callbacks. The graph still joins
 private functions from unchanged providers.
+
+## Joining owners across files
+
+[observed] The ring carries all four order variants as values, including
+the original worker stamp bits. The typed queue driver compares event,
+arrival, wake, order, legacy time, capture and secure state after every
+removal. Five omissions in the real adapter made the comparison fail.
+The Rust payload slots retain only objects from the API owner. They
+cannot be reconstructed from their wire encoding without losing
+construction authority.
+
+[observed] An invalid caller can fail a later precondition even if the
+first precondition was deleted. A contract test for an empty conditional
+map originally followed the constructor with a deliberately invalid
+length. Both programs stopped. Returning directly from the constructor
+probe made the missing precondition observable.
+
+[observed] Letting a test instance have only four Wasm pages is enough
+to force a genuine allocation refusal with a modest number of records.
+The composition test then verifies every committed row and the clone
+test checks the owner and write count. The caller must discard scratch
+rows from a failed clone. A partial scratch allocation is possible
+before the failure. No partially built clone is published.
+
+[observed] A foreign plan can have more derives than the plan retained
+by the snapshot. Its extra-step cache belongs to the individual call.
+Only a same-plan request requires both persistent tables. The sibling
+version of the selector borrows one entry at a time through the
+snapshot group's existing ce_snapshot_derive_source. Two different
+short-table tests distinguish both boundary checks.

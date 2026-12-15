@@ -69,13 +69,13 @@ exact_plan_kernel_helpers::bridge::set_binding_style	callback	engine/core-engine
 exact_plan_kernel_helpers::bridge::prop_value	callback	engine/core-engine/src/style_snapshot/builder.rs	488	open
 exact_kernel_style::StyleProps	object	engine/core-engine/src/style_snapshot/builder.rs	488	open
 exact_plan_kernel_helpers::bridge::theme_table_at	callback	engine/core-engine/src/style_snapshot/builder.rs	488	open
-resolve_vector_paint.parent_site	callback	engine/core-engine/src/border.rs	441	open
-VectorPaintData	payload	engine/core-engine/src/border.rs	441	open
+resolve_vector_paint.parent_site	callback	engine/core-engine/src/border.rs	441	published
+VectorPaintData	payload	engine/core-engine/src/border.rs	441	published
 exact_plan::Plan.str	callback	engine/core-engine/src/border.rs	441	open
-Stacking	map	engine/core-engine/src/stacking.rs	240	open
-Retained.inputs	map	engine/core-engine/src/stacking.rs	240	open
-Written	storage	engine/core-engine/src/stacking.rs	240	open
-Reader.table_work.count	callback	engine/core-engine/src/stacking.rs	240	open
+Stacking	map	engine/core-engine/src/stacking.rs	240	published
+Retained.inputs	map	engine/core-engine/src/stacking.rs	240	published
+Written	storage	engine/core-engine/src/stacking.rs	240	published
+Reader.table_work.count	callback	engine/core-engine/src/stacking.rs	240	published
 exact_scene::Tables	object	engine/core-engine/src/stacking.rs	240	open
 sides_visit output and scratch loans	storage	engine/core-engine/build.rs	55	open
 std::fs catalogue and generated source I/O	callback	engine/core-engine/build.rs	55	open

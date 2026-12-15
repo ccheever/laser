@@ -725,3 +725,24 @@ CeReceiver.refused u64 arena under the existing submit and native
 conditions. During row-pair collection call ce_request_pairs from
 shared/services.lsrk and borrow the matching publication tables only
 for the selected action.
+
+## paint
+
+For src/border.rs use shared/paint_store.lsrk and the original
+CeVectorNodeRow. Populate a dedicated parent map keyed by ce_paint_slot.
+At request 2 of ce_vector_next call ce_vector_site. Declaration zero
+is valid. At request 5 call ce_vector_resolve and hand its last
+CeVectorNodeRow to the scene owner. The 441 lines also require the
+reader, binding, string and scene interfaces in NEEDS.md.
+
+For src/stacking.rs use separate CePaintMap instances for Stacking and
+Retained.inputs. Feed node keys to ce_paint_store in visit and use
+ce_paint_pack before ce_stack_project. Retained inserts use generation
+keys, ce_paint_find and ce_paint_erase. Pass the original counter handle
+to ce_paint_clone. Retain the reader's comparison counter separately
+and call ce_paint_compare once per nonempty child list. Use zero for
+disabled counters. The 240 lines still need the live Reader and Tables.
+
+For a clone refusal discard the unpublished destination arena. Its
+counter and owner remain untouched. Hold the generation key even when
+the node, slot, declaration or counter value is zero.

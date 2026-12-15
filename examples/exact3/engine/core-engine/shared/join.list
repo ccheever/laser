@@ -11,3 +11,4 @@ conditional.lsrk
 services.lsrk
 scope_cache.lsrk
 dispatch.lsrk
+paint_store.lsrk

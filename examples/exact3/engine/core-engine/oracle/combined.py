@@ -13,6 +13,7 @@ import sys
 import traceback
 import records
 import clock_link
+import paint_link
 import publication_link
 import scope_link
 import shared
@@ -87,6 +88,9 @@ def assemble(groups, order):
                 elif file == "drive_clock.lsrk" and relative == "shared/dispatch.lsrk":
                     if "engine" not in selected:
                         append("engine/clock.lsrk (cursor)", clock_link.drive().splitlines())
+                elif file == "paint_reads.lsrk" and relative == "shared/paint_store.lsrk":
+                    if "paint" not in selected:
+                        append("paint (vector and counters)", paint_link.source().splitlines())
                 elif file == "publication.lsrk" and relative == "shared/services.lsrk":
                     if "state" not in selected:
                         append("state/state.lsrk (publication)", publication_link.source().splitlines())

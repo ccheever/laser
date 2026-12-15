@@ -1,6 +1,7 @@
 """Check the published interfaces as sibling modules and in the joined library."""
 import hashlib
 import clock_link
+import paint_link
 import publication_link
 import scope_link
 import json
@@ -17,6 +18,7 @@ def stage(root):
     root.mkdir(exist_ok=True, parents=True)
     shutil.copy('types.lsrk', root)
     (root / 'clock_reads.lsrk').write_text(clock_link.source())
+    (root / "paint_reads.lsrk").write_text(paint_link.sibling())
     (root / "drive_clock.lsrk").write_text("pub " + clock_link.drive())
     (root / "publication.lsrk").write_text(publication_link.sibling())
     (root / "scope.lsrk").write_text(scope_link.source())

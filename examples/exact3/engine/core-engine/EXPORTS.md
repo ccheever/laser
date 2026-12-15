@@ -222,3 +222,18 @@ CeLifeEntry is the engine's journal of borrowed API input handles.
 | ce_life_reply | Deliver (7), replay (8) or inspect the suspended session (9). |
 | ce_life_drive, ce_life_advance | Drive run (0), viewport application (10), sync (11), resize (12), recorded resize (13), insets (14) or sample (15). Use clock cursor 1 for the prior index, 2 or 3 for the call, 4 for the suffix and 5 onward for turns. Zero terminates. |
 | ce_life_record, ce_life_entry | Append a nonzero API input reference. Keep full u64 turn indices and read in zero-based arrival order. Tags 0 and 1 are activities, 2 is a reply, 3 is a wake. |
+
+## shared/paint_store.lsrk
+
+Use one CePaintMap and an arena of CePaintEntry per set of projected
+nodes, retained inputs or parent sites. Stage paint_reads.lsrk with
+oracle/paint_link.py sibling(). The combined build uses paint/border.lsrk
+and paint/stacking.lsrk directly.
+
+| Calls | Contract |
+| --- | --- |
+| ce_paint_map, ce_paint_slot | Build an empty map. A zero counter id disables accounting. A slot key includes the full generation in the high word. |
+| ce_paint_store, ce_paint_find, ce_paint_erase | Insert or replace in sorted order, find a one-based position or zero, and remove. Charge every write and no removals. |
+| ce_paint_clone, ce_paint_compare | Clone the active prefix into fresh storage sharing the counter. Count both sibling comparison passes. |
+| ce_paint_pack | Lend the live keys and values to ce_stack_project. Refuse an undersized loan before writing. |
+| ce_vector_site, ce_vector_resolve | Read a parent declaration by slot and generation. Resolve a vector into CeVectorNodeRow using ce_vector. Status 1 indicates an unsupported colour, 2 malformed input and 3 allocation failure. |
