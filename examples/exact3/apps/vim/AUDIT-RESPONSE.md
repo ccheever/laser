@@ -5,8 +5,8 @@ This answers `AUDIT.md` (round 2, opus, revision `513a16a27`) and
 `./check.sh` in this directory unless the line says otherwise. STEER named
 compiler `91ed8193`; Update 6 of `COMPILER.md` moved the pin to `335a4d45`
 during this round, and the branch merges `origin/port/exact3` at that pin.
-The final check ran under `335a4d45` with Rust 1.100.1. Counts are from the
-run recorded in `evidence.json`.
+The final check ran under `335a4d45` with Rust 1.100.1. Its counts are in
+`evidence.json`.
 
 ## AUDIT.md
 
@@ -108,8 +108,9 @@ now requires a frame at 9 columns and at 3 rows.
 
 `kmutate` ran on `lib`, `buffer`, `message` and `wire` with every
 condition and arithmetic fault plus 30 constants, seed 2. The samples are
-in `oracle/kmutate`. `buffer.lsrk` alone left 130 survivors, mostly in the
-undo history. The answers:
+in `oracle/kmutate`. The first `buffer.lsrk` sample left 130 survivors,
+mostly in the undo history. After the history refusal changed the file,
+it was sampled again and left 56. The answers:
 
 - `oracle/ref.rs` `edit_scripts`: 52 seeded scripts of 40, 120 and 700
   calls through the public `Buffer`. They use insert, newline, backspace,
@@ -147,6 +148,10 @@ undo history. The answers:
 `python3 oracle/recheck.py oracle/kmutate/*.tsv` reapplies every survivor
 to the current source. Its output is `oracle/rechecked.tsv`: every row is
 `refused` or `equivalent`.
+
+Counts: 1167 sampled changes, 1102 refused at once, 65 survived, none timed
+out. On recheck 38 are refused and 27 are equivalent. The recheck
+ran under 335a4d45.
 
 ## Coverage
 

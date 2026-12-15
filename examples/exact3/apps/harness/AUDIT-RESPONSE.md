@@ -5,8 +5,8 @@ This answers `AUDIT.md` (round 2, opus, revision `513a16a27`) and
 `./check.sh` in this directory unless the line says otherwise. STEER named
 compiler `91ed8193`; Update 6 of `COMPILER.md` moved the pin to `335a4d45`
 during this round, and the branch merges `origin/port/exact3` at that pin.
-The final check ran under `335a4d45` with Rust 1.100.1. Counts are from the
-run recorded in `evidence.json`.
+The final check ran under `335a4d45` with Rust 1.100.1. Its counts are in
+`evidence.json`.
 
 ## AUDIT.md
 
@@ -162,6 +162,10 @@ seed 2. The samples are in `oracle/kmutate`. Responses to the survivors:
 `python3 oracle/recheck.py oracle/kmutate/*.tsv` reapplies every survivor
 to the current source. Its output is `oracle/rechecked.tsv`: every row is
 `refused` or `equivalent`.
+
+Counts: 1341 sampled changes, 1158 refused at once, 183 survived, none timed
+out. On recheck 146 are refused and 37 are equivalent. The recheck
+ran under 335a4d45.
 
 ## Coverage
 
