@@ -237,3 +237,22 @@ rejections. The unmodified module completed the same inputs.
 Peak process RSS medians were 2,396 KiB and 2,320 KiB. The paired timing
 changes ranged from −44.88% to +70.31% while other jobs ran. That spread
 precludes a speed conclusion.
+
+## Clean archive checks
+
+[observed] A new Git archive at f1956e4d0 used empty Cargo and Laser
+caches. Lean approved 1,022 of 1,384 sites and left 362 checked on each
+target. All 155 vectors and 16 private cases passed on each native arm
+and Pilot. The source searches added 288 per arm, for 459 in all on each.
+The Rust vectors included 346 host commands across 21 stateful traces.
+Node checked 155 vectors on wasm32. All 130 negative witnesses failed
+with their own IDs. Four Rust adapter length tests passed separately.
+The automatic fault sample overlaps the negative suite.
+
+[observed] Nine background and 41 registry tests passed. The registry
+ignored 23. Both original test files were byte-identical to the reference.
+The instrumented adapter reproduced all 155 vectors and entered each of
+the 70 package functions. The tracked files in the archived package
+retained their hashes and modification times. With RUST_TREE unset, the
+standalone build from a second fresh Laser cache produced the identical
+static library. No Darwin host was available for the platform rerun.
