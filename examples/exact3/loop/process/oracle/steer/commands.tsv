@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+commands.lsrk	14	1	size>as_u64(dst.len)	false	SURVIVED	12	if size>as_u64(dst.len): return size
+commands.lsrk	14	1	size>as_u64(dst.len)	true	refused	14	if size>as_u64(dst.len): return size
+commands.lsrk	14	1	>	>=	SURVIVED	14	if size>as_u64(dst.len): return size
+commands.lsrk	51	1	s[end-1]==46 and s[end-2]==47	false	refused	15	if s[end-1]==46 and s[end-2]==47:
+commands.lsrk	64	1	==	!=	refused	13	if not regular or cargo.len==0 or cargo[0]!=47: return 0
+commands.lsrk	64	1	not	(removed)	refused	15	if not regular or cargo.len==0 or cargo[0]!=47: return 0
+commands.lsrk	66	1	bin>0 and cargo[bin-1]!=47	false	refused	13	while bin>0 and cargo[bin-1]!=47: bin-=1
+commands.lsrk	76	1	<	<=	refused	0	for i in 0..<bin:
+commands.lsrk	77	1	cargo[i]==58	true	refused	14	if cargo[i]==58: return 2
+commands.lsrk	104	1	i<=dst.len	true	SURVIVED	12	if i<=dst.len:

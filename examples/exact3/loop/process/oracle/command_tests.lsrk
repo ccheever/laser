@@ -71,3 +71,16 @@ pub fn test_lo_process_path_components() -> bool:
 	let lengths=lo_process_resolve(answer: b"/tool/./bin//cargo", inherited: b"", regular: true, edit dst: b)
 	if (lengths>>32)!=12 or as_u32(lengths)!=4 or not b.eq_at(0,b"/tool/./bin:tool"): return false
 	return lo_process_resolve(answer: b"/a/../bin/cargo", inherited: b"", regular: true, edit dst: b)==1
+
+pub fn test_lo_process_exact_shell_buffer() -> u32:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,7]=fixed_new()
+	var short: FixedArray[u8,6]=fixed_new()
+	let b=bytes.as_mut_slice()
+	if lo_process_shell(script: b"x", edit dst: short.as_mut_slice())!=7 or short[0]!=0: return 1
+	if lo_process_io_error(context: b"", error: b"", emfile: true, available: false, limit: 0, edit dst: b)<=7 or b[0]!=0: return 2
+	if lo_process_shell(script: b"x", edit dst: b)!=7 or not b.eq_at(0,b"sh\x00-c\x00x"): return 3
+	return 0
+
+pub fn test_lo_process_entire_suffix() -> bool:
+	return lo_process_suffix(s: b"_RUNNER", key: b"_RUNNER")

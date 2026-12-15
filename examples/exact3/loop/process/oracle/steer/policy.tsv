@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+policy.lsrk	9	1	>	>=	refused	13	if offset>s.len or key.len>s.len-offset: return false
+policy.lsrk	18	1	and	or	refused	14	return s.len>=key.len and lo_process_equal_at(s:, offset: 0, key:)
+policy.lsrk	21	1	>=	>	SURVIVED	14	return s.len>=key.len and lo_process_equal_at(s:, offset: s.len-key.len, key:)
+policy.lsrk	26	1	lo_process_exact(s:, key: b"CARGO_ENCODED_RUSTFLAGS")	false	refused	12	if lo_process_exact(s:, key: b"CARGO_ENCODED_RUSTFLAGS"): return true
+policy.lsrk	31	1	true	false	refused	13	if lo_process_exact(s:, key: b"RUSTDOC"): return true
+policy.lsrk	36	1	true	false	refused	13	if lo_process_prefix(s:, key: b"CARGO_BUILD_RUSTC"): return true
+policy.lsrk	37	1	lo_process_prefix(s:, key: b"CARGO_BUILD_RUSTDOC")	false	refused	13	if lo_process_prefix(s:, key: b"CARGO_BUILD_RUSTDOC"): return true
+policy.lsrk	39	1	lo_process_prefix(s:, key: b"CARGO_TERM_")	true	refused	13	if lo_process_prefix(s:, key: b"CARGO_TERM_"): return true
+policy.lsrk	42	1	false	true	refused	13	return false
+policy.lsrk	60	1	!=	==	refused	13	if (s[i]&192)!=128: left-=1
