@@ -81,8 +81,38 @@ def install(src):
         assert_eq!(g3_native::g3_animation_material(owner.bytes(),&m.spans,&m.nodes,part as u32,m.weights,bytes).unwrap(),0);
     }
     """+s[s.index('    fn register('):]
+    s=s.replace('free: Vec<usize>','free: Vec<u32>').replace('playing: Vec<usize>','playing: Playing').replace('playing: Vec::new(),','playing: Playing::default(),')
+    s=s.replace('deadlines: Vec<(Option<ViewId>, usize)>','deadlines: Vec<u64>').replace('refused: std::collections::BTreeMap<(Option<ViewId>, Owner), (crate::ModelLook, PayloadId)>','refused: Pending')
+    s=s[:s.index('    fn active(')]+s[s.index('    fn dirty('):]
+    s=s[:s.index('    fn defer(')]+(here/'owner.rs').read_text()+s[s.index('    fn frame('):]
+    s=s[:s.index('    fn until(')]+"""
+    fn until(&self,view:ViewId)->Option<Tick>{
+        let dirty=self.views.iter().any(|v|v.id==view && !v.dirty.is_empty());
+        k::g3_animation_until(view.0,dirty,&self.deadlines).unwrap().then_some(Tick(u64::MAX))
+    }
+    fn forget(&mut self,view:ViewId) {
+        let n=self.view_index(view);
+        if n<self.views.len(){self.views.remove(n);}
+    }
+    """+s[s.index('    fn report('):]
+    s=s[:s.index('        r.frame_buffer(')]+"""
+        let reg=k::g3_animation_registration(self.capacity,self.models.len() as u32,self.stride,self.weights.len() as u32).unwrap();
+        assert_eq!(reg.status,0);
+        r.frame_buffer((reg.detail & 65535) as _,reg.completed,exact_gpu_device::Stages::Vertex);
+        r.frame_buffer((reg.detail >> 16) as _,reg.remaining,exact_gpu_device::Stages::Vertex);
+    }
+    """+s[s.index('    fn pipeline('):]
+    s=s.replace('if p.vertex == "model_vertex" {','if k::g3_animation_pipeline(p.vertex.as_bytes(),false,false).unwrap()&1!=0 {')
+    s=s[:s.index('        if self\n            .models',s.index('    fn pick('))]+"""
+        let ready=self.models.binary_search_by_key(&handle,|m|m.handle).is_ok_and(|i|self.models[i].record.is_some());
+        let mapped=self.pipelines.iter().find(|p|p.0==original);
+        if k::g3_animation_pipeline(&[],ready,mapped.is_some()).unwrap()&2!=0 {mapped.unwrap().1} else {original}
+    }
+    """+s[s.index('    #[cfg(not(exact_baked_shaders))]',s.index('    fn pick(')):]
+    s+='\n'+(here/'tables.rs').read_text()
+    animated(src)
     path.write_text(s)
-    return ['animate_clock.rs','palette_bytes.rs','animate_upload.rs','animate_draw.rs','animate.rs']
+    return ['animate_clock.rs','palette_bytes.rs','animate_upload.rs','animate_draw.rs','model_animated.rs','animate.rs']
 
 def scenes(run,work,game):
     trace=work/'animation-entries.tsv'
@@ -116,8 +146,49 @@ def scenes(run,work,game):
         entries[test].add(entry)
     assert sum('clock::tests::' in t for t in entries)==2
     assert all(any(t.startswith(prefix) for t in entries) for prefix in names)
-    assert {'g3_clock_pair_new','g3_clock_pair_set','g3_clock_pair_turn','g3_clock_pair_at','g3_clock_pair_flags','g3_clock_pair_key','g3_palette_stage','g3_palette_run','g3_palette_write','g3_animation_mark','g3_animation_write','g3_animation_visible','g3_animation_frame','g3_animation_build','g3_animation_open','g3_animation_pose','g3_animation_pair','g3_animation_playing','g3_animation_evaluate','g3_animation_material','g3_animation_bind','g3_animation_fragment','g3_animation_shader','g3_animation_report'}<=set().union(*entries.values())
+    assert {'g3_clock_pair_new','g3_clock_pair_set','g3_clock_pair_turn','g3_clock_pair_at','g3_clock_pair_flags','g3_clock_pair_key','g3_palette_stage','g3_palette_run','g3_palette_write','g3_animation_mark','g3_animation_write','g3_animation_visible','g3_animation_frame','g3_animation_build','g3_animation_open','g3_animation_pose','g3_animation_pair','g3_animation_playing','g3_animation_evaluate','g3_animation_material','g3_animation_bind','g3_animation_fragment','g3_animation_shader','g3_animation_report','g3_animation_active','g3_animation_playback','g3_animation_seek','g3_animation_slot','g3_animation_sync','g3_animation_changed','g3_animation_pipeline','g3_animation_registration','g3_animation_locate','g3_animation_until','g3_animation_wait'}<=set().union(*entries.values())
     failure=sorted(entries.pop(paused))
     assert failure
     return dict(passed=len(entries),entries={t:sorted(entries[t]) for t in sorted(entries)},
                 known_failures=[dict(test=paused,stock=stock,adapter=adapter,entries=failure)])
+
+def animated(src):
+    # Reuse the rigid callback plumbing. The moving producer requests a
+    # palette slot, defers over-capacity rows and has no culling extension.
+    base=here.parents[2]/'models/oracle/adapter/sync.rs'
+    s=base.read_text()
+    s='use super::*;\n'+s[s.index('fn count(a:'):]
+    s=s.replace('fn count(a: &Attached<()>','pub(super) fn count<M:Moving>(a: &Attached<M>')
+    s=s.replace('fn sync_parts(','pub(super) fn sync<M:Moving>(').replace('a: &Attached<()>','a: &Attached<M>')
+    s=s.replace('        let solid =',"""        let row=a.motion.motion().and_then(|motion|motion.borrow_mut().row(out.view(),owner,next.map(|i|s.models[i].entry.handle)));
+        let solid =""")
+    s=s.replace('mk::g3_models_sync(','mk::g3_animation_sync(')
+    s=s.replace('            a.seeded(SolidsFault::StoodWithoutStandIn),','            row.is_some(),a.seeded(SolidsFault::StoodWithoutStandIn),')
+    s=s.replace('look.pack_override(None)','look.pack_override(row)')
+    s=s.replace('            let class = q.remaining;',"""            if let (Some(slot),Some(p))=(row,payload) {
+                a.motion.animation().borrow_mut().defer(slot,out.view(),owner,look,p);
+            }
+            let class = q.remaining;""")
+    s=s.replace('models, culling, ..','models, ..')
+    i=s.index('                let draw = Draw::new(')
+    j=s.index('            }\n        }\n        if q.detail & 32',i)
+    s=s[:i]+"""                let sort=rule(req.completed,&pose);
+                let words=[req.remaining as u32,(req.remaining>>32) as u32];
+                let payload=payload.unwrap_or(shared);
+                let old=out.record(owner,req.detail);
+                let prior=old.map_or([0;2],|v|v.words);
+                if mk::g3_animation_changed(old.is_some(),old.map_or(0,|v|v.sort),sort,old.is_some_and(|v|v.payload==Some(payload)),prior[0],prior[1],words[0],words[1]).unwrap(){
+                    out.set(owner,req.detail,Draw::new(sort).payload(payload).words(words).ordered_by_pose(true));
+                }
+"""+s[j:]
+    s=s[:s.rindex('}')]+"""
+    drop(s);
+    let mut motion=a.motion.animation().borrow_mut();
+    while let Some(((scope,owner),(look,payload)))=motion.retry(){
+        let row=motion.row(scope,&owner,Some(look.model.0));
+        out.update_payload(payload,&look.pack_override(row));
+    }
+    motion.sync(changes,out);
+}
+"""
+    (src/'model_animated.rs').write_text(s)

@@ -30,7 +30,7 @@ The model port includes catalogue checks, pool assignment, arrival,
 rigid part and stand-in updates, bounds, sockets and browser framing.
 The animation port checks bake layouts, pairs clocks, samples clips,
 composes poses, prepares weights and packs dirty ranges. The animation
-adapter still holds the owner and view tables and calls the typed
+adapter lends owner and view storage and calls the typed
 renderer. Five open groups cover 53 files. Their Rust bodies and the
 external renderer, device and scene owners still run in integration.
 
@@ -180,10 +180,10 @@ Effects currently add 922.
 Geometry currently adds 1,423.
 Visibility currently adds 101.
 Models currently adds 884.
-Animation currently adds 493.
-The root, sun, cluster, effects, geometry, visibility, models and animation oracles outside the adapters contain 7,092
-Rust, 2,224 Python, 3,789 K and 14 JavaScript lines. The adapters contain
-4,859 Rust and 963 Python lines including templates and observers.
+Animation currently adds 650.
+The root, sun, cluster, effects, geometry, visibility, models and animation oracles outside the adapters contain 7,203
+Rust, 2,263 Python, 3,901 K and 14 JavaScript lines. The adapters contain
+5,021 Rust and 1,034 Python lines including templates and observers.
 The eight shell drivers have 66 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
 from ported totals.

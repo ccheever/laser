@@ -8,9 +8,9 @@ Animation was reserved at 09:01.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 59 | 15,971 | 14 sources, 40 tests and five examples |
+| Awaiting evidence | 58 | 15,789 | 13 sources, 40 tests and five examples |
 | 1 only | 0 | 0 | No rows at this rung |
-| 2 only | 3 | 377 | Animated drawing, cluster slack and the model setup example |
+| 2 only | 4 | 559 | Animated drawing and model sync, cluster slack and the model setup example |
 | 3, integrated | 80 | 21,025 | 26 sources (8,105), 52 test files (12,866) and two examples (54). Includes four partial animation rows. |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
@@ -871,3 +871,13 @@ The initial shader test used the reserved name `out` and failed LSR0002.
 The placement replay initially failed its Lean cutpoint check on the
 three conversion loops. Giving the float and camera conversions separate
 helpers resolved it.
+
+## Owner lookup and animation slot reuse
+
+The group passed 25 replay batches across all three native arms and
+Wasm and detected all 169 directed edits. Both targets reported
+789 approvals and 838 residual checks. A separate joined native check
+refused all 293 early returns and passed 40 scene cases, including the
+typed animation sync callback. The 192 transitions compare both sorted
+tables with the Rust implementation. The full aggregate check for
+these new paths is pending.

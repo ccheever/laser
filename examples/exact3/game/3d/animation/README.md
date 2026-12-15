@@ -61,3 +61,21 @@ evaluates its rigid row or four weighted joint rows, and projects through
 the render-core view. A part behind the camera and an absent part are
 different outcomes. The observer uses the original projection loop and
 four geometry variants under three cameras.
+
+## Retained rows
+
+`g3_animation_seek` asks for one owner row at a time. It compares
+the optional view, owner kind, entity index and generation or instance
+namespace and bytes. Slot selection uses a retained free stack. When
+all slots are occupied, K returns the model's rest row and queues a
+retry in key order. Playback inserts, replacements, removal and global
+or per-view deadlines all use the same key ordering.
+
+The active list and deadline buffers are separate. Adding a new scope
+checks both capacities before shifting either buffer. The observer
+calls the crate's original active method for 192 changes, including
+duplicates and the maximum view ID. The replay compares every occupied
+slot, every scope and its count at each step. Moving model records use
+the same K part, winding, stand and count operations as the rigid
+producer. The animation adapter shares the typed callback code in the
+models group.

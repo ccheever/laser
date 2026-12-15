@@ -44,9 +44,11 @@ fn observe(pair: &clocks::ClockPair, previous: FrameClips, current: FrameClips) 
 }
 mod text;
 mod draw;
+mod slots;
 mod rig;
 mod pose;
 fn main() {
+    slots::run();
     pose::run();
     stage::harvest();
     clocks::tests::every_mode_fade_and_blend_has_the_current_ticks_exact_endpoint();

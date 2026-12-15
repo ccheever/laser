@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/3d/examples/animated_wasm.rs,27,example,untouched,0,,Interface published
-game/3d/src/animate.rs,736,src,partial,3,upload.lsrk pose.lsrk rig.lsrk,"Joined through reservation and dirty rows. Group replay covers bake and pose evaluation, pairing, weights and material. Host still owns slot, view and revision bookkeeping."
+game/3d/src/animate.rs,736,src,partial,3,upload.lsrk pose.lsrk rig.lsrk slots.lsrk,"Joined through reservation and dirty rows. Differential through owner lookup, free slots, clocks, material, playback, active deadlines and pipelines. Host still handles revisions, model handles and refusal presentation."
 game/3d/src/animate_clock.rs,180,src,complete,3,clock.lsrk,"All seven operations and state endpoints. 434 real clock pairs, same-tick replacement, backward ticks, restart and phase boundaries."
 game/3d/src/animate_draw.rs,151,src,complete,2,shader.lsrk placement.lsrk upload.lsrk,"K produces both fragment variants, the expanded vertex, projected skinned and rigid bounds and depth. All shader bytes and 12 projection cases matched. Host supplies renderer handles and world matrices."
-game/3d/src/animate_upload.rs,115,src,partial,3,upload.lsrk palette.lsrk,"K owns stage selection, packing, coalescing, refresh and marked slot decisions. View lookup and evaluator callbacks still use the Rust host."
-game/3d/src/model_animated.rs,182,src,untouched,0,,Interface published
+game/3d/src/animate_upload.rs,115,src,partial,3,upload.lsrk palette.lsrk slots.lsrk,"Joined for stage selection, dirty sets, packed ranges, coalescing and refresh. K now selects the view. The renderer performs callbacks and owns the staging memory."
+game/3d/src/model_animated.rs,182,src,complete,2,slots.lsrk ../models/sync.lsrk,"K decides the slot, deferred row, override, part, sort, winding, stand and retry actions. The typed renderer performs requested inserts, removals and pose callbacks."
 game/3d/src/palette_bytes.rs,10,src,complete,3,palette.lsrk,13 destination lengths compared with Rust and a 49-row extra-capacity case. Partial rows and untouched bytes checked.
 game/3d/tests/animated.rs,274,test,replayed,3,clock.lsrk palette.lsrk upload.lsrk,"All 7 original cases passed with native animation entry witnesses, including ignored cases run explicitly."
 game/3d/tests/animation_blends.rs,204,test,replayed,3,clock.lsrk palette.lsrk upload.lsrk,"All 1 original cases passed with native animation entry witnesses, including ignored cases run explicitly."

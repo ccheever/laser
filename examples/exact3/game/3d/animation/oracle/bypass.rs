@@ -1,6 +1,7 @@
 fn check_animation() {
     check_animation_upload();
     check_animation_rig();
+    check_animation_owners();
     let mut name = [0; 17];
     assert_eq!(
         k::g3_animation_fragment(b"ok", true, &mut name).unwrap(),
@@ -79,4 +80,56 @@ fn check_animation_rig() {
         k::g3_animation_material(&[], &[], &[], 0, 0, &mut []).unwrap(),
         1
     );
+}
+
+fn check_animation_owners() {
+    let row = [0, 0, 1, 42, 3];
+    assert_eq!(
+        k::g3_animation_seek(0, 3, &row, b"a", &row, b"a")
+            .unwrap()
+            .detail,
+        2
+    );
+    assert_eq!(
+        k::g3_animation_slot(0, 7, u32::MAX, 1, 2, 0, &mut [0])
+            .unwrap()
+            .detail,
+        1
+    );
+    let q = k::g3_animation_sync(
+        u32::MAX,
+        1,
+        true,
+        false,
+        false,
+        0,
+        true,
+        false,
+        false,
+        true,
+        false,
+    )
+    .unwrap();
+    assert_eq!(q.detail, 72);
+    assert!(k::g3_animation_changed(false, 0, 0, true, 0, 0, 0, 0).unwrap());
+    assert_eq!(k::g3_animation_playback(false, true).unwrap(), 1);
+    let mut active = [0u64; 2];
+    let mut counts = [0u64; 4];
+    assert_eq!(
+        k::g3_animation_active(7, 33, true, 0, 0, &mut active, &mut counts)
+            .unwrap()
+            .detail,
+        1
+    );
+    assert!(k::g3_animation_until(32, false, &counts[..2]).unwrap());
+    assert_eq!(k::g3_animation_wait(3, 0, 0, false, true, true).unwrap(), 4);
+    assert_eq!(
+        k::g3_animation_registration(3, 1, 2, 10).unwrap().completed,
+        384
+    );
+    assert_eq!(
+        k::g3_animation_pipeline(b"model_vertex", true, true).unwrap(),
+        3
+    );
+    assert_eq!(k::g3_animation_locate(4, &[1, 4, 5]).unwrap(), 1);
 }

@@ -60,20 +60,16 @@ fn stage(p: &mut Palettes, slot: usize, model: usize, instance: Option<usize>) {
 }
 pub(super) fn frame(p: &mut Palettes, at: &FrameAt, out: &mut FrameData<'_>) {
     let time = (at.tick, at.phase);
-    let n = p
-        .views
-        .iter()
-        .position(|v| v.id == at.view)
-        .unwrap_or_else(|| {
-            p.views.push(View {
-                id: at.view,
-                dirty: Vec::new(),
-                marked: vec![],
-                weights: 0,
-                drawn: vec![],
-            });
-            p.views.len() - 1
+    let n = p.view_index(at.view);
+    if n == p.views.len() {
+        p.views.push(View {
+            id: at.view,
+            dirty: Vec::new(),
+            marked: vec![],
+            weights: 0,
+            drawn: vec![],
         });
+    }
     let request =
         k::g3_animation_frame(out.fresh(), p.views[n].weights, p.weight_revision).unwrap();
     let fresh = request.detail & 1 != 0;
@@ -83,8 +79,8 @@ pub(super) fn frame(p: &mut Palettes, at: &FrameAt, out: &mut FrameData<'_>) {
             mark(&mut p.views[n], i, &p.instances);
         }
     }
-    for at_playing in (0..p.playing.len()).rev() {
-        let i = p.playing[at_playing];
+    for at_playing in (0..p.playing.0.len()).rev() {
+        let i = p.playing.0[at_playing] as usize;
         if visible(p.instances[i].as_ref(), at.view) {
             p.evaluate(i, time);
         }

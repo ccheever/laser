@@ -44,7 +44,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_clock_pairs laser_test_g3_clock_edges laser_test_g3_palette_bytes laser_test_g3_palette_extra_capacity laser_test_g3_palette_stage laser_test_g3_palette_mark laser_test_g3_animation_view laser_test_g3_animation_arm laser_test_g3_animation_blend laser_test_g3_animation_crowd laser_test_g3_animation_pose_refusals laser_test_g3_invalid_pose_headers laser_test_g3_animated_bindings laser_test_g3_missing_clips laser_test_g3_clip_pairing laser_test_g3_sample_cache laser_test_g3_animated_shaders laser_test_g3_animated_entry laser_test_g3_animation_placement laser_test_g3_rig_capacity_edges",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_clock_pairs laser_test_g3_clock_edges laser_test_g3_palette_bytes laser_test_g3_palette_extra_capacity laser_test_g3_palette_stage laser_test_g3_palette_mark laser_test_g3_animation_view laser_test_g3_animation_arm laser_test_g3_animation_blend laser_test_g3_animation_crowd laser_test_g3_animation_pose_refusals laser_test_g3_invalid_pose_headers laser_test_g3_animated_bindings laser_test_g3_missing_clips laser_test_g3_clip_pairing laser_test_g3_sample_cache laser_test_g3_animated_shaders laser_test_g3_animated_entry laser_test_g3_animation_placement laser_test_g3_rig_capacity_edges laser_test_g3_active_replay laser_test_g3_view_policy laser_test_g3_animation_slots laser_test_g3_owner_seek laser_test_g3_animation_sync",
       "exit": 0
     },
     {
@@ -172,7 +172,7 @@
           ]
         }
       ],
-      "passed": 30,
+      "passed": 35,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -309,7 +309,7 @@
           ]
         }
       ],
-      "passed": 30,
+      "passed": 35,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -433,7 +433,7 @@
           ]
         }
       ],
-      "passed": 30,
+      "passed": 35,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -555,7 +555,7 @@
           ]
         }
       ],
-      "passed": 30,
+      "passed": 35,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -677,7 +677,7 @@
           ]
         }
       ],
-      "passed": 30,
+      "passed": 35,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -889,7 +889,7 @@
           ]
         }
       ],
-      "passed": 30,
+      "passed": 35,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1051,7 +1051,7 @@
           ]
         }
       ],
-      "passed": 30,
+      "passed": 35,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1207,7 +1207,7 @@
           ]
         }
       ],
-      "passed": 30,
+      "passed": 35,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1336,7 +1336,7 @@
           ]
         }
       ],
-      "passed": 30,
+      "passed": 35,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1463,7 +1463,7 @@
           ]
         }
       ],
-      "passed": 30,
+      "passed": 35,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1595,7 +1595,7 @@
           ]
         }
       ],
-      "passed": 30,
+      "passed": 35,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1719,7 +1719,7 @@
           ]
         }
       ],
-      "passed": 30,
+      "passed": 35,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1841,7 +1841,7 @@
           ]
         }
       ],
-      "passed": 30,
+      "passed": 35,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1895,9 +1895,440 @@
           "cases": [
             "test_g3_animation_placement"
           ]
+        },
+        {
+          "check": "test_g3_refuse_134",
+          "target": "g3_animation_seek",
+          "mutation": [
+            "if row[i]<wanted[i]",
+            "if row[i]>wanted[i]"
+          ],
+          "cases": [
+            "test_g3_owner_seek"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_135",
+          "target": "g3_animation_seek",
+          "mutation": [
+            "if row[i]>wanted[i]",
+            "if row[i]<wanted[i]"
+          ],
+          "cases": [
+            "test_g3_owner_seek"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_136",
+          "target": "g3_animation_seek",
+          "mutation": [
+            "if cmp==0: cmp=base_compare(a: text, b: key)",
+            "if cmp==0: cmp=base_compare(a: key, b: text)"
+          ],
+          "cases": [
+            "test_g3_owner_seek"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_137",
+          "target": "g3_animation_seek",
+          "mutation": [
+            "if cmp<0: left=mid+1",
+            "if cmp>0: left=mid+1"
+          ],
+          "cases": [
+            "test_g3_owner_seek"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_138",
+          "target": "g3_animation_seek",
+          "mutation": [
+            "(as_u64(left)<<32)|as_u64(right)",
+            "(as_u64(left)<<31)|as_u64(right)"
+          ],
+          "cases": [
+            "test_g3_owner_seek"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_139",
+          "target": "g3_animation_slot",
+          "mutation": [
+            "if current>=live: return g3_anim_refuse(1)",
+            "if current>live: return g3_anim_refuse(1)"
+          ],
+          "cases": [
+            "test_g3_animation_slots"
+          ]
         }
       ],
-      "passed": 24,
+      "passed": 35,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_140.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_140",
+          "target": "g3_animation_slot",
+          "mutation": [
+            "free[count]=current",
+            "free[count]=0"
+          ],
+          "cases": [
+            "test_g3_animation_slots"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_141",
+          "target": "g3_animation_slot",
+          "mutation": [
+            "if previous!=model: action=3",
+            "if previous==model: action=3"
+          ],
+          "cases": [
+            "test_g3_animation_slots"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_142",
+          "target": "g3_animation_slot",
+          "mutation": [
+            "detail: 4, completed: as_u64(capacity)+as_u64(model)",
+            "detail: 4, completed: as_u64(capacity)"
+          ],
+          "cases": [
+            "test_g3_animation_slots"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_143",
+          "target": "g3_animation_slot",
+          "mutation": [
+            "if model>=0xffffffff-capacity",
+            "if model>0xffffffff-capacity"
+          ],
+          "cases": [
+            "test_g3_animation_slots"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_144",
+          "target": "g3_animation_sync",
+          "mutation": [
+            "overrides: modifiers or has_row",
+            "overrides: modifiers and has_row"
+          ],
+          "cases": [
+            "test_g3_animation_sync"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_145",
+          "target": "g3_animation_changed",
+          "mutation": [
+            "or not same_payload",
+            "or same_payload"
+          ],
+          "cases": [
+            "test_g3_animation_sync"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_146",
+          "target": "g3_animation_changed",
+          "mutation": [
+            "or old_word!=word",
+            "or old_word==word"
+          ],
+          "cases": [
+            "test_g3_animation_sync"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_147",
+          "target": "g3_animation_playback",
+          "mutation": [
+            "if has: return 2",
+            "if has: return 1"
+          ],
+          "cases": [
+            "test_g3_animation_sync"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_148",
+          "target": "g3_animation_playback",
+          "mutation": [
+            "if has: return 1",
+            "if has: return 3"
+          ],
+          "cases": [
+            "test_g3_animation_sync"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_149",
+          "target": "g3_animation_lower",
+          "mutation": [
+            "if rows[i*stride]<key",
+            "if rows[i*stride]<=key"
+          ],
+          "cases": [
+            "test_g3_active_replay",
+            "test_g3_view_policy"
+          ]
+        }
+      ],
+      "passed": 35,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_150.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_150",
+          "target": "g3_animation_active",
+          "mutation": [
+            "if have==wanted",
+            "if have!=wanted"
+          ],
+          "cases": [
+            "test_g3_active_replay",
+            "test_g3_view_policy"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_151",
+          "target": "g3_animation_active",
+          "mutation": [
+            "or (not known and groups==deadlines.len/2)",
+            "or (not known and groups!=deadlines.len/2)"
+          ],
+          "cases": [
+            "test_g3_active_replay",
+            "test_g3_view_policy"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_152",
+          "target": "g3_animation_active",
+          "mutation": [
+            "deadlines[p*2+1]+=1",
+            "deadlines[p*2+1]+=2"
+          ],
+          "cases": [
+            "test_g3_active_replay",
+            "test_g3_view_policy"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_153",
+          "target": "g3_animation_active",
+          "mutation": [
+            "deadlines[p*2]=scope",
+            "deadlines[p*2]=0"
+          ],
+          "cases": [
+            "test_g3_active_replay",
+            "test_g3_view_policy"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_154",
+          "target": "g3_animation_active",
+          "mutation": [
+            "deadlines[p*2+1]=1",
+            "deadlines[p*2+1]=2"
+          ],
+          "cases": [
+            "test_g3_active_replay",
+            "test_g3_view_policy"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_155",
+          "target": "g3_animation_active",
+          "mutation": [
+            "playing[at]=as_u64(slot)",
+            "playing[at]=as_u64(n)"
+          ],
+          "cases": [
+            "test_g3_active_replay",
+            "test_g3_view_policy"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_156",
+          "target": "g3_animation_active",
+          "mutation": [
+            "if deadlines[p*2+1]==1",
+            "if deadlines[p*2+1]==0"
+          ],
+          "cases": [
+            "test_g3_active_replay",
+            "test_g3_view_policy"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_157",
+          "target": "g3_animation_active",
+          "mutation": [
+            "else: deadlines[p*2+1]-=1",
+            "else: deadlines[p*2+1]+=1"
+          ],
+          "cases": [
+            "test_g3_active_replay",
+            "test_g3_view_policy"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_158",
+          "target": "g3_animation_active",
+          "mutation": [
+            "playing[i]=playing[i+1]",
+            "playing[i]=playing[i]"
+          ],
+          "cases": [
+            "test_g3_active_replay",
+            "test_g3_view_policy"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_159",
+          "target": "g3_animation_until",
+          "mutation": [
+            "if dirty: return true",
+            "if dirty: return false"
+          ],
+          "cases": [
+            "test_g3_view_policy"
+          ]
+        }
+      ],
+      "passed": 35,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_160.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_160",
+          "target": "g3_animation_until",
+          "mutation": [
+            "if deadlines[0]==0: return true",
+            "if deadlines[0]==0: return false"
+          ],
+          "cases": [
+            "test_g3_view_policy"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_161",
+          "target": "g3_animation_until",
+          "mutation": [
+            "let key=as_u64(view)+1",
+            "let key=as_u64(view)"
+          ],
+          "cases": [
+            "test_g3_view_policy"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_162",
+          "target": "g3_animation_wait",
+          "mutation": [
+            "if slot<capacity: return 0",
+            "if slot<=capacity: return 0"
+          ],
+          "cases": [
+            "test_g3_animation_sync"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_163",
+          "target": "g3_animation_wait",
+          "mutation": [
+            "op==3 and available and pending",
+            "op==3 and not available and pending"
+          ],
+          "cases": [
+            "test_g3_animation_sync"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_164",
+          "target": "g3_animation_registration",
+          "mutation": [
+            "if n<20: n=20",
+            "if n<20: n=19"
+          ],
+          "cases": [
+            "test_g3_animation_sync"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_165",
+          "target": "g3_animation_registration",
+          "mutation": [
+            "detail: 0x000d000c",
+            "detail: 0x000c000d"
+          ],
+          "cases": [
+            "test_g3_animation_sync"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_166",
+          "target": "g3_animation_pipeline",
+          "mutation": [
+            "vertex.len==12 and vertex.eq_at",
+            "vertex.len==13 and vertex.eq_at"
+          ],
+          "cases": [
+            "test_g3_animation_sync"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_167",
+          "target": "g3_animation_pipeline",
+          "mutation": [
+            "if ready and mapped: action",
+            "if ready or mapped: action"
+          ],
+          "cases": [
+            "test_g3_animation_sync"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_168",
+          "target": "g3_animation_locate",
+          "mutation": [
+            "if view_ids[i]==key: return i",
+            "if view_ids[i]!=key: return i"
+          ],
+          "cases": [
+            "test_g3_view_policy"
+          ]
+        }
+      ],
+      "passed": 34,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1908,18 +2339,18 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 736,
-        "residual": 772
+        "approved": 789,
+        "residual": 838
       },
       "wasm32": {
-        "approved": 736,
-        "residual": 772
+        "approved": 789,
+        "residual": 838
       }
     },
     "2": {
       "test": {
         "ok": true,
-        "passed": 20,
+        "passed": 25,
         "failed": 0,
         "pilot_fuel": 5000000,
         "fuel_exhausted": 0,
@@ -1929,9 +2360,9 @@
           "pilot"
         ],
         "failures": [],
-        "wasm": 20
+        "wasm": 25
       },
-      "mutations_refused": 134
+      "mutations_refused": 169
     }
   },
   "base_snapshots": {
@@ -1962,7 +2393,8 @@
       "animation/pose.lsrk",
       "animation/rig.lsrk",
       "animation/shader.lsrk",
-      "animation/placement.lsrk"
+      "animation/placement.lsrk",
+      "animation/slots.lsrk"
     ]
   },
   "vectors": {
@@ -1974,6 +2406,7 @@
     "crowd": 3,
     "rig": 5,
     "placed": 12,
-    "expanded": 1
+    "expanded": 1,
+    "active": 192
   }
 }

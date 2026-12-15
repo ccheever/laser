@@ -2,7 +2,7 @@
 from pathlib import Path
 import shutil
 base=Path('animation/oracle').resolve()
-vectors={'clock':(434,92),'palette':(13,0),'stage':(1,1200),'arm':(8,0),'mix':(5,0),'crowd':(3,0),'rig':(5,0),'placed':(12,0),'expanded':(1,0)}
+vectors={'clock':(434,92),'palette':(13,0),'stage':(1,1200),'arm':(8,0),'mix':(5,0),'crowd':(3,0),'rig':(5,0),'placed':(12,0),'expanded':(1,0),'active':(192,152)}
 
 def harvest(run,work,src,flags,update):
     draw=(src/'animate_draw.rs').read_text()
@@ -16,6 +16,8 @@ def harvest(run,work,src,flags,update):
         shutil.copy(src/f,work)
     shutil.copy(base/'draw.rs',work)
     raw=(src/'animate.rs').read_text()
+    (work/'active_body.rs').write_text('impl Table {\n'+raw[raw.index('    fn active('):raw.index('    fn find(')]+'}\n')
+    shutil.copy(base/'slots.rs',work)
     (work/'rig_body.rs').write_text(
         'impl Host { fn bind(&mut self,model:exact_game_asset::animation::AnimatedModel)->Result<(),Refused>{let i=0;\n'+
         raw[raw.index('        for p in 0..model.geometry.counts()[2] {'):raw.index('        self.staged.resize(')]+
@@ -209,4 +211,41 @@ mutations += [
  ('bounds[4]=bounds[4]+f32_from_bits','bounds[4]=bounds[4]-f32_from_bits'),
  ('rows.len/12<count+b.read_u32_le(16)','rows.len/12<=count+b.read_u32_le(16)'),
  ('let code=g3_animation_project(world:, local:', 'let code=g3_animation_project(world: rows, local:'),
+]
+mutations += [
+ ('if row[i]<wanted[i]','if row[i]>wanted[i]'),
+ ('if row[i]>wanted[i]','if row[i]<wanted[i]'),
+ ('if cmp==0: cmp=base_compare(a: text, b: key)','if cmp==0: cmp=base_compare(a: key, b: text)'),
+ ('if cmp<0: left=mid+1','if cmp>0: left=mid+1'),
+ ('(as_u64(left)<<32)|as_u64(right)','(as_u64(left)<<31)|as_u64(right)'),
+ ('if current>=live: return g3_anim_refuse(1)','if current>live: return g3_anim_refuse(1)'),
+ ('free[count]=current','free[count]=0'),
+ ('if previous!=model: action=3','if previous==model: action=3'),
+ ('detail: 4, completed: as_u64(capacity)+as_u64(model)','detail: 4, completed: as_u64(capacity)'),
+ ('if model>=0xffffffff-capacity','if model>0xffffffff-capacity'),
+ ('overrides: modifiers or has_row','overrides: modifiers and has_row'),
+ ('or not same_payload','or same_payload'),
+ ('or old_word!=word','or old_word==word'),
+ ('if has: return 2','if has: return 1'),
+ ('if has: return 1','if has: return 3'),
+ ('if rows[i*stride]<key','if rows[i*stride]<=key'),
+ ('if have==wanted','if have!=wanted'),
+ ('or (not known and groups==deadlines.len/2)','or (not known and groups!=deadlines.len/2)'),
+ ('deadlines[p*2+1]+=1','deadlines[p*2+1]+=2'),
+ ('deadlines[p*2]=scope','deadlines[p*2]=0'),
+ ('deadlines[p*2+1]=1','deadlines[p*2+1]=2'),
+ ('playing[at]=as_u64(slot)','playing[at]=as_u64(n)'),
+ ('if deadlines[p*2+1]==1','if deadlines[p*2+1]==0'),
+ ('else: deadlines[p*2+1]-=1','else: deadlines[p*2+1]+=1'),
+ ('playing[i]=playing[i+1]','playing[i]=playing[i]'),
+ ('if dirty: return true','if dirty: return false'),
+ ('if deadlines[0]==0: return true','if deadlines[0]==0: return false'),
+ ('let key=as_u64(view)+1','let key=as_u64(view)'),
+ ('if slot<capacity: return 0','if slot<=capacity: return 0'),
+ ('op==3 and available and pending','op==3 and not available and pending'),
+ ('if n<20: n=20','if n<20: n=19'),
+ ('detail: 0x000d000c','detail: 0x000c000d'),
+ ('vertex.len==12 and vertex.eq_at','vertex.len==13 and vertex.eq_at'),
+ ('if ready and mapped: action','if ready or mapped: action'),
+ ('if view_ids[i]==key: return i','if view_ids[i]!=key: return i'),
 ]
