@@ -266,3 +266,30 @@ from other Rust tests. Identical names across test binaries aggregate.
 The standalone command comparison requires completed calls to both the
 controller and JSON writer in addition to comparing stdout, stderr and
 exit status. The file audit includes the external Apple canvas tests.
+
+## Scope check and test calls
+
+A broad filesystem equality check failed with `AssertionError`. It picked
+up tests/call-fixture/data/src/lib.rs, the independent app-calls-data
+workspace used as a fixture. Comparing the path, line count and kind
+columns to the brief instead agrees in all 34 rows and every listed file
+has the expected length. The fixture source stays in the oracle, and the
+overlay test-file check includes it.
+
+The pool tests reached K on 23 of the 25 named cases. The pinned runtime
+lookup failure returns before the K scan. The ignored-shards audit checks
+Rust test registration itself. Neither reaches the K adapter, so even a
+green pool test run cannot cover that full test file. The design fixture
+has one test. Its forward and inverse, unchanged, invalid and dynamic
+inputs enter ios_prepare. Inspect the completed calls by test thread under
+rung3, including the private replica of the two launch refusals.
+
+The later npm run check on 513a16a27 reported the same three ETIMEDOUT
+lines as above and `4 check(s) failed in 60.27s.` The cap budget scan
+completed. Individual untimed results are in the final report.
+
+The merge to 7ed7c602a refreshed session host and channel files. The
+provider inventory includes stage, lease, identity and build JSON. They
+belong to the host's registry and stage API. The Apple simulator command
+is a separate API with read_dir ordering and different record and error
+requirements. The joined sources still match the tested bytes.
