@@ -30,6 +30,12 @@ fn load(request: u32, flags: u32, input: &[u8], tables: &mut Tables) -> u32 {
             continue;
         }
         if status != 0 {
+            let detail = if status==5 {
+                &pool[meta[0] as usize..(meta[0]+meta[1]) as usize]
+            } else { &[][..] };
+            output.resize(detail.len()+128,0);
+            let n = cp_catalogue_diagnostic(status,detail,&mut output).unwrap();
+            eprintln!("{}",std::str::from_utf8(&output[..n as usize]).unwrap());
             return status;
         }
         for row in meta[2..].chunks_exact(5).take(meta[0] as usize) {

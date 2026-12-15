@@ -30,6 +30,7 @@ def join(types):
           read("catalog").split("\n",1)[1]]
     data.extend(Path(p).read_text() for p in Path("join.txt").read_text().splitlines()[1:])
     data.append(read("generator"))
+    data.append(read("diagnostics"))
     src="\n".join(data)
     names=re.findall(r"^(?:pub )?(?:fn|const|record|sum) (\w+)",src,re.M)
     assert len(set(names))==len(names)

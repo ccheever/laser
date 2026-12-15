@@ -13,6 +13,9 @@ def tests(data):
     extra=[]
     for line in data.splitlines():
         op,key,*args=line.split("\t")
+        if op=="refusal":
+            extra.append(fixtures.refused(key,len(extra),literal))
+            continue
         if op=="schema":
             extra.append(fixtures.replay(key,len(extra),literal))
             continue

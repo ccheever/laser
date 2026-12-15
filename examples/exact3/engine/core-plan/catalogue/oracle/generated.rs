@@ -11,6 +11,48 @@ fn random(state: &mut u64) -> usize {
     (*state >> 24) as usize
 }
 
+// serde_json::Error does not expose its private ErrorCode. Pin its exact
+// Display labels and recover the slice cursor from byte-counted columns.
+fn json_error(s: &[u8], e: &serde_json::Error) -> (u32, usize) {
+    let labels = [
+        "EOF while parsing a list",
+        "EOF while parsing an object",
+        "EOF while parsing a string",
+        "EOF while parsing a value",
+        "expected `:`",
+        "expected `,` or `]`",
+        "expected `,` or `}`",
+        "expected ident",
+        "expected value",
+        "invalid escape",
+        "invalid number",
+        "number out of range",
+        "invalid unicode code point",
+        "control character (\\u0000-\\u001F) found while parsing a string",
+        "key must be a string",
+        "lone leading surrogate in hex escape",
+        "trailing comma",
+        "trailing characters",
+        "unexpected end of hex escape",
+        "recursion limit exceeded",
+    ];
+    let msg = e.to_string();
+    let code = labels
+        .iter()
+        .position(|x| msg.split(" at line ").next() == Some(*x))
+        .unwrap_or_else(|| panic!("{msg}")) as u32
+        + 16;
+    assert_eq!(code <= 19, e.is_eof());
+    let off = s
+        .iter()
+        .enumerate()
+        .filter(|(_, b)| **b == 10)
+        .take(e.line() - 1)
+        .last()
+        .map_or(0, |(i, _)| i + 1);
+    (code, off + e.column())
+}
+
 fn schemas(rounds: usize) {
     let mut seed = SEED;
     let mut tree = vec![0; 8192];
@@ -91,10 +133,12 @@ fn schemas(rounds: usize) {
                     "case {case}: {input:?}"
                 );
             } else {
-                assert!(
-                    (16..=35).contains(&status),
-                    "case {case}: {input:?}, got {status}"
-                );
+                let err = original.unwrap_err();
+                let (code, offset) = json_error(&input, &err);
+                assert_eq!((status,tree[0] as usize),(code,offset),"case {case}: {input:?}, {err}");
+                let n = k::cp_catalogue_diagnostic(status, &[], &mut output).unwrap();
+                assert_eq!(std::str::from_utf8(&output[..n as usize]).unwrap(),
+                           err.to_string().split(" at line ").next().unwrap(),"case {case}: {input:?}");
                 rejected[request as usize - 1] += 1;
             }
         }

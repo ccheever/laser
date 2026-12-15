@@ -1,0 +1,42 @@
+
+// Report the public cause separately from the input cursor. For status 5
+// the caller supplies the decoded codec span in meta[0..2] from the pool.
+fn cp_catalogue_message(prefix,detail: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if dst.len<prefix.len or dst.len-prefix.len<detail.len: return CP_CATALOGUE_NONE
+	for i in 0..<prefix.len: dst[i]=prefix[i]
+	for j in 0..<detail.len: dst[prefix.len+j]=detail[j]
+	return prefix.len+detail.len
+
+@export_abi
+pub fn cp_catalogue_diagnostic(status: u32,detail: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if status==1: return cp_catalogue_message(prefix: b"short workspace",detail: b"",edit dst:)
+	if status==2: return cp_catalogue_message(prefix: b"invalid request",detail: b"",edit dst:)
+	if status==3: return cp_catalogue_message(prefix: b"schema array",detail: b"",edit dst:)
+	if status==4: return cp_catalogue_message(prefix: b"assertion `left == right` failed",detail: b"",edit dst:)
+	if status==5: return cp_catalogue_message(prefix: b"declare header presence for ",detail: detail,edit dst:)
+	if status==6: return cp_catalogue_message(prefix: b"called `Option::unwrap()` on a `None` value",detail: b"",edit dst:)
+	if status==7: return cp_catalogue_message(prefix: b"a state's property is in the kernel schema",detail: b"",edit dst:)
+	if status==8: return cp_catalogue_message(prefix: b"the scene has a valued state",detail: b"",edit dst:)
+	if status==9: return cp_catalogue_message(prefix: b"attempt to shift left with overflow",detail: b"",edit dst:)
+	if status==10: return cp_catalogue_message(prefix: b"called `Option::unwrap()` on a `None` value",detail: b"",edit dst:)
+	if status==16: return cp_catalogue_message(prefix: b"EOF while parsing a list",detail: b"",edit dst:)
+	if status==17: return cp_catalogue_message(prefix: b"EOF while parsing an object",detail: b"",edit dst:)
+	if status==18: return cp_catalogue_message(prefix: b"EOF while parsing a string",detail: b"",edit dst:)
+	if status==19: return cp_catalogue_message(prefix: b"EOF while parsing a value",detail: b"",edit dst:)
+	if status==20: return cp_catalogue_message(prefix: b"expected `:`",detail: b"",edit dst:)
+	if status==21: return cp_catalogue_message(prefix: b"expected `,` or `]`",detail: b"",edit dst:)
+	if status==22: return cp_catalogue_message(prefix: b"expected `,` or `}`",detail: b"",edit dst:)
+	if status==23: return cp_catalogue_message(prefix: b"expected ident",detail: b"",edit dst:)
+	if status==24: return cp_catalogue_message(prefix: b"expected value",detail: b"",edit dst:)
+	if status==25: return cp_catalogue_message(prefix: b"invalid escape",detail: b"",edit dst:)
+	if status==26: return cp_catalogue_message(prefix: b"invalid number",detail: b"",edit dst:)
+	if status==27: return cp_catalogue_message(prefix: b"number out of range",detail: b"",edit dst:)
+	if status==28: return cp_catalogue_message(prefix: b"invalid unicode code point",detail: b"",edit dst:)
+	if status==29: return cp_catalogue_message(prefix: b"control character (\\u0000-\\u001F) found while parsing a string",detail: b"",edit dst:)
+	if status==30: return cp_catalogue_message(prefix: b"key must be a string",detail: b"",edit dst:)
+	if status==31: return cp_catalogue_message(prefix: b"lone leading surrogate in hex escape",detail: b"",edit dst:)
+	if status==32: return cp_catalogue_message(prefix: b"trailing comma",detail: b"",edit dst:)
+	if status==33: return cp_catalogue_message(prefix: b"trailing characters",detail: b"",edit dst:)
+	if status==34: return cp_catalogue_message(prefix: b"unexpected end of hex escape",detail: b"",edit dst:)
+	if status==35: return cp_catalogue_message(prefix: b"recursion limit exceeded",detail: b"",edit dst:)
+	return CP_CATALOGUE_NONE
