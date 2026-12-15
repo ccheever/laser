@@ -666,7 +666,9 @@ pub fn test_sh_zero_reverse() -> bool:
 	raw[0]=0x8000000000000000
 	raw[1]=0x8000000000000000
 	if not sh_zero_domain(mark: 2,fmt: 0,raw: raw.as_slice(),axis: 5): return false
-	if not sh_zero_domain(mark: 2,fmt: 0,raw: raw.as_slice(),axis: 7): return false
+	return sh_zero_domain(mark: 2,fmt: 0,raw: raw.as_slice(),axis: 7)
+
+pub fn test_sh_scrub_nan_neighbor() -> bool:
 	// Rust partition_point returns the very first equal value. Advancing
 	// on equality here would compare with the NaN on its right.
 	var xs: FixedArray[f32,2]=fixed_new()

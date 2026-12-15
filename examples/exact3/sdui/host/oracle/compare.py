@@ -6,6 +6,12 @@ def compare(run,root,work):
     os.environ['SH_ABI']=str(work/'abi')
     ref=work/'stock'
     source=Path('oracle/compare.rs').read_text()+Path('oracle/generated.rs').read_text()
+    source+='\n'+Path('oracle/writers.rs').read_text()
+    # Reuse the actual chart adapter with the stock crate's argument and
+    # result types. Inherent methods belong to the defining crate.
+    adapter=Path('oracle/adapter/chart.rs').read_text()
+    source+='\nmod chart_adapter {\nuse exact_sdui_host::{ChartHitTarget,ChartVectorLowering,ChartMark};\n'
+    source+=adapter[:adapter.index('impl ChartMark')]+adapter[adapter.index('pub fn scrub_nearest'):]+'\n}\n'
     for name,pat in [('PRJ','sh_recode\\(b: '),('SDV','sh_roundtrip\\(b: '),('MATH','sh_math\\(ast: '),('DGL','sh_diagram\\(wire: b".*?", spec: ')]:
         items=re.findall(pat+'(b"[^"]*")',Path('oracle/vectors.lsrk').read_text())
         vals=[ast.literal_eval(x) for x in items]

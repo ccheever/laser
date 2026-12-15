@@ -10,6 +10,10 @@ mod projection {
     use exact_sdui_host::*;
     use exact_sdui_wire::{NodeKind,NumFmt,WireError};
     /*project*/
+    pub fn written(sc:&ProjectedScene,prev:Option<&ProjectedScene>,since:u32)
+            ->(Vec<u8>,Result<Vec<u8>,WireError>) {
+        (json(sc),encode(sc,prev,since))
+    }
     pub fn check(input:&[u8],t:&mut [u64])->bool{
         let r=ProjectedScene::from_prj1_bytes(input);
         let status=k::sh_prj_decode(input,t).unwrap();
@@ -60,6 +64,7 @@ fn verify(r:Result<Vec<u8>,WireError>,a:u64,b:&[u8],input:&[u8])->bool{
     }
 }
 fn main(){
+    writers::compare_outputs();
     let mut seed=0x1222facecafe;
     let mut tmp=vec![];
     let mut rows=vec![0;4096*29+5];
