@@ -1,11 +1,13 @@
 use crate::{k, Fault};
 use exact_game_core::CueKey;
 pub const LEDGER: usize = 4096;
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub struct Ledger {
     state: [u64; 3],
     rows: Vec<u64>,
     view: Vec<CueKey>,
+    snapshot: Vec<u64>,
+    published: usize,
 }
 impl Default for Ledger {
     fn default() -> Self {
@@ -27,6 +29,8 @@ impl Ledger {
             state,
             rows: vec![0; words as usize],
             view: Vec::with_capacity(LEDGER),
+            snapshot: vec![0; words as usize],
+            published: 0,
         }
     }
     pub fn clear(&mut self) {
@@ -37,7 +41,9 @@ impl Ledger {
         self.state[1]
     }
     pub fn words(&mut self) -> &[u64] {
-        &self.rows[..self.state[0] as usize * 5]
+        self.published =
+            k::ga_ledger_words(&self.state, &self.rows, &mut self.snapshot).unwrap() as usize;
+        &self.snapshot[..self.published]
     }
     pub fn keys(&self) -> &[CueKey] {
         &self.view
@@ -65,3 +71,17 @@ impl Ledger {
         }
     }
 }
+impl PartialEq for Ledger {
+    fn eq(&self, other: &Self) -> bool {
+        k::ga_ledger_equal(
+            &self.state,
+            &other.state,
+            &self.rows,
+            &other.rows,
+            &self.snapshot[..self.published],
+            &other.snapshot[..other.published],
+        )
+        .unwrap()
+    }
+}
+impl Eq for Ledger {}

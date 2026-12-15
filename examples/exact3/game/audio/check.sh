@@ -13,6 +13,7 @@ ln -sf wasm-ld "$S/bin/wasm-ld-21"
 export GA_CLANG="$(command -v clang)"
 export PATH="$PWD/oracle:$S/bin:$PATH"
 source oracle/prepare.sh
+export GA_CLANG
 cat "$S/expand.lsrk" "$S/definitions.lsrk" $(cat modules) oracle/replay.lsrk oracle/fixtures.lsrk oracle/digest.lsrk >"$S/audio.lsrk"
 "$LASER" verify "$S/audio.lsrk" --lean --json > "$S/lean.json"
 "$LASER" build "$S/audio.lsrk" --lean --release --target=native64 --emit-abi "$S/abi" --static-lib "$S/libaudio.a" >"$S/build.log"
@@ -28,7 +29,7 @@ for d in "$CARGO_TARGET_DIR"/release/build/*/*/out; do deps+=(-L "dependency=$d"
 for dep in core audio; do
   deps+=(--extern "exact_game_$dep=$(cat "$S/release-$dep.path")")
 done
-cp oracle/{main,vectors}.rs "$S/"
+cp oracle/{main,vectors,boundaries}.rs oracle/adapter/rows.rs "$S/"
 mkdir -p "$S/adapter"
 cp oracle/adapter/reverse.rs "$S/adapter/"
 cp "$R/tests/common/stream.rs" "$S/stream.rs"
@@ -48,6 +49,7 @@ cat "$S/audio.lsrk" "$S/vectors.lsrk" >"$S/suite.lsrk"
 "$LASER" test "$S/suite.lsrk" | tee "$S/test.log"
 "$LASER" build "$S/suite.lsrk" --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=8388608 -o "$S/suite.wasm"
 node oracle/wasm.mjs | tee "$S/wasm.log"
+(cd "$R"; cargo test --offline --locked --no-fail-fast -p exact-game-audio -p exact-game-music) > "$S/reference.log" 2>&1 || { tail -60 "$S/reference.log"; exit 1; }
 bash oracle/adapter/run.sh
 bash oracle/harvest.sh
 python3 oracle/check.py

@@ -4,7 +4,7 @@ For each mutation clone only the edited definition and callers on the
 path to one existing vector. The rest of the program is unmodified and
 shared. A compile error or an unexpected trap does not kill a mutant.
 """
-import json, os, re, subprocess
+import os, re, subprocess
 from pathlib import Path
 
 cases = [
@@ -17,6 +17,7 @@ cases = [
     ('ratio','math','ga_fixed','65536.0','65535.0'),
     ('name','math','ga_named','return gd_fnv1a(name)','return 0'),
     ('order','ledger','ga_ledger_push','if ga_before(','if not ga_before('),
+    ('snapshot','ledger','ga_ledger_equal','last_a.len!=last_b.len: return false','last_a.len!=last_b.len: return true'),
     ('undo','retry','ga_retry','state[8]!=32','state[8]==32'),
     ('sequence','retry','ga_retry','state[4]=first','state[4]=first+1'),
     ('message','receipt','ga_sentence','the command at sequence','the command of sequence'),
@@ -32,6 +33,27 @@ cases = [
     ('oscillator','plain','ga_frame','gm_sin(ga_tau*t)','gm_sin(t)'),
     ('filter','heard','ga_frames_into','m[2]==0 and (a.low','m[2]!=0 and (a.low'),
     ('bus','plain','ga_sum','bus[p]=bus[p]+x','bus[p]=bus[p]-x'),
+    ('delivery','delivery','ga_delivery','row[8]=ordinal','row[8]=ordinal+1'),
+    ('truncated_cue','delivery','ga_delivery','return 479','return 1'),
+    ('defaults','builder','ga_builder','if op==1: row[10]=word','if op==1: row[10]=0'),
+    ('drop','builder','ga_publish','return not panicking','return panicking'),
+    ('rolloff','distance','ga_distance_gain','let far=gm_max','let far=gm_min'),
+    ('linear','distance','ga_distance_gain','if seed==58','if seed==0'),
+    ('exponent','distance','ga_falloff','power< -126.0','power< -1.0'),
+    ('trailing','malformed','ga_wire_rows','seed!=10','seed!=0'),
+    ('offset','malformed','ga_wire_command','r.fault!=17','r.fault!=0'),
+    ('bad_tag','malformed','ga_wire_command','tag>8','tag>11'),
+    ('plain_bank','bank','ga_bank_read','return 486','return 472'),
+    ('pcm','bank','ga_bank_encode','kind: 3, bits: a[p+3]','kind: 3, bits: a[p+2]'),
+    ('shift','admission','ga_shift','if end<=m[11]','if end<m[11]'),
+    ('queue','admission','ga_count','return m[15]-m[16]','return m[15]+1'),
+    ('bad_rate','admission','ga_push','return 451','return 452'),
+    ('zero_hz','admission','ga_push','return 452','return 453'),
+    ('old','admission','ga_push','return 454','return 455'),
+    ('changed','admission','ga_push','return 455','return 456'),
+    ('missing','admission','ga_push','return 456','return 453'),
+    ('no_history','admission','ga_reserve','return 466','return 467'),
+    ('render_size','admission','ga_reserve','return 469','return 470'),
     ('digest','plain','ga_digest','final_rounds: 3','final_rounds: 2'),
 ]
 

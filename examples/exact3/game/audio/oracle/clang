@@ -4,4 +4,4 @@ args=()
 for arg in "$@"; do
   if [[ $arg != -fuse-ld=lld ]]; then args+=("$arg"); fi
 done
-exec "${GA_CLANG:-clang}" -ffp-contract=off "${args[@]}"
+exec "${GA_CLANG:?set GA_CLANG}" -ffp-contract=off "${args[@]}"

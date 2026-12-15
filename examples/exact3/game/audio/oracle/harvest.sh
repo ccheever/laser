@@ -17,6 +17,10 @@ for variant in stock overlay; do
         file=$(cat "$S/$variant-$dep.path")
         if [[ $dep == audio ]]; then audio="$file"; else deps+=(--extern "exact_game_core=$file"); fi
     done
+    cp "$here/oracle/probe.rs" "$S/probe.rs"
+    rustc --edition 2021 -O -Cdebug-assertions=yes -Coverflow-checks=yes "${deps[@]}" \
+        --extern "exact_game_audio=$audio" "$S/probe.rs" -o "$S/probe"
+    "$S/probe" "$S/$variant.pcm" > "$S/$variant.probes"
     mkdir -p "$S/$variant-traces"
     rustc --edition 2021 --crate-name ga_observe --crate-type rlib -O -Cdebug-assertions=yes \
         "${deps[@]}" --extern "reference=$audio" "$here/oracle/harvest.rs" -o "$S/libga_observe.rlib"
@@ -30,3 +34,5 @@ for variant in stock overlay; do
     done
 done
 diff -qr "$S/stock-traces" "$S/overlay-traces"
+cmp "$S/stock.pcm" "$S/overlay.pcm"
+cmp "$S/stock.probes" "$S/overlay.probes"
