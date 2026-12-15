@@ -56,3 +56,19 @@ def diagnostics():
     for i,line in enumerate(Path('oracle/errors.tsv').read_text().splitlines()):
         payload,expected=line.split('\t',1)
         yield ['plan_error_'+str(i),21,list(bytes.fromhex(payload)),0,expected]
+
+
+def replay_tests(cases):
+    code=''
+    code+=Path('oracle/protocol.lsrk').read_text()
+    code+=''.join(tests(cases))+''.join(invalid(cases))
+    for i,row in enumerate(Path('oracle/fields.tsv').read_text().splitlines()):
+        s,want=row.split('\t')
+        code+=f'''
+pub fn test_cli_emit_field_{i}() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	if cli_emit_name(s: b"{s}", field: true, edit dst: dst.as_mut_slice())!={len(want)}: return false
+	return dst.as_slice().eq_at(0,b"{want}")
+'''
+    return code
