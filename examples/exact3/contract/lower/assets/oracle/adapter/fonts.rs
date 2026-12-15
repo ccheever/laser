@@ -195,33 +195,49 @@ impl Lowerer<'_> {
                 authored.extend(props);
                 let source = &face.source;
                 let fail = |code, msg: &str| failure(code, &f.name, source, msg, &props, face.span);
-                let rc = k::cl_assets_font_source(source.as_bytes(), &authored, j as u32).unwrap();
-                if rc != 0 {
-                    return Err(fail(rc, ""));
-                }
-                let full = root.join(source);
-                let real = full.canonicalize().map_err(|e| fail(9, &e.to_string()))?;
-                if !k::cl_assets_local(
-                    real.as_os_str().as_encoded_bytes(),
-                    root.as_os_str().as_encoded_bytes(),
-                )
-                .unwrap()
-                {
-                    return Err(fail(10, ""));
-                }
-                std::fs::File::open(&real).map_err(|_| fail(10, ""))?;
                 let start = text.len() as u32;
                 text.push_str(source);
                 let mut row = [start, text.len() as u32, props[2], lo, hi, 0, 0, 0, 0];
-                let bytes = std::fs::read(&real).unwrap_or_default();
-                if k::cl_assets_face(&bytes, &mut row).unwrap() == 1 {
-                    let m = real.metadata().ok();
-                    self.font_files.push((
-                        full,
-                        real,
-                        m.as_ref().map_or(u64::MAX, |m| m.len()),
-                        m.and_then(|m| m.modified().ok()),
-                    ));
+                let full = root.join(source);
+                let mut real = std::path::PathBuf::new();
+                let mut bytes = vec![];
+                let mut phase = 0;
+                let mut result: std::io::Result<()> = Ok(());
+                loop {
+                    phase = k::cl_assets_font_step(
+                        phase,
+                        result.is_ok(),
+                        root.as_os_str().as_encoded_bytes(),
+                        real.as_os_str().as_encoded_bytes(),
+                        source.as_bytes(),
+                        &authored,
+                        j as u32,
+                        &bytes,
+                        &mut row,
+                    )
+                    .unwrap();
+                    result = match phase {
+                        0 => break,
+                        11 => full.canonicalize().map(|p| real = p),
+                        12 => std::fs::File::open(&real).map(drop),
+                        13 => std::fs::read(&real).map(|b| bytes = b),
+                        14 => {
+                            let m = real.metadata().ok();
+                            self.font_files.push((
+                                full.clone(),
+                                real.clone(),
+                                m.as_ref().map_or(u64::MAX, |m| m.len()),
+                                m.and_then(|m| m.modified().ok()),
+                            ));
+                            Ok(())
+                        }
+                        code => {
+                            return Err(fail(
+                                code,
+                                &result.err().map(|e| e.to_string()).unwrap_or_default(),
+                            ))
+                        }
+                    };
                 }
                 rows.extend(row);
             }

@@ -5,6 +5,9 @@ impl Lowerer<'_> {
         &mut self,
         file: &File,
     ) -> exact_kernel_style::style::profiled::DeclarationScope {
+        let mut buf = [0; 32];
+        let n = asset_ffi::cl_assets_default_intent(&mut buf).unwrap();
+        let default = std::str::from_utf8(&buf[..n as usize]).unwrap();
         let mut declarations = vec![];
         for p in &file.color_profiles {
             let mut attrs = vec![];
@@ -47,7 +50,7 @@ impl Lowerer<'_> {
                 })
             };
             if let Some(source) = value(result[0]) {
-                let intent = value(result[1]).unwrap_or("relative-colorimetric");
+                let intent = value(result[1]).unwrap_or(default);
                 self.b.color_profile(&p.name, source, intent);
                 declarations.push((p.name.as_str(), source, intent));
             }

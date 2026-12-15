@@ -1,8 +1,7 @@
 use super::{hex,words};
-use std::path::Path;
-use exact_forma as forma;
 
 pub fn observe(){
+    missing();
     for target in ["ios","macos","watchos","tvos","web","linux","android","windows","IOS",""]{
         for sf in [false,true]{
             for svg in 0..3{
@@ -30,5 +29,19 @@ pub fn observe(){
     for (sf,view,path,svg) in [("","","",""),("bubble","0 0 10 10","evenodd:M1;M2","icons/é.svg")]{
         let r=Resolved{name:"i".into(),sf:sf.into(),view_box:view.into(),path:path.into(),svg:svg.into()};
         println!("form\t{}\t{}\t{}\t{}\t{}",hex(sf.as_bytes()),hex(view.as_bytes()),hex(path.as_bytes()),hex(svg.as_bytes()),hex(r.form().as_bytes()));
+    }
+}
+fn missing(){
+    for target in ["android","linux","windows","ios","web","watchos"]{
+        for sf in ["","gearshape","other"]{
+            let mut cx=LowerCx::default();
+            cx.targets.push(Target{name:target.into(),from:vec![]});
+            let icon=forma::Icon{name:"icon.a.b".into(),material:None,sf:(!sf.is_empty()).then(||sf.into()),svg:None,line:1,col:2,written:1};
+            let errors=declare(&mut cx,&[icon],&|_|Home{root:None,package:None},&|_,_|Span::default(),&|_|false);
+            let role=crate::symbols::role_by_apple_name(sf).unwrap_or("");
+            let other=non_apple_targets(&cx).first().map(|t|t.name.clone()).unwrap_or_default();
+            let msg=errors.first().map_or("",|e|&*e.message);
+            println!("missing_case\t{}\t{}\t{}\t{}\t{}",hex(target.as_bytes()),hex(sf.as_bytes()),hex(role.as_bytes()),hex(other.as_bytes()),hex(msg.as_bytes()));
+        }
     }
 }

@@ -329,10 +329,15 @@ pub(crate) fn role_or_accessory(cx: &LowerCx, name: &str) -> Option<&'static str
         .then_some(role)
 }
 pub(crate) fn mark_refused(cx: &mut LowerCx, names: impl IntoIterator<Item = String>) {
+    let incoming: Vec<_> = names.into_iter().collect();
+    let (s, ends) = pack(incoming.iter());
+    let mut text = vec![0; s.len()];
+    let mut ranges = vec![0; ends.len() * 2];
+    let count = k::cl_assets_append_refused(s.as_bytes(), &ends, &mut text, &mut ranges).unwrap();
     cx.icons_refused.extend(
-        names
-            .into_iter()
-            .filter(|s| k::cl_icons_mark_refused(&[], &[], s.as_bytes()).unwrap()),
+        ranges[..count as usize * 2]
+            .chunks_exact(2)
+            .map(|r| String::from_utf8(text[r[0] as usize..r[1] as usize].to_vec()).unwrap()),
     );
 }
 pub(crate) fn is_refused(cx: &LowerCx, name: &str) -> bool {

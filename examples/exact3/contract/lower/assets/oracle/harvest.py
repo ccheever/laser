@@ -33,10 +33,14 @@ pub fn observe(s:&str){
     println!("path\\t{}\\t{}\\t{}\\t{}\\t{}",hex(s.as_bytes()),is_outside(s),offset,hex(error.as_bytes()),exact_plan::is_portable_asset_path(s));
 }''')
     (work/'fonts.rs').write_text((oracle/'fonts.rs').read_text()+pieces(lower,'fonts',('fn join_pinned_weights',None)))
-    (work/'icon_svg.rs').write_text(pieces(lower,'icon_svg',('#[derive','/// The fix for a property')))
+    shutil.copy(lower/'icon_svg.rs',work)
+    (work/'icons').mkdir(exist_ok=True)
+    shutil.copy(lower/'icons/confined.rs',work/'icons')
     (work/'icons.rs').write_text((oracle/'icons.rs').read_text()+pieces(lower,'icons',
-        ('#[derive','/// Mark icons'),('fn apple','/// The package an icon'),
-        ('/// A target the app ships','/// Read each icon'),('pub(crate) fn without','/// The icons the plan')))
+        ('mod confined;', '/// The package an icon'), ('/// Where an icon', '    /// `icon`'),
+        ("    /// The SVG's file",None)))
+    (work/'symbols.rs').write_text('use exact_kernel_style::generated::SYMBOL_ROLES;\n'+pieces(lower,'symbols',
+        ('pub(crate) fn role_by_apple_name','/// The role a literal')))
     rows=[]
     def add(tag,s):
         if isinstance(s,str): s=s.encode()

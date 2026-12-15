@@ -222,6 +222,26 @@ fn cl_assets_form(sf,view,path,svg,want: Slice[u8]) -> bool:
   let n=cl_icons_form(sf:,view:,path:,svg:,edit dst: dst.as_mut_slice())
   return n==want.len and dst.as_slice().eq_at(0,want)
 
+fn cl_assets_description(name: Slice[u8], mask: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var origin: FixedArray[u8,256]=fixed_new()
+  var ends: FixedArray[u32,4]=fixed_new()
+  var pos: u32=0
+  var count: u32=0
+  for j in 0..<4:
+    let bit=as_u32(1)<<j
+    if (mask&bit)==0: continue
+    let space=origin.as_mut_slice()
+    let written=cl_assets_origin(name:,bit:,edit dst: space.tail_mut(pos))
+    if written>256-pos: return false
+    pos+=written
+    ends[count]=pos
+    count+=1
+  let indices=ends.as_slice()
+  var dst: FixedArray[u8,384]=fixed_new()
+  let used=cl_icons_described(name:,text: origin.as_slice(),ends: indices.take(count),edit dst: dst.as_mut_slice())
+  return used==expected.len and dst.as_slice().eq_at(0,expected)
+
 fn cl_assets_targets(s,text,raw: Slice[u8]) -> bool:
   facets no_gc, fuel
   var data: FixedArray[u8,256]=fixed_new()
@@ -232,24 +252,10 @@ fn cl_assets_targets(s,text,raw: Slice[u8]) -> bool:
   var at: u32=0
   for i in 0..<n:
     let name=all.take(rows[3*i+1]).tail(rows[3*i])
-    var origin: FixedArray[u8,256]=fixed_new()
-    var ends: FixedArray[u32,4]=fixed_new()
-    var pos: u32=0
-    var count: u32=0
-    for j in 0..<4:
-      let bit=as_u32(1)<<j
-      if (rows[3*i+2]&bit)!=0:
-        let space=origin.as_mut_slice()
-        pos+=cl_assets_origin(name:,bit:,edit dst: space.tail_mut(pos))
-        ends[count]=pos
-        count+=1
-    let indices=ends.as_slice()
-    var dst: FixedArray[u8,384]=fixed_new()
-    let used=cl_icons_described(name:,text: origin.as_slice(),ends: indices.take(count),edit dst: dst.as_mut_slice())
     let end=raw.read_u32_le(4*i)
-    if used!=end-at or not dst.as_slice().eq_at(0,text.take(end).tail(at)): return false
+    if not cl_assets_description(name:,mask: rows[3*i+2],expected: text.take(end).tail(at)): return false
     at=end
-  return true
+  return at==text.len
 
 @export_abi
 pub fn test_cl_assets_sound_requests() -> bool:
@@ -288,6 +294,13 @@ pub fn test_cl_assets_font_limits() -> bool:
 pub fn test_cl_assets_icon_state() -> bool:
   facets no_gc, fuel
   var h: FixedArray[u32,4]=fixed_new()
+  var path: FixedArray[u8,11]=fixed_new()
+  if cl_assets_resolve(template: true,odd: false,path: b"M12",edit dst: path.as_mut_slice())!=3 or not path.as_slice().eq_at(0,b"M12"): return false
+  if cl_assets_resolve(template: true,odd: true,path: b"M12",edit dst: path.as_mut_slice())!=11 or not path.as_slice().eq_at(0,b"evenodd:M12"): return false
+  if cl_assets_resolve(template: false,odd: true,path: b"M12",edit dst: path.as_mut_slice())!=0: return false
+  var short: FixedArray[u32,3]=fixed_new()
+  if cl_icons_clear(edit header: short.as_mut_slice(),reset: false): return false
+  if cl_icons_computed(edit header: short.as_mut_slice()): return false
   h[0]=1
   h[1]=2
   h[2]=3
@@ -305,3 +318,34 @@ pub fn test_cl_assets_icon_state() -> bool:
   if cl_icons_targets(s: b"null",admitted: true,dirs: 15,edit data: text.as_mut_slice(),edit rows: rows.as_mut_slice())!=0: return false
   if cl_icons_shipped_targets(s: b"null",dirs: 15,edit data: text.as_mut_slice(),edit rows: rows.as_mut_slice())!=4: return false
   return cl_icons_shipped_targets(s: b"{}",dirs: 7,edit data: text.as_mut_slice(),edit rows: rows.as_mut_slice())==3
+
+fn cl_assets_missing_case(target,sf,role,others,want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,2048]=fixed_new()
+  var ends: FixedArray[u32,1]=fixed_new()
+  ends[0]=others.len
+  let v=cl_assets_missing(name: b"icon.a.b",target:,has_sf: sf.len!=0,sf:,role:,svg: 0,package: false,owner: b"",file: b"",why: b"",fix: b"",others:,ends: ends.as_slice(),edit dst: buf.as_mut_slice())
+  if want.len==0: return v==0
+  return as_u32(v>>32)==1 and as_u32(v)==want.len and buf.as_slice().eq_at(0,want)
+
+@export_abi
+pub fn test_cl_assets_face_requests() -> bool:
+  facets no_gc, fuel
+  var row: FixedArray[u32,9]=fixed_new()
+  row[3]=CL_NONE
+  row[4]=CL_NONE
+  var authored: FixedArray[u32,3]=fixed_new()
+  for i in 0..<5:
+    var phase=i+10
+    if i==0: phase=0
+    let next=cl_assets_font_step(phase:,ok: i<3,root: b"/r",real: b"/r/assets/a.ttf",source: b"assets/a.ttf",authored: authored.as_slice(),index: 0,data: b"",edit row: row.as_mut_slice())
+    if i<4 and next!=i+11: return false
+    if i==4 and next!=0: return false
+  if row[3]!=400 or row[4]!=400 or row[5]!=1000 or row[6]!=1000: return false
+  for i in 0..<3:
+    var phase: u32=11
+    if i==2: phase=12
+    let rc=cl_assets_font_step(phase:,ok: i==1,root: b"/r",real: b"/root/a.ttf",source: b"",authored: authored.as_slice(),index: 0,data: b"",edit row: row.as_mut_slice())
+    if i==0 and rc!=9: return false
+    if i>0 and rc!=10: return false
+  return true

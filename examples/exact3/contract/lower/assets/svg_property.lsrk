@@ -6,9 +6,18 @@ fn cl_assets_span(a,b: u32) -> u64:
   return (as_u64(a)<<32)|as_u64(b)
 
 fn cl_assets_trim(s: Slice[u8], a,b: u32) -> u64:
-  let t=s.take(b)
-  let start=svg_trim(s: t,i: a)
-  return cl_assets_span(a: start,b: svg_end(s: t,i: start))
+  facets no_gc, fuel
+  var start=b
+  var end=b
+  var i=a
+  while i<b:
+    let scalar=base_scalar(s: s.take(b),at: i)
+    if as_u32(scalar)==CL_NONE: return cl_assets_span(a: b,b:)
+    if not base_whitespace(as_u32(scalar)):
+      if start==b: start=i
+      end=as_u32(scalar>>32)
+    i=as_u32(scalar>>32)
+  return cl_assets_span(a: start,b: end)
 
 fn cl_assets_matches(v: Slice[u8], r: u64, key: Slice[u8]) -> bool:
   if r==CL_ASSETS_ABSENT: return false
@@ -40,10 +49,10 @@ fn cl_assets_property(s,v: Slice[u8], rows: Slice[u32], i,end: u32, style: u64, 
         var b=as_u32(value)
         var priority=false
         if b-a>=9 and ks_word(text: t,first: b-9,end: b,pattern: b"important"):
-          let bang=svg_end(s: t.take(b-9),i: a)
+          let bang=as_u32(cl_assets_trim(s: t,a:,b: b-9))
           if bang>a and t[bang-1]==33:
             priority=true
-            b=svg_end(s: t.take(bang-1),i: a)
+            b=as_u32(cl_assets_trim(s: t,a:,b: bang-1))
         if priority or not important:
           winner=cl_assets_span(a:,b:)
           important=priority

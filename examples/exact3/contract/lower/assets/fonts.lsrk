@@ -153,3 +153,30 @@ pub fn cl_declare_fonts(s: Slice[u8], edit rows: Slice[u32]) -> u32:
     rows[at+3]=low
     rows[at+4]=high
   return total
+
+// One synchronous request at a time. 11 canonicalize, 12 probe open,
+// 13 read face, 14 retain metadata. The optional read can fail after
+// a successful probe, in which case the static defaults still apply.
+@export_abi
+pub fn cl_assets_font_step(phase: u32, ok: bool, root,real,source: Slice[u8], authored: Slice[u32], index: u32, data: Slice[u8], edit row: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if phase==0:
+    let rc=cl_assets_font_source(source:,faces: authored,index:)
+    if rc!=0: return rc
+    return 11
+  if phase==11:
+    if not ok: return 9
+    if not cl_assets_local(real:,root:): return 10
+    return 12
+  if phase==12:
+    if not ok: return 10
+    return 13
+  if phase==13:
+    var observed: u32=0
+    if ok: observed=cl_assets_face(bytes: data,edit row:)
+    else: observed=cl_assets_face(bytes: b"",edit row:)
+    if observed==CL_NONE: return CL_NONE
+    if observed==1: return 14
+    return 0
+  if phase==14: return 0
+  return CL_NONE

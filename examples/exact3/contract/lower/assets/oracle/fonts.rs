@@ -1,6 +1,6 @@
 use super::{hex,words};
 pub fn observe(){
-    for name in ["A","A, B","\"A,B\", serif","'serif'","SYSTEM-UI, -apple-system","Arial Black",
+    for name in ["A","A, B","\"A,B\", serif","'serif'","SYSTEM-UI, -apple-system","Arial Black","\u{a0}A\u{2002}, \u{3000}serif\u{2000}",
         "A,,B","'A","A\\ B","A\"B\"","'\"A\"'","A;","cursive","revert","1Sans","A, inherit",
         "𝄞, '🗾'", "A , \"B\" ,   C", &vec!["A";64].join(","),&vec!["B";65].join(",")]{
         let mut ends=vec![];

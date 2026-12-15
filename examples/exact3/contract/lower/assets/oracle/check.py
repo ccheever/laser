@@ -45,6 +45,7 @@ def replay(raw):
             labels,binary={
                 "confined":("missing dangling real expected size",[2]),
                 "family":("s code result raw",[0,2,3]),"faces":("raw want",[0,1]),
+                "missing_case":("target sf role others want",range(5)),
                 "draw":("name sf svg want step",[0,4]),"targets":("s text raw",range(3)),
                 "form":("sf view path svg want",range(5)),
                 "svg":("s view path odd why fix error",[0,1,2,4,5,6]),
@@ -71,8 +72,16 @@ def replay(raw):
 
 from join import join
 from harvest import harvest
+from faults import reject
+from integrate import integrate
 
 def main():
+    if mode==['mutate']:
+        import runpy
+        sys.argv=sys.argv[:1]
+        runpy.run_path(str(oracle/'mutate.py'))
+        return
+    assert mode in ([],['replay'],['harvest'],['bench']),mode
     source=join()
     (work/"assets.lsrk").write_text(source)
     rawfile=oracle/"vectors.tsv"
@@ -111,26 +120,21 @@ def main():
     run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
         *[a for x in names for a in ('--wasm-export','laser_'+x)],log='wasm')
     print(run('node',oracle/'wasm.js',str(count),log='node'),flush=True)
-    mutations=[('low>high','low>=high'),('if pairs.len<4','if pairs.len<3'),
-               ('size<=s.len-start','size<s.len-start'),
-               ('b"loading"','b"loadinG"'),('b"saturation"','b"Saturation"'),
-               ('b"GIF89a"','b"GIF89b"'),('rate>96000','rate>=96000'),
-               ('if mixed:', 'if not mixed:'),('if id==12:', 'if id==22:'),
-               ('if rule: return svg_ci','if not rule: return svg_ci'),
-               ('suffix.len<6','suffix.len<16')]
-    for i,(before,after) in enumerate(mutations):
-        assert source.count(before)==1,before
-        (work/'mut.lsrk').write_text(source.replace(before,after)+tests)
-        failure=run(laser,'test','mut.lsrk',log='mutation'+str(i),fail=True)
-        assert 'FAIL test_cl_' in failure,failure[:500]
-    pins={k:(Path(env['KPORT'])/v).read_text().strip() for k,v in [('exact3','exact3-pin'),('laser','compiler-pin')]}
+    mutations=reject(source,tests,laser,work,run)
+    integrated=integrate(tree,work,oracle,run)
+    pins=dict(exact3=env["EXACT3_PIN"],laser=env["K_PIN"])
     ev=dict(pins=pins,host=platform.platform(),rust=run('rustc','--version').strip(),
         k_sha256=hashlib.sha256(source.encode()).hexdigest(),
         vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
         rung1=dict(commands=['laser verify assets.lsrk --lean','laser '+' '.join(build)],approved=n,residual=m-n),
-        rung2=dict(commands=['rustc -O --edition=2024 axes.rs && ./axes','laser test suite.lsrk',
+        rung3=integrated,
+        rung2=dict(commands=['rustc -O --edition=2024 axes.rs && ./axes',
+        'cargo build --offline --locked --message-format=json -p contract-lower',
+        'rustc --edition=2024 harvest.rs with Cargo artifacts && ./harvest <requests.tsv',
+        'rustc --edition=2024 --test svg.rs with Cargo artifacts && ./svg --nocapture --test-threads=1',
+        'rustc --edition=2024 --test confined.rs && ./confined --nocapture','laser test suite.lsrk',
         'laser build suite.lsrk --target=wasm32 --release --lean with each test exported','node wasm.js '+str(count),
-        'laser test mut.lsrk for each edit'],vectors=cases,three_arm=count,wasm=count,refused=mutations))
+        'laser test mut.lsrk with independent copies of each changed function and its callers'],vectors=cases,total=sum(cases.values()),three_arm=count,wasm=count,refused=mutations))
     (src/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
 
 if __name__=='__main__': main()

@@ -269,3 +269,20 @@ pub fn cl_assets_missing(name,target: Slice[u8], has_sf: bool, sf,role: Slice[u8
     n=cl_put(edit dst:,pos: n,part: text.take(size))
     n=cl_put(edit dst:,pos: n,part: b" removes it")
   return cl_assets_span(a: id,b: n)
+
+// Preserve duplicates and input order when the design refuses a whole batch.
+@export_abi
+pub fn cl_assets_append_refused(text: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], edit ranges: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if ends.len>ranges.len/2 or text.len>dst.len: return CL_NONE
+  var at: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<at or end>text.len: return CL_NONE
+    let name=text.take(end).tail(at)
+    if not cl_text(name): return CL_NONE
+    ranges[2*i]=at
+    at=cl_put(edit dst:,pos: at,part: name)
+    ranges[2*i+1]=at
+  if at!=text.len: return CL_NONE
+  return ends.len

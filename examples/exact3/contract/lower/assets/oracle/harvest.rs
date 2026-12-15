@@ -116,3 +116,12 @@ fn main() {
         }
     }
 }
+mod symbols;
+mod cx {
+    use crate::icons::{Resolved,Target};
+    #[derive(Default)]
+    pub struct LowerCx {
+        pub icons:Vec<Resolved>,pub targets:Vec<Target>,pub icon_paths:Option<Vec<std::path::PathBuf>>,
+        pub icons_used:Vec<String>,pub icons_computed:bool,pub icons_refused:Vec<String>,
+    }
+}

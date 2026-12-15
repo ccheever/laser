@@ -13,6 +13,15 @@ vendor/svg/types.lsrk
 vendor/svg/lib.lsrk
 vendor/svg/text.lsrk
 vendor/svg/xml.lsrk
+vendor/svg/natural.lsrk
+vendor/svg/alnum.lsrk
+vendor/svg/css.lsrk
+vendor/svg/values.lsrk
+vendor/svg/schema.lsrk
+vendor/svg/lower.lsrk
+vendor/svg/cascade.lsrk
+vendor/svg/attribute.lsrk
+vendor/svg/diagnostics.lsrk
 font_axes.lsrk
 bundled.lsrk
 sounds.lsrk
