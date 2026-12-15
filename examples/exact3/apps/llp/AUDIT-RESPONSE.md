@@ -66,6 +66,22 @@ is `91ed8193` and Rust is 1.100.1. Counts are from the run recorded in
   `llp_entry` with the Rust header parser on generated documents. It is
   part of the 1,000,000 generated entries.
 
+## Found in this round
+
+### K kept the CR of CRLF lines in paragraphs and code
+
+Rust `build_page` builds paragraphs and fenced code from `str::lines`,
+which drops the CR of each CRLF ending. K copied the raw bytes. `llp_lines`
+in `blocks.lsrk` now drops each CR that precedes a LF, and `llp_cut` trims
+a final CRLF. Widget bodies keep their CR, as in Rust. `llp_segcase`
+vectors cut each document with the Rust segmenter and compare the K block
+list with the blocks of the Rust page.
+
+### Dead code removed
+
+`llp_blocks` always ran in reader mode. The other branches are gone, and
+the survivor row that explained them is removed.
+
 ## Every implementation file under kmutate (STEER 2)
 
 `kmutate` ran on `corpus`, `lib`, `reader`, `blocks`, `text` and `wire`

@@ -66,6 +66,30 @@ and the adapter's assertion panicked. Rust answers. The adapter now
 retries the completion with larger loans, as it already did for
 `ha_session`. Script 9 covers the case.
 
+### K kept the CR of CRLF lines in text and fenced code
+
+Rust `markdown_to_blocks` rebuilds text and fenced code from `str::lines`,
+which drops the CR of each CRLF ending. K copied the raw bytes, so a reply
+with CRLF line endings gave different block bodies. `ha_lines` in
+`blocks.lsrk` now drops each CR that precedes a LF, and the fenced code
+body trims a final CRLF. Widget bodies keep their CR, as in Rust. The
+per-segment vectors (`ha_segcase`) include CRLF text, code and widgets.
+
+### K kept the printed-ID memo where Rust replaces it
+
+Rust remembers the last printed ID as text. K keeps it as a number and
+uses 0 for any text that is not an entry ID. For `4294967296` K returned
+before updating the memo. After a retire blocked by a pending tool, Rust
+retired on the next printed ID and K did not. `ha_retire` now treats this
+text like every other non-ID. The directed sessions in `oracle/ref.rs`
+(`session_directed`) cover the empty, invalid, leading-zero and overflowing
+IDs between a blocked retire and the same ID again.
+
+### Dead code removed
+
+`ha_blocks` carried a reader mode that was always off and table widths
+that were never read. Both are gone; the Rust function has neither.
+
 ## Every implementation file under kmutate (STEER 2)
 
 `kmutate` ran on `keys`, `png`, `lib`, `session`, `blocks`, `text` and
