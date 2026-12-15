@@ -1,5 +1,80 @@
 # Studio audit response
 
+## Round 3 (audit of 3b5476346), compiler 9d7587d8
+
+The row stays partial at rung 3. The wrong results are fixed; the named
+remainder is serde_json's error text (below).
+
+### S-new2 and S-new3 — ignored numbers and strings
+
+serde skips an unknown member with IgnoredAny: the syntax and escapes
+are checked, a number is not converted to f64 and the bytes of a
+string are not checked as UTF-8. The K syntax pass (`st_valid`) no
+longer runs `base_validate` over the whole input or `base_accept` on
+numbers: `st_skip_string` checks escapes only and `st_atom` checks
+number syntax only. Keys of visited objects, unknown ones included,
+are still decoded (`st_identifier`), as serde decodes them. Vectors
+40 to 49 of type 14 and 40 to 41 of type 17 carry `1e309`, `1e-999`,
+`-1.0e+309`, a lone `\uD800`, an ignored `{"\ude00":1}`, a bad escape,
+an invalid number and a visited key `\ude00`; test_st_ignored_octet
+carries a raw `0xff` in an ignored string. The auditor observed K
+refusing these inputs; the differential has found no difference since.
+
+### S-new5 — deep ignored values
+
+The delimiter stack is a byte arena (`opens`) with no depth bound and
+each byte of the input is visited once, so time is linear in the
+input. `oracle/compare.rs` times depths 512, 1000, 5000, 20000 and 40000
+inside the check and records them in evidence.json.
+
+### S-new4 — pretty printing
+
+`Serialize` no longer emits a `RawValue`. K's `st_events` turns its wire
+document into events (object or array with a count, string, unsigned
+integer, boolean, null) and the adapter replays them through the
+caller's serializer, so `to_string_pretty` and `to_value` lay out what K
+decided. The session client checks the pretty bytes of
+Bounds::DECLARED, and the differential compares
+`to_string_pretty` of every accepted document between the unmodified
+crate and K's events.
+
+### S-new6 to S-new10 — accepted mutants
+
+Each seed is a fixed row of oracle/mutations.tsv and is refused in every
+check: trailing bytes after the document, a duplicate field, a
+one-element copies pair, `null` for a boolean and mode 3. The inputs
+are vectors 44, type 17 vector 40, type 35 vector 40, type 16 vector 40
+and test_st_ignored_octet's mode 3 call.
+
+### Generated inputs (R11) and limits (R12)
+
+`oracle/compare.rs` runs in the check: 1,050,000 grammar documents for
+each of the 15 type ids against the unmodified crate's serde derives,
+comparing the canonical bytes or the refusal, the pretty bytes from K's
+events, and for one document in four the positional round trip. It
+panics on the first difference.
+
+The remainder: a refusal carries no serde_json message. K returns -2
+and the adapter reports `invalid Studio value for type N`, where serde
+names the field, the expected type and the line and column. The row
+names that remainder.
+
+### Bypasses (R9)
+
+After the positive run the check makes `document()` return its input,
+then makes `events()` return a null event without calling K; the
+session client must panic on the K projection assertion each time.
+
+### Mutations
+
+kmutate seed 17, 150 faults per file, on board, codec and the new events
+file. Every survivor got a test (test_st_skip_strings,
+test_st_skip_numbers, test_st_skip_members, test_st_sum_shapes,
+test_st_events_*, test_st_ordinal_past_end) or a line in
+mutation-survivors.tsv; the reruns in oracle/kmutate.tsv show the
+remaining survivors are those lines.
+
+
 ## S1 — K owns the document
 
 The audit showed that returning the input from document() left the

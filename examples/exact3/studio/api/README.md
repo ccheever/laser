@@ -22,6 +22,7 @@ for actual progress. The implementing studio owns scheduling and live hosts.
 | Refused (code, message, fix), Refused::new | st_refused, st_new | error result |
 | Code (Unknown, Declared, NoHost, LiveBound, NotReproduced, Edit) | st_code | refusal |
 | Studio::call | st_call | client lends operation, implementer supplies one result |
+| Serialize for every type | st_events | K orders members and values, the caller's serializer formats |
 
 Run `./check.sh` from here. The benchmark compares constructing and
 serializing a refusal, alternating optimized implementations and checking bytes.
@@ -37,11 +38,32 @@ Its Slots implementations project records to arrays, enums to ordinal
 arrays and leaves to scalars. st_transform converts those arrays to the
 session JSON protocol in mode 1 and converts wire documents back to
 positions in mode 2. Mode 0 canonicalizes a wire document directly.
-The adapter uses raw JSON for the protocol boundary. K owns the names,
-schema, field order, required fields, constructor and bounds. Only
-Bounds::DECLARED is evaluated at build time. The adapter's own negative
-test returns its input from document() and requires a runtime failure.
-Other Serde formats and diagnostic wording are unverified.
+K owns the names, schema, field order, variant tags, required fields,
+duplicate and unknown-field rules, the constructor and bounds. Only
+Bounds::DECLARED is evaluated at build time.
+
+Serialization goes through st_events: K turns its wire document into
+a flat list of events (object or array with a count, string, unsigned
+integer, boolean, null), and the adapter replays them as serialize_map,
+serialize_seq and scalar calls. The caller's Serde serializer lays the
+values out, so `to_string`, `to_string_pretty` and `to_value` give the
+bytes the derives give. serde_json formatting and escaping are the
+serializer's work in the original crate as well, and stay there.
+
+Deserialization captures the input text through serde_json's RawValue,
+so it works with serde_json deserializers (`from_str`, `from_slice`,
+`from_reader`, `from_value`), which is how the session transport uses
+these types. K validates the whole document, including ignored members
+of any depth, as serde's IgnoredAny does: syntax and escapes are
+checked, an ignored number is not converted to f64, and the bytes of an
+ignored string are not checked as UTF-8. Visited keys, unknown ones
+included, are decoded and must be valid. The adapter parses K's
+positional output into a serde_json Value and converts its K-checked
+scalars into the field types. Diagnostic wording is not ported: a
+refusal is `invalid Studio value for type N`, where serde names the
+field. Other Serde data formats are not supported by the adapter.
+The adapter's own negative test returns its input from document() and
+requires a runtime failure.
 
 The Applied tag mapping is local in board.lsrk. The scratch manifest
 uses the already locked serde_json version. Run `./check.sh bench`

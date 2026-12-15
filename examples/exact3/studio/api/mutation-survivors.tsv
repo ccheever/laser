@@ -1,2 +1,13 @@
 file	line	was	became	equivalence
-codec.lsrk	329	>=	>	The schema is acyclic. Even the longest path through Said, Board, Cards, Made, Preview, Seen and its fields needs fewer than 32 three-word rows. Ignored values use a separate scanner. The stack cannot reach 96 words.
+codec.lsrk	362	top>=96	false	The schema is acyclic. Even the longest path through Said, Board, Cards, Made, Preview, Seen and its fields needs fewer than 32 three-word rows. Ignored values use a separate scanner. The stack cannot reach 96 words.
+events.lsrk	23	1	2	The cursor array holds one word and base_unquote writes only next[0]. A second unused word changes nothing.
+events.lsrk	81	e==i	false	A value reaching this line has passed st_valid and starts with a digit or a minus sign. With no digits the empty slice reaches base_integer which refuses it and the function returns -2 on the next line.
+codec.lsrk	103	after==0	false	A refused key leaves after at 0. base_space(s: 0) lands on the document's first non-space byte which is an opening bracket or brace and never the colon the next line requires. The input is refused either way.
+codec.lsrk	118	i==0	false	A refused value leaves i at 0 and the loop resumes at the document's first non-space byte. Inside a container that byte is an opening bracket or brace and is neither the closer nor a comma so the next test refuses. At top level 0 is not the input length so the first test refuses.
+codec.lsrk	150	<	<=	st_find runs on an object that st_valid accepted. Its scan always stops at the matching closing brace before the end of the input. p never equals s.len here.
+codec.lsrk	158	<	<=	As for line 150: a validated object always has a closing brace after a member. p is below s.len here.
+codec.lsrk	170	>	>=	When at equals dst.len the second test (dst.len-at is 0 and below key.len+2) refuses too.
+codec.lsrk	206	>=	>	Option ids are 200 plus a type id and type ids start at 1. No row has t equal to 200.
+codec.lsrk	262	c!=34	false	For a value that is not a string or object st_matches compares from p+1 which is a bracket or brace or quote or digit or space or the second letter of true false null. No variant label (lower-case letters and hyphens) matches and the lookup refuses with -2.
+codec.lsrk	311	not sequence	true	For a sequence row t is 9 or at least 100. st_member has no entries for those ids and returns 0 which is the value f already has.
+codec.lsrk	375	n==0	false	{"code": needs 8 bytes. If it does not fit the loan is under 8 bytes and every later write (a label of at least 6 bytes then 11 more) also fails so the function still returns -1.
