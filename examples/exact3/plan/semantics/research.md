@@ -244,3 +244,14 @@ source, semantic and edit outputs agreed byte for byte with the
 release Rust drivers. The mutation suite covers production K files
 in this group only. The codec, platform portability and real workloads
 remain separate questions.
+
+[observed] The [archive benchmark](audit.csv) repeated the 14-path
+workload, 10,000 passes per observation with three warmups and 15
+rotating measurements. Median elapsed times were 5.416 ms for K,
+1.368 ms for shipping Rust, 1.367 ms for the repeat control and
+1.966 ms for Rust checking UTF-8. Median paired K/Rust ratios were
+3.95 with quartiles 3.91–4.65 against shipping and 2.75 with quartiles
+2.54–2.77 against checked Rust. The repeat/shipping control ratio was
+0.998 with quartiles 0.994–1.006. These are exclusive sample quartiles
+on the shared host while the archive tests ran. Both path routines
+use constant scratch and no heap. Retain Rust.

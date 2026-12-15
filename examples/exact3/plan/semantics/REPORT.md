@@ -32,7 +32,12 @@ type boundaries. No test files are assigned to this lane.
 
 Run ./check.sh in examples/exact3/plan/semantics. The harness uses
 unmodified Rust tests, a scratch adapter and offline locked Cargo.
-See evidence.json for commands, exits and digests.
+See evidence.json for commands, exits and digests. The archive at
+b15ea2da1 was extracted with git archive HEAD. The build ran with
+RUST_TREE unset and the full check used a separate cold Cargo target.
+SHA-256 manifests of all 20,640 regular files matched before and after.
+Only documentation, recorded results and retirement of the superseded
+component-only receipt followed this code revision.
 
 - Stock and adapter each passed 164 exact-plan tests with 3 ignored
   and 28 exact-plan-analysis tests with none ignored. Another 78
@@ -44,6 +49,11 @@ See evidence.json for commands, exits and digests.
   and 174 component cases. Of these 617 checks, 597 compare Rust
   answers and 20 exercise private guards. The Wasm predicate subset
   has 480 Node comparisons.
+- All three arms passed the 617 checks. All 40 deliberate mutations
+  were rejected. Lean approved 95 sites with 47 residuals for predicates
+  and 2,384 with 657 residuals in the full native test library. These
+  modules overlap. Residuals retain runtime checks. The record audit
+  qualified 48 shared declarations and imported 38 in the test join.
 - Of 400 sampled mutations, kmutate exited 1 for components, base
   and edits. The survivors are two redundant component traversals,
   two early checks backed by the generated zero-row behavior and
@@ -54,6 +64,8 @@ See evidence.json for commands, exits and digests.
   also has 956 Rust lines, 417 Python lines, 28 Wasm runner lines,
   279 handwritten guard lines, 22 private state lines, 84 layout
   lines and 6 compressed test sources. The shell launcher has 11 lines.
+- npm run check passed the budgets, all 22 regression cases,
+  issue formatting and 1,497 references across 271 LLP documents.
 
 ## Standalone audit failure history
 
@@ -130,10 +142,10 @@ original ignored cases. No claims are made about unexecuted tests.
 ## Measurements and next steps
 
 ./check.sh bench measures portable asset paths on 14 font fixture
-inputs repeated 10,000 times per sample. K took a median 5.340 ms
-in 15 rotating samples. The median paired ratio was 3.91 times shipping
-Rust and 2.69 times Rust doing the same UTF-8 check. Neither kernel
-allocates on the heap. See update2.csv and research.md for quartiles,
+inputs repeated 10,000 times per sample. K took a median 5.416 ms
+in 15 rotating archive samples. The median paired ratio was 3.95 times
+shipping Rust and 2.75 times Rust doing the same UTF-8 check. Neither
+kernel allocates on the heap. See audit.csv and research.md for quartiles,
 the repeat control, shared-host noise and graph storage estimates.
 Integrated performance and process peak memory remain unmeasured.
 Retain shipping Rust.
