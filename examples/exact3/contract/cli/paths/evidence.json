@@ -83,6 +83,70 @@
         "exit": 0,
         "approved": 570,
         "residual": 451
+      },
+      {
+        "name": "verify_glob",
+        "cwd": "$WORK",
+        "command": "$LASER verify glob.lsrk --lean",
+        "exit": 0,
+        "approved": 25,
+        "residual": 22
+      },
+      {
+        "name": "build_glob",
+        "cwd": "$WORK",
+        "command": "$LASER build glob.lsrk --release --lean --emit-abi abi --static-lib libglob.a",
+        "exit": 0,
+        "approved": 87,
+        "residual": 64
+      },
+      {
+        "name": "verify_manifest",
+        "cwd": "$WORK",
+        "command": "$LASER verify manifest.lsrk --lean",
+        "exit": 0,
+        "approved": 46,
+        "residual": 56
+      },
+      {
+        "name": "build_manifest",
+        "cwd": "$WORK",
+        "command": "$LASER build manifest.lsrk --release --lean --emit-abi abi --static-lib libmanifest.a",
+        "exit": 0,
+        "approved": 709,
+        "residual": 560
+      },
+      {
+        "name": "verify_resolve",
+        "cwd": "$WORK",
+        "command": "$LASER verify resolve.lsrk --lean",
+        "exit": 0,
+        "approved": 46,
+        "residual": 61
+      },
+      {
+        "name": "build_resolve",
+        "cwd": "$WORK",
+        "command": "$LASER build resolve.lsrk --release --lean --emit-abi abi --static-lib libresolve.a",
+        "exit": 0,
+        "approved": 755,
+        "residual": 621
+      },
+      {
+        "name": "verify_package",
+        "cwd": "$WORK",
+        "command": "$LASER verify package.lsrk --lean",
+        "exit": 0,
+        "approved": 106,
+        "residual": 203
+      },
+      {
+        "name": "build_package",
+        "cwd": "$WORK",
+        "command": "$LASER build package.lsrk --release --lean --emit-abi abi --static-lib libpackage.a",
+        "exit": 0,
+        "approved": 861,
+        "residual": 824
       }
     ],
     "2": [
@@ -432,8 +496,8 @@
         "cwd": "$WORK",
         "command": "$LASER test exports_test.lsrk",
         "exit": 0,
-        "passed": 143,
-        "tests": 143
+        "passed": 144,
+        "tests": 144
       },
       {
         "name": "compile_export_sweep",
@@ -494,6 +558,267 @@
         "malformed": 315315
       },
       {
+        "name": "compile_glob_vectors",
+        "cwd": "$WORK",
+        "command": "rustc @glob_vectors.args",
+        "exit": 0
+      },
+      {
+        "name": "glob_answers",
+        "cwd": "$WORK",
+        "command": "./glob_vectors",
+        "exit": 0,
+        "cases": 323
+      },
+      {
+        "name": "generate_glob",
+        "cwd": "$WORK",
+        "command": "python3 glob_replay.py",
+        "exit": 0
+      },
+      {
+        "name": "replay_glob",
+        "cwd": "$WORK",
+        "command": "$LASER test glob_test.lsrk",
+        "exit": 0,
+        "passed": 324,
+        "tests": 324
+      },
+      {
+        "name": "compile_glob_sweep",
+        "cwd": "$WORK",
+        "command": "rustc @glob_sweep.args",
+        "exit": 0
+      },
+      {
+        "name": "generated_glob",
+        "cwd": "$WORK",
+        "command": "./glob_sweep",
+        "exit": 0,
+        "seed": "44a1be37",
+        "cases": 1000000,
+        "include": 73242,
+        "exclude": 74084
+      },
+      {
+        "name": "compile_manifest_vectors",
+        "cwd": "$WORK",
+        "command": "rustc @manifest_vectors.args",
+        "exit": 0
+      },
+      {
+        "name": "manifest_answers",
+        "cwd": "$WORK",
+        "command": "./manifest_vectors",
+        "exit": 0,
+        "cases": 108
+      },
+      {
+        "name": "generate_manifest",
+        "cwd": "$WORK",
+        "command": "python3 manifest_replay.py",
+        "exit": 0
+      },
+      {
+        "name": "replay_manifest",
+        "cwd": "$WORK",
+        "command": "$LASER test manifest_test.lsrk",
+        "exit": 0,
+        "passed": 110,
+        "tests": 110
+      },
+      {
+        "name": "compile_manifest_sweep",
+        "cwd": "$WORK",
+        "command": "rustc @manifest_sweep.args",
+        "exit": 0
+      },
+      {
+        "name": "generated_manifest",
+        "cwd": "$WORK",
+        "command": "./manifest_sweep",
+        "exit": 0,
+        "seed": "75ee2093",
+        "cases": 1000000,
+        "negative": 375910
+      },
+      {
+        "name": "compile_resolver_vectors",
+        "cwd": "$WORK",
+        "command": "rustc @resolver_vectors.args",
+        "exit": 0
+      },
+      {
+        "name": "resolution_answers",
+        "cwd": "$WORK",
+        "command": "./resolver_vectors",
+        "exit": 0,
+        "cases": 429
+      },
+      {
+        "name": "generate_resolution",
+        "cwd": "$WORK",
+        "command": "python3 resolution_replay.py",
+        "exit": 0
+      },
+      {
+        "name": "replay_resolve",
+        "cwd": "$WORK",
+        "command": "$LASER test resolve_test.lsrk",
+        "exit": 0,
+        "passed": 155,
+        "tests": 155
+      },
+      {
+        "name": "replay_package",
+        "cwd": "$WORK",
+        "command": "$LASER test package_test.lsrk",
+        "exit": 0,
+        "passed": 276,
+        "tests": 276
+      },
+      {
+        "name": "compile_resolution_cases",
+        "cwd": "$WORK",
+        "command": "rustc @resolution_cases.args",
+        "exit": 0
+      },
+      {
+        "name": "control_resolver",
+        "cwd": "$WORK",
+        "command": "./resolution_cases control",
+        "exit": 0
+      },
+      {
+        "name": "bypass_resolver_resolve",
+        "cwd": "$WORK",
+        "command": "./resolution_cases resolve",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_resolver_resolve_in",
+        "cwd": "$WORK",
+        "command": "./resolution_cases resolve_in",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_resolver_resolve_within",
+        "cwd": "$WORK",
+        "command": "./resolution_cases resolve_within",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_resolver_resolve_within_in",
+        "cwd": "$WORK",
+        "command": "./resolution_cases resolve_within_in",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_resolver_resolve_reading_in",
+        "cwd": "$WORK",
+        "command": "./resolution_cases resolve_reading_in",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_resolver_resolve_view",
+        "cwd": "$WORK",
+        "command": "./resolution_cases resolve_view",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_resolver_resolve_view_in",
+        "cwd": "$WORK",
+        "command": "./resolution_cases resolve_view_in",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_resolver_read",
+        "cwd": "$WORK",
+        "command": "./resolution_cases read",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_resolver_read_in",
+        "cwd": "$WORK",
+        "command": "./resolution_cases read_in",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_resolver_read_under",
+        "cwd": "$WORK",
+        "command": "./resolution_cases read_under",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_resolver_read_under_in",
+        "cwd": "$WORK",
+        "command": "./resolution_cases read_under_in",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_resolver_root",
+        "cwd": "$WORK",
+        "command": "./resolution_cases root",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_resolver_pinned_declarations",
+        "cwd": "$WORK",
+        "command": "./resolution_cases pinned_declarations",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_resolver_member_declares",
+        "cwd": "$WORK",
+        "command": "./resolution_cases member_declares",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_resolver_package_design",
+        "cwd": "$WORK",
+        "command": "./resolution_cases package_design",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "resolution_filesystem",
+        "cwd": "$WORK",
+        "command": "./resolution_cases",
+        "exit": 0,
+        "cases": 4641,
+        "refused": 3852
+      },
+      {
+        "name": "compile_resolver_sweep",
+        "cwd": "$WORK",
+        "command": "rustc @resolver_sweep.args",
+        "exit": 0
+      },
+      {
+        "name": "generated_resolution",
+        "cwd": "$WORK",
+        "command": "./resolver_sweep",
+        "exit": 0,
+        "seed": "187ef92a",
+        "cases": 1000000,
+        "refused": 934337,
+        "io": 334256
+      },
+      {
         "name": "audit_root",
         "cwd": "$WORK/audit",
         "command": "kmutate root.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/root-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test root_test.lsrk'",
@@ -528,7 +853,7 @@
             "was": ">=",
             "became": ">",
             "result": "SURVIVED",
-            "seconds": "3",
+            "seconds": "5",
             "source": "if used>=total: return 0"
           },
           {
@@ -538,7 +863,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "4",
+            "seconds": "6",
             "source": "if n<0: return -2"
           }
         ],
@@ -559,7 +884,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "4",
+            "seconds": "5",
             "source": "return base_compare(a: left, b: right)<0"
           },
           {
@@ -569,7 +894,7 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "4",
+            "seconds": "6",
             "source": "if not cli_walk_swap(a: i, b: j, edit rows:): return false"
           },
           {
@@ -579,7 +904,7 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "3",
+            "seconds": "6",
             "source": "if not cli_walk_sift(data:, start: i, count:, edit rows:): return false"
           },
           {
@@ -589,7 +914,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "3",
+            "seconds": "5",
             "source": "while i>1:"
           }
         ],
@@ -599,364 +924,244 @@
         "name": "audit_exports",
         "cwd": "$WORK/audit",
         "command": "kmutate exports.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/exports-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test exports_test.lsrk'",
+        "exit": 0,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_glob",
+        "cwd": "$WORK/audit",
+        "command": "kmutate glob.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/glob-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test glob_test.lsrk'",
+        "exit": 0,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_manifest",
+        "cwd": "$WORK/audit",
+        "command": "kmutate manifest.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/manifest-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test manifest_test.lsrk'",
         "exit": 1,
         "seeded": 40,
-        "refused": 37,
+        "refused": 35,
         "survivors": [
           {
-            "file": "exports.lsrk",
-            "line": "79",
+            "file": "manifest.lsrk",
+            "line": "24",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "12",
+            "source": "if length>dst.len: return -1"
+          },
+          {
+            "file": "manifest.lsrk",
+            "line": "39",
+            "class": "1",
+            "was": "matched<0",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "13",
+            "source": "if matched<0: return -1"
+          },
+          {
+            "file": "manifest.lsrk",
+            "line": "96",
             "class": "1",
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "9",
-            "source": "if nodes.len-n<7: return -1"
+            "seconds": "11",
+            "source": "if n<0: return n"
+          },
+          {
+            "file": "manifest.lsrk",
+            "line": "105",
+            "class": "1",
+            "was": ">=",
+            "became": ">",
+            "result": "SURVIVED",
+            "seconds": "10",
+            "source": "if size>=0: meta[0]=as_u32(size)"
+          },
+          {
+            "file": "manifest.lsrk",
+            "line": "125",
+            "class": "1",
+            "was": "chosen<0",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "10",
+            "source": "if chosen<0: return chosen"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_resolve",
+        "cwd": "$WORK/audit",
+        "command": "kmutate resolve.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/resolve-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test resolve_test.lsrk'",
+        "exit": 0,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_package",
+        "cwd": "$WORK/audit",
+        "command": "kmutate package.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/package-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test package_test.lsrk'",
+        "exit": 1,
+        "seeded": 40,
+        "refused": 27,
+        "survivors": [
+          {
+            "file": "package.lsrk",
+            "line": "65",
+            "class": "1",
+            "was": "as_u64(arena.len)<need or as_u64(base.len)<need or as_u64(dst.len)<need",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "13",
+            "source": "if as_u64(arena.len)<need or as_u64(base.len)<need or as_u64(dst.len)<need: return -1"
+          },
+          {
+            "file": "package.lsrk",
+            "line": "66",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "SURVIVED",
+            "seconds": "12",
+            "source": "if as_u64(buf.len)<need or as_u64(tmp.len)<need or as_u64(aux.len)<need or as_u64(value.len)<need: return -1"
+          },
+          {
+            "file": "package.lsrk",
+            "line": "75",
+            "class": "1",
+            "was": "member",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "15",
+            "source": "if member:"
+          },
+          {
+            "file": "package.lsrk",
+            "line": "135",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "13",
+            "source": "if active and cli_under(root: policy, path: tmp.take(n))<0:"
+          },
+          {
+            "file": "package.lsrk",
+            "line": "231",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "15",
+            "source": "if end==CLI_NO_ANCESTOR or (state[4]!=0 and cli_under(root: bound, path: dir.take(end))<0):"
+          },
+          {
+            "file": "package.lsrk",
+            "line": "298",
+            "class": "1",
+            "was": "entry<2",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "15",
+            "source": "if entry<2: return -2"
+          },
+          {
+            "file": "package.lsrk",
+            "line": "352",
+            "class": "1",
+            "was": "and",
+            "became": "or",
+            "result": "SURVIVED",
+            "seconds": "15",
+            "source": "if ok and cli_under(root: bound, path: reply)>=0:"
+          },
+          {
+            "file": "package.lsrk",
+            "line": "361",
+            "class": "1",
+            "was": ">=",
+            "became": ">",
+            "result": "SURVIVED",
+            "seconds": "16",
+            "source": "if n>=0:"
+          },
+          {
+            "file": "package.lsrk",
+            "line": "369",
+            "class": "1",
+            "was": "phase==55",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "12",
+            "source": "if phase==55:"
           }
         ],
         "timeouts": [
           {
-            "file": "exports.lsrk",
-            "line": "126",
+            "file": "package.lsrk",
+            "line": "90",
+            "class": "1",
+            "was": "phase==1",
+            "became": "true",
+            "result": "timeout",
+            "seconds": "180",
+            "source": "if phase==1:"
+          },
+          {
+            "file": "package.lsrk",
+            "line": "184",
+            "class": "1",
+            "was": "phase==13",
+            "became": "true",
+            "result": "timeout",
+            "seconds": "180",
+            "source": "if phase==13:"
+          },
+          {
+            "file": "package.lsrk",
+            "line": "191",
+            "class": "1",
+            "was": "phase==14",
+            "became": "true",
+            "result": "timeout",
+            "seconds": "180",
+            "source": "if phase==14:"
+          },
+          {
+            "file": "package.lsrk",
+            "line": "250",
             "class": "1",
             "was": "==",
             "became": "!=",
             "result": "timeout",
             "seconds": "180",
-            "source": "if done==CLI_NO_NODE and first!=CLI_NO_NODE:"
-          },
-          {
-            "file": "exports.lsrk",
-            "line": "129",
-            "class": "1",
-            "was": "and",
-            "became": "or",
-            "result": "timeout",
-            "seconds": "180",
-            "source": "if fallback!=CLI_NO_NODE and done!=fallback:"
+            "source": "if phase==30:"
           }
         ]
       }
     ],
-    "3": [
-      {
-        "name": "stock",
-        "cwd": "$WORK",
-        "command": "python3 $CLI/oracle/adapter/integrate.py stock paths",
-        "exit": 0
-      },
-      {
-        "name": "reference_suite",
-        "cwd": "$WORK/tree",
-        "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
-        "exit": 101,
-        "error": "\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --bin contract`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
-        "contract": {
-          "passed": 2275,
-          "failed": 116,
-          "ignored": 4
-        },
-        "exact-agent-mcp": {
-          "passed": 19,
-          "failed": 0,
-          "ignored": 0
-        },
-        "render": 5,
-        "fmt_direct": 8,
-        "unsaved_direct": 2,
-        "fmt_unsaved": 28,
-        "sdk_root": 2,
-        "asset_paths": 13,
-        "resolve": 1,
-        "failures": [
-          "a_ported_entry_that_keeps_no_omissions_is_refused",
-          "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
-          "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
-          "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
-          "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
-          "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
-          "borders::an_empty_font_family_keeps_its_written_bit",
-          "borders::two_value_shorthands_split_into_their_rows",
-          "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
-          "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
-          "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
-          "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
-          "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
-          "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
-          "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
-          "compose::a_view_when_and_a_state_as_name_the_contract_form",
-          "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
-          "current::a_refresh_and_a_with_value_leave_it_current",
-          "current::new_arguments_are_not_current_until_their_answer_lands",
-          "current::the_placeholder_is_not_current_and_the_answer_is",
-          "diagnostics::authored::authored_refusals_name_the_fix",
-          "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
-          "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
-          "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
-          "diagnostics::unknown_types_list_named_choices_at_the_original_import",
-          "document::heads_take_no_space_and_the_agent_reports_the_active_one",
-          "document::routes_declare_their_render_and_activation_policies",
-          "document::scroll_document_marks_the_page_scroller_and_nothing_else",
-          "document::the_innermost_active_head_wins_field_by_field",
-          "every_app_compiles_to_the_same_plan_through_the_ported_entry",
-          "forma_icons::a_grouped_row_carries_an_svg_only_icon",
-          "forma_serve::check::tests::the_newest_job_is_built_and_a_failure_under_the_key_stands",
-          "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
-          "headings::font_inherit_clears_every_font_longhand",
-          "insets::dismiss_reaches_the_host_as_a_blur_command",
-          "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
-          "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
-          "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
-          "lint::a_platform_colour_is_a_plan_literal_never_data",
-          "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
-          "lint::the_element_lint_finds_nothing_in_any_app",
-          "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
-          "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
-          "lists::index_of_and_split_take_list_steps",
-          "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
-          "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
-          "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
-          "live_time::live_time_advances_without_evaluating_the_app",
-          "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
-          "llp1223_001::llp1223_first_class_typed_ast",
-          "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
-          "llp1223_003::llp1223_real_app_vnext_dogfooding",
-          "llp1248_wave1_bit_identical_plans_across_flagship_apps",
-          "miswiring::a_template_location_names_its_path",
-          "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
-          "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
-          "named_windows::a_rooted_router_survives_a_reload",
-          "named_windows::a_window_opened_at_a_route_is_rooted_there",
-          "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
-          "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
-          "packages::exact_content_draws_round_buttons_and_answer_tiles",
-          "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
-          "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
-          "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
-          "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
-          "plain_plans_keep_their_wire_image",
-          "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
-          "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
-          "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
-          "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
-          "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
-          "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
-          "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
-          "rem::the_apps_percentage_follows_the_hosts_size",
-          "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
-          "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
-          "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
-          "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
-          "shared_derives::executable_call_limit_names_the_load_instruction",
-          "sheet_page::a_modal_route_is_on_the_pages_background",
-          "spelling::review_cases_values_in_keyframes_composites_and_author_names",
-          "style_chrome_a11y_api_query",
-          "styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name",
-          "styles_rows::a_class_choice_is_the_class_it_chooses",
-          "styles_rows::explicit_clear_intent_differs_from_a_missing_class_row",
-          "styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount",
-          "styles_rows::non_web_hosts_accept_and_ignore_containment_properties",
-          "styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again",
-          "tables::a_rows_cells_may_come_from_a_for",
-          "theme::a_plan_without_overrides_leaves_another_sessions_its_own",
-          "theme::a_refused_boot_keeps_the_threads_overrides",
-          "theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles",
-          "theme::a_reload_with_other_overrides_re_presents",
-          "theme::a_role_replaced_by_a_tint_role_paints_the_tint",
-          "theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it",
-          "theme::an_unbound_resolve_beside_another_session_asserts - should panic",
-          "theme::two_plans_each_read_their_own_names",
-          "theme::white_on_an_accent_fill_is_not_one_scheme",
-          "timelines::a_row_outside_its_grammar_is_refused_by_name",
-          "top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert",
-          "top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events",
-          "transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values",
-          "typography::text_box_trims_a_paragraph_to_its_edges",
-          "visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else",
-          "visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared",
-          "vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note",
-          "vocab::contextual_attributes_are_refused_elsewhere",
-          "vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling",
-          "vocab::every_concepts_code_compiles_and_its_names_are_its_own",
-          "vocab::no_name_prints_the_card_and_all_prints_every_table",
-          "vocab::the_grammars_words_each_answer_in_under_a_kilobyte",
-          "when::a_refresh_while_idle_asks_nothing",
-          "when::a_store_write_settles_while_a_store_reader_sleeps",
-          "when::closing_lets_go_of_the_request_and_keeps_the_value",
-          "when::opening_asks_and_its_answer_is_current",
-          "when::waking_asks_again_and_is_not_current_until_it_answers"
-        ]
-      },
-      {
-        "name": "install",
-        "cwd": "$WORK",
-        "command": "python3 $CLI/oracle/adapter/integrate.py install paths",
-        "exit": 0
-      },
-      {
-        "name": "adapter_suite",
-        "cwd": "$WORK/tree",
-        "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
-        "exit": 101,
-        "error": "0 filtered out; finished in 0.19s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
-        "contract": {
-          "passed": 2275,
-          "failed": 116,
-          "ignored": 4
-        },
-        "exact-agent-mcp": {
-          "passed": 19,
-          "failed": 0,
-          "ignored": 0
-        },
-        "render": 5,
-        "fmt_direct": 8,
-        "unsaved_direct": 2,
-        "fmt_unsaved": 28,
-        "sdk_root": 2,
-        "asset_paths": 13,
-        "resolve": 1,
-        "failures": [
-          "a_ported_entry_that_keeps_no_omissions_is_refused",
-          "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
-          "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
-          "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
-          "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
-          "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
-          "borders::an_empty_font_family_keeps_its_written_bit",
-          "borders::two_value_shorthands_split_into_their_rows",
-          "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
-          "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
-          "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
-          "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
-          "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
-          "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
-          "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
-          "compose::a_view_when_and_a_state_as_name_the_contract_form",
-          "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
-          "current::a_refresh_and_a_with_value_leave_it_current",
-          "current::new_arguments_are_not_current_until_their_answer_lands",
-          "current::the_placeholder_is_not_current_and_the_answer_is",
-          "diagnostics::authored::authored_refusals_name_the_fix",
-          "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
-          "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
-          "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
-          "diagnostics::unknown_types_list_named_choices_at_the_original_import",
-          "document::heads_take_no_space_and_the_agent_reports_the_active_one",
-          "document::routes_declare_their_render_and_activation_policies",
-          "document::scroll_document_marks_the_page_scroller_and_nothing_else",
-          "document::the_innermost_active_head_wins_field_by_field",
-          "every_app_compiles_to_the_same_plan_through_the_ported_entry",
-          "forma_icons::a_grouped_row_carries_an_svg_only_icon",
-          "forma_rows_check::a_worst_case_write_is_checked_within_the_budget",
-          "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
-          "headings::font_inherit_clears_every_font_longhand",
-          "insets::dismiss_reaches_the_host_as_a_blur_command",
-          "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
-          "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
-          "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
-          "lint::a_platform_colour_is_a_plan_literal_never_data",
-          "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
-          "lint::the_element_lint_finds_nothing_in_any_app",
-          "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
-          "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
-          "lists::index_of_and_split_take_list_steps",
-          "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
-          "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
-          "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
-          "live_time::live_time_advances_without_evaluating_the_app",
-          "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
-          "llp1223_001::llp1223_first_class_typed_ast",
-          "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
-          "llp1223_003::llp1223_real_app_vnext_dogfooding",
-          "llp1248_wave1_bit_identical_plans_across_flagship_apps",
-          "miswiring::a_template_location_names_its_path",
-          "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
-          "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
-          "named_windows::a_rooted_router_survives_a_reload",
-          "named_windows::a_window_opened_at_a_route_is_rooted_there",
-          "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
-          "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
-          "packages::exact_content_draws_round_buttons_and_answer_tiles",
-          "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
-          "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
-          "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
-          "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
-          "plain_plans_keep_their_wire_image",
-          "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
-          "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
-          "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
-          "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
-          "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
-          "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
-          "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
-          "rem::the_apps_percentage_follows_the_hosts_size",
-          "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
-          "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
-          "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
-          "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
-          "shared_derives::executable_call_limit_names_the_load_instruction",
-          "sheet_page::a_modal_route_is_on_the_pages_background",
-          "spelling::review_cases_values_in_keyframes_composites_and_author_names",
-          "style_chrome_a11y_api_query",
-          "styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name",
-          "styles_rows::a_class_choice_is_the_class_it_chooses",
-          "styles_rows::explicit_clear_intent_differs_from_a_missing_class_row",
-          "styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount",
-          "styles_rows::non_web_hosts_accept_and_ignore_containment_properties",
-          "styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again",
-          "tables::a_rows_cells_may_come_from_a_for",
-          "theme::a_plan_without_overrides_leaves_another_sessions_its_own",
-          "theme::a_refused_boot_keeps_the_threads_overrides",
-          "theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles",
-          "theme::a_reload_with_other_overrides_re_presents",
-          "theme::a_role_replaced_by_a_tint_role_paints_the_tint",
-          "theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it",
-          "theme::an_unbound_resolve_beside_another_session_asserts - should panic",
-          "theme::two_plans_each_read_their_own_names",
-          "theme::white_on_an_accent_fill_is_not_one_scheme",
-          "timelines::a_row_outside_its_grammar_is_refused_by_name",
-          "top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert",
-          "top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events",
-          "transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values",
-          "typography::text_box_trims_a_paragraph_to_its_edges",
-          "visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else",
-          "visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared",
-          "vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note",
-          "vocab::contextual_attributes_are_refused_elsewhere",
-          "vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling",
-          "vocab::every_concepts_code_compiles_and_its_names_are_its_own",
-          "vocab::no_name_prints_the_card_and_all_prints_every_table",
-          "vocab::the_grammars_words_each_answer_in_under_a_kilobyte",
-          "when::a_refresh_while_idle_asks_nothing",
-          "when::a_store_write_settles_while_a_store_reader_sleeps",
-          "when::closing_lets_go_of_the_request_and_keeps_the_value",
-          "when::opening_asks_and_its_answer_is_current",
-          "when::waking_asks_again_and_is_not_current_until_it_answers"
-        ]
-      }
-    ]
+    "3": []
   },
   "env": {
     "CARGO_MANIFEST_DIR": "$RUST_TREE/contract/cli",
     "TMPDIR": "$WORK"
   },
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "integration_groups": [
-    "paths"
-  ],
-  "integration_delta": {
-    "only_in_adapter": [
-      "forma_rows_check::a_worst_case_write_is_checked_within_the_budget"
-    ],
-    "only_in_stock": [
-      "forma_serve::check::tests::the_newest_job_is_built_and_a_failure_under_the_key_stands"
-    ]
-  },
-  "integration_tmpdir": "$CARGO_TARGET_DIR/../contract-fixtures",
-  "integration_target": "$WORK/tree/target",
   "failed_steps": [
-    "audit_exports",
-    "integration"
+    "audit_package"
   ]
 }

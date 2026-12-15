@@ -582,3 +582,18 @@ agreed on all 250094 refusals and 749906 complete manifests. The
 generator varied the actual Send body, nested shape, consequence,
 route, query and face. It included 499840 Send bodies. The adapter
 comparison includes the domain-separated hash of every success.
+
+### Render and path integration during the compiler change
+
+The root check with package resolution linked under 2f0700f0 saw
+2,275 passing tests and 116 failures on stock. The adapted crate
+had 2,276 passes and 115 failures. Each ignored four, and the 19
+dependent tests passed twice. Only stock failed the Forma row write
+budget, at 10.419873 ms. The two lists have 115 common names.
+The package audit still had the four timeouts and nine survivors
+from before the transition guard. The run failed both Cargo suites
+and detected the update to 9d7587d8. Its logs are archived under
+scratch/old-resolution. The parallel agent driver had completed
+all native comparisons and parity replays, including the million
+complete plans. I stopped its first audit after the compiler change.
+Earlier replay counts are historical until repeated under the new pin.
