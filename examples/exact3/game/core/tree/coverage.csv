@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/core/src/hier.rs,820,src,partial,3,hier.lsrk roots.lsrk batch.lsrk world.lsrk frames.lsrk error.lsrk,Root search and order and frame decisions integrated. Rust drives generic World step and rebuild and typed publication. Joined World batches replayed separately.
 game/core/src/hier/api.rs,241,src,complete,3,api.lsrk world.lsrk frames.lsrk,Live checks and ancestor requests and keep-world refusals and intrusive patches and iterators and read dependencies. Store and Read apply effects.
-game/core/src/hier/copy.rs,146,src,partial,3,copy.lsrk world.lsrk,Dirty word selection and merge and placement and pose requests. Rust drives the marked page and presence streams and lends the chain.
+game/core/src/hier/copy.rs,146,src,partial,3,copy.lsrk world.lsrk,K selects marked page and word requests and membership and presence effects. Awaiting full run on the new interface.
 game/core/src/hier/validate.rs,187,src,complete,3,validate.lsrk,Run expansion and tag decoding and dense checks. Schema supplies the wire plan. Store supplies life observations.
 game/core/src/tests/hier.rs,109,test,replayed,3,oracle/adapter/run.py,Two internal membership checks including rebuild.
 game/core/tests/hier/breaks.rs,302,test,replayed,2,oracle/between.lsrk oracle/adapter/run.py,Four break tests through the adapter. Four pure interpolation cases via captured callbacks in three arms.

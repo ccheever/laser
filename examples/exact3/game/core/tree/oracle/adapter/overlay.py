@@ -74,7 +74,17 @@ orig_copy=(original/"hier/copy.rs").read_text()
 c+=orig_copy[orig_copy.index("impl World {"):]
 c=c.replace("super::local(self, e)?;", "entity(k::gc_world_pose_now(super::local(self,e).is_some(),bits(Some(e))).unwrap())?;")
 c=c.replace("self.column::<WorldPose>();\n        self.record(crate::read::Dependency::Lives);","self.tree_observe(5,Entity::default());")
-c=c.replace("(store.at(index), present)", "{let r=k::gc_read_poses_marked(bits(store.at(index)),present).unwrap(); (entity(r.entity),r.present!=0)}")
+c=body(c,"pub fn poses_marked(", """        self.tree_observe(5,Entity::default());
+        let store = &self.world.store;
+        let mut marked = store.marked_presence::<WorldPose>(since);
+        std::iter::from_fn(move || {
+            let next=marked.next();
+            let (index,present)=next.unwrap_or_default();
+            let q=k::gc_tree_presence(next.is_some(),index,present).unwrap();
+            if q.request==0 {return None;}
+            let r=k::gc_read_poses_marked(bits(store.at(q.index)),q.present!=0).unwrap();
+            Some((entity(r.entity),r.present!=0))
+        })""")
 (src/"hier/copy.rs").write_text(c)
 h=between(h,"/// What is known above", "pub(super) fn links", (here/"roots.rs").read_text())
 h=h.replace("sort: crate::data::SortScratch,","sort: SortLoans,")

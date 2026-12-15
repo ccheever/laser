@@ -115,6 +115,7 @@ for i,(status,count,found,raw) in enumerate(signatures):
     blob=literal(bytes.fromhex(raw))
     tests+=f"\npub fn test_gc_tree_signatures_{i}() -> bool:\n\treturn gc_tree_inspect(bytes: {blob}, count: {count}, found: {found})=={status}\n"
 tests+=(here/"private.lsrk").read_text()
+tests+=(here/"stream.lsrk").read_text()
 tests+=(here/"branches.lsrk").read_text()
 for i,case in enumerate(saved):
     blob=literal(b"".join(struct.pack("<Q",int(x)) for x in case))

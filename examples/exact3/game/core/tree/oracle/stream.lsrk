@@ -1,0 +1,63 @@
+fn gc_tree_page_probe(page: u64, rows, word: u32, marks: Slice[u64], all, answered: bool, edit ids: Slice[u32]) -> GcTreeScan:
+	return gc_tree_scan(page:, links: 1, poses: 2, matrices: 3, rows:, word:, marks:, all:, answered:, relation: 1, pose: 2, matrix: 4, edit dst: ids)
+
+pub fn test_gc_tree_scan_boundaries() -> bool:
+	var a: FixedArray[u64, 2]=fixed_new()
+	var b: FixedArray[u32, 64]=fixed_new()
+	a[0]=15
+	a[1]=7
+	b[0]=42
+	let marks=a.as_slice()
+	let ids=b.as_mut_slice()
+	let stop=gc_tree_page_probe(page: 3, rows: 128, word: 0, marks:, all: false, answered: false, edit ids:)
+	if stop.request!=0: return false
+	let ask=gc_tree_page_probe(page: 2, rows: 128, word: 0, marks:, all: false, answered: false, edit ids:)
+	if ask.request!=2 or ask.word!=0 or ids[0]!=42: return false
+	let first=gc_tree_page_probe(page: 2, rows: 128, word: 0, marks:, all: false, answered: true, edit ids:)
+	if first.request!=3 or first.word!=1 or first.count!=3 or ids[2]!=258: return false
+	let last=gc_tree_page_probe(page: 33554431, rows: 128, word: 1, marks:, all: true, answered: false, edit ids:)
+	if last.request!=3 or last.word!=2 or ids[0]!=0xffffffc0: return false
+	let end=gc_tree_page_probe(page: 0, rows: 128, word: 2, marks:, all: true, answered: false, edit ids:)
+	let past=gc_tree_page_probe(page: 33554432, rows: 128, word: 1, marks:, all: true, answered: true, edit ids:)
+	let bad=gc_tree_page_probe(page: 0, rows: 65, word: 0, marks:, all: true, answered: true, edit ids:)
+	let bad_words=gc_tree_page_probe(page: 0, rows: 128, word: 0, marks: marks.take(1), all: true, answered: true, edit ids:)
+	let empty=gc_tree_page_probe(page: 0, rows: 0, word: 0, marks:, all: true, answered: true, edit ids:)
+	if end.request!=1 or past.request!=4 or bad.request!=4 or bad_words.request!=4 or empty.request!=4: return false
+	let short=gc_tree_page_probe(page: 0, rows: 64, word: 0, marks:, all: true, answered: true, edit ids: ids.take_mut(63))
+	return short.request==4 and ids[0]==0xffffffc0
+
+pub fn test_gc_tree_place_cursor() -> bool:
+	var a: FixedArray[u32, 2]=fixed_new()
+	a[0]=3
+	a[1]=5
+	let set=a.as_slice()
+	let request=gc_tree_placement(set:, roots: set, moved: set, at: 1, root_at: 0, moved_at: 0, observed: false, alive: false, parented: false, member: false, faults: 0)
+	if request.request!=1 or request.index!=5 or request.at!=1: return false
+	let write=gc_tree_placement(set:, roots: set, moved: set, at: 1, root_at: 0, moved_at: 0, observed: true, alive: true, parented: true, member: false, faults: 0)
+	if write.request!=3 or write.placed!=1 or write.merged!=2 or write.at!=2 or write.roots_at!=1 or write.moved_at!=1: return false
+	let done=gc_tree_placement(set:, roots: set, moved: set, at: 2, root_at: 1, moved_at: 1, observed: false, alive: false, parented: false, member: false, faults: 0)
+	let gone=gc_tree_presence(has: true, index: 12, present: false)
+	let live=gc_tree_presence(has: true, index: 4, present: true)
+	let end=gc_tree_presence(has: false, index: 5, present: true)
+	return done.request==0 and gone.request==1 and gone.index==12 and gone.present==0 and live.present==1 and end.request==0
+
+pub fn test_gc_tree_last_run() -> bool:
+	var a: FixedArray[u32, 1]=fixed_new()
+	let high=gc_tree_relation(bytes: b"\x01\x00\x00\x00\xfe\xff\xff\xff\x01\x00\x00\x00", edit indices: a.as_mut_slice())
+	if high.status!=0 or a[0]!=0xfffffffe: return false
+	let full=gc_tree_relation(bytes: b"\x01\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff", edit indices: a.as_mut_slice())
+	return full.status==2 and full.count==0xffffffff and a[0]==0xfffffffe
+
+pub fn test_gc_tree_two_roots() -> bool:
+	var a: FixedArray[u64, 28]=fixed_new()
+	var seen: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<4:
+		a[i*7]=as_u64(i)
+		for j in 0..<5: a[i*7+1+j]=GC_TREE_NONE
+		a[i*7+6]=0
+	for i in 0..<2:
+		a[i*14+4]=as_u64(i*2+1)
+		a[i*14+5]=as_u64(i*2+1)
+		a[i*14+8]=as_u64(i*2)
+	let check=gc_tree_reach(rows: a.as_slice(), edit seen: seen.as_mut_slice(), children: 2, trees: true, mark: true, cost: 0)
+	return check.rule==0 and check.checked==14 and seen[0]==0 and seen[1]==1 and seen[2]==0 and seen[3]==1
