@@ -1,0 +1,26 @@
+seam	kind	rows waiting	lines waiting	state
+parser_session	object	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs,contract/syntax/src/parser/migration.rs	2157	open
+name_spans	map	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs,contract/syntax/src/parser/migration.rs	2157	open
+expression_ranges	storage	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs,contract/syntax/src/parser/migration.rs	2157	open
+syntax_errors	payload	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs,contract/syntax/src/parser/migration.rs	2157	open
+migration_edits	storage	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs,contract/syntax/src/parser/migration.rs	2157	open
+child_results	payload	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	open
+block_item	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	open
+statement_parser	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	open
+discarding	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	open
+pending_calls	storage	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	open
+hidden_declarations	storage	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	open
+file_or_partial	payload	contract/syntax/src/parser.rs,contract/syntax/src/parser/migration.rs	1745	open
+file_all	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/migration.rs	1745	open
+attribute_value	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/migration.rs	1745	open
+margin_values	map	contract/syntax/src/parser.rs,contract/syntax/src/parser/migration.rs	1745	open
+source_lines	storage	contract/syntax/src/parser.rs,contract/syntax/src/parser/migration.rs	1745	open
+declaration_children	callback	contract/syntax/src/parser.rs	1430	open
+view_children	callback	contract/syntax/src/parser.rs	1430	open
+normalize_merged	callback	contract/syntax/src/parser.rs	1430	open
+collection_writes	map	contract/syntax/src/parser.rs	1430	open
+span_constructor	object	contract/syntax/src/lib.rs	369	open
+debug_formatter	callback	contract/syntax/src/lib.rs	369	open
+coordinate_hasher	callback	contract/syntax/src/lib.rs	369	open
+apply_edits	callback	contract/syntax/src/parser/migration.rs	315	open
+is_retired	callback	contract/syntax/src/parser/migration.rs	315	open
