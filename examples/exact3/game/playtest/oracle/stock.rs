@@ -112,9 +112,10 @@ fn looks() {
     let mut snap: LookSnapshot = include!(concat!(env!("WORK"), "/snapshot.rs"));
     selection::run(snap.clone());
     let targets: Vec<_> = snap.seen.iter().map(|s| s.owner.clone()).collect();
-    for mode in 0..10 {
+    let original_snap = snap.clone();
+    for mode in 0..12 {
         for target in std::iter::once(None).chain(targets.iter().map(Some)) {
-            let cap = [128, 1, 0, 4, 10, 9, 10, 10, 10, 10][mode];
+            let cap = [128, 1, 0, 4, 10, 9, 10, 10, 10, 10, 8, 8][mode];
             let (rows, truncated) = match target {
                 Some(t) => (
                     original::resolve_owner_actionability(&snap, t)
@@ -177,6 +178,13 @@ fn looks() {
                 snap.seen[0].rect_px = [0.0, 0.0, 0.0, -0.0];
                 snap.seen[1].rect_px = [-0.0, -0.0, -0.0, 0.0];
             }
+            9 => {
+                snap = original_snap.clone();
+                snap.seen.truncate(2);
+                snap.seen[0].owner = Owner::Entity(Entity { index: 1, generation: 1 });
+                snap.seen[1].owner = Owner::Instance { scope: (1, 1), key: Rc::from(&[][..]) };
+            }
+            10 => snap.seen[1].owner = snap.seen[0].owner.clone(),
             _ => snap.seen.clear(),
         }
     }
