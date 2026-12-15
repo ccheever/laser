@@ -1,35 +1,40 @@
+use super::views::Views;
 use contract::functions;
-use std::sync::OnceLock;
 use vocab_k::ffi;
+const SOURCE: &str = include_str!("card.md");
 
 fn get(id: u32) -> String {
     super::copied(|dst| ffi::cli_vocab_section(id, dst))
 }
+fn fields(id: u32) -> String {
+    super::copied(|dst| ffi::cli_vocab_fields(id, dst))
+}
 fn section(key: &str) -> &'static str {
     assert_eq!(key, "rules");
-    static RULES: OnceLock<String> = OnceLock::new();
-    RULES.get_or_init(|| get(0))
+    Views::new(0, SOURCE).field()
 }
-fn overrides() -> std::collections::BTreeMap<String, String> {
-    let fields = get(1);
-    fields
-        .split_terminator('\0')
-        .collect::<Vec<_>>()
-        .chunks_exact(2)
-        .map(|v| (v[0].into(), v[1].into()))
-        .collect()
+#[derive(Default)]
+struct Overrides(Vec<(String, String)>);
+impl Overrides {
+    fn keys(&self) -> impl Iterator<Item = &String> {
+        self.0.iter().map(|pair| &pair.0)
+    }
 }
-fn lines(id: u32) -> Vec<String> {
-    get(id)
-        .trim_end_matches('\n')
-        .lines()
-        .map(|line| line.strip_prefix("  ").unwrap().to_owned())
-        .collect()
+fn overrides() -> Overrides {
+    Overrides(
+        fields(0)
+            .split_terminator('\0')
+            .collect::<Vec<_>>()
+            .chunks_exact(2)
+            .map(|v| (v[0].into(), v[1].into()))
+            .collect(),
+    )
 }
 fn function_lines() -> (Vec<String>, String) {
-    let mut standard = lines(2);
-    let intrinsic = standard.pop().unwrap();
-    (standard, intrinsic)
+    (
+        fields(1).split_terminator('\0').map(String::from).collect(),
+        fields(2),
+    )
 }
 struct TagLine {
     tags: Vec<&'static str>,
@@ -37,20 +42,19 @@ struct TagLine {
     events: Vec<&'static str>,
 }
 fn tag_lines() -> Vec<TagLine> {
-    static TAGS: OnceLock<String> = OnceLock::new();
-    TAGS.get_or_init(|| get(3))
-        .split_terminator('\0')
-        .collect::<Vec<_>>()
-        .chunks_exact(3)
-        .map(|row| TagLine {
-            tags: row[0].split_whitespace().collect(),
-            attrs: row[1].split_whitespace().collect(),
-            events: row[2].split_whitespace().collect(),
-        })
-        .collect()
+    let mut data = Views::new(1, SOURCE);
+    let mut rows = Vec::new();
+    while data.more() {
+        rows.push(TagLine {
+            tags: data.list(),
+            attrs: data.list(),
+            events: data.list(),
+        });
+    }
+    rows
 }
 fn steps() -> Vec<String> {
-    lines(4)
+    fields(3).split_terminator('\0').map(String::from).collect()
 }
 fn operations() -> String {
     get(5)

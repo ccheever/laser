@@ -2,12 +2,21 @@
 import re,shutil
 from pathlib import Path
 
+def traced(root, work, h):
+    shutil.copy(root/'oracle/trace.rs', h)
+    src = (work/'tryabi/tryout.rs').read_text()
+    src, count = re.subn(r'(let st = unsafe \{ laser_cli_[^\n]+;)',r'\1 crate::trace::hit();',src)
+    assert count == src.count('pub fn cli_') and count > 0
+    (h/'bindings.rs').write_text(src)
+
 def check(root,work,rust,run,report):
     h=work/'sections/cli/src'
     probes=h/'probes'
     probes.mkdir(exist_ok=True)
-    shutil.copy(work/'tryabi/tryout.rs',h/'bindings.rs')
+    traced(root,work,h)
     shutil.copy(root/'oracle/bypass.rs',h)
+    shutil.copy(root/'oracle/adapter/views.rs',probes)
+    for name in ['card.md','concepts.md']:shutil.copy(rust/'contract/cli/src/vocab'/name,probes)
     shutil.copy(work/'h/cli/src/raw_functions.rs',h)
     src=(rust/'contract/cli/src/vocab.rs').read_text()
     (h/'vocab.rs').write_text(src+'\npub fn projected()->Vec<String>{card::projected()}\npub fn whole_card()->String{card::card()}\n')
@@ -22,10 +31,15 @@ def check(root,work,rust,run,report):
             match=re.search(r'\bfn '+name+r'\([^{}]*\)[^{]*\{',source)
             assert match,name
             end=match.end()
-            source=source[:end]+'\nif std::env::args().nth(1).as_deref()==Some("'+name+'"){return Default::default();}\n'+source[end:]
+            early = '\nif std::env::args().nth(1).as_deref()==Some("'+name+'"){return Default::default();}\n'
+            guard = 'let _guard = crate::RequireK(crate::trace::Trace::start());\n'
+            if name == 'signature':
+                guard += 'if std::env::args().nth(1).as_deref()==Some("stock"){return contract::functions::signature(f);}\n'
+            source=source[:end]+early+guard+source[end:]
             names.append(name)
         ((h if file=='functions' else probes)/(file+'.rs')).write_text(source)
     run(2,'rustc','--edition=2021','-Adead_code','-Aunused_imports','-Cpanic=abort','-O','sections/cli/src/bypass.rs','-L','.','-lstatic=tryout','@commands.args','-o','private_bypass')
     run(2,'./private_bypass')
     for name in names:run(2,'./private_bypass',name,early=True)
+    run(2,'./private_bypass','stock',early=True)
     report['private_bypasses']=len(names)

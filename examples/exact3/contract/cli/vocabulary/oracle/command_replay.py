@@ -1,8 +1,8 @@
 import json, gzip, os, shutil
 from link import link
-import stage
+import stage, views, bypass
 
-order = stage.modules + "catalog styles elements entries listing hints lookup vocab projections".split()
+order = stage.modules + "catalog styles elements entries listing hints lookup vocab projections views".split()
 
 def lit(s):
     return 'b"'+''.join({34:'\\"',92:'\\\\',10:'\\n',9:'\\t',13:'\\r'}.get(b,chr(b) if 32<=b<127 else '\\x%02x'%b) for b in s.encode())+'"'
@@ -64,6 +64,9 @@ def cli(root,work,rust,run,report,bench=False):
         run(2,*cmd,'--cfg','bench','-Aunreachable_code')
         run(2,'./commands')
         return
+    bypass.traced(root,work,h)
+    cmd.append("--cfg")
+    cmd.append("trace_k")
     run(2,*cmd)
     keys=json.loads((oracle/'inputs.json').read_text())
     captured=json.loads((oracle/'captured.json').read_text())
@@ -77,6 +80,7 @@ def cli(root,work,rust,run,report,bench=False):
     report.update(commands=len(rows),captured=len(captured),distinct_captured=len(set(map(tuple,captured))),random_and_boundary=len(extra))
     projections=sections(root,work,rust,run,False)
     report['sections']=len(projections.split('pub fn test_cli_section_'))-1
+    projections+='\n'+views.tests(root,rust,lit)
     generated(root,work,rust,run,report)
     (work/'vtest.lsrk').write_text(src+'\n'+projections+'\n'+tests(rows)+'\n'+(oracle/'bounds.lsrk').read_text())
     run(2,laser,'test','vtest.lsrk','--pilot-fuel','500000000')
@@ -90,6 +94,9 @@ def cli(root,work,rust,run,report,bench=False):
     try:
         run(2,*cmd,'-o','bypass')
         run(2,'./bypass',bypass=True)
+        (work/'adapter/vocab.rs').write_text('pub use crate::vocab::run;')
+        run(2,*cmd,'-o','substitute')
+        run(2,'./substitute',bypass=True)
     finally:
         shutil.copy(oracle/'adapter/vocab.rs',work/'adapter')
 

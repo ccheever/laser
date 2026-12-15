@@ -39,20 +39,28 @@ fn cli_v_card_call(edit dst: Slice[u8], edit w: CliVWriter, name: Slice[u8], id:
 			cli_v_field(edit dst:, edit w:, t: CLI_V_OVERRIDES, id: over+1)
 		return
 
-fn cli_function_lines(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
+fn cli_v_standard_lines(wire: bool, edit dst: Slice[u8], edit w: CliVWriter) -> unit:
 	let order=CLI_V_SORTED
 	for i in 0..<order.len:
 		let id=as_u32(order[i])
 		let name_id=id
 		let name=CLI_V_STDLIB.tail(cli_v_start(t: CLI_V_STDLIB, id: name_id)).take(cli_v_size(t: CLI_V_STDLIB, id: name_id))
-		cli_v_put(edit dst:, edit w:, s: b"  ")
+		if not wire: cli_v_put(edit dst:, edit w:, s: b"  ")
 		cli_v_card_call(edit dst:, edit w:, name:, id:)
-		cli_v_put(edit dst:, edit w:, s: b"\n")
+		if wire: cli_v_byte(edit dst:, edit w:, c: 0)
+		else: cli_v_byte(edit dst:, edit w:, c: 10)
+
+fn cli_v_intrinsic_line(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
 	for i in 0..<CLI_V_INTRINSICS_COUNT:
 		let name_id=i
 		let name=CLI_V_INTRINSICS.tail(cli_v_start(t: CLI_V_INTRINSICS, id: name_id)).take(cli_v_size(t: CLI_V_INTRINSICS, id: name_id))
-		cli_v_put(edit dst:, edit w:, s: b"  ")
+		if i>0: cli_v_put(edit dst:, edit w:, s: b"  ")
 		cli_v_card_call(edit dst:, edit w:, name:, id: CLI_V_NONE)
+
+fn cli_function_lines(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
+	cli_v_standard_lines(wire: false, edit dst:, edit w:)
+	cli_v_put(edit dst:, edit w:, s: b"  ")
+	cli_v_intrinsic_line(edit dst:, edit w:)
 	cli_v_put(edit dst:, edit w:, s: b"\n\n")
 
 fn cli_tag_lines(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
@@ -79,7 +87,7 @@ fn cli_tag_lines(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
 			cli_v_put(edit dst:, edit w:, s: events)
 		cli_v_put(edit dst:, edit w:, s: b"\n")
 
-fn cli_steps(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
+fn cli_v_steps(wire: bool, edit dst: Slice[u8], edit w: CliVWriter) -> unit:
 	facets fuel
 	let id=cli_v_recipe_id(b"tests")
 	let tests_id=id+1
@@ -96,10 +104,14 @@ fn cli_steps(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
 		else:
 			if line.len==0 or line[0]!=124: break
 			let cut=cli_v_end(s: line, at: 2, c: 124)
-			cli_v_put(edit dst:, edit w:, s: b"  ")
+			if not wire: cli_v_put(edit dst:, edit w:, s: b"  ")
 			cli_v_plain(edit dst:, edit w:, s: line.tail(2).take(cut-3))
-			cli_v_put(edit dst:, edit w:, s: b"\n")
+			if wire: cli_v_byte(edit dst:, edit w:, c: 0)
+			else: cli_v_byte(edit dst:, edit w:, c: 10)
 		pos=end+1
+
+fn cli_steps(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
+	cli_v_steps(wire: false, edit dst:, edit w:)
 
 fn cli_operations(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
 	let ops=CLI_V_OPS

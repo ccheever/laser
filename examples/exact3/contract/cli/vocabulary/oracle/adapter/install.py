@@ -16,8 +16,9 @@ def install(tree,rust,work):
     header=f[:f.index('/// The grammar,')]+f[f.index('/// One row'):f.index("/// The roster's signature:")]
     (dest/'functions.rs').write_text(header+text('functions.rs')+'\n// '+digest+'\n'+tests('functions.rs'))
     copy=text('functions.rs').split('fn decode(')[0]
-    (dest/'vocab.rs').write_text('use vocab_k;\n'+text('vocab.rs').replace('crate::vocab_k::','vocab_k::')+'\n#[cfg(test)] mod card;\n#[cfg(test)] mod concepts;\n#[cfg(test)] use vocab_k::ffi;\n#[cfg(test)]\n'+copy[copy.index('fn copied'):])
+    (dest/'vocab.rs').write_text('use vocab_k;\n'+text('vocab.rs').replace('crate::vocab_k::','vocab_k::')+'\n#[cfg(test)] mod views;\n#[cfg(test)] mod card;\n#[cfg(test)] mod concepts;\n#[cfg(test)] use vocab_k::ffi;\n#[cfg(test)]\n'+copy[copy.index('fn copied'):])
     (dest/'vocab/card.rs').write_text(text('card.rs')+'\n'+tests('vocab/card.rs'))
+    shutil.copyfile(adapter/'views.rs',dest/'vocab/views.rs')
     shutil.copyfile(adapter/'concepts.rs',dest/'vocab/concepts.rs')
     for name in ['functions.rs','vocab/card.rs']:
         assert (dest/name).read_text().endswith(tests(name))

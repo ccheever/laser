@@ -1,6 +1,13 @@
 // Isolate private adapter entry points. The original modules supply all comparisons.
 extern crate self as vocab_k;
 include!("bindings.rs");
+mod trace;
+struct RequireK(trace::Trace);
+impl Drop for RequireK {
+    fn drop(&mut self) {
+        assert!(!self.0.skipped());
+    }
+}
 mod functions;
 #[path = "vocab/concepts.rs"]
 mod original;
@@ -9,6 +16,8 @@ mod vocab;
 use functions::copied;
 #[path = "probes/concepts.rs"]
 mod concepts;
+#[path = "probes/views.rs"]
+mod views;
 mod card {
     include!("probes/card.rs");
     pub fn compare() {
@@ -20,7 +29,7 @@ mod card {
             .chunks_exact(2)
             .map(|pair| (pair[0].to_owned(), pair[1].to_owned()))
             .collect::<std::collections::BTreeMap<_, _>>();
-        assert_eq!(overrides(), expected);
+        assert_eq!(overrides().0, expected.into_iter().collect::<Vec<_>>());
         let (standard, intrinsics) = function_lines();
         assert_eq!(
             format!("  {}\n  {intrinsics}\n\n", standard.join("\n  ")),

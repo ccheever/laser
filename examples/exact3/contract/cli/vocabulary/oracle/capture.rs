@@ -2,9 +2,10 @@
 use std::{env, fs, os::unix::process::CommandExt, process::Command};
 fn main() {
     let args: Vec<_> = env::args_os().skip(1).collect();
-    if args.first().is_some_and(|s| s == "vocab") {
+    let all = env::var_os("VOCAB_ALL_ARGS").is_some();
+    if all || args.first().is_some_and(|s| s == "vocab") {
         let mut key = Vec::new();
-        for a in &args[1..] {
+        for a in &args[usize::from(!all)..] {
             key.extend_from_slice(a.as_encoded_bytes());
             key.push(0);
         }

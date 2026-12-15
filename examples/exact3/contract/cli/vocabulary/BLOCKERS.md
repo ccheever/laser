@@ -28,6 +28,26 @@ call symbols, compile and the host. The Linux-only /dev/full case is
 absent on macOS. The lane has no authority to replace those producers
 or edit the Rust tests. No whole test file is claimed as replayed.
 
+## Test replay boundaries
+
+The lead's PLAN keeps Rust test bodies and assigns compilation to
+the driver group. These are missing application calls. No missing K
+language feature has been established. The reduced callers under
+`repro/` isolate the first missing operation and use scalar stand-ins
+for the driver result. They deliberately do not define a fake driver.
+The line counts refer to whole test files held below replay status.
+
+### tests/it/vocab.rs, 1,481 lines
+
+The first missing capability is a linked K compiler driver. For
+`an_empty_symbol_name_is_no_symbol` even the standalone second source
+must go through `cli_compile`. The first also needs bake and runner
+state. `laser check repro/vocab.lsrk` reports
+`[LSR0102] Error line 4:2 (175..244): unknown K function` `cli_compile`.
+See the lead's driver rows for availability. The pipe test also invokes
+the separate help and symbols commands. Rust holds the OS descriptors.
+The Linux-only /dev/full case is absent from this macOS test binary.
+
 ## Friction
 
 ### Imported no-allocation proof

@@ -2,6 +2,7 @@
 import json,os,sys,shutil,subprocess,re,shlex
 from pathlib import Path
 from adapter.install import install,adapter
+import cases as roster
 
 command=['cargo','test','--offline','--locked','--no-fail-fast','-p','contract','-p','exact-agent-mcp','--','--test-threads=2']
 
@@ -60,10 +61,11 @@ def supplement(base,tree,phase,env):
         shutil.copyfile(shim,target)
         target.chmod(0o755)
         selected=invoke(['vocab::','docs::','--test-threads=2'],'selected')
+        roster.capture(base,phase,binary,cli,env,results(selected))
     finally:real.replace(target)
     args=sorted(p.read_bytes().decode().split('\0')[:-1] for p in capture.iterdir())
     (base/(phase+'-inputs.json')).write_text(json.dumps(args))
-    if args!=json.loads((adapter.parent/'captured.json').read_text()):
+    if args!=roster.expected(names):
         print('Capture changed, inspect both multisets',flush=True)
     # A stack overflow aborts a test binary. Keep the failure, then run
     # the remaining cases. Bisect aborts down to individual names.
@@ -119,7 +121,8 @@ def summary(base,phase,root):
         uncompleted=missing,it_failures=failures,other_failures=failed_other,unit=unit,
         selected_command='it vocab:: docs:: --test-threads=2',selected=count(selected),selected_failures=sorted(n for n,v in cases.items() if v=='FAILED'),
         supplemental_command='it --test-threads=2 --exact <remaining names, bisected on abort>',supplemental_runs=len(list(base.glob(phase+'-tail*.log'))),
-        captured=len(argv),same_inputs=argv==json.loads((adapter.parent/'captured.json').read_text()))
+        case_inputs=roster.summarize(base,phase,cases),
+        captured=len(argv),same_inputs=argv==roster.expected(names))
     status=base/(phase+'.exit')
     if status.exists():row['exit']=int(status.read_text())
     else:row['exit']='nonzero (numeric status not retained)'
@@ -134,6 +137,7 @@ def summary(base,phase,root):
 def collect(base,root,report):
     stock,port=[summary(base,x,root) for x in ['stock','adapter']]
     report['rungs']['3']=[stock,port]
+    report['same_case_inputs']=stock['case_inputs']==port['case_inputs']
     def failed(a):return set(a['it_failures']+a['other_failures']+a['uncompleted'])
     report['integration_delta']=dict(adapter_only=sorted(failed(port)-failed(stock)),stock_only=sorted(failed(stock)-failed(port)))
-    return all(x['exit']==0 and not failed(x) and x['same_inputs'] and x['dependent']['ok'] for x in (stock,port))
+    return report['same_case_inputs'] and all(x['exit']==0 and not failed(x) and x['same_inputs'] and x['dependent']['ok'] for x in (stock,port))

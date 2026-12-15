@@ -26,10 +26,15 @@ macro_rules! println {
 macro_rules! eprint { ($($a:tt)*) => { crate::ERR.with(|d|crate::record(d,format_args!($($a)*),false)) }; }
 macro_rules! eprintln { ($($a:tt)*) => { crate::ERR.with(|d|crate::record(d,format_args!($($a)*),true)) }; }
 mod vocab;
+#[cfg(trace_k)]
+mod trace;
 #[cfg(k)]
 #[allow(unused_imports)]
 mod vocab_k {
+    #[cfg(not(trace_k))]
     include!("tryabi/tryout.rs");
+    #[cfg(trace_k)]
+    include!("bindings.rs");
 }
 #[cfg(k)]
 mod port {
@@ -59,7 +64,14 @@ fn main() {
         #[cfg(k)]
         {
             let order = ORDER.take();
+            #[cfg(trace_k)]
+            let calls = trace::Trace::start();
             let got = capture(port::run, &args);
+            #[cfg(trace_k)]
+            if calls.skipped() && got == expected && order == ORDER.with(|o| o.borrow().clone()) {
+                bad += 1;
+                std::eprintln!("mismatch {args:?} missing K call");
+            }
             if got != expected || order != ORDER.take() {
                 bad += 1;
                 std::eprintln!("mismatch {args:?} expected {expected:?} got {got:?}");
