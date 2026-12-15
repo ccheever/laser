@@ -102,3 +102,14 @@ pub fn test_gv_cache_errors() -> bool:
 	if not gv_workers_check_message(issue: 1, full: 1, a: 0, b: 0, code: 0, detail: b"", expected: b"Vulkan pipeline cache is over the envelope's limit of 67108864 bytes; fix: save the cache again on this device"): return false
 	if not gv_workers_check_message(issue: 10, full: 0, a: 0, b: 0, code: 0, detail: b"gone", expected: b"was not read (gone)"): return false
 	return gv_workers_check_message(issue: 10, full: 1, a: 0, b: 0, code: 0, detail: b"gone", expected: b"Vulkan pipeline cache file was not read (gone); fix: save the cache again on this device")
+
+pub fn test_gv_cache_interrupted_probe() -> bool:
+	var q: FixedArray[u64, 5]=fixed_new()
+	if gv_cache_read(edit q: q.as_mut_slice(), event: 0, value: 1)!=1: return false
+	if gv_cache_read(edit q: q.as_mut_slice(), event: 1, value: 0)!=2: return false
+	if gv_cache_read(edit q: q.as_mut_slice(), event: 4, value: 0)!=2 or q[1]!=0: return false
+	if gv_cache_read(edit q: q.as_mut_slice(), event: 3, value: 1)!=3: return false
+	if gv_cache_read(edit q: q.as_mut_slice(), event: 4, value: 0)!=3 or q[1]!=1: return false
+	if gv_cache_read(edit q: q.as_mut_slice(), event: 2, value: 0)!=10: return false
+	if q[1]!=1 or q[0]!=4: return false
+	return gv_cache_read(edit q: q.as_mut_slice(), event: 5, value: 0)==11

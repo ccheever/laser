@@ -285,3 +285,43 @@ fn cache_generated() {
     }
     println!("cache pairs {}", 1_000_000);
 }
+
+// Force an interrupted body read and an interrupted probe. Record the
+// actual byte count, error text and unread tail of each scripted file.
+#[test]
+fn cache_read_faults() {
+    use std::io::{Error, ErrorKind, Read};
+    struct File<'a>(&'a [u8]);
+    impl Read for File<'_> {
+        fn read(&mut self, dst: &mut [u8]) -> std::io::Result<usize> {
+            if dst.is_empty() || self.0.is_empty() {
+                return Ok(0);
+            }
+            let op = self.0[0];
+            self.0 = &self.0[1..];
+            match op {
+                b'i' => Err(ErrorKind::Interrupted.into()),
+                b'e' => Err(Error::other("scripted failure")),
+                b'u' => Err(ErrorKind::UnexpectedEof.into()),
+                b'z' => Ok(0),
+                byte => {
+                    dst[0] = byte;
+                    Ok(1)
+                }
+            }
+        }
+    }
+    for script in [
+        "iabciz", "iaibicid", "ie", "iiui", "ae", "abu", "abcieu", "abciiu", "abcizx", "abczx",
+        "abcid", "iibcd", "zabc",
+    ] {
+        for limit in 0..=5 {
+            let mut stock = File(script.as_bytes());
+            let mut other = File(script.as_bytes());
+            let expected = reference::check_io(&mut stock, limit);
+            let actual = adapter::check_io(&mut other, limit);
+            assert_eq!(actual, expected, "script {script} limit {limit}");
+            assert_eq!(stock.0, other.0, "script {script} limit {limit}");
+        }
+    }
+}

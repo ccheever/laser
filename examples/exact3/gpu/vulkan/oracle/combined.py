@@ -45,7 +45,7 @@ def providers(group):
     if group=="core":
         table = Path("vendor/device/table.lsrk").read_text()
         at = table.index("pub fn gd_has(")
-        yield "base/005/radix",Path("vendor/base/005/radix.lsrk").read_text()
+        yield "base/006/radix",Path("vendor/base/006/radix.lsrk").read_text()
         yield "device/gd_has",table[at:table.index("\n\n",at)]
     if group=="workers":
         names = Path("vendor/manifest/bytes.lsrk").read_text().splitlines()

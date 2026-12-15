@@ -108,11 +108,11 @@ stock and overlay. These cross-checks execute no Android code.
 ## Dependencies and size
 
 [Vendor revisions](vendor-revisions.tsv) pin the device and manifest K
-trees and the base snapshot 005 radix formatter. No local stand-in is in
+trees and the base snapshot 006 radix formatter. No local stand-in is in
 use. Only the device bit predicate and radix helper are needed by core.
 
 The core has 401 lines of K implementation, 487 lines of shared integer
-declarations and 4,722 vendored K lines. Excluded scaffolding consists
+declarations and 4,730 vendored K lines. Excluded scaffolding consists
 of 451 Rust lines and 11 K lines in oracle/adapter, 770 Rust lines,
 164 K lines and 866 Python lines directly in oracle, and 25 shell lines.
 Worker counts appear in [its README](workers/README.md).

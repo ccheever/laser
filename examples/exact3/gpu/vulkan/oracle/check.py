@@ -170,7 +170,7 @@ def build():
     table=Path("vendor/device/table.lsrk").read_text()
     start=table.index("pub fn gd_has(")
     shutil.copyfile("shared.lsrk",S/"shared.lsrk")
-    prefix=Path("vendor/base/005/radix.lsrk").read_text()+table[start:table.index("\n\n",start)]+"\n\n"
+    prefix=Path("vendor/base/006/radix.lsrk").read_text()+table[start:table.index("\n\n",start)]+"\n\n"
     (S/"providers.lsrk").write_text(prefix)
     src='from "shared.lsrk" import GvTiming, GvResult, GvSlot\n'+prefix+"\n".join(Path("core",p).read_text() for p in Path("core/join.txt").read_text().splitlines())
     (S/"gv.lsrk").write_text(src+"\n")

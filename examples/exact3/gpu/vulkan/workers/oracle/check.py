@@ -33,7 +33,7 @@ def skip(binary,case,name,var="GV_TRACES"):
 def build():
     fields=Path("../vendor/manifest/bytes.lsrk").read_text().splitlines()
     space=next(line for line in fields if line.startswith("const GM_SPACE:"))
-    prefix=Path("../vendor/base/005/radix.lsrk").read_text()+space+"\n"+Path("../vendor/manifest/hash.lsrk").read_text()+"\n"
+    prefix=Path("../vendor/base/006/radix.lsrk").read_text()+space+"\n"+Path("../vendor/manifest/hash.lsrk").read_text()+"\n"
     (S/"cache.prefix").write_text(prefix)
     src=prefix+"\n".join(Path(f).read_text() for f in Path("join.txt").read_text().splitlines())
     (S/"wcore.lsrk").write_text(src)

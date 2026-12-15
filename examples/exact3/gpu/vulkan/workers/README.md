@@ -58,6 +58,6 @@ tests to the joined library. Run ./check.sh test for K-only replay. Use
 ## Physical size
 
 Production K is 661 lines. The adapter under oracle/adapter is 483 Rust
-lines, including the cache fragment. Other scaffolding comprises 1,101
-Rust lines, 404 K test lines, 380 Python lines and 22 shell lines. These
+lines, including the cache fragment. Other scaffolding comprises 1,141
+Rust lines, 415 K test lines, 383 Python lines and 22 shell lines. These
 counts exclude vectors, generated code and shared dependencies.

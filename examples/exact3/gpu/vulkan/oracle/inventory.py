@@ -34,7 +34,7 @@ def inventory():
         assert int(row["rust_lines"])==source[row["rust_path"]]
         assert all(Path(k).is_file() for k in row["k_paths"].split())
     pins = {}
-    for filename in ("shared.lsrk","core/join.txt","oracle/vectors","vendor/base/005/radix.lsrk",
+    for filename in ("shared.lsrk","core/join.txt","oracle/vectors","vendor/base/006/radix.lsrk",
                      "vendor/device/table.lsrk",*sorted(Path("core").glob("*.lsrk"))):
         pins[str(filename)] = hashlib.sha256(Path(filename).read_bytes()).hexdigest()
     return dict(files=len(source),lines=sum(source.values()),groups=counts,sha256=pins)

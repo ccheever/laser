@@ -15,6 +15,9 @@ def cache(s,run,bridge,oracle,skip):
 pub(super) fn check_reader(data:&[u8],n:u64,limit:u64)->Result<Vec<u8>,String>{
     read_within(data,n,limit)
 }
+pub(super) fn check_io(file:impl std::io::Read,limit:u64)->Result<Vec<u8>,String>{
+    read_within(file,0,limit)
+}
 """
     (crate/"src/cache.rs").write_text(src+"\n"+reader)
     (crate/"src/worker_cache.rs").write_text((oracle/"adapter/cache.in").read_text()+"\n"+report+footer+"\n"+reader)

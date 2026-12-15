@@ -91,7 +91,7 @@ the shipping library is gated off there. A gated-out test is no evidence.
 ## Core calls available now
 
 Read [core/join.txt](core/join.txt) in order. For profile selection place the
-unchanged [radix formatter](vendor/base/005/radix.lsrk) and the public
+unchanged [radix formatter](vendor/base/006/radix.lsrk) and the public
 gd_has function from [device](vendor/device/table.lsrk) before the group.
 The build extracts only this complete function from the vendored table.
 Use the import shown in oracle/check.py for the shared types. Native ABI

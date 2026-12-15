@@ -93,7 +93,7 @@ each extension lookup in order, including a repeated render-pass query.
 K replays the supplied prefix and suspends at the first unanswered lookup.
 No profile field is published before the last answer. On refusal the adapter
 borrows a static copy of the K message to satisfy the Rust lifetime.
-Capability grants use the unchanged device bit predicate and snapshot 005
+Capability grants use the unchanged device bit predicate and snapshot 006
 radix formatter. No additional platform math is needed. Binary32
 anisotropy uses the positive finite exponent and significand directly.
 The period check handles both signs of zero, infinities and NaNs.
@@ -110,7 +110,7 @@ The two runs use separate targets. These are overlapping suites.
 The main library and replay import shared.lsrk unchanged. This removes the
 schema concatenation for both. The separate GvSlots owner still needs a
 standalone module. The joined copy is made in scratch from the same file.
-The main build reports 193 of 270 sites approved by Lean. It elides 118
+The main build reports 196 of 273 sites approved by Lean. It elides 120
 checks and keeps 77 residual runtime checks. The owner command reports
 success separately without site counts. No generated bindings are checked
 in. The two GPU vendor trees match the available production sources byte
@@ -214,3 +214,14 @@ Each of the worker substitutions must fail the named Rust test. The normal
 run has none of those switches set. The real Android interfaces type-check
 together in a scratch overlay. Cross compilation leaves the native driver,
 real threading deadlines under GPU load and dependent execution unqualified.
+
+## Base 006 refresh
+
+The merge through aa1a78cb3 published snapshot 006. I copied radix.lsrk
+unchanged. The additional hex entry is unused here. The formatter's body
+is unchanged. The device and manifest sources still match their vendors
+byte for byte. The [new seven pairs](oracle/texture-base006.csv) had a
+median of 21.01 ms in K and 13.39 ms in Rust for 6,291,456 conversions,
+with checksum 323158016 in every run. Peak RSS was 2,277,376 bytes for K
+and 2,293,760 for Rust. These results on a shared Darwin arm64 host measure
+the conversion loop, with no GPU work and no claim about frame time.

@@ -87,3 +87,11 @@ after a cold open, a join answer without a request, and a completion with
 the wrong phase each distinguish faults found in the expanded campaign.
 An early return is also seeded independently in each of the twelve binding
 entries reached by the paired native tests. It must make that test fail.
+
+The supplemental file comparison passes thirteen scripted readers at six
+limits each through the original read_within and the adapter. Both the
+returned bytes or error string and the unread tail must match. The cases
+cover interruptions and OS errors during body and probe reads, a short
+body and an explicit unexpected EOF. The 78 native comparisons supplement
+the 437 cache vectors. A separate K guard verifies the accepted count
+after repeated interruptions and rejects a stale probe completion.
