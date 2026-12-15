@@ -328,7 +328,7 @@ fn gr_origin(s: Slice[u8],grant,wild: bool,edit dst: Slice[u8],edit scratch: Sli
 			if grant: return 13
 			start=j+1
 		if c==42 and grant: return 11
-	if start>=end and o.scheme==0 and (start==scan_start or start==scan_start+1 or (start==scan_start+2 and s[scan_start]==58)): return 17
+	if start>=end and o.scheme==0 and (start==scan_start or (start==scan_start+1 and end==s.len) or (start==scan_start+2 and s[scan_start]==58)): return 17
 	if start>=end: return 3
 	if file:
 		if end-start==2 and gr_alpha(s[start]) and (s[start+1]==58 or s[start+1]==124): return 17

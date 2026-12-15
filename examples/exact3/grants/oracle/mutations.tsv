@@ -102,3 +102,4 @@ unicode	or x==65533	or x==65534	origin
 unicode	if ace:	if false:	parse
 resolve	if not gr_eq(a: imp,b: b"app"): j[importer+10]	if false: j[importer+10]	resolve
 json	if comma: return gr_syntax(s:,at: p,code: 1,edit doc:)	if false: return gr_syntax(s:,at: p,code: 1,edit doc:)	policy
+origin	start==scan_start+1 and end==s.len	start==scan_start+1	origin
