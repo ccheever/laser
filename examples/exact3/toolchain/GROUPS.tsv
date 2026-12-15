@@ -1,6 +1,6 @@
 group	paths	needs	ready	state
 payload	toolchain/src/payload.rs,toolchain/src/payload_tests.rs	-	yes	lead
-storage	toolchain/src/local.rs,toolchain/src/local_windows.rs,toolchain/src/cache.rs,toolchain/src/cache_windows.rs,toolchain/src/cache_windows_tests.rs,toolchain/tests/windows_cache.rs,toolchain/tests/support/junction.rs	-	yes	open
+storage	toolchain/src/local.rs,toolchain/src/local_windows.rs,toolchain/src/cache.rs,toolchain/src/cache_windows.rs,toolchain/src/cache_windows_tests.rs,toolchain/tests/windows_cache.rs,toolchain/tests/support/junction.rs	-	yes	lead
 transport	toolchain/src/fetch.rs,toolchain/src/fetch_tests.rs,toolchain/src/http.rs,toolchain/src/release.rs	storage	yes	open
 signing	toolchain/src/trust_publish.rs	-	yes	open
 archive	toolchain/src/lib.rs,toolchain/src/parts.rs,toolchain/src/main.rs,toolchain/tests/archive.rs,toolchain/tests/targets.rs,toolchain/tests/support/lookup.rs	payload,transport,storage	yes	open
