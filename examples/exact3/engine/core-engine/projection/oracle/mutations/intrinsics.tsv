@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+intrinsics.lsrk	7	1	or	and	refused	3	if map.len==0 or result.len<2: return 1
+intrinsics.lsrk	7	1	map.len==0 or result.len<2	true	refused	3	if map.len==0 or result.len<2: return 1
+intrinsics.lsrk	7	1	map.len==0 or result.len<2	false	refused	4	if map.len==0 or result.len<2: return 1
+intrinsics.lsrk	7	1	==	!=	refused	3	if map.len==0 or result.len<2: return 1
+intrinsics.lsrk	9	1	or	and	refused	8	if map[0]>as_u64(capacity) or op>4: return 2
+intrinsics.lsrk	9	1	map[0]>as_u64(capacity) or op>4	true	refused	3	if map[0]>as_u64(capacity) or op>4: return 2
+intrinsics.lsrk	9	1	>	>=	refused	4	if map[0]>as_u64(capacity) or op>4: return 2
+intrinsics.lsrk	9	1	>	>=	refused	5	if map[0]>as_u64(capacity) or op>4: return 2
+intrinsics.lsrk	9	1	map[0]>as_u64(capacity) or op>4	false	refused	2	if map[0]>as_u64(capacity) or op>4: return 2
+intrinsics.lsrk	10	1	op==4	false	refused	5	if op==4:
+intrinsics.lsrk	10	1	op==4	true	refused	3	if op==4:
+intrinsics.lsrk	10	1	==	!=	refused	8	if op==4:
+intrinsics.lsrk	16	1	<	<=	refused	10	while lo<hi:
+intrinsics.lsrk	16	1	lo<hi	false	refused	4	while lo<hi:
+intrinsics.lsrk	18	1	<	<=	refused	7	if as_u32(map[1+mid*2])<node:
+intrinsics.lsrk	18	1	as_u32(map[1+mid*2])<node	false	refused	3	if as_u32(map[1+mid*2])<node:
+intrinsics.lsrk	18	1	as_u32(map[1+mid*2])<node	true	refused	4	if as_u32(map[1+mid*2])<node:
+intrinsics.lsrk	22	1	==	!=	refused	3	if op==3:
+intrinsics.lsrk	22	1	op==3	true	refused	3	if op==3:
+intrinsics.lsrk	23	1	node>=n	false	refused	3	if node>=n: return 5
+intrinsics.lsrk	23	1	node>=n	true	refused	2	if node>=n: return 5
+intrinsics.lsrk	28	1	<	<=	refused	1	let found=lo<n and as_u32(map[at])==node
+intrinsics.lsrk	28	1	==	!=	refused	5	let found=lo<n and as_u32(map[at])==node
+intrinsics.lsrk	29	1	op==1	false	refused	6	if op==1:
+intrinsics.lsrk	29	1	op==1	true	refused	4	if op==1:
+intrinsics.lsrk	30	1	not	(removed)	refused	2	if not found:
+intrinsics.lsrk	30	1	not found	false	refused	3	if not found:
+intrinsics.lsrk	31	1	==	!=	refused	3	if n==capacity: return 1
+intrinsics.lsrk	31	1	n==capacity	false	refused	5	if n==capacity: return 1
+intrinsics.lsrk	31	1	n==capacity	true	refused	3	if n==capacity: return 1
+intrinsics.lsrk	33	1	>	>=	refused	8	while pos>lo:
+intrinsics.lsrk	33	1	pos>lo	false	refused	6	while pos>lo:
+intrinsics.lsrk	41	1	not	(removed)	refused	4	if not found: return 5
+intrinsics.lsrk	41	1	not found	false	refused	6	if not found: return 5
+intrinsics.lsrk	41	1	not found	true	refused	7	if not found: return 5
+intrinsics.lsrk	44	1	op==2	true	refused	3	if op==2:
+intrinsics.lsrk	44	1	op==2	false	refused	5	if op==2:
+intrinsics.lsrk	44	1	==	!=	refused	7	if op==2:
+intrinsics.lsrk	46	1	<	<=	refused	5	while pos<n:
+intrinsics.lsrk	46	1	pos<n	false	refused	4	while pos<n:

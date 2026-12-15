@@ -138,3 +138,33 @@ spans, malformed UTF-8, empty input and out-of-range spans, and all ten
 output words on acceptance. This is a differential against the Rust
 byte and range predicates. The linked crate remains the oracle for
 the committed scene traces.
+
+## Mutation audit
+
+The audit used kmutate on the seven local implementation files at
+335a4d45. Each trial changes one site in a copy. The runner builds
+the suite with Lean for wasm32 and executes all exported checks with
+the same JSONL data. The first trial used optimized Wasm. The shorter
+development build and a 90-second timeout helped under disk load.
+Both use the same assertions. The independent seeded gate in check.sh
+still requires a failing test under laser test, and runs optimized
+Wasm for every unmutated suite.
+
+The first samples exposed gaps for zero weights, index bounds, partial
+zero dimensions, stale generations, current source spans, short raw
+outputs, isolated features, absent entries, unmounted parent IDs and
+malformed run descriptors. Tests now cover these. The initial walk
+sample had five survivors and the initial index sample had five.
+Publication had three survivors and three timeouts, image sizing had
+four survivors, and structure had 11 survivors and one timeout. The
+first Wasm order sample left two changes. A run with no execution
+timeout stalled on a nonterminating mutant. The runner now bounds Node.
+A later image run timed out on 18 changes under load, so the entire
+file was sampled again. The final structure run had two timeouts.
+I replayed both substitutions individually from the TSV after checking
+that the unchanged 18 tests passed. The line 45 change returned
+status 2 in reject_runs and line 84 returned false in change_1.
+See oracle/mutations/retries.tsv. Neither timeout was counted as a
+rejection until it had failed on retry. The equal-length assignment in
+mutation-survivors.tsv is semantically unchanged. No exhaustive mutation
+coverage is claimed.
