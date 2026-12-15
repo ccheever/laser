@@ -95,5 +95,6 @@ def compare_edges(ws,command,core,work,adapted_env):
         runs[arm]=[line.split() for line in rows.splitlines()]
     assert [r[:3] for r in runs['rust']]==[r[:3] for r in runs['k']]
     assert [int(r[0]) for r in runs['k']]==[100000,200000,400000,800000,1000000]
-    return dict(flags_sha256=hashlib.sha256(expected.encode()).hexdigest(),
+    traces={r[0]:hashlib.sha256((ws.OUT/('churn-'+r[0]+'.bin')).read_bytes()).hexdigest() for r in runs['rust']}
+    return dict(churn_sha256=traces,flags_sha256=hashlib.sha256(expected.encode()).hexdigest(),
                 churn_columns=['items_per_kind','live_refs','digest','break_us','total_us'],churn=runs)

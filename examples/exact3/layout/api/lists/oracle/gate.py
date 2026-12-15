@@ -154,6 +154,7 @@ def main(e):
     copies=sorted(p for p in snapshots.glob('[0-9]*/table.lsrk'))
     matches=[p.parent.name for p in copies if p.read_bytes()==table]
     assert matches and matches[-1]==copies[-1].parent.name, ('stale shared table',matches)
+    print('Shared vendor/base/table.lsrk matches base snapshots', ', '.join(matches))
     e['base_table']=dict(matches=matches,sha256=hashlib.sha256(table).hexdigest())
     e['production_symbols']=names(files)
     e['production_sha256']=hashlib.sha256(join().encode()).hexdigest()

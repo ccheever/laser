@@ -164,9 +164,12 @@ fn la_lane_checkpoint(a: Slice[u64], slot, index: u32) -> LaLaneCheckpoint:
 fn la_lanes_fits(n: u32, span: LaSpan, stride: u32) -> bool:
 	return span.start<=n and span.count<=(n-span.start)/stride
 
+fn la_lanes_row_size(n: u32) -> bool:
+	return n>=35 and n<=0xfffffffb
+
 fn la_lanes_valid(row: Slice[u64]) -> bool:
 	facets fuel
-	if row.len<35 or row.len>0xfffffffb or row[3]>255: return false
+	if not la_lanes_row_size(row.len) or row[3]>255: return false
 	for i in 28..<33:
 		let span=la_lanes_span(row[i])
 		var stride: u32=1

@@ -169,6 +169,8 @@ pub fn test_la_lists_lane_capacity() -> bool:
 pub fn test_la_lists_snapshot_bounds() -> bool:
 	facets fuel
 	var row: FixedArray[u64, 170]=fixed_new()
+	if la_lanes_row_size(34) or not la_lanes_row_size(35): return false
+	if not la_lanes_row_size(0xfffffffb) or la_lanes_row_size(0xfffffffc): return false
 	if la_lanes_valid(row.as_slice().take(34)): return false
 	row[3]=256
 	if la_lanes_valid(row.as_slice()): return false
@@ -179,6 +181,10 @@ pub fn test_la_lists_snapshot_bounds() -> bool:
 	row[32]=(as_u64(135)<<32)|as_u64(35)
 	row[33]=4
 	row[39]=1
+	row[40]=0
+	if la_lanes_valid(row.as_slice()): return false
+	row[40]=136
+	if la_lanes_valid(row.as_slice()): return false
 	row[40]=7
 	if la_lanes_valid(row.as_slice()): return false
 	row[40]=6
@@ -205,6 +211,7 @@ pub fn test_la_lists_lane_shared_drop() -> bool:
 	if la_lane_item_list_push(edit a: mem.as_mut_slice(), edit list:, item: bad): return false
 	if mem[0]!=0 or list.count!=0: return false
 	if not la_lane_item_list_push(edit a: mem.as_mut_slice(), edit list:, item:): return false
+	if not la_lane_item_list_set(edit a: mem.as_mut_slice(), list:, index: 0, item:): return false
 	var other=la_lane_item_list_clone(edit a: mem.as_mut_slice(), list:)
 	if not la_lane_item_list_truncate(edit a: mem.as_mut_slice(), edit list:, count: 2): return false
 	if list.count!=1: return false
@@ -309,6 +316,7 @@ pub fn test_la_lists_lane_pretty() -> bool:
 	let mid=la_lane_item_list_debug_fmt(a: a.as_slice(), list:, index: 1, pretty: false, edit dst: d.as_mut_slice())
 	if not d.as_slice().eq_at(0, b", LaneItemRecord") or d[mid-1]!=125: return false
 	let n=la_lane_item_list_debug_fmt(a: a.as_slice(), list:, index: 63, pretty: true, edit dst: d.as_mut_slice())
+	if not d.as_slice().eq_at(0, b"\x0a            LaneItemRecord {\x0a                start_lane: 1,\x0a                span: 2,\x0a                stack_start: -3,\x0a                outer_stack: 4,\x0a            },"): return false
 	if n<11 or not d.as_slice().eq_at(n-11, b"\x0a        ],"): return false
 	let end=la_lane_item_list_debug_fmt(a: a.as_slice(), list:, index: 65, pretty: true, edit dst: d.as_mut_slice())
 	return end>5 and d.as_slice().eq_at(0, b"\x0a    ],\x0a    len: 65,\x0a}")

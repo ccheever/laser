@@ -551,3 +551,19 @@ pub fn test_la_lists_child_limits_release() -> bool:
 	if bad.status!=8: return false
 	let missing=la_child_replace_at(edit a: a.as_mut_slice(), list:, arena: 2, input: 64, item: v, strict: false, edit events: events.as_mut_slice())
 	return missing.status==9
+
+pub fn test_la_lists_child_limits_four() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 40]=fixed_new()
+	var events: FixedArray[u64, 4]=fixed_new()
+	var list=la_child_list_default()
+	let v=LaPlacedChild(offset: LaLayoutPoint(x: 1, y: 2), fragment: 5)
+	for i in 0..<4:
+		if not la_child_list_from_iterator_from_iter(edit a: a.as_mut_slice(), edit list:, item: v): return false
+	if la_child_list_partial_eq(a: a.as_slice(), left: list, b: a.as_slice(), right: la_child_list_default()): return false
+	let small=la_child_replace_at(edit a: a.as_mut_slice(), list:, arena: 1, input: 4, item: v, strict: false, edit events: events.as_mut_slice().take_mut(3))
+	if small.status!=1 or a[list.directory]!=0: return false
+	let full=la_child_replace_at(edit a: a.as_mut_slice(), list:, arena: 1, input: 4, item: v, strict: false, edit events: events.as_mut_slice())
+	if full.status!=7 or full.events!=4 or a[list.directory]!=1: return false
+	let exact=la_child_list_replace(edit a: a.as_mut_slice(), list:, arena: 1, index: 1, item: la_child_empty(), edit events: events.as_mut_slice().take_mut(2))
+	return exact.status==0 and exact.events==2 and events[0]==4294967296 and events[1]==8589934597
