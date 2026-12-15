@@ -89,7 +89,9 @@ impl Stream {
         self.batch(instead)
     }
     pub fn placed(&self) -> &[Entity] {
-        &self.view
+        let n = k::ga_placed_extent(&self.state, self.view.len() as u64).unwrap();
+        assert_ne!(n, u32::MAX);
+        &self.view[..n as usize]
     }
     #[cfg(debug_assertions)]
     pub fn seeded(mut self, seed: Fault) -> Self {

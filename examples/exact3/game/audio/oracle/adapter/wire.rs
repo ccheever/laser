@@ -16,7 +16,7 @@ fn decode_error(r: k::GDReader) -> DecodeError {
         },
         2 => DecodeError::Invalid {
             at,
-            what: STATIC_REASONS[r.why as usize],
+            what: static_reason(r.why),
         },
         _ => panic!("wire buffer rejected {r:?}"),
     }
@@ -96,4 +96,12 @@ fn read_track(reader: &mut Reader, seed: Option<Fault>) -> Result<Track<f32>, De
         return Err(decode_error(r));
     }
     Ok(rows::as_track(&w))
+}
+
+fn static_reason(code: u32) -> &'static str {
+    let mut bytes = [0; 128];
+    let n = k::ga_wire_reason(code, &mut bytes).unwrap();
+    let text = STATIC_REASONS[code as usize];
+    assert_eq!(text.as_bytes(), &bytes[..n as usize]);
+    text
 }

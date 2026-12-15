@@ -45,7 +45,7 @@ pub(crate) fn reason(code: u32) -> Option<&'static str> {
     if code == 0 {
         return None;
     }
-    Some(STATIC_REASONS[code as usize])
+    Some(static_reason(code))
 }
 fn refused(code: u32, w: [u64; 4]) -> Refused {
     refusal::made(code, &w, "")
@@ -203,4 +203,12 @@ impl Audio {
             }
         }
     }
+}
+
+fn static_reason(code: u32) -> &'static str {
+    let mut bytes = [0; 128];
+    let n = k::ga_sound_reason(code, &mut bytes).unwrap();
+    let text = STATIC_REASONS[code as usize];
+    assert_eq!(text.as_bytes(), &bytes[..n as usize]);
+    text
 }
