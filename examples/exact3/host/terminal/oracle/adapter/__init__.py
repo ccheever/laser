@@ -68,14 +68,22 @@ def adapt(crate, work):
         CellRect{x:(x>>32) as i32,y:(y>>32) as i32,w:x as i32,h:y as i32}""")
     swap("grid","    cells: Vec<Cell>,","    cells: Vec<Cell>,\n    continuation: Vec<u8>,")
     swap("grid","            links: Vec::new(),","            continuation: vec![0;cols*rows],\n            links: Vec::new(),")
+    swap("grid","links: Vec<String>,","links: Vec<u32>, link_bytes: Vec<u8>,")
+    swap("grid","links: Vec::new(),","links: Vec::new(), link_bytes: Vec::new(),")
     body("grid","pub fn link(", """
-        if !crate::k::term_grid_link_valid(url.as_bytes()).unwrap() {return 0;}
-        let mut data=Vec::new();
-        let ends:Vec<u32>=self.links.iter().map(|s| {data.extend_from_slice(s.as_bytes());data.len().try_into().unwrap()}).collect();
-        let id=crate::k::term_grid_intern(url.as_bytes(),&data,&ends).unwrap();
+        let size=self.link_bytes.len();
+        self.link_bytes.resize(size+url.len(),0);
+        self.links.push(0);
+        let id=crate::k::term_grid_save_link(url.as_bytes(),&mut self.link_bytes,&mut self.links).unwrap();
+        if id>>32!=1 {
+            self.links.pop();
+            self.link_bytes.truncate(size);
+        }
         assert!(id!=u64::MAX-1,"attempt to add with overflow");
-        if id>>32==1 {self.links.push(url.into());}
         u16::try_from(id & 0xffff_ffff).unwrap()""")
+    body("grid","fn url(", "        self.url_at(link.into())")
+    swap("grid","src.links.iter().map(|url| self.link(url))",
+         "(1..=src.links.len()).map(|id| self.link(src.url_at(id.try_into().unwrap()).unwrap()))")
     swap("grid","start: usize, end: usize) {","start: usize, end: usize, wide:bool,empty:bool) {")
     body("grid","fn clear_split_wide(", """
         let base=row*self.cols;
@@ -276,6 +284,13 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
         b=text.index(end,a)
         path.write_text(text[:a]+new+text[b:])
 
+    section("grid","    /// Switch the open hyperlink","    /// Fade everything","""
+    fn url_at(&self,id:u32) -> Option<&str> {
+        let span=crate::k::term_grid_url(&self.link_bytes,&self.links,id).unwrap();
+        (span!=0).then(||std::str::from_utf8(&self.link_bytes[(span>>32) as usize..span as u32 as usize]).unwrap())
+    }
+
+""")
     section("grid","if copy_cols > 0 {","\n        }\n    }\n\n    fn clear_split_wide","""
             let base=row*self.cols;
             let action=crate::k::term_grid_blit(&src.continuation[y*src.cols..(y+1)*src.cols],

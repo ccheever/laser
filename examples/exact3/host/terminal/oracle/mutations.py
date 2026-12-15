@@ -27,6 +27,7 @@ seeds = {
     "vt_progress": ("bytes[i]==10","bytes[i]==13"),
 }
 seeds.update({
+    "grid_links": ("data[used+i]=url[i]","data[used+i]=0"),
     "grid_intensity": ("at: p,value: 22", "at: p,value: 23"),
     "grid_reset": ("if not prior: n=", "if prior: n="),
     "grid_store": ("row[left]!=0","row[left]==0"),

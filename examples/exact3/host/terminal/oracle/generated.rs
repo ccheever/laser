@@ -395,6 +395,25 @@ fn texts(count: usize) {
             k::term_grid_link_valid(s).unwrap(),
             "link {i} {name:?}"
         );
+        let mut table = grid::Grid::new(1, 1);
+        let mut bytes = vec![0; s.len()];
+        let mut ends = [0; 2];
+        let id = table.link(&name);
+        let result = k::term_grid_save_link(s, &mut bytes, &mut ends[..1]).unwrap();
+        assert_eq!(id as u64, result & 0xffffffff, "links {i} {name:?}");
+        let span = k::term_grid_url(&bytes, &ends[..1], id.into()).unwrap();
+        if id == 0 {
+            assert_eq!((result, span), (0, 0), "invalid {i} {name:?}");
+        } else {
+            assert_eq!(span, s.len() as u64, "url {i} {name:?}");
+            assert_eq!(bytes, s, "payload {i} {name:?}");
+            bytes.resize(s.len() * 2, 0);
+            assert_eq!(
+                k::term_grid_save_link(s, &mut bytes, &mut ends).unwrap(),
+                table.link(&name) as u64,
+                "duplicate {i} {name:?}"
+            );
+        }
         let multiline = seed.next() % 2 == 0;
         let pasted = &name;
         let clean = include!("paste.inc");

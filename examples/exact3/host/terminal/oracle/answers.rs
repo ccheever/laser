@@ -53,6 +53,16 @@ fn answers() {
     assert_eq!(term_host_armed(&[], 3).unwrap(), 0);
     assert_eq!(table[0].frame, 8);
     assert!(!term_host_publish(&[], 9, &[1, 2], &[], &mut table[..1]).unwrap());
+    let mut data = [0; 3];
+    let mut ends = [0];
+    assert!(term_grid_link_valid(b"abc").unwrap());
+    assert_eq!(term_grid_intern(b"abc", &[], &[]).unwrap(), 0x100000001);
+    assert_eq!(
+        term_grid_save_link(b"abc", &mut data, &mut ends).unwrap(),
+        0x100000001
+    );
+    assert_eq!(term_grid_url(&data, &ends, 1).unwrap(), 3);
+    assert_eq!(data, *b"abc");
     let x = i32::MAX;
     assert!(term_grid_cell_rect_overflows(x, 0, 1, 1, x, 0).unwrap());
     // A vertical sum can fail before the horizontal difference.
