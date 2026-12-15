@@ -117,16 +117,25 @@ pub fn test_motion_engine_animate() -> bool:
 
 @export_abi
 pub fn test_motion_play_storage() -> bool:
-	var keys: FixedArray[u64,2]=fixed_new()
-	let a=motion_engine_set_animation_timeline(node: 71, n: 0, present: true, edit keys: keys.as_mut_slice())
-	let b=motion_engine_set_animation_timeline(node: 1, n: 1, present: true, edit keys: keys.as_mut_slice())
-	if (a>>32)!=2 or as_u32(b)!=1: return false
-	let grow=motion_engine_set_animation_timeline(node: 2, n: 2, present: true, edit keys: keys.as_mut_slice())
-	if (grow>>32)!=4 or keys[0]!=71 or keys[1]!=1: return false
-	let changed=motion_engine_set_animation_timeline(node: 1, n: 2, present: true, edit keys: keys.as_mut_slice())
-	if (changed>>32)!=1 or as_u32(changed)!=1: return false
-	let drop=motion_engine_set_animation_timeline(node: 71, n: 2, present: false, edit keys: keys.as_mut_slice())
-	if (drop>>32)!=3 or keys[0]!=1 or keys[1]!=0: return false
+	var rows: FixedArray[u64,13]=fixed_new()
+	let key=timeline_row(node: 71, source: 8, kind: 1, axis: true, a: 3.0, b: 7.0)
+	let next=timeline_row(node: 1, source: 3, kind: 0, axis: false, a: 4.0, b: 8.0)
+	let more=timeline_row(node: 2, source: 9, kind: 2, axis: true, a: 4.0, b: 5.0)
+	let a=motion_engine_set_animation_timeline(row: key, present: true, edit rows: rows.as_mut_slice())
+	let b=motion_engine_set_animation_timeline(row: next, present: true, edit rows: rows.as_mut_slice())
+	if a.code!=2 or b.index!=1: return false
+	let grow=motion_engine_set_animation_timeline(row: more, present: true, edit rows: rows.as_mut_slice())
+	if grow.code!=4 or rows[1]!=71 or rows[7]!=1: return false
+	let changed=motion_engine_set_animation_timeline(row: next, present: true, edit rows: rows.as_mut_slice())
+	if changed.code!=1 or changed.index!=1: return false
+	let drop=motion_engine_set_animation_timeline(row: key, present: false, edit rows: rows.as_mut_slice())
+	if drop.code!=3 or rows[1]!=1 or rows[7]!=0: return false
+	if motion_timeline_count(rows.as_slice())!=1: return false
+	if motion_engine_timeline_bound(node: 1, rows: rows.as_slice())!=0: return false
+	if motion_timeline_read(i: 0, rows: rows.as_slice()).source!=3: return false
+	if motion_timeline_read(i: 1, rows: rows.as_slice()).kind!=3: return false
+	if not motion_timeline_horizontal(kind: 0, drag: true, axis: false): return false
+	if not motion_timeline_horizontal(kind: 1, drag: false, axis: true): return false
 	if not motion_engine_set_drag_timeline(kind: 0, source: 71, node: 71): return false
 	if motion_scroll_consumer(kind: 1, scroller: 1, node: 71): return false
 	var slots: FixedArray[u32,2]=fixed_new()

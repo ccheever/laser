@@ -131,10 +131,9 @@ fn resolve(css:&str,prefix:&str,d:&Design,vocab:&Vocab)->Result<Import,Vec<Diagn
     let mut v=View(&bytes);
     let count=v.word() as usize;
     let mut tokens=(0..v.word()).map(|_|all[v.word() as usize].clone()).collect::<Vec<_>>();
-    let mut sources=super::theme_sources(&mut v);
+    let sources=super::theme_sources(&mut v);
     super::theme_reports(&mut v,&mut unmapped);
-    sources.extend(selected.sources);
-    let moved=super::landing::settle(&mut tokens,&sources,(&[],&[]),d,vocab,&mut unmapped)?;
+    let moved=super::theme_settle(&mut tokens,(sources,&selected.sources),(&[],&[]),d,vocab,&mut unmapped)?;
     let ops=super::reconcile(d,&[],&[],&tokens);
     let counted=super::theme_count(sheet.source,selected.mapped,count,moved,&unmapped,false)?;
     Ok(Import{ops,offers:vec![],counted,unmapped,dials:vec![],pins:vec![],notes:vec![]})

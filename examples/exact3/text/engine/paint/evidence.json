@@ -1,7 +1,7 @@
 {
   "ok": true,
   "group": "paint",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
@@ -9,15 +9,15 @@
     "1": {
       "lean": {
         "native64": {
-          "approved": 70,
+          "approved": 105,
           "residual": 46
         },
         "wasm32": {
-          "approved": 70,
+          "approved": 105,
           "residual": 46
         }
       },
-      "wasm": 13,
+      "wasm": 14,
       "commands": [
         "$LASER verify engine.lsrk --target=native64 --lean --json",
         "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
@@ -32,6 +32,11 @@
         "rustc --version",
         "(cd $TMPDIR/recording && cargo test --locked --offline --target-dir $TMPDIR/probe_target -p exact-text --lib te_record_)",
         "$LASER test cases.lsrk --target=native64 --json",
+        "$LASER test wrong_slot.lsrk --target=native64 --json",
+        "$LASER test trim_limit.lsrk --target=native64 --json",
+        "$LASER test last_read.lsrk --target=native64 --json",
+        "$LASER test fit_restore.lsrk --target=native64 --json",
+        "$LASER test position_rule.lsrk --target=native64 --json",
         "$LASER test margin.lsrk --target=native64 --json",
         "$LASER test fragment.lsrk --target=native64 --json",
         "$LASER test next.lsrk --target=native64 --json",
@@ -49,8 +54,13 @@
         "$LASER test reverse.lsrk --target=native64 --json",
         "$LASER test forward.lsrk --target=native64 --json"
       ],
-      "passed_per_arm": 13,
+      "passed_per_arm": 14,
       "mutations_refused": {
+        "wrong_slot": 5,
+        "trim_limit": 5,
+        "last_read": 5,
+        "fit_restore": 5,
+        "position_rule": 5,
         "margin": 1,
         "fragment": 1,
         "next": 2,
@@ -58,11 +68,11 @@
         "include": 1,
         "floor": 1,
         "skip": 3,
-        "place": 4,
+        "place": 5,
         "restore": 3,
         "trails": 2,
         "hyphen": 4,
-        "read": 4,
+        "read": 5,
         "empty": 3,
         "rtl": 1,
         "reverse": 2,
@@ -91,27 +101,42 @@
       }
     },
     "3": {
-      "extra": {},
+      "extra": {
+        "faults": {
+          "test": "lines::paint::ends::tests::no_call_between_two_yields_reads_more_of_a_lines_end_than_the_paint_bound",
+          "results": {
+            "control": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out;",
+            "skip": "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 33 filtered out;",
+            "free": "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 33 filtered out;"
+          }
+        }
+      },
       "native": {
         "successful": [
-          "te_end_step",
+          "te_end_finish",
+          "te_end_open",
+          "te_end_read",
+          "te_end_tick",
+          "te_end_trim",
           "te_expand_space",
           "te_extent",
           "te_font_extent",
           "te_fragment",
           "te_logical_pen",
-          "te_piece_place",
-          "te_skip_space"
+          "te_piece_place"
         ],
         "missing_return_refused": [
-          "te_end_step",
+          "te_end_finish",
+          "te_end_open",
+          "te_end_read",
+          "te_end_tick",
+          "te_end_trim",
           "te_expand_space",
           "te_extent",
           "te_font_extent",
           "te_fragment",
           "te_logical_pen",
-          "te_piece_place",
-          "te_skip_space"
+          "te_piece_place"
         ]
       },
       "commands": [
@@ -121,7 +146,11 @@
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text)",
         "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text)",
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-balance)",
-        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)"
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)",
+        "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=engine end_faults/engine.rs -o end_faults/libengine_k.rlib",
+        "(cd $TMPDIR/integrated && TE_END_FAULT=control RUSTFLAGS=\"--extern engine_k=$TMPDIR/end_faults/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR -L dependency=$TMPDIR/end_faults\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/end_faults/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR -L dependency=$TMPDIR/end_faults\" cargo test --offline --locked --lib -p exact-text --target-dir $TMPDIR/end_faults/build lines::paint::ends::tests::no_call_between_two_yields_reads_more_of_a_lines_end_than_the_paint_bound -- --exact)",
+        "(cd $TMPDIR/integrated && TE_END_FAULT=skip RUSTFLAGS=\"--extern engine_k=$TMPDIR/end_faults/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR -L dependency=$TMPDIR/end_faults\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/end_faults/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR -L dependency=$TMPDIR/end_faults\" cargo test --offline --locked --lib -p exact-text --target-dir $TMPDIR/end_faults/build lines::paint::ends::tests::no_call_between_two_yields_reads_more_of_a_lines_end_than_the_paint_bound -- --exact)",
+        "(cd $TMPDIR/integrated && TE_END_FAULT=free RUSTFLAGS=\"--extern engine_k=$TMPDIR/end_faults/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR -L dependency=$TMPDIR/end_faults\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/end_faults/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR -L dependency=$TMPDIR/end_faults\" cargo test --offline --locked --lib -p exact-text --target-dir $TMPDIR/end_faults/build lines::paint::ends::tests::no_call_between_two_yields_reads_more_of_a_lines_end_than_the_paint_bound -- --exact)"
       ],
       "tests": {
         "exact-text": {

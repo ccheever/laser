@@ -1,0 +1,103 @@
+// Entries belong to one plan generation. Keys increase with the plan's
+// node ordinals. The plan retains only the initialized prefix.
+pub record WebWindowsEntry:
+	site: u32
+	root: u32
+	flags: u32
+	tag: u32
+	pitch: u64
+	port: u64
+	before: u64
+	after: u64
+
+pub record WebWindowsLink:
+	parent: u32
+	arm: u32
+	kind: u32
+
+fn web_windows_insertable(length, limit, previous, site: u32) -> bool:
+	return length<limit and (length==0 or previous<site)
+
+@export_abi
+pub fn web_window_store(edit rows: Slice[WebWindowsEntry], length: u32, value: WebWindowsEntry) -> bool:
+	var previous: u32=0
+	if length>0 and length<=rows.len: previous=rows[length-1].site
+	if not web_windows_insertable(length:, limit: rows.len, previous:, site: value.site): return false
+	rows[length]=value
+	return true
+
+// Return a one-based handle. No lookup reads past the published prefix.
+@export_abi
+pub fn web_window_find(rows: Slice[WebWindowsEntry], site: u32) -> u32:
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let key=rows[mid].site
+		if key==site: return mid+1
+		if key<site: lo=mid+1
+		else: hi=mid
+	return 0
+
+@export_abi
+pub fn web_window_mixed(rows: Slice[WebWindowsEntry]) -> u32:
+	var present: u32=0xffffffff
+	for i in 0..<rows.len: present=present&rows[i].flags
+	return present^0xffffffff
+
+// Node and arm columns use raw IDs, with all ones for an absent edge.
+// An arm link names the owning region's parent, arm and kind.
+// Policies 0..2 match contains. 3 finds an enclosing repeat. 4 emits
+// ancestor sites for style evaluation, including through nested arms.
+@export_abi
+pub fn web_window_chain(nodes, arms: Slice[WebWindowsLink], rows: Slice[WebWindowsEntry], parent, owner, policy: u32, edit path: Slice[u32]) -> i64:
+	facets fuel
+	if policy>4: return -3
+	var site=parent
+	var arm=owner
+	var used: u32=0
+	var left=as_u64(nodes.len)+as_u64(arms.len)
+	while site!=0xffffffff or arm!=0xffffffff:
+		if left==0: return -2
+		left-=1
+		if site==0xffffffff:
+			if arm>=arms.len: return -2
+			let region=arms[arm]
+			if policy==3 and region.kind==2: return 1
+			site=region.parent
+			arm=region.arm
+		else:
+			if site>=nodes.len: return -2
+			let node=nodes[site]
+			if policy==4:
+				if used>=path.len: return -1
+				path[used]=site
+				used+=1
+			else if policy<3:
+				if node.kind==4:
+					if web_window_find(rows:, site:)!=0: return 1
+					if policy>=1: return 0
+				if node.kind==3 and policy==2: return 0
+			site=node.parent
+			arm=node.arm
+	return as_i64(used)
+
+// Each successful draft contains the pitch, optional port and admission
+// mask followed by the three results of the subtree and handler visits.
+@export_abi
+pub fn web_window_publish(edit rows: Slice[WebWindowsEntry], length, site, root: u32, draft: Slice[u64], tag: u32, before, after: u64) -> bool:
+	if draft.len!=6: return false
+	let lazy=as_u32(draft[5])
+	let flags=as_u32(draft[2]|draft[3]|draft[4])|(lazy<<20)
+	let value=WebWindowsEntry(site:, root:, flags:, tag:, pitch: draft[0], port: draft[1], before:, after:)
+	return web_window_store(edit rows:, length:, value:)
+
+@export_abi
+pub fn web_window_candidates(nodes: Slice[WebWindowsLink], edit ids: Slice[u32]) -> i64:
+	var used: u32=0
+	for i in 0..<nodes.len:
+		if nodes[i].kind!=4: continue
+		if used>=ids.len: return -1
+		ids[used]=i
+		used+=1
+	return as_i64(used)

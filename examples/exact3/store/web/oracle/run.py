@@ -256,7 +256,8 @@ def slice_for_mutation(program,cases):
 
 
 def inventory():
-    rows=list(csv.DictReader(Path("coverage.csv").read_text().splitlines()))
+    from coverage_rows import coverage_rows
+    rows=coverage_rows()
     expected={str(p.relative_to(lane/"rust")):len(p.read_bytes().split(b"\n"))
               for p in rust.rglob("*.rs")}
     assert len(rows)==len(expected)==97 and sum(expected.values())==44322
@@ -310,9 +311,8 @@ def generated():
     print("Generated",passed,flush=True)
 
 
-def check():
-    inventory()
-    proof["rustc"]=run("rung2","rustc","--version").strip()
+def make_vectors():
+    """Every vector: harvested Rust cases, table inputs and traced walks."""
     run("rung2","cargo","build",*cargo,"--features","monitor","--bin","web-vectors")
     run("rung2","cargo","build",*cargo,"--bin","web-space")
     extra=run("rung2",exe/"web-space")
@@ -335,6 +335,13 @@ def check():
         "walks":len(walked),"distinct":len(set(walked)),
         "reference_passed":sum(int(n) for n in re.findall(r"test result: ok. (\d+) passed",log))}
     vectors+=walk_vectors(walks.read_text())+stop_vectors(stops.read_text())
+    return vectors
+
+
+def check():
+    inventory()
+    proof["rustc"]=run("rung2","rustc","--version").strip()
+    vectors=make_vectors()
     tests=d/"replay.lsrk"
     (d/"vectors.lsrk").write_text(vectors)
     tests.write_text(raw+"\n"+vectors)

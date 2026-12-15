@@ -85,7 +85,7 @@ def replay(source):
                      Path("oracle/private.lsrk").read_text(),*extra]).expandtabs(2)
     path.write_text(source+'\n'+cases)
     result=json.loads(run(laser,'test',path,'--json'))
-    assert result['ok'] and result['passed']==cases.count('pub fn test_')
+    assert result['ok'] and result['passed']==(source+'\n'+cases).count('pub fn test_')
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
     stage.update(passed=result['passed'],arms=result['arms'])
     print(result)

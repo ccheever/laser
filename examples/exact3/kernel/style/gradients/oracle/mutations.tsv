@@ -40,3 +40,11 @@ zeroPeriod	if period<=0.0:	if period<0.0:
 tiny	period*length/100.0<0.01	period*length/100.0<=0.01
 cycle	base_m_f_floor(-first/period)	base_m_f_ceil(-first/period)
 average	weight*(channel*alpha)	weight*channel
+publishIndex	let c=source[id]	let c=source[0]
+publishMotion	c: c.c,d: c.d	c: c.c,d: 0
+publishTag	ks_color_pack(tag: c.tag	ks_color_pack(tag: 0
+publishFlags	return 12884901888|as_u64(table.count)	return 4294967296|as_u64(table.count)
+publishResolve	((as_u64(mode)+1)<<32)	((as_u64(mode)+2)<<32)
+publishBounds	if mode==2: return 17179869184	if mode==2: return 0
+publishSolid	points[1]=0x42c80000	points[1]=0x42c80001
+publishAverage	a: ks_grad_average(resolved)	a: 0

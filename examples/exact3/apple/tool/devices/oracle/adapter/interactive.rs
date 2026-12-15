@@ -13,6 +13,38 @@ fn device_set(ids: &BTreeSet<String>) -> Vec<u8> {
     bytes
 }
 
+fn candidate_frames(sims: &[HumanSimulator]) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    for s in sims {
+        for field in [&s.udid, &s.name, &s.runtime, &s.state, &s.device_type] {
+            bytes.extend_from_slice(&u32::try_from(field.len()).unwrap().to_le_bytes());
+            bytes.extend_from_slice(field.as_bytes());
+        }
+    }
+    bytes
+}
+
+fn take_field(frame: &mut &[u8]) -> String {
+    let n = u32::from_le_bytes(frame[..4].try_into().unwrap()) as usize;
+    let text = std::str::from_utf8(&frame[4..4 + n]).unwrap().to_string();
+    *frame = &frame[4 + n..];
+    text
+}
+
+fn native_rows(mut frame: &[u8]) -> Vec<HumanSimulator> {
+    let mut rows = Vec::new();
+    while !frame.is_empty() {
+        rows.push(HumanSimulator {
+            udid: take_field(&mut frame),
+            name: take_field(&mut frame),
+            runtime: take_field(&mut frame),
+            state: take_field(&mut frame),
+            device_type: take_field(&mut frame),
+        });
+    }
+    rows
+}
+
 impl HumanSimulator {
     pub fn is_booted(&self) -> bool {
         device_ffi::at_is_booted(self.state.as_bytes()).unwrap()
@@ -41,11 +73,15 @@ pub fn sort_candidates(
     remembered: Option<&str>,
 ) -> Vec<HumanSimulator> {
     let mut order = vec![0; candidates.len()];
-    let n = device_ffi::at_sort_candidates(
-        &serde_json::to_vec(candidates).unwrap(),
+    let n = device_ffi::at_rank_rows(
+        &candidate_frames(candidates),
+        &[],
+        &[],
         remembered.unwrap_or("").as_bytes(),
         remembered.is_some(),
+        true,
         &mut order,
+        &mut [],
     )
     .unwrap();
     order[..n as usize]
@@ -61,15 +97,14 @@ pub fn parse_available_simulators(
     let mut d = vec![0; inventory_json.len() + 256];
     let pool = device_set(pool_udids);
     loop {
-        let r = device_ffi::at_parse_available_simulators(inventory_json.as_bytes(), &pool, &mut d)
-            .unwrap();
+        let r = device_ffi::at_available_rows(inventory_json.as_bytes(), &pool, &mut d).unwrap();
         if r == u64::MAX {
             d.resize(d.len().checked_mul(2).unwrap(), 0);
             continue;
         }
         d.truncate(r as u32 as usize);
         return if r >> 32 == 0 {
-            Ok(serde_json::from_slice(&d).unwrap())
+            Ok(native_rows(&d))
         } else {
             Err(String::from_utf8(d).unwrap().into())
         };
@@ -85,12 +120,13 @@ pub fn select_simulator(
     let mut indices = vec![0; candidates.len()];
     let query = query.unwrap_or("").as_bytes();
     let mut d = vec![0; query.len() + 128];
-    let code = device_ffi::at_select_simulator(
-        &serde_json::to_vec(candidates).unwrap(),
+    let code = device_ffi::at_rank_rows(
+        &candidate_frames(candidates),
         query,
         &device_set(installed_udids),
         remembered.unwrap_or("").as_bytes(),
         remembered.is_some(),
+        false,
         &mut indices,
         &mut d,
     )

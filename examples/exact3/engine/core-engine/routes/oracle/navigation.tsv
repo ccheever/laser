@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+navigation.lsrk	6	1	and	or	refused	1	if phase==0 and ok: return 1
+navigation.lsrk	11	1	phase==3 and ok	true	refused	1	if phase==3 and ok: return 4
+navigation.lsrk	18	1	!=	==	refused	1	if identity_count!=0: return 2
+navigation.lsrk	23	1	and	or	refused	1	return not local and accepted and guarded and ce_broadcast_auth_fence_if_attached(attached)
+navigation.lsrk	27	1	inspector	true	refused	1	if inspector: return detail
+navigation.lsrk	27	1	inspector	false	refused	1	if inspector: return detail
+navigation.lsrk	32	1	>	>=	refused	1	if presentation>3: return 4294967295
+navigation.lsrk	37	1	==	!=	refused	1	if policy.len==0: return false
+navigation.lsrk	37	1	policy.len==0	false	refused	1	if policy.len==0: return false
+navigation.lsrk	44	1	and	or	refused	1	return routes and enabled and not rooted
+navigation.lsrk	44	1	not	(removed)	refused	1	return routes and enabled and not rooted
+navigation.lsrk	44	1	and	or	refused	1	return routes and enabled and not rooted
+navigation.lsrk	48	1	inspector and has_top and visit==top	true	refused	1	if inspector and has_top and visit==top: return 2
+navigation.lsrk	48	1	and	or	refused	1	if inspector and has_top and visit==top: return 2
+navigation.lsrk	48	1	inspector and has_top and visit==top	false	refused	1	if inspector and has_top and visit==top: return 2
+navigation.lsrk	48	1	==	!=	refused	1	if inspector and has_top and visit==top: return 2
+navigation.lsrk	48	1	and	or	refused	1	if inspector and has_top and visit==top: return 2
+navigation.lsrk	49	1	tab	false	refused	1	if tab: return 1
+navigation.lsrk	54	1	not	(removed)	refused	1	if not routes or not session: return 0
+navigation.lsrk	54	1	not routes or not session	false	refused	1	if not routes or not session: return 0
+navigation.lsrk	55	1	pop	false	refused	1	if pop: return 1
+navigation.lsrk	61	1	not	(removed)	refused	1	if not routes or not session: return 0
+navigation.lsrk	61	1	or	and	refused	1	if not routes or not session: return 0
+navigation.lsrk	62	1	pop and inspector	false	refused	1	if pop and inspector: return 2
+navigation.lsrk	69	1	not routes	false	refused	1	if not routes: return 0
+navigation.lsrk	69	1	not routes	true	refused	1	if not routes: return 0
+navigation.lsrk	70	1	active	false	refused	1	if active: return 3
+navigation.lsrk	72	1	show or queued or deadline	true	refused	1	if show or queued or deadline: return 0
+navigation.lsrk	72	1	or	and	refused	1	if show or queued or deadline: return 0
+navigation.lsrk	73	1	or	and	refused	1	if expected and (not present or want!=top): return 0
+navigation.lsrk	73	1	not	(removed)	refused	1	if expected and (not present or want!=top): return 0
+navigation.lsrk	78	1	count==0 or dst.len==0	false	refused	1	if count==0 or dst.len==0: return false
+navigation.lsrk	84	1	reset	false	refused	1	if reset: return 2
+navigation.lsrk	95	1	pending.len==0	false	refused	1	if pending.len==0: return false
+navigation.lsrk	95	1	false	true	refused	1	if pending.len==0: return false
+navigation.lsrk	98	1	pending[i]>sequence	false	refused	1	if pending[i]>sequence: return false
+navigation.lsrk	98	1	false	true	refused	1	if pending[i]>sequence: return false
+navigation.lsrk	100	1	==	!=	refused	1	if pending[i]==sequence: return true
+navigation.lsrk	100	1	pending[i]==sequence	true	refused	1	if pending[i]==sequence: return true
+navigation.lsrk	100	1	pending[i]==sequence	false	refused	1	if pending[i]==sequence: return true

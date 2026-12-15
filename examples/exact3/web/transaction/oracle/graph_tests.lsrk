@@ -1,0 +1,76 @@
+pub fn test_web_transaction_guard_shape() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,9]=fixed_new()
+	var mask: FixedArray[u8,3]=fixed_new()
+	rows[1]=1
+	rows[3]=1
+	rows[4]=1
+	rows[6]=2
+	rows[7]=1
+	rows[8]=7
+	if web_transaction_shapes(names: b"aaa", rows: rows.as_slice(), edit selected: mask.as_mut_slice())!=2: return false
+	if mask[0]!=1 or mask[1]!=0 or mask[2]!=1: return false
+	if web_transaction_shapes(names: b"aaa", rows: rows.as_slice(), edit selected: mask.as_mut_slice().take_mut(2))!=-1: return false
+	rows[8]=8
+	if web_transaction_shapes(names: b"aaa", rows: rows.as_slice(), edit selected: mask.as_mut_slice())!=-3: return false
+	rows[8]=0
+	rows[6]=4294967295
+	if web_transaction_shapes(names: b"aaa", rows: rows.as_slice(), edit selected: mask.as_mut_slice())!=-3: return false
+	return web_transaction_shapes(names: b"\xff", rows: rows.as_slice().take(0), edit selected: mask.as_mut_slice())==-3
+
+pub fn test_web_transaction_common_names() -> bool:
+	facets fuel
+	var positions: FixedArray[u32,12]=fixed_new()
+	var ends: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let text=b"abnavanavnava"
+	positions[1]=1
+	positions[2]=1
+	positions[3]=1
+	positions[4]=2
+	positions[5]=3
+	positions[6]=5
+	positions[7]=1
+	positions[8]=6
+	positions[9]=3
+	positions[10]=12
+	positions[11]=1
+	ends[0]=3
+	ends[1]=3
+	ends[2]=5
+	ends[3]=6
+	let expected=b"function _s(){let a=0;a=1;const nav=0;}"
+	let n=web_transaction_session(text:, positions: positions.as_slice(), ends: ends.as_slice(), defer: false, edit dst: dst.as_mut_slice())
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	if not web_transaction_bound(text:, positions: positions.as_slice(), ends: ends.as_slice(), key: b"a"): return false
+	if web_transaction_bound(text:, positions: positions.as_slice(), ends: ends.as_slice(), key: b"b"): return false
+	let nav=b"function _s(){let a=0;a=1;let nav=0;nav=1;}"
+	if web_transaction_session(text:, positions: positions.as_slice(), ends: ends.as_slice(), defer: true, edit dst: dst.as_mut_slice().take_mut(nav.len-1))!=-1: return false
+	if web_transaction_session(text:, positions: positions.as_slice(), ends: ends.as_slice(), defer: true, edit dst: dst.as_mut_slice().take_mut(nav.len))!=as_i64(nav.len): return false
+	if not dst.as_slice().eq_at(0,nav): return false
+	ends[3]=4
+	if web_transaction_session(text:, positions: positions.as_slice(), ends: ends.as_slice(), defer: true, edit dst: dst.as_mut_slice())!=-3: return false
+	let probe=b"function _s(){x{}y}"
+	if web_transaction_session_probe(script: b"x/*tx.cold.nav*/y", edit dst: dst.as_mut_slice())!=as_i64(probe.len): return false
+	if not dst.as_slice().eq_at(0,probe): return false
+	if web_transaction_session_probe(script: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	return web_transaction_session_probe(script: b"/*tx.region.boot*/",edit dst: dst.as_mut_slice().take_mut(32))==-1
+
+pub fn test_web_transaction_active_order() -> bool:
+	facets fuel
+	var starts: FixedArray[u32,2]=fixed_new()
+	var inputs: FixedArray[u32,2]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u64,10]=fixed_new()
+	starts[0]=10
+	starts[1]=5
+	inputs[0]=15
+	inputs[1]=2
+	ends[0]=1
+	let pool=b"\x07\x00\x00\x00\x00\x08\x00\x00\x00\x00\x07\x00\x00\x00\x00\x01\x01"
+	if web_transaction_active(pool:,start: 0,size: 10,derives: starts.as_slice(),inputs: inputs.as_slice(),ends: ends.as_slice(),edit dst: dst.as_mut_slice())!=4: return false
+	if dst[0]!=7 or dst[2]!=8 or dst[4]!=1 or dst[5]!=1 or dst[6]!=7: return false
+	if web_transaction_active(pool:,start: 0,size: 10,derives: starts.as_slice(),inputs: inputs.as_slice(),ends: ends.as_slice(),edit dst: dst.as_mut_slice().take_mut(7))!=-1: return false
+	if web_transaction_active(pool:,start: 0,size: 4,derives: starts.as_slice(),inputs: inputs.as_slice(),ends: ends.as_slice(),edit dst: dst.as_mut_slice())!=-3: return false
+	if web_transaction_active(pool:,start: 4294967295,size: 0,derives: starts.as_slice(),inputs: inputs.as_slice(),ends: ends.as_slice(),edit dst: dst.as_mut_slice())!=-3: return false
+	return web_transaction_active(pool:,start: 0,size: 10,derives: starts.as_slice(),inputs: inputs.as_slice(),ends: ends.as_slice().take(0),edit dst: dst.as_mut_slice())==-3

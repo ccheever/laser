@@ -1,0 +1,153 @@
+{
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "modules": {
+    "native_result": {
+      "source": "c84eb625c2918fbeb478943f08d0f340a02ec6e0f593b61195a945449fbfc08a",
+      "test": "2595b01b6783969c7d07a5cf1348878608ab54a619d3031366d591caa0ed1e84"
+    },
+    "context": {
+      "source": "9a46bc21140c3d48f8b1a5043fc64e00044efb0d6019ca81c7e7c352e99c0a35",
+      "test": "0bbf18846ade15843967c09b5c3378e772a3252daf30bc7f0cd24f3261591209"
+    },
+    "objects": {
+      "source": "36a831a146040bedf5eb1c89e998366ced300cb0d4209a5a4425a4fa165d1a78",
+      "test": "41e1c6ec2206cbc960aa0f3c38bdee4ce1b0b9c337ab72e6f04d5c7047ab0047"
+    },
+    "surface": {
+      "source": "b3d1a6e2d56bfdbb60474c5d0fe0ccb3d89f0e8aa4a913313e620dfff8f547e6",
+      "test": "debe00ccb015b09d39fcc510fb15375c2ef188c2d46bb2fa2ba5875cdf90c119"
+    },
+    "encoder": {
+      "source": "499c992c7b890bf97a373a063ae6cbc7e3800804b570bf8e1899b9bd584456f5",
+      "test": "8f2c5d0d77d3a67cc878e7b823cc38b75e11fdb0ba3ace294735d42b714b75c5"
+    },
+    "flight": {
+      "source": "d2e7cde9492882689c3f9e25aacf6932ab0225486949e4adce37c5e6fe0cf4e5",
+      "test": "6384e8d7b39983723943eab207a62ff9febb301b4adba6250ef783f772fdec1d"
+    },
+    "pass_bindings": {
+      "source": "f3956377ad8eb827324d07e6f3aea008f4b8f4e136f95a6d498332a658396b80",
+      "test": "5b7a423726de7a9d4b35e043271fb58cb8fecae8b1ce03f673daf3373a8feb1b"
+    },
+    "pass_cache": {
+      "source": "45dbc465962e342c2837552baeeedaeb8c5244841029112584b416fad9bf32b0",
+      "test": "1ef3ce6babcd24526374435d7f24317dee2078da8cfa02d3c88e6a1c2166d512"
+    },
+    "format_properties": {
+      "source": "a87da0203695d501a840639252c02c995c2b4fe8b009d957e8442da5e031b29e",
+      "test": "b6709e4345261b7f6e399b189adab710e2d9e4ec58ca83f3cbe6053655c13e4c"
+    },
+    "shader": {
+      "source": "c97c97c652b34c32dc1b6da2b2f891db2b7e31be9620644967bf26c0c033b300",
+      "test": "533ce0812f60576b76fc60e7ab7c67bc0dd6393b2c51d0c06411909e731b967e"
+    },
+    "presentation": {
+      "source": "1656fff4641ab0fd916901d9eeb68ed726aa94bb5dadf2659ebcbee930c21457",
+      "test": "d5743d80b678a7a3120cff44d98f4f4bda75d95306b0e9fc9738fa46970ab29f"
+    },
+    "prepared": {
+      "source": "dd0cf8c3eab920fed618f334ac1c7072699e83d8c467d92f0c9a1884b96222bb",
+      "test": "dedf4bf807f89861f556b283b84220a27a6dd605cb9fe53629b9642440451316"
+    },
+    "compile_turn": {
+      "source": "767081377a4d78138a2434431f0c2c9e7a8218a74baa940a120607e4f35ad8c9",
+      "test": "d0c2cac5ecb83e45065c01ae1573ed0a23206298dc1cff7c751419508a37a850"
+    },
+    "device_fault": {
+      "source": "33cccb475c3834388f7cf38d1d2e578b14f078465537ac5c50b019097fb4fad1",
+      "test": "543dccdbf8ae29c81e72c5dcf63f9b53a72ca27e5de0f96752ec5c68a407533f"
+    },
+    "update_source": {
+      "source": "0da0c071356195be3e764335269235d04e494abaaca1cc0d0797c5707d1a4215",
+      "test": "14e016608915afceaaee3e6fad68df74c5801a12c2138ee25842cabdbbec539d"
+    },
+    "swapchain": {
+      "source": "b54477c8c1baa0276f154ce499256c0e2eb0b495c748f76534bedc3592b7f45f",
+      "test": "a6d41ecd533dd2705702663a676b0e8d028ba52d489c8289bd9049b654beb65d"
+    },
+    "adapter": {
+      "source": "ff4e7b0e48e246f4d9f6efc135d4c3a3a4e27b1023b1670a585c7733a64f12d1",
+      "test": "46f503e079c35146c3c99a1080815c9e7c8ddb0499cfa5a7dc292e24447149fb"
+    },
+    "staging_belt": {
+      "source": "2bf5385444fe2f2a422c8434fdfc439265a4efb8270885b606b706bddb58cdf5",
+      "test": "6c85135e20553e50fd645e1f6cd1a5986fc6453bd38c3118726fe42253af3b22"
+    },
+    "hazards": {
+      "source": "692eb5d38d609a3c4ea4305bbff2b949b62bcdb8932701610f7a3f7f29c4a4d1",
+      "test": "d9e7ee057abed40d9348a5acd378d83efb7d755853008877baeb4c6049c1ab1a"
+    },
+    "view_lease": {
+      "source": "580a76cd101010f426d4f04826aaf2bb79e06fb22009faf108cbb496f63474ab",
+      "test": "2eb9263077a29695d10f113b96bb716ff170ecc7507a89bf2a122a36ce9bb101"
+    },
+    "display_update": {
+      "source": "0ddab6e549a89ab02cd833e232f9aadfba49eb621791f63717b035181bdf3e73",
+      "test": "672305fd9f672bcbf36fa82bfef8d0fa361f74fcd8b2083dc58f016c556315f3"
+    },
+    "transient_image": {
+      "source": "f6bbb3462dd6f5b6f9498ce2ef78ff5048ad962c49ac4b2ff32f88ff6c5eefba",
+      "test": "bf3eb6f8a8757b5f7f55e8820996df0b2b6400d4d2e9fca8df04dddc4d5b3727"
+    },
+    "generation": {
+      "source": "4da7a187cd89197e1a41c29f7bd859a3b70c2781926607d3b6f6e2f3ddcc38b2",
+      "test": "6d2e9fc7644db2a106b6103648208469dab62b3a8bc4524e279743821c798d57"
+    },
+    "processor_record": {
+      "source": "160df5f1843fe58475fa8fbb8e119379b813075afc2c0b81a628af3666f86f4e",
+      "test": "1bf7813bb2fa25abdd85ba3044d5a65af707f319055de911bf0079ef6309c977"
+    },
+    "processor_sample": {
+      "source": "d327864ccfbdb8a3d9e480a061b8b1365a5e73893c7849ca246ea4899ffe756d",
+      "test": "edcd671f2cae7fbb90c74b31edc36899bf6cb23886d2ed0687f034393403e1b9"
+    },
+    "query_pool": {
+      "source": "efecdf0ab010f834d70e0e5b4a449548c29fcd7fd5b1676e7143a9e80cdf4ebd",
+      "test": "506832d87f05e472626f4c73b21a89072bd3466671eff5216130f5c7820d347c"
+    },
+    "offscreen": {
+      "source": "93e5b9846b0ddb6217ae66de4119e8099bcd58c3488cd41381360c2f3041fbee",
+      "test": "2156dc138900fdab6d74d5e1dbbf3ff23ab48f3e52deb860d656d737775bd19f"
+    },
+    "provider": {
+      "source": "5908005bdf73d39e6a442e4d5a4c72a13e273a4118c5c3af3b9194ffe0c4a6de",
+      "test": "4fa737d0c2304ea3f2e35d42fd0da4869bf3f697165f222b1f56b0a4ce02e837"
+    },
+    "worker_control": {
+      "source": "69f252251414076223b46fa70d13b5c9e7bac8fc9c92ef22e40f69afad555ee4",
+      "test": "3a9001a1c5e8775c2a28b99a81747552a58fcf39b597a9f47a77b3cfb47de212"
+    },
+    "saved_cache": {
+      "source": "7d7e5318d9ef200e109e18cfc868975649084db7db72f09851432cce1836962f",
+      "test": "dcf7c981d493d82757007cd737bde48112de90a4cd2b09597791d1ce7b145731"
+    }
+  },
+  "commands": [
+    {
+      "command": "$LASER test verify.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build verify.lsrk --target=wasm32 --release --lean",
+      "exit": 0
+    },
+    {
+      "command": "node wasm.cjs verify.wasm",
+      "exit": 0
+    }
+  ],
+  "tests": 31,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "wasm": 31,
+  "contracts": 34,
+  "wasm_lean": [
+    147,
+    187
+  ],
+  "sweeps_sha256": "d8bf04616ff8a7d232e64dfdc7657ca4a7f4d6b3be1fcd0745e92158c116c37d"
+}

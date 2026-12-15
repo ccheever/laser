@@ -1,0 +1,33 @@
+// Defaults and conditions use (axis, value) identity pairs. Each end
+// counts words, including both words of the last pair. First match wins.
+fn cl_design_default(defaults: Slice[u32], axis, value: u32) -> bool:
+  for i in 0..<defaults.len/2:
+    if defaults[2*i]==axis and defaults[2*i+1]==value: return true
+  return false
+
+// A zero answer suppresses the message. High word is the one-based
+// when index (zero for a mention), low word the diagnostic length.
+@export_abi
+pub fn cl_theme_profile_error(mention: bool, name: Slice[u8], defaults, conditions, ends: Slice[u32], edit dst: Slice[u8]) -> u64:
+  if not cl_text(name) or defaults.len%2!=0: return 0xffffffffffffffff
+  var start: u32=0
+  var hit: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<start or end>conditions.len or end%2!=0: return 0xffffffffffffffff
+    var holds=true
+    for k in start/2..<end/2:
+      if not cl_design_default(defaults:,axis: conditions[2*k],value: conditions[2*k+1]):
+        holds=false
+        break
+    if hit==0 and holds: hit=i+1
+    start=end
+  if start!=conditions.len or (mention and ends.len!=0): return 0xffffffffffffffff
+  if not mention and hit==0: return 0
+  var n=cl_design_quoted(s: name,edit dst:,pos: 0)
+  if mention:
+    n=cl_put(edit dst:,pos: n,part: b": a profile's colour (`color(--\xe2\x80\xa6)`) is named whole by another token, not inside an expression or under `when`")
+  else:
+    n=cl_put(edit dst:,pos: n,part: b": this `when` holds at the default modes, where the token is a profile's colour (`color(--\xe2\x80\xa6)`): the plan carries the default modes' value, which a profile's colour must be")
+  if n==CL_NONE: return 0xffffffffffffffff
+  return (as_u64(hit)<<32)|as_u64(n)

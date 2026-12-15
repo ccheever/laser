@@ -1,0 +1,3 @@
+file	line	was	became	edit	reason
+bodies/columns.lsrk	23	31	32	columns<=31 to columns<=32	Input 32 still violates p3_body_create's identical precondition before any result can be returned. Neither function writes the input.
+bodies/columns.lsrk	24	7	8	FixedArray length 7 to 8	pc_rigid_default requires at least seven available words and writes the first seven. Only word four is read. The eighth word is local and unobservable.

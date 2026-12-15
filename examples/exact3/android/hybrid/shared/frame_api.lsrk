@@ -1,0 +1,49 @@
+from "frame_store.lsrk" import AhFrameStore, ah_frame_create, ah_frame_find, ah_frame_request, ah_frame_complete, ah_frame_copy
+
+fn ah_frame_load(st: Slice[u32]) -> AhFrameStore:
+	requires st.len>=3
+	return AhFrameStore(used:st[0],limit:st[1],pending:st[2])
+
+fn ah_frame_save(edit st: Slice[u32],s: AhFrameStore) -> unit:
+	requires st.len>=3
+	st[0]=s.used
+	st[1]=s.limit
+	st[2]=s.pending
+
+@export_abi
+pub fn ah_buffer_begin(edit st: Slice[u32]) -> bool:
+	if st.len<3: return false
+	ah_frame_save(edit st:,s:ah_frame_create())
+	return true
+
+@export_abi
+pub fn ah_buffer_reserve(edit st: Slice[u32],space,want: u32) -> u64:
+	if st.len<3 or st[0]>space: return 0xffffffffffffffff
+	var s=ah_frame_load(st:)
+	let result=ah_frame_request(edit s:,space:,want:)
+	ah_frame_save(edit st:,s:)
+	return result
+
+@export_abi
+pub fn ah_buffer_finish(edit st: Slice[u32],count: u32,ok: bool) -> bool:
+	if st.len<3 or st[0]>st[1]: return false
+	var s=ah_frame_load(st:)
+	if not ah_frame_complete(edit s:,count:,ok:): return false
+	ah_frame_save(edit st:,s:)
+	return true
+
+@export_abi
+pub fn ah_buffer_write(edit st: Slice[u32],edit dst: Slice[u8],src: Slice[u8]) -> bool:
+	facets fuel
+	if st.len<3 or st[0]>st[1] or st[1]>dst.len: return false
+	var s=ah_frame_load(st:)
+	if not ah_frame_copy(edit s:,edit dst:,src:): return false
+	ah_frame_save(edit st:,s:)
+	return true
+
+@export_abi
+pub fn ah_buffer_view(st: Slice[u32],space,start: u32) -> u64:
+	if st.len<3 or st[0]>space or st[2]!=0: return 0xffffffffffffffff
+	let s=ah_frame_load(st:)
+	if not ah_frame_find(s:,start:,len:0): return 0xffffffffffffffff
+	return as_u64(s.used-start)

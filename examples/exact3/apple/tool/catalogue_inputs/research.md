@@ -167,3 +167,131 @@ serialization and failure ordering over a K-owned snapshot. Private
 compiler probes rejected a public slice field and a direct external
 callback. Replacing these with spans and an explicit host protocol
 remains feasible. No language change is proposed on this evidence.
+
+## Update 6 ownership pass
+
+[observed] Before editing code the full check on 335a4d45 reproduced
+458 cases per build, 22 group and 12 SDK passes, 13 dependent passes,
+29 detected bypasses and the existing Swift size failure. The rerun
+retained both unchanged mutation samples with their original pin.
+
+[observed] The watch index now stores offsets into append-only byte and
+word windows. Reordering the index moves four u32 fields per entry.
+One million lookups matched a Rust BTreeMap using Unix Path keys. Tests
+include raw non-UTF-8 names, path components, repeated separators and
+missing observations. The first sweep exposed a component-class change
+and a missed stale insertion ticket. The ABI test now submits wrong
+neighbors and checks that all storage remains unchanged.
+
+[observed] The Cargo graph now takes unsorted, borrowed nodes and edges.
+K builds a linear-probe table, selects non-development edges via a named
+operation and walks their IDs in stack order. The first version used
+element counts as byte budgets for u32 arenas. It failed both K tests
+and the adapter cycle test. Using the invocation arena fixed the failure.
+The previous Rust map, dependency-kind predicate and binary searches
+are gone. Rust still parses the Cargo document, serializes the lock
+table and owns the rest of the package and directory sets.
+
+[inferred] A sorted watch index avoids a second ordering pass but
+inserting a new first row can move every live index entry. The graph
+rebuilds its table on each walk. These tradeoffs need measurement
+before adoption. No performance parity claim follows from this change.
+
+## Update 6 worker publication and process results
+
+[observed] A worker's head and the entry's previous ticket, owner and
+failure flag occupy one 16-byte AtCiReceipt per entry. The schedule
+uses five u32 words per entry plus two control words. The publication
+permutation adds four bytes per entry. The known total is 40 bytes per
+entry plus eight fixed bytes, excluding argument spans, opaque Rust
+slots, synchronization and allocation overhead. The K publisher walks
+each worker's completions backwards in reverse worker order. This
+recovers join order directly in the final permutation. With failures
+it returns the earliest failed worker's ticket instead.
+
+[observed] The standalone runner compares 10,000 generated runs with
+the unmodified Rust module, then checks two synchronized workers with
+different shares on success and on simultaneous failure. The generated
+runs use serial work, one directory, missing directory errors and a zero
+budget. With zero jobs the original returns no results for multiple
+groups but still executes one group. With zero cores, a positive job
+limit is a valid zero. The previous sentinel alone lost that distinction.
+The linked jobs_for now returns validity independently. These are finite
+tests, with no claim to cover arbitrary interleavings or callback panic.
+
+[observed] The process adapter supplies the platform's success bit,
+display of the launch error or exit status, and both byte streams.
+K picks success, Environment or Internal. It publishes the class only
+after a complete message fits. The 120 process comparisons used the
+original module and generated successful and failing children, a
+missing executable, interior NULs, empty arguments, long messages and
+non-UTF-8 output. The original Output remains available on success.
+No operation added here has a floating-point parameter.
+
+## Updated paired baseline
+
+[observed] Each row below summarizes nine K, optimized Rust and second
+Rust process triples on the shared host. The Rust arm imports the
+shipping module unchanged. The linked arms include adapter conversions.
+RSS is process peak in bytes. Ratios use paired elapsed times. Their
+full range describes observed variation, without a confidence claim.
+Raw values and alternated order are in oracle/pairs.json.
+
+| Workload | Median K ns | Median Rust ns | Median ratio | Range | K RSS | Rust RSS |
+| --- | ---: | ---: | ---: | --- | ---: | ---: |
+| Raw jobs sentinel | 5,249,041 | 8,285,208 | 0.624 | 0.450–0.710 | 2,605,056 | 2,637,824 |
+| Linked jobs Result | 15,670,000 | 8,166,333 | 1.804 | 1.695–2.044 | 2,719,744 | 2,719,744 |
+| 50 entries in one directory | 34,059,750 | 9,228,917 | 2.834 | 1.769–6.599 | 3,063,808 | 2,916,352 |
+
+[observed] The job runs repeat 67 inputs 20,000 times. The runner
+executes 10,000 batches with eight jobs and a trivial callback. The
+second Rust arm's median ratios were 1.083, 1.076 and 0.926. The raw
+benchmark charges only Rust for error creation. The linked comparison
+requires both sides to return the same owned error. This changes the
+direction of the result. The single-directory K path pays for ticket
+allocation, locks and per-entry ABI crossings even when it runs on one
+thread. Measuring that path separately exposed a second regression.
+
+[inferred] Profile the adapter's error allocation and the serial claim
+path in a separate integrated pass. A single batch of tickets may
+reduce those crossings if cancellation, first failure and callback
+order are preserved. No end-to-end Cargo run has established parity.
+Keep Rust in production. No language change is proposed. The lane's
+review restriction leaves Astra, Fable and Neon unfilled.
+
+## Failure ordering and combined build
+
+[observed] The first Cargo walk returned an error before the source loop
+could observe earlier visits. In catalogue_inputs.rs the missing-node
+lookup follows the source lookup, including for the unresolved node.
+K now stops at the first unresolved incoming edge and returns the prior
+visits and that edge. A missing root uses the same protocol. The adapter
+runs the source checks in that order. A private test initially treated
+a shortened kind as malformed. The substring was a valid non-dev kind,
+so the missing edge had to be reported. The test now checks its position
+as well as a genuinely decreasing offset. All four sampled graph faults
+were rejected after that correction.
+
+[observed] The 325-source combined graph on 549c1a092f failed on five
+duplicated plan declarations. A diagnostic build without haptics linked
+316 sources including this group and catalogue, with 12,330 approvals
+and 6,900 residual checks. It does not clear the full join gate.
+The two-group build alone needs a fuller number projection as described
+in NOTES.md. The group's standalone replay uses the full published
+sources. The local closure, watch and worker types use integer fields
+only. They do not change a frozen record or depend on its layout.
+
+## Update 6 disposition
+
+[observed] After the missing-edge correction, the 467 native cases
+also passed in Wasm. The four-site sample on each of 15 files rejected
+58 of 60 changes. The surviving comparisons in jobs and archive give
+the same value at equality. See mutation-survivors.tsv. The 17 targeted
+cases and the 36 independent adapter bypasses all failed as intended.
+The latter include the graph traversal and the receipt publication.
+The 22 group, 12 SDK and 13 dependent passes are recorded in
+evidence.json alongside the 424 library passes and the identical
+Swift ceiling failure on the control. The earlier linked attempt was
+interrupted to replace the graph and then restarted from the group
+test. The full effect of the restart is recorded separately from
+the final run. The group has no rung 3 or 4 rows.

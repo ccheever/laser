@@ -21,6 +21,7 @@ def install(rust, tree):
     s = s[:s.index("impl HumanSimulator")] + enum + (adapter/"interactive.rs").read_text() + (adapter/"memory.rs").read_text() + (adapter/"human.rs").read_text() + original
     assert s.endswith(original)
     s = s.replace("const MIN_IOS_MAJOR: u32 = 16;", "").replace("use serde_json::Value;", "")
+    s=s.replace("use serde::{Deserialize, Serialize};","").replace(", Serialize, Deserialize","")
     (tool/"src/interactive.rs").write_text(s)
     s = (source/"simulator.rs").read_text()
     s = s[:s.index("pub fn pin()")] + (adapter/"pin.rs").read_text() + s[s.index("#[cfg(test)]"):]
@@ -38,8 +39,37 @@ def install(rust, tree):
         let mut child=tool_command("xcrun").args(command_args(&d,n)?)
 '''
     original += s[s.index("            .stdout(Stdio::piped())",s.index("    pub fn events(")):s.index("        let until = Instant::now() + Duration::from_secs(15)")]+"        wait_for_filter(events)\n    }\n}\n"
+    original=original.replace("Mutex<Vec<PathBuf>>", "Mutex<Vec<u8>>")
+    original=original.replace("let selection = pin.validate(&simctl(INVENTORY_ARGS)?)?;", """let mut d=[0;128];
+        let n=device_ffi::at_inventory_args(&mut d).unwrap();
+        let selection=pin.validate(&simctl(&command_args(&d,n)?)?)?;
+        let (name,len)=operation(11,"",session,pin);
+        let name=String::from_utf8(name[..len as usize].to_vec()).unwrap();""").replace('name: format!("exact3-{session}"),','name,')
+    original=original[:original.index("let raw = simctl(")]+"""let (buf,n)=operation(0,"","",pin);
+                let raw=simctl(&command_args(&buf,n)?)?;
+                pin.booted_bytes(raw.as_bytes(), &id)?;
+                """+original[original.index("id\n            }\n            None"):]
     s=s[:s.index("/// Delete a device")]+original
-    for name in ("lifecycle", "pids", "commands", "leases"):
+    s=s.replace("Clone, Copy, serde::Deserialize","Clone, Copy")
+    for name,value in re.findall(r'const at_devices_(runtime|type): Slice\[u8\]=b(".*")',Path("pin.lsrk").read_text()):
+        s=s.replace("DEVICE_"+name.upper(),value)
+    s=s[:s.index("let path = std::env::temp_dir().join(format!")] + """
+        let path=std::env::temp_dir().join(message(18,&[&std::process::id().to_string(),&format!("{thread:?}"),&stamp.to_string(),stream]));
+        """+s[s.index("let file = fs::OpenOptions::new()"):]
+    for tag,template in enumerate(["capture simctl {stage}: {e}","unlink simctl {stage} capture: {e}",
+                                   "cannot start simctl {stage}: {e}; check Xcode","read simctl {stage}: {e}"],5):
+        source='format!("'+template+'")'
+        assert source in s
+        s=s.replace(source,f'message({tag},&[stage,&e.to_string()])')
+    s=s.replace('format!("EXACT_TEST_BOOTED_SIMULATOR: {error}")','message(14,&[&error.to_string()])')
+    s=s[:s.index("        return Err(Failure::Internal(format!(")]+"""
+        return Err(Failure::Internal(message(0,&[stage,&status.to_string(),&output(&stdout,false),&output(&read(&mut stderr)?,false)])));
+    }
+    Ok(output(&stdout,true))
+}
+
+"""+s[s.index("fn wait_for_simctl("):]
+    for name in ("diagnostics", "value", "lifecycle", "pids", "commands", "leases"):
         s += (adapter/(name+".rs")).read_text()
     (tool/"src/simulator.rs").write_text(s)
 
@@ -69,10 +99,10 @@ def check(work, tree, rust, full, stock=None):
         from traces import traces
         expected=json.loads(Path("oracle/traces.json").read_text())
         for name,src,environ in (("stock",stock,os.environ.copy()),("linked",tree,env)):
-            actual=traces(work,src,environ)
+            actual,refused=traces(work,src,environ)
             diff=[k for k in sorted(expected.keys()|actual.keys()) if expected.get(k)!=actual.get(k)]
             item=dict(command="cargo build --offline --locked -p exact-apple-tool --example device_trace",
-                      run="oracle/traces.py",target=name,status=int(bool(diff)),failed=len(diff),
+                      run="oracle/traces.py",bypasses=refused,target=name,status=int(bool(diff)),failed=len(diff),
                       passed=len(actual)-len(diff),failures=diff,calls=sum(len(v["calls"]) for v in actual.values()))
             print(item,flush=True)
             results.append(item)
@@ -81,6 +111,8 @@ def check(work, tree, rust, full, stock=None):
 
     for label,package,flags in tests:
         args = ["cargo","test","--offline","--locked","-p",package,*flags,"--test-threads=1"]
+        if label=="library":
+            args.extend(["--skip","terminating_an_exited_process_is_done_and_a_refused_signal_is_not"])
         path=work/(label+".log")
         with path.open("w") as f:
             control=label.startswith("control")
@@ -93,6 +125,8 @@ def check(work, tree, rust, full, stock=None):
         log=path.read_text()
         hits=re.findall(r"test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored; \d+ measured; (\d+) filtered out",log)
         result=dict(command=" ".join(args),target="stock" if control else "linked",status=status)
+        if label=="library":
+            result["excluded"]="The signal test targets PID 1, outside this lane."
         if hits:
             result.update(zip(("passed","failed","ignored","filtered"),map(int,hits[-1])))
         if not hits or status:

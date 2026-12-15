@@ -1,0 +1,43 @@
+// The owner lends a separate byte bank. A pending extent has no
+// published length until its writer reports a successful completion.
+pub record AhFrameStore:
+	used: u32
+	limit: u32
+	pending: u32
+
+pub fn ah_frame_create() -> AhFrameStore:
+	return AhFrameStore(used:0,limit:0,pending:0)
+
+pub fn ah_frame_find(s: AhFrameStore,start,len: u32) -> bool:
+	return start<=s.used and len<=s.used-start
+
+// Return the write offset. A nonzero high word instead requests
+// that many bytes of total capacity. All ones refuses the request.
+pub fn ah_frame_request(edit s: AhFrameStore,space,want: u32) -> u64:
+	requires s.used<=space
+	if s.pending!=0 or want>0xffffffff-s.used: return 0xffffffffffffffff
+	let end=s.used+want
+	if end>space:
+		var grow=space
+		if space<=0x7fffffff: grow=2*space
+		if grow<end: grow=end
+		return as_u64(grow)<<32
+	s.pending=1
+	s.limit=end
+	return as_u64(s.used)
+
+pub fn ah_frame_complete(edit s: AhFrameStore,count: u32,ok: bool) -> bool:
+	requires s.used<=s.limit
+	if s.pending!=1 or count>s.limit-s.used: return false
+	if ok: s.used+=count
+	s.pending=0
+	s.limit=s.used
+	return true
+
+pub fn ah_frame_copy(edit s: AhFrameStore,edit dst: Slice[u8],src: Slice[u8]) -> bool:
+	facets fuel
+	requires s.used<=s.limit
+	requires s.limit<=dst.len
+	if s.pending!=1 or src.len>s.limit-s.used: return false
+	for i in 0..<src.len: dst[s.used+i]=src[i]
+	return ah_frame_complete(edit s:,count:src.len,ok:true)

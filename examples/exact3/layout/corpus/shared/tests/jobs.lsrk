@@ -1,0 +1,52 @@
+from "shared.lsrk" import LcSpan
+from "jobs.lsrk" import lc_job_start, lc_job_poll, lc_job_reply
+
+pub fn test_lc_jobs() -> bool:
+	var s: FixedArray[u64,3]=fixed_new()
+	var t: FixedArray[u64,2]=fixed_new()
+	t[0]=4294967297
+	t[1]=1
+	var b=LcSpan(first: 0, count: 0)
+	if lc_job_start(edit state: s.as_mut_slice(), edit batch: b, slices: 2)!=0 or s[0]!=1: return false
+	if lc_job_poll(edit state: s.as_mut_slice(), edit batch: b, event: 2, tickets: t.as_slice())!=1 or b.count!=2: return false
+	if lc_job_reply(edit state: s.as_mut_slice(), edit batch: b, tickets: t.as_slice(), ticket: 1, result: 0)!=8: return false
+	if lc_job_reply(edit state: s.as_mut_slice(), edit batch: b, tickets: t.as_slice(), ticket: t[0], result: 0)!=1 or b.first!=1: return false
+	if lc_job_poll(edit state: s.as_mut_slice(), edit batch: b, event: 1, tickets: t.as_slice().take(0))!=8: return false
+	if lc_job_reply(edit state: s.as_mut_slice(), edit batch: b, tickets: t.as_slice(), ticket: 1, result: 0)!=0 or b.count!=0: return false
+	if lc_job_poll(edit state: s.as_mut_slice(), edit batch: b, event: 4, tickets: t.as_slice().take(0))!=2: return false
+	return lc_job_start(edit state: s.as_mut_slice(), edit batch: b, slices: 0)==5
+
+pub fn test_lc_delivery() -> bool:
+	facets fuel
+	var s: FixedArray[u64,3]=fixed_new()
+	var t: FixedArray[u64,1]=fixed_new()
+	var b=LcSpan(first: 0, count: 0)
+	for i in 0..<3:
+		if lc_job_start(edit state: s.as_mut_slice(), edit batch: b, slices: 1)!=0: return false
+		if lc_job_poll(edit state: s.as_mut_slice(), edit batch: b, event: 2, tickets: t.as_slice())!=1: return false
+		if lc_job_reply(edit state: s.as_mut_slice(), edit batch: b, tickets: t.as_slice(), ticket: 0, result: i)!=5+i: return false
+	return true
+
+pub fn test_lc_bad_batch() -> bool:
+	var s: FixedArray[u64,3]=fixed_new()
+	var t: FixedArray[u64,1]=fixed_new()
+	var b=LcSpan(first: 0, count: 0)
+	if lc_job_start(edit state: s.as_mut_slice(), edit batch: b, slices: 3)!=0: return false
+	if lc_job_poll(edit state: s.as_mut_slice(), edit batch: b, event: 2, tickets: t.as_slice())!=1: return false
+	b.first=1
+	if lc_job_reply(edit state: s.as_mut_slice(), edit batch: b, tickets: t.as_slice(), ticket: 0, result: 0)!=8: return false
+	b.first=0
+	if lc_job_reply(edit state: s.as_mut_slice(), edit batch: b, tickets: t.as_slice(), ticket: 0, result: 3)!=8: return false
+	return s[1]==1 and b.count==1
+
+pub fn test_lc_job_terminal() -> bool:
+	facets fuel
+	var s: FixedArray[u64,3]=fixed_new()
+	var t: FixedArray[u64,1]=fixed_new()
+	var b=LcSpan(first: 0, count: 0)
+	for i in 4..<7:
+		if lc_job_start(edit state: s.as_mut_slice(), edit batch: b, slices: 2)!=0: return false
+		if lc_job_poll(edit state: s.as_mut_slice(), edit batch: b, event: 7, tickets: t.as_slice().take(0))!=8: return false
+		if lc_job_poll(edit state: s.as_mut_slice(), edit batch: b, event: i, tickets: t.as_slice().take(0))!=i-2: return false
+		if lc_job_poll(edit state: s.as_mut_slice(), edit batch: b, event: i, tickets: t.as_slice().take(0))!=8: return false
+	return true

@@ -5,7 +5,7 @@
 pub fn at_catalogue_schedule(jobs: u64, names: Slice[u8], ends: Slice[u32], edit state: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	let n=ends.len
-	if jobs==0 or as_u64(n)*5+2>as_u64(state.len): return 0xffffffff
+	if as_u64(n)*5+2>as_u64(state.len): return 0xffffffff
 	for i in 0..<state.len: state[i]=0
 	var count: u32=0
 	var begin: u32=0
@@ -44,6 +44,7 @@ pub fn at_catalogue_schedule(jobs: u64, names: Slice[u8], ends: Slice[u32], edit
 			j=j-1
 		state[5*j]=head
 		state[5*j+2]=size
+	if count==1: return 1
 	if jobs<as_u64(count): return as_u32(jobs)
 	return count
 

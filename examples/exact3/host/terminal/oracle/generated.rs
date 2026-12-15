@@ -117,11 +117,75 @@ fn keyboard(count: usize) {
     println!("decoder {tried}");
     println!("window {tried}");
 }
-use exact_terminal::{Key, PixelFormat, RasterMode, ScaleFit, grid};
+use exact_terminal::{grid, Key, PixelFormat, RasterMode, ScaleFit};
 include!("osc.inc");
 #[allow(dead_code)]
 mod images {
     include!("image_private.inc");
+    pub fn cache(i: usize) {
+        use super::k;
+        let mut images = Images::with_limits(i % 23, i % 6);
+        let prune = i % 3 == 0;
+        let mut data = Vec::new();
+        let mut keys = Vec::new();
+        let mut rows = Vec::new();
+        let mut visible = Vec::new();
+        let names = ["z", "ab", "α", "a", "aa"];
+        for (j, name) in names.iter().enumerate() {
+            let key = k::TermKey {
+                at: data.len() as u32,
+                size: name.len() as u32,
+            };
+            data.extend_from_slice(name.as_bytes());
+            keys.push(key);
+            if (i >> j) & 1 != 0 {
+                visible.push(key);
+                images.by_node.insert(j as u32, name.to_string());
+            }
+            images.tick = ((i >> (j + 1)) % 5) as u64;
+            let decoded = (i + j) % 4 != 0;
+            images.record(
+                name.to_string(),
+                decoded.then(|| Decoded {
+                    width: 1,
+                    height: 1,
+                    rgba: vec![0; 4],
+                    png: vec![],
+                }),
+            );
+            rows.extend([
+                images.by_path[*name].bytes as u64,
+                images.tick,
+                2 * decoded as u64,
+            ]);
+        }
+        let mut charge = [images.cached_bytes as u64];
+        let mut remove = [0; 5];
+        let res = k::term_image_cache(
+            &data,
+            &keys,
+            &visible,
+            &mut rows,
+            &mut charge,
+            images.byte_limit as u64,
+            images.entry_limit as u32,
+            prune,
+            &mut [0; 20],
+            &mut [0; 5],
+            &mut remove,
+        )
+        .unwrap();
+        assert_ne!(res, u32::MAX, "cache {i}");
+        images.evict(prune);
+        assert_eq!(images.cached_bytes as u64, charge[0], "charge {i}");
+        for (j, name) in names.iter().enumerate() {
+            assert_eq!(
+                images.by_path.contains_key(*name),
+                remove[j] == 0,
+                "cache {i} {name}"
+            );
+        }
+    }
     pub fn header(bytes: &[u8]) -> u64 {
         admitted_header(bytes).map_or(0, |(w, h)| u64::from(w) << 32 | u64::from(h))
     }
@@ -339,7 +403,10 @@ fn texts(count: usize) {
         "%20",
         "/",
     ];
+    let mut publication = Publication::default();
     for i in 0..count {
+        publication.compare(i);
+        images::cache(i);
         let mut name = String::new();
         for _ in 0..seed.next() % 7 {
             name.push_str(seed.pick(&atoms));
@@ -365,6 +432,15 @@ fn texts(count: usize) {
             k::term_vt_trim(s).unwrap() as usize,
             name.trim_end().len(),
             "vt trim {i} {name:?}"
+        );
+        let mut stored = vec![0; s.len() + 1];
+        let mut ends = [0];
+        let size = k::term_vt_store(s, 0, &mut stored, &mut ends).unwrap();
+        assert_eq!(ends, [size]);
+        assert_eq!(
+            &stored[..size as usize],
+            format!("{}\n", name.trim_end()).as_bytes(),
+            "VT row {i}"
         );
         rows(i, &name);
         edits(i, &name);
@@ -393,6 +469,25 @@ fn texts(count: usize) {
             k::term_grid_link_valid(s).unwrap(),
             "link {i} {name:?}"
         );
+        let mut table = grid::Grid::new(1, 1);
+        let mut bytes = vec![0; s.len()];
+        let mut ends = [0; 2];
+        let id = table.link(&name);
+        let result = k::term_grid_save_link(s, &mut bytes, &mut ends[..1]).unwrap();
+        assert_eq!(id as u64, result & 0xffffffff, "links {i} {name:?}");
+        let span = k::term_grid_url(&bytes, &ends[..1], id.into()).unwrap();
+        if id == 0 {
+            assert_eq!((result, span), (0, 0), "invalid {i} {name:?}");
+        } else {
+            assert_eq!(span, s.len() as u64, "url {i} {name:?}");
+            assert_eq!(bytes, s, "payload {i} {name:?}");
+            bytes.resize(s.len() * 2, 0);
+            assert_eq!(
+                k::term_grid_save_link(s, &mut bytes, &mut ends).unwrap(),
+                table.link(&name) as u64,
+                "duplicate {i} {name:?}"
+            );
+        }
         let multiline = seed.next() % 2 == 0;
         let pasted = &name;
         let clean = include!("paste.inc");
@@ -424,9 +519,31 @@ fn texts(count: usize) {
         tried += 1;
     }
     for entry in [
-        "parse", "chord", "format", "fit", "mode", "link", "paste", "query", "cluster", "width",
-        "line", "metrics", "rows", "glyph", "edit", "shortcut", "piece", "trim", "field",
-        "overlay", "fixture",
+        "parse",
+        "chord",
+        "format",
+        "fit",
+        "mode",
+        "link",
+        "paste",
+        "query",
+        "cluster",
+        "width",
+        "line",
+        "metrics",
+        "rows",
+        "glyph",
+        "edit",
+        "shortcut",
+        "piece",
+        "trim",
+        "field",
+        "viewport",
+        "motion",
+        "publication",
+        "cache",
+        "overlay",
+        "fixture",
     ] {
         println!("{entry} {tried}");
     }
@@ -473,6 +590,15 @@ fn binary(count: usize) {
             buf.push(i as u8);
         }
         let mut span = [0; 2];
+        let mut kept = buf.clone();
+        let actual = k::term_unix_reply(&mut kept).unwrap();
+        let mut rust = buf.clone();
+        let want = parse_osc11_dark(&buf).map_or(0, |(dark, first, last)| {
+            rust.drain(first..last);
+            (if dark { 1u64 } else { 2 }) << 32 | rust.len() as u64
+        });
+        assert_eq!(actual, want, "startup {i} {buf:02x?}");
+        assert_eq!(rust, &kept[..rust.len()], "startup bytes {i} {buf:02x?}");
         let code = k::term_unix_osc11(&buf, &mut span).unwrap();
         let expected = parse_osc11_dark(&buf).map(|(d, a, b)| {
             (
@@ -539,6 +665,7 @@ include!("scalar.inc");
 fn scalars() {
     let mut tried = 0;
     for cp in (0..=0x110000).chain([u32::MAX]) {
+        blit::compare(cp);
         let expected =
             sanitize_scalar(cp).map_or(0, |(c, w)| c as u32 | (u32::try_from(w).unwrap() << 24));
         assert_eq!(
@@ -548,7 +675,7 @@ fn scalars() {
         );
         tried += 1;
     }
-    println!("scalar {tried}");
+    println!("scalar {tried}\nblit {tried}");
 }
 fn main() {
     palette_cases();
@@ -604,10 +731,185 @@ mod field {
     use exact_terminal::measure::cluster_cols;
     use unicode_segmentation::UnicodeSegmentation;
     include!("field.inc");
+    use exact_terminal::CellRect;
+    #[derive(Default)]
+    struct Commands {
+        cursor: Option<(usize, usize)>,
+        put: Vec<(i32, i32, String, usize)>,
+    }
+    impl Commands {
+        fn put(&mut self, x: i32, y: i32, g: &str, width: usize, _: (), _: CellRect) {
+            self.put.push((x, y, g.to_owned(), width))
+        }
+    }
+    struct Painted {
+        grid: Commands,
+        fields: Vec<FieldHits>,
+    }
+    struct Context {
+        caret: usize,
+    }
+
+    struct Motion {
+        presented: Option<Presented>,
+        companion: Companion,
+    }
+    struct Presented {
+        fields: Vec<Field>,
+    }
+    struct Field {
+        node: u32,
+        width: usize,
+    }
+    struct Companion {
+        nodes: std::collections::HashMap<u32, Meta>,
+    }
+    struct Meta {
+        secure: bool,
+    }
+    enum After {
+        Continue,
+        At(usize),
+    }
+    impl Motion {
+        fn apply(
+            &self,
+            text: &str,
+            name: &str,
+            pos: usize,
+            multiline: bool,
+        ) -> Result<Option<After>, ()> {
+            let node = 1;
+            include!("motion.inc")
+        }
+    }
+    fn motion(i: usize, text: &str) {
+        let name = [
+            "Home",
+            "End",
+            "ArrowLeft",
+            "ArrowRight",
+            "ArrowUp",
+            "ArrowDown",
+            "unknown",
+        ][i % 7];
+        let multiline = i % 3 != 0;
+        let secure = i % 5 == 0;
+        let present = i % 11 != 0;
+        let pos = i % 19;
+        let width = 1 + i % 13;
+        let state = Motion {
+            presented: present.then_some(Presented {
+                fields: vec![Field { node: 1, width }],
+            }),
+            companion: Companion {
+                nodes: std::collections::HashMap::from([(1, Meta { secure })]),
+            },
+        };
+        let want = match state.apply(text, name, pos, multiline).unwrap() {
+            None => 1u64 << 32,
+            Some(After::Continue) => 2u64 << 32,
+            Some(After::At(p)) => p as u64,
+        };
+        let got = k::term_input_move(
+            text.as_bytes(),
+            name.as_bytes(),
+            pos as u64,
+            multiline,
+            secure,
+            present,
+            width as u32,
+            &mut vec![0; text.len()],
+            &mut vec![0; 2 * (text.len() + 1)],
+        )
+        .unwrap();
+        assert_eq!(got, want, "motion {i} {text:?} {name}");
+    }
+    fn viewport(i: usize, display: &str, multiline: bool, secure: bool) {
+        let rect = CellRect {
+            x: 1,
+            y: 2,
+            w: (i % 13) as i32,
+            h: (i % 5) as i32,
+        };
+        let clip = CellRect {
+            x: (i % 4) as i32,
+            y: (i % 7) as i32,
+            w: (i % 9) as i32,
+            h: (i % 11) as i32,
+        };
+        let focused = i % 5 != 0;
+        let showing_placeholder = i % 7 == 0;
+        let node_id = 1;
+        let ctx = Context { caret: i % 23 };
+        let mut out = Painted {
+            grid: Commands::default(),
+            fields: Vec::new(),
+        };
+        let style = ();
+        include!("viewport.inc");
+        let mut stops = vec![0; 3 * (display.len() + 1)];
+        let mut draw = vec![0; 4 + 6 * display.len()];
+        let n = k::term_paint_layout(
+            display.as_bytes(),
+            rect.w.max(1) as u32,
+            multiline,
+            secure,
+            showing_placeholder,
+            focused,
+            ctx.caret as u32,
+            &[
+                rect.x, rect.y, rect.w, rect.h, clip.x, clip.y, clip.w, clip.h,
+            ],
+            &mut vec![0; display.len()],
+            &mut stops,
+            &mut draw,
+        )
+        .unwrap() as usize;
+        let expected = &out.fields[0].stops;
+        assert_eq!(n, expected.len(), "viewport {i} {display:?}");
+        for (j, &((y, x), index)) in expected.iter().enumerate() {
+            assert_eq!(
+                (
+                    stops[2 * j],
+                    stops[2 * j + 1],
+                    stops[stops.len() - 1 - j] as usize
+                ),
+                (y, x, index),
+                "viewport {i} {display:?}"
+            );
+        }
+        assert_eq!(
+            (draw[0] != 0).then_some((draw[1] as usize, draw[2] as usize)),
+            out.grid.cursor,
+            "cursor {i} {display:?}"
+        );
+        assert_eq!(
+            draw[3] as usize,
+            4 + 6 * out.grid.put.len(),
+            "draw {i} {display:?}"
+        );
+        for (v, (x, y, g, w)) in draw[4..].chunks_exact(6).zip(out.grid.put) {
+            let glyph = match v[5] {
+                0 => &display[v[2] as usize..v[3] as usize],
+                1 => "•",
+                3 => " ",
+                _ => unreachable!(),
+            };
+            assert_eq!(
+                (v[0], v[1], glyph, v[4] as usize),
+                (x, y, g.as_str(), w),
+                "glyph {i} {display:?}"
+            );
+        }
+    }
+
     pub fn compare(i: usize, text: &str) {
         let width = i % 11;
         let multi = i % 2 == 0;
         let secure = i % 3 == 0;
+        viewport(i, text, multi, secure);
+        motion(i, text);
         let layout = FieldLayout::new(text, width, multi, secure);
         let mut ends = vec![0; text.len()];
         let n = k::term_measure_boundaries(text.as_bytes(), false, &mut ends).unwrap();
@@ -700,7 +1002,7 @@ fn routes(i: usize, text: &str) {
         .into_iter()
         .enumerate()
     {
-        http.on(a, b, u16::try_from(j + 1).unwrap(), "");
+        http.on(a, b, u16::try_from(j + 1).unwrap(), text);
         let mut dst = vec![0; a.len()];
         let n = k::term_handlers_text(0, a.as_bytes(), b.as_bytes(), &mut dst).unwrap();
         data.extend_from_slice(&dst[..n as usize]);
@@ -711,6 +1013,27 @@ fn routes(i: usize, text: &str) {
     let Reply::Response { status, body, .. } = http.fetch(verb, url, None) else {
         unreachable!()
     };
+    let entries: Vec<_> = (1..=4)
+        .map(|status| k::TermResponse {
+            status,
+            at: 0,
+            size: text.len() as u32,
+        })
+        .collect();
+    let mut out = vec![0; text.len() + url.len() + verb.len() + 40];
+    let reply = k::term_handlers_reply(
+        verb.as_bytes(),
+        url.as_bytes(),
+        &data,
+        &ends,
+        text.as_bytes(),
+        &entries,
+        &mut out,
+    )
+    .unwrap();
+    assert_eq!(status, (reply >> 32) as u16, "fixture status {i}");
+    assert_eq!(status != 404, reply >> 48 != 0, "fixture headers {i}");
+    assert_eq!(body, &out[..reply as u32 as usize], "fixture response {i}");
     let id = k::term_handlers_find(verb.as_bytes(), url.as_bytes(), &data, &ends).unwrap();
     assert_eq!(
         if status == 404 { 0 } else { status as u32 },
@@ -721,5 +1044,119 @@ fn routes(i: usize, text: &str) {
         let mut msg = vec![0; verb.len() + url.len() + 40];
         let n = k::term_handlers_text(3, verb.as_bytes(), url.as_bytes(), &mut msg).unwrap();
         assert_eq!(body, &msg[..n as usize], "refusal {i} {verb:?} {url:?}");
+    }
+}
+
+#[derive(Default)]
+struct Publication {
+    shown_at_frame: std::collections::HashMap<u32, u64>,
+    slots: Vec<k::TermShown>,
+}
+struct Visible {
+    shown: Vec<u32>,
+}
+impl Publication {
+    fn compare(&mut self, i: usize) {
+        let frame_no = i as u64 + 1;
+        let painted = Visible {
+            shown: (0..i % 17)
+                .map(|j| match j % 5 {
+                    0 => u32::MAX,
+                    1 => 0,
+                    _ => ((i * 3 + j * 6) % 29) as u32,
+                })
+                .collect(),
+        };
+        include!("publication.inc");
+        let mut next = vec![k::TermShown::default(); painted.shown.len() * 2];
+        assert!(
+            k::term_host_publish(&self.slots, frame_no, &painted.shown, &[], &mut next).unwrap(),
+            "publication {i}"
+        );
+        self.slots = next;
+        assert_eq!(
+            self.shown_at_frame.len(),
+            self.slots.iter().filter(|r| r.used != 0).count(),
+            "publication {i}"
+        );
+        for (&node, &frame) in &self.shown_at_frame {
+            let idx = k::term_host_armed(&self.slots, node).unwrap();
+            assert_ne!(idx, 0, "publication {i} node {node}");
+            let r = self.slots[idx as usize - 1];
+            assert_eq!((r.node, r.frame), (node, frame), "publication {i}");
+        }
+        assert_eq!(
+            k::term_host_armed(&self.slots, 77).unwrap(),
+            0,
+            "publication {i}"
+        );
+    }
+}
+
+mod blit {
+    use super::{k, sanitize_scalar};
+    use exact_terminal::{cell_flag, CellRect, Rgb, Style, CELL_STRIDE};
+    #[derive(Default)]
+    struct Grid(Vec<(i32, i32, char, usize, Style)>);
+    impl Grid {
+        fn put(&mut self, x: i32, y: i32, s: &str, w: usize, style: Style, _: CellRect) {
+            self.0.push((x, y, s.chars().next().unwrap(), w, style))
+        }
+    }
+    include!("blit.inc");
+    pub fn compare(cp: u32) {
+        let mut data = [0u8; 48];
+        for (i, row) in data.chunks_exact_mut(12).enumerate() {
+            row[..4].copy_from_slice(&cp.wrapping_add(i as u32).to_le_bytes());
+            row[4..8].copy_from_slice(&[1, 2, 3, cp as u8]);
+            row[8..11].copy_from_slice(&[4, 5, 6]);
+        }
+        let bytes = &data[..48 - (cp % 13) as usize];
+        let rect = CellRect {
+            x: 0,
+            y: 1,
+            w: 2,
+            h: 2,
+        };
+        let visible = CellRect {
+            x: (cp % 2) as i32,
+            y: (cp % 3) as i32,
+            w: (cp % 4) as i32,
+            h: (cp % 5) as i32,
+        };
+        let mut grid = Grid::default();
+        blit_cells_raw(&mut grid, rect, visible, 2, 2, bytes);
+        let mut dst = [0; 24];
+        let n = k::term_raster_cells(
+            &[0, 1, 2, 2, visible.x, visible.y, visible.w, visible.h],
+            2,
+            2,
+            bytes,
+            &mut dst,
+        )
+        .unwrap();
+        assert_eq!(n as usize, grid.0.len() * 6, "blit {cp:x}");
+        for (t, (x, y, c, w, s)) in dst.chunks_exact(6).zip(grid.0) {
+            let rgb = |color: Option<Rgb>| {
+                color.map_or(0x1000000, |Rgb(r, g, b)| u32::from_be_bytes([0, r, g, b]))
+            };
+            let flags = s.bold as u32
+                | (s.faint as u32) << 1
+                | (s.italic as u32) << 2
+                | (s.underline as u32) << 3
+                | (s.reverse as u32) << 4;
+            assert_eq!(
+                t,
+                [
+                    x as u32,
+                    y as u32,
+                    c as u32 | (w as u32) << 24,
+                    rgb(s.fg),
+                    rgb(s.bg),
+                    flags
+                ],
+                "blit {cp:x}"
+            );
+        }
     }
 }

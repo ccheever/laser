@@ -65,3 +65,32 @@ pub fn st_report(records: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i
 		start=end
 	if start!=records.len: return -2
 	return as_i64(n)
+
+// The generated work record is retained for one checker invocation.
+// 0 finishes a file, 1 charges values, 2 charges visits, 3 records the
+// final totals from the K nearest-name account. Reject before editing.
+pub record StWork:
+	tokens: u64
+	values: u64
+	probes: u64
+	nodes: u64
+	near: u64
+	joined: u64
+
+@export_abi
+pub fn st_work(edit work: StWork, event: u32, count, extra: u64) -> bool:
+	if event==0:
+		if count>0xffffffffffffffff-work.tokens or extra>0xffffffffffffffff-work.joined: return false
+		work.tokens+=count
+		work.joined+=extra
+	else if event==1:
+		if count>0xffffffffffffffff-work.values: return false
+		work.values+=count
+	else if event==2:
+		if count>0xffffffffffffffff-work.nodes: return false
+		work.nodes+=count
+	else if event==3:
+		work.probes=count
+		work.near=extra
+	else: return false
+	return true

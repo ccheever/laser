@@ -1,0 +1,88 @@
+// One cursor per ReceiptDiffJob. Its store keeps scene's 25 words
+// across suspensions, including patch consumption and page retirement.
+// The backing loans for the stack, pages, operations and heap outlive
+// the cursor. The job owns the root answer separately from these holds.
+pub record LaDiffOwner:
+	session: u64
+	job: u64
+	arena: u32
+	base: u32
+	root: u32
+	phase: u32
+	issued: u64
+	open: u64
+	root_held: u32
+
+// Phases 1 and 2 acquire base and root. 3 is ready. 4 and 5 release
+// in the same order, 6 is spent. The graph reserves u32::MAX for None.
+pub fn la_diff_new(session,job: u64, arena,base,root: u32) -> LaDiffOwner:
+	var phase: u32=1
+	if base==0xffffffff: phase=2
+	if root==0xffffffff: phase=6
+	return LaDiffOwner(session:, job:, arena:, base:, root:, phase:, issued: 0, open: 0, root_held: 0)
+
+// The high half identifies the operation even when base equals root.
+pub fn la_diff_effect(owner: LaDiffOwner) -> u64:
+	if owner.phase==1 or owner.phase==4: return (as_u64(owner.phase)<<32)|as_u64(owner.base)
+	if owner.phase==2 or owner.phase==5: return (as_u64(owner.phase)<<32)|as_u64(owner.root)
+	return 0
+
+// A failed graph call leaves the request pending. Retry or unwind it.
+pub fn la_diff_ack(edit owner: LaDiffOwner, effect: u64) -> bool:
+	if effect==0 or effect!=la_diff_effect(owner): return false
+	if owner.phase==2: owner.root_held=1
+	owner.phase=owner.phase+1
+	if owner.phase==5 and owner.root_held==0: owner.phase=6
+	if owner.phase==6: owner.root_held=0
+	return true
+
+pub fn la_diff_begin(edit owner: LaDiffOwner, session,job: u64, arena: u32, store: Arena[u64], edit image: Slice[u64]) -> u64:
+	requires image.len==25
+	if owner.phase!=3 or owner.open!=0 or owner.issued==0xffffffffffffffff: return 0
+	if session!=owner.session or job!=owner.job or arena!=owner.arena: return 0
+	if owner.issued==0:
+		for i in 0..<25:
+			image[i]=0
+		image[0]=as_u64(owner.base)
+		image[1]=as_u64(owner.root)
+		image[2]=1
+	else:
+		if store.len<25: return 0
+		for i in 0..<25:
+			image[i]=store.at(i)
+	owner.issued=owner.issued+1
+	owner.open=owner.issued
+	return owner.open
+
+// Reserve before calling scene. A failed reserve can be retried
+// without borrowing a cursor or retaining either root a second time.
+pub fn la_diff_reserve(edit store: Arena[u64]) -> bool:
+	for i in 0..<25:
+		if store.len<=i and not store.push(0): return false
+	return true
+
+pub fn la_diff_save(edit owner: LaDiffOwner, ticket: u64, edit store: Arena[u64], image: Slice[u64]) -> bool:
+	requires image.len==25
+	if ticket==0 or owner.open!=ticket or store.len<25: return false
+	if image[0]!=as_u64(owner.base) or image[1]!=as_u64(owner.root): return false
+	for i in 0..<25:
+		store[i]=image[i]
+	owner.open=0
+	return true
+
+// Once scene's unfinished lists, directory and chunks are transferred,
+// drop the base first, then the root. Cancellation during acquisition
+// releases only roots already acquired. Outstanding loans expire.
+pub fn la_diff_close(edit owner: LaDiffOwner) -> bool:
+	if owner.phase==1:
+		owner.phase=6
+		return true
+	if owner.phase==2:
+		owner.phase=6
+		if owner.base!=0xffffffff: owner.phase=4
+		return true
+	if owner.phase!=3: return false
+	owner.open=0
+	owner.phase=4
+	if owner.base==0xffffffff: owner.phase=5
+	return true

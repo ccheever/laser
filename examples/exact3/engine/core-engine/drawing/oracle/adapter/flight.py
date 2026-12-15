@@ -1,0 +1,86 @@
+"""Replace the Rust publication clock. Acknowledgements stay opaque at the API."""
+from pathlib import Path
+
+
+def replace(code,start,stop,body):
+    a=code.index(start)
+    b=code.index(stop,a)
+    return code[:a]+body+code[b:]
+
+
+def apply(code):
+    code=code.replace("use super::*;", "use super::*;\nuse draw_k as dk;",1)
+    code=replace(code,"#[derive(Clone, Copy)]\nstruct PublicationStamp","pub struct CoreDrawing","")
+    code=replace(code,"    issued: u64,", "    #[cfg(exact_app_calls)]", """    clock: [u64;12],
+    scene_ack: Option<Acknowledgement>,
+""")
+    code=replace(code,"            issued: 0,", "            #[cfg(exact_app_calls)]","""            clock,
+            scene_ack: None,
+""")
+    code=code.replace("        Ok(Self {","""        let mut clock=[0;12];
+        assert!(dk::ce_drawing_clock(&mut clock,core.view.scene.session()).unwrap());
+        Ok(Self {""",1)
+    code=code.replace("u64::MAX - identity.version","dk::ce_drawing_ticket(identity.version).unwrap()")
+    code=code.replace("self.flight.is_some_and(|flight| flight.scene.is_none())",
+                      "dk::ce_core_drawing_drawing_only(&self.clock).unwrap()")
+    code=replace(code,"        let Some(shown) = self.shown", "        let verdict = self.core.image_sizes_raw","""        let status=dk::ce_core_drawing_image_sizes(&self.clock,snapshot.header.session,snapshot.header.revision).unwrap();
+        if status!=0 {return Verdict::ALL[status as usize]}
+""")
+    code=replace(code,"        if !self.core.finish_journal_replay()", "        self.draws.repaint();","""        let finished=self.core.finish_journal_replay();
+        if !dk::ce_core_drawing_finish_journal_replay(&mut self.clock,finished).unwrap(){return false}
+        self.scene_ack=None;
+""")
+    code=replace(code,"    fn scene_generation", "    fn settle_canvas","""    fn scene_generation(&self)->u32 {self.clock[1] as u32}
+
+""")
+    code=replace(code,"        if shown.session ==", "    fn committed_inputs", """        let action=dk::ce_drawing_ack(&self.clock,shown.session,shown.revision,shown.generation,false).unwrap();
+        let result=match action>>32 {
+            1=>return Ok(T::default()),
+            2=>T::default(),
+            3=>settle(&mut self.core,self.scene_ack.expect("scene acknowledgement"))?,
+            _=>return Err(Verdict::ALL[action as usize]),
+        };
+        assert_eq!(dk::ce_core_drawing_acknowledge_canvas(&mut self.clock,shown.revision,0).unwrap(),0);
+        self.scene_ack=None;
+        Ok(result)
+    }
+
+""")
+    code=replace(code,"        if identity.session !=", "        let key = (identity.node", """        let status=dk::ce_core_drawing_deliver(true,self.core.view.scene.session(),identity.session,
+                identity.incarnation==*self.incarnation.stamp()).unwrap();
+        if status!=0 {return self.core.record_external_delivery(ticket,Verdict::ALL[status as usize])}
+""")
+    code=replace(code,"            if verdict == Verdict::Idle", "    #[cfg(debug_assertions)]\n    pub fn draw_counts","""            match dk::ce_drawing_drain(verdict as u32).unwrap(){
+                0=>return Ok(()),
+                1=>continue,
+                _=>return Err(verdict),
+            }
+        }
+    }
+
+""")
+    code=replace(code,"        let translate =", "        let session = self.core.view.scene.session()", """        let clock=self.clock;
+        let translate=|outer| std::num::NonZeroU64::new(dk::ce_drawing_translate(&clock,outer,false,0).unwrap()).map(|n|n.get());
+""")
+    code=replace(code,"                        let previous = self.previous", "                            self.core.queue.pop_front();","""                        let stamp=dk::ce_drawing_translate(&clock,*revision,true,target.revision).unwrap();
+                        let Some(inner)=std::num::NonZeroU64::new(stamp).map(|n|n.get()) else {
+""")
+    code=replace(code,"                if cap.info().session ==", "                let verdict = self.core.deliver", """                let status=dk::ce_core_drawing_deliver(false,self.core.view.scene.session(),
+                    cap.info().session,incarnation==self.incarnation.stamp()).unwrap();
+                if status!=0 {return self.core.record_external_delivery(cap.info().ticket,Verdict::ALL[status as usize])}
+""")
+    code=replace(code,"        let flight = match self.check_ack", "        self.draws.repaint();\n        Verdict::Accepted", """        let action=dk::ce_drawing_ack(&self.clock,shown.session,shown.revision,shown.generation,true).unwrap();
+        let status=match action>>32 {
+            2=>Verdict::Accepted,
+            3=>self.core.refuse(self.scene_ack.expect("scene acknowledgement")),
+            _=>return Verdict::ALL[action as usize],
+        };
+        let rc=dk::ce_core_drawing_refuse_canvas(&mut self.clock,shown.revision,status as u32).unwrap();
+        if rc!=0 {return Verdict::ALL[rc as usize]}
+        self.scene_ack=None;
+""")
+    code=replace(code,"        if self.flight.is_some()", "        let h = scene.header;\n        Ok(Some(CanvasPublication",
+                 (Path(__file__).parent/"publish.rs").read_text())
+    code=code.replace("if self.is_suspended() {","if !dk::ce_lifecycle_take_draws(self.is_suspended()).unwrap() {")
+    return code.replace("if verdict == Verdict::Accepted {\n            self.mark_presented();",
+                        "if dk::ce_lifecycle_acknowledge_canvas(verdict as u32).unwrap() {\n            self.mark_presented();")

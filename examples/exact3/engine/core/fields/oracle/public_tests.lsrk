@@ -1,0 +1,207 @@
+// Replays of the vectors main.rs harvests from the unmodified crate's
+// public interface. Each returns false at the first disagreement.
+fn core_fields_values(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if data.len<4: return false
+	let n=data.read_u32_le(0)
+	if as_u64(data.len)!=4+as_u64(n)*28: return false
+	var dst: FixedArray[u64, 1]=fixed_new()
+	for i in 0..<n:
+		let at=4+i*28
+		dst[0]=0
+		let status=core_column_accept(kind: data.read_u32_le(at), operand: data.read_u32_le(at+4), bits: data.read_u64_le(at+8), edit dst: dst.as_mut_slice())
+		if status!=data.read_u32_le(at+16): return false
+		if status==0 and dst[0]!=data.read_u64_le(at+20): return false
+	return true
+
+// The probed value: kind 4 for none, else the kind, word and text.
+fn core_fields_probe(set: Slice[u8], column: u32, data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	let kind=as_u32(data[at])
+	let word=data.read_u64_le(at+1)
+	let len=data.read_u32_le(at+9)
+	let text=data.tail(at+13).take(len)
+	var flag: u32=2
+	if kind==CORE_COLUMN_BOOL: flag=as_u32(word)
+	if set.len!=0 and core_columns_flag(set:, column:)!=flag: return false
+	let found=core_columns_find(set:, column:)
+	if kind==4: return (found>>32)==0
+	if (found>>32)==0: return false
+	var row: FixedArray[u64, 5]=fixed_new()
+	if not core_columns_row(set:, index: as_u32(found), edit dst: row.as_mut_slice()): return false
+	if row[0]!=as_u64(column) or row[1]!=as_u64(kind): return false
+	if kind!=CORE_COLUMN_STR: return row[2]==word
+	return core_fields_same(a: set.tail(as_u32(row[3])).take(as_u32(row[4])), b: text)
+
+fn core_fields_sets(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u8, 16384]=fixed_new()
+	var b: FixedArray[u8, 16384]=fixed_new()
+	var wire: FixedArray[u8, 16384]=fixed_new()
+	let sequences=data.read_u32_le(0)
+	var pos: u32=4
+	for s in 0..<sequences:
+		var len: u32=0
+		let steps=data.read_u32_le(pos)
+		pos+=4
+		for i in 0..<steps:
+			let column=data.read_u32_le(pos)
+			let present=data[pos+4]!=0
+			let kind=as_u32(data[pos+5])
+			let word=data.read_u64_le(pos+6)
+			let tlen=data.read_u32_le(pos+14)
+			let text=data.tail(pos+18).take(tlen)
+			pos+=18+tlen
+			let outcome=as_u64(data[pos])
+			let wlen=data.read_u32_le(pos+1)
+			let expected=data.tail(pos+5).take(wlen)
+			pos+=5+wlen
+			let r=core_columns_write(set: a.as_slice().take(len), column:, present:, kind:, word:, text:, edit dst: b.as_mut_slice())
+			if (r&255)!=outcome: return false
+			if outcome==CORE_BUILD_NONE: len=0
+			if outcome==CORE_BUILD_WRITTEN:
+				len=as_u32(r>>32)
+				for j in 0..<len:
+					a[j]=b[j]
+			let set=a.as_slice().take(len)
+			if len==0:
+				if wlen!=0: return false
+			else:
+				if not core_columns_valid(set): return false
+				if core_columns_wire_size(set)!=as_u64(wlen): return false
+				if core_columns_encode(set:, edit dst: wire.as_mut_slice())!=wlen: return false
+				if not core_fields_same(a: wire.as_slice().take(wlen), b: expected): return false
+			let probe=data.read_u32_le(pos)
+			if not core_fields_probe(set:, column: probe, data:, at: pos+4): return false
+			pos+=17+data.read_u32_le(pos+13)
+	return pos==data.len
+
+fn core_fields_navigation(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=data.read_u32_le(0)
+	var pos: u32=4
+	for i in 0..<n:
+		let len=data.read_u32_le(pos)
+		if core_fields_navigation_mode(data.tail(pos+4).take(len))!=data.read_u32_le(pos+4+len): return false
+		pos+=8+len
+	return pos==data.len
+
+fn core_fields_border(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=data.read_u32_le(0)
+	if as_u64(data.len)!=4+as_u64(n)*9: return false
+	for i in 0..<n:
+		let at=4+i*9
+		if core_field_border(property: data.read_u32_le(at), written: data[at+4]!=0)!=data.read_u32_le(at+5): return false
+	return true
+
+fn core_fields_unsets(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=data.read_u32_le(0)
+	if as_u64(data.len)!=4+as_u64(n)*9: return false
+	for i in 0..<n:
+		let at=4+i*9
+		if core_field_unsets_on_refusal(tag: data.read_u32_le(at), kind: data.read_u32_le(at+4))!=(data[at+8]!=0): return false
+	return true
+
+fn core_fields_authored(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=data.read_u32_le(0)
+	if as_u64(data.len)!=4+as_u64(n)*20: return false
+	for i in 0..<n:
+		let at=4+i*20
+		let r=core_fields_authored_role(has_role: data[at]!=0, role: data.read_u32_le(at+1), default: data.read_u32_le(at+6), labelled: data[at+5]!=0, decorative: data[at+10]!=0, none: data.read_u32_le(at+11))
+		var expected: u64=0
+		if data[at+15]!=0: expected=(1<<32)|as_u64(data.read_u32_le(at+16))
+		if r!=expected: return false
+	return true
+
+fn core_fields_roles(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let tlen=data.read_u32_le(0)
+	let table=data.tail(4).take(tlen)
+	let n=data.read_u32_le(4+tlen)
+	var pos=8+tlen
+	for i in 0..<n:
+		let len=data.read_u32_le(pos)
+		let text=data.tail(pos+4).take(len)
+		pos+=4+len
+		let has_role=data[pos]!=0
+		let role=data.read_u32_le(pos+1)
+		let has_tokens=data[pos+5]!=0
+		let klen=data.read_u32_le(pos+6)
+		let tokens=data.tail(pos+10).take(klen)
+		pos+=10+klen
+		if core_field_blank(text):
+			if has_role or has_tokens: return false
+		else:
+			let found=core_field_role(text:, roles: table)
+			if (found>>33)!=0: return false
+			if has_role!=((found>>32)!=0): return false
+			if has_role and role!=as_u32(found): return false
+			if not has_tokens or not core_fields_same(a: tokens, b: text): return false
+	return pos==data.len
+
+// Field::publish_selected through a real turn. A refused binding leaves
+// the node as it was; an accepted one shows its write and name change.
+fn core_fields_publish(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=data.read_u32_le(0)
+	var pos: u32=4
+	for i in 0..<n:
+		let tag=data.read_u32_le(pos)
+		let kind=data.read_u32_le(pos+4)
+		let operand=data.read_u32_le(pos+8)
+		let olen=data.read_u32_le(pos+12)
+		let text=data.tail(pos+16).take(olen)
+		pos+=16+olen
+		let styles=data[pos]!=0
+		let code=data.read_u32_le(pos+1)
+		let nlen=data.read_u32_le(pos+5)
+		let node=data.tail(pos+9).take(nlen)
+		pos+=9+nlen
+		let heading=data.read_u64_le(pos)
+		let role=data.read_u64_le(pos+8)
+		let has_string=data[pos+16]!=0
+		let slen=data.read_u32_le(pos+17)
+		let string=data.tail(pos+21).take(slen)
+		pos+=21+slen
+		let shown=data[pos]!=0
+		let named=data[pos+1]!=0
+		let mlen=data.read_u32_le(pos+2)
+		let name=data.tail(pos+6).take(mlen)
+		pos+=6+mlen
+		let plan=core_field_publish(tag:, kind:, operand:, styles:)
+		let first=plan&255
+		let names=(plan>>8)&255
+		if first==CORE_PUBLISH_MISMATCH:
+			if code!=CORE_TYPE_MISMATCH: return false
+		else:
+			// A style write is resolved and staged by the session and style
+			// owners; any refusal there is theirs, never a type mismatch.
+			let style=first==CORE_PUBLISH_STYLE or first==CORE_PUBLISH_HOST_PAINT or first==CORE_PUBLISH_STYLE_CLEAR
+			if code==CORE_TYPE_MISMATCH or (code!=0 and not style): return false
+		if code!=0:
+			if shown or named or heading!=((1<<32)|5) or has_string: return false
+			if not core_fields_same(a: node, b: b"start"): return false
+			continue
+		var expect_heading: u64=(1<<32)|5
+		if first==CORE_PUBLISH_HEADING: expect_heading=(1<<32)|3
+		if first==CORE_PUBLISH_CLEAR_HEADING: expect_heading=0
+		if heading!=expect_heading or role!=0: return false
+		if first==CORE_PUBLISH_TEXT:
+			if not core_fields_same(a: node, b: text): return false
+		else:
+			if not core_fields_same(a: node, b: b"start"): return false
+		if tag==CORE_FIELD_STRING:
+			if has_string!=(first==CORE_PUBLISH_STRING): return false
+			if has_string and not core_fields_same(a: string, b: text): return false
+		if names==CORE_NAMES_SHOW:
+			if shown!=(operand!=CORE_OPERAND_ABSENT) or named: return false
+		else:
+			if shown: return false
+			if names==CORE_NAMES_RENAME:
+				if not named or not core_fields_same(a: name, b: text): return false
+			else:
+				if named: return false
+	return pos==data.len

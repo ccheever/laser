@@ -1,0 +1,4 @@
+// The caller of update_host_facts chooses the update at runtime.
+@export_abi
+pub fn ce_data_host_update(edit facts: Slice[u64], update: fn(edit facts: Slice[u64]) -> bool) -> bool:
+	return update(edit facts:)

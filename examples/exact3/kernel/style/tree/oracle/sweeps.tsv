@@ -1,0 +1,4 @@
+file	seeded	refused	timeout	survived	refused_after_new_tests	equivalent
+topology.lsrk	40	39	0	1	0	1
+walk.lsrk	40	29	0	11	11	0
+cascade.lsrk	40	39	0	1	1	0

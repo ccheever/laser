@@ -1,0 +1,38 @@
+from "shared.lsrk" import LcNode
+
+// Children are indices in a separate adjacency arena. Reserve a contiguous
+// child range before constructing descendants, then link them in preorder.
+pub fn lc_node_new(id, element: u32) -> LcNode:
+	return LcNode(reduction_id: id, element:, has_size: 0, width: 0, height: 0, property_first: 0, property_count: 0, text_first: 0, text_count: 0, child_first: 0, child_count: 0)
+
+pub fn lc_node_text(edit node: LcNode, first, n, available: u32) -> bool:
+	requires first<=available
+	if n>available-first: return false
+	node.text_first=first
+	node.text_count=n
+	return true
+
+pub fn lc_node_append(edit rows: Arena[LcNode], edit edges: Arena[u32], value: LcNode, children: u32) -> u32:
+	facets fuel
+	var row=value
+	row.child_first=edges.len
+	row.child_count=children
+	let id=rows.len
+	if not rows.push(row): return 4294967295
+	for i in 0..<children:
+		if not edges.push(4294967295): return 4294967295
+	return id
+
+pub fn lc_node_find(edit rows: Arena[LcNode], id: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.reduction_id==id: return i
+	return 4294967295
+
+pub fn lc_node_link(edit rows: Arena[LcNode], edit edges: Arena[u32], parent, slot, child: u32) -> bool:
+	if child<=parent or child>=rows.len: return false
+	let row=rows.at(parent)
+	if slot>=row.child_count or row.child_first>=edges.len or slot>=edges.len-row.child_first: return false
+	edges[row.child_first+slot]=child
+	return true

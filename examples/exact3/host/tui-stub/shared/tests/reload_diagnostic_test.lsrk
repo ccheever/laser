@@ -1,0 +1,28 @@
+from "types.lsrk" import TuiDiagnostic
+
+from "reload_diagnostic.lsrk" import TuiReloadDiagnosticRow, tui_reload_diagnostic_create, tui_reload_diagnostic_find, tui_reload_diagnostic_edit
+
+pub fn test_tui_reload_diagnostic_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiReloadDiagnosticRow]=arena_new(0)
+	var full: Arena[TuiReloadDiagnosticRow]=arena_new(1)
+	var item=TuiReloadDiagnosticRow(owner: 1, token: 1, data: TuiDiagnostic(mask: 1, file: 2, line: 3, column: 4, id: 5, message: 6, fix: 7))
+	if tui_reload_diagnostic_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_reload_diagnostic_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_reload_diagnostic_create(edit rows:,item:)!=0: return false
+	if tui_reload_diagnostic_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_reload_diagnostic_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_reload_diagnostic_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.data.mask=2
+	item.owner=2
+	if tui_reload_diagnostic_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_reload_diagnostic_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).data.mask!=1: return false
+	if tui_reload_diagnostic_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_reload_diagnostic_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).data.mask!=2: return false
+	if tui_reload_diagnostic_create(edit rows:,item:)!=2: return false
+	return tui_reload_diagnostic_find(rows:,owner: 1,token: 1)==2 and tui_reload_diagnostic_find(rows:,owner: 1,token: 2)==1

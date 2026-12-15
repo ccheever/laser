@@ -1,0 +1,26 @@
+from "types.lsrk" import AppleColumnRect
+from "columns.lsrk" import apple_shared_column_push, apple_shared_column_at, apple_shared_column_copy
+
+@export_abi
+pub fn test_apple_column_rects() -> bool:
+	facets fuel
+	var rows: Arena[AppleColumnRect]=arena_new(0)
+	var dst: Arena[AppleColumnRect]=arena_new(0)
+	var tiny: Arena[AppleColumnRect]=arena_new(1)
+	if apple_shared_column_push(edit rows: tiny, column: 1, x_px: 2, width_px: 3, visible: true): return false
+	if not apple_shared_column_push(edit rows:, column: 0, x_px: 4294967295, width_px: 0, visible: true): return false
+	if not apple_shared_column_push(edit rows:, column: 9, x_px: 0, width_px: 17, visible: false): return false
+	if apple_shared_column_copy(session: true, output: true, loaded: true, supported: true, rows:, cap: 1, edit dst:)!=0: return false
+	let blank=AppleColumnRect(column: 55, x_px: 66, width_px: 77, visible: 0)
+	if not dst.push(blank): return false
+	for bits in 0..<15:
+		if apple_shared_column_copy(session: (bits&1)!=0, output: (bits&2)!=0, loaded: (bits&4)!=0, supported: (bits&8)!=0, rows:, cap: 2, edit dst:)!=0: return false
+	if apple_shared_column_copy(session: true, output: true, loaded: true, supported: true, rows:, cap: 0, edit dst:)!=0 or dst.at(0).column!=55: return false
+	if apple_shared_column_copy(session: true, output: true, loaded: true, supported: true, rows:, cap: 2, edit dst:)!=1: return false
+	let a=apple_shared_column_at(rows: dst, index: 0)
+	if a.column!=0 or a.x_px!=4294967295 or a.width_px!=0 or a.visible!=1: return false
+	if not dst.push(blank) or not dst.push(blank): return false
+	if apple_shared_column_copy(session: true, output: true, loaded: true, supported: true, rows:, cap: 1, edit dst:)!=1 or dst.at(1).column!=55: return false
+	if apple_shared_column_copy(session: true, output: true, loaded: true, supported: true, rows:, cap: 4294967296, edit dst:)!=2: return false
+	let b=apple_shared_column_at(rows: dst, index: 1)
+	return b.column==9 and b.x_px==0 and b.width_px==17 and b.visible==0 and dst.at(2).column==55

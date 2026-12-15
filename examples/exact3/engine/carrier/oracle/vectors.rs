@@ -184,6 +184,7 @@ z9 = { path = "a\"\"b'" }"#,
         r#"[patch.crates-io]
 q = "\"\"\"a\"'"
 r = "a\"'\"\"\"""#,
+        "[patch.crates-io]\nAZ = 1\n\"a\\nb\" = 2\n\"q\\\"\\u001F\" = 3\n\"A\\u001F\" = 4",
         "[patch.crates-io]\na=[[1,2],[],[[]],[{a=1},2],[{}],{},[{x=[{y=1}]}]]\nb={}\nc={a={}}",
         "[patch.crates-io]\nx=[{path='a'},{path='b',t={u=1}}]\n[patch.crates-io.y]\n[patch.crates-io.z.q]\n[patch.crates-io.w]\nv=1\n[patch.crates-io.w.e]",
         "[[patch.crates-io.x]]\n[[patch.crates-io.x]]\na.b.c=1\n[[patch.crates-io.x.n]]\nm=[{k=1}]\n[patch.crates-io.x.n.o]\np=2",

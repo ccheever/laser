@@ -1,0 +1,7 @@
+const CL_ABSENT_TEXT: u32=4
+// Host and authored keywords are u16. The absent tag is one past u16.
+@export_abi
+pub fn cl_paragraph(kind: u32, inline_ready, feature: bool, native, authored: u32) -> bool:
+	if not inline_ready: return false
+	if kind!=1 and kind!=CL_ABSENT_TEXT: return false
+	return not feature or native>=65536 or native!=authored

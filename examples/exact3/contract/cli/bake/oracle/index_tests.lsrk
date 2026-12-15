@@ -1,0 +1,17 @@
+
+pub fn test_cli_bake_index_caps() -> bool:
+	facets fuel
+	var table: Arena[CliBakeEntry]=arena_new(12)
+	let item=CliBakeEntry(key: 17, generation: 1, row: 3)
+	if cli_index_insert(edit table:, value: item): return false
+	if cli_index_lookup(edit table:, key: 17, generation: 1)!=PA_FULL: return false
+	if cli_index_reset(edit table:, count: 2147483648): return false
+	if table.len!=0: return false
+	// At the largest legal count the first slot fits. The second fails.
+	if cli_index_reset(edit table:, count: 2147483647): return false
+	if table.len!=1: return false
+	if not cli_index_insert(edit table:, value: item): return false
+	let full=CliBakeEntry(key: 17, generation: 2, row: 4)
+	if cli_index_insert(edit table:, value: full): return false
+	if cli_index_lookup(edit table:, key: 17, generation: 2)!=PA_FULL: return false
+	return cli_index_lookup(edit table:, key: 17, generation: 1)==3
