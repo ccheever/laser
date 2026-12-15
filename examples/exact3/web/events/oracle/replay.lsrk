@@ -736,6 +736,8 @@ pub fn test_web_events_policy_buffers() -> bool:
 	rows[6]=15
 	if web_events_table(data: b"", rows: rows.as_slice()): return false
 	rows[6]=10
+	if web_events_table(data: b"", rows: rows.as_slice()): return false
+	rows[5]=5
 	if not web_events_table(data: b"", rows: rows.as_slice()): return false
 	rows[5]=8
 	if web_events_table(data: b"", rows: rows.as_slice()): return false
@@ -895,3 +897,24 @@ pub fn test_web_events_target_boundaries() -> bool:
 	if not dst.as_slice().eq_at(0,b"ab"): return false
 	if web_commands_target(arg: b"\x0b\x22ab\x22", edit dst: dst.as_mut_slice())!=-2: return false
 	return web_commands_target(arg: b"\x22ab\x22\x0c", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_web_events_policy_raw_numbers() -> bool:
+	facets fuel
+	var row: FixedArray[u32, 5]=fixed_new()
+	var state: FixedArray[u32, 8]=fixed_new()
+	var dst: FixedArray[u8, 96]=fixed_new()
+	row[0]=7
+	row[1]=5
+	row[4]=8
+	let negative_zero=b"\x00\x00\x00\x00\x00\x00\x00\x80"
+	let n=web_events_policy(tooltip: 1, data: negative_zero, rows: row.as_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let want=b"invalid type: floating point \x60-0.0\x60, expected struct Policy"
+	if n!=as_i64(want.len) or not dst.as_slice().eq_at(0,b"invalid type: floating point \x60-0.0\x60, expected struct Policy"): return false
+	row[4]=7
+	if web_events_table(data: negative_zero, rows: row.as_slice()): return false
+	row[4]=9
+	if web_events_table(data: b"123456789", rows: row.as_slice()): return false
+	row[4]=8
+	row[0]=2
+	if web_events_policy_number(tag: 2, text: b"\xff\xff\x00\x00\x00\x00\x00\x00")!=65535: return false
+	return web_events_policy_number(tag: 2, text: b"\x00\x00\x01\x00\x00\x00\x00\x00")==65536

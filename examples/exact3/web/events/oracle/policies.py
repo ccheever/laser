@@ -6,14 +6,14 @@ def policies(root,work,run,libs):
     shortcuts=(src/'shortcuts.rs').read_text()
     tooltip=(src/'tooltip.rs').read_text()
     (work/'shortcuts_original.rs').write_text(shortcuts[shortcuts.index('use serde'):shortcuts.index('pub(crate) fn read')]+'''
-    pub fn check(v:&serde_json::Value,s:&[u32],data:&str,rows:&[u32])->Option<String>{
+    pub fn check(v:&serde_json::Value,s:&[u32],data:&[u8],rows:&[u32])->Option<String>{
         let policy:Policy=match serde_json::from_value(v.clone()){Ok(p)=>p,Err(e)=>return Some(e.to_string())};
         for (i,list) in [policy.in_editors,policy.repeat,policy.when_hidden].iter().enumerate(){
             let at=s[i] as usize;
             let mut actual=vec![];
             if at!=0{
                 for j in (at+5..rows[at+1] as usize).step_by(5){
-                    actual.push(&data[rows[j+3] as usize..rows[j+4] as usize]);
+                    actual.push(std::str::from_utf8(&data[rows[j+3] as usize..rows[j+4] as usize]).unwrap());
                 }
             }
             assert_eq!(list,&actual,"{v}");
@@ -39,7 +39,8 @@ def policies(root,work,run,libs):
         extern.extend(['--extern',name+'='+str(lib)])
     run('rustc','--edition=2021','-O',work/'policies.rs',*extern,'@'+str(work/'deps.rsp'),
         '-L',work,'-lstatic=webevents','-o',work/'policies')
-    counts=json.loads(run(work/'policies'))
+    counts,numbers=json.loads(run(work/'policies'))
     assert all(n>0 for n in counts) and min(sum(counts[:2]),sum(counts[2:]))>=1000000
+    assert numbers==[250000,250000,500000]
     run('env','EVENT_SKIP=web_events_policy',work/'policies',fail=True)
-    return dict(shortcuts=counts[:2],tooltip=counts[2:],order=['accepted','refused'],bypass='web_events_policy')
+    return dict(numbers=dict(zip(('u64','i64','finite_f64'),numbers)),shortcuts=counts[:2],tooltip=counts[2:],order=['accepted','refused'],bypass='web_events_policy')

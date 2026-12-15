@@ -108,9 +108,7 @@ fn main() {
             }
             let (data, rows) = value_table(&v);
             let mut state = [0xabad1dea; 8];
-            let n =
-                k::web_events_policy(which as u32, data.as_bytes(), &rows, &mut state, &mut dst)
-                    .unwrap();
+            let n = k::web_events_policy(which as u32, &data, &rows, &mut state, &mut dst).unwrap();
             assert!(n >= 0, "{i} {which} {v} {n}");
             let err = if which == 1 {
                 tooltip::check(&v, &state)
@@ -125,5 +123,38 @@ fn main() {
             );
         }
     }
-    println!("{counts:?}");
+    // Independent of the structured cases above. Preserve every mantissa bit
+    // from the stream. Non-finite numbers cannot occur in a JSON Value.
+    let mut numbers = [0usize; 3];
+    for i in 0..rounds {
+        let bits = ((next() as u64) << 32) | next() as u64;
+        let (kind, scalar) = match i % 4 {
+            0 => (0, json!(bits)),
+            1 => (1, json!((bits | (1 << 63)) as i64)),
+            _ => {
+                let x = f64::from_bits(bits);
+                (
+                    2,
+                    json!(if x.is_finite() {
+                        x
+                    } else {
+                        f64::from_bits(bits ^ (1 << 52))
+                    }),
+                )
+            }
+        };
+        let v = json!({"viewport_inset":scalar});
+        let (data, rows) = value_table(&v);
+        let mut state = [0xabad1dea; 8];
+        let n = k::web_events_policy(1, &data, &rows, &mut state, &mut dst).unwrap();
+        assert!(n >= 0, "{i} {v} {n}");
+        let err = tooltip::check(&v, &state);
+        assert_eq!(
+            std::str::from_utf8(&dst[..n as usize]).unwrap(),
+            err.as_deref().unwrap_or(""),
+            "number {i} {bits:016x} {v}"
+        );
+        numbers[kind] += 1;
+    }
+    println!("[{counts:?},{numbers:?}]");
 }
