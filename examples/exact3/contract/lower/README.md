@@ -393,8 +393,10 @@ The state probe checks complete encoded plans for class and node
 rows in both mapping modes. A shorthand probe checks all twelve border
 rows, the column-count error and both literal and conditional padding. A class
 probe pairs mixed padding declarations and checks scroll insets.
-A final probe checks duplicate and missing palette functions and all
-three fold budget diagnostics.
+The limits probe checks duplicate, shared and missing palette
+functions, a recursion cycle and all three fold budget diagnostics.
+The media probe checks all eleven names against both K projections
+and rejects an unknown name.
 The dependent is exact-engine-origin, whose
 tests call lower_with_collection_port. See [evidence](evidence.json)
 for commands and counts, and [research](research.md) for two additional
@@ -403,7 +405,10 @@ dependent suites with failures at the pin.
 The current evidence header records targeted foundation, import and
 adapter runs on the compiler named in pins. The combined scope field
 distinguishes this checkpoint from a full group run. Each join entry
-identifies its own K source hash. The 277-file joins include expressions and values.
+identifies its own K source hash. The 277-file joins include expressions
+and values. The 278-file library adds the function name index. The
+285-file library includes the class registry and the new validation
+and expression modules from the 513a16a27 merge.
 Check each snapshot's own compiler, checker and suite records before
 using it to describe the current integration.
 

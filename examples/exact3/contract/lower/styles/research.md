@@ -1202,3 +1202,7 @@ uses four calls, including a repeated first key after growth. The
 driver passed one million cases per entry and 499,968 ill-formed
 UTF-8 inputs. Returning early from each of the 11 bindings made the
 comparison fail independently. This is a subset of the adapter surface.
+
+The separate run with the ascending-order assertion passed 74
+focused cases and 2,326 full tests on native, sanitizer and Pilot.
+Both runs use the registry library and the same Rust answer file.

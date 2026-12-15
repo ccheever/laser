@@ -5961,5 +5961,23 @@
       "cl_styles_words"
     ],
     "indices_seed": "0x11212026"
+  },
+  "order": {
+    "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
+    "commands": [
+      "Reused the verified styles library from store with identical source hash",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+    ],
+    "source_sha256": "37b55de16d50c133bfc9427f623aec46bafdb7c3c1266c5c4ca773366d649a90",
+    "vectors_sha256": "86989f4b0cf7fb27a8b92fa412fd70c956463403c0a3986102fd4aaf27540e57",
+    "approved": 5283,
+    "residual": 3063,
+    "tests": 74,
+    "vectors": {
+      "class_index": 112,
+      "class_store": 112
+    },
+    "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea"
   }
 }
