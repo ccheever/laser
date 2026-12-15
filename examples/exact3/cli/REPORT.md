@@ -163,6 +163,15 @@ On 3214567e the combined K check passed 6,639 tests per arm,
 49,731 Wasm calls, 13 layout tests and 19 shared tests.
 The native join approved 6,790 sites with 3,884 checks retained.
 Wasm approved 6,790 with 3,884 retained.
+The progress writer matched 51 events, including write failures.
+Both controls changed all 51 outputs. One zero-increment mutation
+was stopped manually. Eight changes are equivalent on valid inputs.
+The in-memory timing regressed. See release/research.md for the
+interval, memory, initial archive error and corrected boundary test.
+On 3214567e the combined check passed 6,693 tests per arm,
+50,190 Wasm calls, 13 layout cases and 20 shared tests.
+Native approved 6,813 checks and retained 3,889.
+Wasm approved 6,813 and retained 3,889.
 See k-only.json. The full Rust comparison runs separately.
 
 The module study uses 335a4d45. Earlier figures below use Update 5. This section uses the last completed

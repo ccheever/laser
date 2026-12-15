@@ -173,3 +173,12 @@ completions, shipping web and Windows checks and SDK and publication
 tests. The test driver strips only the test attribute and calls
 the original functions directly in its standalone binary. The
 Cargo comparison retains the original Rust tests.
+
+## Progress writer
+
+step.lsrk borrows the StepEvent fields and uses the stamp phase
+selector and the base JSON and number writers. The original and
+adapted functions are compared on a recording writer with successful
+and failing operations. Run python3 -B release/oracle/step_sample.py
+from the CLI root for a focused three-arm replay. This includes the
+same K functions and the provider declarations they call.

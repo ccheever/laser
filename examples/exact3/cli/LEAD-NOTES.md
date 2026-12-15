@@ -148,3 +148,9 @@ for build, the profile and host refusals, build_web, the measurement
 choice in publish_web and the two SDK paths in has_macos_sdk. Keep
 the provider envelopes and native packaging handles at the boundary.
 The release/tests.rs file (30) now replays both cases.
+
+Use shared/step_output.lsrk via release/step.lsrk for the
+emit_step_event callback in release.rs (1,156). Pass the original
+optional fields to xcli_step_line. The adapter executes the write
+and flush operations selected by xcli_step_finish. Use this callback
+for both host resolution and stamp events.

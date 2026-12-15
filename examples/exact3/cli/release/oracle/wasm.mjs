@@ -275,4 +275,30 @@ for(const [phase,found,want] of [[1,1,1],[2,1,1],[2,0,0],[3,0,-2]])
 assert.equal(k.laser_xcli_web_measure(base+128),0)
 assert.equal(mem.readUInt32LE(base+128),1)
 calls++
+for (const [event,step,status,done,time,line] of JSON.parse(fs.readFileSync('step.json'))) {
+    const expected=Buffer.from(line)
+    const n=expected.length
+    const state=at(10)
+    for (const [cap,tmp] of [[n,0],[0,768],[n-1,768],[n,768],[n+1,768]]) {
+        mem.fill(0,state,state+12)
+        mem[at(9)+cap]=0x99
+        const len=call(k.laser_xcli_step_line(loan(0,event),loan(1,step),loan(2,status??''),
+            Number(done),Number(status!==null),Number(time!==null),BigInt(time??0),
+            slice(8,tmp),slice(9,cap),state,base+128))
+        assert.equal(mem[at(9)+cap],0x99)
+        if (!tmp || cap<n) {
+            assert.equal(len,-1)
+            assert.equal(mem.readUInt32LE(state),0)
+            continue
+        }
+        assert.equal(len,n)
+        assert.deepEqual(mem.subarray(at(9),at(9)+len),expected)
+        assert.equal(mem.readUInt32LE(state),6)
+        for (const op of [7,8]) {
+            call(k.laser_xcli_step_finish(state,base+128))
+            assert.equal(mem.readUInt32LE(base+128),op)
+            assert.equal(mem.readUInt32LE(state),op)
+        }
+    }
+}
 console.log(calls)

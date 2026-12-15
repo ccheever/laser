@@ -62,5 +62,21 @@
       "approved": 24,
       "residual": 0
     }
+  },
+  "step_output_tests": {
+    "tests": 1,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "native": {
+      "approved": 15,
+      "residual": 4
+    },
+    "wasm32": {
+      "approved": 15,
+      "residual": 4
+    }
   }
 }

@@ -95,3 +95,14 @@ The five platform indices follow the toolchain API, starting at web.
 * xcli_build_accepts checks that the phase belongs to this platform
   and mode. Zero starts a build. Android uses 1 to 3 and web 4 to 7.
   xcli_build_release returns the release bit as a word.
+
+## shared/step_output.lsrk
+
+XcliStepOutput stores field (u32), status and elapsed (both bool).
+xcli_step_output(status:, elapsed:) creates a cursor at zero. Call
+xcli_step_next(edit state:) while the field is below eight. The result
+is the new field. One through five mean event, step, phase, status and
+elapsed milliseconds. The last two fields can be absent independently.
+Six requests a complete line, seven requests a flush even after write
+failure and eight completes the operation. The caller owns the stream.
+The Apple stamp crate owns StepEvent.

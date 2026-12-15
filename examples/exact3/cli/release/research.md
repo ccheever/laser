@@ -468,3 +468,42 @@ Peak RSS was 9,158,656 and 9,256,960 bytes. Repeated Rust controls
 changed −6.09% and −13.97%. The deterministic services omit real
 packaging time. Profile the scratch allocations and repeated profile
 parsing on the integrated path. Keep shipping Rust.
+
+## Step output
+
+[ownership] K selects each field, quotes strings, writes an unsigned
+duration, terminates the line and orders write and flush. The private
+selector takes a named predicate. The caller lends a writable buffer
+and the Apple stamp event fields. Retrying capacity issues no host
+call. The adapter locks stderr, writes the requested line and flushes
+even when the write fails.
+
+[observed] The [comparison](step-comparison.json) matched all 51
+events on normal and failing writers, including arbitrary optional
+field combinations, control bytes, Unicode, long strings and the
+largest unsigned duration. Skipping or replacing the K line changed
+51 outputs each. The [combined check](../k-only.json) added three
+boundary tests. The first scratch archive lost a cache blob and
+passed unchanged on retry. The generated calls first failed with
+LSR0108 for unnamed arguments. A manually written test for exact
+capacity omitted the final newline. Splitting its probes isolated
+the expected length error. The corrected tests passed.
+
+[mutation] Of 38 shared changes, 30 were rejected by the tests.
+After 134 seconds I stopped the isolated driver and executable for
+the change from i+=1 to i+=0 on line 27. The predicate rejects
+field 4 without a status. With a zero increment that loop repeats
+forever. The tool classified the termination as a refusal. Count it
+as a manual timeout. See scratch/events/m19-timeout.log. For the
+seven surviving changes and the one live change out of 40 in the
+consumer see ../mutation-survivors.tsv.
+
+[performance] The [writer comparison](oracle/step-timing.json)
+on 3214567e used 18 balanced triples of 13,056 writes to memory.
+It excludes terminal latency. Median Rust and adapter batches took
+3.681 and 54.733 ms. Median paired overhead was +1,418.40% with a
+95% bootstrap interval from +345.36% to +4,036.32%. The Rust control
+changed +0.16% (−66.24% to +304.01%). Maximum RSS was 2,703,360
+and 2,752,512 bytes. The machine was heavily loaded. Recheck buffer
+reuse, serialization and the three transitions across the ABI in the
+integrated profile. Keep shipping Rust.

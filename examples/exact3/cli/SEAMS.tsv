@@ -7,7 +7,7 @@ contract::CompileSession	object	cli/src/ops/check.rs,cli/src/ops/check_overlays.
 release::Receipt	payload	cli/src/ops/release.rs	1156	adopted
 release::host_pack_selection	payload	cli/src/ops/release.rs	1156	adopted
 release::build_options	payload	cli/src/ops/release.rs	1156	adopted
-release::emit_step_event	callback	cli/src/ops/release.rs	1156	open
+release::emit_step_event	callback	cli/src/ops/release.rs	1156	adopted
 release::sign_bundle	callback	cli/src/ops/release.rs	1156	open
 release::android_staging	object	cli/src/ops/release.rs	1156	open
 release::builder_stderr	storage	cli/src/ops/release.rs	1156	open

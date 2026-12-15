@@ -654,3 +654,11 @@ The [release study](release/research.md) records build decision and
 request ownership, the LSR0107 workaround and the original test
 replays. Both controller workloads regressed. Native packaging
 remains outside the measured work.
+
+## Progress writer
+
+The [release study](release/research.md) records the callback
+comparison, the failed exact-size test, the manually stopped zero
+increment and the time and memory regression. The named predicate
+keeps optional field selection within K. The host retains the stream.
+Only the CLI cursor is published.

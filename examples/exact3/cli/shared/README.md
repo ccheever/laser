@@ -40,3 +40,8 @@ client refused 36 of 40. See ../mutation-survivors.tsv.
 For build_options.lsrk use build_options_tests.lsrk. The shared
 sweep refused all 40 changes. The release client refused 38. The two
 other changes toggle escaping of fixed ASCII names. See the ledger.
+
+For step_output.lsrk use step_output_tests.lsrk. Of 38 changes,
+30 were rejected normally, one loop failed to progress and seven
+were equivalent under the contract. The automatic log labels the
+manually stopped loop as refused. See ../release/research.md.

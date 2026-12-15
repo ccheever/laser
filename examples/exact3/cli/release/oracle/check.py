@@ -1,7 +1,7 @@
 import json,os,shutil,sys
 from pathlib import Path
 sys.path[:0]=['oracle','release/oracle','fix/oracle']
-import run,join,verify,vectors_verify,updates,vectors_update,why,vectors_why,setups,vectors_setup,builds,vectors_build,host_packs,vectors_host,pushes,vectors_push,vectors_receipt,symbols,vectors_symbols,migrations,vectors_migrate
+import run,join,steps,vectors_step,verify,vectors_verify,updates,vectors_update,why,vectors_why,setups,vectors_setup,builds,vectors_build,host_packs,vectors_host,pushes,vectors_push,vectors_receipt,symbols,vectors_symbols,migrations,vectors_migrate
 
 mode=sys.argv[1] if len(sys.argv)>1 else 'all'
 assert mode in ('all','k','bench','sample')
@@ -22,7 +22,7 @@ if mode!='sample':
     symbol_tests=vectors_symbols.replay(oracle)
     push_tests=vectors_push.replay(oracle)
     receipt_tests=vectors_receipt.replay(oracle)
-    report['tests']=run.replay(body,tests+update_tests+why_tests+setup_tests+build_tests+host_tests+receipt_tests+push_tests+symbol_tests+migration_tests)
+    report['tests']=run.replay(body,tests+vectors_step.replay(oracle)+update_tests+why_tests+setup_tests+build_tests+host_tests+receipt_tests+push_tests+symbol_tests+migration_tests)
     print(report['lean'],report['tests'],flush=True)
 if mode!='bench':
     vectors_verify.wasm(oracle,w)
@@ -31,6 +31,7 @@ if mode!='bench':
     vectors_setup.wasm(oracle,w)
     vectors_build.wasm(oracle,w)
     vectors_host.wasm(oracle,w)
+    vectors_step.wasm(oracle,w)
     vectors_migrate.wasm(oracle,w)
     vectors_symbols.wasm(oracle,w)
     vectors_push.wasm(oracle,w)
@@ -40,6 +41,7 @@ if mode!='bench':
         '--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152',
         '--wasm-export','laser_xcli_replay','--wasm-export','laser_xcli_verify',
         '--wasm-export','laser_xcli_wait','--wasm-export','laser_xcli_update',
+        '--wasm-export','laser_xcli_step_line','--wasm-export','laser_xcli_step_finish',
         '--wasm-export','laser_xcli_revision','--wasm-export','laser_xcli_why',
         '--wasm-export','laser_xcli_why_result','--wasm-export','laser_xcli_setup',
         '--wasm-export','laser_xcli_host_pack','--wasm-export','laser_xcli_build','--wasm-export','laser_xcli_web_measure',
@@ -63,6 +65,8 @@ if mode in ('all','bench'):
     setups.compare(run,oracle,w)
     builds.compare(run,oracle,w)
     builds.probes(run,oracle,w)
+    steps.compare(run,oracle,w)
+    if mode=="all": steps.controls(run,oracle,w)
     host_packs.compare(run,oracle,w)
     if mode=="all": host_packs.controls(run,oracle,w)
     pushes.compare(run,oracle,w)
@@ -73,6 +77,7 @@ if mode=='bench':
     from timing import measure
     measure(w,oracle,report)
     measure(w,oracle,report,('webplan','build'),'build-timing.json')
+    measure(w,oracle,report,('step',),'step-timing.json')
     measure(w,oracle,report,('host',),'host-timing.json')
     measure(w,oracle,report,('flags','provider'),'update-timing.json')
     measure(w,oracle,report,('revision','route','answer'),'why-timing.json')
