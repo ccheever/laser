@@ -103,6 +103,7 @@ Import `shared/strings.lsrk` for `property.rs`, `suggest.rs`, `finding.rs`. Use 
 * For `suggest.rs`, replace `suggest::Suggestions` with `DtSuggestions` via `shared/property_rows.lsrk`. Use `dt_suggestions_` with add, find, set. Retain independent value and writer maps with script and step counts.
 * For `property.rs`, `suggest.rs`, replace `property::Step` with `DtPropertyStep` via `shared/property_rows.lsrk`. Use `dt_property_step_` with add, find, set. Hold original lines, label, ran triples, configuration and omission flags.
 * For `property.rs`, `suggest.rs`, replace `property::slots` with `DtSlotValue` via `shared/property_rows.lsrk`. Use `dt_slot_value_` with put, find. Keep one observation per slot name in key order.
+* For `finding.rs`, replace `BTreeSet<Predicate>` with `DtPredicate` via `shared/property_rows.lsrk`. Use `dt_pred_` with insert, rank. Order by variant and tuple, placing absent actions first. Duplicate insertions return the existing rank.
 
 ### semantics
 
@@ -173,6 +174,7 @@ Import `shared/strings.lsrk` for `walk.rs`, `receipt.rs`, `verify.rs`. Use push 
 * For `receipt.rs`, `verify.rs`, replace `receipt::Semantics` with `DtReceiptSemantics` via `shared/receipts.lsrk`. Use `dt_receipt_semantics_` with add, find, set. Keep opt-out reason, counts, outside cases and trace disagreement.
 * For `walk.rs`, `verify.rs`, replace `Inputs.authored` with `DtAuthoredInput` via `shared/walk_rows.lsrk`. Use `dt_authored_input_` with put, find. Replace an input list by ranked name while retaining ordered alternatives.
 * For `walk.rs`, `verify.rs`, replace `walk::Walk` with `DtWalk` via `shared/walk_rows.lsrk`. Use `dt_walk_row_` with add, find, set. Tie a walk to its script, observation list and rendered set.
+* For `verify.rs`, replace `BTreeSet<Predicate>` with `DtPredicate` via `shared/property_rows.lsrk`. Use `dt_pred_` with insert, rank. Order by variant and tuple, placing absent actions first. Duplicate insertions return the existing rank.
 
 ### commands
 

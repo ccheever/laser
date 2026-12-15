@@ -1,4 +1,4 @@
-from "shared.lsrk" import DtReport, DtCount, DtPrecision, DtFailure
+from "shared.lsrk" import DtReport, DtCount, DtPrecision, DtFailure, DtPredicate
 
 // property::Report. Group the per-property counters, failures and judged map.
 pub fn dt_property_report_find(rows: Arena[DtReport], counts: u32, start: u32) -> u32:
@@ -207,5 +207,39 @@ pub fn dt_slot_value_put(edit rows: Arena[DtSlotValue], value: DtSlotValue, limi
 	for j in 0..<count-at:
 		let prev=rows.at(count-j-1)
 		rows[count-j]=prev
+	rows[at]=value
+	return at
+
+// A property precedes every refusal. The absence of an action sorts
+// before every Some action even though its representation is all ones.
+fn dt_pred_before(a: DtPredicate, b: DtPredicate) -> bool:
+	if a.tag!=b.tag: return a.tag<b.tag
+	if a.first!=b.first: return a.first<b.first
+	if a.tag==1:
+		if b.second==0xffffffff: return false
+		if a.second==0xffffffff: return true
+	return a.second<b.second
+
+pub fn dt_pred_rank(rows: Arena[DtPredicate], value: DtPredicate) -> u32:
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.tag==value.tag and row.first==value.first and row.second==value.second: return i
+	return 0xffffffff
+
+pub fn dt_pred_insert(edit rows: Arena[DtPredicate], value: DtPredicate, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.tag>1: return 0xffffffff
+	let known=dt_pred_rank(rows:, value:)
+	if known!=0xffffffff: return known
+	let n=rows.len
+	if n==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	var at=n
+	while at>0:
+		let prior=rows.at(at-1)
+		if not dt_pred_before(a: value, b: prior): break
+		rows[at]=prior
+		at-=1
 	rows[at]=value
 	return at
