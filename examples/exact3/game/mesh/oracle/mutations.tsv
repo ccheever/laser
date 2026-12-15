@@ -1,0 +1,30 @@
+limit	count<65536	count<=65536
+code	return 1200	return 1201
+args	args[1]=65536	args[1]=65535
+vertex	indices[i]>=vertices	indices[i]>vertices
+triangles	%3!=0	%2!=0
+parts	n>256	n>=256
+payload	p[slot*GMSH_PART+11]=1	p[slot*GMSH_PART+11]=0
+packing	cmd[3]=(model<<16)|part	cmd[3]=part
+interval	key+0x100000000	key+0x200000000
+offset	p[at]=s[5]+start	p[at]=start
+material	if i==3: word=tint	if i==3: word=0
+colour	product*2+65025	product*2+130050
+transform	gm_transform(p: parent,	gm_transform(p: local,
+register	if s[5]==0: return false	if s[5]!=0: return false
+default	let tint=p[at+9]	let tint=p[at+10]
+scope	p[at+13]==as_u32(scope>>32)	p[at+13]==as_u32(scope)
+rank	rows[6*i+4]=rank	rows[6*i+4]=0
+relocate	p[slot]=fresh	p[slot]=old
+write	if p[at+11]!=0:	if p[at+11]==0:
+wgsl	unpack4x8unorm(record.word0)	unpack4x8unorm(record.word1)
+linear	descriptor[9]=9+s[0]	descriptor[9]=9
+registered	if registered: return 1	if registered: return 2
+depth	if depth: return 1	if depth: return 0
+inject	s[1]|(1<<fault)	s[1]|(2<<fault)
+drop	not show or (old>>16)!=model	not show and (old>>16)==model
+reserve-code	if code!=0: return code	if false: return code
+reserve-size	if reason!=0: return reason	if true: return reason
+rollover	if (s[1]&4)!=0: batch[1]	if false: batch[1]
+shader-short	source.len>dst.len	false
+shader-exact	source.len>dst.len	source.len>=dst.len

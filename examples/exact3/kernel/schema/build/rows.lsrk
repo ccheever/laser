@@ -7,7 +7,7 @@ fn sc_len(p: u32) -> u32:
 	return SC_ROM.read_u32_le(p+1)
 
 fn sc_child(p,i: u32) -> u32:
-	if i>=sc_len(p): return 0
+	if (sc_kind(p)!=91 and sc_kind(p)!=123) or i>=sc_len(p): return 0
 	let dir=SC_ROM.read_u32_le(p+5)
 	return SC_ROM.read_u32_le(dir+i*4)
 
@@ -20,6 +20,7 @@ fn sc_same(a,b: u32) -> bool:
 	return sc_is(p:a,s:SC_ROM.tail(b+5).take(sc_len(b)))
 
 fn sc_field(p: u32, key: Slice[u8]) -> u32:
+	if sc_kind(p)!=123: return 0
 	let n=sc_len(p)/2
 	for i in 0..<n:
 		if sc_is(p:sc_child(p:,i:i*2),s:key): return sc_child(p:,i:i*2+1)
@@ -146,7 +147,7 @@ fn sc_pascal(s: Slice[u8], edit dst: Slice[u8]) -> u32:
 		if sc_space(c) or c==45 or c==95:
 			upper=true
 			continue
-		if n==dst.len: return SC_NONE
+		if n==dst.len: return SC_SHORT
 		dst[n]=c
 		if upper and c>=97 and c<=122: dst[n]=c-32
 		n+=1

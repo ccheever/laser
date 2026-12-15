@@ -1,0 +1,127 @@
+{
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "command": "./check.sh",
+  "rung1": {
+    "commands": [
+      "bash oracle/check-native.sh",
+      "laser verify device.lsrk --lean --target=native64",
+      "laser build device.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libgd.a"
+    ],
+    "approved": 1183,
+    "residual": 1480,
+    "sites": 2663,
+    "postconditions": 0,
+    "source_sha256": "38448bb116b454bedef6f7b8af69e2569cbec08775ebdb6b9199bd416cec4e21"
+  },
+  "rung2": {
+    "commands": [
+      "cargo test --locked --offline --manifest-path $R/Cargo.toml",
+      "python3 oracle/harvest.py",
+      "vectors-bin",
+      "metrics; life; codec; frames; play; compact; record; size; file_failures",
+      "bash oracle/forced.sh",
+      "laser test {device,browser,session}.lsrk --target=native64",
+      "python3 oracle/arms.py {wire,validation,large}",
+      "PARTS=3 PART={0,1,2} python3 oracle/scenes.py",
+      "python3 oracle/mutate.py",
+      "laser build device.lsrk --target=wasm32 --release --lean -o device.wasm",
+      "node oracle/wasm.js"
+    ],
+    "reference_tests": 94,
+    "capture_tests": 94,
+    "vector_sha256": "3c82be161072bf2bf59fd9a344d8d97b28783bb39034556488f3eff28eaf1612",
+    "cases_sha256": "3d5a05f7ca9419d9ddc1049b2d8b34fcc5ff9b857123a2fd67d796f91a9c2a82",
+    "trace_rows": 135627,
+    "native_vectors": 63595,
+    "forced_asan_ubsan_vectors": 63595,
+    "three_arm_vectors": 63579,
+    "wire_life_format": {
+      "passed": 43106,
+      "failed": []
+    },
+    "regular_validation": {
+      "passed": 559,
+      "failed": []
+    },
+    "scenes": 19914,
+    "large_validation": {
+      "passed": 0,
+      "failed": [],
+      "timeout": 37209,
+      "seconds": 600,
+      "incomplete": [
+        37209,
+        57154,
+        57155,
+        57156,
+        57157,
+        57158,
+        57159,
+        57187,
+        57188,
+        57189,
+        57190,
+        57202,
+        57203,
+        57204,
+        57205,
+        57206
+      ]
+    },
+    "wasm_vectors": 63595,
+    "wasm_tests": 11,
+    "direct_tests": 11,
+    "three_arm_files": 3,
+    "three_arm_sessions": 96,
+    "file_traces": 5,
+    "extra_native": [
+      "16 formats, 16080 extents",
+      "30000 lifecycle transitions",
+      "179931 codec checks"
+    ],
+    "mutations_refused": 28,
+    "mutation_results": [
+      "killed 0 wire",
+      "killed 1 wire",
+      "killed 2 replies",
+      "killed 3 replies",
+      "killed 4 compressed",
+      "killed 5 overlapping",
+      "killed 6 overlapping",
+      "killed 7 wake",
+      "killed 8 wake",
+      "killed 9 outcomes",
+      "killed 10 outcomes",
+      "killed 11 outcomes",
+      "killed buffer bounds vectors mismatch at 37221",
+      "killed texture layer vectors mismatch at 57147",
+      "killed block alignment vectors mismatch at 62253",
+      "killed layout uniqueness vectors mismatch at 57156",
+      "killed compute alias vectors mismatch at 62263",
+      "killed compute overlap vectors mismatch at 62279",
+      "killed retained charges vectors mismatch at 37209",
+      "killed command order vectors mismatch at 32266",
+      "killed duplicate key vectors mismatch at 57196",
+      "killed sampler vectors mismatch at 57195",
+      "killed hidden outcome sessions mismatch at 3",
+      "killed poll sessions mismatch at 1",
+      "killed record history sessions mismatch at 1",
+      "killed frame schema ring/frame-schema.mjs mismatch",
+      "killed reply schema ring/frame-schema.mjs mismatch",
+      "killed frame corpus ring/tests/frame-cases.hex mismatch"
+    ]
+  },
+  "rung3": {
+    "commands": [
+      "bash oracle/adapter/run.sh",
+      "bash oracle/adapter/native.sh"
+    ],
+    "device_tests": 94,
+    "dependent": "exact-gpu-web-fixture",
+    "dependent_tests": 2,
+    "extra_native_callback_traces": 2,
+    "exclusions": "Private Rust tests, injected faults, Rust table projections and host operations remain. See coverage.csv."
+  }
+}

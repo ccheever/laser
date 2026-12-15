@@ -1,0 +1,17 @@
+// Rust uses sin_cos for rotations and separate sin and cos for endpoints.
+const SVG_RADIANS: f64=0.017453292519943295
+
+fn canvas_sincos(v: f64) -> SvgTrig:
+	let pair=base_m_sincos(v)
+	return SvgTrig(s: SvgDD(h: pair.y,l: 0.0),c: SvgDD(h: pair.x,l: 0.0))
+
+fn canvas_unit_acos(dot: f64) -> f64:
+	if dot>1.0: return 0.0
+	if dot< -1.0: return BASE_M_PI
+	return base_m_arc(x: dot,cosine: true)
+
+fn canvas_hypot(x,y: f64) -> f64:
+	return f64_from_bits(base_hypot(x: f64_to_bits(x),y: f64_to_bits(y)))
+
+fn canvas_atan2(y,x: f64) -> f64:
+	return base_m_atan2(y:,x:)

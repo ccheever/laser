@@ -1,0 +1,84 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+  "landed": [
+    "index",
+    "catalogue",
+    "bytecode",
+    "clocks",
+    "paint",
+    "links",
+    "display",
+    "sites",
+    "native",
+    "session"
+  ],
+  "schema_sha256": "1179b1e13d9842059808def9b316b95a8f9365ab12fccbcbb3e578783cc24680",
+  "checks": [
+    {
+      "step": "types",
+      "command": "$LASER build client.lsrk --release --lean --emit-abi abi --static-lib abi/libschema.a",
+      "exit": 0,
+      "records": 90,
+      "fields": 473,
+      "consumers": 2,
+      "lean_approved": 181,
+      "lean_residual": 0
+    },
+    {
+      "step": "imports",
+      "command": "$LASER test client.lsrk",
+      "exit": 0,
+      "records": 90,
+      "fields": 473,
+      "consumers": 2,
+      "passed": 1,
+      "tests": 1
+    },
+    {
+      "step": "joined",
+      "command": "$LASER verify joined.lsrk --lean",
+      "exit": 0,
+      "groups": [
+        "index",
+        "catalogue",
+        "bytecode",
+        "clocks",
+        "paint",
+        "links",
+        "display",
+        "sites",
+        "native",
+        "session"
+      ],
+      "sha256": "576914687b30fceb1a952d6a136d1e7e322f6a34aed19223fd4150d44ca02994",
+      "lean_approved": 2392,
+      "lean_residual": 2624
+    },
+    {
+      "step": "library",
+      "command": "$LASER build joined.lsrk --release --lean --emit-abi lib --static-lib lib/libplan.a",
+      "exit": 0
+    },
+    {
+      "step": "CpSizeIndex",
+      "command": "$LASER build joined_0.lsrk --release --lean --owner CpSizeIndex --symbol-prefix cp_CpSizeIndex_ --emit-abi abi_0 --static-lib abi_0/libCpSizeIndex.a",
+      "exit": 0,
+      "source": "index/owner.lsrk"
+    },
+    {
+      "step": "CpSession",
+      "command": "$LASER build joined_1.lsrk --release --lean --owner CpSession --symbol-prefix cp_CpSession_ --emit-abi abi_1 --static-lib abi_1/libCpSession.a",
+      "exit": 0,
+      "source": "session/owner.lsrk"
+    },
+    {
+      "step": "link",
+      "command": "cc -ffp-contract=off link.c -Wl,--whole-archive lib/libplan.a abi_0/libCpSizeIndex.a abi_1/libCpSession.a -Wl,--no-whole-archive -lm -o linked",
+      "exit": 0
+    }
+  ]
+}

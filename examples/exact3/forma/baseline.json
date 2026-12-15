@@ -1,0 +1,195 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "tool_sha256": {
+    "LASER": "f7255f63706ab6f36b2b89a572a665fe35470f26abfb0b158b1f0ac2d4438fe4",
+    "LASER_LEAN_CHECK": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "crate_rung3": false,
+  "failures": [],
+  "rung1": {
+    "commands": [
+      "$LASER check $CARGO_TARGET_DIR/forma-check/native/smoke.lsrk --json",
+      "$LASER run $CARGO_TARGET_DIR/forma-check/native/smoke.lsrk --entry main --release",
+      "$LASER verify $CARGO_TARGET_DIR/forma-check/forma.lsrk --target=native64 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/forma-check/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-check/abi --static-lib $CARGO_TARGET_DIR/forma-check/abi/libforma.a --json"
+    ],
+    "native_modules": 7,
+    "sha256": "8a02d2b29b69db552debb1ec369c98129ebe157bc0eb335f42976cae12dda4b1",
+    "native64": {
+      "approved": 515,
+      "residual": 417,
+      "functions": 83
+    }
+  },
+  "rung2": {},
+  "wasm32": {},
+  "rung3": {
+    "suites": {}
+  },
+  "bench": {
+    "commands": [
+      "cd $CARGO_TARGET_DIR/forma-check/stock && CARGO_PROFILE_RELEASE_LTO=off cargo rustc --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example bench -- -Lnative=$CARGO_TARGET_DIR/forma-check/abi -lstatic=forma",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench stock",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench k",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench control",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench stock",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench control",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench k",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench control",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench stock",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench k",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench control",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench k",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench stock",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench k",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench control",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench stock",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench k",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench stock",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench control",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench stock",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench k",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench control",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench stock",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench control",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench k",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench control",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench stock",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/examples/bench k"
+    ],
+    "workload": "corpus_names",
+    "samples": [
+      {
+        "stock": {
+          "ns": 26243500,
+          "rss_bytes": 2179072
+        },
+        "k": {
+          "ns": 20061375,
+          "rss_bytes": 2162688
+        },
+        "control": {
+          "ns": 19143333,
+          "rss_bytes": 2162688
+        }
+      },
+      {
+        "stock": {
+          "ns": 25062000,
+          "rss_bytes": 2162688
+        },
+        "control": {
+          "ns": 23744125,
+          "rss_bytes": 2162688
+        },
+        "k": {
+          "ns": 10712916,
+          "rss_bytes": 2162688
+        }
+      },
+      {
+        "control": {
+          "ns": 25629084,
+          "rss_bytes": 2162688
+        },
+        "stock": {
+          "ns": 24025958,
+          "rss_bytes": 2162688
+        },
+        "k": {
+          "ns": 12304458,
+          "rss_bytes": 2162688
+        }
+      },
+      {
+        "control": {
+          "ns": 32260500,
+          "rss_bytes": 2162688
+        },
+        "k": {
+          "ns": 11259708,
+          "rss_bytes": 2162688
+        },
+        "stock": {
+          "ns": 34510375,
+          "rss_bytes": 2162688
+        }
+      },
+      {
+        "k": {
+          "ns": 13217250,
+          "rss_bytes": 2162688
+        },
+        "control": {
+          "ns": 22783792,
+          "rss_bytes": 2162688
+        },
+        "stock": {
+          "ns": 21091083,
+          "rss_bytes": 2162688
+        }
+      },
+      {
+        "k": {
+          "ns": 21745875,
+          "rss_bytes": 2162688
+        },
+        "stock": {
+          "ns": 19455334,
+          "rss_bytes": 2162688
+        },
+        "control": {
+          "ns": 19447542,
+          "rss_bytes": 2162688
+        }
+      },
+      {
+        "stock": {
+          "ns": 25688750,
+          "rss_bytes": 2179072
+        },
+        "k": {
+          "ns": 15314333,
+          "rss_bytes": 2146304
+        },
+        "control": {
+          "ns": 21388750,
+          "rss_bytes": 2146304
+        }
+      },
+      {
+        "stock": {
+          "ns": 31130375,
+          "rss_bytes": 2162688
+        },
+        "control": {
+          "ns": 26952250,
+          "rss_bytes": 2179072
+        },
+        "k": {
+          "ns": 16267250,
+          "rss_bytes": 2162688
+        }
+      },
+      {
+        "control": {
+          "ns": 23742541,
+          "rss_bytes": 2162688
+        },
+        "stock": {
+          "ns": 20815209,
+          "rss_bytes": 2162688
+        },
+        "k": {
+          "ns": 16204958,
+          "rss_bytes": 2162688
+        }
+      }
+    ],
+    "operations": 1466368,
+    "checksum": 3011914679949512704
+  }
+}

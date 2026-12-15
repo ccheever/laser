@@ -1,0 +1,175 @@
+"""Common three-arm and integration runner for the three js crates."""
+from pathlib import Path
+import json, hashlib, os, platform, re, shlex, shutil, subprocess, sys
+
+root = Path.cwd()
+name = root.name
+short = {'api':'ja','intl-collator':'jc','intl-pack':'jp'}[name]
+pkg = 'exact-js-'+name
+rust = Path(os.environ['RUST_TREE']).resolve()
+target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
+work = target / ('k-'+name)
+work.mkdir(exist_ok=True, parents=True)
+os.environ['TMPDIR'] = str(work)
+laser = os.environ['LASER']
+def pin(name, variable, checkout):
+    file = Path(os.environ.get("KPORT", ".")) / name
+    if file.is_file():
+        value = file.read_text().strip()
+    elif os.environ.get(variable):
+        value = os.environ[variable]
+    else:
+        value = subprocess.check_output(["git","-C",checkout,"rev-parse","HEAD"],text=True).strip()
+    assert re.fullmatch("[0-9a-f]{40}",value),value
+    return value
+
+e = dict(host=platform.platform(), rust_pin=pin("exact3-pin","EXACT3_PIN",rust),
+         compiler_pin=pin("compiler-pin","LASER_PIN",Path(laser).resolve().parent),entry='./check.sh')
+# Never reuse a Cargo artifact produced against another workspace's sources.
+os.environ["CARGO_TARGET_DIR"] = str(work/"cargo-ref")
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+e['compiler_sha256'] = sha(Path(laser).read_bytes())
+phase = 'setup'
+def run(*args, mutant=False, cwd=root, **kw):
+    cmd = shlex.join(map(str,args)).replace(str(work),'$WORK').replace(str(Path(__file__).parent),'$RUNNER').replace(laser,'$LASER').replace(str(target),'$CARGO_TARGET_DIR')
+    e.setdefault(phase,[]).append(cmd)
+    p = subprocess.run(args,cwd=cwd,text=True,capture_output=True,**kw)
+    if bool(p.returncode) != mutant:
+        print(p.stdout,p.stderr,flush=True)
+        raise RuntimeError(cmd)
+    return p.stdout
+
+e['rustc'] = run("rustc","--version").strip()
+assert e['rustc'].startswith("rustc 1.100.1 "), e['rustc']
+major = run('clang','-dumpversion').split('.')[0]
+if not shutil.which('wasm-ld-'+major):
+    host = re.search('host: (.*)',run('rustc','-vV'))[1]
+    linker = Path(run('rustc','--print','sysroot').strip())/'lib/rustlib'/host/'bin/rust-lld'
+    link = work/('wasm-ld-'+major)
+    link.unlink(missing_ok=True)
+    link.symlink_to(linker)
+    os.environ['PATH'] = str(work)+os.pathsep+os.environ['PATH']
+
+def stage(path):
+    # A separate Cargo workspace keeps the reference and the test modules untouched.
+    shutil.copytree(rust,path,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.git','target'))
+    return path/'js'/name
+
+flags = ['--offline','--locked','--release','-p',pkg]
+ref = stage(work/'ref')
+if short=='jc':
+    ref=ref.parent/'intl-pack'
+    flags[-1]='exact-js-intl-pack'
+examples = ref/'examples'
+examples.mkdir(exist_ok=True)
+def example(kind):
+    dest = examples/(short+'_'+kind+'.rs')
+    shutil.copyfile('oracle/'+kind+'.rs',dest)
+    if short=="ja" and kind=="vectors":
+        case=(ref/"tests/seeded.rs").read_text()
+        (examples/"stub.inc").write_text("use exact_plan::Value;\n"+case[case.index("struct StubEngine"):case.index("#[test]")])
+    if short=='jc' and kind!='vectors':
+        text=(ref.parent/'intl-collator/src/lib.rs').read_text()
+        decls=text[text.index('#[derive'):text.index('impl Default')]
+        (examples/'collator.inc').write_text(decls+Path('oracle/adapter/catalogue.rs').read_text())
+        seeded=(ref/'tests/seeded.rs').read_text()
+        (examples/'regions.inc').write_text(seeded.split('let regions = ')[1].split(';')[0])
+    if short=='jp' and kind!='vectors':
+        shutil.copyfile('oracle/adapter/pack.rs',examples/'pack.inc')
+    if kind in ('bench','native'):
+        (ref/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("K_LIB"));println!("cargo:rustc-link-lib=static='+short+'");}\n')
+    else:
+        (ref/'build.rs').unlink(missing_ok=True)
+    return run('cargo','run',*flags,'--example',dest.stem,cwd=ref)
+
+phase = 'rung1'
+def proof(src, arch):
+    names = re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_][A-Za-z_0-9]*)',src.read_text(),re.M)
+    assert len(set(names))==len(names), 'duplicate name in joined K'
+    r = json.loads(run(laser,'verify',src,'--lean','--target='+arch,'--json'))
+    assert r['ok'] and r['lean_certify_ok']
+    n=r['lean_approved_sites']
+    return dict(approved=n,residual=r['lean_total_sites']-n)
+
+code='\n'.join(Path(f).read_text() for f in Path('oracle/modules').read_text().split())
+code=re.sub(r'^from .*\n','',code,flags=re.M)
+src=work/(short+'.lsrk')
+production=code
+if short=='jp':
+    production+='\n'+Path('baked.lsrk').read_text()+Path('entry.lsrk').read_text()
+src.write_text(production)
+e['source_sha256']=sha(production.encode())
+e['native64']=proof(src,'native64')
+run(laser,'build',src,'--lean','--release','--target=native64','--emit-abi',work,
+    '--static-lib',work/('lib'+short+'.a'))
+os.environ['K_LIB']=str(work)
+os.environ['K_ABI']=str(work/(short+'.rs'))
+if sys.argv[1:]==['bench']:
+    print(example('bench'))
+    rss=work/'rss'
+    run('/usr/bin/time','-o',rss,'-f','peak RSS KiB %M',work/'cargo-ref/release/examples'/(short+'_bench'))
+    print(rss.read_text())
+    sys.exit()
+
+phase='rung2'
+if Path('oracle/native.rs').exists():
+    native=example('native')
+    Path('oracle/native.txt').write_text(native)
+    e['native_differential']=len(native.splitlines())
+vectors=example('vectors')
+if Path("oracle/helpers.lsrk").exists(): vectors=Path("oracle/helpers.lsrk").read_text()+vectors
+if short=="jc": vectors=run("python3","oracle/compact.py",ref/"all.blob")+vectors
+file=Path('oracle/vectors.txt')
+if file.exists() and file.read_text()!=vectors:
+    raise RuntimeError('Rust oracle changed, inspect the difference')
+file.write_text(vectors)
+def test(code,mutant=False):
+    path=work/(short+('_bad' if mutant else '_tests')+'.lsrk')
+    path.write_text(code+'\n'+vectors)
+    return json.loads(run(laser,'test',path,'--json',mutant=mutant))
+stats=test(code)
+assert stats['ok'] and stats['passed']==vectors.count('pub fn test_')
+assert set(stats['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+e.update(tests=stats['passed'],arms=stats['arms'],vectors_sha256=sha(vectors.encode()),
+         assertions=vectors.count('return false'),rejected=[])
+print(name,e['native64'],stats['passed'],'tests',flush=True)
+path=work/(short+'_tests.lsrk')
+wasm=work/(short+'.wasm')
+e['wasm32']=proof(src,'wasm32')
+run(laser,'build',path,'--lean','--release','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',wasm)
+n=int(run('node',Path(__file__).with_name('wasm.js'),wasm).split()[-1])
+assert n==e['tests']
+e['wasm32']['passed']=n
+if short=="jp":
+    run(laser,"build",src,"--lean","--release","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o",wasm)
+    e["wasm32"]["full_assets"]=int(run("node","oracle/full.js",wasm,ref))
+if short=="jc":
+    e["wasm32"]["comparisons"]=int(run("node","oracle/full.js",wasm,ref))
+    assert e["wasm32"]["comparisons"]==e["native_differential"]
+for row in Path('oracle/mutations.tsv').read_text().splitlines():
+    old,new=row.split('\t')
+    assert old in code,old
+    r=test(code.replace(old,new,1),True)
+    assert r['failed'],row
+    e['rejected'].append(row)
+    print('refused',old,flush=True)
+assert e['rejected']
+host_code=code
+if short=='ja':
+    host_code+='\n'+'\n'.join(Path(f).read_text() for f in Path("oracle/host_modules").read_text().split())
+    host=work/'ja_plan.lsrk'
+    host.write_text(host_code)
+    e['native_plan']=proof(host,'native64')
+    vectors=vectors.replace('ja_decode(', 'ja_plan_decode(')
+    result=test(host_code)
+    assert result['ok'] and result['passed']==e['tests'] and result['arms']==stats['arms']
+    e['native_plan'].update(tests=result['passed'],arms=result['arms'])
+    for row in Path('oracle/host_mutations.tsv').read_text().splitlines():
+        old,new=row.split('\t')
+        assert old in host_code
+        assert test(host_code.replace(old,new,1),True)['failed'],row
+        e['rejected'].append(row)
+        print('refused',old,flush=True)
+if Path('oracle/adapter/install.py').exists(): exec(Path(__file__).with_name('integration.py').read_text())
+Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')

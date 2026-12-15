@@ -1,0 +1,276 @@
+{
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify NAME.lsrk --target=ARCH --lean --json",
+        "laser build NAME.lsrk --target=ARCH --lean --release (native64 static ABI and wasm32)"
+      ],
+      "specs": {
+        "native64": {
+          "approved": 78,
+          "residual": 44
+        },
+        "wasm32": {
+          "approved": 78,
+          "residual": 44
+        }
+      },
+      "ce_native": {
+        "native64": {
+          "approved": 1821,
+          "residual": 1248
+        },
+        "wasm32": {
+          "approved": 1821,
+          "residual": 1248
+        }
+      },
+      "lead_join": {
+        "groups": [
+          "paint",
+          "engine",
+          "native"
+        ],
+        "files": 43,
+        "approved": 1975,
+        "residual": 1450,
+        "commands": [
+          "laser verify combined_native.lsrk --target=native64 --lean --json",
+          "laser build combined_native.lsrk --target=native64 --lean --release --emit-abi abiall --static-lib abiall/libcombined_native.a",
+          "laser test combined_test.lsrk"
+        ],
+        "tests": 21
+      }
+    },
+    "2": {
+      "commands": [
+        "rustc -O spec.rs && ./spec",
+        "laser test NAME_test.lsrk (original and mutations)",
+        "laser build NAME_test.lsrk --target=wasm32 --lean --release",
+        "node oracle/wasm.js NAME_test.wasm",
+        "cargo test --offline --locked -p exact-core-engine --lib -- native:: ce_tab_inputs",
+        "bash oracle/mutations.sh FILES (--seed 1 --max 1 per file)"
+      ],
+      "specs": {
+        "tests": 33,
+        "wasm": 33,
+        "refused": [
+          "delimiter",
+          "short"
+        ]
+      },
+      "ce_native": {
+        "tests": 123,
+        "wasm": 123,
+        "refused": []
+      },
+      "fields_join": {
+        "command": "python3 -B oracle/effects_join.py",
+        "tests": 9
+      },
+      "harvest": {
+        "nav": {
+          "calls": 23,
+          "unique": 8,
+          "sha256": "6b975a9c0155fafa7925011361526b9bb4f26348d40844f278ff792fc9f88175"
+        },
+        "tabs": {
+          "calls": 23,
+          "unique": 9,
+          "sha256": "95df450123526b9732736992c2ac215fdb7d2d7cecfb23f59584ee1df63f6369"
+        },
+        "dialogs": {
+          "calls": 17,
+          "unique": 9,
+          "sha256": "e8642129ea5ed817aeceaee1245db9662e28d5067b4e281cc9e34ccce86a292d"
+        },
+        "side": {
+          "calls": 65,
+          "unique": 65,
+          "sha256": "bdd252e1fd0e6d589c1b86344f4df7a34a95abb97440087d8f4047883adc2c7a"
+        },
+        "cases": [
+          "native::ce_native_side_inputs",
+          "native::dialog_tests::dialog_rows_follow_published_positions",
+          "native::menu_tests::bar_menu_projects_checked_rows_and_routes_the_selected_press",
+          "native::menu_tests::context_menu_aims_before_reading_nested_checks",
+          "tab_bar::ce_tab_inputs"
+        ]
+      },
+      "kmutate": [
+        {
+          "file": "entries.lsrk",
+          "line": "77",
+          "class": "1",
+          "was": "or",
+          "became": "and",
+          "result": "refused",
+          "source": "if entry.len!=32 or slot==0 or not ce_native_slot(r:,i:slot) or r.len-slot<32 or r[slot]!=entry[0]: return false"
+        },
+        {
+          "file": "presentation.lsrk",
+          "line": "91",
+          "class": "1",
+          "was": "<",
+          "became": "<=",
+          "result": "refused",
+          "source": "if dst.len<94: return 1"
+        },
+        {
+          "file": "field.lsrk",
+          "line": "66",
+          "class": "1",
+          "was": "!=",
+          "became": "==",
+          "result": "refused",
+          "source": "if a[1]!=4: return 0"
+        },
+        {
+          "file": "retained.lsrk",
+          "line": "12",
+          "class": "1",
+          "was": "k<t[0]",
+          "became": "true",
+          "result": "refused",
+          "source": "if k<t[0]:"
+        },
+        {
+          "file": "spec.lsrk",
+          "line": "15",
+          "class": "1",
+          "was": "base_validate(title)!=as_u64(title.len) or base_validate(symbol)!=as_u64(symbol.len) or base_validate(detail)!=as_u64(detail.len)",
+          "became": "false",
+          "result": "refused",
+          "source": "if base_validate(title)!=as_u64(title.len) or base_validate(symbol)!=as_u64(symbol.len) or base_validate(detail)!=as_u64(detail.len): return 4294967294"
+        },
+        {
+          "file": "packet.lsrk",
+          "line": "20",
+          "class": "1",
+          "was": "false",
+          "became": "true",
+          "result": "refused",
+          "source": "if h<2 or h>pool.len or pool.len-h<4: return false"
+        },
+        {
+          "file": "native_menus.lsrk",
+          "line": "106",
+          "class": "1",
+          "was": "dst[i+12]!=0 or dst[i+16]!=0 or not ce_native_menu_root(r:,i:)",
+          "became": "false",
+          "result": "refused",
+          "source": "if dst[i+12]!=0 or dst[i+16]!=0 or not ce_native_menu_root(r:,i:): continue"
+        },
+        {
+          "file": "dialogs.lsrk",
+          "line": "53",
+          "class": "1",
+          "was": "mode==0 and pop!=0",
+          "became": "false",
+          "result": "refused",
+          "source": "else if mode==0 and pop!=0:"
+        },
+        {
+          "file": "tab_bar.lsrk",
+          "line": "84",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "source": "if title.a==title.b: title=ce_native_trim(pool:,h:r[i+15])"
+        },
+        {
+          "file": "navigation.lsrk",
+          "line": "253",
+          "class": "1",
+          "was": "shape[3]==1",
+          "became": "true",
+          "result": "refused",
+          "source": "if shape[3]==1: dst[root+3]=1"
+        },
+        {
+          "file": "transfer.lsrk",
+          "line": "55",
+          "class": "1",
+          "was": "<=",
+          "became": "<",
+          "result": "refused",
+          "source": "if end<=8 or end==wire.len or not wire.eq_at(0,b\"x-exact/\"): return 5"
+        },
+        {
+          "file": "payload.lsrk",
+          "line": "32",
+          "class": "1",
+          "was": "not ce_native_text_column(dialog:,j:) or h<2",
+          "became": "false",
+          "result": "refused",
+          "source": "if not ce_native_text_column(dialog:,j:) or h<2:"
+        }
+      ]
+    },
+    "3": {
+      "RUSTFLAGS": "--cfg exact_native --cfg exact_typography",
+      "results": {
+        "reference": {
+          "command": "cargo test --offline --locked -p exact-core-engine --test contract",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "exit": 101,
+          "output": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`\n\nFor more information about this error, try `rustc --explain E0063`.\nerror: could not compile `exact-core-engine` (test \"contract\") due to 1 previous error"
+        },
+        "reference_oracle": {
+          "command": "cargo test --offline --locked -p exact-core-engine --test oracle",
+          "passed": 10,
+          "failed": 5,
+          "ignored": 0,
+          "exit": 101,
+          "output": "failures:\n\n---- oracle::a_direct_action_matches_lean_after_commit_and_after_refusal stdout ----\n\nthread 'oracle::a_direct_action_matches_lean_after_commit_and_after_refusal' panicked at semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 278848) should be <= len (is 0)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch stdout ----\n\nthread 'oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n---- oracle::programs_match_ledger stdout ----\n\nthread '<unnamed>' panicked at semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 3670016) should be <= len (is 0)\n\nthread 'oracle::programs_match_ledger' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:761:10:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }\n\n---- oracle::seeded_observation stdout ----\n\nthread 'oracle::seeded_observation' panicked at semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 1094713344) should be <= len (is 0)\n\n---- oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns stdout ----\n\nthread 'oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n\nfailures:\n    oracle::a_direct_action_matches_lean_after_commit_and_after_refusal\n    oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch\n    oracle::programs_match_ledger\n    oracle::seeded_observation\n    oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns\n\ntest result: FAILED. 10 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.74s"
+        },
+        "unit": {
+          "command": "cargo test --offline --locked -p exact-core-engine --lib",
+          "passed": 81,
+          "failed": 0,
+          "ignored": 0,
+          "exit": 0
+        },
+        "worker": {
+          "command": "cargo test --offline --locked -p exact-engine-worker",
+          "passed": 41,
+          "failed": 0,
+          "ignored": 0,
+          "exit": 0
+        },
+        "views": {
+          "command": "cargo test --offline --locked -p exact-core-engine --test native_views",
+          "passed": 14,
+          "failed": 0,
+          "ignored": 0,
+          "exit": 0
+        },
+        "engine": {
+          "command": "cargo test --offline --locked -p exact-core-engine",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "exit": 101,
+          "output": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`\n\nFor more information about this error, try `rustc --explain E0063`.\nerror: could not compile `exact-core-engine` (test \"contract\") due to 1 previous error\nwarning: build failed, waiting for other jobs to finish..."
+        },
+        "diagnostic": {
+          "command": "cargo test --offline --locked -p exact-core-engine --test * --no-fail-fast",
+          "passed": 277,
+          "failed": 5,
+          "ignored": 2,
+          "exit": 101,
+          "output": "failures:\n\n---- oracle::a_direct_action_matches_lean_after_commit_and_after_refusal stdout ----\n\nthread 'oracle::a_direct_action_matches_lean_after_commit_and_after_refusal' panicked at semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 278848) should be <= len (is 0)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch stdout ----\n\nthread 'oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n---- oracle::programs_match_ledger stdout ----\n\nthread '<unnamed>' panicked at semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 3670016) should be <= len (is 0)\n\nthread 'oracle::programs_match_ledger' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:761:10:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }\n\n---- oracle::seeded_observation stdout ----\n\nthread 'oracle::seeded_observation' panicked at semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 1094713344) should be <= len (is 0)\n\n---- oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns stdout ----\n\nthread 'oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns' panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n\nfailures:\n    oracle::a_direct_action_matches_lean_after_commit_and_after_refusal\n    oracle::native_field_handlers_and_missing_handlers_match_lean_dispatch\n    oracle::programs_match_ledger\n    oracle::seeded_observation\n    oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns\n\ntest result: FAILED. 10 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.07s",
+          "external_fixture_only": "cargo run --offline --locked -p exact-core-engine --example ce_regen"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+radius	radius>0.0	radius>=0.0
+height	height>0.0	height>=0.0
+seam	let j=(i+1)%HU_SIDES	let j=(i+2)%HU_SIDES
+winding	if face.rev:	if not face.rev:
+canonical	<ring[least]	>ring[least]
+dedup	if same: continue	if same: return 4
+points	limit: 64	limit: 65
+side	d>HU_EPS	d>1.0
+epsilon	HU_EPS: f64=1.0e-12	HU_EPS: f64=1.0e-14
+order	swap=l>r	swap=l<r
+counts	work[0]+1	work[0]+2
+seal	if prism: return 8	if prism: return 6
+signed-zero	base_fabs(f64_to_bits(v))	f64_to_bits(v)
+square-root	base_sqrt(f64_to_bits(v))	f64_to_bits(v)

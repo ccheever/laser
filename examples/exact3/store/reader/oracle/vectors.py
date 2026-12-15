@@ -29,6 +29,10 @@ for d,b,c,m in cases():
  if not key in small or len(small[key][1])>len(b):
   small[key]=(d,b,c,m)
 print(total,'numbered vectors',[(k,len(b)) for k,(_,b,_,_) in small.items()])
+for d,b,c,m in cases():
+ if c==12 and any(i<2 and n==184 and b[sum(d[1:j:2])+36] in range(1,7) for j,(i,n) in enumerate(zip(d[::2],d[1::2])) for j in [j*2]):
+  small["run missing"]=(d,b,c,m)
+  break
 emit(s/'replay.lsrk',list(small.values()))
 # Pilot starts a fresh fuel budget per zero argument test.
 if '--bulk' in sys.argv:
@@ -48,7 +52,7 @@ if '--bulk' in sys.argv:
   if size>131072:continue
   group.append((d,b,c,m))
   length+=size
-  if length>=1400000 or len(group)>=180:
+  if length>=4200000 or len(group)>=480:
    run(group)
    passed+=len(group)
    group=[]

@@ -1,0 +1,8 @@
+// laser check 20-bare-call-statement.lsrk -> K line 7: use an explicit return, binding or assignment.
+fn bc_mark(edit s: Slice[u8]) -> bool:
+	if s.len>0: s[0]=1
+	return true
+pub fn test_bc_mark() -> bool:
+	var a: FixedArray[u8, 4]=fixed_new()
+	bc_mark(edit s: a.as_mut_slice())
+	return a[0]==1

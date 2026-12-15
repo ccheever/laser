@@ -1,0 +1,98 @@
+// Command payload is tag, owner or ticket, mode or enum, action or key
+// or foreign session, three completion fields, and optional checkpoint.
+
+fn model_command(edit m: Slice[u64], s: u64, head: u32) -> u32:
+	facets no_gc, fuel
+	let wrote3=model_scan(edit m:, s:)
+	let c=model_row(edit m:, head:, n: 8)
+	if c==0: return 0
+	let op=model_word(edit m:)
+	let k=model_named(edit m:, s: op, table: MODEL_COMMANDS, bad: 12)
+	m[c+1]=as_u64(k)
+	if k==0:
+		let mode=model_word(edit m:)
+		m[c+3]=as_u64(model_named(edit m:, s: mode, table: MODEL_MODES, bad: 5))
+		m[c+2]=model_take(edit m:, width: 64)
+		m[c+4]=model_take(edit m:, width: 16)
+	if k==2 or k==3:
+		if k==3: m[c+4]=model_take(edit m:, width: 64)
+		m[c+2]=model_take(edit m:, width: 64)
+		let wrote17=model_completion(edit m:, p: c+5)
+	if k>=5 and k<=8: m[c+2]=model_take(edit m:, width: 64)
+	if k==7:
+		let life=model_word(edit m:)
+		m[c+3]=as_u64(model_named(edit m:, s: life, table: MODEL_LIFE, bad: 5))
+	if k==8:
+		let kind=model_word(edit m:)
+		m[c+3]=as_u64(model_named(edit m:, s: kind, table: MODEL_OWNERS, bad: 5))
+		m[c+4]=model_take(edit m:, width: 64)
+	if k==15:
+		let token=model_word(edit m:)
+		let tail=model_rest(m:)
+		m[c+8]=as_u64(model_checkpoint(edit m:, s: token))
+		let wrote30=model_scan(edit m:, s: tail)
+	let wrote31=model_finish(edit m:)
+	return c
+
+fn model_command_text(edit m: Slice[u64], c: u32) -> u32:
+	facets no_gc, fuel
+	let k=model_ptr(m:, i: c+1)
+	let wrote35=model_name(edit m:, k:, table: MODEL_COMMANDS)
+	if k==0:
+		let wrote37=model_put(edit m:, c: 32)
+		let wrote38=model_name(edit m:, k: model_ptr(m:, i: c+3), table: MODEL_MODES)
+		let wrote39=model_space(edit m:, v: m[c+2])
+		let wrote40=model_space(edit m:, v: m[c+4])
+	if k==2 or k==3:
+		if k==3:
+			let wrote43=model_space(edit m:, v: m[c+4])
+		let wrote44=model_space(edit m:, v: m[c+2])
+		let wrote45=model_completion_text(edit m:, seq: m[c+5], k: model_ptr(m:, i: c+6), v: m[c+7])
+	if k>=5 and k<=8:
+		let wrote47=model_space(edit m:, v: m[c+2])
+	if k==7:
+		let wrote49=model_put(edit m:, c: 32)
+		let wrote50=model_name(edit m:, k: model_ptr(m:, i: c+3), table: MODEL_LIFE)
+	if k==8:
+		let wrote52=model_put(edit m:, c: 32)
+		let wrote53=model_name(edit m:, k: model_ptr(m:, i: c+3), table: MODEL_OWNERS)
+		let wrote54=model_space(edit m:, v: m[c+4])
+	if k==15:
+		let wrote56=model_put(edit m:, c: 32)
+		let wrote57=model_checkpoint_text(edit m:, d: model_ptr(m:, i: c+8))
+	return 0
+
+fn model_schedule(edit m: Slice[u64], s: u64) -> u32:
+	facets no_gc, fuel
+	if as_u32(s)==model_stop(s:): return model_error(edit m:, code: 25)
+	let wrote61=model_scan(edit m:, s:)
+	let header=model_split(edit m:, c: 10)
+	let lines=model_rest(m:)
+	let wrote64=model_scan(edit m:, s: header)
+	let tagword=model_word(edit m:)
+	if not model_eq(m:, s: tagword, t: b"exact-schedule"): return model_error(edit m:, code: 26)
+	let version=model_word(edit m:)
+	if not model_eq(m:, s: version, t: b"2"): return model_error(edit m:, code: 26)
+	m[39]=model_take(edit m:, width: 16)
+	m[38]=model_take(edit m:, width: 64)
+	let wrote71=model_finish(edit m:)
+	let wrote72=model_scan(edit m:, s: lines)
+	while m[2]<m[3] and m[1]==0:
+		let line=model_split(edit m:, c: 10)
+		let tail=model_rest(m:)
+		let wrote76=model_command(edit m:, s: line, head: 37)
+		let wrote77=model_scan(edit m:, s: tail)
+	return 37
+
+fn model_schedule_text(edit m: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let wrote80=model_write(edit m:, s: b"exact-schedule 2")
+	let wrote81=model_space(edit m:, v: m[39])
+	let wrote82=model_space(edit m:, v: m[38])
+	let wrote83=model_put(edit m:, c: 10)
+	var c=model_ptr(m:, i: 37)
+	while c!=0:
+		let wrote86=model_command_text(edit m:, c:)
+		let wrote87=model_put(edit m:, c: 10)
+		c=model_ptr(m:, i: c)
+	return 0

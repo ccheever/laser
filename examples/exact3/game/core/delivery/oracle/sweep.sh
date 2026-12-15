@@ -1,0 +1,48 @@
+#!/bin/bash
+# Run from any directory. Inputs are relative to game/core, as in coverage.csv.
+set -euo pipefail
+out=$1
+shift
+mkdir -p "$out"
+out=$(cd "$out" && pwd -P)
+export TMPDIR="$out" PYTHONDONTWRITEBYTECODE=1
+cd "$(dirname "$0")/../.."
+here=$PWD/delivery/oracle
+full=$#
+if [[ $# == 0 ]]; then
+    set -- delivery/{kinds,state,counts,drain,values,policy}.lsrk base/{chance,lz,lz_decode,sections,roll_at}.lsrk
+fi
+# Copy only the actual inputs. A full core checkout includes unrelated
+# group fixtures and their size grows with each integration merge.
+root=$(mktemp -d "$out/inputs.XXXXXXXX")
+trap 'rm -rf "$root"' EXIT
+for src in base/join $(cat base/join) delivery/join $(sed 's:^:delivery/:' delivery/join) \
+           base/{chance_tests,section_tests,roll_at}.lsrk oracle/base/{blocks.lsrk,samples.txt} \
+           delivery/oracle/{fault.sh,fault.mjs,base_replay.py,base_cases.lsrk,edges.lsrk,garden.lsrk,garden.py,private.lsrk,replay.lsrk,vectors.lsrk}; do
+    mkdir -p "$root/$(dirname "$src")"
+    cp "$src" "$root/$src"
+done
+cd "$root"
+for path in "$@"; do
+    case "$path" in
+        base/roll_at.lsrk) kind=garden ;;
+        base/*) kind=base ;;
+        delivery/*) kind=delivery ;;
+        *) exit 2 ;;
+    esac
+    name=$(basename "$path" .lsrk)
+    echo "Running $path"
+    kmutate "$path" --root . --run "bash delivery/oracle/fault.sh $kind" \
+      --timeout 120 --jobs "${MUTATION_JOBS:-2}" --out "$out/$name.tsv" > "$out/$name.log" 2>&1 || {
+        if ! grep -q ' seeded, ' "$out/$name.log" || ! test -s "$out/$name.tsv"; then
+            tail -10 "$out/$name.log"
+            exit 1
+        fi
+    }
+    grep ' seeded, ' "$out/$name.log"
+    grep -q ', 0 timed out,' "$out/$name.log" || exit 1
+done
+if [[ $full == 0 ]]; then
+    python3 "$here/audit.py" "$out" > "$out/sweep.json"
+    cat "$out/sweep.json"
+fi

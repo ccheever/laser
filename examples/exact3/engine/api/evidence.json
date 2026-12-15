@@ -1,0 +1,371 @@
+{
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "command": "bash check.sh",
+  "rungs": {
+    "1": {
+      "command": "bash oracle/check.sh",
+      "lean": {
+        "native64": {
+          "approved": 2179,
+          "residual": 763
+        },
+        "wasm32": {
+          "approved": 2179,
+          "residual": 763
+        },
+        "matrix_native64": {
+          "approved": 157,
+          "residual": 30
+        },
+        "matrix_wasm32": {
+          "approved": 157,
+          "residual": 30
+        }
+      },
+      "builds": [
+        "native64 --release --lean --emit-abi",
+        "wasm32 --release --lean"
+      ],
+      "wasm_with_vectors": {
+        "approved": 2654,
+        "residual": 956
+      }
+    },
+    "2": {
+      "commands": [
+        "bash oracle/matrix.sh",
+        "bash oracle/check-matrix.sh",
+        "bash oracle/harvest.sh",
+        "bash oracle/vectors.sh",
+        "python3 oracle/pack.py",
+        "python3 oracle/pack.py --small",
+        "bash oracle/check.sh",
+        "python3 oracle/mutate.py"
+      ],
+      "harvest": {
+        "default": {
+          "passed": 70,
+          "ignored": 0
+        },
+        "selected": {
+          "passed": 108,
+          "ignored": 2
+        }
+      },
+      "harvested_calls": 58089,
+      "vectors": {
+        "mint": 22090,
+        "issue": 20537,
+        "check": 939,
+        "admit": 364,
+        "scene": 1024,
+        "request": 12474,
+        "arrival": 579,
+        "shown": 147,
+        "text": 138,
+        "batch": 62,
+        "draw": 15,
+        "location": 9,
+        "sip": 7,
+        "collection_id": 5,
+        "reason": 39,
+        "collection": 5,
+        "origin": 54,
+        "image_read": 16,
+        "draw_wire": 12,
+        "time_read": 13,
+        "wire": 12,
+        "image": 4,
+        "mapping": 5,
+        "defaults": 2,
+        "scroll": 11,
+        "view": 128
+      },
+      "total": 58759,
+      "receiver_completions_by_method": {
+        "16": 1127,
+        "13": 2602,
+        "18": 1335,
+        "2": 957,
+        "4": 3229,
+        "5": 1538,
+        "27": 194,
+        "24": 268,
+        "11": 64,
+        "7": 353,
+        "23": 172,
+        "33": 210,
+        "8": 4,
+        "14": 137,
+        "34": 106,
+        "32": 2,
+        "30": 151,
+        "31": 11,
+        "43": 14
+      },
+      "matrix": {
+        "rows": {
+          "default": 28,
+          "selected": 38
+        },
+        "drawing_selections": 2,
+        "passed": 69,
+        "mutations_refused": 3
+      },
+      "supplementary": 602,
+      "chunks": 284,
+      "three_arm_passed": 398,
+      "wasm_passed": 398,
+      "mutations_refused": 69,
+      "native_comparisons": {
+        "admission": 3072,
+        "generations": 10002,
+        "arrival": 10009,
+        "viewport": 20000
+      },
+      "calls_by_test": {
+        "default": {
+          "a_real_live_clock_is_read_once_at_ingress": 20,
+          "borrowing::completion_delivery_cannot_reenter_the_exclusively_borrowed_issuing_turn": 0,
+          "clock::a_scroll_and_shown_selection_does_not_install_a_clock": 43,
+          "clock::a_selected_wake_and_scroll_keep_their_queue_order": 39,
+          "clock::completion_accepted_turn_retires_an_arm_at_the_same_deadline": 20,
+          "clock::completion_captured_clock_checks_session_and_keeps_the_current_arm": 38,
+          "clock::completion_captured_live_clock_refuses_raw_and_invalid_firings": 155,
+          "clock::completion_clock_refuses_aliased_reopen_and_consumes_each_repeating_arm_once": 58,
+          "clock::completion_clock_refuses_an_arm_cancelled_by_a_viewport_commit": 22,
+          "clock::completion_clock_refuses_earlier_later_equal_and_cancelled_rearms": 52,
+          "clock::completion_deadlines_use_both_seek_and_platform_monotonic_clocks": 40,
+          "clock::completion_explorer_restored_timer_instance_alias": 40,
+          "clock::completion_plain_deadline_receiver_keeps_legacy_seek_without_capturing": 13,
+          "clock::timer_geometry_reads_the_last_published_size_on_mount_and_after_reflow": 40,
+          "clockless_core_carries_only_the_event": 12,
+          "compact_arrival_records_keep_the_scalar_and_observed_wire_forms": 26,
+          "completion_matrix": 1571,
+          "core_and_calling_keep_the_selected_record": 30,
+          "drawing_reply_selection_matches_the_build_configuration": 0,
+          "events::captured_shown_refuses_an_equal_revision_from_another_session_or_construction": 48,
+          "events::completion_composition_waits_for_completion_and_cancellation_writes_nothing": 49,
+          "events::completion_focus_and_navigation_observations_check_identity": 106,
+          "events::completion_known_current_inputs_and_shown_records_have_no_session_identity": 36,
+          "events::completion_live_scroll_observation_moves_only_the_interim_container": 19,
+          "events::completion_observations_and_shown_inputs_check_identity_and_queue": 129,
+          "events::completion_scroll_identity_is_checked_before_resolution": 39,
+          "events::completion_seeded_unchecked_observation_and_shown_input_are_refused": 76,
+          "image_carrier_returns_the_same_posted_input": 36,
+          "images::a_foreign_image_companion_cannot_dispatch_a_current_core_identity": 18,
+          "images::a_size_report_names_its_image_publication_construction": 19,
+          "images::apple_image_target_resolves_against_its_own_publication": 55,
+          "images::completion_image_observations_compare_identity_and_keep_the_session_usable": 129,
+          "images::size_report_scope_admission_reads_one_identity_per_batch": 20,
+          "inventory::completion_inventory": 0,
+          "inventory::completion_inventory_compiles_each_selected_configuration": 0,
+          "inventory::completion_summary_counts_rows_status_and_identity_findings": 0,
+          "inventory::receivers::seeded_new_trait_method_and_missing_declaration_hook_are_refused": 0,
+          "inventory::seeded_duplicate_receiver_and_wrong_configuration_are_refused": 0,
+          "inventory::seeded_missing_family_and_renamed_protocol_are_refused": 0,
+          "inventory::seeded_missing_native_receiver_is_refused": 0,
+          "inventory::seeded_new_receiving_variant_is_refused_in_each_configuration": 0,
+          "inventory::seeded_removed_back_receiver_is_refused": 0,
+          "lifecycle::a_duplicate_queued_wake_is_consumed_at_dispatch": 54,
+          "lifecycle::a_full_viewport_queue_keeps_all_admitted_samples": 97,
+          "lifecycle::captured_wake_keeps_its_arm_and_uses_the_resume_reading": 40,
+          "lifecycle::posted_viewport_samples_keep_their_place_among_suspended_inputs": 295,
+          "lifecycle::replay_posts_the_recorded_wake_refusal_against_fresh_authority": 43,
+          "lifecycle::reply_replays_through_the_same_suspension_door": 65,
+          "lifecycle::suspended_inputs_drain_on_resume_in_their_original_order": 251,
+          "lifecycle::suspension_before_open_keeps_boot_and_its_first_publication_available": 22,
+          "lifecycle::suspension_composes_with_the_image_door": 384,
+          "lifecycle::suspension_preserves_foreign_authority_refusal_and_pending_work": 29,
+          "lifecycle::suspension_runs_with_a_monotonic_clock": 40,
+          "lifecycle::taking_a_committed_snapshot_defers_already_released_work": 31,
+          "lifecycle::the_image_companion_settles_its_own_flight_while_suspended": 60,
+          "lifecycle::the_publication_door_settles_an_inflight_revision_while_suspended": 69,
+          "lifecycle::viewport_commit_replaces_the_wake_posted_after_resume": 49,
+          "replies::a_replacement_before_its_first_ask_refuses_the_old_generation": 18,
+          "replies::aborted_reply_issuance_preserves_the_owner_lease": 80,
+          "replies::app_calls_and_captured_inputs_share_the_same_turns": 94,
+          "replies::completion_failed_replies_use_the_same_admission_policy": 196,
+          "replies::each_reply_identity_comparison_is_independent": 14,
+          "replies::issuing_exposes_work_and_never_runs_a_reply_inline": 42,
+          "replies::reply_boot_aliases_are_refused": 192,
+          "replies::reply_identity_matrix": 196,
+          "replies::seeded_durable_class_confusion_is_refused": 68,
+          "replies::seeded_reply_admission_and_state_or_scene_writes_are_refused": 184,
+          "reply_authority::tests::admission_looks_up_only_the_addressed_owner": 168,
+          "reply_authority::tests::construction_generations_differ_across_processes": 8,
+          "reply_authority::tests::ten_thousand_construction_generations_are_distinct": 20002
+        },
+        "selected": {
+          "a_real_live_clock_is_read_once_at_ingress": 20,
+          "borrowing::completion_delivery_cannot_reenter_the_exclusively_borrowed_issuing_turn": 0,
+          "clock::a_scroll_and_shown_selection_does_not_install_a_clock": 43,
+          "clock::a_selected_wake_and_scroll_keep_their_queue_order": 39,
+          "clock::completion_accepted_turn_retires_an_arm_at_the_same_deadline": 20,
+          "clock::completion_captured_clock_checks_session_and_keeps_the_current_arm": 38,
+          "clock::completion_captured_live_clock_refuses_raw_and_invalid_firings": 155,
+          "clock::completion_clock_refuses_aliased_reopen_and_consumes_each_repeating_arm_once": 58,
+          "clock::completion_clock_refuses_an_arm_cancelled_by_a_viewport_commit": 44,
+          "clock::completion_clock_refuses_earlier_later_equal_and_cancelled_rearms": 52,
+          "clock::completion_deadlines_use_both_seek_and_platform_monotonic_clocks": 40,
+          "clock::completion_explorer_restored_timer_instance_alias": 40,
+          "clock::completion_plain_deadline_receiver_keeps_legacy_seek_without_capturing": 13,
+          "clock::timer_geometry_reads_the_last_published_size_on_mount_and_after_reflow": 40,
+          "clockless_core_carries_only_the_event": 12,
+          "compact_arrival_records_keep_the_scalar_and_observed_wire_forms": 26,
+          "completion_matrix": 3287,
+          "core_and_calling_keep_the_selected_record": 30,
+          "dialogs::a_refused_revision_and_its_resend_do_not_release_a_dialog": 37,
+          "dialogs::an_alertdialog_popover_accepts_the_same_typed_show_command": 17,
+          "dialogs::clean_cancel_has_no_command": 96,
+          "dialogs::close_of_an_open_dialog_is_sent_and_close_of_a_closed_dialog_is_idle": 66,
+          "dialogs::command_can_follow_the_revision_that_mounts_its_target": 23,
+          "dialogs::dirty_cancel_and_back_publish_the_discard_dialog": 148,
+          "dialogs::only_executable_dialog_calls_select_the_carrier": 7,
+          "dialogs::platform_back_runs_the_authored_dirty_guard": 66,
+          "dialogs::refused_turn_does_not_publish_the_command": 21,
+          "dialogs::resetting_the_dirty_items_stack_publishes_the_discard_stack_dialog": 96,
+          "dialogs::unknown_dialog_refuses_the_turn_and_leaves_the_scene_as_it_was": 64,
+          "drawing_carrier_returns_the_same_posted_input": 52,
+          "drawing_reply_selection_matches_the_build_configuration": 0,
+          "events::captured_shown_refuses_an_equal_revision_from_another_session_or_construction": 48,
+          "events::completion_composition_waits_for_completion_and_cancellation_writes_nothing": 49,
+          "events::completion_focus_and_navigation_observations_check_identity": 106,
+          "events::completion_known_current_inputs_and_shown_records_have_no_session_identity": 36,
+          "events::completion_live_scroll_observation_moves_only_the_interim_container": 19,
+          "events::completion_observations_and_shown_inputs_check_identity_and_queue": 129,
+          "events::completion_scroll_identity_is_checked_before_resolution": 39,
+          "events::completion_seeded_unchecked_observation_and_shown_input_are_refused": 76,
+          "image_carrier_returns_the_same_posted_input": 36,
+          "images::a_foreign_image_companion_cannot_dispatch_a_current_core_identity": 18,
+          "images::a_live_companion_target_reflects_its_native_header_cover": 14,
+          "images::a_size_report_names_its_image_publication_construction": 19,
+          "images::apple_image_target_resolves_against_its_own_publication": 55,
+          "images::completion_image_observations_compare_identity_and_keep_the_session_usable": 129,
+          "images::size_report_scope_admission_reads_one_identity_per_batch": 20,
+          "inventory::completion_inventory": 0,
+          "inventory::completion_inventory_compiles_each_selected_configuration": 0,
+          "inventory::completion_summary_counts_rows_status_and_identity_findings": 0,
+          "inventory::receivers::seeded_new_trait_method_and_missing_declaration_hook_are_refused": 0,
+          "inventory::seeded_duplicate_receiver_and_wrong_configuration_are_refused": 0,
+          "inventory::seeded_missing_draw_protocol_is_refused": 0,
+          "inventory::seeded_missing_family_and_renamed_protocol_are_refused": 0,
+          "inventory::seeded_missing_native_receiver_is_refused": 0,
+          "inventory::seeded_new_receiving_variant_is_refused_in_each_configuration": 0,
+          "inventory::seeded_removed_back_receiver_is_refused": 0,
+          "lifecycle::a_duplicate_queued_wake_is_consumed_at_dispatch": 54,
+          "lifecycle::a_full_viewport_queue_keeps_all_admitted_samples": 97,
+          "lifecycle::an_acknowledgement_while_suspended_returns_its_dialog_command_once": 160,
+          "lifecycle::captured_wake_keeps_its_arm_and_uses_the_resume_reading": 40,
+          "lifecycle::posted_viewport_samples_keep_their_place_among_suspended_inputs": 295,
+          "lifecycle::replay_posts_the_recorded_wake_refusal_against_fresh_authority": 43,
+          "lifecycle::reply_replays_through_the_same_suspension_door": 65,
+          "lifecycle::suspended_inputs_drain_on_resume_in_their_original_order": 251,
+          "lifecycle::suspension_before_open_keeps_boot_and_its_first_publication_available": 22,
+          "lifecycle::suspension_composes_with_the_canvas_door": 240,
+          "lifecycle::suspension_composes_with_the_image_door": 384,
+          "lifecycle::suspension_preserves_foreign_authority_refusal_and_pending_work": 29,
+          "lifecycle::suspension_runs_with_a_monotonic_clock": 40,
+          "lifecycle::taking_a_committed_snapshot_defers_already_released_work": 31,
+          "lifecycle::the_image_companion_settles_its_own_flight_while_suspended": 60,
+          "lifecycle::the_publication_door_settles_an_inflight_revision_while_suspended": 69,
+          "lifecycle::viewport_commit_replaces_the_wake_posted_after_resume": 49,
+          "native::a_cover_blocks_native_callbacks_like_the_press_on_the_same_node": 408,
+          "native::a_previous_shown_revision_keeps_its_live_target": 93,
+          "native::a_queued_native_callback_follows_the_first_turns_publication": 104,
+          "native::a_queued_native_callback_runs_after_a_clock_or_reply_publication": 123,
+          "native::a_standing_cancel_commit_reports_its_own_denial": 43,
+          "native::aborted_key_and_hover_handlers_leave_state_and_publication_as_they_were": 50,
+          "native::activated_scene_agrees_with_a_fresh_publication_of_the_settled_state": 32,
+          "native::captured_navigation_without_a_handler_uses_host_go": 65,
+          "native::captured_submit_checks_construction_and_target": 37,
+          "native::captured_submit_checks_construction_and_target_in_imaged_fifo": 19,
+          "native::capturing_shown_input_retires_a_queued_raw_callback": 12,
+          "native::completion_native_identity_matrix": 1392,
+          "native::image_companion_publishes_and_dispatches_the_submit_bit": 11,
+          "native::legacy_native_identity_matrix": 368,
+          "native::native_key_inventory_records_identity_without_the_payload": 23,
+          "native::native_reader_and_policy_rows": 131,
+          "native::native_refusals_preserve_the_last_accepted_request": 46,
+          "native::navigation_covers_key_and_hover_before_the_next_publication": 64,
+          "native::older_non_press_controls_keep_their_live_target": 105,
+          "native::seeded_image_stamp_without_eligibility_admits_covered_callbacks": 408,
+          "native::seeded_unconditional_submit_fails_the_absence_check": 11,
+          "native::submit_without_an_installed_door_changes_nothing": 23,
+          "replies::a_replacement_before_its_first_ask_refuses_the_old_generation": 18,
+          "replies::aborted_reply_issuance_preserves_the_owner_lease": 80,
+          "replies::app_calls_and_captured_inputs_share_the_same_turns": 94,
+          "replies::completion_failed_replies_use_the_same_admission_policy": 196,
+          "replies::each_reply_identity_comparison_is_independent": 14,
+          "replies::issuing_exposes_work_and_never_runs_a_reply_inline": 42,
+          "replies::reply_boot_aliases_are_refused": 192,
+          "replies::reply_identity_matrix": 196,
+          "replies::seeded_durable_class_confusion_is_refused": 68,
+          "replies::seeded_reply_admission_and_state_or_scene_writes_are_refused": 184,
+          "reply_authority::tests::admission_looks_up_only_the_addressed_owner": 168,
+          "reply_authority::tests::construction_generations_differ_across_processes": 8,
+          "reply_authority::tests::ten_thousand_construction_generations_are_distinct": 20002
+        },
+        "ignored": {
+          "native::a_refused_publication_cannot_issue_a_callback": 70,
+          "native::rebuilding_only_the_companion_discards_the_old_native_callback": 28
+        }
+      }
+    },
+    "3": {
+      "command": "bash oracle/adapter/run.sh",
+      "api": {
+        "default": {
+          "passed": 70,
+          "ignored": 0
+        },
+        "selected": {
+          "passed": 108,
+          "ignored": 2
+        }
+      },
+      "collection_cases": 103,
+      "wire_cases": 28,
+      "image_batches": 62,
+      "dependent": {
+        "exact-engine-worker": {
+          "passed": 41,
+          "ignored": 0
+        }
+      }
+    }
+  },
+  "upstream_ignored": {
+    "commands": [
+      "bash oracle/ignored.sh stock",
+      "bash oracle/ignored.sh harvest",
+      "bash oracle/ignored.sh adapter"
+    ],
+    "failed": {
+      "stock": [
+        "native::a_refused_publication_cannot_issue_a_callback",
+        "native::rebuilding_only_the_companion_discards_the_old_native_callback"
+      ],
+      "harvest": [
+        "native::a_refused_publication_cannot_issue_a_callback",
+        "native::rebuilding_only_the_companion_discards_the_old_native_callback"
+      ],
+      "adapter": [
+        "native::a_refused_publication_cannot_issue_a_callback",
+        "native::rebuilding_only_the_companion_discards_the_old_native_callback"
+      ]
+    },
+    "observed": [
+      "[(false, Accepted), (true, Accepted)]",
+      "[(true, false, Accepted, [\"2\"], 1), (true, true, Accepted, [\"2\"], 1)]"
+    ]
+  },
+  "rows_by_rung": {
+    "3": 15,
+    "0": 6,
+    "2": 1
+  }
+}

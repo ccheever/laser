@@ -1,0 +1,10 @@
+pub fn test_wide() -> bool:
+	var f: FixedArray[u64, 12]=fixed_new()
+	var dst: FixedArray[u8, 15]=fixed_new()
+	var x: FixedArray[u8, 1]=fixed_new()
+	f[11]=127
+	let r=wire_encode(id: WIRE_Wide, fields: f.as_slice(), data: b"", edit dst: dst.as_mut_slice())
+	if r.code!=0 or r.value!=15 or dst[14]!=127 or dst[2]!=9: return false
+	f[11]=0
+	let d=wire_decode(message: true, src: dst.as_slice(), b: wire_limits(0), edit fields: f.as_mut_slice(), edit data: x.as_mut_slice())
+	return d.code==0 and d.limit==12 and f[11]==127 and d.value==9

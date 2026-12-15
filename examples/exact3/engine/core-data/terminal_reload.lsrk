@@ -1,0 +1,56 @@
+// Rows refer to immutable source and argument IDs in the book. Slot
+// flags are family, closed, active, viewport, surface and asked.
+@export_abi
+pub fn cd_extract_settled_resources(terminal: bool, rows: Slice[u32], edit dst: Slice[u32]) -> u32:
+	if not terminal: return 0
+	if rows.len%3!=0: return CD_NONE
+	var count: u32=0
+	let n=rows.len/3
+	for i in 0..<n:
+		let p=i*3
+		if (rows[p]&63)!=32: continue
+		if dst.len-count<3: return CD_NONE
+		dst[count]=i
+		dst[count+1]=rows[p+1]
+		dst[count+2]=rows[p+2]
+		count+=3
+	return count/3
+
+@export_abi
+pub fn cd_drain_live_tickets(terminal: bool, live: Slice[u64], edit dst: Slice[u64]) -> u32:
+	if not terminal: return 0
+	if dst.len<live.len: return CD_NONE
+	for i in 0..<live.len: dst[i]=live[i]
+	return live.len
+
+@export_abi
+pub fn cd_queued_work_count(terminal: bool, calls, http: u32) -> u64:
+	if not terminal: return 0
+	return as_u64(calls)+as_u64(http)
+
+@export_abi
+pub fn cd_reload_flags(source: Slice[u8], family, closed, active, asked: bool) -> u32:
+	var flags: u32=0
+	if family: flags=flags|1
+	if closed: flags=flags|2
+	if active: flags=flags|4
+	if cd_eq(a: source, b: b"exactViewport"): flags=flags|8
+	if cd_eq(a: source, b: b"exactSurface"): flags=flags|16
+	if asked: flags=flags|32
+	return flags
+
+// Copy the selected immutable source and canonical arguments into a
+// separate reload image. No reference into the retiring Book survives.
+@export_abi
+pub fn cd_reload_snapshot(source, args: Slice[u8], edit dst: Slice[u8]) -> bool:
+	if source.len>dst.len or args.len>dst.len-source.len: return false
+	for i in 0..<source.len: dst[i]=source[i]
+	for i in 0..<args.len: dst[source.len+i]=args[i]
+	return true
+
+// A sample is identified by its slot in the short-lived input table.
+// Publishing the returned slot transfers all of its strings together.
+@export_abi
+pub fn cd_set_initial_terminal_surface(terminal, linked: bool, current_id, next_id: u32) -> u32:
+	if not terminal or not linked: return current_id
+	return next_id

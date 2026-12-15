@@ -1,0 +1,8 @@
+// laser check 21-integer-match.lsrk -> K line 4: handle each variant explicitly with Type.Variant:
+pub fn im_name(k: u32) -> u32:
+	match k:
+		0: return 10
+		1: return 20
+		_: return 0
+pub fn test_im_name() -> bool:
+	return im_name(1)==20

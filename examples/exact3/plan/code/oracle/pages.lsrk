@@ -1,0 +1,100 @@
+pub fn test_plan_code_views() -> bool:
+	facets no_gc, fuel
+	let data=PLAN_CODE_VIEWS
+	var r=plan_reader_new()
+	while r.pos<data.len:
+		var rows: FixedArray[u32,10]=fixed_new()
+		let nr=plan_code_words(edit r:, data:, edit dst: rows.as_mut_slice())
+		let span=plan_code_blob(edit r:, data:)
+		let tail=data.tail(span.offset)
+		let pool=tail.take(span.len)
+		var res: FixedArray[u32,10]=fixed_new()
+		var pages: FixedArray[u32,8]=fixed_new()
+		var types: FixedArray[u32,64]=fixed_new()
+		var fields: FixedArray[u32,8]=fixed_new()
+		let ns=plan_code_words(edit r:, data:, edit dst: res.as_mut_slice())
+		let np=plan_code_words(edit r:, data:, edit dst: pages.as_mut_slice())
+		let nt=plan_code_words(edit r:, data:, edit dst: types.as_mut_slice())
+		let nf=plan_code_words(edit r:, data:, edit dst: fields.as_mut_slice())
+		let a=rows.as_slice()
+		let b=res.as_slice()
+		let c=pages.as_slice()
+		let d=types.as_slice()
+		let e=fields.as_slice()
+		let start=pool.tail(a[0])
+		for i in 0..<2:
+			var dst: FixedArray[u32,4]=fixed_new()
+			dst[0]=88
+			var ok: u32=0
+			if i==0:
+				ok=plan_code_project(data: start.take(a[1]), derive: false, index: 0, rows: a.take(nr), pages: c.take(np), resources: b.take(ns), types: d.take(nt), fields: e.take(nf), edit dst: dst.as_mut_slice())
+			else:
+				ok=plan_code_project(data: pool, derive: true, index: 0, rows: a.take(nr), pages: c.take(np), resources: b.take(ns), types: d.take(nt), fields: e.take(nf), edit dst: dst.as_mut_slice())
+			let id=plan_reader_u32(edit r:, data:)
+			if id==PLAN_NONE:
+				if ok!=0 or dst[0]!=88: return false
+			else:
+				if ok!=1 or dst[0]!=id: return false
+				for j in 1..<4:
+					if dst[j]!=plan_reader_u32(edit r:, data:): return false
+	return true
+
+pub fn test_plan_code_keys() -> bool:
+	facets no_gc, fuel
+	let data=PLAN_CODE_KEYS
+	var r=plan_reader_new()
+	while r.pos<data.len:
+		var rows: FixedArray[u32,10]=fixed_new()
+		var res: FixedArray[u32,10]=fixed_new()
+		var slots: FixedArray[u32,8]=fixed_new()
+		var args: FixedArray[u32,16]=fixed_new()
+		let nr=plan_code_words(edit r:, data:, edit dst: rows.as_mut_slice())
+		let span=plan_code_blob(edit r:, data:)
+		let tail=data.tail(span.offset)
+		let ns=plan_code_words(edit r:, data:, edit dst: res.as_mut_slice())
+		let no=plan_code_words(edit r:, data:, edit dst: slots.as_mut_slice())
+		let na=plan_code_words(edit r:, data:, edit dst: args.as_mut_slice())
+		let a=rows.as_slice()
+		let b=res.as_slice()
+		let c=slots.as_slice()
+		let d=args.as_slice()
+		let offset=plan_reader_u32(edit r:, data:)
+		let len=plan_reader_u32(edit r:, data:)
+		let err=plan_reader_u8(edit r:, data:)
+		var dst: FixedArray[u8,128]=fixed_new()
+		dst[0]=77
+		let status=plan_code_key(pool: tail.take(span.len), rows: a.take(nr), slots: c.take(no), resources: b.take(ns), args: d.take(na), resource: 0, offset:, len:, edit result: dst.as_mut_slice())
+		if err!=0:
+			if status!=0-as_i64(err) or dst[0]!=77: return false
+		else:
+			let expected=plan_code_blob(edit r:, data:)
+			if status+1!=as_i64(expected.len): return false
+			let n=as_u32(status)
+			for i in 0..<n:
+				if dst[i]!=data[expected.offset+i]: return false
+			if data[expected.offset+n]!=40: return false
+	return true
+
+pub fn test_plan_code_paged() -> bool:
+	facets no_gc, fuel
+	let data=PLAN_CODE_PAGED
+	var lens: FixedArray[u32,61]=fixed_new()
+	lens[8]=1
+	var pages: FixedArray[u32,1]=fixed_new()
+	let ids=pages.as_slice()
+	var p: u32=0
+	while p<data.len:
+		var body: FixedArray[u8,6]=fixed_new()
+		body[0]=data[p]
+		body[5]=40
+		p+=1
+		for i in 0..<3:
+			var mask: u64=0
+			if i<2: mask=as_u64(1)<<59
+			let page_count=i%2
+			let result=plan_check_code(data: body.as_slice(), c: PlanCode(offset: 0, len: 6), admitted: PlanMask(low: mask, high: 0), lengths: lens.as_slice(), pages: ids.take(1-page_count))
+			if i==2: p-=16
+			if result.tag!=data.read_u32_le(p) or result.pc!=data.read_u32_le(p+4): return false
+			if result.name!=data.read_u32_le(p+8) or result.value!=data.read_u32_le(p+12): return false
+			p+=16
+	return true

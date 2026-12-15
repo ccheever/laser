@@ -1,0 +1,25 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/audio/examples/audio_digest.rs,13,example,complete,3,oracle/digest.lsrk oracle/replay.lsrk oracle/fixtures.lsrk,Both full digest exports match Rust on native and Node. Short fixtures on three arms
+game/audio/examples/audio_digest_wasm.rs,15,example,complete,3,oracle/digest.lsrk oracle/replay.lsrk oracle/fixtures.lsrk,Both full digest exports match Rust on native and Node. Short fixtures on three arms
+game/audio/src/command.rs,616,src,complete,3,command.lsrk world.lsrk,K requests change and pose scans and publishes ordered rows and history. Rust reads core and projects views
+game/audio/src/facts.rs,225,src,complete,3,facts.lsrk,K selects the master row and publishes ordered UTF-8 spans. Rust projects fields and Strings
+game/audio/src/facts/tests.rs,120,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only
+game/audio/src/ledger.rs,88,src,complete,3,ledger.lsrk,K ordered retention and projection events with checked loans and published snapshot. Rust translates CueKey views
+game/audio/src/lib.rs,455,src,complete,3,lib.lsrk world.lsrk,K owns builders and shot requests. Runtime names call K. Rust const evaluation uses core and the host lends World
+game/audio/src/mixer.rs,1013,src,complete,3,mixer.lsrk clock.lsrk,K requests capacities and consumes allocation status. K validates buffers and publishes a render header on success
+game/audio/src/mixer/admit.rs,211,src,complete,3,admit.lsrk clock.lsrk,Admission and pending order in K
+game/audio/src/modal.rs,333,src,complete,3,modal.lsrk,K mode table drives synthesis and const view. K validates both work buffers
+game/audio/src/refusal.rs,324,src,complete,3,refusal.lsrk,K packs nested typed leaves and compares and formats them. Host projects shared Argument and static strings
+game/audio/src/reverse.rs,107,src,complete,3,reverse.lsrk,K requests and validates both PCM loans before publishing state. Host supplies storage
+game/audio/src/sound.rs,715,src,complete,3,sound.lsrk,K owns bank creation and decoding plus checked PCM insertion and name spans. Host lends buffers and projects Arc samples
+game/audio/src/voice.rs,639,src,complete,3,voice.lsrk,Per slot source state and synthesis in K
+game/audio/src/wire.rs,322,src,complete,3,wire.lsrk,K owns header commit and failure clear with reason table and row bounds. Rust projects Batch
+game/audio/tests/audio.rs,961,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only
+game/audio/tests/common/mod.rs,492,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only
+game/audio/tests/common/stream.rs,260,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only
+game/audio/tests/edges.rs,1451,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only
+game/audio/tests/edges/world_pose.rs,88,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only
+game/audio/tests/heard.rs,809,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only
+game/audio/tests/host.rs,335,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only
+game/audio/tests/limits.rs,154,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only
+game/audio/tests/work.rs,453,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only

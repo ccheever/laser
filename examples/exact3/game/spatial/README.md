@@ -1,36 +1,141 @@
 # Spatial queries in K
 
-Planned interface. See coverage.csv for implementation status. Functions in
-the table use the prefix `game_space_`. Rust is the reference and test driver.
-Each world owns its live rows, index, scratch, counters and generations.
-Results copy entity handles and values. A read never grants mutation rights.
-Only component data belongs in a save. A load invalidates derived membership.
+There are two paths. The native batch entry owns a complete index over
+projected rows for one call. The integrated view uses K for geometry,
+cells, membership, traversal and nearest selection over reusable loans. The table gives the correspondence, including interfaces still
+waiting for the engine. Function names use the prefix `game_space_`.
+See coverage.csv for the evidence and remaining work per file.
 
 | Rust public API | K counterpart | Owner |
 |---|---|---|
-| Extent.half, Layers.0, Layers::ALL, Offset.0, list | SpaceRow half, layers, 0xffffffff, offset and component layout | world, optional offset |
-| Grid::{CELL,COARSE,OFFSETS}, register, offsets | SpaceGrid size, coarse, offsets and register | checked world configuration |
-| Spatial, of, Spatial::rebuilt_equals | SpaceIndex, refresh, rebuilt_equals | world publishes derived view after marked rows |
-| Capability name, checkpoint, restore, save, load, checkpoint_cost, as_any, as_any_mut | typed world, checkpoint, restore, save, load, zero derived cost | world, no dynamic downcast |
-| Work, work, reset_work, View::work | SpaceWork, work, reset_work | index owns rows, moved, cell_edits, rebuilds, compared, shifted, growth_bytes, capacity_growths, keys, queued_keys, cells, probes, laid, fallback_cells, entries, runs, selected, pruned, exact, crowded, crowded_cell |
-| Seed, inject | test mutations in Rust discriminant order | tests alone alter behavior |
-| Filter::ALL, layers, except | SpaceFilter every, mask and excluded handle | request value |
-| View::reader, Reader::get, admit_world_pose, resource, query | immutable world, row, pose, resource, query reads | world lends component values |
+| Extent.half, Layers.0, Layers::ALL, Offset.0, list | SpaceComponents and project, default mask 0xffffffff | world, optional offset |
+| Grid::{CELL,COARSE,OFFSETS}, register, offsets | SpaceIndex size, coarse, offsets and register | checked world configuration |
+| Spatial, of, Spatial::rebuilt_equals | SpaceIndex and set. Full rebuild comparison remains Rust | world publishes derived view after marked rows |
+| Capability name, checkpoint, restore, save, load, checkpoint_cost, as_any, as_any_mut | No engine binding. Derived arenas end at batch exit | world, no dynamic downcast |
+| Work, work, reset_work, View::work | SpaceIndex counters for this batch. K meter requests access through a host key slot | K reports rows, moved, edits, cells, probes, laid, fallback, entries, selected, pruned, exact, crowded and crowded_cell. Remaining figures need the engine or allocator |
+| Seed, inject | Rust debug hooks and independent K source mutations | tests alone alter behavior |
+| Filter::ALL, layers, except | SpaceRequest every, mask and excluded handle | request value |
+| View::reader, Reader::get, admit_world_pose, resource, query | Projected rows only. Heterogeneous reader still in Rust | world lends component values |
 | Aabb min/max, Round::{Outward,Nearest,Padded}, Aabb::of, of_offset, placed | SpaceBox3 lo/hi, modes 0/1/2, pose and matrix with zero or explicit offset | value |
 | Aabb::intersects, contains, View::bounds | meet, contains, bounds | derived entry by generation |
 | Within(center,radius,filter), InBox(min,max,filter), Nearest(point,max,k,filter), RayRequest(origin,direction,max,filter), Ask::filter, touched | SpaceRequest kind, vectors, limit, k, filter, query | caller supplies immutable batch |
 | View::candidates, candidates_into, candidates_each | query in candidate mode | K orders unique handles by row |
 | within, within_into, within_each, in_box, in_box_into, in_box_each | query in sphere and box modes | K owns scratch and result spans |
-| nearest, nearest_into, nearest_each, Near(entity,distance) | query in nearest mode, SpaceAnswer | K keeps k ordered by distance then index |
+| nearest, nearest_into, nearest_each, Near(entity,distance) | query in nearest mode, SpaceAnswer | K front owns ordered picks, candidate heap and pruning |
 | ray, ray_into, ray_each, ray_first, ray_first_each, Hit(entity,distance,point,normal) | query in ray and first modes, SpaceAnswer | K clips, orders and checks narrowing |
-| OverlapGrid::default, clone, neighbors, query, remove, update | SpaceOverlap, neighbors, query, remove, update | grid owns envelopes and both directions of edges |
+| OverlapGrid::default, clone, neighbors, query, remove, update | SpaceEdge, neighbors, query, disconnect, retained, envelope and connect. graph_copy clones both offset stores | grid owns envelopes and both directions of edges |
 
-Primary baseline planned before measurement. Alternate optimized K and Rust
-on matched box placements, checking results, elapsed time and process peak RSS.
+## Native interface
 
-From the lane root in Bash run `source "$PWD/lane-env.sh"`, then
-`bash laser/examples/exact3/game/spatial/check.sh`. The script joins the
-sources in order and builds the test-only oracle/main.rs against generated
-bindings. The oracle/clang launcher drops the requested lld linker because
-it cannot read this SDK's arm64e.x1 TAPI files. Apple clang retains sanitizer
-and optimization flags. The script uses llvm-ar for deterministic archives.
+`project` checks extents, transforms local offsets and half extents and
+applies the all-layers default. The caller supplies the current pose or
+world matrix. `batch` reads two little-endian byte slices. A 36-byte
+initial row holds index, generation, mask and six f32 corner coordinates.
+One 52-byte request holds a kind, two xyz vectors, optional maximum
+(0xffffffff means absent), k, every, mask and an excluded index and
+generation. A sphere always supplies its radius.
+
+| Kind | Meaning | Published u32 words after the count |
+|---|---|---|
+| 0, 1 | Within, InBox | index and generation |
+| 2 | Nearest | handle and distance |
+| 3, 4 | Ray, first hit | handle, distance, point and normal |
+| 5, 6 | Nearest and ray candidates | handle |
+| 7, 8 | Remove or upsert the row at byte 4 | no output |
+| 9 | Refit a graph envelope, row at byte 4 and margin at byte 40 | no output |
+| 10 | Neighbors of the index at byte 4 | neighbor indices |
+
+A graph starts empty and uses 9 to insert, 7 to remove, 1 to query and
+10 to read edges. One edge represents both directions. The state owner
+allocates rows, handle directory, cell buckets, dense slots, memberships,
+free list, edges, visit stamps and selection scratch in K. Arenas drop
+on exit. The output slice belongs to the caller. Only the written prefix
+is committed. The progress record reports completed requests, words
+written and words left. Code 1 means grid error, 2 framing or kind,
+3 to 7 invalid query, 8 narrowing overflow, 9 storage refusal, 10 short
+output and 11 invalid row or margin. Projection uses 12 for extent and
+13 for nonfinite corners. Retry by replaying with adequate output.
+
+## Integrated view
+
+The engine lends component values and ordered entity handles. It retains
+the revision log, generic Reader borrows, the reverse entry locations
+and authoritative save and rollback state. K chooses refresh, rebuild,
+reshape and move actions. It orders marked indices, handles duplicate
+rows, tests filters, and orders result pairs. Rust still orchestrates
+query callbacks, first-hit delivery and reverse membership updates.
+
+| Integrated operation | K entry and storage |
+|---|---|
+| Dense and sparse slots, key removal, row loan | `table.lsrk` chooses placement, growth, probe repair, order and relayout. Each place points to borrowed Members. |
+| Member runs, mask order, edit cost | `member_ops.lsrk` selects the insertion point, reuse, relocation and visitor spans. The private declarations stay visible to the original Rust tests. |
+| Range, fallback, ring, ray and jobs | `rounds.lsrk` clips and budgets a range, advances value cursors, orders jobs and selects which request reads a cell. |
+| Nearest queries and candidates | `front.lsrk` stores the cursor and bounds. K owns sorted distance and tie pairs plus a bounded maximum heap on lent slices. A credit refusal precedes the edit. |
+| OverlapGrid | `graph_store.lsrk` stores eleven words per entity and an adjacency slice. K updates envelopes and edges and controls cloning, growth and visitation order. |
+| Revision, membership and masks | `policy.lsrk` consumes revision comparisons and returns the next action. It also orders and compacts row indices and checks late filters. |
+| Work instrumentation | `meter.lsrk` requests registration, checkpoint, access and reset. Rust retains the key and the live work ledger. |
+| Extreme-input reference arithmetic | `exact.lsrk` provides all 640 bits in twenty low-first words. A checked product accumulates one word at a time. |
+| Swarm, survey, digest and terminal example | `swarm.lsrk` and `digest.lsrk` consume rolls, update coordinates, specify the survey, hash each result and format the hexadecimal line. Rust calls the engine and writes stdout. The Wasm entry currently consumes recorded words. |
+| Benchmark placement, kept timings and header | `examples.lsrk` and `readings.lsrk` supply points, ratios and formatted UTF-8. Benchmark campaigns and elapsed time remain host work. |
+
+The integrated and packed paths have different work profiles. For
+example, the packed form can charge two fallback visits for two
+requests on one cell. The live job path shares the lookup. See
+coverage.csv for the scope attached to each rung.
+
+## Membership and replay boundaries
+
+`runs.lsrk` owns packed segments by layer mask. It orders the directory,
+grows a segment, reshapes a box, fills a gap from the tail and saves
+empty buffers for the next mask. These arenas live for a single trace.
+The native comparison applies one edit at a time. The three-arm replay
+coalesces contiguous operations only when the oracle reports the same
+costs and no allocation or mask transition. Each insert still writes an
+item. Each removal checks the identity moved into the gap. Allocation
+counts describe the logical growth policy of the reference vectors.
+They do not measure the allocator used by K. The main batch still
+stores linked memberships and reports its own counters.
+
+The Rust harness captures outputs before testing K. It keeps private
+member operations in the original module and inserts observers into
+copies of the callers under scratch. Large worlds run through the native
+ABI only. No allocation, engine checkpoint or traversal cost guarantee
+is inferred from equality of the answers.
+
+## Reproduction
+
+Run `bash check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR and RUST_TREE set. RUST_TREE contains game. Set
+K_PIN or LASER_PIN to the full compiler commit. Use Rust 1.100.1. The driver uses the
+system archiver, clang without floating-point contraction, the host
+linker and an 8 MiB Wasm stack.
+
+* `bash check.sh k-only` builds the static library including the test
+  comparison functions without Rust sources.
+* `bash check.sh` captures callers in scratch, runs parity tests and
+  compiled mutants, compares the original tests and steering dependent,
+  then runs additional adapter drivers. The original Rust suite runs
+  unchanged before secondary test copies are instrumented.
+* `CHECK_PHYSICS=1 bash check.sh` also requests the optional physics
+  suite. See research.md for the observed reference failure.
+* `bash check.sh bench` runs the single offset-box smoke workload.
+  The raw samples and limits of the measurement are in research.md.
+
+The harness totals 3358 lines under oracle excluding adapter files,
+generated code and bindings. The adapter directory has 1405 lines,
+including 670 lines of patch context, deletions and additions across
+two patches. These counts exclude the launcher check.sh. The project
+does not count scaffolding as ported Rust. Math turn code and data
+text and hash code are vendored with their source identifiers.
+
+The full run writes logs, generated modules and evidence.json under
+`$CARGO_TARGET_DIR/spatial-run`. The checkout stays unchanged. The evidence
+records the active compiler revision and the output of `rustc --version`.
+Cargo reports dependency artifacts in its JSON build output. Comparisons
+accept any NaN for an expected NaN and preserve the sign of zero.
+
+After a successful check, run `python3 oracle/sweep.py` from this directory
+for the separate kmutate sample. It tests up to three mutations per
+implementation file with seed 1, including the dependency snapshots. To select files, pass their
+stems as arguments. Captures, logs and compiler output stay in the target
+directory. See research.md for the sample size and interpretation.

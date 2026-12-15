@@ -1,0 +1,231 @@
+// The ABI transports raw float payloads and checked indices. Index 0 is
+// the operation. Font, paragraph, metrics and fallback share the envelope.
+fn la_text_bit(b: bool) -> u32:
+	if b: return 1
+	return 0
+
+fn la_text_wide(lo, hi: u32) -> u64:
+	return (as_u64(hi)<<32)|as_u64(lo)
+
+fn la_text_input(v: Slice[u32], p: LaShapeParagraph) -> LaShapeInput:
+	return LaShapeInput(paragraph: p, target: LaRange(start: v[0], end: v[1]), context: LaRange(start: v[2], end: v[3]), font: LaFontInstance(index: v[4], size_bits: v[5]), features: v[6], level: as_u8(v[7]), script: v[8], lang: v[9], metric_revision: la_text_wide(lo: v[10], hi: v[11]))
+
+@export_abi
+pub fn la_text_call(v: Slice[u32], text: Slice[u8], edit dst: Slice[u32], edit flags: Slice[u8]) -> u32:
+	facets fuel
+	let op=v[0]
+	if op==12:
+		let debug=LaShapeParagraph(id: 0, text: LaSpan(start: 0, count: text.len), hash: 0)
+		return la_shape_paragraph_debug_fmt(p: debug, store: text, edit dst: flags)
+	if op==1:
+		let normal=la_font_id(v[1])
+		let gen=la_font_instance_generic(family: as_u8(v[1]), italic: v[2]!=0)
+		let custom=la_font_instance_custom_stack(stack: v[1]&65535, italic: v[2]!=0)
+		let a=la_font_instance_generic_spec(normal)
+		let b=la_font_instance_custom_stack_spec(normal)
+		dst[0]=normal.index
+		dst[1]=normal.size_bits
+		dst[2]=gen.index
+		dst[3]=custom.index
+		dst[4]=la_text_bit(a.present)
+		dst[5]=a.index*dst[4]
+		dst[6]=la_text_bit(a.italic and a.present)
+		dst[7]=la_text_bit(b.present)
+		dst[8]=b.index*dst[7]
+		dst[9]=la_text_bit(b.italic and b.present)
+		return 10
+	if op==2:
+		let d=la_text_digest(text)
+		dst[0]=la_text_bit(d.valid)
+		dst[1]=as_u32(d.hash)
+		dst[2]=as_u32(d.hash>>32)
+		return 3
+	if op==3:
+		let shaper=LaDeterministicShaper(em: f32_from_bits(v[1]))
+		let m=la_deterministic_shaper_shaper_metrics(shaper:, font: la_font_id(v[2]))
+		dst[0]=f32_to_bits(m.ascent)
+		dst[1]=f32_to_bits(m.descent)
+		dst[2]=f32_to_bits(m.line_gap)
+		dst[3]=f32_to_bits(m.x_height)
+		dst[4]=f32_to_bits(m.alphabetic_baseline)
+		dst[5]=f32_to_bits(m.ideographic_baseline)
+		dst[6]=f32_to_bits(m.hanging_baseline)
+		let cap=la_deterministic_shaper_shaper_capabilities()
+		dst[7]=la_text_bit(cap.range_in_context)
+		dst[8]=la_text_bit(cap.unsafe_to_break)
+		dst[9]=la_text_bit(cap.unsafe_to_concat)
+		dst[10]=la_text_bit(la_deterministic_shaper_shaper_fallback_is_edit_local())
+		dst[11]=la_text_bit(la_deterministic_shaper_shaper_word_boundaries(text: LaSpan(start: 0, count: text.len), lang: 0))
+		dst[12]=f32_to_bits(la_deterministic_shaper_default().em)
+		return 13
+	if op==4:
+		let style=LaFontStyle(font: la_font_id(v[1]), size: f32_from_bits(v[2]), weight: 400, features: 0)
+		let window=la_shaper_fallback_window(id: 0, store: text, target: LaRange(start: v[3], end: v[4]))
+		if window.op==0: return 0
+		let r=la_deterministic_shaper_shaper_fallback(n: window.target.end-window.target.start, style:, lang: 0)
+		dst[0]=la_text_bit(r.present)
+		if not r.present: return 1
+		dst[1]=r.target.start
+		dst[2]=r.target.end
+		dst[3]=r.font.index
+		dst[4]=r.font.size_bits
+		return 5
+	if op==10:
+		let h=la_text_extend(hash: la_text_wide(lo: v[1], hi: v[2]), scalar: v[3])
+		dst[0]=as_u32(h)
+		dst[1]=as_u32(h>>32)
+		return 2
+	if op==15:
+		let action=la_shaper_fallback_window(id: 1, store: text, target: LaRange(start: v[1], end: v[2]))
+		dst[0]=action.op
+		dst[1]=action.target.start
+		dst[2]=action.target.end
+		return 3
+	if op==11 or op==16:
+		let x=LaShapeParagraph(id: 0, text: LaSpan(start: 0, count: v[1]), hash: la_text_wide(lo: v[2], hi: v[3]))
+		if op==11:
+			dst[0]=la_text_bit(la_shape_paragraph_partial_eq_ref_str_eq(p: x, store: text, text: text.tail(v[1])))
+			return 1
+		let y=LaShapeParagraph(id: v[6], text: LaSpan(start: v[1], count: text.len-v[1]), hash: la_text_wide(lo: v[4], hi: v[5]))
+		dst[0]=la_text_bit(la_shape_paragraph_partial_eq(a: x, b: y, store: text))
+		return 1
+	let p=LaShapeParagraph(id: 0, text: LaSpan(start: 0, count: text.len), hash: 0)
+	let input=la_text_input(v: v.tail(1), p:)
+	let req=la_shape_input_request(input)
+	if op==13:
+		dst[0]=req.target.start
+		dst[1]=req.target.end
+		dst[2]=req.context.start
+		dst[3]=req.context.end
+		dst[4]=req.font.index
+		dst[5]=req.font.size_bits
+		dst[6]=req.features
+		dst[7]=as_u32(req.level)
+		dst[8]=req.script
+		dst[9]=req.lang
+		dst[10]=la_text_bit(req.shared.present)
+		dst[11]=req.paragraph.start
+		dst[12]=req.paragraph.count
+		return 13
+	if op==14:
+		let action=la_shaper_poll_shape(id: 1, req:)
+		dst[0]=action.op
+		return 1
+	if op==5:
+		dst[0]=la_text_bit(la_shape_request_is_valid(req:, store: text))
+		return 1
+	if op==6:
+		let run=la_text_run(font: LaFontInstance(index: v[13], size_bits: v[14]), n: (v.len-15)/5, ok: true)
+		dst[0]=la_text_bit(la_shape_request_accepts(req:, store: text, run: run.value, words: v.tail(15)))
+		dst[1]=la_text_bit(la_shape_request_accepts_font(req:, store: text, font: run.value.font))
+		return 2
+	if op==7:
+		let glyph=la_text_glyph(words: v.tail(15), index: 0)
+		dst[0]=la_text_bit(la_shape_request_accepts_glyph(req:, store: text, glyph:, previous: LaOptionalId(present: v[13]!=0, id: v[14])))
+		return 1
+	if op==8:
+		let result=la_deterministic_shaper_shaper_shape(shaper: LaDeterministicShaper(em: f32_from_bits(v[13])), req:, store: text, edit words: dst.tail_mut(3), edit flags:)
+		if not result.ok: return 0
+		let run=result.value
+		dst[0]=run.font.index
+		dst[1]=run.font.size_bits
+		dst[2]=run.glyphs.count
+		return 3+run.glyphs.count*5
+	if op==9 or op==17:
+		let x=LaShapeParagraph(id: 0, text: LaSpan(start: 0, count: v[25]), hash: la_text_wide(lo: v[26], hi: v[27]))
+		let y=LaShapeParagraph(id: 1, text: LaSpan(start: v[25], count: text.len-v[25]), hash: la_text_wide(lo: v[28], hi: v[29]))
+		let a=la_text_input(v: v.tail(1), p: x)
+		let b=la_text_input(v: v.tail(13), p: y)
+		if op==17:
+			dst[0]=as_u32(la_shape_input_partial_ord_partial_cmp(a:, b:, store: text))
+			return 1
+		dst[0]=as_u32(la_shape_input_ord_cmp(a:, b:, store: text))
+		return 1
+	return 0
+
+@export_abi
+pub fn la_text_construct(text: Slice[u8], edit store: Slice[u8]) -> u64:
+	var slots: FixedArray[u32, 3]=fixed_new()
+	let a=la_shape_paragraph_from_ref_str(edit slots: slots.as_mut_slice(), edit store:, text:)
+	if not a.ok: return 0
+	let h=a.value.hash
+	let released=la_shape_paragraph_release(edit slots: slots.as_mut_slice(), p: a.value)
+	return h
+
+@export_abi
+pub fn la_text_append(edit store: Slice[u8], count: u32, hash: u64, shared: bool, scalar: u32, edit dst: Slice[u32]) -> bool:
+	var slots: FixedArray[u32, 6]=fixed_new()
+	let a=la_shape_paragraph_with_capacity(edit slots: slots.as_mut_slice(), limit: store.len, capacity: count)
+	if not a.ok: return false
+	var p=LaShapeParagraph(id: a.value.id, text: LaSpan(start: 0, count: count), hash:)
+	if shared:
+		let held=la_shape_paragraph_retain(edit slots: slots.as_mut_slice(), p:)
+	if not la_shape_paragraph_push(edit slots: slots.as_mut_slice(), edit store:, edit p:, ch: scalar): return false
+	dst[0]=p.text.start
+	dst[1]=p.text.count
+	dst[2]=as_u32(p.hash)
+	dst[3]=as_u32(p.hash>>32)
+	dst[4]=la_text_bit(la_shape_paragraph_ptr_eq(a: a.value, b: p))
+	return true
+
+@export_abi
+pub fn la_text_defaults(op: u32, a, b: u64) -> u64:
+	let host=la_shaper_default()
+	if op==0:
+		let collector=la_shaper_collector(host)
+		return as_u64(la_text_bit(collector.present))
+	if op==1: return la_shaper_fallback_window_limit(host)
+	if op==2: return as_u64(la_text_bit(la_shaper_fallback_is_edit_local(host)))
+	if op==3:
+		let p=LaShapeParagraph(id: 0, text: LaSpan(start: 0, count: 0), hash: a)
+		let polled=la_shaper_poll_text(p)
+		return as_u64(la_text_bit(polled.present))
+	if op==4:
+		let f=la_font_instance_at_size_bits(font: la_font_id(as_u32(a)), bits: as_u32(b))
+		return (as_u64(f.index)<<32)|as_u64(f.size_bits)
+	if op==5:
+		let p=LaShapeParagraph(id: 0, text: LaSpan(start: 0, count: 0), hash: a)
+		return la_shape_paragraph_write_hash(p)
+	if op==6:
+		let k=la_lines_id_page_key_slot(as_u32(a))
+		return k.lo
+	if op==7:
+		let f=LaFontInstance(index: as_u32(a), size_bits: as_u32(b))
+		return as_u64(f32_to_bits(la_font_instance_size(f)))
+	if op==8:
+		let f=la_font_instance_default()
+		return (as_u64(f.index)<<32)|as_u64(f.size_bits)
+	if op==9:
+		var slots: FixedArray[u32, 3]=fixed_new()
+		if a>0xffffffff: return 0
+		if b!=0:
+			let d=la_shape_paragraph_default(edit slots: slots.as_mut_slice(), limit: 0)
+			return as_u64(la_text_bit(d.ok))
+		let r=la_shape_paragraph_with_capacity(edit slots: slots.as_mut_slice(), limit: as_u32(a), capacity: as_u32(a))
+		if not r.ok: return 0
+		return as_u64(slots[2])+1
+	let span=LaSpan(start: 0, count: as_u32(a))
+	let p=LaShapeParagraph(id: 0, text: span, hash: b)
+	if op==10:
+		let q=LaShapeParagraph(id: as_u32(a), text: span, hash: b)
+		return as_u64(la_text_bit(la_shape_paragraph_ptr_eq(a: p, b: q)))
+	if op==11: return as_u64(la_shape_paragraph_as_str(p).count)
+	if op==12: return as_u64(la_shape_paragraph_as_ref(p).count)
+	if op==13: return as_u64(la_shape_paragraph_deref(p).count)
+	if op==14: return la_shape_paragraph_hash(p)
+	if op==15: return as_u64(la_text_bit(a<=0xffffffff))
+	return 0
+
+@export_abi
+pub fn la_text_from(text: Slice[u8], edit store: Slice[u8], owned: bool, edit dst: Slice[u32]) -> bool:
+	var slots: FixedArray[u32, 3]=fixed_new()
+	var a=la_text_failure()
+	if owned:
+		a=la_shape_paragraph_from_string(edit slots: slots.as_mut_slice(), edit store:, text:)
+	else:
+		a=la_shape_paragraph_from_ref_str(edit slots: slots.as_mut_slice(), edit store:, text:)
+	if not a.ok: return false
+	dst[0]=as_u32(a.value.hash)
+	dst[1]=as_u32(a.value.hash>>32)
+	dst[2]=a.value.text.count
+	return la_shape_paragraph_release(edit slots: slots.as_mut_slice(), p: a.value)

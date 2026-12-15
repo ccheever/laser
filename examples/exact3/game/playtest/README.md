@@ -1,0 +1,99 @@
+# Interactive playtest
+
+Experimental mixed implementation at Exact3
+`fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f`. See [coverage.csv](coverage.csv)
+for file status and [research.md](research.md) for limitations. The
+library is the ordered join in `modules`. K builds without Rust source.
+The matching compiler is `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe`.
+Use Rust 1.100.1 for the oracle. The lane uses unchanged files from
+base snapshot 002 and the game dependencies at coordinator a4758abd.
+Remaining Rust dependencies prevent a standalone replacement of
+`PlaytestSession<G, A>`. Shipping Rust is unchanged.
+
+## Interface and ownership
+
+Public fields travel with the named value. Numeric discriminants
+follow declaration order unless a function documents a wire tag.
+The Rust scalar constants and public types are retained for ABI
+compatibility. All K operations in the table execute at runtime except
+constants and explicitly identified host-only interfaces.
+
+| Rust export or method | K counterpart and owner |
+|---|---|
+| DEFAULT_MAX_STEP_BUDGET, MAX_STOP_DEPTH, MAX_CHECKPOINTS, MAX_EVENTS_RETAINED, MAX_JSON_LINE_BYTES, MAX_JSON_DEPTH, MAX_GESTURE_ID_BYTES, MAX_RETIRED_GESTURES, MAX_LOOK_OWNERS_REPORTED | PT_ constants with the same suffix, compiled into the consumer |
+| ErrorPhase, as_str, PlaytestError, code, default_phase, Display | pt_name, pt_default_phase and pt_message. K selects the tag, phase and UTF-8 message. Caller publishes the output prefix |
+| FactValue, Cmp, StopOn, validate, StopReason, AdvanceOutcome | pt_validate and pt_stop over ordered predicate nodes and typed fact rows. Session holds the baseline and publishes the first match |
+| ObserveMask, STATE, FACTS, FACTS_DELTA, EVENTS, LOOKS, AUDIO, SCREENSHOT, contains, union, is_destructive | pt_contains, pt_union and pt_destructive on u32 flags in bit order |
+| LookFilter, LookSummary, LookSnapshot, OwnerActionability | pt_filter and pt_owners, borrowed provider rows and K grouping in first-seen order |
+| ResetInputOutcome, FactsDelta, AudioSummary, Observation | pt_schedule, pt_delta and pt_observe. Session drains events/audio and replaces only requested baselines |
+| PlaytestAdapter, observe_facts, tick_events, build_id_scene, NoopAdapter | Host callbacks around pt_channels, pt_advance and pt_pick. Host owns the concrete game adapter, default completes with no rows |
+| LookProvider, on_reset, on_sync, snapshot, AudioProbe, drain_summary, FrameCapture, capture_png | pt_channels requests optional provider calls. Host owns provider handles and returns borrowed channel data |
+| RecordedDrive, RecordedInput, RecordedPin | pt_drive specifies pin and cursor, pt_admit chooses extension or a shared prefix. Rust retains Rc segments and serializes Data |
+| OrderedMap | Host re-export and typed callback maps. K uses ordered byte rows for snapshot and fact lookup |
+| PlaytestSession, new, with_look_provider, with_audio_probe, with_frame_capture | Host constructors bind simulation and providers. pt_session controls clock and event state in four u64 words |
+| set_max_step_budget, set_max_checkpoints, max_step_budget | pt_limit and pt_budget check nonzero limits stored in the host session |
+| sim, tick, world_hash, is_paused, settings, set_settings | Host-only simulation and settings access. pt_look_request selects reset or sync from dirty flags |
+| step, run_until | pt_advance, session requests one core tick and delivery at a time. Post-tick predicates precede the next pause check |
+| save_checkpoint, restore_checkpoint, export_checkpoint | pt_save and pt_open own names, ordinals, clock and lease bytes. Core supplies captures and Delivery. Host exports the concrete checkpoint |
+| export_drive_bytes | pt_drive, session refuses while paused |
+| active_gesture, reset_input | pt_lease, pt_active and pt_schedule, session owns per-player leases, pointer geometry and bounded retired list |
+| press, press_leased, release, release_leased, release_all, release_all_leased, tap, tap_leased, axis, axis_leased, message, message_leased, set_args | pt_schedule, pt_input and pt_admit. Host encodes G::Args. Unleased methods omit the id. Publish lease and history after all Sim admissions, restore on refusal |
+| pointer, pointer_leased, drag, drag_leased, click_owner, click_owner_leased | pt_pointer, pt_gesture, pt_target and pt_owners. K validates and converts positions before admission |
+| flick_leased, detent_drag_leased, longpress_leased, longpress_owner_leased | pt_flick and pt_gesture. K schedules each phase including dwell and held end |
+| observe | pt_observe, pt_channels, pt_delta. Session publishes selected channels |
+| handle_json_line | pt_parse, pt_dispatch, pt_input_request, pt_batch, pt_render and pt_envelope. Host runs ordered calls and batch children |
+| run_stdio_jsonl | pt_line. K bounds retained bytes, host supplies BufRead, Write, flush and I/O errors |
+| base64_encode, base64_decode | base_encode64 and pt_decode64. Borrowed source, publish caller buffer prefix only on success |
+| ReloadOutcome, as_str, HeldSaveReport, verify_held_save, save_bytes | pt_reload, pt_held and pt_parity. Host binds static labels and invokes core save, adoption, isolated simulation and differences |
+| CapsuleReplayReport, export_capsule_bytes, replay_capsule_bytes, compare_capsule_bytes | pt_record, pt_capsule, pt_replay, gr_search, gr_answer, pt_frames and pt_detail. Host supplies recorded frames, Replay probes, game effects and event Debug values |
+| PixelPickReport, pick_pixel | pt_pick and vendored idp_validate, idp_rasterize_geometry_id, idp_pick. Host supplies scene data and registered owner metadata |
+
+## Storage and failure
+
+UTF-8 crosses as byte slices. Indices use u32 and byte counts use u64.
+Use the paired ABI methods with tables produced by this library or
+the typed adapters. Internal tables assume well-formed spans and
+correctly sized loans. External JSON and byte payloads use the checked
+parsing and decoding entries. Each session has a single publisher.
+
+- A lease change builds into a disjoint buffer. Publish after all
+  admissions, restore the in-place simulation on refusal and retain
+  the prior lease table. pt_save likewise leaves the old directory
+  readable until the host commits its opaque slot.
+- Observation consumes events only on request. pt_session assigns ring
+  slots and tracks losses. pt_observe references the previous fact
+  bytes until the changes have been materialized.
+- The host allocates backing buffers, releases them on drop and owns
+  callbacks, opaque handles and IO. K chooses sizes, offsets and
+  logical lifetimes for its state. Discard unpublished output on
+  a trap. The charge is unknown. Retry ordinary capacity refusals
+  only where a function promises the previous state remains valid.
+
+## Reproduction
+
+Run `./check.sh` with `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
+`CARGO_TARGET_DIR` and `RUST_TREE` set to the pinned tools, scratch
+directories and Exact3 root. The optional `LASER_PIN` identifies the
+compiler if no coordinator pin file is available. The run writes
+`evidence.json`. It links the original crate for golden values, checks
+the committed vectors, verifies both targets, runs three-arm replay,
+executes the Wasm tests in Node and requires a named test failure for
+each mutation. The fresh scratch overlay checks the unmodified
+playtest and Drift fixtures with diff. Drift uses playtest through
+a dev-dependency. A separate pair of scratch builds records per-case
+arguments and results. The traces remain in the printed work directory.
+Evidence stores the byte count and hash per case.
+
+Run `./check.sh bench` for ten alternating pairs of 5,000 base64
+encodes of the same 4,096-byte ramp. See `oracle/bench.csv` and
+`oracle/memory.csv`. The latter samples fresh child processes using
+Linux VmHWM and records unavailable on other platforms.
+
+## Scaffolding
+
+The 17 local K modules total 2,199 lines. The adapter has 1,835 Rust
+lines and 265 Python lines in `oracle/adapter`. The harness outside
+that directory has 1,909 Rust, 330 Python, 662 K and 11 JavaScript
+lines. These figures exclude generated bindings, the shell launcher,
+vendored libraries, vectors and mutation data. Scaffolding and retained
+Rust bodies earn no port credit.

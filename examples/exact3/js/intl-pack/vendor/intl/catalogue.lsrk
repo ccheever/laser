@@ -1,0 +1,90 @@
+// Option<u8> uses 256 for None. Keep the minimum in the low half.
+@export_abi
+pub fn intl_fractions(style, notation, minimum, maximum: u32) -> u32:
+	facets no_gc
+	certify no_alloc
+	if style>2 or notation>2 or minimum>256 or maximum>256: return 4294967295
+	var limit=maximum
+	if notation==0 and style<2 and maximum==256:
+		limit=0
+		if minimum!=256: limit=minimum
+		if style==0 and limit<3: limit=3
+	return minimum|(limit<<16)
+
+// Option equality includes the precision fields. Cache identity omits them.
+@export_abi
+pub fn intl_equal(a, b: u64, code_a, code_b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a!=b or code_a.len!=code_b.len: return false
+	for i in 0..<code_a.len:
+		if code_a[i]!=code_b[i]: return false
+	return true
+
+// Shortest round-tripping digits use nearest-even at exact midpoint.
+// Slot 319 is the units column. The largest finite binary64 scaled by
+// 100 fits 311 columns. The smallest subnormal ends at 10^-324.
+@export_abi
+pub fn intl_scaled(bits: u64, scale, minimum, maximum: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	certify no_alloc
+	if scale>2 or minimum>256 or maximum>256: return -2
+	let exp=as_u32((bits>>52)&2047)
+	if exp==2047: return -2
+	var m=bits&4503599627370495
+	var e: i64=-1074
+	if exp!=0:
+		m=m|4503599627370496
+		e+=as_i64(exp)-1
+	var digits: FixedArray[u8, 660]=fixed_new()
+	var short: FixedArray[u8, 20]=fixed_new()
+	if m!=0:
+		let k=base_shortest(m:, e:, narrow: exp>1 and m==4503599627370496, json: true, edit buf: short)
+		let first=as_u32(319-k)-scale
+		let count=as_u32(short[19])
+		for j in 0..<count:
+			digits[first+j]=short[j]-48
+	var end: u32=644
+	if maximum!=256:
+		end=320+maximum
+		if digits[end]>=5:
+			var carry=end
+			while carry>0:
+				carry-=1
+				if digits[carry]<9:
+					digits[carry]=digits[carry]+1
+					break
+				digits[carry]=0
+	while end>320:
+		if digits[end-1]!=0: break
+		end-=1
+	if minimum!=256 and end<320+minimum:
+		let padded=320+minimum
+		for j in end..<padded:
+			digits[j]=0
+		end=padded
+	var start: u32=0
+	while start<319:
+		if digits[start]!=0: break
+		start+=1
+	var size=end-start
+	if end>320: size+=1
+	if (bits>>63)!=0: size+=1
+	if size>dst.len: return -1
+	var at: u32=0
+	if (bits>>63)!=0:
+		dst[0]=45
+		at=1
+	for i in start..<end:
+		if i==320:
+			dst[at]=46
+			at+=1
+		dst[at]=digits[i]+48
+		at+=1
+	return as_i64(at)
+
+// ABI fields use the public enum declaration order, grouping at bit 6
+// and the two optional precisions starting at bits 8 and 24.
+@export_abi
+pub fn intl_default(date: bool) -> u64:
+	if date: return 3
+	return 64|(as_u64(256)<<8)|(as_u64(256)<<24)

@@ -1,0 +1,42 @@
+fn game_space_replay(data: Slice[u8], size: f32) -> u32:
+	facets no_gc
+	let rowBytes=data.read_u32_le(4)*36
+	let body: Slice[u8]=data.tail(8)
+	let rows: Slice[u8]=body.take(rowBytes)
+	var requests: FixedArray[u8, 16384]=fixed_new()
+	var output: FixedArray[u32, 32768]=fixed_new()
+	var at=8+rowBytes
+	var n: u32=0
+	var words: u32=0
+	for i in 0..<300:
+		if at==data.len: break
+		let kind=data.read_u32_le(at)
+		let count=data.read_u32_le(at+52)
+		for j in 0..<52:
+			requests[n*52+j]=data[at+j]
+		var width: u32=2
+		if kind==2: width=3
+		if kind==3 or kind==4: width=9
+		at+=56+count*width*4
+		words+=1+count*width
+		n+=1
+	if at!=data.len: return 1
+	let r=game_space_batch(data: rows, requests: requests.as_slice().take(n*52), size:, coarse: 8, edit dst: output.as_mut_slice())
+	if r.error!=0: return 100+r.error
+	if r.done!=n: return 2
+	if r.written!=words: return 3
+	at=8+rowBytes
+	var pos: u32=0
+	for i in 0..<n:
+		let kind=data.read_u32_le(at)
+		let count=data.read_u32_le(at+52)
+		var width: u32=2
+		if kind==2: width=3
+		if kind==3 or kind==4: width=9
+		let span=1+count*width
+		at+=52
+		for j in 0..<span:
+			if output[pos]!=data.read_u32_le(at): return 1000+pos
+			at+=4
+			pos+=1
+	return 0

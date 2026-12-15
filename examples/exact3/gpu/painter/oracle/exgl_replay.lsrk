@@ -1,0 +1,18 @@
+fn gp_exgl_case(src: Slice[u8],expected: i64,words,wire: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var doc: FixedArray[u32,256]=fixed_new()
+	let n=gp_decode_exgl(src:,edit dst: doc.as_mut_slice())
+	if n!=expected: return false
+	if n<0: return true
+	let count=as_u32(n)
+	if count*4!=words.len: return false
+	for i in 0..<count:
+		if doc[i]!=words.read_u32_le(i*4): return false
+	var encoded: FixedArray[u8,512]=fixed_new()
+	let all=doc.as_slice()
+	let view=all.take(count)
+	let size=gp_encode_exgl_v3(doc: view,edit dst: encoded.as_mut_slice())
+	if size!=as_i64(wire.len): return false
+	for k in 0..<wire.len:
+		if encoded[k]!=wire[k]: return false
+	return true

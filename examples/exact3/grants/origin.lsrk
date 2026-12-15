@@ -1,15 +1,11 @@
 // Scheme tags follow vocabulary.lsrk. Store the canonical host separately
 // from the port so comparison uses numeric ordering and preserves port 0.
-record gr_Origin:
-	scheme: u32
-	port: u32
-	n: u32
 
 fn gr_family_scheme(f,id: u32) -> bool:
 	facets no_gc
 	return (f==1 and (id==1 or id==2)) or (f==2 and (id==3 or id==4))
 
-fn gr_scheme_source(s: Slice[u8]) -> bool:
+pub fn gr_scheme_source(s: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if s.len<2 or not gr_alpha(s[0]) or s[s.len-1]!=58: return false
 	for i in 1..<s.len-1:
@@ -70,7 +66,15 @@ fn gr_ipv4_url(s: Slice[u8],edit dst: Slice[u8]) -> u32:
 		while p<n and s[p]!=46:
 			let d=as_u64(gr_hex(s[p]))
 			if d>=base: return 1
-			v=v*base+d
+			// v is at most u32::MAX here. Use shifts to avoid a wasm
+			// checked u64 multiply that needs compiler-rt __multi3.
+			if base==10:
+				v=(v<<3)+(v<<1)+d
+			else:
+				if base==8:
+					v=(v<<3)+d
+				else:
+					v=(v<<4)+d
 			if v>4294967295: return 1
 			p+=1
 		if p==n:
@@ -102,12 +106,12 @@ fn gr_label_ascii(s: Slice[u8],edit dst: Slice[u8]) -> u32:
 		for i in 0..<s.len:
 			dst[i]=gr_lower(s[i])
 		return s.len
-	var cp: FixedArray[u32,256]=fixed_new()
+	var cp: FixedArray[u32,1000]=fixed_new()
 	var count: u32=0
 	var j: u32=0
 	var p=gr_put(edit dst:,p: 0,s: b"xn--")
 	while j<s.len:
-		if count==256 or p>=dst.len: return gr_NONE
+		if count==1000 or p>=dst.len: return gr_NONE
 		let c=s[j]
 		var x=as_u32(gr_lower(c))
 		j+=1
@@ -115,13 +119,10 @@ fn gr_label_ascii(s: Slice[u8],edit dst: Slice[u8]) -> u32:
 			dst[p]=as_u8(x)
 			p+=1
 		else:
-			x=x&31
-			if c>=224: x=x&15
-			if c>=240: x=x&7
-			while j<s.len and s[j]>=128 and s[j]<192:
-				x=(x<<6)|(as_u32(s[j])&63)
-				j+=1
-			if x>=192 and x<=222 and x!=215: x+=32
+			let scalar=base_scalar(s:,at: j-1)
+			x=as_u32(scalar)
+			if x==gr_NONE: return gr_NONE
+			j=as_u32(scalar>>32)
 		cp[count]=x
 		count+=1
 	if basic>0: p=gr_put(edit dst:,p:,s: b"-")
@@ -185,82 +186,322 @@ fn gr_domain(s: Slice[u8],edit dst: Slice[u8]) -> u32:
 			p+=1
 	return n
 
+// Decode only the host of a special URL. Check delimiters after percent
+// decoding and width mapping, before choosing IPv4 or domain parsing.
+fn gr_host_bytes(raw: Slice[u8],edit decoded: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	var n: u32=0
+	while p<raw.len:
+		if n>=decoded.len: return gr_NONE
+		var c=raw[p]
+		p+=1
+		if c==37:
+			if raw.len-p<2: return gr_NONE
+			let a=gr_hex(raw[p])
+			let b=gr_hex(raw[p+1])
+			if a>=16 or b>=16: return gr_NONE
+			c=as_u8(a*16+b)
+			p+=2
+		decoded[n]=c
+		n+=1
+	if not gr_utf8(decoded.take(n)): return gr_NONE
+	p=0
+	var k: u32=0
+	while p<n:
+		var c=decoded[p]
+		if n-p>=3:
+			let b=decoded[p+1]
+			let v=decoded[p+2]
+			if (c==227 and b==128 and v==130) or (c==239 and b==189 and v==161):
+				c=46
+				p+=2
+			else:
+				if c==239 and ((b==188 and v>=129) or (b==189 and v<=158)):
+					c=v-96
+					if b==189: c+=64
+					p+=2
+		decoded[k]=c
+		p+=1
+		k+=1
+	return k
+
+fn gr_host_name(host: Slice[u8],wild: bool,edit dst: Slice[u8],edit o: gr_Origin) -> u32:
+	facets no_gc, fuel
+	for j in 0..<host.len:
+		let c=host[j]
+		if c<=32 or c==127 or c==91 or c==93 or c==94 or c==124 or c==60 or c==62 or c==37: return 10
+		if c==47 or c==92 or c==35 or c==63 or c==64 or c==58: return 10
+	var v: u32=0
+	if o.scheme!=0: v=gr_ipv4_url(s: host,edit dst:)
+	if v==1: return 9
+	if v!=0:
+		if wild: return 6
+		o.n=v
+	else:
+		if gr_empty_label(host): return 5
+		if wild and (gr_find(s: host,c: 46)==host.len or host[host.len-1]==46): return 7
+		o.n=gr_domain(s: host,edit dst:)
+	if o.n==gr_NONE: return gr_NONE
+	return 0
+
 // 1 syntax, 2 path, 3 empty host, 4 invalid port, 5 empty label,
 // 6 address suffix, 7 too short, 8 IPv6, 9 IPv4, 10 domain, 11 star,
 // 12 no default, 13 userinfo, 14 expected wildcard.
-fn gr_origin(s: Slice[u8],grant,wild: bool,edit dst: Slice[u8],edit o: gr_Origin) -> u32:
+fn gr_separator(s: Slice[u8],wild: bool) -> u32:
+	facets no_gc, fuel
+	for i in 0..<s.len:
+		if s[i]!=58: continue
+		if wild and gr_starts(s: s.tail(i),p: b"://*."): return i
+		if not wild and gr_starts(s: s.tail(i),p: b"://"): return i
+	return s.len
+
+// Check the written authority before the URL parser strips C0 and spaces.
+// The wildcard grammar checks the entire pattern before the path check.
+fn gr_grant_origin(s: Slice[u8],wild: bool,edit dst: Slice[u8],edit scratch: Slice[u8],edit o: gr_Origin) -> u32:
+	facets no_gc, fuel
+	let sep=gr_separator(s:,wild:)
+	if wild:
+		if sep==s.len: return 14
+		for k in 0..<s.len:
+			if s[k]==42 and k!=sep+3: return 11
+	if sep==s.len: return 1
+	if gr_find(s: s.take(sep),c: 58)!=sep: return 2
+	for k in sep+3..<s.len:
+		let c=s[k]
+		if (c==47 and k+1!=s.len) or c==92 or c==63 or c==35: return 2
+	var start: u32=0
+	var end=s.len
+	while start<end and s[start]<=32:
+		start+=1
+	while end>start and s[end-1]<=32:
+		end-=1
+	return gr_origin(s: s.tail(start).take(end-start),grant: true,wild:,edit dst:,edit scratch:,edit o:)
+
+fn gr_url_space(c: u8) -> bool:
+	facets no_gc
+	return c==9 or c==10 or c==13
+
+fn gr_url_copy(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	for i in 0..<s.len:
+		if gr_url_space(s[i]): continue
+		if n>=dst.len: return gr_NONE
+		dst[n]=s[i]
+		n+=1
+	return n
+
+fn gr_origin(s: Slice[u8],grant,wild: bool,edit dst: Slice[u8],edit scratch: Slice[u8],edit o: gr_Origin) -> u32:
 	facets no_gc, fuel
 	let i=gr_find(s:,c: 58)
-	if i>=s.len or s.len-i<3 or s[i+1]!=47 or s[i+2]!=47: return 1
-	o.scheme=gr_scheme(s.take(i))
-	var start=i+3
+	if i>=s.len: return 15
+	var file=false
+	if gr_scheme_source(s.take(i+1)):
+		o.scheme=gr_scheme(s.take(i))
+		file=gr_ci(a: s.take(i),b: b"file")
+	else:
+		let size=gr_url_copy(s: s.take(i+1),edit dst: scratch)
+		if size==gr_NONE: return gr_NONE
+		if not gr_scheme_source(scratch.take(size)): return 15
+		o.scheme=gr_scheme(scratch.take(size-1))
+		file=gr_ci(a: scratch.take(size-1),b: b"file")
+	var start=i+1
+	if not grant and o.scheme!=0:
+		while start<s.len and (s[start]==47 or s[start]==92):
+			start+=1
+	else:
+		if s.len-start<2: return 17
+		if (s[start]!=47 and (not file or s[start]!=92)) or (s[start+1]!=47 and (not file or s[start+1]!=92)): return 17
+		start+=2
 	var end=s.len
 	if grant and end>start and s[end-1]==47: end-=1
 	if wild:
 		if end-start<2 or s[start]!=42 or s[start+1]!=46: return 14
 		start+=2
+	while start<end and gr_url_space(s[start]):
+		start+=1
 	let scan_start=start
 	let scan_end=end
 	for j in scan_start..<scan_end:
 		let c=s[j]
-		if c==47 or c==92 or c==63 or c==35:
+		if c==47 or (c==92 and (o.scheme!=0 or grant or file)) or c==63 or c==35:
 			if grant: return 2
 			end=j
 			break
-		if c==64:
+		if c==64 and not file:
 			if grant: return 13
 			start=j+1
 		if c==42 and grant: return 11
+	if start>=end and o.scheme==0 and (start==scan_start or start==scan_start+1 or (start==scan_start+2 and s[scan_start]==58)): return 17
 	if start>=end: return 3
+	if file:
+		if end-start==2 and gr_alpha(s[start]) and (s[start+1]==58 or s[start+1]==124): return 17
+		o.scheme=6
 	var stop=end
 	let ipv6=s[start]==91
 	var close=false
 	let authority_end=end
 	for j in start..<authority_end:
 		if s[j]==93: close=true
-		if s[j]==58 and (not ipv6 or close):
+		if s[j]==58 and not file and (not ipv6 or close):
 			stop=j
 			break
+	if stop==start: return 3
+	let host=s.tail(start).take(stop-start)
+	let status=gr_authority(host:,ipv6:,wild:,edit dst:,edit scratch:,edit o:)
+	// URL host syntax precedes port parsing. Empty DNS labels and the
+	// wildcard restrictions belong to grants and run after URL parsing.
+	if status!=0 and status!=5 and status!=6 and status!=7: return status
+	if file and status==0 and gr_ci(a: dst.take(o.n),b: b"localhost"): return 17
 	var port: u32=0
-	if stop<end and end-stop>1:
-		let port_start=stop+1
+	var digits=stop+1
+	while digits<end and gr_url_space(s[digits]):
+		digits+=1
+	if digits<end:
+		let port_start=digits
 		for j in port_start..<end:
+			if gr_url_space(s[j]): continue
 			if not gr_digit(s[j]): return 4
 			port=port*10+as_u32(s[j])-48
 			if port>65535: return 4
 	else:
-		if o.scheme==0: return 12
+		if (o.scheme==0 or file) and status==0: return 12
 		port=80
 		if o.scheme==2 or o.scheme==4: port=443
 		if o.scheme==5: port=21
 	o.port=port
-	if stop==start: return 3
-	let host=s.tail(start).take(stop-start)
+	return status
+
+fn gr_authority(host: Slice[u8],ipv6,wild: bool,edit dst: Slice[u8],edit scratch: Slice[u8],edit o: gr_Origin) -> u32:
+	facets no_gc, fuel
+	var special=false
+	for k in 0..<host.len:
+		if host[k]>=128 or host[k]==37 or gr_url_space(host[k]): special=true
+		if host[k]==45 and k>0 and host[k-1]==45: special=true
+	if not special and o.scheme!=0 and not ipv6:
+		let plain=gr_host_name(host:,wild:,edit dst:,edit o:)
+		if plain==10: return 16
+		return plain
+	let size=gr_url_copy(s: host,edit dst: scratch)
+	if size==gr_NONE: return gr_NONE
+	if size==0: return 3
 	if ipv6:
-		if host.len<2 or host[host.len-1]!=93: return 8
-		o.n=gr_ipv6_text(s: host.tail(1).take(host.len-2),edit dst:)
+		if size<2 or scratch[size-1]!=93: return 8
+		o.n=gr_ipv6_text(s: scratch.tail(1).take(size-2),edit dst:)
 		if o.n==0: return 8
 		if wild: return 6
-	else:
-		for j in 0..<host.len:
-			let c=host[j]
-			if c<=32 or c==127 or c==91 or c==93 or c==94 or c==124 or c==60 or c==62 or c==37: return 10
-		var v: u32=0
-		if o.scheme!=0: v=gr_ipv4_url(s: host,edit dst:)
-		if v==1: return 9
-		if v!=0:
-			if wild: return 6
-			o.n=v
-		else:
-			if gr_empty_label(host): return 5
-			if wild and (gr_find(s: host,c: 46)==host.len or host[host.len-1]==46): return 7
-			o.n=gr_domain(s: host,edit dst:)
-	if o.n==gr_NONE: return gr_NONE
-	return 0
+		if o.n==gr_NONE: return gr_NONE
+		return 0
+	if o.scheme==0:
+		o.n=gr_opaque(host: scratch.take(size),edit dst:)
+		if o.n==gr_NONE: return 10
+		if gr_empty_label(scratch.take(size)): return 5
+		if wild and (gr_find(s: scratch.take(size),c: 46)==size or scratch[size-1]==46): return 7
+		return 0
+	var m=size
+	if special:
+		if size>dst.len: return gr_NONE
+		let n=gr_host_bytes(raw: scratch.take(size),edit decoded: dst)
+		if n==gr_NONE: return 16
+		m=gr_normalize_host(host: dst.take(n),edit dst: scratch)
+		if m==gr_NONE: return 16
+		if m==0: return 3
+	let result=gr_host_name(host: scratch.take(m),wild:,edit dst:,edit o:)
+	if result==10: return 16
+	return result
 
-pub fn gr_origin_of(s: Slice[u8],edit dst: Slice[u8]) -> u64:
+pub fn gr_origin_of(s: Slice[u8],edit dst: Slice[u8],edit scratch: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	if not gr_utf8(s): return 0
 	var o=gr_Origin(scheme: 0,port: 0,n: 0)
-	if gr_origin(s:,grant: false,wild: false,edit dst:,edit o:)!=0 or o.scheme==0: return 0
+	if gr_origin(s:,grant: false,wild: false,edit dst:,edit scratch:,edit o:)!=0 or o.scheme==0: return 0
 	return (as_u64(o.scheme)<<48)|(as_u64(o.port)<<32)|as_u64(o.n)
+
+// Decode the RFC 3492 delta stream so the same contextual checks run on
+// already-encoded labels and on Unicode input.
+fn gr_puny_payload(s: Slice[u8],edit points: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	for j in 0..<s.len:
+		if s[j]==45: p=j+1
+	if s.len>2000 or p==s.len or p==1: return gr_NONE
+	var count: u64=0
+	if p>0:
+		count=as_u64(p-1)
+		if count>as_u64(points.len): return gr_NONE
+		let basic=p-1
+		for j in 0..<basic:
+			if s[j]>=128: return gr_NONE
+			points[j]=as_u32(gr_lower(s[j]))
+	var point: u64=128
+	var index: u64=0
+	var bias: u32=72
+	var first=true
+	while p<s.len:
+		let old=index
+		var weight: u64=1
+		var k: u32=36
+		var done=false
+		while p<s.len:
+			let c=gr_lower(s[p])
+			p+=1
+			var digit: u32=0
+			if gr_digit(c):
+				digit=as_u32(c)-22
+			else:
+				if not gr_alpha(c): return gr_NONE
+				digit=as_u32(c)-97
+			if weight>4294967295 or as_u64(digit)>(4294967295-index)/weight: return gr_NONE
+			index+=as_u64(as_u32(weight)*digit)
+			var threshold: u32=1
+			if k>bias: threshold=k-bias
+			if threshold>26: threshold=26
+			if digit<threshold:
+				done=true
+				break
+			if weight>4294967295/as_u64(36-threshold): return gr_NONE
+			weight=as_u64(as_u32(weight)*(36-threshold))
+			k+=36
+		if not done: return gr_NONE
+		count+=1
+		var delta=(index-old)/2
+		if first: delta=(index-old)/700
+		first=false
+		delta+=delta/count
+		bias=0
+		while delta>455:
+			delta=delta/35
+			bias+=36
+		bias+=(36*as_u32(delta))/(as_u32(delta)+38)
+		point+=index/count
+		if point<160 or point>1114111 or (point>=55296 and point<=57343): return gr_NONE
+		index=index%count
+		if count>as_u64(points.len): return gr_NONE
+		var at=as_u32(count-1)
+		while at>as_u32(index):
+			points[at]=points[at-1]
+			at-=1
+		points[at]=as_u32(point)
+		index+=1
+	return as_u32(count)
+
+// WHATWG non-special URLs have opaque hosts. Encode each non-ASCII byte
+// and lowercase the final spelling as Origin::new does.
+fn gr_opaque(host: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	for i in 0..<host.len:
+		let c=host[i]
+		if c==0 or c==32 or c==60 or c==62 or c==91 or c==92 or c==93 or c==94 or c==124: return gr_NONE
+		if n>=dst.len: return gr_NONE
+		if c<32 or c>=127:
+			if dst.len-n<3: return gr_NONE
+			dst[n]=37
+			dst[n+1]=gr_HEX[as_u32(c)>>4]
+			dst[n+2]=gr_HEX[as_u32(c)&15]
+			n+=3
+		else:
+			dst[n]=gr_lower(c)
+			n+=1
+	return n

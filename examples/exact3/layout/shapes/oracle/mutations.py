@@ -4,12 +4,45 @@ import subprocess
 import os
 
 edits = [
+    ("B1 touching clip", "if a>=b: return 0", "if a>b: return 0"),
+    ("B2 inset band", "top>=hi+margin or bottom<=y-margin", "top>hi+margin or bottom<y-margin"),
+    ("S1 inset sides", "left: left-a,right: left+w+b", "left: left-b,right: left+w+a"),
+    ("F1 polygon parity", "return s.w==0 or s.w==1", "return true"),
+    ("F2 band frame", "if shapes.len%SH_ROW!=0: return SH_BAD\n", "if false: return SH_BAD\n"),
+    ("F3 low threshold", "s.w>=0 and s.w<=255", "s.w<=255"),
+    ("F3 high threshold", "s.w>=0 and s.w<=255", "s.w>=0"),
+    ("edge frame", "if shapes.len%SH_ROW!=0: return SH_BAD_EDGE", "if false: return SH_BAD_EDGE"),
+    ("unknown kind", "return s.kind>=SH_INSET and s.kind<=SH_ELLIPSE", "return true"),
+    ("negative flow", "s.flow<SH_BOTH or ", ""),
+    ("point offset", "off>coords or ", ""),
+    ("mask offset", "off>bytes or ", ""),
+    ("L1 tangent candidates", "for i in 0..<5:", "for i in 0..<4:"),
+    ("L2 chord fallback", "for step in 0..<32:", "for step in 0..<1:"),
+    ("C2 low saturation", "value<=-2147483648.0: return SH_MIN_EDGE", "value<=-2147483648.0: return 0"),
+    ("W1 determinant overflow", "bits=p+%q", "bits=p+q"),
+    ("E1 ellipse lattice", "if circle or margin==0.0:", "if circle:"),
+    ("K1 mask row", "i32_to_f64(y)-base-margin", "i32_to_f64(y)-base+margin"),
+    ("P1 vertex collision", "if start==used: return sh_short(work.len)\n\t\t\t\tstart=start-1\n\t\t\t\twork[start]=sh_key(y)", "start=start-1\n\t\t\t\twork[start]=sh_key(y)"),
+    ("P1 crossing collision", "if start==used: return sh_short(work.len)\n\t\t\t\tstart=start-1\n\t\t\t\twork[start]=sh_key(cross)", "start=start-1\n\t\t\t\twork[start]=sh_key(cross)"),
+    ("T1 tie order", "y: mid))<=at", "y: mid))<at"),
+    ("A1 arc tie", "return a<b\n", "return a<=b\n"),
+    ("G1 mask stop", "return best!=SH_MIN_EDGE and lower>=i32_to_f64(best)", "return false"),
+    ("R1 span collision", "if count>=start:", "if count>start:"),
+    ("N1 polygon reservation", "as_u64(used)+as_u64(n)+2", "as_u64(used)+as_u64(n)"),
+    ("polygon limit", "if need>SH_MAX_WORD: return SH_LIMIT", "if need>SH_MAX_WORD: return 0"),
+    ("NE midpoint order", "return lo+(hi-lo)/2.0", "return (lo+hi)/2.0"),
+    ("ND tangent direction", "top+sh_lesser(a: t,b: 0.0)", "top+sh_greater(a: t,b: 0.0)"),
+    ("NA ellipse edge", "var r=s.h", "var r=s.w"),
+    ("NB past row", "as_u32(sh_edge_up(value: y/i32_to_f64(LU_SCALE)))", "as_u32(f64_to_js_i32(y/i32_to_f64(LU_SCALE)))"),
+    ("NC negative margin", "let margin=sh_greater(a: 0.0,b: sh_raw(s.margin))\n\t\tlet off", "let margin=sh_raw(s.margin)\n\t\tlet off"),
+    ("D1r naive norm", "f64_from_bits(base_hypot(x: f64_to_bits(slope),y: 0x3ff0000000000000))", "f64_sqrt(slope*slope+1.0)"),
+    ("hypot omitted residual", "((ly+lx)+hy)+hx", "hy+hx"),
     ("margin", "sh_raw(s.margin)", "0.0"),
     ("circle radius", "if circle: ry=sh_raw(s.w)", "if circle: ry=0.0"),
     ("integer rounding", "return q+1", "return q"),
     ("high product", "if lhs!=rhs: return lhs>rhs", "if lhs!=rhs: return false"),
     ("ellipse offset", "else: extent=sh_arc(rx:,ry:,top: d,bottom: d,margin:)", "else: extent=rx"),
-    ("arc search", "for step in 0..<64:", "for step in 0..<1:"),
+    ("arc search", "let steps=sh_arc_steps(margin)", "let steps=1"),
     ("corners", "let first=lo+ay", "let first=lo"),
     ("normalization", "return sh_lesser(a: scale,b: length/total)", "return scale"),
     ("inline origin", "let x=sh_raw(s.ox)", "let x=0.0"),
@@ -35,7 +68,7 @@ edits = [
     ("winding", "winding: -1)", "winding: 1)"),
     ("fill rule", "if parity: return", "if not parity: return"),
     ("tie group", "y: mid)!=at: break", "y: mid)==at: break"),
-    ("tangent", "let t=margin*(slope/sh_norm(slope))", "let t=0.0"),
+    ("tangent", "let t=margin*(slope/norm)", "let t=0.0"),
     ("sort", "if item>=work[base+child]", "if item<=work[base+child]"),
     ("union", "if b>cursor: cursor=b", "if b>0: cursor=b"),
     ("last gap", "if cursor<width:", "if cursor>width:"),
@@ -46,7 +79,7 @@ edits = [
     ("refusal", "return 4294967296|as_u64(n+%1)", "return 4294967296|as_u64(n)"),
     ("limit", "if n==0xffffffff: return SH_LIMIT", "if n==0xffffffff: return 0"),
 ]
-d = Path(os.environ["LANE_ROOT"]) / "scratch"
+d = Path(os.environ["TMPDIR"])
 original = (d / "shapes.lsrk").read_text()
 failed = []
 for name, old, new in edits:
@@ -61,7 +94,7 @@ for name, old, new in edits:
         failed.append(name)
         continue
     test = subprocess.run(["node", "oracle/replay.mjs", wasm, d / "cases.jsonl"],
-                          capture_output=True, text=True, timeout=15)
+                          capture_output=True, text=True, timeout=60)
     if test.returncode and "AssertionError" in test.stderr:
         print("rejected", name, flush=True)
     else:

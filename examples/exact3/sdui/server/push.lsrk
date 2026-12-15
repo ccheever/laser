@@ -1,0 +1,230 @@
+const SS_MAX_HISTORY: u32=64
+const SS_MAX_SUBSCRIBER_QUEUE: u32=32
+
+@export_abi
+pub fn ss_push_hub_with_epoch(epoch: u64) -> u64:
+	if epoch==0: return 1
+	return epoch
+
+// The host supplies a candidate from its entropy source. Rotating the
+// channel invalidates every prior offset, even for a matching skeleton.
+@export_abi
+pub fn ss_push_epoch(base,previous,candidate: u64,replace: bool) -> u64:
+	if not replace: return ss_push_hub_with_epoch(base)
+	let next=ss_push_hub_with_epoch(candidate)
+	if next!=previous: return next
+	return ss_push_hub_with_epoch(previous+%1)
+
+@export_abi
+pub fn ss_push_shortcut(epoch,id,latest,client_epoch,client_id,last: u64,present: u32) -> bool:
+	return present==15 and epoch==client_epoch and id==client_id and latest>0 and last==latest-1
+
+// Return the first eligible history ordinal. 65 requests a cold checkpoint.
+@export_abi
+pub fn ss_push_resume(epoch,id,latest,client_epoch,client_id,last: u64,present: u32,history: Slice[u64]) -> u32:
+	if present!=3 or epoch!=client_epoch or id!=client_id or last>latest: return 65
+	if history.len>SS_MAX_HISTORY: return 65
+	var floor=latest
+	if history.len!=0:
+		floor=history[0]
+		if floor!=0: floor-=1
+	if last<floor: return 65
+	for i in 0..<history.len:
+		if history[i]>last: return i
+	return history.len
+
+// Ring metadata contains next write position, count, latest sequence,
+// skeleton id, and 64 pairs of sequence and storage handle. Return the
+// retired handle via release only after validation. Zero means no release.
+@export_abi
+pub fn ss_push_record(edit ring: Slice[u64],id,seq,handle: u64,edit release: Slice[u64]) -> bool:
+	if ring.len<132 or release.len==0 or handle==0: return false
+	if ring[0]>=64 or ring[1]>64 or ring[3]!=id or ring[2]>=seq: return false
+	let cursor=as_u32(ring[0])
+	let index=4+cursor*2
+	release[0]=0
+	if ring[1]==64:
+		release[0]=ring[index+1]
+	else:
+		ring[1]+=1
+	ring[index]=seq
+	ring[index+1]=handle
+	ring[0]=as_u64((cursor+1)%64)
+	ring[2]=seq
+	return true
+
+@export_abi
+pub fn ss_push_publish_delta(frame: Slice[u8],id,seq,active,latest: u64,attached,ready: bool) -> bool:
+	var tape: FixedArray[u64,196]=fixed_new()
+	return ss_push_accept(frame:,id:,seq:,active:,latest:,attached:,ready:,edit tape: tape.as_mut_slice())
+
+@export_abi
+pub fn ss_push_accept(frame: Slice[u8],id,seq,active,latest: u64,attached,ready: bool,edit tape: Slice[u64]) -> bool:
+	if tape.len<196 or attached or not ready or active!=id or latest>=seq: return false
+	var q=sw_budget(false)
+	let result=sw_decode(src: frame,sandbox: false,edit q:,edit t: tape)
+	return result.err==0 and tape[0]==3 and tape[1]==id and tape[2]==seq
+
+// An attempted send with no room, or a disconnected receiver, retires
+// the subscription. Leave the queued prefix readable until it drains.
+@export_abi
+pub fn ss_push_delivery(queued: u32,disconnected: bool) -> bool:
+	return not disconnected and queued<SS_MAX_SUBSCRIBER_QUEUE
+
+// Copy replay handles in sequence order. The history stays live until
+// replacement. 65 requests a checkpoint, 66 rejects invalid storage.
+@export_abi
+pub fn ss_push_replay(ring: Slice[u64],epoch,client_epoch,client_id,last: u64,present: u32,edit selected: Slice[u64]) -> u32:
+	if ring.len<132 or ring[0]>=64 or ring[1]>64: return 66
+	let n=as_u32(ring[1])
+	let start=(64+as_u32(ring[0])-n)%64
+	var history: FixedArray[u64,64]=fixed_new()
+	for j in 0..<n:
+		history[j]=ring[4+2*((start+j)%64)]
+	let skip=ss_push_resume(epoch:,id: ring[3],latest: ring[2],client_epoch:,client_id:,last:,present:,history: history.as_slice().take(n))
+	if skip==65: return 65
+	if selected.len<n-skip: return 66
+	for i in skip..<n:
+		selected[i-skip]=ring[5+2*((start+i)%64)]
+	return n-skip
+
+// The caller supplies the chronological writes of unattached publishers.
+// sorted holds a dense index for each u16 slot, zero for no override.
+// Replacing the caller's table is safe only after successful publication.
+@export_abi
+pub fn ss_push_overrides(s: Slice[u8],writes: Slice[u64],edit sorted: Slice[u32],edit live: Slice[u64]) -> u32:
+	if sorted.len<65536 or writes.len%3!=0: return 0xffffffff
+	for i in 0..<65536:
+		sorted[i]=0
+	let count=writes.len/3
+	for i in 0..<count:
+		let at=i*3
+		if writes[at]>65535 or writes[at+1]>2: return 0xffffffff
+		if writes[at+1]==2 and not sw_utf8(b: s,s: writes[at+2]): return 0xffffffff
+		sorted[as_u32(writes[at])]=at+1
+	var n: u32=0
+	for j in 0..<65536:
+		if sorted[j]==0: continue
+		if live.len-n<3: return 0xffffffff
+		let k=sorted[j]-1
+		for h in 0..<3:
+			live[n+h]=writes[k+h]
+		n+=3
+	return n
+
+@export_abi
+pub fn ss_push_checkpoint(id,latest: u64,s: Slice[u8],live: Slice[u64],edit dst: Slice[u8]) -> u64:
+	if live.len%3!=0 or live.len>196608: return 4
+	var chunks=(live.len+191)/192
+	if chunks==0 and latest!=0: chunks=1
+	var seq: u64=1
+	if latest>=as_u64(chunks) and chunks!=0: seq=latest-as_u64(chunks)+1
+	var c=sw_io()
+	var buf: FixedArray[u8,67584]=fixed_new()
+	for j in 0..<chunks:
+		let at=j*192
+		var n=live.len-at
+		if n>192: n=192
+		if seq>latest: seq=latest
+		let r=ss_screen_builder_try_encode_slot_delta(id:,seq:,s:,patches: live.tail(at).take(n),edit dst: buf.as_mut_slice())
+		if as_u32(r)==0:
+			let _=sw_stream_frame(edit b: dst,edit c:,src: buf.as_slice(),s: sw_span(p: 0,n: as_u32(r>>32)))
+			if c.err!=0: return 5
+		if seq<latest: seq+=1
+	return as_u64(c.p)<<32
+
+// A push transaction owns the lock from the directory lookup through
+// publication. Commands are attach, publish skeleton, diff, publish raw,
+// snapshot, subscribe, ping, count, epoch. Host completions carry only
+// resource handles or an opaque entropy sample. State stores stage, op,
+// epoch, salt, and queue capacity. Channel tags 0..3 denote missing,
+// listening without a skeleton, raw, and attached respectively.
+@export_abi
+pub fn ss_push_start(op: u32,edit tx: Slice[u64]) -> u32:
+	if op>8 or tx.len<5: return 0
+	tx[0]=1
+	tx[1]=as_u64(op)
+	tx[4]=as_u64(SS_MAX_SUBSCRIBER_QUEUE)
+	return 1
+
+@export_abi
+pub fn ss_push_locked(edit tx: Slice[u64],kind: u32,base,old,id: u64) -> u32:
+	if tx.len<5 or tx[0]!=1 or kind>3: return 0
+	let op=tx[1]
+	tx[0]=0
+	tx[2]=old
+	if kind==0: tx[2]=base
+	if op<=1:
+		tx[4]=3-op
+		if kind>=2:
+			tx[0]=2
+			tx[3]=old^id
+			return 2
+		tx[2]=ss_push_hub_with_epoch(base)
+		return 3
+	if op==2:
+		if kind==0: return 4
+		if kind!=3: return 5
+		tx[0]=6
+		return 6
+	if op==3:
+		if kind==2: return 7
+		return 8
+	if op==4:
+		if kind==3: return 9
+		return 8
+	if op==5:
+		if kind<2: return 10
+		if kind==2: return 11
+		return 12
+	if op==6 and kind!=0: return 13
+	if op==7 and kind!=0: return 14
+	if op==8: return 15
+	return 8
+
+@export_abi
+pub fn ss_push_complete(edit tx: Slice[u64],payload: u64) -> u32:
+	if tx.len<5: return 0
+	let stage=tx[0]
+	tx[0]=0
+	if stage==2:
+		tx[2]=ss_push_epoch(base: 0,previous: tx[2],candidate: payload,replace: true)
+		return 3
+	if stage==6:
+		if payload==0: return 8
+		return 16
+	return 0
+
+@export_abi
+pub fn ss_push_error(request: u32,channel: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if request!=4 and request!=5: return 0
+	var c=sw_io()
+	let _=sw_text(edit b: dst,edit c:,t: b"push channel '")
+	let _=sw_text(edit b: dst,edit c:,t: channel)
+	var split: u32=0
+	if request==4:
+		let _=sw_text(edit b: dst,edit c:,t: b"' is not initialized")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"call PushHub::attach_session before update_session")
+	else:
+		let _=sw_text(edit b: dst,edit c:,t: b"' has no attached ScreenSession")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"call PushHub::attach_session to manage slot state via ScreenSession")
+	if c.err!=0: return 0
+	return sw_span(p: split,n: c.p)
+
+@export_abi
+pub fn ss_push_frame(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var c=sw_io()
+	let _=sw_stream_frame(edit b: dst,edit c:,src: s,s: sw_span(p: 0,n: s.len))
+	if c.err!=0: return 0
+	return c.p
+
+@export_abi
+pub fn ss_push_reset(id,seq: u64,edit ring: Slice[u64]) -> bool:
+	if ring.len<132: return false
+	ring[0]=0
+	ring[1]=0
+	ring[2]=seq
+	ring[3]=id
+	return true

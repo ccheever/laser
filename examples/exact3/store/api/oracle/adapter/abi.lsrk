@@ -1,0 +1,55 @@
+@export_abi
+fn sapi_check(key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let r=sapi_validate_key(key)
+	return r.status
+
+@export_abi
+fn sapi_add(edit meta: Slice[u64], edit data: Slice[u8], key, value: Slice[u8], deleted: bool) -> u32:
+	facets no_gc, fuel
+	var b=sapi_batch()
+	if meta[0]!=0:
+		b.used=as_u32(meta[0])
+		b.remaining=meta[1]
+	let status=sapi_submit(edit batch: b, edit data:, key:, value:, deleted:)
+	meta[0]=as_u64(b.used)
+	meta[1]=b.remaining
+	meta[2]=b.detail
+	return status
+
+@export_abi
+fn sapi_offsets(data: Slice[u8], pos: u32, edit row: Slice[u32]) -> bool:
+	if pos==data.len: return false
+	let r=sapi_entry(data:, pos:)
+	row[0]=r.key
+	row[1]=r.value
+	row[2]=r.next
+	row[3]=0
+	if r.deleted: row[3]=1
+	return true
+
+@export_abi
+fn sapi_bounds(low, high, limit: u32, lo, hi: Slice[u8], empty: bool, edit meta: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let r=SapiRange(lo: low, hi: high, limit:, reverse: false)
+	var check=sapi_has_entries(r:, lo:, hi:)
+	if empty: check=sapi_empty_visit(r:, lo:, hi:)
+	meta[0]=check.detail
+	return check.status
+
+@export_abi
+fn sapi_empty(keys: Slice[u8], edit dst: Slice[u8], edit meta: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let r=sapi_empty_many(keys:, edit dst:)
+	meta[0]=r.detail
+	return r.status
+
+@export_abi
+fn sapi_format(status: u32, detail, recorded: u64, reason: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if status==0: return sapi_kind(edit dst:, pos: 0, kind: as_u32(detail))
+	return sapi_display(edit dst:, r: SapiResult(status:, detail:, recorded:), reason:)
+
+@export_abi
+fn sapi_default_durable() -> bool:
+	return sapi_opened_durable()

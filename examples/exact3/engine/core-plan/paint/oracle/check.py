@@ -1,0 +1,184 @@
+"""Run from paint/. All intermediate files including mutated sources go in scratch."""
+import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
+from pathlib import Path
+
+root = Path.cwd()
+target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+target.mkdir(parents=True, exist_ok=True)
+work = Path(tempfile.mkdtemp(prefix="cp_paint_", dir=target))
+os.environ["TMPDIR"] = str(work)
+laser = os.environ["LASER"]
+mode = sys.argv[1] if len(sys.argv)>1 else "all"
+focus=os.getenv("PAINT_FOCUS") if "KMUTATE_ROOT" in os.environ else None
+vectors = (root/"oracle/vectors.tsv").read_text()
+pin = Path(os.getenv("KPORT","."))/"compiler-pin"
+report = dict(host=platform.platform(), rust_pin=os.getenv("EXACT3_PIN"),
+              laser_pin=pin.read_text().strip() if pin.exists() else os.environ["LASER_PIN"],
+              laser_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
+              rustc=subprocess.check_output(["rustc","--version"],text=True).strip(),
+              rungs={"1":[],"2":[],"3":[]})
+rust = Path(os.environ.get("RUST_TREE",".")).resolve()
+
+def run(rung,*cmd,cwd=work,refuse=False,**info):
+    args=list(map(str,cmd))
+    r=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    label=shlex.join(args).replace(os.environ["CARGO_TARGET_DIR"],str(target))
+    for path,name in [(work,"BUILD"),(root,"PAINT"),(laser,"LASER"),(target,"CARGO_TARGET_DIR"),(rust,"RUST_TREE")]:
+        label=label.replace(str(path),"$"+name)
+    rec=dict(command=label,exit=r.returncode,**info)
+    report["rungs"][str(rung)].append(rec)
+    lean=re.search(r'(\d+)/(\d+) sites Lean-certified',r.stdout)
+    if lean:
+        rec.update(approved=int(lean[1]),residual=int(lean[2])-int(lean[1]))
+    tests=re.search(r'(\d+)/(\d+) passed',r.stdout)
+    if tests:
+        rec.update(passed=int(tests[1]),tests=int(tests[2]))
+    if refuse:
+        rec["refused"]=bool(r.returncode and tests and int(tests[1])<int(tests[2]))
+    if (not refuse and r.returncode) or (refuse and not rec["refused"]):
+        print(r.stdout[-2000:])
+        raise RuntimeError(label)
+    print(label[:90],r.returncode,flush=True)
+    return r.stdout
+
+def harness(record=False):
+    log=run(2,"cargo","build","--offline","--locked","--release","-p","exact-core-plan","--message-format=json",cwd=rust)
+    paths=[Path(f) for line in log.splitlines() if line.startswith("{")
+           for f in json.loads(line).get("filenames",[]) if f.endswith((".rlib",".so",".dylib"))]
+    crate,=[f for f in paths if f.name.startswith("libexact_core_plan")]
+    flags=["-Cpanic=abort","--extern",f"exact_core_plan={crate}",
+           *sorted({f"-Ldependency={f.parent}" for f in paths})]
+    for dep in ["exact_plan","exact_core"]:
+        path,=[f for f in paths if f.name.startswith(f"lib{dep}-")]
+        flags+=["--extern",f"{dep}={path}"]
+    if mode=="bench":
+        return bench(flags)
+    run(2,"rustc","--edition=2021","-O",*flags,root/"oracle/main.rs","-o","harvest")
+    data=run(2,"./harvest")
+    if record:
+        Path("oracle/vectors.tsv").write_text(data)
+    elif data!=vectors:
+        raise ValueError("the pinned vectors changed")
+
+def bench(flags):
+    os.environ["PAINT_ABI"]=str(work/"abi")
+    run(2,"rustc","--edition=2021","-O","-Adead_code",*flags,root/"oracle/bench.rs",
+        "-L","abi","-lstatic=cppaint","-o","bench")
+    samples=[]
+    for i in range(10):
+        pair={}
+        for arm in (["rust","k"] if i%2==0 else ["k","rust"]):
+            ns,checksum=map(int,run(2,"time","-o","rss","-f","%M","./bench",arm).split())
+            pair[arm]=dict(ns=ns,peak_kib=int((work/"rss").read_text()),checksum=checksum)
+        assert pair["k"]["checksum"]==pair["rust"]["checksum"]
+        if i:
+            samples.append(pair)
+            print(pair)
+    baseline=dict(workload="field lookup",repetitions=5000,host=report["host"],pairs=samples)
+    Path("baseline.json").write_text(json.dumps(baseline,indent=2)+"\n")
+
+def suite():
+    lines=[]
+    for row in vectors.splitlines():
+        kind,*a=row.split("\t")
+        if focus=="paint" and kind not in ("op","symbol"): continue
+        if focus=="baked" and kind not in ("clear","table"): continue
+        if kind=="clear":
+            name,theme,answer=a
+            text="".join(f"\\x{b:02x}" for b in bytes.fromhex(name))
+            lines.append(f'cp_baked_scalar_clear(word: b"{text}", themed: {theme})=={answer}')
+        elif kind=="table":
+            decl,scalar,string,clear,answer=a
+            lines.append(f"cp_baked_needs_table(declaration: {decl}, scalar: {scalar}, string: {string}, clear: {clear})=={answer}")
+        elif kind=="op":
+            args=", ".join(f"{key}: {value}" for key,value in zip("code a b sub field tag x y mask".split(),a,strict=True))
+            lines.append(f"cp_paint_check_op({args})")
+        elif kind=="symbol":
+            k,r,c,expect=a
+            lines.append(f"cp_paint_inputs_symbol(kind: {k}, rendering: {r}, count: {c})=={expect}")
+        elif kind=="press":
+            bits,alpha,scale=a
+            lines.append(f'cp_press_opacity_active({bits})=={alpha} and cp_press_scale_active({bits})=={scale}')
+        elif kind in ("shadow","anim"):
+            data,other,equal,count,is_exit=a
+            left,right=["".join(f"\\x{b:02x}" for b in bytes.fromhex(h)) for h in (data,other)]
+            anim=str(kind=="anim").lower()
+            lines.append(f'cp_paint_check_list(data: b"{left}", other: b"{right}", equal: {equal}, count: {count}, exit: {is_exit}, anim: {anim})')
+        elif kind=="field":
+            name,code,ok=a
+            text="".join(f"\\x{b:02x}" for b in name.encode())
+            lines.append(f'cp_field(b"{text}")=={code}')
+            if code!="4294967295":
+                lines.append(f'cp_paint_field_supports_open_scalar({int(code)&255})=={ok}')
+        else:
+            raise ValueError(row)
+    private={"paint":["ops"],"baked":["baked"]}.get(focus,["lists","ops","baked","rows"])
+    body="".join(Path(f"oracle/{name}.lsrk").read_text() for name in private)
+    for i in range(0,len(lines),20):
+        body+=f"\n@export_abi\npub fn test_cp_paint_{i}() -> bool:\n\tfacets no_gc, fuel\n"
+        body+="".join("\tif not ("+s+"): return false\n" for s in lines[i:i+20])
+        body+="\treturn true\n"
+    return body
+
+edits={"theme":("if themed: return false","if themed: return true"),
+       "guard":("select: 32768","select: 0"),
+       "number_key":("table[at+4]==hi","table[at+4]==0"),
+       "palette":("rendering!=2","rendering!=3"),
+       "percent":("value)/100.0","value)/10.0"),
+       "pivot":("point-half*size","point+half*size"),
+       "tint":("tag=sub+1","tag=sub+2"),
+       "opacity":("one-f32_from_bits(bits)>eps","one-f32_from_bits(bits)<eps"),
+       "scale":("diff< -eps","diff> -eps"),
+       "shadow":("inputs[1]=id","inputs[0]=id"),
+       "stop":("mask>63","mask>=63"),
+       "exit":("if exit: slot=4","if exit: slot=2"),
+       "alias":('b"layout_transition"','b"Layout_transition"'),
+       "open":("tag<=16","tag<16"), "side":("31|(1<<8)","31|(0<<8)")}
+
+def check():
+    base=Path("vendor/base/004/text.lsrk").read_text()
+    # The same whole provider functions are selected by the lead join.
+    provider=base[:base.index("// Case data")]+base[base.index("pub fn base_whitespace("):]
+    schema=Path(os.getenv("PAINT_TYPES","../types.lsrk")).read_text()
+    source=schema+"\n"+provider+"\n"+"\n".join(Path(f).read_text() for f in Path("join.txt").read_text().splitlines())
+    if focus in ("paint","baked"):
+        source=provider+Path("paint_field.lsrk").read_text()+Path(focus+".lsrk").read_text()
+    tests=suite()
+    (work/"paint.lsrk").write_text(source)
+    (work/"replay.lsrk").write_text(source+tests)
+    if mode=="replay":
+        run(2,laser,"test","replay.lsrk")
+        return
+    run(1,laser,"verify","paint.lsrk","--lean")
+    run(1,laser,"build","paint.lsrk","--release","--lean","--emit-abi","abi","--static-lib","abi/libcppaint.a")
+    if mode=="integrate":
+        from integrate import integrated
+        return integrated(work,rust,report["rungs"]["3"])
+    harness()
+    if mode=="bench": return
+    run(2,laser,"test","replay.lsrk",vectors=len(vectors.splitlines()))
+    run(1,laser,"build","replay.lsrk","--release","--lean","--target=wasm32","-o","replay.wasm")
+    names=re.findall(r'pub fn (test_cp_\w+)',tests)
+    run(2,"node",root/"oracle/wasm.js","replay.wasm",*names,count=len(names))
+    if mode=="probe": return
+    for seed,(before,after) in edits.items():
+        assert source.count(before)==1, seed
+        (work/"fault.lsrk").write_text(source.replace(before,after)+tests)
+        run(2,laser,"test","fault.lsrk",refuse=True,seed=seed)
+
+    if mode=="all":
+        from integrate import integrated
+        integrated(work,rust,report["rungs"]["3"])
+
+if __name__=="__main__":
+ try:
+    check()
+ except Exception as error:
+    print("Logs in",work)
+    report["failure"]=str(error)
+    raise
+ else:
+    shutil.rmtree(work)
+ finally:
+    if mode not in ("bench","replay","probe"):
+        Path("integration.json" if mode=="integrate" else "evidence.json").write_text(json.dumps(report,indent=2)+"\n")

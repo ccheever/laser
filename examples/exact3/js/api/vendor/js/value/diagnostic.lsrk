@@ -1,0 +1,42 @@
+// The enum diagnostic uses the Debug representation of Rust strings.
+// Escape separators, controls, unassigned and grapheme-extending scalars.
+fn jv_interval(cp: u32, s: Slice[u8]) -> bool:
+	let end=s.len/8
+	for i in 0..<end:
+		if cp<jv_word(s:, at: i*8): return false
+		if cp<jv_word(s:, at: i*8+4): return true
+	return false
+
+fn jv_debug_char(edit buf: Arena[u8], cp: u32) -> bool:
+	if cp>=32 and cp<=126 and cp!=34 and cp!=92: return buf.push(as_u8(cp))
+	if cp>=128 and not jv_debug_special(cp:): return jv_scalar(edit pool: buf, x: cp)
+	if not buf.push(92): return false
+	if cp==34 or cp==92: return buf.push(as_u8(cp))
+	if cp==0: return buf.push(48)
+	if cp==9: return buf.push(116)
+	if cp==10: return buf.push(110)
+	if cp==13: return buf.push(114)
+	if not jv_append(edit buf:, s: b"u{"): return false
+	let hex=b"0123456789abcdef"
+	for i in 0..<6:
+		let x=cp>>((5-i)*4)
+		if x!=0 and not buf.push(hex[x&15]): return false
+	return buf.push(125)
+
+fn jv_debug_string(edit buf: Arena[u8], pool: Arena[u8], off, n: u32) -> bool:
+	if not buf.push(34): return false
+	var at=off
+	let stop=off+n
+	for i in 0..<40:
+		if at==stop: break
+		var cp=as_u32(pool[at])
+		at+=1
+		if cp>=128:
+			let w=jv_width(x: cp, y: as_u32(pool[at]))
+			cp=cp&(127>>w)
+			for j in 1..<w:
+				cp=(cp<<6)|(as_u32(pool[at])&63)
+				at+=1
+		if not jv_debug_char(edit buf:, cp:): return false
+	if at<stop and not jv_scalar(edit pool: buf, x: 8230): return false
+	return buf.push(34)

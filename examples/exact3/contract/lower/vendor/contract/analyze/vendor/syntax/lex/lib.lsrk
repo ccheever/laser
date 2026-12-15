@@ -1,0 +1,75 @@
+fn cs_span_at(line, col, end_col, source_id: u32) -> CsSpan:
+  return CsSpan(line:, col:, end_col:, source_id:, expression: 0)
+
+fn cs_span_point(line, col: u32) -> CsSpan:
+  return cs_span_at(line:, col:, end_col: col, source_id: 0)
+
+fn cs_span_token(span: CsSpan) -> CsSpan:
+  return cs_span_at(line: span.line, col: span.col, end_col: span.end_col, source_id: span.source_id)
+
+fn cs_span_eq(a, b: CsSpan) -> bool:
+  return a.line==b.line and a.col==b.col and a.end_col==b.end_col and a.source_id==b.source_id
+
+fn cs_span_cmp(a, b: CsSpan) -> i32:
+  if a.line<b.line: return -1
+  if a.line>b.line: return 1
+  if a.col<b.col: return -1
+  if a.col>b.col: return 1
+  if a.end_col<b.end_col: return -1
+  if a.end_col>b.end_col: return 1
+  if a.source_id<b.source_id: return -1
+  if a.source_id>b.source_id: return 1
+  return 0
+
+fn cs_span_partial_cmp(a, b: CsSpan) -> i32:
+  return cs_span_cmp(a:, b:)
+
+// Hash writes the coordinate tuple into the caller's hasher input.
+fn cs_span_hash(span: CsSpan, edit words: Slice[u32]) -> bool:
+  if words.len<4: return false
+  words[0]=span.line
+  words[1]=span.col
+  words[2]=span.end_col
+  words[3]=span.source_id
+  return true
+
+fn cs_bytes(edit dst: Slice[u8], pos: u32, src: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if pos>dst.len or src.len>dst.len-pos: return CS_NONE
+  for i in 0..<src.len:
+    dst[pos+i]=src[i]
+  return pos+src.len
+
+fn cs_append_number(edit dst: Slice[u8], pos, num: u32) -> u32:
+  if pos>dst.len: return CS_NONE
+  var temp: FixedArray[u8, 24]=fixed_new()
+  let count=base_digits(bits: as_u64(num), signed: false, edit dst: temp.as_mut_slice())
+  let data=temp.as_slice()
+  let digits=data.take(as_u32(count))
+  return cs_bytes(edit dst:, pos:, src: digits)
+
+fn cs_span_fmt(span: CsSpan, edit dst: Slice[u8]) -> u32:
+  let n=cs_append_number(edit dst:, pos: 0, num: span.line)
+  let p=cs_bytes(edit dst:, pos: n, src: b":")
+  return cs_append_number(edit dst:, pos: p, num: span.col)
+
+fn cs_span_debug_fmt(span: CsSpan, edit dst: Slice[u8]) -> u32:
+  var n=cs_bytes(edit dst:, pos: 0, src: b"Span { line: ")
+  n=cs_append_number(edit dst:, pos: n, num: span.line)
+  n=cs_bytes(edit dst:, pos: n, src: b", col: ")
+  n=cs_append_number(edit dst:, pos: n, num: span.col)
+  n=cs_bytes(edit dst:, pos: n, src: b", end_col: ")
+  n=cs_append_number(edit dst:, pos: n, num: span.end_col)
+  n=cs_bytes(edit dst:, pos: n, src: b", source_id: ")
+  n=cs_append_number(edit dst:, pos: n, num: span.source_id)
+  return cs_bytes(edit dst:, pos: n, src: b" }")
+
+@export_abi
+pub fn cs_typed_event(event, control: Slice[u8], edit dst: Slice[u8]) -> u32:
+  if cs_invalid_utf8(event)!=CS_NONE or cs_invalid_utf8(control)!=CS_NONE: return CS_NONE
+  if base_compare(a: event, b: b"selectionchange")==0:
+    if base_compare(a: control, b: b"field")==0 or base_compare(a: control, b: b"markdown")==0:
+      return cs_bytes(edit dst:, pos: 0, src: b"beforeinput")
+  if base_compare(a: event, b: b"navigate")==0 and base_compare(a: control, b: b"iframe")==0:
+    return cs_bytes(edit dst:, pos: 0, src: b"framenavigate")
+  return cs_bytes(edit dst:, pos: 0, src: event)

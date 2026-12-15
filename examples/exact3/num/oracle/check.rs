@@ -69,6 +69,8 @@ fn css(s: &str) {
 
 fn main() {
     replay();
+    let (mut css_tuples, mut basis_points, mut dates, mut names_checked, mut debug) =
+        (0, 0, 0, 0, 0);
     let mut seed = 0x355122817u64;
     let alphabet = b"09.8eE+-x1 ";
     for i in 0..10000 {
@@ -77,11 +79,14 @@ fn main() {
             seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
             s.push(alphabet[(seed >> 32) as usize % alphabet.len()] as char);
         }
-        css(&s);
-        css(&format!("{s}%"));
+        for text in [&s, &format!("{s}%")] {
+            css(text);
+            css_tuples += 1;
+        }
         for f in [f32::from_bits(seed as u32), (seed as i32) as f32 / 100.] {
             let p = k::num_roundtrip_basis_points(f.to_bits()).unwrap();
             assert_eq!(p.present.then_some(p.value), pin::roundtrip_basis_points(f));
+            basis_points += 1;
         }
     }
     for s in ["", "x"] {
@@ -105,10 +110,10 @@ fn main() {
             assert_eq!(&dst[..w.end as usize], expected.as_bytes());
         }
     }
-    println!("20000 CSS tuples and 20000 basis points passed");
     for day in (-800000..=1000).chain([i64::MAX, i64::MIN, i64::MAX - 719468, i64::MAX - 719467]) {
         let got = k::num_civil(day).unwrap();
         assert_eq!((got.year, got.month, got.day), pin::date::civil(day));
+        dates += 1;
     }
     let mut buf = [0; 12];
     for (names, writer) in [
@@ -121,10 +126,10 @@ fn main() {
         for (i, name) in names.iter().enumerate() {
             let w = writer(&mut buf, i as u32).unwrap();
             assert_eq!(&buf[..w.end as usize], name.as_bytes());
+            names_checked += 1;
         }
         assert_eq!(writer(&mut buf, names.len() as u32).unwrap().status, 2);
     }
-    println!("801005 civil dates and 19 names passed");
     for v in [1e-4, 1e-5, 0.1, 1e16, 1e30, -0.0, f64::MAX, f64::NAN] {
         let f = v as f32;
         macro_rules! debug {
@@ -151,13 +156,16 @@ fn main() {
                 };
                 let w = k::num_debug(&mut buf, bits, mode as u32, 7, pretty != 0).unwrap();
                 assert_eq!(&buf[..w.end as usize], s.as_bytes(), "{s}");
+                debug += 1;
             }
         }
     }
-    templates(seed);
+    let (template_writes, utf8) = templates(seed);
+    println!("native_counts css_tuples={css_tuples} basis_points={basis_points} dates={dates} names={names_checked} debug={debug} template_writes={template_writes} utf8={utf8}");
 }
 
-fn templates(mut seed: u64) {
+fn templates(mut seed: u64) -> (usize, usize) {
+    let (mut writes, mut utf8) = (0, 0);
     let alphabet = ['{', '}', '{', '}', 'x', '💬', 'λ', '\0'];
     for i in 0..5000 {
         let mut t = String::new();
@@ -220,6 +228,7 @@ fn templates(mut seed: u64) {
                 assert_eq!((w.end, w.left), (end as u32, (cap - end) as u32));
                 assert_eq!(&dst[..end], &wanted.as_bytes()[..end]);
                 assert!(dst[len.min(cap)..].iter().all(|b| *b == 0xaa));
+                writes += 1;
             }
         }
     }
@@ -241,10 +250,12 @@ fn templates(mut seed: u64) {
             k::num_piece(&mut dst, 0, 0, 2, &bytes).unwrap().status == 0,
             valid
         );
+        utf8 += 1;
         assert_eq!(
             k::num_fill(&mut dst, &bytes, &[], &[]).unwrap().status == 0,
             valid
         );
+        utf8 += 1;
     }
-    println!("30000 template writes and 131072 UTF-8 checks passed");
+    (writes, utf8)
 }

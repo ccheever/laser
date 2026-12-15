@@ -1,0 +1,21 @@
+iv!=12|iv!=8|check0
+tag[15]=1|tag[15]=2|seal0
+rcon: u8=1|rcon: u8=2|seal1
+if key.len==0|if key.len==1|empty
+pad[i]^54|pad[i]^55|mac256
+tag): return 0|tag): return 1|verify256_0
+if iterations==0|if iterations==1|pb256_0_32
+counter.as_slice().tail(3)|counter.as_slice().tail(2)|hkdf256_42
+expanded[0]&248|expanded[0]&240|seed2
+as_u32(r[i])|as_u32(r[i])+1|edsign
+key.len!=32 or sig.len!=64|key.len==32 or sig.len!=64|edverify0
+secret.len<24|secret.len<32|scalar24
+tag: 1,seed: seed|tag: 0,seed: seed|psign
+a: 72,b: 88|a: 64,b: 88|pverify0
+key[0]!=2 and key[0]!=3|key[0]!=2 or key[0]!=3|pverify2
+em[em.len-1]!=188|em[em.len-1]!=187|rsa0_1
+em[1]!=1|em[1]!=2|rsa1_1
+if seq==0 or as_u32(seq)!=key.len: return false|if seq==0 or as_u32(seq)!=key.len: return true|rsa1_0
+invalid IV length|invalid iv length|display1
+if not ok: return 9|if not ok: return 10|rng
+as_u64(sc_size(as_u32(expected)))*255|as_u64(sc_size(as_u32(expected)))*254|hkdferror

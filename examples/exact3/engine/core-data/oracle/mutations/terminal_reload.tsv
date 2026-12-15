@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+terminal_reload.lsrk	5	1	not terminal	true	refused	1	if not terminal: return 0
+terminal_reload.lsrk	5	1	not	(removed)	refused	1	if not terminal: return 0
+terminal_reload.lsrk	5	1	not terminal	false	refused	1	if not terminal: return 0
+terminal_reload.lsrk	6	1	rows.len%3!=0	true	refused	1	if rows.len%3!=0: return CD_NONE
+terminal_reload.lsrk	6	1	rows.len%3!=0	false	refused	1	if rows.len%3!=0: return CD_NONE
+terminal_reload.lsrk	6	1	!=	==	refused	1	if rows.len%3!=0: return CD_NONE
+terminal_reload.lsrk	9	1	<	<=	refused	0	for i in 0..<n:
+terminal_reload.lsrk	11	1	(rows[p]&63)!=32	true	refused	1	if (rows[p]&63)!=32: continue
+terminal_reload.lsrk	11	1	!=	==	refused	1	if (rows[p]&63)!=32: continue
+terminal_reload.lsrk	12	1	dst.len-count<3	false	refused	1	if dst.len-count<3: return CD_NONE
+terminal_reload.lsrk	12	1	<	<=	refused	1	if dst.len-count<3: return CD_NONE
+terminal_reload.lsrk	12	1	dst.len-count<3	true	refused	1	if dst.len-count<3: return CD_NONE
+terminal_reload.lsrk	21	1	not terminal	true	refused	1	if not terminal: return 0
+terminal_reload.lsrk	21	1	not	(removed)	refused	1	if not terminal: return 0
+terminal_reload.lsrk	22	1	dst.len<live.len	true	refused	1	if dst.len<live.len: return CD_NONE
+terminal_reload.lsrk	23	1	<	<=	refused	0	for i in 0..<live.len: dst[i]=live[i]
+terminal_reload.lsrk	28	1	not	(removed)	refused	1	if not terminal: return 0
+terminal_reload.lsrk	28	1	not terminal	false	refused	1	if not terminal: return 0
+terminal_reload.lsrk	34	1	family	false	refused	1	if family: flags=flags|1
+terminal_reload.lsrk	34	1	family	true	refused	1	if family: flags=flags|1
+terminal_reload.lsrk	35	1	closed	true	refused	1	if closed: flags=flags|2
+terminal_reload.lsrk	36	1	active	false	refused	1	if active: flags=flags|4
+terminal_reload.lsrk	36	1	active	true	refused	1	if active: flags=flags|4
+terminal_reload.lsrk	37	1	cd_eq(a: source, b: b"exactViewport")	true	refused	1	if cd_eq(a: source, b: b"exactViewport"): flags=flags|8
+terminal_reload.lsrk	37	1	cd_eq(a: source, b: b"exactViewport")	false	refused	0	if cd_eq(a: source, b: b"exactViewport"): flags=flags|8
+terminal_reload.lsrk	38	1	cd_eq(a: source, b: b"exactSurface")	true	refused	1	if cd_eq(a: source, b: b"exactSurface"): flags=flags|16
+terminal_reload.lsrk	38	1	cd_eq(a: source, b: b"exactSurface")	false	refused	1	if cd_eq(a: source, b: b"exactSurface"): flags=flags|16
+terminal_reload.lsrk	39	1	asked	false	refused	1	if asked: flags=flags|32
+terminal_reload.lsrk	39	1	asked	true	refused	1	if asked: flags=flags|32
+terminal_reload.lsrk	46	1	source.len>dst.len or args.len>dst.len-source.len	false	refused	1	if source.len>dst.len or args.len>dst.len-source.len: return false
+terminal_reload.lsrk	46	1	>	>=	refused	2	if source.len>dst.len or args.len>dst.len-source.len: return false
+terminal_reload.lsrk	46	1	source.len>dst.len or args.len>dst.len-source.len	true	refused	1	if source.len>dst.len or args.len>dst.len-source.len: return false
+terminal_reload.lsrk	46	1	or	and	refused	1	if source.len>dst.len or args.len>dst.len-source.len: return false
+terminal_reload.lsrk	46	1	false	true	refused	1	if source.len>dst.len or args.len>dst.len-source.len: return false
+terminal_reload.lsrk	47	1	<	<=	refused	0	for i in 0..<source.len: dst[i]=source[i]
+terminal_reload.lsrk	49	1	true	false	refused	1	return true
+terminal_reload.lsrk	55	1	not	(removed)	refused	1	if not terminal or not linked: return current_id
+terminal_reload.lsrk	55	1	not terminal or not linked	true	refused	1	if not terminal or not linked: return current_id
+terminal_reload.lsrk	55	1	or	and	refused	1	if not terminal or not linked: return current_id
+terminal_reload.lsrk	55	1	not terminal or not linked	false	refused	1	if not terminal or not linked: return current_id

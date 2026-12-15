@@ -1,0 +1,136 @@
+fn pt_finite(x: f32) -> bool:
+	return (f32_to_bits(x)&0x7fffffff)<0x7f800000
+
+fn pt_valid(rect: PtRect) -> bool:
+	return pt_finite(rect.left) and pt_finite(rect.top) and pt_finite(rect.right) and pt_finite(rect.bottom)
+
+fn pt_clip(x: f32, limit: u32) -> f32:
+	let bound=f64_to_f32(u32_to_f64(limit))
+	if x<0.0: return 0.0
+	if x>bound: return bound
+	return x
+
+fn pt_center(rect: PtRect, w,h: u32) -> PtPoint:
+	let empty=PtPoint(x: 0.0,y: 0.0,valid: false)
+	if not pt_valid(rect): return empty
+	let x0=pt_clip(x: rect.left,limit: w)
+	let x1=pt_clip(x: rect.right,limit: w)
+	let y0=pt_clip(x: rect.top,limit: h)
+	let y1=pt_clip(x: rect.bottom,limit: h)
+	if x1<=x0 or y1<=y0: return empty
+	let half: f32=0.5
+	return PtPoint(x: (x0+x1)*half,y: (y0+y1)*half,valid: true)
+
+fn pt_same(src: Slice[u8], a,b,n: u32) -> bool:
+	for i in 0..<n:
+		if src[a+i]!=src[b+i]: return false
+	return true
+
+fn pt_owner_eq(src: Slice[u8], a,b: u32) -> bool:
+	let n=src.read_u32_le(a)
+	if n!=src.read_u32_le(b): return false
+	return pt_same(src:,a: a+4,b: b+4,n:)
+
+// A row starts with a length-prefixed owner followed by a flags byte,
+// four rectangle and two point components, then an occluder count.
+// The returned permutation borrows occluder payloads by flat index.
+fn pt_summary(src: Slice[u8], start,key: u32, edit dst: Slice[u32], at: u32) -> u32:
+	var rect=PtRect(left: 0.0,top: 0.0,right: 0.0,bottom: 0.0)
+	var pt=PtPoint(x: 0.0,y: 0.0,valid: false)
+	var found=false
+	var checked=false
+	var visible=false
+	var p=start
+	var cursor: u32=0
+	var count: u32=0
+	for i in 0..<src.len:
+		if p==src.len: break
+		let q=p+4+src.read_u32_le(p)
+		let covers=src.read_u32_le(q+25)
+		if pt_owner_eq(src:,a: key,b: p):
+			let r=PtRect(left: f32_from_bits(src.read_u32_le(q+1)),top: f32_from_bits(src.read_u32_le(q+5)),right: f32_from_bits(src.read_u32_le(q+9)),bottom: f32_from_bits(src.read_u32_le(q+13)))
+			if pt_valid(r):
+				if not found or r.left<rect.left: rect.left=r.left
+				if not found or r.top<rect.top: rect.top=r.top
+				if not found or r.right>rect.right: rect.right=r.right
+				if not found or r.bottom>rect.bottom: rect.bottom=r.bottom
+				found=true
+			let flags=as_u32(src[q])
+			if (flags&1)!=0: checked=true
+			if not visible and (flags&2)!=0:
+				visible=true
+				let x=f32_from_bits(src.read_u32_le(q+17))
+				let y=f32_from_bits(src.read_u32_le(q+21))
+				if (flags&4)!=0 and pt_finite(x) and pt_finite(y):
+					pt=PtPoint(x:,y:,valid: true)
+				else:
+					pt=pt_center(rect: r,w: src.read_u32_le(0),h: src.read_u32_le(4))
+			for j in 0..<covers:
+				dst[at+9+count]=cursor+j
+				count+=1
+		cursor+=covers
+		p=q+29
+	var verdict: u32=0
+	if not checked:
+		pt=pt_center(rect:,w: src.read_u32_le(0),h: src.read_u32_le(4))
+	if checked: verdict=2
+	if checked and not visible:
+		verdict=6
+	else:
+		count=0
+	if pt.valid: verdict+=1
+	dst[at+1]=verdict
+	dst[at+2]=f32_to_bits(rect.left)
+	dst[at+3]=f32_to_bits(rect.top)
+	dst[at+4]=f32_to_bits(rect.right)
+	dst[at+5]=f32_to_bits(rect.bottom)
+	dst[at+6]=f32_to_bits(pt.x)
+	dst[at+7]=f32_to_bits(pt.y)
+	dst[at+8]=count
+	return at+9+count
+
+// Input header holds width, height, cap and optional target owner.
+// Reserve nine words per look plus all occluders and a truncation flag.
+@export_abi
+pub fn pt_owners(src: Slice[u8], edit dst: Slice[u32]) -> u32:
+	if src.len<16 or dst.len==0: return 0
+	let cap=src.read_u32_le(8)
+	let target=src.read_u32_le(12)
+	if target>src.len-16: return 0
+	let start=16+target
+	var p=start
+	var room=dst.len-1
+	for i in 0..<src.len:
+		if p==src.len: break
+		if src.len-p<33 or room<9: return 0
+		let n=src.read_u32_le(p)
+		if n>src.len-p-33: return 0
+		p=p+33+n
+		let covers=src.read_u32_le(p-4)
+		if covers>room-9: return 0
+		room=room-9-covers
+	p=start
+	dst[0]=0
+	var at: u32=1
+	var groups: u32=0
+	for i in 0..<src.len:
+		if p==src.len: break
+		let key=p
+		p=p+33+src.read_u32_le(p)
+		if target!=0 and not pt_owner_eq(src:,a: 12,b: key): continue
+		var prev=start
+		var duplicate=false
+		for j in 0..<i:
+			if pt_owner_eq(src:,a: prev,b: key):
+				duplicate=true
+				break
+			prev=prev+33+src.read_u32_le(prev)
+		if duplicate: continue
+		if groups>=cap:
+			dst[0]=1
+			break
+		dst[at]=i
+		at=pt_summary(src:,start:,key:,edit dst:,at:)
+		groups+=1
+		if target!=0: break
+	return at

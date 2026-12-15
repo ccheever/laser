@@ -1,0 +1,612 @@
+# File host research
+
+## Unit and light requests
+
+The oracle links the stock file host and includes the original private
+debt and pool modules in an example. It extracts three boundary inputs
+from held_tests.rs and adds zero and u64 extremes. Seven comparisons
+passed all three arms. Mutations of the tear unit and each inclusive
+bound were detected. Neither predicate contains a Lean check site.
+The initial seven-line capture was absent on first run. The oracle
+stopped at FileNotFoundError for oracle/vectors.txt before replay.
+Subsequent checks regenerate and compare that capture.
+
+The dc92ac9b sibling import works for FhRequest. The private web records
+and constants still need a local join. No dependent type was forked.
+The same fixed-width values travel between the modules and the adapter.
+At this first checkpoint Rust still handled admission, charging, scheduling and I/O.
+
+The first archive attempt failed with `ar: illegal option -- D`.
+The first test link reported `ld64.lld: error: could not load TAPI file`
+and `unknown architecture` for arm64e.x1-macos. The Darwin driver uses
+llvm-ar and selects /usr/bin/ld, retaining both optimization and sanitizer
+settings. See the lane BLOCKERS.md for the workspace projection.
+
+## Measurement rule
+
+Use the native admission workload over identical occupied and empty
+logs. Compare every answer before timing and both checksums per sample.
+Alternate release Rust and K order, report raw nanoseconds including the
+binding, a Rust repeat for noise and memory. No replacement claim.
+
+## Admission and service
+
+The first full worker replay passed 34,226 rows on three arms and
+44 mutations. A scratch observer inserts only reads of arguments and
+service state into a disposable copy. It never supplies expected answers.
+A separate example links the original crate and includes its unchanged
+private modules, computes answers for distinct inputs, then restores the
+original case order and multiplicity. The gzip capture includes the
+24,000-row hourly case. Replaying one saved state per transition checks
+outputs independently. The adapter tests exercise transitions together.
+
+The first mutation run accepted three changes. The text for each was
+`{"ok":true,"passed":20,"failed":0}` with native-o3, native-asan-ubsan
+and pilot. Seeded NoNeed and UnlimitedJumps needed explicit inputs.
+Raising the payload ceiling to 5,000,000 left the record ceiling intact.
+That change is redundant on the ordinary input range. Test the error
+returned at the first check as well as the exact combined limit.
+
+The original Rust suites passed 1,007 file-host and 56 SQLite tests with
+117 and 7 ignored. Replacing pool and debt in scratch passed those same
+counts and the additional hourly service test. The first adapter attempt
+reported E0463 for fh_k in the integration targets. Add the rlib directory
+to the dependency search path as well as passing --extern.
+
+The first timing on 549 admission vectors times 1,024 gave median
+1,661,708 ns Rust and 2,126,208 ns K. Both process peaks were
+2,277,376 bytes. Input validation calls both implementations before timing.
+The full library, runtime and any allocations in startup contribute to peak.
+The K admission operation has no per-request heap allocation.
+
+Private arithmetic helpers took a positive denominator by convention.
+Pilot's scalar probes reached division by zero with (4294967295,0)
+and (2147483647,4294967295,0). The actual denominators are constants,
+nonempty flush totals or a positive runway. The explicit `requires d>0`
+on fh_ceil and fh_ratio removed both findings.
+The checker now rejects any counterexample.
+
+## Scope and limitations of group A
+
+The new native root imports FhBounds, FhRequest, FhService and FhCharge
+from one sibling declaration file. This removes a concatenation of the
+schema for every replay and mutation. The compiler still rejects an
+import of a function taking FhRequest with LSR0203. The runner joins A's
+three function files and the unchanged constant lines from the vendored API
+and web modules. The six providers contributed 55 unchanged K files from
+a4758abd. The latest six changes leave both providers used in the build
+unchanged. No replacement Exact3 functions were needed here.
+
+The compiler has no u128 (LSR0101). Base snapshot 003 supplies no scaled
+division, saturation or integer ceiling helpers. Local K functions fh_ceil,
+fh_sat, fh_ratio, fh_whole and fh_more cover those operations. A private
+FhPrice holds a whole count and the low 32 fraction bits. Its wide path
+divides the product using a remainder and emits fractional bits without
+doubling a large remainder unsafely. The ordinary path uses u64 arithmetic.
+The service assumes a measured, admitted request, a normalized fraction
+and a positive flush size when present. Its op codes are private to the
+handle. Zero denotes an absent extent or flush. No OS service or Rust
+arithmetic helper participates.
+
+The audit moved the service initializer and test-only charge snapshot
+through the binding at run time. The adapter keeps Rust field projections
+to support direct accesses by lib.rs and the tests. Operations outside
+debt.rs can still write fields such as waits, held and need. Group K
+owns those callers. This prevents any inference of a K handle port from
+the service results. The host-specific package depends on cfg(unix).
+There is no standalone wasm32 store to exercise.
+
+The independent pressure mutation record_charge initially escaped at
+139,600 bytes. The replay returned
+`{"ok":true,"passed":22,"failed":0}`. Adding 139,586 and 139,587
+separates the strict bulk charge from a relaxed charge. The new suite
+also checks equal limits before and after reserving the next light edit.
+
+An additional maximum-counter probe returned
+`{"ok":false,"passed":2,"failed":1}` on the first replay. At the
+u32 jump limit the release reference wraps on an idle handle and
+refuses a jump while work is waiting. K's checked addition trapped in
+the idle case. K now preserves release semantics at that increment,
+the addition of rewrite and flush calls, the seeded payment, the whole
+charge and its fractional carry. Nine extreme transitions cover these
+paths, including the case where only the fraction carries. Five separate
+mutations restore checked addition and fail. This tests release behavior.
+A debug Rust build can panic on these overflows.
+
+## Admission baseline after the boundary additions
+
+The native_admission workload checks 579 answers first, then takes 11
+pairs at 1,024 passes over those inputs (592,896 admissions per arm).
+Median nanoseconds were 2,318,625 for Rust, 3,035,500 for K with its
+binding and 2,318,541 for a second Rust run. The median paired difference
+was +30.93% for K and −0.03% for the Rust repeat. Sorted pairs 3 and 9
+were +30.67% and +31.99% for K. Both child high-water marks were
+2,260,992 bytes. Each child loads both implementations and checks both
+before its own loop. RSS therefore includes the common executable,
+fixtures and validation. This short, shared-machine measurement does
+not isolate the separate heap costs or predict end-to-end I/O latency.
+See benchmark.json for all raw samples.
+
+## Verification and replay
+
+The standalone K build passed with the reference tree absent. Lean
+certification passed at dc92ac9b with 62 of 108 sites approved, 13 of
+23 functions fully verified and zero counterexamples. The remaining
+checks comprise 42 arithmetic sites, two bounds checks and two callee
+preconditions. They stay live. The arithmetic result is conditional on
+the private service invariants above.
+
+The five service cases yielded 33,147 ordered calls with 9,999 distinct
+input and state combinations. In order of decreasing size they yielded
+24,027 calls at 24,000 mixed rows, 9,006 at 3,000 mixed rows, 84 in
+the jump test, 26 in the reply test and four in the strict frame test.
+Another 1,118 rows include mixed and held inputs, boundaries and seeded
+data. All 34,265 passed in 281 K tests using native-o3, native-asan-ubsan
+and Pilot. This count includes two private K tests for initialization
+and refusal without partial publication. All 60 seeded mutations failed
+at least one test against the smaller boundary and seeded corpus. The
+mutations exercise selected behavior and cannot establish equivalence
+for all possible states.
+
+The offline projection checks out no git dependencies. All 51 registry
+package versions and checksums match the pinned lock. A byte comparison
+of 518 files under the selected store packages found only debt.rs
+and pool.rs changed in the integration copy. The input observer alone
+changes debt.rs in a separate copy. The answer copy adds two example
+sources and registers the example in the file-host manifest. Neither
+the original test inputs nor the SQLite sources change. SQLite uses
+file-host as a Unix dev-dependency, including Directory and NativeDirectory
+in conformance/tests/file_host/store_kind/creation_sqlite.rs.
+
+## Final integration
+
+The default file-host suite passed 1,007 with 117 ignored. The SQLite
+dependent passed 56 with seven ignored. A comparison by test name and
+outcome matched all 1,187 entries of the original default suites. The
+additional hourly service case passed, giving 1,064 passes and leaving
+123 ignored cases. This is rung 3 evidence only for the two substituted
+modules and the five-case service test file. Feature-gated probes,
+power cuts and the wider ignored schedules have no added coverage.
+A separate K build without any Rust sources produced the identical
+native library after the dependency refresh.
+
+## Shared imports and launcher
+
+At f4712c07 the launch plan combines the completed pacing subset with
+names and faults as core. Every Rust path has one assignment. The
+largest group has 5,948 lines and the smallest has 1,736.
+
+A distinct constructor and field check for each of the 36 sibling
+records passed all three arms. The probe exercises 273 fields. The
+native build used two modules. A three-module variant shared FhRequest
+between two consumers and passed a scalar across that boundary. A
+record-valued argument and a record-valued return each produced LSR0203.
+An explicit target returned `--target requires a standalone K or Beam source file`.
+The native join therefore imports declarations once and joins bodies
+that exchange records. See the lane BLOCKERS.md for reproducers.
+
+## Fault and name trial
+
+Appended three observer tests to the private modules of a disposable
+stock workspace. Their answers cover 364 numbered fault inputs, 486
+classification, tally, identity and latch inputs and 120 publication
+histories. The 970 records are separate from the service trace. The
+Rust callbacks and file model stay available to the tests. K chooses
+the failure point, file refusal and visible prefix. Rust still stores the
+trace, passes the callback, applies the model and checks the disk image.
+The adapter substitutes selected native name methods. File effects,
+event instrumentation and the unported name operations still use Rust.
+
+The first oracle invocation reused a test binary from another scratch
+workspace. Its output was `0 passed; 0 failed; 0 ignored; 390 filtered out`.
+Selecting the observe build separates the new probe target from the
+stock service target. The runner asserts the exact number of executed
+probes. An early tally build rejected elif with `use an explicit return,
+binding or assignment`. The decoder rejected bits&2!=0 with
+`[LSR0010] mixing operator precedence classes requires explicit parentheses`.
+The literal-slice failure is reproduced in BLOCKERS.md.
+
+After fixing those syntax and generation errors, replay reported
+`{"ok":false,"passed":77,"failed":3}`. A latched operation on an
+already stopped writer was still installing a new failure. Rust checks
+the stop record first. The guard now preserves both payloads. The 850
+initial records passed, then all 970 passed with publication included.
+A stale stage is unlinked only after a successful metadata check. A
+zero-length put still records a write. Cancellation preserves the
+completion prefix and closes an owned descriptor exactly once.
+
+The six-source core build yielded 105 approved and 66 residual checks
+and zero counterexamples. The focused adapter passed 18 cases, including
+the unchanged positioned-fault test and all seven staging and stopped
+session cases. The instrumented medium, legacy model and native I/O
+helpers remain Rust. A passing test through these methods gives no
+credit for the rest of the disk or store.
+
+The new admission timing ran during a concurrent fault exploration.
+The median Rust and K samples were 1,828,500 and 2,614,792 ns, with
+2,277,376 and 2,260,992 bytes peak RSS respectively. The paired median
+difference was +43.88%. Both timing arms had visible scheduling outliers.
+The raw observations are in benchmark.json. This is a noisy baseline.
+
+The combined runner was exercised on a scratch copy with two disposable
+consumers of the shared schema. An injected `identity/check.sh exited 9`
+was preserved while the later consumer still ran. No group files were
+written through to the source checkout. This was a runner test only.
+The scratch lines.json maps joined compiler diagnostics back to paths.
+
+The focused hourly error explorer passed all 5,415 injected failed
+operations with zero findings on the K-backed methods. The combined
+fixture replay also passed 35,235 rows in 361 tests on the three arms.
+The main gate now includes this hourly schedule in addition to the
+service case. These are intermediate results until the complete root
+check finishes on the current merge.
+
+The combined six-source gate on 378c10b8 passed all 118 targeted
+mutations and the full integration run. There were 1,007 passes and
+117 ignored in file-host and 56 passes with seven ignored in SQLite.
+The hourly service and error tests passed separately. The latter
+reported 5,459 failed operations and zero findings. All 1,187 default
+test names and outcomes matched stock. The store overlay modified
+only debt.rs, pool.rs, fault.rs and native/names.rs. The pinned compiler
+version was captured on the command line for this run and is now
+recorded automatically. Two partial source files and their four
+test files join the original three pacing paths at rung 3.
+
+## Staging names and positioned writes
+
+`Names::bytes` now passes a Unix path byte loan to fh_stage_path. Rust
+converts the returned bytes to its owned path. K finds the file component
+and extension and computes the required capacity. A short loan remains
+unchanged. Raw Unix path bytes include non-UTF8 names. In a first run
+the three arms agreed on two wrong answers, with `178/180 passed` and
+failures `test_fh_case_24` and `test_fh_case_70`. Rust retains the last
+component of `a.b/..foo/.` differently from `a.b/..foo`. The former
+becomes `a.b/..stage` and the latter `a.b/..`. Checking for a trailing
+separator or dot before applying the special case fixed both. In addition
+to 95 Rust vectors the adapter enumerates all 87,381 names of length
+zero through eight over `a`, dot, slash and byte 255. All results matched
+the pinned standard library. An invalid fixture first produced
+`error: unknown character escape: \`b\``. A Rust raw string now carries
+the literal backslash. The K parser rejected `out` as a parameter name,
+and take on a mutable slice lost write access. The two diagnostics and
+the smaller fixed loan are recorded in BLOCKERS.md.
+
+The positioning probe supplies only the write_at primitive to FileExt.
+The original write_all_at method decides all retries, offsets, sizes
+and final errors. Seven choices at each of three steps across five
+sizes give 1,715 comparisons including short writes, EINTR, ENOSPC,
+permission errors, no progress and zero-length requests. The new adapter
+leaves kernel writes to Rust. K advances the cursor after partial success
+and rejects oversized results and completions after cancellation.
+Native event payloads, allocation of the byte loan, file model and growth
+checks stay Rust. This still leaves src/native/names.rs partial.
+All 18 selected integration cases passed in scratch after both additions.
+
+The 378c10b8 system-ar recheck passed. The system linker is still
+necessary on this SDK. The driver checks the Rust compiler version
+against the pin and records the content hash of the running K binary.
+The admission timing with the new code gave medians of 1,987,625 ns
+for Rust and 3,210,333 ns for K over 592,896 calls. The process peaks
+were 2,260,992 and 2,228,224 bytes. These samples were collected on the
+shared machine during integration and have large outliers.
+
+## Independent mutation sample on 378c10b8
+
+With seed 1 and the default cap of 40 faults per source, kmutate tried
+280 faults in eight core files. The pool reexport offered no mutation.
+Every unchanged copy passed. No invocation timed out. In the initial
+sample 261 changes were refused and 19 survived.
+
+| Source | Seeded | Initially refused | Equivalent | New regression cases |
+|---|---:|---:|---:|---:|
+| pool | 0 | 0 | 0 | 0 |
+| request | 40 | 36 | 4 | 0 |
+| service | 40 | 38 | 1 | 1 |
+| fault | 40 | 36 | 1 | 3 |
+| names | 40 | 39 | 0 | 1 |
+| publication | 40 | 35 | 0 | 5 |
+| transfer | 40 | 39 | 0 | 1 |
+| stage | 40 | 38 | 0 | 2 |
+
+The six equivalences are in mutation-survivors.tsv. The fixture-only
+command missed a paid slice with work still owed despite 573 instances
+in the longer service trace. Four new stock observations now distinguish
+one and two remaining calls with and without a read split. New private
+checks exercise operation 9, invalid ordinals, an exhausted call counter,
+nonwrites, an empty leaf, exclusive creation mode, cancellation without
+ownership, EMFILE and ENFILE handling and exact and overflowing byte
+windows. A one-byte sentinel detects a short output loan. An exact loan
+and a sentinel after a parent component distinguish both remaining path
+mutations. The regression set includes these targeted changes. This
+sample covers a subset of the mutations available to the generator.
+
+The ff3c572c6 merge replaced five API modules with store.lsrk and
+renamed the files provider to Sfl. The join uses the API constants from
+the new source. All 63 vendor copies match. After the change the
+admission run had medians of 1,846,375 ns for Rust and 2,832,250 ns
+for K. Peak process sizes were 2,277,376 and 2,260,992 bytes. These are
+eleven paired samples on the shared machine. The observed spread precludes
+a stable speed comparison.
+
+## Provider order and error mapping
+
+A scratch join appended the full API and files protocols after core to
+simulate the first downstream consumer. Checking that order returned
+`[LSR0114] invalid constant FH_SAVED. expression does not match the declared constant type`
+and the same diagnostic for FH_MAX_RECORD. The earlier constant-only
+prefix was omitted because the complete module had been selected, but
+its declarations came too late. The root now places all chosen provider
+files first, in their original relative order. The same twelve files
+then verified and built without a Rust tree. A deliberately absent
+header constant in scratch produced the expected LSR0114 at joined
+line 517, which the runner attributed to core/request.lsrk line 11.
+The current eight-file release uses the constant subset only.
+
+The eight-module root check at ff3c572c6 passed 37,049 observations
+in 475 K tests on all three arms and rejected each of 143 targeted
+changes. Lean approved 128 sites with 94 left at runtime. The stock
+test name and outcome comparison matched all 1,187 entries, including
+ignored cases. Two hourly cases passed separately, bringing the total
+to 1,065. The error explorer reported 5,459 failed operations
+and no findings. The number of attempted faults varies across runs.
+
+## Cleanup lists and attempted work
+
+The volume uses the ordered list of names created by the current call
+to clean up a failure before publication. A successful rename can put
+two identical names in that list. The next unlink must remove both.
+K now projects the complete new ordering onto caller-owned path slots.
+Its comparisons retain leading current-directory components, ignore
+interior dots and redundant slashes and treat parent components as
+literal path components. The adapter materializes K's selected order
+as PathBuf values for Rust's volume. It repacks the whole list per
+operation, so growing a large list can take quadratic copying.
+
+An observer compared 676 pairs with Rust Path equality and recorded
+nine steps using the real Names operations on temporary files. The
+initial path mutation run stalled when a changed comparison caused a
+component scan to return the same offset. The optimized test process
+remained on that case for over three minutes. I terminated that run and
+bounded both loops by the input size. Flipping the same comparison now
+fails 14 tests. A new sample refused all 40 mutations in made.lsrk
+without timeout.
+
+For accounting the Rust observer captured 168 states after real or
+injected operations, starting from zero, 17 or u64::MAX. K charges
+the write attempt once across all partial completions. It separately
+charges speculative fill bytes and run allocations and counts sync,
+rename, directory sync and unlink before observing the result. All
+40 sampled changes in account.lsrk were refused without timeout.
+The adapter also submits stop and optional-work checks to K before
+issuing the callback. Native event storage, optional medium behavior,
+several primitive controls and platform calls remain in Rust.
+
+The ten-source admission sample had median times of 1,819,084 ns in
+Rust and 2,908,250 ns in K. Process peaks were 2,260,992 and 2,244,608
+bytes. This measures admission only, without path handling.
+
+The ten-module root check at ff3c572c6 passed 37,902 observations
+in 499 K tests on all three arms and rejected each of 164 targeted
+changes. Lean approved 162 sites with 111 left at runtime. The stock
+test name and outcome comparison matched all 1,187 entries, including
+ignored cases. Two hourly cases passed separately, bringing the total
+to 1,065. The error explorer reported 5,459 failed operations
+and no findings. The number of attempted faults varies across runs.
+
+## Numbered file images
+
+The original numbered test observes each file operation through Files.
+K now reconstructs its in-memory files, buffered edits and refusal state
+from the immutable history on each callback, using sf_step directly.
+An independent Rust Files receives each call and checks its complete
+answer. The adapter returns the K result, including the observed bytes.
+The replay retains failures because a write that reports no space can
+still change the prefix. Rust retains the call log, callback transport,
+error strings, oracle and test schedules. Replaying a growing history
+copies earlier bytes repeatedly. This cost limits the model to short
+histories. It does not implement physical storage or crash masks.
+
+Joining the provider's entire session brought in sf_below from masks.lsrk.
+Verification reported `"ok":true`, `"lean_certify_ok":true` and
+`"counterexamples":1`. The root rejected that build. The lane's
+BLOCKERS.md reproduces a possible remainder by zero at the helper
+boundary. That witness alone says nothing about reachability from its
+callers. The two unchanged provider modules used here contain the
+required disk operations. They verify with zero counterexamples.
+
+The first adapter trial reported `` error: type `fault::Files` is private ``
+at disk.rs lines 230, 244, 317 and 338. The overlay now exposes the
+handle to its parent. All 18 focused tests passed with one normally
+ignored case. The original positioned-fault test passed a 76-call
+control and 67 injections, covering 20 host failures, 26 short reads,
+10 no-space errors and 11 tears. A separate observer harvested 107
+prefixes, including inventory after deletion and a tear spanning byte 512.
+
+The first 40 mutations of model.lsrk left seven survivors. New boundary
+tests cover the last valid file id and read size, an empty input at the
+end of the loan, provider capacity, exact output space and overflow.
+Changing the final length guard from >= to > still passed all 329 core
+tests on all three builds. The equality result is already the reserved
+sentinel. This case is recorded in mutation-survivors.tsv and the
+overflow trap remains a required mutation. Repeating the independent
+sample refused 39 of 40 changes with no timeouts. The same equality
+was the only survivor.
+
+The 13-source build passed 608 K tests on 38,009 observations.
+Lean approved 220 sites and left 181 runtime checks. The eleven paired
+admission runs gave median times of 1,836,042 ns for Rust and 3,149,500
+ns for K. Process peaks were 2,244,608 and 2,260,992 bytes respectively.
+This workload excludes reconstruction of the numbered file history.
+
+## Parent directory after publication
+
+Both directory sync entry points now use fh_parent_len. They borrow the
+prefix of the original byte string with no normalization or conversion to
+UTF-8. The prefix can be empty for a relative leaf. Root and empty input
+have no parent. An independent executable checked both the staging name
+and parent against Rust for 87,381 sequences of up to eight bytes drawn
+from slash, period, a regular letter and 0xff. All answers matched. The
+26 committed parent cases include leading and interior dots, root runs,
+trailing separators and parent components. Five targeted mutations each
+failed at least four tests. The 18 focused tests passed.
+
+The 14-source build passed 634 tests with 38,035 observations. Eleven
+paired admission samples had medians of 1,821,958 ns for Rust and
+2,988,833 ns for K with peaks of 2,244,608 and 2,260,992 bytes.
+The independent mutation run rejected all 16 changes to parent.lsrk.
+None timed out.
+
+## Coverage handoff
+
+R6 in WORKAROUNDS.md asks for one coverage row per file. All nine
+rows under core matched the lead's rows after resolving the relative
+paths. The lead ledger now holds the only copies. The 101 remaining
+paths have untouched placeholders until their group publishes its own
+rows. In a scratch simulation, keeping both identity ledgers produced
+`expected 110 coverage rows, found 114`. Retiring the four placeholders
+preserved the same order, 110 paths and 50,452 Rust lines. Substituting
+a probes path in the identity ledger failed the ownership check.
+
+## Missing stage versus refused lookup
+
+A new observer test failed against the adapter at names.rs line 945.
+For an armed publication with no stale file it printed
+`assertion left == right failed: stale false`, `left: Ok(())` and
+`right: Err(NotFound)`. An injected NotFound occurred before the real
+lookup. The shim translated both the observer failure and the negative
+lookup to ENOENT. K then requested creation in both cases.
+
+The adapter now supplies errno 2 only for a genuine negative lookup.
+It forwards a synthetic refusal as a failed effect and keeps the
+original error for the caller. The probe passed with a missing stage
+and a stale stage, including checks of the original bytes, event count,
+latch state and absence of a published destination. All 45 answers in
+core/oracle/lookup.txt matched a stock Rust observation. The native
+probe runs on a separate overlay after the unchanged suites. Its count
+is separate from the 1,065 integrated cases. Earlier evidence predates
+this additional test.
+
+## Cargo cache isolation
+
+A focused run immediately after the new observer probe showed 372
+filtered tests instead of 371. Listing the integration workspace
+revealed 391 cases including native::names::fh_core_metadata. The
+extra function was absent from the integration source. Both copies
+had used the same Cargo target directory. Rewriting the source and
+touching names.rs still left the extra name in the executable.
+
+With disjoint integration-target and lookup-target directories, the
+integration list had 390 cases before and after the 45-observation
+probe, with no extra test. Those names matched the stock suite after
+accounting for the single ` - should panic` annotation that appears
+in execution output and is absent from the list. The full check now
+also rejects any observer case in the default file-host suite.
+
+## Store API names at 57ddbe47c
+
+After refreshing the provider files, verification found
+`[LSR0114] invalid constant FH_SAVED. expression does not match the declared constant type`
+and the same error for FH_MAX_RECORD at core/request.lsrk lines 11 and
+12. Line 77 reported `` [LSR0102] unknown identifier `SA_BATCH` ``.
+The provider now uses Sapi, SAPI_ and sapi_. Each of the five constants
+used by core has the same type and value after the rename. Updating the
+callers and the targeted mutations restored the 14-source native build.
+All 67 vendored files match their providers.
+
+## Whole files and kernel identity bytes
+
+The K reader requests a read-only open, individual reads and a close.
+It owns the destination cursor, loan size, retry decision and EOF
+policy. The ordinary read probes for EOF even after a short transfer.
+The identity read stops after 16 bytes or refuses an early EOF.
+The adapter issues one kernel read per request, retains the byte loan
+and original error, and returns only a successful prefix. The kernel
+owns descriptors. Rust still stores path buffers and the completion log.
+The work counters keep one logical read regardless of retries.
+
+The observer supplied three-step Read schedules to Rust's read_to_end
+and read_exact, then EOF. The 1,024 schedules include interrupts, short
+results, missing files, permission and space failures. Their observations
+and the private boundary cases passed all three K builds. In the first
+decoder trial K reported `` [LSR0109] expected constructor field `a` ``
+followed by `[LSR0105]` on line 1778. FhIo arguments must appear in the
+record's declaration order even with labels.
+
+The real-file comparison first stopped at streams.rs line 54 with
+`Os { code: 92, kind: Uncategorized, message: "Illegal byte sequence" }`
+on creation of a name ending in 0xff. A second attempt at line 60
+reported `left: Some(2)`, `right: Some(92)` when opening that path.
+An unsuccessful create and an unsuccessful open can differ. The final
+check records the creation error separately and compares both the error
+kind and raw errno from each read against fs::read. It exercised 35
+reads and one live identity on this host, including directories, dangling
+links, missing paths, a non-directory ancestor, file lengths from 0 to
+65,535 bytes and 13 direct versus symlink pairs. On a filesystem that
+accepts both spellings the check requires 60 reads. The live identity
+check observes a 16-byte result and the tally, never equality between
+independent random draws.
+
+The byte loan uses u32 indexing. A whole file that fills 4,294,967,295
+bytes leaves no byte available for the EOF probe. K closes the file
+and reports status 8. The adapter returns FileTooLarge. Rust Vec can
+hold larger files on a 64-bit host. The host tests cover small files
+and the final boundary is tested directly with the K status helper.
+Replaying all preceding completions has quadratic work in the number
+of reads. Use this path only for the small metadata files read by name.
+
+The first independent sample refused 38 of 40 changes. At exactly
+16 bytes, returning zero and subtracting 16 from 16 are equivalent.
+A dropped loan-limit check exposed a missing boundary test. The new
+private status helper has assertions for both the last representable
+prefix and its predecessor. Fourteen targeted changes failed tests.
+The native join built with 15 sources, with 245 approved and 188
+residual sites and no counterexample. The preflight passed 39,059
+observations in 645 tests. All 18 focused Rust tests passed.
+The eleven admission pairs had median times of 1,821,791 ns for Rust
+and 2,272,250 ns for K. Both process peaks were 2,260,992 bytes.
+
+On the revised reader a second independent sample refused 39 of 40.
+Changing > to >= on a completed read's window still passed when the
+test had two spare bytes. The updated history now presents exactly
+4,096 bytes, consumes the full window and requires a growth request.
+The previously surviving change fails one test. The complete targeted
+set has 199 distinct changes, including this fifteenth reader mutation.
+
+## Metadata and read observers
+
+K requests the optional observer before issuing a no-follow metadata
+lookup. It computes the distinction between an absent name and a failed
+observer, including a NotFound refusal. For an observed read it chooses
+whether to arm the writer, preserve the first failure or install a stop.
+Rust still constructs the event payloads and holds the metadata object,
+the injected callback, path and error text.
+
+The stock observer supplied 25 metadata answers for a regular entry, a
+missing entry, a dangling symlink, a non-directory ancestor and a directory.
+Twenty observed reads combine pre-armed state, the ReadStops defect and
+five observer responses. All 45 agreed with the integrated probe.
+The 16-source native join verified with zero counterexamples, 257
+approved and 190 residual sites. All 647 K tests agreed on 39,104
+observations. The 11 targeted changes each failed a test. The
+independent sample refused 39 of 40 changes with no timeout. The
+surviving exhausted flag is consulted only for latch op 3, whereas
+a read failure uses op 2. See mutation-survivors.tsv.
+
+The admission workload had medians of 2,374,459 ns in Rust and
+7,282,042 ns in K. Repeating Rust after the K measurements produced
+a median of 1,834,458 ns. These eleven pairs on a shared machine
+do not establish a stable throughput ratio. Peak process sizes were
+2,244,608 and 2,260,992 bytes respectively.
+
+After adopting SAPI_ in this build, the eleven admission pairs gave
+medians of 1,828,375 ns for Rust and 2,863,250 ns for K. The Rust repeat
+was 1,840,833 ns. Peaks were 2,244,608 and 2,260,992 bytes. One K run
+took 22,778,375 ns. These figures measure the admission workload only.
+
+The 14-source root check at d45a2a5d3 passed 38,035 observations
+in 634 K tests on all three arms and rejected each of 184 targeted
+changes. Lean approved 223 sites with 181 left at runtime. The stock
+test name and outcome comparison matched all 1,187 entries, including
+ignored cases. Two hourly cases passed separately, bringing the total
+to 1,065. The error explorer reported 5,459 failed operations
+and no findings. This run began before the observer refusal fix. The separate lookup probe passed on the corrected adapter.

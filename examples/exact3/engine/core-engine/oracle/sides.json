@@ -1,0 +1,102 @@
+[
+ [
+  "{",
+  null
+ ],
+ [
+  "{}",
+  null
+ ],
+ [
+  "{\"tables\":[]}",
+  "{\nlet exact_scene::Sides {\n} = sides;\n}\n"
+ ],
+ [
+  "{\"tables\":[{},{\"rows\":\"nodes\",\"name\":\"Node\"}]}",
+  "{\nlet exact_scene::Sides {\n} = sides;\n}\n"
+ ],
+ [
+  "{\"tables\":[{\"rows\":\"\\u0072\",\"name\":\"N\",\"extra\":\"a\"}]}",
+  "{\nlet exact_scene::Sides {\nr,\n} = sides;\nadd::<exact_scene::N>(scene, identities, r);\n}\n"
+ ],
+ [
+  "{\"tables\":[{\"rows\":\"f\",\"rows\":\"last\",\"name\":\"Last\"}]}",
+  "{\nlet exact_scene::Sides {\nlast,\n} = sides;\nadd::<exact_scene::Last>(scene, identities, last);\n}\n"
+ ],
+ [
+  "{\"tables\":[{\"rows\":\"rows\",\"name\":\"Cell\",\"feature\":null,\"sparse_extension\":false}]}",
+  "{\nlet exact_scene::Sides {\nrows,\n} = sides;\nadd::<exact_scene::Cell>(scene, identities, rows);\n}\n"
+ ],
+ [
+  "{\"tables\":[{\"rows\":\"rows\",\"name\":\"Cell\",\"feature\":null,\"sparse_extension\":true}]}",
+  "{\nlet exact_scene::Sides {\n#[cfg(not(any(target_os = \"ios\", exact_no_scene_colours)))] rows,\n} = sides;\n#[cfg(not(any(target_os = \"ios\", exact_no_scene_colours)))] add::<exact_scene::Cell>(scene, identities, rows);\n}\n"
+ ],
+ [
+  "{\"tables\":[{\"rows\":\"rows\",\"name\":\"Cell\",\"feature\":\"images\",\"sparse_extension\":false}]}",
+  "{\nlet exact_scene::Sides {\n#[cfg(exact_canvas_images)] rows,\n} = sides;\n#[cfg(exact_canvas_images)] add::<exact_scene::Cell>(scene, identities, rows);\n}\n"
+ ],
+ [
+  "{\"tables\":[{\"rows\":\"rows\",\"name\":\"Cell\",\"feature\":\"images\",\"sparse_extension\":true}]}",
+  null
+ ],
+ [
+  "{\"tables\":[{\"rows\":\"rows\",\"name\":\"Cell\",\"feature\":\"native\",\"sparse_extension\":false}]}",
+  "{\nlet exact_scene::Sides {\n#[cfg(exact_native)] rows,\n} = sides;\n#[cfg(exact_native)] add::<exact_scene::Cell>(scene, identities, rows);\n}\n"
+ ],
+ [
+  "{\"tables\":[{\"rows\":\"rows\",\"name\":\"Cell\",\"feature\":\"native\",\"sparse_extension\":true}]}",
+  null
+ ],
+ [
+  "{\"tables\":[{\"rows\":\"rows\",\"name\":\"Cell\",\"feature\":\"admission\",\"sparse_extension\":false}]}",
+  "{\nlet exact_scene::Sides {\n#[cfg(exact_scene_admission)] rows,\n} = sides;\n#[cfg(exact_scene_admission)] add::<exact_scene::Cell>(scene, identities, rows);\n}\n"
+ ],
+ [
+  "{\"tables\":[{\"rows\":\"rows\",\"name\":\"Cell\",\"feature\":\"admission\",\"sparse_extension\":true}]}",
+  null
+ ],
+ [
+  "{\"tables\":[{\"rows\":\"rows\",\"name\":\"Cell\",\"feature\":\"vectors\",\"sparse_extension\":false}]}",
+  "{\nlet exact_scene::Sides {\n#[cfg(exact_vectors)] rows,\n} = sides;\n#[cfg(exact_vectors)] add::<exact_scene::Cell>(scene, identities, rows);\n}\n"
+ ],
+ [
+  "{\"tables\":[{\"rows\":\"rows\",\"name\":\"Cell\",\"feature\":\"vectors\",\"sparse_extension\":true}]}",
+  null
+ ],
+ [
+  "{\"tables\":[{\"rows\":\"rows\",\"name\":\"Cell\",\"feature\":\"sdui\",\"sparse_extension\":false}]}",
+  "{\nlet exact_scene::Sides {\n#[cfg(any(not(target_os = \"android\"), exact_sdui))] rows,\n} = sides;\n#[cfg(any(not(target_os = \"android\"), exact_sdui))] add::<exact_scene::Cell>(scene, identities, rows);\n}\n"
+ ],
+ [
+  "{\"tables\":[{\"rows\":\"rows\",\"name\":\"Cell\",\"feature\":\"sdui\",\"sparse_extension\":true}]}",
+  "{\nlet exact_scene::Sides {\n#[cfg(all(not(any(target_os = \"ios\", exact_no_scene_colours)), any(not(target_os = \"android\"), exact_sdui)))] rows,\n} = sides;\n#[cfg(all(not(any(target_os = \"ios\", exact_no_scene_colours)), any(not(target_os = \"android\"), exact_sdui)))] add::<exact_scene::Cell>(scene, identities, rows);\n}\n"
+ ],
+ [
+  "{\"tables\":[{\"rows\":\"rows\",\"name\":\"Cell\",\"feature\":\"tier2_text\",\"sparse_extension\":false}]}",
+  "{\nlet exact_scene::Sides {\n#[cfg(exact_tier2_text)] rows,\n} = sides;\n#[cfg(exact_tier2_text)] add::<exact_scene::Cell>(scene, identities, rows);\n}\n"
+ ],
+ [
+  "{\"tables\":[{\"rows\":\"rows\",\"name\":\"Cell\",\"feature\":\"tier2_text\",\"sparse_extension\":true}]}",
+  null
+ ],
+ [
+  "{\"tables\":[{\"rows\":\"rows\",\"name\":\"Cell\",\"feature\":\"unknown\",\"sparse_extension\":false}]}",
+  null
+ ],
+ [
+  "{\"tables\":[{\"rows\":\"rows\",\"name\":\"Cell\",\"feature\":\"unknown\",\"sparse_extension\":true}]}",
+  null
+ ],
+ [
+  "{\"tables\":[{\"rows\":\"only\"}]}",
+  "{\nlet exact_scene::Sides {\n} = sides;\n}\n"
+ ],
+ [
+  "{\"tables\":[{\"name\":\"only\"}]}",
+  "{\nlet exact_scene::Sides {\n} = sides;\n}\n"
+ ],
+ [
+  "{\"tables\":[{\"rows\":8,\"name\":\"X\"},{\"name\":6,\"rows\":\"x\"}]}",
+  "{\nlet exact_scene::Sides {\n} = sides;\n}\n"
+ ]
+]

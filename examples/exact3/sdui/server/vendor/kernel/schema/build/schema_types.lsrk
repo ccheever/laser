@@ -1,0 +1,21 @@
+// Schema descriptors shared with the style code generator.
+// 0 variant, 1 type path, 2 error name, 3 keyword or enum payload.
+const SC_CODEC_PATH: Slice[u8]=b"crate::clip::ClipPath exact_textflow::ShapeOutside crate::ratio::AspectRatio crate::svg::Paint crate::svg::DashArray crate::svg::TransformList crate::svg::TransformOrigin crate::svg::PaintOrder crate::svg::MarkerRef crate::svg::filter::FilterList crate::gradient::BackgroundImage crate::style::BackdropFilter crate::style::BoxShadows crate::style::TextShadow crate::style::FontVariations crate::style::FontFeatures crate::gradient::BackgroundImage crate::corner::CornerShape crate::style::space::RotateAxis crate::style::symbols::SymbolPalette crate::timeline::DragTimeline crate::timeline::AnimationTimeline crate::timeline::AnimationRange crate::timeline::TimelineScope crate::timeline::TimelineName crate::timeline::ViewTimelineInset crate::position_try::PositionTryFallbacks"
+const SC_CODEC_VARIANT: Slice[u8]=b"Dimension LineHeight F32 U8 U16 U32 I32 AutoI32 ColorValue KeywordColor Vec2 Tracks Placement Transitions Animations ClipPath ShapeOutside AspectRatio Paint DashArray Transform TransformOrigin PaintOrder Marker Filter BackgroundImage BackdropFilter BoxShadow TextShadow FontVariations FontFeatures MaskImage CornerShape RotateAxis SymbolPalette DragTimeline AnimationTimeline AnimationRange TimelineScope TimelineName ViewTimelineInset PositionTryFallbacks Enum"
+const SC_CODEC_ERROR: Slice[u8]=b"BadClipPath BadShapeOutside BadAspectRatio BadPaint BadDashArray BadTransform BadTransformOrigin BadPaintOrder BadMarker BadFilter BadBackgroundImage BadBackdropFilter BadBoxShadow BadTextShadow BadFontVariations BadFontFeatures BadMaskImage BadCornerShape BadRotateAxis BadSymbolPalette BadDragTimeline BadAnimationTimeline BadAnimationRange BadTimelineScope BadTimelineName BadViewTimelineInset BadPositionTryFallbacks"
+
+@export_abi
+fn sc_descriptor(id,field: u32,edit dst: Slice[u8]) -> u32:
+	let row=sc_row(key:b"styles",i:id)
+	let code=sc_codec(row)
+	if field==0: return sc_nth(list:SC_CODEC_VARIANT,index:code,edit dst:)
+	if code>=15 and code<42:
+		if field==1: return sc_nth(list:SC_CODEC_PATH,index:code-15,edit dst:)
+		if field==2: return sc_nth(list:SC_CODEC_ERROR,index:code-15,edit dst:)
+	if field==3:
+		let p=sc_field(p:row,key:b"codec")
+		if code==42: return sc_copy(edit dst:,pos:0,s:SC_ROM.tail(p+10).take(sc_len(p)-5))
+		if code==9:
+			if sc_is(p:,s:b"auto-color"): return sc_copy(edit dst:,pos:0,s:b"auto")
+			return sc_copy(edit dst:,pos:0,s:b"currentcolor")
+	return SC_NONE

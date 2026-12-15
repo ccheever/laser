@@ -1,0 +1,85 @@
+# Entity store lane report
+
+This is a **partial port** on `lane/game-store-lead`. The full crate has no rung 3 claim. Shipping Rust stays. The original public interface, plan and shared record file were frozen together at `18252870`. SHA-256 of types.lsrk remains `8a9160f1a510f9ceae8e9122d3e47420f81f94a370dc2a1fe5a4514c03180131`. All 61 paths and physical line counts match BRIEF.md.
+
+## Coverage
+
+| Highest rung | Files | Physical Rust lines in those files |
+|---|---:|---:|
+| 3 | 19 | 6,709 |
+| 2 | 0 | 0 |
+| 1 | 0 | 0 |
+| 0 | 42 | 11,876 |
+| 4 | 0 | 0 |
+| Total | 61 | 18,585 |
+
+One complete source file (present_work.rs), 17 partial sources and one replayed Rust test file (tests/hash.rs) reached rung 3 for the behavior in coverage.csv. The totals count input files and their full lengths. Only the named operations of a partial row run in K. Twelve source files, 28 test files and two examples remain untouched. The ledger excludes harnesses, adapter, vendor and generated bindings.
+
+K owns reduction choices, entity bytes, work transitions, statistics, page reference and reclamation state, hold reservations and rollback, allocator decisions, mark probes, query masks and runs, fallback refusal text and receipt construction, canonical row hashes and paged path and span decisions. Native group implementations join against one type file. Three generated native owner bindings hold the slab, hold stacks and work state, including the diagnostic queue. Rust still owns the physical typed rows and many of the algorithms around them.
+
+## Current integrated checkpoint
+
+The fifth run finished at 02:49 Pacific on Dec 15 with the production operations at adb5a59d7, Laser 378c10b8 and Rust 1.100.1. All 370 store tests and 887 dependent core tests that ran passed. Five store tests and 19 core tests remain ignored. The 5,144 portable vectors passed 32 replay entries with 32 matching isolated controls. The native owners passed 23 more three-arm tests. Twenty-nine bounded variants also passed all three arms. Node ran 61 Wasm exports. All 169 manual mutations compiled and failed as required. The three dynamic Wasm builds still report unknown type name LaserArena. No group checks or requests had landed by the sixth merge.
+
+Lean approved 348 of 477 sites on each portable target. Native owners approved 19 of 25 for the slab, 27 of 37 for holds and 48 of 61 for work. The full transition library contains 407 declarations. It approved 394 of 551 sites and linked eleven referenced public records through a sibling module. These checks overlap.
+
+The [new timing sample](bench.json) reports a median paired K change of −15.44% and a rounded control change of 0%. Peak RSS was 1,998,848 bytes for each arm. The previous [initial sample](bench-initial.json) had a positive paired change. Both ran on the shared host with one million rounded keys. The direction is unstable. Neither supports a whole-store performance conclusion.
+
+The fourth run added 385 inputs covering 289 entity comparisons with individual hash writes, 72 marker tables and 24 generation tables. Standalone three-arm and Wasm replays passed. All nine new mutations failed after adding exact allocation boundaries. The complete dependent rerun passed.
+
+## Coordinated port
+
+The eight groups in GROUPS.tsv cover each path once. Base includes page and is assigned to the lead. The other seven groups can work against the frozen interfaces. At the first sync all existing operations passed the combined check. Of 40 shared records, 16 are importable and 24 require local declarations. All 16 constructor and field tests passed, and eleven of those records are now imported into the two native builds. The shared declaration hash has not changed.
+
+A full run with 192 new presence observations and 314 table decodes passed 370 store and 887 core tests. It recorded 3,847 portable rows, 35 main and 13 bounded tests, 36 executed Wasm entries and 116 rejected mutations. Two further changes added 48 layout cases and 40 queued ties with six drains. Their individual three-arm and bounded Wasm tests passed. The five layout and eight queue mutations all failed as intended. The updated library passed all 16 unmodified tests in tests/tools.rs. The bounded queue initially failed gs_tie_header with status 4. After passing the capacity header as a scalar, the identical sequence and an additional rollback test passed. The dynamic queue build for Wasm reports the same LaserArena error as the other owners. The current integrated checkpoint includes both changes.
+
+The compiler switched during a check. The slab capacity mutant survived with `"ok":true,"passed":7,"failed":0` because the fixed byte ceiling independently refused the extra slot. A new growable-arena test isolates the logical ceiling and kills this mutation. A generated bounded truncation reported `[LSR0102] unknown K function \`invariant\``. Moving the byte-buffer end directly, as with hold terms, removes the indexed loop. All three dynamic owner checks and their 19 bounded cases passed on 378c10b8. The work session now owns the counters and mode. The first rerun exposed a harness error with `[LSR0102] unknown K function gs_replay_masks`. Two helpers with a replay prefix had been filtered out along with unrelated entries, so I withdraw the original 13 isolated page mutation results from the 116 above. The complete replay always included those helpers. All 13 mutations failed independently in the complete page suite on 378c10b8. The combined rerun now also checks a positive control for each isolated replay family.
+
+## Reproduction and initial results
+
+Source the lane's lane-env.sh and run `./check.sh` from laser/examples/exact3/game/store. The pinned Rust tree is `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f`. The initial compiler was `dc92ac9bdf9c69cb80b57c2959c232341494323a`. All Cargo runs used the lockfile and offline mode.
+
+* The oracle regenerated 3,341 portable vector rows, four capture traces with 360 operations and 288 nested hold pairs. The committed answers matched. The main three-arm suite passed 21 portable, seven page and five hold tests under optimized native, ASan/UBSan and Pilot. The separate bounded-storage replay passed seven page and six hold tests. These share cases with the native owners. All 103 seeded mutations compiled and failed replay.
+* Lean approved 296 sites with 90 residual in each portable target, 19 with six residual in the native slab owner, and 27 with ten residual in the native hold owner. A separate joined transition check approved 331/437. These approvals overlap. Residual checks remain in the code.
+* Node ran 34 Wasm exports successfully. The two arena-backed builds failed. Both bounded-storage variants executed with caller buffers.
+* The stock and adapted development runs each passed 370 exact-game-store tests with five ignored and 887 exact-game-core tests with 19 ignored. No failures. The driver checks the Rust test trees against the reference. Generic host bodies remain linked. No end-to-end release, Miri or Wasm game workspace claim.
+* `npm run check` passed the repository budgets, 22/22 cap tests, issue format and reference checks.
+
+## Costs and failures
+
+The initial `./check.sh bench` result at `c4feb280` records 11 optimized pairs after two warmups for a million rounded keys. The median paired K time was 20.47% higher and the Rust repeat changed by −0.53%. Each process peaked at 1,998,848 bytes RSS. This measures the scalar boundary and common process image, with no whole-store speed or memory conclusion.
+
+Both dynamic Wasm attempts report `wasm32 clang failed (exit status: 1)` and `error: unknown type name 'LaserArena'`. The first dependent run failed with `header mutation 26 allocated 132 times, past the fixed bound of 128` and `test result: FAILED. 20 passed; 1 failed`. Lazy creation of K sessions and storing addresses only for cached blocks brought the unchanged check to `most allocations made by one header mutation: 125`.
+
+The first adapter for fallback refusals removed the table that the judge reads from src/refusal.rs. It reported ``272  FAILS: uncoded: names `Transform` alone`` and `test result: FAILED. 0 passed; 2 failed; 1 ignored`. The adapter now preserves the six unmodified templates as source data. K still renders the messages. The Rust formatter is absent.
+
+Earlier failed probes and their resolutions are in BLOCKERS.md and research.md. The native archiver reported `illegal option -- D`, the first replay reported `wasm32 Lean certify gate failed (0/7 sites Lean-certified)`, and a checked product failed to link with `undefined symbol: __multi3`. The first page budget check reported `FAIL test_gs_reserve: pilot=Ok(1) arm1=test_gs_reserve 0 0 arm2=test_gs_reserve 0 0`. A slice invariant gave `K_ALLOC_UNKNOWN gs_holds_release → gs_truncate → unknown provider`. Two early mutations survived with `"ok":true,"passed":1,"failed":0`. Extra high-half products and a private scan-start assertion now catch both. No tests or thresholds were relaxed.
+
+## Blockers and next ownership boundaries
+
+* K cannot retain or return the typed references required by guards, page readers, dense callbacks or sparse entries. It also lacks generic Rust trait and function parameters. The host owns registered native values, Clone, Drop, arbitrary comparisons, callbacks, lifetimes, panic unwinding and poison cleanup. A panicking destructor can leave a quarantined allocation unreclaimed.
+* The adjacent game/data port is partial. All seven K files were copied unchanged. General Data codecs, typed maps and arbitrary shape rendering remain in Rust.
+* Dynamic Arena storage is unavailable in freestanding Wasm. The bounded storage replay establishes behavior for the given capacities. It cannot establish equivalence of dynamic allocation or the full Wasm host.
+* Nested record imports and function arguments still require joining source text. The driver checks for duplicate declarations. Update 2 fixes native arena byte budgets. K enforces logical capacity separately.
+
+Use PLAN.md for writer boundaries, README.md for the public interface, coverage.csv for individual ownership and evidence.json for commands, counts and the dynamic Wasm diagnostics. BLOCKERS.md maps the open files to the missing capabilities. The scripts and reproduction files stay under the lane. No review rung was assigned.
+
+## Fourth merge and isolated rebuild
+
+The 02:00 Pacific merge was already up to date. The joined native library built 398 declarations. The 4,376 portable inputs passed 28 replay entries. The first adapted Rust run failed seven core doctests with `error[E0463]: can't find crate for exact_game_drift` and `test result: FAILED. 67 passed; 7 failed`. A concurrent scratch run had used the same Cargo target directory. That is a possible cause. The driver now isolates the adapted workspace's build products in scratch/store-integrated-target. My first separate retry omitted the generated binding path and stopped with `environment variable STORE_BINDINGS not defined at compile time`. The integrated phase now sets it explicitly. A full retry on the same K libraries in the isolated target passed all 74 core doctests and nine store doctests, with 370 store and 887 core passes in total. The command, first failure and resolved status are recorded in evidence.json.
+
+## Fifth and sixth merges
+
+The fifth check added 528 wire header and backing window cases, 90 row address cases, 90 width cases and 60 equality cases. It picked up three extra hold tests during the run. The production operations were unchanged during the run. A separate fresh check began on the sixth merge with the extended portable and paged replays. The [base mutation audit](base/mutations.json) refused 534 of 545 sampled changes with eleven equivalent changes and zero timeouts. These counts include compile failures. They are separate from the manual changes and probes on shared operations. All file statuses and the frozen interface stayed unchanged.
+
+## Additional probes of inherited operations
+
+The separate audit of twelve original group files sampled 421 changes. Including follow-ups, 403 were refused, twelve preserve behavior for valid callers and six timed out after 90 seconds. The timeouts involve two dense scans, three column hash loops and one hold scan. [Integration notes](LEAD-NOTES.md) list the exact edits and requested changes. Unmodified controls passed. Only selected changes were rerun for marks, the page directory, the hold scan and the column codec. This tally excludes the lead's base audit and the manual mutations.
+
+## Table retain follow-up
+
+A new K operation acquires all page references for a snapshot together and rolls back on refusal. Its isolated check passed ten native tests, eleven bounded tests, eleven Wasm exports, twelve manual changes and 69 sampled changes. The new owner binding passed its native session check. Nine unmodified store test binaries passed 101 cases with one ignored. The full checkpoint above predates this change.
+
+## Clean checkout
+
+The same-host clean run of d59b79bac via EXACT3_BASE, with fresh targets and no lane identity, reproduced the fifth evidence.json byte for byte. It finished at 03:05 Pacific. The seventh sync at 03:00 brought no group checks, ledgers or requests. The updated snapshot owner compiled in the 408-declaration combined library. Store and core passed a separate release compile check and both release-enabled hash tests passed.

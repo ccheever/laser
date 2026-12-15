@@ -24,23 +24,35 @@ fn model_expect(data: Slice[u8], wanted: Slice[u8], mode, press, status: u32, se
     return true
 """
 tests=[]
+vectors=[]
 helpers={}
 for suite in sys.argv[1:]:
     for i,line in enumerate((scratch/(suite+'.cases')).read_text().splitlines()):
         mode,press,status,rest=line.split(' ',3)
-        rest=re.sub(r'\\u\{([0-9a-f]+)\}',lambda m: chr(int(m[1],16)),rest)
+        rest=re.sub(r'\\u\{([0-9a-f]+)\}',lambda m: json.dumps(chr(int(m[1],16)))[1:-1],rest)
         data,n=json.JSONDecoder().raw_decode(rest)
         expected=json.loads(rest[n:].strip())
         status,_,session=status.partition(':')
         session=session or '100'
-        size=4096
-        while size<4*(len(data)+len(expected))+1024:
+        vectors.append([int(mode),int(press),session,int(status),data,expected])
+        # Restore rebuilds session state even when its final durable image is small.
+        size=8192 if mode=="8" else 1024
+        while size<3*(len(data)+len(expected))+384:
             size*=2
         helper_name=f'model_expect_{size}'
-        helpers[size]=helper.replace('model_expect',helper_name).replace('32768',str(size)).replace('16384',str(size//2))
+        helpers[size]=helper.replace('16384','DST').replace('32768',str(size)).replace('DST',str(size//2)).replace('model_expect',helper_name)
+        if mode=='7' and len(expected)>9000:
+            helper_name='model_walk'
         tests.append(f"""
 pub fn test_model_{suite}_{i}() -> bool:
     facets no_gc, fuel
     return {helper_name}(data: {literal(data)}, wanted: {literal(expected)}, mode: {mode}, press: {press}, status: {status}, session: {session})
 """)
-(scratch/'cases.lsrk').write_text(source+re.sub('(?m)^    ', '\t', ''.join(helpers.values())+''.join(tests)).replace('\t    if dst', '\t\tif dst'))
+(scratch/'vectors.json').write_text(json.dumps(vectors))
+source+=pathlib.Path('oracle/stream.lsrk').read_text()
+source+=re.sub('(?m)^    ', '\t', ''.join(helpers.values())).replace('\t    if dst', '\t\tif dst')
+for shard in range(3):
+    group=tests[shard::3]
+    text=source+re.sub('(?m)^    ', '\t',''.join(group))
+    assert len(set(re.findall(r'^fn (model_expect_\d+)',text,re.M)))==len(helpers)
+    (scratch/f'v{shard}.lsrk').write_text(text)

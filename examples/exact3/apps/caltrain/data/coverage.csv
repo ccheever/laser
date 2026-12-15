@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apps/caltrain/data/src/lib.rs,447,src,partial,3,lib.lsrk schedule.lsrk math.lsrk value.lsrk wire.lsrk,All sources integrated. Portable math and differential replay added. Awaiting full gate
+apps/caltrain/data/src/map.rs,158,src,complete,3,map.lsrk value.lsrk,Host replays ordered canvas commands
+apps/caltrain/data/src/widget.rs,95,src,complete,3,widget.lsrk schedule.lsrk,Timeline with stable service and direction order

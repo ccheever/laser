@@ -1,0 +1,69 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+  "host": "Darwin 27.0.0 arm64",
+  "rungs": {
+    "1": {
+      "commands": [
+        "bash oracle/build.sh",
+        "laser verify --lean --target={native64,wasm32}",
+        "laser build --release --lean --target={native64,wasm32}"
+      ],
+      "modules": {
+        "style": {
+          "native64": {
+            "approved": 728,
+            "residual": 487
+          },
+          "wasm32": {
+            "approved": 728,
+            "residual": 487
+          },
+          "tests": 6,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm_tests": 6
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "bash $driver/record.sh style",
+        "laser test --target=native64 --json",
+        "node $driver/wasm.js",
+        "bash $driver/compare.sh style",
+        "python3 $driver/mutate.py style"
+      ],
+      "vectors": 135,
+      "sha256": "d1eb2ede8fc12569f0cd3d7b258c773aa164f10d2a8f6b9b1cfa84187aed6ea2",
+      "mutations": 29,
+      "native": [
+        "4131 style results matched"
+      ]
+    },
+    "3": {
+      "commands": [
+        "bash $driver/integrate.sh style"
+      ],
+      "passed": 3,
+      "ignored": 0,
+      "suites": [
+        "Running unittests src/lib.rs ($CARGO_TARGET_DIR/release/build/exact-session-host/7c97a3ebe97023c0/out/exact_session_host-7c97a3ebe97023c0)",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Running tests/k_style.rs ($CARGO_TARGET_DIR/release/build/exact-session-host/8ef91f0cf9ac9382/out/k_style-8ef91f0cf9ac9382)",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Running unittests src/lib.rs ($CARGO_TARGET_DIR/release/build/exact-style-api/2393e2d0fc589c22/out/exact_style_api-2393e2d0fc589c22)",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Doc-tests exact_session_host",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Doc-tests exact_style_api",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out"
+      ]
+    }
+  }
+}

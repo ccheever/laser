@@ -1,0 +1,127 @@
+"""Verify portable transitions, then build the native persistent owner."""
+import csv
+import json
+import os
+from pathlib import Path
+import struct
+from bounded import bounded
+
+
+def byte_string(words):
+    packed = struct.pack('<'+'I'*len(words), *words)
+    return ''.join('\\x%02x' % byte for byte in packed)
+
+
+def payload(group, raw, info):
+    if group == 'ties':
+        actions = bytearray()
+        entries = 0
+        drains = 0
+        for tag, *values in csv.reader(raw.splitlines()):
+            if tag == 'clear':
+                drains += 1
+                actions.extend(struct.pack('<I', 2))
+                continue
+            assert tag in ('add', 'read')
+            entries += tag == 'add'
+            site, ai, ag, bi, bg = map(int, values[:-1])
+            key = bytes.fromhex(values[-1])
+            actions.extend(struct.pack('<7I', int(tag == 'read'), site, ag, ai, bg, bi, len(key)))
+            actions.extend(key)
+        info.update(entries=entries, drains=drains)
+        packed = ''.join('\\x%02x' % byte for byte in actions)
+        return f'\npub fn test_gs_queue() -> bool:\n\treturn gs_test_ties(b"{packed}")\n'
+    if group == 'holds':
+        pairs = list(csv.reader(raw.splitlines()))
+        info['pairs'] = len(pairs)
+        packed = byte_string([int(value) for pair in pairs for value in pair])
+        return f'\npub fn test_gs_holds() -> bool:\n\treturn gs_test_pairs(b"{packed}")\n'
+    cases = []
+    for tag, *words in csv.reader(raw.splitlines()):
+        if tag == 'start':
+            cases.append([])
+        else:
+            assert tag == 'step'
+        cases[-1].extend(map(int, words))
+    tests = ''
+    for i, words in enumerate(cases):
+        assert len(words) == 3+words[2]*4
+        tests += f'\npub fn test_gs_trace_{i}() -> bool:\n\treturn gs_test_pages(b"{byte_string(words)}")\n'
+    info.update(traces=len(cases), operations=sum(case[2] for case in cases))
+    return tests
+
+
+def assemble(group, raw, vectors):
+    name, unit, transitions, dest = {
+        'ties': ('GsWork', 'ties', 'ties', 'queue'),
+        'page': ('GsSlab', 'slab', 'slab', 'owner'),
+        'holds': ('GsHolds', 'holds', 'stack', 'loans'),
+    }[group]
+    here = Path('oracle') / group
+    assert raw == (here/'vectors.csv').read_text()
+    info = dict(rejected=[])
+    tests = (here/'replay.lsrk').read_text() + payload(group, raw, info)
+    folder = {'page': Path('base/page'), 'holds': Path('holds'), 'ties': Path('base')}[group]
+    src = Path('types.lsrk').read_text()+'\n'+(folder/(transitions+'.lsrk')).read_text()
+    if group == 'ties':
+        # The portable exports already live in libgs. This owner calls the
+        # same implementations with module-private linkage.
+        ops = (folder/'work.lsrk').read_text().replace('@export_abi\npub fn ', 'fn ')
+        src += '\n' + ops + '\n' + (folder/'counters.lsrk').read_text()
+        charges = [row[1:] for row in csv.reader(vectors.splitlines())
+                   if row[0] == 'counter']
+        inputs = byte_string([int(n) for row in charges for n in row])
+        info['counter_rows'] = len(charges)
+        tests += '\n' + (here/'counts.lsrk').read_text()
+        tests += f'\npub fn test_gs_charges() -> bool:\n\treturn gs_test_charges(b"{inputs}")\n'
+    owner = src+'\n'+(folder/'owner.lsrk').read_text()
+    return name, unit, dest, info, tests, src, owner
+
+
+def check_owner(group, work, run, verify, digest):
+    raw = (work/(group+'.csv')).read_text()
+    name, unit, dest, info, tests, src, owner = assemble(group, raw, (work/'vectors.csv').read_text())
+    here = Path('oracle') / group
+    info["vectors_sha256"] = digest(raw)
+    suite = work/(group+'-tests.lsrk')
+    suite.write_text(src+'\n'+tests)
+    laser = os.environ['LASER']
+    result = json.loads(run(laser, 'test', suite, '--json'))
+    assert result['ok'] and result['passed'] == tests.count('pub fn test_gs_')
+    info.update(tests=result['passed'], arms=result['arms'], source_sha256=digest(owner))
+    for line in (here/'mutations.tsv').read_text().splitlines():
+        label, old, new = line.split('\t')
+        assert old in src
+        mutant = work/(label+'.lsrk')
+        mutant.write_text(src.replace(old,new)+'\n'+tests)
+        result = json.loads(run(laser, 'test', mutant, '--json', reject=True))
+        assert not result['ok'] and result['failed'] > 0
+        info['rejected'].append(label)
+    source = work/(unit+'.lsrk')
+    source.write_text(owner)
+    build = json.loads(run(laser, 'build', source, '--owner', name, '--release',
+                           '--lean', '--emit-abi', work/dest, '--static-lib',
+                           work/('lib'+unit+'.a'), '--json'))
+    assert build['verification_mode'] == 'lean4'
+    lean = build['lean_ir']
+    info['native'] = dict(approved=lean['approved'], residual=lean['total']-lean['approved'])
+    info['wasm32'] = verify(suite,'wasm32')
+    try:
+        run(laser, 'build', suite, '--target=wasm32', '--release', '--lean', '-o', work/(group+'.wasm'))
+    except RuntimeError as error:
+        if 'LaserArena' not in str(error) or 'wasm32 clang failed' not in str(error):
+            raise
+        info['wasm32']['blocked'] = '\n'.join(str(error).splitlines()[:5])
+    code, cases = bounded(group, src, tests)
+    borrowed = work/('bounded_'+group+'.lsrk')
+    borrowed.write_text(code+'\n'+cases)
+    arms = json.loads(run(laser, 'test', borrowed, '--json'))
+    assert arms['ok'] and arms['passed'] == cases.count('pub fn test_gs_')
+    module = borrowed.with_suffix('.wasm')
+    info['bounded'] = dict(source_sha256=digest(code), arms=arms['arms'],
+                           tests=arms['passed'], wasm32=verify(borrowed, 'wasm32'))
+    run(laser, 'build', borrowed, '--target=wasm32', '--release', '--lean', '-o', module)
+    count = int(run('node', 'oracle/wasm.js', module))
+    assert count == arms['passed']
+    info['bounded']['wasm_tests'] = count
+    return info

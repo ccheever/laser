@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/flex/src/alignment.rs,133,src,complete,3,core/alignment.lsrk,All packing decisions and logical share offsets.
+layout/flex/src/distribution.rs,404,src,complete,3,core/distribution.lsrk shared.lsrk,CSS factors and resumable resolution with per-credit failure.
+layout/flex/src/geometry.rs,493,src,complete,3,core/geometry.lsrk core/lengths.lsrk core/metrics.lsrk core/style.lsrk,K sizing placement and source order. Frame lends storage on K request and adapter projects input views.

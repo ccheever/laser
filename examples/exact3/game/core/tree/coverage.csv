@@ -1,0 +1,16 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/core/src/hier.rs,820,src,partial,3,hier.lsrk roots.lsrk batch.lsrk world.lsrk frames.lsrk error.lsrk,Root search and order and frame decisions integrated. Rust drives generic World step and rebuild and typed publication. Joined World batches replayed separately.
+game/core/src/hier/api.rs,241,src,complete,3,api.lsrk world.lsrk frames.lsrk,Live checks and ancestor requests and keep-world refusals and intrusive patches and iterators and read dependencies. Store and Read apply effects.
+game/core/src/hier/copy.rs,146,src,partial,3,copy.lsrk world.lsrk,Dirty word selection and merge and placement and pose requests. Rust drives the marked page and presence streams and lends the chain.
+game/core/src/hier/validate.rs,187,src,complete,3,validate.lsrk,Run expansion and tag decoding and dense checks. Schema supplies the wire plan. Store supplies life observations.
+game/core/src/tests/hier.rs,109,test,replayed,3,oracle/adapter/run.py,Two internal membership checks including rebuild.
+game/core/tests/hier/breaks.rs,302,test,replayed,2,oracle/between.lsrk oracle/adapter/run.py,Four break tests through the adapter. Four pure interpolation cases via captured callbacks in three arms.
+game/core/tests/hier/copy.rs,179,test,replayed,3,oracle/adapter/run.py,Four cases with marked-word and placement calls.
+game/core/tests/hier/follow.rs,312,test,replayed,2,oracle/registration.lsrk oracle/adapter/run.py,Two cases drive changed-subtree effects. Both duplicate registrations in the third case replay through K schema.
+game/core/tests/hier/history.rs,328,test,replayed,3,oracle/replay.lsrk oracle/adapter/run.py,Eleven cases including both wide checks and seven forged relations.
+game/core/tests/hier/lists.rs,385,test,replayed,3,oracle/replay.lsrk oracle/trace.lsrk oracle/adapter/run.py,Nine cases including wide mixed lists and poisoning via the store.
+game/core/tests/hier/main.rs,432,test,replayed,3,oracle/record.rs oracle/adapter/run.py,Shared fixtures and module root. No standalone tests.
+game/core/tests/hier/reads.rs,561,test,replayed,2,oracle/inspection.lsrk oracle/adapter/run.py,Eight runtime cases. Three signature snapshots from the two source-only cases replayed in all three arms.
+game/core/tests/hier/refusals.rs,362,test,replayed,3,oracle/adapter/run.py,Twelve cases use K to establish the two trees. Store owns borrow diagnostics.
+game/core/tests/hier/subtrees.rs,213,test,replayed,3,oracle/adapter/run.py,Seven changes and mirror cases including wide runs.
+game/core/tests/hier/work.rs,308,test,replayed,3,oracle/adapter/run.py,Nine cases including ancestor and composition budgets.

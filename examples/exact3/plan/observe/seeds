@@ -1,0 +1,7 @@
+return base_quote(s:, edit dst:)@return as_i64(s.len)
+return bytes<=2097152@return bytes<=2097153
+if x==0: return i@if x==0: return 0
+if observed: meta[0]=at+1@if observed: meta[0]=at
+if slots[slot+3]!=0: continue@if slots[slot+3]==0: continue
+pos: n, c: 44@pos: n, c: 45
+if depth>64: return 2@if depth>65: return 2

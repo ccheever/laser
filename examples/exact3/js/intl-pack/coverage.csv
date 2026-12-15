@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+js/intl-pack/src/lib.rs,540,src,partial,3,tags.lsrk locale.lsrk tables.lsrk baked.lsrk pack.lsrk entry.lsrk,K serializes typed provider fields and both catalogues. Checks in progress
+js/intl-pack/tests/seeded.rs,583,test,replayed,3,oracle/native.rs,Six real assets byte checked and original tests passed

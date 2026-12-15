@@ -1,0 +1,144 @@
+# Experimental dash cutter
+
+## Ownership and dependencies
+
+The Rust public surface is one constant, DASHES. The lasting state behind
+it is a pattern. Each accepted pattern occupies its own native DashUnit
+slot. The owner retains f32 interval bits, period and one pending result.
+It keeps no pointers into a caller loan. A cut has its own meter, piece,
+chord and subpath arenas, a subdivision stack and point buffers. It
+spends the caller's credit even on an ordinary refusal. The painter sees
+geometry only after a successful cut. A short read preserves the result.
+A new cut cancels an unread one. Repeated calls can reuse output capacity.
+
+The shared source snapshot is the coordinator branch at 4c2a6677. All
+30 vendored files match their originals. The join in oracle/check.py uses
+GPU painter types and path, Canvas types, codes, list and geom, painter
+types, then dash types, cursor, accept, pattern, measure, walk and dash.
+Add unit for the native owner. The Canvas exchange test instead adds the
+painter's store, shapes, strokes and dashes. The initial local stroke
+transport was replaced when cp_cut and cp_dashed landed. There are no
+outstanding dependency stand-ins or external Rust libraries.
+
+GPU painter supplies vectors, finite checks, transforms and gp_flatten.
+The dash-specific chord subdivision and parameter calculation stay here.
+Rust's Held and Cursor use K arenas and one-past positions. A forward
+arrival spends credit even if two successive values coincide. The byte
+cursor in base snapshot 002 does not implement these metered walks.
+The local dash_length uses the wider fallback when f32 squaring overflows.
+The first and last piece of a measured path have already been paid for
+when the rectangle corner is constructed.
+
+The host selects and releases opaque handles. The test adapter mirrors
+Rust ownership with Arc, Mutex and the generated native session. Its Send
+implementation assumes exclusive ownership with the process allocator.
+It copies the iterator and path to wire form up front even for a stroke
+that will run out of credit early. The unmodified painter still supplies
+recording, outline expansion and rendering in the integrated tests.
+A separate K test passes a painter request through the cutter and back
+through the painter decoder, including a run, a dot and remaining credit.
+
+## Evidence and limits
+
+The Rust observer compiles scratch copies of the private modules with
+observer calls, preserving the original tests. One additional test adds
+boundary and seeded random calls. Every whole cut is checked against the
+separately built unmodified Rust crate. The other private observations
+depend on the instrumentation. The check regenerates 143,503,336 bytes
+and requires byte equality with the compressed fixture before replay.
+
+| Operation | Frames |
+|---|---:|
+| Whole cut | 1,107 |
+| Already measured contours | 42 |
+| Measurements | 158 |
+| Distance lookup | 201 |
+| Segment | 3 |
+| Tidy | 3 |
+
+Both optimized native and forced ASan/UBSan builds replay all 1,514
+frames. The K comparator checks status, remaining credit, steps, visits,
+transitions, counts, order and coordinate bits. Of 1,207 distinct frames,
+838 fit the three-arm run. The bounds are 1,024 intervals, 2,048 source
+words, 16,500 frame bytes, 5,000 metered steps and 1,024 destination
+words for private measurements. Pilot has a five million step limit per
+test and copies slice arguments on calls. Large cases run through the
+native ABI as described in compiler workaround 13. The three arms also
+cover three private cursor and meter tests, the Canvas exchange and
+174 acceptance cases including f64 extrema and seeded random bits.
+The status-only wasm32 export passes the same 174 cases under Node.
+
+The original 32 dash tests and 51 painter tests run with the four
+implementation files replaced by the adapter. The consumer is a real
+dev dependency in the reverse direction. Both suites trace calls into
+DashUnit.cut. The Rust source test scans the adapter and its own seeds.
+A separate lexical check rejects direct reads of named authored arenas
+outside cursor.lsrk and rejects a seeded bypass. It cannot prove the
+absence of aliases or uncharged paths. The original fixture comparison
+retains ten browser differences alongside 216 seam matches. Across
+72 distance rows the maximum printed discrepancy is 0.0010. Of 360
+stress draws 238 complete within the test budget.
+
+The initial mutation check missed dropping the vertical term of a wide
+length and inserting a held start twice. A 3e20 by 4e20 line and a closed
+path with a final absorbed leg now detect both. The owner probe initially
+expected eight steps. The interval arrival at the end brings the count to
+nine. The final set changes four acceptance rules, one published credit,
+39 geometry and metering rules and eight session rules. Every mutant
+must compile. Owner mutants must reach a failed assertion. The piece
+cursor mutant can trap on its first one-based read. Native allocator
+failure was not injected. An ordinary exhaustion is covered separately
+from a trap.
+
+## Compiler and harness friction
+
+The latest record imports accept fixed-width integer fields. Floating
+point, nested records and arena arguments here still require the ordered
+join. The Lean check of the joined owner includes the vendor code and
+approves 425 of 550 sites, leaving 125 dynamic checks. The core without
+the owner has 421 approved and 123 residual sites. This measures runtime
+checks. Geometry is tested through differential replay.
+
+- A loop-local interval arena gave `[LSR1005] cannot consume outer moved value`.
+  Moving allocation and use into dash_storage gave it a call lifetime.
+- `native K build: paged owners have a private ABI` prevented use of the
+  optional paged build. The native session uses the normal arena ABI.
+- Building the observer with a different Rust toolchain gave E0514.
+  The driver now selects the Exact3 toolchain before changing directories.
+- Reusing generated bindings for an altered owner gave
+  `undefined symbol: laser_host__ko8_DashUnit_f50f21bbf3b92d24_method1`.
+  Each mutant now uses the binding emitted for its own library.
+- The full freestanding wasm32 build fails with
+  `<stdin>:1611:24: error: unknown type name 'LaserArena'`.
+  A single Arena push reproduces the missing runtime. See the lane's
+  BLOCKERS.md and the separate wasm_cut result in evidence.json.
+
+## Timing and memory
+
+The line16384 workload uses pattern [3, 5], offset -1.25, identity matrix
+and 4,194,304 points of initial credit per cut. Each process accepts one
+pattern, warms up with four cuts and clocks 128 calls through Pattern::cut.
+It hashes the credit, run lengths and coordinates and drops the results.
+The harness checks identical hashes and rejects dots or closed runs.
+Preparation of the pattern is outside the timer. Process peak RSS includes
+startup and warmup. Rust uses the release crate, K the native release
+owner and optimized Rust transport. This includes the session lock, wire
+conversion and result copy. The test stops at the centreline. Rasterization
+is covered by correctness tests only.
+
+[The nine paired samples](oracle/bench.txt) alternate which implementation
+runs first. Median elapsed time per batch was 38.34 ms for Rust and 39.89 ms
+for K. The median of the nine K/Rust ratios was 1.086, with values from
+0.874 to 1.198. Consecutive Rust controls varied by a median absolute
+17.0 percent relative to the first of each pair. The shared machine is
+too noisy for a parity claim. Median peak process RSS was 2,304 KiB for
+both. This coarse reading cannot isolate arena retention or peak live
+geometry.
+
+[An earlier run](oracle/bench-first.txt) with the default optimization
+of the generated Rust binding, concurrent checks and no control measured
+38.89 ms for Rust and 48.00 ms for K. The initial prototype before the
+Canvas exchange is recorded in commit 8b50fd4f. These runs differ in
+conditions and give no evidence of a speedup. Keep shipping Rust in place.
+Profiling the integrated path and reducing boundary copies remain separate
+optimization work.

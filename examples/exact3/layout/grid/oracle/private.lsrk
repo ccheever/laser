@@ -1,0 +1,79 @@
+fn gd_same(bytes: Arena[u8], expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if bytes.len!=expected.len: return false
+	for i in 0..<expected.len:
+		if bytes.at(i)!=expected[i]: return false
+	return true
+
+pub fn test_gd_arena_refusal() -> bool:
+	facets no_gc, fuel
+	var keys: Arena[u8]=arena_new(2)
+	var buckets: Arena[u32]=arena_new(0)
+	var entries: Arena[GdEntry]=arena_new(0)
+	var lines: Arena[GdOccurrence]=arena_new(0)
+	var sizes: Arena[u8]=arena_new(0)
+	let n=gd_split(edit keys:, edit buckets:, edit entries:, edit lines:, edit sizes:, s: b"[abc] 1px", repeated: false, repetitions: 0, key_limit: 2)
+	return n==0 and entries.len==0 and lines.len==0
+
+fn gd_expect(keys: Arena[u8], buckets: Arena[u32], entries: Arena[GdEntry], lines: Arena[GdOccurrence], tracks, op: u32, a, b: Slice[u8], x, y: i32, count: u64, flag: bool, left, right: u64) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u64, 2]=fixed_new()
+	dst[0]=0xffffffffffffffff
+	dst[1]=0xffffffffffffffff
+	let ok=gd_query(keys:, buckets:, entries:, lines:, tracks:, op:, a:, b:, x:, y:, count:, flag:, edit dst: dst.as_mut_slice())
+	return ok==(left!=0xffffffffffffffff) and dst[0]==left and dst[1]==right
+
+pub fn test_gd_physical_refusal() -> bool:
+	facets no_gc, fuel
+	var keys: Arena[u8]=arena_new(1024)
+	var buckets: Arena[u32]=arena_new(0)
+	var entries: Arena[GdEntry]=arena_new(0)
+	var lines: Arena[GdOccurrence]=arena_new(0)
+	var sizes: Arena[u8]=arena_new(0)
+	var s: FixedArray[u8, 1029]=fixed_new()
+	s[0]=91
+	for i in 1..<1026:
+		s[i]=97
+	s[1026]=93
+	s[1027]=32
+	s[1028]=49
+	let n=gd_split(edit keys:, edit buckets:, edit entries:, edit lines:, edit sizes:, s: s.as_slice(), repeated: false, repetitions: 0, key_limit: 2147483647)
+	return n==0 and entries.len==0 and lines.len==0
+
+// Exercise the exclusive end checks directly, without a two-gigabyte input.
+pub fn test_gd_bounds_limit() -> bool:
+	let within=GdBounds(offset: 0, length: 1, top: 2147483645, bottom: 2147483646, left: 2147483645, right: 2147483646, count: 1)
+	let tall=GdBounds(offset: 0, length: 1, top: 2147483646, bottom: 2147483647, left: 0, right: 1, count: 1)
+	let wide=GdBounds(offset: 0, length: 1, top: 0, bottom: 1, left: 2147483646, right: 2147483647, count: 1)
+	return gd_valid_bounds(within) and not gd_valid_bounds(tall) and not gd_valid_bounds(wide)
+
+pub fn test_gd_area_descriptor() -> bool:
+	facets no_gc, fuel
+	var keys: Arena[u8]=arena_new(0)
+	var buckets: Arena[u32]=arena_new(0)
+	var entries: Arena[GdEntry]=arena_new(0)
+	var lines: Arena[GdOccurrence]=arena_new(0)
+	var lengths: FixedArray[u32, 2]=fixed_new()
+	lengths[0]=1
+	lengths[1]=2
+	let n=gd_areas(edit keys:, edit buckets:, edit entries:, edit lines:, s: b"ab", lengths: lengths.as_slice(), columns: false)
+	return n==0 and keys.len==0 and entries.len==0 and lines.len==0
+
+pub fn test_gd_debug_order() -> bool:
+	facets no_gc, fuel
+	var keys: Arena[u8]=arena_new(0)
+	var buckets: Arena[u32]=arena_new(0)
+	var entries: Arena[GdEntry]=arena_new(0)
+	var lines: Arena[GdOccurrence]=arena_new(0)
+	var sizes: Arena[u8]=arena_new(0)
+	let n=gd_split(edit keys:, edit buckets:, edit entries:, edit lines:, edit sizes:, s: b"[z a] 1px [aa a] 1px [b]", repeated: false, repetitions: 0, key_limit: 5)
+	if n!=2 or keys.len!=5 or entries.len!=4 or lines.len!=5: return false
+	var dst: FixedArray[u8, 5]=fixed_new()
+	var meta: FixedArray[u32, 14]=fixed_new()
+	if gd_debug(keys:, entries:, lines:, tracks: n, edit dst: dst.as_mut_slice(), edit meta: meta.as_mut_slice().take_mut(2)): return false
+	if not gd_debug(keys:, entries:, lines:, tracks: n, edit dst: dst.as_mut_slice(), edit meta: meta.as_mut_slice()): return false
+	if not dst.as_slice().eq_at(0, b"aaabz"): return false
+	if meta[0]!=2 or meta[1]!=1 or meta[2]!=2 or meta[3]!=1 or meta[4]!=2: return false
+	if meta[5]!=2 or meta[6]!=1 or meta[7]!=2: return false
+	if meta[8]!=1 or meta[9]!=1 or meta[10]!=3: return false
+	return meta[11]==1 and meta[12]==1 and meta[13]==1

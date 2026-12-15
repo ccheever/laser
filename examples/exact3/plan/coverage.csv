@@ -1,42 +1,4 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-plan/build.rs,937,untouched,,,schema group
-plan/build/account_origin.rs,44,untouched,,,envelopes group
-plan/build/check_code.rs,82,untouched,,,code group
-plan/build/codec.rs,906,untouched,,,codec group
-plan/build/collection.rs,336,untouched,,,envelopes group
-plan/build/digest.rs,75,untouched,,,schema group
-plan/build/rows.rs,139,untouched,,,schema group
-plan/src/asm.rs,299,untouched,,,code group
-plan/src/builder.rs,1488,untouched,,,builder group
-plan/src/bytecode.rs,398,untouched,,,code group
-plan/src/bytes.rs,284,partial,types.lsrk reader.lsrk,oracle/read_test.lsrk + oracle/read.rs + oracle/read.js,Reader and Sticky. Rust retains Writer and owned string reads.
-plan/src/collection.rs,1262,untouched,,,collection group
-plan/src/collection/account.rs,510,untouched,,,account group
-plan/src/collection/body.rs,338,untouched,,,collection group
-plan/src/collection/paging.rs,178,untouched,,,account group
-plan/src/collection/write_sites.rs,110,untouched,,,collection group
-plan/src/components.rs,245,untouched,,,semantics group
-plan/src/entry.rs,13,complete,entry.lsrk,oracle/entry_test.lsrk + oracle/entry.rs + oracle/wasm.js,ASCII implies valid UTF-8. 10521 matched per target.
-plan/src/i18n.rs,674,untouched,,,texts group
-plan/src/launch_set.rs,735,untouched,,,launch group
-plan/src/lib.rs,1500,partial,types.lsrk,oracle/types_test.lsrk,ID and span types plus errors and CodeError::at. Rust retains Plan semantics and APIs.
-plan/src/mismatch.rs,86,untouched,,,values group
-plan/src/page.rs,224,untouched,,,values group
-plan/src/pool.rs,248,untouched,,,lead group
-plan/src/shared.rs,345,untouched,,,values group
-plan/src/strings.rs,325,untouched,,,texts group
-plan/src/surface_arguments.rs,295,untouched,,,texts group
-plan/src/units.rs,67,untouched,,,account group
-plan/src/unsettled.rs,239,untouched,,,code group
-plan/src/value.rs,1033,untouched,,,values group
-plan/tests/collection.rs,1495,untouched,,,collection_tests group
-plan/tests/collection/projected_order.rs,140,untouched,,,collection_tests group
-plan/tests/collection_add_id.rs,315,untouched,,,collection_tests group
-plan/tests/collection_allocation.rs,201,untouched,,,collection_tests group
-plan/tests/digest.rs,117,untouched,,,schema group
-plan/tests/format.rs,1498,partial,oracle/read_test.lsrk,oracle/read.rs + oracle/read.js,Count boundary covered. Value UTF-8 matrix at Reader only. Format group retains plan and value tests.
-plan/tests/launch_set.rs,1337,untouched,,,launch group
-plan/tests/list_maxima.rs,105,untouched,,,format group
-plan/tests/query.rs,243,untouched,,,format group
-plan/tests/served_extended.rs,199,untouched,,,collection_tests group
-plan/tests/support/collection_symbols.rs,15,untouched,,,format group
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+plan/src/entry.rs,12,src,complete,3,entry.lsrk,ASCII implies valid UTF-8. 10521 matched per target.
+plan/src/bytes.rs,283,src,complete,3,types.lsrk reader.lsrk writer.lsrk,Reader and Sticky on both targets. Owned string reads and Writer on native.
+plan/src/pool.rs,247,src,complete,3,types.lsrk reader.lsrk writer.lsrk debug.lsrk pool.lsrk,Native K lent and owned strings. Cache identity uses session keys. Includes the four embedded tests.

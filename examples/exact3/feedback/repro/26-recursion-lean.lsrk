@@ -1,0 +1,6 @@
+// laser build 26-recursion-lean.lsrk --release --lean --emit-abi $OUT -> Lean certify gate failed. laser test passes; laser verify --lean names the recursive call.
+pub fn rc_skip(n: u32) -> u32:
+	if n==0: return 0
+	return rc_skip(n-1)
+pub fn test_rc_skip() -> bool:
+	return rc_skip(5)==0

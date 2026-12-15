@@ -1,0 +1,29 @@
+fn wf_hex_fits(n, capacity: u32) -> bool:
+	return as_u64(n)*2+1<=as_u64(capacity)
+
+pub fn wf_hex(src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not wf_hex_fits(n: src.len, capacity: dst.len): return 0
+	let end=base_hex(s: src, edit dst: dst)
+	dst[as_u32(end)]=10
+	return as_u32(end)+1
+
+// file 0 requests the descriptor. After that write completes request file 1.
+// A zero count rejects the request. The host never publishes a partial file.
+pub fn wf_file(which: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if which==0:
+		let n=gd_schema(edit dst: dst, replies: true)
+		if n>dst.len: return 0
+		return n
+	if which!=1: return 0
+	var w: FixedArray[u32, 4096]=fixed_new()
+	var bin: FixedArray[u8, 8192]=fixed_new()
+	let count=gd_examples(t: gd_Reply, web: true)
+	w[0]=129+count
+	w[1]=128
+	w[128]=count
+	for i in 0..<count:
+		if gd_tree(edit w: w.as_mut_slice(), src: b"", edit dst: bin.as_mut_slice(), root: gd_Reply, cell: 129+i, op: 2, ordinal: i, start: 0, end: 0, web: true)!=0: return 0
+	if gd_encode(edit w: w.as_mut_slice(), edit dst: bin.as_mut_slice(), mode: 2, web: true)!=0: return 0
+	return wf_hex(src: bin.as_slice().take(w[2]), edit dst: dst)

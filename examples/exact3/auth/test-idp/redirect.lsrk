@@ -1,0 +1,302 @@
+// WHATWG path segments recognize percent-encoded dots before escaping.
+fn id_dots(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	var count: u32=0
+	while p<s.len:
+		if s[p]==46:
+			p+=1
+		else if s.len-p>=3 and s[p]==37 and s[p+1]==50 and (s[p+2]==69 or s[p+2]==101):
+			p+=3
+		else:
+			return 0
+		count+=1
+	if count>2: return 0
+	return count
+
+// mode 0 denotes an opaque component. 1 encodes a path segment,
+// 2 a native query and 3 an HTTP query.
+fn id_escape(s: Slice[u8], mode, start: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=start
+	for i in 0..<s.len:
+		let c=s[i]
+		var escape=c>=128
+		if mode!=0 and (c==32 or c==34 or c==60 or c==62): escape=true
+		if mode==1 and (c==94 or c==96 or c==123 or c==125): escape=true
+		if mode==3 and c==39: escape=true
+		if escape:
+			dst[p]=37
+			dst[p+1]=id_hex[as_u32(c)>>4]
+			dst[p+2]=id_hex[as_u32(c)&15]
+			p+=3
+		else:
+			dst[p]=c
+			p+=1
+	return p
+
+fn id_path(s: Slice[u8], base: u32, authority: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len==0 or s[0]!=47: return id_escape(s:, mode: 0, start: base, edit dst:)
+	var p=base
+	var start: u32=1
+	while start<=s.len:
+		let end=id_at(s:, start:, c: 47)
+		let part=s.tail(start).take(end-start)
+		let count=id_dots(part)
+		if count==2:
+			while p>base:
+				p-=1
+				if dst[p]==47: break
+		if count==0 or end==s.len:
+			dst[p]=47
+			p+=1
+			if count==0: p=id_escape(s: part, mode: 1, start: p, edit dst:)
+		start=end+1
+	if not authority and p-base>=2 and dst[base+1]==47:
+		for i in 0..<p-base:
+			dst[p+1-i]=dst[p-1-i]
+		dst[base+1]=46
+		p+=2
+	return p
+
+fn id_v4_tail(s: Slice[u8], edit words: Slice[u32], at: u32) -> bool:
+	facets no_gc, fuel
+	if at>6: return false
+	var start: u32=0
+	for i in 0..<4:
+		if start>=s.len: return false
+		let end=id_at(s:, start:, c: 46)
+		if end==start or end-start>3: return false
+		if end-start>1 and s[start]==48: return false
+		var value: u32=0
+		for j in start..<end:
+			if s[j]<48 or s[j]>57: return false
+			value=value*10+as_u32(s[j])-48
+		if value>255: return false
+		let pos=at+i/2
+		words[pos]=words[pos]*256+value
+		start=end+1
+	return start==s.len+1
+
+// The HTTP rule already checks the literal [::1]. Other bracketed
+// addresses are possible for explicitly configured native URI schemes.
+fn id_ipv6(s: Slice[u8], start: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len<4 or s[0]!=91 or s[s.len-1]!=93: return 0
+	var words: FixedArray[u32, 8]=fixed_new()
+	let end=s.len-1
+	var p: u32=1
+	var n: u32=0
+	var gap: u32=9
+	if s[1]==58:
+		if s[2]!=58: return 0
+		gap=0
+		p=3
+	while p<end:
+		if n==8 or s[p]==58: return 0
+		let a=p
+		var value: u32=0
+		while p<end and s[p]!=58 and s[p]!=46:
+			let digit=base_nibble(s[p])
+			if digit>15 or p-a>=4: return 0
+			value=value*16+digit
+			p+=1
+		if p<end and s[p]==46:
+			if not id_v4_tail(s: s.tail(a).take(end-a), edit words: words.as_mut_slice(), at: n): return 0
+			n+=2
+			break
+		words[n]=value
+		n+=1
+		if p==end: break
+		p+=1
+		if p==end: return 0
+		if s[p]==58:
+			if gap!=9: return 0
+			gap=n
+			p+=1
+	if gap==9:
+		if n!=8: return 0
+	else:
+		if n>=8: return 0
+		for j in 0..<n-gap:
+			words[7-j]=words[n-1-j]
+			words[n-1-j]=0
+	var best: u32=1
+	var at: u32=9
+	var run: u32=0
+	for i in 0..<8:
+		if words[i]==0:
+			run+=1
+			if run>best:
+				best=run
+				at=i+1-run
+		else:
+			run=0
+	p=start
+	dst[p]=91
+	p+=1
+	let hex=b"0123456789abcdef"
+	for i in 0..<8:
+		if i==at:
+			dst[p]=58
+			dst[p+1]=58
+			p+=2
+		if i>=at and i<at+best: continue
+		if i!=0 and i!=at+best:
+			dst[p]=58
+			p+=1
+		var started=false
+		for j in 0..<4:
+			let digit=(words[i]>>(12-j*4))&15
+			if digit!=0 or started or j==3:
+				dst[p]=hex[digit]
+				p+=1
+				started=true
+	dst[p]=93
+	return p+1
+
+fn id_space_char(x: u32) -> bool:
+	if x<=32: return x==32 or (x>=9 and x<=13)
+	if x==133 or x==160 or x==5760 or (x>=8192 and x<=8202): return true
+	return x==8232 or x==8233 or x==8239 or x==8287 or x==12288
+
+fn id_forbidden(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let names=b"https javascript data file ftp ws wss about blob mailto tel sms"
+	var start: u32=0
+	while start<names.len:
+		let end=id_at(s: names, start:, c: 32)
+		if id_ci(s:, value: names.tail(start).take(end-start)): return true
+		start=end+1
+	return false
+
+fn id_reserved(query: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 49152]=fixed_new()
+	var start: u32=0
+	while start<query.len:
+		let end=id_at(s: query, start:, c: 38)
+		let eq=id_at(s: query.take(end), start:, c: 61)
+		let n=id_decode(s: query.tail(start).take(eq-start), edit outbuf: buf.as_mut_slice(), at: 0)
+		let name=buf.as_slice().take(n)
+		if id_equal(s: name, value: b"code") or id_equal(s: name, value: b"state"): return true
+		if id_equal(s: name, value: b"iss") or id_equal(s: name, value: b"error"): return true
+		start=end+1
+	return false
+
+// Validate the original host spelling before normalizing scheme and port.
+fn id_redirect(uri, cfg: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if uri.len==0 or uri.len>id_max or uri[uri.len-1]==32: return 0
+	var last=uri.len-1
+	for step in 0..<3:
+		if last==0 or uri[last]<128 or uri[last]>=192: break
+		last-=1
+	if id_space_char(as_u32(base_scalar(s: uri, at: last))): return 0
+	let colon=id_at(s: uri, start: 0, c: 58)
+	if colon==uri.len or not id_alpha(uri[0]): return 0
+	for i in 0..<uri.len:
+		let c=uri[i]
+		if c<32 or c==127 or c==92 or c==35: return 0
+		if i<colon and not id_alnum(c) and c!=43 and c!=45 and c!=46: return 0
+	let scheme=uri.take(colon)
+	let http=id_ci(s: scheme, value: b"http")
+	if not http:
+		if id_forbidden(s: scheme): return 0
+		if id_match(cfg:, tag: 4, value: b"", any: true)==0:
+			if not id_ci(s: scheme, value: b"notes"): return 0
+		else if id_match(cfg:, tag: 4, value: scheme, any: false)==0:
+			return 0
+	let query=id_at(s: uri, start: colon+1, c: 63)
+	if query<uri.len and id_reserved(uri.tail(query+1)): return 0
+	var p: u32=0
+	for i in 0..<colon:
+		var c=uri[i]
+		if c>=65 and c<=90: c+=32
+		dst[i]=c
+	dst[colon]=58
+	p=colon+1
+	var start=p
+	let authority=uri.len-start>=2 and uri.eq_at(start,b"//")
+	if authority:
+		start+=2
+		let end=id_at(s: uri.take(query), start:, c: 47)
+		let user=id_at(s: uri.take(end), start:, c: 64)
+		if user<end:
+			if http or (user!=start and (user!=start+1 or uri[start]!=58)): return 0
+			start=user+1
+			if start==end: return 0
+		var port=end
+		var bracket=false
+		for i in start..<end:
+			let c=uri[i]
+			if c==64 or c==32 or c==60 or c==62 or c==94 or c==124: return 0
+			if c==91:
+				if i!=start: return 0
+				bracket=true
+			if c==93:
+				if not bracket: return 0
+				bracket=false
+			if c==58 and not bracket:
+				port=i
+				break
+		if bracket: return 0
+		let host=uri.tail(start).take(port-start)
+		if http and not id_ci(s: host, value: b"localhost") and not id_equal(s: host, value: b"127.0.0.1") and not id_equal(s: host, value: b"[::1]"): return 0
+		p=id_put(edit d: dst, p:, s: b"//")
+		if host.len==0 and port<end: return 0
+		if host.len>0 and host[0]==91:
+			p=id_ipv6(s: host, start: p, edit dst:)
+			if p==0: return 0
+		else if http:
+			for i in start..<port:
+				var c=uri[i]
+				if c>=65 and c<=90: c+=32
+				dst[p]=c
+				p+=1
+		else:
+			p=id_escape(s: host, mode: 0, start: p, edit dst:)
+		if port<end and port+1<end:
+			var number: u32=0
+			for i in port+1..<end:
+				let c=uri[i]
+				if c<48 or c>57: return 0
+				number=number*10+as_u32(c)-48
+				if number>65535: return 0
+			if not http or number!=80:
+				dst[p]=58
+				p=id_num(edit d: dst, p: p+1, x: as_u64(number))
+		start=end
+		if http and end==query:
+			dst[p]=47
+			p+=1
+	else if http:
+		return 0
+	p=id_path(s: uri.tail(start).take(query-start), base: p, authority:, edit dst:)
+	dst[p]=63
+	p+=1
+	if query<uri.len and query+1<uri.len:
+		var mode: u32=2
+		if http: mode=3
+		p=id_escape(s: uri.tail(query+1), mode:, start: p, edit dst:)
+		dst[p]=38
+		p+=1
+	return p
+
+fn id_chooser(buf: Slice[u8], ix: Slice[u32], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=id_put(edit d:, p: 0, s: b"<!doctype html><meta charset=utf-8><title>Sign in</title>")
+	for choice in 0..<3:
+		p=id_put(edit d:, p:, s: b"<p><a href=\x22/oauth/authorize?")
+		var i: u32=1
+		while i<ix[0]:
+			p=id_encode(edit d:, start: p, s: buf.tail(ix[i]).take(ix[i+1]-ix[i]))
+			d[p]=61
+			p=id_encode(edit d:, start: p+1, s: buf.tail(ix[i+1]).take(ix[i+2]-ix[i+1]))
+			p=id_put(edit d:, p:, s: b"&amp;")
+			i+=3
+		if choice==0: p=id_put(edit d:, p:, s: b"account=alice\x22>Sign in as alice</a></p>")
+		if choice==1: p=id_put(edit d:, p:, s: b"account=bob\x22>Sign in as bob</a></p>")
+		if choice==2: p=id_put(edit d:, p:, s: b"account=deny\x22>Deny</a></p>")
+	return p

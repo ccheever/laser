@@ -1,0 +1,10 @@
+// laser check 31-grouped-edit.lsrk -> [LSR1003] cannot `.set(...)` on read-only `in Slice` at b[0]=2, and [LSR0107] parameter mode mismatch for `b` at the call: `edit a, b: Slice[u8]` makes only a editable.
+fn ge_fill(edit a, b: Slice[u8]) -> bool:
+	a[0]=1
+	b[0]=2
+	return true
+pub fn test_ge_fill() -> bool:
+	var x: FixedArray[u8, 4]=fixed_new()
+	var y: FixedArray[u8, 4]=fixed_new()
+	let ok=ge_fill(edit a: x.as_mut_slice(), edit b: y.as_mut_slice())
+	return ok and y[0]==2

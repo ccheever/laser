@@ -1,0 +1,155 @@
+// Use caller loans for the large fixture sessions. Exercise
+// allocation from four tokens upward, including every bucket rebuild.
+fn la_map_replay_grow(edit buckets: Slice[u64], meta: Slice[u64], capacity: u32) -> bool:
+	facets no_gc, fuel
+	if capacity>buckets.len/4 or capacity>=meta.len/3: return false
+	let n=4*capacity
+	for i in 0..<n: buckets[i]=0
+	return la_map_rebuild(edit buckets: buckets.take_mut(n), meta: meta.take(3*(capacity+1)))==0
+
+fn la_map_replay_find(edit buckets: Slice[u64], meta: Slice[u64], keys: Slice[u32], key: u32, hash: u64) -> u64:
+	facets no_gc, fuel
+	var result=la_map_probe(edit buckets:, meta:, hash:, id: 0, equal: 0)
+	// A collision chain visits each live token at most once.
+	var remaining=la_map_len(meta)
+	while (result>>32)==2:
+		if remaining==0: return LA_MAP_BAD
+		remaining=remaining-1
+		let candidate=as_u32(result)
+		var equal: u32=0
+		if keys[candidate]==key: equal=1
+		result=la_map_probe(edit buckets:, meta:, hash:, id: candidate, equal:)
+	return result
+
+fn la_map_replay_digest(meta: Slice[u64], keys, values: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var cursor: u32=0
+	var answer: u32=0
+	while true:
+		cursor=la_map_next(meta:, after: cursor)
+		if cursor==0: break
+		answer=answer+%((keys[cursor]*%65599)^values[cursor])
+	return answer
+
+fn la_map_replay_one(edit meta: Slice[u64], edit buckets: Slice[u64], edit keys: Slice[u32], edit values: Slice[u32], data: Slice[u8], is_set, at, current: u32) -> u32:
+	facets no_gc, fuel
+	var capacity=current
+	let op=data.read_u32_le(at)
+	if (op==9)!=(is_set==1): return capacity
+	let key=data.read_u32_le(at+4)
+	let hash=as_u64(data.read_u32_le(at+8))
+	let input=data.read_u32_le(at+12)
+	var present: u32=1
+	var answer: u32=0
+	let result=la_map_replay_find(edit buckets: buckets.take_mut(4*capacity), meta: meta, keys: keys, key:, hash:)
+	if (result>>32)>1: return 0xffffffff
+	var id=as_u32(result)
+	let found=id!=0
+	if op==11:
+		let status=la_map_reserve(meta: meta.take(3*(capacity+1)), additional: as_u64(input))
+		if status!=0:
+			if (status>>32)!=3: return 0xffffffff
+			capacity=as_u32(status)
+			if not la_map_replay_grow(edit buckets: buckets, meta: meta, capacity:): return 0xffffffff
+		answer=la_map_len(meta)
+	if not found and (op==1 or op==5 or op==6 or op==9 or op==12 or op==13):
+		let ticket=la_map_publish(edit buckets: buckets.take_mut(4*capacity), edit meta: meta.take_mut(3*(capacity+1)), hash:)
+		var token=ticket
+		if (ticket>>32)==3:
+			capacity=as_u32(ticket)
+			if not la_map_replay_grow(edit buckets: buckets, meta: meta, capacity:): return 0xffffffff
+			let count=3*(capacity+1)
+			token=la_map_publish(edit buckets: buckets.take_mut(4*capacity), edit meta: meta.take_mut(count), hash:)
+		if (token>>32)!=1: return 0xffffffff
+		id=as_u32(token)
+		keys[id]=key
+		values[id]=0
+	if op==1 or op==2 or op==4 or op==10:
+		if not found: present=0
+		else:
+			if op==10: values[id]=values[id]^input
+			answer=values[id]
+			if op==4:
+				if la_map_remove(edit buckets: buckets.take_mut(4*capacity), edit meta: meta, id:)!=1: return 0xffffffff
+		if op==1: values[id]=input
+	if op==3 and found: answer=1
+	if op==5 or op==6:
+		if op==5 and not found: values[id]=input
+		if op==6: values[id]=values[id]+%input
+		answer=values[id]
+	if op==12 or op==13:
+		if not found or op==13: values[id]=input
+		answer=values[id]
+	if op==14: answer=la_map_len(meta)
+	if op==15:
+		let digest=la_map_replay_pairs(meta:, keys:, values:)
+		if digest>0xffffffff: return 0xffffffff
+		answer=as_u32(digest)
+	if op==16 or op==17:
+		answer=la_map_replay_equal(meta:, values:, replace: op==16, changed: id, value: input)
+	if op==7: answer=la_map_empty(meta)
+	if op==8: answer=la_map_replay_digest(meta: meta, keys: keys, values: values)
+	if op==9 and not found: answer=1
+	if data.read_u32_le(at+16)!=present or data.read_u32_le(at+20)!=answer: return 0xffffffff
+	if data.read_u32_le(at+24+4*is_set)!=la_map_len(meta): return 0xffffffff
+	return capacity
+
+@export_abi
+fn la_map_stream(edit meta: Slice[u64], edit buckets: Slice[u64], edit keys: Slice[u32], edit values: Slice[u32], data: Slice[u8], is_set: u32) -> u32:
+	facets no_gc, fuel
+	if meta.len<3 or meta.len/3>keys.len or keys.len!=values.len: return 1
+	if data.len%32!=0 or is_set>1: return 1
+	meta[0]=0
+	meta[1]=0
+	meta[2]=0
+	var capacity: u32=0
+	let n=data.len/32
+	for i in 0..<n:
+		let next=la_map_replay_one(edit meta: meta, edit buckets: buckets, edit keys: keys, edit values: values, data:, is_set:, at: i*32, current: capacity)
+		if next==0xffffffff: return i+1
+		capacity=next
+	return 0
+
+@export_abi
+fn la_map_replay(data: Slice[u8], is_set: u32) -> u32:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 195]=fixed_new()
+	var buckets: FixedArray[u64, 256]=fixed_new()
+	var keys: FixedArray[u32, 65]=fixed_new()
+	var values: FixedArray[u32, 65]=fixed_new()
+	return la_map_stream(edit meta: meta.as_mut_slice(), edit buckets: buckets.as_mut_slice(), edit keys: keys.as_mut_slice(), edit values: values.as_mut_slice(), data:, is_set:)
+
+// Compare the commutative digest used by the stock hashbrown generator.
+// Verify every remaining size and repeated exhaustion independently.
+fn la_map_replay_pairs(meta: Slice[u64], keys, values: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	let n=la_map_len(meta)
+	var cursor=la_map_pairs_start(meta)
+	if cursor!=(as_u64(n)<<32): return LA_MAP_BAD
+	var digest: u32=0
+	for i in 0..<n:
+		let next=la_map_pairs_next(meta:, cursor:)
+		let id=as_u32(next)
+		if id<=as_u32(cursor) or (next>>32)!=as_u64(n-1-i): return LA_MAP_BAD
+		digest=digest+%((keys[id]*%65599)^values[id])
+		cursor=next
+	let end=la_map_pairs_next(meta:, cursor:)
+	if end!=0 or la_map_pairs_next(meta:, cursor: end)!=0: return LA_MAP_BAD
+	return as_u64(digest)
+
+// The right map is an immutable clone with at most one overwritten key.
+// All other key/value callbacks match by construction.
+fn la_map_replay_equal(meta: Slice[u64], values: Slice[u32], replace: bool, changed, value: u32) -> u32:
+	facets no_gc, fuel
+	var other=la_map_len(meta)
+	if replace and changed==0: other=other+1
+	var after: u32=0
+	var matched: u32=0
+	while true:
+		let action=la_map_equal(meta:, other:, after:, matched:)
+		if action<=1: return as_u32(action)
+		if (action>>32)!=2 or as_u32(action)<=after: return 2
+		after=as_u32(action)
+		matched=1
+		if replace and after==changed and values[after]!=value: matched=0
+	return 2

@@ -1,0 +1,28 @@
+record FsResult:
+	code: u32
+	at: u32
+	size: u64
+	logic: u64
+	content: u64
+	tick: u64
+
+record FsBudget:
+	branches: u32
+	horizon: u32
+	bytes: u64
+	samples: u64
+	pages: u64
+
+record FsPlan:
+	branches: u32
+	workers: u32
+	truncated: u32
+	ticks: u64
+
+record FsQuota:
+	samples: u64
+	pages: u64
+
+record FsCarry:
+	request: u32
+	slot: u32

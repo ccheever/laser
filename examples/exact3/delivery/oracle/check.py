@@ -1,0 +1,201 @@
+from pathlib import Path
+import hashlib, json, os, platform, re, shlex, subprocess, sys
+
+root = Path.cwd()
+rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
+work = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "delivery"
+work.mkdir(parents=True,exist_ok=True)
+laser = os.environ["LASER"]
+entry = sys.argv[1:]
+if entry==["bench"]:
+    work=work/"timings"
+    work.mkdir(exist_ok=True)
+evidence = dict(host=platform.platform(), modules={}, setup=[], rung3={})
+commands = evidence["setup"]
+profile = Path(os.environ["CARGO_TARGET_DIR"]) / "release"
+
+
+def run(*args, cwd=root, mutant=False, env=None):
+    cmd = shlex.join(list(map(str, args))).replace(laser, "$LASER")
+    for path, key in [(root,"."),(profile.parent,"$CARGO_TARGET_DIR"),(rust,"$RUST_TREE")]+([(Path(os.environ["KPORT"]),"$KPORT")] if "KPORT" in os.environ else []):
+        cmd=cmd.replace(str(path),key)
+    commands.append(cmd)
+    p = subprocess.run(args, cwd=cwd, text=True, capture_output=True, env=env)
+    if (p.returncode != 0) != mutant:
+        raise RuntimeError(f"{cmd}\n{p.stdout}\n{p.stderr}")
+    return p.stdout
+
+
+def compile_rs(name, *link, env=None):
+    run("rustc", "--edition=2021", "-Cpanic=abort", "-Copt-level=3",
+        "-Ldependency=" + str(work / "deps"),
+        "--extern", "exact_delivery=" + str(profile / "libexact_delivery.rlib"),
+        *link, root / "oracle" / (name+".rs"), "-o", work / name, env=env, cwd=rust)
+
+
+def native(src, name):
+    # The C runtime header has the same basename for every module.
+    abi=work/("abi_"+name)
+    abi.mkdir(exist_ok=True)
+    run(laser, "build", src, "--release", "--lean", "--emit-abi", abi,
+        *(["--symbol-prefix","dtrust"] if name=="trust" else []),
+        "--static-lib", work / ("lib" + name + ".a"))
+    (work/(name+".rs")).write_bytes((abi/(name+".rs")).read_bytes())
+
+
+def materialize(name,stem,text):
+    if name=="faults": text=text.expandtabs(2)
+    names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)",text,re.M)
+    assert len(names)==len(set(names)), [n for n in names if names.count(n)>1]
+    src = work / (stem+".lsrk")
+    src.write_text(text)
+    if name in ("transfer","trust"):
+        beam = run(laser,"lower-k",src)
+        src=src.with_suffix(".lsr")
+        std=root.parents[2]/"std"
+        src.write_text((std/"sha256.lsr").read_text()+"\n"+((std/"utf8.lsr").read_text() if name=="trust" else "")+"\n"+beam)
+    return src
+
+
+def suite_tests(name,vectors):
+    checks = vectors.splitlines()
+    tests = "".join(f"\n@export_abi\npub fn test_del_{name}_{i}() -> bool:\n  facets no_gc, fuel\n  return {expr}\n"
+                    for i, expr in enumerate(checks))
+    helpers = root / "oracle" / (name+".lsrk")
+    if helpers.exists():
+        tests = "\n"+helpers.read_text()+tests
+    return tests
+
+
+def check(name, sources):
+    global commands
+    report = {"rung1": {"commands": []}, "rung2": {"commands": [], "rejected": []}}
+    evidence["modules"][name] = report
+    print(name, flush=True)
+    commands = report["rung1"]["commands"]
+    raw = "\n".join(Path(x+".lsrk").read_text() for x in sources)
+    def source(stem,text): return materialize(name,stem,text)
+    src = source(name,raw)
+    proof = json.loads(run(laser, "verify", src, "--lean", "--json"))
+    assert proof["ok"] and proof["lean_certify_ok"]
+    approved = proof["lean_approved_sites"]
+    report["rung1"].update(approved=approved, residual=proof["lean_total_sites"]-approved,
+                           sha256=hashlib.sha256(raw.encode()).hexdigest())
+    native(src, name)
+    diff = report["rung2"]
+    commands = diff["commands"]
+    vectors = run(work / "vectors", name, cwd=rust)
+    (root / "oracle" / (name+".vectors")).write_text(vectors)
+    checks = vectors.splitlines()
+    tests = suite_tests(name,vectors)
+    suite = source(name+"_suite",raw+tests)
+    verdict = json.loads(run(laser, "test", suite, "--json"))
+    assert verdict["ok"] and verdict["passed"] == tests.count("pub fn test_del_") + {"trust":2,"transfer":1}.get(name,0) and checks
+    assert set(verdict["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
+    diff.update(vectors=len(checks),tests=verdict["passed"], arms=verdict["arms"],
+                vectors_sha256=hashlib.sha256(vectors.encode()).hexdigest())
+    for line in Path("oracle/mutations.tsv").read_text().splitlines():
+        module, old, new = line.split("\t")
+        if module != name:
+            continue
+        assert old in raw or (name=="trust" and old in tests), old
+        mutated = source(name+"_mutant",(raw+tests).replace(old,new,1))
+        answer = json.loads(run(laser, "test", mutated, "--json", mutant=True))
+        assert answer["failed"]
+        diff["rejected"].append([old,new,answer["failed"]])
+    assert diff["rejected"]
+    wasm = work / (name+".wasm")
+    run(laser, "build", suite, "--target=wasm32", "--release", "--lean", "-o", wasm)
+    diff["wasm32"] = int(run("node", "oracle/wasm.js", wasm))
+    assert diff["wasm32"] == tests.count("pub fn test_del_")
+    print("Lean", approved, "residual", report["rung1"]["residual"],
+          "vectors", len(checks), "mutants", len(diff["rejected"]), flush=True)
+
+
+modules = {"faults": ["vendor/base/001/text","wire","faults"], "evolution":["wire","evolution"], "transfer":["vendor/trust/lib","transfer"], "record":["record"],"store":["store"], "boot":["boot"], "collection":["directory","collection"],
+    "handoff":["wire","handoff"],"lifecycle":["lifecycle"],"startup":["startup"],"files":["files"],"boot_bytes":["wire","boot_bytes"],"manifest":["wire","manifest"],"assets":["assets"],"host":["wire","host"],"trust":["vendor/trust/lib","vendor/trust/origin","vendor/trust/parse","vendor/trust/serialize","vendor/crypto/sha512","vendor/trust/field","vendor/trust/ed25519","vendor/trust/threshold","vendor/trust/epoch","vendor/trust/release","vendor/trust/verify"],
+    "signature":["vendor/crypto/sha512","vendor/trust/field","vendor/trust/ed25519"]}
+if entry[:1]==["replay"]:
+    # This path deliberately needs neither an Exact3 checkout nor Cargo.
+    import tempfile
+    for name in entry[1:] or modules:
+        raw="\n".join(Path(x+".lsrk").read_text() for x in modules[name])
+        vectors=Path("oracle",name+".vectors").read_text()
+        with tempfile.TemporaryDirectory(dir=work) as tmp:
+            src=materialize(name,str(Path(tmp)/name),raw+suite_tests(name,vectors))
+            result=json.loads(run(laser,"test",src,"--json"))
+            assert result["ok"] and result["passed"]>=len(vectors.splitlines())>0
+            print(name,result["passed"])
+    sys.exit(0)
+
+assert (rust/"delivery/src/lib.rs").exists(), "Set RUST_TREE to the Exact3 checkout"
+def compiler_pin():
+    return os.environ.get("LASER_PIN") or os.environ["K_PIN"]
+
+evidence.update(compiler_pin=compiler_pin(),rust_pin=os.environ.get("EXACT3_PIN") or
+                run("git","rev-parse","HEAD",cwd=rust).strip(),rustc=run("rustc","--version",cwd=rust).strip())
+assert evidence["rustc"].startswith("rustc 1.100.1 ")
+artifacts = run("cargo", "build", "--release", "--offline", "--locked",
+                "--message-format=json", "-p", "exact-delivery", cwd=rust)
+deps = work / "deps"
+deps.mkdir(exist_ok=True)
+for old in deps.iterdir():
+    old.unlink()
+for msg in map(json.loads, artifacts.splitlines()):
+    for path in msg.get("filenames", []):
+        if path.endswith((".rlib", ".so")):
+            (deps / Path(path).name).symlink_to(path)
+if entry == ["bench"]:
+    sys.path.insert(0,str(root / "oracle/adapter"))
+    from paired import pairs
+    for name,parts in modules.items():
+        raw="\n".join(Path(x+".lsrk").read_text() for x in parts)
+        native(materialize(name,name,raw),name)
+    compile_rs("bench", "-Lnative="+str(work), "-lstatic=faults",
+               env=dict(os.environ,BINDINGS=str(work / "faults.rs")))
+    print(run(work / "bench"),end="",flush=True)
+    pairs(run,work,rust,modules)
+else:
+    from max_boot import extract_boot
+    extract_boot(rust,work)
+    faults=(rust/"delivery/tests/faults.rs").read_text()
+    calls="".join(name+"();" for name in re.findall(r"#\[test\]\s+fn (\w+)",faults))
+    faults=faults.replace("#[test]","").replace("symbolicate(&","super::capture(&")
+    faults=faults.replace("fn archive()","pub fn archive()").replace("fn identity(","pub fn identity(")
+    (work/"fault_cases.rs").write_text(faults+"\npub fn run_all(){"+calls+"}\n")
+    cases = (rust / "delivery/tests/evolution.rs").read_text()
+    names = re.findall(r"#\[test\]\s+fn (\w+)",cases)
+    calls = "".join(name+"();" for name in names)
+    cases = cases.replace("#[test]", "").replace("check_beta_ota_evolution(", "super::beta(").replace("check_ga_ota_evolution(", "super::ga(").replace("SafeModeRefusal::check_embedded(", "super::safe(")
+    (work / "evo.rs").write_text(cases+"\npub fn run_all(){"+calls+"}\n")
+    libs=[arg for lib in ("exact_trust","ring","tempfile","rustix","serde","serde_json") for arg in
+          ("--extern",lib+"="+str(next(deps.glob("lib"+lib+"-*.rlib"))))]
+    compile_rs("vectors",*libs,env=dict(os.environ,DIRECTORY=str(rust/"delivery/src/directory.rs"),MAX_BOOT=str(work/"max_boot.rs"),FAULT_CASES=str(work/"fault_cases.rs"),EVOLUTION_CASES=str(work / "evo.rs"),
+                                       COMMON=str(rust / "delivery/tests/common/mod.rs")))
+    if not entry:
+        import multiprocessing
+        def verify_module(name):
+            check(name,modules[name])
+            return name,evidence["modules"][name]
+        with multiprocessing.get_context("fork").Pool(2) as pool:
+            checked=dict(pool.imap_unordered(verify_module, modules))
+        evidence["modules"]={name:checked[name] for name in modules}
+    elif entry!=["integrate"]:
+        for name in entry:
+            check(name,modules[name])
+    if not entry or entry==["integrate"]:
+        sys.path.insert(0,str(root / "oracle/adapter"))
+        from integrate import tests, build_journeys
+        commands=evidence["rung3"]["commands"]=[]
+        evidence["rung3"].update(tests(run,work,rust,modules))
+        build_journeys(run,work,rust)
+        print("hybrid tests",evidence["rung3"]["passed"],flush=True)
+        if not entry and sys.platform=="linux":
+            output=run("python3","-B","oracle/traces.py")
+            evidence["rung3"]["journey"]=json.loads(output.splitlines()[-1])
+            print("traces",evidence["rung3"]["journey"],flush=True)
+        elif not entry:
+            evidence["rung3"]["journey"]={"not_run":"Linux strace injection"}
+    assert evidence["compiler_pin"] == compiler_pin()
+    if not entry:
+        Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

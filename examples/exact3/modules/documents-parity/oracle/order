@@ -1,0 +1,9 @@
+vendor/base/text.lsrk
+lib.lsrk
+vendor/grants/sha256.lsrk
+strings.lsrk
+stream.lsrk
+manifest.lsrk
+syntax.lsrk
+store.lsrk
+schema.lsrk

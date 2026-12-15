@@ -1,0 +1,35 @@
+import os, shutil, pathlib, subprocess, json
+
+P=pathlib.Path
+tree=P(os.environ['RUST_TREE'])
+base=P(os.environ['CARGO_TARGET_DIR']).parent/'pw'
+overlay=base/'tree'
+crate=overlay/'engine/partition-writer'
+capture=base/'capture'
+
+def reset():
+    if not overlay.exists():
+        shutil.copytree(tree,overlay,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    if crate.exists(): shutil.rmtree(crate)
+    shutil.copytree(tree/'engine/partition-writer',crate,dirs_exist_ok=True)
+
+def observe():
+    reset()
+    if capture.exists():shutil.rmtree(capture)
+    capture.mkdir()
+    for f,addition in [('lib','record'),('paged/load','capture')]:
+        path=crate/f'src/{f}.rs'
+        path.write_text(path.read_text()+'\n'+P(f'oracle/{addition}.rs').read_text())
+    path=crate/'src/paged.rs'
+    path.write_text(path.read_text().replace('load::advance(recovered, &input, self.live, self.admit_seed)','load::observe(recovered, &input, self.live, self.admit_seed)'))
+    os.environ['PW_CAPTURE']=str(capture)
+    cmd='cargo test --locked --offline -p exact-partition-writer --lib -- --test-threads=2'
+    with (base/'stock.log').open('w') as log:
+        subprocess.run(cmd.split(),cwd=overlay,check=True,stdout=log,stderr=subprocess.STDOUT)
+    return cmd
+
+def vectors(group):
+    rows=sorted({tuple(json.loads(x)) for x in (capture/group).read_text().splitlines()})
+    return ''.join(json.dumps(x,separators=(',',':'))+'\n' for x in rows)
+
+if __name__=='__main__':observe()

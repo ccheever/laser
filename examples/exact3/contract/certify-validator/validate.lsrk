@@ -1,0 +1,306 @@
+fn cv_contains(s: Slice[u32], a, key: u32, branches: bool) -> bool:
+	facets no_gc, fuel
+	var j=a+5
+	while j<s.at(a+1):
+		var item=j
+		if branches: item+=5
+		if cv_same(s:, a: item, b: key): return true
+		j=s.at(j+1)
+	return false
+
+fn cv_split(edit d: Slice[u8], edit w: cv_Writer, s: Slice[u32], rule, branches: u32) -> bool:
+	facets no_gc, fuel
+	let key=rule+5
+	let data=s.at(key+1)
+	let is_bool=cv_eq(s:, a: key, t: b"Bool")
+	if cv_eq(s:, a: key, t: b"EnumTag"):
+		let name=data+5
+		let variants=s.at(name+1)
+		if s.at(variants+2)==0: return false
+		var j=variants+5
+		while j<s.at(variants+1):
+			if not cv_contains(s:, a: branches, key: j, branches: true): return false
+			j=s.at(j+1)
+		return true
+	if not is_bool:
+		let left=data+5
+		let right=s.at(left+1)
+		if not cv_fi(edit d:, edit w:, s:, name: left) or not cv_fi(edit d:, edit w:, s:, name: right): return false
+	if s.at(branches+2)!=2: return false
+	let first=branches+5
+	let a=first+5
+	let b=s.at(first+1)+5
+	if is_bool:
+		return (cv_eq(s:, a: a, t: b"true") and cv_eq(s:, a: b, t: b"false")) or (cv_eq(s:, a: b, t: b"true") and cv_eq(s:, a: a, t: b"false"))
+	return (cv_eq(s:, a: a, t: b"lt") and cv_eq(s:, a: b, t: b"ge")) or (cv_eq(s:, a: b, t: b"lt") and cv_eq(s:, a: a, t: b"ge"))
+
+fn cv_bool(s: Slice[u32], name, branch: u32) -> bool:
+	facets no_gc, fuel
+	var yes=false
+	var no=false
+	let rows=cv_get(s:, a: 5, key: b"base_bools")
+	var j=rows+5
+	while j<s.at(rows+1):
+		let key=j+5
+		let value=s.at(key+1)
+		if cv_same(s:, a: key, b: name):
+			if s.at(value)==3: yes=true
+			else: no=true
+		j=s.at(j+1)
+	j=branch
+	while j!=0:
+		let key=cv_branch_rule(s:, branch: j)+5
+		let value=s.at(key+1)
+		let label=j+5
+		if cv_eq(s:, a: key, t: b"Bool") and cv_same(s:, a: value, b: name):
+			if cv_eq(s:, a: label, t: b"true"): yes=true
+			else: no=true
+		j=s.at(j+4)
+	return yes and no
+
+fn cv_extend(edit s: Slice[u32], l, r, current, base, n: u32) -> u32:
+	facets no_gc, fuel
+	var candidate: u32=0
+	if cv_same(s:, a: current, b: l): candidate=r
+	if cv_same(s:, a: current, b: r): candidate=l
+	if candidate==0: return n
+	for i in 0..<n:
+		let seen=s.at(base+i)
+		if cv_same(s:, a: seen, b: candidate): return n
+	s[base+n]=candidate
+	return n+1
+
+fn cv_connected(edit s: Slice[u32], l, r, branch, base: u32) -> bool:
+	facets no_gc, fuel
+	let rows=cv_get(s:, a: 5, key: b"base_eqs")
+	s[base]=l
+	var n: u32=1
+	var i: u32=0
+	while i<n:
+		let current=s.at(base+i)
+		if cv_same(s:, a: current, b: r): return true
+		var j=rows+5
+		while j<s.at(rows+1):
+			let a=j+5
+			let b=s.at(a+1)
+			n=cv_extend(edit s:, l: a, r: b, current:, base:, n:)
+			j=s.at(j+1)
+		j=branch
+		while j!=0:
+			let key=cv_branch_rule(s:, branch: j)+5
+			if cv_eq(s:, a: key, t: b"EnumTag"):
+				let name=s.at(key+1)+5
+				let tag=s.at(j+9)
+				n=cv_extend(edit s:, l: name, r: tag, current:, base:, n:)
+			j=s.at(j+4)
+		i+=1
+	return false
+
+fn cv_finite(s: Slice[u32], name: u32) -> bool:
+	facets no_gc, fuel
+	let domain=cv_domain(s:, varname: name)
+	let finite=cv_get(s:, a: domain, key: b"proven_finite")
+	return domain==0 or cv_yes(s:, a: finite)
+
+fn cv_equality(edit d: Slice[u8], edit w: cv_Writer, edit s: Slice[u32], a, branch, base: u32) -> bool:
+	facets no_gc, fuel
+	let l=a+5
+	let r=s.at(l+1)
+	let neqs=cv_get(s:, a: 5, key: b"base_neqs")
+	var j=neqs+5
+	var found=false
+	while j<s.at(neqs+1):
+		let x=j+5
+		let y=s.at(x+1)
+		if (cv_same(s:, a: x, b: l) and cv_same(s:, a: y, b: r)) or (cv_same(s:, a: x, b: r) and cv_same(s:, a: y, b: l)): found=true
+		j=s.at(j+1)
+	if not found or not cv_finite(s:, name: l) or not cv_finite(s:, name: r):
+		let wrote110=cv_put(edit d:, edit w:, t: b"invalid or non-finite equality step")
+		return false
+	if not cv_connected(edit s:, l:, r:, branch:, base:):
+		let wrote113=cv_put(edit d:, edit w:, t: b"equality disconnected")
+		return false
+	return true
+
+fn cv_leaf(edit d: Slice[u8], edit w: cv_Writer, edit s: Slice[u32], key, value, branch, base: u32) -> bool:
+	facets no_gc, fuel
+	if cv_eq(s:, a: key, t: b"Farkas"): return cv_farkas(edit d:, edit w:, edit s:, a: value, branch:, base:)
+	if cv_eq(s:, a: key, t: b"Equality"): return cv_equality(edit d:, edit w:, edit s:, a: value, branch:, base:)
+	if cv_eq(s:, a: key, t: b"BoolContradiction"):
+		if cv_bool(s:, name: value, branch:): return true
+		let wrote122=cv_put(edit d:, edit w:, t: b"bool contradiction missing")
+		return false
+	let allowed=cv_get(s:, a: value, key: b"allowed")
+	let writes=cv_get(s:, a: value, key: b"writes")
+	var j=writes+5
+	while j<s.at(writes+1):
+		if not cv_contains(s:, a: allowed, key: j, branches: false):
+			let wrote129=cv_put(edit d:, edit w:, t: b"frame write outside allowlist")
+			return false
+		j=s.at(j+1)
+	return true
+
+// A branch links to the previous active branch. Enum labels also own
+// one synthetic tag string in the second region of the workspace.
+fn cv_enter(edit s: Slice[u32], branch, parent, free: u32) -> u32:
+	facets no_gc, fuel
+	s[branch+4]=parent
+	let key=cv_branch_rule(s:, branch: branch)+5
+	if not cv_eq(s:, a: key, t: b"EnumTag"): return free
+	let label=branch+5
+	let len=s.at(label+2)
+	s[label+4]=free
+	s[free]=5
+	s[free+1]=free+10+len
+	s[free+2]=5+len
+	let prefix=b"tag::"
+	for i in 0..<5:
+		s[free+5+i]=as_u32(prefix.at(i))
+	for i in 0..<len:
+		s[free+10+i]=s.at(label+5+i)
+	return free+10+len
+
+fn cv_validate(edit d: Slice[u8], edit w: cv_Writer, edit s: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let limit=cv_get(s:, a: 5, key: b"step_limit")
+	let ir=cv_get(s:, a: 5, key: b"ir_digest")
+	let claim=cv_get(s:, a: 5, key: b"claim_digest")
+	if cv_num(s:, a: limit)==0 or s.at(ir+2)==0 or s.at(claim+2)==0:
+		let wrote158=cv_put(edit d:, edit w:, t: b"invalid certificate header")
+		return false
+	let domains=cv_get(s:, a: 5, key: b"domains")
+	var j=domains+5
+	while j<s.at(domains+1):
+		let bounds=cv_get(s:, a: j, key: b"bounds")
+		if s.at(bounds)==6 and not cv_range(s:, a: bounds):
+			let wrote165=cv_put(edit d:, edit w:, t: b"domain `")
+			let wrote166=cv_text(edit d:, edit w:, s:, a: cv_get(s:, a: j, key: b"name"))
+			let wrote167=cv_put(edit d:, edit w:, t: b"` outside safe range")
+			return false
+		j=s.at(j+1)
+	var steps: u64=0
+	var a=cv_get(s:, a: 5, key: b"root")
+	var free=s.at(5+1)
+	let base=free*2
+	var branch: u32=0
+	while true:
+		steps+=1
+		if steps>cv_num(s:, a: limit):
+			let wrote178=cv_put(edit d:, edit w:, t: b"certificate exceeded step limit")
+			return false
+		let key=a+5
+		let value=s.at(key+1)
+		if cv_eq(s:, a: key, t: b"SafeArith"):
+			let checks=value+5
+			var c=checks+5
+			while c<s.at(checks+1):
+				if not cv_arith(edit d:, edit w:, s:, a: c): return false
+				c=s.at(c+1)
+			a=s.at(checks+1)
+			continue
+		if cv_eq(s:, a: key, t: b"CaseSplit"):
+			let rule=value+5
+			let branches=s.at(rule+1)
+			if not cv_split(edit d:, edit w:, s:, rule:, branches:):
+				if w.n==0:
+					let wrote195=cv_put(edit d:, edit w:, t: b"non-exhaustive case split")
+				return false
+			let child=branches+5
+			free=cv_enter(edit s:, branch: child, parent: branch, free:)
+			branch=child
+			let label=branch+5
+			a=s.at(label+1)
+			continue
+		if not cv_leaf(edit d:, edit w:, edit s:, key:, value:, branch:, base:): return false
+		// Finishing a branch pops its assumptions before visiting its sibling.
+		var more=false
+		while branch!=0:
+			let group=s.at(branch+3)
+			let sibling=s.at(branch+1)
+			branch=s.at(branch+4)
+			if sibling<s.at(group+1):
+				free=cv_enter(edit s:, branch: sibling, parent: branch, free:)
+				branch=sibling
+				let label=sibling+5
+				a=s.at(label+1)
+				more=true
+				break
+		if not more: break
+	let wrote218=cv_put(edit d:, edit w:, t: b"[")
+	let wrote219=cv_string(edit d:, edit w:, s:, a: cv_get(s:, a: 5, key: b"obligation"))
+	let wrote220=cv_put(edit d:, edit w:, t: b",")
+	let wrote221=cv_dec(edit d:, edit w:, v: steps)
+	let wrote222=cv_put(edit d:, edit w:, t: b"]")
+	return true
+
+// serde_json refuses the 128th nested collection. Keep the span
+// skippable for unknown fields, whose IgnoredAny decoder is iterative.
+fn cv_depth(edit s: Slice[u32], limit: u32) -> bool:
+	facets no_gc, fuel
+	var i: u32=5
+	while i<s.at(6):
+		if s.at(i)==6 or s.at(i)==7:
+			if s.at(i+4)>=limit: s[i]=8
+			i+=5
+		else:
+			i=s.at(i+1)
+	return true
+
+pub fn cv_run(t: Slice[u8], edit s: Slice[u32], edit tmp: Slice[u8], edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let root=cv_parse(t:, edit s:)
+	if root==0: return 0
+	if root==1: return ~as_u64(0)
+	var w=cv_Writer(n: 0, escape: false)
+	// The request envelope is a BTreeMap<String, &RawValue>. It
+	// decodes every key and keeps the last occurrence of each name.
+	var ty: u32=0
+	var payload: u32=0
+	if s.at(root)==7:
+		var key=root+5
+		while key<s.at(root+1):
+			if s.at(key)!=5: return 0
+			let value=s.at(key+1)
+			if cv_eq(s:, a: key, t: b"wire"): ty=value
+			if cv_eq(s:, a: key, t: b"value"): payload=value
+			key=s.at(value+1)
+	let envelope=ty!=0 and cv_get(s:, a: root, key: b"root")==0
+	var limit: u32=128
+	if envelope: limit=129
+	let marked=cv_depth(edit s:, limit:)
+	if envelope:
+		if s.at(ty+4)==2: return 0
+		let a=payload
+		var ok=false
+		if cv_eq(s:, a: ty, t: b"Certificate"): ok=cv_wire(edit d:, edit w:, s:, a:)
+		if cv_eq(s:, a: ty, t: b"CertNode"): ok=cv_nodes(edit d:, edit w:, s:, root: a)
+		if cv_eq(s:, a: ty, t: b"VarDomain"): ok=cv_domain_wire(edit d:, edit w:, s:, a:)
+		if cv_eq(s:, a: ty, t: b"LinearIneq"): ok=cv_ineq_wire(edit d:, edit w:, s:, a:)
+		if cv_eq(s:, a: ty, t: b"SafeArithCheck"): ok=cv_check_wire(edit d:, edit w:, s:, a:)
+		if cv_eq(s:, a: ty, t: b"ArithOp") and cv_op(s:, a:):
+			ok=cv_json(edit d:, edit w:, s:, a: cv_unit_op(s:, a:))
+		if cv_eq(s:, a: ty, t: b"SplitRule") and cv_rule(s:, a:):
+			ok=cv_json(edit d:, edit w:, s:, a:)
+		if not ok: return 0
+		return w.n+1
+	return cv_checked(edit s:, edit tmp:, edit d:, root:)
+
+fn cv_checked(edit s: Slice[u32], edit tmp: Slice[u8], edit d: Slice[u8], root: u32) -> u64:
+	facets no_gc, fuel
+	var w=cv_Writer(n: 0, escape: false)
+	if not cv_wire(edit d: tmp, edit w:, s:, a: root): return 0
+	// Each region fits in the original document size. A synthetic tag
+	// consumes at most the space of its branch pair and label together.
+	if as_u64(s.at(root+1))*3>as_u64(s.len): return ~as_u64(0)
+	w.n=0
+	let accepted=cv_validate(edit d:, edit w:, edit s:)
+	return w.n+1
+
+// An adapter calling validate(&Certificate) has already constructed the
+// value. Its transport must not impose the text decoder's nesting limit.
+pub fn cv_value(t: Slice[u8], edit s: Slice[u32], edit tmp: Slice[u8], edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let root=cv_parse(t:, edit s:)
+	if root==0: return 0
+	if root==1: return ~as_u64(0)
+	return cv_checked(edit s:, edit tmp:, edit d:, root:)

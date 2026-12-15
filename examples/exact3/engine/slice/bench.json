@@ -1,0 +1,56 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "crate": "exact-engine-slice",
+  "sha256": "effb7a2172e924093861b86c860a4f53a9b9922a1b618eea2380fa7f8fe7e5e2",
+  "rung1": {
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/exact3-proofs/slice/slice.lsrk --lean --target=native64 --json",
+      "$LASER verify $CARGO_TARGET_DIR/exact3-proofs/slice/slice.lsrk --lean --target=wasm32 --json",
+      "$LASER build $CARGO_TARGET_DIR/exact3-proofs/slice/slice.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/exact3-proofs/slice --static-lib $CARGO_TARGET_DIR/exact3-proofs/slice/libslice.a"
+    ],
+    "native64": {
+      "approved": 452,
+      "residual": 345
+    },
+    "wasm32": {
+      "approved": 452,
+      "residual": 345
+    }
+  },
+  "bench": {
+    "commands": [
+      "cargo rustc --offline --locked --release -p exact-engine-slice --example lane_bench -- -Lnative=$CARGO_TARGET_DIR/exact3-proofs/slice -lstatic=slice",
+      "time -l $CARGO_TARGET_DIR/release/examples/lane_bench rust",
+      "time -l $CARGO_TARGET_DIR/release/examples/lane_bench k",
+      "time -l $CARGO_TARGET_DIR/release/examples/lane_bench paired"
+    ],
+    "rust": {
+      "max_rss_bytes": 1966080,
+      "samples": [
+        "355500"
+      ]
+    },
+    "k": {
+      "max_rss_bytes": 1982464,
+      "samples": [
+        "2556208"
+      ]
+    },
+    "paired": {
+      "max_rss_bytes": 1982464,
+      "samples": [
+        "342583 2810833",
+        "346625 2667125",
+        "348458 2549917",
+        "486250 2282750",
+        "483916 2718708",
+        "322083 2654208",
+        "322083 2651750",
+        "322125 2764000",
+        "333084 2838917"
+      ]
+    }
+  }
+}

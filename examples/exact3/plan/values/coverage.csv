@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+plan/src/mismatch.rs,85,src,complete,3,shape.lsrk mismatch.lsrk format.lsrk bridge.lsrk,Native K computes first path and reason from Rust Plan projections and list maxima
+plan/src/page.rs,223,src,complete,3,page.lsrk fields.lsrk scalar.lsrk page_debug.lsrk,Native K handles wire fields and debug. Page and scalar operations also tested on wasm32
+plan/src/shared.rs,344,src,complete,3,slots.lsrk shared.lsrk text.lsrk encode.lsrk format.lsrk projections.lsrk bridge.lsrk,Native K store owns shared roots and holds. Rust mirrors supply lifetime-bound views
+plan/src/value.rs,1032,src,complete,3,scalar.lsrk text.lsrk value.lsrk variants.lsrk encode.lsrk shape.lsrk format.lsrk bridge.lsrk,Native K constructors projections codec identity equality shape and rendering. Rust supplies enum views and Plan metadata

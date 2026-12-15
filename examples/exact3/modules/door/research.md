@@ -1,0 +1,213 @@
+# Module door study
+
+## What the evidence measures
+
+The oracle starts with the five CallOrigin values in the spoofed activation
+test. It widens to the door schema fixture, scopes, byte arguments, replies,
+leases, handles, views, sessions and all three stream policies. The
+differential uses the pinned Rust crate. The two original test modules
+are byte-identical in the integrated build. Both the reference and the
+adapter are built in a disposable copy with Cargo offline and locked.
+
+The [vector file](oracle/vectors.txt) records 52 stateful cases with
+1,624 steps. Each step carries an operation number, expected result and
+arguments. The projected rows have local dictionary slots and indices.
+Some expected values check internal row placement, which is more brittle
+and less independent than checking only public results. The 34 portable
+tests cover five origins, seven paths, eleven URLs and eleven distinct
+error messages. A repeated duplicate-argument reason shares a test.
+All 86 run under native optimization, native ASan/UBSan and Pilot.
+Node runs the portable subset in a freestanding Wasm instance.
+
+The Rust harness also compares 109 complete Debug observations, including
+nested values, rejection text, clone isolation, duplicate durable keys,
+a failed completion, two predicate registrations after a non-admission
+rule and full traces. Those comparisons run on the native adapter. Its
+entire 1,820-line output must match Rust. The hand-projected differential
+cases cover representative paths through the original fixtures. Some
+test sequences only run in their exact original form in the integrated
+suite. The 15 door tests include two tests of intentionally defective
+alternatives. A passing test count alone can overstate coverage. The
+negative control in [the driver](oracle/run.py) changes the live-session
+guard in the linked K library and requires a typed-buffer failure and
+a dependent durable-reducer failure.
+
+[Mutations](oracle/mutations) target observable changes to identity,
+gates, row publication, validation, clocks, error text and ordering.
+Each edit must have one matching source site and cause a failed K test.
+A compiler error cannot count as a killed mutation. The selected edits
+do not establish exhaustive branch coverage. In particular there is no
+proof of allocator exhaustion behavior, 32-bit arena limits, counter
+exhaustion, all schema combinations, arbitrary serde implementations
+or every dependent's compatibility.
+
+A line-count check using splitlines() failed on bytes.rs with
+`AssertionError: bytes.rs`. The brief counts the final empty field of
+a newline split. All nine lengths agree by that convention, totaling
+3,991. Ordinary wc -l counts 3,982. Adapter and harness sizes use wc -l.
+
+## Allocation, validation and ordering
+
+K uses one owner per independently mutable component. Rows and UTF-8
+symbols have stable indices. A zero tag retires a row. A full allocation
+failure trips a checked requirement and aborts the owner. The lease
+manager scans waiting proposals in admission order, allowing an unrelated
+proposal past a blocked one. Tests include simultaneous wakes, expanded
+reentrancy, stale release, epoch invalidation and cancellation after
+grant. A separate K registry owns coordinator policies and holder pairs.
+Copying these rows around an exclusive call is expensive.
+
+The view journal records commit sequence independently of its pending
+and restore flags. The snapshot test freezes after two staged writes.
+The dynamic JSON validator uses an explicit stack and reverse pushes so
+the first invalid member wins. On a type error the pending call survives
+for a retry. A failed admission predicate consumes it and wakes waiters
+without advancing the mutation epoch. The predicate bytes, typed request,
+durable outcome bytes, reference counts and ordered events live in K.
+The adapter supplies borrowed projections. Dynamic owner cloning copies
+all rows and both pools, including retired slots.
+
+Streams allocate ring slots on demand up to capacity. The offer is
+separate from the committed cursor. Suspension spends nothing. The
+random stream input seed is 0x5eed. The differential uses integer payload
+tokens. Rust retains generic objects and invokes callbacks. The K store
+controls publication, eviction, retention and consumption. This model
+cannot measure the cost of arbitrary T::clone or T::drop in K.
+
+Each small command can trigger a linear scan. Retired commands, old JSON
+trees, transient coordinator copies and overwritten payloads occupy
+space until destruction. Names and binary values currently use a u32
+cell per byte. The Rust projection repeats some of the stored data.
+These choices trade memory and performance for stable addressing.
+Shipping use would need reclamation and a smaller projection surface.
+
+## Dependencies and local stand-ins
+
+* Base snapshot 002 supplies text, number, JSON, codec and digest files.
+  The number routines format signed values, lengths and floating bounds.
+  The schema lane supplies debug escaping. Local messages.lsrk supplies
+  door-specific templates. The session pool in symbols.lsrk interns UTF-8.
+* The unchanged grants text, SHA and paths files supply path parsing,
+  component coverage, UTF-8 and comparison. SHA supplies the hex alphabet
+  needed by paths. scope.lsrk implements the door's private parse_origin
+  grammar, including the last colon and optional plus sign. The grants
+  crate's general URL normalization has different rules.
+* The joined schema K source is built as a second library under a
+  separate symbol prefix. It supplies slice refusal and response
+  predicate evaluation. schema_bridge.lsrk exposes its debug writer.
+  oracle/adapter/rows.rs is the unchanged schema loan adapter. The
+  support table and operation resource projection needed local
+  schema.lsrk and symbols.lsrk. ModuleSchema::validate still runs in
+  the Rust dependency. The stand-in omits support table digests and
+  their construction errors. The schema lane lists support.rs as
+  untouched at this merge.
+* Engine API types and grants types are vendored unchanged for reference.
+  Durable data uses a row with operation, attempt, recovery, failure kind
+  and a blob offset. The frozen engine type contains nested ranges,
+  which the scalar record import cannot carry. No shared type was forked.
+* The owner build joins files because helper functions pass an
+  Arena[DoorRow] and return private records. The compiler's new scalar
+  record imports cannot remove this join. The schema manifest orders its
+  dependency build. Imports are removed only in temporary joined output.
+
+## Misses and authoring friction
+
+The first lifecycle replay failed on all three builds.
+
+```
+  FAIL test_lifecycle: pilot=Ok(24) arm1=`test_lifecycle 0 24` arm2=`test_lifecycle 0 24`
+```
+
+The vector used the physical event
+slot as the destruction result. K now returns the observable destroyed
+bit. The subsequent refusal, event count and state check remain.
+While adding diagnostic vectors, the Python driver failed with
+`SyntaxError: (unicode error) 'unicodeescape' codec can't decode bytes in position 0-1: truncated \\xXX escape`.
+Escaping the literal backslash fixed byte generation. A whitespace audit
+reported `vendor/modules/schema/fields.lsrk:172: new blank line at EOF.`
+That file is retained byte for byte from the schema lane.
+
+[Compiler probes](BLOCKERS.md) preserve the original errors. A local
+binding before a stack pop restored Lean certification. A second binding
+was needed before assigning an indexed field. The owner exposes
+synchronous copies, so reference-returning Rust APIs still need a cache.
+Serde traits, direct public-field mutation, const evaluation and generic
+host values remain outside K. Diagnostic strings for the admission trace
+still use Rust Debug. The original owner Debug formatting and thread
+traits have no equivalence claim. Wasm lacks the Arena runtime. The
+native owner and schema verification retain runtime checks at residual
+sites.
+
+## Baseline
+
+[Seven pairs](oracle/baseline.json) use a release executable, one warmup
+per arm and alternating order. Each arm asks all five origins one million
+times and checks two million positive results. The medians were 4.307 ms
+Rust and 8.627 ms K. Ranges were 4.260 to 5.898 ms and 8.561 to 12.196 ms.
+Median process peak RSS was 1,536 KiB in both arms. The K arm pays for a
+generated ABI call per query. Shared-machine noise and process-wide RSS
+limit precision. This is a scalar baseline. Integrated throughput and
+long-session memory growth are unmeasured.
+
+## Native negative control
+
+The first build of the intentionally inverted session check linked the
+ordinary bindings against the altered library. The driver rejected that
+run. The linker reported
+
+```
+error: linking with `cc` failed: exit status: 1
+rust-lld: error: undefined symbol: laser_host__ko9_DoorStore_780af2c07a8f24f1_method7
+```
+
+The generated owner symbols differ between the two builds. Installing
+each library's matching generated Rust file made the negative control
+execute. The intentionally bad library produced these results.
+
+```
+test result: FAILED. 4 passed; 11 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+```
+
+The durable reducer in exact-module-doubles caught the changed guard.
+The driver then restores both the library and bindings and requires
+the entire positive suite to pass.
+
+## Compiler update 2
+
+After the coordinator merge I checked the native owner, schema join and
+portable unit on 378c10b8. No live door hit appeared in SILENT-FINDINGS.
+All three units resolved names. No duplicate top-level names, nonliteral
+eq_at needles, f32 arithmetic, exported Arena parameters, Slice[i64] or
+nonzero arena budgets appeared. The largest explicit array total in one
+function was 1,920 bytes, including in the portable unit. oracle/audit.py
+rechecks these constraints. The build obtains both pins from the pin
+files and the Rust version from rustc. The shell's older K_PIN is stale.
+
+The first new-toolchain integration matched 1,838 lines. The handle
+reference cache now projects every field from the stable K slot. The
+identity, kind, binding, owner, counts and release order are all K data.
+The cache supplies only the Rust address required by a borrowed return.
+A private test seeds the count at u32::MAX minus one to exercise overflow.
+
+The view projection now reads the matched key and payload from K,
+including frozen maps after a second freeze without any writes. The
+new view_targets trace varies each part of the incarnation tuple and
+interleaves multiple coalescing keys, Once and ReplaySafe.
+
+Lease resume imports the public token into proposal rows. K checks its
+epoch table before admission. This preserves manual changes to a token's
+keys, stale status and the order of checks. The adapter only transports
+the ordered key/value pairs and the coordinator registry. Both suites
+passed and 1,924 lines matched at this checkpoint.
+
+## Stream loans on the pinned compiler
+
+A push with no supplied token now gets a slot from the K ring. The host
+keeps only opaque payloads by slot. K issues an ordered batch and consumes
+a delivery completion, returning the exact slots to release. Suspension
+leaves them live. The host still invokes arbitrary Rust Clone, Drop and
+delivery code and projects derived equality from K rows. A private test
+covers boundaries in the indexed loan and release protocols. The two
+rung 3 packages passed with 1,925 matching output lines. The default
+40 stream mutations left only the equal-to-MAX saturation edit.

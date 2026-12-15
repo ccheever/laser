@@ -58,12 +58,6 @@ fn lu_gate_count(s: Slice[u8]) -> u32:
 	if not lu_gate(s:,edit names:): return 4294967295
 	return names.len
 
-record LuAuditResult:
-	status: u32
-	length: u32
-	sites: u32
-	refusals: u32
-
 fn lu_failed(status: u32) -> LuAuditResult:
 	return LuAuditResult(status:,length: 0,sites: 0,refusals: 0)
 

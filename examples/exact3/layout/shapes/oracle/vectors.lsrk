@@ -1,0 +1,42 @@
+// Each record carries raw band coordinates, three lengths, the two edge
+// answers, the gap count, row words, xy words, bytes and ordered gap pairs.
+fn sh_replay(input: Slice[u8],count: u32) -> bool:
+	facets no_gc, fuel
+	var shapes: FixedArray[i32,867]=fixed_new()
+	var points: FixedArray[i32,72]=fixed_new()
+	var work: FixedArray[u64,4096]=fixed_new()
+	var pos=0
+	for case_no in 0..<count:
+		let w=as_i32(input.read_u32_le(pos))
+		let t=as_i32(input.read_u32_le(pos+4))
+		let b=as_i32(input.read_u32_le(pos+8))
+		let nr=input.read_u32_le(pos+12)
+		let np=input.read_u32_le(pos+16)
+		let nb=input.read_u32_le(pos+20)
+		let top_edge=as_i32(input.read_u32_le(pos+24))
+		let bottom_edge=as_i32(input.read_u32_le(pos+28))
+		let n=input.read_u32_le(pos+32)
+		pos+=36
+		for i in 0..<nr:
+			shapes[i]=as_i32(input.read_u32_le(pos))
+			pos+=4
+		for j in 0..<np:
+			points[j]=as_i32(input.read_u32_le(pos))
+			pos+=4
+		let payload=input.tail(pos)
+		let data=payload.take(nb)
+		pos+=nb
+		let all_rows=shapes.as_slice()
+		let all_points=points.as_slice()
+		let rows=all_rows.take(nr)
+		let coords=all_points.take(np)
+		if sh_next_band_y(y: t,shapes: rows,points: coords,data:)!=as_i64(top_edge): return false
+		if sh_next_band_y(y: b,shapes: rows,points: coords,data:)!=as_i64(bottom_edge): return false
+		let got=sh_free_inline_segments(width: w,top: t,bottom: b,shapes: rows,points: coords,data:,edit work: work.as_mut_slice())
+		if got!=as_u64(n): return false
+		for k in 0..<n:
+			let left=input.read_u32_le(pos)
+			let right=input.read_u32_le(pos+4)
+			if work[k]!=((as_u64(left)<<32)|as_u64(right)): return false
+			pos+=8
+	return pos==input.len

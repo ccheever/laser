@@ -1,0 +1,18 @@
+shape.lsrk	if nearest: return f	if not nearest: return f
+shape.lsrk	if excess<r: return r	if excess<r: return r-%1
+order.lsrk	if narrow and start+n>0xffffffff:	if narrow and start+n>0xfffffffffffffffe:
+query.lsrk	if not q.every and (row.mask&q.mask)==0: return true	if not q.every and (row.mask&q.mask)!=0: return true
+near.lsrk	return a.id<b.id	return a.id>b.id
+index.lsrk	if row.live:	if row.live and row.span.ok!=0:
+members.lsrk	c.mask=c.mask|row.mask	c.mask=c.mask&row.mask
+query.lsrk	sign=-1.0	sign=1.0
+query.lsrk	pick.far=reach.far	pick.far=reach.near
+search.lsrk	if seen.at(m.row)==stamp: continue	if seen.at(m.row)!=stamp: continue
+batch.lsrk	dst[at+1]=ans.generation	dst[at+1]=ans.generation+%1
+overlap.lsrk	if edge.a==id or edge.b==id: continue	if edge.a==id and edge.b==id: continue
+cells.lsrk	return dense.at(as_u32(at))	return 0
+world.lsrk	if row.id==id: return at	if row.id!=id: return at
+components.lsrk	if offsets: offset=c.offset	if not offsets: offset=c.offset
+digest.lsrk	return gd_digest(data: words)	return gd_digest(data: words)^1
+examples.lsrk	let three: f32=0.3	let three: f32=0.35
+examples.lsrk	b>1.1 or l>1.1	b>1.5 or l>1.5

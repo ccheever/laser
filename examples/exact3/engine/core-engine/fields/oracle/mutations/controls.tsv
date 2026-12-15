@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+controls.lsrk	7	1	!=	==	refused	6	if d.status!=0: return bad
+controls.lsrk	8	1	single	false	refused	6	if single:
+controls.lsrk	18	1	kind==3	false	SURVIVED	5	if kind==3:
+controls.lsrk	19	1	(bits&0x7ff0000000000000)==0x7ff0000000000000	false	SURVIVED	5	if (bits&0x7ff0000000000000)==0x7ff0000000000000: return fallback
+controls.lsrk	19	1	==	!=	SURVIVED	7	if (bits&0x7ff0000000000000)==0x7ff0000000000000: return fallback
+controls.lsrk	31	1	hi<lo	true	refused	4	if hi<lo: hi=lo
+controls.lsrk	36	1	and	or	refused	7	if k==0 and sc_ci(a:step.tail(span.a).take(span.b-span.a),b:b"any"): stride=0.0
+controls.lsrk	36	1	==	!=	refused	7	if k==0 and sc_ci(a:step.tail(span.a).take(span.b-span.a),b:b"any"): stride=0.0
+controls.lsrk	43	1	x<lo	true	refused	5	if x<lo: return lo
+controls.lsrk	44	1	>	>=	SURVIVED	6	if x>hi: return hi
+controls.lsrk	53	1	size==0.0	true	refused	6	if size==0.0: return f64_to_bits(clamped)
+controls.lsrk	53	1	==	!=	refused	5	if size==0.0: return f64_to_bits(clamped)
+controls.lsrk	56	1	snapped>hi	false	refused	7	if snapped>hi: snapped=snapped-size
+controls.lsrk	56	1	snapped>hi	true	refused	7	if snapped>hi: snapped=snapped-size
+controls.lsrk	62	1	not present	true	refused	6	if not present: return -1
+controls.lsrk	62	1	not	(removed)	refused	6	if not present: return -1
+controls.lsrk	66	1	!=	==	refused	6	if hi!=hi or hi<=0.0: hi=1.0
+controls.lsrk	66	1	hi!=hi or hi<=0.0	false	refused	7	if hi!=hi or hi<=0.0: hi=1.0
+controls.lsrk	66	1	or	and	refused	7	if hi!=hi or hi<=0.0: hi=1.0
+controls.lsrk	81	1	state.len<2 or row.len<5	false	refused	5	if state.len<2 or row.len<5: return 1
+controls.lsrk	81	1	state.len<2 or row.len<5	true	refused	7	if state.len<2 or row.len<5: return 1
+controls.lsrk	81	1	<	<=	refused	5	if state.len<2 or row.len<5: return 1
+controls.lsrk	82	1	or	and	refused	5	if kind==checkbox or kind==toggle:
+controls.lsrk	82	1	==	!=	refused	6	if kind==checkbox or kind==toggle:
+controls.lsrk	82	1	kind==checkbox or kind==toggle	false	refused	6	if kind==checkbox or kind==toggle:
+controls.lsrk	84	1	checked	true	SURVIVED	4	if checked:
+controls.lsrk	87	1	==	!=	refused	7	if kind==checkbox and sc_eq(a:accessibility,b:b"mixed"): flags=flags|2
+controls.lsrk	87	1	kind==checkbox and sc_eq(a:accessibility,b:b"mixed")	true	SURVIVED	7	if kind==checkbox and sc_eq(a:accessibility,b:b"mixed"): flags=flags|2
+controls.lsrk	94	1	kind==date_id or kind==time_id	true	refused	6	if kind==date_id or kind==time_id:
+controls.lsrk	97	1	kind==time_id	false	refused	6	if kind==time_id:
+controls.lsrk	103	1	==	!=	refused	7	if a==STDLIB_INVALID and b==STDLIB_INVALID: return 5
+controls.lsrk	103	1	and	or	refused	7	if a==STDLIB_INVALID and b==STDLIB_INVALID: return 5
+controls.lsrk	107	1	!=	==	refused	5	if b!=STDLIB_INVALID: mask=mask|16
+controls.lsrk	115	1	!=	==	refused	7	if kind!=range_id: return 5
+controls.lsrk	116	1	bounds.len<3	true	refused	6	if bounds.len<3: return 2
+controls.lsrk	121	1	!=	==	refused	6	if v!=v: v=lo+span/2.0
+controls.lsrk	121	1	v!=v	false	refused	6	if v!=v: v=lo+span/2.0
+controls.lsrk	123	1	span>0.0	false	refused	5	if span>0.0:
+controls.lsrk	123	1	span>0.0	true	refused	7	if span>0.0:
+controls.lsrk	123	1	>	>=	refused	5	if span>0.0:

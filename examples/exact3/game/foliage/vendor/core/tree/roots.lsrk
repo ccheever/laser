@@ -1,0 +1,97 @@
+// The memo is sparse even when a leaf is the last live slot. Path pairs
+// store (ancestor, has Transform). Header words are AVL root and length,
+// depth, ancestor reads, memo touches, dense fault high water.
+const GC_TREE_COVERED: u64=0xfffffffffffffffe
+
+record GcTreeRoot:
+	above: u64
+	request: u64
+	status: u32
+
+@export_abi
+pub fn gc_tree_begin(edit state: Slice[u64], faults: u64) -> bool:
+	if state.len<6: return false
+	var charge=state[1]
+	if (faults&0x80000000)!=0: charge=0
+	state[0]=as_u64(GD_NONE)
+	state[1]=0
+	state[2]=0
+	state[3]=0
+	state[4]=charge
+	state[5]=0
+	return true
+
+// The spread of possible ancestors is unknown on entry. Status 1 requests
+// the parent and local presence of one handle. Status 2 needs more scratch
+// and resumes at exactly the same observation, before charging it.
+@export_abi
+pub fn gc_tree_root(set: Slice[u32], edit state: Slice[u64], edit nodes: Slice[u64], edit path: Slice[u64], previous, parent: u64, has_local, posed: bool, faults: u64) -> GcTreeRoot:
+	facets fuel
+	let none=GC_TREE_NONE
+	let shortfall=GcTreeRoot(above: none, request: previous, status: 2)
+	if state.len<6: return shortfall
+	let remember=(faults&0x20000)==0
+	let dense=(faults&0x100000000)!=0
+	var t=gd_tree(nodes.len/6)
+	t.root=as_u32(state[0])
+	t.len=as_u32(state[1])
+	t.used=t.len*6
+	var depth=as_u32(state[2])
+	if depth>=path.len/2 or t.len+depth>=t.limit: return shortfall
+	if previous!=none:
+		path[depth*2]=previous
+		path[depth*2+1]=0
+		if has_local: path[depth*2+1]=1
+		depth+=1
+	var above=none
+	if parent!=none:
+		state[3]+=1
+		let key=as_u32(parent)
+		if gc_tree_contains(set:, key:):
+			above=GC_TREE_COVERED
+		else:
+			let found=gd_lookup(edit t:, nodes:, key: as_u64(key), mode: 0)
+			if dense:
+				state[4]+=1
+			else:
+				state[4]+=t.comparisons+1
+			if found==GD_NONE:
+				state[2]=as_u64(depth)
+				return GcTreeRoot(above: none, request: parent, status: 1)
+			above=nodes[found+1]
+	while depth>0:
+		depth-=1
+		let id=path[depth*2]
+		if posed and above!=GC_TREE_COVERED and path[depth*2+1]!=0: above=id
+		if remember:
+			let key=as_u64(as_u32(id))
+			t.comparisons=0
+			let _=gd_insert(edit t:, edit nodes:, key:, value: above)
+			if dense:
+				if key>=state[5]:
+					state[4]+=2*(key+1-state[5])
+					state[5]=key+1
+			else:
+				state[4]+=t.comparisons+1
+	state[0]=as_u64(t.root)
+	state[1]=as_u64(t.len)
+	state[2]=0
+	if above==GC_TREE_COVERED: return GcTreeRoot(above: none, request: none, status: 3)
+	return GcTreeRoot(above:, request: none, status: 0)
+
+@export_abi
+pub fn gc_tree_sorted(edit keys: Slice[u32], edit pairs: Slice[u64], edit scratch: Slice[u64]) -> u32:
+	if keys.len!=pairs.len/2 or pairs.len%2!=0 or scratch.len<pairs.len: return GD_NONE
+	for i in 0..<keys.len:
+		pairs[i*2]=as_u64(keys[i])
+		pairs[i*2+1]=as_u64(i)
+	if not gd_sort(edit values: pairs, edit scratch:, reverse_equal: false): return GD_NONE
+	var count: u32=0
+	var prior=GC_TREE_NONE
+	for i in 0..<keys.len:
+		let value=pairs[i*2]
+		if prior!=value:
+			keys[count]=as_u32(value)
+			count+=1
+		prior=value
+	return count

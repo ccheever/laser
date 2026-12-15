@@ -1,0 +1,57 @@
+const HOST_HEX: Slice[u8]=b"0123456789abcdef"
+fn host_hash(bytes: Slice[u8], seed: u64) -> u64:
+	facets no_gc, fuel
+	var h=seed
+	for i in 0..<bytes.len:
+		h=(h^as_u64(bytes[i]))*%0x100000001b3
+	return h
+
+fn host_digest(bytes: Slice[u8], seed: u64) -> u64:
+	facets no_gc, fuel
+	let h=host_hash(bytes:, seed:)
+	return (h^255)*%0x100000001b3
+
+pub fn host_revision(design, source: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len<16: return false
+	let first=host_digest(bytes: design, seed: 0xcbf29ce484222325)
+	let value=host_digest(bytes: source, seed: first)
+	for i in 0..<16:
+		let shift: u32=(15-i)*4
+		dst[i]=HOST_HEX[as_u32(value>>shift)&15]
+	return true
+
+// The replacement is staged in caller scratch. Publish only on success.
+pub fn host_apply(before, was, written, sha: Slice[u8], start: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if start>as_u64(before.len) or sha.len!=64: return -2
+	let p=as_u32(start)
+	if was.len>before.len-p: return -2
+	if base_validate(before)!=as_u64(before.len) or base_validate(was)!=as_u64(was.len) or base_validate(written)!=as_u64(written.len): return -2
+	if not host_boundary(s: before, p:): return -2
+	for i in 0..<was.len:
+		if before[p+i]!=was[i]: return -2
+	let kept=before.len-was.len
+	if kept>dst.len or written.len>dst.len-kept: return -1
+	let n=kept+written.len
+	for i in 0..<p:
+		dst[i]=before[i]
+	for i in 0..<written.len:
+		dst[p+i]=written[i]
+	for i in p..<kept:
+		dst[i+written.len]=before[i+was.len]
+	let msg=dst.take(n)
+	let bits=dg_sha256_digest(msg)
+	for i in 0..<32:
+		if sha[i*2]!=HOST_HEX[as_u32(bits[i])>>4] or sha[i*2+1]!=HOST_HEX[as_u32(bits[i])&15]: return -2
+	return as_i64(n)
+
+// Plain, in place, candidate, staged, scoped, staged-at. Bits grant
+// calls, staging, staging at a place, replay candidate and replay copy.
+pub fn host_carrier(tag: u32) -> u32:
+	if tag==0: return 24
+	if tag==2: return 10
+	if tag==3: return 2
+	if tag==4: return 3
+	if tag==5: return 7
+	return 0

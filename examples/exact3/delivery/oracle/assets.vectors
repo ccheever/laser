@@ -1,0 +1,23 @@
+del_path(b"")==false
+del_path(b"/")==false
+del_path(b"a//b")==false
+del_path(b"p")==true
+del_path(b"./q")==false
+del_path(b"ok/..")==false
+del_path(b"ok/.")==false
+del_path(b"../abc")==false
+del_path(b"a:b")==false
+del_path(b"a\x5cb")==false
+del_path(b"a\x00b")==false
+del_path(b"a\xc2\x85")==false
+del_path(b"a\x7f")==false
+del_path(b"ok/\xe7\x8c\xab")==true
+del_expect_cursor(start: 0,mode: 0,distance: 0,negative: false,ok: true,end: 3,expected: b"abc")
+del_expect_cursor(start: 1,mode: 1,distance: 2,negative: true,ok: false,end: 4,expected: b"bcd")
+del_expect_cursor(start: 2,mode: 1,distance: 1,negative: true,ok: true,end: 4,expected: b"bcd")
+del_expect_cursor(start: 2,mode: 2,distance: 2,negative: true,ok: true,end: 6,expected: b"ef")
+del_expect_cursor(start: 0,mode: 2,distance: 8,negative: false,ok: true,end: 14,expected: b"")
+del_expect_cursor(start: 0,mode: 0,distance: 18446744073709551615,negative: false,ok: true,end: 18446744073709551615,expected: b"")
+del_expect_cursor(start: 18446744073709551615,mode: 1,distance: 1,negative: false,ok: false,end: 18446744073709551615,expected: b"")
+del_expect_cursor(start: 3,mode: 2,distance: 9223372036854775808,negative: true,ok: false,end: 6,expected: b"def")
+del_expect_cursor(start: 6,mode: 1,distance: 0,negative: false,ok: true,end: 6,expected: b"")

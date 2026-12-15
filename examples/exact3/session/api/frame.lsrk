@@ -1,0 +1,56 @@
+const SA_LONGEST_WAIT_MS: u64=86400000
+
+// The host supplies an exclusive loan for uncommitted input. K returns
+// the number of bytes to consume and a request. Fill status 1 retries an
+// interrupted read, 2 propagates the error. No failing fill charges bytes.
+@export_abi
+pub fn sa_fill(held: u64, status: u32, chunk: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	return host_receive(previous: held, status:, chunk:, edit dst:)
+
+@export_abi
+pub fn sa_problem(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return host_problem(schema: false, edit dst:)
+
+@export_abi
+pub fn sa_next(held: u64, chunk: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let response=host_reply(previous: held, chunk:)
+	if (response>>32)==2: return -1
+	return as_i64(as_u32(response))
+
+@export_abi
+pub fn sa_receive(line: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if line.len==0: return 0
+	if as_u64(line.len)>HOST_REPLY_LIMIT: return -1
+	if not base_accept(line): return -2
+	return 1
+
+@export_abi
+pub fn sa_send(value: Slice[u8], edit line: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if value.len>=line.len: return -1
+	if not base_accept(value): return -2
+	for i in 0..<value.len:
+		if value[i]==10: return -2
+		line[i]=value[i]
+	line[value.len]=10
+	return as_i64(value.len)+1
+
+// Low word is the committed prefix. High word asks for another write
+// (0), flush (1), return (2), propagate the last error (3) or report
+// WriteZero (4). Only writes retry Interrupted, including partial ones.
+@export_abi
+pub fn sa_write(total: u32, previous: u64, status, count: u32) -> u64:
+	let step=previous>>32
+	let at=as_u32(previous)
+	if step==1:
+		if status!=0: return 12884901888|as_u64(at)
+		return 8589934592|as_u64(at)
+	if step!=0 or at>=total or status>1: return 12884901888|as_u64(at)
+	if status==1: return previous
+	if count==0 or count>total-at: return 17179869184|as_u64(at)
+	if at+count==total: return 4294967296|as_u64(total)
+	return as_u64(at+count)

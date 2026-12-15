@@ -1,0 +1,9 @@
+@export_abi
+pub fn test_wm_node() -> bool:
+	facets no_gc, fuel
+	let v=WM_NODE
+	let n=v.len/16
+	for i in 0..<n:
+		let x=f64_from_bits(v.read_u64_le(i*16))
+		if wm_node_from_f64(x)!=v.read_u64_le(i*16+8): return false
+	return n!=0

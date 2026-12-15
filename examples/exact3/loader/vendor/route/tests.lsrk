@@ -1,0 +1,48 @@
+// Private workspace invariants outside the Rust value interface.
+pub fn test_route_latched_refusal() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 32]=fixed_new()
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  if rtAlloc(n: 17, edit h: h.as_mut_slice())!=0: return false
+  if rtAlloc(n: 1, edit h: h.as_mut_slice())!=0: return false
+  if h[4]!=16 or h[5]==0: return false
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  return rtAlloc(n: 16, edit h: h.as_mut_slice())==16 and h[4]==32
+
+pub fn test_route_unpublished() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 256]=fixed_new()
+  var dst: FixedArray[u8, 1]=fixed_new()
+  dst[0]=77
+  let q: Slice[u8]=b"{\"op\":\"canonical\",\"arg\":\"/\"}"
+  if route_again(src: q, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: q, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if dst[0]!=77: return false
+  return route_run(src: b"{\"arg\":\"\xff\"}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())==0 and dst[0]==77
+
+pub fn test_route_observer() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 2048]=fixed_new()
+  var dst: FixedArray[u8, 128]=fixed_new()
+  let q: Slice[u8]=b"{\"op\":\"publish\",\"indexed\":true,\"table\":{\"routes\":[{\"name\":\"home\",\"pattern\":\"/\"}]}}"
+  if route_run(src: q, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())==0: return false
+  if h[6]==0 or h[7]==0 or h[8]!=1: return false
+  let t=h[6]
+  if route_again(src: b"{\"op\":\"match\",\"arg\":\"/\"}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())==0: return false
+  return h[8]==0 and h[7]==1 and h[6]==t and rtAt(a: t, i: 9, h: h.as_slice())==1
+
+pub fn test_route_json_depth() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 4096]=fixed_new()
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  var root: u32=0
+  for i in 0..<128:
+    let list=rtNew(kind: RT_LIST, edit h: h.as_mut_slice())
+    root=rtAdd(a: list, v: root, edit h: h.as_mut_slice())
+  let text=rtJson(root: root, edit h: h.as_mut_slice())
+  if rtLen(a: text, h: h.as_slice())!=260: return false
+  for j in 0..<128:
+    if rtAt(a: text, i: j, h: h.as_slice())!=91 or rtAt(a: text, i: j+132, h: h.as_slice())!=93: return false
+  let extra=rtNew(kind: RT_LIST, edit h: h.as_mut_slice())
+  let deep=rtAdd(a: extra, v: root, edit h: h.as_mut_slice())
+  return rtJson(root: deep, edit h: h.as_mut_slice())==0 and h[5]==0

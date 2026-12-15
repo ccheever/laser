@@ -1,0 +1,182 @@
+"""Replace the two implementations only in a disposable workspace."""
+from pathlib import Path
+import hashlib
+import os
+import re
+import shutil
+
+here = Path(__file__).resolve().parent
+
+def rewrite(src, native, default):
+    lib = src/'lib.rs'
+    lib.write_text(lib.read_text()+f'\nextern crate {native} as rc_native;\n')
+    path = src/'schedule.rs'
+    s = path.read_text()
+    # Keep original definitions, non-exhaustive attributes and doctests.
+    s = (s[:s.index('impl PassCamera')] +
+         s[s.index('/// What a pass draws into.'):s.index('impl PassTarget')] +
+         s[s.index('/// The ordinary tag'):s.index('/// Validates a tile')] +
+         s[s.index('/// One pass of a schedule.'):s.index('impl ScheduledPass')])
+    assert 'pub fn ' not in s
+    path.write_text(s+(here/'schedule.rs').read_text()+
+        '\npub const SCHEDULE: [ScheduledPass;1]=[ScheduledPass::from_default(k::'+default+')];\n')
+    path = src/'depth_fit.rs'
+    s = path.read_text()
+    s = s[:s.index('impl DepthTargets')].replace('use crate::schedule::validate_tile_rect;','').replace(
+        'pub names:', 'data: [u32;13],\n    pub names:') + s[s.index('/// One tiled depth'):s.index('/// Where [')]
+    path.write_text(s+(here/'depth_fit.rs').read_text())
+    path = src/'phases.rs'
+    s = path.read_text()
+    a=s.index('    let mut cameras = [None; crate::gpu::MAX_READS];')
+    b=s.index('    let non_tiled = depth.tiled',a)
+    s=s[:a]+'''    let mut raw_cameras = [0;68];
+    let mut raw_tiles = [0;1345];
+    let mut fitted = Fitted {
+        targets: &depth, cameras: &mut raw_cameras, tiles: &mut raw_tiles,
+    };
+    r.slots[slot].producer.fit(&at, &mut fitted);
+    let cameras = crate::depth_fit::read_cameras(&raw_cameras);
+'''+s[b:]
+    # Compose the two depth builder chains in K. The phase's decisions,
+    # including clear fault injection and empty-atlas behavior, stay intact.
+    chains = [
+        ("""ScheduledPass::depth_only()
+                    .named(name)
+                    .target(PassTarget::Depth(name, depth.sizes[i]))
+                    .camera(camera.unwrap())""",
+         'ScheduledPass::fitted_pass(name, depth.sizes[i], camera.unwrap(), None, true)'),
+        ("""ScheduledPass::depth_only()
+                    .named(name)
+                    .target(target)
+                    .clear(None, emitted == 0 || clear_every_tile)
+                    .camera(tile.camera)
+                    .tile(tile.rect)""",
+         'ScheduledPass::fitted_pass(name, depth.sizes[i], tile.camera, Some(tile.rect), emitted == 0 || clear_every_tile)'),
+    ]
+    for old, new in chains:
+        assert s.count(old)==1
+        s=s.replace(old,new)
+    assert s.count('tiles.iter().filter(')==1
+    path.write_text(s.replace('tiles.iter().filter(', 'crate::depth_fit::read_tiles(&raw_tiles).filter('))
+
+def prepare(run, work, rust, target, laser):
+    joined = (work/'libjoined.a').is_file()
+    module = 'joined' if joined else 'rc'
+    binding = work/'joined-abi/joined.rs' if joined else work/'abi/rc.rs'
+    if not joined and not (work/'librc.a').exists():
+        run(laser,'build','rc.lsrk','--release','--lean','--emit-abi','abi','--static-lib','librc.a')
+    digest=hashlib.sha256((work/f'lib{module}.a').read_bytes()).hexdigest()
+    # A simultaneous benchmark can have the same archive but different
+    # Rust source paths. Give each binding its own crate identity.
+    native='rc_ffi_'+hashlib.sha256((str(work)+digest).encode()).hexdigest()[:16]
+    deps=target/'rc-ffi'
+    deps.mkdir(exist_ok=True)
+    rlib=deps/f'lib{native}.rlib'
+    run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name',native,
+        binding,'-Lnative='+str(work),'-lstatic='+module,'-o',rlib,cwd=rust/'game')
+    # The only compile-time result is the original const SCHEDULE.
+    (work/'constant.rs').write_text('fn main(){println!("{:?}",k::rc_schedule().unwrap());}\n')
+    run('rustc','--edition=2021','--extern','k='+str(rlib),work/'constant.rs','-o',work/'constant',cwd=rust/'game')
+    default=run('./constant').strip()
+    assert re.fullmatch(r'RcScheduledPass \{[a-z0-9_:, ]+\}',default)
+    overlay=work/'overlay'
+    overlay.mkdir()
+    shutil.copy(rust/'rust-toolchain.toml',overlay)
+    shutil.copy(rust/'package.json',overlay)
+    for folder in ['game','gpu','apple/world','android/shell']:
+        shutil.copytree(rust/folder,overlay/folder,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
+    rewrite(overlay/'game/render-core/src',native,default)
+    if joined:
+        shutil.copyfile(here.parents[1]/'storage/oracle/adapter/mirror.rs',
+                        overlay/'game/render-core/src/mirror.rs')
+        order=overlay/'game/render-core/src/order.rs'
+        import runpy
+        module=runpy.run_path(str(here.parents[1]/'storage/oracle/prepare.py'))
+        order.write_text(module['order_module'](order.read_text()))
+        poses=overlay/'game/render-core/src/poses.rs'
+        poses.write_text(module['poses_module'](poses.read_text()))
+        for group in ('values',):
+            script=here.parents[1]/group/'oracle/prepare.py'
+            if script.is_file():
+                runpy.run_path(str(script))['install'](overlay/'game/render-core/src')
+    for crate in ['render-core','2d','post']:
+        for path in (rust/'game'/crate/'tests').rglob('*'):
+            if path.is_file():
+                assert path.read_bytes()==(overlay/path.relative_to(rust)).read_bytes()
+    os.environ['RUSTFLAGS']=os.environ.get('RUSTFLAGS','')+' -L'+str(deps)
+    os.environ['RUSTDOCFLAGS']=os.environ.get('RUSTDOCFLAGS','')+' -L'+str(deps)
+    return overlay,digest
+
+def integrate(run, work, rust, target, laser):
+    assert (work/'libjoined.a').exists(), 'production join must precede integration'
+    overlay,digest=prepare(run,work,rust,target,laser)
+    print('Testing K adapter in',overlay,flush=True)
+    log=run('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-render-core',
+            '-p','exact-game-2d','--','--test-threads=2',cwd=overlay/'game',label='adapter.log')
+    results=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',log)
+    assert results and 'lit_scheduled::frame_lit_scheduled_merges_depth_and_exposes_target_views ... ok' in log
+    assert 'Doc-tests' in log and 'exact_game_2d' in log
+    # A missing device can make the pixel check return early. Require a
+    # real readback when claiming replay of this file on the native host.
+    skipped=[]
+    def readback(name, text, expected):
+        assert f'test result: ok. {expected} passed' in text
+        if 'NOT RUN:' in text:
+            assert 'this machine has no usable adapter' in text
+            skipped.append(name)
+            print('NOT RUN:',name,'has no usable GPU adapter. No replay credit.',flush=True)
+            return 0
+        assert 'ADAPTER:' in text
+        return expected
+    baseline=run('cargo','test','--offline','--locked','-p','exact-game-render-core',
+                 '--test','suite','post_baseline::','--','--show-output','--test-threads=1',
+                 cwd=overlay/'game',label='baseline.log')
+    base_count=readback('post_baseline',baseline,3)
+    ends=run('cargo','test','--offline','--locked','-p','exact-game-render-core',
+             '--test','suite','pose_ends::','--','--show-output','--test-threads=1',
+             cwd=overlay/'game',label='pose_ends.log')
+    end_count=readback('pose_ends',ends,2)
+    # Exercise the real multi-pass builder and Pass::step. Most 2D scenes
+    # have no post pipeline. No other post tests are claimed here.
+    extra=run('cargo','test','--offline','--locked','-p','exact-game-post','--test','suite',
+              'cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga',
+              '--','--exact',cwd=overlay/'game',label='steps.log')
+    assert 'test result: ok. 1 passed' in extra
+    seen = re.findall(r'test lit_scheduled::(\w+) \.\.\. ok',log)
+    assert len(seen)==4,seen
+    spans=re.findall(r'test order::tests::(\w+) \.\.\. ok',log)
+    assert len(spans)==3,spans
+    storage_cases={}
+    for group,count in [('records::payload_run_tests',8),('consumer_laws',4),('pose_partial',3),('pose_runs',13)]:
+        names=re.findall(r'test '+group+r'::([\w:]+) \.\.\. ok',log)
+        assert len(names)==count,(group,names)
+        storage_cases[group]=names
+    # Cargo runs each package's test binaries after its unit tests. Parse
+    # those boundaries and the two separately reported doctest programs.
+    by_package = {p: {'passed': 0, 'ignored': 0} for p in ['exact_game_render_core','exact_game_2d']}
+    owner = None
+    for line in log.splitlines():
+        if 'Running unittests' in line or 'Doc-tests ' in line:
+            owner = next(p for p in by_package if p in line)
+        counts = re.match(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored', line)
+        if counts:
+            by_package[owner]['passed'] += int(counts[1])
+            by_package[owner]['ignored'] += int(counts[2])
+    assert sum(row['passed'] for row in by_package.values())==sum(int(x) for x,y in results)
+    assert all(row['passed']>0 for row in by_package.values())
+    files=['schedule.rs','depth_fit.rs','mirror.rs','order.rs','poses.rs']
+    groups={}
+    if (here.parents[1]/'values/oracle/prepare.py').exists():
+        files+=['view.rs','looks.rs','faults.rs','refusal.rs']
+        fallback=run('cargo','test','--offline','--locked','-p','exact-game-render-core','--test','suite',
+                    'fallback_contract::','--','--show-output','--test-threads=1',cwd=overlay/'game',label='fallback.log')
+        readback('fallback_contract',fallback,17)
+        groups['values']={}
+        for key,n in [('view',8),('rig',3),('rig_fixes',1),('fallback_contract',17),('refusal_wire',1)]:
+            cases=re.findall(r'test '+key+r'::([\w:]+) \.\.\. ok',log)
+            assert len(cases)==n,(key,cases)
+            groups['values'][key]=cases
+    return dict(files=files,group_cases=groups,dependent='exact-game-2d',
+                lit_scheduled=seen,post_baseline_readback=base_count,pose_ends_readback=end_count,skipped_readbacks=skipped,order_queries=spans,storage_cases=storage_cases,exact_game_post_selected=1,packages=by_package,
+                passed=sum(int(x) for x,y in results),ignored=sum(int(y) for x,y in results),
+                programs=len(results),archive_sha256=digest)

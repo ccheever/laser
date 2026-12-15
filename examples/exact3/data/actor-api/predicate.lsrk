@@ -1,0 +1,62 @@
+// Byte tables contain length-prefixed UTF-8 strings, pairs for a map
+// and (admission byte, request field, reply field) for a predicate.
+fn actor_lookup(data,fields: Slice[u8], offset: u32) -> u32:
+	facets no_gc, fuel
+	let n=fields.read_u32_le(offset)
+	var i: u32=0
+	while i<data.len:
+		let size=data.read_u32_le(i)
+		i+=4
+		var same=n==size
+		if same:
+			for j in 0..<n:
+				if data[i+j]!=fields[offset+4+j]:
+					same=false
+					break
+		i+=size
+		if same: return i
+		i+=4+data.read_u32_le(i)
+	return data.len
+
+pub fn actor_predicate(fields,request,reply: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var ordinal: u32=0
+	while i<fields.len:
+		ordinal+=1
+		let a=i+1
+		let b=a+4+fields.read_u32_le(a)
+		if fields[i]!=0:
+			let x=actor_lookup(data: request, fields:, offset: a)
+			let y=actor_lookup(data: reply, fields:, offset: b)
+			if x==request.len or y==reply.len: return ordinal
+			let n=request.read_u32_le(x)
+			if n!=reply.read_u32_le(y): return ordinal
+			for j in 0..<n:
+				if request[x+4+j]!=reply[y+4+j]: return ordinal
+		i=b+4+fields.read_u32_le(b)
+	return 0
+
+fn actor_text(edit dst: Slice[u8], start: u32, text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if start>dst.len or text.len>dst.len-start: return 4294967295
+	for i in 0..<text.len:
+		dst[start+i]=text[i]
+	return start+text.len
+
+// The two Option<String> debug spellings arrive as presentation values.
+pub fn actor_reason(edit dst: Slice[u8], name,request,lhs,reply,rhs: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not wire_valid(s: name, start: 0, n: name.len) or not wire_valid(s: request, start: 0, n: request.len) or not wire_valid(s: reply, start: 0, n: reply.len): return 4294967295
+	if not wire_valid(s: lhs, start: 0, n: lhs.len) or not wire_valid(s: rhs, start: 0, n: rhs.len): return 4294967295
+	var n=actor_text(edit dst:, start: 0, text: b"protocol.violation: `")
+	n=actor_text(edit dst:, start: n, text: name)
+	n=actor_text(edit dst:, start: n, text: b"` expected request.")
+	n=actor_text(edit dst:, start: n, text: request)
+	n=actor_text(edit dst:, start: n, text: b" (")
+	n=actor_text(edit dst:, start: n, text: lhs)
+	n=actor_text(edit dst:, start: n, text: b") == reply.")
+	n=actor_text(edit dst:, start: n, text: reply)
+	n=actor_text(edit dst:, start: n, text: b" (")
+	n=actor_text(edit dst:, start: n, text: rhs)
+	return actor_text(edit dst:, start: n, text: b")")

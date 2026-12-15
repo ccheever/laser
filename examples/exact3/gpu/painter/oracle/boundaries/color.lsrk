@@ -1,0 +1,8 @@
+pub fn test_gp_opacity() -> bool:
+	facets no_gc, fuel
+	var rgba: FixedArray[u32,4]=fixed_new()
+	var bad: FixedArray[u32,5]=fixed_new()
+	let neg=f32_from_bits(0x80000000)
+	if gp_ink(rgba: 255,alpha: neg,floored: false,edit dst: bad.as_mut_slice()): return false
+	if not gp_ink(rgba: 255,alpha: neg,floored: false,edit dst: rgba.as_mut_slice()): return false
+	return rgba[3]==0x80000000

@@ -1,0 +1,255 @@
+# exact-game-store
+
+Experimental port of Exact3 game/store. The [plan](PLAN.md) fixes group ownership and the [ledger](coverage.csv) gives the evidence for each file. The interface below includes planned operations. A declaration alone earns no coverage. Until replaced in the ledger, Rust still owns the behavior and integration, including generic values, lifetimes, panic unwinding and destruction.
+
+From the lane root source `lane-env.sh`, then run `./check.sh` in this directory. Use `./check.sh bench` for paired samples. The first workload compares a stream of rounded numeric keys with optimized Rust, counting the call boundary, alternating order and checking equal outputs. Record raw elapsed nanoseconds, median paired change, a Rust repeat and process peak memory. It is a baseline only. Harness source has 4,331 lines under oracle (Rust, Python, JS and K). The adapter has 1,024 Python lines including scratch staging and test accounting. Generated bindings and vectors are excluded.
+
+## Public interface
+
+Read a method cell as the given K prefix followed by each Rust method name. An explicit arrow overrides the rule. Grouped fields retain their spelling unless shown otherwise. Handles and spans index the owning arenas in [types.lsrk](types.lsrk). Trivial copies and comparisons use value semantics. Destructors become explicit release operations. Host trait witnesses become a closed list of checked component and key operations. Locations are caller tokens. Only the adapter reconstructs Rust panic text, locations and typed loans.
+
+| Rust public item | K counterpart | Owner |
+|---|---|---|
+| Entity { index, generation }, Default, Ord, Hash, Display, Data { encode, decode, shape }, SavedField::INLINE | GsEntity, gs_entity_default, gs_entity_compare, gs_entity_hash, gs_entity_display, gs_entity_encode, gs_entity_decode, gs_entity_shape, inline true | Allocator issues pairs, borrower owns encoded window |
+| ListId.0, Class { Saved, Derived, Look }, Listed::by_the_list_macro, Component { ID, LIST, INDEX, CLASS, LISTED }, Stored | u64, GS_CLASS_*, GsComponent { id, list, index, class, schema } with checked list witness and stored-class restriction | Registration |
+| listed_slot | gs_listed_slot | Registration borrows bases |
+| Revision.0, Store, Bundle::insert, ReadOnly::drop | u64, GsStore, gs_bundle_insert, gs_read_only_drop | Store publishes allocator and freeze flag |
+| Store { new, set_fallback, fallback, own_has, own_has_slot, own_pages, poisoned, columns, clear, slot, len, is_empty, alive, at, spawn, despawn, insert, remove, has, get, get_mut, require, require_mut, pages, query, observed_query, read_only, frozen, work, pages_copied, column_stats, reset_column_counters } | gs_store_ | Store, each returned guard owns a release token |
+| Kind { saved, saved_owned, derived, derived_owned, id, name, class, shape, page_bytes }, Drop | GsKind, gs_kind_ including drop | Kind pool owns slabs and schema |
+| Rows::new, Rows and RowsOwned { saved, derived } | gs_rows_new, gs_rows_ and gs_rows_owned_ | Kind constructor selects copy or clone |
+| Column { kind, pages, page_rows, page_word, root, encode, encode_span, stats, rewrite_saved }, Drop | GsColumn, gs_column_ including drop | Column owns table and metadata |
+| ColumnStats { id, name, class, row_bytes, page_rows, live_rows, allocated_pages, page_slots, pages_copied, bytes_copied, rows_written, copied_subpages_64 } and { occupancy, copy_amplification, projected_64_row_bytes } | GsColumnStats and gs_column_stats_ | Value snapshot, name borrowed from kind |
+| Capture, DirtyPages { columns, generations, alive }, Replaced { pages }, Drop | GsCapture, GsDirtyPages, GsReplaced, gs_replaced_drop | Retained tables, release after replacement |
+| Store { open, capture, install, restore, allocator_root, encode_allocator, allocator_len, allocator_pages, encode_generations_span, encode_alive_span, dirty_saved_pages, decode_allocator, decode_column } | gs_store_ | Capture builder then store |
+| Staged::entity, Drop, Store { upcoming, staging, stage, commit } | GsStaged, gs_staged_entity, gs_staged_drop, gs_store_ | Batch owns unmoved rows |
+| Column { any_marked, row_marked, marked, marked_words, marked_pages, dirty_page_indices } | gs_column_ | Column side tables |
+| Store { close_marks, revision, column_any_marked, column_row_marked, column_marked, column_marked_pages, changed, marked, marked_presence, marked_entities, life_marked, changed_pages, mark, derive_marked, derive_pages } | gs_store_ | Store revision and watermark, destination column writes |
+| At, Ref and Mut { Deref, Debug, Drop }, Mut { DerefMut, set_if_neq } | u32, GsGuard, gs_guard_read/debug/drop, gs_guard_write, gs_mut_set_if_neq | Standalone guard or query holds |
+| Pages { rows, len, is_empty, changed, get, page }, Page { rows, word, for_each_run, get } | GsCursor under whole-column hold, gs_pages_ and gs_page_ | Pages holds all backing columns |
+| OtherRows { get, iter }, Store::for_each_with | GsCursor with excluded row, gs_other_rows_, gs_store_for_each_with | Lending traversal |
+| Term { Item, Component, MUTABLE, REQUIRED, item }, Fetch { Item, plan, item }, Reads, ReadObserver::column | GsTerm, GsGuard, GsPlan, gs_term_item, gs_fetch_plan/item, read-only validation, gs_read_observer_column | Plan checks sealed term tuples |
+| Query { with, without, for_each, for_each_entity, iter, one }, Drop, IntoIterator, Iter::next | GsPlan, gs_query_ including drop and iter, GsCursor, gs_iter_next | Query holds through final iteration or refinement |
+| Run { Slice, slice }, Dense { Slices, slices }, Query::for_each_run | GsRun, gs_run_slice, GsSpan of runs, gs_dense_slices, gs_query_for_each_run | Dense traversal holds and publishes writes |
+| Rounded::new, Ord, Hash, Query { min_by_key, max_by_key, nearest } | gs_rounded signed order bits, gs_best with direction, gs_distance and gs_best | Reduction owns winner and tie, query owns yielded items |
+| How { Changed, Inserted, Removed, Despawned, Restored }, Wrote { component, index, how, before, after, at } | GS_HOW_*, GsWrote | Watch log owns encoded spans |
+| Column { watch_as, watch, unwatch, encoded }, Store { wrote, column_encoded } | gs_column_, gs_store_ | Column membership, store drains log |
+| Work { add, counters, reset, fault, note_tie, ties, permute, copy_mode, inject, inject_unsound }, Default, Clone, Tie | gs_work_ on counter storage, GsMode and GsTie queue, shared handle | Session charges, caller drains ties |
+| Count, Counters::COUNTED, Counters::default and getters below, Fault | GS_COUNT_*, development flag, zero snapshot, gs_counters_get by index, GS_FAULT_* | Work publishes immutable reading |
+| PresentFault and PresentWork { gathered, comparisons, visited, copied, allocated, membership, scope_slots, user_steps, page_probes, row_probes, full_slots, watermarks, lookups, judgments, replayed }, Default | GS_PRESENT_FAULT_*, GsPresentWork, gs_present_work_default | Presentation owns value |
+| PagedVec { new, keyed, len, is_empty, get, get_mut, push, erase, swap_remove, swap_remove_pair, iter, digest, changes, differing_rows, first_difference, work, inject, inject_unsound, read_page, write_page }, Clone, PartialEq, Default, FromIterator, Data, SavedField | GsPagedVec, gs_paged_vec_ including clone, eq, default, from_iter, encode, decode, shape, inline | Persistent directory owns root and serial |
+| PagedFault { CopyAll, HashAll, KeepHash, ScanGrowth, WalkAll, SkipCopy, IdentityEq, MarkChanges }, PagedMut and PagedPage { Deref, DerefMut } | GS_PAGED_FAULT_*, GsGuard and GsRun, gs_paged_mut_read/write and gs_paged_page_read/write | Page guard under directory |
+| PagedDifference { field, a, b }, vector, keyed, paged_text | GsPagedDifference, gs_paged_difference_vector/keyed, gs_paged_text | Difference owns diagnostic bytes |
+| Sparse { pages, get, entry, reserve_removals, resize, compact, retained_bytes }, Default, Clone | GsSparse, gs_sparse_ including default and clone | Sparse owns directory and reserve |
+| contract, Staging { acquire, reserve_releases, release, retire, clear, compact, ordered, retained_bytes, recycle_order }, Deref, DerefMut, Clone, Default | gs_contract, GsStaging, gs_staging_ including read, write, clone and default | Batch owns rows and order until transferred |
+| PreparedMap { settle, take_replayed, planned, stage_insert, finish_inserts, insert, remove, planned_len, commit, contract, peak, compact, set_fault }, Default, Deref, Clone | GsPreparedMap, gs_prepared_map_ including default, read and clone | Prepared map owns published and spare indices |
+| Key::write, Indexed { new, partitioned, locate, searches, probe, at, at_mut, get, prepare, prepare_insert, dense_arrival, locate_arrivals, prepare_remove, publish_insert, publish_remove, settle, committed_band_visits, take_replayed, publish, iter, lower_bound, keys, len, is_empty, clear }, Default, Clone | gs_key_write, GsIndexed, gs_indexed_ including default and clone | Index owns bands, values and free slots |
+
+## Counter and fault names
+
+The spelling in the last column is the suffix of the corresponding GS_COUNT_, GS_FAULT_ or GS_PRESENT_FAULT_ constant. A counter getter reads that exact index.
+
+| Rust variant | Getter | K suffix |
+|---|---|---|
+| Count::AllocatorProbes | allocator_probes | ALLOCATOR_PROBES |
+| Count::PresenceProbes | presence_probes | PRESENCE_PROBES |
+| Count::RowLayoutReads | row_layout_reads | ROW_LAYOUT_READS |
+| Count::HoldsTaken | holds_taken | HOLDS_TAKEN |
+| Count::DerivedBytesWritten | derived_bytes_written | DERIVED_BYTES_WRITTEN |
+| Count::DerivedPresenceWrites | derived_presence_writes | DERIVED_PRESENCE_WRITES |
+| Count::PagedRetired | paged_retired | PAGED_RETIRED |
+| Count::PagedHashes | paged_hashes | PAGED_HASHES |
+| Count::PagedSpine | paged_spine | PAGED_SPINE |
+| Count::ScratchClears | scratch_clears | SCRATCH_CLEARS |
+| Count::RowsWritten | rows_written | ROWS_WRITTEN |
+| Count::RowsMarked | rows_marked | ROWS_MARKED |
+| Count::PagesPrepared | pages_prepared | PAGES_PREPARED |
+| Count::WordsInspected | words_inspected | WORDS_INSPECTED |
+| Count::RowsInspected | rows_inspected | ROWS_INSPECTED |
+| Count::MarkPagesProbed | mark_pages_probed | MARK_PAGES_PROBED |
+| Count::RowMarksProbed | row_marks_probed | ROW_MARKS_PROBED |
+| Count::RowsPropagated | rows_propagated | ROWS_PROPAGATED |
+| Count::PagesCopied | pages_copied | PAGES_COPIED |
+| Count::BytesCopied | bytes_copied | BYTES_COPIED |
+| Count::PagesAllocated | pages_allocated | PAGES_ALLOCATED |
+| Count::BytesHashed | bytes_hashed | BYTES_HASHED |
+| Count::ScopesRerun | scopes_rerun | SCOPES_RERUN |
+| Count::ScopesAlways | scopes_always | SCOPES_ALWAYS |
+| Count::LookRowsWritten | look_rows_written | LOOK_ROWS_WRITTEN |
+| Count::LookRowsPublished | look_rows_published | LOOK_ROWS_PUBLISHED |
+| Count::Messages | messages | MESSAGES |
+| Count::Cues | cues | CUES |
+| Count::CueSteps | cue_steps | CUE_STEPS |
+| Count::ChangesRecorded | changes_recorded | CHANGES_RECORDED |
+| Count::RowsEncoded | rows_encoded | ROWS_ENCODED |
+| Count::WatchMaskTests | watch_mask_tests | WATCH_MASK_TESTS |
+| Count::WatchMembershipTests | watch_membership_tests | WATCH_MEMBERSHIP_TESTS |
+| Count::SortComparisons | sort_comparisons | SORT_COMPARISONS |
+| Count::GuardsMade | guards_made | GUARDS_MADE |
+| Count::FloorsSet | floors_set | FLOORS_SET |
+| Count::MarkPasses | mark_passes | MARK_PASSES |
+| Count::StagedCells | staged_cells | STAGED_CELLS |
+| Count::QueryPagesProbed | query_pages_probed | QUERY_PAGES_PROBED |
+| Fault::PageSpanWhole | — | PAGE_SPAN_WHOLE |
+| Fault::ProbeEveryMark | — | PROBE_EVERY_MARK |
+| Fault::CountEveryCue | — | COUNT_EVERY_CUE |
+| Fault::SearchCueHistory | — | SEARCH_CUE_HISTORY |
+| Fault::RollAtWorldTick | — | ROLL_AT_WORLD_TICK |
+| Fault::PageRunsSkipFirst | — | PAGE_RUNS_SKIP_FIRST |
+| Fault::DynamicRowLayout | — | DYNAMIC_ROW_LAYOUT |
+| Fault::RewriteDerivedPresence | — | REWRITE_DERIVED_PRESENCE |
+| Fault::ReadCurrentRow | — | READ_CURRENT_ROW |
+| Fault::FreshScratch | — | FRESH_SCRATCH |
+| Fault::RepeatedScratchClear | — | REPEATED_SCRATCH_CLEAR |
+| Fault::SkipEntityDeaths | — | SKIP_ENTITY_DEATHS |
+| Fault::ExcessMarkScan | — | EXCESS_MARK_SCAN |
+| Fault::MarkOnBorrow | — | MARK_ON_BORROW |
+| Fault::CopyOnCapture | — | COPY_ON_CAPTURE |
+| Fault::HashInStep | — | HASH_IN_STEP |
+| Fault::RerunEveryScope | — | RERUN_EVERY_SCOPE |
+| Fault::DeliverUnconfirmed | — | DELIVER_UNCONFIRMED |
+| Fault::SaveDropsInput | — | SAVE_DROPS_INPUT |
+| Fault::ForkDelivers | — | FORK_DELIVERS |
+| Fault::ForkTakes | — | FORK_TAKES |
+| Fault::KeepQueuedArguments | — | KEEP_QUEUED_ARGUMENTS |
+| Fault::HashCoversOutbox | — | HASH_COVERS_OUTBOX |
+| Fault::HashPageNumber | — | HASH_PAGE_NUMBER |
+| Fault::SaveRunsByPage | — | SAVE_RUNS_BY_PAGE |
+| Fault::PrepareEveryWrite | — | PREPARE_EVERY_WRITE |
+| Fault::HashKeepsPrepared | — | HASH_KEEPS_PREPARED |
+| Fault::InspectEveryRow | — | INSPECT_EVERY_ROW |
+| Fault::LogKeptLooks | — | LOG_KEPT_LOOKS |
+| Fault::PropagateEveryPose | — | PROPAGATE_EVERY_POSE |
+| Fault::CameraForgetsBefore | — | CAMERA_FORGETS_BEFORE |
+| Fault::ReadAfterLastPresent | — | READ_AFTER_LAST_PRESENT |
+| Fault::NoHoldCheck | — | NO_HOLD_CHECK |
+| Fault::KeepPartialHolds | — | KEEP_PARTIAL_HOLDS |
+| Fault::KeepGeneration | — | KEEP_GENERATION |
+| Fault::FoldRowWords | — | FOLD_ROW_WORDS |
+| Fault::ForgetPoison | — | FORGET_POISON |
+| Fault::NoFilterHold | — | NO_FILTER_HOLD |
+| Fault::DropResourceFirst | — | DROP_RESOURCE_FIRST |
+| Fault::ReleaseBeforeState | — | RELEASE_BEFORE_STATE |
+| Fault::AcceptAnyArguments | — | ACCEPT_ANY_ARGUMENTS |
+| Fault::PresentKeepsLooks | — | PRESENT_KEEPS_LOOKS |
+| Fault::PresentSkipsDerived | — | PRESENT_SKIPS_DERIVED |
+| Fault::RefineKeepsHolds | — | REFINE_KEEPS_HOLDS |
+| Fault::KeepGivenArguments | — | KEEP_GIVEN_ARGUMENTS |
+| Fault::ViewKeepsLooks | — | VIEW_KEEPS_LOOKS |
+| Fault::ReturnClearsPoison | — | RETURN_CLEARS_POISON |
+| Fault::TieByOrder | — | TIE_BY_ORDER |
+| Fault::WatchEveryRow | — | WATCH_EVERY_ROW |
+| Fault::WatchForgetsRestore | — | WATCH_FORGETS_RESTORE |
+| Fault::AwakeSkipsMarks | — | AWAKE_SKIPS_MARKS |
+| Fault::AwakeWalksWorld | — | AWAKE_WALKS_WORLD |
+| Fault::SortExtraWork | — | SORT_EXTRA_WORK |
+| Fault::WatchExtraWork | — | WATCH_EXTRA_WORK |
+| Fault::WatchReadsPoison | — | WATCH_READS_POISON |
+| Fault::NearestUnchecked | — | NEAREST_UNCHECKED |
+| Fault::WatchOtherHistory | — | WATCH_OTHER_HISTORY |
+| Fault::OrderSkipsEmitted | — | ORDER_SKIPS_EMITTED |
+| Fault::LookSkipsUntil | — | LOOK_SKIPS_UNTIL |
+| Fault::AwakeBeforePresent | — | AWAKE_BEFORE_PRESENT |
+| Fault::DenseShapeHold | — | DENSE_SHAPE_HOLD |
+| Fault::DenseRevisionFirst | — | DENSE_REVISION_FIRST |
+| Fault::DenseSkipLastRow | — | DENSE_SKIP_LAST_ROW |
+| Fault::DenseHashAfter | — | DENSE_HASH_AFTER |
+| Fault::DenseLendShared | — | DENSE_LEND_SHARED |
+| Fault::DenseMarkEachRow | — | DENSE_MARK_EACH_ROW |
+| Fault::DenseKeepsOrder | — | DENSE_KEEPS_ORDER |
+| Fault::DenseUnwatched | — | DENSE_UNWATCHED |
+| Fault::DenseShortRun | — | DENSE_SHORT_RUN |
+| Fault::MatchDropsRow | — | MATCH_DROPS_ROW |
+| Fault::DerivePageUnchecked | — | DERIVE_PAGE_UNCHECKED |
+| Fault::DerivePresenceFirst | — | DERIVE_PRESENCE_FIRST |
+| Fault::UpcomingSkipsFree | — | UPCOMING_SKIPS_FREE |
+| Fault::StagedByIndex | — | STAGED_BY_INDEX |
+| Fault::CommitPanics | — | COMMIT_PANICS |
+| Fault::QueryScanFromZero | — | QUERY_SCAN_FROM_ZERO |
+| Fault::NoQueryHoldCheck | — | NO_QUERY_HOLD_CHECK |
+| PresentFault::GatherUnscoped | — | GATHER_UNSCOPED |
+| PresentFault::GatherBySort | — | GATHER_BY_SORT |
+| PresentFault::GatherUnrelated | — | GATHER_UNRELATED |
+| PresentFault::AllocateScratch | — | ALLOCATE_SCRATCH |
+| PresentFault::AllocateDeclarations | — | ALLOCATE_DECLARATIONS |
+| PresentFault::AllocateResourceWalk | — | ALLOCATE_RESOURCE_WALK |
+| PresentFault::DenseScopes | — | DENSE_SCOPES |
+| PresentFault::ScanResourceUsers | — | SCAN_RESOURCE_USERS |
+| PresentFault::AllocateSort | — | ALLOCATE_SORT |
+| PresentFault::ReinsertScope | — | REINSERT_SCOPE |
+| PresentFault::MissRow | — | MISS_ROW |
+| PresentFault::MissColumn | — | MISS_COLUMN |
+| PresentFault::MissResource | — | MISS_RESOURCE |
+| PresentFault::MissLife | — | MISS_LIFE |
+| PresentFault::MissTick | — | MISS_TICK |
+| PresentFault::MissRevision | — | MISS_REVISION |
+| PresentFault::MissEpoch | — | MISS_EPOCH |
+| PresentFault::AnyOwnerMark | — | ANY_OWNER_MARK |
+| PresentFault::WalkUnread | — | WALK_UNREAD |
+| PresentFault::RebuildMembers | — | REBUILD_MEMBERS |
+| PresentFault::MissMembership | — | MISS_MEMBERSHIP |
+| PresentFault::MissSettings | — | MISS_SETTINGS |
+| PresentFault::MissReset | — | MISS_RESET |
+| PresentFault::CatchClearsAbort | — | CATCH_CLEARS_ABORT |
+| PresentFault::AllowDuplicate | — | ALLOW_DUPLICATE |
+| PresentFault::RetainStorage | — | RETAIN_STORAGE |
+| PresentFault::PublishEarly | — | PUBLISH_EARLY |
+| PresentFault::JudgeEarly | — | JUDGE_EARLY |
+| PresentFault::SecondLookup | — | SECOND_LOOKUP |
+| PresentFault::FreshRun | — | FRESH_RUN |
+| PresentFault::CloneDuringPublish | — | CLONE_DURING_PUBLISH |
+| PresentFault::ClearOutsideReads | — | CLEAR_OUTSIDE_READS |
+| PresentFault::RepackProof | — | REPACK_PROOF |
+| PresentFault::RetainDeclarations | — | RETAIN_DECLARATIONS |
+| PresentFault::ScanHandoff | — | SCAN_HANDOFF |
+| PresentFault::CheckedCounters | — | CHECKED_COUNTERS |
+| PresentFault::StaleLookSlot | — | STALE_LOOK_SLOT |
+| PresentFault::SearchRetainedSlot | — | SEARCH_RETAINED_SLOT |
+| PresentFault::PublicationSerialBirth | — | PUBLICATION_SERIAL_BIRTH |
+| PresentFault::CheckedLookups | — | CHECKED_LOOKUPS |
+| PresentFault::CheckedPageProbes | — | CHECKED_PAGE_PROBES |
+| PresentFault::CheckedRowProbes | — | CHECKED_ROW_PROBES |
+| PresentFault::SpareAtNextEdit | — | SPARE_AT_NEXT_EDIT |
+
+## Outside the lane
+
+With the shared port environment sourced, run `./check.sh` in this directory. The driver stages a temporary copy beside a read-only reference to the pinned Rust tree selected by `EXACT3_BASE`. It builds the Cargo oracle by path and writes only the resulting evidence back here. It records `K_PIN` or `LASER_PIN`, `EXACT3_PIN` and the actual `rustc --version`. The same K sources run in both layouts. The benchmark normalizes the host time command's peak RSS to bytes. NaN inputs to Rounded are rejected by class. Ratios and finite distance keys are compared by bits including zero.
+
+## Base integration
+
+The wrapper runs the original Rust harness with the lockfile in oracle and compares the output byte for byte with committed CSV before generating K tests. Every numeric vector field occupies one little-endian u32. Wide fields take two words, low first. Walks pack two visited row indices per word. The host never computes expected answers from K. For integration the driver builds a static library and patches only method bodies and backing fields in a scratch workspace. Rust owns generic callbacks, the row allocations, Rc handles, static location references and private witness types. A K session holds settings and counter values. Counters handed out to a reader are independent snapshots. The unsafe injection entry remains behind Rust's existing unsafe API. Use the [evidence](evidence.json) for the executed calls and counts. Rung 3 on a partial file applies only to the K operations listed in the ledger.
+
+K returns the default entity, compares both unsigned words lexicographically and provides the two hash input words in declaration order. The adapter forwards the pair to the requested Rust Hasher. Entity encoding, display and the shape id run in K. The host supplies static field names and the type system for registration.
+
+## Native owners
+
+For each kind, GsSlab owns a growing array of counts and free links. Rust holds the actual aligned blocks, including initialized masks and the addresses for cached blocks. K quarantines the final release until destruction finishes. A Rust panic can leave a quarantined slot. K selects the next cached block or a fresh slot and drains cached blocks on kind teardown. The reference count is authoritative in K. To take a snapshot, the adapter lends the ids to gs_retain_table. The K owner skips absent slots and rolls back the acquired prefix on a bad id or a saturated count.
+
+GsHolds owns the nested borrow records and term spans in a separate native owner. It asks for presence by recorded slot and row and resumes the conflict test on each answer. The adapter retains Rust locations and column addresses, evaluates those probes and unwinds the hold when a guard drops. Freestanding Wasm replays use caller buffers for the same transitions. Dynamic arenas are native only. See [research](research.md).
+
+K selects the stride-aligned page head and payload size, checks each incoming run, counts distinct pages across run boundaries and caps slot and page bytes together. K reads eight-byte headers in the immutable input twice, checking order and backing masks first and then issuing spans that end at each page boundary. It checks the row offset against the allocated layout, scans presence words and publishes bits after initialized writes. Rust supplies fresh word snapshots and performs typed decode, payload copies, clone and destruction.
+
+GsWork owns the 39 counters, fault limbs, permutation mode, ordered diagnostics and exact UTF-8 key bytes. K allocates the counter bank on first charge and cancels a partial allocation. It rolls back a partial append and clears both diagnostic arenas after the caller reconstructs the output. The adapter supplies location tokens, retains the static Location references and constructs the returned strings. See [native imports](PLAN.md#native-record-imports) for using the fixed record subset.
+
+## Column statistics
+
+K stores the development counters in a GsColumnStats value. It counts writes on each edit and charges each 64-row range at most once in the epoch that copied its page. Single-row and dense edits share the same mask. Rust holds the value in a Cell, lends the page epoch and mask, and supplies the static name for the returned span. Store row and slot counts fit u32. An independently constructed public snapshot may have larger fields. K compares all eleven numeric fields and the UTF-8 name and checks the full product against the host usize ceiling before rounding.
+
+## Allocator and mark loans
+
+GsAllocator holds the allocator counters during a transition. The caller publishes the next state and lends a word of alive bits for each search. K checks handle generations, advances or retires them, and partitions upcoming requests before any reservation. The snapshot, live bit storage, typed row initialization and destination Vec stay with Rust. Each gs_marked_word call borrows exactly 64 initialized stamps for reading and returns the probe count separately. K owns the word, span and row decisions. Rust closes writes, supplies recent windows, maintains the page cursor and combines fallback columns.
+
+## Query and dense traversal
+
+K intersects required terms and filters, unions fallback masks, checks whether an alternate page is needed, counts inspected words and rows and compares permuted keys. K identifies runs across word boundaries and splits them at changes of backing page. Rust supplies the page addresses and callbacks, builds the plan, schedules page reads, runs the comparison sort and maintains the lifetimes of the returned typed slices. The [query oracle](oracle/query) compares full masks, run fingerprints and work on data from the pinned tests.
+
+## Canonical rows and diagnostics
+
+K hashes the u64 entity index followed by the canonical encoding of a stored row. The column root combines a nonzero sum with its component id. A paged vector uses a length prefix and a u32 index. Its keyed form omits that index. K also computes tree height changes and the ordered sequence of child slots and checks dense reads for gaps. The host owns each tree node and initialized payload, invokes Data, caches sums and lends the resulting slices.
+
+K selects the six fallback refusal codes, renders advice into a caller buffer and encodes the six arguments for delivery with the unchanged game/data writer. The host supplies the two locations and raises the native panic. Receipt comparison covers the bytes passed to the delivery channel. No delivery host is linked.
+
+## Reading the evidence
+
+The [report](REPORT.md) separates operations from file completion. The [blockers](BLOCKERS.md) give reproductions and the affected files. The native test runs use an adapted scratch copy of the game workspace. The Rust oracle always links the original. The driver compares every committed vector, requires each selected mutation to compile and fail replay, checks the joined symbols, and records the bounds that Lean leaves checked at runtime. The combined driver checks store and core with release settings and runs the test suites in the test profile. The coverage section records the source ledgers, status counts and physical Rust input lines by rung. The native and bounded suites share cases. Their counts should be read separately.
+
+Use `./check.sh audit` to run kmutate separately over the fifteen base files, or specify a source such as `./check.sh audit base/page/table.lsrk`. The audit starts with a clean control for each source. It samples up to 40 changes with seed 1 and writes results under the lane's scratch/store-mutations. It fails on any timeout or unexplained survivor. Each [equivalent change](mutation-survivors.tsv) has a reason. The refusal count includes compiler errors. The hand-written mutations in the main check must each compile before failing a replay.

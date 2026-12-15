@@ -1,0 +1,120 @@
+fn sr_utf8(text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return base_validate(text)==as_u64(text.len)
+// Decimal conversion for u32 FromStr and for canonical native filenames.
+fn sr_decimal(name: Slice[u8], begin: u32, canonical: bool) -> u64:
+	facets no_gc, fuel
+	if begin>=name.len: return SR_MAX
+	var p=begin
+	if canonical and name[p]==48 and name.len-p>1: return SR_MAX
+	if not canonical and name[p]==43: p+=1
+	if p==name.len: return SR_MAX
+	var v: u64=0
+	for i in p..<name.len:
+		let d=name[i]
+		if d<48 or d>57: return SR_MAX
+		v=v*10+as_u64(d)-48
+		if v>4294967295: return SR_MAX
+	return v
+
+fn sr_signature(b: Slice[u8], p: u32) -> bool:
+	facets no_gc, fuel
+	if b.len-p<16 or sr_word(b: b, p: p)!=SR_MAGIC: return false
+	let version=b.read_u16_le(p+8)
+	if version<2 or version>4: return false
+	let tail=b.tail(p)
+	return sr_checksum(b: tail.take(12), polynomial: SR_C)==b.read_u32_le(p+12)
+
+fn sr_native_slots(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<7:
+		if i*4096>=b.len: return false
+		if sr_signature(b: b, p: i*4096): return true
+	return false
+
+fn sr_incarnation(name, b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if name.len<34: return false
+	for i in 0..<32:
+		let c=name[i]
+		if (c<48 or c>57) and (c<97 or c>102): return false
+	var p: u32=32
+	if name.len>=40 and name.eq_at(32,b".stage/"): p=38
+	if name[p]!=47: return false
+	p+=1
+	if name.len==p+1 and name[p]==48: return sr_native_slots(b)
+	return name[p]==108 and sr_decimal(name: name, begin: p+1, canonical: true)!=SR_MAX and sr_signature(b: b, p: 0) and b[10]==2
+
+fn sr_named(edit files: Arena[srFile], f: srFile) -> bool:
+	facets no_gc, fuel
+	var i=files.len
+	for j in 0..<files.len:
+		let old=files.at(j)
+		if old.kind==f.kind and old.id==f.id:
+			files[j]=f
+			return true
+	if not files.push(f): return false
+	while i>0:
+		let prev=files.at(i-1)
+		if prev.id<=f.id: break
+		files[i]=prev
+		i-=1
+	files[i]=f
+	return true
+
+// Caller supplies BTreeMap iteration order, including noncanonical names.
+fn sr_catalog(input,names: Slice[u8], sizes: Slice[u32], native: bool, edit files: Arena[srFile]) -> u32:
+	facets no_gc, fuel
+	if sizes.len%2!=0: return SR_INVALID
+	var x: u32=0
+	var y: u32=0
+	var foreign: u32=0
+	let count=sizes.len/2
+	for i in 0..<count:
+		let m=sizes[i*2]
+		let n=sizes[i*2+1]
+		if m>names.len-x or n>input.len-y: return SR_INVALID
+		let tail=names.tail(x)
+		let name=tail.take(m)
+		if not sr_utf8(name): return SR_INVALID
+		let data=input.tail(y)
+		let bytes=data.take(n)
+		var id=sr_decimal(name: name, begin: 0, canonical: false)
+		var kind: u32=0
+		if native:
+			id=SR_MAX
+			if m==1 and name[0]==48: id=0
+			if m>=2 and (name[0]==108 or name[0]==114):
+				kind=as_u32(name[0])
+				id=sr_decimal(name: name, begin: 1, canonical: true)
+		else:
+			if m==8 and name.eq_at(0,b"selector"): foreign=SR_NATIVE
+			if m==14 and name.eq_at(0,b"selector.stage") and sr_selector(bytes): foreign=SR_NATIVE
+			if m==1 and name[0]==48 and sr_native_slots(bytes): foreign=SR_NATIVE
+			if sr_incarnation(name: name, b: bytes): foreign=SR_NATIVE
+			if foreign!=SR_NATIVE:
+				if m==12 and name.eq_at(0,b"store.sqlite"): foreign=SR_SQLITE
+				if m==16 and name.eq_at(0,b"store.sqlite-new") and n>=72:
+					if bytes.eq_at(0,b"SQLite format 3\x00") and bytes.eq_at(68,b"EXST"): foreign=SR_SQLITE
+		if id!=SR_MAX:
+			let f=srFile(id: as_u32(id),base: y,size: n,kind: kind)
+			if not sr_named(edit files: files, f: f): return SR_SPACE
+		x+=m
+		y+=n
+	if x!=names.len or y!=input.len: return SR_INVALID
+	return foreign
+
+@export_abi
+pub fn sr_directory(input,names: Slice[u8], sizes: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var files: Arena[srFile]=arena_new(0)
+	let kind=sr_catalog(input: input, names: names, sizes: sizes, native: false, edit files: files)
+	if kind!=0: return kind
+	var b: Arena[u8]=arena_new(0)
+	if not sr_load(edit b: b, input: input): return SR_SPACE
+	var rows: Arena[srRow]=arena_new(0)
+	var ids: Arena[u32]=arena_new(0)
+	var state=sr_initial()
+	let status=sr_recover(edit b: b, files: files, edit state: state, edit ids: ids, edit rows: rows)
+	if status!=SR_STORE: return status
+	return sr_publish(b: b, state: state, ids: ids, rows: rows, edit dst: dst)

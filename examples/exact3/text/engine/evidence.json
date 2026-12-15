@@ -1,0 +1,406 @@
+{
+  "ok": true,
+  "scope": "core, group checks and joined build",
+  "combined": {
+    "checks": {
+      "flow": {
+        "result": "passed",
+        "vectors": {
+          "normal": 185,
+          "modes": 6,
+          "items": 69,
+          "cells": 52,
+          "pushes": 6,
+          "indices": 7,
+          "paragraph": 406,
+          "publication": 6,
+          "views": 25
+        },
+        "passed_per_arm": 223,
+        "mutants": 65,
+        "wasm": 33
+      }
+    },
+    "joined": {
+      "paths": [
+        "flow/whitespace.lsrk",
+        "flow/items.lsrk",
+        "flow/index.lsrk",
+        "flow/paragraph.lsrk",
+        "flow/store.lsrk",
+        "flow/publish.lsrk",
+        "flow/views.lsrk"
+      ],
+      "symbols": 1049,
+      "sha256": "ecd8d23c46781acf978a45a25e9809356c8dad7746b9fa0ecf7a50537af3bf8c",
+      "approved": 606,
+      "residual": 344
+    },
+    "schema": {
+      "records": 78,
+      "fields": 380,
+      "sha256": "2629930db772add5220f78b6e9ef71854e52c7aff0ce3e4db29a33b898ee92db",
+      "probes": {
+        "argument": "argument.lsrk:   [LSR0203] Error line 2:1 (30..66): public symbol provider.read_row cannot be imported into K because argument 1 is neither a scalar nor a slice",
+        "change": "change.lsrk:   [LSR0203] Error line 2:1 (30..68): public symbol provider.change_row cannot be imported into K because argument 1 is neither a scalar nor a slice",
+        "result": "result.lsrk:   [LSR0203] Error line 1:1 (0..36): public symbol provider.make_row cannot be imported into K because its result is not scalar",
+        "layout": "layout.lsrk: K line 1: nested.lsrk: K line 4: public record fields require a fixed-width integer",
+        "metric": "metric.lsrk: K line 1: float.lsrk: K line 2: public record fields require a fixed-width integer",
+        "boolean": "boolean.lsrk: K line 1: flag.lsrk: K line 2: public record fields require a fixed-width integer",
+        "sum_use": "sum_use.lsrk:   [LSR0203] Error line 1:1 (0..35): module `choice` does not export public symbol `ResultTag`",
+        "owned": "experimental native options require a standalone native K module with --emit-abi",
+        "native64": "--target requires a standalone K or Beam source file",
+        "wasm32": "--target requires a standalone K or Beam source file"
+      }
+    },
+    "commands": [
+      "rustc --version",
+      "(cd $TMPDIR/group_checks/flow/examples/exact3/text/engine/flow && bash ./check.sh)",
+      "$LASER verify joined.lsrk --target=native64 --lean --json",
+      "$LASER build joined.lsrk --target=native64 --lean --release --emit-abi joined",
+      "clang -std=c11 -O3 -ffp-contract=off -c joined/joined.c -o joined.o",
+      "(cd $TMPDIR/schema_test && $LASER build consumer.lsrk --release --lean --emit-abi api)",
+      "(cd $TMPDIR/schema_test && clang -O3 -std=c11 -ffp-contract=off probe.c api/consumer.c api/shared.c -o probe)",
+      "(cd $TMPDIR/schema_test && ./probe)",
+      "(cd $TMPDIR/schema_test && $LASER test native.lsrk)",
+      "(cd $TMPDIR/schema_test && $LASER check argument.lsrk)",
+      "(cd $TMPDIR/schema_test && $LASER check change.lsrk)",
+      "(cd $TMPDIR/schema_test && $LASER check result.lsrk)",
+      "(cd $TMPDIR/schema_test && $LASER check layout.lsrk)",
+      "(cd $TMPDIR/schema_test && $LASER check metric.lsrk)",
+      "(cd $TMPDIR/schema_test && $LASER check boolean.lsrk)",
+      "(cd $TMPDIR/schema_test && $LASER check sum_use.lsrk)",
+      "(cd $TMPDIR/schema_test && $LASER build owned.lsrk --owner Example --lean --release --emit-abi own)",
+      "(cd $TMPDIR/schema_test && $LASER build native.lsrk --lean --target=native64 --emit-abi module)",
+      "(cd $TMPDIR/schema_test && $LASER build native.lsrk --lean --target=wasm32 -o module.wasm)"
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "crate": "exact-text",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_probes": {
+    "commands": [
+      "$LASER test tiny.lsrk --target=native64"
+    ],
+    "tiny_arena": {
+      "ok": true,
+      "output": [
+        "3-arm parity test tiny.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 566.87 ms"
+      ]
+    }
+  },
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 305,
+        "residual": 196
+      },
+      "wasm32": {
+        "approved": 305,
+        "residual": 196
+      },
+      "wasm_tests": {
+        "replay": 4,
+        "lines": 5,
+        "tables_replay": 4,
+        "release_cases": 2
+      },
+      "paragraph_owner": {
+        "approved": 249,
+        "residual": 138
+      },
+      "retirement": {
+        "native64": {
+          "approved": 43,
+          "residual": 19
+        },
+        "wasm32": {
+          "approved": 43,
+          "residual": 19
+        }
+      },
+      "owner": {
+        "approved": 41,
+        "residual": 27
+      },
+      "sibling": {
+        "approved": 2,
+        "residual": 2
+      },
+      "scan_owner": {
+        "approved": 299,
+        "residual": 180
+      },
+      "commands": [
+        "$LASER verify engine.lsrk --target=native64 --lean --json",
+        "$LASER build engine.lsrk --lean --target=native64 --release --emit-abi native",
+        "$LASER verify engine.lsrk --target=wasm32 --lean --json",
+        "$LASER build engine.lsrk --lean --target=wasm32 --release -o engine.wasm",
+        "$LASER build replay.lsrk --lean --target=wasm32 --release -o replay.wasm",
+        "node $ENGINE/oracle/wasm.mjs",
+        "$LASER build lines.lsrk --lean --target=wasm32 --release -o replay.wasm",
+        "node $ENGINE/oracle/wasm.mjs",
+        "$LASER build tables_replay.lsrk --lean --target=wasm32 --release -o replay.wasm",
+        "node $ENGINE/oracle/wasm.mjs",
+        "$LASER build release_cases.lsrk --lean --target=wasm32 --release -o replay.wasm",
+        "node $ENGINE/oracle/wasm.mjs",
+        "$LASER build paragraph.lsrk --owner TeFlowOwner --lean --release --emit-abi paragraph --static-lib libparagraph.a --json",
+        "$LASER verify retire.lsrk --lean --target=native64 --json",
+        "$LASER build retire.lsrk --release --lean --target=native64 --emit-abi retire",
+        "$LASER verify retire.lsrk --lean --target=wasm32 --json",
+        "$LASER build retire.lsrk --release --lean --target=wasm32 -o retire.wasm",
+        "$LASER build parts.lsrk --owner TePartsOwner --paged --release --lean --emit-abi parts --static-lib libparts.a --json",
+        "(cd $TMPDIR/sibling && $LASER build work.lsrk --release --lean --emit-abi graph)",
+        "$LASER build scan.lsrk --owner TeScanOwner --release --lean --emit-abi scan --static-lib libscan.a --json"
+      ]
+    },
+    "2": {
+      "commands": [
+        "(cd $TMPDIR/stock && cargo build --release --offline --locked -p exact-text -p exact-layout -p exact-text-tables --message-format=json)",
+        "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L dependency=$TMPDIR/target/release -L dependency=$TMPDIR/target/release/build/exact-layout/117d58a1bd606e96/out -L dependency=$TMPDIR/target/release/build/exact-layout-unit/8115c832df757362/out -L dependency=$TMPDIR/target/release/build/exact-text/c959bc5f2a5b9ded/out -L dependency=$TMPDIR/target/release/build/exact-text-tables/0e2e626bbb585e59/out -L dependency=$TMPDIR/target/release/build/foldhash/e6c3994fefb0873d/out -L dependency=$TMPDIR/target/release/build/hashbrown/f1900028538c59f7/out --extern exact_text=$TMPDIR/target/release/libexact_text.rlib --extern exact_text_tables=$TMPDIR/target/release/libexact_text_tables.rlib $ENGINE/oracle/record.rs -o record",
+        "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L dependency=$TMPDIR/target/release -L dependency=$TMPDIR/target/release/build/exact-layout/117d58a1bd606e96/out -L dependency=$TMPDIR/target/release/build/exact-layout-unit/8115c832df757362/out -L dependency=$TMPDIR/target/release/build/exact-text/c959bc5f2a5b9ded/out -L dependency=$TMPDIR/target/release/build/exact-text-tables/0e2e626bbb585e59/out -L dependency=$TMPDIR/target/release/build/foldhash/e6c3994fefb0873d/out -L dependency=$TMPDIR/target/release/build/hashbrown/f1900028538c59f7/out --extern exact_text=$TMPDIR/target/release/libexact_text.rlib --extern exact_text_tables=$TMPDIR/target/release/libexact_text_tables.rlib --extern exact_layout=$TMPDIR/target/release/libexact_layout.rlib schedule.rs -o schedule",
+        "./record",
+        "./schedule",
+        "$LASER test replay.lsrk --target=native64 --json",
+        "$LASER test corpus.lsrk --target=native64 --json",
+        "$LASER test lines.lsrk --target=native64 --json",
+        "$LASER test line_corpus.lsrk --target=native64 --json",
+        "$LASER test scan_edges.lsrk --target=native64 --json",
+        "$LASER test owned_g.lsrk --target=native64 --json",
+        "$LASER test owned_corpus.lsrk --target=native64 --json",
+        "$LASER test owned_l.lsrk --target=native64 --json",
+        "$LASER test owned_lines.lsrk --target=native64 --json",
+        "$LASER test owned_traces.lsrk --target=native64 --json",
+        "$LASER test release_cases.lsrk --target=native64 --json",
+        "$LASER test release_tail.lsrk --target=native64 --json",
+        "$LASER test release_short.lsrk --target=native64 --json",
+        "$LASER test release_handle.lsrk --target=native64 --json",
+        "$LASER test release_once.lsrk --target=native64 --json",
+        "$LASER test release_refusal.lsrk --target=native64 --json",
+        "$LASER test release_empty.lsrk --target=native64 --json",
+        "$LASER test release_max.lsrk --target=native64 --json",
+        "$LASER test scan_mode.lsrk --target=native64 --json",
+        "$LASER test scan_seed.lsrk --target=native64 --json",
+        "$LASER test scan_flags.lsrk --target=native64 --json",
+        "$LASER test scan_invalid.lsrk --target=native64 --json",
+        "$LASER test scan_carry.lsrk --target=native64 --json",
+        "$LASER test scan_commit.lsrk --target=native64 --json",
+        "$LASER test scan_capacity.lsrk --target=native64 --json",
+        "$LASER test scan_rollback.lsrk --target=native64 --json",
+        "$LASER test scan_copy.lsrk --target=native64 --json",
+        "$LASER test scan_fence.lsrk --target=native64 --json",
+        "$LASER test partcases.lsrk --target=native64 --json",
+        "$LASER test page_last.lsrk --target=native64 --json",
+        "$LASER test page_boundary.lsrk --target=native64 --json",
+        "$LASER test page_borrow.lsrk --target=native64 --json",
+        "$LASER test page_offset.lsrk --target=native64 --json",
+        "$LASER test page_limit.lsrk --target=native64 --json",
+        "$LASER test page_width.lsrk --target=native64 --json",
+        "$LASER test page_copy.lsrk --target=native64 --json",
+        "$LASER test page_discard.lsrk --target=native64 --json",
+        "$LASER test page_rollback.lsrk --target=native64 --json",
+        "$LASER test page_reserve.lsrk --target=native64 --json",
+        "$LASER test page_replace.lsrk --target=native64 --json",
+        "$LASER test tables_replay.lsrk --target=native64 --json",
+        "$LASER test batch.lsrk --target=native64 --json",
+        "$LASER test gather_one.lsrk --target=native64 --json",
+        "$LASER test fill.lsrk --target=native64 --json",
+        "$LASER test copy.lsrk --target=native64 --json",
+        "$LASER test bad_mode.lsrk --target=native64 --json",
+        "$LASER test bad_count.lsrk --target=native64 --json",
+        "$LASER test bad_pending.lsrk --target=native64 --json",
+        "$LASER test destination.lsrk --target=native64 --json",
+        "$LASER test disabled.lsrk --target=native64 --json",
+        "$LASER test wide_charge.lsrk --target=native64 --json",
+        "$LASER test token_short.lsrk --target=native64 --json",
+        "$LASER test token_invalid.lsrk --target=native64 --json",
+        "$LASER test line_short.lsrk --target=native64 --json",
+        "$LASER test token_merge.lsrk --target=native64 --json",
+        "$LASER test token_gather.lsrk --target=native64 --json",
+        "$LASER test token_request.lsrk --target=native64 --json",
+        "$LASER test mandatory.lsrk --target=native64 --json",
+        "$LASER test line_crlf.lsrk --target=native64 --json",
+        "$LASER test numeric.lsrk --target=native64 --json",
+        "$LASER test pairing.lsrk --target=native64 --json",
+        "$LASER test quote.lsrk --target=native64 --json",
+        "$LASER test lookahead.lsrk --target=native64 --json",
+        "$LASER test line_end.lsrk --target=native64 --json",
+        "$LASER test line_capacity.lsrk --target=native64 --json",
+        "$LASER test strict.lsrk --target=native64 --json",
+        "$LASER test forced.lsrk --target=native64 --json",
+        "$LASER test resume_before.lsrk --target=native64 --json",
+        "$LASER test charge.lsrk --target=native64 --json",
+        "$LASER test resume.lsrk --target=native64 --json",
+        "$LASER test ascii_crlf.lsrk --target=native64 --json",
+        "$LASER test regional.lsrk --target=native64 --json",
+        "$LASER test linker.lsrk --target=native64 --json",
+        "$LASER test hangul.lsrk --target=native64 --json",
+        "$LASER test zwj.lsrk --target=native64 --json",
+        "$LASER test invalid.lsrk --target=native64 --json",
+        "$LASER test capacity.lsrk --target=native64 --json",
+        "rustc --edition=2021 -O -L native=. -l static=scan $ENGINE/oracle/scan.rs -o scan_test",
+        "./scan_test",
+        "rustc --edition=2021 -O -L native=. -l static=parts $ENGINE/oracle/owner.rs -o owner",
+        "./owner"
+      ],
+      "passed_per_arm": 48,
+      "vectors": {
+        "grapheme": 397,
+        "corpus": 271,
+        "line": 607,
+        "line_corpus": 271,
+        "ascii": 128,
+        "tokens": 35,
+        "parts": 120,
+        "tables": 35,
+        "retirements": 33,
+        "schedule": 30
+      },
+      "mutations_refused": {
+        "release_tail": 2,
+        "release_short": 2,
+        "release_handle": 2,
+        "release_once": 1,
+        "release_refusal": 1,
+        "release_empty": 2,
+        "release_max": 1,
+        "scan_mode": 1,
+        "scan_seed": 1,
+        "scan_flags": 1,
+        "scan_invalid": 3,
+        "scan_carry": 1,
+        "scan_commit": 2,
+        "scan_capacity": 2,
+        "scan_rollback": 1,
+        "scan_copy": 1,
+        "scan_fence": 2,
+        "page_last": 1,
+        "page_boundary": 1,
+        "page_borrow": 1,
+        "page_offset": 1,
+        "page_limit": 1,
+        "page_width": 1,
+        "page_copy": 1,
+        "page_discard": 1,
+        "page_rollback": 1,
+        "page_reserve": 1,
+        "page_replace": 1,
+        "batch": 1,
+        "gather_one": 1,
+        "fill": 2,
+        "copy": 1,
+        "bad_mode": 1,
+        "bad_count": 1,
+        "bad_pending": 3,
+        "destination": 1,
+        "disabled": 3,
+        "wide_charge": 1,
+        "token_short": 1,
+        "token_invalid": 2,
+        "line_short": 1,
+        "token_merge": 1,
+        "token_gather": 1,
+        "token_request": 2,
+        "mandatory": 4,
+        "line_crlf": 1,
+        "numeric": 1,
+        "pairing": 1,
+        "quote": 1,
+        "lookahead": 2,
+        "line_end": 2,
+        "line_capacity": 1,
+        "strict": 4,
+        "forced": 2,
+        "resume_before": 1,
+        "charge": 1,
+        "resume": 2,
+        "ascii_crlf": 2,
+        "regional": 2,
+        "linker": 1,
+        "hangul": 1,
+        "zwj": 2,
+        "invalid": 2,
+        "capacity": 2
+      },
+      "paged_native": {
+        "cases": 120,
+        "cancellations": 10
+      },
+      "native_scans": {
+        "cancellations": 8,
+        "grapheme": 397,
+        "corpus": 271,
+        "line": 607,
+        "line_corpus": 271,
+        "schedule": 30,
+        "tokens": 35
+      },
+      "sha256": {
+        "grapheme": "f16973dfcf8c0b7928d61ec14479278e928b56ef74cd99057487641026071768",
+        "corpus": "601d281a21df6ef1364b0236e2bc417e9d2425a67a8f6ac50b230a7f8773f9e8",
+        "line": "7b34a911ed4756a2e4e7235dc12a67e50c34d850d249188b23d7ea185469c6c7",
+        "line_corpus": "df4fc11b0f8ce125beb573b3fecb8fb2a0c6f227cfbeee0e8cfc896633c9b4cc",
+        "ascii": "978b7da7826f09bfc4c4a27a28e4151de588fa4ccb884ab352bae1986ba3eb6b",
+        "tokens": "f36f5a48e2b2390339a440b538e726d45046d59dc7de40b326f11f0945cb8eea",
+        "parts": "5793143b06cc320af4267a40b191f5cfdb46dd620cac03d29354d244cc054f0b",
+        "tables": "a67148df751f13c9889247046704e24f87029627da7231485b761e01b405f21a",
+        "retirements": "da2257dcb7176d776b2173c60bfa32bfc19a728fe446591af8daae76acad5f57",
+        "schedule": "4a8e3ee7dda33cb3b9b5501fdf1132b723a32d8f115d431206dced32cf230f9c"
+      }
+    },
+    "3": {
+      "commands": [
+        "clang -std=c11 -O3 -ffp-contract=off -c retire/retire.c -o retire.o",
+        "llvm-ar rcsD libretire.a retire.o",
+        "rustc --crate-type=rlib --crate-name release_k --edition=2021 -O -L native=. -l static=retire retire/retire.rs -o librelease_k.rlib",
+        "clang -std=c11 -O3 -ffp-contract=off -c native/engine.c -o engine.o",
+        "llvm-ar rcsD libengine.a engine.o",
+        "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=engine native/engine.rs -o libengine_k.rlib",
+        "rustc --crate-type=rlib --crate-name scan_k --edition=2021 -O -L native=. -l static=scan scan/scan.rs -o libscan_k.rlib",
+        "rustc --crate-type=rlib --crate-name paragraph_k --edition=2021 -O -L native=. -l static=paragraph paragraph/paragraph.rs -o libparagraph_k.rlib",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text)",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-balance)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-typeset)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-typeset)",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)"
+      ],
+      "tests": {
+        "exact-text": {
+          "passed": 81,
+          "ignored": 7
+        },
+        "exact-text-balance": {
+          "passed": 3,
+          "ignored": 0
+        },
+        "exact-text-typeset": {
+          "passed": 12,
+          "ignored": 0
+        },
+        "hourly": {
+          "passed": 3,
+          "ignored": 0
+        }
+      },
+      "bypassed": [
+        "Unicode allocation and publication",
+        "grapheme",
+        "linebreak (excluding css)",
+        "Work::due",
+        "Work::due_chunk",
+        "Items::push_text, virtual scalars, UTF-16 map and cell predicates",
+        "plain and projected cells, side-table selection, shape indices and style queries",
+        "byte index construction and lookup",
+        "whitespace collapse, mode policies, phase_one, phase_two and collapse_normal",
+        "page accounting and addressing",
+        "table chunk sizes and charges",
+        "inline or queued page retirement"
+      ]
+    }
+  }
+}

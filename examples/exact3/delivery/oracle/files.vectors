@@ -1,0 +1,8 @@
+del_expect_bundle(mode: 0)==10
+del_expect_bundle(mode: 1)==12
+del_expect_bundle(mode: 2)==11
+del_expect_bundle(mode: 3)==10
+del_expect_bundle(mode: 4)==13
+del_expect_generation(mode: 0)==9
+del_expect_generation(mode: 1)==7
+del_expect_generation(mode: 2)==10

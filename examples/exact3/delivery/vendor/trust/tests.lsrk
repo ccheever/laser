@@ -1,0 +1,35 @@
+pub fn test_trust_origin() -> bool:
+  facets no_gc, fuel
+  if not trust_valid_origin_url(s: b"https://alpha.example.:65535/a%Af",allow: false): return false
+  if not trust_valid_origin_url(s: b"https://[2001:db8::ffff:192.0.2.1]",allow: false): return false
+  if trust_valid_origin_url(s: b"https://[1::2::3]",allow: true): return false
+  if trust_valid_origin_url(s: b"http://127.0.0.1",allow: false): return false
+  if not trust_valid_origin_url(s: b"http://[::1]:0080",allow: true): return false
+  if trust_valid_origin_url(s: b"https://-a/",allow: false): return false
+  if trust_valid_origin_url(s: b"https://a:65536/",allow: false): return false
+  return not trust_valid_origin_url(s: b"https://a/%1",allow: false)
+
+pub fn test_trust_envelope_errors() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,32]=fixed_new()
+  var bin: FixedArray[u8,3168]=fixed_new()
+  if trust_parse_envelope(s: b"\xff",limit: 0,edit m:,edit bin:)!=1: return false
+  if trust_parse_root(s: b"\xff",edit m:,edit bin:)!=2: return false
+  if trust_parse_root(s: b"\x0d",edit m:,edit bin:)!=3: return false
+  if trust_parse_root(s: b"a",edit m:,edit bin:)!=4: return false
+  if trust_parse_root(s: b"a\x0a---\x0a",edit m:,edit bin:)!=10: return false
+  return trust_parse_root(s: b"a\x0a---\x0asig zz a",edit m:,edit bin:)==7
+
+pub fn test_trust_timestamp_roundtrip() -> bool:
+  facets no_gc, fuel
+  let payload: Slice[u8]=b"exact-trust-v1:timestamp\x0adomain d\x0achannel c\x0atimestamp_seq 0\x0aissued_at 1\x0aexpires_at 2\x0atargets_sequence 18446744073709551615\x0atargets_sha256 0000000000000000000000000000000000000000000000000000000000000000"
+  var bin: FixedArray[u8,3168]=fixed_new()
+  var env: FixedArray[u8,512]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  var m: FixedArray[u64,32]=fixed_new()
+  let n=trust_encode_envelope(payload:,bin: bin.as_slice(),count: 1,edit dst: env.as_mut_slice())
+  if n!=payload.len+203: return false
+  let all=env.as_slice()
+  if trust_parse_timestamp(s: all.take(n),edit m:,edit bin:)!=0: return false
+  let wrote=trust_serialize_timestamp(s: all,m: m.as_slice(),bin: bin.as_slice(),edit dst: dst.as_mut_slice())
+  return wrote==payload.len and trust_equal(a: payload,x: 0,b: dst.as_slice(),y: 0,n: wrote)

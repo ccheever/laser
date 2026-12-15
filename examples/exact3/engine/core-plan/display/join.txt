@@ -1,0 +1,14 @@
+# Lead supplies plan code layout, base radix and text operations.
+common.lsrk
+tier2.lsrk
+promotions.lsrk
+diagnostic.lsrk
+frames.lsrk
+scope.lsrk
+selection.lsrk
+styles.lsrk
+grid.lsrk
+blocks.lsrk
+offsets.lsrk
+position.lsrk
+entry.lsrk

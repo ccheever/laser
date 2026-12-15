@@ -1,0 +1,261 @@
+fn wv_prefix(s, prefix: Slice[u8]) -> bool:
+	facets fuel
+	if s.len<prefix.len: return false
+	for i in 0..<prefix.len:
+		if db_lower(s[i])!=prefix[i]: return false
+	return true
+
+@export_abi
+pub fn wv_ios(op: u32, quarantined, main_frame: bool, url: Slice[u8]) -> u32:
+	facets fuel
+	if op==3: return 1
+	if quarantined: return 14
+	if op==2:
+		if main_frame: return 0
+		return 6
+	if base_validate(url)!=as_u64(url.len): return 255
+	if op==0:
+		if url.len==11 and url.eq_at(0,b"about:blank"): return 0
+		return 4
+	if wv_prefix(s: url, prefix: b"data:image/png;base64,"): return 0
+	if wv_prefix(s: url, prefix: b"data:image/jpeg;base64,"): return 0
+	if wv_prefix(s: url, prefix: b"data:image/webp;base64,"): return 0
+	if wv_prefix(s: url, prefix: b"data:image/gif;base64,"): return 0
+	return 5
+
+const WV_CSP: Slice[u8]=b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+const WV_RULE: Slice[u8]=b"[{\"trigger\":{\"url-filter\":\".*\"},\"action\":{\"type\":\"block\"}}]"
+const WV_EVENT_BYTES: u64=4096
+const WV_RATE: u32=10
+const WV_INTERVAL: u64=100
+const WV_MIN_VIEW: f32=100.0
+const WV_MIN_HEIGHT: f32=48.0
+const WV_ZERO: f32=0.0
+const WV_HEIGHT: f32=0.60
+
+@export_abi
+pub fn wv_defaults(which: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n: u32=0
+	if which==0:
+		if not ms_put(edit dst:,edit n:,v: WV_CSP): return 0
+	if which==1:
+		if not ms_put(edit dst:,edit n:,v: WV_RULE): return 0
+	if which==2:
+		if not ms_put(edit dst:,edit n:,v: b"allow-scripts"): return 0
+	if which==3:
+		if not ms_put(edit dst:,edit n:,v: b"no-referrer"): return 0
+	if which==4:
+		if not ms_put(edit dst:,edit n:,v: b"Generated artifact"): return 0
+	if which==5: return 3
+	if which==6: return 1
+	return n
+
+fn wv_origin(raw: Slice[u8]) -> WvOrigin:
+	facets fuel
+	let bad=WvOrigin(scheme: 0,start: 0,end: 0,port: 0)
+	if not wv_valid(raw): return bad
+	let start=wv_skip(s: raw,pos: 0)
+	let end=wv_trim_end(s: raw,start:)
+	let s=raw.tail(start).take(end-start)
+	if wv_forbidden(s): return bad
+	var scheme: u32=0
+	var port: u32=80
+	if wv_prefix(s:,prefix: b"http://"): scheme=7
+	if wv_prefix(s:,prefix: b"https://"):
+		scheme=8
+		port=443
+	if scheme==0: return bad
+	var limit=s.len
+	if s[limit-1]==47: limit=limit-1
+	if scheme>=limit: return bad
+	var host_end=limit
+	let bracket=s[scheme]==91
+	var closed=false
+	for i in scheme..<limit:
+		let c=s[i]
+		if c==47 or c==63 or c==35 or c==64: return bad
+		if bracket:
+			if not closed and c==93:
+				if i==scheme+1: return bad
+				host_end=i+1
+				closed=true
+		else:
+			if c==58:
+				if i==scheme or host_end!=limit: return bad
+				host_end=i
+	if bracket and not closed: return bad
+	if host_end<limit:
+		if s[host_end]!=58 or host_end+1==limit: return bad
+		port=db_port(s: s.tail(host_end+1).take(limit-host_end-1),plus: false)
+		if port>65535: return bad
+	return WvOrigin(scheme:,start: start+scheme,end: start+host_end,port:)
+
+fn wv_directive(name: Slice[u8]) -> u32:
+	facets fuel
+	if db_eq(a: name,b: b"default-src"): return 1
+	if db_eq(a: name,b: b"connect-src"): return 2
+	if db_eq(a: name,b: b"frame-src"): return 4
+	if db_eq(a: name,b: b"object-src"): return 8
+	if db_eq(a: name,b: b"base-uri"): return 16
+	if db_eq(a: name,b: b"form-action"): return 32
+	return 0
+
+fn wv_csp(s: Slice[u8]) -> bool:
+	facets fuel
+	if not wv_valid(s) or wv_contains(s:,needle: b"svg+xml"): return false
+	var mask: u32=0
+	var p: u32=0
+	while p<s.len:
+		var e=p
+		while e<s.len and s[e]!=59:
+			e+=1
+		let dir=s.tail(p).take(e-p)
+		let a=wv_skip(s: dir,pos: 0)
+		var b=a
+		while b<dir.len and wv_space(s: dir,p: b)==0:
+			b+=1
+		let bit=wv_directive(dir.tail(a).take(b-a))
+		// Only the first occurrence of a directive takes effect.
+		if bit!=0 and (mask&bit)==0:
+			let v=wv_skip(s: dir,pos: b)
+			let z=wv_trim_end(s: dir,start: v)
+			if not db_eq(a: dir.tail(v).take(z-v),b: b"'none'"): return false
+			mask=mask|bit
+		if e==s.len: break
+		p=e+1
+	return mask==63
+
+@export_abi
+pub fn wv_iframe(parent,sandbox,attr,referrer,allow,csp: Slice[u8]) -> u32:
+	facets fuel
+	let a=wv_origin(sandbox)
+	let b=wv_origin(parent)
+	if a.scheme!=8 or b.scheme==0: return 1
+	if a.scheme==b.scheme and a.port==b.port:
+		if db_eq(a: sandbox.tail(a.start).take(a.end-a.start),b: parent.tail(b.start).take(b.end-b.start)): return 2
+	if not wv_valid(attr): return 255
+	let start=wv_skip(s: attr,pos: 0)
+	let end=wv_trim_end(s: attr,start:)
+	if not wv_same(a: attr.tail(start).take(end-start),b: b"allow-scripts"): return 3
+	if not wv_same(a: referrer,b: b"no-referrer") or allow.len!=0: return 17
+	if not wv_csp(csp): return 5
+	return 0
+
+@export_abi
+pub fn wv_source(matches: bool) -> u32:
+	if not matches: return 7
+	return 0
+
+// The high word of a successful signed result holds the length of
+// "https://w-" + nonce + ".exact.invalid". Reserve the sign bit.
+fn wv_origin_fits(length: u32) -> bool:
+	return length<=2147483623
+
+@export_abi
+pub fn wv_android(nonce: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if nonce.len==0: return -1
+	if not wv_origin_fits(nonce.len): return -2
+	for i in 0..<nonce.len:
+		if not wv_alnum(nonce[i]) and nonce[i]!=45: return -1
+	var n: u32=0
+	if not ms_put(edit dst:,edit n:,v: b"https://w-"): return -2
+	if not ms_put(edit dst:,edit n:,v: nonce): return -2
+	if not ms_put(edit dst:,edit n:,v: b".exact.invalid"): return -2
+	let origin=n
+	if not ms_put(edit dst:,edit n:,v: b"/index.html"): return -2
+	return as_i64((as_u64(origin)<<32)|as_u64(n))
+
+@export_abi
+pub fn wv_settings(flags: u32, count: u64, origin,allowed: Slice[u8]) -> u32:
+	facets fuel
+	if (flags&1)==0: return 20
+	for i in 1..<7:
+		if (flags&(1<<i))!=0: return 20+i
+	if count!=0: return 27
+	if not wv_valid(origin) or allowed.len<4 or ms_text(s: allowed,p: 0)!=allowed.len: return 1
+	if not wv_same(a: origin,b: allowed.tail(4)): return 1
+	return 0
+
+@export_abi
+pub fn wv_intercept(op: u32, crash: bool, expected,url: Slice[u8]) -> u32:
+	facets fuel
+	if op==3 or op==1: return 1
+	if op==0:
+		if not crash and wv_valid(url) and wv_same(a: expected,b: url): return 200
+		return 403
+	if crash: return 14
+	return wv_source(wv_valid(url) and wv_same(a: expected,b: url))
+
+@export_abi
+pub fn wv_css(name,value: Slice[u8]) -> u32:
+	facets fuel
+	if name.len>64 or name.len<8 or not name.eq_at(0,b"--forma-"): return 12
+	for i in 0..<name.len:
+		let c=name[i]
+		if not wv_alnum(c) and c!=45 and c!=95: return 12
+	if value.len==0 or value.len>128 or not wv_valid(value): return 12
+	for i in 0..<value.len:
+		let c=value[i]
+		if c<32 or c==127 or c==92 or c==60 or c==62 or c==59 or c==123 or c==125: return 12
+	if wv_contains(s: value,needle: b"/*") or wv_contains(s: value,needle: b"*/"): return 12
+	if wv_contains(s: value,needle: b"url(") or wv_contains(s: value,needle: b"image-set("): return 12
+	if wv_contains(s: value,needle: b"cross-fade(") or wv_contains(s: value,needle: b"@import"): return 12
+	if wv_contains(s: value,needle: b"expression("): return 12
+	return 0
+
+// Success returns the new count in the high word and zero in the low word.
+@export_abi
+pub fn wv_event(actions,action: Slice[u8], bytes: u64, gesture: bool, count: u32) -> u64:
+	facets fuel
+	if not gesture: return 8
+	if bytes>WV_EVENT_BYTES: return 9
+	if not wv_member(rows: actions,value: action): return 11
+	if count>=WV_RATE: return 10
+	return as_u64(count+1)<<32
+
+// The frame is [viewport bits, height bits, detent, has_time, time, events].
+@export_abi
+pub fn wv_sheet(op,detent: u32, height: f32, edit state: Slice[u64]) -> u32:
+	if op==3: return 0
+	if op==4: return 15
+	if state.len<6: return 255
+	if op==2:
+		state[2]=0
+		return 0
+	state[2]=as_u64(detent)
+	state[3]=0
+	state[4]=0
+	state[5]=0
+	if op==0:
+		var view=height
+		if not (view>=WV_MIN_VIEW): view=WV_MIN_VIEW
+		let fraction: f32=WV_HEIGHT
+		let initial: f32=0.4
+		var h=height*initial
+		let cap=height*fraction
+		if h>cap: h=cap
+		state[0]=as_u64(f32_to_bits(view))
+		state[1]=as_u64(f32_to_bits(h))
+	return 0
+
+@export_abi
+pub fn wv_resize(height: f32, now: u64, edit state: Slice[u64]) -> u32:
+	if state.len<6: return 255
+	if (f32_to_bits(height)&0x7f800000)==0x7f800000 or height<=WV_ZERO: return 13
+	if state[3]!=0:
+		if now<state[4] or now-state[4]<WV_INTERVAL: return 13
+	let fraction: f32=WV_HEIGHT
+	let view=f32_from_bits(as_u32(state[0]))
+	let cap=view*fraction
+	// A caller may overwrite the public viewport after construction.
+	// Rust clamp panics if max is below min or is NaN.
+	if not (cap>=WV_MIN_HEIGHT): return 254
+	var h=height
+	if h<WV_MIN_HEIGHT: h=WV_MIN_HEIGHT
+	if h>cap: h=cap
+	state[1]=as_u64(f32_to_bits(h))
+	state[3]=1
+	state[4]=now
+	return 0

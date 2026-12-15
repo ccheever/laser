@@ -1,0 +1,128 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "command": "bash check.sh",
+  "rungs": {
+    "1": {
+      "commands": [
+        "bash oracle/build.sh",
+        "laser verify input.lsrk --lean --target=native64",
+        "laser verify input.lsrk --lean --target=wasm32"
+      ],
+      "verified_targets": 2,
+      "native64": {
+        "approved": 961,
+        "total": 2023,
+        "residual": 1062
+      }
+    },
+    "2": {
+      "commands": [
+        "bash oracle/harvest.sh",
+        "bash oracle/test.sh",
+        "python3 oracle/mutate.py",
+        "oracle/quantize.rs via compile_oracle",
+        "laser build replay.lsrk --target=wasm32 --lean --release --wasm-ld-arg -zstack-size=4194304 -o check.wasm",
+        "node oracle/run.js check.wasm"
+      ],
+      "stock_debug": {
+        "passed": 88,
+        "ignored": 0
+      },
+      "stock_release": {
+        "passed": 43,
+        "ignored": 0
+      },
+      "recorded_tests": {
+        "fixes": 15,
+        "input": 15,
+        "latched": 8,
+        "refusals": 30,
+        "round2": 7,
+        "travel": 3,
+        "extra": 3,
+        "validation": 16
+      },
+      "vectors": {
+        "calls": 3046,
+        "traces": 344,
+        "distinct": 227,
+        "sha256": "b3745bc0b4fe83c0e5d0bc0e97956277858b5a6f2d28414bc26f4982ac526e64"
+      },
+      "three_arm_tests": 258,
+      "mutations_refused": 63,
+      "quantizations": 100012,
+      "wasm32_replay": {
+        "approved": 1604,
+        "total": 2845,
+        "residual": 1241
+      },
+      "wasm_tests": 258
+    },
+    "3": {
+      "commands": [
+        "bash oracle/integrate.sh",
+        "cargo test --offline --locked -p exact-game-input",
+        "cargo test --offline --locked -p exact-game-arena-shooter",
+        "cargo test --offline --locked --release -p exact-game-input",
+        "rustc --test --cfg exact_input_delivery_refusals then delivery_unknown_control (stock and adapter)",
+        "rustc --test oracle/surface.rs",
+        "rustc --test oracle/delivery.rs with exact_input_delivery_refusals, with and without exact_input_seed_refusal"
+      ],
+      "adapter_debug": {
+        "passed": 88,
+        "ignored": 0
+      },
+      "adapter_release": {
+        "passed": 43,
+        "ignored": 0
+      },
+      "extra_drivers": {
+        "surface": {
+          "stock": {
+            "passed": 2,
+            "ignored": 0
+          },
+          "overlay": {
+            "passed": 2,
+            "ignored": 0
+          }
+        },
+        "normal": {
+          "stock": {
+            "passed": 3,
+            "ignored": 0
+          },
+          "overlay": {
+            "passed": 3,
+            "ignored": 0
+          }
+        },
+        "seeded": {
+          "stock": {
+            "passed": 3,
+            "ignored": 0
+          },
+          "overlay": {
+            "passed": 3,
+            "ignored": 0
+          }
+        }
+      },
+      "stock_delivery": {
+        "passed": 1,
+        "ignored": 0
+      },
+      "adapter_delivery": {
+        "passed": 1,
+        "ignored": 0
+      },
+      "exact-game-arena-shooter": {
+        "passed": 46,
+        "ignored": 1
+      }
+    }
+  }
+}

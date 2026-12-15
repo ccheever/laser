@@ -1,0 +1,65 @@
+// Metadata travels in a private six-word buffer owned by the adapter.
+fn gdur_unpack(meta: Slice[u64]) -> GdurStore:
+	return GdurStore(used: as_u32(meta[0]), stop: as_u32(meta[1]), targeted: meta[2]!=0, target: meta[3], calls: meta[4], seed: as_u32(meta[5]))
+
+fn gdur_pack(edit meta: Slice[u64], s: GdurStore) -> u32:
+	meta[0]=as_u64(s.used)
+	meta[1]=as_u64(s.stop)
+	meta[2]=0
+	if s.targeted: meta[2]=1
+	meta[3]=s.target
+	meta[4]=s.calls
+	meta[5]=as_u64(s.seed)
+	return s.used
+
+@export_abi
+fn gdur_action(edit meta: Slice[u64], edit data: Slice[u8], op, step: u32, index: u64, name, value: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var s=gdur_unpack(meta)
+	var status: u32=0
+	if op==1: status=gdur_put(edit s:, edit data:, name:, bytes: value)
+	if op==2: status=gdur_put_page(edit s:, edit data:, name:, bytes: value)
+	if op==3: status=gdur_drop(edit s:, edit data:, name:)
+	if op==4: s=gdur_stopping(s:, step:)
+	if op==5: s=gdur_stopping_on_call(s:, step:, index:)
+	if op==6: s=gdur_seeded(s:, seed: step)
+	let used=gdur_pack(edit meta:, s:)
+	return status
+
+@export_abi
+fn gdur_fetch(meta: Slice[u64], data, name: Slice[u8], edit dst: Slice[u8], list: bool) -> u64:
+	facets no_gc, fuel
+	let s=gdur_unpack(meta)
+	var r=GdurRead(status: 0, found: false, n: 0)
+	if list:
+		r=gdur_names(s:, data:, edit dst:)
+	else:
+		r=gdur_get(s:, data:, name:, edit dst:)
+	var code=as_u64(r.status)
+	if r.found: code+=256
+	return (code<<32) | as_u64(r.n)
+
+@export_abi
+fn gdur_duplicate(meta: Slice[u64], data: Slice[u8], edit next: Slice[u64], edit dst: Slice[u8], reopen: bool) -> bool:
+	facets no_gc, fuel
+	let s=gdur_unpack(meta)
+	var r=gdur_store()
+	if reopen:
+		if not gdur_reopen(s:, data:, edit dst:, edit result: r): return false
+	else:
+		if not gdur_clone(s:, data:, edit dst:, edit result: r): return false
+	let used=gdur_pack(edit meta: next, s: r)
+	return true
+
+@export_abi
+fn gdur_format(status: u32, size: u64, edit dst: Slice[u8], table: bool) -> u32:
+	facets no_gc, fuel
+	if table: return gdur_table(edit dst:, status:)
+	return gdur_display(edit dst:, status:, size:)
+
+@export_abi
+fn gdur_code_index(status: u32) -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 5]=fixed_new()
+	if gdur_code(edit dst: dst.as_mut_slice(), status:)!=5: return 4
+	return as_u32(dst.at(4))-48

@@ -1,0 +1,50 @@
+// Exclusive tracker storage: remaining, total, amplitude, duck, ten pose words.
+// Only an active tracker publishes its captured pose.
+@export_abi
+pub fn fs_hitstop_new(edit state: MutSlice[u32]) -> u32:
+	if state.len!=14: return 1
+	for i in 0..<14: state[i]=0
+	state[3]=0x3f800000
+	return 0
+
+@export_abi
+pub fn fs_trigger(edit state: MutSlice[u32], pose: Slice[u32], frames, shake, gain: u32) -> u32:
+	if state.len!=14 or pose.len!=10: return 1
+	if frames==0: return 0
+	let zero: f32=0.0
+	let one: f32=1.0
+	state[0]=frames
+	state[1]=frames
+	state[2]=0
+	if f32_from_bits(shake)>=zero: state[2]=shake
+	state[3]=gain
+	if f32_from_bits(gain)<zero: state[3]=0
+	if f32_from_bits(gain)>one: state[3]=0x3f800000
+	for i in 0..<10: state[4+i]=pose[i]
+	return 0
+
+@export_abi
+pub fn fs_active(state: Slice[u32]) -> bool:
+	return state.len==14 and state[0]>0
+
+@export_abi
+pub fn fs_sample_frame(edit state: MutSlice[u32], edit live: MutSlice[u32]) -> u32:
+	if state.len!=14 or live.len!=10: return 0xffffffff
+	let n=state[0]
+	if n==0:
+		for i in 4..<14: state[i]=0
+		return 0x3f800000
+	let total=state[1]
+	let p=f64_to_f32(u32_to_f64(n))/f64_to_f32(u32_to_f64(total))
+	let one: f32=1.0
+	let half: f32=0.5
+	let zero: f32=0.0
+	var dx=f32_from_bits(state[2])*p
+	if (n&1)!=(total&1): dx= -dx
+	let duck=f32_from_bits(state[3])
+	live[0]=f32_to_bits(f32_from_bits(state[4])+dx)
+	live[1]=f32_to_bits(f32_from_bits(state[5])+dx*half)
+	live[2]=f32_to_bits(f32_from_bits(state[6])+zero)
+	for i in 3..<10: live[i]=state[i+4]
+	state[0]=n-1
+	return f32_to_bits(duck+(one-duck)*(one-p))

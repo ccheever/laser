@@ -1,0 +1,237 @@
+"""Replay committed K tests, then compare with an isolated Rust workspace."""
+import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+
+path = Path("auth/test-idp")
+name = path.parts[0]
+laser = shutil.which(os.environ["LASER"])
+if not laser:
+    sys.exit("LASER must name the compiler executable")
+target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+os.environ["CARGO_TARGET_DIR"] = str(target)
+work = target / ("kport-" + name)
+work.mkdir(mode=0o700, parents=True, exist_ok=True)
+abi = work / "abi"
+src = work / (name + ".lsrk")
+raw = "".join(re.sub(r"(?m)^from .*\n", "", Path(f).read_text()) + "\n"
+              for f in Path("order").read_text().splitlines())
+frozen = Path("oracle/vectors.lsrk").read_text()
+private = Path("oracle/private.lsrk").read_text()
+mode = sys.argv[1:]
+if mode == ["replay"]:
+    # kmutate invokes this in independent copies. Never share test files.
+    with tempfile.TemporaryDirectory(dir=work) as tmp:
+        joined = Path(tmp) / "replay.lsrk"
+        cases = frozen + private
+        tests = re.findall(r"^pub fn (test_\w+)\(", cases, re.M)
+        assert tests and len(set(tests)) == len(tests)
+        body = "".join(f"\tif not {fn}(): return {i}\n" for i,fn in enumerate(tests,1))
+        joined.write_text(raw + cases + "\npub fn replay() -> u32:\n" + body + "\treturn 0\n")
+        answer = subprocess.check_output([laser, "run", joined, "--entry", "replay"], text=True)
+        if answer.strip() != "0":
+            sys.exit("failed case " + answer.strip())
+    sys.exit(0)
+src.write_text(raw)
+if mode == ["build"]:
+    if abi.exists(): shutil.rmtree(abi)
+    subprocess.run([laser, "build", src, "--target=native64", "--release", "--lean",
+                    "--emit-abi", abi, "--static-lib", abi/"libport.a"], check=True)
+    sys.exit(0)
+if mode not in ([], ["bench"]):
+    sys.exit("usage: ./check.sh [build|replay|bench]")
+rust = Path(os.environ["RUST_TREE"]).resolve()
+reference = rust / path
+package = re.search(r'name = "([^"]+)"', (reference/"Cargo.toml").read_text())[1]
+scratch = tempfile.TemporaryDirectory(dir=work)
+os.environ["TMPDIR"] = scratch.name
+workspace = Path(scratch.name) / "workspace"
+original = rust / "gpu" if name == "gpu" else rust
+shutil.copytree(original, workspace, symlinks=True,
+                ignore=shutil.ignore_patterns(".git", "target"))
+crate = workspace / (path.relative_to("gpu") if name == "gpu" else path)
+os.environ.update(K_ABI=str(abi), K_WORK=str(work), K_REFERENCE=str(reference))
+report = dict(host=platform.platform(), package=package)
+section = report["tools"] = {}
+cargo = ["--manifest-path", crate/"Cargo.toml", "--offline", "--locked"]
+def run(*args, reject=False):
+    cmd = shlex.join(list(map(str,args))).replace(laser,"$LASER")
+    for directory, label in [(workspace,"$WORKSPACE"), (target,"$CARGO_TARGET_DIR"), (rust,"$RUST_TREE")]:
+        cmd = cmd.replace(str(directory),label)
+    section.setdefault("commands",[]).append(cmd)
+    print(cmd, flush=True)
+    p = subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    log=(Path(args[2]).stem+".log") if reject else "last.log"
+    (work/log).write_text(p.stdout)
+    if bool(p.returncode) != reject:
+        raise RuntimeError(p.stdout[-4000:])
+    return p.stdout
+
+def install(src, dest):
+    dest.parent.mkdir(exist_ok=True,parents=True)
+    if not dest.exists() or dest.read_bytes()!=src.read_bytes():
+        shutil.copyfile(src,dest)
+
+def tools():
+    report["rustc"] = run("rustc","--version").strip()
+    compiler_dir = Path(laser).resolve().parent
+    report["compiler_pin"] = run("git","-C",compiler_dir,"rev-parse","HEAD").strip()
+    section["commands"][-1] = 'git -C "$(dirname "$LASER")" rev-parse HEAD'
+    report["compiler_sha256"] = hashlib.sha256(Path(laser).read_bytes()).hexdigest()
+    if (rust/".git").exists():
+        report["rust_pin"] = run("git","-C",rust,"rev-parse","HEAD").strip()
+    else:
+        report["rust_pin"] = os.environ["EXACT3_PIN"]
+    # Clang on some systems requests a versioned Wasm linker.
+    version = run("clang","-dumpversion").strip().split(".")[0]
+    host = re.search(r"(?m)^host: (.+)$",run("rustc","-vV"))[1]
+    rustbin = Path(run("rustc","--print","sysroot").strip())/"lib/rustlib"/host/"bin"
+    linker = shutil.which("wasm-ld") or rustbin/"rust-lld"
+    if Path(linker).exists():
+        for binary in ("wasm-ld", "wasm-ld-"+version):
+            (Path(scratch.name)/binary).symlink_to(linker)
+        os.environ["PATH"] = scratch.name + os.pathsep + os.environ["PATH"]
+
+def build():
+    if abi.exists(): shutil.rmtree(abi)
+    run(laser,"build",src,"--target=native64","--release","--lean","--emit-abi",abi,"--static-lib",abi/"libport.a")
+
+def sha(text):
+    return hashlib.sha256(text.encode()).hexdigest()
+
+def test():
+    global section
+    section = report["rung2"] = {}
+    ex = "vectors_"+name
+    install(Path("oracle/vectors.rs"),crate/f"examples/{ex}.rs")
+    run("cargo","build",*cargo,"--bin","exact-auth-idp","--example",ex)
+    vectors = run(Path(os.environ["CARGO_TARGET_DIR"])/"debug/examples"/ex)
+    section["provider_requests"]=vectors.count("if id_respond(")
+    (work/"vectors.lsrk").write_text(vectors)
+    if vectors != frozen:
+        raise RuntimeError(f"Rust vectors differ from committed oracle. Inspect {work/'vectors.lsrk'}")
+    section["oracle_cases"]=vectors.count("pub fn test_")
+    section["private_cases"]=private.count("pub fn test_")
+    section["oracle_sha256"]=sha(vectors)
+    vectors+=private
+    section["vectors_sha256"]=sha(vectors)
+    section["vectors"]=vectors.count("pub fn test_")
+    test = work/"test.lsrk"
+    test.write_text(raw+vectors)
+    verdict=json.loads(run(laser,"test",test,"--json"))
+    assert verdict["ok"] and verdict["passed"]==section["vectors"]>0
+    assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    section.update(tests=verdict["passed"],arms=verdict["arms"],rejected=[])
+    def seed(item):
+        index,line=item
+        old,new=line.split("\t")
+        assert raw.count(old)==1,old
+        mutant=work/f"mutant_{index:02}.lsrk"
+        # For each isolated seed, run its relevant vectors against the same
+        # production functions. Skip unrelated test functions on mutation runs.
+        prefix = None
+        if old in Path("cli.lsrk").read_text(): prefix="cli"
+        if old in Path("wire.lsrk").read_text(): prefix="read|write|short"
+        if old in Path("service.lsrk").read_text(): prefix="hold|shutdown"
+        if old.startswith("n<8"): prefix="deadline"
+        selected=vectors
+        source=raw
+        if prefix:
+            selected="".join(x for x in re.split(r"(?=pub fn test_)",vectors) if re.match("pub fn test_id_("+prefix+")",x))
+            if prefix=="cli": source=raw[:raw.index("// Percent decoding")]+Path("cli.lsrk").read_text()
+            if prefix=="hold|shutdown": source=raw[:raw.index("// Percent decoding")]+Path("service.lsrk").read_text()
+        mutant.write_text(source.replace(old,new,1)+selected)
+        result=json.loads(run(laser,"test",mutant,"--json",reject=True))
+        assert result["failed"]
+        return [old,new,result["failed"]]
+    # Isolated source and log files let two full three-arm checks run together.
+    lines=Path("oracle/mutations.tsv").read_text().splitlines()
+    start=len(section["commands"])
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        section["rejected"]=list(pool.map(seed,enumerate(lines)))
+    section["commands"][start:]=sorted(section["commands"][start:])
+    section=report["rung1"]={}
+    proof=json.loads(run(laser,"verify",src,"--target=native64","--lean","--json"))
+    assert proof["ok"] and proof["lean_certify_ok"]
+    n=proof["lean_approved_sites"]
+    section.update(approved=n,residual=proof["lean_total_sites"]-n)
+    build()
+    section=report["wasm32"]={}
+    wasm=work/"port.wasm"
+    run(laser,"build",test,"--target=wasm32","--wasm-ld-arg","-z,stack-size=1048576","--lean","--release","-o",wasm)
+    count=int(run("node","oracle/wasm.js",wasm).split()[-1])
+    assert count==verdict["passed"]
+    section.update(passed=count)
+
+report["source_sha256"]=sha(raw)
+def harvest():
+    case=(reference/"tests/protocol.rs").read_text()
+    declarations="\n".join(re.findall(r'(?m)^const .*?;$',case))
+    for name,scope,kind in [("EXTERNAL","authorization_refuses_external","&str"),("CUSTOM","authorization_accepts_only","(&str,u16)"),("LOOPBACK","authorization_accepts_explicit","&str")]:
+        group=case.split("fn "+scope)[1].split(" in [",1)[1].split("] {",1)[0]
+        declarations+=f"\nconst {name}:&[{kind}]=&[{group}];"
+    (work/"inputs.rs").write_text(declarations)
+harvest()
+def rust_tests(pkg):
+    result=run("cargo","test",*cargo,"-p",pkg,"--no-fail-fast","--","--test-threads=1")
+    counts=re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored",result)
+    assert counts
+    section[pkg]=dict(passed=sum(int(a) for a,b in counts),ignored=sum(int(b) for a,b in counts))
+
+
+def bench():
+    global section
+    section={}
+    build()
+    ex="bench_"+name
+    install(Path("oracle/bench.rs"),crate/f"examples/{ex}.rs")
+    run("cargo","rustc",*cargo,"--release","--example",ex,"--","-Lnative="+str(abi),"-lstatic=port")
+    # wait4 reports bytes on macOS and KiB on Linux. Measure just the paired binary.
+    with (work/"samples").open("w") as output:
+        proc = subprocess.Popen([target/"release/examples"/ex], stdout=output)
+        _, status, usage = os.wait4(proc.pid,0)
+        proc.returncode = os.waitstatus_to_exitcode(status)
+        if proc.returncode: raise RuntimeError("benchmark failed")
+    rss = usage.ru_maxrss // (1024 if sys.platform=="darwin" else 1)
+    result=(work/"samples").read_text()+f"peak_RSS_KiB,{rss}\n"
+    print(result)
+    (work/"bench.csv").write_text("workload,iterations,round,rust_ns,k_ns\n"+result)
+
+def main():
+    global section
+    tools()
+    if mode == ["bench"]:
+        bench()
+        return
+    try:
+        test()
+        section=report["rung3"]={}
+        integrate()
+    except Exception as exc:
+        section["failure"]=str(exc)
+        raise
+    finally:
+        (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+        print(work/"evidence.json")
+
+def integrate():
+    install(Path("oracle/adapter/build.rs"),crate/"build.rs")
+    install(Path("oracle/adapter/cli.rs"),crate/"src/bin/exact-auth-idp.rs")
+    types=(reference/"src/lib.rs").read_text().split("/// Refresh answers")[0]
+    types=types[types.index("use std::io;"):]
+    (crate/"src/lib.rs").write_text(types+Path("oracle/adapter/lib.rs").read_text()+
+        '\n#[cfg(test)] mod protocol;\n#[cfg(test)] mod wire;\n')
+    wire=(reference/"src/wire.rs").read_text()
+    (crate/"src/wire.rs").write_text(wire[wire.index("pub struct Request"):wire.index("impl Response")])
+    protocol=(reference/"src/protocol.rs").read_text()
+    tests=protocol[protocol.index("#[cfg(test)]\n#[test]"):]
+    (crate/"src/protocol.rs").write_text(Path("oracle/adapter/private.rs").read_text()+"\n"+tests)
+    section["private_tests_sha256"]=sha(tests)
+    (crate/"examples/vectors_auth.rs").unlink(missing_ok=True)
+    run("cargo","build",*cargo,"--bin","exact-auth-idp")
+    run("python3","oracle/adapter/client.py",target/"debug/exact-auth-idp")
+    section["cli_cases"]=6
+    rust_tests(package)
+    rust_tests("exact-auth-oauth")
+
+main()

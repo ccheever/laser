@@ -1,0 +1,9 @@
+// Internal allocation descriptors, shared only inside the session.
+pub record PlanValuesSlot:
+	first: u32
+	capacity: u32
+	len: u32
+	kind: u32
+	generation: u32
+	next: u32
+	refs: u64

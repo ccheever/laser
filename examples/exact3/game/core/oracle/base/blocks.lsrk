@@ -1,0 +1,23 @@
+fn gc_replay_blocks(data: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<data.len:
+		let op=data[i]
+		let n=data.read_u32_le(i+1)
+		let status=data.read_u32_le(i+5)
+		let at=data.read_u32_le(i+9)
+		let length=data.read_u32_le(i+13)
+		let rest=data.tail(i+17)
+		let src=rest.take(n)
+		var result=gc_lz_full()
+		if op==99:
+			result=gc_lz_compress(src:, edit dst:)
+		else if op==100:
+			result=gc_lz_decompress(src:, edit dst:)
+		else:
+			return false
+		if result.status!=status or result.at!=at or result.length!=length: return false
+		for j in 0..<length:
+			if dst[j]!=rest[n+j]: return false
+		i+=17+n+length
+	return i==data.len

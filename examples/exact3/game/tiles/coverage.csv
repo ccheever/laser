@@ -1,0 +1,23 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/tiles/examples/fixture.rs,10,example,complete,2,examples.lsrk,gt_fixture owns formatting and pin comparison. Host supplies common::digest and stdout
+game/tiles/examples/picture_wait_wasm.rs,87,example,complete,2,examples.lsrk kept.lsrk,K requests simulation setup and camera and upload and report. Host drives external Game and renderer interfaces
+game/tiles/src/kept.rs,145,src,complete,2,kept.lsrk picture.lsrk,K issues cell or frame writes and pending resolution. Host projects typed looks and performs sprite calls
+game/tiles/src/lib.rs,232,src,complete,2,types.lsrk lib.lsrk text.lsrk save.lsrk,K rows and text and save codec and digest and differences. Engine provides typed map projection and sparse candidate visits
+game/tiles/src/picture.rs,377,src,complete,2,picture.lsrk payload.lsrk scopes.lsrk,K indexes full owner keys and views and payloads. Host lends storage and services sprite and renderer requests
+game/tiles/src/query.rs,334,src,complete,2,query.lsrk,Cursor and retained source updates plus list growth and reduction. Host lends storage and services callbacks and diagnostics
+game/tiles/tests/allocations.rs,205,test,replayed,1,query.lsrk,4 native allocator checks
+game/tiles/tests/character.rs,75,test,replayed,1,query.lsrk,3 native character scenarios
+game/tiles/tests/common/mod.rs,235,test,replayed,1,lib.lsrk query.lsrk picture.lsrk,Shared scenario and contact_order via fixture
+game/tiles/tests/comparison_tick.rs,96,test,replayed,1,lib.lsrk,2 native save and rollback cases
+game/tiles/tests/cutout.rs,189,test,replayed,1,picture.lsrk payload.lsrk,2 native cases with SwiftShader
+game/tiles/tests/depth.rs,598,test,replayed,1,picture.lsrk payload.lsrk,9 native cases with SwiftShader
+game/tiles/tests/drawing.rs,174,test,replayed,1,picture.lsrk payload.lsrk,4 native cases with SwiftShader
+game/tiles/tests/far.rs,206,test,replayed,1,query.lsrk picture.lsrk,2 native far-coordinate cases
+game/tiles/tests/fixture.rs,20,test,replayed,1,lib.lsrk query.lsrk,Native stopping save and actor position
+game/tiles/tests/gpu.rs,52,test,replayed,1,picture.lsrk payload.lsrk,1 native case with SwiftShader
+game/tiles/tests/layer.rs,66,test,replayed,1,lib.lsrk text.lsrk query.lsrk,2 native cases including the engine save path
+game/tiles/tests/picture.rs,319,test,replayed,1,picture.lsrk payload.lsrk,7 native cases including replacement and exhaustion
+game/tiles/tests/render_lens.rs,199,test,replayed,1,picture.lsrk payload.lsrk,6 native cases with SwiftShader
+game/tiles/tests/review.rs,245,test,replayed,1,query.lsrk lib.lsrk,14 native cases including diagonal work and refusals
+game/tiles/tests/source.rs,243,test,replayed,1,lib.lsrk query.lsrk,4 native source and sensor cases
+game/tiles/tests/suite.rs,42,test,partial,1,lib.lsrk query.lsrk picture.lsrk,57 pass of 58. Registration blocked by Bun version

@@ -4,7 +4,8 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-exact-grants = {path = "../../rust/grants"}
+url = "2.5"
+exact-grants = {path = "@GRANTS@"}
 serde_json = "1"
 
 [[bin]]
@@ -14,3 +15,7 @@ path = "main.rs"
 [profile.release]
 codegen-units = 1
 panic = "abort"
+
+[lib]
+path = "lib.rs"
+doctest = false

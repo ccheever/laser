@@ -1,0 +1,97 @@
+left-=1	left=0
+right-=1	right=left
+column=1	column=2
+if left==right:	if left!=right:
+h^255	h^254
+if sha[i*2]!=	if sha[i*2]==
+not clear and present	clear and present
+as_u64(n)>HOST_REPLY_LIMIT	as_u64(n)>=HOST_REPLY_LIMIT
+cp>=8192	cp>=8512
+host_equal(a: asked, b: held)	not host_equal(a: asked, b: held)
+b"set-token"	b"set_token"
+ea_delivered(status: v)	not ea_delivered(status: v)
+a_forced!=b_forced	a_forced==b_forced
+has_node and has_keys	has_node or has_keys
+if not has_node: return 1	if has_node: return 1
+tag==1 and has_node	tag==1 or has_node
+query==2 and held	query==2 or held
+query==1 and held	query==1 or held
+b" changed"	b" changed!"
+resource, seed: 0xcbf29ce484222325)	resource, seed: 0xcbf29ce484222324)
+expires>now	expires>=now
+not host_equal(a: token, b: stored)	host_equal(a: token, b: stored)
+b"until released"	b"held"
+b".open-stage.json"	b".open.json"
+b",\"started_at_ms\":"	b",\"started\":"
+previous==3: return 4	previous==3: return 0
+if not enabled: return 0	if not enabled: return 1
+b",\"work\":"	b",\"task\":"
+if not removed: return 2	if not removed: return 0
+if exit==1: return 0	if exit==0: return 0
+return taken+ttl	return taken
+HostCarrierKind.Candidate: return 10	HostCarrierKind.Candidate: return 2
+at[1]=presented	at[1]=applied
+b"  step "	b" step "
+b"  live plan applied revision "	b"  plan applied revision "
+b" changed (source before this edit)"	b" changed (old)"
+b"    input absent\n"	b"    input omitted\n"
+if have_name: return -2	if not have_name: return -2
+if not have_name or not have_time:	if not have_name and not have_time:
+if previous==8: return 2	if previous==8: return 3
+b".open-stage.next"	b".open.next"
+if previous==6: return 0	if previous==6: return 7
+is_signed: tag==3	is_signed: tag==4
+if comma and tag!=9	if comma and tag!=8
+if tag==2:	if tag==12:
+table[4+3*as_u32(slot)]=tag	table[4+3*as_u32(slot)]=0
+table[0]=count+1	table[0]=count
+b"forma"	b"formB"
+b"app.forma"	b"app.file"
+b"no carrier \x60"	b"carrier \x60"
+if host_equal(a: key, b: reported):	if not host_equal(a: key, b: reported):
+b" use "	b" as "
+b"The selection has no node number. Select a mounted element."	b"missing"
+b"See where "	b"See "
+b"Use the latest value"	b"Use the last value"
+b"Nothing ran."	b"Nothing ran"
+if previous==4: return 8	if previous==4: return 5
+if previous==8: return 5	if previous==8: return 6
+if tag!=11: return -2	if tag==11: return -2
+if depth!=0: return -2	if depth>1: return -2
+if ((bits>>52)&2047)==2047	if ((bits>>52)&2047)==2046
+w.at>dst.len-depth	w.at>=dst.len-depth
+b"write edit timing row"	b"write edit row"
+if found and ok: return 3	if found and ok: return 2
+if previous==3 and ok: return 4	if previous==3 and ok: return 5
+b"Cannot read "	b"Unable to read "
+if status==1: return 12884901888	if status==1: return 17179869184
+if count>dst.len: return 21474836480	if count>=dst.len: return 21474836480
+dst[i]=chunk[i]	dst[i]=chunk[0]
+b"Host reply exceeds 16 MiB."	b"too long"
+s[end]!=93	s[end]!=125
+b"missing field \x60name\x60"	b"missing name"
+b"duplicate field \x60"	b"duplicate \x60"
+b" at line "	b" on line "
+b", expected u64"	b", expected number"
+b"invalid length "	b"bad length "
+b", use_id: "	b", use: "
+b", call: SourceIdentity { place: "	b", call: { place: "
+b"], anchor: "	b"], anchor="
+if held and host_equal(a: identity, b: current)	if held or host_equal(a: identity, b: current)
+if not empty:	if empty:
+b",\"elapsed_ms\":"	b",\"elapsed\":"
+b",\"open_reused\":"	b",\"open\":"
+b",\"previous_key\":"	b",\"previous\":"
+b",\"executable_bytes\":"	b",\"executable\":"
+b",\"reason\":"	b",\"why\":"
+if prev==9: return 10	if prev==9: return 0
+if code==1: return 11	if code==1: return 0
+if code==2: return 91	if code==2: return 92
+if not ok: return 90	if not ok: return 0
+b",\"expires_at_ms\":"	b",\"expires\":"
+b",\"token\":"	b",\"key\":"
+b: key)<=0: break	b: key)<0: break
+return found and host_equal	return found or host_equal
+b"invalid type: sequence"	b"invalid type: array"
+b"invalid type: string \""	b"invalid type: text \""
+b"invalid type: floating point \x60"	b"invalid type: float \x60"

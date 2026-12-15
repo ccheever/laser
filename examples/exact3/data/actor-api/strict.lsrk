@@ -1,0 +1,52 @@
+// State words are stage, operation, attempt and preconnect. Events 1..11
+// follow the consuming methods in declaration order. Event 12 queries send.
+const ACTOR_DEFAULT: u64=4096
+
+record ActorEffect:
+	tag: u32
+	op: u64
+	attempt: u64
+	key_start: u32
+	key_len: u32
+
+pub fn actor_strict(edit s: Slice[u64], event: u32, arg: u64) -> u32:
+	facets no_gc
+	if s.len<4: return 99
+	let stage=s[0]
+	if event==0:
+		s[0]=0
+		s[1]=arg
+		s[2]=0
+		s[3]=0
+		return 0
+	if event==12:
+		if stage==2: return 1
+		return 0
+	if stage==0 and event==1:
+		s[3]=1
+		return 0
+	if (stage==0 and event==2) or (stage==4 and event==8) or (stage==5 and event==10):
+		s[0]=1
+		s[2]=arg
+		s[3]=0
+		return 0
+	if (stage==0 and event==3) or ((stage==4 or stage==5) and event==11):
+		s[0]=3
+		s[2]=0
+		s[3]=0
+		return 0
+	if stage==0 and event==4:
+		s[0]=4
+		s[3]=0
+		return 0
+	if stage==1 and event==5:
+		s[0]=2
+		return 0
+	if stage==2 and event==6:
+		s[0]=5
+		return 0
+	if (stage==2 and event==7) or (stage==5 and event==9):
+		s[0]=6
+		s[2]=0
+		return 0
+	return event

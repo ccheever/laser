@@ -21,6 +21,8 @@ fn fs_operate(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[
 	if not fs_verify(edit io:, log:, edit b:, lock:): return 0
 	let op=fs_field(edit io:, b:, js:, obj: input, key: b"op", missing: 10043)
 	if io.err!=0: return 0
+	let retain=fs_eq(b:, p: op, s: b"retain")
+	if retain or fs_eq(b:, p: op, s: b"release"): return fs_cache(edit io:, log:, edit b:, edit js:, input:, root:, retain:)
 	if fs_eq(b:, p: op, s: b"inventory"): return fs_tree(edit io:, log:, edit b:, edit js:, root:, input:, mode: 2, copy: false)
 	if fs_eq(b:, p: op, s: b"names"): return fs_tree(edit io:, log:, edit b:, edit js:, root:, input:, mode: 0, copy: false)
 	let copy=fs_eq(b:, p: op, s: b"copy")
@@ -100,6 +102,17 @@ pub fn fs_step(edit session: FsSession, line: Slice[u8], log: Slice[u64], edit b
 			value=fs_operate(edit io:, log:, edit b:, edit js:, root:, input:, lock:)
 	if not active and lock.fd==FS_NONE:
 		let closed=fs_close(edit io:, log:, fd: root)
+	// Top-level argument extraction precedes the JSON response boundary.
+	// The reader service instead returns one reply even for a missing root.
+	if not reads and (io.err==10048 or (acquire and (io.err==10044 or io.err==10045))):
+		let code=io.err
+		io.err=0
+		let message=fs_error(edit io:, edit b:, code:)
+		if io.err==0:
+			io.err=code
+			io.a=message+4
+			io.b=fs_len(b:, p: message)
+		return io
 	let base=io.top
 	let start=fs_response(edit io:, log:, edit b:, js:, value:, missing:)
 	if io.err==0:

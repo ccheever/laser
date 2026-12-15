@@ -7,33 +7,6 @@ const GM_METAL: u32=0
 const GM_VK: u32=1
 const GM_DX: u32=2
 
-record GMRecord:
-	base: u32
-	layouts: u32
-	abi: u32
-	reflection: u32
-	stages: u32
-	payload: u32
-	end: u32
-
-record GMStage:
-	name: u32
-	msl: u32
-	stage: u32
-	bindings: u32
-	vertices: u32
-	sizes: u32
-	fields: u32
-	flags: u32
-
-record GMSlot:
-	base: u32
-	stage: u32
-	buffer: u32
-	texture: u32
-	sampler: u32
-	array: bool
-
 fn gm_slot(s: Slice[u8], edit r: GMReader) -> GMSlot:
 	facets no_gc
 	let base=gm_take(s:, edit r:, n: 8)

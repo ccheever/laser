@@ -1,0 +1,5 @@
+// laser test 43-test-json-names.lsrk --json -> {"ok":false,"passed":1,"failed":1,"arms":[...],"elapsed_ms":...}: the JSON names neither the failing test nor the arm. Without --json the failing test is named.
+pub fn test_jf_passes() -> bool:
+	return true
+pub fn test_jf_fails() -> bool:
+	return false

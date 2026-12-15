@@ -1,0 +1,191 @@
+fn fx_read_wide(d: Slice[u32], at: u32) -> u64:
+	return as_u64(d[at])|(as_u64(d[at+1])<<32)
+
+fn fx_read_pair(d: Slice[u32], at: u32) -> FxPair:
+	return FxPair(x: as_i32(d[at]), y: as_i32(d[at+1]))
+
+fn fx_expect_pair(pair: FxPair, e: Slice[u32]) -> bool:
+	return as_u32(pair.x)==e[0] and as_u32(pair.y)==e[1]
+
+fn fx_geo_case(op: u32, d,e: Slice[u32]) -> bool:
+	facets fuel
+	if op<=2:
+		var m: FixedArray[u32, 33]=fixed_new()
+		var status: u32=0
+		if op==0: status=fx_box_new(d:, calc: d.tail(100), edit dst: m.as_mut_slice())
+		else if op==1: status=fx_container_new(d:, calc: d.tail(100), edit dst: m.as_mut_slice())
+		else:
+			for i in 0..<33: m[i]=d[100+i]
+			status=fx_set_intrinsic_inline(d:, calc: d.tail(135), border: as_i32(d[133]), transfer: d[134]!=0, edit dst: m.as_mut_slice())
+		if status!=e[0]: return false
+		if status==0:
+			for i in 0..<33:
+				if m[i]!=e[1+i]: return false
+		return true
+	if op==3:
+		let answer=fx_cross_style(parent: d[0], item: d[1], cross: d[2], mode: d[3], size_tag: d[4], keyword: d[5], preferred: d[6], auto_margin: d[7])
+		return answer.alignment==e[0] and as_u32(answer.stretch)==e[1]
+	if op==4: return as_u32(fx_metrics_clamp(axis: d[33], value: as_i32(d[35]), m: d))==e[0]
+	if op==5: return as_u64(fx_metrics_ratio(axis: d[33], mode: d[34], value: as_i32(d[35]), m: d))==fx_read_wide(d: e, at: 0)
+	if op==6: return as_u32(fx_used_inner(axis: d[33], content: as_i32(d[35]), m: d))==e[0]
+	if op==7:
+		let point=fx_point(mode: d[0], reverse: d[1], first: as_i64(fx_read_wide(d:, at: 2)), second: as_i64(fx_read_wide(d:, at: 4)), child: fx_read_pair(d:, at: 6), inner: fx_read_pair(d:, at: 8), padding: fx_read_pair(d:, at: 10), border: fx_read_pair(d:, at: 12))
+		return fx_expect_pair(pair: point, e:)
+	if op==8: return as_u32(fx_unit(as_i64(fx_read_wide(d:, at: 0))))==e[0]
+	if op==9: return fx_solver(d[0])==e[0]
+	if op==10: return fx_physical(axis: d[0], mode: d[1])==e[0]
+	if op==11: return fx_expect_pair(pair: fx_axis_sides(axis: d[0], mode: d[1]), e:)
+	if op==12: return fx_expect_pair(pair: fx_sides(axis: d[0], mode: d[1], reverse: d[2]), e:)
+	if op==13: return fx_physical_reverse(mode: d[0], reverse: d[1])==e[0]
+	if op==14: return fx_expect_pair(pair: fx_dimensions(width: as_i32(d[0]), height: as_i32(d[1]), mode: d[2]), e:)
+	if op==15: return fx_expect_pair(pair: fx_physical_size(first: as_i32(d[0]), second: as_i32(d[1]), mode: d[2]), e:)
+	if op==16: return fx_basis(present: d[0], definite: d[1], item: d[2]!=0)==e[0]
+	if op==17: return fx_align(parent: d[0], item: d[1])==e[0]
+	if op==18: return fx_vertical(d[0])==(e[0]!=0)
+	if op>20: return false
+	var rows: FixedArray[u64, 256]=fixed_new()
+	var key: FixedArray[u64, 1]=fixed_new()
+	var s=fx_source_order(0)
+	let n=d.len/2
+	if n>256: return false
+	for i in 0..<n:
+		if fx_source_push_back(edit s:, edit rows: rows.as_mut_slice(), node: fx_read_wide(d:, at: 2*i), hint: 0)!=0: return false
+	if op==20:
+		if fx_source_pop_front(edit s:, rows: rows.as_slice(), edit dst: key.as_mut_slice())!=e[2]: return false
+		if key[0]!=fx_read_wide(d: e, at: 3): return false
+	return fx_source_len(s)==e[0] and fx_source_empty(s)==(e[1]!=0)
+
+@export_abi
+fn fx_replay_geometry(data: Slice[u8], count: u32) -> u32:
+	facets fuel
+	if not fx_geo_guards(): return count+2
+	var at: u32=0
+	var words: FixedArray[u32, 512]=fixed_new()
+	for i in 0..<count:
+		let op=data.read_u32_le(at)
+		let n=data.read_u32_le(at+4)
+		let k=data.read_u32_le(at+8)
+		at=at+12
+		let total=n+k
+		if total>512: return i+1
+		for j in 0..<total: words[j]=data.read_u32_le(at+j*4)
+		if not fx_geo_case(op:, d: words.as_slice().take(n), e: words.as_slice().tail(n).take(k)): return i+1
+		at=at+total*4
+	if at!=data.len: return count+1
+	return 0
+
+// Only behavior outside the Rust contract is tested here. Exercise the
+// capacity negotiation, compaction and refusal before following the trace.
+fn fx_geo_guards() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 4]=fixed_new()
+	var answer: FixedArray[u64, 1]=fixed_new()
+	var s=fx_source_order(9)
+	if s.nodes!=9: return false
+	if fx_source_push_back(edit s:, edit rows: a.as_mut_slice(), node: as_u64(as_u32(0)), hint: 0)!=0: return false
+	if fx_source_push_back(edit s:, edit rows: a.as_mut_slice(), node: as_u64(as_u32(1)), hint: 0)!=0: return false
+	if fx_source_push_back(edit s:, edit rows: a.as_mut_slice(), node: as_u64(as_u32(2)), hint: 0)!=0: return false
+	if fx_source_push_back(edit s:, edit rows: a.as_mut_slice(), node: as_u64(as_u32(3)), hint: 0)!=0: return false
+	if fx_source_push_back(edit s:, edit rows: a.as_mut_slice(), node: 15, hint: 13)!=13: return false
+	if fx_source_push_back(edit s:, edit rows: a.as_mut_slice(), node: 15, hint: 1)!=8: return false
+	if s.length!=4 or s.head!=0: return false
+	if fx_source_pop_front(edit s:, rows: a.as_slice(), edit dst: answer.as_mut_slice())!=1 or answer[0]!=as_u64(as_u32(0)): return false
+	if fx_source_pop_front(edit s:, rows: a.as_slice(), edit dst: answer.as_mut_slice())!=1 or answer[0]!=as_u64(as_u32(1)): return false
+	if fx_source_push_back(edit s:, edit rows: a.as_mut_slice(), node: 4, hint: 1)!=0: return false
+	if fx_source_pop_front(edit s:, rows: a.as_slice(), edit dst: answer.as_mut_slice())!=1 or answer[0]!=as_u64(as_u32(0))+2: return false
+	if fx_source_pop_front(edit s:, rows: a.as_slice(), edit dst: answer.as_mut_slice())!=1 or answer[0]!=as_u64(as_u32(1))+2: return false
+	if fx_source_pop_front(edit s:, rows: a.as_slice(), edit dst: answer.as_mut_slice())!=1 or answer[0]!=as_u64(as_u32(2))+2: return false
+	if fx_source_pop_front(edit s:, rows: a.as_slice(), edit dst: answer.as_mut_slice())!=0: return false
+	s.head=5
+	if fx_source_push_back(edit s:, edit rows: a.as_mut_slice(), node: 7, hint: 0)!=FX_ORDER_INVALID: return false
+	if fx_source_pop_front(edit s:, rows: a.as_slice(), edit dst: answer.as_mut_slice())!=FX_ORDER_INVALID: return false
+	s.head=3
+	s.length=2
+	if fx_source_push_back(edit s:, edit rows: a.as_mut_slice(), node: 7, hint: 0)!=FX_ORDER_INVALID: return false
+	if fx_source_pop_front(edit s:, rows: a.as_slice(), edit dst: answer.as_mut_slice())!=FX_ORDER_INVALID: return false
+	s=fx_source_order(0)
+	if fx_source_pop_front(edit s:, rows: a.as_slice(), edit dst: answer.as_mut_slice().tail_mut(1))!=FX_ORDER_INVALID: return false
+	if not fx_relocate_guards(): return false
+	if not fx_length_guards(): return false
+	return fx_sizing_guards()
+
+fn fx_relocate_guards() -> bool:
+	facets fuel
+	if fx_source_capacity(n: 0x7fffffff, live: 0x7fffffff, hint: 0)!=FX_ORDER_INVALID: return false
+	if fx_source_capacity(n: 0x7fffffff, live: 0x7ffffffe, hint: 1)!=0: return false
+	if fx_source_capacity(n: 0x7ffffffe, live: 0x7ffffffe, hint: 0)!=0xfffffffc: return false
+	if fx_source_capacity(n: 0, live: 0, hint: 0)!=8: return false
+	if fx_source_capacity(n: 9, live: 9, hint: 31)!=18: return false
+	if fx_source_capacity(n: 3, live: 3, hint: 15)!=15: return false
+	var s=FxSourceOrder(nodes: 9, head: 4, length: 0)
+	var a: FixedArray[u64, 4]=fixed_new()
+	var b: FixedArray[u64, 8]=fixed_new()
+	if fx_source_pop_front(edit s:, rows: a.as_slice(), edit dst: b.as_mut_slice())!=0: return false
+	if fx_source_push_back(edit s:, edit rows: a.as_mut_slice(), node: 83, hint: 0)!=0: return false
+	if s.head!=0 or s.length!=1 or a[0]!=83: return false
+	s.head=1
+	s.length=3
+	a[1]=101
+	a[2]=103
+	a[3]=105
+	b[0]=701
+	if fx_source_push_back(edit s:, edit rows: a.as_mut_slice(), node: 107, hint: 8)!=8: return false
+	if fx_source_relocate(edit s:, rows: a.as_slice(), edit dst: b.as_mut_slice().tail_mut(4)): return false
+	if s.head!=1 or s.length!=3 or a[1]!=101 or b[0]!=701: return false
+	s.head=2
+	if fx_source_relocate(edit s:, rows: a.as_slice(), edit dst: b.as_mut_slice()): return false
+	s.head=5
+	if fx_source_relocate(edit s:, rows: a.as_slice(), edit dst: b.as_mut_slice()): return false
+	s.head=1
+	if not fx_source_relocate(edit s:, rows: a.as_slice(), edit dst: b.as_mut_slice()): return false
+	if s.head!=0 or s.length!=3 or s.nodes!=9: return false
+	if fx_source_push_back(edit s:, edit rows: b.as_mut_slice(), node: 107, hint: 8)!=0: return false
+	return s.length==4 and b[0]==101 and b[1]==103 and b[2]==105 and b[3]==107
+
+fn fx_sizing_guards() -> bool:
+	facets fuel
+	var d: FixedArray[u32, 100]=fixed_new()
+	var dst: FixedArray[u32, 33]=fixed_new()
+	if fx_box_new(d: d.as_slice().take(99), calc: d.as_slice(), edit dst: dst.as_mut_slice())!=LU_INVALID_BUFFER: return false
+	if fx_box_new(d: d.as_slice(), calc: d.as_slice(), edit dst: dst.as_mut_slice().tail_mut(1))!=LU_INVALID_BUFFER: return false
+	if fx_set_intrinsic_inline(d: d.as_slice().take(99), calc: d.as_slice(), border: 0, transfer: false, edit dst: dst.as_mut_slice())!=LU_INVALID_BUFFER: return false
+	if fx_set_intrinsic_inline(d: d.as_slice(), calc: d.as_slice(), border: 0, transfer: true, edit dst: dst.as_mut_slice().tail_mut(1))!=LU_INVALID_BUFFER: return false
+	if fx_used_inner(axis: 0, content: 39, m: dst.as_slice())!=39: return false
+	d[24]=4
+	if fx_box_new(d: d.as_slice(), calc: d.as_slice().take(0), edit dst: dst.as_mut_slice())!=LA_LENGTHS_BAD_ID: return false
+	return true
+
+// The outer reader's precondition must reject a three-word view before
+// indexing. Use a scalar ABI result to distinguish contract and bounds traps.
+@export_abi
+fn fx_sides_contract(d: Slice[u32]) -> i32:
+	let sides=fx_outer(d)
+	return sides.left
+
+fn fx_length_guards() -> bool:
+	var d: FixedArray[u32, 100]=fixed_new()
+	var four: FixedArray[u32, 4]=fixed_new()
+	let sides=LaLayoutSides(top: 17, right: -3, bottom: 5, left: 7)
+	if fx_side_array(s: sides, edit dst: four.as_mut_slice().tail_mut(1)): return false
+	if not fx_side_array(s: sides, edit dst: four.as_mut_slice()): return false
+	let roundtrip=fx_outer(four.as_slice())
+	if roundtrip.top!=17 or roundtrip.right!= -3 or roundtrip.bottom!=5 or roundtrip.left!=7: return false
+	d[90]=3
+	d[91]=101
+	let missing=fx_inline_basis(d.as_slice())
+	if missing.present: return false
+	d[90]=4
+	let inline=fx_inline_basis(d.as_slice())
+	if not inline.present or inline.raw!=101: return false
+	d[0]=3
+	d[1]=0
+	d[2]=1
+	d[9]=1
+	d[10]=2
+	d[11]=4
+	d[16]=17
+	d[23]=41
+	let scroll=fx_scroll_style(d.as_slice())
+	if scroll.mode!=3 or scroll.sizing!=1 or not scroll.content_ratio: return false
+	if scroll.overflow.first!=2 or scroll.overflow.second!=4: return false
+	return scroll.border.top==17 and scroll.gutter.left==41

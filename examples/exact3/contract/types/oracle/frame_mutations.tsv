@@ -1,0 +1,17 @@
+frame	index_threshold	CT_INDEXED: u32=16	CT_INDEXED: u32=17
+frame	scan	if ct_frame_equal(text:, id: w[f.names+4*i], name:, query:): return i	if ct_frame_equal(text:, id: w[f.names+4*i], name:, query:): return 0
+frame	indexed	return pos	return 0
+frame	growth	if growing:	if growing and cap==0:
+frame	refusal	if w.len<5 or kind>10	if w.len<12 or kind>10
+frames	each	list.tag==8 or list.tag==9	list.tag==8
+frames	some	if tag==7: ty=inner	if tag==8: ty=inner
+frames	none	region: 1, text: b""	region: 0, text: b""
+frames	local	kind: 10, local: index	kind: 10, local: 0
+frames	member	return tag==10	return tag==3
+frame	duplicates	if id==prior: return true	if false: return true
+frame	input_shape	if region>1 or entries.len%4!=0: return 3	if region>2 or entries.len%4!=0: return 3
+frame	text	if n>rest.len: return false	if n>rest.len: return true
+frame	maximum	if count>536870912: return 0	if count>=536870912: return 0
+frame	invalid_query	if w.len<5 or base_validate(query)!=as_u64(query.len):	if w.len<5:
+frame	bad_slot	if v>count: return CT_INVALID	if v>count: return CT_ABSENT
+frames	offset	if p>fields.len or fields.len-p<5: return 0xfffffffffffffffe	if p>fields.len or fields.len-p<5: return 0xffffffffffffffff

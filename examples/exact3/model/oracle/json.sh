@@ -1,0 +1,6 @@
+source "$(dirname "$0")/env.sh"
+mkdir -p "$S/ref/json/src"
+cp oracle/json.lock "$S/ref/json/Cargo.lock"
+cp oracle/json.toml "$S/ref/json/Cargo.toml"
+cp oracle/json.rs "$S/ref/json/src/main.rs"
+cargo run --offline --release --locked --manifest-path "$S/ref/json/Cargo.toml"

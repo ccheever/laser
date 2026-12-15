@@ -1,0 +1,265 @@
+"""One definition of every shared record and one writer per group."""
+from collections import Counter
+import csv
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from pins import pins
+from schema import schema_files
+from trace import join
+
+ROOT = Path.cwd()
+TARGET = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+TARGET.mkdir(parents=True, exist_ok=True)
+LASER = os.environ["LASER"]
+
+
+def groups():
+    with Path("GROUPS.tsv").open() as stream:
+        table = csv.DictReader(stream, delimiter="\t")
+        assert table.fieldnames == ["group", "paths", "needs", "ready", "state"]
+        rows = list(table)
+    with Path("coverage.csv").open() as stream:
+        sizes = {r["rust_path"]: int(r["rust_lines"]) for r in csv.DictReader(stream)}
+    assigned, earlier = [], set()
+    for r in rows:
+        group = r["group"]
+        paths = r["paths"].split(",")
+        assert re.fullmatch("[a-z0-9_]+", group) and group not in earlier, group
+        assert set(r["needs"].split(",")) - {"-"} <= earlier, group
+        assert r["ready"] in ("yes", "no") and r["state"] in ("open", "lead", "done")
+        assert 800 <= sum(sizes[p] for p in paths) <= 6000, group
+        assigned.extend(paths)
+        earlier.add(group)
+    assert Counter(assigned) == Counter(sizes.keys())
+    return [r["group"] for r in rows if Path(r["group"]).is_dir()]
+
+
+def sources(group):
+    root = Path(group)
+    manifest = root / "join.txt"
+    if manifest.exists():
+        for line in manifest.read_text().splitlines():
+            rel = line.partition("#")[0].strip()
+            if rel:
+                path = root / rel
+                if not path.resolve().is_relative_to(root.resolve()) or path.suffix != ".lsrk":
+                    raise ValueError(f"{manifest}: invalid source {rel}")
+                yield path
+    else:
+        for path in sorted(root.rglob("*.lsrk")):
+            if set(path.parts) & {"oracle", "vendor", "tests", "target"}:
+                continue
+            if re.search(r"(^test_|_tests?$|^tests?$|^mutations$)", path.stem):
+                continue
+            yield path
+
+
+def joined(landed):
+    # The index join supplies types once plus the base UTF-8 functions.
+    fragments = [("index", join())]
+    if "session" in landed or "bytecode" in landed:
+        sys.path.insert(0, str(Path.cwd()))
+        from session.oracle.source import evaluator
+        fragments.append(("vendor/engine/core-eval", evaluator()))
+    if "clocks" in landed:
+        for rel in ("base/005/libm/integral", "base/005/libm/remainder",
+                    "num/records", "num/writer", "num/date"):
+            path = Path("vendor", rel + ".lsrk")
+            fragments.append((str(path), path.read_text()))
+    if {"native", "links", "display"}.intersection(landed):
+        path = Path("vendor/base/004/text.lsrk")
+        text = path.read_text()
+        fragments.append((str(path), text[text.index("pub fn base_whitespace("):]))
+    owners = [("index/owner.lsrk", "CpSizeIndex", Path("index/owner.lsrk").read_text())]
+    imports = []
+    for group in landed:
+        if group == "index":
+            continue
+        for path in sources(group):
+            text = path.read_text()
+            if path.name == "types.lsrk" and text == Path("types.lsrk").read_text():
+                continue
+            lines = []
+            for line in text.splitlines():
+                match = re.fullmatch(r'from "[^"]+" import ([\w, ]+)', line)
+                if match:
+                    imports.extend((path, n.strip()) for n in match[1].split(","))
+                else:
+                    lines.append(line)
+            text = "\n".join(lines) + "\n"
+            owner = re.findall(r"^owner (\w+):", text, re.M)
+            if owner:
+                if len(owner) != 1:
+                    raise ValueError(f"{path}: provide each owner in its own file")
+                head, body = text.split("owner " + owner[0] + ":", 1)
+                owners.append((str(path), owner[0], "owner " + owner[0] + ":" + body))
+                text = head
+            fragments.append((str(path), text))
+    body, spans = "", []
+    symbols = {}
+    for name, text in fragments:
+        # Duplicate constants can silently mask a different dependency snapshot.
+        for symbol in re.findall(r"^(?:pub )?(?:fn|record|sum|const) (\w+)", text, re.M):
+            if symbol in symbols:
+                raise ValueError(f"{symbol} defined in both {symbols[symbol]} and {name}")
+            symbols[symbol] = name
+        start = body.count("\n") + 1
+        body += text + "\n"
+        spans.append([name, start, body.count("\n")])
+    for path, name in imports:
+        if name not in symbols:
+            raise ValueError(f"{path}: imported symbol {name} has no joined definition")
+    return body, owners, spans
+
+
+def execute(log, label, command, cwd, **details):
+    env = dict(os.environ, CARGO_NET_OFFLINE="true", PYTHONDONTWRITEBYTECODE="1")
+    if label.endswith("/check.sh"):
+        env["LASER_CACHE_DIR"] = str(Path(env["LASER_CACHE_DIR"]) / "cp_groups" / cwd.name)
+    proof = cwd / "evidence.json"
+    before = proof.stat().st_mtime_ns if proof.exists() else None
+    proc = subprocess.run(command, cwd=cwd, env=env, text=True, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, errors="replace")
+    output = proc.stdout
+    desc = shlex.join([str(arg) for arg in command]).replace(LASER, "$LASER")
+    item = dict(step=label, command=desc.replace(sys.executable, "python3"), exit=proc.returncode, **details)
+    if label == "index" or label.endswith("/check.sh"):
+        # Never parse the first test count from the combined stdout.
+        # It omits other suites and can be an intentionally failed mutant.
+        log.append(item)
+        if not proof.exists() or before == proof.stat().st_mtime_ns:
+            item.update(exit=proc.returncode or 1, failure="no fresh evidence")
+        else:
+            data = json.loads(proof.read_text())
+            rungs = data.get("rungs", {})
+            cases = rungs.get("2", [])
+            faults = [t for t in cases if any(k in t for k in ("seed", "mutation", "refused", "mutation_refused"))]
+            positive = [t for t in cases if t not in faults]
+            if "vectors" in data:
+                item["vectors"] = data["vectors"]
+            item.update(
+                verified=[t for t in rungs.get("1", []) if "lean_approved" in t or "approved" in t],
+                replays=[t for t in positive if "passed" in t or "vectors" in t],
+                mutations=len(faults),
+                refused=sum(bool(t.get("mutation_refused", t.get("refused"))) for t in faults),
+                integration=rungs.get("3", []),
+            )
+            if "failure" in data:
+                item["failure"] = str(data["failure"]).replace(os.environ["CARGO_TARGET_DIR"], "$CARGO_TARGET_DIR").replace(str(TARGET), "$CARGO_TARGET_DIR")[:240]
+        if proc.returncode:
+            item["diagnostics"] = [line.strip() for line in output.splitlines()
+                                   if re.search(r"\[LSR\d+\]|^error\[|^error:|^RuntimeError: \$LASER", line)][:12]
+        (Path(env["TMPDIR"]) / (label.replace("/", "_") + ".log")).write_text(output)
+        print(label, item["exit"], item.get("failure", ""), flush=True)
+        for row in item.get("integration", []):
+            print({k: v for k, v in row.items() if k != "steps"}, flush=True)
+        if proc.returncode and not item.get("integration"):
+            print(output[-1800:], flush=True)
+        return
+    match = re.search(r"(\d+)/(\d+) sites Lean-certified|LEAN (\d+)/(\d+)", output)
+    if match:
+        good, total = [int(x) for x in match.groups() if x]
+        item.update(lean_approved=good, lean_residual=total-good)
+    result = re.search(r"(\d+)/(\d+) passed", output)
+    if result:
+        item.update(passed=int(result[1]), tests=int(result[2]))
+    if proc.returncode:
+        print(output[:1900], output[-1000:] if len(output) > 1900 else "", flush=True)
+    log.append(item)
+    print(label, proc.returncode, flush=True)
+    (Path(env["TMPDIR"]) / (label.replace("/", "_") + ".log")).write_text(output)
+
+
+def build(records, work, landed):
+    probe = work / "schema"
+    counts = schema_files(probe)
+    execute(records, "types", [LASER, "build", "client.lsrk", "--release", "--lean",
+            "--emit-abi", "abi", "--static-lib", "abi/libschema.a"], probe, **counts)
+    execute(records, "imports", [LASER, "test", "client.lsrk"], probe, **counts)
+    body, owners, spans = joined(landed)
+    (work / "joined.lsrk").write_text(body)
+    (work / "sources.json").write_text(json.dumps(spans, indent=2))
+    execute(records, "joined", [LASER, "verify", "joined.lsrk", "--lean"], work,
+            groups=landed, sha256=hashlib.sha256(body.encode()).hexdigest())
+    execute(records, "library", [LASER, "build", "joined.lsrk", "--release", "--lean",
+            "--emit-abi", "lib", "--static-lib", "lib/libplan.a"], work)
+    for i, (path, name, text) in enumerate(owners):
+        src, abi = f"joined_{i}.lsrk", f"abi_{i}"
+        (work / src).write_text(body + "\n" + text)
+        execute(records, name, [LASER, "build", src, "--release", "--lean",
+                "--owner", name, "--symbol-prefix", f"cp_{name}_", "--emit-abi", abi, "--static-lib", f"{abi}/lib{name}.a"],
+                work, source=path)
+    # Force every object into a single link. Archive builds alone cannot
+    # detect duplicate symbols between two standalone native owners.
+    if all(r["exit"] == 0 for r in records if "source" in r or r["step"] == "library"):
+        (work / "link.c").write_text("int main(void) { return 0; }\n")
+        libs = ["lib/libplan.a"] + [f"abi_{i}/lib{name}.a" for i, (_, name, _) in enumerate(owners)]
+        if sys.platform == "darwin":
+            link = ["-Wl,-all_load", *libs]
+        else:
+            link = ["-Wl,--whole-archive", *libs, "-Wl,--no-whole-archive"]
+        execute(records, "link", [os.environ.get("CC", "cc"), "-ffp-contract=off", "link.c",
+                *link, "-lm", "-o", "linked"], work)
+
+
+def main():
+    args = sys.argv[1:]
+    if args in (["bench"], ["differential"]):
+        return subprocess.call([sys.executable, "-B", "oracle/check.py", *args])
+    if args not in ([], ["joined"]):
+        sys.exit("usage: ./check.sh [joined|differential|bench]")
+    landed = groups()
+    work = Path(tempfile.mkdtemp(dir=TARGET, prefix="cp_combined_"))
+    os.environ["TMPDIR"] = str(work)
+    report = pins(Path(os.environ["RUST_TREE"]), LASER)
+    report.update(landed=landed, schema_sha256=hashlib.sha256(Path("types.lsrk").read_bytes()).hexdigest())
+    checks = report["checks"] = []
+    try:
+        if not args:
+            # Freeze every group's sources together. Later merges must not
+            # change the join after the first group's replay has started.
+            replica = work / "port"
+            shutil.copytree(ROOT, replica, ignore=shutil.ignore_patterns("__pycache__", "target", ".git"))
+            os.chdir(replica)
+            for group in landed:
+                if group == "index":
+                    execute(checks, "index", [sys.executable, "-B", "oracle/check.py"], replica)
+                elif (replica / group / "check.sh").is_file():
+                    execute(checks, group + "/check.sh", ["bash", "./check.sh"], replica / group)
+                elif list(sources(group)):
+                    checks.append(dict(step=group + "/check.sh", exit=1, failure="missing group check.sh"))
+                else:
+                    checks.append(dict(step=group, exit=0, interface_only=True))
+        build(checks, work, landed)
+    except Exception as exc:
+        report["failure"] = str(exc).replace(str(work), "$BUILD")
+        raise
+    finally:
+        os.chdir(ROOT)
+        output = "joined-evidence.json" if args else "combined-evidence.json"
+        Path(output).write_text(json.dumps(report, indent=2) + "\n")
+        if not args and checks and "integration" in checks[0]:
+            # Preserve the original index evidence and its failures. Include
+            # the session replay and joined checks in the crate-level proof.
+            top = Path("evidence.json")
+            index = json.loads((replica / "evidence.json").read_text())
+            index["combined"] = report
+            top.write_text(json.dumps(index, indent=2) + "\n")
+        if "failure" in report or any(r["exit"] for r in checks):
+            print("Logs and joined sources retained at", work)
+        else:
+            shutil.rmtree(work)
+    return int(any(r["exit"] for r in checks))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

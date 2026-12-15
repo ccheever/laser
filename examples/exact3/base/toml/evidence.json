@@ -1,0 +1,141 @@
+{
+  "toml": "1.2.3+spec-1.1.0",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust_lock_sha256": "6945bc80371dd3269b1e577ccc495aabd00683d5228c4a6d8965b64036cd5e25",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "sources": {
+    "vendor/base/text.lsrk": "bd2ec48f8c864cb320dd677ed9525b14764567256acb38f4e75a8428edd3e5cc",
+    "vendor/base/number.lsrk": "499afd8946265a4571ac92f25f6c1a777366941ed7df6123b68c461690ca5aeb",
+    "position.lsrk": "68fea4b0e810e633b817475f698976010e8883e5db228199014dd9c8537d17a7",
+    "reader.lsrk": "a317b67432a489f3781ebdf80b7625b558242fc8b3ea63c07531e6cad859a485"
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $WORK/reader.lsrk --target=native64 --lean --json",
+      "$LASER verify $WORK/reader.lsrk --target=wasm32 --lean --json",
+      "$LASER build $WORK/reader.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libreader.a",
+      "$LASER build $WORK/reader.lsrk --target=wasm32 --lean --release -o $WORK/reader.wasm"
+    ],
+    "native64": {
+      "approved": 586,
+      "residual": 375
+    },
+    "wasm32": {
+      "approved": 586,
+      "residual": 375
+    },
+    "no_alloc": 4
+  },
+  "rung2": {
+    "commands": [
+      "cargo metadata --format-version 1 --offline --locked --manifest-path oracle/Cargo.toml",
+      "cargo build --release --bin vectors --offline --locked --manifest-path oracle/Cargo.toml",
+      "$BIN/vectors",
+      "$LASER test $WORK/imports/consumer.lsrk --json",
+      "$LASER test $WORK/replay.lsrk --json",
+      "$LASER build $WORK/replay.lsrk --target=wasm32 --lean --release -o $WORK/replay.wasm",
+      "node oracle/wasm.js $WORK/replay.wasm",
+      "cargo rustc --release --bin compare --offline --locked --manifest-path oracle/Cargo.toml -- -Lnative=$WORK -lstatic=reader",
+      "$BIN/compare 1000000",
+      "$LASER test $WORK/mut_<seed>.lsrk --json (each oracle/mutations.tsv row)"
+    ],
+    "suite": "toml-test-data 2.14.1",
+    "documents": 1356,
+    "positions": 20,
+    "vectors_k_sha256": "d253dd9bbb7073a64f6ca05f0962d53d745d117bbf20ad906e12e62e46700294",
+    "fixtures_sha256": "8a4248999ca0221945aac5dcf748645b99c0a95afe3edd69b04dce0a0aeeb24b",
+    "fixtures": 783,
+    "boundaries": 189,
+    "fixture_edits": 128,
+    "seeded": 256,
+    "vectors_sha256": "35302b165a8aa52e45b51e64734dd228db49890316d1e5ada4c2b77b18ec6d63",
+    "imports": 1,
+    "tests": 213,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm_tests": 213,
+    "native": [
+      "fixtures cases 783 valid 275 mismatch 0",
+      "edges cases 189 valid 75 mismatch 0",
+      "fuzz cases 1000000 valid 138706 mismatch 0",
+      "edits cases 500000 valid 107218 mismatch 0",
+      "Rust tree cases 1260 valid 1260 mismatch 0"
+    ],
+    "mutations": {
+      "signed-digit": 1,
+      "bom-only": 1,
+      "force-sort": 1,
+      "wrong-mode": 1,
+      "position": 7,
+      "column": 5,
+      "utf8": 9,
+      "capacity": 1,
+      "key-match": 135,
+      "bare-key": 75,
+      "bom": 3,
+      "comment": 5,
+      "crlf": 10,
+      "quote-run": 9,
+      "leading-newline": 15,
+      "escape": 2,
+      "unicode": 3,
+      "surrogate": 4,
+      "continuation": 7,
+      "dotted": 18,
+      "implicit": 19,
+      "redefinition": 8,
+      "duplicate": 18,
+      "array-depth": 2,
+      "key-depth": 2,
+      "array-order": 81,
+      "inline": 55,
+      "span": 112,
+      "boolean": 28,
+      "binary": 6,
+      "octal": 8,
+      "hex": 10,
+      "signed-limit": 2,
+      "underscore": 5,
+      "float": 20,
+      "inf": 5,
+      "nan": 5,
+      "leap": 6,
+      "second": 2,
+      "offset": 10,
+      "fraction": 7,
+      "hour-bound": 4,
+      "offset-hour": 2,
+      "month-length": 8,
+      "dotted-conflict": 6,
+      "leap-low": 1,
+      "esc-backslash": 1,
+      "get-prefix": 9,
+      "ml-crlf-trim": 1,
+      "ctl-del": 10,
+      "radix-first": 5,
+      "zero-loop": 139,
+      "sort": 74,
+      "late": 14
+    }
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked --release --manifest-path $WORK/integration/Cargo.toml -p toml -p exact-piece-table --no-fail-fast"
+    ],
+    "toml_units": 8,
+    "adapter_regressions": 1,
+    "toml_doctests": 9,
+    "piece_units": 1,
+    "piece_tests": 5,
+    "hooks": [
+      "DeTable::parse",
+      "translate_position"
+    ]
+  }
+}

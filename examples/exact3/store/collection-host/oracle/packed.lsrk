@@ -1,0 +1,25 @@
+pub fn test_ch_portable_queue() -> bool:
+	var q: FixedArray[u64, 17]=fixed_new()
+	var nodes: FixedArray[u32, 25]=fixed_new()
+	var words: FixedArray[u64, 5]=fixed_new()
+	var dst: FixedArray[u8, 9]=fixed_new()
+	if not ch_reset_queue(edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice()): return false
+	if ch_enqueue(edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice().take_mut(3), lane: 0, ticket: 2, data: b"abcdefghX"): return false
+	if not ch_enqueue(edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), lane: 1, ticket: 3, data: b"abcdefghX"): return false
+	if ch_enqueue(edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), lane: 1, ticket: 4, data: b"z"): return false
+	if not ch_enqueue(edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), lane: 0, ticket: 5, data: b""): return false
+	if ch_enqueue(edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), lane: 0, ticket: 6, data: b""): return false
+	if ch_dispatch(edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 0, packet: 0)!=8: return false
+	if ch_dispatch(edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 0, packet: 0)!=4: return false
+	if q[4]!=5: return false
+	if ch_dispatch(edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 0, packet: 0)!=3: return false
+	if ch_dispatch(edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 0, packet: 0)!=8: return false
+	if ch_dispatch(edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 0, packet: 0)!=6: return false
+	if not ch_request(q: q.as_slice(), nodes: nodes.as_slice(), words: words.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if not dst.as_slice().eq_at(0, b"abcdefghX"): return false
+	if ch_dispatch(edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 3, packet: 4097)!=8: return false
+	if q[5]!=4097: return false
+	if ch_dispatch(edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 1, packet: 0)!=11: return false
+	if q[6]!=3 or q[7]!=1: return false
+	if not ch_queue_control(edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), op: 2): return false
+	return q[7]==0

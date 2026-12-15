@@ -1,0 +1,321 @@
+// A packed preset has one byte per optional field. Unknown tokens report
+// their field in the high word of the error range, in StyleSpec order.
+@export_abi
+pub fn ss_style_spec_to_preset(s: Slice[u8]) -> u64:
+	var c=sw_io()
+	var preset: u64=0
+	for i in 0..<6:
+		let span=ss_string(s:,edit c:,optional: true)
+		if c.err!=0: return 0xffffffffffffffff
+		if span==0: continue
+		let v=sw_style_name(field: i,name: s.tail(as_u32(span)).take(sw_len(span)))
+		if v==255: return 0x8000000000000000|as_u64(i)
+		preset=sw_with(preset:,field: i,v:)
+	if c.p!=s.len: return 0xffffffffffffffff
+	return preset
+
+// Deltas are concatenated bytes. Ends preserve empty frames and order.
+@export_abi
+pub fn ss_compiled_screen_encode_stream_with_deltas(init,skeleton,deltas,done: Slice[u8],ends: Slice[u32],include_skeleton: bool,edit dst: Slice[u8]) -> u64:
+	var c=sw_io()
+	let _=sw_stream_frame(edit b: dst,edit c:,src: init,s: sw_span(p: 0,n: init.len))
+	if include_skeleton:
+		let _=sw_stream_frame(edit b: dst,edit c:,src: skeleton,s: sw_span(p: 0,n: skeleton.len))
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>deltas.len: return 4
+		let _=sw_stream_frame(edit b: dst,edit c:,src: deltas,s: sw_span(p: start,n: end-start))
+		start=end
+	if start!=deltas.len: return 4
+	let _=sw_stream_frame(edit b: dst,edit c:,src: done,s: sw_span(p: 0,n: done.len))
+	if c.err!=0: return as_u64(c.err)
+	return as_u64(c.p)<<32
+
+fn ss_frame(src: Slice[u8],edit t: Slice[u64],sandbox: bool,edit dst: Slice[u8]) -> u64:
+	var stack: FixedArray[u32,18]=fixed_new()
+	let result=sw_encode(src:,edit t:,sandbox:,checked: true,edit dst:,edit stack: stack.as_mut_slice())
+	if result.err!=0: return as_u64(result.err)
+	return as_u64(result.p)<<32
+
+@export_abi
+pub fn ss_screen_builder_try_encode_init(id,title: Slice[u8],digest: u64,sandbox: bool,edit dst: Slice[u8]) -> u64:
+	if id.len>64 or title.len>256: return 5
+	if base_validate(id)!=as_u64(id.len) or base_validate(title)!=as_u64(title.len): return 13
+	var buf: FixedArray[u8,320]=fixed_new()
+	var c=sw_io()
+	let _=sw_text(edit b: buf.as_mut_slice(),edit c:,t: id)
+	let _=sw_text(edit b: buf.as_mut_slice(),edit c:,t: title)
+	var tape: FixedArray[u64,4]=fixed_new()
+	tape[0]=1
+	tape[1]=sw_span(p: 0,n: id.len)
+	tape[2]=sw_span(p: id.len,n: title.len)
+	tape[3]=digest
+	return ss_frame(src: buf.as_slice(),edit t: tape.as_mut_slice(),sandbox:,edit dst:)
+
+// Each patch is a u16 slot on the wire and one tagged scalar. Input
+// strings reference the borrowed byte blob and can contain NULs.
+@export_abi
+pub fn ss_screen_builder_try_encode_slot_delta(id,seq: u64,s: Slice[u8],patches: Slice[u64],edit dst: Slice[u8]) -> u64:
+	if patches.len>192: return 5
+	if patches.len%3!=0: return 4
+	var tape: FixedArray[u64,196]=fixed_new()
+	tape[0]=3
+	tape[1]=id
+	tape[2]=seq
+	tape[3]=as_u64(patches.len/3)
+	for i in 0..<patches.len:
+		if i%3==0 and patches[i]>65535: return 4
+		if i%3==1:
+			if patches[i]>2: return 4
+			if patches[i]==1 and patches[i+1]>1: return 4
+			if patches[i]==2 and not sw_utf8(b: s,s: patches[i+1]): return 13
+		tape[4+i]=patches[i]
+	return ss_frame(src: s,edit t: tape.as_mut_slice(),sandbox: false,edit dst:)
+
+fn ss_same_value(s: Slice[u8],a,b: Slice[u64],i,j: u32) -> bool:
+	if a[i]!=b[j]: return false
+	if a[i]==0: return sw_equal(x: a[i+1],y: b[j+1])
+	if a[i]==2: return sw_same(b: s,a: a[i+1],d: b[j+1])
+	return a[i+1]==b[j+1]
+
+// A session borrows an append-only string pool. State starts with
+// skeleton ID, sequence and then sorted [slot, name, kind, payload] rows.
+// Each update is [name, kind, payload]. Last writer wins, but even a
+// superseded invalid write must refuse the entire call.
+fn ss_session_valid(s: Slice[u8],a: Slice[u64]) -> bool:
+	if a.len<2 or (a.len-2)%4!=0 or a.len>16386: return false
+	let n=(a.len-2)/4
+	for j in 0..<n:
+		let i=2+j*4
+		if a[i]>=4096 or (j>0 and a[i-4]>=a[i]): return false
+		if not sw_utf8(b: s,s: a[i+1]): return false
+		if a[i+2]>2 or (a[i+2]==1 and a[i+3]>1): return false
+		if a[i+2]==2 and not sw_utf8(b: s,s: a[i+3]): return false
+	return true
+
+@export_abi
+pub fn ss_screen_session_diff(s: Slice[u8],edit state: Slice[u64],updates: Slice[u64],edit dst: Slice[u8]) -> u64:
+	if not ss_session_valid(s:,a: state) or updates.len%3!=0: return 6
+	var last: FixedArray[u32,4096]=fixed_new()
+	let slots=(state.len-2)/4
+	let count=updates.len/3
+	for i in 0..<count:
+		let j=i*3
+		if not sw_utf8(b: s,s: updates[j]): return 6
+		var found=false
+		for k in 0..<slots:
+			if sw_same(b: s,a: state[3+k*4],d: updates[j]):
+				last[k]=j+1
+				found=true
+				break
+		if not found: return (as_u64(i)<<32)|1
+		if updates[j+1]==2:
+			if sw_len(updates[j+2])>1024: return (as_u64(i)<<32)|2
+			if not sw_utf8(b: s,s: updates[j+2]): return 6
+		else if updates[j+1]>1 or (updates[j+1]==1 and updates[j+2]>1): return 6
+	var patches: FixedArray[u64,192]=fixed_new()
+	var cnt: u32=0
+	for k in 0..<slots:
+		let j=last[k]
+		if j==0: continue
+		let i=2+k*4
+		if ss_same_value(s:,a: state,b: updates,i: i+2,j:): continue
+		if cnt<64:
+			patches[cnt*3]=state[i]
+			patches[cnt*3+1]=updates[j]
+			patches[cnt*3+2]=updates[j+1]
+		cnt+=1
+	if cnt==0: return 0
+	if cnt>64: return (as_u64(cnt)<<32)|3
+	if state[1]==0xffffffffffffffff: return 4
+	let seq=state[1]+1
+	let result=ss_screen_builder_try_encode_slot_delta(id: state[0],seq:,s:,patches: patches.as_slice().take(cnt*3),edit dst:)
+	if as_u32(result)!=0: return 5
+	for k in 0..<slots:
+		let j=last[k]
+		if j!=0 and not ss_same_value(s:,a: state,b: updates,i: 4+k*4,j:):
+			state[4+k*4]=updates[j]
+			state[5+k*4]=updates[j+1]
+	state[1]=seq
+	return result
+
+@export_abi
+pub fn ss_screen_session_checkpoint_deltas(s: Slice[u8],initial,state: Slice[u64],edit dst: Slice[u8]) -> u64:
+	if not ss_session_valid(s:,a: initial) or not ss_session_valid(s:,a: state): return 6
+	if initial.len!=state.len or initial[0]!=state[0]: return 6
+	let slots=(state.len-2)/4
+	var count: u32=0
+	var changed: FixedArray[u32,4096]=fixed_new()
+	for j in 0..<slots:
+		let i=2+j*4
+		if state[i]!=initial[i]: return 6
+		if not ss_same_value(s:,a: initial,b: state,i: i+2,j: i+2):
+			changed[count]=i
+			count+=1
+	var chunks=(count+63)/64
+	if chunks==0:
+		if state[1]==0: return 0
+		chunks=1
+	var seq: u64=1
+	if state[1]>=as_u64(chunks): seq=state[1]-as_u64(chunks)+1
+	var c=sw_io()
+	var buf: FixedArray[u8,67584]=fixed_new()
+	var t: FixedArray[u64,192]=fixed_new()
+	for i in 0..<chunks:
+		var n=count-i*64
+		if n>64: n=64
+		for j in 0..<n:
+			let p=changed[i*64+j]
+			t[3*j]=state[p]
+			t[3*j+1]=state[p+2]
+			t[3*j+2]=state[p+3]
+		if seq>state[1]: seq=state[1]
+		let result=ss_screen_builder_try_encode_slot_delta(id: state[0],seq:,s:,patches: t.as_slice().take(n*3),edit dst: buf.as_mut_slice())
+		if as_u32(result)!=0: return 5
+		if sw_stream_frame(edit b: dst,edit c:,src: buf.as_slice(),s: sw_span(p: 0,n: as_u32(result>>32)))!=0: return 5
+		if seq<state[1]: seq+=1
+	return as_u64(c.p)<<32
+
+// Rebuild the live pool from its immutable prefix and the currently
+// referenced string payloads. No state offsets change on refusal.
+@export_abi
+pub fn ss_session_compact(s: Slice[u8],base: u32,edit state: Slice[u64],edit dst: Slice[u8]) -> u32:
+	if not ss_session_valid(s:,a: state) or base>s.len or base>dst.len: return 0xffffffff
+	let slots=(state.len-2)/4
+	var required=base
+	for i in 0..<slots:
+		let name=state[3+i*4]
+		if as_u32(name)+sw_len(name)>base: return 0xffffffff
+		if state[4+i*4]==2:
+			let span=state[5+i*4]
+			if as_u32(span)+sw_len(span)>base:
+				let n=sw_len(span)
+				if n>dst.len-required: return 0xffffffff
+				required+=n
+	var c=sw_io()
+	let _=sw_copy(edit b: dst,edit c:,src: s,s: sw_span(p: 0,n: base))
+	for i in 0..<slots:
+		let j=5+i*4
+		let span=state[j]
+		if state[j-1]==2 and as_u32(span)+sw_len(span)>base:
+			state[j]=sw_span(p: c.p,n: sw_len(span))
+			let _=sw_copy(edit b: dst,edit c:,src: s,s: span)
+	return c.p
+
+fn ss_choice(words: Slice[u8],idx: u32,edit dst: Slice[u8],edit c: SwIO) -> unit:
+	let _=ss_kind_word(list: words,index: as_u64(idx),edit pool: dst,edit c:)
+	return
+
+fn ss_preset_field(idx,value: u32,edit dst: Slice[u8],edit c: SwIO) -> unit:
+	if value==0: return
+	if idx==0:
+		let _=ss_choice(words: SW_SURFACE,idx: value,edit dst:,edit c:)
+	else if idx==1:
+		let _=ss_choice(words: SW_TONE,idx: value,edit dst:,edit c:)
+	else if idx==2:
+		let _=ss_choice(words: SW_EMPHASIS,idx: value,edit dst:,edit c:)
+	else if idx==5:
+		let _=ss_choice(words: SW_ALIGN,idx: value,edit dst:,edit c:)
+	else:
+		let _=ss_choice(words: SW_SPACING,idx: value,edit dst:,edit c:)
+	return
+
+@export_abi
+pub fn ss_style_spec_from_preset(preset: u64,edit dst: Slice[u8],edit ends: Slice[u32]) -> bool:
+	if ends.len<6: return false
+	var c=sw_io()
+	for j in 0..<6:
+		let _=ss_preset_field(idx: j,value: as_u32((preset>>(j*8))&255),edit dst:,edit c:)
+		ends[j]=c.p
+	return c.err==0
+
+fn ss_preset_hint(idx: u32,key: Slice[u8],edit dst: Slice[u8]) -> u32:
+	let word=sw_span(p: 0,n: key.len)
+	if idx==0: return ss_hint(words: SW_SURFACE,pool: key,key: word,edit dst:)
+	if idx==1: return ss_hint(words: SW_TONE,pool: key,key: word,edit dst:)
+	if idx==2: return ss_hint(words: SW_EMPHASIS,pool: key,key: word,edit dst:)
+	if idx==5: return ss_hint(words: SW_ALIGN,pool: key,key: word,edit dst:)
+	return ss_hint(words: SW_SPACING,pool: key,key: word,edit dst:)
+
+const SS_WIRE_ERRORS: Slice[u8]=b"InvalidTag|ProfileMismatch|BadVersion|Truncated|InvalidTag|BudgetExceeded|CyclicParent|DepthExceeded|CyclicFormula|DuplicateAssignTarget|NonTextStringSink|NestedTableScan|OpLimitExceeded|InvalidUtf8|TrailingBytes|InvalidStyleIr|UnsupportedNodeKind|"
+
+// Return two adjacent UTF-8 strings. A missing fix ends at split.
+@export_abi
+pub fn ss_template_error(kind,detail: u32,name,screen,hint: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var c=sw_io()
+	var split: u32=0
+	if kind==1:
+		let _=sw_text(edit b: dst,edit c:,t: b"ScreenTemplate nesting depth 33 exceeds MAX_DEPTH_FIRST_PARTY (32)")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"keep tree nesting <= 32 levels")
+	else if kind==2:
+		let _=sw_text(edit b: dst,edit c:,t: b"unknown style.")
+		let _=ss_choice(words: SW_FIELDS,idx: detail,edit dst:,edit c:)
+		let _=sw_text(edit b: dst,edit c:,t: b" '")
+		let _=sw_text(edit b: dst,edit c:,t: name)
+		let _=sw_byte(edit b: dst,edit c:,v: 39)
+		split=c.p
+		if c.err!=0 or dst.len-c.p<32: return 0
+		c.p+=ss_preset_hint(idx: detail,key: name,edit dst: dst.tail_mut(split))
+	else if kind==3 and detail==0:
+		let _=sw_text(edit b: dst,edit c:,t: b"exceeded 64 distinct SPT1 style presets")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"reuse existing style presets across nodes")
+	else if kind==3:
+		let _=sw_text(edit b: dst,edit c:,t: b"ScreenTemplate node count exceeds MAX_FIRST_PARTY_NODES (4096)")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"keep at most 4096 nodes")
+	else if kind==4:
+		let _=sw_text(edit b: dst,edit c:,t: b"duplicate named slot '")
+		let _=sw_text(edit b: dst,edit c:,t: name)
+		let _=sw_text(edit b: dst,edit c:,t: b"' in ScreenTemplate")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"give every patchable slot a unique name")
+	else if kind==5:
+		let _=sw_text(edit b: dst,edit c:,t: b"screen '")
+		let _=sw_text(edit b: dst,edit c:,t: screen)
+		let _=sw_text(edit b: dst,edit c:,t: b"' exceeded wire limits: ")
+		let _=ss_choice(words: SS_WIRE_ERRORS,idx: detail,edit dst:,edit c:)
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"reduce node count, string length, or style presets within wire ceilings")
+	else if kind==6:
+		let _=sw_text(edit b: dst,edit c:,t: b"unknown slot '")
+		let _=sw_text(edit b: dst,edit c:,t: name)
+		let _=sw_text(edit b: dst,edit c:,t: b"' on screen '")
+		let _=sw_text(edit b: dst,edit c:,t: screen)
+		let _=sw_byte(edit b: dst,edit c:,v: 39)
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: hint)
+	else if kind==7:
+		let _=sw_text(edit b: dst,edit c:,t: b"slot '")
+		let _=sw_text(edit b: dst,edit c:,t: name)
+		let _=sw_text(edit b: dst,edit c:,t: b"' value length ")
+		let _=ss_decimal(edit dst:,edit c:,v: detail)
+		let _=sw_text(edit b: dst,edit c:,t: b" exceeds MAX_STRING_BYTES (1024)")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"truncate UTF-8 value to <= 1024 bytes")
+	else if kind==8:
+		let _=sw_text(edit b: dst,edit c:,t: b"update touches ")
+		let _=ss_decimal(edit dst:,edit c:,v: detail)
+		let _=sw_text(edit b: dst,edit c:,t: b" distinct slots, exceeding MAX_SLOT_DELTA_PATCHES (64)")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"split updates into batches of at most 64 distinct slots")
+	else if kind==9:
+		let _=sw_text(edit b: dst,edit c:,t: b"screen session sequence reached u64::MAX")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"mint a fresh ScreenSession / channel epoch")
+	else if kind==10:
+		let _=sw_text(edit b: dst,edit c:,t: b"SlotDelta failed checked wire encoding: ")
+		let _=ss_choice(words: SS_WIRE_ERRORS,idx: detail,edit dst:,edit c:)
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"ensure all slot patches obey wire byte and patch ceilings")
+	else if kind==11 or kind==12:
+		if kind==11:
+			let _=sw_text(edit b: dst,edit c:,t: b"checkpoint frame failed encoding: ")
+		else:
+			let _=sw_text(edit b: dst,edit c:,t: b"checkpoint chunk failed encoding: ")
+		let _=ss_choice(words: SS_WIRE_ERRORS,idx: detail,edit dst:,edit c:)
+		split=c.p
+	if c.err!=0: return 0
+	return sw_span(p: split,n: c.p)

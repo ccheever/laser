@@ -1,0 +1,25 @@
+fn plan_values_pages(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var r=plan_reader_new()
+	while r.pos<data.len:
+		let bits=plan_reader_u32(edit r:, data:)
+		let page=plan_page_from_bits(bits)
+		if plan_page_bits(page)!=plan_reader_u32(edit r:, data:): return false
+		if plan_values_background(bits)!=(plan_reader_u8(edit r:, data:)!=0): return false
+		var fields: FixedArray[u32,14]=fixed_new()
+		if not plan_values_unpack(bits:, edit fields: fields.as_mut_slice()): return false
+		for i in 0..<14:
+			if fields[i]!=plan_reader_u32(edit r:, data:): return false
+		if plan_values_pack(fields.as_slice())!=page.bits: return false
+		for j in 0..<5:
+			let query=as_u32(plan_reader_u8(edit r:, data:))
+			let n=as_u32(plan_reader_u8(edit r:, data:))
+			let text=data.tail(r.pos)
+			r.pos+=n
+			let code=plan_reader_u32(edit r:, data:)
+			var dst: FixedArray[u8,14]=fixed_new()
+			if plan_values_answer(bits:, query:, name: text.take(n), edit dst: dst.as_mut_slice())!=code: return false
+			if code<=14:
+				for i in 0..<code:
+					if dst[i]!=plan_reader_u8(edit r:, data:): return false
+	return not plan_sticky_failed(r)

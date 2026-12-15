@@ -1,23 +1,23 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-engine/api/src/collections.rs,184,untouched,,,Rust only
-engine/api/src/drawing.rs,211,untouched,,,Rust only
-engine/api/src/images.rs,23,untouched,,,Rust only
-engine/api/src/lib.rs,903,partial,arrival.lsrk,oracle/main.rs,Only Arrival value semantics. Rust owns wire and remaining API
-engine/api/src/reply_authority.rs,320,partial,reply_authority.lsrk model.lsrk tests/replies.lsrk,oracle/replies.rs,Rust has global atomic issuance and RandomState. K uses exclusive issuer and external salt
-engine/api/src/viewport.rs,349,complete,viewport.lsrk tests/viewport.lsrk,oracle/viewport.rs,EnvViewport is staged sample operation. Actual layout belongs to implementor
-engine/api/tests/completions.rs,296,untouched,,,Rust only
-engine/api/tests/completions/borrowing.rs,248,untouched,,,Rust only
-engine/api/tests/completions/clock.rs,546,untouched,,,Rust only
-engine/api/tests/completions/dialogs.rs,389,untouched,,,Rust only
-engine/api/tests/completions/enum_names.rs,38,untouched,,,Rust only
-engine/api/tests/completions/events.rs,372,untouched,,,Rust only
-engine/api/tests/completions/harness.rs,188,untouched,,,Rust only
-engine/api/tests/completions/image_scene.rs,463,untouched,,,Rust only
-engine/api/tests/completions/images.rs,452,untouched,,,Rust only
-engine/api/tests/completions/inventory.rs,484,untouched,,,Rust only
-engine/api/tests/completions/lifecycle.rs,1178,untouched,,,Rust only
-engine/api/tests/completions/native.rs,1466,untouched,,,Rust only
-engine/api/tests/completions/private_fields.rs,148,untouched,,,Rust only
-engine/api/tests/completions/receivers.rs,307,untouched,,,Rust only
-engine/api/tests/completions/replies.rs,716,partial,tests/replies.lsrk,oracle/replies.rs,Identity and durable matrices. CoreEngine and app execution still Rust
-engine/api/tests/posted.rs,318,partial,tests/posted.lsrk,test_ea_compact_arrival_records,Rust retains wire and integrated carrier tests
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/api/src/collections.rs,183,src,complete,3,types.lsrk collections.lsrk dependencies.lsrk,K owns IDs and both kind selectors and all refusal displays. Store operations belong to the receiver
+engine/api/src/drawing.rs,210,src,complete,3,types.lsrk drawing.lsrk bindings.lsrk wire.lsrk,K owns serial allocation and callback order and drawing records and wire forms. Host performs locking
+engine/api/src/images.rs,22,src,complete,3,types.lsrk images.lsrk wire.lsrk,K owns image field schema and JSON and atomic batches. Caller lends storage and publishes scenes
+engine/api/src/lib.rs,902,src,partial,3,types.lsrk arrival.lsrk scene.lsrk engine.lsrk codec.lsrk dependencies.lsrk bindings.lsrk wire.lsrk,K owns arrival and capture and method routing with indexed payloads. Rust retains generic serde and typed callbacks
+engine/api/src/reply_authority.rs,319,src,complete,3,types.lsrk reply_authority.lsrk model.lsrk bindings.lsrk,K owns lock and callback order and minting and admissions. Host provides lock entropy and addressed lookup
+engine/api/src/viewport.rs,348,src,complete,3,types.lsrk viewport.lsrk bindings.lsrk,Layout belongs to receiver. Adapter calls K for constructors at runtime and drops const qualification
+engine/api/tests/completions.rs,295,test,replayed,3,oracle/matrix.lsrk oracle/replay.lsrk,All selected groups and comparison flags plus both drawing selections and matrix API calls. Rust verifies declarations
+engine/api/tests/completions/borrowing.rs,247,test,untouched,0,,Rust source or compile probe. No runtime K input
+engine/api/tests/completions/clock.rs,545,test,replayed,3,engine.lsrk oracle/replay.lsrk,12 cases with receiver and clock callback inputs. Rust implements scheduling
+engine/api/tests/completions/dialogs.rs,388,test,replayed,3,engine.lsrk oracle/replay.lsrk,11 cases with command and presentation acknowledgements. CoreEngine publishes
+engine/api/tests/completions/enum_names.rs,37,test,untouched,0,,Rust source or compile probe. No runtime K input
+engine/api/tests/completions/events.rs,371,test,replayed,3,engine.lsrk oracle/replay.lsrk,8 cases with posted events and capture inputs. CoreEngine executes handlers
+engine/api/tests/completions/harness.rs,187,test,untouched,0,,Contract compilation and CoreEngine fixture setup. No independent test case
+engine/api/tests/completions/image_scene.rs,462,test,partial,2,images.lsrk oracle/replay.lsrk,Scope and batch replay. Scene publisher and target resolution remain Rust
+engine/api/tests/completions/images.rs,451,test,replayed,3,engine.lsrk oracle/replay.lsrk,6 cases with image batches and receiver inputs. Companion publishes scenes
+engine/api/tests/completions/inventory.rs,483,test,untouched,0,,Rust source or compile probe. No runtime K input
+engine/api/tests/completions/lifecycle.rs,1177,test,replayed,3,engine.lsrk oracle/replay.lsrk,17 cases with activity and queue requests. CoreEngine implements suspension
+engine/api/tests/completions/native.rs,1465,test,replayed,3,engine.lsrk oracle/replay.lsrk,22 enabled cases plus two separately replayed ignored failures matching stock. CoreEngine consumes native input
+engine/api/tests/completions/private_fields.rs,147,test,untouched,0,,Helper for downstream private capability tests. No case registered by this crate
+engine/api/tests/completions/receivers.rs,306,test,untouched,0,,Rust source or compile probe. No runtime K input
+engine/api/tests/completions/replies.rs,715,test,replayed,3,engine.lsrk oracle/replay.lsrk,10 cases with issue and admission or delivery inputs. Application reply bodies remain external
+engine/api/tests/posted.rs,317,test,replayed,3,engine.lsrk oracle/replay.lsrk,6 cases with clock callbacks and posted receiver inputs plus both compact wire forms. Rust implements the carrier

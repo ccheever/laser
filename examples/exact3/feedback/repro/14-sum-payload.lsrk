@@ -1,0 +1,5 @@
+// laser check 14-sum-payload.lsrk -> K line 3: expected one fieldless variant per line.
+sum SpAvailable:
+	Definite(raw: i32)
+	MinContent
+	MaxContent

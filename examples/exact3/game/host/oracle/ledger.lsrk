@@ -1,0 +1,65 @@
+// The Rust test fixture owns this ledger, outside the host crate.
+// Here the stamps are contiguous, partitioned by picture counts.
+// Slots [4,1024) hold (id, count, has_successor, successor_time).
+fn gh_ledger_reply(edit s: Slice[u64], id, shown, flags: u64, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let end=4+4*as_u32(s[0])
+	var slot: u32=4
+	var index: u32=1024
+	while slot<end:
+		if s[slot]==id: break
+		index+=as_u32(s[slot+1])
+		slot+=4
+	if slot==end: return want.len==1 and want[0]==0
+	if want[0]!=1: return false
+	var count=as_u32(s[slot+1])
+	var time=shown
+	if (flags&1)==0: time=s[slot+3]
+	let present=(flags&1)!=0 or s[slot+2]!=0
+	var emitted: u32=0
+	if present:
+		if slot>4 and s[slot-2]==0:
+			s[slot-2]=1
+			s[slot-1]=time
+		if (flags&2)!=0: emitted=count
+	else:
+		if (flags&2)!=0:
+			if slot+4<end: s[slot+5]+=as_u64(count)
+			count=0
+	if want.len!=1+16*emitted: return false
+	for i in 0..<emitted:
+		if want.read_u64_le(1+16*i)!=s[index+i] or want.read_u64_le(9+16*i)!=time: return false
+	let total=1024+as_u32(s[1])
+	var p=index+count
+	while p<total:
+		s[p-count]=s[p]
+		p+=1
+	s[1]-=as_u64(count)
+	p=slot+4
+	while p<end:
+		s[p-4]=s[p]
+		p+=1
+	s[0]-=1
+	return true
+
+fn gh_ledger(edit s: Slice[u64], op: u32, a, b, c: u64, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if op==30:
+		s[1024+as_u32(s[1])]=a
+		s[1]+=1
+	if op==31:
+		var pending=s[1]
+		let n=as_u32(s[0])
+		for i in 0..<n:
+			pending-=s[5+i*4]
+		let p=4+n*4
+		s[p]=a
+		s[p+1]=pending
+		s[p+2]=0
+		s[p+3]=0
+		s[0]+=1
+	if op==32: return gh_ledger_reply(edit s:, id: a, shown: b, flags: c, want:)
+	if op==33:
+		s[0]=0
+		s[1]=0
+	return want.len==0

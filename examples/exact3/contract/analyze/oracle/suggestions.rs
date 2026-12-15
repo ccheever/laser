@@ -1,0 +1,174 @@
+use super::{ca::*, hex, Doc};
+use contract_syntax::*;
+use PropertyValue as V;
+fn probe(f: &File, e: &Expanded, ps: &[PropertyDecl]) {
+    let mut d = Doc::expanded(f, e);
+    d.add_properties(ps);
+    let mut out = vec![];
+    for check in check_suggestions(e, f, ps) {
+        match check {
+            SuggestionCheck::Keep => out.push(0),
+            SuggestionCheck::Widen(v) => {
+                out.push(1);
+                for n in v {
+                    out.push(1);
+                    out.extend(n.as_bytes());
+                    out.push(0)
+                }
+                out.push(0)
+            }
+            SuggestionCheck::Drop { rule, reason } => {
+                out.push(2);
+                out.extend(rule.as_bytes());
+                out.push(0);
+                out.extend(reason.as_bytes());
+                out.push(0)
+            }
+        }
+    }
+    println!("22:{}:{}", hex(&d.data), hex(&out))
+}
+fn prop(kind: PropertyKind, form: PropertyForm) -> PropertyDecl {
+    let span = Span::point(1, 1);
+    PropertyDecl {
+        name: "case".into(),
+        span,
+        kind,
+        lines: vec![PropertyLine { form, span }],
+    }
+}
+pub fn cases() {
+    let file=parse("component App\n  state x = 1\n  state n = 2\n  action go\n    n = 3\n  view\n    text n\n").unwrap();
+    let mut expanded=expand(&file).unwrap();
+    for owners in [vec![],vec![Owner::Root],vec![Owner::Root, Owner::Instance],vec![Owner::Arm{tag:1,arm:0},Owner::Root],vec![Owner::Root,Owner::Arm{tag:2,arm:1}]] {
+        expanded.owners=owners;
+        probe(&file,&expanded,&[prop(PropertyKind::After("go".into()),PropertyForm::OnlyWrites(vec!["x".into()]))]);
+    }
+
+    let f=parse("component App\n  state mode = \"a\"\n  action go\n    mode = \"b\u{301}\u{200b}\"\n  view\n    text mode\n").unwrap();
+    let e=expand(&f).unwrap();
+    probe(&f,&e,&[prop(PropertyKind::Always,PropertyForm::Hold{name:"mode".into(),test:PropertyTest::In(vec![V::String("a".into()),V::String("c".into())])})]);
+
+    for (initial, expr) in [
+        ("0", "n + 1"),
+        ("0", "identity(x)"),
+        ("0", "n"),
+        ("0", "-1"),
+        ("0", "-0"),
+        ("0.1", "42"),
+        ("0", "performanceNow()"),
+        ("0", "floor(performanceNow())"),
+        ("0", "[1, 2].length"),
+        ("0", "max(0, n)"),
+        ("0", "n * 2"),
+        ("true", "n == false"),
+        ("none", "some(0)"),
+        ("\"a\"", "\"hello\""),
+        ("0", "true ? 1 : 2"),
+        ("0", "x"),
+        ("0", "missing"),
+        ("0", "n - 1"),
+    ] {
+        let src=format!("component App\n  state n = {initial}\n  derive mirror = n\n  action write(x: number)\n    n = {expr}\n  view\n    button \"run\" press=write(1)\n");
+        let src=if expr.starts_with("identity") {format!("fn identity(a: number) -> number = a\n{src}")} else {src};
+        let f = parse(&src).unwrap();
+        let e = expand(&f).unwrap();
+        let mut ps = vec![];
+        for name in ["n", "mirror", "missing"] {
+            for test in [
+                PropertyTest::Whole,
+                PropertyTest::In(vec![
+                    V::Number(0.),
+                    V::Number(1.),
+                    V::Bool(true),
+                    V::String("a".into()),
+                    V::None,
+                ]),
+                PropertyTest::Stays(V::Number(1.)),
+            ] {
+                ps.push(prop(
+                    PropertyKind::Always,
+                    PropertyForm::Hold {
+                        name: name.into(),
+                        test,
+                    },
+                ))
+            }
+        }
+        probe(&f, &e, &ps)
+    }
+    for body in [
+        "n = 1",
+        "n = 1\n    m = 2",
+        "copyText(\"ok\")",
+        "absent()",
+        "send saved = keep(1)",
+        "other()",
+    ] {
+        let src=format!("component App\n  state n = 0\n  state m = 0\n  action go\n    {body}\n  action other\n    n = 0\n  view\n    button \"run\" press=go\n");
+        let f = parse(&src).unwrap();
+        let mut e = expand(&f).unwrap();
+        let mut ps = vec![];
+        for k in [
+            PropertyKind::After("go".into()),
+            PropertyKind::Clock,
+            PropertyKind::Always,
+            PropertyKind::After("missing".into()),
+        ] {
+            for names in [vec![], vec!["n".into()], vec!["z".into()]] {
+                ps.push(prop(k.clone(), PropertyForm::OnlyWrites(names)))
+            }
+        }
+        probe(&f, &e, &ps);
+        e.root.actions[0].body.insert(
+            0,
+            Stmt::Command {
+                name: "go".into(),
+                args: vec![],
+                span: e.root.span,
+            },
+        );
+        probe(&f, &e, &ps)
+    }
+}
+
+pub fn budgets() {
+    let test = |f:&File| {
+        let e=expand(f).unwrap();
+        let tests=[PropertyTest::Whole, PropertyTest::In(vec![V::Number(1.),V::Number(-1.)])];
+        let ps:Vec<_>=tests.into_iter().map(|test|prop(PropertyKind::Always,PropertyForm::Hold{name:"n".into(),test})).collect();
+        probe(f,&e,&ps)
+    };
+    for depth in [127,128,129] {
+        let mut f=parse("component App\n  state n = 1\n  view\n    text n\n").unwrap();
+        let at=f.components[0].span;
+        let mut e=Expr::Number(1.,at);
+        for _ in 1..depth {e=Expr::Unary(UnOp::Neg,Box::new(e),at)}
+        f.components[0].states[0].expr=e;
+        test(&f);
+    }
+    // Counting a call and its body, cost(0)=2 and cost(i)=2+2*cost(i-1).
+    // The condition is skipped by the abstract interpreter.
+    let mut functions="fn branch0() -> number = 1\n".to_string();
+    for i in 1..=10 {
+        let j=i-1;
+        functions+=&format!("fn branch{i}() -> number = true ? branch{j}() : branch{j}()\n");
+    }
+    for pad in 1..=3 {
+        let mut f=parse(&format!("{functions}component App\n  state n = branch10()\n  view\n    text n\n")).unwrap();
+        let at=f.components[0].span;
+        let n=&mut f.components[0].states[0].expr;
+        for _ in 0..pad {*n=Expr::Unary(UnOp::Neg,Box::new(n.clone()),at)}
+        test(&f);
+    }
+    for count in [31,32,33] {
+        let mut src="component App\n  state n = 0\n  action go\n".to_string();
+        for i in 1..count {src+=&format!("    n = {i}\n")}
+        test(&parse(&(src+"  view\n    text n\n")).unwrap());
+    }
+    for n in [1e-7,1e-5,1e-4,1e15,1e16,-1.75,0.0,-0.0,1.25e-18] {
+        let mut f=parse("component App\n  state n = 0\n  view\n    text n\n").unwrap();
+        f.components[0].states[0].expr=Expr::Number(n,f.components[0].span);
+        test(&f)
+    }
+}

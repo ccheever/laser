@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-data/crypto/src/lib.rs,205,src,complete,0,uuid.lsrk stream.lsrk sha512.lsrk digest.lsrk,Rechecking with harvested vectors
+data/crypto/src/lib.rs,205,src,complete,3,uuid.lsrk stream.lsrk sha512.lsrk digest.lsrk,108 vector operations and 165 exact-js-ibex tests

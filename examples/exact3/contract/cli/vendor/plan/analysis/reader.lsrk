@@ -1,0 +1,144 @@
+// Tape slots hold kind, two payload words, child count, subtree end,
+// decoded key offset and length, and the parent. Slot zero is absence.
+const PA_ERRORS: Slice[u8]=b"|expected string|unterminated string|unterminated escape|invalid Unicode escape|missing low surrogate|invalid low surrogate|invalid Unicode scalar|invalid escape|unescaped control character|expected a value|invalid literal|expected digit|invalid number|number is not finite|expected :|expected ,|depth exceeds 32|trailing input|duplicate key"
+
+fn pa_white(s: Slice[u8], i: u32) -> u32:
+	for p in i..<s.len:
+		let c=s[p]
+		if c!=32 and c!=10 and c!=13 and c!=9: return p
+	return s.len
+
+fn pa_peek(s: Slice[u8], at: u32) -> u32:
+	if at>=s.len: return PA_FULL
+	return as_u32(s[at])
+
+fn pa_digits(s: Slice[u8], edit r: PaReader) -> bool:
+	facets no_gc, fuel
+	let start=r.at
+	while r.at<s.len and s[r.at]>=48 and s[r.at]<=57: r.at+=1
+	return r.at>start
+
+fn pa_parse_number(s: Slice[u8], edit r: PaReader, edit w: Slice[u32], node: u32) -> u32:
+	let start=r.at
+	if s[r.at]==45: r.at+=1
+	if pa_peek(s:, at: r.at)==48:
+		r.at+=1
+	else:
+		if not pa_digits(s:, edit r:): return 12
+	if pa_peek(s:, at: r.at)==46:
+		r.at+=1
+		if not pa_digits(s:, edit r:): return 12
+	let x=pa_peek(s:, at: r.at)
+	if x==69 or x==101:
+		r.at+=1
+		let sign=pa_peek(s:, at: r.at)
+		if sign==43 or sign==45: r.at+=1
+		if not pa_digits(s:, edit r:): return 12
+	let v=num_read_decimal(s: s.tail(start).take(r.at-start), single: false)
+	if v.status!=0: return 13
+	if ((v.bits>>52)&2047)==2047: return 14
+	w[node]=0
+	w[node+1]=as_u32(v.bits)
+	w[node+2]=as_u32(v.bits>>32)
+	return 0
+
+fn pa_key_lookup(w: Slice[u32], text: Slice[u8], begin, end: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i=begin
+	while i<end:
+		if pa_eq(a: key, b: text.tail(w[i+5]).take(w[i+6])): return i
+		i=w[i+4]
+	return 0
+
+fn pa_token(s: Slice[u8], edit r: PaReader, edit w: Slice[u32], edit d: Slice[u8], node: u32) -> u32:
+	let b=pa_peek(s:, at: r.at)
+	if b==34:
+		let q=pa_unquote(s:, at: r.at, loose: false, edit d:, p: r.text)
+		r.at=q.end
+		if q.error!=0: return q.error
+		if q.pos==PA_FULL: return PA_FULL
+		w[node]=2
+		w[node+1]=r.text
+		w[node+2]=q.pos-r.text
+		r.text=q.pos
+		return 0
+	if b==45 or (b>=48 and b<=57): return pa_parse_number(s:, edit r:, edit w:, node:)
+	if b==123 or b==91:
+		w[node]=5+pa_flag(b==123)
+		r.at+=1
+		return 0
+	if b==110:
+		if not pa_at(s:, i: r.at, key: b"null"): return 11
+		r.at+=4
+		w[node]=3
+		return 0
+	if b==116 or b==102:
+		if b==116 and not pa_at(s:, i: r.at, key: b"true"): return 11
+		if b==102 and not pa_at(s:, i: r.at, key: b"false"): return 11
+		r.at+=4+pa_flag(b==102)
+		w[node]=1
+		w[node+1]=pa_flag(b==116)
+		return 0
+	return 10
+
+fn pa_parse_key(s: Slice[u8], edit r: PaReader, edit w: Slice[u32], edit d: Slice[u8], parent, node: u32) -> u32:
+	let q=pa_unquote(s:, at: r.at, loose: false, edit d:, p: r.text)
+	r.at=q.end
+	if q.error!=0: return q.error
+	if q.pos==PA_FULL: return PA_FULL
+	r.at=pa_white(s:, i: r.at)
+	if pa_peek(s:, at: r.at)!=58: return 15
+	r.at+=1
+	let n=q.pos-r.text
+	w[node+5]=r.text
+	w[node+6]=n
+	if pa_key_lookup(w:, text: d, begin: parent+8, end: node, key: d.tail(r.text).take(n))!=0:
+		r.key=r.text
+		r.text=q.pos
+		return 19
+	r.text=q.pos
+	return 0
+
+fn pa_parse(s: Slice[u8], edit r: PaReader, edit w: Slice[u32], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var parent: u32=0
+	var depth: u32=0
+	while true:
+		r.at=pa_white(s:, i: r.at)
+		let node=r.used
+		if node>w.len or w.len-node<8: return PA_FULL
+		if parent!=0 and w[parent]==6:
+			let error=pa_parse_key(s:, edit r:, edit w:, edit d:, parent:, node:)
+			if error!=0: return error
+			r.at=pa_white(s:, i: r.at)
+		let b=pa_peek(s:, at: r.at)
+		if depth>=32 and (b==91 or b==123): return 17
+		let result=pa_token(s:, edit r:, edit w:, edit d:, node:)
+		if result!=0: return result
+		if parent!=0: w[parent+3]=w[parent+3]+1
+		w[node+3]=0
+		w[node+7]=parent
+		r.used+=8
+		if w[node]>=5:
+			r.at=pa_white(s:, i: r.at)
+			if pa_peek(s:, at: r.at)!=b+2:
+				parent=node
+				depth+=1
+				continue
+			r.at+=1
+		w[node+4]=r.used
+		while true:
+			r.at=pa_white(s:, i: r.at)
+			if parent==0:
+				if r.at!=s.len: return 18
+				return 0
+			let c=pa_peek(s:, at: r.at)
+			if c==44:
+				r.at+=1
+				break
+			if c!=93+32*pa_flag(w[parent]==6): return 16
+			r.at+=1
+			w[parent+4]=r.used
+			parent=w[parent+7]
+			depth-=1
+	return 0

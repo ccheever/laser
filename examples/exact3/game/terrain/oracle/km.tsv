@@ -1,0 +1,109 @@
+file	line	class	was	became	initial	seconds	followup
+road.lsrk	17	1	not	(removed)	refused	5	-
+road.lsrk	17	1	and	or	refused	5	-
+road.lsrk	17	1	and	or	refused	5	-
+road.lsrk	17	1	and	or	refused	5	-
+road.lsrk	17	1	and	or	refused	6	-
+road.lsrk	17	1	not (gm_finite(r.half) and gm_finite(r.verge) and gm_finite(r.offset) and gm_finite(r.width) and gm_finite(r.depth) and gm_finite(r.amp) and gm_finite(r.freq) and gm_finite(r.curve))	true	refused	5	-
+road.lsrk	17	1	and	or	refused	5	-
+road.lsrk	17	1	and	or	refused	4	-
+road.lsrk	17	1	and	or	refused	4	-
+road.lsrk	17	1	not (gm_finite(r.half) and gm_finite(r.verge) and gm_finite(r.offset) and gm_finite(r.width) and gm_finite(r.depth) and gm_finite(r.amp) and gm_finite(r.freq) and gm_finite(r.curve))	false	refused	4	-
+road.lsrk	18	1	<=	<	refused	6	-
+road.lsrk	18	1	<	<=	refused	5	-
+road.lsrk	18	1	r.half<=0.0 or r.verge<0.0 or r.width<=0.0	false	refused	5	-
+road.lsrk	18	1	<=	<	refused	4	-
+road.lsrk	18	1	r.half<=0.0 or r.verge<0.0 or r.width<=0.0	true	refused	3	-
+road.lsrk	18	1	or	and	refused	4	-
+road.lsrk	18	1	or	and	refused	4	-
+road.lsrk	27	1	a>=b	false	refused	3	-
+road.lsrk	27	1	a>=b	true	refused	5	-
+road.lsrk	27	1	>=	>	SURVIVED	4	see mutation-survivors.tsv
+road.lsrk	34	2	-	+	refused	4	-
+road.lsrk	35	1	t<=0.0	true	refused	6	-
+road.lsrk	35	1	<=	<	SURVIVED	3	see mutation-survivors.tsv
+road.lsrk	35	1	t<=0.0	false	refused	3	-
+road.lsrk	36	1	t>=1.0	false	refused	5	-
+road.lsrk	36	1	t>=1.0	true	refused	3	-
+road.lsrk	36	1	>=	>	SURVIVED	6	see mutation-survivors.tsv
+road.lsrk	37	2	-	+	refused	4	-
+road.lsrk	47	2	+	-	refused	4	-
+road.lsrk	54	2	+	-	refused	4	-
+road.lsrk	54	2	-	+	refused	3	-
+road.lsrk	55	2	-	+	refused	5	-
+road.lsrk	56	2	+	-	refused	4	-
+road.lsrk	60	2	+	-	refused	4	-
+road.lsrk	60	2	-	+	refused	4	-
+road.lsrk	65	2	+	-	refused	5	-
+road.lsrk	65	2	+	-	refused	4	-
+road.lsrk	69	1	dst.len<8	false	refused	6	-
+road.lsrk	69	1	dst.len<8	true	refused	6	-
+road.lsrk	69	1	<	<=	refused	3	-
+terrain.lsrk	18	1	g.cascades>3	true	refused	4	-
+terrain.lsrk	19	1	and	or	refused	6	-
+terrain.lsrk	19	1	not (gm_finite(g.x) and gm_finite(g.z) and gm_finite(g.right) and gm_finite(g.back) and g.right>g.x and g.back>g.z)	false	refused	6	-
+terrain.lsrk	35	1	>	>=	refused	4	-
+terrain.lsrk	36	1	and	or	refused	4	-
+terrain.lsrk	50	1	z>0	true	refused	4	-
+terrain.lsrk	61	1	false	true	refused	4	-
+terrain.lsrk	64	1	or	and	refused	5	-
+terrain.lsrk	73	1	and	or	refused	5	-
+terrain.lsrk	73	1	not (gm_finite(x) and gm_finite(z) and gm_finite(h))	false	refused	4	-
+terrain.lsrk	75	1	<	<=	refused	0	-
+terrain.lsrk	87	1	<	<=	refused	0	-
+terrain.lsrk	101	1	a.len<48	false	refused	5	-
+terrain.lsrk	101	1	<	<=	refused	5	-
+terrain.lsrk	124	1	<	<=	refused	4	-
+terrain.lsrk	125	1	<	<=	SURVIVED	5	see mutation-survivors.tsv
+terrain.lsrk	126	1	i<16	false	refused	5	-
+terrain.lsrk	126	1	<	<=	refused	5	-
+terrain.lsrk	127	1	i<20	false	refused	5	-
+terrain.lsrk	127	1	i<20	true	refused	4	-
+terrain.lsrk	128	1	i<24	true	refused	5	-
+terrain.lsrk	128	1	<	<=	refused	5	-
+terrain.lsrk	129	1	i<28	true	refused	4	-
+terrain.lsrk	140	1	i>=40 and i<48	false	refused	4	-
+terrain.lsrk	142	1	and	or	refused	5	-
+terrain.lsrk	144	1	i==3 or i==11 or i==19	true	refused	5	-
+terrain.lsrk	146	1	i==11	true	refused	3	-
+terrain.lsrk	146	1	==	!=	refused	5	-
+terrain.lsrk	147	1	==	!=	refused	5	-
+terrain.lsrk	157	1	or	and	refused	6	-
+terrain.lsrk	172	1	view	true	refused	5	-
+terrain.lsrk	174	1	state[0]==0 or not same	false	refused	4	-
+terrain.lsrk	174	1	==	!=	refused	4	-
+terrain.lsrk	179	1	state[1]!=0	true	refused	5	-
+terrain.lsrk	180	1	!=	==	refused	4	-
+terrain.lsrk	189	1	!=	==	refused	4	-
+terrain.lsrk	199	1	==	!=	refused	5	-
+terrain.lsrk	199	1	and	or	refused	4	-
+terrain.lsrk	199	1	and	or	refused	5	-
+terrain.lsrk	199	1	==	!=	refused	4	-
+shader.lsrk	5	1	<	<=	refused	0	-
+shader.lsrk	5	2	+	-	refused	3	-
+shader.lsrk	6	2	+	-	refused	4	-
+shader.lsrk	10	2	+	-	refused	4	-
+shader.lsrk	10	2	+	-	refused	3	-
+shader.lsrk	10	2	+	-	refused	3	-
+shader.lsrk	10	2	+	-	refused	4	-
+shader.lsrk	10	3	3	2	refused	5	-
+shader.lsrk	10	3	3	4	refused	4	-
+shader.lsrk	11	1	dst.len<size	false	refused	5	-
+shader.lsrk	11	1	dst.len<size	true	refused	4	-
+shader.lsrk	11	1	<	<=	refused	4	-
+shader.lsrk	12	3	0	1	refused	4	-
+shader.lsrk	13	3	10	11	refused	4	-
+shader.lsrk	13	3	10	9	refused	5	-
+shader.lsrk	14	2	+	-	refused	4	-
+shader.lsrk	14	3	1	2	refused	5	-
+shader.lsrk	14	3	1	0	refused	4	-
+shader.lsrk	15	3	10	9	refused	4	-
+shader.lsrk	15	3	10	11	refused	4	-
+shader.lsrk	16	2	+	-	refused	4	-
+shader.lsrk	16	3	1	0	refused	4	-
+shader.lsrk	16	3	1	2	refused	3	-
+shader.lsrk	17	3	10	11	refused	5	-
+shader.lsrk	17	3	10	9	refused	4	-
+shader.lsrk	18	2	+	-	refused	3	-
+shader.lsrk	18	3	1	0	refused	5	-
+shader.lsrk	18	3	1	2	refused	4	-

@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/block/src/bands.rs,315,src,complete,3,bands/edges.lsrk bands/project.lsrk bands/tree.lsrk bands/index.lsrk bands/wasm.lsrk,K owner and growable native arenas. Embedded fixture replayed. Block and parity suites exercise queries. Wasm uses bounded storage.
+layout/block/src/geometry.rs,687,src,complete,3,geometry/geometry.lsrk geometry/resolution.lsrk geometry/metrics.lsrk geometry/style_input.lsrk geometry/intrinsics.lsrk geometry/empty.lsrk,"K owns metrics, dimensions, intrinsic runs and empty answers. The bridge lends the caller’s tree and publishes into its arena. K graph publication privately tested."
+layout/block/src/logical.rs,310,src,complete,3,geometry/logical.lsrk geometry/vertical.lsrk,"K transforms, child space, placement and scroll overflow. Vertical paths ran on 1004 extra native cases only."
+layout/block/src/margin_trim.rs,134,src,complete,3,geometry/trim.lsrk geometry/metrics.lsrk geometry/style_input.lsrk,K owns the traversal and draft slots on caller storage. Host fetches the requested node and supplies capacity.
+layout/block/tests/features/length_math.rs,195,test,replayed,3,geometry/resolution.lsrk geometry/metrics.lsrk geometry/oracle/values.lsrk,Both tests call K dimension resolution using layout/api lengths. The frame scheduler remains Rust.
+layout/block/tests/features/margin_trim.rs,97,test,replayed,3,geometry/trim.lsrk geometry/oracle/trim_check.lsrk,Both feature tests invoke K for every resolution. Cold and resumed layouts retain Rust scheduling.
+layout/block/tests/ratio_sizing.rs,240,test,replayed,3,geometry/metrics.lsrk geometry/oracle/sizing.lsrk,All five tests call K metric construction. The frame scheduler remains Rust.

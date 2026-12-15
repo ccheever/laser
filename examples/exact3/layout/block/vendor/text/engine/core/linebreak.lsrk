@@ -1,0 +1,321 @@
+from "shared.lsrk" import TeToken, TeBreakState, TeWork
+
+// A full row is byte, forced, then three words per history. The end
+// marker repeats its incoming history because there is no lookahead.
+const TE_ABSENT: u32=0xffffffff
+
+fn te_break_new() -> TeBreakState:
+	return TeBreakState(last_cp: 0, last_cls: TE_ABSENT, last_zwj: 0, before_cp: 0, before_cls: TE_ABSENT, before_zwj: 0, non_space: TE_ABSENT, initial_quote_after_prefix: 0, numeric: 0, numeric_close: 0, ri_odd: 0)
+
+fn te_empty_token() -> TeToken:
+	return TeToken(byte: 0, cp: 0, cls: TE_ABSENT, zwj_end: 0)
+
+@export_abi
+pub fn te_mandatory(cls: u32) -> bool:
+	return cls==TT_LB_BK or cls==TT_LB_CR or cls==TT_LB_LF or cls==TT_LB_NL
+
+fn te_lb_east(cp: u32) -> bool:
+	if cp<128: return false
+	let w=tt_east_asian_width(cp)
+	return w==TT_EA_W or w==TT_EA_F or w==TT_EA_H
+
+fn te_lb_initial(cp: u32) -> bool:
+	if cp<128 or not tt_is_pi_or_pf(cp): return false
+	return cp==0xab or cp==0x2018 or cp==0x201b or cp==0x201c or cp==0x201f or cp==0x2039 or cp==0x2e02 or cp==0x2e04 or cp==0x2e09 or cp==0x2e0c or cp==0x2e1c or cp==0x2e20
+
+fn te_lb_final(cp: u32) -> bool:
+	return cp>=128 and tt_is_pi_or_pf(cp) and not te_lb_initial(cp)
+
+fn te_lb_aksara(cls, cp: u32) -> bool:
+	return cls==TT_LB_AK or cls==TT_LB_AS or cp==0x25cc
+
+fn te_token(byte, cp: u32, strict: bool) -> TeToken:
+	facets no_gc
+	let raw=tt_line_break_class(cp)
+	var cls=raw
+	if raw==TT_LB_AI or raw==TT_LB_SG or raw==TT_LB_XX: cls=TT_LB_AL
+	if raw==TT_LB_SA:
+		cls=TT_LB_AL
+		if tt_is_mn_or_mc(cp): cls=TT_LB_CM
+	if raw==TT_LB_CJ:
+		cls=TT_LB_ID
+		if strict: cls=TT_LB_NS
+	return TeToken(byte:, cp:, cls:, zwj_end: te_flag(raw==TT_LB_ZWJ))
+
+// False means the previous token absorbed the scalar under LB9.
+// The caller commits the previous token only when this returns true.
+fn te_push_token(edit last: TeToken, token: TeToken) -> bool:
+	facets no_gc
+	if token.cls==TT_LB_CM or token.cls==TT_LB_ZWJ:
+		let c=last.cls
+		if c!=TE_ABSENT and not te_mandatory(c) and c!=TT_LB_SP and c!=TT_LB_ZW:
+			last.zwj_end=token.zwj_end
+			return false
+		last=TeToken(byte: token.byte, cp: 65, cls: TT_LB_AL, zwj_end: token.zwj_end)
+		return true
+	last=token
+	return true
+
+fn te_break_push(edit state: TeBreakState, token: TeToken) -> bool:
+	facets no_gc
+	let c=token.cls
+	let a=state.last_cls
+	if c!=TT_LB_SP:
+		let prefix=a==TE_ABSENT or te_mandatory(a) or a==TT_LB_OP or a==TT_LB_QU or a==TT_LB_GL or a==TT_LB_SP or a==TT_LB_ZW
+		state.initial_quote_after_prefix=te_flag(prefix and te_lb_initial(token.cp))
+		state.non_space=c
+	state.numeric_close=te_flag((c==TT_LB_CL or c==TT_LB_CP) and state.numeric!=0)
+	state.numeric=te_flag(c==TT_LB_NU or (state.numeric!=0 and (c==TT_LB_SY or c==TT_LB_IS)))
+	state.ri_odd=te_flag(c==TT_LB_RI and state.ri_odd==0)
+	state.before_cp=state.last_cp
+	state.before_cls=a
+	state.before_zwj=state.last_zwj
+	state.last_cp=token.cp
+	state.last_cls=c
+	state.last_zwj=token.zwj_end
+	return true
+
+fn te_lb_close(c: u32) -> bool:
+	return c==TT_LB_CL or c==TT_LB_CP or c==TT_LB_EX or c==TT_LB_SY
+
+fn te_lb_alpha(c: u32) -> bool:
+	return c==TT_LB_AL or c==TT_LB_HL
+
+fn te_lb_money(c: u32) -> bool:
+	return c==TT_LB_PO or c==TT_LB_PR
+
+fn te_lb_hangul(c: u32) -> bool:
+	return c==TT_LB_JL or c==TT_LB_JV or c==TT_LB_JT or c==TT_LB_H2 or c==TT_LB_H3
+
+fn te_lb_hyphen(c: u32) -> bool:
+	return c==TT_LB_HY or c==TT_LB_HH
+
+// Rules are ordered. In particular LB18 follows quotation and numeric
+// separators, and the RI rule counts pairs rather than runs.
+fn te_break_allows(state: TeBreakState, right, next, after: TeToken) -> bool:
+	facets no_gc
+	let a=state.last_cls
+	let b=right.cls
+	let prev=state.before_cls
+	let n=next.cls
+	let ns=state.non_space
+	if a==TE_ABSENT: return false
+	if a==TT_LB_CR and b==TT_LB_LF: return false
+	if te_mandatory(a): return true
+	if te_mandatory(b) or b==TT_LB_SP or b==TT_LB_ZW: return false
+	if ns==TT_LB_ZW: return true
+	if state.last_zwj!=0 or a==TT_LB_WJ or b==TT_LB_WJ or a==TT_LB_GL: return false
+	if b==TT_LB_GL and a!=TT_LB_SP and not te_lb_hyphen(a): return false
+	if te_lb_close(b) or ns==TT_LB_OP or state.initial_quote_after_prefix!=0: return false
+	if b==TT_LB_QU and te_lb_final(right.cp):
+		if n==TE_ABSENT or te_mandatory(n) or n==TT_LB_SP or n==TT_LB_GL or n==TT_LB_WJ or te_lb_close(n) or n==TT_LB_QU or n==TT_LB_IS or n==TT_LB_ZW: return false
+	if a==TT_LB_SP and b==TT_LB_IS and n==TT_LB_NU: return true
+	if b==TT_LB_IS or ((ns==TT_LB_CL or ns==TT_LB_CP) and b==TT_LB_NS): return false
+	if ns==TT_LB_B2 and b==TT_LB_B2: return false
+	if a==TT_LB_SP: return true
+	if b==TT_LB_QU and (not te_lb_initial(right.cp) or not te_lb_east(state.last_cp) or not te_lb_east(next.cp)): return false
+	if a==TT_LB_QU and (not te_lb_final(state.last_cp) or not te_lb_east(right.cp) or not te_lb_east(state.before_cp)): return false
+	if a==TT_LB_CB or b==TT_LB_CB: return true
+	if te_lb_hyphen(a) and te_lb_alpha(b):
+		if prev==TE_ABSENT or te_mandatory(prev) or prev==TT_LB_SP or prev==TT_LB_ZW or prev==TT_LB_CB or prev==TT_LB_GL: return false
+	if b==TT_LB_BA or te_lb_hyphen(b) or b==TT_LB_NS or b==TT_LB_IN or a==TT_LB_BB: return false
+	if prev==TT_LB_HL and te_lb_hyphen(a) and b!=TT_LB_HL: return false
+	if a==TT_LB_SY and b==TT_LB_HL: return false
+	if te_lb_alpha(a) and (b==TT_LB_NU or te_lb_money(b)): return false
+	if te_lb_alpha(b) and (a==TT_LB_NU or te_lb_money(a)): return false
+	if a==TT_LB_PR and (b==TT_LB_ID or b==TT_LB_EB or b==TT_LB_EM): return false
+	if (a==TT_LB_ID or a==TT_LB_EB or a==TT_LB_EM) and b==TT_LB_PO: return false
+	if (state.numeric!=0 or state.numeric_close!=0) and te_lb_money(b): return false
+	if b==TT_LB_NU and (state.numeric!=0 or a==TT_LB_HY or a==TT_LB_IS or te_lb_money(a)): return false
+	if te_lb_money(a) and b==TT_LB_OP and (n==TT_LB_NU or (n==TT_LB_IS and after.cls==TT_LB_NU)): return false
+	if a==TT_LB_JL and (b==TT_LB_JL or b==TT_LB_JV or b==TT_LB_H2 or b==TT_LB_H3): return false
+	if (a==TT_LB_JV or a==TT_LB_H2) and (b==TT_LB_JV or b==TT_LB_JT): return false
+	if (a==TT_LB_JT or a==TT_LB_H3) and b==TT_LB_JT: return false
+	if (te_lb_hangul(a) and b==TT_LB_PO) or (a==TT_LB_PR and te_lb_hangul(b)): return false
+	if te_lb_alpha(a) and te_lb_alpha(b): return false
+	let left_aksara=te_lb_aksara(cls: a, cp: state.last_cp)
+	let right_aksara=te_lb_aksara(cls: b, cp: right.cp)
+	if a==TT_LB_AP and right_aksara: return false
+	if left_aksara and (b==TT_LB_VF or b==TT_LB_VI): return false
+	if a==TT_LB_VI and te_lb_aksara(cls: prev, cp: state.before_cp) and (b==TT_LB_AK or right.cp==0x25cc): return false
+	if left_aksara and right_aksara and n==TT_LB_VF: return false
+	if a==TT_LB_IS and te_lb_alpha(b): return false
+	if (te_lb_alpha(a) or a==TT_LB_NU) and b==TT_LB_OP and not te_lb_east(right.cp): return false
+	if a==TT_LB_CP and (te_lb_alpha(b) or b==TT_LB_NU) and not te_lb_east(state.last_cp): return false
+	if state.ri_odd!=0 and b==TT_LB_RI: return false
+	if b==TT_LB_EM and (a==TT_LB_EB or (tt_is_unassigned_cn(state.last_cp) and tt_is_extended_pictographic(state.last_cp))): return false
+	return true
+
+// One uncommitted token lets LB9 consume an arbitrary suffix without
+// allocating or rescanning. The caller retains two completed successors.
+record TeLbReader:
+	byte: u32
+	open_token: TeToken
+
+fn te_lb_read(text: Slice[u8], edit reader: TeLbReader) -> TeToken:
+	facets no_gc, fuel
+	var current=reader.open_token
+	while reader.byte<text.len:
+		let byte=reader.byte
+		let decoded=base_scalar(s: text, at: byte)
+		reader.byte=as_u32(decoded>>32)
+		let token=te_token(byte:, cp: as_u32(decoded), strict: true)
+		let old=current
+		if te_push_token(edit last: current, token:) and old.cls!=TE_ABSENT:
+			reader.open_token=current
+			return old
+	reader.open_token=te_empty_token()
+	return current
+
+fn te_lb_pack(cp, cls: u32, zwj: u8) -> u32:
+	if cls==TE_ABSENT: return TE_ABSENT
+	return cp|(cls<<21)|(as_u32(zwj)<<27)
+
+fn te_lb_unpack(word: u32) -> TeToken:
+	if word==TE_ABSENT: return te_empty_token()
+	return TeToken(byte: 0, cp: word&0x1fffff, cls: (word>>21)&63, zwj_end: as_u8((word>>27)&1))
+
+fn te_lb_restore(last, before, flags: u32) -> TeBreakState:
+	let a=te_lb_unpack(last)
+	let b=te_lb_unpack(before)
+	var ns=flags&63
+	if ns==63: ns=TE_ABSENT
+	return TeBreakState(last_cp: a.cp, last_cls: a.cls, last_zwj: a.zwj_end, before_cp: b.cp, before_cls: b.cls, before_zwj: b.zwj_end, non_space: ns, initial_quote_after_prefix: as_u8((flags>>6)&1), numeric: as_u8((flags>>7)&1), numeric_close: as_u8((flags>>8)&1), ri_odd: as_u8((flags>>9)&1))
+
+fn te_lb_write(state: TeBreakState, edit dst: Slice[u32], at: u32) -> bool:
+	dst[at]=te_lb_pack(cp: state.last_cp, cls: state.last_cls, zwj: state.last_zwj)
+	dst[at+1]=te_lb_pack(cp: state.before_cp, cls: state.before_cls, zwj: state.before_zwj)
+	dst[at+2]=(state.non_space&63)|(as_u32(state.initial_quote_after_prefix)<<6)|(as_u32(state.numeric)<<7)|(as_u32(state.numeric_close)<<8)|(as_u32(state.ri_odd)<<9)
+	return true
+
+// Keep the three-token window between native output pages. The portable
+// slice writer drives the same loop and checks for the final marker.
+record TeLbWindow:
+	reader: TeLbReader
+	right: TeToken
+	next: TeToken
+	after: TeToken
+	state: TeBreakState
+	done: u8
+
+fn te_lb_begin(text: Slice[u8], seed: TeBreakState) -> TeLbWindow:
+	facets no_gc, fuel
+	var reader=TeLbReader(byte: 0, open_token: te_empty_token())
+	let right=te_lb_read(text:, edit reader:)
+	let next=te_lb_read(text:, edit reader:)
+	let after=te_lb_read(text:, edit reader:)
+	return TeLbWindow(reader:, right:, next:, after:, state: seed, done: 0)
+
+fn te_lb_page(text: Slice[u8], edit window: TeLbWindow, histories: bool, edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var reader=window.reader
+	var right=window.right
+	var next=window.next
+	var after=window.after
+	var state=window.state
+	var p: u32=0
+	var count: u32=0
+	var stride: u32=1
+	if histories: stride=8
+	while true:
+		let end=right.cls==TE_ABSENT
+		let emit=end or te_break_allows(state:, right:, next:, after:)
+		let initial=state
+		if not end:
+			let advanced=te_break_push(edit state:, token: right)
+		if emit:
+			if dst.len-p<stride: return -2
+			dst[p]=right.byte
+			if end: dst[p]=text.len
+			if histories:
+				dst[p+1]=as_u32(te_flag(te_mandatory(initial.last_cls)))
+				let stored=te_lb_write(state: initial, edit dst:, at: p+2)
+				let lookahead=te_lb_write(state:, edit dst:, at: p+5)
+			p+=stride
+			count+=1
+		if end:
+			window.done=1
+			break
+		right=next
+		next=after
+		after=te_lb_read(text:, edit reader:)
+		if p==dst.len: break
+	window.reader=reader
+	window.right=right
+	window.next=next
+	window.after=after
+	window.state=state
+	return as_i64(count)
+
+fn te_lb_scan(text: Slice[u8], seed: TeBreakState, histories: bool, edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if base_validate(text)!=as_u64(text.len): return -1
+	var window=te_lb_begin(text:, seed:)
+	let n=te_lb_page(text:, edit window:, histories:, edit dst:)
+	if n<0: return n
+	if window.done==0: return -2
+	return n
+
+@export_abi
+pub fn te_linebreak_boundaries(text: Slice[u8], edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	certify no_alloc
+	return te_lb_scan(text:, seed: te_break_new(), histories: false, edit dst:)
+
+@export_abi
+pub fn te_opportunities(text: Slice[u8], seed: TeBreakState, edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	certify no_alloc
+	return te_lb_scan(text:, seed:, histories: true, edit dst:)
+
+// CSS requests strictness only for CJ. The next call supplies that one
+// answer. The pending charge also covers a scalar resumed after a yield.
+record TeTokenCursor:
+	byte: u32
+	count: u32
+	phase: u32
+	gathered: u32
+
+fn te_tokens_page(text: Slice[u8], strict: bool, first: u32, edit cursor: TeTokenCursor, edit work: TeWork, edit dst: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	if cursor.phase==4: return 0
+	if cursor.phase==0 and cursor.byte==0 and base_validate(text)!=as_u64(text.len): return -1
+	while cursor.byte<text.len:
+		if cursor.phase==0:
+			cursor.phase=1
+			if te_work_due(edit work:): return 1
+		let byte=cursor.byte
+		let decoded=base_scalar(s: text, at: byte)
+		let cp=as_u32(decoded)
+		if cursor.phase==1 and tt_line_break_class(cp)==TT_LB_CJ:
+			cursor.phase=2
+			return 2
+		let token=te_token(byte:, cp:, strict:)
+		var last=te_empty_token()
+		var pos: u32=0
+		if cursor.count!=0:
+			pos=(cursor.count-first-1)*2
+			last=te_lb_unpack(dst[pos+1])
+		if te_push_token(edit last:, token:):
+			if cursor.count-first>=dst.len/2: return -2
+			pos=(cursor.count-first)*2
+			dst[pos]=byte
+			cursor.count+=1
+		dst[pos+1]=te_lb_pack(cp: last.cp, cls: last.cls, zwj: last.zwj_end)
+		cursor.byte=as_u32(decoded>>32)
+		cursor.phase=0
+	// Work::Parts gathers even its empty final part. Each Rust token
+	// with its index fits the 16-byte charge on both supported widths.
+	if work.scheduled!=0:
+		var parts: u32=1
+		if cursor.count>0: parts=(cursor.count-1)/256+1
+		cursor.phase=3
+		while cursor.gathered<parts:
+			cursor.gathered+=1
+			if te_work_due(edit work:): return 1
+	cursor.phase=4
+	return 0
+
+fn te_tokens_step(text: Slice[u8], strict: bool, edit cursor: TeTokenCursor, edit work: TeWork, edit dst: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	return te_tokens_page(text:, strict:, first: 0, edit cursor:, edit work:, edit dst:)

@@ -1,0 +1,144 @@
+fn sr_no_frame() -> srFrame:
+	facets no_gc
+	return srFrame(tag: 0,session: 0,origin: 0,offset: 0,data: 0,n: 0,next: 0,used: 0)
+
+fn sr_one(b: Arena[u8], p,n: u32, offset: u64) -> bool:
+	facets no_gc, fuel
+	let first=4096-as_u32(offset%4096)
+	if n<32: return false
+	var prefix: u64=0
+	for j in 0..<8:
+		var i=j
+		if j>=first: i+=8
+		prefix=prefix|(as_u64(b.at(p+i))<<as_u64(8*j))
+	let length=as_u32(prefix&as_u64(4294967295))
+	if as_u32(prefix>>32)!=~length or length>n-32: return false
+	let size=length+32
+	if size<=first: return n==size
+	return n==size+((size-first+4087)/4088)*8
+
+// Materialize only the logical frame. The two CRC fields protect
+// different regions and use different reflected polynomials.
+fn sr_frame(edit b: Arena[u8], place: srPlace, at: u32) -> srFrame:
+	facets no_gc, fuel
+	let none=sr_no_frame()
+	if at>place.end or place.end-at<64: return none
+	let h=b.len
+	var need: u32=64
+	var cursor=at
+	while b.len-h<need:
+		if cursor!=at and cursor%4096==0:
+			if place.end-cursor<8 or not sr_zero(b: b, p: place.base+cursor, end: place.base+cursor+8): return none
+			cursor+=8
+		var n=4096-cursor%4096
+		if n>need-(b.len-h): n=need-(b.len-h)
+		if n>place.end-cursor or not sr_copy(edit b: b, p: place.base+cursor, n: n): return none
+		cursor+=n
+		if b.len-h==64:
+			let count=sr32(b: b, p: h+56)
+			if count>5242880 or count>place.end-at: return none
+			need=64+count
+	let tag=sr64(b: b, p: h)
+	var kind: u32=0
+	if tag==0x3270756f72477845: kind=1
+	if tag==0x327972746e457845: kind=2
+	if tag==0x32726f6f6c467845: kind=3
+	if kind==0 or sr_cmp(b: b, p: h+8, n: 24, q: place.owner, m: 24)!=1: return none
+	var n=need-64
+	if (kind==3)!=(n==0): return none
+	let p=h+64
+	var c=~sr_crc(b: b, p: h, end: h+60, poly: SR_IEEE)
+	for i in 0..<n:
+		c=sr_step(c: c, polynomial: SR_IEEE, b: b.at(p+i))
+	if ~c!=sr32(b: b, p: h+60): return none
+	let offset=sr64(b: b, p: h+48)
+	if offset==SR_MAX:
+		if n!=4032 or at%4096!=0 or b.at(p)!=1 or b.at(p+1)>1: return none
+		if not sr_zero(b: b, p: p+2, end: p+8) or not sr_zero(b: b, p: p+28, end: p+32) or not sr_zero(b: b, p: p+68, end: p+4032): return none
+		n=68
+	else:
+		if kind!=3 and not sr_one(b: b, p: p, n: n, offset: offset): return none
+	return srFrame(tag: kind,session: sr64(b: b, p: h+32),origin: sr64(b: b, p: h+40),offset: offset,data: p,n: n,next: cursor,used: 0)
+
+fn sr_next(edit b: Arena[u8], place: srPlace, base,used: u32) -> srFrame:
+	facets no_gc, fuel
+	let none=sr_no_frame()
+	var tag: u32=2
+	if used==0 and place.at==place.origin: tag=1
+	if base>place.end or used>place.end-base: return none
+	let pos=base+used
+	let inside=used==0 and place.at!=place.origin
+	if not inside and (pos%4096!=0 or place.end-pos<56 or sr64(b: b, p: place.base+pos+48)!=SR_MAX):
+		var f=sr_frame(edit b: b, place: place, at: pos)
+		if f.tag==tag and f.origin==as_u64(place.origin) and f.offset!=SR_MAX and (place.fresh or f.session==place.session):
+			f.used=f.next-base
+			return f
+	let boundary=sr_align(pos)
+	var end=boundary
+	if base!=place.at: end+=8192
+	if end>place.end or not sr_zero(b: b, p: place.base+pos, end: place.base+end): return none
+	let primary=place.at+(boundary-base)
+	for i in 0..<2:
+		var f=sr_frame(edit b: b, place: place, at: primary+i*4096)
+		if f.tag!=tag or f.origin!=as_u64(place.origin) or f.offset!=SR_MAX: continue
+		if as_u32(b.at(f.data+1))!=i or sr64(b: b, p: f.data+8)!=as_u64(primary) or sr64(b: b, p: f.data+16)!=as_u64(primary-place.origin): continue
+		if not place.fresh and f.session!=place.session: return none
+		f.used=boundary-base+8192
+		return f
+	return none
+
+fn sr_group(edit b: Arena[u8], place: srPlace, edit frames: Arena[srFrame], edit group: srGroup) -> u32:
+	facets no_gc, fuel
+	frames.clear()
+	var s=place
+	let first=sr_next(edit b: b, place: s, base: s.at, used: 0)
+	if first.tag!=0:
+		s.fresh=false
+		s.session=first.session
+	var copy=SR_NONE
+	for j in 1..<17:
+		let base=s.at+j*4096
+		if base>=s.end: break
+		let f=sr_next(edit b: b, place: s, base: base, used: 0)
+		if f.tag==0: continue
+		var other=s
+		other.session=f.session
+		other.fresh=false
+		var used=f.used
+		while true:
+			let v=sr_next(edit b: b, place: other, base: base, used: used)
+			if v.tag==0: break
+			used=v.used
+		if sr_align(s.at+used)+(s.at-s.origin)==base:
+			copy=base
+			s=other
+			break
+	if first.tag==0 and copy==SR_NONE: return 0
+	var used: u32=0
+	var whole=true
+	while true:
+		let a=sr_next(edit b: b, place: s, base: s.at, used: used)
+		var d=sr_no_frame()
+		if copy!=SR_NONE: d=sr_next(edit b: b, place: s, base: copy, used: used)
+		if a.tag==0 and d.tag==0: break
+		if a.tag!=0 and d.tag!=0:
+			if a.offset!=d.offset or sr_cmp(b: b, p: a.data, n: a.n, q: d.data, m: d.n)!=1: return SR_SEQUENCE
+		else:
+			whole=false
+		var chosen=a
+		if a.tag==0: chosen=d
+		if not frames.push(chosen): return SR_SPACE
+		used=chosen.used
+	let boundary=sr_align(s.at+used)
+	let span=s.at+used-s.origin
+	let named=boundary+(s.at-s.origin)
+	group.session=s.session
+	if span>65536:
+		if copy!=SR_NONE: return SR_SEQUENCE
+		group.whole=true
+		group.next=boundary
+	else:
+		if copy<named: return SR_SEQUENCE
+		group.whole=whole and copy==named
+		group.next=sr_align(boundary+span)
+	return 1

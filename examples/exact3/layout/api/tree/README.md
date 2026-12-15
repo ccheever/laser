@@ -1,0 +1,269 @@
+# exact-layout tree interface
+
+This is the contract for the tree group. The implementation and evidence status for
+each file is in coverage.csv. The names follow the lead's index. Trait calls on
+SimpleTree specialize to the corresponding concrete operation.
+
+| State | Owner and lifetime |
+|---|---|
+| Node slots, generations, free stack, child order, refusal words, ancestor counts | LaSimpleTree allocates in session storage. Only live generation matches may be read. Anonymous keys borrow the owner. |
+| Immutable style, tracks, columns, text and optional leaf handles | Tree installs values and publishes projections. The lengths group supplies expression and property services. Leaf owns measurement calls. |
+| Turn, natural generation, source identity and text versions | Tree advances counters. A new session gets a distinct source identity. Restoring fields restores their version and leaves the counters advanced. |
+| Removal journal | Tree records removed keys after subscription. Jobs drains in order. |
+| Cursor and text checkpoint | Caller owns one walk. A measured walk needs no text checkpoint. |
+| Field snapshots, removed slots, bitmap and ancestor undo | Tree transfers snapshots to txn, which returns them in reverse on rollback or retires on commit. Tree charges each resumed walk. |
+| State dump | Caller owns the output buffer. Tree emits fields in slot order and excludes the turn. |
+
+## Checking the port
+
+From this directory, with the lane environment sourced, run `./check.sh`.
+Use `./check.sh build` for just the two Lean gates and release builds,
+`./check.sh bench` for the paired scan samples and `./oracle/audit.sh`
+for a separate kmutate pass. The audit samples one generated fault from
+each implementation file. Increase TREE_FAULTS for a wider sample.
+A content hash avoids rerunning an identical passing replay within the
+audit. The main gate always regenerates Rust observations and compares
+them with the committed vectors. Use `./check.sh record trial` only for
+an intentional refresh.
+
+A standalone checkout requires LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR and RUST_TREE as in PORTING.md, plus the Rust toolchain
+at the Exact3 pin. The check uses the parent API scripts, joins core and
+lengths first. Tests also use leaf/table.lsrk and the graph and transaction
+services required for journal checks. The standalone
+build uses the unchanged base 002 text module here. The combined build
+gets that same module once from text/SOURCES.
+
+## Ownership at the Rust boundary
+
+Production K in SOURCES allocates slots, immutable style and text blocks,
+child arrays and undo holds inside caller-supplied memory. It computes
+dependency counts once per shared style. Leaf objects remain opaque and
+the leaf service owns the source table. Transactions own the order in
+which snapshots are returned. The tree alone reverses the slot edits
+and charges ancestor repair. See NOTES.md for buffer and retry contracts.
+
+In the integrated run Rust still owns SimpleTree's backing slots, nested
+Debug implementations and Rc lifetimes. The projected read, admission,
+order, job-mutation and child-walk operations run in K. The adapter lends
+single rows or sibling arrays on demand. Rust also executes the original
+high-level insert, edit and undo bodies in that run. Their standalone K
+counterparts are checked separately. The tests use stock job orchestration.
+The adapters copy a scratch workspace, replace the selected bodies and
+leave the test cases intact.
+
+The adapter directory contains 848 lines of scaffolding, including its
+K wire codecs. The other oracle files contain 1,548 lines of harness
+and test code, excluding vectors, pin and samples. Neither figure counts
+towards Rust lines ported.
+
+## Public mapping
+
+### src/style.rs · tree
+
+| Rust item and public members | K interface |
+|---|---|
+| `AlignContent { Normal, Stretch, Start, End, FlexStart, FlexEnd, Center, SpaceBetween, SpaceAround, SpaceEvenly, Baseline, LastBaseline }` | `u32 LA_ALIGN_CONTENT_…` |
+| `AlignItems { Normal, Stretch, Start, End, FlexStart, FlexEnd, Center, Baseline, LastBaseline }` | `u32 LA_ALIGN_ITEMS_…` |
+| `AlignSelf { Auto, Normal, Stretch, Start, End, FlexStart, FlexEnd, Center, Baseline, LastBaseline }` | `u32 LA_ALIGN_SELF_…` |
+| `BoxSizing { ContentBox, BorderBox }` | `u32 LA_BOX_SIZING_…` |
+| `ClearSide { None, Left, Right, Both, InlineStart, InlineEnd }` | `u32 LA_CLEAR_SIDE_…` |
+| `Display { Inline, None, Block, FlowRoot, InlineBlock, Flex, InlineFlex, Grid, InlineGrid, GridLanes, InlineGridLanes, Table, TableRow, TableCell, Contents }` | `u32 LA_DISPLAY_…` |
+| `FlexDirection { Row, RowReverse, Column, ColumnReverse }` | `u32 LA_FLEX_DIRECTION_…` |
+| `FlexWrap { Nowrap, Wrap, WrapReverse }` | `u32 LA_FLEX_WRAP_…` |
+| `FloatSide { None, Left, Right, InlineStart, InlineEnd }` | `u32 LA_FLOAT_SIDE_…` |
+| `JustifyContent { Normal, FlexStart, FlexEnd, Start, End, Center, SpaceBetween, SpaceAround, SpaceEvenly, Stretch }` | `u32 LA_JUSTIFY_CONTENT_…` |
+| `LineBreak { Auto, Loose, Normal, Strict, Anywhere }` | `u32 LA_LINE_BREAK_…` |
+| `Overflow { Visible, Hidden, Clip, Scroll, Auto }` | `u32 LA_OVERFLOW_…` |
+| `OverflowWrap { Normal, BreakWord, Anywhere }` | `u32 LA_OVERFLOW_WRAP_…` |
+| `Position { Static, Relative, Absolute, Fixed, Sticky }` | `u32 LA_POSITION_…` |
+| `TextAlign { Start, End, Left, Right, Center, Justify }` | `u32 LA_TEXT_ALIGN_…` |
+| `TextWrap { Wrap, Nowrap, Balance }` | `u32 LA_TEXT_WRAP_…` |
+| `UnicodeBidi { Normal, Embed, Isolate, BidiOverride, IsolateOverride, Plaintext }` | `u32 LA_UNICODE_BIDI_…` |
+| `WhiteSpace { Normal, Nowrap, Pre, PreWrap, PreLine, BreakSpaces }` | `u32 LA_WHITE_SPACE_…` |
+| `WordBreak { Normal, BreakAll, KeepAll, BreakWord }` | `u32 LA_WORD_BREAK_…` |
+| `Display::is_grid_lanes` | `la_display_is_grid_lanes` |
+| `Display::is_grid_like` | `la_display_is_grid_like` |
+| `CalcId { 0 }` | `u32` |
+| `LengthValue { Auto, Px, Percent, AuthoredPercent, Calc, Keyword }` | `LaLengthValue with LA_LENGTH_VALUE_…` |
+| `LengthValue::is_percentage` | `la_length_value_is_percentage` |
+| `LengthValue::is_zero_px` | `la_length_value_is_zero_px` |
+| `LengthValue::is_nonneg_finite_px` | `la_length_value_is_nonneg_finite_px` |
+| `LengthValue::is_non_basis` | `la_length_value_is_non_basis` |
+| `LengthValue::is_intrinsic_keyword` | `la_length_value_is_intrinsic_keyword` |
+| `LengthValue::intrinsic_keyword` | `la_length_value_intrinsic_keyword` |
+| `LengthValue::is_stretch` | `la_length_value_is_stretch` |
+| `LengthValue::is_auto_or_intrinsic` | `la_length_value_is_auto_or_intrinsic` |
+| `LengthValue::reads_basis` | `la_length_value_reads_basis` |
+| `LengthValue::is_percentage_in` | `la_length_value_is_percentage_in` |
+| `VerticalAlign { Baseline, Sub, Super, Top, TextTop, Middle, Bottom, TextBottom, Length }` | `LaVerticalAlign with LA_VERTICAL_ALIGN_…` |
+| `CalcExpression { px, fraction, percent }` | `LaCalcExpression` |
+| `CalcExpression::at` | `la_calc_expression_at` |
+| `CalcExpression::reads_basis` | `la_calc_expression_reads_basis` |
+| `CalcTable` | `LaCalcTable` |
+| `CalcTable::insert` | `la_calc_table_insert` |
+| `CalcTable::get` | `la_calc_table_get` |
+| `CalcTable::resolve` | `la_calc_table_resolve` |
+| `GridTrackSize { Auto, MinContent, MaxContent, Length, Fr, MinMax, FitContent, MinLength }` | `LaGridTrackSize with LA_GRID_TRACK_SIZE_…` |
+| `GridStyle { columns, rows }` | `LaGridStyle` |
+| `GridFlowAxis { Row, Column }` | `u32 LA_GRID_FLOW_AXIS_…` |
+| `GridPacking { Sparse, Dense }` | `u32 LA_GRID_PACKING_…` |
+| `GridAutoFlow { axis, packing }` | `LaGridAutoFlow` |
+| `GridLine { Auto, Line, Span }` | `LaGridLine with LA_GRID_LINE_…` |
+| `GridAlignment { Standard, Safe, SelfStart, SelfEnd, Left, Right }` | `LaGridAlignment with LA_GRID_ALIGNMENT_…` |
+| `GridAlignment<Default>::default` | `la_grid_alignment_default` |
+| `GridFlowTolerance { Normal, Length, Infinite }` | `LaGridFlowTolerance with LA_GRID_FLOW_TOLERANCE_…` |
+| `GridContainerStyle { auto_flow, auto_tracks, auto_repeat, justify_items, align_items, flow_tolerance, track_limit }` | `LaGridContainerStyle` |
+| `GridAutoRepeat { at, tracks, fit }` | `LaGridAutoRepeat` |
+| `GridItemStyle { placement, justify_self, align_self }` | `LaGridItemStyle` |
+| `IntrinsicSizeKeyword { MinContent, MaxContent, FitContent }` | `u32 LA_INTRINSIC_SIZE_KEYWORD_…` |
+| `FlexItemKeywords` | `LaFlexItemKeywords` |
+| `FlexItemKeywords::preferred` | `la_flex_item_keywords_preferred` |
+| `FlexItemKeywords::set_preferred` | `la_flex_item_keywords_set_preferred` |
+| `FlexItemKeywords::basis` | `la_flex_item_keywords_basis` |
+| `FlexItemKeywords::set_basis` | `la_flex_item_keywords_set_basis` |
+| `FlexOutset { by, fixed }` | `LaFlexOutset` |
+| `BoxStyle { display, writing, box_sizing, leaf_sizing, position, hypothetical_inline, size, min_size, max_size, margin, trimmed_margins, padding, border, inset, float, clear, overflow, scrollbar_gutter, flex_direction, flex_wrap, flex_grow, flex_shrink, flex_basis, flex_outset, flex_item_keywords, justify_content, align_items, align_self, align_content, gap, columns, order, aspect_ratio, aspect_ratio_content_box, grid, grid_container, grid_item, absolute_clearance, inset_credit, resolved_deps }` | `LaBoxStyle` |
+| `BoxStyle<Default>::default` | `la_box_style_default` |
+| `ColumnFill { Auto, Balance }` | `u32 LA_COLUMN_FILL_…` |
+| `ColumnStyle { count, width, gap, fill, spans_all, avoid_inside, breaks, clone_decorations }` | `LaColumnStyle` |
+| `ColumnStyle::INITIAL` | `LA_COLUMN_STYLE_INITIAL` |
+| `ColumnStyle<Default>::default` | `la_column_style_default` |
+| `BoxStyle::column_style` | `la_box_style_column_style` |
+| `BoxStyle::column_style_mut` | `la_box_style_column_style_mut` |
+| `BoxStyle::establishes_columns` | `la_box_style_establishes_columns` |
+| `BoxStyle::ratio_box_sizing` | `la_box_style_ratio_box_sizing` |
+| `BoxStyle::dependencies` | `la_box_style_dependencies` |
+| `FontStyle { font, size, weight, features }` | `LaFontStyle` |
+| `FontStyle<Default>::default` | `la_font_style_default` |
+| `TextStyle { font, lang, white_space, line_break, word_break, overflow_wrap, text_wrap, text_align, vertical_align, unicode_bidi, letter_spacing, word_spacing, line_height, properties, orphans, widows }` | `LaTextStyle` |
+| `LineCount { 0 }` | `nonzero u8` |
+| `LineCount<Default>::default` | `la_line_count_default` |
+| `NodeInfo { style, children, deps, hints, epoch, style_epoch, has_text, has_leaf }` | `LaNodeInfo` |
+| `LayoutTree` | `la_layout_tree_*` on the tree loans |
+| `LayoutTree::retire_slot` | `la_layout_tree_retire_slot` |
+| `LayoutTree::has_unread_keywords` | `la_layout_tree_has_unread_keywords` |
+| `LayoutTree::contains` | `la_layout_tree_contains` |
+| `LayoutTree::check_subtree` | `la_layout_tree_check_subtree` |
+| `LayoutTree::has_leaf_storage` | `la_layout_tree_has_leaf_storage` |
+| `LayoutTree::leaf_source` | `la_layout_tree_leaf_source` |
+| `LayoutTree::mutations` | `la_layout_tree_mutations` |
+| `LayoutTree::children` | `la_layout_tree_children` |
+| `LayoutTree::parent` | `la_layout_tree_parent` |
+| `LayoutTree::style` | `la_layout_tree_style` |
+| `LayoutTree::has_measured_leaf` | `la_layout_tree_has_measured_leaf` |
+| `LayoutTree::text_style` | `la_layout_tree_text_style` |
+| `LayoutTree::text` | `la_layout_tree_text` |
+| `LayoutTree::text_source` | `la_layout_tree_text_source` |
+| `LayoutTree::paragraph_limit` | `la_layout_tree_paragraph_limit` |
+| `LayoutTree::epoch` | `la_layout_tree_epoch` |
+| `LayoutTree::style_epoch` | `la_layout_tree_style_epoch` |
+| `LayoutTree::natural_gen` | `la_layout_tree_natural_gen` |
+| `LayoutTree::deps` | `la_layout_tree_deps` |
+| `LayoutTree::hints` | `la_layout_tree_hints` |
+| `LayoutTree::calc_table` | `la_layout_tree_calc_table` |
+| `LayoutTree::node_info` | `la_layout_tree_node_info` |
+| `TextVersion { 0 }` | `LaTextVersion` |
+| `TextSourceId` | Non-recycled u64 session identity |
+| `TextSourceId<PartialEq>::eq` | Identity equality in `la_text_scan_step` |
+| `rendered_text` | `la_rendered_text` |
+| `TextScan` | Nine u64 checkpoint words |
+| `TextScan::step` | `la_text_scan_step` |
+| `SimpleTree { calc }` | `LaSimpleTree` identity with two u64 storage loans and `LaCalcTable` |
+| `SimpleTree::turn` | `la_simple_tree_turn` |
+| `SimpleTree::begin_turn` | `la_simple_tree_begin_turn` |
+| `SimpleTree::touch_local` | `la_simple_tree_touch_local` |
+| `SimpleTree::set_epoch` | `la_simple_tree_set_epoch` |
+| `SimpleTree::contains` | `la_simple_tree_contains` |
+| `SimpleTree::touch` | `la_simple_tree_touch` |
+| `SimpleTree::insert` | `la_simple_tree_insert` |
+| `SimpleTree::set_style` | `la_simple_tree_set_style` |
+| `SimpleTree::set_paragraph_limit` | `la_simple_tree_set_paragraph_limit` |
+| `SimpleTree::set_text` | `la_simple_tree_set_text` |
+| `SimpleTree::set_text_style` | `la_simple_tree_set_text_style` |
+| `SimpleTree::reparent` | `la_simple_tree_reparent` |
+| `SimpleTree::remove` | `la_simple_tree_remove` |
+
+### src/style/tree.rs · tree
+
+| Rust item and public members | K interface |
+|---|---|
+| `SimpleTree<LayoutTree>::retire_slot` | `la_layout_tree_retire_slot` |
+| `SimpleTree<LayoutTree>::has_unread_keywords` | `la_layout_tree_has_unread_keywords` |
+| `SimpleTree<LayoutTree>::contains` | `la_layout_tree_contains` |
+| `SimpleTree<LayoutTree>::check_subtree` | `la_layout_tree_check_subtree` |
+| `SimpleTree<LayoutTree>::has_leaf_storage` | `la_layout_tree_has_leaf_storage` |
+| `SimpleTree<LayoutTree>::leaf_source` | `la_layout_tree_leaf_source` |
+| `SimpleTree<LayoutTree>::mutations` | `la_layout_tree_mutations` |
+| `SimpleTree<LayoutTree>::has_measured_leaf` | `la_layout_tree_has_measured_leaf` |
+| `SimpleTree<LayoutTree>::children` | `la_layout_tree_children` |
+| `SimpleTree<LayoutTree>::parent` | `la_layout_tree_parent` |
+| `SimpleTree<LayoutTree>::style` | `la_layout_tree_style` |
+| `SimpleTree<LayoutTree>::text_style` | `la_layout_tree_text_style` |
+| `SimpleTree<LayoutTree>::paragraph_limit` | `la_layout_tree_paragraph_limit` |
+| `SimpleTree<LayoutTree>::text` | `la_layout_tree_text` |
+| `SimpleTree<LayoutTree>::text_source` | `la_layout_tree_text_source` |
+| `SimpleTree<LayoutTree>::epoch` | `la_layout_tree_epoch` |
+| `SimpleTree<LayoutTree>::style_epoch` | `la_layout_tree_style_epoch` |
+| `SimpleTree<LayoutTree>::natural_gen` | `la_layout_tree_natural_gen` |
+| `SimpleTree<LayoutTree>::deps` | `la_layout_tree_deps` |
+| `SimpleTree<LayoutTree>::hints` | `la_layout_tree_hints` |
+| `SimpleTree<LayoutTree>::calc_table` | `la_layout_tree_calc_table` |
+| `SimpleTree<LayoutTree>::node_info` | `la_layout_tree_node_info` |
+
+### src/style/children.rs · tree
+
+| Rust item and public members | K interface |
+|---|---|
+| `BoxChildren` | Mode, depth and three u32 words per frame |
+| `BoxChildren::new` | `la_box_children_new` |
+| `BoxChildren::measured` | `la_box_children_measured` |
+| `BoxChildren::restarted` | `la_box_children_restarted` |
+| `BoxChildren::has_raw_text` | `la_box_children_has_raw_text` |
+| `BoxChildren::scan_text` | `la_box_children_scan_text` |
+| `BoxChildren::step` | `la_box_children_step` |
+
+### src/style/admission.rs · tree
+
+| Rust item and public members | K interface |
+|---|---|
+| `BoxStyle::layout_refusal` | `la_box_style_layout_refusal` |
+
+### src/style/order.rs · tree
+
+| Rust item and public members | K interface |
+|---|---|
+| `SimpleTree::child_index` | `la_simple_tree_child_index` |
+
+### src/style/state.rs · tree
+
+| Rust item and public members | K interface |
+|---|---|
+| `SimpleTree::state_text` | `la_simple_tree_state_text` for field comparison and `la_tree_state_step` for the Debug writer |
+
+### src/style/undo.rs · tree
+
+| Rust item and public members | K interface |
+|---|---|
+| `SimpleTree::insert_local` | `la_simple_tree_insert` with `local=true` |
+| `SimpleTree::set_style_local` | `la_simple_tree_set_style` with `local=true` |
+| `SimpleTree::set_text_style_local` | `la_simple_tree_set_text_style` with `local=true` |
+| `SimpleTree::set_paragraph_limit_local` | `la_simple_tree_set_paragraph_limit` with `local=true` |
+| `SimpleTree::set_text_local` | `la_simple_tree_set_text` with `local=true` |
+| `SimpleTree::reparent_local` | `la_simple_tree_reparent` with `local=true` |
+| `SimpleTree::remove_one_local` | `la_simple_tree_remove_one_local` |
+
+### src/job_tree.rs · tree
+
+| Rust item and public members | K interface |
+|---|---|
+| `TreeMutations` | `la_tree_mutations_*` on the tree loans |
+| `TreeMutations::removed_nodes` | `la_tree_mutations_removed_nodes` |
+| `TreeMutations::begin_turn` | `la_tree_mutations_begin_turn` |
+| `TreeMutations::turn` | `la_tree_mutations_turn` |
+| `TreeMutations::touch_local` | `la_tree_mutations_touch_local` |
+| `SimpleTree<TreeMutations>::removed_nodes` | `la_tree_mutations_removed_nodes` |
+| `SimpleTree<TreeMutations>::begin_turn` | `la_tree_mutations_begin_turn` |
+| `SimpleTree<TreeMutations>::turn` | `la_tree_mutations_turn` |
+| `SimpleTree<TreeMutations>::touch_local` | `la_tree_mutations_touch_local` |
+

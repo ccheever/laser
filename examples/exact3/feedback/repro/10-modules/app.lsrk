@@ -1,0 +1,7 @@
+// laser build 10-modules/app.lsrk --target=wasm32 --release --lean -o $OUT/app.wasm -> --target requires a standalone K or Beam source file. The same happens with --target=native64. laser test passes 1/1 and a build with no --target succeeds.
+from "provider.lsrk" import md_twice
+@export_abi
+pub fn md_four(x: u32) -> u32:
+	return md_twice(md_twice(x))
+pub fn test_md_four() -> bool:
+	return md_four(1)==4

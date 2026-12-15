@@ -1,0 +1,32 @@
+// One-based payload slots. Head and count describe a contiguous run modulo
+// sixteen. The caller fills a granted slot before the next engine operation.
+// A pop returns the exclusive slot for release. Zero is full or empty and
+// the u32 maximum refuses malformed storage without altering the cursor.
+@export_abi
+fn ce_queue_len(q: Slice[u32]) -> u32:
+	if q.len<2 or q[0]>=16 or q[1]>16: return 4294967295
+	return q[1]
+
+@export_abi
+fn ce_queue_at(q: Slice[u32], index: u32) -> u32:
+	let n=ce_queue_len(q)
+	if n==4294967295: return n
+	if index>=n: return 0
+	return ((q[0]+index)&15)+1
+
+@export_abi
+fn ce_queue_push(edit q: Slice[u32]) -> u32:
+	let n=ce_queue_len(q)
+	if n==4294967295: return n
+	if n==16: return 0
+	let slot=((q[0]+n)&15)+1
+	q[1]=n+1
+	return slot
+
+@export_abi
+fn ce_queue_pop(edit q: Slice[u32]) -> u32:
+	let slot=ce_queue_at(q:,index:0)
+	if slot==0 or slot==4294967295: return slot
+	q[0]=slot&15
+	q[1]-=1
+	return slot

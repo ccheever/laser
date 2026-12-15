@@ -1,0 +1,226 @@
+policy sq_payload(page: 4096, reserve: 0)==1002
+policy sq_payload(page: 4096, reserve: 32)==993
+policy sq_payload(page: 8192, reserve: 0)==2030
+policy sq_payload(page: 4096, reserve: 3992)==-1
+policy sq_payload(page: 4096, reserve: -1)==0
+policy sq_payload(page: 4096, reserve: 4096)==0
+policy sq_payload(page: 4096, reserve: 4097)==0
+policy sq_format(application: 0, version: 2)==9
+policy sq_format(application: 1163416404, version: 1)==10
+policy sq_format(application: 1163416404, version: 2)==0
+policy sq_format(application: 1163416404, version: 3)==10
+policy sq_sqlite(5)==5
+policy sq_sqlite(6)==5
+policy sq_sqlite(9)==5
+policy sq_sqlite(10)==7
+policy sq_sqlite(11)==13
+policy sq_sqlite(13)==6
+policy sq_sqlite(14)==7
+policy sq_sqlite(3)==7
+policy sq_sqlite(8)==7
+policy sq_sqlite(1)==13
+policy sq_sqlite(261)==5
+policy sq_published(6)==7
+policy sq_published(5)==5
+policy sq_key(b"")==1
+policy sq_key(b"\x00\x65\x78\x61\x63\x74\x2d\x73\x74\x6f\x72\x65\x00")==2
+policy sq_key(b"\x6b")==0
+policy sq_range(lo: b"k", hi: b"k", left: 2, right: 1, positive: true)==3
+policy sq_range(lo: b"k", hi: b"k", left: 1, right: 1, positive: true)==0
+policy sq_epoch(0)==1
+policy sq_advance(requested: 0, recorded: 0)==0
+policy sq_advance(requested: 1, recorded: 0)==1
+policy sq_advance(requested: 18446744073709551615, recorded: 0)==1
+policy sq_stamp_test(epoch: 0, stamp: 0, expected: b"\x00\x00\x00\x00\x00\x00\x00\x00\x01", actual: 1)
+policy sq_stamp_test(epoch: 0, stamp: 1, expected: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00", actual: 0)
+policy sq_epoch(1)==2
+policy sq_advance(requested: 0, recorded: 1)==4
+policy sq_advance(requested: 1, recorded: 1)==0
+policy sq_advance(requested: 18446744073709551615, recorded: 1)==1
+policy sq_stamp_test(epoch: 1, stamp: 0, expected: b"\x00\x00\x00\x00\x00\x00\x00\x01\x01", actual: 1)
+policy sq_stamp_test(epoch: 1, stamp: 1, expected: b"\x00\x00\x00\x00\x00\x00\x00\x01\x00", actual: 0)
+policy sq_epoch(256)==257
+policy sq_advance(requested: 0, recorded: 256)==4
+policy sq_advance(requested: 1, recorded: 256)==4
+policy sq_advance(requested: 18446744073709551615, recorded: 256)==1
+policy sq_stamp_test(epoch: 256, stamp: 0, expected: b"\x00\x00\x00\x00\x00\x00\x01\x00\x01", actual: 1)
+policy sq_stamp_test(epoch: 256, stamp: 1, expected: b"\x00\x00\x00\x00\x00\x00\x01\x00\x00", actual: 0)
+policy sq_epoch(18446744073709551614)==18446744073709551615
+policy sq_advance(requested: 0, recorded: 18446744073709551614)==4
+policy sq_advance(requested: 1, recorded: 18446744073709551614)==4
+policy sq_advance(requested: 18446744073709551615, recorded: 18446744073709551614)==1
+policy sq_stamp_test(epoch: 18446744073709551614, stamp: 0, expected: b"\xff\xff\xff\xff\xff\xff\xff\xfe\x01", actual: 1)
+policy sq_stamp_test(epoch: 18446744073709551614, stamp: 1, expected: b"\xff\xff\xff\xff\xff\xff\xff\xfe\x00", actual: 0)
+policy sq_epoch(18446744073709551615)==0
+policy sq_advance(requested: 0, recorded: 18446744073709551615)==4
+policy sq_advance(requested: 1, recorded: 18446744073709551615)==4
+policy sq_advance(requested: 18446744073709551615, recorded: 18446744073709551615)==0
+policy sq_stamp_test(epoch: 18446744073709551615, stamp: 0, expected: b"\xff\xff\xff\xff\xff\xff\xff\xff\x01", actual: 1)
+policy sq_stamp_test(epoch: 18446744073709551615, stamp: 1, expected: b"\xff\xff\xff\xff\xff\xff\xff\xff\x00", actual: 0)
+policy sq_wal_limit(page: 4096, reserved: false)==1054752
+policy sq_wal_limit(page: 4096, reserved: true)==16875552
+policy sq_owed(busy: false, log: 1, done: 1)==false
+policy sq_owed(busy: false, log: 2, done: 1)==true
+policy sq_owed(busy: true, log: 0, done: 0)==true
+policy sq_header_test(b: b"\x53\x51\x4c\x69\x74\x65\x20\x66\x6f\x72\x6d\x61\x74\x20\x33\x00\x10\x00\x02\x02\x00\x40\x20\x20\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x00\x45\x58\x53\x54\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x2e\x99\xb1", version: 2)
+policy sq_staged(b: b"\xd9\xd5\x05\xf9\x20\xa1\x63\xd7\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", journal: true)==false
+policy sq_staged(b: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", journal: true)==false
+policy sq_staged(b: b"\x01\x01\x01\x01\x01\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", journal: true)==false
+policy sq_staged(b: b"\xd9\xd5\x05\xf9\x20\xa1\x63\xd7\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01", journal: true)==true
+policy sq_staged(b: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01", journal: true)==true
+policy sq_staged(b: b"\x01\x01\x01\x01\x01\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01", journal: true)==false
+policy sq_staged(b: b"\xd9\xd5\x05\xf9\x20\xa1\x63\xd7\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x03", journal: true)==false
+policy sq_staged(b: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x03", journal: true)==false
+policy sq_staged(b: b"\x01\x01\x01\x01\x01\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x03", journal: true)==false
+policy sq_staged(b: b"\xd9\xd5\x05\xf9\x20\xa1\x63\xd7\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x00", journal: true)==true
+policy sq_staged(b: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x00", journal: true)==true
+policy sq_staged(b: b"\x01\x01\x01\x01\x01\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x00", journal: true)==false
+policy sq_admit(wal: 32, limit: 32, reserve: 64, count: 32, bytes: 64)==true
+policy sq_admit(wal: 33, limit: 32, reserve: 64, count: 32, bytes: 64)==true
+policy sq_admit(wal: 65, limit: 32, reserve: 64, count: 32, bytes: 64)==false
+policy sq_admit(wal: 32, limit: 32, reserve: 64, count: 33, bytes: 66)==true
+policy sq_admit(wal: 33, limit: 32, reserve: 64, count: 33, bytes: 66)==false
+policy sq_admit(wal: 65, limit: 32, reserve: 64, count: 33, bytes: 66)==false
+policy sq_admit(wal: 32, limit: 32, reserve: 64, count: 1, bytes: 65536)==true
+policy sq_admit(wal: 33, limit: 32, reserve: 64, count: 1, bytes: 65536)==true
+policy sq_admit(wal: 65, limit: 32, reserve: 64, count: 1, bytes: 65536)==false
+policy sq_admit(wal: 32, limit: 32, reserve: 64, count: 1, bytes: 65537)==true
+policy sq_admit(wal: 33, limit: 32, reserve: 64, count: 1, bytes: 65537)==false
+policy sq_admit(wal: 65, limit: 32, reserve: 64, count: 1, bytes: 65537)==false
+policy sq_write_test(n: 0, expected: b"\x01")
+policy sq_write_test(n: 4096, expected: b"\x03\x08\x05")
+policy sq_write_test(n: 5003, expected: b"\x03\x07")
+policy sq_write_test(n: 1, expected: b"\x01\x03\x05\x06")
+policy sq_write_test(n: 4096, expected: b"\x03\x08\x05")
+policy sq_write_test(n: 4294967295, expected: b"\x02\x06")
+policy sq_write_test(n: 4294967295, expected: b"\x02")
+policy sq_space(wal: 131872, db: 12288, shm: 32768, journal: 0)==176928
+policy sq_checkpoint(wal: 0, limit: 18446744073709551615)==0
+policy sq_checkpoint(wal: 4152, limit: 0)==2
+policy sq_checkpoint(wal: 0, limit: 0)==0
+marker 0 0 0 457842530d0a1a0000000200ce058b79 0
+marker 1 0 0 457842530d0a1a0000000200ce058b79 0
+marker 0 6 0 457842530d0a1a0000000200ce058b79 0
+marker 0 7 0 457842530d0a1a0000000200ce058b79 0
+marker 1 1 0 457842530d0a1a0000000200ce058b79 0
+marker cafecafecafecafecafecafecafecafe/0 0 1 457842530d0a1a0000000200ce058b79 0
+marker cafecafecafecafecafecafecafecafe.stage/l0 0 0 457842530d0a1a0000000200ce058b79 0
+marker 0 0 0 457842530d0a1a000100020076afcea4 1
+marker 1 0 0 457842530d0a1a000100020076afcea4 1
+marker 0 6 0 457842530d0a1a000100020076afcea4 1
+marker 0 7 0 457842530d0a1a000100020076afcea4 0
+marker 1 1 0 457842530d0a1a000100020076afcea4 0
+marker cafecafecafecafecafecafecafecafe/0 0 1 457842530d0a1a000100020076afcea4 0
+marker cafecafecafecafecafecafecafecafe.stage/l0 0 0 457842530d0a1a000100020076afcea4 0
+marker 0 0 0 457842530d0a1a00020002004f26ecc6 2
+marker 1 0 0 457842530d0a1a00020002004f26ecc6 2
+marker 0 6 0 457842530d0a1a00020002004f26ecc6 2
+marker 0 7 0 457842530d0a1a00020002004f26ecc6 0
+marker 1 1 0 457842530d0a1a00020002004f26ecc6 0
+marker cafecafecafecafecafecafecafecafe/0 0 1 457842530d0a1a00020002004f26ecc6 2
+marker cafecafecafecafecafecafecafecafe.stage/l0 0 0 457842530d0a1a00020002004f26ecc6 2
+marker 0 0 0 457842530d0a1a0003000200f78ca91b 2
+marker 1 0 0 457842530d0a1a0003000200f78ca91b 2
+marker 0 6 0 457842530d0a1a0003000200f78ca91b 2
+marker 0 7 0 457842530d0a1a0003000200f78ca91b 0
+marker 1 1 0 457842530d0a1a0003000200f78ca91b 0
+marker cafecafecafecafecafecafecafecafe/0 0 1 457842530d0a1a0003000200f78ca91b 2
+marker cafecafecafecafecafecafecafecafe.stage/l0 0 0 457842530d0a1a0003000200f78ca91b 2
+marker 0 0 0 457842530d0a1a00040002003d34a902 2
+marker 1 0 0 457842530d0a1a00040002003d34a902 2
+marker 0 6 0 457842530d0a1a00040002003d34a902 2
+marker 0 7 0 457842530d0a1a00040002003d34a902 0
+marker 1 1 0 457842530d0a1a00040002003d34a902 0
+marker cafecafecafecafecafecafecafecafe/0 0 1 457842530d0a1a00040002003d34a902 2
+marker cafecafecafecafecafecafecafecafe.stage/l0 0 0 457842530d0a1a00040002003d34a902 2
+marker 0 0 0 457842530d0a1a0005000200859eecdf 0
+marker 1 0 0 457842530d0a1a0005000200859eecdf 0
+marker 0 6 0 457842530d0a1a0005000200859eecdf 0
+marker 0 7 0 457842530d0a1a0005000200859eecdf 0
+marker 1 1 0 457842530d0a1a0005000200859eecdf 0
+marker cafecafecafecafecafecafecafecafe/0 0 1 457842530d0a1a0005000200859eecdf 0
+marker cafecafecafecafecafecafecafecafe.stage/l0 0 0 457842530d0a1a0005000200859eecdf 0
+marker 0 0 0 457842530d0a1a0001010200083d8f01 0
+marker 1 0 0 457842530d0a1a0001010200083d8f01 0
+marker 0 6 0 457842530d0a1a0001010200083d8f01 0
+marker 0 7 0 457842530d0a1a0001010200083d8f01 0
+marker 1 1 0 457842530d0a1a0001010200083d8f01 0
+marker cafecafecafecafecafecafecafecafe/0 0 1 457842530d0a1a0001010200083d8f01 0
+marker cafecafecafecafecafecafecafecafe.stage/l0 0 0 457842530d0a1a0001010200083d8f01 0
+marker cafecafecafecafecafecafecafecafe/l 0 0 457842530d0a1a0003000200f78ca91b 0
+marker cafecafecafecafecafecafecafecafe/l01 0 0 457842530d0a1a0003000200f78ca91b 0
+marker cafecafecafecafecafecafecafecafe/l+1 0 0 457842530d0a1a0003000200f78ca91b 0
+marker cafecafecafecafecafecafecafecafe/l4294967295 0 0 457842530d0a1a0003000200f78ca91b 2
+marker cafecafecafecafecafecafecafecafe/l4294967296 0 0 457842530d0a1a0003000200f78ca91b 0
+marker cafecafecafecafecafecafecafecafe/l1 0 0 457842530d0a1a0003000200f78ca91b 2
+marker cafecafecafecafecafecafecafecafe/l00000000001 0 0 457842530d0a1a0003000200f78ca91b 0
+marker cafecafecafecafecafecafecafecafe/l1 0 0 457842530d0a1a000300030080140b08 0
+marker CAFECAFECAFECAFECAFECAFECAFECAFE/0 0 0 457842530d0a1a00020002004f26ecc6 0
+marker 0 0 0 457842530d0a1a0001000000989f8b 0
+marker selector 0 0 78 2
+marker selector.stage 0 1 457842530d0a1a00020004007d7723af0000000000000000000000000000000000000000000000000000000000000000020000000000000000000000ac7e75df 2
+marker selector.stage 0 0 447842530d0a1a00020004007d7723af0000000000000000000000000000000000000000000000000000000000000000020000000000000000000000ac7e75df 0
+marker 0 0 0 447842530d0a1a00020004007d7723af0000000000000000000000000000000000000000000000000000000000000000020000000000000000000000ac7e75df 0
+marker selector.stage 0 0 457842530d0a1a00030004007d7723af0000000000000000000000000000000000000000000000000000000000000000020000000000000000000000ac7e75df 0
+marker 0 0 0 457842530d0a1a00030004007d7723af0000000000000000000000000000000000000000000000000000000000000000020000000000000000000000ac7e75df 0
+marker selector.stage 0 0 457842530d0a1a00020005007d7723af0000000000000000000000000000000000000000000000000000000000000000020000000000000000000000ac7e75df 0
+marker 0 0 0 457842530d0a1a00020005007d7723af0000000000000000000000000000000000000000000000000000000000000000020000000000000000000000ac7e75df 0
+marker selector.stage 0 0 457842530d0a1a00020004007c7723af0000000000000000000000000000000000000000000000000000000000000000020000000000000000000000ac7e75df 0
+marker 0 0 0 457842530d0a1a00020004007c7723af0000000000000000000000000000000000000000000000000000000000000000020000000000000000000000ac7e75df 0
+marker selector.stage 0 0 457842530d0a1a00020004007d7723af0100000000000000000000000000000000000000000000000000000000000000020000000000000000000000ac7e75df 0
+marker 0 0 0 457842530d0a1a00020004007d7723af0100000000000000000000000000000000000000000000000000000000000000020000000000000000000000ac7e75df 2
+marker selector.stage 0 0 457842530d0a1a00020004007d7723af0000000000000000000000000000000000000000000000000000000000000000030000000000000000000000ac7e75df 0
+marker 0 0 0 457842530d0a1a00020004007d7723af0000000000000000000000000000000000000000000000000000000000000000030000000000000000000000ac7e75df 2
+marker selector.stage 0 0 457842530d0a1a00020004007d7723af0000000000000000000000000000000000000000000000000000000000000000020000000100000000000000ac7e75df 0
+marker 0 0 0 457842530d0a1a00020004007d7723af0000000000000000000000000000000000000000000000000000000000000000020000000100000000000000ac7e75df 2
+marker selector.stage 0 0 457842530d0a1a00020004007d7723af0000000000000000000000000000000000000000000000000000000000000000020000000000000000000000ad7e75df 0
+marker 0 0 0 457842530d0a1a00020004007d7723af0000000000000000000000000000000000000000000000000000000000000000020000000000000000000000ad7e75df 2
+marker selector.stage 0 0 457842530d0a1a00020004007d7723af0000000000000000000000000000000000000000000000000000000000000000020000000000000000000000ac7e75df00 0
+cell 24 974 1002 true
+cell 24 975 1002 false
+cell 24 16384 1002 false
+cell 24 974 1002 true
+cell 58 939 1002 true
+cell 58 940 1002 false
+cell 58 16384 1002 false
+cell 58 939 1002 true
+cell 1024 0 1002 true
+cell 1024 1 1002 false
+cell 885 231 1002 false
+cell 68 497 1002 true
+cell 199 850 1002 false
+cell 366 1416 1002 false
+cell 1001 425 1002 false
+cell 552 397 1002 true
+cell 347 91 1002 true
+cell 242 1337 1002 false
+cell 413 1479 1002 false
+cell 76 1163 1002 false
+cell 303 515 1002 true
+cell 694 400 1002 false
+cell 145 955 1002 false
+cell 688 252 1002 true
+cell 67 198 1002 true
+cell 698 989 1002 false
+cell 197 836 1002 false
+cell 340 209 1002 true
+cell 663 724 1002 false
+cell 254 743 1002 true
+cell 569 728 1002 false
+cell 56 1163 1002 false
+cell 43 39 1002 true
+cell 386 225 1002 true
+cell 237 1072 1002 false
+cell 860 109 1002 true
+cell 255 865 1002 false
+cell 70 636 1002 true
+cell 225 0 1002 true
+cell 704 1262 1002 false
+cell 275 268 1002 true
+cell 330 1336 1002 false
+cell 533 527 1002 false
+cell 612 1421 1002 false
+cell 103 744 1002 true
+cell 142 432 1002 true
+cell 137 1308 1002 false
+cell 584 1053 1002 false

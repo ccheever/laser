@@ -1,0 +1,97 @@
+// One private loan per open operation. Five words hold end, record
+// bytes, number, through, previous. Words 5..9 hold pending operation,
+// token, length, original extent and aligned end. Only a terminal zero
+// publishes the result. A dropped operation leaves the log unpublished.
+const SW_LOG_INVALID: u32=131095
+const SW_LOG_ABSENT: u32=10
+const SW_LIMIT: u64=18446744073709551615
+
+fn sw_log_request(edit state: Slice[u64], op: u32, length: u64) -> u32:
+	state[5]=as_u64(op)
+	state[6]+=1
+	state[7]=length
+	return op
+
+fn sw_log_word(b: Slice[u8], extent: u64, reserved: bool, edit state: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if reserved and extent<=4096 and sw_zero(b:, pos: 0, end: b.len): return SW_LOG_ABSENT
+	let kind=sw_kind(b)
+	if kind>255: return kind
+	if kind!=2 or b.len<36 or (not reserved and extent<4096): return SW_LOG_INVALID
+	let first=sw_u64_at(b:, pos: 24)
+	if first==0 or not sw_zero(b:, pos: 36, end: b.len): return SW_LOG_INVALID
+	if b.read_u32_le(32)!=sw_checksum(prior: 0, bytes: b.tail(16).take(16)): return SW_LOG_INVALID
+	var unit: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_copy(edit dst: unit.as_mut_slice(), pos: 0, src: b)
+	state[0]=sw_u64_at(b:, pos: 16)
+	state[1]=first
+	state[2]=as_u64(sw_checksum(prior: 0, bytes: unit.as_slice()))
+	state[3]=extent
+	return 0
+
+@export_abi
+pub fn sw_log_head(edit state: Slice[u64], token: u64, status: u32, length: u64, data: Slice[u8], reserved: bool) -> u32:
+	facets no_gc, fuel
+	if state.len!=10 or state[6]!=token or token>2 or state[5]!=token: return SW_NONE
+	if token==0: return sw_log_request(edit state:, op: 1, length: 0)
+	state[5]=9
+	if status!=0:
+		if token==1 and reserved and status==SF_NOT_FOUND: return 11
+		return 256+sw_file_error(status)
+	if token==1:
+		state[8]=length
+		if length>4096: return sw_log_request(edit state:, op: 2, length: 4096)
+		if length>0: return sw_log_request(edit state:, op: 2, length:)
+	if as_u64(data.len)!=state[7] or data.len>4096: return SW_NONE
+	let extent=state[8]
+	return sw_log_word(b: data, extent:, reserved:, edit state:)
+
+@export_abi
+pub fn sw_log_initialize(edit state: Slice[u64], token: u64, status: u32, epoch, number: u64, edit page: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if state.len!=10 or state[6]!=token or token>2 or page.len!=4096: return SW_NONE
+	if state[5]==9: return SW_NONE
+	state[5]=9
+	if token==0:
+		if number==SW_LIMIT: return SA_FULL
+		let head=sw_header(kind: 2, edit dst: page)
+		let pos=sw_put64(edit dst: page, pos: 16, n: epoch)
+		let end=sw_put64(edit dst: page, pos:, n: number+1)
+		let sum=sw_checksum(prior: 0, bytes: page.tail(16).take(16))
+		let tail=sa_word(edit dst: page, pos: end, n: sum)
+		let clear=sw_clear(edit dst: page, pos: tail, end: 4096)
+		state[0]=4096
+		state[1]=0
+		state[2]=number
+		state[3]=number
+		state[4]=as_u64(sw_checksum(prior: 0, bytes: page))
+		return sw_log_request(edit state:, op: 3, length: 4096)
+	if status!=0: return 256+sw_file_error(status)
+	if token==1: return sw_log_request(edit state:, op: 4, length: 0)
+	return 0
+
+// 5 truncates a damaged suffix, 7 pads to a boundary, 4 certifies.
+// Only NoSpace during certification permits an uncertified read-only open.
+@export_abi
+pub fn sw_log_repair(edit state: Slice[u64], token: u64, status: u32, extent, keep: u64, rule: u32) -> u32:
+	if state.len!=10 or state[6]!=token or token>3 or rule>3: return SW_NONE
+	let prior=state[5]
+	if prior==9: return SW_NONE
+	state[5]=9
+	if token==0:
+		let aligned=sw_boundary(state[0])
+		if aligned==SW_LIMIT: return SA_FULL
+		state[9]=aligned
+		if extent>keep: return sw_log_request(edit state:, op: 5, length: keep)
+	else:
+		if status!=0:
+			if prior!=5 and status==SF_NO_SPACE and rule!=2: return SW_LOG_ABSENT
+			return 256+sw_file_error(status)
+	let aligned=state[9]
+	if prior==0 or prior==5:
+		if aligned!=keep: return sw_log_request(edit state:, op: 7, length: aligned)
+	if prior!=4 and not (rule==1 and extent==aligned and state[0]==4096):
+		return sw_log_request(edit state:, op: 4, length: 0)
+	state[0]=aligned
+	if rule!=3: state[3]=state[2]
+	return 0

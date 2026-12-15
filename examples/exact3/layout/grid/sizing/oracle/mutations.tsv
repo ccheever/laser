@@ -1,0 +1,57 @@
+axis_8	length refusal	if input.refused: return	if false: return
+axis_10	auto-fit collapse	s.covered==0 and a.has_fit	s.covered!=0 and a.has_fit
+axis_11	cycle accumulation	if input.cyclic: a.cyclic_percentages=1	if input.cyclic: a.cyclic_percentages=0
+axis_0	skip fixed	if p.intrinsic==0: s.phase	if p.intrinsic==1: s.phase
+axis_29	need minimum	return GD_SZ_MIN_ONLY	return GD_SZ_FULL
+axis_11	prefix intrinsic	a.intrinsic!=b.intrinsic or a.flex!=b.flex	false
+axis_11	collect order	tag: 2, payload: i	tag: 2, payload: i+1
+axis_12	baseline adjustment	shared, b: c.baseline_min	c.baseline_min, b: c.baseline_min
+axis_12	baseline max	shared, b: c.baseline_max	c.baseline_max, b: c.baseline_max
+axis_52	automatic cap	c.minimum, b: c.fixed_max	c.minimum, b: LU_MAX
+axis_12	merge single	d.max_content, b: c.max_content	d.max_content, b: d.max_content
+axis_30	intrinsic flex target	old.target, b: c.max_content	old.target, b: old.target
+axis_13	spanning flexible	if flexible: s.has_span=true	if flexible: s.has_span=false
+recent	group sequence	s.serial=s.serial+1	s.serial=s.serial+2
+axis_11	stage minimum	(f&1)!=0 or (key!=1	false or (key!=1
+axis_11	min limit step	if p.stage>=4: s.limit_steps=s.limit_steps+1	if p.stage>=4: s.limit_steps=s.limit_steps+2
+axis_11	single limit	\t\ts.limit_steps=s.limit_steps+1	\t\ts.limit_steps=s.limit_steps+2
+axis_56	spread stage	let spanning=span.end-span.start>1\n\tlet fit	let spanning=false\n\tlet fit
+axis_12	commit	value: planned.proposal	value: 0
+axis_11	summarize limits	t.base=gd_track_limit(t)	t.base=t.base
+axis_18	maximize share	s.free, weight: gd_track_wide(as_u64(s.prefix))	s.free, weight: gd_track_wide(as_u64(s.growth))
+axis_22	freeze	t.fr_frozen=1	t.fr_frozen=2
+axis_13	fraction floor	d.lo<GD_ONE_FR	d.lo<1
+axis_13	intrinsic fraction	s.fraction, b: f.fraction	s.fraction, b: s.fraction
+fraction_0	carry	rem.carry=f32_to_bits(pending-gd_track_float(gd_track_from_i64(raw)))	rem.carry=0
+fraction_4	minimum equality	if raw<as_i64(base)	if raw<=as_i64(base)
+axis_18	growth repeat	s.growth=s.next_growth	s.growth=0
+axis_15	ratio minimum	if a.ratio_minimum!=0	if false
+axis_11	second pass	a.cyclic_percentages!=0 or lu_narrow	false or lu_narrow
+axis_1	gap count	as_i64(n-1)	as_i64(n)
+axis_1	alignment end	if align==1: return free	if align==1: return 0
+axis_2	alignment center	if align==2: return free/2	if align==2: return free
+axis_3	alignment between	free/(count-1)	free/count
+axis_4	alignment around	free/(2*%count)	free/count
+axis_5	alignment evenly	free/(count+1)	free/(count+2)
+axis_24	alignment stretch	s.free-s.distributed	s.free
+axis_0	positioned before	line<s.first or tracks.len	line<=s.first or tracks.len
+axis_0	positioned after	i>as_u64(tracks.len)	i>=as_u64(tracks.len)
+axis_0	track span	last: b.start+as_i64(b.base)	last: b.start
+axis_0	area	b.start-a.start+as_i64(b.base)	b.start-a.start
+fraction_0	simple definite	if w.lo!=0 or w.hi!=0: s.flexible=true	if false: s.flexible=true
+recent	recent span window	for i in 0..<4:	for i in 0..<3:
+provider	refusal slot	payload: input.refusal	payload: 0
+overlap	clear frozen	t.fr_frozen=0	t.fr_frozen=1
+axis_14	wide denominator	mag.hi=significand>>(64-shift)	mag.hi=0
+capacity	candidate refusal	if not candidates.push(at): return 2	if not candidates.push(at): return 1
+capacity	dirty refusal	if not dirty.push(index): return false	if not dirty.push(index): return true
+capacity	prefix refusal	if not slots.push(next): return gd_sz_progress(tag: 0	if not slots.push(next): return gd_sz_progress(tag: 1
+dispatch	flex allocation forwarding	if status==2: return false	if status==2: return true
+reuse	candidate overwrite	if f.count<candidates.len:	if false:
+reuse	zero freeze pass	if f.count==0: return 1	if false: return 1
+empty_target	zero spread	if target>0 or (not flexible and s.stage>=4):	if target>0 or (not flexible or s.stage>=4):
+dispatch	empty extra plan	if tracks.len>plans.len:	if tracks.len>=plans.len:
+dispatch	unconditional plan	if tracks.len>plans.len:	if true:
+dispatch	step allocation forwarding	if not ok: return gd_sz_progress(tag: 0, payload: GD_SZ_NIL)	if false: return gd_sz_progress(tag: 0, payload: GD_SZ_NIL)
+fit_cap	beyond fit cap	if p.stage==2 or p.stage>=4: entry.beyond=fit	if false: entry.beyond=fit
+fit_cap	prepare status	p.next_weight=lu_plus(a: p.next_weight, b: entry.weight)\n\treturn true	p.next_weight=lu_plus(a: p.next_weight, b: entry.weight)\n\treturn false

@@ -1,0 +1,586 @@
+// Local motion runtime subset. Each program owns its thresholds, contact,
+// side-of-threshold state and captured hold. IDs are monotonic per session.
+fn wm_dsl(text: Slice[u8], edit a: Slice[u64]) -> bool:
+	if not num_utf8(text): return false
+	let sub=text.tail(wm_left(t: text,i: 0))
+	let t=sub.take(wm_right(sub))
+	if t.len<3: return false
+	var p=0
+	while p<t.len and t[p]!=40: p+=1
+	if p<t.len and t[t.len-1]!=41: return false
+	let head=t.take(p)
+	let name=head.take(wm_right(head))
+	a[5]=f64_to_bits(0.2)
+	if name.len==3 and name.eq_at(0,b"tap"):
+		a[3]=5
+		a[4]=1
+		a[5]=f64_to_bits(4.0)
+		a[6]=f64_to_bits(0.35)
+		a[7]=f64_to_bits(0.3)
+	else if name.len==10 and name.eq_at(0,b"long-press"):
+		a[3]=6
+		a[5]=f64_to_bits(10.0)
+		a[6]=f64_to_bits(0.4)
+	else if name.len==3 and name.eq_at(0,b"pan"):
+		a[3]=7
+		a[6]=1
+		a[7]=1
+		a[5]=f64_to_bits(4.0)
+	else if name.len==5 and name.eq_at(0,b"pinch"):
+		a[3]=8
+		a[5]=f64_to_bits(0.05)
+	else if name.len==6 and name.eq_at(0,b"rotate"):
+		a[3]=9
+		a[5]=f64_to_bits(5.0)
+	else if name.len==11 and name.eq_at(0,b"height-drag"):
+		a[3]=1
+		a[4]=4
+		a[23]=1
+		a[25]=f64_to_bits(600.0)
+	else if name.len==7 and name.eq_at(0,b"detents"): a[3]=1
+	else if name.len==5 and name.eq_at(0,b"swipe"):
+		a[3]=2
+		a[6]=f64_to_bits(64.0)
+	else if name.len==15 and name.eq_at(0,b"photo-transform"):
+		a[3]=3
+		a[5]=0
+		a[6]=f64_to_bits(1.0)
+		a[7]=f64_to_bits(4.0)
+	else: return false
+	p+=1
+	var index=0
+	while p<t.len-1:
+		p=wm_left(t:,i: p)
+		var j=p
+		while j<t.len-1 and t[j]!=44: j+=1
+		if j<=p: return false
+		let part=t.tail(p).take(j-p)
+		let w=part.take(wm_right(part))
+		var e=0
+		while e<w.len and w[e]!=61: e+=1
+		if e<w.len:
+			let left=w.take(e)
+			let key=left.take(wm_right(left))
+			let suffix=w.tail(wm_left(t: w,i: e+1))
+			if a[3]==7 and motion_equal_ascii(a: key,b: b"pointers"):
+				var k=0
+				while k<suffix.len and suffix[k]!=46: k+=1
+				let minimum=wm_decimal(suffix.take(k))
+				var maximum=minimum
+				if k<suffix.len:
+					if suffix.len-k<2 or suffix[k+1]!=46: return false
+					maximum=wm_decimal(suffix.tail(k+2))
+				if minimum==0 or maximum>16 or minimum>maximum: return false
+				a[6]=minimum
+				a[7]=maximum
+				p=j+1
+				index+=1
+				continue
+			if motion_equal_ascii(a: key,b: b"scroll"):
+				let scroll=motion_word_lookup(word: suffix,table: b"\x05yield\x05block\x0csimultaneous\x0bdirectional\x07handoff")
+				if scroll==MOTION_NONE: return false
+				a[26]=1+as_u64(scroll)
+				p=j+1
+				index+=1
+				continue
+			if a[23]!=0 and motion_equal_ascii(a: key,b: b"detents"):
+				var u=wm_left(t: suffix,i: 0)
+				while u<suffix.len:
+					var v=u
+					while v<suffix.len and not wm_space(suffix[v]): v+=1
+					let num=motion_word_number(suffix.tail(u).take(v-u))
+					if not num.present or a[6]>=16: return false
+					a[7+as_u32(a[6])]=f64_to_bits(num.value)
+					a[6]+=1
+					u=wm_left(t: suffix,i: v)
+				p=j+1
+				index+=1
+				continue
+			let num=wm_trim_number(suffix)
+			if not num.present or not motion_finite(num.value): return false
+			let val=f64_to_bits(num.value)
+			if a[23]!=0 and motion_equal_ascii(a: key,b: b"min"): a[24]=val
+			else if a[23]!=0 and motion_equal_ascii(a: key,b: b"max"): a[25]=val
+			else if a[3]==5 and motion_equal_ascii(a: key,b: b"taps"):
+				a[4]=wm_decimal(suffix)
+				if a[4]<1 or a[4]>255: return false
+			else if a[3]==8 and motion_equal_ascii(a: key,b: b"min-delta"): a[5]=val
+			else if a[3]==9 and motion_equal_ascii(a: key,b: b"min-deg"): a[5]=val
+			else if a[3]>=5 and a[3]<=7 and motion_equal_ascii(a: key,b: b"slop"): a[5]=val
+			else if a[3]==5 and motion_equal_ascii(a: key,b: b"gap"): a[7]=val
+			else if (a[3]==5 and motion_equal_ascii(a: key,b: b"max-duration")) or (a[3]==6 and motion_equal_ascii(a: key,b: b"duration")): a[6]=val
+			else if motion_equal_ascii(a: key,b: b"resistance") and a[3]<=2: a[5]=val
+			else if a[3]==2 and motion_equal_ascii(a: key,b: b"knee"): a[6]=val
+			else if a[3]==2 and motion_equal_ascii(a: key,b: b"commit"):
+				a[7]=1
+				a[8]=val
+			else if a[3]==3 and motion_equal_ascii(a: key,b: b"min-scale"): a[6]=val
+			else if a[3]==3 and motion_equal_ascii(a: key,b: b"max-scale"): a[7]=val
+			else if a[3]==3 and motion_equal_ascii(a: key,b: b"cx"): a[4]=val
+			else if a[3]==3 and motion_equal_ascii(a: key,b: b"cy"): a[5]=val
+			else: return false
+		else if a[3]==1:
+			if index==0 and motion_equal_ascii(a: w,b: b"height"): a[4]=4
+			else if index==0 and motion_equal_ascii(a: w,b: b"translate"): a[4]=0
+			else:
+				let num=motion_word_number(w)
+				if not num.present or a[6]>=16: return false
+				a[7+as_u32(a[6])]=f64_to_bits(num.value)
+				a[6]+=1
+		else if a[3]==7 and index==0:
+			if motion_equal_ascii(a: w,b: b"x") or motion_equal_ascii(a: w,b: b"horizontal"): a[4]=1
+			else if motion_equal_ascii(a: w,b: b"y") or motion_equal_ascii(a: w,b: b"vertical"): a[4]=2
+			else if not motion_equal_ascii(a: w,b: b"any"): return false
+		else if a[3]==2 and index==0:
+			if motion_equal_ascii(a: w,b: b"right") or motion_equal_ascii(a: w,b: b"positive"): a[4]=0
+			else if motion_equal_ascii(a: w,b: b"left") or motion_equal_ascii(a: w,b: b"negative"): a[4]=1
+			else if motion_equal_ascii(a: w,b: b"both") or motion_equal_ascii(a: w,b: b"either"): a[4]=2
+			else: return false
+		else: return false
+		p=j+1
+		index+=1
+	return true
+
+fn wm_register(edit s: Slice[u64],node: u32,a: Slice[u64]) -> u64:
+	let kind=a[3]
+	if kind<1 or kind>9 or s[56]>=4294967295: return 0
+	if kind<3:
+		let r=f64_from_bits(a[5])
+		if not (r>=0.001 and r<=1.0): return 0
+	if kind==1:
+		if a[4]>4 or a[6]==0 or a[6]>16 or a[6]>as_u64(a.len-7): return 0
+		let count=as_u32(a[6])
+		for i in 0..<count:
+			let v=f64_from_bits(a[7+i])
+			if not motion_finite(v) or (i>0 and v<=f64_from_bits(a[6+i])): return 0
+			if a[4]==4 and (v<0.0 or v>3.4028234663852886e38): return 0
+			if a[4]==1 and v<=0.0: return 0
+			if a[4]==3 and (v<0.0 or v>1.0): return 0
+	else if kind==2:
+		if a[4]>2 or not motion_finite(f64_from_bits(a[6])) or f64_from_bits(a[6])<0.0: return 0
+		if a[7]!=0 and not motion_finite(f64_from_bits(a[8])): return 0
+	else if kind==3:
+		for i in 4..<8:
+			if not motion_finite(f64_from_bits(a[i])): return 0
+		if f64_from_bits(a[6])<=0.0 or f64_from_bits(a[6])>f64_from_bits(a[7]): return 0
+	if kind>=5 and (not motion_finite(f64_from_bits(a[5])) or f64_from_bits(a[5])<0.0): return 0
+	if a.len>25 and a[23]==1 and kind==1:
+		if f64_from_bits(a[24])<0.0 or f64_from_bits(a[25])<f64_from_bits(a[24]): return 0
+	if kind==5 and (f64_from_bits(a[6])<=0.0 or f64_from_bits(a[7])<0.0): return 0
+	if kind==6 and f64_from_bits(a[6])<0.0: return 0
+	var cost: u64=1
+	if kind==3: cost=3
+	if kind==4: cost=2
+	if s[59]+cost<=256:
+		s[59]+=cost
+		let g=wm_program(s:,i: as_u32(s[58]))
+		s[58]+=1
+		for i in 0..<WM_PROGRAM:
+			s[g+i]=0
+		s[56]+=1
+		s[g]=s[56]
+		s[g+123]=cost
+		s[g+63]=s[node]
+		if a.len>26 and a[0]==0: s[g+62]=a[26]
+		s[g+1]=kind
+		if kind==1:
+			s[g+2]=a[4]
+			s[g+3]=a[5]
+			s[g+4]=a[6]
+			let n=as_u32(a[6])
+			for i in 0..<n:
+				s[g+5+i]=a[7+i]
+			s[g+42]=a[7]
+			s[g+43]=a[6+n]
+			if a.len>25 and a[23]==1:
+				s[g+42]=a[24]
+				s[g+43]=a[25]
+				s[g+48]=1
+		else if kind==2:
+			s[g+3]=a[5]
+			s[g+4]=2
+			s[g+5]=f64_to_bits( -f64_from_bits(a[6]))
+			s[g+6]=a[6]
+			if a[4]!=0: s[g+42]=s[g+5]
+			if a[4]!=1: s[g+43]=s[g+6]
+			s[g+44]=a[4]
+			s[g+45]=a[7]
+			s[g+46]=a[8]
+		else:
+			for i in 0..<4:
+				s[g+42+i]=a[4+i]
+			if kind==4:
+				s[g+44]=f64_to_bits(1.401298464324817e-45)
+				s[g+45]=f64_to_bits(3.4028234663852886e38)
+		return s[g]
+	return 0
+
+fn wm_event(edit b: Slice[u64],pos: u32,tag,pid,id,prop,k: u64) -> u32:
+	for i in 0..<12:
+		b[pos+i]=0
+	b[pos]=tag
+	b[pos+1]=pid
+	b[pos+2]=id
+	b[pos+3]=prop
+	b[pos+4]=k
+	return pos+12
+
+fn wm_present(s: Slice[u64],node,g,q: u32,edit b: Slice[u64],pos: u32) -> u32:
+	let next=wm_event(edit b:,pos:,tag: 1,pid: s[g],id: s[node],prop: s[g+2],k: 0)
+	for c in 0..<4:
+		b[pos+6+c]=s[q+5+c]
+	return next
+
+fn wm_side(v,t: f64) -> u64:
+	if v<t-4.0: return 1
+	if v>t+4.0: return 2
+	return 0
+
+fn wm_select(s: Slice[u64],g: u32,v,speed: f64) -> f64:
+	let projected=v+speed*0.15
+	var best=wm_f(s:,i: g+5)
+	var dist=color_magnitude(projected-best)
+	let count=as_u32(s[g+4])
+	for i in 1..<count:
+		let d=wm_f(s:,i: g+5+i)
+		let delta=color_magnitude(projected-d)
+		if delta<dist-1.0e-9 or (color_magnitude(delta-dist)<=1.0e-9 and speed>0.0):
+			best=d
+			dist=delta
+	return best
+
+fn wm_drag(edit s: Slice[u64],node,g,q: u32,now,raw: f64,edit b: Slice[u64]) -> u32:
+	let swipe=s[g+1]==2
+	var axis=0
+	if not swipe and s[g+2]==0: axis=1
+	let lo=wm_f(s:,i: g+42)
+	let hi=wm_f(s:,i: g+43)
+	let r=wm_f(s:,i: g+3)
+	let count=as_u32(s[g+4])
+	var pos=1
+	var kind: u64=1
+	if s[g+37]==1:
+		kind=0
+		let serial=wm_capture(edit s:,q:,gesture: true)
+		s[g+47]=serial
+		s[g+37]=2
+		s[g+40]=f64_to_bits(raw)
+		let caught=wm_f(s:,i: q+5+axis)
+		s[g+41]=f64_to_bits(caught)
+		for j in 0..<count:
+			s[g+21+j]=wm_side(v: caught,t: wm_f(s:,i: g+5+j))
+	else:
+		var delta=raw-wm_f(s:,i: g+40)
+		if s[g+48]!=0: delta= -delta
+		let caught=wm_f(s:,i: g+41)
+		var origin=caught
+		if caught<lo: origin=lo-(lo-caught)/r
+		if caught>hi: origin=hi+(caught-hi)/r
+		var next=origin+delta
+		if next<lo: next=lo-(lo-next)*r
+		if next>hi: next=hi+(next-hi)*r
+		if delta==0.0: next=caught
+		if s[g+2]==4: next=color_clamp(v: next,lo: 0.0,hi: 3.4028234663852886e38)
+		if s[g+2]==3: next=color_clamp(v: next,lo: 0.0,hi: 1.0)
+		s[q+5+axis]=f64_to_bits(next)
+		for j in 0..<count:
+			let side=s[g+21+j]
+			let t=wm_f(s:,i: g+5+j)
+			let up=side==1 and next>=t
+			let down=side==2 and next<=t
+			if up or down:
+				if not swipe or (up and j==1 and s[g+44]!=1) or (down and j==0 and s[g+44]!=0):
+					var cue: u64=0
+					if swipe: cue=3
+					pos=wm_event(edit b:,pos:,tag: 2,pid: 0,id: s[node],prop: 0,k: cue)
+			if side==0 or up or down: s[g+21+j]=wm_side(v: next,t:)
+	let tracked=wm_hold_value(edit s:,q:,now:)
+	pos=wm_event(edit b:,pos:,tag: 0,pid: s[g],id: s[node],prop: s[g+2],k: kind)
+	return wm_present(s:,node:,g:,q:,edit b:,pos:)
+
+fn wm_end_drag(edit s: Slice[u64],node,g,q: u32,now: f64,cancel: bool,edit b: Slice[u64]) -> u32:
+	s[g+37]=0
+	var kind: u64=2
+	if cancel: kind=3
+	let pos=wm_event(edit b:,pos: 1,tag: 0,pid: s[g],id: s[node],prop: s[g+2],k: kind)
+	let swipe=s[g+1]==2
+	var axis=0
+	if not swipe and s[g+2]==0: axis=1
+	let fit=wm_speed(s:,at: q+36,now:)
+	var speed=fit.x
+	if axis==1: speed=fit.y
+	speed=color_clamp(v: speed,lo: -10000.0,hi: 10000.0)
+	if cancel: speed=0.0
+	b[9+axis]=f64_to_bits(speed)
+	var committed=not cancel
+	var target=not cancel
+	var wire: u64=2
+	if s[g+2]==4: wire=3
+	let current=wm_f(s:,i: q+5+axis)
+	var dest=0.0
+	if not cancel:
+		if swipe:
+			wire=0
+			let knee=wm_f(s:,i: g+6)
+			let dir=s[g+44]
+			committed=(dir!=1 and current>=knee) or (dir!=0 and current<= -knee)
+			if committed:
+				target=s[g+45]!=0
+				dest=wm_f(s:,i: g+46)
+				if dir==2: dest=color_magnitude(dest)
+				if current<0.0:
+					wire=1
+					dest= -color_magnitude(dest)
+		else: dest=wm_select(s:,g:,v: current,speed:)
+	if s[q+9]==s[g+47]:
+		if target:
+			s[q+1+axis]=f64_to_bits(dest)
+			b[7]=s[q+1]
+			b[8]=s[q+2]
+			b[11]=s[q+3]
+			b[12]=s[q+4]
+		for c in 0..<4:
+			s[q+21+c]=0
+		s[q+21+axis]=f64_to_bits(speed)
+		let started=wm_finish(edit s:,q:,fallback: not cancel)
+	b[6]=wm_flag(target)+2*wm_flag(committed)
+	if not committed: return pos
+	let end=wm_event(edit b:,pos:,tag: 3,pid: 0,id: s[node],prop: 0,k: wire)
+	if not swipe:
+		b[pos+6]=f64_to_bits(dest)
+		b[pos+7]=f64_to_bits(speed)
+	return end
+
+fn wm_pointer(edit s: Slice[u64],a: Slice[u64],edit b: Slice[u64]) -> u32:
+	let now=f64_from_bits(a[2])
+	let phase=a[3]
+	let x=f64_from_bits(a[4])
+	let y=f64_from_bits(a[5])
+	b[0]=2
+	if not motion_finite(now) or now<wm_f(s:,i: 57) or phase>4: return 1
+	if not motion_finite(x) or not motion_finite(y): return 1
+	if not (f64_from_bits(a[6])>=0.0 and f64_from_bits(a[7])>=0.0): return 1
+	s[57]=a[2]
+	if a[0]==33:
+		let contact=wm_contact(edit s:,pointer: a[1],phase:)
+		if contact==2: return 1
+		if contact==0:
+			b[0]=1
+			return 1
+	b[0]=1
+	let triggered=wm_timers(edit s:,now:,edit b:)
+	if a[0]==34: return triggered
+	if phase==0:
+		if a[8]>as_u64(a.len-9):
+			b[0]=2
+			return 1
+		let count=as_u32(a[8])
+		for j in 0..<count:
+			let id=a[9+j]
+			let node=wm_find(s:,id:)
+			if node>=WM_HEADER+as_u32(s[0])*WM_ROW or s[node]!=id: continue
+			let programs=as_u32(s[58])
+			for i in 0..<programs:
+				let g=wm_program(s:,i:)
+				if s[g+63]!=s[node]: continue
+				if s[g]==0: continue
+				if s[g+61]!=0 and s[g+117]==0: continue
+				var latched=false
+				for k in 0..<programs:
+					let peer=wm_program(s:,i: k)
+					if s[peer+61]==s[g] and s[peer+118]!=0: latched=true
+				if latched: continue
+				if s[g+1]==7 and s[g+42]==1 and f64_from_bits(a[6])<=20.0: continue
+				if (s[g+1]==3 or s[g+1]==4) and s[g+37]!=0 and s[g+64]==0 and s[g+38]!=a[1]:
+					let q=wm_slot(node:,p: 0)
+					let time=color_larger(a: now,b: wm_f(s:,i: 2))
+					let advanced=wm_seek(edit s:,now: time,strict: true)
+					return wm_photo_pair(edit s:,node:,g:,q:,a:,now: time,edit b:)
+				if s[g+1]==2 and f64_from_bits(a[6])<=20.0: continue
+				if s[g+37]==3: s[g+37]=0
+				if s[g+37]!=0: continue
+				s[g+37]=1
+				s[g+114]=as_u64(j)
+				s[g+38]=a[1]
+				s[g+39]=a[4]
+				s[g+40]=a[5]
+				if s[g+1]==3 or s[g+1]==4:
+					s[g+64]=0
+					s[g+66]=a[4]
+					s[g+67]=a[5]
+				if s[g+1]==5 or s[g+1]==6: s[g+49]=f64_to_bits(now+wm_f(s:,i: g+44))
+				if s[g+1]==7:
+					s[g+64]=0
+					let seeded=wm_push(edit s:,at: g+64,time: now,x: 0.0,y: 0.0)
+		return triggered
+	let entries=as_u32(s[58])
+	for i in 0..<entries:
+		let g=wm_program(s:,i:)
+		if (s[g+1]==5 or s[g+1]==6) and s[g+37]!=0 and s[g+38]==a[1]:
+			let result=wm_tap(edit s:,g:,a:,edit b:)
+			if result>1: return result
+	var published=triggered
+	let time=color_larger(a: now,b: wm_f(s:,i: 2))
+	let n=as_u32(s[0])
+	for j in 0..<n:
+		let node=WM_HEADER+j*WM_ROW
+		let programs=as_u32(s[58])
+		for i in 0..<programs:
+			let g=wm_program(s:,i:)
+			if s[g+63]!=s[node]: continue
+			if (s[g+1]==3 or s[g+1]==4) and s[g+37]!=0 and s[g+64]!=0 and (s[g+38]==a[1] or s[g+65]==a[1]):
+				let q=wm_slot(node:,p: 0)
+				let advanced=wm_seek(edit s:,now: time,strict: true)
+				return wm_photo_pair(edit s:,node:,g:,q:,a:,now: time,edit b:)
+			if s[g]==0 or s[g+37]==0 or s[g+38]!=a[1] or s[g+1]==5 or s[g+1]==6: continue
+			let q=wm_slot(node:,p: as_u32(s[g+2]))
+			if s[g+1]>=8:
+				if phase>=2: s[g+37]=0
+				continue
+			if s[g+1]==3 or s[g+1]==4:
+				s[g+66]=a[4]
+				s[g+67]=a[5]
+			let swipe=s[g+1]==2
+			var raw=y
+			if swipe: raw=x
+			if s[g+37]==1:
+				if phase!=1:
+					s[g+37]=0
+					continue
+				let dx=color_magnitude(x-wm_f(s:,i: g+39))
+				let dy=color_magnitude(y-wm_f(s:,i: g+40))
+				var threshold=4.0
+				if s[g+1]==7: threshold=wm_f(s:,i: g+43)
+				if f64_sqrt(dx*dx+dy*dy)<threshold:
+					if s[g+1]==7:
+						let pushed=wm_push(edit s:,at: g+64,time: now,x: x-wm_f(s:,i: g+39),y: y-wm_f(s:,i: g+40))
+					continue
+				let horizontal=swipe or (s[g+1]==7 and s[g+42]==1)
+				let vertical=s[g+1]==1 or (s[g+1]==7 and s[g+42]==2)
+				if (horizontal and dy>dx+1.0e-9) or (vertical and dx>dy+1.0e-9):
+					s[g+37]=0
+					continue
+				if s[g+117]!=0 and s[g+118]==0: continue
+				if not wm_compete(edit s:,g:,x:,y:): continue
+				if s[g+1]==7: s[q]=1
+				if s[q]==0:
+					s[g+37]=0
+					b[0]=3
+					b[1]=s[node]
+					b[2]=s[g+2]
+					return 3
+			if wm_seek(edit s:,now: time,strict: true)!=1:
+				b[0]=2
+				return 1
+			if s[g+1]==3 or s[g+1]==4: return wm_photo(edit s:,node:,g:,q:,a:,now: time,edit b:)
+			if s[g+1]==7:
+				let extra=wm_recognized_pan(edit s:,node:,g:,q:,a:,now: time,edit b: b.tail_mut(published-1))
+				published+=extra-1
+				continue
+			if phase==1:
+				s[g+51]=a[4]
+				s[g+52]=a[5]
+				return wm_drag(edit s:,node:,g:,q:,now: time,raw:,edit b:)
+			if phase==2 and (s[g+51]!=a[4] or s[g+52]!=a[5]):
+				let pos=wm_drag(edit s:,node:,g:,q:,now: time,raw:,edit b:)
+				let end=wm_end_drag(edit s:,node:,g:,q:,now: time,cancel: false,edit b: b.tail_mut(pos-1))
+				return pos+end-1
+			return wm_end_drag(edit s:,node:,g:,q:,now: time,cancel: phase!=2,edit b:)
+	return published
+
+fn wm_gesture(edit s: Slice[u64],node: u32,a: Slice[u64],text: Slice[u8],edit b: Slice[u64]) -> u32:
+	let op=a[0]
+	b[0]=1
+	if op==30 or op==31:
+		var id: u64=0
+		if op==31:
+			let saved=s[58]
+			let last=s[56]
+			let charged=s[59]
+			let ids=wm_clauses(edit s:,node:,text:,edit b:)
+			if ids!=0: return ids+1
+			s[58]=saved
+			s[56]=last
+			s[59]=charged
+		else: id=wm_register(edit s:,node:,a:)
+		if id==0:
+			b[0]=0
+			return 1
+		b[1]=id
+		return 2
+	if op==32:
+		var bits: u64=63
+		if node!=0:
+			let programs=as_u32(s[58])
+			for i in 0..<programs:
+				let g=wm_program(s:,i:)
+				if s[g+63]!=s[node]: continue
+				if s[g]==0: continue
+				let scroll=s[g+62]
+				let kind=s[g+1]
+				if kind==5 and s[g+42]>=2:
+					bits=bits&31
+					continue
+				if kind>=8:
+					if scroll==0 or scroll==2: bits=0
+					else: bits=bits&15
+					continue
+				if (kind==3 or kind==4) and scroll!=0 and scroll!=2:
+					if scroll==1 or scroll==3: bits=bits&15
+					else: bits=0
+					continue
+				if scroll==1 or scroll==3: continue
+				if kind==5 or kind==6:
+					if scroll==2 or (scroll==0 and kind==6): bits=0
+				else if kind==3 or kind==4: bits=0
+				else if scroll==2 or (scroll==0 and s[g+48]==1 and kind==1):
+					if kind==7 and s[g+42]==0: bits=0
+					else: bits=bits&16
+				else if kind==1 or (kind==7 and s[g+42]==2): bits=bits&19
+				else if kind==2 or (kind==7 and s[g+42]==1): bits=bits&28
+				else: bits=bits&16
+		b[1]=bits
+		return 2
+	if op==33 or op==34: return wm_pointer(edit s:,a:,edit b:)
+	if op==35:
+		b[1]=f64_to_bits(wm_deadline(s))
+		return 2
+	var pos=1
+	let count=as_u32(s[0])
+	for j in 0..<count:
+		let base=WM_HEADER+j*WM_ROW
+		if op!=36 and node!=base: continue
+		let programs=as_u32(s[58])
+		for i in 0..<programs:
+			let g=wm_program(s:,i:)
+			if s[g+63]!=s[base]: continue
+			if s[g]==0 or (op==36 and s[g]!=a[1]): continue
+			if s[g+37]==2 and s[g+1]!=6:
+				let q=wm_slot(node: base,p: as_u32(s[g+2]))
+				if s[q+9]==s[g+47]:
+					for c in 0..<4:
+						s[q+21+c]=0
+					let ended=wm_finish(edit s:,q:,fallback: false)
+				if (s[g+1]==3 or s[g+1]==4) and s[q+WM_SLOT+9]==s[g+48]:
+					for c in 0..<4:
+						s[q+WM_SLOT+21+c]=0
+					let ended=wm_finish(edit s:,q: q+WM_SLOT,fallback: false)
+				if s[g+1]==3 and s[g+77]!=0 and s[q+2*WM_SLOT+9]==s[g+77]:
+					for c in 0..<4:
+						s[q+2*WM_SLOT+21+c]=0
+					let ended=wm_finish(edit s:,q: q+2*WM_SLOT,fallback: false)
+				pos=wm_event(edit b:,pos:,tag: 0,pid: s[g],id: s[base],prop: s[g+2],k: 3)
+			s[59]-=s[g+123]
+			s[g]=0
+	let n=as_u32(s[58])
+	var kept=0
+	for i in 0..<n:
+		let g=wm_program(s:,i:)
+		if s[g]==0: continue
+		if kept!=i:
+			let dst=wm_program(s:,i: kept)
+			for k in 0..<WM_PROGRAM:
+				s[dst+k]=s[g+k]
+		kept+=1
+	s[58]=as_u64(kept)
+	return pos

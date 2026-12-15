@@ -1,0 +1,140 @@
+// Boundaries 0..11 delimit the packed sections. All offsets outside
+// this directory are relative to their section or stable row numbers.
+// 0 rows, 1 target bytes, 2 channels, 3 targets, 4 heap, 5 devices,
+// 6 keys, 7 contacts, 8 held order, 9 events, 10 refusal arguments.
+const GI_HEADER: u32=288
+const GI_FULL: u32=1
+const GI_INVALID: u32=2
+const GI_OVERFLOW: u32=3
+const GI_ROW: u32=10
+const GI_FAULT: u32=12
+const GI_VISITS: u32=13
+const GI_CLOCK: u32=14
+const GI_EVENTS: u32=16
+const GI_ERROR: u32=17
+
+@export_abi
+pub fn gi_init(edit h: Slice[u32]) -> u32:
+	if h.len<GI_HEADER: return GI_FULL
+	for i in 0..<12:
+		h[i]=GI_HEADER
+	for i in 12..<GI_HEADER:
+		h[i]=0
+	return 0
+
+fn gi_len(h: Slice[u32], section: u32) -> u32:
+	return h[section+1]-h[section]
+
+fn gi_space(h: Slice[u32]) -> u32:
+	return h.len-h[11]
+
+fn gi_insert(edit h: Slice[u32], section,pos,n: u32) -> u32:
+	if n>gi_space(h): return GI_NONE
+	let a=h[section]+pos
+	let end=h[11]
+	if n!=0:
+		let count=end-a
+		for i in 0..<count:
+			let j=end-1-i
+			h[j+n]=h[j]
+		for i in 0..<12:
+			if i>section: h[i]+=n
+	return a
+
+fn gi_append(edit h: Slice[u32], section,n: u32) -> u32:
+	let pos=gi_len(h:, section:)
+	return gi_insert(edit h:, section:, pos:, n:)
+
+fn gi_remove(edit h: Slice[u32], section,pos,n: u32) -> unit:
+	if n!=0:
+		let first=h[section]+pos+n
+		let end=h[11]
+		for i in first..<end:
+			h[i-n]=h[i]
+		for i in 0..<12:
+			if i>section: h[i]-=n
+
+fn gi_clear(edit h: Slice[u32], section: u32) -> unit:
+	let n=gi_len(h:, section:)
+	let _=gi_remove(edit h:, section:, pos: 0,n:)
+
+fn gi_store(edit h: Slice[u32], at: u32,v: u64) -> unit:
+	h[at]=as_u32(v)
+	h[at+1]=as_u32(v>>32)
+
+fn gi_load(h: Slice[u32], at: u32) -> u64:
+	return as_u64(h[at])|(as_u64(h[at+1])<<32)
+
+fn gi_copy(edit h: Slice[u32], at: u32,s: Slice[u8]) -> unit:
+	for i in 0..<s.len:
+		h[at+i]=as_u32(s[i])
+
+fn gi_equal(h: Slice[u32], at,n: u32,s: Slice[u8]) -> bool:
+	if n!=s.len: return false
+	for i in 0..<n:
+		if h[at+i]!=as_u32(s[i]): return false
+	return true
+
+fn gi_cmp(a: Slice[u32], x,n: u32,b: Slice[u32], y,m: u32) -> i32:
+	for i in 0..<n:
+		if i>=m or a[x+i]>b[y+i]: return 1
+		if a[x+i]<b[y+i]: return -1
+	if n<m: return -1
+	return 0
+
+fn gi_row(i: u32) -> u32:
+	return GI_HEADER+i*GI_ROW
+
+fn gi_count(h: Slice[u32]) -> u32:
+	return gi_len(h:, section: 0)/GI_ROW
+
+fn gi_target(h: Slice[u32], r: u32) -> u32:
+	return h[1]+h[r+8]
+
+fn gi_by_name(a: Slice[u32], r: u32,b: Slice[u32], t: u32) -> i32:
+	if a[r]<b[t]: return -1
+	if a[r]>b[t]: return 1
+	return gi_cmp(a:, x: gi_target(h: a,r:),n: a[r+9],b:, y: gi_target(h: b,r: t),m: b[t+9])
+
+fn gi_matches(h: Slice[u32], r,p: u32,s: Slice[u8]) -> bool:
+	return h[r]==p and gi_equal(h:, at: gi_target(h:,r:),n: h[r+9],s:)
+
+fn gi_channels(h: Slice[u32],r: u32) -> u32:
+	if h[r+1]==2: return 4
+	if h[r+2]>=GI_STICK: return 2
+	return 1
+
+fn gi_part(h: Slice[u32],r,i: u32) -> u32:
+	let c=h[r+2]
+	if c>=GI_STICK: return GI_AXIS+(c-GI_STICK)*2+i
+	return gi_channel(h[r+2+i])
+
+// Counted writers return GI_NONE on exhaustion. Only successful prefixes
+// can be published, so a failed writer can retry with a larger slice.
+fn gi_put(edit d: Slice[u8], at: u32,s: Slice[u8]) -> u32:
+	if at>d.len or s.len>d.len-at: return GI_NONE
+	for i in 0..<s.len:
+		d[at+i]=s[i]
+	return at+s.len
+
+fn gi_bytes(edit d: Slice[u8], at: u32,h: Slice[u32],x,n: u32) -> u32:
+	if at>d.len or n>d.len-at: return GI_NONE
+	for i in 0..<n:
+		d[at+i]=as_u8(h[x+i])
+	return at+n
+
+fn gi_write_name(edit d: Slice[u8], at,c: u32) -> u32:
+	let start=gi_name(c)
+	return gi_put(edit d:,at:,s: GI_NAMES.tail(start).take(gi_name(c+1)-start))
+
+fn gi_uint(edit d: Slice[u8],at: u32,v: u64) -> u32:
+	if at>d.len: return GI_NONE
+	let n=base_digits(bits: v,is_signed: false,edit dst: d.tail_mut(at))
+	if n<0: return GI_NONE
+	return at+as_u32(n)
+
+fn gi_float(edit d: Slice[u8],at,bits: u32) -> u32:
+	if at>d.len: return GI_NONE
+	let n=base_display(bits: as_u64(bits),single: true,json: false,edit dst: d.tail_mut(at))
+	if n<0: return GI_NONE
+	return at+as_u32(n)

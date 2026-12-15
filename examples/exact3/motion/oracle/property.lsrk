@@ -1,0 +1,110 @@
+fn motion_prop_word(r: Slice[u8], i: u32) -> u32:
+	return as_u32(r.read_u64_le(i*8))
+
+fn motion_prop_float(r: Slice[u8], i: u32) -> f64:
+	return f64_from_bits(r.read_u64_le(i*8))
+
+fn motion_prop_get(r: Slice[u8], i: u32) -> MotionValue:
+	return MotionValue(x: motion_prop_float(r:, i:), y: motion_prop_float(r:, i: i+1), z: motion_prop_float(r:, i: i+2), w: motion_prop_float(r:, i: i+3), oklab: r[i*8+32]!=0)
+
+fn motion_prop_four(r: Slice[u8], i: u32, v: MotionFour) -> bool:
+	let at=i*8
+	return f64_to_bits(v.x)==r.read_u64_le(at) and f64_to_bits(v.y)==r.read_u64_le(at+8) and f64_to_bits(v.z)==r.read_u64_le(at+16) and f64_to_bits(v.w)==r.read_u64_le(at+24)
+
+fn motion_prop_value(r: Slice[u8], i: u32, v: MotionValue) -> bool:
+	return v.oklab==(r[i*8+32]!=0) and motion_prop_four(r:, i:, v: motion_value_components(v))
+
+fn motion_prop_name(r: Slice[u8], i: u32, span: MotionSpan, check: bool) -> bool:
+	let n=motion_prop_word(r:, i:)
+	let s=r.tail(i*8+8).take(n)
+	if check:
+		if n!=span.count: return false
+		for j in 0..<n:
+			if s[j]!=MOTION_PROPERTY_NAMES[span.first+j]: return false
+	if motion_property_from_name(s)!=motion_prop_word(r:, i: i+5): return false
+	return motion_property_from_author_name(s)==motion_prop_word(r:, i: i+6)
+
+fn motion_prop_meta(r: Slice[u8]) -> bool:
+	let p=motion_prop_word(r:, i: 1)
+	let wire=r[16]
+	if motion_property_from_slot(p)!=p: return false
+	if motion_property_from_wire(wire)!=motion_prop_word(r:, i: 3): return false
+	if motion_property_springs(p)!=(r[32]!=0) or motion_property_is_color(p)!=(r[40]!=0): return false
+	if motion_property_components(p)!=motion_prop_word(r:, i: 6): return false
+	let v=motion_property_identity(p)
+	if v.present!=(r[56]!=0) or not motion_prop_value(r:, i: 8, v: motion_value_scalar(v.value)): return false
+	if not motion_prop_name(r:, i: 13, span: motion_property_name(p), check: true): return false
+	if not motion_prop_name(r:, i: 20, span: motion_property_css_name(p), check: true): return false
+	if not motion_prop_name(r:, i: 27, span: motion_property_name(p), check: false): return false
+	return MOTION_PROPERTY_PAINT[as_u32(wire)%11]==r[272]
+
+fn motion_prop_callbacks(r: Slice[u8], a,b: MotionValue, pair: bool) -> bool:
+	var req: FixedArray[f64, 8]=fixed_new()
+	var reply: FixedArray[f64, 4]=fixed_new()
+	var count=0
+	if pair: count=motion_value_zip(a:, b:, edit requests: req.as_mut_slice())
+	else: count=motion_value_map(v: a, edit requests: req.as_mut_slice())
+	if count!=4: return false
+	for j in 0..<count:
+		let x=req[j*2]
+		let y=req[j*2+1]
+		if pair:
+			if f64_to_bits(x)!=r.read_u64_le(768+16*j) or f64_to_bits(y)!=r.read_u64_le(776+16*j): return false
+			reply[j]=x-y*2.0
+		else:
+			if f64_to_bits(x)!=r.read_u64_le(736+8*j): return false
+			reply[j]=x*3.0
+	let answers=MotionFour(x: reply[0], y: reply[1], z: reply[2], w: reply[3])
+	let v=motion_value_finish(a:, b:, answers:)
+	if pair: return motion_prop_value(r:, i: 87, v:)
+	return motion_prop_value(r:, i: 82, v:)
+
+fn motion_prop_check(r: Slice[u8]) -> u32:
+	let a=motion_prop_get(r:, i: 1)
+	let b=motion_prop_get(r:, i: 6)
+	let t=motion_prop_float(r:, i: 11)
+	let tag=motion_prop_word(r:, i: 12)
+	let p=motion_prop_word(r:, i: 13)
+	if not motion_prop_value(r:, i: 14, v: motion_value_scalar(a.x)): return 14
+	if not motion_prop_value(r:, i: 19, v: motion_value_new(x: a.x, y: a.y)): return 19
+	if not motion_prop_value(r:, i: 24, v: motion_value_four(x: a.x, y: a.y, z: a.z, w: a.w)): return 24
+	if not motion_prop_value(r:, i: 29, v: motion_value_axis(tag:, value: t)): return 29
+	if motion_value_axis_tag(a)!=motion_prop_word(r:, i: 34): return 34
+	if not motion_prop_value(r:, i: 35, v: motion_value_oklab(l: a.x, a: a.y, b: a.z, alpha: a.w)): return 35
+	if not motion_prop_value(r:, i: 40, v: motion_value_rgba(r: a.x, g: a.y, b: a.z, a: a.w)): return 40
+	if not motion_prop_value(r:, i: 45, v: motion_value_rgba8(r: r[99], g: r[98], b: r[97], a: r[96])): return 45
+	if motion_value_to_rgba8(a)!=motion_prop_word(r:, i: 50): return 50
+	if not motion_prop_value(r:, i: 51, v: motion_value_to_oklab(a)): return 51
+	if not motion_prop_four(r:, i: 56, v: motion_value_linear_srgb(a)): return 56
+	if not motion_prop_four(r:, i: 60, v: motion_value_straight(a)): return 60
+	if motion_value_is_finite(a)!=(r[512]!=0): return 64
+	if motion_value_same(a:, b:)!=(r[520]!=0): return 65
+	if motion_value_fits(v: a, p:)!=(r[528]!=0): return 66
+	if not motion_prop_value(r:, i: 67, v: motion_value_lerp(a:, b:, t:)): return 67
+	if not motion_prop_value(r:, i: 72, v: motion_value_add(a:, b:)): return 72
+	if not motion_prop_value(r:, i: 77, v: motion_value_sub(a:, b:)): return 77
+	if not motion_prop_callbacks(r:, a:, b: a, pair: false): return 82
+	if not motion_prop_callbacks(r:, a:, b:, pair: true): return 87
+	return 0
+
+fn motion_prop_diff() -> u32:
+	facets no_gc, fuel
+	let data=MOTION_PROPERTY_VECTORS
+	var i=0
+	var n=0
+	while i<data.len:
+		n+=1
+		let r=data.tail(i)
+		if r[0]==0:
+			if not motion_prop_meta(r): return n*100+1
+			i+=280
+		else:
+			let reason=motion_prop_check(r)
+			if reason!=0: return n*100+reason
+			i+=832
+	return 0
+
+@export_abi
+pub fn test_motion_property() -> bool:
+	facets no_gc, fuel
+	return motion_prop_diff()==0

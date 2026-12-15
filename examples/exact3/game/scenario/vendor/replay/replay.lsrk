@@ -1,0 +1,179 @@
+const GR_CHECKPOINT_CAP: u32=64
+const GR_CHECKPOINT_INTERVAL: u64=64
+
+@export_abi
+pub fn gr_spacing(every: u64) -> u64:
+	if every==0 or every>GR_HASH_INTERVAL_CEILING: return 0
+	return (1+((GR_CHECKPOINT_INTERVAL-1)/every))*%every
+
+@export_abi
+pub fn gr_replay_contract(identity, schema: bool, shape_error: u32, chance, rate: bool) -> u32:
+	if not identity: return 967
+	if not schema: return 968
+	if shape_error!=0: return shape_error
+	if not chance: return 969
+	if not rate: return 970
+	return 0
+
+@export_abi
+pub fn gr_checkpoint_contract(identity, schema, rate, args, seed: bool, tick, start, end: u64) -> u32:
+	if not identity: return 972
+	if not schema or not rate: return 973
+	if tick==start and not args: return 974
+	if not seed or tick<start or tick>end: return 975
+	return 0
+
+// 1 restores a validated checkpoint, 2 continues, 0 is already there.
+// An invalid seek does not clear the latch. A backwards step latches 981.
+@export_abi
+pub fn gr_replay_request(start, end, now, target: u64, halted: u32, seek: bool) -> u32:
+	if not seek and halted!=0: return halted
+	if target<start or target>end: return 979
+	if seek and (halted!=0 or target<now): return 1
+	if target<now: return 981
+	if target>now: return 2
+	return 0
+
+@export_abi
+pub fn gr_replay_step(tick, after: u64, panic: bool, refusal: u32) -> u32:
+	if panic: return 980
+	if refusal!=0: return refusal
+	if tick==after: return 993
+	return 0
+
+@export_abi
+pub fn gr_boundary(has_hash: bool, hash, actual: u64, has_emitted: bool, emitted, observed: u64, checkpoint: bool) -> u32:
+	let different=(has_hash and hash!=actual) or (has_emitted and emitted!=observed)
+	if checkpoint:
+		if not has_hash or not has_emitted or different: return 983
+	else if different:
+		return 982
+	return 0
+
+@export_abi
+pub fn gr_nearest(ticks: Slice[u64], target: u64) -> u32:
+	var low: u32=0
+	var high=ticks.len
+	for step in 0..<33:
+		if low==high: break
+		let mid=low+((high-low)/2)
+		if ticks[mid]<=target:
+			low=mid+1
+		else:
+			high=mid
+	if low==0: return GD_NONE
+	return low-1
+
+// Variant order and fingerprints are checked before comparing payload
+// shapes. Missing names are allowed only when both fingerprints exist.
+@export_abi
+pub fn gr_compatible(before, pos: u32, saved, current: u64, left, right: Slice[u8], mode: u32) -> u32:
+	if pos<before: return 1
+	if saved!=0 and current!=0:
+		if saved!=current and mode!=4: return 2
+	else if left.len==0 or right.len==0:
+		return 510
+	if base_compare(a: left, b: right)==0: return 0
+	if mode!=3 and (left.len==0 or right.len==0): return 0
+	return 3
+
+// Request 1 feeds the current record, 2 steps, 3 checks the resulting
+// boundary, 4 snapshots a verified checkpoint. A panic restores the
+// previous good checkpoint. Refusals latch before the next request.
+@export_abi
+pub fn gr_run(now, target, steps: u64) -> GrRun:
+	var s=GrRun(request: 0, tick: now, target:, steps:, restore: 0, halted: 0)
+	if now<target: s.request=1
+	if now>target: s.halted=981
+	return s
+
+@export_abi
+pub fn gr_run_result(state: GrRun, now: u64, boundary, panicked: bool, refused: u32) -> GrRun:
+	var s=state
+	if s.request==0: return s
+	s.halted=refused
+	if panicked:
+		s.restore=1
+		s.halted=980
+	else if s.request==2:
+		s.steps=state.steps+1
+		s.halted=gr_replay_step(tick: state.tick, after: now, panic: false, refusal: refused)
+	if s.halted!=0:
+		s.request=0
+	else if state.request==1:
+		s.request=2
+	else if state.request==2:
+		s.request=3
+	else if state.request==3 and boundary:
+		s.request=4
+	else:
+		s.request=0
+		s.tick=now
+		if now<s.target: s.request=1
+	return s
+
+@export_abi
+pub fn gr_restore(ticks: Slice[u64], target, retained: u64) -> u32:
+	let i=gr_nearest(ticks:, target:)
+	if i==GD_NONE: return GD_NONE
+	if ticks[i]<=retained: return GD_NONE
+	return i
+
+@export_abi
+pub fn gr_open_mode(saved, source: bool) -> u32:
+	if saved:
+		if source: return 1
+		return 2
+	if source: return 3
+	return 4
+
+// Saved shape nodes are paired with the current declaration by preorder
+// position for fields and by tag for variants. Later variants may be new.
+// Two words per saved node hold its peer and the diagnostic owner id.
+@export_abi
+pub fn gr_shape_match(a, b: Slice[u8], edit left: Slice[u64], edit right: Slice[u64], edit pairs: Slice[u64]) -> GrShapeDiff:
+	facets no_gc, fuel
+	var result=GrShapeDiff(code: 984, id: 0)
+	let x=gd_shape_decode(src: a, edit nodes: left)
+	if x.code!=0 or x.pos!=a.len: return result
+	let y=gd_shape_decode(src: b, edit nodes: right)
+	if y.code!=0 or y.pos!=b.len: return result
+	let limit=as_u32(left[4])/8
+	if pairs.len/2<limit: return result
+	pairs[0]=0
+	pairs[1]=0
+	if right[0]==15: pairs[1]=right[1]
+	result.code=985
+	for i in 0..<limit:
+		let p=8*i
+		let q=as_u32(pairs[2*i])
+		result.id=pairs[2*i+1]
+		if q==GD_NONE:
+			result.code=506
+			return result
+		let kind=left[p]
+		if kind!=right[q] or left[p+1]!=right[q+1]: return result
+		if kind==15 or kind==17: result.id=gd_record_id(nodes: right, p: q)
+		if kind!=16 and left[p+2]!=right[q+2]: return result
+		if kind<12: continue
+		if kind==15 or kind==17: result.id=gd_record_id(nodes: right, p: q)
+		if kind>=15:
+			let count=as_u32(left[p+2])
+			var u=p+8
+			var v=q+8
+			for j in 0..<count:
+				let link=u/4
+				if kind==16:
+					pairs[link]=as_u64(gd_find_field(nodes: right, p: q, tag: as_u32(left[u+3])))
+					pairs[link+1]=gd_record_id(nodes: left, p: u)
+				else:
+					if left[u+3]!=right[v+3]: return result
+					pairs[link]=as_u64(v)
+					pairs[link+1]=result.id
+					v=as_u32(right[v+4])
+				u=as_u32(left[u+4])
+		else:
+			pairs[2*i+2]=as_u64(q+8)
+			pairs[2*i+3]=result.id
+	result.code=0
+	return result

@@ -1,0 +1,371 @@
+mod k;
+#[cfg(test)]
+mod tests;
+
+use serde::{Deserialize, Serialize};
+use std::fs::{self, File};
+use std::io::{self, Read, Write};
+use std::path::{Path, PathBuf};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum FileProtectionClass {
+    Complete,
+    CompleteUnlessOpen,
+    CompleteUntilFirstUserAuthentication,
+    None,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FileStoragePolicy {
+    pub ios_protection: FileProtectionClass,
+    pub exclude_from_icloud_backup: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum KeptDocumentIdentity {
+    /// POSIX `(st_dev, st_ino)`.
+    Posix { device: u64, inode: u64 },
+    /// Windows NTFS `(volume_serial, file_index_high, file_index_low)`.
+    WindowsNtfs { volume_serial: u32, file_index: u64 },
+    /// Android SAF persistable content URI (`takePersistableUriPermission`).
+    AndroidSaf {
+        persistable_uri: String,
+        is_tree: bool,
+    },
+    /// Linux XDG Document Portal handle ID.
+    LinuxXdgPortal { portal_doc_id: String },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct KeptDocumentEntry {
+    pub doc_number: u64,
+    pub display_name: String,
+    pub read_write: bool,
+    pub identity: KeptDocumentIdentity,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DocumentsError {
+    InvalidSafUri(String),
+    InvalidPortalId(String),
+    IdentityMismatch { expected: String, actual: String },
+    EmptyBoundary,
+    Io(String),
+}
+pub enum MultipartPart {
+    Text {
+        name: String,
+        value: String,
+    },
+    Stream {
+        name: String,
+        filename: String,
+        content_type: String,
+        reader: Box<dyn Read + Send>,
+    },
+}
+
+use DocumentsError::*;
+use std::sync::OnceLock;
+fn capacity() -> DocumentsError {
+    Io("document storage exceeds K capacity".into())
+}
+fn io_error(e: io::Error) -> DocumentsError {
+    Io(e.to_string())
+}
+fn string(s: &[u8]) -> String {
+    String::from_utf8(s.to_vec()).unwrap()
+}
+pub fn validate_android_saf_uri(uri: &str) -> Result<bool, DocumentsError> {
+    match k::doc_saf(uri.as_bytes()).unwrap() {
+        0 => Err(InvalidSafUri(uri.into())),
+        x => Ok(x == 2),
+    }
+}
+
+pub fn atomic_write_synced(target: &Path, bytes: &[u8]) -> Result<(), DocumentsError> {
+    let mut file = None::<File>;
+    let mut staged = PathBuf::new();
+    let mut parent = Path::new("");
+    let mut error = None;
+    let mut request = 1;
+    loop {
+        let result = match request {
+            1 => target
+                .parent()
+                .map(|p| parent = p)
+                .ok_or_else(|| io::Error::other("target has no parent directory")),
+            2 => fs::create_dir_all(parent),
+            3 => {
+                let name = target
+                    .file_name()
+                    .and_then(|x| x.to_str())
+                    .unwrap_or("")
+                    .as_bytes();
+                let mut dst = vec![0; name.len() + 32];
+                let n = k::doc_stage(std::process::id(), name, &mut dst).unwrap();
+                staged = parent.join(string(&dst[..n as usize]));
+                File::create(&staged).map(|f| file = Some(f))
+            }
+            4 => file.as_mut().unwrap().write_all(bytes),
+            5 => file.as_ref().unwrap().sync_all(),
+            6 | 10 => {
+                drop(file.take());
+                Ok(())
+            }
+            7 => fs::rename(&staged, target),
+            8 => File::open(parent).and_then(|d| d.sync_all()),
+            9 => return Ok(()),
+            0 => return Err(error.unwrap()),
+            _ => unreachable!(),
+        };
+        request = k::doc_write(request, result.is_ok(), cfg!(unix)).unwrap();
+        if let Err(e) = result {
+            error = Some(io_error(e));
+        }
+    }
+}
+
+pub struct CrossPlatformKeptStore {
+    path: PathBuf,
+    index: Vec<u64>,
+    blob: Vec<u8>,
+    views: Vec<OnceLock<KeptDocumentEntry>>,
+}
+impl CrossPlatformKeptStore {
+    pub fn open(path: impl AsRef<Path>) -> Result<Self, DocumentsError> {
+        let path = path.as_ref().to_path_buf();
+        let exists = path.exists();
+        let raw = if exists {
+            fs::read(&path).map_err(io_error)?
+        } else {
+            vec![]
+        };
+
+        let size = u32::try_from(raw.len())
+            .ok()
+            .and_then(|n| n.checked_mul(2)?.checked_add(128))
+            .ok_or_else(capacity)?;
+        let mut index = vec![0; raw.len() / 16 + 5];
+        let mut blob = vec![0; size as usize];
+        let mut text = vec![0; raw.len()];
+        match k::doc_open(exists, &raw, &mut index, &mut blob, &mut text).unwrap() {
+            0 => {}
+            1 => {
+                let mut diagnostic = vec![0; raw.len() + 256];
+                let n = k::doc_diagnostic(&raw, &mut diagnostic).unwrap();
+                return Err(Io(string(&diagnostic[..n as usize])));
+            }
+            2 => return Err(Io("kept document manifest checksum mismatch".into())),
+            _ => return Err(Io("invalid kept document manifest".into())),
+        }
+        let views = (0..k::doc_count(&index).unwrap())
+            .map(|_| OnceLock::new())
+            .collect();
+        Ok(Self {
+            path,
+            index,
+            blob,
+            views,
+        })
+    }
+    pub fn len(&self) -> usize {
+        k::doc_count(&self.index).unwrap() as usize
+    }
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+    pub fn get(&self, number: u64) -> Option<&KeptDocumentEntry> {
+        let i = k::doc_find(&self.index, number).unwrap();
+        Some(self.views.get(i as usize)?.get_or_init(|| {
+            let span = k::doc_at(&self.index, i).unwrap();
+            let entry = &self.blob[(span >> 32) as usize..][..span as u32 as usize];
+            let mut row = [0; 7];
+            let mut text = vec![0; entry.len()];
+            assert!(k::doc_decode(entry, &mut row, &mut text).unwrap());
+            let (n, m) = (row[5] as usize, row[6] as usize);
+            let id = string(&text[n..n + m]);
+            use KeptDocumentIdentity::*;
+            KeptDocumentEntry {
+                doc_number: row[0],
+                display_name: string(&text[..n]),
+                read_write: row[1] != 0,
+                identity: match row[2] {
+                    0 => Posix {
+                        device: row[3],
+                        inode: row[4],
+                    },
+                    1 => WindowsNtfs {
+                        volume_serial: row[3] as u32,
+                        file_index: row[4],
+                    },
+                    2 => AndroidSaf {
+                        persistable_uri: id,
+                        is_tree: row[3] != 0,
+                    },
+                    3 => LinuxXdgPortal { portal_doc_id: id },
+                    _ => unreachable!(),
+                },
+            }
+        }))
+    }
+
+    pub fn keep(
+        &mut self,
+        display_name: &str,
+        read_write: bool,
+        identity: KeptDocumentIdentity,
+    ) -> Result<String, DocumentsError> {
+        use KeptDocumentIdentity::*;
+        let (kind, a, b, id) = match identity {
+            Posix { device, inode } => (0, device, inode, String::new()),
+            WindowsNtfs {
+                volume_serial,
+                file_index,
+            } => (1, volume_serial as u64, file_index, String::new()),
+            AndroidSaf {
+                persistable_uri,
+                is_tree,
+            } => (2, is_tree as u64, 0, persistable_uri),
+            LinuxXdgPortal { portal_doc_id } => (3, 0, 0, portal_doc_id),
+        };
+        let size = u32::try_from(display_name.len() + 32).map_err(|_| capacity())?;
+        u32::try_from(id.len()).map_err(|_| capacity())?;
+        let mut url = vec![0; size as usize];
+        let n = loop {
+            let result = k::doc_keep(
+                &mut self.index,
+                &mut self.blob,
+                display_name.as_bytes(),
+                read_write,
+                kind,
+                a,
+                b,
+                id.as_bytes(),
+                &mut url,
+            )
+            .unwrap();
+            match result >> 32 {
+                0 => break result as usize,
+                1 => return Err(InvalidSafUri(id)),
+                2 => {
+                    return Err(InvalidSafUri(
+                        "SAF tree flag does not match URI shape".into(),
+                    ));
+                }
+                3 => return Err(InvalidPortalId(id)),
+                4 => {
+                    u32::try_from(self.blob.len() * 2 + 160).map_err(|_| capacity())?;
+                    u32::try_from(self.index.len() * 2).map_err(|_| capacity())?;
+                    self.index.resize(self.index.len() * 2, 0);
+                    self.blob.resize(self.blob.len() * 2, 0);
+                }
+                5 => panic!("attempt to add with overflow"),
+                _ => unreachable!(),
+            }
+        };
+        self.views = (0..self.len()).map(|_| OnceLock::new()).collect();
+        let size = u32::try_from(self.blob.len() + 160).map_err(|_| capacity())?;
+        let mut bytes = vec![0; size as usize];
+        let written = k::doc_save(&self.index, &self.blob, &mut bytes).unwrap();
+        atomic_write_synced(&self.path, &bytes[..written as usize])?;
+        Ok(string(&url[..n]))
+    }
+}
+
+pub struct StreamingMultipartReader {
+    boundary: String,
+    parts: Vec<Option<MultipartPart>>,
+    kinds: Vec<u8>,
+    cursor: [u32; 3],
+    frame: Vec<u8>,
+}
+impl StreamingMultipartReader {
+    pub fn new(
+        boundary: impl Into<String>,
+        parts: Vec<MultipartPart>,
+    ) -> Result<Self, DocumentsError> {
+        let boundary = boundary.into();
+        if u32::try_from(boundary.len()).is_err() || !k::doc_boundary(boundary.as_bytes()).unwrap()
+        {
+            return Err(EmptyBoundary);
+        }
+        u32::try_from(parts.len()).map_err(|_| capacity())?;
+        let kinds = parts
+            .iter()
+            .map(|p| match p {
+                MultipartPart::Text { .. } => 0,
+                MultipartPart::Stream { name, .. } => 1 + name.is_empty() as u8,
+            })
+            .collect();
+        Ok(Self {
+            boundary,
+            parts: parts.into_iter().map(Some).collect(),
+            kinds,
+            cursor: [0; 3],
+            frame: vec![],
+        })
+    }
+    fn header(&self, kind: u32, name: &str, value: &str, mime: &str) -> Vec<u8> {
+        let size = u32::try_from(name.len() + value.len() + mime.len() + 256)
+            .expect("multipart frame exceeds K capacity");
+        let mut dst = vec![0; size as usize];
+        let n = k::doc_header(
+            kind,
+            self.boundary.as_bytes(),
+            name.as_bytes(),
+            value.as_bytes(),
+            mime.as_bytes(),
+            &mut dst,
+        )
+        .unwrap();
+        assert_ne!(n, u32::MAX);
+        dst.truncate(n as usize);
+        dst
+    }
+    pub fn content_type_header(&self) -> String {
+        string(&self.header(3, "", "", ""))
+    }
+}
+impl Read for StreamingMultipartReader {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        let part = self.cursor[2] as usize;
+        if self.cursor[0] == 0 && self.cursor[1] == 0 && !buf.is_empty() {
+            self.frame = match self.parts.get(part).and_then(Option::as_ref) {
+                Some(MultipartPart::Text { name, value }) => self.header(0, name, value, ""),
+                Some(MultipartPart::Stream {
+                    name,
+                    filename,
+                    content_type,
+                    ..
+                }) => self.header(1, name, filename, content_type),
+                None => self.header(2, "", "", ""),
+            };
+        }
+        let mut result =
+            k::doc_read(&mut self.cursor, &self.kinds, &self.frame, false, 0, buf).unwrap();
+        if result == 1 << 32 {
+            let Some(MultipartPart::Stream { reader, .. }) = &mut self.parts[part] else {
+                unreachable!()
+            };
+            let n = reader.read(buf)?;
+            result = k::doc_read(
+                &mut self.cursor,
+                &self.kinds,
+                &self.frame,
+                true,
+                n.try_into().unwrap(),
+                buf,
+            )
+            .unwrap();
+            if self.cursor[0] != 1 {
+                self.parts[part] = None;
+            }
+        }
+        if self.cursor[2] as usize != part {
+            self.parts[part] = None;
+        }
+        Ok(u32::try_from(result).unwrap() as usize)
+    }
+}

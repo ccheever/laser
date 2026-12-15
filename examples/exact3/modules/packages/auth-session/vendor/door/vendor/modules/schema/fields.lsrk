@@ -1,0 +1,172 @@
+// Record layout matches the typed loan. Wire spellings and field order
+// belong to this K writer. Spaces separate the entries in each ROM list.
+fn ms_word(words: Slice[u8], index: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	var i: u32=0
+	for p in 0..<words.len:
+		if words[p]==32:
+			if i==index: return ms_put(edit dst:, edit n:, v: words.tail(start).take(p-start))
+			start=p+1
+			i+=1
+	if i==index: return ms_put(edit dst:, edit n:, v: words.tail(start))
+	return false
+
+fn ms_key(tag, variant, index: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	// ResourceKey
+	if tag==10: return ms_word(words: b"package_id resource_name", index:, edit dst:, edit n:)
+	// FieldDecl
+	if tag==11: return ms_word(words: b"name type optional doc", index:, edit dst:, edit n:)
+	// ShapeDecl
+	if tag==12: return ms_word(words: b"name fields doc", index:, edit dst:, edit n:)
+	// EnumDecl
+	if tag==13: return ms_word(words: b"name members doc", index:, edit dst:, edit n:)
+	// CallbackDecl
+	if tag==14: return ms_word(words: b"name args result budget_ms allowed_reentrant_ops", index:, edit dst:, edit n:)
+	// OperationDecl
+	if tag==15: return ms_word(words: b"name slice affinity sync_from_owner args result errors resources coordinators contention retain_lease_across_callbacks callbacks durable grants requires_user_activation requires_foreground doc", index:, edit dst:, edit n:)
+	// PublishedValueDecl
+	if tag==16: return ms_word(words: b"name slice type doc", index:, edit dst:, edit n:)
+	// StreamDecl
+	if tag==17: return ms_word(words: b"name slice item contract grants doc", index:, edit dst:, edit n:)
+	// ViewCommandDecl
+	if tag==18: return ms_word(words: b"name args replay doc", index:, edit dst:, edit n:)
+	// ViewEventDecl
+	if tag==19: return ms_word(words: b"name payload doc", index:, edit dst:, edit n:)
+	// ViewDecl
+	if tag==20: return ms_word(words: b"name slice props commands events grants doc", index:, edit dst:, edit n:)
+	// ActivationRoot
+	if tag==21: return ms_word(words: b"id slice kind prewarm_safe delegate_hook", index:, edit dst:, edit n:)
+	// SupportPredicate
+	if tag==22: return ms_word(words: b"field allowed_values", index:, edit dst:, edit n:)
+	// TargetSupport
+	if tag==23: return ms_word(words: b"target supported min_os refusal_reason binding predicates receipt_class", index:, edit dst:, edit n:)
+	// CoordinatorDecl
+	if tag==24: return ms_word(words: b"name policy", index:, edit dst:, edit n:)
+	// SliceDecl
+	if tag==25: return ms_word(words: b"name link_unit shared_rust_core host_services grants contributions required_config_keys doc", index:, edit dst:, edit n:)
+	// ProviderDecl
+	if tag==26: return ms_word(words: b"name default_for_targets targets contributions required_config_keys", index:, edit dst:, edit n:)
+	// ModuleSchema
+	if tag==27: return ms_word(words: b"package_id kind version doc allowed_profiles coordinators shapes enums slices providers operations published_values streams views activation_roots", index:, edit dst:, edit n:)
+	// ResponsePredicate
+	if tag==28: return ms_word(words: b"name operation lhs op rhs admission", index:, edit dst:, edit n:)
+	// ProtocolSchema
+	if tag==29: return ms_word(words: b"schema response_predicates", index:, edit dst:, edit n:)
+	// closure::SurfaceEntry
+	if tag==30: return ms_word(words: b"package_id provider slice symbol_kind view_commands symbol_name target_schema_digest", index:, edit dst:, edit n:)
+	// closure::ArtifactSurfaceSet
+	if tag==31: return ms_word(words: b"artifact_kind artifact_id entries surface_digest", index:, edit dst:, edit n:)
+	// local::Release
+	if tag==32: return ms_word(words: b"target surface grants implementations swift_pins protocol_routes", index:, edit dst:, edit n:)
+	// TypeRef::Unit
+	if tag==50 and variant==0: return ms_word(words: b"kind", index:, edit dst:, edit n:)
+	// TypeRef::Bool
+	if tag==50 and variant==1: return ms_word(words: b"kind", index:, edit dst:, edit n:)
+	// TypeRef::Int
+	if tag==50 and variant==2: return ms_word(words: b"kind min max", index:, edit dst:, edit n:)
+	// TypeRef::Float
+	if tag==50 and variant==3: return ms_word(words: b"kind min max", index:, edit dst:, edit n:)
+	// TypeRef::String
+	if tag==50 and variant==4: return ms_word(words: b"kind max_bytes", index:, edit dst:, edit n:)
+	// TypeRef::Bytes
+	if tag==50 and variant==5: return ms_word(words: b"kind max_bytes", index:, edit dst:, edit n:)
+	// TypeRef::Option
+	if tag==50 and variant==6: return ms_word(words: b"kind inner", index:, edit dst:, edit n:)
+	// TypeRef::List
+	if tag==50 and variant==7: return ms_word(words: b"kind item max_len", index:, edit dst:, edit n:)
+	// TypeRef::Handle
+	if tag==50 and variant==8: return ms_word(words: b"kind handle_kind borrowed", index:, edit dst:, edit n:)
+	// TypeRef::Named
+	if tag==50 and variant==9: return ms_word(words: b"kind name", index:, edit dst:, edit n:)
+	// StreamContract::LatestValue
+	if tag==51 and variant==0: return ms_word(words: b"kind window_ms", index:, edit dst:, edit n:)
+	// StreamContract::Lossless
+	if tag==51 and variant==1: return ms_word(words: b"kind capacity", index:, edit dst:, edit n:)
+	// StreamContract::LossTolerant
+	if tag==51 and variant==2: return ms_word(words: b"kind capacity", index:, edit dst:, edit n:)
+	// GrantSpec::Capability
+	if tag==52 and variant==0: return ms_word(words: b"kind name", index:, edit dst:, edit n:)
+	// GrantSpec::PathPrefix
+	if tag==52 and variant==1: return ms_word(words: b"kind capability arg", index:, edit dst:, edit n:)
+	// GrantSpec::UrlOrigin
+	if tag==52 and variant==2: return ms_word(words: b"kind capability arg", index:, edit dst:, edit n:)
+	// BundleContribution::Entitlement
+	if tag==53 and variant==0: return ms_word(words: b"kind key value privileged", index:, edit dst:, edit n:)
+	// BundleContribution::InfoPlist
+	if tag==53 and variant==1: return ms_word(words: b"kind key value", index:, edit dst:, edit n:)
+	// BundleContribution::PrivacyManifest
+	if tag==53 and variant==2: return ms_word(words: b"kind category reasons", index:, edit dst:, edit n:)
+	// BundleContribution::Xcframework
+	if tag==53 and variant==3: return ms_word(words: b"kind name dynamic", index:, edit dst:, edit n:)
+	// BundleContribution::SwiftPm
+	if tag==53 and variant==4: return ms_word(words: b"kind package product revision", index:, edit dst:, edit n:)
+	// BundleContribution::AndroidPermission
+	if tag==53 and variant==5: return ms_word(words: b"kind name", index:, edit dst:, edit n:)
+	// BundleContribution::AndroidForegroundService
+	if tag==53 and variant==6: return ms_word(words: b"kind service_type", index:, edit dst:, edit n:)
+	// BundleContribution::AndroidMavenRepo
+	if tag==53 and variant==7: return ms_word(words: b"kind url", index:, edit dst:, edit n:)
+	// BundleContribution::AppGroup
+	if tag==53 and variant==8: return ms_word(words: b"kind group_id", index:, edit dst:, edit n:)
+	// BundleContribution::CooperativeDelegate
+	if tag==53 and variant==9: return ms_word(words: b"kind protocol", index:, edit dst:, edit n:)
+	// BundleContribution::OsExtension
+	if tag==53 and variant==10: return ms_word(words: b"kind extension_kind target_name", index:, edit dst:, edit n:)
+	// BundleContribution::AppIntentsMetadata
+	if tag==53 and variant==11: return ms_word(words: b"kind module_name", index:, edit dst:, edit n:)
+	// BundleContribution::AdapterSources
+	if tag==53 and variant==12: return ms_word(words: b"kind target paths", index:, edit dst:, edit n:)
+	// BundleContribution::AndroidManifestFragment
+	if tag==53 and variant==13: return ms_word(words: b"kind path xml", index:, edit dst:, edit n:)
+	// PredicateTerm::RequestField
+	if tag==54 and variant==0: return ms_word(words: b"kind field", index:, edit dst:, edit n:)
+	// PredicateTerm::ReplyField
+	if tag==54 and variant==1: return ms_word(words: b"kind field", index:, edit dst:, edit n:)
+	// PredicateTerm::IntLit
+	if tag==54 and variant==2: return ms_word(words: b"kind value", index:, edit dst:, edit n:)
+	// PredicateTerm::StrLit
+	if tag==54 and variant==3: return ms_word(words: b"kind value", index:, edit dst:, edit n:)
+	// PredicateTerm::BoolLit
+	if tag==54 and variant==4: return ms_word(words: b"kind value", index:, edit dst:, edit n:)
+	return false
+
+fn ms_case(tag, index: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	// TypeRef
+	if tag==50: return ms_word(words: b"unit bool int float string bytes option list handle named", index:, edit dst:, edit n:)
+	// StreamContract
+	if tag==51: return ms_word(words: b"latest-value lossless loss-tolerant", index:, edit dst:, edit n:)
+	// GrantSpec
+	if tag==52: return ms_word(words: b"capability path-prefix url-origin", index:, edit dst:, edit n:)
+	// BundleContribution
+	if tag==53: return ms_word(words: b"entitlement info-plist privacy-manifest xcframework swift-pm android-permission android-foreground-service android-maven-repo app-group cooperative-delegate os-extension app-intents-metadata adapter-sources android-manifest-fragment", index:, edit dst:, edit n:)
+	// PredicateTerm
+	if tag==54: return ms_word(words: b"request-field reply-field int-lit str-lit bool-lit", index:, edit dst:, edit n:)
+	// ModuleKind
+	if tag==100: return ms_word(words: b"first-party app-local", index:, edit dst:, edit n:)
+	// Target
+	if tag==101: return ms_word(words: b"ios macos tvos android web linux windows", index:, edit dst:, edit n:)
+	// DistributionProfile
+	if tag==102: return ms_word(words: b"direct app-store play enterprise app-drop microsoft-store flatpak", index:, edit dst:, edit n:)
+	// ExecutionAffinity
+	if tag==103: return ms_word(words: b"main pool", index:, edit dst:, edit n:)
+	// ContentionPolicy
+	if tag==104: return ms_word(words: b"queue busy", index:, edit dst:, edit n:)
+	// CoordinatorPolicy
+	if tag==105: return ms_word(words: b"share exclusive-lease refuse-second", index:, edit dst:, edit n:)
+	// ViewReplayPolicy
+	if tag==106: return ms_word(words: b"once replay-safe coalesce-latest", index:, edit dst:, edit n:)
+	// RecoveryKind
+	if tag==107: return ms_word(words: b"idempotent unknown", index:, edit dst:, edit n:)
+	// ReceiptClass
+	if tag==108: return ms_word(words: b"unattended attended peripheral-rig", index:, edit dst:, edit n:)
+	// ActivationKind
+	if tag==109: return ms_word(words: b"boot delegate-hook background-wake", index:, edit dst:, edit n:)
+	// PredicateOp
+	if tag==110: return ms_word(words: b"eq ne lt le gt ge", index:, edit dst:, edit n:)
+	// ArtifactKind
+	if tag==111: return ms_word(words: b"embed-framework extension main-executable", index:, edit dst:, edit n:)
+	return false
+

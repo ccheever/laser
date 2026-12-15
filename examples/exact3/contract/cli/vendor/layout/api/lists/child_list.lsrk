@@ -1,0 +1,561 @@
+const LA_CHUNK_SIZE: u32=32
+const LA_INLINE_LIST_CAP: u32=4
+const LA_CHILD_BLOCK: u32=68
+
+// A directory starts with ownership (0 borrowed, 1 writer, 2 published),
+// arena identity, hint and capacity. The next eight words hold four
+// inline children or the first eight chunk links. A chunk stores physical
+// references, edge owners, arena identity and count before its values.
+// Zero is the empty directory. arena is a session-unique identity.
+record LaChildIter:
+	list: LaChildList
+	index: u32
+
+record LaChildIterItem:
+	ok: bool
+	value: LaPlacedChild
+
+record LaChildListOutput:
+	ok: bool
+	offset: LaLayoutPoint
+
+record LaChildEdit:
+	status: u32
+	events: u32
+
+record LaChildCopy:
+	list: LaChildList
+	status: u32
+	events: u32
+
+fn la_child_list_default() -> LaChildList:
+	return LaChildList(directory: 0, count: 0)
+
+fn la_child_list_len(list: LaChildList) -> u32:
+	return list.count
+
+fn la_child_list_is_empty(list: LaChildList) -> bool:
+	return list.count==0
+
+fn la_child_chunks(n: u32) -> u32:
+	if n<=LA_INLINE_LIST_CAP: return 0
+	return 1+(n-1)/LA_CHUNK_SIZE
+
+fn la_child_directory(edit a: Slice[u64], cap, hint: u32) -> u32:
+	facets fuel
+	var size=cap
+	if size<8: size=8
+	let p=la_lists_alloc(edit a:, base: 2, words: 5+size)
+	if p==0: return 0
+	a[p]=0
+	a[p+1]=0
+	a[p+2]=as_u64(hint)
+	if hint>65535: a[p+2]=65535
+	a[p+3]=as_u64(size)
+	a[p+4+size]=0
+	return p
+
+// Rust shares a multi-chunk directory on clone. Link the physical
+// directories in a ring to preserve its exclusivity test. A prefix has
+// a private directory even when it shares every complete chunk.
+fn la_child_ring(a: Slice[u64], dir: u32) -> u32:
+	return dir+4+as_u32(a[dir+3])
+
+fn la_child_join(edit a: Slice[u64], dir, copy: u32) -> void:
+	let here=la_child_ring(a:, dir:)
+	let node=la_child_ring(a:, dir: copy)
+	var next=as_u32(a[here])
+	if next==0:
+		a[here]=(as_u64(node)<<32)|as_u64(node)
+		a[node]=(as_u64(here)<<32)|as_u64(here)
+	else:
+		a[node]=(as_u64(here)<<32)|as_u64(next)
+		a[here]=(a[here]&0xffffffff00000000)|as_u64(node)
+		a[next]=(as_u64(node)<<32)|(a[next]&0xffffffff)
+
+fn la_child_separate(edit a: Slice[u64], dir: u32) -> void:
+	let here=la_child_ring(a:, dir:)
+	let next=as_u32(a[here])
+	if next==0: return
+	let prior=as_u32(a[here]>>32)
+	if prior==next:
+		a[prior]=0
+	else:
+		a[prior]=(a[prior]&0xffffffff00000000)|as_u64(next)
+		a[next]=(as_u64(prior)<<32)|(a[next]&0xffffffff)
+	a[here]=0
+
+fn la_child_list_with_hint(edit a: Slice[u64], expected: u32) -> LaChildList:
+	facets fuel
+	if expected==0: return la_child_list_default()
+	let p=la_child_directory(edit a:, cap: 8, hint: expected)
+	if p==0: return LaChildList(directory: LA_LISTS_NONE, count: 0)
+	return LaChildList(directory: p, count: 0)
+
+fn la_child_empty() -> LaPlacedChild:
+	return LaPlacedChild(offset: LaLayoutPoint(x: 0, y: 0), fragment: 0)
+
+fn la_child_load(a: Slice[u64], p: u32) -> LaPlacedChild:
+	let offset=LaLayoutPoint(x: as_i32(a[p]), y: as_i32(a[p]>>32))
+	return LaPlacedChild(offset:, fragment: as_u32(a[p+1]))
+
+fn la_child_write(edit a: Slice[u64], p: u32, v: LaPlacedChild) -> void:
+	a[p]=as_u64(as_u32(v.offset.x))|(as_u64(as_u32(v.offset.y))<<32)
+	a[p+1]=as_u64(v.fragment)
+
+fn la_child_at(a: Slice[u64], list: LaChildList, index: u32) -> u32:
+	if list.count<=4: return list.directory+4+2*index
+	let p=as_u32(a[list.directory+4+index/32])
+	return p+4+(index%32)*2
+
+fn la_child_list_get(a: Slice[u64], list: LaChildList, index: u32) -> LaChildIterItem:
+	if index>=list.count: return LaChildIterItem(ok: false, value: la_child_empty())
+	let p=la_child_at(a:, list:, index:)
+	return LaChildIterItem(ok: true, value: la_child_load(a:, p:))
+
+fn la_child_list_iter(list: LaChildList) -> LaChildIter:
+	return LaChildIter(list:, index: 0)
+
+fn la_child_iter_iterator_next(a: Slice[u64], edit it: LaChildIter) -> LaChildIterItem:
+	let v=la_child_list_get(a:, list: it.list, index: it.index)
+	if v.ok: it.index=it.index+1
+	return v
+
+fn la_child_list_index(a: Slice[u64], list: LaChildList, index: u32) -> LaChildListOutput:
+	let v=la_child_list_get(a:, list:, index:)
+	return LaChildListOutput(ok: v.ok, offset: v.value.offset)
+
+fn la_child_list_index_mut(edit a: Slice[u64], list: LaChildList, index: u32, offset: LaLayoutPoint) -> bool:
+	if index>=list.count or a[list.directory]==2: return false
+	if list.count>4:
+		let chunk=as_u32(a[list.directory+4+index/32])
+		if a[chunk]!=1: return false
+	let p=la_child_at(a:, list:, index:)
+	let id=as_u32(a[p+1])
+	let _=la_child_write(edit a:, p:, v: LaPlacedChild(offset:, fragment: id))
+	return true
+
+fn la_child_list_chunk_slice(list: LaChildList, chunk: u32) -> LaSpan:
+	if list.count==0 or chunk>(list.count-1)/32: return LaSpan(start: 0, count: 0)
+	let start=chunk*32
+	var count=list.count-start
+	if count>32: count=32
+	return LaSpan(start:, count:)
+
+fn la_child_list_single_slice(list: LaChildList) -> bool:
+	return list.count<=32
+
+fn la_child_list_inline_slice(list: LaChildList) -> bool:
+	return list.count!=0 and list.count<=4
+
+fn la_child_list_chunk_ptr_eq(a: Slice[u64], left, right: LaChildList, chunk: u32) -> bool:
+	if chunk>=la_child_chunks(left.count) or chunk>=la_child_chunks(right.count): return false
+	return a[left.directory+4+chunk]==a[right.directory+4+chunk]
+
+fn la_child_equal(x, y: LaPlacedChild) -> bool:
+	return x.fragment==y.fragment and x.offset.x==y.offset.x and x.offset.y==y.offset.y
+
+fn la_child_list_partial_eq(a: Slice[u64], left: LaChildList, b: Slice[u64], right: LaChildList) -> bool:
+	facets fuel
+	if left.count!=right.count: return false
+	let n=left.count
+	for i in 0..<n:
+		let x=la_child_list_get(a:, list: left, index: i)
+		let y=la_child_list_get(a: b, list: right, index: i)
+		if not la_child_equal(x: x.value, y: y.value): return false
+	return true
+
+fn la_child_unref(edit a: Slice[u64], chunk: u32) -> void:
+	facets fuel
+	a[chunk]=a[chunk]-1
+	if a[chunk]==0:
+		let _=la_lists_free(edit a:, slot: chunk)
+
+fn la_child_forget(edit a: Slice[u64], edit list: LaChildList) -> void:
+	facets fuel
+	var n=la_child_chunks(list.count)
+	if list.directory!=0:
+		let saved=as_u32(a[list.directory+2]>>32)
+		if saved!=0: n=la_child_chunks(saved)
+	for i in 0..<n:
+		let p=as_u32(a[list.directory+4+i])
+		let _=la_child_unref(edit a:, chunk: p)
+	if list.directory!=0:
+		let dir=list.directory
+		let _=la_child_separate(edit a:, dir:)
+		let _=la_lists_free(edit a:, slot: dir)
+	list=la_child_list_default()
+
+fn la_child_new_chunk(edit a: Slice[u64], count: u32) -> u32:
+	facets fuel
+	let p=la_lists_alloc(edit a:, base: 2, words: LA_CHILD_BLOCK)
+	if p==0: return 0
+	a[p]=1
+	a[p+1]=0
+	a[p+2]=0
+	a[p+3]=as_u64(count)
+	return p
+
+// A normal clone shares the tail too. A prefix is prepared for append,
+// so a partial last chunk always has its own physical slot.
+fn la_child_copy(edit a: Slice[u64], list: LaChildList, count: u32, prefix: bool) -> LaChildList:
+	facets fuel
+	let failed=LaChildList(directory: LA_LISTS_NONE, count: 0)
+	if count>list.count: return failed
+	if count==0: return la_child_list_default()
+	let n=la_child_chunks(count)
+	let dir=la_child_directory(edit a:, cap: n, hint: 0)
+	if dir==0: return failed
+	var result=LaChildList(directory: dir, count: 0)
+	if n==0:
+		let p=la_child_at(a:, list:, index: 0)
+		let _=la_lists_copy(edit a:, dst: dir+4, src: p, count: count*2)
+	for i in 0..<n:
+		let old=as_u32(a[list.directory+4+i])
+		var chunk=old
+		if prefix and count-i*32<32:
+			let size=count-i*32
+			chunk=la_child_new_chunk(edit a:, count: size)
+			if chunk!=0:
+				let _=la_lists_copy(edit a:, dst: chunk+4, src: old+4, count: size*2)
+		else:
+			if a[old]>=0xffffffff: chunk=0
+			else: a[old]=a[old]+1
+		if chunk==0:
+			let _=la_child_forget(edit a:, edit list: result)
+			return failed
+		a[dir+4+i]=as_u64(chunk)
+		result.count=i*32+5
+	result.count=count
+	if n>1 and not prefix:
+		let _=la_child_join(edit a:, dir: list.directory, copy: dir)
+	return result
+
+fn la_child_list_clone(edit a: Slice[u64], list: LaChildList) -> LaChildList:
+	facets fuel
+	return la_child_copy(edit a:, list:, count: list.count, prefix: false)
+
+// Event high word 1 retains a fragment, 2 releases one, 3 hands a
+// pinned old chunk to graph for ordered, one-child-at-a-time release.
+fn la_child_emit(edit events: Slice[u64], at, tag, id: u32) -> u32:
+	events[at]=(as_u64(tag)<<32)|as_u64(id)
+	return at+1
+
+fn la_child_edges(a: Slice[u64], p, count: u32, edit events: Slice[u64], at, tag: u32) -> u32:
+	facets fuel
+	for i in 0..<count:
+		events[at+i]=(as_u64(tag)<<32)|a[p+i*2+1]
+	return at+count
+
+fn la_child_chunk_release(edit a: Slice[u64], p: u32) -> bool:
+	a[p+1]=a[p+1]-1
+	return a[p+1]==0
+
+fn la_child_chunk_retain(edit a: Slice[u64], p: u32, arena: u64) -> bool:
+	if a[p+1]==0: a[p+2]=arena
+	a[p+1]=a[p+1]+1
+	return a[p+1]==1
+
+fn la_child_status(code: u32) -> LaChildEdit:
+	return LaChildEdit(status: code, events: 0)
+
+// Reserve copies before publishing edges. The temporary chain is private
+// to this operation and is released on any shortage.
+fn la_child_cancel(edit a: Slice[u64], head: u32) -> void:
+	facets fuel
+	var p=head
+	while p!=0:
+		let next=as_u32(a[p+1])
+		let _=la_lists_free(edit a:, slot: p)
+		p=next
+
+// Prepare [first,end) for writing. New owners bind every chunk. For a
+// writer touching one chunk, only that chunk is visited. A same-arena
+// first hold before a detach must still release its former edge set.
+fn la_child_prepare(edit a: Slice[u64], list: LaChildList, arena: u64, first, end, extra: u32, edit events: Slice[u64]) -> LaChildEdit:
+	facets fuel
+	if events.len<extra: return la_child_status(1)
+	if list.count==0: return la_child_status(0)
+	let dir=list.directory
+	let bind=a[dir]==0
+	if not bind and (a[dir]==2 or a[dir+1]!=arena): return la_child_status(3)
+	var at: u32=0
+	if list.count<=4:
+		if bind:
+			if events.len-extra<list.count: return la_child_status(1)
+			at=la_child_edges(a:, p: dir+4, count: list.count, edit events:, at: 0, tag: 1)
+			a[dir]=1
+			a[dir+1]=arena
+		return LaChildEdit(status: 0, events: at)
+	var lo=first
+	var hi=end
+	if bind:
+		lo=0
+		hi=la_child_chunks(list.count)
+	var head: u32=0
+	var needed=as_u64(extra)
+	for i in lo..<hi:
+		let p=as_u32(a[dir+4+i])
+		let foreign=bind and a[p+1]!=0 and a[p+2]!=arena
+		let detach=i>=first and i<end and a[p]>1
+		if bind and a[p+1]==0: needed=needed+a[p+3]
+		if foreign or detach:
+			needed=needed+a[p+3]
+			if not foreign and ((bind and a[p+1]==0) or (not bind and a[p+1]==1)): needed=needed+1
+			let copy=la_child_new_chunk(edit a:, count: 0)
+			if copy==0:
+				let _=la_child_cancel(edit a:, head:)
+				return la_child_status(1)
+			a[copy+1]=as_u64(head)
+			head=copy
+		if needed>as_u64(events.len):
+			let _=la_child_cancel(edit a:, head:)
+			return la_child_status(1)
+	if head!=0 or first<end:
+		let _=la_child_separate(edit a:, dir:)
+	// Rust hold_slow takes all first holds in list order before the
+	// first detach. Foreign copies have the same child IDs as their
+	// source, so their events can be written before installing them.
+	if bind:
+		for i in lo..<hi:
+			let p=as_u32(a[dir+4+i])
+			let foreign=a[p+1]!=0 and a[p+2]!=arena
+			if foreign or la_child_chunk_retain(edit a:, p:, arena:):
+				at=la_child_edges(a:, p: p+4, count: as_u32(a[p+3]), edit events:, at:, tag: 1)
+	for i in lo..<hi:
+		let link=dir+4+i
+		let p=as_u32(a[link])
+		let n=as_u32(a[p+3])
+		let foreign=bind and a[p+1]!=0 and a[p+2]!=arena
+		if foreign or (i>=first and i<end and a[p]>1):
+			let copy=head
+			head=as_u32(a[copy+1])
+			a[copy+1]=1
+			a[copy+2]=arena
+			a[copy+3]=as_u64(n)
+			let _=la_lists_copy(edit a:, dst: copy+4, src: p+4, count: n*2)
+			if not foreign: at=la_child_edges(a:, p: copy+4, count: n, edit events:, at:, tag: 1)
+			a[link]=as_u64(copy)
+			if not foreign and la_child_chunk_release(edit a:, p:):
+				at=la_child_emit(edit events:, at:, tag: 3, id: p)
+			else:
+				let _=la_child_unref(edit a:, chunk: p)
+	a[dir]=1
+	a[dir+1]=arena
+	return LaChildEdit(status: 0, events: at)
+
+fn la_child_list_hold(edit a: Slice[u64], list: LaChildList, arena: u64, edit events: Slice[u64]) -> LaChildEdit:
+	facets fuel
+	return la_child_prepare(edit a:, list:, arena:, first: 0, end: 0, extra: 0, edit events:)
+
+fn la_child_list_give(edit a: Slice[u64], list: LaChildList) -> bool:
+	if list.count==0: return true
+	if a[list.directory]!=1: return false
+	a[list.directory]=2
+	return true
+
+fn la_child_list_clone_prefix(edit a: Slice[u64], list: LaChildList, count: u32, arena: u64, edit events: Slice[u64]) -> LaChildCopy:
+	facets fuel
+	let empty=la_child_list_default()
+	if count>list.count: return LaChildCopy(list: empty, status: 4, events: 0)
+	var other=la_child_copy(edit a:, list:, count:, prefix: true)
+	if other.directory==LA_LISTS_NONE: return LaChildCopy(list: empty, status: 1, events: 0)
+	let r=la_child_list_hold(edit a:, list: other, arena:, edit events:)
+	if r.status!=0:
+		let _=la_child_forget(edit a:, edit list: other)
+	return LaChildCopy(list: other, status: r.status, events: r.events)
+
+fn la_child_list_replace(edit a: Slice[u64], list: LaChildList, arena: u64, index: u32, item: LaPlacedChild, edit events: Slice[u64]) -> LaChildEdit:
+	facets fuel
+	let prior=la_child_list_get(a:, list:, index:)
+	if not prior.ok: return la_child_status(4)
+	if la_child_equal(x: prior.value, y: item): return la_child_status(0)
+	var need: u32=0
+	if prior.value.fragment!=item.fragment: need=2
+	let chunk=index/32
+	var r=la_child_prepare(edit a:, list:, arena:, first: chunk, end: chunk+1, extra: need, edit events:)
+	if r.status!=0: return r
+	let p=la_child_at(a:, list:, index:)
+	let _=la_child_write(edit a:, p:, v: item)
+	if need!=0:
+		r.events=la_child_emit(edit events:, at: r.events, tag: 1, id: item.fragment)
+		r.events=la_child_emit(edit events:, at: r.events, tag: 2, id: prior.value.fragment)
+	return r
+
+fn la_child_list_shift_y_from(edit a: Slice[u64], list: LaChildList, arena: u64, start: u32, dy: i32, edit events: Slice[u64]) -> LaChildEdit:
+	facets fuel
+	if dy==0 or start>=list.count: return la_child_status(0)
+	let r=la_child_prepare(edit a:, list:, arena:, first: start/32, end: la_child_chunks(list.count), extra: 0, edit events:)
+	if r.status!=0: return r
+	let end=list.count
+	for i in start..<end:
+		let p=la_child_at(a:, list:, index: i)
+		let y=lu_add(a: as_i32(a[p]>>32), b: dy)
+		a[p]=(a[p]&0xffffffff)|(as_u64(as_u32(y))<<32)
+	return r
+
+// Building an unheld FromIterator uses the same slot transitions as
+// appending, but never claims graph edges.
+fn la_child_append(edit a: Slice[u64], edit list: LaChildList, arena: u64, item: LaPlacedChild, held, retain: bool, edit events: Slice[u64]) -> LaChildEdit:
+	facets fuel
+	let n=list.count
+	if n==0xffffffff: return la_child_status(4)
+	var dir=list.directory
+	if held and n!=0:
+		if a[dir]==0: return la_child_status(2)
+		if a[dir]!=1 or a[dir+1]!=arena: return la_child_status(3)
+	// An append is an exclusive write. Only replace and shift detach.
+	if n>4:
+		if n>32 and a[la_child_ring(a:, dir:)]!=0: return la_child_status(6)
+		if n%32!=0 and a[as_u32(a[dir+4+n/32])]!=1: return la_child_status(6)
+	var extra: u32=0
+	if retain: extra=1
+	if events.len<extra: return la_child_status(1)
+	var r=la_child_status(0)
+	if dir==0:
+		dir=la_child_directory(edit a:, cap: 8, hint: 0)
+		if dir==0: return la_child_status(1)
+		list.directory=dir
+	if n==0 and held:
+		a[dir]=1
+		a[dir+1]=arena
+	if n==4 or (n>4 and n%32==0):
+		let chunk=la_child_new_chunk(edit a:, count: n%32)
+		if chunk==0: return la_child_status(1)
+		let ci=n/32
+		if as_u64(ci)>=a[dir+3]:
+			let hint=as_u32(a[dir+2])
+			let fresh=la_child_directory(edit a:, cap: ci*2, hint:)
+			if fresh==0:
+				let _=la_lists_free(edit a:, slot: chunk)
+				return la_child_status(1)
+			let _=la_lists_copy(edit a:, dst: fresh, src: dir, count: 2)
+			let _=la_lists_copy(edit a:, dst: fresh+4, src: dir+4, count: ci)
+			let _=la_lists_free(edit a:, slot: dir)
+			dir=fresh
+			list.directory=fresh
+		if n==4:
+			let _=la_lists_copy(edit a:, dst: chunk+4, src: dir+4, count: 8)
+		if held:
+			let _=la_child_chunk_retain(edit a:, p: chunk, arena:)
+		a[dir+4+ci]=as_u64(chunk)
+	list.count=n+1
+	if n>=4:
+		let chunk=as_u32(a[dir+4+n/32])
+		a[chunk+3]=a[chunk+3]+1
+	let p=la_child_at(a:, list:, index: n)
+	let _=la_child_write(edit a:, p:, v: item)
+	if retain: r.events=la_child_emit(edit events:, at: r.events, tag: 1, id: item.fragment)
+	return r
+
+fn la_child_list_push(edit a: Slice[u64], edit list: LaChildList, arena: u64, item: LaPlacedChild, edit events: Slice[u64]) -> LaChildEdit:
+	facets fuel
+	return la_child_append(edit a:, edit list:, arena:, item:, held: true, retain: true, edit events:)
+
+fn la_child_list_push_retained(edit a: Slice[u64], edit list: LaChildList, arena: u64, item: LaPlacedChild, edit events: Slice[u64]) -> LaChildEdit:
+	facets fuel
+	return la_child_append(edit a:, edit list:, arena:, item:, held: true, retain: false, edit events:)
+
+fn la_child_list_extend(edit a: Slice[u64], edit list: LaChildList, arena: u64, item: LaPlacedChild, edit events: Slice[u64]) -> LaChildEdit:
+	facets fuel
+	return la_child_list_push(edit a:, edit list:, arena:, item:, edit events:)
+
+fn la_child_list_from_iterator_from_iter(edit a: Slice[u64], edit list: LaChildList, item: LaPlacedChild) -> bool:
+	facets fuel
+	if list.directory!=0 and a[list.directory]!=0: return false
+	var unused: FixedArray[u64, 1]=fixed_new()
+	let r=la_child_append(edit a:, edit list:, arena: 0, item:, held: false, retain: false, edit events: unused.as_mut_slice())
+	return r.status==0
+
+fn la_child_list_from_vec(edit a: Slice[u64], values: Slice[u64]) -> LaChildList:
+	facets fuel
+	var list=la_child_list_default()
+	if values.len%2!=0: return LaChildList(directory: LA_LISTS_NONE, count: 0)
+	let n=values.len/2
+	for i in 0..<n:
+		let item=la_child_load(a: values, p: i*2)
+		if not la_child_list_from_iterator_from_iter(edit a:, edit list:, item:):
+			let _=la_child_forget(edit a:, edit list:)
+			return LaChildList(directory: LA_LISTS_NONE, count: 0)
+	return list
+
+// Drop transfers a chunked writer to the graph as a cursor (status 5).
+// A published list's edges are separately owned by its fragment.
+fn la_child_list_drop(edit a: Slice[u64], edit list: LaChildList, live: bool, edit events: Slice[u64]) -> LaChildEdit:
+	facets fuel
+	var r=la_child_status(0)
+	if list.count!=0 and a[list.directory]==1 and live:
+		if list.count>4: return la_child_status(5)
+		if events.len<list.count: return la_child_status(1)
+		r.events=la_child_edges(a:, p: list.directory+4, count: list.count, edit events:, at: 0, tag: 2)
+	let _=la_child_forget(edit a:, edit list:)
+	return r
+
+// A shared directory cannot pop its tail. The high half of the unused
+// hint saves its original length. Subsequent steps keep lending pins
+// even if the last reader goes away between polls (Rust Released).
+fn la_released_take_last_chunk(edit a: Slice[u64], edit cursor: LaChildList) -> u32:
+	facets fuel
+	if cursor.count==0: return 0
+	let dir=cursor.directory
+	let p=as_u32(a[dir+4+(cursor.count-1)/32])
+	if a[la_child_ring(a:, dir:)]!=0 or (a[dir+2]>>32)!=0:
+		if (a[dir+2]>>32)==0: a[dir+2]=as_u64(cursor.count)<<32
+		a[p]=a[p]+1
+		cursor.count=cursor.count-as_u32(a[p+3])
+		return p
+	cursor.count=cursor.count-as_u32(a[p+3])
+	if cursor.count==0:
+		let _=la_lists_free(edit a:, slot: dir)
+		cursor.directory=0
+	return p
+
+// After the last edge, 0 gives an empty directory, 1 leaves the directory
+// with another reader, 2 transfers the remaining pins to directory work.
+// For 2 pop each pin with take_last_chunk and unref it without edge work.
+fn la_released_take_directory(edit a: Slice[u64], edit cursor: LaChildList) -> u32:
+	facets fuel
+	let dir=cursor.directory
+	if dir==0: return 0
+	if a[la_child_ring(a:, dir:)]!=0:
+		let _=la_child_forget(edit a:, edit list: cursor)
+		return 1
+	cursor.count=as_u32(a[dir+2]>>32)
+	a[dir+2]=0
+	return 2
+
+fn la_released_is_empty(cursor: LaChildList) -> bool:
+	return cursor.count==0
+
+// Hash writes preserve length prefixes (usize) and child field order.
+// The outer count is a u32. A single inline array hashes like one chunk.
+fn la_child_list_hash(a: Slice[u64], list: LaChildList, edit dst: Slice[u64]) -> u32:
+	facets fuel
+	var groups: u32=0
+	if list.count!=0: groups=1+(list.count-1)/32
+	let n=list.count
+	if n>dst.len/3: return 0
+	var extra: u32=1
+	if groups>1: extra=2
+	if dst.len-n*3<groups+extra: return 0
+	dst[0]=as_u64(n)
+	var at: u32=1
+	if groups>1:
+		dst[at]=(as_u64(1)<<32)|as_u64(groups)
+		at=at+1
+	for i in 0..<n:
+		if i%32==0:
+			let span=la_child_list_chunk_slice(list:, chunk: i/32)
+			dst[at]=(as_u64(1)<<32)|as_u64(span.count)
+			at=at+1
+		let v=la_child_list_get(a:, list:, index: i)
+		dst[at]=(as_u64(2)<<32)|as_u64(as_u32(v.value.offset.x))
+		dst[at+1]=(as_u64(2)<<32)|as_u64(as_u32(v.value.offset.y))
+		dst[at+2]=as_u64(v.value.fragment)
+		at=at+3
+	return at
+
+// Debug's consumer formats one entry at a time through the caller's
+// formatter. The same iterator is used by the default and pretty views.
+fn la_child_list_debug_fmt(a: Slice[u64], edit it: LaChildIter) -> LaChildIterItem:
+	return la_child_iter_iterator_next(a:, edit it:)

@@ -1,0 +1,332 @@
+fn cv_field(s: Slice[u32], a: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.at(a)==6: return cv_positional(s:, a:, key:)
+	if s.at(a)!=7: return 0
+	var j=a+5
+	var found: u32=0
+	while j<s.at(a+1):
+		if s.at(j)!=5: return 1
+		let v=s.at(j+1)
+		if cv_eq(s:, a: j, t: key):
+			if found!=0: return 1
+			found=v
+		j=s.at(v+1)
+	return found
+
+fn cv_tuple(s: Slice[u32], a, ty: u32) -> bool:
+	facets no_gc, fuel
+	if s.at(a)!=6 or s.at(a+2)!=2: return false
+	let l=a+5
+	let r=s.at(l+1)
+	if ty==1: return cv_is_int(s:, a: l, unsigned: false) and cv_is_int(s:, a: r, unsigned: false)
+	if ty==2: return cv_uint(s:, a: l, limit: ~as_u64(0)) and cv_is_int(s:, a: r, unsigned: true)
+	if s.at(l)!=5: return false
+	if ty==3: return s.at(r)==5
+	if ty==4: return s.at(r)==2 or s.at(r)==3
+	if ty==5: return cv_is_int(s:, a: r, unsigned: false)
+	return cv_strings(s:, a: r)
+
+fn cv_tuples(s: Slice[u32], a, ty: u32) -> bool:
+	facets no_gc, fuel
+	if s.at(a)!=6: return false
+	var j=a+5
+	while j<s.at(a+1):
+		if not cv_tuple(s:, a: j, ty:): return false
+		j=s.at(j+1)
+	return true
+
+fn cv_unit_op(s: Slice[u32], a: u32) -> u32:
+	facets no_gc, fuel
+	if s.at(a)==7 and s.at(a+2)==2 and s.at(s.at(a+6))==1:
+		let name=a+5
+		if cv_eq(s:, a: name, t: b"Add") or cv_eq(s:, a: name, t: b"Sub"): return name
+	return a
+
+fn cv_op(s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	let op=cv_unit_op(s:, a:)
+	if cv_eq(s:, a: op, t: b"Add") or cv_eq(s:, a: op, t: b"Sub"): return true
+	if s.at(a)!=7 or s.at(a+2)!=2: return false
+	return cv_is_int(s:, a: cv_get(s:, a: a, key: b"MulConst"), unsigned: false)
+
+fn cv_rule(s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	if s.at(a)!=7 or s.at(a+2)!=2: return false
+	let key=a+5
+	let value=s.at(key+1)
+	if cv_eq(s:, a: key, t: b"Bool"): return s.at(value)==5
+	if cv_eq(s:, a: key, t: b"IntOrder"): return cv_tuple(s:, a: value, ty: 3)
+	return cv_eq(s:, a: key, t: b"EnumTag") and cv_tuple(s:, a: value, ty: 6)
+
+// Records follow the order of the derived serializers. Optional fields default to null.
+fn cv_domain_wire(edit d: Slice[u8], edit w: cv_Writer, s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	if s.at(a)!=7 and (s.at(a)!=6 or s.at(a+2)!=4): return false
+	let wrote48=cv_put(edit d:, edit w:, t: b"{")
+	let f0=cv_field(s:, a:, key: b"name")
+	if f0==1: return false
+	let wrote51=cv_put(edit d:, edit w:, t: b"\"name\":")
+	if not (s.at(f0)==5): return false
+	let wrote53=cv_json(edit d:, edit w:, s:, a: f0)
+	let f1=cv_field(s:, a:, key: b"proven_finite")
+	if f1==1: return false
+	let wrote56=cv_put(edit d:, edit w:, t: b",\"proven_finite\":")
+	if not (s.at(f1)==2 or s.at(f1)==3): return false
+	let wrote58=cv_json(edit d:, edit w:, s:, a: f1)
+	let f2=cv_field(s:, a:, key: b"proven_integral")
+	if f2==1: return false
+	let wrote61=cv_put(edit d:, edit w:, t: b",\"proven_integral\":")
+	if not (s.at(f2)==2 or s.at(f2)==3): return false
+	let wrote63=cv_json(edit d:, edit w:, s:, a: f2)
+	let f3=cv_field(s:, a:, key: b"bounds")
+	if f3==1: return false
+	let wrote66=cv_put(edit d:, edit w:, t: b",\"bounds\":")
+	if not (s.at(f3)<=1 or cv_tuple(s:, a: f3, ty: 1)): return false
+	let wrote68=cv_json(edit d:, edit w:, s:, a: f3)
+	let wrote69=cv_put(edit d:, edit w:, t: b"}")
+	return true
+
+fn cv_domains(edit d: Slice[u8], edit w: cv_Writer, s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	if s.at(a)!=6: return false
+	let wrote74=cv_put(edit d:, edit w:, t: b"[")
+	var i=a+5
+	while i<s.at(a+1):
+		if i!=a+5:
+			let wrote78=cv_put(edit d:, edit w:, t: b",")
+		if not cv_domain_wire(edit d:, edit w:, s:, a: i): return false
+		i=s.at(i+1)
+	let wrote81=cv_put(edit d:, edit w:, t: b"]")
+	return true
+
+fn cv_ineq_wire(edit d: Slice[u8], edit w: cv_Writer, s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	if s.at(a)!=7 and (s.at(a)!=6 or s.at(a+2)!=2): return false
+	let wrote86=cv_put(edit d:, edit w:, t: b"{")
+	let f0=cv_field(s:, a:, key: b"terms")
+	if f0==1: return false
+	let wrote89=cv_put(edit d:, edit w:, t: b"\"terms\":")
+	if not (cv_tuples(s:, a: f0, ty: 5)): return false
+	let wrote91=cv_json(edit d:, edit w:, s:, a: f0)
+	let f1=cv_field(s:, a:, key: b"rhs")
+	if f1==1: return false
+	let wrote94=cv_put(edit d:, edit w:, t: b",\"rhs\":")
+	if not (cv_is_int(s:, a: f1, unsigned: false)): return false
+	let wrote96=cv_json(edit d:, edit w:, s:, a: f1)
+	let wrote97=cv_put(edit d:, edit w:, t: b"}")
+	return true
+
+fn cv_ineqs(edit d: Slice[u8], edit w: cv_Writer, s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	if s.at(a)!=6: return false
+	let wrote102=cv_put(edit d:, edit w:, t: b"[")
+	var i=a+5
+	while i<s.at(a+1):
+		if i!=a+5:
+			let wrote106=cv_put(edit d:, edit w:, t: b",")
+		if not cv_ineq_wire(edit d:, edit w:, s:, a: i): return false
+		i=s.at(i+1)
+	let wrote109=cv_put(edit d:, edit w:, t: b"]")
+	return true
+
+fn cv_check_wire(edit d: Slice[u8], edit w: cv_Writer, s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	if s.at(a)!=7 and (s.at(a)!=6 or s.at(a+2)!=6): return false
+	let wrote114=cv_put(edit d:, edit w:, t: b"{")
+	let f0=cv_field(s:, a:, key: b"op")
+	if f0==1: return false
+	let wrote117=cv_put(edit d:, edit w:, t: b"\"op\":")
+	if not (cv_op(s:, a: f0)): return false
+	let wrote119=cv_json(edit d:, edit w:, s:, a: cv_unit_op(s:, a: f0))
+	let f1=cv_field(s:, a:, key: b"lhs_var")
+	if f1==1: return false
+	let wrote122=cv_put(edit d:, edit w:, t: b",\"lhs_var\":")
+	if not (s.at(f1)==5): return false
+	let wrote124=cv_json(edit d:, edit w:, s:, a: f1)
+	let f2=cv_field(s:, a:, key: b"rhs_var")
+	if f2==1: return false
+	let wrote127=cv_put(edit d:, edit w:, t: b",\"rhs_var\":")
+	if not (s.at(f2)<=1 or s.at(f2)==5): return false
+	let wrote129=cv_json(edit d:, edit w:, s:, a: f2)
+	let f3=cv_field(s:, a:, key: b"lhs")
+	if f3==1: return false
+	let wrote132=cv_put(edit d:, edit w:, t: b",\"lhs\":")
+	if not (cv_tuple(s:, a: f3, ty: 1)): return false
+	let wrote134=cv_json(edit d:, edit w:, s:, a: f3)
+	let f4=cv_field(s:, a:, key: b"rhs")
+	if f4==1: return false
+	let wrote137=cv_put(edit d:, edit w:, t: b",\"rhs\":")
+	if not (cv_tuple(s:, a: f4, ty: 1)): return false
+	let wrote139=cv_json(edit d:, edit w:, s:, a: f4)
+	let f5=cv_field(s:, a:, key: b"out")
+	if f5==1: return false
+	let wrote142=cv_put(edit d:, edit w:, t: b",\"out\":")
+	if not (cv_tuple(s:, a: f5, ty: 1)): return false
+	let wrote144=cv_json(edit d:, edit w:, s:, a: f5)
+	let wrote145=cv_put(edit d:, edit w:, t: b"}")
+	return true
+
+fn cv_checks(edit d: Slice[u8], edit w: cv_Writer, s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	if s.at(a)!=6: return false
+	let wrote150=cv_put(edit d:, edit w:, t: b"[")
+	var i=a+5
+	while i<s.at(a+1):
+		if i!=a+5:
+			let wrote154=cv_put(edit d:, edit w:, t: b",")
+		if not cv_check_wire(edit d:, edit w:, s:, a: i): return false
+		i=s.at(i+1)
+	let wrote157=cv_put(edit d:, edit w:, t: b"]")
+	return true
+
+fn cv_frame_wire(edit d: Slice[u8], edit w: cv_Writer, s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	if s.at(a)!=7 and (s.at(a)!=6 or s.at(a+2)!=2): return false
+	let wrote162=cv_put(edit d:, edit w:, t: b"{")
+	let f0=cv_field(s:, a:, key: b"allowed")
+	if f0==1: return false
+	let wrote165=cv_put(edit d:, edit w:, t: b"\"allowed\":")
+	if not (cv_strings(s:, a: f0)): return false
+	let wrote167=cv_json(edit d:, edit w:, s:, a: f0)
+	let f1=cv_field(s:, a:, key: b"writes")
+	if f1==1: return false
+	let wrote170=cv_put(edit d:, edit w:, t: b",\"writes\":")
+	if not (cv_strings(s:, a: f1)): return false
+	let wrote172=cv_json(edit d:, edit w:, s:, a: f1)
+	let wrote173=cv_put(edit d:, edit w:, t: b"}")
+	return true
+
+fn cv_certificate_wire(edit d: Slice[u8], edit w: cv_Writer, s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	if s.at(a)!=7 and (s.at(a)!=6 or s.at(a+2)!=11): return false
+	let wrote178=cv_put(edit d:, edit w:, t: b"{")
+	let f0=cv_field(s:, a:, key: b"obligation")
+	if f0==1: return false
+	let wrote181=cv_put(edit d:, edit w:, t: b"\"obligation\":")
+	if not (s.at(f0)==5): return false
+	let wrote183=cv_json(edit d:, edit w:, s:, a: f0)
+	let f1=cv_field(s:, a:, key: b"ir_digest")
+	if f1==1: return false
+	let wrote186=cv_put(edit d:, edit w:, t: b",\"ir_digest\":")
+	if not (s.at(f1)==5): return false
+	let wrote188=cv_json(edit d:, edit w:, s:, a: f1)
+	let f2=cv_field(s:, a:, key: b"claim_digest")
+	if f2==1: return false
+	let wrote191=cv_put(edit d:, edit w:, t: b",\"claim_digest\":")
+	if not (s.at(f2)==5): return false
+	let wrote193=cv_json(edit d:, edit w:, s:, a: f2)
+	let f3=cv_field(s:, a:, key: b"step_limit")
+	if f3==1: return false
+	let wrote196=cv_put(edit d:, edit w:, t: b",\"step_limit\":")
+	if not (cv_uint(s:, a: f3, limit: ~as_u64(0))): return false
+	let wrote198=cv_json(edit d:, edit w:, s:, a: f3)
+	let f4=cv_field(s:, a:, key: b"checker_version")
+	if f4==1: return false
+	let wrote201=cv_put(edit d:, edit w:, t: b",\"checker_version\":")
+	if not (cv_uint(s:, a: f4, limit: 4294967295)): return false
+	let wrote203=cv_json(edit d:, edit w:, s:, a: f4)
+	let f5=cv_field(s:, a:, key: b"domains")
+	if f5==1: return false
+	let wrote206=cv_put(edit d:, edit w:, t: b",\"domains\":")
+	if not cv_domains(edit d:, edit w:, s:, a: f5): return false
+	let f6=cv_field(s:, a:, key: b"base_ineqs")
+	if f6==1: return false
+	let wrote210=cv_put(edit d:, edit w:, t: b",\"base_ineqs\":")
+	if not cv_ineqs(edit d:, edit w:, s:, a: f6): return false
+	let f7=cv_field(s:, a:, key: b"base_bools")
+	if f7==1: return false
+	let wrote214=cv_put(edit d:, edit w:, t: b",\"base_bools\":")
+	if not (cv_tuples(s:, a: f7, ty: 4)): return false
+	let wrote216=cv_json(edit d:, edit w:, s:, a: f7)
+	let f8=cv_field(s:, a:, key: b"base_eqs")
+	if f8==1: return false
+	let wrote219=cv_put(edit d:, edit w:, t: b",\"base_eqs\":")
+	if not (cv_tuples(s:, a: f8, ty: 3)): return false
+	let wrote221=cv_json(edit d:, edit w:, s:, a: f8)
+	let f9=cv_field(s:, a:, key: b"base_neqs")
+	if f9==1: return false
+	let wrote224=cv_put(edit d:, edit w:, t: b",\"base_neqs\":")
+	if not (cv_tuples(s:, a: f9, ty: 3)): return false
+	let wrote226=cv_json(edit d:, edit w:, s:, a: f9)
+	let f10=cv_field(s:, a:, key: b"root")
+	if f10==1: return false
+	let wrote229=cv_put(edit d:, edit w:, t: b",\"root\":")
+	return f10!=0
+
+// The parse tree already stores return addresses. Walk back to the next
+// sibling after a leaf so no native recursion depends on proof depth.
+fn cv_nodes(edit d: Slice[u8], edit w: cv_Writer, s: Slice[u32], root: u32) -> bool:
+	facets no_gc, fuel
+	var a=root
+	while true:
+		if s.at(a)!=7 or s.at(a+2)!=2: return false
+		let key=a+5
+		let value=s.at(key+1)
+		let wrote240=cv_put(edit d:, edit w:, t: b"{")
+		let wrote241=cv_string(edit d:, edit w:, s:, a: key)
+		let wrote242=cv_put(edit d:, edit w:, t: b":")
+		if cv_eq(s:, a: key, t: b"SafeArith"):
+			if s.at(value)!=6 or s.at(value+2)!=2: return false
+			let wrote245=cv_put(edit d:, edit w:, t: b"[")
+			let checks=value+5
+			if not cv_checks(edit d:, edit w:, s:, a: checks): return false
+			let wrote248=cv_put(edit d:, edit w:, t: b",")
+			a=s.at(checks+1)
+			continue
+		if cv_eq(s:, a: key, t: b"CaseSplit"):
+			if s.at(value)!=6 or s.at(value+2)!=2: return false
+			let rule=value+5
+			let branches=s.at(rule+1)
+			if not cv_rule(s:, a: rule) or s.at(branches)!=6: return false
+			let wrote256=cv_put(edit d:, edit w:, t: b"[")
+			let wrote257=cv_json(edit d:, edit w:, s:, a: rule)
+			let wrote258=cv_put(edit d:, edit w:, t: b",[")
+			if s.at(branches+2)!=0:
+				let branch=branches+5
+				let label=branch+5
+				if s.at(branch)!=6 or s.at(branch+2)!=2 or s.at(label)!=5: return false
+				let wrote263=cv_put(edit d:, edit w:, t: b"[")
+				let wrote264=cv_string(edit d:, edit w:, s:, a: label)
+				let wrote265=cv_put(edit d:, edit w:, t: b",")
+				a=s.at(label+1)
+				continue
+			let wrote268=cv_put(edit d:, edit w:, t: b"]]")
+		else:
+			if cv_eq(s:, a: key, t: b"FrameOnlyWrites"):
+				if not cv_frame_wire(edit d:, edit w:, s:, a: value): return false
+			else:
+				let f=cv_eq(s:, a: key, t: b"Farkas") and cv_tuples(s:, a: value, ty: 2)
+				let e=cv_eq(s:, a: key, t: b"Equality") and cv_tuple(s:, a: value, ty: 3)
+				let b=cv_eq(s:, a: key, t: b"BoolContradiction") and s.at(value)==5
+				if not f and not e and not b: return false
+				let wrote277=cv_json(edit d:, edit w:, s:, a: value)
+		let wrote278=cv_put(edit d:, edit w:, t: b"}")
+		while a!=root:
+			let pair=s.at(a+3)
+			let outer=s.at(pair+3)
+			if s.at(outer)==7:
+				let wrote283=cv_put(edit d:, edit w:, t: b"]}")
+				a=outer
+			else:
+				let wrote286=cv_put(edit d:, edit w:, t: b"]")
+				let branch=s.at(pair+1)
+				if branch<s.at(outer+1):
+					let label=branch+5
+					if s.at(branch)!=6 or s.at(branch+2)!=2 or s.at(label)!=5: return false
+					let wrote291=cv_put(edit d:, edit w:, t: b",[")
+					let wrote292=cv_string(edit d:, edit w:, s:, a: label)
+					let wrote293=cv_put(edit d:, edit w:, t: b",")
+					a=s.at(label+1)
+					break
+				let wrote296=cv_put(edit d:, edit w:, t: b"]]}")
+				let parent=s.at(outer+3)
+				a=s.at(parent+3)
+		if a==root: return true
+	return false
+
+fn cv_wire(edit d: Slice[u8], edit w: cv_Writer, s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	if not cv_certificate_wire(edit d:, edit w:, s:, a:): return false
+	if not cv_nodes(edit d:, edit w:, s:, root: cv_get(s:, a: a, key: b"root")): return false
+	let wrote305=cv_put(edit d:, edit w:, t: b"}")
+	return true

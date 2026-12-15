@@ -1,0 +1,207 @@
+fn canvas_empty_path() -> canvas_Path:
+	return canvas_Path(active: false,start_x: 0.0,start_y: 0.0,x: 0.0,y: 0.0)
+
+fn canvas_path_op(edit dst: Slice[u8],pos,code: u32,m: canvas_Matrix,a: Slice[f64],edit path: canvas_Path) -> u32:
+	facets no_gc, fuel
+	var raw: FixedArray[u64,6]=fixed_new()
+	let pairs=a.len/2
+	for i in 0..<pairs:
+		let p=canvas_matrix_apply(m:,x: a[2*i],y: a[2*i+1])
+		raw[2*i]=f64_to_bits(p.x)
+		raw[2*i+1]=f64_to_bits(p.y)
+		path.x=p.x
+		path.y=p.y
+	if code==41:
+		path.active=true
+		path.start_x=path.x
+		path.start_y=path.y
+	if code==45:
+		path.x=path.start_x
+		path.y=path.start_y
+	return canvas_writer_op(edit dst:,pos:,code:,values: raw.as_slice().take(a.len))
+
+fn canvas_add_segment(edit dst: Slice[u8],pos,op: u32,m: canvas_Matrix,a: Slice[f64],edit path: canvas_Path,edit outline: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not canvas_matrix_invertible(m): return pos
+	var at=pos
+	if op==45:
+		if not path.active: return pos
+		let _=canvas_outline(edit state: outline,op: 2,args: a)
+	else if op==90:
+		let _=canvas_outline(edit state: outline,op: 4,args: a)
+		var pair: FixedArray[f64,2]=fixed_new()
+		for i in 0..<6:
+			pair[0]=a[0]
+			pair[1]=a[1]
+			if i==1 or i==2: pair[0]=pair[0]+a[2]
+			if i==2 or i==3: pair[1]=pair[1]+a[3]
+			var code=42
+			if i==0 or i==5: code=41
+			if i==4: code=45
+			at=canvas_path_op(edit dst:,pos: at,code:,m:,a: pair.as_slice().take(canvas_arity(code)),edit path:)
+			if at==0: return 0
+		return at
+	else if op==41 or op==42:
+		let _=canvas_outline(edit state: outline,op: op-41,args: a)
+		if not path.active: return canvas_path_op(edit dst:,pos: at,code: 41,m:,a:,edit path:)
+	else:
+		let _=canvas_outline(edit state: outline,op: 3,args: a.take(0))
+		if not path.active:
+			at=canvas_path_op(edit dst:,pos: at,code: 41,m:,a: a.take(2),edit path:)
+			if at==0: return 0
+	return canvas_path_op(edit dst:,pos: at,code: op,m:,a:,edit path:)
+
+// A detached path keeps user-space coordinates between paints. Each
+// paint writes a transformed copy with the Path* opcode range.
+fn canvas_paint_path(edit dst: Slice[u8],pos: u32,m: canvas_Matrix,segments: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var read=8
+	var at=pos
+	var raw: FixedArray[u64,6]=fixed_new()
+	while read<segments.len:
+		if segments.len-read<8: return 0
+		let code=segments.read_u32_le(read)
+		let n=segments.read_u32_le(read+4)
+		read+=8
+		if code<41 or code>45 or n!=canvas_arity(code) or n>(segments.len-read)/8: return 0
+		let pairs=n/2
+		for i in 0..<pairs:
+			let p=canvas_matrix_apply(m:,x: canvas_at(s: segments,at: read),y: canvas_at(s: segments,at: read+8))
+			read+=16
+			raw[2*i]=f64_to_bits(p.x)
+			raw[2*i+1]=f64_to_bits(p.y)
+		at=canvas_writer_op(edit dst:,pos: at,code: code+39,values: raw.as_slice().take(n))
+		if at==0: return 0
+	return at
+
+// A detached command publishes its new byte length in the low word.
+// The high word is zero on success, 1 for a bad matrix, 2 for a bad
+// count, 3 for a negative roundRect radius, 4 for a negative arc radius.
+// arcTo establishes its subpath even on the radius error.
+fn canvas_path_curve(edit dst: Slice[u8],pos,op: u32,a: Slice[f64],edit path: canvas_Path,edit outline: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	let m=canvas_identity()
+	var at=pos
+	var curve: FixedArray[f64,58]=fixed_new()
+	var n=0
+	var first=42
+	if op==95:
+		if a.len!=8: return 0
+		if a[2]<0.0 or a[3]<0.0: return (as_u64(4)<<32)|as_u64(pos)
+		n=canvas_ellipse(a:,edit dst: curve.as_mut_slice())
+	else if op==96:
+		if a.len!=5: return 0
+		if not path.active:
+			at=canvas_add_segment(edit dst:,pos:,op: 41,m:,a: a.take(2),edit path:,edit outline:)
+			if at==0: return 0
+		if a[4]<0.0: return (as_u64(4)<<32)|as_u64(at)
+		var args: FixedArray[f64,7]=fixed_new()
+		args[0]=path.x
+		args[1]=path.y
+		for i in 0..<5:
+			args[2+i]=a[i]
+		n=canvas_arc_to(a: args.as_slice(),edit dst: curve.as_mut_slice())
+		if n==0:
+			return as_u64(canvas_add_segment(edit dst:,pos: at,op: 42,m:,a: a.take(2),edit path:,edit outline:))
+	else:
+		if a.len<6 or a.len>12 or a.len%2!=0: return (as_u64(2)<<32)|as_u64(pos)
+		let count=a.len/2
+		for j in 2..<count:
+			if not canvas_finite(a[2*j]) or not canvas_finite(a[2*j+1]): return as_u64(pos)
+			if a[2*j]<0.0 or a[2*j+1]<0.0: return (as_u64(3)<<32)|as_u64(pos)
+		first=41
+		n=canvas_round_rect(a:,edit dst: curve.as_mut_slice())
+	at=canvas_add_segment(edit dst:,pos: at,op: first,m:,a: curve.as_slice().take(2),edit path:,edit outline:)
+	if at==0: return 0
+	var i=2
+	while i<n:
+		if curve[i]==1.0:
+			at=canvas_add_segment(edit dst:,pos: at,op: 42,m:,a: curve.as_slice().tail(i+5).take(2),edit path:,edit outline:)
+		else:
+			at=canvas_add_segment(edit dst:,pos: at,op: 44,m:,a: curve.as_slice().tail(i+1).take(6),edit path:,edit outline:)
+		if at==0: return 0
+		i+=7
+	if op==97:
+		at=canvas_add_segment(edit dst:,pos: at,op: 45,m:,a: a.take(0),edit path:,edit outline:)
+		if at==0: return 0
+		at=canvas_add_segment(edit dst:,pos: at,op: 41,m:,a: a.take(2),edit path:,edit outline:)
+	return as_u64(at)
+
+fn canvas_publish_path(p: canvas_Path,edit cursor: Slice[f64]) -> unit:
+	cursor[0]=p.start_x
+	cursor[1]=p.start_y
+	cursor[2]=p.x
+	cursor[3]=p.y
+	return
+
+@export_abi
+fn canvas_path_step(edit dst: Slice[u8],pos,op: u32,a: Slice[f64],edit cursor: Slice[f64],edit outline: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if cursor.len!=4 or outline.len!=12 or pos<8 or pos>dst.len or dst.len-pos<512: return 0
+	var p=canvas_Path(active: pos>8,start_x: cursor[0],start_y: cursor[1],x: cursor[2],y: cursor[3])
+	var count=a.len
+	if op==97 and count>4: count=4
+	for i in 0..<count:
+		if not canvas_finite(a[i]): return as_u64(pos)
+	var result: u64=0
+	if op>=95 and op<=97:
+		result=canvas_path_curve(edit dst:,pos:,op:,a:,edit path: p,edit outline:)
+	else:
+		if op==90:
+			if a.len!=4: return 0
+		else if op<41 or op>45 or a.len!=canvas_arity(op): return 0
+		result=as_u64(canvas_add_segment(edit dst:,pos:,op:,m: canvas_identity(),a:,edit path: p,edit outline:))
+	if result!=0:
+		let _=canvas_publish_path(p:,edit cursor:)
+	return result
+
+// Transform a previously sealed snapshot. Singular finite matrices are
+// valid for addPath, even when the context itself cannot paint.
+@export_abi
+fn canvas_path_append(edit dst: Slice[u8],pos: u32,m: Slice[f64],source: Slice[u8],added: Slice[u32],edit cursor: Slice[f64],edit outline: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if cursor.len!=4 or added.len!=12 or outline.len!=12 or m.len!=6: return 0
+	if pos<8 or pos>dst.len or source.len<8 or source.len-8>dst.len-pos: return 0
+	for j in 0..<6:
+		if not canvas_finite(m[j]): return (as_u64(1)<<32)|as_u64(pos)
+	let matrix=canvas_transform(m)
+	var p=canvas_Path(active: pos>8,start_x: cursor[0],start_y: cursor[1],x: cursor[2],y: cursor[3])
+	var i=8
+	var at=pos
+	var a: FixedArray[f64,6]=fixed_new()
+	while i<source.len:
+		if source.len-i<8: return 0
+		let code=source.read_u32_le(i)
+		let len=source.read_u32_le(i+4)
+		i+=8
+		if code<41 or code>45 or len!=canvas_arity(code) or len>(source.len-i)/8: return 0
+		for j in 0..<len:
+			a[j]=canvas_at(s: source,at: i)
+			i+=8
+		at=canvas_path_op(edit dst:,pos: at,code:,m: matrix,a: a.as_slice().take(len),edit path: p)
+		if at==0: return 0
+	if outline[0]==0:
+		if added[0]>6: return 0
+		for j in 0..<12:
+			outline[j]=added[j]
+		let _=canvas_outline(edit state: outline,op: 5,args: m)
+	else:
+		let _=canvas_outline(edit state: outline,op: 3,args: m.take(0))
+	let _=canvas_publish_path(p:,edit cursor:)
+	return as_u64(at)
+
+@export_abi
+fn canvas_detached_paint(segments: Slice[u8],outline: Slice[u32],m: Slice[f64],op: u32,args: Slice[f64],dashed,paints: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if segments.len<8 or outline.len!=12 or m.len!=6 or op<85 or op>87 or args.len!=canvas_arity(op): return 0
+	let start=canvas_writer_new(edit dst:)
+	if start==0 or not paints: return start
+	var pos=canvas_paint_path(edit dst:,pos: start,m: canvas_transform(m),segments:)
+	if pos==0: return 0
+	var word: FixedArray[u64,1]=fixed_new()
+	if op==86 and dashed and canvas_rectangle(outline):
+		word[0]=f64_to_bits(1.0)
+		pos=canvas_writer_op(edit dst:,pos:,code: 46,values: word.as_slice())
+		if pos==0: return 0
+	if args.len!=0: word[0]=f64_to_bits(args[0])
+	return canvas_writer_op(edit dst:,pos:,code: op,values: word.as_slice().take(args.len))

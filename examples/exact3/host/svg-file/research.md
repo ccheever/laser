@@ -1,0 +1,129 @@
+# SVG parsing experiments
+
+The first vectors replay the seven inline sniff inputs plus malformed,
+seeded and 4096-byte boundary cases. The early direct eq_at version failed
+46 of 53 tests, including empty input. A guarded prefix comparison fixes
+the trap. Snapshot 002 supplies base_scalar, base_validate and base_find.
+The baseline compares alternating batches of the same XML header
+probe on optimized Rust and K and reports process RSS including the driver.
+
+## XML and sizing
+
+The open stack is threaded through the start events. Raw names remain in
+the validated source. Attribute and body text use a second contiguous
+UTF-8 buffer since references cannot expand. Reusing the output as the
+stack makes a failed call cheap to discard. The first implementation of
+the loop over six-word rows failed Lean on the quotient bound. A local
+count works. Fixed-width shared records alone cannot remove the join,
+since num returns records and Wasm requires one module.
+
+The 53 XML vectors compare every event, line, field, error and both flags.
+The 32 sizing vectors check presence and float bits. Six large style
+fixtures and the uncapped seed run via the unmodified Rust tests. A small
+private budget exercises overrun and retry under Pilot. The K exact-num
+files are unchanged. The native adapter borrows XML only for the call and
+allocates Rust Strings when exposing the result. It doubles the rows and
+retries on insufficient capacity.
+
+## Stylesheets
+
+Twenty-four sheet queries add raw matching order, dropped selectors,
+winners, remaining work and remaining applied bytes. All 163 K checks
+across the port passed under laser test and Node, and 14 mutations
+failed. Private budget fixtures run via the original Cargo tests.
+The first Wasm replay failed Lean at svg_css_case. Splitting inspection
+of drops, hits and picks into separate functions resolved the failure.
+The CSS code uses snapshot 002 table and order for interning, winner
+positions and the stable specificity sort. The committed alphanumeric
+transition table comes from enumerating Rust char::is_alphanumeric.
+Shared blocks are ranges in a flat declaration vector. The prototype scanned
+all rules before indexing candidates by bucket. Class membership
+was linear. This cost more on large unmatched sheets. On work
+exhaustion during candidate selection a different visitation order could
+leave different unused credit. The public error remained the same.
+
+## Presentation values
+
+The strings, comments, escapes, comma parsing and identifier subset used
+by values.rs run in K. The generic name mapping is a local stand-in for
+kernel/style/theme/typeface. The 31 font vectors include escaped numbers,
+unterminated quotes, generic names and malformed lists. The 37 presentation
+vectors include relative-weight boundaries and numeric formatting. All 231
+K checks passed on all three arms and Wasm, with 19 rejected mutations.
+There is no general CSS token stream API or proof of equivalence for
+arbitrary mixtures of escapes and non-ASCII input. The public integration
+suite exercises a small fraction of the family grammar.
+
+## Index and full document comparison
+
+Replaced the linear prototype with an index over distinct selector keys.
+The matcher visits tag, id and each unique class in input order. Hits
+sort on specificity and original position. A reversed insertion order
+preserves the candidate order of each bucket. Twenty-two Rust traces
+capture the unused credit on either side of work refusal. Varying the
+credit mattered. When a mutant stopped after tag candidates, credit 1
+gave the same refusal and credit 2 exposed the bug.
+
+The first native dump comparison failed at byte 107889, line 19. Updating
+an existing name changed its slot position, losing an unrelated id on a
+third assignment. Query before inserting into base_map_bytes and update
+only the pointed-to value. The private merge regression mutates that lookup.
+When adding fixtures moved four mutation targets, their designated tests
+no longer rejected the mutations. They now follow the XML input itself.
+The corrected comparison includes the formatted error and islands result.
+All 88 dumps agreed over 72,845,161 bytes. The 327 K tests and Wasm
+exports passed, all 44 mutations failed, and both Cargo suites passed.
+
+## Dependencies at the last merge
+
+The final build uses base snapshot 003, including radix for hexadecimal
+digits, number for signed integers, text for scalar and substring work,
+table for interned names, and order for hit sorting. Selector hashes
+compare keys in different buffers, so they need their own probe.
+These files and the selected exact-num sources are copied unchanged.
+Updated num/utf8 now uses base_validate. The fixed-width native record
+update cannot eliminate the join. NumDecimal crosses helper boundaries
+as a return value, and Wasm still needs one module. The join resolves
+the import in base/number by placing base/fields before it.
+
+The available kernel/style words and frozen types are vendored unchanged.
+The build uses ks_word, ks_space and ks_trim_start. The local schema
+lookup contains names, prop kinds and wire ids from the pinned
+kernel/tables/schema.json. The family_members stand-in classifies the
+first decoded token, including an escaped comma or space. Both are
+replacement candidates when the provider publishes those functions.
+The Rust bridge still needs the provider's actual StyleProps for
+set_dynamic, FontWeight mask observations and filter inspection.
+Testing the bridge measures this dependency in Rust. It does not show
+that a full kernel style implementation runs in K or Wasm.
+
+## Evidence limits
+
+Tree vectors compare ids, types, children, text presence and attachment.
+The native document comparison adds dynamic row contents, warnings,
+fonts, metadata, formatted errors and island results. The giant
+amplification fixtures run natively through Cargo. Private replay tests
+cover short loans, hash updates, command order and numeric retries.
+Finite cases cannot establish equivalence for every CSS spelling, XML
+name or kernel row. Large allocations and traps discard unpublished
+results. A hostile input pushing a buffer beyond the u32 representation
+is outside this ABI. Fuzzing and per-arm peak-memory isolation remain
+open. No independent review is claimed.
+
+## Final run
+
+The last step moved patch publication and writes to the per-node weight
+array into K. A refused setter can trigger one numeric retry. An empty
+patch leaves the inherited weight intact. The small transactional sheet
+test checks storage refusal and four caps before retrying. Eighteen more
+mutations cover XML failures. The final 321 Rust vectors and seven K
+checks all passed on three arms and Wasm. All 68 edited tests failed.
+Lean approved 1,420 sites and left 926 residual. The native adapter
+again matched all 88 results and passed 30 SVG and 205 contract-lower
+tests. These figures supersede the intermediate runs above.
+
+The eight 100,000-call SVG header batches in oracle/bench.txt took
+42.30–44.75 ms in optimized K with bindings and 10.74–12.18 ms in
+optimized Rust. The paired process peaked at 2,452 KiB RSS on Linux.
+The header was already in memory. The workload excludes file access,
+full XML parsing and style resolution. The slowdown is a regression.

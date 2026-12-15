@@ -1,0 +1,202 @@
+fn te_seq_neutral(c: u32) -> bool:
+	return c==TT_BC_B or c==TT_BC_S or c==TT_BC_WS or c==TT_BC_ON or c==TT_BC_PDI or te_bidi_isolate(c)
+
+fn te_seq_strong(c: u32) -> u32:
+	if c==TT_BC_EN or c==TT_BC_AN: return TT_BC_R
+	return c
+
+fn te_seq_seed(c: u32) -> u32:
+	if c==TT_BC_AL: return TT_BC_R
+	return c
+
+// Each row holds type, original, scalar, enclosing opening and matched close.
+// Positions in rows are word offsets. Stack links are one-based. State words
+// are phase, position, initial, eos, embedding, previous, strong, run start,
+// stack top, depth, cursor, preceding, opening, closing, enclosed and suffix.
+// A visit owns one Rust work charge. Transitions between scans cost none.
+fn te_seq_visit(edit q: Slice[u32], edit t: Slice[u32], n: u32) -> bool:
+	facets no_gc, fuel
+	while true:
+		let phase=q[0]
+		let i=q[1]
+		if phase==0:
+			q[5]=q[2]
+			q[6]=q[2]
+			q[0]=1
+			continue
+		if phase==1:
+			if i>=n:
+				q[0]=2
+				q[1]=5
+				continue
+			var c=t[i]
+			if c==TT_BC_NSM:
+				c=q[5]
+				if te_bidi_isolate(c) or c==TT_BC_PDI: c=TT_BC_ON
+			q[5]=c
+			if c==TT_BC_EN and q[6]==TT_BC_AL: c=TT_BC_AN
+			if c==TT_BC_L or c==TT_BC_R or c==TT_BC_AL: q[6]=c
+			t[i]=te_seq_seed(c)
+			t[i+4]=0
+			q[1]=i+5
+			return true
+		if phase==2:
+			if i>=n or n-i<=5:
+				q[0]=3
+				q[1]=0
+				continue
+			let a=t[i-5]
+			if a==t[i+5]:
+				if a==TT_BC_EN and (t[i]==TT_BC_ES or t[i]==TT_BC_CS): t[i]=TT_BC_EN
+				if a==TT_BC_AN and t[i]==TT_BC_CS: t[i]=TT_BC_AN
+			q[1]=i+5
+			return true
+		if phase==3:
+			if i>=n:
+				q[0]=5
+				q[1]=0
+				q[6]=te_seq_seed(q[2])
+				continue
+			if t[i]==TT_BC_ET:
+				q[7]=i
+				q[0]=4
+			else: q[1]=i+5
+			return true
+		if phase==4:
+			if i<n and t[i]==TT_BC_ET:
+				q[1]=i+5
+				return true
+			let start=q[7]
+			if (start>0 and t[start-5]==TT_BC_EN) or (i<n and t[i]==TT_BC_EN):
+				var k=start
+				while k<i:
+					t[k]=TT_BC_EN
+					k+=5
+			q[0]=3
+			continue
+		if phase==5:
+			if i>=n:
+				q[0]=6
+				q[1]=0
+				q[11]=te_seq_strong(te_seq_seed(q[2]))
+				continue
+			let c=t[i]
+			if c==TT_BC_ET or c==TT_BC_CS or c==TT_BC_ES: t[i]=TT_BC_ON
+			if c==TT_BC_EN and q[6]==TT_BC_L: t[i]=TT_BC_L
+			if c==TT_BC_L or c==TT_BC_R: q[6]=c
+			q[1]=i+5
+			return true
+		if phase==6:
+			if i>=n:
+				q[0]=7
+				q[1]=0
+				continue
+			q[1]=i+5
+			if t[i]!=TT_BC_ON: return true
+			let cp=t[i+2]
+			let pair=tt_bidi_bracket(cp)
+			if (pair&3)==TT_BRACKET_Open:
+				if q[9]==63:
+					q[0]=12
+					q[1]=0
+					return true
+				t[i+3]=q[8]
+				q[8]=i+1
+				q[9]+=1
+			else if (pair&3)==TT_BRACKET_Close:
+				var link=q[8]
+				var depth=q[9]
+				while link!=0:
+					let open=link-1
+					link=t[open+3]
+					depth-=1
+					if te_bidi_canonical(tt_bidi_bracket(t[open+2])>>2)==te_bidi_canonical(cp):
+						t[open+4]=i
+						q[8]=link
+						q[9]=depth
+						break
+			return true
+		if phase==7:
+			if i>=n:
+				q[0]=12
+				q[1]=0
+				continue
+			q[1]=i+5
+			if t[i+4]==0: continue
+			q[12]=i
+			q[13]=t[i+4]
+			q[14]=TT_BC_ON
+			q[0]=8
+			return true
+		if phase==8:
+			if q[10]>=q[12]:
+				q[0]=9
+				q[15]=q[12]+5
+				continue
+			let c=te_seq_strong(t[q[10]])
+			if c==TT_BC_L or c==TT_BC_R: q[11]=c
+			q[10]+=5
+			return true
+		if phase==9:
+			if q[15]<q[13]:
+				let c=te_seq_strong(t[q[15]])
+				q[15]+=5
+				if c==TT_BC_L or c==TT_BC_R: q[14]=c
+				if c==q[4]: q[15]=q[13]
+				return true
+			if q[14]==TT_BC_ON:
+				q[0]=7
+				continue
+			if q[14]!=q[11]: q[14]=q[4]
+			t[q[12]]=q[14]
+			q[15]=q[12]+5
+			q[0]=10
+			continue
+		if phase==10 or phase==11:
+			let k=q[15]
+			if k<n and t[k+1]==TT_BC_NSM:
+				t[k]=q[14]
+				q[15]=k+5
+				return true
+			if phase==10:
+				t[q[13]]=q[14]
+				q[15]=q[13]+5
+				q[0]=11
+			else: q[0]=7
+			continue
+		if phase==12:
+			if i>=n:
+				q[0]=14
+				return false
+			if te_seq_neutral(t[i]):
+				q[7]=i
+				q[0]=13
+			else: q[1]=i+5
+			return true
+		if phase==13:
+			if i<n and te_seq_neutral(t[i]):
+				q[1]=i+5
+				return true
+			var start=q[7]
+			var before=te_seq_seed(q[2])
+			if start>0: before=te_seq_strong(t[start-5])
+			var after=q[3]
+			if i<n: after=t[i]
+			if before!=te_seq_strong(after): before=q[4]
+			while start<i:
+				t[start]=before
+				start+=5
+			q[0]=12
+			continue
+		return false
+	return false
+
+@export_abi
+pub fn te_seq_run(edit q: Slice[u32], edit t: Slice[u32], count, budget: u32) -> i64:
+	facets no_gc, fuel
+	if q.len!=16 or count>t.len/5 or budget==0: return -1
+	var spent: u32=0
+	while spent<budget:
+		if not te_seq_visit(edit q:, edit t:, n: count*5): break
+		spent+=1
+	return as_i64(spent)

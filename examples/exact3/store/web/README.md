@@ -1,0 +1,275 @@
+# exact-store-web in Laser K
+
+This experimental port targets Exact3 fa6a2bcc. The [plan](PLAN.md) assigns
+ownership, release and publication. [Coverage](coverage.csv) records actual
+implementation and evidence, using the brief's line counts (including the
+trailing empty line). A name in this **interface design** is a target until
+its file has evidence. Rust still owns every untouched path, including
+the live directory, file host, leases and maintenance.
+
+Run `./check.sh` after sourcing the lane environment. Scratch contains
+the joined module, generated bindings, native archive and temporary test
+tree. After the ordinary suites, four hourly open and replay cases run
+separately. `./check.sh bench` measures CRC-32 of the same 1 MiB SplitMix64
+buffer, seed 0x5eed, alternating optimized Rust and K calls. Compare paired
+elapsed times after warmup and report both ranges, a Rust repeat for
+noise and memory separately. No production parity claim.
+
+The two K dependencies in vendor are unchanged copies from the Laser
+checkout at 75f76676. Only their implementation files enter the join.
+All store text uses UTF-8 byte loans. Keys, paths and payloads are binary.
+u128 identities use low and high u64. Scalar projections and index ranges
+replace references. Error status, cause and detail survive separately.
+Default is a zeroed descriptor unless a constructor is listed. Equality,
+copy, debug and ordering derive from the fields. Monitoring and mutation
+selectors are explicit session inputs where the Rust feature enables them.
+
+## Public interface
+
+The tables include feature, test and wasm-only exports. Names in braces
+expand positionally. The native module reexports the group items and
+parts reexports the plan and cutter items. Rust trait methods take an
+explicit receiver in K. StoreRead uses the same getter and range entries.
+
+| Rust root | K | State owner |
+|---|---|---|
+| Host, Files, files, claim_writer, busy, allowance | SwRequest, host token, sw_host_{files,claim_writer,busy,allowance} | Directory issues, host lends handles under exclusion |
+| Pace, FULL, added, shared, maintained, held, owes | SwPace, SW_FULL, same fields | Store reports cumulative work |
+| Options, default, slice_bytes, freeze_bytes, freeze_entries, freeze_extent, level_bytes, level_ratio, level_deletes, level_deletes_share, backpressure_bytes, replay_bytes, replay_entries, index_cache_bytes, list_runs | SwOptions, sw_options, same fields | Directory validates, handle copies |
+| Leases, OpenLease, Drop, WorkerGrant, LeasePolicy, Guard, exclusive, claim, record | SwLease arena, SwOpenLease, sw_release, worker flag, sw_lease_{exclusive,claim,record} | Directory grants and revokes |
+| WebDirectory, new, with_options, with_file_grant, with_granted_options, with_commit_slice_limit | directory owner, sw_directory_{new,with_options,with_file_grant,with_granted_options,with_commit_slice_limit} | Directory |
+| read_manifests, destroy_checked, open_checked, open_read, open_next_read, open_next_read_when | sw_{read_manifests,destroy_checked,open_checked,open_read,open_next_read,open_next_read_when} | Directory retains admission state between begin and finish |
+| StoreDirectory Handle, open, open_next, open_next_when, close, destroy | store ticket, sw_{open,open_next,open_next_when,close,destroy} | Directory changes published epoch only on acceptance |
+| OpenFailure, refusal, during_repair, From | SwOpenFailure, status/detail/recorded/reason, during_repair, sw_open_failure | Open operation |
+| Manifests, first_log, epoch | SwManifests, sw_first_log, sw_epoch | Directory owns snapshot through open |
+| Requests, WebStore, FileRequests needed, finished | SwRequests, store owner, sw_needed, sw_finished | Store holds lists between calls |
+| WebStore backpressure_count, written, claim, log_occupancy, maintain_flushing_log | sw_{backpressure_count,written,claim,log_occupancy,maintain_flushing_log} | Store |
+| Store opened_durable, get, get_many, range, commit, maintain, space | sa_opened_durable, sw_{get,get_many,range,commit,maintain,space} | Store publishes, reader borrows through callback |
+
+| Rust native | K | State owner |
+|---|---|---|
+| UNIT, COPY_LIMIT, VERSION, SELECTED, SLOTS, HEADS, SLOT_FILES, LISTED_FILES, RUN_HEADER, FRAME, HOST, NO_SEGMENT | SW_ prefix and same name | Codec constants |
+| change_header, header_version, crc32, take_crc32_bytes | sw_{change_header,header_version,crc32,take_crc32_bytes} | Codec borrows bytes, observer owns count |
+| Selector partition, store, selector_bytes, read_selector | SwSelector, SwId pair, sw_{selector_bytes,read_selector} | Codec |
+| Slot store, generation, epoch, next, flags, logs, files, ids, frames, firsts, epochs, end, commit, root, ends, durable, synced, log_name | SwSlot, paired fields grouped in frozen/live SwLogRef and frozen_end/live_end, sw_log_name | Codec |
+| slot_bytes, layout_slot_bytes, fits, read_layout, read_slot, read_root, read_head, head_layout | sw_{slot_bytes,layout_slot_bytes,fits,read_layout,read_slot,read_root,read_head,head_layout} | Codec, layout owner holds files and references |
+| Slots root, layout, roots, heads, view, anchor, HeadView durable, class | SwSlots, SwHeadView durable, newest/oldest | Directory installs selected root |
+| Heads Sound, Twins, FirstSlot, Above, slots_length, slots_version, validate_epoch, read_slots, read_slots_by | rule 0..3, sw_{slots_length,slots_version,validate_epoch,read_slots,read_slots_by} | Codec |
+| run_header, run_file, manifest_logs, manifest_with, manifest_shown, manifest_files, validate_options | sw_{run_header,run_file,manifest_logs,manifest_with,manifest_shown,manifest_files,validate_options} | Codec |
+| Ids store, file, session, log_first, log_view, segment_data | SwIds, sw_{log_first,log_view,segment_data} | Group |
+| Group new, at, after_group, owes, place, covered_end, open, append, host, barrier, settled, floor, close, floor_anyway, reservation | SwGroup, sw_group_{new,at,after_group,owes,place,covered_end,open,append,host,barrier,settled,floor,close,floor_anyway,reservation} | Group |
+| Segment number, frame, logical, records, group_starts, empty, epoch, first | SwSegment, sw_segment_{empty,epoch,first} | Replay |
+| Replay segments, end, zero, fresh, copied_end, floor, records, replay, replay_by | SwReplay, copied + copy_start/copy_end, has_floor + floor, sw_{records,replay,replay_by} | Replay |
+| Chain Sound, SessionAnywhere, NoWitness, ForeignFrames, AnyLength, CopyTwice, FromOrigin | chain rule 0..6 | Replay |
+
+| Rust native::parts and table | K | State owner |
+|---|---|---|
+| Part file, offset, length, checksum, first, last, rows, deletes, stretch, leading_deletes, trailing_deletes, values, named | SwPart with binary key ranges | Listed run |
+| Limits cap, floor, default, Families new, of | SwLimits, sw_limits, key ranges, sw_families_new, sw_family | Native store |
+| Keys count, key, Step Move, Rewrite, Plan fixed, Planned, new, next, suspend, restore | sw_keys_{count,key}, SwStep.moved, SwPlanned.fixed, sw_plan_{new,next,suspend,restore} | Planner |
+| Source Rows, Part, Out Move, Write, Cutter, Cut, new, suspend, restore, resume, kept, row, moved, finish, take | SwSource input SW_NONE for rows, SwOut.moved, SwCut, sw_cut_{new,suspend,restore,resume,kept,row,moved,finish,take} | Cutter |
+| table PAGE, Ref file, offset, checksum, Sums bytes, rows, deletes, stretch, leading_deletes, trailing_deletes, values, of, add | SW_UNIT, SwRef, SwSums, sw_sums_{of,add} | Table |
+| Pages read, checked, write, Decoded | sw_pages_{read,checked,write}, SwDecoded | Page provider, checked page cache |
+| Table pages, moving, new, sums, lookup, parts, pages(), rewrite | provider token, moving file, sw_table_{new,sums,lookup,parts,pages,rewrite} | Table |
+
+| Rust native::runs and list | K | State owner |
+|---|---|---|
+| SEAL, VALUES, PUBLICATION_CALLS, APPEND_BYTES | same with SW_ prefix | Native store constants |
+| RunFile number, id, end, referenced, values, stated_end, stated | SwRunFile, sw_{stated_end,stated} | Layout |
+| Layout store, tables, files, list, commit, opening | SwLayout, sw_opening | Native store |
+| RunFiles layout, publish_layout, stage_runs, reserve_runs, run_extent, check_run, read_into, advise | sw_files_{layout,publish_layout,stage_runs,reserve_runs,run_extent,check_run,read_into,advise} | Native store requests, host performs |
+| Config families, seed, seal, slice, call, limits, slot, blocks | SwConfig | Native store |
+| Native store, new, seed, counts, value_files, part_files, staged, tables | store ticket, sw_native_{new,seed,counts,value_files,part_files,staged,tables} | Native store |
+| written, log_occupancy, move_live_log, backpressure_count, flush_records, serving, run_space, over_space, maintain_flushing_log, maintenance, read_split, rewrite_work | same with sw_native_ prefix | Native store |
+| FileRequests needed, finished, Store get, get_many, range, commit, maintain, space, opened_durable | sw_native_{needed,finished,get,get_many,range,commit,maintain,space}, sa_opened_durable | Native store |
+| JobStep Append, Sync, Root, Job Flush, Merge, PartCleaning, ValueRelocation, Maintenance None, TailCount, Freeze, Staging, Prepare, Job, Idle | SwHolder.step 0..2, kind 1..4 and stage tag 0..6 | Holder |
+| take_read_work, write_apart_at | sw_take_read_work, sw_write_apart_at | Observer |
+| list PAGE, LEAF, Item File, Child, Page at, items, Tree root, count, levels, files, holds, pages | SW_UNIT, SW_LIST_LEAF, tagged SwRunFile or first + SwRef, SwListPage, SwTree, sw_tree_{files,holds,pages} | Layout |
+| list Trust Sound, SumOnly, read, rebuild, reseal | rule 0..1, sw_list_{read,rebuild,reseal} | List writer |
+
+| Rust observe and observe::write | K | State owner |
+|---|---|---|
+| Reading nanos, spans, runs, merged_runs, start, finish | SwReading, sw_observe_{start,finish} | Session observer |
+| write Cause Log, Rows, Freeze, Job, Read, Write, Checksum, Sync, Slice, InlineSlice | cause 0..9 | Write observer |
+| Work bytes, calls, nanos, max_nanos, Job file, reason, driver, inputs, frozen, output, published_by, work | SwWork, SwWriteJob with presence bit and ranges | Write observer |
+| Reading work, jobs, drivers, start, finish, driver | SwWriteReading, sw_write_{start,finish,driver} | Write observer |
+
+## Development projections
+
+Seeds are oracle-only mutation identifiers in declaration order from zero.
+Counts occupy the observer's u64 array in field order, preserving signed
+bits, array lengths and boolean tags. The following field lists give the
+indices by prefix sum of the preceding widths.
+
+### native::parts::Seed
+
+`None`, `FirstKeyOnly`, `TouchMoves`, `NextAtBoundary`, `RewriteAll`, `ScanGaps`,
+`NoGapCut`, `FloorOnlyWritten`, `LoneCrossesGap`, `WholeTable`, `ScanLeaves`,
+`PartStretchOnly`, `SplitRawBytes`
+
+### native::runs::Seed
+
+`None`, `RewriteAll`, `NoGapCut`, `CopyMove`, `SlotBeforeSync`, `AppendBelowEnd`,
+`FreshFile`, `OpenReadsLeaves`, `UncheckedBlocks`, `NextAtBoundary`,
+`PublishAtEnd`, `CollectComponent`, `Unnarrowed`, `DropDeletes`, `FirstKeyOnly`,
+`NoFloor`, `NoCleaning`, `DensestFirst`, `PartsOnly`, `SumOnly`, `StageOne`,
+`OpenChecksAll`, `LengthAtOpen`, `UnmeasuredFiles`, `WholeCount`,
+`JobsBeforeCount`, `SlotOnly`, `WholeList`, `FirstUseRelists`, `ListInPlace`,
+`UnheldTable`, `ScalarGather`, `RowLocalCandidates`, `RetainedRetiredTable`,
+`PortableReads`, `EagerRangeTable`, `NeverApart`, `ApartAt4096`,
+`RetainedRetiredBlocks`, `UnboundedBlocks`, `ReadsBeforeAdvising`,
+`ValuesReadAlone`, `FixedWindows`, `FooterAndRootApart`, `NoGaps`,
+`GapsUncharged`, `RetriesRefused`, `TrustsShort`, `AdvisesLoneValue`,
+`UnboundedKeys`, `WindowOrder`, `ShortAtOnce`, `KeepsRefusedBlocks`,
+`UncheckedValues`, `ChangesReadValue`, `RootBeforeValues`,
+`RelocationBeforeValues`, `PublishedTails`, `PartBytesOnly`, `DropsAsMet`,
+`KindFromHeader`, `FlatValueTrigger`, `FlatRestAllowance`, `FullestValuesFirst`,
+`SharedStalled`, `NoOwedMerge`, `Unconfirmed`, `SetOnlyR`, `SkipsOnePart`,
+`RelocatedMoved`, `RelocatedDropped`, `RelocatedDuplicated`, `WholeCall`,
+`RelocationInOneCall`, `RelocationReadsTwice`, `TwoHolders`, `KeptAfterFull`,
+`PublishBeforeWhole`, `UnsyncedTails`, `SpareKeptAtDiscard`, `BuiltWhole`,
+`ReReads`, `CutAtCall`
+
+### native::runs::Counts
+
+`written: [u64; 6]`, `parts: [u64; 2]`, `reads: [u64; 6]`, `table_visits: u64`,
+`table_peak: usize`, `table_retired: usize`, `advised: [u64; 2]`, `block_peak:
+usize`, `block_retired: usize`, `block_changes: [u64; 2]`, `delete_probes: u64`,
+`jobs: [u64; 4]`, `largest: u64`, `by_kind: [u64; 4]`, `slices: u64`, `held: [u64;
+2]`, `narrowed: u64`, `merging: bool`, `slack: i64`, `short: u64`, `created: u64`,
+`overrun: u64`, `made: [u64; 4]`, `stagings: u64`, `first_uses: u64`, `cleaned:
+u64`, `cleanings: u64`, `emptied: u64`, `left_publications: u64`, `streams: [u64;
+4]`, `dead: [u64; 5]`, `files: [u64; 2]`, `beside: u64`, `list: [u64; 4]`,
+`run_files: [u64; 2]`, `values: [u64; 7]`, `summary_bytes: u64`,
+`relocation_parts: [u64; 2]`, `plan: i64`, `admitted: i64`, `forced: [u64; 2]`,
+`steps: [u64; 3]`, `holding: u64`, `holders: u64`, `discarded: u64`, `holds: u64`,
+`spans: [u64; 4]`, `begun: [u64; 4]`, `built: [u64; 3]`, `memory: u64`, `builds:
+u64`, `building: bool`, `returned: u64`
+
+
+## Joined boundary
+
+The adapter in oracle/adapter/overlay.py substitutes Rust bodies in a
+scratch copy only. Its replacement list is the executable inventory.
+The slot array has 25 u64 words in SwSlot declaration order with each
+nested record flattened. The layout array carries IDs, commit, table
+count, list reference and count, file count, six triples and five words
+per inline file. For a hydrated list the writer also receives the sorted
+overflow numbers. A seven-word result gives the root and anchor indices,
+the optional durable, newest and oldest head indices, the current head
+generation and a valid-slot mask. A 182-word result also contains each
+valid descriptor. Only status zero publishes a selection.
+
+For public native readers and writers, K owns validation, field ordering,
+bounds, checksums and selection. Rust supplies result Vec storage,
+projects the return types, retains observation and handles actual file
+calls. The host supplies CPU feature bits, thread-local storage,
+clock spans and platform-specific instructions. The adapter does not replace
+all store logic. Native read_root uses sw_read_slot with head false
+and head_layout uses sw_read_layout with head true.
+
+Differential Rust harness 2,942 lines, benchmark 32, adapter 1,888 including the overlay script. The Python and JS runners add 286 lines. The K replay helpers use 400 lines of K.
+
+For the manifest pair K drives slot order, bounded length requests,
+authentication, error precedence, run decoding, selection and encoding.
+Each step takes a completion token and produces a file request or a
+terminal result. A zeroed loan of 64 u64 words holds eight control words
+and two candidates of 28 words each. An interrupted read drops this
+private loan. The file layer performs the requests and exposes the
+selected Rust record. It retains any error text across the ABI.
+
+K owns the first log page, its length and checksum checks, new-log
+write and flush order, tail repair and certification failure policy.
+The ten-word operation loan begins with the five Log fields. Pending
+operation, token, length, extent and aligned end follow. Terminal status
+10 indicates absence or an uncertified open, depending on the operation.
+The frame writer consumes ordered batch entry loans and fills one output
+allocation. The host drops it on failure. K places all continuations and
+excludes their bytes from the running checksum.
+
+The validating reader owns a 43-word cursor, a 28-byte field loan and
+the lifetime of a read window and lazy CRC tables. K sets their sizes,
+carry range, read position and count. The adapter supplies the requested
+storage, moves the indicated window or makes a file call. An entry
+request borrows the next row buffer, which K fills directly. A successful
+finish orders the pending rows once. The K row owner sets buffer capacities, orders edits and publishes
+the handle directory. On failure the
+adapter releases all unpublished rows, fields, tables and window bytes.
+
+## Row storage
+
+The K row owner chooses buffer capacities, assigns handles and tracks
+put bytes, edit count and the key-length histogram. A handle occupies
+four u32 words. Gathered handles carry two more words for the prefix.
+The directory has one pair per 256-handle leaf. Only the occupied
+prefix of each leaf is visible to an iterator. The adapter lends the
+key bytes of a requested handle, grows a buffer on demand, swaps
+merge loans on request and presents the resulting slices with Rust
+lifetimes. K selects the split point, merge winner and next cursor
+position. An already sorted stream needs no merge scratch. A rejected
+replay drops its private generation, including superseded values.
+
+The adapter includes Rust test-only allocation defects to reproduce
+the pinned workload. Its regular data storage consists of Vec loans,
+the work-counter cells and copies of cursor fields. No shared pointer
+crosses the ABI. A caller must return each loan to the same operation.
+
+## Native part jobs
+
+A plan's fixed-size state and four words per input capture its cursor
+between calls. K asks for key pairs, family numbers or a lone part's
+metadata. It only requests permission to keep deletes when the part
+is unfixed and would otherwise move. Contiguous ranges per input
+produce the result in newest-first order. The host retains the key
+loans, fixed-address list and policy callback across suspension.
+
+Each cut keeps the open and held units, ordered source ranges, counts,
+the gap cursor per older run and kept families in growable loans.
+K picks a same-family neighbor, delays a decision that needs more
+input and computes the split on the sum of the original charges.
+It releases sources after delivery to the Rust output queue. Suspend
+transfers the state without persisting any K slice. The last key,
+reconstructed source variants and the pending output queue are Rust
+storage. The native page table is a separate provider.
+
+K lays out table pages in a borrowed 4,096-byte buffer, packs complete
+entries to a balanced target, reports when the caller must flush,
+zeroes stale bytes and seals the result. The ten header words hold
+level, count, seven sums and the cursor. A decoded 15-word entry
+holds two key ranges, file, offset, checksum, seven sums and named
+files. Counts and lengths are checked before publication. Caller
+storage for decoded keys, child references and traversal paths stays
+in Rust. K chooses probes and inclusive or exclusive positions given
+the bound mode. Rust requests the pages, walks and rewrites the tree.
+The broad header and reserved-count suites also pass their original
+inputs through the group A codecs and group C recovery decisions.
+Their directory and store operations still involve Rust.
+
+## Native log groups
+
+The group state loan has ten u64 words in order. They are store low,
+store high, file, session, start, end, copy length, closed, owes and
+since. Closed distinguishes no pending result, copied and uncopied.
+K decides the output and copy loan sizes, writes frames including
+unit crossing words, reserves physical extents, closes barriers and
+settles debt. A host pair leaves a zero hole in the group copy at its
+original position. A successful barrier transfers that copy. The Rust
+adapter resizes storage on request and keeps one end projection for
+the unmodified crate-private tests.
+
+The packet reader accepts a byte loan and a position. It verifies
+identity and length before requesting a data loan. It checks padding,
+host fields, engine framing, checksum and logical length before
+publishing offsets and the usable data range. The chain reader probes 16 candidate
+units. A successful probe retains offsets into the immutable log.
+The next read can consume a copy without an extra sum. Cache entries
+distinguish the group place and primary unit. K chooses session
+continuity, logical gaps, copy disagreements, floor witnesses,
+freshness, frozen-end errors and the first floor. It publishes only
+after finishing all checks. A row is four words giving physical data
+position, logical offset or the segment marker, byte count and the
+group start flag. K restores the original logical page or record,
+including inner continuation bytes. The adapter supplies the loan
+sizes requested by sw_chain_size, drops them on error and projects
+validated descriptors into the caller's Segments and Replay. K keeps
+a separate cursor over the public record lists for Replay::records().

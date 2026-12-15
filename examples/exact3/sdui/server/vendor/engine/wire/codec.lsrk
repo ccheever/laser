@@ -1,0 +1,120 @@
+// Codes 1..6 are BudgetError. 7..13 follow WireError declaration order.
+// 14 is short caller storage or an invalid field representation.
+fn wire_error(code: u32, value: u64) -> WireResult:
+	return WireResult(code:, value:, limit: 0)
+
+@export_abi
+fn wire_variant(group,value: u32) -> WireResult:
+	let count=wire_count(group)
+	if value<count: return WireResult(code: 0, value: as_u64(value), limit: 0)
+	return WireResult(code: 11, value: as_u64(value), limit: as_u64(group))
+
+fn wire_width(k: u32) -> u32:
+	if k==5: return 1
+	if k==6 or k==7: return 4
+	return k
+
+@export_abi
+fn wire_encode(id: u32, fields: Slice[u64], data: Slice[u8], edit dst: Slice[u8]) -> WireResult:
+	if wire_kind(id:, i: 0)==0: return wire_error(code: 10, value: as_u64(id))
+	var size: u64=0
+	if id!=0: size=3
+	for i in 0..<fields.len:
+		let k=wire_kind(id:, i:)
+		if k==0: break
+		let x=fields[i]
+		let width=wire_width(k)
+		size+=as_u64(width)
+		if k==6 or k==7:
+			let start=as_u32(x>>32)
+			let n=as_u32(x)
+			if k==6 and as_u64(n)>WIRE_MAX_TEXT: return WireResult(code: 2, value: as_u64(n), limit: WIRE_MAX_TEXT)
+			if k==7 and as_u64(n)>WIRE_MAX_PAYLOAD: return WireResult(code: 1, value: as_u64(n), limit: WIRE_MAX_PAYLOAD)
+			if start>data.len or n>data.len-start: return wire_error(code: 14, value: x)
+			if k==6 and not wire_valid(s: data, start:, n:): return wire_error(code: 13, value: 0)
+			size+=as_u64(n)
+		else:
+			if k==5 and x>1: return wire_error(code: 12, value: x)
+			if width<8 and (x>>(width*8))!=0: return wire_error(code: 14, value: x)
+	if wire_kind(id:, i: fields.len)!=0: return wire_error(code: 14, value: as_u64(fields.len))
+	if size>as_u64(dst.len): return WireResult(code: 14, value: size, limit: as_u64(dst.len))
+	var p: u32=0
+	if id!=0:
+		dst[0]=as_u8(WIRE_VERSION)
+		dst[1]=as_u8(WIRE_VERSION>>8)
+		dst[2]=as_u8(id)
+		p=3
+	for i in 0..<fields.len:
+		let k=wire_kind(id:, i:)
+		if k==0: break
+		let x=fields[i]
+		let width=wire_width(k)
+		for j in 0..<width:
+			dst[p]=as_u8(x>>as_u64(8*j))
+			p+=1
+		if k==6 or k==7:
+			let n=as_u32(x)
+			for j in 0..<n:
+				dst[p]=data[as_u32(x>>32)+j]
+				p+=1
+	return WireResult(code: 0, value: size, limit: 0)
+
+@export_abi
+fn wire_decode(message: bool, src: Slice[u8], b: WireLimits, edit fields: Slice[u64], edit data: Slice[u8]) -> WireResult:
+	let short=wire_error(code: 8, value: 0)
+	if src.len<2: return short
+	let version=as_u64(src[0])|(as_u64(src[1])<<8)
+	if version!=WIRE_VERSION: return WireResult(code: 7, value: version, limit: WIRE_VERSION)
+	var id: u32=0
+	var p: u32=0
+	if message:
+		if src.len<3: return short
+		id=as_u32(src[2])
+		if id==0 or wire_kind(id:, i: 0)==0: return wire_error(code: 10, value: as_u64(id))
+		p=3
+	let begin=p
+	var used: u32=0
+	var count: u32=0
+	for i in 0..<src.len:
+		let k=wire_kind(id:, i:)
+		if k==0: break
+		let width=wire_width(k)
+		if width>src.len-p: return short
+		var x: u64=0
+		for j in 0..<width:
+			x=x|(as_u64(src[p])<<as_u64(8*j))
+			p+=1
+		if k==5 and x>1: return wire_error(code: 12, value: x)
+		if k==6 or k==7:
+			if k==6 and x>b.text: return WireResult(code: 2, value: x, limit: b.text)
+			if k==7 and x>b.bytes: return WireResult(code: 1, value: x, limit: b.bytes)
+			let r=wire_check(field: 3, value: x, remaining: as_u64(src.len-p), limit: b.alloc)
+			if r.code!=0: return r
+			let n=as_u32(x)
+			if n>src.len-p: return short
+			if k==6 and not wire_valid(s: src, start: p, n:): return wire_error(code: 13, value: 0)
+			used+=n
+			p+=n
+		count+=1
+	if wire_kind(id:, i: count)!=0: return short
+	if src.len!=p: return wire_error(code: 9, value: as_u64(src.len-p))
+	if count>fields.len or used>data.len: return wire_error(code: 14, value: as_u64(used))
+	// Commit only after validating the whole frame and both capacities.
+	p=begin
+	used=0
+	for i in 0..<count:
+		let k=wire_kind(id:, i:)
+		let width=wire_width(k)
+		var x: u64=0
+		for j in 0..<width:
+			x=x|(as_u64(src[p])<<as_u64(8*j))
+			p+=1
+		if k==6 or k==7:
+			let n=as_u32(x)
+			x=x|(as_u64(used)<<32)
+			for j in 0..<n:
+				data[used+j]=src[p+j]
+			used+=n
+			p+=n
+		fields[i]=x
+	return WireResult(code: 0, value: as_u64(id), limit: as_u64(count))

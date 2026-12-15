@@ -1,0 +1,12 @@
+file	line	was	became	reason
+revalidate.lsrk	4	>	>=	The dominating comparison is heap[a]!=heap[b]. Unequal unsigned operands have identical > and >= results.
+products.lsrk	48	la_layout_job_step(edit job:, edit budget:, checking: false, releases: false)!=LA_JOB_FRAME	false	The fresh job has depth one, credit 64, no pending work and no releases. Its frame poll only sets reclaim_next. The next poll also has releases false and never reads that bit for a reclaim.
+products.lsrk	87	prior.present or not job.accepted.present or observation[13]!=la_graph_optional(job.accepted)	false	The new job has no prior root. Accept always installs the just-recorded fragment with presence set. The observation has one retained layout answer from the same ID.
+products.lsrk	98	drain.refused or drain.request!=la_graph_pair(hi: LA_GRAPH_SPACE, lo: space)	false	The private childless graph holds one live fragment with only a space edge. Both references were released. Its one entry fits the FIFO and a drain of 64 always requests that space.
+products.lsrk	101	not la_release_queue_is_empty(fifo.as_slice()) or la_fragment_arena_fragment_count(slots.as_slice())!=0	false	The only fragment was popped and its only space edge acknowledged. No list, token or exclusion edge is present and no other ID was allocated.
+products.lsrk	118	not root.present	false	The private default root uses fresh metadata and heap storage with space for one default style and node. Neither input depends on caller data.
+products.lsrk	139	status!=0 or result[0]!=stored	false	No edit intervenes between lookup and remove. Table removal returns the same page slot, or zero on a miss. Three result words, four links and an empty undo stack satisfy all removal guards.
+products.lsrk	184	and	or	For a single childless root with an empty base, successful diff always emits exactly one matching insert. Zero credit yields with zero ops. On that path both the finished flag and the matching-insert conjunction are false.
+products.lsrk	198	true	false	The fresh flag affects only the offset and exclusions in la_leaf_install. This product takes only result.size and both axes are independent of those two fields.
+undo.lsrk	80	>	>=	At equality live + 64 equals held. Both branches request append through that same index.
+publication.lsrk	54	false	true	Begin only reads the constructor action, determined entirely by root and question count. The inside bit is supplied anew on each answer.

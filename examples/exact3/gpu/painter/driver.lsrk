@@ -1,0 +1,208 @@
+// Device turn request codes. A nonblocking call returns after at most one
+// submission. Only the blocking driver can issue a yield request.
+// Phases: start, poll completion, encode completion, submit completion.
+// Requests: poll, encode, submit, yield, return progress, return fault.
+@export_abi
+pub fn gp_turn(phase: u32,trim,blocking,failed,fatal: bool,progress: u32) -> u32:
+	if phase==0: return 0
+	if phase==1:
+		if failed and (fatal or not trim): return 5
+		return 1
+	if failed: return 5
+	if phase==2 and progress==0: return 2
+	if blocking and progress!=2: return 3
+	return 4
+
+@export_abi
+pub fn gp_dimension(dim: u32) -> u32:
+	if dim<16: return 16
+	if dim>256: return 256
+	return dim
+
+// Bits 0..2 are destination, glyph and blur. Bit 3 asks for the
+// base resources. Bits 4..6 report the first missing shader.
+@export_abi
+pub fn gp_setup(live: bool,have,need,keys: u32) -> u32:
+	let missing=need&(~keys)
+	if (missing&1)!=0: return 16
+	if (missing&2)!=0: return 32
+	if (missing&4)!=0: return 64
+	if not live: return 8|need
+	return need&(~have)
+
+// Roll back frame words and commands whenever encode made no progress.
+// Completion waits for the replay's last known id. An unplaceable batch
+// without anything to retire is a permanent refusal.
+@export_abi
+pub fn gp_finish(encoded,empty,last_busy,flight: bool) -> u32:
+	if encoded: return 0
+	if empty and not last_busy: return 2
+	if not empty and not flight: return 3
+	return 1
+
+// A consuming queue has a read cursor into an immutable slot array.
+// Return the index to move from. A miss cannot charge or advance.
+@export_abi
+pub fn gp_queue(edit head: u32,len: u32,pop: bool) -> u32:
+	if head>=len: return 4294967295
+	let before=head
+	if pop: head=head+1
+	return before
+
+@export_abi
+pub fn gp_mask_room(count,used,glyphs,atlas,mask: u32) -> bool:
+	if count>=16: return false
+	if mask==0: return true
+	let needed=as_u64(used)+as_u64(glyphs)+16
+	if needed>1048576: return false
+	let reserved=((needed+16383)/16384)*16384
+	return as_u64(atlas)+as_u64(mask)<=1048576-reserved
+
+// Input: slot, coverage dimension, canvas width and height, coverage
+// bytes, instance bytes, tile count, then (format,x,y,w,h) per upload.
+// Each output row names the source and range, target and write geometry.
+// Source 0 coverage, 1 glyph, 2 instances, 3 viewport, 4 uniforms.
+fn gp_write_request(edit dst: Slice[u32],pos,source,start,size,target,x,y,w,h,pitch: u32) -> u32:
+	dst[pos]=source
+	dst[pos+1]=start
+	dst[pos+2]=size
+	dst[pos+3]=target
+	dst[pos+4]=x
+	dst[pos+5]=y
+	dst[pos+6]=w
+	dst[pos+7]=h
+	dst[pos+8]=pitch
+	return pos+9
+
+@export_abi
+pub fn gp_uploads(src: Slice[u32],edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if src.len<7 or (src.len-7)%5!=0: return 0
+	let count=(src.len-7)/5
+	if dst.len/9<count+5: return 0
+	let slot=src[0]
+	let dim=src[1]
+	if slot>1 or dim<2 or dim>32768 or src[6]>16: return 0
+	let rows=src[4]/dim
+	let rem=src[4]%dim
+	let base=slot*dim/2
+	var n: u32=0
+	if rows!=0:
+		n=gp_write_request(edit dst:,pos: n,source: 0,start: 0,size: rows*dim,target: 0,x: 0,y: base,w: dim,h: rows,pitch: dim)
+	if rem!=0:
+		n=gp_write_request(edit dst:,pos: n,source: 0,start: rows*dim,size: rem,target: 0,x: 0,y: base+rows,w: rem,h: 1,pitch: rem)
+	for i in 0..<count:
+		let at=7+i*5
+		let format=src[at]
+		if format>1: return 0
+		let width=src[at+3]
+		let height=src[at+4]
+		let pitch=width*(1+3*format)
+		n=gp_write_request(edit dst:,pos: n,source: 1,start: i,size: pitch*height,target: 3+format,x: src[at+1],y: src[at+2],w: width,h: height,pitch:)
+	if src[5]!=0:
+		n=gp_write_request(edit dst:,pos: n,source: 2,start: 0,size: src[5],target: 0,x: slot*524288,y: 0,w: 0,h: 0,pitch: 0)
+	let w=f32_to_bits(f64_to_f32(u32_to_f64(src[2])))
+	let h=f32_to_bits(f64_to_f32(u32_to_f64(src[3])))
+	n=gp_write_request(edit dst:,pos: n,source: 3,start: 0,size: 16,target: 1,x: slot*256,y: 0,w:,h:,pitch: 0)
+	if src[6]!=0:
+		n=gp_write_request(edit dst:,pos: n,source: 4,start: 0,size: src[6]*512,target: 2,x: slot*8192,y: 0,w: 0,h: 0,pitch: 0)
+	return n
+
+@export_abi
+pub fn gp_sample(x,y: u32,origin_x,origin_y: i64,width: u32,alpha: f32,pixels: Slice[u8],edit color: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if color.len!=4 or as_i64(x)<origin_x or as_i64(y)<origin_y: return false
+	if origin_x< -4294967295 or origin_y< -4294967295: return false
+	let lx=as_u64(as_i64(x)-origin_x)
+	let ly=as_u64(as_i64(y)-origin_y)
+	if lx>=as_u64(width) or ly>4294967295: return false
+	let pos=ly*%as_u64(width)+lx
+	let scale: f32=255.0
+	for j in 0..<4:
+		var b: u32=0
+		if pos<as_u64(pixels.len):
+			let i=pos*4+as_u64(j)
+			if i<as_u64(pixels.len): b=as_u32(pixels[as_u32(i)])
+		color[j]=f32_to_bits(f64_to_f32(u32_to_f64(b))/scale*alpha)
+	return true
+
+// Incoming and last draw are [pipe, glyph, scissor x/y/w/h, constant,
+// red, green, blue, alpha]. Constant absence is distinct from zero.
+@export_abi
+pub fn gp_coalesce(prev,next: Slice[u32]) -> bool:
+	if prev.len!=11 or next.len!=11: return false
+	for i in 0..<7:
+		if prev[i]!=next[i]: return false
+	if prev[6]!=0:
+		for i in 7..<11:
+			if f32_from_bits(prev[i])!=f32_from_bits(next[i]): return false
+	return true
+
+// A span continuation belongs to the same batch until its entire
+// original width has been consumed. Zero next offset advances the cursor.
+@export_abi
+pub fn gp_advance(width,leading,taken: u32) -> u32:
+	if leading>=width or taken==0 or taken>width-leading: return 4294967295
+	if taken==width-leading: return 0
+	return leading+taken
+
+// Decode one validated list record for admission. Output words name
+// the command, composite mode, empty flag, sigma and copy group barrier.
+// A rejected command ends the job. Empty glyph runs still close the group.
+@export_abi
+pub fn gp_request(record_words: Slice[u32],closed: bool,edit dst: Slice[u32]) -> bool:
+	if record_words.len<2 or dst.len!=5: return false
+	let tag=record_words[0]
+	let n=record_words[1]
+	if tag>8 or n!=record_words.len-2: return false
+	dst[0]=tag
+	dst[1]=0
+	dst[2]=0
+	dst[3]=0
+	dst[4]=0
+	if tag==2 or tag==4:
+		if n<7: return false
+		if tag==2: dst[1]=record_words[3]
+		else: dst[3]=record_words[3]
+	if tag==5 or tag==6:
+		if n<10: return false
+		dst[1]=record_words[2]
+		if (tag==5 and n==10) or (tag==6 and n==13): dst[2]=1
+	if tag>=7: dst[4]=1
+	if tag==7 and closed: dst[2]=1
+	if tag==8:
+		if n!=7: return false
+		dst[3]=record_words[6]
+	return true
+
+// The executor lends the frame slab. A short loan leaves the published
+// prefix intact. High word is the added length, low word is its offset.
+@export_abi
+pub fn gp_bytes(edit frame: Slice[u8],start: u32,data: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if start>frame.len or data.len>frame.len-start: return 18446744073709551615
+	for i in 0..<data.len:
+		frame[start+i]=data[i]
+	return (as_u64(data.len)<<32)|as_u64(start)
+
+// Rows store a tag, eleven payload words and a repeat count. Only
+// consecutive draws with identical binding state can share an instance run.
+@export_abi
+pub fn gp_push_step(edit slab: Slice[u32],edit count: u32,row: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if row.len!=12 or row[0]>2 or count>slab.len/13: return false
+	let at=count*13
+	if row[0]==1 and count!=0 and slab[at-13]==1:
+		var previous: FixedArray[u32,11]=fixed_new()
+		for i in 0..<11:
+			previous[i]=slab[at-12+i]
+		if gp_coalesce(prev: previous.as_slice(),next: row.tail(1)):
+			if slab[at-1]==4294967295: return false
+			slab[at-1]=slab[at-1]+1
+			return true
+	if slab.len-at<13: return false
+	for i in 0..<12:
+		slab[at+i]=row[i]
+	slab[at+12]=1
+	count=count+1
+	return true

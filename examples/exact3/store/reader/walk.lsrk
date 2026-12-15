@@ -1,0 +1,120 @@
+fn sr_zeros(edit view: Arena[u8], n: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n:
+		if not view.push(0): return false
+	return true
+
+fn sr_extend(edit view: Arena[u8], b: Arena[u8], p,n: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n:
+		if not view.push(b.at(p+i)): return false
+	return true
+
+fn sr_walk(edit b: Arena[u8], edit s: srPlace, until: u32, edit segments: Arena[srSegment], edit view: Arena[u8]) -> u32:
+	facets no_gc, fuel
+	let from=s.at
+	let initial=segments.len
+	var started=false
+	for i in 0..<2:
+		let f=sr_frame(edit b: b, place: s, at: from+i*4096)
+		if f.tag==0 or f.offset!=SR_MAX or as_u32(b.at(f.data+1))!=i or f.origin>as_u64(from): continue
+		if sr64(b: b, p: f.data+8)!=as_u64(from) or (f.origin==as_u64(from))!=(f.tag==1): continue
+		if sr64(b: b, p: f.data+16)!=as_u64(from)-f.origin: continue
+		s.origin=as_u32(f.origin)
+		started=true
+		break
+	var since=false
+	var whole=true
+	var frames: Arena[srFrame]=arena_new(0)
+	while s.at<until:
+		var g=srGroup(whole: true,next: 0,session: 0)
+		let found=sr_group(edit b: b, place: s, edit frames: frames, edit group: g)
+		if found>1: return found
+		if found==1:
+			if not whole: return SR_LOST
+			for i in 0..<frames.len:
+				let frame=frames.at(i)
+				if frame.offset==SR_MAX:
+					let segment=srSegment(log: sr32(b: b, p: frame.data+24),frame: as_u32(sr64(b: b, p: frame.data+8)),start: view.len,size: 4096)
+					if not sr_extend(edit view: view, b: b, p: frame.data+32, n: 36) or not sr_zeros(edit view: view, n: 4060) or not segments.push(segment): return SR_SPACE
+				else:
+					if segments.len==initial: return SR_SEQUENCE
+					let last=segments.len-1
+					var v=segments.at(last)
+					if frame.offset!=as_u64(v.size):
+						if i!=0 or frame.offset!=as_u64(sr_align(v.size)): return SR_SEQUENCE
+						if not sr_zeros(edit view: view, n: as_u32(frame.offset)-v.size): return SR_SPACE
+					if not sr_extend(edit view: view, b: b, p: frame.data, n: frame.n): return SR_SPACE
+					v.size=view.len-v.start
+					segments[last]=v
+			if started:
+				if segments.len==initial: return SR_SEQUENCE
+				let first=segments.at(initial)
+				if first.frame!=from: return SR_SEQUENCE
+			s.session=g.session
+			s.fresh=false
+			since=true
+			whole=g.whole
+			s.at=g.next
+			s.origin=g.next
+			continue
+		if started and segments.len==initial: return SR_SEQUENCE
+		if since:
+			let last=segments.at(segments.len-1)
+			var floor=sr_frame(edit b: b, place: s, at: s.at)
+			if floor.tag==0: floor=sr_frame(edit b: b, place: s, at: s.at+4096)
+			if floor.tag==3 and floor.origin==as_u64(s.at) and floor.session==s.session and floor.offset==as_u64(last.size):
+				if not whole: return SR_LOST
+				s.at=s.at+8192
+				s.origin=s.at
+				s.fresh=true
+				since=false
+				continue
+		break
+	if until!=SR_NONE:
+		if until!=s.at: return SR_LOST
+		return 0
+	var p=s.at
+	while p<s.end:
+		let f=sr_frame(edit b: b, place: s, at: p)
+		if (f.tag==1 or f.tag==3) and f.origin==as_u64(p) and (s.fresh or f.session==s.session): return SR_LOST
+		p+=4096
+	return 0
+
+fn sr_unpack(edit b: Arena[u8], edit s: srPlace, until: u32, edit segments: Arena[srSegment], edit view: Arena[u8]) -> u32:
+	facets no_gc, fuel
+	let p=s.base
+	if s.end<4096: return SR_FIRST
+	if not sr_checked_header(b: b, p: p, signature: 0x0c020004): return SR_HEADER
+	if not sr_closed(b: b, p: p, end: p+4096) or sr_cmp(b: b, p: p+36, n: 24, q: s.owner, m: 24)!=1: return SR_FIRST
+	if not sr_zero(b: b, p: p+16, end: p+36) or not sr_zero(b: b, p: p+60, end: p+4092): return SR_FIRST
+	return sr_walk(edit b: b, edit s: s, until: until, edit segments: segments, edit view: view)
+
+fn sr_addword(edit b: Arena[u8], v: u64, n: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n:
+		if not b.push(as_u8((v>>as_u64(8*i))&as_u64(255))): return false
+	return true
+
+@export_abi
+pub fn sr_native_log_end(lo,hi,file: u64, from: u32, input: Slice[u8], edit result: Slice[u32], edit first: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if result.len<3 or from>SR_NONE-131072 or input.len>SR_NONE-131072: return SR_INVALID
+	var b: Arena[u8]=arena_new(0)
+	if not sr_load(edit b: b, input: input): return SR_SPACE
+	var s=srPlace(base: 0,end: input.len,owner: input.len,at: from,origin: from,fresh: true,session: 0)
+	if not sr_addword(edit b: b, v: lo, n: 8) or not sr_addword(edit b: b, v: hi, n: 8) or not sr_addword(edit b: b, v: file, n: 8): return SR_SPACE
+	var segments: Arena[srSegment]=arena_new(0)
+	var view: Arena[u8]=arena_new(0)
+	let status=sr_unpack(edit b: b, edit s: s, until: SR_NONE, edit segments: segments, edit view: view)
+	if status!=0: return status
+	result[0]=s.at
+	result[1]=0
+	if s.at>=input.len or sr_zero(b: b, p: s.at, end: input.len): result[1]=1
+	result[2]=0
+	if segments.len==1:
+		result[2]=view.len
+		if first.len>=view.len:
+			for i in 0..<view.len:
+				first[i]=view.at(i)
+	return 0

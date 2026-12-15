@@ -2,9 +2,139 @@
 
 The [plan](PLAN.md) assigns all files and defines the ownership transfers. This
 index is the intended K interface at Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-[Coverage](coverage.csv) records actual implementation and evidence by Rust file.
+[Core coverage](coverage.csv) records the five lead files. [The inventory](oracle/scope.tsv) lists every Rust file.
 Counts use the brief's newline split, including the final empty segment.
 Shipping and all unported behavior stay in Rust.
+
+## Landed group coverage
+
+At 57ddbe47c all 12 groups report coverage. Each writer records only
+its own paths. The joined build checks the assignments, rejects duplicate
+claims and reports all 61 paths in combined.reported_coverage. The
+inventory counts the final empty segment in each file. Some group ledgers
+use newline counts. The report uses the inventory totals throughout.
+
+| Highest rung | Complete | Partial | Replayed | Untouched |
+|---|---:|---:|---:|---:|
+| 3 | 38 | 7 | 6 | 0 |
+| 2 | 0 | 3 | 3 | 0 |
+| 1 | 0 | 0 | 0 | 0 |
+| 0 | 0 | 4 | 0 | 0 |
+
+These are the individual writers' claims. Core, [tree](tree/coverage.csv),
+[graph](graph/coverage.csv), [jobs](jobs/coverage.csv) and
+[txn](txn/coverage.csv) retain partial rows. [Lengths](lengths/coverage.csv),
+[text](text/coverage.csv), [lists](lists/coverage.csv),
+[scene](scene/coverage.csv), [views](views/coverage.csv),
+[leaf](leaf/coverage.csv) and [observe](observe/coverage.csv) report
+complete sources and any assigned tests as replayed. See LEAD-NOTES.md
+for integration failures. The previous combined evidence predates this
+merge. A group claim does not imply a passing combined rerun.
+
+## Lead delivery
+
+The original types in [shared.lsrk](shared.lsrk) remain as frozen at
+3f127761. Commit 58e0944f appends three storage records.
+The first core slice owns types.rs, ratio.rs and host.rs. The lead also
+owns pages.rs and lib.rs under [the new assignments](GROUPS.tsv). It also supplies
+Budget::new and charge to jobs and LeafMetrics::fixed and valid to leaf.
+Other tables describe the interfaces reserved for the remaining writers.
+Core owns streaming hasher state, page key packing, the radix mark
+tree and its grow, refusal and reclamation decisions. Callers provide word
+buffers and honor return codes as described in LEAD-NOTES.md. Pages uses a caller-owned index and a separate slot pool. K allocates
+page and radix entries, publishes handles only after successful reservation,
+tracks free lists, compacts the directory, and walks retirement from the
+last page. The Rust adapter supplies typed V storage and the arena queue.
+A drain releases handle storage and retains at most one partial dense
+chunk of the pool. The K-backed map adapter covers operations used here
+and by block layout. Generic key hashing and equality are callbacks.
+DefaultHasher uses K. Hashbrown's broader API and exact bucket order
+remain outside this partial claim.
+Declarations alone earn no port credit. See [the gate](#reproduction) and
+[the evidence](evidence.json) for the distinction between an implemented
+operation and a passing test in an otherwise Rust subsystem.
+
+* The core takes physical dimensions in signed raw units. It tags generations,
+  preserves sibling counts and node-local flags, handles all writing directions,
+  aligns static boxes and translates forwarded containing blocks. The only
+  budget writer is la_budget_charge. A refusal leaves both counters unchanged.
+* The ratio constructor keeps both binary32 payloads. Validate with
+  la_aspect_ratio_preferred before passing a present ratio to transfer. The
+  integer quotient is truncated once. No libm or Rust calculation runs in K.
+* A host service performs the unconstrained measurement requested by K. Pass
+  the immutable reply once. K validates it and publishes a block only on
+  success. The tree supplies only requested styles. The lengths service
+  supplies scalar resolutions and diagnostics. K selects the slots and bases,
+  chooses fallback insets and caps, and commits the edited LaHostStyle
+  projection on request 0. Request 9 refuses it. Stop before the next
+  completion to cancel. All unmentioned style fields stay with the caller.
+  In the adapter Rust lends a calculation table and style fields. The K
+  lengths group resolves every request. The tree and leaf callbacks still
+  come from Rust. A joined test also runs the K scroll projection.
+
+### Isolated answers in the full join
+
+[boundary.lsrk](boundary.lsrk) coordinates jobs, graph, lists, observe
+and txn for non-root layout, measure and intrinsic answers. For n questions lend
+2n u64 words. The first n store the answer kind and fragment ID, and the
+second n hold a presence bit above the space ID. la_session_box borrows
+the provider's live fragment and canonical old and new summary slices.
+It compares through observe, validates the node, space and epoch through
+jobs, and takes its own hold. On equality it retains the observation's
+space plus both optional edges before handing the result to txn. A failed
+retain leaves the cursor and references unchanged.
+
+For an intrinsic question, la_session_intrinsic compares the two signed
+sizes against the saved observation. Kind 2 uses the second word for
+the full new epoch. The rest of the input stays in the observation.
+These answers need no reference counts or FIFO space on cancellation.
+
+On mismatch the newest answer must be released first. The earlier
+accepted answers follow in their original order. la_session_cancel
+also handles a refusal while awaiting diff or publication. When txn
+requests release, call la_session_release until the action changes.
+If the FIFO is full, grow it and retry. The session reserves all needed
+entries before releasing the space edges and the fragment. On install
+la_session_transfer hands the receiver two words per answer, fragment
+then space for a box, kind then epoch for an intrinsic. The receiver owns the box references. Action zero means the
+transfer is complete. No second transfer or cancellation can succeed.
+
+[projection.lsrk](projection.lsrk) prepares the comparison inputs.
+la_session_style projects the four style words. la_session_store_flow
+fills 17 words per placement. la_session_summary reads a live graph
+fragment and its placements, returning the exact size of the compact
+summary. It returns zero on missing data and leaves short output alone.
+The 26 fixed words and variable placement records exclude inactive
+payloads. The joined replay reconstructs physical storage from 205
+recorded Rust observation pairs and checks each word and comparison.
+
+[observation.lsrk](observation.lsrk) owns the retained observation
+snapshots for existing nodes. For a live observation, call la_session_save
+before changing the row. Supply one 74-word slot per 16-word journal
+entry. The journal index identifies its snapshot. A result of 0 skips
+a new or already saved node, 1 publishes and 2 leaves the loans unchanged.
+A clone keeps standing and transient answers and resets pending matches.
+If any hold fails, the session undoes its entire acquisition prefix.
+
+At the top of the log, la_session_finish_save either restores the saved
+observation on rollback or releases its holds on commit. It checks the
+key including generation and reserves space for the complete ordered
+release batch. On failure keep the loans and retry. The caller still
+routes the appropriate undo action and supplies the current observation.
+
+After journaling, la_session_install can consume answers directly into
+the same active row. It validates the question kinds, spaces and final
+layout IDs. It releases transient questions before standing questions,
+preserves the standing count and replaces the separate accepted hold.
+The intrinsic input takes its new epoch. If any graph reservation fails,
+the row and answer loans both remain available. On success no second
+transfer is allowed.
+
+The caller supplies a frame provider and lends the two compact summaries
+to la_session_box. Root installation, the bookmark store
+and a complete session driver are outside this slice. Its private tests
+cover reference ownership, refusal and retry. These tests add no new
+Rust coverage row.
 
 ## State and publication
 
@@ -15,17 +145,17 @@ second copy of the session. A returned plain value belongs to the caller.
 | State | Writer, publication and release |
 |---|---|
 | Keys, geometry, budgets, metric replies | Core operates on stack values. The caller passes the budget exclusively and consumes replies only on success. A host supplies one immutable measurement at a time. |
-| Page indices and maps | Pages owns growth, search and removal. The containing session table owns payloads through remove or shutdown. |
+| Page indices and maps | Core owns growth, search and removal. The containing session table owns payloads through remove or shutdown. |
 | Decimal terms and calculations | Lengths builds the tree's calculation table. The tree freezes it for layout. Host sizing commits a complete edit after resolving the requested terms. |
 | Text, fonts and inline output | Text owns paragraph and run buffers and line lookups. A completed lookup transfers one hold to its caller. The job drops unconsumed requests. |
-| Space keys, bytes and exclusion rectangles | Space interns per arena, retaining dependencies through last release. Lists owns child directories, arena-specific chunk references and optional lane records. |
+| Space keys, bytes and exclusion rectangles | Lists interns per arena, retaining dependencies through last release. Lists owns child directories, arena-specific chunk references and optional lane records. |
 | Nodes and admission | Tree installs immutable style and measurement sources, validates generations and owns snapshots until transfer to the undo journal. |
 | Fragment pages, references, caches and FIFO | Graph reserves before insertion, retains outgoing edges, releases overwritten slots and drains final holds. A read borrows. No lookup implicitly acquires a hold. |
 | Canonical tables, receipts, interim roots | Scene owns walk stacks, operation buffers and interim holds. The caller owns a returned snapshot. Apply checks the base. Views projects published geometry without retaining it. |
 | Leaf replies and proofs | Leaf validates the host source and memoizes by question. Edits invalidate memo entries. Observe owns retained answers, with non-owning child cursors. |
 | Frames, pending tickets and publication | Jobs owns one session. Delivery checks identity. Finish transfers an answer, cancellation discards drafts and retirement drains all retained state. |
 | Turns, isolated runs and boundary patches | Txn journals displaced holds before editing. Commit retires them. Rollback restores them in reverse and retires speculative state. |
-| Fixtures and product builds | Products owns only test sessions and example registrations. No fixture implements a production service. |
+| Fixtures and product builds | Txn owns test sessions and example registrations. No fixture implements a production service. |
 
 ## Reading the index
 
@@ -44,15 +174,15 @@ Reexports refer to the same entry as the definition.
 |---|---|
 | exact_layout | Joined la_ functions and La types under the session |
 | types, child_list, fragment, incremental, interim, job, lanes, leaf, receipt, shaper, space, style | Same-named source tables below, with nested modules identified by path |
-| no_std_collections::{HashMap, HashSet, DefaultHasher} | LaHashMap, LaHashSet and LaDefaultHasher in pages. Implement the operations used here in K. |
-| exact_layout_unit::{SCALE, FIT_ALLOWANCE, fits} | LA_SCALE, LA_FIT_ALLOWANCE, la_fits from unit |
-| LayoutUnit::{SCALE, ZERO, MIN, MAX, from_raw, raw, add, sub, from_f32, from_f64, saturating_from_f64, to_f64} | Raw i32, LA_SCALE, 0, i32 bounds, identity, la_unit_add/sub and unit conversions |
-| LayoutSum::{ZERO, from_raw, raw, add_unit, sub_unit, saturate_to_unit}, LayoutPos::{from_raw, raw} | Raw i64, zero, identity and la_layout_sum_ operations from unit |
+| no_std_collections::{HashMap, HashSet, DefaultHasher} | la_map_* with metadata and bucket loans, a set of unit payloads, and LaDefaultHasher in core. |
+| exact_layout_unit::{SCALE, FIT_ALLOWANCE, fits} | LU_SCALE, LU_FIT_ALLOWANCE, lu_fits from unit |
+| LayoutUnit::{SCALE, ZERO, MIN, MAX, from_raw, raw, add, sub, from_f32, from_f64, saturating_from_f64, to_f64} | Raw i32, LU_SCALE, 0, i32 bounds, identity, lu_add/sub, lu_quantize32, lu_quantize, lu_saturating, lu_pixels |
+| LayoutSum::{ZERO, from_raw, raw, add_unit, sub_unit, saturate_to_unit}, LayoutPos::{from_raw, raw} | Raw i64, LU_SUM_ZERO, identity, lu_sum and lu_narrow |
 | LayoutSize, LayoutPoint, LayoutRect, LayoutSides, Available | LaLayoutSize, LaLayoutPoint, LaLayoutRect, LaLayoutSides, LaAvailable by value |
-| Rounding, UnitDiagnostic, DistributionRule | LA_ROUNDING_, LA_UNIT_DIAGNOSTIC_, LA_DISTRIBUTION_RULE_ tags from unit |
-| ConversionSite, CONVERSION_TABLE, FlexItem | LaConversionSite, LA_CONVERSION_TABLE, LaFlexItem from unit |
-| mul_div, resolve_percent, percent_px, eval_calc_f64, snap_edge, snap_span, distribute_phase, resolve_flexible_lengths | Same names with la_ prefix at the unit boundary. Only required local helpers count here. |
-| examples/common::{registry, run}, tests/support/pair::Pair | la_example_registry, la_example_run and LaPair in products and jobs respectively |
+| Rounding, UnitDiagnostic, DistributionRule | LU_ mode and error tags. Distribution rules reserved to unit |
+| ConversionSite, CONVERSION_TABLE, FlexItem | LuConversionSite, lu_conversion and the unit group's flexible item interface |
+| mul_div, resolve_percent, percent_px, eval_calc_f64, snap_edge, snap_span, distribute_phase, resolve_flexible_lengths | lu_mul_div, lu_resolve, lu_percent, lu_eval_calc, lu_snap_edge, lu_snap. Distribution and flex remain with the unit writer. |
+| examples/common::{registry, run}, tests/support/pair::Pair | la_example_registry, la_example_run and LaPair in txn and jobs respectively |
 
 ### src/types.rs · core
 
@@ -124,7 +254,7 @@ Reexports refer to the same entry as the definition.
 | `HostBlock::root_style` | `la_host_block_root_style` |
 | `HostBlock::used` | `la_host_block_used` |
 
-### src/pages.rs · pages
+### src/pages.rs · core
 
 | Rust item and public members | K interface |
 |---|---|
@@ -134,7 +264,7 @@ Reexports refer to the same entry as the definition.
 | `FragmentId<PageKey>::slot` | `la_fragment_id_page_key_slot` |
 | `NodeKey<PageKey>::slot` | `la_node_key_page_key_slot` |
 | `SceneKey<PageKey>::slot` | `la_scene_key_page_key_slot` |
-| `Pages` | `LaPages` |
+| `Pages` | paired index and pool loans initialized by `la_pages_default` |
 | `Pages<Default>::default` | `la_pages_default` |
 | `Pages::get` | `la_pages_get` |
 | `Pages::get_mut` | `la_pages_get_mut` |
@@ -146,6 +276,7 @@ Reexports refer to the same entry as the definition.
 | `Pages::remove` | `la_pages_remove` |
 | `Pages::pop` | `la_pages_pop` |
 | `Pages::iter` | `la_pages_iter` |
+| `Pages::nodes` | `la_pages_nodes` |
 | `Pages::len` | `la_pages_len` |
 | `Pages::is_empty` | `la_pages_is_empty` |
 | `NodeMarks` | `LaNodeMarks` |
@@ -157,7 +288,7 @@ Reexports refer to the same entry as the definition.
 | `NodeMarks::reclaim` | `la_node_marks_reclaim` |
 | `Pages::retire` | `la_pages_retire` |
 
-### src/lib.rs · pages
+### src/lib.rs · core
 
 | Rust item and public members | K interface |
 |---|---|
@@ -355,7 +486,7 @@ Reexports refer to the same entry as the definition.
 | `InlineCacheSlot::with_if_present` | `la_inline_cache_slot_with_if_present` |
 | `InlineCacheSlot::with_or_init` | `la_inline_cache_slot_with_or_init` |
 
-### src/space.rs · space
+### src/space.rs · lists
 
 | Rust item and public members | K interface |
 |---|---|
@@ -998,27 +1129,115 @@ Reexports refer to the same entry as the definition.
 
 ## Reproduction
 
-Use the lane's pinned Laser and Lean binaries, Clang, wasm-ld, Node and the Rust
-toolchain selected by Exact3. Run from a fresh lane export with the same layout.
+In a clean checkout use the pinned Laser and Lean binaries, Python 3,
+Clang, llvm-ar, wasm-ld, Node, Bun and the Exact3 Rust toolchain including
+wasm32-unknown-unknown. Set LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR,
+LASER_CACHE_DIR and RUST_TREE to their absolute locations in the environment.
+The shared environment also works alone. In that case the script uses
+EXACT3_BASE, a fresh temporary build directory, a local cache and two
+Cargo jobs. Cargo uses the preloaded registry in offline mode. The root sets LASER_WASM_CC to oracle/wasm-cc.sh. This passes
+-mbulk-memory to the selected Clang so an overlapping copy in the jobs
+group lowers to memory.copy. The joined Wasm needs bulk memory and the
+check rejects any runtime imports. Run from this directory.
 
 ```bash
-source /home/ccheever/k-port/lanes/layout-api-lead/lane-env.sh
-export TMPDIR="$LANE_ROOT/scratch"
-cd "$LANE_ROOT/rust"
-cargo test --release --offline --locked -p exact-layout
-cd "$LANE_ROOT/laser/examples/exact3/layout/api"
-python3 -B oracle/run.py
-python3 -B oracle/mutate.py
+./check.sh
 ```
 
-oracle/run.py lists the fixed join order, runs laser test and verifies the core
-and test transport with Lean at both widths. It builds optimized and forced-check
-variants. The unmodified Cargo package is linked only to oracle/check.rs, the
-test and fixture producer. oracle/probe.lsrk transports raw words for the tests.
-oracle/check.mjs replays the same checked answers on Wasm32, including the output
-length and untouched tail. Outputs and generated bindings go to scratch/core.
-No oracle, binding or product adapter earns production coverage.
+Use `./check.sh build` for the joined build with no Rust tree.
+The full check also runs each landed group's check in GROUPS.tsv order
+and tests the lead slice in isolation. The joined replay resolves all 1,024
+host style inputs through la_lengths_host_root without supplied answers.
+Another 1,320 stock cases include authored decimal percentages, linear
+expressions, comparisons, invalid rows and sizing keywords. The adapter
+joins core and lengths to exercise these together. The all-group replay
+also checks the views inset against core, then uses the computed inset
+for all 480 stock forwarding requests. [LEAD-NOTES.md](LEAD-NOTES.md)
+describes the source manifest. Outputs go under CARGO_TARGET_DIR/layout-api.
+The root writes evidence.json. A failed group check keeps its exit code
+and any fresh counts. The core run still executes after a successful joined
+build. Check both `core_passed` and the overall `passed` result. The root
+checks K_PIN or LASER_PIN against the current compiler and recorded pin. Standalone checkouts use the recorded pin in oracle/compiler-pin.
+It inventories all 61 reference files, runs the stock suite, harvests fixture
+calls on a copy, and regenerates the vectors against the unmodified package.
+A separate observed build records the requested lengths and bases. The
+private tree and metric calls carry their original answers. The test runner
+checks every input word and output count against the stored corpus before K
+replays it. Rerunning on a different Rust snapshot requires a new corpus.
 
-From the same directory run `python3 -B oracle/bench.py` for the native release
-baseline. It writes scratch/core/samples.csv. The Rust benchmark driver is
-instrumentation only. See [research](research.md) for the sampling rule and limits.
+The file oracle/vectors.xz contains consecutive little-endian records of 129
+u32 words. Input occupies 64 words including the operation tag. One word
+gives the output length. The 64 output words include a 0xdeadbeef tail.
+Tags 1 and 12 exercise host measurement and style. Tags 2–5, 8–11 and 13
+exercise types. Tag 6 charges three times on the same budget. Tag 7 uses
+binary32 component bits. Tags 16 and 17 validate and construct leaf metrics. Tag 22 packs
+keys and tag 23 resumes hash writes. The separate marks.xz corpus keeps
+stateful operations in order. Each mark record carries five u32 words
+for command, index, generation, result and count after the command. Each
+table starts with a u32 operation count.
+
+The digest in oracle/roots.sha256 covers the stock 149-word style records.
+Words 0–90 describe the table mode, axes, extents and authored fields.
+Words 91–125 hold five seven-word calculation rows. The last 23 words give
+the top layer, diagnostic and edited fields or unchanged input on refusal.
+The host receives no results from Rust during this replay. The projection
+keeps the original authored payload for unchanged tags.
+
+The separate maps.xz corpus starts each session with a u32 count. Each
+command has eight u32 words for the operation, key identity, hash, input,
+result tag, output, map size and set size. The observer retains the original
+hashbrown lookup and hands each live key an owner-local identity. Absent
+queries use zero. The stock generator replays those identities, assigns
+sequential payloads and adds cases for equal hashes on distinct keys.
+This checks the table protocol after the caller supplies hash and equality.
+The adapter tests also use the original generic keys and values.
+For consuming iteration K packs the remaining length above the last token.
+la_map_pairs_next advances that state and returns zero after exhaustion.
+For map equality la_map_equal checks the length and chooses the next key
+to compare. Its caller reports the result of looking up that key and
+comparing the typed value. Tags 15–17 test iteration, equality against a
+changed clone and an unchanged clone. Pair digests ignore bucket order.
+
+The page corpus is regenerated by oracle/storage/session.rs. The checked
+digest in pages.sha256 fixes all ten words per operation. They carry the
+opcode, 128-bit key, input handle or release count, presence, output handle
+or digest, callback count and resulting length. The reader runs every
+operation on both targets and under ASan/UBSan. Pilot runs bounded sequences,
+including runs of identical reads and empty pops encoded by count. Evidence records long
+prefixes separately. Full directory coverage remains open. See research.md
+for the physical allocation and release differences.
+
+The adapter uses extra tags for single-step calls. oracle/replay.py groups
+consecutive affine rows losslessly for laser test. The native and Wasm
+runners additionally check the untouched output tail.
+
+oracle/run.py gives the join order. Lean counts for core include vendored
+unit. Counts for layout also include the transport. Each executable mutation
+must produce a different answer, trigger its expected trap or fail a private K test. The final
+stage substitutes method bodies only in the scratch workspace. The original
+tests and examples stay Rust. Five const functions become runtime calls in
+that copy because the generated bindings use FFI. This adapter exercises
+release behavior. It makes no claim about Rust const evaluation or debug
+counters. The Flex Wasm fixture links a freestanding object built from
+the compiler-generated C. Standalone K Wasm runs separately under Node.
+
+Run `./check.sh bench` for the one optional host workload. It prints raw
+paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research](research.md).
+
+### Scaffolding excluded from coverage
+
+| Files | Lines |
+|---|---:|
+| check.sh, oracle/wasm-cc.sh | 34 |
+| oracle/check.rs, style.rs, values.rs, trace.rs, read.rs, roots.rs | 1164 |
+| oracle/*.py excluding bench.py | 1240 |
+| oracle/probe.lsrk, replay.lsrk, peers.lsrk, roots.lsrk, check.mjs, roots.mjs, boundary.lsrk, projection.lsrk, session.mjs | 804 |
+| oracle/adapter sources | 1140 |
+| oracle/bench.rs, bench.py, bench.lsrk | 172 |
+| oracle/storage sources | 1310 |
+| core/tests.lsrk | 330 |
+
+Generated bindings, vectors and CSV samples are data or build outputs.
+The 368 vendored unit lines belong to layout/unit. The 61 table lines come from base snapshot 002. The adapter implements
+transport and request dispatch only. The suite also exercises many Rust
+owners outside this group. The group ledgers record standalone test replay separately.

@@ -1,15 +1,3 @@
-record JaContext:
-  braces: u32
-  classes: u32
-  parens: u32
-  functions: u32
-  pending: u32
-  pending_expr: bool
-  pending_async: bool
-  last_expr: bool
-  frame: u32
-  lhs: bool
-
 fn ja_expr(k: u32) -> bool:
   facets no_gc
   if k==JA_EOF or k==59 or k==123 or k==125 or k==JA_CTRL: return false

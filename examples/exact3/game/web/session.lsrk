@@ -1,0 +1,198 @@
+// The session dependency owns game calls and guarded reads. These decisions
+// run before it consumes a loan, or after it reports the result.
+@export_abi
+pub fn gw_status(failed, poisoned: bool) -> u32:
+	if not failed: return 0
+	if poisoned: return 2
+	return 1
+
+@export_abi
+pub fn gw_reserve(current: u64, requested: u32) -> u32:
+	if current>=as_u64(requested): return 0
+	return requested-as_u32(current)
+
+@export_abi
+pub fn gw_seed(src: Slice[u8], edit seed: Slice[u64]) -> u32:
+	if src.len<8 or seed.len==0: return GW_BAD
+	let at=src.len-8
+	seed[0]=src.read_u64_le(at)
+	return at
+
+// Bits 0 and 1 release the stamp and pending items respectively.
+// 0 make, 1 load, 2 rewind or staged adoption.
+@export_abi
+pub fn gw_reset(op: u32, success: bool) -> u32:
+	if success or op==2: return 3
+	if op==1: return 1
+	return 0
+
+@export_abi
+pub fn gw_view(id: u32) -> bool:
+	return id==0
+
+@export_abi
+pub fn gw_wants(ok, draw: bool) -> u32:
+	if not ok: return 2
+	if draw: return 1
+	return 0
+
+@export_abi
+pub fn gw_next(ok: bool, tick: u64) -> u64:
+	if ok: return tick
+	return 18446744073709551615
+
+@export_abi
+pub fn gw_visible(poisoned: bool, value: u64) -> u64:
+	if poisoned: return 0
+	return value
+
+@export_abi
+pub fn gw_release(poisoned: bool) -> bool:
+	return not poisoned
+
+@export_abi
+pub fn gw_clock(how, step: u32) -> u32:
+	if step==0 and (how&1)!=0: return 1
+	if step<=1 and (how&1)!=0: return 2
+	if step<=2 and (how&2)!=0: return 3
+	return 0
+
+@export_abi
+pub fn gw_admit(stamp: u64, world: bool) -> bool:
+	return world and gw_stamp(stamp)!=0x7ff8000000000000
+
+// Sort handles, never copy or acquire ownership of a callback. Insertion
+// order survives ties and the unordered timestamps enqueue_deferred admits.
+@export_abi
+pub fn gw_order(times: Slice[u64], edit order: Slice[u32]) -> u32:
+	facets fuel
+	if order.len<times.len: return GW_BAD
+	for i in 0..<times.len:
+		let time=f64_from_bits(times[i])
+		var j=i
+		while j>0:
+			let before=order[j-1]
+			if not (f64_from_bits(times[before])>time): break
+			order[j]=before
+			j=j-1
+		order[j]=i
+	return times.len
+
+fn gw_ns(ms: f64) -> u64:
+	if not (ms>0.0): return 0
+	let ns=ms*1000000.0+0.5
+	if ns>=18446744073709551616.0: return 18446744073709551615
+	if ns>=9223372036854775808.0:
+		return 9223372036854775808+as_u64(f64_to_i64_sat(ns-9223372036854775808.0))
+	return as_u64(f64_to_i64_sat(ns))
+
+@export_abi
+pub fn gw_time(bits: u64, truncated: bool, edit pair: Slice[u64]) -> bool:
+	if pair.len<2 or gw_stamp(bits)==0x7ff8000000000000: return false
+	var now=f64_from_bits(bits)
+	if now<0.0: return false
+	if truncated and now<9223372036854775808.0:
+		now=i64_to_f64(f64_to_i64_sat(now))
+	pair[0]=f64_to_bits(now)
+	pair[1]=gw_ns(now)
+	return true
+
+@export_abi
+pub fn gw_due(ticks: u64, arriving: bool) -> u32:
+	if arriving: return 0
+	if ticks>255: return 255
+	return as_u32(ticks)
+
+// [ran, consumed, clamps]. A request consumes the item even if delivery
+// refuses. An advance only commits on acknowledgement. Flush uses k=0.
+// 0 finish, 1 deliver, 2 advance, 3 stop on failure.
+@export_abi
+pub fn gw_dispatch(edit state: Slice[u64], k, hz: u32, began, stamp: u64, pending, paused: bool, ack: u32) -> u32:
+	if state.len<3 or k>255 or ack>=3: return 3
+	if ack==2:
+		state[0]=state[0]+1
+		if paused: return 0
+	if k!=0 and state[0]>=as_u64(k): return 0
+	if pending:
+		var rate=hz
+		if rate==0: rate=1
+		let age=gw_ns(f64_from_bits(began)-f64_from_bits(stamp))
+		let placed=gh_place(began: age, hz: rate, k:, stamp: 0)
+		if k==0 or as_u64(placed&255)==state[0]+1:
+			state[1]=state[1]+1
+			if placed>255: state[2]=state[2]+1
+			return 1
+	if k==0: return 0
+	return 2
+
+@export_abi
+pub fn gw_waiting(pending, paused: bool) -> bool:
+	return pending and not paused
+
+@export_abi
+pub fn gw_stage(tags: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<tags.len:
+		let tag=as_u32(tags[i])
+		if tag<=gd_Command_CreateRenderPipeline or tag==gd_Command_CreateMipTexture or tag==gd_Command_CreateComputePipeline or tag==gd_Command_CreateTextureViewMip or tag==gd_Command_CreateAnisotropicSampler: return true
+	return false
+
+// Live clock requests. Read health before time, read due ticks only if
+// inputs were queued, skip a zero-tick drive, publish after rest.
+@export_abi
+pub fn gw_live(completed: u32, failed, valid, queued: bool, ticks: u32) -> u32:
+	if failed: return 10
+	if completed==0: return 1
+	if completed==1: return 2
+	if completed==2:
+		if not valid: return 9
+		if queued: return 4
+		return 3
+	if completed==4:
+		if ticks!=0: return 5
+		return 6
+	if completed==5: return 6
+	if completed==3 or completed==6: return 7
+	if completed==7: return 8
+	return 0
+
+// 0 explicit advance, 1 save, 2 load, 3 load supplied, 4 frame,
+// 5 frame with a post hook. Completed is the preceding request.
+// 1 flush, 2 advance, 3 save, 4 clear stamp, 5 obtain content,
+// 6 load, 7 clear queue, 8 frame, 9 post, 10 encode, 11 publish save.
+@export_abi
+pub fn gw_effect(op, completed: u32, failed: bool) -> u32:
+	if failed: return 12
+	if completed==0:
+		if op<2: return 1
+		if op<4: return 4
+		return 8
+	if completed==1:
+		if op==0: return 2
+		return 3
+	if completed==3: return 11
+	if completed==4:
+		if op==3: return 5
+		return 6
+	if completed==5: return 6
+	if completed==6: return 7
+	if completed==8:
+		if op==5: return 9
+		return 10
+	if completed==9: return 10
+	return 0
+
+// Typed callback handles never cross this interface. The loan is
+// consumed only after a dispatch request.
+@export_abi
+pub fn gw_delivery(deferred, has_next: bool) -> u32:
+	if deferred: return 2
+	if has_next: return 1
+	return 0
+
+@export_abi
+pub fn gw_inspection(unguarded, healthy, made: bool) -> u32:
+	if not unguarded: return 1
+	if healthy and not made: return 4
+	if healthy: return 2
+	return 3

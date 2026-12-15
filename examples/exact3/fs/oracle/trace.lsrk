@@ -1,0 +1,258 @@
+// Inputs are observed host completions. Refuse extra effects after
+// a terminal event. Check unpublished state as well as result status.
+fn efs_atomic_case(staged,abandon: bool,fail_at,err: u32,published,ok: bool) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,4]=fixed_new()
+	var event: u32=0
+	var saw_admit=false
+	var cleaned=false
+	for i in 0..<18:
+		var error: u32=0
+		if event==fail_at: error=err
+		if event==7: saw_admit=true
+		if event==12: cleaned=true
+		if event==4 and abandon: event=14
+		let next=efs_atomic(edit state: state.as_mut_slice(),staged:,exclusive: false,event:,err: error)
+		if next==0 or next==15:
+			if (next==0)!=ok or (state[3]!=0)!=published or state[2]!=0: return false
+			if staged and not abandon and fail_at!=1 and not saw_admit: return false
+			if (abandon or fail_at==7 or fail_at==9)!=cleaned: return false
+			return state[1]==efs_error_if_failed(ok:,err:)
+		event=next
+	return false
+
+fn efs_error_if_failed(ok: bool,err: u32) -> u32:
+	facets no_gc
+	if ok: return 0
+	return err
+
+fn efs_transfer_case(target,source,exists: bool) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,4]=fixed_new()
+	var event: u32=0
+	var synced: u32=0
+	var renamed=false
+	for i in 0..<14:
+		if event==6 or event==7: synced+=1
+		if event==5: renamed=true
+		var err: u32=0
+		if (event==1 and not target) or (event==3 and not source): err=2
+		var kind: u32=0
+		if event==11 or event==12: kind=1
+		let next=efs_transfer(edit state: state.as_mut_slice(),event:,err:,kind:)
+		if next==8: return synced==2 and renamed==source and (state[2]!=0)==exists
+		event=next
+	return false
+
+fn efs_read_case(size,cap: u64,cancel,calls,code: u32,progress: u64) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,4]=fixed_new()
+	var event: u32=0
+	var polls: u32=0
+	for i in 0..<16:
+		var count: u64=0
+		if event==1: count=size
+		if event==2:
+			polls+=1
+			if polls==cancel: count=1
+		if event==3:
+			count=size-state[1]
+			if count>state[2]: count=state[2]
+		let next=efs_read(edit state: state.as_mut_slice(),cap:,event:,err: 0,kind: 1,count:)
+		if next==4 or next==5:
+			return polls==calls and state[3]==as_u64(code) and (next==4)==(code==0) and (next!=4 or state[1]==progress)
+		event=next
+	return false
+
+pub fn test_efs_private_cleanup() -> bool:
+	facets no_gc, fuel
+	// A sync error after commit cannot put the temp entry back.
+	if not efs_atomic_case(staged: true,abandon: false,fail_at: 11,err: 9,published: true,ok: false): return false
+	var state: FixedArray[u32,4]=fixed_new()
+	return efs_atomic(edit state: state.as_mut_slice(),staged: true,exclusive: false,event: 7,err: 0)==16
+
+// Admission and request replay from the actual seeded Rust invocations.
+// Host effects are checked separately by the native fixture replay.
+fn efs_seeded_case(op: u32,path,to: Slice[u8],has: bool,context,rights,other: u32,limit: u64,direct: bool,data: Slice[u8],tag: u32,payload: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let status=efs_dispatch(op:,path:,to:,has:,context:,rights:,other:,limit:,direct:)
+	if tag==101 or tag==104 or tag==106: return status==tag-100
+	if status!=0: return false
+	let first=efs_step(op:,event: 0,err: 0,kind: 0)
+	if tag==112:
+		return first==1 and efs_limit(limit)<16
+	if tag==105: return first==12 and efs_timeout(data)==30
+	if tag==109: return first==1 or first==2 or first==13
+	if op==17: return first==12 and efs_timeout(data)==0 and payload.len>0
+	if op==18: return first==13 and tag==0
+	if op==14: return first==1 and efs_mode(data)==493
+	if op==16: return first==1 and efs_algorithm(data)*2==payload.len
+	if op==0: return first==1 and tag==1 and as_u64(payload.len)<=efs_limit(limit)
+	if op==9: return first==1 and has and (other&2)!=0
+	if op==7: return first==1 and tag==3 and efs_mode(payload)==493
+	if op==3: return first==10 and tag==0
+	if op==1: return first==2 and tag==0
+	return false
+
+fn efs_tree_case(count: u32,missing: bool) -> bool:
+	facets no_gc, fuel
+	var stack: FixedArray[u32,11]=fixed_new()
+	var event: u32=0
+	var batches: u32=0
+	var visits: u32=0
+	for i in 0..<64:
+		var err: u32=0
+		var n: u32=0
+		if event==1 and missing: err=2
+		if event==1 and stack[0]!=0: err=9
+		if event==2:
+			if batches==0: n=count
+			batches+=1
+		if event==11: visits+=1
+		if event==6: return false
+		if event==4 and (visits!=count or batches!=2): return false
+		let next=efs_remove_drive(edit stack: stack.as_mut_slice(),event:,err:,count: n,same: false)
+		if next==8: return missing and visits==0
+		if next==7: return not missing and visits==count and event==4
+		event=next
+	return false
+
+// Simulated completion values from the private create_below fixtures.
+// The adapter also checks the actual bytes and absence of temp files.
+fn efs_create_case(path: Slice[u8],op,count: u32,exists: bool,kind: u32,ok,present: bool,bytes: u32) -> bool:
+	facets no_gc, fuel
+	var cursor: u32=0
+	var request: FixedArray[u32,4]=fixed_new()
+	var event: u32=0
+	var err: u32=0
+	var made=false
+	var size: u32=0
+	for i in 0..<12:
+		event=efs_create_io(edit state: request.as_mut_slice(),path:,op:,event:,err:,kind:)
+		if event==8: cursor+=1
+		if event==4 and cursor+1!=count: return false
+		if event==0 or event>=100:
+			if ok!=(event==0) or present!=(made or exists): return false
+			if not exists and size!=bytes: return false
+			return true
+		if event==1 or event==4:
+			if exists: err=9
+		if event==2:
+			cursor+=1
+			if cursor==count: made=true
+		if event==5:
+			made=true
+			size=6
+		if event==6:
+			made=true
+			size=4
+		if event==7:
+			var state: FixedArray[u32,4]=fixed_new()
+			var action: u32=0
+			for j in 0..<16:
+				var status: u32=0
+				if action==10 and exists: status=9
+				action=efs_atomic(edit state: state.as_mut_slice(),staged: false,exclusive: true,event: action,err: status)
+				if action==0 or action==15:
+					if state[2]!=0: return false
+					if action==15: err=state[1]
+					made=state[3]!=0
+					if made: size=3
+					break
+	return false
+
+pub fn test_efs_private_transfer_faults() -> bool:
+	facets no_gc, fuel
+	for fault in 1..<14:
+		if fault>=8 and fault<=10: continue
+		var state: FixedArray[u32,4]=fixed_new()
+		var action: u32=0
+		for i in 0..<14:
+			var err: u32=0
+			if action==fault:
+				err=4
+				if fault==11 or fault==12: err=2
+			var kind: u32=0
+			if action==11 or action==12: kind=1
+			action=efs_transfer(edit state: state.as_mut_slice(),event: action,err:,kind:)
+			if action==9:
+				if state[3]!=err or err==0: return false
+				if (state[2]!=0)!=(fault==6 or fault==7): return false
+				break
+		if action!=9: return false
+	return true
+
+fn efs_growth_case(length: u32,handle: u64) -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u64,20]=fixed_new()
+	let n=efs_capacity(words: 0)
+	if n!=2 or efs_capacity(words: 2)!=4 or efs_capacity(words: 2147483648)!=0: return false
+	var index: u32=0
+	for i in 0..<length:
+		index=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
+	return index>=2 and slots[index]==handle and efs_lock_count(slots.as_slice())==length
+
+fn efs_stream_case(size: u32,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,4]=fixed_new()
+	var a: FixedArray[u32,26]=fixed_new()
+	var b: FixedArray[u64,25]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	state[1]=size
+	var event: u32=0
+	for i in 0..<4:
+		var err: u32=0
+		if i==1: err=13
+		var used: u32=0
+		if i==2: used=3
+		let input=b"abc"
+		event=efs_stream(edit state: state.as_mut_slice(),event:,err:,bytes: input.take(used),edit small: a.as_mut_slice(),edit wide: b.as_mut_slice(),edit dst: h.as_mut_slice())
+		if i<3 and (event!=1 or state[2]!=262144): return false
+	return event==2 and gr_eq(a: h.as_slice().take(state[2]),b: expected)
+
+pub fn test_efs_private_entropy() -> bool:
+	facets no_gc
+	if efs_entropy(complete: false,failed: false,length: 16)!=16: return false
+	if efs_entropy(complete: true,failed: true,length: 16)!=gr_NONE: return false
+	return efs_entropy(complete: true,failed: false,length: 16)==0
+
+pub fn test_efs_private_restore() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,3]=fixed_new()
+	if efs_budget(edit stack: state.as_mut_slice(),event: 1,limit: 15)!=efs_MAX: return false
+	if efs_budget(edit stack: state.as_mut_slice(),event: 1,limit: 17)!=17: return false
+	if efs_budget(edit stack: state.as_mut_slice(),event: 1,limit: 64)!=64: return false
+	if efs_budget(edit stack: state.as_mut_slice(),event: 2,limit: 0)!=17: return false
+	return efs_budget(edit stack: state.as_mut_slice(),event: 2,limit: 0)==efs_RESULT_BYTES
+
+pub fn test_efs_private_link() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,2]=fixed_new()
+	for i in 0..<40:
+		if efs_link_step(edit state: state.as_mut_slice(),target: b"/x",rest: b"/y",notdir: false,regular: false,refused: false)!=1: return false
+	if efs_link_step(edit state: state.as_mut_slice(),target: b"y",rest: b"",notdir: false,regular: false,refused: false)!=7: return false
+	state[0]=0
+	if efs_link_step(edit state: state.as_mut_slice(),target: b"y",rest: b"",notdir: false,regular: false,refused: false)!=2: return false
+	return efs_link_step(edit state: state.as_mut_slice(),target: b"",rest: b"",notdir: true,regular: true,refused: false)==5
+
+pub fn test_efs_private_read_fault() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,4]=fixed_new()
+	var event: u32=0
+	for i in 0..<6:
+		var err: u32=0
+		var count: u64=0
+		if event==3: count=2
+		if i==5: err=9
+		event=efs_read(edit state: state.as_mut_slice(),cap: 8,event:,err:,kind: 1,count:)
+	return event==5 and state[1]==2 and state[2]==0 and state[3]==9
+
+pub fn test_efs_private_open() -> bool:
+	facets no_gc, fuel
+	if efs_directory_step(event: 0,err: 0,create: false)!=2: return false
+	if efs_directory_step(event: 1,err: 9,create: true)!=2: return false
+	if efs_directory_step(event: 1,err: 3,create: true)!=3: return false
+	if efs_directory_step(event: 2,err: 9,create: true)!=3: return false
+	if efs_doc_atomic(kind: 3,err: 0)!=109: return false
+	if efs_doc_atomic(kind: 1,err: 0)!=0: return false
+	return efs_doc_atomic(kind: 0,err: 1)==0

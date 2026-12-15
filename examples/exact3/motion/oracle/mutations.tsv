@@ -1,0 +1,503 @@
+velocity	window	MOTION_VELOCITY_WINDOW: f64=0.1	MOTION_VELOCITY_WINDOW: f64=0.09
+velocity	order	time<last.time	time>last.time
+velocity	ties	replace=true	replace=false
+velocity	eviction	next.head=(r.head+%1)	next.head=(r.head+%2)
+velocity	nonfinite	not motion_finite(value.w)	false
+velocity	fit	weight*dt*(p.y-my)	weight*dt*(p.x-my)
+velocity	reset	return motion_velocity_tracker_new()	return r
+word	fold	if n>=65 and n<=90: return n+32	if n>=65 and n<=90: return n
+word	number	if not motion_word_is_number(word):	if false:
+word	milliseconds	n.value*0.001	n.value*0.01
+word	time_like	word[start]==46	word[start]==47
+word	keyword	b: part): result=i	b: part): result=0
+word	call	if word[i]==40:	if word[i]==41:
+word	easing	table: MOTION_WORD_EASING_KEYWORDS	table: MOTION_PARSE_EASING_FUNCTIONS
+word	unit	at=word.len-suffix.len	at=word.len
+math	exp	r*c/(2.0-c)	r*c/(2.0+c)
+math	expm1	r-(r*e-h)	r-(r*e+h)
+math	sin	return pair.y	return pair.x
+math	cos	return pair.x	return pair.y
+math	log	return color_log(x)	return x
+math	sqrt	return f64_sqrt(x)	return x
+easing	keywords	x1: 0.25, y1: 0.1	x1: 0.25, y1: 0.2
+easing	solver	0..<8:	0..<1:
+easing	step	before and exact	before and not exact
+easing	linear	if found: return motion_result(exact)	if found: return motion_result(x)
+easing	limit	if n>MOTION_EASING_MAX_LINEAR_STOPS	if n>=MOTION_EASING_MAX_LINEAR_STOPS
+easing	order	if x<last: return 6	if x<last: return 7
+easing	css	stops[2*i]*100.0	stops[2*i]*10.0
+easing	diagnostic	at most 64 stops	at most 63 stops
+spring	stiffness	if k<=0.0: return 4	if k<=0.0: return 5
+spring	rest	motion_magnitude(s.velocity)<MOTION_SPRING_REST_THRESHOLD	motion_magnitude(s.velocity)<0.1
+spring	under	(a*m.cosine+b*m.sine)	(a*m.cosine-b*m.sine)
+spring	critical	let line=a+b*t	let line=a-b*t
+spring	over	let c2=a-c1	let c2=a+c1
+spring	overflow	return motion_osc_result(x: motion_osc_restore(x: unit.position,scale:)	return motion_osc_result(x: unit.position
+spring	frames	offset=t/duration	offset=t
+spring	easing	value=f32_to_f64(f64_to_f32(1.0-value))	value=f32_to_f64(f64_to_f32(value))
+uikit	iterations	for i in 0..<12:	for i in 0..<11:
+uikit	residual	return motion_magnitude(u-w-1.0)*e	return motion_magnitude(u-w+1.0)*e
+uikit	bounce_error	if b<= -1.0 or b>=1.0: return 4	if b<= -1.0 or b>=1.0: return 3
+uikit	band	r>=0.6 and r<=8.0	r>=6.0 and r<=8.0
+uikit	branch	(v+r2*a)	(v+r1*a)
+uikit	end_limit	if timed and end>MOTION_UIKIT_MAX_END: return 6	if timed and end>MOTION_UIKIT_MAX_END: return 5
+uikit	response	end: 0.0, timed: false	end: 0.0, timed: true
+uikit	bracket	for i in 0..<200:	for i in 0..<5:
+uikit	settle	1.0+motion_magnitude(b)	2.0+motion_magnitude(b)
+uikit	duration_error	d>MOTION_UIKIT_MAX_END: return 2	d>MOTION_UIKIT_MAX_END: return 3
+path	arity	if v==65: return 7	if v==65: return 6
+path	match	if a[i]!=b[i]: return false	if a[i]!=b[i]: return true
+path	finite	if not motion_finite(args[i]): return false	if not motion_finite(args[i]): return true
+path	flags	if t<0.5: args[k]=x[k]	if t<=0.5: args[k]=x[k]
+path	lerp	x[k]+(y[k]-x[k])*t	x[k]+(y[k]-x[k])
+path	digits	mode: 0, frac: 0	mode: 2, frac: 0
+path	credit	remaining: cap-n	remaining: cap
+path	space	if j>0: p=num_byte	if j>1: p=num_byte
+property	css	if p==21: return motion_property_span(29)	if p==21: return motion_property_span(21)
+property	author	p!=23 and motion_property_matches	p!=21 and motion_property_matches
+property	wire	if i<MOTION_PROPERTY_COUNT:	if i<26:
+property	color	p>=17 and p<=21	p>=17 and p<=22
+property	springs	p<=4 or p==27	p<=4 or p==28
+property	shape	p==22 or p==26	p==22 or p==25
+property	identity	p==1 or p==3	p==1 or p==4
+property	axis	u32_to_f64(tag>>16)	u32_to_f64(tag>>15)
+property	tag	motion_tag_word(v.y)<<16	motion_tag_word(v.z)<<16
+property	rgba	x: r*a, y: g*a	x: r, y: g*a
+property	linear	var space=COLOR_SRGB	var space=COLOR_LINEAR
+property	lab	x: l*alpha, y: a*alpha	x: l, y: a*alpha
+property	byte	motion_property_unit(x)*255.0	motion_property_unit(x)*254.0
+property	same	x.x==y.x and x.y==y.y	x.x==y.x and x.y!=y.y
+property	finite	motion_finite(v.x) and motion_finite(v.y) and motion_finite(v.z) and motion_finite(v.w)	true
+property	fits	if n==3: return v.w==0.0	if n==3: return true
+property	lerp	x.x+(y.x-x.x)*t	x.x+(y.x-x.x)
+property	add	x.x+y.x, y: x.y+y.y	x.x-y.x, y: x.y+y.y
+property	sub	x.x-y.x, y: x.y-y.y	x.x+y.x, y: x.y-y.y
+property	map	requests[2]=x.y	requests[2]=x.z
+property	zip	requests[5]=y.z	requests[5]=y.w
+color_css	link	if (state&1)==0: return state|1	if (state&1)==0: return state|2
+color_css	wide_alpha	alpha=pixel.alpha	alpha=p.alpha
+color_css	canvas_alpha	if quantize: rgba[3]=f64_round(alpha*255.0)/255.0	if quantize: rgba[3]=alpha
+color_css	wide_check	space!=COLOR_P3_LINEAR	space!=COLOR_P3
+color_css	operands	as_u32(c.b)), w: c.a	as_u32(c.r)), w: c.a
+color_css	alpha	for i in 0..<3:	for i in 0..<1:
+color_css	hex	b"0123456789abcdef"	b"0123456789ABCDEF"
+color_css	capacity	n==0 or n>dst.len	n>dst.len
+color	motion_link	(links&2)==0	(links&2)!=0
+color	legacy	b: rgb.z, a: p.alpha	b: rgb.x, a: p.alpha
+color	motion_css	b" / "	b"/"
+color	straight	x=v/a	x=v
+transition	shadow	p==22 or p==23	p==22
+transition	border	p>=17 and p<=20	p>=17 and p<=19
+transition	names	t: b"border-color"	t: b"border-colour"
+transition	match	let i=selectors.len-1-offset	let i=offset
+transition	limit	statuses.len>MOTION_TRANSITION_MAX_TRANSITIONS	statuses.len>=MOTION_TRANSITION_MAX_TRANSITIONS
+transition	order	if not motion_finite(d.duration): return 2	if not motion_finite(d.duration): return 3
+transition	negative	if d.delay<0.0: return 6	if d.delay<0.0: return 5
+transition	finite	if finite[i]==0: return false	if finite[i]==0: return true
+transition	governing	or motion_property_springs(p): return 0	or not motion_property_springs(p): return 0
+transition	starts	motion_nonnegative(d.duration)+d.delay>0.0	motion_nonnegative(d.duration)+d.delay>=0.0
+transition	diagnostic	b"a duration is 0 or more"	b"a duration is positive"
+transition	reversal	delay=delay*factor	delay=delay
+transition	adjusted	rev=motion_value_to_oklab(rev)	rev=motion_value_to_oklab(to)
+transition	settle	if t>end: end=t	if t>end: end=t+0.1
+transition	pending	return motion_nonnegative(now-pending)	return 0.0
+transition	progress	if t<=r.start: return motion_easing_progress	if t<=r.start: return 1.0+motion_easing_progress
+transition	slope	let slope=(after-before)/(2.0*step)	let slope=(after-before)/step
+transition	delayed	return MotionRunningSample(value: r.origin, velocity:, done: false)	return MotionRunningSample(value: r.origin, velocity: zero, done: false)
+transition	done	value: r.to, velocity: zero, done: true	value: r.to, velocity: zero, done: false
+transition	frames	v: r.to, at: count*5+1	v: r.origin, at: count*5+1
+parse	space	c==133 or c==160	c==133 or c==161
+parse	depth	if c==40: depth+=1	if c==40: depth+=0
+parse	formfeed	c==12 or c==13	c==11 or c==13
+parse	step_limit	if n>65535: return MOTION_NONE	if n>65536: return MOTION_NONE
+parse	position	pos==2 or pos==3	pos==2 or pos==1
+parse	missing	if dst[11]!=dst[11]: dst[11]=0.0	if dst[11]!=dst[11]: dst[11]=0.2
+parse	spread	(x-prev)*u32_to_f64(j-anchor)/width	(x-prev)/width
+parse	percentage	dst[p]=x.value/100.0	dst[p]=x.value/10.0
+parse	monotone	if x<prev:	if x>prev:
+parse	cubic	if n!=4: return bad	if n!=3: return bad
+parse	spring	dst[7]=c.damping	dst[7]=c.stiffness
+parse	case	lower[i]=as_u8(motion_fold(s[i]))	lower[i]=s[i]
+parse	priority	if status==4 and not named and not disabled: status=2	if status==4 and not named and not disabled: status=3
+parse	matching	row[0]=29.0	row[0]=28.0
+parse	diagnostic	b"four numbers: x1, y1, x2, y2"	b"four"
+parse	list	if rows>MOTION_TRANSITION_MAX_TRANSITIONS: return 101	if rows>=MOTION_TRANSITION_MAX_TRANSITIONS: return 101
+parse	buffer	if row.len<11: return MOTION_PARSE_SHORT	if row.len<11: return MOTION_NONE
+animation	direction	if direction==2: return not odd	if direction==2: return odd
+animation	fill	(a.fill&2)==0	(a.fill&1)==0
+animation	iteration	simple=overall-iteration	simple=overall
+animation	delay	a.delay+motion_animation_active_duration(a))	a.delay-motion_animation_active_duration(a))
+animation	phase	else if simple==1.0: iteration=iteration-1.0	else if simple==1.0: iteration=iteration+0.0
+animation	types	if v>3: return MOTION_NONE	if v>2: return MOTION_NONE
+animation	frame_limit	if count>MOTION_ANIMATION_MAX_KEYFRAMES: return 2	if count>MOTION_ANIMATION_MAX_KEYFRAMES: return 3
+animation	value_limit	if n>MOTION_ANIMATION_MAX_VALUES: return 3	if n>MOTION_ANIMATION_MAX_VALUES: return 2
+animation	finite	if not motion_finite(a.duration): return 20	if not motion_finite(a.duration): return 21
+animation	order	if offset<last: return 9	if offset<=last: return 9
+animation	duplicate	if p!=26: return true	if p!=26: return false
+animation	shadow	n:, p: 23)==MOTION_NONE: return 12	n:, p: 23)==MOTION_NONE: return 14
+animation	axes	axis_count!=0 and axis_count!=size: return 14	axis_count!=0 and axis_count!=size: return 12
+animation	dark_error	return 60+p	return 30+p
+animation	dark_value	if dark: at=motion_anim_find	if not dark: at=motion_anim_find
+animation	coalesce	target=j	target=used
+animation	start	offset: 0.0, source: 0	offset: 0.1, source: 0
+animation	end	offset: 1.0, source: 0	offset: 0.9, source: 0
+animation	local	(progress-track[at])/span	(progress-track[at])
+animation	properties	mask=mask|(1<<p)	mask=mask|(1<<0)
+animation	list	statuses.len>MOTION_ANIMATION_MAX_ANIMATIONS	statuses.len>10
+animation	exit	if paused[i]!=0 or not motion_finite(ends[i]): return 15	if not motion_finite(ends[i]): return 15
+animation	message	b"an iteration count is 0 or more"	b"negative"
+animation_schedule	paused	if a.paused or not motion_finite(t)	if not motion_finite(t)
+animation_schedule	reverse	boundary=motion_anim_next_up(boundary)	boundary=boundary
+animation_schedule	jump	if c.position==2: step=motion_anim_min	if c.position==3: step=motion_anim_min
+animation_schedule	continuous	if c.kind!=6: return motion_result(t)	if c.kind!=6: return motion_result(end)
+animation_schedule	grid	if forward: step=step+1.0	if forward: step=step+2.0
+animation_parse	empty	if text.len==0 or motion_equal_ascii(a: text, b: b"none"): return 0	if text.len==0 or motion_equal_ascii(a: text, b: b"none"): return 21
+animation_parse	drop	if found: return MotionSpan(first: kept, count: 1)	if found: return MotionSpan(first: kept, count: 0)
+animation_parse	request	if index<count: return index	if index<count: return 0
+animation_parse	words	if times>=2: return bits+1	if times>=3: return bits+1
+animation_parse	role	if not slots.eased and motion_animation_parse_is_easing(word)	if not slots.eased and false
+animation_parse	spring	if row[3]==8.0: return 9	if row[3]==8.0: return 4
+animation_parse	patch	else if key==1: row[2]=patch[2]	else if key==1: row[2]=0.0
+animation_parse	casing	if motion_equal_ascii(a: part, b: b"none"): row[8]=1.0	if motion_transition_eq(s: part, t: b"none"): row[8]=1.0
+animation_parse	delay	if role==1 and delay: role=3	if role==1 and delay: role=1
+animation_parse	names	if not publish: return 31	if false: return 31
+animation_parse	defaults	row[4]=1.0	row[4]=2.0
+animation_parse	capacity	if n>8: return 101	if n>9: return 101
+animation_parse	third	if motion_word_time(part).present: return 23	if motion_word_time(part).present: return 30
+animation_parse	weight	return motion_result(700.0)	return motion_result(600.0)
+animation_parse	stretch	50.0+12.5*u32_to_f64(k)	50.0+10.0*u32_to_f64(k)
+animation_parse	axes	dst[6*j+1]=v.x	dst[6*j+1]=v.x+1.0
+animation_parse	axis_limit	if count==MOTION_ANIMATION_PARSE_MAX_AXES: return 53	if count==7: return 51
+animation_parse	translate	dst[3+count]=x.value	dst[3+count]=x.value*0.5
+animation_parse	light	return 65537	return 1
+animation_parse	shadow	if count<3: return 51	if count<4: return 51
+animation_parse	merge	if (mask&(1<<p))==0:	if (mask&(1<<p))==0 and false:
+animation_parse	selectors	if n.present and n.value>=0.0 and n.value<=100.0	if n.present and n.value>=0.0 and n.value<=99.0
+animation_parse	order	if prior<offset or	if prior>offset or
+animation_parse	equal	if a==b: return true	if a==b: return false
+animation_parse	frame_limit	if count>32: return 102	if count>32: return 103
+animation_parse	bad_property	if p==MOTION_NONE or p==4:	if p==MOTION_NONE:
+animation_parse	field	if key==2: return num_bytes(edit dst:, pos: p, s: b"deg")	if key==2: return num_bytes(edit dst:, pos: p, s: b"rad")
+animation_parse	quote	if motion_anim_ident(name): return num_bytes	if true: return num_bytes
+animation_parse	abscissa	x: curves[at+8+2*j]*100.0	x: curves[at+8+2*j]*10.0
+animation_parse	separator	if at>0: p=num_bytes(edit dst:, pos: p, s: b", ")	if at>0: p=num_bytes(edit dst:, pos: p, s: b",")
+animation_parse	diagnostic	b"` has a third time: an animation takes a duration, then a delay"	b"timing"
+engine_slots	identity	if id.value==0.0: return MOTION_SLOTS_ZERO	if id.value==0.0: return MOTION_SLOTS_ONE
+engine_slots	signed_zero	f64_to_bits(id.value)==f64_to_bits(target.x)	id.value==target.x
+engine_slots	space	if live or target.oklab: return false	if live: return false
+engine_slots	live	if live or target.oklab: return false	if target.oklab: return false
+engine_slots	held	meta[2]+=1	meta[2]+=2
+engine_slots	entries	meta[1]=n+1	meta[1]=n
+engine_slots	compact	if not motion_engine_slots_implied(p:, target:, live:): return false	if true: return false
+engine_slots	remove_node	mask=mask&(mask-1)	mask=0
+engine_slots	materialize	if kind<2: return prior	if kind<4: return prior
+engine_slots	remove	if held[2*a+1]==0:	if held[2*a+1]!=0:
+engine_slots	threshold	if capacity>512 and capacity>2*used	if capacity>=512 and capacity>2*used
+engine_slots	growth	if n<8: return 8	if n<8: return 7
+engine_links	default	return motion_engine_linked(MOTION_ENGINE_LINKS_ALL)	return motion_engine_linked(MOTION_ENGINE_LINKS_SETTLE)
+engine_links	dispatch	if mode==MOTION_ENGINE_LINKS_ALL: return 0	if mode==MOTION_ENGINE_LINKS_ALL: return 3
+engine_links	name	s: b"SETTLE"	s: b"STOP"
+engine_links	clock	if next<now: return MotionNumber	if next<=now: return MotionNumber
+engine_links	finite	if not motion_finite(next)	if next==0.0
+engine_links	shape	if not motion_value_fits(v:, p:): return 2	if false: return 2
+engine_links	velocity	if moving:	if false:
+engine_links	unchanged	v.oklab==prior.oklab and v.x==prior.x	v.x==prior.x
+engine_links	first	if not observed: return 4	if not observed: return 3
+engine	initial	MOTION_ENGINE_NEW: u32=4	MOTION_ENGINE_NEW: u32=0
+engine	identity	return running or owned or not motion_engine_same	return not motion_engine_same
+engine	dirty	MOTION_ENGINE_DIRTY: u32=512	MOTION_ENGINE_DIRTY: u32=0
+engine	validation	let status=motion_engine_check_value(p:, v: after)	let status=0
+engine	coverage	if same and covered: return 0	if same: return 0
+engine	environment	let delta=motion_value_sub(a: after, b: target)	let delta=motion_value_zero()
+engine	held	if (flags&4)!=0: return MOTION_ENGINE_TARGET|MOTION_ENGINE_UNPLAY	if (flags&4)!=0: return 0
+engine	retarget	var speed=sample.velocity	var speed=motion_value_zero()
+engine	shorten	progress*shortening+(1.0-shortening)	progress*0.5+(1.0-shortening)
+engine	delay	let starts=(flags&2688)==2560	let starts=false
+engine	cause	if (flags&192)==64	if (flags&192)==128
+engine	snap	return motion_engine_immediate(v:, edit dst:)|motion_engine_stop()|MOTION_ENGINE_COMPACT	return 0
+engine	settled	if (flags&29)!=1: return MOTION_ENGINE_OBSERVE	if (flags&29)!=1: return 0
+engine	end	if sample.done:	if not sample.done:
+engine	retire	MOTION_ENGINE_UNINDEX: u32=2048	MOTION_ENGINE_UNINDEX: u32=0
+engine	descriptor	return kind==MOTION_TRANSITION_SPRING	return false
+engine	spatial	p!=3 and p!=22	p!=22
+engine	quiescent	return not running and not animating and not clock_pending	return not animating and not clock_pending
+engine	rest	if (flags&2047)!=0: return false	if (flags&2047)==0: return false
+engine	base	if motion_property_is_color(p): return motion_result(0.0)	if motion_property_is_color(p): return motion_result(1.0)
+engine	settle	var last=ends[0]	var last=0.0
+engine	physical	timing==MOTION_TRANSITION_SPRING and motion_property_springs(p)	timing==MOTION_TRANSITION_SPRING
+engine_index	insertion	if insert==present: return place	if insert: return place
+engine_index	retention	if keep[i]!=0:	if keep[i]==0:
+engine_index	remove_node	if span.count!=0:	if false:
+engine_clock	period	direction==2 or direction==3	direction==2 and direction==3
+engine_clock	phase	return now-into	return now+into
+engine_clock	tolerance	period-into<0.000000001	period-into<0.0
+engine_clock	remainder	if elapsed<0.0 and x!=0.0	if elapsed>0.0 and x!=0.0
+engine_clock	lookup	order<0: return MotionSpan	order>0: return MotionSpan
+engine_clock	member	not bound and base_compare	not bound or base_compare
+engine_clock	forget	if not has: return 2	if not has: return 1
+engine_clock	queue	else if queued_whole: op=0	else if queued_whole: op=1
+engine_clock	origin	if bound or pending	if bound and pending
+engine_clock	busy	if new_play or pending	if new_play and pending
+engine_clock	join	if pending or (busy and exists)	if pending and (busy and exists)
+engine_clock	held	not picked or held or local>=end	not picked or held or local<end
+engine_clock	wait	if wait: return motion_result(now)	if wait: return motion_result(now+1.0)
+engine_clock	start	origin+motion_nonnegative	origin-motion_nonnegative
+engine_first_frame	sample	motion_frame_max(x: now, y: shown)	motion_frame_max(x: now, y: now)
+engine_first_frame	takeover	return 6	return 0
+engine_first_frame	finite	not motion_finite(at)	not motion_finite(now)
+engine_first_frame	frame	motion_frame_max(x: shown, y: frame)	motion_frame_max(x: shown, y: shown)
+engine_first_frame	start	start+(t-begin)	start-(t-begin)
+engine_first_frame	curve	if pending: return motion_no_number()	if not pending: return motion_no_number()
+engine_first_frame	exit	rows[3*i]+rows[3*i+1]	rows[3*i]-rows[3*i+1]
+engine_schedule	step	/duration*steps)+1.0	/duration*steps)+2.0
+engine_schedule	lowered	or lowered or held	or not lowered or held
+engine_schedule	track	start+local	start-local
+engine_schedule	earliest	if wakes.len==0	if wakes.len<=1
+engine_animate	hold	if held: return hold	if held: return start
+engine_animate	local	return now-start	return now+start
+engine_animate	end	return start+end+gap	return start-end+gap
+engine_animate	match	if used[i]==0	if used[i]!=0
+engine_animate	clock	if clock: return 1	if clock: return 0
+engine_animate	initial	if dark: dst[3]=1.0	if not dark: dst[3]=1.0
+engine_animate	pause	if paused: dst[2]=1.0	if paused: dst[2]=0.0
+engine_animate	restart	dst[0]=now-old[1]	dst[0]=now+old[1]
+engine_animate	resume	resumed=true	resumed=false
+engine_animate	live	let live=not held and local<=end	let live=held and local<=end
+engine_animate	forced	if forced: sampled=properties	if not forced: sampled=properties
+engine_animate	advance	if mode==0 and visible	if mode==0 and not visible
+engine_animate	priority	return count-step-1	return step
+engine_animate	lowered	if lowered: return 0x1fffffff	if lowered: return 0
+engine_animate	properties	mask=mask|(1<<slots[i])	mask=mask|(1<<i)
+engine_animate	sampling	return not forced and motion_engine_is_lowered	return forced and motion_engine_is_lowered
+engine_animate	override	if next: return 1	if next: return 0
+engine_animate	visibility	if culled!=visible	if culled==visible
+engine_animate	exit	return now+end	return now-end
+engine_animate	dark	return playing and not overridden	return playing or not overridden
+engine_animate	appearance	if present: return value	if not present: return value
+engine_animate	settle	if t>now: return motion_result(t)	if t>=now: return motion_result(t)
+engine_timeline	order	keys[n]=node	keys[n]=0
+engine_timeline	growth	tag: 4, index: motion_engine_slots_reserve	tag: 1, index: motion_engine_slots_reserve
+engine_timeline	release	keys[i-1]=keys[i]	keys[i-1]=0
+engine_timeline	axis	if horizontal: at=x	if not horizontal: at=x
+engine_timeline	step	if at<a: return motion_result(-1.0)	if at<a: return motion_result(1.0)
+engine_timeline	drag	return kind==0 and source==node	return kind==1 and source==node
+engine_timeline	scroll	if not motion_finite(x) or not motion_finite(y)	if not motion_finite(x) and not motion_finite(y)
+engine_timeline	missing	else if held: local=prior	else if held: local=0.0
+engine_timeline	seek	local=progress*end	local=progress+end
+engine_timeline	moved	var moved=not held	var moved=held
+engine_timeline	unbind	return motion_result(now-prior)	return motion_result(now+prior)
+engine_path	remove	if tracked: return 1	if tracked: return 0
+engine_path	observe	if not tracked: return 2	if not tracked: return 0
+engine_path	coverage	if explicit and not covered	if explicit and covered
+engine_path	compare	not starts or not compatible	not starts or compatible
+engine_path	reverse	if easing and reverses	if easing and not reverses
+engine_path	shorten	progress*shortening	progress+shortening
+engine_path	settled	if had_slot: return 222	if had_slot: return 158
+engine_path	ends	return tracked and running	return tracked or running
+engine_path	present	if not motion_engine_path_ends	if motion_engine_path_ends
+engine_played	ownership	if owned or not running or not ready	if not running or not ready
+engine_played	copy	if spring: curve=1	if not spring: curve=1
+engine_played	start	pending: s[43], now:	pending: now, now:
+engine_played	wait	waits: r.pending!=MOTION_NONE	waits: r.pending==MOTION_NONE
+engine_played	handoff	MOTION_ENGINE_UNINDEX|0x40000	MOTION_ENGINE_UNINDEX|0
+engine_played	reclaim	if not played: return 0	if played: return 0
+engine_played	restore	if restore: return retire	if not restore: return retire
+engine_played	resume	if not done: return retire|MOTION_ENGINE_PRESENT|MOTION_ENGINE_INDEX	if not done: return retire|MOTION_ENGINE_PRESENT
+engine_played	path	return played and running and tracked	return running and tracked
+engine_played	retire	if running and not done	if running and done
+engine_hold	reserve	count>0xffffffffffffffff-serial	count>=0xffffffffffffffff-serial
+engine_hold	pair	p: 1, serial: serial+1	p: 1, serial: serial
+engine_hold	time	if at<now: return 3	if at<=now: return 3
+engine_hold	missing	if not observed: return 0	if observed: return 0
+engine_hold	supplied	if supplied: return input	if supplied: return presented
+engine_hold	preflight	if not translation or not scale	if not translation and not scale
+engine_hold	second	if not first or not second	if not first and not second
+engine_hold	held	return kind==1 and current==serial	return kind==1 or current==serial
+engine_hold	returning	kind==2 and current==serial and running	kind==1 and current==serial and running
+engine_hold	update	if not live: return 0	if live: return 0
+engine_hold	velocity	return live and motion_finite(at)	return live or motion_finite(at)
+engine_hold	sample	return motion_engine_hold_velocity(live:, at:) and	return motion_engine_hold_velocity(live:, at:) or
+engine_hold	cleanup	if held[i]==serial: return true	if held[i]!=serial: return true
+engine_hold	cancel	if release: return v	if not release: return v
+engine_hold	fallback	if fallback: return 2	if fallback: return 0
+engine_hold	still	if still: return 0	if not still: return 0
+engine_hold	declaration	if starts: return 1	if starts: return 2
+engine_hold	fling	let launch=fling and kind==MOTION_TRANSITION_SPRING	let launch=not fling and kind==MOTION_TRANSITION_SPRING
+engine_hold	release	let wait=frame and not fling	let wait=frame or not fling
+engine_hold	duration	duration: s[54], delay: s[55]	duration: s[54], delay: 0.0
+engine_hold	tracker	if not begin: return update	if begin: return update
+gesture_mod	knee	MOTION_GESTURE_SWIPE_KNEE: f64=64.0	MOTION_GESTURE_SWIPE_KNEE: f64=65.0
+gesture_mod	resistance	high+(raw-high)*resistance	high+(raw-high)/resistance
+gesture_mod	catch	low-(low-presented)/resistance	low-(low-presented)*resistance
+gesture_types	bits	return bits&63	return bits&31
+gesture_types	intersect	let bits=left&right	let bits=left|right
+gesture_types	auto	if bits==63: return bits	if bits==63: return 31
+gesture_types	horizontal	s: b"pan-x"	s: b"pan-y"
+gesture_types	vertical	s: b"pan-down"	s: b"pan-up"
+gesture_types	zoom	if (m&16)!=0	if (m&16)==0
+gesture_types	insets	trailing: inf	trailing: 0.0
+gesture_types	ios	stiffness: 300.0	stiffness: 301.0
+gesture_types	android	slop: 8.0	slop: 9.0
+gesture_types	web	damping: 30.0	damping: 33.0
+gesture_types	taps	dst[2]=0.35	dst[2]=0.36
+gesture_types	long	dst[2]=10.0	dst[2]=11.0
+gesture_types	pan	if axes==0:	if axes==1:
+gesture_types	pinch	dst[1]=0.02	dst[1]=0.03
+gesture_types	rotate	dst[1]=0.05	dst[1]=0.04
+gesture_types	duration	r[2]<=0.0: return 2	r[2]<0.0: return 2
+gesture_types	pointers	r[4]<r[3]	r[4]<=r[3]
+gesture_types	lock	r[5]>=f64_from_bits	r[5]>f64_from_bits
+gesture_types	edges	not motion_gesture_nonnegative(r[8])	motion_gesture_nonnegative(r[8])
+gesture_types	reason	tap required_taps must be >= 1	tap required_taps must be >= 2
+gesture_types	diagnostic	gesture.unknown:	gesture.absent:
+gesture_types	format	num_unsigned(edit dst:, pos: p, v: node)	num_unsigned(edit dst:, pos: p, v: 0)
+gesture_commit	wire	return tag+9	return tag+8
+gesture_commit	before	if has_before: pos=	if not has_before: pos=
+gesture_commit	escape	if byte==8:	if byte==9:
+gesture_commit	hex	b"0123456789abcdef"	b"0123456789ABCDEF"
+gesture_commit	width	if tag==4: return 6	if tag==4: return 5
+gesture_commit	delimiter	if i!=0: p=num_byte	if i==0: p=num_byte
+gesture_commit	finite	if not motion_finite(numbers[i])	if motion_finite(numbers[i])
+gesture_commit	height	numbers[0]>=0.0	numbers[0]>0.0
+gesture_commit	scale	zoom>0.0 and motion_finite(zoom)	zoom>=0.0 and motion_finite(zoom)
+gesture_commit	payload	w.needed<=as_u64	w.needed<as_u64
+gesture_commit	drop	has_before and base_compare	has_before or base_compare
+gesture_commit	tap	taps>=2	taps>=3
+gesture_commit	haptic	return 0x020308	return 0x020803
+gesture_commit	capture	return 0x090807060504	return 0x09080706
+gesture_commit	commit	return 0x0c0d0a0504	return 0x0c0d0a04
+gesture_commit	quick	if phase==1 and active	if phase==1 and not active
+gesture_commit	cancel	return 0x080b	return 0x08
+gesture_commit	limit	if x< -12000.0: return -12000.0	if x< -12000.0: return -13000.0
+gesture_program	power	if y==0.0 or x==1.0: return 1.0	if y==0.0 or x==1.0: return 0.0
+gesture_program	near	let t=a-1.0	let t=a-1.1
+gesture_program	lower	s=0.000001	s=0.00001
+gesture_program	inverse	power: 1.0/resistance	power: resistance
+gesture_program	map	if m[4]!=0.0	if m[4]==0.0
+gesture_program	height	if p==4 and (low<0.0	if p==4 and (low< -10.0
+gesture_program	scale	if p==1 and low<=0.0	if p==1 and low< -10.0
+gesture_program	opacity	high>1.0): return 32	high>5.0): return 32
+gesture_program	hard	b[5]>b[7]: return 11	b[5]<b[7]: return 11
+gesture_program	knee	if not motion_program_resistance(b[3])	if motion_program_resistance(b[3])
+gesture_program	order	d[i-1]>=d[i]	d[i-1]>d[i]
+gesture_program	detents	if d.len==0 or d.len>	if d.len==0 or d.len<
+gesture_program	tau	r[1]<0.0: return 17	r[1]< -2.0: return 17
+gesture_program	threshold	r[2]<0.0: return 16	r[2]< -2.0: return 16
+gesture_program	target	if r[4]!=0.0 and not motion_finite(r[5])	if r[4]==0.0 and not motion_finite(r[5])
+gesture_program	spring	if motion_spring_config_validate(s)!=0	if motion_spring_config_validate(s)==0
+gesture_program	transform	a[6]<=0.0: return 27	a[6]<0.0: return 27
+gesture_program	pan	a[32],high: a[33]	a[33],high: a[32]
+gesture_program	channel	a[2]==2.0 and p!=0	a[2]==2.0 and p==0
+gesture_program	gain	a[3]==0.0: return 5	a[3]==1.0: return 5
+gesture_program	haptic	h[i*4+2]<0.0	h[i*4+2]< -2.0
+gesture_program	companion	c[j]<1.0 or c[j]>4.0	c[j]<0.0 or c[j]>4.0
+gesture_program	range	c[j+3]==c[j+4]	c[j+3]!=c[j+4]
+gesture_program	initial	if not motion_value_is_finite(v) or	if motion_value_is_finite(v) or
+gesture_program	node	as_u64(f64_to_i64_sat(a[36]))<<32	as_u64(f64_to_i64_sat(a[36]))<<31
+gesture_program	capacity	if a.len<38 or h.len<need: return 0xffffffff	if a.len<38 or h.len<need: return 0
+gesture_program	swipe	a[6]= -knee	a[6]=knee
+gesture_program	sheet	a[14]=0.15	a[14]=0.2
+gesture_program	drag	gain: -1.0,resistance:	gain: 1.0,resistance:
+gesture_program	center	a[2]=y	a[2]=x
+gesture_program	catch	if delta==0.0: return MotionFour(x: caught	if delta==0.0: return MotionFour(x: origin
+gesture_program	clamp	if l<b[1] and v>l	if l>b[1] and v>l
+gesture_program	bound	raw: origin+delta	raw: caught+delta
+gesture_program	speed	if x< -limit: return -limit	if x< -limit: return limit
+gesture_program	mask	if p==0 and ch==1	if p==0 and ch==0
+gesture_program	projection	current+velocity*tau	current-velocity*tau
+gesture_program	tie	and velocity>0.0	and velocity<0.0
+gesture_dsl	cycle	if state[child]==1: return 301	if state[child]==1: return 302
+gesture_dsl	depth	if d>MOTION_GESTURE_TYPES_MAX_COMBINATOR_DEPTH	if d>=MOTION_GESTURE_TYPES_MAX_COMBINATOR_DEPTH
+gesture_dsl	lookup	or b>=u32_to_f64(n): return 6	or b>=u32_to_f64(n): return 5
+gesture_dsl	self	if a==b: return 41	if a==b: return 42
+gesture_dsl	gap	edges[at+4]<=0.0	edges[at+4]<0.0
+gesture_dsl	exclusive	if prev==1.0 and reverse: return 44	if prev==1.0 and reverse: return 43
+gesture_dsl	simultaneous	if prev==1.0: return 42	if prev==1.0: return 43
+gesture_dsl	duplicate	if error!=0 and error!=304	if error!=0 and error!=305
+gesture_dsl	index	and digit>5	and digit>6
+gesture_dsl	scroll	b"handoff"): return 4	b"handoff"): return 3
+gesture_dsl	number	if not motion_finite(x): return 11	if not motion_finite(x): return 10
+gesture_dsl	pointers	if count>255: return 30	if count>256: return 30
+gesture_dsl	range	r[4]=u32_to_f64(b)	r[4]=u32_to_f64(a)
+gesture_dsl	space	if motion_parse_space(as_u32(c)):	if as_u32(c)==32:
+gesture_dsl	direction	b"negative"): r[0]=1.0	b"negative"): r[0]=2.0
+gesture_dsl	height	b"height"):	b"heights"):
+gesture_dsl	axis	r[7]=MOTION_GESTURE_SWIPE_EDGE	r[7]=0.0
+gesture_dsl	target	has: r[3]!=0.0	has: r[3]==0.0
+gesture_dsl	swipe	r[1]=MOTION_GESTURE_SWIPE_KNEE	r[1]=16.0
+gesture_dsl	tap	if n>255: return 24	if n>256: return 24
+gesture_dsl	press	duration: 0.4,edit dst: r	duration: 0.5,edit dst: r
+gesture_dsl	pinch	r[1]=0.05	r[1]=0.02
+gesture_dsl	rotate	r[1]*0.017453292519943295	r[1]*0.017
+gesture_dsl	center	x: r[2],y: r[3],low:	x: r[3],y: r[2],low:
+gesture_dsl	detents	r[10]=u32_to_f64(n+1)	r[10]=u32_to_f64(n)
+gesture_dsl	split	if depth==0: return 7	if depth==0: return 8
+gesture_dsl	empty	if raw.count==0: return 3	if raw.count==0: return 2
+gesture_dsl	limit	if count>=256 and	if count>=255 and
+gesture_dsl	staging	if not num_utf8(s): return 401	if not num_utf8(s): return 400
+gesture_script	empty	if cursor==r.len: return 0	if cursor==r.len: return 1
+gesture_script	single	if v==0: return 1	if v==0: return 2
+gesture_script	capacity	if n+as_u64(used)>=0xffffffff: return MOTION_NONE	if n+as_u64(used)>=0xffffffff: return 1
+gesture_script	push	dst[i]=r[i]	dst[i]=0
+gesture_script	chain	dst[at+9+i]=chain[i]	dst[at+9+i]=0
+gesture_script	edge	leading: f64_from_bits(r[4])	leading: f64_from_bits(r[5])
+gesture_script	release	if i>steps: return 2	if i>=steps: return 2
+gesture_script	move	x+(y-x)*f	x+(x-y)*f
+gesture_script	drag	let x=motion_script_lerp(a: r[1]	let x=motion_script_lerp(a: r[2]
+gesture_script	rotation	let dy=radius*motion_math_sin(angle)	let dy=radius*motion_math_cos(angle)
+gesture_script	pair	x: cx+dx	x: cx-dx
+gesture_script	order	pointer_id: as_u32(r[1]),phase:,x: cx+dx	pointer_id: as_u32(r[0]),phase:,x: cx+dx
+gesture_script	read	time_s: f64_from_bits(r[5]),edge:	time_s: f64_from_bits(r[4]),edge:
+gesture_script	refuse	if failed or cursor>r.len	if cursor>r.len
+gesture_script	arena	var op=action[0]+1	var op=action[0]+2
+gesture_script	cancel	op=7	op=6
+gesture_script	enable	op=8	op=7
+gesture_script	interrupt	op=9	op=6
+gesture_arena_mod	capacity	a.len<144 or a[0]>	a.len<=144 or a[0]>
+gesture_arena_mod	registration	if a[4]>=256 or	if a[4]>=255 or
+gesture_arena_mod	rollback	before+1+as_u64(j),now:,edit events:	before+2+as_u64(j),now:,edit events:
+gesture_arena_mod	photo	if arg[2]!=0: count=2	if arg[2]!=0: count=3
+gesture_arena_mod	self	if arg[1]==arg[2]: return 41	if arg[1]==arg[2]: return 305
+gesture_arena_mod	relation	graph[5*m+1]=u32_to_f64((x-144)/96)	graph[5*m+1]=u32_to_f64((y-144)/96)
+gesture_arena_mod	unregister	id: waiters[i]	id: 0
+gesture_arena_mod	active	return r!=0 and motion_arena_active(a[r+13])	return r==0
+gesture_arena_mod	contact	return as_u32(a[7])	return as_u32(a[7])+1
+gesture_arena_mod	now	return f64_from_bits(a[3])	return f64_from_bits(a[3])+1.0
+gesture_arena_mod	deadline	x: f64_from_bits(a[r+28])+f64_from_bits(a[r+5])	x: f64_from_bits(a[r+28])+f64_from_bits(a[r+5])+1.0
+gesture_arena_mod	axes	if axes==0: return 0	if axes==0: return 1
+gesture_arena_mod	mask	if a[r+5]==0: return 28	if a[r+5]==0: return 19
+gesture_arena_mod	simultaneous	if scroll==2 or (scroll==4 and overlap): return 1	if scroll==2 or (scroll==4 and overlap): return 0
+gesture_arena_mod	disable	a[start]=node	a[start]=node+%1
+gesture_arena_mod	detach	motion_gesture_arena_detach_node(edit a:,node: arg[0]	motion_gesture_arena_detach_node(edit a:,node: 0
+gesture_arena_mod	interrupt	a[7]=0	a[7]=1
+gesture_arena_mod	time	if now<last: return 402	if now<last: return 401
+gesture_arena_mod	invalid	if not (l>=0.0 and t>=0.0): return 404	if not (l>=0.0 and t>=0.0): return 403
+gesture_arena_mod	advance	if held or gap:	if not held and not gap:
+gesture_arena_mod	centroid	return MotionPoint(x: x/count,y: y/count)	return MotionPoint(x: x/count,y: y/count+1.0)
+gesture_arena_mod	history	let speed=motion_velocity_tracker_estimate(r: next,now:)	let speed=motion_velocity_tracker_estimate(r: next,now: now+1.0)
+gesture_arena_mod	span	z: span,w: color_atan2	z: span+1.0,w: color_atan2
+gesture_arena_mod	angle	color_atan2(y: v-y,x: u-x)	color_atan2(y: y-v,x: u-x)
+gesture_arena_mod	payload	a[r+39]	0
+gesture_arena_mod	events	events[pos+2]=as_u64(kind)	events[pos+2]=as_u64(kind)+1
+gesture_arena_mod	allow	a[j+2]==a[r] and a[j+5]==0	a[j+2]==a[r] and a[j+5]==1
+gesture_arena_mod	dependency	if dep!=0 and a[dep+13]<5: return true	if dep!=0 and a[dep+13]<5: return false
+gesture_arena_step	phase	if s.phase==2 and not active: return	if s.phase==2: return
+gesture_arena_step	generation	a[2]=a[2]+%1	a[2]=a[2]+%2
+gesture_arena_step	limit	if a[7]>=16: return 306	if a[7]>=15: return 306
+gesture_arena_step	chain	a[c+7]=a[1]	a[c+7]=0
+gesture_arena_step	recycle	cancel.phase=3	cancel.phase=2
+gesture_arena_step	drift	drift>f64_from_bits(a[r+5])	drift<f64_from_bits(a[r+5])
+gesture_arena_step	tap	a[r+39]=f64_to_bits(u32_to_f64(as_u32(a[r+31])))	a[r+39]=f64_to_bits(0.0)
+gesture_arena_step	cone	let cone=motion_arena_tan(f64_from_bits(a[r+9]))	let cone=0.0
+gesture_arena_step	pan	a[r+31]=a[r+29]	a[r+31]=0
+gesture_arena_step	pair	value=g.z/base	value=base/g.z
+gesture_arena_step	rotate	let delta=motion_arena_wrap_pi(g.w-base)	let delta=motion_arena_wrap_pi(base-g.w)
+gesture_arena_step	release	if s.phase>=3:	if s.phase>=4:
+gesture_arena_step	changed	kind: 1,now:,edit events:	kind: 2,now:,edit events:
+gesture_arena_step	finish	kind: 2,now:,edit events:	kind: 3,now:,edit events:
+gesture_arena_step	cancel	kind: 3,now:,edit events:	kind: 0,now:,edit events:
+gesture_arena_step	priority	if (flags&1)!=0: continue	if (flags&1)==0: continue
+gesture_arena_step	compete	if motion_arena_active(a[q+13]) and not win:	if not motion_arena_active(a[q+13]) and not win:
+gesture_arena_step	pending	if r==0 or a[r+13]!=1 or	if r==0 or a[r+13]==1 or
+gesture_arena_step	unlock	a[j+5]=1	a[j+5]=0
+gesture_arena_step	reset	if a[r+13]<4 or a[r+15]!=0: continue	if a[r+13]<4 or a[r+15]==0: continue

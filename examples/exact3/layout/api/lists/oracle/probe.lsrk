@@ -1,0 +1,107 @@
+fn la_lists_deps(a: Slice[u64]) -> LaSubtreeDeps:
+	return LaSubtreeDeps(percentage: LaCounts(first: a[37], second: a[38]), calc: LaCounts(first: a[39], second: a[40]), available_block: a[41], viewport: 0, clearance: a[42], nan_lengths: 0)
+
+@export_abi
+pub fn la_lists_normalize(a: Slice[u64], edit dst: Slice[u64]) -> u32:
+	let deps=la_lists_deps(a)
+	let hints=LaSubtreeHints(unproven_natural_height: 1, intrinsic_depends_on_block: 1, node_flags: as_u8(a[43]))
+	let v=la_space_read(a)
+	var answer=la_constraint_space_normalize(value: v, deps:)
+	if hints.node_flags!=0: answer=la_constraint_space_normalize_for(value: v, deps:, hints:)
+	let _=la_space_write(edit a: dst, v: answer)
+	return 37
+
+@export_abi
+pub fn la_lists_space_eq(a, b: Slice[u64]) -> bool:
+	facets fuel
+	return la_constraint_space_partial_eq(a: la_space_read(a), b: la_space_read(b))
+
+@export_abi
+pub fn la_lists_hash(a: Slice[u64]) -> u64:
+	facets fuel
+	return la_constraint_space_hash(la_space_read(a))
+
+@export_abi
+pub fn la_lists_hash_stream(a: Slice[u64], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	// Widths preserve the original Hash implementation for arbitrary
+	// hashers. 0 is u64, 1 i32, 2 isize and 3 u32.
+	let n=la_space_hash_words(a:, edit dst:)
+	var first: u32=2
+	if a[4]!=0 or a[7]!=0: first=first+1
+	if a[10]!=0 or a[12]!=0: first=first+1
+	if n>first:
+		dst[first+20]=1
+		dst[first+21]=1
+		var at=first+2
+		for i in 0..<5:
+			dst[20+at]=2
+			let present=dst[at]!=0
+			at=at+1
+			if present:
+				dst[20+at]=1
+				if i==2 or i==4: dst[20+at]=3
+				at=at+1
+				if i==0 or i==3:
+					dst[20+at]=1
+					if i==3: dst[20+at]=3
+					at=at+1
+	return n
+
+fn la_lists_try(edit a: Slice[u64], domain: u32, data: Slice[u64], hash: u64) -> LaListsOffer:
+	facets fuel
+	if domain==1: return la_exclusion_space_interner_intern_try(edit a:, rects: data)
+	if domain==2: return la_break_interner_intern_try(edit a:, data:)
+	let value=la_space_read(data)
+	if domain==3 or domain==4:
+		var hints=la_subtree_hints_unproven()
+		if domain==4: hints.node_flags=as_u8(data[43])
+		let norm=la_constraint_space_normalize_for(value:, deps: la_lists_deps(data), hints:)
+		return la_space_interner_intern_hashed_try(edit a:, value: norm, hash: la_constraint_space_hash(norm))
+	return la_space_interner_intern_hashed_try(edit a:, value:, hash:)
+
+@export_abi
+pub fn la_lists_offer(edit a: Slice[u64], domain: u32, data: Slice[u64], hash: u64) -> u64:
+	facets fuel
+	let r=la_lists_try(edit a:, domain:, data:, hash:)
+	return (as_u64(r.status)<<32)|as_u64(r.id)
+
+@export_abi
+pub fn la_lists_lookup(a, data: Slice[u64], hash: u64) -> u32:
+	facets fuel
+	let found=la_space_interner_lookup_hashed(a:, value: la_space_read(data), hash:)
+	if found.present: return found.id
+	return LA_LISTS_NONE
+
+@export_abi
+pub fn la_lists_get(a: Slice[u64], domain, id: u32) -> u32:
+	facets fuel
+	if domain==1:
+		let e=la_exclusion_space_interner_get(a:, id:)
+		return e.rects.start
+	if domain==2:
+		let b=la_break_interner_get(a:, id:)
+		return b.start
+	let p=la_intern_id(a:, id:)
+	if p==0: return 0
+	return p+6
+
+@export_abi
+pub fn la_lists_hold(edit a: Slice[u64], domain, id: u32) -> bool:
+	facets fuel
+	if domain==1: return la_exclusion_space_interner_retain(edit a:, id:)
+	if domain==2: return la_break_interner_retain(edit a:, id:)
+	let v=la_space_interner_retain(edit a:, id:)
+	return v.ok
+
+@export_abi
+pub fn la_lists_release(edit a: Slice[u64], domain, id: u32, edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if domain==1: return la_exclusion_space_interner_release(edit a:, id:)
+	if domain==2: return la_break_interner_release(edit a:, id:)
+	let r=la_space_interner_release_edges(edit a:, id:)
+	dst[0]=la_lists_flag(r.exclusions.present)
+	dst[1]=as_u64(r.exclusions.id)
+	dst[2]=la_lists_flag(r.token.present)
+	dst[3]=as_u64(r.token.id)
+	return r.status

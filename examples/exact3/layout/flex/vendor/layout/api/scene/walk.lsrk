@@ -1,0 +1,139 @@
+record LaSceneModel:
+	root: LaOptionalId
+	records: LaSpan
+
+sum LaSnapshotRequired:
+	Applied
+	SnapshotRequired
+	Invalid
+
+// The map stores 1-based positions. A removed row stays addressable for
+// reinsertion in the same transition. Only the live prefix is published.
+fn la_scene_lookup(map, records: Slice[u64], node, index: u64) -> u32:
+	facets fuel
+	var i=la_scene_hash(node:, index:, cap: map.len)
+	for n in 0..<map.len:
+		if map[i]==0: return i
+		let at=(as_u32(map[i])-1)*LA_SCENE_ROW
+		if records[at+1]==node and records[at+2]==index: return i
+		i=(i+1)%map.len
+	return LA_SCENE_NONE
+
+fn la_scene_edit(edit records: Slice[u64], edit map: Slice[u64], ops: Slice[u64], n, start: u32) -> u32:
+	facets fuel
+	var count=start
+	for pass in 0..<2:
+		for i in 0..<n:
+			let src=i*LA_SCENE_ROW
+			let tag=ops[src]
+			if (tag==LA_SCENE_REMOVE)!=(pass==0): continue
+			let p=la_scene_lookup(map:, records:, node: ops[src+1], index: ops[src+2])
+			if map[p]==0:
+				if tag==LA_SCENE_REMOVE: continue
+				if tag!=LA_SCENE_INSERT: return LA_SCENE_NONE
+				count+=1
+				map[p]=as_u64(count)
+			let at=(as_u32(map[p])-1)*LA_SCENE_ROW
+			if tag==LA_SCENE_REMOVE:
+				records[at]=LA_SCENE_REMOVE
+				continue
+			if tag==LA_SCENE_INSERT:
+				for k in 0..<22:
+					records[at+k]=ops[src+k]
+				continue
+			if records[at]==LA_SCENE_REMOVE: return LA_SCENE_NONE
+			if tag==LA_SCENE_UPDATE:
+				for k in 7..<22:
+					records[at+k]=ops[src+k]
+			if tag==LA_SCENE_REPLACE:
+				for k in 3..<6:
+					records[at+k]=ops[src+k]
+			if tag==LA_SCENE_REORDER: records[at+6]=ops[src+6]
+	return count
+
+@export_abi
+fn la_apply_receipt(edit state: Slice[u64], edit records: Slice[u64], edit map: Slice[u64], ops: Slice[u64]) -> u32:
+	facets fuel
+	if state[0]!=state[1]: return 1
+	let start=as_u32(state[3])
+	let n=ops.len/LA_SCENE_ROW
+	if start+n>records.len/LA_SCENE_ROW or start+n>map.len: return 2
+	for i in 0..<start:
+		let at=i*LA_SCENE_ROW
+		let p=la_scene_lookup(map:, records:, node: records[at+1], index: records[at+2])
+		map[p]=as_u64(i)+1
+	let count=la_scene_edit(edit records:, edit map:, ops:, n:, start:)
+	if count==LA_SCENE_NONE: return 2
+	var live: u32=0
+	for i in 0..<count:
+		if records[i*LA_SCENE_ROW]==LA_SCENE_REMOVE: continue
+		if live!=i:
+			for k in 0..<22:
+				records[live*LA_SCENE_ROW+k]=records[i*LA_SCENE_ROW+k]
+		live+=1
+	state[3]=as_u64(live)
+	state[0]=state[2]
+	return 0
+
+// LIFO order matters for a shared key. The later visit replaces the
+// earlier one, even if its parent has a smaller ordinal.
+@export_abi
+fn la_fresh_walk(rows, edges: Slice[u64], root: u32, x, y: i64, edit stack: Slice[u64], edit map: Slice[u64], edit records: Slice[u64], edit positions: Slice[u64]) -> u32:
+	facets fuel
+	if stack.len<5: return LA_SCENE_NONE
+	stack[0]=la_graph_pair(hi: LA_SCENE_NONE, lo: root)
+	stack[1]=0
+	stack[2]=0
+	stack[3]=as_u64(x)
+	stack[4]=as_u64(y)
+	var depth: u32=1
+	var count: u32=0
+	while depth!=0:
+		depth-=1
+		let p=depth*5
+		let id=as_u32(stack[p])
+		let v=LaSceneVisit(id:, parent: as_u32(stack[p]>>32), xy: stack[p+1], ordinal: as_u32(stack[p+2]))
+		let px=as_i64(stack[p+3])
+		let py=as_i64(stack[p+4])
+		let at=id*LA_GRAPH_WORDS
+		if map.len==0: return LA_SCENE_NONE
+		let slot=la_scene_lookup(map:, records:, node: rows[at], index: rows[at+1]>>32)
+		if slot==LA_SCENE_NONE: return LA_SCENE_NONE
+		if map[slot]==0:
+			count+=1
+			if count>records.len/LA_SCENE_ROW or count>positions.len/3: return LA_SCENE_NONE
+			map[slot]=as_u64(count)
+		let idx=as_u32(map[slot])-1
+		let _=la_scene_store(rows:, edit ops: records, at: idx*LA_SCENE_ROW, tag: LA_SCENE_INSERT, v:)
+		positions[idx*3]=as_u64(px)
+		positions[idx*3+1]=as_u64(py)
+		positions[idx*3+2]=as_u64(id)
+		let n=la_scene_count(rows:, id:)
+		if n>stack.len/5-depth: return LA_SCENE_NONE
+		for i in 0..<n:
+			let edge=la_scene_edge(rows:, id:, idx: i)
+			let xy=edges[edge+1]
+			let dst=depth*5
+			stack[dst]=la_graph_pair(hi: id, lo: as_u32(edges[edge]))
+			stack[dst+1]=xy
+			stack[dst+2]=as_u64(i)
+			stack[dst+3]=as_u64(lu_sum(a: px, b: la_graph_x(xy), subtract: false))
+			stack[dst+4]=as_u64(lu_sum(a: py, b: la_graph_y(xy), subtract: false))
+			depth+=1
+	return count
+
+@export_abi
+fn la_absolute_boxes(rows, edges: Slice[u64], root: u32, x, y: i64, edit stack: Slice[u64], edit map: Slice[u64], edit records: Slice[u64], edit positions: Slice[u64]) -> u32:
+	facets fuel
+	return la_fresh_walk(rows:, edges:, root:, x:, y:, edit stack:, edit map:, edit records:, edit positions:)
+
+@export_abi
+fn la_scene_geometry(row: Slice[u64], edit result: Slice[u64]) -> bool:
+	facets fuel
+	if row.len<LA_GRAPH_WORDS or result.len<15: return false
+	let g=la_geometry_from_ref_fragment(la_graph_read(rows: row, at: 0))
+	result[0]=la_graph_xy(x: g.size.width, y: g.size.height)
+	result[1]=la_graph_optional(g.lines)
+	for i in 6..<19:
+		result[i-4]=row[i]
+	return true

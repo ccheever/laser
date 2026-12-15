@@ -32,3 +32,127 @@ No outstanding loans, jobs, credits or mutable globals survive the call.
 | Path::length, bounds, transformed | svg_length, svg_bounds, svg_transformed | K subdivision stack, extrema and mapped segments |
 
 Rust in oracle/ is test scaffolding only. Shipping code stays unchanged.
+
+## Reproduce
+
+Supply the Exact3 tree in `RUST_TREE`, its commit in `EXACT3_PIN`, the
+compiler and matching checker in `LASER` and `LASER_LEAN_CHECK`, and the
+compiler commit in `K_PIN`. Set `CARGO_TARGET_DIR` and `LASER_CACHE_DIR`
+to scratch directories outside the input trees. The pinned Rust toolchain
+must be active for Cargo and rustc. The check uses Bash, Python 3, Clang,
+an offline Cargo registry, and Node with wasm-ld when available. On macOS
+it uses llvm-ar and Apple's native linker for compatibility with SDK stubs.
+The actual Rust version, host and pins are in [evidence.json](evidence.json).
+
+```bash
+./check.sh
+./check.sh bench
+bash oracle/reference.sh replay-arcs
+```
+
+The first command harvests, verifies, runs mutations, and integrates.
+Any failed comparison with the pinned math reference fails the check.
+The benchmark times 20,000 calls to parse a rectangle. The last command
+isolates the four reported arcs. All scripts locate inputs relative to
+their own directories. Output other than the evidence record goes under
+`$CARGO_TARGET_DIR/svg-parse`. Without wasm-ld the check still verifies
+both targets with Lean and runs native tests, mutations and integration.
+The evidence marks Wasm execution as unavailable.
+
+To build without any Rust source, use the committed K inputs alone.
+The native archive requires an ar that accepts the deterministic flag.
+
+```bash
+out="$LASER_CACHE_DIR/svg-standalone"
+mkdir -p "$out"
+./join.sh >"$out/svg.lsrk"
+"$LASER" build "$out/svg.lsrk" --release --lean --target=native64 --emit-abi "$out"
+./join.sh schema >"$out/schema.lsrk"
+"$LASER" build "$out/schema.lsrk" --release --lean --target=native64 --emit-abi "$out"
+```
+
+[The join](join.sh) includes the base 002 UTF-8 decoder and validator,
+the num and color parsers, and six unchanged files from base/libm at
+[the vendor revision](vendor/revision). [generated.lsrk](generated.lsrk)
+holds the schema IDs. Native and available Wasm runs regenerate those
+bytes. The reader accepts the pinned schema's unescaped ASCII identifiers
+and skips unrelated values. The host provides files and disjoint storage.
+
+## Reference and comparisons
+
+[reference.py](oracle/reference.py) copies the pinned SVG sources into
+scratch. It changes only the eight platform math calls listed there.
+[The second Cargo package](oracle/Cargo.toml) links libm 0.2.16. Both
+builds use the original schema output and Exact3 dependencies. The
+unmodified crate also runs its own tests. It supplies the platform
+observations in [math.rs](oracle/math.rs) and
+[adapter_check.rs](oracle/adapter_check.rs). Platform counts and maximum
+ULP distances are reported separately. The arc distance covers cases
+with equal segment counts, using ordered binary32 words across zero.
+
+[vectors.rs](oracle/vectors.rs) harvests the two Rust test sources and
+adds boundaries and deterministic cases. [replay.lsrk](oracle/replay.lsrk)
+checks output words, failure, progress and order. NaN results compare by
+class. All other values compare bit for bit, including signed zeros.
+In the pinned optimized Rust builds, x86-64 min and max select the
+second operand on opposite signed zeros. On macOS arm64 min selects
+−0 and max selects +0 in either order. The shared color target
+constant selects that rule for extrema and for meet and slice scales.
+For example, a move to (+0,+0) followed by a line to (−0,−0) gives
+a negative-zero origin on both hosts. Reversing them gives +0 on
+x86-64 and −0 on arm64. For a 24-square box with viewport (−0,+0),
+meet uses +0 on x86-64 and −0 on arm64. Every build replays the
+same profile as its host oracle.
+
+The compressed vectors freeze the arm64 run for Rust-free mutation
+testing. Run from this directory with a Wasm linker and Node.
+
+```bash
+kmutate path.lsrk --root "$PWD" --run 'bash oracle/mutation-check.sh'
+kmutate build.lsrk --root "$PWD" --run 'bash oracle/mutation-check.sh schema'
+```
+
+The normal gate checks the regenerated host vectors on all three
+native arms and the linked Wasm module. The isolated runtime mutations
+use Lean-checked development Wasm when available. The schema mutations
+and native fallback use laser test. A compile error cannot earn a
+mutation rejection. [Mutation notes](mutation-survivors.tsv) explain
+equivalent edits. The larger native sweeps also check 1,000,000 arcs,
+caller-built geometry, and the two extreme rotations.
+
+The [adapter](oracle/adapter) emits Rust declarations for the K wire
+constants and obtains IDENTITY, SCALED_ARC_LIMIT and MAX from K.
+Function bodies call K at runtime. Rust const evaluation of pack_rgba is
+unavailable across the FFI. The integration tree retains the original
+lib.rs exports and tests. Shipping Rust stays in place.
+
+## Storage
+
+All rows are u32 words. Floating entries hold f32 bits. Indices and counts
+are u32. Use round-to-nearest-even, gradual underflow and no contraction.
+The default Laser builds use `-ffp-contract=off`. Publish nothing after
+a trap. Its exact charge is unknown.
+
+- Path segments use seven words. Tags 1 through 4 mean Move, Line, Cubic
+  and Close. The next four words hold the two control points, the last
+  two the endpoint. Each command uses nine words for the uppercase verb,
+  seven arguments and the exclusive end. The whole flag includes the
+  nonempty requirement. On full, counts still describe complete commands.
+- Points use x and y. Transform rows use a tag from 1 through 5 in Rust
+  declaration order followed by six arguments padded with zeros. Writers
+  return a row count, 0xfffffffe for short row storage or 0xffffffff for
+  rejection. The CSS and tag byte writers return 0xffffffff on refusal.
+  Pass initialized rows of the corresponding type to geometry readers.
+- Hex and sRGB use bit 32 for success. Paint tags 0 through 9 mean invalid,
+  fixed, light-dark, role, platform, profiled, wide-gamut, none,
+  currentColor and URL. The two payloads carry colours or a half-open URL
+  range in the original input. The caller must copy the ID to retain it.
+
+## Accounting
+
+Seven implementation files cover 1,441 Rust lines and one replayed
+test file covers 94, all at rung 3. The counts use newline characters.
+The oracle has 2,384 lines including the package manifest, test data,
+scripts and seeds, excluding compressed vectors and generated bindings.
+The adapter adds 418 lines. The top-level check and join scripts add
+27 and 20. None of this scaffolding counts as ported Rust.

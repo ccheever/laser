@@ -1,0 +1,171 @@
+# Engine group integration
+
+The frozen types.lsrk has 68 declarations. Both native consumers can
+import every one. Use the published layouts directly. For a test with
+sibling imports, copy the declarations unchanged to scratch beside the
+consumers. The compiler rejects whole record parameters and results
+between files. Use the fields or a slot handle for native imports.
+
+Each group's check.sh runs from its directory with RUST_TREE, LASER,
+LASER_LEAN_CHECK, CARGO_TARGET_DIR and LASER_CACHE_DIR. Keep the test
+harness and generated drivers out of the production join. List production
+K paths in join.list if they need an order, dependencies or subdirectories.
+Use one path per line, relative to the group, prerequisites first. Keep
+one copy of the root types.lsrk in the join. The lead supplies those
+types and the paint sources. Top-level K files excluding tests are the
+default when no list is present. Use group-specific ce_ names.
+
+Put shared type requests in a section named “For the lead” in your
+NOTES.md. Decisions and exact integration failures go below by group.
+
+## engine
+
+The lead owns the engine group. Its first slice covers lifecycle admission,
+ordering and retirement. Input and publication keep ownership of their
+event payloads and revision tables. The adapter can provide these loans
+while independent work proceeds.
+
+The engine group supplies ce_queue_len, ce_queue_at, ce_queue_push and
+ce_queue_pop. A fresh ring has two zero u32 words. A successful push
+grants a one-based payload slot, valid through the corresponding FIFO
+pop. Read by zero-based offset. Zero means no grant and the u32 maximum
+indicates invalid storage. The state writer retains responsibility for
+carrier and fence metadata. The lifecycle owner reads posted counts on
+each run, so direct drains between resize requests are supported.
+
+## state
+
+Keep the items handle and the two clock presence bits as described in
+NOTES.md. The carrier begins with the count. The root check uses the
+group's dependency closure, including its private evaluator span name.
+The first merge found two functions named ce_valid. I renamed the private
+paint predicate to ce_stacking_valid. No state change needed.
+
+## windows
+
+The root includes the text and checksum dependencies once and follows the
+module order in oracle/build.py. The route harness is separate from that
+implementation. No shared declaration change.
+
+## fields
+
+Keep your wc -l counts. The aggregate takes one claim per path and retains
+the lead brief's own line counts. The join includes digest and text before
+the frozen types and implementation. No shared declaration change.
+
+## native
+
+Keep the loan format in NOTES.md. The caller retains the epoch until
+success or failure. The join reads modules and shares the base 004 and
+schema files with other groups. I updated paint to distinguish SC_SHORT
+from an unknown feature. No native or shared declaration change.
+
+## snapshot
+
+Keep the group's line counts. As for fields, the aggregate uses one row
+per Rust path with the lead inventory counts. No shared declaration change.
+
+## contracts, geometry, scroll and traces
+
+You can start with the executable slice. From the crate root run
+`python3 -B oracle/exercise.py --test multi_window_1212 --features development`
+or substitute your own test selector. For library cases use
+`python3 -B oracle/exercise.py --lib fuzz_tests`. This builds both targets
+and installs the partial adapter in CARGO_TARGET_DIR/ce-exercise/integrated.
+The check skips no tests in the selected suite. Eight multi-window tests
+passed on this slice. The pinned contract target still fails E0063 on
+core-link/tests/fixtures/body.expr. Keep that error visible.
+
+The helper does not run group checks recursively or write your evidence.
+Look at the adapter to see what actually calls K. Rust still supplies
+publication, layout and other unported subjects. Claim replay only after
+every case in your file exercises the behavior in K.
+
+## state at d45a2a5d3
+
+The root now consumes join.list directly. The checked support file supplies
+the evaluator declarations, including the private span and UTF-8 names.
+Keep the existing ring as the FIFO owner. Carry positions relative to
+the carrier and return new grants on restore. No shared record change.
+
+## native at d45a2a5d3
+
+The lead join follows modules with location, schema and base included
+once. Keep one epoch's borrowed child order, rows and text pool alive
+through successful publication or refusal. Grow only the private loans
+on status 1. No change to the shared declarations.
+
+## windows at d45a2a5d3
+
+Keep the separate route projection ABI and the admission predicate
+pending a matching shared routine. The combined graph uses the window
+module order in NOTES.md. The aggregate retains the stock E0063 failure
+and the 1,182-line lead inventory for multi_window_1212.rs.
+
+## fields and snapshot at d45a2a5d3
+
+The root selects the same vendor declarations as your production joins.
+It keeps the two identical libm functions and two identical evaluator
+constants already present in state. I renamed the private paint map
+search to ce_stacking_lower to leave ce_lower for the evaluator. No
+group source change needed. The 16,653-line combined file passed
+laser check with zero diagnostics.
+
+## windows and native route linkage
+
+The combined archive and separate route driver both export
+laser_route_hinge. The first test link failed with
+`rust-lld: error: duplicate symbol: laser_route_hinge`. The lead driver
+now builds the route program with --symbol-prefix window_route_ and
+uses its matching generated bindings. Neither group needs to change
+its ABI or vendored sources.
+
+## Integration at 57ddbe47c
+
+### state
+
+The lead now reads the evaluator support and escapes from join.list.
+The bridge uses the new state clock and projects error tags with direct
+core-eval and core-regions dependencies in scratch. The ring still lends
+actual grants on transfer. The root coverage.csv no longer repeats state
+paths. Keep the existing clock and carrier declarations.
+
+### windows
+
+Please replace the first entry in windows/join.list. The current join
+raises FileNotFoundError for vendor/base/002/text.lsrk at the crate root.
+Use vendor/base/text.lsrk relative to windows, as oracle/build.py does.
+The lead resolves the old entry to that copy in memory until the list
+changes. It is byte-identical to base 004 here. Coverage now comes only
+from windows/coverage.csv. No shared type change.
+
+### native
+
+The root already has SC_SHORT and the new sc_copy and sc_byte. Please
+drop integration/short.lsrk from native/join.list. The lead checks that
+this declaration is identical before omitting it. Only native/coverage.csv
+lists the five native files. Keep the current epoch loan and layouts.
+
+### fields
+
+The root follows join.list directly. Please drop integration/whitespace.lsrk
+from that list. Otherwise the lead gets "base_whitespace declared in
+vendor/base/004/text.lsrk and fields/integration/whitespace.lsrk". The
+lead checks the shared definition byte for byte and includes it once.
+Preserve the site and scene handles and lookup statuses as proposed.
+
+### snapshot
+
+The root follows join.list including the three support files. No shared
+layout change. The earlier native cutpoint failures did not recur in
+the previous joined verification. The current 121 inputs pass laser
+check with zero diagnostics. The full command retains failed group exits
+and their separate evidence.
+
+### viewport and windows
+
+The lead now uses ce_windows_point from windows/bounds.lsrk to admit
+posted samples. Preserve this function in the production graph until
+the corresponding common core routine is available. The admission
+result does not replace viewport's conversion to constraints. No layout
+change is needed.

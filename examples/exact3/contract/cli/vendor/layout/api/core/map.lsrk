@@ -1,0 +1,145 @@
+// A hash bucket owns a linked list of keys that produced the same hash.
+// One-based token i owns words 3*i through 3*i+2: hash, tagged previous,
+// next. Freed tokens use next to link the free list. The header records
+// the number live, high water mark and free head. The containing owner
+// supplies hash and equality, and keeps typed key/value pairs by token.
+const LA_MAP_FOUND: u64=0x100000000
+const LA_MAP_COMPARE: u64=0x200000000
+const LA_MAP_GROW: u64=0x300000000
+const LA_MAP_BAD: u64=0x400000000
+
+@export_abi
+fn la_map_len(meta: Slice[u64]) -> u32:
+	facets no_gc
+	if meta.len<3: return 0
+	return as_u32(meta[0])
+
+@export_abi
+fn la_map_empty(meta: Slice[u64]) -> u32:
+	facets no_gc
+	if la_map_len(meta)==0: return 1
+	return 0
+
+fn la_map_live(meta: Slice[u64], id: u32) -> bool:
+	facets no_gc
+	if id==0 or meta.len<3 or id>=meta.len/3: return false
+	return (meta[id*3+1]>>32)==1
+
+@export_abi
+fn la_map_next(meta: Slice[u64], after: u32) -> u32:
+	facets no_gc, fuel
+	if meta.len<3: return 0
+	var id=after
+	let last=as_u32(meta[1])
+	while id<last:
+		id=id+1
+		if la_map_live(meta:, id:): return id
+	return 0
+
+// A read or entry operation starts at id zero. On LA_MAP_COMPARE the
+// caller compares the loaned key with the query and resumes at that id.
+// FOUND and zero are final. No edit may intervene between calls.
+@export_abi
+fn la_map_probe(edit buckets: Slice[u64], meta: Slice[u64], hash: u64, id, equal: u32) -> u64:
+	facets no_gc, fuel
+	if id==0:
+		let head=base_map64(edit slots: buckets, key: hash, op: 0, value: 0)
+		if head==0: return 0
+		if (head>>32)!=1: return LA_MAP_BAD
+		return LA_MAP_COMPARE|as_u64(as_u32(head))
+	if not la_map_live(meta:, id:) or meta[id*3]!=hash: return LA_MAP_BAD
+	if equal!=0: return LA_MAP_FOUND|as_u64(id)
+	let next=meta[id*3+2]
+	if next==0: return 0
+	return LA_MAP_COMPARE|next
+
+// GROW carries the token capacity. Lend (capacity+1)*3 meta words,
+// keeping the current contents and zero-extending. Supply a separate
+// fresh bucket array of capacity*4 words. Rebuild before releasing the
+// previous bucket array. Neither the order nor the token IDs change.
+@export_abi
+fn la_map_rebuild(edit buckets: Slice[u64], meta: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if meta.len<3 or meta.len%3!=0 or buckets.len%4!=0: return 1
+	let capacity=meta.len/3-1
+	if buckets.len/4<capacity or meta[1]>as_u64(capacity): return 1
+	let n=as_u32(meta[1])
+	for i in 0..<n:
+		let at=(i+1)*3
+		if meta[at+1]==LA_MAP_FOUND:
+			let status=base_map64(edit slots: buckets, key: meta[at], op: 1, value: i+1)
+			if status!=0x200000000: return 1
+	return 0
+
+fn la_map_more(capacity: u32) -> u64:
+	facets no_gc
+	if capacity<4: return LA_MAP_GROW|4
+	if capacity>=0x20000000: return LA_MAP_BAD
+	return LA_MAP_GROW|as_u64(capacity<<1)
+
+// Call once after a miss. A hit keeps the original key, as does a set
+// insertion. The caller replaces or lends the existing payload in place.
+@export_abi
+fn la_map_publish(edit buckets: Slice[u64], edit meta: Slice[u64], hash: u64) -> u64:
+	facets no_gc, fuel
+	if meta.len==0: return la_map_more(0)
+	if meta.len<3 or meta.len%3!=0 or buckets.len%4!=0: return LA_MAP_BAD
+	let capacity=meta.len/3-1
+	if buckets.len/4<capacity: return LA_MAP_BAD
+	if meta[0]==as_u64(capacity): return la_map_more(capacity)
+	var id=as_u32(meta[2])
+	if id==0: id=as_u32(meta[1])+1
+	let at=id*3
+	let head=base_map64(edit slots: buckets, key: hash, op: 1, value: id)
+	if (head>>32)>2: return LA_MAP_BAD
+	if meta[2]==0: meta[1]=as_u64(id)
+	else: meta[2]=meta[at+2]
+	meta[at]=hash
+	meta[at+1]=LA_MAP_FOUND
+	var next: u64=0
+	if (head>>32)==1:
+		next=as_u64(as_u32(head))
+		meta[as_u32(next)*3+1]=LA_MAP_FOUND|as_u64(id)
+	meta[at+2]=next
+	meta[0]=meta[0]+1
+	return LA_MAP_FOUND|as_u64(id)
+
+@export_abi
+fn la_map_remove(edit buckets: Slice[u64], edit meta: Slice[u64], id: u32) -> u32:
+	facets no_gc, fuel
+	if not la_map_live(meta:, id:): return 0
+	let at=id*3
+	let prev=as_u32(meta[at+1])
+	let next=as_u32(meta[at+2])
+	if prev==0:
+		var op: u32=1
+		if next==0: op=2
+		// Refusal must preserve the other chain even with a stale loan.
+		let old=base_map64(edit slots: buckets, key: meta[at], op: 0, value: 0)
+		if old!=(LA_MAP_FOUND|as_u64(id)): return 0
+		let _=base_map64(edit slots: buckets, key: meta[at], op:, value: next)
+	else: meta[prev*3+2]=as_u64(next)
+	if next!=0: meta[next*3+1]=LA_MAP_FOUND|as_u64(prev)
+	meta[at+1]=0
+	meta[at+2]=meta[2]
+	meta[2]=as_u64(id)
+	meta[0]=meta[0]-1
+	return 1
+
+// Reserve room for additional absent pairs. Never ask the caller to
+// resize an existing loan downward. A no-op preserves slot identities.
+@export_abi
+fn la_map_reserve(meta: Slice[u64], additional: u64) -> u64:
+	facets no_gc, fuel
+	if meta.len!=0 and (meta.len<3 or meta.len%3!=0): return LA_MAP_BAD
+	if additional>0x20000000: return LA_MAP_BAD
+	let total=as_u64(la_map_len(meta))+additional
+	if total>0x20000000: return LA_MAP_BAD
+	var cap: u32=0
+	if meta.len!=0: cap=meta.len/3-1
+	if as_u64(cap)>=total: return 0
+	while as_u64(cap)<total:
+		let next=la_map_more(cap)
+		if next==LA_MAP_BAD or as_u32(next)<=cap: return LA_MAP_BAD
+		cap=as_u32(next)
+	return LA_MAP_GROW|as_u64(cap)

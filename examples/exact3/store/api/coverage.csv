@@ -1,3 +1,3 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-store/api/src/lib.rs,321,complete,api.lsrk batch.lsrk bytes.lsrk utf8.lsrk,oracle/compare.rs,Static Store and StoreRead contracts implemented by store/memory
-store/api/tests/batch.rs,51,complete,batch_test.lsrk,oracle/replay.lsrk,Native and Wasm compare the actual 4 MiB fixtures
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+store/api/src/lib.rs,320,src,complete,3,store.lsrk native/backing.lsrk,K request protocol and batch arena. Rust keeps trait declarations and blanket forwarding. No dynamic K traits.
+store/api/tests/batch.rs,50,test,replayed,3,batch_test.lsrk,Native and Wasm compare the actual 4 MiB fixtures

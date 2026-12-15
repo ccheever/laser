@@ -1,0 +1,377 @@
+// Sound and bus registration rows. 0 id, 1 source kind (8 for bus),
+// 2..5 stereo/rate/PCM byte offset/word count, 6..11 Hz, seconds, ADSR,
+// 12..17 filter and distance, 18 prefix mask, 19..20 name span,
+// 21..22 preserved prefix span. PCM remains little endian.
+const GA_ROW: u32=24
+
+fn ga_units(x, hi: f32) -> bool:
+	let ga_nil: f32=0.0
+	return x>=ga_nil and x<=hi
+
+@export_abi
+pub fn ga_frames(count, stereo: u64) -> u64:
+	return count/(stereo+1)
+
+@export_abi
+pub fn ga_source_refusal(a: Slice[u64], p: u32) -> u32:
+	let ga_nil: f32=0.0
+	let ga_one: f32=1.0
+	if a[p+1]==0:
+		let n=ga_frames(count: a[p+5], stereo: a[p+2])
+		if a[p+3]==0: return 1
+		if n==0: return 2
+		if a[p+2]==1 and (a[p+5]&1)!=0: return 3
+		if n>=2147483648: return 4
+		return 0
+	let hz=ga_float(a[p+6])
+	if a[p+1]!=5 and not (gm_finite(hz) and hz>ga_nil): return 5
+	let seconds=ga_float(a[p+7])
+	let longest: f32=300.0
+	if not (seconds>ga_nil and seconds<=longest): return 6
+	for i in 8..<12:
+		var hi=longest
+		if i==10: hi=ga_one
+		if not ga_units(x: ga_float(a[p+i]), hi:): return 7
+	return 0
+
+@export_abi
+pub fn ga_filter_refusal(low, high: f32) -> u32:
+	if ga_units(x: low, hi: 1000000.0) and ga_units(x: high, hi: 1000000.0): return 0
+	return 8
+
+@export_abi
+pub fn ga_distance_refusal(model: u64, a, b, c: f32) -> u32:
+	let ga_nil: f32=0.0
+	let valid=ga_units(x: a, hi: 1000000000.0) and ga_units(x: b, hi: 1000000000.0)
+	if model==1:
+		if valid and a<b and ga_units(x: c, hi: 1.0): return 0
+		return 10
+	if valid and a>ga_nil: return 0
+	return 9
+
+fn ga_falloff(x: f64, y: f32) -> f32:
+	let ga_nil: f32=0.0
+	let bits=f64_to_bits(x)
+	var e=as_i32(bits>>52)-1023
+	var m=f64_from_bits((bits&0x000fffffffffffff)|0x3ff0000000000000)
+	if m>1.4142135623730951:
+		e+=1
+		m=m*0.5
+	let t=(m-1.0)/(m+1.0)
+	let t2=t*t
+	var series: f64=0.0
+	for i in 0..<5:
+		series=1.0/u32_to_f64(9-i*2)+t2*series
+	let log=i32_to_f64(e)+t*series*(2.0/0.6931471805599453)
+	let power=(-f32_to_f64(y))*log
+	if power< -126.0: return ga_nil
+	let n=as_i64(0)-%f64_to_i64_sat(0.5-power)
+	let g=(power-i64_to_f64(n))*0.6931471805599453
+	var r: f64=1.0
+	for j in 0..<7:
+		r=1.0+g*r/u32_to_f64(7-j)
+	return f64_to_f32(r*f64_from_bits(as_u64(n+%1023)<<52))
+
+@export_abi
+pub fn ga_distance_gain(model: u64, a, b, c, d: f32, seed: u32) -> f32:
+	let ga_one: f32=1.0
+	if seed==57 or (model==0 and a==ga_one and b==ga_one and seed!=59):
+		return ga_one/gm_max(a: d, b: ga_one)
+	let far=gm_max(a: d, b: a)
+	if model==0: return a/(a+b*(far-a))
+	if model==1:
+		var distance=gm_min(a: far, b:)
+		if seed==58: distance=far
+		return ga_one-c*(distance-a)/(b-a)
+	if seed==60: return ga_falloff(x: f32_to_f64(far/a), y: b)
+	return ga_falloff(x: f32_to_f64(far)/f32_to_f64(a), y: b)
+
+@export_abi
+pub fn ga_lookup(a: Slice[u64], id: u64) -> u32:
+	let n=a.len/GA_ROW
+	for i in 0..<n:
+		if a[i*GA_ROW]==id: return i*GA_ROW
+	return GD_NONE
+
+fn ga_heard_refusal(a: Slice[u64], p: u32) -> u32:
+	let filter=ga_filter_refusal(low: ga_float(a[p+12]), high: ga_float(a[p+13]))
+	if filter!=0: return filter
+	return ga_distance_refusal(model: a[p+14], a: ga_float(a[p+15]), b: ga_float(a[p+16]), c: ga_float(a[p+17]))
+
+// One logical insert per call. Report room for retry before publishing.
+@export_abi
+pub fn ga_register(edit a: Slice[u64], edit data: Slice[u8], name: Slice[u8], params: Slice[u64], pcm: Slice[i32], op, used, size: u32, edit err: Slice[u64]) -> u32:
+	let ga_nil: f32=0.0
+	let ga_one: f32=1.0
+	if err.len<4 or params.len<GA_ROW or used>a.len or size>data.len or used%GA_ROW!=0: return 8
+	if not gd_utf8(name): return 472
+	let id=gd_fnv1a(name)
+	err[0]=id
+	let at=ga_lookup(a: a.take(used), id:)
+	if op>=2:
+		let why=ga_heard_refusal(a: params, p: 0)
+		if why!=0:
+			err[1]=as_u64(why)
+			return 475
+		if at==GD_NONE: return 464
+		if op==2:
+			a[at+12]=params[12]
+			a[at+13]=params[13]
+		else:
+			for j in 14..<18:
+				a[at+j]=params[j]
+		var mask: u64=0
+		if ga_float(a[at+12])!=ga_nil or ga_float(a[at+13])!=ga_nil: mask=1
+		if a[at+14]!=0 or ga_float(a[at+15])!=ga_one or ga_float(a[at+16])!=ga_one: mask=mask|2
+		a[at+18]=mask
+		a[at+22]=0
+		return 0
+	if op==1:
+		let why=ga_source_refusal(a: params, p: 0)
+		if why!=0:
+			err[1]=as_u64(why)
+			return 475
+		if params[1]==0 and params[5]!=as_u64(pcm.len): return 8
+	if at!=GD_NONE:
+		if op==0: return 476
+		return 477
+	if as_u64(size)+as_u64(name.len)+as_u64(pcm.len)*2>as_u64(data.len) or a.len-used<GA_ROW: return 8
+	let base=gd_copy(edit dst: data, at: size, src: name)
+	for j in 0..<pcm.len:
+		let x=as_u32(pcm[j])
+		data[base+j*2]=as_u8(x)
+		data[base+j*2+1]=as_u8(x>>8)
+	for j in 0..<GA_ROW:
+		a[used+j]=params[j]
+	a[used]=id
+	a[used+4]=as_u64(base)
+	a[used+19]=as_u64(size)
+	a[used+20]=as_u64(name.len)
+	err[2]=as_u64(used+GA_ROW)
+	err[3]=as_u64(base+pcm.len*2)
+	return 0
+
+fn ga_bank_name(edit dst: Slice[u8], pos: u32, a: Slice[u64], p: u32, data: Slice[u8]) -> u32:
+	let bytes=data.tail(as_u32(a[p+19]))
+	return gd_bytes(edit dst:, at: pos, src: bytes.take(as_u32(a[p+20])), text: true)
+
+@export_abi
+pub fn ga_bank_encode(buses, a: Slice[u64], data: Slice[u8], edit dst: Slice[u8]) -> u32:
+	let count=buses.len/GA_ROW
+	var pos=gd_len(edit dst:, at: 0, size: as_u64(count-1))
+	for i in 1..<count:
+		pos=ga_bank_name(edit dst:, pos:, a: buses, p: i*GA_ROW, data:)
+	let n=a.len/GA_ROW
+	pos=gd_len(edit dst:, at: pos, size: as_u64(n))
+	for i in 0..<n:
+		let p=i*GA_ROW
+		pos=ga_bank_name(edit dst:, pos:, a:, p:, data:)
+		if a[p+22]!=0:
+			let raw=data.tail(as_u32(a[p+21]))
+			pos=gd_copy(edit dst:, at: pos, src: raw.take(as_u32(a[p+22])))
+		else:
+			if (a[p+18]&1)!=0:
+				pos=gd_put(edit dst:, at: pos, kind: 1, bits: 6)
+				for j in 12..<14:
+					pos=gd_put(edit dst:, at: pos, kind: 9, bits: a[p+j])
+			if (a[p+18]&2)!=0:
+				pos=gd_put(edit dst:, at: pos, kind: 1, bits: 7)
+				pos=gd_put(edit dst:, at: pos, kind: 1, bits: a[p+14])
+				for j in 15..<18:
+					pos=gd_put(edit dst:, at: pos, kind: 9, bits: a[p+j])
+		let tag=a[p+1]
+		pos=gd_put(edit dst:, at: pos, kind: 1, bits: tag)
+		if tag==0:
+			pos=gd_put(edit dst:, at: pos, kind: 0, bits: a[p+2])
+			pos=gd_put(edit dst:, at: pos, kind: 3, bits: a[p+3])
+			let pcm=data.tail(as_u32(a[p+4]))
+			pos=gd_bytes(edit dst:, at: pos, src: pcm.take(as_u32(a[p+5])*2), text: false)
+		else:
+			for j in 6..<12:
+				if j==6 and tag==5: continue
+				pos=gd_put(edit dst:, at: pos, kind: 9, bits: a[p+j])
+	return pos
+
+fn ga_get(edit r: GDReader, src: Slice[u8], kind: u32) -> u64:
+	if r.code!=0: return 0
+	return gd_read(edit r:, src:, kind:)
+
+fn ga_bank_read(edit r: GDReader, src: Slice[u8], edit a: Slice[u64], p, seed: u32, plain: bool) -> u32:
+	let ga_one: f32=1.0
+	let start=r.pos
+	var tag=ga_get(edit r:, src:, kind: 1)
+	if plain and (tag==6 or tag==7): return 486
+	a[p+15]=ga_bits(ga_one)
+	a[p+16]=ga_bits(ga_one)
+	if tag==6:
+		a[p+18]=1
+		a[p+12]=ga_get(edit r:, src:, kind: 9)
+		a[p+13]=ga_get(edit r:, src:, kind: 9)
+		tag=ga_get(edit r:, src:, kind: 1)
+	if tag==7:
+		a[p+18]=a[p+18]|2
+		let at=r.pos
+		let model=ga_get(edit r:, src:, kind: 1)
+		a[p+14]=model
+		for j in 15..<18:
+			a[p+j]=ga_get(edit r:, src:, kind: 9)
+		if r.code!=0: return 472
+		if model>2 or (model!=1 and a[p+17]!=0):
+			r.at=at
+			return 472
+		tag=ga_get(edit r:, src:, kind: 1)
+	if r.code!=0: return 472
+	a[p+21]=as_u64(start)
+	a[p+22]=as_u64(r.pos-start-1)
+	if seed==61:
+		for j in 12..<18:
+			a[p+j]=0
+		a[p+15]=ga_bits(ga_one)
+		a[p+16]=ga_bits(ga_one)
+	a[p+1]=tag
+	if tag>5:
+		r.at=r.pos
+		return 472
+	if tag==0:
+		a[p+2]=ga_get(edit r:, src:, kind: 0)
+		a[p+3]=ga_get(edit r:, src:, kind: 3)
+		if r.code!=0: return 472
+		let at=r.pos
+		let n=gd_blob(edit r:, src:, text: false)
+		if n%2!=0:
+			r.at=at
+			return 472
+		a[p+4]=as_u64(r.pos-n)
+		a[p+5]=as_u64(n/2)
+	else:
+		for j in 6..<12:
+			if j==6 and tag==5: continue
+			a[p+j]=ga_get(edit r:, src:, kind: 9)
+	if r.code!=0: return 472
+	return 0
+
+@export_abi
+pub fn ga_bank_decode(src: Slice[u8], edit buses: Slice[u64], edit a: Slice[u64], seed: u32, plain: bool, edit info: Slice[u64]) -> u32:
+	var r=gd_reader()
+	let nb=gd_length(edit r:, src:, count: true)
+	if info.len<4 or ga_bank_new(edit buses:)!=0: return 8
+	for i in 0..<nb:
+		let n=gd_blob(edit r:, src:, text: true)
+		if r.code!=0: break
+		let p=(i+1)*GA_ROW
+		if i+1>=buses.len/GA_ROW: return 8
+		let bytes=src.tail(r.pos-n)
+		let id=gd_fnv1a(bytes.take(n))
+		if ga_lookup(a: buses.take(p), id:)!=GD_NONE:
+			info[0]=id
+			return 473
+		buses[p]=id
+		buses[p+19]=as_u64(r.pos-n)
+		buses[p+20]=as_u64(n)
+	if r.code!=0:
+		info[0]=as_u64(r.at)
+		return 472
+	let ns=gd_length(edit r:, src:, count: true)
+	for i in 0..<ns:
+		let n=gd_blob(edit r:, src:, text: true)
+		if r.code!=0: break
+		let p=i*GA_ROW
+		if i>=a.len/GA_ROW: return 8
+		let bytes=src.tail(r.pos-n)
+		let id=gd_fnv1a(bytes.take(n))
+		for j in 0..<GA_ROW:
+			a[p+j]=0
+		a[p]=id
+		a[p+19]=as_u64(r.pos-n)
+		a[p+20]=as_u64(n)
+		info[0]=id
+		let status=ga_bank_read(edit r:, src:, edit a:, p:, seed:, plain:)
+		if status==472: info[0]=as_u64(r.at)
+		if status!=0: return status
+		if ga_lookup(a: a.take(p), id:)!=GD_NONE: return 474
+		var why=ga_source_refusal(a:, p:)
+		if why==0: why=ga_heard_refusal(a:, p:)
+		if why!=0:
+			info[1]=as_u64(why)
+			return 475
+	if not gd_end(edit r:, limit: src.len):
+		info[0]=as_u64(r.at)
+		return 472
+	info[2]=as_u64((nb+1)*GA_ROW)
+	info[3]=as_u64(ns*GA_ROW)
+	return 0
+
+// Constructors share the registration layout, even before the name and
+// PCM offsets are bound. Leave raw sample ownership with the provider.
+@export_abi
+pub fn ga_source_defaults(edit a: Slice[u64], rate, channels: u32, low, high: f32) -> u32:
+	for i in 0..<GA_ROW:
+		a[i]=0
+	if channels==2: a[2]=1
+	a[3]=as_u64(rate)
+	a[10]=ga_bits(1.0)
+	a[12]=ga_bits(low)
+	a[13]=ga_bits(high)
+	a[15]=ga_bits(1.0)
+	a[16]=ga_bits(1.0)
+	return GA_ROW
+
+@export_abi
+pub fn ga_bank_room(op, used, size, name, samples: u32, edit request: Slice[u64]) -> bool:
+	request[0]=as_u64(used)
+	request[1]=as_u64(size)
+	if op<2:
+		request[0]=request[0]+as_u64(GA_ROW)
+		request[1]=request[1]+as_u64(name)+2*as_u64(samples)
+	return request[0]<=4294967295 and request[1]<=4294967295
+
+@export_abi
+pub fn ga_bank_capacity(cap: u32) -> u32:
+	if cap==0: return 16*GA_ROW
+	if cap>2147483647: return 0
+	return cap*2
+
+@export_abi
+pub fn ga_bank_bytes(buses, sounds, bytes: u32) -> u64:
+	let size=8+as_u64(bytes)+64*((as_u64(buses)+as_u64(sounds))/as_u64(GA_ROW))
+	if size>4294967295: return GA_MAX
+	return size
+
+@export_abi
+pub fn ga_sound_reason(code: u32, edit dst: Slice[u8]) -> u32:
+	if code==1: return gd_copy(edit dst:, at: 0, src: b"samples have a rate above zero")
+	if code==2: return gd_copy(edit dst:, at: 0, src: b"samples hold one frame or more")
+	if code==3: return gd_copy(edit dst:, at: 0, src: b"stereo samples hold a left and a right for each frame")
+	if code==4: return gd_copy(edit dst:, at: 0, src: b"samples hold fewer than 2^31 frames")
+	if code==5: return gd_copy(edit dst:, at: 0, src: b"an oscillator's frequency is finite and above zero")
+	if code==6: return gd_copy(edit dst:, at: 0, src: b"a sound lasts more than zero seconds and at most 300")
+	if code==7: return gd_copy(edit dst:, at: 0, src: b"an envelope's times are from 0 to 300 seconds and its sustain from 0 to 1")
+	if code==8: return gd_copy(edit dst:, at: 0, src: b"a filter's cutoffs are from 0 to 10^6 Hz")
+	if code==9: return gd_copy(edit dst:, at: 0, src: b"an inverse or exponential model's values are from 0 to 10^9, its reference above 0")
+	if code==10: return gd_copy(edit dst:, at: 0, src: b"a linear model's values are from 0 to 10^9, its max above its reference, its rolloff at most 1")
+	return 0
+
+// The initial bus has a static name. Encoded banks omit this implicit row.
+@export_abi
+pub fn ga_bank_new(edit buses: Slice[u64]) -> u32:
+	if buses.len<GA_ROW: return 8
+	let width=ga_source_defaults(edit a: buses, rate: 0, channels: 1, low: 0.0, high: 0.0)
+	buses[0]=gd_fnv1a(b"master")
+	buses[1]=8
+	buses[19]=GA_MAX
+	buses[20]=6
+	return 0
+
+@export_abi
+pub fn ga_bank_entry(row: Slice[u64], data: Slice[u8], edit span: Slice[u64]) -> bool:
+	if row.len<GA_ROW or span.len<3: return false
+	let start=row[19]
+	let n=row[20]
+	if start==GA_MAX:
+		if row[0]!=gd_fnv1a(b"master") or row[1]!=8 or n!=6: return false
+	else:
+		if start>as_u64(data.len) or n>as_u64(data.len)-start: return false
+	span[0]=row[0]
+	span[1]=start
+	span[2]=n
+	return true

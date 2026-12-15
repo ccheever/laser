@@ -1,0 +1,93 @@
+fn la_pg_replay_hash(meta, pool: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var cursor=LaIndexPair(first: 0, second: 0)
+	var key=la_page_key_slot(lo: 0, hi: 0)
+	var hash: u32=0
+	let n=la_pages_len(meta)
+	for i in 0..<n:
+		let found=la_pages_iter(meta:, pool:, edit cursor:, edit key:)
+		if found==0: return 0xffffffff
+		let halves=key.lo^key.hi
+		hash=(hash*%65599)^as_u32(halves)^as_u32(halves>>32)^as_u32(found)
+	return hash
+
+fn la_pg_queued(n: u64) -> u32:
+	facets no_gc
+	if n<=8: return 0
+	return as_u32(n)+1
+
+fn la_pg_check_retirement(edit meta: Slice[u64], pool: Slice[u64], owned, expected: u32) -> u64:
+	facets no_gc, fuel
+	var info: FixedArray[u64, 4]=fixed_new()
+	let code=la_pages_retire(meta:, needs_drop: owned, edit reply: info.as_mut_slice())
+	if code!=0: return LA_PAGE_LIMIT
+	let mode=as_u32(info[2])
+	var steps=la_pg_queued(info[0])+la_pg_queued(info[1])
+	var freed: u32=0
+	var hash: u32=0
+	while true:
+		let item=la_pages_release(edit meta:, pool:, mode:)
+		if mode==2:
+			steps=steps+1
+			hash=hash*%65599
+			if item>1: hash=hash^as_u32(item)
+		if item==0: break
+		freed=freed+1
+	if mode==1:
+		if as_u64(freed)!=info[3]: return LA_PAGE_LIMIT
+		steps=steps+la_pg_queued(info[3])
+	if steps!=expected or not la_pages_is_empty(meta): return LA_PAGE_LIMIT
+	if mode==2: return LA_PAGE_SOME|as_u64(hash)
+	return 0
+
+@export_abi
+fn la_pages_replay(edit meta: Slice[u64], edit pool: Slice[u64], data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not la_pages_default(edit meta:) or data.len%40!=0: return 1
+	let n=data.len/40
+	for i in 0..<n:
+		let p=i*40
+		let op=data.read_u32_le(p)
+		let lo=as_u64(data.read_u32_le(p+4))|(as_u64(data.read_u32_le(p+8))<<32)
+		let hi=as_u64(data.read_u32_le(p+12))|(as_u64(data.read_u32_le(p+16))<<32)
+		let key=la_page_key_slot(lo:, hi:)
+		let value=data.read_u32_le(p+20)
+		var made: u32=0
+		var answer: u64=0
+		if op==20 or op==22:
+			answer=la_pages_insert(edit meta:, edit pool:, key:, value:)
+		if op==21:
+			answer=la_pages_get_or_insert_with(meta:, pool:, key:)
+			if answer==LA_PAGE_MAKE:
+				made=1
+				let old=la_pages_insert(edit meta:, edit pool:, key:, value:)
+				if old!=0: return i+1
+				answer=LA_PAGE_SOME|as_u64(value)
+		if op==23: answer=la_pages_remove(edit meta:, edit pool:, key:)
+		if op==24: answer=la_pages_find(meta:, pool:, key:)
+		if op==25: answer=la_pages_find_mut(meta:, pool:, key:)
+		if op==26: answer=la_pages_pop(edit meta:, edit pool:)
+		if op==27: answer=LA_PAGE_SOME|as_u64(la_pages_len(meta))
+		if op==28: answer=LA_PAGE_SOME|as_u64(la_bit(la_pages_is_empty(meta)))
+		if op==29: answer=LA_PAGE_SOME|as_u64(la_pg_replay_hash(meta:, pool:))
+		if op==36:
+			let repeat=as_u32(lo)
+			for j in 0..<repeat:
+				if la_pages_pop(edit meta:, edit pool:)!=0: return i+1
+				if la_pages_len(meta)!=0: return i+1
+		if op==37 or op==38:
+			let expected=as_u64(data.read_u32_le(p+28))|(as_u64(data.read_u32_le(p+24))<<32)
+			for j in 0..<value:
+				if op==37: answer=la_pages_find(meta:, pool:, key:)
+				else: answer=la_pages_find_mut(meta:, pool:, key:)
+				if answer!=expected or la_pages_len(meta)!=data.read_u32_le(p+36): return i+1
+		if op==35:
+			let _=la_pages_default(edit meta:)
+		if op==30 or op==34:
+			answer=la_pg_check_retirement(edit meta:, pool:, owned: la_bit(op==34), expected: value)
+			let _=la_pages_default(edit meta:)
+		if (answer>>32)!=as_u64(data.read_u32_le(p+24)): return i+1
+		if as_u32(answer)!=data.read_u32_le(p+28): return i+1
+		if made!=data.read_u32_le(p+32): return i+1
+		if la_pages_len(meta)!=data.read_u32_le(p+36): return i+1
+	return 0

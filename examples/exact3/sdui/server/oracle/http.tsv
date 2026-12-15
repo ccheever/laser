@@ -1,0 +1,72 @@
+transport	b"POST"	b"GET"	route_15
+transport	return 10	return 9	route_32
+transport	state[0]+=1	state[0]+=2	action_0
+transport	state[1]+=1	state[1]+=2	action_1
+transport	1-state[2]	state[2]	action_2
+transport	s[i+1]==120	s[i+1]==88	http_0
+transport	0xffffffffffffffff-x	0xfffffffffffffffe-x	http_4
+transport	flags+=4	flags+=2	http_0
+transport	v[0]!=0	v[0]==0	http_1
+transport	n<16	n<=16	chunk_3
+transport	dst[end]=13	dst[end]=10	chunk_1
+transport	failed or event>2	failed and event>2	chunk_0
+messages	if present:	if not present:	display_1
+messages	v=v/10	v=v/11	display_3
+messages	s.len>b.len-at	s.len>=b.len-at	display_0
+messages	return 5	return 4	display_5
+messages	return 3	return 4	display_3
+messages	status==2: return ss_msg_put(edit b:,at:,s: b"JSONL	status==1: return ss_msg_put(edit b:,at:,s: b"JSONL	message_0
+messages	status==3 and op.len==0	status==4 and op.len==0	message_1
+messages	b"unknown op '"	b"known op '"	message_2
+messages	b"forbidden non-text string sink '"	b"non-text string sink '"	message_3
+messages	b"raw CSS string	b"CSS string	message_4
+messages	b"unrecognized field '"	b"unknown field '"	message_5
+messages	b"cannot finalize	b"can finalize	message_7
+messages	b"append {	b"prepend {	message_8
+scope	op<=2	op<2	scope_2
+scope	op<=4	op<4	scope_4
+scope	op==5	op==6	scope_5
+scope	op<=7	op<7	scope_7
+scope	return 129	return 128	scope_9
+scope	rows[start+1]-=1	rows[start+1]-=0	scope_8
+scope	span+as_u64(base)	span+0	scope_10
+scope	cursor[2]+=1	cursor[2]+=2	scope_0
+scope	kids.len>rows.len-start-prefix	kids.len>=rows.len-start-prefix	scope_1
+hub	return j+1	return j	directory_4
+hub	n==dir.len-2	n>dir.len-2	directory_2
+hub	keys[lo+j]=name[j]	keys[lo+j]=0	directory_2
+hub	dir[1]=n+1	dir[1]=n	directory_3
+hub	return 4294967297	return 1	directory_5
+hub	state[0]>=capacity	state[0]>capacity	fanout_2
+hub	if event==1	if event!=1	fanout_2
+hub	state[0]=state[2]	state[0]=0	fanout_3
+hub	state[2]=0	state[2]=1	fanout_4
+request	upper: false	upper: true	request_6
+request	i=2	i=0	request_6
+request	dir[1]+=2	dir[1]+=1	request_5
+request	order<=0	order>=0	request_8
+request	if c==line.len	if c!=line.len	request_1
+request	dir[2]=1	dir[2]=0	request_3
+request	stop: line.len	stop: c	request_8
+request	b"HTTP/1.1 	b"HTTP/1.0 	reply_0
+request	i%2==0	i%2!=0	reply_2
+request	if at<0: return ss_msg_put	if at<=0: return ss_msg_put	inject_3
+request	/demo.css	/test.css	inject_2
+parser_messages	n==token	n!=token	texmsg_7
+parser_messages	code==1:	code==0:	texmsg_0
+parser_messages	TeX token budget	TeX byte budget	texmsg_1
+parser_messages	depth 12	depth 11	texmsg_2
+parser_messages	code==13	code==14	texmsg_12
+parser_messages	unexpected trailing TeX token: RBrace	unexpected trailing TeX token: LBrace	texmsg_15
+parser_messages	unterminated string	unterminated number	exprmsg_0
+parser_messages	max depth 16	max depth 15	exprmsg_1
+parser_messages	unknown identifier	unknown symbol	exprmsg_2
+parser_messages	in template	in widget	exprmsg_3
+request	command>10	command>=10	endpoint_0
+request	not ok or command	ok or command	endpoint_1
+request	n: u32=36	n: u32=35	endpoint_1
+request	n=16	n=15	static_1
+request	n>=3 and rel	n>3 and rel	static_7
+request	n>=4 and rel.eq_at(n-4,b".css")	n>4 and rel.eq_at(n-4,b".css")	static_4
+request	n>=5 and rel	n>=7 and rel	static_5
+request	r|4294967296	r|0	static_1

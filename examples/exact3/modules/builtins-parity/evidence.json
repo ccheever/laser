@@ -1,0 +1,117 @@
+{
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "setup": [
+    "rustc --version",
+    "(cd $LASER_SOURCE && git rev-parse HEAD)",
+    "(cd $WORK && cargo tree --offline)",
+    "(cd $WORK && cargo run --offline --locked --quiet -p exact-module-registry --example vectors)"
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "f7255f63706ab6f36b2b89a572a665fe35470f26abfb0b158b1f0ac2d4438fe4",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rust_lines": {
+    "lib.rs": 158,
+    "tests.rs": 73
+  },
+  "source_sha256": "a25586b8b898e7c45202f1b1affcd2d2f5a3796189b52d3e3126c0a4419041ab",
+  "rung2": {
+    "vectors": 52,
+    "sha256": "adc498047592d5797b0cbcb73afca644a7d8c80296fc797528df4fbe82dfad29",
+    "commands": [
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/replay.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json"
+    ],
+    "refused": [
+      "return 3|return 0",
+      "text.len==0 and url.len==0|text.len!=0 and url.len==0",
+      "(mask&1)!=0|(mask&1)==0",
+      "b\"file\"|b\"film\"",
+      "if c==58|if c==59",
+      "grant): return 0|grant): return 1",
+      "if ok: return 0|if ok: return 1",
+      "state[2]+1|state[2]+2",
+      "state[j+4]==arg|state[j+4]!=arg",
+      "if state[3]>0|if state[3]>1",
+      "state[1]=1|state[1]=0",
+      "apple-idle-timer|apple-idle-times",
+      "v>255|v>254",
+      "if (seen&bit)!=0|if (seen&bit)==32",
+      "bit=4|bit=1",
+      "state[1]==0 and state[3]|state[1]!=0 and state[3]"
+    ],
+    "supplemental": 6,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 58
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/module-audit/builtins-parity/port.lsrk --lean --target=native64 --json",
+      "$LASER build $CARGO_TARGET_DIR/module-audit/builtins-parity/port.lsrk --target=native64 --lean --release --emit-abi $CARGO_TARGET_DIR/module-audit/builtins-parity --static-lib $CARGO_TARGET_DIR/module-audit/builtins-parity/libport.a",
+      "$LASER verify $CARGO_TARGET_DIR/module-audit/builtins-parity/port.lsrk --lean --target=wasm32 --json",
+      "$LASER build $CARGO_TARGET_DIR/module-audit/builtins-parity/replay.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "node $CRATE/oracle/wasm.js replay.wasm"
+    ],
+    "native64": {
+      "approved": 301,
+      "residual": 145
+    },
+    "wasm32": {
+      "approved": 301,
+      "residual": 145
+    },
+    "wasm_tests": 58
+  },
+  "rung3": {
+    "commands": [
+      "(cd $WORK && cargo test --offline --locked --lib -p exact-builtins-parity)",
+      "(cd $WORK && cargo test --offline --locked --lib -p exact-module-registry)",
+      "(cd $WORK && cargo test --offline --locked --lib -p exact-builtins-parity -- runtime::)"
+    ],
+    "runtime_sha256": "5ff3d4f74c0119e38a8ff713f27e3e6009742c8fcc79aadea2f3074ce64d97ac",
+    "adapter_sha256": "d6a276f27ce6bc0a01d283271f264718b89407a64329675dbcefa88125e96000",
+    "dependent_tests_sha256": "c21864053a557788636071111a9f6b1d610ac0187735c8bd99507d36a29da012",
+    "tests_sha256": "e666c46ff32d3d95e580fd9b614d6a8e4c38ec52e64114f621851ac266cc0fad",
+    "crate": [
+      "tests::open_url_wakelock_and_share_work_across_desktop_and_mobile_backends",
+      "tests::seeded_refuses_ungranted_open_url_honest_android_no_handler_and_bad_share"
+    ],
+    "crate_passed": 2,
+    "dependent": [
+      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
+      "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
+      "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
+      "tests::unknown_declaration_entry_refuses_before_writing",
+      "tests::seeded_declaration_drift_refuses_mutated_operation_result",
+      "tests::exported_declarations_match_all_13_schemas_without_drift",
+      "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
+      "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
+      "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
+      "tests::e13_app_local_composition_drive_scoped_secrets_and_live_swift6_interface"
+    ],
+    "dependent_passed": 10,
+    "runtime": [
+      "runtime::codecs_and_callbacks",
+      "runtime::exhausted_token"
+    ]
+  }
+}

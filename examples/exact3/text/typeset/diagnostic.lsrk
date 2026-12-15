@@ -1,0 +1,141 @@
+// Count the entire message on short storage. A caller can resize and
+// repeat the pure check without publishing a truncated diagnostic.
+fn typeset_byte(edit dst: Slice[u8], at: u32, x: u32) -> u32:
+	if at<dst.len: dst[at]=as_u8(x)
+	return at+1
+
+fn typeset_digits(edit dst: Slice[u8], at: u32, x: u64, radix: u64) -> u32:
+	facets no_gc, fuel
+	var scale: u64=1
+	var p=at
+	while scale<=x/radix:
+		// The quotient guard bounds this product even on freestanding Wasm.
+		scale=scale*%radix
+	while scale>0:
+		let digit=as_u32((x/scale)%radix)
+		var c=digit+48
+		if digit>9: c=digit+87
+		p=typeset_byte(edit dst:, at: p, x: c)
+		scale=scale/radix
+	return p
+
+fn typeset_quote(edit dst: Slice[u8], at, x: u32) -> u32:
+	facets no_gc, fuel
+	var p=typeset_byte(edit dst:, at:, x: 39)
+	var lo=0
+	var hi=TYPESET_ESCAPES.len/4
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if TYPESET_ESCAPES.read_u32_le(mid*4)<=x:
+			lo=mid+1
+		else:
+			hi=mid
+	if (lo&1)==0:
+		var temp: FixedArray[u8, 4]=fixed_new()
+		let bytes: MutSlice[u8]=temp.as_mut_slice()
+		let n=base_emit(edit dst: bytes, at: 0, x:)
+		for i in 0..<n:
+			p=typeset_byte(edit dst:, at: p, x: as_u32(bytes[i]))
+	else:
+		p=typeset_byte(edit dst:, at: p, x: 92)
+		var code=x
+		if x==9: code=116
+		if x==10: code=110
+		if x==13: code=114
+		if x==0: code=48
+		if x==39 or x==92 or x==9 or x==10 or x==13 or x==0:
+			p=typeset_byte(edit dst:, at: p, x: code)
+		else:
+			p=typeset_byte(edit dst:, at: p, x: 117)
+			p=typeset_byte(edit dst:, at: p, x: 123)
+			p=typeset_digits(edit dst:, at: p, x: as_u64(x), radix: 16)
+			p=typeset_byte(edit dst:, at: p, x: 125)
+	return typeset_byte(edit dst:, at: p, x: 39)
+
+// Layout coordinates are multiples of 1/64. Decimal expansion terminates.
+fn typeset_position(edit dst: Slice[u8], at, raw: u32) -> u32:
+	facets no_gc, fuel
+	var p=at
+	var x=raw
+	if as_i32(raw)<0:
+		p=typeset_byte(edit dst:, at: p, x: 45)
+		x=0-%raw
+	p=typeset_digits(edit dst:, at: p, x: as_u64(x/64), radix: 10)
+	var r=x%64
+	if r!=0: p=typeset_byte(edit dst:, at: p, x: 46)
+	while r!=0:
+		r=r*10
+		p=typeset_byte(edit dst:, at: p, x: 48+r/64)
+		r=r%64
+	return p
+
+// # is the line number, A..D the diagnostic arguments. Other markers
+// represent a quoted scalar, fixed-point position, wide offset or list.
+fn typeset_format(f: Slice[u8], e: TypesetProblem, work: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=0
+	for i in 0..<f.len:
+		let x=as_u32(f[i])
+		if x==35 or (x>=65 and x<=68) or x==87:
+			var v=as_u64(e.number)
+			if x==65: v=e.a
+			if x==66: v=e.b
+			if x==67: v=as_u64(e.c)
+			if x==68: v=as_u64(e.d)
+			if x==87: v=(e.b<<32)|e.a
+			p=typeset_digits(edit dst:, at: p, x: v, radix: 10)
+		else if x==81:
+			p=typeset_quote(edit dst:, at: p, x: as_u32(e.a))
+		else if x==80:
+			p=typeset_position(edit dst:, at: p, raw: as_u32(e.b))
+		else if x==76:
+			let count=as_u32(e.a)
+			for j in 0..<count:
+				if j>0:
+					p=typeset_byte(edit dst:, at: p, x: 44)
+					p=typeset_byte(edit dst:, at: p, x: 32)
+				p=typeset_digits(edit dst:, at: p, x: as_u64(work[2*j]), radix: 10)
+				p=typeset_byte(edit dst:, at: p, x: 46)
+				p=typeset_byte(edit dst:, at: p, x: 46)
+				p=typeset_digits(edit dst:, at: p, x: as_u64(work[2*j+1]), radix: 10)
+		else:
+			p=typeset_byte(edit dst:, at: p, x:)
+	return p
+
+@export_abi
+fn typeset_law(text: Slice[u8], v: Slice[u32], edit work: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let e=typeset_check(text:, v:, edit work:)
+	if e.code==0: return 0
+	if e.code==1: return typeset_format(f: b"line # holds bytes A..B where byte C begins the next line", e:, work:, edit dst:)
+	if e.code==2: return typeset_format(f: b"line # ends at byte A, inside a character", e:, work:, edit dst:)
+	if e.code==3: return typeset_format(f: b"line # has its baseline below its box", e:, work:, edit dst:)
+	if e.code==4: return typeset_format(f: b"line # has source A..B where its cells' is C..D", e:, work:, edit dst:)
+	if e.code==5 and e.a==0: return typeset_format(f: b"line # is forced: false, and its hard breaks say otherwise", e:, work:, edit dst:)
+	if e.code==5: return typeset_format(f: b"line # is forced: true, and its hard breaks say otherwise", e:, work:, edit dst:)
+	if e.code==6: return typeset_format(f: b"line # has an interval outside its visual glyph order", e:, work:, edit dst:)
+	if e.code==7: return typeset_format(f: b"line # has a tab interval outside its visual pen at byte A", e:, work:, edit dst:)
+	if e.code==8: return typeset_format(f: b"line # has a text interval outside its visual pen at byte A", e:, work:, edit dst:)
+	if e.code==9: return typeset_format(f: b"line # lacks the text range at byte A", e:, work:, edit dst:)
+	if e.code==10: return typeset_format(f: b"line # has an invalid text range for byte A", e:, work:, edit dst:)
+	if e.code==11: return typeset_format(f: b"line # has an extra text range at byte A", e:, work:, edit dst:)
+	if e.code==12: return typeset_format(f: b"line # records a discretionary break outside a soft hyphen at byte W", e:, work:, edit dst:)
+	if e.code==13: return typeset_format(f: b"line # sets a glyph of byte A at P, where the glyph before it does not leave the pen", e:, work:, edit dst:)
+	if e.code==14: return typeset_format(f: b"line # holds a glyph of byte A outside B..C", e:, work:, edit dst:)
+	if e.code==15: return typeset_format(f: b"line # maps a glyph to source A..B outside C..D", e:, work:, edit dst:)
+	if e.code==16: return typeset_format(f: b"line # maps the glyph of byte A to source B..C, which does not begin where its cluster's cell does", e:, work:, edit dst:)
+	if e.code==17: return typeset_format(f: b"line # shows a hyphen for the soft hyphen at byte A, outside a discretionary break", e:, work:, edit dst:)
+	if e.code==18: return typeset_format(f: b"line # extends a discretionary glyph beyond its source", e:, work:, edit dst:)
+	if e.code==19: return typeset_format(f: b"line # has clusters out of visual order: [L]", e:, work:, edit dst:)
+	if e.code==20: return typeset_format(f: b"line # has no discretionary glyph at byte A", e:, work:, edit dst:)
+	if e.code==21: return typeset_format(f: b"line # has glyphs of A..B and of C..D", e:, work:, edit dst:)
+	if e.code==22: return typeset_format(f: b"line # has a glyph whose source holds Q at B", e:, work:, edit dst:)
+	if e.code==23: return typeset_format(f: b"line # has no glyph for Q at B", e:, work:, edit dst:)
+	if e.code==24: return typeset_format(f: b"line # has a glyph of A..B, which is not its cells'", e:, work:, edit dst:)
+	if e.code==25: return typeset_format(f: b"the lines end at byte A of B", e:, work:, edit dst:)
+	if e.code==26: return 0xffffffff
+	// An absent style is a Rust bounds panic, separate from a law error.
+	if e.code==28:
+		if work.len>0: work[0]=as_u32(e.a)
+		return 0xfffffffd
+	return 0xfffffffe

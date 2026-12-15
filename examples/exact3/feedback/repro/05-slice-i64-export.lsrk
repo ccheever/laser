@@ -1,0 +1,5 @@
+// laser build 05-slice-i64-export.lsrk --release --lean --emit-abi $OUT -> builds; the header declares s as LaserSliceU8 and s[0] reads one byte: 05-slice-i64-driver.c prints first=251 for a key of -5.
+@export_abi
+pub fn sk_first(s: Slice[i64]) -> i64:
+	if s.len==0: return 0
+	return s[0]

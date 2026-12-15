@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export Q="$(cd "$(dirname "$0")" && pwd -P)"
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
+mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
+export CARGO_TARGET_DIR="$(realpath "$CARGO_TARGET_DIR")" LASER_CACHE_DIR="$(realpath "$LASER_CACHE_DIR")"
+export TMPDIR="$(mktemp -d "$CARGO_TARGET_DIR/queue.XXXXXXXX")" PYTHONDONTWRITEBYTECODE=1
+if [[ ${1:-check} != build ]]; then export RUST_TREE="$(realpath "${RUST_TREE:?}")"; fi
+echo "Queue scratch $TMPDIR"
+cd "$TMPDIR"
+python3 "$Q/oracle/join.py" >queue.lsrk
+for target in native64 wasm32; do
+    "$LASER" verify queue.lsrk --lean --target="$target" --json >"$target.json"
+done
+"$LASER" build queue.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libqueue.a >build.log
+"$LASER" build queue.lsrk --lean --release --target=wasm32 -o queue.wasm
+[[ ${1:-check} != build ]] || exit 0
+if [[ ${1:-check} == bench ]]; then
+    bash "$Q/oracle/bench.sh"
+    exit 0
+fi
+bash "$Q/oracle/stock.sh"
+bash "$Q/oracle/harvest.sh"
+bash "$Q/oracle/test.sh"
+python3 "$Q/oracle/evidence.py"

@@ -1,0 +1,1262 @@
+fn rtWord(p: u32, h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let x=p*4
+  return as_u32(h[x])|(as_u32(h[x+1])<<8)|(as_u32(h[x+2])<<16)|(as_u32(h[x+3])<<24)
+
+fn base_scalar(s: Slice[u8], at: u32) -> u64:
+  if at>=s.len: return 0xffffffff
+  let lead=as_u32(s[at])
+  if lead<128: return (as_u64(at+1)<<32)|as_u64(lead)
+  if lead<194 or lead>244: return 0x1ffffffff
+  var count: u32=2
+  if lead>=224: count=3
+  if lead>=240: count=4
+  var x=lead&(127>>count)
+  for j in 1..<count:
+    if j>=s.len-at: return 0xffffffff
+    let b=as_u32(s[at+j])
+    if b<128 or b>191: return (as_u64(j)<<32)|0xffffffff
+    if j==1:
+      if (lead==224 and b<160) or (lead==237 and b>=160): return 0x1ffffffff
+      if (lead==240 and b<144) or (lead==244 and b>=144): return 0x1ffffffff
+    x=(x<<6)|(b&63)
+  return (as_u64(at+count)<<32)|as_u64(x)
+
+fn base_validate(s: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var at: u32=0
+  while at<s.len:
+    let next=base_scalar(s:, at:)
+    if as_u32(next)==0xffffffff: return (next&0xffffffff00000000)|as_u64(at)
+    at=as_u32(next>>32)
+  return as_u64(at)
+
+// A normalized hinge fits strictly inside the viewport. Zero denotes absence.
+@export_abi
+pub fn route_hinge(width, dual, separating, x, w: u32) -> u32:
+  facets no_gc
+  if dual==0 or x==0 or x>=width: return 0
+  if w==0 and separating==0: return 0
+  if w>=width-x: return 0
+  return x
+
+pub fn test_route_crease() -> bool:
+  facets no_gc
+  if route_hinge(width: 900, dual: 1, separating: 1, x: 450, w: 0)!=450: return false
+  if route_hinge(width: 900, dual: 1, separating: 0, x: 450, w: 0)!=0: return false
+  if route_hinge(width: 800, dual: 1, separating: 0, x: 780, w: 32)!=0: return false
+  return route_hinge(width: 860, dual: 1, separating: 0, x: 400, w: 32)==400
+
+@export_abi
+pub fn route_regular(width: u32) -> bool:
+  facets no_gc
+  return width>=600
+
+@export_abi
+pub fn route_default_width(regular: bool) -> u32:
+  facets no_gc
+  if regular: return 1024
+  return 390
+
+@export_abi
+pub fn route_is_open(width, minimum: u32, dual: bool) -> bool:
+  facets no_gc
+  return dual or width>=minimum
+// Zero is null. A value has kind, length, data and capacity. Numeric
+// values reuse the middle words for the low and high halves of a u64.
+// The region is discarded as a unit. Failed allocations latch refusal.
+const RT_TEXT: u32=1
+const RT_LIST: u32=2
+const RT_MAP: u32=3
+const RT_NUM: u32=4
+const RT_YES: u32=5
+const RT_NO: u32=6
+const RT_NONE: u32=4294967295
+
+fn rtInit(edit h: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if (h.len/4)<16: return false
+  for i in 0..<16:
+    let pos74=(i)*4
+    let val74: u32=0
+    h[pos74+0]=as_u8((val74>>0)&255)
+    h[pos74+1]=as_u8((val74>>8)&255)
+    h[pos74+2]=as_u8((val74>>16)&255)
+    h[pos74+3]=as_u8((val74>>24)&255)
+  let pos75=(4)*4
+  let val75: u32=16
+  h[pos75+0]=as_u8((val75>>0)&255)
+  h[pos75+1]=as_u8((val75>>8)&255)
+  h[pos75+2]=as_u8((val75>>16)&255)
+  h[pos75+3]=as_u8((val75>>24)&255)
+  return true
+
+fn rtAlloc(n: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let p=((as_u32(h[(4)*4+0])<<0)|(as_u32(h[(4)*4+1])<<8)|(as_u32(h[(4)*4+2])<<16)|(as_u32(h[(4)*4+3])<<24))
+  if ((as_u32(h[(5)*4+0])<<0)|(as_u32(h[(5)*4+1])<<8)|(as_u32(h[(5)*4+2])<<16)|(as_u32(h[(5)*4+3])<<24))!=0 or n>(h.len/4)-p:
+    let pos82=(5)*4
+    let val82: u32=1
+    h[pos82+0]=as_u8((val82>>0)&255)
+    h[pos82+1]=as_u8((val82>>8)&255)
+    h[pos82+2]=as_u8((val82>>16)&255)
+    h[pos82+3]=as_u8((val82>>24)&255)
+    return 0
+  let pos84=(4)*4
+  let val84: u32=p+n
+  h[pos84+0]=as_u8((val84>>0)&255)
+  h[pos84+1]=as_u8((val84>>8)&255)
+  h[pos84+2]=as_u8((val84>>16)&255)
+  h[pos84+3]=as_u8((val84>>24)&255)
+  return p
+
+fn rtNew(kind: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let p=rtAlloc(n: 4, edit h: h)
+  if p==0: return 0
+  let pos91=(p)*4
+  let val91: u32=kind
+  h[pos91+0]=as_u8((val91>>0)&255)
+  h[pos91+1]=as_u8((val91>>8)&255)
+  h[pos91+2]=as_u8((val91>>16)&255)
+  h[pos91+3]=as_u8((val91>>24)&255)
+  let pos92=(p+1)*4
+  let val92: u32=0
+  h[pos92+0]=as_u8((val92>>0)&255)
+  h[pos92+1]=as_u8((val92>>8)&255)
+  h[pos92+2]=as_u8((val92>>16)&255)
+  h[pos92+3]=as_u8((val92>>24)&255)
+  let pos93=(p+2)*4
+  let val93: u32=0
+  h[pos93+0]=as_u8((val93>>0)&255)
+  h[pos93+1]=as_u8((val93>>8)&255)
+  h[pos93+2]=as_u8((val93>>16)&255)
+  h[pos93+3]=as_u8((val93>>24)&255)
+  let pos94=(p+3)*4
+  let val94: u32=0
+  h[pos94+0]=as_u8((val94>>0)&255)
+  h[pos94+1]=as_u8((val94>>8)&255)
+  h[pos94+2]=as_u8((val94>>16)&255)
+  h[pos94+3]=as_u8((val94>>24)&255)
+  return p
+
+fn rtLen(a: u32, h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if ((as_u32(h[(a)*4+0])<<0)|(as_u32(h[(a)*4+1])<<8)|(as_u32(h[(a)*4+2])<<16)|(as_u32(h[(a)*4+3])<<24))>3: return 0
+  return ((as_u32(h[(a+1)*4+0])<<0)|(as_u32(h[(a+1)*4+1])<<8)|(as_u32(h[(a+1)*4+2])<<16)|(as_u32(h[(a+1)*4+3])<<24))
+
+fn rtAt(a, i: u32, h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if i>=rtLen(a: a, h: h): return 0
+  return rtWord(p: rtWord(p: a+2, h: h)+i, h: h)
+
+fn rtSet(a, i, v: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if i<rtLen(a: a, h: h):
+    let pos109=(((as_u32(h[(a+2)*4+0])<<0)|(as_u32(h[(a+2)*4+1])<<8)|(as_u32(h[(a+2)*4+2])<<16)|(as_u32(h[(a+2)*4+3])<<24))+i)*4
+    let val109: u32=v
+    h[pos109+0]=as_u8((val109>>0)&255)
+    h[pos109+1]=as_u8((val109>>8)&255)
+    h[pos109+2]=as_u8((val109>>16)&255)
+    h[pos109+3]=as_u8((val109>>24)&255)
+  return a
+
+fn rtCut(a, n: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if n<rtLen(a: a, h: h):
+    let pos114=(a+1)*4
+    let val114: u32=n
+    h[pos114+0]=as_u8((val114>>0)&255)
+    h[pos114+1]=as_u8((val114>>8)&255)
+    h[pos114+2]=as_u8((val114>>16)&255)
+    h[pos114+3]=as_u8((val114>>24)&255)
+  return a
+
+fn rtAdd(a, v: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if ((as_u32(h[(5)*4+0])<<0)|(as_u32(h[(5)*4+1])<<8)|(as_u32(h[(5)*4+2])<<16)|(as_u32(h[(5)*4+3])<<24))!=0 or a==0: return 0
+  let n=rtLen(a: a, h: h)
+  if n==((as_u32(h[(a+3)*4+0])<<0)|(as_u32(h[(a+3)*4+1])<<8)|(as_u32(h[(a+3)*4+2])<<16)|(as_u32(h[(a+3)*4+3])<<24)):
+    if n>2147483647:
+      let pos123=(5)*4
+      let val123: u32=1
+      h[pos123+0]=as_u8((val123>>0)&255)
+      h[pos123+1]=as_u8((val123>>8)&255)
+      h[pos123+2]=as_u8((val123>>16)&255)
+      h[pos123+3]=as_u8((val123>>24)&255)
+      return 0
+    var cap=n*2
+    if n==0: cap=4
+    let p=rtAlloc(n: cap, edit h: h)
+    if p==0: return 0
+    let old=((as_u32(h[(a+2)*4+0])<<0)|(as_u32(h[(a+2)*4+1])<<8)|(as_u32(h[(a+2)*4+2])<<16)|(as_u32(h[(a+2)*4+3])<<24))
+    for i in 0..<n:
+      let pos131=(p+i)*4
+      let val131: u32=((as_u32(h[(old+i)*4+0])<<0)|(as_u32(h[(old+i)*4+1])<<8)|(as_u32(h[(old+i)*4+2])<<16)|(as_u32(h[(old+i)*4+3])<<24))
+      h[pos131+0]=as_u8((val131>>0)&255)
+      h[pos131+1]=as_u8((val131>>8)&255)
+      h[pos131+2]=as_u8((val131>>16)&255)
+      h[pos131+3]=as_u8((val131>>24)&255)
+    let pos132=(a+2)*4
+    let val132: u32=p
+    h[pos132+0]=as_u8((val132>>0)&255)
+    h[pos132+1]=as_u8((val132>>8)&255)
+    h[pos132+2]=as_u8((val132>>16)&255)
+    h[pos132+3]=as_u8((val132>>24)&255)
+    let pos133=(a+3)*4
+    let val133: u32=cap
+    h[pos133+0]=as_u8((val133>>0)&255)
+    h[pos133+1]=as_u8((val133>>8)&255)
+    h[pos133+2]=as_u8((val133>>16)&255)
+    h[pos133+3]=as_u8((val133>>24)&255)
+  let pos134=(((as_u32(h[(a+2)*4+0])<<0)|(as_u32(h[(a+2)*4+1])<<8)|(as_u32(h[(a+2)*4+2])<<16)|(as_u32(h[(a+2)*4+3])<<24))+n)*4
+  let val134: u32=v
+  h[pos134+0]=as_u8((val134>>0)&255)
+  h[pos134+1]=as_u8((val134>>8)&255)
+  h[pos134+2]=as_u8((val134>>16)&255)
+  h[pos134+3]=as_u8((val134>>24)&255)
+  let pos135=(a+1)*4
+  let val135: u32=n+1
+  h[pos135+0]=as_u8((val135>>0)&255)
+  h[pos135+1]=as_u8((val135>>8)&255)
+  h[pos135+2]=as_u8((val135>>16)&255)
+  h[pos135+3]=as_u8((val135>>24)&255)
+  return a
+
+fn rtRange(a, lo, hi, dst: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  for i in lo..<hi:
+    let ignored73=rtAdd(a: dst, v: rtAt(a: a, i: i, h: h), edit h: h)
+  return dst
+
+fn rtSub(a, lo, hi: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return rtRange(a: a, lo: lo, hi: hi, dst: rtNew(kind: ((as_u32(h[(a)*4+0])<<0)|(as_u32(h[(a)*4+1])<<8)|(as_u32(h[(a)*4+2])<<16)|(as_u32(h[(a)*4+3])<<24)), edit h: h), edit h: h)
+
+fn rtCopy(a: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return rtSub(a: a, lo: 0, hi: rtLen(a: a, h: h), edit h: h)
+
+fn rtAppend(dst, a: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return rtRange(a: a, lo: 0, hi: rtLen(a: a, h: h), dst: dst, edit h: h)
+
+fn rtWrite(dst: u32, s: Slice[u8], edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  for i in 0..<s.len:
+    let ignored87=rtAdd(a: dst, v: as_u32(s[i]), edit h: h)
+  return dst
+
+fn rtStr(s: Slice[u8], edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return rtWrite(dst: rtNew(kind: RT_TEXT, edit h: h), s: s, edit h: h)
+
+fn rtIs(a: u32, s: Slice[u8], h: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if rtLen(a: a, h: h)!=s.len: return false
+  for i in 0..<s.len:
+    if rtAt(a: a, i: i, h: h)!=as_u32(s[i]): return false
+  return true
+
+fn rtCmp(a, b: u32, h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let limit100=rtLen(a: a, h: h)
+  for i in 0..<limit100:
+    if i>=rtLen(a: b, h: h) or rtAt(a: a, i: i, h: h)>rtAt(a: b, i: i, h: h): return 2
+    if rtAt(a: a, i: i, h: h)<rtAt(a: b, i: i, h: h): return 0
+  if rtLen(a: a, h: h)<rtLen(a: b, h: h): return 0
+  return 1
+
+fn rtEq(a, b: u32, h: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return a==b or (rtLen(a: a, h: h)==rtLen(a: b, h: h) and rtCmp(a: a, b: b, h: h)==1)
+
+fn rtFind(a, pos, c: u32, h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let limit110=rtLen(a: a, h: h)
+  for i in pos..<limit110:
+    if rtAt(a: a, i: i, h: h)==c: return i
+  return rtLen(a: a, h: h)
+
+fn rtHas(a, v: u32, h: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let limit115=rtLen(a: a, h: h)
+  for i in 0..<limit115:
+    if rtEq(a: rtAt(a: a, i: i, h: h), b: v, h: h): return true
+  return false
+
+fn rtNum(n: u64, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let a=rtNew(kind: RT_NUM, edit h: h)
+  if a==0: return 0
+  let pos204=(a+1)*4
+  let val204: u32=as_u32(n&as_u64(4294967295))
+  h[pos204+0]=as_u8((val204>>0)&255)
+  h[pos204+1]=as_u8((val204>>8)&255)
+  h[pos204+2]=as_u8((val204>>16)&255)
+  h[pos204+3]=as_u8((val204>>24)&255)
+  let pos205=(a+2)*4
+  let val205: u32=as_u32(n>>32)
+  h[pos205+0]=as_u8((val205>>0)&255)
+  h[pos205+1]=as_u8((val205>>8)&255)
+  h[pos205+2]=as_u8((val205>>16)&255)
+  h[pos205+3]=as_u8((val205>>24)&255)
+  return a
+
+fn rtN(n: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return rtNum(n: as_u64(n), edit h: h)
+
+fn rtU(a: u32, h: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if ((as_u32(h[(a)*4+0])<<0)|(as_u32(h[(a)*4+1])<<8)|(as_u32(h[(a)*4+2])<<16)|(as_u32(h[(a)*4+3])<<24))!=RT_NUM: return 0
+  return as_u64(((as_u32(h[(a+1)*4+0])<<0)|(as_u32(h[(a+1)*4+1])<<8)|(as_u32(h[(a+1)*4+2])<<16)|(as_u32(h[(a+1)*4+3])<<24)))|(as_u64(((as_u32(h[(a+2)*4+0])<<0)|(as_u32(h[(a+2)*4+1])<<8)|(as_u32(h[(a+2)*4+2])<<16)|(as_u32(h[(a+2)*4+3])<<24)))<<32)
+
+fn rtInt(a: u32, h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if rtU(a: a, h: h)>4294967295: return RT_NONE
+  return as_u32(rtU(a: a, h: h))
+
+fn rtBool(v: bool, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if v: return rtNew(kind: RT_YES, edit h: h)
+  return rtNew(kind: RT_NO, edit h: h)
+
+fn rtGet(a: u32, key: Slice[u8], h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let bound=rtLen(a: a, h: h)
+  var i=bound
+  while i>=2:
+    invariant i<=bound
+    i=i-2
+    if rtIs(a: rtAt(a: a, i: i, h: h), s: key, h: h): return rtAt(a: a, i: i+1, h: h)
+  return 0
+
+fn rtFlag(a: u32, key: Slice[u8], h: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return rtWord(p: rtGet(a: a, key: key, h: h), h: h)==RT_YES
+
+fn rtPut(a: u32, key: Slice[u8], v: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let n=rtLen(a: a, h: h)/2
+  for i in 0..<n:
+    if rtIs(a: rtAt(a: a, i: i*2, h: h), s: key, h: h): return rtSet(a: a, i: i*2+1, v: v, edit h: h)
+  let ignored157=rtAdd(a: a, v: rtStr(s: key, edit h: h), edit h: h)
+  return rtAdd(a: a, v: v, edit h: h)
+
+fn rtPair(a, k, v: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let ignored161=rtAdd(a: a, v: k, edit h: h)
+  return rtAdd(a: a, v: v, edit h: h)
+
+// Sorted parameters use a lower bound. A duplicate replaces only its value.
+fn rtLower(a, key: u32, h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var lo: u32=0
+  var hi=rtLen(a: a, h: h)/2
+  while lo<hi:
+    invariant lo<=hi
+    let mid=lo+(hi-lo)/2
+    if rtCmp(a: rtAt(a: a, i: mid*2, h: h), b: key, h: h)==0:
+      lo=mid+1
+    else:
+      hi=mid
+  return lo*2
+
+fn rtParam(a, key: u32, h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let i=rtLower(a: a, key: key, h: h)
+  if i<rtLen(a: a, h: h) and rtEq(a: rtAt(a: a, i: i, h: h), b: key, h: h): return rtAt(a: a, i: i+1, h: h)
+  return 0
+
+fn rtInsert(a, key, v: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let i=rtLower(a: a, key: key, h: h)
+  let n=rtLen(a: a, h: h)
+  if i<n and rtEq(a: rtAt(a: a, i: i, h: h), b: key, h: h):
+    let old=rtAt(a: a, i: i+1, h: h)
+    let ignored187=rtSet(a: a, i: i+1, v: v, edit h: h)
+    return old
+  let ignored189=rtPair(a: a, k: key, v: v, edit h: h)
+  for j in i..<n:
+    let k=n-1-(j-i)
+    let ignored192=rtSet(a: a, i: k+2, v: rtAt(a: a, i: k, h: h), edit h: h)
+  let ignored193=rtSet(a: a, i: i, v: key, edit h: h)
+  let ignored194=rtSet(a: a, i: i+1, v: v, edit h: h)
+  return 0
+
+fn rtSorted(a: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let m=rtNew(kind: RT_MAP, edit h: h)
+  let n=rtLen(a: a, h: h)/2
+  for i in 0..<n:
+    let ignored201=rtInsert(a: m, key: rtAt(a: a, i: i*2, h: h), v: rtAt(a: a, i: i*2+1, h: h), edit h: h)
+  return m
+
+fn rtSameParams(a, b: u32, h: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if rtLen(a: a, h: h)!=rtLen(a: b, h: h): return false
+  let limit206=rtLen(a: a, h: h)
+  for i in 0..<limit206:
+    if not rtEq(a: rtAt(a: a, i: i, h: h), b: rtAt(a: b, i: i, h: h), h: h): return false
+  return true
+fn rtHex(c: u32) -> u32:
+  facets no_gc, fuel
+  if c>=48 and c<=57: return c-48
+  if c>=65 and c<=70: return c-55
+  if c>=97 and c<=102: return c-87
+  return 16
+
+fn rtDigit(n: u32) -> u32:
+  facets no_gc, fuel
+  if n<10: return 48+n
+  return 55+n
+
+fn rtCode(a, c: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if c<128: return rtAdd(a: a, v: c, edit h: h)
+  if c<2048:
+    let ignored40=rtAdd(a: a, v: 192+c/64, edit h: h)
+  else:
+    if c<65536:
+      let ignored43=rtAdd(a: a, v: 224+c/4096, edit h: h)
+    else:
+      let ignored45=rtAdd(a: a, v: 240+c/262144, edit h: h)
+      let ignored46=rtAdd(a: a, v: 128+(c/4096)%64, edit h: h)
+    let ignored47=rtAdd(a: a, v: 128+(c/64)%64, edit h: h)
+  return rtAdd(a: a, v: 128+c%64, edit h: h)
+
+fn rtQuad(src: Slice[u8], pos: u32) -> u32:
+  facets no_gc, fuel
+  if src.len-pos<4: return RT_NONE
+  var n: u32=0
+  for i in 0..<4:
+    let d=rtHex(c: as_u32(src[pos+i]))
+    if d==16: return RT_NONE
+    n=n*16+d
+  return n
+
+fn rtQuoted(src: Slice[u8], edit pos: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let a=rtNew(kind: RT_TEXT, edit h: h)
+  pos+=1
+  while pos<src.len:
+    invariant pos<=src.len
+    let c=as_u32(src[pos])
+    pos+=1
+    if c==34:
+      return a
+    if c<32: return 0
+    if c!=92:
+      let ignored71=rtAdd(a: a, v: c, edit h: h)
+      continue
+    if pos>=src.len: return 0
+    var d=as_u32(src[pos])
+    pos+=1
+    if d==117:
+      d=rtQuad(src: src, pos: pos)
+      if d==RT_NONE: return 0
+      pos+=4
+      if d>=55296 and d<=56319:
+        if src.len-pos<6 or src[pos]!=92 or src[pos+1]!=117: return 0
+        let low=rtQuad(src: src, pos: pos+2)
+        if low<56320 or low>57343: return 0
+        pos+=6
+        d=65536+(d-55296)*1024+(low-56320)
+      else:
+        if d>=56320 and d<=57343: return 0
+    else:
+      if d!=34 and d!=47 and d!=92:
+        if d!=98 and d!=102 and d!=110 and d!=114 and d!=116: return 0
+        if d==98: d=8
+        if d==102: d=12
+        if d==110: d=10
+        if d==114: d=13
+        if d==116: d=9
+    let ignored96=rtCode(a: a, c: d, edit h: h)
+  return 0
+
+fn rtSpace(src: Slice[u8], start: u32) -> u32:
+  facets no_gc, fuel
+  for i in start..<src.len:
+    let c=src[i]
+    if c!=32 and c!=9 and c!=10 and c!=13: return i
+  return src.len
+
+fn rtToken(src: Slice[u8], pos: u32, s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if src.len-pos<s.len: return false
+  for i in 0..<s.len:
+    if src[pos+i]!=s[i]: return false
+  return true
+
+// The route schema uses only nonnegative integers. Containers use a
+// bounded traversal stack so even malicious nesting cannot recurse.
+fn rtParse(src: Slice[u8], edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if base_validate(s: src)!=as_u64(src.len): return 0
+  var parents: FixedArray[u32, 128]=fixed_new()
+  var depth: u32=0
+  var pos: u32=0
+  var root: u32=0
+  var done=false
+  while pos<=src.len:
+    invariant pos<=src.len
+    pos=rtSpace(src: src, start: pos)
+    if done and depth==0:
+      if pos==src.len: return root
+      return 0
+    if pos>=src.len or ((as_u32(h[(5)*4+0])<<0)|(as_u32(h[(5)*4+1])<<8)|(as_u32(h[(5)*4+2])<<16)|(as_u32(h[(5)*4+3])<<24))!=0: return 0
+    var parent: u32=0
+    if depth>0:
+      parent=parents[depth-1]
+      let c=src[pos]
+      if (((as_u32(h[(parent)*4+0])<<0)|(as_u32(h[(parent)*4+1])<<8)|(as_u32(h[(parent)*4+2])<<16)|(as_u32(h[(parent)*4+3])<<24))==RT_LIST and c==93) or (((as_u32(h[(parent)*4+0])<<0)|(as_u32(h[(parent)*4+1])<<8)|(as_u32(h[(parent)*4+2])<<16)|(as_u32(h[(parent)*4+3])<<24))==RT_MAP and c==125):
+        depth=depth-1
+        pos+=1
+        done=true
+        continue
+      if done:
+        if c!=44: return 0
+        pos=rtSpace(src: src, start: pos+1)
+        if pos>=src.len: return 0
+      if ((as_u32(h[(parent)*4+0])<<0)|(as_u32(h[(parent)*4+1])<<8)|(as_u32(h[(parent)*4+2])<<16)|(as_u32(h[(parent)*4+3])<<24))==RT_MAP:
+        if src[pos]!=34: return 0
+        let key=rtQuoted(src: src, edit pos: pos, edit h: h)
+        if key==0: return 0
+        let ignored143=rtAdd(a: parent, v: key, edit h: h)
+        pos=rtSpace(src: src, start: pos)
+        if pos>=src.len or src[pos]!=58: return 0
+        pos=rtSpace(src: src, start: pos+1)
+        if pos>=src.len: return 0
+    let c=src[pos]
+    var v: u32=0
+    done=true
+    if c==91 or c==123:
+      if depth>=128: return 0
+      var kind=RT_MAP
+      if c==91: kind=RT_LIST
+      v=rtNew(kind: kind, edit h: h)
+      parents[depth]=v
+      depth+=1
+      pos+=1
+      done=false
+    else if c==34:
+      v=rtQuoted(src: src, edit pos: pos, edit h: h)
+      if v==0: return 0
+    else if c>=48 and c<=57:
+      var n: u64=0
+      while pos<src.len:
+        invariant pos<=src.len
+        let b=src[pos]
+        if b<48 or b>57: break
+        if n>1844674407370955161 or (n==1844674407370955161 and b>53): return 0
+        n=n*10+as_u64(b-48)
+        pos+=1
+        if n==0: break
+      v=rtNum(n: n, edit h: h)
+    else if rtToken(src: src, pos: pos, s: b"null"):
+      pos+=4
+    else if rtToken(src: src, pos: pos, s: b"true"):
+      v=rtNew(kind: RT_YES, edit h: h)
+      pos+=4
+    else if rtToken(src: src, pos: pos, s: b"false"):
+      v=rtNew(kind: RT_NO, edit h: h)
+      pos+=5
+    else:
+      return 0
+    if parent==0:
+      root=v
+    else:
+      let ignored187=rtAdd(a: parent, v: v, edit h: h)
+  return 0
+
+fn rtDecimal(dst: u32, n: u64, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var divisor: u64=1
+  while divisor<=n/10:
+    invariant divisor>=1
+    divisor=divisor*10
+  while divisor>0:
+    invariant divisor>=0
+    let ignored197=rtAdd(a: dst, v: 48+as_u32((n/divisor)%10), edit h: h)
+    divisor=divisor/10
+  return dst
+
+fn rtQuote(dst, a: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let ignored202=rtAdd(a: dst, v: 34, edit h: h)
+  let limit203=rtLen(a: a, h: h)
+  for i in 0..<limit203:
+    let c=rtAt(a: a, i: i, h: h)
+    if c<32:
+      let ignored206=rtWrite(dst: dst, s: b"\\u00", edit h: h)
+      let ignored207=rtAdd(a: dst, v: rtDigit(n: c/16), edit h: h)
+      let ignored208=rtAdd(a: dst, v: rtDigit(n: c%16), edit h: h)
+    else:
+      if c==34 or c==92:
+        let ignored211=rtAdd(a: dst, v: 92, edit h: h)
+      let ignored212=rtAdd(a: dst, v: c, edit h: h)
+  return rtAdd(a: dst, v: 34, edit h: h)
+
+fn rtJson(root: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let dst=rtNew(kind: RT_TEXT, edit h: h)
+  var stack: FixedArray[u32, 128]=fixed_new()
+  var cursors: FixedArray[u32, 128]=fixed_new()
+  var depth: u32=0
+  var v=root
+  var emit=true
+  while true:
+    invariant depth<=128
+    if ((as_u32(h[(5)*4+0])<<0)|(as_u32(h[(5)*4+1])<<8)|(as_u32(h[(5)*4+2])<<16)|(as_u32(h[(5)*4+3])<<24))!=0: break
+    if emit:
+      let k=((as_u32(h[(v)*4+0])<<0)|(as_u32(h[(v)*4+1])<<8)|(as_u32(h[(v)*4+2])<<16)|(as_u32(h[(v)*4+3])<<24))
+      if k==RT_LIST or k==RT_MAP:
+        if depth>=128: return 0
+        stack[depth]=v
+        cursors[depth]=0
+        depth+=1
+        if k==RT_LIST:
+          let ignored232=rtAdd(a: dst, v: 91, edit h: h)
+        else:
+          let ignored234=rtAdd(a: dst, v: 123, edit h: h)
+      else if k==RT_TEXT:
+        let ignored236=rtQuote(dst: dst, a: v, edit h: h)
+      else if k==RT_NUM:
+        let ignored238=rtDecimal(dst: dst, n: rtU(a: v, h: h), edit h: h)
+      else if k==RT_YES:
+        let ignored240=rtWrite(dst: dst, s: b"true", edit h: h)
+      else if k==RT_NO:
+        let ignored242=rtWrite(dst: dst, s: b"false", edit h: h)
+      else:
+        let ignored244=rtWrite(dst: dst, s: b"null", edit h: h)
+    if depth==0: return dst
+    let p=stack[depth-1]
+    let i=cursors[depth-1]
+    emit=false
+    if i>=rtLen(a: p, h: h):
+      if ((as_u32(h[(p)*4+0])<<0)|(as_u32(h[(p)*4+1])<<8)|(as_u32(h[(p)*4+2])<<16)|(as_u32(h[(p)*4+3])<<24))==RT_LIST:
+        let ignored251=rtAdd(a: dst, v: 93, edit h: h)
+      else:
+        let ignored253=rtAdd(a: dst, v: 125, edit h: h)
+      depth=depth-1
+    else:
+      if i>0:
+        if ((as_u32(h[(p)*4+0])<<0)|(as_u32(h[(p)*4+1])<<8)|(as_u32(h[(p)*4+2])<<16)|(as_u32(h[(p)*4+3])<<24))==RT_MAP and i%2==1:
+          let ignored258=rtAdd(a: dst, v: 58, edit h: h)
+        else:
+          let ignored260=rtAdd(a: dst, v: 44, edit h: h)
+      v=rtAt(a: p, i: i, h: h)
+      cursors[depth-1]=i+1
+      emit=true
+  return 0
+// A request owns the words above the header. Zero is the absent handle.
+// A short loan sets the capacity flag. No result may then be published.
+fn loc_alloc(edit a: Slice[u8], n: u32) -> u32:
+  facets no_gc, fuel
+  let p=((as_u32(a[(0)*4+0])<<0)|(as_u32(a[(0)*4+1])<<8)|(as_u32(a[(0)*4+2])<<16)|(as_u32(a[(0)*4+3])<<24))
+  if ((as_u32(a[(1)*4+0])<<0)|(as_u32(a[(1)*4+1])<<8)|(as_u32(a[(1)*4+2])<<16)|(as_u32(a[(1)*4+3])<<24))!=0 or n>(a.len/4)-p:
+    let pos562=(1)*4
+    let val562: u32=1
+    a[pos562+0]=as_u8((val562>>0)&255)
+    a[pos562+1]=as_u8((val562>>8)&255)
+    a[pos562+2]=as_u8((val562>>16)&255)
+    a[pos562+3]=as_u8((val562>>24)&255)
+    return 0
+  let pos564=(0)*4
+  let val564: u32=p+n
+  a[pos564+0]=as_u8((val564>>0)&255)
+  a[pos564+1]=as_u8((val564>>8)&255)
+  a[pos564+2]=as_u8((val564>>16)&255)
+  a[pos564+3]=as_u8((val564>>24)&255)
+  for i in 0..<n:
+    let pos565=(p+i)*4
+    let val565: u32=0
+    a[pos565+0]=as_u8((val565>>0)&255)
+    a[pos565+1]=as_u8((val565>>8)&255)
+    a[pos565+2]=as_u8((val565>>16)&255)
+    a[pos565+3]=as_u8((val565>>24)&255)
+  return p
+
+fn loc_set(edit a: Slice[u8], p: u32, i: u32, v: u32) -> u32:
+  facets no_gc, fuel
+  if p!=0 and ((as_u32(a[(1)*4+0])<<0)|(as_u32(a[(1)*4+1])<<8)|(as_u32(a[(1)*4+2])<<16)|(as_u32(a[(1)*4+3])<<24))==0:
+    let pos570=(p+i)*4
+    let val570: u32=v
+    a[pos570+0]=as_u8((val570>>0)&255)
+    a[pos570+1]=as_u8((val570>>8)&255)
+    a[pos570+2]=as_u8((val570>>16)&255)
+    a[pos570+3]=as_u8((val570>>24)&255)
+  return v
+
+fn loc_get(a: Slice[u8], p: u32, i: u32) -> u32:
+  facets no_gc, fuel
+  if p==0: return 0
+  return ((as_u32(a[(p+i)*4+0])<<0)|(as_u32(a[(p+i)*4+1])<<8)|(as_u32(a[(p+i)*4+2])<<16)|(as_u32(a[(p+i)*4+3])<<24))
+
+fn loc_len(a: Slice[u8], s: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: s, i: 0)
+
+fn loc_byte(a: Slice[u8], s: u32, i: u32) -> u32:
+  facets no_gc, fuel
+  if i>=loc_len(a: a, s: s): return 256
+  return ((as_u32(a[(s+1+i)*4+0])<<0)|(as_u32(a[(s+1+i)*4+1])<<8)|(as_u32(a[(s+1+i)*4+2])<<16)|(as_u32(a[(s+1+i)*4+3])<<24))
+
+fn loc_buf(edit a: Slice[u8], n: u32) -> u32:
+  facets no_gc, fuel
+  if n>=(a.len/4):
+    let pos590=(1)*4
+    let val590: u32=1
+    a[pos590+0]=as_u8((val590>>0)&255)
+    a[pos590+1]=as_u8((val590>>8)&255)
+    a[pos590+2]=as_u8((val590>>16)&255)
+    a[pos590+3]=as_u8((val590>>24)&255)
+    return 0
+  return loc_alloc(edit a: a, n: n+1)
+
+fn loc_add(edit a: Slice[u8], s: u32, c: u32) -> u32:
+  facets no_gc, fuel
+  if s!=0 and ((as_u32(a[(1)*4+0])<<0)|(as_u32(a[(1)*4+1])<<8)|(as_u32(a[(1)*4+2])<<16)|(as_u32(a[(1)*4+3])<<24))==0:
+    let n=((as_u32(a[(s)*4+0])<<0)|(as_u32(a[(s)*4+1])<<8)|(as_u32(a[(s)*4+2])<<16)|(as_u32(a[(s)*4+3])<<24))
+    let pos598=(s+n+1)*4
+    let val598: u32=c
+    a[pos598+0]=as_u8((val598>>0)&255)
+    a[pos598+1]=as_u8((val598>>8)&255)
+    a[pos598+2]=as_u8((val598>>16)&255)
+    a[pos598+3]=as_u8((val598>>24)&255)
+    let pos599=(s)*4
+    let val599: u32=n+1
+    a[pos599+0]=as_u8((val599>>0)&255)
+    a[pos599+1]=as_u8((val599>>8)&255)
+    a[pos599+2]=as_u8((val599>>16)&255)
+    a[pos599+3]=as_u8((val599>>24)&255)
+  return s
+
+fn loc_lit(edit a: Slice[u8], b: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let s=loc_buf(edit a: a, n: b.len)
+  for i in 0..<b.len:
+    let _=loc_add(edit a: a, s: s, c: as_u32(b[i]))
+  return s
+
+fn loc_append(edit a: Slice[u8], s: u32, t: u32) -> u32:
+  facets no_gc, fuel
+  let n=loc_len(a: a, s: t)
+  for i in 0..<n:
+    let _=loc_add(edit a: a, s: s, c: loc_byte(a: a, s: t, i: i))
+  return s
+
+fn loc_sub(edit a: Slice[u8], s: u32, i: u32, end: u32) -> u32:
+  facets no_gc, fuel
+  if end<=i: return loc_buf(edit a: a, n: 0)
+  let t=loc_buf(edit a: a, n: end-i)
+  for j in i..<end:
+    let _=loc_add(edit a: a, s: t, c: loc_byte(a: a, s: s, i: j))
+  return t
+
+fn loc_find(a: Slice[u8], s: u32, start: u32, c: u32) -> u32:
+  facets no_gc, fuel
+  let n=loc_len(a: a, s: s)
+  for i in start..<n:
+    if loc_byte(a: a, s: s, i: i)==c: return i
+  return n
+
+fn loc_lower(c: u32) -> u32:
+  facets no_gc, fuel
+  if c>=65 and c<=90: return c+32
+  return c
+
+fn loc_at(a: Slice[u8], s: u32, i: u32, b: Slice[u8], fold: bool) -> bool:
+  facets no_gc, fuel
+  if i>loc_len(a: a, s: s) or b.len>loc_len(a: a, s: s)-i: return false
+  for j in 0..<b.len:
+    var c=loc_byte(a: a, s: s, i: i+j)
+    if fold: c=loc_lower(c)
+    if c!=as_u32(b[j]): return false
+  return true
+
+fn loc_is(a: Slice[u8], s: u32, b: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return loc_len(a: a, s: s)==b.len and loc_at(a: a, s: s, i: 0, b: b, fold: false)
+
+fn loc_eq(a: Slice[u8], s: u32, t: u32) -> bool:
+  facets no_gc, fuel
+  if loc_len(a: a, s: s)!=loc_len(a: a, s: t): return false
+  let bound96=loc_len(a: a, s: s)
+  for i in 0..<bound96:
+    if loc_byte(a: a, s: s, i: i)!=loc_byte(a: a, s: t, i: i): return false
+  return true
+
+fn loc_less(a: Slice[u8], s: u32, t: u32) -> bool:
+  facets no_gc, fuel
+  let bound103=loc_len(a: a, s: s)
+  for i in 0..<bound103:
+    if i>=loc_len(a: a, s: t): return false
+    if loc_byte(a: a, s: s, i: i)!=loc_byte(a: a, s: t, i: i): return loc_byte(a: a, s: s, i: i)<loc_byte(a: a, s: t, i: i)
+  return loc_len(a: a, s: s)<loc_len(a: a, s: t)
+
+fn loc_alpha(c: u32) -> bool:
+  facets no_gc, fuel
+  return loc_lower(c)>=97 and loc_lower(c)<=122
+
+fn loc_digit(c: u32) -> bool:
+  facets no_gc, fuel
+  return c>=48 and c<=57
+
+fn loc_hex(c: u32) -> u32:
+  facets no_gc, fuel
+  if loc_digit(c): return c-48
+  let d=loc_lower(c)
+  if d>=97 and d<=102: return d-87
+  return 16
+
+// Positive length for valid scalars. Negative lengths are malformed prefixes.
+fn loc_utf(a: Slice[u8], s: u32, i: u32) -> i32:
+  facets no_gc, fuel
+  let c=loc_byte(a: a, s: s, i: i)
+  if c<128: return 1
+  if c<194 or c>244: return -1
+  let d=loc_byte(a: a, s: s, i: i+1)
+  if d<128 or d>191: return -1
+  if c<224: return 2
+  if c==224 and d<160 or c==237 and d>=160: return -1
+  if c==240 and d<144 or c==244 and d>=144: return -1
+  let e=loc_byte(a: a, s: s, i: i+2)
+  if e<128 or e>191: return -2
+  if c<240: return 3
+  let f=loc_byte(a: a, s: s, i: i+3)
+  if f<128 or f>191: return -3
+  return 4
+
+fn loc_valid(a: Slice[u8], s: u32) -> bool:
+  facets no_gc, fuel
+  var i: u32=0
+  while i<loc_len(a: a, s: s):
+    let count=loc_utf(a: a, s: s, i: i)
+    if count<0: return false
+    i+=as_u32(count)
+  return true
+
+fn loc_refuse(edit a: Slice[u8], code: u32, detail: u32, fix: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if ((as_u32(a[(2)*4+0])<<0)|(as_u32(a[(2)*4+1])<<8)|(as_u32(a[(2)*4+2])<<16)|(as_u32(a[(2)*4+3])<<24))==0:
+    let pos710=(2)*4
+    let val710: u32=code
+    a[pos710+0]=as_u8((val710>>0)&255)
+    a[pos710+1]=as_u8((val710>>8)&255)
+    a[pos710+2]=as_u8((val710>>16)&255)
+    a[pos710+3]=as_u8((val710>>24)&255)
+    let pos711=(3)*4
+    let val711: u32=detail
+    a[pos711+0]=as_u8((val711>>0)&255)
+    a[pos711+1]=as_u8((val711>>8)&255)
+    a[pos711+2]=as_u8((val711>>16)&255)
+    a[pos711+3]=as_u8((val711>>24)&255)
+    let f=loc_lit(edit a: a, b: fix)
+    let pos713=(4)*4
+    let val713: u32=f
+    a[pos713+0]=as_u8((val713>>0)&255)
+    a[pos713+1]=as_u8((val713>>8)&255)
+    a[pos713+2]=as_u8((val713>>16)&255)
+    a[pos713+3]=as_u8((val713>>24)&255)
+  return 0
+
+fn loc_error(edit a: Slice[u8], code: u32, detail: Slice[u8], fix: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return loc_refuse(edit a: a, code: code, detail: loc_lit(edit a: a, b: detail), fix: fix)
+
+fn loc_room(edit a: Slice[u8], n: u32, mult: u32) -> u32:
+  facets no_gc, fuel
+  if n>((a.len/4)-((as_u32(a[(0)*4+0])<<0)|(as_u32(a[(0)*4+1])<<8)|(as_u32(a[(0)*4+2])<<16)|(as_u32(a[(0)*4+3])<<24)))/mult:
+    let pos723=(1)*4
+    let val723: u32=1
+    a[pos723+0]=as_u8((val723>>0)&255)
+    a[pos723+1]=as_u8((val723>>8)&255)
+    a[pos723+2]=as_u8((val723>>16)&255)
+    a[pos723+3]=as_u8((val723>>24)&255)
+    return 0
+  return loc_buf(edit a: a, n: n*mult)
+// 0 = typed query, 1 = component, 2 = fragment, 3 = path, 4 = browser query.
+fn loc_escape_byte(c: u32, mode: u32) -> bool:
+  facets no_gc, fuel
+  if loc_alpha(c) or loc_digit(c) or c==45 or c==46 or c==95 or c==126: return false
+  if mode==0: return true
+  if mode==1: return c!=33 and c!=42 and c!=39 and c!=40 and c!=41
+  if c<33 or c>126 or c==34 or c==60 or c==62: return true
+  if mode==2: return c==96
+  if mode==4: return c==35 or c==39
+  return c==35 or c==63 or c==94 or c==96 or c==123 or c==125 or c==124
+
+fn loc_nibble(n: u32) -> u32:
+  facets no_gc, fuel
+  if n>15: return 0
+  if n<10: return n+48
+  return n+55
+
+fn loc_escaped(edit a: Slice[u8], dst: u32, s: u32, mode: u32) -> u32:
+  facets no_gc, fuel
+  let bound19=loc_len(a: a, s: s)
+  for i in 0..<bound19:
+    let c=loc_byte(a: a, s: s, i: i)
+    if loc_escape_byte(c: c, mode: mode):
+      let _=loc_add(edit a: a, s: dst, c: 37)
+      let _=loc_add(edit a: a, s: dst, c: loc_nibble(c>>4))
+      let _=loc_add(edit a: a, s: dst, c: loc_nibble(c&15))
+    else:
+      let _=loc_add(edit a: a, s: dst, c: c)
+  return dst
+
+fn loc_encode(edit a: Slice[u8], s: u32, mode: u32) -> u32:
+  facets no_gc, fuel
+  let dst=loc_room(edit a: a, n: loc_len(a: a, s: s), mult: 3)
+  return loc_escaped(edit a: a, dst: dst, s: s, mode: mode)
+
+fn loc_component(edit a: Slice[u8], s: u32) -> u32:
+  facets no_gc, fuel
+  return loc_encode(edit a: a, s: s, mode: 1)
+
+fn loc_segment(edit a: Slice[u8], s: u32) -> u32:
+  facets no_gc, fuel
+  if loc_len(a: a, s: s)==0 or loc_is(a: a, s: s, b: b".") or loc_is(a: a, s: s, b: b".."):
+    return loc_error(edit a: a, code: 9, detail: b"path segment", fix: b"a path parameter cannot be empty, `.` or `..`")
+  return loc_component(edit a: a, s: s)
+
+// Strict typed escapes, optional fragment IDs and lossy browser decoding
+// differ both on malformed percent triples and on invalid UTF-8.
+fn loc_decode(edit a: Slice[u8], s: u32, plus: bool, mode: u32) -> u32:
+  facets no_gc, fuel
+  let dst=loc_buf(edit a: a, n: loc_len(a: a, s: s))
+  var i: u32=0
+  while i<loc_len(a: a, s: s):
+    let c=loc_byte(a: a, s: s, i: i)
+    i+=1
+    if c==37:
+      let hi=loc_hex(loc_byte(a: a, s: s, i: i))
+      let lo=loc_hex(loc_byte(a: a, s: s, i: i+1))
+      if hi<16 and lo<16:
+        let _=loc_add(edit a: a, s: dst, c: hi*16+lo)
+        i+=2
+        continue
+      if mode==0: return loc_error(edit a: a, code: 3, detail: b"percent escape", fix: b"write two hexadecimal digits after every percent sign")
+    if mode==0 and (c<33 or c>126):
+      return loc_error(edit a: a, code: 2, detail: b"raw URL byte", fix: b"percent-encode spaces, controls and non-ASCII text")
+    if plus and c==43:
+      let _=loc_add(edit a: a, s: dst, c: 32)
+    else:
+      let _=loc_add(edit a: a, s: dst, c: c)
+  if loc_valid(a: a, s: dst): return dst
+  if mode==0: return loc_error(edit a: a, code: 4, detail: b"escaped bytes", fix: b"encode valid UTF-8 text")
+  if mode==1: return 0
+  let fixed=loc_room(edit a: a, n: loc_len(a: a, s: dst), mult: 3)
+  i=0
+  while i<loc_len(a: a, s: dst):
+    let n=loc_utf(a: a, s: dst, i: i)
+    if n<0:
+      let _=loc_add(edit a: a, s: fixed, c: 239)
+      let _=loc_add(edit a: a, s: fixed, c: 191)
+      let _=loc_add(edit a: a, s: fixed, c: 189)
+      i+=as_u32(-n)
+    else:
+      let bound81=as_u32(n)
+      for j in 0..<bound81:
+        let _=loc_add(edit a: a, s: fixed, c: loc_byte(a: a, s: dst, i: i+j))
+      i+=as_u32(n)
+  return fixed
+
+fn loc_fragment_id(edit a: Slice[u8], s: u32) -> u32:
+  facets no_gc, fuel
+  return loc_decode(edit a: a, s: s, plus: false, mode: 1)
+
+fn loc_clean(edit a: Slice[u8], s: u32, left: bool) -> u32:
+  facets no_gc, fuel
+  var start: u32=0
+  var end=loc_len(a: a, s: s)
+  if left:
+    while start<end:
+      if loc_byte(a: a, s: s, i: start)>32: break
+      start+=1
+  while end>start:
+    if loc_byte(a: a, s: s, i: end-1)>32: break
+    end-=1
+  let dst=loc_buf(edit a: a, n: end-start)
+  for i in start..<end:
+    let c=loc_byte(a: a, s: s, i: i)
+    if c!=9 and c!=10 and c!=13:
+      let _=loc_add(edit a: a, s: dst, c: c)
+  return dst
+
+fn loc_encode_fragment(edit a: Slice[u8], s: u32) -> u32:
+  facets no_gc, fuel
+  return loc_encode(edit a: a, s: loc_clean(edit a: a, s: s, left: false), mode: 2)
+
+fn loc_fragment_of(edit a: Slice[u8], s: u32) -> u32:
+  facets no_gc, fuel
+  let t=loc_clean(edit a: a, s: s, left: true)
+  let i=loc_find(a: a, s: t, start: 0, c: 35)
+  return loc_encode(edit a: a, s: loc_sub(edit a: a, s: t, i: i+1, end: loc_len(a: a, s: t)), mode: 2)
+
+fn loc_search(edit a: Slice[u8], s: u32, name: u32) -> u32:
+  facets no_gc, fuel
+  let end=loc_find(a: a, s: s, start: 0, c: 35)
+  var i=loc_find(a: a, s: s, start: 0, c: 63)+1
+  while i<end:
+    var j=loc_find(a: a, s: s, start: i, c: 38)
+    if j>end: j=end
+    if i<j:
+      var k=loc_find(a: a, s: s, start: i, c: 61)
+      if k>j: k=j
+      if loc_eq(a: a, s: loc_decode(edit a: a, s: loc_sub(edit a: a, s: s, i: i, end: k), plus: true, mode: 2), t: name):
+        return loc_decode(edit a: a, s: loc_sub(edit a: a, s: s, i: k+1, end: j), plus: true, mode: 2)
+    i=j+1
+  return loc_buf(edit a: a, n: 0)
+
+fn loc_scheme(a: Slice[u8], s: u32) -> u32:
+  facets no_gc, fuel
+  if not loc_alpha(loc_byte(a: a, s: s, i: 0)): return 0
+  let bound137=loc_len(a: a, s: s)
+  for i in 1..<bound137:
+    let c=loc_byte(a: a, s: s, i: i)
+    if c==58: return i
+    if not loc_alpha(c) and not loc_digit(c) and c!=43 and c!=45 and c!=46: return 0
+  return 0
+
+fn loc_slash(c: u32) -> bool:
+  facets no_gc, fuel
+  return c==47 or c==92
+
+fn loc_dots(a: Slice[u8], s: u32) -> u32:
+  facets no_gc, fuel
+  var i: u32=0
+  var n: u32=0
+  while i<loc_len(a: a, s: s):
+    if loc_byte(a: a, s: s, i: i)==46:
+      i+=1
+    else:
+      if not loc_at(a: a, s: s, i: i, b: b"%2e", fold: true): return 0
+      i+=3
+    n+=1
+  return n
+
+fn loc_path_query(edit a: Slice[u8], s: u32) -> u32:
+  facets no_gc, fuel
+  let end=loc_find(a: a, s: s, start: 0, c: 35)
+  var q=loc_find(a: a, s: s, start: 0, c: 63)
+  if q>end: q=end
+  let dst=loc_room(edit a: a, n: loc_len(a: a, s: s)+1, mult: 3)
+  var i: u32=0
+  if loc_slash(loc_byte(a: a, s: s, i: 0)): i=1
+  while i<=q:
+    var j=i
+    while j<q and not loc_slash(loc_byte(a: a, s: s, i: j)): j+=1
+    let part=loc_sub(edit a: a, s: s, i: i, end: j)
+    let dots=loc_dots(a: a, s: part)
+    if dots==2:
+      var n=loc_len(a: a, s: dst)
+      while n>0 and loc_byte(a: a, s: dst, i: n-1)!=47: n-=1
+      if n>0: n-=1
+      let _=loc_set(edit a: a, p: dst, i: 0, v: n)
+    if dots!=1 and dots!=2:
+      let _=loc_add(edit a: a, s: dst, c: 47)
+      let _=loc_escaped(edit a: a, dst: dst, s: part, mode: 3)
+    else:
+      if j==q:
+        let _=loc_add(edit a: a, s: dst, c: 47)
+    i=j+1
+  if q+1<end:
+    let _=loc_add(edit a: a, s: dst, c: 63)
+    let _=loc_escaped(edit a: a, dst: dst, s: loc_sub(edit a: a, s: s, i: q+1, end: end), mode: 4)
+  return dst
+
+fn loc_absolute(edit a: Slice[u8], s: u32) -> u32:
+  facets no_gc, fuel
+  if loc_byte(a: a, s: s, i: 0)==47: return s
+  let t=loc_buf(edit a: a, n: loc_len(a: a, s: s)+1)
+  let _=loc_add(edit a: a, s: t, c: 47)
+  return loc_append(edit a: a, s: t, t: s)
+
+fn loc_url_canonical(edit a: Slice[u8], s: u32) -> u32:
+  facets no_gc, fuel
+  return loc_path_query(edit a: a, s: loc_clean(edit a: a, s: loc_absolute(edit a: a, s: s), left: true))
+
+fn loc_concat(edit a: Slice[u8], s: u32, t: u32) -> u32:
+  facets no_gc, fuel
+  let dst=loc_buf(edit a: a, n: loc_len(a: a, s: s)+loc_len(a: a, s: t))
+  let _=loc_append(edit a: a, s: dst, t: s)
+  return loc_append(edit a: a, s: dst, t: t)
+
+fn loc_location_of(edit a: Slice[u8], raw: u32) -> u32:
+  facets no_gc, fuel
+  let s=loc_clean(edit a: a, s: raw, left: true)
+  let k=loc_scheme(a: a, s: s)
+  var dst: u32=0
+  var i=k+1
+  if k==0:
+    dst=loc_url_canonical(edit a: a, s: s)
+  else:
+    if (k==4 and loc_at(a: a, s: s, i: 0, b: b"http", fold: true)) or (k==5 and loc_at(a: a, s: s, i: 0, b: b"https", fold: true)):
+      while loc_slash(loc_byte(a: a, s: s, i: i)): i+=1
+      while i<loc_len(a: a, s: s):
+        let c=loc_byte(a: a, s: s, i: i)
+        if loc_slash(c) or c==63 or c==35: break
+        i+=1
+      dst=loc_path_query(edit a: a, s: loc_sub(edit a: a, s: s, i: i, end: loc_len(a: a, s: s)))
+    else:
+      if loc_at(a: a, s: s, i: i, b: b"//", fold: false): i+=2
+      dst=loc_path_query(edit a: a, s: loc_absolute(edit a: a, s: loc_sub(edit a: a, s: s, i: i, end: loc_len(a: a, s: s))))
+  let f=loc_fragment_of(edit a: a, s: s)
+  if loc_len(a: a, s: f)==0: return dst
+  return loc_concat(edit a: a, s: loc_concat(edit a: a, s: dst, t: loc_lit(edit a: a, b: b"#")), t: f)
+
+fn loc_protocol(edit a: Slice[u8], s: u32, name: u32, t: u32) -> u32:
+  facets no_gc, fuel
+  let k=loc_scheme(a: a, s: s)
+  if k==0 or k!=loc_len(a: a, s: name) or loc_byte(a: a, s: t, i: 0)!=47 or loc_byte(a: a, s: t, i: 1)==47: return 0
+  for i in 0..<k:
+    if loc_lower(loc_byte(a: a, s: s, i: i))!=loc_lower(loc_byte(a: a, s: name, i: i)): return 0
+  var pos: u32=0
+  let bound238=loc_len(a: a, s: t)
+  for i in 0..<bound238:
+    if loc_byte(a: a, s: t, i: i)==35: return 0
+    if loc_at(a: a, s: t, i: i, b: b"%s", fold: false):
+      if pos!=0: return 0
+      pos=i
+  if pos==0: return 0
+  let prefix=loc_concat(edit a: a, s: loc_sub(edit a: a, s: t, i: 0, end: pos), t: loc_component(edit a: a, s: s))
+  return loc_url_canonical(edit a: a, s: loc_concat(edit a: a, s: prefix, t: loc_sub(edit a: a, s: t, i: pos+2, end: loc_len(a: a, s: t))))
+// Adapt route vectors to the location snapshot's length-prefixed words.
+// The two allocators take turns on the same region. Save the cursor before
+// lending the low five words to location. The URL result is immutable.
+fn rtFlat(s: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if s==0: return 0
+  let n=rtLen(a: s, h: h)
+  let p=rtAlloc(n: n+1, edit h: h)
+  if p==0: return 0
+  let pos982=(p)*4
+  let val982: u32=n
+  h[pos982+0]=as_u8((val982>>0)&255)
+  h[pos982+1]=as_u8((val982>>8)&255)
+  h[pos982+2]=as_u8((val982>>16)&255)
+  h[pos982+3]=as_u8((val982>>24)&255)
+  for i in 0..<n:
+    let pos984=(p+1+i)*4
+    let val984: u32=rtAt(a: s, i: i, h: h)
+    h[pos984+0]=as_u8((val984>>0)&255)
+    h[pos984+1]=as_u8((val984>>8)&255)
+    h[pos984+2]=as_u8((val984>>16)&255)
+    h[pos984+3]=as_u8((val984>>24)&255)
+  return p
+
+fn rtDotSegment(s: u32, edit h: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let p=rtFlat(s: s, edit h: h)
+  let n=loc_dots(a: h,s: p)
+  return n==1 or n==2
+
+fn rtLoc(mode, a, key, tmpl: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let s=rtFlat(s: a, edit h: h)
+  let k=rtFlat(s: key, edit h: h)
+  let t=rtFlat(s: tmpl, edit h: h)
+  if ((as_u32(h[(5)*4+0])<<0)|(as_u32(h[(5)*4+1])<<8)|(as_u32(h[(5)*4+2])<<16)|(as_u32(h[(5)*4+3])<<24))!=0: return 0
+  let pos999=(0)*4
+  let val999: u32=((as_u32(h[(4)*4+0])<<0)|(as_u32(h[(4)*4+1])<<8)|(as_u32(h[(4)*4+2])<<16)|(as_u32(h[(4)*4+3])<<24))
+  h[pos999+0]=as_u8((val999>>0)&255)
+  h[pos999+1]=as_u8((val999>>8)&255)
+  h[pos999+2]=as_u8((val999>>16)&255)
+  h[pos999+3]=as_u8((val999>>24)&255)
+  let pos1000=(4)*4
+  let val1000: u32=0
+  h[pos1000+0]=as_u8((val1000>>0)&255)
+  h[pos1000+1]=as_u8((val1000>>8)&255)
+  h[pos1000+2]=as_u8((val1000>>16)&255)
+  h[pos1000+3]=as_u8((val1000>>24)&255)
+  var v: u32=0
+  if mode==0: v=loc_url_canonical(edit a: h,s: s)
+  if mode==1: v=loc_component(edit a: h,s: s)
+  if mode==2: v=loc_location_of(edit a: h,raw: s)
+  if mode==3: v=loc_fragment_of(edit a: h,s: s)
+  if mode==4: v=loc_search(edit a: h,s: s,name: k)
+  if mode==5: v=loc_protocol(edit a: h,s: s,name: k,t: t)
+  if mode==6: v=loc_segment(edit a: h,s: s)
+  if mode==7: v=loc_fragment_id(edit a: h,s: s)
+  if mode==8: v=loc_decode(edit a: h,s: s,plus: false,mode: 2)
+  let pos1011=(4)*4
+  let val1011: u32=((as_u32(h[(0)*4+0])<<0)|(as_u32(h[(0)*4+1])<<8)|(as_u32(h[(0)*4+2])<<16)|(as_u32(h[(0)*4+3])<<24))
+  h[pos1011+0]=as_u8((val1011>>0)&255)
+  h[pos1011+1]=as_u8((val1011>>8)&255)
+  h[pos1011+2]=as_u8((val1011>>16)&255)
+  h[pos1011+3]=as_u8((val1011>>24)&255)
+  let pos1012=(5)*4
+  let val1012: u32=((as_u32(h[(1)*4+0])<<0)|(as_u32(h[(1)*4+1])<<8)|(as_u32(h[(1)*4+2])<<16)|(as_u32(h[(1)*4+3])<<24))
+  h[pos1012+0]=as_u8((val1012>>0)&255)
+  h[pos1012+1]=as_u8((val1012>>8)&255)
+  h[pos1012+2]=as_u8((val1012>>16)&255)
+  h[pos1012+3]=as_u8((val1012>>24)&255)
+  for i in 0..<4:
+    let pos1014=(i)*4
+    let val1014: u32=0
+    h[pos1014+0]=as_u8((val1014>>0)&255)
+    h[pos1014+1]=as_u8((val1014>>8)&255)
+    h[pos1014+2]=as_u8((val1014>>16)&255)
+    h[pos1014+3]=as_u8((val1014>>24)&255)
+  if v==0 or ((as_u32(h[(5)*4+0])<<0)|(as_u32(h[(5)*4+1])<<8)|(as_u32(h[(5)*4+2])<<16)|(as_u32(h[(5)*4+3])<<24))!=0: return 0
+  let result=rtNew(kind: RT_TEXT, edit h: h)
+  if result==0: return 0
+  let pos1018=(result+1)*4
+  let val1018: u32=((as_u32(h[(v)*4+0])<<0)|(as_u32(h[(v)*4+1])<<8)|(as_u32(h[(v)*4+2])<<16)|(as_u32(h[(v)*4+3])<<24))
+  h[pos1018+0]=as_u8((val1018>>0)&255)
+  h[pos1018+1]=as_u8((val1018>>8)&255)
+  h[pos1018+2]=as_u8((val1018>>16)&255)
+  h[pos1018+3]=as_u8((val1018>>24)&255)
+  let pos1019=(result+2)*4
+  let val1019: u32=v+1
+  h[pos1019+0]=as_u8((val1019>>0)&255)
+  h[pos1019+1]=as_u8((val1019>>8)&255)
+  h[pos1019+2]=as_u8((val1019>>16)&255)
+  h[pos1019+3]=as_u8((val1019>>24)&255)
+  let pos1020=(result+3)*4
+  let val1020: u32=((as_u32(h[(v)*4+0])<<0)|(as_u32(h[(v)*4+1])<<8)|(as_u32(h[(v)*4+2])<<16)|(as_u32(h[(v)*4+3])<<24))
+  h[pos1020+0]=as_u8((val1020>>0)&255)
+  h[pos1020+1]=as_u8((val1020>>8)&255)
+  h[pos1020+2]=as_u8((val1020>>16)&255)
+  h[pos1020+3]=as_u8((val1020>>24)&255)
+  return result
+
+fn rtCanonical(a: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return rtLoc(mode: 0, a: a, key: 0, tmpl: 0, edit h: h)
+
+fn rtComponent(a: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return rtLoc(mode: 1, a: a, key: 0, tmpl: 0, edit h: h)
+
+fn rtIncoming(a: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return rtLoc(mode: 2, a: a, key: 0, tmpl: 0, edit h: h)
+
+fn rtFragment(a: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return rtLoc(mode: 3, a: a, key: 0, tmpl: 0, edit h: h)
+
+fn rtSearch(a, key: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return rtLoc(mode: 4, a: a, key: key, tmpl: 0, edit h: h)
+
+fn rtProtocol(a, protocol, tmpl: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return rtLoc(mode: 5, a: a, key: protocol, tmpl: tmpl, edit h: h)
+
+fn rtSegment(a: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return rtLoc(mode: 6, a: a, key: 0, tmpl: 0, edit h: h)
+
+fn rtLocation(url, frag: u32, edit h: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if rtLen(a: frag, h: h)==0: return url
+  return rtAppend(dst: rtAdd(a: rtCopy(a: url, edit h: h), v: 35, edit h: h), a: frag, edit h: h)
+// Internal table slots hold routes, roots, parameter names in source
+// order, sorted empty bindings, normalized parts, domains, parameter lists,
+// fallback, optional trie, checks and visits, and the name index.

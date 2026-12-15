@@ -1,8 +1,10 @@
 @export_abi
-pub fn gd_replay(input: Slice[u8], edit dst: Slice[u8], edit work: Slice[u8]) -> u32:
+pub fn gdur_replay(input: Slice[u8], edit dst: Slice[u8], edit work: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	var s=gd_store()
+	var s=gdur_store()
 	var copy: FixedArray[u8, 8192]=fixed_new()
+	var meta: FixedArray[u64, 6]=fixed_new()
+	var sizes: FixedArray[u32, 3]=fixed_new()
 	var i: u32=0
 	var p: u32=0
 	while i<input.len:
@@ -17,33 +19,36 @@ pub fn gd_replay(input: Slice[u8], edit dst: Slice[u8], edit work: Slice[u8]) ->
 		let y=second.take(n)
 		i+=20+m+n
 		if op==9:
-			let tmp=gd_display(edit dst: copy.as_mut_slice(), status: a, size: as_u64(b))
-			p=gd_copy(edit dst:, pos: p, src: copy.as_slice().take(tmp))
-			let t=gd_table(edit dst: copy.as_mut_slice(), status: a)
-			p=gd_copy(edit dst:, pos: p, src: copy.as_slice().take(t))
+			let tmp=gdur_display(edit dst: copy.as_mut_slice(), status: a, size: as_u64(b))
+			p=gdur_copy(edit dst:, pos: p, src: copy.as_slice().take(tmp))
+			let t=gdur_table(edit dst: copy.as_mut_slice(), status: a)
+			p=gdur_copy(edit dst:, pos: p, src: copy.as_slice().take(t))
 			continue
 		var status: u32=0
-		if op==0: s=gd_store()
-		if op==1: status=gd_put(edit s:, edit data: work, name: x, bytes: y)
-		if op==2: status=gd_put_page(edit s:, edit data: work, name: x, bytes: y)
-		if op==3: status=gd_drop(edit s:, edit data: work, name: x)
-		if op==4: s=gd_stopping(s:, step: a)
-		if op==5: s=gd_stopping_on_call(s:, step: a, index: as_u64(b))
-		if op==6: s=gd_seeded(s:, seed: a)
+		if op==0: s=gdur_store()
+		if op==1 or op==2:
+			meta[0]=as_u64(s.used)
+			status=gdur_plan(meta: meta.as_slice(), op:, x: as_u64(m), y: as_u64(n), edit sizes: sizes.as_mut_slice())
+		if op==1 and status==0: status=gdur_put(edit s:, edit data: work, name: x, bytes: y)
+		if op==2 and status==0: status=gdur_put_page(edit s:, edit data: work, name: x, bytes: y)
+		if op==3: status=gdur_drop(edit s:, edit data: work, name: x)
+		if op==4: s=gdur_stopping(s:, step: a)
+		if op==5: s=gdur_stopping_on_call(s:, step: a, index: as_u64(b))
+		if op==6: s=gdur_seeded(s:, seed: a)
 		if op==7:
-			var r=gd_store()
-			if not gd_reopen(s:, data: work, edit dst: copy.as_mut_slice(), edit result: r): return 0
-			if not gd_clone(s: r, data: copy.as_slice(), edit dst: work, edit result: s): return 0
-		p=gd_word(edit dst:, pos: p, n: status)
-		let read=gd_get(s:, data: work, name: x, edit dst: copy.as_mut_slice())
-		p=gd_word(edit dst:, pos: p, n: read.status)
+			var r=gdur_store()
+			if not gdur_reopen(s:, data: work, edit dst: copy.as_mut_slice(), edit result: r): return 0
+			if not gdur_clone(s: r, data: copy.as_slice(), edit dst: work, edit result: s): return 0
+		p=gdur_word(edit dst:, pos: p, n: status)
+		let read=gdur_get(s:, data: work, name: x, edit dst: copy.as_mut_slice())
+		p=gdur_word(edit dst:, pos: p, n: read.status)
 		if read.found:
-			p=gd_word(edit dst:, pos: p, n: read.n)
-			p=gd_copy(edit dst:, pos: p, src: copy.as_slice().take(read.n))
+			p=gdur_word(edit dst:, pos: p, n: read.n)
+			p=gdur_copy(edit dst:, pos: p, src: copy.as_slice().take(read.n))
 		else:
-			p=gd_word(edit dst:, pos: p, n: 4294967295)
-		let names=gd_names(s:, data: work, edit dst: copy.as_mut_slice())
-		p=gd_word(edit dst:, pos: p, n: names.n)
-		p=gd_copy(edit dst:, pos: p, src: copy.as_slice().take(names.n))
-		p=gd_copy(edit dst:, pos: p, src: work.take(s.used))
+			p=gdur_word(edit dst:, pos: p, n: 4294967295)
+		let names=gdur_names(s:, data: work, edit dst: copy.as_mut_slice())
+		p=gdur_word(edit dst:, pos: p, n: names.n)
+		p=gdur_copy(edit dst:, pos: p, src: copy.as_slice().take(names.n))
+		p=gdur_copy(edit dst:, pos: p, src: work.take(s.used))
 	return p

@@ -63,7 +63,65 @@ fn check(cp: u32, output: &mut impl Write) {
     }
 }
 
+#[cfg(native)]
+fn audit_probes() {
+    for i in [0, 5, 6, 7, 8, 255, 0x7fffffff, 0x80000000, u32::MAX] {
+        let want = reference::UNICODE_VERSION.as_bytes().get(i as usize);
+        assert_eq!(
+            ffi::tt_unicode_version_byte(i).unwrap(),
+            want.map_or(u32::MAX, |&b| b as u32)
+        );
+    }
+    for cp in [
+        0x41,
+        0x30fc,
+        0x378,
+        0x965,
+        0x10ffff,
+        0,
+        0xd800,
+        0x110000,
+        u32::MAX,
+    ] {
+        let ext = char::from_u32(cp).map_or(&[][..], reference::script_extensions);
+        let n = ext.len() as u32;
+        for i in [
+            n,
+            n + 1,
+            n + 2,
+            2,
+            3,
+            255,
+            256,
+            0xffff,
+            0x10000,
+            0x7fffffff,
+            0x80000000,
+            0xfffffffe,
+            u32::MAX,
+        ] {
+            assert_eq!(
+                ffi::tt_script_extension(cp, i).unwrap(),
+                ext.get(i as usize).map_or(u32::MAX, |&v| v as u32)
+            );
+        }
+    }
+    for ch in (0..0x110000).filter_map(char::from_u32) {
+        let n = reference::script_extensions(ch).len() as u32;
+        for i in [n + 1, n + 2, n + 3, 0x7fffffff, u32::MAX] {
+            assert_eq!(ffi::tt_script_extension(ch as u32, i).unwrap(), u32::MAX);
+        }
+    }
+    for cp in (0x110000..0x130000).chain((0x130000..=u32::MAX).step_by(4099)) {
+        check(cp, &mut std::io::sink());
+        assert_eq!(ffi::tt_script_extensions_start(cp).unwrap(), u32::MAX);
+    }
+    println!("Native index and non-scalar sweeps agreed");
+}
+
 fn main() {
+    #[cfg(native)]
+    audit_probes();
     let file = if cfg!(native) {
         "checked.bin"
     } else {
@@ -96,6 +154,26 @@ fn main() {
         0x10ffff,
         0x110000,
         u32::MAX,
+        0x110001,
+        0x110041,
+        0x11ffff,
+        0x120000,
+        0x1fffff,
+        0x200000,
+        0x00ffffff,
+        0x01000000,
+        0x3fffffff,
+        0x40000000,
+        0x40000028,
+        0x7fffffff,
+        0x80000000,
+        0x80000041,
+        0xc0000029,
+        0xffff0041,
+        0xfffffffe,
+        0xdbff,
+        0xdc00,
+        0x10fffe,
     ];
     let mut seed = 0x18c0ffee_u32;
     let random = (0..10000).map(|_| {
@@ -105,8 +183,8 @@ fn main() {
     // Every character literal passed to the five unit tests. Also
     // include the integration test's ASCII seed. The remainder of
     // that test is the full Unicode sweep below.
-    let root = std::path::PathBuf::from(std::env::var_os("LANE_ROOT").unwrap());
-    let source = std::fs::read_to_string(root.join("rust/text/tables/src/lib.rs")).unwrap();
+    let root = std::path::PathBuf::from(std::env::var_os("RUST_TREE").unwrap());
+    let source = std::fs::read_to_string(root.join("text/tables/src/lib.rs")).unwrap();
     let tests = source.split_once("#[cfg(test)]").unwrap().1;
     let mut fixtures = Vec::new();
     for line in tests.lines() {
@@ -136,5 +214,5 @@ fn main() {
         count += 1;
     }
     output.flush().unwrap();
-    println!("{file} {count} rows, {count_fixtures} library inputs plus integration seed, 11 boundaries, 10000 random, 1114112 code points");
+    println!("{file} {count} rows, {count_fixtures} library inputs plus integration seed, 31 boundaries, 10000 random, 1114112 code points");
 }

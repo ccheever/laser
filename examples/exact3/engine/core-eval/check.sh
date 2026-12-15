@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+source oracle/env.sh
+laser_dir=$(dirname "$(ce_path "$(command -v "$LASER")")")
+git -C "${LASER_SOURCE:-$laser_dir}" rev-parse HEAD > "$S/compiler-pin"
+rustc --version > "$S/rust-version"
+source oracle/build.sh
+if [[ ${1:-} == build ]]; then exit; fi
+: "${RUST_TREE:?}"
+if [[ ${1:-} == bench ]]; then
+  python3 oracle/harvest.py
+  source oracle/run.sh bench
+  exit
+fi
+"$LASER" test "$S/redirect.lsrk" --target=native64 2>&1 | tee "$S/redirect-parity.log"
+source oracle/collect.sh
+python3 oracle/corpus.py
+(cd "$S/ref" && cargo test --offline --locked --tests > "$S/rust-tests.log")
+source oracle/run.sh
+"$LASER" verify "$S/ce.lsrk" --target=native64 --lean > "$S/verify.log"
+python3 oracle/replay.py text number quadratic rem lists record bounds wire calls routes traps link "fmt-*"
+"$LASER" test "$S/replay.lsrk" --target=native64 2>&1 | tee "$S/replay.log"
+cp "$S/counts.json" "$S/replayed.json"
+python3 -u oracle/mutate.py | tee "$S/fault.log"
+source oracle/adapter/run.sh
+python3 oracle/evidence.py

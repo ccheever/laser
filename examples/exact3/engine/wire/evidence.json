@@ -1,0 +1,111 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+  "host": "Darwin 27.0.0 arm64",
+  "rungs": {
+    "1": {
+      "commands": [
+        "bash oracle/build.sh",
+        "laser verify --lean --target={native64,wasm32}",
+        "laser build --release --lean --target={native64,wasm32}"
+      ],
+      "modules": {
+        "wire": {
+          "native64": {
+            "approved": 446,
+            "residual": 86
+          },
+          "wasm32": {
+            "approved": 446,
+            "residual": 86
+          },
+          "tests": 21,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm_tests": 21
+        },
+        "generator": {
+          "native64": {
+            "approved": 457,
+            "residual": 169
+          },
+          "wasm32": {
+            "approved": 457,
+            "residual": 169
+          },
+          "tests": 34,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm_tests": 34
+        },
+        "wide": {
+          "native64": {
+            "approved": 189,
+            "residual": 78
+          },
+          "wasm32": {
+            "approved": 189,
+            "residual": 78
+          },
+          "tests": 8,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm_tests": 8
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "bash $driver/record.sh wire",
+        "laser test --target=native64 --json",
+        "node $driver/wasm.js",
+        "bash $driver/compare.sh wire",
+        "bun ../generator/page.mjs",
+        "python3 $driver/mutate.py wire",
+        "python3 $driver/mutate.py generator",
+        "python3 $driver/mutate.py wide"
+      ],
+      "vectors": 92,
+      "sha256": "7dc63d2dbd58d9fd0883a0d0eeddd3c01e1184fd1d6755b436190fe8aaa93ebb",
+      "mutations": 32,
+      "native": [
+        "30000 charge, refusal and retry snapshots matched",
+        "32000 frame results and 1024 enum results matched",
+        "10000 allocation checks matched"
+      ]
+    },
+    "3": {
+      "commands": [
+        "bash $driver/integrate.sh wire"
+      ],
+      "passed": 11,
+      "ignored": 0,
+      "suites": [
+        "Running unittests src/lib.rs ($CARGO_TARGET_DIR/exact3-check/wire/cargo-adapter/release/build/exact-data-actor-api/ddd21d46029dd24b/out/exact_data_actor_api-ddd21d46029dd24b)",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Running tests/explorer.rs ($CARGO_TARGET_DIR/exact3-check/wire/cargo-adapter/release/build/exact-data-actor-api/11dfe2248fa71f84/out/explorer-11dfe2248fa71f84)",
+        "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Running unittests src/lib.rs ($CARGO_TARGET_DIR/exact3-check/wire/cargo-adapter/release/build/exact-engine-wire/bfe4ba3b490bd735/out/exact_engine_wire-bfe4ba3b490bd735)",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Running tests/actor_v2.rs ($CARGO_TARGET_DIR/exact3-check/wire/cargo-adapter/release/build/exact-engine-wire/7a78a88bd8aef888/out/actor_v2-7a78a88bd8aef888)",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Doc-tests exact_data_actor_api",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Doc-tests exact_engine_wire",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out"
+      ]
+    }
+  },
+  "table_vectors": 21
+}

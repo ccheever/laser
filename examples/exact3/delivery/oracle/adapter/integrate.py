@@ -1,0 +1,56 @@
+import os,re,sys
+from pathlib import Path
+from overlay import install
+
+
+def tests(run,work,rust,modules):
+    dst=work/"overlay"
+    install(rust,dst)
+    from hits import bindings,compare
+    baseline=run("cargo","test","--offline","--locked","-p","exact-delivery","-p","exact-apple-delivery",
+               "--","--nocapture",env=dict(os.environ,RUST_TEST_THREADS="3"),cwd=rust)
+    (work/"baseline.log").write_text(baseline)
+    hits=work/"hits"
+    hits.mkdir(exist_ok=True)
+    for old in hits.iterdir():
+        old.unlink()
+    code=bindings(work,modules)
+    src=work/"delivery_k.rs"
+    src.write_text(code)
+    run("rustc","--edition=2021","--crate-type=rlib","-Lnative="+str(work),src,
+        "-o",work/"libdelivery_k.rlib",cwd=rust)
+    env=dict(os.environ, DELIVERY_HITS=str(hits), RUSTC_WORKSPACE_WRAPPER=str(Path(__file__).parent/"wrapper.py"),
+             RUSTDOCFLAGS=f"-Ldependency={work} --extern delivery_k={work}/libdelivery_k.rlib", DELIVERY_LIB=str(work),RUST_TEST_THREADS="3")
+    result=run("cargo","test","--offline","--locked","-p","exact-delivery","-p","exact-apple-delivery",
+               "--","--nocapture",env=env,cwd=dst)
+    result+="\n"
+    (work/"integrated.log").write_text(result)
+    sums = re.findall(r"^test result: ok. (\d+) passed; 0 failed; (\d+) ignored; 0 measured; 0 filtered out;",result,re.M)
+    counts=compare(work,rust,baseline,result)
+    return dict(tests_by_file=counts,passed=sum(int(a) for a,b in sums), ignored=sum(int(b) for a,b in sums),
+                fixture_skips=3 if not env.get("EXACT_CLEAN_MACHINE_VECTORS") else 0,
+                overlay=True,crate_complete=False)
+
+
+def build_journeys(run,work,rust,release=False):
+    import shutil,json
+    dst=work/"overlay"
+    examples=dst/"delivery/examples"
+    examples.mkdir(exist_ok=True)
+    shutil.copy(Path(__file__).parent.parent/"journey.rs",examples/"journey.rs")
+    for mode in ("hybrid","reference"):
+        if mode=="reference":
+            shutil.copytree(rust/"delivery/src",dst/"delivery/src",dirs_exist_ok=True)
+            shutil.copytree(rust/"trust/src",dst/"trust/src",dirs_exist_ok=True)
+        env=dict(os.environ)
+        if release: env.update(CARGO_PROFILE_RELEASE_STRIP="none")
+        if mode=="hybrid":
+            env.update(RUSTC_WORKSPACE_WRAPPER=str(Path(__file__).parent/"wrapper.py"),
+                       DELIVERY_LIB=str(work))
+        log=run("cargo","build",*(["--release"] if release else []),"--offline","--locked","-p","exact-delivery","--example","journey",
+                "--message-format=json",env=env,cwd=dst)
+        exe=next(m["executable"] for m in map(json.loads,log.splitlines()) if m.get("executable"))
+        shutil.copy(exe,work/mode)
+        symbols=run("nm",work/mode)
+        for entry in ("del_stage","trust_dispatch","trust_ed25519","del_replace","del_begin","del_report","del_document","del_open"):
+            assert (entry in symbols)==(mode=="hybrid"),(mode,entry)

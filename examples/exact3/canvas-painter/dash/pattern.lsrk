@@ -1,0 +1,10 @@
+// Even invalid input is consumed to the end of the iterator.
+fn dash_accept(src: Slice[u64],edit gaps: Arena[u32],edit total: u32) -> u32:
+	facets no_gc, fuel
+	var period: f32=0.0
+	var sound=true
+	for i in 0..<src.len:
+		let bits=dash_length_entry(n: f64_from_bits(src[i]),edit sound:,edit period:)
+		if not gaps.push(bits): return DASH_FULL
+	total=f32_to_bits(period)
+	return dash_decide(sound:,count: src.len,period:)

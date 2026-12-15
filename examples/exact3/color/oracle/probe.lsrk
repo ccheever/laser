@@ -6,3 +6,34 @@ fn color_math_probe(v,w,power: f64) -> ColorTriple:
 @export_abi
 fn color_angle_probe(v: f64) -> ColorTriple:
 	return color_sincos(v)
+
+// Expose private values used directly by the crate's original tests.
+@export_abi
+fn color_number_probe(s: Slice[u8]) -> NumDecimal:
+	if not color_number(s): return num_bad_decimal()
+	let result=num_parse_f64(s)
+	if (result.bits&0x7ff0000000000000)==0x7ff0000000000000: return num_bad_decimal()
+	return result
+
+@export_abi
+fn color_pq_probe(v: f64) -> f64:
+	return color_run(t: ColorTriple(x: v,y: 0.0,z: 0.0),space: COLOR_PQ,encode: false).param
+
+@export_abi
+fn color_matrix_probe(space,index: u32) -> ColorTriple:
+	var t=ColorTriple(x: 0.0,y: 0.0,z: 0.0)
+	if index==0: t.x=1.0
+	if index==1: t.y=1.0
+	if index==2: t.z=1.0
+	if space==COLOR_P3: return color_p3_to_xyz(t)
+	if space==COLOR_A98: return color_a98_to_xyz(t)
+	if space==COLOR_REC2020: return color_rec2020_to_xyz(t)
+	return color_prophoto_to_xyz_d50(t)
+
+@export_abi
+fn color_observe(mode: u32,x,y,z: u64) -> ColorTriple:
+	let a=f64_from_bits(x)
+	if mode==0: return ColorTriple(x: color_srgb_to_linear(a),y: color_linear_to_srgb(a),z: color_cbrt(a))
+	let t=ColorTriple(x: a,y: f64_from_bits(y),z: f64_from_bits(z))
+	if mode==1: return color_from_linear_srgb(space: COLOR_HSL,v: t)
+	return color_to_linear_srgb(space: COLOR_SRGB,v: t)

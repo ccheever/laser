@@ -1,0 +1,96 @@
+// A drive creates exactly one private reference directory. Only two
+// leases can overlap. No borrow survives the next mutation of db.
+@export_abi
+pub fn sc_open(edit reg: Slice[u64], edit leases: Slice[u64], edit db: Slice[u8], epoch: u64) -> u64:
+	facets no_gc, fuel
+	if reg.len!=2: return 0
+	var r=SmRegistry(used: as_u32(reg[0]), serial: reg[1], durable: false)
+	let h=sm_open(edit reg: r, edit db:, edit leases:, path: b"reference", epoch:)
+	reg[0]=as_u64(r.used)
+	reg[1]=r.serial
+	return h.token
+
+@export_abi
+pub fn sc_close(edit leases: Slice[u64], token: u64) -> u32:
+	facets no_gc, fuel
+	return sm_close(edit leases:, token:)
+
+// Input entries are in submission order, including overwritten values.
+@export_abi
+pub fn sc_commit(edit reg: Slice[u64], leases: Slice[u64], edit db: Slice[u8], token: u64, packet: Slice[u8], edit changes: Slice[u8], edit stage: Slice[u8], edit detail: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if reg.len!=2 or detail.len!=2: return SA_BATCH
+	var r=SmRegistry(used: as_u32(reg[0]), serial: reg[1], durable: false)
+	var batch=sa_batch()
+	var pos: u32=0
+	while pos<packet.len:
+		if packet.len-pos<4: return SA_BATCH
+		let k=packet.read_u32_le(pos)
+		pos+=4
+		if k>packet.len-pos: return SA_BATCH
+		let keys=packet.tail(pos)
+		pos+=k
+		if packet.len-pos<4: return SA_BATCH
+		var n=packet.read_u32_le(pos)
+		let deleted=n==4294967295
+		if deleted: n=0
+		pos+=4
+		if n>packet.len-pos: return SA_BATCH
+		let values=packet.tail(pos)
+		let status=sa_submit(edit batch:, edit data: changes, key: keys.take(k), value: values.take(n), deleted:)
+		if status!=0: return status
+		pos+=n
+	let result=sm_commit(edit reg: r, edit db:, leases:, token:, batch:, changes:, durability: SA_STRICT, edit stage:)
+	detail[0]=result.detail
+	detail[1]=result.recorded
+	reg[0]=as_u64(r.used)
+	return result.status
+
+@export_abi
+pub fn sc_lookup(reg, leases: Slice[u64], db: Slice[u8], token: u64, key: Slice[u8], edit offsets: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let slot=sm_slot(leases:, token:)
+	if reg.len!=2 or offsets.len!=2 or token==0 or slot==leases.len: return false
+	let r=SmRegistry(used: as_u32(reg[0]), serial: reg[1], durable: false)
+	let pos=sm_location(reg: r, db:, id: leases[slot+1])
+	let base=sm_start(db:, pos:)
+	let row=sa_find(data: db.tail(base), used: db.read_u32_le(pos+20), key:)
+	if row.deleted: return false
+	offsets[0]=base+row.value
+	offsets[1]=base+row.next
+	return true
+
+@export_abi
+pub fn sc_rows(reg: Slice[u64], edit leases: Slice[u64], db: Slice[u8], token: u64, lo, hi: Slice[u8], left, right, limit: u32, reverse: bool, edit offsets: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if reg.len!=2: return 4294967295
+	let r=SmRegistry(used: as_u32(reg[0]), serial: reg[1], durable: false)
+	let range=SaRange(lo: left, hi: right, limit:, reverse:)
+	var cursor=sm_range(reg: r, db:, edit leases:, token:, r: range, lo:, hi:)
+	if cursor.status!=0: return 4294967295
+	var count: u32=0
+	while count<limit:
+		let at=sm_next(reg: r, db:, leases:, edit c: cursor)
+		if at==r.used: break
+		if count>=offsets.len/3:
+			let released=sm_end(edit leases:, edit c: cursor)
+			return 4294967295
+		let row=sa_entry(data: db, pos: at)
+		offsets[count*3]=row.key
+		offsets[count*3+1]=row.value
+		offsets[count*3+2]=row.next
+		count+=1
+	let released=sm_end(edit leases:, edit c: cursor)
+	return count
+
+@export_abi
+pub fn sc_model_maintain() -> bool:
+	return sm_maintain()
+
+@export_abi
+pub fn sc_model_space(edit sizes: Slice[u64]) -> bool:
+	if sizes.len!=2: return false
+	let space=sm_space()
+	sizes[0]=space.disk
+	sizes[1]=space.reclaimable
+	return true

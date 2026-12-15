@@ -306,11 +306,17 @@ impl<'a> CEmitter<'a> {
                         } else {
                             self.checks_elided += 1;
                         }
-                        let fail = self.bounds_fail_cond(index, &idx_s, nlen, &len_expr, false);
+                        let fail = self.bounds_fail_cond(index, &idx_s, nlen, &len_expr, nlen == 0);
                         let tr = self.emit_trap_return(trap, f);
                         let _ = writeln!(self.c, "{pad}if ({fail}) {{ {tr} }}");
                     } else {
                         self.checks_elided += 1;
+                    }
+                    // @ref LLP 0041.005#checked-windows — even a null empty slice
+                    // must not form a pointer or declare a zero-sized C array.
+                    if needle.is_empty() {
+                        let _ = writeln!(self.c, "{pad}l_{} = true;", dst.0);
+                        continue;
                     }
                     let arr_id = self.next_tmp();
                     let bytes_lit: Vec<String> = needle.iter().map(|b| format!("{b}u")).collect();
@@ -962,7 +968,7 @@ impl<'a> CEmitter<'a> {
                         let imp_opt = self.module.imported_fns.iter().find(|im| im.name == target_fn);
                         let mut cargs = Vec::new();
                         let Some(abi) = self.import_abi(target_fn) else {
-                            self.unbound = Some(target_fn.to_owned());
+                            self.unbound = Some(format!("unbound imported call {target_fn}"));
                             return;
                         };
                         let symbol = format!("{}{target_fn}", abi.prefix());
@@ -972,10 +978,14 @@ impl<'a> CEmitter<'a> {
                         let mut cvals_by_val = Vec::new();
                         let mut clens = Vec::new();
                         for (idx, (_, a)) in args.iter().enumerate() {
-                            let passing = imp_opt
-                                .and_then(|im| im.params.get(idx))
-                                .map(|(_, m, t, _)| c_param_passing(*t, *m, &self.module.records))
-                                .unwrap_or(ParamPassing::ByVal);
+                            let Some((_, mode, formal, _)) =
+                                imp_opt.and_then(|im| im.params.get(idx))
+                            else {
+                                self.unbound =
+                                    Some(format!("missing parameter {} of {target_fn}", idx + 1));
+                                return;
+                            };
+                            let passing = c_param_passing(*formal, *mode, &self.module.records);
                             let carg = self.emit_call_arg(a, passing, f, indent);
                             let (val_expr, len_expr) = match passing {
                                 ParamPassing::ByVal => {
@@ -987,8 +997,7 @@ impl<'a> CEmitter<'a> {
                                         Ty::FixedArray { len, .. } => Some(format!("{len}u")),
                                         _ => None,
                                     };
-                                    let formal = imp_opt.and_then(|im| im.params.get(idx)).map(|p| p.2);
-                                    cargs.push(self.value_argument(tid, a.ty(), formal));
+                                    cargs.push(self.value_argument(tid, a.ty(), Some(*formal)));
                                     (format!("_ca_{tid}"), le)
                                 }
                                 ParamPassing::ConstPtr | ParamPassing::MutPtr => {
@@ -1041,6 +1050,16 @@ impl<'a> CEmitter<'a> {
                             cargs.join(", ")
                         );
                         self.emit_call_error(st, on_err_drops, f, &pad);
+                    } else if name == "$equal_bytes" && args.len() == 2 && dst.is_some() {
+                        // @ref LLP 0041.005#checked-windows — both operands are
+                        // locals. Null pointers are valid for an empty view.
+                        let a = self.emit_checked_expr(&args[0].1, f, indent);
+                        let b = self.emit_checked_expr(&args[1].1, f, indent);
+                        if let Some(d) = dst {
+                            let _ = writeln!(self.c,
+                                "{pad}l_{} = ({a}).len == ({b}).len && (({a}).len == 0u || memcmp(({a}).ptr, ({b}).ptr, ({a}).len) == 0);",
+                                d.0);
+                        }
                     } else if matches!(name.as_str(), "ctz32" | "ctz64" | "clz32" | "clz64") && args.len() == 1 {
                         let a = self.emit_checked_expr(&args[0].1, f, indent);
                         if let Some(d) = dst {
@@ -1168,6 +1187,11 @@ impl<'a> CEmitter<'a> {
                         if let Some(d) = dst {
                             let _ = writeln!(self.c, "{pad}l_{} = laser_f64_fmod({a}, {b});", d.0);
                         }
+                    } else if self.module.closed_calls || name == "$equal_bytes" {
+                        // @ref LLP 0041.005#closed-calls — a missing emitter must
+                        // never turn a result into its zero initializer.
+                        self.unbound = Some(format!("no implementation for K operation {name}"));
+                        self.c.push_str("#error unsupported Laser K operation\n");
                     }
                 }
                 IrStmt::DropLocal { local, .. } => {

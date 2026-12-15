@@ -1,6 +1,6 @@
-source /Users/ccheever/k-port/lanes/num/lane-env.sh
-source "$LANE_ROOT/laser/examples/exact3/num/oracle/join.sh"
-"$LASER" test "$d/tests.lsrk" --target=native64
+set -euo pipefail
+source "$NUM_DIR/oracle/join.sh"
+"$LASER" test "$d/direct.lsrk" --target=native64
 for target in native64 wasm32; do
   "$LASER" verify "$d/num.lsrk" --target="$target" --lean --json > "$d/$target.verify"
 done
@@ -19,17 +19,17 @@ for target in ("native64", "wasm32"):
     print(target, "Lean", approved, "of", total, "residual", total-approved)
 CHECK
 
-"$LASER" build "$d/tests.lsrk" "$@" --release --lean --target=native64 --emit-abi "$d" --json > "$d/replay-build.json"
-"$LASER" build "$d/tests.lsrk" "$@" --release --lean --target=wasm32 -o "$d/tests.wasm"
-mv "$d/tests.rs" "$d/bindings.rs"
+"$LASER" build "$d/direct.lsrk" "$@" --release --lean --target=native64 --emit-abi "$d" --json > "$d/replay-build.json"
+"$LASER" build "$d/direct.lsrk" "$@" --release --lean --target=wasm32 -o "$d/tests.wasm"
+mv "$d/direct.rs" "$d/bindings.rs"
 
 cp oracle/check.rs "$d"
 bash oracle/bind.sh
-clang -std=c11 -O3 -ffp-contract=off -fstack-usage -c "$d/tests.c" -o "$d/replay.o"
+clang -std=c11 -O3 -ffp-contract=off -fstack-usage -c "$d/direct.c" -o "$d/replay.o"
 llvm-ar rcsD "$d/libreplay.a" "$d/replay.o"
-cd "$LANE_ROOT/rust"
+cd "$RUST_TREE"
 rustc --edition 2024 -O --crate-name k --crate-type rlib "$d/bindings.rs" -Lnative="$d" -lstatic=replay --out-dir "$d"
-rustc --edition 2021 -Clto=thin -Ccodegen-units=1 -Cpanic=abort -O "$d/check.rs" --extern k="$d/libk.rlib" --extern exact_num="$CARGO_TARGET_DIR/release/libexact_num.rlib" -o "$d/check"
+rustc --edition 2021 -Clto=thin -Ccodegen-units=1 -Cpanic=abort -O "$d/check.rs" --extern k="$d/libk.rlib" --extern exact_num="$d/stock-target/release/libexact_num.rlib" -o "$d/check"
 cd "$d"
 "$d/check"
-node "$LANE_ROOT/laser/examples/exact3/num/oracle/replay.mjs"
+node "$NUM_DIR/oracle/replay.mjs"

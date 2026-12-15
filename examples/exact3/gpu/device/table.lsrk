@@ -48,7 +48,6 @@ fn gd_find(w: Slice[u32], m, kind, key: u32) -> u32:
 	if m==0: return 0
 	var e=w[gd_bucket(w: w, m: m, kind: kind, key: key)]
 	while e!=0:
-		invariant e<=w.len
 		if w[e]==kind and w[e+1]==key: return e
 		e=w[e+4]
 	return 0
@@ -84,14 +83,14 @@ fn gd_insert(edit w: Slice[u32], m, kind, key, value, aux: u32) -> u32:
 
 pub fn gd_init(edit w: Slice[u32], generation, caps: u32) -> bool:
 	facets no_gc, fuel
-	if w.len<gd_start+1026: return false
+	if w.len<gd_start+258: return false
 	for i in 0..<gd_start:
 		w[i]=0
 	w[0]=gd_start
 	w[5]=generation
 	w[6]=caps
 	w[47]=1
-	let base=gd_map(edit w: w, buckets: 1024)
+	let base=gd_map(edit w: w, buckets: 256)
 	w[12]=base
 	return true
 
@@ -108,7 +107,6 @@ fn gd_attached(w: Slice[u32], id: u32) -> bool:
 	facets no_gc, fuel
 	var p=w[11]
 	while p!=0:
-		invariant p<=w.len
 		if w[p]==id: return true
 		p=w[p+1]
 	return false
@@ -118,7 +116,6 @@ pub fn gd_surface(edit w: Slice[u32], id: u32, attach: bool) -> bool:
 	if w[45]!=0: return false
 	var link: u32=11
 	while w[link]!=0:
-		invariant link<=w.len
 		let p=w[link]
 		if w[p]==id:
 			if not attach: w[link]=w[p+1]
@@ -139,12 +136,11 @@ pub fn gd_reset(edit w: Slice[u32], generation: u32) -> bool:
 	if w[45]!=0 or w[48]!=0 or w[49]!=0: return false
 	w[5]=generation
 	w[0]=gd_start
-	let base=gd_map(edit w: w, buckets: 1024)
+	let base=gd_map(edit w: w, buckets: 256)
 	w[12]=base
 	var p=w[11]
 	var link: u32=11
 	while p!=0:
-		invariant link<=w.len
 		let q=gd_alloc(edit w: w, n: 2)
 		let id=w[p]
 		p=w[p+1]
@@ -171,7 +167,6 @@ pub fn gd_commit(edit w: Slice[u32]) -> bool:
 	var e=w[w[14]+1]
 	if e==0 and w[51]==0: return gd_cancel(edit w: w)
 	while e!=0:
-		invariant e<=w.len
 		let next=w[e+5]
 		let prev=gd_find(w: w, m: base, kind: w[e], key: w[e+1])
 		if prev==0:

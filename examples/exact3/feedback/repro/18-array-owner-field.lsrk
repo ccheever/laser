@@ -1,0 +1,9 @@
+// laser check 18-array-owner-field.lsrk -> K line 3: invalid or duplicate owner field.
+owner AfQueue:
+	buf: FixedArray[u8, 16]=fixed_new()
+	count: u32=0
+
+	fn add(x: u8) -> u32:
+		buf[count]=x
+		count+=1
+		return count

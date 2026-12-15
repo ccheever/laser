@@ -1,0 +1,50 @@
+fn col_count(b: Slice[u8], at: u32) -> u64:
+	var val: u64=0
+	for i in 0..<4:
+		val=(val<<8)|as_u64(b[at+i])
+	return val
+
+pub fn test_col_writes() -> bool:
+	facets no_gc, fuel
+	var data: Arena[u8]=arena_new(0)
+	var entries: Arena[ColEntry]=arena_new(0)
+	var price=col_price(limited: true, limit: 64)
+	let trace=TRACE
+	var at: u32=0
+	for i in 0..<COUNT:
+		let n=as_u32(trace[at])
+		let rest=trace.tail(at+1)
+		let b=rest.take(n)
+		let op=b[0]
+		let k=as_u32(b[2])
+		let v=as_u32(b[3])
+		let inputs=b.tail(18)
+		let key=inputs.take(k)
+		let values=inputs.tail(k)
+		var answer: u32=0
+		if op==0:
+			answer=col_visit(edit price:)
+		else if op==5:
+			let ok=col_forget(edit price:, data:, edit entries:, key:)
+		else:
+			let deleted=op==2 or op==4
+			var size=v
+			if deleted: size=0
+			answer=col_write(edit price:, edit data:, edit entries:, key:, value: values.take(size), deleted:, collapse: op>=3)
+		if answer!=as_u32(b[1]) or entries.len!=as_u32(b[4]) or price.remaining!=as_u64(b[5]): return false
+		if price.packet!=col_count(b:, at: 6) or price.submitted!=col_count(b:, at: 10): return false
+		if answer==2 and (price.actual!=col_count(b:, at: 14) or price.bound!=64): return false
+		var pos=18+k+v
+		for j in 0..<entries.len:
+			let item=entries[j]
+			let slice=b.tail(pos)
+			if col_compare(data:, pos: item.key, key: slice.take(2))!=0: return false
+			if item.deleted!=(b[pos+2]==255): return false
+			if not item.deleted and as_u32(b[pos+2])!=item.size: return false
+			pos+=3
+			for t in 0..<item.size:
+				if data[item.value+t]!=b[pos+t]: return false
+			pos+=item.size
+		if pos!=n: return false
+		at+=1+n
+	return at==trace.len

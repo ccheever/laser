@@ -1,0 +1,38 @@
+fn cd_earlier(a, b: CdDue) -> CdDue:
+	if a.tag==0: return b
+	if b.tag==0: return a
+	if a.at<b.at: return a
+	if b.at<a.at: return b
+	if a.tag<b.tag: return a
+	if b.tag<a.tag: return b
+	if a.id<b.id: return a
+	return b
+
+fn cd_rows_fit(rows: u32) -> bool:
+	return rows<=2147483647
+
+fn cd_deadlines(edit tree: Arena[CdDue], rows: u32) -> bool:
+	if tree.len!=0 or not cd_rows_fit(rows): return false
+	if not tree.fill(rows*2, CdDue(at: 0, tag: 0, id: 0)):
+		tree.clear()
+		return false
+	return true
+
+fn cd_first(tree: Arena[CdDue]) -> CdDue:
+	if tree.len<2: return CdDue(at: 0, tag: 0, id: 0)
+	return tree.at(1)
+
+fn cd_set_due(edit tree: Arena[CdDue], index: u32, key: CdDue) -> bool:
+	facets fuel
+	certify no_alloc
+	let n=tree.len/2
+	if index>=n or key.tag>5: return false
+	var p=n+index
+	tree[p]=key
+	while p>1:
+		p=p/2
+		let best=cd_earlier(a: tree.at(p*2), b: tree.at(p*2+1))
+		let old=tree.at(p)
+		if old.at==best.at and old.tag==best.tag and old.id==best.id: break
+		tree[p]=best
+	return true

@@ -1,0 +1,61 @@
+fn jv_probe_member(t: Arena[JvNode], pool: Arena[u8], key: Slice[u8], edit buf: Arena[u8]) -> bool:
+	let v=jv_or_null(t:, id: jv_get(t:, pool:, id: 0, key:))
+	for i in 0..<3:
+		var present=jv_as_u64(v)
+		if i==1: present=jv_as_i64(v)
+		if i==2: present=jv_as_f64(v)
+		var x: u64=0
+		if present:
+			x=v.bits
+			if i==2: x=jv_number_bits(v)
+		if not jv_bit(edit buf:, flag: present) or not jv_le(edit buf:, x:, width: 8): return false
+	var n: u32=0
+	if v.tag==JV_STR: n=v.count
+	if not jv_put(edit buf:, x: n) or not jv_copy(edit buf:, pool:, at: v.off, n:): return false
+	let yes=v.tag==JV_BOOL and v.bits==1
+	if not jv_bit(edit buf:, flag: yes) or not jv_bit(edit buf:, flag: v.tag==JV_NULL): return false
+	if not jv_bit(edit buf:, flag: jv_as_i64(v) and v.bits==2) or not jv_bit(edit buf:, flag: yes): return false
+	return jv_bit(edit buf:, flag: v.tag==JV_STR and jv_bytes(pool:, at: v.off, n:, s: b"x"))
+
+fn jv_access(s, path: Slice[u8], pointer: bool, edit buf: Arena[u8]) -> bool:
+	var t: Arena[JvNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	var c=JvCursor(native: false, at: 0, back: 0)
+	if jv_parse(s:, edit t:, edit pool:, edit c:)!=0: return false
+	if pointer:
+		let p=jv_pointer(t:, pool:, root: 0, path:)
+		if p==JV_END: return true
+		return jv_write(edit buf:, t:, pool:, root: p)
+	var nodes: Arena[JvNode]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if not jv_clone(t:, pool:, native: true, edit nodes:, edit bytes:): return false
+	if not jv_equal(a: t, b: nodes, left: pool, right: bytes, x: 0, y: 0): return false
+	if not jv_probe_member(t:, pool:, key: b"tag", edit buf:): return false
+	if not jv_probe_member(t:, pool:, key: b"float", edit buf:): return false
+	if not jv_probe_member(t:, pool:, key: b"neg", edit buf:): return false
+	if not jv_probe_member(t:, pool:, key: b"big", edit buf:): return false
+	if not jv_probe_member(t:, pool:, key: b"s", edit buf:): return false
+	if not jv_probe_member(t:, pool:, key: b"t", edit buf:): return false
+	if not jv_probe_member(t:, pool:, key: b"n", edit buf:): return false
+	if not jv_probe_member(t:, pool:, key: b"a", edit buf:): return false
+	if not jv_probe_member(t:, pool:, key: b"missing", edit buf:): return false
+	let a=jv_get(t:, pool:, id: 0, key: b"a")
+	if not jv_write(edit buf:, t:, pool:, root: jv_item(t:, id: a, index: 1)): return false
+	let miss=jv_or_null(t:, id: jv_item(t:, id: a, index: 9))
+	if not jv_bit(edit buf:, flag: miss.tag==JV_NULL): return false
+	let root=jv_add(edit t:, parent: JV_END, v: jv_node(JV_OBJECT))
+	if root==JV_END: return false
+	var old=JV_END
+	let answer=jv_string_node(edit pool:, s: b"answer")
+	let first=jv_insert(edit t:, edit pool:, root:, key: b"op", v: answer, edit old:)
+	if first==JV_END: return false
+	var seven=jv_node(JV_POS)
+	seven.bits=7
+	if jv_insert(edit t:, edit pool:, root:, key: b"id", v: seven, edit old:)==JV_END: return false
+	let resume=jv_string_node(edit pool:, s: b"resume")
+	if jv_insert(edit t:, edit pool:, root:, key: b"op", v: resume, edit old:)==JV_END or old!=first: return false
+	let extra=jv_ensure(edit t:, edit pool:, root:, key: b"extra")
+	if extra==JV_END: return false
+	t[extra].tag=JV_ARRAY
+	if jv_add(edit t:, parent: extra, v: jv_node(JV_NULL))==JV_END: return false
+	return jv_write(edit buf:, t:, pool:, root:)

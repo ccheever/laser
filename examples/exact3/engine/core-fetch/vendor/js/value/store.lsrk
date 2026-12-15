@@ -1,0 +1,177 @@
+// A store contains nodes and their UTF-8 bytes. Links use indices so
+// growing either arena cannot invalidate a reference. JV_END means absent.
+const JV_END: u32=4294967295
+const JV_NULL: u32=0
+const JV_BOOL: u32=1
+const JV_FLOAT: u32=2
+const JV_STR: u32=3
+const JV_ARRAY: u32=4
+const JV_OBJECT: u32=5
+const JV_POS: u32=6
+const JV_NEG: u32=7
+const JV_OPTION: u32=8
+const JV_NONE: u32=9
+const JV_REF: u32=10
+
+fn jv_node(tag: u32) -> JvNode:
+	return JvNode(raw: JV_END, link: JV_END, tag:, bits: 0, key: 0, size: 0, off: 0, count: 0, first: JV_END, last: JV_END, next: JV_END, parent: JV_END, start: 0, end: 0)
+
+fn jv_append(edit buf: Arena[u8], s: Slice[u8]) -> bool:
+	for i in 0..<s.len:
+		if not buf.push(s[i]): return false
+	return true
+
+fn jv_copy(edit buf: Arena[u8], pool: Arena[u8], at, n: u32) -> bool:
+	for i in 0..<n:
+		if not buf.push(pool[at+i]): return false
+	return true
+
+fn jv_bytes(pool: Arena[u8], at, n: u32, s: Slice[u8]) -> bool:
+	if n!=s.len: return false
+	for i in 0..<n:
+		if pool[at+i]!=s[i]: return false
+	return true
+
+fn jv_cmp(pool: Arena[u8], a, n, b, m: u32) -> i32:
+	for i in 0..<n:
+		if i>=m: return 1
+		if pool[a+i]<pool[b+i]: return -1
+		if pool[a+i]>pool[b+i]: return 1
+	if n<m: return -1
+	return 0
+
+fn jv_key(pool: Arena[u8], a, b: JvNode) -> i32:
+	return jv_cmp(pool:, a: a.key, n: a.size, b: b.key, m: b.size)
+
+fn jv_get(t: Arena[JvNode], pool: Arena[u8], id: u32, key: Slice[u8]) -> u32:
+	if id==JV_END: return JV_END
+	let obj=t[id]
+	if obj.tag!=JV_OBJECT: return JV_END
+	var p=obj.first
+	let count=obj.count
+	for i in 0..<count:
+		let v=t[p]
+		if jv_bytes(pool:, at: v.key, n: v.size, s: key): return p
+		p=v.next
+	return JV_END
+
+fn jv_item(t: Arena[JvNode], id, index: u32) -> u32:
+	if id==JV_END: return JV_END
+	let a=t[id]
+	if a.tag!=JV_ARRAY or index>=a.count: return JV_END
+	var p=a.first
+	for i in 0..<index:
+		let v=t[p]
+		p=v.next
+	return p
+
+fn jv_add(edit t: Arena[JvNode], parent: u32, v: JvNode) -> u32:
+	let id=t.len
+	var item=v
+	item.parent=parent
+	item.next=JV_END
+	if not t.push(item): return JV_END
+	if parent!=JV_END:
+		var a=t[parent]
+		if a.last==JV_END:
+			a.first=id
+			a.raw=id
+		else:
+			let tail=a.last
+			t[tail].next=id
+			t[tail].link=id
+		a.count=a.count+1
+		a.last=id
+		t[parent]=a
+	return id
+
+// Heap sort member IDs, using arrival index to resolve equal keys.
+// This avoids quadratic insertion on descending input.
+fn jv_less(t: Arena[JvNode], pool: Arena[u8], x, y: u32) -> bool:
+	let c=jv_key(pool:, a: t[x], b: t[y])
+	return c<0 or (c==0 and x<y)
+
+fn jv_sink(t: Arena[JvNode], pool: Arena[u8], edit ids: Arena[u32], root, n: u32) -> bool:
+	var p=root
+	for step in 0..<32:
+		if p>=n/2: break
+		var c=p*2+1
+		if c+1<n and jv_less(t:, pool:, x: ids[c], y: ids[c+1]): c+=1
+		if not jv_less(t:, pool:, x: ids[p], y: ids[c]): break
+		let old=ids[p]
+		ids[p]=ids[c]
+		ids[c]=old
+		p=c
+	return true
+
+fn jv_sort(edit t: Arena[JvNode], pool: Arena[u8], id: u32) -> bool:
+	var obj=t[id]
+	let n=obj.count
+	if n<2: return true
+	var ids: Arena[u32]=arena_new(0)
+	var p=obj.first
+	for i in 0..<n:
+		if not ids.push(p): return false
+		let v=t[p]
+		p=v.next
+	// Strict order excludes duplicates. Preserve the raw links even
+	// when reversing the sorted view of a descending record.
+	var increasing=true
+	var decreasing=true
+	for i in 1..<n:
+		let order=jv_key(pool:, a: t[ids[i-1]], b: t[ids[i]])
+		if order>=0: increasing=false
+		if order<=0: decreasing=false
+		if not increasing and not decreasing: break
+	if increasing: return true
+	if decreasing:
+		let head=ids[0]
+		t[head].next=JV_END
+		for i in 1..<n:
+			let current=ids[i]
+			let prev=ids[i-1]
+			t[current].next=prev
+		obj.first=ids[n-1]
+		obj.last=head
+		t[id]=obj
+		return true
+	let half=n/2
+	for i in 0..<half:
+		let ok=jv_sink(t:, pool:, edit ids:, root: half-i-1, n:)
+	for i in 1..<n:
+		let old=ids[n-i]
+		ids[n-i]=ids[0]
+		ids[0]=old
+		let ok=jv_sink(t:, pool:, edit ids:, root: 0, n: n-i)
+	obj.count=0
+	for i in 0..<n:
+		let x=ids[i]
+		if i+1<n and jv_key(pool:, a: t[x], b: t[ids[i+1]])==0: continue
+		if obj.count==0:
+			obj.first=x
+		else:
+			let tail=obj.last
+			t[tail].next=x
+		obj.last=x
+		obj.count=obj.count+1
+	let tail=obj.last
+	t[tail].next=JV_END
+	t[id]=obj
+	return true
+
+fn jv_uint(edit buf: Arena[u8], x: u64) -> bool:
+	var scale: u64=1
+	for i in 0..<19:
+		if scale>x/10: break
+		scale=scale*10
+	for i in 0..<20:
+		if not buf.push(as_u8(48+((x/scale)%10))): return false
+		if scale==1: return true
+		scale=scale/10
+	return false
+
+fn jv_flush(buf: Arena[u8], edit dst: Slice[u8]) -> u32:
+	if buf.len>dst.len: return JV_END
+	for i in 0..<buf.len:
+		dst[i]=buf[i]
+	return buf.len

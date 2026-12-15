@@ -1,0 +1,80 @@
+fn cr_trial(plan: Slice[u8], mode: u32, raw: Slice[u8], code: u32, value, fix: Slice[u8]) -> bool:
+  var data: FixedArray[u32,1024]=fixed_new()
+  let count=plan.len/4
+  for i in 0..<count: data[i]=plan.read_u32_le(i*4)
+  var buf: FixedArray[u32,4096]=fixed_new()
+  let result=cr_canonical(plan: data.as_slice().take(count), raw:, mode:, origin: b"", edit a: buf.as_mut_slice())
+  let a=buf.as_slice()
+  if a[1]!=0 or a[2]!=code: return false
+  if code==0: return loc_is(a:, s: result, b: value)
+  return loc_is(a:, s: a[3], b: value) and loc_is(a:, s: a[4], b: fix)
+
+fn cr_matches(h: Slice[u32], root: u32, bytes: Slice[u8]) -> bool:
+  var pending: FixedArray[u32,64]=fixed_new()
+  pending[0]=root
+  var count: u32=1
+  var i: u32=0
+  while count>0:
+    count=count-1
+    let v=pending[count]
+    if i>=bytes.len or as_u32(bytes[i])!=h[v]: return false
+    i=i+1
+    if h[v]==4:
+      if rtU(a: v, h:)!=bytes.read_u64_le(i): return false
+      i=i+8
+      continue
+    let n=bytes.read_u32_le(i)
+    i=i+4
+    if n!=rtLen(a: v, h:): return false
+    if h[v]==1:
+      for j in 0..<n:
+        if rtAt(a: v, i: j, h:)!=as_u32(bytes[i+j]): return false
+      i=i+n
+    else:
+      for j in 0..<n:
+        pending[count]=rtAt(a: v, i: n-1-j, h:)
+        count=count+1
+  return i==bytes.len
+
+fn cr_nav(plan: Slice[u8], raw: Slice[u8], rooted: u32, refusal, value: Slice[u8], valid, reads: u32, ids: Slice[u8], edit h: Slice[u32]) -> bool:
+  var data: FixedArray[u32,1024]=fixed_new()
+  let count=plan.len/4
+  for i in 0..<count: data[i]=plan.read_u32_le(i*4)
+  if cr_new(p: data.as_slice().take(count), edit h:)!=0: return false
+  let v=cr_launch(raw:, fallback: b"/", rooted:, boot: 1, edit h:)
+  if not rtIs(a: h[12], s: refusal, h:): return false
+  if h[5]!=0 or not cr_matches(h:, root: v, bytes: value): return false
+  let r=cr_run(op: 3, v:, arg: rooted, id: 0, edit h:)
+  if (r!=0)!=(valid!=0): return false
+  if r!=0:
+    let roundtrip=cr_run(op: 1, v: r, arg: 0, id: 0, edit h:)
+    if not cr_matches(h:, root: roundtrip, bytes: value): return false
+  let selected=cr_run(op: 4, v:, arg: 0, id: 0, edit h:)
+  if selected==0 or h[15]!=reads: return false
+  var offset: u32=0
+  for op in 6..<8:
+    var input=v
+    if op==6: input=selected
+    let xs=cr_run(op:, v: input, arg: 0, id: 0, edit h:)
+    let n=ids.read_u32_le(offset)
+    if rtLen(a: xs, h:)!=n: return false
+    offset=offset+4
+    for j in 0..<n:
+      if rtU(a: rtAt(a: xs, i: j, h:), h:)!=ids.read_u64_le(offset): return false
+      offset=offset+8
+  return h[5]==0 and offset==ids.len
+
+// The route serializer has exactly 128 stack slots. Exercise the last
+// slot and refusal before a 129th write, independent of URL parsing.
+pub fn test_cr_json_depth() -> bool:
+  var heap: FixedArray[u32,4096]=fixed_new()
+  if not rtInit(edit h: heap.as_mut_slice()): return false
+  var value=rtNew(kind: RT_LIST, edit h: heap.as_mut_slice())
+  for i in 1..<129:
+    if i==128:
+      let text=rtJson(root: value, edit h: heap.as_mut_slice())
+      if text==0 or rtLen(a: text, h: heap.as_slice())!=256: return false
+    let parent=rtNew(kind: RT_LIST, edit h: heap.as_mut_slice())
+    value=rtAdd(a: parent, v: value, edit h: heap.as_mut_slice())
+  let refused=rtJson(root: value, edit h: heap.as_mut_slice())
+  return refused==0 and heap[5]==0

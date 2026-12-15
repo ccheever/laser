@@ -1,0 +1,179 @@
+// The default dimension is declared with the public glyph constants.
+
+// One opaque bank per format. Header: dimension, next y, use clock,
+// shelf count, entry count. Five words per shelf (y, height, cursor,
+// last submission, last use), then six per glyph (face/gid, size,
+// dimensions, bearings, coordinates, shelf). Grow by eleven before
+// insertion. A short loan never changes the bank.
+@export_abi
+pub fn gp_bank_init(edit b: Slice[u64],dim: u32) -> bool:
+	if b.len<5: return false
+	b[0]=as_u64(dim)
+	b[1]=1
+	b[2]=0
+	b[3]=0
+	b[4]=0
+	return true
+
+fn gp_bank_end(b: Slice[u64]) -> u32:
+	if b.len<5: return 0
+	if b[3]>as_u64((b.len-5)/5): return 0
+	let start=5+5*as_u32(b[3])
+	if b[4]>as_u64((b.len-start)/6): return 0
+	return start+6*as_u32(b[4])
+
+@export_abi
+pub fn gp_bank_rebind(edit b: Slice[u64],old,fresh: u64) -> bool:
+	if gp_bank_end(b)==0: return false
+	let n=as_u32(b[3])
+	for i in 0..<n:
+		let at=8+5*i
+		if b[at]==old: b[at]=fresh
+	return true
+
+fn gp_quantize(h: u64) -> u64:
+	if h<=16: return 16
+	if h<=24: return 24
+	if h<=32: return 32
+	if h<=48: return 48
+	if h<=64: return 64
+	if h<=96: return 96
+	if h<=128: return 128
+	return ((h+31)/32)*32
+
+@export_abi
+pub fn gp_find(b: Slice[u64],key,size: u64) -> u32:
+	let end=gp_bank_end(b)
+	if end==0: return 0
+	var p=5+5*as_u32(b[3])
+	while p<end:
+		if b[p]==key and b[p+1]==size: return p
+		p+=6
+	return 0
+
+fn gp_touch(edit b: Slice[u64],i: u32,sub: u64) -> bool:
+	let at=5+5*i
+	b[2]=b[2]+1
+	if b[at+3]<sub: b[at+3]=sub
+	b[at+4]=b[2]
+	return true
+
+fn gp_vacate(edit b: Slice[u64],i: u32) -> bool:
+	let top=5+5*as_u32(b[3])
+	let count=as_u32(b[4])
+	var kept: u32=0
+	for j in 0..<count:
+		let from_at=top+j*6
+		if b[from_at+5]!=as_u64(i):
+			for k in 0..<6:
+				b[top+kept*6+k]=b[from_at+k]
+			kept+=1
+	b[4]=as_u64(kept)
+	b[7+5*i]=1
+	return true
+
+fn gp_new_shelf(edit b: Slice[u64],height: u64) -> u32:
+	let n=as_u32(b[3])
+	let start=5+5*n
+	var p=start+6*as_u32(b[4])
+	while p>start:
+		p-=1
+		b[p+5]=b[p]
+	b[start]=b[1]
+	b[start+1]=height
+	b[start+2]=1
+	b[start+3]=0
+	b[start+4]=0
+	b[1]=b[1]+height+1
+	b[3]=b[3]+1
+	return n
+
+fn gp_shelf(edit b: Slice[u64],width,height,sub: u64,flight: Slice[u64]) -> u32:
+	let dim=b[0]
+	let n=as_u32(b[3])
+	var h=gp_quantize(height)
+	if h>dim-2: h=dim-2
+	var victim=n
+	var pinned=false
+	for i in 0..<n:
+		let at=5+i*5
+		let tall=b[at+1]
+		if tall>=height and tall<=h and b[at+2]+width+1<=dim: return i
+		let last=b[at+3]
+		var busy=last==sub
+		for j in 0..<flight.len:
+			if flight[j]==last: busy=true
+		if busy: pinned=true
+		if tall>=height and not busy:
+			let best=5+5*victim
+			if victim==n or tall<b[best+1] or (tall==b[best+1] and b[at+4]<b[best+4]): victim=i
+	if b[1]+h+1<=dim: return gp_new_shelf(edit b:,height: h)
+	if victim<n:
+		if gp_vacate(edit b:,i: victim): return victim
+	if pinned: return 4294967295
+	if not gp_bank_init(edit b:,dim: as_u32(dim)): return 4294967295
+	return gp_new_shelf(edit b:,height: h)
+
+// Return the index of the resident entry. 0 miss on lookup, 1 busy,
+// 2 too large, 3 short loan or exhausted clock. A hit never uploads.
+@export_abi
+pub fn gp_place(edit b: Slice[u64],key,size,shape,bearing,sub: u64,flight: Slice[u64],lookup: bool) -> u32:
+	let end=gp_bank_end(b)
+	if end==0 or b[2]==18446744073709551615: return 3
+	let hit=gp_find(b:,key:,size:)
+	if hit!=0:
+		let shelf=as_u32(b[hit+5])
+		if gp_touch(edit b:,i: shelf,sub:): return hit
+	if lookup: return 0
+	let width=shape&4294967295
+	let height=shape>>32
+	if width==0 or height==0 or width+2>b[0] or height+2>b[0]: return 2
+	if b.len-end<11: return 3
+	let i=gp_shelf(edit b:,width:,height:,sub:,flight:)
+	if i==4294967295: return 1
+	let at=5+5*i
+	let p=gp_bank_end(b)
+	b[p]=key
+	b[p+1]=size
+	b[p+2]=shape
+	b[p+3]=bearing
+	b[p+4]=b[at+2]|(b[at]<<32)
+	b[p+5]=as_u64(i)
+	b[at+2]=b[at+2]+width+1
+	b[4]=b[4]+1
+	if not gp_touch(edit b:,i:,sub:): return 3
+	return p
+
+@export_abi
+pub fn gp_staging(w,h: u32,rgba: bool) -> u64:
+	var pitch=as_u64(w)+1
+	if rgba: pitch=pitch*4
+	let aligned=(pitch+255)/256*256
+	if 18446744073709551615/aligned<as_u64(h)+1: return 18446744073709551615
+	// Avoid the compiler-rt wide product helper on freestanding Wasm.
+	var bits=as_u64(h)+1
+	var addend=aligned
+	var total: u64=0
+	while bits>0:
+		if (bits&1)!=0: total+=addend
+		bits=bits>>1
+		if bits>0: addend+=addend
+	return total
+
+@export_abi
+pub fn gp_pad(w,h: u32,rgba: bool,pixels: Slice[u8],edit dst: Slice[u8]) -> bool:
+	var bpp: u32=1
+	if rgba: bpp=4
+	if w>=dst.len/bpp: return false
+	let pitch=(w+1)*bpp
+	if h>=dst.len/pitch: return false
+	let n=(h+1)*pitch
+	for i in 0..<n:
+		dst[i]=0
+	let row=w*bpp
+	for y in 0..<h:
+		for x in 0..<row:
+			let j=y*row+x
+			if j>=pixels.len: return true
+			dst[y*pitch+x]=pixels[j]
+	return true

@@ -1,5 +1,14 @@
 # Wire port study
 
+## Audit revision
+
+See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) and evidence.json for
+current ownership, counts, toolchains and limits. Earlier results
+below are historical. Their Rust compiler version was unrecorded.
+The timing samples predate the audit fixes and do not measure them.
+
+## Earlier experiments
+
 At the first checkpoint 10,000 allocation decisions matched Rust, including
 saturating multiplication. Lean approved 5/5 sites on both targets. Changing
 the ratio to 63 failed the prefix test. The cap is computed without allocation.
@@ -49,3 +58,25 @@ The Rust oracle compares valid frames after re-encoding. Exact field tests
 also check decoded slots directly. No timing claim covers integrated delivery.
 Local UTF-8 validation is a consolidation candidate. Portable counters use
 u64 even on Wasm. Host addressability still bounds each slice.
+
+The new gate captures six Rust fixtures, including the JS byte inputs,
+and records each cumulative step in little-endian vectors. It checks the
+complete JS artifact under laser test. All 17 K tests including two in
+the generator passed on both targets. All 21 mutations failed. The
+adapter passed six original tests and five exact-data-actor-api tests.
+Lean approved 192/222 generator and 319/376 runtime sites on each target.
+The single check.sh bench repeat gave 2080768 bytes RSS each and these
+Rust/K nanoseconds on the same workload.
+
+    1408083 2201542
+    1349334 2180375
+    1330208 1726250
+    977625 1526958
+    974208 1524333
+
+The final pass vendors base/text.lsrk unchanged at ede7efbc and drops
+the private scalar decoder. The original benchmark predates that change
+and exercises budget checks only. Runtime Lean now approves 373/457
+on each target. All 19 tests pass including two from base. Native flat
+record imports at dc92ac9b still exclude nested records, functions
+passing records and Wasm, so the generator and runtime keep their joins.

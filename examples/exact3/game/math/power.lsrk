@@ -86,10 +86,6 @@ pub fn gm_ln(x: f32) -> f32:
 pub fn gm_log2(x: f32) -> f32:
 	return gm_log(x:, binary: true)
 
-record GMSplit:
-	hi: f32
-	lo: f32
-
 // Keep the high and low terms separate through multiplication by y.
 fn gm_pow_log(m: u32, huge: bool) -> GMSplit:
 	let zero: f32=0.0

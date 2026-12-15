@@ -1,0 +1,8 @@
+{
+  "name": "save-check",
+  "dir": "save-check",
+  "libs": [
+    "exact-game-core"
+  ],
+  "dependent": "exact-game-belfry"
+}

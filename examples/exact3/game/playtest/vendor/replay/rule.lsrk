@@ -1,0 +1,45 @@
+// 0 is a bare recorder, 1 history, 2 claim and 3 rolling.
+@export_abi
+pub fn gr_claim_start(tick: u64, holding: bool) -> u32:
+	if tick!=0 or holding: return 511
+	return 0
+
+@export_abi
+pub fn gr_policy(policy, kind: u32, pause_only: bool) -> u32:
+	if policy==2:
+		if kind==6: return 512
+		if kind==4 and not pause_only: return 513
+	if policy!=0 and kind==6: return 965
+	return 0
+
+// The schema walker supplies the checked extent of the boolean field.
+@export_abi
+pub fn gr_pause_only(was, now: Slice[u8], pause: u32) -> bool:
+	if was.len!=now.len or pause>=was.len: return false
+	if was[pause]>1 or now[pause]>1: return false
+	for i in 0..<now.len:
+		if i!=pause and now[i]!=was[i]: return false
+	return true
+
+@export_abi
+pub fn gr_supply_new(tick, start: u64) -> GrSupply:
+	var s=GrSupply(fed: 0, started: 0, code: 0, queue: 0)
+	if tick!=start: s.code=979
+	return s
+
+@export_abi
+pub fn gr_supply_input() -> u32:
+	return 518
+
+@export_abi
+pub fn gr_supply_before(state: GrSupply, tick, end: u64) -> GrSupply:
+	var s=state
+	s.queue=0
+	s.code=0
+	if tick>=end:
+		s.code=979
+	else if s.started==0 or s.fed!=tick:
+		s.fed=tick
+		s.started=1
+		s.queue=1
+	return s

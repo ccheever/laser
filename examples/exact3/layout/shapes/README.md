@@ -24,7 +24,7 @@ signed i32 raw layout units (64 per pixel). See Exact3 LLP 1186 §5.5.
 Row words are i32 with unsigned offsets and dimensions interpreted by bits.
 Value copies can share immutable payloads. The Rust derives for copying,
 debugging and comparison require no geometry callbacks. The host supplies
-only disjoint backing storage and the invocation. K owns all temporary
+disjoint backing storage, marshals the fields and invokes K. K owns all temporary
 indices, reservation, reuse and release. No persistent owner, credits,
 cancellation or callbacks cross the return boundary.
 
@@ -45,39 +45,72 @@ minimum, whichever is larger. See [the retry loop](oracle/compare.rs).
 
 ## Rebuild and replay
 
-Run in Bash with the lane's pinned compiler and Lean checker, offline Cargo
-cache, Clang, wasm-ld, Node and Python 3. The measurements use macOS
-`/usr/bin/time -l`. Start in the lane root.
+Run the following commands in this crate in a Laser clone. Set `LASER`
+and `LASER_LEAN_CHECK` to the compiler and Lean checker. Set `RUST_TREE`
+to the pinned Exact3 tree or let it default to `EXACT3_BASE`. The
+environment supplies `K_PIN` (or `LASER_PIN`), `EXACT3_PIN` and
+`RUSTUP_TOOLCHAIN`. The check reads the required toolchain version from
+the tree and records the actual Rust and Cargo versions, compiler pin and
+compiler binary digest in [evidence.json](evidence.json). The full check
+needs the offline Cargo cache, Clang, wasm-ld, Node, npm, shasum, Git
+and Python 3.9 or later.
 
 ```bash
-source "$PWD/lane-env.sh"
-set -euo pipefail
-export TMPDIR="$LANE_ROOT/scratch" PYTHONDONTWRITEBYTECODE=1
-export npm_config_cache="$TMPDIR/npm" npm_config_offline=true npm_config_update_notifier=false
-mkdir -p "$TMPDIR"
-cd "$LANE_ROOT/laser/examples/exact3/layout/shapes"
-python3 oracle/reference.py
-bash oracle/check.sh
-python3 oracle/mutations.py
-python3 oracle/measure.py
-cd "$LANE_ROOT/laser"
-npm run check
+./check.sh k      # native and Wasm libraries and private tests without a Rust tree
+./check.sh        # differential, mutations, integration and repository gate
+./check.sh bench  # one pair of optimized timings and process RSS
 ```
 
-[reference.py](oracle/reference.py) copies the unchanged Rust crates
-and selects their pinned lock entries for offline locked release builds.
-[check.sh](oracle/check.sh) joins the K files in dependency order so
-records retain their types. It leaves the reusable module in
-`scratch/library.lsrk` and the test module in `scratch/shapes.lsrk`.
-The exact verification reports, generated bindings, C, Wasm, test
-binaries and replay inputs stay in scratch.
+Set `CARGO_TARGET_DIR` and `LASER_CACHE_DIR` to retain results in
+specific directories. Otherwise the script creates temporary build
+storage. The joined library, generated ABI and logs live under
+`$CARGO_TARGET_DIR/shapes-check`. [join.sh](oracle/join.sh) always
+assembles the same committed K sources. [model.lsrk](model.lsrk) owns
+the declarations. [layout-unit](vendor/unit/SNAPSHOT) supplies raw
+values and pixel scale. [roots.lsrk](vendor/base/libm/roots.lsrk)
+is an unchanged copy of the shared libm implementation at the
+[recorded revision](vendor/base/libm/SNAPSHOT).
 
-[compare.rs](oracle/compare.rs), [bench.rs](oracle/bench.rs) and
-[replay.mjs](oracle/replay.mjs) are oracle and measurement scaffolding.
-The driver serializes fields from the same fixture into the K row layout.
-It compares all returned endpoints in order and each next edge at both
-band boundaries, then writes the Rust expectations for Node.
-[mutations.py](oracle/mutations.py) builds one edited copy at a time
-and requires an execution failure at an assertion. [measure.py](oracle/measure.py)
-uses the normal optimized binary and writes `scratch/samples.csv`.
-See [research.md](research.md) and the [saved baseline](oracle/samples.csv).
+### Reference and checks
+
+1. [reference.py](oracle/reference.py) runs the unchanged Rust tests
+   and builds two copies in a locked, offline dependency closure. The
+   numerical oracle calls libm 0.2.16 for hypot and sqrt. The unmodified
+   package supplies separate platform measurements. [link.py](oracle/link.py)
+   reads Cargo artifact messages to locate every rlib.
+2. [The driver](oracle/compare.rs) captures all 32 calls from the seven
+   test functions, checks the [original inputs](oracle/fixtures.jsonl)
+   and [eight audit polygons](oracle/polygons.jsonl), then adds boundary
+   and seeded inputs. Each JSON line holds width, band bounds, row
+   words, point coordinates, mask bytes, both edge answers and ordered
+   free segments. [vectors.py](oracle/vectors.py) encodes the full
+   stream into temporary test batches for three-arm [K replay](oracle/vectors.lsrk).
+   The library itself needs no generated tables.
+3. Native and Wasm release and forced replays compare all returned
+   integers, retry from zero and protect both ends of the work loan.
+   The native release driver adds two targeted polygon families and
+   [direct arithmetic checks](oracle/hypot_check.rs). NaNs compare by
+   class. All other float results compare bit for bit, including signed
+   zero. Platform differences are measured separately from K equality.
+4. [The mutation gate](oracle/mutations.py) requires a successful Lean
+   build followed by an execution assertion for each edit. The wider
+   kmutate campaign, original line numbers and recheck commands appear
+   in [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
+5. [The adapter](oracle/adapter/lib.rs) replaces the shapes source
+   directory in a separate scratch workspace, retaining only public Rust
+   type declarations. K supplies constructor defaults and both queries.
+   Rust allocates the buffers and retries on refusal. A trap, malformed
+   input or unrepresentable u32 size panics because the Rust signatures
+   provide no refusal channel. The original shape and layout-block tests
+   remain unchanged. The repository gate runs offline in a Git clone.
+   A source export lacks the index needed by npm checks, so evidence
+   names that skipped step.
+
+## Scaffolding excluded from coverage
+
+The adapter has 89 Rust lines plus the 75-line shared
+[batch encoder](oracle/batch.rs). Its workspace and runner add 75 lines.
+The other oracle files contain 1,418 code lines, including 814 Rust
+lines. The top-level driver has 92 lines. Counts exclude vector data,
+generated bindings, copied declarations and vendored K. The
+[ledger](coverage.csv) counts only the four assigned Rust files.

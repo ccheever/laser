@@ -1,0 +1,149 @@
+failure_pair	call==6 or call==8	call==6 and call==8
+read_seed	kind==2: return call==5	kind==2: return call==6
+space_seed	call==7 or call==8	call==7 or call==9
+tear_kind	kind==4 and call==6	kind==4 and call==5
+fault_status	kind==1: return 4	kind==1: return 3
+short_status	kind==2: return 2	kind==2: return 3
+visible_ok	error==0: return length	error==0: return 0
+visible_full	error!=3 or length==0	error!=4 or length==0
+sector_tail	(at%512+(length-1)%512)	(at%512+length%512)
+inject_position	as_u64(next)!=state.at	as_u64(next)==state.at
+inject_mark	state.injected=1	state.injected=0
+torn_total	state.torn=state.torn+%fh_fault_visible	state.torn=state.torn*%fh_fault_visible
+incarnation	s.len!=32	s.len==32
+hex_case	c>102	c>101
+canonical	canonical and s.len>1	canonical and s.len>2
+manifest_plus	s[0]==43	s[0]==45
+digits	value>4294967295	value>=4294967295
+selector	b"selector"	b"selectOr"
+entropy	b"urandom"	b"urandom2"
+slots	leaf[0]==48 and fh_core_incarnation(parent)	leaf[0]==48 or fh_core_incarnation(parent)
+log_file	leaf[0]==108: return 4	leaf[0]==108: return 5
+open_work	c.opens=c.opens+%1	c.opens=c.opens+%2
+read_work	c.reads=c.reads+%1	c.reads=c.reads+%2
+read_volume	c.read_bytes=c.read_bytes+%bytes	c.read_bytes=c.read_bytes+%1
+length_work	c.lengths=c.lengths+%1	c.lengths=c.lengths+%2
+listing_work	c.listings=c.listings+%1	c.listings=c.listings+%2
+create_work	c.creates=c.creates+%1	c.creates=c.creates+%2
+unlink_work	c.unlinks=c.unlinks+%1	c.unlinks=c.unlinks+%2
+draw_cursor	state.draws=x	state.draws=0
+draw_mix	b^(b>>31)	b^(b>>30)
+draw_parts	lo!=0 and hi!=0	lo!=0 or hi!=0
+begin_failed	s.failed=0	s.failed=1
+begin_made	s.made=0	s.made=1
+arm	s.armed=1	s.armed=0
+visible_failure	s.armed!=0 and s.stopped==0	s.armed==0 and s.stopped==0
+denied	error==5: s.stopped=5	error==5: s.stopped=4
+first_error	if s.failed==0:	if s.failed!=0:
+descriptor_limit	s.at_limit!=0 and exhausted	s.at_limit!=0 or exhausted
+latched_stop	op==3 and s.stopped!=0	op==3 and s.stopped==0
+pub_guard	if completions.len%6!=0	if completions.len%6==0
+pub_loan	if end>as_u64(bytes.len)	if end<as_u64(bytes.len)
+pub_unlink	previous==FH_STAT: op=FH_UNLINK	previous==FH_STAT: op=FH_OPEN
+pub_stat	previous==FH_STAT and errno==2	previous==FH_STAT and errno==3
+pub_mode	flags=384	flags=420
+pub_create	previous==FH_UNLINK: op=FH_OPEN	previous==FH_UNLINK: op=FH_RENAME
+pub_handle	fd=result	fd=1
+pub_short	done+=result	done+=request.b
+pub_retry	previous!=FH_WRITE or errno!=4	previous!=FH_WRITE or errno!=5
+pub_zero	result==0 and request.b!=done	result==0 and request.b==done
+pub_barrier	done==request.b: op=FH_SYNC	done==request.b: op=FH_RENAME
+pub_rename	previous==FH_SYNC: op=FH_RENAME	previous==FH_SYNC: op=FH_DIRECTORY
+pub_dir	previous==FH_RENAME: op=FH_DIRECTORY	previous==FH_RENAME: op=0
+pub_close	op==0 and owned	op==0 and not owned
+pub_cancel	request.index==count	request.index!=count
+pub_status	errno==28: return 3	errno==28: return 4
+pub_done	previous==FH_DIRECTORY: op=0	previous==FH_DIRECTORY: op=FH_SYNC
+pub_borrow	request.op==FH_PUBLISH: op=FH_SYNC	request.op==FH_PUBLISH: op=FH_RENAME
+pub_synced	request.op==FH_NAMED: op=FH_RENAME	request.op==FH_NAMED: op=FH_SYNC
+fault_final	call>9 or	call>=9 or
+fault_limit	state.calls==4294967295	state.calls==4294967294
+fault_nonwrite	if call==6:	if true:
+name_empty	if leaf.len==0:	if false:
+pub_only_create	if op==FH_OPEN: flags=384	if true: flags=384
+pub_max	request.a>FH_MAX-request.b: return	request.a>=FH_MAX-request.b: return
+pub_wrap	request.a>FH_MAX-request.b: return	false: return
+pub_descriptors	exhausted: errno==23	exhausted: errno!=23
+pub_abandon	if owned: op=FH_CLOSE	if true: op=FH_CLOSE
+stage_parent	end-base==2	end-base==3
+stage_suffix	dst[keep+5]=101	dst[keep+5]=102
+stage_small	if need>as_u64(dst.len)	if need<as_u64(dst.len)
+stage_dots	end==path.len and dot-base==1	dot-base==1
+write_count	done+=n	done+=n-1
+write_interrupted	if errno!=4: status=	if errno!=5: status=
+write_zero	if n==0: status=4	if n==0: status=3
+write_progress	request.at+done	request.at
+write_cancel	request.index!=count	request.index==count
+write_loan	if limit>as_u64(bytes.len)	if limit>=as_u64(bytes.len)
+write_bound	request.at>FH_MAX-request.b	request.at>=FH_MAX-request.b
+write_end	or request.a>FH_MAX-request.b:	or request.a>=FH_MAX-request.b:
+stage_exact	if need>as_u64(dst.len)	if need>=as_u64(dst.len)
+stage_guard	if add!=0:	if true:
+fault_range	call>9 or state.calls==4294967295	false
+account_rename	io.renames+%1	io.renames+%2
+account_unlink	io.unlinks+%1	io.unlinks+%2
+account_dir	io.directory_syncs+%1	io.directory_syncs+%2
+account_sync	io.sync_calls+%1	io.sync_calls+%2
+account_write	io.write_calls+%1	io.write_calls+%2
+account_bytes	io.write_bytes+%amount	io.write_bytes+%1
+account_fill	io.fill_log_bytes+%amount	io.fill_log_bytes+%1
+account_reserve	io.run_allocations+%1	io.run_allocations+%2
+account_alloc	amount-%start	amount+%start
+made_root	if at==0: return 0	if at==0: return 1
+made_dot	at==0 or path[at]!=46	at==0 or path[at]!=47
+made_parent	path[at+1]!=47	path[at+1]!=46
+made_equal	if not right.eq_at	if right.eq_at
+made_replace	order[used]=n+1	order[used]=n
+made_retain	op==FH_OPEN or not fh_same_path	op==FH_OPEN or fh_same_path
+made_publish	state.made=used	state.made=n
+made_loan	order.len<room	order.len<=room
+made_offsets	offsets[i]>offsets[i+1]	offsets[i]<offsets[i+1]
+made_append	if op==FH_OPEN: room=n+1	if op==FH_OPEN: room=n
+made_component_end	if first==0 and path[0]==47	if first==0 and path[0]!=47
+optional_stop	if op==4 or op==5:	if op==5:
+model_prefix	let count=calls.len/6	let count=calls.len/6-1
+model_id	let id=calls[k+1]	let id=calls[k+1]+%1
+model_at	let at=calls[k+2]	let at=calls[k+2]+%1
+model_input	if tag==3 or tag==9:	if tag==9:
+model_shape	tag<1 or tag>10	tag<1 or tag>9
+model_reserved	calls[k+5]!=0	calls[k+5]==0
+model_space	reply.len<need	reply.len>need
+model_code	reply[0]=as_u8(code)	reply[0]=0
+model_data	reply[1+i]=dst.at(i)	reply[1+i]=0
+model_file_end	id>4294967295 or length	id>=4294967295 or length
+model_read_end	or length>4294967295	or length>=4294967295
+model_empty_insert	pos>as_u64(data.len)	pos>=as_u64(data.len)
+model_capacity	if code==SF_CAP: return SF_NONE	if false: return SF_NONE
+model_overflow	if length>=4294967294	if false
+model_exact	or reply.len<need	or reply.len<=need
+parent_empty	var parent: u32=4294967295	var parent: u32=0
+parent_root	if at!=0 or path[0]!=47: parent=end	if at!=0 or path[0]==47: parent=end
+parent_trailing	if at==path.len: break	if at==path.len: return end
+parent_spelling	parent=end	parent=at
+parent_advance	end=fh_component_end(path:, first: at)	end=at
+read_short	if n>room: return fh_core_terminal	if n>=room: return fh_core_terminal
+read_identity	if random and done==16	if random and done!=16
+read_eof	if random: return 2	if random: return 0
+read_full	if done==FH_LOAN: return 8	if done==FH_LOAN: return 0
+read_ceiling	if done>=FH_LOAN	if done>FH_LOAN+1
+read_remaining	return 16-done	return 16
+read_window	const FH_WINDOW: u64=4096	const FH_WINDOW: u64=4095
+read_open	if errno==2: return 1	if errno==2: return 4
+read_cursor	done=done+n	done=done+1
+read_status	code=outcome	code=0
+read_limit	if done+room>as_u64(bytes.len): return fh_core_next	if done+room>=as_u64(bytes.len): return fh_core_next
+read_cancel	request.index==completed	request.index!=completed
+read_dispatch	let random=request.op==FH_RANDOM	let random=request.op==FH_WHOLE
+read_validation	request.op!=FH_WHOLE	request.op==FH_WHOLE
+read_exact_history	if done+room>as_u64(bytes.len): return fh_core_terminal	if done+room>=as_u64(bytes.len): return fh_core_terminal
+lookup_disabled	if read: op=0	if not read: op=0
+lookup_hook	if (request.flags&2)!=0: op=FH_OBSERVER	if (request.flags&2)==0: op=FH_OBSERVER
+lookup_advance	if not read: op=FH_STAT	if read: op=FH_STAT
+lookup_error	code=fh_read_error(err)	code=fh_core_error(err)
+lookup_stops	if (request.flags&4)!=0: state.armed=1	if (request.flags&4)==0: state.armed=1
+lookup_payload	answer=as_u64(changed)	answer=0
+lookup_absence	if err!=0 and err!=2	if err!=0 and err==2
+lookup_exists	if err==0: answer=1	if err!=0: answer=1
+lookup_end	request.index==steps	request.index!=steps
+lookup_tag	if op==FH_OBSERVER: arg=as_u64(request.op)	if op==FH_OBSERVER: arg=0
+lookup_fail_op	let read=request.op==FH_READ_EVENT	let read=request.op==FH_LOOKUP

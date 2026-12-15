@@ -1,4 +1,4 @@
-use super::{draw, k};
+use super::draw;
 use exact_core::{
     window2d::{CellCoord, Window2D},
     CoreFault,
@@ -68,13 +68,7 @@ pub fn check() {
     let mut words = 0;
     let mut run = |ops: &[u32]| {
         let expected = reference(ops);
-        let mut actual = vec![u64::MAX; expected.len() + 1];
-        let n = k::core_window_trace(ops, &mut actual).unwrap() as usize;
-        assert_eq!(n, expected.len());
-        assert_eq!(actual[n], u64::MAX);
-        for (i, &e) in expected.iter().enumerate() {
-            assert_eq!(actual[i], e, "word {i} in {ops:?}");
-        }
+        let n = expected.len();
         steps += (ops.len() - 4) / 6;
         words += n;
         for v in [ops.len() as u32, n as u32].iter().chain(ops) {
@@ -84,10 +78,8 @@ pub fn check() {
             file.write_all(&v.to_le_bytes()).unwrap();
         }
     };
-    run(&[
-        100000, 100, 1, 1, 10, 20, 5, 10, 15, 7, 10, 20, 5, 10, 0, 0, 11, 21, 5, 10, 15, 7, 11, 21,
-        6, 11, 0, 0,
-    ]);
+    run(super::VALID);
+    run(super::INVALID);
     let m = u32::MAX;
     run(&[
         m,
@@ -144,5 +136,5 @@ pub fn check() {
         }
         run(&ops);
     }
-    println!("native viewport {steps} steps, {words} words");
+    println!("Rust viewport {steps} steps, {words} words");
 }

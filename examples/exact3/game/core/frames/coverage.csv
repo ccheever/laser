@@ -1,0 +1,17 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/core/src/present.rs,785,src,untouched,0,,frames
+game/core/src/present/driver.rs,235,src,untouched,0,,frames
+game/core/src/present/publish.rs,401,src,untouched,0,,frames
+game/core/src/present/scopes.rs,484,src,untouched,0,,frames
+game/core/src/present/shared.rs,108,src,untouched,0,,frames
+game/core/src/present/targets.rs,219,src,partial,1,targets.lsrk,In-place ordering and deduplication. Gathering pending.
+game/core/src/tests/instance_edits.rs,191,test,untouched,0,,frames
+game/core/src/tests/present_machine.rs,389,test,untouched,0,,frames
+game/core/src/tests/present_prepare.rs,907,test,untouched,0,,frames
+game/core/src/tests/present_reads.rs,139,test,untouched,0,,frames
+game/core/src/tests/present_table.rs,133,test,untouched,0,,frames
+game/core/src/tests/scope_turns.rs,398,test,untouched,0,,frames
+game/core/tests/gather.rs,594,test,untouched,0,,frames
+game/core/tests/present_cost.rs,128,test,untouched,0,,frames
+game/core/tests/present_fixes.rs,498,test,untouched,0,,frames
+game/core/tests/scopes_at_one_place.rs,68,test,untouched,0,,frames

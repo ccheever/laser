@@ -108,9 +108,10 @@ pub fn op_finish(data: Slice[u8]) -> u64:
 
 // The checked owner copies only after validation. Its form borrows these two
 // buffers together. A caller never gets an offset into the original input.
-fn op_checked(data: Slice[u8], edit owned: Slice[u8], edit cache: Slice[u32]) -> u64:
+pub fn op_checked(data: Slice[u8], edit owned: Slice[u8], edit cache: Slice[u32]) -> u64:
 	facets no_gc, fuel
 	certify no_alloc
+	if cache.len<97: return 19
 	let err=op_decode(data:, edit cache:)
 	if err!=0: return err
 	if data.len>owned.len:

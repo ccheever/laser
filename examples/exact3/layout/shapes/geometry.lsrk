@@ -3,14 +3,18 @@
 const SH_MAX_WORD: u64=0xffffffff
 const SH_MIN_EDGE: i32=-2147483648
 
+fn sh_raw(v: i32) -> f64:
+	facets no_gc
+	return i32_to_f64(lu_raw(v))
+
 fn sh_lesser(a,b: f64) -> f64:
 	facets no_gc
-	if a<b: return a
+	if b!=b or a<b: return a
 	return b
 
 fn sh_greater(a,b: f64) -> f64:
 	facets no_gc
-	if a>b: return a
+	if b!=b or a>b: return a
 	return b
 
 fn sh_edge_up(value: f64) -> i32:
@@ -36,12 +40,12 @@ fn sh_exclude(left,right,x,width: f64, wrap: u32) -> u64:
 // Split before adding the next term so no intermediate needs 65 bits.
 fn sh_high_product(a,b: u64) -> u64:
 	facets no_gc
-	let lo=a&SH_MAX_WORD
+	let lo=a&0xffffffff
 	let hi=a>>32
-	let x=b&SH_MAX_WORD
+	let x=b&0xffffffff
 	let y=b>>32
 	let t=(hi*%x)+%((lo*%x)>>32)
-	let u=(lo*%y)+%(t&SH_MAX_WORD)
+	let u=(lo*%y)+%(t&0xffffffff)
 	return (hi*%y)+%(t>>32)+%(u>>32)
 
 fn sh_reaches(q: u32, ry,remaining,xx: u64) -> bool:
@@ -66,7 +70,7 @@ fn sh_integer_chord(rx,ry,d: u32) -> u32:
 	let xx=as_u64(rx)*%as_u64(rx)
 	let r=u32_to_f64(ry)
 	let v=u32_to_f64(d)
-	let root=f64_sqrt((r-v)*(r+v))
+	let root=f64_from_bits(base_sqrt(f64_to_bits((r-v)*(r+v))))
 	let approx=u32_to_f64(rx)*(root/r)
 	let q=as_u32(f64_to_js_i32(approx))
 	if q==rx:
@@ -76,12 +80,16 @@ fn sh_integer_chord(rx,ry,d: u32) -> u32:
 			if sh_reaches(q: q+1,ry: y,remaining:,xx:): return q+1
 		else if q>0:
 			if not sh_reaches(q: q-1,ry: y,remaining:,xx:): return q
+	return sh_bisect(rx:,ry: y,remaining:,xx:)
+
+fn sh_bisect(rx: u32,ry,remaining,xx: u64) -> u32:
+	facets no_gc, fuel
 	var low=0
 	var high=rx
 	for step in 0..<32:
 		if low>=high: break
 		let mid=low+%((high-low)>>1)
-		if sh_reaches(q: mid,ry: y,remaining:,xx:): high=mid
+		if sh_reaches(q: mid,ry:,remaining:,xx:): high=mid
 		else: low=mid+%1
 	return high
 
@@ -91,11 +99,24 @@ fn sh_distance(top,bottom,y: f64) -> f64:
 
 fn sh_chord(radius,d: f64) -> f64:
 	facets no_gc
-	return f64_sqrt(sh_greater(a: (radius-d)*(radius+d),b: 0.0))
+	return f64_from_bits(base_sqrt(f64_to_bits(sh_greater(a: (radius-d)*(radius+d),b: 0.0))))
 
 fn sh_sample_arc(rx,ry,top,bottom,margin,y: f64) -> f64:
 	facets no_gc
 	return rx*(sh_chord(radius: ry,d: y)/ry)+sh_chord(radius: margin,d: sh_distance(top:,bottom:,y:))
+
+fn sh_keep_right(a,b: f64) -> bool:
+	facets no_gc
+	return a<b
+
+fn sh_arc_steps(margin: f64) -> u32:
+	facets no_gc
+	if margin==0.0: return 0
+	return 64
+
+fn sh_arc_done(low,left,right,high: f64) -> bool:
+	facets no_gc
+	return left>=right or left==low or right==high
 
 // Negative means no intersection. The order of evaluations, tie
 // choice and stopping rule match Exact3's rounded-corner search.
@@ -105,16 +126,16 @@ fn sh_arc(rx,ry,top,bottom,margin: f64) -> f64:
 	var high=sh_lesser(a: bottom+margin,b: ry)
 	if low>high: return -1.0
 	var best=sh_greater(a: sh_sample_arc(rx:,ry:,top:,bottom:,margin:,y: low),b: sh_sample_arc(rx:,ry:,top:,bottom:,margin:,y: high))
-	if margin==0.0: return best
-	for step in 0..<64:
+	let steps=sh_arc_steps(margin)
+	for step in 0..<steps:
 		let delta=(high-low)/3.0
 		let left=low+delta
 		let right=high-delta
 		let a=sh_sample_arc(rx:,ry:,top:,bottom:,margin:,y: left)
 		let b=sh_sample_arc(rx:,ry:,top:,bottom:,margin:,y: right)
 		best=sh_greater(a: sh_greater(a: best,b: a),b: b)
-		if left>=right or left==low or right==high: break
-		if a<b: low=left
+		if sh_arc_done(low:,left:,right:,high:): break
+		if sh_keep_right(a:,b:): low=left
 		else: high=right
 	return best
 
@@ -131,16 +152,6 @@ fn sh_curved(cx,cy,rx,ry,top,bottom,margin,x,width: f64,wrap: u32,circle: bool) 
 			extent=u32_to_f64(sh_integer_chord(rx: a,ry: b,d: as_u32(f64_to_js_i32(d))))
 		else: extent=sh_arc(rx:,ry:,top: d,bottom: d,margin:)
 	return sh_exclude(left: cx-extent,right: cx+extent,x:,width:,wrap:)
-
-record ShCorners:
-	ax: f64
-	ay: f64
-	bx: f64
-	by: f64
-	cx: f64
-	cy: f64
-	dx: f64
-	dy: f64
 
 fn sh_limit(scale,length,total: f64) -> f64:
 	facets no_gc

@@ -1,0 +1,141 @@
+// The numeric child is a fixture. The call parser handles separators,
+// names, parent links, occurrence assignment and the deepest argument.
+fn cs_verify_args(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var raw: FixedArray[u32, 560]=fixed_new()
+  var toks: FixedArray[u32, 720]=fixed_new()
+  var errors: FixedArray[u32, 140]=fixed_new()
+  var stack: FixedArray[u32, 80]=fixed_new()
+  var bytes: FixedArray[u8, 256]=fixed_new()
+  var names: FixedArray[u8, 200]=fixed_new()
+  var msg: FixedArray[u8, 256]=fixed_new()
+  var cells: FixedArray[u64, 3]=fixed_new()
+  var items: FixedArray[u32, 10]=fixed_new()
+  var frame: FixedArray[u32, 2]=fixed_new()
+  var args: FixedArray[u32, 50]=fixed_new()
+  var ranges: FixedArray[u32, 40]=fixed_new()
+  var pos: u32=0
+  while pos<data.len:
+    let size=data.read_u32_le(pos)
+    let rest=data.tail(pos+4)
+    let src=rest.take(size)
+    pos+=4+size
+    let r=cs_lex(src:, line: 1, col: 1, source_id: 0, mode: 0, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: bytes.as_mut_slice(), edit stack: stack.as_mut_slice())
+    if r.status!=0 or r.errors!=0: return false
+    var p=cs_p_init(r.count)
+    p.pos=1
+    let tokens=toks.as_slice()
+    let text=bytes.as_slice()
+    var written: u32=0
+    frame[0]=0
+    frame[1]=0
+    var status: u32=0
+    while p.pos<p.tokens:
+      let head=p.pos
+      let key=cs_p_call_next(edit p:, tokens:, text:, deepest: frame[1], edit dst: names.as_mut_slice().tail_mut(written))
+      if key.status==CS_P_ARGS_DONE: break
+      if key.status!=CS_OK:
+        status=key.status
+        break
+      let number=p.pos
+      let t=cs_p_next(edit p:, tokens:)
+      if t.kind!=CS_T_NUMBER: return false
+      p.last=1
+      ranges[p.expression_ranges*2]=number
+      ranges[p.expression_ranges*2+1]=number
+      p.expression_ranges=p.expression_ranges+1
+      let slot=frame[0]*5
+      if key.value>0:
+        var retry=p
+        retry.pos=head
+        let short=cs_p_call_next(edit p: retry, tokens:, text:, deepest: frame[1], edit dst: msg.as_mut_slice().take_mut(key.value-1))
+        if short.status!=CS_TEXT_FULL or retry.pos!=head: return false
+        let wrapped=cs_p_named_arg(edit p:, name: written, value: number, span: head, edit cells: cells.as_mut_slice())
+        if wrapped.status!=CS_OK or wrapped.value!=11: return false
+        if cells[0]!=as_u64(written) or cells[1]!=as_u64(number) or cells[2]!=as_u64(head): return false
+        ranges[p.expression_ranges*2]=head
+        ranges[p.expression_ranges*2+1]=number
+        p.expression_ranges=p.expression_ranges+1
+      args[slot]=head
+      args[slot+1]=number
+      args[slot+2]=written
+      args[slot+3]=key.value
+      args[slot+4]=p.expression_ranges
+      written+=key.value
+      let done=cs_p_call_resume(edit p:, tokens:, text:, arg: slot, edit frame: frame.as_mut_slice(), edit items: items.as_mut_slice())
+      if done.status==CS_P_ARGS_DONE: break
+      if done.status!=CS_OK:
+        status=done.status
+        break
+    if p.pos!=data.read_u32_le(pos) or p.last!=data.read_u32_le(pos+4) or p.expression_ranges!=data.read_u32_le(pos+8): return false
+    pos+=12
+    let n=p.expression_ranges*2
+    for i in 0..<n:
+      let t=cs_token_at(tokens:, idx: ranges[i])
+      if not cs_check_span(data:, pos:, at: t.span): return false
+      pos+=16
+    if status!=data.read_u32_le(pos): return false
+    pos+=4
+    if status!=CS_OK:
+      let at=cs_p_peek(p:, tokens:)
+      if not cs_check_span(data:, pos:, at: at.span): return false
+      pos+=16
+      let len=data.read_u32_le(pos)
+      pos+=4
+      var end=CS_NONE
+      if status==CS_P_ARG_COLON:
+        let name=cs_token_at(tokens:, idx: p.pos-1)
+        end=cs_p_arg_colon_message(t: name, text:, edit dst: msg.as_mut_slice())
+      else:
+        end=cs_p_expected_message(tokens:, text:, word: b")", id: p.pos, option_case: false, edit dst: msg.as_mut_slice())
+      if end!=len or not cs_matches(data:, pos:, word: msg.as_slice().take(len)): return false
+      pos+=len
+      continue
+    let count=data.read_u32_le(pos)
+    if count!=frame[0]: return false
+    pos+=4
+    for i in 0..<count:
+      let index=items[i]
+      let t=cs_token_at(tokens:, idx: args[index])
+      if data.read_u32_le(pos)!=args[index+4] or not cs_check_span(data:, pos: pos+4, at: t.span): return false
+      let len=data.read_u32_le(pos+20)
+      pos+=24
+      let tail=names.as_slice().tail(args[index+2])
+      if args[index+3]!=len or not cs_matches(data:, pos:, word: tail.take(len)): return false
+      pos+=len
+      let value=cs_token_at(tokens:, idx: args[index+1])
+      let bits=as_u64(data.read_u32_le(pos))|(as_u64(data.read_u32_le(pos+4))<<32)
+      if value.bits!=bits: return false
+      pos+=8
+  return pos==data.len
+
+fn cs_verify_after_else(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var raw: FixedArray[u32, 100]=fixed_new()
+  var toks: FixedArray[u32, 160]=fixed_new()
+  var errors: FixedArray[u32, 14]=fixed_new()
+  var stack: FixedArray[u32, 16]=fixed_new()
+  var text: FixedArray[u8, 64]=fixed_new()
+  var dst: FixedArray[u8, 200]=fixed_new()
+  var pos: u32=0
+  while pos<data.len:
+    let size=data.read_u32_le(pos)
+    let rest=data.tail(pos+4)
+    let src=rest.take(size)
+    pos+=4+size
+    let r=cs_tokenize(src:, first_line: 1, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: text.as_mut_slice(), edit stack: stack.as_mut_slice())
+    if r.status!=0 or r.errors!=0: return false
+    var p=cs_p_init(r.count)
+    p.pos=1
+    let result=cs_p_after_else(edit p:, tokens: toks.as_slice())
+    if p.pos!=data.read_u32_le(pos): return false
+    let n=data.read_u32_le(pos+4)
+    pos+=8
+    if n==0:
+      if result.status!=CS_OK: return false
+    else:
+      if result.status!=CS_P_NEWLINE: return false
+      let got=cs_p_newline_message(tokens: toks.as_slice(), text: text.as_slice(), id: result.value, edit dst: dst.as_mut_slice())
+      if got!=n or not cs_matches(data:, pos:, word: dst.as_slice().take(n)): return false
+      pos+=n
+  return pos==data.len

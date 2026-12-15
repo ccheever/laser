@@ -1,0 +1,6 @@
+file	line	was	became	reason
+semantics/components.lsrk	123	root.color!=0	false	At the next root all discovered vertices are black with first equal to PLAN_NONE. Revisiting one pushes it alone, immediately restores black and retains best. No outgoing edge, error, capacity or result changes.
+semantics/components.lsrk	235	not framed	false	Without frame tables every nested use has already returned BadReference, so there are no edges. DFS visits isolated definitions with a fixed stack, then all three frame scans see empty tables. Both paths return success and discard the same scratch.
+semantics/base.lsrk	29	root==8	false	The ninth root has a positive node index. The checked row reader rejects index 8 and leaves a zero row, whose root cannot match this node. The same WrongEntry follows. The eight matched names already guarantee a valid string zero.
+semantics/base.lsrk	50	req.route>=routes	false	For a missing route the generated reader leaves a zero row. Its presentation wire is 0, so the immediately following sheet test returns the identical route_inspectors error and row before any subsequent check.
+semantics/edits.lsrk	71	>=	>	The only added case has i equal to the row count. Interning already ran. The read cannot change state and plan_rows_replace rejects that index before materializing or writing. Both return false with the same interned suffix.

@@ -59,7 +59,7 @@ fn gm_spv_error(edit dst: Slice[u8], what: Slice[u8]) -> u64:
 	at=gm_add(edit dst:, at:, text: what)
 	return gm_err(gm_add(edit dst:, at:, text: b"; fix: run the Vulkan bake"))
 
-fn gm_instructions(s: Slice[u8], p, n: u32, e: GMEntry, edit dst: Slice[u8]) -> u64:
+fn gm_instructions(s: Slice[u8], p, n: u32, e: gd_ShaderEntryReflection, edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	if not gm_header(s:, p:, n:) or s.read_u32_le(p+12)==0 or s.read_u32_le(p+16)!=0:
 		return gm_spv_error(edit dst:, what: b"header")
@@ -78,7 +78,7 @@ fn gm_instructions(s: Slice[u8], p, n: u32, e: GMEntry, edit dst: Slice[u8]) -> 
 			if c!=1 and c!=43 and c!=44 and c!=50 and c!=51 and not gm_f16(c):
 				return gm_spv_error(edit dst:, what: b"capability")
 		if op==11:
-			if count<5 or not gm_eq(s:, p: q+8, text: b"GLSL.std.450\x00"):
+			if count<6 or not gm_eq(s:, p: q+8, text: b"GLSL.std.450\x00"):
 				return gm_spv_error(edit dst:, what: b"extended instruction set")
 		if op==15:
 			if count<4: return gm_spv_error(edit dst:, what: b"entry point")

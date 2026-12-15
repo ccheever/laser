@@ -1,0 +1,168 @@
+// Status 1..8 follow MomentRefusal. 9 requests destination capacity.
+// A returned span is publishable only on status zero.
+const FS_SIG: Slice[u8]=b"\x89PNG\x0d\x0a\x1a\x0a"
+const FS_CHUNK: u32=0x65784163
+const FS_MAX: u32=4194304
+
+fn fs_result(code: u32, size: u64) -> FsResult:
+	return FsResult(code:, at: 0, size:, logic: 0, content: 0, tick: 0)
+
+fn fs_be(src: Slice[u8], p,n: u32) -> u64:
+	var v: u64=0
+	for i in 0..<n: v=(v<<8)|as_u64(src[p+i])
+	return v
+
+fn fs_put(edit dst: MutSlice[u8], p,n: u32, v: u64) -> u32:
+	for i in 0..<n: dst[p+i]=as_u8(v>>((n-i-1)*8))
+	return p+n
+
+fn fs_copy(edit dst: MutSlice[u8], p: u32, src: Slice[u8]) -> u32:
+	for i in 0..<src.len: dst[p+i]=src[i]
+	return p+src.len
+
+fn fs_crc(src: Slice[u8], p,n: u32) -> u32:
+	var c: u32=0xffffffff
+	for i in 0..<n:
+		c=c^as_u32(src[p+i])
+		for j in 0..<8: c=(c>>1)^(0xedb88320&(0-%(c&1)))
+	return ~c
+
+fn fs_finish(edit dst: MutSlice[u8], start,end: u32) -> u32:
+	let pos=fs_put(edit dst:, p: start, n: 4, v: as_u64(end-start-8))
+	var c: u32=0xffffffff
+	for i in pos..<end:
+		c=c^as_u32(dst[i])
+		for j in 0..<8: c=(c>>1)^(0xedb88320&(0-%(c&1)))
+	return fs_put(edit dst:, p: end, n: 4, v: as_u64(~c))
+
+fn fs_envelope(edit dst: MutSlice[u8], start: u32, logic,content,tick: u64, save: Slice[u8]) -> u32:
+	var p=fs_copy(edit dst:,p: start+4,src: b"exAcEX3M\x00\x01")
+	p=fs_put(edit dst:,p:,n: 8,v: logic)
+	p=fs_put(edit dst:,p:,n: 8,v: content)
+	p=fs_put(edit dst:,p:,n: 8,v: tick)
+	p=fs_put(edit dst:,p:,n: 4,v: as_u64(save.len))
+	p=fs_copy(edit dst:,p:,src: save)
+	return fs_finish(edit dst:,start:,end: p)
+
+// Check oversized envelope and save lengths without allocating either one.
+fn fs_oversize(count,header: u32) -> bool:
+	return count>FS_MAX-header
+
+fn fs_parse(data: Slice[u8], pos: u32, check: bool, logic,content: u64) -> FsResult:
+	if fs_oversize(count: data.len,header: 0): return fs_result(code: 7,size: as_u64(data.len))
+	if data.len<34: return fs_result(code: 2,size: 0)
+	if not data.eq_at(0,b"EX3M"): return fs_result(code: 5,size: 0)
+	let v=fs_be(src: data,p: 4,n: 2)
+	if v!=1: return fs_result(code: 6,size: v)
+	let n=fs_be(src: data,p: 30,n: 4)
+	if n!=as_u64(data.len-34): return fs_result(code: 2,size: 0)
+	let a=fs_be(src: data,p: 6,n: 8)
+	let b=fs_be(src: data,p: 14,n: 8)
+	var code: u32=0
+	if check and (a!=logic or b!=content): code=8
+	return FsResult(code:,at: pos+34,size: n,logic: a,content: b,tick: fs_be(src: data,p: 22,n: 8))
+
+// Decoding stops at the first moment or IEND. Replacement validates the
+// entire stream, drops every old moment and inserts once before IEND.
+@export_abi
+pub fn fs_scan(src,save: Slice[u8], edit dst: MutSlice[u8], inject,check: bool, logic,content,tick: u64) -> FsResult:
+	if src.len<8 or not src.eq_at(0,b"\x89PNG\x0d\x0a\x1a\x0a"): return fs_result(code: 1,size: 0)
+	var written: u32=0
+	if inject:
+		if fs_oversize(count: save.len,header: 34): return fs_result(code: 7,size: 34+as_u64(save.len))
+		let cap=as_u64(src.len)+as_u64(save.len)+46
+		if cap>as_u64(dst.len): return fs_result(code: 9,size: cap)
+		written=fs_copy(edit dst:,p: 0,src: FS_SIG)
+	var p: u32=8
+	var inserted=false
+	while p<src.len:
+		if src.len-p<12: return fs_result(code: 2,size: 0)
+		let n=as_u32(fs_be(src:,p:,n: 4))
+		if n>src.len-p-12: return fs_result(code: 2,size: 0)
+		let kind=as_u32(fs_be(src:,p: p+4,n: 4))
+		let end=p+8+n
+		let crc=fs_crc(src:,p: p+4,n: n+4)
+		if fs_be(src:,p: end,n: 4)!=as_u64(crc): return fs_result(code: 3,size: as_u64(kind))
+		if kind==FS_CHUNK:
+			if not inject:
+				let payload=src.tail(p+8)
+				return fs_parse(data: payload.take(n),pos: p+8,check:,logic:,content:)
+		else:
+			if kind==0x49454e44:
+				if not inject: return fs_result(code: 4,size: 0)
+				if not inserted:
+					written=fs_envelope(edit dst:,start: written,logic:,content:,tick:,save:)
+					inserted=true
+			if inject:
+				let chunk=src.tail(p)
+				written=fs_copy(edit dst:,p: written,src: chunk.take(n+12))
+		p=end+4
+	if not inject: return fs_result(code: 4,size: 0)
+	if not inserted: return fs_result(code: 2,size: 0)
+	return fs_result(code: 0,size: as_u64(written))
+
+// Generate filter bytes directly into stored DEFLATE blocks. Row and block
+// boundaries are independent. Adler covers the filtered bytes alone.
+@export_abi
+pub fn fs_encode_playable_png(w,h: u32, rgba,save: Slice[u8], logic,content,tick: u64, edit dst: MutSlice[u8]) -> FsResult:
+	let pixels=as_u64(w)*as_u64(h)
+	if pixels>1073741823 or pixels*4!=as_u64(rgba.len): return fs_result(code: 10,size: 0)
+	if fs_oversize(count: save.len,header: 34): return fs_result(code: 7,size: as_u64(save.len)+34)
+	let raw=as_u64(rgba.len)+as_u64(h)
+	let cap=raw+((raw+65534)/65535)*5+109+as_u64(save.len)
+	if cap>as_u64(dst.len): return fs_result(code: 9,size: cap)
+	var p=fs_copy(edit dst:,p: 0,src: FS_SIG)
+	p=fs_copy(edit dst:,p: 12,src: b"IHDR")
+	p=fs_put(edit dst:,p:,n: 4,v: as_u64(w))
+	p=fs_put(edit dst:,p:,n: 4,v: as_u64(h))
+	p=fs_copy(edit dst:,p:,src: b"\x08\x06\x00\x00\x00")
+	p=fs_finish(edit dst:,start: 8,end: p)
+	p=fs_envelope(edit dst:,start: p,logic:,content:,tick:,save:)
+	let start=p
+	p=fs_copy(edit dst:,p: p+4,src: b"IDAT\x78\x01")
+	var left=as_u32(raw)
+	var a: u32=1
+	var b: u32=0
+	var col: u32=0
+	var pixel: u32=0
+	while left>0:
+		var n=left
+		if n>65535: n=65535
+		dst[p]=0
+		if n==left: dst[p]=1
+		dst[p+1]=as_u8(n)
+		dst[p+2]=as_u8(n>>8)
+		dst[p+3]=as_u8(~n)
+		dst[p+4]=as_u8((~n)>>8)
+		p+=5
+		for i in 0..<n:
+			var x: u8=0
+			if col!=0:
+				x=rgba[pixel]
+				pixel+=1
+			dst[p]=x
+			p+=1
+			a=(a+as_u32(x))%65521
+			b=(b+a)%65521
+			col+=1
+			if col==w*4+1: col=0
+		left=left-n
+	p=fs_put(edit dst:,p:,n: 4,v: as_u64((b<<16)|a))
+	p=fs_finish(edit dst:,start:,end: p)
+	let last=p
+	p=fs_copy(edit dst:,p: p+4,src: b"IEND")
+	p=fs_finish(edit dst:,start: last,end: p)
+	return fs_result(code: 0,size: as_u64(p))
+
+// A decoded save is first an offset and length, then a caller-owned store.
+// Request capacity before publishing any bytes, including on retry.
+@export_abi
+pub fn fs_decode(src: Slice[u8],check: bool,logic,content: u64,edit dst: MutSlice[u8]) -> FsResult:
+	var empty: FixedArray[u8,1]=fixed_new()
+	let r=fs_scan(src:,save: b"",edit dst: empty.as_mut_slice(),inject: false,check:,logic:,content:,tick: 0)
+	if r.code!=0: return r
+	if r.size>as_u64(dst.len): return fs_result(code: 9,size: r.size)
+	let start=r.at
+	let n=as_u32(r.size)
+	for i in 0..<n: dst[i]=src[start+i]
+	return r

@@ -1,0 +1,30 @@
+# caltrain/data in Laser K
+
+Target interface at the Exact3 pin. See coverage.csv for what is implemented and verified.
+
+| Rust surface | K counterpart and owner |
+|---|---|
+| Station (id, name, zone, lat, lon, offset_min), STATIONS | ct_station and immutable string table |
+| DAY_START_MS, DEFAULT_LOCATION | CT_DAY_START and station 6 coordinates |
+| distance_m | ct_distance, synchronous scalar result |
+| Caltrain, Default, DataSource::app_id, canvas_surfaces, draw_2d, query | stateless ct_query and ct_draw own validation, sorting, schedule, widget, metadata and reply publication |
+| map::train_progress, draw | ct_progress and ct_draw issue ordered commands to the caller's canvas |
+
+Calls borrow inputs synchronously. A caller lends storage, publishes only successful
+output and discards unpublished work on a trap. The host owns OS handles and closes them.
+Indices are u32 and portable byte totals are u64.
+
+Set RUST_TREE to the pinned workspace and supply LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR and CARGO_TARGET_DIR. Run ./check.sh for evidence or
+./check.sh bench for raw paired samples. Run ./check.sh build to build K
+without RUST_TREE. The integration gate additionally uses Cargo, rustup,
+Python 3 and Node.js. The generated inputs are in oracle/vectors.txt.
+
+## Scaffolding
+
+The adapter includes the station constant declarations. The check rebuilds
+the original caltrain app against the adapter and executes its ten tests.
+
+The Rust reference and benchmark total 258 lines. The adapter totals 276 Rust
+lines. The shell, Python, Node and K test helpers total 168 lines. All of
+these counts exclude generated vectors and bindings.

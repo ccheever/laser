@@ -1,0 +1,6 @@
+// laser build 04-wasm-stack-frame.lsrk --target=wasm32 --lean --release -o $OUT/stack.wasm --wasm-ld-arg --no-stack-first; node 04-wasm-stack-driver.js $OUT/stack.wasm -> builds; the call returns status 0 and 9 bytes of static memory below the 64 KiB stack have changed. Without the linker argument LLD 22 puts the stack first and the call ends in "RuntimeError: memory access out of bounds".
+@export_abi
+fn sf_probe(i: u32) -> u8:
+	var a: FixedArray[u8, 65545]=fixed_new()
+	a[0]=49
+	return a[i]

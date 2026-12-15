@@ -1,0 +1,7 @@
+// Decrypt checks framing before validating the key.
+@export_abi
+pub fn sc_check(opening: bool,k,iv,n: u32) -> u32:
+  if opening and n<16: return 1
+  if k!=16 and k!=32: return 2
+  if iv!=12: return 3
+  return 0

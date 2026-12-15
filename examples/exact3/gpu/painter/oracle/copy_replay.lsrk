@@ -1,0 +1,90 @@
+fn gp_copy_fixture(op: u32,fractional,shaded: bool,initial,shape,extent,answer: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u32,1024]=fixed_new()
+	var add: FixedArray[u32,1600]=fixed_new()
+	var erase: FixedArray[u32,1600]=fixed_new()
+	var tmp: FixedArray[u32,1600]=fixed_new()
+	let n=shape.len/4
+	for i in 0..<n:
+		src[i]=shape.read_u32_le(i*4)
+	let a=gp_copy_cut(src: src.as_slice().take(n),fractional:,edit pieces: add.as_mut_slice(),edit tmp: tmp.as_mut_slice())
+	let m=extent.len/4
+	for i in 0..<m:
+		src[i]=extent.read_u32_le(i*4)
+	let b=gp_copy_cut(src: src.as_slice().take(m),fractional:,edit pieces: erase.as_mut_slice(),edit tmp: tmp.as_mut_slice())
+	return gp_check_chunks(op:,fractional:,shaded:,initial:,add: add.as_slice().take(a),erase: erase.as_slice().take(b),answer:)
+
+fn gp_check_chunks(op: u32,fractional,shaded: bool,initial: Slice[u8],add,erase: Slice[u32],answer: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,1024]=fixed_new()
+	var cur: FixedArray[u32,9]=fixed_new()
+	var observed: FixedArray[u32,4096]=fixed_new()
+	var heads: FixedArray[u32,256]=fixed_new()
+	var copies: FixedArray[u32,1024]=fixed_new()
+	for i in 0..<3:
+		s[i]=as_u64(initial.read_u32_le(i*4))
+	var count: u32=0
+	var pos: u32=5
+	var saved: u32=0
+	for iteration in 0..<256:
+		let code=gp_copy_next(op:,first: count,fractional:,shaded:,shape: add,extent: erase,edit s: s.as_mut_slice(),edit cursor: cur.as_mut_slice())
+		if code==0 or code>=4:
+			observed[0]=code
+			break
+		if code>=2:
+			heads[count]=pos
+			observed[pos]=1
+			observed[pos+1]=(cur[1]-cur[3])/5
+			pos+=5
+			pos=gp_record_spans(p: erase,a: cur[3],b: cur[1],edit obs: observed.as_mut_slice(),start: pos)
+			count+=1
+		if code!=2:
+			heads[count]=pos
+			observed[pos]=cur[4]
+			observed[pos+1]=(cur[0]-cur[2])/5
+			let first=as_u32(s[4])
+			let head=heads[first]
+			observed[head+2]=observed[head+2]+1
+			observed[head+3]=as_u32(s[5])
+			observed[head+4]=as_u32(s[6])
+			for j in 0..<4:
+				copies[saved+j]=cur[5+j]
+			saved+=4
+			pos+=5
+			pos=gp_record_spans(p: add,a: cur[2],b: cur[0],edit obs: observed.as_mut_slice(),start: pos)
+			count+=1
+	observed[4]=count
+	for i in 0..<3:
+		observed[i+1]=as_u32(s[i])
+	return gp_compare_copies(pos:,saved:,count:,observed: observed.as_slice(),heads: heads.as_slice(),copies: copies.as_slice(),answer:)
+
+fn gp_compare_copies(pos,saved,count: u32,observed,heads,copies: Slice[u32],answer: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if (pos+saved)*4!=answer.len: return false
+	for i in 0..<5:
+		if observed[i]!=answer.read_u32_le(i*4): return false
+	var q: u32=5
+	var z: u32=0
+	for j in 0..<count:
+		let head=heads[j]
+		let words=5+4*observed[head+1]
+		for k in 0..<words:
+			if observed[head+k]!=answer.read_u32_le(q*4): return false
+			q+=1
+		let boxes=4*observed[head+2]
+		for k in 0..<boxes:
+			if copies[z]!=answer.read_u32_le(q*4): return false
+			q+=1
+			z+=1
+	return true
+
+fn gp_record_spans(p: Slice[u32],a,b: u32,edit obs: Slice[u32],start: u32) -> u32:
+	facets no_gc, fuel
+	var pos=start
+	var i=a
+	while i<b:
+		for j in 0..<4:
+			obs[pos+j]=p[i+j]
+		pos+=4
+		i+=5
+	return pos

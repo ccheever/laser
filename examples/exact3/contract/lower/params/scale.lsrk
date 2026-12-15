@@ -1,0 +1,93 @@
+// Exact3 kernel/tables/schema.json scale, in iOS, Mac, neutral,
+// Material and terminal order. Terminal cells are eight layout pixels.
+// Store tenths to retain the measured 5.6px radius without rounding.
+const CL_PARAMS_SCALE_NAMES: Slice[u8]=b"space.xs space.sm space.md space.lg space.xl radius.sm radius.md radius.lg radius.full"
+const CL_SCALE_UNFOLDED: Slice[u8]=b"past the kernel's `calc()` limits (32 values, 32 levels) or past the lengths a host holds"
+
+fn cl_params_scale_at(index: u32) -> ClRange:
+  facets no_gc, fuel
+  var n: u32=0
+  var start: u32=0
+  let s=CL_PARAMS_SCALE_NAMES
+  for i in 0..<s.len:
+    if s[i]==32:
+      if n==index: return ClRange(start:, length: i-start)
+      n=n+1
+      start=i+1
+  if n==index: return ClRange(start:, length: s.len-start)
+  return ClRange(start: 0, length: 0)
+
+fn cl_params_scale_row(name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if name.len==8 and name.eq_at(0, b"space."):
+    if name.eq_at(6, b"xs"): return 0
+    if name.eq_at(6, b"sm"): return 1
+    if name.eq_at(6, b"md"): return 2
+    if name.eq_at(6, b"lg"): return 3
+    if name.eq_at(6, b"xl"): return 4
+  if name.len==9 and name.eq_at(0, b"radius."):
+    if name.eq_at(7, b"sm"): return 5
+    if name.eq_at(7, b"md"): return 6
+    if name.eq_at(7, b"lg"): return 7
+  if name.len==11 and name.eq_at(0, b"radius.full"): return 8
+  return CL_NONE
+
+fn cl_params_tenths(row, col: u32) -> u32:
+  if col==4:
+    if row==1 or row==2: return 80
+    if row==3 or row==4: return 160
+    return 0
+  if row==8: return 99990
+  if row==5 and col==0: return 56
+  let px=b"\x05\x06\x04\x04\x08\x08\x08\x08\x10\x0a\x10\x10\x14\x14\x18\x18\x23\x1e\x20\x20\x00\x05\x04\x04\x11\x06\x08\x08\x1a\x0a\x0c\x0c"
+  return as_u32(px[row*4+col])*10
+
+fn cl_params_size(edit dst: Slice[u8], pos, tenths: u32) -> u32:
+  facets no_gc, fuel
+  if pos==CL_NONE: return CL_NONE
+  let n=cl_decimal(edit dst:, pos:, value: tenths/10)
+  if tenths%10==0: return n
+  let p=cl_put(edit dst:, pos: n, part: b".")
+  if p==CL_NONE: return CL_NONE
+  return cl_decimal(edit dst:, pos: p, value: tenths%10)
+
+@export_abi
+pub fn cl_scale_sizes(index: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let r=cl_params_scale_at(index)
+  if r.length==0: return 0
+  let n=cl_put(edit dst:, pos: 0, part: CL_PARAMS_SCALE_NAMES.tail(r.start).take(r.length))
+  let at=cl_put(edit dst:, pos: n, part: b"=")
+  return cl_params_size(edit dst:, pos: at, tenths: cl_params_tenths(row: index, col: 2))
+
+// A zero length denotes no base definition. The result never has an
+// empty field. The caller owns declared keys for this lowering only.
+@export_abi
+pub fn cl_scale_values(text, declared: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(text) or not cl_params_table(declared): return CL_NONE
+  let r=cl_params_trim(text)
+  let key=text.tail(r.start).take(r.length)
+  let row=cl_params_scale_row(key)
+  if row==CL_NONE: return 0
+  let entry=cl_params_lookup(data: declared, key:, prefix: false)
+  if entry.end!=0: return 0
+  var n: u32=0
+  for i in 0..<4:
+    let t=cl_params_tenths(row:, col: i)
+    var seen=false
+    for j in 0..<i:
+      if cl_params_tenths(row:, col: j)==t: seen=true
+    if seen: continue
+    if n!=0: n=cl_put(edit dst:, pos: n, part: b"|")
+    n=cl_params_size(edit dst:, pos: n, tenths: t)
+    n=cl_put(edit dst:, pos: n, part: b"px")
+    if n==CL_NONE: return CL_NONE
+  return n
+
+@export_abi
+pub fn cl_scale_px(bits: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let formatted=num_format(edit dst:, bits: as_u64(bits), mode: 1, frac: 0)
+  if formatted.status!=0: return CL_NONE
+  return cl_put(edit dst:, pos: formatted.end, part: b"px")

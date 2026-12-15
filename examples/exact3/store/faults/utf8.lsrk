@@ -1,0 +1,3 @@
+fn sf_utf8(text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return base_validate(text)==as_u64(text.len)

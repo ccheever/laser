@@ -1,0 +1,255 @@
+fn vim_equal(s,t: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return base_compare(a: s,b: t)==0
+
+fn vim_digits(n: u32) -> u32:
+	facets no_gc, fuel
+	var d: u32=1
+	var x=n
+	while x>=10:
+		x=x/10
+		d+=1
+	return d
+
+fn vim_gutter(n: u32) -> u32:
+	facets no_gc, fuel
+	let d=vim_digits(n:)
+	if d<3: return 4
+	return d+1
+
+// Camera fields: row, column, anchor row, anchor column, help, first
+// visible row, columns, rows, document rows, dirty.
+@export_abi
+pub fn vim_top(top,row,rows: u32) -> u32:
+	if row<top: return row
+	if row-top>=rows-2: return row-(rows-3)
+	return top
+
+@export_abi
+pub fn vim_cursor(v: Slice[u32], mode,cmd: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if v[4]!=0: return 0xffffffffffffffff
+	var x=vim_gutter(n: v[8])+v[1]
+	var y: u32=0
+	if v[0]>=v[5]: y=vim_min(x: v[0]-v[5], y: v[7]-3)
+	if vim_equal(s: mode, t: b"command") or vim_equal(s: mode, t: b"search"):
+		x=1+vim_chars(s: cmd)
+		y=v[7]-1
+	return (as_u64(vim_min(x:, y: v[6]-1))<<32)|as_u64(y)
+
+fn vim_style(v,hits: Slice[u32], row,col,visual: u32, empty: bool) -> u32:
+	if v[4]==0 and v[0]==row and v[1]==col: return 1
+	let a=(as_u64(v[0])<<32)|as_u64(v[1])
+	let b=(as_u64(v[2])<<32)|as_u64(v[3])
+	var point=(as_u64(row)<<32)|as_u64(col)
+	var left=a
+	var right=b
+	if visual==2:
+		point=point>>32
+		left=left>>32
+		right=right>>32
+	if visual==2 or (visual==1 and not empty):
+		if (point>=left and point<=right) or (point>=right and point<=left): return 2
+	if empty: return 0
+	let count=hits.len/3
+	for i in 0..<count:
+		if hits[i*3]==row and col>=hits[i*3+1] and col<hits[i*3+2]: return 3
+	return 0
+
+fn vim_span(edit b: Slice[u8], edit w: VimWriter, index,style: u32, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let _=vim_tag(edit b:, edit w:, v: 3)
+	let p=vim_begin(edit b:, edit w:)
+	let _=vim_dec(edit b:, edit w:, n: index)
+	let _=vim_end(edit b:, w:, p:)
+	if style==1:
+		let _=vim_str(edit b:, edit w:, s: b"cursor")
+	else if style==2:
+		let _=vim_str(edit b:, edit w:, s: b"visual")
+	else if style==3:
+		let _=vim_str(edit b:, edit w:, s: b"search")
+	else:
+		let _=vim_str(edit b:, edit w:, s: b"normal")
+	let _=vim_str(edit b:, edit w:, s: text)
+	let _=vim_tag(edit b:, edit w:, v: 0)
+	return true
+
+@export_abi
+pub fn vim_frame(v,hits: Slice[u32], d,mode,file,count,pending,cmd,message: Slice[u8], edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var w=VimWriter(pos: 0, failed: false)
+	if v.len<10 or v[6]<10 or v[7]<4: return 0
+	let gw=vim_gutter(n: v[8])
+	var cols: u32=1
+	if v[6]>gw: cols=v[6]-gw
+	let insert=vim_equal(s: mode, t: b"insert")
+	var visual: u32=0
+	let _=vim_tag(edit b:, edit w:, v: 3)
+	if insert:
+		let _=vim_str(edit b:, edit w:, s: b"INSERT")
+	else if vim_equal(s: mode, t: b"visual"):
+		visual=1
+		let _=vim_str(edit b:, edit w:, s: b"VISUAL")
+	else if vim_equal(s: mode, t: b"visual_line"):
+		visual=2
+		let _=vim_str(edit b:, edit w:, s: b"V-LINE")
+	else if vim_equal(s: mode, t: b"command"):
+		let _=vim_str(edit b:, edit w:, s: b"COMMAND")
+	else if vim_equal(s: mode, t: b"search"):
+		let _=vim_str(edit b:, edit w:, s: b"SEARCH")
+	else:
+		let _=vim_str(edit b:, edit w:, s: b"NORMAL")
+	let _=vim_str(edit b:, edit w:, s: file)
+	let _=vim_boolean(edit b:, edit w:, flag: v[9]!=0)
+	let position=vim_begin(edit b:, edit w:)
+	let _=vim_dec(edit b:, edit w:, n: v[0]+1)
+	let _=vim_tag(edit b:, edit w:, v: 58)
+	let _=vim_dec(edit b:, edit w:, n: v[1]+1)
+	let _=vim_raw(edit b:, edit w:, s: b" (")
+	let _=vim_dec(edit b:, edit w:, n: v[0]+1)
+	let _=vim_tag(edit b:, edit w:, v: 47)
+	let _=vim_dec(edit b:, edit w:, n: v[8])
+	let _=vim_tag(edit b:, edit w:, v: 41)
+	let _=vim_end(edit b:, w:, p: position)
+	let waiting=vim_begin(edit b:, edit w:)
+	let _=vim_raw(edit b:, edit w:, s: count)
+	let _=vim_raw(edit b:, edit w:, s: pending)
+	let _=vim_end(edit b:, w:, p: waiting)
+	let status=vim_begin(edit b:, edit w:)
+	if vim_equal(s: mode, t: b"command"):
+		let _=vim_tag(edit b:, edit w:, v: 58)
+		let _=vim_raw(edit b:, edit w:, s: cmd)
+	else if vim_equal(s: mode, t: b"search"):
+		let _=vim_tag(edit b:, edit w:, v: 47)
+		let _=vim_raw(edit b:, edit w:, s: cmd)
+	else:
+		let _=vim_raw(edit b:, edit w:, s: message)
+	let _=vim_end(edit b:, w:, p: status)
+	let _=vim_boolean(edit b:, edit w:, flag: v[4]!=0)
+	let _=vim_tag(edit b:, edit w:, v: 4)
+	var a=vim_start(d:, n: d.len, r: v[5])
+	let rows=v[7]-2
+	for i in 0..<rows:
+		let row=v[5]+i
+		let blank=row>=v[8]
+		let _=vim_tag(edit b:, edit w:, v: 3)
+		let id=vim_begin(edit b:, edit w:)
+		let _=vim_tag(edit b:, edit w:, v: 114)
+		let _=vim_dec(edit b:, edit w:, n: i)
+		let _=vim_end(edit b:, w:, p: id)
+		let g=vim_begin(edit b:, edit w:)
+		var digits: u32=1
+		if not blank: digits=vim_digits(n: row+1)
+		let bound=gw-1
+		for j in digits..<bound:
+			let _=vim_tag(edit b:, edit w:, v: 32)
+		if blank:
+			let _=vim_tag(edit b:, edit w:, v: 126)
+		else:
+			let _=vim_dec(edit b:, edit w:, n: row+1)
+		let _=vim_tag(edit b:, edit w:, v: 32)
+		let _=vim_end(edit b:, w:, p: g)
+		let _=vim_boolean(edit b:, edit w:, flag: blank)
+		let _=vim_boolean(edit b:, edit w:, flag: row==v[0] and not blank)
+		let _=vim_tag(edit b:, edit w:, v: 4)
+		if not blank:
+			let z=vim_endline(d:, n: d.len, start: a)
+			if z==a:
+				let style=vim_style(v:, hits:, row:, col: 0, visual:, empty: true)
+				let _=vim_span(edit b:, edit w:, index: 0, style:, text: b" ")
+			else:
+				var p=a
+				var col: u32=0
+				var start=p
+				var idx: u32=0
+				var previous: u32=0
+				while p<z and col<cols:
+					let style=vim_style(v:, hits:, row:, col:, visual:, empty: false)
+					if style!=previous and p>start:
+						let _=vim_span(edit b:, edit w:, index: idx, style: previous, text: d.tail(start).take(p-start))
+						start=p
+						idx+=1
+					previous=style
+					p=vim_byte(d:, a: p, z:, col: 1)
+					col+=1
+				let _=vim_span(edit b:, edit w:, index: idx, style: previous, text: d.tail(start).take(p-start))
+				if insert and row==v[0] and v[1]>=col and v[4]==0:
+					let _=vim_span(edit b:, edit w:, index: idx+1, style: 1, text: b" ")
+			a=z+1
+		let _=vim_tag(edit b:, edit w:, v: 0)
+		let _=vim_tag(edit b:, edit w:, v: 0)
+		if w.failed: return 0
+	let _=vim_tag(edit b:, edit w:, v: 0)
+	let _=vim_tag(edit b:, edit w:, v: 0)
+	if w.failed: return 0
+	return w.pos
+
+@export_abi
+pub fn vim_step(kind: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if vim_equal(s: kind, t: b"insert_char"): return 1
+	if vim_equal(s: kind, t: b"insert_newline"): return 2
+	if vim_equal(s: kind, t: b"backspace"): return 3
+	if vim_equal(s: kind, t: b"delete_char"): return 4
+	if vim_equal(s: kind, t: b"replace_char"): return 5
+	if vim_equal(s: kind, t: b"open_line_below"): return 6
+	if vim_equal(s: kind, t: b"open_line_above"): return 7
+	if vim_equal(s: kind, t: b"yank_range"): return 8
+	if vim_equal(s: kind, t: b"delete_range"): return 9
+	if vim_equal(s: kind, t: b"paste"): return 10
+	if vim_equal(s: kind, t: b"undo"): return 11
+	if vim_equal(s: kind, t: b"redo"): return 12
+	if vim_equal(s: kind, t: b"search"): return 13
+	if vim_equal(s: kind, t: b"search_next"): return 14
+	if vim_equal(s: kind, t: b"ex_command"): return 15
+	return 0
+
+@export_abi
+pub fn vim_ex(s: Slice[u8], lines: u32, dirty: bool, edit result: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if s.len==0: return 0
+	var end: u32=0
+	var n: u64=0
+	var numeric=true
+	for i in 0..<s.len:
+		let c=s[i]
+		if vim_lead(c:) and base_whitespace(x: as_u32(base_scalar(s:,at: i))): break
+		end+=1
+		if i==0 and c==43 and s.len>1: continue
+		if c<48 or c>57:
+			numeric=false
+			continue
+		let digit=as_u64(c)-48
+		if n>(0xffffffffffffffff-digit)/10: numeric=false
+		else: n=n*10+digit
+	if numeric and end==s.len:
+		if n>0: n-=1
+		if n>=as_u64(lines): n=as_u64(lines-1)
+		result[0]=as_u32(n)
+		return 1
+	let verb=s.take(end)
+	result[0]=end
+	if vim_equal(s: verb, t: b"w") or vim_equal(s: verb, t: b"write"): return 2
+	if vim_equal(s: verb, t: b"q") or vim_equal(s: verb, t: b"quit"):
+		if dirty: return 3
+		return 4
+	if vim_equal(s: verb, t: b"q!") or vim_equal(s: verb, t: b"quit!"): return 4
+	if vim_equal(s: verb, t: b"wq") or vim_equal(s: verb, t: b"x"): return 5
+	if vim_equal(s: verb, t: b"e") or vim_equal(s: verb, t: b"edit"):
+		if end==s.len: return 6
+		if dirty: return 7
+		return 8
+	if vim_equal(s: verb, t: b"noh") or vim_equal(s: verb, t: b"nohlsearch"): return 9
+	return 10
+
+@export_abi
+pub fn vim_size(width,height: f64) -> u64:
+	var x=f64_to_i32_sat(f64_round(width/8.0))
+	var y=f64_to_i32_sat(f64_round(height/16.0))
+	if x<10: x=10
+	if y<4: y=4
+	return (as_u64(as_u32(x))<<32)|as_u64(as_u32(y))
+
+@export_abi
+pub fn vim_key(seq,last: i64, chord: Slice[u8]) -> bool:
+	return seq>last and chord.len>0

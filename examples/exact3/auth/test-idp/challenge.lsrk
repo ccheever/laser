@@ -1,0 +1,18 @@
+// The fixture uses 32-byte digests and random identifiers.
+fn id_opaque(src: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if src.len!=32 or dst.len<43: return false
+	var tmp: FixedArray[u8, 44]=fixed_new()
+	if base_encode64(s: src, edit dst: tmp.as_mut_slice())!=44: return false
+	for i in 0..<43:
+		var c=tmp[i]
+		if c==43: c=45
+		if c==47: c=95
+		dst[i]=c
+	return true
+
+pub fn id_challenge(verifier: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var digest: FixedArray[u8, 32]=fixed_new()
+	if base_sha256(s: verifier, edit dst: digest.as_mut_slice())!=32: return false
+	return id_opaque(src: digest.as_slice(), edit dst: dst)

@@ -1,0 +1,253 @@
+"""Generate Rust vectors, replay each exact answer in K and link a scratch overlay."""
+import csv, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
+from pathlib import Path
+from selection import select
+from replay import join, replay
+
+root = Path.cwd()
+rust_tree = Path(os.environ['RUST_TREE']).resolve()
+laser = os.environ['LASER']
+scratch = Path(os.environ['SCHEMA_SCRATCH']).resolve()
+work = scratch / 'workspace'
+d = scratch / 'schema'
+d.mkdir(exist_ok=True)
+if not work.exists():
+    shutil.copytree(rust_tree, work, symlinks=True)
+crate = work / 'modules/schema'
+src = crate / 'src'
+orig = rust_tree / 'modules/schema/src'
+examples = crate / 'examples'
+examples.mkdir(exist_ok=True)
+evidence = root / 'evidence.json'
+report = dict(rust_pin=os.environ['EXACT3_PIN'],
+              compiler_pin=os.environ['K_PIN'],
+              host=platform.platform(), machine=platform.machine(), rustc=subprocess.check_output(['rustc','--version'],text=True).strip())
+stage = report['rung2'] = dict(commands=[])
+bench = sys.argv[1:] == ['bench']
+if not bench:
+    evidence.unlink(missing_ok=True)
+
+
+def run(*args, cwd=d, mutation=False):
+    cmd = shlex.join(map(str,args)).replace(laser,'$LASER').replace(str(scratch),'$SCHEMA_SCRATCH').replace(str(root),'$SCHEMA_ROOT')
+    stage['commands'].append(cmd)
+    p = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
+    if mutation and p.returncode and '"failed"' in p.stdout:
+        r=json.loads(p.stdout)
+        if r['failed'] > 0 and r['passed']+r['failed']>0:
+            return r['failed']
+    if p.returncode or mutation:
+        raise RuntimeError(cmd+'\n'+p.stderr[-3000:]+p.stdout[:1500])
+    return p.stdout
+
+
+def cargo(verb,*args):
+    return run('cargo',verb,'--offline','--locked',*args,cwd=work)
+
+
+def fixtures():
+    code = (orig/'tests.rs').read_text()
+    def function(name):
+        start = code.index('fn '+name+'(')
+        return code[start:code.index('\n}',start)+2]+'\n'
+    android=(orig/'android.rs').read_text()
+    a=android[android.index("    const BASE:"):android.index("    #[test]")]
+    cases=[function(n) for n in re.findall(r'(?m)^fn ((?:closure_isolates|seeded_offline_preflight|seeded_closure)\w*)\(',code)]
+    assert len(cases)==3
+    a+='\n'.join(cases)+'\nfn harvested_closure_cases(){'+''.join(f.split(' {')[0][3:]+';' for f in cases)+'}\n'
+    export=(orig/'export.rs').read_text()
+    a+=export[export.index("    fn sample_schema()"):export.index("    #[test]")]+'\n'
+    native=code[code.index("fn names_of"):].replace("#[test]","").replace("codegen::generate_", "generate_").replace("println!(", "eprintln!(")
+    names=re.findall(r'(?m)^fn (\w+)\(\) \{',native)
+    assert len(names)>=10
+    a+=native+'\nfn harvested_native(){'+''.join(n+'();' for n in names)+'}\n'
+    return a+''.join(function(n) for n in ('all_targets','sample_media_schema','sample_maps_schema','two_slice_schema'))
+
+
+paths=Path('oracle/order').read_text().splitlines()
+body=join(paths)
+names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',body)
+assert len(names)==len(set(names)), 'duplicate top-level declaration'
+assert not re.search(r'\.eq_at\([^,]+,\s*(?!\s*b")\S', body), 'unexpected comparison needle'
+assert not re.search(r'\bf32\b|Slice\[i64\]|arena_new\(',body)
+assert report['rustc'].split()[1]==os.environ['RUSTUP_TOOLCHAIN']
+assert report['compiler_pin']==os.environ.get('LASER_PIN',report['compiler_pin'])
+lib=d/'schema.lsrk'
+lib.write_text(body)
+report['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
+
+
+def build():
+    run(laser,'build',lib,'--target=native64','--release','--lean','--emit-abi',d,
+        '--static-lib',d/'libschema.a')
+
+
+def proof(target):
+    r=json.loads(run(laser,'verify',lib,'--lean','--target='+target,'--json'))
+    assert r['ok'] and r['lean_certify_ok']
+    a=r['lean_approved_sites']
+    return dict(approved=a,residual=r['lean_total_sites']-a)
+
+
+if not bench:
+    run('rustc','--edition=2021','-O',root/'oracle/unicode.rs','-o',d/'unicode')
+    table=run(d/'unicode')
+    assert table==Path('unicode.lsrk').read_text(), 'Debug ranges disagree with pinned Rust'
+    stage['unicode_table_sha256']=hashlib.sha256(table.encode()).hexdigest()
+    stage['unique_declarations']=len(names)
+    (examples/'fixtures.inc').write_text(fixtures())
+    local=(orig/'local.rs').read_text()
+    libsrc=(orig/'lib.rs').read_text()
+    (examples/'private.inc').write_text(local[local.index('struct Interface {'):local.index('/// Map a local export')]+libsrc[libsrc.index('fn is_slug('):])
+    fs=local[local.index("fn child("):local.index("struct Workspace {")]
+    for fn in ["child","source_files","add_sources"]:
+        fs=fs.replace("fn "+fn+"(","pub(super) fn "+fn+"(")
+    (examples/'filesystem.inc').write_text(fs)
+    shutil.copyfile("oracle/adapter/fs.rs",examples/"host.inc")
+    harvest=examples/"harvest"
+    harvest.mkdir(exist_ok=True)
+    shutil.copyfile(orig/'local/parse.rs',harvest/'parse.rs')
+    shutil.copyfile(orig/'local/apple.rs',harvest/'apple.rs')
+    (harvest/'release.rs').write_text((orig/'local/release.rs').read_text()+'\n'+Path("oracle/capture.rs").read_text())
+    local_tests=(orig/'local/tests.rs').read_text()
+    cases=re.findall(r'(?m)^fn (\w+)\(\) \{',local_tests)
+    assert len(cases)==12
+    (harvest/'tests.rs').write_text(local_tests.replace("#[test]","")+"\npub(super) fn run(){"+''.join(n+'();' for n in cases)+"}\n")
+    source=local.replace("#[cfg(test)]\n","").replace("mod release;","pub(crate) mod release;").replace("use release::release_for;","use release::capture as release_for;")
+    (harvest/'mod.rs').write_text(source+"\npub(crate) fn run_tests(){tests::run()}\n")
+    shutil.copyfile(orig/'local/parse.rs',examples/'reference.inc')
+    shutil.copyfile('oracle/adapter/wire.rs',examples/'wire.inc')
+    # Only the fixture encoder rebases scratch paths. The runtime adapter
+    # and unmodified linked tests always use their full filesystem paths.
+    rows=Path("oracle/adapter/rows.rs").read_text()
+    text_loan="row(b, 1, |b| b.extend_from_slice(self.as_bytes()))"
+    assert rows.count(text_loan)==1
+    (examples/"rows.inc").write_text(rows.replace(text_loan,
+        "row(b, 1, |b| b.extend_from_slice(crate::fixture_text(self).as_bytes()))"))
+    shutil.copyfile('oracle/vectors.rs',examples/'vectors.rs')
+    shutil.copyfile('oracle/vectors_toml.inc',examples/'vectors_toml.inc')
+    shutil.copyfile("oracle/surface.rs",examples/"surface.rs")
+    surface=cargo('run','-q','-p','exact-module-schema','--example','surface')
+    raw=cargo('run','-q','-p','exact-module-schema','--example','vectors')
+    Path('oracle/vectors.jsonl').write_text(raw)
+    vectors=[json.loads(line) for line in raw.splitlines()]
+    tests=[replay(i,v) for i,v in enumerate(vectors)]
+    limits=Path("oracle/boundaries.lsrk").read_text()
+    count=limits.count("pub fn test_ms_limit_")
+    assert count>0
+    test=d/'replay.lsrk'
+    test.write_text(body+'\n'+'\n'.join(tests)+'\n'+limits)
+    verdict=json.loads(run(laser,'test',test,'--json'))
+    assert verdict['ok'] and verdict['passed']==len(tests)+count>count
+    assert set(verdict['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+    stage.update(arms=verdict['arms'],passed=len(tests),boundary_passed=count,sha256=hashlib.sha256(raw.encode()).hexdigest(),refused={})
+    print('Three arms',len(tests),'boundary tests',count,flush=True)
+    stage['commands'].append('./oracle/faults.sh')
+    sample_log=(scratch/'schema-mutations.log').open('w')
+    samples=subprocess.Popen(['./oracle/faults.sh'],stdout=sample_log,stderr=subprocess.STDOUT)
+    for line in Path('oracle/mutations').read_text().splitlines():
+        job,old,new=line.split('\t')
+        part=select(body,job)
+        assert old in part,old
+        m=d/'mutant.lsrk'
+        m.write_text(part.replace(old,new,1)+'\n'+'\n'.join(t for t,v in zip(tests,vectors) if v[0]==job))
+        stage['refused'][line]=run(laser,'test',m,'--json',mutation=True)
+    print('Mutations refused',len(stage['refused']),flush=True)
+    sample_log.close()
+    if samples.wait()!=0:
+        raise RuntimeError((scratch/'schema-mutations.log').read_text()[-1200:])
+    sampled={}
+    out=scratch/'schema-mutations'
+    outcomes={line.split()[0]:line.split()[1:] for line in (out/'outcomes').read_text().splitlines()}
+    for path in sorted(root.glob('*.lsrk')):
+        with (out/(path.name+'.tsv')).open() as f:
+            rows=list(csv.DictReader(f,delimiter='\t'))
+        if not rows:
+            assert path.name=='unicode.lsrk'
+            continue
+        row,=rows
+        assert row['result']=='refused'
+        record=outcomes[path.name]
+        assert record[1]=='failed' and int(record[2])>0,(path.name,record)
+        sampled[path.name]=dict(line=int(row['line']),old=row['was'],new=row['became'],failed=int(record[2]))
+    stage['kmutate']=dict(seed=1,limit_per_file=1,files=len(list(root.glob('*.lsrk'))),
+                           no_candidates=['unicode.lsrk'],refused=sampled)
+    print('kmutate refused',len(sampled),flush=True)
+    stage=report['rung1']=dict(commands=[])
+    for target in ['native64','wasm32']:
+        stage[target]=proof(target)
+    build()
+    run(laser,'build',test,'--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o','schema.wasm')
+    wasm=run('node',root/'oracle/wasm.js','schema.wasm')
+    assert int(wasm.split()[-1])==len(tests)+count
+    stage['wasm_boundary_passed']=count
+    stage['wasm_passed']=len(tests)
+    print(stage['native64'],wasm,flush=True)
+    evidence.write_text(json.dumps(report,indent=2)+'\n')
+
+if bench:
+    import statistics
+    build()
+    (examples/'baseline.rs').write_text('#[path="'+str(d/'schema.rs')+'"] mod k;\n'+Path('oracle/bench.rs').read_text())
+    cargo('rustc','--release','-p','exact-module-schema','--example','baseline','--','-Lnative='+str(d),'-lstatic=schema')
+    exe=Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/baseline'
+    def sample(arm):
+        with subprocess.Popen([exe,arm],stdout=subprocess.PIPE,text=True) as child:
+            pid,status,usage=os.wait4(child.pid,0)
+            child.returncode=os.waitstatus_to_exitcode(status)
+            assert pid==child.pid and child.returncode==0
+            rss_bytes=usage.ru_maxrss*(1024 if sys.platform.startswith('linux') else 1)
+            return [int(child.stdout.read()),rss_bytes]
+    arms=['rust','k']
+    for a in arms: sample(a)
+    pairs=[{a:sample(a) for a in arms[::1 if i%2 else -1]} for i in range(7)]
+    result=dict(workload='pascal_slug 5 names x 100000',units=['elapsed_ns','peak_process_rss_bytes'],
+                pairs=pairs,medians={a:[statistics.median(p[a][i] for p in pairs) for i in range(2)] for a in arms})
+    print(json.dumps(result,indent=2))
+    Path('oracle/baseline.json').write_text(json.dumps(result,indent=2)+'\n')
+
+if not bench:
+    from adapter.overlay import install
+    stage=report['rung3']=dict(commands=[],scope='original tests through K over typed loans and host request dispatch')
+    run('rustc','--edition=2021','--crate-name','schema_k','--crate-type=rlib',d/'schema.rs',
+        '-Lnative='+str(d),'-lstatic=schema','-o',d/'libschema_k.rlib',cwd=work)
+    run('rustc','--edition=2021','-O',root/'oracle/scalars.rs','--extern','schema_k='+str(d/'libschema_k.rlib'),
+        '-Lnative='+str(d),'-o',d/'scalars',cwd=work)
+    stage['unicode_scalars']=int(run(d/'scalars'))
+    assert stage['unicode_scalars']==0x110000-0x800
+    try:
+        install(src,orig,root/'oracle/adapter')
+        for name in ("tests.rs","local/tests.rs"):
+            assert (src/name).read_bytes()==(orig/name).read_bytes()
+        for name in ("lib.rs","predicates.rs","local.rs","local/parse.rs","local/release.rs"):
+            rewritten=(src/name).read_text()
+            for term in ("toml::from_str","contract_syntax::","Sha256::","plan.package_extensions()"):
+                assert term not in rewritten,(name,term)
+        for p in orig.rglob('*.rs'):
+            if '#[cfg(test)]' in p.read_text() or p.name=='tests.rs':
+                a=p.read_text().split('#[cfg(test)]')[-1]
+                b=(src/p.relative_to(orig)).read_text().split('#[cfg(test)]')[-1]
+                if p.name in ['lib.rs','local.rs']:
+                    assert 'mod tests;' in a and 'mod tests;' in b
+                    continue
+                assert a==b,p
+        (crate/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native='+str(d)+'");}\n')
+        os.environ['RUSTFLAGS']='-Ldependency='+str(d)+' --extern schema_k='+str(d/'libschema_k.rlib')
+        observed=cargo('run','-q','-p','exact-module-schema','--example','surface')
+        assert surface==observed and len(surface.splitlines())==16
+        stage["surface_outputs"]=16
+        stage["surface_sha256"]=hashlib.sha256(observed.encode()).hexdigest()
+        for pkg in ['exact-module-schema','exact-module-receipts']:
+            output=cargo('test','--lib','-p',pkg)
+            names=re.findall(r'test (\S+) \.\.\. ok',output)
+            assert len(names)==int(re.search(r'test result: ok. (\d+) passed',output)[1])>0
+            stage[pkg]=names
+            print(pkg,len(names),flush=True)
+        evidence.write_text(json.dumps(report,indent=2)+'\n')
+    finally:
+        shutil.copytree(orig,src,dirs_exist_ok=True)
+        (crate/'build.rs').unlink(missing_ok=True)
+        (src/'k.rs').unlink(missing_ok=True)
+        (src/'k/wire.rs').unlink(missing_ok=True)
+        (src/'k/rows.rs').unlink(missing_ok=True)
+        (src/'local/host.rs').unlink(missing_ok=True)

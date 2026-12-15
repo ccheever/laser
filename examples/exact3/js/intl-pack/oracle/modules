@@ -1,0 +1,8 @@
+vendor/base/text.lsrk
+vendor/base/codec.lsrk
+vendor/intl/blob.lsrk
+vendor/intl/fallback.lsrk
+tables.lsrk
+tags.lsrk
+locale.lsrk
+pack.lsrk

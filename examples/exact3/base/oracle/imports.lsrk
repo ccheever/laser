@@ -1,0 +1,103 @@
+from "narrow.lsrk" import base_to_u32, base_to_u16, base_to_u8, base_signed_u32, base_to_i32, base_extent
+from "ascii.lsrk" import base_ascii_byte, base_ascii_eq, base_percent, base_percent_custom, base_percent_decode
+from "merge.lsrk" import base_merge, base_binary_search
+from "ignore.lsrk" import base_ignore, base_skip_field
+from "pull.lsrk" import base_pull, base_read_number
+from "checksum.lsrk" import base_fnv64, base_crc32
+from "cursor.lsrk" import base_reserve, base_append, base_read_le, base_write_le
+from "radix.lsrk" import base_nibble, base_hex_digit, base_hex4, base_padded
+from "text.lsrk" import base_compare, base_find, base_split, base_ascii, base_scalar, base_validate, base_case, base_encode_scalar, base_whitespace, base_char_case, base_alphabetic, base_numeric, base_alphanumeric, base_uppercase, base_lowercase, base_control
+from "vector.lsrk" import base_bytes, base_records
+from "number.lsrk" import base_integer, base_float, base_digits, base_display
+from "order.lsrk" import base_sort32, base_sort64, base_sort_signed, base_lower32, base_lower64, base_lower_signed
+from "table.lsrk" import base_map64, base_map_bytes, base_bit
+from "codec.lsrk" import base_hex, base_unhex, base_encode64, base_decode64
+from "json.lsrk" import base_accept, base_json, base_quote, base_unquote, base_json_pretty
+from "digest.lsrk" import base_sha256, base_sha512, base_sha384, crypto_digest
+
+// Exercise the consumer ABI with independent mutable slices. Publish a
+// digest of a JSON number only after all intermediate returns succeed.
+pub fn test_base_imports() -> bool:
+	facets no_gc, fuel
+	var tmp: FixedArray[u8, 128]=fixed_new()
+	if base_ascii_byte(c: 65, upper: false)!=97 or not base_ascii_eq(a: b"X", b: b"x"): return false
+	if base_percent(s: b"+", set: 2, edit dst: tmp.as_mut_slice())!=3: return false
+	if base_percent_decode(s: b"%2B", edit dst: tmp.as_mut_slice())!=1 or tmp[0]!=43: return false
+	if base_percent_custom(s: b"", mask: b"", edit dst: tmp.as_mut_slice())!=-2: return false
+	if base_to_u32(4294967296)!=-1 or base_to_u16(65536)!=-1 or base_to_u8(256)!=-1: return false
+	if base_signed_u32(-1)!=-1 or base_to_i32(-42)!=-42: return false
+	if base_extent(count: 4, stride: 5, prefix: 1)!=21: return false
+	var letters: FixedArray[u32, 3]=fixed_new()
+	if base_char_case(x: 223, upper: true, edit dst: letters.as_mut_slice())!=2: return false
+	if not base_alphabetic(65) or not base_control(0) or not base_uppercase(65): return false
+	if not base_numeric(49) or not base_alphanumeric(49) or not base_lowercase(97): return false
+	var slots: FixedArray[u64, 8]=fixed_new()
+	var words: FixedArray[u32, 8]=fixed_new()
+	var p: FixedArray[u32, 8]=fixed_new()
+	var bits: FixedArray[u64, 8]=fixed_new()
+	var ops: FixedArray[u64, 1]=fixed_new()
+	var trace: FixedArray[u64, 1]=fixed_new()
+	if base_nibble(65)!=10 or base_hex_digit(n: 15, upper: false)!=102: return false
+	if base_padded(x: 65535, hex: true, upper: true, width: 4, at: 0, edit dst: tmp.as_mut_slice())!=4: return false
+	if base_hex4(s: tmp.as_slice(), at: 0)!=65535: return false
+	if base_encode_scalar(x: 0x3000, at: 0, edit dst: tmp.as_mut_slice())!=3 or not base_whitespace(0x3000): return false
+	if base_unquote(s: b"\"a\",", start: 0, edit next: words.as_mut_slice(), edit dst: tmp.as_mut_slice())!=1 or words[0]!=3: return false
+	var state: FixedArray[u32, 2]=fixed_new()
+	if not base_append(s: b"0", edit dst: tmp.as_mut_slice(), edit state: state.as_mut_slice()): return false
+	if not base_write_le(edit dst: tmp.as_mut_slice(), edit state: state.as_mut_slice(), x: 412, n: 2): return false
+	state[0]=0
+	if base_reserve(edit state: state.as_mut_slice(), limit: 3, n: 1)!=0: return false
+	if base_read_le(s: tmp.as_slice(), edit state: state.as_mut_slice(), n: 2)!=412: return false
+	if base_fnv64(prior: 0, s: b"\x01")!=0x100000001b3: return false
+	if base_crc32(prior: 0, s: b"123456789", castagnoli: true)!=0xe3069283: return false
+	if base_bit(edit words: bits.as_mut_slice(), id: 0, op: 1)!=0: return false
+	if base_bit(edit words: bits.as_mut_slice(), id: 0, op: 2)!=1: return false
+	if base_sha384(s: b"abc", edit dst: tmp.as_mut_slice())!=48 or tmp[0]!=203: return false
+	if crypto_digest(sha: 256, data: b"abc", edit dst: tmp.as_mut_slice())!=32 or tmp[0]!=186: return false
+	var reader: FixedArray[u32, 135]=fixed_new()
+	if base_read_number(s: b"42", start: 0, edit state: reader.as_mut_slice())!=9 or reader[5]!=42: return false
+	reader[0]=0
+	let doc: Slice[u8]=b"{\"extra\":1e400}"
+	if base_pull(s: doc, edit state: reader.as_mut_slice())!=3: return false
+	if base_pull(s: doc, edit state: reader.as_mut_slice())!=5: return false
+	if base_ignore(s: b"[0]", start: 0, edit stack: tmp.as_mut_slice())!=3: return false
+	if base_skip_field(s: doc, edit state: reader.as_mut_slice(), edit stack: tmp.as_mut_slice())!=14: return false
+	if base_pull(s: doc, edit state: reader.as_mut_slice())!=4: return false
+	if base_pull(s: doc, edit state: reader.as_mut_slice())!=0: return false
+	if base_json_pretty(s: b"[0]", edit tape: words.as_mut_slice(), edit dst: tmp.as_mut_slice())!=7: return false
+	ops[0]=0x100000000
+	if base_compare(a: b"1", b: b"2")!=-1: return false
+	if base_find(s: b"123", needle: b"3", start: 1)!=2: return false
+	if base_split(s: b"1:2", sep: 58, edit ends: words.as_mut_slice())!=2: return false
+	if base_validate(b"1")!=1 or as_u32(base_scalar(s: b"1", at: 0))!=49: return false
+	if base_case(s: b"a", upper: true, edit dst: tmp.as_mut_slice())!=1: return false
+	if base_ascii(edit s: tmp.as_mut_slice(), upper: false)!=128 or tmp[0]!=97: return false
+	if base_integer(s: b"42", is_signed: true, edit dst: bits.as_mut_slice())!=0: return false
+	if base_digits(bits: bits[0], is_signed: true, edit dst: tmp.as_mut_slice())!=2: return false
+	if base_bytes(src: b"a", ops: ops.as_slice(), edit dst: tmp.as_mut_slice(), edit trace: trace.as_mut_slice())!=1: return false
+	if base_records(src: bits.as_slice(), ops: ops.as_slice(), edit dst: slots.as_mut_slice(), edit trace: trace.as_mut_slice())!=1: return false
+	if slots[0]!=42: return false
+	slots[0]=0
+	var work: FixedArray[u32, 8]=fixed_new()
+	if not base_merge(keys: bits.as_slice(), order: 0, edit p: p.as_mut_slice(), edit work: work.as_mut_slice()): return false
+	if base_binary_search(keys: bits.as_slice(), p: p.as_slice(), key: 42, order: 0)!=7: return false
+	if not base_sort32(keys: words.as_slice(), edit p: p.as_mut_slice()): return false
+	if base_lower32(keys: words.as_slice(), p: p.as_slice(), key: 1)!=6: return false
+	if not base_sort64(keys: bits.as_slice(), edit p: p.as_mut_slice()): return false
+	if base_lower64(keys: bits.as_slice(), p: p.as_slice(), key: 42)!=7: return false
+	if not base_sort_signed(keys: bits.as_slice(), edit p: p.as_mut_slice()): return false
+	if base_lower_signed(keys: bits.as_slice(), p: p.as_slice(), key: 42)!=7: return false
+	if base_map64(edit slots: slots.as_mut_slice(), key: 0, op: 0, value: 0)!=0: return false
+	if base_map_bytes(edit slots: slots.as_mut_slice(), data: b"a", at: 0, n: 1, op: 1, value: 7)!=0x200000000: return false
+	if base_hex(s: b"x", edit dst: tmp.as_mut_slice())!=2: return false
+	if base_unhex(s: b"78", edit dst: tmp.as_mut_slice())!=1: return false
+	if base_encode64(s: b"f", edit dst: tmp.as_mut_slice())!=4: return false
+	if base_decode64(s: b"Zg==", edit dst: tmp.as_mut_slice())!=1: return false
+	if base_quote(s: b"x", edit dst: tmp.as_mut_slice())!=3: return false
+	if base_float(s: b"1.25", single: false, edit dst: bits.as_mut_slice())!=0: return false
+	if base_display(bits: bits[0], single: false, json: false, edit dst: tmp.as_mut_slice())!=4: return false
+	var canonical: FixedArray[u8, 4]=fixed_new()
+	if not base_accept(tmp.as_slice().take(4)): return false
+	if base_json(s: tmp.as_slice().take(4), edit tape: words.as_mut_slice(), edit dst: canonical.as_mut_slice())!=4: return false
+	if base_sha256(s: canonical.as_slice(), edit dst: tmp.as_mut_slice())!=32: return false
+	return base_sha512(s: canonical.as_slice(), edit dst: tmp.as_mut_slice())==64

@@ -1,0 +1,13 @@
+// Each completion authorizes just one effect. Failure suppresses later writes.
+@export_abi
+pub fn panel_build(step: u32, ok: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not ok: return 5
+	var n: u32=0
+	if step==0: n=panel_copy(edit dst:, pos: 0, text: b"cargo:rerun-if-changed=panel.contract")
+	else if step==1: n=panel_copy(edit dst:, pos: 0, text: b"panel.contract")
+	else if step==2: n=panel_copy(edit dst:, pos: 0, text: b"OUT_DIR")
+	else if step==3: n=panel_copy(edit dst:, pos: 0, text: b"panel.plan")
+	else: return 0
+	if n>dst.len: return 5
+	return (n<<8)+(step+1)

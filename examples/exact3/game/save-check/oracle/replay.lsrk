@@ -1,0 +1,53 @@
+// Drive otherwise unreachable dependency disagreements without substituting
+// a bad Sim in the Rust suite.
+fn gsc_faults() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,7]=fixed_new()
+	var rows: FixedArray[u64,2]=fixed_new()
+	var buf: FixedArray[u8,161]=fixed_new()
+	let dst=buf.as_mut_slice()
+	if gsc_message(code: 100, detail: b"x", a: 0, b: 0, edit dst: dst.take_mut(159))!=0: return false
+	if gsc_message(code: 100, detail: b"x", a: 0, b: 0, edit dst: dst.take_mut(160))!=0: return false
+	if gsc_message(code: 100, detail: b"\xff", a: 0, b: 0, edit dst:)!=0: return false
+	if gsc_message(code: 100, detail: b"x", a: 0, b: 0, edit dst:)!=1 or dst[0]!=120: return false
+	if gsc_message(code: 199, detail: b"", a: 0, b: 0, edit dst:)!=0: return false
+	if gsc_check(edit s: state.as_mut_slice(), status: 0, a: 2, b: 0, x: b"", y: b"", migrated: rows.as_slice())!=199: return false
+	state[2]=1
+	state[0]=7
+	if gsc_check(edit s: state.as_mut_slice(), status: 0, a: 9, b: 8, x: b"", y: b"", migrated: rows.as_slice())!=103: return false
+	state[0]=14
+	if gsc_check(edit s: state.as_mut_slice(), status: 0, a: 9, b: 8, x: b"", y: b"", migrated: rows.as_slice())!=107: return false
+	rows[1]=1
+	return gsc_check(edit s: state.as_mut_slice(), status: 0, a: 9, b: 9, x: b"", y: b"", migrated: rows.as_slice())==107
+
+fn replay_gsc_trace(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	var state: FixedArray[u64,32]=fixed_new()
+	var rows: FixedArray[u64,2]=fixed_new()
+	var next: u32=0
+	var message: FixedArray[u8,2048]=fixed_new()
+	while i<data.len:
+		let op=as_u32(data[i])
+		let status=as_u32(data[i+1])
+		let a=data.read_u64_le(i+2)
+		let b=data.read_u64_le(i+10)
+		rows[1]=data.read_u64_le(i+18)
+		let n=data.read_u32_le(i+26)
+		let ax=data.tail(i+30)
+		let m=ax.read_u32_le(n)
+		let by=ax.tail(n+4)
+		i+=34+n+m
+		if op==255:
+			if next!=status: return false
+			if status!=0:
+				let len=gsc_message(code: status, detail: ax.take(n), a:, b:, edit dst: message.as_mut_slice())
+				if len!=m: return false
+				for j in 0..<m:
+					if message[j]!=by[j]: return false
+			next=0
+			state[0]=0
+		else:
+			if op!=next: return false
+			next=gsc_check(edit s: state.as_mut_slice(), status:, a:, b:, x: ax.take(n), y: by.take(m), migrated: rows.as_slice())
+	return next==0 and gsc_faults()

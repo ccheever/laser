@@ -1,18 +1,6 @@
 // A slot is six words: ordered key, value, left, right, height, parent.
 // Links are word offsets. A released slot links to the next free slot.
 // Every operation borrows the same backing store until the tree is reset.
-record GDTree:
-	root: u32
-	free: u32
-	used: u32
-	len: u32
-	limit: u32
-	comparisons: u64
-	moves: u64
-	visited: u64
-	code: u32
-	old: u64
-	found: bool
 
 @export_abi
 pub fn gd_tree(limit: u32) -> GDTree:
@@ -418,3 +406,74 @@ pub fn gd_drain(tree: GDTree, nodes: Slice[u64], edit dst: Slice[u64]) -> GDTree
 	t.visited=walked.visited
 	t.old=walked.old
 	return t
+
+fn gd_minimum(x, y: u32) -> u32:
+	if x<y: return x
+	return y
+
+// Stable merge of original indices. Request 1 compares two source rows,
+// 2 is a finished inverse permutation, 3 refuses a malformed completion.
+@export_abi
+pub fn gd_sort_step(state: GDOrder, edit order, edit work: Slice[u32], n, answer: u32, reverse: bool) -> GDOrder:
+	facets no_gc, fuel
+	var s=state
+	if order.len<n or work.len<n or state.request>1 or answer>2:
+		s.request=3
+		return s
+	if s.width==0:
+		for i in 0..<n:
+			order[i]=i
+		s.width=1
+		s.b=1
+	while true:
+		if s.width>=n:
+			for i in 0..<n:
+				work[order[i]]=i
+			s.request=2
+			return s
+		if s.start>=n:
+			for i in 0..<n:
+				order[i]=work[i]
+			s.width=s.width+gd_minimum(x: s.width, y: n-s.width)
+			s.start=0
+			s.at=0
+			s.a=0
+			s.b=s.width
+			continue
+		let mid=s.start+gd_minimum(x: s.width, y: n-s.start)
+		let end=mid+gd_minimum(x: s.width, y: n-mid)
+		if s.at==end:
+			s.start=end
+			s.a=end
+			s.b=end+gd_minimum(x: s.width, y: n-end)
+			continue
+		var left=s.b>=end
+		if s.a<mid and s.b<end:
+			if s.request==0:
+				s.left=order[s.a]
+				s.right=order[s.b]
+				s.request=1
+				return s
+			left=answer==0 or (answer==1 and not reverse)
+			s.request=0
+		if left:
+			work[s.at]=order[s.a]
+			s.a+=1
+		else:
+			work[s.at]=order[s.b]
+			s.b+=1
+		s.at+=1
+	s.request=3
+	return s
+
+@export_abi
+pub fn gd_swap_next(edit dest: Slice[u32], n, start: u32) -> u64:
+	if n>dest.len: return 18446744073709551615
+	for i in start..<n:
+		let target=dest[i]
+		if i==target: continue
+		if target>=n: break
+		dest[i]=dest[target]
+		dest[target]=target
+		return (as_u64(i)<<32)|as_u64(target)
+	return 18446744073709551615

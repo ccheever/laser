@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+host/windows/src/lib.rs,63,src,complete,2,dispatch.lsrk,Four integrated tests. No dependent exists.
+host/windows/src/main.rs,23,src,complete,2,main.lsrk,K requests read decode launch and constructs errors. Platform run completion simulated.
+host/windows/src/win32.rs,325,src,untouched,0,,Windows platform interface
+host/windows/tests/window.rs,114,test,replayed,2,dispatch.lsrk,Public traces of all four cases. Display payloads remain on host.

@@ -1,11 +1,18 @@
 #!/usr/bin/env bash
-source /home/ccheever/k-port/lanes/svg-parse/lane-env.sh
-set -euo pipefail
-export D="$LANE_ROOT/scratch" R="$LANE_ROOT/rust" TMPDIR="$LANE_ROOT/scratch"
-cd "$LANE_ROOT/laser/examples/exact3/svg-parse"
-(cd "$R" && cargo build --offline --locked --release -p exact-svg-parse)
-deps="$CARGO_TARGET_DIR/release"
-search=()
-for f in "$deps"/build/*/*/out/*.rlib; do search+=(-L "dependency=${f%/*}"); done
-rustc +1.100.1 --edition 2024 -O -Cpanic=abort oracle/vectors.rs -L "dependency=$deps/deps" "${search[@]}" --extern "exact_svg_parse=$deps/libexact_svg_parse.rlib" -o "$D/vectors"
-"$D/vectors" >"$D/vectors.lsrk"
+source "$(dirname "$0")/env.sh"
+build_reference
+if [[ ${1:-} == arcs ]]; then
+    compile_driver arcs
+    "$D/arcs"
+    exit
+fi
+compile_driver vectors
+if [[ ${1:-} == replay-arcs ]]; then
+    ./join.sh >"$D/arc_replay.lsrk"
+    cat oracle/replay.lsrk >>"$D/arc_replay.lsrk"
+    "$D/vectors" --audit-arcs >>"$D/arc_replay.lsrk"
+    "$LASER" test "$D/arc_replay.lsrk" --target=native64
+    exit
+fi
+schema=$(rust_schema)
+"$D/vectors" "$schema" >"$D/vectors.lsrk"

@@ -1,0 +1,40 @@
+# Logic ABI experiment
+
+The first slice ran 15 vectors on all three arms. Replacing the returned bind length with a one-byte short length was refused. Lean approved 7 of 14 sites. The remaining checks stay live.
+
+The initial bind benchmark (oracle/baseline.csv) alternates order after warmup. Each pair includes 10,000 fresh 4 KiB requests with full byte comparisons. Median totals were 1.660 ms in Rust and 2.523 ms in K. The counting allocator observed three allocations and 4,129 requested bytes per Rust call versus one and 4,105 in the K path. This includes the returned Rust Vec and counts reallocations as fresh allocations, not peak memory. K uses caller storage, a size query and no heap in this function. The timing includes allocator instrumentation. The K path was slower in all nine pairs. No adoption claim.
+
+Plan types, reader and writer are unchanged copies from exact-plan. The data seam is absent here. The local rules below supply its ABI predicates.
+
+## Joined codec and native state
+
+The call stream and the separate canvas route now have K readers and writers. The native owner keeps the published bytes and canvas index. A scratch build of the adapter passed all 31 tests. A small Arena budget gave different answers in Pilot and native code, so publication now checks an explicit limit before every push. The original size refusal mutation survived an overlong input. The test now makes a one-byte overrun. Accepting target 4 survived tests using 255. Added a vector for the first invalid tag. Kept the failures in the lane report pending the wider rerun.
+
+The first version used eq_at with a variable second argument. After WORKAROUNDS 01 appeared, I replaced those uses with explicit loops and repeated replay. Independent expected bytes come from Rust. The schema-only record import does not carry an editable reader or the nested Plan records. The order file joins the selected production modules. No original examples changed.
+
+## Integrated checkpoint
+
+The first full run refused 15 mutations. It compared 1,770 trace rows, including Rust projections for result, outcome, overlay, metadata and list readers. All 31 ABI and 22 enabled carrier tests passed, including three exercising the drawing worker. Two carrier tests keep their upstream hourly ignores. The adapter issues external calls for K-selected targets. K filters Store::snapshot, including presence occupancy, and constructs the grant scope. Neither filter nor codec branches run in a Rust replacement body.
+
+## Dependency boundaries and local helpers
+
+* `vendor/plan` holds byte-for-byte copies of the shared types, reader and writer. The join uses the first two for constants, UTF-8 and remaining-count checks. The upstream arena writer is native only. `labi_word`, `labi_put` and `labi_send` write little-endian fields or measure into a borrowed destination on both targets. `labi_value` in read.lsrk uses an explicit stack to walk nested values until the Plan value codec is available. The host still converts foreign Value objects using exact-plan and calls Plan::decode on a bind. These are dependency calls at the Rust API boundary.
+* The data seam has no K directory in this checkout. `seam.lsrk` supplies preload, long-poll, cache and protocol checks. `labi_later` in write.lsrk handles plain HTTP, prefetch, held work, storage, surface and independent scheduling eligibility and refusal order. `snapshot.lsrk` filters Store data for grants, occupancy and runner-owned names. `labi_grants` constructs the module scope. `labi_ticket` and `labi_send_call` look up socket tickets and buffered amounts. Replace matching helpers when the dependency lands.
+* Local standard operations include dynamic byte span equality, ASCII-folded prefix checks and counting UTF-8 leading bytes for the character bound. The dense recorder table uses arena indexing, linear search and swap removal. Base snapshot 002 does not provide the needed operations over these packed spans or slots. The directory and layout examples informed the design. No example source was changed.
+* K requests the callback, decides whether the result can be published and owns the last publication. The adapter holds foreign DataSource and Context2d objects, invokes Store methods and maps raw pointers. The thread-local export bank preserves the upstream session-address lifetime. The extra Rust snapshot costs up to a message per observed session. Staging can temporarily hold old and new K output together. The arena retains its high-water capacity. This port measures only bind allocation, so it establishes no whole-session memory advantage.
+
+## Expanded differential
+
+The initial unmodified crate runs first. The tracing build then wraps the original bodies in a scratch copy, retaining the two test files verbatim. It runs the 31 cases plus 11 extensions. These include random bytes from seed 0x5eed, truncation, invalid fields, target routing, Plan binding, failed replacement, HTTP options, overlay, canvas generation and retirement, and the 16 MiB boundary. A second tracing build replaces the two production modules and compares 1,894 ordered rows, including 653 result observations. The boundary extension also asserts directly on the native APIs.
+
+The vector format is test name, kind, mode, scalar bytes, associated blob, wire bytes, and diagnostic or trace. A dash denotes empty. E measures and writes, D reads, and A supplies typed expectations for the preceding D, using a mask to distinguish spans from scalars. R observations in results.txt include API errors, cursor positions, published outputs and Store effects. The 70 completion inputs come from the instrumented adapter. Each expected output comes from the matching Rust publication. These cases share the adapter's input flattening, which makes the separate full-API comparisons important.
+
+The bounded replay has 1,039 codec cases with 269 typed expectations and 15 separate header cases. Mode 4 compares the answer suffix in K and checks the Store effects in the native API trace. Three oversized rows use @length and run through native Rust and the adapter. Embedding the actual messages would exceed the fixed test buffers. K separately checks the exact limit, first invalid size and rollback. Wasm checks encoded bytes and acceptance versus refusal for the bounded codec set. Detailed diagnostic and field comparisons run on the three laser test arms. Native integration finally discards tracing and reruns the original tests plus the carrier with exact_canvas_draw enabled.
+
+Replaying a Store error as a wire failure initially conflated two phases. An unopened socket may decode successfully before Store refuses the send. The native trace keeps that error. Separate tests now cover an unsupported batch of messages and grants observation during a refused snapshot. The binding dependency can refuse an invalid Plan before trailing-byte checks. The K decoder explicitly signals that order.
+
+## Final results
+
+[Evidence](evidence.json) records 26 tests passing under optimized native, sanitizer native and Pilot. The suite caught all 96 [mutations](oracle/mutations.tsv). Each refusal required a nonzero test failure count. Lean approved 756 of 854 codec sites and 6 of 18 arena sites. The remaining 98 and 12 checks stay live. The final adapter passed all 31 unmodified tests. The dependent passed 22, with two upstream hourly ignores.
+
+The [final benchmark](oracle/bench.csv) kept the same allocation counts. Across nine pairs the median times per 10,000 calls were 5.858 ms Rust and 6.410 ms K. The paired K minus Rust differences ranged from −5.963 to +5.075 ms, median −0.386 ms. Four of nine K samples were slower. The shared machine was noisy. The [first run](oracle/baseline.csv) had a paired median penalty of 0.838 ms, with a range of 0.797 to 0.909 ms. Correcting the first Rust median from the saved samples gives 1.660 ms. Neither run supports replacing shipping Rust. This is a baseline for one framing operation, with no integrated timing or noise-control workload. Profile the double call and output copy separately in any later optimization pass.

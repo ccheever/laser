@@ -1,0 +1,15 @@
+id	clip!=id or ticks!=length	ticks!=length
+length	clip!=id or ticks!=length	clip!=id
+weight	weight>=zero	weight>zero
+range	count>size-first	count>=size-first
+entry	n>3 or entries	n>2 or entries
+joint	if palette: node=	if not palette: node=
+clamp	pos=last	pos=0
+search	w.index=w.low+(w.high-w.low)/2	w.index=w.low
+cubic	3.0*(b-a)-2.0*m-n	3.0*(b-a)-1.0*m-n
+rotation	top-second<=0.001*top	top-second<=1.001*top
+step	kind==5 or seed!=12	kind==5 or seed==12
+mean	f64_to_f32(acc/total)	f64_to_f32(acc)
+rest	node*56+16+4*k	node*56+12+4*k
+nodes	len/24!=nodes.len/56	len/24>nodes.len/56
+missing	if count==0: return 0	if count==0: return 3

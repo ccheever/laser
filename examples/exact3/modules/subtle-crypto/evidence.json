@@ -1,0 +1,132 @@
+{
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "setup": [
+    "rustc --version",
+    "(cd $LASER_SOURCE && git rev-parse HEAD)",
+    "(cd $WORK && cargo tree --offline)",
+    "(cd $WORK && cargo run --offline --locked --quiet -p exact-subtle-crypto --example vectors)"
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "f7255f63706ab6f36b2b89a572a665fe35470f26abfb0b158b1f0ac2d4438fe4",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rust_lines": {
+    "lib.rs": 373,
+    "tests.rs": 168
+  },
+  "source_sha256": "c23a3f16e275eaea05889ea2f85136c9c96b73fc6b534d2fc8789a28ad8dd79c",
+  "rung2": {
+    "vectors": 105,
+    "sha256": "861f187f211715191b2fe16d0dccebe6dbfb312e48165a8b48b6e243fcb1f069",
+    "commands": [
+      "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/replay.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/subtle-crypto/mutant.lsrk --json"
+    ],
+    "refused": [
+      "iv!=12|iv!=8|check0",
+      "tag[15]=1|tag[15]=2|seal0",
+      "rcon: u8=1|rcon: u8=2|seal1",
+      "if key.len==0|if key.len==1|empty",
+      "pad[i]^54|pad[i]^55|mac256",
+      "tag): return 0|tag): return 1|verify256_0",
+      "if iterations==0|if iterations==1|pb256_0_32",
+      "counter.as_slice().tail(3)|counter.as_slice().tail(2)|hkdf256_42",
+      "expanded[0]&248|expanded[0]&240|seed2",
+      "as_u32(r[i])|as_u32(r[i])+1|edsign",
+      "key.len!=32 or sig.len!=64|key.len==32 or sig.len!=64|edverify0",
+      "secret.len<24|secret.len<32|scalar24",
+      "tag: 1,seed: seed|tag: 0,seed: seed|psign",
+      "a: 72,b: 88|a: 64,b: 88|pverify0",
+      "key[0]!=2 and key[0]!=3|key[0]!=2 or key[0]!=3|pverify2",
+      "em[em.len-1]!=188|em[em.len-1]!=187|rsa0_1",
+      "em[1]!=1|em[1]!=2|rsa1_1",
+      "if seq==0 or as_u32(seq)!=key.len: return false|if seq==0 or as_u32(seq)!=key.len: return true|rsa1_0",
+      "invalid IV length|invalid iv length|display1",
+      "if not ok: return 9|if not ok: return 10|rng",
+      "as_u64(sc_size(as_u32(expected)))*255|as_u64(sc_size(as_u32(expected)))*254|hkdferror"
+    ],
+    "supplemental": 26,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 131
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/module-audit/subtle-crypto/port.lsrk --lean --target=native64 --json",
+      "$LASER build $CARGO_TARGET_DIR/module-audit/subtle-crypto/port.lsrk --target=native64 --lean --release --emit-abi $CARGO_TARGET_DIR/module-audit/subtle-crypto --static-lib $CARGO_TARGET_DIR/module-audit/subtle-crypto/libport.a",
+      "$LASER verify $CARGO_TARGET_DIR/module-audit/subtle-crypto/port.lsrk --lean --target=wasm32 --json",
+      "$LASER build $CARGO_TARGET_DIR/module-audit/subtle-crypto/replay.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "node $CRATE/oracle/wasm.js replay.wasm"
+    ],
+    "native64": {
+      "approved": 759,
+      "residual": 390
+    },
+    "wasm32": {
+      "approved": 759,
+      "residual": 390
+    },
+    "wasm_tests": 131
+  },
+  "rung3": {
+    "commands": [
+      "(cd $WORK && cargo test --offline --locked --lib -p exact-subtle-crypto)",
+      "(cd $WORK && cargo test --offline --locked --lib -p exact-module-registry)",
+      "(cd $WORK && cargo test --offline --locked --lib -p exact-subtle-crypto -- runtime::)"
+    ],
+    "runtime_sha256": "b0474fc3a283f69f5712eeba395d1324d1a7ee3e926bef02bb7623d4969eb2f2",
+    "adapter_sha256": "64b5d7999ec00828fab56304438ba744a8e3cb373ec5585b792319ee92a59861",
+    "dependent_tests_sha256": "c21864053a557788636071111a9f6b1d610ac0187735c8bd99507d36a29da012",
+    "tests_sha256": "2cc0a52a2976554bcad7780602f7e5bb85e6d9d8bdbd374038357f3beebade5b",
+    "crate": [
+      "tests::aes_gcm_128_and_256_match_nist_vectors_and_refuse_tampering",
+      "tests::hkdf_matches_rfc_5869_case_1_and_pbkdf2_matches_rfc_6070_sha256",
+      "tests::hmac_matches_rfc_4231_case_2_and_refuses_forged_tag",
+      "tests::seeded_rsa_verify_refuses_corrupt_key_and_signature",
+      "tests::seeded_aes_gcm_refuses_tampered_ciphertext_aad_and_bad_iv_or_key",
+      "tests::ed25519_matches_rfc_8032_vector_1_and_ecdsa_p256_verifies_and_refuses_tamper"
+    ],
+    "crate_passed": 6,
+    "dependent": [
+      "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
+      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
+      "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
+      "tests::seeded_declaration_drift_refuses_mutated_operation_result",
+      "tests::unknown_declaration_entry_refuses_before_writing",
+      "tests::exported_declarations_match_all_13_schemas_without_drift",
+      "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
+      "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
+      "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
+      "tests::e13_app_local_composition_drive_scoped_secrets_and_live_swift6_interface"
+    ],
+    "dependent_passed": 10,
+    "runtime": [
+      "runtime::rsa_schemes",
+      "runtime::seed_and_status",
+      "runtime::full_seed_traces"
+    ]
+  }
+}

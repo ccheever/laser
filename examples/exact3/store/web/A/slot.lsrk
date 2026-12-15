@@ -1,0 +1,136 @@
+// Slot loan in SwSlot field order, one word per scalar. The high bit of
+// an end belongs to a run-file descriptor only. It never tags a slot end.
+fn sw_write_slot(s: Slice[u64], head: bool, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len<25 or dst.len<SW_UNIT: return false
+	let pad=sw_clear(edit dst:, pos: 0, end: SW_UNIT)
+	var kind: u8=5
+	var flags=as_u32(s[5])
+	if head:
+		kind=6
+		if s[24]!=0: flags=flags|2
+	let header=sw_make_header(edit dst:, version: as_u8(SW_VERSION), kind:, tear: 0)
+	for i in 0..<4:
+		let word=sw_put64(edit dst:, pos: 16+i*8, n: s[i])
+	let a=sa_word(edit dst:, pos: 48, n: as_u32(s[4]))
+	let b=sa_word(edit dst:, pos: a, n: flags)
+	for i in 0..<2:
+		let at=56+40*i
+		let j=6+6*i
+		let log=sa_word(edit dst:, pos: at, n: as_u32(s[j]))
+		let file=sa_word(edit dst:, pos: log, n: as_u32(s[j+1]))
+		for k in 0..<4:
+			let field=sw_put64(edit dst:, pos: file+k*8, n: s[j+2+k])
+	var words: u32=2
+	if head: words=6
+	for i in 0..<words:
+		let end=sw_put64(edit dst:, pos: 136+i*8, n: s[18+i])
+	return true
+
+@export_abi
+pub fn sw_slot_bytes(s: Slice[u64], head: bool, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not sw_write_slot(s:, head:, edit dst:): return false
+	return sw_seal(edit dst:, end: 4092, enclosing: true)==SW_UNIT
+
+@export_abi
+pub fn sw_layout_slot_bytes(s: Slice[u64], head: bool, fields: Slice[u64], held: Slice[u32], hydrated: bool, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let count=sw_inline_count(fields:, held:, hydrated:)
+	if count==SW_NONE: return false
+	if not sw_write_slot(s:, head:, edit dst:): return false
+	let ok=sw_write_layout(edit dst:, base: sw_layout_base(head), fields:, held:, count:)
+	return sw_seal(edit dst:, end: 4092, enclosing: true)==SW_UNIT
+
+fn sw_log_ref(b: Slice[u8], p: u32) -> SwLogRef:
+	let id=sw_u64_at(b:, pos: p+8)
+	let frame=sw_u64_at(b:, pos: p+16)
+	let first=sw_u64_at(b:, pos: p+24)
+	let epoch=sw_u64_at(b:, pos: p+32)
+	return SwLogRef(log: b.read_u32_le(p), file: b.read_u32_le(p+4), id:, frame:, first:, epoch:)
+
+fn sw_named(r: SwLogRef, next: u32) -> bool:
+	if r.log==0: return r.file==0 and r.id==0 and r.frame==0 and r.first==0 and r.epoch==0
+	if r.file==0 or r.id==0 or r.first==0 or r.log>=next or r.file>=next: return false
+	return r.frame>=4096 and r.frame<=12582912 and r.frame%4096==0
+
+fn sw_slot_valid(b: Slice[u8], head: bool) -> bool:
+	facets no_gc, fuel
+	if b.len!=SW_UNIT: return false
+	let base=sw_layout_base(head)
+	let used=sw_layout_end(b:, base:)
+	if used==0: return false
+	var kind: u32=5
+	var allowed: u32=1
+	if head:
+		kind=6
+		allowed=3
+	if not sw_valid(b:, kind:, size: SW_UNIT, used:): return false
+	if sw_tables(b:, base:)==SW_NONE: return false
+	if b.read_u32_le(52)>allowed: return false
+	let generation=sw_u64_at(b:, pos: 32)
+	if generation==0: return false
+	let next=b.read_u32_le(48)
+	let frozen=sw_log_ref(b:, p: 56)
+	let live=sw_log_ref(b:, p: 96)
+	if frozen.log>=live.log or not sw_named(r: frozen, next:) or not sw_named(r: live, next:): return false
+	let end=sw_u64_at(b:, pos: 136)
+	let apart=frozen.log!=0 and frozen.file!=live.file
+	if apart:
+		if end<=frozen.frame or end>12582912 or end%4096!=0: return false
+	else:
+		if end!=0: return false
+		if frozen.log!=0:
+			if frozen.id!=live.id or frozen.frame>=live.frame: return false
+			if head and sw_u64_at(b:, pos: 160)!=sw_u64_at(b:, pos: 168): return false
+	if head:
+		if sw_u64_at(b:, pos: 152)==0 or sw_u64_at(b:, pos: 176)>=generation: return false
+	return true
+
+fn sw_copy_slot(b: Slice[u8], head: bool, edit s: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if s.len<25: return false
+	for i in 0..<4:
+		s[i]=sw_u64_at(b:, pos: 16+i*8)
+	s[4]=as_u64(b.read_u32_le(48))
+	let flags=b.read_u32_le(52)
+	s[5]=as_u64(flags&SW_SELECTED)
+	for i in 0..<2:
+		let r=sw_log_ref(b:, p: 56+40*i)
+		let j=6+i*6
+		s[j]=as_u64(r.log)
+		s[j+1]=as_u64(r.file)
+		s[j+2]=r.id
+		s[j+3]=r.frame
+		s[j+4]=r.first
+		s[j+5]=r.epoch
+	for i in 0..<6:
+		s[18+i]=0
+		if i<2 or head: s[18+i]=sw_u64_at(b:, pos: 136+i*8)
+	s[24]=as_u64(flags>>1)
+	return true
+
+@export_abi
+pub fn sw_read_slot(b: Slice[u8], head: bool, edit s: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if not sw_slot_valid(b:, head:): return false
+	return sw_copy_slot(b:, head:, edit s:)
+
+fn sw_is_head(b: Slice[u8], lo, hi: u64) -> bool:
+	facets no_gc, fuel
+	if not sw_slot_valid(b:, head: true): return false
+	if sw_u64_at(b:, pos: 16)!=lo or sw_u64_at(b:, pos: 24)!=hi: return false
+	return sw_u64_at(b:, pos: 32)!=18446744073709551615
+
+@export_abi
+pub fn sw_read_head(b: Slice[u8], lo, hi: u64, edit s: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if not sw_is_head(b:, lo:, hi:): return false
+	return sw_copy_slot(b:, head: true, edit s:)
+
+@export_abi
+pub fn sw_log_name(file: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<11: return 0
+	dst[0]=108
+	return sa_decimal(edit dst:, pos: 1, n: as_u64(file))

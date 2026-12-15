@@ -1,0 +1,42 @@
+fn motion_uikit_check(data: Slice[u8], p: u32) -> bool:
+	facets no_gc, fuel
+	let op=data.read_u64_le(p)
+	let a=f64_from_bits(data.read_u64_le(p+8))
+	let b=f64_from_bits(data.read_u64_le(p+16))
+	let c=f64_from_bits(data.read_u64_le(p+24))
+	let d=f64_from_bits(data.read_u64_le(p+32))
+	let x=data.read_u64_le(p+64)
+	if op<=2:
+		var buf: FixedArray[f64, 7]=fixed_new()
+		var status=MOTION_NONE
+		if op==0: status=motion_uikit_duration(d: a, zeta: b, v: c, edit dst: buf.as_mut_slice())
+		if op==1: status=motion_uikit_bounce(d: a, b:, v: c, edit dst: buf.as_mut_slice())
+		if op==2: status=motion_uikit_response(d: a, zeta: b, v: c, edit dst: buf.as_mut_slice())
+		if u32_to_f64(status)!=f64_from_bits(x): return false
+		for j in 0..<7:
+			if f64_to_bits(buf[j])!=data.read_u64_le(p+72+j*8): return false
+		return true
+	let config=MotionSpringConfig(stiffness: a, damping: b, mass: c)
+	if op==3:
+		let displacement=f64_from_bits(data.read_u64_le(p+40))
+		let speed=f64_from_bits(data.read_u64_le(p+48))
+		let t=f64_from_bits(data.read_u64_le(p+56))
+		let got=motion_uikit_sample(c: config, branch: as_u32(f64_to_i32_sat(d)), a: displacement, v: speed, t:)
+		return f64_to_bits(got.displacement)==x and f64_to_bits(got.velocity)==data.read_u64_le(p+72)
+	if op==4: return f64_to_bits(motion_uikit_critical_settle(omega: a, velocity: b))==x
+	if op==5: return f64_to_bits(motion_uikit_core_animation_settle(c: config, velocity: d))==x
+	if op==6: return f64_to_bits(motion_uikit_duration_w(zeta: a, u: b))==x
+	if op==7: return motion_uikit_in_band(zeta: a, u: b)==(x!=0)
+	if op==8: return motion_uikit_is_root(w: a, zeta: b, u: c)==(x!=0)
+	if op==9: return f64_to_bits(motion_uikit_residual(w: a, zeta: b, u: c))==x
+	return false
+
+@export_abi
+pub fn test_motion_uikit() -> bool:
+	facets no_gc, fuel
+	let data=MOTION_UIKIT_VECTORS
+	let count=data.len/128
+	if count==0 or data.len%128!=0: return false
+	for i in 0..<count:
+		if not motion_uikit_check(data:, p: i*128): return false
+	return true

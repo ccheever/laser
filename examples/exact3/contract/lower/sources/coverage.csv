@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/lower/src/fetches.rs,689,src,partial,2,fetches.lsrk,Pointer plus grants and template and send projections. Request assembly pending
+contract/lower/src/module_sources.rs,163,src,untouched,0,,sources
+contract/lower/src/pages.rs,39,src,partial,1,pages.lsrk,Private projection verified. Integration in progress
+contract/lower/src/resource_args.rs,397,src,untouched,0,,sources
+contract/lower/src/root_names.rs,27,src,complete,2,root_names.lsrk,First positions and state precedence
+contract/lower/src/surface_signatures.rs,137,src,partial,1,surface_signatures.lsrk,Private projection verified. Integration in progress
+contract/lower/src/timers.rs,187,src,partial,1,timers.lsrk,Private projection verified. Integration in progress
+contract/lower/src/tools.rs,195,src,partial,1,tools.lsrk,Command closure in K. Registration adapter pending

@@ -1,0 +1,27 @@
+fn color_v(x,y,z: f64) -> ColorTriple:
+	return ColorTriple(x:,y:,z:)
+
+fn color_close(a,b: ColorTriple,tol: f64) -> bool:
+	return color_magnitude(a.x-b.x)<=tol and color_magnitude(a.y-b.y)<=tol and color_magnitude(a.z-b.z)<=tol
+
+fn color_column(x,y: f64) -> ColorTriple:
+	return color_v(x: x/y,y: 1.0,z: (1.0-x-y)/y)
+
+fn color_det(a,b,c: ColorTriple) -> f64:
+	return a.x*(b.y*c.z-c.y*b.z)-b.x*(a.y*c.z-c.y*a.z)+c.x*(a.y*b.z-b.y*a.z)
+
+fn color_matrix_column(space: u32,t: ColorTriple) -> ColorTriple:
+	if space==COLOR_P3: return color_p3_to_xyz(t)
+	if space==COLOR_A98: return color_a98_to_xyz(t)
+	if space==COLOR_REC2020: return color_rec2020_to_xyz(t)
+	return color_prophoto_to_xyz_d50(t)
+
+fn color_primary(space: u32,basis,xy: ColorTriple,scale: f64) -> bool:
+	let want=color_v(x: xy.x*scale,y: xy.y*scale,z: xy.z*scale)
+	return color_close(a: color_matrix_column(space:,t: basis),b: want,tol: 0.0002)
+
+fn color_matrix(space: u32,a,b,c,white: ColorTriple) -> bool:
+	let d=color_det(a:,b:,c:)
+	if not color_primary(space:,basis: color_v(x: 1.0,y: 0.0,z: 0.0),xy: a,scale: color_det(a: white,b:,c:)/d): return false
+	if not color_primary(space:,basis: color_v(x: 0.0,y: 1.0,z: 0.0),xy: b,scale: color_det(a:,b: white,c:)/d): return false
+	return color_primary(space:,basis: color_v(x: 0.0,y: 0.0,z: 1.0),xy: c,scale: color_det(a:,b:,c: white)/d)

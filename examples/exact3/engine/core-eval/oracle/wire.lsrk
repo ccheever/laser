@@ -1,0 +1,47 @@
+fn ce_trace(wire, plan, slots: Slice[u8], initial, reads: u64, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var steps: FixedArray[u64, 512]=fixed_new()
+	var state: FixedArray[u64, 17]=fixed_new()
+	var mem: FixedArray[u32, 1024]=fixed_new()
+	var h: FixedArray[u8, 8192]=fixed_new()
+	var tmp: FixedArray[u8, 2048]=fixed_new()
+	var text: FixedArray[u8, 2048]=fixed_new()
+	var schema: FixedArray[u8, 2048]=fixed_new()
+	var aux: FixedArray[u32, 4096]=fixed_new()
+	var w=ce_writer(4294967295)
+	let result=ce_lower(s: wire, edit steps: steps.as_mut_slice())
+	if (result>>32)!=0:
+		if not ce_byte(edit dst:, edit w:, b: 1): return CE_SPACE
+		if not ce_link_error(result:, edit dst:, edit w:): return CE_BAD
+		return w.pos
+	state[1]=result
+	var observed=initial
+	var code=ce_drive(steps: steps.as_slice(), plan:, reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+	while code>=100 and code<200:
+		if code==165 or code==166:
+			if not ce_byte(edit dst:, edit w:, b: code): return CE_SPACE
+			if code==165 and not ce_copy(edit dst:, edit w:, s: tmp.as_slice(), a: 0, z: as_u32(state[12])): return CE_SPACE
+			code=ce_drive(steps: steps.as_slice(), plan:, reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+			continue
+		if code==109:
+			code=6
+			break
+		if code==110 or code==111 or code==147:
+			code=7
+			break
+		if code!=106: return CE_BAD
+		let slot=as_u32(state[12])
+		if slot==1: observed+=1
+		let p=ce_nth(s: slots, at: 0, i: slot)
+		if p==CE_BAD: return CE_BAD
+		let tail=slots.tail(p)
+		let reply=tail.take(ce_end(s: slots, at: p)-p)
+		code=ce_drive(steps: steps.as_slice(), plan:, reply:, edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+	if observed!=reads: return CE_BAD
+	if code==0:
+		if not ce_byte(edit dst:, edit w:, b: 0): return CE_SPACE
+		if not ce_copy(edit dst:, edit w:, s: h.as_slice(), a: as_u32(state[12]), z: as_u32(state[13])): return w.err
+	else:
+		if not ce_byte(edit dst:, edit w:, b: 2): return CE_SPACE
+		if not ce_debug_trap(edit dst:, edit w:, code:, pc: as_u32(state[10]), op: as_u32(state[11]), detail: as_u32(state[12])): return CE_BAD
+	return w.pos

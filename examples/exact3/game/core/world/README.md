@@ -1,0 +1,315 @@
+# World
+
+This [group](../GROUPS.tsv) owns the 14 files in [coverage.csv](coverage.csv).
+The lead already provides four World chance projections in base. Keep
+the [production order](join) after the shared declarations. All public
+names are mapped in the [core index](../README.md).
+
+## Transform storage and staging
+
+This specialization supports the empty bundle and the built-in Transform
+column. Lend at least six u32 words to gc_world_new. Each further 34 words
+provides capacity for a live slot, a pending row and four pose breaks.
+The loan stays exclusive and stable for the world's lifetime. Use the
+same loan for all operations. Call gc_world_release_breaks after consuming
+the break list. No slot holds a host pointer or owns a destructor.
+
+gc_world_staging reserves n handles and n breaks together. A nested
+staging or a world mutation during the loan is refused. gc_staging_world
+gives batch progress and the committed live count. gc_staging_entity
+predicts the k-th handle. Its invalid index is u32 max. Supply the saved
+column id and canonical bytes to gc_staging_stage. The result gives
+status and byte offset. gc_staging_cancel releases unpublished rows and
+gc_staging_commit publishes in ordinal order, including empty bundles.
+Breaks carry the committed handles. Read a Transform only after checking
+gc_world_has. Despawn operates on leaves. Tree will provide postorder
+for a whole subtree. K scans free slots in index order and permanently
+retires the terminal generation.
+
+Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
+Its 5,199 lines of oracle code include the Rust observers, K replay driver,
+mutation runner and evidence writer. The two unchanged game/data files
+under oracle/vendor are test dependencies from c1d03708. The retained
+vectors and test dependencies are excluded from that count. Only the registered
+column selector participates in the runtime staging bridge. See [the receipt](evidence.json).
+
+## Scratch ownership
+
+Initialize one metadata loan per World with gc_scratch_init. Four u64
+words hold the epoch, live slot count, ticket counter and total clears.
+Each type uses another six. Assign one noncolliding key per specialized
+type. gc_scratch_begin advances an epoch only outside outstanding loans.
+gc_world_with_scratch returns a ticket and tells the caller whether to
+restore the default value and clear before its callback. Status 1 means
+a nested loan of the same type, 2 a full table, 3 an exhausted counter.
+gc_scratch_return ends the loan even when the callback or clear failed.
+Only a successful return makes the contents live for the current epoch.
+
+The vector specialization partitions a separate stable u64 loan evenly
+among all available slots. Keep its capacity fixed across calls. Clear
+resets logical length. A fresh request also resets retained capacity.
+gc_scratch_resize refuses stale tickets and sizes past the partition
+before writing. On growth it fills only the newly visible suffix.
+Shrink keeps the high-water capacity. The [callback replay](oracle/callbacks/replay.lsrk)
+specializes CostGame and Panics. It advances epochs, applies the fault
+flag for repeated clears and checks retry after both kinds of failure.
+The proof comparison receives the three hash words from history and
+returns all type keys used at the first mismatch. A short key output
+reports the full count for retry.
+
+The [proof driver](proof.lsrk) owns the tick budget, action order,
+three hashes and first divergent tick. Start with gc_proof_begin on six
+exclusive u64 words. Follow each returned request once, then pass its
+number to gc_proof_finish with the returned tick or hash. At the third
+hash, lend all current scratch metadata and one output key per registered
+type. A refused completion returns 16 and leaves the request pending.
+The mismatch action 12 reports state[2] and the first state[5] minus
+one keys. Complete both release requests before returning a mismatch
+(15) or success (0). The Rust adapter supplies the histories and runs
+the individual operations. During unwinding its scoped variables
+release the histories in reverse order. Scratch callbacks and typed
+destructors remain Rust.
+
+## Resources and capability boundaries
+
+Resources currently specialize on one u32 payload per schema slot, as
+in the Counter game. Open a GcResourceSlot with gc_resources_new and
+two zeroed u64 loans. Reserve three words per retained version and one
+word per simultaneous borrower. Keep these pools private to that slot.
+Capture and restore use pinned handles. Drop each capture once via
+gc_resource_release. A shared version detaches on the first write.
+Read or mutable access returns a unique ticket. Use gc_resource_return
+to end it. Mutable access refuses content and frozen worlds. Hash after
+releasing the writer. K hashes the presence byte and canonical word
+with game/data's length-prefixed SipHash and invalidates the digest on
+change. A content owner supplies its sealed digest on replacement.
+
+gc_world_boundary borrows all capabilities, preserving the previous
+read-only setting. Pass a stable registration-order vector of hook bits
+to gc_world_next_hook. Complete each requested call once with
+gc_world_hook_result. A refusal immediately restores the caller's mode
+and releases the list. No hooks remain when the next index is u32 max
+and taken is false. The fixture executes the Probe and Dropper behavior.
+Arbitrary capability code needs a separate specialization.
+
+## Lending a Copy column
+
+Give gc_world_for_each_with a stable, exclusive column of live rows in
+entity order. Each row holds an index, generation and raw value word.
+The cursor allows one current writer at a time. gc_lending_get returns
+a live copy by complete entity handle. gc_lending_other indexes peers
+in entity order, skipping the writer. Status 1 means stale or absent,
+2 an attempt to copy the current writer and 3 an expired loan. Call
+gc_lending_write with the current handle to publish immediately and
+gc_lending_end before advancing. The column owner supplies a unique
+writable page before starting, then records marks on touched rows.
+This specialization leaves page detachment, watch delivery and generic
+query scheduling to store.
+
+## Dense digest example
+
+Call gc_dense_digest(ticks) with a u32 tick count. The return is the
+u64 digest over the 1, 513 and 1,600-row games in Rust layout order.
+K allocates one frame, initializes each world, lends matching runs of
+up to 512 rows, applies both updates and reuses a slot every 37 ticks.
+The frame holds 14,640 words. Every call starts fresh. The public
+example contains no variable layout, presentation, input or panic
+injection. Those general simulation operations remain separate.
+
+[Twins](dense/twins.lsrk) stores the generation, presence mask, setup
+ordinal, count, heat, vertical position and rotation of each row. Spin
+repeats every 60 ordinals. The ordinal determines horizontal position
+and Step except on a replacement row. [Digest](dense/digest.lsrk)
+folds the allocator, pending input, outbox and the saved column roots
+in wire order using game/data. One local implementation covers the
+uncached row and root operations missing from game/store. Vendor
+versions are pinned in [SNAPSHOT](vendor/game/SNAPSHOT).
+
+The [recorder](oracle/dense/record.rs) links the unmodified example
+and compares ordinary and dense hashes after every step. Native and
+Wasm run all layouts. Pilot and the two other laser test arms use
+the smaller layouts. The receipt gives the counts separately.
+
+## Copy-on-write column
+
+The [column](column.lsrk) specializes the dense Hot row of
+cow_paging_020 to ten u32 words per entity. Lend gc_column_new
+20 words per row plus one directory word per page. Page sizes are 64
+and 512. A zero rows field indicates refusal. Populate the first bank
+in entity order starting at the returned pages offset. Keep metadata
+and both banks private. The second bank starts at pages plus stride.
+
+One checkpoint may pin the current bank of each page. The first
+gc_column_write into a shared page copies its populated prefix to
+the alternate bank. Each subsequent write on that page reuses the
+detached copy. Read offsets through gc_column_word and request the
+captured offset only while pinned. An invalid row returns u32 max.
+Never keep a returned offset across a write, restore or release.
+Restore is repeatable and retains the checkpoint. Release unpins it.
+Reset clears the copy and write counters and the 64-row attribution
+mask without changing either bank. The fixture obtains the occupancy
+and amplification calculations from the vendored store. Arbitrary
+component destruction, nested checkpoints and general allocation
+remain outside this specialization.
+
+## Anchor guards
+
+[Guard operations](guards.lsrk) use the [bounded store stack](holds.lsrk)
+projected by the store's own tool from its unchanged vendored sources.
+For the Anchor type lend a column of generation and value pairs in
+dense index order. Prevent structural changes while any guard is live.
+Initialize a stack with one u32 length header and nine words per
+simultaneous guard, one u32 term count for the unfiltered query, and
+a u64 serial followed by one ticket per guard. All headers start at
+zero. Keep the loans private and stable. The owner checks the complete
+handle and then acquires a row hold. A whole-column hold uses GS_NONE.
+
+Status 1 is absent or stale, 2 a conflict and 3 a full or exhausted
+owner. Use gc_guard_read or gc_guard_write with the returned value.
+Release once with gc_guard_release. A stale ticket cannot release the
+next occupant of its stack slot. The whole-column checks assume all
+rows participate. Query filters, optional columns and fallback selection
+need their actual presence probes in a general query engine.
+
+## Dense traversal in the order test
+
+Supply the matching entity indices in ordinary traversal order and
+two u32 words per matching row to gc_world_query_order. The shift is
+the log base two of the page size. The returned bank offset names
+one source position per row, valid until the next use of the loan.
+The function rejects an invalid shift or a short loan with u32 max
+and leaves the entire loan unchanged. The default order is the identity.
+For a permuted walk the K merge passes compare seeded page and row keys
+with the vendored game/store comparator. The Summing test uses singleton
+loans in this order. The store's unstable sort comparison count remains
+outside this implementation.
+
+## Runtime scratch bridge
+
+The World check joins the base and World libraries and reuses the
+[lead adapter](../oracle/adapter/test.sh) with --joined. The same
+bridge serves the full combined build. Allocate gc_scratch_words(n)
+words for n types. A zero result refuses the allocation. Keep all
+metadata private to the World. The adapter interns Rust type identities
+and borrows the associated Box only after K grants its ticket. The
+loan's Drop forwards its success flag on normal exit and unwind.
+Rust issues the game's clear and callback calls, charges the shared
+work counter when K requests a clear, and renders names for the keys
+K reports. The proof still creates and steps three Sim histories in
+Rust. K compares their hashes and selects all used keys in slot order.
+The standalone Delivery check links its own base without these calls.
+
+## Resource digests
+
+The [hash plan](hash_plan.lsrk) selects the operation for each registered
+resource. Pass whether the slot is sealed content, whether its debug
+rehash fault is active, whether this is a cached hash, whether the cell
+has a memo, whether a paged callback exists, and the memo word. Zero
+refuses a missing seal. Actions 1 and 2 return a digest without a borrow.
+Action 3 requests the typed page hash. If the page value is absent,
+ask again with paged false. Action 4 requests the canonical encoded
+value including its presence byte. Hash that slice with gc_resource_digest.
+Only that action supplies a byte count to gc_resource_hash_finish.
+Honor the returned validity, byte charge and publication bit. Rust
+supplies the registered serializer or paged callback and the storage
+for the memo, and posts charges to the original work counters.
+
+## Resource checkpoint metadata
+
+Use [gc_resource_capture_digest](restore.lsrk) on each slot when
+retaining a reference. It drops ordinary cached digests and preserves
+both the presence bit and value of a sealed digest. Keep the captured
+reference and current reference live during gc_resource_restore_list.
+For each slot supply five u64 words in this order.
+
+1. Current identity, with zero for an empty slot.
+2. Captured identity, in the same namespace.
+3. Content bit.
+4. Captured digest presence.
+5. Captured digest, or zero when absent.
+
+The function compacts the loan in place. A partial input row returns
+u32 max and leaves the loan untouched. Otherwise the result counts
+ordered four-word writes. Each names a slot, its revision and the new
+digest presence and value. Install that slot's captured reference and
+retain the displaced one, even for an empty slot. Do not drop these
+references until all parts of the history have been installed. The
+debug skip flag suppresses content restoration only. The planner never
+dereferences a token or owns the typed resource.
+
+## Test dependency on Pages
+
+The [map replay](oracle/maps) uses the group at [pages/join](../pages/join)
+with the shared text and digest functions. Only the map test driver needs
+these sources. They are not repeated in the World production manifest.
+The observer in the miri.rs map fixture records each original operation
+as it happens. The K test holds forks in the same pool and compares every
+returned option, count and iterated pair as well as hashes at clone and
+release. A final count checks that all issued pages were freed.
+
+## Registered staged writes
+
+Call [gc_staging_column](columns.lsrk) with a directory of saved
+column ids in strictly increasing order. Each record holds three u64
+words, the id, the physical slot and the writer. The writer is 1 for
+a game and 0 for the engine. An accepted row returns its physical u32
+slot. The sentinel u32 max covers a missing id, an engine column and a
+malformed row. Resolve the slot before checking the entity ordinal.
+The runtime adapter caches this directory once per immutable schema.
+The typed Rust store still validates and decodes registered rows. The
+separate Transform specialization above owns all of those steps in K.
+
+## First writes and replacement
+
+Each registered slot holds one [stamp](writes.lsrk). Publish its
+revision and optional digest together. gc_resource_touch takes the
+guard's written bit and the strong and weak reference counts. Status
+zero reuses a unique value. One requests the next Store revision.
+Two also requests a clone after publication. Three refuses a missing
+owner or an uncompleted copy on a repeated access. Retain the guard
+bit across an unwind so a failed copy cannot grant mutable access to
+an aliased object.
+
+After swapping a payload, call gc_resource_exchange. A pending stamp
+requests early release for the fault control. Resume with the old
+slot empty only if the release returns. Publish a ready stamp before
+releasing any held old payload. Rust still performs RefCell borrows,
+dynamic type checks, registered callbacks, Rc retention and unwinding.
+The K replay checks mark comparisons, copy decisions and the digest
+and revision visible at release in the Rust trace.
+
+## Binding a registered resource
+
+Supply the validated physical slot and stable resource id to
+[gc_resource_binding](directory.lsrk). The content loan holds sealed
+slot numbers. The paged loan holds ids in registration order. Keep
+the sealed flag and the first matching operation ordinal with
+the typed slot. The u32 maximum means there is no paged callback.
+Both loans end after construction.
+
+For each resource list, keep the original list id followed by its
+widened base in a single u64 loan for the world's lifetime. The
+[Store lookup](vendor/game/store/base/listed_slot.lsrk) checks the
+u32 addition. Results 4294967296 and 4294967297 distinguish a missing
+list from overflow or a malformed loan. Rust still supplies the type
+constants, registered names, payload operations and diagnostic text.
+
+## Owning rows in the fork test
+
+The [test specialization](owned.lsrk) owns up to three live snapshots
+of two 64-row string columns. Give gc_owned_new nine u32 words and
+one or more 1,024-byte pages. Keep both loans stable and exclusive.
+The replay gives four pages. Each row holds at most 15 bytes of UTF-8
+plus a presence and length tag. The fixture has no empty allocation
+identity check. Detaching a column clones every occupied row. Before
+dropping the last reference to a Loose page, the caller must take
+its rows. The last release of a Fragile page drops its remaining rows.
+
+The recorder observes the original owning-component law in miri.rs
+and a seed that appends one- and two-byte characters. The alias test
+compares pointer equality while both values live. No address enters
+the vectors. The K replay checks manual and automatic release counts
+against all initial, cloned and inserted rows. These counters are a
+private invariant. The Rust cases check actual values and sharing.
+The harness runs with ordinary rustc. It does not invoke Miri or
+implement the rest of the simulation, its allocator or its hash.

@@ -1,0 +1,45 @@
+// Image data occupies four consecutive non-premultiplied bytes per pixel.
+// Direct constructors have unsigned dimensions. Context calls use IDL long.
+@export_abi
+fn canvas_image_size(sw,sh: f64,context: bool,limit: u64) -> u64:
+	facets no_gc, fuel
+	var pixels: u64=1
+	for i in 0..<2:
+		var v=sw
+		if i==1: v=sh
+		if not canvas_finite(v): return 1
+		let whole=f64_to_i64_sat(v)
+		if context and (whole< -2147483648 or whole>2147483647): return 2
+		if not context and (whole<0 or whole>4294967295): return 2
+		if whole==0:
+			if not context: return 5
+			return as_u64(i+3)
+		var n=whole
+		if n<0: n=0-n
+		pixels=pixels*as_u64(n)
+	if pixels>1073741823 or pixels>limit/4:
+		if context: return 7
+		return 6
+	return (pixels*4)<<32
+
+@export_abi
+fn canvas_image_new(sw,sh: f64,context: bool,limit: u64,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len==0: return 0
+	let result=canvas_image_size(sw:,sh:,context:,limit:)
+	let err=as_u32(result)
+	if err==0:
+		let n=as_u32(result>>32)
+		if n>=dst.len: return 0
+		let end=n+1
+		for j in 0..<end:
+			dst[j]=0
+		return end
+	dst[0]=1
+	if err==1: return canvas_copy(edit dst:,at: 1,s: b"TypeError: The provided double value is non-finite.")
+	if err==2: return canvas_copy(edit dst:,at: 1,s: b"TypeError: Value is outside the 'long' value range.")
+	if err==3: return canvas_copy(edit dst:,at: 1,s: b"IndexSizeError: The source width is zero or not a number.")
+	if err==4: return canvas_copy(edit dst:,at: 1,s: b"IndexSizeError: The source height is zero or not a number.")
+	if err==5: return canvas_copy(edit dst:,at: 1,s: b"IndexSizeError: The source width or height is zero.")
+	if err==6: return canvas_copy(edit dst:,at: 1,s: b"IndexSizeError: The requested image size exceeds the supported range.")
+	return canvas_copy(edit dst:,at: 1,s: b"RangeError: Out of memory at ImageData creation.")

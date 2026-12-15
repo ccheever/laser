@@ -1,6 +1,6 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-layout/unit/examples/seeded_float_sum.rs,28,complete,seeded_float_sum.lsrk,laser test,Negative fixture isolated from library
-layout/unit/src/distribution.rs,201,complete,distribution.lsrk,oracle/compare.rs,Native K arenas. Wasm stack specialization up to 4096 rows
-layout/unit/src/lib.rs,313,complete,lib.lsrk,oracle/compare.rs,All geometry and libm rounding in K
-layout/unit/tests/arithmetic.rs,353,complete,arithmetic.lsrk distribution_tests.lsrk,laser test,12 cases and 3 additional groups
-layout/unit/tests/unit_throughout.rs,1072,partial,unit_throughout.lsrk audit_*.lsrk,oracle/audit.py,Live audit matches all lines. Synthetic fixtures pending
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/unit/examples/seeded_float_sum.rs,27,example,complete,2,types.lsrk seeded_float_sum.lsrk,Private negative fixture at its fixed inputs. Rust results replayed on three builds
+layout/unit/src/distribution.rs,200,src,complete,3,types.lsrk distribution.lsrk,Native allocation and freeze state in K. Wasm checked stack limit of 4096 rows. Rule equality via K. Rust formats floats
+layout/unit/src/lib.rs,312,src,complete,3,types.lsrk lib.lsrk wasm_runtime.lsrk,K geometry and rounding. Adapter calls K order equality keys hash and defaults. Rust formats Debug. Eight functions lose const evaluation
+layout/unit/tests/arithmetic.rs,352,test,replayed,3,arithmetic.lsrk distribution_tests.lsrk oracle/replay.lsrk oracle/edges.lsrk,All 12 unmodified tests recorded and run through the K adapter. Three-build replay includes the audit boundaries
+layout/unit/tests/unit_throughout.rs,1071,test,replayed,2,types.lsrk unit_throughout.lsrk audit_text.lsrk audit_source.lsrk audit_typed.lsrk audit_table.lsrk audit_output.lsrk oracle/audit_replay.lsrk oracle/audit_edges.lsrk vendor/base/text.lsrk vendor/base/radix.lsrk,Three-build replay includes workspace verdicts. Full raw dumps run natively. Five stock findings reproduced

@@ -1,12 +1,12 @@
 
-fn md_digits(a: u32, b: u32, w: Slice[u32]) -> bool:
+fn md_digits(a: u32, b: u32, w: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if a>=b: return false
 	for i in a..<b:
-		if not md_digit(c: w[i]): return false
+		if not md_digit(c: w.read_u32_le(4*i)): return false
 	return true
 
-fn md_param(a: u32, b: u32, time: bool, w: Slice[u32]) -> u32:
+fn md_param(a: u32, b: u32, time: bool, w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var i=a
 	while i<b:
@@ -17,12 +17,12 @@ fn md_param(a: u32, b: u32, time: bool, w: Slice[u32]) -> u32:
 		i=md_find(a: i, b:, c: 38, w:)+1
 	return b
 
-fn md_field(s: Slice[u8], edit w: Slice[u32]) -> u32:
+fn md_field(s: Slice[u8], edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let _=md_val(n: s.len, edit w:)
 	return md_lit(s:, edit w:)
 
-fn md_embed(a: u32, b: u32, emit: bool, edit w: Slice[u32]) -> u32:
+fn md_embed(a: u32, b: u32, emit: bool, edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var h=md_scheme(a:, b:, w:)
 	if h==0: return 0
@@ -64,7 +64,7 @@ fn md_embed(a: u32, b: u32, emit: bool, edit w: Slice[u32]) -> u32:
 		id=j
 		stop=k
 	else if md_ci(a: h, b: t, pat: b"tiktok.com", w:):
-		if x==y or w[x]!=64 or not md_eq(a: j, b: k, pat: b"video", w:): return 0
+		if x==y or w.read_u32_le(4*x)!=64 or not md_eq(a: j, b: k, pat: b"video", w:): return 0
 		kind=4
 		id=l
 		stop=md_find(a: l, b: e, c: 47, w:)
@@ -74,21 +74,18 @@ fn md_embed(a: u32, b: u32, emit: bool, edit w: Slice[u32]) -> u32:
 		if not md_digits(a: id, b: stop, w:): return 0
 	else:
 		var r=id
-		while r<stop and (md_alnum(c: w[r]) or w[r]==95 or w[r]==45): r+=1
+		while r<stop and (md_alnum(c: w.read_u32_le(4*r)) or w.read_u32_le(4*r)==95 or w.read_u32_le(4*r)==45): r+=1
 		if r==id: return 0
 		stop=r
 	if not emit: return kind
-	if kind==1: let _=md_field(s: b"youtube", edit w:)
-	else if kind==2: let _=md_field(s: b"x", edit w:)
-	else if kind==3: let _=md_field(s: b"instagram", edit w:)
-	else: let _=md_field(s: b"tiktok", edit w:)
+	let _=md_provider(kind:, edit w:)
 	let _=md_txt(a: id, b: stop, edit w:)
 	let _=md_txt(a:, b:, edit w:)
 	let n=stop-id
 	if kind==1:
 		let ta=md_param(a: q, b: z, time: true, w:)
 		var tb=md_find(a: ta, b: z, c: 38, w:)
-		while tb>ta and w[tb-1]==115: tb-=1
+		while tb>ta and w.read_u32_le(4*(tb-1))==115: tb-=1
 		let timed=md_digits(a: ta, b: tb, w:)
 		var size=n+39
 		if timed: size+=7+tb-ta
@@ -122,19 +119,19 @@ fn md_embed(a: u32, b: u32, emit: bool, edit w: Slice[u32]) -> u32:
 	let _=md_val(n: 0, edit w:)
 	return kind
 
-fn md_movie(a: u32, b: u32, w: Slice[u32]) -> bool:
+fn md_movie(a: u32, b: u32, w: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var j=a
 	var i=a
-	while i<b and w[i]!=35 and w[i]!=63:
-		if w[i]==46: j=i+1
+	while i<b and w.read_u32_le(4*i)!=35 and w.read_u32_le(4*i)!=63:
+		if w.read_u32_le(4*i)==46: j=i+1
 		i+=1
 	return j>a and (md_ci(a: j, b: i, pat: b"mp4", w:) or md_ci(a: j, b: i, pat: b"mov", w:) or md_ci(a: j, b: i, pat: b"m4v", w:) or md_ci(a: j, b: i, pat: b"webm", w:))
 
-fn md_figure(p: u32, edit w: Slice[u32]) -> u32:
+fn md_figure(p: u32, edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	let a=md_left(a: w[p], b: w[p+1], w:)
-	let b=md_right(a:, b: w[p+1], w:)
+	let a=md_left(a: w.read_u32_le(4*p), b: w.read_u32_le(4*(p+1)), w:)
+	let b=md_right(a:, b: w.read_u32_le(4*(p+1)), w:)
 	if a==b: return 0
 	var x=a
 	var y=b
@@ -142,7 +139,8 @@ fn md_figure(p: u32, edit w: Slice[u32]) -> u32:
 	var end=a
 	var img=false
 	var href: u32=0
-	if w[x]==60 and w[y-1]==62:
+	var raw: u32=0
+	if w.read_u32_le(4*x)==60 and w.read_u32_le(4*(y-1))==62:
 		x+=1
 		y-=1
 		if md_scheme(a: x, b: y, w:)==0 or md_word(a: x, b: y, w:)!=y: return 0
@@ -150,94 +148,111 @@ fn md_figure(p: u32, edit w: Slice[u32]) -> u32:
 	else if md_scheme(a: x, b: y, w:)!=0 and md_word(a: x, b: y, w:)==y:
 		href=md_save(a: x, b: y, edit w:)
 	else:
-		img=w[x]==33
+		img=w.read_u32_le(4*x)==33
 		if img: x+=1
-		if x>=b or w[x]!=91 or w[b-1]!=41: return 0
+		if x>=b or w.read_u32_le(4*x)!=91 or w.read_u32_le(4*(b-1))!=41: return 0
 		x+=1
 		let j=md_find(a: x, b:, c: 93, w:)
-		if j+1>=b or w[j+1]!=40 or md_find(a: x, b: j, c: 91, w:)!=j: return 0
+		if j+1>=b or w.read_u32_le(4*(j+1))!=40 or md_find(a: x, b: j, c: 91, w:)!=j: return 0
 		cap=md_left(a: x, b: j, w:)
 		end=md_right(a: cap, b: j, w:)
 		x=md_skip(a: j+2, b:, w:)
 		let hit=md_destination(a: x, b:, mode: 2, edit w:)
 		if hit!=0 and hit+1!=b: return 0
-		if w[x]==60:
+		if w.read_u32_le(4*x)==60:
 			if hit==0: return 0
-			href=md_decode_target(a: w[MD_SA], b: w[MD_SB], edit w:)
+			raw=w.read_u32_le(4*MD_SA)
+			href=md_decode_target(a: w.read_u32_le(4*MD_SA), b: w.read_u32_le(4*MD_SB), edit w:)
 		else:
 			y=b-1
-			if hit!=0: y=w[MD_SB]
+			if hit!=0: y=w.read_u32_le(4*MD_SB)
 			if md_find(a: x, b: y, c: 40, w:)<y or md_find(a: x, b: y, c: 41, w:)<y: return 0
-			href=md_decode_target(a: x, b: md_word(a: md_left(a: x, b: y, w:), b: y, w:), edit w:)
+			raw=md_left(a: x, b: y, w:)
+			href=md_decode_target(a: raw, b: md_word(a: raw, b: y, w:), edit w:)
 	if href==0: return 0
 	x=href+1
-	y=x+w[href]
+	y=x+w.read_u32_le(4*href)
 	if img:
-		w[p+2]=11+md_bit(x: md_movie(a: x, b: y, w:))
+		// The segment view reuses the marker column for the source of
+		// an unescaped target. An escaped destination owns decoded bytes.
+		if w.read_u32_le(4*MD_OP)==5 or w.read_u32_le(4*MD_OP)==6:
+			let _=md_store(i: p+12, x: raw, edit w:)
+			if md_find(a: raw, b: raw+w.read_u32_le(4*href), c: 92, w:)<raw+w.read_u32_le(4*href): let _=md_store(i: p+12, x: 0, edit w:)
+		let _=md_store(i: p+2, x: 11+md_bit(x: md_movie(a: x, b: y, w:)), edit w:)
 	else:
-		if md_word(a: x, b: y, w:)<y or md_find(a: x, b: y, c: 40, w:)<y or md_find(a: x, b: y, c: 41, w:)<y or md_embed(a: x, b: y, emit: false, edit w:)==0: return 0
-		w[p+2]=10
-	w[p+14]=href
-	w[p+15]=cap
-	w[p+13]=end
+		// Parentheses are forbidden in bracket destinations only.
+		if raw!=0 and (md_find(a: x, b: y, c: 40, w:)<y or md_find(a: x, b: y, c: 41, w:)<y): return 0
+		if md_word(a: x, b: y, w:)<y or md_embed(a: x, b: y, emit: false, edit w:)==0: return 0
+		let _=md_store(i: p+2, x: 10, edit w:)
+	let _=md_store(i: p+14, x: href, edit w:)
+	let _=md_store(i: p+15, x: cap, edit w:)
+	let _=md_store(i: p+13, x: end, edit w:)
 	return href
 
-fn md_figures(edit w: Slice[u32]) -> u32:
+fn md_figures(edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	let count=w[MD_NB]
+	let count=w.read_u32_le(4*MD_NB)
 	for i in 0..<count:
-		let p=w[MD_BLOCK]+i*MD_BS
-		if w[p+2]==0 and w[p+5]==0 and w[p+1]==w[w[MD_COL_STOP]+w[p+6]]:
+		let p=w.read_u32_le(4*MD_BLOCK)+i*MD_BS
+		if w.read_u32_le(4*(p+2))==0 and w.read_u32_le(4*(p+5))==0 and w.read_u32_le(4*(p+1))==w.read_u32_le(4*(w.read_u32_le(4*MD_COL_STOP)+w.read_u32_le(4*(p+6)))):
 			let _=md_figure(p:, edit w:)
-	return w[MD_NB]
+	return w.read_u32_le(4*MD_NB)
 
-fn md_cells(a: u32, b: u32, edit w: Slice[u32]) -> u32:
+fn md_borrow(a: u32, b: u32, edit w: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var pos: u32=0
+	if b>a: pos=a-MD_TEXT
+	let _=md_val(n: pos, edit w:)
+	return md_val(n: b-a, edit w:)
+
+fn md_cells(a: u32, b: u32, edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var t=md_left(a:, b:, w:)
 	var e=md_right(a: t, b:, w:)
-	if t<e and w[t]==124: t+=1
-	if t<e and w[e-1]==124 and (e==t+1 or w[e-2]!=92): e-=1
+	if t<e and w.read_u32_le(4*t)==124: t+=1
+	if t<e and w.read_u32_le(4*(e-1))==124 and (e==t+1 or w.read_u32_le(4*(e-2))!=92): e-=1
 	var escaped=false
 	var at=t
 	for i in t..<e:
-		if w[i]==124 and not escaped:
+		if w.read_u32_le(4*i)==124 and not escaped:
 			let x=md_left(a: at, b: i, w:)
-			let _=md_txt(a: x, b: md_right(a: x, b: i, w:), edit w:)
+			let _=md_borrow(a: x, b: md_right(a: x, b: i, w:), edit w:)
 			at=i+1
-		escaped=w[i]==92 and not escaped
+		escaped=w.read_u32_le(4*i)==92 and not escaped
 	let x=md_left(a: at, b: e, w:)
-	let _=md_txt(a: x, b: md_right(a: x, b: e, w:), edit w:)
+	let _=md_borrow(a: x, b: md_right(a: x, b: e, w:), edit w:)
 	return md_put(c: 59, edit w:)
 
-fn md_widget(a: u32, b: u32, w: Slice[u32]) -> bool:
+fn md_widget(a: u32, b: u32, w: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if md_ci(a:, b:, pat: b"widget", w:) or md_ci(a:, b:, pat: b"x3wd", w:) or md_ci(a:, b:, pat: b"exact-widget", w:): return true
 	return md_ci(a:, b:, pat: b"exact-chart", w:) or md_ci(a:, b:, pat: b"exact-math", w:) or md_ci(a:, b:, pat: b"exact-diagram", w:)
 
-fn md_segments(limit: u32, split: bool, edit w: Slice[u32]) -> u32:
+fn md_segments(limit: u32, split: bool, edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var a: u32=0
 	var b: u32=0
 	var i: u32=0
-	while i<w[MD_NB]:
-		let p=w[MD_BLOCK]+i*MD_BS
-		let k=w[p+2]
-		let start=w[p]
-		let end=w[p+1]
-		let open=k==6 and start==w[p+10]
-		var info=w[p+8]
-		let e=w[p+9]
+	while i<w.read_u32_le(4*MD_NB):
+		let p=w.read_u32_le(4*MD_BLOCK)+i*MD_BS
+		let k=w.read_u32_le(4*(p+2))
+		let start=w.read_u32_le(4*p)
+		let end=w.read_u32_le(4*(p+1))
+		let open=k==6 and start==w.read_u32_le(4*(p+10))
+		var info=w.read_u32_le(4*(p+8))
+		var e=w.read_u32_le(4*(p+9))
 		if open:
 			info=md_run(a: start, b: end, c: 32, w:)
-			while info<end and (w[info]==96 or w[info]==126): info+=1
+			while info<end and (w.read_u32_le(4*info)==96 or w.read_u32_le(4*info)==126): info+=1
 			info=md_left(a: info, b: end, w:)
+			e=md_right(a: info, b: end, w:)
 		let token=md_word(a: info, b: e, w:)
 		let wd=open and md_widget(a: info, b: token, w:)
 		let special=k>=9 or (open and (split or wd))
 		let inside=k==7 or (k==6 and not open)
 		if a!=0 and (special or (not inside and limit!=0 and end-a>limit)):
 			let _=md_put(c: 84, edit w:)
-			let _=md_txt(a:, b:, edit w:)
+			let _=md_borrow(a:, b:, edit w:)
 			a=0
 		i+=1
 		if not special:
@@ -247,21 +262,21 @@ fn md_segments(limit: u32, split: bool, edit w: Slice[u32]) -> u32:
 			var x: u32=0
 			var y: u32=0
 			var closed: u32=0
-			while i<w[MD_NB]:
-				let r=w[MD_BLOCK]+i*MD_BS
-				if w[r+10]!=start: break
-				if w[r+2]==6: closed=1
+			while i<w.read_u32_le(4*MD_NB):
+				let r=w.read_u32_le(4*MD_BLOCK)+i*MD_BS
+				if w.read_u32_le(4*(r+10))!=start: break
+				if w.read_u32_le(4*(r+2))==6: closed=1
 				else:
-					x=w[r]
-					y=w[r+1]
+					x=w.read_u32_le(4*r)
+					y=w.read_u32_le(4*(r+1))
 				i+=1
 			if wd:
 				let _=md_put(c: 87, edit w:)
-				let _=md_txt(a: info, b: token, edit w:)
+				let _=md_borrow(a: info, b: token, edit w:)
 			else:
 				let _=md_put(c: 70, edit w:)
-				let _=md_txt(a: info, b: e, edit w:)
-			let _=md_txt(a: x, b: y, edit w:)
+				let _=md_borrow(a: info, b: e, edit w:)
+			let _=md_borrow(a: x, b: y, edit w:)
 			let _=md_val(n: closed, edit w:)
 		else if k==9:
 			let _=md_put(c: 65, edit w:)
@@ -274,14 +289,25 @@ fn md_segments(limit: u32, split: bool, edit w: Slice[u32]) -> u32:
 				j=md_after(b: z, w:)
 			let _=md_put(c: 59, edit w:)
 		else:
-			let h=w[p+14]
+			let h=w.read_u32_le(4*(p+14))
 			if k==10: let _=md_put(c: 69, edit w:)
 			else if k==11: let _=md_put(c: 73, edit w:)
 			else: let _=md_put(c: 86, edit w:)
-			let _=md_txt(a: w[p+15], b: w[p+13], edit w:)
-			if k==10: let _=md_embed(a: h+1, b: h+1+w[h], emit: true, edit w:)
-			else: let _=md_string(p: h, edit w:)
+			let _=md_borrow(a: w.read_u32_le(4*(p+15)), b: w.read_u32_le(4*(p+13)), edit w:)
+			if k==10: let _=md_embed(a: h+1, b: h+1+w.read_u32_le(4*h), emit: true, edit w:)
+			else if w.read_u32_le(4*(p+12))!=0: let _=md_borrow(a: w.read_u32_le(4*(p+12)), b: w.read_u32_le(4*(p+12))+w.read_u32_le(4*h), edit w:)
+			else:
+				let _=md_val(n: 4294967295, edit w:)
+				let _=md_string(p: h, edit w:)
 	if a!=0:
 		let _=md_put(c: 84, edit w:)
-		let _=md_txt(a:, b:, edit w:)
-	return w[MD_ERR]
+		let _=md_borrow(a:, b:, edit w:)
+	return w.read_u32_le(4*MD_ERR)
+
+fn md_provider(kind: u32, edit w: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if kind==1: let _=md_field(s: b"youtube", edit w:)
+	else if kind==2: let _=md_field(s: b"x", edit w:)
+	else if kind==3: let _=md_field(s: b"instagram", edit w:)
+	else: let _=md_field(s: b"tiktok", edit w:)
+	return w.read_u32_le(4*MD_ERR)

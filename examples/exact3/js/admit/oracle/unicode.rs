@@ -14,6 +14,16 @@ fn main() {
             last = class;
         }
     }
-    println!("// Unicode {:?}. Regenerate with oracle/unicode.rs.", char::UNICODE_VERSION);
-    println!("const JA_CLASSES: Slice[u8]=b\"{}\"",ranges.iter().flat_map(|n| n.to_le_bytes()).map(|b| format!("\\x{b:02x}")).collect::<String>());
+    println!(
+        "// Unicode {:?}. Regenerate with oracle/unicode.rs.",
+        char::UNICODE_VERSION
+    );
+    println!(
+        "const JA_CLASSES: Slice[u8]=b\"{}\"",
+        ranges
+            .iter()
+            .flat_map(|n| n.to_le_bytes())
+            .map(|b| format!("\\x{b:02x}"))
+            .collect::<String>()
+    );
 }

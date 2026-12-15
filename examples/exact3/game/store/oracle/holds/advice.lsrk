@@ -1,0 +1,32 @@
+fn gs_replay_advice(data: Slice[u8]) -> bool:
+	var output: FixedArray[u8, 512]=fixed_new()
+	let bad=b"\xff"
+	if gs_through_text(edit dst: output.as_mut_slice(), door: 0, reading: true, read: bad, held: b"x", index: 1, generation: 2, at: b"here", prior: b"there", flags: 0)!=GS_NONE: return false
+	if gs_through_text(edit dst: output.as_mut_slice(), door: 0, reading: true, read: b"x", held: bad, index: 1, generation: 2, at: b"here", prior: b"there", flags: 0)!=GS_NONE: return false
+	if gs_through_text(edit dst: output.as_mut_slice(), door: 0, reading: true, read: b"x", held: b"y", index: 1, generation: 2, at: bad, prior: b"there", flags: 0)!=GS_NONE: return false
+	if gs_through_text(edit dst: output.as_mut_slice(), door: 0, reading: true, read: b"x", held: b"y", index: 1, generation: 2, at: b"here", prior: bad, flags: 0)!=GS_NONE: return false
+	if output.at(0)!=0: return false
+	let count=data.len/88
+	for i in 0..<count:
+		let pos=i*88
+		let door=data.read_u32_le(pos)
+		let reading=data.read_u32_le(pos+8)!=0
+		let flags=data.read_u32_le(pos+16)
+		let index=data.read_u32_le(pos+24)
+		let generation=data.read_u32_le(pos+32)
+		let read_id=data.read_u64_le(pos+40)
+		let held_id=data.read_u64_le(pos+48)
+		var dst: FixedArray[u8, 512]=fixed_new()
+		var size: u32=5
+		if door>=3: size=0
+		let prior=b"there"
+		let n=gs_through_text(edit dst: dst.as_mut_slice(), door:, reading:, read: b"DerivedVal", held: b"Source", index:, generation:, at: b"here", prior: prior.take(size), flags:)
+		if n!=data.read_u32_le(pos+56): return false
+		if gd_fnv1a(dst.as_slice().take(n))!=data.read_u64_le(pos+64): return false
+		let length=gs_through_bytes(edit dst: dst.as_mut_slice(), door:, reading:, read_id:, read: b"DerivedVal", held_id:, held: b"Source", index:, generation:)
+		if length!=data.read_u32_le(pos+72): return false
+		if gd_fnv1a(dst.as_slice().take(length))!=data.read_u64_le(pos+80): return false
+		var short_buf: FixedArray[u8, 32]=fixed_new()
+		if gs_through_text(edit dst: short_buf.as_mut_slice(), door:, reading:, read: b"DerivedVal", held: b"Source", index:, generation:, at: b"here", prior: prior.take(size), flags:)!=GS_NONE: return false
+		if gs_through_bytes(edit dst: short_buf.as_mut_slice(), door:, reading:, read_id:, read: b"DerivedVal", held_id:, held: b"Source", index:, generation:)!=GS_NONE: return false
+	return true

@@ -1,0 +1,40 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER check catalog.lsrk",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build catalogue.lsrk --release --lean --emit-abi abi --static-lib abi/libcatalogue.a",
+        "exit": 0,
+        "approved": 211,
+        "residual": 62
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --offline --locked --config 'profile.dev.package.\"*\".opt-level=0' -p exact-core-plan --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -Ldependency=$CARGO_TARGET_DIR/catalogue/debug -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/arcstr/bb5324a3bdfd9903/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/block-buffer/daa2d7c1882b752b/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/cfg-if/4ac7fd8abd8686d9/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/cpufeatures/4e1905199b6a2c36/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/crypto-common/55e7a4d2ab5bc82e/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/digest/4b9f511f55696b81/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/exact-color/9f78f8014adf4683/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/exact-core-data/ae052f478fcbc91b/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/exact-core-eval/deb8ec1a6cdfa3b7/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/exact-core-regions/76c1e08a343796b2/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/exact-core-route/f993c731a1e613b1/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/exact-core/d7e9fb9a76b949a6/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/exact-location/4b807052b7e4ec3b/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/exact-motion/b7ccffd43f6a3fba/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/exact-num/9653395620231365/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/exact-plan/6d129a8746c0b311/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/exact-route/8e56237885e6f676/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/exact-scene/71bdc6b958c83ac4/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/exact-schema/d3c1018bd8a17353/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/exact-stdlib/5f333c5cacb357d5/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/form_urlencoded/484af877061fd48b/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/generic-array/b2598ef63946fd62/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/itoa/7ac538541e934065/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/libm/70f672782edb237a/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/memchr/ff9271e69bb47472/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/percent-encoding/edf8297acd179ab5/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/proc-macro2/737264d98c76bba8/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/quote/b8a797e087138370/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/serde/776d94b5f6b3787b/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/serde/978f48e6996246ba/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/serde_core/1b6cd7b2434be0a2/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/serde_core/ae915681f31e5029/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/serde_derive/ff67717c6cd55f79/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/serde_json/718abc0d9bb94eea/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/serde_json/ef57e136df7ddb20/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/sha2/51fafd905c99d80e/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/syn/6bdb14ef650fb4b2/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/triomphe/8702b6cd91311eb5/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/typenum/7bc62113b82de0a4/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/unicode-ident/03f14fdd51376d49/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/version_check/4f4acae54f1c8c20/out -Ldependency=$CARGO_TARGET_DIR/catalogue/debug/build/zmij/81a0fba0697e5688/out --extern exact_core_plan=$CARGO_TARGET_DIR/catalogue/debug/libexact_core_plan.rlib --extern exact_plan=$CARGO_TARGET_DIR/catalogue/debug/build/exact-plan/6d129a8746c0b311/out/libexact_plan-6d129a8746c0b311.rlib --extern exact_core=$CARGO_TARGET_DIR/catalogue/debug/build/exact-core/d7e9fb9a76b949a6/out/libexact_core-d7e9fb9a76b949a6.rlib --extern exact_schema=$CARGO_TARGET_DIR/catalogue/debug/build/exact-schema/d3c1018bd8a17353/out/libexact_schema-d3c1018bd8a17353.rlib --extern exact_core_data=$CARGO_TARGET_DIR/catalogue/debug/build/exact-core-data/ae052f478fcbc91b/out/libexact_core_data-ae052f478fcbc91b.rlib --extern exact_core_eval=$CARGO_TARGET_DIR/catalogue/debug/build/exact-core-eval/deb8ec1a6cdfa3b7/out/libexact_core_eval-deb8ec1a6cdfa3b7.rlib harvest.rs -o harvest",
+        "exit": 0
+      },
+      {
+        "command": "./harvest",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test tests.lsrk",
+        "exit": 0
+      }
+    ],
+    "3": []
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "vectors": 4173
+}

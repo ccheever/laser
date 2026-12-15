@@ -1,0 +1,47 @@
+fn del_expect_frame(head,body,expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,8192]=fixed_new()
+  let n=del_frame(header: head,body:,edit dst: buf.as_mut_slice())
+  if n!=expected.len: return false
+  let packed=buf.as_slice()
+  if not del_checkpoint(packed.take(384)): return false
+  for i in 0..<n:
+    if packed[i]!=expected[i]: return false
+  return true
+
+fn del_expect_boot(data,expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,1024]=fixed_new()
+  if not del_boot_frame(data:,edit dst: dst.as_mut_slice()): return false
+  for i in 0..<1024:
+    if dst[i]!=expected[i]: return false
+  return true
+
+// Private protocol tests include late completions and cancellation. The
+// native journey independently checks actual errno and crash boundaries.
+@export_abi
+pub fn test_del_atomic_protocol() -> bool:
+  facets no_gc, fuel
+  for failure in 0..<7:
+    for cancel in 0..<2:
+      var j: FixedArray[u64,5]=fixed_new()
+      var op=del_replace(edit j: j.as_mut_slice(),completed: 0,status: 0,count: 0,total: 8)
+      for event in 1..<7:
+        if op!=event: return false
+        if del_replace(edit j: j.as_mut_slice(),completed: 0,status: 0,count: 0,total: 8)!=12: return false
+        if event==failure:
+          op=del_replace(edit j: j.as_mut_slice(),completed: event,status: 2+cancel,count: 0,total: 8)
+          if event>=2 and event<=4:
+            if op!=7: return false
+            op=del_replace(edit j: j.as_mut_slice(),completed: 7,status: 2,count: 0,total: 8)
+          var expected: u32=9
+          if event==6: expected=10
+          if cancel==1: expected=11
+          if op!=expected or (j[4]==1)!=(event>4): return false
+          break
+        if event==2:
+          if del_replace(edit j: j.as_mut_slice(),completed: 2,status: 1,count: 0,total: 8)!=2: return false
+          if del_replace(edit j: j.as_mut_slice(),completed: 2,status: 0,count: 4,total: 8)!=2: return false
+        op=del_replace(edit j: j.as_mut_slice(),completed: event,status: 0,count: 4,total: 8)
+      if failure==0 and (op!=8 or j[4]!=1): return false
+  return true

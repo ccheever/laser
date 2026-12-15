@@ -1,0 +1,153 @@
+# Session group
+
+CpSession is the exclusive native writer. The K helper receives the
+same stores synchronously in the test build. Drop the generated session
+to release all of its arenas. Use `./check.sh` here for this group's
+differential checks. The unmodified linked Rust plan, core, linker
+and contract compiler produce fresh answers each time. See coverage.csv
+for which bodies the group has reached.
+
+The owner sends ten u64 message words, UTF-8 bytes and a payload of u64
+words. All fields are borrowed only during send. Word 0 on launch is
+raw f64 clock bits. The remaining inputs are the presence of a host
+column, the admission decision needs_session and the product selection.
+After launch, op 1 reads the clock, op 2 advances by the delta in
+word 0, and ops 3, 4 and 5 attach, look up and remove a sub-arena.
+A slot identity includes generation in the top half. Results use
+explicit presence to support any child u32. Status 1 rejects launch
+time, 2 rejects a missing column, 3 rejects nonfinite delta and 4
+rejects overflow. Status 6 signals capacity and 8 malformed input.
+
+Ops 6 and 7 open and close a UTF-8 modal id. Closing returns whether
+the id was present. Opening moves an existing id to the end. Op 9
+appends a UTF-8 journal line even in a stateless session. Op 11 restores
+one command at the front. Pass its name and one opaque word per argument.
+The oracle uses raw number bits. Op 12 drains all commands (mode 0),
+the supplied name (1), or name and arity (2). Word 0 supplies mode and
+word 1 arity. The count comes back in word 0. A failed drain preserves
+both sequences. Op 15 tests whether frame, measure or an active hook
+requires geometry. Word 2 reports hook presence for this call.
+
+Ops 8, 10, 13 and 14 read modals, journal, commands and the last drain.
+Pass a row index and word offset in words 0 and 1. K returns the row
+count, the requested row's width (zero if absent) and up to eight words
+from that offset. The row starts with the UTF-8 length in the high
+half and argument count in the low half. Packed little-endian bytes,
+zero padded to eight, precede the argument words. Drop the owner to
+release all sequences. Copy drained data before another successful drain.
+
+A sampled turn begins with op 16. Supply presence and the sampled f64
+bits. K returns a tentative time without changing the public clock.
+End it with op 17 and an acceptance flag in word 1. Word 0 receives
+the resulting public time. Nested samples and concurrent advances are
+invalid. The integrated adapter keeps the Rust graph's clock copies
+in step with the result of each K call.
+
+## Root numbers and bounds
+
+For op 18 pass the modal group, router presence, bounds presence, width
+and height as f32 bits, outcome credit and the previous packed extent.
+Zero represents an absent extent. The high and low halves hold width
+and height in 1/64 points. The result is a change flag and, on change,
+the proposed pair. The style writer keeps the current pair and handles
+projection and publication. Status 5 refuses invalid dimensions. Status
+7 means the operation would consume unavailable outcome credit.
+
+Ops 20–24 require a mounted graph. This slice handles a dense numeric
+root table. It does not support row locals, string or compound values.
+
+| Op | Input | Result |
+|---|---|---|
+| 20 | Initial finite f64 bit patterns in args | Create the root table once |
+| 21 | Alternating slot ids and f64 bits in args | Direct writes become visible immediately and survive a refusal |
+| 22 | Same pairs and outcome credit in msg[0] | Fold pending then explicit writes and commit together. Return count and up to nine changed ids in ascending order |
+| 23 | Slot id | Current bits and last action write site. All ones means absent |
+| 24 | Raw action code in key. Action id, action count, expected and actual arity in msg. Number arguments followed by declared write ids in args | Evaluate against one snapshot and publish at Return. The write site packs action id and byte offset |
+
+A charge is possible when credit is positive. The caller owns the core
+turn and supplies the credit available before attempting it. A larger
+write report returns 6 without publishing. Other errors are 9 for
+unknown action, 10 for a nonfinite input, 11 for wrong arity, 12 for
+unsupported code and 13 for an undeclared write. Use validated
+Format 7 plan data. The caller supplies the matching action metadata.
+The action slice supports numeric literals, root slots and parameters,
+arithmetic, boolean expressions, comparisons, forward branches, locals
+and numeric stores. It uses the core-eval provider for lowering and
+expression execution. A program over 256 instructions returns 6.
+Each instruction can allocate at most one nine-byte value. The six
+initial heap bytes and the instruction limit bound temporary storage
+at 2,310 bytes. Every executed instruction advances the cursor.
+
+For integration with an external graph, cp_session_intents takes
+code, a dense initial number snapshot, the same arguments, four input
+message words and a mutable output word slice. Each store writes three
+words in program order, slot id, raw number and packed action id and
+byte offset. On success msg[0] is the count. Ignore the output on
+refusal. The graph validates and settles all intents together, including
+nonfinite results. The independent owner keeps that responsibility in
+K. A failed settlement preserves the previous values and records the
+sites reached by the attempted action.
+
+Run `./check.sh bench` here for paired open and close measurements.
+
+## Shared storage
+
+The session owns one word arena with geometry first, the journal next, open modals
+next and queued commands last. Three exclusive ends live in
+CpSessionMeta. Insertion reserves all words before moving a suffix.
+Only inserts before a later partition move that partition. A modal
+close changes only the second boundary. Drain compacts the command
+suffix and the caller can still read the previous result on refusal.
+The result arena, attachments and root slot arena are independent.
+
+## A numeric derive in the same turn
+
+Op 25 uses the same action metadata and payload as op 24. Append a
+single admitted numeric derive's bytecode to the action in the key
+slice. Word 4 holds the action's byte count and word 5 the derive id.
+The action reads the previous snapshot. The derive reads the proposed
+root values. On success K publishes and returns the derived number's
+bits in word 0. A nonfinite derive returns status 14 and the id in
+word 0. A rejected turn preserves the slots. A derive cannot store or
+read action parameters. No graph dependency discovery or node text
+publication is included. See the division trace in oracle/turns.rs.
+
+## Committed journal lines
+
+Op 26 takes the concatenated UTF-8 bytes of one turn's journal in
+key, one exclusive byte end per line in args and outcome credit
+in word 0. A mounted session with credit publishes the first copy
+of each distinct line in input order. Word 0 receives the number
+added. No credit returns 7 and leaves the zero count unchanged.
+A malformed span or a split scalar returns 8. Op 9 is a direct log
+append, so duplicates survive it.
+
+The mounted graph can call cp_session_once directly before reserving
+publication space. It takes the same bytes and ends and a mutable
+slice of u32 source indices. A zero high word means success, with
+the output count in the low word. A short loan returns 6 in the
+high word. Rejected calls do not modify the loan. K owns the set
+for one call and drops it before the caller releases the input.
+
+## Host geometry
+
+Op 27 replaces the complete geometry table. The key slice is the
+concatenation of strictly increasing UTF-8 element ids. Each entry
+in args has five words, the exclusive byte end and four raw f64
+coordinates in x, y, width, height order. Empty ids are valid. An
+empty table clears all frames. A stateless session ignores the update.
+Status 8 rejects malformed input. Status 6 leaves the old table and
+all other queues in place on capacity refusal.
+
+Op 28 reads the frame for the id in key. Input words 0 and 1 are the
+operation (0 for frame, 1 for measure) and a flag indicating that
+the first argument is text. On success the six words contain the
+four coordinates, a zero provisional flag and an unavailable flag.
+Missing ids have positive zero coordinates. Status 15 reports a
+type mismatch and 16 a missing capability. The adapter supplies the
+original instruction offset to the trap.
+
+The geometry table precedes the journal in the shared arena. A prefix
+of offsets supports binary search. The owner validates every key and
+reserves any growth before moving the queue suffix. A lookup borrows
+the table for the duration of a call. No view of packed storage escapes.

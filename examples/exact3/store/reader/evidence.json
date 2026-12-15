@@ -1,0 +1,240 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "crate": "reader",
+  "checks": [
+    {
+      "rung": 0,
+      "command": "bash oracle/harvest.sh",
+      "exit": 0,
+      "counts": [
+        "test result: ok. 46 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 7.22s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "rung": 1,
+      "command": "bash oracle/build.sh",
+      "exit": 0,
+      "counts": [
+        "3-arm parity test $CARGO_TARGET_DIR/store-reader/readertest.lsrk: 2/2 passed (Native -O3 == ASan/UBSan == Pilot) in 3599.62 ms",
+        "  201/391 CheckIr sites approved by Lean, 190 residual, output writes completed"
+      ]
+    },
+    {
+      "rung": 1,
+      "command": "bash oracle/full.sh",
+      "exit": 0,
+      "counts": [
+        "  680/1230 CheckIr sites approved by Lean, 550 residual, output writes completed"
+      ]
+    },
+    {
+      "rung": 0,
+      "command": "python3 oracle/parts.py harvest",
+      "exit": 0,
+      "counts": []
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test $CARGO_TARGET_DIR/store-reader/partv.lsrk",
+      "exit": 0,
+      "counts": [
+        "3-arm parity test $CARGO_TARGET_DIR/store-reader/partv.lsrk: 14/14 passed (Native -O3 == ASan/UBSan == Pilot) in 7400.17 ms"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "python3 oracle/mutate.py $CARGO_TARGET_DIR/store-reader/partv.lsrk oracle/parts.tsv",
+      "exit": 0,
+      "counts": [
+        "mutation refused if a.id==d.id and",
+        "mutation refused if values and (a.size==0 or a.size>4194304)",
+        "mutation refused if prev.run==a.run and"
+      ]
+    },
+    {
+      "rung": 0,
+      "command": "python3 oracle/chain.py harvest",
+      "exit": 0,
+      "counts": []
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test $CARGO_TARGET_DIR/store-reader/chain.lsrk",
+      "exit": 0,
+      "counts": [
+        "3-arm parity test $CARGO_TARGET_DIR/store-reader/chain.lsrk: 48/48 passed (Native -O3 == ASan/UBSan == Pilot) in 83861.54 ms"
+      ]
+    },
+    {
+      "rung": 0,
+      "command": "python3 oracle/images.py harvest",
+      "exit": 0,
+      "counts": []
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test $CARGO_TARGET_DIR/store-reader/images.lsrk",
+      "exit": 0,
+      "counts": [
+        "3-arm parity test $CARGO_TARGET_DIR/store-reader/images.lsrk: 34/34 passed (Native -O3 == ASan/UBSan == Pilot) in 35177.47 ms"
+      ]
+    },
+    {
+      "rung": 0,
+      "command": "python3 oracle/subset.py",
+      "exit": 0,
+      "counts": []
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test $CARGO_TARGET_DIR/store-reader/subset.lsrk",
+      "exit": 0,
+      "counts": [
+        "3-arm parity test $CARGO_TARGET_DIR/store-reader/subset.lsrk: 10/10 passed (Native -O3 == ASan/UBSan == Pilot) in 25590.67 ms"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "python3 oracle/mutate.py $CARGO_TARGET_DIR/store-reader/subset.lsrk oracle/native.tsv",
+      "exit": 0,
+      "counts": [
+        "mutation refused if seen[j]==g: return SR_MANIFEST",
+        "mutation refused place.fresh or f.session==place.session",
+        "mutation refused foreign=SR_NATIVE",
+        "mutation refused progress[0]<attempts",
+        "mutation refused if not under and version!=0:"
+      ]
+    },
+    {
+      "rung": 1,
+      "command": "bash oracle/selector.sh",
+      "exit": 0,
+      "counts": [
+        "3-arm parity test $CARGO_TARGET_DIR/store-reader/selector.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 432.89 ms",
+        "  24/31 CheckIr sites approved by Lean, 7 residual, output writes completed",
+        "4224 selectors matched"
+      ]
+    },
+    {
+      "rung": 1,
+      "command": "bash oracle/wasm.sh $CARGO_TARGET_DIR/store-reader/selector.lsrk selector",
+      "exit": 0,
+      "counts": [
+        "built selector (wasm32 freestanding, -O3, 1112 bytes, 223.20 ms, elided=17, emitted=7, LEAN 34/41)",
+        "1 wasm vectors passed"
+      ]
+    },
+    {
+      "rung": 0,
+      "command": "python3 oracle/vectors.py",
+      "exit": 0,
+      "counts": [
+        "55757 numbered vectors [((1, True), 4320), ((12, False), 184), ((16, False), 4342), ((19, False), 609), ((0, False), 0), ((1, False), 184), ((14, False), 203), ((2, False), 1), ((65537, False), 368), ((15, False), 8442), ((17, False), 988), ((10, False), 1), ((11, False), 669), ((65538, False), 16), ((13, False), 184), ((18, False), 364), ((20, False), 4390)]"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test $CARGO_TARGET_DIR/store-reader/replay.lsrk",
+      "exit": 0,
+      "counts": [
+        "3-arm parity test $CARGO_TARGET_DIR/store-reader/replay.lsrk: 18/18 passed (Native -O3 == ASan/UBSan == Pilot) in 4021.30 ms"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "python3 oracle/mutate.py $CARGO_TARGET_DIR/store-reader/replay.lsrk oracle/mutations.tsv",
+      "exit": 0,
+      "counts": [
+        "mutation refused 0x82f63b78",
+        "mutation refused if g==h:",
+        "mutation refused if not r.padding or r.size>SR_BATCH:",
+        "mutation refused if cursor!=high:",
+        "mutation refused if f.kind==SR_NONE: return SR_MISSING"
+      ]
+    },
+    {
+      "rung": 1,
+      "command": "rustc -O --edition=2021 oracle/native.rs -L $CARGO_TARGET_DIR/store-reader -l static=rd -o $CARGO_TARGET_DIR/store-reader/replay",
+      "exit": 0,
+      "counts": []
+    },
+    {
+      "rung": 1,
+      "command": "$CARGO_TARGET_DIR/store-reader/replay $CARGO_TARGET_DIR/store-reader/harvest/reader.bin",
+      "exit": 0,
+      "counts": [
+        "55757 numbered vectors matched"
+      ]
+    },
+    {
+      "rung": 3,
+      "command": "bash oracle/adapter/run.sh",
+      "exit": 0,
+      "counts": [
+        "test result: ok. 42 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 5.66s",
+        "test result: ok. 347 passed; 0 failed; 100 ignored; 0 measured; 0 filtered out; finished in 4.15s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "rung": 0,
+      "command": "python3 oracle/seeds.py",
+      "exit": 0,
+      "counts": []
+    },
+    {
+      "rung": 1,
+      "command": "$LASER build $CARGO_TARGET_DIR/store-reader/seeded.lsrk --lean --release --target=native64 --emit-abi $CARGO_TARGET_DIR/store-reader/seeded --static-lib $CARGO_TARGET_DIR/store-reader/libseeded.a",
+      "exit": 0,
+      "counts": [
+        "  872/1620 CheckIr sites approved by Lean, 748 residual, output writes completed"
+      ]
+    },
+    {
+      "rung": 3,
+      "command": "bash oracle/adapter/run.sh seeded",
+      "exit": 0,
+      "counts": [
+        "test result: ok. 42 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 4.59s",
+        "test result: ok. 347 passed; 0 failed; 100 ignored; 0 measured; 0 filtered out; finished in 3.11s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "rung": 1,
+      "command": "bash oracle/hourly.sh",
+      "exit": 0,
+      "counts": [
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; finished in 205.62s"
+      ]
+    },
+    {
+      "rung": 3,
+      "command": "bash oracle/adapter/run.sh",
+      "exit": 0,
+      "counts": [
+        "test result: ok. 42 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 3.54s",
+        "test result: ok. 347 passed; 0 failed; 100 ignored; 0 measured; 0 filtered out; finished in 3.23s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "rung": 3,
+      "command": "bash oracle/adapter/hourly.sh",
+      "exit": 0,
+      "counts": [
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; finished in 285.66s"
+      ]
+    }
+  ],
+  "passed": true
+}

@@ -1,0 +1,56 @@
+// Render a status or a public CryptoError. Code 20..23 takes caller
+// fields; other codes describe a failure produced inside this module.
+fn sc_text(edit dst: Slice[u8],at: u32,s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if at>dst.len or s.len>dst.len-at: return 4294967295
+  for i in 0..<s.len:
+    dst[at+i]=s[i]
+  return at+s.len
+
+fn sc_decimal(edit dst: Slice[u8],at: u32,x: u64) -> u32:
+  facets no_gc, fuel
+  var v=x
+  var tmp: FixedArray[u8,20]=fixed_new()
+  var p: u32=20
+  for j in 0..<20:
+    p-=1
+    tmp[p]=48+as_u8(v%10)
+    v=v/10
+    if v==0: break
+  return sc_text(edit dst:,at:,s: tmp.as_slice().tail(p))
+
+@export_abi
+pub fn sc_error(code: u32,got,expected: u64,detail: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if base_validate(detail)!=as_u64(detail.len): return 4294967295
+  if code==20:
+    var p=sc_text(edit dst:,at: 0,s: b"invalid key length: expected ")
+    p=sc_text(edit dst:,at: p,s: detail)
+    p=sc_text(edit dst:,at: p,s: b", got ")
+    p=sc_decimal(edit dst:,at: p,x: got)
+    return sc_text(edit dst:,at: p,s: b" bytes")
+  if code==21:
+    var p=sc_text(edit dst:,at: 0,s: b"invalid IV length: expected ")
+    p=sc_decimal(edit dst:,at: p,x: expected)
+    p=sc_text(edit dst:,at: p,s: b" bytes, got ")
+    return sc_decimal(edit dst:,at: p,x: got)
+  if code==22:
+    let p=sc_text(edit dst:,at: 0,s: b"invalid parameters: ")
+    return sc_text(edit dst:,at: p,s: detail)
+  if code==23:
+    let p=sc_text(edit dst:,at: 0,s: b"crypto operation failed: ")
+    return sc_text(edit dst:,at: p,s: detail)
+  if code==1: return sc_text(edit dst:,at: 0,s: b"ciphertext shorter than authentication tag")
+  if code==4: return sc_text(edit dst:,at: 0,s: b"AES-GCM authentication failed")
+  if code==6: return sc_text(edit dst:,at: 0,s: b"PBKDF2 iterations must be >= 1")
+  if code==7: return sc_text(edit dst:,at: 0,s: b"PBKDF2 output_bytes must be >= 1")
+  if code==8:
+    let bound=as_u64(sc_size(as_u32(expected)))*255
+    var p=sc_text(edit dst:,at: 0,s: b"HKDF output_bytes (")
+    p=sc_decimal(edit dst:,at: p,x: got)
+    p=sc_text(edit dst:,at: p,s: b") must be in 1..=")
+    return sc_decimal(edit dst:,at: p,x: bound)
+  if code==9: return sc_text(edit dst:,at: 0,s: b"OS CSPRNG failed for Ed25519 generation")
+  if code==10: return sc_text(edit dst:,at: 0,s: b"invalid Ed25519 seed")
+  if code==12: return sc_text(edit dst:,at: 0,s: b"unexpected P-256 signature length")
+  return sc_text(edit dst:,at: 0,s: b"insufficient output storage")

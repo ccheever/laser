@@ -1,0 +1,17 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+canvas-painter/src/canvas_tests.rs,958,test,replayed,3,translate.lsrk paint.lsrk,Unchanged Rust module via Context
+canvas-painter/src/dash_budget_tests.rs,164,test,replayed,3,dashes.lsrk dash_double.lsrk,Work and allowance from K
+canvas-painter/src/dash_double.rs,68,src,complete,3,dash_double.lsrk,Host locks shared counter packet for trait synchronization
+canvas-painter/src/dashes.rs,90,src,complete,3,dashes.lsrk,External unit behind accept and cut exchange
+canvas-painter/src/gradient.rs,253,src,complete,3,gradient.lsrk,Stable stop revisions and shader
+canvas-painter/src/gradient_tests.rs,183,test,replayed,3,gradient.lsrk,Private definitions and sample calls via binding
+canvas-painter/src/image.rs,102,src,complete,3,image.lsrk,Host loans decoded RGBA
+canvas-painter/src/lib.rs,32,src,complete,3,store.lsrk translate.lsrk,Fresh generation and translation entry
+canvas-painter/src/path_budget_tests.rs,155,test,replayed,3,translate.lsrk store.lsrk,Private counters and retained credit via binding
+canvas-painter/src/records.rs,81,src,complete,3,records.lsrk errors.lsrk,Framing and diagnostics
+canvas-painter/src/shapes.rs,108,src,complete,3,shapes.lsrk strokes.lsrk,Includes zero-length split
+canvas-painter/src/strokes.rs,65,src,complete,3,strokes.lsrk dashes.lsrk,Pool ranges into vendored GPU painter gp_expand
+canvas-painter/src/translate.rs,1478,src,complete,3,types.lsrk translate.lsrk store.lsrk collect.lsrk paint.lsrk solid.lsrk records.lsrk image.lsrk gradient.lsrk errors.lsrk,Callback graph and publication with GPU painter blur kernels
+canvas-painter/tests/hostile.rs,359,test,replayed,3,translate.lsrk records.lsrk,Unchanged malformed and hostile suite
+canvas-painter/tests/solid_blend.rs,97,test,replayed,3,solid.lsrk paint.lsrk,Unchanged blend integration suite
+canvas-painter/tests/support/generated.rs,100,test,replayed,3,translate.lsrk paint.lsrk,Unchanged fixture generator used by integration tests

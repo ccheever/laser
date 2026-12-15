@@ -1,0 +1,63 @@
+fn core_replay_table(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var work=core_table_work_new()
+	let n=data.len/179
+	for i in 0..<n:
+		let at=179*i
+		let debug=data[at]!=0
+		let run=core_table_count_enabled(debug)
+		if run!=(data[at+1]!=0): return false
+		if run:
+			var c=core_table_work_read(work)
+			let field=as_u32(data[at+2])
+			let x=data.read_u64_le(at+3)
+			if field==0: c.rows_rendered=x
+			if field==1: c.rows_reconciled=x
+			if field==2: c.bindings_run=x
+			if field==3: c.keys_compared=x
+			if field==4: c.rows_visited=x
+			if field==5: c.window_item_comparisons=x
+			if field==6: c.ports_visited=x
+			if field==7: c.port_schedule_entries=x
+			if field==8: c.port_subscriber_entries=x
+			if field==9: c.port_subscriber_cells=x
+			if field==10: c.port_registry_entries=x
+			if field==11: c.sites_projected=x
+			if field==12: c.pending_projected=x
+			if field==13: c.entries_compared=x
+			if field==14: c.commit_reclaims=x
+			if field==15: c.acknowledgement_visits=x
+			if field==16: c.bytes_copied=x
+			if field==17: c.positions_shifted=x
+			if field==18: c.positions_visited=x
+			if field==19: c.whole_projections=x
+			if field==20: c.orders_recomposed=x
+			let publish=core_table_work_count(edit work:, next: c)
+		var got=core_table_work_read_release()
+		if debug: got=core_table_work_read(work)
+		if got.rows_rendered!=data.read_u64_le(at+11): return false
+		if got.rows_reconciled!=data.read_u64_le(at+19): return false
+		if got.bindings_run!=data.read_u64_le(at+27): return false
+		if got.keys_compared!=data.read_u64_le(at+35): return false
+		if got.rows_visited!=data.read_u64_le(at+43): return false
+		if got.window_item_comparisons!=data.read_u64_le(at+51): return false
+		if got.ports_visited!=data.read_u64_le(at+59): return false
+		if got.port_schedule_entries!=data.read_u64_le(at+67): return false
+		if got.port_subscriber_entries!=data.read_u64_le(at+75): return false
+		if got.port_subscriber_cells!=data.read_u64_le(at+83): return false
+		if got.port_registry_entries!=data.read_u64_le(at+91): return false
+		if got.sites_projected!=data.read_u64_le(at+99): return false
+		if got.pending_projected!=data.read_u64_le(at+107): return false
+		if got.entries_compared!=data.read_u64_le(at+115): return false
+		if got.commit_reclaims!=data.read_u64_le(at+123): return false
+		if got.acknowledgement_visits!=data.read_u64_le(at+131): return false
+		if got.bytes_copied!=data.read_u64_le(at+139): return false
+		if got.positions_shifted!=data.read_u64_le(at+147): return false
+		if got.positions_visited!=data.read_u64_le(at+155): return false
+		if got.whole_projections!=data.read_u64_le(at+163): return false
+		if got.orders_recomposed!=data.read_u64_le(at+171): return false
+	return n==105
+
+fn test_core_table_vectors() -> bool:
+	facets no_gc, fuel
+	return core_replay_table(CORE_VEC_RELEASE) and core_replay_table(CORE_VEC_DEBUG)

@@ -1,0 +1,130 @@
+{
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "package": "exact-gpu-web-fixture",
+  "tools": {
+    "commands": [
+      "rustc --version",
+      "git -C \"$(dirname \"$LASER\")\" rev-parse HEAD",
+      "clang -dumpversion",
+      "rustc -vV",
+      "rustc --print sysroot"
+    ]
+  },
+  "source_sha256": "10aa16ecf6b259fbc2033a726c9068b86eb07f5a140244fd35cc1ed62e7a5c78",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung2": {
+    "commands": [
+      "cargo build --manifest-path $WORKSPACE/web/fixture/Cargo.toml --offline --locked --example vectors_gpu",
+      "$CARGO_TARGET_DIR/debug/examples/vectors_gpu",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/test.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-gpu/mutant.lsrk --json"
+    ],
+    "oracle_cases": 20,
+    "private_cases": 3,
+    "oracle_sha256": "a949d9db3a65b8dd693b7469f14f1e81409dc72893e0c25a8953d8465120b702",
+    "vectors_sha256": "aa2c3df9f9f33ba736b6fcbf1105d47078cdca237b47df3a3d74eca7c7dbad1f",
+    "vectors": 23,
+    "tests": 23,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": [
+      [
+        "dst[as_u32(end)]=10",
+        "dst[as_u32(end)]=13",
+        6
+      ],
+      [
+        "replies: true)",
+        "replies: false)",
+        1
+      ],
+      [
+        "ordinal: i, start: 0, end: 0, web: true)",
+        "ordinal: 0, start: 0, end: 0, web: true)",
+        2
+      ],
+      [
+        "slot*%100",
+        "slot*%101",
+        2
+      ],
+      [
+        "24+row*48",
+        "24+row*47",
+        7
+      ],
+      [
+        "x: gd_Compare_GreaterEqual",
+        "x: gd_Compare_Less",
+        6
+      ],
+      [
+        "if kind==5: blue=wf_one",
+        "if kind==5: blue=0",
+        1
+      ],
+      [
+        "if kind==7: x=wf_one",
+        "if kind==6: x=wf_one",
+        2
+      ],
+      [
+        "1048576",
+        "1048575",
+        1
+      ]
+    ]
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/kport-gpu/gpu.lsrk --target=native64 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/kport-gpu/gpu.lsrk --target=native64 --release --lean --emit-abi $CARGO_TARGET_DIR/kport-gpu/abi --static-lib $CARGO_TARGET_DIR/kport-gpu/abi/libport.a"
+    ],
+    "approved": 431,
+    "residual": 292
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER build $CARGO_TARGET_DIR/kport-gpu/test.lsrk --target=wasm32 --lean --release -o $CARGO_TARGET_DIR/kport-gpu/port.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/kport-gpu/port.wasm"
+    ],
+    "passed": 23
+  },
+  "rung3": {
+    "commands": [
+      "cargo run --manifest-path $WORKSPACE/web/fixture/Cargo.toml --offline --locked --bin replies",
+      "cargo run --manifest-path $WORKSPACE/web/fixture/Cargo.toml --offline --locked --example fixture_client",
+      "cargo test --manifest-path $WORKSPACE/web/fixture/Cargo.toml --offline --locked -p exact-gpu-web-fixture --no-fail-fast -- --test-threads=1",
+      "cargo test --manifest-path $WORKSPACE/web/fixture/Cargo.toml --offline --locked -p exact-gpu-wgpu --no-fail-fast -- --test-threads=1"
+    ],
+    "byte_identical_files": 2,
+    "client_cases": 12,
+    "exact-gpu-web-fixture": {
+      "passed": 2,
+      "ignored": 0
+    },
+    "recordings": {
+      "scene.bin": "e8c8616bba75332e2ce91cc320a157fe17e7b1012e8fd0afbafe7b0a80bbeda9",
+      "draw.bin": "bc6a0d87834cfd996c8ab51dfd76dcdb4d910723550df0f5ba24d3ce7971a913",
+      "wrong-clear.bin": "146cac0460199971d56b196b6dad72f2ecda995a716096374f639a9fff73b8a6"
+    },
+    "exact-gpu-wgpu": {
+      "passed": 104,
+      "ignored": 2
+    }
+  }
+}

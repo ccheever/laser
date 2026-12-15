@@ -1,0 +1,72 @@
+// Rust slice binary_search takes a fixed number of probes for each
+// length. Count the final comparison even if it revisits the same slot.
+@export_abi
+pub fn gs_search(keys: Slice[u64], key: u64, scan: bool) -> GsProbe:
+	facets fuel
+	var size=keys.len
+	var base: u32=0
+	var compared: u64=0
+	if scan:
+		for i in 0..<size:
+			compared+=1
+			if keys[i]==key: return GsProbe(index: i, compared:)
+		return GsProbe(index: GS_NONE, compared:)
+	if size==0: return GsProbe(index: GS_NONE, compared:)
+	while size>1:
+		let half=size/2
+		let mid=base+half
+		if keys[mid]<=key: base=mid
+		compared+=1
+		size-=half
+	compared+=1
+	if keys[base]==key: return GsProbe(index: base, compared:)
+	return GsProbe(index: GS_NONE, compared:)
+
+// Holes are in current layout order. Equal offsets insert adjacent
+// fields. Validate the complete operation before touching the destination.
+@export_abi
+pub fn gs_assemble(literal, fill: Slice[u8], offsets, ends: Slice[u32], edit dst: Slice[u8]) -> u32:
+	if offsets.len!=ends.len or literal.len>dst.len: return GS_NONE
+	if fill.len>dst.len-literal.len: return GS_NONE
+	var left: u32=0
+	var right: u32=0
+	for i in 0..<offsets.len:
+		if offsets[i]<left or offsets[i]>literal.len: return GS_NONE
+		if ends[i]<right or ends[i]>fill.len: return GS_NONE
+		left=offsets[i]
+		right=ends[i]
+	if right!=fill.len: return GS_NONE
+	left=0
+	right=0
+	var used: u32=0
+	for i in 0..<offsets.len:
+		used=gd_copy(edit dst:, at: used, src: literal.tail(left).take(offsets[i]-left))
+		left=offsets[i]
+		used=gd_copy(edit dst:, at: used, src: fill.tail(right).take(ends[i]-right))
+		right=ends[i]
+	return gd_copy(edit dst:, at: used, src: literal.tail(left))
+
+// Resumable assembly preserves Writer identity across the host's fill
+// callback. At each step emit one literal range and request at most one
+// source. next==GS_NONE starts the search. hole==GS_NONE finishes it.
+@export_abi
+pub fn gs_fill(holes: Slice[u32], row, length, next, last: u32) -> GsFill:
+	facets fuel
+	let bad=GsFill(begin: 0, end: 0, hole: GS_NONE, next: GS_NONE, status: 1)
+	if holes.len%3!=0 or last>length: return bad
+	let n=holes.len/3
+	var lo=next
+	if next==GS_NONE:
+		lo=0
+		var hi=n
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			if holes[mid*3]<row:
+				lo=mid+1
+			else:
+				hi=mid
+	if lo>n: return bad
+	if lo==n or holes[lo*3]!=row: return GsFill(begin: last, end: length, hole: GS_NONE, next: lo, status: 0)
+	let end=holes[lo*3+1]
+	if end<last or end>length: return bad
+	return GsFill(begin: last, end:, hole: holes[lo*3+2], next: lo+1, status: 0)

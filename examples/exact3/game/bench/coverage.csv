@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/bench/src/copies.rs,434,src,partial,2,copies.lsrk,"Matrix, movement, page laws, capture actions, first writes, old row and promoted page storage. Rust holds Sim, checkpoints and timing."
+game/bench/src/hier.rs,132,src,partial,2,hier.lsrk,"K orders forest creation and parent links, selects movers, computes transforms and drives the warmup, counters and timing. Rust owns Sim, registration and mover handles."
+game/bench/src/joins.rs,298,src,partial,2,joins.lsrk,"Membership, row fields, sparse mask queries, packed accumulations and writes. Rust still builds engine worlds and invokes core query APIs."
+game/bench/src/lib.rs,34,src,complete,2,lib.lsrk,"K supplies both constant sizes, scramble and timer state. Host executes clock requests. Six integrated laws pass. No dependent at the pin."
+game/bench/src/main.rs,220,src,partial,2,main.lsrk,Verdict comparison tested against the original function. Bar and ratio arithmetic verified only. Formatting and the driver remain Rust.
+game/bench/tests/laws.rs,183,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.

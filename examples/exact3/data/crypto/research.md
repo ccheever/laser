@@ -23,3 +23,11 @@ Each process ran 4,096 draws of 4,096 bytes from seed 1 and typescript, consumin
 ```
 
 Median times were 24.68 ms Rust and 23.92 ms K. Pair order changes and the control spread preclude a speed claim. This does not measure digest latency, allocator costs in calling code or integration with either executor. Keep shipping Rust.
+
+## Revised gate
+
+The earlier manual test translations were replaced with 108 operations captured by running the inline cases and extra deterministic probes. All 35 three-arm tests and 33 Wasm tests passed. Lean approved 529/564 sites on each target. The eight source mutations still failed. The K-backed adapter passed all four inline tests and 165 exact-js-ibex tests. The upstream pinned_sdk_matrix_on_ibex3 test was ignored because it requires external bundles. One Cargo fetch into the lane cache resolved the missing pinned git dependency for this run. The separate reference workspace still avoids that dependency for standalone checks.
+
+The single check.sh bench smoke run printed 31524459 2064384 26919708 2064384 525226 (Rust ns and process RSS, K ns and process RSS, checksum). This supersedes the earlier timing plan. No performance conclusion follows.
+
+The second compiler pin adds native shared flat record declarations. The stream snapshot, digest blocks and standard library functions use slices and fixed arrays, so there is no duplicated record declaration or record join to remove. The gate reads the current compiler pin on each stage.

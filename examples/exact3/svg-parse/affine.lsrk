@@ -1,23 +1,12 @@
-record SvgAffine:
-	a: f32
-	b: f32
-	c: f32
-	d: f32
-	e: f32
-	f: f32
-	ok: bool
-
-record SvgPoint:
-	x: f32
-	y: f32
-
 const SVG_ZERO: f32=0.0
 const SVG_ONE: f32=1.0
 
 fn svg_valid(v: f32) -> bool:
 	return (f32_to_bits(v)&0x7f800000)!=0x7f800000
 
+@export_abi
 fn svg_identity() -> SvgAffine:
+	certify no_alloc
 	return SvgAffine(a: 1.0,b: 0.0,c: 0.0,d: 1.0,e: 0.0,f: 0.0,ok: true)
 
 fn svg_no_matrix() -> SvgAffine:
@@ -27,27 +16,33 @@ fn svg_no_matrix() -> SvgAffine:
 
 @export_abi
 fn svg_is_identity(m: SvgAffine) -> bool:
+	certify no_alloc
 	return m.a==SVG_ONE and m.b==SVG_ZERO and m.c==SVG_ZERO and m.d==SVG_ONE and m.e==SVG_ZERO and m.f==SVG_ZERO
 
 @export_abi
 fn svg_apply(m: SvgAffine,x,y: f32) -> SvgPoint:
+	certify no_alloc
 	return SvgPoint(x: m.a*x+m.c*y+m.e,y: m.b*x+m.d*y+m.f)
 
 @export_abi
 fn svg_mul(a,b: SvgAffine) -> SvgAffine:
+	certify no_alloc
 	let t=svg_apply(m: a,x: b.e,y: b.f)
 	return SvgAffine(a: a.a*b.a+a.c*b.b,b: a.b*b.a+a.d*b.b,c: a.a*b.c+a.c*b.d,d: a.b*b.c+a.d*b.d,e: t.x,f: t.y,ok: true)
 
 @export_abi
 fn svg_invert(m: SvgAffine) -> SvgAffine:
+	certify no_alloc
 	let det=m.a*m.d-m.b*m.c
 	let eps: f32=1.0e-12
 	if not svg_valid(det) or (det<eps and det> -eps): return svg_no_matrix()
-	let i=SVG_ONE/det
+	let one: f32=SVG_ONE
+	let i=one/det
 	return SvgAffine(a: m.d*i,b: -m.b*i,c: -m.c*i,d: m.a*i,e: (m.c*m.f-m.d*m.e)*i,f: (m.b*m.e-m.a*m.f)*i,ok: true)
 
 @export_abi
 fn svg_translate(x,y: f32) -> SvgAffine:
+	certify no_alloc
 	var m=svg_identity()
 	m.e=x
 	m.f=y
@@ -55,21 +50,18 @@ fn svg_translate(x,y: f32) -> SvgAffine:
 
 @export_abi
 fn svg_scale(x,y: f32) -> SvgAffine:
+	certify no_alloc
 	var m=svg_identity()
 	m.a=x
 	m.d=y
 	return m
-
-record SvgNumber:
-	value: f32
-	ok: bool
 
 fn svg_invalid() -> SvgNumber:
 	return SvgNumber(value: 0.0,ok: false)
 
 fn svg_number(s: Slice[u8],lo,hi: u32) -> SvgNumber:
 	let tail=s.tail(lo)
-	let d=svg_read_decimal(s: tail.take(hi-lo),single: false)
+	let d=num_read_decimal(s: tail.take(hi-lo),single: false)
 	let v=f64_to_f32(f64_from_bits(d.bits))
 	return SvgNumber(value: v,ok: d.status==0 and svg_valid(v))
 

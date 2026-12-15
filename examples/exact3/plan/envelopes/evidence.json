@@ -1,0 +1,315 @@
+{
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify env.lsrk --lean --target=native64 --json",
+        "exit": 0,
+        "approved": 1194,
+        "sites": 1702,
+        "residual": 508
+      },
+      {
+        "command": "$LASER build env.lsrk --target=native64 --release --lean --emit-abi abi --static-lib libenv.a",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "$LASER test loans.lsrk --target=native64 --json",
+        "exit": 0,
+        "passed": 7,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test empty_offset.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "empty"
+      },
+      {
+        "command": "$LASER test empty_prefix.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "empty"
+      },
+      {
+        "command": "$LASER test owned.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "loans"
+      },
+      {
+        "command": "$LASER test site_tag.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "loans"
+      },
+      {
+        "command": "$LASER test page_restore.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "loans"
+      },
+      {
+        "command": "$LASER test prefix.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "prefix"
+      },
+      {
+        "command": "$LASER test order_size.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "decl_bounds"
+      },
+      {
+        "command": "$LASER test write_restore.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "decl_bounds"
+      },
+      {
+        "command": "python3 $SRC/oracle/harvest.py",
+        "exit": 0
+      },
+      {
+        "command": "python3 $SRC/oracle/kernel.py",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test kernel.lsrk --target=native64 --json",
+        "exit": 0,
+        "passed": 26,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test node_high.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "kernel_2"
+      },
+      {
+        "command": "$LASER test prop_high.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "kernel_9"
+      },
+      {
+        "command": "$LASER test prop_kind.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "kernel_15"
+      },
+      {
+        "command": "$LASER test estimate.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "kernel_0"
+      },
+      {
+        "command": "python3 $SRC/oracle/body.py",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test limits.lsrk --target=native64 --json",
+        "exit": 0,
+        "passed": 24,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "python3 $SRC/oracle/embed.py",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test replay.lsrk --target=native64 --json",
+        "exit": 0,
+        "passed": 90,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "python3 $SRC/oracle/embed.py 0",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test policy.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "0"
+      },
+      {
+        "command": "$LASER test frame.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "0"
+      },
+      {
+        "command": "$LASER test account.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "0"
+      },
+      {
+        "command": "$LASER test paged.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "0"
+      },
+      {
+        "command": "$LASER test omit.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "0"
+      },
+      {
+        "command": "$LASER test enum.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "0"
+      },
+      {
+        "command": "$LASER test field.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "0"
+      },
+      {
+        "command": "$LASER test tail.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "0"
+      },
+      {
+        "command": "$LASER test site.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "0"
+      },
+      {
+        "command": "python3 $SRC/oracle/embed.py 30",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test authority.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "30"
+      },
+      {
+        "command": "python3 $SRC/oracle/embed.py 39",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test each_limit.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "39"
+      },
+      {
+        "command": "python3 $SRC/oracle/embed.py 42",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test operation_limit.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "42"
+      },
+      {
+        "command": "python3 $SRC/oracle/embed.py 43",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test operation_over.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "43"
+      },
+      {
+        "command": "python3 $SRC/oracle/embed.py 62",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test extra_member.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "62"
+      },
+      {
+        "command": "python3 $SRC/oracle/embed.py full",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test retry.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "full"
+      },
+      {
+        "command": "$LASER test layout.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "full"
+      },
+      {
+        "command": "python3 $SRC/oracle/field_vectors.py",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test wire.lsrk --target=native64 --json",
+        "exit": 0,
+        "passed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test operation.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "wire"
+      },
+      {
+        "command": "$LASER test offset.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "wire"
+      },
+      {
+        "command": "$LASER test ordering.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "wire"
+      },
+      {
+        "command": "$LASER test pointers.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "wire"
+      },
+      {
+        "command": "$LASER test policy_wire.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "wire"
+      },
+      {
+        "command": "$LASER test page_wire.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "wire"
+      },
+      {
+        "command": "$LASER test declaration.lsrk --target=native64",
+        "exit": 1,
+        "rejected": "wire"
+      }
+    ]
+  },
+  "files": {
+    "plan/build/account_origin.rs": 2,
+    "plan/build/collection.rs": 2
+  },
+  "ok": true,
+  "cases": {
+    "total": 88,
+    "accepted": 24,
+    "sha256": "62b169a513149e8accd5e4494a69918b763ebe7c83a523359a7e57c1d4124dfe"
+  },
+  "kernels": {
+    "total": 26,
+    "accepted": 7,
+    "sha256": "11722ec758e437ce9651fc18c30fccbea77baf678eade625de50847345c12704"
+  },
+  "fields": {
+    "count": 426,
+    "sha256": "856d17d29615c76c055ad0ca19a6c8af3ada4c5c21bbb433fd3c172983edf0d5"
+  }
+}

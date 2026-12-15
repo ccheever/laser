@@ -1,0 +1,10 @@
+{
+  "name": "mesh",
+  "dir": "mesh",
+  "libs": [
+    "exact-game-core",
+    "exact-game-render-core",
+    "exact-gpu-device"
+  ],
+  "dependent": "exact-game-easel"
+}

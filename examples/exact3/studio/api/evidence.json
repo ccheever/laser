@@ -1,0 +1,116 @@
+{
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "package": "exact-studio-api",
+  "tools": {
+    "commands": [
+      "rustc --version",
+      "git -C \"$(dirname \"$LASER\")\" rev-parse HEAD",
+      "clang -dumpversion",
+      "rustc -vV",
+      "rustc --print sysroot"
+    ]
+  },
+  "source_sha256": "76f0dc5192601444b77e889e4fa480c30805f095c553a961bc2a6b23d95b37ab",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung2": {
+    "commands": [
+      "cargo build --manifest-path $WORKSPACE/studio/api/Cargo.toml --offline --locked -p exact-session-api --example vectors_studio",
+      "$CARGO_TARGET_DIR/debug/examples/vectors_studio",
+      "$LASER test $CARGO_TARGET_DIR/kport-studio/test.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-studio/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-studio/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-studio/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-studio/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-studio/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-studio/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-studio/mutant.lsrk --json"
+    ],
+    "oracle_cases": 53,
+    "private_cases": 3,
+    "oracle_sha256": "9b9d17cfe1030ada8662cb8667b410e35c71b2c5b4441915076e51f8c318670b",
+    "vectors_sha256": "bec772ca075e26d46dcfe72e87377fe9bf67eaa5f7ba26d958793384bbc8305a",
+    "vectors": 56,
+    "tests": 56,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": [
+      [
+        "st_live: u64=4",
+        "st_live: u64=3",
+        1
+      ],
+      [
+        "name: b\"no-host\"",
+        "name: b\"no_host\"",
+        2
+      ],
+      [
+        "num[0]>65535",
+        "num[0]>65534",
+        1
+      ],
+      [
+        "if found!=0: return 1",
+        "if found!=0: return found",
+        1
+      ],
+      [
+        "name: b\"replayed\"",
+        "name: b\"replay\"",
+        1
+      ],
+      [
+        "name: b\"deselect\"",
+        "name: b\"unselect\"",
+        1
+      ],
+      [
+        "field==0: return -2",
+        "field!=0: return -2",
+        8
+      ]
+    ]
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/kport-studio/studio.lsrk --target=native64 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/kport-studio/studio.lsrk --target=native64 --release --lean --emit-abi $CARGO_TARGET_DIR/kport-studio/abi --static-lib $CARGO_TARGET_DIR/kport-studio/abi/libport.a"
+    ],
+    "approved": 527,
+    "residual": 359
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER build $CARGO_TARGET_DIR/kport-studio/test.lsrk --target=wasm32 --lean --release -o $CARGO_TARGET_DIR/kport-studio/port.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/kport-studio/port.wasm"
+    ],
+    "passed": 56
+  },
+  "rung3": {
+    "commands": [
+      "rustc --edition=2021 oracle/adapter/bounds.rs -L $CARGO_TARGET_DIR/kport-studio/abi -lstatic=port -o $CARGO_TARGET_DIR/kport-studio/bounds",
+      "$CARGO_TARGET_DIR/kport-studio/bounds",
+      "cargo test --manifest-path $WORKSPACE/studio/api/Cargo.toml --offline --locked -p exact-studio-api --no-fail-fast -- --test-threads=1",
+      "cargo test --manifest-path $WORKSPACE/studio/api/Cargo.toml --offline --locked -p exact-session-api --no-fail-fast -- --test-threads=1",
+      "cargo run --manifest-path $WORKSPACE/studio/api/Cargo.toml --offline --locked -p exact-session-api --example studio_client",
+      "cargo build --manifest-path $WORKSPACE/studio/api/Cargo.toml --offline --locked -p exact-session-api --example vectors_studio",
+      "$CARGO_TARGET_DIR/debug/examples/vectors_studio"
+    ],
+    "exact-studio-api": {
+      "passed": 0,
+      "ignored": 0
+    },
+    "exact-session-api": {
+      "passed": 1,
+      "ignored": 0
+    },
+    "dependent_roundtrips": 3,
+    "identical_vectors": 53
+  }
+}

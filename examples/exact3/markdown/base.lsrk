@@ -1,3 +1,23 @@
+// The shared region holds little-endian words. All directory indices count words.
+fn md_store(i: u32, x: u32, edit w: Slice[u8]) -> u32:
+	facets no_gc
+	let p=i*4
+	w[p]=as_u8(x)
+	w[p+1]=as_u8(x>>8)
+	w[p+2]=as_u8(x>>16)
+	w[p+3]=as_u8(x>>24)
+	return i
+
+// Directory values are word offsets in the current request, never pointers.
+// TOP is the next string byte. ERR latches publication failure. RESULT is
+// the start of the final serialized value. END excludes the source padding.
+// NB, NC, NN, NR, NP and NA count blocks, constructs, notes, replacements,
+// pieces and atoms. Each count starts at zero and belongs to one operation.
+// SA/SB carry destination bounds. TEMP holds the bounded label or JSON stack.
+// For every byte U gives UTF-16 position, H hidden syntax, F style flags,
+// TARGET a string and BEST its span length. R/REND describe substitutions.
+// Column bases include the adjustment for source indices starting at MD_TEXT.
+// The inline scanner releases its columns to atom recognition and editing.
 const MD_TOP: u32=0
 const MD_ERR: u32=1
 const MD_RESULT: u32=2
@@ -41,6 +61,17 @@ const MD_HI: u32=39
 const MD_SPAN: u32=40
 const MD_META: u32=41
 const MD_TREE: u32=42
+const MD_COMMON: u32=43
+const MD_MIXED: u32=44
+const MD_HREF: u32=45
+const MD_FENCED: u32=46
+const MD_SEEN: u32=47
+const MD_SELATOM: u32=48
+const MD_EA: u32=49
+const MD_EB: u32=50
+const MD_LEVEL: u32=51
+const MD_ARGA: u32=52
+const MD_ARGB: u32=53
 const MD_COL_U: u32=64
 const MD_COL_H: u32=65
 const MD_COL_F: u32=66
@@ -101,11 +132,13 @@ fn md_bit(x: bool) -> u32:
 	if x: return 1
 	return 0
 
-fn md_range(a: u32, b: u32) -> u64:
+@export_abi
+pub fn md_range(a: u32, b: u32) -> u64:
 	facets no_gc, fuel
 	return (as_u64(a)<<32)|as_u64(b)
 
-fn md_caret(a: u32) -> u64:
+@export_abi
+pub fn md_caret(a: u32) -> u64:
 	facets no_gc, fuel
 	return md_range(a:, b: a)
 
@@ -140,79 +173,79 @@ fn md_lower(c: u32) -> u32:
 	if c>=65 and c<=90: return c+32
 	return c
 
-fn md_eq(a: u32, b: u32, pat: Slice[u8], w: Slice[u32]) -> bool:
+fn md_eq(a: u32, b: u32, pat: Slice[u8], w: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if a>b or b-a!=pat.len: return false
 	for j in 0..<pat.len:
-		if w[a+j]!=as_u32(pat[j]): return false
+		if w.read_u32_le(4*(a+j))!=as_u32(pat[j]): return false
 	return true
 
-fn md_ci(a: u32, b: u32, pat: Slice[u8], w: Slice[u32]) -> bool:
+fn md_ci(a: u32, b: u32, pat: Slice[u8], w: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if a>b or b-a!=pat.len: return false
 	for j in 0..<pat.len:
-		if md_lower(c: w[a+j])!=as_u32(pat[j]): return false
+		if md_lower(c: w.read_u32_le(4*(a+j)))!=as_u32(pat[j]): return false
 	return true
 
-fn md_starts(a: u32, b: u32, pat: Slice[u8], w: Slice[u32]) -> bool:
+fn md_starts(a: u32, b: u32, pat: Slice[u8], w: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	return a<=b and b-a>=pat.len and md_eq(a:, b: a+pat.len, pat:, w:)
 
-fn md_same(a: u32, b: u32, n: u32, w: Slice[u32]) -> bool:
+fn md_same(a: u32, b: u32, n: u32, w: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	for j in 0..<n:
-		if w[a+j]!=w[b+j]: return false
+		if w.read_u32_le(4*(a+j))!=w.read_u32_le(4*(b+j)): return false
 	return true
 
-fn md_equal(a: u32, b: u32, w: Slice[u32]) -> bool:
+fn md_equal(a: u32, b: u32, w: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if a==b: return true
 	if a==0 or b==0: return false
-	return w[a]==w[b] and md_same(a: a+1, b: b+1, n: w[a], w:)
+	return w.read_u32_le(4*a)==w.read_u32_le(4*b) and md_same(a: a+1, b: b+1, n: w.read_u32_le(4*a), w:)
 
-fn md_find(a: u32, b: u32, c: u32, w: Slice[u32]) -> u32:
+fn md_find(a: u32, b: u32, c: u32, w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var i=a
-	while i<b and w[i]!=c: i+=1
+	while i<b and w.read_u32_le(4*i)!=c: i+=1
 	return i
 
-fn md_run(a: u32, b: u32, c: u32, w: Slice[u32]) -> u32:
+fn md_run(a: u32, b: u32, c: u32, w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var i=a
-	while i<b and w[i]==c: i+=1
+	while i<b and w.read_u32_le(4*i)==c: i+=1
 	return i
 
-fn md_ws(i: u32, w: Slice[u32]) -> bool:
+fn md_ws(i: u32, w: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	let c=w[i]
+	let c=w.read_u32_le(4*i)
 	if c<128: return md_space(c:) or c==11 or c==12
-	if c==194: return w[i+1]==133 or w[i+1]==160
-	if c==225: return w[i+1]==154 and w[i+2]==128
-	if c==227: return w[i+1]==128 and w[i+2]==128
+	if c==194: return w.read_u32_le(4*(i+1))==133 or w.read_u32_le(4*(i+1))==160
+	if c==225: return w.read_u32_le(4*(i+1))==154 and w.read_u32_le(4*(i+2))==128
+	if c==227: return w.read_u32_le(4*(i+1))==128 and w.read_u32_le(4*(i+2))==128
 	if c!=226: return false
-	let d=w[i+2]
-	return (w[i+1]==128 and ((d>=128 and d<=138) or d==168 or d==169 or d==175)) or (w[i+1]==129 and d==159)
+	let d=w.read_u32_le(4*(i+2))
+	return (w.read_u32_le(4*(i+1))==128 and ((d>=128 and d<=138) or d==168 or d==169 or d==175)) or (w.read_u32_le(4*(i+1))==129 and d==159)
 
-fn md_next(i: u32, w: Slice[u32]) -> u32:
+fn md_next(i: u32, w: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if w[i]<128: return i+1
-	if w[i]<224: return i+2
-	if w[i]<240: return i+3
+	if w.read_u32_le(4*i)<128: return i+1
+	if w.read_u32_le(4*i)<224: return i+2
+	if w.read_u32_le(4*i)<240: return i+3
 	return i+4
 
-fn md_prev(i: u32, w: Slice[u32]) -> u32:
+fn md_prev(i: u32, w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var j=i-1
-	while j>0 and w[j]>=128 and w[j]<192: j-=1
+	while j>0 and w.read_u32_le(4*j)>=128 and w.read_u32_le(4*j)<192: j-=1
 	return j
 
-fn md_left(a: u32, b: u32, w: Slice[u32]) -> u32:
+fn md_left(a: u32, b: u32, w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var i=a
 	while i<b and md_ws(i:, w:): i=md_next(i:, w:)
 	return i
 
-fn md_right(a: u32, b: u32, w: Slice[u32]) -> u32:
+fn md_right(a: u32, b: u32, w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var i=b
 	while i>a:
@@ -221,125 +254,133 @@ fn md_right(a: u32, b: u32, w: Slice[u32]) -> u32:
 		i=j
 	return i
 
-fn md_word(a: u32, b: u32, w: Slice[u32]) -> u32:
+fn md_word(a: u32, b: u32, w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var i=a
 	while i<b and not md_ws(i:, w:): i+=1
 	return i
 
-fn md_put(c: u32, edit w: Slice[u32]) -> u32:
+fn md_put(c: u32, edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	let t=w[MD_TOP]
-	if t>=w.len:
-		w[MD_ERR]=1
+	let t=w.read_u32_le(4*MD_TOP)
+	if t>=(w.len/4):
+		let _=md_store(i: MD_ERR, x: 1, edit w:)
 		return 0
-	w[t]=c
-	w[MD_TOP]=t+1
+	let _=md_store(i: t, x: c, edit w:)
+	let _=md_store(i: MD_TOP, x: t+1, edit w:)
 	return t
 
-fn md_lit(s: Slice[u8], edit w: Slice[u32]) -> u32:
+fn md_lit(s: Slice[u8], edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	let a=w[MD_TOP]
+	let a=w.read_u32_le(4*MD_TOP)
 	for i in 0..<s.len:
 		let _=md_put(c: as_u32(s[i]), edit w:)
 	return a
 
-fn md_copy(a: u32, b: u32, edit w: Slice[u32]) -> u32:
+fn md_copy(a: u32, b: u32, edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	let t=w[MD_TOP]
+	let t=w.read_u32_le(4*MD_TOP)
 	for i in a..<b:
-		let _=md_put(c: w[i], edit w:)
+		let _=md_put(c: w.read_u32_le(4*i), edit w:)
 	return t
 
-fn md_str(p: u32, edit w: Slice[u32]) -> u32:
+fn md_str(p: u32, edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if p==0: return w[MD_TOP]
-	return md_copy(a: p+1, b: p+1+w[p], edit w:)
+	if p==0: return w.read_u32_le(4*MD_TOP)
+	return md_copy(a: p+1, b: p+1+w.read_u32_le(4*p), edit w:)
 
-fn md_done(p: u32, edit w: Slice[u32]) -> u32:
+fn md_done(p: u32, edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if p==0: return 0
-	w[p]=w[MD_TOP]-p-1
+	let _=md_store(i: p, x: w.read_u32_le(4*MD_TOP)-p-1, edit w:)
 	return p
 
-fn md_save(a: u32, b: u32, edit w: Slice[u32]) -> u32:
+fn md_save(a: u32, b: u32, edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let t=md_put(c: 0, edit w:)
 	let _=md_copy(a:, b:, edit w:)
 	return md_done(p: t, edit w:)
 
-fn md_num64(n: u64, edit w: Slice[u32]) -> u32:
+fn md_num64(n: u64, edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var v=n
-	let a=w[MD_TOP]
+	let a=w.read_u32_le(4*MD_TOP)
 	while true:
 		let _=md_put(c: as_u32(v%10)+48, edit w:)
 		v=v/10
 		if v==0: break
-	var j=w[MD_TOP]
+	var j=w.read_u32_le(4*MD_TOP)
 	var i=a
 	while i<j:
 		j-=1
-		let x=w[i]
-		w[i]=w[j]
-		w[j]=x
+		let x=w.read_u32_le(4*i)
+		let _=md_store(i: i, x: w.read_u32_le(4*j), edit w:)
+		let _=md_store(i: j, x: x, edit w:)
 		i+=1
 	return a
 
-fn md_num(n: u32, edit w: Slice[u32]) -> u32:
+fn md_num(n: u32, edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	return md_num64(n: as_u64(n), edit w:)
 
-fn md_to8(u: u32, w: Slice[u32]) -> u32:
+fn md_to8(u: u32, w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var a=MD_TEXT
-	var b=w[MD_END]
+	var b=w.read_u32_le(4*MD_END)
 	while a<b:
 		let m=a+((b-a)/2)
-		if w[w[MD_COL_U]+m]<u: a=m+1
+		if w.read_u32_le(4*(w.read_u32_le(4*MD_COL_U)+m))<u: a=m+1
 		else: b=m
 	return a
 
-fn md_init(s: Slice[u8], arg: Slice[u8], edit w: Slice[u32]) -> u32:
+fn md_init(s: Slice[u8], arg: Slice[u8], edit w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if not md_valid(s: s) or not md_valid(s: arg): return 2
 	let n=s.len
 	let need=as_u64(n)*96+as_u64(arg.len)+4096
-	if need>as_u64(w.len): return 1
+	if need>as_u64((w.len/4)): return 1
 	for i in 0..<128:
-		w[i]=0
-	w[MD_END]=MD_TEXT+n
+		let _=md_store(i: i, x: 0, edit w:)
+	let _=md_store(i: MD_END, x: MD_TEXT+n, edit w:)
 	for i in 0..<n:
-		w[MD_TEXT+i]=as_u32(s[i])
-	let padding=w[MD_END]+8
-	let last=w[MD_END]
+		let _=md_store(i: MD_TEXT+i, x: as_u32(s[i]), edit w:)
+	let padding=w.read_u32_le(4*MD_END)+8
+	let last=w.read_u32_le(4*MD_END)
 	for i in last..<padding:
-		w[i]=0
-	var t=w[MD_END]+8
+		let _=md_store(i: i, x: 0, edit w:)
+	var t=w.read_u32_le(4*MD_END)+8
 	for j in 0..<MD_COLS:
-		w[64+j]=t-MD_TEXT
+		let _=md_store(i: 64+j, x: t-MD_TEXT, edit w:)
 		t+=n+4
-	w[MD_BLOCK]=t
+	let _=md_store(i: MD_BLOCK, x: t, edit w:)
 	t+=(n+1)*MD_BS
-	w[MD_CON]=t
+	let _=md_store(i: MD_CON, x: t, edit w:)
 	t+=(n+1)*MD_CS
-	w[MD_NOTES]=t
+	let _=md_store(i: MD_NOTES, x: t, edit w:)
 	t+=(n+1)*6
-	w[MD_REP]=t
+	let _=md_store(i: MD_REP, x: t, edit w:)
 	t+=(n+1)*4
-	for i in padding..<t:
+	let byteLo=padding*4
+	let byteHi=t*4
+	for i in byteLo..<byteHi:
 		w[i]=0
 	var u: u32=0
 	var i=MD_TEXT
-	while i<w[MD_END]:
+	while i<w.read_u32_le(4*MD_END):
 		let j=md_next(i:, w:)
 		for k in i..<j:
-			w[w[MD_COL_U]+k]=u
-		u+=1+md_bit(x: w[i]>=240)
+			let _=md_store(i: w.read_u32_le(4*MD_COL_U)+k, x: u, edit w:)
+		u+=1+md_bit(x: w.read_u32_le(4*i)>=240)
 		i=j
-	w[w[MD_COL_U]+w[MD_END]]=u
-	w[MD_TEMP]=t
-	w[MD_TOP]=t+1200
-	w[MD_ARG]=md_put(c: arg.len, edit w:)
+	let _=md_store(i: w.read_u32_le(4*MD_COL_U)+w.read_u32_le(4*MD_END), x: u, edit w:)
+	let _=md_store(i: MD_TEMP, x: t, edit w:)
+	let _=md_store(i: MD_TOP, x: t+1200, edit w:)
+	let _=md_store(i: MD_ARG, x: md_put(c: arg.len, edit w:), edit w:)
 	let _=md_lit(s: arg, edit w:)
+	return 0
+
+@export_abi
+pub fn md_empty(kinds: u32) -> u32:
+	facets no_gc
+	if kinds==0: return 1
 	return 0

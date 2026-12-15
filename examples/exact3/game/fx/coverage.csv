@@ -1,0 +1,32 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/fx/examples/reading.rs,21,example,complete,2,reading.lsrk,Native and Wasm digest plus four frames. Two small frames on all three arms
+game/fx/examples/reading_wasm.rs,11,example,complete,2,reading.lsrk,Native and Wasm digest plus four frames. Two small frames on all three arms
+game/fx/src/definition.rs,302,src,complete,3,definition.lsrk shaders/definition.def,All 21 scalar functions via K shader expansion and runtime ABI
+game/fx/src/effect.rs,751,src,complete,1,effect.lsrk builders.lsrk owner.lsrk,K edits and stages rows in order. Rust binds constants and macros. Compiled reach and payload runtime only
+game/fx/src/frames.rs,92,src,complete,1,frames.lsrk shaders/vertex shaders/picture,K owns validation and the request and completion cursor. Host resolves one borrowed frame.
+game/fx/src/history.rs,479,src,complete,3,history.lsrk commands.lsrk admission.lsrk types.lsrk owner.lsrk,Native K arena and portable layout. Rust supplies read views and private fault injection
+game/fx/src/lib.rs,65,src,complete,3,shader.lsrk,K assembles both shader variants. Rust exposes immutable constants and type aliases
+game/fx/src/look.rs,212,src,complete,1,look.lsrk builders.lsrk,K owns generation edits and registration order. Rust macro binds component types.
+game/fx/src/minify.rs,76,src,complete,2,minify.lsrk,Runtime text operations use native K. Rust const uses generated expressions.
+game/fx/src/particle.rs,165,src,complete,3,particle.lsrk,Runtime ABI and 78 direct particle cases plus digest and integrated histories
+game/fx/tests/common/mod.rs,220,test,replayed,3,oracle/integrate.py,Unmodified helpers including the reading digest and validation
+game/fx/tests/constant_content.rs,187,test,replayed,3,oracle/integrate.py,Native runtime and K-derived constant rows
+game/fx/tests/corpus/mod.rs,271,test,replayed,3,oracle/integrate.py,Full content corpus at four tick rates and four atlas sizes
+game/fx/tests/frames.rs,98,test,replayed,3,oracle/integrate.py,Unmodified Rust driver through K adapter
+game/fx/tests/history.rs,120,test,replayed,3,oracle/integrate.py,Unmodified Rust driver through K adapter
+game/fx/tests/history_seeds/mod.rs,172,test,replayed,3,oracle/integrate.py,Private history mutations via original module
+game/fx/tests/laws.rs,73,test,replayed,3,oracle/integrate.py,Unmodified Rust driver through K adapter
+game/fx/tests/local.rs,51,test,replayed,3,oracle/integrate.py,Unmodified Rust driver through K adapter
+game/fx/tests/minified.rs,36,test,replayed,2,oracle/replay.lsrk,Rust directly includes the K-derived const module. Portable compaction vectors cover its source string
+game/fx/tests/packing.rs,105,test,replayed,3,oracle/integrate.py,Unmodified Rust driver through K adapter
+game/fx/tests/particles.rs,350,test,replayed,3,oracle/integrate.py,Unmodified Rust driver through K adapter
+game/fx/tests/phase_cases/mod.rs,86,test,replayed,3,oracle/integrate.py,Unmodified Rust driver through K adapter
+game/fx/tests/phase_restore.rs,11,test,replayed,3,oracle/integrate.py,Unmodified Rust driver through K adapter
+game/fx/tests/regressions.rs,249,test,replayed,3,oracle/integrate.py,Unmodified Rust driver through K adapter
+game/fx/tests/restore.rs,200,test,replayed,3,oracle/integrate.py,Unmodified Rust driver through K adapter
+game/fx/tests/retention.rs,25,test,replayed,3,oracle/integrate.py,Unmodified Rust driver through K adapter
+game/fx/tests/retention_cases/mod.rs,165,test,replayed,3,oracle/integrate.py,Unmodified Rust driver through K adapter
+game/fx/tests/ring_model.rs,476,test,replayed,3,oracle/integrate.py,Includes exhaustive six-event model
+game/fx/tests/seeds.rs,214,test,replayed,3,oracle/integrate.py,Unmodified Rust driver through K adapter
+game/fx/tests/shader_source.rs,32,test,replayed,3,oracle/integrate.py,Unmodified Rust driver through K adapter
+game/fx/tests/table.rs,131,test,replayed,3,oracle/integrate.py,Unmodified Rust driver through K adapter

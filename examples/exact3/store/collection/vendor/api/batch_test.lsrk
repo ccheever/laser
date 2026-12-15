@@ -1,0 +1,105 @@
+pub fn test_sa_seeded_key_bounds() -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u8, 1025]=fixed_new()
+	var data: FixedArray[u8, 1040]=fixed_new()
+	var batch=sa_batch()
+	if sa_submit(edit batch:, edit data: data.as_mut_slice(), key: b"", value: b"", deleted: true)!=SA_KEY: return false
+	batch=sa_batch()
+	keys[0]=1
+	if sa_submit(edit batch:, edit data: data.as_mut_slice(), key: keys.as_slice(), value: b"", deleted: true)!=SA_KEY: return false
+	if batch.detail!=1025: return false
+	batch=sa_batch()
+	if sa_submit(edit batch:, edit data: data.as_mut_slice(), key: SA_RESERVED_PREFIX, value: b"", deleted: true)!=SA_RESERVED: return false
+	for i in 0..<1024:
+		keys[i]=255
+	batch=sa_batch()
+	return sa_submit(edit batch:, edit data: data.as_mut_slice(), key: keys.as_slice().take(1024), value: b"", deleted: true)==0
+
+// Exercise the same charge function in Pilot. The differential driver
+// also constructs and compares all four actual 4 MiB fixtures.
+pub fn test_sa_seeded_six_bytes() -> bool:
+	facets no_gc, fuel
+	let one=sa_charge(remaining: SA_MAX_BATCH_BYTES, key: b"\x01", bytes: 4194297)
+	let large=sa_charge(remaining: SA_MAX_BATCH_BYTES, key: b"\x01", bytes: 4194298)
+	if one.status!=0 or one.detail!=0 or large.status!=SA_BATCH: return false
+	let put=sa_charge(remaining: SA_MAX_BATCH_BYTES, key: b"\x01", bytes: 4194290)
+	let drop=sa_charge(remaining: put.detail, key: b"\x01", bytes: 0)
+	let more=sa_charge(remaining: SA_MAX_BATCH_BYTES, key: b"\x01", bytes: 4194291)
+	let last=sa_charge(remaining: more.detail, key: b"\x01", bytes: 0)
+	return put.status==0 and drop.status==0 and drop.detail==0 and more.status==0 and last.status==SA_BATCH
+
+pub fn test_sa_seeded_duplicates() -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u8, 7]=fixed_new()
+	for i in 0..<2:
+		var batch=sa_batch()
+		if sa_submit(edit batch:, edit data: data.as_mut_slice(), key: b"\x01", value: b"", deleted: i==1)!=0: return false
+		if sa_submit(edit batch:, edit data: data.as_mut_slice(), key: b"\x01", value: b"", deleted: i==0)!=0: return false
+		let row=sa_entry(data: data.as_slice(), pos: 0)
+		if batch.remaining!=4194290 or batch.used!=7 or row.next!=7: return false
+		if row.deleted!=(i==0) or data.at(row.key)!=1 or row.value!=row.next: return false
+	return true
+
+pub fn test_sa_defaults_and_capacity() -> bool:
+	facets no_gc, fuel
+	let space=sa_space()
+	if space.disk!=0 or space.reclaimable!=0 or space.limited or sa_opened_durable(): return false
+	var tiny: FixedArray[u8, 7]=fixed_new()
+	var batch=sa_batch()
+	if sa_submit(edit batch:, edit data: tiny.as_mut_slice(), key: b"a", value: b"b", deleted: false)!=SA_FULL: return false
+	if batch.status!=SA_FULL or batch.used!=0 or batch.remaining!=SA_MAX_BATCH_BYTES: return false
+	let r=sa_empty_many(keys: b"\x01\x00\x00\x00a\x01\x00\x00\x00b", edit dst: tiny.as_mut_slice())
+	return r.status==SA_FULL and not sa_utf8(b"\xc0\x80")
+
+pub fn test_sa_scalar_edges() -> bool:
+	facets no_gc, fuel
+	if sa_utf8(b"\xed\xa0\x80") or sa_utf8(b"\xf4\x90\x80\x80"): return false
+	if sa_utf8(b"\xe0\x9f\xbf") or sa_utf8(b"\xf0\x8f\xbf\xbf"): return false
+	if sa_utf8(b"\xf5\x80\x80\x80") or sa_utf8(b"\xc2") or sa_utf8(b"\x80"): return false
+	return sa_utf8(b"\xe0\xa0\x80\xed\x9f\xbf\xf0\x90\x80\x80\xf4\x8f\xbf\xbf")
+// At the compiler's maximum fixed byte array size exercise the full
+// row writer. Four chunks plus the tail carry a 4 MiB less header value.
+pub fn test_sa_large_copy() -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u8, 1048576]=fixed_new()
+	var src: FixedArray[u8, 1048569]=fixed_new()
+	var left: u32=4194297
+	for i in 0..<5:
+		var n=src.len
+		if left<n: n=left
+		src[0]=as_u8(i+1)
+		src[n/2]=61
+		src[n-1]=251
+		var batch=sa_batch()
+		if sa_submit(edit batch:, edit data: data.as_mut_slice(), key: b"k", value: src.as_slice().take(n), deleted: false)!=0: return false
+		if batch.used!=n+7 or data.at(7)!=as_u8(i+1): return false
+		if data.at(7+n/2)!=61 or data.at(6+n)!=251: return false
+		left=left-n
+	return left==0
+
+pub fn test_sa_provider_contract() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64, 7]=fixed_new()
+	words[0]=31
+	words[1]=17
+	for i in 1..<14:
+		let req=sa_request(op: i, words: words.as_slice())
+		if req.token!=31 or req.argument!=17: return false
+		if sa_reader(req)!=(i>=8 and i<=12): return false
+	if sa_admit(edit words: words.as_mut_slice(), decision: SA_ACCEPT): return false
+	words[3]=1
+	if not sa_admit(edit words: words.as_mut_slice(), decision: SA_REJECT): return false
+	words[3]=2
+	if sa_admit(edit words: words.as_mut_slice(), decision: 3): return false
+	if not sa_admit(edit words: words.as_mut_slice(), decision: SA_COMMIT): return false
+	return words.at(4)==2
+
+pub fn test_sa_owner_sizes() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 3]=fixed_new()
+	var sizes: FixedArray[u32, 3]=fixed_new()
+	meta[0]=7
+	if sa_plan(meta: meta.as_slice(), op: 0, x: 1, y: 100, edit sizes: sizes.as_mut_slice())!=0 or sizes.at(0)!=114: return false
+	if sa_plan(meta: meta.as_slice(), op: 0, x: 1, y: 4194304, edit sizes: sizes.as_mut_slice())!=0 or sizes.at(0)!=4194304: return false
+	if sa_plan(meta: meta.as_slice(), op: 0, x: 1, y: 4294967296, edit sizes: sizes.as_mut_slice())!=SA_BATCH: return false
+	return sa_plan(meta: meta.as_slice(), op: 0, x: 4294967296, y: 1, edit sizes: sizes.as_mut_slice())==SA_KEY

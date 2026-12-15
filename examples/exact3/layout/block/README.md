@@ -1,0 +1,136 @@
+# exact-layout-block in Laser K
+
+This is an experimental port of Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+[Aggregate coverage](aggregate.csv) tracks all 66 files. The lead's
+[ledger](coverage.csv) lists its own seven. The public index below is the
+**target interface**. [PLAN.md](PLAN.md) assigns each file, defines tag encodings and
+specifies how to link the frozen [exchange records](shared.lsrk).
+Shipping Rust remains in place. A name in this index alone earns no coverage.
+
+**Current scope.** The bands group implements the entire private exclusion
+index. K allocates and drops the small list and sparse tree. The generated
+native session bridges Rust lifetimes. The handwritten adapter forwards
+operations and converts units, options and the one-segment Vec. Block frame
+scheduling, text, styles, the graph and other file groups still run in Rust.
+The native bridge also drives the K margin-trim resolver. The [geometry group](geometry/README.md)
+now also owns 21 pure operations across geometry.rs and logical.rs,
+including the child constraint transform, margin and style predicates,
+plus Metrics construction and 13 dimension and signed-margin operations.
+The vertical pass maps descendants and computes scroll geometry.
+K also advances intrinsic runs and computes empty-block answers, including
+budget, length failures and the height proof. Rust passes borrowed tree
+fields on request and stores successful answers in the caller's graph.
+All five ratio-sizing, two length-math and two trim cases reached K.
+Cold and resumed layout still use Rust scheduling. See the geometry
+README for the per-operation protocols and excluded scaffolding.
+
+## Public interface
+
+Each row maps names in order. Methods retain their arguments in Rust order
+after a receiver, with tables lent for one call. Layout types come from La,
+text types from Te. Factory closures become registry choices. A return of
+FrameStep is a LaStepResult. An expected error travels as a tagged value
+with its diagnostic or name. No host callback implements a layout decision.
+
+| Rust item from the crate root | K counterpart | Owner and result |
+|---|---|---|
+| register_block | lb_register_block | Session installs the registry slot |
+| block_factory | lb_block_factory | Job acquires a full block slot |
+| block_factory_without_places | lb_block_factory_without_places | Job acquires a slot without lookahead |
+| block_factory_without_inline | lb_block_factory_without_inline | Job acquires a flow-only slot |
+| block_factory_with_measured_leaves | lb_block_factory_with_measured_leaves | Job acquires a measured slot |
+| block_factory_with_measured_leaves_and_alignment | lb_block_factory_with_measured_leaves_and_alignment | Job enables alignment |
+| block_factory_with_measured_leaves_and_alignment_exporting_oof | lb_block_factory_with_measured_leaves_and_alignment_exporting_oof | Job enables alignment and forwards all out-of-flow children |
+| BandResolver | LbBandRequest, lb_resolve_bands | Plan selects the exclusion service, caller owns segment output |
+| BlockFrame | LbBlockFrame | Job checks generation and lends the flow slot |
+| BlockFrame::new | lb_block_frame_new | Frame owns measured flow and text cursor |
+| BlockFrame::without_places | lb_block_frame_without_places | Frame refuses an unlinked place |
+| BlockFrame::without_inline | lb_block_frame_without_inline | Frame refuses an unlinked paragraph |
+| BlockFrame::with_paragraph_clamping | lb_block_frame_with_paragraph_clamping | Frame selects clamped entry |
+| BlockFrame::with_font_services | lb_block_frame_with_font_services | Frame retains the service slot |
+| BlockFrame::omitting | lb_block_frame_omitting | Development frame stores one rule |
+| BlockFrame::with_block_alignment | lb_block_frame_with_block_alignment | Frame sets policy |
+| BlockFrame::with_inline_policies | lb_block_frame_with_inline_policies | Frame holds band and balance policies |
+| BlockFrame as SolverFrame | lb_block_frame_prepare_for_pool, lb_block_frame_recycle, lb_block_frame_allows_cold_inline_dispatch, lb_block_frame_finished_children, lb_block_frame_resume, lb_block_frame_try_answer_inline, lb_block_frame_try_answer_cold_inline, lb_block_frame_step | Job lends one frame and budget, receives an action or a retained answer |
+| BlockRule (Clone, Copy, Debug, PartialEq, Eq) | LbBlockRule(tag, place) | Copy active fields by value, compare and display by variant |
+| sides | lb_sides | Caller receives resolved TRBL sides or a unit diagnostic |
+| positioned, is_inline, solver, requests_alignment | lb_positioned, lb_is_inline, lb_solver, lb_requests_alignment | Read-only style queries |
+| BlockMetrics (geometry::Metrics), Default, new | LbMetrics, lb_metrics_default, lb_metrics_new | Geometry initializes a complete frame-owned value |
+| BlockMetrics.padding, start | padding_top/right/bottom/left, start_x/y | Physical sides and logical start |
+| BlockMetrics.edges, size, definite, min, grows | edges_*, size_* with has_size_*, definite_*, min_*, grows_* | Inline and block components, max_* private to geometry |
+| BlockMetrics::clamp, used, inner | lb_metrics_clamp, lb_metrics_used, lb_metrics_inner | Query the same bounds |
+| BlockMetrics::inline_contribution_for, inline_contribution | lb_metrics_inline_contribution_for, lb_metrics_inline_contribution | Caller owns min/max sizes |
+| BlockMetrics::can_collapse_end, empty | lb_metrics_can_collapse_end, lb_metrics_empty | Read-only predicates |
+| BlockMarginTrim (Clone, Copy, Debug, PartialEq, Eq), Start, End, Both | u32 trim tag 0, 1, 2 | Copy, compare and display by tag |
+| BlockMarginTrim::resolve | lb_block_margin_trim_resolve | Caller receives ordered LbTrimEdge rows or reason |
+| positioned module, PositionedBox | position group, LbPositionedBox | Containing frame owns the checked stage |
+| PositionedBox::new, new_with_clearance | lb_positioned_box_new, lb_positioned_box_new_with_clearance | Resolve a draft before installation |
+| PositionedBox::step, PositionedStep::Ask, Place | lb_positioned_box_step, LbPositionedStep tags 0, 1 | Question or transfer of fragment and offset |
+| lines module, line_boxes, line_inline_extents | lines group, lb_line_boxes, lb_line_inline_extents | Read published records into caller-owned pairs |
+| lines::cut_lines, cut_lines_with_baselines | lb_cut_lines, lb_cut_lines_with_baselines | Caller owns copied lines and optional baseline pair via LbLineCut |
+| configure_button_content, button_fits, check_button_contents | lb_configure_button_content, lb_button_fits, lb_check_button_contents | Tree commits style edit on success, other calls borrow |
+| ButtonFrame, new, with_clamped_labels, SolverFrame::step | LbButtonFrame, lb_button_frame_new, lb_button_frame_with_clamped_labels, lb_button_frame_step | Wrapper owns inner frame and widths |
+| ClampSizes, Default, Clone | LbClampSizes, lb_clamp_sizes_new, lb_clamp_sizes_retain | Job owns the shared path table until last release |
+| ClampFrame, new, with_line_limit, SolverFrame::step, Drop | LbClampFrame, lb_clamp_frame_new, lb_clamp_frame_with_line_limit, lb_clamp_frame_step, lb_clamp_frame_drop | Wrapper owns natural hold, search and path edits |
+
+BlockRule uses these tag values in declaration order. Only Place carries the
+text engine's PlaceRule tag.
+
+| Tags | Rust variants in order |
+|---|---|
+| 0–4 | RightToLeftPlacement, RightToLeftOverflow, AlignedBlockMargins, InlineStaticPosition, PlaceholderPhantomLine |
+| 5–9 | BlockStaticPositionOnLine, BoxBeforeBlockPlace, SpaceBeforePlaceTrails, InlineFollowsContents, InlineBeforePlaceKeepsIt |
+| 10–14 | PlaceOpensItsRun, InlineInsideContents, ContentsMakesNoPlace, LastPlaceOpensItsRun, PlaceAlignedAboutItsPoint |
+| 15–19 | Place, SafeStartHeld, CentredSpaceInContainingBlock, StaticRectangleFromItsStart, StaticPositionInContainingBlock |
+
+## Internal ownership
+
+| State | Publication and release |
+|---|---|
+| LbBands for a frame or a paragraph | K owns the small buffer, promoted interval tree and ordered bottoms. Add commits a complete index change. Queries borrow, scope exit or owner destruction releases storage. |
+| Flow, positioning, alignment, reuse | The active frame lends its draft exclusively. Extras own temporary holds and work queues. Release or cancellation transfers remaining holds to layout retirement. |
+| Paragraph, shaping, cache, lines | A paragraph owns pending input, cursors, atomics and line drafts. Delivery consumes a validated ticket once. Cache evicts held cores. Line publication transfers one interned hold. Retirement consumes leftovers. |
+| Budget, graph and root | Layout jobs charge before work and accept finished roots. Refusal preserves earlier publication. A trap discards drafts and leaves charge unknown. |
+
+## Reproduction
+
+From this directory with the lane environment sourced, run `./check.sh`
+to regenerate [evidence](evidence.json). Outside the lane set LASER and LASER_LEAN_CHECK to the compiler and
+checker, K_PIN or LASER_PIN to the compiler commit, and RUST_TREE to the
+pinned source tree. The defaults use EXACT3_BASE for the source and a
+temporary directory for build output. Set LASER_CACHE_DIR and
+CARGO_TARGET_DIR to reuse build directories. Set BLOCK_TARGET_DIR to
+isolate simultaneous runs in different checkouts. A full check hashes
+the input sources, fixtures, assignment and coverage files at startup
+and again before writing evidence. A merge changing them during that
+run requires another check. Use a
+warm Cargo registry. The runner uses offline locked workspaces, Python 3,
+Rust, Clang, ar and Node. The native measurements use /usr/bin/time and report RSS in bytes.
+
+| Command | Scope |
+|---|---|
+| `./check.sh build` | Check assignments and all 34 record imports, build the combined native library and bounded Wasm replay without Rust source |
+| `./check.sh` | Run the stock suite, collect and replay traces, mutate, verify, run Wasm and exercise the block, columns, flex and parity suites through the adapter |
+| `./check.sh bench` | Run the paired band-index sweep and write raw samples |
+| `./check.sh paragraph` | Reproduce two known paragraph corpus failures on both implementations. Returns nonzero. |
+| `./check.sh corpus` | Run the additional full corpus comparison, including the same failures. Returns nonzero. |
+
+The differential, build and measurement harness under oracle has 1,375 source lines
+excluding data and generated bindings. The forwarding adapter has 89.
+None count as K ownership. See [research](research.md) for the results,
+limits and the separate corpus failure.
+
+
+For the independent fault sweep, run the following per implementation
+file in bands/SOURCES, bands/wasm.lsrk and geometry/SOURCES. Use the
+path relative to this directory for `file`. Set TMPDIR under the build
+output first. The command reads only committed vectors.
+
+```sh
+kmutate "$file" --root . --run "python3 -B oracle/mutant.py $file" \
+    --max 40 --jobs 1 --timeout 75 --out "$TMPDIR/$(basename "$file").tsv"
+```
+
+[Equivalent mutations](mutation-survivors.tsv) lists each surviving
+edit that preserves the computation. Tests for any other survivor
+belong with the implementation.

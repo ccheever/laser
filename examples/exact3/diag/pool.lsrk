@@ -1,16 +1,6 @@
 // Byte spans are (length << 32) | offset. Nodes use indices so a
 // second document can share the same string pool without pointer fixups.
-record DgState:
-	i: u32
-	used: u32
-	free: u32
-	err: u32
-	at: u32
-	width: u32
 
-record DgWriter:
-	pos: u32
-	full: bool
 
 fn dg_state() -> DgState:
 	facets no_gc, fuel
@@ -111,10 +101,7 @@ fn dg_copy(edit p: DgState, edit b: Slice[u8], v: Slice[u8]) -> u64:
 
 fn dg_digit(x: u8) -> u32:
 	facets no_gc, fuel
-	if x>=48 and x<=57: return as_u32(x)-48
-	if x>=65 and x<=70: return as_u32(x)-55
-	if x>=97 and x<=102: return as_u32(x)-87
-	return 99
+	return base_nibble(as_u32(x))
 
 fn dg_hex(edit p: DgState, s: Slice[u8], count: u32) -> u32:
 	facets no_gc, fuel
@@ -129,20 +116,10 @@ fn dg_hex(edit p: DgState, s: Slice[u8], count: u32) -> u32:
 
 fn dg_scalar(edit p: DgState, edit b: Slice[u8], u: u32) -> bool:
 	facets no_gc, fuel
-	if u>1114111 or u>=55296 and u<=57343: return dg_fail(edit p:, code: 2)
-	if u<128: return dg_save(edit p:, edit b:, x: as_u8(u))
-	var head: u32=192
-	var shift: u32=6
-	if u>=2048:
-		head=224
-		shift=12
-	if u>=65536:
-		head=240
-		shift=18
-	if not dg_save(edit p:, edit b:, x: as_u8(head+(u>>shift))): return false
-	while shift>0:
-		shift=shift-6
-		if not dg_save(edit p:, edit b:, x: as_u8(128+((u>>shift)&63))): return false
+	let end=base_encode_scalar(x: u, at: p.used, edit dst: b)
+	if end== -2: return dg_fail(edit p:, code: 2)
+	if end<0: return dg_fail(edit p:, code: 1)
+	p.used=as_u32(end)
 	return true
 
 fn dg_escape(edit p: DgState, s: Slice[u8], edit b: Slice[u8], json: bool) -> bool:

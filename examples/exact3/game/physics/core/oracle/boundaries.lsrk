@@ -1,0 +1,416 @@
+// Misuse of a packed ABI and private cursor states cannot be expressed
+// via the public Rust types. Exercise those paths directly.
+pub fn test_extra_admission() -> bool:
+	let ok=pc_capacity_error(field: 0, required: 5, limit: 5)
+	let full=pc_capacity_error(field: 42, required: 6, limit: 5)
+	if ok.tag!=0 or full.tag!=7 or full.required!=6 or full.limit!=5 or full.field!=42: return false
+	if f32_to_bits(pc_max_hz(0x41c00000))!=0x41c00000: return false
+	var a: FixedArray[u32, 28]=fixed_new()
+	var b: FixedArray[u32, 16]=fixed_new()
+	return pc_settings(op: 25, src: a.as_slice(), edit dst: b.as_mut_slice())==255
+
+pub fn test_extra_batches() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	var b: FixedArray[u32, 2]=fixed_new()
+	var c: FixedArray[u32, 6]=fixed_new()
+	var short_a: FixedArray[u32, 1]=fixed_new()
+	var short_b: FixedArray[u32, 5]=fixed_new()
+	if pc_reserve_slots(prior: 4, wanted: 5)!=8: return false
+	let state=pc_batches_new()
+	if pc_batch_range(b: state, words: c.as_slice(), index: 0)!=0xffffffffffffffff: return false
+	if pc_colour(seed: false, bodies: 1, count: 1, rows: a.as_slice(), edit tmp: short_a.as_mut_slice(), edit dst: c.as_mut_slice())!=2: return false
+	if pc_colour(seed: false, bodies: 1, count: 1, rows: a.as_slice(), edit tmp: b.as_mut_slice(), edit dst: short_b.as_mut_slice())!=2: return false
+	if pc_colour(seed: true, bodies: 1, count: 1, rows: a.as_slice(), edit tmp: b.as_mut_slice(), edit dst: c.as_mut_slice())!=0: return false
+	if c[1]!=7: return false
+	a[0]=1
+	if pc_colour(seed: false, bodies: 1, count: 1, rows: a.as_slice(), edit tmp: b.as_mut_slice(), edit dst: c.as_mut_slice())!=1: return false
+	a[0]=0
+	a[2]=1
+	if pc_colour(seed: false, bodies: 1, count: 1, rows: a.as_slice(), edit tmp: b.as_mut_slice(), edit dst: c.as_mut_slice())!=1: return false
+	a[2]=0
+	a[1]=1
+	if pc_colour(seed: false, bodies: 1, count: 1, rows: a.as_slice(), edit tmp: b.as_mut_slice(), edit dst: c.as_mut_slice())!=1: return false
+	return true
+
+pub fn test_extra_boundary() -> bool:
+	var keys: FixedArray[u32, 2]=fixed_new()
+	var src: FixedArray[u32, 2]=fixed_new()
+	var counts: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u32, 2]=fixed_new()
+	src[1]=2
+	return not pc_counting_sort_indices(keys: keys.as_slice(), src: src.as_slice(), edit counts: counts.as_mut_slice(), edit dst: dst.as_mut_slice())
+
+pub fn test_extra_work() -> bool:
+	if pc_work_request(false): return false
+	var cell=pc_work_empty()
+	if cell.stamped_slots!=0 or cell.constraint_rows!=0 or cell.written_rows!=0 or cell.published_events!=0: return false
+	var v=pc_work_empty()
+	v.joint_visits=10
+	if pc_work_bump(debug: false, value: v, edit cell:): return false
+	if cell.joint_visits!=0: return false
+	let taken=pc_work_take(debug: false, edit cell: v)
+	return taken.joint_visits==0 and v.joint_visits==0
+
+pub fn test_extra_owed() -> bool:
+	if not pc_boundary_checks(): return false
+	if pc_checkpoint_cost(header: 32, fresh: false, edited: 1, targeted: 0)!=36: return false
+	if pc_checkpoint_cost(header: 32, fresh: false, edited: 0, targeted: 0)!=0: return false
+	let r=pc_tier_boundary(op: 2, initialised: true, reopened: false, ready: true, accepted: true, fresh: true)
+	return not r.initialised and r.reopened and not r.invalidate
+
+pub fn test_extra_tier_query() -> bool:
+	if not pc_query_current(full: false, reopened: false, since: true): return false
+	if pc_query_current(full: false, reopened: true, since: true): return false
+	if not pc_query_outlying(has_collider: true, edited: false, contained: false): return false
+	if pc_query_outlying(has_collider: true, edited: true, contained: false): return false
+	if pc_query_outlying(has_collider: false, edited: false, contained: false): return false
+	if pc_query_outlying(has_collider: true, edited: false, contained: true): return false
+	if pc_query_charge(count: 1, amount: 3)!=4: return false
+	if pc_query_scan(current: false, cursor: 0)!=4 or pc_query_scan(current: false, cursor: 1)!=0: return false
+	for i in 0..<4:
+		if pc_query_scan(current: true, cursor: i)!=i+%1: return false
+	if pc_query_scan(current: true, cursor: 4)!=0: return false
+	if pc_query_current(full: true, reopened: false, since: true): return false
+	if not pc_query_leaf(edited: false, outlying: false): return false
+	if pc_query_leaf(edited: true, outlying: false): return false
+	return pc_query_closer(found: false, best: 0.0, travel: 1.0)
+
+pub fn test_extra_tier_authoring() -> bool:
+	if pc_initial_velocity(motion: 0, still: false)!=2 or pc_initial_velocity(motion: 1, still: false)!=1: return false
+	if pc_set_motion(old: 2, next: 2, target: true, velocity: true, force: true)!=0: return false
+	if pc_set_motion(old: 2, next: 0, target: true, velocity: true, force: true)!=15: return false
+	if not pc_body_material(friction: 0.0, restitution: 0.0): return false
+	if pc_density(0.0): return false
+	if pc_rolling(registered: true, arm: f32_from_bits(0x7f800000), any_part: true)!=2: return false
+	return pc_set_motion(old: 1, next: 0, target: false, velocity: false, force: true)==9
+
+pub fn test_extra_tier_inputs() -> bool:
+	if not pc_input_defaults(): return false
+	if pc_input_request(0)!=0x80000001 or pc_input_request(1)!=2 or pc_input_request(2)!=3 or pc_input_request(3)!=0: return false
+	if not pc_input_root(entity: 11, body: 11) or pc_input_root(entity: 3, body: 4): return false
+	var a=gm_pose_identity()
+	var b=gm_pose_identity()
+	a.q=GMQuat(x: f32_from_bits(0x7f800000), y: 0.0, z: 0.0, w: -1.0)
+	b.q=GMQuat(x: f32_from_bits(0xff800000), y: 0.0, z: 0.0, w: 1.0)
+	if pc_same_pose(root: true, present: true, read: true, now: a, raw: a, placed: b): return false
+	var words: FixedArray[u64, 20]=fixed_new()
+	let row=words.as_slice()
+	return not pc_same_input(root: true, row: PC_ROW_MASSPROPS2D, now: row.take(0), prior: row)
+
+pub fn test_extra_tier_kinematic() -> bool:
+	if pc_push_request(watching: false, cursor: 0)!=2 or pc_push_request(watching: false, cursor: 1)!=0: return false
+	for i in 0..<4:
+		if pc_push_request(watching: true, cursor: i)!=((i+%1)&3): return false
+	let p=gm_pose_identity()
+	if pc_target_write(present: true, active: 1, old: p, next: p): return false
+	var keys: FixedArray[u64, 2]=fixed_new()
+	var perm: FixedArray[u32, 2]=fixed_new()
+	var movers: FixedArray[u64, 2]=fixed_new()
+	keys[0]=3
+	keys[1]=3
+	if pc_movers(keys: keys.as_slice(), edit perm: perm.as_mut_slice(), edit movers: movers.as_mut_slice())!=1: return false
+	var pairs: FixedArray[u64, 3]=fixed_new()
+	var dst: FixedArray[u32, 8]=fixed_new()
+	var tmp: FixedArray[u32, 8]=fixed_new()
+	pairs[0]=3
+	pairs[1]=4
+	pairs[2]=2
+	let selected=movers.as_slice()
+	pairs[0]=2
+	if pc_pushes(movers: selected.take(1), pairs: pairs.as_slice(), edit dst: dst.as_mut_slice(), edit tmp: tmp.as_mut_slice())!=0: return false
+	pairs[0]=3
+	return pc_pushes(movers: selected.take(1), pairs: pairs.as_slice(), edit dst: dst.as_mut_slice(), edit tmp: tmp.as_mut_slice())==1
+
+pub fn test_extra_tier_sweep_paths() -> bool:
+	let e=pc_path_refusal(a: 10, b: 3, first: 10, second: 7)
+	if e.tag!=5 or e.low!=3 or e.high!=10 or e.left_source!=7 or e.right_source!=10: return false
+	if pc_path_source(own: 1, carrier: 7, fixed_by: 3)!=7: return false
+	if pc_path_refusal(a: 1, b: 2, first: 1, second: 2).tag!=4: return false
+	if pc_carry_component(x: 1.00000001, dir: 0.0)!=1.0: return false
+	let z=gm_v3_zero()
+	let x=gm_v3_x()
+	let a=PcStraight(origin: z, p: z, offset: z, clamped: false, swept: false, target: false, velocity: z, start: z, carried: false, carry: pc_point_zero(), at: 0.0)
+	let b=PcStraight(origin: z, p: z, offset: z, clamped: false, swept: false, target: false, velocity: x, start: x, carried: false, carry: pc_point_zero(), at: 0.0)
+	var carried=a
+	carried.carried=true
+	carried.carry=pc_point_from(x)
+	if pc_place(r: carried, normal: x, time: 0.0).x!=1.0: return false
+	return pc_interval(a:, b:, n: x, sigma: 0.0, start: 1.0, lo: 2.0, hi: 3.0)==1.0
+
+pub fn test_extra_profile() -> bool:
+	if not pc_profile_private(): return false
+	var d: FixedArray[u64, 115]=fixed_new()
+	return not pc_profile_contact(edit data: d.as_mut_slice(), points: 5, supporting: 1)
+
+pub fn test_extra_cold() -> bool:
+	let k=pc_key(low: 1, high: 2, i: 0, j: 3)
+	let r=pc_cold_begin(pending: true, cursor: k, quota: 1)
+	let a=pc_cold_step(c: r, found: true, low: 1, high: 0, rows: 0, columns: 0, following: false, index: 0)
+	let b=pc_cold_step(c: a, found: true, low: 1, high: 2, rows: 2, columns: 3, following: false, index: 0)
+	return b.action==3 and b.request.i==1 and b.request.j==0
+
+pub fn test_extra_held() -> bool:
+	var v: FixedArray[u32, 12]=fixed_new()
+	let x=gm_v3_x()
+	let a=pc_incident(id: 0, peer: 1, partner: 0, used: 0, axis: x, edit planes: v.as_mut_slice())
+	let b=pc_incident(id: 0, peer: 1, partner: 0, used: a, axis: x, edit planes: v.as_mut_slice())
+	return a==1 and b==1
+
+pub fn test_extra_turning() -> bool:
+	let c=pc_end_begin(first: 0.0, end: 1.0, error: 1.0)
+	let r=pc_end_step(c:, room: 1.0, snap_negative: false)
+	if not r.ok or r.action!=0: return false
+	let flip=GMQuat(x: 0.0, y: 0.0, z: 0.0, w: -1.0)
+	if pc_snap_angle(goal: flip, placed: gm_identity(), reach: 1.0, offset: 0.0)!=0.0: return false
+	return pc_swept(a: PC_SWEPT, b: PC_NO_SLEEP)
+
+pub fn test_extra_geometry() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64, 160]=fixed_new()
+	var b: FixedArray[u64, 160]=fixed_new()
+	var w=PcQueryWork(refreshed: 0, movers: 0, candidates: 0, parts: 0, feature_tests: 0)
+	var bad: FixedArray[u32, 1]=fixed_new()
+	var xyz: FixedArray[u64, 3]=fixed_new()
+	var full: FixedArray[u64, 8]=fixed_new()
+	var small: FixedArray[u64, 7]=fixed_new()
+	var bad_edge: FixedArray[u32, 2]=fixed_new()
+	var bad_face: FixedArray[u32, 4]=fixed_new()
+	bad_edge[0]=1
+	bad_face[0]=3
+	bad_face[3]=1
+	if pc_convex(kind: 2, vertices: xyz.as_slice(), radius: 0.0, edges: 1, topology: bad_edge.as_slice(), solid: false, edit dst: a.as_mut_slice())!=0: return false
+	if pc_convex(kind: 2, vertices: xyz.as_slice(), radius: 0.0, edges: 0, topology: bad_face.as_slice(), solid: false, edit dst: a.as_mut_slice())!=0: return false
+	let none=bad_edge.as_slice()
+	if pc_convex(kind: 2, vertices: xyz.as_slice(), radius: 0.0, edges: 0, topology: none.take(0), solid: false, edit dst: full.as_mut_slice())!=8: return false
+	if pc_convex(kind: 2, vertices: xyz.as_slice(), radius: 0.0, edges: 0, topology: none.take(0), solid: false, edit dst: small.as_mut_slice())!=0: return false
+	if pc_convex(kind: 3, vertices: xyz.as_slice(), radius: 0.0, edges: 0, topology: bad.as_slice(), solid: false, edit dst: a.as_mut_slice())!=0: return false
+	bad[0]=3
+	if pc_convex(kind: 2, vertices: xyz.as_slice(), radius: 0.0, edges: 0, topology: bad.as_slice(), solid: true, edit dst: a.as_mut_slice())!=0: return false
+	let once=pc_feature_count(debug: true, prior: w, delta: w, single: true)
+	if once.feature_tests!=1: return false
+	if pc_feature_count(debug: false, prior: w, delta: once, single: true).feature_tests!=0: return false
+	// A point starts inside a rounded core. Its own position is the witness.
+	if pc_geo_make(i: 0, edit dst: a.as_mut_slice())==0: return false
+	if pc_geo_make(i: 1, edit dst: b.as_mut_slice())==0: return false
+	b[0]=f64_to_bits(5.0)
+	let h=pc_sweep(a: a.as_slice(), b: b.as_slice(), delta: pc_point_zero(), edit work: w)
+	if not h.found or h.point.x!=0.0: return false
+	// Two zero-radius edges meet at their interiors at exactly half time.
+	if pc_geo_make(i: 2, edit dst: a.as_mut_slice())==0: return false
+	if pc_geo_make(i: 7, edit dst: b.as_mut_slice())==0: return false
+	b[5]=f64_to_bits(2.0)
+	b[8]=f64_to_bits(2.0)
+	let closest=pc_closest_cores(a: a.as_slice(), b: b.as_slice(), edit work: w)
+	if closest.squared!=0.0: return false
+	b[5]=f64_to_bits(4.0)
+	b[8]=f64_to_bits(4.0)
+	a[0]=0
+	b[0]=0
+	let delta=PcPoint(x: 4.0, y: 0.0, z: 0.0)
+	let hit=pc_sweep(a: a.as_slice(), b: b.as_slice(), delta:, edit work: w)
+	if not hit.found or hit.travel!=0.5 or hit.point.x!=4.0: return false
+	b[0]=f64_to_bits(0.25)
+	b[5]=0
+	b[8]=0
+	let reverse=pc_sweep(a: a.as_slice(), b: b.as_slice(), delta: pc_point_neg(delta), edit work: w)
+	return reverse.found and reverse.travel==0.4375
+
+pub fn test_extra_math() -> bool:
+	var src: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u32, 1]=fixed_new()
+	src[0]=0x00800000
+	return pc_math(op: 0, src: src.as_slice(), edit dst: dst.as_mut_slice())==7
+
+pub fn test_extra_wide() -> bool:
+	if not pc_point_eq(a: pc_point_zero(), b: pc_point_zero()): return false
+	let z=f64_from_bits(0x8000000000000000)
+	if f64_to_bits(pc_min64(a: z, b: 0.0))!=0x8000000000000000: return false
+	if f64_to_bits(pc_max64(a: z, b: 0.0))!=0x8000000000000000: return false
+	return f64_to_bits(pc_abs64(0.0))==0
+
+pub fn test_extra_lanes() -> bool:
+	for i in 0..<4:
+		if pc_lane_request(i)!=i: return false
+	return pc_lane_request(4)==0xffffffff and pc_lane_request(5)==0xffffffff
+
+pub fn test_extra_mod() -> bool:
+	let z=gm_v3_zero()
+	let q=PcQuery(kind: 3, a: z, b: z, max_distance: 0.0, shape: 17, pose: gm_pose_identity())
+	let work=pc_query_work()
+	if work.refreshed!=0 or work.movers!=0 or work.candidates!=0: return false
+	return pc_query_shape(q)==17 and pc_query_filter_all().except==0
+
+pub fn test_extra_request() -> bool:
+	var words: FixedArray[u64, 8]=fixed_new()
+	var dst: FixedArray[u64, 8]=fixed_new()
+	var tiny: FixedArray[u64, 4]=fixed_new()
+	words[2]=1
+	let z=gm_v3_zero()
+	var q=PcQuery(kind: 1, a: z, b: z, max_distance: 0.0, shape: 0, pose: gm_pose_identity())
+	let exact=pc_request_finish(q:, planar: false, failed: false, shape: words.as_slice(), edit dst: dst.as_mut_slice())
+	if exact.status!=0: return false
+	let denied=pc_request_finish(q:, planar: false, failed: true, shape: words.as_slice(), edit dst: dst.as_mut_slice())
+	if denied.status!=8 or denied.near: return false
+	var one: FixedArray[u32, 1]=fixed_new()
+	let empty=tiny.as_slice()
+	if pc_hit_order(keys: empty.take(0), distance: 0, collider: 0, budget: 1, edit order: one.as_mut_slice())!=1: return false
+	let short_shape=pc_request_finish(q:, planar: false, failed: false, shape: tiny.as_slice(), edit dst: dst.as_mut_slice())
+	if short_shape.status!=7: return false
+	q.kind=2
+	let short_store=pc_request_finish(q:, planar: false, failed: false, shape: words.as_slice(), edit dst: dst.as_mut_slice())
+	return short_store.status==7
+
+pub fn test_extra_registration() -> bool:
+	var room: FixedArray[u32, 6]=fixed_new()
+	room[0]=99
+	if pc_register(group: 0, edit commands: room.as_mut_slice())!=0 or room[0]!=99: return false
+	if pc_register(group: 4, edit commands: room.as_mut_slice())!=0 or room[0]!=99: return false
+	if pc_register(group: 2, edit commands: room.as_mut_slice())!=6 or room[0]!=1: return false
+	var rows: FixedArray[u64, 9]=fixed_new()
+	var commands: FixedArray[u32, 5]=fixed_new()
+	if pc_physics_list(group: 4, edit rows: rows.as_mut_slice())!=0: return false
+	if pc_physics_list(group: 1, edit rows: rows.as_mut_slice())!=9: return false
+	if pc_register(group: 0, edit commands: commands.as_mut_slice())!=0: return false
+	if pc_register(group: 1, edit commands: commands.as_mut_slice())!=0: return false
+	if pc_register(group: 4, edit commands: commands.as_mut_slice())!=0: return false
+	if pc_register(group: 3, edit commands: commands.as_mut_slice().take_mut(0))!=0: return false
+	return pc_physics_list(group: 3, edit rows: rows.as_mut_slice().take_mut(0))==0
+
+fn pc_boundary_checks() -> bool:
+	let closed=pc_tier_boundary(op: 0, initialised: false, reopened: true, ready: false, accepted: false, fresh: false)
+	if closed.initialised or not closed.reopened or not closed.invalidate or closed.reopen or closed.owe or closed.clear: return false
+	let carry=pc_tier_boundary(op: 0, initialised: false, reopened: true, ready: true, accepted: true, fresh: false)
+	if not carry.initialised or carry.reopened or carry.invalidate or not carry.reopen or not carry.owe or not carry.clear: return false
+	let first=pc_tier_boundary(op: 0, initialised: true, reopened: true, ready: false, accepted: false, fresh: false)
+	if not first.invalidate or first.reopen or not first.owe: return false
+	let settle=pc_tier_boundary(op: 1, initialised: false, reopened: true, ready: false, accepted: false, fresh: true)
+	if settle.reopened or not settle.clear or not settle.invalidate or settle.owe: return false
+	let load=pc_tier_boundary(op: 3, initialised: true, reopened: false, ready: false, accepted: false, fresh: false)
+	if not load.invalidate or not load.reopened or load.initialised or load.owe or load.reopen or load.clear: return false
+	for i in 0..<11:
+		if pc_resource_request(present: 2047^(1<<i), missing: false)!=i: return false
+	if pc_resource_request(present: 2047, missing: false)!=11: return false
+	if pc_resource_request(present: 7, missing: true)!=12: return false
+	if pc_owed_restore(empty: true, typed: false)!=0 or pc_owed_restore(empty: false, typed: true)!=1 or pc_owed_restore(empty: false, typed: false)!=2: return false
+	if not pc_owed_accept_request(ready: true, reopened: true, fresh: false): return false
+	if pc_owed_accept_request(ready: true, reopened: true, fresh: true): return false
+	var ids: FixedArray[u32, 1]=fixed_new()
+	ids[0]=91
+	let bytes=b"\x00\x01\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00"
+	var tiny: FixedArray[u8, 12]=fixed_new()
+	if pc_save(fresh: false, edited: ids.as_slice(), targeted: ids.as_slice().take(0), edit dst: tiny.as_mut_slice())!=0xffffffff: return false
+	let none=pc_read_saved(src: bytes, edit ids: ids.as_mut_slice().take_mut(0))
+	if none.code!=5: return false
+	let short_read=pc_read_saved(src: bytes.take(10), edit ids: ids.as_mut_slice())
+	if short_read.code!=1 or ids[0]!=91: return false
+	let one=pc_read_saved(src: bytes, edit ids: ids.as_mut_slice())
+	return one.code==0 and ids[0]==7
+
+pub fn test_extra_schema() -> bool:
+	var body: FixedArray[u32, 7]=fixed_new()
+	if pc_rigid_default(edit fields: body.as_mut_slice().take_mut(6))!=0: return false
+	if pc_rigid_default(edit fields: body.as_mut_slice())!=7 or body[4]!=0x3f800000: return false
+	var fields: FixedArray[u64, 20]=fixed_new()
+	var small: FixedArray[u64, 1]=fixed_new()
+	var bytes: FixedArray[u8, 8]=fixed_new()
+	bytes[0]=99
+	if pc_row_encode(row: 33, fields: fields.as_slice(), edit dst: bytes.as_mut_slice())!=0xffffffff or bytes[0]!=99: return false
+	if pc_row_encode(row: PC_ROW_ENTITYKEY, fields: small.as_slice(), edit dst: bytes.as_mut_slice())!=0xffffffff: return false
+	if pc_row_kind(row: PC_ROW_SOLVERDIAGNOSTICS, index: 20)!=255: return false
+	let r=pc_row_decode(row: PC_ROW_ENTITYKEY, src: b"\x01\x00\x00\x00\x07\x00\x00\x00", edit fields: small.as_mut_slice())
+	if r.code!=5 or r.pos!=4: return false
+	if pc_row_equal(row: PC_ROW_ENTITYKEY, x: small.as_slice(), y: fields.as_slice()): return false
+	let row=fields.as_slice()
+	if pc_row_equal(row: PC_ROW_ENTITYKEY, x: row.take(1), y: row): return false
+	if pc_row_equal(row: PC_ROW_ENTITYKEY, x: row, y: row.take(1)): return false
+	return pc_row_equal(row: PC_ROW_SOLVERDIAGNOSTICS, x: row, y: row)
+
+fn pc_profile_private() -> bool:
+	var d: FixedArray[u64, 144]=fixed_new()
+	var text: FixedArray[u8, 24]=fixed_new()
+	let tick=PcTime(lo: 13, hi: 0)
+	var bad=pc_profile_new(edit data: d.as_mut_slice().take_mut(114))
+	if bad.stages!=0xffffffff: return false
+	if pc_profile_record(edit profile: bad, edit data: d.as_mut_slice(), edit text: text.as_mut_slice(), name: b"x", sub: 0, iter: 0, ns: tick, work: 1): return false
+	var p=pc_profile_new(edit data: d.as_mut_slice())
+	let req=pc_profile_request(p:, op: 1, name_bytes: 1)
+	let both=pc_profile_request(p:, op: 2, name_bytes: 0)
+	if req.words!=123 or req.bytes!=1 or not req.sample: return false
+	if both.words!=131 or both.bytes!=12 or not both.sample: return false
+	if pc_profile_narrow(edit data: d.as_mut_slice(), a: 5, b: 1, count: 0, ns: tick): return false
+	if pc_profile_narrow(edit data: d.as_mut_slice(), a: 1, b: 5, count: 0, ns: tick): return false
+	if pc_profile_narrow(edit data: d.as_mut_slice(), a: 1, b: 1, count: 5, ns: tick): return false
+	if not pc_profile_narrow(edit data: d.as_mut_slice().take_mut(115), a: 1, b: 1, count: 1, ns: tick): return false
+	if not pc_profile_relax(edit profile: p, edit data: d.as_mut_slice(), edit text: text.as_mut_slice(), elapsed: tick, refresh: tick, sub: 0, refreshed: 4, relaxed: 4, solve: true): return false
+	if pc_check_pile(profile: p, data: d.as_slice(), text: text.as_slice(), manifolds: 0, points: 0, coordinates: 4)!=3: return false
+	if not pc_profile_record(edit profile: p, edit data: d.as_mut_slice(), edit text: text.as_mut_slice(), name: b"z", sub: 1, iter: 0, ns: tick, work: 1): return false
+	return d[131]==12 and d[132]==1
+
+pub fn test_extra_state() -> bool:
+	var a: FixedArray[u32, 12]=fixed_new()
+	var out_rows: FixedArray[u32, 12]=fixed_new()
+	var tmp: FixedArray[u32, 12]=fixed_new()
+	a[4]=1
+	a[11]=0x3f800000
+	if pc_impacts(src: a.as_slice(), count: 1, decoding: true, edit rows: out_rows.as_mut_slice(), edit tmp: tmp.as_mut_slice())!=1: return false
+	if pc_impacts(src: a.as_slice(), count: 1, decoding: true, edit rows: out_rows.as_mut_slice(), edit tmp: tmp.as_mut_slice().take_mut(11))!=0xffffffff: return false
+	if pc_keep_first(count: 4, limit: 2)!=2 or pc_keep_first(count: 4, limit: 5)!=0: return false
+	var pair: FixedArray[u64, 2]=fixed_new()
+	var result: FixedArray[u64, 3]=fixed_new()
+	pair[1]=3
+	let all=pair.as_slice()
+	if pc_contacts(before: all.take(1), after: all, edit events: result.as_mut_slice())!=0xffffffff: return false
+	if pc_contacts(before: all.take(0), after: all, edit events: result.as_mut_slice())!=1: return false
+	return result[1]==3 and result[2]==0
+
+fn pc_input_defaults() -> bool:
+	var rigid: FixedArray[u64, 7]=fixed_new()
+	rigid[4]=1065353216
+	var fields: FixedArray[u64, 20]=fixed_new()
+	var shape: FixedArray[u64, 2]=fixed_new()
+	shape[1]=3
+	let x=fields.as_slice()
+	let missing=x.take(0)
+	if not pc_same_input(root: true, row: 3, now: missing, prior: rigid.as_slice()): return false
+	if pc_same_input(root: false, row: 3, now: missing, prior: rigid.as_slice()): return false
+	if pc_same_input(root: false, row: 10, now: x, prior: x): return false
+	if not pc_same_input(root: true, row: 10, now: x, prior: x): return false
+	if not pc_same_input(root: false, row: 11, now: missing, prior: x): return false
+	if pc_same_input(root: false, row: 12, now: missing, prior: x): return false
+	if pc_same_input(root: false, row: 12, now: shape.as_slice(), prior: x.take(2)): return false
+	var a=gm_pose_identity()
+	var b=gm_pose_identity()
+	let inf=f32_from_bits(0x7f800000)
+	a.q=GMQuat(x: 0.0, y: 0.0, z: 0.0, w: -1.0)
+	let t=GMV3(x: inf, y: 0.0, z: 0.0)
+	a.t=t
+	b.t=t
+	if pc_same_pose(root: true, present: true, read: true, now: a, raw: a, placed: b): return false
+	a.t=gm_v3_zero()
+	b.t=gm_v3_zero()
+	a.q=GMQuat(x: inf, y: 0.0, z: 0.0, w: -1.0)
+	b.q=GMQuat(x: -inf, y: 0.0, z: 0.0, w: 1.0)
+	if pc_same_pose(root: true, present: true, read: true, now: a, raw: a, placed: b): return false
+	a.q=GMQuat(x: 0.0, y: 0.0, z: inf, w: -1.0)
+	b.q=GMQuat(x: 0.0, y: 0.0, z: -inf, w: 1.0)
+	return not pc_same_pose(root: true, present: true, read: true, now: a, raw: a, placed: b)
+
+pub fn test_extra_authoring() -> bool:
+	if pc_default_request(joint: true, done: 0)!=1 or pc_default_request(joint: false, done: 1)!=2: return false
+	if pc_default_request(joint: true, done: 1)!=1 or pc_default_request(joint: false, done: 2)!=0: return false
+	let s=pc_shape_from(primitive: false, kind: 1, extent: gm_v3_x(), table: 7, ordinal: 11)
+	return s.kind==3 and s.table_kind==7 and s.ordinal==11 and gm_v3_eq(a: s.extent, b: gm_v3_zero())
+
+pub fn test_extra_tier_sweep_paths_clamp() -> bool:
+	var v: FixedArray[u64, 3]=fixed_new()
+	var answer: FixedArray[u64, 3]=fixed_new()
+	var plane: FixedArray[u64, 5]=fixed_new()
+	var weights: FixedArray[u64, 1]=fixed_new()
+	var workspace: FixedArray[u64, 8]=fixed_new()
+	answer[0]=1
+	if pc_project(src: v.as_slice(), planes: plane.as_slice(), inv: weights.as_slice(), edit s: workspace.as_mut_slice(), edit best: answer.as_mut_slice())!=2 or answer[0]!=1: return false
+	if pc_clamp_eligible(prescribed: true, carried: false) or pc_clamp_eligible(prescribed: false, carried: true): return false
+	if pc_clamp_inverse(dynamic: true, clamped: false, inverse: 2.0)!=2.0: return false
+	if pc_clamp_inverse(dynamic: true, clamped: true, inverse: 2.0)!=0.0: return false
+	if pc_clamp_speed(carried: true, clamped: true)!=1: return false
+	return pc_clamp_speed(carried: false, clamped: true)==2 and pc_clamp_speed(carried: false, clamped: false)==0

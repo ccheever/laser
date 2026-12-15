@@ -1,0 +1,130 @@
+"""Regenerate vectors from Rust and replay the committed cases against K."""
+from pathlib import Path
+import collections, hashlib, json, os, platform, re, shutil, subprocess, sys
+
+oracle = Path(__file__).resolve().parent
+src = oracle.parent
+env = os.environ
+work = Path(env['CARGO_TARGET_DIR']).resolve() / 'sites'
+work.mkdir(exist_ok=True, parents=True)
+env['TMPDIR'] = str(work)
+env['CARGO_PROFILE_TEST_DEBUG'] = '0'
+laser = env['LASER']
+sys.path.insert(0, str(src.parent/'oracle'))
+from join import library
+
+def run(name, *args, cwd=work, refusal=False):
+    p = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    (work/(name+'.log')).write_text(p.stdout)
+    if refusal:
+        assert p.returncode and 'FAIL test_cl_' in p.stdout, p.stdout[-1200:]
+    elif p.returncode:
+        sys.exit(name+' failed\n'+p.stdout[-3500:])
+    return p.stdout
+
+def harvest():
+    tree = Path(env['RUST_TREE']).resolve()
+    copy = work/'reference'
+    if copy.exists(): shutil.rmtree(copy)
+    shutil.copytree(tree, copy, dirs_exist_ok=True, symlinks=True, ignore=shutil.ignore_patterns('.git','target'))
+    lower = copy/'contract/lower/src'
+    tests = (lower/'sites/region_tests.rs').read_text()
+    fixtures = re.findall(r'const \w+: &str = r#".*?"#;', tests, re.S)
+    assert len(fixtures)==2
+    (lower/'sites_vectors.rs').write_text('\n'.join(fixtures)+'\n'+(oracle/'vectors.rs').read_text())
+    with (lower/'lib.rs').open('a') as f:
+        f.write('\n#[cfg(test)] mod sites_vectors;\n')
+    raw = run('reference', *cargo, cwd=copy)
+    return ''.join(line+'\n' for line in re.findall(r'VECTOR (.*)', raw))
+
+def replay(data):
+    groups = collections.defaultdict(list)
+    for line in data.splitlines():
+        tag, call = line.split(' ',1)
+        groups[tag].append('  if not ('+call+'): return false\n')
+    code = (oracle/'replay.lsrk').read_text()
+    for tag, rows in groups.items():
+        for i in range(0,len(rows),8):
+            code += f'\npub fn test_cl_sites_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'
+            code += ''.join(rows[i:i+8])+'  return true\n'
+    return code, {k:len(v) for k,v in groups.items()}
+
+cargo = 'cargo test --locked --offline -p contract-lower --lib sites_vectors::harvest_sites -- --nocapture'.split()
+vectors = oracle/'vectors.txt'
+if sys.argv[1:] == ['harvest']:
+    (work/'vectors.txt').write_text(harvest())
+    sys.exit(0)
+data = '' if sys.argv[1:] == ['bench'] else vectors.read_text()
+if not sys.argv[1:]:
+    assert harvest()==data, 'reference vectors changed, inspect reference.log'
+parts = (src/'sources.txt').read_text().splitlines()
+source = library()+'\n'+'\n'.join((src/p).read_text() for p in parts)
+tests, counts = replay(data)
+def parity(body, name, refusal=False):
+    (work/(name+'.lsrk')).write_text(body+tests)
+    return run(name,laser,'test',name+'.lsrk',refusal=refusal)
+if sys.argv[1:] == ['bench']:
+    from bench import measure
+    (work/'sites.lsrk').write_text(source)
+    run('native',laser,'build','sites.lsrk','--release','--lean','--static-lib','libsites.a','--emit-abi','abi')
+    measure(run,work,oracle)
+    sys.exit(0)
+if sys.argv[1:] == ['join']:
+    (work/'sites.lsrk').write_text(source)
+    (work/'parity.lsrk').write_text(source+tests)
+    sys.exit(0)
+if sys.argv[1:] == ['integration']:
+    from adapter.run import integrate
+    result = integrate(work,run)
+    (work/'integration.json').write_text(json.dumps(result,indent=2))
+    sys.exit(0)
+log = parity(source,'parity')
+print(log,flush=True)
+passed,total = map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
+assert passed==total>0 and '3-arm parity' in log
+(work/'sites.lsrk').write_text(source)
+verify = run('verify',laser,'verify','sites.lsrk','--lean')
+approved,all_sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
+build = 'build sites.lsrk --release --lean --static-lib libsites.a --emit-abi abi'.split()
+run('native',laser,*build)
+mutations=[('owners==regions','owners!=regions'),('spans==regions','spans!=regions')]
+mutations.extend([
+    ('if owner==CL_NONE: owner=tagged','if owner!=CL_NONE: owner=tagged'),
+    ('if end==CL_NONE: end=span','if end!=CL_NONE: end=span'),
+    ('if tag!=4: mask+=2','if tag==4: mask+=2'),
+    ('if tag!=4: return CL_NONE','if tag!=3: return CL_NONE'),
+    ('part: b"class:"','part: b"Class:"'),
+    ('parent+=base','parent+=0'),
+    ('if not capture: span=CL_NONE','if capture: span=CL_NONE'),
+    ('part: b"#else"','part: b"#Else"'),
+    ('id>=256: continue','id>256: continue'),
+    ('dst[2]=instance','dst[2]=parent'),
+    ('if not handlers: break','if handlers: break'),
+    ('if not literal_props and','if literal_props and'),
+])
+for i,(old,new) in enumerate(mutations):
+    assert source.count(old)==1
+    parity(source.replace(old,new),'fault'+str(i),True)
+suite = (source+tests).replace('pub fn test_cl_sites_', '@export_abi\npub fn test_cl_sites_')
+(work/'suite.lsrk').write_text(suite)
+names = re.findall(r'^pub fn (test_cl_sites_\w+)\(',suite,re.M)
+assert len(names)==passed
+wasm = ['build','suite.lsrk','--target=wasm32','--release','--lean']
+for name in names:
+    wasm.extend(['--wasm-export','laser_'+name])
+run('wasm',laser,*wasm)
+print(run('wasm_test','node',oracle/'wasm.js',str(total)),flush=True)
+pins = Path(env['KPORT'])
+ev=dict(host=platform.platform(), rust=run('rust','rustc','--version').strip(),
+        pins={p:(pins/(p+'-pin')).read_text().strip() for p in ('exact3','compiler')},
+        laser_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
+        source_sha256=hashlib.sha256(source.encode()).hexdigest(),
+        rung1=dict(commands=['laser verify sites.lsrk --lean','laser '+' '.join(build)],
+                   approved=approved,residual=all_sites-approved),
+        rung2=dict(commands=[' '.join(cargo),'laser test parity.lsrk','laser test faultN.lsrk'],
+                   wasm_tests=total,wasm_commands=['laser '+' '.join(wasm),'node oracle/wasm.js '+str(total)],tests=passed,vectors=counts,mutations_refused=len(mutations)))
+if sys.argv[1:] == ['harvested']:
+    assert data == ''.join(line+'\n' for line in re.findall(r'VECTOR (.*)',(work/'reference.log').read_text()))
+if not sys.argv[1:] or sys.argv[1:] == ['harvested']:
+    (src/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
+print(ev)

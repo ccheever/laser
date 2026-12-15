@@ -3,7 +3,7 @@
 [observed] The first circle slice passed one three-arm K test and six
 comparisons with Rust. Replacing the radius with zero failed the test
 (`"passed":0,"failed":1`). Lean approved 82/83 sites including tests.
-The local `unit.lsrk` represents the subset of exact-layout-unit needed
+The original local `unit.lsrk` represented the subset of exact-layout-unit needed
 here, using raw i32 values for LayoutUnit, coordinate pairs for LayoutPoint
 and LayoutSize, four coordinates for LayoutRect and a scale of 64.
 
@@ -18,15 +18,6 @@ C object directly. The first link lacked Rust's thin LTO setting and
 failed with `Unknown attribute kind (105) (Producer: 'LLVM22.1.6-rust-1.97.0-stable' Reader: 'LLVM APPLE_1_2100.4.1.1_0')`.
 Using the workspace thin LTO setting fixed it.
 
-## Measurement plan
-
-[inferred] After full correctness checks, compare a mixed batch of all
-five shapes over consecutive bands. Include both queries and consume
-every output with a checksum. Use optimized builds, prebuilt inputs,
-one dropped warmup, rotating Rust, K and duplicate Rust control runs,
-paired elapsed times and process peak resident memory. Report median
-paired change and range. Keep shipping Rust regardless of this local trial.
-
 [observed] With four projectors, the edge selector and the in-place
 heap sort, five fixture tests passed. The first mask build reported
 `Lean certify gate failed on shapes (33 residual site(s)): sh_mask failed certify no_trap`.
@@ -35,83 +26,169 @@ and a guarded increment preserved the claim (355/386 sites approved
 overall, 31 retained). K requires a binding even for a unit call
 (`K line 492: use an explicit return, binding or assignment`).
 
-[observed] K now computes polygon slabs, both fill rules and the
-tangent candidates. All seven fixture tests passed. All 44,441 bands
-and 88,882 edge queries agreed with unmodified Rust natively and on
-Wasm, including 8,192 extreme thin-band polygons. The native driver
-also retried 76,206 short loans with canaries. Lean approved 506/577
-sites including the seven tests. The exact ordered endpoints matter
-because a proof of safe indexing alone cannot detect a wrong winding.
+## Current numerical contract
 
-## Final ownership and checks
+The second audit applies the revised [porting rule](../../PORTING.md).
+Rust calls the host for binary64 hypot and sqrt. K must reproduce
+libm 0.2.16 on every host. The [reference build](oracle/reference.py)
+retains the pinned Rust crate for its seven unchanged tests and the
+host measurements. In a second scratch package the only two Rust
+source edits replace `slope.hypot(1.)` by `libm::hypot(slope, 1.)` and
+the chord's square root by `libm::sqrt`. The build selects the exact
+entry from Cargo.lock. No source in the Rust checkout is modified.
 
-[observed] The source pin is the one in [PORTING.md](../../PORTING.md).
-The compiler pin is `af0e038d40604495d1dd9d5f1d0fccee0baa4487`.
-The coverage ledger uses the brief's 774-line convention, counting the
-empty line after each final newline. The port has 765 K library lines and
-239 K test lines. The library uses no Rust callbacks or heap. It joins
-the sources in [check.sh](oracle/check.sh) to share the row, corner and
-edge records. Its only external storage is the synchronous input and
-work loans in [README.md](README.md). K reserves scratch from both ends,
-checks for collision and releases the polygon region on return. Gaps
-overwrite consumed exclusions. The host controls the backing capacity
-and retries a whole call after refusal. Unpublished work has no use after
-a trap. Both public queries certify no allocation.
+I copied [roots.lsrk](vendor/base/libm/roots.lsrk) and its license
+unchanged from examples/exact3/base/libm at revision
+`6d96044e3ce1a24b35e911c632df004d6bb6dd45`. The numbered 004
+snapshot omits libm. Polygon tangents now use base_hypot and both
+square roots in geometry use base_sqrt. There is a single join for
+all hosts and targets. I withdrew the earlier recommendation to
+adopt the lane's correctly rounded helper. The last bit of an exact
+rounding can differ from libm's split-square evaluation.
 
-[observed] The [earlier trial](../../../shape_exclusions/exclusions.lsrk)
+### Regression history
+
+The original split-product approximation differed from macOS on
+six polygons. I previously matched that library on arm64 and used
+a correctly rounded norm elsewhere. On the second audit's **libm**
+answers, I replayed all [eight inputs](oracle/polygons.jsonl)
+individually before changing the implementation. The old portable
+Wasm assertions gave actual/expected endpoints 54524/54525,
+5582/5581, 11207/11208, 2208/2209 and 11424/11425 in cases
+2, 3, 4, 7 and 8. The old Darwin Wasm gave 221/220, 5582/5581,
+11207/11208, 4085/4084 and 15471/15470 in cases 1, 3, 4, 5 and 6.
+Cases 7 and 8 use whole pixels. All eight are now compared directly
+during harvest and on every replay arm.
+
+### Host measurements
+
+Each direct math row compares K against the pinned libm crate, including
+finite values, both signed zeros and infinities by bits. NaNs compare
+by class. The separate platform columns below count disagreements
+between **Rust(libm) and Rust(platform)**. The local numbers come from
+[the math driver](oracle/hypot_check.rs) and the unmodified platform
+package. No archived answer stream substitutes for a runtime call.
+
+| macOS arm64, Rust 1.100.1 | Inputs | Platform differences | Maximum |
+|---|---:|---:|---:|
+| hypot on audit edges, both signs | 50 | 10 | 1 ulp |
+| hypot on the previous seeded slopes | 3,000,000 | 106,756 | 1 ulp |
+| hypot on rational slopes with small coordinates | 3,000,000 | 134,527 | 1 ulp |
+| hypot on arbitrary finite magnitudes against one | 3,000,000 | 655 | 1 ulp |
+| hypot on general pairs including exceptions | 100,048 | 354 | 1 ulp |
+| sqrt on magnitudes and exceptions | 3,000,008 | 0 | 0 ulp |
+| Replay bands | 44,469 | 5 | 1 raw unit |
+| Targeted polygons with translated origin | 3,000,000 | 0 | 0 raw units |
+| Targeted polygons near zero | 3,000,000 | 5,083 | 1 raw unit |
+
+The [targeted generator](oracle/pyth.rs) uses seed 12 and
+Pythagorean slopes with commensurate margins. Repeating the same
+triangles with zero inline translation makes endpoint rounding much
+more visible. A large positive origin can absorb low-order differences
+before the final floor or ceiling. No edge query differed.
+
+The independent reviewer measured **Linux x86-64 glibc 2.39** on
+Linux 6.8.0-149, rustc 1.100.1, in Round 2 of the lane audit. The
+reviewer's three million rational slopes gave 400,355 libm-versus-host
+hypot differences of one ulp. The reviewer's three million Pythagorean
+bands gave **568** libm-versus-host differences of one raw unit.
+The **24** in the steering note is the reviewer's other comparison,
+the removed portable K against the same host on that family. The
+old portable K differed from libm on 548 of those bands and two
+of 231,168 whole-pixel triangles. Substituting base_hypot in the
+reviewer's scratch copy removed every libm difference on both families
+and nine million slopes. The original Linux generator was outside
+this checkout. These figures are attributed measurements on different
+inputs. I did not run glibc locally. The earlier Linux Rosetta run
+linked Zig libc and is excluded from current evidence. The reviewer
+reported no separate Linux sqrt count. A run on Linux now measures
+both functions directly with the same driver as macOS.
+
+## Ownership and checks
+
+The four rows count 595 source lines and 175 replayed test lines.
+The crate keeps one definition per record in model.lsrk. The compiler
+can share integer-only declarations, but the helper signatures use
+ShPlacedShape by value, and ShEdge and ShCorners contain f64 fields.
+The join remains necessary. The merged layout-unit snapshot at
+`daff9eff81aeaf8ef3e2a581964187be2f3c0634` supplies lu_raw and
+LU_SCALE. The [earlier trial](../../../shape_exclusions/exclusions.lsrk)
 supplied the lattice chord, arc search, corner normalization, run scan,
-edge selectors and gap logic. This port also owns the shape dispatch,
-record representation, sort, partition and tangent work. The signed
-determinant in [polygon.lsrk](polygon.lsrk) subtracts magnitudes before
-floating conversion and retains a carry above bit 63 for opposite signs.
-The explicit field copies in [model.lsrk](model.lsrk) keep wire offsets
-visible but take 34 assignments. A typed array of records constructible
-inside K tests would reduce that duplication. No compiler change is
-required for this port.
+edge selectors and gap logic. The determinant uses unsigned magnitudes
+and a carry above bit 63. The base order helpers create a separate
+permutation, so this library retains its in-place heap sort.
 
-[observed] Both release and forced-check builds on native64 and Wasm32
-agreed with the unmodified Rust oracle on the following final corpus.
-Each input runs one band and two next-edge queries. The original
-[parity cases](../../../shape_exclusions/parity.rs) supplied the random,
-spill and repeated-crossing inputs. See [compare.rs](oracle/compare.rs).
+K reserves scratch from both ends and releases the polygon region
+on return. Gaps overwrite consumed exclusions. The host supplies
+disjoint backing storage and retries a whole query on capacity refusal.
+Both public queries certify no allocation. Lean approved 376/449 library
+sites with 73 runtime checks, and 554/628 including tests, leaving 74.
+Those counts match on native64 and Wasm32. They establish neither
+numerical equality nor termination.
 
-| Input family | Bands |
-|---|---:|
-| Original fixture calls | 32 |
-| Mixed benchmark bands | 16 |
-| Margins, invalid bands and empty batches | 11 |
-| Large thin-band polygons, seed 92847 | 8,192 |
-| Spills, extreme dimensions and saturated edges | 46 |
-| Repeated crossings and both fills | 160 |
-| Random singles and groups, seed 8272119 | 36,000 |
-| Total | 44,457 |
+The [evidence file](evidence.json) contains the toolchain identities,
+measured retries and checks. The [mutation account](AUDIT-RESPONSE.md)
+distinguishes the 74 regression edits from the 360 kmutate probes.
+The private midpoint test takes endpoints −1 and the binary64 successor
+of 1. The sum-first edit gives 2^-53 instead of zero. Equality within
+a tie uses stable insertion in K. Rust leaves its unstable sort order
+unspecified. Large coincident groups beyond the checked inputs remain
+a risk. Portable slice counts stop at u32.
 
-[observed] All 88,914 edge values and all gap counts, order and raw
-endpoints matched in each run. Each native run started with zero
-capacity, checked canaries on both sides of each loan and retried 76,268
-refusals. Node replayed successful capacities and checked the trailing
-canary. All seven Rust tests passed. The seven ported tests plus two
-extra tests passed on optimized native, ASan/UBSan with forced checks,
-Pilot and both Wasm builds. All 41 [source mutations](oracle/mutations.py)
-compiled with Lean and failed an execution assertion on Wasm. The extra
-tests cover malformed payloads, retry and representability, determinant
-cancellation, the 65th bit, large chords, intersection and saturation.
+The full gate ran in a fresh clone of f7c812ac2 from outside the work
+tree. With the K sources unchanged, I repeated both Wasm replays after
+strengthening the empty-query assertion. All 44,469 bands and 88,938
+edges passed with 76,290 retries in each mode. The final K-only archive
+test also exercised the revised temporary-directory fallback. I then
+regenerated evidence after promoting the polygon row. That rung was
+the sole difference from the clone's JSON.
 
-[observed] Lean approved 307/369 library sites per target. Runtime checks
-remain for 30 arithmetic operations, 26 indices and six subslice
-operations. Including tests, 537/608 sites were approved, leaving 71.
-The verifier's repair queue is distinct from the Lean verdict. Full
-reasons are in `scratch/{library,shapes}-{native64,wasm32}.json` under
-`lean_residuals`. Verification assumes valid disjoint loans, and does
-not establish the numerical answers or native code correctness.
+The [adapter workspace](oracle/adapter/workspace.py) removes all shape
+implementation modules. K supplies both queries and constructor defaults.
+The seven shape tests made 27 band and five edge calls. The layout-block
+test dependency passed 192 tests with 21 upstream ignores. Its three
+band calls came from one test and there were no dependent edge calls.
+These integration counts are narrower than the numerical replay.
 
-[observed] The repository gate passed all four groups, including 22/22
-caps tests. The first invocation let npm perform its automatic version
-lookup (`http fetch GET 200 https://registry.npmjs.org/npm 221ms`),
-outside the lane's offline rule. No package was installed. The documented
-recipe forces offline mode and disables the update notifier.
+### Build and verification notes
 
-## Mixed-query baseline
+The independent Linux run of the former script failed with
+`E0463: can't find crate for exact_layout_shapes`. The pinned Cargo
+places archives in per-package build directories. Taking each filename
+from Cargo JSON eliminated all assumptions about that layout.
+The old archive gate failed with `git ls-files failed`. An actual
+clone now runs the repository check. An export records that the Git
+check was skipped. The K-only archive build was also exercised with
+no Rust tree or preselected build directories. The first macOS
+mktemp fallback ignored TMPDIR and placed an output directory in the
+system temporary area. I moved it into scratch, switched to Python
+temporary-directory creation and verified that the K-only rerun wrote
+beneath TMPDIR.
+
+I stopped a preliminary clone run during vector generation after adding
+the last private guards. Its log ends with `Terminated: 15` and a
+broken pipe from the interrupted child. The replacement run started
+in a new clone with fresh caches. In a supplemental mutation probe
+I initially changed the first OR of the empty-mask condition, which
+produced `wasm32 Lean certify gate failed (553/628 sites Lean-certified)`.
+That edit removes the division guard. The surviving second OR keeps
+the guard and is covered by the empty-row reasoning in the ledger.
+
+The original setup let npm perform an automatic version lookup
+(`http fetch GET 200 https://registry.npmjs.org/npm 221ms`), outside
+the lane's offline rule. No package was installed. The current recipe
+forces offline mode and disables the update notifier.
+
+## Current single-pair benchmark
+
+A fresh `./check.sh bench` reported 354,038,000 ns and 2,375,680
+peak resident bytes for Rust(libm), and 401,394,000 ns and 2,064,384
+bytes for K. Both checksums were 14357236337838931592. The mixed loop
+does 4,096 sweeps of 16 bands and edge queries. K took longer during
+this pair on a shared machine. A single comparison gives no reliable
+performance ranking.
+
+## Archived baseline before the rule change
 
 [observed] Apple arm64, Apple Clang 21.0.0 with -O3 and
 -ffp-contract=off, rustc 1.97.0 release with thin LTO and one codegen
@@ -123,7 +200,7 @@ All 39 runs including the discarded warmup triple returned checksum
 14357236337838931592. The 12 retained triples rotate through all six
 orders twice. [Raw paired samples](oracle/samples.csv) include order,
 load, nanoseconds, maximum resident bytes, retired instructions and peak
-footprint bytes from [measure.py](oracle/measure.py).
+footprint bytes from the original driver at commit `4dbeca7d`.
 
 | Median per process | Rust | K | Duplicate Rust |
 |---|---:|---:|---:|
@@ -142,11 +219,7 @@ temporary allocation cost.
 
 [inferred] The baseline is inconclusive. It includes a K regression in
 one pair, uses different temporary storage strategies and covers one
-mixed workload on a shared machine. There is no downstream integration
+mixed workload on a shared machine. There is no downstream timing
 measurement or tuned Rust control here. K inserts active edges in
 midpoint order. Rust uses unstable sorting, so arbitrary equal-key orders
-on larger nearly coincident polygons remain a risk. K computes the
-bounded slope norm with split products and square root. The experiment
-checks public rounded results and cannot guarantee identical intermediate
-bits to platform hypot. Portable slice counts stop at u32. Keep the
-shipping implementation in place.
+on larger nearly coincident polygons remain a risk.

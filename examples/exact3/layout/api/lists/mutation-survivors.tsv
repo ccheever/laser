@@ -1,0 +1,9 @@
+file	line	was	became	reason
+store.lsrk	6	a.len<base	a.len<=base	At equal length no payload and two prefix words fit. The next guard already returns zero with no writes.
+store.lsrk	6	words>a.len-base	words>=a.len-base	At equality no prefix fits. The next guard already returns zero with no writes.
+store.lsrk	7	a.len-base-words<2	false	The preceding guard bounds words by u32::MAX minus at least two. Neither a free block nor the region after end can supply words+2 when the whole loan cannot. Both paths return zero before writing.
+store.lsrk	41	next<p	next<=p	The slot being freed is live and cannot already be in the sorted list of holes.
+store.lsrk	47	link>1	link>=1	With link equal to one the second condition compares the allocation frontier a[0] with the start of a live block strictly below it.
+child_list.lsrk	467	retain: false	retain: true	The unheld iterator passes a private one-word event scratch. Both calls fit, publish the same list and return only the status. The extra request and its count are discarded before any consumer can see them.
+space.lsrk	189	la_intern_equal(a:, p: hot, hash:, data:)	false	The same slot is always in the full bucket chain. Skipping this read-only cache probe changes lookup cost alone.
+space.lsrk	313	found.ok	true	A failed lookup yields slot zero. The repeated lookup finds the same slot and la_intern_hold rejects zero without a write, preserving the false result.

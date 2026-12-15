@@ -1,0 +1,5827 @@
+{
+  "types.lsrk": {
+    "command": [
+      "kmutate",
+      "types.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py types.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "40",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/types.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: types.lsrk: 0 possible faults, trying 0; unchanged copy passed in 0 s\nkmutate: types.lsrk: 0 seeded, 0 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": []
+  },
+  "math.lsrk": {
+    "command": [
+      "kmutate",
+      "math.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py math.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "40",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/math.tsv"
+    ],
+    "exit": 1,
+    "output": "kmutate: math.lsrk: 383 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: math.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED math.lsrk:13  `>` -> `>=`   if a>b: return pc_norm_zero(a)\n",
+    "rows": [
+      {
+        "file": "math.lsrk",
+        "line": "13",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "SURVIVED",
+        "seconds": "1",
+        "source": "if a>b: return pc_norm_zero(a)",
+        "equivalence": "Equal non-NaN operands have identical bits except signed zeros, which both arms normalize. NaNs compare false in both versions."
+      },
+      {
+        "file": "math.lsrk",
+        "line": "19",
+        "class": "1",
+        "was": "x>high",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if x>high: return pc_norm_zero(high)"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "34",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if first==PC_ZERO: first=q.z"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "36",
+        "class": "1",
+        "was": "first<PC_ZERO",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if first<PC_ZERO: sign=-PC_ONE"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "42",
+        "class": "1",
+        "was": "gm_abs(squared-PC_ONE)<=f32_from_bits(0x35000000)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if gm_abs(squared-PC_ONE)<=f32_from_bits(0x35000000): return q"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "42",
+        "class": "1",
+        "was": "gm_abs(squared-PC_ONE)<=f32_from_bits(0x35000000)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if gm_abs(squared-PC_ONE)<=f32_from_bits(0x35000000): return q"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "53",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if gm_abs(speed)<=rest and mass>PC_ZERO and decay>PC_ZERO:"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "53",
+        "class": "1",
+        "was": "gm_abs(speed)<=rest and mass>PC_ZERO and decay>PC_ZERO",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if gm_abs(speed)<=rest and mass>PC_ZERO and decay>PC_ZERO:"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "56",
+        "class": "1",
+        "was": "raw<bound",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if raw<bound:"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "78",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not (hz>=PC_ZERO and hz<=quarter/h): return 3"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "78",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not (hz>=PC_ZERO and hz<=quarter/h): return 3"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "81",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite(damping): return 1"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "96",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite3(p) or not gm_finite3(g) or not gm_finite(inv): return 1"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "96",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite3(p) or not gm_finite3(g) or not gm_finite(inv): return 1"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "96",
+        "class": "1",
+        "was": "not gm_finite3(p) or not gm_finite3(g) or not gm_finite(inv)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite3(p) or not gm_finite3(g) or not gm_finite(inv): return 1"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "100",
+        "class": "1",
+        "was": "gm_abs(g.x)>=gm_abs(g.y) and gm_abs(g.x)>=gm_abs(g.z)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if gm_abs(g.x)>=gm_abs(g.y) and gm_abs(g.x)>=gm_abs(g.z):"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "104",
+        "class": "1",
+        "was": "gm_abs(g.y)>=gm_abs(g.z)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if gm_abs(g.y)>=gm_abs(g.z):"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "113",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if bucket < -end or bucket>=end: return 6"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "152",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i>=q_at and i<q_at+4: return 2"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "157",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i<q_at or i>=q_at+4: dst[i]=f32_to_bits(pc_norm_zero(pc_f(src:, i:)))"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "164",
+        "class": "1",
+        "was": "pc_check_subnormals(small: pc_f(src:, i: 0), half: pc_f(src:, i: 1))",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc_check_subnormals(small: pc_f(src:, i: 0), half: pc_f(src:, i: 1)): return 0"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "166",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op<=3: return pc_check_values(src:, edit dst:, count: op, q_at: 10)"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "168",
+        "class": "1",
+        "was": "op==5",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==5: return pc_check_values(src:, edit dst:, count: 10, q_at: 3)"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "168",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==5: return pc_check_values(src:, edit dst:, count: 10, q_at: 3)"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "169",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==6: return pc_put_q(edit dst:, i: 0, q: pc_orthonormal(pc_quat(src:, i: 0)))"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "169",
+        "class": "1",
+        "was": "op==6",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==6: return pc_put_q(edit dst:, i: 0, q: pc_orthonormal(pc_quat(src:, i: 0)))"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "169",
+        "class": "1",
+        "was": "op==6",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==6: return pc_put_q(edit dst:, i: 0, q: pc_orthonormal(pc_quat(src:, i: 0)))"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "170",
+        "class": "1",
+        "was": "op==7",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==7: return pc_put_q(edit dst:, i: 0, q: pc_rotation_about_axis(axis: pc_vec(src:, i: 0), angle: pc_f(src:, i: 3)))"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "171",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==8: return pc_gravity_bucket(p: pc_vec(src:, i: 0), g: pc_vec(src:, i: 3), inv: pc_f(src:, i: 6), edit dst:)"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "177",
+        "class": "1",
+        "was": "op==10 or op==11 or op==12",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==10 or op==11 or op==12:"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "177",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==10 or op==11 or op==12:"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "178",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if a!=a or b!=b: return 8"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "178",
+        "class": "1",
+        "was": "a!=a or b!=b",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if a!=a or b!=b: return 8"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "178",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if a!=a or b!=b: return 8"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "179",
+        "class": "1",
+        "was": "op==10",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==10:"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "179",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==10:"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "184",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==13:"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "187",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==14:"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "193",
+        "class": "1",
+        "was": "op==15",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==15:"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "197",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==17:"
+      }
+    ]
+  },
+  "admission.lsrk": {
+    "command": [
+      "kmutate",
+      "admission.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py admission.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "40",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/admission.tsv"
+    ],
+    "exit": 1,
+    "output": "kmutate: admission.lsrk: 371 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: admission.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED admission.lsrk:120  `>` -> `>=`   if relaxed>n: n=relaxed\n",
+    "rows": [
+      {
+        "file": "admission.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "count!=0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if count!=0:"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "stride>((~as_u64(0))-used)/count",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if stride>((~as_u64(0))-used)/count: return 1"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if stride>((~as_u64(0))-used)/count: return 1"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "required>as_u64(limit)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if required>as_u64(limit): return 2"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "required>as_u64(limit)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if required>as_u64(limit): return 2"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if required>as_u64(limit): return 2"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "29",
+        "class": "1",
+        "was": "n>4294967295",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if n>4294967295: return 4294967295"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "84",
+        "class": "1",
+        "was": "src[6]==0 or src[7]==0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if src[6]==0 or src[7]==0: return 10"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "85",
+        "class": "1",
+        "was": "src[15]==0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if src[15]==0: return 11"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "85",
+        "class": "1",
+        "was": "src[15]==0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if src[15]==0: return 11"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "99",
+        "class": "1",
+        "was": "err!=0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if err!=0: return err"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "101",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite(dt) or dt<=zero: return 12"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "103",
+        "class": "1",
+        "was": "sub==0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if sub==0: return 13"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "104",
+        "class": "1",
+        "was": "sub>src[6]",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if sub>src[6]: return pc_excess(code: 14, required: sub, limit: src[6], edit dst:)"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "104",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if sub>src[6]: return pc_excess(code: 14, required: sub, limit: src[6], edit dst:)"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "106",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if h==zero: return 15"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "108",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite(max_hz): max_hz=f32_from_bits(0x7f7fffff)"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "110",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite(hz) or hz<=zero or hz>max_hz:"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "110",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite(hz) or hz<=zero or hz>max_hz:"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "110",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite(hz) or hz<=zero or hz>max_hz:"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "110",
+        "class": "1",
+        "was": "not gm_finite(hz) or hz<=zero or hz>max_hz",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite(hz) or hz<=zero or hz>max_hz:"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "115",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite(value) or value<zero: return i-1"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "115",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite(value) or value<zero: return i-1"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "116",
+        "class": "1",
+        "was": "not pc_soft_finite(pc_soft_coeffs_compute(h:, hz:, damping: pc_f(src:, i: 18)))",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not pc_soft_finite(pc_soft_coeffs_compute(h:, hz:, damping: pc_f(src:, i: 18))): return 23"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "116",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not pc_soft_finite(pc_soft_coeffs_compute(h:, hz:, damping: pc_f(src:, i: 18))): return 23"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "118",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if n==0: return 24"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "120",
+        "class": "1",
+        "was": "relaxed>n",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if relaxed>n: n=relaxed"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "120",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "SURVIVED",
+        "seconds": "1",
+        "source": "if relaxed>n: n=relaxed",
+        "equivalence": "If relaxed equals n, assigning relaxed leaves the same maximum."
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "121",
+        "class": "1",
+        "was": "n>src[7]",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if n>src[7]: return pc_excess(code: 25, required: n, limit: src[7], edit dst:)"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "122",
+        "class": "1",
+        "was": "relaxed>src[8]",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if relaxed>src[8]: return pc_excess(code: 26, required: relaxed, limit: src[8], edit dst:)"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "123",
+        "class": "1",
+        "was": "src[27]==0 or src[27]>65535",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if src[27]==0 or src[27]>65535: return 27"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "129",
+        "class": "1",
+        "was": "op==20",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==20: return pc_limits_default(edit dst:)"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "131",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==22: return pc_physics_config_default(edit dst:)"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "132",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==23: return pc_limits_validate(src)"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "132",
+        "class": "1",
+        "was": "op==23",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==23: return pc_limits_validate(src)"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "132",
+        "class": "1",
+        "was": "op==23",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==23: return pc_limits_validate(src)"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "133",
+        "class": "1",
+        "was": "op==24",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==24: return pc_physics_config_validate(src:, edit dst:)"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "133",
+        "class": "1",
+        "was": "op==24",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==24: return pc_physics_config_validate(src:, edit dst:)"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "155",
+        "class": "1",
+        "was": "not pc_capacity(required:, limit:)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not pc_capacity(required:, limit:): tag=PC_CAPACITY"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "155",
+        "class": "1",
+        "was": "not pc_capacity(required:, limit:)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not pc_capacity(required:, limit:): tag=PC_CAPACITY"
+      }
+    ]
+  },
+  "lanes.lsrk": {
+    "command": [
+      "kmutate",
+      "lanes.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py lanes.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "40",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/lanes.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: lanes.lsrk: 179 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: lanes.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "lanes.lsrk",
+        "line": "16",
+        "class": "1",
+        "was": "op==30",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==30: return f32_to_bits(a+b)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "16",
+        "class": "1",
+        "was": "op==30",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==30: return f32_to_bits(a+b)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "17",
+        "class": "1",
+        "was": "op==31",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==31: return f32_to_bits(a-b)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==32: return f32_to_bits(a*b)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "op==32",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==32: return f32_to_bits(a*b)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "op==32",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==32: return f32_to_bits(a*b)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "19",
+        "class": "1",
+        "was": "op==33",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==33: return f32_to_bits(a/b)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "20",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==34: return x^0x80000000"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "21",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==35: return pc_mask(a>b)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "21",
+        "class": "1",
+        "was": "op==35",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==35: return pc_mask(a>b)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "op==36",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==36: return pc_mask(a>=b)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "23",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==37: return pc_mask(a<=b)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "23",
+        "class": "1",
+        "was": "op==37",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==37: return pc_mask(a<=b)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "24",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==38: return pc_mask(a<b)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "25",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==39: return pc_mask(a==b)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "25",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==39: return pc_mask(a==b)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "25",
+        "class": "1",
+        "was": "op==39",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==39: return pc_mask(a==b)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "26",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==40: return x&y"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "26",
+        "class": "1",
+        "was": "op==40",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==40: return x&y"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "28",
+        "class": "1",
+        "was": "op==42",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==42: return ~x"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "30",
+        "class": "1",
+        "was": "op==44",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==44: return pc_select(m: pc_mask(a>=b), a: x, b: y)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "op==45",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==45: return pc_select(m: pc_mask(a<=b), a: x, b: y)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==45: return pc_select(m: pc_mask(a<=b), a: x, b: y)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==45: return pc_select(m: pc_mask(a<=b), a: x, b: y)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "op==45",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==45: return pc_select(m: pc_mask(a<=b), a: x, b: y)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "32",
+        "class": "1",
+        "was": "op==46",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==46: return f32_to_bits(a/f32_from_bits(pc_select(m:, a: y, b: PC_F_ONE)))"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "32",
+        "class": "1",
+        "was": "op==46",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==46: return f32_to_bits(a/f32_from_bits(pc_select(m:, a: y, b: PC_F_ONE)))"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "op==47",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==47: return pc_mask(x!=0)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "op==47",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==47: return pc_mask(x!=0)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==47: return pc_mask(x!=0)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==47: return pc_mask(x!=0)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "39",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return bound*scale+f32_from_bits(0x00800000)<threshold"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==51:"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": "op==51",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==51:"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "47",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for i in 0..<PC_L:"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "48",
+        "class": "1",
+        "was": "op==49",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==49:"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "51",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==50:"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "51",
+        "class": "1",
+        "was": "op==50",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==50:"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "51",
+        "class": "1",
+        "was": "op==50",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==50:"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "52",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "1",
+        "source": "dst[i]=f32_to_bits(pc_contact_bias(raw: pc_f(src:, i:), cap: pc_f(src:, i: i+4), held: pc_f(src:, i: i+8), mass: pc_f(src:, i: i+12), decay: pc_f(src:, i: i+16), speed: pc_f(src:, i: i+20), rest: pc_f(src:, i: i+24), swept: src[i+28]!=0))"
+      }
+    ]
+  },
+  "batches.lsrk": {
+    "command": [
+      "kmutate",
+      "batches.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py batches.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "40",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/batches.tsv"
+    ],
+    "exit": 1,
+    "output": "kmutate: batches.lsrk: 232 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: batches.lsrk: 40 seeded, 35 refused, 0 timed out, 5 SURVIVED\n  SURVIVED batches.lsrk:6  `>` -> `>=`   if bodies>count: return as_u64(bodies)+%as_u64(count)\n  SURVIVED batches.lsrk:76  `>` -> `>=`   if tmp[b]>level: level=tmp[b]\n  SURVIVED batches.lsrk:81  `>` -> `>=`   if next>batches: batches=next\n  SURVIVED batches.lsrk:90  `<` -> `<=`   if grown<4: grown=4\n  SURVIVED batches.lsrk:91  `<` -> `<=`   if grown<n: grown=n\n",
+    "rows": [
+      {
+        "file": "batches.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "SURVIVED",
+        "seconds": "1",
+        "source": "if bodies>count: return as_u64(bodies)+%as_u64(count)",
+        "equivalence": "Equal counts yield the same u64 sum as twice the row count."
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for j in 0..<end: dst[first+%j]=0"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "19",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for j in 0..<count:"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "30",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for j in 0..<count:"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "48",
+        "class": "1",
+        "was": "count>rows.len/3",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if count>rows.len/3: return 1"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "48",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if count>rows.len/3: return 1"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "49",
+        "class": "1",
+        "was": "pc_batch_scratch(bodies:, count:)>as_u64(tmp.len)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc_batch_scratch(bodies:, count:)>as_u64(tmp.len): return 2"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "49",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc_batch_scratch(bodies:, count:)>as_u64(tmp.len): return 2"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "50",
+        "class": "1",
+        "was": "pc_batch_storage(count)>as_u64(dst.len)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc_batch_storage(count)>as_u64(dst.len): return 2"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "50",
+        "class": "1",
+        "was": "pc_batch_storage(count)>as_u64(dst.len)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc_batch_storage(count)>as_u64(dst.len): return 2"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "56",
+        "class": "1",
+        "was": "seed",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if seed:"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "56",
+        "class": "1",
+        "was": "seed",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if seed:"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "63",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for j in 0..<count:"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "69",
+        "class": "1",
+        "was": "row>=count",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if row>=count: return 1"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "69",
+        "class": "1",
+        "was": "row>=count",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if row>=count: return 1"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "71",
+        "class": "1",
+        "was": "a!=0xffffffff",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if a!=0xffffffff:"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "72",
+        "class": "1",
+        "was": "a>=bodies",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if a>=bodies: return 1"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "74",
+        "class": "1",
+        "was": "b!=0xffffffff",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b!=0xffffffff:"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "74",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b!=0xffffffff:"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "74",
+        "class": "1",
+        "was": "b!=0xffffffff",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b!=0xffffffff:"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "75",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b>=bodies: return 1"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "75",
+        "class": "1",
+        "was": "b>=bodies",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b>=bodies: return 1"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "76",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "SURVIVED",
+        "seconds": "1",
+        "source": "if tmp[b]>level: level=tmp[b]",
+        "equivalence": "On a tie the assignment writes level back to itself."
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "76",
+        "class": "1",
+        "was": "tmp[b]>level",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if tmp[b]>level: level=tmp[b]"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "78",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if a!=0xffffffff: tmp[a]=next"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "78",
+        "class": "1",
+        "was": "a!=0xffffffff",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if a!=0xffffffff: tmp[a]=next"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "79",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b!=0xffffffff: tmp[b]=next"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "79",
+        "class": "1",
+        "was": "b!=0xffffffff",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b!=0xffffffff: tmp[b]=next"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "79",
+        "class": "1",
+        "was": "b!=0xffffffff",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b!=0xffffffff: tmp[b]=next"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "81",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "SURVIVED",
+        "seconds": "1",
+        "source": "if next>batches: batches=next",
+        "equivalence": "An equal maximum cannot change the batch count."
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "81",
+        "class": "1",
+        "was": "next>batches",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if next>batches: batches=next"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "88",
+        "class": "1",
+        "was": "n<=prior",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if n<=prior: return prior"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "88",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if n<=prior: return prior"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "90",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "SURVIVED",
+        "seconds": "1",
+        "source": "if grown<4: grown=4",
+        "equivalence": "The new branch only assigns 4 to an existing 4."
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "90",
+        "class": "1",
+        "was": "grown<4",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if grown<4: grown=4"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "91",
+        "class": "1",
+        "was": "grown<n",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if grown<n: grown=n"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "91",
+        "class": "1",
+        "was": "grown<n",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if grown<n: grown=n"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "91",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "SURVIVED",
+        "seconds": "1",
+        "source": "if grown<n: grown=n",
+        "equivalence": "The new branch only assigns n to an existing n."
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "103",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index>=b.count: return 0xffffffffffffffff"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "103",
+        "class": "1",
+        "was": "index>=b.count",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index>=b.count: return 0xffffffffffffffff"
+      }
+    ]
+  },
+  "wide.lsrk": {
+    "command": [
+      "kmutate",
+      "wide.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py wide.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "40",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/wide.tsv"
+    ],
+    "exit": 1,
+    "output": "kmutate: wide.lsrk: 149 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: wide.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED wide.lsrk:100  `(bits&0x7fffffff)==0` -> `false`   if (bits&0x7fffffff)==0: return f32_from_bits(0x80000001)\n",
+    "rows": [
+      {
+        "file": "wide.lsrk",
+        "line": "12",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return a.x==b.x and a.y==b.y and a.z==b.z"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "43",
+        "class": "1",
+        "was": "d==0.0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if d==0.0: return pc_point_zero()"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "43",
+        "class": "1",
+        "was": "d==0.0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if d==0.0: return pc_point_zero()"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "47",
+        "class": "1",
+        "was": "gm_q_eq(a: q, b: gm_identity())",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if gm_q_eq(a: q, b: gm_identity()): return pc_point_add(a: v, b: pc_point_zero())"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "62",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if gm_v3_eq(a: centre, b: gm_v3_zero()) or gm_q_eq(a: start.q, b: end):"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "70",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b<a or a!=a: return b"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "70",
+        "class": "1",
+        "was": "b<a or a!=a",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b<a or a!=a: return b"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "70",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b<a or a!=a: return b"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "74",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b>a or a!=a: return b"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "74",
+        "class": "1",
+        "was": "b>a or a!=a",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b>a or a!=a: return b"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "74",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b>a or a!=a: return b"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "81",
+        "class": "1",
+        "was": "not pc_point_eq(a: d, b: pc_point_zero())",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not pc_point_eq(a: d, b: pc_point_zero()):"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "98",
+        "class": "1",
+        "was": "f32_to_f64(rounded)>value",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if f32_to_f64(rounded)>value:"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "98",
+        "class": "1",
+        "was": "f32_to_f64(rounded)>value",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if f32_to_f64(rounded)>value:"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "100",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if (bits&0x7fffffff)==0: return f32_from_bits(0x80000001)"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "100",
+        "class": "1",
+        "was": "(bits&0x7fffffff)==0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if (bits&0x7fffffff)==0: return f32_from_bits(0x80000001)"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "100",
+        "class": "1",
+        "was": "(bits&0x7fffffff)==0",
+        "became": "false",
+        "result": "SURVIVED",
+        "seconds": "1",
+        "source": "if (bits&0x7fffffff)==0: return f32_from_bits(0x80000001)",
+        "equivalence": "A rounded zero strictly above its input is negative zero. The following sign arm increments 0x80000000 to 0x80000001, exactly the same result."
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "107",
+        "class": "1",
+        "was": "not translating",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not translating: offset=pc_rotate_unit(q: gm_q_inverse(owner_pose.q), v: offset)"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "112",
+        "class": "1",
+        "was": "x<0.0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if x<0.0: return -x"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "112",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if x<0.0: return -x"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "117",
+        "class": "1",
+        "was": "(f64_to_bits(x)>>63)!=0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if (f64_to_bits(x)>>63)!=0: return -1.0"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "124",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc_abs64(v.y)>largest:"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "127",
+        "class": "1",
+        "was": "pc_abs64(v.z)>largest",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc_abs64(v.z)>largest: i=2"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "128",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i==0: a.x=pc_sign(v.x)"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "128",
+        "class": "1",
+        "was": "i==0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i==0: a.x=pc_sign(v.x)"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "129",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i==1: a.y=pc_sign(v.y)"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "130",
+        "class": "1",
+        "was": "i==2",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i==2: a.z=pc_sign(v.z)"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "130",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i==2: a.z=pc_sign(v.z)"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "140",
+        "class": "1",
+        "was": "upper",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if upper: return f32_to_f64(-pc_lower(-x))"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "146",
+        "class": "1",
+        "was": "not anchor.translating",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not anchor.translating: d=pc_rotate_unit(q: pose.q, v: d)"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "146",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not anchor.translating: d=pc_rotate_unit(q: pose.q, v: d)"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "151",
+        "class": "1",
+        "was": "pc_excess_at(base: anchor.gap, depth:, d: pc_point_dot(a: error, b: n))==0.0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc_excess_at(base: anchor.gap, depth:, d: pc_point_dot(a: error, b: n))==0.0: return point"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "151",
+        "class": "1",
+        "was": "pc_excess_at(base: anchor.gap, depth:, d: pc_point_dot(a: error, b: n))==0.0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc_excess_at(base: anchor.gap, depth:, d: pc_point_dot(a: error, b: n))==0.0: return point"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "154",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for mask in 0..<8:"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "155",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "1",
+        "source": "let q=PcPoint(x: pc_corner(x: ideal.x, upper: (mask&1)!=0), y: pc_corner(x: ideal.y, upper: (mask&2)!=0), z: pc_corner(x: ideal.z, upper: (mask&4)!=0))"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "159",
+        "class": "1",
+        "was": "excess<best or (excess==best and squared<distance)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if excess<best or (excess==best and squared<distance):"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "159",
+        "class": "1",
+        "was": "excess<best or (excess==best and squared<distance)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if excess<best or (excess==best and squared<distance):"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "159",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if excess<best or (excess==best and squared<distance):"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "159",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if excess<best or (excess==best and squared<distance):"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "166",
+        "class": "1",
+        "was": "gm_q_eq(a: q, b: anchor.owner_rotation)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if gm_q_eq(a: q, b: anchor.owner_rotation): return anchor.rotation"
+      }
+    ]
+  },
+  "boundary.lsrk": {
+    "command": [
+      "kmutate",
+      "boundary.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py boundary.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/boundary.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: boundary.lsrk: 309 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: boundary.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "boundary.lsrk",
+        "line": "79",
+        "class": "1",
+        "was": "run<n-%mid",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if run<n-%mid: hi=mid+%run"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "111",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "var same=used>0"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "114",
+        "class": "1",
+        "was": "data[i*%4+%j]!=data[(used-%1)*%4+%j]",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if data[i*%4+%j]!=data[(used-%1)*%4+%j]: same=false"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "137",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "var sift=h.action==3 or h.action==4"
+      }
+    ]
+  },
+  "state.lsrk": {
+    "command": [
+      "kmutate",
+      "state.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py state.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/state.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: state.lsrk: 269 possible faults, trying 4; unchanged copy passed in 0 s\nkmutate: state.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "state.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "not gm_finite(value)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite(value): return 0xfffffffd"
+      },
+      {
+        "file": "state.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite(value): return 0xfffffffd"
+      },
+      {
+        "file": "state.lsrk",
+        "line": "23",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if decoding and src[b+%j]==0x80000000: return 0xfffffffe"
+      },
+      {
+        "file": "state.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not pc_merge_rows(edit data: rows, edit tmp:, n: count, width: 12, key: 8): return 0xffffffff"
+      }
+    ]
+  },
+  "query/mod.lsrk": {
+    "command": [
+      "kmutate",
+      "query/mod.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py query/mod.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "40",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/mod.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: query/mod.lsrk: 21 possible faults, trying 21; unchanged copy passed in 1 s\nkmutate: query/mod.lsrk: 21 seeded, 21 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "query/mod.lsrk",
+        "line": "4",
+        "class": "1",
+        "was": "q.kind==1 or q.kind==3",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if q.kind==1 or q.kind==3: return q.shape"
+      },
+      {
+        "file": "query/mod.lsrk",
+        "line": "4",
+        "class": "1",
+        "was": "q.kind==1 or q.kind==3",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if q.kind==1 or q.kind==3: return q.shape"
+      },
+      {
+        "file": "query/mod.lsrk",
+        "line": "4",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if q.kind==1 or q.kind==3: return q.shape"
+      },
+      {
+        "file": "query/mod.lsrk",
+        "line": "4",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if q.kind==1 or q.kind==3: return q.shape"
+      },
+      {
+        "file": "query/mod.lsrk",
+        "line": "4",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if q.kind==1 or q.kind==3: return q.shape"
+      },
+      {
+        "file": "query/mod.lsrk",
+        "line": "4",
+        "class": "3",
+        "was": "3",
+        "became": "4",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if q.kind==1 or q.kind==3: return q.shape"
+      },
+      {
+        "file": "query/mod.lsrk",
+        "line": "4",
+        "class": "3",
+        "was": "1",
+        "became": "2",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if q.kind==1 or q.kind==3: return q.shape"
+      },
+      {
+        "file": "query/mod.lsrk",
+        "line": "4",
+        "class": "3",
+        "was": "1",
+        "became": "0",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if q.kind==1 or q.kind==3: return q.shape"
+      },
+      {
+        "file": "query/mod.lsrk",
+        "line": "4",
+        "class": "3",
+        "was": "3",
+        "became": "2",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if q.kind==1 or q.kind==3: return q.shape"
+      },
+      {
+        "file": "query/mod.lsrk",
+        "line": "5",
+        "class": "3",
+        "was": "0xffffffff",
+        "became": "0xfffffffe",
+        "result": "refused",
+        "seconds": "2",
+        "source": "return 0xffffffff"
+      },
+      {
+        "file": "query/mod.lsrk",
+        "line": "5",
+        "class": "3",
+        "was": "0xffffffff",
+        "became": "0x100000000",
+        "result": "refused",
+        "seconds": "0",
+        "source": "return 0xffffffff"
+      },
+      {
+        "file": "query/mod.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return PcQueryFilter(layers: 0xffffffff, include_sensors: true, has_except: false, except: 0)"
+      },
+      {
+        "file": "query/mod.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "return PcQueryFilter(layers: 0xffffffff, include_sensors: true, has_except: false, except: 0)"
+      },
+      {
+        "file": "query/mod.lsrk",
+        "line": "8",
+        "class": "3",
+        "was": "0",
+        "became": "1",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return PcQueryFilter(layers: 0xffffffff, include_sensors: true, has_except: false, except: 0)"
+      },
+      {
+        "file": "query/mod.lsrk",
+        "line": "8",
+        "class": "3",
+        "was": "0xffffffff",
+        "became": "0x100000000",
+        "result": "refused",
+        "seconds": "0",
+        "source": "return PcQueryFilter(layers: 0xffffffff, include_sensors: true, has_except: false, except: 0)"
+      },
+      {
+        "file": "query/mod.lsrk",
+        "line": "8",
+        "class": "3",
+        "was": "0xffffffff",
+        "became": "0xfffffffe",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return PcQueryFilter(layers: 0xffffffff, include_sensors: true, has_except: false, except: 0)"
+      },
+      {
+        "file": "query/mod.lsrk",
+        "line": "11",
+        "class": "3",
+        "was": "0",
+        "became": "1",
+        "result": "refused",
+        "seconds": "2",
+        "source": "return PcQueryWork(refreshed: 0, movers: 0, candidates: 0, parts: 0, feature_tests: 0)"
+      },
+      {
+        "file": "query/mod.lsrk",
+        "line": "11",
+        "class": "3",
+        "was": "0",
+        "became": "1",
+        "result": "refused",
+        "seconds": "2",
+        "source": "return PcQueryWork(refreshed: 0, movers: 0, candidates: 0, parts: 0, feature_tests: 0)"
+      },
+      {
+        "file": "query/mod.lsrk",
+        "line": "11",
+        "class": "3",
+        "was": "0",
+        "became": "1",
+        "result": "refused",
+        "seconds": "2",
+        "source": "return PcQueryWork(refreshed: 0, movers: 0, candidates: 0, parts: 0, feature_tests: 0)"
+      },
+      {
+        "file": "query/mod.lsrk",
+        "line": "11",
+        "class": "3",
+        "was": "0",
+        "became": "1",
+        "result": "refused",
+        "seconds": "2",
+        "source": "return PcQueryWork(refreshed: 0, movers: 0, candidates: 0, parts: 0, feature_tests: 0)"
+      },
+      {
+        "file": "query/mod.lsrk",
+        "line": "11",
+        "class": "3",
+        "was": "0",
+        "became": "1",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return PcQueryWork(refreshed: 0, movers: 0, candidates: 0, parts: 0, feature_tests: 0)"
+      }
+    ]
+  },
+  "query/geometry.lsrk": {
+    "command": [
+      "kmutate",
+      "query/geometry.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py query/geometry.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "40",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/geometry.tsv"
+    ],
+    "exit": 1,
+    "output": "kmutate: query/geometry.lsrk: 579 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: query/geometry.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED query/geometry.lsrk:366  `>=` -> `>`   if speed>=0.0: normal=pc_point_neg(normal)\n",
+    "rows": [
+      {
+        "file": "query/geometry.lsrk",
+        "line": "37",
+        "class": "1",
+        "was": "kind==2",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if kind==2: return 5+%v*%3+%t*%4"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "45",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc_hull_size(kind:, vertices: count, topology: topology.len)>as_u64(dst.len): return 0"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "45",
+        "class": "1",
+        "was": "pc_hull_size(kind:, vertices: count, topology: topology.len)>as_u64(dst.len)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc_hull_size(kind:, vertices: count, topology: topology.len)>as_u64(dst.len): return 0"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "51",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for i in 0..<vertices.len: dst[5+%i]=vertices[i]"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "66",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for i in 0..<n:"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "70",
+        "class": "1",
+        "was": "count>=3",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if count>=3:"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "86",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for i in 0..<slots:"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "87",
+        "class": "1",
+        "was": "topology[i]>=count",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if topology[i]>=count: return 0"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "96",
+        "class": "1",
+        "was": "topology[cursor+%i]>=count",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if topology[cursor+%i]>=count: return 0"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "131",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not (side>=-1.7763568394002505e-15*pc_point_length(edge)*pc_point_length(relative)): return false"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "131",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not (side>=-1.7763568394002505e-15*pc_point_length(edge)*pc_point_length(relative)): return false"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "148",
+        "class": "1",
+        "was": "squared<best.squared",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if squared<best.squared: return PcClosest(squared:, a:, b:)"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "153",
+        "class": "1",
+        "was": "pc_contains(hull:, p:, edit work:)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc_contains(hull:, p:, edit work:): return p"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "161",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for i in 0..<edges:"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "169",
+        "class": "1",
+        "was": "t<0.0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if t<0.0: t=0.0"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "189",
+        "class": "1",
+        "was": "len<=radius",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if len<=radius: return PcWitness(found: true, travel: 0.0, point: p, normal: pc_point_zero())"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "189",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if len<=radius: return PcWitness(found: true, travel: 0.0, point: p, normal: pc_point_zero())"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "206",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return x>=0.0 and x<=1.0"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "215",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not pc_between(t) or not pc_between(s): return PcClosest(squared: -1.0, a:, b: pair.b)"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "237",
+        "class": "1",
+        "was": "pc_between(t)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc_between(t):"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "239",
+        "class": "1",
+        "was": "pc_has(hull: other, at:, p: point, edit work:)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc_has(hull: other, at:, p: point, edit work:): best=pc_choose(best:, a: point, b: point)"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "287",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return PcWitness(found: true, travel: t, point: pc_point_add(a: b, b: pc_point_mul(a: n, k: s.target)), normal: n)"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "290",
+        "class": "1",
+        "was": "reverse",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if reverse: return pc_hit(s:, t:, a: pc_point_sub(a: b, b: shift), b: v, normal: pc_point_neg(n))"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "303",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for j in 0..<faces:"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "307",
+        "class": "1",
+        "was": "speed<0.0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if speed<0.0:"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "325",
+        "class": "1",
+        "was": "reverse",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if reverse: delta=pc_point_neg(delta)"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "338",
+        "class": "1",
+        "was": "roots.valid",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if roots.valid:"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "339",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for side in 0..<2:"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "346",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if 0.0<=d and d<=pc_point_length(edge):"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "349",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not (s.radius>0.0): n=pc_point_neg(pc_point_unit(velocity))"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "362",
+        "class": "1",
+        "was": "pair.denom==0.0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pair.denom==0.0: continue"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "364",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if speed==0.0: continue"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "366",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "SURVIVED",
+        "seconds": "1",
+        "source": "if speed>=0.0: normal=pc_point_neg(normal)",
+        "equivalence": "Both signs of zero already continued at the speed test two lines above."
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "366",
+        "class": "1",
+        "was": "speed>=0.0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if speed>=0.0: normal=pc_point_neg(normal)"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "381",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if closest.squared<=radius*radius:"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "381",
+        "class": "1",
+        "was": "closest.squared<=radius*radius",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if closest.squared<=radius*radius:"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "384",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if a[2]==1 and f64_from_bits(a[0])==0.0: point=pc_vertex(hull: a, i: 0)"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "384",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if a[2]==1 and f64_from_bits(a[0])==0.0: point=pc_vertex(hull: a, i: 0)"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "388",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "s=pc_vertex_faces(initial: s, a:, b:, reverse: false, edit work:)"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "410",
+        "class": "1",
+        "was": "debug",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if debug:"
+      }
+    ]
+  },
+  "query/request.lsrk": {
+    "command": [
+      "kmutate",
+      "query/request.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py query/request.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "40",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/request.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: query/request.lsrk: 348 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: query/request.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "query/request.lsrk",
+        "line": "3",
+        "class": "1",
+        "was": "planar",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if planar: p.z=0.0"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "34",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "result.hi=GMV3(x: pc_bound(x: low.x, y: high.x, padding:, lower: false), y: pc_bound(x: low.y, y: high.y, padding:, lower: false), z: zmax)"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite3(result.lo) or not gm_finite3(result.hi): result.status=6"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "not gm_finite3(result.lo) or not gm_finite3(result.hi)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite3(result.lo) or not gm_finite3(result.hi): result.status=6"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "46",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if lo.x!=hi.x: step=step<<1"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "69",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if n==4 and not planar:"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "69",
+        "class": "1",
+        "was": "n==4 and not planar",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if n==4 and not planar:"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "69",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if n==4 and not planar:"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "74",
+        "class": "1",
+        "was": "n==4",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if n==4: kind=1"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "84",
+        "class": "1",
+        "was": "(kind==0 or kind==4) and not gm_finite3(b)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if (kind==0 or kind==4) and not gm_finite3(b): return r"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "88",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if kind==0 or kind==5:"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "88",
+        "class": "1",
+        "was": "kind==0 or kind==5",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if kind==0 or kind==5:"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "90",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite(distance) or distance<nil: return r"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "90",
+        "class": "1",
+        "was": "not gm_finite(distance) or distance<nil",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite(distance) or distance<nil: return r"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "92",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if kind==0:"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "92",
+        "class": "1",
+        "was": "kind==0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if kind==0:"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "94",
+        "class": "1",
+        "was": "pc_point_eq(a: q, b: pc_point_zero()) and distance!=nil",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc_point_eq(a: q, b: pc_point_zero()) and distance!=nil: return r"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "99",
+        "class": "1",
+        "was": "p.x>q.x or p.y>q.y or p.z>q.z",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if p.x>q.x or p.y>q.y or p.z>q.z: return r"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "99",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if p.x>q.x or p.y>q.y or p.z>q.z: return r"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "102",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if kind==1 or kind==3:"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "103",
+        "class": "1",
+        "was": "shape.len>dst.len or shape.len<5",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if shape.len>dst.len or shape.len<5:"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "103",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if shape.len>dst.len or shape.len<5:"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "110",
+        "class": "1",
+        "was": "r.words==0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if r.words==0:"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "114",
+        "class": "1",
+        "was": "r.length>f32_to_f64(f32_from_bits(0x7f7fffff))*1.0000000000000009",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if r.length>f32_to_f64(f32_from_bits(0x7f7fffff))*1.0000000000000009:"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "125",
+        "class": "1",
+        "was": "not r.near",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not r.near: return pc_sweep(a: hull, b: other, delta: r.delta, edit work:)"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "125",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not r.near: return pc_sweep(a: hull, b: other, delta: r.delta, edit work:)"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "133",
+        "class": "1",
+        "was": "r.near",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if r.near:"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "147",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "while lo<hi:"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "147",
+        "class": "1",
+        "was": "lo<hi",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "while lo<hi:"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "150",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if old<target or (old==target and keys[mid*%2+%1]<collider):"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "156",
+        "class": "1",
+        "was": "n!=budget",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if n!=budget: count=n+%1"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "162",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc_query_shape(q)!=0xffffffff: return words"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "167",
+        "class": "1",
+        "was": "failed",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if failed:"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "169",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return PcRequest(status: 8, near: false, delta: pc_point_zero(), length: 0.0, distance: 0.0, lo: z, hi: z, words: 0)"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "181",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if order.len<count: return 0xffffffffffffffff"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "182",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for i in 0..<count:"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "183",
+        "class": "1",
+        "was": "i<pos",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i<pos: order[i]=i"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "183",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i<pos: order[i]=i"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "185",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i==pos: order[i]=n"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "185",
+        "class": "1",
+        "was": "i==pos",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i==pos: order[i]=n"
+      }
+    ]
+  },
+  "work.lsrk": {
+    "command": [
+      "kmutate",
+      "work.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py work.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "40",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/work.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: work.lsrk: 10 possible faults, trying 10; unchanged copy passed in 1 s\nkmutate: work.lsrk: 10 seeded, 10 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "work.lsrk",
+        "line": "2",
+        "class": "3",
+        "was": "0",
+        "became": "1",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return PcWork(active_gathers: 0, stamped_slots: 0, joint_visits: 0, constraint_rows: 0, written_rows: 0, published_events: 0)"
+      },
+      {
+        "file": "work.lsrk",
+        "line": "2",
+        "class": "3",
+        "was": "0",
+        "became": "1",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return PcWork(active_gathers: 0, stamped_slots: 0, joint_visits: 0, constraint_rows: 0, written_rows: 0, published_events: 0)"
+      },
+      {
+        "file": "work.lsrk",
+        "line": "2",
+        "class": "3",
+        "was": "0",
+        "became": "1",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return PcWork(active_gathers: 0, stamped_slots: 0, joint_visits: 0, constraint_rows: 0, written_rows: 0, published_events: 0)"
+      },
+      {
+        "file": "work.lsrk",
+        "line": "2",
+        "class": "3",
+        "was": "0",
+        "became": "1",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return PcWork(active_gathers: 0, stamped_slots: 0, joint_visits: 0, constraint_rows: 0, written_rows: 0, published_events: 0)"
+      },
+      {
+        "file": "work.lsrk",
+        "line": "2",
+        "class": "3",
+        "was": "0",
+        "became": "1",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return PcWork(active_gathers: 0, stamped_slots: 0, joint_visits: 0, constraint_rows: 0, written_rows: 0, published_events: 0)"
+      },
+      {
+        "file": "work.lsrk",
+        "line": "2",
+        "class": "3",
+        "was": "0",
+        "became": "1",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return PcWork(active_gathers: 0, stamped_slots: 0, joint_visits: 0, constraint_rows: 0, written_rows: 0, published_events: 0)"
+      },
+      {
+        "file": "work.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "debug",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if debug: cell=value"
+      },
+      {
+        "file": "work.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "debug",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if debug: cell=value"
+      },
+      {
+        "file": "work.lsrk",
+        "line": "17",
+        "class": "1",
+        "was": "debug",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if debug: return prior"
+      },
+      {
+        "file": "work.lsrk",
+        "line": "17",
+        "class": "1",
+        "was": "debug",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if debug: return prior"
+      }
+    ]
+  },
+  "owed.lsrk": {
+    "command": [
+      "kmutate",
+      "owed.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py owed.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/owed.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: owed.lsrk: 228 possible faults, trying 4; unchanged copy passed in 0 s\nkmutate: owed.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "owed.lsrk",
+        "line": "41",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for i in 0..<count:"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "49",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not fresh and edited.len==0 and targeted.len==0: return 0"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "49",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not fresh and edited.len==0 and targeted.len==0: return 0"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "101",
+        "class": "1",
+        "was": "(present&(1<<i))==0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if (present&(1<<i))==0: return i"
+      }
+    ]
+  },
+  "tier_sweep_paths_clamp.lsrk": {
+    "command": [
+      "kmutate",
+      "tier_sweep_paths_clamp.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py tier_sweep_paths_clamp.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/tier_sweep_paths_clamp.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: tier_sweep_paths_clamp.lsrk: 410 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: tier_sweep_paths_clamp.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "tier_sweep_paths_clamp.lsrk",
+        "line": "104",
+        "class": "1",
+        "was": "(dependent and c>0.0) or (not dependent and c<0.0)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if (dependent and c>0.0) or (not dependent and c<0.0):"
+      },
+      {
+        "file": "tier_sweep_paths_clamp.lsrk",
+        "line": "108",
+        "class": "1",
+        "was": "leave==p or ratio<fraction",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if leave==p or ratio<fraction:"
+      },
+      {
+        "file": "tier_sweep_paths_clamp.lsrk",
+        "line": "133",
+        "class": "1",
+        "was": "needed==0xffffffff or s.len<needed",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if needed==0xffffffff or s.len<needed: return 2"
+      },
+      {
+        "file": "tier_sweep_paths_clamp.lsrk",
+        "line": "148",
+        "class": "1",
+        "was": "not done",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "while not done:"
+      }
+    ]
+  },
+  "tier_sweep_paths.lsrk": {
+    "command": [
+      "kmutate",
+      "tier_sweep_paths.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py tier_sweep_paths.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/tier_sweep_paths.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: tier_sweep_paths.lsrk: 266 possible faults, trying 4; unchanged copy passed in 0 s\nkmutate: tier_sweep_paths.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "95",
+        "class": "1",
+        "was": "share",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if share:"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "96",
+        "class": "1",
+        "was": "speed<face.low",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if speed<face.low: face.low=speed"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "126",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not r.carried: return source"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "163",
+        "class": "1",
+        "was": "hi==end",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if hi==end: charge=f32_to_f64(terminal)"
+      }
+    ]
+  },
+  "tier_query.lsrk": {
+    "command": [
+      "kmutate",
+      "tier_query.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py tier_query.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/tier_query.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: tier_query.lsrk: 45 possible faults, trying 4; unchanged copy passed in 0 s\nkmutate: tier_query.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "tier_query.lsrk",
+        "line": "5",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return not full and not reopened and since"
+      },
+      {
+        "file": "tier_query.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return has_collider and not edited and not contained"
+      },
+      {
+        "file": "tier_query.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return not edited and not outlying"
+      },
+      {
+        "file": "tier_query.lsrk",
+        "line": "24",
+        "class": "1",
+        "was": "cursor==0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if cursor==0: return 4"
+      }
+    ]
+  },
+  "schema.lsrk": {
+    "command": [
+      "kmutate",
+      "schema.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py schema.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "40",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/schema.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: schema.lsrk: 665 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: schema.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "schema.lsrk",
+        "line": "68",
+        "class": "1",
+        "was": "index>=1",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index>=1: return 255"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "68",
+        "class": "1",
+        "was": "index>=1",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index>=1: return 255"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "70",
+        "class": "1",
+        "was": "row==PC_ROW_ENTITYKEY",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if row==PC_ROW_ENTITYKEY:"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "71",
+        "class": "1",
+        "was": "index>=2",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index>=2: return 255"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "82",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if row==PC_ROW_VELOCITY3D:"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "85",
+        "class": "1",
+        "was": "row==PC_ROW_FORCES2D",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if row==PC_ROW_FORCES2D:"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "92",
+        "class": "1",
+        "was": "index>=4",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index>=4: return 255"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "94",
+        "class": "1",
+        "was": "row==PC_ROW_MASSPROPS3D",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if row==PC_ROW_MASSPROPS3D:"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "98",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index>=2: return 255"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "100",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if row==PC_ROW_SHAPEREF:"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "101",
+        "class": "1",
+        "was": "index>=2",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index>=2: return 255"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "107",
+        "class": "1",
+        "was": "index>=2",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index>=2: return 255"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "115",
+        "class": "1",
+        "was": "row==PC_ROW_LIMITS",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if row==PC_ROW_LIMITS:"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "115",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if row==PC_ROW_LIMITS:"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "118",
+        "class": "1",
+        "was": "row==PC_ROW_MANIFOLDKEY",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if row==PC_ROW_MANIFOLDKEY:"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "125",
+        "class": "1",
+        "was": "index>=4",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index>=4: return 255"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "130",
+        "class": "1",
+        "was": "row==PC_ROW_MANIFOLDIMPULSE3D",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if row==PC_ROW_MANIFOLDIMPULSE3D:"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "134",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index>=11: return 255"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "139",
+        "class": "1",
+        "was": "row==PC_ROW_JOINTIMPULSE2D",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if row==PC_ROW_JOINTIMPULSE2D:"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "149",
+        "class": "1",
+        "was": "index>=12",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index>=12: return 255"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "151",
+        "class": "1",
+        "was": "row==PC_ROW_REBUILDSTATE",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if row==PC_ROW_REBUILDSTATE:"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "151",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if row==PC_ROW_REBUILDSTATE:"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "155",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index>=15: return 255"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "157",
+        "class": "1",
+        "was": "row==PC_ROW_SOLVERDIAGNOSTICS",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if row==PC_ROW_SOLVERDIAGNOSTICS:"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "158",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index>=20: return 255"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "176",
+        "class": "1",
+        "was": "kind==255",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if kind==255: return r"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "177",
+        "class": "1",
+        "was": "i>=fields.len",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i>=fields.len:"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "177",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i>=fields.len:"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "177",
+        "class": "1",
+        "was": "i>=fields.len",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i>=fields.len:"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "186",
+        "class": "1",
+        "was": "i==2",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i==2: skip=18"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "187",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if row==PC_ROW_IMPACT and i==11 and bits==0x80000000:"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "187",
+        "class": "1",
+        "was": "row==PC_ROW_IMPACT and i==11 and bits==0x80000000",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if row==PC_ROW_IMPACT and i==11 and bits==0x80000000:"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "187",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if row==PC_ROW_IMPACT and i==11 and bits==0x80000000:"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "196",
+        "class": "1",
+        "was": "row>PC_ROW_ROLLINGRESISTANCE",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if row>PC_ROW_ROLLINGRESISTANCE: return 0xffffffff"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "203",
+        "class": "1",
+        "was": "i>=fields.len",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i>=fields.len: return 0xffffffff"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "206",
+        "class": "1",
+        "was": "at==0xffffffff",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if at==0xffffffff: return at"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "207",
+        "class": "1",
+        "was": "kind==0 and word==0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if kind==0 and word==0:"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "209",
+        "class": "1",
+        "was": "i==2",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i==2: skip=18"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "221",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i>=x.len or i>=y.len: return false"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "221",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i>=x.len or i>=y.len: return false"
+      }
+    ]
+  },
+  "tier_inputs.lsrk": {
+    "command": [
+      "kmutate",
+      "tier_inputs.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py tier_inputs.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "40",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/tier_inputs.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: tier_inputs.lsrk: 115 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: tier_inputs.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "5",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not root: return present==read and (not present or gm_pose_eq(a: now, b: raw))"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "5",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not root: return present==read and (not present or gm_pose_eq(a: now, b: raw))"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "5",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not root: return present==read and (not present or gm_pose_eq(a: now, b: raw))"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "5",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not root: return present==read and (not present or gm_pose_eq(a: now, b: raw))"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not present: return false"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if gm_pose_eq(a: now, b: placed): return true"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "gm_pose_eq(a: now, b: placed)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if gm_pose_eq(a: now, b: placed): return true"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not read or not gm_pose_eq(a: now, b: raw): return false"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "9",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite3(raw.t) or not gm_finite3(raw.s): return false"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "9",
+        "class": "1",
+        "was": "not gm_finite3(raw.t) or not gm_finite3(raw.s)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite3(raw.t) or not gm_finite3(raw.s): return false"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite(q.x) or not gm_finite(q.y) or not gm_finite(q.z) or not gm_finite(q.w): return false"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite(q.x) or not gm_finite(q.y) or not gm_finite(q.z) or not gm_finite(q.w): return false"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite(q.x) or not gm_finite(q.y) or not gm_finite(q.z) or not gm_finite(q.w): return false"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite(q.x) or not gm_finite(q.y) or not gm_finite(q.z) or not gm_finite(q.w): return false"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "19",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "let mass=row==PC_ROW_MASSPROPS2D or row==PC_ROW_MASSPROPS3D"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "20",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not root and row>=PC_ROW_RIGIDBODY2D and row<=PC_ROW_MASSPROPS3D: return false"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "20",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not root and row>=PC_ROW_RIGIDBODY2D and row<=PC_ROW_MASSPROPS3D: return false"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "20",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not root and row>=PC_ROW_RIGIDBODY2D and row<=PC_ROW_MASSPROPS3D: return false"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "21",
+        "class": "1",
+        "was": "mass or row==PC_ROW_SHAPEREF",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if mass or row==PC_ROW_SHAPEREF:"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "21",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if mass or row==PC_ROW_SHAPEREF:"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "now.len==0 or prior.len==0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if now.len==0 or prior.len==0: return now.len==prior.len"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "23",
+        "class": "1",
+        "was": "now.len!=0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if now.len!=0: return pc_row_equal(row:, x: now, y: prior)"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "25",
+        "class": "1",
+        "was": "rigid",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if rigid: defaults[4]=1065353216"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if at==0: return 0x80000001"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "at==0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if at==0: return 0x80000001"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "34",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if at==1: return 2"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "43",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not present or not stored: return present==stored"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "43",
+        "class": "1",
+        "was": "not present or not stored",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not present or not stored: return present==stored"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "43",
+        "class": "1",
+        "was": "not present or not stored",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not present or not stored: return present==stored"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "43",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not present or not stored: return present==stored"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if a.kind!=b.kind or a.sensor!=b.sensor: return false"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if a.kind!=b.kind or a.sensor!=b.sensor: return false"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": "a.kind!=b.kind or a.sensor!=b.sensor",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if a.kind!=b.kind or a.sensor!=b.sensor: return false"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if a.kind!=b.kind or a.sensor!=b.sensor: return false"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": "a.kind!=b.kind or a.sensor!=b.sensor",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if a.kind!=b.kind or a.sensor!=b.sensor: return false"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "45",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if a.layers!=b.layers or a.touches!=b.touches: return false"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "45",
+        "class": "1",
+        "was": "a.layers!=b.layers or a.touches!=b.touches",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if a.layers!=b.layers or a.touches!=b.touches: return false"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "45",
+        "class": "1",
+        "was": "a.layers!=b.layers or a.touches!=b.touches",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if a.layers!=b.layers or a.touches!=b.touches: return false"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "45",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if a.layers!=b.layers or a.touches!=b.touches: return false"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "46",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return gm_v3_eq(a: a.offset, b: b.offset) and gm_v3_eq(a: a.extent, b: b.extent)"
+      }
+    ]
+  },
+  "authoring.lsrk": {
+    "command": [
+      "kmutate",
+      "authoring.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py authoring.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/authoring.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: authoring.lsrk: 49 possible faults, trying 4; unchanged copy passed in 0 s\nkmutate: authoring.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "authoring.lsrk",
+        "line": "25",
+        "class": "1",
+        "was": "swept",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if swept: return PC_SWEPT"
+      },
+      {
+        "file": "authoring.lsrk",
+        "line": "41",
+        "class": "1",
+        "was": "joint",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if joint: return 1"
+      },
+      {
+        "file": "authoring.lsrk",
+        "line": "45",
+        "class": "1",
+        "was": "primitive",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if primitive: return PcShape(kind:, extent:, table_kind: 0, ordinal: 0)"
+      },
+      {
+        "file": "authoring.lsrk",
+        "line": "45",
+        "class": "1",
+        "was": "primitive",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if primitive: return PcShape(kind:, extent:, table_kind: 0, ordinal: 0)"
+      }
+    ]
+  },
+  "tier_authoring.lsrk": {
+    "command": [
+      "kmutate",
+      "tier_authoring.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py tier_authoring.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/tier_authoring.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: tier_authoring.lsrk: 98 possible faults, trying 4; unchanged copy passed in 0 s\nkmutate: tier_authoring.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "tier_authoring.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return gm_finite(friction) and friction>=zero and restitution>=zero and restitution<=one"
+      },
+      {
+        "file": "tier_authoring.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return gm_finite(density) and density>zero"
+      },
+      {
+        "file": "tier_authoring.lsrk",
+        "line": "39",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite(arm): return 2"
+      },
+      {
+        "file": "tier_authoring.lsrk",
+        "line": "56",
+        "class": "1",
+        "was": "force",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if force: commands=commands|8"
+      }
+    ]
+  },
+  "tier_kinematic.lsrk": {
+    "command": [
+      "kmutate",
+      "tier_kinematic.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py tier_kinematic.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/tier_kinematic.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: tier_kinematic.lsrk: 164 possible faults, trying 4; unchanged copy passed in 0 s\nkmutate: tier_kinematic.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "tier_kinematic.lsrk",
+        "line": "5",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return not present or active!=1 or not gm_pose_eq(a: old, b: next)"
+      },
+      {
+        "file": "tier_kinematic.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "active!=1",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if active!=1: return false"
+      },
+      {
+        "file": "tier_kinematic.lsrk",
+        "line": "47",
+        "class": "1",
+        "was": "movers[mid]<a",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if movers[mid]<a:"
+      },
+      {
+        "file": "tier_kinematic.lsrk",
+        "line": "51",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if lo<movers.len and movers[lo]==a:"
+      }
+    ]
+  },
+  "registration.lsrk": {
+    "command": [
+      "kmutate",
+      "registration.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py registration.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "40",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/registration.tsv"
+    ],
+    "exit": 1,
+    "output": "kmutate: registration.lsrk: 243 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: registration.lsrk: 40 seeded, 37 refused, 0 timed out, 3 SURVIVED\n  SURVIVED registration.lsrk:63  `>=` -> `>`   if rows[i]>=1024:\n  SURVIVED registration.lsrk:66  `count!=2` -> `false`   if count!=2: return 0\n  SURVIVED registration.lsrk:68  `gc_registration_paged(listed: src.take(n), content: src.take(0), declared: pages.as_slice())!=2` -> `false`   if gc_registration_paged(listed: src.take(n), content: src.take(0), declared: pages.as_slice())!=2: return 0\n",
+    "rows": [
+      {
+        "file": "registration.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": "group==3 and rows.len>0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if group==3 and rows.len>0:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if group==3 and rows.len>0:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if group==3 and rows.len>0:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": "group==3 and rows.len>0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if group==3 and rows.len>0:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if group==3 and rows.len>0:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if group==0 and rows.len>=11:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "group==0 and rows.len>=11",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if group==0 and rows.len>=11:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if group==0 and rows.len>=11:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "group==0 and rows.len>=11",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if group==0 and rows.len>=11:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if (group==1 or group==2) and rows.len>=9:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if (group==1 or group==2) and rows.len>=9:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "(group==1 or group==2) and rows.len>=9",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if (group==1 or group==2) and rows.len>=9:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if (group==1 or group==2) and rows.len>=9:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if (group==1 or group==2) and rows.len>=9:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if (group==1 or group==2) and rows.len>=9:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "(group==1 or group==2) and rows.len>=9",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if (group==1 or group==2) and rows.len>=9:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "49",
+        "class": "1",
+        "was": "group==3 and commands.len>0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if group==3 and commands.len>0:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "49",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if group==3 and commands.len>0:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "49",
+        "class": "1",
+        "was": "group==3 and commands.len>0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if group==3 and commands.len>0:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "49",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if group==3 and commands.len>0:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "52",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if group<1 or group>2 or commands.len<6: return 0"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "52",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if group<1 or group>2 or commands.len<6: return 0"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "52",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if group<1 or group>2 or commands.len<6: return 0"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "52",
+        "class": "1",
+        "was": "group<1 or group>2 or commands.len<6",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if group<1 or group>2 or commands.len<6: return 0"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "52",
+        "class": "1",
+        "was": "group<1 or group>2 or commands.len<6",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if group<1 or group>2 or commands.len<6: return 0"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "52",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if group<1 or group>2 or commands.len<6: return 0"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "52",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if group<1 or group>2 or commands.len<6: return 0"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "56",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for step in 0..<2:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "58",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if step==1: which=group"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "58",
+        "class": "1",
+        "was": "step==1",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if step==1: which=group"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "61",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for i in 0..<n:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "63",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "SURVIVED",
+        "seconds": "1",
+        "source": "if rows[i]>=1024:",
+        "equivalence": "No list entry encodes bare bit 1024. Paged entries also carry the resource bit and a nonzero id."
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "63",
+        "class": "1",
+        "was": "rows[i]>=1024",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if rows[i]>=1024:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "63",
+        "class": "1",
+        "was": "rows[i]>=1024",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if rows[i]>=1024:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "66",
+        "class": "1",
+        "was": "count!=2",
+        "became": "false",
+        "result": "SURVIVED",
+        "seconds": "1",
+        "source": "if count!=2: return 0",
+        "equivalence": "The three static lists reached by this loop each contain exactly two pages, and the fixed local array fits both."
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "66",
+        "class": "1",
+        "was": "count!=2",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if count!=2: return 0"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "66",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if count!=2: return 0"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "68",
+        "class": "1",
+        "was": "gc_registration_paged(listed: src.take(n), content: src.take(0), declared: pages.as_slice())!=2",
+        "became": "false",
+        "result": "SURVIVED",
+        "seconds": "1",
+        "source": "if gc_registration_paged(listed: src.take(n), content: src.take(0), declared: pages.as_slice())!=2: return 0",
+        "equivalence": "This pure validation always returns two on the closed lists. Both declared ids are distinct, present and outside the empty content set."
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "68",
+        "class": "1",
+        "was": "gc_registration_paged(listed: src.take(n), content: src.take(0), declared: pages.as_slice())!=2",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if gc_registration_paged(listed: src.take(n), content: src.take(0), declared: pages.as_slice())!=2: return 0"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "68",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if gc_registration_paged(listed: src.take(n), content: src.take(0), declared: pages.as_slice())!=2: return 0"
+      }
+    ]
+  },
+  "profile.lsrk": {
+    "command": [
+      "kmutate",
+      "profile.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py profile.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "40",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/profile.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: profile.lsrk: 473 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: profile.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "profile.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "data.len<115",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if data.len<115: return PcProfile(stages: 0xffffffff, bytes: 0)"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "data.len<115",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if data.len<115: return PcProfile(stages: 0xffffffff, bytes: 0)"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "13",
+        "class": "1",
+        "was": "low<a.lo",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if low<a.lo: high+=1"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "13",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if low<a.lo: high+=1"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "34",
+        "class": "1",
+        "was": "data[at+%2]>as_u64(sub)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if data[at+%2]>as_u64(sub): return 2"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if n==0xffffffff or end>data.len: return false"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if n==0xffffffff or end>data.len: return false"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "47",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if order==1: return pc_reading(edit data:, at: row+%4, ns:, work:)"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "48",
+        "class": "1",
+        "was": "order==2",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if order==2: break"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "50",
+        "class": "1",
+        "was": "data.len-end<8 or name.len>text.len-profile.bytes",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if data.len-end<8 or name.len>text.len-profile.bytes: return false"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "68",
+        "class": "1",
+        "was": "not pc_profile_record(edit profile:, edit data:, edit text:, name: b\"refresh\", sub:, iter: 0, ns: refresh, work: refreshed)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not pc_profile_record(edit profile:, edit data:, edit text:, name: b\"refresh\", sub:, iter: 0, ns: refresh, work: refreshed): return false"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "68",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not pc_profile_record(edit profile:, edit data:, edit text:, name: b\"refresh\", sub:, iter: 0, ns: refresh, work: refreshed): return false"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "69",
+        "class": "1",
+        "was": "not solve",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not solve: return true"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "69",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not solve: return true"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "71",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if elapsed.lo<refresh.lo: high-=1"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "71",
+        "class": "1",
+        "was": "elapsed.lo<refresh.lo",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if elapsed.lo<refresh.lo: high-=1"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "76",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if a>=5 or b>=5 or count>=5 or data.len<115: return false"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "76",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if a>=5 or b>=5 or count>=5 or data.len<115: return false"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "76",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if a>=5 or b>=5 or count>=5 or data.len<115: return false"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "83",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if points>=5 or supporting>=5 or data.len<115: return false"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "94",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for i in 0..<5:"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "97",
+        "class": "1",
+        "was": "count!=manifolds",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if count!=manifolds: return 1"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "98",
+        "class": "1",
+        "was": "total!=points",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if total!=points: return 2"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "104",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for i in 0..<n:"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "106",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if data[row+%2]==as_u64(sub) and data[row+%3]==0 and data[row+%7]==1 and data[row+%6]==coordinates:"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "107",
+        "class": "1",
+        "was": "pc_phase_cmp(data:, at: row, text:, name: b\"velocity\", sub:, iter: 0)==1",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc_phase_cmp(data:, at: row, text:, name: b\"velocity\", sub:, iter: 0)==1: velocity=true"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "108",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc_phase_cmp(data:, at: row, text:, name: b\"refresh\", sub:, iter: 0)==1: refresh=true"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "109",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc_phase_cmp(data:, at: row, text:, name: b\"relax\", sub:, iter: 0)==1: relax=true"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "109",
+        "class": "1",
+        "was": "pc_phase_cmp(data:, at: row, text:, name: b\"relax\", sub:, iter: 0)==1",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc_phase_cmp(data:, at: row, text:, name: b\"relax\", sub:, iter: 0)==1: relax=true"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "109",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc_phase_cmp(data:, at: row, text:, name: b\"relax\", sub:, iter: 0)==1: relax=true"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "110",
+        "class": "1",
+        "was": "not velocity",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not velocity: return 3+3*sub"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "110",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not velocity: return 3+3*sub"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "110",
+        "class": "1",
+        "was": "not velocity",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not velocity: return 3+3*sub"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "111",
+        "class": "1",
+        "was": "not refresh",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not refresh: return 4+3*sub"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "120",
+        "class": "1",
+        "was": "i>=25",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i>=25: at=119+%(i-%25)*%8"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "129",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==1:"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "132",
+        "class": "1",
+        "was": "op==2",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==2:"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "141",
+        "class": "1",
+        "was": "cursor<p.stages",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if cursor<p.stages:"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "146",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for k in 0..<25:"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "147",
+        "class": "1",
+        "was": "k>=i and data[k*4+3]!=0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if k>=i and data[k*4+3]!=0:"
+      }
+    ]
+  },
+  "cold.lsrk": {
+    "command": [
+      "kmutate",
+      "cold.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py cold.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/cold.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: cold.lsrk: 170 possible faults, trying 4; unchanged copy passed in 0 s\nkmutate: cold.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "cold.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if c.action==4:"
+      },
+      {
+        "file": "cold.lsrk",
+        "line": "38",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if low==c.cursor.low: h=c.cursor.high"
+      },
+      {
+        "file": "cold.lsrk",
+        "line": "55",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i<rows and columns!=0 and j>=columns:"
+      },
+      {
+        "file": "cold.lsrk",
+        "line": "64",
+        "class": "1",
+        "was": "c.action==3",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if c.action==3:"
+      }
+    ]
+  },
+  "held.lsrk": {
+    "command": [
+      "kmutate",
+      "held.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py held.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/held.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: held.lsrk: 260 possible faults, trying 4; unchanged copy passed in 0 s\nkmutate: held.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "held.lsrk",
+        "line": "49",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b==root:"
+      },
+      {
+        "file": "held.lsrk",
+        "line": "52",
+        "class": "1",
+        "was": "work[n+%other]==0xffffffff",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if work[n+%other]==0xffffffff:"
+      },
+      {
+        "file": "held.lsrk",
+        "line": "79",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite3(x) or not gm_finite3(y): return 1"
+      },
+      {
+        "file": "held.lsrk",
+        "line": "96",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if planes[at]==peer and pc_f(src: planes, i: at+%1)==n.x and pc_f(src: planes, i: at+%2)==n.y and pc_f(src: planes, i: at+%3)==n.z: return used"
+      }
+    ]
+  },
+  "turning.lsrk": {
+    "command": [
+      "kmutate",
+      "turning.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py turning.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "2",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/turning.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: turning.lsrk: 214 possible faults, trying 4; unchanged copy passed in 0 s\nkmutate: turning.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "turning.lsrk",
+        "line": "43",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if endpoint<=0.0 and c.lo>c.clock+c.elapsed:"
+      },
+      {
+        "file": "turning.lsrk",
+        "line": "101",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if r.room>=c.error or c.clock==c.first:"
+      },
+      {
+        "file": "turning.lsrk",
+        "line": "112",
+        "class": "1",
+        "was": "gm_q_dot(a: goal, b: placed)<zero",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if gm_q_dot(a: goal, b: placed)<zero: sign=-1.0"
+      },
+      {
+        "file": "turning.lsrk",
+        "line": "133",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return ((a|b)&127)==PC_SWEPT"
+      }
+    ]
+  }
+}

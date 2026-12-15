@@ -1,9 +1,5 @@
 // Zero ingress is None, zero observed is the missing second reading.
 // Both store complemented finite bits so signed zero survives copying.
-record EaArrival:
-	ingress: u64
-	observed: u64
-
 fn ea_absent() -> EaArrival:
 	facets no_gc
 	return EaArrival(ingress: 0, observed: 0)

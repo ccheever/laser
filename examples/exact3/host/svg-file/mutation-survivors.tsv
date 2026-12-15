@@ -1,0 +1,10 @@
+file	line	was	became	reason
+lib.lsrk	17	<	<=	At pos equal to length every nonempty prefix fails the fit guard and the fallback returns false just as loop exit does.
+lib.lsrk	24	<	<=	The comment terminator search starts at pos plus four. Its result is either minus one or at least four.
+lib.lsrk	29	<	<=	A declaration at offset zero starts with a less-than sign so its closing greater-than sign cannot be at offset zero.
+lib.lsrk	37	>	>=	The extra assignment at equality only writes 4096 back to n when it already holds 4096.
+xml.lsrk	164	<	<=	A CDATA terminator search starts nine bytes beyond the current input position. Its result cannot be zero.
+attribute.lsrk	49	>	>=	No 128-byte name can match. The longest field in the pinned style table is color_interpolation_filters at 27 bytes and dash replacement preserves length.
+text.lsrk	15	>	>=	The trim start is always a UTF-8 scalar boundary. At j equal to i the continuation-byte predicate is false and the loop never decrements past i.
+natural.lsrk	59	a<p	true	The only extra parse is the empty suffix when a equals p. num_parse_f64 returns status 1 there, so n and the four output slots stay unchanged.
+cascade.lsrk	83	parts[1]>parts[0]	true	For a valid XML row c<=d. The extra branch is only an empty style span. svg_inline accepts empty UTF-8, copies zero bytes and returns zero declarations. svg_apply_inline then does nothing.

@@ -1,0 +1,172 @@
+{
+  "pins": {
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe"
+  },
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "k_sha256": "96658d554e1eddb1706ee485098fcbfeba8eac84500a900748f31b7c29573174",
+  "vectors_sha256": "bc5fa0889e157030327fd9de904a602896760030659c7e3048ff00f94c0a05aa",
+  "rung1": {
+    "commands": [
+      "laser verify assets.lsrk --lean",
+      "laser build assets.lsrk --lean --release --emit-abi abi --static-lib libassets.a"
+    ],
+    "approved": 2984,
+    "residual": 1643
+  },
+  "rung3": {
+    "contract-lower": {
+      "command": "cargo test --offline --locked -p contract-lower",
+      "passed": 205,
+      "ignored": 3
+    },
+    "exact-core-eval": {
+      "command": "cargo test --offline --locked -p exact-core-eval",
+      "passed": 25,
+      "ignored": 0
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc -O --edition=2024 axes.rs && ./axes",
+      "cargo build --offline --locked --message-format=json -p contract-lower",
+      "rustc --edition=2024 harvest.rs with Cargo artifacts && ./harvest <requests.tsv",
+      "rustc --edition=2024 --test svg.rs with Cargo artifacts && ./svg --nocapture --test-threads=1",
+      "rustc --edition=2024 --test confined.rs && ./confined --nocapture",
+      "laser test suite.lsrk",
+      "laser build suite.lsrk --target=wasm32 --release --lean with each test exported",
+      "node wasm.js 235",
+      "laser test mut.lsrk with independent copies of each changed function and its callers"
+    ],
+    "vectors": {
+      "axes": 61,
+      "colorerr": 11,
+      "color": 9,
+      "fontdecl": 10,
+      "sounddecl": 6,
+      "hint": 326,
+      "value": 17,
+      "tag": 12,
+      "missing_case": 18,
+      "role": 235,
+      "draw": 60,
+      "targets": 8,
+      "form": 2,
+      "family": 21,
+      "faces": 8,
+      "wav": 93,
+      "raster": 21,
+      "path": 48,
+      "svg": 97,
+      "confined": 5
+    },
+    "total": 1068,
+    "three_arm": 235,
+    "wasm": 235,
+    "refused": [
+      [
+        "publication",
+        "if total==0: return 0",
+        "if total==0: return 1",
+        "test_cl_assets_commit_fault_0"
+      ],
+      [
+        "font_axes",
+        "low>high",
+        "low>=high",
+        "test_cl_assets_axes_24_fault_1"
+      ],
+      [
+        "font_axes",
+        "if pairs.len<4",
+        "if pairs.len<3",
+        "test_cl_assets_short_axes_fault_2"
+      ],
+      [
+        "font_axes",
+        "size<=s.len-start",
+        "size<s.len-start",
+        "test_cl_assets_axes_0_fault_3"
+      ],
+      [
+        "images",
+        "b\"loading\"",
+        "b\"loadinG\"",
+        "test_cl_assets_hint_16_fault_4"
+      ],
+      [
+        "color_profile",
+        "b\"saturation\"",
+        "b\"Saturation\"",
+        "test_cl_assets_color_0_fault_5"
+      ],
+      [
+        "bundled",
+        "b\"GIF89a\"",
+        "b\"GIF89b\"",
+        "test_cl_assets_raster_0_fault_6"
+      ],
+      [
+        "sounds",
+        "rate>96000",
+        "rate>=96000",
+        "test_cl_assets_wav_72_fault_7"
+      ],
+      [
+        "icon_svg",
+        "if mixed:",
+        "if not mixed:",
+        "test_cl_assets_svg_1_fault_8"
+      ],
+      [
+        "svg_notes",
+        "if id==12:",
+        "if id==22:",
+        "test_cl_assets_svg_21_fault_9"
+      ],
+      [
+        "svg_property",
+        "if rule: return svg_ci",
+        "if not rule: return svg_ci",
+        "test_cl_assets_svg_9_fault_10"
+      ],
+      [
+        "confined",
+        "suffix.len<6",
+        "suffix.len<16",
+        "test_cl_assets_cleanup_fault_11"
+      ],
+      [
+        "fonts",
+        "if overlaps: continue",
+        "if not overlaps: continue",
+        "test_cl_assets_faces_0_fault_12"
+      ],
+      [
+        "families",
+        "b\"-apple-system\"",
+        "b\"Xapple-system\"",
+        "test_cl_assets_family_0_fault_13"
+      ],
+      [
+        "targets",
+        "if svg!=0 and not svg_eq(s: name,t: b\"watchos\")",
+        "if svg!=0",
+        "test_cl_assets_draw_8_fault_14"
+      ],
+      [
+        "roles",
+        "c==46 or c==95",
+        "c==46",
+        "test_cl_assets_role_224_fault_15"
+      ],
+      [
+        "icons",
+        "b\"icon|\"",
+        "b\"icon!\"",
+        "test_cl_assets_form_0_fault_16"
+      ]
+    ]
+  }
+}

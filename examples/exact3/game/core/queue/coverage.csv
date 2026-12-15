@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/core/src/input_recording.rs,137,src,partial,1,queue/input_recording.lsrk queue/owner.lsrk,Lease state and pending policy. Adapter integration under test.
+game/core/src/queued_tests.rs,95,test,untouched,0,,Interface mapped
+game/core/src/sim/inputs.rs,196,src,partial,1,queue/inputs.lsrk queue/log.lsrk,Admission and log. Rust materializes opaque game values and pending events.
+game/core/tests/development.rs,192,test,untouched,0,,Interface mapped
+game/core/tests/held.rs,215,test,untouched,0,,Interface mapped
+game/core/tests/input_current.rs,277,test,untouched,0,,Interface mapped
+game/core/tests/queued.rs,95,test,untouched,0,,Interface mapped

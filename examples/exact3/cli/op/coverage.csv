@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-cli/op/src/lib.rs,376,src,untouched,0,,Interface specified
+cli/op/src/lib.rs,376,src,partial,2,json.lsrk diag.lsrk request.lsrk envelope.lsrk records.lsrk vendor/base/text.lsrk,Host Handler and panic formatting. Rust materializes borrowed values after K lookup

@@ -1,0 +1,8 @@
+pub fn test_plan_loop() -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<2:
+		var dst: Arena[u8]=arena_new(0)
+		if not dst.push(1): return false
+		i+=1
+	return true

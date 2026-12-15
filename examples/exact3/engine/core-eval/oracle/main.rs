@@ -7,6 +7,10 @@ fn random(seed: &mut u64) -> u32 {
     (*seed >> 32) as u32
 }
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("bench") {
+        return bench();
+    }
+    locale_diff();
     numbers();
     strings_diff();
     let mut seed = 41;
@@ -118,4 +122,75 @@ fn numbers() {
         }
     }
     println!("4105 numeric inputs x 4 modes");
+}
+fn bench() {
+    use std::{hint::black_box, time::Instant};
+    let mut seed = 37;
+    let pairs: Vec<_> = (0..1024)
+        .map(|i| {
+            let s = format!("prefix{}海", random(&mut seed));
+            (
+                s.clone() + if i % 2 == 0 { "😀" } else { "a" },
+                s.as_str().to_owned() + "\u{e000}",
+            )
+        })
+        .collect();
+    let run = |laser| {
+        let t = Instant::now();
+        let mut total = 0i64;
+        for _ in 0..64 {
+            for (a, b) in black_box(&pairs) {
+                let v = if laser {
+                    k::ce_order(a.as_bytes(), b.as_bytes()).unwrap()
+                } else {
+                    strings::order(a, b) as i32
+                };
+                total += black_box(v) as i64
+            }
+        }
+        (t.elapsed().as_nanos(), total)
+    };
+    println!("UTF-16 order 65536 pairs, rust_ns k_ns rust_repeat_ns");
+    for i in 0..5 {
+        let (a, b) = if i % 2 == 0 {
+            (run(false), run(true))
+        } else {
+            let k = run(true);
+            (run(false), k)
+        };
+        let c = run(false);
+        assert_eq!(a.1, b.1);
+        assert_eq!(a.1, c.1);
+        println!("{} {} {}", a.0, b.0, c.0);
+    }
+}
+fn locale_diff(){
+    let mut dst=[0;4096];
+    let mut errors=0;
+    let mut total=0;
+    for file in std::fs::read_dir(concat!(env!("S"),"/ref/vectors")).unwrap(){
+        let file=file.unwrap().path();
+        if !file.file_name().unwrap().to_str().unwrap().starts_with("fmt-")||file.extension().unwrap()!="bin"{continue}
+        let data=std::fs::read(file.with_extension("data")).unwrap();
+        let bytes=std::fs::read(&file).unwrap();
+        let mut s=&bytes[..];
+        let mut i=0;
+        while !s.is_empty(){
+            let f=s[4] as u32;
+            let a=u32::from_le_bytes(s[28..32].try_into().unwrap()) as usize;
+            let n=u32::from_le_bytes(s[40..44].try_into().unwrap()) as usize;
+            let want=&s[44+a..44+a+n];
+            let args=&s[44..44+a];
+            let got=k::ce_format(f,args,&data,&mut dst).unwrap();
+            if (s[20]==1 && got!=u32::MAX)||(s[20]==0 && dst.get(..got as usize)!=Some(want)){
+                if errors<15 {eprintln!("{file:?} {i} {f} {} want {} got {got} {}",String::from_utf8_lossy(args),String::from_utf8_lossy(want),String::from_utf8_lossy(dst.get(..got as usize).unwrap_or(&[])))}
+                errors+=1;
+            }
+            s=&s[44+a+n..];
+            total+=1;
+            i+=1
+        }
+    }
+    println!("{total} formatter vectors, {errors} differences");
+    assert_eq!(errors,0);
 }

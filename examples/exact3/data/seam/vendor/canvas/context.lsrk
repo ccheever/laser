@@ -1,0 +1,175 @@
+// Frames in the caller's stack contain a matrix and the line/paint
+// values. The last word names the dash record in the output, or zero.
+// The current path survives save and restore.
+fn canvas_reset(edit frame: Slice[f64]) -> unit:
+	for i in 0..<12:
+		frame[i]=0.0
+	frame[0]=1.0
+	frame[3]=1.0
+	frame[6]=1.0
+	frame[7]=10.0
+	frame[9]=1.0
+	return
+
+fn canvas_change(op: u32,a: Slice[f64],was: canvas_Matrix,edit frame: Slice[f64],edit outline: Slice[u32]) -> bool:
+	var step=canvas_identity()
+	if op==91:
+		step.e=a[0]
+		step.f=a[1]
+	else if op==92:
+		step.a=a[0]
+		step.d=a[1]
+	else if op==4 or op==93: step=canvas_transform(a)
+	else if op==2: step=canvas_transform(frame)
+	var now=step
+	let replace=op==2 or op==4 or op==94
+	if not replace: now=canvas_matrix_then(t: was,m: step)
+	let changed=was.a!=now.a or was.b!=now.b or was.c!=now.c or was.d!=now.d or was.e!=now.e or was.f!=now.f
+	if changed:
+		let _=canvas_matrix_operands(m: now,edit dst: frame)
+	if outline[0]==0 or outline[0]==6: return changed
+	var v: FixedArray[f64,6]=fixed_new()
+	var t: FixedArray[f64,6]=fixed_new()
+	let _=canvas_matrix_operands(m: step,edit dst: v.as_mut_slice())
+	var ok=canvas_matrix_invertible(was) and canvas_matrix_invertible(now)
+	if op==91:
+		t[0]=1.0
+		t[3]=1.0
+		t[4]= -step.e
+		t[5]= -step.f
+	else if op==92:
+		t[0]=1.0/f32_to_f64(canvas_single(step.a))
+		t[3]=1.0/f32_to_f64(canvas_single(step.d))
+	else:
+		if op!=2:
+			for i in 0..<6:
+				v[i]=f32_to_f64(canvas_single(v[i]))
+		ok=ok and canvas_opposite(m: v.as_slice(),clamp: false,edit dst: t.as_mut_slice())
+	if not ok:
+		let _=canvas_outline(edit state: outline,op: 3,args: a.take(0))
+		return changed
+	if replace:
+		let _=canvas_matrix_operands(m: was,edit dst: v.as_mut_slice())
+		let _=canvas_through(edit state: outline,m: v.as_slice())
+	let _=canvas_through(edit state: outline,m: t.as_slice())
+	return changed
+
+fn canvas_style(op: u32,v: f64,edit frame: Slice[f64]) -> bool:
+	var k=6
+	if op==17: k=7
+	if op==19: k=8
+	if op==20: k=9
+	if op==23: k=10
+	if k<8 and v<=0.0: return false
+	if k==9 and (v<0.0 or v>1.0): return false
+	if k==10 and v<0.0: return false
+	if frame[k]==v: return false
+	frame[k]=v
+	return true
+
+fn canvas_call_arity(op,n: u32) -> bool:
+	if op==18: return true
+	if op==90: return n==4
+	if op==91 or op==92: return n==2
+	if op==93: return n==6
+	if op==94: return n==0
+	if n!=canvas_arity(op): return false
+	return (op>=1 and op<=4) or op==14 or op==17 or op==19 or op==20 or op==23 or (op>=40 and op<=45) or (op>=50 and op<=55)
+
+// A byte selects the current or a detached path. Each call is a code,
+// a byte count of operands and those little-endian f64s. A zero return
+// discards the call batch. Eight means no list was published.
+@export_abi
+fn canvas_record(s: Slice[u8],edit stack: Slice[f64],edit segments: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len==0 or s[0]>1 or stack.len<12 or dst.len<8: return 0
+	let detached=s[0]==1
+	var pos=canvas_writer_new(edit dst:)
+	var used=8
+	var frame=0
+	let _=canvas_reset(edit frame: stack)
+	var outline: FixedArray[u32,12]=fixed_new()
+	var path=canvas_empty_path()
+	var a: FixedArray[f64,6]=fixed_new()
+	var raw: FixedArray[u64,510]=fixed_new()
+	var at=1
+	while at<s.len:
+		if pos==0 or used==0 or s.len-at<2: return 0
+		var op=as_u32(s[at])
+		let count=as_u32(s[at+1])
+		var n=count
+		at+=2
+		if not canvas_call_arity(op:,n:) or n>(s.len-at)/8: return 0
+		var ok=true
+		for i in 0..<count:
+			let x=canvas_at(s:,at:)
+			if not canvas_finite(x) or (op==18 and x<0.0): ok=false
+			if i<6: a[i]=x
+			raw[i]=canvas_bits(s:,at:)
+			at+=8
+		if not ok: continue
+		let m=canvas_transform(stack.tail(frame))
+		if op==1:
+			if stack.len-frame<24: return 0
+			for i in 0..<12:
+				stack[frame+12+i]=stack[frame+i]
+			frame+=12
+		else if op==3 or op==40:
+			if op==3:
+				frame=0
+				let _=canvas_reset(edit frame: stack)
+			if not detached:
+				path=canvas_empty_path()
+				for i in 0..<12:
+					outline[i]=0
+		else if op==2 or op==4 or op>=91:
+			if op==2:
+				if frame==0: continue
+				frame-=12
+			var parked: FixedArray[u32,12]=fixed_new()
+			var changed=false
+			if detached:
+				changed=canvas_change(op:,a: a.as_slice(),was: m,edit frame: stack.tail_mut(frame),edit outline: parked.as_mut_slice())
+			else:
+				changed=canvas_change(op:,a: a.as_slice(),was: m,edit frame: stack.tail_mut(frame),edit outline: outline.as_mut_slice())
+			if op!=2:
+				if not changed: continue
+				op=4
+				n=6
+				for j in 0..<6:
+					raw[j]=f64_to_bits(stack[frame+j])
+		else if op==18:
+			if n%2==1:
+				for i in 0..<count:
+					raw[n+i]=raw[i]
+				n=n*2
+			stack[frame+11]=0.0
+			if n!=0: stack[frame+11]=u32_to_f64(pos)
+		else if op<40:
+			if not canvas_style(op:,v: a[0],edit frame: stack.tail_mut(frame)): continue
+		else if op==90 or op<=45:
+			if detached:
+				used=canvas_add_segment(edit dst: segments,pos: used,op:,m: canvas_identity(),a: a.as_slice().take(n),edit path:,edit outline: outline.as_mut_slice())
+			else:
+				pos=canvas_add_segment(edit dst:,pos:,op:,m:,a: a.as_slice().take(n),edit path:,edit outline: outline.as_mut_slice())
+			continue
+		else:
+			if not canvas_matrix_invertible(m): continue
+			if detached and op<=52:
+				if used>segments.len: return 0
+				pos=canvas_paint_path(edit dst:,pos:,m:,segments: segments.take(used))
+				if pos==0: return 0
+				op+=35
+			if (op==51 or op==86) and stack[frame+11]!=0.0 and canvas_rectangle(outline.as_slice()):
+				raw[0]=0
+				if detached: raw[0]=f64_to_bits(1.0)
+				pos=canvas_writer_op(edit dst:,pos:,code: 46,values: raw.as_slice().take(1))
+				if pos==0: return 0
+		pos=canvas_write_call(edit dst:,pos:,code: op,n:,raw: raw.as_slice())
+	if used==0: return 0
+	return pos
+
+fn canvas_write_call(edit dst: Slice[u8],pos,code,n: u32,raw: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if n>raw.len: return 0
+	return canvas_writer_op(edit dst:,pos:,code:,values: raw.take(n))

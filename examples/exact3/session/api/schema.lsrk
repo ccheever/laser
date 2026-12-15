@@ -1,0 +1,184 @@
+// Record field modes: = required, ? nullable, - omit None, ! omit default.
+// | externally tagged enum, * sequence. 00 foreign or Value, 01 string,
+// 02 u64, 03 bool, 04 u32, 05 unit, 07 u8. Other IDs select rows below.
+fn sa_schema(s: Slice[u8], p, id: u32, edit v: SaVisit, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	// Request
+	if id==10: return sa_member(s:, p:, row: b"seq=02 op=11", edit v:, edit dst:)
+	// Op
+	if id==11: return sa_member(s:, p:, row: b"|selection=12 style_trace=13 design=05 published_site=01 selected=14 studio=15 post=00 run=05 sync=00 state=00 screen=05 layout=60 show?01 answer=16 answer_report=16 take_work=05 take_cancelled=05 take_revision=05 resize=00 acknowledge=00 refuse=00 open=01 start_open=17 wait_handle=18 handles=05 start_verify=19 url=05 turns=02 input=00 type=20 outstanding=05 wait=21 reopen=01 style=22 set_style=23 edit_style=24 edit_token=25 edit_host_token=26 undo_host=27 host=28 reopen_host=29 close=05 record=34 why=01 calls=05 mounted=61 mounted_at=00 mounted_at_revision=30", edit v:, edit dst:)
+	// Selection
+	if id==12: return sa_member(s:, p:, row: b"host?01 query=00", edit v:, edit dst:)
+	// StyleTrace
+	if id==13: return sa_member(s:, p:, row: b"target=01 property=01", edit v:, edit dst:)
+	// Selected
+	if id==14: return sa_member(s:, p:, row: b"expected=00 property?01", edit v:, edit dst:)
+	// Studio
+	if id==15: return sa_member(s:, p:, row: b"op=00 bounds?00", edit v:, edit dst:)
+	// Delivery
+	if id==16: return sa_member(s:, p:, row: b"capability=00 reply=00", edit v:, edit dst:)
+	// StartOpen
+	if id==17: return sa_member(s:, p:, row: b"host=01 url=01", edit v:, edit dst:)
+	// WaitHandle
+	if id==18: return sa_member(s:, p:, row: b"handle=01 within_ms=02", edit v:, edit dst:)
+	// StartVerify
+	if id==19: return sa_member(s:, p:, row: b"depth?04 states?02 merge?01", edit v:, edit dst:)
+	// Type
+	if id==20: return sa_member(s:, p:, row: b"test_id=01 text=01", edit v:, edit dst:)
+	// Wait
+	if id==21: return sa_member(s:, p:, row: b"until=31 within_ms=02 host-01", edit v:, edit dst:)
+	// Style
+	if id==22: return sa_member(s:, p:, row: b"test_id=01 property=01", edit v:, edit dst:)
+	// SetStyle
+	if id==23: return sa_member(s:, p:, row: b"test_id=01 property=01 value=00", edit v:, edit dst:)
+	// EditStyle
+	if id==24: return sa_member(s:, p:, row: b"host?01 test_id?01 property=01 value=00 expect?01", edit v:, edit dst:)
+	// EditToken
+	if id==25: return sa_member(s:, p:, row: b"name=01 value=01", edit v:, edit dst:)
+	// EditHostToken
+	if id==26: return sa_member(s:, p:, row: b"host=01 name=01 value=01 range?00", edit v:, edit dst:)
+	// UndoHost
+	if id==27: return sa_member(s:, p:, row: b"host=01 expect?01", edit v:, edit dst:)
+	// Host
+	if id==28: return sa_member(s:, p:, row: b"host=01 record=00", edit v:, edit dst:)
+	// ReopenHost
+	if id==29: return sa_member(s:, p:, row: b"host=01 checkpoint=01", edit v:, edit dst:)
+	// MountedAtRevision
+	if id==30: return sa_member(s:, p:, row: b"place=00 source_revision=01", edit v:, edit dst:)
+	// Until
+	if id==31: return sa_member(s:, p:, row: b"|state=32 presented?02 shows=20 settled=02", edit v:, edit dst:)
+	// WaitState
+	if id==32: return sa_member(s:, p:, row: b"expression=01 plan=62 names=63 read=00", edit v:, edit dst:)
+	// Code
+	if id==33: return sa_member(s:, p:, row: b"|closed=05 out-of-order=05 malformed=05 unknown-checkpoint=05 not-reproduced=05 missed=05 no-host=05 busy=05 edit-refused=05", edit v:, edit dst:)
+	// Range
+	if id==34: return sa_member(s:, p:, row: b"|last=05 at=01 since?01", edit v:, edit dst:)
+	// Reply
+	if id==35: return sa_member(s:, p:, row: b"seq=02 checkpoint=01 result=36", edit v:, edit dst:)
+	// AnswerResult
+	if id==36: return sa_member(s:, p:, row: b"|Ok=37 Err=38", edit v:, edit dst:)
+	// Answer
+	if id==37: return sa_member(s:, p:, row: b"|selection=00 studio=00 style_trace=00 design=01 selected=00 published_site=00 state=84 screen=84 layout=00 shown=00 handle=40 handles=64 open_done=41 verdict=00 delivery_report=39 typed?03 answered=00 work=60 tickets=61 revision=00 opened=00 url=01 reopened_host=42 turns=60 held=01 host=00 edited=43 style_set=44 style_edited=45 token_edited=46 style=85 closed=60 unsaved=47 record=65 why=48 calls=66 mounted=60 located?00", edit v:, edit dst:)
+	// Refused
+	if id==38: return sa_member(s:, p:, row: b"code=33 message=01", edit v:, edit dst:)
+	// DeliveryReport
+	if id==39: return sa_member(s:, p:, row: b"verdict=00 refusal-01", edit v:, edit dst:)
+	if id==40 or id==41 or id==99: return sa_handles(s:, p:, id:, edit v:, edit dst:)
+	// ReopenedHost
+	if id==42: return sa_member(s:, p:, row: b"url=01 text_verified=03", edit v:, edit dst:)
+	// Edited
+	if id==43: return sa_member(s:, p:, row: b"diff=63 design=01 host=00 edit=01 place-52 undid-01", edit v:, edit dst:)
+	// StyleSet
+	if id==44: return sa_member(s:, p:, row: b"|Ok=63 Err=50", edit v:, edit dst:)
+	// StyleEdited
+	if id==45: return sa_member(s:, p:, row: b"|Ok=51 Err=00", edit v:, edit dst:)
+	// TokenEdited
+	if id==46: return sa_member(s:, p:, row: b"diff=63 design=01 edit=01", edit v:, edit dst:)
+	// Unsaved
+	if id==47: return sa_member(s:, p:, row: b"hosts=60 ended=49", edit v:, edit dst:)
+	// WhyResult
+	if id==48: return sa_member(s:, p:, row: b"|Ok=74 Err=01", edit v:, edit dst:)
+	// Ended
+	if id==49: return sa_member(s:, p:, row: b"unsaved=02 refused=02 unconfirmed=02 within_ms=02 unstored_replies!02 store_close-01", edit v:, edit dst:)
+	// EditRefused
+	if id==50: return sa_member(s:, p:, row: b"target=03 message=01", edit v:, edit dst:)
+	// EditedStyle
+	if id==51: return sa_member(s:, p:, row: b"diff=63 edit=01 place=52", edit v:, edit dst:)
+	// EditPlace
+	if id==52: return sa_member(s:, p:, row: b"file=01 start=02 end=02 was=01", edit v:, edit dst:)
+	// Called
+	if id==53: return sa_member(s:, p:, row: b"ticket=02 target=01 source=01 args=01 settled=01", edit v:, edit dst:)
+	// Recorded
+	if id==54: return sa_member(s:, p:, row: b"turn=02 checkpoint=01 input=55 arrival-00 handler=56 writes=67 issued=68 cancelled=61 completed?02 commit=57 url=01 revisions=58 mounted=A1 unmounted=A1", edit v:, edit dst:)
+	// Input
+	if id==55: return sa_member(s:, p:, row: b"|studio=00 scroll=86 clock=87 open=88 press=89 type=90 back=05 deliver=91 edit=92 style=93 other=94", edit v:, edit dst:)
+	// Handler
+	if id==56: return sa_member(s:, p:, row: b"|action=95 lands=96 router=05 absent=05", edit v:, edit dst:)
+	// Commit
+	if id==57: return sa_member(s:, p:, row: b"|accepted=05 refused=97 reply_refused=97 door=98", edit v:, edit dst:)
+	// Revisions
+	if id==58: return sa_member(s:, p:, row: b"engine=02 presented=02", edit v:, edit dst:)
+	// Written
+	if id==59: return sa_member(s:, p:, row: b"path=01 old?01 new=01 at?01", edit v:, edit dst:)
+	// ForeignList
+	if id==60: return sa_member(s:, p:, row: b"*00", edit v:, edit dst:)
+	// Tickets
+	if id==61: return sa_member(s:, p:, row: b"*02", edit v:, edit dst:)
+	// Bytes
+	if id==62: return sa_member(s:, p:, row: b"*07", edit v:, edit dst:)
+	// Strings
+	if id==63: return sa_member(s:, p:, row: b"*01", edit v:, edit dst:)
+	// Handles
+	if id==64: return sa_member(s:, p:, row: b"*40", edit v:, edit dst:)
+	// Records
+	if id==65: return sa_member(s:, p:, row: b"*54", edit v:, edit dst:)
+	// Calls
+	if id==66: return sa_member(s:, p:, row: b"*53", edit v:, edit dst:)
+	// Writes
+	if id==67: return sa_member(s:, p:, row: b"*59", edit v:, edit dst:)
+	// Requests
+	if id==68: return sa_member(s:, p:, row: b"*69", edit v:, edit dst:)
+	// Issued
+	if id==69: return sa_member(s:, p:, row: b"ticket=02 method=01 url=01 target=01", edit v:, edit dst:)
+	// Cited
+	if id==70: return sa_member(s:, p:, row: b"turn=02 checkpoint=01 input=55", edit v:, edit dst:)
+	// Settled
+	if id==71: return sa_member(s:, p:, row: b"how=72 by=70 because=01", edit v:, edit dst:)
+	// How
+	if id==72: return sa_member(s:, p:, row: b"|completed=05 cancelled=05 refused_at_door=05", edit v:, edit dst:)
+	// Requested
+	if id==73: return sa_member(s:, p:, row: b"ticket=02 issued=70 handler=56 from?01 settled?71", edit v:, edit dst:)
+	// Why
+	if id==74: return sa_member(s:, p:, row: b"|build=00 request=73 provenance_expired=75 state=76 node=77 absent=78", edit v:, edit dst:)
+	// ProvenanceExpired
+	if id==75: return sa_member(s:, p:, row: b"ticket=02 generation-02 cap_bytes=02 uncertain!03", edit v:, edit dst:)
+	// Stated
+	if id==76: return sa_member(s:, p:, row: b"path=01 written?80 launched?01 earlier=81 declared?01", edit v:, edit dst:)
+	// Noded
+	if id==77: return sa_member(s:, p:, row: b"subject=01 node=02 mount=A0 declared?01 mounted?70 handler?56 abandoned_request-01", edit v:, edit dst:)
+	// Absent
+	if id==78: return sa_member(s:, p:, row: b"subject=01 declarations=82", edit v:, edit dst:)
+	// Excluded
+	if id==79: return sa_member(s:, p:, row: b"declared?01 use_id-04 caller-A2 kind?01 at?01 now?01 reads=83", edit v:, edit dst:)
+	if id==80: return sa_pair(s:, p:, edit v:, edit dst:)
+	// Mount, list of mounts and caller place, referenced by A0..A2.
+	if id==100: return sa_member(s:, p:, row: b"site=02 use_id-04 keys=63", edit v:, edit dst:)
+	if id==101: return sa_member(s:, p:, row: b"*A0", edit v:, edit dst:)
+	if id==102: return sa_member(s:, p:, row: b"file=01 start=04 end=04", edit v:, edit dst:)
+	// Citations
+	if id==81: return sa_member(s:, p:, row: b"*70", edit v:, edit dst:)
+	// Exclusions
+	if id==82: return sa_member(s:, p:, row: b"*79", edit v:, edit dst:)
+	// Reads
+	if id==83: return sa_member(s:, p:, row: b"*76", edit v:, edit dst:)
+	// Lines
+	if id==84: return sa_member(s:, p:, row: b"|Ok=63 Err=01", edit v:, edit dst:)
+	// OptionalText
+	if id==85: return sa_member(s:, p:, row: b"|Ok?01 Err=01", edit v:, edit dst:)
+	// Scroll
+	if id==86: return sa_member(s:, p:, row: b"target=01 offset?01", edit v:, edit dst:)
+	// Clock
+	if id==87: return sa_member(s:, p:, row: b"by_ms?01", edit v:, edit dst:)
+	// Open
+	if id==88: return sa_member(s:, p:, row: b"url=01", edit v:, edit dst:)
+	// Press
+	if id==89: return sa_member(s:, p:, row: b"target=01", edit v:, edit dst:)
+	// Typed
+	if id==90: return sa_member(s:, p:, row: b"target=01 text=01", edit v:, edit dst:)
+	// Deliver
+	if id==91: return sa_member(s:, p:, row: b"ticket=02 reply=01", edit v:, edit dst:)
+	// Token
+	if id==92: return sa_member(s:, p:, row: b"token=01", edit v:, edit dst:)
+	// StyleInput
+	if id==93: return sa_member(s:, p:, row: b"target=01 property=01 value=09", edit v:, edit dst:)
+	// Other
+	if id==94: return sa_member(s:, p:, row: b"kind=01", edit v:, edit dst:)
+	// Action
+	if id==95: return sa_member(s:, p:, row: b"name=01 at?01", edit v:, edit dst:)
+	// Lands
+	if id==96: return sa_member(s:, p:, row: b"target=01 at?01", edit v:, edit dst:)
+	// Cause
+	if id==97: return sa_member(s:, p:, row: b"cause=01", edit v:, edit dst:)
+	// Door
+	if id==98: return sa_member(s:, p:, row: b"verdict=01", edit v:, edit dst:)
+	return 2

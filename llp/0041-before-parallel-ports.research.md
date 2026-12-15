@@ -284,3 +284,269 @@ shows why reading mutated state on that path is unreliable. Keep a single
 owner for release, publication and cleanup until a particular port
 demonstrates equivalent lifetimes. These questions can be addressed on
 the affected subsystems while other teams port independent work.
+
+## Native port repairs
+
+[observed] On 2026-12-15 the plan/schema probe from port 4c2a6677
+pushed a u64 into a one-byte arena in both C builds at c0cffe59.
+Pilot refused. After filling 128 slots in a 1032-byte arena, C refused
+slot 129 and Pilot accepted it. The inline capacity ignored the budget
+and heap growth charged the entire doubling. Constrain the capacity in
+both places, counting complete aligned elements. Keep zero unlimited
+and leave the length and contents intact on refusal. Pilot checks
+multiplication and reserves fallibly. The fast path still compares
+length with capacity. See the [runtime](../crates/laser-emit-c/src/rt_h.rs)
+and [driver regressions](../crates/laser-cli/tests/outcomes/native.rs).
+
+[observed] Apple ar rejected the D flag. Two native archives made
+with rcs and ZERO_AR_DATE=1 from the same object dated 2007 then 2012
+were byte-identical and linked. The [native driver](../crates/laser-emit-c/src/cc_driver.rs)
+uses that combination on macOS. The ThinLTO path retains its explicit
+llvm-ar requirement. Repeating the base/order release build with
+/usr/bin/ar also gave byte-identical archives.
+
+[observed] The C type fallback for i64 and bool slices selected a
+read-only byte pointer. In a scratch copy of base/order at 4c2a6677,
+using i64 keys directly, removing the unsigned casts and adding a
+negative key below i32 minimum passed three tests in Pilot, both
+native modes and Wasm. The lane's Rust driver passed 3,000 permutations
+and 9,000 searches with direct signed slices. The regression also calls
+the generated Rust wrapper with i64::MIN and checks neighboring slots
+of editable i64 and bool slices. These are correctness results only.
+
+## Counted field bounds
+
+[observed] At the same port revision, deleting four explicit width
+locals from plan/schema rows reduced Lean approvals from 900 to 272
+of 935 sites. The [checker](../lean/LaserCheck/LaserCheck/Checker.lean)
+requires a stable, exactly linearizable upper bound. A direct field
+read becomes opaque in the witness. [Field lowering](../crates/laser-ir/src/field_reads.rs)
+now captures a direct u32 end field of an eligible copy record on
+entry, reusing a surviving guard if possible. Existing guards get
+proof slots first. A write invalidates reuse. The body can still
+change the record, and while conditions still read it on each test.
+
+[observed] The direct form recovered 900 approvals with 35 residuals.
+The one-field sum probe retained its overflow check and failed
+no_trap as expected. Exhausting the proof slots still rejected the
+cutpoint. The generator compiled for native and Wasm. With a real
+32-byte arena in place of the 124-cell preload, the six table tests
+against Exact3 fa6a2bcc passed in Pilot and both native modes. Changing
+the wire stride, iterator, row count or cell store broke respectively
+four, three, five and four tests. The unpatched compiler failed the
+rollback test. No production change follows from these results.
+
+## Exact3 correctness reports
+
+[observed] The [port report at 4c2a6677](https://github.com/ccheever/laser/blob/4c2a66775011eb1ac34a64e0082efbec87f74ba0/examples/exact3/feedback/COMPILER-REQUESTS.md)
+groups 55 lanes into 43 requests. On c0cffe59 the isolated comparison
+and eight in-range forms in 01 passed all three execution modes. The
+three invalid forms reported LSR0102, LSR0105 and LSR0106. The two
+short windows in that file expect false. [Checked windows](0041.005-byte-windows-and-calls.rfc.md#checked-windows)
+instead require a bounds trap, which all modes produced. Check,
+verify, build and test rejected both undefined functions, the unknown
+method in 02 and a reference to an unimported sibling function.
+On 378c10b the C host in 05 returned −5 with the typed slice and
+all five budgets in 06 matched explicit integer expectations.
+
+[observed] The [additional driver cases](../crates/laser-cli/tests/outcomes/reports.rs)
+cover the following repairs on 2026-12-15.
+
+- For 03 the C emitter prints f32 literals with a float suffix.
+  With no outer numeric context a left floating literal takes the
+  width of its typed peer. Check the half-ulp tie at one and the next
+  representable increment, in both operand orders, keeping f64 separate.
+  All four reduced comparisons passed in native, Pilot and Wasm.
+  Pilot also implements eager boolean bitwise operations (28).
+- For 04 the Wasm link places the stack first. Clang rejects an
+  optimized frame larger than the configured stack, by default 65536
+  bytes. This is a per-frame diagnostic. It does not establish total
+  stack use. The 65552-byte frame failed at default size. With 131072
+  or 1048576 bytes and host memory grown to provide an output slot,
+  it returned 49. Both separate and inline linker arguments work.
+  Unknown Wasm build flags now fail (30).
+- For 05 the Rust generator omits both declarations and wrappers
+  when no matching type exists. This removes formerly emitted
+  signatures using u64 in place of arena and fixed-array storage.
+  The C API remains available. Existing one-word frame handles retain
+  the unsafe Rust interface.
+- For 07 the name table diagnoses both declaration sites before
+  elaborating bodies. For 08 record and sum member recovery consumes
+  an unexpected keyword. The port's field input terminated with
+  LSR0002 under a bounded runner.
+- For 19 the freestanding Wasm u64 product uses 32-bit halves.
+  Two nonzero high halves imply overflow. Otherwise at most one
+  cross term survives. Adding the low carry fits u64. Check that
+  high word before writing the result. The linked module has no
+  imports. Compare valid products, refusal status and prior output
+  against BigInt just below and above the limit in both orders.
+- For 32 the native object key now includes function visibility and
+  export status. A caller linked after adding the export, failed
+  after removal and linked again after a warm restoration.
+
+[observed] A scratch game/math build at 4c2a6677 used Exact3 fa6a2bcc.
+All 15 suite tests passed across Pilot and both native modes. The Rust
+oracle agreed on 103,512 native and 103,512 Wasm cases, 16,384 downstream
+sampling cases, four record schemas, 20,480 codec windows, array checks
+and two overflow refusals. The build retained 139 checks of 743.
+Evidence lives under Laser-Exact3.ANQppM/compiler-next/finish.EAPQkP/report,
+including game6.log, critical6.log, wasm6.log and published/check.log.
+These tests establish neither performance parity nor adoption.
+
+## Counted loop expressions
+
+[observed] Request 11 of the [port report](https://github.com/ccheever/laser/blob/4c2a66775011eb1ac34a64e0082efbec87f74ba0/examples/exact3/feedback/COMPILER-REQUESTS.md)
+covered 31 lanes. The [loop lowering](../crates/laser-ir/src/elaborate_stmt.rs)
+captures a u32 end that is hard to linearize or that the body can
+change. It evaluates a checked start before the end, including when
+the end calls a helper that edits the start variable. The [write
+walk](../crates/laser-ir/src/loop_writes.rs) also drives the verifier.
+Simple stable linear forms retain their original guards. A captured
+end, including an ordinary call result, gets a spare proof slot after
+user values, contract results and field snapshots. A full pack can
+still require a named local or a smaller function.
+
+[observed] On the four original sources, replay now accepts both
+spellings of the five ranges with seven of seven approvals each.
+For the repeated length and pop example, all three sites pass.
+The upper bound after a successful index check can mention length
+on both sides. Its coefficients cancel. The [Lean checker](../lean/LaserCheck/LaserCheck/Checker.lean)
+still drops that hypothesis on a subsequent edit. Recording the
+cancelled names in the [producer](../crates/laser-verify/src/farkas.rs)
+keeps later certificate indices aligned. Rust callers should build
+linear inequalities with LinIneq::from_terms. The internal occurrence
+information is now required as well as the normalized coefficients.
+
+[observed] On the two loops over count + 1, the [witness builder](../crates/laser-verify/src/witness_stmt.rs)
+restores the declared range after a successful assignment, including
+a constant offset. The subtraction passes. Addition overflow and
+both fixed array accesses retain runtime checks. The [driver tests](../crates/laser-cli/tests/outcomes/loops.rs)
+exercise count 19, 20 and u32::MAX through the native wrapper. Editing
+an arena can change the validity of a later read even when the loop
+extent is stable. A clear and partial refill traps. Growth does not
+extend the trip count. The [negative certification cases](../crates/laser-cli/tests/outcomes/loops.rs)
+retain the shrinking call and the full proof pack. No checker rule
+changed.
+
+[observed] The standalone native and Wasm build diagnostics now use
+the K declaration and loop lines and name failed callees. A verdict
+covers a whole function. The [reporter](../crates/laser-cli/src/feedback.rs)
+lists the possible loops and distinguishes a failed callee without
+asserting that the caller would pass independently. Native multi-file
+builds retain the module and add function names.
+
+[observed] In scratch copies of eight assembled inputs from Exact3
+310118ca, removing 61 one-use bound locals produced 267 certification
+failures including callers on c3e1cbf. The inputs were location, color,
+engine/core/eval, game/audio, game/core/base, game/data, game/input
+and the vendor color copy in motion. The direct forms went from
+3,949 to 7,679 approved sites out of 11,107 with zero certification
+failures. The 21 unmodified comparison inputs retained 11,723 of
+15,768 approvals. These are overlapping inputs. These counts measure
+proof coverage and say nothing about runtime parity.
+
+## Module graph targets
+
+[observed] Request 10 of the [port report](https://github.com/ccheever/laser/blob/4c2a66775011eb1ac34a64e0082efbec87f74ba0/examples/exact3/feedback/COMPILER-REQUESTS.md)
+combined several limits. A complete K record, sum or constant now
+suffices for a [declaration file](../crates/laser-syntax/src/compact/mod.rs).
+A private type still cannot be imported. A blank file, bare import
+or incomplete declaration is still an error.
+
+[observed] A K or Beam entry can select the matching native target or
+Wasm32 for a graph of portable modules. [Graph builds](../crates/laser-cli/src/build_cmd/wasm_graph.rs)
+use native discovery and existing proof replay across every module.
+For Wasm the [driver](../crates/laser-emit-c/src/wasm.rs) gives Clang
+one C translation unit per module and places any shim in the entry
+unit. Private names stay local. No native object cache is consulted
+for Wasm output. The build reports aggregate check counts. The
+[CLI tests](../crates/laser-cli/tests/outcomes/targets.rs) cover
+duplicate private names, explicit exports, a custom section, calls
+through another module, and refusal of a failed private proof after
+a successful build. The old Wasm output survives that failure.
+
+[inferred] Keep the [target-sized integer](0041.004-target-sized-integers.rfc.md)
+trial separate. Cross-file usize needs a width decision for every
+module, interface and witness, including batch replay. The current
+graph loader rejects it. Entry-file selection does not change the
+surface available to scripts or add K imports from the standard library.
+
+[observed] On port revision [3980f2a7](https://github.com/ccheever/laser/tree/3980f2a7436f7793ce6b18b751389655d471979f/examples/exact3),
+six entry graphs built with Lean on native64 and Wasm32. The inputs
+were block band edges, grid names, render schedule projection, depth
+fit, builders and contract frames. Each trial placed the original
+shared declarations and text provider next to the importing files,
+without changing the sources. The Wasm modules required zero imports.
+Node checked 2,048 calls each for the signed band packer, grid line
+encoding, tile bounds in two graphs and frame capacity, plus both
+scheduled pass constructors. The capacity comparison used next
+power of two and the declared maximum. No adoption or performance
+claim follows from these checks.
+
+## Invariants on dynamic loops
+
+[observed] [Requests 44 and 45](https://github.com/ccheever/laser/blob/ff3c572c6e5741613aaaebf9c3cf221f6aa1b16e/examples/exact3/feedback/COMPILER-REQUESTS.md)
+arrived while testing 966e659. The earlier closed-call fix diagnosed
+the displaced clause as an unknown function. With 966e659 the
+[frontend](../crates/laser-syntax/src/compact/statements.rs) leaves the
+whole condition of a loop with clauses for Beam to lower. This keeps the
+clauses at the head of the loop. Misplaced clauses now have a placement
+error. Unknown identifiers in K contracts get normal name lookup.
+Requires, ensures and invariants require boolean conditions.
+
+[observed] A loop header containing a call or index can produce a
+sequence of statements ending in a conditional exit. Pilot must execute
+that guard before checking the invariant on each entered iteration.
+The IR carries the length of that prefix, maintained during drop
+insertion and field capture. This adds guard_len to the Rust While
+variant. The [tests](../crates/laser-cli/tests/outcomes/loops.rs)
+cover zero iterations, short circuits, continue, comments, two clauses,
+entry failure and preservation failure. A proof obligation still applies
+at the loop head. Invariants are proof inputs and Pilot assertions.
+An unproved invariant does not automatically create a native assertion
+or fail a build that makes no certification claim.
+
+[observed] At Exact3 port 3980f2a7 the route oracle join and device
+sources.order produce 2,339 and 2,983 lines. Both pass check, verify,
+native and Wasm builds with the original loop spellings. Respectively
+1,644/1,896 and 1,183/2,663 sites passed Lean replay. The remaining
+checks stay live. One route test and eleven device tests passed all
+three execution arms. Replacing depth <= 128 with depth > 0 in
+rtJson produced LEAN_CUTPOINT_FAIL at the loop on line 513. Other
+unproved clauses, including rtQuoted, gd_replay and gd_sessions,
+remain visible. Request 45 was fixed separately in c3e1cbf by giving
+the writable row test a separate executable.
+
+[observed] The updated port report also identifies the formula behind
+request 03. Using the original sw_compose before 9fe613e08, with only
+entry visibility changed, a new sweep compared the script x coordinate
+for 300 point sizes (6 through 80.75 by quarters) and 601 widths
+(0 through 600 divided by 9) cycling tags 7, 8 and 9. The Rust
+calculation was width + max(pt * 0.14, 1.5) * 0.35 at f32 precision.
+The 378c10b8-era compiler differed on 8,868 of 180,300 coordinates
+on each of native and Wasm. The fix on the compiler branch yielded
+zero differences on both. This is a separate grid from the lane's
+5,335 mismatches. It checks one coordinate, not full formula layouts.
+
+## Writeback for edit arguments
+
+[observed] At 966e659 a call to bump(edit n: pair.left) passed check
+and updated a temporary. Both native and Pilot left pair.left at 4
+after a successful increment. The same caller could edit an immutable
+input, a let binding and the index of a counted loop. This can hide
+a port defect even when every execution arm agrees.
+
+[observed] The [argument checker](../crates/laser-ir/src/elaborate_stmt.rs)
+now requires a writable variable or edit parameter in K. It rejects
+a value expression, temporary, field, loop index or read-only binding
+with LSR1003. The supported spelling for an individual field is to
+copy it to a var, edit that local, then assign it back. Writable slices
+and row views mutate the borrowed contents, so an immutable descriptor
+still works. Ordinary Beam call rules are unchanged.
+
+[observed] The [tests](../crates/laser-cli/tests/outcomes/edits.rs)
+exercise local and imported functions including repeated builds,
+forwarding, explicit writeback and borrowed slice updates. The same
+21 assembled Exact3 inputs used for loop comparisons plus route and
+device passed check with no diagnostics. No field projection syntax
+or writeback ordering has been added.

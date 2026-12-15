@@ -1,0 +1,49 @@
+pub fn test_gd_publication() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32, 1024]=fixed_new()
+	var b: FixedArray[u32, 1024]=fixed_new()
+	var x: FixedArray[u8, 128]=fixed_new()
+	var y: FixedArray[u8, 128]=fixed_new()
+	if not gd_init(edit w: a.as_mut_slice(), generation: 1, caps: 0): return false
+	if not gd_init(edit w: b.as_mut_slice(), generation: 1, caps: 0): return false
+	if not gd_surface(edit w: a.as_mut_slice(), id: 8, attach: true): return false
+	if not gd_reset(edit w: a.as_mut_slice(), generation: 1): return false
+	if not gd_attached(w: a.as_slice(), id: 8): return false
+	let mark=a[0]
+	if gd_prepare(edit w: a.as_mut_slice(), native: true, runs: true, web: false)!=0: return false
+	if gd_prepare(edit w: b.as_mut_slice(), native: false, runs: false, web: false)!=0: return false
+	if gd_commit(edit w: a.as_mut_slice()): return false
+	if gd_reset(edit w: a.as_mut_slice(), generation: 2): return false
+	let h=gd_handle(edit w: a.as_mut_slice(), index: 19, generation: 1)
+	let other=gd_handle(edit w: b.as_mut_slice(), index: 19, generation: 1)
+	let ac=gd_alloc(edit w: a.as_mut_slice(), n: 2)
+	let bc=gd_alloc(edit w: b.as_mut_slice(), n: 2)
+	a[ac]=3
+	b[bc]=3
+	a[ac+1]=h
+	b[bc+1]=other
+	if gd_add(edit w: a.as_mut_slice(), c: ac, aux: 0)!=0: return false
+	if gd_add(edit w: b.as_mut_slice(), c: bc, aux: 0)!=0: return false
+	a[45]=2
+	b[45]=2
+	if gd_changes_equal(edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit x: x.as_mut_slice(), edit y: y.as_mut_slice(), debug: true)!=1: return false
+	if not gd_cancel(edit w: a.as_mut_slice()) or a[0]!=mark: return false
+	if gd_cancel(edit w: a.as_mut_slice()): return false
+	if not gd_commit(edit w: b.as_mut_slice()): return false
+	if gd_commit(edit w: b.as_mut_slice()): return false
+	if gd_lookup(w: b.as_slice(), m: b[12], kind: 3, key: 19)!=bc: return false
+	if not gd_reset(edit w: b.as_mut_slice(), generation: 2): return false
+	return gd_lookup(w: b.as_slice(), m: b[12], kind: 3, key: 19)==0
+
+pub fn test_gd_files() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32, 1]=fixed_new()
+	for end in 1..<5:
+		for outcome in 2..<4:
+			state[0]=0
+			if gd_files(edit state: state.as_mut_slice(), completion: 0)!=1: return false
+			for i in 1..<end:
+				if gd_files(edit state: state.as_mut_slice(), completion: 1)!=i+1: return false
+			if gd_files(edit state: state.as_mut_slice(), completion: outcome)!=4+outcome: return false
+			if gd_files(edit state: state.as_mut_slice(), completion: 1)!=4+outcome: return false
+	return true

@@ -1,0 +1,198 @@
+// Documents use little-endian u32 slots including the raw bits of floats.
+// A zero version followed by UTF-8 is a diagnostic. Only publish the returned
+// prefix. Negative results mean insufficient workspace or an invalid encoder input.
+fn scene_put32(edit dst: Slice[u8], i: u32, v: u32) -> unit:
+	dst[i]=as_u8(v)
+	dst[i+1]=as_u8(v>>8)
+	dst[i+2]=as_u8(v>>16)
+	dst[i+3]=as_u8(v>>24)
+
+fn scene_exgl_error(edit dst: Slice[u8], msg: Slice[u8]) -> i64:
+	if dst.len<4 or dst.len-4<msg.len: return -1
+	let _=scene_put32(edit dst:, i: 0, v: 0)
+	for j in 0..<msg.len:
+		dst[4+j]=msg[j]
+	return 4+as_i64(msg.len)
+
+fn scene_finite(bits: u32) -> bool:
+	return (bits&0x7f800000)!=0x7f800000
+
+fn scene_decode_glyph(raw: Slice[u8], i: u32, rich: bool, size: u32, edit dst: Slice[u8], p: u32) -> i64:
+	let x=raw.read_u32_le(i+2)
+	let y=raw.read_u32_le(i+6)
+	var advance: u32=0
+	var start: u32=0
+	var end: u32=0
+	if rich:
+		advance=raw.read_u32_le(i+10)
+		start=raw.read_u32_le(i+14)
+		end=raw.read_u32_le(i+18)
+	if not scene_finite(x) or not scene_finite(y) or not scene_finite(advance):
+		return scene_exgl_error(edit dst:, msg: b"non-finite exgl float")
+	if start>end or end>size:
+		return scene_exgl_error(edit dst:, msg: b"invalid exgl glyph source range")
+	if dst.len-p<24: return -1
+	let _=scene_put32(edit dst:, i: p, v: raw.read_u16_le(i))
+	let _=scene_put32(edit dst:, i: p+4, v: x)
+	let _=scene_put32(edit dst:, i: p+8, v: y)
+	let _=scene_put32(edit dst:, i: p+12, v: advance)
+	let _=scene_put32(edit dst:, i: p+16, v: start)
+	let _=scene_put32(edit dst:, i: p+20, v: end)
+	return 0
+
+@export_abi
+pub fn scene_decode_exgl(raw: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if raw.len<12: return scene_exgl_error(edit dst:, msg: b"truncated exgl header")
+	if raw.read_u32_le(0)!=0x4c475845: return scene_exgl_error(edit dst:, msg: b"bad exgl magic")
+	let version=raw.read_u16_le(4)
+	if version<1 or version>3: return scene_exgl_error(edit dst:, msg: b"unsupported exgl version")
+	let lines=raw.read_u32_le(8)
+	var i: u32=12
+	var size: u32=0
+	var run_width: u32=12
+	var glyph_width: u32=10
+	if version==3: run_width=17
+	if version>=2:
+		glyph_width=22
+		if raw.len<16: return scene_exgl_error(edit dst:, msg: b"truncated u32")
+		size=raw.read_u32_le(i)
+		i+=4
+		if raw.len-i<size: return scene_exgl_error(edit dst:, msg: b"truncated source_text")
+		let tail=raw.tail(i)
+		let text=tail.take(size)
+		if not scene_utf8(text): return scene_exgl_error(edit dst:, msg: b"invalid utf-8 source_text")
+	if dst.len<16 or dst.len-16<size: return -1
+	let _=scene_put32(edit dst:, i: 0, v: version)
+	let _=scene_put32(edit dst:, i: 4, v: raw.read_u16_le(6)&1)
+	let _=scene_put32(edit dst:, i: 8, v: size)
+	for j in 0..<size:
+		dst[12+j]=raw[i+j]
+	i+=size
+	let _=scene_put32(edit dst:, i: 12+size, v: lines)
+	var p=16+size
+	if lines>(raw.len-i)/24: return scene_exgl_error(edit dst:, msg: b"truncated exgl lines")
+	for line in 0..<lines:
+		if dst.len-p<24: return -1
+		for j in 0..<5:
+			if raw.len-i<4: return scene_exgl_error(edit dst:, msg: b"truncated u32")
+			let bits=raw.read_u32_le(i)
+			if not scene_finite(bits): return scene_exgl_error(edit dst:, msg: b"non-finite exgl float")
+			let _=scene_put32(edit dst:, i: p, v: bits)
+			i+=4
+			p+=4
+		if raw.len-i<4: return scene_exgl_error(edit dst:, msg: b"truncated u32")
+		let runs=raw.read_u32_le(i)
+		let _=scene_put32(edit dst:, i: p, v: runs)
+		i+=4
+		p+=4
+		if runs>(raw.len-i)/run_width: return scene_exgl_error(edit dst:, msg: b"truncated exgl runs")
+		for run in 0..<runs:
+			if raw.len-i<8: return scene_exgl_error(edit dst:, msg: b"truncated u32")
+			let font=raw.read_u32_le(i+4)
+			if not scene_finite(font): return scene_exgl_error(edit dst:, msg: b"non-finite exgl font size")
+			if version==3 and raw.len-i==12: return scene_exgl_error(edit dst:, msg: b"truncated u8")
+			if raw.len-i<run_width: return scene_exgl_error(edit dst:, msg: b"truncated u32")
+			if dst.len-p<20: return -1
+			var color: u32=0
+			var deco: u32=0
+			if version==3:
+				color=raw.read_u32_le(i+8)
+				deco=as_u32(raw[i+12])
+			let _=scene_put32(edit dst:, i: p, v: raw.read_u32_le(i))
+			let _=scene_put32(edit dst:, i: p+4, v: font)
+			let _=scene_put32(edit dst:, i: p+8, v: color)
+			let _=scene_put32(edit dst:, i: p+12, v: deco)
+			i+=run_width
+			let count=raw.read_u32_le(i-4)
+			let _=scene_put32(edit dst:, i: p+16, v: count)
+			p+=20
+			if count>(raw.len-i)/glyph_width: return scene_exgl_error(edit dst:, msg: b"truncated exgl glyphs")
+			for glyph in 0..<count:
+				let err=scene_decode_glyph(raw:, i:, rich: version>=2, size:, edit dst:, p:)
+				if err!=0: return err
+				i+=glyph_width
+				p+=24
+	if i!=raw.len: return scene_exgl_error(edit dst:, msg: b"trailing exgl bytes")
+	return as_i64(p)
+
+// Diagnose the first bad quartet in Rust's order after the shared decoder refuses.
+fn scene_exgl_padding(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<s.len:
+		if base_six(s[i])==64: return s[i]==61 and i%4>=2
+	return false
+
+fn scene_exgl_failure(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if scene_exgl_padding(s): return scene_exgl_error(edit dst:, msg: b"invalid base64 padding")
+	return scene_exgl_error(edit dst:, msg: b"invalid base64 digit")
+
+@export_abi
+pub fn scene_decode_exgl64(s: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if s.len==0 or s.len%4!=0: return scene_exgl_error(edit dst:, msg: b"invalid base64 length")
+	let n=base_decode64(s:, edit dst: scratch)
+	if n==-1: return -1
+	if n<0: return scene_exgl_failure(s:, edit dst:)
+	let raw=scratch.take(as_u32(n))
+	return scene_decode_exgl(raw:, edit dst:)
+
+@export_abi
+pub fn scene_encode_exgl(doc: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if doc.len<16: return -2
+	let version=doc.read_u32_le(0)
+	let rtl=doc.read_u32_le(4)
+	let size=doc.read_u32_le(8)
+	if version<1 or version>3 or rtl>1 or size>doc.len-16: return -2
+	if version==1 and (rtl!=0 or size!=0): return -2
+	let tail=doc.tail(12)
+	let text=tail.take(size)
+	if not scene_utf8(text): return -2
+	let lines=doc.read_u32_le(12+size)
+	if dst.len<12: return -1
+	let _=scene_put32(edit dst:, i: 0, v: 0x4c475845)
+	let _=scene_put32(edit dst:, i: 4, v: version|(rtl<<16))
+	let _=scene_put32(edit dst:, i: 8, v: lines)
+	var p: u32=12
+	var i=16+size
+	var glyph_width: u32=10
+	var run_width: u32=12
+	if version==3: run_width=17
+	if version>=2:
+		if dst.len<16 or dst.len-16<size: return -1
+		glyph_width=22
+		let _=scene_put32(edit dst:, i: 12, v: size)
+		for j in 0..<size:
+			dst[16+j]=text[j]
+		p+=4+size
+	for line in 0..<lines:
+		if doc.len-i<24: return -2
+		if dst.len-p<24: return -1
+		for j in 0..<24:
+			dst[p+j]=doc[i+j]
+		let runs=doc.read_u32_le(i+20)
+		p+=24
+		i+=24
+		for run in 0..<runs:
+			if doc.len-i<20 or doc.read_u32_le(i+12)>255: return -2
+			if dst.len-p<run_width: return -1
+			for j in 0..<(run_width-4):
+				dst[p+j]=doc[i+j]
+			let count=doc.read_u32_le(i+16)
+			p+=run_width
+			let _=scene_put32(edit dst:, i: p-4, v: count)
+			i+=20
+			if count>(doc.len-i)/24: return -2
+			if count>(dst.len-p)/glyph_width: return -1
+			for glyph in 0..<count:
+				if doc.read_u32_le(i)>65535: return -2
+				dst[p]=doc[i]
+				dst[p+1]=doc[i+1]
+				for j in 2..<glyph_width:
+					dst[p+j]=doc[i+j+2]
+				i+=24
+				p+=glyph_width
+	if i!=doc.len: return -2
+	return as_i64(p)

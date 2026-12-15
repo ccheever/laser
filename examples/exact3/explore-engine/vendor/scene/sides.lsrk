@@ -1,0 +1,111 @@
+// The packet has a 56-byte header, 20-byte node changes, 12-byte
+// removals, child IDs, 12-byte Text rows, then the UTF-8 arena.
+// Check each vector before traversing it. Other side types are unsupported.
+fn scene_ranges(b: Slice[u8], edit d: SceneDelta) -> u32:
+	if b.len<56: return 7
+	d.whole=b.read_u32_le(32)!=0
+	d.roots=b.read_u32_le(36)
+	d.nodes=b.read_u32_le(40)
+	let nr=b.read_u32_le(44)
+	let nc=b.read_u32_le(48)
+	let nt=b.read_u32_le(52)
+	if d.nodes>(b.len-56)/20: return 7
+	d.removals=56+d.nodes*20
+	if nr>(b.len-d.removals)/12: return 7
+	d.children=d.removals+nr*12
+	if nc>(b.len-d.children)/4: return 7
+	d.texts=d.children+nc*4
+	if nt>(b.len-d.texts)/12: return 7
+	d.arena=d.texts+nt*12
+	return 0
+
+fn scene_delta_rows(b: Slice[u8], d: SceneDelta) -> u32:
+	facets no_gc, fuel
+	let nc=b.read_u32_le(48)
+	if d.roots>nc: return 7
+	let nodes=d.nodes
+	for j in 0..<nodes:
+		let at=56+j*20
+		let off=b.read_u32_le(at+12)
+		if off>nc or b.read_u32_le(at+16)>nc-off: return 7
+	let bytes=b.len-d.arena
+	var pos=d.texts
+	var err: u32=0
+	while pos<d.arena:
+		let id=b.read_u32_le(pos)
+		let off=b.read_u32_le(pos+4)
+		let size=b.read_u32_le(pos+8)
+		if off>bytes or size>bytes-off:
+			err=7
+		else:
+			let rest=b.tail(d.arena+off)
+			let text=rest.take(size)
+			if not scene_utf8(text): err=8
+			else:
+				var p=d.texts
+				while p<pos:
+					if b.read_u32_le(p)==id: err=9
+					p+=12
+		pos+=12
+	return err
+
+fn scene_packet_row(b: Slice[u8], start, stop, stride, id: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	while i<stop:
+		if b.read_u32_le(i)==id: return i
+		i+=stride
+	return 0
+
+fn scene_removed(b: Slice[u8], d: SceneDelta, table, id, stop: u32) -> bool:
+	facets no_gc, fuel
+	var i=d.removals
+	while i<stop:
+		if b.read_u32_le(i)==table and b.read_u32_le(i+4)==id: return true
+		i+=12
+	return false
+
+fn scene_copy_text(src: Slice[u8], start, len: u32, edit dst: Slice[u8], edit rows: Slice[u32], p: u32) -> bool:
+	facets no_gc, fuel
+	let at=rows[6]
+	if at>=4294967295 or at>dst.len or len>dst.len-at: return false
+	if start>src.len or len>src.len-start: return false
+	for k in 0..<len:
+		dst[at+k]=src[start+k]
+	rows[p+6]=at+1
+	rows[p+7]=len
+	rows[6]=at+len
+	return true
+
+fn scene_stage_text(b: Slice[u8], d: SceneDelta, held: Slice[u32], old_text: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i=d.removals
+	while i<d.children:
+		if b.read_u32_le(i)==1:
+			let id=b.read_u32_le(i+4)
+			let at=scene_item(rows: held, id:)
+			if b.read_u32_le(i+8)!=0 or at==0 or held[at+6]==0: return 19
+			if scene_removed(b:, d:, table: 0, id:, stop: d.children): return 19
+		i+=12
+	i=d.texts
+	while i<d.arena:
+		if scene_item(rows:, id: b.read_u32_le(i))==0: return 20
+		i+=12
+	let count=rows[5]
+	rows[6]=0
+	for j in 0..<count:
+		let p=8+j*8
+		let id=rows[p]
+		rows[p+6]=0
+		rows[p+7]=0
+		let new=scene_packet_row(b:, start: d.texts, stop: d.arena, stride: 12, id:)
+		if new!=0:
+			let start=d.arena+b.read_u32_le(new+4)
+			if not scene_copy_text(src: b, start:, len: b.read_u32_le(new+8), edit dst:, edit rows:, p:): return 25
+		else:
+			if d.whole or scene_removed(b:, d:, table: 0, id:, stop: d.children): continue
+			if scene_removed(b:, d:, table: 1, id:, stop: d.children): continue
+			let old=scene_item(rows: held, id:)
+			if old!=0 and held[old+6]!=0:
+				if not scene_copy_text(src: old_text, start: held[old+6]-1, len: held[old+7], edit dst:, edit rows:, p:): return 25
+	return 0

@@ -1,0 +1,62 @@
+bom	excerpt	x==65279	x==65278
+tab	excerpt	if x==9: pad	if x==8: pad
+window	excerpt	if count>140	if count>141
+left	excerpt	start=first-46	start=first-45
+trim	excerpt	if not base_whitespace(as_u32(scalar)): kept=count	if not base_whitespace(as_u32(scalar)) or as_u32(scalar)!=32: kept=count
+column	excerpt	if at>col-1: return col-1	if at>col-1: return count
+width	excerpt	if marks==0: marks=1	if marks==0: marks=2
+short	excerpt	if size>dst.len	if size>=dst.len
+overlay	excerpt	if phase==0: return -4	if phase==0: return -5
+disk	excerpt	if phase==1: return -5	if phase==1: return -4
+newline	excerpt	if text[i]!=10	if text[i]!=13
+encoding	excerpt	if phase==3: return 0	if phase==3: return -2
+file	excerpt	if not has_file or line==0	if line==0
+position	excerpt	if not has_file or line==0	if not has_file
+invalid	excerpt	if phase==4: return 0	if phase==4: return -2
+end	excerpt	if here!=line or start==text.len	if here!=line
+cap	cap	DIAGNOSTICS: u32=20	DIAGNOSTICS: u32=21
+hole	cap	b"type-hole"	b"type-holx"
+assign	cap	b"analyze-read-after-assign"	b"analyze-read-after-assigx"
+duplicate	cap	if seen: continue	if not seen: continue
+path	cap	if lo!=0 and at-lo==1	if at-lo==1
+root	cap	if root_a!=root_b: return false	if root_a!=root_b: return true
+identity	cap	a.source_id!=b.source_id	a.source_id==b.source_id
+message	cap	buf.tail(b.message_start).take(n))!=0	buf.tail(b.message_start).take(n))==0
+malformed	cap	if rows.len%9!=0: return -2	if rows.len%9!=0: return -1
+slots	cap	if slots.len<count: return -1	if slots.len<count: return -2
+storage	cap	if kept>=selected.len: return -1	if kept>=selected.len: return -2
+prefix	diff	while first<idx.a_count and first<idx.b_count:	while first<idx.a_count and first<idx.b_count and false:
+suffix	diff	while ae>first and be>first:	while ae>first and be>first and false:
+anchor	diff	if end-prefix<3: return true	if end-prefix<3 or count>0: return true
+earliest	diff	let y=prefix+(limit-1-i)	let y=i
+context	diff	if lead>3: lead=3	if lead>3: lead=2
+trailing	diff	if tail>3: tail=3	if tail>3: tail=2
+join	diff	if next.a_start-end.a_end>6	if next.a_start-end.a_end>5
+split	diff	if next.a_start-end.a_end>6	if next.a_start-end.a_end>7
+eof	diff	if s[end-1]!=10	if s[end-1]!=13
+empty	diff	if count!=0: line+=1	if count==0: line+=1
+header	diff	b"--- a/"	b"--- b/"
+delete	diff	sign: b"-"	sign: b"+"
+insert	diff	sign: b"+"	sign: b"-"
+capacity	diff	if n>as_u64(capacity): return -1	if n>=as_u64(capacity): return -1
+bytes	diff	return cli_diff_size(n: bytes, capacity: dst.len)	return as_i64(bytes)
+limit	diff	if n>4294967295: return -3	if n>=4294967295: return -3
+overflow	diff	if n>4294967295: return -3	if n>4294967295: return -1
+short_need	diff	if need.len<2: return -1	if need.len<2: return -2
+before_utf8	diff	if base_validate(a)!=as_u64(a.len) or	if false or
+after_utf8	diff	or base_validate(b)!=as_u64(b.len): return -2	or false: return -2
+path_utf8	diff	if base_validate(path)!=as_u64(path.len): return -2	if base_validate(path)!=as_u64(path.len): return -1
+phase	excerpt	if phase!=2 and phase!=3: return -2	if phase!=2 and phase!=3: return 0
+overlay_utf8	excerpt	if phase==3: return 0	if phase!=3: return 0
+quoted_utf8	excerpt	if base_validate(s)!=as_u64(s.len): return -2	if base_validate(s)!=as_u64(s.len): return -1
+id_utf8	cap	if not cli_key_text(buf:, lo: k.id_start, hi: k.id_end): return false	if not cli_key_text(buf:, lo: k.id_start, hi: k.id_end): return true
+file_absent	cap	return k.file_end==CLI_ABSENT	return true
+message_range	cap	if not cli_key_text(buf:, lo: k.message_start, hi: k.message_end): return false	if not cli_key_text(buf:, lo: k.message_start, hi: k.message_end): return true
+file_range	cap	k.file_end<=buf.len	true
+exact_window	excerpt	if count>140	if count>=140
+id_bytes	cap	if base_compare(a: buf.tail(a.id_start).take(id), b: buf.tail(b.id_start).take(id))!=0: return false	if false: return false
+shorter	diff	if nb<shorter: shorter=nb	if false: shorter=nb
+three	diff	if end-prefix<3: return true	if end-prefix<=3: return true
+left_limit	diff	while ae-x>=3 and be-y>=3:	while ae-x>3 and be-y>=3:
+right_limit	diff	while ae-x>=3 and be-y>=3:	while ae-x>=3 and be-y>3:
+wrap	cap	if slot==slots.len: slot=0	if slot!=slots.len: slot=0

@@ -1,0 +1,151 @@
+const SVG_MAX: u32=32
+const SVG_FULL: u32=0xfffffffe
+
+@export_abi
+fn svg_transform_max() -> u32:
+	certify no_alloc
+	return SVG_MAX
+
+fn svg_transform(k: u32,x,y,z: f32) -> SvgTransform:
+	return SvgTransform(kind: k,x:,y:,z:,d: 0.0,e: 0.0,f: 0.0)
+
+fn svg_argument(s: Slice[u8],mode: u32) -> SvgNumber:
+	var end=s.len
+	var scale=SVG_ONE
+	if mode==1 and end>=2 and s.eq_at(end-2,b"px"): end-=2
+	if mode==2:
+		if end>=3 and s.eq_at(end-3,b"deg"): end-=3
+		else if end>=4 and s.eq_at(end-4,b"grad"):
+			end-=4
+			scale=0.9
+		else if end>=3 and s.eq_at(end-3,b"rad"):
+			end-=3
+			scale=57.2957763671875
+		else if end>=4 and s.eq_at(end-4,b"turn"):
+			end-=4
+			scale=360.0
+	let span=svg_trim(s:,lo: 0,hi: end)
+	let n=svg_number(s:,lo: span.lo,hi: span.hi)
+	return SvgNumber(value: n.value*scale,ok: n.ok)
+
+@export_abi
+fn svg_parse_length(s: Slice[u8]) -> SvgNumber:
+	certify no_alloc
+	if not num_utf8(s): return svg_invalid()
+	return svg_argument(s:,mode: 1)
+
+fn svg_function(name,args: Slice[u8]) -> SvgTransform:
+	let bad=svg_transform(k: 0,x: 0.0,y: 0.0,z: 0.0)
+	var k: u32=0
+	if svg_is(s: name,word: b"matrix"): k=1
+	if svg_is(s: name,word: b"translate"): k=2
+	if svg_is(s: name,word: b"scale"): k=3
+	if svg_is(s: name,word: b"rotate"): k=4
+	if svg_is(s: name,word: b"skew"): k=5
+	if svg_is(s: name,word: b"translatex"): k=6
+	if svg_is(s: name,word: b"translatey"): k=7
+	if svg_is(s: name,word: b"scalex"): k=8
+	if svg_is(s: name,word: b"scaley"): k=9
+	if svg_is(s: name,word: b"skewx"): k=10
+	if svg_is(s: name,word: b"skewy"): k=11
+	if k==0: return bad
+	var v: FixedArray[f32,6]=fixed_new()
+	var n: u32=0
+	var p: u32=0
+	for j in 0..<7:
+		let t=svg_word(s: args,i: p,unicode: false)
+		if t.lo==t.hi: break
+		if j==6: return bad
+		var mode: u32=0
+		if k==2 or k==6 or k==7: mode=1
+		if (k==4 and j==0) or k==5 or k>=10: mode=2
+		let tail=args.tail(t.lo)
+		let a=svg_argument(s: tail.take(t.hi-t.lo),mode:)
+		if not a.ok: return bad
+		v[j]=a.value
+		n+=1
+		p=t.hi
+	if k==1 and n==6: return SvgTransform(kind: 1,x: v[0],y: v[1],z: v[2],d: v[3],e: v[4],f: v[5])
+	if k==4 and (n==1 or n==3): return svg_transform(k:,x: v[0],y: v[1],z: v[2])
+	if n==2 and (k==2 or k==3 or k==5): return svg_transform(k:,x: v[0],y: v[1],z: 0.0)
+	if n!=1: return bad
+	if k==2 or k==6: return svg_transform(k: 2,x: v[0],y: 0.0,z: 0.0)
+	if k==7: return svg_transform(k: 2,x: 0.0,y: v[0],z: 0.0)
+	if k==3: return svg_transform(k: 3,x: v[0],y: v[0],z: 0.0)
+	if k==8: return svg_transform(k: 3,x: v[0],y: 1.0,z: 0.0)
+	if k==9: return svg_transform(k: 3,x: 1.0,y: v[0],z: 0.0)
+	if k==5 or k==10: return svg_transform(k: 5,x: v[0],y: 0.0,z: 0.0)
+	if k==11: return svg_transform(k: 5,x: 0.0,y: v[0],z: 0.0)
+	return bad
+
+@export_abi
+fn svg_parse_transforms(s: Slice[u8],edit rows: Slice[u32]) -> u32:
+	facets fuel
+	certify no_alloc
+	if not num_utf8(s): return SVG_BAD
+	let t=svg_trim(s:,lo: 0,hi: s.len)
+	if color_spells(s:,lo: t.lo,hi: t.hi,word: b"none"): return 0
+	var p=t.lo
+	var n: u32=0
+	while p<t.hi:
+		if svg_sep(s[p]):
+			p+=1
+			continue
+		let open=svg_find(s:,start: p,c: 40)
+		if open>=t.hi or n>=SVG_MAX: return SVG_BAD
+		let close=svg_find(s:,start: open+1,c: 41)
+		if close>=t.hi: return SVG_BAD
+		let name=svg_trim(s:,lo: p,hi: open)
+		let a=s.tail(name.lo)
+		let b=s.tail(open+1)
+		let f=svg_function(name: a.take(name.hi-name.lo),args: b.take(close-open-1))
+		if f.kind==0: return SVG_BAD
+		let i=n*7
+		if i+7>rows.len: return SVG_FULL
+		rows[i]=f.kind
+		rows[i+1]=f32_to_bits(f.x)
+		rows[i+2]=f32_to_bits(f.y)
+		rows[i+3]=f32_to_bits(f.z)
+		rows[i+4]=f32_to_bits(f.d)
+		rows[i+5]=f32_to_bits(f.e)
+		rows[i+6]=f32_to_bits(f.f)
+		n+=1
+		p=close+1
+	return n
+
+fn svg_get_transform(rows: Slice[u32],i: u32) -> SvgTransform:
+	return SvgTransform(kind: rows[i],x: f32_from_bits(rows[i+1]),y: f32_from_bits(rows[i+2]),z: f32_from_bits(rows[i+3]),d: f32_from_bits(rows[i+4]),e: f32_from_bits(rows[i+5]),f: f32_from_bits(rows[i+6]))
+
+@export_abi
+fn svg_function_matrix(t: SvgTransform) -> SvgAffine:
+	certify no_alloc
+	if t.kind==1: return SvgAffine(a: t.x,b: t.y,c: t.z,d: t.d,e: t.e,f: t.f,ok: true)
+	if t.kind==2: return svg_translate(x: t.x,y: t.y)
+	if t.kind==3: return svg_scale(x: t.x,y: t.y)
+	if t.kind==4:
+		let before=svg_translate(x: -t.y,y: -t.z)
+		let after=svg_translate(x: t.y,y: t.z)
+		return svg_mul(a: after,b: svg_mul(a: svg_rotate(t.x),b: before))
+	if t.kind==5:
+		var m=svg_identity()
+		m.b=f64_to_f32(svg_tan(f32_to_f64(t.y)*SVG_RADIANS))
+		m.c=f64_to_f32(svg_tan(f32_to_f64(t.x)*SVG_RADIANS))
+		return m
+	return svg_no_matrix()
+
+@export_abi
+fn svg_matrix(rows: Slice[u32],n: u32) -> SvgAffine:
+	certify no_alloc
+	if n>rows.len/7: return svg_no_matrix()
+	var m=svg_identity()
+	for i in 0..<n:
+		let t=svg_function_matrix(svg_get_transform(rows:,i: i*7))
+		if not t.ok: return t
+		m=svg_mul(a: m,b: t)
+	return m
+
+@export_abi
+fn svg_is_finite(rows: Slice[u32],n: u32) -> bool:
+	certify no_alloc
+	let m=svg_matrix(rows:,n:)
+	return m.ok and svg_valid(m.a) and svg_valid(m.b) and svg_valid(m.c) and svg_valid(m.d) and svg_valid(m.e) and svg_valid(m.f)

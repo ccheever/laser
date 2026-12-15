@@ -1,0 +1,241 @@
+fn st_w(v: GMV3) -> StWide:
+	return StWide(x: f32_to_f64(v.x),y: f32_to_f64(v.y),z: f32_to_f64(v.z))
+
+fn st_wp(v: GMV3,p: u32) -> StWide:
+	return st_w(st_project(v:,p:))
+
+fn st_sub(a,b: StWide) -> StWide:
+	return StWide(x: a.x-b.x,y: a.y-b.y,z: a.z-b.z)
+
+fn st_add(a,b: StWide,k: f64) -> StWide:
+	return StWide(x: a.x+b.x*k,y: a.y+b.y*k,z: a.z+b.z*k)
+
+fn st_dot(a,b: StWide) -> f64:
+	return a.x*b.x+a.y*b.y+a.z*b.z
+
+fn st_len(v: StWide) -> f64:
+	return f64_sqrt(st_dot(a: v,b: v))
+
+fn st_unit(v: StWide,p: u32) -> GMV3:
+	let n=st_len(v)
+	if not (n>0.0 and n<=1.7976931348623157e308): return gm_v3_zero()
+	return st_project(v: GMV3(x: f64_to_f32(v.x/n),y: f64_to_f32(v.y/n),z: f64_to_f32(v.z/n)),p:)
+
+fn st_or(v,fallback: GMV3) -> GMV3:
+	let w=st_w(v)
+	if st_len(w)<=0.000001: return fallback
+	return st_unit(v: w,p: 0)
+
+fn st_wrap(a: f32) -> f32:
+	let st_pi: f32=ST_PI
+	let st_tau: f32=ST_TAU
+	let st_zero: f32=ST_ZERO
+	let shifted: f32=a+st_pi
+	let turns: f32=gm_floor(shifted/st_tau)
+	let back: f32=turns*st_tau
+	let r: f32=a-back
+	if r<= -st_pi: return r+st_tau
+	return r+st_zero
+
+fn st_angle(d: GMV3,p: u32) -> f32:
+	let st_zero: f32=ST_ZERO
+	if p==1: return gm_atan2(y: d.y+st_zero,x: d.x+st_zero)
+	return gm_atan2(y: -d.x+st_zero,x: -d.z+st_zero)
+
+fn st_dir(a: f32,p: u32) -> GMV3:
+	let st_zero: f32=ST_ZERO
+	let t=gm_sin_cos(a)
+	if p==1: return GMV3(x: t.cosine,y: t.sine,z: st_zero)
+	return GMV3(x: -t.sine,y: st_zero,z: -t.cosine)
+
+fn st_face(a: f32,p: u32) -> GMQuat:
+	let st_half: f32=ST_HALF
+	let st_zero: f32=ST_ZERO
+	let t=gm_sin_cos(a*st_half)
+	let s=f32_to_f64(t.sine)
+	let c=f32_to_f64(t.cosine)
+	let k=1.0/f64_sqrt(s*s+c*c)
+	let v=f64_to_f32(s*k)
+	let w=f64_to_f32(c*k)
+	if p==1: return GMQuat(x: st_zero,y: st_zero,z: v,w:)
+	return GMQuat(x: st_zero,y: v,z: st_zero,w:)
+
+fn st_flat(q: GMQuat,p: u32) -> bool:
+	let st_zero: f32=ST_ZERO
+	if p==1: return q.x==st_zero and q.y==st_zero
+	return q.x==st_zero and q.z==st_zero
+
+fn st_axis(q: GMQuat,p: u32) -> GMV3:
+	return st_project(v: gm_q_rotate(q: gm_q_unit(q),v: st_plane_forward(p)),p:)
+
+fn st_heading(q: GMQuat,p: u32) -> f32:
+	let st_zero: f32=ST_ZERO
+	let v=st_axis(q:,p:)
+	let w=st_w(v)
+	if st_dot(a: w,b: w)>1.0e-12: return st_angle(d: v,p:)
+	var s=q.y
+	if p==1: s=q.z
+	let two: f32=2.0
+	return st_wrap(two*gm_atan2(y: s+st_zero,x: q.w+st_zero))
+
+fn st_ahead(q: GMQuat,p: u32) -> GMV3:
+	let v=st_axis(q:,p:)
+	if p==0: return st_or(v:,fallback: st_plane_forward(0))
+	let w=st_w(v)
+	if st_dot(a: w,b: w)>1.0e-12: return st_unit(v: w,p:)
+	return st_dir(a: st_heading(q:,p:),p:)
+
+fn st_side(v: GMV3,p: u32) -> GMV3:
+	let st_zero: f32=ST_ZERO
+	if p==1: return gm_v3_unit(GMV3(x: -v.y,y: v.x,z: st_zero))
+	if p==2: return gm_v3_unit(GMV3(x: v.z,y: st_zero,z: -v.x))
+	return st_or(v: gm_cross(a: gm_v3_y(),b: v),fallback: gm_v3_unit(gm_cross(a: gm_v3_x(),b: v)))
+
+fn st_still(q: GMQuat,p: u32) -> StSteer:
+	if p!=0 and not st_flat(q:,p:): return StSteer(v: gm_v3_zero(),q: st_face(a: st_heading(q:,p:),p:))
+	return StSteer(v: gm_v3_zero(),q:)
+
+fn st_clamp(x,lo,hi: f32) -> f32:
+	if x<lo: return lo
+	if x>hi: return hi
+	return x
+
+fn st_look(v,prev: GMV3) -> GMQuat:
+	let st_one: f32=ST_ONE
+	let st_zero: f32=ST_ZERO
+	let eps: f32=1.0e-12
+	var yaw=st_zero
+	if prev.x*prev.x+prev.z*prev.z>eps: yaw=gm_atan2(y: -prev.x,x: -prev.z)
+	if v.x*v.x+v.z*v.z>eps: yaw=gm_atan2(y: -v.x,x: -v.z)
+	let pitch=gm_asin(st_clamp(x: v.y,lo: -st_one,hi: st_one))
+	return gm_q_normalize(gm_q_mul(a: gm_axis(axis: gm_v3_y(),angle: yaw),b: gm_axis(axis: gm_v3_x(),angle: pitch)))
+
+fn st_limit(l: StLimits) -> f32:
+	let st_pi: f32=ST_PI
+	let angle=f32_to_f64(l.rate)*f32_to_f64(l.dt)
+	if angle>3.141592653589793: return st_pi
+	return f64_to_f32(angle)
+
+fn st_cap(v: GMV3,cap: f32,p: u32) -> GMV3:
+	facets no_gc, fuel
+	let st_zero: f32=ST_ZERO
+	let d=st_project(v:,p:)
+	let w=st_w(d)
+	if st_len(w)<=f32_to_f64(cap): return d
+	let dir=st_unit(v: w,p:)
+	var speed=cap
+	var r=st_project(v: gm_v3_scale(a: dir,k: speed),p:)
+	while speed>st_zero and st_len(st_w(r))>f32_to_f64(cap):
+		speed=f32_from_bits(f32_to_bits(speed)-1)
+		r=st_project(v: gm_v3_scale(a: dir,k: speed),p:)
+	return r
+
+fn st_turn(q: GMQuat,dir: GMV3,l: StLimits) -> StTurn:
+	let st_zero: f32=ST_ZERO
+	let angle=st_limit(l)
+	let p=l.plane
+	if p!=0:
+		let cur=st_heading(q:,p:)
+		let delta=st_wrap(st_angle(d: dir,p:)-cur)
+		let step=st_clamp(x: delta,lo: -angle,hi: angle)
+		let rem=gm_abs(delta)-gm_abs(step)
+		if step==st_zero:
+			let idle=st_still(q:,p:)
+			if delta==st_zero: return StTurn(q: idle.q,dir:,rem:)
+			return StTurn(q: idle.q,dir: st_ahead(q:,p:),rem:)
+		if gm_abs(delta)<=angle: return StTurn(q: st_face(a: st_angle(d: dir,p:),p:),dir:,rem:)
+		let nxt=st_wrap(cur+step)
+		return StTurn(q: st_face(a: nxt,p:),dir: st_dir(a: nxt,p:),rem:)
+	let ahead=st_ahead(q:,p:)
+	let c=gm_v3_dot(a: ahead,b: dir)
+	let left=gm_atan2(y: gm_v3_length(gm_cross(a: ahead,b: dir)),x: c)
+	if left==st_zero or angle==st_zero: return StTurn(q:,dir: ahead,rem: left)
+	if left<=angle: return StTurn(q: st_look(v: dir,prev: ahead),dir:,rem: st_zero)
+	let side=st_or(v: gm_v3_sub(a: dir,b: gm_v3_scale(a: ahead,k: c)),fallback: st_side(v: ahead,p: 0))
+	let t=gm_sin_cos(angle)
+	let turned=st_or(v: gm_v3_add(a: gm_v3_scale(a: ahead,k: t.cosine),b: gm_v3_scale(a: side,k: t.sine)),fallback: ahead)
+	return StTurn(q: st_look(v: turned,prev: ahead),dir: turned,rem: left-angle)
+
+fn st_motion(q: GMQuat,want: GMV3,speed: f32,l: StLimits) -> StSteer:
+	let st_half: f32=ST_HALF
+	let st_one: f32=ST_ONE
+	let st_pi: f32=ST_PI
+	let st_zero: f32=ST_ZERO
+	let p=l.plane
+	let dir=st_unit(v: st_wp(v: want,p:),p:)
+	if gm_v3_eq(a: dir,b: gm_v3_zero()): return st_still(q:,p:)
+	let cap=st_clamp(x: speed,lo: st_zero,hi: l.speed)
+	let t=st_turn(q:,dir:,l:)
+	var scale=st_zero
+	if t.rem<st_pi*st_half: scale=st_clamp(x: gm_cos(t.rem),lo: st_zero,hi: st_one)
+	return StSteer(v: st_cap(v: gm_v3_scale(a: t.dir,k: cap*scale),cap:,p:),q: t.q)
+
+fn st_max(a,b: f64) -> f64:
+	if a>b: return a
+	return b
+
+fn st_min(a,b: f64) -> f64:
+	if a<b: return a
+	return b
+
+fn st_bound(x,hi: f64) -> f64:
+	return st_min(a: st_max(a: x,b: 0.0),b: hi)
+
+fn st_bad(v,start,goal: GMV3,l: StLimits,avoid: bool,r2: f64) -> bool:
+	let next=gm_v3_add(a: start,b: gm_v3_scale(a: v,k: l.dt))
+	if not gm_finite3(next): return true
+	let a=st_wp(v: start,p: l.plane)
+	let b=st_wp(v: next,p: l.plane)
+	let c=st_wp(v: goal,p: l.plane)
+	let ac=st_sub(a: c,b: a)
+	if not avoid: return st_dot(a: st_sub(a: c,b:),b: ac)<0.0
+	let ab=st_sub(a: b,b: a)
+	let ab2=st_dot(a: ab,b: ab)
+	var t: f64=0.0
+	if ab2>0.0: t=st_bound(x: st_dot(a: ac,b: ab)/ab2,hi: 1.0)
+	let k=st_sub(a: st_add(a:,b: ab,k: t),b: c)
+	return st_dot(a: k,b: k)<r2
+
+fn st_guard(v,start,goal: GMV3,l: StLimits,avoid: bool,radius: f64) -> GMV3:
+	let st_half: f32=ST_HALF
+	let st_zero: f32=ST_ZERO
+	let p=l.plane
+	if gm_v3_eq(a: v,b: gm_v3_zero()): return v
+	let w=st_wp(v:,p:)
+	let n=st_len(w)
+	let dir=st_unit(v: w,p:)
+	let r2=radius*radius
+	var hi=f64_to_f32(st_min(a: n,b: f32_to_f64(l.speed)))
+	if avoid:
+		let m=st_sub(a: st_wp(v: start,p:),b: st_wp(v: goal,p:))
+		let m2=st_dot(a: m,b: m)
+		let dt=f32_to_f64(l.dt)
+		let d=StWide(x: w.x*dt,y: w.y*dt,z: w.z*dt)
+		let b=st_dot(a: m,b: d)
+		if m2<r2:
+			if b<0.0: return gm_v3_zero()
+			return v
+		if not st_bad(v:,start:,goal:,l:,avoid:,r2:): return v
+		let a=st_dot(a: d,b: d)
+		let c=m2-r2
+		var hit: f64=0.0
+		if a>0.0 and b<0.0: hit=st_bound(x: c/(-b+f64_sqrt(st_max(a: b*b-a*c,b: 0.0))),hi: 1.0)
+		hi=f64_to_f32(st_min(a: n*hit,b: f32_to_f64(l.speed)))
+		let candidate=st_cap(v: gm_v3_scale(a: dir,k: hi),cap: l.speed,p:)
+		if not st_bad(v: candidate,start:,goal:,l:,avoid:,r2:): return candidate
+	else:
+		if not st_bad(v:,start:,goal:,l:,avoid:,r2:): return v
+	var lo=st_zero
+	for i in 0..<25:
+		let mid=lo+(hi-lo)*st_half
+		let trial=st_cap(v: gm_v3_scale(a: dir,k: mid),cap: l.speed,p:)
+		if st_bad(v: trial,start:,goal:,l:,avoid:,r2:): hi=mid
+		else: lo=mid
+	return st_cap(v: gm_v3_scale(a: dir,k: lo),cap: l.speed,p:)
+
+// Select the first failing field before asking the host to deliver a panic.
+@export_abi
+pub fn st_pose(a: Slice[u32]) -> u32:
+	if a.len!=7: return 1
+	if st_vector(x: a[0],y: a[1],z: a[2])!=0: return 343
+	return st_rotation(x: a[3],y: a[4],z: a[5],w: a[6])

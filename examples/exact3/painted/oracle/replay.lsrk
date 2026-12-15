@@ -1,0 +1,10 @@
+fn painted_check(revision: u64, full, ok: bool, rows, pool, colour, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 24576]=fixed_new()
+	let result=painted_read(revision:, full:, rows:, pool:, colour:, edit dst: buf.as_mut_slice())
+	var want=as_i64(expected.len)
+	if not ok: want=-want-2
+	if result!=want: return false
+	for i in 0..<expected.len:
+		if buf[i]!=expected[i]: return false
+	return true

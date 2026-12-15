@@ -1,0 +1,24 @@
+{
+  "operations": {
+    "code": 217,
+    "constant": 164,
+    "list": 55,
+    "list_with_maximum": 5,
+    "option": 4,
+    "primitive": 121,
+    "query_param": 3,
+    "record": 58,
+    "str": 15,
+    "string_enum": 2,
+    "theme_entry": 1,
+    "theme_token": 3
+  },
+  "sha256": "8385e4dd1a844e8d991f0d4c03a3094ec70f59149908a844e6c43ef96bfaf35d",
+  "tests_with_calls": 32,
+  "unchanged": {
+    "list_with_maximum": 2,
+    "primitive": 3,
+    "record": 1,
+    "str": 3
+  }
+}

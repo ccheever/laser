@@ -1,8 +1,3 @@
-record StdlibDate:
-	year: i64
-	month: i64
-	day: i64
-
 @export_abi
 fn stdlib_iso_date(s: Slice[u8]) -> StdlibDate:
 	let bad=StdlibDate(year: 0, month: 0, day: 0)

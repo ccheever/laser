@@ -1,0 +1,29 @@
+Reference [5, 60, 2, 28, 0, 1, 0]
+0,5685875,6002166
+1,4969208,5361292
+2,4988625,5379542
+3,5240042,5408666
+4,5249125,5714209
+5,5222417,5606458
+6,5404791,5797625
+7,4790458,5469166
+8,4984291,5394584
+9,4737750,5399042
+        0.21 real         0.10 user         0.00 sys
+             2162688  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 334  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                   7  involuntary context switches
+          3073457920  instructions retired
+           416629834  cycles elapsed
+             1524072  peak memory footprint

@@ -1,0 +1,45 @@
+// laser build 11-lean-loop-bound.lsrk --release --lean --emit-abi $OUT -> Lean certify gate failed: functions 1 to 5 (the five loops) and 6 and 7 (their callers) failed Lean cutpoint check. laser check passes and laser test passes 1/1. 11-lean-loop-bound-local.lsrk differs only in binding each range end to a local first, and builds.
+record LbCount:
+	n: u32
+fn lb_len(n: u32) -> u32:
+	return n
+@export_abi
+pub fn lb_field(r: LbCount) -> u32:
+	facets fuel
+	var x: u32=0
+	for i in 0..<r.n:
+		x=x+%1
+	return x
+@export_abi
+pub fn lb_call(n: u32) -> u32:
+	facets fuel
+	var x: u32=0
+	for i in 0..<lb_len(n):
+		x=x+%1
+	return x
+@export_abi
+pub fn lb_cast(n: u64) -> u32:
+	facets fuel
+	var x: u32=0
+	for i in 0..<as_u32(n):
+		x=x+%1
+	return x
+@export_abi
+pub fn lb_quotient(s: Slice[u8]) -> u32:
+	facets fuel
+	var x: u32=0
+	for i in 0..<s.len/8:
+		x=x+%1
+	return x
+@export_abi
+pub fn lb_difference(lo, hi: u32) -> u32:
+	facets fuel
+	var x: u32=0
+	for i in 0..<hi-%lo:
+		x=x+%1
+	return x
+@export_abi
+pub fn lb_caller(n: u32) -> u32:
+	return lb_field(LbCount(n:))
+pub fn test_lb_all() -> bool:
+	return lb_caller(3)==3 and lb_call(3)==3 and lb_cast(3)==3 and lb_difference(lo: 1, hi: 4)==3

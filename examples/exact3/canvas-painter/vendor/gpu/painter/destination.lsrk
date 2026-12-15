@@ -1,0 +1,4 @@
+@export_abi
+pub fn gp_reads_destination(op: u32) -> bool:
+	facets no_gc
+	return op>=12

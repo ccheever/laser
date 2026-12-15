@@ -1,0 +1,97 @@
+fn cl_replay_words(bytes: Slice[u8], edit dst: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let size=bytes.len/4
+  if bytes.len%4!=0 or size>dst.len: return false
+  for i in 0..<size:
+    dst[i]=bytes.read_u32_le(i*4)
+  return true
+
+fn cl_replay_order(data, encoded, want: Slice[u8], split, limit: u32, keep: bool) -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32, 512]=fixed_new()
+  var order: FixedArray[u32,64]=fixed_new()
+  if not cl_replay_words(bytes: encoded, edit dst: rows.as_mut_slice()): return false
+  let all=rows.as_slice()
+  let active=all.take(encoded.len/4)
+  var n: u32=0
+  if keep:
+    n=cl_keep_first(data:, rows: active, edit order: order.as_mut_slice())
+  else:
+    n=cl_merge_refusals(data:, rows: active, split:, limit:, edit order: order.as_mut_slice())
+  if n!=want.len/4: return false
+  for i in 0..<n:
+    if order[i]!=want.read_u32_le(i*4): return false
+  if not keep:
+    var distinct: FixedArray[u32,64]=fixed_new()
+    if cl_distinct_errors(data:, rows: active, limit:, edit order: distinct.as_mut_slice())!=n: return false
+    for i in 0..<n:
+      if distinct[i]!=order[i]: return false
+  return true
+
+fn cl_replay_bytes(buf: Slice[u8], n: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if n!=expected.len or n>buf.len: return false
+  return cl_same(a: buf.take(n), b: expected)
+
+fn cl_replay_diag(id, msg, attrs, text, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var span: FixedArray[u32,5]=fixed_new()
+  if not cl_replay_words(bytes: attrs.tail(16), edit dst: span.as_mut_slice()): return false
+  var data: FixedArray[u8,256]=fixed_new()
+  var row: FixedArray[u32,9]=fixed_new()
+  for k in 0..<2:
+    var n: u32=0
+    if k==0:
+      n=cl_err(id:, message: msg, span: span.as_slice(), edit data: data.as_mut_slice(), edit row: row.as_mut_slice())
+    else:
+      n=cl_err_one(id:, message: msg, span: span.as_slice(), edit data: data.as_mut_slice(), edit row: row.as_mut_slice())
+    if n!=1 or not cl_replay_bytes(buf: data.as_slice(), n: row[3], expected: text): return false
+    for j in 0..<9:
+      if row[j]!=attrs.read_u32_le(j*4): return false
+      row[j]=1234
+  let len=cl_error_display(line: span[1], col: span[2], id:, message: msg, edit dst: data.as_mut_slice())
+  return cl_replay_bytes(buf: data.as_slice(), n: len, expected:)
+
+fn cl_replay_limit(id, message: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var data: FixedArray[u8,256]=fixed_new()
+  let n=cl_local_limit(edit dst: data.as_mut_slice())
+  return cl_same(a: id, b: CL_OPERAND_LIMIT) and cl_replay_bytes(buf: data.as_slice(), n:, expected: message)
+
+fn cl_replay_rank(id, message: Slice[u8], rank: u32, web, info, site, close: bool) -> bool:
+  facets no_gc, fuel
+  if cl_warning_rank_rank(id:, message:)!=rank: return false
+  if cl_warning_rank_web_only(id:, message:)!=web: return false
+  if cl_warning_rank_information(id)!=info: return false
+  if cl_warning_rank_one_scheme_site(id:, message:)!=site: return false
+  return cl_warning_rank_one_scheme_close(id:, message:)==close
+
+fn cl_replay_line(close, sites, indices, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var ends: FixedArray[u32,8]=fixed_new()
+  var tmp: FixedArray[u8,1024]=fixed_new()
+  var dst: FixedArray[u8,1024]=fixed_new()
+  if not cl_replay_words(bytes: indices, edit dst: ends.as_mut_slice()): return false
+  let all=ends.as_slice()
+  let size=cl_warning_rank_one_scheme_line(close:, sites:, ends: all.take(indices.len/4), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())
+  return cl_replay_bytes(buf: dst.as_slice(), n: size, expected:)
+
+fn cl_replay_lookup(name: Slice[u8], index: u32, entry: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if cl_style_names_lookup(name)!=index: return false
+  if index==CL_NONE: return entry.len==0
+  var dst: FixedArray[u8,256]=fixed_new()
+  let n=cl_style_entry(ordinal: index, edit dst: dst.as_mut_slice())
+  return cl_replay_bytes(buf: dst.as_slice(), n:, expected: entry)
+
+fn cl_replay_rename(index: u32, pair: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,128]=fixed_new()
+  let n=cl_rename_entry(ordinal: index, edit dst: dst.as_mut_slice())
+  return cl_replay_bytes(buf: dst.as_slice(), n:, expected: pair)
+
+fn cl_replay_press(rows: Slice[u8], bits: u64, name, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  let n=cl_press_refusal(rows:, n: f64_from_bits(bits), name:, edit dst: dst.as_mut_slice())
+  return cl_replay_bytes(buf: dst.as_slice(), n:, expected:)

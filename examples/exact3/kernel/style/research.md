@@ -1,0 +1,811 @@
+# Style port study
+
+## Reference and scope
+
+[observed] Exact3 fa6a2bcc lives outside a Git worktree in this lane.
+The stock release run passed 147 unit tests, six grammar regressions and
+30 exact-svg-file tests. The full workspace requested an uncached Ibex
+Git checkout even with -p. The seven-package scratch workspace keeps
+the original packages, release profile and locked registry versions.
+No network operation was needed. The first archive failed with
+`ar: illegal option -- D`. check.sh now selects the installed llvm-ar.
+The coordinator pin file says dc92ac9b. Generated bindings also stamp
+an internal laserc git ID. Keep both provenance values with the evidence.
+
+## Side permutations
+
+[observed] The first slice checks default, validation and readback for
+690 inputs. The Rust harness enumerates 5^4 side choices and adds 64
+seeded full-byte cases to the default. All three K builds agree.
+Four source changes to the domain, opposition, parity and identity
+each produced a test failure. Packed sides need one u32 and no heap.
+One approved Lean site says nothing about the intended rotation group.
+No unmodified Rust case calls the constructor directly. The list test
+belongs to the next slice. Timing is reserved for the whole grammar.
+
+## Dependencies
+
+[observed] vendor/ contains production K from color, motion, num,
+kernel/schema, svg-parse and base snapshot 002. No local copy diverges
+from its provider. The first slice needs no dependency body.
+
+## Fallback lists
+
+[observed] The harness takes all the test's quoted inputs and canonical
+forms, adds Unicode White_Space and invalid forms and 96 seeded lists.
+The 126 cases and 690 permutation cases passed three arms. K parses into
+one byte per attempt and validates each attempt again on output. Scratch
+may be touched on refusal. Only a successful prefix is published. A
+capacity probe checks the exact retry sizes, attempt order and malformed
+transport bytes. The writer and parser hold scalar working state only.
+Ten mutations were rejected. Native and Wasm each retained 15 checks
+and approved 51. Three exported tests ran in Node.
+
+[observed] The scratch overlay replaces the non-test prefix of
+position_try.rs. It keeps bytes in an opaque Rust Vec for transport.
+The const getter exposes the four checked bytes without a foreign call.
+K owns ordering and validation. The stock and overlay runs each passed
+153 style and 30 dependent tests. The dependent exercises the style crate,
+but there is no evidence it parses flip lists. Its green result only guards
+compatibility. The generated laserc banner identifies the current checkout
+HEAD (0f5e6314 in this build), distinct from the compiler executable pin.
+
+## Aspect ratios
+
+[observed] All 136 vectors, including the crate's parse, round-trip and
+grammar test inputs and seeded number pairs, matched in three arms and
+Wasm. Nine further changes were caught. Rust supplies the public fields
+to its callers. K owns the flags, parsing, resolution and CSS, using
+unchanged num for CSS binary32 and shortest decimal text. Accepted finite
+binary32 syntax also passes the original binary64 grammar check. Check
+signed zero separately from a negative magnitude. Zero signals an absent
+preferred ratio because the domain only includes positive finite results.
+The tests include manually constructed signed zeros, infinities and NaN.
+The combined build approved 338 sites and retained 168. With both files
+replaced, the two unchanged suites passed again. The grammar regression
+suite exercises this file's inputs, but its other five cases span pending
+groups and the file gets no replay credit.
+
+## Viewport and pixel lengths
+
+[observed] For the public oracle the Rust relative parser supplies
+viewport tag and payload. For the private pixel helper the harness
+compiles the unchanged function from the pinned source beside the
+oracle. No Rust input is needed to build K. Name and basis vectors
+cover all ten wire ordinals, with and without a screen, mixed axis
+order, NaNs, opposite signs of zero and infinity. The pixel path first
+checks the binary64 value against the exact binary32 limit and then
+narrows. The ratio path instead rounds its decimal directly to binary32.
+The half-way decimal probes distinguish the two paths.
+
+[observed] The mutation requiring at least two bytes before a unit
+initially survived. The initial set contained negative one and ten,
+and no accepted single-digit value. The actual failure was
+
+```text
+laser test length_suffix.lsrk --json returned 0
+{"ok":true,"passed":1,"failed":0,"arms":["native-o3","native-asan-ubsan","pilot"],"elapsed_ms":2787.029}
+```
+
+Added zero and one for every viewport suffix and tested both signs
+around the exact pixel limit. No cases removed. The revised set
+rejects the mutation. Combined counts are 160 basis, 197 length, 136
+ratio, 126 fallback and 690 permutation cases, with 32 mutations.
+
+[observed] Importing KsBlockTactic from types.lsrk in the native
+position_try graph saves a layout copy or join. Three native modules
+build with 43 approved sites and 15 residual checks. The num port
+uses record results. For those calls, three-arm replay and Wasm use
+a scratch join with the original records. The joined library approved
+352 sites and retained 181 on both targets. There were seven replay
+tests in Node. ks_word and ks_trim_start are local byte matchers for
+the two whitespace rules. No CSS or numeric behavior is delegated
+to Rust. Scalar and lexical slice operations require no retained K
+allocation.
+
+## Integrated evidence and first baseline
+
+[observed] With the three completed files and the private pixel helper
+replaced, all 153 style and 30 SVG tests passed. The style suite called
+the four adapters 93, 108, 63,153 and 38,405 times respectively (fallback,
+ratio, viewport and pixel). The SVG suite called the last two 38 and one
+times. No direct evidence of dependent fallback or ratio use.
+
+[observed] The planned fallback benchmark at 1449d6f0 used the same
+seven inputs, full string outputs, warmup, iteration count and drop
+behavior on both builds. Each timed call uses black_box, including the
+returned String. Every process matched the seven canonical results and
+checksum. Nine rotating-order triples of 140,000 calls had medians
+of 20.749 ms stock, 13.374 ms K overlay and 20.898 ms repeat stock.
+The median paired time change was −35.55%, with the third and seventh
+ordered changes −38.94% and −33.52%. Median maximum RSS was 2,342,912,
+2,260,992 and 2,342,912 bytes respectively. [First raw pairs](oracle/first-baseline.json)
+include whole-process peak memory, not allocation counts.
+
+[inferred] The K overlay changes the representation from a nested list
+of string references to packed bytes and changes allocation strategy.
+That difference and the foreign call are part of the measured workload.
+The fixed schedule, shared machine and short samples give weak timing
+evidence. This is one section, with no tuned Rust or whole-system
+comparison and no recommendation to replace shipping Rust.
+
+[observed] On merging 4c2a6677 the motion provider also supplied
+path, spring and uikit. Copied all three unchanged. Compared every
+vendored file byte for byte against its provider. Base 002 remains
+the latest numbered snapshot in that tree.
+
+## Stderr requests
+
+[observed] lib.lsrk takes no host pointer. It requests a lock, the
+caller’s formatted chunks, writes, one line feed and release. A partial
+write advances the cursor. Interruption repeats the remaining request.
+Ordinary failure ends the chunk and skips the newline. Cancellation
+takes the same release path after lock acquisition. The adapter borrows
+the Rust std::fmt::Arguments at the boundary and calls its formatter on
+request. Rust still executes arbitrary caller Display implementations
+and system I/O. The pure K port consumes chunks without allocating an
+intermediate String. This is a partial lib.rs port. The remaining root
+exports depend on the unfinished style modules.
+
+[observed] Five child processes capture the unmodified diagnostic’s
+stderr, including an empty message, embedded newlines and multibyte
+text. A closed Unix stream checks that a broken writer cannot abort the
+process. K receives the same byte sequence and processes one-byte
+completions, including a split scalar. Synthetic failure, cancellation
+and interruption tests exercise request order. The latter traces do
+not prove that the OS will interrupt writes at those exact offsets.
+
+[observed] In the first diagnostic replay the integrated example
+matched the Rust corpus, including the five stderr captures, and
+survived the closed stream. All 1,314 inputs matched across the
+three arms. Nine replay tests passed again in Wasm. All 40 seeded
+changes produced mismatches. Native and Wasm Lean results each
+approved 354 sites and retained 183. The release library Wasm
+was 42,306 bytes. The K-only build also ran without either RUST_TREE
+or LANE_ROOT. Keep lib.rs at partial rung 2 because this diagnostic
+has a dedicated probe and the root module is still being assembled.
+
+## Public formatting and handoff
+
+[observed] Opaque attempt bytes changed the derived Rust Debug output.
+K now writes the same compact and alternate nested lists, including
+the empty form. The adapter forwards its formatting flag and retries
+with the K-reported length. There are ten paired Debug vectors. Short
+buffers, malformed attempts, invalid ratio flags and invalid viewport
+ordinals also have direct K probes. The Rust test file inputs for
+group 01 are in oracle/harvest.rs and oracle/vectors.txt. At b35eb3e2
+the separate adapter comparison still included the Rust pixel helper
+in both processes. The unmodified tests already called K at runtime.
+The new adapter comparison uses the same pixel forwarder as the
+integrated module. Only the reference executable includes the
+original helper. Both suites must also reach their pinned test counts.
+
+[observed] PLAN.md assigns all 80 files exactly once. The 91 files
+in vendor/ match the providers byte for byte at the second merge.
+The integration branch supplies the plan and part of group 01.
+Implementations and adapters for groups 02–18 have not yet arrived
+in this checkout. The root reexports and five other cases in the
+grammar and recursion suite depend on them. The integrated library
+therefore retains Rust outside the measured calls. No separate test
+file is marked replayed. The other groups' coverage must come from
+their own checks and from another combined run after assembly.
+
+## Repeat baseline
+
+[observed] The [repeat](oracle/second-baseline.json) used the same 7,000 warmup
+and 140,000 timed calls per process with the final K formatting code.
+All 27 processes agreed on the seven results and the checksum. Median
+durations were 17.203 ms for stock, 11.415 ms for the K overlay and
+16.314 ms for repeat stock. Median peak RSS was 2,342,912, 2,277,376
+and 2,342,912 bytes in that order. The paired median change in time
+was −34.13%. The range was −47.76% to +33.37%. K took longer in
+one pair. The amount of variation between stock runs and the lack of
+a whole-crate workload limit what can be inferred from this result.
+
+## Lead checkpoint
+
+[observed] The [combined check](evidence.json) matched 1,324 Rust
+vectors. All 14 tests passed on optimized native, forced-check ASan
+and UBSan, Pilot and Wasm in Node. All 56 seeded changes produced
+mismatches. An exhaustive check of the private representation found
+15 valid one-byte attempts and 241 refusals in each of CSS, compact
+Debug and alternate Debug. The boundary tests also cover exact-size
+writes, invalid packed sides, a cursor past the last byte and
+cancellation before requesting the lock.
+
+[observed] Native and Wasm each approved 377 sites and retained 184.
+The standalone library Wasm measured 45,175 bytes. The three native
+modules for fallbacks approved 66 sites and retained 16. Both stock
+and integrated builds passed 153 style and 30 SVG tests. The separate
+adapter run matched all vectors, including the 197 pixel calls and
+five stderr captures, and survived a closed stream.
+
+[observed] The 80 rows cover 25,696 listed Rust lines. At the highest
+rung per file, three are complete at 3 (362 lines), one partial at
+3 (1,088), one partial at 2 (67) and 75 untouched (24,179). No row
+is at 1 or 4. The partial counts are file sizes. They give no estimate
+of how many lines of those two files have been replaced.
+
+## Shared import experiment
+
+[observed] With compiler dc92ac9b the complete frozen types file works
+as a native sibling. oracle/layouts.py stages it byte for byte and emits
+a second module that constructs each of 125 records, reads all 424
+fields and compares distinct values including a negative i32 and wide
+u64s. A third module imports both KsSpan and the scalar check. Native
+Lean approved 127 of 128 sites in the initial library probe. The three
+test arms accepted the positive case and refused a changed KsSpan count.
+A parent-relative import failed. Group builds can stage sibling files
+and use native imports in tests. For record-valued calls and explicit
+Wasm targets the standalone source is still required. Names and layouts
+are unchanged. See the lane blocker report for the minimal programs.
+
+## Combined checks and refreshed providers
+
+[observed] After merging a4758abd, the existing combined run still
+passed 56 mutation probes and 183 tests in each suite pair. The
+updated num uses base_validate. The earlier local Unicode matcher now
+calls base_scalar and base_whitespace from snapshot 003. The handoff
+retains the ASCII matcher since the comparison is against a lowercase
+literal in an unallocated byte window. The unchanged native provider
+includes all Unicode casing tables. For the joined build select only
+the functions used. A first edit failed with
+`NameError: name 'base_text' is not defined`. After the path fix the
+full provider version exited 137 during ratio mutations with an empty
+log. The cause of the exit was not established. No test was removed.
+
+[observed] Group checks run sequentially in a disposable copy under
+CARGO_TARGET_DIR to preserve the writers' files. The combined build
+assembles their production files in GROUPS.tsv order and rejects
+duplicates and unbound style calls. Each group retains its own evidence
+and coverage. No other writer had landed at a4758abd.
+
+## Schema generator
+
+[observed] The first storage port takes the original typed rows in
+declaration order. The build adapter serializes field and codec names,
+lengths and flags. K selects the validation rules, derives identifiers
+and storage paths, orders guards, chooses ending versus ordinary
+animation validation, emits the Rust method and formats errors. It
+returns the required length on capacity refusal. The generated Rust
+still executes the validation at runtime in the overlay. This claim
+is limited to the generator in build/validate.rs.
+
+[observed] The stock generator produced 51 cases, covering an empty
+schema, all 256 pinned rows in sets of eight, sixteen combinations
+of flags, and two unknown codecs. The latter exercise both short and
+long UTF-8 diagnostic messages. Initial in-process capture exited 134
+with `schema: unknown codec \`garbage\`` because the release profile
+uses panic abort. The final harness captures the actual panic payload
+in a subprocess and requires the designated panic hook exit code.
+A staging experiment also exposed `UnboundLocalError: local variable
+'provider' referenced before assignment`. The imported helper now has
+a separate name. The first suite run then reported both
+
+```text
+error[E0425]: cannot find type `Schema` in this scope
+error[E0601]: `main` function not found in crate `schema_input`
+error: could not compile `exact-kernel-style` (example "schema_input") due to 2 previous errors
+```
+
+Cargo treated a shared include as a standalone executable. Give the
+scratch file the .inc extension and use it in the generator example.
+All unmodified test cases remain enabled.
+
+[observed] The first integrated generator changed style/build.rs,
+which exact-schema includes in the schema digest. The unchanged wire
+snapshot correctly rejected the overlay.
+
+```text
+wire::codec::tests::wire_codec_bytes_and_schema_digest_move_as_one_snapshot
+panicked at kernel/style/src/wire/codec.rs:746:9:
+assertion `left == right` failed
+  left: 14094615511497106746
+ right: 6041662791703958465
+test result: FAILED. 146 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out
+```
+
+The full log is in scratch/validate-full2.log in the lead lane.
+The revised scratch manifest runs k_build.rs and k_build/ instead.
+The production build.rs and build/codec.rs remain inputs to the
+unmodified schema hash. No expected bytes or digest were changed.
+The build driver calls K during generation. A separate example calls
+the same K adapter over all test rows and failure cases.
+
+[observed] A first output locator assumed the older Cargo layout.
+It failed with `ValueError: max() arg is an empty sequence` in a
+fresh target. The check now takes the active OUT_DIR directly from
+Cargo's build-script-executed message for exact-kernel-style.
+
+[observed] The first retry restored the original source bytes and
+their old mtimes. Cargo reused the old exact-schema output. The same
+assertion failed again with the same values. In the disposable tree,
+refresh the timestamp of kernel/schema/build.rs at staging time to
+make Cargo recompute the digest. It now emits 0x53d84c4c883593c1.
+
+[observed] The successful integration retry resumed after the 70
+mutation checks and Wasm run with the same K artifact. Both suites
+passed (153 and 30). All 51 generator cases and the original 1,324
+cases matched. The two complete generated files matched byte for
+byte, 211,712 bytes with SHA-256 beginning 9242c309f80051a0.
+
+## Codec selection and shared row generators
+
+[observed] At the second scheduled merge no new writer had landed.
+The combined command passed 2,345 vectors, 62 replay tests on each
+of the three native arms and Wasm, and 88 mutations. Lean approved
+523 sites and left 221 checks on each target. The native import
+probe passed and rejected its additional layout mutation. The stock
+and integrated suites passed 153 style tests and 30 exact-svg-file
+tests each. The entire generator output matched over 211,712 bytes.
+The 1,021 generator inputs include 774 codec cases, 196 row code
+cases and 51 validation cases. Rust still derives the typed Schema
+from JSON, supplies defaults and emits the remaining declarations.
+K chooses codec expressions, grid dispatch, storage paths, copy
+and inherited-color clauses. Only the validation generator has
+full-file credit in this group at this checkpoint.
+
+## Typed defaults
+
+[observed] All 302 new cases matched, including all 256 pinned rows,
+30 captured Rust panics and 16 boundary values and role names. The
+private input ABI borrows already-decoded JSON values. K chooses the
+branch, checks bounds, formats the number, escapes Debug strings,
+selects the color role, rejects invalid defaults and reports the
+required size. oracle/debug_data.rs enumerates char::escape_debug
+intervals for non-ASCII characters. They are committed as K constants
+so the library needs no Rust source. ASCII escapes are handled in K.
+
+[observed] The combined run passed 2,647 vectors, 82 tests per arm
+and in Wasm, 106 seeded changes, 153 style and 30 dependent tests.
+The generated file again matched in full. Lean approved 671 and
+retained 241 on native. The codec path header remains in the Rust
+driver. All codec methods now call K.
+
+## Storage declarations
+
+[observed] K now produces all of build/rare.rs and build/cold.rs.
+The driver lends typed values and buffers. K rejects incompatible
+storage flags, computes paths, fills the copy-on-write declarations
+and orders the initializers. Fixed Rust syntax from the two modules
+is in build_templates.lsrk. This claims the generator only. Rust
+still executes the emitted code in the overlay.
+
+[observed] The 45 storage vectors include 32 eight-row selections
+covering all styles, an empty input, three subsections and nine
+captured failures. All 2,692 vectors matched in 98 replay tests per
+arm including Wasm. All 120 mutations were detected. Native Lean
+approved 752 sites and left 266 residual checks. Both workspaces
+passed 153 style and 30 dependent tests. All 211,712 bytes matched.
+
+## Integration at e1c90be60
+
+[observed] The coordinator's third merge has no group directory or
+type request for this crate. All 131 vendored files matched providers
+byte for byte, including base snapshot 004, the updated schema image,
+motion schedules, color platform code and SVG helpers. The style entry
+in SILENT-FINDINGS.md lists two false alarms and no live defects.
+
+[observed] The compiler announcement and the launcher diverged. The
+launcher still exported dc92ac9b. COMPILER.md update 2 and the local
+compiler-next ref both identify 378c10b8. A probe comparing ab with
+a borrowed cc via eq_at passed on all three arms. An undeclared
+ks_missing produced LSR0102. The compiler executable SHA-256 starts
+f7255f63706ab6f3, the same executable used for the storage checkpoint.
+For reproducibility, resolve the latest announcement in the checkout
+and record the executable hash, rustc --version and Exact3 environment
+pin. The earlier evidence named the launcher's compiler revision.
+
+## Main generator and row grouping
+
+[observed] An integrated preflight of ks_generate reproduced all
+211,712 bytes. The first combined run failed during mutation testing.
+The driver_grid mutant moved the grid decode call to the next row.
+The input batches placed both rows side by side. Neither emitted
+other bytes between them, so the changed source was invisible.
+
+```text
+RuntimeError: $LASER test $CARGO_TARGET_DIR/ks-build/driver_grid.lsrk --json returned 0
+{"ok":true,"passed":20,"failed":0,"arms":["native-o3","native-asan-ubsan","pilot"],"elapsed_ms":6285.680}
+```
+
+[observed] Retained this mutation and added one schema per grid
+field, each containing only that row. The driver cases also cover
+eight-row batches, an empty schema, a missing u8 keyword and ordinary
+fields using tracks, placement and two integer codecs.
+
+[observed] At ff3c572c6 the new vendor inputs were the motion
+animation parser and the schema image and emitter. None of the
+fifteen other style directories had landed. There were no type
+requests. The revised platform-math rule requires no substitution
+in the lead group. Its floating operations use the numeric provider,
+IEEE arithmetic and comparisons, with no platform trig, powers or
+other math-library calls.
+
+[observed] The rerun matched 3,896 vectors in 162 tests per arm
+and on Wasm, and rejected all 148 mutations. A second standalone
+build during the check re-sourced the lane settings and lost its
+explicit target override. This removed the scratch stock workspace.
+The subsequent Cargo phase failed with the following output.
+
+```text
+cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style -- --nocapture returned 101
+error: manifest path `$CARGO_TARGET_DIR/ks-build/stock/Cargo.toml` does not exist
+```
+
+[observed] check.sh now preserves the supplied target when the
+environment is already sourced. Repeated the standalone build into
+a separate directory and verified both its Wasm file and the stock
+Cargo manifest survived. The retry reharvests all inputs, checks
+the joined SHA-256 and compares the entire replay module before
+resuming the full Cargo stage.
+
+[observed] Recovery passed all 153 style and 30 SVG tests in
+each workspace. The unmodified style tests entered SafeArea::bits
+nine times. The generated file again matched in full. Among 2,484
+runtime comparisons are 285 safe-area cases and 872 error cases.
+The latter cover all nine style-domain conversions, 86 decode
+variants, 40 value errors, the nested motion tags, all style and
+property IDs and their compact displays. The adapter does not
+replace Rust's derived Debug, Clone, PartialEq or Eq implementations.
+The standalone K names are constants from the pinned declarations.
+No claim here covers the generated Rust row runtime.
+
+[observed] The differential holds 1,412 generator vectors, including
+44 full driver cases. The main writer uses the first occurrence of
+each conversion for group order and compares conversion bytes before
+joining the row arms. The complete code-generation result includes
+the source path from build/codec.rs. The K storage writer, driver
+and formatter each build without reading Rust source.
+
+## Raw input and build operations
+
+[observed] The integrated build now supplies the unmodified schema
+bytes to ks_build_schema. The vendored schema image compiler supplies
+offsets. build_shape checks the included Schema tables. build_input
+validates style fields, packs numeric and text columns and invokes
+ks_generate. build_host sequences four input registrations, the read,
+generation, OUT_DIR lookup and write. The Rust shim performs requests
+and transports their results. The ordinary output remains schema.rs.
+
+[observed] The stock build entry ran with instrumented host functions.
+One successful trace and four injected failures capture the sequence
+through the failing operation, including the path or diagnostic label.
+K-only tests also check cancellation, terminal transitions, invalid
+inputs, short output buffers and the maximum u32 size. In the first
+130 JSON cases, 107 inputs are invalid. The comparison requires a
+refusal for those and compares the complete generated text otherwise.
+The reader inherits the provider's depth limit of 64. It does not
+recreate serde's error text, line and column or claim equivalence on
+arbitrary malformed or deeply nested data. build.rs remains partial.
+
+[observed] ./check.sh matched 4,031 vectors in 213 tests on native
+O3, forced ASan and UBSan, Pilot and Wasm, and rejected 168 faults.
+Lean approved 1,222 sites and kept 519 residuals on native64.
+Wasm had 1,222 approved and 519 residuals. Stock and
+integrated builds each passed 153 style and 30 SVG tests. The integrated
+adapter matched 2,484 runtime cases and 1,542 generator cases. Both
+outputs have 211,712 bytes and SHA-256
+9242c309f80051a0e40a8e45a60e17dcf48aea67e5d2df7511eb065cf31cab29.
+After the check wrote evidence with no failures, the outer interactive
+shell reported `zsh:76: read-only variable: status` when saving its exit
+code. The next invocation runs the script as the last command.
+
+[observed] The merge of 95645d51d brought nine new motion engine
+files. Copied them unchanged. The other 132 vendored files still
+match. There were no style writer directories or requests. Compiler
+update 2 still applies.
+
+## Patch storage and selection
+
+[observed] The first overlay replaces apply_patch, clear,
+clear_authored, cleared_mask and copy_rows. In scratch, 170 mask
+cases and 416 transfer cases agreed with the original methods. The
+first set checks both masks and representative values. The second
+includes a singleton selection for each of 256 IDs plus 160 cases
+crossing both ends' rare and cold states. K decides whether a block
+can remain absent, selects IDs and orders the assignments. The Rust
+boundary retains typed fields and the original relative-value copier.
+The overlay reuses K-emitted field assignments by ID and rewrites only
+the compilation copy of schema.rs.
+
+[observed] Adding a raw u8 row to the oracle without its required
+metadata failed first with ``schema: style `u` default must be a number``
+at build/codec.rs:88 and then with `schema: u8 rows need keywords` at
+driver.inc:306. These were invalid positive fixtures. Added a numeric
+default and keyword name to the valid row. The invalid keyword-type
+case still expects a refusal. The first scratch replay of the column
+boundary test also failed with ``expected binding name; found `out` ``
+and then `LSR1003 aliasing conflict on image`. Use a named buffer
+and a second private image for the next parse.
+
+[observed] At the five-method checkpoint the combined check passed
+4,624 vectors in 237 tests on the three arms and Wasm. All 184
+seeded changes failed. The stock and adapted packages each passed 153
+style and 30 SVG tests. The adapter matched 3,070 runtime cases and
+1,549 generator cases and preserved the generated file byte for byte.
+
+## Row blocks and changed_mask
+
+[observed] The K block table ran six fixed schedules for each of
+Ordinary, Rare and Cold. The 18 traces contain 864 edits. After each
+edit the Rust harness reads two fields of each owner, records Arc
+pointer equality across the owners and checks the strong counts.
+K reads the same values and checks slot identity and reference counts.
+The schedule includes release and reuse, self-assignment, the first
+write, a write through an alias, negative zero and a fixed NaN word
+copied without arithmetic. Private misuse tests cover invalid IDs,
+inactive slots, overflow, full capacity and a refused detach.
+The initial shared parameter spelling drew
+`LSR1003 cannot .set(...) on read-only in Slice`. Repeated edit and
+the slice type separately on each mutable parameter.
+
+[observed] A further 800 changed_mask probes include all 16 combinations
+of value presence and authorship on both styles, six comparisons of
+relative units and factors and three payloads. Another 512 single-ID
+probes reverse the direction of the comparison. K first asks which
+relative values differ and then which payloads differ. It commits
+the resulting mask. Relative and payload equality itself remains on
+the Rust side in this adapter. The block table has separate rung 2
+evidence. No claim here replaces the full storage of typed rows.
+
+## Mutation audit
+
+[observed] Ran kmutate on all 27 root K files with committed inputs
+and a fresh unchanged-copy test in each invocation. Constant and type
+files with no eligible fault have a zero in [the ledger](oracle/sweeps.tsv).
+The tool seeded 852 changes. The first runs rejected 789, timed out on
+six and accepted 57. Replaying the affected cases with extra witnesses
+rejected 48 of those 57. See [equivalences](mutation-survivors.tsv)
+for the remaining nine. All six timeouts are loop edits. The affected
+code was the scalar skip in words (three edits), binary search in debug,
+trailing whitespace in generated and bit iteration in transfer. They
+are excluded from the refused total.
+
+[observed] Follow-up inputs include mixed-case ASCII boundaries,
+a naked length suffix, exponents, Debug escapes, invalid UTF-8, short
+row headers and payloads, the last permitted column byte, the largest
+schema version, an enum decoder argument with underscores, duplicate
+keys, an invalid text weight, malformed leading arrays and an explicit
+null image hint. A saturated reference count distinguishes sharing
+an existing hold from acquiring another. The original block case
+passed four tests. Removing the self-bind guard then passed three and
+failed one. When reapplying operator changes we checked each possible
+operator position on the line. A first scratch script also matched
+the letters or inside color and keywords, emitting invalid identifiers.
+Only operator tokens count. A repeated source line in the dimension
+and enum branches also required using the reported line number.
+
+## Combined builds at d45a2a5d3
+
+[observed] No group directories or type requests had landed. Copied
+the new motion engine and gesture files and refreshed both schema
+files. All 165 vendored files matched their providers. The root
+consumes text from base snapshot 005. The first join with the old
+list of selected functions stopped with this diagnostic.
+
+```text
+ValueError: unresolved K calls base_flags
+```
+
+[observed] Snapshot 005 implements whitespace with a lookup in its
+Unicode flags and pages. Include the whole text provider in the
+combined source. The pinned Rust compiler also regenerates the
+Debug escape ranges on each full run. The standalone K build has
+no dependency on that Rust tool.
+
+[observed] Focused mutation replays retain the complete implementation
+and transitively used definitions in declaration order. Each group
+first runs an unchanged control. The positive joined replay is still
+the full module. The first attempt selected declarations using only
+the positive side. The length_doubleRound fault changes num_css_f64
+to num_css_f32. It failed to compile, leaving the JSON reader empty.
+
+```text
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+[LSR0102] unknown K function `num_css_f32`
+```
+
+[observed] Include the callees of every replacement too. A repeat
+ran both length tests with the fault and reported one failed and one
+passed on all three arms. A scratch filename with a hyphen had also
+produced `error: expected ';' after top level declarator` in the
+clang link. A byte constant alone reproduces it in rom-name.lsrk.
+See the lane's BLOCKERS.md. Emit identifiers as file stems.
+
+## Repeat measurement with base 005
+
+[observed] `./check.sh bench` with compiler 378c10b8 and rustc 1.100.1
+used the same joined production digest as the new check. The outputs
+of the seven inputs and the checksum of 4,200,000 matched in each
+of nine rotating triples. The workload remains 140,000 calls after
+7,000 warmups for position-try fallback parsing, canonical writing
+and drop. [Raw samples](oracle/storage-baseline.json) preserve the host, commands,
+answers and each whole-process maximum RSS. [Earlier repeat](oracle/second-baseline.json)
+preserves the measurement discussed above.
+
+| Process | Median ms | Range ms | Median maximum RSS in bytes |
+|---|---:|---:|---:|
+| Stock | 46.128 | 33.158–106.713 | 2,392,064 |
+| Integrated | 32.930 | 16.595–81.506 | 2,277,376 |
+| Repeat stock | 39.963 | 27.334–48.054 | 2,392,064 |
+
+[observed] The median paired change was −34.39%. The eighth pair
+regressed by 73.26%. Repeat stock compared with stock had a median
+paired change of −19.80%. A preliminary run before switching the text
+provider had a −57.46% paired change and +24.67% for repeat stock.
+
+[inferred] Shared-machine variability is large relative to the
+differences of interest. This checks the measurement path and gives
+a memory baseline. It does not establish a speedup for the port.
+
+## Typed error operations
+
+[observed] The Rust probe for hexadecimal options produced the following
+diagnostics under the pinned compiler.
+
+```text
+error[E0658]: use of unstable library feature `formatting_options`
+let options = f.options();
+let value = options.get_debug_as_hex();
+```
+
+[observed] K emits a request for each primitive integer, so the
+boundary can call std::fmt::Debug with the borrow of the actual
+Formatter. Compact Display still writes decimal digits in K. Quoted
+strings in the program cannot contain literal request bytes. A probe
+including those three controls, a quote, escaped backslash and braces
+verified the distinction. A long message exercises both buffer retries.
+A first test literal ended with an unescaped backslash, producing
+`error[E0765]: unterminated double quote string`. The corrected literal
+keeps the backslash before trailing text.
+
+[observed] The release build initially stopped at
+`Lean certify gate failed on style (605 residual site(s)): function
+227 failed Lean cutpoint check`. A loop over 0..<as_u32(count)
+had passed laser check. The existing ks_append copies the same complete
+byte slice with its own checked bound. Replacing the loop let Lean
+certify the library. The scratch Rust overlay then matched all 955 cases
+byte for byte. These cover 874 formatting cases and 81 pairs for
+equality. Rust supplied the compact, alternate, lower hexadecimal and
+alternate upper hexadecimal answers. K compared every byte using a
+test-only primitive callback for the hexadecimal fields. The integrated
+example invokes the real formatter. No Rust enum formatter or derived
+equality body is used for these three types. Their typed carriers keep
+the clone derives for plain values and static borrows.
+
+[observed] A separate run of check.sh build without RUST_TREE,
+LANE_ROOT or EXACT3_PIN produced a 327,968-byte static library and
+310,930-byte Wasm file at the row-storage checkpoint. Its K source
+matched the full run byte for byte. A disposable integration probe
+with two synthetic groups selected the manifest and default sources
+in dependency order. Both checks ran on copies. The join passed all
+three test arms. Two negative probes reported
+`duplicate K declaration KsSpan` and
+`unresolved K calls ks_does_not_exist`. These probes earn no group
+coverage.
+
+## Integration at 57ddbe47c
+
+[observed] The merge contained no style writer directories or
+type requests. Refreshed 24 files from color, schema, motion and
+SVG parsing, checked all 169 vendor files byte for byte and kept
+the original shared types. The provider now supplies sc_fits and a
+capacity test in common.lsrk. The Wasm driver runs exports prefixed
+laser_test_ so it also runs that test. The previous replay still
+ran its 264 exports under the broader selection.
+
+[observed] The error trait sweep first accepted changing the maximum
+byte count test from greater-than to greater-than-or-equal. An exact
+u32-sized buffer must remain valid. Extracting ks_error_too_large
+permits checking 4,294,967,295 and 4,294,967,296 without a multi-GB
+allocation. Repeating the sweep on that file rejected all 40 changes.
+This repeat is separate from the first-pass totals in oracle/sweeps.tsv.
+
+[observed] The row call counters in the earlier combined pass reused
+the name rows for the regular-expression results from the first
+package. After 264 replay tests and 199 rejected faults the runner
+failed while recording the second package.
+
+```text
+File "oracle/integrate.py", line 87, in suites
+    rows[package] = {key:log.count("ks-entry-"+key+"!") for key in row_entries}
+TypeError: list indices must be integers or slices, not str
+```
+
+[observed] The counter is now row_counts. Repeating both Cargo suites
+for that checkpoint gave 153 and 30 passes each in the stock and
+integrated workspaces. The style tests entered apply_patch four times
+and copy_rows sixteen times. The SVG file tests entered them twice and
+four times. The dedicated examples exercise the other mask methods.
+The ordinary suites alone would miss those bodies.
+
+## Measurement with error traits
+
+[observed] [Raw triples](baseline.json) use the same 140,000 calls,
+7,000 warmups and nine rotating process orders. The production digest
+matched the combined source. All seven output strings and the checksum
+agreed. Peak RSS measures a whole process.
+
+| Process | Median ms | Range ms | Median maximum RSS in bytes |
+|---|---:|---:|---:|
+| Stock | 38.307 | 32.531–47.136 | 2,392,064 |
+| Integrated | 20.996 | 13.949–29.569 | 2,244,608 |
+| Repeat stock | 26.676 | 18.313–45.626 | 2,359,296 |
+
+[observed] Paired time differences ranged from −64.74% to −24.04%
+with median −54.46%. The median repeat-stock difference was −29.84%.
+[inferred] The repeat-stock change alone is large. Use these as
+baseline samples for this fallback-list workload only.
+
+## Schema reader boundary
+
+[observed] An isolated Cargo example supplied the pinned schema
+to the original build.rs definitions and the integrated raw input
+adapter. Immediately after the first brace it inserted an extra
+member whose key is "extra", with n arrays around the scalar 0.
+The Rust reader ignores this member. The K provider constructs an
+image for all fields before selecting the ones the generator uses.
+An initial direct rustc experiment with an existing archive gave
+``error[E0514]: found crate `serde` compiled by an incompatible version of rustc``.
+The probe used a fresh target, Cargo offline and locked with rustc
+1.100.1 and the K library from the benchmark.
+
+```text
+0 nested arrays: Rust Ok(211712), K Some(211712), same true
+62 nested arrays: Rust Ok(211712), K Some(211712), same true
+63 nested arrays: Rust Ok(211712), K Some(211712), same true
+64 nested arrays: Rust Ok(211712), K None, same false
+65 nested arrays: Rust Ok(211712), K None, same false
+126 nested arrays: Rust Ok(211712), K None, same false
+127 nested arrays: Rust Ok(211712), K None, same false
+128 nested arrays: Rust Ok(211712), K None, same false
+{: Some(Error("EOF while parsing an object", line: 1, column: 1)) K None
+{}: Some(Error("missing field `schemaVersion`", line: 1, column: 2)) K None
+{"schemaVersion":null}: Some(Error("invalid type: null, expected u32", line: 1, column: 21)) K None
+```
+
+[observed] The 64-slot stack includes the root object. Both
+implementations reject the three malformed schemas, but only Rust
+returns the reason and position. This out-of-suite probe is a known
+disagreement. It is excluded from the passing vector count. Leave
+build.rs partial until the shared reader supports those inputs and
+diagnostics. No changes were made to the vendored parser.
+
+## Combined check with row diffs and error traits
+
+[observed] At integration ref 57ddbe47c, `./check.sh` completed
+with no failed checks. The lead compiled with 378c10b84def and
+harvested the pinned Rust sources with rustc 1.100.1. Native64 and
+Wasm each had 1,416 approved and 593 residual sites. The standalone
+record probe constructed and read 125 records and 424 fields. Its
+changed expectation failed on all three arms.
+
+[observed] The 3,971 runtime inputs, 1,557 generator examples and
+five build operation traces give 5,533 vectors. All 279 tests passed
+on native O3, forced checks with ASan and UBSan, Pilot and Node Wasm.
+All 211 seeded changes were refused by laser test. The Wasm count
+includes test_sc_capacity. Stock and integrated builds each passed
+153 style tests and 30 exact-svg-file tests. Patch and copy entry
+counts were again 4 and 16 for style and 2 and 4 for SVG. The other
+four mask methods depend on the dedicated examples for direct coverage.
+The original schema and the adapter output both have 211,712 bytes
+and SHA-256 9242c309f80051a0e40a8e45a60e17dcf48aea67e5d2df7511eb065cf31cab29.
+
+[observed] The production source SHA-256 in the full check,
+benchmark and Rust-free build is
+9bc11d789e076bbbcebd6a55c4faf69d3caeab60d8406f12164d949b2c310f60.
+The standalone build wrote a 331,056-byte archive and a 314,203-byte
+Wasm module. Its Wasm bytes matched those of the full run. The
+offline repository check passed 22 of 22 budget tests, issue format
+and 1,538 references across 271 LLP documents.
+
+[observed] The ledger matches all 80 paths, kinds and listed line
+counts in the assignment. Rung 3 covers eight complete files (1,553
+listed lines) and three partial files (1,572). Rung 2 covers one
+partial file (67). The 68 untouched files account for 22,504 lines.
+No complete test-file replay or crate-wide integration is claimed.
+The remaining 15 groups have published interfaces and no landed
+directories here. The generated methods need their typed row operations,
+storage lifetimes and relative values. Full diagnostic and grammar
+coverage still needs the reexports and unported CSS parsers.

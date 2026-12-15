@@ -1,0 +1,152 @@
+// One replay region. Slots 0..15 are allocator, parser and diagnostic state.
+// Null links use 0. A row has a next link followed by its payload. A list
+// lives in a single head slot and is append ordered unless explicitly sorted.
+const MODEL_FULL: u64=1
+const MODEL_MAX: u64=18446744073709551615
+const MODEL_SIGN: u64=9223372036854775808
+
+fn model_error(edit m: Slice[u64], code: u32) -> u32:
+	facets no_gc, fuel
+	if m[1]==0: m[1]=as_u64(code)
+	return 0
+
+fn model_alloc(edit m: Slice[u64], n: u32) -> u32:
+	facets no_gc, fuel
+	let p=as_u32(m[0])
+	if n>m.len-p: return model_error(edit m:, code: 1)
+	m[0]=as_u64(p+n)
+	for i in p..<p+n:
+		m[i]=0
+	return p
+
+fn model_ptr(m: Slice[u64], i: u32) -> u32:
+	facets no_gc, fuel
+	return as_u32(m[i])
+
+fn model_last(m: Slice[u64], head: u32) -> u32:
+	facets no_gc, fuel
+	var p=head
+	while m[p]!=0:
+		p=model_ptr(m:, i: p)
+	return p
+
+fn model_count(m: Slice[u64], head: u32) -> u32:
+	facets no_gc, fuel
+	var p=model_ptr(m:, i: head)
+	var n: u32=0
+	while p!=0:
+		n+=1
+		p=model_ptr(m:, i: p)
+	return n
+
+fn model_find(m: Slice[u64], head: u32, key: u64) -> u32:
+	facets no_gc, fuel
+	var p=model_ptr(m:, i: head)
+	while p!=0:
+		if m[p+1]==key: return p
+		p=model_ptr(m:, i: p)
+	return 0
+
+fn model_row(edit m: Slice[u64], head: u32, n: u32) -> u32:
+	facets no_gc, fuel
+	let link=model_last(m:, head:)
+	let p=model_alloc(edit m:, n: n+1)
+	if p!=0: m[link]=as_u64(p)
+	return p
+
+fn model_append(edit m: Slice[u64], head: u32, value: u64) -> u32:
+	facets no_gc, fuel
+	let p=model_row(edit m:, head:, n: 1)
+	if p!=0: m[p+1]=value
+	return p
+
+fn model_set(edit m: Slice[u64], head: u32, key: u64, value: u64, duplicate: u32) -> u32:
+	facets no_gc, fuel
+	var link=head
+	var p=model_ptr(m:, i: link)
+	while p!=0:
+		if m[p+1]==key:
+			if duplicate!=0: return model_error(edit m:, code: duplicate)
+			m[p+2]=value
+			return p
+		if m[p+1]>key: break
+		link=p
+		p=model_ptr(m:, i: p)
+	let node=model_alloc(edit m:, n: 3)
+	if node==0: return 0
+	m[node]=as_u64(p)
+	m[node+1]=key
+	m[node+2]=value
+	m[link]=as_u64(node)
+	return node
+
+fn model_value(m: Slice[u64], head: u32, key: u64) -> u64:
+	facets no_gc, fuel
+	let p=model_find(m:, head:, key:)
+	if p==0: return 0
+	return m[p+2]
+// A text span packs exclusive end and start indexes. Byte cells share
+// the replay allocation so nested checkpoint and trace text can be owned.
+
+fn model_span(a: u32, b: u32) -> u64:
+	facets no_gc, fuel
+	return (as_u64(b)<<32)|as_u64(a)
+
+fn model_stop(s: u64) -> u32:
+	facets no_gc, fuel
+	return as_u32(s>>32)
+
+fn model_since(m: Slice[u64], start: u32) -> u64:
+	facets no_gc, fuel
+	return model_span(a: start, b: model_ptr(m:, i: 0))
+
+fn model_put(edit m: Slice[u64], c: u64) -> u32:
+	facets no_gc, fuel
+	let p=model_ptr(m:, i: 0)
+	if p>=m.len: return model_error(edit m:, code: 1)
+	m[p]=c
+	m[0]+=1
+	return p
+
+fn model_write(edit m: Slice[u64], s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<s.len:
+		let wrote83=model_put(edit m:, c: as_u64(s[i]))
+	return 0
+
+fn model_copy(edit m: Slice[u64], s: u64) -> u32:
+	facets no_gc, fuel
+	let end=model_stop(s:)
+	for i in as_u32(s)..<end:
+		let wrote88=model_put(edit m:, c: m[i])
+	return 0
+
+fn model_num(edit m: Slice[u64], v: u64) -> u32:
+	facets no_gc, fuel
+	var d: u64=1
+	while v/d>=10:
+		d=d*10
+	while d!=0:
+		let wrote95=model_put(edit m:, c: 48+(v/d)%10)
+		d=d/10
+	return 0
+
+fn model_signed(edit m: Slice[u64], v: u64) -> u32:
+	facets no_gc, fuel
+	if v>=MODEL_SIGN:
+		let wrote100=model_put(edit m:, c: 45)
+		return model_num(edit m:, v: as_u64(0)-%v)
+	return model_num(edit m:, v:)
+
+fn model_space(edit m: Slice[u64], v: u64) -> u32:
+	facets no_gc, fuel
+	let wrote104=model_put(edit m:, c: 32)
+	return model_num(edit m:, v:)
+
+fn model_eq(m: Slice[u64], s: u64, t: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let a=as_u32(s)
+	if model_stop(s:)-a!=t.len: return false
+	for i in 0..<t.len:
+		if m[a+i]!=as_u64(t[i]): return false
+	return true

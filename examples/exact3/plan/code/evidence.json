@@ -1,0 +1,1008 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "ok": true,
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify gen.lsrk --target=native64 --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 103,
+        "sites": 174,
+        "residual": 71
+      },
+      {
+        "command": "$LASER build gen.lsrk --target=native64 --release --lean --emit-abi genabi --static-lib libgen.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$PLAN_RUSTC --edition=2021 $CODE/oracle/schema.rs -L. -lstatic=gen -o schema",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./schema",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify portable.lsrk --target=wasm32 --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 129,
+        "sites": 177,
+        "residual": 48
+      },
+      {
+        "command": "$LASER build portable.lsrk --target=wasm32 --release --lean -o portable.wasm",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify code.lsrk --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 441,
+        "sites": 615,
+        "residual": 174
+      },
+      {
+        "command": "$LASER build code.lsrk --release --lean --emit-abi codeabi --static-lib libcode.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify number.lsrk --target=native64 --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 162,
+        "sites": 307,
+        "residual": 145
+      },
+      {
+        "command": "$LASER build number.lsrk --target=native64 --release --lean --emit-abi numberabi --static-lib libnumber.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify owner.lsrk --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 675,
+        "sites": 1030,
+        "residual": 355
+      },
+      {
+        "command": "$LASER build owner.lsrk --owner PlanCodeAssembler --release --lean --emit-abi ownerabi --static-lib libowner.a",
+        "cwd": "$WORK",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "$PLAN_RUSTC --version",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "command": "cargo build --offline --locked --release --message-format=json -p exact-plan",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "command": "$PLAN_RUSTC --edition=2021 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 -Clto=thin $CODE/oracle/vectors.rs --extern exact_plan=$RELEASE/libexact_plan.rlib -Ldependency=$RELEASE -Ldependency=$RELEASE/build/arcstr/c4eb76d8dd133997/out -Ldependency=$RELEASE/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$RELEASE/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$RELEASE/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$RELEASE/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$RELEASE/build/digest/4877efe74a4b343d/out -Ldependency=$RELEASE/build/exact-num/352f0a224b7a148d/out -Ldependency=$RELEASE/build/form_urlencoded/c187150573766aee/out -Ldependency=$RELEASE/build/generic-array/27df5956f3cf0a40/out -Ldependency=$RELEASE/build/itoa/109d90c86aaeb853/out -Ldependency=$RELEASE/build/libc/70bc89a0fe2cf917/out -Ldependency=$RELEASE/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$RELEASE/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$RELEASE/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$RELEASE/build/quote/6629ff850b6c2a59/out -Ldependency=$RELEASE/build/serde/9efbb1dee3d9a58b/out -Ldependency=$RELEASE/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$RELEASE/build/serde_json/b50c80a2e938698e/out -Ldependency=$RELEASE/build/sha2/ff82d2b63a24e671/out -Ldependency=$RELEASE/build/syn/1c6930c2aa440fc5/out -Ldependency=$RELEASE/build/triomphe/2de55fd08ba65a69/out -Ldependency=$RELEASE/build/typenum/07bf689b89602535/out -Ldependency=$RELEASE/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$RELEASE/build/version_check/4902ca3d525390fc/out -Ldependency=$RELEASE/build/zmij/71004e2288cc996a/out -o vectors",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./vectors",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "node $CODE/oracle/wasm.js",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$PLAN_RUSTC --edition=2021 $CODE/oracle/owner.rs -L. -lstatic=owner -o test_owner",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./test_owner",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test test.lsrk --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 21,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test numbers.lsrk --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test mut0.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_roster:",
+        "output": "FAIL test_plan_code_roster: pilot=Ok(0) arm1=`test_plan_code_roster 0 0` arm2=`test_plan_code_roster 0 0`",
+        "mutation": "roster\tf==22\tf==23"
+      },
+      {
+        "command": "$LASER test mut1.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_roster:",
+        "output": "FAIL test_plan_code_roster: pilot=Ok(0) arm1=`test_plan_code_roster 0 0` arm2=`test_plan_code_roster 0 0`",
+        "mutation": "roster\tf==21\tf==22"
+      },
+      {
+        "command": "$LASER test mut2.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_roster:",
+        "output": "FAIL test_plan_code_roster: pilot=Ok(0) arm1=`test_plan_code_roster 0 0` arm2=`test_plan_code_roster 0 0`",
+        "mutation": "roster\tf==24\tf==23"
+      },
+      {
+        "command": "$LASER test mut3.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_roster:",
+        "output": "FAIL test_plan_code_roster: pilot=Ok(0) arm1=`test_plan_code_roster 0 0` arm2=`test_plan_code_roster 0 0`",
+        "mutation": "roster\t15678\t15676"
+      },
+      {
+        "command": "$LASER test mut4.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_steps:",
+        "output": "FAIL test_plan_code_steps: pilot=Ok(0) arm1=`test_plan_code_steps 0 0` arm2=`test_plan_code_steps 0 0`",
+        "mutation": "steps\tins.arg2=bits\tins.arg2=0"
+      },
+      {
+        "command": "$LASER test mut5.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_steps:",
+        "output": "FAIL test_plan_code_steps: pilot=Ok(0) arm1=`test_plan_code_steps 0 0` arm2=`test_plan_code_steps 0 0`",
+        "mutation": "steps\tins.number=bits\tins.number=0"
+      },
+      {
+        "command": "$LASER test mut6.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_steps:",
+        "output": "FAIL test_plan_code_steps: pilot=Ok(0) arm1=`test_plan_code_steps 0 0` arm2=`test_plan_code_steps 0 0`",
+        "mutation": "steps\tdst[0]=as_u64(r.pos)\tdst[0]=as_u64(pos)"
+      },
+      {
+        "command": "$LASER test mut7.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_checks:",
+        "output": "FAIL test_plan_code_checks: pilot=Ok(0) arm1=`test_plan_code_checks 0 0` arm2=`test_plan_code_checks 0 0`",
+        "mutation": "checks\tif last!=40:\tif last!=41:"
+      },
+      {
+        "command": "$LASER test mut8.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_checks:",
+        "output": "FAIL test_plan_code_checks: pilot=Ok(0) arm1=`test_plan_code_checks 0 0` arm2=`test_plan_code_checks 0 0`",
+        "mutation": "checks\tjump.target<=jump.pc\tjump.target>jump.pc"
+      },
+      {
+        "command": "$LASER test mut9.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_checks:",
+        "output": "FAIL test_plan_code_checks: pilot=Ok(0) arm1=`test_plan_code_checks 0 0` arm2=`test_plan_code_checks 0 0`",
+        "mutation": "checks\tinside and branch.target>body.target\tinside and branch.target>=body.target"
+      },
+      {
+        "command": "$LASER test mut10.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_checks:",
+        "output": "FAIL test_plan_code_checks: pilot=Ok(0) arm1=`test_plan_code_checks 0 0` arm2=`test_plan_code_checks 0 0`",
+        "mutation": "checks\tbody.pc<branch.target\tbody.pc>branch.target"
+      },
+      {
+        "command": "$LASER test mut11.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_checks:",
+        "output": "FAIL test_plan_code_checks: pilot=Ok(0) arm1=`test_plan_code_checks 0 0` arm2=`test_plan_code_checks 0 0`",
+        "mutation": "checks\t==2047:\t==2046:"
+      },
+      {
+        "command": "$LASER test mut12.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_checks:",
+        "output": "FAIL test_plan_code_checks: pilot=Ok(0) arm1=`test_plan_code_checks 0 0` arm2=`test_plan_code_checks 0 0`",
+        "mutation": "checks\tindex>=lengths[name]\tindex>lengths[name]"
+      },
+      {
+        "command": "$LASER test mut13.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_checks:",
+        "output": "FAIL test_plan_code_checks: pilot=Ok(0) arm1=`test_plan_code_checks 0 0` arm2=`test_plan_code_checks 0 0`",
+        "mutation": "checks\tindex>=PLAN_CODE_LAYOUT.read_u16_le\tindex<PLAN_CODE_LAYOUT.read_u16_le"
+      },
+      {
+        "command": "$LASER test mut14.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_checks:",
+        "output": "FAIL test_plan_code_checks: pilot=Ok(0) arm1=`test_plan_code_checks 0 0` arm2=`test_plan_code_checks 0 0`",
+        "mutation": "checks\trequires_page and (not admitted\tfalse and (not admitted"
+      },
+      {
+        "command": "$LASER test mut15.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_checks:",
+        "output": "FAIL test_plan_code_checks: pilot=Ok(0) arm1=`test_plan_code_checks 0 0` arm2=`test_plan_code_checks 0 0`",
+        "mutation": "checks\ttag: PLAN_CODE_UNKNOWN_OPCODE\ttag: PLAN_CODE_TRUNCATED"
+      },
+      {
+        "command": "$LASER test mut16.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_checks:",
+        "output": "FAIL test_plan_code_checks: pilot=Ok(0) arm1=`test_plan_code_checks 0 0` arm2=`test_plan_code_checks 0 0`",
+        "mutation": "checks\ttag: PLAN_CODE_EMPTY\ttag: PLAN_CODE_TRUNCATED"
+      },
+      {
+        "command": "$LASER test mut17.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_generate:",
+        "output": "FAIL test_plan_code_generate: pilot=Ok(0) arm1=`test_plan_code_generate 0 0` arm2=`test_plan_code_generate 0 0`",
+        "mutation": "generate\tdst[at+1]=as_u8(id)\tdst[at+1]=0"
+      },
+      {
+        "command": "$LASER test mut18.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_generate:",
+        "output": "FAIL test_plan_code_generate: pilot=Ok(0) arm1=`test_plan_code_generate 0 0` arm2=`test_plan_code_generate 0 0`",
+        "mutation": "generate\tlimit=data.read_u16_le\tlimit=1+data.read_u16_le"
+      },
+      {
+        "command": "$LASER test mut19.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_emit:",
+        "output": "FAIL test_plan_code_emit: pilot=Ok(0) arm1=`test_plan_code_emit 0 0` arm2=`test_plan_code_emit 0 0`",
+        "mutation": "emit\tv: arg.bits, width:\tv: 0, width:"
+      },
+      {
+        "command": "$LASER test mut20.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_capacity:",
+        "output": "FAIL test_plan_code_capacity: pilot=Ok(0) arm1=`test_plan_code_capacity 0 0` arm2=`test_plan_code_capacity 0 0`",
+        "mutation": "capacity\tkind!=arg.kind\tkind==arg.kind"
+      },
+      {
+        "command": "$LASER test mut21.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_capacity:",
+        "output": "FAIL test_plan_code_capacity: pilot=Ok(0) arm1=`test_plan_code_capacity 0 0` arm2=`test_plan_code_capacity 0 0`",
+        "mutation": "capacity\tif width<8 and\tif width<1 and"
+      },
+      {
+        "command": "$LASER test mut22.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_labels:",
+        "output": "FAIL test_plan_code_labels: pilot=Ok(0) arm1=`test_plan_code_labels 0 0` arm2=`test_plan_code_labels 0 0`",
+        "mutation": "labels\tpatch.at+j\tpatch.at+0"
+      },
+      {
+        "command": "$LASER test mut23.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_labels:",
+        "output": "FAIL test_plan_code_labels: pilot=Ok(0) arm1=`test_plan_code_labels 0 0` arm2=`test_plan_code_labels 0 0`",
+        "mutation": "labels\top: 30, label:\top: 31, label:"
+      },
+      {
+        "command": "$LASER test mut24.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_labels:",
+        "output": "FAIL test_plan_code_labels: pilot=Ok(0) arm1=`test_plan_code_labels 0 0` arm2=`test_plan_code_labels 0 0`",
+        "mutation": "labels\tif state.finished or base\tif false or base"
+      },
+      {
+        "command": "$LASER test mut25.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_reads:",
+        "output": "FAIL test_plan_code_reads: pilot=Ok(0) arm1=`test_plan_code_reads 0 0` arm2=`test_plan_code_reads 0 0`",
+        "mutation": "reads\tfor i in 0..<64:\tfor i in 0..<63:"
+      },
+      {
+        "command": "$LASER test mut26.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_reads:",
+        "output": "FAIL test_plan_code_reads: pilot=Ok(0) arm1=`test_plan_code_reads 0 0` arm2=`test_plan_code_reads 0 0`",
+        "mutation": "reads\tcursor[2]>=64\tcursor[2]>=65"
+      },
+      {
+        "command": "$LASER test mut27.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_reads:",
+        "output": "FAIL test_plan_code_reads: pilot=Ok(0) arm1=`test_plan_code_reads 0 0` arm2=`test_plan_code_reads 0 0`",
+        "mutation": "reads\tregion==as_u64(arms[owner])\tregion!=as_u64(arms[owner])"
+      },
+      {
+        "command": "$LASER test mut28.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_reads:",
+        "output": "FAIL test_plan_code_reads: pilot=Ok(0) arm1=`test_plan_code_reads 0 0` arm2=`test_plan_code_reads 0 0`",
+        "mutation": "reads\tbody.len!=6\tbody.len!=5"
+      },
+      {
+        "command": "$LASER test mut29.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_cuts:",
+        "output": "FAIL test_plan_code_cuts: pilot=Ok(0) arm1=`test_plan_code_cuts 0 0` arm2=`test_plan_code_cuts 0 0`",
+        "mutation": "cuts\tcut+=1\tcut+=2"
+      },
+      {
+        "command": "$LASER test mut30.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_orders:",
+        "output": "FAIL test_plan_code_orders: pilot=Ok(0) arm1=`test_plan_code_orders 0 0` arm2=`test_plan_code_orders 0 0`",
+        "mutation": "orders\tdep>=i\tdep>i"
+      },
+      {
+        "command": "$LASER test mut31.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_orders:",
+        "output": "FAIL test_plan_code_orders: pilot=Ok(0) arm1=`test_plan_code_orders 0 0` arm2=`test_plan_code_orders 0 0`",
+        "mutation": "orders\te.field=3\te.field=2"
+      },
+      {
+        "command": "$LASER test mut32.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_walks:",
+        "output": "FAIL test_plan_code_walks: pilot=Ok(0) arm1=`test_plan_code_walks 0 0` arm2=`test_plan_code_walks 0 0`",
+        "mutation": "walks\tins.op>5 and\tins.op>6 and"
+      },
+      {
+        "command": "$LASER test mut33.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_walks:",
+        "output": "FAIL test_plan_code_walks: pilot=Ok(0) arm1=`test_plan_code_walks 0 0` arm2=`test_plan_code_walks 0 0`",
+        "mutation": "walks\tif (old&mask)!=0: return 0\tif (old&mask)!=0: return 2"
+      },
+      {
+        "command": "$LASER test mut34.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_walks:",
+        "output": "FAIL test_plan_code_walks: pilot=Ok(0) arm1=`test_plan_code_walks 0 0` arm2=`test_plan_code_walks 0 0`",
+        "mutation": "walks\tins.op=255\tins.op=254"
+      },
+      {
+        "command": "$LASER test mut35.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_walks:",
+        "output": "FAIL test_plan_code_walks: pilot=Ok(0) arm1=`test_plan_code_walks 0 0` arm2=`test_plan_code_walks 0 0`",
+        "mutation": "walks\tlet index=stack.at(n-1)\tlet index=stack.at(0)"
+      },
+      {
+        "command": "$LASER test mut36.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_views:",
+        "output": "FAIL test_plan_code_views: pilot=Ok(0) arm1=`test_plan_code_views 0 0` arm2=`test_plan_code_views 0 0`",
+        "mutation": "views\tlocal.arg0!=0\tlocal.arg0!=1"
+      },
+      {
+        "command": "$LASER test mut37.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_views:",
+        "output": "FAIL test_plan_code_views: pilot=Ok(0) arm1=`test_plan_code_views 0 0` arm2=`test_plan_code_views 0 0`",
+        "mutation": "views\tmap.arg0!=as_u64(call.pc)\tmap.arg0==as_u64(call.pc)"
+      },
+      {
+        "command": "$LASER test mut38.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_views:",
+        "output": "FAIL test_plan_code_views: pilot=Ok(0) arm1=`test_plan_code_views 0 0` arm2=`test_plan_code_views 0 0`",
+        "mutation": "views\ttypes[ty*4+1]!=view.item\ttypes[ty*4+1]==view.item"
+      },
+      {
+        "command": "$LASER test mut39.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_views:",
+        "output": "FAIL test_plan_code_views: pilot=Ok(0) arm1=`test_plan_code_views 0 0` arm2=`test_plan_code_views 0 0`",
+        "mutation": "views\tor r.pos!=body.len\tor r.pos>body.len"
+      },
+      {
+        "command": "$LASER test mut40.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_keys:",
+        "output": "FAIL test_plan_code_keys: pilot=Ok(0) arm1=`test_plan_code_keys 0 0` arm2=`test_plan_code_keys 0 0`",
+        "mutation": "keys\tif f==60: return not direct\tif f==60: return direct"
+      },
+      {
+        "command": "$LASER test mut41.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_keys:",
+        "output": "FAIL test_plan_code_keys: pilot=Ok(0) arm1=`test_plan_code_keys 0 0` arm2=`test_plan_code_keys 0 0`",
+        "mutation": "keys\tf==59: return false\tf==58: return false"
+      },
+      {
+        "command": "$LASER test mut42.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_keys:",
+        "output": "FAIL test_plan_code_keys: pilot=Ok(0) arm1=`test_plan_code_keys 0 0` arm2=`test_plan_code_keys 0 0`",
+        "mutation": "keys\top==9 and\top==19 and"
+      },
+      {
+        "command": "$LASER test mut43.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_keys:",
+        "output": "FAIL test_plan_code_keys: pilot=Ok(0) arm1=`test_plan_code_keys 0 0` arm2=`test_plan_code_keys 0 0`",
+        "mutation": "keys\tif direct:\tif not direct:"
+      },
+      {
+        "command": "$LASER test mut44.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_keys:",
+        "output": "FAIL test_plan_code_keys: pilot=Ok(0) arm1=`test_plan_code_keys 0 0` arm2=`test_plan_code_keys 0 0`",
+        "mutation": "keys\tif seen.at(i)==pair:\tif seen.at(i)!=pair:"
+      },
+      {
+        "command": "$LASER test mut45.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_keys:",
+        "output": "FAIL test_plan_code_keys: pilot=Ok(0) arm1=`test_plan_code_keys 0 0` arm2=`test_plan_code_keys 0 0`",
+        "mutation": "keys\tvalue: seen.len\tvalue: 0"
+      },
+      {
+        "command": "$LASER test mut46.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_paged:",
+        "output": "FAIL test_plan_code_paged: pilot=Ok(0) arm1=`test_plan_code_paged 0 0` arm2=`test_plan_code_paged 0 0`",
+        "mutation": "paged\tas_u64(1)<<PLAN_CODE_PAGES\tas_u64(2)<<PLAN_CODE_PAGES"
+      },
+      {
+        "command": "$LASER test mut47.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_numbers:",
+        "output": "FAIL test_plan_code_numbers: pilot=Ok(0) arm1=`test_plan_code_numbers 0 0` arm2=`test_plan_code_numbers 0 0`",
+        "mutation": "numbers\tdst[0]=40\tdst[0]=41"
+      },
+      {
+        "command": "$LASER test mut48.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_numbers:",
+        "output": "FAIL test_plan_code_numbers: pilot=Ok(0) arm1=`test_plan_code_numbers 0 0` arm2=`test_plan_code_numbers 0 0`",
+        "mutation": "numbers\tif (bits<<12)!=0\tif (bits<<12)==0"
+      },
+      {
+        "command": "$LASER test mut49.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_numbers:",
+        "output": "FAIL test_plan_code_numbers: pilot=Ok(0) arm1=`test_plan_code_numbers 0 0` arm2=`test_plan_code_numbers 0 0`",
+        "mutation": "numbers\tb\"(-Infinity)\"\tb\"(+Infinity)\""
+      },
+      {
+        "command": "$LASER test mut50.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_sugar:",
+        "output": "FAIL test_plan_code_sugar: pilot=Ok(0) arm1=`test_plan_code_sugar 0 0` arm2=`test_plan_code_sugar 0 0`",
+        "mutation": "sugar\top: 47, kind: 2\top: 10, kind: 2"
+      },
+      {
+        "command": "$LASER test mut51.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_sugar:",
+        "output": "FAIL test_plan_code_sugar: pilot=Ok(0) arm1=`test_plan_code_sugar 0 0` arm2=`test_plan_code_sugar 0 0`",
+        "mutation": "sugar\top: 31, label:\top: 29, label:"
+      },
+      {
+        "command": "$LASER test mut52.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_sugar:",
+        "output": "FAIL test_plan_code_sugar: pilot=Ok(0) arm1=`test_plan_code_sugar 0 0` arm2=`test_plan_code_sugar 0 0`",
+        "mutation": "sugar\top!=48 and op!=49\top!=48 or op!=49"
+      },
+      {
+        "command": "$LASER test mut53.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_retry:",
+        "output": "FAIL test_plan_code_retry: pilot=Ok(0) arm1=`test_plan_code_retry 0 0` arm2=`test_plan_code_retry 0 0`",
+        "mutation": "retry\tif label.index>=state.labels:\tif label.index<=state.labels:"
+      },
+      {
+        "command": "$LASER test mut54.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_schema:",
+        "output": "FAIL test_plan_code_schema: pilot=Ok(0) arm1=`test_plan_code_schema 0 0` arm2=`test_plan_code_schema 0 0`",
+        "mutation": "schema\tif n==3:\tif true:"
+      },
+      {
+        "command": "$LASER test mut55.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_schema:",
+        "output": "FAIL test_plan_code_schema: pilot=Ok(0) arm1=`test_plan_code_schema 0 0` arm2=`test_plan_code_schema 0 0`",
+        "mutation": "schema\tif n>4 and data.eq_at(at,b\"idx:\")\tif n>=4 and data.eq_at(at,b\"idx:\")"
+      },
+      {
+        "command": "$LASER test mut56.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_pages:",
+        "output": "FAIL test_plan_code_pages: pilot=Err(\"Trap(Bounds { detail: \\\"slice.at(12) out of bounds (len=12)\\\" })\") arm1=`test_plan_code_pages 1 0` arm2=`test_plan_code_pages 1 0`",
+        "mutation": "pages\tif list>=limit:\tif list>limit:"
+      },
+      {
+        "command": "$LASER test mut57.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_pages:",
+        "output": "FAIL test_plan_code_pages: pilot=Ok(0) arm1=`test_plan_code_pages 0 0` arm2=`test_plan_code_pages 0 0`",
+        "mutation": "pages\tif types[page*4]!=6 or types[list*4]!=5:\tif types[page*4]!=6 and types[list*4]!=5:"
+      },
+      {
+        "command": "$LASER test mut58.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_pages:",
+        "output": "FAIL test_plan_code_pages: pilot=Ok(0) arm1=`test_plan_code_pages 0 0` arm2=`test_plan_code_pages 0 0`",
+        "mutation": "pages\tif view.item==PLAN_NONE: return view\tif false: return view"
+      },
+      {
+        "command": "$LASER test mut59.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_pages:",
+        "output": "FAIL test_plan_code_pages: pilot=Ok(0) arm1=`test_plan_code_pages 0 0` arm2=`test_plan_code_pages 0 0`",
+        "mutation": "pages\tif f>=63 or f==0\tif f>63 or f==0"
+      },
+      {
+        "command": "$LASER test mut60.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_pages:",
+        "output": "FAIL test_plan_code_pages: pilot=Err(\"Trap(Bounds { detail: \\\"slice.at(0) out of bounds (len=0)\\\" })\") arm1=`test_plan_code_pages 1 0` arm2=`test_plan_code_pages 1 0`",
+        "mutation": "pages\tif first>=available or j>=available-first:\tif false:"
+      },
+      {
+        "command": "$LASER test mut61.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_writer:",
+        "output": "FAIL test_plan_code_writer: pilot=Ok(0) arm1=`test_plan_code_writer 0 0` arm2=`test_plan_code_writer 0 0`",
+        "mutation": "writer\tif not plan_code_one(state:, edit dst:, op:, kind: 3, bits: 0): return false\tif not plan_code_one(state:, edit dst:, op:, kind: 3, bits: 0): return true"
+      },
+      {
+        "command": "$LASER test mut62.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_writer:",
+        "output": "FAIL test_plan_code_writer: pilot=Ok(0) arm1=`test_plan_code_writer 0 0` arm2=`test_plan_code_writer 0 0`",
+        "mutation": "writer\tif state.finished or state.labels!=labels.len or state.patches!=patches.len:\tif false:"
+      },
+      {
+        "command": "$LASER test mut63.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_checks:",
+        "output": "FAIL test_plan_code_checks: pilot=Ok(0) arm1=`test_plan_code_checks 0 0` arm2=`test_plan_code_checks 0 0`",
+        "mutation": "checks\tbody.pc<branch.target\tbody.pc<=branch.target"
+      },
+      {
+        "command": "$LASER test mut64.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_checks:",
+        "output": "FAIL test_plan_code_checks: pilot=Ok(0) arm1=`test_plan_code_checks 0 0` arm2=`test_plan_code_checks 0 0`",
+        "mutation": "checks\tbranch.pc<body.target\tbranch.pc<=body.target"
+      },
+      {
+        "command": "$LASER test mut65.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_numeric:",
+        "output": "FAIL test_plan_code_numeric: pilot=Ok(0) arm1=`test_plan_code_numeric 0 0` arm2=`test_plan_code_numeric 0 0`",
+        "mutation": "numeric\tif a[i]!=b[i]:\tif true:"
+      },
+      {
+        "command": "$LASER test mut66.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_numeric:",
+        "output": "FAIL test_plan_code_numeric: pilot=Ok(0) arm1=`test_plan_code_numeric 0 0` arm2=`test_plan_code_numeric 0 0`",
+        "mutation": "numeric\tlet inclusive=(m&1)==0\tlet inclusive=(m&1)!=0"
+      },
+      {
+        "command": "$LASER test mut67.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_frames:",
+        "output": "FAIL test_plan_code_frames: pilot=Ok(0) arm1=`test_plan_code_frames 0 0` arm2=`test_plan_code_frames 0 0`",
+        "mutation": "frames\tif reader>=as_u64(arms.len):\tif true:"
+      },
+      {
+        "command": "$LASER test mut68.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_frames:",
+        "output": "FAIL test_plan_code_frames: pilot=Ok(0) arm1=`test_plan_code_frames 0 0` arm2=`test_plan_code_frames 0 0`",
+        "mutation": "frames\tif owner<=as_u64(PLAN_NONE):\tif owner<as_u64(PLAN_NONE):"
+      },
+      {
+        "command": "$LASER test mut69.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_orders:",
+        "output": "FAIL test_plan_code_orders: pilot=Ok(0) arm1=`test_plan_code_orders 0 0` arm2=`test_plan_code_orders 0 0`",
+        "mutation": "orders\tif e.tag==PLAN_TRUNCATED:\tif true:"
+      },
+      {
+        "command": "$LASER test mut70.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_frames:",
+        "output": "FAIL test_plan_code_frames: pilot=Ok(0) arm1=`test_plan_code_frames 0 0` arm2=`test_plan_code_frames 0 0`",
+        "mutation": "frames\tif visit==2: return PLAN_CAPACITY\tif false: return PLAN_CAPACITY"
+      },
+      {
+        "command": "$LASER test mut71.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_checks:",
+        "output": "FAIL test_plan_code_checks: pilot=Ok(0) arm1=`test_plan_code_checks 0 0` arm2=`test_plan_code_checks 0 0`",
+        "mutation": "checks\tjump.target<=jump.pc\tjump.target<jump.pc"
+      }
+    ],
+    "3": [
+      {
+        "command": "cargo test --offline --locked --release -p exact-plan --test plan_code_audit",
+        "cwd": "$WORK/overlay",
+        "exit": 0,
+        "passed": 2,
+        "ignored": 0,
+        "streams": 15
+      },
+      {
+        "command": "cargo test --offline --locked --release -p exact-plan",
+        "cwd": "$RUST_TREE",
+        "exit": 0,
+        "passed": 164,
+        "ignored": 3
+      },
+      {
+        "command": "cargo test --offline --locked --release -p exact-plan-analysis",
+        "cwd": "$RUST_TREE",
+        "exit": 0,
+        "passed": 28,
+        "ignored": 0
+      },
+      {
+        "command": "cargo test --offline --locked --release -p exact-plan",
+        "cwd": "$WORK/overlay",
+        "exit": 0,
+        "passed": 164,
+        "ignored": 3
+      },
+      {
+        "command": "cargo test --offline --locked --release -p exact-plan-analysis",
+        "cwd": "$WORK/overlay",
+        "exit": 0,
+        "passed": 28,
+        "ignored": 0
+      },
+      {
+        "command": "cargo test --offline --locked --release -p exact-plan --test plan_code_audit",
+        "cwd": "$WORK/overlay",
+        "exit": 0,
+        "passed": 2,
+        "ignored": 0,
+        "streams": 15
+      }
+    ]
+  },
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "wasm_steps": 733,
+  "vectors": {
+    "checks": {
+      "count": 460,
+      "bytes": 15873,
+      "sha256": "e575b7b5ec64a707a262f3bd8c4b2304bbe7483ffa8fb6c00e0fc24c57a21b7c"
+    },
+    "cuts": {
+      "count": 9,
+      "bytes": 128,
+      "sha256": "b2f481ecabaff9ad19e1704f0799d35b4c10e1c2b6cc0ee681385051adf0eb33"
+    },
+    "emit": {
+      "count": 61,
+      "bytes": 833,
+      "sha256": "09bf852954597572db3361ffe0b4f883d4a8ff74af94f6ba57ec7e8673685cb6"
+    },
+    "flags": {
+      "count": 63,
+      "bytes": 63,
+      "sha256": "91f6ea273d22677b66d3caae1b89ef020806b4d8880d230dd124815102ccb572"
+    },
+    "forward": {
+      "count": 1,
+      "bytes": 31,
+      "sha256": "a8d5930fea69e13c0eb41a5508484ce8f5230673e6e1f36aca33cdbd346e3ae2"
+    },
+    "keys": {
+      "count": 166,
+      "bytes": 22617,
+      "sha256": "4ee6a443ed31a848666518168c2849a015174c425cbba123454761dec1cd8fd2"
+    },
+    "layout": {
+      "count": 61,
+      "bytes": 854,
+      "sha256": "7ce29c633ac4750e82fc150536980470531d31ea1e218e43320a286130d6ebe9"
+    },
+    "nums": {
+      "count": 42,
+      "bytes": 15182,
+      "sha256": "0db731e6b0797803c3d6e130f0983a0cd1a68dba5235a4484a98bff36be94542"
+    },
+    "ops": {
+      "count": 61,
+      "bytes": 122,
+      "sha256": "9d33aea114274bd67687943d5e3c6f97739fd58a8b10bf3670d8cdb1cb5e6b50"
+    },
+    "orders": {
+      "count": 4,
+      "bytes": 1994,
+      "sha256": "266eeaa58e91103e532c7cf7669c180a1021c00cb8ee01eb1de3557fd92005b7"
+    },
+    "paged": {
+      "count": 7,
+      "bytes": 231,
+      "sha256": "913e1b6e25e0dc70bec09e95db05b6d2b3409646f3daf2e915e30d1b48fbecd1"
+    },
+    "reads": {
+      "count": 8,
+      "bytes": 7830,
+      "sha256": "e400d1d7f15da54c655cc1ded3a0d962ab369f69a014892353da1777ca381dcd"
+    },
+    "schema": {
+      "count": 1,
+      "bytes": 1306,
+      "sha256": "ead21cc71fe6b31f1728baf3e546ced58c40ece0c109a49720dd237531e4f9a1"
+    },
+    "steps": {
+      "count": 733,
+      "bytes": 30337,
+      "sha256": "eae0ddac7598fc6b94975feb01cc8be9938670fb2fe1835e9aa7d69eb409e80f"
+    },
+    "sugar": {
+      "count": 1,
+      "bytes": 148,
+      "sha256": "7ae24f2c7ca0918b2313c8d08847b6779d3d8e05dda22a29fbfc15953d8dfcb9"
+    },
+    "views": {
+      "count": 14,
+      "bytes": 2591,
+      "sha256": "939a274b3752f326ec3d1bd59fc51c50c12daf8272ed1b4ed808a66b64bbc7ad"
+    },
+    "walks": {
+      "count": 15,
+      "bytes": 20327,
+      "sha256": "764a4b4882e50c56f9b4368a0f0ef94298c603e5bf07287f5ded7952a505288e"
+    }
+  },
+  "kmutate": [
+    {
+      "command": "kmutate asm.lsrk --root . --seed 1 --max 40 --jobs 3 --timeout 180 --run 'python3 oracle/mutate.py asm.lsrk' --out $WORK/faults/asm.lsrk.tsv",
+      "cwd": "$CODE",
+      "PLAN_SHARED": "$CODE/..",
+      "exit": 0,
+      "file": "asm.lsrk",
+      "seeded": 40,
+      "refused": 40,
+      "timeout": 0,
+      "survived": 0
+    },
+    {
+      "command": "kmutate bytecode.lsrk --root . --seed 1 --max 40 --jobs 3 --timeout 180 --run 'python3 oracle/mutate.py bytecode.lsrk' --out $WORK/faults/bytecode.lsrk.tsv",
+      "cwd": "$CODE",
+      "PLAN_SHARED": "$CODE/..",
+      "exit": 0,
+      "file": "bytecode.lsrk",
+      "seeded": 40,
+      "refused": 40,
+      "timeout": 0,
+      "survived": 0
+    },
+    {
+      "command": "kmutate check_code.lsrk --root . --seed 1 --max 40 --jobs 3 --timeout 180 --run 'python3 oracle/mutate.py check_code.lsrk' --out $WORK/faults/check_code.lsrk.tsv",
+      "cwd": "$CODE",
+      "PLAN_SHARED": "$CODE/..",
+      "exit": 0,
+      "file": "check_code.lsrk",
+      "seeded": 40,
+      "refused": 40,
+      "timeout": 0,
+      "survived": 0
+    },
+    {
+      "command": "kmutate decode.lsrk --root . --seed 1 --max 40 --jobs 3 --timeout 180 --run 'python3 oracle/mutate.py decode.lsrk' --out $WORK/faults/decode.lsrk.tsv",
+      "cwd": "$CODE",
+      "PLAN_SHARED": "$CODE/..",
+      "exit": 0,
+      "file": "decode.lsrk",
+      "seeded": 40,
+      "refused": 40,
+      "timeout": 0,
+      "survived": 0
+    },
+    {
+      "command": "kmutate generate.lsrk --root . --seed 1 --max 40 --jobs 3 --timeout 180 --run 'python3 oracle/mutate.py generate.lsrk' --out $WORK/faults/generate.lsrk.tsv",
+      "cwd": "$CODE",
+      "PLAN_SHARED": "$CODE/..",
+      "exit": 0,
+      "file": "generate.lsrk",
+      "seeded": 40,
+      "refused": 40,
+      "timeout": 0,
+      "survived": 0
+    },
+    {
+      "command": "kmutate layout.lsrk --root . --seed 1 --max 40 --jobs 3 --timeout 180 --run 'python3 oracle/mutate.py layout.lsrk' --out $WORK/faults/layout.lsrk.tsv",
+      "cwd": "$CODE",
+      "PLAN_SHARED": "$CODE/..",
+      "exit": 0,
+      "file": "layout.lsrk",
+      "seeded": 0,
+      "refused": 0,
+      "timeout": 0,
+      "survived": 0
+    },
+    {
+      "command": "kmutate number.lsrk --root . --seed 1 --max 40 --jobs 3 --timeout 180 --run 'python3 oracle/mutate.py number.lsrk' --out $WORK/faults/number.lsrk.tsv",
+      "cwd": "$CODE",
+      "PLAN_SHARED": "$CODE/..",
+      "exit": 1,
+      "file": "number.lsrk",
+      "seeded": 40,
+      "refused": 39,
+      "timeout": 0,
+      "survived": 1
+    },
+    {
+      "command": "kmutate owner.lsrk --root . --seed 1 --max 40 --jobs 3 --timeout 180 --run 'python3 oracle/mutate.py owner.lsrk' --out $WORK/faults/owner.lsrk.tsv",
+      "cwd": "$CODE",
+      "PLAN_SHARED": "$CODE/..",
+      "exit": 1,
+      "file": "owner.lsrk",
+      "seeded": 40,
+      "refused": 38,
+      "timeout": 0,
+      "survived": 2
+    },
+    {
+      "command": "kmutate page.lsrk --root . --seed 1 --max 40 --jobs 3 --timeout 180 --run 'python3 oracle/mutate.py page.lsrk' --out $WORK/faults/page.lsrk.tsv",
+      "cwd": "$CODE",
+      "PLAN_SHARED": "$CODE/..",
+      "exit": 0,
+      "file": "page.lsrk",
+      "seeded": 40,
+      "refused": 40,
+      "timeout": 0,
+      "survived": 0
+    },
+    {
+      "command": "kmutate patch.lsrk --root . --seed 1 --max 40 --jobs 3 --timeout 180 --run 'python3 oracle/mutate.py patch.lsrk' --out $WORK/faults/patch.lsrk.tsv",
+      "cwd": "$CODE",
+      "PLAN_SHARED": "$CODE/..",
+      "exit": 0,
+      "file": "patch.lsrk",
+      "seeded": 0,
+      "refused": 0,
+      "timeout": 0,
+      "survived": 0
+    },
+    {
+      "command": "kmutate unsettled.lsrk --root . --seed 1 --max 40 --jobs 3 --timeout 180 --run 'python3 oracle/mutate.py unsettled.lsrk' --out $WORK/faults/unsettled.lsrk.tsv",
+      "cwd": "$CODE",
+      "PLAN_SHARED": "$CODE/..",
+      "exit": 0,
+      "file": "unsettled.lsrk",
+      "seeded": 40,
+      "refused": 40,
+      "timeout": 0,
+      "survived": 0
+    },
+    {
+      "command": "kmutate vendor/base/number.lsrk --root . --seed 1 --max 40 --jobs 3 --timeout 180 --run 'python3 oracle/mutate.py vendor/base/number.lsrk' --out $WORK/faults/vendor_base_number.lsrk.tsv",
+      "cwd": "$CODE",
+      "PLAN_SHARED": "$CODE/..",
+      "exit": 1,
+      "file": "vendor/base/number.lsrk",
+      "seeded": 40,
+      "refused": 10,
+      "timeout": 0,
+      "survived": 30
+    }
+  ],
+  "mutations_rejected": 72,
+  "stock_streams": 15,
+  "overlay_streams": 15,
+  "files": {
+    "plan/build/check_code.rs": 3,
+    "plan/src/asm.rs": 3,
+    "plan/src/bytecode.rs": 3,
+    "plan/src/unsettled.rs": 3
+  },
+  "shared_sha256": {
+    "vendor/base/text": "bd2ec48f8c864cb320dd677ed9525b14764567256acb38f4e75a8428edd3e5cc",
+    "types": "56c6fa004b608f50f6f913f11d860621bbcc18fe888dd2f83e8439497d016ce6",
+    "entry": "058b2efa1fb9ba4c547c6638742f87f4826af58e44a2c0af5f380b076b1cf130",
+    "reader": "fb39e68786739c5ca0e5880d01678f3689e905a0ff0caef598a7095a1bac68a5",
+    "writer": "82766493763c35cc48f3c2ef9e33961ee559009cf9caf60ad9950d52c49f06ed",
+    "debug": "6ceb604f8f251e79fa91a247dad415c490d278c3ee660aff0645a4bab0b0e416",
+    "pool": "f69d549e33af8872c25b8bd84f184f5143b828dcc15445995882cd6b83af4249"
+  }
+}

@@ -97,7 +97,7 @@ fn op_allowed(fp, policy: Slice[u64], edit ev: Slice[u64]) -> bool:
 				return false
 	return true
 
-fn op_preview(data: Slice[u8], size: u32, cache: Slice[u32], args, rows, policy: Slice[u64], edit ev: Slice[u64], edit receipt: Slice[u8]) -> u64:
+fn op_preview(requests: bool, data: Slice[u8], size: u32, cache: Slice[u32], args, rows, policy: Slice[u64], edit ev: Slice[u64], edit receipt: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	var hash: FixedArray[u32,26]=fixed_new()
 	let s=hash.as_mut_slice()
@@ -115,15 +115,20 @@ fn op_preview(data: Slice[u8], size: u32, cache: Slice[u32], args, rows, policy:
 		let v=op_value(words: args, p: 2*i)
 		if not op_valid(data:, v:): return 20
 		if observe: let argument=op_hash_value(edit s:, data:, v:)
-	if not op_rows(data:, rows:): return 20
-	let verdict=op_evaluate(data:, cache:, args:, rows:, edit ev:, observe:, edit s:)
-	if verdict==7: return 21
+	if requests:
+		if rows.len%2!=0: return 20
+	else:
+		if not op_rows(data:, rows:): return 20
+	let verdict=op_evaluate(data:, cache:, args:, rows:, edit ev:, observe:, requests:, edit s:)
+	if verdict==7:
+		if ev[15]!=0: return ev[15]
+		return 21
 	if observe:
 		let events=op_hash_end(edit s:, data:, ev:)
 		let done=op_final(edit s:, edit dst: receipt)
 	return 0
 
-fn op_decide(data: Slice[u8], size: u32, cache: Slice[u32], args, rows, policy: Slice[u64], expected: Slice[u8], edit ev: Slice[u64], edit receipt: Slice[u8]) -> u64:
+fn op_decide(requests: bool, data: Slice[u8], size: u32, cache: Slice[u32], args, rows, policy: Slice[u64], expected: Slice[u8], edit ev: Slice[u64], edit receipt: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	certify no_alloc
 	let reset=op_reset(edit ev:)
@@ -145,7 +150,7 @@ fn op_decide(data: Slice[u8], size: u32, cache: Slice[u32], args, rows, policy: 
 				ev[10]=2
 				return 0
 		ev[14]=fp[0]
-	let status=op_preview(data:, size:, cache:, args:, rows:, policy:, edit ev:, edit receipt:)
+	let status=op_preview(requests:, data:, size:, cache:, args:, rows:, policy:, edit ev:, edit receipt:)
 	if status!=0: return status
 	if (mode==3 or mode==4) and expected.len==32:
 		for i in 0..<32:
@@ -178,12 +183,15 @@ pub fn op_execute(data: Slice[u8], size: u32, args, rows, policy: Slice[u64], ex
 	var cache: FixedArray[u32,97]=fixed_new()
 	let err=op_decode(data: data.take(size), edit cache: cache.as_mut_slice())
 	if err!=0: return err
-	return op_decide(data:, size:, cache: cache.as_slice(), args:, rows:, policy:, expected:, edit ev:, edit receipt:)
+	return op_decide(requests: false, data:, size:, cache: cache.as_slice(), args:, rows:, policy:, expected:, edit ev:, edit receipt:)
 
 // Candidate records are id, byte start, form length, argument start and
 // length, snapshot view start and length. All offsets are u32. Each entry
 // borrows one view of the same immutable snapshot. Stop on a key error.
-pub fn op_probe(data: Slice[u8], catalog, args, rows, policy: Slice[u64], edit ev: Slice[u64], edit entries: Slice[u64], edit receipts: Slice[u8], edit progress: Slice[u32]) -> u64:
+// In callback mode progress also carries the candidate and destination
+// lengths. Status 24 requests the candidate at progress[0]. The host
+// supplies one borrowed form at a time and services 22/23 for that form.
+pub fn op_probe(requests: bool, data: Slice[u8], catalog, args, rows, policy: Slice[u64], edit ev: Slice[u64], edit entries: Slice[u64], edit receipts: Slice[u8], edit progress: Slice[u32]) -> u64:
 	facets no_gc, fuel
 	certify no_alloc
 	if progress.len<2 or policy.len<7 or ev.len<452: return 19
@@ -191,10 +199,21 @@ pub fn op_probe(data: Slice[u8], catalog, args, rows, policy: Slice[u64], edit e
 	if catalog.len%7!=0: return 20
 	var capacity=entries.len/9
 	if receipts.len/32<capacity: capacity=receipts.len/32
-	progress[0]=0
-	progress[1]=capacity
 	var n=catalog.len/7
-	if n>capacity: n=capacity
+	var start: u32=0
+	if requests:
+		if progress.len<4 or capacity<1: return 19
+		start=progress[0]
+		capacity=progress[3]
+		if start>capacity or start>progress[2]: return 20
+		progress[1]=capacity-start
+		if start==capacity or start==progress[2]: return 0
+		if n==0: return 24
+		if n!=1: return 20
+	else:
+		progress[0]=0
+		progress[1]=capacity
+		if n>capacity: n=capacity
 	var digest: FixedArray[u8,32]=fixed_new()
 	for i in 0..<n:
 		let p=i*7
@@ -207,7 +226,19 @@ pub fn op_probe(data: Slice[u8], catalog, args, rows, policy: Slice[u64], edit e
 		let av=args.tail(a)
 		let rv=rows.tail(r)
 		if catalog[p+4]>as_u64(av.len) or catalog[p+6]>as_u64(rv.len): return 20
-		let status=op_execute(data: data.tail(pos), size: as_u32(catalog[p+2]), args: av.take(as_u32(catalog[p+4])), rows: rv.take(as_u32(catalog[p+6])), policy:, expected: b"", edit ev:, edit receipt: digest.as_mut_slice())
+		let bytes=data.tail(pos)
+		let size=as_u32(catalog[p+2])
+		let arguments=av.take(as_u32(catalog[p+4]))
+		let snapshot=rv.take(as_u32(catalog[p+6]))
+		var status: u64=0
+		if requests:
+			if size>bytes.len: return 3
+			var cache: FixedArray[u32,97]=fixed_new()
+			let err=op_decode(data: bytes.take(size), edit cache: cache.as_mut_slice())
+			if err!=0: return err
+			status=op_decide(requests: true, data: bytes, size:, cache: cache.as_slice(), args: arguments, rows: snapshot, policy:, expected: b"", edit ev:, edit receipt: digest.as_mut_slice())
+		else:
+			status=op_execute(data: bytes, size:, args: arguments, rows: snapshot, policy:, expected: b"", edit ev:, edit receipt: digest.as_mut_slice())
 		if status!=0: return status
 		let x=9*i
 		entries[x]=catalog[p]
@@ -223,6 +254,8 @@ pub fn op_probe(data: Slice[u8], catalog, args, rows, policy: Slice[u64], edit e
 		for j in 0..<32:
 			receipts[i*32+j]=0
 			if ev[0]<2: receipts[i*32+j]=digest[j]
-		progress[0]=i+1
-		progress[1]=capacity-i-1
+		progress[0]=start+i+1
+		progress[1]=capacity-progress[0]
+		if requests:
+			if progress[1]!=0 and progress[0]<progress[2]: return 24
 	return 0

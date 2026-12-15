@@ -1,0 +1,16 @@
+file	line	was	became	reason
+core/lib.lsrk	28	use_default!=0	false	Both branches finish the same seed. la_default_hasher_default directly calls la_default_hasher_new.
+core/lib.lsrk	28	!=	==	Both branches finish the same seed. la_default_hasher_default directly calls la_default_hasher_new.
+core/lib.lsrk	28	use_default!=0	true	Both branches finish the same seed. la_default_hasher_default directly calls la_default_hasher_new.
+core/lib.lsrk	28	0	1	Both branches finish the same seed. la_default_hasher_default directly calls la_default_hasher_new.
+core/ratio.lsrk	25	<	<=	At bits 0x800000 the normal significand is also 0x800000.
+core/ratio.lsrk	30	<	<=	At bits 0x800000 the normal exponent is 1 minus 150, also -149.
+core/ratio.lsrk	54	>	>=	At power zero the extra step either clamps at the same limit or doubles n below 2^56 then halves the quotient. floor(floor(2n/d)/2) equals floor(n/d).
+core/ratio.lsrk	55	>=	>	At equality n equals d times 2^31 with positive power. One safe doubling below 2^56 then clamps in the next iteration or the final quotient test.
+core/ratio.lsrk	60	<	<=	The zero input returned at line 38 before reaching the sign test.
+core/types.lsrk	113	<	<=	At reach zero the added assignment sets zero to zero.
+core/types.lsrk	166	>=	>	At free zero the initialized shift, the full free amount and the half amount are all zero.
+core/types.lsrk	190	<=	<	At gutter zero adding zero with lu_add leaves every i32 border unchanged.
+core/retire.lsrk	5	<	<=	A valid 81-word header alone cannot hold a sparse page. LA_PG_SPARSE is zero and either condition yields zero.
+core/retire.lsrk	40	<	<=	A header-only loan cannot hold any page. LA_PG_PAGES is zero and release returns zero in either case.
+core/retire.lsrk	75	capacity!=0	true	At zero capacity the formula gives 254 >> 8, the same zero placed in reply[6] before the guard.

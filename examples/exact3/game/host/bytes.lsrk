@@ -13,36 +13,14 @@ fn gh_copy(edit b: Slice[u8], pos: u32, src: Slice[u8]) -> unit:
 fn gh_eq(a, b: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if a.len!=b.len: return false
-	for i in 0..<a.len:
-		if a[i]!=b[i]: return false
-	return true
+	return a.eq_at(0, b)
 
 fn gh_utf8(s: Slice[u8]) -> bool:
-	facets no_gc, fuel
-	var i: u32=0
-	while i<s.len:
-		let c=s[i]
-		i+=1
-		if c<128: continue
-		if c<194 or c>244: return false
-		var n: u32=1
-		if c>=224: n=2
-		if c>=240: n=3
-		if s.len-i<n: return false
-		let d=s[i]
-		if c==224 and d<160 or c==237 and d>=160: return false
-		if c==240 and d<144 or c==244 and d>=144: return false
-		for j in 0..<n:
-			let x=s[i+j]
-			if x<128 or x>=192: return false
-		i+=n
-	return true
+	facets no_gc
+	return base_validate(s:)==as_u64(s.len)
 
-record GhOrigin:
-	rank: u32
-	body: u32
-
-fn gh_origin(text: Slice[u8]) -> GhOrigin:
+@export_abi
+pub fn gh_origin(text: Slice[u8]) -> GhOrigin:
 	facets no_gc, fuel
 	let app=GhOrigin(rank: 3, body: 0)
 	if not gh_utf8(s: text): return GhOrigin(rank: 4, body: 0)

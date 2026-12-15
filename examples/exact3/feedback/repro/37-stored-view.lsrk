@@ -1,0 +1,7 @@
+// laser check 37-stored-view.lsrk -> [LSR1001] on SvRun with a hint to store a `Span`, and [LSR0101] unknown type `Span` on the record that follows the hint.
+record SvRun:
+	text: Slice[u8]
+record SvCursor:
+	text: Span
+pub fn sv_ok() -> bool:
+	return true

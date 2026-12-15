@@ -1,0 +1,20 @@
+// laser test 03-f32-literal-precision.lsrk -> 2/4 passed: with an f32 constant or literal operand, native code keeps the intermediate sum in double and returns 0x33800000; Pilot returns 0.
+const FC_ONE: f32=1.0
+fn fc_const(x: f32) -> u32:
+	return f32_to_bits((FC_ONE+x)-FC_ONE)
+fn fc_literal(x: f32) -> u32:
+	return f32_to_bits((1.0+x)-1.0)
+fn fc_local(x: f32) -> u32:
+	let one: f32=1.0
+	return f32_to_bits((one+x)-one)
+fn fc_param(x, y: f32) -> u32:
+	return f32_to_bits((y+x)-y)
+// x is 2^-24. In binary32, 1+x rounds to 1, so each result must be +0.
+pub fn test_fc_const() -> bool:
+	return fc_const(f32_from_bits(0x33800000))==0
+pub fn test_fc_literal() -> bool:
+	return fc_literal(f32_from_bits(0x33800000))==0
+pub fn test_fc_local() -> bool:
+	return fc_local(f32_from_bits(0x33800000))==0
+pub fn test_fc_param() -> bool:
+	return fc_param(x: f32_from_bits(0x33800000), y: f32_from_bits(0x3f800000))==0

@@ -1,0 +1,100 @@
+{
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin_command": "cat $KPORT/compiler-pin",
+  "compiler_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "rung1": {
+    "commands": [
+      "rustc --version",
+      "$LASER build corepkg.lsrk --lean --release --emit-abi $WORK --static-lib libcorepkg.a",
+      "$LASER verify corepkg.lsrk --lean --json",
+      "$LASER build corepkg.lsrk --lean --release --target=wasm32 -o pkg.wasm"
+    ],
+    "source_sha256": "6599e1ea79f31dfc414929f04b2529993fd71d90fbbc9b9f0221b0ec702bb902",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "approved": 378,
+    "residual": 193
+  },
+  "rung2": {
+    "commands": [
+      "cargo test --offline --locked -p exact-pkg-device --lib",
+      "cargo run --offline --locked -p exact-pkg-device -q --example vectors",
+      "$LASER test replay.lsrk --json",
+      "$LASER build wasmtest.lsrk --target=wasm32 --lean --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o test.wasm",
+      "node wasm.js",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json"
+    ],
+    "original": [
+      "tests::device_monitor_coalesces_signals_without_idle_ticks_and_cleans_up_on_destroy",
+      "tests::native_device_host_matches_l1_door_trace_parity_and_isolates_two_sessions",
+      "tests::network_changes_cost_law_holds_at_two_sizes_eight_times_apart",
+      "tests::network_reads_wait_for_the_first_callback_and_keep_a_vpn_online",
+      "tests::queued_network_read_runs_when_the_holder_releases_and_leaks_no_lease",
+      "tests::seeded_clock_clamped_to_the_bound_answers_before_the_first_callback",
+      "tests::seeded_post_destroy_native_device_call_is_refused",
+      "tests::seeded_queued_read_answered_at_admission_waits_for_its_lease",
+      "tests::seeded_transport_based_settle_takes_a_vpn_offline",
+      "tests::seeded_uncoalesced_network_edge_breaks_the_cost_law",
+      "tests::unsettled_network_answers_unknown_at_the_bound_and_android_battery_keeps_exact_flags"
+    ],
+    "tests_sha256": "abab68f748aa9b60ea9b7bc4ff11fc07ef2fcc6cc13e8d4d94ad2b3c973caedf",
+    "private_tests": 8,
+    "vectors_sha256": "c655f68806da1518161bddc66b99940250b8d1d1418cb309c23adb1ea5685b3c",
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 52,
+    "refused": {
+      "@exact/device": 1,
+      ">=dev_bound_ms": 1,
+      "level/100.0": 1,
+      "arm64": 1,
+      ": b\"cellular\"": 1,
+      "if event==2:": 1,
+      "incoming>now": 1,
+      "q[2+i+head*2]": 1,
+      "if old!=0: return old": 1,
+      "event>=16: return false": 1,
+      "s[9]=0": 1,
+      "if s[1]!=0 and s[i]==0": 1,
+      "if s[3]!=0: return 1": 1,
+      "b\"network-change\"": 1,
+      "op==1: published[1]+=1": 1
+    },
+    "wasm_passed": 52
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked -p exact-pkg-device",
+      "cargo test --offline --locked -p exact-module-registry"
+    ],
+    "matched_package_tests": 11,
+    "package": {
+      "name": "exact-pkg-device",
+      "passed": 11,
+      "ignored": 0
+    },
+    "dependent": {
+      "name": "exact-module-registry",
+      "passed": 41,
+      "ignored": 23
+    }
+  }
+}

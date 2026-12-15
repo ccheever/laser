@@ -1,0 +1,70 @@
+// Result packs a status in the high half and published length in the low
+// half. Expected codec errors publish their diagnostic. No partial bytes
+// are published on storage failure.
+
+pub fn model_run(edit m: Slice[u64], data: Slice[u8], edit dst: Slice[u8], mode: u32, session: u64, press: u32) -> u64:
+	facets no_gc, fuel
+	if m.len<64: return 4294967296
+	for i in 0..<64:
+		m[i]=0
+	m[0]=64
+	let wrote8=model_write(edit m:, s: data)
+	let s=model_since(m:, start: 64)
+	if not model_valid(m:, s:):
+		let wrote11=model_error(edit m:, code: 47)
+	var start=model_ptr(m:, i: 0)
+	if m[1]==0:
+		if mode==0 or (mode>=7 and mode<=9 or mode==11):
+			let wrote15=model_schedule(edit m:, s:)
+			if m[1]==0:
+				start=model_replay(edit m:, session:, press:, mode:)
+				if m[1]==0 and (mode==0 or mode==7):
+					let wrote19=model_trace_text(edit m:, head: MODEL_HISTORY)
+		if mode==10:
+			if model_fixture(edit m:, id: press)!=0:
+				let wrote22=model_setup(edit m:, app: press)
+		if mode>11:
+			let wrote24=model_error(edit m:, code: 48)
+		if mode==1:
+			let wrote26=model_schedule(edit m:, s:)
+			start=model_ptr(m:, i: 0)
+			if m[1]==0:
+				let wrote29=model_schedule_text(edit m:)
+		if mode==2:
+			let wrote31=model_parse_trace(edit m:, s:, head: 34)
+			start=model_ptr(m:, i: 0)
+			if m[1]==0:
+				let wrote34=model_trace_text(edit m:, head: 34)
+		if mode==3:
+			let wrote36=model_parse_requests(edit m:, s:, head: 27)
+			start=model_ptr(m:, i: 0)
+			if m[1]==0:
+				let wrote39=model_request_text(edit m:, head: 27, key: false)
+		if mode==4:
+			let d=model_checkpoint(edit m:, s:)
+			start=model_ptr(m:, i: 0)
+			if m[1]==0:
+				let wrote44=model_checkpoint_text(edit m:, d:)
+		if mode==5:
+			let wrote46=model_command(edit m:, s:, head: 37)
+			start=model_ptr(m:, i: 0)
+			if m[1]==0:
+				let wrote49=model_command_text(edit m:, c: model_ptr(m:, i: 37))
+		if mode==6:
+			let wrote51=model_fix(edit m:, k: press)
+	if m[1]!=0:
+		let code=model_ptr(m:, i: 1)
+		let unknown=m[4]
+		start=model_ptr(m:, i: 0)
+		m[1]=0
+		let wrote57=model_name(edit m:, k: code, table: MODEL_ERRORS)
+		if code==5:
+			let wrote59=model_copy(edit m:, s: unknown)
+			let wrote60=model_write(edit m:, s: b"; use a version 2 tag.")
+		if m[1]!=0: return 4294967296
+		m[1]=as_u64(code)
+	let n=model_ptr(m:, i: 0)-start
+	if m[1]==1 or n>dst.len: return 4294967296
+	for i in 0..<n:
+		dst[i]=as_u8(m[start+i])
+	return (m[1]<<32)|as_u64(n)

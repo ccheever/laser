@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/api/examples/common/mod.rs,43,example,complete,3,common.lsrk,K fixed fragment and factory plus request driver. Adapter supplies typed jobs and output.
+layout/api/examples/no_leaf.rs,8,example,complete,3,products.lsrk common.lsrk,K orders default root and fixed registry then drives the job. Original link test and adapted output pass.
+layout/api/examples/seeded_leaf_storage.rs,22,example,complete,3,products.lsrk common.lsrk,K owns seed table and lookup for argc 8 and 9. Typed measurement and printing use the host.
+layout/api/examples/with_leaf.rs,18,example,complete,3,products.lsrk common.lsrk,K requests registration and posts metrics before running the measured job.
+layout/api/src/incremental.rs,1224,src,partial,3,incremental.lsrk control.lsrk fields.lsrk retirement.lsrk holds.lsrk isolated.lsrk snapshot.lsrk,Runtime K chunk and capture decisions plus move and removal and isolated handoff. Jobs still supplies the suspended solver session and typed cache writes.
+layout/api/src/incremental/revalidate.rs,448,src,complete,3,revalidate.lsrk validate.lsrk publication.lsrk,K drives queue and checkpoints plus answer and publication programs. Typed effects and async suspension use the jobs and scene providers.
+layout/api/src/incremental/rollback.rs,622,src,complete,3,rollback.lsrk restore.lsrk undo.lsrk,K drives end credit and typed undo programs including patch and release cursors. Adapter moves the producer payloads. Five embedded Rust tests stay unchanged.
+layout/api/tests/paid_by_use.rs,74,test,replayed,3,products.lsrk oracle/products.py,Original nm assertions run with K-driven Cargo examples. Independent K binaries also checked.
+layout/api/tests/style_forms.rs,354,test,replayed,3,oracle/style.py oracle/adapter/integrate.py,All seven cases through K lengths and admission in both stock suites with the live job and transaction bridges. Send plus Sync stays a Rust type assertion.

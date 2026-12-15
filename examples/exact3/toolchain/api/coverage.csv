@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-toolchain/api/src/android_sdk.rs,84,src,untouched,0,,No K counterpart yet
-toolchain/api/src/cohort.rs,276,src,partial,0,schema.lsrk,Planning pending
-toolchain/api/src/cohort_tests.rs,141,test,untouched,0,,No K counterpart yet
-toolchain/api/src/lib.rs,308,src,partial,0,names.lsrk schema.lsrk,Target and refusal behavior pending
-toolchain/api/src/release_matrix.rs,308,src,partial,0,names.lsrk schema.lsrk,Matrix and inventory pending
-toolchain/api/src/release_matrix_tests.rs,109,test,untouched,0,,No K counterpart yet
+toolchain/api/src/android_sdk.rs,84,src,complete,3,android_sdk.lsrk update.lsrk,K requests observations; OS calls in adapter/android.rs
+toolchain/api/src/cohort.rs,276,src,complete,3,schema.lsrk cohort.lsrk update.lsrk,Ordered plans and typed refusals
+toolchain/api/src/cohort_tests.rs,141,test,replayed,3,cohort.lsrk update.lsrk,All three groups from oracle/cases.py
+toolchain/api/src/lib.rs,308,src,complete,3,types.lsrk json.lsrk writer.lsrk core.lsrk schema.lsrk names.lsrk unicode.lsrk toolchain.lsrk,Checked records and host targets
+toolchain/api/src/release_matrix.rs,308,src,complete,3,names.lsrk release.lsrk schema.lsrk,Host decisions and exact grant XML
+toolchain/api/src/release_matrix_tests.rs,109,test,replayed,3,release.lsrk,All five groups from oracle/cases.py

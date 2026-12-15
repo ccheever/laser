@@ -1,0 +1,23 @@
+framing	trace10	if n>left:	if n==left:
+linear	trace0	let complement: f32=gp_one-frac	let complement: f32=frac
+rollback	trace5	dst: 32,src: 132,n: 52	dst: 32,src: 132,n: 1
+shadow	trace7	h[p]=as_u64(shadow)	h[p]=h[shadow]
+ink	trace257	let r=cp_pre(c: v>>24,a:)	let r=v>>24
+clip	trace258	h[66]=as_u64(node)	h[66]=0
+cap	trace260	style.cap==1:	style.cap==0:
+stroke	trace3	let half=style.width*gp_half	let half=style.width*gp_one
+image	extra0	let ix: f32=gp_one-fx	let ix: f32=fx
+clear	extra1	(x+32768)/65536	(x+0)/65536
+radial	extra2	r+dr*u>=0.0	r+dr*u<0.0
+conic	extra3	phi=gp_one-phi	phi=gp_half-phi
+blur	extra6	cp_BLUR: u64=2097152	cp_BLUR: u64=2097152000
+retry	retry	h[24]=end	h[24]=end+1
+image_credit	image_credit	count>(cp_IMAGE_BYTES-h[9])/4	count>=(cp_IMAGE_BYTES-h[9])/4
+snapshot	snapshot	as_u64(n)*3): return 55	as_u64(n)*2): return 55
+double	double	packet[0]=packet[0]+1	packet[0]=packet[0]+2
+dash_credit	dash_credit	if points>left: return 18446744073709551615	if points>=left: return 18446744073709551615
+message	error_buffer	b"unknown opcode "	b"unknown opCode "
+stop_credit	sweep1	if not cp_charge(edit h:,n: 6): return 54	if not cp_charge(edit h:,n: 5): return 54
+source_credit	sweep2	if not cp_charge(edit h:,n: bytes): return 53	if not cp_charge(edit h:,n: bytes+1): return 53
+dash_reply	sweep11	if reply[0]!=0: return 19	if reply[0]==0: return 19
+pixel	invalid16	if not cp_id(cp_x(s:,i:)): return 30	if not cp_id(cp_x(s:,i:)): return 29

@@ -1,0 +1,78 @@
+# File-host integration notes
+
+Use the names and file assignments in [GROUPS.tsv](GROUPS.tsv). All
+groups can start against the frozen interfaces in [PLAN.md](PLAN.md).
+The lead owns core, including names and faults. The first nine paths have integrated evidence,
+including two partial source rows. No shared type requests have arrived.
+
+See [core/NOTES.md](core/NOTES.md) for the implemented publication,
+name, fault and accounting interfaces. Use fh_names_state for the first
+error latch. The adapter retains the OS error text indicated by its
+return flags. Use fh_name_class for raw leaf and parent byte slices.
+The native import check exercises every shared record. Keep a single
+types.lsrk and join any functions exchanging those records. The root
+check reads your join.txt and invokes your check.sh in scratch.
+
+## Core path and work operations
+
+Use fh_made with the ordered path loan in core/NOTES.md to publish a
+successful create, unlink or rename. Preserve all entries until the
+operation succeeds. A rename can leave two occurrences of the same
+path in the list. A successful unlink removes every matching entry.
+Use fh_name_account for attempted work, including failures. Make one
+charge per logical write regardless of the number of write_at calls.
+Use fh_write_step for short writes and interruptions. These functions
+use the initial FhNames, FhCounters and FhIo layouts.
+
+The directory sync after rename uses fh_parent_len. Use the returned
+prefix of the original Unix path. Zero is a valid empty relative
+parent. A result of u32::MAX indicates no parent. See core/NOTES.md
+for the numbered file history and the two faults provider modules.
+
+## Reads and observed lookups
+
+Commands 104 and 105 of fh_read_step read small metadata files and
+16-byte kernel identities. Op 2 with zero flags opens for reading.
+Each op 12 requests a single sequential read. The descriptor remains
+owned until op 3. Preserve the byte loan across resumes.
+
+Command 106 of fh_metadata_step distinguishes absent entries from
+observer failures, including a callback that reports NotFound. Command
+107 records a read and updates the error latch. See core/NOTES.md for
+the flag bits and payloads. Only a negative platform lookup permits
+publication to continue with no old staging file.
+
+## Shared providers at 57ddbe47c
+
+API merged its public types and implementations in vendor/api/store.lsrk.
+Use that file once and remove the five former modules from your join.
+The latest upstream rename uses Sapi for records, SAPI_ for constants
+and sapi_ for functions. Using the previous SA_ constants now produces
+LSR0102 in the integrated build. The five constants consumed by core
+have unchanged types and values.
+The files provider now prefixes records with Sfl and functions with
+sfl_. List vendor/files/types.lsrk, vendor/files/utf8.lsrk and
+vendor/files/files.lsrk in order. Keep file-host records in the shared
+types.lsrk. No layout changed in this crate.
+
+## identity
+
+## disk
+
+## handles
+
+## log
+
+## segments
+
+## recovery
+
+## fill
+
+## volume
+
+## native
+
+## store
+
+## probes

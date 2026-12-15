@@ -1,0 +1,335 @@
+// Node slots: type, parent, first child, next sibling, key start and size,
+// value start and size, grant range (start/count), flags, auxiliary data.
+// Types 1 object, 2 array, 3 string, 4 number, 5 true, 6 false, 7 null.
+fn gr_doc() -> gr_Doc:
+	facets no_gc
+	return gr_Doc(next: 12,used: 0,used_rows: 0,used_text: 0,syntax: 0,line: 1,column: 0)
+
+fn gr_json_ws(s: Slice[u8],at: u32) -> u32:
+	facets no_gc, fuel
+	var p=at
+	while p<s.len:
+		let c=s[p]
+		if c!=32 and c!=9 and c!=10 and c!=13: break
+		p+=1
+	return p
+
+fn gr_value_eq(j: Slice[u32],d: Slice[u8],i: u32,s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return j[i]==3 and gr_eq(a: d.tail(j[i+6]).take(j[i+7]),b: s)
+
+pub fn gr_field(j: Slice[u32],d: Slice[u8],i: u32,key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var child=j[i+2]
+	while child!=0:
+		if gr_eq(a: d.tail(j[child+4]).take(j[child+5]),b: key): return child
+		child=j[child+3]
+	return 0
+
+fn gr_link(edit j: Slice[u32],d: Slice[u8],parent,node: u32,values: bool) -> bool:
+	facets no_gc, fuel
+	var link=parent+2
+	var offset: u32=4
+	if values: offset=6
+	let key=d.tail(j[node+offset]).take(j[node+offset+1])
+	while j[link]!=0:
+		let old=j[link]
+		if j[parent]==1 or values:
+			let cmp=gr_cmp(a: key,b: d.tail(j[old+offset]).take(j[old+offset+1]),sep: 0)
+			if cmp==0: break
+			if cmp==1:
+				j[link]=j[old+3]
+				break
+		link=old+3
+	j[node+3]=j[link]
+	j[link]=node
+	return true
+
+fn gr_sort_values(edit j: Slice[u32],d: Slice[u8],i: u32) -> bool:
+	facets no_gc, fuel
+	var v=j[i+2]
+	j[i+2]=0
+	while v!=0:
+		let next=j[v+3]
+		let linked=gr_link(edit j:,d:,parent: i,node: v,values: true)
+		v=next
+	return true
+
+// Return the end of one numeral. Leave a following separator or invalid
+// suffix for the enclosing array, object or document to diagnose.
+fn gr_json_number(s: Slice[u8],start: u32,edit doc: gr_Doc) -> u32:
+	facets no_gc, fuel
+	var p=start
+	if s[p]==45: p+=1
+	if p==s.len: return gr_syntax(s:,at: p,code: 1,edit doc:)
+	if not gr_digit(s[p]): return gr_syntax(s:,at: p,code: 19,edit doc:)
+	if s[p]==48:
+		p+=1
+		if p<s.len and gr_digit(s[p]): return gr_syntax(s:,at: p,code: 19,edit doc:)
+	else:
+		while p<s.len and gr_digit(s[p]):
+			p+=1
+	if p<s.len and s[p]==46:
+		p+=1
+		if p==s.len: return gr_syntax(s:,at: p,code: 1,edit doc:)
+		if not gr_digit(s[p]): return gr_syntax(s:,at: p,code: 19,edit doc:)
+		while p<s.len and gr_digit(s[p]):
+			p+=1
+	if p<s.len and gr_lower(s[p])==101:
+		p+=1
+		if p<s.len and (s[p]==43 or s[p]==45): p+=1
+		if p==s.len: return gr_syntax(s:,at: p,code: 1,edit doc:)
+		if not gr_digit(s[p]): return gr_syntax(s:,at: p,code: 19,edit doc:)
+		while p<s.len and gr_digit(s[p]):
+			p+=1
+	return p
+
+fn gr_json(s: Slice[u8],edit j: Slice[u32],edit d: Slice[u8],edit doc: gr_Doc) -> u32:
+	facets no_gc, fuel
+	if j.len<12 or not gr_utf8(s): return 0
+	for i in 0..<12:
+		j[i]=0
+	let root=doc.next
+	var used=doc.used
+	var parent: u32=0
+	var depth: u32=0
+	var p=gr_json_ws(s:,at: 0)
+	var after=false
+	var comma=false
+	while p<s.len:
+		let c=s[p]
+		if parent!=0 and (c==125 or c==93):
+			if comma: return gr_syntax(s:,at: p,code: 4,edit doc:)
+			if (c==125)!=(j[parent]==1): return gr_syntax(s:,at: p,code: 10,edit doc:)
+			parent=j[parent+1]
+			depth-=1
+			p=gr_json_ws(s:,at: p+1)
+			after=true
+			continue
+		if after:
+			if parent==0: return gr_syntax(s:,at: p,code: 5,edit doc:)
+			if c!=44 and j[parent]==1: return gr_syntax(s:,at: p,code: 9,edit doc:)
+			if c!=44: return gr_syntax(s:,at: p,code: 8,edit doc:)
+			comma=true
+			after=false
+			p=gr_json_ws(s:,at: p+1)
+			continue
+		comma=false
+		let node=doc.next
+		if node>j.len or j.len-node<12: return 0
+		doc.next=node+12
+		for k in 0..<12:
+			j[node+k]=0
+		j[node+1]=parent
+		if j[parent]==1:
+			if s[p]!=34: return gr_syntax(s:,at: p,code: 6,edit doc:)
+			j[node+4]=used
+			let code=gr_unquote(s:,edit cursor: p,edit dst: d,edit size: used)
+			if code==gr_NONE: return 0
+			if code!=0:
+				var at=p
+				if at>0 and code!=1: at-=1
+				return gr_syntax(s:,at:,code: 11+code,edit doc:)
+			j[node+5]=used-j[node+4]
+			p=gr_json_ws(s:,at: p)
+			if p>=s.len: return gr_syntax(s:,at: p,code: 2,edit doc:)
+			if s[p]!=58: return gr_syntax(s:,at: p,code: 7,edit doc:)
+			p=gr_json_ws(s:,at: p+1)
+			if p==s.len: return gr_syntax(s:,at: p,code: 1,edit doc:)
+		if parent!=0:
+			let linked=gr_link(edit j:,d:,parent:,node:,values: false)
+		let ch=s[p]
+		if ch==123 or ch==91:
+			depth+=1
+			if depth>=128: return gr_syntax(s:,at: p,code: 11,edit doc:)
+			j[node]=1
+			if ch==91: j[node]=2
+			parent=node
+			p=gr_json_ws(s:,at: p+1)
+			continue
+		j[node+6]=used
+		if ch==34:
+			j[node]=3
+			let code=gr_unquote(s:,edit cursor: p,edit dst: d,edit size: used)
+			if code==gr_NONE: return 0
+			if code!=0:
+				var at=p
+				if at>0 and code!=1: at-=1
+				return gr_syntax(s:,at:,code: 11+code,edit doc:)
+		else:
+			let start=p
+			if ch==116:
+				j[node]=5
+				p=gr_json_ident(s:,start:,word: b"true",edit doc:)
+			if ch==102:
+				j[node]=6
+				p=gr_json_ident(s:,start:,word: b"false",edit doc:)
+			if ch==110:
+				j[node]=7
+				p=gr_json_ident(s:,start:,word: b"null",edit doc:)
+			if j[node]==0:
+				if ch!=45 and not gr_digit(ch): return gr_syntax(s:,at: start,code: 10,edit doc:)
+				j[node]=4
+				p=gr_json_number(s:,start:,edit doc:)
+			if p==0: return 0
+			let raw=s.tail(start).take(p-start)
+			if j[node]==4:
+				let overflow=gr_overflow_at(raw)
+				if overflow!=0: return gr_syntax(s:,at: start+overflow-1,code: 18,edit doc:)
+			used=gr_put(edit dst: d,p: used,s: raw)
+			if used==gr_NONE: return 0
+		j[node+7]=used-j[node+6]
+		after=true
+		p=gr_json_ws(s:,at: p)
+	if j[parent]==1: return gr_syntax(s:,at: p,code: 2,edit doc:)
+	if j[parent]==2: return gr_syntax(s:,at: p,code: 3,edit doc:)
+	if not after: return gr_syntax(s:,at: p,code: 1,edit doc:)
+	doc.used=used
+	return root
+
+fn gr_unsigned(j: Slice[u32],d: Slice[u8],i: u32,edit v: u64) -> bool:
+	facets no_gc, fuel
+	if j[i]!=4: return false
+	let s=d.tail(j[i+6]).take(j[i+7])
+	v=0
+	for k in 0..<s.len:
+		if not gr_digit(s[k]): return false
+		let x=as_u64(s[k])-48
+		if v>1844674407370955161 or (v==1844674407370955161 and x>5): return false
+		v=(v<<3)+(v<<1)+x
+	return true
+
+fn gr_unknown(j: Slice[u32],d: Slice[u8],i: u32,allowed: Slice[u8],edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	var child=j[i+2]
+	while child!=0:
+		let key=d.tail(j[child+4]).take(j[child+5])
+		if not gr_contains_op(ops: allowed,op: key): return gr_format(edit dst:,p:,fmt: b": unknown field `$`",a: key,b: b"")
+		child=j[child+3]
+	return 0
+
+fn gr_syntax(s: Slice[u8],at,code: u32,edit doc: gr_Doc) -> u32:
+	facets no_gc, fuel
+	doc.syntax=code
+	doc.line=1
+	doc.column=0
+	for i in 0..<at:
+		doc.column+=1
+		if s[i]==10:
+			doc.line+=1
+			doc.column=0
+	if at<s.len: doc.column+=1
+	return 0
+
+fn gr_syntax_error(doc: gr_Doc,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if doc.syntax==0: return gr_NONE
+	var p=gr_put(edit dst:,p: 0,s: b"invalid grants.json: ")
+	if doc.syntax==1: p=gr_put(edit dst:,p:,s: b"EOF while parsing a value")
+	if doc.syntax==2: p=gr_put(edit dst:,p:,s: b"EOF while parsing an object")
+	if doc.syntax==3: p=gr_put(edit dst:,p:,s: b"EOF while parsing a list")
+	if doc.syntax==4: p=gr_put(edit dst:,p:,s: b"trailing comma")
+	if doc.syntax==5: p=gr_put(edit dst:,p:,s: b"trailing characters")
+	if doc.syntax==6: p=gr_put(edit dst:,p:,s: b"key must be a string")
+	if doc.syntax==7: p=gr_put(edit dst:,p:,s: b"expected `:`")
+	if doc.syntax==8: p=gr_put(edit dst:,p:,s: b"expected `,` or `]`")
+	if doc.syntax==9: p=gr_put(edit dst:,p:,s: b"expected `,` or `}`")
+	if doc.syntax==10: p=gr_put(edit dst:,p:,s: b"expected value")
+	if doc.syntax==11: p=gr_put(edit dst:,p:,s: b"recursion limit exceeded")
+	if doc.syntax==12: p=gr_put(edit dst:,p:,s: b"EOF while parsing a string")
+	if doc.syntax==13: p=gr_put(edit dst:,p:,s: b"control character (\\u0000-\\u001F) found while parsing a string")
+	if doc.syntax==14: p=gr_put(edit dst:,p:,s: b"invalid escape")
+	if doc.syntax==15: p=gr_put(edit dst:,p:,s: b"lone leading surrogate in hex escape")
+	if doc.syntax==16: p=gr_put(edit dst:,p:,s: b"unexpected end of hex escape")
+	if doc.syntax==17: p=gr_put(edit dst:,p:,s: b"expected ident")
+	if doc.syntax==18: p=gr_put(edit dst:,p:,s: b"number out of range")
+	if doc.syntax==19: p=gr_put(edit dst:,p:,s: b"invalid number")
+	p=gr_put(edit dst:,p:,s: b" at line ")
+	p=gr_number(edit dst:,p:,v: doc.line,radix: 10)
+	p=gr_put(edit dst:,p:,s: b" column ")
+	return gr_number(edit dst:,p:,v: doc.column,radix: 10)
+
+fn gr_json_ident(s: Slice[u8],start: u32,word: Slice[u8],edit doc: gr_Doc) -> u32:
+	facets no_gc, fuel
+	var p=start
+	for i in 0..<word.len:
+		if p==s.len: return gr_syntax(s:,at: p,code: 1,edit doc:)
+		if s[p]!=word[i]: return gr_syntax(s:,at: p,code: 17,edit doc:)
+		p+=1
+	return p
+
+// The reference retains a u64 significand. Extra integer digits raise
+// the exponent. Extra fractional digits are discarded. Return the
+// one-based position of the first overflow, or zero for a finite value.
+fn gr_overflow_at(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	if s[0]==45: p+=1
+	var value: u64=0
+	var scale: u64=0
+	var drop: u64=0
+	var fraction=false
+	var full=false
+	while p<s.len and gr_lower(s[p])!=101:
+		let c=s[p]
+		p+=1
+		if c==46:
+			fraction=true
+			full=false
+			continue
+		let digit=as_u64(c)-48
+		if value>1844674407370955161 or (value==1844674407370955161 and digit>5): full=true
+		if full:
+			if not fraction: scale+=1
+		else:
+			value=(value<<3)+(value<<1)+digit
+			if fraction: drop+=1
+	if value==0: return 0
+	var exp: u64=0
+	var negative=false
+	if p<s.len:
+		p+=1
+		if s[p]==45 or s[p]==43:
+			negative=s[p]==45
+			p+=1
+		while p<s.len:
+			exp=(exp<<3)+(exp<<1)+as_u64(s[p])-48
+			p+=1
+			if exp>2147483647:
+				if negative: return 0
+				return p
+	if negative:
+		drop+=exp
+	else:
+		scale+=exp
+	if scale<drop+289: return 0
+	if scale>drop+308: return s.len
+	if gr_rounds_infinite(value:,power: as_u32(scale-drop)): return s.len
+	return 0
+
+// Only powers 289..308 can overflow for a nonzero u64 significand.
+// First integer rounding to infinity after binary64(value)*binary64(10^n).
+// Each cutoff is the lower bound found by binary search over [1,2^64).
+fn gr_rounds_infinite(value: u64,power: u32) -> bool:
+	facets no_gc
+	if power==289: return value>=17976931348623156225
+	if power==290: return value>=1797693134862315649
+	if power==291: return value>=179769313486231600
+	if power==292: return value>=17976931348623158
+	if power==293: return value>=1797693134862316
+	if power==294: return value>=179769313486232
+	if power==295: return value>=17976931348624
+	if power==296: return value>=1797693134863
+	if power==297: return value>=179769313487
+	if power==298: return value>=17976931349
+	if power==299: return value>=1797693135
+	if power==300: return value>=179769314
+	if power==301: return value>=17976932
+	if power==302: return value>=1797694
+	if power==303: return value>=179770
+	if power==304: return value>=17977
+	if power==305: return value>=1798
+	if power==306: return value>=180
+	if power==307: return value>=18
+	if power==308: return value>=2
+	return false

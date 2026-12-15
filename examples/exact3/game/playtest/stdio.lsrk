@@ -1,0 +1,41 @@
+// The protocol accepts padded intermediate groups and discarded low bits.
+// Check the length first, even if an earlier byte is invalid.
+fn pt_space(b: u8) -> bool:
+	return b==32 or b==9 or b==10 or b==12 or b==13
+
+@export_abi
+pub fn pt_decode64(src: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var size: u32=0
+	for i in 0..<src.len:
+		if not pt_space(src[i]): size+=1
+	if size%4!=0: return -2
+	var quad: FixedArray[u8,4]=fixed_new()
+	var pos: u32=0
+	var n: u32=0
+	for i in 0..<src.len:
+		if pt_space(src[i]): continue
+		quad[pos]=src[i]
+		pos+=1
+		if pos<4: continue
+		pos=0
+		let a=base_six(quad[0])
+		let b=base_six(quad[1])
+		if a>=64 or b>=64: return -3
+		if n>=dst.len: return -1
+		dst[n]=as_u8((a<<2)|(b>>4))
+		n+=1
+		if quad[2]==61:
+			if quad[3]!=61: return -4
+			continue
+		let c=base_six(quad[2])
+		if c>=64: return -3
+		if n>=dst.len: return -1
+		dst[n]=as_u8((b<<4)|(c>>2))
+		n+=1
+		if quad[3]==61: continue
+		let d=base_six(quad[3])
+		if d>=64: return -3
+		if n>=dst.len: return -1
+		dst[n]=as_u8((c<<6)|d)
+		n+=1
+	return as_i64(n)

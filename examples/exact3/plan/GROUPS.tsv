@@ -1,0 +1,15 @@
+group	paths	needs	ready	state
+lead	plan/src/entry.rs,plan/src/bytes.rs,plan/src/pool.rs	-	yes	done
+schema	plan/build.rs,plan/build/digest.rs,plan/build/rows.rs,plan/tests/digest.rs	lead	yes	done
+envelopes	plan/build/collection.rs,plan/build/account_origin.rs	schema	yes	done
+code	plan/src/asm.rs,plan/src/bytecode.rs,plan/build/check_code.rs,plan/src/unsettled.rs	lead,schema	yes	done
+values	plan/src/shared.rs,plan/src/value.rs,plan/src/mismatch.rs,plan/src/page.rs	lead,schema	yes	done
+texts	plan/src/strings.rs,plan/src/i18n.rs,plan/src/surface_arguments.rs	lead,schema	yes	done
+semantics	plan/src/lib.rs,plan/src/components.rs	schema,code,values,texts	yes	open
+codec	plan/build/codec.rs	schema,code,semantics	yes	lead
+builder	plan/src/builder.rs	schema,code,values,codec	yes	open
+launch	plan/src/launch_set.rs,plan/tests/launch_set.rs	schema,code,values,builder	yes	open
+collection	plan/src/collection.rs,plan/src/collection/body.rs,plan/src/collection/write_sites.rs	envelopes,codec	yes	open
+account	plan/src/collection/account.rs,plan/src/collection/paging.rs,plan/src/units.rs	collection	no	open
+format	plan/tests/format.rs,plan/tests/query.rs,plan/tests/list_maxima.rs,plan/tests/support/collection_symbols.rs	builder,codec	no	open
+collection_tests	plan/tests/collection.rs,plan/tests/collection/projected_order.rs,plan/tests/collection_add_id.rs,plan/tests/collection_allocation.rs,plan/tests/served_extended.rs	format,account	no	open

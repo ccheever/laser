@@ -1,0 +1,2 @@
+/Users/ccheever/k-port/lanes/motion-lead/scratch/slot-pre/gesture_test.lsrk: K line 6670: use an explicit return, binding or assignment
+/Users/ccheever/k-port/lanes/motion-lead/scratch/slot-pre/gesture_test.lsrk: K: invalid lowered Beam [LSR0001] expected `)`; found `e`

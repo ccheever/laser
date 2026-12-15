@@ -1,0 +1,76 @@
+fn wm_space(c: u8) -> bool:
+	return c==32 or (c>=9 and c<=13)
+
+fn wm_left(t: Slice[u8], i: u32) -> u32:
+	var p=i
+	while p<t.len and wm_space(t[p]): p+=1
+	return p
+
+fn wm_right(t: Slice[u8]) -> u32:
+	var n=t.len
+	while n>0 and wm_space(t[n-1]): n-=1
+	return n
+
+fn wm_trim_number(t: Slice[u8]) -> MotionNumber:
+	let a=t.tail(wm_left(t:,i: 0))
+	return motion_word_number(a.take(wm_right(a)))
+
+fn wm_args(t: Slice[u8], edit numbers: Slice[u64]) -> u32:
+	if t.len==0 or t[t.len-1]!=41: return MOTION_NONE
+	var p=0
+	while p<t.len and t[p]!=40: p+=1
+	if p==t.len: return MOTION_NONE
+	p+=1
+	if wm_left(t:,i: p)==t.len-1: return 0
+	var n=0
+	while p<t.len:
+		if n>=numbers.len: return MOTION_NONE
+		var j=p
+		while j<t.len-1 and t[j]!=44: j+=1
+		let v=wm_trim_number(t.tail(p).take(j-p))
+		if not v.present or not motion_finite(v.value): return MOTION_NONE
+		numbers[n]=f64_to_bits(v.value)
+		n+=1
+		p=j+1
+	return n
+
+// Keep the last declaration that covers each web property. The motion
+// parser owns the CSS grammar, ordered selectors, validation and delays.
+fn wm_parse_row(edit s: Slice[u64], node: u32, text: Slice[u8]) -> bool:
+	if not num_utf8(text): return false
+	let span=motion_parse_trim(text)
+	let t=text.tail(span.first).take(span.count)
+	if t.len==0 or motion_equal_ascii(a: t,b: b"unset"): return true
+	// Eight declarations plus the parser's scratch row, up to 65 stop pairs.
+	var rows: FixedArray[f64,1269]=fixed_new()
+	var meta: FixedArray[u32,4]=fixed_new()
+	if motion_transitions_parse(s: t,edit dst: rows.as_mut_slice(),edit meta: meta.as_mut_slice())!=0: return false
+	for p in 0..<5:
+		s[wm_slot(node:,p:)+31]=1
+	var at=0
+	let n=meta[2]
+	for i in 0..<n:
+		let selector=as_u32(f64_to_i32_sat(rows[at]))
+		for p in 0..<5:
+			if not motion_transition_property_covers(selector:,p:): continue
+			let q=wm_slot(node:,p:)
+			s[q+31]=3
+			if rows[at+3]==8.0:
+				s[q+31]=2
+				for j in 0..<3:
+					s[q+32+j]=f64_to_bits(rows[at+6+j])
+				s[q+35]=f64_to_bits(rows[at+2])
+		at+=11+2*as_u32(f64_to_i32_sat(rows[at+10]))
+	return true
+
+fn wm_transitions(edit s: Slice[u64], node: u32, text: Slice[u8]) -> bool:
+	let at=wm_slot(node:,p: 0)+31
+	let was=s[at]==2
+	for p in 0..<5:
+		s[wm_slot(node:,p:)+31]=0
+	let ok=wm_parse_row(edit s:,node:,text:)
+	if not ok:
+		for p in 0..<5:
+			s[wm_slot(node:,p:)+31]=0
+	s[node+2]=wm_flag(not was and s[at]==2)
+	return ok

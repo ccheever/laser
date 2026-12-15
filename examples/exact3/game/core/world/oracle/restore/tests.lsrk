@@ -1,0 +1,47 @@
+pub fn test_gc_restore_short_loan() -> bool:
+	facets no_gc
+	var words: FixedArray[u64, 10]=fixed_new()
+	for i in 0..<10:
+		words[i]=as_u64(i)+1
+	for i in 0..<10:
+		if i==5: continue
+		let n=gc_resource_restore_list(edit words: words.as_mut_slice().take_mut(i), revision: 2, skip_content: false)
+		if i==0 and n!=0: return false
+		if i!=0 and n!=4294967295: return false
+		for j in 0..<10:
+			if words[j]!=as_u64(j)+1: return false
+	return true
+
+pub fn test_gc_restore_digest_options() -> bool:
+	facets no_gc
+	var words: FixedArray[u64, 20]=fixed_new()
+	// Same low bits, distinct identities. A zero digest can be present.
+	words[0]=3
+	words[1]=4294967299
+	words[2]=1
+	words[3]=1
+	words[5]=7
+	words[7]=1
+	words[9]=11
+	words[11]=5
+	words[13]=1
+	words[14]=99
+	// A fourth complete row distinguishes division by four from five.
+	words[15]=13
+	words[16]=13
+	let n=gc_resource_restore_list(edit words: words.as_mut_slice(), revision: 18446744073709551615, skip_content: false)
+	if n!=3: return false
+	for i in 0..<3:
+		if words[i*4]!=as_u64(i) or words[i*4+1]!=18446744073709551615: return false
+		if words[i*4+3]!=0: return false
+	return words[2]==1 and words[6]==0 and words[10]==0
+
+pub fn test_gc_restore_fault_scope() -> bool:
+	facets no_gc
+	var words: FixedArray[u64, 10]=fixed_new()
+	words[0]=1
+	words[2]=1
+	words[5]=2
+	let n=gc_resource_restore_list(edit words: words.as_mut_slice(), revision: 17, skip_content: true)
+	if n!=1 or words[0]!=1 or words[1]!=17: return false
+	return words[2]==0 and words[3]==0

@@ -8,6 +8,35 @@ fn main() {
     let read = |name: &str| fs::read(dir.join(format!("{name}.txt"))).unwrap();
     let aliases = read("PropertyValueAliases");
     let mut values = vec![0; 0x110000];
+    // Reader-only capacity and input errors have no Rust lookup analogue.
+    let header = b"# 18.0.0\n";
+    for p in [0, 14, u32::MAX] {
+        assert_eq!(
+            ffi::tt_roundtrip(p, header, header, &mut values).unwrap(),
+            0x110001
+        );
+    }
+    for size in [0x10ffff, 0x110001] {
+        assert_eq!(
+            ffi::tt_roundtrip(1, header, header, &mut vec![0; size]).unwrap(),
+            0x110001
+        );
+    }
+    for (bad, code) in [(&b""[..], 0x110002), (&b"# 18.0.0\n#\xff"[..], 0x110008)] {
+        assert_eq!(
+            ffi::tt_roundtrip(1, header, bad, &mut values).unwrap(),
+            code
+        );
+    }
+    let mut full = header.to_vec();
+    full.extend(b"lb ; XX ; Unknown\n".repeat(512));
+    // Exactly 1024 aliases fit. The empty column mismatches at U+0000.
+    assert_eq!(ffi::tt_roundtrip(1, header, &full, &mut values).unwrap(), 0);
+    full.extend(b"lb ; XX\n");
+    assert_eq!(
+        ffi::tt_roundtrip(1, header, &full, &mut values).unwrap(),
+        0x110003
+    );
     for (i, name) in [
         "LineBreak",
         "EastAsianWidth",

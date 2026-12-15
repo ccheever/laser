@@ -1,0 +1,282 @@
+{
+  "crate": "exact-layout-shapes",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "compiler_sha256": "f7255f63706ab6f36b2b89a572a665fe35470f26abfb0b158b1f0ac2d4438fe4",
+  "libm_snapshot": "6d96044e3ce1a24b35e911c632df004d6bb6dd45",
+  "library_sha256": "ef5388047e79b721b3b69c415c5fb8b83192687dfc15ec866f2fefac7a3d3f92",
+  "unit_snapshot": "daff9eff81aeaf8ef3e2a581964187be2f3c0634",
+  "command": "./check.sh",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify $TMPDIR/library.lsrk --target=native64 --lean --json",
+        "laser verify $TMPDIR/shapes.lsrk --target=native64 --lean --json",
+        "laser verify $TMPDIR/library.lsrk --target=wasm32 --lean --json",
+        "laser verify $TMPDIR/shapes.lsrk --target=wasm32 --lean --json",
+        "laser build $TMPDIR/library.lsrk --target=native64 --release --lean --emit-abi $TMPDIR/native --json"
+      ],
+      "builds": 1,
+      "verifications": 4,
+      "lean": {
+        "native64": {
+          "library": {
+            "approved": 376,
+            "residual": 73,
+            "total": 449
+          },
+          "shapes": {
+            "approved": 554,
+            "residual": 74,
+            "total": 628
+          }
+        },
+        "wasm32": {
+          "library": {
+            "approved": 376,
+            "residual": 73,
+            "total": 449
+          },
+          "shapes": {
+            "approved": 554,
+            "residual": 74,
+            "total": 628
+          }
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "$TMPDIR/release/compare math",
+        "$TMPDIR/release/compare pyth",
+        "$TMPDIR/release/compare near",
+        "python3 oracle/reference.py",
+        "bash oracle/harvest.sh",
+        "python3 oracle/vectors.py",
+        "laser test $TMPDIR/vectors.lsrk --target=native64 --json",
+        "laser test $TMPDIR/shapes.lsrk --target=native64 --json",
+        "python3 oracle/mutations.py",
+        "laser build $TMPDIR/shapes.lsrk --target=native64 --release --lean --emit-abi $TMPDIR/release --json",
+        "laser build $TMPDIR/shapes.lsrk --target=wasm32 --release --lean -o $TMPDIR/release/shapes.wasm",
+        "SHAPE_CASES=$TMPDIR/release/replay.jsonl $TMPDIR/release/compare",
+        "cmp $TMPDIR/release/replay.jsonl $TMPDIR/cases.jsonl",
+        "node oracle/replay.mjs $TMPDIR/release/shapes.wasm $TMPDIR/cases.jsonl",
+        "laser build $TMPDIR/shapes.lsrk --target=native64 --release --lean --force-all-checks --emit-abi $TMPDIR/forced --json",
+        "laser build $TMPDIR/shapes.lsrk --target=wasm32 --release --lean --force-all-checks -o $TMPDIR/forced/shapes.wasm",
+        "SHAPE_CASES=$TMPDIR/forced/replay.jsonl $TMPDIR/forced/compare",
+        "cmp $TMPDIR/forced/replay.jsonl $TMPDIR/cases.jsonl",
+        "node oracle/replay.mjs $TMPDIR/forced/shapes.wasm $TMPDIR/cases.jsonl"
+      ],
+      "oracle_tests": 7,
+      "fixture_calls": {
+        "shape_margin_expands_the_circle": 2,
+        "circle_and_ellipse_project_the_widest_chord_over_the_band": 7,
+        "rounded_inset_projects_the_corners_and_middle": 5,
+        "polygon_projects_concavity_and_sloped_edges": 4,
+        "fill_rules_distinguish_a_double_traced_polygon": 2,
+        "alpha_mask_uses_strict_threshold_runs_and_origin": 6,
+        "overlapping_shapes_clip_and_union_with_wrap_flow": 6
+      },
+      "vector_sha256": "8bf69f2e55a40ab181208812dc8cba776ee8b454e04b8aedf9f2922567afc6cf",
+      "laser_test_runs": 12,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "vector_batches": 348,
+      "bands_per_arm": 44469,
+      "edges_per_arm": 88938,
+      "standalone_tests": 14,
+      "mutations_rejected": 74,
+      "mutations": [
+        "B1 touching clip",
+        "B2 inset band",
+        "S1 inset sides",
+        "F1 polygon parity",
+        "F2 band frame",
+        "F3 low threshold",
+        "F3 high threshold",
+        "edge frame",
+        "unknown kind",
+        "negative flow",
+        "point offset",
+        "mask offset",
+        "L1 tangent candidates",
+        "L2 chord fallback",
+        "C2 low saturation",
+        "W1 determinant overflow",
+        "E1 ellipse lattice",
+        "K1 mask row",
+        "P1 vertex collision",
+        "P1 crossing collision",
+        "T1 tie order",
+        "A1 arc tie",
+        "G1 mask stop",
+        "R1 span collision",
+        "N1 polygon reservation",
+        "polygon limit",
+        "NE midpoint order",
+        "ND tangent direction",
+        "NA ellipse edge",
+        "NB past row",
+        "NC negative margin",
+        "D1r naive norm",
+        "hypot omitted residual",
+        "margin",
+        "circle radius",
+        "integer rounding",
+        "high product",
+        "ellipse offset",
+        "arc search",
+        "corners",
+        "normalization",
+        "inline origin",
+        "block origin",
+        "clip",
+        "wrap start",
+        "wrap end",
+        "wrap clear",
+        "strict alpha",
+        "partial row",
+        "wide mask",
+        "mask edges",
+        "edge selection",
+        "inset edge",
+        "polygon edge",
+        "signed saturation",
+        "outward ceil",
+        "determinant cancellation",
+        "65th bit",
+        "crossing",
+        "partition",
+        "active ordering",
+        "winding",
+        "fill rule",
+        "tie group",
+        "tangent",
+        "sort",
+        "union",
+        "last gap",
+        "row framing",
+        "flow validation",
+        "point validation",
+        "byte validation",
+        "refusal",
+        "limit"
+      ],
+      "replay": {
+        "release": {
+          "bands_per_target": 44469,
+          "edges_per_target": 88938,
+          "native_retries": 76290,
+          "wasm_tests": 14,
+          "wasm_retries": 76290
+        },
+        "forced": {
+          "bands_per_target": 44469,
+          "edges_per_target": 88938,
+          "native_retries": 76290,
+          "wasm_tests": 14,
+          "wasm_retries": 76290
+        }
+      },
+      "math_vs_platform": {
+        "hypot_audit": {
+          "inputs": 50,
+          "different": 10,
+          "max_ulp": 1
+        },
+        "hypot_seeded": {
+          "inputs": 3000000,
+          "different": 106756,
+          "max_ulp": 1
+        },
+        "hypot_rational": {
+          "inputs": 3000000,
+          "different": 134527,
+          "max_ulp": 1
+        },
+        "hypot_finite": {
+          "inputs": 3000000,
+          "different": 655,
+          "max_ulp": 1
+        },
+        "hypot_pairs": {
+          "inputs": 100048,
+          "different": 354,
+          "max_ulp": 1
+        },
+        "sqrt": {
+          "inputs": 3000008,
+          "different": 0,
+          "max_ulp": 0
+        }
+      },
+      "oracle": "Rust with libm 0.2.16 hypot and sqrt",
+      "platform_comparison": {
+        "harvest": {
+          "bands": 44469,
+          "different": 5,
+          "max_raw": 1,
+          "edges_different": 0
+        },
+        "pyth": {
+          "bands": 3000000,
+          "different": 0,
+          "max_raw": 0,
+          "edges_different": 0
+        },
+        "near": {
+          "bands": 3000000,
+          "different": 5083,
+          "max_raw": 1,
+          "edges_different": 0
+        }
+      },
+      "additional_native_release": {
+        "pyth": {
+          "bands": 3000000,
+          "edges": 6000000
+        },
+        "near": {
+          "bands": 3000000,
+          "edges": 6000000
+        }
+      }
+    },
+    "3": {
+      "commands": [
+        "bash oracle/adapter/run.sh",
+        "cargo test --offline --locked -p exact-layout-shapes -- --nocapture --test-threads=1",
+        "cargo test --offline --locked -p exact-layout-block -- --nocapture --test-threads=1"
+      ],
+      "exact-layout-shapes": {
+        "passed": 7,
+        "ignored": 0,
+        "band_calls": 27,
+        "edge_calls": 5
+      },
+      "exact-layout-block": {
+        "passed": 192,
+        "ignored": 21,
+        "band_calls": 3,
+        "edge_calls": 0
+      }
+    }
+  },
+  "repository": {
+    "command": "npm run check",
+    "ran": true,
+    "groups_passed": 4
+  },
+  "files": {
+    "layout/shapes/src/geometry.rs": 3,
+    "layout/shapes/src/lib.rs": 3,
+    "layout/shapes/src/polygon.rs": 3,
+    "layout/shapes/tests/exclusions.rs": 3
+  }
+}

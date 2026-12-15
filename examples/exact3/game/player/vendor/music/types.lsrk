@@ -1,0 +1,91 @@
+record MusicHeader:
+	total: u64
+	start: u64
+	end: u64
+	channels: u32
+	rate: u32
+	bar: u32
+	blocks: u32
+	error: u32
+
+
+record MusicIma:
+	predictor: i32
+	index: u32
+	code: u32
+
+
+record MusicQueue:
+	generation: u64
+	cursor: u64
+	missed: u64
+	head: u32
+	used: u32
+	error: u32
+	failed: u32
+
+
+record MusicBlock:
+	offset: u64
+	index: u32
+	count: u32
+	error: u32
+
+
+record MusicCommand:
+	track: u32
+	offset: u32
+	bytes: u32
+	transition: u32
+	fade: u32
+	gain: f32
+	stop: bool
+
+
+record MusicLayer:
+	cmd: MusicCommand
+	header: MusicHeader
+	queue: MusicQueue
+	slot: u32
+	start: u32
+	target: u32
+	elapsed: u64
+	duration: u64
+
+
+record MusicScheduler:
+	a: MusicLayer
+	b: MusicLayer
+	c: MusicLayer
+	d: MusicLayer
+	pending: MusicCommand
+	waiting: bool
+	trigger: u64
+	now: u64
+	fired: u32
+	count: u32
+	rate: u32
+	hz: u32
+	error: u32
+
+
+record MusicGameTurn:
+	sine: f32
+	cosine: f32
+
+
+record MusicReduced:
+	index: u32
+	x: f64
+
+
+record MusicFraction:
+	index: u32
+	negative: bool
+	a: u64
+	b: u64
+	c: u64
+	d: u64
+	e: u64
+	f: u64
+

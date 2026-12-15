@@ -1,0 +1,27 @@
+file	line	class	was	became	result	seconds	source
+owner.lsrk	1	3	4294967295	4294967294	refused	1	const CD_TICKET_LIMIT: u32=4294967295
+owner.lsrk	1	3	4294967295	4294967296	refused	0	const CD_TICKET_LIMIT: u32=4294967295
+owner.lsrk	4	3	0	1	refused	1	keys: Arena[CdCharge]=arena_new(0)
+owner.lsrk	5	3	0	1	refused	1	tickets: Arena[CdTicket]=arena_new(0)
+owner.lsrk	6	3	0	1	refused	1	refused: Arena[CdRefused]=arena_new(0)
+owner.lsrk	7	3	0	1	refused	1	published: u32=0
+owner.lsrk	8	3	0	1	refused	1	deadlines: Arena[CdDue]=arena_new(0)
+owner.lsrk	22	2	<<	>>	refused	1	return (as_u64(best.tag)<<32)|as_u64(best.id)
+owner.lsrk	22	2	|	&	refused	1	return (as_u64(best.tag)<<32)|as_u64(best.id)
+owner.lsrk	22	3	32	31	refused	1	return (as_u64(best.tag)<<32)|as_u64(best.id)
+owner.lsrk	22	3	32	33	refused	1	return (as_u64(best.tag)<<32)|as_u64(best.id)
+owner.lsrk	28	2	-	+	refused	1	return CD_TICKET_LIMIT-tickets.len
+owner.lsrk	59	1	index>=refused.len	false	refused	1	if index>=refused.len: return 0
+owner.lsrk	59	1	index>=refused.len	true	refused	1	if index>=refused.len: return 0
+owner.lsrk	59	1	>=	>	refused	1	if index>=refused.len: return 0
+owner.lsrk	59	3	0	1	refused	1	if index>=refused.len: return 0
+owner.lsrk	61	1	part==0	true	refused	1	if part==0: return item.target
+owner.lsrk	61	1	part==0	false	refused	1	if part==0: return item.target
+owner.lsrk	61	1	==	!=	refused	1	if part==0: return item.target
+owner.lsrk	61	3	0	1	refused	1	if part==0: return item.target
+owner.lsrk	62	1	part==1	true	refused	1	if part==1: return item.sequence
+owner.lsrk	62	1	part==1	false	refused	1	if part==1: return item.sequence
+owner.lsrk	62	1	==	!=	refused	1	if part==1: return item.sequence
+owner.lsrk	62	3	1	0	refused	1	if part==1: return item.sequence
+owner.lsrk	62	3	1	2	refused	1	if part==1: return item.sequence
+owner.lsrk	67	1	true	false	refused	1	return true

@@ -1,0 +1,5 @@
+file	line	was	became	reason
+http_decoder_size.lsrk	8	>	>=	The preceding phase == 6 return handles equality before this guard.
+lib.lsrk	22	<	<=	On equality the extra assignment sets limit to its current value, 64.
+matching.lsrk	29	<	<=	Run starts are distinct old ranks. Each old row can be consumed only once from its key queue, so adjacent starts cannot be equal.
+matching.lsrk	37	>	>=	On equality the extra assignment writes the same u64 to prior.

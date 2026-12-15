@@ -1,0 +1,244 @@
+{
+  "k_sha256": "b1606f920d17f040a8d5186fb1f19b2cfdac50f1bf978a02ddb619e769d0ba62",
+  "vector_sha256": "8e02fe025d5290492966af099ea5e2a8f40ee605738312da95b29fc82b048e6a",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source_sha256": "6a236afa4e5ce195974e8ec74b9302526dfe2d8bf303b4bedb4386e6e1ce9dd7",
+  "vectors": 126,
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify snapshot_PART.lsrk --lean --target=ARCH --json",
+        "laser build snapshot_PART.lsrk --lean --target=ARCH --release (native ABI archive or wasm)"
+      ],
+      "index": {
+        "native64": {
+          "approved": 38,
+          "residual": 38
+        },
+        "wasm32": {
+          "approved": 38,
+          "residual": 38
+        }
+      },
+      "code": {
+        "native64": {
+          "approved": 200,
+          "residual": 121
+        },
+        "wasm32": {
+          "approved": 200,
+          "residual": 121
+        }
+      },
+      "helpers": {
+        "native64": {
+          "approved": 335,
+          "residual": 189
+        },
+        "wasm32": {
+          "approved": 335,
+          "residual": 189
+        }
+      },
+      "viewport": {
+        "native64": {
+          "approved": 175,
+          "residual": 88
+        },
+        "wasm32": {
+          "approved": 175,
+          "residual": 88
+        }
+      },
+      "builder": {
+        "native64": {
+          "approved": 118,
+          "residual": 137
+        },
+        "wasm32": {
+          "approved": 118,
+          "residual": 137
+        }
+      },
+      "harness": {
+        "native64": {
+          "approved": 55,
+          "residual": 7
+        },
+        "wasm32": {
+          "approved": 55,
+          "residual": 7
+        }
+      },
+      "snapshot": {
+        "native64": {
+          "approved": 159,
+          "residual": 69
+        },
+        "wasm32": {
+          "approved": 159,
+          "residual": 69
+        }
+      },
+      "joined": {
+        "native64": {
+          "approved": 1077,
+          "residual": 645
+        },
+        "wasm32": {
+          "approved": 1077,
+          "residual": 645
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "laser test replay_PART.lsrk (also each seeded mutation)",
+        "laser build replay_PART.lsrk --lean --target=wasm32 --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+        "node oracle/wasm.js replay_PART.wasm",
+        "cargo test --lib --no-run --offline --locked -p exact-core-engine --features development --message-format=json",
+        "rustc --edition=2021 harvest.rs with cargo artifacts",
+        "stock/harvest"
+      ],
+      "index": {
+        "passed": 10,
+        "wasm": 10,
+        "refused": [
+          "stable ties",
+          "first each"
+        ]
+      },
+      "code": {
+        "passed": 58,
+        "wasm": 58,
+        "refused": [
+          "step cache",
+          "constant derives",
+          "find shape",
+          "first hit",
+          "uncached errors",
+          "program selection",
+          "directory equality",
+          "field interning"
+        ]
+      },
+      "helpers": {
+        "passed": 33,
+        "wasm": 33,
+        "refused": [
+          "scalar type",
+          "row keys",
+          "negative zero",
+          "placeholders"
+        ]
+      },
+      "viewport": {
+        "passed": 14,
+        "wasm": 14,
+        "refused": [
+          "initial",
+          "accessibility",
+          "segments"
+        ]
+      },
+      "builder": {
+        "passed": 13,
+        "wasm": 13,
+        "refused": [
+          "view parent",
+          "list cap",
+          "match arm",
+          "mode pass",
+          "token fallback",
+          "mode reset",
+          "key fallback"
+        ]
+      },
+      "harness": {
+        "passed": 16,
+        "wasm": 16,
+        "refused": [
+          "ended session",
+          "queue stall",
+          "navigation record",
+          "clock journal",
+          "deferred head"
+        ]
+      },
+      "snapshot": {
+        "passed": 25,
+        "wasm": 25,
+        "refused": [
+          "lexical depth",
+          "plan identity",
+          "tracking",
+          "modes",
+          "pairing",
+          "resource reads",
+          "failure state",
+          "mutation failure",
+          "root name"
+        ]
+      },
+      "total": 169,
+      "wasm_total": 169,
+      "mutations_refused": 38
+    },
+    "3": {
+      "commands": [
+        "adapter cargo test --offline --locked -p exact-style",
+        "adapter cargo test --offline --locked -p exact-core-engine --features development",
+        "adapter cargo test --offline --locked -p exact-core-engine --features development --lib",
+        "stock cargo test --offline --locked -p exact-core-engine --features development --test contract",
+        "adapter cargo test --offline --locked -p exact-core-engine --features development --no-fail-fast --test audit_p2p3_regressions --test column --test declarative_scene_1209 --test ibex_app_calls --test layout_env_1245 --test local_modules --test motion_press_keyframes --test multi_window_1212 --test native_views --test oracle --test pages_engine --test pull_to_refresh --test row_pairs --test scroll_allocation --test scroll_edge --test scroll_speed_1250 --test surface_messages --test targets --test wave2_image_sizes",
+        "stock cargo test --offline --locked -p exact-core-engine --features development --test oracle"
+      ],
+      "suites": {
+        "dependent": {
+          "exit": 0,
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        },
+        "engine": {
+          "exit": 101,
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "error": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {"
+        },
+        "engine_lib": {
+          "exit": 0,
+          "passed": 94,
+          "failed": 0,
+          "ignored": 4
+        },
+        "stock_contract": {
+          "exit": 101,
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "error": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {"
+        },
+        "engine_other_tests": {
+          "exit": 101,
+          "passed": 156,
+          "failed": 4,
+          "ignored": 2,
+          "error": "test oracle::a_direct_action_matches_lean_after_commit_and_after_refusal ... FAILED\ntest oracle::seeded_observation ... FAILED\ntest oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns ... FAILED\ntest oracle::programs_match_ledger ... FAILED\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\""
+        },
+        "stock_oracle": {
+          "exit": 101,
+          "passed": 10,
+          "failed": 4,
+          "ignored": 0,
+          "error": "test oracle::a_direct_action_matches_lean_after_commit_and_after_refusal ... FAILED\ntest oracle::seeded_observation ... FAILED\ntest oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns ... FAILED\ntest oracle::programs_match_ledger ... FAILED\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\""
+        }
+      },
+      "passed": false
+    }
+  }
+}

@@ -1,0 +1,54 @@
+record GbPacked:
+	total: f32
+	status: u32
+
+record GbJoinLaw:
+	status: u32
+	matched: u64
+	words: u64
+	pages: u64
+
+record GbCopyLaw:
+	status: u32
+	pages: u64
+	copied: u64
+	hashed: u64
+
+record GbTimer:
+	remaining: u32
+	best: f64
+
+record GbCounts:
+	matched: u64
+	words: u64
+	pages: u64
+	total: f32
+	status: u32
+
+record GbJournal:
+	bytes: u64
+	logged: u32
+	promoted: u32
+	status: u32
+
+record GbRow:
+	x: f32
+	y: f32
+	z: f32
+
+record GbSpawn:
+	x: f32
+	z: f32
+	w: f32
+	parent: u32
+	close: u32
+	mover: bool
+	valid: bool
+
+record GbProfile:
+	op: u32
+	steps: u32
+	remaining: u32
+	rows: u64
+	tick: f64
+	idle: f64

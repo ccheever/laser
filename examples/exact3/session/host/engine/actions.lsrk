@@ -1,0 +1,122 @@
+// Initial requests follow the order of the host Record tags. Follow-ups
+// are 30 find, 31 site, 32 sources, 33 turns, 34 screen and 35 read design.
+// 40+ are completed answers. 70+ are diagnostics.
+@export_abi
+pub fn se_act(tag, step, result: u32, flag: bool) -> u32:
+	if step==0:
+		if tag==0: return 70
+		if tag==4 or tag==7 or tag==14 or tag==22: return 30
+		if tag==9:
+			if flag: return 34
+			return 30
+		if tag==16 or tag==17: return 71
+		if tag==20:
+			if flag: return 72
+			return 35
+		if tag==23: return 43
+		if tag==24: return 73
+		if tag==25 and flag: return 74
+		if tag>26: return 79
+		return tag
+	if step==30:
+		if result==0:
+			if tag==9: return 44
+			if tag==22: return 45
+			return 75
+		if tag==14: return 31
+		return tag
+	if step==31: return 32
+	if step==35: return 20
+	if step==7 or step==8:
+		if result==EA_ACCEPTED: return 33
+		if step==7: return 76
+		return 77
+	if step==5:
+		if result==0: return 40
+		if result==1: return 41
+		if result==2: return 42
+		return 78
+	if step==13 and flag:
+		if result==EA_COMMIT_REFUSED: return 46
+		if result==EA_REPLY_REFUSED: return 47
+	return 48
+
+@export_abi
+pub fn se_error(code: u32) -> u32:
+	if code==0: return 1
+	if code==8: return 2
+	return 3
+
+// Ignore .exact subtrees and capture only files whose extension is forma.
+@export_abi
+pub fn se_collect(directory, exact, forma: bool) -> u32:
+	if directory:
+		if exact: return 0
+		return 1
+	if forma: return 2
+	return 0
+
+// 1 copy, 2 restore source, 3 restore original design, 4 start.
+// Refuse stale sources before copying. Check absolute paths before writing.
+@export_abi
+pub fn se_copy(step: u32, missing, original, changed, absolute: bool) -> u32:
+	if step==0:
+		if missing: return 5
+		if original and changed: return 6
+		return 1
+	if step==1: return 2
+	if step==2 and original:
+		if absolute: return 7
+		return 3
+	return 4
+
+// 1 check digest, 2 check edit, 3 spawn, 4 replay, 5 close, 6 remove,
+// 7 commit, 8 write, 9 reopen, 10 replay live, 11 publish.
+// Failure of either candidate operation still schedules cleanup.
+@export_abi
+pub fn se_style(edit state: Slice[u64], step: u32, staged, ok: bool) -> u32:
+	if state.len!=5: return 90
+	if step==0:
+		if state[1]!=SE_NONE: return 12
+		if staged: return 1
+		return 2
+	if step==3:
+		if not ok: return 6
+		return 4
+	if step==4: return 5
+	if step==5: return 6
+	if not ok: return 90
+	if step==2:
+		if state[4]==SE_NONE: return 90
+		state[4]+=1
+	if step==6 and not staged: return 8
+	if step>=11: return 90
+	return step+1
+
+// A launch uses the existing capture identity for a candidate. Only a
+// new host captures the original designs, contract and manifest.
+// 1 read, 2 collect, 3 manifest, 4 derive path, 5 identity, 6 embed,
+// 7 connect, 8 query URL, 9 capture checkpoint, 10 design, 11 publish.
+@export_abi
+pub fn se_start(candidate: bool, step: u32, fresh: bool) -> u32:
+	if step==0 and candidate: return 4
+	if step==4 and candidate: return 6
+	if step==6 and not fresh: return 12
+	if step>=11: return 0
+	return step+1
+
+@export_abi
+pub fn se_about(edit state: Slice[u64], serial: u64) -> bool:
+	if state.len!=5: return false
+	state[0]=0
+	state[1]=0xffffffffffffffff
+	state[2]=0
+	state[3]=0
+	state[4]=serial
+	return true
+
+// The last replay steps run even on an empty journal.
+@export_abi
+pub fn se_drain(step: u32) -> u32:
+	if step>=5: return 0
+	return step+1

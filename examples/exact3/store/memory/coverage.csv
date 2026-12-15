@@ -1,2 +1,2 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-store/memory/src/lib.rs,307,partial,registry.lsrk reads.lsrk writes.lsrk,Lean,Registry implemented pending oracle
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+store/memory/src/lib.rs,306,src,complete,3,types.lsrk registry.lsrk reads.lsrk writes.lsrk protocol.lsrk storage.lsrk ../api/native/backing.lsrk,K owns registry and lease and merge arenas plus sizing and growth. Rust forwards callbacks and guards releases.

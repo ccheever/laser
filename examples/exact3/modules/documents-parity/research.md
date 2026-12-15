@@ -1,0 +1,21 @@
+# Documents port study
+
+[observed] K checks SAF URI shapes, validates portal IDs and writes canonical UTF-8 records. The hash uses the grants K SHA-256 implementation copied unchanged. Snapshot 001 provides text. strings.lsrk adapts the unpublished base JSON string helper. The local field scanner, decimal writer, sorted index, multipart cursor and staged write protocol are local K. The joined file makes private functions available for standalone verification. Update 1's record-only import does not expose them.
+
+[observed] The first 27 tests include byte comparisons to manifests produced by Rust, reopen and corrupted hash, a refused keep, a failed mkdir with retained entry, random inode values, escaping, class names, and stream framing. The 70 MiB trace compresses identical 16 KiB body completions into a loop. Body bytes pass directly from the host reader to the loan. The unmodified crate tests run the actual synthetic reader. See evidence.json. An initial Wasm build reported “wasm32 Lean certify gate failed (590/826 sites Lean-certified)” for test_doc_large. Extracting the body replay loop retained the same 4,480 completions and passed.
+
+[observed] The initial median per 200,000 SAF validations was 2.22 ms Rust and 45.66 ms K. Whole-process median peak RSS was 1,998,848 bytes for each. K validates UTF-8 at entry and uses a scalar scan. No integrated throughput or allocation parity follows.
+
+[inferred] The map favors simple checked spans over insertion throughput. It keeps superseded bytes until drop. Appending and saving use separate loans. Only the host performs file operations, stream reads and physical buffer growth. The class and record projections use Serde at the Rust interface. K owns the wire bytes, tags and parsing.
+
+[observed] The final 65 comparisons include a positional manifest and 37 malformed inputs. K now checks unknown fields for syntax, handles both sequence and object representations, decodes file policy, and reports field paths by name with line and column numbers. Two new cases initially failed on all three arms (“passed 63, failed 2”). For an unexpected map, Rust reports the position before consuming its opening brace. Both cases passed after that correction. The complete suite rejected 18 edits. The final seven pairs in oracle/baseline.json give medians of 3.347 ms Rust and 60.516 ms K, with median peak RSS 2,015,232 bytes each.
+
+[inferred] Multiple simultaneous faults, very long variant names, noncanonical numeric tokens and malformed Unicode escapes may differ from Serde's diagnostic wording or precedence. The K syntax pass precedes type checks. Structural failures outside the explicit messages can use a generic diagnostic. The sample does not establish exhaustive parser equivalence. Storage is bounded by u32 slice lengths, while body data streams through repeated loans.
+
+## Clean checkout audit
+
+[observed] The refreshed Rust oracle exposed a diagnostic error. An empty positional LinuxXdgPortal variant expected “1 element” and K produced “1 elements”. The width now controls the noun. There are 40 malformed manifest comparisons among 74 Rust vectors. Eleven supplemental tests cover short buffers, token bounds, framing, operation failures, number exhaustion, parser internals and vendor dependencies. Invalid identity wins before exhaustion. A K refusal restores the checked Rust panic for a valid identity at the limit.
+
+[observed] On compiler 378c10b8 all 85 tests passed on both native arms, Pilot and Wasm. The first kmutate sample tried 280 edits in seven implementation files and 20 in vendor copies. Eighty-five survived. The new tests expose the behavior of short reads and failed writes, u32 and u64 edges, UTF-8 widths, nested syntax, positional fields and the SHA-256 padding threshold. See mutation-survivors.tsv for equivalent edits. The separate 18 seeded mutations remain required. Standalone tests of the scanner do not establish diagnostic parity on all malformed documents.
+
+[observed] The new seven release pairs for 200,000 SAF validations measured medians of 3.281 ms Rust and 103.798 ms K with median whole-process peak RSS of 1,982,464 bytes for each. These replace the earlier samples. K repeats UTF-8 validation in the byte-slice API and the run was on a shared machine. The comparison provides no integrated performance guarantee.

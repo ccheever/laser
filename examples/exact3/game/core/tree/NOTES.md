@@ -1,0 +1,33 @@
+# Tree handoff
+
+The interface follows the [core index](../README.md). Live entity words
+use the low half for the index and the high half for the generation.
+All ones represents absence on live links. On load keep presence and
+the dead-link mask until validation, even for an all-ones forged handle.
+No tree operation retains an address.
+
+## For the lead
+
+No changes to types.lsrk. The local affine provider has been removed.
+Tree uses the landed GcPoseFrame and GcPoseAffine and the operations in
+pose/join. After merging 57ddbe47c, Tree now
+uses base/data.join for the reader, codec and shape definitions.
+No duplicate codec is listed in tree/join. Both callers use the
+GcPoseCount record. gc_tree_propagate_roots returns status 1 before
+publishing a frame on overflow. The single-row charge starts at zero.
+
+Tree currently provides the GDTree declaration and index operations.
+Include them once if a second group needs the same game/data routines.
+
+The current World specialization has only generation, live, Transform
+and pending break storage. World callers provide 5 relation words and
+24 derived words per slot. They must clear these companion rows on reuse.
+Call gc_tree_retire for subtree release. With a general component store,
+pass the actual live, page and revision observations to the decision
+functions and apply the ordered effects to that store. The runtime
+oracle uses those calls. It still uses Rust to drive the page, ancestor
+and traversal loops and apply the typed store and presentation effects.
+
+With the updated pose count, the 118-source combined build at 57ddbe47c
+passed native64 and wasm32. Lean approved 4,301 of 8,015 sites on each.
+The standalone Tree build approved 1,559 of 2,724 sites on each target.

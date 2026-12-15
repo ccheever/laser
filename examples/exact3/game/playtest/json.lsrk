@@ -1,0 +1,63 @@
+const PT_OPERATIONS: Slice[u8]=b"observe step run_until input checkpoint restore export_drive export_save export_capsule replay_capsule verify_held_save pick_pixel batch "
+const PT_INPUTS: Slice[u8]=b"press release release_all reset_input tap axis pointer drag flick detent_drag longpress click_owner message "
+const PT_MASKS: Slice[u8]=b"state facts facts_delta events looks audio screenshot "
+const PT_PHASES: Slice[u8]=b"down move up cancel "
+const PT_COMPARISONS: Slice[u8]=b"lt le eq ne ge gt "
+
+fn pt_word(table,key: Slice[u8]) -> u32:
+	var start: u32=0
+	var code: u32=1
+	for i in 0..<table.len:
+		if table[i]==32:
+			let rest=table.tail(start)
+			if pt_equal(a: rest.take(i-start),b: key): return code
+			start=i+1
+			code+=1
+	return 0
+
+@export_abi
+pub fn pt_dispatch(domain: u32, key: Slice[u8]) -> u32:
+	if base_validate(key)!=as_u64(key.len): return 0
+	if domain==0: return pt_word(table: PT_OPERATIONS,key:)
+	if domain==1: return pt_word(table: PT_INPUTS,key:)
+	if domain==2: return pt_word(table: PT_MASKS,key:)
+	if domain==3: return pt_word(table: PT_PHASES,key:)
+	if domain==4: return pt_word(table: PT_COMPARISONS,key:)
+	return 0
+
+// Low bit reports accumulated mutations. Only a stopping failure
+// publishes the outer step ordinal. A continued failure describes its
+// own step independently of earlier commits.
+@export_abi
+pub fn pt_batch(mutated,changed,ok,stop: bool, index: u32) -> u64:
+	var flags: u64=0
+	if mutated or changed: flags=1
+	if not ok:
+		if stop: return ((as_u64(index)+1)<<32)|flags|2
+		if changed: flags=flags|4
+	return flags
+
+@export_abi
+pub fn pt_accept_line(size: u64) -> bool:
+	return size<=PT_MAX_JSON_LINE_BYTES
+
+@export_abi
+pub fn pt_default_phase(tag: u32, applied: bool) -> u32:
+	if applied or tag==0 or tag==6: return 2
+	if tag==16 or tag==17: return 0
+	return 1
+
+@export_abi
+pub fn pt_unhex(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if s.len%2!=0: return -2
+	let n=s.len/2
+	if n>dst.len: return -1
+	for i in 0..<n:
+		let pair=s.tail(2*i)
+		if base_validate(pair.take(2))!=2: return -3
+		var hi=base_nibble(pair[0])
+		if pair[0]==43: hi=0
+		let lo=base_nibble(pair[1])
+		if hi==16 or lo==16: return -4
+		dst[i]=as_u8(hi*16+lo)
+	return as_i64(n)

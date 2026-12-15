@@ -1,7 +1,7 @@
 # exact-collection-api in Laser K
 
-This experiment targets Exact3 fa6a2bcc. The interface below is the port
-plan. See coverage.csv for implementation status. Rust remains the shipping
+This experiment targets Exact3 fa6a2bcc. The table maps the public
+Rust interface to K. See coverage.csv for implementation status. Rust remains the shipping
 implementation and differential oracle. No Rust code runs inside K.
 
 ## Ownership and interface
@@ -32,31 +32,31 @@ use the runner's required test_ca_ prefix.
 | Ticket, Span, Cut, Position, Identity, Located, Row, Anchor, Demand | wire nodes in field order | packet or origin |
 | Counts, Ack, ApplyReply, Size, DemandSize, Refusal, Refusal.remedy, store_refusal | wire nodes, ca_remedy, ca_store_refusal | reply |
 | EdgeState, Edge, Presented, Insert, Delete, Move, Update, Edit, Changes, Receipt | wire nodes in field order | receipt |
-| RecordEdit | tagged name/value operation | borrowing visitor |
+| RecordEdit | CaRecordEdit with a zero value for Delete | borrowing visitor |
 | Holding, Scalar, Field, Projection, Source, Collection, Descriptor, ORDER_KEY_OVERHEAD | schema nodes, numeric tags and CA_ORDER_KEY_OVERHEAD | session catalog |
-| Descriptor.collection, bound, validate, validate_with_local_collections, DescriptorError and Display | ca_collection, ca_bound, ca_schema with local flag, diagnostic code and payload | catalog call |
+| Descriptor.collection, bound, validate, validate_with_local_collections, DescriptorError and Display | ca_collection, ca_bound, ca_schema with local flag, ca_message and ca_format_schema | catalog call |
 | Field.check, Collection.key_ascending, check_origin_order, position, check_set, merge | ca_check, ca_key_ascending, ca_check_origin_order, ca_position, ca_check_set, ca_merge | projection call or edited row |
 | order_component, Collection.key, key_with_limit, prefix_key, position_key, cut_key, span | ca_component, ca_key, ca_key_with_limit, ca_prefix_key, ca_position_key, ca_cut_key, ca_span | key scratch or returned bytes |
 | digest_id, origin.collection_id | ca_digest_id, ca_collection_id | K SHA-256 streaming state |
 | DurabilityClass.is_sole_copy/is_sourced, CollectionEvolution | CaDurability and CaEvolution with range and presence | caller values |
 | FormatRange.new/is_valid/reads/check_rollback_compatible, EvolutionError | CaRange, ca_valid, ca_reads, ca_rollback and error payload | caller values |
-| validate_permanent_field_numbers, shape_digest_by_field_number | ca_permanent, ca_shape_digest | temporary sorted field index |
+| validate_permanent_field_numbers, shape_digest_by_field_number | ca_permanent, ca_shape_digest | temporary field vector and selection scan |
 | ordered.Map, Set, new, default, len, is_empty, clear, first_key_value | ca_map and count, ca_clear, ca_first | K leaf directory |
-| get, get_mut, contains, Index, remove, insert, get_or_insert, get_or_try_insert, add, pop_first | ca_find, ca_remove, ca_insert, lazy find then insert, ca_pop_first | map owns slots, caller owns referenced objects |
-| iter, keys, values, range, retain, IntoIterator, Extend, FromIterator, From array, PartialEq | ca_range and double-ended cursor, retain by key, bulk insertion, ordered comparison | map and cursor |
-| origin.OperationId, OriginHead, Edit, Write, EditReply, EditDelivery, OriginWindow | operation, head, write nodes, delivery and window | origin publishes head and rows together |
-| origin.OriginRefusal, StoreWhy, Display | refusal code, payload and message | delivery |
-| origin.OriginPort.open/head/edit/read, OriginInterim.admit/admit_selected/uncertain_next, Uncertain, EditLink.PROJECTED, check_catalog | ca_open, ca_head, ca_edit, ca_read, ca_admit with projection flag, ca_uncertain, ca_check_catalog | origin owns names, two indexes, fence and staged writes |
-| source.View.list/record/option/text/boolean | tagged forward input cursor | caller lends reply |
+| get, get_mut, contains, Index, remove, insert, get_or_insert, get_or_try_insert, add, pop_first | ca_find, ca_remove, ca_insert, lazy find then ca_get_or_insert, ca_add, ca_pop_first | map owns slots, caller owns referenced objects |
+| iter, keys, values, range, retain, IntoIterator, Extend, FromIterator, From array, PartialEq | ca_range and ca_next, ca_retain, ca_extend, ca_maps_equal | map and cursor |
+| origin.OperationId, OriginHead, Edit, Write, EditReply, EditDelivery, OriginWindow | CaOrigin, tagged write stream, ca_edit result, ca_window run | origin publishes head and rows together |
+| origin.OriginRefusal, StoreWhy, Display | ca_message with code and payload | delivery |
+| origin.OriginPort.open/head/edit/read, OriginInterim.admit/admit_selected/uncertain_next, Uncertain, EditLink.PROJECTED, check_catalog | ca_open, ca_head, ca_edit, ca_window, ca_admit including catalog checks and projection flag, CaOrigin.uncertain | origin owns names, two indexes, fence and staged writes |
+| source.View.list/record/option/text/boolean | ca_view_start, ca_view_row, ca_view_field, ca_input_field | caller lends reply |
 | source.Plan.new/bound_number_keys/with_served_position/served_window/convert/convert_flat, NUMBER_KEY_MAX | ca_plan, ca_bound_numbers, ca_served_window, ca_convert with position flag, CA_NUMBER_KEY_MAX | plan owns field metadata, conversion stages rows |
 | source.PlanRefusal, Refusal, Kind | status with field and row presence | conversion call |
 | APART, Apart.validate, MAX_APART, DELETE_RECORD_BYTES, LOG_RECORD_HEADER | mark bit, ca_validate_apart and CA_ constants | catalog |
-| Summary, Stored, Values, field_key, Apart.keys/stored/encode/decode/position | summary and write vectors, ca_field_key and ca_apart_* | apart row call |
-| Apart.fill_row/complete/same/fill, Puts, Apart.puts | ca_apart_* and field index | staged row, borrowed batch |
-| Access.read_many/visit, Apart.open/rows | K store view, ca_apart_open, ca_apart_rows | caller supplies store contents or failure, K selects records and stages operations |
-| Layout.is_paged/read/require_unmarked/edit | ca_is_paged, ca_layout, ca_unmarked, ca_layout_edit | layout call |
+| Summary, Stored, Values, field_key, Apart.keys/stored/encode/decode/position | ca_summary, ca_field_key, ca_apart_keys, ca_stored, ca_encode_apart, ca_decode_apart, ca_apart_position | apart row call |
+| Apart.fill_row/complete/same/fill, Puts, Apart.puts | ca_fill_row, ca_complete, ca_same, ca_fill, ca_field_puts, ca_apart_puts | staged row, borrowed batch |
+| Access.read_many/visit, Apart.open/rows | CaAccess, ca_open_layouts, ca_access_step, ca_apart_rows, ca_rows_complete | caller supplies store contents or failure, K selects records and stages operations |
+| Layout.is_paged/read/require_unmarked/edit | ca_is_paged, ca_layout_read, ca_unmarked, ca_layout_edit | layout call |
 
-## Replay
+## Replay and evidence
 
 From the lane root in Bash, with the supplied environment and populated
 Cargo registry, run
@@ -64,12 +64,106 @@ Cargo registry, run
 ```bash
 source "$PWD/lane-env.sh"
 cd laser/examples/exact3/store/collection-api
-(source oracle/stock.sh)
-(source oracle/check.sh)
-python3 oracle/mutate.py
+./check.sh
+./check.sh bench
 ```
 
 oracle/stock.sh links unmodified Rust sources into a scratch workspace
 and prunes unrelated workspace dependencies from the copied lockfile.
 oracle/main.rs is test scaffolding linked against that crate and generated
 bindings. The port itself requires neither. Build artifacts live in scratch.
+
+A full check builds both profiles, runs the nine generated three-arm
+suites and a private lease suite, verifies both targets with Lean, compares all recorded native
+and Wasm answers, kills seeded faults, and runs unmodified Rust tests
+against the integration adapter. It writes evidence.json only after the
+checks succeed. Allow time for Pilot. `./check.sh --resume` can reuse
+successful test and mutation logs when their K inputs, compiler pin and
+logs match saved hashes. The stock and integrated Rust tests, generated
+inputs, native and Wasm runs and Lean verification still rerun. A clean
+checkout needs no previous outputs.
+
+The scripts in oracle/ outside adapter/ contain 2,969 lines, including
+the order file, K test drivers and the bench. oracle/adapter/ contains
+258 lines. Neither count includes generated bindings, the reference
+tests, scratch output or ported K. The reference source stays unchanged.
+The private origin work observer instruments a scratch copy of origin.rs
+to expose private visits and malformed state. The public oracle uses
+the original library. Rust drivers save inputs and answers in
+scratch/vectors. Each entry has an operation byte, three little-endian
+u32s for input length, result code and answer length, then both byte
+strings. The answer can include status details, counts and wire bytes.
+
+| Operations | Reference behavior |
+|---|---|
+| 1–4 | Compatibility, permanent fields, digest parts and number text |
+| 6–8 | Schema validation and order components |
+| 11–20, 21–30 | Structural and checked packet codecs by record tag |
+| 31–32 | Plan construction and counted source conversion |
+| 40–47 | Origin admission, uncertainty, reopen, edits, reads, heads, damaged storage and work |
+| 50–53 | Ordered edits, retain, ranges and bounded work |
+| 54–56 | Field puts, summary round trips, layout reads and range probes |
+| 57–60 | Page checks, encoding, malformed packets, positions and cuts |
+| 61–62 | Forward View visits and formatted errors |
+
+Repeated stateless pairs share a test. Stateful requests stay in order.
+The native and Wasm drivers retain each complete history. Pilot can
+restart the 1,440-case generated history from a previously checked Rust
+window. The private scale inputs use smaller fragments in Pilot. See
+research.md for the limits of these comparisons. Suite totals include
+each linked module's K tests, so a suite total is a count of test
+executions. The vector counts measure actual reference comparisons.
+The two optimized K builds and both Wasm builds use the same test data.
+The wide profile selects grouped ASCII checks and eight-byte copies in
+the wire blob reader. This permits replay of the 4 MiB refusal in Pilot.
+
+## Calling and ownership conventions
+
+The sources are a fixed K join. oracle/order lists the modules shared by
+the core suites. oracle/replay.py adds the forward protocol, messages,
+ABI and replay drivers for complete builds. types.lsrk is the only file
+declaring records. Generated raw handles are local to the current
+session and require the right constructor. Do not retain references
+across a reset. The first eight words are reserved, with next offset,
+failure code and up to three details in the first five. Capacity refusal
+13 is distinct from invalid wire data. A retry can lend a larger buffer
+with the same live prefix. A trap discards the entire unpublished call.
+
+A list starts with its length and holds scalar cells or object offsets.
+Byte strings pack the payload little-endian within words. Packet numbers
+use big-endian wire order. Collection metadata and plan inputs are
+counted u32 sequences, as specified by ca_catalog and oracle/harvest.rs.
+A map stores nonzero payload handles. ca_find and ca_next return the key
+cell address, with the payload in the next cell. Any structural edit
+invalidates a cursor. For a fallible entry supplier, call ca_find first
+and insert only on successful supply. Set payloads use one. Retain
+takes decisions in forward order after any requested value edits.
+
+An origin owns CaOrigin and two byte-keyed maps. Admission initializes
+the names and declaration. The operation supplied by the caller is also
+the operation of the delivery. ca_edit returns zero for commit, 316
+for reconciliation and a refusal code otherwise. The returned head is
+in CaOrigin. The caller sets uncertain to 1 for applied or 2 for
+unapplied. ca_window returns an ascending run of immutable references
+which may be released by rewinding the read suffix. A committed turn
+retains its new prefix until session reset. Deleting a row retires its
+entry and leaves its old bytes in the session.
+
+An Access caller lends the store's returned bytes and performs only
+the requested read or visit. It must not publish the writes list until
+the final successful state. A source view supplies one item at a time
+until the K reader stops. A failed view resets its suffix. An absent
+field is distinct from the explicit empty option.
+
+## Integration scope
+
+The adapter replaces digest_id, decimal conversion, both schema owner
+checks, schema error display, all ten Record validators, permanent field
+validation, shape digests, field_key and origin collection_id. It copies
+data to the ABI, translates results and provides buffer space. For
+Record validation, Rust serializes the typed input with Wire before
+calling K. This boundary cannot represent an unwritable Rust value.
+The original codec, ordered containers, origin storage engine and
+source iterator still run in the integrated Rust crate. Passing the
+dependent is evidence only for the replaced bodies. A whole-crate Rust
+replacement is not claimed.

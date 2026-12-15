@@ -1,0 +1,24 @@
+[package]
+name = "toml-oracle"
+version = "0.1.0"
+edition = "2021"
+publish = false
+[workspace]
+
+[[bin]]
+name = "vectors"
+path = "vectors.rs"
+
+[dependencies]
+toml = "=1.2.3"
+
+[[bin]]
+name = "compare"
+path = "compare.rs"
+
+[features]
+memory = []
+
+[[bin]]
+name = "timing"
+path = "bench.rs"

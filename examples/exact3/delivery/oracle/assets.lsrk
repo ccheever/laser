@@ -1,0 +1,25 @@
+fn del_expect_cursor(start: u64,mode: u32,distance: u64,negative,ok: bool,end: u64,expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var pos: FixedArray[u64,1]=fixed_new()
+  pos[0]=start
+  if del_seek(edit position: pos.as_mut_slice(),length: 6,mode:,distance:,negative:)!=ok: return false
+  var buf: FixedArray[u8,3]=fixed_new()
+  let n=del_read_asset(edit position: pos.as_mut_slice(),data: b"abcdef",edit dst: buf.as_mut_slice())
+  if end!=pos[0] or n!=expected.len: return false
+  for i in 0..<n:
+    if buf[i]!=expected[i]: return false
+  return true
+
+@export_abi
+pub fn test_del_staging_guards() -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u32,2]=fixed_new()
+  j[0]=4
+  for i in 0..<63:
+    if del_reserve(edit j: j.as_mut_slice(),done: 4,status: 1)!=4: return false
+  if del_reserve(edit j: j.as_mut_slice(),done: 4,status: 1)!=10: return false
+  j[0]=8
+  if del_stage_blob(edit j: j.as_mut_slice(),done: 8,failed: false,value: false)!=14: return false
+  j[0]=9
+  if del_stage_blob(edit j: j.as_mut_slice(),done: 9,failed: false,value: false)!=15: return false
+  return del_snapshot(op: 4,status: 1,length: 0,actual: 0)==5 and del_snapshot(op: 4,status: 0,length: 0,actual: 0)==7

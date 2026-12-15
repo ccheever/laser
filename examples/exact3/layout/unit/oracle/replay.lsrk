@@ -1,0 +1,111 @@
+// record.rs frames each call as opcode, u32 word count, little-endian
+// u64 words. Variable-length outputs include every element in order.
+fn lu_replay_parts(row: Slice[u8], flex: bool) -> bool:
+	facets no_gc, fuel
+	let x=as_i32(row.read_u32_le(0))
+	let cumulative=row.read_u32_le(8)!=0
+	let n=row.read_u32_le(16)
+	let diag=row.read_u32_le(24)
+	var base: FixedArray[i32,1025]=fixed_new()
+	var lo: FixedArray[i32,1025]=fixed_new()
+	var hi: FixedArray[i32,1025]=fixed_new()
+	var grow: FixedArray[f32,1025]=fixed_new()
+	var shrink: FixedArray[f32,1025]=fixed_new()
+	var dst: FixedArray[i32,1025]=fixed_new()
+	var stride: u32=16
+	if flex: stride=48
+	if n>1025 or row.len!=32+%n*%stride: return false
+	for i in 0..<n:
+		let p=32+%i*%stride
+		if flex:
+			base[i]=as_i32(row.read_u32_le(p))
+			lo[i]=as_i32(row.read_u32_le(p+%8))
+			hi[i]=as_i32(row.read_u32_le(p+%16))
+			grow[i]=f32_from_bits(row.read_u32_le(p+%24))
+			shrink[i]=f32_from_bits(row.read_u32_le(p+%32))
+		else: grow[i]=f32_from_bits(row.read_u32_le(p))
+	if true:
+		let g=grow.as_slice()
+		let gs=g.take(n)
+		let result=dst.as_mut_slice()
+		let sizes=result.take_mut(n)
+		if flex:
+			let b=base.as_slice()
+			let l=lo.as_slice()
+			let h=hi.as_slice()
+			let sh=shrink.as_slice()
+			let status=lu_flex(container: x,bases: b.take(n),lower: l.take(n),upper: h.take(n),grow: gs,shrink: sh.take(n),cumulative:,edit dst: sizes)
+			if status!=diag: return false
+		else:
+			if lu_distribute(total: x,factors: gs,cumulative:,edit dst: sizes)!=diag: return false
+	for j in 0..<n:
+		if dst[j]!=as_i32(row.read_u32_le(24+%(j+%1)*%stride)): return false
+	return true
+
+fn lu_replay_call(op: u8,row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let a=row.read_u64_le(0)
+	let b=row.read_u64_le(8)
+	let x=as_i32(a)
+	let y=as_i32(b)
+	if op==24:
+		let span=lu_snap(raw: 0,delta: LU_MAX,num: as_i64(a),den: as_i64(b))
+		let edge=lu_snap_edge(raw: 0,num: as_i64(a),den: as_i64(b))
+		return span.valid==0 and edge.valid==0
+	if op==1: return lu_from_raw(x)==y
+	if op==2: return lu_raw(x)==y
+	if op==6: return f64_to_bits(lu_pixels(x))==b
+	if op==9: return lu_sum_raw(as_i64(a))==as_i64(b) and lu_sum_from_raw(as_i64(a))==as_i64(b)
+	if op==12: return lu_narrow(as_i64(a))==y
+	if op==13: return lu_pos_raw(as_i64(a))==as_i64(b) and lu_pos_from_raw(as_i64(a))==as_i64(b)
+	let c=row.read_u64_le(16)
+	if op==7: return lu_add(a: x,b: y)==as_i32(c)
+	if op==8: return lu_sub(a: x,b: y)==as_i32(c)
+	if op==10 or op==11: return lu_sum(a: as_i64(a),b: y,subtract: op==11)==as_i64(c)
+	if op==21: return lu_fits(used: f64_from_bits(a),offer: f64_from_bits(b))==(c!=0)
+	if op==22:
+		let got=lu_percent(basis: x,fraction: f32_from_bits(as_u32(b)))
+		return f64_to_bits(got)==f64_to_bits(f64_from_bits(c))
+	if op==19 or op==20: return lu_replay_parts(row:,flex: op==20)
+	let d=row.read_u64_le(24)
+	if op==14:
+		let edge=lu_snap_edge(raw: as_i64(a),num: as_i64(b),den: as_i64(c))
+		return edge.valid==1 and edge.origin==as_i64(d)
+	if op==23:
+		var dst: FixedArray[u8,80]=fixed_new()
+		var info=LuConversionSite(site: 0,source: 0,rounding: LU_INVALID_BUFFER)
+		if true:
+			let full=dst.as_mut_slice()
+			let exact=full.take_mut(as_u32(c)+%as_u32(d))
+			info=lu_conversion(index: as_u32(a),edit dst: exact)
+		if info.site!=as_u32(c) or info.source!=as_u32(d) or info.rounding!=as_u32(b): return false
+		let len=info.site+%info.source
+		for j in 0..<len:
+			if dst[j]!=row[32+%j*%8]: return false
+		return true
+	let e=row.read_u64_le(32)
+	if op==15:
+		let span=lu_snap(raw: as_i64(a),delta: y,num: as_i64(c),den: as_i64(d))
+		return span.valid==1 and span.origin==as_i64(e) and span.extent==as_i64(row.read_u64_le(40))
+	if op==16:
+		let ratio=lu_mul_div(raw: x,num: as_i64(b),den: as_i64(c),mode: as_u32(d))
+		return ratio.raw==as_i32(e) and ratio.diagnostic==row.read_u32_le(40)
+	let mode=as_u32(c)
+	var r=LuResult(raw: 0,diagnostic: 99)
+	if op==3: r=lu_quantize32(px: f32_from_bits(as_u32(a)),mode:)
+	if op==4: r=lu_quantize(px: f64_from_bits(a),mode:)
+	if op==5: r=lu_saturating(px: f64_from_bits(a),mode:)
+	if op==17: r=lu_resolve(basis: x,fraction: f32_from_bits(as_u32(b)),mode:)
+	if op==18: r=lu_eval_calc(px: f64_from_bits(a),mode:)
+	return r.diagnostic==as_u32(e) and (e!=0 or r.raw==as_i32(d))
+
+fn lu_replay(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<data.len:
+		let n=data.read_u32_le(p+1)*8
+		let rest=data.tail(p+5)
+		let row=rest.take(n)
+		if not lu_replay_call(op: data[p],row:): return false
+		p+=5+n
+	return p==data.len

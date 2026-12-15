@@ -1,0 +1,70 @@
+// One call is a fresh owner. Each operation consumes its complete Rust
+// payload, including the mode transition and absence versus a zero bottom.
+fn lb_replay(rows: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var bands: LbBands=LbBands()
+	var p: u32=0
+	while p<rows.len:
+		let tag=rows[p]
+		p+=1
+		if tag==1:
+			let side=rows.read_u32_le(p)
+			let x=as_i32(rows.read_u32_le(p+4))
+			let y=as_i32(rows.read_u32_le(p+8))
+			let w=as_i32(rows.read_u32_le(p+12))
+			let h=as_i32(rows.read_u32_le(p+16))
+			if not bands.add(side:,x:,y:,width: w,height: h): return false
+			let promoted=rows.read_u32_le(p+20)==1
+			if bands.promoted()!=promoted: return false
+			p+=24
+		else if tag==3:
+			let top=as_i32(rows.read_u32_le(p))
+			let bottom=as_i32(rows.read_u32_le(p+4))
+			let edges=bands.edges(top:,bottom:)
+			if as_u32(edges>>32)!=rows.read_u32_le(p+8): return false
+			if as_u32(edges)!=rows.read_u32_le(p+12): return false
+			p+=16
+		else if tag==4:
+			let y=as_i32(rows.read_u32_le(p))
+			var next=LB_NO_BOTTOM
+			if rows.read_u32_le(p+4)==1: next=as_i64(as_i32(rows.read_u32_le(p+8)))
+			if bands.next_bottom(y:)!=next: return false
+			p+=12
+		else:
+			if tag!=2 and tag!=5: return false
+			let ox=as_i32(rows.read_u32_le(p))
+			let oy=as_i32(rows.read_u32_le(p+4))
+			let top=as_i32(rows.read_u32_le(p+8))
+			let bottom=as_i32(rows.read_u32_le(p+12))
+			let width=as_i32(rows.read_u32_le(p+16))
+			let direction=rows.read_u32_le(p+20)
+			if tag==5:
+				let result=bands.free(ox:,oy:,top:,bottom:,width:,direction:)
+				if as_u32(result>>32)!=rows.read_u32_le(p+24): return false
+				if as_u32(result)!=rows.read_u32_le(p+28): return false
+				p+=32
+				continue
+			let edges=bands.edges(top: lu_add(a: oy,b: top),bottom: lu_add(a: oy,b: bottom))
+			if as_u32(edges>>32)!=rows.read_u32_le(p+24): return false
+			if as_u32(edges)!=rows.read_u32_le(p+28): return false
+			let free=bands.free(ox:,oy:,top:,bottom:,width:,direction:)
+			if as_u32(free>>32)!=rows.read_u32_le(p+32): return false
+			if as_u32(free)!=rows.read_u32_le(p+36): return false
+			var next=LB_NO_BOTTOM
+			if rows.read_u32_le(p+40)==1:
+				next=as_i64(as_i32(rows.read_u32_le(p+44)))
+			if bands.next_bottom(y: top)!=next: return false
+			p+=48
+	return p==rows.len
+
+fn lb_batch(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<data.len:
+		let n=data.read_u32_le(p)
+		p+=4
+		let rest=data.tail(p)
+		let rows=rest.take(n)
+		if not lb_replay(rows:): return false
+		p+=n
+	return p==data.len

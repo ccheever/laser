@@ -1,0 +1,41 @@
+fn ce_test_vector(words: Slice[u8]) -> bool:
+	facets fuel
+	var src: FixedArray[u32,12]=fixed_new()
+	var dst: FixedArray[u32,11]=fixed_new()
+	for i in 0..<12: src[i]=words.read_u32_le(i*4)
+	let status=ce_vector(src:src.as_slice(),edit dst:dst.as_mut_slice())
+	if status!=words.read_u32_le(48): return false
+	if status!=0: return true
+	for i in 0..<11:
+		if dst[i]!=words.read_u32_le(52+4*i): return false
+	return true
+
+fn ce_test_tint(words: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u32,3]=fixed_new()
+	let status=ce_tint(scene:words.read_u32_le(0)==1,code:words.read_u32_le(4),a:words.read_u32_le(8),b:words.read_u32_le(12),style:words.read_u32_le(16),light:words.read_u32_le(20),dark:words.read_u32_le(24),edit dst:dst.as_mut_slice())
+	if status!=words.read_u32_le(28): return false
+	for i in 0..<3:
+		if dst[i]!=words.read_u32_le(32+4*i): return false
+	return true
+
+@export_abi
+fn test_ce_parent_partial_channels() -> bool:
+	facets fuel
+	var src: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u32,11]=fixed_new()
+	src[2]=1
+	src[9]=3
+	src[10]=23
+	src[11]=42
+	if not ce_parent(src.as_slice().take(12)): return false
+	src[12]=3
+	src[13]=7
+	src[14]=9
+	if ce_parent(src.as_slice()): return false
+	if ce_vector(src:src.as_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	if dst[6]!=7 or dst[7]!=9 or dst[9]!=23 or dst[10]!=42: return false
+	src[6]=5
+	if ce_vector(src:src.as_slice(),edit dst:dst.as_mut_slice())!=1: return false
+	src[2]=0
+	return not ce_parent(src.as_slice())

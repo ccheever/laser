@@ -1,0 +1,88 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung1": {
+    "commands": [
+      "laser verify schema.lsrk --lean --target=ARCH --json",
+      "laser build schema.lsrk --lean --target=ARCH --release"
+    ],
+    "sites": {
+      "native64": {
+        "approved": 494,
+        "residual": 369
+      },
+      "wasm32": {
+        "approved": 494,
+        "residual": 369
+      }
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked -p exact-game-core -p exact-game-drift",
+      "rustc oracle/harvest.rs and rustc --test cases.rs, compare oracle/vectors.txt",
+      "laser test replay.lsrk --target=native64",
+      "laser build portable.lsrk --lean --target=wasm32 --release -o replay.wasm",
+      "node oracle/wasm.mjs 149",
+      "laser test mutants_N.lsrk --target=native64"
+    ],
+    "vectors": 142,
+    "private": 7,
+    "three_arm": 149,
+    "wasm": 149,
+    "cases": "test result: ok. 18 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out;",
+    "by_operation": {
+      "admit": 11,
+      "changed": 3,
+      "describe": 2,
+      "digest": 3,
+      "effect": 4,
+      "empty": 2,
+      "evolve": 3,
+      "hz": 1,
+      "layout": 6,
+      "lookup": 1,
+      "message": 8,
+      "metadata": 12,
+      "path": 10,
+      "policy": 10,
+      "rows": 59,
+      "write": 7
+    },
+    "mutations": {
+      "seeded": 120,
+      "refused": 120
+    }
+  },
+  "camp_native": {
+    "command": "python3 oracle/camp.py",
+    "snapshots": 7,
+    "runs": 119,
+    "rows": 33033,
+    "bytes": 1581318
+  },
+  "rung3": {
+    "commands": [
+      "python3 oracle/adapter/overlay.py",
+      "cargo test --offline --locked --no-fail-fast -p exact-game-core",
+      "cargo test --offline --locked --no-fail-fast -p exact-game-drift"
+    ],
+    "adapter": "schema resolution, layout checks, rows, error text and engine predicates",
+    "results": {
+      "exact-game-core": {
+        "passed": 887,
+        "ignored": 19
+      },
+      "exact-game-drift": {
+        "passed": 16,
+        "ignored": 0
+      }
+    }
+  },
+  "sha256": {
+    "schema.lsrk": "51e30a5ad9f9b9a4d3b0e8108ebda8d1763bcc53abc5b0a79ef58c0435c8f216",
+    "replay.lsrk": "78298e9a4d59e81b09472bac64bf5a6a827c402145818e3a0a20344634074aef",
+    "vectors.txt": "7a69798b96b7c9fc6111812f52dd72f156af86775e667e01a17dd9814d02bc2e"
+  }
+}

@@ -24,12 +24,12 @@ fn tt_leaf(cp, size, page, top_bits, middle_bits: u32, top, middle: Slice[u8]) -
 	let index=(p<<page)|(block&((1<<page)-1))
 	return tt_packed(data: middle, bits: middle_bits, index:)
 
-// Run leaves cover 16 positions. Count only transitions strictly
+// Run leaves cover 8 or 16 positions. Count only transitions strictly
 // before the requested position, first in pairs, then nibbles and bytes.
-fn tt_run(cp, leaf: u32, changes: Slice[u8]) -> u32:
+fn tt_run(cp, leaf, size: u32, changes: Slice[u8]) -> u32:
 	facets no_gc
 	let runs=changes.read_u32_le(leaf*4)
-	let x=runs&((1<<(cp&15))-1)
+	let x=runs&((1<<(cp&((1<<size)-1)))-1)
 	let pairs=(x&0x5555)+((x>>1)&0x5555)
 	let nibbles=(pairs&0x3333)+((pairs>>2)&0x3333)
 	let bytes=(nibbles+(nibbles>>4))&0x0f0f

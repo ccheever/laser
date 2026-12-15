@@ -1,4 +1,6 @@
 [workspace]
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(harvest)'] }
 [package]
 name = "tc-oracle"
 version = "0.1.0"
@@ -8,5 +10,5 @@ name = "tc-oracle"
 path = "main.rs"
 [dependencies]
 serde = "1"
-api = { package = "exact-toolchain-api", path = "../../rust/toolchain/api" }
+api = { package = "exact-toolchain-api", path = "reference/toolchain/api" }
 serde_json = "=1.0.157"

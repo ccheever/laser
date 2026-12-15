@@ -1,0 +1,84 @@
+fn ct_call(op: u32, raw: Slice[u8], sink: u32, custom: Slice[u8], cuts: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var got: u64=0
+	if op==0:
+		got=ct_admit_url_scheme(raw:, sink:, custom:, ends: cuts, edit dst: dst)
+	if op==1: got=ct_allowed_schemes(sink:, custom:, ends: cuts, edit dst: dst)
+	if op==2: got=ct_allowed_schemes_pattern(sink:, custom:, ends: cuts, edit dst: dst)
+	if op==3: got=ct_runtime_safe_href_js(custom:, ends: cuts, edit dst: dst)
+	if op==4: got=ct_normalize_http_origin(url: raw, edit dst: dst)
+	if op==5: got=ct_raster_data_image_prefix(index: sink, edit dst: dst)
+	if op==6: got=ct_raster_pattern(edit dst: dst)
+	return got
+
+fn ct_case(op: u32, raw: Slice[u8], sink: u32, custom, sizes: Slice[u8], tag: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32, 32]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	var n: u32=0
+	for i in 0..<sizes.len:
+		n+=as_u32(sizes[i])
+		ends[i]=n
+	let cuts=ends.as_slice().take(sizes.len)
+	dst[expected.len]=199
+	// Exercise both sides of the commit boundary for each Rust payload.
+	let nbytes=expected.len
+	if nbytes!=0:
+		for i in 0..<nbytes:
+			dst[i]=199
+		let refused=ct_call(op:, raw:, sink:, custom:, cuts:, edit dst: dst.as_mut_slice().take_mut(nbytes-1))
+		if refused!=(as_u64(7)<<32): return false
+		for i in 0..<nbytes:
+			if dst[i]!=199: return false
+	let got=ct_call(op:, raw:, sink:, custom:, cuts:, edit dst: dst.as_mut_slice().take_mut(nbytes))
+	if as_u32(got>>32)!=tag or as_u32(got)!=expected.len: return false
+	for i in 0..<expected.len:
+		if dst[i]!=expected[i]: return false
+	return dst[expected.len]==199
+
+pub fn test_ct_invalid_transport() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	dst[0]=99
+	if ct_admit_url_scheme(raw: b"xx:", sink: 0, custom: b"", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=(as_u64(7)<<32): return false
+	if ct_admit_url_scheme(raw: b"\xff", sink: 0, custom: b"", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=(as_u64(6)<<32): return false
+	ends[0]=1
+	if ct_admit_url_scheme(raw: b"", sink: 0, custom: b"\xc2\x80", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=(as_u64(6)<<32): return false
+	return dst[0]==99
+
+pub fn test_ct_output_capacity() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 4]=fixed_new()
+	var ends: FixedArray[u32, 1]=fixed_new()
+	dst[0]=94
+	let refused=as_u64(7)<<32
+	if ct_allowed_schemes(sink: 0, custom: b"", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=refused: return false
+	if ct_normalize_http_origin(url: b"HTTP://site", edit dst: dst.as_mut_slice())!=refused: return false
+	if ct_normalize_http_origin(url: b"FTP://site", edit dst: dst.as_mut_slice())!=refused: return false
+	if dst[0]!=94: return false
+	var large: FixedArray[u8, 11]=fixed_new()
+	if ct_normalize_http_origin(url: b"HTTP://SITE", edit dst: large.as_mut_slice())!=11: return false
+	return large.as_slice().eq_at(0, b"http://site")
+
+pub fn test_ct_url_invalid_inputs() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 12]=fixed_new()
+	var ends: FixedArray[u32, 2]=fixed_new()
+	let invalid=as_u64(6)<<32
+	let short_loan=as_u64(7)<<32
+	dst[0]=42
+	if ct_normalize_http_origin(url: b"\xc2", edit dst: dst.as_mut_slice())!=invalid: return false
+	if ct_raster_pattern(edit dst: dst.as_mut_slice())!=short_loan: return false
+	if ct_raster_data_image_prefix(index: 4, edit dst: dst.as_mut_slice())!=invalid: return false
+	if ct_admit_url_scheme(raw: b"", sink: 4, custom: b"", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=invalid: return false
+	if ct_allowed_schemes(sink: 4, custom: b"", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=invalid: return false
+	if ct_allowed_schemes_pattern(sink: 0, custom: b"x", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=invalid: return false
+	ends[0]=2
+	ends[1]=1
+	if ct_runtime_safe_href_js(custom: b"ab", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=invalid: return false
+	ends[1]=4
+	if ct_admit_url_scheme(raw: b"ab:", sink: 0, custom: b"ab", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=invalid: return false
+	if dst[0]!=42: return false
+	ends[1]=2
+	return ct_admit_url_scheme(raw: b"AB:", sink: 0, custom: b"ab", ends: ends.as_slice(), edit dst: dst.as_mut_slice())==0

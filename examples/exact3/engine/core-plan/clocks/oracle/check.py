@@ -1,0 +1,119 @@
+"""One rebuild of private Rust vectors, K, mutations and the integrated Rust tests."""
+from concurrent.futures import ThreadPoolExecutor
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+from integrate import prepare, integrated
+from mutant import suite
+from pins import pins
+from replay import source
+
+root = Path.cwd()
+work = Path(os.environ["TMPDIR"]).resolve()
+rust = Path(os.environ["RUST_TREE"]).resolve()
+tree = work/"tree"
+laser = os.environ["LASER"]
+ev = dict(**pins(rust,laser), rungs={"1": [], "2": [], "3": []})
+
+
+def run(rung, *cmd, cwd=work, refuse=False, **info):
+    print(*cmd, flush=True)
+    proc = subprocess.run(cmd, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    log = proc.stdout
+    desc = " ".join(map(str, cmd)).replace(laser, "$LASER").replace(str(root), "$PORT").replace(str(work), "$BUILD")
+    item = dict(command=desc, cwd="$TREE" if cwd==tree else "$BUILD", exit=proc.returncode, **info)
+    ev["rungs"][str(rung)].append(item)
+    match = re.search(r'(\d+)/(\d+) (?:sites Lean-certified|CheckIr sites approved)|LEAN (\d+)/(\d+)', log)
+    if match:
+        good,total=[int(x) for x in match.groups() if x]
+        item.update(approved=good, residual=total-good)
+    match = re.search(r'(\d+)/(\d+) passed', log)
+    if match:
+        item.update(passed=int(match[1]), total=int(match[2]))
+        print(match[0],flush=True)
+    if refuse:
+        item["refused"] = bool(proc.returncode and match and int(match[1]) < int(match[2]))
+    if (refuse and not item["refused"]) or (not refuse and proc.returncode):
+        print(log[-3000:])
+        raise RuntimeError(desc)
+    return log
+
+
+def harness():
+    prepare(rust,tree,"oracle")
+    data = run(2,"cargo","test","--offline","--locked","-p","exact-core-plan","--lib","cp_clock_",
+               "--","--nocapture","--test-threads=1",cwd=tree)
+    assert "5 passed; 0 failed" in data
+    rows = "".join(s.split("CLOCK ",1)[1]+"\n" for s in data.splitlines() if "CLOCK " in s)
+    assert rows and rows == Path("oracle/vectors.tsv").read_text(), "oracle drift"
+    ev["rungs"]["2"][-1].update(passed=5, vectors=len(rows.splitlines()))
+    return rows
+
+
+def library(impl):
+    (work/"clocks.lsrk").write_text(impl)
+    run(1, laser, "verify", "clocks.lsrk", "--lean")
+    run(1, laser, "build", "clocks.lsrk", "--release","--lean","--emit-abi","abi","--static-lib","abi/libclocks.a")
+
+
+def bench():
+    original = (rust/"engine/core-plan/src/state/timers.rs").read_text()
+    start = original.index("pub(super) fn virtual_frame")
+    end = original.index("\n}",start)+2
+    (work/"bench.rs").write_text("mod reference {\n"+original[start:end]+"\n}\n"+Path("oracle/bench.rs").read_text())
+    run(1, "rustc", "--edition=2021", "-O","bench.rs","-Lnative=abi","-lstatic=clocks","-o","bench")
+    log = run(1,"time","-f","peak_rss_kib %M","./bench")
+    print("virtual_frame 500000 calls per sample\nrust_ns k_ns checksum\n"+log)
+
+
+def check():
+    impl = source()
+    library(impl)
+    if sys.argv[1:]==["bench"]:
+        bench()
+        return
+    shutil.copyfile("../types.lsrk", work/"types.lsrk")
+    shutil.copyfile("oracle/schema.lsrk", work/"schema.lsrk")
+    run(1, laser, "test", "schema.lsrk")
+    data = harness()
+    tests = suite(data)
+    joined = impl+tests
+    (work/"replay.lsrk").write_text(joined)
+    run(2, laser, "test", "replay.lsrk", vectors=len(data.splitlines()))
+    run(1, laser, "build", "replay.lsrk", "--release", "--lean", "--target=wasm32", "-o","replay.wasm")
+    run(2, "node", root/"oracle/wasm.js", "replay.wasm", vectors=len(data.splitlines()))
+    seeds = {
+        "frame order": ("*1000.0/60.0", "*(1000.0/60.0)"),
+        "key zero": ("f64_from_bits(bits)==0.0", "f64_from_bits(bits)!=0.0"),
+        "rearm phase": ("var next=done+interval", "var next=done-interval"),
+        "wait priority": ("rows[p+2]!=4", "rows[p+2]==4"),
+        "gate change": ("next=change", "next=now"),
+        "instant bound": ("dt<=253402300799999.0", "dt<253402300799999.0"),
+        "midnight": ("rem>=86400000.0", "rem>86400000.0"),
+        "width": ("c=48+digit", "c=49+digit"),
+        "relative deadline": ("u32_to_f64(lo-1)", "u32_to_f64(lo)"),
+        "due equality": ("f64_from_bits(rows[p+7])>at", "f64_from_bits(rows[p+7])>=at"),
+        "tag loss": ("if rows[p+1]==0:", "if rows[p+1]!=0:"),
+        "presence": ("rows[p+8]!=0", "rows[p+8]==0"),
+    }
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        integration = pool.submit(integrated,ev["rungs"]["3"],rust,tree,work)
+        mutations(seeds,impl,tests)
+        failures=integration.result()
+    Path("evidence.json").write_text(json.dumps(ev, indent=2)+"\n")
+    if failures:
+        raise SystemExit("failed integration tests: "+", ".join(failures))
+
+
+def mutations(seeds,impl,tests):
+    for name,(old,new) in seeds.items():
+        assert impl.count(old)==1, name
+        (work/"mut.lsrk").write_text(impl.replace(old,new)+tests)
+        run(2, laser, "test", "mut.lsrk", refuse=True, seed=name)
+
+
+check()

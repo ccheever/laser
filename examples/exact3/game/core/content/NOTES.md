@@ -1,0 +1,49 @@
+## For the lead
+
+No change to the shared declarations. Include the six production sources
+in `join` order, after delivery, schema and world. The only required
+in-crate providers are the base data hash, FNV and UTF-8 helpers, schema's
+`gc_schema_compare`, `GcContentEdit`, `gc_world_new` and the world resource
+pool. Delivery is included for schema in the standalone content build.
+
+## Lending the stores
+
+The caller lends a live prefix of the six-word directory, its byte store
+and extra capacity for a write. Word fields in order are row hash, key hash,
+byte start, spelling length, canonical length and stable typed slot. For a
+source the row hash is the digest and the key and spelling are empty.
+Publish returned counts on success. Never retain byte slices over a write.
+
+A supplied-plan record is six words per initializer in registration order.
+The session handle table is five words per row in active / pending order.
+Give `gc_content_initialise` a detached candidate and supply all starts
+as (id,digest) pairs, followed separately by restored (tick,id,digest)
+triples. On success a world may consume the candidate.
+`gc_content_publish` installs one u32 into a versioned resource slot.
+`gc_content_admit` returns the number of pending rows consumed. The caller
+subtracts this from the live pending count. A nonzero code on a resolve
+does not publish the value. Preserve the reported work on failed live edits.
+
+For presentation, give `gc_sim_lend_look_rows` the prior bake on first lend.
+Its changes are (row,key) pairs. The reader returns dependency information
+even on a miss. Only global and entity development reads retain it. Look
+providers own the byte store and retain the root through a read.
+
+## Limits
+
+Typed registration and resource storage remain open. See BLOCKERS.md and
+README.md. An id, digest or offset is never a host pointer.
+
+## Integration at 57ddbe47c
+
+The standalone join includes the shared reader, codec and shape paths from
+base/data.join once, skipping those entries in Delivery. The computed and
+supplied entry points fill a six-word registration descriptor. The dynamic
+adapter supplies a checked closure-table index and uses the all-ones u32
+marker for a slot and codec that the game has yet to assign. The registered
+game owns the dispatch. A closed plan must resolve these markers before
+calling the specialized K initializer.
+
+The aggregate verification at this merge stops at tree/batch.lsrk:114
+with LSR0105. The call site expects u64 and now receives GcPoseCount,
+as already described in LEAD-NOTES.md. No changes were made to Tree.

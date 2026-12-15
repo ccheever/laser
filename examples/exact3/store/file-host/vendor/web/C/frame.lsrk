@@ -1,0 +1,82 @@
+// A record is bounded by the validated batch size plus the 32 byte
+// overhead. A continuation consumes eight bytes outside the checksum.
+@export_abi
+pub fn sw_framed_length(start, bytes: u64) -> u64:
+	let first=4096-start%4096
+	if bytes<=first: return bytes
+	let extra=1+(bytes-first-1)/4088
+	if extra>(SW_LIMIT-bytes)/8: return SW_LIMIT
+	return bytes+extra*8
+
+@export_abi
+pub fn sw_measure(edit total: Slice[u64], begin: bool, key, value: u32) -> bool:
+	if total.len!=2: return false
+	if begin:
+		total[0]=32
+		total[1]=0
+		return true
+	let n=6+as_u64(key)+as_u64(value)
+	if n>4194304 or total[0]>4194336-n: return false
+	total[0]+=n
+	total[1]+=1
+	return true
+
+// cursor = output position, room to the boundary, finalized prefix sum.
+fn sw_frame_bytes(edit cursor: Slice[u32], edit dst: Slice[u8], bytes: Slice[u8], sealed: bool) -> bool:
+	facets no_gc, fuel
+	if cursor.len!=3 or cursor[0]>dst.len or cursor[1]>4096: return false
+	var pos=cursor[0]
+	var room=cursor[1]
+	var at: u32=0
+	while at<bytes.len:
+		if room==0:
+			if dst.len-pos<8: return false
+			let blank=sw_clear(edit dst:, pos:, end: pos+8)
+			pos+=8
+			room=4088
+		var n=bytes.len-at
+		if n>room: n=room
+		if n>dst.len-pos: return false
+		pos=sa_copy(edit dst:, pos:, src: bytes.tail(at).take(n))
+		room-=n
+		at+=n
+	if not sealed: cursor[2]=sw_checksum(prior: cursor[2], bytes:)
+	cursor[0]=pos
+	cursor[1]=room
+	return true
+
+@export_abi
+pub fn sw_frame_begin(edit cursor: Slice[u32], edit dst: Slice[u8], start, total, number, through: u64, previous: u32) -> bool:
+	facets no_gc, fuel
+	if cursor.len!=3 or total<32 or total>4194336: return false
+	if sw_framed_length(start:, bytes: total)!=as_u64(dst.len): return false
+	cursor[0]=0
+	cursor[1]=as_u32(4096-start%4096)
+	cursor[2]=0
+	var prefix: FixedArray[u8, 28]=fixed_new()
+	let n=as_u32(total-32)
+	let a=sa_word(edit dst: prefix.as_mut_slice(), pos: 0, n:)
+	let b=sa_word(edit dst: prefix.as_mut_slice(), pos: a, n: n^SW_NONE)
+	let c=sw_put64(edit dst: prefix.as_mut_slice(), pos: b, n: number)
+	let d=sw_put64(edit dst: prefix.as_mut_slice(), pos: c, n: through)
+	let end=sa_word(edit dst: prefix.as_mut_slice(), pos: d, n: previous)
+	return sw_frame_bytes(edit cursor:, edit dst:, bytes: prefix.as_slice(), sealed: false)
+
+@export_abi
+pub fn sw_frame_entry(edit cursor: Slice[u32], edit dst: Slice[u8], key, value: Slice[u8], deleted: bool) -> bool:
+	facets no_gc, fuel
+	var fields: FixedArray[u8, 6]=fixed_new()
+	let ok=sw_entry_header(key_len: key.len, value_len: value.len, deleted:, edit dst: fields.as_mut_slice())
+	if not sw_frame_bytes(edit cursor:, edit dst:, bytes: fields.as_slice(), sealed: false): return false
+	if not sw_frame_bytes(edit cursor:, edit dst:, bytes: key, sealed: false): return false
+	if deleted: return true
+	return sw_frame_bytes(edit cursor:, edit dst:, bytes: value, sealed: false)
+
+@export_abi
+pub fn sw_frame_end(edit cursor: Slice[u32], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if cursor.len!=3: return false
+	var trailer: FixedArray[u8, 4]=fixed_new()
+	let end=sa_word(edit dst: trailer.as_mut_slice(), pos: 0, n: cursor[2])
+	if not sw_frame_bytes(edit cursor:, edit dst:, bytes: trailer.as_slice(), sealed: true): return false
+	return cursor[0]==dst.len

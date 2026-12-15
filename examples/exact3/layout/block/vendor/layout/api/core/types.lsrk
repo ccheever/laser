@@ -1,0 +1,225 @@
+fn la_node_key_anonymous_text(key: LaNodeKey) -> LaNodeKey:
+	facets no_gc
+	return LaNodeKey(index: key.index, generation: key.generation|LA_NODE_KEY_ANONYMOUS_TEXT)
+
+fn la_node_key_is_anonymous_text(key: LaNodeKey) -> bool:
+	facets no_gc
+	return (key.generation&LA_NODE_KEY_ANONYMOUS_TEXT)!=0
+
+fn la_node_key_owner(key: LaNodeKey) -> LaNodeKey:
+	facets no_gc
+	return LaNodeKey(index: key.index, generation: key.generation&0x7fffffff)
+
+fn la_writing_mode_is_vertical(mode: u32) -> bool:
+	facets no_gc
+	return mode!=LA_WRITING_MODE_HORIZONTAL_TB
+
+fn la_writing_mode_is_unsupported(mode: u32) -> bool:
+	facets no_gc
+	return mode==LA_WRITING_MODE_SIDEWAYS_RL or mode==LA_WRITING_MODE_SIDEWAYS_LR
+
+fn la_writing_reversed_physical_axes(writing: LaWriting) -> LaAxes:
+	facets no_gc
+	let rtl=writing.direction==LA_DIRECTION_RTL
+	if not la_writing_mode_is_vertical(writing.mode): return LaAxes(x: rtl, y: false)
+	if writing.mode==LA_WRITING_MODE_SIDEWAYS_LR: return LaAxes(x: false, y: not rtl)
+	return LaAxes(x: writing.mode!=LA_WRITING_MODE_VERTICAL_LR, y: rtl)
+
+fn la_baselines_for_alignment(lines: LaBaselines, last: bool) -> LaOptionalUnit:
+	facets no_gc
+	if last and lines.last.present: return lines.last
+	return lines.first
+
+fn la_baselines_horizontal(lines: LaBaselines, container, item: u32, height: i32, last: bool) -> i32:
+	facets no_gc
+	let offset=la_baselines_for_alignment(lines:, last:)
+	if not la_writing_mode_is_vertical(item) and offset.present: return offset.raw
+	if la_writing_mode_is_vertical(container): return height/2
+	return height
+
+fn la_subtree_hints_unproven() -> LaSubtreeHints:
+	facets no_gc
+	return LaSubtreeHints(unproven_natural_height: 1, intrinsic_depends_on_block: 1, node_flags: 0)
+
+fn la_subtree_hints_node_no_own_inline_basis(hints: LaSubtreeHints) -> bool:
+	facets no_gc
+	return (hints.node_flags&LA_SUBTREE_HINTS_NODE_NO_OWN_INLINE_BASIS)!=0
+
+fn la_subtree_hints_node_fixed_px_inline(hints: LaSubtreeHints) -> bool:
+	facets no_gc
+	return (hints.node_flags&LA_SUBTREE_HINTS_NODE_FIXED_PX_INLINE)!=0
+
+fn la_subtree_hints_counts_equal(a, b: LaSubtreeHints) -> bool:
+	facets no_gc
+	return a.unproven_natural_height==b.unproven_natural_height and a.intrinsic_depends_on_block==b.intrinsic_depends_on_block
+
+// Private tree operations. The old contribution belongs to this subtree.
+// Tree size is bounded by the u32 node space. Totals fit u64.
+fn la_subtree_hints_replace(edit total: LaSubtreeHints, old, fresh: LaSubtreeHints) -> void:
+	facets no_gc
+	total.unproven_natural_height=total.unproven_natural_height-old.unproven_natural_height+fresh.unproven_natural_height
+	total.intrinsic_depends_on_block=total.intrinsic_depends_on_block-old.intrinsic_depends_on_block+fresh.intrinsic_depends_on_block
+
+fn la_subtree_deps_replace(edit total: LaSubtreeDeps, old, fresh: LaSubtreeDeps) -> void:
+	facets no_gc
+	total.percentage=LaCounts(first: total.percentage.first-old.percentage.first+fresh.percentage.first, second: total.percentage.second-old.percentage.second+fresh.percentage.second)
+	total.calc=LaCounts(first: total.calc.first-old.calc.first+fresh.calc.first, second: total.calc.second-old.calc.second+fresh.calc.second)
+	total.available_block=total.available_block-old.available_block+fresh.available_block
+	total.viewport=total.viewport-old.viewport+fresh.viewport
+	total.clearance=total.clearance-old.clearance+fresh.clearance
+	total.nan_lengths=total.nan_lengths-old.nan_lengths+fresh.nan_lengths
+
+fn la_axis(axis: u32, x, y: i32) -> i32:
+	facets no_gc
+	if axis==0: return x
+	return y
+
+fn la_ends_low(axis: u32, writing: LaWriting) -> bool:
+	facets no_gc
+	let axes=la_writing_reversed_physical_axes(writing)
+	if axis==0: return axes.x
+	return axes.y
+
+fn la_static_align(axis: u32, rect: LaStaticPositionRect) -> u32:
+	facets no_gc
+	if axis==0: return rect.align.first
+	return rect.align.second
+
+fn la_space_center(align: u32) -> bool:
+	facets no_gc
+	return align==LA_STATIC_ALIGNMENT_SPACE_CENTER or align==LA_STATIC_ALIGNMENT_SAFE_SPACE_CENTER
+
+fn la_static_space(flow: LaOutOfFlow, axis: u32, origin, bound: i32) -> LaStaticSpace:
+	facets no_gc
+	let at=la_axis(axis:, x: flow.static_position.x, y: flow.static_position.y)
+	let reverse=la_ends_low(axis:, writing: flow.static_writing)
+	let end=lu_add(a: origin, b: bound)
+	var span: i32=0
+	var align=LA_STATIC_ALIGNMENT_NEAR
+	if flow.has_static_rect:
+		let rect=flow.static_rect
+		align=la_static_align(axis:, rect:)
+		span=la_axis(axis:, x: rect.size.width, y: rect.size.height)
+	else:
+		if reverse: align=LA_STATIC_ALIGNMENT_FAR
+	let center=la_space_center(align)
+	if center or align==LA_STATIC_ALIGNMENT_CENTER or align==LA_STATIC_ALIGNMENT_SAFE_CENTER_NEAR or align==LA_STATIC_ALIGNMENT_SAFE_CENTER_FAR:
+		var half=span/2
+		if center and reverse: half=lu_sub(a: span, b: half)
+		let point=lu_add(a: at, b: half)
+		var reach=lu_sub(a: point, b: origin)
+		let right=lu_sub(a: end, b: point)
+		if right<reach: reach=right
+		if reach<0: reach=0
+		return LaStaticSpace(low: lu_sub(a: point, b: reach), size: lu_add(a: reach, b: reach))
+	let ends=align==LA_STATIC_ALIGNMENT_SPACE_END or align==LA_STATIC_ALIGNMENT_SAFE_SPACE_END
+	let starts=align==LA_STATIC_ALIGNMENT_SAFE_SPACE_START
+	if align==LA_STATIC_ALIGNMENT_FAR or align==LA_STATIC_ALIGNMENT_SAFE_FAR or (ends and not reverse) or (starts and reverse):
+		return LaStaticSpace(low: origin, size: lu_sub(a: lu_add(a: at, b: span), b: origin))
+	return LaStaticSpace(low: at, size: lu_sub(a: end, b: at))
+
+fn la_out_of_flow_static_offer(flow: LaOutOfFlow, axis: u32, origin, size: i32) -> i32:
+	facets no_gc
+	let space=la_static_space(flow:, axis:, origin:, bound: size)
+	return space.size
+
+fn la_static_free(size, extent, low, high: i32) -> i32:
+	facets no_gc
+	return lu_sub(a: lu_sub(a: lu_sub(a: size, b: extent), b: low), b: high)
+
+fn la_static_shift(align: u32, free: i32) -> i32:
+	facets no_gc
+	if align==LA_STATIC_ALIGNMENT_FAR: return free
+	if align==LA_STATIC_ALIGNMENT_CENTER: return free/2
+	if align==LA_STATIC_ALIGNMENT_SAFE_CENTER_NEAR and free>0: return free/2
+	if align==LA_STATIC_ALIGNMENT_SAFE_CENTER_FAR:
+		if free<0: return free
+		return free/2
+	if align==LA_STATIC_ALIGNMENT_SAFE_FAR and free>0: return free
+	if align==LA_STATIC_ALIGNMENT_SAFE_NEAR and free<0: return free
+	return 0
+
+fn la_out_of_flow_static_offset(flow: LaOutOfFlow, axis: u32, extent: i32, margins: LaLayoutSides, containing: LaPositioningContainer) -> i32:
+	facets no_gc
+	let at=la_axis(axis:, x: flow.static_position.x, y: flow.static_position.y)
+	let low=la_axis(axis:, x: margins.left, y: margins.top)
+	let high=la_axis(axis:, x: margins.right, y: margins.bottom)
+	let ends_low=la_ends_low(axis:, writing: flow.static_writing)
+	if not flow.has_static_rect:
+		if ends_low: return lu_sub(a: lu_sub(a: at, b: high), b: extent)
+		return lu_add(a: at, b: low)
+	let rect=flow.static_rect
+	let align=la_static_align(axis:, rect:)
+	if align<LA_STATIC_ALIGNMENT_SPACE_CENTER:
+		let size=la_axis(axis:, x: rect.size.width, y: rect.size.height)
+		let delta=la_static_free(size:, extent:, low:, high:)
+		return lu_add(a: lu_add(a: at, b: low), b: la_static_shift(align:, free: delta))
+	let cb=containing.padding_box
+	let origin=la_axis(axis:, x: cb.x, y: cb.y)
+	let bound=la_axis(axis:, x: cb.width, y: cb.height)
+	let space=la_static_space(flow:, axis:, origin:, bound:)
+	let free=la_static_free(size: space.size, extent:, low:, high:)
+	let reversed=la_ends_low(axis:, writing: containing.writing)
+	let safe=align>=LA_STATIC_ALIGNMENT_SAFE_SPACE_CENTER
+	let start=align==LA_STATIC_ALIGNMENT_SAFE_SPACE_START
+	var shift: i32=0
+	if not safe or free>=0:
+		if la_space_center(align):
+			shift=free/2
+		else:
+			if (ends_low==reversed)!=start: shift=free
+	if reversed:
+		return la_static_free(size: lu_add(a: space.low, b: space.size), extent: shift, low: high, high: extent)
+	return lu_add(a: lu_add(a: space.low, b: shift), b: low)
+
+// Short-circuit the tree requests. 1 reads the fragment's style, 2 the
+// child's position, 0 means no more lookups are needed.
+fn la_forward_request(flow: LaOutOfFlow, ready, parent_position: u32) -> u32:
+	facets no_gc
+	if flow.has_containing_block: return 0
+	if ready==0: return 1
+	if parent_position==LA_POSITION_STATIC or ready==2: return 0
+	return 2
+
+fn la_forward_scrollable(value: u32) -> bool:
+	facets no_gc
+	return value==LA_OVERFLOW_AUTO or value==LA_OVERFLOW_SCROLL or value==LA_OVERFLOW_HIDDEN
+
+fn la_forward_inset(border, gutter: i32) -> i32:
+	facets no_gc
+	if gutter<=0: return border
+	return lu_add(a: border, b: gutter)
+
+fn la_forward_padding(style: LaForwardStyle) -> LaLayoutSides:
+	facets no_gc
+	let b=style.border
+	if not la_forward_scrollable(style.overflow.first) and not la_forward_scrollable(style.overflow.second): return b
+	let g=style.gutter
+	let top=la_forward_inset(border: b.top, gutter: g.top)
+	let right=la_forward_inset(border: b.right, gutter: g.right)
+	let bottom=la_forward_inset(border: b.bottom, gutter: g.bottom)
+	let left=la_forward_inset(border: b.left, gutter: g.left)
+	return LaLayoutSides(top:, right:, bottom:, left:)
+
+fn la_out_of_flow_forwarded(flow: LaOutOfFlow, offset: LaLayoutPoint, size: LaLayoutSize, parent: LaForwardStyle, child_position: u32) -> LaOutOfFlow:
+	facets no_gc
+	var result=flow
+	let pos=flow.static_position
+	result.static_position=LaLayoutPoint(x: lu_add(a: pos.x, b: offset.x), y: lu_add(a: pos.y, b: offset.y))
+	if flow.has_containing_block:
+		let cb=flow.containing_block
+		var r=cb.padding_box
+		r.x=lu_add(a: r.x, b: offset.x)
+		r.y=lu_add(a: r.y, b: offset.y)
+		result.containing_block=LaPositioningContainer(padding_box: r, writing: cb.writing)
+		return result
+	if parent.position==LA_POSITION_STATIC or child_position==LA_POSITION_FIXED: return result
+	let border=la_forward_padding(parent)
+	let x=lu_add(a: offset.x, b: border.left)
+	let y=lu_add(a: offset.y, b: border.top)
+	let width=lu_sub(a: lu_sub(a: size.width, b: border.left), b: border.right)
+	let height=lu_sub(a: lu_sub(a: size.height, b: border.top), b: border.bottom)
+	let padding_box=LaLayoutRect(x:, y:, width:, height:)
+	result.has_containing_block=true
+	result.containing_block=LaPositioningContainer(padding_box:, writing: parent.writing)
+	return result

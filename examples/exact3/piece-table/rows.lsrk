@@ -26,7 +26,7 @@ fn pt_blank(b: Slice[u8], a: u64) -> bool:
 fn pt_prefix(edit w: PtWriter, edit dst: Slice[u8], b: Slice[u8], path: u64) -> bool:
 	facets no_gc, fuel
 	let ok675=pt_put(edit w:, edit dst:, v: b"pieces.toml#piece[")
-	let ok729=pt_write(edit w:, edit dst:, b:, a: path)
+	let ok729=pt_path(edit w:, edit dst:, b:, a: path)
 	let ok772=pt_put(edit w:, edit dst:, v: b"]: ")
 	return true
 
@@ -147,6 +147,8 @@ fn pt_subset(t: Slice[u64], b: Slice[u8], x, y: u32) -> bool:
 			else:
 				z=pt_next(t:, n: z)
 			if t[a]!=t[z]: return false
+			if t[a]==8 and (t[a+2]&0x7fffffffffffffff)>0x7ff0000000000000: return false
+			if t[a]>=10 and t[a+14]!=t[z+14]: return false
 			if t[a]==1:
 				if pt_cmp(b:, a: t[a+2], z: t[z+2])!=1: return false
 			else if t[a+2]!=t[z+2]: return false

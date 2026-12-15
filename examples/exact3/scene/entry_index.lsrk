@@ -23,11 +23,6 @@ fn scene_ordered_entries(rows: Slice[u64], edit order: Slice[u32], n: u32) -> bo
 		order[j]=5*i
 	return true
 
-record SceneMode:
-	tabbed: bool
-	pending: bool
-	modal: u64
-
 fn scene_mode(rows: Slice[u64], order: Slice[u32], n: u32, native: bool) -> SceneMode:
 	facets no_gc, fuel
 	var mode=SceneMode(tabbed: false, pending: false, modal: 0)

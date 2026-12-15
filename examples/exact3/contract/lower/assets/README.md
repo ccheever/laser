@@ -1,0 +1,97 @@
+# Contract lowering of assets
+
+This group follows [the shared interface](../PLAN.md). The table fixes names and
+ownership for the port. [Coverage](coverage.csv) records the delivered subset.
+Run `./check.sh` with the environment in [PORTING](../../../PORTING.md) and
+`RUST_TREE` set to the Exact3 checkout. Run `./check.sh bench` for repeated
+optimized sfnt reads on identical in-memory faces, comparing the bit patterns
+and reporting elapsed times per batch and process peak resident memory.
+
+| Rust | K | Owner |
+|---|---|---|
+| font_axes::Axes { wght, wdth }, read | ClAxes, cl_font_axes_read | K scans the directory and publishes optional f32 pairs as bits into caller storage |
+| sounds::Wav { frames, rate, channels }, parse, Lowerer::declare_sounds | ClWav, cl_sounds_parse, cl_declare_sounds | Job owns source set, bytes, digest and plan rows. K stops at the first refusal |
+| fonts::Lowerer::declare_fonts | cl_declare_fonts | Job owns generic and declared stacks, automatic file observations and merged faces |
+| fonts::font_use, font_uses, Lowerer::font_use | cl_font_use, cl_font_uses | Borrowed token and family tables, caller owns resulting uses |
+| Lowerer::family_stacks, literal_arms, literal_family_arms, replace_family | cl_family_stacks, cl_literal_arms, cl_literal_family_arms, cl_replace_family | Job owns expression copies, member rows and stack cache |
+| Lowerer::declare_color_profiles | cl_declare_color_profiles | K resolves descriptors, job publishes scope, plan rows and ordered errors |
+| images::hint, check_tag, check_value | cl_images_hint, cl_images_check_tag, cl_images_check_value | Read-only hint schema, caller owns input expressions and first diagnostic |
+| bundled::check, image_svg_paths | cl_bundled_check, cl_image_svg_paths | Job owns inlined node traversal, observed paths and separate errors and warnings |
+| icon_svg::Svg { view_box, path, even_odd, not_template, fix }, read | ClSvg, cl_icon_svg_read | K owns inherited paint stack, path collection and distinct ordered reasons and fixes |
+| icons::confined::read and icons::read_confined, Unread { Missing, Leaves, Failed } | cl_icons_read_confined, ClUnread | Job owns pending request, checked descriptor and accumulated bytes until success or cleanup. Host executes requested operations |
+| icons::Home { root, package }, written_in, Home::of, svg, leaves, read | ClHome, cl_icons_written_in, cl_icons_home_of, cl_icons_home_svg, cl_icons_home_leaves, cl_icons_home_read | Home borrows package and app IDs. Job owns observed paths even on refusal |
+| icons::Resolved { name, sf, view_box, path, svg }, form, TEMPLATE | ClResolved, cl_icons_form, CL_ICONS_TEMPLATE | Job owns resolved names, K serializes the host form |
+| icons::Target { name, from }, described, targets, shipped_targets, draws, shipped, non_apple_targets, without | ClTarget, cl_icons_described, cl_icons_targets, cl_icons_shipped_targets, cl_icons_draws, cl_icons_shipped, cl_icons_non_apple_targets, cl_icons_without | Job owns sorted unique target names and ordered origins |
+| icons::declare, clear, mark_refused, is_refused, named, role_or_accessory, used, computed, kept | cl_icons_declare, cl_icons_clear, cl_icons_mark_refused, cl_icons_is_refused, cl_icons_named, cl_icons_role_or_accessory, cl_icons_used, cl_icons_computed, cl_icons_kept | Lowering context owns resolved, refused and retained sets and computed flag |
+
+The caller supplies disjoint storage and releases scratch on every return.
+Only a reported prefix is public. Capacity failures discard provisional writes.
+No pointer crosses a suspension. Test-only Rust observers stay with their tests.
+
+## Running the checks
+
+The pin variables are `EXACT3_PIN` and `K_PIN`. Supply `LASER`,
+`LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`, `RUST_TREE`
+and the pinned `RUSTUP_TOOLCHAIN`. The lane environment supplies these
+and defaults the Rust tree to the lane copy. Use a separate target per
+checkout. No Rust tree is required by `python3 -B oracle/join.py`.
+
+* `./check.sh` rebuilds the Rust probes offline, compares the complete TSV,
+  verifies the joined K, builds an optimized archive, runs all three
+  native arms and Node Wasm, refuses seeded faults and runs the two
+  Cargo suites in a scratch workspace. A successful run replaces
+  [evidence.json](evidence.json). Logs are under `$CARGO_TARGET_DIR/lower-assets`.
+* `./check.sh replay` tests the committed vectors without harvesting.
+  `./check.sh harvest` deliberately refreshes them from the pinned reference.
+* `./check.sh mutate` is the separate sampled `kmutate` sweep. It defaults to
+  two seed-1 trials per implementation file. `ASSET_MUTATIONS` changes the
+  sample size. It rejects timeouts and unexplained survivors. The default
+  check uses the reproducible edits in [faults.py](oracle/faults.py).
+* `./check.sh bench` emits alternating pairs of elapsed nanoseconds and
+  process memory from the platform time utility. The columns always read
+  Rust then K.
+
+## Boundary and lifetime
+
+The frozen records above describe logical results. Scalar and slice calls
+use caller-owned, disjoint scratch. A count selects the published prefix.
+Text enters as validated UTF-8, with exclusive byte ends for lists.
+OS paths are opaque Unix bytes in the host bridge. `CL_NONE` is the absent
+index or an invalid or short projection. Never publish speculative bytes
+after a failed call. A trap discards the job with unknown charge.
+
+* `cl_assets_sources` walks four-word syntax rows and an edge list with
+  an explicit two-word stack. `cl_assets_visit` checks seven-word source
+  observations, filters repeated locations and requests eligible SVG reads.
+  The host lends inlined syntax, template constants and filesystem bytes.
+  The bundled SVG provider runs from the same K archive.
+* `cl_icons_read_confined` consumes one generation and serial at a time.
+  The host executes the operation returned by `cl_assets_request` and
+  retains the descriptor until K requests its release. The K job owns
+  the accepted byte count, device/inode match, cancellation and first
+  failure. `cl_assets_manifest` selects an admitted value or successive
+  paths. K consumes JSON bytes and returns sorted triples of start, end and
+  origin mask. For pre-parsed input Rust serializes the existing typed value.
+  `cl_assets_symbol_role` indexes the schema's static strings.
+* `cl_assets_icon_commit` publishes the refusal and export ordinals only
+  after validating the whole batch. The context owns paths from unsuccessful
+  reads as well as successful ones. Design supplies source roots, spans,
+  Apple role and export callbacks. The job drops its tables at clear or exit.
+* `cl_assets_font_step` drives canonicalization, probe, read and metadata.
+  `cl_declare_fonts` merges nine-word face rows in place. The cache uses
+  NUL-prefixed list keys. `cl_assets_stack_step` asks for each member or
+  publishes a cached, single or composite stack. The host projects syntax
+  and applies edits to borrowed expressions. Theme supplies leaves and
+  token values. The plan builder owns returned family and stack IDs.
+* `cl_assets_sound_step` requests root and file resolution and the read,
+  skips duplicates, then returns a diagnostic or WAV fields and SHA-256.
+  Profile output gives source, intent and ordered error ordinals.
+  The surrounding lowering job appends plan rows and holds the kernel's
+  declaration scope. Image hints retain the test observer for work counts.
+
+The Rust scaffolding adapts existing job, builder, filesystem and AST
+interfaces. `oracle/adapter` has 1,619 Rust lines. Harness sources directly
+in `oracle` have 1,238 lines excluding vectors, measurements and logs.
+The SVG provider contributes another 790 bridge lines and 28 staging
+lines under `vendor/svg/oracle`. Generated bindings live only in scratch.
+None of these lines count toward coverage.

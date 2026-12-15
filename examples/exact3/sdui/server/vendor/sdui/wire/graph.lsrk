@@ -1,0 +1,192 @@
+fn sw_store(edit v: Slice[u64], i: u32, x: SwValue) -> u32:
+	v[1+i*2]=as_u64(x.k)
+	v[2+i*2]=x.x
+	return 0
+
+fn sw_recompute(d: Slice[u64], edit v: Slice[u64], edit mem: Slice[u8], edit g: SwGraph) -> u32:
+	var p=g.c0
+	let n=g.calcs
+	for i in 0..<n:
+		let x=sw_eval(d:, t: d, values: v, edit mem:, edit g:, start: p+1, base: 0, looping: false, loopvar: 0.0)
+		if g.err!=0: return 0
+		let _=sw_store(edit v:, i: g.n+i, x:)
+		p=sw_skip(d:, t: d, edit g:, p: p+1)
+	p=g.s0
+	var used=1+(g.n+n)*2
+	let count=g.series
+	for i in 0..<count:
+		let from=sw_eval(d:, t: d, values: v, edit mem:, edit g:, start: p+1, base: 0, looping: false, loopvar: 0.0)
+		if g.err!=0: return 0
+		p=sw_skip(d:, t: d, edit g:, p: p+1)
+		let to=sw_eval(d:, t: d, values: v, edit mem:, edit g:, start: p, base: 0, looping: false, loopvar: 0.0)
+		if g.err!=0: return 0
+		p=sw_skip(d:, t: d, edit g:, p:)
+		let cap=as_u32(d[p])
+		let xidx=p+1
+		let yidx=sw_skip(d:, t: d, edit g:, p: xidx)
+		p=sw_skip(d:, t: d, edit g:, p: yidx)
+		let a=sw_number(from)
+		let b=sw_number(to)
+		var pts: u32=0
+		if sw_finite(a) and sw_finite(b) and b>=a:
+			pts=cap
+			if b-a<i32_to_f64(as_i32(cap)): pts=as_u32(f64_to_i32_sat(b-a))+1
+		v[used]=as_u64(pts)
+		used+=1
+		for j in 0..<pts:
+			let loopvar=a+i32_to_f64(as_i32(j))
+			let x=sw_eval(d:, t: d, values: v, edit mem:, edit g:, start: xidx, base: 0, looping: true, loopvar:)
+			if g.err!=0: return 0
+			let y=sw_eval(d:, t: d, values: v, edit mem:, edit g:, start: yidx, base: 0, looping: true, loopvar:)
+			if g.err!=0: return 0
+			v[used]=f64_to_bits(sw_number(x))
+			v[used+1]=f64_to_bits(sw_number(y))
+			used+=2
+	v[0]=as_u64(g.ops)
+	return used
+
+fn sw_assign(d, t: Slice[u64], edit v: Slice[u64], edit mem: Slice[u8], edit g: SwGraph, base: u32) -> u32:
+	let n=as_u32(t[0])
+	if n>4: return 5
+	var p: u32=1
+	var seen: u32=0
+	var starts: FixedArray[u32, 4]=fixed_new()
+	var staged: FixedArray[u64, 4]=fixed_new()
+	g.scans=0
+	let calcs=g.calcs
+	for i in 0..<n:
+		let cell=as_u32(t[p])
+		if cell>=g.n: return 4
+		let mask=as_u32(1)<<cell
+		if (seen&mask)!=0: return 9
+		seen=seen|mask
+		starts[i]=p
+		p=sw_validate(d:, t:, edit g:, start: p+1, max_calc: calcs, series: false)
+		if g.err!=0: return g.err
+	for i in 0..<n:
+		let cell=as_u32(t[starts[i]])
+		let k=v[1+2*cell]
+		let x=sw_eval(d:, t:, values: v, edit mem:, edit g:, start: starts[i]+1, base:, looping: false, loopvar: 0.0)
+		if g.err!=0: return g.err
+		if k==0: staged[i]=f64_to_bits(sw_number(x))
+		if k==1:
+			if sw_truth(x): staged[i]=1
+		if k==2:
+			let s=sw_display(edit mem:, edit g:, v: x, fmt: 255)
+			if sw_len(s.x)>1024 or g.err!=0: return 5
+			staged[i]=s.x
+	for i in 0..<n:
+		let cell=as_u32(t[starts[i]])
+		v[2+2*cell]=staged[i]
+	return 0
+
+fn sw_migrate(d, t: Slice[u64], edit v: Slice[u64], mem: Slice[u8], n, base: u32) -> u32:
+	let count=as_u32(t[0])
+	for i in 0..<n:
+		for j in 0..<count:
+			let at=1+3*j
+			if d[i*3+2]!=t[at+1]: continue
+			if not sw_same(b: mem, a: d[i*3+1], d: t[at]+as_u64(base)): continue
+			var x=sw_val(t:, i: at+1, base:)
+			if x.k==2 and sw_len(x.x)>1024: return 5
+			if x.k==0: x.x=sw_canonical(x.x)
+			let _=sw_store(edit v:, i:, x:)
+			break
+	return 0
+
+fn sw_revoke(old: SwTurn, err: u32) -> SwTurn:
+	return SwTurn(err:, changed: false, words: old.words, bytes: old.bytes)
+
+// A snapshot is exactly two live prefixes. Prepare an independent copy
+// before publication. No failed turn can write either committed prefix.
+@export_abi
+pub fn sw_turn(op, index: u32, defs: Slice[u8], d: Slice[u64], input: Slice[u8], t: Slice[u64], old: SwTurn, edit state: Slice[u64], edit live, edit mem: Slice[u8]) -> SwTurn:
+	if base_validate(defs)!=as_u64(defs.len) or base_validate(input)!=as_u64(input.len): return sw_revoke(old:, err: 13)
+	var g=sw_graph()
+	let build=sw_build(d:, edit g:)
+	if build!=0: return sw_revoke(old:, err: build)
+	var c=sw_io()
+	let _=sw_text(edit b: mem, edit c:, t: defs)
+	let base=c.p
+	let _=sw_text(edit b: mem, edit c:, t: input)
+	let prev=c.p
+	if old.bytes>live.len or old.words>state.len: return sw_revoke(old:, err: 5)
+	let _=sw_copy(edit b: mem, edit c:, src: live, s: sw_span(p: 0, n: old.bytes))
+	if c.err!=0: return sw_revoke(old:, err: c.err)
+	g.pos=c.p
+	var stage: FixedArray[u64, 680]=fixed_new()
+	let n=g.n
+	let count=n+g.calcs
+	if op==17:
+		for i in 0..<n:
+			let _=sw_store(edit v: stage.as_mut_slice(), i:, x: sw_val(t: d, i: 2+3*i, base: 0))
+	else:
+		if old.words<1+2*count: return sw_revoke(old:, err: 4)
+		for i in 0..<count:
+			let _=sw_store(edit v: stage.as_mut_slice(), i:, x: sw_val(t: state, i: 1+i*2, base: prev))
+	if op==18:
+		let e=sw_assign(d:, t:, edit v: stage.as_mut_slice(), edit mem:, edit g:, base:)
+		if e!=0: return sw_revoke(old:, err: e)
+	if op==19:
+		if index>=n: return sw_revoke(old:, err: 4)
+		let current=sw_val(t: stage.as_slice(), i: 1+2*index, base: 0)
+		var x=sw_val(t:, i: 0, base:)
+		if current.k!=x.k: return sw_revoke(old:, err: 4)
+		if x.k==2 and sw_len(x.x)>1024: return sw_revoke(old:, err: 5)
+		if x.k==0: x.x=sw_canonical(x.x)
+		if sw_value_equal(mem:, a: current, b: x):
+			state[0]=0
+			return sw_revoke(old:, err: 0)
+		let _=sw_store(edit v: stage.as_mut_slice(), i: index, x:)
+	if op==20:
+		let e=sw_migrate(d:, t:, edit v: stage.as_mut_slice(), mem:, n:, base:)
+		if e!=0: return sw_revoke(old:, err: e)
+	var size: u32=0
+	var fields=count
+	if op==21:
+		let x=sw_eval(d:, t:, values: stage.as_slice(), edit mem:, edit g:, start: 0, base:, looping: false, loopvar: 0.0)
+		let _=sw_store(edit v: stage.as_mut_slice(), i: 0, x:)
+		stage[0]=as_u64(g.ops)
+		fields=1
+		size=3
+	else:
+		size=sw_recompute(d:, edit v: stage.as_mut_slice(), edit mem:, edit g:)
+	if g.err!=0: return sw_revoke(old:, err: g.err)
+	if size>state.len: return sw_revoke(old:, err: 5)
+	var bytes: u64=0
+	for i in 0..<fields:
+		if stage[i*2+1]==2:
+			let s=stage[i*2+2]
+			if not sw_utf8(b: mem, s:): return sw_revoke(old:, err: 13)
+			bytes=bytes+as_u64(sw_len(s))
+	if bytes>as_u64(live.len): return sw_revoke(old:, err: 5)
+	c=sw_io()
+	for i in 0..<fields:
+		if stage[i*2+1]==2:
+			let s=stage[i*2+2]
+			stage[i*2+2]=sw_span(p: c.p, n: sw_len(s))
+			let _=sw_copy(edit b: live, edit c:, src: mem, s:)
+	for i in 0..<size:
+		state[i]=stage[i]
+	return SwTurn(err: 0, changed: true, words: size, bytes: c.p)
+
+// Mutable snapshot and restore have the same representation. Both are
+// independent of the immutable expression and table storage.
+pub fn sw_snapshot(old: SwTurn, state: Slice[u64], live: Slice[u8], edit words: Slice[u64], edit data: Slice[u8]) -> SwTurn:
+	let n=old.words
+	if n>state.len or n>words.len or old.bytes>live.len or old.bytes>data.len: return sw_revoke(old:, err: 5)
+	var c=sw_io()
+	let _=sw_copy(edit b: data, edit c:, src: live, s: sw_span(p: 0, n: old.bytes))
+	for i in 0..<n:
+		words[i]=state[i]
+	return sw_revoke(old:, err: 0)
+
+pub fn sw_saved(d, state: Slice[u64], edit pairs: Slice[u64]) -> SwIO:
+	let n=as_u32(d[0])
+	if n>32 or 3*n+1>pairs.len or 2*n+1>state.len: return SwIO(p: 0, err: 5)
+	pairs[0]=as_u64(n)
+	for i in 0..<n:
+		pairs[i*3+1]=d[i*3+1]
+		pairs[i*3+2]=state[i*2+1]
+		pairs[i*3+3]=state[i*2+2]
+	return SwIO(p: n, err: 0)

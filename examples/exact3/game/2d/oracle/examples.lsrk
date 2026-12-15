@@ -1,0 +1,60 @@
+fn g2_check_example(s: Slice[u8]) -> bool:
+	facets fuel
+	if g2_text_layout_hash()!=g2_wide(s:, i: 0): return false
+	var dst: FixedArray[u8, 19]=fixed_new()
+	if not g2_hash_line(edit dst: dst.as_mut_slice()): return false
+	for i in 0..<19:
+		if dst[i]!=s[8+i]: return false
+	return true
+
+fn g2_check_packet(s: Slice[u8]) -> bool:
+	facets fuel
+	let n=g2_w(s:, i: 0)
+	var dst: FixedArray[u8, 264]=fixed_new()
+	if g2_frame_packet(bytes: s.tail(4).take(n), edit dst: dst.as_mut_slice().take_mut(n+3)): return false
+	if not g2_frame_packet(bytes: s.tail(4).take(n), edit dst: dst.as_mut_slice().take_mut(n+4)): return false
+	let size=n+4
+	for j in 0..<size:
+		if dst[j]!=s[4+n+j]: return false
+	return true
+
+@export_abi
+pub fn test_g2_lantern_requests() -> bool:
+	var r: FixedArray[u32, 3]=fixed_new()
+	if g2_lantern(entry: 0, value: 0, edit request: r.as_mut_slice().take_mut(2)): return false
+	if g2_lantern(entry: 4, value: 1, edit request: r.as_mut_slice()): return false
+	for i in 0..<4:
+		r[2]=1
+		if not g2_lantern(entry: i, value: 0xffffffff, edit request: r.as_mut_slice()): return false
+		if r[0]!=i+1 or r[2]!=0: return false
+		if i==0 and r[1]!=0: return false
+		if i!=0 and r[1]!=0xffffffff: return false
+	return true
+
+@export_abi
+pub fn test_g2_page_sizes() -> bool:
+	for op in 0..<9:
+		let n=g2_packet_size(op:, body: 0)
+		if op==1 or (op>=5 and op<=7):
+			if n!=4: return false
+		else:
+			if n!=0: return false
+	return g2_packet_size(op: 1, body: 0xfffffffb)==0xffffffff and g2_packet_size(op: 1, body: 0xfffffffc)==0
+
+@export_abi
+pub fn test_g2_layered_requests() -> bool:
+	var r: FixedArray[u32, 2]=fixed_new()
+	if g2_layered(hostile: true, bound: 0, edit request: r.as_mut_slice().take_mut(1)): return false
+	if not g2_layered(hostile: false, bound: 2048, edit request: r.as_mut_slice()): return false
+	if r[0]!=5 or r[1]!=2048: return false
+	if not g2_layered(hostile: true, bound: 2048, edit request: r.as_mut_slice()): return false
+	return r[0]==6 and r[1]==0
+
+@export_abi
+pub fn test_g2_particle_page() -> bool:
+	var r: FixedArray[u32, 3]=fixed_new()
+	if g2_particle_page(report: false, slots: 0, repeats: 0, edit request: r.as_mut_slice().take_mut(2)): return false
+	if not g2_particle_page(report: false, slots: 15, repeats: 2, edit request: r.as_mut_slice()): return false
+	if r[0]!=7 or r[1]!=15 or r[2]!=2: return false
+	if not g2_particle_page(report: true, slots: 15, repeats: 2, edit request: r.as_mut_slice()): return false
+	return r[0]==8 and r[1]==24 and r[2]==0x3f000000

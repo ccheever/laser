@@ -1,0 +1,147 @@
+// Layout loan has 27 header words followed by five words per RunFile.
+// store lo/hi, commit, table count, list ref and count, file count,
+// then six table refs (file, offset, checksum). List files are separate.
+fn sw_layout_base(head: bool) -> u32:
+	if head: return 184
+	return 152
+
+@export_abi
+pub fn sw_fits(files, overflow: u64, listed: bool) -> bool:
+	if files<overflow or listed!=(overflow>0): return false
+	if listed: return files-overflow<=as_u64(SW_LISTED_FILES)
+	return files<=as_u64(SW_SLOT_FILES)
+
+fn sw_held(numbers: Slice[u32], file: u32) -> bool:
+	facets no_gc, fuel
+	var low: u32=0
+	var high=numbers.len
+	while low<high:
+		let mid=low+(high-low)/2
+		if numbers[mid]==file: return true
+		if numbers[mid]<file:
+			low=mid+1
+		else:
+			high=mid
+	return false
+
+fn sw_layout_end(b: Slice[u8], base: u32) -> u32:
+	facets no_gc, fuel
+	if b.len<base+100: return 0
+	let n=b.read_u32_le(base+96)
+	if n>SW_SLOT_FILES: return 0
+	let pos=base+100+n*28
+	var end=pos+20
+	if end>4092: end=4092
+	if end>b.len: return 0
+	if sw_zero(b:, pos:, end:): return pos
+	if n>SW_LISTED_FILES or b.read_u32_le(pos)==0 or b.read_u32_le(pos+16)==0: return 0
+	return end
+
+fn sw_tables(b: Slice[u8], base: u32) -> u32:
+	facets no_gc, fuel
+	var count: u32=0
+	for i in 0..<6:
+		let at=base+16*i
+		if b.read_u32_le(at)==0:
+			if not sw_zero(b:, pos: at+4, end: at+16): return SW_NONE
+		else:
+			if i!=count: return SW_NONE
+			count+=1
+	return count
+
+fn sw_read_ref(b: Slice[u8], p: u32, edit fields: Slice[u64], index: u32) -> bool:
+	fields[index]=as_u64(b.read_u32_le(p))
+	fields[index+1]=sw_u64_at(b:, pos: p+4)
+	fields[index+2]=as_u64(b.read_u32_le(p+12))
+	return true
+
+fn sw_read_files(b: Slice[u8], base, n: u32, edit fields: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n:
+		let p=base+100+28*i
+		let j=27+5*i
+		let stated=sw_u64_at(b:, pos: p+12)
+		fields[j]=as_u64(b.read_u32_le(p))
+		fields[j+1]=sw_u64_at(b:, pos: p+4)
+		fields[j+2]=stated&(~SW_VALUES)
+		fields[j+3]=sw_u64_at(b:, pos: p+20)
+		fields[j+4]=stated>>63
+	return true
+
+fn sw_read_prefix(b: Slice[u8], base, used, n, tables: u32, edit fields: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	fields[0]=sw_u64_at(b:, pos: 16)
+	fields[1]=sw_u64_at(b:, pos: 24)
+	fields[2]=sw_u64_at(b:, pos: 144)
+	fields[3]=as_u64(tables)
+	for i in 4..<27:
+		fields[i]=0
+	let pos=base+100+28*n
+	if used>pos:
+		let ok=sw_read_ref(b:, p: pos, edit fields:, index: 4)
+		fields[7]=as_u64(b.read_u32_le(pos+16))
+	fields[8]=as_u64(n)
+	for i in 0..<tables:
+		let read=sw_read_ref(b:, p: base+i*16, edit fields:, index: 9+i*3)
+	return true
+
+@export_abi
+pub fn sw_read_layout(b: Slice[u8], head: bool, edit fields: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let base=sw_layout_base(head)
+	let used=sw_layout_end(b:, base:)
+	if used==0: return false
+	let tables=sw_tables(b:, base:)
+	if tables==SW_NONE: return false
+	let n=b.read_u32_le(base+96)
+	if fields.len<27+n*5: return false
+	let initialized=sw_read_prefix(b:, base:, used:, n:, tables:, edit fields:)
+	return sw_read_files(b:, base:, n:, edit fields:)
+
+
+fn sw_write_ref(edit dst: Slice[u8], p: u32, fields: Slice[u64], index: u32) -> u32:
+	facets no_gc, fuel
+	let a=sa_word(edit dst:, pos: p, n: as_u32(fields[index]))
+	let b=sw_put64(edit dst:, pos: a, n: fields[index+1])
+	return sa_word(edit dst:, pos: b, n: as_u32(fields[index+2]))
+
+// Compute the inline set before changing any byte of the destination.
+fn sw_inline_count(fields: Slice[u64], held: Slice[u32], hydrated: bool) -> u32:
+	facets no_gc, fuel
+	if fields.len<27: return SW_NONE
+	let n=fields[8]
+	if n>as_u64((fields.len-27)/5): return SW_NONE
+	let listed=fields[4]!=0
+	if listed and not hydrated:
+		if fields[7]==0: return SW_NONE
+	else:
+		if not sw_fits(files: n, overflow: fields[7], listed:): return SW_NONE
+	var count: u32=0
+	let total=as_u32(n)
+	for i in 0..<total:
+		if not sw_held(numbers: held, file: as_u32(fields[27+i*5])):
+			count+=1
+	if count>SW_SLOT_FILES or (listed and count>SW_LISTED_FILES): return SW_NONE
+	return count
+
+fn sw_write_layout(edit dst: Slice[u8], base: u32, fields: Slice[u64], held: Slice[u32], count: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<6:
+		if as_u64(i)<fields[3]:
+			let wrote=sw_write_ref(edit dst:, p: base+i*16, fields:, index: 9+i*3)
+	var p=sa_word(edit dst:, pos: base+96, n: count)
+	let total=as_u32(fields[8])
+	for i in 0..<total:
+		let j=27+i*5
+		let file=as_u32(fields[j])
+		if sw_held(numbers: held, file:): continue
+		var stated=fields[j+2]
+		if fields[j+4]!=0: stated=stated|SW_VALUES
+		let a=sa_word(edit dst:, pos: p, n: file)
+		let b=sw_put64(edit dst:, pos: a, n: fields[j+1])
+		let c=sw_put64(edit dst:, pos: b, n: stated)
+		p=sw_put64(edit dst:, pos: c, n: fields[j+3])
+	if fields[4]!=0:
+		let end=sw_write_ref(edit dst:, p:, fields:, index: 4)
+		p=sa_word(edit dst:, pos: end, n: as_u32(fields[7]))
+	return true

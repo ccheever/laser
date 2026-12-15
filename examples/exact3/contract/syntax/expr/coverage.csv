@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/syntax/src/parser/enums.rs,249,src,partial,1,expr/look.lsrk expr/store.lsrk expr/enums.lsrk,ID carriers and pattern parsing. Expression child driver pending.
+contract/syntax/src/parser/expr.rs,944,src,partial,2,expr/look.lsrk,Arrow lookahead only
+contract/syntax/src/parser/slate.rs,409,src,partial,1,expr/look.lsrk,Colon consumption and enum lookahead
+contract/syntax/src/parser/vnext.rs,1097,src,partial,1,expr/look.lsrk expr/vnext.lsrk,Slashdash predicate only verified. Lowering in progress.

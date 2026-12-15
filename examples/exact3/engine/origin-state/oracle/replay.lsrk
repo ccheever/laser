@@ -1,0 +1,74 @@
+fn os_word(edit h: Arena[u32], s: Slice[u8]) -> u32:
+	let i=h[90]
+	h[90]+=2
+	return s.read_u16_le(i)
+
+fn os_record(edit h: Arena[u32], s: Slice[u8], op: u32) -> u32:
+	let n=os_word(edit h:,s:)
+	let v=os_vec(edit h:,tag:4)
+	var key: u32=0
+	for j in 0..<n:
+		let word=os_word(edit h:,s:)
+		var x=word
+		if op!=3 or j%2==0: x=h[h[91]+word]
+		if j==0:
+			key=x
+			if op>=3: continue
+		let _=os_add(edit h:,v:,x:)
+	if op==0: return v
+	if op==4: return os_step(edit h:,kind:op,key:,data:0)
+	return os_step(edit h:,kind:op,key:,data:v)
+
+fn os_replay(s: Slice[u8]) -> u32:
+	var h: Arena[u32]=arena_new(0)
+	let _=os_alloc(edit h:,n:OS_HEADER)
+	let words=os_word(edit h:,s:)
+	let dict=os_alloc(edit h:,n:words+1)
+	h[91]=dict
+	for i in 0..<words:
+		let n=os_word(edit h:,s:)
+		let rest=s.tail(h[90])
+		let t=rest.take(n)
+		let x=os_text(edit h:,s:t)
+		h[90]+=n
+		h[dict+i+1]=x
+	let groups=os_word(edit h:,s:)
+	for g in 0..<groups:
+		let limit=os_word(edit h:,s:)
+		h[OS_LIMIT]=limit
+		let mode=os_word(edit h:,s:)
+		h[OS_ORDER]=OS_NONE
+		if mode!=0: h[OS_ORDER]=1
+		h[OS_DESC]=os_bit(mode==2)
+		let known=os_word(edit h:,s:)
+		let v=os_run(edit h:,src:0,asked:OS_NONE)
+		let n=os_word(edit h:,s:)
+		for i in 0..<n:
+			let row=os_record(edit h:,s:,op:0)
+			let _=os_add(edit h:,v:,x:row)
+		h[v+4]=known
+		if os_word(edit h:,s:)!=0:
+			let cut=os_record(edit h:,s:,op:0)
+			h[v+3]=cut
+		let batches=os_word(edit h:,s:)
+		for j in 0..<batches:
+			let steps=os_vec(edit h:,tag:0)
+			let count=os_word(edit h:,s:)
+			for i in 0..<count:
+				let op=os_word(edit h:,s:)
+				let step=os_record(edit h:,s:,op:)
+				let _=os_add(edit h:,v:steps,x:step)
+			let _=os_reset_cost(edit h:)
+			let _=os_apply(edit h:,v:,steps:)
+			for k in 0..<6:
+				let expected=os_word(edit h:,s:)
+				if expected!=h[82+k]: return g*100000+j*10+k+1
+			let shown=os_word(edit h:,s:)
+			if shown!=os_shown(h:,v:,limit:OS_NONE): return g*100000+j*10+7
+			if os_word(edit h:,s:)!=h[v]: return g*100000+j*10+8
+		let length=os_word(edit h:,s:)
+		for i in 0..<length:
+			let expected=os_record(edit h:,s:,op:0)
+			if not os_equiv(h:,a:expected,b:h[h[v+1]+i]): return 10000000+g
+	if h[90]!=s.len: return OS_NONE
+	return 0

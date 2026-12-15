@@ -1,0 +1,11 @@
+// The base libm kernels accept radians. Their pair stores cosine then sine.
+fn ct_rem(x, unit_size: f64) -> f64:
+	return f64_from_bits(base_fmod(x: f64_to_bits(x),y: f64_to_bits(unit_size)))
+
+fn ct_sin(x: f64, cosine: bool) -> f64:
+	let pair=base_m_sincos(x)
+	if cosine: return pair.x
+	return pair.y
+
+fn ct_asin(x: f64) -> f64:
+	return base_m_arc(x:,cosine: false)

@@ -1,11 +1,19 @@
-import sys
+import sys, re
 from pathlib import Path
 crate=sys.argv[1]
-src,work=map(Path,sys.argv[2:])
-files=sorted((src/'vendor/base').glob('*.lsrk'))+sorted(src.glob('*.lsrk'))+[src/'oracle/replay.lsrk']
+src,work=map(Path,sys.argv[2:4])
+library=len(sys.argv)>4
+files=sorted((src/'vendor/libm').glob('*.lsrk'))+sorted((src/'vendor/base').glob('*.lsrk'))+sorted((src/'vendor/svg').glob('*.lsrk'))+sorted(src.glob('*.lsrk'))
+if not library: files+=[src/'oracle/base.lsrk']+[src/'oracle/boundaries.lsrk',src/'oracle/replay.lsrk']
 with (work/(crate+'.lsrk')).open('w') as k:
+ names = {}
  for f in files:
-  print(f.read_text(),file=k)
+  source = f.read_text()
+  for name in re.findall(r'^(?:pub )?(?:fn|const|record) (\w+)', source, re.M):
+   if name in names: raise ValueError(f"Duplicate {name} in {f} and {names[name]}")
+   names[name] = f
+  print(source,file=k)
+ if library: sys.exit(0)
  lines=(work/'vectors.tsv').read_text().splitlines()
  for i,line in enumerate(lines):
   if i%12==0:

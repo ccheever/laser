@@ -1,0 +1,229 @@
+fn mg_restore(encoded: Slice[u8], edit dst: Slice[u32]) -> bool:
+	for i in 0..<dst.len: dst[i]=encoded.read_u32_le(i*4)
+	return true
+
+fn mg_hash(words: Slice[u32], start: u64) -> u64:
+	var h=start
+	for i in 0..<words.len:
+		h=(h^as_u64(words[i]))*%1099511628211
+	return h
+
+// Compare the just-published suffix in global indices, then validate its
+// local topology independently. Full builders also run via the Rust facade.
+fn mg_replay(s: MgSpec, base,prior,err: u32, hash: u64, src,tri,paint: Slice[u32], edit v: Slice[u32], edit t: Slice[u32]) -> bool:
+	var w: FixedArray[u32,5]=fixed_new()
+	let _=mg_init(edit state: w.as_mut_slice())
+	w[0]=base
+	w[1]=prior
+	let code=mg_emit(s:,edit state: w.as_mut_slice(),src:,tri:,colours: paint,edit v:,edit t:,narrow: false)
+	if err!=0 and err<70: return code==err and w[2]==err and w[0]==base and w[1]==prior
+	if code!=0 or w[0]!=base+v.len/7 or w[1]!=prior+t.len: return false
+	if err==0 and mg_hash(words: t,start: mg_hash(words: v,start: 14695981039346656037))!=hash: return false
+	for i in 0..<t.len: t[i]=t[i]-base
+	w[0]=w[0]-base
+	w[1]=w[1]-prior
+	return mg_finish(edit state: w.as_mut_slice(),v:,t:)==err
+
+fn mg_fixture(kind: u32) -> MgSpec:
+	return MgSpec(kind:,x: 0.0,y: 0.0,z: 0.0,u: 1.0,v: 1.0,w: 1.0,a: 1.0,b: 1.0,c: 1.0,d: 0.0,n: 3,m: 3,colour: 0xffffffff,tip: 1,seed: 2)
+
+fn mg_limit(s: MgSpec, base,prior,count: u32, narrow: bool) -> u32:
+	var t: FixedArray[u32,3]=fixed_new()
+	let p=mg_size(s:,base:,prior:,count:,tri: t.as_slice(),narrow:)
+	return p.code
+
+@export_abi
+pub fn test_boundaries() -> bool:
+	var a=mg_fixture(2)
+	if mg_limit(s: a,base: 0,prior: 0,count: 0,narrow: false)!=0: return false
+	a.kind=4
+	a.u=0.00001
+	a.v=0.0
+	a.w=0.0
+	if mg_limit(s: a,base: 0,prior: 0,count: 0,narrow: false)!=15: return false
+	a.kind=5
+	a.u=0.0001
+	if mg_limit(s: a,base: 0,prior: 0,count: 0,narrow: false)!=19: return false
+	var t: FixedArray[u32,3]=fixed_new()
+	t[2]=1
+	if mg_validate(s: mg_fixture(7),count: 1,tri: t.as_slice())!=26: return false
+	if mg_limit(s: mg_fixture(7),base: 0xffffffff,prior: 0,count: 1,narrow: false)!=67: return false
+	if mg_limit(s: mg_fixture(8),base: 0xffffffff,prior: 0,count: 1,narrow: false)!=68: return false
+	if mg_limit(s: mg_fixture(7),base: 0,prior: 0,count: 613566757,narrow: false)!=28: return false
+	if mg_limit(s: mg_fixture(8),base: 0,prior: 4294967294,count: 1,narrow: false)!=28: return false
+	let box=mg_fixture(1)
+	if mg_limit(s: box,base: 3999976,prior: 11999964,count: 0,narrow: false)!=0: return false
+	if mg_limit(s: box,base: 3999977,prior: 0,count: 0,narrow: false)!=41: return false
+	if mg_limit(s: box,base: 0,prior: 11999965,count: 0,narrow: false)!=51: return false
+	return mg_limit(s: mg_fixture(0),base: 0,prior: 0,count: 0,narrow: false)==28
+
+@export_abi
+pub fn test_narrow() -> bool:
+	var s=mg_fixture(3)
+	s.n=0xffffffff
+	if mg_limit(s:,base: 0,prior: 0,count: 0,narrow: true)!=29: return false
+	s.kind=5
+	if mg_limit(s:,base: 0,prior: 0,count: 0,narrow: true)!=30: return false
+	s.n=0xfffffffe
+	for i in 3..<7:
+		s.kind=i
+		if mg_limit(s:,base: 0,prior: 0,count: 0,narrow: true)!=30+i: return false
+	return true
+
+@export_abi
+pub fn test_loan_retry() -> bool:
+	var w: FixedArray[u32,5]=fixed_new()
+	var v: FixedArray[u32,168]=fixed_new()
+	var t: FixedArray[u32,36]=fixed_new()
+	var z: FixedArray[u32,1]=fixed_new()
+	let empty=z.as_slice().take(0)
+	let s=mg_fixture(1)
+	if mg_emit(s:,edit state: w.as_mut_slice(),src: empty,tri: empty,colours: empty,edit v: v.as_mut_slice().take_mut(167),edit t: t.as_mut_slice(),narrow: false)!=28: return false
+	if w[0]!=0 or w[1]!=0 or w[2]!=0: return false
+	if mg_emit(s:,edit state: w.as_mut_slice(),src: empty,tri: empty,colours: empty,edit v: v.as_mut_slice(),edit t: t.as_mut_slice(),narrow: false)!=0: return false
+	if w[0]!=24 or w[1]!=36 or w[2]!=0: return false
+	t[0]=24
+	if mg_finish(edit state: w.as_mut_slice(),v: v.as_slice(),t: t.as_slice())!=73: return false
+	if mg_fail(edit state: w.as_mut_slice(),code: 25,at: 6,detail: 1)!=73 or w[3]!=0 or w[4]!=0: return false
+	var cur=MgCursor(base: 0,vertices: 0,indices: 0)
+	return mg_vertex(edit cur:,edit v: v.as_mut_slice(),p: gm_v3_y(),n: gm_v3_x(),colour: 7)
+
+@export_abi
+pub fn test_faces() -> bool:
+	let g=mg_fixture(2)
+	if mg_limit(s: g,base: 3999982,prior: 11999976,count: 0,narrow: false)!=0: return false
+	if mg_limit(s: g,base: 3999983,prior: 0,count: 0,narrow: false)!=47: return false
+	if mg_limit(s: g,base: 0,prior: 11999977,count: 0,narrow: false)!=57: return false
+	if mg_limit(s: g,base: 3999989,prior: 0,count: 0,narrow: false)!=42: return false
+	if mg_limit(s: g,base: 3999989,prior: 11999995,count: 0,narrow: false)!=52: return false
+	return mg_limit(s: mg_fixture(1),base: 3999977,prior: 11999995,count: 0,narrow: false)==51
+
+@export_abi
+pub fn test_frame() -> bool:
+	let p=mg_perp(GMV3(x: 0.4,y: 0.9,z: 0.0))
+	if p.z<=0.0: return false
+	let a=mg_transport(prev: gm_v3_x(),t: gm_v3_y(),u: gm_v3_y())
+	if not (a.x< -0.99): return false
+	let b=mg_transport(prev: gm_v3_neg(gm_v3_x()),t: GMV3(x: 1.0,y: 0.00001,z: 0.0),u: gm_v3_y())
+	if not (b.y>0.99): return false
+	// Hold cross product fixed while moving the dot outside [-1,1].
+	let u=GMV3(x: 0.0,y: 1.0,z: 1.0)
+	let t=gm_v3_x()
+	let c=mg_transport(prev: GMV3(x: 1.0,y: -1.0,z: 0.0),t:,u:)
+	let d=mg_transport(prev: GMV3(x: 2.0,y: -1.0,z: 0.0),t:,u:)
+	let e=mg_transport(prev: GMV3(x: -1.0,y: -1.0,z: 0.0),t:,u:)
+	let f=mg_transport(prev: GMV3(x: -2.0,y: -1.0,z: 0.0),t:,u:)
+	return c.y==d.y and e.y==f.y and c.y>0.0 and e.y<0.0
+
+@export_abi
+pub fn test_lobe_limits() -> bool:
+	if mg_blend(lo: 0,hi: 255,t: 2.0)!=255: return false
+	if mg_blend(lo: 255,hi: 0,t: -1.0)!=255: return false
+	var rng=MgRng(state: 30)
+	let p=mg_lobe(s: mg_fixture(6),i: 0,edit rng:)
+	let cap: f32=0.94
+	let gain: f32=0.66
+	return p.y==cap*gain
+
+@export_abi
+pub fn test_finish_contract() -> bool:
+	var w: FixedArray[u32,5]=fixed_new()
+	var v: FixedArray[u32,21]=fixed_new()
+	var t: FixedArray[u32,3]=fixed_new()
+	var z: FixedArray[u32,1]=fixed_new()
+	var cur=MgCursor(base: 0,vertices: 0,indices: 0)
+	if mg_grid(src: z.as_slice().take(0),tri: t.as_slice(),colours: z.as_slice(),edit cur:,edit v: v.as_mut_slice(),edit t: w.as_mut_slice()): return false
+	w[1]=3
+	if mg_finish(edit state: w.as_mut_slice(),v: v.as_slice(),t: t.as_slice())!=70: return false
+	w[0]=3
+	w[1]=0
+	w[2]=0
+	if mg_finish(edit state: w.as_mut_slice(),v: v.as_slice(),t: t.as_slice())!=70: return false
+	w[1]=2
+	w[2]=0
+	if mg_finish(edit state: w.as_mut_slice(),v: v.as_slice(),t: t.as_slice())!=70: return false
+	w[1]=3
+	w[2]=0
+	if mg_finish(edit state: w.as_mut_slice(),v: v.as_slice().take(20),t: t.as_slice())!=28: return false
+	if mg_finish(edit state: w.as_mut_slice(),v: v.as_slice(),t: t.as_slice().take(2))!=28: return false
+	v[0*7+5]=0x3f800000
+	t[0]=0
+	v[1*7+5]=0x3f800000
+	t[1]=1
+	v[2*7+5]=0x3f800000
+	t[2]=2
+	v[7]=0x3f800000
+	v[15]=f32_to_bits(1.0e-10)
+	t[0]=3
+	if mg_finish(edit state: w.as_mut_slice(),v: v.as_slice(),t: t.as_slice())!=73: return false
+	w[2]=0
+	t[0]=0
+	t[1]=3
+	if mg_finish(edit state: w.as_mut_slice(),v: v.as_slice(),t: t.as_slice())!=73: return false
+	w[2]=0
+	t[1]=1
+	t[2]=3
+	if mg_finish(edit state: w.as_mut_slice(),v: v.as_slice(),t: t.as_slice())!=73: return false
+	w[2]=0
+	t[2]=2
+	return mg_finish(edit state: w.as_mut_slice(),v: v.as_slice(),t: t.as_slice())==74
+
+@export_abi
+pub fn test_zero_dimension() -> bool:
+	var t: FixedArray[u32,3]=fixed_new()
+	var a=mg_fixture(2)
+	a.a=0.0
+	if mg_validate(s: a,count: 0,tri: t.as_slice())!=7: return false
+	a.a=1.0
+	a.b=0.0
+	if mg_validate(s: a,count: 0,tri: t.as_slice())!=7: return false
+	a.b=1.0
+	a.c=0.0
+	if mg_validate(s: a,count: 0,tri: t.as_slice())!=7: return false
+	a=mg_fixture(6)
+	a.a=0.0
+	if mg_validate(s: a,count: 0,tri: t.as_slice())!=22: return false
+	a.a=1.0
+	a.b=f32_from_bits(0x7f800000)
+	if mg_validate(s: a,count: 0,tri: t.as_slice())!=22: return false
+	a.b=0.0
+	a.n=0
+	return mg_validate(s: a,count: 0,tri: t.as_slice())==22
+
+@export_abi
+pub fn test_import_capacity() -> bool:
+	var w: FixedArray[u32,5]=fixed_new()
+	var s=mg_fixture(7)
+	if mg_limit(s:,base: 1,prior: 4294967292,count: 613566755,narrow: false)!=0: return false
+	if mg_limit(s:,base: 1,prior: 4294967292,count: 613566756,narrow: false)!=28: return false
+	if mg_limit(s:,base: 1,prior: 4294967293,count: 1,narrow: false)!=28: return false
+	if mg_import(s:,edit state: w.as_mut_slice(),vertices: 613566756,indices: 4294967295)!=0: return false
+	if mg_import(s:,edit state: w.as_mut_slice(),vertices: 613566757,indices: 3)!=28: return false
+	if mg_import(s:,edit state: w.as_mut_slice(),vertices: 4294967296,indices: 3)!=28: return false
+	w[2]=0
+	if mg_import(s:,edit state: w.as_mut_slice(),vertices: 4294967295,indices: 3)!=28: return false
+	w[2]=0
+	if mg_import(s:,edit state: w.as_mut_slice(),vertices: 4294967296,indices: 3)!=67: return false
+	w[2]=0
+	if mg_import(s:,edit state: w.as_mut_slice(),vertices: 1,indices: 4294967296)!=25: return false
+	w[2]=0
+	s.x=f32_from_bits(0x7f800000)
+	if mg_import(s:,edit state: w.as_mut_slice(),vertices: 1,indices: 4294967296)!=23: return false
+	w[2]=0
+	s=mg_fixture(8)
+	if mg_import(s:,edit state: w.as_mut_slice(),vertices: 1,indices: 4294967296)!=28: return false
+	w[2]=0
+	return mg_import(s:,edit state: w.as_mut_slice(),vertices: 4294967296,indices: 3)==68
+
+@export_abi
+pub fn test_budget_order() -> bool:
+	for i in 3..<7:
+		let s=mg_fixture(i)
+		var tri: FixedArray[u32,1]=fixed_new()
+		let p=mg_size(s:,base: 0,prior: 0,count: 0,tri: tri.as_slice(),narrow: false)
+		let v=4000000-p.vertices
+		let t=12000000-p.indices
+		if mg_limit(s:,base: v,prior: t,count: 0,narrow: false)!=0: return false
+		if mg_limit(s:,base: v+1,prior: t+1,count: 0,narrow: false)!=40+i: return false
+		if mg_limit(s:,base: v,prior: t+1,count: 0,narrow: false)!=50+i: return false
+	return true

@@ -1,0 +1,84 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+  "host": "Darwin 27.0.0 arm64",
+  "rungs": {
+    "1": {
+      "commands": [
+        "bash oracle/build.sh",
+        "laser verify --lean --target={native64,wasm32}",
+        "laser build --release --lean --target={native64,wasm32}"
+      ],
+      "modules": {
+        "op": {
+          "native64": {
+            "approved": 434,
+            "residual": 253
+          },
+          "wasm32": {
+            "approved": 434,
+            "residual": 253
+          },
+          "tests": 16,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm_tests": 16
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "bash $driver/record.sh op",
+        "laser test --target=native64 --json",
+        "node $driver/wasm.js",
+        "bash $driver/compare.sh op",
+        "python3 $driver/mutate.py op"
+      ],
+      "vectors": 66,
+      "sha256": "0711ab968638bea4b685c115df2095f03e9ebf3968b31da06085c6a712b8a799",
+      "mutations": 39,
+      "native": [
+        "6000 seeded envelope, text, request, integer and OS path results matched"
+      ]
+    }
+  },
+  "failure": {
+    "command": [
+      "bash",
+      "$driver/integrate.sh",
+      "op"
+    ],
+    "output": ".00s\n\n   Doc-tests exact_op\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n    Blocking waiting for file lock on build directory\n   Compiling exact-op v0.1.0 ($CARGO_TARGET_DIR/exact3-check/op/original/cli/op)\n   Compiling exact-governs v0.1.0 ($CARGO_TARGET_DIR/exact3-check/op/original/cli/governs)\n    Finished `release` profile [optimized] target(s) in 25.17s\nRust control exit 1, adapter exit 1\ncontrol\nRunning governs exact_governs\ntest result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s\nRunning op exact_op\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\nRunning governs k_op\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\nRunning governs pieces\ntest result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.63s\nRunning governs record\ntest result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.41s\nFailed tests: record::a_check_that_names_nothing_is_refused record::every_header_parses record::every_tracked_path_is_governed\nadapter\nRunning governs exact_governs\ntest result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s\nRunning op exact_op\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\nRunning governs k_op\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\nRunning governs pieces\ntest result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.27s\nRunning governs record\ntest result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.81s\nFailed tests: record::a_check_that_names_nothing_is_refused record::every_tracked_path_is_governed record::every_header_parses\n",
+    "adapter": [
+      "Running governs exact_governs",
+      "test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "Running op exact_op",
+      "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "Running governs k_op",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "Running governs pieces",
+      "test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "Running governs record",
+      "test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out",
+      "Failed tests: record::a_check_that_names_nothing_is_refused record::every_tracked_path_is_governed record::every_header_parses"
+    ],
+    "control": [
+      "Running governs exact_governs",
+      "test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "Running op exact_op",
+      "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "Running governs k_op",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "Running governs pieces",
+      "test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+      "Running governs record",
+      "test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out",
+      "Failed tests: record::a_check_that_names_nothing_is_refused record::every_header_parses record::every_tracked_path_is_governed"
+    ]
+  }
+}

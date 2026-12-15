@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+session/api/src/handles.rs,24,src,partial,3,handles.lsrk schema.lsrk wire.lsrk,K owns work records and normalizes results and typed diagnostics. Installed checks on the new pin pending
+session/api/src/lib.rs,433,src,partial,3,checkpoint.lsrk frame.lsrk schema.lsrk wire.lsrk json.lsrk,Checkpoints and wire processing integrated. Generic serde and typed conversion remain in Rust
+session/api/src/record.rs,529,src,partial,3,record.lsrk build.lsrk schema.lsrk json.lsrk wire.lsrk,All display branches and citation projection in K. Serde bridge remains. Installed oracle exercises text and citation
+session/api/tests/reply_limits.rs,26,test,replayed,3,frame.lsrk,Full pinned test and consumer suite through adapter

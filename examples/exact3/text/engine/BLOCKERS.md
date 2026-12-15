@@ -1,0 +1,398 @@
+# exact-text lead
+
+## Friction
+
+### Scope of shared declaration imports on 378c10b8
+
+The repeatable native probe in oracle/schema.py imported 78 of 78 Te
+records. The linked C program checked the sum of all 380 fields. A
+three-arm test with a sibling import also passed with no target flag.
+For src/work.rs, src/items.rs, src/grapheme.rs and src/linebreak.rs we
+want a single schema across record calls, per-target builds and sessions.
+For layout/api we also need nested metrics and tagged answers. Run the
+following in [oracle/imports](oracle/imports) with outputs in scratch.
+Each row names a minimal K file and the corresponding compiler output.
+The check records the full diagnostic in evidence.json.
+
+| Probe | Observed output |
+|---|---|
+| laser check [argument.lsrk](oracle/imports/argument.lsrk) | LSR0203 argument 1 is neither a scalar nor a slice |
+| laser check [change.lsrk](oracle/imports/change.lsrk) | LSR0203 argument 1 is neither a scalar nor a slice |
+| laser check [result.lsrk](oracle/imports/result.lsrk) | LSR0203 its result is not scalar |
+| laser check [layout.lsrk](oracle/imports/layout.lsrk), [boolean.lsrk](oracle/imports/boolean.lsrk) or [metric.lsrk](oracle/imports/metric.lsrk) | public record fields require a fixed-width integer |
+| laser check [sum_use.lsrk](oracle/imports/sum_use.lsrk) | LSR0203 module `choice` does not export public symbol `ResultTag` |
+| laser build [owned.lsrk](oracle/imports/owned.lsrk) --owner Example --lean --release --emit-abi own | experimental native options require a standalone native K module with --emit-abi |
+| laser build [native.lsrk](oracle/imports/native.lsrk) --lean --target=wasm32 -o module.wasm or --target=native64 --emit-abi module | --target requires a standalone K or Beam source file |
+
+[fields.lsrk](oracle/imports/fields.lsrk) is shared by the native, owner
+and [provider](oracle/imports/provider.lsrk) cases. For the unsupported
+boundaries the lead assembles one declaration per name and compiles the
+closed program. Native scalar calls use sibling imports directly.
+
+A flat schema import works for 78 types. The checker rejects unused names
+(LSR0202). Import exactly the records each consumer uses. A record argument
+still needs a join. See the reproducer below.
+
+```text
+from "shared.lsrk" import TeWork, TeParts
+pub fn te_id(w: TeWork) -> u32:
+	return w.releases
+```
+
+```text
+laser check unused.lsrk
+check unused.lsrk (2 modules): FAILED (1.72 ms, 1 diags, 0/0 checks deleted)
+unused.lsrk:   [LSR0202] Error line 1:1 (0..41): unused import `TeParts` from module `shared` (Go/Roc hygiene rule)
+    hint: Remove `TeParts` from the import of shared.lsrk.
+```
+
+### Passing Work between sibling files
+
+Rust text/engine/src/grapheme.rs::boundary_steps takes &mut Work from
+work.rs. With engine/shared.lsrk as a sibling, I tried the following.
+
+```text
+// import.lsrk
+from "shared.lsrk" import TeWork
+pub fn te_id(w: TeWork) -> u32:
+	return w.releases
+// use.lsrk
+from "shared.lsrk" import TeWork
+from "import.lsrk" import te_id
+pub fn te_get() -> u32:
+	return te_id(TeWork(steps: 0, scheduled: 0, releases: 1))
+```
+
+```text
+check use.lsrk (3 modules): FAILED (1.57 ms, 1 diags, 0/0 checks deleted)
+use.lsrk:   [LSR0203] Error line 2:1 (33..64): public symbol import.te_id cannot be imported into K because argument 1 is neither a scalar nor a slice
+    hint: Keep the call in its defining module or expose a scalar result with scalar or slice arguments.
+```
+
+I want to keep that direct call with one nominal declaration, including
+an edit loan for due_chunk. I join the record-taking helpers in scratch.
+
+### Paged archive command
+
+The owner for work.rs Parts builds with laser build parts.lsrk --owner
+TePartsOwner --paged --release --lean --emit-abi parts --static-lib
+libparts.a --json. The first build selected the system ar.
+
+```
+/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ar: illegal option -- D
+native K build: ar failed: exit status: 1
+```
+
+This required a scratch PATH entry for llvm-ar on dc92ac9b. The owner
+builds now use the system archiver directly on 378c10b8.
+
+### Paged owner with a scalar facade
+
+work.rs due_chunk is also needed by foreign consumers. Adding this public
+function alongside an otherwise working private owner reproduces the limit.
+
+```text
+pub fn te_charge(n: u32) -> u32:
+	return n
+
+owner TeList:
+	count: u32=0
+	fn size() -> u32:
+		facets no_gc
+		return count
+```
+
+The real owner build printed `native K build: paged owners have a private ABI`
+both with and without @export_abi. I keep the public scalar work call in
+the native sibling graph and take only private helpers into the owner.
+I would like unused non-owner exports to be excluded by the owner build.
+
+### Arena budget discrepancy resolved on 378c10b8
+
+The previous failure below is retained for comparison. The exact same
+probe now reports 1/1 passed on the three arms. The engine still checks
+its logical capacity. Both native static archives built with system ar.
+
+text/engine/src/work.rs Parts::push and bounded gather rely on refusal
+before publication. This is oracle/budget_probe.lsrk.
+
+```text
+record TeRow:
+	value: u32
+
+@export_abi
+fn test_te_tiny() -> bool:
+	facets no_gc
+	var rows: Arena[TeRow]=arena_new(16)
+	for i in 0..<4:
+		if not rows.push(TeRow(value: i)): return false
+	return not rows.push(TeRow(value: 99))
+```
+
+From scratch, laser test tiny.lsrk --target=native64 printed the following.
+
+```text
+  FAIL test_te_tiny: pilot=Ok(1) arm1=`test_te_tiny 0 0` arm2=`test_te_tiny 0 0`
+3-arm parity test tiny.lsrk: 0/1 passed (Native -O3 == ASan/UBSan == Pilot) in 587.92 ms
+```
+
+The generated laser_rt.h initializes a 1024-byte inline buffer and checks
+the budget on spill. I want the same refusal as Pilot at row five even
+while inline. K checks the logical capacity before every batch, and the
+paged owner uses an unbounded physical arena. A second test forces a
+real spill after 256 u32 rows and checks rollback. That raw discrepancy
+was present on dc92ac9b. The same probe passes on 378c10b8.
+
+### Scoped arenas
+
+Declaring an arena inside a vector loop with early returns gave
+`[LSR1005] cannot consume outer moved value inside a loop body`.
+I moved the per-case arena into a separate function. I wanted a loop
+local with automatic drop on each iteration and at early exit.
+
+```text
+record TeRow:
+	value: u32
+
+@export_abi
+fn test_te_scope() -> bool:
+	facets no_gc
+	for i in 0..<2:
+		var rows: Arena[TeRow]=arena_new(0)
+		if not rows.push(TeRow(value: i)): return false
+	return true
+```
+
+```text
+laser check scoped.lsrk
+check scoped.lsrk: FAILED (0.30 ms, 1 diags, 0/0 checks deleted)
+  [LSR1005] Error line 7:2 (82..97): cannot consume outer moved value inside a loop body
+```
+
+### Native pager and Unicode ROM
+
+The line_break_class call in text/engine/src/linebreak.rs needs a
+read-only trie. The first page builds rejected base_kind and then
+tt_raw_line_break. This smaller module isolates the constant slice.
+
+```text
+const TABLE: Slice[u8]=b"x"
+
+fn te_byte(s: Slice[u8]) -> u8:
+	return s[0]
+
+fn te_raw() -> u8:
+	return te_byte(TABLE)
+
+owner TeReader:
+	index: u32=0
+	fn lookup() -> u8:
+		return te_raw()
+```
+
+```text
+laser build page_rom.lsrk --owner TeReader --paged --release --lean --emit-abi page_rom
+native K build: unsupported function te_raw in page trial
+```
+
+I want the same constant slice call in both owner modes. The scan
+uses ordinary native Arena storage. Release reclaims the whole scan
+arena at once. The independent work list stays paged.
+
+### Syntax in owner methods
+
+In the window code, `if histories: count*=8` gave "invalid assignment
+target". I wrote `if histories: count=count*8`. `elif j.mode==4:`
+gave "use an explicit return, binding or assignment". Use `else if`.
+Writing `word>>28==0` gave "invalid lowered Beam [LSR0010] mixing
+operator precedence classes requires explicit parentheses". I wrote
+`(word>>28)==0`. A source location on the last error would help.
+
+### Generic payloads and drop
+
+text/engine/src/work.rs stores arbitrary Parts<T>, including items with
+Rust drops and itemization tuples. I tried this minimal value type.
+
+```text
+record TePayload[T]:
+	value: T
+
+pub fn te_read[T](row: TePayload[T]) -> T:
+	return row.value
+```
+
+```text
+laser check generic.lsrk
+generic.lsrk: K line 1: expected fn or pub fn
+```
+
+The desired operation is a typed list with its element's actual drop.
+I used K row IDs for the standalone owner. A table can hold the concrete
+payload once its group supplies it. The integrated adapter still keeps
+Rust values, iterators, futures and their destructors. K chooses release
+timing. Rust supplies the real FragmentArena and services drop. There is
+no direct invocation of an arbitrary Rust destructor in K.
+
+### Layout verification scope
+
+The initial retirement build joined all of layout/api's core source list
+using the current unit/types and unit/lib, all four graph files and then
+core/retire.lsrk. The extra zero-counterexample assertion failed.
+
+```text
+laser verify retire_wide.lsrk --lean --target=native64 --json
+"ok":true, "counterexamples":4, "lean_approved_sites":673,
+"lean_total_sites":1127, "lean_certify_ok":true
+```
+
+Removing core/retire.lsrk reproduced four counterexamples. Removing
+graph as well left three. I want a per-function list of counterexamples
+in the JSON diagnostic. The engine now links only LaOptionalId and the
+actual FIFO, iterator handoff and request completion declarations from
+those unchanged files. This unit has zero counterexamples under the
+original check on both targets. No claim is made for the wider layout
+graph.
+
+## Coordination and inputs
+
+The lead took the unstaffed groups in dependency order. The initial
+join at 95645d51d had only core and flow. Each row below describes
+the original scope. See REPORT.md for the current coverage. Porting
+lib.rs and the remaining typed work.rs payloads depends on replacing
+the public Rust types used across these modules.
+
+| Group | Source files | Test files | Needed before the crate join |
+|---|---:|---:|---|
+| flow | 2 | 1 | Items, whitespace and the payload tables |
+| bidi | 3 | 0 | Base and visual resolution, resumption and CSS tailoring |
+| itemize | 2 | 1 | Itemization, fallback and shaping |
+| prepare | 2 | 2 | Preparation state, budgeted jobs and shared core |
+| paint | 5 | 1 | Placement, alignment, painting and simple LTR |
+| selection | 3 | 3 | Line selection, balance and hyphenation |
+| walk | 1 | 1 | Exact and fast walk and tight widths |
+| edit | 2 | 2 | Reflow state and source splicing |
+
+The bundled Unicode tests ran. Full GraphemeBreakTest, LineBreakTest,
+BidiTest and BidiCharacterTest require the external Unicode 18.0.0
+files listed by text/engine/tests/ucd.sha256. Only the subsets are
+available in the pin. The brief forbids downloading the full corpus.
+tests/unicode_conformance.rs also needs the bidi group. The two
+host shapers in tests/support/mod.rs are fixtures without their own
+test functions. Their shaping and selection consumers still use Rust.
+The brief forbids independent review. Astra 6.3, Fable and Neon remain
+open and there is no rung 4 claim.
+
+## Resolved build friction
+
+The first Rust oracle link reported "Unknown attribute kind (105)".
+Using the pin's thin LTO and one code generation unit resolved that.
+The integrated harness initially reported E0463, "can't find crate for
+exact_text". Passing both the native and dependency paths resolved
+transitive lookup. A later benchmark got the same diagnostic with
+Cargo's per-package build output paths. It now takes the paths from the
+current build's compiler-artifact messages and passed all 16 workloads.
+The original grapheme capacity mutation survived (2 passed, 0 failed).
+Adding a distinct middle-of-chunk refusal killed it. The line-break
+addition made "assert tests.count(old)==1" fail on the invalid-text
+mutation. Selecting the full grapheme guard restored the intended edit.
+
+
+After refreshing layout/graph the join failed with
+`retire.lsrk: K line 40: expected fn or pub fn`. The selector for
+la_graph_grow_queue had left its new public export annotation behind.
+Selecting the entire declaration boundary fixed the join without edits
+to the vendor files.
+
+## Flow limitations
+
+The native item store has byte, row, open-box and UTF-16 tables plus
+the real layout drain. The current typed Rust API still returns borrowed
+str, slices, iterators and cloned payloads. The adapter retains those
+Rust projections and the typed open stack. Full replacement needs the
+typed consumers of the other groups. The layout publication experiment
+transfers normalized bytes to the unmodified layout/api/text paragraph
+implementation. The integrated result still uses Rust ShapeParagraph
+and typed payloads. K selects the optional side tables and returns
+their data along with the shape indices. No group requests were open at
+95645d51d.
+
+The first flow test run let the leading-only collapse mutation pass. A
+supplementary-width mutation also survived when the scalar ended the
+paragraph. Both now have distinguishing vectors. The combined suite
+then reported `AssertionError: normal_end` after items added a second
+UTF-8 check. Matching the full original guard restored the mutation.
+The first items staging attempt reported `ValueError: substring not
+found` on the append tail expression. The exact Rust syntax fixed it.
+Additional sampled mutation survivors and their disposition are in
+[research.md](research.md#mutation-sampling).
+
+
+The initial owner sample let `if result<0` become `if false` after
+finish. The check observed the repeated finish error but never queried
+the invalid session. Read, count, project and properties now all have
+to refuse after that call. The repeat sample rejected all five changes.
+
+The first fresh-cache check after adding the seven-word projection
+stopped in the mutation harness with `AssertionError: flow_publish`
+and `RuntimeError: flow/check.sh exited 1`. Both read methods had the
+same publication guard. Selecting by the six-word or seven-word stride
+now checks each independently. The focused run refused the two changes
+with 17 and 5 failing tests respectively. No assertion was relaxed.
+
+## Bidi and CSS
+
+The original paragraph stores parallel vectors of Option levels, class,
+isolate links, ranges and checkpoints. The K adapter uses word buffers
+for the explicit stack, sequences and visual jobs. The first-strong
+scan, isolate and run indexing, compact LTR path and Rust-owned output
+vectors still require replacement. They share borrowed typed data with
+the itemizer, preparation and editor. Flow projection and segmentation
+also keep the host shaper. Reproduce the remaining direct API limits
+with `laser check` on the following files in oracle/limits.
+
+* [columns.lsrk](oracle/limits/columns.lsrk) gives LSR0102, "a record
+  element type needs edit rows: Slice[Row] or a read-only SlabView[Row]".
+  The Rust borrowed slices cannot be exposed directly as a plain shared
+  record slice. Use indices or a validated view with a matching owner.
+* [loan.lsrk](oracle/limits/loan.lsrk) gives LSR1001, "record
+  `TeBorrowed` field `body` stores a second-class view type". A
+  suspended job cannot hold a callback's borrowed UTF-8 or glyph data.
+  The owner must keep the data and re-lend it on each request.
+* [request.lsrk](oracle/limits/request.lsrk) gives LSR0005, "expected
+  type; found `fn`". A call to a Rust shaper or an arbitrary caller
+  predicate needs a request and reply interface.
+* [writable.lsrk](oracle/limits/writable.lsrk) gives LSR0105, "expected
+  `MutSlice[u32]`, found `Slice[u32]`". The sequence cursor accepts
+  the full writable loan and a checked logical row count.
+
+The first adapter build reported an unclosed delimiter from the match
+expression, E0599 on as_mut_flattened, then E0463 for exact_text. The
+stager now uses the closing brace, as_flattened_mut and both search
+paths. The test-name guard subsequently caught three te_record tests
+leaking from Cargo's cache. The probe build now has a separate target.
+
+## Itemization and shaping
+
+Run `"$LASER" check oracle/limits/request.lsrk` for the function value
+error and `"$LASER" check oracle/limits/loan.lsrk` for the borrowed
+field error. These affect fallback_window on dyn Shaper and the
+suspended IsolatedShape request. The Rust host still owns the glyph
+reply and typed ranges across waits. Reproduce the lifetime requirement
+with the unchanged test an_edit_that_cannot_fit_a_scalar_keeps_the_accepted_paragraph
+in itemize/check.sh. Neither partial row covers transferring the
+paragraph's style, box, context and cache owners to K. The scratch
+adapter projects the script and safety arrays and restricts offsets
+to u32. The Rust surface uses usize.
+
+## Preparation
+
+To reproduce, run prepare/check.sh and inspect the synchronous and
+pre-poll cases in lines/scheduling_tests.rs. The latter drops a pinned
+future with 8,192 or 65,536 marks and must observe 33 or 257 deferred
+release steps before any computation starts. Rust retains this drop,
+the shared PreparedCore, visit order, rare columns, style and shaper
+loans. The request and loan reproducers in oracle/limits show why the
+current ABI cannot store those borrowed callbacks on a K task. A
+request queue and shared payload owner must cross every consumer before
+removing the typed Rust future. Rerun the standalone retirement probe
+to distinguish the working K page cursor from the missing drop.

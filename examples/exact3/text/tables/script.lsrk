@@ -3,22 +3,30 @@ pub fn tt_script(cp: u32) -> u32:
 	facets no_gc
 	certify no_alloc
 	if not tt_is_scalar(cp): return TT_INVALID
-	let leaf=tt_leaf(cp:, size: 4, page: 5, top_bits: 7, middle_bits: 10, top: TT_SCRIPT_TOP, middle: TT_SCRIPT_MIDDLE)
-	let index=tt_run(cp:, leaf:, changes: TT_SCRIPT_CHANGES)
-	let tag=tt_packed(data: TT_SCRIPT_LEAVES, bits: 8, index:)
+	let tag=tt_raw_script(cp)
 	return as_u32(TT_SCRIPT_VALUES[tag])
 
 // Zero selects the implicit script singleton. Positive tags index
 // adjacent offsets in the flat list of explicit script sequences.
 fn tt_extension_tag(cp: u32) -> u32:
 	facets no_gc
-	let leaf=tt_leaf(cp:, size: 4, page: 6, top_bits: 5, middle_bits: 7, top: TT_SCRIPT_EXTENSIONS_TOP, middle: TT_SCRIPT_EXTENSIONS_MIDDLE)
-	let index=tt_run(cp:, leaf:, changes: TT_SCRIPT_EXTENSIONS_CHANGES)
-	return tt_packed(data: TT_SCRIPT_EXTENSIONS_LEAVES, bits: 7, index:)
+	return tt_raw_script_extensions(cp)
 
 fn tt_extension_offset(tag: u32) -> u32:
 	facets no_gc
+	if tag>=TT_SCRIPT_EXT_OFFSETS.len/2: return TT_INVALID
 	return TT_SCRIPT_EXT_OFFSETS.read_u16_le(tag*2)
+
+// Offset in the concatenation of the two Script constants. The Rust
+// ABI borrows a static slice, so the caller needs its starting index.
+@export_abi
+pub fn tt_script_extensions_start(cp: u32) -> u32:
+	facets no_gc
+	certify no_alloc
+	if not tt_is_scalar(cp): return TT_INVALID
+	let tag=tt_extension_tag(cp)
+	if tag==0: return tt_script(cp)
+	return TT_SCRIPT_VALUES.len+tt_extension_offset(tag-1)
 
 @export_abi
 pub fn tt_script_extensions_len(cp: u32) -> u32:

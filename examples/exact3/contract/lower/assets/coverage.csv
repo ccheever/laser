@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/lower/src/bundled.rs,290,src,complete,3,bundled.lsrk,DFS on projected syntax and deduplication with raster and SVG checks via vendored provider
+contract/lower/src/color_profile.rs,54,src,complete,3,color_profile.lsrk,Profile descriptors and defaults plus ordered diagnostic ordinals for the builder
+contract/lower/src/font_axes.rs,119,src,complete,3,font_axes.lsrk,61 bitwise sfnt observations
+contract/lower/src/fonts.rs,526,src,complete,3,fonts.lsrk families.lsrk publication.lsrk,File request phases and face merge plus family parsing and stack actions against borrowed plan IDs
+contract/lower/src/icon_svg.rs,838,src,complete,3,svg_property.lsrk svg_notes.lsrk icon_svg.lsrk,97 SVG observations with paths reasons and fixes
+contract/lower/src/icons.rs,513,src,complete,3,icons.lsrk targets.lsrk roles.lsrk publication.lsrk,Home resolution and manifest fallback plus source decisions and context publication via typed callbacks
+contract/lower/src/icons/confined.rs,111,src,complete,3,confined.lsrk,Descriptor-checked requests and cleanup with five filesystem observations
+contract/lower/src/images.rs,206,src,complete,3,images.lsrk,Hint and expression validation with work counters
+contract/lower/src/sounds.rs,228,src,complete,3,sounds.lsrk,File requests and WAV validations with base 004 SHA-256

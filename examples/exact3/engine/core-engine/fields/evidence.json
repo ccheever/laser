@@ -1,0 +1,338 @@
+{
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "commands": [
+    "rustc --version",
+    "cat $KPORT/compiler-pin",
+    "laser verify $TMPDIR/fields.lsrk --lean --target=native64 --json",
+    "laser build $TMPDIR/fields.lsrk --lean --target=native64 --release --emit-abi $TMPDIR/abi --static-lib $TMPDIR/abi/libfields.a",
+    "laser verify $TMPDIR/fields.lsrk --lean --target=wasm32 --json",
+    "laser build $TMPDIR/fields.lsrk --lean --target=wasm32 --release -o $TMPDIR/fields.wasm",
+    "cargo build --locked --offline -p exact-core-engine --message-format=json",
+    "rustc --edition=2021 -O --cfg exact_core_no_std oracle/math.rs --extern exact_libm=$CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out/liblibm-2c51d08dbc82c1be.rlib -o $TMPDIR/math",
+    "rustc -O oracle/reference.rs (see compile_reference)",
+    "$TMPDIR/reference",
+    "$TMPDIR/math $TMPDIR/vectors.tsv",
+    "laser test $TMPDIR/carried_tests.lsrk",
+    "laser build $TMPDIR/carried_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/carried_tests.wasm",
+    "node oracle/wasm.js $TMPDIR/carried_tests.wasm",
+    "laser test $TMPDIR/carried_tests.lsrk",
+    "laser test $TMPDIR/carried_tests.lsrk",
+    "laser test $TMPDIR/carried_tests.lsrk",
+    "laser test $TMPDIR/carried_tests.lsrk",
+    "laser test $TMPDIR/controls_tests.lsrk",
+    "laser build $TMPDIR/controls_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/controls_tests.wasm",
+    "node oracle/wasm.js $TMPDIR/controls_tests.wasm",
+    "laser test $TMPDIR/controls_tests.lsrk",
+    "laser test $TMPDIR/controls_tests.lsrk",
+    "laser test $TMPDIR/effects_tests.lsrk",
+    "laser build $TMPDIR/effects_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/effects_tests.wasm",
+    "node oracle/wasm.js $TMPDIR/effects_tests.wasm",
+    "laser test $TMPDIR/effects_tests.lsrk",
+    "laser test $TMPDIR/projection_tests.lsrk",
+    "laser build $TMPDIR/projection_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/projection_tests.wasm",
+    "node oracle/wasm.js $TMPDIR/projection_tests.wasm",
+    "laser test $TMPDIR/projection_tests.lsrk",
+    "laser test $TMPDIR/markdown_tests.lsrk",
+    "laser build $TMPDIR/markdown_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/markdown_tests.wasm",
+    "node oracle/wasm.js $TMPDIR/markdown_tests.wasm",
+    "laser test $TMPDIR/markdown_tests.lsrk",
+    "laser test $TMPDIR/sides_tests.lsrk",
+    "laser build $TMPDIR/sides_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/sides_tests.wasm",
+    "node oracle/wasm.js $TMPDIR/sides_tests.wasm",
+    "laser test $TMPDIR/sides_tests.lsrk",
+    "laser test $TMPDIR/sides_tests.lsrk",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser build $TMPDIR/publication_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/publication_tests.wasm",
+    "node oracle/wasm.js $TMPDIR/publication_tests.wasm",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser build $TMPDIR/sites_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/sites_tests.wasm",
+    "node oracle/wasm.js $TMPDIR/sites_tests.wasm",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/video_tests.lsrk",
+    "laser build $TMPDIR/video_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/video_tests.wasm",
+    "node oracle/wasm.js $TMPDIR/video_tests.wasm",
+    "laser test $TMPDIR/video_tests.lsrk",
+    "laser test $TMPDIR/video_tests.lsrk",
+    "laser test $TMPDIR/video_tests.lsrk",
+    "laser test $TMPDIR/video_tests.lsrk",
+    "laser test $TMPDIR/video_tests.lsrk",
+    "laser test $TMPDIR/video_tests.lsrk",
+    "laser test $TMPDIR/video_tests.lsrk"
+  ],
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 2584,
+        "residual": 4707
+      },
+      "wasm32": {
+        "approved": 2584,
+        "residual": 4707
+      }
+    },
+    "2": {
+      "carried": {
+        "tests": 49,
+        "wasm_tests": 49,
+        "vectors": 48,
+        "refused": [
+          [
+            "flags=flags|16",
+            "flags=flags|32"
+          ],
+          [
+            "if b==58: return i==0",
+            "if b==58: return i!=0"
+          ],
+          [
+            "dst[first]=123",
+            "dst[first]=125"
+          ],
+          [
+            "span.a<span.b",
+            "span.a<=span.b"
+          ]
+        ]
+      },
+      "controls": {
+        "tests": 19,
+        "wasm_tests": 19,
+        "vectors": 17,
+        "refused": [
+          [
+            "hi=lo\n",
+            "hi=0.0\n"
+          ],
+          [
+            "million: f32=1000000.0",
+            "million: f32=100000.0"
+          ]
+        ]
+      },
+      "effects": {
+        "tests": 11,
+        "wasm_tests": 11,
+        "vectors": 9,
+        "refused": [
+          [
+            "if c<r: spacing=c",
+            "if c>r: spacing=c"
+          ]
+        ]
+      },
+      "projection": {
+        "tests": 15,
+        "wasm_tests": 15,
+        "vectors": 12,
+        "refused": [
+          [
+            "dst[at]=101\n\tat+=1\n\tlet digits=base_digits",
+            "dst[at]=69\n\tat+=1\n\tlet digits=base_digits"
+          ]
+        ]
+      },
+      "markdown": {
+        "tests": 7,
+        "wasm_tests": 7,
+        "vectors": 6,
+        "refused": [
+          [
+            "return as_i64(used)",
+            "return as_i64(used)+1"
+          ]
+        ]
+      },
+      "sides": {
+        "tests": 8,
+        "wasm_tests": 8,
+        "vectors": 7,
+        "refused": [
+          [
+            "compared+=1",
+            "compared+=2"
+          ],
+          [
+            "rows[p+2]=handle",
+            "rows[p+2]=0"
+          ]
+        ]
+      },
+      "publication": {
+        "tests": 6,
+        "wasm_tests": 6,
+        "vectors": 57,
+        "refused": [
+          [
+            "if present: bits=2",
+            "if present: bits=1"
+          ],
+          [
+            "key or back",
+            "key and back"
+          ],
+          [
+            "keys[j-1]<=key",
+            "keys[j-1]>=key"
+          ],
+          [
+            "current==code",
+            "current!=code"
+          ],
+          [
+            "if debug:",
+            "if not debug:"
+          ],
+          [
+            "(select&65536)==0",
+            "(select&65536)!=0"
+          ]
+        ]
+      },
+      "sites": {
+        "tests": 58,
+        "wasm_tests": 58,
+        "vectors": 56,
+        "refused": [
+          [
+            "s[0]>8",
+            "s[0]>7"
+          ],
+          [
+            "end-pos!=33",
+            "end-pos!=32"
+          ],
+          [
+            "if s[i]==92",
+            "if s[i]==93"
+          ],
+          [
+            "file=j",
+            "file=used"
+          ],
+          [
+            "return 3\n\tlet end=data.len",
+            "return 2\n\tlet end=data.len"
+          ]
+        ]
+      },
+      "video": {
+        "tests": 11,
+        "wasm_tests": 11,
+        "vectors": 131,
+        "refused": [
+          [
+            "paused==2",
+            "paused==1"
+          ],
+          [
+            ")!=8",
+            ")==8"
+          ],
+          [
+            "==32",
+            "!=32"
+          ],
+          [
+            "==128",
+            "!=128"
+          ],
+          [
+            "==512",
+            "!=512"
+          ],
+          [
+            "if bundled",
+            "if not bundled"
+          ],
+          [
+            "==2048",
+            "!=2048"
+          ]
+        ]
+      }
+    },
+    "3": {
+      "stock": {
+        "command": "cargo test --offline --locked -p exact-core-engine --test contract",
+        "exit": 101,
+        "passed": 0,
+        "ignored": 0,
+        "failure": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`\n\nFor more information about this error, try `rustc --explain E0063`.\nerror: could not compile `exact-core-engine` (test \"contract\") due to 1 previous error\n"
+      },
+      "worker": {
+        "command": "cargo test --offline --locked -p exact-engine-worker",
+        "exit": 0,
+        "passed": 41,
+        "ignored": 0
+      },
+      "library": {
+        "command": "cargo test --offline --locked -p exact-core-engine --lib",
+        "exit": 0,
+        "passed": 89,
+        "ignored": 4
+      },
+      "engine": {
+        "command": "cargo test --offline --locked -p exact-core-engine",
+        "exit": 101,
+        "passed": 0,
+        "ignored": 0,
+        "failure": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`\n\nFor more information about this error, try `rustc --explain E0063`.\nerror: could not compile `exact-core-engine` (test \"contract\") due to 1 previous error\nwarning: build failed, waiting for other jobs to finish...\nwarning: unused dependency `exact-markdown`\n  --> engine/core-engine/Cargo.toml:43:1\n   |\n43 | exact-markdown = { path = \"../../markdown\" }\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n   |\n   = note: `cargo::unused_dependencies` is set to `warn` by default\nhelp: consider removing the dependency on `exact-markdown`\nwarning: `exact-core-engine` (manifest) generated 1 warning\n"
+      },
+      "other_tests": {
+        "command": "cargo test --offline --locked -p exact-core-engine --test audit_p2p3_regressions --test column --test declarative_scene_1209 --test ibex_app_calls --test layout_env_1245 --test local_modules --test motion_press_keyframes --test multi_window_1212 --test native_views --test oracle --test pages_engine --test pull_to_refresh --test row_pairs --test scroll_allocation --test scroll_edge --test scroll_speed_1250 --test surface_messages --test targets --test wave2_image_sizes",
+        "exit": 101,
+        "passed": 109,
+        "ignored": 0,
+        "failure": "failures:\n\n---- oracle::a_direct_action_matches_lean_after_commit_and_after_refusal stdout ----\n\nthread 'oracle::a_direct_action_matches_lean_after_commit_and_after_refusal' (4124014) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- oracle::seeded_observation stdout ----\n\nthread 'oracle::seeded_observation' (4124099) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n---- oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns stdout ----\n\nthread 'oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns' (4124122) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\n---- oracle::programs_match_ledger stdout ----\nPROPERTY REFUSED $TMPDIR/.tmpg8FZmA/corpus/properties/cone-clock.test.contract: 2:3 [analyze-property-read] `time` -> fn `readClock` -> `performanceNow(\u2026)`: its value would be the oracle's or would change on a step that commits nothing (expected)\nPROPERTY REFUSED $TMPDIR/.tmpg8FZmA/corpus/properties/cone-resource.test.contract: 2:3 [analyze-property-read] `outer` -> `inner` -> resource `data`: its value would be the oracle's or would change on a step that commits nothing (expected)\n\nthread '<unnamed>' (4124035) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:392:10:\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\n\nthread 'oracle::programs_match_ledger' (4124034) panicked at engine/core-engine/tests/../../core-difftest/tests/subject.rs:761:10:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }\n\n\nfailures:\n    oracle::a_direct_action_matches_lean_after_commit_and_after_refusal\n    oracle::programs_match_ledger\n    oracle::seeded_observation\n    oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns\n\ntest result: FAILED. 10 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 59.39s\n\nerror: test failed, to rerun pass `-p exact-core-engine --test oracle`\n",
+        "partial_targets": [
+          {
+            "passed": 10,
+            "failed": 4,
+            "ignored": 0
+          }
+        ]
+      },
+      "remaining": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --test pages_engine --test pull_to_refresh --test row_pairs --test scroll_allocation --test scroll_edge --test scroll_speed_1250 --test surface_messages --test targets --test wave2_image_sizes",
+        "exit": 0,
+        "passed": 36,
+        "failed": 0,
+        "ignored": 2
+      }
+    }
+  },
+  "passed": false,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "binary_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "source_sha256": "f8708af15f801729cc8c2d9367a8c78c2a60a9257f005c2c369670cd637474c3",
+  "libm_vs_platform": {
+    "range": {
+      "calls": 9,
+      "differing": 0,
+      "max_ulp": 0
+    },
+    "floor": {
+      "calls": 7,
+      "differing": 0,
+      "max_ulp": 0
+    },
+    "round": {
+      "calls": 7,
+      "differing": 0,
+      "max_ulp": 0
+    }
+  },
+  "differential_passed": true
+}

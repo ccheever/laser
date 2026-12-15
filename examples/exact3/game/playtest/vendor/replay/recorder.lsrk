@@ -1,0 +1,53 @@
+const GR_POLICY_HASH_EVERY: u64=64
+
+@export_abi
+pub fn gr_recorder_observe(latched: u32, attached, same: bool, tick, end: u64, confirmed: bool) -> u32:
+	if latched!=0: return latched
+	if not attached: return 514
+	if not same: return 960
+	if tick==end: return 1
+	if not confirmed: return 961
+	return 0
+
+// Count only the bytes a sparse record actually publishes. The caller
+// first requests hashes and saves with zero payload charges, then offers
+// the measured spans. Confirmation stages the returned end and length.
+@export_abi
+pub fn gr_grow(start, tick, now, every, spacing, length, frame_bytes, save_bytes, limit: u64, dense, history: bool) -> GrGrowth:
+	var g=GrGrowth(code: 0, hashed: 0, checkpoint: 0, keep: 0, length:, end: now, remaining: 0)
+	if now==0 or now-1!=tick or every==0 or tick<start:
+		g.code=964
+		return g
+	let delta=now-start
+	var cost: u64=0
+	if delta%every==0:
+		g.hashed=1
+		cost=45
+	if g.hashed!=0 or frame_bytes!=0 or dense:
+		g.keep=1
+		cost=cost+15+frame_bytes
+	if spacing!=0 and delta%spacing==0:
+		g.checkpoint=1
+		cost=cost+7+save_bytes
+	g.length=length+cost
+	if g.length>limit:
+		if not history: g.code=957
+	else:
+		g.remaining=limit-g.length
+	return g
+
+@export_abi
+pub fn gr_recorder_roll(start, tick, every: u64) -> bool:
+	if tick<=start or every==0: return false
+	return (tick-start)%every==0
+
+@export_abi
+pub fn gr_measure(length, limit: u64, starting: bool) -> u32:
+	if length<=limit: return 0
+	if starting: return 958
+	return 900
+
+@export_abi
+pub fn gr_recording_content(kind: u32) -> u32:
+	if kind==6: return 965
+	return 0

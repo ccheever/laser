@@ -1,0 +1,83 @@
+# Hierarchy
+
+The [group ledger](coverage.csv) distinguishes implemented behavior from the target interface below. The simulation owns the World and the arena loans for one hierarchy. Only tree changes relation rows. Only the store publishes a component write or retires a live generation. A tree operation returns its decision and ordered effects before the caller releases the loans. Unpublished work is disposable on trap.
+
+| Rust in game/core | K interface | State and publication |
+|---|---|---|
+| Links, InHierarchy | GcTreeLinks, gc_tree_place | Tree keeps parent, previous, next, first and last in attachment order. An empty row is absent. Derived membership marks follow placement. |
+| WorldMatrix, Rebuild for WorldPose, WorldMatrix, InHierarchy | GcPoseAffine, gc_pose_affine_columns, gc_tree_rebuild | Tree walks from roots. Pose provides value arithmetic. The store holds only parented derived poses and matrices for shear. |
+| ParentRefused (Dead, ItsOwnParent, Cycle, Singular, NotFinite) | GcParentRefused, gc_tree_message | Caller gets reason and offending handles. Rejection publishes no transform, links or break. |
+| LinkRule (Dead, NotReciprocal, NotAnEnd, NotInItsParentsList, Cycle) | GcLinkRule, gc_tree_message | Validation reports the first offending row and any dead handle before load commits. |
+| HierFault, HierWork | GcHierFault, GcHierWork | Simulation owns the development bit mask in declaration order and eight u64 counters. |
+| Hier, fault, inject, count, work, reset, resume | gc_tree_fault, gc_tree_inject, gc_tree_count, gc_tree_work, gc_tree_reset, gc_tree_resume | Tree owns requests and reusable scratch. Resume releases pending changes. |
+| Epochs, start_over | gc_tree_start_over, gc_tree_apply_breaks | Presentation keeps per-index serials, reset revision and pending breaks outside saves. |
+| World::set_parent, set_parent_keep_world | gc_world_set_parent, gc_world_set_parent_keep_world | Tree checks life, cycle and unchanged parent before any inverse, then publishes edits and queues a break. |
+| World::parent, children, descendants | gc_world_parent, gc_world_children, gc_world_descendants | Borrowed link reads. Depth first excludes the starting entity. |
+| Children, Iterator::next, DoubleEndedIterator::next_back | GcChildren, gc_tree_next, gc_tree_next_back | Cursor owns both remaining ends. Neither operation retains a loan. |
+| World::forge_links | gc_world_forge_links | Development replacement through the same row writer. |
+| Read::parent, children, descendants | gc_read_parent, gc_read_children, gc_read_descendants | Reads records a row dependency for parent and a column dependency for iteration. |
+| Read::pose_epoch, epochs_start_over | gc_read_pose_epoch, gc_read_epochs_start_over | Epoch and life dependencies for an index, reset for the strict revision test. |
+| World::pose_now | gc_world_pose_now | Tree folds current local transforms up to the root. No value without a local. |
+| Read::poses_marked | gc_read_poses_marked | Store lends ordered presence marks. Reads observes WorldPose and lives. |
+| collect, seeded_exit, place, union | gc_tree_collect, gc_tree_seeded_exit, gc_tree_place, gc_tree_union | Tree owns dirty indices, sorted merge cursors, comparison charges and placement effects. |
+| links, propagate, despawn, changed_subtrees | gc_tree_links, gc_tree_propagate, gc_tree_despawn, gc_tree_changed_subtrees | Tree reduces dirty roots and break roots independently. Despawn retires in reverse preorder. |
+| relation, check | gc_tree_relation, gc_tree_decode, gc_tree_check | Detached run and row storage belongs to the load. Validation scratch is proportional to the saved rows. |
+
+## Ownership and limits
+
+Tree has two consumers. In the joined World specialization,
+`gc_tree_change` reserves moved and break capacity before splicing the
+links or committing a Transform. Status 9 requests a bigger loan or the
+end of staging. The owner lends five u64s per relation, one u32 epoch,
+24 u32s per derived row, and scratch. A derived row starts with pose,
+matrix, membership and two mark flags, then holds ten pose words, one
+matrix flag and twelve matrix words. A discarded subtree releases its
+descendants before their parent. Caller storage is reusable. The step
+consumes sorted sets and reserves scratch before writing. A failed
+reservation leaves the uncommitted prefix disposable.
+
+The integrated caller is the Rust World with the real generic store.
+The [adapter](oracle/adapter) passes typed observations into K at run
+time, including each ancestor decision, iteration step, dirty word,
+root placement, link patch, frame composition and validation. It maps
+the resulting effects to typed component operations. K decides work,
+ordering and stopping conditions. Rust still owns the generic store,
+borrows, revision streams, presentation sink, actual vector allocation,
+and the driver loops in the step, frame walk, rebuild and change feeds.
+It retains the original old-step comparison under cfg(test). The
+standalone K World currently covers the empty and Transform bundles.
+The integration receipt only applies to the operations used by that
+adapter. The pure K World and batch specialization have differential
+evidence. Packed f32 words canonicalize NaNs. Live pose output uses
+an f32 loan to preserve arithmetic results.
+
+## Reproduction
+
+Use the environment in [PORTING](../../../PORTING.md) and the pinned
+game workspace as RUST_TREE's game directory. The script prints a new
+work directory under CARGO_TARGET_DIR. Python, Node, the pinned Rust
+toolchain, a populated offline registry and the workspace version of
+Bun are needed for the full check.
+
+* `./check.sh build` needs no Rust checkout. It verifies and builds the
+  production join on native64 and wasm32. The order is base/join,
+  base/data.join, world/join, pose/join, then [join](join).
+* `./check.sh` regenerates the vectors, checks the committed bytes,
+  compares the complete hierarchy test list in both runs and exercises
+  the native library via the unchanged core and camera tests. It writes
+  [evidence.json](evidence.json) after success. The separate hierarchy
+  run includes normally ignored cases and overlaps the core count.
+* `./check.sh replay` stops after writing replay.json in the printed
+  work directory. It omits the integration overlay and leaves the
+  checked-in receipt alone.
+* `./check.sh bench` measures alternating child reads over the same
+  Forest, including each ABI crossing. The optimized processes run in
+  alternating order. One warmup pair precedes seven recorded pairs.
+  The command checks each checksum and reports nanoseconds and peak KiB.
+* For the separate randomized mutation sweep, use the directory printed
+  by the full check as WORK. Run
+  `oracle/faults.sh "$WORK" api.lsrk validate.lsrk copy.lsrk hier.lsrk roots.lsrk frames.lsrk world.lsrk batch.lsrk error.lsrk`.
+  This invokes kmutate on each implementation with seed 1 and eight
+  edits per file. The private type projection and unchanged upstream
+  index are excluded. Results go to WORK. The ordinary check reproduces
+  the formerly surviving changes using the recorded lines.

@@ -1,0 +1,15 @@
+fn game_space_script_at(rows, requests, expected: Slice[u8], size: f32, coarse: u32) -> u32:
+	facets no_gc
+	var output: FixedArray[u32, 8192]=fixed_new()
+	let progress=game_space_batch(data: rows, requests:, size:, coarse:, edit dst: output.as_mut_slice())
+	if progress.error!=0: return 100+progress.error
+	if progress.done!=requests.len/52: return 1
+	if progress.written!=expected.len/4: return 2
+	let n=progress.written
+	for i in 0..<n:
+		if output[i]!=expected.read_u32_le(i*4): return i+1000
+	return 0
+
+fn game_space_script(rows, requests, expected: Slice[u8]) -> u32:
+	facets no_gc
+	return game_space_script_at(rows:, requests:, expected:, size: 3.0, coarse: 16)
