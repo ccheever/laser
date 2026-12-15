@@ -164,6 +164,7 @@ fn main() {
                 "take --file=missing.txt --file=existing.txt --id a b",
                 "take --int=",
                 "take --int --id=ok",
+                "take z --file",
                 "--version",
             ],
         ),

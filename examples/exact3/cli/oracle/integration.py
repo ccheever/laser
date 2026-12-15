@@ -28,7 +28,7 @@ def install(oracle, work, dest):
     (src/'reference.rs').write_text('pub use crate::bridge::page;\n')
     with (src/'lib.rs').open('a') as f:
         f.write('\nmod bridge;\n')
-    bindings(oracle, work, src)
+    bindings(oracle, work, src, "joined")
     parser=oracle.parent/'parse/oracle/adapter'
     original=(src/'parse.rs').read_text()
     # Keep the embedded Rust tests verbatim.
@@ -120,11 +120,11 @@ def integration(oracle, work, tree):
     return runs
 
 
-def bindings(oracle, work, src):
+def bindings(oracle, work, src, module="manual"):
     for name in ['pack.rs', 'bridge.rs']:
         shutil.copy(oracle/'adapter'/name, src/name)
     shutil.copy(oracle/'grammar.bin', src)
-    shutil.copy(work/'abi/manual.rs', src)
+    shutil.copy(work/'abi'/f'{module}.rs', src/'manual.rs')
     (src/'intern.txt').write_text(''.join(row.split('\t')[2]+'\n'
                                          for row in (oracle/'words.tsv').read_text().splitlines()))
 
