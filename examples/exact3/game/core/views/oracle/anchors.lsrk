@@ -42,6 +42,12 @@ pub fn test_gc_views_page_find() -> bool:
 	rows[1]=row
 	var page=GcViewsPage(rows: 2, used: 2, exclusive: false, more: false)
 	var scan=GcViewsScan(missed: false)
+	page.rows=256
+	if not gc_views_page_valid(page:, rows: 256, used: 2): return false
+	if gc_views_page_valid(page:, rows: 255, used: 2) or gc_views_page_valid(page:, rows: 256, used: 1): return false
+	page.rows=257
+	if gc_views_page_valid(page:, rows: 257, used: 2): return false
+	page.rows=2
 	if gc_views_page_find(edit scan:, page:, rows: rows.as_slice(), bytes: b"aa", name: b"a", more: false)!=2: return false
 	if gc_views_page_find(edit scan:, page:, rows: rows.as_slice(), bytes: b"ab", name: b"b", more: false)!=3: return false
 	if gc_views_page_find(edit scan:, page:, rows: rows.as_slice(), bytes: b"ab", name: b"a", more: true)!=0: return false

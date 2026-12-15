@@ -41,13 +41,16 @@ pub fn gc_views_page_store(edit page: GcViewsPage, edit row: GcViewsAnchorRow, e
 	page.more=more
 	return 0
 
+fn gc_views_page_valid(page: GcViewsPage, rows, used: u32) -> bool:
+	return page.rows<=256 and page.rows<=rows and page.used<=used
+
 // 0 restarts the query, 1 advances to its next piece. Larger results
 // denote a complete match at the returned row index minus two.
 @export_abi
 pub fn gc_views_page_find(edit scan: GcViewsScan, page: GcViewsPage, rows: Slice[GcViewsAnchorRow], bytes, name: Slice[u8], more: bool) -> u32:
 	facets fuel
 	var result: u32=0
-	if not scan.missed and page.more==more and page.rows<=256 and page.rows<=rows.len and page.used<=bytes.len and gd_utf8(name):
+	if not scan.missed and page.more==more and gc_views_page_valid(page:, rows: rows.len, used: bytes.len) and gd_utf8(name):
 		for i in 0..<page.rows:
 			let row=rows[i]
 			if row.first>page.used or row.count>page.used-row.first: continue
