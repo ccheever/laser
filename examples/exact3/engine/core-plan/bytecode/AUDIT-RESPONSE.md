@@ -95,3 +95,30 @@ these two files. The assignment excludes Rust test files.
   explains the equal-depth store and no-read fast path. It retains
   two earlier equivalent edits. The exact recheck list includes
   mutation sites from the earlier sweeps as well.
+
+## Verification at 5b1959fac
+
+The full check ran from a Git archive using compiler 91ed8193 and
+Rust 1.100.1. The reviewer’s native linker issue did not recur.
+The main suite passed 476/476 on the three native test arms and
+wasm32. The expanded suite passed 480/480 on the same targets.
+All 3,387 reference results reproduced. The generated comparisons,
+bounded refusal probes and six bypass controls passed.
+
+Removing the binding kind and ID comparison failed five tests.
+The callback increment and wide-operand edits each failed one.
+The earlier run had missed a separate region guard because the
+press test changed two fields at once. The new membership case
+keeps the binding identical when it toggles the region flag.
+That edit now fails with 479/480. All 29 main faults, seven
+supplemental faults and 116 exact wasm edits were detected.
+
+The default command recorded `rung2_exit` 0 and exited 1 for
+integration alone. Both Cargo runs had 492 passes, 17 ignored and
+one failure at tests/census.rs:344. All named results and the
+16,499 census bytes matched. The pinned ledger expects 81 apps
+and 101 plans. Both runs find 83 and 103. No ledger or Rust test
+was changed. The parent ledger confirms one claim for each file
+at rung 2, totaling 1,209 lines. See [REPORT.md](REPORT.md) for
+the exact failure and [research.md](research.md) for the earlier
+miss and the repeat procedure.

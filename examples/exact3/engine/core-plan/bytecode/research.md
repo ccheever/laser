@@ -360,3 +360,50 @@ attempt also prompted the drop-then-bind regression case. The
 independent review covered the visible Rust results and a separate
 ABI observation for string identity. See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md)
 for the correspondence between findings and checks.
+
+## Region guard and clean rerun
+
+At 6973561f4, 29/29 named and 7/7 supplemental mutations failed
+their tests. The final recheck caught 115/116. The sole miss was
+domains.lsrk line 27. Removing the early return when p[35] was zero
+still passed all 480 tests. The press test used two different IDs
+with that flag clear, so full identity rejected the pair regardless
+of the flag. The check reported both failures.
+
+```
+Rung 2 exit 1
+RuntimeError: [('recheck', "[('domains.lsrk', 27, 'if false: return false')]"), ('integration', 'Integration did not pass. See rung 3.')]
+```
+
+The private membership test at 5b1959fac uses an identical copied
+row before and after setting the region flag. It then changes only
+the written field. The second run used a fresh Git archive of that
+revision, the parent types and the published base snapshots. I
+verified that its joined K and test inputs match the working tree.
+
+The same seeded reverse-name comparison produced these timings in
+the second run. Output equality held at all four sizes. The 1,500
+row observation illustrates the noise on this shared host.
+
+| Names | Rust ns | K ns |
+|---:|---:|---:|
+| 500 | 115000 | 44875 |
+| 1500 | 436750 | 1011584 |
+| 3000 | 988166 | 219291 |
+| 6000 | 899167 | 443667 |
+
+The repeat refused the disabled region guard with 479/480. The
+release library certified 596 sites and retained 1,004 checks.
+The main and extended wasm32 builds certified 1,912 and 1,972
+respectively and each kept 1,097 checks. The full run confirmed
+the two suites passed 476/476 and 480/480 across targets. All 36
+named and 116 replayed mutations were rejected. Each of the six
+bypass controls failed the specific output assertion for that
+export. Both Cargo runs had 492 passes, 17 ignored and only
+app_and_declared_fixture_plans failing. They generated the same
+16,499 bytes as each other. The combined command exited 1.
+
+```
+Rung 2 exit 0
+RuntimeError: [('integration', 'Integration did not pass. See rung 3.')]
+```
