@@ -37,21 +37,31 @@ fixture including its sixteen runs, the bounded list input and the dotted
 keyword input. It supplies a matching geolocation declaration for the
 dotted call. The formatter and its assertions remain in Rust.
 
-The 191 reference answers cover 73 type comparisons, 27 written types,
-25 schemas, nine schema errors, 43 expansions, seven event bindings and
+The 207 reference answers cover 73 type comparisons, 30 written types,
+27 schemas, ten schema errors, 51 expansions, nine event bindings and
 seven outer name lists. The replay compares reachable syntax, spans,
 ordered refusals and generated metadata independent of allocation IDs.
-For 118 of those vectors the native adapter also reconstructs the
+For 134 of those vectors the native adapter also reconstructs the
 original Rust types and compares whole files, ordered errors, record
 lists, names or text. The 73 type comparisons use the private K helper
 directly. Replacing each of the three ABI calls in turn with a success
 code leaves the output sentinel intact and trips a runtime assertion.
 
-Four additional tests exercise private stack exhaustion, malformed input,
-sum arities and retry at exact capacity. All 195 passed under native
-optimization, sanitizers, Pilot and Wasm. A separate native JSON replay
-agreed with serde_json for 1,000,000 seeded inputs, including 219,293
-invalid ones. That sample measures JSON handling only.
+Seven private checks exercise stack exhaustion, malformed input,
+sum arities, exact capacity and retry, word boundaries, scalar limits
+and schema output rows. All 214 tests passed on native, sanitized,
+Pilot and Wasm builds. The new Rust cases include source-scoped events,
+four and five notification actions, the closest representable numbers
+outside a float range, signed integer limits and the full u32 array
+bound. Every schema vector runs through the text and typed native paths.
+
+The native generator checks one million inputs each for JSON
+round-tripping, UTF-8 validity and color acceptance. The reference
+rejected 219,293 JSON values, 76,943 UTF-8 sequences and 282,128 colors.
+The UTF-8 and JSON comparisons share inputs. The text writer also
+matched the pinned Rust string debug formatter for all 1,112,064
+Unicode scalar values, exercising the vendored lexer table. The base
+snapshot does not supply a string debug table.
 
 All seven shape-cycle tests supply 40 inputs, including deep chains
 on a 2 MiB thread. The standalone harness compares whole files after
@@ -73,16 +83,29 @@ invalid leading byte sets the high bits of the validator result. A
 truncated multibyte sequence can instead return a short prefix. Adding
 a lone byte 0xc3 to the malformed input test caught the mutation on
 all three arms, leaving `194/195 passed` in the faulty build. The
-15 targeted K faults include both dispatch and the original empty-string
+17 targeted K faults include both dispatch and the original empty-string
 fault so that moving a seeded mutation to another line cannot hide
 either regression.
 
-The per-file audit ran one sample with seed 1 for each of the 15
-implementation files. All were refused. In api.lsrk the mutator changed
-a range token. A direct replay of that change exited 2 with
-`seed.lsrk: K line 3613: expected exclusive upper bound '..<'`.
-That refusal establishes no runtime behavior. The separate targeted
-dispatch, width and UTF-8 mutations compiled and failed tests.
+The per-file audit starts with seed 1 on each of the 15 implementation
+files. An earlier sample broke a range token in api.lsrk and the
+compiler rejected it before any test ran. The audit now records the
+test failures and tries another seed on a compiler-only rejection.
+The sample complements the targeted mutations and cannot establish
+that every possible mutation will be caught.
+
+## Compiler audit
+
+The CLI findings in the earlier silent-result scan covered vendored
+invariants. The module join contains no such invariant. The only f32
+math converts both inputs into locals before operating. The group has
+no signed i64 slice or exported arena. The only dynamic eq_at call
+became a bounded byte comparison with tests for equal length, mismatched
+bytes, empty input and a short window. Both remaining literal probes
+check the length first. The harness scans joined declarations for
+duplicates and checks the joined source with Laser. Large replay buffers
+use a 1 MiB Wasm stack. The pass itself takes its working buffers from
+the caller.
 
 ## Authoring friction
 
@@ -90,15 +113,15 @@ K cannot put borrowed slices in a record. The traversal helpers pass
 the cell and byte loans explicitly. The Lean cutpoint check refused
 a counted loop whose upper bound read through a helper from a store
 edited inside the loop. Binding the bound once before the loop passed.
-The release build approved 1,942 of 2,472 sites. The remaining 530
+The release build approved 1,944 of 2,474 sites. The remaining 530
 keep runtime checks. These numbers include selected dependencies.
 
 ## Baseline
 
 [Seven pairs](baseline.txt) time 10,000 calls per arm to write a nested
 option, list and enum with a newline and Unicode. Ordering alternates.
-Both return the same 39 bytes. Median elapsed time was 14.20 ms for
-optimized Rust and 26.60 ms for release K including projection and copy
+Both return the same 39 bytes. Median elapsed time was 8.25 ms for
+optimized Rust and 28.36 ms for release K including projection and copy
 back. The K adapter's output loans occupied 2,176 bytes. The Rust result
 string had capacity 76 bytes. These are retained buffer sizes. They omit
 input loans and transient allocations and cannot establish peak memory.

@@ -30,6 +30,12 @@ provides these additional operations.
 | 3 | type expression | written type text |
 | 4 | module | generated shapes |
 | 5 | pair of name and shape list | JSON text or refusal text |
+| 6 | pair of name and shape list | typed schema rows or refusal text |
+
+Op 6 represents strings as UTF-8 rows, arrays as lists, objects as
+tuples of key/value pairs and unsigned array limits as boxed scalars.
+The original inline assertion indexes an ordinary Rust value. Its
+adapter copies these rows directly, without a Rust JSON parser.
 
 The caller pins a typed syntax projection for the call. Use the syntax
 declaration order, zero-based row IDs, absent ID `0xffffffff`, UTF-8 byte
@@ -67,7 +73,8 @@ and locked, Python 3, Node, kmutate and the pinned Laser and Lean tools.
   It can run without the Rust tree.
 * `./check.sh` also rebuilds the Rust oracle, requires byte-identical
   vectors, runs native fixtures, adapter bypass probes, Wasm, generated
-  JSON cases and mutations, then compares the stock and adapted suites.
+  JSON, color and UTF-8 inputs, Unicode scalar comparisons and mutations.
+  It also compares the stock and adapted suites.
   It writes [evidence.json](evidence.json) and exits unsuccessfully if
   either suite fails. Logs remain in `$CARGO_TARGET_DIR/cli-modules`.
 * `./check.sh harvest` emits the reference to `harvest.log` there for
@@ -78,12 +85,13 @@ referenced declarations from the shared CLI schema and vendored K files,
 normalizes indentation and drops dependency export annotations. No Rust
 source participates in this join. The [adapter](oracle/adapter) replaces
 the three modules in a scratch copy. It translates rows and restores
-opaque syntax. The original inline schema assertion needs a test-only
-conversion from K's finished JSON to a Rust value. The Rust compiler
-still parses, formats and checks types.
+opaque syntax. The Rust compiler still parses, formats and checks types.
+The oracle compares projected number bits including signed zero.
+No operation returns a computed floating-point value. Numeric literals
+in an ordinary Rust syntax file are finite.
 
-The group implementation has 1,680 K lines. Scaffolding excluded from
-coverage includes 1,507 oracle lines (Rust, K, Python and JavaScript)
-and 775 adapter lines (754 Rust and 21 Python), counted with `wc -l`
+The group implementation has 1,696 K lines. Scaffolding excluded from
+coverage includes 1,738 oracle lines (Rust, K, Python and JavaScript)
+and 800 adapter lines (779 Rust and 21 Python), counted with `wc -l`
 without vectors, generated bindings, the shell entry point or shared
 lead helpers. See the [study](research.md) and [report](REPORT.md).
