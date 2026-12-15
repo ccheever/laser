@@ -1,0 +1,127 @@
+{
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": [
+    "$LASER build $BUILD/unit.lsrk --lean --release --emit-abi $BUILD/abi --static-lib $BUILD/libunit.a --json",
+    "rustc --version",
+    "rustc --edition=2021 -O $BUILD/main.rs -L $BUILD -l static=unit -o $BUILD/ref",
+    "$BUILD/ref advance",
+    "$BUILD/ref delivered",
+    "$BUILD/ref delivered_kind",
+    "$BUILD/ref facts",
+    "$BUILD/ref state_holds",
+    "$BUILD/ref",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER test $BUILD/test.lsrk --pilot-fuel 200000000 --json",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm"
+  ],
+  "approved": 62,
+  "residual": 31,
+  "source_sha256": "3396ca44e1f0df008a34a216f1c98f5019506bbe843d1f9958419513a1fa1373",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "comparisons": {
+    "holds": 1000000,
+    "number": 1000000,
+    "delivered": 1000000,
+    "kind": 1000000,
+    "launch": 1000000,
+    "clocks": 10000
+  },
+  "bypasses": [
+    "advance",
+    "delivered",
+    "delivered_kind",
+    "facts",
+    "state_holds"
+  ],
+  "vectors": 317,
+  "vectors_sha256": "369a9a89666d2a73cb04e1ab8b6dd7220a1725caed856fcd59e60eb122378688",
+  "wasm": 40,
+  "tests": 40,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "refused": [
+    [
+      "s.len!=17",
+      "s.len!=16"
+    ],
+    [
+      "s[1]==43",
+      "s[1]==45"
+    ],
+    [
+      "d==16",
+      "d==15"
+    ],
+    [
+      "mode<2",
+      "mode<1"
+    ],
+    [
+      "f64_from_bits(x)>=",
+      "f64_from_bits(x)>"
+    ],
+    [
+      "f64_from_bits(x)<=",
+      "f64_from_bits(x)<"
+    ],
+    [
+      "b\"ExpectMediaSessionAction\"",
+      "b\"ExpectMediaSessionActioN\""
+    ],
+    [
+      "end-start>=12",
+      "end-start>12"
+    ],
+    [
+      "steps>=16",
+      "steps>=15"
+    ],
+    [
+      "requests>cursor",
+      "requests>=cursor"
+    ],
+    [
+      "cursor=requests",
+      "cursor=old"
+    ],
+    [
+      "key[n+2]=67",
+      "key[n+2]=68"
+    ],
+    [
+      "if same: return k+1",
+      "if same: return k+2"
+    ]
+  ]
+}

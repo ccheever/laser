@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+semantics/difftest/src/launch.rs,53,src,partial,2,script.lsrk,"K normalizes and looks up launch facts and errors. Rust owns synchronization, storage, Bun calls, UTF-8 loss handling and serde_json [f64;2]."
+semantics/difftest/src/script.rs,650,src,partial,2,script.lsrk,"K checks step vocabulary, literal membership and bounds. Rust retains event rendering, syntax and JSON literal decoding, script construction and stops."
+semantics/difftest/src/settle.rs,297,src,partial,2,script.lsrk,"K controls the 16-step request clock, bounded result and delivered detection. Rust drives settlement, until/land expansion, JSON literals and diagnostics."
