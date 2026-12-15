@@ -254,3 +254,16 @@ residual checks. The combined build joined 107 sources defining 2,485
 symbols. Lean approved 6,828 of 11,859 sites per target. The 754,318-byte
 Wasm module had 1,671 exports and no imports. All 61 layout API paths
 occurred once across the group ledgers, including these seven.
+
+The full gate used a fresh Cargo target and `git archive` of 3eaeef543.
+The same 30,218-file comparison passed. The runner wrote its evidence in
+scratch. The joined digest, all five source files, adapter and oracle
+matched the working copy before the report was committed. On Linux
+x86-64, rustc 1.100.1 and compiler 2f0700f0, all 195 vector tests and
+27 private tests passed native optimization, ASan/UBSan and Pilot. The
+standalone Wasm runner matched all 188 inputs. All 66 seeded faults were
+rejected on each K test build. The Cargo overlay passed 112 exact-layout
+and 67 exact-layout-flex tests with no ignored or failed tests. The
+[evidence](evidence.json) includes the host, compiler, Rust version,
+digests, rejection payloads and skipped calls. The Apple host branch
+has not been run on this machine.
