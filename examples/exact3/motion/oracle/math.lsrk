@@ -1,0 +1,21 @@
+fn motion_math_difference() -> u32:
+	facets no_gc, fuel
+	let data=MOTION_MATH_VECTORS
+	if not MOTION_MATH_LIBM_PINNED_VERSION.eq_at(0, b"0.2.16"): return 1
+	let count=data.len/56
+	if count==0 or data.len%56!=0: return 2
+	for i in 0..<count:
+		let p=i*56
+		let x=f64_from_bits(data.read_u64_le(p))
+		if f64_to_bits(motion_math_exp(x))!=data.read_u64_le(p+8): return p+8
+		if f64_to_bits(motion_math_expm1(x))!=data.read_u64_le(p+16): return p+16
+		if f64_to_bits(motion_math_sin(x))!=data.read_u64_le(p+24): return p+24
+		if f64_to_bits(motion_math_cos(x))!=data.read_u64_le(p+32): return p+32
+		if f64_to_bits(motion_math_ln(x))!=data.read_u64_le(p+40): return p+40
+		if f64_to_bits(motion_math_sqrt(x))!=data.read_u64_le(p+48): return p+48
+	return 0
+
+@export_abi
+pub fn test_motion_math() -> bool:
+	facets no_gc, fuel
+	return motion_math_difference()==0

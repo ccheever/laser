@@ -16,5 +16,5 @@ bash oracle/reference.sh 2>&1 | tee "$D/reference.log"
 bash oracle/run.sh 2>&1 | tee "$D/svg.log"
 python3 oracle/mutate.py 2>&1 | tee "$D/mutations.log"
 bash oracle/integrate.sh 2>&1 | tee "$D/integration.log"
-test "$SVG_PIN" = "$(cat "$KPORT/compiler-pin")"
+test "$SVG_PIN" = "$(cat "$KPORT/compiler-pin")" || { echo "Compiler changed during run" >&2; exit 1; }
 python3 oracle/evidence.py

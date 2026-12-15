@@ -5,7 +5,7 @@ fn loc_table(edit a: Slice[u32], config: Slice[u8]) -> u32:
   let redirects=loc_list(edit a: a)
   a[6]=redirects
   let text=loc_lit(edit a: a, b: config)
-  if not loc_valid(a: a, s: text): return loc_error(edit a: a, code: 4, detail: b"input", fix: b"encode valid UTF-8 text")
+  if base_validate(config)!=as_u64(config.len): return loc_error(edit a: a, code: 4, detail: b"input", fix: b"encode valid UTF-8 text")
   var line=loc_head(a: a, xs: loc_split(edit a: a, s: text, c: 10, start: 0))
   while line!=0 and not loc_failed(a):
     let s=loc_key(a: a, e: line)

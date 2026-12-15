@@ -1,0 +1,7 @@
+left-=1	left=0
+right-=1	right=left
+column=1	column=2
+if left==right:	if left!=right:
+h^255	h^254
+if sha[i*2]!=	if sha[i*2]==
+not clear and present	clear and present

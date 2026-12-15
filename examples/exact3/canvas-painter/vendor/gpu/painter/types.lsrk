@@ -1,0 +1,33 @@
+record gp_P:
+	x: f32
+	y: f32
+
+record gp_T:
+	a: f32
+	b: f32
+	c: f32
+	d: f32
+	e: f32
+	f: f32
+
+record gp_D:
+	x: f64
+	y: f64
+
+record gp_Curve:
+	a: gp_P
+	b: gp_P
+	c: gp_P
+	d: gp_P
+	depth: u32
+
+record gp_Contour:
+	start: u32
+	end: u32
+	closed: bool
+
+record gp_Verb:
+	tag: u32
+	a: gp_P
+	b: gp_P
+	c: gp_P

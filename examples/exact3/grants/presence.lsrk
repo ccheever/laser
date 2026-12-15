@@ -1,4 +1,4 @@
-fn gr_policy(s: Slice[u8]) -> u32:
+pub fn gr_policy(s: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if gr_eq(a: s,b: b"user-presence"): return 1
 	if gr_eq(a: s,b: b"biometry-any"): return 2
@@ -6,7 +6,7 @@ fn gr_policy(s: Slice[u8]) -> u32:
 	if gr_eq(a: s,b: b"device-credential"): return 4
 	return 0
 
-fn gr_policy_word(id: u32,edit dst: Slice[u8],p: u32) -> u32:
+pub fn gr_policy_word(id: u32,edit dst: Slice[u8],p: u32) -> u32:
 	facets no_gc, fuel
 	if id==1: return gr_put(edit dst:,p:,s: b"user-presence")
 	if id==2: return gr_put(edit dst:,p:,s: b"biometry-any")
@@ -14,7 +14,7 @@ fn gr_policy_word(id: u32,edit dst: Slice[u8],p: u32) -> u32:
 	if id==4: return gr_put(edit dst:,p:,s: b"device-credential")
 	return gr_NONE
 
-fn gr_platform(s: Slice[u8]) -> u32:
+pub fn gr_platform(s: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if gr_eq(a: s,b: b"apple.accessible=whenPasscodeSetThisDeviceOnly"): return 1
 	if gr_eq(a: s,b: b"apple.accessible=whenUnlockedThisDeviceOnly"): return 2
@@ -119,3 +119,17 @@ pub fn gr_line_presence(s: Slice[u8],edit name: Slice[u8]) -> u64:
 	if value==0 or (value>>32)!=0: return 0
 	let n=gr_put(edit dst: name,p: 0,s: s.tail(w.c).take(w.d-w.c))
 	return (as_u64(n)<<32)|value
+
+// A typed array element is a single token, including whitespace and NULs.
+pub fn gr_presence_push(value: u32,word: Slice[u8],edit error: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not gr_utf8(word): return 18446744073709551615
+	var next=value
+	let code=gr_presence_step(s: word,edit value: next)
+	if code!=0: return as_u64(gr_presence_error(s: word,code:,edit dst: error))<<32
+	return as_u64(next)
+
+pub fn gr_presence_name(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let w=gr_words(s)
+	return w.c

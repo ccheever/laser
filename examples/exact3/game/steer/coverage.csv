@@ -1,0 +1,15 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/steer/examples/steer_digest.rs,10,example,untouched,0,,Pending
+game/steer/examples/steer_digest_wasm.rs,11,example,untouched,0,,Pending
+game/steer/src/behaviours.rs,434,src,untouched,0,,Pending
+game/steer/src/lib.rs,234,src,untouched,0,,Pending
+game/steer/src/motion.rs,347,src,untouched,0,,Pending
+game/steer/src/refusal.rs,78,src,untouched,0,,Pending
+game/steer/src/school.rs,403,src,untouched,0,,Pending
+game/steer/tests/allocations.rs,187,test,untouched,0,,Pending
+game/steer/tests/common/script.rs,254,test,untouched,0,,Pending
+game/steer/tests/delivery_refusals.rs,217,test,untouched,0,,Pending
+game/steer/tests/edges.rs,795,test,untouched,0,,Pending
+game/steer/tests/laws.rs,1313,test,untouched,0,,Pending
+game/steer/tests/scratch_correctness.rs,483,test,untouched,0,,Pending
+game/steer/tests/steer.rs,1494,test,untouched,0,,Pending

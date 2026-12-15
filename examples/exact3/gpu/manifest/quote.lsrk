@@ -20,16 +20,9 @@ fn gm_quote(s: Slice[u8], p, n: u32, edit dst: Slice[u8], at: u32) -> u32:
 	var i: u32=0
 	while i<n:
 		let start=i
-		var c=as_u32(s.at(p+i))
-		i+=1
-		if c>=128:
-			var k: u32=1
-			if c>=224: k=2
-			if c>=240: k=3
-			c=c&(63>>k)
-			for j in 0..<k:
-				c=(c<<6)|(as_u32(s.at(p+i))&63)
-				i+=1
+		let scalar=base_scalar(s:, at: p+i)
+		var c=as_u32(scalar)
+		i=as_u32(scalar>>32)-p
 		if c==34 or c==92 or c==0 or c==9 or c==10 or c==13:
 			pos=gm_put(edit dst:, at: pos, v: 92, n: 1)
 			if c==0: c=48

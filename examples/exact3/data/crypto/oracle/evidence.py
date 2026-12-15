@@ -18,7 +18,7 @@ if phase != "reference":
     data = old
 
 def counts():
-    totals = re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored",log)
+    totals = re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored; 0 measured; 0 filtered out",log)
     assert totals and sum(int(p) for p,i in totals)>0
     return dict(passed=sum(int(p) for p,i in totals),ignored=sum(int(i) for p,i in totals))
 
@@ -35,7 +35,7 @@ elif phase=="build":
         for target,(x,y) in zip(["native64","wasm32"],pairs)})
     data["replay"]=dict(command=command,three_arm_passed=int(arms[1]),wasm_passed=wasm,
         vectors=int(re.search(r"(\d+) vector operations",log)[1]),
-        differential=[line for line in log.splitlines() if "comparisons" in line or "draws," in line])
+        differential=[line for line in log.splitlines() if "comparisons" in line or "draws," in line or "distinct verifier calls" in line or "origins passed" in line])
 elif phase=="mutate":
     killed=log.count("mutation refused")
     assert killed>0

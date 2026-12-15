@@ -26,3 +26,16 @@ the brief's final empty field. Both were corrected.
 No extra dependency port or base helper was needed. The joined module
 uses fixed-width lengths and byte counts following LLP 0041.004. Lean
 counts include both vendors. They cover checked sites, not CRC results.
+
+## Headers, entries and projections
+
+[observed] On compiler dc92ac9b the joined module verified on both
+targets. Vectors now include the eight LATER pairs from checks/headers.rs,
+cuts through the checksum, wrong identity and kind, six admission inputs,
+empty and deleted values, overlong and reserved keys, dirty padding and
+both manifest log orders. Private helpers use the original format.rs
+and format/native.rs via scratch links. Public operations use the locked
+crate. The 16-table Castagnoli update consumes one 16 KiB work area per
+active builder, with scalar tails. No separate performance claim.
+The compiler's integer field imports cannot transport SwSlot with its
+nested references, boolean fields or the signatures of the providers.

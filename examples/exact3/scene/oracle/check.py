@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 import join
+from counts import counts
 
 src = Path(__file__).resolve().parents[1]
 env = os.environ
@@ -54,7 +55,7 @@ def harvest():
     results["vectors"]={}
     for name in join.vectors:
         data=Path(name+".bin").read_bytes()
-        results["vectors"][name]={"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()}
+        results["vectors"][name]={**counts(name,data),"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()}
     join.assemble()
     save()
 
@@ -103,6 +104,7 @@ item["passed"]=int(re.search(r"(\d+) wasm32 tests passed",out).group(1))
 print(out.strip())
 item,out=run(2,"mutation",["python3",src/"oracle/mutate.py"])
 item["rejected"]=int(re.search(r"(\d+) mutations rejected",out).group(1))
+item["modules"]=dict(Counter(re.findall(r"^(\w+) \d+ FAIL test_scene_",out,re.M)))
 print(out.strip())
 results["standalone_checks_passed"]=True
 rows=list(csv.DictReader((src/"coverage.csv").open()))

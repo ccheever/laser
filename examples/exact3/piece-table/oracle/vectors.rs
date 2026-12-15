@@ -101,4 +101,34 @@ fn extra() {
         source_lines("a.rs", &format!("/*{}*/\n\"a\n//x\n\"\n'😀'", x));
     }
     let _=ceilings("[[piece]]\npath='p'\nceiling=9223372036854775807\ngrow=[[9223372036854775807,'a'],[1,'b']]\n");
+    for v in [
+        "",
+        "01",
+        "9223372036854775808",
+        "-9223372036854775809",
+        "18446744073709551616",
+        "3.5",
+        "1979-05-27",
+        "1e-9",
+        "nan",
+        "inf",
+    ] {
+        let _ = ceilings(&format!("[[piece]]\npath='p'\nceiling={v}\n"));
+    }
+    for v in [
+        "1.0",
+        "-3e-7",
+        "1979-05-27T07:32:00Z",
+        "2024-02-29",
+        "07:32:00.1",
+    ] {
+        let _ = ceilings(&format!("piece=[{{path='p',ceiling=4,metadata={v}}}]"));
+    }
+    let a = "[[piece]]\npath='p'\nceiling=1\ngrow=[[2,'extra']]\nmeta.name='k'\nmeta.flags=[1,2]\n";
+    let b = "[['piece']]\npath='p'\nceiling=3\ngrow=[]\n[piece.meta]\nflags=[1,2]\nname='k'\n";
+    let _ = transition(a, b);
+    let _ = transition(a, &b.replace("'k'", "'z'"));
+    let _ = ceilings("piece=[{path='a',ceiling=3,foo.a=[1,2],foo.b=true}]");
+    let _ =
+        ceilings("[[piece]]\npath='a'\nceiling=2\n[[piece.info]]\nb=true\n[[piece.info]]\nb=false");
 }

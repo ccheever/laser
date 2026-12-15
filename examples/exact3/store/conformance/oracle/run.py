@@ -19,6 +19,12 @@ def run(*args, cwd=s, negative=False):
         raise SystemExit(f"unexpected status {p.returncode}: {cmd}")
     return p.stdout
 
+if sys.argv[1:]==['bench']:
+    paths=[here/'vendor/api'/f'{name}.lsrk' for name in ['bytes','api','batch','utf8']]
+    paths+=sorted(here.glob('*.lsrk'))
+    (s/'store.lsrk').write_text('\n'.join(f.read_text() for f in paths))
+    run(laser,'build','store.lsrk','--release','--lean','--target=native64','--emit-abi','abi')
+    exec((here/'oracle/integrate.py').read_text())
 if not ref.exists():
     shutil.copytree(root/'rust',ref,symlinks=True)
 pkg = ref/'store'/crate
@@ -27,22 +33,34 @@ example.mkdir(parents=True,exist_ok=True)
 shutil.copy(here/'oracle/main.rs', example/'main.rs')
 vectors = run('cargo','run','--offline','--locked','--release','-p','exact-store-'+crate,'--example','vectors',cwd=ref)
 (here/'oracle/vectors.txt').write_text(vectors)
+import struct
+schedules={}
 tests=[]
 for i, line in enumerate(vectors.splitlines()):
     name,*v = line.split()
     if name=='pick':
         seed,width,answer=v
         body=f'var stream=ScStream(state: {seed})\n\treturn sc_pick(edit stream:, width: {width})=={answer}'
+    elif name=='schedule':
+        seed,step,n,h=map(int,v)
+        schedules.setdefault(seed,bytearray()).extend(struct.pack('<IIQ',step,n,h))
+        continue
     elif name=='cell':
         k,n,limit,answer=v
         body=f'return sq_cell(key: {k}, value: {n}, local: {limit})=={answer}'
     else:
         raise ValueError(line)
     tests.append(f'pub fn test_{name}_{i}() -> bool:\n\tfacets no_gc, fuel\n\t{body}\n')
-code='\n'.join(f.read_text() for f in sorted(here.glob('*.lsrk')))
+for seed, data in schedules.items():
+    expected=''.join(f'\\x{x:02x}' for x in data)
+    tests.append(f'pub fn test_schedule_{seed}() -> bool:\n\tfacets no_gc, fuel\n\treturn sc_replay(seed: {seed}, expected: b"{expected}")\n')
+files=[here/'vendor/api'/f'{name}.lsrk' for name in ['bytes','api','batch','utf8']]
+files+=sorted(here.glob('*.lsrk'))
+code='\n'.join(f.read_text() for f in files)
+replay=(here/'oracle/replay.lsrk').read_text()
 (s/'store.lsrk').write_text(code)
 def test(code, negative=False):
-    (s/'tests.lsrk').write_text(code+'\n'+'\n'.join(tests))
+    (s/'tests.lsrk').write_text(code+'\n'+replay+'\n'+'\n'.join(tests[:79] if negative else tests))
     r=json.loads(run(laser,'test','tests.lsrk','--json',negative=negative))
     if negative:
         assert r['failed']>0
@@ -51,6 +69,10 @@ def test(code, negative=False):
     return r
 r=test(code)
 evidence['rung2']=dict(arms=r['arms'], passed=r['passed'], mutations=[])
+run(laser,'build','tests.lsrk','--release','--lean','--target=wasm32',
+    '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152','-o','tests.wasm')
+evidence['wasm_tests']=int(run('node',here/'oracle/wasm.js'))
+assert evidence['wasm_tests']==len(tests)
 for line in (here/'oracle/mutations.tsv').read_text().splitlines():
     name, a, b = line.split('\t')
     assert code.count(a)==1, a
@@ -65,5 +87,6 @@ for target in targets:
     evidence['rung1'][target]=dict(approved=r['lean_approved_sites'], residual=r['lean_total_sites']-r['lean_approved_sites'])
     flags=['--emit-abi','abi'] if target=='native64' else ['-o','store.wasm']
     run(laser,'build','store.lsrk','--release','--lean','--target='+target,*flags)
+exec((here/'oracle/integrate.py').read_text())
 (here/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(evidence)

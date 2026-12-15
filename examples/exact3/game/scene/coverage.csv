@@ -1,0 +1,29 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/scene/examples/described_seed.rs,19,example,untouched,0,,Rust reference
+game/scene/examples/digest/mod.rs,92,example,untouched,0,,Rust reference
+game/scene/examples/scene_digest_wasm.rs,32,example,untouched,0,,Rust reference
+game/scene/src/bundle.rs,118,src,untouched,0,,Rust reference
+game/scene/src/keys.rs,221,src,untouched,0,,Rust reference
+game/scene/src/lib.rs,352,src,untouched,0,,Rust reference
+game/scene/src/refusal.rs,37,src,untouched,0,,Rust reference
+game/scene/src/resolve.rs,788,src,untouched,0,,Rust reference
+game/scene/src/spawn.rs,294,src,partial,2,spawn.lsrk,SceneId and PrefabId names only
+game/scene/src/tables.rs,173,src,untouched,0,,Rust reference
+game/scene/tests/bundle.rs,63,test,untouched,0,,Rust reference
+game/scene/tests/common/mod.rs,259,test,untouched,0,,Rust reference
+game/scene/tests/content_ceiling.rs,60,test,untouched,0,,Rust reference
+game/scene/tests/convert.rs,333,test,untouched,0,,Rust reference
+game/scene/tests/cost.rs,245,test,untouched,0,,Rust reference
+game/scene/tests/current.rs,56,test,untouched,0,,Rust reference
+game/scene/tests/holes.rs,320,test,untouched,0,,Rust reference
+game/scene/tests/hostile.rs,337,test,untouched,0,,Rust reference
+game/scene/tests/lantern.rs,66,test,untouched,0,,Rust reference
+game/scene/tests/lifecycle.rs,110,test,untouched,0,,Rust reference
+game/scene/tests/look_boundary.rs,456,test,untouched,0,,Rust reference
+game/scene/tests/probe/mod.rs,193,test,untouched,0,,Rust reference
+game/scene/tests/resolve.rs,399,test,untouched,0,,Rust reference
+game/scene/tests/spawn.rs,322,test,untouched,0,,Rust reference
+game/scene/tests/spawn_cost.rs,297,test,untouched,0,,Rust reference
+game/scene/tests/spawn_measure.rs,99,test,untouched,0,,Rust reference
+game/scene/tests/suite.rs,47,test,untouched,0,,Rust reference
+game/scene/tests/tables.rs,118,test,untouched,0,,Rust reference
