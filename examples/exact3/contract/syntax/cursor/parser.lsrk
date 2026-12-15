@@ -388,3 +388,17 @@ pub fn cs_p_call_step(start, last, child: u32, tokens: Slice[u32], text: Slice[u
   state[3]=p.last
   state[4]=key
   return CsResult(status: r.status, value: size)
+
+// Standalone token projections share the exact spelling used inside
+// syntax diagnostics. A short destination does not publish a prefix.
+@export_abi
+pub fn cs_p_spelling(row: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+  if row.len!=11 or row[0]>CS_T_EOF: return CS_NONE
+  if row[6]>row[7] or row[7]>text.len: return CS_NONE
+  let t=cs_token_at(tokens: row, idx: 0)
+  return cs_p_describe(t:, text:, edit dst:, pos: 0)
+
+@export_abi
+pub fn cs_p_repeated(line, col: u32, what, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  let first=CsSpan(line:, col:, end_col: col, source_id: 0, expression: 0)
+  return cs_p_duplicate(what:, name:, first:, edit dst:)

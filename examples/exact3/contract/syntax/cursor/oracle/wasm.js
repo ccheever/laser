@@ -1265,3 +1265,56 @@ const signatureCases=repairCases("signatures",(u32,bytes,span)=>{
   }
 })
 console.log(signatureCases,"Wasm signatures,",sigParams,"parameters,",sigErrors,"errors,",sigShort,"short loans matched")
+{
+  let labels=0, indents=0, short=0
+  function render(run,expected) {
+    assert.equal(run(expected.length-1),0)
+    assert.equal(words[24],0xffffffff)
+    short++
+    assert.equal(run(expected.length),0)
+    assert.equal(words[24],expected.length)
+    assert(mem.subarray(addr,addr+expected.length).equals(expected))
+  }
+  repairCases("expected",(u32,bytes)=>{
+    const src=bytes(), mode=u32(), end=u32()
+    bytes()
+    const expected=bytes()
+    if(mode!==0 && mode!==8) return
+    mem.set(src,source)
+    assert.equal(api.laser_cs_lex(pair(0,source,src.length),1,1,0,0,
+      pair(1,raw,8192),pair(2,leaves,8192),pair(3,nodes,140),
+      pair(4,order,65536),pair(5,stack,8192),out),0)
+    assert.equal(words[24],0)
+    const size=words[27], len=words[29]
+    for(let i=0;i<size;i++) {
+      const indent=Number(mem.readUInt32LE(leaves+44*i)===7)
+      assert.equal(api.laser_cs_p_indent(i,pair(0,leaves,size*11),out),0)
+      assert.deepEqual([...words.slice(24,26)],[indent,i+indent])
+      indents++
+    }
+    const row=pair(0,leaves+44*end,11), text=pair(1,order,len)
+    render(n=>api.laser_cs_p_spelling(row,text,pair(2,addr,n),out),expected)
+    labels++
+  })
+  const duplicates=repairCases("dups",(u32,bytes)=>{
+    const count=u32(), first=bytes()
+    for(let i=1;i<count;i++) bytes()
+    u32()
+    bytes()
+    const expected=bytes()
+    mem.write("component",source)
+    mem.set(first,events)
+    render(n=>api.laser_cs_p_repeated(1,3,pair(0,source,9),pair(1,events,first.length),
+      pair(2,addr,n),out),expected)
+  })
+  const constructs=["slot","if","each","A long name","π"]
+  for(const name of constructs) {
+    const size=mem.write(name,source)
+    const run=(count,n)=>api.laser_cs_p_required(count,pair(0,source,size),pair(1,addr,n),out)
+    render(n=>run(0,n),Buffer.from("\x60"+name+"\x60 needs a non-empty indented body"))
+    assert.equal(run(2,0),0)
+    assert.equal(words[24],0)
+  }
+  console.log(labels,"Wasm spellings,",duplicates,"duplicates,",indents,"indents,",
+    constructs.length,"required blocks,",short,"short loans matched")
+}

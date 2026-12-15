@@ -981,3 +981,28 @@ pub fn test_cs_cursor_signature_step() -> bool:
   params[0]=4
   let invalid=cs_p_signature_step(head: 0, pos: 4, mode: 1, count: 1, tokens: rows, text: bytes, edit params: params.as_mut_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
   return invalid.status==CS_NONE
+
+pub fn test_cs_cursor_printed() -> bool:
+  var rows: FixedArray[u32, 33]=fixed_new()
+  var dst: FixedArray[u8, 128]=fixed_new()
+  rows[0]=CS_T_INDENT
+  rows[11]=CS_T_IDENT
+  rows[18]=3
+  rows[22]=CS_T_EOF
+  let open=cs_p_indent(start: 0, tokens: rows.as_slice())
+  let same=cs_p_indent(start: 1, tokens: rows.as_slice())
+  if open.status!=1 or open.value!=1 or same.status!=0 or same.value!=1: return false
+  let bad=cs_p_indent(start: 0, tokens: rows.as_slice().take(22))
+  if bad.status!=CS_NONE: return false
+  let word=cs_p_spelling(row: rows.as_slice().tail(11).take(11), text: b"key", edit dst: dst.as_mut_slice())
+  if word!=5 or not cs_matches(data: dst.as_slice(), pos: 0, word: b"\x60key\x60"): return false
+  let invalid=cs_p_spelling(row: rows.as_slice().tail(11).take(11), text: b"ke", edit dst: dst.as_mut_slice())
+  if invalid!=CS_NONE: return false
+  let n=cs_p_repeated(line: 22, col: 7, what: b"name", name: b"foo", edit dst: dst.as_mut_slice())
+  if n==CS_NONE or not cs_matches(data: dst.as_slice().take(n), pos: 0, word: b"name \x60foo\x60 is declared twice; first declared at 22:7"): return false
+  let ok=cs_p_required(count: 2, construct: b"slot", edit dst: dst.as_mut_slice().take_mut(0))
+  if ok!=0: return false
+  let need=cs_p_required(count: 0, construct: b"slot", edit dst: dst.as_mut_slice())
+  if need==CS_NONE or not cs_matches(data: dst.as_slice().take(need), pos: 0, word: b"\x60slot\x60 needs a non-empty indented body"): return false
+  let short=cs_p_required(count: 0, construct: b"slot", edit dst: dst.as_mut_slice().take_mut(need-1))
+  return short==CS_NONE

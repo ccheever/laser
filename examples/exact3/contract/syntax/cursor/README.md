@@ -779,3 +779,16 @@ and its refinement and resume with mode 2. Status 46 starts an
 indented function body. For 47 read an expression and its line ending.
 On a diagnostic, the result value gives the message length. The
 duplicate points at the previous token. Other failures use the cursor.
+
+## Plain blocks and diagnostics
+
+cs_p_indent consumes only an indent and returns status one on a
+match. A missing indent returns zero and the original position.
+cs_p_required returns zero for a nonempty body and writes the
+required-block diagnostic for an empty one. This parser has no
+slashdash item rule. Its message includes the word "indented".
+
+cs_p_spelling formats one eleven-word token row. cs_p_repeated
+takes the line and column of the first declaration and the kind and
+name of the repeated declaration. Both return the message size in
+bytes or CS_NONE for a failed loan.

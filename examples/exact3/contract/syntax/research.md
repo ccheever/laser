@@ -1366,3 +1366,20 @@ queries. Both targets approved 650 of 1,138 sites with 488 residual.
 The full cursor check at that revision passed 78 parity tests, 372
 mutations and 168 integrations. Both targets approved 1,796 of 2,943
 sites with 1,147 residual.
+
+## Plain blocks and token descriptions
+
+The original Wasm probe for invalid line mode 4 returned [0, 0]
+instead of [4294967295, 0] after the first indent change. Preserved
+the line ABI and added cs_p_indent. Plain block and required block
+callbacks now share that entry. K also renders standalone token
+descriptions and duplicate messages using the ordinary parser printers.
+
+The installed parser replayed all 145 expectation vectors and ten
+duplicate vectors byte for byte. Wasm matched 22 descriptions, ten
+duplicate messages, 69 indent probes, five required block cases and
+37 short loans. All 83 parity and 168 integration tests passed. The
+targeted runner initially matched nine names including printed_type.
+All eight new mutations, printed_type and the older body_empty
+selector with additional context were rejected. Both targets approved
+1,878 of 3,043 sites with 1,165 residual.

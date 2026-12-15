@@ -227,3 +227,29 @@ replace("parser.rs", "    fn action(&mut self, comp_name:",
 replace("parser.rs", "    /// " + chr(96) + "fn name(param:",
         "    /// One line of " + chr(96) + "attr=literal",
         (adapter / "signatures.rs").read_text() + "\n")
+replace("parser.rs", "fn duplicate<T>(", "impl Parser<'_> {", "")
+replace("parser.rs", "fn describe(k: &TokenKind)", "// Thin projections in the integration copy.",
+        (adapter / "printed.rs").read_text() + "\n")
+replace("parser.rs", "        if !matches!(self.peek_kind(), TokenKind::Indent) {",
+        "        self.block_rest(item)", """        let (tokens, _) = self.loan.get_or_init(|| self.token_window(0, self.tokens.len()));
+        let r = syntax_ffi::cs_p_indent(self.pos.try_into().unwrap(), tokens).unwrap();
+        assert!(r.status <= 1);
+        self.pos = r.value as usize;
+        if r.status == 0 { return Ok(Vec::new()); }
+""")
+replace("parser.rs", "        let body = self.block(item)?;", "    // ---- declarations", """        let body = self.block(item)?;
+        let mut dst = vec![0; construct.len() + 64];
+        let n = syntax_ffi::cs_p_required(
+            body.len().try_into().unwrap(), construct.as_bytes(), &mut dst,
+        ).unwrap();
+        assert_ne!(n, u32::MAX);
+        if n == 0 { return Ok(body); }
+        dst.truncate(n as usize);
+        Err(SyntaxError {
+            id: "syntax-empty-block",
+            message: String::from_utf8(dst).unwrap(),
+            span,
+        })
+    }
+
+""")

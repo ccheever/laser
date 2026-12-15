@@ -272,7 +272,7 @@ seeds=[
     ('body_order', 'events[i*4+3]=seq+i', 'events[i*4+3]=i', 'cursor_body_retry'),
     ('body_brace', 'let why=CsResult(status: CS_IF_BODY_BRACE', 'let why=CsResult(status: CS_IF_BRACE', 'blocks'),
     ('body_newline', 'value=cs_p_newline_message(tokens:, text:, id: p.pos, edit dst:)', 'value=cs_p_newline_message(tokens:, text:, id: 0, edit dst:)', 'blocks'),
-    ('body_empty', 'pos: n, src: construct)', 'pos: n, src: b"bad")', 'blocks'),
+    ('body_empty', 'pos: n, src: construct)\n    value=cs_bytes', 'pos: n, src: b"bad")\n    value=cs_bytes', 'blocks'),
     ('body_disabled', 'code=cs_p_block_next(edit p:, tokens:, text:, edit frame: frame.as_mut_slice())', 'code=CS_P_DONE', 'blocks'),
     ('body_child', 'let item=CsResult(status: CS_OK, value: child)', 'let item=CsResult(status: CS_OK, value: 1)', 'blocks'),
     ('body_required', 'required: required!=0, edit events:)', 'required: required==0, edit events:)', 'blocks'),
@@ -410,5 +410,13 @@ seeds=[
     ('sigstep_retry', 'action: mode==1, r:, edit dst:)\n    if n==CS_NONE: return invalid', 'action: mode==1, r:, edit dst:)\n    if n==CS_NONE: return r', 'cursor_signature_step'),
     ('sigstep_name', 'if p.pos>head+1: state[1]=head+1', 'if p.pos>head+1: state[1]=head', 'cursor_signature_step'),
     ('sigstep_body', 'if mode==2:\n    r=cs_p_fn_body', 'if mode==3:\n    r=cs_p_fn_body', 'cursor_signature_step'),
+    ('printed_indent', 'if tokens[start*11]!=CS_T_INDENT:', 'if tokens[start*11]==CS_T_INDENT:', 'cursor_printed'),
+    ('printed_step', 'return CsResult(status: 1, value: start+1)', 'return CsResult(status: 1, value: start)', 'cursor_printed'),
+    ('printed_spelling', 'row[7]>text.len: return CS_NONE', 'row[7]>=text.len: return CS_NONE', 'cursor_printed'),
+    ('printed_offset', 'let t=cs_token_at(tokens: row, idx: 0)\n  return cs_p_describe(t:, text:, edit dst:, pos: 0)', 'let t=cs_token_at(tokens: row, idx: 0)\n  return cs_p_describe(t:, text:, edit dst:, pos: 1)', 'cursor_printed'),
+    ('printed_column', 'let first=CsSpan(line:, col:, end_col: col, source_id: 0, expression: 0)', 'let first=CsSpan(line:, col: line, end_col: col, source_id: 0, expression: 0)', 'cursor_printed'),
+    ('printed_label', 'return cs_p_duplicate(what:, name:, first:, edit dst:)', 'return cs_p_duplicate(what: name, name:, first:, edit dst:)', 'cursor_printed'),
+    ('printed_required', 'if count!=0: return 0\n  var n=cs_bytes', 'if count==0: return 0\n  var n=cs_bytes', 'cursor_printed'),
+    ('printed_construct', 'return cs_bytes(edit dst:, pos: n, src: b"\\x60 needs a non-empty indented body")', 'return cs_bytes(edit dst:, pos: n, src: b"\\x60 needs a non-empty body")', 'cursor_printed'),
 ]
 run(tests,seeds)
