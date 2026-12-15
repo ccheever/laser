@@ -91,8 +91,8 @@ Rust vector and call each package function. This instrumentation never
 enters the static library used for integration or measurement.
 
 The adapter in `oracle/adapter` is 433 lines including its build script.
-The oracle and benchmark use 901 Rust lines. The drivers use 529 Python
-and 61 JavaScript lines. The 93 private K test lines, generated bindings,
+The oracle and benchmark use 905 Rust lines. The drivers use 551 Python
+and 61 JavaScript lines. The 147 private K test lines, generated bindings,
 vectors, dependency snapshots and scaffolding are excluded from port totals.
 The [evidence](evidence.json) lists commands and counts. The [study](research.md)
 describes the limits of the comparison.

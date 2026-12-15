@@ -14,11 +14,14 @@ def pin(name,checkout):
 
 compiler_dir=Path(laser).parent
 compiler_pin=pin("compiler",compiler_dir)
+compiler_hash=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 mode=sys.argv[1:]
 if mode not in ([], ['build'], ['bench']):
     sys.exit('usage: check.sh [build|bench]')
 tmp = Path(env['CARGO_TARGET_DIR']).resolve() / ('background' + ('-'+mode[0] if mode else ''))
 tmp.mkdir(exist_ok=True, parents=True)
+if not mode:
+    (tmp/'evidence.json').unlink(missing_ok=True)
 def lit(s):
     return 'b"' + ''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in (s if isinstance(s,bytes) else s.encode())) + '"'
 
@@ -115,7 +118,7 @@ if mode==['bench']:
 
 evidence=dict(rust_pin=pin("exact3",rust),
     compiler_pin=compiler_pin,
-    compiler_sha256=sha(Path(laser).read_bytes()),source_sha256=sha(src.encode()),
+    compiler_sha256=compiler_hash,source_sha256=sha(src.encode()),
     lean_sha256=sha(Path(env['LASER_LEAN_CHECK']).read_bytes()),
     rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),host=platform.platform(),
     rung1=dict(commands=commands,functions=proof['total_fns'],approved=proof["lean_approved_sites"],
@@ -153,6 +156,7 @@ from trace_calls import trace
 hits=trace(tmp,tree,src,run,cargo,vectors)
 evidence['rung3']=dict(commands=commands,crates=counts,limit_tests=4,adapter_vectors=len(rows),functions_hit=hits)
 assert compiler_pin==pin("compiler",compiler_dir)
+assert evidence["rust_pin"]==pin("exact3",rust)
 assert evidence["compiler_sha256"]==sha(Path(laser).read_bytes())
 (tmp/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(json.dumps(counts))

@@ -162,6 +162,8 @@ fn redirects() {
     ] {
         record(&g, &[url]);
     }
+    record(&g, &["https://api.example", "https://bad.example", "broken"]);
+    record(&g, &["broken", "https://bad.example"]);
 }
 
 fn reducer() {

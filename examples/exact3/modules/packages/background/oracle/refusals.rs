@@ -55,6 +55,8 @@ pub fn vectors() {
         ),
         (json!(null), json!(false), result(false)),
         (json!([]), json!(false), task("noop")),
+        (json!(false), json!({}), task("registerSync")),
+        (json!([]), json!(false), task("unregisterSync")),
     ] {
         let mut state = r.initial_state();
         state.session = session;
