@@ -16,6 +16,7 @@ fn names(r: &mut Rng) -> (Vec<&'static str>, Vec<k::GcSavesName>, Vec<u8>) {
 }
 
 pub fn compare() {
+    arrange();
     let mut r = Rng(super::SEED + 2);
     let mut bound = 0;
     let mut allowed = 0;
@@ -51,4 +52,49 @@ pub fn compare() {
     for (name, count) in [("bindings", bound), ("content_digest", allowed)] {
         println!("{name} {trials} {count} {}", trials-count);
     }
+}
+
+fn arrange() {
+    use exact_game_core::data::{shared_sort_by_key, Writer};
+    let mut r = Rng(super::SEED + 3);
+    let mut trials = 0;
+    for _ in 0..1_000_000 {
+        let seed = r.0;
+        let n = r.pick(9) as usize;
+        let columns = r.pick(n as u32 + 1);
+        let mut rows = vec![];
+        let mut raw = vec![];
+        for i in 0..n {
+            let id = match r.pick(3) { 0 => u64::MAX, 1 => r.next(), _ => 0 };
+            let sealed = u32::from(i>=columns as usize && r.pick(3)==0);
+            let shape = raw.len() as u32;
+            let size = r.pick(9);
+            raw.extend(&r.next().to_le_bytes()[..size as usize]);
+            let length = r.pick(9);
+            raw.extend(&r.next().to_le_bytes()[..length as usize]);
+            rows.push(k::GcSavesPart { id, sealed, shape, size, value: shape+size, length, digest:r.next() });
+        }
+        let mut keys = vec![0; n*3];
+        let mut a = vec![0; raw.len()+4*n];
+        let mut b = a.clone();
+        let packed = k::gc_saves_arrange(&rows,columns,&raw,&raw,&mut vec![0;n*2],
+            &mut vec![0;n*2],&mut keys,&mut a,&mut b).unwrap();
+        assert!(packed.ok, "seed={seed}");
+        let mut shapes = Writer::new();
+        let mut values = Writer::new();
+        let (cols, resources) = rows.split_at_mut(columns as usize);
+        shared_sort_by_key(cols, |row| row.id);
+        shared_sort_by_key(resources, |row| row.id);
+        for (row,key) in rows.iter().zip(keys.chunks_exact(3)) {
+            assert_eq!(key,[row.id,u64::from(row.sealed),row.digest], "seed={seed}");
+            if row.sealed==0 {
+                shapes.bytes(&raw[row.shape as usize..row.value as usize]);
+                values.bytes(&raw[row.value as usize..(row.value+row.length) as usize]);
+            }
+        }
+        assert_eq!(&a[..packed.shapes as usize], shapes.as_bytes(), "seed={seed}");
+        assert_eq!(&b[..packed.values as usize], values.as_bytes(), "seed={seed}");
+        trials += 1;
+    }
+    println!("arrange {trials} {trials} 0");
 }

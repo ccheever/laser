@@ -39,3 +39,43 @@ capabilities.lsrk	44	1	rows[i].id==id and rows[i].supplied==0	false	refused	0	if
 capabilities.lsrk	44	1	rows[i].id==id and rows[i].supplied==0	true	refused	0	if rows[i].id==id and rows[i].supplied==0:
 capabilities.lsrk	44	3	0	1	refused	0	if rows[i].id==id and rows[i].supplied==0:
 capabilities.lsrk	45	1	true	false	refused	0	computed=true
+arrange.lsrk	18	1	>	>=	refused	0	if first>src.len or count>src.len-first: return GD_NONE
+arrange.lsrk	18	1	or	and	refused	0	if first>src.len or count>src.len-first: return GD_NONE
+arrange.lsrk	18	1	>	>=	refused	0	if first>src.len or count>src.len-first: return GD_NONE
+arrange.lsrk	18	1	first>src.len or count>src.len-first	true	refused	0	if first>src.len or count>src.len-first: return GD_NONE
+arrange.lsrk	18	1	first>src.len or count>src.len-first	false	refused	0	if first>src.len or count>src.len-first: return GD_NONE
+arrange.lsrk	20	1	false	true	refused	0	return gd_bytes(edit dst:, at:, src: rest.take(count), text: false)
+arrange.lsrk	23	1	<=	<	refused	0	requires columns<=rows.len
+arrange.lsrk	24	1	==	!=	refused	0	requires order.len==2*rows.len
+arrange.lsrk	25	1	>=	>	refused	0	requires scratch.len>=order.len
+arrange.lsrk	30	1	not gd_sort(edit values: order.take_mut(cut), edit scratch:, reverse_equal: false)	true	refused	0	if not gd_sort(edit values: order.take_mut(cut), edit scratch:, reverse_equal: false): return false
+arrange.lsrk	30	1	not gd_sort(edit values: order.take_mut(cut), edit scratch:, reverse_equal: false)	false	refused	0	if not gd_sort(edit values: order.take_mut(cut), edit scratch:, reverse_equal: false): return false
+arrange.lsrk	30	1	false	true	SURVIVED	0	if not gd_sort(edit values: order.take_mut(cut), edit scratch:, reverse_equal: false): return false
+arrange.lsrk	30	1	not	(removed)	refused	0	if not gd_sort(edit values: order.take_mut(cut), edit scratch:, reverse_equal: false): return false
+arrange.lsrk	30	1	false	true	refused	0	if not gd_sort(edit values: order.take_mut(cut), edit scratch:, reverse_equal: false): return false
+arrange.lsrk	31	1	false	true	refused	0	return gd_sort(edit values: order.tail_mut(cut), edit scratch:, reverse_equal: false)
+arrange.lsrk	35	1	false	true	refused	0	let bad=GcSavesPacked(ok: false, shapes: 0, values: 0)
+arrange.lsrk	37	1	or	and	refused	0	if columns>n or n>entries.len/3 or n>order.len/2 or n>scratch.len/2: return bad
+arrange.lsrk	37	1	>	>=	refused	0	if columns>n or n>entries.len/3 or n>order.len/2 or n>scratch.len/2: return bad
+arrange.lsrk	37	1	or	and	refused	0	if columns>n or n>entries.len/3 or n>order.len/2 or n>scratch.len/2: return bad
+arrange.lsrk	37	1	>	>=	refused	0	if columns>n or n>entries.len/3 or n>order.len/2 or n>scratch.len/2: return bad
+arrange.lsrk	37	1	columns>n or n>entries.len/3 or n>order.len/2 or n>scratch.len/2	false	refused	0	if columns>n or n>entries.len/3 or n>order.len/2 or n>scratch.len/2: return bad
+arrange.lsrk	37	1	or	and	refused	0	if columns>n or n>entries.len/3 or n>order.len/2 or n>scratch.len/2: return bad
+arrange.lsrk	37	1	columns>n or n>entries.len/3 or n>order.len/2 or n>scratch.len/2	true	refused	0	if columns>n or n>entries.len/3 or n>order.len/2 or n>scratch.len/2: return bad
+arrange.lsrk	37	1	>	>=	refused	0	if columns>n or n>entries.len/3 or n>order.len/2 or n>scratch.len/2: return bad
+arrange.lsrk	37	1	>	>=	refused	0	if columns>n or n>entries.len/3 or n>order.len/2 or n>scratch.len/2: return bad
+arrange.lsrk	38	1	not	(removed)	refused	0	if not gc_saves_permute(rows:, columns:, edit order: order.take_mut(n*2), edit scratch:): return bad
+arrange.lsrk	38	1	not gc_saves_permute(rows:, columns:, edit order: order.take_mut(n*2), edit scratch:)	false	refused	0	if not gc_saves_permute(rows:, columns:, edit order: order.take_mut(n*2), edit scratch:): return bad
+arrange.lsrk	41	1	<	<=	refused	0	for i in 0..<n:
+arrange.lsrk	46	1	row.sealed==1 and i>=columns	false	refused	0	if row.sealed==1 and i>=columns: continue
+arrange.lsrk	46	1	==	!=	refused	0	if row.sealed==1 and i>=columns: continue
+arrange.lsrk	46	1	row.sealed==1 and i>=columns	true	refused	0	if row.sealed==1 and i>=columns: continue
+arrange.lsrk	46	1	>=	>	refused	0	if row.sealed==1 and i>=columns: continue
+arrange.lsrk	47	1	row.sealed!=0	false	refused	0	if row.sealed!=0: return bad
+arrange.lsrk	47	1	row.sealed!=0	true	refused	0	if row.sealed!=0: return bad
+arrange.lsrk	50	1	==	!=	refused	0	if s==GD_NONE or v==GD_NONE: return bad
+arrange.lsrk	50	1	s==GD_NONE or v==GD_NONE	true	refused	0	if s==GD_NONE or v==GD_NONE: return bad
+arrange.lsrk	50	1	or	and	refused	0	if s==GD_NONE or v==GD_NONE: return bad
+arrange.lsrk	50	1	==	!=	refused	0	if s==GD_NONE or v==GD_NONE: return bad
+arrange.lsrk	50	1	s==GD_NONE or v==GD_NONE	false	refused	0	if s==GD_NONE or v==GD_NONE: return bad
+arrange.lsrk	51	1	true	false	refused	0	return GcSavesPacked(ok: true, shapes: s, values: v)

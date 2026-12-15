@@ -12,6 +12,7 @@ import sys
 
 CAP_TEST = 'save_loading::an_earlier_capability_registration_order_still_loads'
 RESULT_FAULTS = {
+    'gc_saves_arrange': (CAP_TEST, 'out_ret.ok=false;'),
     'gc_saves_bind': (CAP_TEST, 'if slots.len()>=2 { slots.swap(0,1); }'),
     'gc_saves_content_digest': (CAP_TEST, 'out_ret=false;'),
 }

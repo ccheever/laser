@@ -51,9 +51,9 @@ generated={}
 for line in Path('generated.log').read_text().splitlines():
     name,total,ok,err=line.split()
     assert int(total)>=1000000 and int(total)==int(ok)+int(err)
-    assert int(ok)>0 and (name=='write' or int(err)>0)
+    assert int(ok)>0 and (name in ('write','arrange') or int(err)>0)
     generated[name]=dict(inputs=int(total),accepted=int(ok),refused=int(err))
-assert set(generated)=={'head','parse','inspect','inspect_capsule','input','write','digest','bindings','content_digest'}
+assert set(generated)=={'head','parse','inspect','inspect_capsule','input','write','digest','bindings','content_digest','arrange'}
 seeded=int(Path('seeded').read_text())
 names=Path('seed-names').read_text().splitlines()
 assert seeded==len(names)==len(set(names)) and seeded>0

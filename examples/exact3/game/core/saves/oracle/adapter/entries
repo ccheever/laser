@@ -2,6 +2,7 @@ gc_events_hash_moves
 gc_events_pending
 gc_lz_decompress
 gc_saves_accepts
+gc_saves_arrange
 gc_saves_bind
 gc_saves_change
 gc_saves_classes
@@ -38,4 +39,3 @@ gc_section_capacity
 gd_added
 gd_change
 gd_field_change
-gd_sort
