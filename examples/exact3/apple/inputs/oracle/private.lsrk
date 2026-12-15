@@ -205,3 +205,31 @@ pub fn test_ai_mac() -> bool:
 	if not ai_gesture(shown: true, press: false, native: true, submit: true): return false
 	if ai_gesture(shown: true, press: false, native: false, submit: true): return false
 	return ai_ready(error: false, replies: false, settled: true, modules_settled: true, calls: false, updates: false, closed: false, failed: false, pending: false)
+
+pub fn test_ai_session() -> bool:
+	for i in 0..<4:
+		if ai_session(op: i, available: false)!=0: return false
+		if ai_session(op: i, available: true)!=i+1: return false
+	return ai_session(op: 4, available: true)==0 and ai_clock(0) and not ai_clock(1)
+
+pub fn test_ai_legacy_clock() -> bool:
+	var delta: FixedArray[u64,1]=fixed_new()
+	delta[0]=56
+	if ai_interval(present: false, from_ms: 0.0, now: 5.0, edit delta: delta.as_mut_slice()): return false
+	if delta[0]!=56: return false
+	if ai_interval(present: true, from_ms: 0.0, now: 5.0, edit delta: delta.as_mut_slice().take_mut(0)): return false
+	if not ai_interval(present: true, from_ms: 5.0, now: 3.0, edit delta: delta.as_mut_slice()): return false
+	if delta[0]!=0: return false
+	if not ai_interval(present: true, from_ms: 5.0, now: 17.0, edit delta: delta.as_mut_slice()): return false
+	return f64_from_bits(delta[0])==12.0
+
+pub fn test_ai_invalid_completion_buffers() -> bool:
+	facets fuel
+	var state: FixedArray[u32,2]=fixed_new()
+	var live: FixedArray[u64,3]=fixed_new()
+	var stamp: FixedArray[u64,1]=fixed_new()
+	state[0]=1
+	live[0]=19
+	if ai_answer(edit state: state.as_mut_slice().take_mut(1), edit live: live.as_mut_slice(), id: 19, finish: true, body: true, edit stamp: stamp.as_mut_slice()): return false
+	if ai_answer(edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), id: 19, finish: true, body: true, edit stamp: stamp.as_mut_slice().take_mut(0)): return false
+	return state[0]==1

@@ -9,7 +9,7 @@ mode=sys.argv[1] if len(sys.argv)>1 else 'full'
 stage='1'
 commands={}
 
-def run(*args, cwd=None, allow_survivors=False):
+def run(*args, cwd=None, allow_survivors=False, expect_failure=None):
     cmd=list(map(str,args))
     label=' '.join(cmd).replace(laser,'$LASER').replace(str(root),'$BUILD')
     label=label.replace(env.get('RUST_TREE','<absent>'),'$RUST_TREE')
@@ -20,9 +20,13 @@ def run(*args, cwd=None, allow_survivors=False):
         commands[stage][-1]=label+' (dependency directories from Cargo JSON)'
     print(label, flush=True)
     p=subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    if expect_failure:
+        assert p.returncode==101 and expect_failure in p.stdout and '1 failed' in p.stdout,p.stdout
+        return p.stdout
     if allow_survivors and p.returncode==1 and 'SURVIVED' in p.stdout+p.stderr:
         return p.stdout+p.stderr
     if p.returncode:
+        (root/'last-failure.log').write_text(p.stdout+p.stderr)
         print(p.stdout[-4000:],p.stderr[-4000:])
         p.check_returncode()
     return p.stdout

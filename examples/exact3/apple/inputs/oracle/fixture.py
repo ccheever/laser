@@ -5,6 +5,14 @@ def stage(root):
     for src in Path('vendor/base').glob('*.lsrk'):
         shutil.copyfile(src,root/src.name)
     lines=(Path('fixture.lsrk').read_text()+'\n'+Path('debug.lsrk').read_text()).splitlines()
+    api=Path('vendor/engine/api')
+    lines.append('from "number.lsrk" import base_display')
+    for name in ['types','model','scene']:
+        lines.extend((api/(name+'.lsrk')).read_text().splitlines())
+    bindings=(api/'bindings.lsrk').read_text()
+    links=Path('vendor/apple/links.lsrk').read_text()
+    lines.extend(links[links.index('@export_abi'):links.index('@export_abi\npub fn apple_links_grid')].splitlines())
+    lines.extend(re.search(r'@export_abi\npub fn ea_scroll\(.*?(?=\n\n)',bindings,re.S)[0].splitlines())
     imports={}
     body=[]
     for line in lines:
@@ -50,7 +58,21 @@ def cases():
         r.append(f'if {call})!={n}: return false')
         r.append(f'return dst.as_slice().eq_at(0,{literal(expected)})')
         result+=f'pub fn test_ai_debug_{i}() -> bool:\n\t'+'\n\t'.join(r)+'\n'
-    return result+'''pub fn test_ai_need_space() -> bool:
+    return result+'''pub fn test_ai_archive_selection() -> bool:
+	if apple_links_create(deferred: true)!=0 or apple_links_create(deferred: false)!=1: return false
+	let seek=apple_links_select(flags: 1, action: 6, preferences: false)
+	return seek==561 and apple_links_select(flags: seek, action: 5, preferences: false)==529
+pub fn test_ai_scroll_header() -> bool:
+	facets fuel
+	var header: FixedArray[u64,10]=fixed_new()
+	var text: FixedArray[u8,701]=fixed_new()
+	if ea_scroll(session: 77, generation: 5, revision: 2, node: 9, node_generation: 4, offset: f64_to_bits(60.0), maximum: f64_to_bits(90.0), completed: true, edit value: text.as_mut_slice(), edit header: header.as_mut_slice())!=EA_ACCEPTED: return false
+	if header[0]!=77 or header[1]!=2 or header[2]!=5 or header[3]!=9 or header[4]!=4: return false
+	if header[5]!=0 or header[6]!=3 or header[7]!=3 or header[8]!=0 or header[9]!=5: return false
+	if not text.as_slice().eq_at(0,b"60/90"): return false
+	if ea_scroll(session: 77, generation: 5, revision: 2, node: 9, node_generation: 4, offset: f64_to_bits(0.0), maximum: f64_to_bits(90.0), completed: false, edit value: text.as_mut_slice(), edit header: header.as_mut_slice())!=EA_ACCEPTED: return false
+	return header[7]==1 and header[9]==4 and text.as_slice().eq_at(0,b"0/90")
+pub fn test_ai_need_space() -> bool:
 	facets fuel
 	var data: FixedArray[u8,4]=fixed_new()
 	var rows: FixedArray[u32,5]=fixed_new()

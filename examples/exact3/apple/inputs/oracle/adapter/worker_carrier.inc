@@ -62,6 +62,7 @@ Ok(rows[..count as usize*6].chunks_exact(6).map(|r| Row {
     after: 0, park: false, times: None,
 }).collect())
 // @exact_worker_carrier_request_debug
+use exact_engine_api::{Kind,Recovery};
 let w = &*raw.cast::<Work<WorkerCapability>>();
 let info = &w.capability.info;
 let tag = match info.kind {
@@ -88,3 +89,22 @@ loop {
     *len = result.len();
     return Box::into_raw(result.into_boxed_slice()).cast();
 }
+// @exact_worker_wake
+let s=&mut *raw.cast::<WorkerSession>();
+if !ran.is_null(){*ran=false;}
+let queued=match arm.as_ref() {
+    Some(a)=>{
+        let engine_now=s.clock.lock().unwrap().to_engine_ms(now);
+        s.queue_signal(WorkerSignal::Deadline(*a,engine_now)).is_ok()
+    }
+    None=>false,
+};
+let answer=crate::k::ai_wake_reply(!arm.is_null(),queued).unwrap();
+if !ran.is_null(){*ran=answer&2!=0;}
+answer&1!=0
+// @exact_worker_carrier_open_kept
+let s=&mut *raw.cast::<WorkerSession>();
+if crate::k::ai_kept(!kept.is_null(), kept_len as u64).unwrap() {
+    *s.pending_kept_seed.lock().unwrap()=Some(slice::from_raw_parts(kept,kept_len).to_vec());
+}
+exact_worker_open(raw,url,url_len)

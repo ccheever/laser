@@ -1,14 +1,14 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/inputs/captured.rs,1205,src,partial,1,captured.lsrk,Turn and wake requests plus field and dialog validation. Host retains payloads and engine dispatch.
-apple/inputs/entries.rs,256,src,partial,1,entries.lsrk,Deadline arm only. Rust retains scroll and canvas entries.
-apple/inputs/lib.rs,12,src,untouched,0,,Pending
-apple/inputs/suspension_carrier_tests.rs,144,test,untouched,0,,Pending
-apple/inputs/suspension_reply_fixture_tests.rs,147,test,untouched,0,,Pending
-apple/inputs/suspension_wake_tests.rs,121,test,untouched,0,,Pending
+apple/inputs/entries.rs,256,src,partial,1,entries.lsrk,K deadline and interval math plus session requests. Canvas archive and retained tokens need the Apple shim.
+apple/inputs/lib.rs,12,src,untouched,0,,Archive declarations and external transport reexports have no executable body.
+apple/inputs/suspension_carrier_tests.rs,144,test,untouched,0,,Stock and captured ticket allocation need the Apple archive and transport.
+apple/inputs/suspension_reply_fixture_tests.rs,147,test,untouched,0,,Shared Rust fixture for suspended and foreign reply tests.
+apple/inputs/suspension_wake_tests.rs,121,test,untouched,0,,Session lifecycle and an ignored legacy wake case.
 apple/inputs/tests.rs,1500,test,partial,0,entries.lsrk,Leeway inputs only.
-apple/inputs/tests/scroll_window_cost.rs,628,test,untouched,0,,Pending
-apple/inputs/tests/turn_retention.rs,461,test,untouched,0,,Pending
-apple/inputs/tests/window_dialogs.rs,112,test,untouched,0,,Pending
+apple/inputs/tests/scroll_window_cost.rs,628,test,untouched,0,,Ignored macOS instruction counter requires a dedicated release run.
+apple/inputs/tests/turn_retention.rs,461,test,untouched,0,,Turn retention relies on the Apple session reader and native fields.
+apple/inputs/tests/window_dialogs.rs,112,test,untouched,0,,Requires the exact_native archive and dialog carrier.
 apple/inputs/worker.rs,1500,src,partial,1,worker.lsrk,K owns clock math and scroll decisions. Rust retains engine orchestration and shared objects.
 apple/inputs/worker_carrier.rs,397,src,partial,1,worker_carrier.lsrk fixture.lsrk debug.lsrk,K cancellation and JSON. Host owns opaque work and loses private JSON syntax details.
 apple/inputs/worker_commands.rs,79,src,partial,1,worker_commands.lsrk,K selects callbacks and producer order. Rust retains clipboard strings and callback ownership.

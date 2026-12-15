@@ -5,7 +5,7 @@ Use the artifact list for both original and mixed builds. The selected dependent
 has a unit suite in images/src/lib.rs, compiled by the vectors package.
 """
 from pathlib import Path
-import os, re, sys
+import os, re, sys, tempfile
 from adapter.install import install
 from linked import libraries
 
@@ -19,7 +19,8 @@ def extern(libs, names):
 def totals(output):
     results=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',output)
     assert results,output[-500:]
-    return dict(passed=sum(int(n) for n,_ in results),ignored=sum(int(n) for _,n in results))
+    tests=re.findall(r'^test (.+?) \.\.\. (ok|ignored)',output,re.M)
+    return dict(passed=sum(int(n) for n,_ in results),ignored=sum(int(n) for _,n in results),tests=tests)
 
 def baseline(run,tree,pkg):
     result=totals(run('cargo','test','--offline','--locked','-p',pkg,cwd=tree))
@@ -32,6 +33,8 @@ def integrated(run,tree,root):
     env['RUST_TEST_THREADS']='2'
     stock={}
     mixed={}
+    hits={}
+    fail_case='the_leeway_is_a_tenth_of_the_wait_or_the_declared_tolerance'
     inputs='exact-apple-inputs'
     vectors='exact-apple-vectors'
     direct='exact_apple_session exact_engine_api exact_engine_worker exact_loader exact_scene serde_json'
@@ -39,6 +42,8 @@ def integrated(run,tree,root):
     for pkg in [inputs,vectors]:
         stock[pkg]=baseline(run,tree,pkg)
         flags,libs=libraries(run,tree,pkg)
+        log=tempfile.TemporaryDirectory(dir=root)
+        env['INPUTS_CALL_LOG']=log.name
         args=['rustc','--edition=2021','--crate-name','exact_apple_inputs','--cfg','feature="captured-carrier"',
               *flags,'-L',root,'-l','static=inputs','-l','static=fixture',*extern(libs,direct),src/'lib.rs']
         env['CARGO_MANIFEST_DIR']=str(tree/'apple/inputs')
@@ -47,6 +52,12 @@ def integrated(run,tree,root):
             command=[*args,'--test',*extern(libs,dev+mac),'-o',root/'input_tests']
             run(*command)
             mixed[pkg]=totals(run(root/'input_tests',cwd=tree/'apple/inputs'))
+            assert (Path(log.name)/'ai_arm').exists()
+            env['INPUTS_FAIL_ARM']='1'
+            try:
+                run(root/'input_tests',fail_case,cwd=tree/'apple/inputs',expect_failure=fail_case+' ... FAILED')
+            finally:
+                del env['INPUTS_FAIL_ARM']
             library=root/'libexact_apple_inputs.rlib'
             run(*args,'--crate-type=rlib','-o',library)
             if mac:
@@ -66,5 +77,11 @@ def integrated(run,tree,root):
             run('rustc','--edition=2021','--test','--crate-name','exact_apple_vectors',
                 target,*flags,*extern(libs,deps),'-o',root/'vector_tests')
             mixed[pkg]=totals(run(root/'vector_tests',cwd=tree/'apple/vectors'))
-        assert stock[pkg]==mixed[pkg],(stock,mixed)
-    return dict(stock=stock,mixed=mixed,dependent=vectors,scope='partial body replacement only')
+        hits[pkg]=sorted(p.name for p in Path(log.name).iterdir())
+        del env['INPUTS_CALL_LOG']
+        log.cleanup()
+        a,b=sorted(stock[pkg].pop('tests')),sorted(mixed[pkg].pop('tests'))
+        assert len(a)==sum(stock[pkg].values()) and a==b,(set(a)^set(b),stock,mixed)
+        assert stock[pkg]==mixed[pkg] and hits[pkg],(stock,mixed,hits)
+    return dict(stock=stock,mixed=mixed,dependent=vectors,called=hits,forced_refusal=fail_case,
+                scope='partial body replacement only')
