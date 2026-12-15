@@ -7,7 +7,7 @@ base_m_integral from state/support/prerequisites.lsrk. The standalone
 driver checks that declaration against base 006 and selects the frozen
 CeRequest and CeCompletion from types.lsrk. The combined graph supplies
 sc_utf8, SC_NONE and SC_SHORT. The local schema support file selects
-five other functions. The lead join at 74a884c05 accepted all 127 inputs
+five other functions. The lead join at 513a16a27 accepted all 130 inputs
 with zero diagnostics, including all seven viewport implementation files.
 
 Use the granted window row and the draft described in README.md. Take a
