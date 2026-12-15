@@ -90,3 +90,18 @@ resolved audit failures while retaining the attempt history.
   loan over 4 GiB. Infallible Rust callers still require valid private
   projections and sufficient memory. No equivalence is claimed for such
   oversized inputs or allocation failure.
+
+## Verification scope
+
+The detached group initially failed when the design check looked for a
+sibling base checkout. oracle/base.json now carries the published hashes
+for detached builds. An export of this directory alone passed 379 group
+and 64 provider cases across native, sanitized native, Pilot and Wasm
+with the Rust tree, lane variables and prior caches unavailable.
+
+The default run rejected 27 directed faults and 212 of the 216 fresh
+seed-6 samples. Each of the 18 implementation files had 12 changes.
+The four equivalent changes are identified by file, line, original
+operator and replacement in mutation-survivors.tsv. No unexplained
+survivor remains. oracle/mutations.tsv records each tested source line.
+The sample cannot establish exhaustive branch coverage.
