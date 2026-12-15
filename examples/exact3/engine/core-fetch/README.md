@@ -120,6 +120,16 @@ probes injected Numbers implementations on negative zero. fetch_policy
 maps each tag to its scanner flags. The Rust oracle uses an independent
 input packer in oracle/input.rs. It has no link to either K library.
 
+## Function trace
+
+Run `python3 -B oracle/hits.py` from this directory. The script builds
+both test units from committed K and marks the first call to each local
+function in temporary copies of the emitted C. It runs the assertions
+and compact frames, checking that every local function was reached.
+This measures function entry. It does not measure branch coverage.
+The full gate independently traces successful calls through the Rust
+bindings and tests each bypass.
+
 ## Mutation replay
 
 Run `oracle/mutate.sh` for every local module, or pass module stems as
@@ -139,7 +149,7 @@ An individual module invocation returns the raw kmutate exit status.
 ## Size accounting
 
 The eleven local implementation files have 1,972 K lines. The adapter
-has 1,188 Rust lines. The oracle includes 1,271 other Rust lines, 852
+has 1,188 Rust lines. The oracle includes 1,271 other Rust lines, 921
 Python lines, 32 C lines and 37 JavaScript lines. The two shell entry
 points have 43 lines. The handwritten K harness has 766 lines of private
 probes and 123 lines of replay and refusal code. The two compiler
