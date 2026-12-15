@@ -1,14 +1,14 @@
 # Contract types integration
 
 **Lead, algebra, events, routes, collections and data passed rung 3.**
-The first three groups together passed the type, analyzer and lower suites. Keep shipping
+The first five groups together passed the type, analyzer and lower suites. Keep shipping
 Rust until the full port has correctness, ownership and performance
 evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 31 | 16,070 |
-| 1 | 0 | 0 |
+| 0 | 28 | 14,395 |
+| 1 | 3 | 1,675 |
 | 2 | 0 | 0 |
 | 3 | 36 | 10,653 |
 | 4 | 0 | 0 |
@@ -598,3 +598,11 @@ then LSR0105 (value function can fall through). Use byte escapes for
 non-ASCII constants and retain blank lines internal to a borrowed
 function. The selector had truncated num_inverse before its final
 return. Wasm now matches Rust on all 1,057 MIDI observations.
+
+## Five groups together
+
+The clean archive at e3988bcb8 passed the full root check on
+9d7587d8. Native and Wasm each approved 4,360 sites and kept 3,114
+checks. The joined overlay passed all 78 type tests, 2 analyzer tests
+and 205 lowering tests, with the same three ignored lowering tests
+as Rust. The rerun through static data is separate and still in progress.

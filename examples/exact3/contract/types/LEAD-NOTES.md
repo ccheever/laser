@@ -159,3 +159,9 @@ targets and replayed 14,079 direct Wasm observations. Independent
 sampling left eleven equivalent edits and four timed-out mutants.
 The clean archive at e3988bcb8 passed routes and is testing
 collections. The next open group by published order is checks.
+
+## 07:23 Pacific
+
+Root evidence covers the clean e3988bcb8 archive through collections.
+The archive at 04f10db56 is running through data. The checks adapter
+is in progress. Both runs use the compiler at 9d7587d8.
