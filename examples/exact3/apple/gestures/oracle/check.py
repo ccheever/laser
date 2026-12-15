@@ -40,9 +40,7 @@ from test import joined,test
 from native import cargo
 import hashlib,re
 
-def native_summary(output):
-    groups=re.findall(r"test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored",output)
-    return dict(zip(("passed","failed","ignored"),[sum(map(int,col)) for col in zip(*groups)]))
+from results import summary as native_summary,extra_suites,outcome
 
 def build():
     shutil.copyfile("../types.lsrk",d/"types.lsrk")
@@ -75,16 +73,28 @@ def integrated():
     stage=report["rung3"]=dict(focused=native_summary(group),dependent=native_summary(consumer),full_suite=False)
     if sys.argv[1:]==["differential"]: return
     env=suite.setup()
-    report["commands"].append(shlex.join(cargo()).replace(str(target),"$CARGO_TARGET_DIR"))
-    p=subprocess.run(cargo(),cwd=suite.tree,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    log=p.stdout.replace(str(target),"$CARGO_TARGET_DIR").replace(str(rust),"$RUST_TREE")
-    (d/"suite.log").write_text(log)
-    stage["combined"]=native_summary(log)
-    stage["exit"]=p.returncode
-    stage["full_suite"]=bool(not p.returncode and stage["combined"].get("passed",0)>5 and "image_snapshot_reorder_sync_cross_crate_abi_empty_and_populated ... ok" in log)
+    def collect(name,cmd):
+        report["commands"].append(shlex.join(cmd).replace(str(target),"$CARGO_TARGET_DIR"))
+        p=subprocess.run(cmd,cwd=suite.tree,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        log=p.stdout.replace(str(target),"$CARGO_TARGET_DIR").replace(str(rust),"$RUST_TREE")
+        (d/(name+".log")).write_text(log)
+        info=outcome(log,p.returncode)
+        if "diagnostics" in info: print(info["diagnostics"],flush=True)
+        return info,log
+    info,log=collect("suite",cargo())
+    stage.update(info)
+    stage["full_suite"]=bool(not info["exit"] and info["combined"].get("passed",0)>5 and "image_snapshot_reorder_sync_cross_crate_abi_empty_and_populated ... ok" in log)
     if not stage["full_suite"]:
-        stage["diagnostics"]="\n".join(re.findall(r"^error[^\n]*|^test [^\n]*FAILED|^---- [^\n]*|^thread [^\n]*",log,re.M))
-        print(stage["diagnostics"])
+        # A compile error in images stops Cargo before session tests run.
+        # Exercise the real image consumer and another complete dependent.
+        for name,cmd in extra_suites():
+            stage[name],_=collect(name,cmd)
+        from contracts import stock_contracts
+        report["commands"].append("python3 -B oracle/contracts.py")
+        raw,code=stock_contracts()
+        log=raw.replace(str(rust),"$RUST_TREE")
+        (d/"stock-contract.log").write_text(log)
+        stage["stock-contract"]=outcome(log,code)
         raise RuntimeError("Full Cargo suites did not pass")
 
 def mutate():

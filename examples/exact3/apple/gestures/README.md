@@ -70,14 +70,17 @@ use the same toolchain for the isolated cases and Cargo workspace.
 * `./check.sh` checks those answers, tests native and Wasm, seeds three
   faults in each local implementation file, compares the adapted native
   executable and runs the focused and full Cargo suites. See evidence.json
-  and the full suite.log in the pin-specific build directory.
+  and suite.log in the pin-specific build directory. When the image suite
+  fails, the check also runs the Cargo gesture consumer by itself, the
+  full session and inputs suites, and the two Swift source checks on
+  stock. The original failure remains visible and the command exits 1.
 * `./check.sh differential` stops after the focused tests. It cannot
   establish a full integration result.
 * `./check.sh bench` prints alternating pairs and writes baseline.json.
   One warmup pair is excluded from the seven stored pairs.
 
 The oracle directory is scaffolding. The adapter has 896 Rust lines.
-The rest has 186 Rust lines, 506 Python lines, 14 JavaScript lines and
+The rest has 186 Rust lines, 565 Python lines, 14 JavaScript lines and
 238 K test lines. The launcher has eight shell lines. There are 179
 recorded rows. The 408 local implementation lines exclude the unchanged
 vendor tree, the lead's shared types and generated bindings.
