@@ -196,8 +196,34 @@ function initOwners() {
     ownerChange(1, true, limit, 4)
     args[at] = original
   }
+  // A partial final metadata row is invalid even when the other
+  // two loans agree with its truncated quotient.
+  args[1] = 4 * 31
+  args[3] = 3 * 32 + 1
+  args[5] = 32
+  ownerChange(0, false, limit, 4)
+  args[1] = buckets.length
+  args[3] = index.length
+  args[5] = values.length
   ownerChange(0, true, 0n, 4)
+  reply.fill(0xdeadbeefn)
+  assert.equal(ownerNext(0), 0)
+  assert(reply.every(word => word === 0xdeadbeefn))
+  // Model mismatched loans. A stale full bucket array must not
+  // publish an owner or reuse the reserved token at index zero.
+  buckets.fill(0x100000001n)
+  ownerChange(0, true, limit, 4)
+  assert.equal(values[0], 0n)
+  buckets.fill(0n)
   ownerChange(0xffffffff, true, limit, 0)
+  const live = index[4]
+  index[4] = 0n
+  ownerChange(0xffffffff, true, limit, 4)
+  index[4] = live
+  index[3] = 0n
+  ownerChange(0xffffffff, true, limit, 4)
+  index[3] = 0xffffffffn
+  assert.equal(values[1], 1n)
   values[1] = limit
   ownerChange(0xffffffff, true, limit, 4)
   assert.equal(values[1], limit)
