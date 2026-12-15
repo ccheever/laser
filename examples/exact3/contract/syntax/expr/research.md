@@ -168,3 +168,8 @@ passed 296 checks including 55 distinct streams from 75 input rows,
 151 grammar vectors, 74 surface projections and 16 private tests.
 Wasm matched 2,165 lookahead observations, 225 primary grammar and
 surface cases and 1,016 supplementary cases.
+The native comparison matched 38 million calls and the byte check
+matched one million inputs. Each of the 38 early returns was detected.
+All 18 targeted faults failed their designated test. Each of the
+16 sampled faults was rejected, including the individual rerun of
+store.lsrk. The sweep before that rerun exited with one survivor.
