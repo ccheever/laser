@@ -26,3 +26,11 @@ The private no_std prelude re-exports alloc conveniences inside Rust only.
 The solver exports no other public module. Job and graph publication stay
 with layout/api. See PLAN.md for retirement, cancellation and trap rules.
 No shipping Rust replacement is authorized by these experiments.
+
+## Running the lead checks
+
+After sourcing the lane environment, run `./check.sh` and `./check.sh bench`
+from this directory. Build and observation copies go to scratch. The first
+slice owns logical prefix rounding in core/alignment.lsrk. The rest remains
+in Rust. The oracle and measurement scaffolding contains 386 lines, including
+139 Rust lines, and zero adapter lines. Generated bindings are build output.
