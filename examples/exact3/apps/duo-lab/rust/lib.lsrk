@@ -1,0 +1,15 @@
+@export_abi
+pub fn duo_keyboard(rows: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if rows>255 or dst.len<5+rows*14: return 0
+	dst[0]=6
+	dst[1]=as_u8(rows)
+	for j in 2..<5: dst[j]=0
+	for i in 0..<rows:
+		let p=5+i*14
+		dst[p]=7
+		dst[p+1]=1
+		for j in 2..<6: dst[p+j]=0
+		let bits=f64_to_bits(u32_to_f64(i))
+		for j in 0..<8: dst[p+6+j]=as_u8(bits>>as_u64(8*j))
+	return 5+rows*14

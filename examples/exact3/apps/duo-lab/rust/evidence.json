@@ -1,0 +1,62 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "package": "duo-lab-data",
+  "commands": [
+    [
+      "cargo test --offline --locked -p duo-lab-data --no-run --message-format=json",
+      0
+    ],
+    [
+      "$LASER build app.lsrk --release --lean --emit-abi .",
+      0
+    ],
+    [
+      "clang -O3 -ffp-contract=off -c app.c -o app.o",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -L $WORK/deps $APP/oracle/harvest.rs -o $WORK/harvest --extern exact_logic_abi=$CARGO_TARGET_DIR/debug/build/exact-logic-abi/c71a7002a7bc6904/out/libexact_logic_abi-c71a7002a7bc6904.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/0a8c4da93d0ee590/out/libexact_data_seam-0a8c4da93d0ee590.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/d1c3cdc91c41cbae/out/libsha2-d1c3cdc91c41cbae.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/c16ebf0f847f89ac/out/libserde_json-c16ebf0f847f89ac.rlib",
+      0
+    ],
+    [
+      "./harvest",
+      0
+    ],
+    [
+      "$LASER test replay.lsrk",
+      0
+    ],
+    [
+      "$LASER build replay.lsrk --release --lean --target=wasm32 -o app.wasm",
+      0
+    ],
+    [
+      "node $APP/oracle/wasm.js",
+      0
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ]
+  ],
+  "rung3": {
+    "dependents": 0,
+    "status": "open"
+  },
+  "rust_tests": 0,
+  "rung1": {
+    "approved": 51,
+    "sites": 94,
+    "residual": 43
+  },
+  "vectors_sha256": "967e1f3b1a16e8ffbcc5c5d7e66c990889a05b8483e342896235790b2b3c78c9",
+  "rung2": {
+    "native_sanitized_pilot": 1,
+    "wasm": 1,
+    "refused": [
+      "u32_to_f64(i)"
+    ]
+  }
+}
