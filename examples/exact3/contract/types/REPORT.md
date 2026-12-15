@@ -1383,3 +1383,22 @@ The joined root run from 631bb77b0 passed the unmodified and
 adapted type (78), analyzer (2) and lowering (205, three ignored)
 suites. It also rejected 41 lead binding suppressions. The isolated
 group reruns are pending.
+
+The first full check passed 482 tests per native, sanitizer and
+Pilot arm, then stopped at directed edit 75 with `[LSR0106] call to
+ct_ag_msg has 6 argument(s), expected 7`. The replacement had lost
+the code argument when its match was narrowed. Restored that
+argument so the mutation changes just the separator. Each of the
+remaining 88 variants compiled and failed by output comparison in
+a focused Wasm replay.
+
+The resource audit then exposed three gaps. A non-route keep flag
+and a derive reading a parameter before a state read now reject all
+three changes. The 626 sampled edits yielded 612 refusals, two
+Wasm timeouts and 12 equivalents after replay. The first audit
+subsets exited with `AssertionError` on their survivor sets. The
+[audit](holes/oracle/mutation-audit.tsv) separates timeouts, and
+[the ledger](holes/mutation-survivors.tsv) gives each equivalence
+argument. With the final phase ordering the scratch harness matched
+2,825 observations and a million generated comparisons, including
+every inserted byte and deeply nested fields. Full replay pending.

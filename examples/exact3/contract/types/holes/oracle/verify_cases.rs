@@ -455,7 +455,7 @@ pub(crate) fn verify_cases() {
     for route in [false, true] {
         for source in ["exactAccount", "feed"] {
             for keep in [false, true] {
-                for name in ["local", "indirect", "constant", "absent", "next"] {
+                for name in ["local", "indirect", "constant", "absent", "next", "zz"] {
                     let mut f = base.clone();
                     let mut t = t.clone();
                     let mut c = f.components[0].clone();
@@ -471,13 +471,19 @@ pub(crate) fn verify_cases() {
                         .push(binding("indirect", Expr::Ident("local".into(), sp)));
                     c.derives
                         .push(binding("next", Expr::Ident("indirect".into(), sp)));
+                    if name == "zz" {
+                        c.derives = vec![binding("zz", Expr::Ident("param".into(), site(48)))];
+                    }
                     c.resources.push(ResourceDecl {
                         name: "data".into(),
                         source: source.into(),
                         identity: None,
                         args: vec![
-                            Expr::Ident("constant".into(), site(50)),
-                            Expr::Ident(name.into(), site(51)),
+                            Expr::Ident(
+                                if name == "zz" { "zz" } else { "constant" }.into(),
+                                site(50),
+                            ),
+                            Expr::Ident(if name == "zz" { "local" } else { name }.into(), site(51)),
                         ],
                         shape: number(),
                         placeholder: None,
@@ -526,6 +532,15 @@ pub(crate) fn verify_cases() {
                                 );
                             }
                         }
+                    }
+                    if !route && !exact_plan::host_owned_source(source) {
+                        observation(
+                            "resource",
+                            &[1, 0, device as u32, keep as u32],
+                            ["", &r.name, "", ""],
+                            &sink,
+                            r.span,
+                        );
                     }
                     if !route || !keep {
                         observation(

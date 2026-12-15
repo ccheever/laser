@@ -72,7 +72,7 @@ arm-parent	and parent!=12: return 8	and parent==12: return 8
 child-known	if p[i]!=12: return 8+i	if p[i]==12: return 8+i
 comparable	op==5 or op==6: return 4	op==5 and op==6: return 4
 arm-fallback	op==9 or op==13: return 8	op==7 or op==13: return 8
-shape-field	code: arg,fmt: b"$a.$b",a:,b:,c:,d:,edit dst:)	fmt: b"$a-$b",a:,b:,c:,d:,edit dst:)
+shape-field	code: arg,fmt: b"$a.$b",a:,b:,c:,d:,edit dst:)	code: arg,fmt: b"$a-$b",a:,b:,c:,d:,edit dst:)
 fn-call	fmt: b"fn $a arg"	fmt: b"fn $a"
 call-count	expr and count>=2	expr and count>2
 cb-bool	cb=18	cb=19

@@ -30,7 +30,7 @@ These line counts exclude generated bindings and the parent runner.
 
 | Source | Lines |
 |---|---:|
-| Rust oracle and generators | 1939 |
+| Rust oracle and generators | 1954 |
 | Rust projections | 221 |
 | Rust adapter | 1849 |
 | Rust benchmarks | 128 |
