@@ -52,9 +52,37 @@ probes, setup.py copies the original gates, arity, sends and later_read
 code into the stock driver only. It builds a separate forwarding module
 in the K integration. No reference library or test is edited in place.
 
+## Checked wrapper export
+
+[EXPORTS.md](EXPORTS.md) fixes the layout, call contract and failure
+codes for the CLI. The K record is an envelope for an empty Rust
+Analysis or diagnostics. It retains no pointer. The consumer keeps
+the checked wrapper for lowering. K can compact diagnostic bytes in
+place, matching the CLI's primary-message order while skipping related
+notes. The consumer test imports the actual published pair. Its Wasm
+checks include out-of-range lengths, truncated records, zero bytes,
+retry, malformed input and width refusal.
+
+The stock and integrated oracles compile the pinned CLI synthesis
+routine in scratch. The harness typechecks each generated wrapper
+with the contract-lower style callback. One succeeds, one has a stale
+read and the third has multiple errors. Early drafts with invalid
+handler calls were rejected before analysis by the type checker and
+were replaced with well-typed fixtures. The integrated side checks
+the analyzer bytes against the stock run. This does not run the CLI
+application or modify its checkout.
+
+The 1,586 prior vectors are unchanged. Seven field expressions add
+fourteen comparisons across check and check_all. Before the fix case
+1586 returned a generic type instead of number. The adapter now appends
+all declared shapes and their field types. K pairs an identifier with
+its component type and follows member names through the declarations
+in order, including nested shapes. Calls and other computed receivers
+still need general inference. The final three vectors cover synthesis.
+
 ## Dependencies and limits
 
-The base fields, number and text files match snapshot 006. The generated
+The base fields, number and text files match snapshot 007. The generated
 escape ranges in data/escapes.lsrk come from the pinned Rust Unicode
 tables. The full run compares the ranges and alphabetic predicates for
 every scalar. No host libm operation is used by this port.
@@ -69,6 +97,15 @@ preorder document. The joined analyzer does not link the packed walk
 routines. The adapter still projects the scoped syntax inputs.
 The local walkers, payload metadata, control classification and partial
 handler type rules bridge those gaps.
+
+The contract-types event roster, payload and message files and their
+algebra dependencies are copied unchanged into vendor/types. Run
+`python3 -B oracle/roster.py` for the separate three-arm compatibility
+test. It compares the entire roster and queries ct_ev_handler for
+each entry. The test checks the copies against the upstream files
+when present. The provider expects its own parameter rows and display
+pool. The analyzer still receives the preorder tree. This probe gives
+no integration credit for the public Rust forwards or the local rules.
 
 The signed-literal handle reserves the high bit, limiting input to
 0x7fffffff bytes. The word and byte slice limits are 0xffffffff and
@@ -134,6 +171,24 @@ The results count the subsequent kmutate invocations with execution.
 A scratch summary command used a doubled directory prefix after each
 worker finished. I read the result files directly and verified the
 36 file counts against the discovery sets.
+
+### Wrapper and declared field changes on 335a4d45
+
+[The new sweep](oracle/wrapper-sweep.tsv) covers only changed and new
+implementation files. The prior 36-file sweep used 91ed8193. The
+member and advice batch ran 1,603 comparisons and 130 private probes.
+Of 70 edits, 62 were refused initially. I replayed the eight survivors
+with five more probes. Seven now fail and the remaining loop boundary
+has the same return value on either branch. The new provider uses an
+individual rebuild for each edit with this command.
+
+    kmutate shared/analysis.lsrk --root . --run 'python3 -B oracle/replay_wrapper.py'
+
+The unchanged provider passed. All 40 sampled edits were refused.
+The generator for the permanent fault suite now excludes trailing
+module constants when cloning functions. It checks that mutations
+leave those constants unchanged. An additional required fault replaces
+the field lookup key with the shape name.
 
 ### Earlier campaign
 

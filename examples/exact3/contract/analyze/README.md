@@ -3,12 +3,13 @@
 Experimental interface at Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 Eight complete rows and three partial rows have integration evidence. See [coverage.csv](coverage.csv) and
 [evidence.json](evidence.json) for the measured scope.
+For CLI wrapper analysis, start with [EXPORTS.md](EXPORTS.md).
 Set the environment described below and run `./check.sh` or `./check.sh bench`.
 
 | Rust public surface | K counterpart | Owner |
 |---|---|---|
 | Related { span, note }, AnalyzeError { id, message, span, related }, Display | ca_related, ca_error, ca_display | K builds ordered diagnostic bytes and references the input span table |
-| Analysis {}, check, check_all | ca_check, ca_check_all | K publishes empty success, first or all errors |
+| Analysis {}, check, check_all | ca_check, ca_check_all, CaAnalysis, ca_analyze_wrapper, ca_wrapper_messages | K publishes empty success, first or all errors |
 | check_surface_arguments, check_routes_root | ca_check_surface_arguments, ca_check_routes_root | K walks authored components and root declarations |
 | read_after_assign | ca_read_after_assign | K owns path guards, writes, call stack and provenance |
 | send_assigned, warnings | ca_sends (both=true) | K owns per-action branch history and suppression |
@@ -22,7 +23,7 @@ Set the environment described below and run `./check.sh` or `./check.sh bench`.
 | FrameVerdict { Checked, Unknown }, check_only_writes | ca_check_only_writes and verdict tags | K selects first violation and publishes evidence |
 | Locality { ComponentLocal, WholeProgram }, check_locality | ca_check_locality and locality tags | K owns isolation and matching |
 | expr_read_slots | ca_expr_read_slots | K owns scoped closure |
-| contract_types reexports HANDLERS, is_handler, handler_payload, handler_arity, handler_accepts, handler_arity_message | CA_HANDLERS, ca_handler, ca_payload, ca_record, ca_handler_min/max, ca_accept_record, ca_advice | K uses local payload and type projections pending the dependency. Rust forwards public reexports to their original owner |
+| contract_types reexports HANDLERS, is_handler, handler_payload, handler_arity, handler_accepts, handler_arity_message | CA_HANDLERS, ca_handler, ca_payload, ca_record, ca_handler_min/max, ca_accept_record, ca_advice | K uses local payload and type projections pending a common checked input. Rust forwards public reexports to their original owner |
 
 The caller retains the typed document, external declarations, span identities
 and backing loans across each synchronous call. K allocates scratch entries,
@@ -54,13 +55,19 @@ dependency closure, runs the original tests and requires the stock Rust
 harvest to match the committed stream byte for byte. Each vector records
 an operation, hex input and hex result.
 
-The 1,586 comparisons cover 24 operations and all 30 diagnostic IDs.
+The 1,603 comparisons cover 24 operations and all 30 diagnostic IDs.
 Wasm compares the full stream and probes capacity, malformed rows and
 single-byte UTF-8 boundaries. Optimized native, ASan/UBSan and Pilot
-replay the vectors and 130 private state, ABI and failure tests.
-Forty-seven injected source changes must change the returned bytes.
+replay the vectors and 135 private state, ABI and failure tests.
+Forty-eight injected source changes must change the returned bytes.
 A separate three-arm test requires the list and literal-set mutation
 to fail in the merge routine. The control must pass in each case.
+
+The independent K import test uses the two files produced by
+`python3 -B shared/vendor.py DEST`. Wasm checks result status, raw error
+bytes, primary message formatting and refusal behavior across 532
+check_all cases. Three use the pinned CLI wrapper builder and the real
+style checker. All three also run through the import on native builds.
 
 The integrated copy replaces analyzer bodies with a Rust adapter over K.
 It keeps both unmodified inline tests. The original reread test asks
@@ -78,7 +85,7 @@ See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the findings and
 zero-initialized u32 workspace and a disjoint byte output. Each row starts
 with a tag followed by six little-endian u32 fields for parent, subtree end,
 span identity, line, text length and column. Text follows the header. The
-file starts at byte 1. Offset 0 means absent. See tags.lsrk and
+file starts at byte 1. Offset 0 means absent. See tags.lsrk, members.lsrk and
 oracle/adapter/wire.rs. Callers supply a well-typed tree with the expected
 shape. Structural validation alone does not typecheck an arbitrary document.
 
@@ -105,11 +112,13 @@ The Rust caller owns the original syntax tree, dependency expansion,
 checked types, serialization, backing buffers and result reconstruction.
 Rust also expands retained components and prepares scoped operands,
 pattern bindings, module markers, display types and decimal literals.
-Full handler argument inference is still missing. The partial rows
+K follows declared field paths such as holder.item.b using the
+component and shape tables. General scope and inference for local
+bindings and computed receivers remain incomplete. The partial rows
 are lib.rs, rereads.rs and suggestions.rs.
 
-The local implementation has 4,869 lines across 36 K modules, plus a
-two-line generated Unicode table. The oracle has 3,166 lines of Rust,
-Python, JS and K in its top directory and 1,342 lines in the adapter
+The local implementation has 4,938 lines across 38 K modules, plus a
+two-line generated Unicode table. The oracle has 3,441 lines of Rust,
+Python, JS and K in its top directory and 1,354 lines in the adapter
 directory. These counts exclude manifests, lockfiles, vectors, logs,
 generated bindings and copied reference modules.
