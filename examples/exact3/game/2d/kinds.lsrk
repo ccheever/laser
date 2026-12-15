@@ -1,0 +1,13 @@
+// Five shader options in assembly order. Names and builders are UTF-8.
+@export_abi
+pub fn g2_kind(index, builder, pos: u32) -> u8:
+	let labels=b"shapes\x00numbers\x00text\x00pixel placement\x00particles\x00pixel_art\x00"
+	var start: u32=0
+	if index==1: start=7
+	if index==2: start=15
+	if index==3:
+		start=20
+		if builder!=0: start=46
+	if index==4: start=36
+	if index>=5 or pos>=labels.len-start: return 0
+	return labels[start+pos]
