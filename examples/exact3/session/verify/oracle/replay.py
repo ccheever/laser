@@ -34,6 +34,8 @@ groups['call_failures']=groups['scene']+['call_failures.lsrk']
 
 groups['requests']=groups['scene']+['statics.lsrk','requests.lsrk']
 
+groups['failure_replay']=groups['child']+['failure_replay.lsrk']
+
 def literal(data):
     if isinstance(data,str):
         data=data.encode()
@@ -74,6 +76,10 @@ def cases(group):
     elif group=='requests':
         for count,detail in records(group):
             yield f'vfy_http_case(count: {count},detail: {literal(detail)})'
+    elif group=='failure_replay':
+        for row in records(group):
+            args=','.join(name+': '+literal(value) for name,value in zip(('method','url','target','kind','detail','trigger','failure','quoted','source'),row))
+            yield f'vfy_admit_case({args})'
     elif group=='replay':
         for x,quoted,ok,y in records('replay'):
             yield f'vfy_step_case(input: {literal(x)},quote: {str(quoted).lower()},ok: {str(ok).lower()},expected: {literal(y)})'

@@ -68,8 +68,8 @@ The ABI uses u32 lengths for individual payloads and the packed path list.
 Aggregate state bytes are separate loans. Greater-than-u32 objects are
 outside the tested range. The host retains physical allocations and
 translates typed Rust results. The adapter has no serde derives. The
-oracle contains 2606 Rust lines and 641 Python and JavaScript lines. The
-adapter contains 3402 Rust lines before generated bindings and constants.
+oracle contains 2754 Rust lines and 649 Python and JavaScript lines. The
+adapter contains 3590 Rust lines before generated bindings and constants.
 None counts toward coverage.
 
 `./check.sh differential` runs through rung 2. The default command also
@@ -231,3 +231,15 @@ It orders distinct replay reasons, chooses the failure word and returns
 the final claim tag and messages. The adapter passes session and engine
 values across the typed boundary, packages public evidence and calls the
 replay dependency. The host catches the engine panic at the fork.
+
+## Failure witness admission
+
+K emits a Contract test from one named step at a time. It selects the
+last input, inserts a settlement for an explicit launch and checks
+the release, reply, assertion and turn results. The test driver parses
+and runs the generated source. The API checks that the resulting replay
+can be attached to the counterexample. The failure_replay group includes
+five injected failures from the verifier's shared-view fixture. The
+private oracle exposes the reference's candidate slice for comparison.
+The nine-module integration record is in oracle/replay-integration.json.
+Use VFY_BENCH=1 with the full check to collect timings from the same build.

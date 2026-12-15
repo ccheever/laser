@@ -274,3 +274,13 @@ HTTP. K borrows a further 48 and 40 bytes for counters respectively.
 Compare long schedules separately. Folding typed engine replies into
 one buffer per batch might reduce the number of ABI crossings without
 allowing a probe to read the following input before its own settlement.
+
+## Failure witnesses
+
+[observed] The five failures produced identical replayed witnesses and
+contracts. Both implementations refused a changed base key in every case.
+A microbenchmark of 32768 detail strings per pair gave a median −24.1%
+(−28.3 to −20.9%, control +0.3%). Output capacity was 199 bytes for K
+and 68 for Rust. Both candidate values used 232 inline bytes. The
+measurement excludes parsing, sessions and witness admission. Keep the
+Rust path and measure those costs before drawing conclusions.

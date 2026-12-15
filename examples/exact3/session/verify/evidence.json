@@ -3,24 +3,24 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "1e040e51b56591103bea49af5de66ad775a82f7bae48106b310b8c81659245b0",
+  "source_sha256": "0f36ad47aa4182f9adfdb39f106336e617b9407ff1cad1c8078a608cb42b13d0",
   "rung1": {
     "laser build --release --lean": {
-      "lean_approved": 924,
-      "lean_total": 1523,
-      "checks_emitted": 483,
+      "lean_approved": 1129,
+      "lean_total": 1765,
+      "checks_emitted": 520,
       "verification_mode": "lean4"
     },
     "laser build --target=wasm32 --release --lean": {
-      "lean_approved": 924,
-      "lean_total": 1523,
-      "checks_emitted": 483,
+      "lean_approved": 1129,
+      "lean_total": 1765,
+      "checks_emitted": 520,
       "verification_mode": "lean4"
     }
   },
   "rung2": {
     "laser test": {
-      "passed": 619,
+      "passed": 691,
       "failed": 0,
       "fuel_exhausted": 0,
       "arms": [
@@ -29,7 +29,7 @@
         "pilot"
       ]
     },
-    "node oracle/wasm.js": 619,
+    "node oracle/wasm.js": 691,
     "python3 oracle/cargo.py + reference": {
       "journal_io": 0,
       "seed": 15,
@@ -44,9 +44,17 @@
       "world": 11,
       "history": 0,
       "orbit": 7,
-      "symmetry": 17
+      "symmetry": 17,
+      "replay": 36,
+      "call_failures": 12,
+      "requests": 2,
+      "failure_replay": 5
     },
     "extended": {
+      "failure_replay": "failure witnesses 5 contracts 5 mismatched keys",
+      "requests": "requests 2 fixtures 45 injections",
+      "call_failures": "calls 4 fixtures 12 probes",
+      "replay": "steps 1000000 sessions 3",
       "orbit": "orbit 512",
       "symmetry": "symmetry corpus 29",
       "world": "world 128 calls 3 process replies 8 batches",
@@ -61,6 +69,24 @@
       "scene": "scroll 1000000"
     },
     "bypasses_refused": [
+      "vfy_admit",
+      "vfy_witness_text",
+      "vfy_contract",
+      "vfy_request",
+      "vfy_refused",
+      "vfy_work_field",
+      "vfy_request_claim",
+      "vfy_reason_order",
+      "vfy_request_text",
+      "vfy_call_probe",
+      "vfy_call_text",
+      "vfy_step",
+      "vfy_directory",
+      "vfy_replay",
+      "vfy_record_input",
+      "vfy_viewport",
+      "vfy_replay_error",
+      "vfy_drive",
       "vfy_orbit",
       "vfy_orbit_scope",
       "vfy_sym_visit",
@@ -121,7 +147,7 @@
       "vfy_visit"
     ],
     "forced_digest_mutant_refused": true,
-    "archived_kmutate": 564
+    "archived_kmutate": 724
   },
   "rung3": null
 }
