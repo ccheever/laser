@@ -415,6 +415,7 @@ def integrate(groups='render'):
         required |= expected('tests/it/midi.rs','midi')
     if 'paths' in groups.split(','):
         required |= expected('tests/it/sdk_root.rs','sdk_root')
+        required |= expected('tests/it/asset_paths.rs','asset_paths')
     evidence['required_cases']=sorted(required)
     failed = {}
     for stage, name in [('stock', 'reference_suite'), ('install', 'adapter_suite')]:
@@ -440,7 +441,7 @@ def integrate(groups='render'):
         entry['fmt_direct'] = len(re.findall(r'^test fmt::\w+ \.\.\. ok$', output, re.M))
         entry['unsaved_direct'] = len(re.findall(r'^test unsaved::\w+ \.\.\. ok$', output, re.M))
         entry['fmt_unsaved'] = len(re.findall(r'^test (?:fmt|unsaved)::.* \.\.\. ok$', output, re.M))
-        for module in ('sdk_root', 'asset_paths', 'resolve', 'agent_manifest'):
+        for module in ('sdk_root', 'asset_paths', 'resolve', 'agent_manifest', 'account_cli', 'midi', 'grants::literals::tests'):
             entry[module] = len(re.findall(r'^test '+module+r'::.* \.\.\. ok$',output,re.M))
         passed=set(re.findall(r'^test (\S+) \.\.\. ok$',output,re.M))
         entry['missing_cases']=sorted(required-passed)
