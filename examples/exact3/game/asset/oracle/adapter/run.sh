@@ -15,12 +15,12 @@ export RUSTDOCFLAGS="$RUSTFLAGS"
 # environment identical while building core and linking the bridge.
 export RUSTC_BOOTSTRAP=exact_game_asset
 cargo build --locked --offline -p exact-game-core
-for core in "$CARGO_TARGET_DIR"/debug/build/exact-game-core/*/out/libexact_game_core-*.rlib; do
+for core in "$CARGO_TARGET_DIR"/debug/{deps,build/exact-game-core/*/out}/libexact_game_core-*.rlib; do
     if [[ "$core" -ef "$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" ]]; then ln -sf "$core" "$S/$(basename "$core")"; fi
 done
 libs=()
 for dir in "$CARGO_TARGET_DIR"/debug/{deps,build/*/*/out}; do libs+=(-L "dependency=$dir"); done
-ar rcsD "$S/libasset.a" "$S/asset.o"
+ar rcs "$S/libasset.a" "$S/asset.o"
 rustc --edition 2021 --crate-type rlib --crate-name ga_ffi -O "$here/bridge.rs" \
     --extern "exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" \
     "${libs[@]}" -L "native=$S" -l static=asset -o "$S/libga_ffi.rlib"
