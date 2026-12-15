@@ -1,241 +1,281 @@
 file	line	class	was	became	result	seconds	source
-sample.lsrk	3	3	1	0	refused	2	const CE_VIEWPORT_INVALID: u32=1
-sample.lsrk	3	3	1	2	refused	2	const CE_VIEWPORT_INVALID: u32=1
-sample.lsrk	4	3	2	3	refused	2	const CE_VIEWPORT_FONT_RANGE: u32=2
-sample.lsrk	10	1	dst.len<3	true	refused	2	if dst.len<3: return 3
-sample.lsrk	10	1	dst.len<3	false	refused	2	if dst.len<3: return 3
-sample.lsrk	10	1	<	<=	refused	2	if dst.len<3: return 3
-sample.lsrk	10	3	3	4	refused	2	if dst.len<3: return 3
-sample.lsrk	10	3	3	2	refused	2	if dst.len<3: return 3
-sample.lsrk	10	3	3	4	refused	2	if dst.len<3: return 3
-sample.lsrk	13	1	>	>=	SURVIVED	2	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
-sample.lsrk	13	1	or	and	refused	2	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
-sample.lsrk	13	1	==	!=	refused	2	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
-sample.lsrk	13	1	>	>=	SURVIVED	2	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
-sample.lsrk	13	1	w==0 or h==0 or w>2147483647 or h>2147483647	false	refused	2	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
-sample.lsrk	13	1	w==0 or h==0 or w>2147483647 or h>2147483647	true	refused	2	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
-sample.lsrk	13	1	or	and	refused	2	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
-sample.lsrk	13	1	==	!=	refused	2	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
-sample.lsrk	13	1	or	and	refused	2	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
-sample.lsrk	13	3	0	1	refused	2	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
-sample.lsrk	13	3	2147483647	2147483648	SURVIVED	2	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
-sample.lsrk	13	3	2147483647	2147483646	SURVIVED	2	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
-sample.lsrk	13	3	2147483647	2147483646	SURVIVED	2	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
-sample.lsrk	13	3	2147483647	2147483648	SURVIVED	2	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
-sample.lsrk	15	1	size==CORE_FONT_REFUSED	false	refused	2	if size==CORE_FONT_REFUSED: return CE_VIEWPORT_FONT_RANGE
-sample.lsrk	15	1	size==CORE_FONT_REFUSED	true	refused	2	if size==CORE_FONT_REFUSED: return CE_VIEWPORT_FONT_RANGE
-sample.lsrk	15	1	==	!=	refused	2	if size==CORE_FONT_REFUSED: return CE_VIEWPORT_FONT_RANGE
-sample.lsrk	16	1	(font&0x7fffffff)==0	true	refused	2	if (font&0x7fffffff)==0: return CE_VIEWPORT_INVALID
-sample.lsrk	16	1	(font&0x7fffffff)==0	false	refused	2	if (font&0x7fffffff)==0: return CE_VIEWPORT_INVALID
-sample.lsrk	16	1	==	!=	refused	2	if (font&0x7fffffff)==0: return CE_VIEWPORT_INVALID
-sample.lsrk	16	2	&	|	refused	2	if (font&0x7fffffff)==0: return CE_VIEWPORT_INVALID
-sample.lsrk	16	3	0x7fffffff	0x7ffffffe	refused	2	if (font&0x7fffffff)==0: return CE_VIEWPORT_INVALID
-sample.lsrk	16	3	0x7fffffff	0x80000000	refused	2	if (font&0x7fffffff)==0: return CE_VIEWPORT_INVALID
-sample.lsrk	16	3	0	1	refused	2	if (font&0x7fffffff)==0: return CE_VIEWPORT_INVALID
-sample.lsrk	17	3	0	1	refused	2	dst[0]=w
-sample.lsrk	18	3	1	0	refused	2	dst[1]=h
-sample.lsrk	19	2	>>	<<	refused	2	dst[2]=core_font_points(units: as_i32(size>>32), precise: as_u32(size))
-sample.lsrk	19	3	32	33	refused	2	dst[2]=core_font_points(units: as_i32(size>>32), precise: as_u32(size))
-sample.lsrk	19	3	2	3	refused	2	dst[2]=core_font_points(units: as_i32(size>>32), precise: as_u32(size))
-sample.lsrk	19	3	2	1	refused	2	dst[2]=core_font_points(units: as_i32(size>>32), precise: as_u32(size))
-sample.lsrk	20	3	0	1	refused	2	return 0
-resize.lsrk	13	1	!=	==	refused	3	if w[0]!=0 or w[1]!=1 or w[2]!=1 or w[3]!=0 or w[5]!=0: return false
-resize.lsrk	13	1	!=	==	refused	3	if w[0]!=0 or w[1]!=1 or w[2]!=1 or w[3]!=0 or w[5]!=0: return false
-resize.lsrk	13	1	!=	==	refused	3	if w[0]!=0 or w[1]!=1 or w[2]!=1 or w[3]!=0 or w[5]!=0: return false
-resize.lsrk	13	1	!=	==	refused	3	if w[0]!=0 or w[1]!=1 or w[2]!=1 or w[3]!=0 or w[5]!=0: return false
-resize.lsrk	16	1	true	false	refused	3	return true
-resize.lsrk	23	1	true	false	refused	3	return true
-resize.lsrk	44	1	<	<=	refused	3	if w.len<55 or fold.len<25: return false
-resize.lsrk	44	1	w.len<55 or fold.len<25	true	refused	3	if w.len<55 or fold.len<25: return false
-resize.lsrk	56	1	false	true	refused	3	if w.len<64 or dst.len<55: return false
-resize.lsrk	57	1	not ce_viewport_from_core_env(env:w,font:w[9],edit sample:dst)	false	refused	3	if not ce_viewport_from_core_env(env:w,font:w[9],edit sample:dst): return false
-resize.lsrk	64	1	w[57]==0	true	refused	3	if w[57]==0:
-resize.lsrk	72	1	or	and	refused	3	if old.len<64 or s.len!=55 or draft.len<68: return CE_VIEWPORT_SHORT
-resize.lsrk	72	1	old.len<64 or s.len!=55 or draft.len<68	true	refused	3	if old.len<64 or s.len!=55 or draft.len<68: return CE_VIEWPORT_SHORT
-resize.lsrk	72	1	<	<=	refused	3	if old.len<64 or s.len!=55 or draft.len<68: return CE_VIEWPORT_SHORT
-resize.lsrk	78	1	value>2147483647	false	refused	3	if value>2147483647: return 16
-resize.lsrk	82	1	status==CE_VIEWPORT_FONT_RANGE	false	refused	3	if status==CE_VIEWPORT_FONT_RANGE: return CE_VIEWPORT_FONT
-resize.lsrk	83	1	status!=0	true	refused	3	if status!=0: return 16
-resize.lsrk	86	1	full	false	refused	3	if full:
-resize.lsrk	92	1	s[4]!=0 or not ce_viewport_continuous(s) or not ce_viewport_equal(a:s[14],b:0) or s[6]!=0	true	refused	3	if s[4]!=0 or not ce_viewport_continuous(s) or not ce_viewport_equal(a:s[14],b:0) or s[6]!=0: draft[56]=1
-resize.lsrk	92	1	or	and	refused	3	if s[4]!=0 or not ce_viewport_continuous(s) or not ce_viewport_equal(a:s[14],b:0) or s[6]!=0: draft[56]=1
-resize.lsrk	99	1	or	and	refused	3	if full or insets:
-resize.lsrk	100	1	<	<=	refused	0	for i in 0..<4:
-resize.lsrk	102	1	full	false	refused	3	if full:
-resize.lsrk	104	1	>	>=	SURVIVED	3	if value>2147483647: return 16
-resize.lsrk	112	1	true	false	refused	3	return ce_viewport_stage(old:,s:,gap:,full:true,insets:false,edit draft:)
-resize.lsrk	121	1	old.len<64 or s.len!=55	true	refused	3	if old.len<64 or s.len!=55: return CE_VIEWPORT_SHORT
-resize.lsrk	139	1	verdict==2	true	refused	3	if verdict==2: return 0
-resize.lsrk	139	1	verdict==2	false	refused	3	if verdict==2: return 0
-resize.lsrk	152	1	and	or	refused	3	if d[64]==0 and d[65]==0 and d[67]==0 and not recorded and not (split and d[66]!=0): return 0
-resize.lsrk	152	1	not	(removed)	refused	3	if d[64]==0 and d[65]==0 and d[67]==0 and not recorded and not (split and d[66]!=0): return 0
-resize.lsrk	153	1	!=	==	refused	3	if d[66]!=0: return 4
-resize.lsrk	155	1	d[64]==0	false	refused	3	if d[64]==0: return 5
-resize.lsrk	155	1	d[64]==0	true	refused	3	if d[64]==0: return 5
-resize.lsrk	156	1	linked and d[56]!=0	false	refused	3	if linked and d[56]!=0: return 3
-resize.lsrk	164	1	error!=0	true	refused	3	if error!=0:
-resize.lsrk	168	1	or	and	refused	3	let changed=d[64]!=0 or published or split
-resize.lsrk	173	1	opened and not (d[64]!=0 or published or recorded or (split and d[66]!=0))	false	refused	3	if opened and not (d[64]!=0 or published or recorded or (split and d[66]!=0)): result=result|2
-resize.lsrk	180	1	==	!=	refused	3	if staged: return op==1 or op==2 or op==3
-resize.lsrk	189	1	==	!=	refused	3	if (action&256)==0 or d.len<68 or w.len<64: return false
-resize.lsrk	190	1	<	<=	refused	0	for i in 0..<64: w[i]=d[i]
-owner.lsrk	5	1	<=	<	refused	2	return core_env_dimension(bits) and f32_from_bits(bits)<=f32_from_bits(bound)
-owner.lsrk	5	1	and	or	refused	2	return core_env_dimension(bits) and f32_from_bits(bits)<=f32_from_bits(bound)
-owner.lsrk	9	1	s.len<36 or dst.len<36	true	refused	2	if s.len<36 or dst.len<36: return CE_VIEWPORT_SHORT
-owner.lsrk	9	1	s.len<36 or dst.len<36	false	refused	2	if s.len<36 or dst.len<36: return CE_VIEWPORT_SHORT
-owner.lsrk	10	1	s[2]!=0	true	refused	2	if s[2]!=0:
-owner.lsrk	11	1	s[9]>1	false	refused	2	if s[9]>1: return 16
-owner.lsrk	11	1	>	>=	refused	2	if s[9]>1: return 16
-owner.lsrk	25	1	status!=CE_VIEWPORT_STAGE	true	refused	2	if status!=CE_VIEWPORT_STAGE: return status
-owner.lsrk	26	1	s[2]!=0 and s[10]!=0	true	refused	2	if s[2]!=0 and s[10]!=0:
-owner.lsrk	26	1	!=	==	refused	2	if s[2]!=0 and s[10]!=0:
-owner.lsrk	27	1	not ce_viewport_bounded(bits:s[11],bound:s[4])	false	refused	2	if not ce_viewport_bounded(bits:s[11],bound:s[4]): return 16
-owner.lsrk	27	1	not	(removed)	refused	2	if not ce_viewport_bounded(bits:s[11],bound:s[4]): return 16
-owner.lsrk	35	1	!=	==	refused	2	if status!=CE_VIEWPORT_STAGE: return status
-owner.lsrk	35	1	status!=CE_VIEWPORT_STAGE	true	refused	2	if status!=CE_VIEWPORT_STAGE: return status
-owner.lsrk	35	1	status!=CE_VIEWPORT_STAGE	false	refused	2	if status!=CE_VIEWPORT_STAGE: return status
-owner.lsrk	37	1	<	<=	refused	0	for i in 13..<15:
-owner.lsrk	38	1	not	(removed)	refused	2	if not ce_viewport_bounded(bits:s[i],bound:s[3]): return 16
-owner.lsrk	45	1	or	and	refused	2	if s.len<36 or dst.len<36: return CE_VIEWPORT_SHORT
-owner.lsrk	45	1	s.len<36 or dst.len<36	true	refused	1	if s.len<36 or dst.len<36: return CE_VIEWPORT_SHORT
-owner.lsrk	45	1	<	<=	refused	2	if s.len<36 or dst.len<36: return CE_VIEWPORT_SHORT
-owner.lsrk	46	1	s[15]!=0	false	refused	2	if s[15]!=0:
-owner.lsrk	47	1	not	(removed)	refused	2	if not core_env_report(present:true,bands:s.tail(16).take(20),edit dst:dst.tail_mut(16).take_mut(20)): return 16
-owner.lsrk	60	1	not parent	true	refused	2	if not parent: return false
-owner.lsrk	60	1	false	true	refused	2	if not parent: return false
-owner.lsrk	60	1	not parent	false	refused	2	if not parent: return false
-owner.lsrk	60	1	not	(removed)	refused	2	if not parent: return false
-owner.lsrk	61	1	true	false	refused	2	if navigation: return true
-owner.lsrk	61	1	navigation	false	refused	2	if navigation: return true
-owner.lsrk	63	1	true	false	refused	2	if not report and held: return true
-owner.lsrk	63	1	not report and held	true	refused	1	if not report and held: return true
-owner.lsrk	66	1	==	!=	refused	2	if results[i]==node: return true
-owner.lsrk	66	1	true	false	refused	2	if results[i]==node: return true
-owner.lsrk	71	1	<	<=	refused	0	for i in 0..<entries.len/2:
-owner.lsrk	72	1	and	or	refused	2	if entries[2*i]==node and entries[2*i+1]!=0: return i+1
-owner.lsrk	72	1	==	!=	refused	2	if entries[2*i]==node and entries[2*i+1]!=0: return i+1
-owner.lsrk	72	1	entries[2*i]==node and entries[2*i+1]!=0	false	refused	2	if entries[2*i]==node and entries[2*i+1]!=0: return i+1
-owner.lsrk	77	1	not success	false	refused	2	if not success: return 15
-owner.lsrk	77	1	not	(removed)	refused	2	if not success: return 15
-owner.lsrk	77	1	not success	true	refused	2	if not success: return 15
-owner.lsrk	78	1	changed and before!=after	false	refused	2	if changed and before!=after: return 0
-scroll.lsrk	20	1	not boxed or not handler	true	refused	4	if not boxed or not handler: return 2
-scroll.lsrk	20	1	or	and	refused	4	if not boxed or not handler: return 2
-scroll.lsrk	21	1	not ce_viewport_equal(a:height,b:committed) or ce_viewport_equal(a:height,b:announced)	true	refused	3	if not ce_viewport_equal(a:height,b:committed) or ce_viewport_equal(a:height,b:announced): return 2
-scroll.lsrk	21	1	not	(removed)	refused	5	if not ce_viewport_equal(a:height,b:committed) or ce_viewport_equal(a:height,b:announced): return 2
-scroll.lsrk	31	1	not	(removed)	refused	3	return not dirty and not recovering and revision!=0 and revision==current and scrolls
-scroll.lsrk	31	1	!=	==	refused	4	return not dirty and not recovering and revision!=0 and revision==current and scrolls
-scroll.lsrk	31	1	not	(removed)	refused	4	return not dirty and not recovering and revision!=0 and revision==current and scrolls
-scroll.lsrk	31	1	and	or	refused	4	return not dirty and not recovering and revision!=0 and revision==current and scrolls
-scroll.lsrk	35	1	math	false	refused	3	if math:
-scroll.lsrk	36	1	used<limit	true	refused	3	if used<limit: return ce_state_points(used)
-scroll.lsrk	39	1	<	<=	refused	3	if f32_from_bits(safe)<f32_from_bits(value): return safe
-scroll.lsrk	49	1	or	and	refused	3	if edges.len!=4 or dst.len<4: return false
-scroll.lsrk	49	1	!=	==	refused	4	if edges.len!=4 or dst.len<4: return false
-scroll.lsrk	50	1	<	<=	refused	0	for i in 0..<4: dst[i]=ce_state_points(edges[i])
-scroll.lsrk	60	1	!=	==	refused	6	if (bits&2047)!=0: bits=(bits&0xfffffffffffff800)|2048
-scroll.lsrk	66	1	local	true	refused	4	if local: h=f32_from_bits(ce_state_points(depth))
-scroll.lsrk	66	1	local	false	refused	3	if local: h=f32_from_bits(ce_state_points(depth))
-scroll.lsrk	67	1	<=	<	refused	3	if h<=0.0 or policy==2 or (policy!=1 and not local): return 0
-scroll.lsrk	67	1	==	!=	refused	3	if h<=0.0 or policy==2 or (policy!=1 and not local): return 0
-scroll.lsrk	70	1	left>0.0	true	refused	4	if left>0.0: return f32_to_bits(left)
-scroll.lsrk	75	1	and	or	refused	3	return fits and node!=0
-scroll.lsrk	82	1	cover	false	refused	3	if cover: return 1
-scroll.lsrk	85	1	cover	false	refused	4	if cover: return 1
-scroll.lsrk	90	1	"ce_viewport_literal(a:name,b:b""on-drag"")"	true	refused	3	"if ce_viewport_literal(a:name,b:b""on-drag""): return 1"
-scroll.lsrk	90	1	"ce_viewport_literal(a:name,b:b""on-drag"")"	false	refused	4	"if ce_viewport_literal(a:name,b:b""on-drag""): return 1"
-scroll.lsrk	91	1	"ce_viewport_literal(a:name,b:b""interactive"")"	false	refused	4	"if ce_viewport_literal(a:name,b:b""interactive""): return 2"
-scroll.lsrk	92	1	"ce_viewport_literal(a:name,b:b""on-drag-with-accessory"")"	true	refused	3	"if ce_viewport_literal(a:name,b:b""on-drag-with-accessory""): return 3"
-scroll.lsrk	93	1	"ce_viewport_literal(a:name,b:b""interactive-with-accessory"")"	false	refused	3	"if ce_viewport_literal(a:name,b:b""interactive-with-accessory""): return 4"
-scroll.lsrk	98	1	span>0.0	false	refused	4	if span>0.0: return f32_to_bits(span)
-scroll.lsrk	98	1	span>0.0	true	refused	4	if span>0.0: return f32_to_bits(span)
-scroll.lsrk	109	1	<	<=	refused	4	if port.len<4 or dst.len<7: return CE_VIEWPORT_SHORT
-scroll.lsrk	109	1	<	<=	refused	6	if port.len<4 or dst.len<7: return CE_VIEWPORT_SHORT
-scroll.lsrk	109	1	port.len<4 or dst.len<7	true	refused	5	if port.len<4 or dst.len<7: return CE_VIEWPORT_SHORT
-scroll.lsrk	118	1	not	(removed)	refused	3	if not clips or not children:
-scroll.lsrk	119	1	==	!=	refused	4	if mode==0: return 0
-scroll.lsrk	123	1	not layout	false	refused	4	if not layout: return 4
-scroll.lsrk	124	1	<	<=	refused	0	for i in 0..<4: dst[i]=port[i]
-scroll.lsrk	125	1	or	and	refused	3	if mode==0 and not (x>0.0 or y>0.0): return 1
-scroll.lsrk	125	1	==	!=	refused	4	if mode==0 and not (x>0.0 or y>0.0): return 1
-scroll.lsrk	125	1	mode==0 and not (x>0.0 or y>0.0)	true	refused	5	if mode==0 and not (x>0.0 or y>0.0): return 1
-host.lsrk	5	1	not core_env_finite(next) or f32_from_bits(next)<=0.0	true	refused	2	if not core_env_finite(next) or f32_from_bits(next)<=0.0: return 16
-host.lsrk	5	1	<=	<	refused	2	if not core_env_finite(next) or f32_from_bits(next)<=0.0: return 16
-host.lsrk	5	1	not	(removed)	refused	2	if not core_env_finite(next) or f32_from_bits(next)<=0.0: return 16
-host.lsrk	5	1	or	and	refused	2	if not core_env_finite(next) or f32_from_bits(next)<=0.0: return 16
-host.lsrk	6	1	ce_viewport_equal(a:current,b:next)	false	refused	2	if ce_viewport_equal(a:current,b:next): return 2
-host.lsrk	12	1	scale.len<1	false	refused	2	if scale.len<1: return CE_VIEWPORT_SHORT
-host.lsrk	13	1	not success	false	refused	2	if not success:
-host.lsrk	13	1	not	(removed)	refused	2	if not success:
-host.lsrk	13	1	not success	true	refused	2	if not success:
-host.lsrk	21	1	opened	true	refused	2	if opened: return epoch
-host.lsrk	26	1	not	(removed)	refused	2	if not opened: return 0
-host.lsrk	26	1	not opened	false	refused	2	if not opened: return 0
-host.lsrk	27	1	tier2	true	refused	2	if tier2: return 3
-host.lsrk	34	1	opened	false	refused	2	if opened: return 8
-host.lsrk	34	1	opened	true	refused	2	if opened: return 8
-host.lsrk	39	1	opened	false	refused	2	if opened: return 7
-host.lsrk	45	1	false	true	refused	2	if host.len<3 or driver==0 or handle==0: return false
-host.lsrk	45	1	host.len<3 or driver==0 or handle==0	true	refused	2	if host.len<3 or driver==0 or handle==0: return false
-host.lsrk	45	1	or	and	refused	2	if host.len<3 or driver==0 or handle==0: return false
-host.lsrk	45	1	host.len<3 or driver==0 or handle==0	false	refused	2	if host.len<3 or driver==0 or handle==0: return false
-host.lsrk	61	1	<	<=	refused	2	if host.len<3: return 0
-host.lsrk	61	1	host.len<3	false	refused	2	if host.len<3: return 0
-host.lsrk	66	1	or	and	refused	2	if host.len<3 or host[1]==0 or host[0]>1: return 0
-host.lsrk	66	1	or	and	refused	2	if host.len<3 or host[1]==0 or host[0]>1: return 0
-host.lsrk	66	1	>	>=	refused	2	if host.len<3 or host[1]==0 or host[0]>1: return 0
-host.lsrk	66	1	<	<=	refused	2	if host.len<3 or host[1]==0 or host[0]>1: return 0
-host.lsrk	66	1	==	!=	refused	2	if host.len<3 or host[1]==0 or host[0]>1: return 0
-host.lsrk	66	1	host.len<3 or host[1]==0 or host[0]>1	false	refused	2	if host.len<3 or host[1]==0 or host[0]>1: return 0
-host.lsrk	72	1	kept<4	true	refused	2	if kept<4: kept=4
-host.lsrk	72	1	<	<=	SURVIVED	2	if kept<4: kept=4
-host.lsrk	73	1	<=	<	refused	2	if kept<=4611686018427387903 and capacity>kept*4: return 4
-host.lsrk	73	1	kept<=4611686018427387903 and capacity>kept*4	true	refused	2	if kept<=4611686018427387903 and capacity>kept*4: return 4
-host.lsrk	73	1	kept<=4611686018427387903 and capacity>kept*4	false	refused	3	if kept<=4611686018427387903 and capacity>kept*4: return 4
-host.lsrk	80	1	first	false	refused	2	if first:
-host.lsrk	81	1	second	true	refused	2	if second: return 3
-host.lsrk	83	1	second	true	refused	2	if second: return 2
-host.lsrk	88	1	first_done	false	refused	2	if first_done: return 2
-host.lsrk	88	1	first_done	true	refused	2	if first_done: return 2
-host.lsrk	95	1	key>=14 or core_refusal_named(name)!=key	true	refused	2	if key>=14 or core_refusal_named(name)!=key: return CE_VIEWPORT_SHORT
-host.lsrk	95	1	!=	==	refused	2	if key>=14 or core_refusal_named(name)!=key: return CE_VIEWPORT_SHORT
-measure.lsrk	3	1	and	or	refused	4	if value>=1 and value<=3: return value-1
+sample.lsrk	3	3	1	0	refused	4	const CE_VIEWPORT_INVALID: u32=1
+sample.lsrk	3	3	1	2	refused	3	const CE_VIEWPORT_INVALID: u32=1
+sample.lsrk	4	3	2	3	refused	5	const CE_VIEWPORT_FONT_RANGE: u32=2
+sample.lsrk	10	1	dst.len<3	true	refused	3	if dst.len<3: return 3
+sample.lsrk	10	1	dst.len<3	false	refused	4	if dst.len<3: return 3
+sample.lsrk	10	1	<	<=	refused	4	if dst.len<3: return 3
+sample.lsrk	10	3	3	4	refused	3	if dst.len<3: return 3
+sample.lsrk	10	3	3	2	refused	4	if dst.len<3: return 3
+sample.lsrk	10	3	3	4	refused	4	if dst.len<3: return 3
+sample.lsrk	13	1	>	>=	SURVIVED	4	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
+sample.lsrk	13	1	or	and	refused	3	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
+sample.lsrk	13	1	==	!=	refused	4	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
+sample.lsrk	13	1	>	>=	SURVIVED	4	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
+sample.lsrk	13	1	w==0 or h==0 or w>2147483647 or h>2147483647	false	refused	3	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
+sample.lsrk	13	1	w==0 or h==0 or w>2147483647 or h>2147483647	true	refused	4	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
+sample.lsrk	13	1	or	and	refused	3	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
+sample.lsrk	13	1	==	!=	refused	4	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
+sample.lsrk	13	1	or	and	refused	4	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
+sample.lsrk	13	3	0	1	refused	4	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
+sample.lsrk	13	3	2147483647	2147483648	SURVIVED	3	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
+sample.lsrk	13	3	2147483647	2147483646	SURVIVED	4	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
+sample.lsrk	13	3	2147483647	2147483646	SURVIVED	4	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
+sample.lsrk	13	3	2147483647	2147483648	SURVIVED	4	if w==0 or h==0 or w>2147483647 or h>2147483647: return CE_VIEWPORT_INVALID
+sample.lsrk	15	1	size==CORE_FONT_REFUSED	false	refused	4	if size==CORE_FONT_REFUSED: return CE_VIEWPORT_FONT_RANGE
+sample.lsrk	15	1	size==CORE_FONT_REFUSED	true	refused	4	if size==CORE_FONT_REFUSED: return CE_VIEWPORT_FONT_RANGE
+sample.lsrk	15	1	==	!=	refused	3	if size==CORE_FONT_REFUSED: return CE_VIEWPORT_FONT_RANGE
+sample.lsrk	16	1	(font&0x7fffffff)==0	true	refused	3	if (font&0x7fffffff)==0: return CE_VIEWPORT_INVALID
+sample.lsrk	16	1	(font&0x7fffffff)==0	false	refused	3	if (font&0x7fffffff)==0: return CE_VIEWPORT_INVALID
+sample.lsrk	16	1	==	!=	refused	4	if (font&0x7fffffff)==0: return CE_VIEWPORT_INVALID
+sample.lsrk	16	2	&	|	refused	4	if (font&0x7fffffff)==0: return CE_VIEWPORT_INVALID
+sample.lsrk	16	3	0x7fffffff	0x7ffffffe	refused	4	if (font&0x7fffffff)==0: return CE_VIEWPORT_INVALID
+sample.lsrk	16	3	0x7fffffff	0x80000000	refused	4	if (font&0x7fffffff)==0: return CE_VIEWPORT_INVALID
+sample.lsrk	16	3	0	1	refused	4	if (font&0x7fffffff)==0: return CE_VIEWPORT_INVALID
+sample.lsrk	17	3	0	1	refused	3	dst[0]=w
+sample.lsrk	18	3	1	0	refused	4	dst[1]=h
+sample.lsrk	19	2	>>	<<	refused	4	dst[2]=core_font_points(units: as_i32(size>>32), precise: as_u32(size))
+sample.lsrk	19	3	32	33	refused	3	dst[2]=core_font_points(units: as_i32(size>>32), precise: as_u32(size))
+sample.lsrk	19	3	2	3	refused	4	dst[2]=core_font_points(units: as_i32(size>>32), precise: as_u32(size))
+sample.lsrk	19	3	2	1	refused	3	dst[2]=core_font_points(units: as_i32(size>>32), precise: as_u32(size))
+sample.lsrk	20	3	0	1	refused	3	return 0
+resize.lsrk	13	1	!=	==	refused	5	if w[0]!=0 or w[1]!=1 or w[2]!=1 or w[3]!=0 or w[5]!=0: return false
+resize.lsrk	13	1	!=	==	refused	7	if w[0]!=0 or w[1]!=1 or w[2]!=1 or w[3]!=0 or w[5]!=0: return false
+resize.lsrk	13	1	!=	==	refused	9	if w[0]!=0 or w[1]!=1 or w[2]!=1 or w[3]!=0 or w[5]!=0: return false
+resize.lsrk	13	1	!=	==	refused	7	if w[0]!=0 or w[1]!=1 or w[2]!=1 or w[3]!=0 or w[5]!=0: return false
+resize.lsrk	27	1	sample.len!=55 or env.len<56	false	refused	5	if sample.len!=55 or env.len<56: return false
+resize.lsrk	37	1	<	<=	refused	0	for i in 0..<55: sample[i]=env[i]
+resize.lsrk	76	1	not core_env_dimension(bits)	true	refused	9	if not core_env_dimension(bits): return 4294967295
+resize.lsrk	83	1	<	<=	refused	7	if old.len<64 or s.len!=55 or draft.len<68: return CE_VIEWPORT_SHORT
+resize.lsrk	84	1	full and (not core_env_dimension(gap) or ea_sample_status(w:s,part:0)!=0)	false	refused	8	if full and (not core_env_dimension(gap) or ea_sample_status(w:s,part:0)!=0): return 16
+resize.lsrk	84	1	and	or	refused	5	if full and (not core_env_dimension(gap) or ea_sample_status(w:s,part:0)!=0): return 16
+resize.lsrk	86	1	insets	false	refused	8	if insets:
+resize.lsrk	89	1	value>2147483647	true	refused	6	if value>2147483647: return 16
+resize.lsrk	89	1	>	>=	SURVIVED	5	if value>2147483647: return 16
+resize.lsrk	96	1	<	<=	refused	0	for i in 64..<68: draft[i]=0
+resize.lsrk	100	1	f32_from_bits(gap)>=f32_from_bits(s[14])	false	refused	8	if f32_from_bits(gap)>=f32_from_bits(s[14]): draft[55]=s[14]
+resize.lsrk	100	1	f32_from_bits(gap)>=f32_from_bits(s[14])	true	refused	8	if f32_from_bits(gap)>=f32_from_bits(s[14]): draft[55]=s[14]
+resize.lsrk	103	1	or	and	refused	5	if s[4]!=0 or not ce_viewport_continuous(s) or not ce_viewport_equal(a:s[14],b:0) or s[6]!=0: draft[56]=1
+resize.lsrk	104	1	<	<=	refused	0	for i in 0..<2:
+resize.lsrk	105	1	size[i]!=old[58+i] or (old[57]!=0 and not ce_viewport_equal(a:old[7+i],b:s[7+i]))	false	refused	11	if size[i]!=old[58+i] or (old[57]!=0 and not ce_viewport_equal(a:old[7+i],b:s[7+i])): draft[64]=1
+resize.lsrk	110	1	or	and	refused	9	if full or insets:
+resize.lsrk	115	1	value>2147483647	false	refused	7	if value>2147483647: return 16
+resize.lsrk	123	1	true	false	refused	7	return ce_viewport_stage(old:,s:,gap:,full:true,insets:false,edit draft:)
+resize.lsrk	127	1	old.len<64	true	refused	7	if old.len<64: return CE_VIEWPORT_SHORT
+resize.lsrk	133	1	false	true	refused	7	if old[56]==0: return ce_viewport_stage(old:,s:,gap:0,full:false,insets:true,edit draft:)
+resize.lsrk	133	1	old[56]==0	true	refused	7	if old[56]==0: return ce_viewport_stage(old:,s:,gap:0,full:false,insets:true,edit draft:)
+resize.lsrk	133	1	true	false	refused	9	if old[56]==0: return ce_viewport_stage(old:,s:,gap:0,full:false,insets:true,edit draft:)
+resize.lsrk	141	1	false	true	refused	6	return ce_viewport_stage(old:,s:,gap:0,full:false,insets:false,edit draft:)
+resize.lsrk	145	1	and	or	refused	11	if present and not (ms>=0.0 and ms<=CE_STATE_MAX_CLOCK): return 16
+resize.lsrk	163	1	not	(removed)	refused	5	if d[64]==0 and d[65]==0 and d[67]==0 and not recorded and not (split and d[66]!=0): return 0
+resize.lsrk	163	1	d[64]==0 and d[65]==0 and d[67]==0 and not recorded and not (split and d[66]!=0)	false	refused	8	if d[64]==0 and d[65]==0 and d[67]==0 and not recorded and not (split and d[66]!=0): return 0
+resize.lsrk	164	1	d[66]!=0	true	refused	5	if d[66]!=0: return 4
+resize.lsrk	166	1	d[64]==0	true	refused	5	if d[64]==0: return 5
+resize.lsrk	167	1	!=	==	refused	7	if linked and d[56]!=0: return 3
+resize.lsrk	174	1	d.len<68	false	refused	8	if d.len<68: return CE_VIEWPORT_SHORT
+resize.lsrk	176	1	error==1	true	refused	8	if error==1: return 16
+resize.lsrk	179	1	or	and	refused	8	let changed=d[64]!=0 or published or split
+resize.lsrk	183	1	and	or	refused	8	if data and d[57]!=0: result=result|2048
+resize.lsrk	184	1	!=	==	refused	10	if opened and not (d[64]!=0 or published or recorded or (split and d[66]!=0)): result=result|2
+resize.lsrk	191	1	==	!=	refused	5	if staged: return op==1 or op==2 or op==3
+resize.lsrk	200	1	==	!=	refused	8	if (action&256)==0 or d.len<68 or w.len<64: return false
+owner.lsrk	9	1	<	<=	refused	5	if s.len<36 or dst.len<36: return CE_VIEWPORT_SHORT
+owner.lsrk	9	1	or	and	refused	4	if s.len<36 or dst.len<36: return CE_VIEWPORT_SHORT
+owner.lsrk	9	1	<	<=	refused	6	if s.len<36 or dst.len<36: return CE_VIEWPORT_SHORT
+owner.lsrk	11	1	s[9]>1	false	refused	4	if s[9]>1: return 16
+owner.lsrk	11	1	s[9]>1	true	refused	4	if s[9]>1: return 16
+owner.lsrk	26	1	!=	==	refused	5	if s[2]!=0 and s[10]!=0:
+owner.lsrk	27	1	not ce_viewport_bounded(bits:s[11],bound:s[4])	true	refused	4	if not ce_viewport_bounded(bits:s[11],bound:s[4]): return 16
+owner.lsrk	27	1	not	(removed)	refused	4	if not ce_viewport_bounded(bits:s[11],bound:s[4]): return 16
+owner.lsrk	35	1	!=	==	refused	4	if status!=CE_VIEWPORT_STAGE: return status
+owner.lsrk	35	1	status!=CE_VIEWPORT_STAGE	true	refused	4	if status!=CE_VIEWPORT_STAGE: return status
+owner.lsrk	38	1	not ce_viewport_bounded(bits:s[i],bound:s[3])	false	refused	4	if not ce_viewport_bounded(bits:s[i],bound:s[3]): return 16
+owner.lsrk	45	1	<	<=	refused	4	if s.len<36 or dst.len<36: return CE_VIEWPORT_SHORT
+owner.lsrk	45	1	or	and	refused	6	if s.len<36 or dst.len<36: return CE_VIEWPORT_SHORT
+owner.lsrk	47	1	not	(removed)	refused	4	if not core_env_report(present:true,bands:s.tail(16).take(20),edit dst:dst.tail_mut(16).take_mut(20)): return 16
+owner.lsrk	47	1	not core_env_report(present:true,bands:s.tail(16).take(20),edit dst:dst.tail_mut(16).take_mut(20))	true	refused	4	if not core_env_report(present:true,bands:s.tail(16).take(20),edit dst:dst.tail_mut(16).take_mut(20)): return 16
+owner.lsrk	47	1	not core_env_report(present:true,bands:s.tail(16).take(20),edit dst:dst.tail_mut(16).take_mut(20))	false	refused	5	if not core_env_report(present:true,bands:s.tail(16).take(20),edit dst:dst.tail_mut(16).take_mut(20)): return 16
+owner.lsrk	47	1	true	false	refused	5	if not core_env_report(present:true,bands:s.tail(16).take(20),edit dst:dst.tail_mut(16).take_mut(20)): return 16
+owner.lsrk	49	1	status==CE_VIEWPORT_STAGE	false	refused	4	if status==CE_VIEWPORT_STAGE: dst[15]=s[15]
+owner.lsrk	54	1	or	and	refused	4	return keyboard and (policy==0 or policy==3)
+owner.lsrk	54	1	and	or	refused	5	return keyboard and (policy==0 or policy==3)
+owner.lsrk	61	1	request!=33	true	refused	4	if request!=33: return request==CE_VIEWPORT_STAGE
+owner.lsrk	62	1	<	<=	refused	0	for i in 0..<results.len:
+owner.lsrk	63	1	results[i]==node	false	refused	5	if results[i]==node: return true
+owner.lsrk	63	1	true	false	refused	4	if results[i]==node: return true
+owner.lsrk	63	1	==	!=	refused	4	if results[i]==node: return true
+owner.lsrk	68	1	<	<=	refused	0	for i in 0..<entries.len/2:
+owner.lsrk	69	1	entries[2*i]==node and entries[2*i+1]!=0	true	refused	4	if entries[2*i]==node and entries[2*i+1]!=0: return i+1
+owner.lsrk	69	1	==	!=	refused	4	if entries[2*i]==node and entries[2*i+1]!=0: return i+1
+owner.lsrk	69	1	and	or	refused	5	if entries[2*i]==node and entries[2*i+1]!=0: return i+1
+owner.lsrk	74	1	not	(removed)	refused	5	if not success: return 15
+owner.lsrk	74	1	not success	true	refused	4	if not success: return 15
+owner.lsrk	75	1	!=	==	refused	4	if changed and before!=after: return 0
+owner.lsrk	82	1	not opened	true	refused	4	if not opened: return 2
+owner.lsrk	83	1	or	and	refused	4	if not shown or not row: return 16
+owner.lsrk	83	1	not	(removed)	refused	5	if not shown or not row: return 16
+owner.lsrk	90	1	not parent	true	refused	5	if not parent: return 16
+owner.lsrk	91	1	not	(removed)	refused	4	if navigation or (native and not report and held): return CE_VIEWPORT_STAGE
+owner.lsrk	91	1	navigation or (native and not report and held)	true	refused	4	if navigation or (native and not report and held): return CE_VIEWPORT_STAGE
+owner.lsrk	91	1	and	or	refused	4	if navigation or (native and not report and held): return CE_VIEWPORT_STAGE
+owner.lsrk	92	1	native and node!=0	false	refused	5	if native and node!=0: return 33
+scroll.lsrk	4	1	a.len!=b.len	true	refused	3	if a.len!=b.len: return false
+scroll.lsrk	6	1	a[i]!=b[i]	false	refused	4	if a[i]!=b[i]: return false
+scroll.lsrk	11	1	and	or	refused	3	return prop and id==widget
+scroll.lsrk	22	1	not	(removed)	refused	4	if not core_env_dimension(height): return 16
+scroll.lsrk	22	1	not core_env_dimension(height)	true	refused	3	if not core_env_dimension(height): return 16
+scroll.lsrk	29	1	verdict==0	true	refused	3	if verdict==0: return height
+scroll.lsrk	29	1	==	!=	refused	3	if verdict==0: return height
+scroll.lsrk	29	1	verdict==0	false	refused	3	if verdict==0: return height
+scroll.lsrk	39	1	<	<=	SURVIVED	3	if used<limit: return ce_state_points(used)
+scroll.lsrk	52	1	false	true	refused	4	if edges.len!=4 or dst.len<4: return false
+scroll.lsrk	52	1	edges.len!=4 or dst.len<4	false	refused	4	if edges.len!=4 or dst.len<4: return false
+scroll.lsrk	54	1	true	false	refused	5	return true
+scroll.lsrk	60	1	<=	<	SURVIVED	4	if value>=-9007199254740992 and value<=9007199254740992:
+scroll.lsrk	63	1	(bits&2047)!=0	false	refused	3	if (bits&2047)!=0: bits=(bits&0xfffffffffffff800)|2048
+scroll.lsrk	69	1	local	true	refused	3	if local: h=f32_from_bits(ce_state_points(depth))
+scroll.lsrk	70	1	h<=0.0 or policy==2 or (policy!=1 and not local)	true	refused	3	if h<=0.0 or policy==2 or (policy!=1 and not local): return 0
+scroll.lsrk	70	1	or	and	refused	4	if h<=0.0 or policy==2 or (policy!=1 and not local): return 0
+scroll.lsrk	70	1	h<=0.0 or policy==2 or (policy!=1 and not local)	false	refused	5	if h<=0.0 or policy==2 or (policy!=1 and not local): return 0
+scroll.lsrk	70	1	<=	<	refused	3	if h<=0.0 or policy==2 or (policy!=1 and not local): return 0
+scroll.lsrk	80	1	and	or	refused	4	return fits and node!=0
+scroll.lsrk	87	1	cover	true	refused	3	if cover: return 1
+scroll.lsrk	89	1	not	(removed)	refused	4	if not hit: return 2
+scroll.lsrk	89	1	not hit	true	refused	3	if not hit: return 2
+scroll.lsrk	90	1	cover	false	refused	4	if cover: return 1
+scroll.lsrk	114	1	or	and	refused	4	if port.len<4 or dst.len<7: return CE_VIEWPORT_SHORT
+scroll.lsrk	115	1	not scrolls	false	refused	4	if not scrolls:
+scroll.lsrk	115	1	not scrolls	true	refused	3	if not scrolls:
+scroll.lsrk	116	1	not children and not native	true	refused	3	if not children and not native: return 0
+scroll.lsrk	116	1	not children and not native	false	refused	3	if not children and not native: return 0
+scroll.lsrk	123	1	not clips or not children	true	refused	3	if not clips or not children:
+scroll.lsrk	124	1	mode==0	false	refused	4	if mode==0: return 0
+scroll.lsrk	124	1	mode==0	true	refused	3	if mode==0: return 0
+scroll.lsrk	129	1	<	<=	refused	0	for i in 0..<4: dst[i]=port[i]
+scroll.lsrk	130	1	mode==0 and not (x>0.0 or y>0.0)	true	refused	4	if mode==0 and not (x>0.0 or y>0.0): return 1
+scroll.lsrk	140	1	==	!=	refused	3	if count==0: return 0
+scroll.lsrk	141	1	==	!=	refused	4	if count==1: return 2
+scroll.lsrk	141	1	count==1	false	refused	3	if count==1: return 2
+scroll.lsrk	146	1	not scrolls	false	refused	3	if not scrolls: return 0
+scroll.lsrk	148	1	carried	false	refused	3	if carried: inputs=1
+scroll.lsrk	149	1	and	or	refused	3	if clips and children: inputs=inputs|2
+host.lsrk	5	1	not core_env_finite(next) or f32_from_bits(next)<=0.0	true	refused	3	if not core_env_finite(next) or f32_from_bits(next)<=0.0: return 16
+host.lsrk	5	1	<=	<	refused	4	if not core_env_finite(next) or f32_from_bits(next)<=0.0: return 16
+host.lsrk	5	1	not core_env_finite(next) or f32_from_bits(next)<=0.0	false	refused	3	if not core_env_finite(next) or f32_from_bits(next)<=0.0: return 16
+host.lsrk	7	1	opened	true	refused	4	if opened: return CE_VIEWPORT_STAGE
+host.lsrk	7	1	opened	false	refused	3	if opened: return CE_VIEWPORT_STAGE
+host.lsrk	12	1	<	<=	refused	3	if scale.len<1: return CE_VIEWPORT_SHORT
+host.lsrk	12	1	scale.len<1	false	refused	5	if scale.len<1: return CE_VIEWPORT_SHORT
+host.lsrk	12	1	scale.len<1	true	refused	5	if scale.len<1: return CE_VIEWPORT_SHORT
+host.lsrk	13	1	not	(removed)	refused	4	if not success:
+host.lsrk	21	1	opened	true	refused	4	if opened: return epoch
+host.lsrk	21	1	opened	false	refused	4	if opened: return epoch
+host.lsrk	26	1	not opened	false	refused	4	if not opened: return 0
+host.lsrk	26	1	not	(removed)	refused	4	if not opened: return 0
+host.lsrk	27	1	tier2	true	refused	4	if tier2: return 3
+host.lsrk	34	1	opened	true	refused	4	if opened: return 8
+host.lsrk	39	1	opened	true	refused	4	if opened: return 7
+host.lsrk	59	1	or	and	refused	4	if host.len<3 or driver==0 or handle==0: return false
+host.lsrk	59	1	or	and	refused	4	if host.len<3 or driver==0 or handle==0: return false
+host.lsrk	59	1	<	<=	refused	3	if host.len<3 or driver==0 or handle==0: return false
+host.lsrk	75	1	==	!=	refused	4	if ce_viewport_apply(host)==0: return 0
+host.lsrk	75	1	ce_viewport_apply(host)==0	true	refused	6	if ce_viewport_apply(host)==0: return 0
+host.lsrk	75	1	ce_viewport_apply(host)==0	false	refused	5	if ce_viewport_apply(host)==0: return 0
+host.lsrk	80	1	or	and	refused	3	if host.len<3 or host[1]==0 or host[2]==0 or host[0]>1: return 0
+host.lsrk	80	1	<	<=	refused	3	if host.len<3 or host[1]==0 or host[2]==0 or host[0]>1: return 0
+host.lsrk	80	1	==	!=	refused	3	if host.len<3 or host[1]==0 or host[2]==0 or host[0]>1: return 0
+host.lsrk	80	1	==	!=	refused	6	if host.len<3 or host[1]==0 or host[2]==0 or host[0]>1: return 0
+host.lsrk	80	1	or	and	refused	4	if host.len<3 or host[1]==0 or host[2]==0 or host[0]>1: return 0
+host.lsrk	80	1	host.len<3 or host[1]==0 or host[2]==0 or host[0]>1	false	refused	5	if host.len<3 or host[1]==0 or host[2]==0 or host[0]>1: return 0
+host.lsrk	82	1	==	!=	refused	3	if host[0]==1: kind=CeViewportHookKind.Attach
+host.lsrk	82	1	host[0]==1	false	refused	3	if host[0]==1: kind=CeViewportHookKind.Attach
+host.lsrk	82	1	host[0]==1	true	refused	4	if host[0]==1: kind=CeViewportHookKind.Attach
+host.lsrk	89	1	and	or	refused	4	if kept<=4611686018427387903 and capacity>kept*4: return 4
+host.lsrk	89	1	kept<=4611686018427387903 and capacity>kept*4	true	refused	6	if kept<=4611686018427387903 and capacity>kept*4: return 4
+host.lsrk	96	1	first	true	refused	4	if first:
+host.lsrk	96	1	first	false	refused	4	if first:
+host.lsrk	104	1	first_done	false	refused	6	if first_done: return 2
+host.lsrk	104	1	first_done	true	refused	5	if first_done: return 2
+host.lsrk	111	1	or	and	refused	4	if key>=14 or core_refusal_named(name)!=key: return CE_VIEWPORT_SHORT
+host.lsrk	111	1	key>=14 or core_refusal_named(name)!=key	true	refused	5	if key>=14 or core_refusal_named(name)!=key: return CE_VIEWPORT_SHORT
+host.lsrk	111	1	>=	>	refused	4	if key>=14 or core_refusal_named(name)!=key: return CE_VIEWPORT_SHORT
+measure.lsrk	3	1	and	or	refused	3	if value>=1 and value<=3: return value-1
 measure.lsrk	3	1	value>=1 and value<=3	false	refused	3	if value>=1 and value<=3: return value-1
-measure.lsrk	3	1	<=	<	refused	4	if value>=1 and value<=3: return value-1
+measure.lsrk	3	1	<=	<	refused	5	if value>=1 and value<=3: return value-1
 measure.lsrk	3	1	>=	>	refused	4	if value>=1 and value<=3: return value-1
 measure.lsrk	3	1	value>=1 and value<=3	true	refused	3	if value>=1 and value<=3: return value-1
-measure.lsrk	8	1	field and not sc_preserves(authored)	true	refused	5	if field and not sc_preserves(authored): return 1
+measure.lsrk	8	1	field and not sc_preserves(authored)	true	refused	4	if field and not sc_preserves(authored): return 1
 measure.lsrk	8	1	not	(removed)	refused	4	if field and not sc_preserves(authored): return 1
 measure.lsrk	12	1	>	>=	refused	3	if v>maximum: return 0
-measure.lsrk	12	1	v>maximum	false	refused	4	if v>maximum: return 0
+measure.lsrk	12	1	v>maximum	false	refused	3	if v>maximum: return 0
 measure.lsrk	16	1	typography!=0	true	refused	3	if typography!=0: return ce_viewport_wire(v:typography,maximum:4)
 measure.lsrk	17	1	fallback==1	true	refused	4	if fallback==1: return 2
-measure.lsrk	17	1	fallback==1	false	refused	3	if fallback==1: return 2
-measure.lsrk	18	1	fallback==2	false	refused	4	if fallback==2: return 4
+measure.lsrk	17	1	fallback==1	false	refused	4	if fallback==1: return 2
+measure.lsrk	18	1	fallback==2	false	refused	3	if fallback==2: return 4
 measure.lsrk	19	1	==	!=	refused	4	if fallback==3: return 1
-measure.lsrk	19	1	fallback==3	true	refused	5	if fallback==3: return 1
+measure.lsrk	19	1	fallback==3	true	refused	4	if fallback==3: return 1
 measure.lsrk	19	1	fallback==3	false	refused	3	if fallback==3: return 1
-measure.lsrk	20	1	==	!=	refused	5	if fallback==4: return 3
-measure.lsrk	25	1	dst.len<4	false	refused	4	if dst.len<4: return false
-measure.lsrk	25	1	false	true	refused	4	if dst.len<4: return false
+measure.lsrk	20	1	==	!=	refused	3	if fallback==4: return 3
+measure.lsrk	25	1	dst.len<4	false	refused	3	if dst.len<4: return false
+measure.lsrk	25	1	false	true	refused	3	if dst.len<4: return false
 measure.lsrk	31	1	true	false	refused	4	return true
-measure.lsrk	35	1	dst.len<6	true	refused	4	if dst.len<6: return false
-measure.lsrk	49	1	minimum	false	refused	4	if minimum: return 2
+measure.lsrk	35	1	dst.len<6	true	refused	3	if dst.len<6: return false
+measure.lsrk	49	1	minimum	false	refused	3	if minimum: return 2
 measure.lsrk	49	1	minimum	true	refused	3	if minimum: return 2
-measure.lsrk	58	1	or	and	refused	3	if r.len<16 or dst.len<13: return false
+measure.lsrk	58	1	or	and	refused	4	if r.len<16 or dst.len<13: return false
 measure.lsrk	58	1	<	<=	refused	4	if r.len<16 or dst.len<13: return false
-measure.lsrk	58	1	r.len<16 or dst.len<13	false	refused	4	if r.len<16 or dst.len<13: return false
-measure.lsrk	60	1	>=	>	refused	4	if r[1]>=1 and r[1]<=6: align=r[1]-1
+measure.lsrk	58	1	r.len<16 or dst.len<13	false	refused	3	if r.len<16 or dst.len<13: return false
+measure.lsrk	60	1	>=	>	refused	3	if r[1]>=1 and r[1]<=6: align=r[1]-1
 measure.lsrk	60	1	<=	<	refused	4	if r[1]>=1 and r[1]<=6: align=r[1]-1
-measure.lsrk	60	1	and	or	refused	4	if r[1]>=1 and r[1]<=6: align=r[1]-1
-measure.lsrk	64	1	!=	==	refused	3	dst[3]=ce_field_white_space(field:r[2]!=0,authored:ce_viewport_white(typography:r[11],fallback:r[12]))
+measure.lsrk	60	1	and	or	refused	3	if r[1]>=1 and r[1]<=6: align=r[1]-1
+measure.lsrk	64	1	!=	==	refused	4	dst[3]=ce_field_white_space(field:r[2]!=0,authored:ce_viewport_white(typography:r[11],fallback:r[12]))
 measure.lsrk	66	1	and	or	refused	4	if r[4]==0 and r[5]==1: dst[4]=1
 measure.lsrk	66	1	==	!=	refused	4	if r[4]==0 and r[5]==1: dst[4]=1
 measure.lsrk	66	1	==	!=	refused	4	if r[4]==0 and r[5]==1: dst[4]=1
 measure.lsrk	81	1	false	true	refused	4	if dst.len<8: return false
-measure.lsrk	81	1	dst.len<8	true	refused	4	if dst.len<8: return false
-measure.lsrk	81	1	dst.len<8	false	refused	4	if dst.len<8: return false
-measure.lsrk	90	1	parent or leading	false	refused	5	if parent or leading: dst[6]=1
-measure.lsrk	90	1	parent or leading	true	refused	4	if parent or leading: dst[6]=1
-measure.lsrk	91	1	leading	true	refused	3	if leading: dst[7]=line
-measure.lsrk	92	1	true	false	refused	3	return true
+measure.lsrk	81	1	dst.len<8	true	refused	3	if dst.len<8: return false
+measure.lsrk	81	1	dst.len<8	false	refused	3	if dst.len<8: return false
+measure.lsrk	90	1	parent or leading	false	refused	4	if parent or leading: dst[6]=1
+measure.lsrk	90	1	parent or leading	true	refused	3	if parent or leading: dst[6]=1
+measure.lsrk	91	1	leading	true	refused	4	if leading: dst[7]=line
+measure.lsrk	92	1	true	false	refused	4	return true
+effects.lsrk	9	1	f.len<9	true	refused	4	if f.len<9: return CE_VIEWPORT_SHORT
+effects.lsrk	9	1	<	<=	refused	4	if f.len<9: return CE_VIEWPORT_SHORT
+effects.lsrk	10	1	f[0]==18446744073709551615	true	refused	3	if f[0]==18446744073709551615: return CE_VIEWPORT_STALE
+effects.lsrk	20	1	!=	==	refused	4	return f.len>=9 and f[2]==0 and f[0]!=18446744073709551615
+effects.lsrk	20	1	and	or	refused	3	return f.len>=9 and f[2]==0 and f[0]!=18446744073709551615
+effects.lsrk	42	1	not ce_viewport_ready(f)	true	refused	4	if not ce_viewport_ready(f): return CE_VIEWPORT_STALE
+effects.lsrk	53	1	not ce_viewport_ready(f) or turn<1 or turn>5	false	refused	4	if not ce_viewport_ready(f) or turn<1 or turn>5: return CE_VIEWPORT_STALE
+effects.lsrk	53	1	or	and	refused	4	if not ce_viewport_ready(f) or turn<1 or turn>5: return CE_VIEWPORT_STALE
+effects.lsrk	53	1	or	and	refused	3	if not ce_viewport_ready(f) or turn<1 or turn>5: return CE_VIEWPORT_STALE
+effects.lsrk	59	1	not	(removed)	refused	4	if enabled and not recorded: return ce_viewport_issue(edit f:,op:8,slot:1,payload:0,capacity:1)
+effects.lsrk	61	1	not	(removed)	refused	3	if not enabled: return ce_viewport_issue(edit f:,op:11,slot:1,payload:turn,capacity:1)
+effects.lsrk	62	1	not	(removed)	refused	4	if not recorded: return ce_viewport_issue(edit f:,op:8,slot:1,payload:0,capacity:1)
+effects.lsrk	67	1	reply.serial!=req.serial or reply.epoch!=req.epoch or reply.handle!=req.handle	false	refused	4	if reply.serial!=req.serial or reply.epoch!=req.epoch or reply.handle!=req.handle: return false
+effects.lsrk	67	1	reply.serial!=req.serial or reply.epoch!=req.epoch or reply.handle!=req.handle	true	refused	3	if reply.serial!=req.serial or reply.epoch!=req.epoch or reply.handle!=req.handle: return false
+effects.lsrk	69	1	==	!=	refused	4	if reply.status==1: return reply.count==0
+effects.lsrk	69	1	reply.status==1	true	refused	3	if reply.status==1: return reply.count==0
+effects.lsrk	70	1	req.operation==8	true	refused	3	if req.operation==8: return true
+effects.lsrk	71	1	==	!=	refused	4	return reply.count==req.capacity
+effects.lsrk	77	1	f.len<9	false	refused	3	if f.len<9: return CE_VIEWPORT_SHORT
+effects.lsrk	77	1	<	<=	refused	4	if f.len<9: return CE_VIEWPORT_SHORT
+effects.lsrk	78	1	>	>=	refused	4	if op<1 or op>12 or as_u64(op)!=f[2]: return CE_VIEWPORT_STALE
+effects.lsrk	81	1	not ce_viewport_accept(req:,reply:)	false	refused	4	if not ce_viewport_accept(req:,reply:): return CE_VIEWPORT_STALE
+effects.lsrk	82	1	op==3 or op==4	true	refused	4	if op==3 or op==4:
+effects.lsrk	82	1	==	!=	refused	3	if op==3 or op==4:
+effects.lsrk	82	1	==	!=	refused	4	if op==3 or op==4:
+effects.lsrk	82	1	or	and	refused	3	if op==3 or op==4:
+effects.lsrk	84	1	status!=0	false	refused	3	if status!=0:
+effects.lsrk	90	1	op==6	true	refused	3	if op==6:
+effects.lsrk	93	1	next<f[7]	false	refused	4	if next<f[7]: return ce_viewport_issue(edit f:,op:6,slot:1,payload:as_u32(next),capacity:1)
+effects.lsrk	93	1	next<f[7]	true	refused	3	if next<f[7]: return ce_viewport_issue(edit f:,op:6,slot:1,payload:as_u32(next),capacity:1)
+effects.lsrk	94	1	==	!=	refused	3	if op==5 or op==6: return ce_viewport_issue(edit f:,op:7,slot:1,payload:0,capacity:3)
+effects.lsrk	94	1	op==5 or op==6	false	refused	4	if op==5 or op==6: return ce_viewport_issue(edit f:,op:7,slot:1,payload:0,capacity:3)
+effects.lsrk	95	1	op==8	false	refused	3	if op==8:
+effects.lsrk	96	1	==	!=	refused	3	if f[7]==0:
+effects.lsrk	99	1	==	!=	refused	4	if count==0: return ce_viewport_issue(edit f:,op:11,slot:1,payload:as_u32(f[7]),capacity:1)
+effects.lsrk	102	1	==	!=	refused	3	if op==9: return ce_viewport_issue(edit f:,op:10,slot:1,payload:0,capacity:1)
+effects.lsrk	103	1	==	!=	refused	3	if op==10: return ce_viewport_issue(edit f:,op:11,slot:1,payload:as_u32(f[7]),capacity:1)
+effects.lsrk	104	1	op!=12	false	refused	4	if op!=12: f[6]=as_u64(reply.payload)
+effects.lsrk	105	1	==	!=	refused	3	if op==11: return ce_viewport_issue(edit f:,op:12,slot:1,payload:0,capacity:1)
+effects.lsrk	105	1	op==11	true	refused	3	if op==11: return ce_viewport_issue(edit f:,op:12,slot:1,payload:0,capacity:1)
