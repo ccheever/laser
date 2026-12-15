@@ -56,3 +56,17 @@ diagnostic	pastEnd	offset>=text.len	offset>text.len
 diagnostic	chunkUTF8	if not num_utf8(text):	if num_utf8(text):
 diagnostic	overrun	written>text.len-offset	written>text.len
 ratio	shortCss	if p>as_u64(dst.len): return -2-as_i64(p)	if p>as_u64(dst.len): return -1-as_i64(p)
+validate	auto	(flags&16)==0	(flags&16)!=0
+validate	percent	(flags&32)!=0	(flags&32)==0
+validate	ending	(flags&64)!=0	(flags&64)==0
+validate	placement	InvalidGridSpan	InvalidGridTrack
+validate	tracks	InvalidGridTrack	InvalidGridSpan
+validate	height	InvalidLineHeight	InvalidHeight
+validate	rare	(flags&1)!=0	(flags&1)==0
+validate	transition	InvalidTransition	InvalidAnimation
+validate	pascal	c==95 or c==45	c==95 or c==46
+validate	order	self.check_finite()	self.check_valid()
+validate	unknown	schema: unknown codec	schema: invalid codec
+validate	capacity	if n>as_u64(dst.len): return -2-as_i64(n)	if n>as_u64(dst.len): return -1-as_i64(n)
+validate	flags	if flags>127	if flags>128
+validate	utf8	not num_utf8(field)	not num_utf8(code)

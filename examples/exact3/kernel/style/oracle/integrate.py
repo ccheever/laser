@@ -6,6 +6,23 @@ from statistics import median
 
 def overlay(dest, trace):
     source = dest/"kernel/style/src"
+    build = source.parent/"build.rs"
+    # exact-schema hashes the production build and codec files. Leave
+    # those inputs untouched. Cargo runs a separate entry in the overlay.
+    # copytree preserves source mtimes even when replacing a previous
+    # overlay. Force exact-schema to recompute its digest from this tree.
+    (dest/"kernel/schema/build.rs").touch()
+    crate = source.parent
+    manifest = crate/"Cargo.toml"
+    manifest.write_text(manifest.read_text().replace('build = "build.rs"', 'build = "k_build.rs"'))
+    shutil.copytree(crate/"build",crate/"k_build")
+    spec = build.read_text().replace('include!("build/','include!("k_build/')
+    (crate/"k_build.rs").write_text(spec.replace('include!("k_build/validate.rs");',
+        'include!("k_build/schema_input.rs");\ninclude!("k_build/validate.rs");'))
+    for name in ("validate.rs","schema_input.rs"):
+        shutil.copy(Path("oracle/adapter")/name,crate/"k_build")
+    example = crate/"examples/generator.rs"
+    example.write_text(example.read_text().replace('include!("../build/', 'include!("../k_build/'))
     lib = source/"lib.rs"
     prefix = lib.read_text().split("// A terminal host")[0]
     lib.write_text(prefix+Path("oracle/adapter/diagnostic.rs").read_text())
