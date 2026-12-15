@@ -1,0 +1,60 @@
+fn jv_probe_view(s: Slice[u8], layout: JvLayout, cols: Arena[JvColumn], index: Arena[u32], view: JvView, edit buf: Arena[u8]) -> bool:
+	if not jv_le(edit buf:, x: view.id, width: 8) or not jv_put(edit buf:, x: view.count): return false
+	if not jv_put(edit buf:, x: view.flags) or not jv_put(edit buf:, x: view.units): return false
+	var n=view.count
+	if n>2: n=2
+	let end=n+1
+	let width=cols.len+1
+	for row in 0..<end:
+		var m=JvMeta(key_hash: 0, row_rev: 0, flags: 0)
+		if jv_meta(s:, view:, row:, edit info: m):
+			if not buf.push(0) or not jv_le(edit buf:, x: m.key_hash, width: 8): return false
+			if not jv_le(edit buf:, x: m.row_rev, width: 8) or not jv_put(edit buf:, x: m.flags): return false
+		else:
+			if not buf.push(1) or not jv_cell_error(edit buf:, code: 5): return false
+		for col in 0..<width:
+			for request in 1..<5:
+				var cell=jv_empty_cell()
+				let e=jv_cell(s:, layout:, cols:, index:, view:, row:, col:, request:, edit cell:)
+				if not jv_bit(edit buf:, flag: e!=0): return false
+				if e!=0:
+					if not jv_cell_error(edit buf:, code: e): return false
+					continue
+				if request==1:
+					if not jv_bit(edit buf:, flag: cell.null): return false
+					continue
+				if not jv_bit(edit buf:, flag: not cell.null): return false
+				if cell.null: continue
+				if request==2 and not jv_le(edit buf:, x: cell.bits, width: 8): return false
+				if request==3 and not buf.push(as_u8(cell.bits)): return false
+				if request==4 and not jv_part(edit buf:, s:, at: cell.start, n: cell.size): return false
+	return true
+
+fn jv_slab_probe(op: u32, spec, s: Slice[u8], edit dst: Arena[u8]) -> bool:
+	var cols: Arena[JvColumn]=arena_new(0)
+	var index: Arena[u32]=arena_new(0)
+	var why: Arena[u8]=arena_new(0)
+	var buf: Arena[u8]=arena_new(0)
+	var layout=jv_layout_empty()
+	if not jv_layout(s: spec, compile: op==13, edit cols:, edit layout:, edit why:): return false
+	if why.len==0:
+		if op==13 or op==14:
+			if not jv_le(edit buf:, x: layout.schema, width: 8): return false
+			if not jv_put(edit buf:, x: layout.stride) or not jv_put(edit buf:, x: layout.options): return false
+			for i in 0..<cols.len:
+				let c=cols[i]
+				if not jv_put(edit buf:, x: c.offset): return false
+		if op==8:
+			if not jv_encode_rows(spec:, s:, layout:, cols:, edit buf:, edit why:): return false
+		if op==9 or op==15:
+			var view=jv_view()
+			if not jv_open(s:, layout:, edit view:, edit index:, edit why:): return false
+			if why.len==0:
+				if op==15: return jv_probe_view(s:, layout:, cols:, index:, view:, edit buf: dst)
+				let n=view.count
+				for i in 0..<n:
+					if not jv_decode_row(s:, layout:, cols:, index:, view:, row: i, edit buf:, edit why:): return false
+					if why.len!=0: break
+	if not jv_bit(edit buf: dst, flag: why.len!=0): return false
+	if why.len!=0: return jv_copy(edit buf: dst, pool: why, at: 0, n: why.len)
+	return jv_copy(edit buf: dst, pool: buf, at: 0, n: buf.len)
