@@ -38,7 +38,9 @@ fn fs_decode_case(png: Slice[u8],logic: u64,code: u32,arg: u64) -> bool:
 	if r.code!=code: return false
 	if code==3: return r.size==arg
 	if code==6: return r.size==arg
-	if code==8: return r.logic==arg and r.content==22
+	if code==8:
+		let mismatch=fs_decode(src: png,check: true,logic:,content: 22,edit dst: b.as_mut_slice())
+		return mismatch.code==8 and mismatch.logic==arg and r.logic==arg and r.content==22
 	if code!=0: return true
 	let short_result=fs_decode(src: png,check: true,logic:,content: 22,edit dst: b.as_mut_slice())
 	if short_result.code!=9 or short_result.size!=4 or b[0]!=0: return false

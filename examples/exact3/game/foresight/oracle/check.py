@@ -54,6 +54,8 @@ if sys.argv[1:]==['replay']:
     r=json.loads(run(laser,'test',tests,'--target=native64','--json',cwd=s))
     assert r['ok'] and r['passed']==len(vectors)+len(re.findall(r'^pub fn test_',Path('oracle/replay.lsrk').read_text(),re.M))
     print(r)
+    run(laser,'build',tests,'--release','--lean','--target=wasm32','-o',s/'suite.wasm',cwd=s)
+    run('node','oracle/wasm.mjs')
     sys.exit()
 if sys.argv[1:]!=['build']:
     e['rust']=pin('exact3-pin','EXACT3_PIN')
