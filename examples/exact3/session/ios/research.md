@@ -249,3 +249,9 @@ providers. The adapter still uses exact_forma for the typed edit and
 contract::forma_params::fold_with with the contract vocabulary and
 compiled design selection. Those paths are not replaced by copying an
 isolated editor. No generated Rust binding or copied file is port credit.
+
+The merge to 0b618a2e6 added session/editing's stage, line and call
+modules, now in oracle/providers. Its own coverage still places target
+selection and edit proof in Rust. Refreshing the changed Forma files
+and Plan schema rows left all four joined K inputs byte identical. The
+updated public row iterator is outside the reachable Plan decoder.
