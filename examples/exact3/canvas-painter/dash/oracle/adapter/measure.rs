@@ -38,7 +38,13 @@ impl Measured {
     pub fn contours(c: Cursor, t: Transform, m: &mut Meter) -> Result<Held<Self>, Exhausted> {
         measured(c, t, m)
     }
-    fn push(&mut self, measured: [P; 4], stored: Piece, tol: f32, m: &mut Meter) -> Result<bool, Exhausted> {
+    fn push(
+        &mut self,
+        measured: [P; 4],
+        stored: Piece,
+        tol: f32,
+        m: &mut Meter,
+    ) -> Result<bool, Exhausted> {
         append(self, measured, stored, tol, m)
     }
     pub fn walk(&self, shift: [f64; 2]) -> Walk<'_> {

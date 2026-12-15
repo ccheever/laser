@@ -41,12 +41,14 @@ def run(group,dir):
     data=None
     native=group=='failure'
     src=diagnostic() if native else joined()
-    if group in ('bound','fields','types','select','listed','paged'):
+    if group in ('bound','fields','types','select','listed','paged','library'):
         data=frames()
         src+='\n'+Path('oracle/replay.lsrk').read_text()
         suite+='\n'+Path('oracle/refusal.lsrk').read_text()
     if group in ('paged','url','link','request','failure'):
         suite+='\n'+Path('oracle/km/'+group+'.lsrk').read_text()
+    if group=='request':
+        suite+='\n'+Path('oracle/km/request_more.lsrk').read_text()
     tests=re.findall(r'(?m)^pub fn (test_fetch_\w+)\(',suite)
     names=tests+(['fetch_replay'] if data else [])
     unit=prune(src+'\n'+suite,names)

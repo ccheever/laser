@@ -109,3 +109,10 @@ fn scene_input_count(tracked: bool, first, second, input: u64) -> u64:
 	var facts=SceneFacts(tracked:, first:, second:, input:)
 	let counted=scene_count_input(edit facts:)
 	return facts.input
+
+@export_abi
+fn test_scene_invalid_role_diagnostic() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 100]=fixed_new()
+	dst[0]=42
+	return scene_role_error(value: b"\xff", edit dst: dst.as_mut_slice())==-2 and dst[0]==42

@@ -132,3 +132,114 @@ exact-game-clips passed 99 with 4 ignored. Neither package had a failure.
 Core ran all 36 assigned cases, including 14 sampling, 5 deadlines,
 2 track deadline and 15 track phase tests. This establishes rung 3
 for the six motion rows. No independent review has been performed.
+
+## Pre-audit rerun
+
+[observed] The reference files contain 2,058 newline characters. The
+brief counts an additional line per file. The ledger now matches wc -l
+and checks every total against Rust on each replay. All four original
+test sources stay in the replayed category. There was no motion entry
+in SILENT-FINDINGS. The four vendored math files match the a4758abd
+snapshot byte for byte. The generator now binds constants to typed f32
+locals before arithmetic. This leaves the WGSL unchanged.
+
+[observed] The unmodified shader macro emits inline functions. The
+first refusal probe produced `FAIL test_gc_refusals_audit` and
+`3-arm parity test audit.lsrk: 5/6 passed`. Under rustc -O all 672
+cases returned success. The game's Cargo workspace checks overflow even
+in release builds. With -C overflow-checks=yes on the Rust callers,
+84 cases panic in exact_track_past and 68 in exact_track_fraction.
+The remaining 520 accept both calls. All six focused tests then passed.
+The K guards preserve early exits even when the subsequent subtraction
+would underflow. The Rust shell asserts the K decision before calling
+the ordinary shader body.
+
+[observed] A clean archive of d2fc05b64 built native and Wasm release
+artifacts with RUST_TREE unset. Each target retained 286 runtime checks
+and Lean approved 236 of 522 sites. The initial rerun in a scratch copy
+was interrupted before completion. Only the complete archive run counts
+towards current integration evidence. The previous benchmark and combined
+core measurements above describe the earlier compiler.
+
+## Independent mutations
+
+[observed] I used kmutate with its default 40 seeds on each of the
+four join entries. The [trial log](oracle/mutations.tsv) contains 240
+trials including repeats, or 160 distinct source edits. The initial
+column is the command result. A nonzero exit alone does not distinguish
+a rejected program from a failed assertion. The original 55 hand-seeded
+tests still require a failed K test. The final column incorporates
+rechecks in fresh copies, with the test name or repeat trial recorded
+where applicable.
+
+The sampler's first pass reported four survivors. The repeat reported
+five, including different results for three earlier refusals. The
+first trial's x > zero change was accepted on both the repeat and a
+direct retry. Treating this as equivalent accounts for both signed
+zeros. New tests cover an exact maximum whole tick with a start phase
+of one, a signed-zero tie, extrapolation at the negative scaling
+threshold and a full precision fraction above one. The Rust probe gave
+2136122890 and 1065353216 as the last two result words. The additional
+odd phase test rejects losing the lowest bit in the checked subtraction.
+The guard pass fell from four survivors to three.
+
+For index.lsrk the first pass reported `28 refused, 3 timed out,
+9 SURVIVED`. Mutating a parent link can make a later walk cycle.
+A separate one-rotation test now inspects the links first. All three
+timeouts failed this test on retry. The other tests cover both choices
+of promoted child, a moved predecessor, an insertion whose key changes
+offset and the last valid cursor. For deadlines.lsrk the initial
+`34 refused, 0 timed out, 6 SURVIVED` prompted checks for absence
+before growth in release mode, empty replay credit, the last unit of
+work, corrupt sealed extents and stale rows. All non-equivalent
+survivors now fail tests. The eight equivalent edits have individual
+[explanations](mutation-survivors.tsv). These trials sample possible
+mutations of the implementation. They cannot establish equivalence for
+arbitrary new inputs.
+
+[observed] The focused rotation, structure, keeper and sampler runs in
+a second clean archive of 6d86e68b1 passed 1, 5, 11 and 8 tests
+respectively. These 25 tests overlap the full check. The audit ran with
+RUST_TREE unset and verified the files' hashes afterward. The initial
+archive used d2fc05b64 for the full check. Subsequent commits leave that
+production join and the comparison of the committed fixtures unchanged.
+The run host was Linux x86-64. macOS arm64 was unavailable. The harness
+uses standard Python file operations and shell read loops and converts
+macOS peak RSS from bytes to KiB.
+
+[observed] The [Update 2 benchmark](oracle/audit-bench.csv) repeated the
+fraction workload from the same archive with compiler 378c10b8. All ten
+paired checksums matched. The medians were 35.17 ms Rust and 46.54 ms
+K, with a median paired K/Rust ratio of 1.61 and a measured peak of
+10,752 KiB on both sides. The large variation between pairs on this
+shared host precludes attributing the change in elapsed time to the
+compiler.
+
+## Compiler change during the archive run
+
+[observed] The compiler changed from 378c10b8 to 2f0700f0 while the
+deadline mutations were running in d2fc05b64. Both Cargo suites passed
+against the library built at the start, including the 672-case adapter
+probe. The receipt correctly refused this run with
+`AssertionError: compiler-pin changed during run`. The archive file
+hashes still matched. The new driver checks the compiler binary digest
+as well as the pin, runs the supplemental cases in the full replay and
+limits simultaneous K replays to two. The next archive uses 01a52eee4,
+which contains 2f0700f0. Its Rust-free build again approved 236 of 522
+sites on both targets.
+
+[observed] The [Update 3 benchmark](oracle/update3-bench.csv) ran in the
+same fresh archive. Its medians were 20.92 ms Rust and 29.42 ms K, with
+a median paired ratio of 1.39. Peak process RSS was 10,752 KiB for each
+arm. All ten checksums matched. As before, individual times varied under
+load and this microbenchmark includes the cost of the ABI boundary.
+
+[observed] The complete 01a52eee4 archive run exited successfully with
+the same pin and binary digest throughout. The archive's motion files
+matched their starting hashes. All 556 tests passed on three arms.
+The 55 hand-seeded mutations failed runtime tests. The 65 Wasm frames,
+6,411 binary key outputs and 28,404 samples matched. The unmodified
+tests passed 887 in core and 99 in clips, with 19 and 4 ignored. All
+36 assigned cases ran. The separate comparison through the linked
+adapter reproduced all 672 Rust results, including the panic flags.
+The final receipt covers only the six motion rows.

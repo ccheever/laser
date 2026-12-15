@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+abi.lsrk	8	1	>	>=	SURVIVED	5	if old<0x40000000 and old*2>need: m[9]=as_u64(old)*2
+abi.lsrk	23	1	or	and	refused	3	if op==10 or op==11:
+abi.lsrk	24	1	not ok	false	refused	4	if not ok: return 0
+abi.lsrk	25	1	op==10	false	refused	5	if op==10:
+abi.lsrk	39	1	op==17	false	refused	4	if op==17:
+abi.lsrk	40	1	not ok	false	refused	6	if not ok: return 0
+abi.lsrk	43	1	op==18	false	refused	4	if op==18:
+abi.lsrk	46	1	or	and	refused	6	if op==19 or op==32 or op==35: return b[1]
+abi.lsrk	46	1	==	!=	refused	6	if op==19 or op==32 or op==35: return b[1]
+abi.lsrk	46	1	==	!=	refused	4	if op==19 or op==32 or op==35: return b[1]
+abi.lsrk	47	1	==	!=	refused	4	if op==30 or op==31:
+abi.lsrk	47	1	==	!=	refused	3	if op==30 or op==31:
+abi.lsrk	55	1	==	!=	refused	4	if size==MOTION_NONE: return 0
+abi.lsrk	72	1	id>64	true	refused	5	if id>64: return 0
+abi.lsrk	72	1	>	>=	refused	4	if id>64: return 0
+abi.lsrk	78	1	op==42	false	refused	5	if op==42: return m[as_u32(id&3)]
+abi.lsrk	79	1	op==43	false	refused	5	if op==43: return m[5]
+abi.lsrk	79	1	==	!=	refused	6	if op==43: return m[5]
+abi.lsrk	80	1	==	!=	refused	3	if op==44: return wm_constant(id)
+abi.lsrk	82	1	==	!=	refused	4	if s[1]==0: s[1]=1
+abi.lsrk	86	1	and	or	refused	5	if (op>=1 and op<=7) or (op>=10 and op<=17): a[1]=wm_cast(id)
+abi.lsrk	87	1	op==30 or op==31 or op==32 or op==37	false	refused	5	if op==30 or op==31 or op==32 or op==37:
+abi.lsrk	87	1	==	!=	refused	3	if op==30 or op==31 or op==32 or op==37:
+abi.lsrk	87	1	or	and	refused	4	if op==30 or op==31 or op==32 or op==37:
+abi.lsrk	87	1	op==30 or op==31 or op==32 or op==37	true	refused	4	if op==30 or op==31 or op==32 or op==37:
+abi.lsrk	89	1	node==WM_INVALID	true	refused	7	if node==WM_INVALID:
+abi.lsrk	90	1	op==32	true	refused	4	if op==32: return 63
+abi.lsrk	96	1	==	!=	refused	6	if wm_property(as_u32(a[4]))==MOTION_NONE or a[6]==0 or a[6]>m[4]: return 0
+abi.lsrk	100	1	==	!=	refused	4	if a[3]==2 and wm_direction(as_u32(a[4]))==MOTION_NONE: return 0
+abi.lsrk	100	1	a[3]==2 and wm_direction(as_u32(a[4]))==MOTION_NONE	true	refused	5	if a[3]==2 and wm_direction(as_u32(a[4]))==MOTION_NONE: return 0
+abi.lsrk	100	1	==	!=	refused	6	if a[3]==2 and wm_direction(as_u32(a[4]))==MOTION_NONE: return 0
+abi.lsrk	101	1	op==33	true	refused	5	if op==33:
+abi.lsrk	104	1	==	!=	refused	5	if a[3]==0:
+abi.lsrk	107	1	not wm_decode_hit_chain(a: hits.take(n),edit dst: a.as_mut_slice().tail_mut(9))	true	refused	4	if not wm_decode_hit_chain(a: hits.take(n),edit dst: a.as_mut_slice().tail_mut(9)): return 0
+abi.lsrk	115	1	==	!=	refused	7	if op==36 and id==0: return 0
+abi.lsrk	117	1	==	!=	refused	6	if op==1 or op==31:
+abi.lsrk	117	1	or	and	refused	6	if op==1 or op==31:
+abi.lsrk	118	1	and	or	refused	4	if op==31 and a[2]>m[6]: return 0
+abi.lsrk	118	1	op==31 and a[2]>m[6]	true	refused	6	if op==31 and a[2]>m[6]: return 0
+abi.lsrk	128	1	n==0	false	refused	5	if n==0:

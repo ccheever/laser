@@ -103,3 +103,14 @@ after setting TMPDIR to an existing scratch directory, run
 PYTHONPATH=oracle python3 -c 'from source import library; print(library())' > "$TMPDIR/kh.lsrk"
 (cd "$TMPDIR" && "$LASER" build kh.lsrk --release --lean --emit-abi abi --static-lib libkh.a)
 ```
+
+## Size of the scaffolding
+
+Rust fixture generation, supplemental audit and benchmark total 1,984
+lines. The adapter totals 1,804 lines, including 164 copied unchanged
+from plan/analysis. The Python check and source assembly scripts total
+697 lines. Private and comparison K code under oracle totals 76 lines.
+The Node Wasm runner is 11 lines. These counts exclude vector and
+mutation data, generated bindings, the shell entry point and vendor.
+The 22 top-level K fragments total 2,816 lines. Source coverage uses
+the original Rust line counts in the assignment.

@@ -22,6 +22,8 @@ fn main() {
         (None, None, Some("HTTP://東京"), None),
         (None, None, None, Some(vec![0])),
         (Some("alone"), None, None, None),
+        (None, None, None, Some(b"\x89PNG\r\n\x1a\n".to_vec())),
+        (None, None, None, Some(b"\x89PNG\r\n\x1a".to_vec())),
     ]
     .into_iter()
     .enumerate()
@@ -79,6 +81,8 @@ fn more() {
         "MAILTO:m",
         "a+b-c.0:x",
         "a💚:x",
+        "a9:x",
+        "a::x",
     ]
     .map(String::from)
     .to_vec();
@@ -91,7 +95,9 @@ fn more() {
             grants.insert("mailto".into());
         }
         if i >= 5 {
-            grants.extend(["file", "data", "vbscript", "", "a+b-c.0", "1", "5"].map(String::from));
+            grants.extend(
+                ["file", "data", "vbscript", "", "a+b-c.0", "1", "5", "a9"].map(String::from),
+            );
         }
         let mut bytes = vec![];
         let mut ends = String::new();
@@ -122,7 +128,13 @@ fn more() {
                 (3, String::new())
             }
         };
-        println!("@export_abi\npub fn test_bi_url{i}() -> bool:\n  facets no_gc, fuel\n  var ends: FixedArray[u32,{}]=fixed_new()\n{ends}  var dst: FixedArray[u8,128]=fixed_new()\n  let v=bi_open(raw: {},grants: {},ends: ends.as_slice(),edit lower: dst.as_mut_slice())\n  if as_u32(v)==0: return {calls}==1 and bi_complete({ok})=={code}\n  return {calls}==0 and as_u32(v)=={code} and base_compare(a: dst.as_slice().take(as_u32(v>>32)),b: {})==0",grants.len(),b(u.as_bytes()),b(&bytes),b(lower.as_bytes()));
+        println!(
+            "@export_abi\npub fn test_bi_url{i}() -> bool:\n  facets no_gc, fuel\n  var ends: FixedArray[u32,{}]=fixed_new()\n{ends}  var dst: FixedArray[u8,128]=fixed_new()\n  let v=bi_open(raw: {},grants: {},ends: ends.as_slice(),edit lower: dst.as_mut_slice())\n  if as_u32(v)==0: return {calls}==1 and bi_complete({ok})=={code}\n  return {calls}==0 and as_u32(v)=={code} and base_compare(a: dst.as_slice().take(as_u32(v>>32)),b: {})==0",
+            grants.len(),
+            b(u.as_bytes()),
+            b(&bytes),
+            b(lower.as_bytes())
+        );
     }
     use WakeLockBackend::*;
     for (i, (backend, label)) in [
@@ -136,7 +148,10 @@ fn more() {
     .enumerate()
     {
         let mut session = WakeLockSession::new(backend);
-        println!("@export_abi\npub fn test_bi_session{i}() -> bool:\n  facets no_gc, fuel\n  var state: FixedArray[u64,48]=fixed_new()\n  var dst: FixedArray[u8,32]=fixed_new()\n  let n=bi_backend(tag: {i},edit dst: dst.as_mut_slice())\n  if base_compare(a: dst.as_slice().take(n),b: {})!=0: return false",b(label.as_bytes()));
+        println!(
+            "@export_abi\npub fn test_bi_session{i}() -> bool:\n  facets no_gc, fuel\n  var state: FixedArray[u64,48]=fixed_new()\n  var dst: FixedArray[u8,32]=fixed_new()\n  let n=bi_backend(tag: {i},edit dst: dst.as_mut_slice())\n  if base_compare(a: dst.as_slice().take(n),b: {})!=0: return false",
+            b(label.as_bytes())
+        );
         let mut ops = vec![(0, i as u64), (1, 0), (3, 0), (3, 0), (4, 1)];
         if i != 3 {
             ops.extend([(4, 1), (4, 2)]);
@@ -157,7 +172,10 @@ fn more() {
                     1
                 }
             };
-            println!("  if bi_wake(edit state: state.as_mut_slice(),op: {op},arg: {arg})!={r}: return false\n  if bi_wake(edit state: state.as_mut_slice(),op: 2,arg: 0)!={}: return false",session.is_os_lock_active() as u32);
+            println!(
+                "  if bi_wake(edit state: state.as_mut_slice(),op: {op},arg: {arg})!={r}: return false\n  if bi_wake(edit state: state.as_mut_slice(),op: 2,arg: 0)!={}: return false",
+                session.is_os_lock_active() as u32
+            );
         }
         println!("  return true");
     }
@@ -173,13 +191,20 @@ fn codec() {
         r#"{"title":5}"#,
     ];
     for (i, wire) in wires.into_iter().enumerate() {
-        println!("@export_abi\npub fn test_bi_codec{i}() -> bool:\n  facets no_gc, fuel\n  var spans: FixedArray[u32,8]=fixed_new()\n  var buf: FixedArray[u8,256]=fixed_new()\n  let mask=bi_unpack(s: {},edit spans: spans.as_mut_slice(),edit dst: buf.as_mut_slice())",b(wire.as_bytes()));
+        println!(
+            "@export_abi\npub fn test_bi_codec{i}() -> bool:\n  facets no_gc, fuel\n  var spans: FixedArray[u32,8]=fixed_new()\n  var buf: FixedArray[u8,256]=fixed_new()\n  let mask=bi_unpack(s: {},edit spans: spans.as_mut_slice(),edit dst: buf.as_mut_slice())",
+            b(wire.as_bytes())
+        );
         let Ok(p) = serde_json::from_str::<SharePayload>(wire) else {
             println!("  return mask==4294967295");
             continue;
         };
         let canonical = serde_json::to_vec(&p).unwrap();
-        println!("  var dst: FixedArray[u8,256]=fixed_new()\n  let s=buf.as_slice()\n  let n=bi_pack(title: s.tail(spans[0]).take(spans[1]),text: s.tail(spans[2]).take(spans[3]),url: s.tail(spans[4]).take(spans[5]),png: s.tail(spans[6]).take(spans[7]),mask: mask,edit dst: dst.as_mut_slice())\n  return n=={} and bi_equal(a: dst.as_slice().take(n),b: {})",canonical.len(),b(&canonical));
+        println!(
+            "  var dst: FixedArray[u8,256]=fixed_new()\n  let s=buf.as_slice()\n  let n=bi_pack(title: s.tail(spans[0]).take(spans[1]),text: s.tail(spans[2]).take(spans[3]),url: s.tail(spans[4]).take(spans[5]),png: s.tail(spans[6]).take(spans[7]),mask: mask,edit dst: dst.as_mut_slice())\n  return n=={} and bi_equal(a: dst.as_slice().take(n),b: {})",
+            canonical.len(),
+            b(&canonical)
+        );
     }
     use WakeLockBackend::*;
     for (i, backend) in [
@@ -201,5 +226,7 @@ fn codec() {
             ),
         );
     }
-    println!("@export_abi\npub fn test_bi_short() -> bool:\n  facets no_gc, fuel\n  var state: FixedArray[u64,5]=fixed_new()\n  if bi_wake(edit state: state.as_mut_slice(),op: 0,arg: 0)!=1: return false\n  if bi_wake(edit state: state.as_mut_slice().take_mut(4),op: 3,arg: 0)!=0: return false\n  if not bi_grow(state.as_slice().take(4)): return false\n  if bi_wake(edit state: state.as_mut_slice(),op: 3,arg: 0)!=1: return false\n  let _=bi_wake(edit state: state.as_mut_slice(),op: 5,arg: 0)\n  return not bi_grow(state.as_slice())");
+    println!(
+        "@export_abi\npub fn test_bi_short() -> bool:\n  facets no_gc, fuel\n  var state: FixedArray[u64,5]=fixed_new()\n  if bi_wake(edit state: state.as_mut_slice(),op: 0,arg: 0)!=1: return false\n  if bi_wake(edit state: state.as_mut_slice().take_mut(4),op: 3,arg: 0)!=0: return false\n  if not bi_grow(state.as_slice().take(4)): return false\n  if bi_wake(edit state: state.as_mut_slice(),op: 3,arg: 0)!=1: return false\n  let _=bi_wake(edit state: state.as_mut_slice(),op: 5,arg: 0)\n  return not bi_grow(state.as_slice())"
+    );
 }

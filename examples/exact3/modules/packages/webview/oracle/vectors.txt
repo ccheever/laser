@@ -2110,3 +2110,94 @@ pub fn test_wv_511() -> bool:
 pub fn test_wv_512() -> bool:
   facets fuel
   return wv_iframe(parent: b"https://a",sandbox: b"https://c",attr: b"allow-scripts",referrer: b"",allow: b"",csp: b"")==17
+pub fn test_wv_513() -> bool:
+  facets fuel
+  var s: FixedArray[u64, 6]=fixed_new()
+  let r=wv_sheet(op: 0,detent: 0,height: f32_from_bits(1120403455),edit state: s.as_mut_slice())
+  return r==0 and s[0]==1120403456 and s[1]==1109393407
+pub fn test_wv_514() -> bool:
+  facets fuel
+  var s: FixedArray[u64, 6]=fixed_new()
+  let r=wv_sheet(op: 0,detent: 0,height: f32_from_bits(1120403456),edit state: s.as_mut_slice())
+  return r==0 and s[0]==1120403456 and s[1]==1109393408
+pub fn test_wv_515() -> bool:
+  facets fuel
+  var s: FixedArray[u64, 6]=fixed_new()
+  let r=wv_sheet(op: 0,detent: 0,height: f32_from_bits(1120403457),edit state: s.as_mut_slice())
+  return r==0 and s[0]==1120403457 and s[1]==1109393409
+pub fn test_wv_516() -> bool:
+  facets fuel
+  var s: FixedArray[u64, 6]=fixed_new()
+  let r=wv_sheet(op: 0,detent: 0,height: f32_from_bits(3258974208),edit state: s.as_mut_slice())
+  return r==0 and s[0]==1120403456 and s[1]==3253102183
+pub fn test_wv_517() -> bool:
+  facets fuel
+  var s: FixedArray[u64, 6]=fixed_new()
+  let r=wv_sheet(op: 0,detent: 0,height: f32_from_bits(2147483648),edit state: s.as_mut_slice())
+  return r==0 and s[0]==1120403456 and s[1]==2147483648
+pub fn test_wv_518() -> bool:
+  facets fuel
+  var s: FixedArray[u64, 6]=fixed_new()
+  let r=wv_sheet(op: 0,detent: 0,height: f32_from_bits(0),edit state: s.as_mut_slice())
+  return r==0 and s[0]==1120403456 and s[1]==0
+pub fn test_wv_519() -> bool:
+  facets fuel
+  var s: FixedArray[u64, 6]=fixed_new()
+  let r=wv_sheet(op: 0,detent: 0,height: f32_from_bits(2143294004),edit state: s.as_mut_slice())
+  return r==0 and s[0]==1120403456 and (s[1]&2147483647)>2139095040
+pub fn test_wv_520() -> bool:
+  facets fuel
+  var s: FixedArray[u64, 6]=fixed_new()
+  let r=wv_sheet(op: 0,detent: 0,height: f32_from_bits(2139095040),edit state: s.as_mut_slice())
+  return r==0 and s[0]==2139095040 and s[1]==2139095040
+pub fn test_wv_521() -> bool:
+  facets fuel
+  var s: FixedArray[u64, 6]=fixed_new()
+  let r=wv_sheet(op: 0,detent: 0,height: f32_from_bits(4286578688),edit state: s.as_mut_slice())
+  return r==0 and s[0]==1120403456 and s[1]==4286578688
+pub fn test_wv_522() -> bool:
+  facets fuel
+  var s: FixedArray[u64, 6]=fixed_new()
+  let r=wv_sheet(op: 0,detent: 0,height: f32_from_bits(1),edit state: s.as_mut_slice())
+  return r==0 and s[0]==1120403456 and s[1]==0
+pub fn test_wv_523() -> bool:
+  facets fuel
+  var s: FixedArray[u64, 6]=fixed_new()
+  let r=wv_sheet(op: 0,detent: 0,height: f32_from_bits(2139095039),edit state: s.as_mut_slice())
+  return r==0 and s[0]==2139095039 and s[1]==2127350988
+pub fn test_wv_524() -> bool:
+  facets fuel
+  var s: FixedArray[u64, 6]=fixed_new()
+  s[0]=1128792064
+  let r=wv_resize(height: f32_from_bits(1111490559),now: 0,edit state: s.as_mut_slice())
+  return r==0 and s[1]==1111490560 and s[3]==1
+pub fn test_wv_525() -> bool:
+  facets fuel
+  var s: FixedArray[u64, 6]=fixed_new()
+  s[0]=1128792064
+  let r=wv_resize(height: f32_from_bits(1111490560),now: 0,edit state: s.as_mut_slice())
+  return r==0 and s[1]==1111490560 and s[3]==1
+pub fn test_wv_526() -> bool:
+  facets fuel
+  var s: FixedArray[u64, 6]=fixed_new()
+  s[0]=1128792064
+  let r=wv_resize(height: f32_from_bits(1111490561),now: 0,edit state: s.as_mut_slice())
+  return r==0 and s[1]==1111490561 and s[3]==1
+pub fn test_wv_527() -> bool:
+  facets fuel
+  var s: FixedArray[u64, 6]=fixed_new()
+  s[0]=1128792064
+  let r=wv_resize(height: f32_from_bits(1123024896),now: 0,edit state: s.as_mut_slice())
+  return r==0 and s[1]==1123024896 and s[3]==1
+pub fn test_wv_528() -> bool:
+  facets fuel
+  var s: FixedArray[u64, 6]=fixed_new()
+  s[0]=1128792064
+  let r=wv_resize(height: f32_from_bits(1123024897),now: 0,edit state: s.as_mut_slice())
+  return r==0 and s[1]==1123024897 and s[3]==1
+pub fn test_wv_529() -> bool:
+  facets fuel
+  var s: FixedArray[u64, 6]=fixed_new()
+  s[0]=1128792064
+  let r=wv_resize(height: f32_from_bits(1123024898),now: 0,edit state: s.as_mut_slice())
+  return r==0 and s[1]==1123024897 and s[3]==1

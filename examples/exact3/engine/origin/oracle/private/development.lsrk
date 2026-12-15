@@ -1,0 +1,14 @@
+@export_abi
+pub fn test_eo_entry_requests() -> bool:
+	if eo_development(op: 1, prev: 0, queued: 2, accepted: true)!=1: return false
+	if eo_development(op: 1, prev: 1, queued: 1, accepted: true)!=1: return false
+	if eo_development(op: 1, prev: 1, queued: 0, accepted: true)!=2: return false
+	if eo_development(op: 2, prev: 0, queued: 1, accepted: true)!=2: return false
+	if eo_development(op: 1, prev: 2, queued: 0, accepted: false)!=3: return false
+	if eo_development(op: 2, prev: 2, queued: 0, accepted: false)!=3: return false
+	if eo_development(op: 3, prev: 2, queued: 0, accepted: true)!=4: return false
+	if eo_development(op: 4, prev: 2, queued: 0, accepted: false)!=4: return false
+	if eo_development(op: 4, prev: 2, queued: 0, accepted: true)!=6: return false
+	if eo_development(op: 4, prev: 6, queued: 0, accepted: true)!=4: return false
+	if eo_development(op: 2, prev: 3, queued: 0, accepted: true)!=4: return false
+	return eo_development(op: 2, prev: 4, queued: 0, accepted: true)==5

@@ -1,0 +1,22 @@
+// Private Engine::take_revision protocol. Run any reveal before borrowing
+// the session. A held revision prevents host reveals and dialog overrides.
+// Projection lives with publish. Failures from the requested operation
+// terminate the call before the next step, leaving the prior frame held.
+@export_abi
+fn ce_engine_revision(prior: u32, reveals, held, opened, ready, dialog, blocked_walk, routes, native: bool) -> u32:
+	if prior==0:
+		if reveals and not held: return 1
+		return 2
+	if prior==1: return 2
+	if prior==2:
+		if not opened: return 0
+		if not ready and not (dialog and not held):
+			if blocked_walk: return 3
+			return 0
+		if routes: return 4
+	if prior==2 or prior==4:
+		if native: return 5
+		return 6
+	if prior==6: return 7
+	if prior==7: return 8
+	return 9

@@ -1,3 +1,7 @@
+vendor/game/data/wire.lsrk
 physics.lsrk
 control.lsrk
 types.lsrk
+checkpoints.lsrk
+sim.lsrk
+delivery.lsrk

@@ -40,7 +40,14 @@ The inputs to the codec are a byte loan and a sequence of u64 fields. Scalar fie
 
 ## Checks
 
-From this directory run `./check.sh` after setting `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR` and `RUST_TREE` (defaults to `$LANE_ROOT/rust`). Use the pins recorded in evidence.json. This needs offline Cargo dependencies, the normal native toolchain, Python 3 and Node. The script recreates `$CARGO_TARGET_DIR/logic-abi/tree` from the reference, writes the vectors and evidence, and exits nonzero on any missed mutation. Run `./check.sh bench` separately to refresh oracle/bench.csv. Both commands use the same scratch directory.
+Run `./check.sh` here with `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR` and `RUST_TREE` set. Use the reference's pinned Rust toolchain. In the coordinated environment `KPORT` supplies the two pin files. In independent checkouts the driver queries Git for each commit using the executable and reference paths. With a detached binary or unpacked reference, supply `COMPILER_PIN` and `EXACT3_PIN` from their build provenance. The driver also records the binary digest and the output of `rustc --version`.
+
+This needs offline Cargo dependencies, the normal native toolchain, Python 3 and Node. Generated files stay in `$CARGO_TARGET_DIR/logic-abi`. The driver recreates the scratch subdirectory `tree`, checks each generated vector file against the committed copy and writes `evidence.json` in scratch. Replacing committed evidence is a separate, explicit review step. Paths in evidence use `$SRC` for this crate and `$WORK` for the scratch directory. Commands run in `$WORK` unless they name a different working directory.
+
+* `./check.sh k` builds both native libraries and replays the committed vectors with `RUST_TREE` unset.
+* `./check.sh collect` harvests fresh differential fixtures for inspection. It leaves them in scratch.
+* `./check.sh bench` writes paired release measurements to `bench.csv` in scratch.
+* The modes share scratch space. Run them sequentially.
 
 To build both libraries with no Rust source tree, run the following in a configured environment.
 
@@ -57,6 +64,25 @@ cd "$work"
 
 Wasm supports the portable codec here. The persistent owner and the exported callback bridge run natively.
 
+## Additional fault checks
+
+For each top-level implementation file, run the following from the crate directory with `TMPDIR` set to writable scratch. The copied crate is the working directory for the command. The default sample is up to 40 faults per file with seed 1.
+
+```bash
+for file in *.lsrk; do
+    command='python3 oracle/mutate.py'
+    case "$file" in
+        header.lsrk) command="$command header" ;;
+        owner.lsrk|session.lsrk) command="$command owner" ;;
+    esac
+    kmutate "$file" --root . --run "$command" --jobs 2 --out "$TMPDIR/$file.tsv"
+done
+```
+
+The driver joins K from the current copy, runs its committed vectors, and can call the generated native bindings for boundary tests that exceed the portable replay buffers. `python3 oracle/rescan.py` applies the recorded non-equivalent survivors again in scratch, after first proving the unmodified copy passes. The TSV `mutation-survivors.tsv` explains equivalent changes. A compilation failure is insufficient for the targeted rerun.
+
 ## Size and scope
 
-The local K modules total 1,417 lines. The unchanged vendor snapshot adds 1,126 lines, of which types and reader are joined. Scaffolding is excluded from coverage. It comprises 1,119 Rust adapter lines including the test-only private interface and build script, 1,239 Rust oracle and benchmark lines, 280 Python lines, 118 K replay lines, 34 JavaScript lines and 7 shell lines. These are physical line counts before generated bindings, vectors and generated test functions.
+The local K modules total 1,405 lines. The vendor snapshot adds 2,191 lines. These are byte-for-byte copies from the Plan and data-seam directories at e1c90be6094dc85ccd981abd5e15452454bd286b, including the Plan copy of base text snapshot 002 and the seam copies of grants functions. The order file lists the joined subset. Scaffolding and vendor files are excluded from coverage.
+
+Scaffolding comprises 1,145 Rust adapter lines, 1,486 Rust oracle and probe lines, 456 Python lines, 412 K replay lines, 34 JavaScript lines and 7 shell lines. These are physical line counts before generated bindings, vectors and generated test functions.

@@ -5,42 +5,64 @@ This report merges those records into 43 items (two more are in the status secti
 standalone file in `repro/`, classified and ranked. The matching workarounds
 are in `workarounds.md`.
 
-## Status on compiler 378c10b8
+## Status on compiler 2f0700f0
 
-Reproducers 01 to 13 and 19 were rerun on 378c10b8 (`compiler/k-checked-windows`), which every lane has used
-since 2026-12-15 01:25 Pacific. The items below keep the text written against dc92ac9b.
+Reproducers 01 to 13, 19, 41 and 44 were run on 2f0700f0 (`compiler/k-checked-windows`), and the compiler's own
+tests for 45. The items below keep the text written against dc92ac9b.
 
-| # | On 378c10b8 |
+| # | On 2f0700f0 |
 |---|---|
-| 01 `eq_at` with a needle that is not a literal | **Fixed.** Any `Slice[u8]` needle compares bytes; a malformed call is LSR0105 or LSR0106; a window that does not fit traps on all three arms |
+| 01 `eq_at` with a needle that is not a literal | **Fixed.** Any `Slice[u8]` needle compares bytes (1/1 on three arms); a malformed call is LSR0105 or LSR0106 |
 | 02 call to an undeclared name | **Fixed.** LSR0102 `unknown K function`, LSR0107 `unknown method` |
-| 03 `f32` arithmetic with a literal runs in double natively | **Unchanged, and now the first soundness request.** 20 sites in six port crates change a value. `sdui/wire` lays out 5,335 of 180,300 formulas one unit in the last place away from Rust because of it (`g[a]+gap*0.35`), and native and Pilot disagree |
-| 04 frame larger than the wasm stack | Unchanged |
-| 05 `Slice[i64]` and an exported `edit Arena[T]` | `Slice[i64]` **fixed**; the `Arena` binding is unchanged |
-| 06 `arena_new(n)` budget differs between Pilot and native | **Fixed** |
-| 07 duplicate constant | Unchanged: the later value wins with no diagnostic |
-| 08 record field named with a Beam keyword | Unchanged: the compiler grows without bound (killed at 3,000 MB after 2.8 s) |
-| 09, 10, 12, 13, 19 | Unchanged |
-| 11 Lean gate and loop bounds | A `for` ending at a record field now certifies; call, cast and the other forms still fail |
+| 03 `f32` arithmetic with a literal or a constant | **Fixed.** Each operation rounds as `f32` in native code and wasm32: 4/4 on three arms, and `idx+hook*0.45` gives 0x42daa19a on every arm, as Rust does |
+| 04 frame larger than the wasm stack | **Fixed, by refusal.** `stack frame size (65552) exceeds limit (65536) in 'laser_sf_probe'`, with the remedy `--wasm-ld-arg=-zstack-size=N`; `--no-stack-first` is an error |
+| 05 `Slice[i64]` and an exported `edit Arena[T]` | `Slice[i64]` **fixed**. A function with an `Arena` parameter gets no Rust binding (`// C only. No Rust ABI for ab_refresh.`); the C header declares it |
+| 06 `arena_new(n)` budget | **Fixed.** Native code and the Pilot agree at every budget |
+| 07 duplicate declaration | **Fixed.** LSR0102 ``duplicate constant `DC_UNIT` ``, ``duplicate function `dp_pick` ``, each with the line of the first declaration |
+| 08 record field named with a Beam keyword | **Fixed.** ``[LSR0002] expected field name; found `out` ``, exit 2, at once |
+| 09 `Arena` and `Pool` on freestanding wasm32 | Open. `use of undeclared identifier 'LaserArena'`, `'LaserPool'` |
+| 10 a program of several files | **Mostly fixed.** `--target` builds a two-file program (wasm32, 1,088 bytes, Lean 1/1); a record goes to a function of another module (1/1); a file of declarations alone checks. Open: `public record fields require a fixed-width integer` for a float field, and `unexpected token in K` for a `std` import |
+| 11 Lean gate and loop bounds | **Fixed.** No reproducer fails the gate: 7 of 7 and 3 of 3 sites approved, and `count+1` builds with 1 of 4 approved and three checks kept at run time. The message names the loop |
+| 12 an `Arena` lent as a slice | Open. ``[LSR0107] unknown Arena method `as_slice` `` |
+| 13 Pilot step limit and slice copying | Open. `Trap(FuelExhausted)` at 5,000,000 steps; the slice-copy test takes 18 s |
+| 19 checked `u64` multiplication on wasm32 | **Fixed.** Builds (945 bytes) with no `__multi3`; the new multiply agrees with 128-bit arithmetic on 297 million pairs |
 | 41 `--static-lib` with the system `ar` | **Fixed** |
+| 44 `invariant` under a `while` with a dynamic condition | **Fixed.** The clause is kept and checked: a false invariant traps on three arms, and none of the 26 port files that hold the form draws a diagnostic. An invariant must be among the first lines of the loop body |
+| 45 two compiler tests sharing a temporary file | **Fixed.** Each test has its own file; 338 of 338 tests pass |
 
-Two findings are new.
+2f0700f0 also refuses three forms it used to accept: an `edit` argument that is a field, an element, a `let` or a
+plain parameter (LSR1003), a contract clause that is not a `bool` over declared names (LSR0105, LSR0102), and an
+unknown wasm32 build argument. No port file holds the first two, and no port script was found to pass the third.
 
-**44. An `invariant` under a `while` whose condition reads an index or calls a function** (class a on dc92ac9b,
-class c on 378c10b8). The loop lowers to `while true { if !(cond) { break } invariant(...) ... }`, which turns the
-clause into a call. dc92ac9b dropped that call with no message, so the invariant was never evaluated and a false
-one passed all three arms. 378c10b8 refuses the program with ``[LSR0102] unknown K function `invariant` ``, which
-names no cause. 26 port files hold the form. Wanted: lower the clause as a clause. Until then lanes write
+### Still open, most wanted first
 
-```
-while true:
-	invariant depth<=128
-	if h[5]!=0: break
-```
+The order is by how much port work each one costs: the count of lanes that report it, and what the port tree at
+hub commit ff3c572c (8,784 `.lsrk` files) holds to get round it.
 
-**45. Two compiler tests share one temporary file.** `row_tests::initialized_rows_keep_stride_and_writes` and
-`tests::natural_rows_widen_stored_and_literal_floats` in `laser-emit-c` race under `cargo test`: three runs failed
-one, neither, then the other, and all 91 pass serially.
+1. **09: `Arena` and `Pool` on freestanding wasm32.** `repro/09-arena-wasm32.lsrk`, `repro/09-pool-wasm32.lsrk`.
+   A program that holds either has no wasm32 build, so each growable container becomes a caller-lent slice of
+   fixed capacity with a refusal path, or the crate keeps one storage design for each target. 1,061 port files
+   name an `Arena`. 17 lanes.
+2. **The rest of 10: float fields in public records, and `std` imports in K.** `repro/10-records/app.lsrk`,
+   `repro/10-std-import.lsrk`. A record with an `f32` or `f64` field cannot cross a file, so a crate that shares
+   one still joins its sources by script and copies its dependencies. 2,091 record declarations hold a float
+   field; 201 files that declare one are vendored copies, in 74 crate directories. 5,789 of the 8,784 files are
+   vendored copies and 6,914 pass `check` only once joined.
+3. **12: an `Arena` lent as a slice.** `repro/12-arena-slice-view.lsrk`. A helper that takes a slice is written
+   again for arenas, or the bytes are copied out. With 05, no arena crosses the Rust boundary either. 11 lanes.
+4. **18: arrays of records, arrays in records and owners, the `FixedArray` cap.** `repro/18-array-of-records.lsrk`,
+   `repro/18-array-record-field.lsrk`, `repro/18-array-owner-field.lsrk`, `repro/18-record-slice.lsrk`,
+   `repro/18-array-length-limit.lsrk`: all five are refused on 2f0700f0. Rows are kept as numbers at a fixed
+   stride with hand-written offsets. 2,475 port files use `FixedArray`. 14 lanes.
+5. **13: the Pilot's 5,000,000 steps a test, and a copy of every slice argument on every call.**
+   `repro/13-pilot-fuel.lsrk`, `repro/13-pilot-slice-copy.lsrk`. Tests are split and full vectors kept for the
+   native arms only, so the Pilot arm covers less. The larger lane test programs take from 150 s to more than
+   420 s under `laser test` on a loaded machine. 12 lanes.
+6. **17: host calls from K.** `repro/17-host-call-extern.lsrk` (`K line 2: expected fn or pub fn`). K returns a
+   request, the host performs it and re-enters: one state machine for each effectful operation in the file
+   system, scene and SQLite store crates. 3 lanes.
+7. **33: a hyphen or a leading digit in a file name reaches C identifiers.** `repro/33-hyphen-file-name.lsrk`.
+   The build fails in clang until the file is renamed.
 
 ## What was tested
 

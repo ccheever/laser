@@ -59,3 +59,22 @@ pub fn gs_entity_compare(a, generation_a, b, generation_b: u32) -> u32:
 	if right>left: return 0
 	if left>right: return 2
 	return 1
+
+// Names are consecutive UTF-8 spans. The header gives the record name end,
+// field count and retired count. Each field has tag, kind, default flag
+// and name end. Kind 3 is the u32 codec used by gs_entity_encode.
+@export_abi
+pub fn gs_entity_schema(edit names: Slice[u8], edit parts: Slice[u32]) -> bool:
+	if names.len<21 or parts.len<11: return false
+	parts[0]=gd_copy(edit dst: names, at: 0, src: b"Entity")
+	parts[1]=2
+	parts[2]=0
+	parts[3]=0
+	parts[4]=3
+	parts[5]=0
+	parts[6]=gd_copy(edit dst: names, at: parts[0], src: b"index")
+	parts[7]=1
+	parts[8]=3
+	parts[9]=0
+	parts[10]=gd_copy(edit dst: names, at: parts[6], src: b"generation")
+	return true

@@ -1,0 +1,13 @@
+// Snapshot reads use the first override. The original Scope handles misses.
+@export_abi
+pub fn eo_override(ids: Slice[u32], slot: u32) -> u32:
+	for i in 0..<ids.len:
+		if ids[i]==slot: return i
+	return ids.len
+
+@export_abi
+pub fn eo_argument(pairs: Slice[u32], offset, size: u32) -> u32:
+	let count=pairs.len/2
+	for i in 0..<count:
+		if pairs[i*2]==offset and pairs[i*2+1]==size: return i
+	return count

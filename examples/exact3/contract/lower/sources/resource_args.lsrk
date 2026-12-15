@@ -1,0 +1,170 @@
+// exact_plan::launch_set. The counter, including parentheses and square
+// brackets, mirrors the plan's conservative token scan.
+fn cl_sources_graph_string(s: Slice[u8], i: u32) -> u32:
+  facets no_gc, fuel
+  var j=i+1
+  let block=s.len-i>=3 and s.eq_at(i,b"\x22\x22\x22")
+  if block: j+=2
+  while j<s.len:
+    if block:
+      if s.len-j>=4 and s.eq_at(j,b"\x5c\x22\x22\x22"):
+        j+=4
+        continue
+      if s.len-j>=3 and s.eq_at(j,b"\x22\x22\x22"): return j+3
+    else:
+      if s[j]==34: return j+1
+      if s[j]==92:
+        if s.len-j==1: return CL_NONE
+        j+=1
+    j+=1
+  return CL_NONE
+
+fn cl_sources_letter(c: u8) -> bool:
+  return c==95 or (c>=65 and c<=90) or (c>=97 and c<=122)
+
+@export_abi
+pub fn cl_sources_readonly(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var i: u32=0
+  if s.len>=3 and s.eq_at(0,b"\xef\xbb\xbf"): i=3
+  var depth: u32=0
+  var query=false
+  while i<s.len:
+    let c=s[i]
+    if c==35:
+      while i<s.len:
+        if s[i]==10 or s[i]==13: break
+        i+=1
+      continue
+    if c==34:
+      i=cl_sources_graph_string(s:, i:)
+      if i==CL_NONE: return false
+      continue
+    if cl_sources_letter(c:):
+      let start=i
+      i+=1
+      while i<s.len:
+        let b=s[i]
+        if not cl_sources_letter(c: b) and (b<48 or b>57): break
+        i+=1
+      if depth==0:
+        let word=s.tail(start).take(i-start)
+        if cl_same(a: word, b: b"query"): query=true
+        if cl_same(a: word, b: b"mutation") or cl_same(a: word, b: b"subscription"): return false
+      continue
+    if c==123 or c==40 or c==91:
+      if c==123 and depth==0: query=true
+      depth+=1
+    if c==125 or c==41 or c==93:
+      if depth==0: return false
+      depth-=1
+    i+=1
+  return depth==0 and query
+
+// The caller consumes operations in order until the end or the first
+// error. Bits: keep, transient, declared, partition, secret, each,
+// pages, gate, shown, explicit key. Pairs are opcode and operand.
+// A launch check (1) precedes keep publication (2). Operands select
+// page scope, explicit key, argument ordinal and context length.
+@export_abi
+pub fn cl_resource_args(source, method, body, document: Slice[u8], flags, argc, identity: u32, edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if dst.len<20 or argc>(dst.len-20)/2: return CL_NONE
+  var n: u32=0
+  for i in 0..<dst.len:
+    dst[i]=0
+  if (flags&1)!=0:
+    if (flags&2)!=0 or ((flags&4)==0 and not cl_same(a: source, b: b"exactSurface")):
+      dst[0]=21
+      return 1
+    if (flags&4)!=0:
+      if (flags&24)==16:
+        dst[0]=22
+        return 1
+      let post=cl_same(a: method, b: b"POST") and (cl_same(a: body, b: b"graphql") or cl_same(a: body, b: b"json"))
+      if not cl_same(a: method, b: b"GET") and not (post and cl_sources_readonly(s: document)):
+        dst[0]=23
+        return 1
+      if (flags&32)!=0:
+        dst[0]=24
+        return 1
+      dst[n]=1
+      dst[n+1]=(flags>>3)&1
+      n+=2
+    dst[n]=2
+    n+=2
+  if (flags&32)!=0:
+    if plan_runner_owned_source(name: source):
+      dst[n]=25
+      return n/2+1
+    dst[n]=3
+    dst[n+1]=(flags>>9)&1
+    n+=2
+  if (flags&64)!=0:
+    if plan_host_owned_source(name: source):
+      dst[n]=26
+      return n/2+1
+    dst[n]=4
+    n+=2
+  for i in 0..<argc:
+    dst[n]=5
+    dst[n+1]=i
+    n+=2
+  dst[n]=6
+  n+=2
+  if (flags&128)!=0:
+    dst[n]=7
+    dst[n+1]=(flags>>6)&1
+    if (flags&256)!=0: dst[n]=8
+    n+=2
+  if (flags&64)!=0:
+    dst[n]=9
+    n+=2
+  if identity!=CL_NONE:
+    dst[n]=10
+    if identity>argc or argc-identity>65535: dst[n]=27
+    else: dst[n+1]=argc-identity
+    n+=2
+  return n/2
+
+@export_abi
+pub fn cl_sources_walk_message(reason: u32, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n: u32=0
+  if reason==24: return cl_put(edit dst:, pos: 0, part: b"it asks once for each element of a list, which the launch knows only once the list answers")
+  if reason==30: n=cl_put(edit dst:, pos: 0, part: b"its request calls `")
+  else if reason==32: n=cl_put(edit dst:, pos: 0, part: b"its request reads the state `")
+  else: n=cl_put(edit dst:, pos: 0, part: b"its request reads `")
+  n=cl_put(edit dst:, pos: n, part: name)
+  if reason==30: return cl_put(edit dst:, pos: n, part: b"()` past the pure helper expansion limit")
+  if reason==31: return cl_put(edit dst:, pos: n, part: b"()`, which is not a pure function of literals and the router")
+  if reason==32: return cl_put(edit dst:, pos: n, part: b"`, which is not the router")
+  if reason==33: return cl_put(edit dst:, pos: n, part: b"`, another answer")
+  return cl_put(edit dst:, pos: n, part: b"`, which is not a literal, the router or a derive of them")
+
+@export_abi
+pub fn cl_sources_resource_message(reason: u32, name, source, method, extra: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if reason==21: return cl_put(edit dst:, pos: 0, part: b"`keep` is only for an exactSurface reader or a resource of a source declared in Contract, and cannot combine with `transient`")
+  if reason==27: return cl_put(edit dst:, pos: 0, part: b"a resource supports at most 65535 request context values")
+  var n=cl_put(edit dst:, pos: 0, part: b"`")
+  if reason==25 or reason==26:
+    n=cl_put(edit dst:, pos: n, part: source)
+    if reason==25: return cl_put(edit dst:, pos: n, part: b"` is the runner's, one answer for the app: a resource over a list asks a data source for each element")
+    return cl_put(edit dst:, pos: n, part: b"` reports a host fact. Use a source that accepts a cursor.")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` cannot say `keep`: ")
+  if reason==22:
+    n=cl_put(edit dst:, pos: n, part: b"its request names the secret `")
+    n=cl_put(edit dst:, pos: n, part: extra)
+    return cl_put(edit dst:, pos: n, part: b"`. This slice keeps only answers any launch of this app may see; an answer fetched with a secret needs account keying (LLP 1172.009 step 3). Remove `keep`")
+  if reason==23:
+    n=cl_put(edit dst:, pos: n, part: b"its source `")
+    n=cl_put(edit dst:, pos: n, part: source)
+    n=cl_put(edit dst:, pos: n, part: b"` uses `")
+    n=cl_put(edit dst:, pos: n, part: method)
+    return cl_put(edit dst:, pos: n, part: b"` without a read-only GraphQL query document; `keep` is only for read-only requests (`GET` or query-only GraphQL `POST`, LLP 1240.002 D4). Remove `keep`")
+  if n==CL_NONE: return CL_NONE
+  let size=cl_sources_walk_message(reason:, name: extra, edit dst: dst.tail_mut(n))
+  if size==CL_NONE: return CL_NONE
+  return cl_put(edit dst:, pos: n+size, part: b". A kept answer is shown at the next launch only for the request that launch sends, which it computes before any answer lands")

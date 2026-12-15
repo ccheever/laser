@@ -1,0 +1,5 @@
+pub record G2Held:
+	bytes: Slice[u8]
+@export_abi
+pub fn g2_held(held: G2Held) -> u32:
+	return held.bytes.len
