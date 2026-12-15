@@ -59,6 +59,8 @@ pub fn test_g2_debug_decimal() -> bool:
 	if not g2_decimal_case(bits: 0x3f800000, expected: b"1"): return false
 	if not g2_decimal_case(bits: 0xbf000000, expected: b"-0.5"): return false
 	if not g2_decimal_case(bits: 0x3dcccccd, expected: b"0.1"): return false
+	if not g2_decimal_case(bits: 0x4c000000, expected: b"33554432"): return false
+	if not g2_decimal_case(bits: 0x800000, expected: b"0.000000000000000000000000000000000000011754944"): return false
 	if not g2_decimal_case(bits: 0x40490fdb, expected: b"3.1415927"): return false
 	if not g2_decimal_case(bits: 0x7f7fffff, expected: b"340282350000000000000000000000000000000"): return false
 	return g2_decimal_case(bits: 1, expected: b"0.000000000000000000000000000000000000000000001")
