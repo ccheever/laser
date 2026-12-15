@@ -1,4 +1,4 @@
-mod k {
+pub mod k {
     include!(env!("BINDINGS"));
 }
 
@@ -20,3 +20,4 @@ pub fn emit(op: u32, flags: u32, source: &str) -> Result<String, String> {
         };
     }
 }
+pub use k::*;
