@@ -889,3 +889,26 @@ payload. Member 0 gives the nested renderer handle for that same
 selection. Supply a nested instances loan to cp_mounted_instances
 only when the provider resolves the requested slot. An outer
 whole change is installed after the provider's window changes.
+
+## Live-time publication
+
+### clocks
+
+Import CpLiveImage from `shared/live_types.lsrk`, CpTimeContext
+from `types.lsrk` and the operations in `shared/live.lsrk`. Use
+cp_live_sizes and cp_live_lend for the committed input of
+LiveTimes::stage. Keep your existing cp_clocks_layout, observation,
+pruning, context comparison and effect sequence. Before returning
+the candidate, pass the compact prefix, context and earliest due
+time to cp_live_keep. Use cp_live_deadline for the committed query.
+This moves retained rows and strings out of live_time.rs (558
+lines). Keep the existing host traits, Turn and Names loans in the
+partial row until their provider interfaces are ready.
+
+### session
+
+Use the new image as the return value of each stage. The previous
+image is still readable until turn acceptance. Publish the new
+handle in state/mount.rs, state.rs and state/turns.rs. A rejected
+stage in state/settlement.rs releases its candidate on drop.
+These four callers and live_time.rs cover 4,641 lines.

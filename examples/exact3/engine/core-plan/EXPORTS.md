@@ -206,3 +206,29 @@ alive for every use. Zero denotes absence.
 - `cp_mounted_instances(region, window)` selects a nonzero nested
   instances loan only in a forest. Otherwise it returns the live
   outer instances. Drop the region with its session.
+
+## Committed live-time images
+
+Use CpLiveImage from `shared/live_types.lsrk`, the original
+CpTimeContext from `types.lsrk` and operations from
+`shared/live.lsrk`. Each image has exclusive access to one
+word arena and two byte arenas. Keep one image per version.
+
+- Start with `cp_live_blank()`, an empty context and empty arenas.
+  Use the clocks provider to validate the rows, obtain compact
+  lengths with cp_clocks_layout at zero writes and find the
+  earliest deadline with cp_live_times_due.
+- `cp_live_keep` freezes the compact clock words, presentation
+  bytes and context key. The four metadata words hold epoch bits,
+  offset bits, the locale byte count and the key length. A nonempty
+  key contains a slash at the locale boundary. The initial empty
+  clock has no key. The final arguments carry the provider's due
+  result. A failed allocation rolls the new arenas back to empty.
+  A second keep on the same image is refused.
+- `cp_live_sizes` returns the three lengths. `cp_live_lend`
+  requires exact-size buffers and returns the data and all four
+  context words. `cp_live_deadline` leaves its destination intact
+  when there is no due time.
+- Stage a separate image for each turn. The session publishes its
+  handle only when the outer turn accepts. A rejected turn drops
+  that candidate and continues lending the previous image.

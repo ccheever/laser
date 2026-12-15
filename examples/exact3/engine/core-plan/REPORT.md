@@ -1344,3 +1344,14 @@ The corrected version passed the unchanged kept-order test and
 4/4 cost phases, one ignored. It measured 154,892 bytes for one
 row and 81,683,068 for 10,000, 8,153 per added row. The earlier
 154,285-byte result belongs to the rejected numeric-only version.
+
+### Live-time publication
+
+Published CpLiveImage and the keep, lend, size and deadline
+operations. Five callers span 4,641 lines. Both shared tests
+passed on native and wasm32. The 20 contract calls exercised
+exact and minimum lengths. The separate CpLiveStore and session
+owners compiled. The new stock reference produced 768 queries
+over five slots, including distinct generations of the same
+slot. Mounted adoption and full differential checks are pending.
+No additional complete row.
