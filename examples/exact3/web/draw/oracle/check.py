@@ -177,7 +177,7 @@ def main():
     stage.update(sha256=hashlib.sha256(src.encode()).hexdigest())
     if mode=='seeds':
         seeds(src)
-        P('seed-results.json').write_text(json.dumps(stage,indent=2)+'\n')
+        P(env.get('DRAW_SEED_RESULT','seed-results.json')).write_text(json.dumps(stage,indent=2)+'\n')
         return
     for target,flags in [('native',['--emit-abi',work,'--static-lib',work/'libwebdraw.a']),
                          ('wasm32',['--target=wasm32','-o',work/'webdraw.wasm'])]:
@@ -199,10 +199,11 @@ def main():
         cases(src)
         return
     if mode!='k': rust()
-    if mode=='bench':
+    if mode in ('bench','check'):
         from bench import benchmark
         benchmark(work,run)
-        return
+        stage['benchmark']='bench.json'
+        if mode=='bench': return
     replay(src)
     if mode=='k': return
     stage['wasm']=json.loads(run('node','oracle/wasm.mjs',work/'webdraw.wasm'))
@@ -213,21 +214,35 @@ def main():
     run('rustc','--edition=2021','-O','oracle/bulk.rs','@'+str(work/'flags'),'-L',work,
         '-lstatic=webdraw','-o',work/'bulk')
     bulk=json.loads(run(work/'bulk'))
-    assert len(bulk)==3 and all(ok and err and ok+err>=1000000 for err,ok in bulk)
-    for name,(err,ok) in zip(['layout','signature','module'],bulk):
+    assert len(bulk)==4 and all(ok and err and ok+err>=1000000 for err,ok in bulk)
+    for name,(err,ok) in zip(['layout','signature','module','selection'],bulk):
         stage[name+'_generated']=dict(success=ok,refused=err)
     if mode=='vectors':
         return
-    cases(src)
-    seeds(src)
-    if mode=='check':
-        from audit import sweep
-        stage['sweep']=sweep(work)
-        from integrate import integrate, verify_trace
-        stage=evidence['rung3']=dict(commands=[])
-        complete=integrate(work,stage,run,clean)
-        verify_trace(stage)
-        if not complete: raise RuntimeError('Integrated suite failed. See rung3 results and oracle/failures.')
+    # Use dedicated scratch trees for each mutation process. The Rust
+    # suite keeps its two Cargo jobs. Each mutation worker drives one K test.
+    from concurrent.futures import ThreadPoolExecutor
+    from integrate import integrate, verify_trace
+    from audit import sweep, groups
+    assert set(P('order').read_text().splitlines())=={f+'.lsrk' for f in groups}
+    checks=stage
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        mutants=pool.submit(sweep,work)
+        seeded=pool.submit(seed_worker)
+        try:
+            cases(src)
+            stage=evidence['rung3']=dict(commands=[])
+            complete=integrate(work,stage,run,clean)
+            verify_trace(stage)
+        finally:
+            checks['seed_run']=seeded.result()
+            checks['sweep']=mutants.result()
+    if not complete: raise RuntimeError('Integrated suite failed. See rung3 results and oracle/failures.')
+
+def seed_worker():
+    path=work/'seed-results.json'
+    subprocess.run(['./check.sh','seeds'],check=True,env=dict(env,DRAW_SEED_RESULT=str(path)))
+    return json.loads(path.read_text())
 
 def seeds(src):
     stage['mutations']=[]
