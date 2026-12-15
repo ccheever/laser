@@ -98,7 +98,7 @@ the caller and its Rust comparison use it.
 
 | Group | Modules in shared/ |
 | --- | --- |
-| calls | calls, completions, hooks, jobs, notices, revisions, sessions, wakes |
+| calls | calls, completions, hooks, jobs, mailbox, notices, revisions, sessions, wakes |
 | canvas | frames, hooks, labels, revisions, sessions, wakes |
 | gestures | hooks, queues, reorder |
 | lead | hooks, revisions |
@@ -440,6 +440,16 @@ Import from [shared/jobs.lsrk](shared/jobs.lsrk). Retain opaque engine and VM lo
 - `apple/src/mac_calls.rs` (382) — `Jobs.live`
 - `apple/src/mac_calls/modules.rs` (106) — `Jobs.live`
 - `apple/tests/ibex_carrier.rs` (580) — `Jobs.live`
+
+### mailbox
+
+Import from [shared/mailbox.lsrk](shared/mailbox.lsrk). Store owned request handles in send order. The receiver takes a request before performing its selected operation.
+
+`apple_shared_mailbox_open`, `apple_shared_mailbox_send`, `apple_shared_mailbox_receive`, `apple_shared_mailbox_close`.
+
+- `apple/src/mac_calls.rs` (382) — `Worker.requests`
+- `apple/src/mac_calls/modules.rs` (106) — `Worker.requests`
+- `apple/tests/ibex_carrier.rs` (580) — `Worker.requests`
 
 ### notices
 

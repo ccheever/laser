@@ -125,6 +125,26 @@ pub pub fn apple_shared_label_insert(edit rows: Arena[AppleLabel], edit data: Ar
 pub pub fn apple_shared_measure_append(edit request: AppleMeasure, edit spans: Arena[AppleSpan], edit bytes: Arena[u8], text: Slice[u8]) -> bool:
 ```
 
+## mailbox
+
+[shared/mailbox.lsrk](shared/mailbox.lsrk) · [Client](shared/tests/mailbox.lsrk)
+
+Store owned request handles in send order. The receiver takes a request before performing its selected operation.
+
+```text
+pub pub record AppleWorkerPacket:
+	tag: u32
+	handle: u64
+pub pub record AppleMailbox:
+	nested: bool
+	store: bool
+	closed: bool
+pub pub fn apple_shared_mailbox_open(nested, store: bool) -> AppleMailbox:
+pub pub fn apple_shared_mailbox_send(box: AppleMailbox, edit rows: Arena[AppleWorkerPacket], packet: AppleWorkerPacket) -> bool:
+pub pub fn apple_shared_mailbox_receive(box: AppleMailbox, edit rows: Arena[AppleWorkerPacket], edit packet: AppleWorkerPacket) -> i32:
+pub pub fn apple_shared_mailbox_close(edit box: AppleMailbox) -> unit:
+```
+
 ## notices
 
 [shared/notices.lsrk](shared/notices.lsrk) · [Client](shared/tests/notices.lsrk)

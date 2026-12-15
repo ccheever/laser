@@ -32,4 +32,4 @@ TurnRetention	sessions
 WakeBox	wakes
 WindowIo	windows
 Worker.Wake	wakes
-Worker.requests	calls
+Worker.requests	mailbox
