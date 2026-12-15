@@ -53,7 +53,7 @@ def test(code,stem):
     print(result)
     return result
 
-paths=[API/f for f in SOURCES]+list(map(Path,Path("SOURCES").read_text().split()))
+paths=[API/f for f in SOURCES]+[API/g/f for g in ("lengths","tree") for f in (API/g/"SOURCES").read_text().split()]+list(map(Path,Path("SOURCES").read_text().split()))
 src=work/"txn.lsrk"
 code=joined(paths)
 src.write_text(code)
@@ -72,7 +72,7 @@ e.update(exact3=(pins/"exact3-pin").read_text().strip(),laser=(pins/"compiler-pi
          rustc=run("rustc","--version",cwd=RUST,capture=True).strip())
 flags=rust()
 vectors=check_text("turns")
-replay=code+"\n"+Path("oracle/replay.lsrk").read_text()+"\n"+turns()
+replay=code+"\n"+Path("oracle/tree.lsrk").read_text()+"\n"+Path("oracle/replay.lsrk").read_text()+"\n"+turns()
 result=test(replay,"replay")
 e["rung2"]={"commands":["cargo build --offline --locked --release -p exact-layout (LTO off)",
     "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=... oracle/turns.rs -o turns",

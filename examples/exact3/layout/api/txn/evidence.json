@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "f06cbb69d52f4744ff65470cc67d7f7dac31207039afc3e7e386f0285551fda8",
+  "source_sha256": "b40540336bbd458127e2049b3a68b402699e89e61dbeb9e5a7db1c26ff0fd315",
   "rung1": {
     "commands": [
       "laser verify txn.lsrk --target={native64,wasm32} --lean --json",
@@ -8,14 +8,14 @@
       "laser build txn.lsrk --target=wasm32 --release --lean -o txn.wasm --json"
     ],
     "native64": {
-      "approved": 454,
-      "total": 734,
-      "residual": 280
+      "approved": 2451,
+      "total": 4046,
+      "residual": 1595
     },
     "wasm32": {
-      "approved": 454,
-      "total": 734,
-      "residual": 280
+      "approved": 2451,
+      "total": 4046,
+      "residual": 1595
     }
   },
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -32,14 +32,14 @@
     "vectors": 138,
     "tests": {
       "ok": true,
-      "passed": 44,
+      "passed": 45,
       "failed": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 1687.048
+      "elapsed_ms": 5556.395
     },
     "mutations_rejected": 1
   }
