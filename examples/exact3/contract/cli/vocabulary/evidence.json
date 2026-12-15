@@ -324,6 +324,10 @@
         "command": "./private_bypass contract",
         "exit": 8,
         "refused": true
+      },
+      {
+        "command": "python3 $GROUP/oracle/mutate.py",
+        "exit": 0
       }
     ],
     "3": [
@@ -482,12 +486,12 @@
           "functions::tests::a_call_cell_names_each_call_once": "ok",
           "functions::tests::a_signature_brackets_its_optional_tail": "ok",
           "vocab::card::tests::every_function_every_part_every_step_and_the_operations_are_on_it": "ok",
+          "vocab::card::tests::every_how_to_snippet_compiles_parses_or_names_real_flags": "ok",
           "vocab::card::tests::every_tag_attribute_and_event_the_card_names_is_real": "ok",
           "vocab::card::tests::the_card_holds_its_size": "ok",
           "vocab::card::tests::the_cards_example_compiles_with_no_diagnostic": "ok",
           "vocab::card::tests::the_names_the_card_says_are_absent_say_what_to_write": "ok",
-          "vocab::card::tests::the_roles_the_how_to_names_are_colour_roles": "ok",
-          "vocab::card::tests::every_how_to_snippet_compiles_parses_or_names_real_flags": "ok"
+          "vocab::card::tests::the_roles_the_how_to_names_are_colour_roles": "ok"
         },
         "selected_command": "it vocab:: docs:: --test-threads=2",
         "selected": {
@@ -508,14 +512,14 @@
         "captured": 307,
         "same_inputs": true,
         "exit": 101,
-        "output": "error: test failed, to rerun pass `-p contract --test compile_cost`\nfatal runtime error: stack overflow, aborting\nerror: test failed, to rerun pass `-p contract --test it`\nerror: test failed, to rerun pass `-p contract --test llp1248_wave1`\nerror: test failed, to rerun pass `-p contract --test pages`\nerror: test failed, to rerun pass `-p contract --test ported`\nerror: test failed, to rerun pass `-p contract --test vnext`\n---- vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note stdout ----\nthread 'vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note' (1028623361) panicked at contract/cli/tests/it/vocab.rs:572:5:\n---- vocab::contextual_attributes_are_refused_elsewhere stdout ----\nthread 'vocab::contextual_attributes_are_refused_elsewhere' (1028623730) panicked at contract/cli/tests/it/vocab.rs:531:5:\nassertion `left == right` failed: every CONTEXTUAL entry needs a case\n---- vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling stdout ----\nthread 'vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling' (1028623779) panicked at contract/cli/tests/it/vocab/entries.rs:173:13:\n---- vocab::every_concepts_code_compiles_and_its_names_are_its_own stdout ----\nthread 'vocab::every_concepts_code_compiles_and_its_names_are_its_own' (1028623977) panicked at contract/cli/tests/it/vocab.rs:1147:5:\n---- vocab::no_name_prints_the_card_and_all_prints_every_table stdout ----\nthread 'vocab::no_name_prints_the_card_and_all_prints_every_table' (1028624440) panicked at contract/cli/tests/it/vocab.rs:868:9:\n---- vocab::the_grammars_words_each_answer_in_under_a_kilobyte stdout ----\nthread 'vocab::the_grammars_words_each_answer_in_under_a_kilobyte' (1028624748) panicked at contract/cli/tests/it/vocab.rs:1048:9:\ntest result: FAILED. 55 passed; 6 failed; 0 ignored; 0 measured; 1867 filtered out; finished in 15.86s"
+        "output": "error: test failed, to rerun pass `-p contract --test compile_cost`\nfatal runtime error: stack overflow, aborting\nerror: test failed, to rerun pass `-p contract --test it`\nerror: test failed, to rerun pass `-p contract --test llp1248_wave1`\nerror: test failed, to rerun pass `-p contract --test pages`\nerror: test failed, to rerun pass `-p contract --test ported`\nerror: test failed, to rerun pass `-p contract --test vnext`\n---- vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note stdout ----\nthread 'vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note' (1031407317) panicked at contract/cli/tests/it/vocab.rs:572:5:\n---- vocab::contextual_attributes_are_refused_elsewhere stdout ----\nthread 'vocab::contextual_attributes_are_refused_elsewhere' (1031408370) panicked at contract/cli/tests/it/vocab.rs:531:5:\nassertion `left == right` failed: every CONTEXTUAL entry needs a case\n---- vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling stdout ----\nthread 'vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling' (1031408615) panicked at contract/cli/tests/it/vocab/entries.rs:173:13:\n---- vocab::every_concepts_code_compiles_and_its_names_are_its_own stdout ----\nthread 'vocab::every_concepts_code_compiles_and_its_names_are_its_own' (1031410073) panicked at contract/cli/tests/it/vocab.rs:1147:5:\n---- vocab::no_name_prints_the_card_and_all_prints_every_table stdout ----\nthread 'vocab::no_name_prints_the_card_and_all_prints_every_table' (1031413216) panicked at contract/cli/tests/it/vocab.rs:868:9:\n---- vocab::the_grammars_words_each_answer_in_under_a_kilobyte stdout ----\nthread 'vocab::the_grammars_words_each_answer_in_under_a_kilobyte' (1031414460) panicked at contract/cli/tests/it/vocab.rs:1048:9:\ntest result: FAILED. 55 passed; 6 failed; 0 ignored; 0 measured; 1867 filtered out; finished in 8.24s"
       },
       {
         "phase": "adapter",
         "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
         "contract_observed": {
-          "ok": 1794,
-          "FAILED": 82,
+          "ok": 1795,
+          "FAILED": 81,
           "ignored": 1
         },
         "dependent": {
@@ -524,7 +528,6 @@
           "ignored": 0
         },
         "failed_targets": [
-          "-p contract --test compile_cost",
           "-p contract --test it",
           "-p contract --test llp1248_wave1",
           "-p contract --test pages",
@@ -652,7 +655,6 @@
         ],
         "other_failures": [
           "a_ported_entry_that_keeps_no_omissions_is_refused",
-          "compile_cost",
           "every_app_compiles_to_the_same_plan_through_the_ported_entry",
           "llp1223_001::llp1223_first_class_typed_ast",
           "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
@@ -665,12 +667,12 @@
           "functions::tests::a_call_cell_names_each_call_once": "ok",
           "functions::tests::a_signature_brackets_its_optional_tail": "ok",
           "vocab::card::tests::every_function_every_part_every_step_and_the_operations_are_on_it": "ok",
+          "vocab::card::tests::every_how_to_snippet_compiles_parses_or_names_real_flags": "ok",
           "vocab::card::tests::every_tag_attribute_and_event_the_card_names_is_real": "ok",
           "vocab::card::tests::the_card_holds_its_size": "ok",
           "vocab::card::tests::the_cards_example_compiles_with_no_diagnostic": "ok",
           "vocab::card::tests::the_names_the_card_says_are_absent_say_what_to_write": "ok",
-          "vocab::card::tests::the_roles_the_how_to_names_are_colour_roles": "ok",
-          "vocab::card::tests::every_how_to_snippet_compiles_parses_or_names_real_flags": "ok"
+          "vocab::card::tests::the_roles_the_how_to_names_are_colour_roles": "ok"
         },
         "selected_command": "it vocab:: docs:: --test-threads=2",
         "selected": {
@@ -691,7 +693,7 @@
         "captured": 307,
         "same_inputs": true,
         "exit": 101,
-        "output": "error: test failed, to rerun pass `-p contract --test compile_cost`\nfatal runtime error: stack overflow, aborting\nerror: test failed, to rerun pass `-p contract --test it`\nerror: test failed, to rerun pass `-p contract --test llp1248_wave1`\nerror: test failed, to rerun pass `-p contract --test pages`\nerror: test failed, to rerun pass `-p contract --test ported`\nerror: test failed, to rerun pass `-p contract --test vnext`\n---- vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note stdout ----\nthread 'vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note' (1029145664) panicked at contract/cli/tests/it/vocab.rs:572:5:\n---- vocab::contextual_attributes_are_refused_elsewhere stdout ----\nthread 'vocab::contextual_attributes_are_refused_elsewhere' (1029146127) panicked at contract/cli/tests/it/vocab.rs:531:5:\nassertion `left == right` failed: every CONTEXTUAL entry needs a case\n---- vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling stdout ----\nthread 'vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling' (1029146221) panicked at contract/cli/tests/it/vocab/entries.rs:173:13:\n---- vocab::every_concepts_code_compiles_and_its_names_are_its_own stdout ----\nthread 'vocab::every_concepts_code_compiles_and_its_names_are_its_own' (1029146743) panicked at contract/cli/tests/it/vocab.rs:1147:5:\n---- vocab::no_name_prints_the_card_and_all_prints_every_table stdout ----\nthread 'vocab::no_name_prints_the_card_and_all_prints_every_table' (1029149230) panicked at contract/cli/tests/it/vocab.rs:868:9:\n---- vocab::the_grammars_words_each_answer_in_under_a_kilobyte stdout ----\nthread 'vocab::the_grammars_words_each_answer_in_under_a_kilobyte' (1029151683) panicked at contract/cli/tests/it/vocab.rs:1048:9:\ntest result: FAILED. 55 passed; 6 failed; 0 ignored; 0 measured; 1867 filtered out; finished in 7.79s"
+        "output": "fatal runtime error: stack overflow, aborting\nerror: test failed, to rerun pass `-p contract --test it`\nerror: test failed, to rerun pass `-p contract --test llp1248_wave1`\nerror: test failed, to rerun pass `-p contract --test pages`\nerror: test failed, to rerun pass `-p contract --test ported`\nerror: test failed, to rerun pass `-p contract --test vnext`\n---- vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note stdout ----\nthread 'vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note' (1032025578) panicked at contract/cli/tests/it/vocab.rs:572:5:\n---- vocab::contextual_attributes_are_refused_elsewhere stdout ----\nthread 'vocab::contextual_attributes_are_refused_elsewhere' (1032026669) panicked at contract/cli/tests/it/vocab.rs:531:5:\nassertion `left == right` failed: every CONTEXTUAL entry needs a case\n---- vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling stdout ----\nthread 'vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling' (1032026745) panicked at contract/cli/tests/it/vocab/entries.rs:173:13:\n---- vocab::every_concepts_code_compiles_and_its_names_are_its_own stdout ----\nthread 'vocab::every_concepts_code_compiles_and_its_names_are_its_own' (1032027356) panicked at contract/cli/tests/it/vocab.rs:1147:5:\n---- vocab::no_name_prints_the_card_and_all_prints_every_table stdout ----\nthread 'vocab::no_name_prints_the_card_and_all_prints_every_table' (1032029216) panicked at contract/cli/tests/it/vocab.rs:868:9:\n---- vocab::the_grammars_words_each_answer_in_under_a_kilobyte stdout ----\nthread 'vocab::the_grammars_words_each_answer_in_under_a_kilobyte' (1032030337) panicked at contract/cli/tests/it/vocab.rs:1048:9:\ntest result: FAILED. 55 passed; 6 failed; 0 ignored; 0 measured; 1867 filtered out; finished in 17.02s"
       }
     ]
   },
@@ -713,7 +715,7 @@
       "was": ">",
       "became": ">=",
       "result": "refused",
-      "seconds": "20",
+      "seconds": "21",
       "source": "if src.len>dst.len: return -1"
     },
     {
@@ -723,7 +725,7 @@
       "was": "cli_v_eq(a: name, b: b\"FrameNewWindow\")",
       "became": "false",
       "result": "refused",
-      "seconds": "31",
+      "seconds": "20",
       "source": "if cli_v_eq(a: name, b: b\"FrameNewWindow\"): return cli_v_copy(src: b\"an `iframe` guest's window request: `url`, and `disposition`, name for it: `new-window` (a "
     },
     {
@@ -733,7 +735,7 @@
       "was": "false",
       "became": "true",
       "result": "refused",
-      "seconds": "24",
+      "seconds": "18",
       "source": "return CliVWriter(n: 0, depth: 0, escape: false, fresh: false)"
     },
     {
@@ -743,7 +745,7 @@
       "was": "7",
       "became": "6",
       "result": "refused",
-      "seconds": "14",
+      "seconds": "19",
       "source": "const CLI_PATTERNS_COUNT: u32=7"
     },
     {
@@ -753,7 +755,7 @@
       "was": "and",
       "became": "or",
       "result": "refused",
-      "seconds": "19",
+      "seconds": "17",
       "source": "while b>a and source[b-1]<=32: b=b-1"
     },
     {
@@ -783,7 +785,7 @@
       "was": "span[i]==46",
       "became": "true",
       "result": "refused",
-      "seconds": "15",
+      "seconds": "16",
       "source": "if span[i]==46: first=i+1"
     },
     {
@@ -793,7 +795,7 @@
       "was": "98",
       "became": "97",
       "result": "refused",
-      "seconds": "17",
+      "seconds": "27",
       "source": "const CLI_V_SYMBOLS_COUNT: u32=98"
     },
     {
@@ -803,7 +805,7 @@
       "was": "id==CLI_V_NONE",
       "became": "false",
       "result": "refused",
-      "seconds": "18",
+      "seconds": "14",
       "source": "if id==CLI_V_NONE: return"
     },
     {
@@ -813,7 +815,7 @@
       "was": "256",
       "became": "257",
       "result": "refused",
-      "seconds": "22",
+      "seconds": "17",
       "source": "const CLI_V_STYLES_COUNT: u32=256"
     },
     {
@@ -823,7 +825,7 @@
       "was": ">=",
       "became": ">",
       "result": "refused",
-      "seconds": "18",
+      "seconds": "14",
       "source": "if name.len>=15 and name.eq_at(0,b\"-exact-hit-slop\"):"
     },
     {
@@ -833,7 +835,7 @@
       "was": "and",
       "became": "or",
       "result": "refused",
-      "seconds": "20",
+      "seconds": "17",
       "source": "if calls.len!=0 and not cli_v_eq(a: name, b: b\"contextmenu\") and not cli_v_eq(a: name, b: b\"navigate\"):"
     },
     {
@@ -843,7 +845,7 @@
       "was": "json",
       "became": "true",
       "result": "refused",
-      "seconds": "17",
+      "seconds": "14",
       "source": "if json:"
     },
     {
@@ -853,7 +855,7 @@
       "was": "false",
       "became": "true",
       "result": "SURVIVED",
-      "seconds": "56",
+      "seconds": "13",
       "source": "let size=base_digits(bits: as_u64(n), is_signed: false, edit dst: temp.as_mut_slice())"
     },
     {
@@ -873,7 +875,7 @@
       "was": "!=",
       "became": "==",
       "result": "refused",
-      "seconds": "18",
+      "seconds": "16",
       "source": "if a.len!=b.len: return false"
     },
     {
@@ -883,7 +885,7 @@
       "was": "true",
       "became": "false",
       "result": "refused",
-      "seconds": "22",
+      "seconds": "20",
       "source": "cli_v_words(edit dst:, edit w:, t: CLI_V_SYMBOLS, sep: b\"\", json: true)"
     },
     {
@@ -893,7 +895,7 @@
       "was": "and",
       "became": "or",
       "result": "refused",
-      "seconds": "17",
+      "seconds": "14",
       "source": "if c!=95 and not (c>=48 and c<=57) and not (c>=65 and c<=90) and not (c>=97 and c<=122): ok=false"
     }
   ],
@@ -901,6 +903,8 @@
   "kmutate_command": "python3 oracle/mutate.py (kmutate --max 1 on each K file)",
   "integration_delta": {
     "adapter_only": [],
-    "stock_only": []
+    "stock_only": [
+      "compile_cost"
+    ]
   }
 }
