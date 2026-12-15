@@ -45,6 +45,12 @@ def query_cases():
             routes=array('routes',b)
             lines.append(f'if web_bindings_name_guard(data: {data(a)}, frames: {frames}, visit: {arg})!= {value}: return false')
             lines.append(f'if web_bindings_visit_name(data: {data(a)}, frames: {frames}, routes: {routes}, visit: {arg})!={rest[0]}: return false')
+        if op==12:
+            rows=array('layout',rest[0])
+            for var,t in zip(['steps','mem','heap','tmp','aux','text','schema'],['u64','u32','u8','u8','u32','u8','u8']):
+                lines.append(f'var {var}: FixedArray[{t},512]=fixed_new()')
+            params=', '.join('edit '+var+': '+var+'.as_mut_slice()' for var in ['steps','mem','heap','tmp','aux','text','schema'])
+            lines.append(f'if web_bindings_visit_answer(code: {data(a)}, plan: {data(b)}, rows: {rows}, depth: {arg}, name: {data(rest[1].encode())}, {params})!={value}: return false')
         if op==11:
             rows=array('layout',rest[0])
             lines.append('var dst: FixedArray[u8,512]=fixed_new()')

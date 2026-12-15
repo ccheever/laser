@@ -1,5 +1,5 @@
 // The same plan loan is supplied to the oracle and to the linked ABI.
-fn constant_inputs(plan: &Plan, code: Code) -> (Vec<u8>, Vec<u32>) {
+pub(super) fn constant_inputs(plan: &Plan, code: Code) -> (Vec<u8>, Vec<u32>) {
     let mut bytes = Vec::new();
     for n in [
         plan.strings.len(),

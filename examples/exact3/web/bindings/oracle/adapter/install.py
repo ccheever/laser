@@ -73,6 +73,7 @@ def install(tree,rust):
     patch('binding_elide.rs',{'is_proven_o1_scalar_leaf':'''let slots=plan.slots.iter().map(|s|plan.type_(s.ty).kind as u8).collect::<Vec<_>>();
     crate::web_k::web_bindings_scalar_leaf(plan.code(code),&slots).unwrap()'''})
     patch('binding-members.rs',{
+        'visit_answer':Path('oracle/adapter/visit.rs').read_text(),
         'name_guard':'''let frames=scope.binding_frames();
     let depth=crate::web_k::web_bindings_name_guard(plan.code(code),&frames,visit.0).unwrap();
     usize::try_from(depth).ok()''',

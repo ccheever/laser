@@ -91,13 +91,13 @@ def main():
     (work/'queries.json').unlink(missing_ok=True)
     from integrate import build_adapter
     from adapter.install import link
-    build=build_adapter(stage)
+    libdir=build_adapter(stage)
     generated=work/'generated.json'
     generated.unlink(missing_ok=True)
     try:
         link(tree,rust)
         print(run('cargo','test','--manifest-path',tree/'Cargo.toml','--offline','--locked','-p','exact-static-web','--lib','harvest_web_bindings',
-                  env=dict(env,WEB_LIB_DIR=str(build),WEB_GENERATED=str(generated),WEB_VECTORS=str(out),WEB_QUERIES=str(work/'queries.json'),CARGO_TARGET_DIR=str(work/'test'))))
+                  env=dict(env,WEB_LIB_DIR=str(libdir),WEB_GENERATED=str(generated),WEB_VECTORS=str(out),WEB_QUERIES=str(work/'queries.json'),CARGO_TARGET_DIR=str(work/'test'))))
     finally:
         for file in ('build.rs','src/lib.rs'):
             shutil.copyfile(rust/'web'/file,tree/'web'/file)

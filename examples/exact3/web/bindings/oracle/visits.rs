@@ -36,6 +36,21 @@ pub(super) fn probe_visits(out: &mut Vec<serde_json::Value>) {
         }
     }
     for code in exprs {
+        if code.len() == 13 && code[0] == 10 && code[4] == 1 && code[7..11] == name.to_le_bytes() {
+            let c = Code {
+                offset: 0,
+                len: code.len() as u32,
+            };
+            compiled.code = code.clone().into();
+            let plan = Plan::new(&compiled);
+            let (p, rows) = super::bindings_probe::constant_inputs(&plan, c);
+            for depth in [0, 1, 65536] {
+                for key in [plan.str(exact_plan::StrId(name)), "", "🚀"] {
+                    let answer = visit_answer(&plan, c, depth, key).map_or(0, |v| 1 + v as u32);
+                    out.push(serde_json::json!([12, depth, code, p, answer, rows, key]));
+                }
+            }
+        }
         let c = Code {
             offset: 0,
             len: code.len() as u32,
@@ -88,4 +103,9 @@ pub(super) fn generated_visit(
         named,
         "{i}: {data:?}"
     );
+}
+
+#[cfg(test)]
+pub(super) fn generated_answer(plan: &Plan, code: Code, depth: usize, name: &str) -> i32 {
+    visit_answer(plan, code, depth, name).map_or(0, |v| 1 + v as i32)
 }

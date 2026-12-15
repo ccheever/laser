@@ -77,7 +77,7 @@ function query(name,args,expected,type="bool") {
 }
 const bytes=a=>new Uint8Array(a)
 const words=a=>new Uint32Array(a.flat())
-for (const [op,arg,a,b,value,direct] of JSON.parse(readFileSync("oracle/queries.json"))) {
+for (const [op,arg,a,b,value,direct,key] of JSON.parse(readFileSync("oracle/queries.json"))) {
     if (op===0) query('bindings_style',[arg,1,1],value,'u32')
     if (op===1) query('bindings_pure',[arg],value)
     if (op===2) {
@@ -86,6 +86,10 @@ for (const [op,arg,a,b,value,direct] of JSON.parse(readFileSync("oracle/queries.
     }
     if (op===3) query('binding_members_read',[bytes(a),bytes(b)],value)
     if (op===4) query('bindings_fixed_slot',[a,arg,...b.map(words)],value)
+    if (op===12) {
+        query('bindings_visit_answer',[bytes(a),bytes(b),words(direct),arg,bytes(Buffer.from(key)),
+            new BigUint64Array(512),new Uint32Array(512),bytes(512),bytes(512),new Uint32Array(512),bytes(512),bytes(512)],value,'u32')
+    }
     if (op===11) {
         const src=[bytes(a),bytes(b),words(direct),new Uint32Array(512),new BigUint64Array(512),
             new Uint32Array(1024),bytes(1024),bytes(1024),new Uint32Array(1024),bytes(1024),bytes(1024)]
