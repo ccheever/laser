@@ -91,6 +91,7 @@ gr_open_mode
 gr_ordered
 gr_part
 gr_parts
+gr_pending_gate
 gr_pin
 gr_play
 gr_play_result

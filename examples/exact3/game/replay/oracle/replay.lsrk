@@ -21,6 +21,12 @@ fn gr_check_chain(row: Slice[u8]) -> bool:
 fn gr_check_event(row: Slice[u8]) -> bool:
 	if not gr_event_edges(): return false
 	var reason: FixedArray[u8, 192]=fixed_new()
+	let pending=b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x05\x00\x00\x00\x0a\x00\x00\x00\x65\x78\x61\x63\x74\x2e\x64\x65\x76\x2f\x00\x00\x00\x00"
+	if gr_pending_gate(pending:, delivery: true, edit reason: reason.as_mut_slice())!=760: return false
+	if gr_pending_gate(pending:, delivery: false, edit reason: reason.as_mut_slice())!=761: return false
+	if gr_pending_gate(pending: b"\x00\x00\x00\x00", delivery: true, edit reason: reason.as_mut_slice())!=0: return false
+	if gr_pending_gate(pending: b"", delivery: false, edit reason: reason.as_mut_slice())!=GD_NONE: return false
+	if gr_pending_gate(pending:, delivery: true, edit reason: reason.as_mut_slice().take_mut(4))!=GD_NONE: return false
 	if gr_input_gate(message: true, topic: b"exact.dev/", delivery: true, edit reason: reason.as_mut_slice())!=760: return false
 	if not gd_match(src: reason.as_slice(), pat: b"E0760", at: 0): return false
 	if gr_input_gate(message: true, topic: b"exact.dev/X", delivery: false, edit reason: reason.as_mut_slice())!=761: return false
@@ -745,6 +751,17 @@ fn gr_check_queued(row: Slice[u8]) -> bool:
 	return gr_queued(state: q, tick: 0, queued: 1, tag: 21).code==963
 
 fn gr_check_log(row: Slice[u8]) -> bool:
+	let pending=b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x05\x00\x00\x00\x0a\x00\x00\x00\x65\x78\x61\x63\x74\x2e\x64\x65\x76\x2f\x00\x00\x00\x00"
+	let clean=b"\x00\x00\x00\x00"
+	let lease=gc_sim_record_capsule_inputs(pending: clean, active: false, spent: 2)
+	if lease.action!=GC_QUEUE_RESUME or not lease.capsule or lease.generation!=3: return false
+	let max: u64=18446744073709551615
+	let busy=gc_sim_record_capsule_inputs(pending: clean, active: true, spent: max)
+	if busy.action!=GC_QUEUE_BUSY or busy.capsule or busy.generation!=max: return false
+	let full=gc_sim_record_capsule_inputs(pending: clean, active: false, spent: max)
+	if full.action!=GC_QUEUE_EXHAUSTED or full.capsule or full.generation!=max: return false
+	let denied=gc_sim_record_capsule_inputs(pending:, active: true, spent: max)
+	if denied.action!=761 or denied.generation!=max or denied.capsule: return false
 	if gr_log(attach: true, world: true, same: true, retained: true, active: true)!=5: return false
 	if gr_log(attach: false, world: true, same: true, retained: true, active: false)!=5: return false
 	let world=row[0]==0

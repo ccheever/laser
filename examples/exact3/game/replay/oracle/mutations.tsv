@@ -117,3 +117,4 @@ structure	if last!=255 and not trailing: return 905	if last!=255 or not trailing
 search	steps: steps_a+steps_b-initial_steps	steps: steps_a+steps_b+initial_steps
 line	if used>GR_MAX_CAPSULE_BYTES-7: return 900	if used>=GR_MAX_CAPSULE_BYTES-7: return 900
 envelope	p.detail=3	p.detail=0
+event	if status!=761: return status	if status==761: return status
