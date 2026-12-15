@@ -70,3 +70,23 @@ not rebind a slice. The macOS linker rejected the SDK 27 TAPI files.
 The launcher selects the installed SDK 26 when no SDK is specified.
 Generated bindings compile in a separate rlib for the benchmark so the
 stock crate retains its unsafe-code restriction.
+
+## Role lookup baseline
+
+[Five interleaved samples](baseline.json) use the optimized stock
+role_key and the generated K ABI. Each timed pass performs 600,000
+lookups, converts successful IDs to owned spellings and hashes the
+answers. Both tables are built before timing. Each process checks
+all twelve queries against the opposite implementation. The repeated
+Rust control and both measured arms returned the same checksum.
+
+| Arm | Median ms | Range ms | Peak RSS range in bytes |
+| --- | ---: | ---: | ---: |
+| Rust | 23.32 | 16.06–35.99 | 2,048,000 |
+| K | 16.72 | 12.23–25.68 | 1,998,848–2,015,232 |
+| Rust control | 22.55 | 18.25–37.85 | 2,048,000–2,064,384 |
+
+K was faster in four pairs and slower in one. The wide spread of the
+control on the shared host limits inference. These are whole-process
+RSS measurements. The benchmark excludes building the packets and
+editing or checking a document. It establishes no end-to-end speedup.
