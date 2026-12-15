@@ -344,3 +344,14 @@ The generated single-field numeric viewport comparison checks NaNs
 by class. Its first payload difference was a font with bits 0x7f8e24b5
 at round 142. Both results were NaNs with identical container headers.
 The fixed vectors still carry the Rust bytes.
+
+The [new mutation campaign](AUDIT-RESPONSE.md) exercises the limits
+of the input representation. The count overflow tests use sparse
+Wasm memory for descriptors that fit below 4 GiB. Resource failure
+encoding needs five more bytes than its input. The first overflowing
+input leaves no room for Wasm descriptors. A native test maps anonymous
+zero pages, touches only the length words and flags, then runs the full
+UTF-8 scan on those bytes. The two-byte output makes storage failure
+observable alongside arithmetic overflow. The native and Wasm tests
+also call the actual result finalizer at and beyond u32::MAX through
+a separate test-only entry. Production exports are unchanged.
