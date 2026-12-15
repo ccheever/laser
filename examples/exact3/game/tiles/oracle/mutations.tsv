@@ -89,3 +89,22 @@ probe charge	probes+=1	probes+=2
 standalone flags	as_u32(src[2])<<16	as_u32(src[2])<<15
 canonical values	cells[i]=rows[at+2+i]	cells[i]=rows[at+1+i]
 R9-A skip comparison	return not gt_same(a:,b:,i:,j:)	return true
+A1 shift loop	while cursor>pos:	while cursor>pos+1:
+A2 key tie	x==u and y<v	x==u and y<=v
+A3 first key	gt_less(x: a[i],y: a[i+1],u: b[i],v: b[i+1])	gt_less(x: b[i],y: b[i+1],u: a[i],v: a[i+1])
+A4 last hit	used>=720896	used>=720885
+A5 scan limit	fringe<4194304.0	fringe<=4194304.0
+A6 cell upper bound	cell>16777215	cell>16777216
+A7 right seam	gt_chunk(right-1)	gt_chunk(right)
+A8 height loop	for i in 0..<last:	for i in 0..<text.len:
+A9 exact event room	count>events.len/4	count>=events.len/4
+A10 page capacity	was.len>dst.len-now.len	was.len>dst.len
+A11 dedupe key	if i>0 and x==keys[i*2-2] and y==keys[i*2-1]	if i>0 and x==keys[i*2-2]
+A12 order key	cmds[at+7]=style[2]	cmds[at+7]=style[1]
+A13 report limit	if used>=groups.len/8	if used>groups.len/8
+A14 scalar upper bound	ch>1114111	ch>1114112
+A15 first scan row	gt_ceil(low-1.0)-1	gt_ceil(low-1.0)
+A16 short key	if key.len!=8 or rows.len%66!=0	if rows.len%66!=0
+A17 separator	if n==dst.len: return -6	if n>dst.len: return -6
+A18 height extent	y>2147483647-as_i32(height)	y>=2147483647-as_i32(height)
+listed overflow	used>=720896	used>720896
