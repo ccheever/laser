@@ -7,6 +7,14 @@ from pathlib import Path
 import re
 
 faults = [
+    ("gc_lens_validate", "if not gc_views_finite(shift.x):",
+     "if not gc_views_finite(shift.x) and gc_views_finite(shift.y):", "lens_384"),
+    ("gc_lens_validate", "lens.fov_y<=zero",
+     "(lens.fov_y<=zero and lens.near>zero)", "lens_384"),
+    ("gc_views_restore", "id!=target", "id!=target and same_history", "rig_24"),
+    ("gc_views_restore", "if not same_history:", "if not same_history and configured<=now:", "rig_24"),
+    ("gc_kept_view_transfer", "if reason!=0: return reason",
+     "if reason!=0 and gc_views_same_save(saved:, other:): return reason", "rig_24"),
     ("gc_sim_copy_audit", "live>0: return 8", "live>=0: return 8", "audit_64"),
     ("gc_sim_copy_audit", "allocated>=4 and live>0: return 8", "true: return 8", "audit_64"),
     ("gc_views_capacity_fits", "cross<=", "cross<", "audit_64"),
