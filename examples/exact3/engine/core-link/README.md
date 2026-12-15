@@ -200,8 +200,8 @@ the other files. With no arguments it explicitly sweeps every file.
 The gate also runs seven named regressions on every invocation. See [research](research.md)
 for the mixed boundary, failure details and performance results.
 
-Scaffolding totals 6,094 physical lines, including 4,837 in the test
-harness and check script, 332 in shared projections and 925 in
+Scaffolding totals 6,376 physical lines, including 5,084 in the test
+harness and check script, 332 in shared projections and 960 in
 `oracle/adapter`. Unchanged vendor Rust helpers add 290 lines. These
 counts exclude vectors, result tables, generated bindings and vendored
-K. The 26 local implementation files contain 1,727 K lines.
+K. The 27 local implementation files contain 1,747 K lines.

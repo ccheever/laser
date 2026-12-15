@@ -16,8 +16,8 @@ The twenty .expr fixtures all omit the required field. Building the two
 libraries directly allows a differential without changing fixtures.
 
 [observed] Nine alternating pairs of 30,000 image scans with 14,000
-hits each gave medians of 1,192,792 ns for Rust and 7,062,875 ns for
-K including ABI packing, a ratio of 5.92 ([timings](bench.csv)).
+hits each gave medians of 1,150,750 ns for Rust and 13,356,834 ns for
+K including ABI packing, a ratio of 11.61 ([timings](bench.csv)).
 Both callers used rustc -O on the same Cargo dependencies. Rust reads
 the original iterator. The K caller allocated and copied up to 420
 bytes per call. Neither measurement includes decoding the 15 plans.
@@ -26,7 +26,7 @@ should reuse a column of kind bytes on a retained plan.
 
 [observed] For five more alternating pairs on this Mac, each process
 ran just one arm. Median maximum resident set size from /usr/bin/time
--l was 3,964,928 bytes for Rust and 4,030,464 for K ([RSS](bench-memory.csv)).
+-l was 3,964,928 bytes for Rust and 4,128,768 for K ([RSS](bench-memory.csv)).
 The runs were on a shared host. These are whole processes including common plan
 storage, harness, linked code and allocator. The small median difference
 does not measure the cost of the loan. No whole-crate benchmark ran.
@@ -41,7 +41,7 @@ The first nested serializer failed the Lean cutpoint gate at function 56.
 Taking a group count as a helper argument made each loop verifiable.
 The Rust callback types cannot be expressed as K record fields. A fixed
 join reuses the unmodified core-plan display implementation, its types
-and plan instruction layout, and base snapshot 006 text and radix.
+and plan instruction layout, and base snapshot 007 text and radix.
 The projection in oracle/projection.rs extends the core-plan display
 test projection. It transports table rows and string bytes.
 
@@ -70,7 +70,7 @@ u64 arity. The shared Rust table projection enumerates each_code
 spans. K follows aliases, decodes calls through cp_bytecode_step and
 ce_instruction, and checks clipboard modules, action reachability,
 shadowing and argument counts. Clipboard assignment and the
-grant check are separate decisions. Base 006 pull, ASCII and text let
+grant check are separate decisions. Base 007 pull, ASCII and text let
 K match escaped keys and values, including replacement by a duplicate
 key. The Rust Value entry lends keys and string spans of array members.
 It never reparses a serialized Value. The path entry reads only on
@@ -88,7 +88,7 @@ and the two-byte None encoding. Those cases are retained in the private suite.
 [observed] Grid input is the kernel's canonical CSS. K writes five
 words per track, in core-layout order. The grid solver and driver are
 outside this lowering. The style placement loan carries parsed lines.
-K uses base 006 fields and number for direct binary32 conversion. The
+K uses base 007 fields and number for direct binary32 conversion. The
 point and percent paths reject signed overflow and round-trip loss.
 A second reference rlib appends accessors to a scratch source copy to
 observe private units, placement and track results. No original body
@@ -99,12 +99,33 @@ takes the output as a loan. The installer loop uses indices into the
 original templates. After successful parsing K retains the last
 occurrence of every ID and installs in ascending ID order.
 
+[observed] In the earlier projection Rust accumulated a Vec of optional
+track vectors. Now cl_template_append lowers directly into the tail of
+a word loan and publishes the new offset only on success. K requests
+space for up to 4,096 tracks if lowering fails with a short loan. An
+invalid template can therefore require a retry before refusal. An empty
+template commits without growth. The caller may discard any unpublished
+tail but must keep the earlier prefix across a resize. This trades an
+extra lowering attempt for avoiding a separate typed vector per input.
+Duplicate IDs still occupy space until the end of the operation. The
+bridge materializes only the selected slices for the Rust installer.
+The mixed comparison captures the installer map for a real two-column
+plan and changes the append reply. The kernel raw parser and template
+discovery are still Rust dependencies.
+
+[observed] The first storage sweep missed a fault that added the used
+prefix to total capacity instead of subtracting it. A full 20,480-word
+prefix followed by another track must request 40,960 words. Other
+survivors at the representable limit and a single end slot have the
+same observable result, as detailed in mutation-survivors.tsv.
+
 [observed] The box lowerer uses the same kernel patch as Rust. The
 adapter projects the row and relative unit, carries raw float bits
 and returns the original dimension on an interning request. K chooses
 hairline, em, fractional points, exact CSS basis points, calc, inset,
 keyword or math fallback. The literal parser, signed length policy and
-schema are from core/fonts. The probe checks the original dimension
+schema are from core/fonts. Both signs of the largest finite em value and of infinity are frozen.
+The probe checks the original dimension
 behind returned IDs. The interner test compares the actual assigned IDs.
 The style entry still needs kernel parsing before these decisions.
 cl_returns decodes forward branches and local drops through the shared
@@ -182,8 +203,8 @@ is insufficient to establish the literal-colour policy.
 
 ## Sources and local helpers
 
-[observed] All 46 vendored files compare byte for byte with the
-merged shared tree. Base comes from base/snapshot/006. The plan
+[observed] All 47 vendored files compare byte for byte with the
+merged shared tree. Base comes from base/snapshot/007. The plan
 layout comes from engine/core-plan/display/vendor/plan. The engine
 and kernel paths mirror the corresponding lane directories. The
 join skips the second base_compare and strips schema self-tests.
@@ -200,7 +221,7 @@ these helpers.
   primitives. The byte comparisons with variable needles use
   base_compare. The fixed probes use literal needles. The silent
   result audit also checked duplicate and unresolved names, float
-  literals, signed 64-bit slices and Wasm frame size. Base 006
+  literals, signed 64-bit slices and Wasm frame size. Base 007
   supplies strict escape validation. The current compiler checks
   names and supports variable eq_at and f32 arithmetic.
 * cl_quote emits the exact font escapes. cl_json_word, cl_read_grant
