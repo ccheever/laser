@@ -89,7 +89,7 @@ impl FsError {
             NotFound(m) | IsDirectory(m) | PermissionDenied(m) | Locked(m) | OutsideRoot(m)
             | Unavailable(m) | InvalidArgument(m) | Io(m) => m.as_str(),
         };
-        let n = efs_detail(matches!(self, Denied { .. }), msg.len() as u32).unwrap();
+        let n = efs_detail(matches!(self, Denied { .. }), msg.len() as u64).unwrap();
         msg.get(..n as usize)
     }
 }
@@ -179,7 +179,55 @@ fn permissions(g: &GrantSet, path: &str) -> u32 {
 fn mapped(g: &GrantSet, path: &str, real: bool) -> u32 {
     efs_permit(&rows(g, real), path.as_bytes(), &mut vec![0; path.len()]).unwrap()
 }
+// K issues all range and publication requests. The adapter only lends
+// contiguous windows and moves the requested bytes into the result.
+pub fn normalize_windows(s: &str, window: usize) -> Answer<PathBuf> {
+    let len = s.len() as u64;
+    let mut state = [len, len, 0, len, 0, 0];
+    let mut dst = vec![0; s.len()];
+    let bytes = s.as_bytes();
+    loop {
+        let end = state[0] as usize;
+        let base = end.saturating_sub(window);
+        match efs_normalize_window(
+            &mut state,
+            base as u64,
+            &bytes[base..end],
+            bytes.first().copied().unwrap_or(0) as u32,
+            len,
+        )
+        .unwrap()
+        {
+            1 => {}
+            2 => {
+                let src = &bytes[state[0] as usize..state[4] as usize];
+                let begin = state[3] as usize;
+                dst[begin..begin + src.len()].copy_from_slice(src);
+            }
+            3 => {
+                dst.drain(..state[3] as usize);
+                return Ok(String::from_utf8(dst).unwrap().into());
+            }
+            4 => return Ok(s[..1].into()),
+            status @ (6 | 8) => {
+                // Both diagnostics consist of a K prefix and the verbatim input.
+                dst.clear();
+                dst.resize(96, 0);
+                let n = efs_path_error(status, b"", &mut dst).unwrap();
+                dst.truncate(n as usize);
+                dst.extend_from_slice(bytes);
+                return Err(error(status, String::from_utf8(dst).unwrap()));
+            }
+            _ => unreachable!("invalid normalization window"),
+        }
+    }
+}
+
 pub fn normalize(s: &str) -> Answer<PathBuf> {
+    const WINDOW: usize = 1 << 20;
+    if s.len() >= WINDOW {
+        return normalize_windows(s, WINDOW);
+    }
     let mut dst = vec![0; s.len()];
     let r = efs_normalize(s.as_bytes(), &mut dst).unwrap();
     if r >> 32 != 0 {

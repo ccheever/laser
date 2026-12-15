@@ -1,0 +1,107 @@
+// Each bit describes a fact, never a precomputed eligibility decision.
+// Global bits are router, fetches, resources, mutations, derives, timers,
+// controlled, viewport, scoped. Slot bytes are kind (string=1, bool=2,
+// number=3), local (4), writable (8). Node triples are parent+1, arm+1,
+// bits (virtualized, child on arm, region on arm, control, needs control).
+// Arm triples are owning region's parent+1, outer arm+1, each flag.
+@export_abi
+pub fn web_derives_flat(facts: u32, slots: Slice[u8], nodes, arms: Slice[u32]) -> bool:
+	facets fuel
+	if (facts&127)!=64 or nodes.len%3!=0 or arms.len%3!=0: return false
+	for s in 0..<slots.len:
+		if (slots[s]&4)!=0: return false
+	for a in 0..<arms.len/3:
+		if arms[a*3+2]!=0: return false
+	for i in 0..<nodes.len/3:
+		if (nodes[i*3+2]&24)==8: return true
+	return false
+
+fn web_derives_repeated(nodes, arms: Slice[u32], start: u32) -> i32:
+	facets fuel
+	var arm=start
+	var fuel_left=as_u64(nodes.len)+as_u64(arms.len)
+	var repeated: i32=0
+	while arm!=0:
+		if arm>arms.len/3 or fuel_left<3: return -1
+		fuel_left-=3
+		let index=(arm-1)*3
+		if arms[index+2]!=0: repeated=1
+		arm=arms[index+1]
+		var parent=arms[index]
+		while parent!=0:
+			if parent>nodes.len/3 or fuel_left<3: return -1
+			fuel_left-=3
+			let at=(parent-1)*3
+			parent=nodes[at]
+			arm=nodes[at+1]
+	return repeated
+
+// Read rows are (site+1, slot, property, bytecode shape). Site 0
+// denotes a drawing or region read. Property 1/2 text/value, 3/4
+// checked/aria-checked, 0 other. Shape bits are LoadSlot first (1),
+// second op calls ToString (2), non-Return count shifted left by 2.
+@export_abi
+pub fn web_derives_leaves(facts: u32, slots: Slice[u8], nodes, arms, reads: Slice[u32], edit selected: Slice[u8]) -> i64:
+	facets fuel
+	if selected.len<slots.len: return -1
+	if nodes.len%3!=0 or arms.len%3!=0 or reads.len%4!=0: return -3
+	let flat=web_derives_flat(facts:, slots:, nodes:, arms:)
+	for i in 0..<slots.len:
+		let flags=slots[i]
+		let kind=flags&3
+		selected[i]=0
+		if (flags&12)==8 and (kind==1 or (flat and kind>=2)): selected[i]=1
+	for i in 0..<reads.len/4:
+		let row=i*4
+		let site=reads[row]
+		let s=reads[row+1]
+		if s>=slots.len or site>nodes.len/3: return -3
+		if site==0:
+			selected[s]=0
+			continue
+		let ix=(site-1)*3
+		let parent=nodes[ix]
+		if parent>nodes.len/3: return -3
+		let repeated=web_derives_repeated(nodes:, arms:, start: nodes[ix+1])
+		if repeated<0: return -3
+		let copied=flat and parent!=0 and (nodes[(parent-1)*3+2]&1)!=0
+		let leaf=(nodes[ix+2]&6)==0
+		let prop=reads[row+2]
+		let plain=prop==1 or prop==2 or (flat and (prop==3 or prop==4))
+		let shape=reads[row+3]
+		let direct=(shape&1)!=0 and ((shape>>2)==1 or (flat and shape==11))
+		if copied or not leaf or not direct or not plain:
+			selected[s]=0
+		else:
+			if selected[s]!=0 and (repeated==1 or (flat and (slots[s]&3)>=2)):
+				selected[s]=2
+	var count: i64=0
+	for s in 0..<slots.len:
+		if selected[s]==2:
+			selected[s]=1
+			count+=1
+		else:
+			selected[s]=0
+	return count
+
+@export_abi
+pub fn web_derives_enabled(facts: u32, count: u32) -> bool:
+	return (facts&384)==256 and count!=0
+
+// Reads and reached are sorted sets. Check that each selected read
+// really has a resource position before publishing the prefix.
+@export_abi
+pub fn web_derives_indices(selected: Slice[u8], reads, reached: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	var next: u32=0
+	var n: u32=0
+	for j in 0..<reads.len:
+		let id=reads[j]
+		if j>0 and reads[j-1]>=id: return -3
+		if id>=selected.len or selected[id]==0: continue
+		while next<reached.len and reached[next]<id: next+=1
+		if next==reached.len or reached[next]!=id: return -3
+		if n>=dst.len: return -1
+		dst[n]=next
+		n+=1
+	return as_i64(n)

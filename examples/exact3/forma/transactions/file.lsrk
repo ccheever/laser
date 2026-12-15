@@ -1,0 +1,51 @@
+// Each request consumes the completion of the preceding one. Codes:
+// 1 stat without following links, 2 exclusive create, 3 permissions,
+// 4 write, 5 sync, 6 read, 7 rename, 8 unlink, 9 read for a no-op.
+// The high word retains the original failure across cleanup.
+@export_abi
+pub fn forma_write_step(state: u64,ok,file: bool,before,after,observed: Slice[u8]) -> u64:
+	let step=as_u32(state)
+	if step==0: return 1
+	if step==8: return state&0xffffffff00000000
+	if not ok:
+		if step==1 or step==9: return 0x100000000
+		if step==2: return 0x200000000
+		return 0x100000008
+	if step==1:
+		if not file: return 0x300000000
+		if forma_equal(a: before,b: after): return 9
+		return 2
+	if step==6 or step==9:
+		if not forma_equal(a: before,b: observed):
+			if step==6: return 0x400000008
+			return 0x400000000
+		if step==9: return 0
+		return 7
+	if step==7: return 0
+	return state+1
+
+@export_abi
+pub fn forma_file_error(reason: u32,path,temp,error: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var p=forma_add(edit dst:,pos: 0,s: path)
+	p=forma_add(edit dst:,pos: p,s: b": ")
+	if reason==2:
+		p=forma_add(edit dst:,pos: p,s: temp)
+		p=forma_add(edit dst:,pos: p,s: b": ")
+	if reason==3: p=forma_add(edit dst:,pos: p,s: b"edit a regular design file")
+	else if reason==4: p=forma_add(edit dst:,pos: p,s: b"the design changed while the edit was checked")
+	else: p=forma_add(edit dst:,pos: p,s: error)
+	if reason==5: return forma_add(edit dst:,pos: p,s: b"; read a design file")
+	return forma_add(edit dst:,pos: p,s: b"; read the file and retry the edit")
+
+// 1 read source, 2 parse names, 3 resolve, 4 assignment, 5 apply,
+// 6 diff, 7 callback. The simple callback runs 8 check then 9 write.
+// 10, 11 and 12 return File, Design and Host refusals respectively.
+@export_abi
+pub fn forma_file_step(step: u32,ok: bool,before,after: Slice[u8]) -> u32:
+	if not ok:
+		if step==1: return 10
+		if step<=5: return 11
+		return 12
+	if step==5 and forma_equal(a: before,b: after): return 7
+	if step==7 or step==9: return 0
+	return step+1

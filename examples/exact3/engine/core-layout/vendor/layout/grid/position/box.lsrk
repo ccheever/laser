@@ -1,0 +1,139 @@
+// State words 0..9 give writing, parent size, translation and containing
+// rectangle. 10..29 hold the two logical axes. 30..33 carry physical
+// clearance credit. 34..47 are the sizing and static-position replies.
+fn gd_pos_writing(s: Slice[i64]) -> LaWriting:
+	return LaWriting(mode: as_u32(s[0]),direction: as_u32(s[1]))
+
+fn gd_pos_floor(n: i32) -> i32:
+	if n<0: return 0
+	return n
+
+fn gd_pos_axis(first: bool,axis: u32) -> u32:
+	if first: return 1-axis
+	return axis
+
+@export_abi
+fn gd_position_box(a: Slice[i64],edit s: Slice[i64]) -> u32:
+	facets fuel
+	if a.len!=32 or s.len!=48: return 0
+	for i in 0..<48: s[i]=0
+	let forwarded=a[16]!=0
+	for i in 0..<4: s[i]=a[i]
+	if forwarded:
+		s[0]=a[17]
+		s[1]=a[18]
+		s[4]=a[19]
+		s[5]=a[20]
+		let cb=gd_logical_size(writing: gd_pos_writing(s),size: LaLayoutSize(width: as_i32(a[21]),height: as_i32(a[22])))
+		s[2]=as_i64(cb.first)
+		s[3]=as_i64(cb.second)
+	let writing=gd_pos_writing(s)
+	let vertical=la_writing_mode_is_vertical(writing.mode)
+	let orthogonal=vertical!=la_writing_mode_is_vertical(as_u32(a[31]))
+	let grid_area=a[29]!=0 and a[28]==0 and as_u32(a[30])==LA_POSITION_ABSOLUTE
+	s[40]=a[28]
+	for axis in 0..<2:
+		let p=10+10*axis
+		let pair=gd_logical_edges(writing:,axis:)
+		var lo=as_i32(a[23+axis*2])
+		var hi=as_i32(a[24+axis*2])
+		let missing_lo=a[23+axis*2]==GD_POS_AUTO
+		let missing_hi=a[24+axis*2]==GD_POS_AUTO
+		let size=as_i32(s[2+axis])
+		if missing_lo:
+			lo=0
+			if not forwarded: lo=lu_add(a: as_i32(a[8+axis*2]),b: as_i32(a[12+pair.first]))
+		if missing_hi:
+			hi=size
+			if not forwarded: hi=lu_sub(a: lu_sub(a: size,b: as_i32(a[9+axis*2])),b: as_i32(a[12+pair.second]))
+		s[p]=as_i64(gd_pos_floor(lu_sub(a: hi,b: lo)))
+		s[p+1]=as_i64(lo)
+		if grid_area:
+			s[p+6]=s[p+1]
+			s[p+7]=s[p]
+		else:
+			s[p+6]=a[4+axis]
+			s[p+7]=as_i64(lu_sub(a: size,b: as_i32(a[6+axis])))
+		if not forwarded and not vertical:
+			if missing_lo and (as_u32(a[27])&(as_u32(1)<<pair.first))!=0: s[30+pair.first]=as_i64(gd_pos_floor(as_i32(a[12+pair.first])))
+			if missing_hi and (as_u32(a[27])&(as_u32(1)<<pair.second))!=0: s[30+pair.second]=as_i64(gd_pos_floor(as_i32(a[12+pair.second])))
+		let grid=gd_pos_axis(first: orthogonal,axis:)
+		s[34+axis]=as_i64(grid)
+		s[46+axis]=as_i64(gd_pos_axis(first: vertical,axis: grid))
+	let bounds=LaUnitPair(first: as_i32(s[10]),second: as_i32(s[20]))
+	let size=gd_physical_size(writing:,size: bounds)
+	let pos=gd_physical_offset(writing:,parent: LaUnitPair(first: as_i32(s[2]),second: as_i32(s[3])),child: bounds,inline_pos: s[11],block_pos: s[21])
+	s[6]=as_i64(lu_add(a: pos.x,b: as_i32(s[4])))
+	s[7]=as_i64(lu_add(a: pos.y,b: as_i32(s[5])))
+	s[8]=as_i64(size.width)
+	s[9]=as_i64(size.height)
+	return 1
+
+fn gd_pos_inset(value,credit: i64) -> i64:
+	if value==GD_POS_AUTO or credit==0: return value
+	return as_i64(gd_pos_floor(lu_sub(a: as_i32(value),b: as_i32(credit))))
+
+@export_abi
+fn gd_position_axes(a: Slice[i64],edit s: Slice[i64]) -> u32:
+	facets fuel
+	if s.len!=48 or a.len!=12: return 0
+	let writing=gd_pos_writing(s)
+	for axis in 0..<2:
+		let p=10+axis*10
+		let e=gd_logical_edges(writing:,axis:)
+		s[p+2]=gd_pos_inset(value: a[e.first],credit: s[30+e.first])
+		s[p+3]=gd_pos_inset(value: a[e.second],credit: s[30+e.second])
+		s[p+4]=a[4+e.first]
+		s[p+5]=a[4+e.second]
+		s[p+8]=as_i64(LA_ALIGN_SELF_NORMAL)
+		if s[40]==0:
+			s[p+8]=a[8+axis*2]
+			s[p+9]=a[9+axis*2]
+	return 1
+
+fn gd_pos_static_align(value: u32,safe,rev: bool) -> u32:
+	if gd_position_end(value):
+		if safe: return LA_STATIC_ALIGNMENT_SAFE_SPACE_END
+		return LA_STATIC_ALIGNMENT_SPACE_END
+	if value==LA_ALIGN_SELF_CENTER:
+		if safe: return LA_STATIC_ALIGNMENT_SAFE_SPACE_CENTER
+		return LA_STATIC_ALIGNMENT_SPACE_CENTER
+	if safe and (value==LA_ALIGN_SELF_START or value==LA_ALIGN_SELF_FLEX_START): return LA_STATIC_ALIGNMENT_SAFE_SPACE_START
+	if rev: return LA_STATIC_ALIGNMENT_FAR
+	return LA_STATIC_ALIGNMENT_NEAR
+
+@export_abi
+fn gd_position_static(s: Slice[i64],edit dst: Slice[i64]) -> u32:
+	facets fuel
+	if s.len<30 or dst.len<6: return 0
+	let w=gd_pos_writing(s)
+	let child=LaUnitPair(first: as_i32(s[17]),second: as_i32(s[27]))
+	let size=gd_physical_size(writing: w,size: child)
+	let pos=gd_physical_offset(writing: w,parent: LaUnitPair(first: as_i32(s[2]),second: as_i32(s[3])),child:,inline_pos: s[16],block_pos: s[26])
+	dst[0]=as_i64(pos.x)
+	dst[1]=as_i64(pos.y)
+	dst[2]=as_i64(size.width)
+	dst[3]=as_i64(size.height)
+	for axis in 0..<2:
+		let phys=gd_pos_axis(first: la_writing_mode_is_vertical(w.mode),axis:)
+		let p=10+10*axis
+		dst[4+phys]=as_i64(gd_pos_static_align(value: as_u32(s[p+8]),safe: s[p+9]!=0,rev: gd_reversed(writing: w,y: phys==1)))
+	return 1
+
+// The out-of-flow API supplies static offsets only on the axes K selects.
+@export_abi
+fn gd_position_offset(s: Slice[i64],width,height: i32,edit dst: Slice[i64]) -> u32:
+	facets fuel
+	if s.len<30 or dst.len<4: return 0
+	let w=gd_pos_writing(s)
+	let child=gd_logical_size(writing: w,size: LaLayoutSize(width:,height:))
+	let x=gd_position_shift(a: s,p: 10,axis: 0,extent: child.first)
+	let y=gd_position_shift(a: s,p: 20,axis: 1,extent: child.second)
+	let pos=gd_physical_offset(writing: w,parent: LaUnitPair(first: as_i32(s[2]),second: as_i32(s[3])),child:,inline_pos: as_i64(x),block_pos: as_i64(y))
+	dst[0]=as_i64(lu_add(a: pos.x,b: as_i32(s[4])))
+	dst[1]=as_i64(lu_add(a: pos.y,b: as_i32(s[5])))
+	for axis in 0..<2:
+		let p=10+10*axis
+		let phys=gd_pos_axis(first: la_writing_mode_is_vertical(w.mode),axis:)
+		dst[2+phys]=as_i64(s[p+2]==GD_POS_AUTO and s[p+3]==GD_POS_AUTO)
+	return 1

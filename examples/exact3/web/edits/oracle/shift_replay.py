@@ -1,12 +1,14 @@
 """Join the range implementation and its own dependency closure in a mutant copy."""
 from pathlib import Path
-import json, os, re, subprocess
+import json, os, re, subprocess, sys
 from join import root
 from ranges import replay
 
 files = [root/p for p in (root/'order').read_text().splitlines()
          if p.startswith(('vendor/base/', 'vendor/syntax/')) or p in ('bytes.lsrk','paint_ranges.lsrk')]
-files.extend([root/'oracle/ranges.lsrk'])
+files.append(root/'oracle/ranges.lsrk')
+if 'repro' in sys.argv:
+    files.append(root/'repro/signed_zero.lsrk')
 src = Path(os.environ['TMPDIR'])/'ranges.lsrk'
 lines = [line for p in files for line in p.read_text().splitlines() if not line.startswith('from "')]
 rows = list(map(json.loads,(root/'oracle/shifts.jsonl').read_text().splitlines()))

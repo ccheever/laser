@@ -1,0 +1,257 @@
+from "position.lsrk" import base_toml_position
+
+// A counting writer. If short, discard the partial output and retry.
+@export_abi
+pub fn base_toml_write(edit dst: Slice[u8], at: u32, src: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if src.len>4294967295-at: return 4294967295
+	if at+src.len<=dst.len:
+		for i in 0..<src.len:
+			dst[at+i]=src[i]
+	return at+src.len
+
+fn bd_repeat(edit dst: Slice[u8], at, n: u32, c: u8) -> u32:
+	if n>4294967295-at: return 4294967295
+	if at+n<=dst.len:
+		for i in 0..<n:
+			dst[at+i]=c
+	return at+n
+
+fn bd_num(edit dst: Slice[u8], at: u32, value: u64) -> u32:
+	facets fuel
+	var v=value
+	var digits: FixedArray[u8, 20]=fixed_new()
+	var i: u32=20
+	while true:
+		i-=1
+		digits[i]=48+as_u8(v%10)
+		v=v/10
+		if v==0: break
+	return base_toml_write(edit dst:, at:, src: digits.as_slice().tail(i))
+
+@export_abi
+pub fn base_toml_context(s: Slice[u8], start, width: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if start>s.len: return 0
+	let pos=base_toml_position(s:, index: start)
+	let line=(pos>>32)+1
+	let col=as_u32(pos)
+	var begin=start
+	if begin==s.len and begin!=0: begin-=1
+	var end=begin
+	while begin>0 and s[begin-1]!=10: begin-=1
+	while end<s.len and s[end]!=10: end+=1
+	var mark: u32=1
+	if col<end-begin and width>1:
+		mark=width
+		if mark>end-begin-col: mark=end-begin-col
+	var i=base_toml_write(edit dst:, at: 0, src: b"TOML parse error at line ")
+	let prefix=i
+	i=bd_num(edit dst:, at: i, value: line)
+	let gutter=i-prefix+1
+	i=base_toml_write(edit dst:, at: i, src: b", column ")
+	i=bd_num(edit dst:, at: i, value: as_u64(col)+1)
+	i=base_toml_write(edit dst:, at: i, src: b"\n")
+	i=bd_repeat(edit dst:, at: i, n: gutter, c: 32)
+	i=base_toml_write(edit dst:, at: i, src: b"|\n")
+	i=bd_num(edit dst:, at: i, value: line)
+	i=base_toml_write(edit dst:, at: i, src: b" | ")
+	i=base_toml_write(edit dst:, at: i, src: s.tail(begin).take(end-begin))
+	i=base_toml_write(edit dst:, at: i, src: b"\n")
+	i=bd_repeat(edit dst:, at: i, n: gutter, c: 32)
+	i=base_toml_write(edit dst:, at: i, src: b"| ")
+	i=bd_repeat(edit dst:, at: i, n: col, c: 32)
+	i=bd_repeat(edit dst:, at: i, n: mark, c: 94)
+	return base_toml_write(edit dst:, at: i, src: b"\n")
+
+// On integer overflow, Rust tries wider signed and unsigned visitors.
+// Convert the magnitude in radix 10 so even 128-bit diagnostics are exact.
+fn bd_large(s: Slice[u8], edit dst: Slice[u8], at: u32) -> u32:
+	facets fuel
+	var digits: FixedArray[u8, 40]=fixed_new()
+	var n: u32=0
+	var base: u32=10
+	var start: u32=0
+	let neg=s.len>0 and s[0]==45
+	if neg or (s.len>0 and s[0]==43): start=1
+	if s.len>=2 and s[0]==48:
+		if s[1]==120: base=16
+		if s[1]==111: base=8
+		if s[1]==98: base=2
+		if base!=10: start=2
+	for i in start..<s.len:
+		let c=s[i]
+		if c==95: continue
+		var carry: u32=16
+		if c>=48 and c<=57: carry=as_u32(c)-48
+		else if c>=65 and c<=70: carry=as_u32(c)-55
+		else if c>=97 and c<=102: carry=as_u32(c)-87
+		if carry>=base: return base_toml_write(edit dst:, at:, src: b"integer number overflowed")
+		for j in 0..<n:
+			carry+=as_u32(digits[j])*base
+			digits[j]=as_u8(carry%10)
+			carry=carry/10
+		while carry!=0:
+			if n==39: return base_toml_write(edit dst:, at:, src: b"integer number overflowed")
+			digits[n]=as_u8(carry%10)
+			n+=1
+			carry=carry/10
+	if n==0: return base_toml_write(edit dst:, at:, src: b"integer number overflowed")
+	var raw: FixedArray[u8, 40]=fixed_new()
+	for j in 0..<n:
+		raw[j]=48+digits[n-1-j]
+	let dec=raw.as_slice().take(n)
+	if not neg and (n<20 or (n==20 and bd_le(a: dec, b: b"18446744073709551615"))):
+		return base_toml_write(edit dst:, at:, src: b"u64 value was too large")
+	if n==39 and (not bd_le(a: dec, b: b"340282366920938463463374607431768211455") or (neg and not bd_le(a: dec, b: b"170141183460469231731687303715884105728"))):
+		return base_toml_write(edit dst:, at:, src: b"integer number overflowed")
+	var written=base_toml_write(edit dst:, at:, src: b"invalid type: integer \x60")
+	if neg: written=base_toml_write(edit dst:, at: written, src: b"-")
+	written=base_toml_write(edit dst:, at: written, src: dec)
+	if not neg and n==39 and not bd_le(a: dec, b: b"170141183460469231731687303715884105727"):
+		return base_toml_write(edit dst:, at: written, src: b"\x60 as u128, expected any valid TOML value")
+	return base_toml_write(edit dst:, at: written, src: b"\x60 as i128, expected any valid TOML value")
+
+fn bd_le(a, b: Slice[u8]) -> bool:
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return a[i]<b[i]
+	return true
+
+fn bd_message(code: u32, token: Slice[u8], edit dst: Slice[u8], at: u32) -> u32:
+	facets fuel
+	if code==18: return bd_large(s: token, edit dst:, at:)
+	if code==1: return base_toml_write(edit dst:, at:, src: b"`_` may only go between digits, expected nothing")
+	if code==2: return base_toml_write(edit dst:, at:, src: b"cannot extend value of type array with a dotted key")
+	if code==3: return base_toml_write(edit dst:, at:, src: b"cannot extend value of type boolean with a dotted key")
+	if code==4: return base_toml_write(edit dst:, at:, src: b"cannot extend value of type inline table with a dotted key")
+	if code==5: return base_toml_write(edit dst:, at:, src: b"cannot extend value of type integer with a dotted key")
+	if code==6: return base_toml_write(edit dst:, at:, src: b"cannot extend value of type string with a dotted key")
+	if code==7: return base_toml_write(edit dst:, at:, src: b"cannot recurse further; max recursion depth met")
+	if code==8: return base_toml_write(edit dst:, at:, src: b"carriage return must be followed by newline, expected newline")
+	if code==9: return base_toml_write(edit dst:, at:, src: b"duplicate key")
+	if code==10: return base_toml_write(edit dst:, at:, src: b"extra `=`, expected nothing")
+	if code==11: return base_toml_write(edit dst:, at:, src: b"extra assignment between key-value pairs, expected `,`")
+	if code==12: return base_toml_write(edit dst:, at:, src: b"extra assignment between key-value pairs, expected value")
+	if code==13: return base_toml_write(edit dst:, at:, src: b"extra comma in array, expected value")
+	if code==14: return base_toml_write(edit dst:, at:, src: b"extra comma in inline table, expected `=`")
+	if code==15: return base_toml_write(edit dst:, at:, src: b"extra comma in inline table, expected key")
+	if code==16: return base_toml_write(edit dst:, at:, src: b"extra comma in inline table, expected value")
+	if code==17: return base_toml_write(edit dst:, at:, src: b"floating-point number overflowed")
+	if code==19: return base_toml_write(edit dst:, at:, src: b"integers with a radix cannot be signed, expected nothing")
+	if code==20: return base_toml_write(edit dst:, at:, src: b"invalid basic string, expected `\"`")
+	if code==21: return base_toml_write(edit dst:, at:, src: b"invalid basic string, expected non-double-quote visible characters, `\\`")
+	if code==22: return base_toml_write(edit dst:, at:, src: b"invalid binary number")
+	if code==23: return base_toml_write(edit dst:, at:, src: b"invalid boolean, expected `false`")
+	if code==24: return base_toml_write(edit dst:, at:, src: b"invalid boolean, expected `true`")
+	if code==25: return base_toml_write(edit dst:, at:, src: b"invalid comment character, expected printable characters")
+	if code==26: return base_toml_write(edit dst:, at:, src: b"invalid date, expected `-` (MM-DD)")
+	if code==27: return base_toml_write(edit dst:, at:, src: b"invalid date, expected a four-digit year (YYYY)")
+	if code==28: return base_toml_write(edit dst:, at:, src: b"invalid date, expected a two-digit day (DD)")
+	if code==29: return base_toml_write(edit dst:, at:, src: b"invalid date, expected a two-digit month (MM)")
+	if code==30: return base_toml_write(edit dst:, at:, src: b"invalid date, expected day")
+	if code==31: return base_toml_write(edit dst:, at:, src: b"invalid date, expected day between 01 and 28")
+	if code==32: return base_toml_write(edit dst:, at:, src: b"invalid date, expected day between 01 and 29")
+	if code==33: return base_toml_write(edit dst:, at:, src: b"invalid date, expected day between 01 and 30")
+	if code==34: return base_toml_write(edit dst:, at:, src: b"invalid date, expected day between 01 and 31")
+	if code==35: return base_toml_write(edit dst:, at:, src: b"invalid date, expected month")
+	if code==36: return base_toml_write(edit dst:, at:, src: b"invalid date, expected month between 01 and 12")
+	if code==37: return base_toml_write(edit dst:, at:, src: b"invalid date-time, expected `T` between date and time")
+	if code==38: return base_toml_write(edit dst:, at:, src: b"invalid datetime")
+	if code==39: return base_toml_write(edit dst:, at:, src: b"invalid datetime, expected year or hour")
+	if code==40: return base_toml_write(edit dst:, at:, src: b"invalid exponent, expected digits")
+	if code==41: return base_toml_write(edit dst:, at:, src: b"invalid float, expected `inf`")
+	if code==42: return base_toml_write(edit dst:, at:, src: b"invalid float, expected `nan`")
+	if code==43: return base_toml_write(edit dst:, at:, src: b"invalid float, expected nothing")
+	if code==44: return base_toml_write(edit dst:, at:, src: b"invalid fraction, expected digits")
+	if code==45: return base_toml_write(edit dst:, at:, src: b"invalid hexadecimal number")
+	if code==46: return base_toml_write(edit dst:, at:, src: b"invalid inline table element, expected `,`")
+	if code==47: return base_toml_write(edit dst:, at:, src: b"invalid inline table element, expected `=`")
+	if code==48: return base_toml_write(edit dst:, at:, src: b"invalid inline table element, expected key")
+	if code==49: return base_toml_write(edit dst:, at:, src: b"invalid key-value pair, expected key")
+	if code==50: return base_toml_write(edit dst:, at:, src: b"invalid literal string, expected `'`")
+	if code==51: return base_toml_write(edit dst:, at:, src: b"invalid literal string, expected non-single-quote visible characters")
+	if code==52: return base_toml_write(edit dst:, at:, src: b"invalid mantissa, expected digits")
+	if code==53: return base_toml_write(edit dst:, at:, src: b"invalid multi-line basic string, expected `\"`")
+	if code==54: return base_toml_write(edit dst:, at:, src: b"invalid multi-line basic string, expected `\\`, characters")
+	if code==55: return base_toml_write(edit dst:, at:, src: b"invalid multi-line basic string, expected newline")
+	if code==56: return base_toml_write(edit dst:, at:, src: b"invalid multi-line literal string, expected `'`")
+	if code==57: return base_toml_write(edit dst:, at:, src: b"invalid multi-line literal string, expected non-single-quote characters")
+	if code==58: return base_toml_write(edit dst:, at:, src: b"invalid octal number")
+	if code==59: return base_toml_write(edit dst:, at:, src: b"invalid offset, expected `:` (HH:MM)")
+	if code==60: return base_toml_write(edit dst:, at:, src: b"invalid offset, expected `Z`, +OFFSET, -OFFSET")
+	if code==61: return base_toml_write(edit dst:, at:, src: b"invalid offset, expected a two-digit hour (HH)")
+	if code==62: return base_toml_write(edit dst:, at:, src: b"invalid offset, expected a two-digit minute (MM)")
+	if code==63: return base_toml_write(edit dst:, at:, src: b"invalid offset, expected hour")
+	if code==64: return base_toml_write(edit dst:, at:, src: b"invalid offset, expected hours between 00 and 23")
+	if code==65: return base_toml_write(edit dst:, at:, src: b"invalid offset, expected minute")
+	if code==66: return base_toml_write(edit dst:, at:, src: b"invalid offset, expected minutes between 00 and 59")
+	if code==67: return base_toml_write(edit dst:, at:, src: b"invalid time, expected `:` (HH:MM)")
+	if code==68: return base_toml_write(edit dst:, at:, src: b"invalid time, expected a two-digit hour (HH)")
+	if code==69: return base_toml_write(edit dst:, at:, src: b"invalid time, expected a two-digit minute (MM)")
+	if code==70: return base_toml_write(edit dst:, at:, src: b"invalid time, expected a two-digit second (SS)")
+	if code==71: return base_toml_write(edit dst:, at:, src: b"invalid time, expected hour")
+	if code==72: return base_toml_write(edit dst:, at:, src: b"invalid time, expected hour between 00 and 23")
+	if code==73: return base_toml_write(edit dst:, at:, src: b"invalid time, expected minute")
+	if code==74: return base_toml_write(edit dst:, at:, src: b"invalid time, expected minute between 00 and 59")
+	if code==75: return base_toml_write(edit dst:, at:, src: b"invalid time, expected nanosecond")
+	if code==76: return base_toml_write(edit dst:, at:, src: b"invalid time, expected second")
+	if code==77: return base_toml_write(edit dst:, at:, src: b"invalid time, expected second between 00 and 60")
+	if code==85: return base_toml_write(edit dst:, at:, src: b"invalid unquoted key, expected letters, numbers, `-`, `_`")
+	if code==86: return base_toml_write(edit dst:, at:, src: b"invalid value, expected unicode hexadecimal value")
+	if code==87: return base_toml_write(edit dst:, at:, src: b"key with no value, expected `=`")
+	if code==88: return base_toml_write(edit dst:, at:, src: b"keys cannot be multi-line basic strings, expected basic string, literal string")
+	if code==89: return base_toml_write(edit dst:, at:, src: b"keys cannot be multi-line literal strings, expected basic string, literal string")
+	if code==90: return base_toml_write(edit dst:, at:, src: b"missing array opening, expected `[`")
+	if code==91: return base_toml_write(edit dst:, at:, src: b"missing assignment between key-value pairs, expected `=`")
+	if code==92: return base_toml_write(edit dst:, at:, src: b"missing comma between array elements, expected `,`")
+	if code==93: return base_toml_write(edit dst:, at:, src: b"missing comma between key-value pairs, expected `,`")
+	if code==94: return base_toml_write(edit dst:, at:, src: b"missing escaped value, expected `b`, `e`, `f`, `n`, `r`, `\\`, `\"`, `x`, `u`, `U`")
+	if code==95: return base_toml_write(edit dst:, at:, src: b"missing inline table opening, expected `{`")
+	if code==96: return base_toml_write(edit dst:, at:, src: b"missing key for inline table element, expected `,`")
+	if code==97: return base_toml_write(edit dst:, at:, src: b"missing key for inline table element, expected key")
+	if code==98: return base_toml_write(edit dst:, at:, src: b"missing opening quote, expected `\"\"\"`")
+	if code==99: return base_toml_write(edit dst:, at:, src: b"missing opening quote, expected `\"`")
+	if code==100: return base_toml_write(edit dst:, at:, src: b"missing opening quote, expected `'''`")
+	if code==101: return base_toml_write(edit dst:, at:, src: b"missing opening quote, expected `'`")
+	if code==102: return base_toml_write(edit dst:, at:, src: b"missing table open, expected `[`")
+	if code==103: return base_toml_write(edit dst:, at:, src: b"missing value for key, expected `=`")
+	if code==104: return base_toml_write(edit dst:, at:, src: b"radix must be lowercase, expected `0b`")
+	if code==105: return base_toml_write(edit dst:, at:, src: b"radix must be lowercase, expected `0o`")
+	if code==106: return base_toml_write(edit dst:, at:, src: b"radix must be lowercase, expected `0x`")
+	if code==107: return base_toml_write(edit dst:, at:, src: b"recursion limit")
+	if code==108: return base_toml_write(edit dst:, at:, src: b"redundant integer number prefix, expected nothing")
+	if code==109: return base_toml_write(edit dst:, at:, src: b"redundant numeric sign, expected nothing")
+	if code==110: return base_toml_write(edit dst:, at:, src: b"string values must be quoted, expected literal string")
+	if code==111: return base_toml_write(edit dst:, at:, src: b"too few unicode value digits, expected unicode hexadecimal value")
+	if code==112: return base_toml_write(edit dst:, at:, src: b"u64 value was too large")
+	if code==113: return base_toml_write(edit dst:, at:, src: b"unclosed array table, expected `]]`")
+	if code==114: return base_toml_write(edit dst:, at:, src: b"unclosed array table, expected `]`")
+	if code==115: return base_toml_write(edit dst:, at:, src: b"unclosed array, expected `]`")
+	if code==116: return base_toml_write(edit dst:, at:, src: b"unclosed inline table, expected `}`")
+	if code==117: return base_toml_write(edit dst:, at:, src: b"unclosed table, expected `]`")
+	if code==118: return base_toml_write(edit dst:, at:, src: b"unexpected `=` in array, expected value, `]`")
+	if code==119: return base_toml_write(edit dst:, at:, src: b"unexpected key or value, expected newline, `#`")
+	if code==120: return base_toml_write(edit dst:, at:, src: b"unexpected leading zero, expected nothing")
+	if code==121: return base_toml_write(edit dst:, at:, src: b"unexpected sign, expected nothing")
+	if code==122: return base_toml_write(edit dst:, at:, src: b"unquoted keys cannot be empty, expected letters, numbers, `-`, `_`")
+	if code==123: return base_toml_write(edit dst:, at:, src: b"cannot extend value of type float with a dotted key")
+	if code==124: return base_toml_write(edit dst:, at:, src: b"cannot extend value of type datetime with a dotted key")
+	return base_toml_write(edit dst:, at:, src: b"invalid UTF-8")
+
+@export_abi
+pub fn base_toml_diagnostic(s: Slice[u8], events: Slice[u32], full: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if events.len<4: return 0
+	let code=events[0]
+	let start=events[1]
+	let width=events[2]
+	if start>s.len or width>s.len-start: return 0
+	var at: u32=0
+	if full and code!=107:
+		at=base_toml_context(s:, start:, width:, edit dst:)
+	at=bd_message(code:, token: s.tail(start).take(width), edit dst:, at:)
+	if full: at=base_toml_write(edit dst:, at:, src: b"\n")
+	return at

@@ -1,0 +1,11 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/lower/src/warnings/contrast.rs,108,src,untouched,0,,Interface only
+contract/lower/src/warnings/counts.rs,481,src,untouched,0,,Interface only
+contract/lower/src/warnings/miswiring.rs,458,src,untouched,0,,Interface only
+contract/lower/src/warnings/names.rs,238,src,untouched,0,,Interface only
+contract/lower/src/warnings/parts.rs,166,src,untouched,0,,Interface only
+contract/lower/src/warnings/roles.rs,274,src,untouched,0,,Interface only
+contract/lower/src/warnings/sounds.rs,385,src,untouched,0,,Interface only
+contract/lower/src/warnings/states.rs,70,src,untouched,0,,Interface only
+contract/lower/src/warnings/svg.rs,88,src,untouched,0,,Interface only
+contract/lower/src/warnings/text_styles.rs,15,src,untouched,0,,Interface only

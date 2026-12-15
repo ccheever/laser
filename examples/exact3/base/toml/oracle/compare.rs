@@ -1,4 +1,11 @@
 include!("cases.rs");
+include!(env!("POSITION"));
+
+fn check_position(doc: &[u8], at: usize) {
+    let (line, column) = translate_position(doc, at);
+    let actual = k::base_toml_position(doc, at as u32).unwrap();
+    assert_eq!((actual >> 32, actual as u32), (line as u64, column as u32), "{doc:?} at {at}");
+}
 use toml::de::{DeTable, DeValue};
 use toml::Spanned;
 
@@ -134,6 +141,10 @@ fn compare(name: &str, s: &[u8]) -> bool {
                         (e[0] != 107).then_some(e[1] as usize..(e[1] + e[2]) as usize),
                         "{name} {doc:?}"
                     );
+                    if let Some(span) = err.span() {
+                        check_position(s, span.start);
+                        check_position(s, span.end);
+                    }
                     let mut out = vec![0; doc.len() * 3 + 512];
                     for (full, expected_text) in
                         [(false, err.message().to_owned()), (true, err.to_string())]
@@ -171,8 +182,47 @@ fn real_files(root: &std::path::Path, files: &mut Vec<std::path::PathBuf>) {
         }
     }
 }
+// Generate collisions deliberately. A one-byte edit rarely creates both
+// a deferred numeric error and a second spelling of the same key.
+fn extensions(count: usize) {
+    let mut valid = 0;
+    for seed in 0..count {
+        let mut state = seed;
+        let mut pick = |width| {
+            let choice = state % width;
+            state /= width;
+            choice
+        };
+        let number = ["1e999", "-1e400", "0x", "9223372036854775808", "1e308",
+                      "1.0", "17", "-0.0", "+inf", "1_0e+999", "0o", "1.7976931348623159e308"][pick(12)];
+        let shape = pick(8);
+        let (first, later) = [("a","a"), ("a","'a'"), ("\"\\u0061\"","a"),
+                              ("'é'","\"\\u00e9\""), ("a","other")][pick(5)];
+        let nl = ["\n", "\r\n", " # tag\n"][pick(3)];
+        let dot = [".", " . ", "\t.\t"][pick(3)];
+        let n = state;
+        let left = format!("{first}={number}");
+        let key = format!("{later}{dot}b{n}");
+        let doc = match shape {
+            0 => format!("{left}{nl}{key}=1"),
+            1 => format!("{left}{nl}[{key}]"),
+            2 => format!("{left}{nl}[[{key}]]"),
+            3 => format!("x{n}={{{left}, {key}=1}}"),
+            4 => format!("t.{left}{nl}t.{key}=true"),
+            5 => format!("[[t]]{nl}{left}{nl}[t.{key}]"),
+            6 => format!("x=17{nl}{left}{nl}{key}=1"),
+            _ => format!("t=[{{{left}, {key}=17}}]"),
+        };
+        valid += usize::from(compare("extension", doc.as_bytes()));
+    }
+    println!("extension cases {count} valid {valid} mismatch 0");
+}
 fn main() {
+    for &(doc, at) in CASES {
+        check_position(doc, at);
+    }
     let count = std::env::args().nth(1).unwrap().parse().unwrap();
+    extensions(count);
     for (group, cases) in [
         ("fixtures", fixtures()),
         ("edges", boundaries()),

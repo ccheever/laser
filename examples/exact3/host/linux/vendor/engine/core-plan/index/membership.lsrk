@@ -42,6 +42,7 @@ fn cp_index_replace_rows(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], e
 		if base_validate(key)!=as_u64(key.len): return 8
 		previous=end
 	if previous!=key_data.len: return 8
+	var prefix: u64=0
 	var same=n==s.length
 	if same:
 		for i in 0..<n:
@@ -53,11 +54,12 @@ fn cp_index_replace_rows(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], e
 			if old.count!=key.len or not cp_index_equal(bytes:, first: old.first, key:):
 				// Ordered replacement repeats the prefix comparison
 				// when it hands its new position map to the rebuild.
-				if not indexed: s.entries+=as_u64(i)+1
+				if not indexed: prefix=as_u64(i)+1
 				same=false
 				break
 	if same: return 0
 	var next=s
+	next.entries+=prefix
 	if not cp_index_allocate(edit s: next, edit nodes:, n: n): return 6
 	next.front=0
 	next.back=0
@@ -109,8 +111,14 @@ fn cp_index_replace_rows(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], e
 			let prior=nodes.at(s.start+s.base+s.head+j)
 			next.entries+=1
 			if cp_index_survives(s: next, nodes:, bytes:, prior:): survivor=j
+		let before=s.entries
 		let done=cp_index_retarget(edit s:, nodes:, edit msg:, next: survivor)
-	if not cp_index_rebuild(edit s: next, edit nodes:): return 5
+		next.entries+=s.entries-before
+	if not cp_index_rebuild(edit s: next, edit nodes:):
+		s.entries=next.entries
+		return 5
+	let _=cp_index_save_visits(edit s: next, count: s.tree_visits)
+	next.rebuilds+=1
 	if s.armed: next.journal_work+=cp_index_copy_cost(s)
 	s=next
 	return 0
@@ -135,6 +143,7 @@ fn cp_index_grow(edit s: CpIndexState, edit nodes: Arena[CpIndexNode]) -> bool:
 	let old=s
 	let n=old.length
 	if not cp_index_allocate(edit s:, edit nodes:, n: n+2): return false
+	let _=cp_index_save_visits(edit s:, count: old.tree_visits)
 	if old.armed: s.journal_work+=as_u64(old.base)*4
 	s.length=n
 	s.zeros=old.zeros
@@ -144,7 +153,9 @@ fn cp_index_grow(edit s: CpIndexState, edit nodes: Arena[CpIndexNode]) -> bool:
 		let leaf=nodes.at(from_at+i)
 		let placed=cp_index_place(s:, edit nodes:, at: s.base+s.head+i, value: leaf)
 	s.entries+=as_u64(n)*2
-	return cp_index_rebuild(edit s:, edit nodes:)
+	// Recentring precedes the new leaf's extent check in Rust.
+	let _=cp_index_rebuild(edit s:, edit nodes:)
+	return true
 
 fn cp_index_push_one(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit bytes: Arena[u8], edit undo: Arena[CpIndexUndo], key: Slice[u8], front: bool) -> u32:
 	facets no_gc, fuel
@@ -165,7 +176,7 @@ fn cp_index_push_one(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit 
 	s.generation+=1
 	let leaf=CpIndexNode(bits: s.estimate, measured: 0, generation: s.generation, first:, count: key.len, hash:, link: CP_MISS)
 	let placed=cp_index_place(s:, edit nodes:, at:, value: leaf)
-	let pulled=cp_index_update(edit s:, edit nodes:, at:)
+	let pulled=cp_index_update(edit s:, edit nodes:, at:, both: true)
 	if height==0.0: s.zeros+=1
 	if front:
 		s.head-=1
@@ -173,6 +184,7 @@ fn cp_index_push_one(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit 
 	else:
 		s.back+=1
 	s.length+=1
+	if s.armed: s.rollback_work+=1+cp_index_restore_work(s.base)
 	s.active_bytes+=key.len
 	s.text_end=bytes.len
 	return 0
@@ -183,12 +195,13 @@ fn cp_index_push(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit byte
 	let size=bytes.len
 	var next=s
 	let status=cp_index_push_one(edit s: next, edit nodes:, edit bytes:, edit undo:, key:, front:)
-	if status!=0:
+	if status!=0 and status!=5:
 		let trimmed=cp_index_trim(edit nodes:, edit bytes:, n: mark, m: size)
 		return status
+	// A refused height can still leave a larger tree and a new head.
 	s=next
 	let compacted=cp_index_compact(edit s:, edit nodes:, edit bytes:)
-	return 0
+	return status
 
 fn cp_index_pop(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit bytes: Arena[u8], edit undo: Arena[CpIndexUndo], front: bool, edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
@@ -197,6 +210,9 @@ fn cp_index_pop(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit bytes
 	var at=s.base+s.head
 	if not front: at=at+s.length-1
 	let leaf=cp_index_read(edit s:, nodes:, at:)
+	// A zero replacement still reads every sibling on the way up.
+	let depth_work=cp_index_restore_work(s.base)
+	s.entries+=depth_work/5
 	var prev=leaf.hash&(s.base-1)
 	var before=nodes.at(s.start+prev)
 	while before.link!=at:
@@ -207,13 +223,14 @@ fn cp_index_pop(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit bytes
 	before.link=leaf.link
 	nodes[s.start+prev]=before
 	nodes[s.start+at]=cp_index_vacant()
-	let pulled=cp_index_update(edit s:, edit nodes:, at:)
+	let pulled=cp_index_update(edit s:, edit nodes:, at:, both: true)
 	if f64_from_bits(leaf.bits)==0.0: s.zeros-=1
 	if front:
 		s.head+=1
 		s.front-=1
 	else:
 		s.back-=1
+	if s.armed: s.rollback_work+=depth_work
 	s.length-=1
 	s.active_bytes-=leaf.count
 	if not s.armed and leaf.first+leaf.count==bytes.len:

@@ -34,7 +34,9 @@ pub fn st_header(s: Slice[u8], edit frame: Slice[u32]) -> i64:
 		if i==start or count>0xffffffffffffffff-total: return -1
 		total+=count
 		if n==frame.len: return -3
-		frame[n]=as_u32(total)
+		// Do not narrow a rejected count. Still check every later word:
+		// syntax errors and addition overflow precede the policy limit.
+		if total<=67108864: frame[n]=as_u32(total)
 		n+=1
 	if n<6 or n%2!=0: return -1
 	if total>67108864: return -2
