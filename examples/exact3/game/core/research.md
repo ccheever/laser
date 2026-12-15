@@ -1012,3 +1012,19 @@ in a scratch tree named source, then run
 kmutate source/construct.lsrk --root source --max 700 --jobs 1 --timeout 40 \
   --out audit.tsv --run 'cp oracle/construct/factories.txt . && python3 oracle/construct/vectors.py && "$LASER" test construct_tests.lsrk --target=native64'
 ```
+
+## Anchor checkpoint and guard observations
+
+[observed] The eight ordinary tests in the Rust guard probe passed.
+The original 373 hold observations did not change. At four additional
+sites the cached and uncached hashes agreed. The guarded write
+produced 1053747100037220597. Replacing the third row changed
+16114507544253216627 to 15987499336350717587. Restoring the saved
+column and allocator recovered 16114507544253216627.
+
+[observed] The K test passed all three arms. Wasm matched all four
+pairs after the replay linked the same canonical float helpers as
+the staging digest. The initial incomplete link reported unknown
+K function gd_canonical32. These observations cover the owning
+game's saved state. They leave the complete Drift save and hash
+open. The ordinary Rust test run does not exercise Miri.

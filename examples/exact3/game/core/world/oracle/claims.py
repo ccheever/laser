@@ -88,6 +88,10 @@ if proof['2'].get('drift_bodies') == 1800:
     paths, notes = changes['tests/miri.rs']
     changes['tests/miri.rs'] = (paths + ' body_pages.lsrk oracle/drift/move.lsrk oracle/drift/replay.lsrk',
         notes.replace('Checkpoint paths remain in Rust.', 'K replays 12 checkpoint and fork snapshots of Body. Sim hashes and save codecs remain in Rust.'))
+if 'anchor_hashes' in proof['2']:
+    paths, notes = changes['tests/miri.rs']
+    changes['tests/miri.rs'] = (paths + ' oracle/anchors/replay.lsrk oracle/stage_frames/digest.lsrk',
+        notes.replace('Sim hashes and save codecs remain in Rust.', 'K compares Anchor hashes after writes, reuse and restore. Drift hashes and save codecs remain in Rust.'))
 if 'map_snapshots' not in proof['2']:
     changes['tests/cow_paging_020.rs'] = ('liveness.lsrk oracle/entities/replay.lsrk',
         'Hot copy attribution, reset and restoration. EntityMap round trip and generation pruning. The full copy audit and Sim hash remain in Rust.')

@@ -236,6 +236,13 @@ assert '2/2 passed' in Path('maps/map-tests.log').read_text()
 map_edits = [line.split()[1] for line in Path('maps/map-mutations.log').read_text().splitlines()
              if line.startswith('rejected ')]
 assert len(set(map_edits)) == len(map_edits) == 12
+anchors = Path('anchors/anchors.bin')
+assert anchors.stat().st_size == 72
+assert 'Wasm matched four cached and uncached Anchor digests' in Path('anchors/wasm.log').read_text()
+assert '1/1 passed' in Path('anchors/tests.log').read_text()
+anchor_edits = [line.split()[1] for line in Path('anchors/mutations.log').read_text().splitlines()
+                if line.startswith('rejected ')]
+assert len(set(anchor_edits)) == len(anchor_edits) == 10
 guard_events = len(Path('guards/holds.txt').read_text().splitlines())
 assert guard_events == 373 and '8 passed; 0 failed' in Path('guards/rust.log').read_text()
 assert 'Wasm matched the guard trace' in Path('guards/wasm.log').read_text()
@@ -395,6 +402,7 @@ mutations += [f'write_{name}' for name in write_edits]
 mutations += [f'restore_{name}' for name in restore_edits]
 mutations += [f'column_{name}' for name in column_edits]
 mutations += [f'map_{name}' for name in map_edits]
+mutations += [f'anchor_{name}' for name in anchor_edits]
 mutations += [f'guard_{name}' for name in guard_edits]
 mutations += [f'cow_{name}' for name in cow_edits]
 mutations += [f'resource_text_{name}' for name in resource_text_edits]
@@ -413,7 +421,7 @@ assert tests and tests[1] == tests[2]
 # receipt so adding a suite cannot silently change the meaning of the sum.
 native_tests = {}
 for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'diagnostics/tests', 'emission/tests', 'resource_text/tests', 'order/tests',
-             'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'cow/large', 'entities/tests', 'entities/wide', 'notes/tests', 'transform/tests', 'transform_guard/tests', 'drift/tests', 'guards/tests', 'maps/map-tests', 'owned/tests',
+             'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'cow/large', 'entities/tests', 'entities/wide', 'notes/tests', 'transform/tests', 'transform_guard/tests', 'drift/tests', 'anchors/tests', 'guards/tests', 'maps/map-tests', 'owned/tests',
              'callbacks/tests', 'construct/tests', 'capabilities/tests', 'difference/tests', 'games-tests', 'scratch_restore/tests', 'scratch_edges/tests', 'stage_frames_check/tests', 'proof-tests', 'hash-tests', 'restore-tests', 'columns-tests',
              'writes-tests', 'directory-tests'):
     (passed, total), = re.findall(r'3-arm parity test .*?: (\d+)/(\d+) passed', Path(path+'.log').read_text())
@@ -484,7 +492,8 @@ evidence = {
               'hash_actions': hash_actions, 'hash_vectors_sha256': digest('hash.bin'),
               'column_events': column_events, 'column_sha256': digest('columns.bin'),
               'map_events': map_events, 'map_sha256': digest('maps/maps.bin'),
-              'map_mutations_wasm': len(map_edits), 'guard_events': guard_events, 'guard_sha256': digest('guards/guards.bin'),
+              'map_mutations_wasm': len(map_edits), 'anchor_hashes': {'pairs': 4, 'sha256': digest(anchors), 'mutations_wasm': len(anchor_edits)},
+              'guard_events': guard_events, 'guard_sha256': digest('guards/guards.bin'),
               'copy': cow, 'copy_sha256': digest('cow/cow.bin'),
               'order': order, 'order_vectors_sha256': digest('order/trace.bin'),
               'dense': dense, 'dense_sha256': digest('dense/dense.txt'),
@@ -509,7 +518,7 @@ evidence = {
               'scratch_traces': loans, 'staging_events': sum(sum(row.values()) for row in traces.values()),
               'resource_events': resources, 'resource_vectors_sha256': digest('resources.bin'),
               'lending_traversals': lending, 'lending_vectors_sha256': digest('lending.bin'),
-              'events_per_arm': len(stage_rows) + stage_count + len(edge_rows) + len(history_rows) + len(reasons) + len(emissions) + change_rows + fallback_rows + fallback_costs + transform_rows + drift_rows + diff_count + wide_rows + len(notes_hashes) + 1 + construction['opens'] + construction['calls'] + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + callback_events + guard_events + cow['snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
+              'events_per_arm': len(stage_rows) + stage_count + len(edge_rows) + len(history_rows) + len(reasons) + len(emissions) + change_rows + fallback_rows + fallback_costs + transform_rows + drift_rows + diff_count + wide_rows + len(notes_hashes) + 1 + construction['opens'] + construction['calls'] + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + callback_events + guard_events + 4 + cow['snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
               'staging_cases': len(traces)-1, 'boundary_cases': 3, 'lending_cases': 3, 'seeded_worlds': traces['seeded']['0'],
               'generated_native_staging': generated_rows,
               'counts_by_operation': traces, 'vectors_sha256': digest('staging.bin'),
@@ -521,7 +530,10 @@ evidence = {
                            'bash oracle/callbacks/record.sh $out', 'python3 oracle/callbacks/vectors.py',
                            'laser test callback_tests.lsrk --target=native64',
                            'laser build callbacks.lsrk --lean --release --target=wasm32 -o callbacks.wasm',
-                           'python3 oracle/mutate.py callbacks', 'bash oracle/guards/check.sh $out', 'laser test guard-tests.lsrk --target=native64',
+                           'python3 oracle/mutate.py callbacks', 'bash oracle/anchors/check.sh $out',
+                           'laser test anchor_tests.lsrk --target=native64',
+                           'laser build driver.lsrk --lean --release --target=wasm32 -o driver.wasm (anchors)',
+                           'python3 oracle/anchors/mutate.py', 'bash oracle/guards/check.sh $out', 'laser test guard-tests.lsrk --target=native64',
                            'node oracle/guards/wasm.mjs', 'python3 oracle/guards/mutate.py',
                            'bash oracle/columns/check.sh $out', 'laser test columns_test.lsrk --target=native64',
                            'laser build columns_driver.lsrk --lean --release --target=wasm32 -o columns.wasm',

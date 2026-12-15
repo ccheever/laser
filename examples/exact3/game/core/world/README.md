@@ -50,7 +50,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 11,553 lines of oracle code include the Rust observers, K replay driver,
+Its 11,742 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -680,3 +680,15 @@ it compares with both the actual staged hash and a second world
 built with ordinary spawns. The two saves bracketing the dropped
 staging are written with Saves and checked byte for byte. The
 original Rust tests also run independently against the adapter.
+
+## Anchor hashes
+
+The [digest replay](oracle/anchors/replay.lsrk) runs the held write
+through the same guard stack as the conflict tests. A second game
+retains a checkpoint, despawns row two and inserts Anchor(9) in
+the reused slot. It restores the allocator and the saved column
+together. Each comparison checks the full game digest against both
+the cached and uncached Rust results. Loose and Fragile are derived
+and absent from this fold. The owning-row replay checks their
+contents, allocation identities and release separately. The Drift
+case still needs the complete game digest and save comparison.
