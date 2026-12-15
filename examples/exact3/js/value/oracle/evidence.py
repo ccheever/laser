@@ -8,7 +8,6 @@ import re
 from pathlib import Path
 from vectors import d, records
 
-port = d
 def read(path):
     return (d/path).read_text()
 
@@ -66,12 +65,9 @@ verify = load('verify')
 assert verify['ok'] and verify['certify_ok'] and verify['verification_mode']=='lean4'
 assert (d/'vectors').read_bytes()==(d/'adapter-vectors').read_bytes()
 wasm_error = next(x for x in read('wasm.log').splitlines() if 'LaserArena' in x)
-compiler = (port/'compiler-pin').read_text().strip()
-assert compiler==read('compiler-pin').strip()
 groups = {g:test(g) for g in ('tests','writer','reader','shapes')}
 evidence = dict(
-    crate='exact-js-value', exact3_pin=(port/'exact3-pin').read_text().strip(),
-    compiler_pin=compiler,
+    crate='exact-js-value', **load('provenance'),
     host=dict(system=platform.platform(), machine=platform.machine(), name=platform.node()),
     entry='./check.sh',
     silent_result_scan='python3 oracle/audit.py value.lsrk oracle/abi.lsrk',
@@ -125,5 +121,5 @@ evidence = dict(
                           'laser build value.lsrk --target=wasm32 --release --lean -o value.wasm'],
                 index_passed=4,full_build=False,diagnostic=wasm_error)
 )
-Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+(d/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print('Recorded',sum(groups.values()),'three-arm tests and',sum(expected.values()),'vectors')
