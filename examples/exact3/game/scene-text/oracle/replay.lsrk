@@ -498,6 +498,17 @@ pub fn test_st_view() -> bool:
 	if st_same(a: b"", b: b"", left: true, right: false): return false
 	var frame: FixedArray[u32,2]=fixed_new()
 	var buf: FixedArray[u8,64]=fixed_new()
+	if st_canonical(bytes: b"", raw: b"\xff", ok: false, edit dst: buf.as_mut_slice())!= -2: return false
+	if st_canonical(bytes: b"", raw: b"r", ok: false, edit dst: buf.as_mut_slice().take_mut(8))!= -1: return false
+	if st_canonical(bytes: b"", raw: b"r", ok: false, edit dst: buf.as_mut_slice().take_mut(9))!=9 or not buf.as_slice().eq_at(0,b"invalid:r"): return false
+	if st_subpath(path: b"\xff", name: b"", index: 1, edit dst: buf.as_mut_slice())!= -2: return false
+	if st_subpath(path: b"", name: b"\xff", index: -1, edit dst: buf.as_mut_slice())!= -2: return false
+	if st_projection(path: b"\xff", role: 3, qualified: b"", key: b"", file: b"", raw: b"", canonical: b"", present: true, first: true, done: false, edit dst: buf.as_mut_slice())!= -2: return false
+	if st_projection(path: b"", role: 3, qualified: b"\xff", key: b"", file: b"", raw: b"", canonical: b"", present: true, first: true, done: false, edit dst: buf.as_mut_slice())!= -2: return false
+	if st_projection(path: b"", role: 3, qualified: b"", key: b"\xff", file: b"", raw: b"", canonical: b"", present: true, first: true, done: false, edit dst: buf.as_mut_slice())!= -2: return false
+	if st_projection(path: b"", role: 3, qualified: b"", key: b"", file: b"\xff", raw: b"", canonical: b"", present: true, first: true, done: false, edit dst: buf.as_mut_slice())!= -2: return false
+	if st_projection(path: b"", role: 3, qualified: b"", key: b"", file: b"", raw: b"\xff", canonical: b"", present: true, first: true, done: false, edit dst: buf.as_mut_slice())!= -2: return false
+	if st_projection(path: b"", role: 3, qualified: b"", key: b"", file: b"", raw: b"", canonical: b"\xff", present: true, first: true, done: false, edit dst: buf.as_mut_slice())!= -2: return false
 	for kind in 0..<7:
 		for count in 0..<3:
 			for is_list in 0..<2:
