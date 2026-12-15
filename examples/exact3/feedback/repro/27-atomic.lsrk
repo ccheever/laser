@@ -1,0 +1,3 @@
+// laser check 27-atomic.lsrk -> [LSR0101] unknown type `AtomicU64`, printed twice.
+pub fn at_signal(edit epoch: AtomicU64) -> u64:
+	return epoch.fetch_add(1)
