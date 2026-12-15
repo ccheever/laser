@@ -50,6 +50,7 @@ Import `shared/strings.lsrk` for `gen/action.rs`, `gen/expr.rs`, `gen/mod.rs`, `
 * For `gen/action.rs`, `gen/expr.rs`, `gen/mod.rs`, `gen/nav.rs`, `gen/root.rs`, `gen/view.rs`, replace `gen::Env` with `DtGenEnv` via `shared/generator.lsrk`. Use `dt_gen_env_` with add, find, set. Store a scoped variable list, clock permission and count of callable functions.
 * For `gen/mod.rs`, replace `walk::Inputs` with `DtWalkInputs` via `shared/walk_rows.lsrk`. Use `dt_walk_inputs_` with add, find, set. Keep authored test inputs distinct from source literals.
 * For `gen/expr.rs`, `gen/mod.rs`, `gen/root.rs`, `gen/view.rs`, replace `gen::FnSig` with `DtGenFn` via `shared/generator.lsrk`. Use `dt_gen_fn_` with add, find, set. Resolve function parameter type lists and result types by interned name.
+* For `gen/expr.rs`, `gen/mod.rs`, `gen/ty.rs`, replace `gen::Shape` with `DtGenShape` via `shared/generator.lsrk`. Use `dt_gen_shape_` with add, find, set. Resolve the ordered field list of a declared shape.
 
 ### driver
 
