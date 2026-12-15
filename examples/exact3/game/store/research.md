@@ -280,3 +280,15 @@ The first watch fixture passed keys.as_mut_slice().take(used) and failed with �
 ## Base 006
 
 The merge check noticed the new R13 guidance even though this group was absent from STALE-BASE.tsv. The number module differed from 006 at line 317. Refreshed fields, number and text from the published 006 tree. The store selects base_digits from number and does not use the changed hexadecimal reader. Root and clean builds compare the raw bytes of every copy and record each matching snapshot before running. A mismatch with the latest snapshot is fatal.
+
+The marks sample rejected 30 of 30 watch edits, 29 of 29 derivation edits and 38 of 40 page edits. The remaining page changes relax an input precondition outside the domain of word offsets or temporarily set the start of a run that contains no rows. Both are explained in mutation-survivors.tsv.
+
+## Query
+
+The dense scans now visit at most one word per iteration and at most the number of words provided. The former mutations changed advancement across a word boundary to a backwards step and could hang. The lending fixture checks current-row refusal, optional absence, stale generations and a reused index against an iterator that reads earlier copy-on-write changes. The plan oracle separately exercises empty shapes, optional reads and the filter limit.
+
+A deliberate byte edit to a scratch copy of vendor/base/006/number.lsrk was rejected by the clean-checkout path with “differs from published base 006” before the audit ran.
+
+With the dense word loops bounded, the first explicit backward-step mutant still made the caller in gs_run_hash loop. It accepted a start earlier than requested and visited the same run again. I stopped that mutant by PID. The replay now rejects reversed or oversized results before advancing. The unchanged subset passed both entries. Each of the two original faults then failed both entries within two seconds. Both mutations are permanent controls.
+
+The first sample accepted a lending edit that returned the direct refusal inside iteration. The output check treated every non-copy result as absent. It now requires an iterator status of 0 or 1. Two plan edits selected the wrong filter without changing the refusal category. The added case checks the exact fourth-filter offset with the sixth writer, then removes the match entirely.

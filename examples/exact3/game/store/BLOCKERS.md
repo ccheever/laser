@@ -551,3 +551,7 @@ In the watch replay this produced LSR0105, expected MutSlice[u32], found Slice[u
 ### Marks
 
 The call and guard examples cover arbitrary whole-page predicates, transformations and callbacks that retain rows. The generic example applies to typed before and after encoding in debug watches. A row selected by a presence mask still needs its original layout and validity. The allocation and derivation tests also require these guard and unwind behaviors.
+
+### Query
+
+The call, loan and guard reproducers apply to Fetch, per-term lifetimes, lending callbacks and row slices. A plan can choose a run in K but cannot give out a typed Rust reference and prevent that reference from escaping a later page replacement. Reading a Copy component also needs the concrete layout. These operations remain in Rust for dense, shell and padded-row testing.
