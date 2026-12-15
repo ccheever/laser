@@ -37,20 +37,51 @@
       "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000",
       "$LASER test $TMPDIR/fault.lsrk --json --pilot-fuel 200000000"
     ],
+    "plan_reference": {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "exact-static-web",
+        "--lib",
+        "web_resources_harvest"
+      ],
+      "passed": 1,
+      "vectors": 80,
+      "note": "The Cargo test produced 73 records. A rustc --test build with the locked Cargo test dependencies reproduced all 73 and added seven private heading records. The command shown regenerates all 80 with the extended harness."
+    },
     "vectors": {
       "fragments": 35,
       "hooks": 84,
+      "plans": 80,
       "regions": 96,
       "script": 96
     },
-    "passed": 325,
+    "passed": 405,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "mutations_refused": 9,
+    "mutations_refused": 12,
     "faults": [
+      [
+        "level==0: level=2",
+        "level==0: level=3",
+        "plan_tag_73"
+      ],
+      [
+        "session==1 and uses==1",
+        "session==1 or uses==1",
+        "plan_keys_3"
+      ],
+      [
+        "web_escape_inline_script(raw: scratch.take(as_u32(n)),",
+        "web_escape_inline_script(raw: scratch.take(as_u32(n)-1),",
+        "plan_quote_6"
+      ],
       [
         "tag.len==6 and tag.eq_at",
         "tag.len==6 or tag.eq_at",
