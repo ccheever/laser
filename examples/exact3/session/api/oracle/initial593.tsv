@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+record.lsrk	126	1	sa_some(s:, p: sa_field(s:, obj: obj, name: b"completed"))	true	SURVIVED	17	if sa_some(s:, p: sa_field(s:, obj: obj, name: b"completed")):
+record.lsrk	200	1	not sa_some(s:, p: settled)	false	refused	15	if not sa_some(s:, p: settled):
+record.lsrk	281	1	kind==4	true	refused	18	if kind==4:

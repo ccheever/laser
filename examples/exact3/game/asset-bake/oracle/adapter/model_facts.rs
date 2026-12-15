@@ -11,23 +11,15 @@ impl FitContract {
         let mut extra=[0;2];
         let failed=ab_bridge::ab_fit(&values,&limits.map(Option::unwrap_or_default),mask,&mut extra).unwrap();
         if failed==0{return Ok(());}
-        let [max_axis,dist]=extra.map(f32::from_bits);
-        let height=ext[1];
         let mut faults=Vec::new();
-        if failed&1!=0{
-            faults.push(Fault::new("A-fit",format!("{path}: has {} triangles, exceeding fit contract max {}",facts.triangles,self.max_triangles.unwrap()),"decimate the mesh or raise max_triangles in the fit contract"));
-        }
-        if failed&2!=0{
-            faults.push(Fault::new("A-fit",format!("{path}: height {height:.4} m is below fit contract min {:.4} m",self.min_height_m.unwrap()),"export in metres or run static normalization"));
-        }
-        if failed&4!=0{
-            faults.push(Fault::new("A-fit",format!("{path}: height {height:.4} m exceeds fit contract max {:.4} m",self.max_height_m.unwrap()),"export in metres (check cm-to-m scale) or run static normalization"));
-        }
-        if failed&8!=0{
-            faults.push(Fault::new("A-fit",format!("{path}: max extent {max_axis:.4} m exceeds fit contract max {:.4} m",self.max_extent_m.unwrap()),"rescale the model to metres"));
-        }
-        if failed&16!=0{
-            faults.push(Fault::new("A-fit",format!("{path}: foot pivot offset ({:.4}, {:.4}, {:.4}) m (distance {dist:.4} m) exceeds max {:.4} m",off[0],off[1],off[2],self.max_foot_pivot_offset_m.unwrap()),"re-center the model on its base or run normalize_static_record"));
+        for index in 0..5 {
+            if failed&(1<<index)==0 {continue;}
+            let (mut dst,mut fix,mut sizes)=(vec![0;path.len()+384],vec![0;96],[0;2]);
+            assert!(ab_bridge::ab_fit_fault(path.as_bytes(),index,&values,&limits.map(Option::unwrap_or_default),
+                &extra,&mut dst,&mut fix,&mut sizes).unwrap());
+            dst.truncate(sizes[0]as usize);
+            fix.truncate(sizes[1]as usize);
+            faults.push(Fault::new("A-fit",String::from_utf8(dst).unwrap(),std::str::from_utf8(&fix).unwrap()));
         }
         Err(faults)
     }

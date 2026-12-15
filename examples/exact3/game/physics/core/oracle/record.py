@@ -29,14 +29,20 @@ def record(e):
     # depend on more primitives than the runtime transitive closure.
     calls=[]
     full=''.join(Path(p).read_text() for p in Path('modules').read_text().split())
-    (s/'all.lsrk').write_text(full+Path('oracle/manifest.lsrk').read_text())
+    # Snapshot 006 splits the decimal records out of number. They are
+    # already in the join. Resolve just that import before standalone test.
+    fields='from "fields.lsrk" import base_Decimal, base_Width\n'
+    assert full.count(fields)==1 and full.index('pub record base_Width:')<full.index(fields)
+    flattened=full.replace(fields,'')
+    (s/'all.lsrk').write_text(flattened+Path('oracle/manifest.lsrk').read_text())
     results=json.loads(run(compiler,'test','all.lsrk','--target=native64','--json'))
     count=len(re.findall(r'^pub fn test_',Path('oracle/manifest.lsrk').read_text(),re.M))
     assert count and results['ok'] and results['passed']==count,results
     run(compiler,'build','all.lsrk','--target=wasm32','--lean','--release',
         '--wasm-ld-arg','-zstack-size=1048576','-o','suite.wasm')
     run('node',Path('oracle/wasm.mjs').absolute())
-    e['manifest_checks']=dict(commands=calls,native=results,wasm=count,sha256=sha256(full.encode()).hexdigest())
+    e['manifest_checks']=dict(commands=calls,native=results,wasm=count,sha256=sha256(full.encode()).hexdigest(),
+                              flattened_sha256=sha256(flattened.encode()).hexdigest())
     audit=json.load(open('oracle/audit.json'))
     assert set(audit)=={p for p in Path('modules').read_text().split() if not p.startswith('vendor/')}
     assert all(not r['exit'] or (r['exit']==1 and any('equivalence' in x for x in r['rows'])) for r in audit.values())

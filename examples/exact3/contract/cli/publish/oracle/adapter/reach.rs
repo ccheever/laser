@@ -58,8 +58,17 @@ fn faces(intents: &Value, plan: &mut Plan) -> Result<(), (String, String)> {
         return Ok(());
     };
     let kinds = intents["entities"].to_string();
+    let mut names = Vec::new();
+    let mut ends = Vec::new();
+    for tool in &plan.tools {
+        names.extend_from_slice(plan.str(tool.name).as_bytes());
+        ends.push(u32::try_from(names.len()).expect("Plan string table extent"));
+    }
     for (name, face) in tools {
-        let index = plan.tools.iter().position(|t| plan.str(t.name) == name);
+        let index = cli_k::cli_reach_tool(&names, &ends, name.as_bytes())
+            .unwrap()
+            .checked_sub(1)
+            .map(|i| i as usize);
         let sig = index
             .map(|i| crate::faces::tool_signature(plan, i).to_string())
             .unwrap_or_default();

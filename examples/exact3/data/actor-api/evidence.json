@@ -12,12 +12,19 @@
       "rustc --edition=2021 -Cpanic=abort -O $CRATE/oracle/main.rs --extern exact_data_actor_api=$CARGO_TARGET_DIR/release/libexact_data_actor_api.rlib --extern exact_model=$CARGO_TARGET_DIR/release/build/exact-model/e101e1528ffb1900/out/libexact_model-e101e1528ffb1900.rlib --extern exact_engine_wire=$CARGO_TARGET_DIR/release/build/exact-engine-wire/7d5c190268d13758/out/libexact_engine_wire-7d5c190268d13758.rlib -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-engine-wire/7d5c190268d13758/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-model/e101e1528ffb1900/out -L dependency=$CARGO_TARGET_DIR/release/build/itoa/3b183e4aed5ba29b/out -L dependency=$CARGO_TARGET_DIR/release/build/memchr/1b23d2c415d24734/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/f9e9444d4eb9f8c1/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/7e41ad3757fa6520/out -L dependency=$CARGO_TARGET_DIR/release/build/serde/23b66c4c0319714d/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/bdee86346bc3d1fc/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_derive/25d8347e2e4009e1/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_json/7b0cd52f94ac9617/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_spanned/6e5fbcdf8563f83c/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/cf945f81b9038011/out -L dependency=$CARGO_TARGET_DIR/release/build/toml/539fcb05c188ae20/out -L dependency=$CARGO_TARGET_DIR/release/build/toml_datetime/8dd276fc701e0f40/out -L dependency=$CARGO_TARGET_DIR/release/build/toml_parser/a3906797da3b495e/out -L dependency=$CARGO_TARGET_DIR/release/build/toml_writer/72962a5eb59eb0b6/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/8acea27688f06cee/out -L dependency=$CARGO_TARGET_DIR/release/build/winnow/acdf9053564b0745/out -L dependency=$CARGO_TARGET_DIR/release/build/zmij/2a80a9dded85a09e/out -o $CARGO_TARGET_DIR/k/actor/oracle",
       "$CARGO_TARGET_DIR/k/actor/oracle"
     ],
+    "vendor": {
+      "vendor/base/text.lsrk": "base snapshot 005,006",
+      "vendor/wire/budget.lsrk": "published engine/wire/budget.lsrk",
+      "vendor/wire/records.lsrk": "published engine/wire/records.lsrk",
+      "vendor/wire/schema.lsrk": "published engine/wire/schema.lsrk",
+      "vendor/wire/utf8.lsrk": "published engine/wire/utf8.lsrk"
+    },
     "library": {
-      "definitions": 41,
+      "definitions": 114,
       "largest_local_arrays_bytes": 0
     },
-    "vectors_sha256": "9dc2c1bec811f36deb42a3668f74258227c694805270c493d27a2f9653bbb422",
-    "cases": 40
+    "vectors_sha256": "f55f34f33aff2099a080fa043ff93169ba1f93b55d87d797db9302e33a1a9dd9",
+    "cases": 41
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
@@ -27,9 +34,9 @@
       "$LASER verify $CARGO_TARGET_DIR/k/actor/actor.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/k/actor/actor.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/k/actor --static-lib $CARGO_TARGET_DIR/k/actor/libactor.a"
     ],
-    "source_sha256": "3c459651f1c96a678438824857b21e550fbfe75e09d41853eee45dd81a772d1d",
-    "approved": 357,
-    "residual": 297
+    "source_sha256": "5acee1798a40cbb8f7986b31192390e36f29ab571b9449d1fbf6f373c120d1e4",
+    "approved": 440,
+    "residual": 344
   },
   "rung2": {
     "commands": [
@@ -63,10 +70,10 @@
       "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json"
     ],
     "audit": {
-      "definitions": 83,
+      "definitions": 157,
       "largest_local_arrays_bytes": 196784
     },
-    "tests": 45,
+    "tests": 46,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -215,7 +222,7 @@
       "$LASER build $CARGO_TARGET_DIR/k/actor/vectors.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=4194304 -o $CARGO_TARGET_DIR/k/actor/vectors.wasm",
       "node $CRATE/../../explore/oracle/wasm.js $CARGO_TARGET_DIR/k/actor/vectors.wasm"
     ],
-    "passed": 45
+    "passed": 46
   },
   "comparison": {
     "commands": [
@@ -230,6 +237,7 @@
       "SKIP_ENTRY=actor_transition $CARGO_TARGET_DIR/k/actor/probe/compare smoke",
       "$CARGO_TARGET_DIR/k/actor/probe/compare generate"
     ],
+    "panic_pairs": {},
     "seed": 731,
     "inputs": {
       "reply_admission": 1000000,
@@ -243,7 +251,7 @@
       "actor_budget_error",
       "actor_transition"
     ],
-    "driver_sha256": "70ccba59971daf4c31944592f17001e00ad0fad49a01834bedf58b9c1e32eba2"
+    "driver_sha256": "299300dff366e7a89356d6b16fcab604900db6891931d0585df040c3a1841a2a"
   },
   "rung3": {
     "commands": [
@@ -259,14 +267,16 @@
     },
     "exact-engine-js-carrier": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-engine-js-carrier -- --test-threads=1",
-      "passed": 53,
-      "failed": 1,
+      "passed": 52,
+      "failed": 2,
       "ignored": 0,
       "exit": 101,
       "failures": [
+        "a_pump_never_waits_on_a_retired_runtime",
         "the_collection_launcher_uses_the_rust_data_crate"
       ],
       "diagnostics": [
+        "engine/js-carrier/tests/account_ibex.rs:1250:39:\ncalled `Result::unwrap()` on an `Err` value: \"the pump waited 202.417\u00b5s for the retired runtime's call to end; the retired runtime woke the host 1 times\"",
         "engine/js-carrier/tests/hostless_ibex.rs:1143:68:\ncalled `Result::unwrap()` on an `Err` value: \"$CARGO_TARGET_DIR/k/actor/workspace/engine/js-carrier/../../runner: No such file or directory (os error 2)\""
       ]
     },

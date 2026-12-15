@@ -1,5 +1,9 @@
 # Data seam trials
 
+The latest results follow the historical checkpoints below. See the
+[independent audit response](AUDIT-RESPONSE.md) and the section on
+compiler 91ed8193 for the current code and test boundaries.
+
 ## First slice
 
 The harvested manifest case gives eleven names. Another 32 use seed 42.
@@ -668,3 +672,84 @@ closing quotes and malformed numbers cannot fire on that representation.
 The focused runner rejects traps and CPU-limit exits as well as different
 results. A refused sample does not by itself establish which mechanism
 stopped it. The separate 140 edits require a positive failing-test count.
+
+## Independent reviews and compiler 91ed8193
+
+The dependency baseline is 513a16a27, including base 006. The previous
+grant fallback is gone. The current compiler accepts the upstream
+Unicode and origin code with Lean. All twelve base directories are
+checked before either build. The original first-slice timing and RSS
+measurements above remain the baseline.
+
+The old adapter transformed a parsed JSON value into text and then
+called the shared text reader. That imposed a limit Rust did not have.
+Both sides now walk the same existing typed value. A heap stack lends
+nodes to K in preorder and retains their borrowed references on the Rust
+side. The K reader reconstructs parent links and child counts, retaining
+integer tags. It can reject a malformed loan without interpreting it as
+a new JSON document. Stock and K-backed lookups agree through 512 levels
+for the tested arrays and objects.
+
+The key index and grant validation changes remove two separate sources
+of repeated work. The key trie stores four u32 fields per distinct byte
+prefix. It trades memory proportional to input key bytes for bounded
+sibling walks. The copied grant parser orders and deduplicates a set for
+later queries. Validation only needs the first error, so the seam uses
+the same entry parser with a fresh scratch offset per line. Grant
+normalization and admission still have their own algorithms. The
+scaling test checks both sides of the late-refusal cases. No timing
+threshold is imposed on a shared machine.
+
+The original seeded generator runs against the direct ABI. The new
+million-round comparison links the same public caller to each release
+library. Rust thin LTO is necessary here because the pinned Cargo
+profile emits LLVM bitcode that the local system linker cannot consume
+directly. The first exploratory run matched 1,000 digests of 1,000
+cases each. The separate paired vector collector compares the actual
+records, including each rendered error.
+
+The old trace saw an arbitrary successful ABI call. Each method now
+requires a named set. Lazy callbacks are traced when called. The
+independent negative control demonstrated the distinction particularly
+well for field_str. A fallback to the Rust body still entered a real K
+after_key helper as well as the dummy call, while never entering the K
+string decoder. The named check catches that case. Four result
+perturbations additionally verify dependence on the ABI answers.
+
+Portable replay exercises 2,018 vectors and 51 guards. Hosted replay
+exercises 79 vectors and seven guards plus two private js/value tests.
+The same guarded sources feed the main mutation pass. A separate
+per-file sample gives the results in oracle/kmutate.tsv. The local
+arena probe and the complete hosted Wasm run both succeeded. Remaining
+interop issues involve borrowed results tied to mutable storage, weak
+ownership, retained callable values and open trait dispatch. See the
+probe notes and coverage table for ordinary implementation work as well.
+
+### Repeated scale measurements
+
+I ran the two executables from the clean check seven more times with
+the argument `scale`, alternating which executable ran first. The table
+shows median elapsed milliseconds. Raw nanoseconds for every trial are
+in [the scale samples](oracle/scaling-91ed8193.tsv). Stock uses the Rust
+release profile. The overlay uses a debug Rust caller and the release
+K archive. These wall times include scheduling delays and are unsuitable
+for a claim about which implementation is faster.
+
+| Call | Size | Stock ms | Overlay ms |
+|---|---:|---:|---:|
+| Duplicate keys | 500 | 0.082 | 0.060 |
+| Duplicate keys | 2,000 | 0.245 | 0.172 |
+| Duplicate keys | 5,000 | 0.633 | 0.491 |
+| Session parse | 500 | 0.087 | 0.158 |
+| Session parse | 2,000 | 0.304 | 0.616 |
+| Session parse | 5,000 | 0.762 | 2.135 |
+| Grant validation | 2,500 | 1.472 | 0.923 |
+| Grant validation | 5,000 | 2.786 | 1.825 |
+| Grant validation | 10,000 | 4.666 | 4.087 |
+| Grant validation | 20,000 | 19.730 | 12.072 |
+
+The [current preload benchmark](oracle/bench-91ed8193.txt) ran 550,000
+validations per arm per iteration with 200,000 accepted in each.
+K took less time in seven of nine post-warmup pairs. The peak RSS for
+the combined process was 2,097,152 bytes. This measures the two paths
+in oracle/bench.rs and includes the caller's temporary string.

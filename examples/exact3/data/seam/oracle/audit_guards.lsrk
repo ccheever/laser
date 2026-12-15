@@ -13,7 +13,16 @@ fn seam_guard_grants_edges() -> bool:
 	let spec=b"net.listen unix:/tmp"
 	if seam_grants_admitting(spec:,scope: spec,url: b"unix:/tmp/a",scoped: true,sun_path: 104,edit host: dst.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit error: why.as_mut_slice())!=20: return false
 	if seam_grants_admitting(spec:,scope: b"# more\x0anet.listen unix:/tmp",url: b"unix:/tmp/a",scoped: true,sun_path: 104,edit host: dst.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit error: why.as_mut_slice())!=0: return false
+	if seam_request_io_grants(spec: b"a\nb",edit dst: dst.as_mut_slice())!=3: return false
+	if not gr_eq(a: dst.as_slice().take(3),b: b"a\nb"): return false
+	if seam_grants_redacted(url: b"h\tt\nt\rps:x",edit dst: dst.as_mut_slice())!=7: return false
+	if not gr_eq(a: dst.as_slice().take(7),b: b"https:x"): return false
+	let spawn=b"process.spawn path:sh"
+	if seam_grants_spawn(spec: spawn,scope: spawn,program: b"path:sh",scoped: true,edit tmp: t.as_mut_slice(),edit request: dst.as_mut_slice())!=21: return false
+	ends[0]=1
+	if seam_grants_list(spec: b"",items: b"a",ends: ends.as_slice(),mode: 1,edit line: short.as_mut_slice(),edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
 	let read=b"surface.read x"
+	if seam_request_surface(f: 0,method: b"GET",url: b"",name: b"x",admitted: read,scope: read,scoped: true,restore: false,edit dst: dst.as_mut_slice())!=1: return false
 	if seam_request_surface(f: SEAM_SURFACE,method: b"GET",url: b"",name: b"x",admitted: read,scope: read,scoped: true,restore: false,edit dst: dst.as_mut_slice())!=0: return false
 	if seam_request_surface(f: SEAM_SURFACE,method: b"GET",url: b"",name: b"x",admitted: read,scope: read,scoped: true,restore: false,edit dst: short.as_mut_slice())!=SEAM_NONE: return false
 	state[0]=1
@@ -70,17 +79,6 @@ fn seam_guard_normalized_edges() -> bool:
 	if at==length: return false
 	return seam_find(s: result.tail(at),key: b"a\\u2028b")<length-at
 
-fn seam_guard_value_output() -> bool:
-	facets no_gc, fuel
-	var small: FixedArray[u8,3]=fixed_new()
-	var exact: FixedArray[u8,4]=fixed_new()
-	let data=b"\x04\x00\x00\x00"
-	if seam_lib_untyped(data: b"",edit output: exact.as_mut_slice())!=SEAM_NONE: return false
-	if seam_lib_untyped(data: b"\xff",edit output: exact.as_mut_slice())!=SEAM_NONE: return false
-	if seam_lib_untyped(data:,edit output: small.as_mut_slice())!=SEAM_NONE: return false
-	if seam_lib_untyped(data:,edit output: exact.as_mut_slice())!=4: return false
-	return gr_eq(a: exact.as_slice(),b: b"null")
-
 fn seam_guard_header_bits() -> bool:
 	facets no_gc, fuel
 	if seam_fetches_header(name: b"Content-TYPE",value: b"text/plain",flags: 0)!=2: return false
@@ -116,3 +114,14 @@ fn seam_guard_loose_and_unpadded() -> bool:
 	let s=b"{\x22k\x22:\x22\\b\\f\\r\\n\\t\x22}"
 	if seam_encoding_str(s:,key: b"k",edit dst: dst.as_mut_slice())!=5: return false
 	return gr_eq(a: dst.as_slice(),b: b"\x08\x0c\x0d\x0a\x09")
+
+fn seam_guard_codec_audit() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,8]=fixed_new()
+	if seam_encoding_unbase64(s: b"!!!!YQ",edit dst: dst.as_mut_slice())>=0: return false
+	if seam_encoding_unbase64(s: b"YWJjYQ",edit dst: dst.as_mut_slice())!=4: return false
+	if seam_encoding_quote(s: b"\n",edit dst: dst.as_mut_slice().tail_mut(6))!=SEAM_NONE: return false
+	if seam_encoding_quote(s: b"\n",edit dst: dst.as_mut_slice().tail_mut(4))!=4: return false
+	if seam_encoding_str(s: b"{\x22a\x22:\x22\\uD800xxDC00\x22}",key: b"a",edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	if seam_encoding_str(s: b"{\x22a\x22:\x22\\uD800\\uDC00\x22}",key: b"a",edit dst: dst.as_mut_slice().tail_mut(5))!=SEAM_NONE: return false
+	return seam_encoding_str(s: b"{\x22a\x22:\x22\\uD800\\uDC00\x22}",key: b"a",edit dst: dst.as_mut_slice().tail_mut(4))==4

@@ -1,0 +1,224 @@
+from "active_fields.lsrk" import WebActiveEntry
+
+const WEB_ACTIVE_BINDING: u32=1
+const WEB_ACTIVE_HANDLER: u32=2
+const WEB_ACTIVE_SLOT: u32=3
+const WEB_ACTIVE_CONTROL: u32=4
+const WEB_ACTIVE_EMPTY: u32=5
+const WEB_ACTIVE_NODE: u32=6
+const WEB_ACTIVE_WRITTEN: u32=7
+const WEB_ACTIVE_REACHED: u32=8
+
+fn web_active_lower_bound(rows: Arena[WebActiveEntry], table, site, field: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let r=rows.at(mid)
+		if r.table<table or (r.table==table and (r.site<site or (r.site==site and r.field<field))): lo=mid+1
+		else: hi=mid
+	return lo
+
+fn web_active_locate(rows: Arena[WebActiveEntry], table, site, field: u32) -> i64:
+	facets fuel
+	let i=web_active_lower_bound(rows:, table:, site:, field:)
+	if i==rows.len: return -1
+	let r=rows.at(i)
+	if r.table!=table or r.site!=site or r.field!=field: return -1
+	return as_i64(i)
+
+fn web_active_put_entry(edit rows: Arena[WebActiveEntry], row: WebActiveEntry) -> bool:
+	facets fuel
+	let i=web_active_lower_bound(rows:, table: row.table, site: row.site, field: row.field)
+	var j=rows.len
+	if i<j:
+		let old=rows.at(i)
+		if old.table==row.table and old.site==row.site and old.field==row.field:
+			rows[i]=row
+			return true
+	if not rows.push(row): return false
+	while j>i:
+		let previous=rows.at(j-1)
+		rows[j]=previous
+		j-=1
+	rows[i]=row
+	return true
+
+fn web_active_add_key(edit rows: Arena[WebActiveEntry], table, site: u32) -> bool:
+	facets fuel
+	let row=WebActiveEntry(table:, site:, field: 0, payload: 0, start: 0, middle: 0, end: 0, event: 0)
+	return web_active_put_entry(edit rows:, row:)
+
+fn web_active_dependency_keys(edit view: Arena[WebActiveEntry], deps: Arena[u32], table, start, end: u32) -> bool:
+	facets fuel
+	if start>end or end>deps.len: return false
+	for i in start..<end:
+		if not web_active_add_key(edit rows: view, table:, site: deps.at(i)): return false
+	return true
+
+fn web_active_live_binding(entries, view: Arena[WebActiveEntry], deps: Arena[u32], r: WebActiveEntry) -> bool:
+	facets fuel
+	if r.field==17 and web_active_locate(rows: entries, table: WEB_ACTIVE_CONTROL, site: r.site, field: 0)>=0: return true
+	for i in r.start..<r.end:
+		if web_active_locate(rows: view, table: WEB_ACTIVE_WRITTEN, site: deps.at(i), field: 0)>=0: return true
+	return false
+
+// Rebuild from current rows on each script request. Replaced handlers
+// must never leave stale writes or reachable initializers in a later view.
+fn web_active_project(entries: Arena[WebActiveEntry], deps: Arena[u32], edit view: Arena[WebActiveEntry]) -> bool:
+	facets fuel
+	view.clear()
+	for i in 0..<entries.len:
+		let r=entries.at(i)
+		if r.table!=WEB_ACTIVE_HANDLER and r.table!=WEB_ACTIVE_CONTROL: continue
+		if not web_active_put_entry(edit rows: view, row: r): return false
+		if not web_active_add_key(edit rows: view, table: WEB_ACTIVE_NODE, site: r.site): return false
+		if r.table==WEB_ACTIVE_CONTROL: continue
+		if not web_active_dependency_keys(edit view:, deps:, table: WEB_ACTIVE_WRITTEN, start: r.start, end: r.middle): return false
+		if not web_active_dependency_keys(edit view:, deps:, table: WEB_ACTIVE_REACHED, start: r.start, end: r.end): return false
+	if view.len==0: return true
+	for i in 0..<entries.len:
+		let r=entries.at(i)
+		if r.table!=WEB_ACTIVE_BINDING: continue
+		if not web_active_live_binding(entries:, view:, deps:, r: r): continue
+		if not web_active_put_entry(edit rows: view, row: r): return false
+		if not web_active_add_key(edit rows: view, table: WEB_ACTIVE_NODE, site: r.site): return false
+		if not web_active_dependency_keys(edit view:, deps:, table: WEB_ACTIVE_REACHED, start: r.start, end: r.end): return false
+	for i in 0..<entries.len:
+		let r=entries.at(i)
+		if r.table!=WEB_ACTIVE_SLOT: continue
+		if web_active_locate(rows: view, table: WEB_ACTIVE_REACHED, site: r.site, field: 0)<0: continue
+		if not web_active_put_entry(edit rows: view, row: r): return false
+	return true
+
+fn web_active_intersects(deps: Arena[u32], handler, binding: WebActiveEntry) -> bool:
+	facets fuel
+	requires handler.start<=handler.middle
+	requires binding.start<=binding.end
+	for i in handler.start..<handler.middle:
+		for j in binding.start..<binding.end:
+			if deps.at(i)==deps.at(j): return true
+	return false
+
+fn web_active_control_delivery(entries: Arena[WebActiveEntry], site, event: u32) -> bool:
+	facets fuel
+	if event!=1 and event!=37: return false
+	return web_active_locate(rows: entries, table: WEB_ACTIVE_CONTROL, site:, field: 0)>=0
+
+fn web_active_prepare_view(entries: Arena[WebActiveEntry], deps: Arena[u32], edit view: Arena[WebActiveEntry], edit ready: bool) -> i64:
+	facets fuel
+	ready=web_active_project(entries:, deps:, edit view:)
+	if not ready: return -1
+	if view.len==0: return 0
+	return 1
+
+owner WebActiveStore:
+	entries: Arena[WebActiveEntry]=arena_new(0)
+	deps: Arena[u32]=arena_new(0)
+	bytes: Arena[u8]=arena_new(0)
+	view: Arena[WebActiveEntry]=arena_new(0)
+	ready: bool=false
+
+	fn binding(site, prop, payload: u32, empty: bool, reads: Slice[u32]) -> bool:
+		facets fuel
+		ready=false
+		let start=deps.len
+		for i in 0..<reads.len:
+			if not deps.push(reads[i]): return false
+		let row=WebActiveEntry(table: WEB_ACTIVE_BINDING, site:, field: prop, payload:, start:, middle: start, end: deps.len, event: 0)
+		if not web_active_put_entry(edit rows: entries, row:): return false
+		if empty and prop==0: return web_active_add_key(edit rows: entries, table: WEB_ACTIVE_EMPTY, site:)
+		return true
+
+	fn handler(site, id, event, payload: u32, writes, reads: Slice[u32]) -> bool:
+		facets fuel
+		ready=false
+		let start=deps.len
+		for i in 0..<writes.len:
+			if not deps.push(writes[i]): return false
+		let middle=deps.len
+		for i in 0..<reads.len:
+			if not deps.push(reads[i]): return false
+		let row=WebActiveEntry(table: WEB_ACTIVE_HANDLER, site:, field: id, payload:, start:, middle:, end: deps.len, event:)
+		return web_active_put_entry(edit rows: entries, row:)
+
+	fn control(site: u32) -> bool:
+		facets fuel
+		ready=false
+		return web_active_add_key(edit rows: entries, table: WEB_ACTIVE_CONTROL, site:)
+
+	fn literal(table, site, payload: u32, text: Slice[u8]) -> bool:
+		facets fuel
+		if table!=WEB_ACTIVE_SLOT and table!=WEB_ACTIVE_CONTROL: return false
+		if table==WEB_ACTIVE_CONTROL and web_active_locate(rows: entries, table:, site:, field: 0)<0: return true
+		ready=false
+		let start=bytes.len
+		for i in 0..<text.len:
+			if not bytes.push(text[i]): return false
+		let row=WebActiveEntry(table:, site:, field: 0, payload:, start:, middle: start, end: bytes.len, event: 0)
+		return web_active_put_entry(edit rows: entries, row:)
+
+	fn affects(site, id, target, prop: u32) -> bool:
+		facets fuel
+		let h=web_active_locate(rows: entries, table: WEB_ACTIVE_HANDLER, site:, field: id)
+		if h<0: return false
+		let b=web_active_locate(rows: entries, table: WEB_ACTIVE_BINDING, site: target, field: prop)
+		if b<0: return false
+		return web_active_intersects(deps:, handler: entries.at(as_u32(h)), binding: entries.at(as_u32(b)))
+
+	fn managed(site, event: u32) -> bool:
+		facets fuel
+		return web_active_control_delivery(entries:, site:, event:)
+
+	fn editor(site: u32) -> bool:
+		facets fuel
+		let start=web_active_lower_bound(rows: entries, table: WEB_ACTIVE_HANDLER, site:, field: 0)
+		for i in start..<entries.len:
+			let r=entries.at(i)
+			if r.table!=WEB_ACTIVE_HANDLER or r.site!=site: break
+			if web_active_control_delivery(entries:, site:, event: r.event): return true
+		return false
+
+	fn image() -> bool:
+		facets fuel
+		if not ready: return false
+		for i in 0..<view.len:
+			let r=view.at(i)
+			if r.table==WEB_ACTIVE_BINDING and r.field==1: return true
+		return false
+
+	fn lookup(table, site, field: u32) -> i64:
+		facets fuel
+		let i=web_active_locate(rows: entries, table:, site:, field:)
+		if i<0: return -1
+		return as_i64(entries.at(as_u32(i)).payload)
+
+	fn text(table, site: u32, edit dst: Slice[u8]) -> i64:
+		facets fuel
+		if table!=WEB_ACTIVE_SLOT and table!=WEB_ACTIVE_CONTROL: return -3
+		let i=web_active_locate(rows: entries, table:, site:, field: 0)
+		if i<0: return -3
+		let r=entries.at(as_u32(i))
+		let n=r.end-r.start
+		if n>dst.len: return -1
+		for j in 0..<n: dst[j]=bytes.at(r.start+j)
+		return as_i64(n)
+
+	fn project() -> i64:
+		facets fuel
+		return web_active_prepare_view(entries:, deps:, edit view:, edit ready:)
+
+	fn rows(table: u32, edit dst: Slice[u32]) -> i64:
+		facets fuel
+		if not ready or table<1 or table>8: return -3
+		let first=web_active_lower_bound(rows: view, table:, site: 0, field: 0)
+		let last=web_active_lower_bound(rows: view, table: table+1, site: 0, field: 0)
+		if last-first>dst.len/3: return -1
+		for i in first..<last:
+			let r=view.at(i)
+			let j=(i-first)*3
+			dst[j]=r.site
+			dst[j+1]=r.field
+			dst[j+2]=r.payload
+		return as_i64(last-first)*3

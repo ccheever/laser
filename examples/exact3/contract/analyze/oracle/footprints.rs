@@ -2,7 +2,7 @@ use super::{ca::*, hex, Doc};
 use contract_syntax::*;
 use std::collections::BTreeSet;
 fn s(v: &mut Vec<u8>, n: &str) {
-    v.extend(n.as_bytes());
+    v.extend(n.bytes().map(|b| if b == 0 { 254 } else { b }));
     v.push(0)
 }
 fn names<'a>(v: &mut Vec<u8>, ns: impl IntoIterator<Item = &'a String>) {
@@ -37,7 +37,7 @@ fn action(v: &mut Vec<u8>, a: &ActionFootprint) {
         v.push(1);
         s(v, n);
         for n in c {
-            s(v, n)
+            member(v, n)
         }
         v.push(0)
     }
@@ -78,38 +78,38 @@ pub fn cases() {
             a.is_isolated() as u8
         )
     }
-    let span=e.root.span;
-    let ident=|name:&str| Expr::Ident(name.to_string(),span);
-    let mut reads=vec![ident("both"),ident("n"),ident("m"),ident("absent"),Expr::Number(1.,span)];
-    for name in ["n","m","both","unknown"] {
-        for body in ["n","both","unknown"] {
-            reads.push(Expr::Let{name:name.into(),value:Box::new(ident("m")),body:Box::new(ident(body)),span});
+    let span = e.root.span;
+    let ident = |name: &str| Expr::Ident(name.to_string(), span);
+    let mut reads = vec![
+        ident("both"),
+        ident("n"),
+        ident("m"),
+        ident("absent"),
+        Expr::Number(1., span),
+    ];
+    for name in ["n", "m", "both", "unknown"] {
+        for body in ["n", "both", "unknown"] {
+            reads.push(Expr::Let {
+                name: name.into(),
+                value: Box::new(ident("m")),
+                body: Box::new(ident(body)),
+                span,
+            });
         }
     }
     for ex in reads {
-        let mut v=vec![];
-        names(&mut v,&expr_read_slots(&e.root,&ex));
-        println!("18:{}:{}",hex(&Doc::read(&e.root,&ex).data),hex(&v));
+        let mut v = vec![];
+        names(&mut v, &expr_read_slots(&e.root, &ex));
+        println!("18:{}:{}", hex(&Doc::read(&e.root, &ex).data), hex(&v));
     }
     for r in [vec![], vec!["n"], vec!["n", "m", "x"], vec!["n"]] {
         let reads: BTreeSet<_> = r.iter().map(|n| n.to_string()).collect();
-        let mut v = vec![];
-        match check_locality(&fp, &reads) {
-            Locality::ComponentLocal { component } => {
-                v.push(1);
-                s(&mut v, &component)
-            }
-            Locality::WholeProgram { reason } => {
-                v.push(0);
-                s(&mut v, &reason)
-            }
-        }
-        println!("19:{}:{}", hex(&Doc::local(&fp, &reads).data), hex(&v));
+        local(&fp, &reads);
         if reads.len() > 2 {
             fp.components.insert("Extra".into(), fp.root.clone());
         }
     }
-    fp.clock.visited=usize::MAX;
+    fp.clock.visited = usize::MAX;
     for k in [
         PropertyKind::Clock,
         PropertyKind::Always,
@@ -119,31 +119,7 @@ pub fn cases() {
     ] {
         fp.actions.entry("cycle".into()).or_default().unresolved = vec!["cycle".into()];
         for allow in [vec![], vec!["n".to_string(), "m".into()]] {
-            let mut v = vec![];
-            match check_only_writes(&fp, &k, &allow) {
-                FrameVerdict::Checked { visited, writes } => {
-                    v.push(1);
-                    v.extend(u64::try_from(visited).unwrap().to_le_bytes());
-                    for n in writes {
-                        s(&mut v, &n)
-                    }
-                    v.push(0)
-                }
-                FrameVerdict::Unknown {
-                    offending_slot,
-                    call_chain,
-                    reason,
-                } => {
-                    v.push(0);
-                    s(&mut v, &offending_slot.unwrap_or_default());
-                    for n in call_chain {
-                        s(&mut v, &n)
-                    }
-                    v.push(0);
-                    s(&mut v, &reason)
-                }
-            }
-            println!("20:{}:{}", hex(&Doc::frame(&fp, &k, &allow).data), hex(&v))
+            frame(&fp, &k, &allow);
         }
     }
     f.components[0].actions[0].body.push(Stmt::Command {
@@ -153,4 +129,58 @@ pub fn cases() {
     });
     e.root = f.components[0].clone();
     table(&f, &e);
+}
+
+pub fn local(fp: &ProgramFootprints, reads: &BTreeSet<String>) {
+    let mut v = vec![];
+    match check_locality(fp, reads) {
+        Locality::ComponentLocal { component } => {
+            v.push(1);
+            s(&mut v, &component)
+        }
+        Locality::WholeProgram { reason } => {
+            v.push(0);
+            s(&mut v, &reason)
+        }
+    }
+    println!("19:{}:{}", hex(&Doc::local(fp, reads).data), hex(&v));
+}
+
+fn member(v: &mut Vec<u8>, n: &str) {
+    if n.is_empty() {
+        v.push(253)
+    }
+    s(v, n)
+}
+
+pub fn frame(fp: &ProgramFootprints, k: &PropertyKind, allow: &[String]) {
+    let mut v = vec![];
+    match check_only_writes(fp, k, allow) {
+        FrameVerdict::Checked { visited, writes } => {
+            v.push(1);
+            v.extend(u64::try_from(visited).unwrap().to_le_bytes());
+            for n in writes {
+                member(&mut v, &n)
+            }
+            v.push(0)
+        }
+        FrameVerdict::Unknown {
+            offending_slot,
+            call_chain,
+            reason,
+        } => {
+            v.push(0);
+            if let Some(slot) = offending_slot {
+                member(&mut v, &slot)
+            } else {
+                v.push(0)
+            }
+            for n in call_chain {
+                member(&mut v, &n)
+            }
+            v.push(0);
+            s(&mut v, &reason)
+        }
+    }
+    println!("20:{}:{}", hex(&Doc::frame(fp, k, allow).data), hex(&v))
 }

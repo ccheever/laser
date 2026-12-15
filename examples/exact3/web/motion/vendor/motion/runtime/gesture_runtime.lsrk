@@ -1,0 +1,759 @@
+// The session publishes an ordered binding only after arena registration.
+// Header 0..8 holds length, binding count, last ID, and optional platform feel.
+// Each binding occupies 224 words. Its first sixteen words hold ID, kind,
+// gesture IDs, node, property, channel, tail counts, orphan bit, hold serials
+// and activation. Then come the program header (38), detents (16), cues
+// (16 x 4), companions (4 x 8), Schmitt sides (16) and live captures.
+const MOTION_RUNTIME_BINDING: u32=224
+
+@export_abi
+fn motion_gesture_runtime_new(edit a: Slice[u64]) -> u32:
+	if a.len<16: return 16
+	for i in 0..<16:
+		a[i]=0
+	a[0]=16
+	return 0
+
+@export_abi
+fn motion_runtime_reserve(a: Slice[u64]) -> u32:
+	if a[0]>0xffffffff-as_u64(MOTION_RUNTIME_BINDING): return 0
+	return as_u32(a[0])+MOTION_RUNTIME_BINDING
+
+fn motion_runtime_at(i: u32) -> u32:
+	return 16+i*MOTION_RUNTIME_BINDING
+
+fn motion_runtime_flag(b: bool) -> u64:
+	if b: return 1
+	return 0
+
+fn motion_runtime_uint(x: f64) -> u64:
+	return as_u64(f64_to_i64_sat(x))
+
+fn motion_runtime_max(x,y: f64) -> f64:
+	if x!=x or x<y: return y
+	return x
+
+fn motion_runtime_clamp(x,lo,hi: f64) -> f64:
+	if x<lo: return lo
+	if x>hi: return hi
+	return x
+
+@export_abi
+fn motion_gesture_runtime_set_platform_feel(edit a: Slice[u64],feel: Slice[f64]) -> unit:
+	a[3]=1
+	for i in 0..<5:
+		a[4+i]=f64_to_bits(feel[i])
+
+@export_abi
+fn motion_gesture_runtime_platform_feel(a: Slice[u64],edit feel: Slice[f64]) -> bool:
+	for i in 0..<5:
+		feel[i]=f64_from_bits(a[4+i])
+	return a[3]!=0
+
+@export_abi
+fn motion_gesture_runtime_next_deadline(arena,reorder: u64) -> u64:
+	if arena==0xffffffffffffffff: return reorder
+	if reorder==0xffffffffffffffff: return arena
+	if f64_from_bits(reorder)<f64_from_bits(arena) or f64_from_bits(arena)!=f64_from_bits(arena): return reorder
+	return arena
+
+fn motion_runtime_program(a: Slice[u64],pid: u64) -> u32:
+	let n=as_u32(a[1])
+	for i in 0..<n:
+		let r=motion_runtime_at(i)
+		if a[r]==pid and a[r+11]==0: return r
+	return 0
+
+@export_abi
+fn motion_runtime_gesture(a: Slice[u64],gid: u64) -> u32:
+	if gid==0: return 0
+	let n=as_u32(a[1])
+	for i in 0..<n:
+		let r=motion_runtime_at(i)
+		if a[r+2]==gid or a[r+3]==gid or a[r+4]==gid:
+			if a[r+11]!=0: return MOTION_NONE
+			return r
+	return 0
+
+@export_abi
+fn motion_gesture_runtime_primary_gesture_id(a: Slice[u64],pid: u32) -> u32:
+	let r=motion_runtime_program(a:,pid: as_u64(pid))
+	if r==0: return 0
+	return as_u32(a[r+2])
+
+@export_abi
+fn motion_gesture_runtime_handoff_detent_bounds(a: Slice[u64],node: u64,edit dst: Slice[f64]) -> bool:
+	let n=as_u32(a[1])
+	for i in 0..<n:
+		let r=motion_runtime_at(i)
+		if a[r+11]==0 and a[r+1]==0 and a[r+5]==node and a[r+7]==1 and f64_from_bits(a[r+20])==4.0 and f64_from_bits(a[r+29])==1.0 and a[r+8]!=0:
+			dst[0]=f64_from_bits(a[r+54])
+			dst[1]=f64_from_bits(a[r+53+as_u32(a[r+8])])
+			return true
+	return false
+
+@export_abi
+fn motion_gesture_runtime_height_program_nodes(a: Slice[u64],edit dst: Slice[u64]) -> u32:
+	let n=as_u32(a[1])
+	var count=0
+	for i in 0..<n:
+		let r=motion_runtime_at(i)
+		if a[r+11]==0 and a[r+1]==0 and a[r+6]==4:
+			dst[count]=a[r+5]
+			count+=1
+	return count
+
+@export_abi
+fn motion_gesture_runtime_register_photo_drag(node: u64,edit row: Slice[f64]) -> u32:
+	return motion_gesture_program_photo_transform(node:,x: 0.0,y: 0.0,low: f64_from_bits(0x36a0000000000000),high: f64_from_bits(0x47efffffe0000000),edit a: row)
+
+// Stage an ordinary program (0), clipped photo (1) or recognizer (2).
+// The caller presents the emitted spec to the K arena, then publishes the
+// returned IDs. A failed reservation never changes the live prefix.
+@export_abi
+fn motion_gesture_runtime_register(edit a: Slice[u64],mode: u32,node: u64,p,d,h,c: Slice[f64],edit spec: Slice[f64]) -> u32:
+	if mode!=2:
+		let code=motion_gesture_program_validate(a: p,d:,h:,c:)
+		if code!=0: return 100+code
+	let r=as_u32(a[0])
+	if a[2]==0xffffffff or a.len-r<MOTION_RUNTIME_BINDING: return 303
+	for j in 0..<MOTION_RUNTIME_BINDING:
+		a[r+j]=0
+	a[r]=a[2]+1
+	a[r+5]=node
+	if mode==2:
+		a[r+1]=2
+		a[r+20]=f64_to_bits(p[4])
+		if a[3]!=0:
+			if spec[0]==0.0: spec[1]=motion_runtime_max(x: spec[1],y: f64_from_bits(a[4]))
+			if spec[0]==2.0: spec[2]=motion_runtime_max(x: spec[2],y: f64_from_bits(a[4]))
+		return 0
+	a[r+1]=motion_runtime_uint(p[0])
+	a[r+5]=motion_gesture_program_node(p)
+	a[r+8]=as_u64(d.len)
+	a[r+9]=as_u64(h.len/4)
+	a[r+10]=as_u64(c.len/8)
+	for i in 0..<38:
+		a[r+16+i]=f64_to_bits(p[i])
+	for i in 0..<d.len:
+		a[r+54+i]=f64_to_bits(d[i])
+	for i in 0..<h.len:
+		a[r+70+i]=f64_to_bits(h[i])
+	for i in 0..<c.len:
+		a[r+134+i]=f64_to_bits(c[i])
+	if p[0]==0.0:
+		a[r+6]=motion_runtime_uint(p[1])
+		a[r+7]=motion_runtime_uint(p[2])
+		if p[2]==3.0:
+			let _=motion_gesture_spec_pinch(edit dst: spec)
+		else if p[2]==4.0:
+			let _=motion_gesture_spec_rotate(edit dst: spec)
+		else:
+			let _=motion_gesture_spec_pan(axes: as_u32(a[r+7]),edit dst: spec)
+		if a[3]!=0 and p[13]==1.0: a[r+30]=a[5]
+	else:
+		let _=motion_gesture_spec_pan(axes: 2,edit dst: spec)
+		spec[4]=2.0
+	if a[3]!=0 and spec[0]==2.0: spec[2]=f64_from_bits(a[4])
+	if mode==1:
+		for i in 0..<4:
+			a[r+37+i]=0
+	else if a[3]!=0 and p[21]==0.0:
+		a[r+37]=f64_to_bits(1.0)
+		for j in 0..<3:
+			a[r+38+j]=a[6+j]
+	return 0
+
+@export_abi
+fn motion_runtime_publish(edit a: Slice[u64],ids: Slice[u64]) -> u32:
+	let r=as_u32(a[0])
+	for i in 0..<3:
+		a[r+2+i]=ids[i]
+	a[0]=a[0]+as_u64(MOTION_RUNTIME_BINDING)
+	a[1]=a[1]+1
+	a[2]=a[r]
+	return as_u32(a[2])
+
+// Rust removes program records and unregisters only explicit recognizer
+// clauses on a clause failure. A surviving arena ID with a stale program
+// index must still fail dispatch. Relation failures keep the whole batch.
+@export_abi
+fn motion_runtime_rollback(edit a: Slice[u64],start: u32,edit ids: Slice[u64]) -> u32:
+	let n=as_u32(a[1])
+	var keep=start
+	var count=0
+	for i in start..<n:
+		let r=motion_runtime_at(i)
+		if a[r+1]==2:
+			ids[count]=a[r+2]
+			count+=1
+		else:
+			let dst=motion_runtime_at(keep)
+			for j in 0..<MOTION_RUNTIME_BINDING:
+				a[dst+j]=a[r+j]
+			a[dst+11]=1
+			keep+=1
+	a[0]=as_u64(motion_runtime_at(keep))
+	a[1]=as_u64(keep)
+	return count
+
+@export_abi
+fn motion_gesture_runtime_register_dsl(a: Slice[u64],start,i,j: u32) -> u64:
+	let left=a[motion_runtime_at(start+i)+2]
+	let right=a[motion_runtime_at(start+j)+2]
+	return left|(right<<32)
+
+@export_abi
+fn motion_gesture_runtime_detach_node(a: Slice[u64],node: u64,edit ids: Slice[u64]) -> u32:
+	let n=as_u32(a[1])
+	var count=0
+	for i in 0..<n:
+		let r=motion_runtime_at(i)
+		if a[r+5]==node and a[r+11]==0:
+			ids[count]=a[r]
+			count+=1
+	return count
+
+
+// Requests use [op,node,property,serial,value(5),extra(7)]. Header words
+// are the end cursor, timestamp, program ID and a continuation tag.
+// A hold start suspends dispatch until its result is available.
+@export_abi
+fn motion_runtime_capacity() -> u32:
+	return 4+16*(12+MOTION_GESTURE_TYPES_MAX_HAPTIC_THRESHOLDS+2*MOTION_GESTURE_TYPES_MAX_COMPANIONS)
+
+fn motion_runtime_reset(edit q: Slice[u64],pid: u64,now: f64) -> unit:
+	q[0]=4
+	q[1]=f64_to_bits(now)
+	q[2]=pid
+	q[3]=0
+
+fn motion_runtime_put(edit dst: Slice[u64],at: u32,v: MotionValue) -> unit:
+	dst[at]=f64_to_bits(v.x)
+	dst[at+1]=f64_to_bits(v.y)
+	dst[at+2]=f64_to_bits(v.z)
+	dst[at+3]=f64_to_bits(v.w)
+	dst[at+4]=motion_runtime_flag(v.oklab)
+
+fn motion_runtime_value(a: Slice[u64],at: u32) -> MotionValue:
+	return MotionValue(x: f64_from_bits(a[at]),y: f64_from_bits(a[at+1]),z: f64_from_bits(a[at+2]),w: f64_from_bits(a[at+3]),oklab: a[at+4]!=0)
+
+fn motion_runtime_emit(edit q: Slice[u64],op,node,p,serial: u64,v: MotionValue) -> u32:
+	let j=as_u32(q[0])
+	q[j]=op
+	q[j+1]=node
+	q[j+2]=p
+	q[j+3]=serial
+	let _=motion_runtime_put(edit dst: q,at: j+4,v:)
+	for i in 9..<16:
+		q[j+i]=0
+	q[0]=q[0]+16
+	return j
+
+fn motion_runtime_request(edit q: Slice[u64],op,node,p,serial: u64) -> unit:
+	let _=motion_runtime_emit(edit q:,op:,node:,p:,serial:,v: motion_value_zero())
+
+fn motion_runtime_life(edit q: Slice[u64],node,p,kind: u64,target: MotionValue,has,committed: bool,vx,vy: f64) -> unit:
+	let j=motion_runtime_emit(edit q:,op: 13,node:,p:,serial: kind,v: target)
+	q[j+9]=motion_runtime_flag(has)
+	q[j+10]=motion_runtime_flag(committed)
+	q[j+11]=f64_to_bits(vx)
+	q[j+12]=f64_to_bits(vy)
+
+fn motion_runtime_phase(edit q: Slice[u64],node,p,kind: u64) -> unit:
+	let _=motion_runtime_life(edit q:,node:,p:,kind:,target: motion_value_zero(),has: false,committed: false,vx: 0.0,vy: 0.0)
+
+fn motion_runtime_release(a: Slice[u64],r: u32,edit q: Slice[u64],p,serial: u64,v: MotionValue) -> unit:
+	let j=motion_runtime_emit(edit q:,op: 8,node: a[r+5],p:,serial:,v:)
+	for i in 0..<4:
+		q[j+9+i]=a[r+37+i]
+
+fn motion_runtime_commit(edit q: Slice[u64],node,tag: u64,x,y,s,vx,vy,vs: f64) -> unit:
+	var numbers: FixedArray[f64,6]=fixed_new()
+	numbers[0]=x
+	numbers[1]=y
+	numbers[2]=s
+	numbers[3]=vx
+	numbers[4]=vy
+	numbers[5]=vs
+	if not motion_gesture_commit_is_valid(tag: as_u32(tag),numbers: numbers.as_slice(),item: b"",before: b"",source: b"",target: b"",has_before: false): return
+	let j=motion_runtime_emit(edit q:,op: 15,node:,p: tag,serial: 0,v: motion_value_new(x:,y:))
+	q[j+9]=f64_to_bits(s)
+	q[j+10]=f64_to_bits(vx)
+	q[j+11]=f64_to_bits(vy)
+	q[j+12]=f64_to_bits(vs)
+
+fn motion_runtime_input(ch,p: u64,ev: Slice[u64]) -> MotionPoint:
+	let x=f64_from_bits(ev[7])
+	let y=f64_from_bits(ev[8])
+	if ev[4]==2:
+		if ch==0: return MotionPoint(x:,y: 0.0)
+		if ch==1: return MotionPoint(x: y,y: 0.0)
+		if ch==2: return MotionPoint(x:,y:)
+	if ev[4]==3 and ch==3: return MotionPoint(x: x-1.0,y: 0.0)
+	if ev[4]==4 and ch==4:
+		if p==2: return MotionPoint(x: x*57.29577951308232,y: 0.0)
+		return MotionPoint(x:,y: 0.0)
+	return MotionPoint(x: 0.0,y: 0.0)
+
+fn motion_runtime_read(p,ch: u64,v: MotionValue) -> f64:
+	if p==0 and ch==1: return v.y
+	return v.x
+
+fn motion_runtime_patch(p,ch: u64,v: MotionValue,x: f64) -> MotionValue:
+	if p!=0: return motion_value_scalar(x)
+	if ch==1: return motion_value_four(x: v.x,y: x,z: v.z,w: v.w)
+	return motion_value_four(x:,y: v.y,z: v.z,w: v.w)
+
+// Direction-sensitive Schmitt crossings. A stable insertion sort keeps
+// equal-distance cues in their declaration order, including reversals.
+fn motion_runtime_side(x,v,h: f64) -> u64:
+	if x<v-h: return 0
+	if x>v+h: return 2
+	return 1
+
+fn motion_runtime_haptics(edit a: Slice[u64],r: u32,x: f64,edit q: Slice[u64]) -> unit:
+	facets no_gc, fuel
+	let n=as_u32(a[r+9])
+	let prev=f64_from_bits(a[r+196])
+	var order: FixedArray[u32,16]=fixed_new()
+	var distance: FixedArray[f64,16]=fixed_new()
+	var count=0
+	for i in 0..<n:
+		let j=r+70+4*i
+		let side=a[r+166+i]
+		let v=f64_from_bits(a[j])
+		let h=f64_from_bits(a[j+2])
+		let dir=f64_from_bits(a[j+3])
+		let up=side==0 and x>=v
+		let down=side==2 and x<=v
+		if up or down or side==1:
+			a[r+166+i]=motion_runtime_side(x:,v:,h:)
+		if (up and dir!=1.0) or (down and dir!=0.0):
+			let d=motion_magnitude(v-prev)
+			var k=count
+			while k>0 and distance[k-1]>d:
+				order[k]=order[k-1]
+				distance[k]=distance[k-1]
+				k=k-1
+			distance[k]=d
+			order[k]=j
+			count+=1
+	a[r+196]=f64_to_bits(x)
+	let total=count
+	for i in 0..<total:
+		let kind=motion_runtime_uint(f64_from_bits(a[order[i]+1]))
+		let _=motion_runtime_request(edit q:,op: 14,node: a[r+5],p: kind,serial: 0)
+
+@export_abi
+fn motion_runtime_companion(a: Slice[u64],r,i: u32) -> u64:
+	let j=r+134+8*i
+	return motion_runtime_uint(f64_from_bits(a[j+1]))|(motion_runtime_uint(f64_from_bits(a[j+2]))<<32)
+
+fn motion_runtime_companions(a: Slice[u64],r: u32,env: Slice[u64],edit q: Slice[u64]) -> unit:
+	let n=as_u32(a[r+10])
+	for i in 0..<n:
+		let j=r+134+8*i
+		let node=motion_runtime_companion(a:,r:,i:)
+		let p=motion_runtime_uint(f64_from_bits(a[j]))
+		var m: FixedArray[f64,5]=fixed_new()
+		for k in 0..<5:
+			m[k]=f64_from_bits(a[j+3+k])
+		let x=motion_range_map_eval(m: m.as_slice(),x: f64_from_bits(a[r+196]))
+		let y=motion_program_cap(x:,f: motion_program_floors(as_u32(p)))
+		let v=motion_value_scalar(y)
+		if env[32+i]!=0:
+			let _=motion_runtime_emit(edit q:,op: 10,node:,p:,serial: 0,v:)
+		let _=motion_runtime_emit(edit q:,op: 12,node:,p:,serial: 0,v:)
+
+fn motion_runtime_take_single(edit a: Slice[u64],r: u32,ev,env: Slice[u64],edit q: Slice[u64]) -> unit:
+	let node=a[r+5]
+	let p=a[r+6]
+	let ch=a[r+7]
+	let v=motion_runtime_value(a: env,at: 19)
+	let caught=motion_runtime_read(p:,ch:,v:)
+	let input=motion_runtime_input(ch:,p:,ev:)
+	let bounds=f64_from_bits(a[r+21])
+	var low=f64_from_bits(a[r+22])
+	var high=f64_from_bits(a[r+23])
+	let rest=f64_from_bits(a[r+29])==2.0 and f64_from_bits(a[r+33])!=0.0 and motion_magnitude(caught)>=f64_from_bits(a[r+31])
+	if bounds==0.0:
+		low=f64_from_bits(0xfff0000000000000)
+		high=f64_from_bits(0x7ff0000000000000)
+	else if bounds==1.0 or rest:
+		if caught<low: low=caught
+		if caught>high: high=caught
+	var origin=caught
+	if bounds==2.0:
+		origin=motion_gesture_program_rubber_band_inv(presented: caught,low:,high:,resistance: f64_from_bits(a[r+24]))
+	a[r+12]=env[18]
+	a[r+15]=1
+	let _=motion_runtime_put(edit dst: a,at: r+182,v:)
+	a[r+192]=f64_to_bits(caught)
+	a[r+193]=f64_to_bits(origin)
+	a[r+194]=f64_to_bits(input.x)
+	a[r+195]=f64_to_bits(input.y)
+	a[r+196]=f64_to_bits(caught)
+	a[r+197]=f64_to_bits(low)
+	a[r+198]=f64_to_bits(high)
+	let n=as_u32(a[r+9])
+	for i in 0..<n:
+		let j=r+70+4*i
+		a[r+166+i]=motion_runtime_side(x: caught,v: f64_from_bits(a[j]),h: f64_from_bits(a[j+2]))
+	let _=motion_runtime_phase(edit q:,node:,p:,kind: 0)
+	let _=motion_runtime_emit(edit q:,op: 12,node:,p:,serial: 0,v:)
+	let _=motion_runtime_companions(a: a.tail(0),r:,env:,edit q:)
+
+fn motion_runtime_change_single(edit a: Slice[u64],r: u32,ev,env: Slice[u64],edit q: Slice[u64]) -> unit:
+	let node=a[r+5]
+	let p=a[r+6]
+	let ch=a[r+7]
+	let input=motion_runtime_input(ch:,p:,ev:)
+	let gain=f64_from_bits(a[r+19])
+	let dx=(input.x-f64_from_bits(a[r+194]))*gain
+	let dy=(input.y-f64_from_bits(a[r+195]))*gain
+	let caught=motion_runtime_value(a: a.tail(0),at: r+182)
+	var v=motion_value_four(x: caught.x+dx,y: caught.y+dy,z: caught.z,w: caught.w)
+	if ch!=2:
+		var b: FixedArray[f64,8]=fixed_new()
+		for i in 0..<8:
+			b[i]=f64_from_bits(a[r+21+i])
+		let z=motion_program_eval_bounds(caught: f64_from_bits(a[r+192]),origin: f64_from_bits(a[r+193]),delta: dx,b: b.as_slice(),p: as_u32(p),low: f64_from_bits(a[r+197]),high: f64_from_bits(a[r+198]))
+		a[r+197]=f64_to_bits(z.y)
+		a[r+198]=f64_to_bits(z.z)
+		let _=motion_runtime_haptics(edit a:,r:,x: z.x,edit q:)
+		v=motion_runtime_patch(p:,ch:,v: caught,x: z.x)
+	let _=motion_runtime_emit(edit q:,op: 6,node:,p:,serial: a[r+12],v:)
+	let _=motion_runtime_phase(edit q:,node:,p:,kind: 1)
+	let _=motion_runtime_emit(edit q:,op: 12,node:,p:,serial: 0,v:)
+	if ch!=2:
+		let _=motion_runtime_companions(a: a.tail(0),r:,env:,edit q:)
+
+
+// Feedback 0 is engine time. 1..3 are observed slots, 4..9 the
+// optional target, 10..12 live serial flags, and 13..17 velocities.
+// A takeover supplies primary, scale and rotate at 18, 24 and 30.
+fn motion_runtime_end_single(a: Slice[u64],r: u32,env: Slice[u64],edit q: Slice[u64]) -> unit:
+	let node=a[r+5]
+	let p=a[r+6]
+	let ch=a[r+7]
+	let v=motion_program_velocity(p: as_u32(p),ch: as_u32(ch),x: f64_from_bits(env[13]),y: f64_from_bits(env[14]))
+	let speed=motion_runtime_read(p:,ch:,v:)
+	let last=f64_from_bits(a[r+196])
+	let rule=f64_from_bits(a[r+29])
+	let tau=f64_from_bits(a[r+30])
+	var scalar=last
+	var chosen=false
+	var committed=false
+	var tag: u64=99
+	if rule==0.0:
+		if p==4: tag=3
+	else if rule==1.0:
+		var d: FixedArray[f64,16]=fixed_new()
+		let count=as_u32(a[r+8])
+		for i in 0..<count:
+			d[i]=f64_from_bits(a[r+54+i])
+		scalar=motion_program_detent(current: last,velocity: speed,tau:,d: d.as_slice().take(count))
+		committed=true
+		chosen=true
+		tag=2
+		if p==4: tag=3
+	else:
+		let projected=last+speed*tau
+		let threshold=f64_from_bits(a[r+31])
+		let dir=f64_from_bits(a[r+32])
+		committed=(dir==0.0 and projected>=threshold) or (dir==1.0 and projected<=0.0-threshold) or (dir==2.0 and motion_magnitude(projected)>=threshold)
+		if committed:
+			chosen=f64_from_bits(a[r+33])!=0.0
+			scalar=f64_from_bits(a[r+34])
+			if dir==2.0:
+				scalar=motion_magnitude(scalar)
+				if (f64_to_bits(projected)>>63)!=0: scalar=f64_from_bits(f64_to_bits(scalar)|0x8000000000000000)
+			else if dir==1.0 and scalar>0.0: scalar=0.0-scalar
+			if p==0:
+				tag=1
+				if dir==0.0 or (dir==2.0 and projected>=0.0): tag=0
+		else:
+			chosen=f64_from_bits(a[r+35])!=0.0
+			scalar=f64_from_bits(a[r+36])
+	var target=motion_value_zero()
+	var has=false
+	if chosen:
+		var base=motion_runtime_value(a:,at: r+182)
+		if env[4]!=0: base=motion_runtime_value(a: env,at: 5)
+		let value=motion_runtime_patch(p:,ch:,v: base,x: scalar)
+		if env[10]!=0 and f64_from_bits(q[1])>=f64_from_bits(env[0]) and motion_value_fits(v: value,p: as_u32(p)):
+			let _=motion_runtime_request(edit q:,op: 1,node: 0,p: 0,serial: 0)
+			let _=motion_runtime_emit(edit q:,op: 2,node:,p:,serial: 0,v: value)
+			target=value
+			has=true
+	let _=motion_runtime_release(a:,r:,edit q:,p:,serial: a[r+12],v:)
+	let _=motion_runtime_life(edit q:,node:,p:,kind: 2,target:,has:,committed:,vx: v.x,vy: v.y)
+	if tag<4:
+		if tag==3: scalar=motion_runtime_clamp(x: scalar,lo: 0.0,hi: f64_from_bits(0x47efffffe0000000))
+		if tag<2:
+			let _=motion_runtime_commit(edit q:,node:,tag:,x: 0.0,y: 0.0,s: 0.0,vx: 0.0,vy: 0.0,vs: 0.0)
+		else:
+			let _=motion_runtime_commit(edit q:,node:,tag:,x: scalar,y: speed,s: 0.0,vx: 0.0,vy: 0.0,vs: 0.0)
+
+// Pair state retains exact starts for stale-token checks. Offsets 192..204
+// store anchor focal, previous pan, pinch, rotation, three active flags,
+// current translation, scale and degrees. The live anchor is updated by
+// incremental pan deltas and re-established for each joining recognizer.
+fn motion_runtime_take_pair(edit a: Slice[u64],r: u32,ev,env: Slice[u64],edit q: Slice[u64]) -> unit:
+	let node=a[r+5]
+	a[r+12]=env[18]
+	a[r+13]=env[24]
+	a[r+14]=env[30]
+	a[r+15]=1
+	for i in 0..<5:
+		a[r+182+i]=env[19+i]
+		a[r+187+i]=env[25+i]
+	a[r+192]=ev[5]
+	a[r+193]=ev[6]
+	if ev[4]<2:
+		a[r+192]=a[r+17]
+		a[r+193]=a[r+18]
+	a[r+194]=0
+	a[r+195]=0
+	a[r+196]=f64_to_bits(1.0)
+	a[r+197]=0
+	if ev[4]==4: a[r+197]=ev[7]
+	for j in 0..<3:
+		a[r+198+j]=motion_runtime_flag(a[r+2+j]==ev[0])
+	a[r+201]=env[19]
+	a[r+202]=env[20]
+	var scale=f64_from_bits(env[25])
+	if a[r+4]!=0: scale=motion_runtime_max(x: scale,y: 0.0001)
+	a[r+203]=f64_to_bits(scale)
+	a[r+204]=env[31]
+	let _=motion_runtime_phase(edit q:,node:,p: 0,kind: 0)
+	let _=motion_runtime_emit(edit q:,op: 12,node:,p: 0,serial: 0,v: motion_runtime_value(a: env,at: 19))
+	let _=motion_runtime_emit(edit q:,op: 12,node:,p: 1,serial: 0,v: motion_value_scalar(scale))
+
+fn motion_runtime_join(edit a: Slice[u64],r: u32,ev: Slice[u64]) -> unit:
+	for i in 0..<3:
+		if a[r+2+i]==ev[0]:
+			a[r+198+i]=1
+			if ev[4]==as_u64(2+i):
+				a[r+192]=ev[5]
+				a[r+193]=ev[6]
+				if i==0:
+					a[r+194]=ev[7]
+					a[r+195]=ev[8]
+				else: a[r+195+i]=ev[7]
+
+fn motion_runtime_change_pair(edit a: Slice[u64],r: u32,ev: Slice[u64],edit q: Slice[u64]) -> unit:
+	let node=a[r+5]
+	let cx=f64_from_bits(a[r+17])
+	let cy=f64_from_bits(a[r+18])
+	let fx=f64_from_bits(ev[5])-cx
+	let fy=f64_from_bits(ev[6])-cy
+	var x=f64_from_bits(a[r+201])
+	var y=f64_from_bits(a[r+202])
+	var scale=f64_from_bits(a[r+203])
+	if ev[4]==2:
+		let dx=f64_from_bits(ev[7])-f64_from_bits(a[r+194])
+		let dy=f64_from_bits(ev[8])-f64_from_bits(a[r+195])
+		a[r+194]=ev[7]
+		a[r+195]=ev[8]
+		x=x+dx
+		y=y+dy
+		a[r+192]=f64_to_bits(f64_from_bits(a[r+192])+dx)
+		a[r+193]=f64_to_bits(f64_from_bits(a[r+193])+dy)
+	else if ev[4]==3:
+		let ratio=motion_runtime_max(x: f64_from_bits(ev[7])/motion_runtime_max(x: f64_from_bits(a[r+196]),y: 0.000001),y: 0.000001)
+		a[r+196]=ev[7]
+		let low=f64_from_bits(a[r+22])
+		let high=f64_from_bits(a[r+23])
+		let resistance=f64_from_bits(a[r+24])
+		var next=motion_runtime_clamp(x: scale*ratio,lo: low,hi: high)
+		var denom=scale
+		if a[r+4]!=0:
+			let raw=motion_gesture_program_scale_rubber_band_inv(x: scale,low:,high:,resistance:)
+			next=motion_gesture_program_scale_rubber_band(x: raw*ratio,low:,high:,resistance:)
+			denom=motion_runtime_max(x: scale,y: 0.000001)
+		let k=next/denom
+		x=fx-k*(f64_from_bits(a[r+192])-cx-x)
+		y=fy-k*(f64_from_bits(a[r+193])-cy-y)
+		scale=next
+		a[r+192]=ev[5]
+		a[r+193]=ev[6]
+	else if ev[4]==4:
+		let delta=f64_from_bits(ev[7])-f64_from_bits(a[r+197])
+		a[r+197]=ev[7]
+		let degrees=f64_from_bits(a[r+204])+delta*57.29577951308232
+		a[r+204]=f64_to_bits(degrees)
+		let sin=motion_math_sin(delta)
+		let cos=motion_math_cos(delta)
+		let vx=x-fx
+		let vy=y-fy
+		x=fx+vx*cos-vy*sin
+		y=fy+vx*sin+vy*cos
+		if a[r+14]!=0:
+			let angle=motion_value_scalar(degrees)
+			let _=motion_runtime_emit(edit q:,op: 6,node:,p: 2,serial: a[r+14],v: angle)
+			let _=motion_runtime_emit(edit q:,op: 12,node:,p: 2,serial: 0,v: angle)
+	a[r+201]=f64_to_bits(x)
+	a[r+202]=f64_to_bits(y)
+	a[r+203]=f64_to_bits(scale)
+	let t=motion_value_four(x:,y:,z: f64_from_bits(a[r+184]),w: f64_from_bits(a[r+185]))
+	let s=motion_value_scalar(scale)
+	let j=motion_runtime_emit(edit q:,op: 7,node:,p: 0,serial: a[r+12],v: t)
+	q[j+9]=f64_to_bits(scale)
+	q[j+10]=a[r+13]
+	let _=motion_runtime_emit(edit q:,op: 12,node:,p: 0,serial: 0,v: t)
+	let _=motion_runtime_emit(edit q:,op: 12,node:,p: 1,serial: 0,v: s)
+
+fn motion_runtime_end_pair(edit a: Slice[u64],r: u32,ev,env: Slice[u64],edit q: Slice[u64]) -> unit:
+	for i in 0..<3:
+		if ev[0]==a[r+2+i]: a[r+198+i]=0
+	if a[r+198]!=0 or a[r+199]!=0 or a[r+200]!=0: return
+	a[r+15]=0
+	let node=a[r+5]
+	let vx=motion_program_speed(f64_from_bits(env[13]))
+	let vy=motion_program_speed(f64_from_bits(env[14]))
+	let vs=motion_program_speed(f64_from_bits(env[15]))
+	let scale=motion_runtime_clamp(x: f64_from_bits(a[r+203]),lo: f64_from_bits(a[r+22]),hi: f64_from_bits(a[r+23]))
+	var x=f64_from_bits(a[r+201])
+	var y=f64_from_bits(a[r+202])
+	if f64_from_bits(a[r+50])!=0.0:
+		x=motion_runtime_clamp(x:,lo: f64_from_bits(a[r+46]),hi: f64_from_bits(a[r+47]))
+		y=motion_runtime_clamp(x: y,lo: f64_from_bits(a[r+48]),hi: f64_from_bits(a[r+49]))
+	var base=motion_runtime_value(a: a.tail(0),at: r+182)
+	if env[4]!=0: base=motion_runtime_value(a: env,at: 5)
+	let t=motion_value_four(x:,y:,z: base.z,w: base.w)
+	let s=motion_value_scalar(scale)
+	let _=motion_runtime_request(edit q:,op: 1,node: 0,p: 0,serial: 0)
+	for i in 0..<3:
+		if a[r+12+i]!=0 and env[10+i]!=0:
+			var target=t
+			var v=motion_value_new(x: vx,y: vy)
+			if i==1:
+				target=s
+				v=motion_value_scalar(vs)
+			if i==2:
+				target=motion_value_scalar(f64_from_bits(a[r+204]))
+				v=motion_value_scalar(motion_program_speed(f64_from_bits(env[16])))
+			let _=motion_runtime_emit(edit q:,op: 2,node:,p: as_u64(i),serial: 0,v: target)
+			let _=motion_runtime_release(a: a.tail(0),r:,edit q:,p: as_u64(i),serial: a[r+12+i],v:)
+	let _=motion_runtime_life(edit q:,node:,p: 0,kind: 2,target: t,has: true,committed: true,vx:,vy:)
+	let _=motion_runtime_life(edit q:,node:,p: 1,kind: 2,target: s,has: true,committed: true,vx: vs,vy: 0.0)
+	let _=motion_runtime_commit(edit q:,node:,tag: 4,x:,y:,s: scale,vx:,vy:,vs:)
+
+
+fn motion_runtime_cancel(edit a: Slice[u64],r: u32,env: Slice[u64],strict: bool,edit q: Slice[u64]) -> unit:
+	if a[r+15]==0: return
+	let node=a[r+5]
+	let p=a[r+6]
+	a[r+15]=0
+	if a[r+1]==1:
+		for i in 0..<3:
+			if env[10+i]!=0 and a[r+12+i]!=0:
+				let _=motion_runtime_request(edit q:,op: 9,node:,p: as_u64(i),serial: a[r+12+i])
+	else:
+		let _=motion_runtime_request(edit q:,op: 9,node:,p:,serial: a[r+12])
+		q[as_u32(q[0])-7]=motion_runtime_flag(strict)
+	let _=motion_runtime_phase(edit q:,node:,p:,kind: 3)
+
+@export_abi
+fn motion_runtime_recognizer(edit a: Slice[u64],r: u32,serial: u64) -> unit:
+	a[r+12]=serial
+	a[r+15]=motion_runtime_flag(serial!=0)
+
+@export_abi
+fn motion_runtime_event_time(event,engine: f64) -> f64:
+	return motion_runtime_max(x: event,y: engine)
+
+@export_abi
+fn motion_runtime_event(edit a: Slice[u64],r: u32,ev,env: Slice[u64],edit q: Slice[u64]) -> u32:
+	let now=motion_runtime_event_time(event: f64_from_bits(ev[3]),engine: f64_from_bits(env[0]))
+	let _=motion_runtime_reset(edit q:,pid: a[r],now:)
+	if r==0: return 0
+	let node=a[r+5]
+	let p=a[r+6]
+	let pair=a[r+1]==1
+	if a[r+1]==2:
+		let _=motion_runtime_request(edit q:,op: 11,node:,p:,serial: a[r+12])
+		return 0
+	if ev[2]==0:
+		if pair:
+			if a[r+15]!=0:
+				let _=motion_runtime_join(edit a:,r:,ev:)
+			else:
+				if env[1]==0: return 400
+				if env[2]==0: return 401
+				let _=motion_runtime_request(edit q:,op: 4,node:,p: 0,serial: 0)
+				if a[r+4]!=0 and env[3]!=0:
+					let _=motion_runtime_request(edit q:,op: 5,node:,p: 2,serial: 0)
+				q[3]=2
+		else:
+			if env[1]==0:
+				if f64_from_bits(a[r+41])==0.0: return 400+as_u32(p)
+				let initial=MotionValue(x: f64_from_bits(a[r+42]),y: f64_from_bits(a[r+43]),z: f64_from_bits(a[r+44]),w: f64_from_bits(a[r+45]),oklab: f64_from_bits(a[r+53])!=0.0)
+				let _=motion_runtime_request(edit q:,op: 1,node: 0,p: 0,serial: 0)
+				let _=motion_runtime_emit(edit q:,op: 2,node:,p:,serial: 0,v: initial)
+			let _=motion_runtime_request(edit q:,op: 3,node:,p:,serial: 0)
+			q[3]=1
+	else if a[r+15]!=0:
+		if ev[2]==3:
+			let _=motion_runtime_cancel(edit a:,r:,env:,strict: true,edit q:)
+		else if ev[2]==1:
+			if pair:
+				let _=motion_runtime_change_pair(edit a:,r:,ev:,edit q:)
+			else:
+				let _=motion_runtime_change_single(edit a:,r:,ev:,env:,edit q:)
+		else if pair:
+			let _=motion_runtime_end_pair(edit a:,r:,ev:,env:,edit q:)
+		else:
+			a[r+15]=0
+			let _=motion_runtime_end_single(a: a.tail(0),r:,env:,edit q:)
+	return 0
+
+@export_abi
+fn motion_runtime_acquire(edit a: Slice[u64],r: u32,ev,env: Slice[u64],edit q: Slice[u64]) -> u32:
+	let mode=q[3]
+	q[3]=0
+	if env[18]==0: return 400+as_u32(a[r+6])
+	if mode==2:
+		let _=motion_runtime_take_pair(edit a:,r:,ev:,env:,edit q:)
+	else:
+		let _=motion_runtime_take_single(edit a:,r:,ev:,env:,edit q:)
+	return 0
+
+@export_abi
+fn motion_runtime_find(a: Slice[u64],pid: u32) -> u32:
+	return motion_runtime_program(a:,pid: as_u64(pid))
+
+@export_abi
+fn motion_gesture_runtime_unregister(edit a: Slice[u64],r: u32,arena_now: f64,env: Slice[u64],edit q: Slice[u64]) -> unit:
+	let now=motion_runtime_event_time(event: arena_now,engine: f64_from_bits(env[0]))
+	let _=motion_runtime_reset(edit q:,pid: a[r],now:)
+	if r==0: return
+	for i in 0..<3:
+		if a[r+2+i]!=0:
+			let _=motion_runtime_request(edit q:,op: 16,node: 0,p: 0,serial: a[r+2+i])
+	let _=motion_runtime_cancel(edit a:,r:,env:,strict: false,edit q:)
+	let end=as_u32(a[0])-MOTION_RUNTIME_BINDING
+	for j in r..<end:
+		a[j]=a[j+MOTION_RUNTIME_BINDING]
+	a[0]=as_u64(end)
+	a[1]=a[1]-1
+
+// Low byte first. 1 down, 2 step, 3 advance, 4 disable, 5 enable,
+// 6 dispatch, 7 dispatch ignoring errors, 8 advance reorder, 9 detach.
+@export_abi
+fn motion_gesture_runtime_step_down() -> u32:
+	return 0x0601
+
+@export_abi
+fn motion_gesture_runtime_step() -> u32:
+	return 0x0602
+
+@export_abi
+fn motion_gesture_runtime_advance() -> u32:
+	return 0x080603
+
+@export_abi
+fn motion_gesture_runtime_cancel_node() -> u32:
+	return 0x070504

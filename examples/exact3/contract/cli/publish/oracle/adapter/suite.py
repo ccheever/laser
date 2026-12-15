@@ -2,8 +2,34 @@ from pathlib import Path
 import re,os,subprocess,shlex
 from .install import install
 from .resume import resume
+from .trace import start,finish,all_entries
+from collections import Counter
+from hashlib import sha256
+
+def outcomes(text):
+    # Namespace repeated libtest names by Cargo target, not binary hash.
+    target=''
+    rows=Counter()
+    for line in text.splitlines():
+        if m:=re.match(r' +Running (.*?) \(',line):
+            target=m[1]
+        if m:=re.match(r'test (\S+)(?: - should panic)? \.\.\. (ok|FAILED|ignored)',line):
+            rows[f'{target} {m[1]} {m[2]}']+=1
+    return rows
+
+def difference(before,after):
+    return dict(stock_only=sorted((before-after).elements()),adapter_only=sorted((after-before).elements()))
+
+def verify_comparison():
+    a=outcomes("     Running tests/a.rs (bin)\ntest x ... ok\ntest y ... FAILED\ntest z ... ignored")
+    assert len(a)==3 and not any(difference(a,a).values())
+    for other in [list(a)[1:],list(a)+['new FAILED'],[v.replace(' ok',' FAILED') for v in a]]:
+        assert any(difference(a,Counter(other)).values())
+
 
 def suites(root,work,tree,rust,run,results,clean):
+    verify_comparison()
+    observations={}
     env=os.environ
     env['CARGO_TARGET_DIR']=str(tree/'target')
     ex=tree/'contract/cli/examples'
@@ -12,16 +38,29 @@ def suites(root,work,tree,rust,run,results,clean):
     cargo=['cargo','test','--offline','--locked','--no-fail-fast','-p','contract','-p','exact-agent-mcp','--','--test-threads=2']
     def one(name,args):
         print(name,flush=True)
+        if name!='stock_suite': trace=start(work)
         p=subprocess.run(args,cwd=tree,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         code,text=p.returncode,p.stdout
         (work/(name+'.log')).write_text(text)
         entry=dict(name=name,command=shlex.join(args),exit=code,cwd='$WORK/tree')
         results['rungs']['3'].append(entry)
         if code:
-            results['failed_steps'].append(name)
+            if name not in ('stock_suite','adapter_suite'):
+                results['failed_steps'].append(name)
             entry['output']=clean(text[-1100:])
             if 'test result:' not in text: raise RuntimeError(entry['output'])
         text,retries=resume(tree,work,name,text)
+        if name!='stock_suite':
+            # game_shortcut_warnings returns before keys() without a keys
+            # file. The independent adapter observations require all eight
+            # and exercise both readers against their pinned replacements.
+            required=all_entries-{'keys'}
+            if name!='adapter_suite': required=required-{'shape'}
+            if not finish(trace,entry,required):
+                results['failed_steps'].append(name+' K entry proof')
+        observations[name]=outcomes(text)
+        entry['outcomes_sha256']=sha256(repr(sorted(observations[name].items())).encode()).hexdigest()
+        entry['aborted_tests']=sorted(r['aborted'] for r in retries if 'aborted' in r)
         if retries:
             for attempt in retries:
                 if 'output' in attempt: attempt['output']=clean(attempt['output'])
@@ -48,14 +87,24 @@ def suites(root,work,tree,rust,run,results,clean):
     limited=one('assigned_and_recovery',focus)
     if len(limited['assigned'])!=6: results['failed_steps'].append('assigned tests missing')
     adapted=one('adapter_suite',cargo)
-    results['integration_delta']={key:sorted(set(a['failures'])-set(b['failures'])) for key,a,b in
-                                  [('stock_only',stock,adapted),('adapter_only',adapted,stock)]}
+    delta=difference(observations['stock_suite'],observations['adapter_suite'])
+    for field in ('exit','aborts','aborted_tests','contract','exact-agent-mcp','assigned'):
+        if stock.get(field)!=adapted.get(field):
+            delta[field]=[stock.get(field),adapted.get(field)]
+    results['integration_delta']=delta
+    if any(delta.values()): results['failed_steps'].append('stock/adapter outcomes differ')
     for entry in [stock,adapted]:
-        if not entry.get('exact-agent-mcp',{}).get('ok'): results['failed_steps'].append('missing dependent')
-
+        dep=entry.get('exact-agent-mcp',{})
+        if not dep.get('ok') or dep.get('FAILED'): results['failed_steps'].append('missing or failing dependent')
+        if len(entry['assigned'])!=6: results['failed_steps'].append('missing assigned cases')
+        if entry['exit'] and (entry['exit']!=101 or not (entry['failures'] or entry['aborted_tests'])):
+            results['failed_steps'].append('unexpected Cargo exit')
+    results['integration_red']=[e['name'] for e in (stock,adapted) if e['exit']]
+    print('Full integration failures',results['integration_red'],'delta',delta,flush=True)
     entries(root,work,tree,run,results,True)
     from .agent import join_agent
     join_agent(root,work,tree,rust,run,os.environ['LASER'])
     joined=one('joined_faces',focus+['agent_manifest::'])
     if len(joined['assigned'])!=6 or joined['contract']['ok']<=limited['contract']['ok']:
         results['failed_steps'].append('joined face tests missing')
+    results['rung3_passed']=not results['integration_red'] and not results['failed_steps']

@@ -23,3 +23,13 @@
 [observed] The earlier generic trait description overstated coverage. Rust still derives SharePayload serialization and deserialization. The WakeLockBackend visitor takes its variant list and tag mapping from K and delegates Serde representation and diagnostics to Rust. A string-only visitor refused a one-key map containing null. The new wake comparison reproduces both encodings for all five variants and checks complete error text on refused inputs. All 30 transcripts agree after the change.
 
 [observed] Compiler update 3 passed 56 reference and seven supplemental K tests on both native builds, Pilot and Wasm. The archived run rejected 19 fixed edits, including PNG length eight, digit 9 and an exact backend buffer. The 100,000-call baseline medians were 14.860 ms for Rust and 27.615 ms for K. Median process RSS was 2,146,304 and 2,129,920 bytes respectively. These are separate process measurements on a shared machine.
+
+## Rounds 2 and 3
+
+[observed] After the release scan became a K hash lookup, a standalone release probe timed nine runs of acquire followed by FIFO release with assertions on every token. At 25,000, 50,000 and 100,000 tokens, median release times in milliseconds were 0.393, 0.815 and 1.668 for K and 0.357, 0.731 and 1.552 for Rust. Combined acquire and release at 50,000 took 2.105 ms for K and 3.375 ms for Rust. The shared machine and the measurement interval differ from the audit. The near doubling of the release cost is the useful signal. The checked generator repeats the 50,000-token FIFO workload for correctness.
+
+[observed] Generated case 663 placed a lone high surrogate in an ignored value. Serde accepted it. The K syntax pass used to decode every string and rejected it. K now validates the four hex digits when skipping a value, reserving paired-surrogate checks for the decoder. Automatic mutations also exposed missing boundaries for output loans, JSON number fractions, EOF in literals, scheme characters and hash collisions. Of 90 seeded edits, 24 initially survived. After replay with the new cases only the redundant EOF iteration in bi_unquote survived.
+
+[observed] On compiler 91ed8193 the clean archive passed 63 reference and 11 supplemental cases on each native arm, Pilot and Wasm. Lean approved 350 sites and retained checks at 170 per target. The full run refused 21 fixed edits, matched 5,000,000 generated comparisons and rejected all 8 Rust bypasses. The adapter passed 2 crate, 10 registry and 2 supplemental tests.
+
+[observed] Seven release pairs for 100,000 share validations gave median Rust and K times of 8.205 and 24.832 ms. Median peak RSS was 2,129,920 and 2,113,536 bytes respectively. These measurements replace the earlier baseline on a shared macOS arm64 host.

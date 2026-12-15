@@ -1,5 +1,12 @@
 #[test]
 fn shapes_extra_factory_args() {
+    for name in ["", "@prop", "v", "é", "-->", "x-->\u{2029}\0😀", "-<\\\""] {
+        let quoted=crate::resource::quote(name);
+        for (split,_) in name.char_indices().chain(std::iter::once((name.len(),' '))) {
+            let prefix=crate::resource::quote(&name[..split]);
+            crate::observe::record(65,&[],&[&name[..split],&name[split..]],&quoted[prefix.len()-1..quoted.len()-1]);
+        }
+    }
     for name in ["", "@p", "name", "μ", "x\n\"\u{2028}-->\u{0000}<"] {
         for numeric in [false,true]{
             for arithmetic in [false,true] {

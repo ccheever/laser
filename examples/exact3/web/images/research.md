@@ -2,13 +2,12 @@
 
 ## Header decoding and layout
 
-The first thin slice was GIF. The final corpus has 1,085 headers across
+The first thin slice was GIF. The differential corpus has 1,089 headers across
 PNG, GIF, JPEG, WebP and SVG. It covers the original decoder fixtures,
 truncation, one-byte corruption, marker values, Unicode, numeric tolerance,
 duplicate attributes, comments and the 8 KiB limit. The oracle includes the
 private functions and fixture constructors from the pinned source verbatim.
-Only the fixture calls are instrumented. Every committed expected answer
-is rederived in scratch. The linked upstream crate supplies the geometry,
+Only the fixture calls are instrumented. Every differential answer is rederived in scratch. The linked upstream crate supplies the geometry,
 media, path and state results separately.
 
 The native generator performs a million additional comparisons. Rust's
@@ -17,11 +16,11 @@ tag or unit suffix. The comparison catches unwind and expects a distinct
 u64::MAX from K. The Rust adapter raises an error at the same boundary.
 The message is different. The ABI's no-dimensions result is zero. This
 distinction would be lost by catching all panics as absence. The generated
-million are native only. The Wasm runner checks all committed headers.
+million are native only. The Wasm runner checks the Rust equality table.
 
 The five alternating pairs in [baseline.json](baseline.json) each processed
-2,170,000 headers in the same order with matching checksums. Median elapsed
-time was 97.8 ms for Rust and 339.1 ms for K including its generated ABI.
+2,178,000 headers in the same order with matching checksums. Median elapsed
+time was 91.7 ms for Rust and 374.4 ms for K including its generated ABI.
 K was slower in every pair. Median peak child RSS was 10,752 KiB on both
 sides. This includes process startup, and the shared machine was busy.
 There is no isolated allocator or stack measurement and no integrated
@@ -29,7 +28,7 @@ site benchmark. Keep shipping Rust.
 
 ## Media, state and flow
 
-The 268 rows in fixtures.tsv exercise real plan bindings, style axes,
+The 1,292 rows in fixtures.tsv exercise real plan bindings, style axes,
 ordered CSS, HTML, JS, video rows, runtime, hook combinations, malformed
 attachment counts, hashed paths, URL suffixes, escaping and digests.
 Each nonempty writer output is tried again one byte short. Quoting,
@@ -39,7 +38,7 @@ prefix writing and the source-name splitter. The pinned browser script
 is data in media.lsrk. K performs the line filtering at runtime.
 
 The original Rust walker supplies ordered results for five root test
-programs and the conditional photo list. A record field and a projected
+programs, the conditional photo list and 65 more compiled examples. A record field and a projected
 upstream producer are distinct paths. Interning both and tracing only
 reachable fields prevents unrelated IDs and captions becoming files.
 Conditional control flow borrows immutable stack heads. Callback locals,
@@ -73,8 +72,9 @@ The separate plan module joins unchanged plan reader, writer, value
 and instruction sources with base text. The first attempt lacked
 plan_writer_rollback. Including the writer closed that dependency.
 Linking both libraries in the wrong order exposed duplicate base symbols
-including laser_base_char_case. Pulling imageplan first keeps one copy.
-The production group needs no plan library when handed decoded facts.
+including laser_base_char_case. Pulling imageplan first works for the standalone comparator.
+The new helper library also hosts SHA-256 window compression for large
+files and the Contract validator for the linked tests.
 
 K orders names by bytes and original slot, removes duplicates and
 returns first occurrences in source order. It builds a separate sorted
@@ -87,7 +87,7 @@ executes resolve, metadata, read and link requests. K decides whether
 to reuse an installed file and owns the link diagnostics. Windows
 identity conversion has only synthetic coverage.
 
-## New compiler audit
+## Shared base and compiler checks
 
 The compiler and Rust pins are recorded in [evidence.json](evidence.json).
 Three variable-needle comparisons now use explicit bounds and
@@ -137,13 +137,13 @@ remains for comparison. Mutation results have their own directory after
 a sampler overwrote the scratch walk vectors. The byte comparison caught
 that collision before evidence assembly.
 
-A focused test for invalid hint values never produces a compiled plan.
-Other hint cases reach K, including the normally ignored table. The
-media URL refusal unit directly tests the sibling props function.
-Neither of these tests is evidence of a K call by itself. The test trace
-lists entries by calling thread so the counts can be checked.
+The earlier hint adapter missed the invalid case because no plan is
+produced. The current build invokes the Contract K validator before
+that point. The media URL refusal unit directly tests the sibling props
+function. The test trace lists entries by calling thread so the counts
+can be checked.
 
-## Differential results
+## Historical differential results on 91ed8193
 
 Three stock Rust harvest tests and 42 K tests passed. The 1,435 vectors
 consist of 1,085 headers, 268 fixture rows, six ordered walks, 16 cache
@@ -176,7 +176,7 @@ is_empty projection. The generated binding trace also needed its
 image_log helper qualified at the crate root. Both were fixed before
 rerunning the focused and full suites.
 
-The final focused run recorded 394 calls from nine of 11 unit cases and
+That focused run recorded 394 calls from nine of 11 unit cases and
 408 from all five root cases. The root publication assertions ran on
 native only, so that replayed row stays at rung 1. The adapter check
 also builds three independent probes for rarely called bindings. It
@@ -228,7 +228,7 @@ sorted permutation and a first-occurrence pass in K.
 
 ## Unmodified dependent
 
-The final exact-session-verify run passed 114 tests, failed six, and
+The 91ed8193 exact-session-verify run passed 114 tests, failed six, and
 ignored 16. The passing protocol and web witness reached collection,
 dimensions, URLs, media and policy through K (six calls). Four failures
 concern Notes source or expected counts, including nine held and one
@@ -315,3 +315,84 @@ The two single-worker mutation queues use disjoint scratch directories
 and leave two build slots for Cargo. The full invocation wrote evidence
 and exited 1 for the two suites. Neither rustdoc nor storage needed a
 retry on this run.
+
+## Independent audit and Update 6
+
+[The response](AUDIT-RESPONSE.md) gives the reproducers and checks for
+all five findings. M7 and M9 both passed the old native replay. Both
+failed on the expanded corpus. A direct 4 GiB GIF originally failed
+in the generated slice conversion with OverflowTrap. The wide path now
+sends bounded byte views. JPEG is the only format that can need later
+windows. The decoder returns a restart position on an incomplete segment
+or fill run. The adapter advances to that position without interpreting
+the marker. The minimum nonfinal window exceeds the largest segment.
+This prevents a repeated zero-progress read from the same boundary.
+A file prefix alone would miss the final SOF in the wide test.
+
+The large-file collector lends complete blocks and eight editable
+words to K. Each final call adds SHA-256 padding including the total
+bit length. The 4,294,967,353-byte comparison covers carry across a
+u32 offset and padding that needs two blocks. The host still allocates
+the entire file in the collector. The hashing test reuses one buffer,
+and the wide header test allocates sparse virtual storage. No 4 GiB
+publication was written to disk.
+
+The test bridge uses Contract's assets/images module and the needed
+functions in foundation/bytes and assets/bundled. Sources are checked
+against the vendored copies before indentation is normalized for the
+join. The borrowed syntax wire preserves both branches of a ternary or
+match and the body of typed and let expressions. Contract K checks the
+allowed values and formats failures. Schema selection, the span and
+the diagnostic envelope stay with Contract. The independent lower
+build script keeps the Cargo artifacts separate from the stock run.
+
+Three stock harvest tests produced the original cases and additional
+programs. The differential check compared 2,626 vector rows, including
+1,089 headers, 1,292 policy and other fixtures, 71 walks, 66 field
+steps, 16 cache histories, 60 resources and 32 block splits. The two
+SVG nontermination probes are separate. The Wasm run matched 1,089
+headers. All six seeded million-case families agreed, including 23
+panic sentinels. Both image builds reported 1,293 approvals and 709
+residual checks. Both helper builds reported 733 and 240 respectively.
+The five alternating header benchmark pairs over 2,178,000 calls each
+gave 91.7 ms median Rust and 374.4 ms median K, with median peak child
+RSS of 10,752 KiB on both arms. This is a shared Linux host. The
+benchmark excludes the wide cases and measures no file I/O.
+
+The first Update 6 full integration reached the focused tests, but a
+dependent binary and some web targets pulled the two archives in a
+different order. Both exported the same base text and digest symbols.
+The [link diagnostics](oracle/failures/shared-base-link.txt) show the
+conflict. The build now identifies the two redundant modules with nm,
+checks that every export in each object exists in the helper, removes
+only those objects from a scratch copy and verifies the remaining
+symbol set. All 20 shared exports come from the K helper. No linker
+error is suppressed.
+
+The earlier control for a cache branch unexpectedly survived. A
+successful path always contains a period and twelve digest bytes,
+so comparing its result with zero using either strict or inclusive
+ordering has the same effect. The explanation is recorded in
+mutation-survivors.tsv. Four other sampled changes were distinguishable.
+The final replay rejects each, checked by rebuilding an unchanged
+control and then the candidate. The final totals were 47 named faults
+refused and 427 sampled refusals with 13 equivalent samples. The
+[response](AUDIT-RESPONSE.md) identifies the additional tests.
+
+Update 6 ran 11 focused tests with 431 calls from ten cases and five
+root tests with 408 calls. Their 33 distinct binding names increased
+to 40 with the four independent probes. All 40 early-return substitutions
+were detected. Twenty-two produced nonzero exits and 18 required the
+trace guard. The original invalid hint case exited 101 without the K
+validator. Evidence assembly checks test bytes in the Contract lower
+module as well as web and the dependent.
+
+The corrected integration ran 88 web targets including rustdoc and
+12 dependent summaries. The full [results](REPORT.md) retain the
+stock failures. The two nested browser failures appear again in the
+parent diagnostic, giving 52 raw failed test lines for 50 web failures.
+Comparing the multisets of names and of name plus panic location with
+the stock outputs gave no additions or omissions for either package.
+The independent clean archive run matched the first vector evidence
+except for elapsed times. The recorded vector timings come from the
+clean run. Neither suite needed a rustdoc or disk retry.

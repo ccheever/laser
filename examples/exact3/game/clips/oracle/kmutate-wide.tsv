@@ -25,7 +25,7 @@ wide.lsrk	50	1	>=	>	refused	1	if x>=9223372036854775808.0:
 wide.lsrk	50	1	x>=9223372036854775808.0	true	refused	1	if x>=9223372036854775808.0:
 wide.lsrk	50	1	x>=9223372036854775808.0	false	refused	1	if x>=9223372036854775808.0:
 wide.lsrk	52	1	<=	<	SURVIVED	1	if x<=0.0: return 0
-wide.lsrk	52	1	x<=0.0	true	refused	2	if x<=0.0: return 0
+wide.lsrk	52	1	x<=0.0	true	refused	1	if x<=0.0: return 0
 wide.lsrk	52	1	x<=0.0	false	refused	1	if x<=0.0: return 0
 wide.lsrk	61	1	a.lo<b.lo	true	refused	1	if a.lo<b.lo: high=high-%1
 wide.lsrk	61	1	<	<=	refused	1	if a.lo<b.lo: high=high-%1

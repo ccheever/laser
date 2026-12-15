@@ -401,3 +401,94 @@ pub fn test_music_commit_guards() -> bool:
 	let one=game_music_commit(q:, edit tags: tags.as_mut_slice(), tail: 0, block: 4, frames: 1024)
 	let full=game_music_commit(q: one, edit tags: tags.as_mut_slice(), tail: 0, block: 5, frames: 1024)
 	return past.error==1 and bad.error==1 and one.error==0 and full.error==1 and full.used==1 and tags[0]==0x40000000004
+
+// At the second tick, 2*tick is one past the largest u64 product.
+// The exact floors differ by one on both sides of that boundary.
+pub fn test_music_tick_product_carry() -> bool:
+	facets no_gc
+	return game_music_tick(tick: 0x7fffffffffffffff, rate: 2, hz: 3)==1 and game_music_tick(tick: 0x8000000000000000, rate: 2, hz: 3)==1 and game_music_tick(tick: 0x8000000000000001, rate: 2, hz: 3)==0
+
+pub fn test_music_stereo_nibbles() -> u32:
+	facets no_gc
+	var block: FixedArray[u8, 1031]=fixed_new()
+	var pcm: FixedArray[f32, 4]=fixed_new()
+	for i in 0..<2:
+		block[8]=0x91
+		if i==1: block[8]=0x19
+		if game_music_decode(src: block.as_slice(), edit dst: pcm.as_mut_slice(), channels: 2, valid: 2)!=0: return 1
+		var expected: f32=0.000030517578125
+		if i==1: expected= -expected
+		if pcm[2]!=expected or pcm[3]!= -expected: return 2
+	return 0
+
+pub fn test_music_lookahead_excludes_head() -> bool:
+	facets no_gc
+	var tags: FixedArray[u64, 2]=fixed_new()
+	tags[1]=11
+	tags[0]=12
+	var q=game_music_new()
+	q.head=1
+	q.used=2
+	if game_music_later(q:, tags: tags.as_slice(), wanted: 11): return false
+	if not game_music_later(q:, tags: tags.as_slice(), wanted: 12): return false
+	q.used=1
+	return not game_music_later(q:, tags: tags.as_slice(), wanted: 12)
+
+pub fn test_music_capacity_endpoints() -> bool:
+	facets no_gc
+	return game_music_capacity(request: 0)==1 and game_music_capacity(request: 1)==1 and game_music_capacity(request: 2)==2 and game_music_capacity(request: 93)==93 and game_music_capacity(request: 94)==94 and game_music_capacity(request: 95)==94 and game_music_capacity(request: 0xffffffffffffffff)==94
+
+pub fn test_music_due_command() -> bool:
+	facets no_gc
+	var tags: FixedArray[u64, 4]=fixed_new()
+	var pcm: FixedArray[f32, 1]=fixed_new()
+	let s=game_music_scheduler(rate: 1, hz: 1)
+	var cmd=s.a.cmd
+	cmd.stop=false
+	cmd.transition=0
+	let r=game_music_schedule(s:, cmd:, bank: b"", edit tags: tags.as_mut_slice(), edit pcm: pcm.as_mut_slice())
+	return r.error==1 and r.count==0
+
+pub fn test_music_checked_zero_divisor() -> bool:
+	facets no_gc
+	return game_music_checked_tick(tick: 0xffffffffffffffff, rate: 1, hz: 0).error==1 and game_music_checked_tick(tick: 0xffffffffffffffff, rate: 1, hz: 1).error==2 and game_music_checked_tick(tick: 0, rate: 1, hz: 1).frames==1
+
+pub fn test_music_second_ima_bit() -> bool:
+	facets no_gc
+	var table: FixedArray[i32, 89]=fixed_new()
+	game_music_ima_steps(edit table:)
+	let prev=MusicIma(predictor: 0, index: 0, code: 0)
+	let a=game_music_encode_sample(table:, prev:, x: 2)
+	let b=game_music_encode_sample(table:, prev:, x: 3)
+	return a.code==1 and b.code==2 and a.predictor==1 and b.predictor==3
+
+pub fn test_music_stale_requires_later() -> bool:
+	facets no_gc
+	var tags: FixedArray[u64, 2]=fixed_new()
+	var q=game_music_new()
+	q.used=2
+	tags[0]=1
+	tags[1]=2
+	if game_music_discard(q:, tags: tags.as_slice(), wanted: 0, first: 0, last: 2).used!=2: return false
+	tags[1]=0
+	if game_music_discard(q:, tags: tags.as_slice(), wanted: 0, first: 0, last: 2).used!=1: return false
+	tags[0]=3
+	if game_music_discard(q:, tags: tags.as_slice(), wanted: 0, first: 0, last: 2).used!=2: return false
+	tags[0]=1
+	return game_music_discard(q:, tags: tags.as_slice(), wanted: 0, first: 1, last: 2).used==2
+
+// The second render chunk has one frame left. An empty ring may skip it
+// only when the underrun counter can still advance. Preserve the failing
+// frame's cursor and the last successfully counted underrun.
+pub fn test_music_wide_miss_carry() -> u32:
+	facets no_gc
+	var tags: FixedArray[u64, 1]=fixed_new()
+	var pcm: FixedArray[f32, 2048]=fixed_new()
+	var dst: FixedArray[f32, 1]=fixed_new()
+	for i in 0..<2:
+		var q=game_music_new()
+		q.missed=0xfffffffeffffffff+as_u64(i)
+		let r=game_music_render_wide(q:, tags: tags.as_slice(), pcm: pcm.as_slice(), edit dst: dst.as_mut_slice(), frames: 0x100000000, gain: 1.0, start: 0, end: 2)
+		if r.missed!=0xffffffffffffffff or r.cursor!=as_u64(i): return 1
+		if (i==0 and r.error!=0) or (i==1 and r.error!=3): return 2
+	return 0

@@ -1,0 +1,7 @@
+from "types.lsrk" import WebFacts
+
+// visit_writes.rs:64. Binding handles need the generation's expression
+// table and finite visitor to supply alternatives for a site.
+pub fn web_derives_probe_alternatives(facts: WebFacts, site: u32) -> u32:
+	let records=facts.bindings
+	return records[site]

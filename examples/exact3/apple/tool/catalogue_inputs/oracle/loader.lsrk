@@ -1,0 +1,16 @@
+// A dispatcher outside this workspace may prepend its own executable
+// directory. A lone empty component without such a prefix must survive.
+pub fn test_ci_other_dispatcher() -> bool:
+	facets fuel
+	var keep: FixedArray[u8,2]=fixed_new()
+	var ends: FixedArray[u32,4]=fixed_new()
+	ends[0]=4
+	ends[1]=4
+	ends[2]=4
+	ends[3]=6
+	let n=at_catalogue_loader(paths: b"/d/x",absolute: b"/d/x/w",ends: ends.as_slice(),defaults: b"/w/target",target: b"",dispatcher: b"/d",prepared: b"/d/hourly/prebuilt-artifacts",parent: b"/d/x",home: b"",options: 3,edit keep: keep.as_mut_slice())
+	if n!=2 or keep[0]!=0 or keep[1]!=0: return false
+	ends[0]=0
+	ends[1]=2
+	let m=at_catalogue_loader(paths: b"",absolute: b"/w",ends: ends.as_slice().take(2),defaults: b"/w/target",target: b"",dispatcher: b"",prepared: b"",parent: b"",home: b"",options: 0,edit keep: keep.as_mut_slice())
+	return m==1 and keep[0]==1

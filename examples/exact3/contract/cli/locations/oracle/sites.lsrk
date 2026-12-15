@@ -1,0 +1,248 @@
+pub fn test_cli_loc_omitted() -> bool:
+	facets no_gc, fuel
+	var tokens: FixedArray[u32,12]=fixed_new()
+	var dials: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u32,2]=fixed_new()
+	let data=b"ink tone inherit"
+	for i in 0..<2:
+		let r=i*6
+		tokens[r]=i
+		tokens[r+2]=3
+		tokens[r+3]=3
+		tokens[r+4]=6
+	dials[0]=1
+	dials[1]=4
+	dials[2]=4
+	dials[3]=9
+	dials[4]=7
+	dials[5]=1
+	var none: FixedArray[u32,1]=fixed_new()
+	let empty=none.as_slice().take(0)
+	if cli_omitted_site(row: 2,app: 1,name: b"ink",data:,emitted: empty,tokens: tokens.as_slice(),dials: dials.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if dst[0]!=1 or dst[1]!=0: return false
+	dials[4]=8
+	if cli_omitted_site(row: 2,app: 1,name: b"ink",data:,emitted: empty,tokens: tokens.as_slice(),dials: dials.as_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	dials[4]=7
+	if cli_omitted_site(row: 2,app: 3,name: b"ink",data:,emitted: empty,tokens: tokens.as_slice(),dials: dials.as_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	tokens[11]=1
+	if cli_omitted_site(row: 2,app: 1,name: b"ink",data:,emitted: empty,tokens: tokens.as_slice(),dials: dials.as_slice(),edit dst: dst.as_mut_slice())!=3: return false
+	tokens[11]=0
+	if cli_omitted_site(row: 1,app: 1,name: b"ink",data:,emitted: dials.as_slice(),tokens: tokens.as_slice(),dials: dials.as_slice(),edit dst: dst.as_mut_slice())!=1: return false
+	return cli_source_map_omitted_style_record_count(counts: dials.as_slice())==26
+
+pub fn test_cli_loc_links() -> bool:
+	facets no_gc, fuel
+	var defs: FixedArray[u32,12]=fixed_new()
+	for i in 0..<3:
+		defs[i*4]=i
+		defs[i*4+1]=1
+		defs[i*4+3]=1
+	defs[2]=3
+	defs[3]=5
+	defs[6]=2
+	defs[10]=0
+	var dst: FixedArray[u32,3]=fixed_new()
+	let data=b"abcb,c,b"
+	if cli_token_links(data:,defs: defs.as_slice(),name: b"a",edit dst: dst.as_mut_slice())!=3: return false
+	if dst[0]!=0 or dst[1]!=1 or dst[2]!=2: return false
+	if cli_token_links(data:,defs: defs.as_slice(),name: b"d",edit dst: dst.as_mut_slice())!=0: return false
+	return cli_token_links(data:,defs: defs.as_slice(),name: b"a",edit dst: dst.as_mut_slice().take_mut(2))==-1
+
+pub fn test_cli_loc_styles() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,8]=fixed_new()
+	rows[0]=2
+	rows[1]=12
+	rows[2]=1
+	rows[3]=6
+	rows[4]=8
+	rows[5]=7
+	rows[6]=10
+	rows[7]=11
+	var dst: FixedArray[u64,8]=fixed_new()
+	if cli_style_sites(rows: rows.as_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=4 or dst[1]!=8589934604 or dst[2]!=6 or dst[3]!=8: return false
+	if dst[4]!=7 or dst[5]!=dst[1] or dst[6]!=7 or dst[7]!=10: return false
+	rows[3]=CLI_LOC_NONE
+	if cli_style_sites(rows: rows.as_slice(),edit dst: dst.as_mut_slice())!=1: return false
+	return dst[0]==5 and dst[2]==7 and dst[3]==11
+
+pub fn test_cli_loc_costs() -> bool:
+	facets no_gc, fuel
+	var instances: FixedArray[u32,12]=fixed_new()
+	for i in 0..<4:
+		instances[3*i]=i
+		instances[3*i+1]=1
+	instances[2]=CLI_LOC_NONE
+	instances[8]=1
+	instances[11]=CLI_LOC_NONE
+	var nodes: FixedArray[u32,2]=fixed_new()
+	nodes[0]=2
+	nodes[1]=3
+	var dst: FixedArray[u64,12]=fixed_new()
+	if cli_source_map_component_costs(names: b"rxxa",instances: instances.as_slice(),nodes: nodes.as_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=3 or dst[2]!=0 or dst[3]!=1 or dst[4]!=1 or dst[6]!=2 or dst[7]!=1: return false
+	let none=nodes.as_slice().take(0)
+	var codes: FixedArray[u64,2]=fixed_new()
+	codes[0]=8589934593
+	codes[1]=8589934593
+	let empty=codes.as_slice().take(0)
+	let n=cli_source_map_component_code_costs(names: b"rxxa",instances: instances.as_slice(),nodes: none,plan_nodes: empty,bindings: empty,handlers: empty,args: empty,surfaces: empty,surface_args: empty,looks: empty,slots: nodes.as_slice(),actions: none,derives: none,regions: none,inits: codes.as_slice(),bodies: empty,computed: empty,resources: empty,subjects: empty,pool: 9,edit dst: dst.as_mut_slice())
+	if n!=3: return false
+	if dst[0]!=0 or dst[2]!=1 or dst[3]!=7: return false
+	if dst[4]!=3 or dst[6]!=0 or dst[7]!=2: return false
+	return dst[8]==1 and dst[10]==2 and dst[11]==2
+
+pub fn test_cli_loc_surface_and_resource_ownership() -> bool:
+	facets no_gc, fuel
+	var instances: FixedArray[u32,6]=fixed_new()
+	instances[1]=1
+	instances[2]=CLI_LOC_NONE
+	instances[3]=1
+	instances[4]=1
+	var nodes: FixedArray[u32,1]=fixed_new()
+	nodes[0]=1
+	var plan: FixedArray[u64,3]=fixed_new()
+	plan[0]=4294967296
+	plan[1]=4294967296
+	var ranges: FixedArray[u64,1]=fixed_new()
+	ranges[0]=4294967296
+	var expr: FixedArray[u64,1]=fixed_new()
+	expr[0]=12884901889
+	var dst: FixedArray[u64,8]=fixed_new()
+	let none=nodes.as_slice().take(0)
+	let empty=expr.as_slice().take(0)
+	let n=cli_source_map_component_code_costs(names: b"rx",instances: instances.as_slice(),nodes: nodes.as_slice(),plan_nodes: plan.as_slice(),bindings: expr.as_slice(),handlers: ranges.as_slice(),args: expr.as_slice(),surfaces: ranges.as_slice(),surface_args: expr.as_slice(),looks: empty,slots: none,actions: none,derives: none,regions: none,inits: empty,bodies: empty,computed: empty,resources: plan.as_slice(),subjects: empty,pool: 4,edit dst: dst.as_mut_slice())
+	return n==2 and dst[0]==1 and dst[3]==9 and dst[4]==0 and dst[7]==7
+
+pub fn test_cli_loc_selection_capacity() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,10]=fixed_new()
+	rows[0]=4294967300
+	rows[5]=3
+	var keys: FixedArray[u64,2]=fixed_new()
+	if cli_source_map_selection_keys(rows: rows.as_slice(),edit dst: keys.as_mut_slice())!=2: return false
+	if keys[0]!=4294967300 or keys[1]!=3: return false
+	if cli_source_map_selection_keys(rows: rows.as_slice().take(6),edit dst: keys.as_mut_slice())!=-2: return false
+	if cli_source_map_selection_keys(rows: rows.as_slice(),edit dst: keys.as_mut_slice().take_mut(1))!=-1: return false
+	var dst: FixedArray[u8,74]=fixed_new()
+	var table: FixedArray[u8,68]=fixed_new()
+	let _=cli_loc_copy(edit dst: table.as_mut_slice(),pos: 0,src: b"XST\x01")
+	if cli_source_map_selection_table(table: table.as_slice(),selections: b"{}",edit dst: dst.as_mut_slice().take_mut(73))!=-1: return false
+	if cli_source_map_selection_table(table: table.as_slice(),selections: b"{}",edit dst: dst.as_mut_slice())!=74: return false
+	return dst[3]==2 and dst[40]==123 and dst[41]==125
+
+pub fn test_cli_loc_callers() -> bool:
+	facets no_gc, fuel
+	var instances: FixedArray[u32,8]=fixed_new()
+	instances[0]=CLI_LOC_NONE
+	instances[1]=CLI_LOC_NONE
+	instances[3]=1
+	instances[4]=1
+	instances[5]=2
+	instances[6]=1
+	instances[7]=2
+	var calls: FixedArray[u32,2]=fixed_new()
+	calls[0]=2
+	calls[1]=1
+	var locations: FixedArray[u32,9]=fixed_new()
+	var index: FixedArray[u32,6]=fixed_new()
+	var chain: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u32,3]=fixed_new()
+	if cli_source_map_caller_record_count(calls: calls.as_slice(),instances: instances.as_slice())!=5: return false
+	if cli_source_map_component_locations(calls: calls.as_slice(),instances: instances.as_slice(),locations: locations.as_slice(),edit index: index.as_mut_slice(),edit chain: chain.as_mut_slice())!=0: return false
+	if cli_component_locations_calls(index: index.as_slice(),edit dst: dst.as_mut_slice().take_mut(1))!=-1: return false
+	if cli_component_locations_calls(index: index.as_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=2 or dst[1]!=1: return false
+	if index[2]!=CLI_LOC_NONE or index[5]!=0: return false
+	if cli_source_map_component_locations(calls: calls.as_slice(),instances: instances.as_slice().take(6),locations: locations.as_slice(),edit index: index.as_mut_slice(),edit chain: chain.as_mut_slice())!=1: return false
+	if cli_component_locations_enclosing(index: index.as_slice(),chain: chain.as_slice(),id: 0,edit dst: dst.as_mut_slice())!=1 or dst[0]!=1: return false
+	if cli_source_map_bake_error(instances: instances.as_slice(),start: 2,edit related: dst.as_mut_slice())!=2: return false
+	return dst[0]==2 and dst[1]==1
+
+pub fn test_cli_loc_first_write_and_declaration_order() -> bool:
+	facets no_gc, fuel
+	var spans: FixedArray[u32,3]=fixed_new()
+	spans[0]=7
+	spans[1]=3
+	spans[2]=1
+	var keys: FixedArray[u64,3]=fixed_new()
+	keys[0]=4294967300
+	keys[1]=4294967300
+	keys[2]=4
+	var dst: FixedArray[u32,3]=fixed_new()
+	if cli_source_map_write(keys: keys.as_slice(),spans: spans.as_slice(),extents: spans.as_slice(),pc: 44,edit dst: dst.as_mut_slice()): return false
+	if not cli_source_map_write(keys: keys.as_slice(),spans: spans.as_slice(),extents: spans.as_slice(),pc: 4294967300,edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=7 or dst[1]!=3: return false
+	if cli_source_map_handler_source(keys: keys.as_slice(),spans: spans.as_slice(),node: 0,event: 4)!=1: return false
+	if cli_source_map_command(actions: spans.as_slice(),offsets: keys.as_slice(),spans: spans.as_slice(),action: 3,pc: 4294967300)!=3: return false
+	if cli_source_map_surface_signature(keys: spans.as_slice(),signatures: spans.as_slice(),id: 3)!=3: return false
+	if cli_source_map_resource_source(spans: spans.as_slice(),id: 3)!=CLI_LOC_NONE: return false
+	if cli_source_map_node_component(defs: spans.as_slice(),node: 1)!=3: return false
+	if not cli_source_map_node(nodes: spans.as_slice(),node: 0,edit dst: dst.as_mut_slice()): return false
+	if cli_source_map_region(regions: spans.as_slice(),region: 1,edit dst: dst.as_mut_slice()): return false
+	if not cli_source_map_component_use(calls: spans.as_slice(),id: 0,edit dst: dst.as_mut_slice()): return false
+	let flags=b"\x01\x00\x01"
+	if cli_paint_row(flags) or not cli_paint_row(b"\x00") or cli_paint_row(b""): return false
+	if cli_source_map_button_migrations(spans: spans.as_slice(),migrate: flags,edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=7 or dst[1]!=1: return false
+	spans[0]=0
+	spans[1]=1
+	dst[0]=0
+	dst[1]=1
+	dst[2]=5
+	let empty=spans.as_slice().take(0)
+	if cli_source_map_declared(text: b"x",name: b"y",slots: empty,derives: spans.as_slice(),resources: dst.as_slice(),actions: empty)!=CLI_LOC_NONE: return false
+	if cli_source_map_declared(text: b"x",name: b"x",slots: empty,derives: spans.as_slice(),resources: dst.as_slice(),actions: empty)!=1: return false
+	if cli_source_map_written_style(text: b"x=1",name: b"x",line: 1,col: 1,written: 9)!=9: return false
+	return cli_source_map_binding_source(keys: keys.as_slice(),spans: spans.as_slice(),node: 1,id: 4,style: true,state: 6,written: 9,authored: 7)==6
+
+pub fn test_cli_loc_walk() -> bool:
+	facets no_gc, fuel
+	var inst: FixedArray[u32,9]=fixed_new()
+	inst[0]=CLI_LOC_NONE
+	inst[1]=CLI_LOC_NONE
+	inst[4]=7
+	inst[7]=7
+	var copies: FixedArray[u32,3]=fixed_new()
+	if cli_loc_copies(inst: inst.as_slice(),edit copies: copies.as_mut_slice())!=3: return false
+	if copies[1]!=1 or copies[2]!=1: return false
+	inst[6]=2
+	if cli_loc_copies(inst: inst.as_slice(),edit copies: copies.as_mut_slice())!=-2: return false
+	inst[6]=1
+	if cli_loc_copies(inst: inst.as_slice(),edit copies: copies.as_mut_slice())!=3: return false
+	if copies[2]!=2: return false
+	var nodes: FixedArray[u32,10]=fixed_new()
+	nodes[0]=1
+	nodes[1]=CLI_LOC_NONE
+	nodes[4]=CLI_LOC_NONE
+	nodes[9]=CLI_LOC_NONE
+	var seen: FixedArray[u8,4]=fixed_new()
+	var steps: FixedArray[u32,9]=fixed_new()
+	if cli_loc_steps(inst: inst.as_slice(),copies: copies.as_slice(),nodes: nodes.as_slice(),hosts: nodes.as_slice(),site: 1,edit seen: seen.as_mut_slice(),edit steps: steps.as_mut_slice())!=1: return false
+	if steps[0]!=1 or steps[1]!=1 or steps[2]!=1: return false
+	nodes[5]=2
+	if cli_loc_steps(inst: inst.as_slice(),copies: copies.as_slice(),nodes: nodes.as_slice(),hosts: nodes.as_slice(),site: 1,edit seen: seen.as_mut_slice(),edit steps: steps.as_mut_slice())!=1: return false
+	if steps[0]!=2 or steps[1]!=1 or steps[2]!=0: return false
+	nodes[0]=0
+	nodes[5]=1
+	return cli_loc_steps(inst: inst.as_slice(),copies: copies.as_slice(),nodes: nodes.as_slice(),hosts: nodes.as_slice(),site: 1,edit seen: seen.as_mut_slice(),edit steps: steps.as_mut_slice())==-4
+
+pub fn test_cli_loc_bake_chain() -> bool:
+	facets no_gc, fuel
+	var owners: FixedArray[u32,1]=fixed_new()
+	var inst: FixedArray[u32,6]=fixed_new()
+	var ids: FixedArray[u32,3]=fixed_new()
+	owners[0]=2
+	inst[0]=CLI_LOC_NONE
+	inst[4]=1
+	if cli_loc_bake(node: 0,owners: owners.as_slice(),instances: inst.as_slice(),edit dst: ids.as_mut_slice())!=3: return false
+	if ids[0]!=0 or ids[1]!=2 or ids[2]!=1: return false
+	if cli_loc_bake(node: 0,owners: owners.as_slice(),instances: inst.as_slice(),edit dst: ids.as_mut_slice().tail_mut(1))!=-1: return false
+	if cli_loc_bake(node: 0,owners: owners.as_slice(),instances: inst.as_slice(),edit dst: ids.as_mut_slice().tail_mut(3))!=-1: return false
+	if cli_loc_bake(node: 1,owners: owners.as_slice(),instances: inst.as_slice(),edit dst: ids.as_mut_slice())!=1 or ids[0]!=CLI_LOC_NONE: return false
+	var note: FixedArray[u8,24]=fixed_new()
+	let n=cli_loc_related_note(component: b"C",edit dst: note.as_mut_slice())
+	if n!=24 or note[0]!=96 or note[1]!=67 or note[2]!=96 or note[23]!=101: return false
+	if cli_loc_related_note(component: b"CC",edit dst: note.as_mut_slice())!=-1: return false
+	return cli_loc_related_note(component: b"\xff",edit dst: note.as_mut_slice())==-2

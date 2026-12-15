@@ -13,4 +13,8 @@ fn main() {
     let shapes = modules::records(&m);
     assert!(!shapes.is_empty());
     println!("{shapes:?}");
+    let ty = TypeExpr::Named("word".into(), Span::default());
+    println!("{}", modules::written(&ty));
+    #[cfg(check_adapter)]
+    cli_k::check_written(|| modules::written(&ty));
 }

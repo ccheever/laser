@@ -17,15 +17,16 @@ README.md. The shared files are unchanged, including base snapshot 006.
 
 ## Evidence
 
-The audit began on Laser 9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+Laser 91ed8193ec878057442a32463ff2c33e4a7b57be
 with Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f,
 rustc 1.100.1 (20ddd0171 2026-11-25) and Xcode 27.1 on macOS arm64.
-The compiler advanced during the consumer build. Check evidence.json
-for commands and entries, oracle/scope.tsv for the specific bodies and
-oracle/cases.tsv for runtime observations.
+The check driver ran from a separate copy of this source in scratch.
+See evidence.json for commands and entries, oracle/scope.tsv for
+the installed bodies and oracle/cases.tsv for runtime observations.
+The earlier results on 9d7587d8 are in commit 296009001.
 
 - Lean verified native and wasm32 builds of 221 functions, with
-  1,079 approved sites and 628 residual runtime checks. No wasm host ran.
+  1,081 approved sites and 626 residual runtime checks. No wasm host ran.
 - 2,358 of 2,358 passed in optimized native, ASan/UBSan and Pilot.
   There were 2,335 records and 23 private checks. The pinned library
   pass matched 417 records, including 77 private envelope cases.
@@ -39,14 +40,22 @@ oracle/cases.tsv for runtime observations.
   including all 60 required by the integrated rows. All 99 cases in
   the 10 replayed files entered K. This gives no ownership credit
   to unchanged callers.
+- Native-sound passed 37 tests and ignored one. Its four quiet
+  watchdog failures on the previous run cleared without test changes.
+  The stock Rust control had reproduced the unseeded failure.
+  The three packages together passed 300 tests and ignored 23.
+- The initial update 5 verification error cleared with the rebuilt
+  Lean checker. The full driver and inventory audit passed on the
+  new pin. I ran python3 -B oracle/check.py and python3 -B
+  oracle/audit.py separately, the two steps of ./check.sh.
 - The aggregate repository gate timed out. The prescribed sequential
   checks passed seven budget categories, 22 of 22 caps tests, issue
-  format, and 299 LLP docs with 1,841 references in 36,144 files,
+  format, and 310 LLP docs with 2,089 references in 47,010 files,
   zero errors and zero unchecked at that checkpoint.
 - All eleven optimized benchmark pairs agreed. Median time per
-  100 images was 156.6 ms Rust and 1,176.0 ms K. Histogram storage
-  was 2,048 bytes Rust and 1,024 bytes K. This is a local buffer
-  comparison on a loaded host, not a process memory measurement.
+  100 images was 234.8 ms Rust and 1,556.5 ms K. Histogram storage
+  was 2,048 bytes Rust and 1,024 bytes K. These counts cover the
+  local histogram only. The machine was heavily loaded.
 
 ## Outstanding work
 
@@ -60,13 +69,3 @@ oracle/cases.tsv for runtime observations.
 3. Linux Vulkan, interactive surfaces, ignored and release-only cases
    and some Rust-only tests lack runtime evidence. screens.rs remains
    platform code. The differential corpus is incomplete.
-4. Native-sound passed 33, ignored one and failed four quiet watchdogs
-   (Cargo exit 101). Stock Rust reproduced the unseeded failure.
-   A duplicate build was stopped after comparing sources. The package
-   observations are from completed serial runs with the same library.
-   There is no successful single-command run.
-5. The initial update 5 verification failure was resolved when the
-   shared Lean checker changed. This same source builds on 91ed8193
-   with 1,081 approvals and 626 residuals. The three-arm replay
-   passed 2,358 of 2,358. A separate rerun of remaining checks is in
-   progress. No new integration result is inferred from the older run.

@@ -5,6 +5,7 @@
     "web_derives_definition": 1,
     "web_derives_inputs": 1,
     "web_derives_length": 7,
+    "web_derives_pending": 3,
     "web_derives_project": 2
   },
   "derive::tests::derives_pull_once_and_equal_values_cut_off_their_readers": {
@@ -14,6 +15,7 @@
     "web_derives_input": 2,
     "web_derives_inputs": 4,
     "web_derives_length": 10,
+    "web_derives_pending": 12,
     "web_derives_project": 4
   },
   "derive::tests::field_paths_and_conservative_reads_keep_their_outcomes": {
@@ -22,6 +24,7 @@
     "web_derives_definition": 7,
     "web_derives_inputs": 4,
     "web_derives_length": 39,
+    "web_derives_pending": 12,
     "web_derives_project": 9
   },
   "derive::tests::page_dependencies_and_lengths_leave_the_prefix_lazy": {
@@ -29,6 +32,7 @@
     "web_derives_input": 1,
     "web_derives_inputs": 1,
     "web_derives_length": 5,
+    "web_derives_pending": 5,
     "web_derives_project": 2,
     "web_derives_resource": 2,
     "web_derives_view": 2
@@ -39,6 +43,7 @@
     "web_derives_definition": 1,
     "web_derives_inputs": 1,
     "web_derives_length": 3,
+    "web_derives_pending": 3,
     "web_derives_project": 1,
     "web_derives_range": 1,
     "web_derives_standalone": 3,
@@ -54,6 +59,7 @@
     "web_derives_definition": 2,
     "web_derives_inputs": 2,
     "web_derives_length": 12,
+    "web_derives_pending": 6,
     "web_derives_project": 2,
     "web_derives_range": 2,
     "web_derives_standalone": 6,
@@ -69,7 +75,7 @@
   "leaf_updates::tests::leaf_updates_require_direct_leaf_reads_and_refuse_every_missing_hook": {
     "web_derives_enabled": 33,
     "web_derives_hook_error": 24,
-    "web_derives_indices": 3,
+    "web_derives_leaf_reads": 3,
     "web_derives_leaves": 3,
     "web_derives_shape_code": 231,
     "web_leaf_updates_emit": 30
@@ -92,12 +98,14 @@
   "visit_writes::tests::seeded_unknown_type_keeps_path_protection_without_refusing_addresses": {
     "web_derives_field": 4,
     "web_derives_length": 3,
+    "web_derives_sinks": 1,
     "web_derives_standalone": 3,
     "web_visit_writes": 1
   },
   "visit_writes::tests::seeded_visit_graph_follows_arguments_branches_and_continuations": {
     "web_derives_field": 2,
     "web_derives_length": 2,
+    "web_derives_seeds": 2,
     "web_visit_writes": 2
   }
 }

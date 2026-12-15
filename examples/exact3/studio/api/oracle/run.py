@@ -239,16 +239,18 @@ def integrate():
     with source.open("a") as lib:
         lib.write("\n"+run(work/"bounds"))
     install(Path("oracle/adapter/client.rs"),harness/"examples/studio_client.rs")
+    (harness/"examples/compare_studio.rs").unlink(missing_ok=True)
     rust_tests(package)
     rust_tests("exact-session-api")
-    run("cargo","run",*cargo,"-p","exact-session-api","--example","studio_client")
-    section["dependent_roundtrips"]=3
+    client=run("cargo","run",*cargo,"-p","exact-session-api","--example","studio_client")
+    section["dependent_roundtrips"]=client.splitlines().count("roundtrip passed")
+    section["document_checks"]=client.splitlines().count("document passed")
+    assert section["dependent_roundtrips"] and section["document_checks"]
     # Rerun the full oracle over the public adapter.
     run("cargo","build",*cargo,"-p","exact-session-api","--example","vectors_studio")
     replay=run(Path(os.environ["CARGO_TARGET_DIR"])/"debug/examples/vectors_studio")
     assert sha(replay)==report["rung2"]["oracle_sha256"]
     section["identical_vectors"]=replay.count("pub fn test_")
-    section["document_checks"]=2
     # Deliberately return positional input instead of asking K for JSON.
     # Require a runtime assertion, not a build failure, to reject this.
     original_source=source.read_text()
@@ -258,7 +260,12 @@ def integrate():
     try:
         rejected=run("cargo","run",*cargo,"-p","exact-session-api","--example","studio_client",reject=True)
         assert "panicked at" in rejected and "K document projection" in rejected
-        section["bypass_rejected"]=True
+        # Serialize without K's events: replay a null instead of asking K.
+        body=original_source.index("{",original_source.index("fn events("))+1
+        source.write_text(original_source[:body]+"\n    return Ok(vec![7]);\n"+original_source[body:])
+        rejected=run("cargo","run",*cargo,"-p","exact-session-api","--example","studio_client",reject=True)
+        assert "panicked at" in rejected and "K document projection" in rejected
+        section["bypass_rejected"]=["document","events"]
     finally:
         source.write_text(original_source)
 

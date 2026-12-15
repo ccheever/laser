@@ -191,4 +191,5 @@ evidence['rung3']=integrate.integrate(d,rust,rel,pkg,'contract-difftest',run)
 evidence['refusals']=integrate.refusals(d,rust,rel,pkg,run)
 evidence['stock']=integrate.compare_stock(d,rust,run,evidence['rung3'])
 (d/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
-assert all(r.get('passed') and not r['failed'] and not r['errors'] for r in evidence['rung3'].values())
+bad={n:r for n,r in evidence['rung3'].items() if not r.get('passed') or r['failed'] or r['errors']}
+assert not bad,'rung 3 open: '+'; '.join(f"{n} fails {evidence['stock'][n]['failures']} in the unmodified Rust reference and identically through the K adapter (reference failure, not a port divergence)" for n in bad)

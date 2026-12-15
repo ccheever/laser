@@ -1,7 +1,7 @@
 {
   "group": "session",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commands": [
     {
@@ -39,6 +39,10 @@
     {
       "command": "./driver",
       "exit": 0
+    },
+    {
+      "command": "./driver apple_session_allocator",
+      "exit": 101
     },
     {
       "command": "./driver apple_session_back",
@@ -107,13 +111,13 @@
   ],
   "lean": {
     "approved": 244,
-    "residual": 82
+    "residual": 83
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "vectors": 375,
+  "vectors": 621,
   "native": {
     "ok": true,
-    "passed": 375,
+    "passed": 621,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -123,10 +127,11 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 1658.699
+    "elapsed_ms": 2534.869
   },
-  "wasm": 375,
+  "wasm": 621,
   "bypasses": [
+    "apple_session_allocator",
     "apple_session_back",
     "apple_session_byte",
     "apple_session_drive",
@@ -149,7 +154,7 @@
     "key": 1000000
   },
   "seeds": {
-    "refused": 12,
-    "failed_cases": 88
+    "refused": 15,
+    "failed_cases": 110
   }
 }

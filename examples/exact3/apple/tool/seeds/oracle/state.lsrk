@@ -1,0 +1,106 @@
+pub fn test_seed_paths() -> bool:
+	var job: FixedArray[u64,24]=fixed_new()
+	var bytes: FixedArray[u8,8]=fixed_new()
+	var target: FixedArray[u8,8]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	job[7]=3
+	let wrong=b"apple/wrong/Head.swift"
+	if at_seeds_apple(path: wrong, leaf: at_seeds_component(path: wrong, end: wrong.len)): return false
+	if at_stage_development_sources(development: false, path: b"apple/swift/Head.swift", dir: b"", clean: b"", done: done.as_slice(), edit job: job.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit target: target.as_mut_slice())!=0 or job[6]!=0: return false
+	if at_stage_sources(path: b"other/swift/Head.swift", dir: b"", clean: b"", seed: b"", only: false, done: done.as_slice(), edit job: job.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit target: target.as_mut_slice())!=0 or job[6]!=1: return false
+	if at_stage_file(path: b"dir/\xff", dir: b"", clean: b"", seed: b"", only: false, done: done.as_slice(), edit job: job.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit target: target.as_mut_slice())!=0 or job[6]!=2: return false
+	if at_stage_file(path: b"dir/Head.swift", dir: b"", clean: b"", seed: b"", only: false, done: done.as_slice(), edit job: job.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit target: target.as_mut_slice())!=2: return false
+	return job[6]==2 and job[7]==1 and job[8]==0
+
+pub fn test_seed_invalid() -> bool:
+	var dst: FixedArray[u8,12]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	if at_seed_registry_files(data: b"", edit indices: ids.as_mut_slice())!=at_seeds_bad: return false
+	if at_seeds_checked(b"\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff")!=0: return false
+	if at_seeds_checked(b"\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\xff")!=0: return false
+	if at_seeds_checked(b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")!=0: return false
+	if at_seeds_checked(dst.as_slice())!=12: return false
+	if at_apply_to_source(file: b"", source: b"\xff", seed: b"", only: false, edit dst: dst.as_mut_slice())!=at_seeds_bad: return false
+	if at_apply_to_source(file: b"", source: b"1234567890123", seed: b"", only: false, edit dst: dst.as_mut_slice())!= -13: return false
+	if at_apply_to_source(file: b"", source: b"123456789012", seed: b"", only: false, edit dst: dst.as_mut_slice())!=12: return false
+	return at_apply_to_source(file: b"", source: b"", seed: b"", only: true, edit dst: dst.as_mut_slice())== -30
+
+fn seed_message(status: i64, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	dst[0]=255
+	let n=expected.len
+	if at_seed_failure_text(status:, edit dst: dst.as_mut_slice().take_mut(n-1))!= -as_i64(n) or dst[0]!=255: return false
+	if at_seed_failure_text(status:, edit dst: dst.as_mut_slice().take_mut(n))!=as_i64(n): return false
+	return dst.as_slice().eq_at(0,expected)
+
+pub fn test_seed_failure_text() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if not seed_message(status: -6, expected: b"stream did not contain valid UTF-8"): return false
+	if not seed_message(status: -7, expected: b"failed to write whole buffer"): return false
+	if not seed_message(status: at_seeds_bad, expected: b"invalid seed frame"): return false
+	if not seed_message(status: -3, expected: b"K stage refused -3"): return false
+	if not seed_message(status: -4, expected: b"K stage refused -4"): return false
+	if not seed_message(status: -5, expected: b"K stage refused -5"): return false
+	if at_seed_failure_text(status: -1, edit dst: dst.as_mut_slice())!=0: return false
+	if at_seed_failure_text(status: -2, edit dst: dst.as_mut_slice())!=0: return false
+	return at_seed_failure_text(status: 0, edit dst: dst.as_mut_slice())==0
+
+pub fn test_seed_parent_component() -> bool:
+	let path=b"apple/swift/.."
+	let parent=at_seeds_component(path:, end: path.len)
+	if parent.length!=0: return false
+	let dots=b"apple/swift/..."
+	let leaf=at_seeds_component(path: dots, end: dots.len)
+	return leaf.length==3 and leaf.start==12
+
+pub fn test_seed_capacity_limit() -> bool:
+	var job: FixedArray[u64,24]=fixed_new()
+	if at_seeds_need(edit job: job.as_mut_slice(), phase: 2, arg: 1, size: 4294967296)!= -5: return false
+	if job[1]!=0 or job[3]!=0: return false
+	if at_seeds_need(edit job: job.as_mut_slice(), phase: 2, arg: 1, size: 4294967295)!=1: return false
+	return job[15]==4294967295 and job[1]==1
+
+pub fn test_seed_mkdir_separator() -> bool:
+	var job: FixedArray[u64,24]=fixed_new()
+	job[19]=3
+	job[22]=1
+	if at_seeds_created(edit job: job.as_mut_slice(), target: b"a///f")!=6: return false
+	if job[15]!=3 or job[22]!=3: return false
+	return at_seeds_created(edit job: job.as_mut_slice(), target: b"a///f")==2 and job[22]==0
+
+pub fn test_seed_read_completion_bounds() -> bool:
+	var job: FixedArray[u64,24]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	var bytes: FixedArray[u8,4]=fixed_new()
+	var target: FixedArray[u8,4]=fixed_new()
+	job[2]=3
+	job[3]=8
+	job[7]=1
+	job[12]=1
+	job[15]=1
+	done[2]=8
+	done[3]=1
+	done[4]=2
+	done[7]=2
+	if at_stage_file(path: b"Head.swift", dir: b"", clean: b"a", seed: b"", only: false, done: done.as_slice(), edit job: job.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit target: target.as_mut_slice())!= -4: return false
+	done[4]=1
+	if at_stage_file(path: b"Head.swift", dir: b"", clean: b"a", seed: b"", only: false, done: done.as_slice(), edit job: job.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit target: target.as_mut_slice())!= -4: return false
+	if job[17]!=0 or job[3]!=8 or job[1]!=0: return false
+	done[7]=1
+	if at_stage_file(path: b"Head.swift", dir: b"", clean: b"a", seed: b"", only: false, done: done.as_slice(), edit job: job.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit target: target.as_mut_slice())!=1: return false
+	return job[17]==1 and job[1]==1
+
+pub fn test_seed_shortened_loan() -> bool:
+	var job: FixedArray[u64,24]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	var bytes: FixedArray[u8,4]=fixed_new()
+	var target: FixedArray[u8,4]=fixed_new()
+	job[2]=4
+	job[3]=3
+	job[7]=1
+	job[12]=1
+	job[17]=2
+	done[2]=3
+	done[3]=1
+	if at_stage_file(path: b"Head.swift", dir: b"", clean: b"a", seed: b"", only: false, done: done.as_slice(), edit job: job.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit target: target.as_mut_slice())!= -5: return false
+	return job[6]==0 and job[7]==1 and job[8]==0
