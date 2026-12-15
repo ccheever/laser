@@ -94,3 +94,12 @@ lo <= hi and stalled in Node for 169 seconds. The process was stopped
 and logged separately in scratch/tree-m19-timeout.log. This was a
 timeout, even if kmutate classifies the process exit as refusal.
 The portable visitor driver now bounds the Node child to 30 seconds.
+
+Tree trials added duplicate IDs, a one-slot output buffer and a check
+that a refused output does not corrupt the first result. The fixed
+position survivor is equivalent across all 31 fixed styles in the
+pinned ROM. A use without children distinguishes an opaque use from
+a transparent region in links. Separate invalid parent and child names
+test both UTF-8 guards. The visitor subset passed all 23 portable tests.
+The valued audit also prompted a four-byte non-reset and an invalid
+expression kind. The two equivalent guards are in the aggregate TSV.

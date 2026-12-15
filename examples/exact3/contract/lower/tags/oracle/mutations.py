@@ -72,3 +72,16 @@ seeds += [
     ('wrap','if cl_tags_named(a: fixed, p:, name: b"position_type") and cl_tags_is(a: fixed, p:, word: b"absolute"):', 'if true:'),
     ('flex','if not cl_text(tag) or not cl_tags_valid(attrs): return CL_NONE', 'if not cl_text(tag) and not cl_tags_valid(attrs): return CL_NONE'),
 ]
+seeds += [
+    ('host','name: b"id", last: false','name: b"id", last: true'),
+    ('host','if count>=dst.len: return CL_NONE','if count>dst.len: return CL_NONE'),
+]
+seeds += [
+    ('link','if nodes[p]>=3: return false','if nodes[p]>3: return false'),
+    ('link','not cl_text(tag) or not cl_text(parent)','not cl_text(tag) and not cl_text(parent)'),
+]
+seeds += [
+    ('valued','if cl_style_lower(text[start+i])!=expected[i]:','if false:'),
+    ('valued','else if kind==2 or kind==3 or kind==6:', 'else if true:'),
+    ('valued','else if kind!=0:', 'else if false:'),
+]

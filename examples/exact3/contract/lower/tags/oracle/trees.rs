@@ -101,6 +101,16 @@ fn trees() {
             host(&[root]);
         }
     }
+    let duplicate = element(
+        "view",
+        12,
+        vec![("id", lit("test")), ("id", lit("different"))],
+        vec![],
+    );
+    host(&[
+        element("scroll", 1, vec![], vec![duplicate]),
+        element("dialog", 5, vec![], vec![preview(lit("test"))]),
+    ]);
     let source = element("view", 10, vec![("id", lit("test"))], vec![]);
     let scroller = element("view", 1, vec![("overflow-y", lit("scroll"))], vec![source]);
     let opaque = Node::Use {
@@ -231,6 +241,13 @@ fn trees() {
         false,
     );
     link("link", "", &[], &[opaque], false);
+    let empty_slot = Node::Use {
+        name: "X".into(),
+        args: vec![],
+        children: vec![],
+        span: at,
+    };
+    link("link", "", &[], &[empty_slot], false);
     link("link", "", &[], &[Node::Children { span: at }], false);
     link(
         "link",
