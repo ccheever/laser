@@ -5,6 +5,8 @@
   "rung1": {
     "commands": [
       "rustc --version",
+      "rustc --edition=2021 -O oracle/routes.rs -o $TMPDIR/routes",
+      "$TMPDIR/routes",
       "rustc --edition=2021 -O oracle/harvest.rs -o $TMPDIR/harvest",
       "$TMPDIR/harvest",
       "$LASER verify $TMPDIR/projection.lsrk --target=native64 --lean --json",
@@ -13,23 +15,30 @@
       "$LASER build $TMPDIR/projection.lsrk --release --lean --target=wasm32 -o $TMPDIR/projection.wasm"
     ],
     "base": "006",
+    "slider_bytes": 1183,
+    "route_cases": 810,
     "vectors": 92,
     "sha256": "523bf3dfb74c528f90c2155f70c7d6f338a5607eccd04af8eaae096ebbeaa65d",
     "native64": {
-      "approved": 20,
-      "residual": 6
+      "approved": 182,
+      "residual": 82
     },
     "wasm32": {
-      "approved": 20,
-      "residual": 6
+      "approved": 182,
+      "residual": 82
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung2": {
     "commands": [
+      "rustc -O --edition=2021 oracle/compare.rs -L $TMPDIR -lstatic=projection -o $TMPDIR/compare",
+      "$TMPDIR/compare",
+      "node oracle/wasm.mjs $TMPDIR/projection.wasm",
       "$LASER test $TMPDIR/replay.lsrk --json"
     ],
-    "passed": 13,
+    "generated_per_writer": 1000000,
+    "wasm_calls": 316,
+    "passed": 19,
     "arms": [
       "native-o3",
       "native-asan-ubsan",

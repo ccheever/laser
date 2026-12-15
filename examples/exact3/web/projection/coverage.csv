@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/projection.rs,1495,src,partial,1,bytes.lsrk routes.lsrk vendor/base/006/text.lsrk,K owns escaping and targets and decoded route decisions and range shifts. Rust retains settlement and page assembly
+web/src/projection.rs,1495,src,partial,1,bytes.lsrk document.lsrk page.lsrk routes.lsrk vendor/base/006/text.lsrk,K owns admitted preorder HTML and script order plus local targets and decoded route selection and shifts. Rust retains settlement and producer orchestration
 web/tests/browser_fixture.rs,880,test,untouched,0,,Pending
 web/tests/root-full.rs,267,test,untouched,0,,Pending
 web/tests/root-journey/mod.rs,141,test,untouched,0,,Pending

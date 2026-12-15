@@ -37,3 +37,22 @@ The 540 decisions therefore test only the selection logic. The first
 harvest overlapped a replay rewriting the same scratch file, resulting
 in an AssertionError on the number of tests. The isolated replay passed
 16 cases. Run checks serially within one target directory.
+
+## Page and document
+
+The new sibling import resolves web_nodes_void against the unchanged
+nodes sources staged under webnodes.lsrk. The lead join resolves the
+same symbol locally. K uses a private arena of row indexes to close
+nested elements in preorder. On return it discards the stack including
+on capacity refusal. Rust still has to furnish the admitted preorder
+rows, normalized CSS, validated attribute strings, snapshot and scripts.
+The hand-built page checks test assembly boundaries, not fixture-wide
+differential equivalence.
+
+One route mutation survived among four. Changing the guard on a nested
+LoadItem allowed another opcode with a zero first operand to walk up to
+a valid tab. Added LoadSlot(0), an incorrect call and another field in
+the Rust fixture. The resulting 810 Rust comparisons and the page and
+document checks passed in a 19-test replay. The raw script asset is
+checked against web/src/slider.js. The combined native and Wasm graphs
+both built, and the text writer checks still passed.

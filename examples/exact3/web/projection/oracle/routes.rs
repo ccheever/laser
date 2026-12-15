@@ -70,7 +70,7 @@ fn main() {
         router:Some(NodesId(5))
     };
     for (load,arg,read,f) in [(LoadItem,0,Field,1),(LoadSlot,5,Call,15),(LoadSlot,5,Field,1),
-            (LoadSlot,4,Field,1),(LoadItem,1,Field,1),(LoadSlot,5,Call,16)] {
+            (LoadSlot,0,Field,1),(LoadItem,0,Call,1),(LoadItem,0,Field,2),(LoadSlot,4,Field,1),(LoadItem,1,Field,1),(LoadSlot,5,Call,16)] {
         p.codes[1]=vec![ins(load,arg),ins(read,f),ins(Return,0)];
         for (op,a) in [(LoadItem,0),(LoadItem,1),(LoadItem,2),(LoadSlot,5),(LoadSlot,3),
             (Call,16),(Call,19),(Call,61),(Call,1),(LoadResource,0),(LoadIndex,0),
