@@ -1,8 +1,8 @@
 # exact-toolchain in Laser K
 
 Experimental port at Exact3 fa6a2bcc. [Coverage](coverage.csv) records the lead's
-payload and storage work. [Transport](transport/coverage.csv) and other
-group writers keep their own coverage.csv.
+payload and storage work. [Transport](transport/coverage.csv) and
+[signing](signing/coverage.csv) keep separate ledgers.
 [Inventory](oracle/inventory.csv) fixes the 46 inputs. The harness checks
 their ownership and totals every row, counting missing groups at zero. This table fixes the interface before implementation.
 A planned entry earns no port credit. See [PLAN.md](PLAN.md) for the shared
@@ -86,14 +86,16 @@ workspaces, generated K, host driver and Cargo logs are under xtc/
 there. The CLI uses the caller's temporary directory for session work. The root coverage
 ledger excludes the nested API and vendored sources.
 
-Run `./storage/check.sh` for the isolated storage tests and
+Run `./storage/check.sh`, `./transport/check.sh` or `./signing/check.sh`
+for a single group. Use
 `./check.sh joined` for the record probes, group checks and linked build.
-The default `./check.sh` also replays payload and runs Cargo through the payload, storage
-and transport adapters. The call audit reports K entries missing from the unmodified
+The default `./check.sh` also replays payload and runs Cargo through the payload, storage,
+transport and signing adapters. The call audit reports K entries missing from the unmodified
 crate tests, even when a separate oracle invokes those entries.
 The integration gate also compiles early-success copies of the generated
 bindings in scratch and verifies that the audit detects each omission. See
-[storage](storage/README.md) for descriptor loans and cache admission.
+[storage](storage/README.md) for descriptor loans and cache admission
+and [signing](signing/README.md) for the checkpoint byte layout.
 
 The driver and byte layout are in [PLAN.md](PLAN.md). See the
 [study](research.md) for unported modules, host limits and test gaps.
@@ -109,6 +111,7 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 1,935 | 368 |
+| oracle | 1,935 | 372 |
 | storage/oracle | 2,949 | 1,274 |
 | transport/oracle | 3,530 | 1,317 |
+| signing/oracle | 610 | 89 |

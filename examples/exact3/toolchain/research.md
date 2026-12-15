@@ -715,3 +715,31 @@ The controls caught each of the 66 single omissions and a full bypass.
 The CLI made five calls across two entries. It passed 166 tests and
 failed the same diagnostic fixture. The linked build approved 4,071
 sites and retained 1,873. The full command exited 1.
+
+## Origin checkpoint codec
+
+At 49a000de2 there was no signing directory. Commit d32b46485
+took the group before implementation. The codec borrows the original
+signed bytes. It validates the 64 KiB cap before UTF-8, checks the
+first separator, preserves the exact field order, distinguishes two
+hex digit errors in the same pair, and limits the signature list
+before decoding it. It uses the shared XtcCheckpoint layout and
+base's text, number and radix modules. The adapter converts views
+into the types owned by the Rust caller. The pinned signer creates
+one genuine test envelope with deterministic synthetic keys.
+
+Of 202 fixed parses, 28 succeeded and 174 refused. Fourteen format
+cases and the private suite also passed with three arms and Wasm.
+The native comparison matched a million formatted payloads and
+a million parses, including 295,583 successes and 704,417 refusals.
+A change allowing A in one position survived when both digits
+were uppercase. Twelve cases isolate the first and last uppercase
+digits in each position across the three digest fields. All 30
+targeted edits and six sampled edits then failed. Lean approved
+307 sites and left 269 checked in this group. A fixed upper bound
+and an early exit resolved a cutpoint failure in the replay loop.
+The cap fixture needs a larger test stack on Wasm.
+
+The joined release build approved 4,148 sites and retained 1,949.
+This slice covers serialization and parsing only. Rust still decides
+whether any key, group of signatures or supplied floor is trusted.

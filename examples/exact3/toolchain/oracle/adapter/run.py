@@ -29,6 +29,9 @@ install(base)
 sys.path.insert(0,str(here.parent.parent/'transport/oracle'))
 from transport_overlay import install_transport
 install_transport(base,replace)
+sys.path.insert(0,str(here.parent.parent/'signing/oracle'))
+from signing_overlay import install_signing
+install_signing(base,replace)
 from audit import instrument,audit
 required=instrument(work/'xtc.rs',base/'src')
 from skip import probe

@@ -1,0 +1,68 @@
+fn xtc_cp_test_format(header, domain, channel, hashes: Slice[u8], version, seq, floor, time: u64, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 10]=fixed_new()
+	m[5]=version
+	m[6]=seq
+	m[7]=floor
+	m[8]=time
+	if hashes.len==96: m[9]=1
+	var values: FixedArray[u8, 96]=fixed_new()
+	for i in 0..<hashes.len:
+		values[i]=hashes[i]
+	var dst: FixedArray[u8, 640]=fixed_new()
+	dst[expected.len]=191
+	let n=xtc_trust_publish_format_checkpoint(header:,domain:,channel:,meta: m.as_slice(),hashes: values.as_slice(),edit dst: dst.as_mut_slice().take_mut(expected.len))
+	if n!=as_u64(expected.len) or dst[expected.len]!=191: return false
+	return dst.as_slice().eq_at(0,expected)
+
+fn xtc_cp_test_parse(s, header, reason, signatures: Slice[u8], length: u64, domain, channel, hashes: Slice[u8], version, seq, floor, time: u64) -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 28]=fixed_new()
+	var data: FixedArray[u8, 1121]=fixed_new()
+	data[1120]=191
+	meta[27]=191
+	meta[9]=191
+	let code=xtc_trust_publish_parse_checkpoint(s:,header:,edit meta: meta.as_mut_slice().take_mut(27),edit decoded: data.as_mut_slice().take_mut(1120))
+	if data[1120]!=191 or meta[27]!=191: return false
+	if code!=0:
+		if reason.len==0 or code==255: return false
+		var msg: FixedArray[u8, 96]=fixed_new()
+		msg[reason.len]=191
+		let n=xtc_trust_publish_checkpoint_error(tag: code,edit dst: msg.as_mut_slice().take_mut(reason.len))
+		return n==as_u64(reason.len) and msg[reason.len]==191 and msg.as_slice().eq_at(0,reason)
+	if reason.len!=0 or meta[0]!=length: return false
+	if meta[1]!=as_u64(header.len)+8 or meta[2]!=as_u64(domain.len): return false
+	if meta[3]!=meta[1]+meta[2]+9 or meta[4]!=as_u64(channel.len): return false
+	if not s.eq_at(as_u32(meta[1]),domain) or not s.eq_at(as_u32(meta[3]),channel): return false
+	if meta[5]!=version or meta[6]!=seq or meta[7]!=floor or meta[8]!=time: return false
+	if hashes.len==96:
+		if meta[9]!=1: return false
+	else if meta[9]!=0: return false
+	if not data.as_slice().eq_at(0,hashes) or meta[10]!=as_u64(signatures.len/128): return false
+	let count=signatures.len/128
+	if count>16: return false
+	for i in 0..<16:
+		if i==count: break
+		if meta[11+i]!=length+9+198*as_u64(i): return false
+		if not s.eq_at(as_u32(meta[11+i]),signatures.tail(128*i).take(64)): return false
+		if not data.as_slice().eq_at(96+64*i,signatures.tail(128*i+64).take(64)): return false
+	return true
+
+pub fn test_xtc_signing_private() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 27]=fixed_new()
+	var d: FixedArray[u8, 1120]=fixed_new()
+	if xtc_trust_publish_parse_checkpoint(s: b"",header: b"",edit meta: m.as_mut_slice().take_mut(26),edit decoded: d.as_mut_slice())!=255: return false
+	if xtc_trust_publish_parse_checkpoint(s: b"",header: b"",edit meta: m.as_mut_slice(),edit decoded: d.as_mut_slice().take_mut(1119))!=255: return false
+	if xtc_trust_publish_checkpoint_error(tag: 0,edit dst: d.as_mut_slice())!=0: return false
+	if xtc_trust_publish_checkpoint_error(tag: 255,edit dst: d.as_mut_slice())!=0: return false
+	if xtc_trust_publish_checkpoint_error(tag: 511,edit dst: d.as_mut_slice())!=0: return false
+	var tiny: FixedArray[u8, 16]=fixed_new()
+	m[9]=2
+	if xtc_trust_publish_format_checkpoint(header: b"x",domain: b"d",channel: b"c",meta: m.as_slice(),hashes: d.as_slice(),edit dst: tiny.as_mut_slice())!=0: return false
+	m[9]=0
+	if xtc_trust_publish_format_checkpoint(header: b"x",domain: b"d",channel: b"c",meta: m.as_slice().take(9),hashes: d.as_slice(),edit dst: tiny.as_mut_slice())!=0: return false
+	if xtc_trust_publish_format_checkpoint(header: b"x",domain: b"d",channel: b"c",meta: m.as_slice(),hashes: d.as_slice().take(95),edit dst: tiny.as_mut_slice())!=0: return false
+	tiny[15]=231
+	let n=xtc_trust_publish_format_checkpoint(header: b"x",domain: b"d",channel: b"c",meta: m.as_slice(),hashes: d.as_slice(),edit dst: tiny.as_mut_slice().take_mut(15))
+	return n>15 and tiny[15]==231
