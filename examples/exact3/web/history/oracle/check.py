@@ -104,27 +104,23 @@ def replay(body):
     assert phase['wasm']==phase['vectors']
     if mode in ('replay','capture'): return
     phase['refused']=[]
-    for old,new in [('persistSave();','persistSkip();'),('m[i]==m[0]','m[i]!=m[0]'),
-                    ('top!=2','top!=1'),('id<=pc','id<pc'),('origin=2','origin=1'),
-                    ('if x==92','if x==93'),('if ch==39','if ch==38'),
-                    ('getElementById','getElementByIx'),('!r._exactTabs','r._exactTabs')]:
-        assert body.count(old)==1
-        path.write_text(body.replace(old,new)+'\n'+code)
-        result=json.loads(run(laser,'test',path,'--pilot-fuel','200000000','--json',reject=True))
-        assert result['failed']>0
-        phase['refused'].append(old)
+    from faults import mutate
+    for fault in mutate(body,code,work):
+        phase['refused'].append(fault)
 
-try:
-    source=stage()
-    phase=evidence['rung2']=dict(commands=[])
-    if mode not in ('replay','linked','focused'): rust()
-    if mode not in ('bench','linked','focused'): replay(source)
-    if mode in ('linked','focused'):
-        from adapter.link import integrate
-        phase=evidence['rung3']=dict(commands=[])
-        integrate(work,Path(env['RUST_TREE']),run,phase,clean,mode=='focused')
-except Exception as e:
-    evidence['failure']=clean(str(e))
-    raise
-finally:
-    if mode in ('check','harvest','linked','focused','capture'): Path('integration.json' if mode in ('linked','focused') else 'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+
+if __name__=='__main__':
+    try:
+        source=stage()
+        phase=evidence['rung2']=dict(commands=[])
+        if mode not in ('replay','linked','focused'): rust()
+        if mode not in ('bench','linked','focused'): replay(source)
+        if mode in ('linked','focused'):
+            from adapter.link import integrate
+            phase=evidence['rung3']=dict(commands=[])
+            integrate(work,Path(env['RUST_TREE']),run,phase,clean,mode=='focused')
+    except Exception as e:
+        evidence['failure']=clean(str(e))
+        raise
+    finally:
+        if mode in ('check','harvest','linked','focused','capture'): Path('integration.json' if mode in ('linked','focused') else 'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

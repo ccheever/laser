@@ -3,6 +3,8 @@ fn sample_persist() {
     use serde_json::json;
     let test=include_str!("../tests/static_data_pages.rs");
     let source=test.split_once("&persist_app,\n        \"app.contract\",\n        r#\"").unwrap().1.split_once("\"#,").unwrap().0;
+    let bounded=source.replace("string[]","string[7]");
+    for source in [source,&bounded] {
     let raw=contract::compile(source).unwrap();
     let plan=Plan::new(&raw);
     let census=crate::census::Census::default();
@@ -34,4 +36,5 @@ fn sample_persist() {
         let manifest=json!({"web_settings":{"namespace":ns,"version":1,"slots":map}});
         input.record("settings_read",persist::Settings::read(&manifest,&plan).err().unwrap_or_default().as_bytes());
     }
+}
 }

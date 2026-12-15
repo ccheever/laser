@@ -1,0 +1,79 @@
+"""Run committed vector tests on a dependency closure after a one-site edit."""
+import json, os, re, shutil, subprocess, sys, tempfile
+from pathlib import Path
+
+def closure(body, tests, entries):
+    blocks={}
+    imports={}
+    for line in body.splitlines():
+        if line.startswith('from '):
+            module,names=line.split(' import ')
+            imports[module]=names.split(', ')
+    for match in re.finditer(r'(?m)^(?:pub )?(?:fn|record|const) (\w+)[^\n]*(?:\n\t[^\n]*)*',body):
+        blocks[match[1]]=match[0]
+    code='\n'.join(m[0] for m in re.finditer(r'(?m)^pub fn test_web_(\w+)_(\d+)\(\)[^\n]*(?:\n\t[^\n]*)*',tests) if m[1] in entries)
+    assert code,entries
+    needed=set()
+    while True:
+        names=set(re.findall(r'\b\w+\b',code))
+        more=(names&blocks.keys())-needed
+        if not more:break
+        needed.update(more)
+        code='\n'.join(blocks[name] for name in sorted(more))+'\n'+code
+    header=[]
+    for module,symbols in imports.items():
+        keep=[s for s in symbols if s in names]
+        if keep:header.append(module+' import '+', '.join(keep))
+    return '\n'.join(header)+'\n'+code
+
+def try_test(src,path):
+    path.write_text(src)
+    p=subprocess.run([os.environ['LASER'],'test',path,'--pilot-fuel','200000000','--json'],capture_output=True,text=True)
+    try:r=json.loads(p.stdout)
+    except ValueError: raise ValueError((p.stderr+p.stdout)[-700:])
+    if r.get('ok'):
+        assert r['passed']==src.count('pub fn test_web_') and r['passed']>0
+        return True
+    assert r.get('failed',0)>0 and r.get('fuel_exhausted')==0,r
+    return False
+
+def mutate(body,tests,work):
+    faults=[
+        ('persist_commit','persistSave();','persistSkip();'),('persist_init','m[i]==m[0]','m[i]!=m[0]'),
+        ('stores_live','top!=2','top!=1'),('stores_live','id<=pc','id<pc'),('stores_live','origin=2','origin=1'),
+        ('route_instances','if x==92','if x==93'),('route_instances','if ch==39','if ch==38'),
+        ('tab_emit','getElementById','getElementByIx'),('tab_install','!r._exactTabs','r._exactTabs'),
+        ('fragment_href','web_wrap_fragment_href(source: data','web_wrap_fragment_href(source: b""'),
+        ('keep_digest','exact-web-kept-v1','exact-web-kept-v2'),('web_keep_emit','KEPT_ONE=262144','KEPT_ONE=262143'),
+        ('keep_wire','if(success){row.value=answer.value;keptPersist','if(success){row.value=answer.value;lostPersist'),
+        ('window_hash','b"app:"','b"apq:"'),('window_enabled','b"_exact_reuse"','b"_exact_dead"'),
+        ('window_emit','routeWinAcks=new Map()','routeWinAcks=new Set()'),
+        ('route_split_emit','1099511628211','1099511628210'),('route_kept_emit','keptVersion=0','keptVersion=1'),
+        ('kept_wire','if m[0]==1: n=web_history_add(edit dst:, pos: n, s: b"keptFinish','if m[0]==0: n=web_history_add(edit dst:, pos: n, s: b"keptFinish'),
+        ('persist_slots','m[2+m[i]]==1','m[2+m[i]]!=1'),('persist_emit','persistHydrate(i,def)','persistHydrateX(i,def)'),
+        ('settings_read','b"exact:settings:"','b"other:settings:"'),
+        ('scroll_selector','b"[data-k^=n"','b"[data-k^=z"'),
+        ('route_scroll_emit','routeScrollEpoch=0','routeScrollEpoch=1')]
+    checked=set()
+    for entry,old,new in faults:
+        src=closure(body,tests,[entry])
+        assert src.split('pub fn test_web_')[0].count(old)==1,(entry,old,src.split('pub fn test_web_')[0].count(old))
+        if entry not in checked:
+            assert try_test(src,work/'seeded.lsrk')
+            checked.add(entry)
+        if try_test(src.replace(old,new,1),work/'seeded.lsrk'):
+            raise ValueError(('survived',entry,old))
+        print('refused',entry,old[:45],flush=True)
+        yield [entry,old,new]
+
+if __name__=='__main__':
+    root=Path.cwd()
+    body='\n'.join(f.read_text() for f in sorted(root.glob('*.lsrk')))
+    os.chdir(Path(__file__).resolve().parents[1])
+    import check
+    with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as temp:
+        work=Path(temp)
+        for f in list(Path('vendor').rglob('*.lsrk'))+[Path('../types.lsrk')]:
+            shutil.copy(f,work/f.name)
+        src=closure(body,check.tests(),sys.argv[1:])
+        sys.exit(0 if try_test(src,work/'probe.lsrk') else 1)

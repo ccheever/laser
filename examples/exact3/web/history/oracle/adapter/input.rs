@@ -125,3 +125,102 @@ impl Input {
         input
     }
 }
+impl Input {
+    fn body(&mut self,plan:&crate::plan::Plan,body:exact_plan::Code,field:usize) {
+        self.m[field]=self.m.len().try_into().unwrap();
+        let count=self.m.len();
+        self.m.push(0);
+        for instruction in exact_plan::bytecode::instructions(plan.code(body)) {
+            self.m[count]+=1;
+            match instruction {
+                Ok(i)=>{
+                    self.code(plan,&[i]);
+                    if i.op==exact_plan::Opcode::Str {
+                        let text=plan.str(exact_plan::StrId(i.args[0] as u32));
+                        let row=self.m.len()-3;
+                        self.m[row]=self.data.len() as u32;
+                        self.m[row+1]=text.len() as u32;
+                        self.data.extend(text.as_bytes());
+                    }
+                }
+                Err(_)=>self.m.extend([0,61,0,0,0,0]),
+            }
+        }
+    }
+    pub fn fragments(plan:&crate::plan::Plan,code:exact_plan::Code)->Self {
+        let mut input=Input::new(&[0,plan.slots.len() as u32,plan.derives.len() as u32,plan.actions.len() as u32]);
+        let derives=4+plan.slots.len()*2;
+        let actions=derives+plan.derives.len();
+        input.m.resize(actions+plan.actions.len(),0);
+        input.body(plan,code,0);
+        for (i,slot) in plan.slots.iter().enumerate(){
+            let id=exact_plan::SlotsId(i as u32);
+            input.m[5+i*2]=(plan.router==Some(id)) as u32 | ((slot.persist as u32)<<1)
+                | ((plan.mutations.iter().any(|m|m.slot==id) as u32)<<2);
+            input.body(plan,slot.init,4+i*2);
+        }
+        for (i,row) in plan.derives.iter().enumerate(){input.body(plan,row.body,derives+i);}
+        for (i,row) in plan.actions.iter().enumerate(){input.body(plan,row.body,actions+i);}
+        input
+    }
+}
+// Borrow finite role values and admitted DOM events from projection.
+// The parent graph preserves arm hops when the node has no direct parent.
+impl Input {
+    pub fn tab(plan:&crate::plan::Plan)->Self {
+        use crate::{expr,plan::Plan,projection::props};
+        use exact_kernel_style::PropId;
+        use exact_plan::{RegionKind,Value};
+        let mut guarded=Plan::new(plan);
+        let mut arms=plan.facts.route_arms.clone().unwrap_or_default();
+        for (id,region) in plan.regions.iter().enumerate() {
+            if region.kind==RegionKind::When && !arms.contains_key(&(id as u32)) {
+                let scope=props::site_scope(&guarded,region.parent,region.arm);
+                if let Some(Value::Bool(yes))=expr::constant(&guarded,region.subject,&scope) {
+                    arms.insert(id as u32,usize::from(!yes));
+                }
+            }
+        }
+        guarded.facts.route_arms=(!arms.is_empty()).then_some(arms);
+        let parent=|n:Option<exact_plan::NodesId>,a:Option<exact_plan::ArmsId>| {
+            n.map(|n|n.0+1).or_else(||a.map(|a|plan.nodes.len() as u32+a.0+1)).unwrap_or(0)
+        };
+        let mut input=Self::default();
+        for (id,node) in plan.nodes.iter().enumerate() {
+            let mut mask=0;
+            let mut keys=false;
+            if let Some(binding)=props::binding(plan,id,PropId::AccessibilityRole) {
+                if crate::regions::included(&guarded,node.parent,node.arm) {
+                    let mut scope=props::site_scope(&guarded,node.parent,node.arm);
+                    scope.finite_items=true;
+                    let _=expr::finite(&guarded,binding.expr,&scope,&mut |v|{
+                        mask|=match v.as_str(){Some("tablist")=>1,Some("tab")=>2,Some(_)=>4,None=>0};
+                        Ok(String::new())
+                    });
+                    keys=node.handlers.iter().any(|h|crate::active::events::admit(plan.handler(h).event)
+                         .is_ok_and(|r|matches!(r.dom,"keydown"|"keyup"|"keypress")));
+                }
+            }
+            input.m.extend([parent(node.parent,node.arm),mask,keys as u32]);
+        }
+        for arm in &plan.arms {
+            let r=plan.region(arm.region);
+            input.m.extend([parent(r.parent,r.arm),0,0]);
+        }
+        input
+    }
+}
+impl Input {
+    pub fn style(plan:&crate::plan::Plan, embed:bool)->Self {
+        use crate::routes::split;
+        let mut a=Self::routes(plan,None);
+        a.m.extend([split::selected(plan) as u32,embed as u32,plan.facts.container_units.get() as u32,plan.route_splits.len() as u32]);
+        for row in &plan.route_splits {a.m.extend([row.route.0,row.width,row.min_width,row.min_pane,row.max_pane]);}
+        if plan.route_splits.is_empty(){
+            for bits in (0..plan.nodes.len()).filter_map(|i|split::width(plan,i)).map(f64::to_bits) {
+                a.m.extend([bits as u32,(bits>>32) as u32]);
+            }
+        }
+        a
+    }
+}

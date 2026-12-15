@@ -8,7 +8,7 @@ if(process.argv[2]==='journeys'){
   const home=await Bun.file(root+'/home-actions.json').json()
   for(const p of plans){
     if(p.discover_home)p.homeActions=home[p.id]
-    for(const j of g.schedules(p,g.defaultSeeds)) journeys.push({...j,fixture:p.id})
+    for(const j of g.schedules(p,g.defaultSeeds.length)) journeys.push({...j,fixture:p.id})
   }
 }
 const {width,height,reply}=g

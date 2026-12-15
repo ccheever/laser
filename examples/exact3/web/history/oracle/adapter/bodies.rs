@@ -74,3 +74,13 @@ let mut bytes=Input::persist(plan,persisted,settings).bytes(ffi::web_persist_emi
 let tag=bytes.remove(0);
 let text=String::from_utf8(bytes).unwrap();
 if tag==0 {Ok(text)}else{Err(text)}
+// @route_scroll scroll_session
+let input=history_scroll_input(plan,kinds,retained,task,carry,private,(keep_rows,document_window));
+Ok(input.string(ffi::web_route_scroll_emit,"route_scroll_emit"))
+// @route_fragments fragment_link
+Input::fragments(plan,code).bytes(ffi::web_fragment_link,"fragment_link")[0]!=0
+// @tab_keys select
+let flags=Input::tab(plan).bytes(ffi::web_tab_select,"tab_select");
+Selection{enabled:flags[0]!=0,authored:flags.iter().skip(1).enumerate().filter_map(|(i,&b)|(b!=0).then_some(i as u32)).collect()}
+// @route_split style_for
+Input::style(plan,embed).string(ffi::web_split_style,"split_style")

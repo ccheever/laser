@@ -19,6 +19,7 @@ def install(work, rust, run):
     for f,text in changed.items():
         (src/f).write_text(text)
     (src/'web_settings.rs').write_text((original/'web_settings.rs').read_text()+'\n'+Path('oracle/adapter/settings.rs').read_text())
+    with (src/'route_scroll.rs').open('a') as f: f.write('\n'+Path('oracle/adapter/scroll.rs').read_text())
     glue='\n'.join(Path('oracle/adapter',s+'.rs').read_text() for s in ['input','forward'])
     (src/'lib.rs').write_text((original/'lib.rs').read_text()+'\nextern crate history_ffi;\nmod history_input {\n'+glue+'\n}\n')
     run('rustc','--edition=2021','--crate-type=rlib','--crate-name','history_ffi','-O','-L','native='+str(work),'-l','static=history',work/'history.rs','-o',work/'libhistory_ffi.rlib')

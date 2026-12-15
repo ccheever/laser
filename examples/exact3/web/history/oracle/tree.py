@@ -22,6 +22,7 @@ def collect(run):
     restore()
     add('lib.rs','mod history_input {\n'+Path('oracle/adapter/input.rs').read_text()+'\n}')
     add('web_settings.rs',Path('oracle/adapter/settings.rs').read_text())
+    add('route_scroll.rs',Path('oracle/adapter/scroll.rs').read_text())
     add('route_kept.rs',Path('oracle/kept.rs').read_text())
     add('route_instances.rs',Path('oracle/instances.rs').read_text())
     add('routes.rs',Path('oracle/probe.rs').read_text().replace('// PERSIST',Path('oracle/persist.rs').read_text()))
