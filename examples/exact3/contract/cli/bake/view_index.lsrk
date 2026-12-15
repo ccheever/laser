@@ -1,0 +1,40 @@
+// An empty slot has no row. Both key words may use the entire u32 range.
+// The same table indexes sparse style views and layout node generations.
+pub record CliBakeEntry:
+	key: u32
+	generation: u32
+	row: u32
+
+pub fn cli_index_reset(edit table: Arena[CliBakeEntry], count: u32) -> bool:
+	facets fuel
+	if count>2147483647: return false
+	let empty=CliBakeEntry(key: 0, generation: 0, row: 4294967295)
+	for i in 0..<count*2+1:
+		if not table.push(empty): return false
+	return true
+
+fn cli_index_start(key, generation, n: u32) -> u32:
+	return ((key*%2654435761)^(generation*%2246822519))%n
+
+pub fn cli_index_insert(edit table: Arena[CliBakeEntry], value: CliBakeEntry) -> bool:
+	facets fuel
+	if table.len==0: return false
+	var i=cli_index_start(key: value.key, generation: value.generation, n: table.len)
+	for probe in 0..<table.len:
+		let item=table.at(i)
+		if item.row==4294967295:
+			table[i]=value
+			return true
+		if item.key==value.key and item.generation==value.generation: return false
+		i=(i+1)%table.len
+	return false
+
+pub fn cli_index_lookup(edit table: Arena[CliBakeEntry], key, generation: u32) -> u32:
+	facets fuel
+	if table.len==0: return 4294967295
+	var i=cli_index_start(key:, generation:, n: table.len)
+	for probe in 0..<table.len:
+		let item=table.at(i)
+		if item.row==4294967295 or (item.key==key and item.generation==generation): return item.row
+		i=(i+1)%table.len
+	return 4294967295

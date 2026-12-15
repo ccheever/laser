@@ -20,3 +20,10 @@ Both full runs on compiler 91ed8193 failed the same 116 contract
 tests, including the six runner cases in scope and the Forma budget.
 All 19 dependent tests passed in both runs. The full check remains
 red. No Rust tests or shared ledgers changed.
+
+Update 6 adds view_index.lsrk as an imported sibling of the joined
+root. Stage that file unchanged beside text.lsrk. CliBakeEntry is
+local to bake. The public session handle in shared.lsrk still needs
+a home for the K resource table (the catalog field in the adapter)
+and typed Value, Code, StyleOp and fragment storage from the producing
+groups. There is no LEAD-NOTES.md naming shared modules yet.

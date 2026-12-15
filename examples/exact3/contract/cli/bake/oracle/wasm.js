@@ -21,7 +21,7 @@ for (const line of vectors) {
     pos = start+8
     const a = slice(input), d = slice(Buffer.alloc(n,0xaa))
     data.setBigInt64(start,-999n,true)
-    assert.equal(w["laser_cli_"+({leaf:"layout_leaf",slot:"tree_slot",resource:"bake_read",scope:"bake_scope",dimension:"layout_dimension",frames:"tree_frames",preorder:"bake_preorder_ids",request:"lint_request",finite:"bake_check_finite_args",schedule:"bake_schedule",closure:"bake_store_closure",measure:"layout_measure",tree:"tree_builder_new",lint:"lint_at",facts:"host_fact_answer",page:"page_answer",clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
+    assert.equal(w["laser_cli_"+({catalog:"bake_catalog",leaf:"layout_leaf",slot:"tree_slot",resource:"bake_read",scope:"bake_scope",dimension:"layout_dimension",frames:"tree_frames",preorder:"bake_preorder_ids",request:"lint_request",finite:"bake_check_finite_args",schedule:"bake_schedule",closure:"bake_store_closure",measure:"layout_measure",tree:"tree_builder_new",lint:"lint_at",facts:"host_fact_answer",page:"page_answer",clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
     assert.equal(Number(data.getBigInt64(start,true)),n===expected.length?n:-1)
     if (n===expected.length) assert.deepEqual(Buffer.from(w.memory.buffer,d+8,n),expected)
   }
@@ -466,4 +466,30 @@ for(const node of [2,10]){
 const large=Buffer.from(press)
 large.writeFloatLE(2**25,0)
 answer("lint_at",large,Buffer.from(zero.toString().replace("390×","33554432×")))
+// The resource table accepts arbitrary UTF-8 names, including empty.
+const catHeader=(op,n)=>Buffer.concat([Buffer.of(op),words(n)])
+const rawCatalog=Buffer.concat([catHeader(0,1),Buffer.of(1,1,1,1),words(1),Buffer.of(97)])
+const packedCatalog=Buffer.concat([words(1),Buffer.of(15),words(1),Buffer.of(97)])
+const queryCatalog=Buffer.concat([catHeader(2,1),words(1),Buffer.of(97),packedCatalog.subarray(4)])
+answer("bake_catalog",rawCatalog,packedCatalog)
+answer("bake_catalog",queryCatalog,Buffer.of(0,0,0,0,1,1,1))
+answer("bake_catalog",Buffer.concat([catHeader(0,1),words(0,0)]),Buffer.concat([words(1),Buffer.alloc(5)]))
+for(const b of [rawCatalog,queryCatalog]){
+  for(let n=0;n<b.length;n++) malformed("bake_catalog",b.subarray(0,n))
+  malformed("bake_catalog",Buffer.concat([b,Buffer.of(0)]))
+  for(const off of b===rawCatalog?[0,5,6,7,8,9,13]:[0,5,9,10,11,15]){
+    const invalid=Buffer.from(b)
+    invalid[off]=255
+    malformed("bake_catalog",invalid)
+  }
+}
+malformed("bake_catalog",Buffer.concat([catHeader(1,1),Buffer.of(16),words(0)]))
+malformed("bake_catalog",catHeader(4,0))
+for(let i=5;i<=8;i++){
+  const invalid=Buffer.from(rawCatalog)
+  invalid[i]=2
+  malformed("bake_catalog",invalid)
+}
+malformed("bake_preorder_ids",words(2,0,0,0,0,3,0,0,3))
+malformed("bake_preorder_ids",words(1,0,0,0,0,0))
 treeOverflow()

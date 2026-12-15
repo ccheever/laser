@@ -194,3 +194,32 @@ b=s.index('    let mut size = [',a)
 c=s.index('    if node.node_type == NodeType::Canvas',b)
 e=s.index('    let dir = match',c)
 layout_rs.write_text(s[:a]+s[b:c]+(here/'leaf.rs').read_text()+s[e:])
+
+# The eval loan is the sole copy of settled Values. Publication replaces
+# the four session flag vectors with an opaque K-produced table.
+loan('catalog_loan')
+s=session.read_text()
+a=s.index('    resources: Vec<Option<Value>>,')
+b=s.index('    bake_warnings:',a)
+s=s[:a]+'''    catalog: Vec<u8>,
+    resource_args: Vec<Option<Vec<Value>>>,
+'''+s[b:]
+a=s.index('        let resources = eval.resources.clone();')
+b=s.index('        let mut session = Self {',a)
+s=s[:a]+'''        let input=crate::catalog_loan::publish(&plan,[&resource_is_placeholder,&resource_reads_store,&resource_draws_entropy,&eval.pending_resources]);
+        let mut catalog=vec![0;input.len()];
+        let n=cli_k::cli_bake_catalog(&input,&mut catalog).unwrap();
+        catalog.truncate(usize::try_from(n).expect("invalid publication"));
+'''+s[b:]
+a=s.index('            resources,',s.index('        let mut session = Self {'))
+b=s.index('            bake_warnings,',a)
+s=s[:a]+'''            catalog,
+            resource_args,
+'''+s[b:]
+s=s.replace('self.eval.resources[i] = Some(val.clone());\n                self.resources[i] = Some(val);','self.eval.resources[i] = Some(val);')
+a=s.index('    pub(crate) fn pending(&self)')
+b=s.index('    pub(crate) fn bake_warnings',a)
+s=s[:a]+(here/'catalog.rs').read_text()+s[b:]
+s=s.replace('resources_reading_clock(&self.plan, &self.resource_is_placeholder)',
+            'resources_reading_clock(&self.plan, &self.catalog_request(3,"").into_iter().map(|x|x!=0).collect::<Vec<_>>())')
+session.write_text(s)

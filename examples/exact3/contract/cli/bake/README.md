@@ -40,7 +40,7 @@ allocation counts. Keep individual samples. No production parity claim.
 
 The shared store and the two public session entry points remain targets.
 There is no callable K `cli_boot` or `cli_compute_layout` yet. The shipped
-library exports 21 synchronous writers. Each signature uses
+library exports 22 synchronous writers. Each signature uses
 `(s: Slice[u8], edit d: Slice[u8]) -> i64`. Both loans cover one call.
 The adapter passes a disjoint destination, discards it on a negative
 result, and retries variable-length diagnostics with more space.
@@ -65,17 +65,18 @@ style tree, resource values, layout jobs and host callback lifetimes.
 | cli_tree_frames | [Region, arm range and subject tag](oracle/adapter/frame_loan.rs) to an arm, frame tag and count, or no children |
 | cli_layout_dimension | [Dimension tag and two scalars](oracle/adapter/dimension_loan.rs) to a length tag with up to two payloads, including authored percentages and calc terms |
 | cli_bake_scope | [Innermost-first frames](oracle/adapter/scope_loan.rs) to a binding position, row index, checked depth or absence |
+| cli_bake_catalog | Four transient flag columns and names to one retained table. Queries return the first matching resource and flags, pending indices in declaration order or the clock placeholder column. |
 | cli_bake_read | [Resource state](oracle/adapter/resource_loan.rs) and request kind to a borrowed value flag or a new canonical Value |
 
 The forest loan starts with the row count and a root edge span.
-Each of the next rows contains an edge span and a strictly increasing
-wire ID. The edge pool holds wire IDs. A missing view is skipped.
+Each of the next rows contains an edge span and a unique nonzero
+wire ID. K builds an open-addressed index from arbitrary row order. The edge pool holds wire IDs. A missing view is skipped.
 Storage depends on the number of views and edges, including when
 view IDs are sparse. Rust packs the rows. K looks up edges and emits
 the preorder including original IDs.
 
 The lead can stage `python3 join.py` and copy `vendor/base/text.lsrk`
-beside the result. The join emits only selected declarations from the
+and view_index.lsrk beside the result. The join emits only selected declarations from the
 vendored modules and the files in [order](order). Deduplicate those
 declarations when assembling other groups that also use plan analysis
 or layout units and numeric conversions. No shared record is redefined.

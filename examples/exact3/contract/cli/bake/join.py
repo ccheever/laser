@@ -11,6 +11,7 @@ def select(name, names):
         assert m,n
         print(m[0],end='\n\n')
 print('from "text.lsrk" import base_validate, base_scalar')
+print('from "view_index.lsrk" import CliBakeEntry, cli_index_reset, cli_index_insert, cli_index_lookup')
 select('types','PlanBytes')
 select('common','PA_FULL pa_eq pa_find pa_item')
 select('plan','PA_WIDTH pa_count pa_row pa_str')

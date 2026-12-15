@@ -2,7 +2,7 @@ use crate::bake::BakeFrame;
 pub fn pack(frames: &[BakeFrame], op: u32, key: u32) -> Vec<u8> {
     let mut b = vec![op, key, frames.len().try_into().unwrap()];
     for frame in frames.iter().rev() {
-        let (tag, region, index, mut args) = match frame {
+        let (tag, region, index, args) = match frame {
             BakeFrame::When { region, .. } => (0, *region, 0, vec![]),
             BakeFrame::Row { region, index, .. } => {
                 (1, *region, u32::try_from(*index).unwrap(), vec![])
@@ -14,9 +14,7 @@ pub fn pack(frames: &[BakeFrame], op: u32, key: u32) -> Vec<u8> {
                 ..
             } => (3, *carrier_region, 0, args.keys().copied().collect()),
         };
-        let mut slots: Vec<_> = frame.slots().keys().copied().collect();
-        slots.sort_unstable();
-        args.sort_unstable();
+        let slots: Vec<_> = frame.slots().keys().copied().collect();
         b.extend([
             tag,
             region,

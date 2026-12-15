@@ -292,6 +292,7 @@ pub fn run(count: usize) {
         Default::default(),
     )
     .unwrap();
+    let mut publication = bake::BakedSession::boot(compile(DEFAULT_APP), NoData, Default::default()).unwrap();
     let mut env = Env::default();
     let mut variants = std::collections::BTreeSet::new();
     for i in 0..count {
@@ -310,6 +311,7 @@ pub fn run(count: usize) {
         };
         vary_shape(&mut midi, &original.0, &mid, x, y);
         vary_shape(&mut act, &original.1, &aid, y, x);
+        bake::catalog_case(&mut publication,&midi,x,y);
         shape("midi", &midi, midi::shape(&midi));
         shape("activities", &act, activities::shape(&act));
         set(&mut page, &pid);

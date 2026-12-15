@@ -131,6 +131,16 @@ fn main() {
     tree_cases();
     bake::probe_measure();
     settle_cases();
+    let mut r = bake::BakedSession::boot(compile(DEFAULT_APP),NoData,Default::default()).unwrap();
+    let mut p=branch_plan();
+    for q in 0..9 {
+        for bits in [0,1,2,4,8,15,0x56,0xaa,0xff] {
+            bake::catalog_case(&mut r,&p,bits,q);
+        }
+    }
+    p.resources[1].name=p.resources[0].name;
+    bake::catalog_case(&mut r,&p,0x91,4);
+    for q in 0..3 { bake::catalog_case(&mut r,&compile(&press("width=0 height=0")),0,q); }
 }
 
 fn activity_cases() {
