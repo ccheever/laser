@@ -226,6 +226,9 @@ def rust_tests(trace,stock=False):
     # scheduled results still go through the unchanged race assertions.
     stable=[line for line in rows if not line.split('\t')[1].startswith(('Read','Tick'))]
     section['synchronous_operations']=len(stable)
+    section['synchronous_sha256']=hashlib.sha256(('\n'.join(stable)+'\n').encode()).hexdigest()
+    recorded=Path('oracle/board-cases.tsv').read_text().splitlines()
+    assert stable==[line for line in recorded if not line.split('\t')[1].startswith(('Read','Tick'))], 'board vector drift'
     return stable
 
 def check_bypasses(expected):
@@ -312,6 +315,7 @@ def main():
     generate()
     check_bypasses(expected[1])
     test=suite('suite',tests())
+    suite('archive',Path('oracle/replay.lsrk').read_text()+Path('oracle/integrated.lsrk').read_text())
     section=report['wasm32']={}
     wasm(test)
     section=report['rung3']={}
@@ -344,7 +348,7 @@ def main():
     assert report['rung3']['live']['passed']>0
 
 if mode==['replay']:
-    sys.exit(int(replay_file(tmp,raw,tests(False))!=0))
+    sys.exit(int(replay_file(tmp,raw,tests(False)+'\n'+Path('oracle/integrated.lsrk').read_text())!=0))
 if mode not in ([],['capture'],['build'],['bench']): sys.exit('usage: ./check.sh [build|replay|bench]')
 try:
     main()
