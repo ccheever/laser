@@ -152,7 +152,7 @@ fresh processes and normalizes peak RSS to KiB.
 
 The 17 local K modules total 2,422 lines. The adapter has 2,001 Rust
 lines and 277 Python lines in `oracle/adapter`. The harness outside
-that directory has 2,550 Rust, 757 Python, 1,232 K and 11 JavaScript
+that directory has 2,550 Rust, 757 Python, 1,243 K and 11 JavaScript
 lines. These figures exclude generated bindings, the shell launcher,
 vendored libraries, vectors and mutation data. Scaffolding and retained
 Rust bodies earn no port credit.
