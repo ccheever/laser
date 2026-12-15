@@ -184,3 +184,25 @@ pub fn test_la_txn_patch_inside() -> bool:
 			if op!=3: return false
 		if row[1]!=count or row[2]!=as_u64(op) or row[9]!=1 or row[11]!=1: return false
 	return true
+
+pub fn test_la_txn_named_roots() -> bool:
+	facets fuel
+	var keys: FixedArray[u64, 4]=fixed_new()
+	keys[0]=0x100000002
+	keys[1]=0x200000001
+	keys[2]=keys[0]
+	keys[3]=0xffffffffffffffff
+	if la_txn_find_root(keys: keys.as_slice().take(0), index: 1, generation: 2)!=0: return false
+	if la_txn_find_root(keys: keys.as_slice(), index: 1, generation: 2)!=0 or la_txn_find_root(keys: keys.as_slice(), index: 2, generation: 1)!=1: return false
+	if la_txn_find_root(keys: keys.as_slice(), index: 1, generation: 1)!=4 or la_txn_find_root(keys: keys.as_slice(), index: 2, generation: 2)!=4: return false
+	return la_txn_find_root(keys: keys.as_slice(), index: 0xffffffff, generation: 0xffffffff)==3
+
+pub fn test_la_txn_release_phase() -> bool:
+	var q=la_layout_job_txn_revalidate_roots(key: LaNodeKey(index: 0, generation: 0), root: false, questions: 2, inside: false)
+	q.answered=1
+	if la_txn_release_answer(edit q:) or q.answered!=1 or q.action!=LA_TXN_ASK: return false
+	q.action=LA_TXN_RELEASE
+	q.after=LA_TXN_REFUSE
+	if not la_txn_release_answer(edit q:) or q.answered!=0 or q.action!=LA_TXN_REFUSE: return false
+	q.action=LA_TXN_RELEASE
+	return not la_txn_release_answer(edit q:) and q.answered==0 and q.action==LA_TXN_RELEASE

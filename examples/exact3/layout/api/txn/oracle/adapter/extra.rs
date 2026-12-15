@@ -3,6 +3,47 @@
 // the original suites. Run the very same test against the stock Rust bodies.
 #[test]
 fn txn_runtime_observations() {
+    {
+        let mut tree=SimpleTree::default();
+        let parent=tree.insert(None,BoxStyle::default());
+        let child=tree.insert(Some(parent),BoxStyle::default());
+        let mut job=LayoutReleases::default().into_job(
+            1,1,tree,SolverRegistry::new(|_,_|unreachable!()));
+        println!("TXN drained {}",job.drain_turn_releases());
+        job.begin_txn();
+        job.state.txn.mark_dirty(child);
+        let slices=LayoutCheckpoints::default();
+        let mut task=job.txn_revalidate_roots(&[],&slices);
+        let _=slices.run_to_completion(task.as_mut(),&mut Budget::new(100)).unwrap();
+        drop(task);
+        println!("TXN escalation {}",job.tree.epoch(parent)==job.tree.turn());
+        assert!(job.rollback_txn(&mut Budget::new(8)).is_some());
+    }
+    {
+        let mut tree=SimpleTree::default();
+        let parent=tree.insert(None,BoxStyle::default());
+        let child=tree.insert(Some(parent),BoxStyle::default());
+        let mut job=LayoutReleases::default().into_job(
+            1,1,tree,SolverRegistry::new(|_,_|unreachable!()));
+        let id=job.state.arena.insert_in_space(&ConstraintSpace::default(),
+            job.tree.deps(child),job.tree.hints(child),job.tree.epoch(child),
+            Fragment{node:child,..Default::default()});
+        let mut result=RevalidationResult::default();
+        result.receive(17,(child,false,LayoutReceipt{base_root:None,new_root:id,ops:Vec::new()}));
+        println!("TXN reserve {}",result.receipts.capacity()>=18);
+        job.state.patched_live.insert(child,(id,vec![parent;65]));
+        job.state.patched_above.insert(parent,65);
+        for _ in 0..2 {
+            let done=job.uncount_chain(child);
+            println!("TXN debit {done} {} {:?}",job.state.patched_live.get(&child).unwrap().1.len(),
+                job.state.patched_above.get(&parent));
+        }
+        job.begin_txn();
+        job.txn_remove_begin(child);
+        assert!(job.txn_remove_step());
+        assert!(job.commit_txn(&mut Budget::new(8)));
+        println!("TXN eviction {}",job.state.patched_live.contains_key(&child));
+    }
     // Warm the cache in the current turn. Asking the same question must
     // return the same ID, even with a patch below this isolated boundary.
     for inside in [false,true] {
@@ -33,9 +74,12 @@ fn txn_runtime_observations() {
         job.touch_local_with_undo(node);
         let old={
             let mut counts=RevalidationResult::default();
-            let mut warm=core::pin::pin!(job.run_isolated(node,Solver::Block,
-                QuestionKind::Layout(space.clone()),&slices,&mut counts));
-            let answer=slices.run_to_completion(warm.as_mut(),&mut Budget::new(100)).unwrap();
+            let answer={
+                let mut warm=core::pin::pin!(job.run_isolated(node,Solver::Block,
+                    QuestionKind::Layout(space.clone()),&slices,&mut counts));
+                slices.run_to_completion(warm.as_mut(),&mut Budget::new(100)).unwrap()
+            };
+            println!("TXN warm {} {}",counts.spent,job.state.last_root_run_serial!=0);
             let FrameAnswer::Layout(id)=answer else {unreachable!()};
             id
         };
