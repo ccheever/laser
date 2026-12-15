@@ -590,9 +590,84 @@ pub(crate) fn resource(plan: &Plan, row: &exact_plan::ResourcesRow) -> Checked<S
             &why,
         ));
     }
-    let v = exact_plan_analysis::resource_placeholder(plan, row, &[], false)
-        .ok_or_else(|| write_k(128, |out| k::web_sources_error(-80, out)).unwrap())?;
-    value(&v)
+    placeholder(plan, row)
+}
+
+// Plan-analysis snapshot for pa_placeholder. Only the referenced columns
+// are present. Remap field-name IDs into the borrowed field order.
+fn placeholder(plan: &Plan, row: &exact_plan::ResourcesRow) -> Checked<String> {
+    fn put(data: &mut Vec<u8>, n: u32) {
+        data.extend(n.to_le_bytes())
+    }
+    fn table(data: &mut Vec<u8>, slot: usize, n: usize) {
+        let offset = u32::try_from(data.len()).unwrap();
+        data[slot * 4..slot * 4 + 4].copy_from_slice(&offset.to_le_bytes());
+        put(data, n.try_into().unwrap());
+    }
+    let mut input = vec![0; 96];
+    table(&mut input, 1, plan.fields.len());
+    for field in &plan.fields {
+        let text = plan.str(field.name).as_bytes();
+        put(&mut input, text.len().try_into().unwrap());
+        input.extend(text);
+    }
+    table(&mut input, 2, plan.types.len());
+    for t in &plan.types {
+        for word in [
+            t.kind as u32,
+            t.elem.map_or(u32::MAX, |id| id.0),
+            t.fields.start,
+            t.fields.len,
+            0,
+        ] {
+            put(&mut input, word);
+        }
+    }
+    table(&mut input, 3, plan.fields.len());
+    for (i, f) in plan.fields.iter().enumerate() {
+        put(&mut input, i as u32);
+        put(&mut input, f.ty.0);
+    }
+    let bytes = plan.bytes(row.placeholder_value);
+    table(&mut input, 18, bytes.len());
+    input.extend(bytes);
+    let start = u32::try_from(input.len()).unwrap();
+    input[88..92].copy_from_slice(&start.to_le_bytes());
+    for word in [
+        0,
+        row.ty.0,
+        0,
+        0,
+        row.placeholder.map_or(u32::MAX, |id| id.0),
+        0,
+        bytes.len().try_into().unwrap(),
+    ] {
+        put(&mut input, word);
+    }
+    input.push(0);
+    put(&mut input, 0);
+    let mut data = vec![0; bytes.len().max(128)];
+    let mut stack = vec![0; 2 * plan.types.len() + 2];
+    loop {
+        let size = k::project::pa_placeholder(&input, &mut data, &mut stack).unwrap();
+        if size != u32::MAX {
+            data.truncate(size as usize);
+            break;
+        }
+        data.resize(data.len().checked_mul(2).unwrap(), 0);
+    }
+    let n = data.len();
+    write_k(n, |out| {
+        k::web_sources_placeholder(
+            &data,
+            &mut vec![0; n],
+            &mut vec![0; n],
+            &mut vec![0; n],
+            &mut vec![0; n + 1],
+            &mut vec![0; n],
+            out,
+        )
+    })
 }
 
 pub(crate) fn value(v: &exact_plan::Value) -> Checked<String> {

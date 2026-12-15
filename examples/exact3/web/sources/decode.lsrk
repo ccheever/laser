@@ -94,7 +94,6 @@ pub fn web_sources_decode(root: u32, rows, fields, offsets: Slice[u32], names, v
 					if page==1:
 						n=web_sources_put(edit dst:, n:, s: b"pageList(")
 					else if maximum>0:
-						marks[0]=1
 						n=web_sources_put(edit dst:, n:, s: b"$max(")
 					if page==1 or strict==1: n=web_sources_put(edit dst:, n:, s: b"$")
 					n=web_sources_put(edit dst:, n:, s: b"array(")
@@ -123,6 +122,8 @@ pub fn web_sources_decode(root: u32, rows, fields, offsets: Slice[u32], names, v
 				step[d]=0
 				lengths[d]=as_u32(len)
 				continue
+			// list_maximum::limit is reached only after the item succeeds.
+			if kind==5 and page==0 and maximum>0: marks[0]=1
 			if kind==5 and page==1:
 				n=web_sources_put(edit dst:, n:, s: b",charge")
 				n=web_sources_bound(edit dst:, pos: n, maximum:, path: scratch.take(size), named:, page:)

@@ -102,9 +102,11 @@ def integrate(root,work,run,stage):
     cfg['WEB_SOURCES_HIT']=str(hits)
     stage['processes_in_k']=[]
     stage['entries']=[]
+    reached=set()
     def witnessed():
         rows=[x.split() for x in hits.read_text().splitlines()] if hits.exists() else []
         entries=sorted({name for pid,name in rows if name.startswith("web_sources_")})
+        reached.update(name for pid,name in rows)
         if not entries: raise ValueError("No runtime source K calls")
         return len(set(pid for pid,name in rows)),entries
     hits.unlink(missing_ok=True)
@@ -134,6 +136,11 @@ def integrate(root,work,run,stage):
         print('passed',stage['passes'][-1],flush=True)
     assert stage['passes'][0]==stage['stock_passed']
     stage['passed']=sum(stage['passes'])
+    stage['dependencies']=sorted(n for n in reached if not n.startswith('web_sources_'))
+    required={'cp_orders','pa_placeholder','plan_code_decode','plan_code_project',
+              'web_sources_wire_step','web_sources_member_step','web_sources_page_step',
+              'web_sources_request','web_sources_decode','web_sources_placeholder'}
+    if required-reached: raise ValueError('No runtime calls to '+str(sorted(required-reached)))
 
 def harvest(root,work,run):
     work=work/'original'

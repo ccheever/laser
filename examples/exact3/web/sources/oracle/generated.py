@@ -9,7 +9,7 @@ def check(root,work,run):
         return data[pos:data.index(end,pos)+len(end)]
     source=work/'generated.rs'
     source.write_text('\n'.join([
-        (work/'pages.rs').read_text().replace('fn main()', 'fn original_vectors()').replace('mod exact_plan {', 'mod exact_plan { pub type StrId=u32;'),
+        (work/'pages.rs').read_text().replace('fn main()', 'fn original_vectors()').replace('mod exact_plan {', 'mod exact_plan { pub type StrId=u32; pub use plan_oracle::Value;'),
         'mod sanitize {', block('sanitize.rs','pub fn escape_inline_script('),'}',
         block('resource.rs','pub(crate) fn quote('),
         block('sources.rs','#[derive(Clone, Copy, Debug)]\npub(crate) enum Carrier'),
@@ -24,6 +24,8 @@ def check(root,work,run):
         block('sources.rs','fn member('),
         block('sources.rs','fn encode('),
         block('sources.rs','pub(crate) fn request('),'}',
+        block('sources.rs','pub(crate) fn value('),
+        Path('oracle/value_inputs.rs').read_text(),
         Path('oracle/generated.rs').read_text()
     ]))
     deps=json.loads((work/'original/deps.json').read_text())

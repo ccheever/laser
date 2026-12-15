@@ -225,3 +225,115 @@ pub fn test_web_sources_positions() -> bool:
 	if web_sources_slot(names: pos.as_slice(), name: 8)!=1: return false
 	if web_sources_slot(names: pos.as_slice(), name: 5)!=4294967295: return false
 	return web_sources_positions(edit positions: pos.as_mut_slice(), edit marks: marks.as_mut_slice().take_mut(8))== -3
+
+pub fn test_web_sources_order_failures() -> bool:
+	var order: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	order[0]=1
+	let text=b"function routeGates(){"
+	if web_sources_order_gates(text:, order: order.as_slice(), keyed: 0, part: 1, edit dst: dst.as_mut_slice())!= -23: return false
+	if web_sources_order_gates(text:, order: order.as_slice(), keyed: 0, part: 0, edit dst: dst.as_mut_slice())!= -24: return false
+	if web_sources_order_gates(text:, order: order.as_slice(), keyed: 1, part: 0, edit dst: dst.as_mut_slice())!= -21: return false
+	if web_sources_order_gates(text:, order: order.as_slice(), keyed: 1, part: 1, edit dst: dst.as_mut_slice())!=as_i64(text.len): return false
+	order[0]=0
+	order[1]=1
+	return web_sources_order_gates(text:, order: order.as_slice(), keyed: 0, part: 1, edit dst: dst.as_mut_slice())==as_i64(text.len)
+
+fn web_sources_test_packed(data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var tags: FixedArray[u8,32]=fixed_new()
+	var bits: FixedArray[u64,32]=fixed_new()
+	var text: FixedArray[u8,32]=fixed_new()
+	var offsets: FixedArray[u32,33]=fixed_new()
+	var remaining: FixedArray[u32,32]=fixed_new()
+	return web_sources_placeholder(data:, edit tags: tags.as_mut_slice(), edit bits: bits.as_mut_slice(), edit text: text.as_mut_slice(), edit offsets: offsets.as_mut_slice(), edit remaining: remaining.as_mut_slice(), edit dst:)
+
+pub fn test_web_sources_packed() -> bool:
+	var dst: FixedArray[u8,32]=fixed_new()
+	let data=b"\x07\x04\x00\x00\x00\x05\x01\x01\x04\x03\x02\x01\x00\x00\x00x"
+	let n=web_sources_test_packed(data:, edit dst: dst.as_mut_slice())
+	if n!=25 or not dst.as_slice().eq_at(0,b"[true,null,undefined,\"x\"]"): return false
+	if web_sources_test_packed(data: data.take(data.len-1), edit dst: dst.as_mut_slice())!= -80: return false
+	if web_sources_test_packed(data: b"\x00", edit dst: dst.as_mut_slice())!= -80: return false
+	if web_sources_test_packed(data: b"\x01", edit dst: dst.as_mut_slice())!= -80: return false
+	if web_sources_test_packed(data: b"\x02", edit dst: dst.as_mut_slice())!= -80: return false
+	if web_sources_test_packed(data: b"\x08", edit dst: dst.as_mut_slice())!= -80: return false
+	return web_sources_test_packed(data: b"", edit dst: dst.as_mut_slice())== -80
+
+pub fn test_web_sources_mark_after_child() -> bool:
+	var rows: FixedArray[u32,10]=fixed_new()
+	var cols: FixedArray[u32,1]=fixed_new()
+	var mark: FixedArray[u8,1]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	rows[0]=5
+	rows[1]=1
+	rows[4]=75
+	rows[5]=3
+	mark[0]=1
+	let rejected=web_sources_decode(root: 0, rows: rows.as_slice(), fields: cols.as_slice().take(0), offsets: cols.as_slice(), names: b"", value: b"v", path: b"r", named: 1, strict: 1, structured: 0, page: 0, edit dst: dst.as_mut_slice(), edit scratch: tmp.as_mut_slice(), edit marks: mark.as_mut_slice())
+	if rejected!= -60 or mark[0]!=0: return false
+	rows[5]=0
+	let n=web_sources_decode(root: 0, rows: rows.as_slice(), fields: cols.as_slice().take(0), offsets: cols.as_slice(), names: b"", value: b"v", path: b"r", named: 1, strict: 1, structured: 0, page: 0, edit dst: dst.as_mut_slice(), edit scratch: tmp.as_mut_slice(), edit marks: mark.as_mut_slice())
+	return n>0 and mark[0]==1
+
+pub fn test_web_sources_admission_precedence() -> bool:
+	if web_sources_resource(placeholder: true, reader: true, keep: true, fetch: false, initial: true)!= -71: return false
+	if web_sources_resource(placeholder: false, reader: true, keep: true, fetch: false, initial: true)!= -72: return false
+	if web_sources_resource(placeholder: false, reader: false, keep: true, fetch: false, initial: true)!= -73: return false
+	if web_sources_resource(placeholder: false, reader: false, keep: true, fetch: true, initial: true)!= -74: return false
+	if web_sources_resource(placeholder: false, reader: false, keep: true, fetch: true, initial: false)!=0: return false
+	if web_sources_family_member(each: true, ty: 7, elem: 4294967295)!= -75: return false
+	if web_sources_family_member(each: false, ty: 7, elem: 4294967295)!=7: return false
+	return web_sources_family_member(each: true, ty: 7, elem: 4)==4
+
+pub fn test_web_sources_gate_range() -> bool:
+	if web_sources_gates(start: 4294967294, len: 3, index: 1)!=4294967295: return false
+	if web_sources_gates(start: 4294967294, len: 3, index: 2)!= -3: return false
+	if web_sources_gates(start: 4294967294, len: 3, index: 3)!= -1: return false
+	return web_sources_gates(start: 1, len: 0, index: 0)== -1
+
+pub fn test_web_sources_fetch_order() -> bool:
+	var ends: FixedArray[u32,4]=fixed_new()
+	ends[1]=1
+	ends[2]=2
+	ends[3]=3
+	if web_sources_fetch(name: b"x", sources: b"yxx", offsets: ends.as_slice(), paginated: false)!=1: return false
+	if web_sources_fetch(name: b"z", sources: b"yxx", offsets: ends.as_slice(), paginated: false)!= -76: return false
+	if web_sources_fetch(name: b"z", sources: b"yxx", offsets: ends.as_slice(), paginated: true)!= -22: return false
+	return web_sources_fetch(name: b"x", sources: b"yxx", offsets: ends.as_slice().take(3), paginated: false)== -2
+
+pub fn test_web_sources_mount_seam() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	let template=b"/*resource.mount*/"
+	if web_sources_request_mount(template:, mutations: 0, resources: b"\x07", edit dst: dst.as_mut_slice())!=0: return false
+	if web_sources_request_mount(template:, mutations: 0, resources: b"\x08", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_sources_request_mount(template: b"", mutations: 1, resources: b"", edit dst: dst.as_mut_slice())!= -30: return false
+	if web_sources_request_mount(template: b"/*resource.mount*//*resource.mount*/", mutations: 1, resources: b"", edit dst: dst.as_mut_slice())!= -30: return false
+	let s=b"if(!r.isConnected)return 'OwnerGone';"
+	let n=web_sources_request_mount(template:, mutations: 0, resources: b"\x01\x00", edit dst: dst.as_mut_slice())
+	return n==as_i64(s.len) and web_sources_at(s: dst.as_slice(), offset: 0, word: s)
+
+pub fn test_web_sources_fact_codes() -> bool:
+	if web_sources_form(2)!=0 or web_sources_form(3)!=4 or web_sources_form(4)!=1: return false
+	if web_sources_form(5)!=2 or web_sources_form(6)!=3 or web_sources_form(7)!= -3: return false
+	if web_sources_init_action(refused: true, delayed: true)!=2: return false
+	if web_sources_init_action(refused: false, delayed: true)!=1: return false
+	if web_sources_init_action(refused: false, delayed: false)!=0: return false
+	if web_sources_platform(b"exactViewport")!=1 or web_sources_platform(b"exactViewporT")!=0: return false
+	if web_sources_platform(b"exactTime")!=1 or web_sources_platform(b"exactPage")!=1: return false
+	if web_sources_viewport_field(b"width")!=1 or web_sources_viewport_field(b"height")!=2: return false
+	if web_sources_viewport_field(b"pointer")!=3 or web_sources_viewport_field(b"unknown")!=0: return false
+	return web_sources_viewport_field(b"\xff")== -2 and web_sources_platform(b"\xff")== -2
+
+pub fn test_web_sources_argument_access() -> bool:
+	var offsets: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	for i in 0..<8:
+		let pages=(i&1)!=0
+		let routes=(i&2)!=0
+		let keyed=(i&4)!=0
+		if web_sources_access_needed(pages:, routes:, family: keyed)!=(i==0): return false
+		let n=web_sources_arguments(pages:, routes:, keyed:, changing: true, values: b"", offsets: offsets.as_slice(), edit dst: dst.as_mut_slice())
+		if i==0 and n!= -78: return false
+		if i!=0 and n!=0: return false
+	return true

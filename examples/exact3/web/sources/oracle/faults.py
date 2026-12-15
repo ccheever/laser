@@ -5,6 +5,13 @@ import json,re
 # The witness is the unchanged passing test with only its callee renamed.
 # A helper fault also needs its immediate consumer under the same suffix.
 FAULTS=[
+    ('mark_after_child','decode','marks[0]=1','marks[0]=0'),
+    ('gate_range','gates','index>4294967295-start','index>=4294967295-start'),
+    ('admission_precedence','resource','if placeholder:', 'if false:'),
+    ('mount_seam','request_mount','resources[i]>7','resources[i]>=7'),
+    ('fetch_order','fetch','if paginated:','if false:'),
+    ('argument_access','access_needed','not pages and not routes','not pages or not routes'),
+    ('order_failures','reorder order_gates','if hook.len==45:', 'if false:'),
     ('section_zero','section','if a<0: return err','if a<=0: return err'),
     ('dynamic_bytes','at','if s[offset+j]!=word[j]','if false'),
     ('page_flow','page_step','if app: return 9','if app: return 6'),
