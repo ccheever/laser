@@ -135,6 +135,20 @@ pub fn record() {
     for s in fixtures() {
         compare(&s, 0, true)
     }
+    // Maximum scalar, then another hex digit before the closing brace.
+    for text in [
+        r#""\u{10fffe}""#,
+        r#""\u{10ffff}""#,
+        r#""\u{0010ffff}""#,
+        r#""\u{110000}""#,
+        r#""\u{10ffff0}""#,
+        r#""\u{10FFFF1}""#,
+        r#""\u{1100000}""#,
+    ] {
+        for mode in 0..3 {
+            compare(text, mode, true);
+        }
+    }
     compare("1+2 1-2 1e+2 1E-2 0xe-2 3.0-7", 0, true);
     compare("\0a\0 \"\0\"", 1, true);
     compare(&"A".repeat(257), 2, true);
@@ -165,6 +179,13 @@ pub fn generate() {
         "\\u{",
         "\\u{D800}",
         "\\u{00ff}",
+        r#""\u{10fffe}""#,
+        r#""\u{10ffff}""#,
+        r#""\u{0010ffff}""#,
+        r#""\u{110000}""#,
+        r#""\u{10ffff0}""#,
+        r#""\u{10FFFF1}""#,
+        r#""\u{1100000}""#,
         "[[[[",
         "]]",
         "x.9",

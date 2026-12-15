@@ -1,0 +1,539 @@
+// Built with the original grid module and the adapter in separate namespaces.
+// Both receive fresh inputs made from exactly the same descriptors. A panic
+// is a result: both sides must panic or both must answer the same values.
+use super::*;
+use core::ops::Range;
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use style::ContentAlign;
+use tracks::{Breadth, Contribution, Track, ONE_FR};
+use GridTrackSize as G;
+
+// The panic hook is silenced for expected panics, so a difference exits here.
+fn fail(message: String) -> ! {
+    eprintln!("{message}");
+    std::process::exit(1)
+}
+
+struct Rng(u64);
+impl Rng {
+    fn next(&mut self) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0
+    }
+
+    fn below(&mut self, n: u64) -> u64 {
+        self.next() % n
+    }
+
+    fn weight(&mut self) -> i128 {
+        let n = self.next();
+        let k = (n >> 9) as i128;
+        match n % 20 {
+            0..=2 => i128::MAX,
+            3 => i128::MIN,
+            4 => i128::MAX - k,
+            5 => i128::MIN + k,
+            6 => 0,
+            7 => 1,
+            8 => -1,
+            9 => -ONE_FR * (1 + k % 5),
+            10 => ONE_FR + k % 3 - 1,
+            11 => ONE_FR / 3,
+            12 => (1i128 << (k % 127)) + k % 3 - 1,
+            13 => (k % 8) * ONE_FR,
+            14 => {
+                (f64::from(f32::from_bits((self.next() as u32) & 0x7fff_ffff)) * ONE_FR as f64)
+                    as i128
+            }
+            15..=16 => i128::MAX / (2 + k % 256) + k % 3 - 1,
+            _ => ((self.next() as i128) << 64) | self.next() as i128,
+        }
+    }
+
+    fn unit(&mut self) -> i32 {
+        let v = self.next();
+        match v % 16 {
+            0 => i32::MIN,
+            1 => i32::MAX,
+            2 => -1,
+            3..=4 => 0,
+            5..=6 => 1,
+            7 => v as i32,
+            _ => ((v >> 8) % 512) as i32,
+        }
+    }
+
+    fn content(&mut self) -> i32 {
+        let v = self.next();
+        match v % 24 {
+            0 => i32::MAX,
+            1 => i32::MAX - (v >> 40) as i32 % 64,
+            2 => i32::MIN,
+            3 => -(((v >> 8) % 64) as i32),
+            4..=6 => 0,
+            7..=9 => ((v >> 8) % 64000) as i32,
+            _ => ((v >> 8) % 1200) as i32,
+        }
+    }
+
+    // Factors at and beyond both ends of the clamp in Track::new.
+    fn factor(&mut self) -> f32 {
+        let v = self.next();
+        match v % 24 {
+            0 => 1.,
+            1 => 2.,
+            2 => 0.5,
+            3 => 0.2,
+            4 => 0.,
+            5 => -1.,
+            6 => 1048576.,
+            7 => 1048577.,
+            8 => 3e6,
+            9 => 1e30,
+            10 => f32::MAX,
+            11 => 1. / 1048576.,
+            12 => 1e-9,
+            13 => f32::MIN_POSITIVE,
+            14 => f32::from_bits((v >> 32) as u32 & 0x7f7f_ffff),
+            15 => f32::NAN,
+            16 => f32::INFINITY,
+            17 => 1. / 3.,
+            _ => ((v >> 8) % 64) as f32 / 8.,
+        }
+    }
+
+    fn length(&mut self) -> LengthValue {
+        let v = self.next();
+        match v % 12 {
+            0 => LengthValue::Percent([0., 0.5, 1., 1.5, -0.25][(v >> 8) as usize % 5]),
+            1 => LengthValue::Px(1e12),
+            2 => LengthValue::Px(-5.),
+            3 => LengthValue::Auto,
+            _ => LengthValue::Px(self.content() as f32 / 64.),
+        }
+    }
+
+    fn breadth(&mut self, pair: bool) -> G {
+        match self.below(if pair { 6 } else { 9 }) {
+            0 => G::Auto,
+            1 => G::MinContent,
+            2 => G::MaxContent,
+            3 => G::Length(self.length()),
+            4 => G::Fr(self.factor()),
+            5 => G::FitContent(self.length()),
+            6 => G::MinMax(Box::new((self.breadth(true), self.breadth(true)))),
+            7 => G::MinLength([self.length(), self.length()]),
+            _ => G::Fr(self.factor()),
+        }
+    }
+}
+
+fn simple_tracks(input: &[(u64, i128, i32, i32, bool)]) -> Vec<Track> {
+    input
+        .iter()
+        .map(|&(kind, w, b, l, frozen)| {
+            let mut t = Track::collapsed();
+            t.collapsed = kind % 32 == 0;
+            t.min = if kind % 5 == 0 {
+                Breadth::Fixed(LayoutUnit::from_raw(b))
+            } else {
+                Breadth::Auto
+            };
+            t.max = match kind % 7 {
+                0 => Breadth::Auto,
+                1 => Breadth::Fixed(LayoutUnit::from_raw(l)),
+                2 => Breadth::Fit(LayoutUnit::from_raw(l)),
+                _ => Breadth::Flex(w),
+            };
+            t.limit = (kind % 3 == 0).then_some(LayoutUnit::from_raw(l));
+            t.base = LayoutUnit::from_raw(b);
+            t.fr_frozen = frozen;
+            t
+        })
+        .collect()
+}
+
+fn row(t: &Track) -> (i32, i64, bool, bool) {
+    (t.base.raw(), t.start, t.fr_frozen, t.collapsed)
+}
+
+type SimpleResult = Option<(i32, Vec<(i32, i64, bool, bool)>)>;
+
+macro_rules! simple_case {
+    ($m:ident, $input:expr, $gap:expr, $basis:expr, $lo:expr, $hi:expr, $align:expr) => {{
+        let mut ts = simple_tracks($input);
+        catch_unwind(AssertUnwindSafe(|| {
+            let raw = LayoutUnit::from_raw;
+            let inner =
+                $m::finalize_simple_tracks(&mut ts, raw($gap), $basis.map(raw), raw($lo), raw($hi), $align);
+            (inner.raw(), ts.iter().map(row).collect::<Vec<_>>())
+        }))
+        .ok()
+    }};
+}
+
+const ALIGN: [ContentAlign; 7] = [
+    ContentAlign::Start,
+    ContentAlign::End,
+    ContentAlign::Center,
+    ContentAlign::Between,
+    ContentAlign::Around,
+    ContentAlign::Evenly,
+    ContentAlign::Stretch,
+];
+
+#[derive(Default)]
+struct Totals {
+    cases: usize,
+    tracks: usize,
+    max_weights: usize,
+    min_weights: usize,
+    frozen: usize,
+    panics: usize,
+}
+
+fn simple_sweep(seed: u64, count: usize) -> Totals {
+    let mut rng = Rng(seed);
+    let mut n = Totals::default();
+    let mut input = Vec::with_capacity(8);
+    for id in 0..count {
+        input.clear();
+        let len = 1 + rng.below(8);
+        for i in 0..len {
+            let mut w = rng.weight();
+            if i == 0 && w <= 0 {
+                w = i128::MAX;
+            }
+            n.max_weights += usize::from(w == i128::MAX);
+            n.min_weights += usize::from(w == i128::MIN);
+            // Kinds 3..6 are flexible; most rows keep the saturated search busy.
+            let kind = if rng.below(4) == 0 { rng.next() } else { 3 + rng.below(4) * 105 };
+            input.push((kind, w, rng.unit(), rng.unit(), rng.next() & 1 != 0));
+        }
+        let gap = if id % 2 == 0 { 0 } else { rng.unit() };
+        let basis = match id % 6 {
+            0 => Some(rng.unit()),
+            1 => None,
+            _ => Some((1 + rng.below(10000)) as i32),
+        };
+        let (lo, hi) = if id % 5 == 0 { (rng.unit(), rng.unit()) } else { (0, i32::MAX) };
+        let align = ALIGN[rng.below(7) as usize];
+        let r: SimpleResult = simple_case!(sizing, &input, gap, basis, lo, hi, align);
+        let k: SimpleResult = simple_case!(candidate, &input, gap, basis, lo, hi, align);
+        if r != k {
+            fail(format!(
+                "finalize case {id}, {input:?}, gap {gap}, basis {basis:?}, limits {lo} {hi}, align {}\nRust {r:?}\nK    {k:?}",
+                align as u32
+            ));
+        }
+        match k {
+            Some((_, rows)) => {
+                n.frozen += rows.iter().filter(|t| t.2).count();
+                n.tracks += rows.len();
+            }
+            None => n.panics += 1,
+        }
+        n.cases += 1;
+    }
+    n
+}
+
+struct Axis {
+    first: i64,
+    columns: Vec<G>,
+    implicit: Vec<G>,
+    count: i64,
+    gap: i32,
+    basis: Option<i32>,
+    limits: [i32; 2],
+    min: bool,
+    align: ContentAlign,
+    ratio: bool,
+    fit: Option<Range<i64>>,
+    coverage: BTreeMap<i64, i64>,
+    items: usize,
+    // Span draws and contributions handed out in order at each collect.
+    offers: Vec<(u64, u64, bool, Contribution)>,
+}
+
+fn axis_input(rng: &mut Rng, id: usize) -> Axis {
+    let unit = LayoutUnit::from_raw;
+    let columns: Vec<G> = (0..rng.below(7)).map(|_| rng.breadth(false)).collect();
+    let implicit: Vec<G> = (0..rng.below(3)).map(|_| rng.breadth(false)).collect();
+    let first = match rng.below(8) {
+        0 => -2,
+        1 => 1,
+        _ => 0,
+    };
+    let count = (columns.len() as i64 + rng.below(3) as i64 - 1).max(0);
+    let basis = match id % 4 {
+        0 | 1 => None,
+        2 => Some(rng.content()),
+        _ => Some((rng.below(4000)) as i32),
+    };
+    let limits = match rng.below(6) {
+        0 => [rng.content(), rng.content()],
+        1 => [rng.content(), i32::MAX],
+        _ => [0, i32::MAX],
+    };
+    let fit = match rng.below(6) {
+        0 => Some(first..first + count),
+        1 => Some(first + 1..first + count),
+        _ => None,
+    };
+    let mut coverage = BTreeMap::new();
+    if fit.is_some() || rng.below(8) == 0 {
+        for line in first - 1..first + count + 1 {
+            if rng.below(2) == 0 {
+                coverage.insert(line, rng.below(5) as i64 - 2);
+            }
+        }
+    }
+    let items = if count == 0 { 0 } else { rng.below(12) as usize };
+    let offers = (0..16)
+        .map(|_| {
+            let baseline = (rng.below(4) == 0).then(|| (rng.below(2) == 1, [unit(rng.content()), unit(rng.content())]));
+            let c = Contribution {
+                baseline,
+                specified_size: rng.below(2) == 1,
+                cap_automatic_minimum: rng.below(2) == 0,
+                minimum: unit(rng.content()),
+                authored_minimum: unit(rng.content()),
+                explicit_minimum: unit(rng.content()),
+                min_content: unit(rng.content()),
+                max_content: unit(rng.content()),
+                fixed_max: (rng.below(4) == 0).then(|| unit(rng.content())),
+            };
+            (rng.next(), rng.next(), rng.below(16) == 0, c)
+        })
+        .collect();
+    Axis {
+        first,
+        columns,
+        implicit,
+        count,
+        gap: if rng.below(3) == 0 { rng.unit() } else { rng.below(40) as i32 },
+        basis,
+        limits,
+        min: rng.below(3) == 0,
+        align: ALIGN[rng.below(7) as usize],
+        ratio: rng.below(5) == 0,
+        fit,
+        coverage,
+        items,
+        offers,
+    }
+}
+
+const STEP_LIMIT: usize = 100_000;
+
+macro_rules! axis_case {
+    ($m:ident, $a:expr, $out:expr, $tally:expr) => {{
+        let a: &Axis = $a;
+        let out: &mut Vec<i64> = $out;
+        let tally: &mut [usize; 4] = $tally;
+        let mut tree = SimpleTree::default();
+        let mut container = GridContainerStyle::default();
+        container.auto_tracks[0] = a.implicit.clone();
+        let node = tree.insert(
+            None,
+            BoxStyle {
+                display: Display::Grid,
+                grid: GridStyle {
+                    columns: a.columns.clone(),
+                    rows: vec![],
+                },
+                grid_container: container,
+                ..Default::default()
+            },
+        );
+        let arena = FragmentArena::default();
+        let ctx = StepContext {
+            prior: None,
+            tree: &tree,
+            arena: &arena,
+            node,
+            key: None,
+            child: None,
+            child_proof: None,
+            provisional: None,
+            shaping: &[],
+            inline_cache: None,
+        };
+        let unit = LayoutUnit::from_raw;
+        let repeat = RepeatPlan::default();
+        let made = catch_unwind(AssertUnwindSafe(|| {
+            let mut s = $m::AxisSizing::new(
+                a.first..a.first + a.count,
+                unit(a.gap),
+                a.basis.map(unit),
+                a.limits.map(unit),
+                a.min,
+                a.align,
+            );
+            s.ratio_minimum = a.ratio;
+            s.fit_range = a.fit.clone();
+            s
+        }));
+        match made {
+            Err(_) => {
+                out.push(-1);
+                tally[2] += 1;
+            }
+            Ok(mut s) => {
+                let n = a.count as usize;
+                let mut collects = 0;
+                let mut finished = false;
+                for _ in 0..STEP_LIMIT {
+                    let mut budget = Budget::new(1);
+                    let progress = catch_unwind(AssertUnwindSafe(|| {
+                        s.step(
+                            &ctx,
+                            0,
+                            a.items,
+                            &repeat,
+                            Some(&a.coverage),
+                            #[cfg(debug_assertions)]
+                            &mut budget,
+                        )
+                    }));
+                    #[cfg(debug_assertions)]
+                    out.push(i64::from(budget.layout_work.grid_limit_tracks));
+                    let _ = &mut budget;
+                    match progress {
+                        Err(_) => {
+                            out.push(-2);
+                            tally[2] += 1;
+                            break;
+                        }
+                        Ok($m::Progress::Refused(e)) => {
+                            out.push(-3);
+                            tally[3] += 1;
+                            out.push(format!("{e:?}").len() as i64);
+                            break;
+                        }
+                        Ok($m::Progress::Done) => {
+                            out.push(3);
+                            tally[1] += 1;
+                            finished = true;
+                            break;
+                        }
+                        Ok($m::Progress::Continue) => out.push(1),
+                        Ok($m::Progress::Collect(i)) => {
+                            out.push(2 + 8 * i as i64);
+                            let (x, y, force, c) = a.offers[collects % a.offers.len()];
+                            collects += 1;
+                            tally[0] += 1;
+                            let start = (x % n as u64) as usize;
+                            // Rarely an empty or reversed span, or one past the last line.
+                            let span = match y % 64 {
+                                0 => start..start,
+                                1 => start..n + 1,
+                                2 => start + 1..start,
+                                _ => start..start + 1 + (y % (n - start) as u64) as usize,
+                            };
+                            let probe = catch_unwind(AssertUnwindSafe(|| {
+                                (s.contribution_need(&span) as i64, s.intrinsic_or_flexible(&span))
+                            }));
+                            let Ok((need, intrinsic)) = probe else {
+                                out.push(-4);
+                                tally[2] += 1;
+                                break;
+                            };
+                            out.extend([span.start as i64, span.end as i64, need, intrinsic as i64]);
+                            // The grid sends a contribution only for a placed span
+                            // (start < end) whose need is not None. `force` also sends
+                            // one when the need is None. K refuses empty and reversed
+                            // spans by contract; the owner tests check that refusal.
+                            if (need != 0 || force) && span.start < span.end {
+                                if catch_unwind(AssertUnwindSafe(|| s.contribution(span, c))).is_err() {
+                                    out.push(-5);
+                                    tally[2] += 1;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                out.push(s.inner.raw() as i64);
+                out.push(s.cyclic_percentages as i64);
+                if finished {
+                    let summary = catch_unwind(AssertUnwindSafe(|| (s.needs_definite_pass(), s.track_span())));
+                    match summary {
+                        Ok((again, span)) => {
+                            out.push(again as i64);
+                            out.push(span.is_some() as i64);
+                            out.extend(span.unwrap_or_default());
+                        }
+                        Err(_) => out.push(-6),
+                    }
+                    for i in 0..n {
+                        for span in [i..i + 1, i..n, 0..i] {
+                            match catch_unwind(AssertUnwindSafe(|| s.area(span))) {
+                                Ok((start, size)) => out.extend([start, size.raw() as i64]),
+                                Err(_) => out.push(-7),
+                            }
+                        }
+                    }
+                    let lines = (a.first - 2..=a.first + a.count + 2).chain([i64::MIN, i64::MAX]);
+                    for line in lines {
+                        for start in [false, true] {
+                            out.push(match catch_unwind(AssertUnwindSafe(|| s.positioned_edge(line, start))) {
+                                Ok(Some(v)) => v.raw() as i64,
+                                Ok(None) => i64::MIN,
+                                Err(_) => i64::MIN + 1,
+                            });
+                        }
+                    }
+                } else {
+                    out.push(-8);
+                }
+            }
+        }
+    }};
+}
+
+fn axis_sweep(seed: u64, count: usize) -> ([usize; 4], usize) {
+    let mut rng = Rng(seed);
+    let mut saturated = 0;
+    let mut tally = [0; 4];
+    let mut other = [0; 4];
+    let mut r = Vec::new();
+    let mut k = Vec::new();
+    for id in 0..count {
+        let a = axis_input(&mut rng, id);
+        r.clear();
+        k.clear();
+        axis_case!(sizing, &a, &mut r, &mut tally);
+        axis_case!(candidate, &a, &mut k, &mut other);
+        if r != k {
+            fail(format!(
+                "axis case {id}: first {} count {} columns {:?} implicit {:?} gap {} basis {:?} limits {:?} min {} align {} ratio {} fit {:?} coverage {:?} items {}\nRust {r:?}\nK    {k:?}",
+                a.first, a.count, a.columns, a.implicit, a.gap, a.basis, a.limits, a.min, a.align as u32,
+                a.ratio, a.fit, a.coverage, a.items
+            ));
+        }
+        saturated += usize::from(a.columns.iter().chain(&a.implicit).any(|c| {
+            let big = |g: &G| matches!(g, G::Fr(f) if *f >= 1048576.);
+            big(c) || matches!(c, G::MinMax(p) if big(&p.1))
+        }));
+    }
+    assert_eq!(tally, other);
+    (tally, saturated)
+}
+
+pub fn run() {
+    std::panic::set_hook(Box::new(|_| {}));
+    let seed = 0x6a09e667f3bcc909;
+    // `axes` skips the finalizer sweep, so a changed K answer reaches the axes.
+    let axes_only = std::env::args().nth(1).as_deref() == Some("axes");
+    let n = simple_sweep(seed, if axes_only { 0 } else { 1_000_000 });
+    let axes = 1_000_000;
+    let ([collects, done, axis_panics, refused], saturated) = axis_sweep(seed ^ 0xbb67ae8584caa73b, axes);
+    println!(
+        "{{\"seed\":\"{seed:x}\",\"cases\":{},\"tracks\":{},\"max_weights\":{},\"min_weights\":{},\"frozen\":{},\"panics\":{},\"axes\":{axes},\"axis_collects\":{collects},\"axes_done\":{done},\"axes_with_saturated_factors\":{saturated},\"axis_panics\":{axis_panics},\"axis_refusals\":{refused}}}",
+        n.cases, n.tracks, n.max_weights, n.min_weights, n.frozen, n.panics
+    );
+}

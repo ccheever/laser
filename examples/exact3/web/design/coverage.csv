@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/tokens.rs,1110,src,partial,1,retained.lsrk,Region writer only. Differential private Rust fragment.
-web/tests/token_edits.rs,491,test,untouched,0,,Awaiting replay
-web/tests/token_shape.rs,90,test,untouched,0,,Awaiting replay
+web/src/tokens.rs,1110,src,partial,1,retained.lsrk scripts.lsrk range.lsrk policy.lsrk session.lsrk sources.lsrk verdict.lsrk lookup.lsrk storage.lsrk,Rust retains payloads and orchestrates publication and compilation
+web/tests/token_edits.rs,491,test,replayed,0,oracle/adapter oracle/calls.tsv,All inputs compared in the extra capture. Both original runs fail the resident helper assertion
+web/tests/token_shape.rs,90,test,replayed,0,range.lsrk policy.lsrk scripts.lsrk,Three linked tests pass. Whole web gate red

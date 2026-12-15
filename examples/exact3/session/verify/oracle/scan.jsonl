@@ -17,3 +17,4 @@
 ["static A: /\nstatic A: //\nstatic Z:\nstatic _:\nstatic _9:",[1,7,8,2,19,20,3,32,33]]
 ["#[cfg(test)]\n#[cfg(test)]\n#\n\nstatic A: u8; \nstatic B: u8;",[6,51,52]]
 ["static A0:\nstatic A9:\nstatic A_:\nstatic A10:\nstatic A;:\nstatic AZ:\nstatic AA:",[1,7,9,2,18,20,3,29,31,4,40,43,6,63,65,7,74,76]]
+["#[cfg(test)]\nmod t {\nfirst\nstatic HIDDEN:\n}\nstatic SHOW:\n",[6,51,55]]

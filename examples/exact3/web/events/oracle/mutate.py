@@ -1,5 +1,5 @@
 """Use the same committed replay in an isolated mutation directory."""
-import os, subprocess, shutil
+import hashlib, os, subprocess, shutil, sys
 from pathlib import Path as P
 
 root = P.cwd()
@@ -31,6 +31,12 @@ while pending:
         used.add(name)
         pending.append(name)
 (root/'mutant.lsrk').write_text('\n'.join(src for n,src in defs.items() if n in used))
+if sys.argv[1:]==['--digest']:
+    digest=hashlib.sha256()
+    for p in (root/os.environ['EVENT_FILE'],root/'mutant.lsrk',source/'oracle/wasm.mjs'):
+        digest.update(hashlib.sha256(p.read_bytes()).digest())
+    print(digest.hexdigest())
+    sys.exit(0)
 subprocess.run([os.environ['LASER'],'build','mutant.lsrk','--lean','--release',
                 '--target=wasm32','-o','mutant.wasm'],check=True)
 subprocess.run(['node',source/'oracle/wasm.mjs','mutant.wasm'],check=True,timeout=15)

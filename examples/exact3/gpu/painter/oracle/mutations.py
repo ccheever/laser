@@ -24,6 +24,7 @@ FAMILIES={
     "positions":{16,17}, "types":{0,1,2,3,7,9,14,16,17,27,28}
 }
 ENGINE={
+    "cache":"bank pad","payload":"session","inbox":"session",
     "shaders":"shader layout entry","resources":"pipeline offset passes","encode":"capacity fits instance steps",
     "color":"ink diminish","gpu":"session steps","bindings":"create descriptor destroy","passes":"passes",
     "list":"style diminish list admit route run","atlas":"bank pad",

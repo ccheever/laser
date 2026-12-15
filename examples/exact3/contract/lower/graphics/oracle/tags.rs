@@ -6,7 +6,13 @@ fn main() {
     let words: Vec<_> = include_str!("words").lines().collect();
     #[cfg(not(bench))]
     for tag in &words {
-        println!("{tag}\t{}\t{}\t{}\t{}",is_element(tag),in_svg(true,Some(tag)),in_svg(false,Some(tag)),is_length_prop(tag));
+        println!(
+            "{tag}\t{}\t{}\t{}\t{}",
+            is_element(tag),
+            in_svg(true, Some(tag)),
+            in_svg(false, Some(tag)),
+            is_length_prop(tag)
+        );
     }
     #[cfg(bench)]
     {
@@ -19,7 +25,9 @@ fn main() {
                 for _ in 0..100 {
                     for word in &words {
                         let w = black_box(*word);
-                        sums[arm] += if arm == 0 { is_element(w) } else {
+                        sums[arm] += if arm == 0 {
+                            is_element(w)
+                        } else {
                             cl_svg_is_element(w.as_bytes()).unwrap()
                         } as usize;
                     }

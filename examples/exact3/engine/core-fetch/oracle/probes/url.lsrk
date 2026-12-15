@@ -6,43 +6,96 @@ pub fn test_fetch_url_buffers() -> bool:
 	if fetch_hex(70)!=15 or fetch_hex(103)!=256: return false
 	if fetch_address(s: b"", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
 	if fetch_address(s: b"[::1]", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(4))!=0: return false
-	if fetch_url_byte(c: 9, part: 0, p: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if fetch_url_byte(c: 9, part: 0, p: 0, edit dst: dst.as_mut_slice())!=3 or not dst.as_slice().eq_at(0,b"%09"): return false
+	if fetch_url_byte(c: 9, part: 0, p: 62, edit dst: dst.as_mut_slice())!=FETCH_NONE: return false
+	if fetch_url_byte(c: 9, part: 0, p: 61, edit dst: dst.as_mut_slice())!=64: return false
+	if fetch_url_byte(c: 97, part: 0, p: 64, edit dst: dst.as_mut_slice())!=FETCH_NONE: return false
+	if fetch_url_byte(c: 97, part: 0, p: 63, edit dst: dst.as_mut_slice())!=64: return false
 	if fetch_normalize(s: b"http://[::1]x80", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
-	dst[0]=0
-	if fetch_normalize(s: b"http://x", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(7))!=0 or dst[0]!=0: return false
-	if fetch_normalize(s: b"http://x/ ", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(9))!=9: return false
-	if fetch_normalize(s: b"http://x/ a", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(11))!=0: return false
+	// A host needs its length plus 48 bytes of room, or a retry is asked for.
+	if fetch_normalize(s: b"http://x", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(55))!=FETCH_NONE: return false
+	if fetch_normalize(s: b"http://x", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(56))!=9: return false
+	if fetch_normalize(s: b"http://x", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice().take_mut(48), edit dst: dst.as_mut_slice())!=FETCH_NONE: return false
+	if fetch_normalize(s: b"http://x", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice().take_mut(49), edit dst: dst.as_mut_slice())!=9: return false
+	if fetch_normalize(s: b"http://x/ ", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=9: return false
 	if fetch_normalize(s: b"ht\ttp://a\nb/c\rd", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=12 or not dst.as_slice().eq_at(0,b"http://ab/cd"): return false
-	if fetch_url(s: b"Zz://host", ftp: true, edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(4))!=4: return false
+	if fetch_normalize(s: b"http://x/y", edit clean: clean.as_mut_slice().take_mut(9), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=FETCH_NONE: return false
+	if fetch_normalize(s: b"http://x/y", edit clean: clean.as_mut_slice().take_mut(10), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=10: return false
+	if fetch_parse(s: b"Zz://host", base: b"", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(3))!=FETCH_NONE: return false
+	if fetch_parse(s: b"Zz://host", base: b"", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(4))!=4: return false
 	return dst.as_slice().eq_at(0,b"null")
+
+// A special host gets 32 times its length plus 64 bytes of room.
+@export_abi
+pub fn test_fetch_url_room() -> bool:
+	var normalized: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	if fetch_host(s: b"\xc3\xa9", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice(), at: 129)!=FETCH_NONE: return false
+	if fetch_host(s: b"\xc3\xa9", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice(), at: 128)!=135: return false
+	if fetch_host(s: b"%41", edit normalized: normalized.as_mut_slice().take_mut(159), edit dst: dst.as_mut_slice(), at: 0)!=FETCH_NONE: return false
+	if fetch_host(s: b"%41", edit normalized: normalized.as_mut_slice().take_mut(160), edit dst: dst.as_mut_slice(), at: 0)!=1: return false
+	if fetch_host(s: b"a-b", edit normalized: normalized.as_mut_slice().take_mut(159), edit dst: dst.as_mut_slice(), at: 0)!=FETCH_NONE: return false
+	if fetch_host(s: b"ab", edit normalized: normalized.as_mut_slice().take_mut(50), edit dst: dst.as_mut_slice().take_mut(50), at: 0)!=2: return false
+	return fetch_host(s: b"ab", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice(), at: 257)==FETCH_NONE
 
 @export_abi
 pub fn test_fetch_protocol_origins() -> bool:
-	var clean: FixedArray[u8,256]=fixed_new()
 	var normalized: FixedArray[u8,256]=fixed_new()
-	var dst: FixedArray[u8, 48]=fixed_new()
-	if fetch_url(s: b"ws://x:80", ftp: true, edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=7 or not dst.as_slice().eq_at(0,b"ws://x/"): return false
-	if fetch_url(s: b"wss://x:443", ftp: true, edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=8 or not dst.as_slice().eq_at(0,b"wss://x/"): return false
-	if fetch_url(s: b"ftp://x:21", ftp: true, edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=8 or not dst.as_slice().eq_at(0,b"ftp://x/"): return false
-	if fetch_url(s: b"3x://x", ftp: true, edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
-	return fetch_url(s: b"x+y://x", ftp: true, edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())==4 and fetch_origin(s: dst.as_slice().take(4))==4
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if fetch_parse(s: b"ws://x:80", base: b"", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=7 or not dst.as_slice().eq_at(0,b"ws://x/"): return false
+	if fetch_parse(s: b"wss://x:443", base: b"", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=8 or not dst.as_slice().eq_at(0,b"wss://x/"): return false
+	if fetch_parse(s: b"ftp://x:21", base: b"", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=8 or not dst.as_slice().eq_at(0,b"ftp://x/"): return false
+	if fetch_parse(s: b"ws://x:443", base: b"", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=11 or not dst.as_slice().eq_at(0,b"ws://x:443/"): return false
+	if fetch_parse(s: b"wss://x:80", base: b"", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=11 or not dst.as_slice().eq_at(0,b"wss://x:80/"): return false
+	if fetch_parse(s: b"ftp://x:80", base: b"", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=11 or not dst.as_slice().eq_at(0,b"ftp://x:80/"): return false
+	if fetch_parse(s: b"HTTPS://x:21", base: b"", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=13 or not dst.as_slice().eq_at(0,b"https://x:21/"): return false
+	if fetch_parse(s: b"3x://x", base: b"", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if fetch_parse(s: b"x_y://x", base: b"", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if fetch_scheme_end(s: b"a+b-c.d9Z:")!=9 or fetch_scheme_end(s: b"ab")!=FETCH_NONE or fetch_scheme_end(s: b"a/b:")!=FETCH_NONE: return false
+	if fetch_scheme_end(s: b"Z@:")!=FETCH_NONE or fetch_scheme_end(s: b"a[:")!=FETCH_NONE or fetch_scheme_end(s: b"a`:")!=FETCH_NONE or fetch_scheme_end(s: b"a{:")!=FETCH_NONE: return false
+	if fetch_scheme_end(s: b"@a:")!=FETCH_NONE or fetch_scheme_end(s: b"[a:")!=FETCH_NONE or fetch_scheme_end(s: b"`a:")!=FETCH_NONE or fetch_scheme_end(s: b"{a:")!=FETCH_NONE: return false
+	if fetch_scheme_end(s: b"a/:")!=FETCH_NONE or fetch_scheme_end(s: b"a;:")!=FETCH_NONE or fetch_scheme_end(s: b"a*:")!=FETCH_NONE or fetch_scheme_end(s: b"a,:")!=FETCH_NONE: return false
+	if fetch_scheme_end(s: b"a0:")!=2 or fetch_scheme_end(s: b"Az:")!=2 or fetch_scheme_end(s: b"zA:")!=2 or fetch_scheme_end(s: b"a9:")!=2: return false
+	if fetch_scheme_kind(s: b"HtTpS")!=2 or fetch_scheme_kind(s: b"WsS")!=4 or fetch_scheme_kind(s: b"Ws")!=3 or fetch_scheme_kind(s: b"FTP")!=5 or fetch_scheme_kind(s: b"File")!=6 or fetch_scheme_kind(s: b"Http")!=1: return false
+	return fetch_parse(s: b"x+y://x", base: b"", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())==4 and fetch_origin(s: dst.as_slice().take(4))==4
 
 @export_abi
 pub fn test_fetch_opaque_authorities() -> bool:
-	var dst: FixedArray[u8, 8]=fixed_new()
-	if fetch_opaque(s: b"x://:2", sep: 1, edit dst: dst.as_mut_slice())!=0: return false
-	if fetch_opaque(s: b"x://a:0/", sep: 1, edit dst: dst.as_mut_slice())!=4: return false
-	if fetch_opaque(s: b"x://a:65535", sep: 1, edit dst: dst.as_mut_slice())!=4: return false
-	if fetch_opaque(s: b"x://a:65536", sep: 1, edit dst: dst.as_mut_slice())!=0: return false
-	if fetch_opaque(s: b"x://a:9", sep: 1, edit dst: dst.as_mut_slice())!=4: return false
-	if fetch_opaque(s: b"x://a:xx", sep: 1, edit dst: dst.as_mut_slice())!=0: return false
-	if fetch_opaque(s: b"x://[::1]:3", sep: 1, edit dst: dst.as_mut_slice())!=4: return false
-	if fetch_opaque(s: b"x://[::1]", sep: 1, edit dst: dst.as_mut_slice())!=4: return false
-	if fetch_opaque(s: b"x://[::1]x", sep: 1, edit dst: dst.as_mut_slice())!=0: return false
-	if fetch_opaque(s: b"x://[:::]", sep: 1, edit dst: dst.as_mut_slice())!=0: return false
-	if fetch_opaque(s: b"x://[", sep: 1, edit dst: dst.as_mut_slice())!=0: return false
-	if fetch_opaque(s: b"x://a]", sep: 1, edit dst: dst.as_mut_slice())!=0: return false
-	return fetch_opaque(s: b"file://a:1", sep: 4, edit dst: dst.as_mut_slice())==0
+	if fetch_opaque(s: b"//:2")!=0: return false
+	if fetch_opaque(s: b"//:")!=0: return false
+	if fetch_opaque(s: b"/x")!=4 or fetch_opaque(s: b"x//y")!=4 or fetch_opaque(s: b"/")!=4: return false
+	if fetch_opaque(s: b"//a:0/")!=4: return false
+	if fetch_opaque(s: b"//a:65535")!=4: return false
+	if fetch_opaque(s: b"//a:65536")!=0: return false
+	if fetch_opaque(s: b"//a:9")!=4: return false
+	if fetch_opaque(s: b"//a:/")!=4: return false
+	if fetch_opaque(s: b"//a:xx")!=0 or fetch_opaque(s: b"//a:/")!=4 or fetch_opaque(s: b"//a:9:")!=0: return false
+	if fetch_opaque(s: b"//a:0x")!=0 or fetch_opaque(s: b"//a::")!=0: return false
+	if fetch_opaque(s: b"//[::1]:3")!=4: return false
+	if fetch_opaque(s: b"//[::1]")!=4: return false
+	if fetch_opaque(s: b"//[::1]x")!=0: return false
+	if fetch_opaque(s: b"//[:::]")!=0: return false
+	if fetch_opaque(s: b"//[")!=0: return false
+	if fetch_opaque(s: b"//[]")!=0: return false
+	if fetch_opaque(s: b"//a]")!=0: return false
+	if fetch_opaque(s: b"//a[:1]")!=0: return false
+	if fetch_opaque(s: b"//a b")!=0 or fetch_opaque(s: b"//a<b")!=0 or fetch_opaque(s: b"//a>b")!=0 or fetch_opaque(s: b"//a^b")!=0 or fetch_opaque(s: b"//a|b")!=0 or fetch_opaque(s: b"//a\\b")!=0: return false
+	if fetch_opaque(s: b"//a\x00b")!=0 or fetch_opaque(s: b"//a%b")!=4 or fetch_opaque(s: b"//a!b")!=4: return false
+	if fetch_opaque(s: b"///")!=4 or fetch_opaque(s: b"//?")!=4: return false
+	var normalized: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	if fetch_file(s: b"//a:1", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if fetch_file(s: b"//a/x", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	if fetch_file(s: b"\\\\c:/x", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	if fetch_file(s: b"//c|", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	if fetch_file(s: b"//cc:", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if fetch_file(s: b"//1:", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if fetch_file(s: b"//c;", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	if fetch_file(s: b"///x", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	if fetch_file(s: b"/\\a:1", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if fetch_file(s: b"/a:1", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	if fetch_file(s: b"//a\xc3", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(64))!=FETCH_NONE: return false
+	return fetch_file(s: b"a:1", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())==4
 
 @export_abi
 pub fn test_fetch_forbidden_host_bytes() -> bool:
@@ -54,13 +107,79 @@ pub fn test_fetch_forbidden_host_bytes() -> bool:
 
 @export_abi
 pub fn test_fetch_raw_authority() -> bool:
-	var dst: FixedArray[u8,48]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
 	var clean: FixedArray[u8,48]=fixed_new()
-	var normalized: FixedArray[u8,48]=fixed_new()
+	var normalized: FixedArray[u8,128]=fixed_new()
 	if fetch_address(s: b"-a", edit normalized: normalized.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=2: return false
 	if fetch_address(s: b"a-b", edit normalized: normalized.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=3: return false
 	if fetch_normalize(s: b"http:\t//a", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
 	if fetch_normalize(s: b"http:\\/a", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
 	if fetch_normalize(s: b"http:/\\a", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
 	if fetch_normalize(s: b"http:/\t/a", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
-	return fetch_normalize(s: b"http://x/y/", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(10))==0
+	if not fetch_authority_ok(s: b"a/b:c") or not fetch_authority_ok(s: b"") or not fetch_authority_ok(s: b"?a:") or not fetch_authority_ok(s: b"#:") : return false
+	if fetch_authority_ok(s: b"//") or fetch_authority_ok(s: b"//a@b") or fetch_authority_ok(s: b"//a:") or fetch_authority_ok(s: b"//?a"): return false
+	if fetch_authority_ok(s: b"//a:/@") or not fetch_authority_ok(s: b"//a:1") or not fetch_authority_ok(s: b"//:a") or not fetch_authority_ok(s: b"//a#@:"): return false
+	if fetch_authority_ok(s: b"a:b") or fetch_authority_ok(s: b"a:/") or fetch_authority_ok(s: b"a:/:/") or fetch_authority_ok(s: b"a::/"): return false
+	if not fetch_authority_ok(s: b"a:x://b") or fetch_authority_ok(s: b"a:x://") or fetch_authority_ok(s: b"a:x://b@c") or fetch_authority_ok(s: b"a:x://b:"): return false
+	if fetch_authority_ok(s: b"a:x://b:/c:") or not fetch_authority_ok(s: b"/a:") or fetch_authority_ok(s: b"a:/x://"): return false
+	if not fetch_authority_ok(s: b"a://b") or not fetch_authority_ok(s: b"a:/://b") or fetch_authority_ok(s: b"a:/:/b"): return false
+	return fetch_normalize(s: b"http://x/y/", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(10))==FETCH_NONE
+
+// Double-dot segments next to drive-letter spellings, and the slash rules
+// after the scheme, checked by output against url 2.5.9 answers.
+@export_abi
+pub fn test_fetch_url_paths() -> bool:
+	var normalized: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let base=b"https://e.com/C:/b?q#f"
+	if fetch_parse(s: b"../x", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=18 or not dst.as_slice().eq_at(0,b"https://e.com/C:/x"): return false
+	if fetch_parse(s: b"..", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=17 or not dst.as_slice().eq_at(0,b"https://e.com/C:/"): return false
+	if fetch_parse(s: b"/a/Z|/..", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=19 or not dst.as_slice().eq_at(0,b"https://e.com/a/Z|/"): return false
+	if fetch_parse(s: b"/a/Z;/..", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=16 or not dst.as_slice().eq_at(0,b"https://e.com/a/"): return false
+	if fetch_parse(s: b"/a/ZZ:/..", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=16 or not dst.as_slice().eq_at(0,b"https://e.com/a/"): return false
+	if fetch_parse(s: b"/a/Z/..", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=16 or not dst.as_slice().eq_at(0,b"https://e.com/a/"): return false
+	if fetch_parse(s: b"/a/@:/..", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=16 or not dst.as_slice().eq_at(0,b"https://e.com/a/"): return false
+	if fetch_parse(s: b"/a/[:/..", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=16 or not dst.as_slice().eq_at(0,b"https://e.com/a/"): return false
+	if fetch_parse(s: b"/a/`:/..", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=16 or not dst.as_slice().eq_at(0,b"https://e.com/a/"): return false
+	if fetch_parse(s: b"/a/{:/..", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=16 or not dst.as_slice().eq_at(0,b"https://e.com/a/"): return false
+	if fetch_parse(s: b"/a/b/./../c", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=17 or not dst.as_slice().eq_at(0,b"https://e.com/a/c"): return false
+	if fetch_parse(s: b"/..", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=14 or not dst.as_slice().eq_at(0,b"https://e.com/"): return false
+	if fetch_parse(s: b"?z", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=20 or not dst.as_slice().eq_at(0,b"https://e.com/C:/b?z"): return false
+	if fetch_parse(s: b"#z", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=22 or not dst.as_slice().eq_at(0,b"https://e.com/C:/b?q#z"): return false
+	if fetch_parse(s: b"", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=20 or not dst.as_slice().eq_at(0,b"https://e.com/C:/b?q"): return false
+	if fetch_parse(s: b"\\\\\\x", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=10 or not dst.as_slice().eq_at(0,b"https://x/"): return false
+	if fetch_parse(s: b"///x", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if fetch_parse(s: b"/\\x", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=10 or not dst.as_slice().eq_at(0,b"https://x/"): return false
+	if fetch_parse(s: b"https:x", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=18 or not dst.as_slice().eq_at(0,b"https://e.com/C:/x"): return false
+	if fetch_parse(s: b"https:/x", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=15 or not dst.as_slice().eq_at(0,b"https://e.com/x"): return false
+	if fetch_parse(s: b"http:x", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=9 or not dst.as_slice().eq_at(0,b"http://x/"): return false
+	if fetch_parse(s: b"https:\\\\\\x", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=10 or not dst.as_slice().eq_at(0,b"https://x/"): return false
+	if fetch_parse(s: b"x/../../y", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=18 or not dst.as_slice().eq_at(0,b"https://e.com/C:/y"): return false
+	if fetch_parse(s: b"https://@x", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=10 or not dst.as_slice().eq_at(0,b"https://x/"): return false
+	if fetch_parse(s: b"https://@/x", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if fetch_parse(s: b"https://:@x", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=10 or not dst.as_slice().eq_at(0,b"https://x/"): return false
+	if fetch_parse(s: b"https://u:@x", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=12 or not dst.as_slice().eq_at(0,b"https://u@x/"): return false
+	if fetch_parse(s: b"https://:p@x", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=13 or not dst.as_slice().eq_at(0,b"https://:p@x/"): return false
+	if fetch_parse(s: b"https://a@b:c@x", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=18 or not dst.as_slice().eq_at(0,b"https://a%40b:c@x/"): return false
+	if fetch_parse(s: b"https://a;=[]|@x", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=27 or not dst.as_slice().eq_at(0,b"https://a%3B%3D%5B%5D%7C@x/"): return false
+	if fetch_parse(s: b"https://a:b:c@x", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=18 or not dst.as_slice().eq_at(0,b"https://a:b%3Ac@x/"): return false
+	if fetch_parse(s: b"https://x:/y", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=11 or not dst.as_slice().eq_at(0,b"https://x/y"): return false
+	if fetch_parse(s: b"https://x:1\\y", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=13 or not dst.as_slice().eq_at(0,b"https://x:1/y"): return false
+	if fetch_parse(s: b"https://x:1a/y", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if fetch_parse(s: b"https://x:/9", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=11: return false
+	if fetch_parse(s: b"https://[::1]:2", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=16 or not dst.as_slice().eq_at(0,b"https://[::1]:2/"): return false
+	if fetch_parse(s: b"https://x?a'`#'`", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=21 or not dst.as_slice().eq_at(0,b"https://x/?a%27`#'%60"): return false
+	if fetch_parse(s: b"https://x/{}^`", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=22 or not dst.as_slice().eq_at(0,b"https://x/%7B%7D%5E%60"): return false
+	return fetch_parse(s: b"https://x#a#b", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())==14 and dst.as_slice().eq_at(0,b"https://x/#a#b")
+
+// A host or path that does not fit its output is refused or asks for room;
+// nothing is written past the end.
+@export_abi
+pub fn test_fetch_url_edges() -> bool:
+	var normalized: FixedArray[u8,16]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	if fetch_address(s: b"abc", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(2))!=0: return false
+	if fetch_address(s: b"abc", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(3))!=3: return false
+	dst[0]=47
+	if fetch_segments(s: b"a/b", edit dst: dst.as_mut_slice().take_mut(2), at: 1, root: 0)!=FETCH_NONE: return false
+	return fetch_segments(s: b"a/b", edit dst: dst.as_mut_slice(), at: 1, root: 0)==4 and dst.as_slice().eq_at(0,b"/a/b")

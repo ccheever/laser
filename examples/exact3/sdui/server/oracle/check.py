@@ -7,7 +7,9 @@ print("work",work,flush=True)
 laser=os.environ["LASER"]
 evidence=dict(exact3=os.environ["EXACT3_PIN"],
               compiler=os.environ["K_PIN"],
-              host=platform.platform(),commands=[],rung1={},rung2={},rung3=dict(dependents=0,passed=0))
+              host=platform.platform(),commands=[],rung1={},rung2={},rung3={})
+from snapshot import verify as verify_snapshot
+evidence["base"]=verify_snapshot()
 def run(*args,negative=False):
     args=list(map(str,args))
     cmd=" ".join(args).replace(str(work),"$WORK").replace(str(rust.parents[1]),"$RUST_TREE").replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR").replace(laser,"$LASER")
@@ -17,6 +19,12 @@ def run(*args,negative=False):
         print(cmd,p.stdout[:1500:],p.stderr[-2000:])
         raise RuntimeError("unexpected exit "+str(p.returncode))
     return p.stdout
+
+def compiler_version():
+    version=run(laser,"--version").strip()
+    assert "git="+os.environ["K_PIN"] in version,version
+    return version
+evidence["laser"]=compiler_version()
 
 def rustc(name,*extra):
     run("rustc","--edition=2021","-O","-Cpanic=abort",f"oracle/{name}.rs",*deps,*extra,"-o",work/name)
@@ -56,6 +64,10 @@ fixtures=re.findall(r'r##"(?:theme\n|component )[\s\S]*?"##',agent)
 assert len(fixtures)==6,len(fixtures)
 (work/"contract.rs").write_text("["+ ",".join(fixtures)+"]")
 os.environ.update(CONTRACT_CASES=str(work/"contract.rs"),ORACLE_WORK=str(work))
+metadata=json.loads(run("cargo","metadata","--manifest-path",rust/"Cargo.toml","--offline","--locked","--no-deps","--format-version","1"))
+downstream=sorted(p["name"] for p in metadata["packages"]
+                  if any(d["name"]=="exact-sdui-server" for d in p["dependencies"]))
+evidence["rung3"].update(dependents=len(downstream),dependent_packages=downstream,tested_dependents=[])
 artifacts=run("cargo","build","--manifest-path",rust/"Cargo.toml","--offline","--locked","--release","-p","contract","-p","exact-sdui-server","--lib","--message-format=json")
 deps=[]
 for item in map(json.loads,artifacts.splitlines()):
@@ -157,7 +169,7 @@ def negative(i):
 
 # The differential and mutation jobs can read the committed vectors in
 # parallel. Reharvest from Rust and require equality before publication.
-with ThreadPoolExecutor(max_workers=3) as pool:
+with ThreadPoolExecutor(max_workers=2) as pool:
     ref=None if "record" in sys.argv else pool.submit(reference)
     web=pool.submit(wasm)
     pos=pool.submit(positive)
@@ -192,4 +204,7 @@ for row in __import__("csv").DictReader(Path("coverage.csv").read_text().splitli
 evidence["rung3"]["bypass"]=json.loads((abi/"bypass.json").read_text())
 evidence["generated"]=json.loads(rustc("grammar","--extern","ss_bindings="+str(abi/"libss_bindings.rlib"),"-Lnative="+str(abi),"-Lnative="+str(abi/"http")))
 assert evidence["generated"]["cases_per_entry"]>=1_000_000
+evidence["scaling_sha256"]=hashlib.sha256(Path("oracle/scaling.csv").read_bytes()).hexdigest()
+print("generated", len(evidence["generated"]["entries"]), "entries",evidence["generated"]["cases_per_entry"],flush=True)
+assert compiler_version()==evidence["laser"], "compiler changed during check"
 Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

@@ -51,8 +51,12 @@ the used prefix and publishes a length or status. KH_NO is the all-ones
 u32 sentinel for a missing reference or insufficient space, according
 to the operation. Read each operation's status before consuming output.
 High words carry diagnostics, flags, request kinds or counts. For a walk,
-the adapter grows a short tape or scratch buffer, then resubmits the
-transcript. Earlier callbacks are never called again. Font and theme
+the adapter appends one reply to the tape and resubmits it, growing a
+short tape or scratch buffer when asked. Earlier callbacks are never
+called again. The walk saves its step in dst[16..32] (a check word with
+the mode, the scratch width, the tape position and the loop state), and
+a resubmission resumes there, so a walk reads each reply once. A new
+walk passes a zeroed dst; with fewer than 32 words it starts over. Font and theme
 owners keep their published prefixes between calls and release storage
 when the session ends. The production library has no Rust build step.
 oracle/source.py joins K sources and their reachable vendor definitions.
@@ -104,16 +108,24 @@ Rust const qualification of name and bitset helpers is lost at the FFI
 boundary. A caller relying on const evaluation needs a separate solution.
 
 To reproduce the automatic mutation sample, run this from the crate.
-Each unchanged copy must pass first. The additional audit corpus covers
-faults found after the main oracle was collected.
+Each unchanged copy must pass first. The probe joins the copy's K and
+replays every committed vector group that reaches the mutated file,
+with the private tests. mutation-results.tsv holds the last full run.
+Each fault it accepted now has a vector or test, recorded in
+oracle/mutations.tsv, or a line in mutation-survivors.tsv giving why
+the changed program is the same program.
 
 ```sh
 for f in *.lsrk; do
-  kmutate "$f" --root . --max 2 --seed 1 --run "python3 oracle/probe.py $f"
+  [ "$f" = probe.lsrk ] && continue
+  kmutate "$f" --root . --max 25 --seed 7 --jobs 2 --run "python3 oracle/probe.py $f"
 done
 ```
 
-The check uses base snapshot 005. The schema ID constants, plan table
+The vendored base files are snapshot 006. check.sh first runs
+../../base/refresh.py on vendor/base, which fails on a stale copy. The
+colour tie constant differs between x86-64 and AArch64, so
+oracle/source.py joins the file for the host, as svg-parse/join.sh does. The schema ID constants, plan table
 layout, role aliases and Unicode Debug ranges are committed data. No
 Rust input is needed to assemble or build the K library. For example,
 after setting TMPDIR to an existing scratch directory, run

@@ -34,7 +34,7 @@ fn flags(kind: u32, write: bool) -> (OFlags, Mode) {
             flags |= flag;
         }
     }
-    (flags, Mode::from_raw_mode(bits >> 8))
+    (flags, Mode::from_raw_mode((bits >> 8).try_into().expect("K returned an invalid file mode")))
 }
 
 fn io_only(e: Error) -> io::Error {

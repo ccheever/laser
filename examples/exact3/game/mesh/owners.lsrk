@@ -7,34 +7,68 @@ fn gmsh_compare(pool: Slice[u8], a,b: u32) -> i32:
 	let y=pool.tail(b+4)
 	return base_compare(a: x.take(pool.read_u32_le(a)), b: y.take(pool.read_u32_le(b)))
 
+// Stable merge of adjacent runs keeps the earliest token for equal keys.
+fn gmsh_sort(pool: Slice[u8], n, stride: u32, edit work: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var width: u32=1
+	while width<n:
+		var start: u32=0
+		while start<n:
+			var mid=start+width
+			if mid>n: mid=n
+			var end=mid+width
+			if end>n: end=n
+			var a=start
+			var b=mid
+			for i in start..<end:
+				if b==end or (a<mid and gmsh_compare(pool:, a: work[a], b: work[b])<=0):
+					work[stride+i]=work[a]
+					a+=1
+				else:
+					work[stride+i]=work[b]
+					b+=1
+			start=end
+		for i in 0..<n: work[i]=work[stride+i]
+		width=width*2
+	return true
+
+// Every key has at least a four-byte length. Dividing offsets by four
+// gives disjoint slots even for unaligned strings. Four columns fit in
+// one scratch word per byte. The first two columns are merge buffers.
 @export_abi
-pub fn gmsh_tokens(pool: Slice[u8], edit rows: Slice[u32]) -> u32:
+pub fn gmsh_tokens(pool: Slice[u8], edit rows: Slice[u32], edit work: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	let n=rows.len/6
+	if n==0: return 0
+	let stride=pool.len/4
+	if work.len<stride*4: return GMSH_NONE
+	var len: u32=0
+	var at: u32=0
+	while at<pool.len:
+		work[len]=at
+		work[2*stride+at/4]=0
+		len+=1
+		at+=4+pool.read_u32_le(at)
 	for i in 0..<n:
-		let at=rows[6*i]
-		var j: u32=0
-		while j<at:
-			if gmsh_compare(pool:, a: at, b: j)==0: break
-			j+=4+pool.read_u32_le(j)
-		rows[6*i]=j+1
+		work[2*stride+rows[6*i]/4]+=1
+	let sorted=gmsh_sort(pool:, n: len, stride:, edit work:)
+	var first: u32=0
+	var rank: u32=0
+	var seen: u32=0
+	for j in 0..<len:
+		let offset=work[j]
+		if j==0 or gmsh_compare(pool:, a: first, b: offset)!=0:
+			first=offset
+			rank=seen
+		let slot=offset/4
+		seen+=work[2*stride+slot]
+		work[2*stride+slot]=rank
+		work[3*stride+slot]=first+1
 	for i in 0..<n:
-		var rank: u32=0
-		for j in 0..<n:
-			if gmsh_compare(pool:, a: rows[6*j]-1, b: rows[6*i]-1)<0: rank+=1
-		rows[6*i+4]=rank
+		let slot=rows[6*i]/4
+		rows[6*i]=work[3*stride+slot]
+		rows[6*i+4]=work[2*stride+slot]
 	return n
-
-fn gmsh_relocate(edit p: Slice[u32], old, fresh: u32) -> bool:
-	facets no_gc, fuel
-	let count=p.len/GMSH_PART
-	var live=false
-	for j in 0..<count:
-		let slot=j*GMSH_PART+14
-		if p[slot]==old:
-			p[slot]=fresh
-			live=true
-	return live
 
 fn gmsh_move(edit pool: Slice[u8], size, at, n: u32) -> u32:
 	facets no_gc, fuel
@@ -42,16 +76,29 @@ fn gmsh_move(edit pool: Slice[u8], size, at, n: u32) -> u32:
 		pool[size+i]=pool[at+i]
 	return size+n
 
-// Remove every unclaimed token, including newly proposed names refused
-// during preflight. Moving forward cannot overwrite a later source.
+// Mark live offsets, compact once in storage order, then relocate claims.
+// No per-key scan of all parts, and no move overwrites a later source.
 @export_abi
-pub fn gmsh_collect(edit pool: Slice[u8], edit p: Slice[u32]) -> u32:
+pub fn gmsh_collect(edit pool: Slice[u8], edit p: Slice[u32], edit work: Slice[u32]) -> u32:
 	facets no_gc, fuel
+	if work.len<pool.len/4: return GMSH_NONE
+	for i in 0..<pool.len/4: work[i]=0
+	let count=p.len/GMSH_PART
+	for i in 0..<count:
+		let token=p[i*GMSH_PART+14]
+		if token!=0: work[(token-1)/4]=1
 	var at: u32=0
 	var size: u32=0
 	while at<pool.len:
 		let n=pool.read_u32_le(at)+4
-		if gmsh_relocate(edit p:, old: at+1, fresh: size+1):
+		if work[at/4]!=0:
+			work[at/4]=size+1
 			size=gmsh_move(edit pool:, size:, at:, n:)
 		at+=n
+	for i in 0..<count:
+		let slot=i*GMSH_PART+14
+		let old=p[slot]
+		if old!=0:
+			let fresh=work[(old-1)/4]
+			p[slot]=fresh
 	return size

@@ -1,0 +1,63 @@
+const CL_G_MARGINS: Slice[u8]=b"margin\x00margin-left\x00margin-right\x00margin-inline\x00margin-inline-start\x00margin-inline-end\x00"
+
+pub fn cl_grouped_margins_said(x: Slice[u8], attrs: u32) -> bool:
+  var i=cl_g_body(x:, p: attrs)
+  while i<cl_g_end(x:, p: attrs):
+    if cl_g_member(x:, p: i, names: CL_G_MARGINS): return true
+    i=cl_g_end(x:, p: i)
+  return false
+
+// A sheet is a sequence of name and tagged literal pairs. A transformed
+// inset retains its source span, written flag and conditional predicates.
+const CL_G_NATIVE_END: Slice[u8]=b"min-height\x00s-exact-grouped-button-min-height\x00margin-top\x00s-exact-grouped-button-margin-block\x00margin-bottom\x00s-exact-grouped-button-margin-block\x00align-self\x00s-exact-grouped-button-align\x00"
+pub fn cl_grouped_native_row(margins: bool, edit dst: Slice[u8]) -> u32:
+  var pos=cl_put(edit dst:, pos: 0, part: b"ua:margin-left\x00s-exact-grouped-row-inset\x00ua:max-width\x00")
+  if margins:
+    pos=cl_put(edit dst:, pos:, part: b"snone\x00")
+  else:
+    pos=cl_put(edit dst:, pos:, part: b"s-exact-grouped-button-max-width\x00")
+  return cl_put(edit dst:, pos:, part: b"ua:min-height\x00s-exact-grouped-button-min-height\x00ua:margin-top\x00s-exact-grouped-button-margin-block\x00ua:margin-bottom\x00s-exact-grouped-button-margin-block\x00ua:align-self\x00s-exact-grouped-button-align\x00")
+
+fn cl_g_widest(x: Slice[u8], root: u32, edit dst: Slice[u8], start: u32) -> u32:
+  var pos=start
+  var j=root
+  let end=cl_g_end(x:, p: root)
+  while j<end:
+    let k=cl_g_kind(x:, p: j)
+    if k==19:
+      // Skip the predicate. Visit both value arms in order.
+      pos=cl_put(edit dst:, pos:, part: b"?")
+      j=cl_g_end(x:, p: cl_g_first(x:, p: j))
+    else:
+      if k==12:
+        if cl_g_is(x:, p: j, s: b"-exact-grouped-button-padding-start"):
+          pos=cl_put(edit dst:, pos:, part: b"s-exact-grouped-button-max-width-pushed\x00")
+        else:
+          pos=cl_put(edit dst:, pos:, part: b"s-exact-grouped-button-max-width\x00")
+      else:
+        pos=cl_put(edit dst:, pos:, part: b"=")
+      j=cl_g_end(x:, p: j)
+  return pos
+
+pub fn cl_grouped_native_rows(x: Slice[u8], attrs: u32, margins: bool, edit dst: Slice[u8]) -> u32:
+  var j=cl_g_body(x:, p: attrs)
+  let end=cl_g_end(x:, p: attrs)
+  if j==end: return 0
+  var pos:u32=0
+  var last=CL_NONE
+  var index:u32=0
+  var source:u32=0
+  while j<end:
+    if cl_g_is(x:, p: j, s: b"padding-left") or cl_g_is(x:, p: j, s: b"margin-left"):
+      last=j
+      source=index
+      pos=cl_put(edit dst:, pos:, part: b"margin-left\x00r")
+      pos=cl_g_put(edit dst:, pos:, v: index)
+      pos=cl_put(edit dst:, pos:, part: b"=")
+    j=cl_g_end(x:, p: j)
+    index+=1
+  if last!=CL_NONE and not margins:
+    pos=cl_put(edit dst:, pos:, part: b"max-width\x00r")
+    pos=cl_g_put(edit dst:, pos:, v: source)
+    pos=cl_g_widest(x:, root: cl_g_first(x:, p: last), edit dst:, start: pos)
+  return cl_put(edit dst:, pos:, part: CL_G_NATIVE_END)

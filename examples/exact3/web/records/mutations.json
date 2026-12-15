@@ -1,10 +1,10 @@
 {
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "command": "python3 -B oracle/sweep.py",
   "totals": {
     "seeded": 592,
-    "refused": 581,
-    "survived": 11,
+    "refused": 579,
+    "survived": 13,
     "timeout": 0
   },
   "files": {
@@ -30,7 +30,7 @@
       "timeout": 0
     },
     "diagnostic.lsrk": {
-      "source_sha256": "31fda8f4db28e49fb86916cb07a58dcf198fbecd868369b73ed348f0e07f23e2",
+      "source_sha256": "d87702306d0658dafefb6b4a072e05d21caa50fc64b11d8a85a24c40d630ed7b",
       "seeded": 40,
       "refused": 37,
       "survived": 3,
@@ -58,10 +58,10 @@
       "timeout": 0
     },
     "names.lsrk": {
-      "source_sha256": "c8d2e7128ee3ba55640367b0ac0277cabd4d52114e250a7d8eb56cbb3d903d2b",
+      "source_sha256": "dc6492c4b24c343462afa49d5d1b01674f8c0debf4ebc8cbb1bb5bb429f451d6",
       "seeded": 40,
-      "refused": 39,
-      "survived": 1,
+      "refused": 37,
+      "survived": 3,
       "timeout": 0
     },
     "paths.lsrk": {

@@ -1,6 +1,38 @@
 # Style reader findings
 
-## Outcomes and misses
+## Current audit
+
+See the [response](AUDIT-RESPONSE.md) for the regression cases, the
+[ledger](coverage.csv) for ownership and [evidence](evidence.json) for
+the current results. The full check tests each directed fault with
+the native suite and development Wasm. It records a binding only after
+a successful native return and reruns the relevant executable with that
+binding disabled. No integration claim extends to unobserved paths.
+
+The two joins use base snapshot 006. They preserve the vendored bytes
+and convert two-space levels to tabs while joining. Native record imports
+alone cannot replace these joins because the code uses private helpers
+and records whose fields are views or nested records.
+
+The JSON tape remains the strict Value reader. The shared pull reader
+supplies serde-compatible numeric conversion and the base decimal writer
+formats typed refusals. Kernel style contributes its Debug table and
+writer with num support. The check regenerates the data using the
+pinned rustc and independently compares each scalar in a range refusal.
+Decoded map keys determine the first invalid field. Positions in an
+array instead follow the original sequence. Contract views, snapshots,
+eval_at, Plan decoding and public serde_json and style API projections
+are Rust work. The compact vectors supplement the mounted traces and
+large integrated tests. No diagnostic comparison uses string prefixes
+in place of complete expected messages.
+
+## Earlier experiments
+
+The remaining sections are the historical measurements and failures
+through compiler 2f0700f0. Their pins, pass counts, dependency choices,
+coverage and compiler limitations describe those runs only.
+
+### Outcomes and misses
 
 The [evidence](evidence.json) records 172 replay tests. These include
 131 generated from Rust, 39 private K tests and two tests from the
@@ -29,7 +61,7 @@ bounds, altered bytecode decoding and incorrect acknowledgement of
 read requests. No exhaustive malformed-JSON or allocation-failure
 claim follows from those edits.
 
-## Representation and dependencies
+### Representation and dependencies
 
 The immutable tape carries canonical token spans. Installation splits
 the catalogue, checks the digest and stores each accepted omission in
@@ -80,7 +112,7 @@ the macOS SDK link. The first offline Cargo attempt failed with
 offline mode (--offline)". One locked fetch populated the cache.
 Subsequent oracle and integration runs used offline locked Cargo.
 
-## Compiler and mutation audit
+### Compiler and mutation audit
 
 The initial 378c10b8 join had 446 unique declarations. The eight
 eq_at needles are literals. The ROM contains text matching f32, with
@@ -106,7 +138,7 @@ the same 107-entry mutation list. Each uses enough context to select
 the correct occurrence in the join. These trials overlap the discovery
 runs and give no exhaustive mutation score.
 
-## Baseline
+### Baseline
 
 The [nine alternating pairs](oracle/timing.txt) cover 50,000
 valid style_property hits. Median elapsed time was 4.41 ms for Rust and
@@ -122,7 +154,7 @@ The measurements establish a regression on this workload and do not
 separate schema traversal from FFI or validation cost.
 
 
-## Independent rerun preparation
+### Independent rerun preparation
 
 The audited checkout uses the unchanged base/narrow.lsrk from the
 merge at 0aeed45e1. base_extent checks the wide count and the capacity
@@ -153,7 +185,7 @@ three-name sort and derive-resumption test is paired with both edits
 in the directed native check. A test helper initially collided with
 es_message. Giving it the distinct name es_guard_message fixed the join.
 
-## Compiler refresh
+### Compiler refresh
 
 The compiler moved from 378c10b8 to 2f0700f0 while the final directed
 checks were running. The driver rejected the changed checkout before

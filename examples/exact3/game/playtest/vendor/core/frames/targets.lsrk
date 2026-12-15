@@ -70,7 +70,7 @@ fn gc_frames_target(edit ids: Slice[u32], count, index: u32) -> u32:
 fn gc_frames_targets(edit p: GcPresent, s: GcFramesScopes, old, marks: Slice[u64], members: Slice[u32], column: u32, always: bool, edit ids: Slice[u32]) -> u32:
 	facets fuel
 	if p.status!=0: return 0
-	if p.turn==0 or s.entries>old.len/4 or marks.len%3!=0:
+	if p.turn==0 or not gc_frames_bank(old:, count: s.entries) or not gc_frames_marks(marks:):
 		let _=gc_frames_refuse(edit p:, code: 3)
 		return 0
 	let group=p.turn-1
@@ -95,7 +95,7 @@ fn gc_frames_targets(edit p: GcPresent, s: GcFramesScopes, old, marks: Slice[u64
 		let tag=as_u32(old[at+1])
 		if full and tag!=GC_FRAMES_MEMBER: continue
 		if not full and not gc_frames_woken(s:, now: p.clock, revision: p.revision, reset: p.reset, tag:, a: old[at+2], b: old[at+3], marks:): continue
-		count=gc_frames_target(edit ids:, count:, index: as_u32(old[at]))
+		count=gc_frames_target(edit ids:, count:, index: as_u32(old[at]&4294967295))
 	if count==GC_FRAMES_WORLD:
 		let _=gc_frames_refuse(edit p:, code: 2)
 		return 0

@@ -56,6 +56,23 @@ Publish only the returned prefix on success.
   absolute within that slice. Codes 1 through 7 follow the table's
   DecodeError order. Code 8 means insufficient workspace. A byte writer returns its next
   offset or `GD_NONE` (u32 maximum). A tree can also refuse with 12.
+- Limit above 4 GiB. K slices and indices are u32. Positions that
+  Rust keeps as `usize` are u64 in K: the reader's absolute offset,
+  `gd_advance`, and the positions taken and returned by slot_next,
+  cursor_read and cursor_end. So `step`, `rewrite`, `Cursor` and
+  `take` give Rust's answer at any position. The overlay lends K a
+  window of the input, never the whole slice. A window longer than
+  `u32::MAX` is refused with
+  `DecodeError::TooLong{capacity: u32::MAX, len}`, a value of Rust's
+  own error type. Rust itself answers there (for example `len()` on
+  zeroed bytes returns `Ok(0)`). It applies when more than
+  4 GiB remain after the reader's position and the call lends them
+  all to K: `len`, `count`, `bytes`, `str`, `section`,
+  `decode_list`, `Shape::decode` and value `skip`. Rust answers
+  those calls, and the overlay refuses them. No path traps. The same
+  limit is in the notes of the codec, slots and migration rows.
+  `oracle/adapter/wide.rs` compares both builds across 2^32 and
+  asserts the refusal on each side of the boundary.
 - Schema nodes take eight u64 words in preorder. The words hold kind,
   id, count, tag, subtree end, minimum bytes, parent, and capacity.
   Offsets are word indices. Keep declaration-only capacities, names
@@ -170,7 +187,11 @@ float payloads and receipt bytes are exact byte contracts.
 The same Rust client runs against the original and the disposable
 overlay. The check also bypasses every generated K call listed in
 oracle/adapter/required.txt individually. Each bypass must be reached
-and cause client failure. In the K mutation suite each change must
+and cause client failure. A second control, GD_SPOIL, lets K answer
+and then spoils each field of that answer: a bool is negated and an
+integer is xored with 1. The probe or a dependent test must then fail
+or print something different, so an adapter that calls K and returns
+Rust's own answer fails the check. In the K mutation suite each change must
 cause a test failure. A compiler rejection alone earns no credit.
 
 To repeat the separate kmutate sample, set GD_UNITS to the absolute

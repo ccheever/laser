@@ -12,3 +12,5 @@ failed write	h[SES_C_WRITE]=1	h[SES_C_WRITE]=0
 source conflict	if exists: return 3	if exists: return 4
 stale launch serial	request.serial==answer.serial	request.serial!=answer.serial
 readiness before arm	if op==17: return 18	if op==17: return 16
+wrong saved owner	h[root+3]=c.owner	h[root+3]=c.session
+truncated source	h[q+3]=as_u64(source.len)	h[q+3]=as_u64(source.len)-1

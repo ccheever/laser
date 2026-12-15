@@ -12,7 +12,7 @@ import tempfile
 
 import records
 import published
-from projections import declarations
+from projections import declarations, selected
 
 ROOT = Path.cwd()
 WORK = Path(os.environ["AT_WORK"]).resolve()
@@ -43,6 +43,30 @@ def graph(groups):
     """Flatten private dependencies once. Keep the public layout as a sibling."""
     frozen = ROOT / "types.lsrk"
     labels = set(re.findall(r"^pub record (\w+):", frozen.read_text(), re.M))
+    # A shared provider may have disjoint projections in two consumers.
+    # Resolve their union before first use, retaining provider order.
+    inputs = [(path, group) for group in groups for path in sources(group)]
+    projections = {}
+    for path, _ in inputs:
+        data = path.read_bytes()
+        key = hashlib.sha256(data).digest()
+        text = data.decode()
+        requested = declarations(path, text)
+        first = projections.setdefault(key, requested)
+        if first == requested or first == text:
+            continue
+        if requested == text:
+            projections[key] = text
+            continue
+        def names(body):
+            return re.findall(r"^(?:pub )?(?:record|const|fn) (\w+)\b", body, re.M)
+        required = set()
+        for body in (first, requested):
+            decls = names(body)
+            if selected(text, " ".join(decls)) != body:
+                raise ValueError(f"not a declaration projection: {path}")
+            required.update(decls)
+        projections[key] = selected(text, " ".join(k for k in names(text) if k in required))
     used, seen, pieces, paths = set(), set(), [], []
     def add(path, group):
         data = path.read_bytes()
@@ -53,7 +77,10 @@ def graph(groups):
         if data == frozen.read_bytes():
             return
         body = []
-        for line in declarations(path, data.decode()).splitlines():
+        projection = projections.get(digest)
+        if projection is None:
+            projection = declarations(path, data.decode())
+        for line in projection.splitlines():
             match = IMPORT.fullmatch(line)
             if not match:
                 body.append(line)
@@ -75,9 +102,8 @@ def graph(groups):
         # Convert only complete indentation levels in the scratch unit.
         pieces.append(re.sub(r"^(?:  )+", lambda m: "\t"*(len(m[0])//2),
                              "\n".join(body), flags=re.M))
-    for group in groups:
-        for path in sources(group):
-            add(path, group)
+    for path, group in inputs:
+        add(path, group)
     joined = "\n\n".join(pieces) + "\n"
     # Some consumers normally join the shared type definitions in scratch.
     code = re.sub(r'//[^\n]*|b"(?:\\.|[^"\\])*"', "", joined)
@@ -125,7 +151,7 @@ def integration_failures(record):
 def run_group(group, arguments, details=None):
     if group == "controls":
         return subprocess.call([sys.executable, "-B", "oracle/check.py", *arguments])
-    if group == "selection":
+    if group in ("selection", "catalogue"):
         return subprocess.call(["./check.sh", *arguments], cwd=ROOT / group)
     # A group's own script can refresh that group's evidence. Never write
     # its checkout from the lead lane. Copy the shared files with it.
@@ -223,8 +249,8 @@ def main():
             continue
         if mode == ["joined"]:
             # Repeat every landed writer's check on a merge. The lead's
-            # two long mutation sweeps run in the full check separately.
-            args = ["build"] if group in ("controls", "selection") else []
+            # mutation sweeps run in the full check separately.
+            args = ["build"] if group in ("controls", "selection", "catalogue") else []
         else:
             args = mode if group == "controls" or mode == ["build"] else []
         print("Checking", group, flush=True)

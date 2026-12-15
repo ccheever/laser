@@ -22,8 +22,15 @@ fn kh_paint_color(p,key,saved,s: Slice[u8], tuple: u32, edit color: Slice[u32], 
 			if text.len==0 or not gr_ci(a:p.tail(role+4).take(p.read_u32_le(role)),b:text): continue
 		let result=kh_theme_entry(p:,key:,saved:,i:,tuple:,edit dst:buf)
 		if as_u32(result)==KH_NO: return KH_NO
-		if result!=0: return kh_face_color(raw:buf.take(as_u32(result)),edit dst:color)
-	return kh_face_color(raw:s,edit dst:color)
+		if result!=0:
+			let tag=kh_face_color(raw:buf.take(as_u32(result)),edit dst:color)
+			if tag>=4: color[0]=as_u32(result)
+			return tag
+	let tag=kh_face_color(raw:s,edit dst:color)
+	if tag>=4:
+		color[0]=gr_put(edit dst:buf,p:0,s:)
+		if color[0]==KH_NO: return KH_NO
+	return tag
 
 fn kh_fallback(row, col: u32) -> u32:
 	facets no_gc, fuel
@@ -96,39 +103,65 @@ fn kh_render_json(j: Slice[u32], d: Slice[u8], root: u32, edit dst: Slice[u8]) -
 			i=j[i+1]
 	return pos
 
-// The high word counts journal bytes, the low word counts JSON bytes.
-// A malformed or non-array document passes through unchanged.
+// A request sets the top bit and carries a handle class and text length.
+// The JSON tape header retains the face, field, output and journal cursors.
+// Mode bit 0 reports a bound outer theme. Bit 1 delivers one wire response,
+// empty on refusal. Completed JSON has journal length in its upper word.
 @export_abi
-pub fn kh_atom_face_paint(p,key,saved,s: Slice[u8], tuple, column: u32, edit j: Slice[u32], edit d: Slice[u8], edit buf: Slice[u8], edit bad: Slice[u8], edit dst: Slice[u8]) -> u64:
+pub fn kh_atom_face_paint(p,key,saved,s,reply: Slice[u8], tuple, column, mode: u32, edit j: Slice[u32], edit d: Slice[u8], edit buf: Slice[u8], edit bad: Slice[u8], edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	if column>1 or not gr_utf8(s) or d.len<s.len or j.len/12<s.len+2: return 0xffffffffffffffff
-	var doc=gr_doc()
-	let root=gr_json(s:,edit j:,edit d:,edit doc:)
-	if root==0 or j[root]!=2 or not base_accept(s): return as_u64(gr_put(edit dst:,p:0,s:))
-	var next=doc.used
-	var errors: u32=0
-	var face=j[root+2]
+	var resumed=(mode&2)!=0
+	if not resumed:
+		if not base_accept(s): return as_u64(gr_put(edit dst:,p:0,s:))
+		var doc=gr_doc()
+		let root=gr_json(s:,edit j:,edit d:,edit doc:)
+		if root==0 or j[root]!=2: return as_u64(gr_put(edit dst:,p:0,s:))
+		j[1]=root
+		j[2]=j[root+2]
+		j[3]=0
+		j[4]=doc.used
+		j[5]=0
 	var color: FixedArray[u32,2]=fixed_new()
-	while face!=0:
-		if j[face]==1:
-			for field in 0..<2:
-				var entry=gr_field(j:,d:,i:face,key:b"color")
-				if field==1: entry=gr_field(j:,d:,i:face,key:b"backgroundColor")
-				if j[entry]!=3: continue
+	while j[2]!=0:
+		let face=j[2]
+		while j[face]==1 and j[3]<2:
+			var entry=gr_field(j:,d:,i:face,key:b"color")
+			if j[3]==1: entry=gr_field(j:,d:,i:face,key:b"backgroundColor")
+			if j[entry]==3:
 				let start=j[entry+6]
 				let len=j[entry+7]
-				let tag=kh_paint_color(p:,key:,saved:,s:d.tail(start).take(len),tuple:,edit color:color.as_mut_slice(),edit buf:)
-				if tag==KH_NO: return 0xffffffffffffffff
-				if tag==0 and gr_skip(s:d.tail(start).take(len),i:0)<len:
+				let next=j[4]
+				var errors=j[5]
+				var end=next
+				var refused=false
+				if resumed:
+					resumed=false
+					end=gr_put(edit dst:d,p:next,s:reply)
+					refused=reply.len==0
+				else:
+					var tag: u32=0
+					if (mode&1)!=0 and kh_count(p:,t:15)==0 and kh_allowed_paint(p:,s:d.tail(start).take(len)):
+						tag=7
+						color[0]=gr_put(edit dst:buf,p:0,s:d.tail(start).take(len))
+					else:
+						tag=kh_paint_color(p:,key:,saved:,s:d.tail(start).take(len),tuple:,edit color:color.as_mut_slice(),edit buf:)
+					if tag==KH_NO or color[0]==KH_NO and tag>=4: return 0xffffffffffffffff
+					if tag>=4: return 0x8000000000000000|(as_u64(tag)<<32)|as_u64(color[0])
+					refused=tag==0
+					end=kh_paint_wire(tag:,column:,color:color.as_slice(),edit d:,pos:next)
+				if refused and gr_skip(s:d.tail(start).take(len),i:0)<len:
 					errors=kh_copy(edit dst:bad,pos:errors,s:d.tail(start).take(len))
-				let end=kh_paint_wire(tag:,column:,color:color.as_slice(),edit d:,pos:next)
 				if end==KH_NO or errors==KH_NO: return 0xffffffffffffffff
 				j[entry+6]=next
 				j[entry+7]=end-next
-				next=end
-		face=j[face+3]
-	let size=kh_render_json(j:,d:,root:,edit dst:)
-	return (as_u64(errors)<<32)|as_u64(size)
+				j[4]=end
+				j[5]=errors
+			j[3]+=1
+		j[2]=j[face+3]
+		j[3]=0
+	let size=kh_render_json(j:,d:,root:j[1],edit dst:)
+	return (as_u64(j[5])<<32)|as_u64(size)
 
 @export_abi
 pub fn kh_syntax(s: Slice[u8], edit j: Slice[u32], edit d: Slice[u8], edit dst: Slice[u8]) -> u32:

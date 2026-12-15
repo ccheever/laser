@@ -139,7 +139,17 @@ fn cli_m_declare(edit d: Slice[u64], edit b: Slice[u8], modules, bodies, subs: u
 		for j in 0..<stop_j:
 			let item=cli_m_get(d:, id: modules, i: j)
 			if cli_m_equal(d:, b:, x: cli_m_get(d:, id: item, i: 0), y: name):
-				let sub_id=cli_m_get(d:, id: subs, i: j)
+				if d[3]!=0: return
+				var sub_id=cli_m_get(d:, id: subs, i: j)
+				// Rust defaults a parse error to Null. Writing a key
+				// promotes only Null to an object, at the point of use.
+				if sub_id==CLI_M_NONE or cli_m_tag(d:, id: sub_id)==7:
+					sub_id=cli_m_json(edit d:, event: 3)
+					if d[3]!=0: return
+					cli_m_set(edit d:, id: subs, i: j, value: sub_id)
+				else if cli_m_tag(d:, id: sub_id)!=3:
+					d[3]=3
+					return
 				cli_m_prop(edit d:, edit b:, obj: sub_id, key: b"declared", value: declared)
 				let encoded=cli_m_encode(edit d:, edit b:, root: sub_id)
 				cli_m_set(edit d:, id: item, i: 19, value: encoded)

@@ -70,6 +70,9 @@ def rust(output):
     shutil.copyfile('oracle/changes.rs',work/'changes.rs')
     shutil.copyfile('oracle/keys.rs',work/'keys.rs')
     run(*args,work/'keys.rs','-o',work/'reference')
+    count,table=json.loads(run(work/'reference','--roles').stdout)
+    assert Path('generated/roles.lsrk').read_text().splitlines()[-1]=='const SW_ROLES: Slice[u8]='+literal(bytes(table))
+    report[phase]['forma_roles']=dict(count=count,bytes=len(table),sha256=hashlib.sha256(bytes(table)).hexdigest())
     result=run(work/'reference').stdout
     for lib in ('exact_diag','exact_static_web','contract','contract_syntax'):
         args.extend(['--extern',lib+'='+link[lib]])
@@ -86,6 +89,8 @@ def rust(output):
     stock=run(work/'stock').stdout
     from adapter.run import compare
     report[phase]['adapter_rows'],report[phase]['elision_differing_rows']=compare(work,src,args,run,stock)
+    from adapter.records import records
+    report[phase]['record_probes']=records(work/'overlay',work,args,run,result)
     return result+stock
 
 
@@ -114,9 +119,12 @@ def main():
     base=run('python3','-B','../../base/refresh.py','vendor/base')
     report[phase]['vendor_base']={Path(line.split('\t')[0]).name:line.split('\t')[1] for line in base.stdout.splitlines() if '\t' in line}
     print('Verified base snapshots',report[phase]['vendor_base'],flush=True)
-    for f in Path('vendor/host').glob('*.lsrk'):
+    host={}
+    for f in sorted(Path('vendor/host').glob('*.lsrk')):
         source=Path('../host')/('vendor/diag/sha.lsrk' if f.name=='sha.lsrk' else f.name)
         assert source.read_bytes()==f.read_bytes(),f
+        host[f.name]=hashlib.sha256(f.read_bytes()).hexdigest()
+    report[phase]['vendor_host_sha256']=host
     verify_sources()
     src=join('\n'.join(p.read_text() for p in sorted(root.glob('*.lsrk'))))
     report[phase]['source_scan']=inspect_join(src)

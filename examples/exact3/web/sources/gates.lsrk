@@ -1,0 +1,81 @@
+pub fn web_sources_helpers(pointer, requests: u8, edit dst: Slice[u8]) -> i64:
+	if pointer>1 or requests>1: return -3
+	var n=web_sources_put(edit dst:, n: 0, s: WEB_SOURCES_HELPERS)
+	if pointer==1: n=web_sources_put(edit dst:, n:, s: WEB_SOURCES_POINTER)
+	if requests==1: n=web_sources_put(edit dst:, n:, s: WEB_SOURCES_REQUEST_HELPERS)
+	return n
+
+pub fn web_sources_request_mount(template: Slice[u8], mutations: u32, resources: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not web_sources_valid(template): return -2
+	var requests=mutations>0
+	for i in 0..<resources.len:
+		if resources[i]>7: return -3
+		if resources[i]==0: requests=true
+	let hook=b"/*resource.mount*/"
+	let n=web_sources_put(edit dst:, n: 0, s: template)
+	if requests: return web_sources_replace(edit dst:, n:, hook:, body: b"if(!r.isConnected)return 'OwnerGone';", err: -30)
+	return web_sources_replace(edit dst:, n:, hook:, body: b"", err: -30)
+
+pub fn web_sources_scalar_gate_rows(runtime: Slice[u8], platform, world, app, repeats: u8, edit dst: Slice[u8]) -> i64:
+	if platform>1 or world>1 or app>1 or repeats>1: return -3
+	if not web_sources_valid(runtime): return -2
+	var transition: FixedArray[u8,128]=fixed_new()
+	var request: FixedArray[u8,128]=fixed_new()
+	var a: i64=0
+	var b: i64=0
+	if platform==1:
+		a=web_sources_put(edit dst: transition.as_mut_slice(), n: a, s: b"if(r.platform){platformGate(r,false);changed=true;continue;}")
+		b=web_sources_put(edit dst: request.as_mut_slice(), n: b, s: b"if(r.platform){platformGate(r,forced.has(index));return;}")
+	if world==1:
+		a=web_sources_put(edit dst: transition.as_mut_slice(), n: a, s: b"if(r.world)continue;")
+		b=web_sources_put(edit dst: request.as_mut_slice(), n: b, s: b"if(r.world)return;")
+	if app==1:
+		if repeats==0: a=web_sources_put(edit dst: transition.as_mut_slice(), n: a, s: b"if(r.appEsm)continue;")
+		b=web_sources_put(edit dst: request.as_mut_slice(), n: b, s: b"if(r.appEsm)return;")
+	if a<0 or b<0: return -1
+	var n=web_sources_put(edit dst:, n: 0, s: runtime)
+	n=web_sources_replace(edit dst:, n:, hook: b"/*gates.transition*/", body: transition.as_slice().take(as_u32(a)), err: -31)
+	return web_sources_replace(edit dst:, n:, hook: b"/*gates.request*/", body: request.as_slice().take(as_u32(b)), err: -32)
+
+fn web_sources_family_gates(pages, families, depends: u8, edit dst: Slice[u8]) -> i64:
+	var tmp: FixedArray[u8,3072]=fixed_new()
+	var n=web_sources_put(edit dst: tmp.as_mut_slice(), n: 0, s: WEB_SOURCES_KEYED)
+	if families==1:
+		let hook=b"row.active=enabled?{resource:index,request:f.request(args),forced:force}:null;"
+		if pages==1:
+			n=web_sources_replace(edit dst: tmp.as_mut_slice(), n:, hook:, body: b"row.seq=++$appSeq;if(enabled)$appPending.push([index,row.seq,f.source,args,null]);", err: -33)
+		else:
+			n=web_sources_replace(edit dst: tmp.as_mut_slice(), n:, hook:, body: b"if(f.appMember){row.seq=++$appSeq;if(enabled)$appPending.push([index,row.seq,f.source,args,null]);}else{row.active=enabled?{resource:index,request:f.request(args),forced:force}:null;}", err: -33)
+	if n<0: return n
+	if pages==1: return web_sources_members(gates: tmp.as_slice().take(as_u32(n)), app: families, edit dst:)
+	n=web_sources_put(edit dst:, n: 0, s: tmp.as_slice().take(as_u32(n)))
+	if depends==1:
+		n=web_sources_replace(edit dst:, n:, hook: b"row.enabled=enabled;row.signature=signature;", body: b"if(enabled&&!force&&!f.each&&row.active&&JSON.stringify(row.active.request)===JSON.stringify(f.request(args))){row.signature=signature;return index;}row.enabled=enabled;row.signature=signature;", err: -34)
+	return n
+
+pub fn web_sources_routed(activated, pages, retry, reads, keyed, app, platform, world: u8) -> bool:
+	return activated==1 and pages==0 and retry==1 and reads==1 and keyed==0 and app==0 and platform==0 and world==0
+
+// The viewport and mutation owners apply their guards to this draft.
+// On return the caller may pass it to the page and failure writers.
+pub fn web_sources_emit(runtime: Slice[u8], reads, routed, keyed, pages, families, depends, platform, world, app, repeats: u8, edit dst: Slice[u8], edit tmp: Slice[u8]) -> i64:
+	if reads>1 or routed>1 or keyed>1 or pages>1 or families>1 or depends>1: return -3
+	if platform>1 or world>1 or app>1 or repeats>1: return -3
+	if not web_sources_valid(runtime): return -2
+	var n=web_sources_put(edit dst:, n: 0, s: runtime)
+	if reads==1:
+		n=web_sources_replace(edit dst:, n:, hook: b"const wanted=[...resources.map(r=>r.active).filter(Boolean),...mutations.flatMap(m=>m.active).sort((a,b)=>a.number-b.number)];", body: b"const wanted=resources.map(r=>r.active).filter(Boolean);", err: -35)
+		n=web_sources_replace(edit dst:, n:, hook: b"!wanted.includes(entry)", body: b"resources[entry.resource]?.active!==entry", err: -36)
+	if n<0: return n
+	let start=b"function gates(){"
+	if routed==1 or keyed==1:
+		var m: i64=0
+		if routed==0: m=web_sources_family_gates(pages:, families:, depends:, edit dst: tmp)
+		if m<0: return m
+		n=web_sources_section(edit dst:, n:, start:, end: WEB_SOURCES_GATES_END, body: tmp.take(as_u32(m)), err: -37)
+	else:
+		let m=web_sources_scalar_gate_rows(runtime: dst.take(as_u32(n)), platform:, world:, app:, repeats:, edit dst: tmp)
+		if m<0: return m
+		n=web_sources_put(edit dst:, n: 0, s: tmp.take(as_u32(m)))
+	return web_sources_replace(edit dst:, n:, hook: WEB_SOURCES_GATES_END, body: b"", err: -40)

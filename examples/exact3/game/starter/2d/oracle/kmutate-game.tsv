@@ -1,41 +1,334 @@
 file	line	class	was	became	result	seconds	source
-game.lsrk	13	1	content	false	refused	1	if content: return ST_CONTENT
-game.lsrk	13	1	content	true	refused	1	if content: return ST_CONTENT
-game.lsrk	25	1	value>bound	false	refused	1	if value>bound: return bound
-game.lsrk	33	1	true	false	refused	1	return st_motion(at:, target:, stride:, lh:, lp:, rh:, rp:, checked: true, edit dst:)
-game.lsrk	42	1	dst.len<3	true	refused	1	if dst.len<3: return 8
-game.lsrk	42	1	dst.len<3	false	refused	1	if dst.len<3: return 8
-game.lsrk	44	1	rh or rp	true	refused	1	if rh or rp: dir=dir+1
-game.lsrk	50	1	or	and	refused	1	if checked and (requested<low or requested>high): return 16
-game.lsrk	50	1	and	or	refused	1	if checked and (requested<low or requested>high): return 16
-game.lsrk	50	1	<	<=	refused	1	if checked and (requested<low or requested>high): return 16
-game.lsrk	54	1	<	<=	refused	1	if checked and (delta<low or delta>high): return 32
-game.lsrk	54	1	checked and (delta<low or delta>high)	false	refused	1	if checked and (delta<low or delta>high): return 32
-game.lsrk	54	1	checked and (delta<low or delta>high)	true	refused	1	if checked and (delta<low or delta>high): return 32
-game.lsrk	54	1	>	>=	refused	1	if checked and (delta<low or delta>high): return 32
-game.lsrk	54	1	or	and	refused	1	if checked and (delta<low or delta>high): return 32
-game.lsrk	57	1	and	or	refused	1	if pos==at and goal==target: return 0
-game.lsrk	67	1	n==0	true	refused	1	if n==0: return 1.0
-game.lsrk	67	1	==	!=	refused	1	if n==0: return 1.0
-game.lsrk	76	1	height<min_h	true	refused	1	if height<min_h: return min_h
-game.lsrk	83	1	or	and	refused	2	if slot>=12 or row.len<12: return false
-game.lsrk	83	1	false	true	refused	1	if slot>=12 or row.len<12: return false
-game.lsrk	83	1	>=	>	refused	1	if slot>=12 or row.len<12: return false
+game.lsrk	1	3	160	161	refused	2	const ST_REACH: i32=160
+game.lsrk	1	3	160	159	refused	2	const ST_REACH: i32=160
+game.lsrk	2	3	4	5	refused	2	const ST_GLIDE: i32=4
+game.lsrk	2	3	4	3	refused	2	const ST_GLIDE: i32=4
+game.lsrk	5	3	4	3	refused	2	return 4
+game.lsrk	5	3	4	5	refused	2	return 4
+game.lsrk	7	3	0x1c414b03d9df379e	0x1c414b03d9df379f	refused	2	const ST_LOGIC: u64=0x1c414b03d9df379e
+game.lsrk	7	3	0x1c414b03d9df379e	0x1c414b03d9df379d	refused	2	const ST_LOGIC: u64=0x1c414b03d9df379e
+game.lsrk	8	3	0	1	refused	2	const ST_CONTENT: u64=0
+game.lsrk	9	3	1	0	refused	2	const ST_SEED: u64=1
+game.lsrk	9	3	1	2	refused	3	const ST_SEED: u64=1
+game.lsrk	13	1	content	false	refused	3	if content: return ST_CONTENT
+game.lsrk	13	1	content	true	refused	3	if content: return ST_CONTENT
+game.lsrk	18	3	60	61	refused	3	return 60
+game.lsrk	18	3	60	59	refused	2	return 60
+game.lsrk	22	3	0	1	refused	2	return 0
+game.lsrk	25	1	value>bound	false	refused	2	if value>bound: return bound
+game.lsrk	25	1	value>bound	true	refused	3	if value>bound: return bound
+game.lsrk	25	1	>	>=	SURVIVED	2	if value>bound: return bound
+game.lsrk	26	1	value< -bound	false	refused	2	if value< -bound: return -bound
+game.lsrk	26	1	value< -bound	true	refused	3	if value< -bound: return -bound
+game.lsrk	26	1	<	<=	SURVIVED	3	if value< -bound: return -bound
+game.lsrk	26	2	-	+	refused	0	if value< -bound: return -bound
+game.lsrk	33	1	true	false	refused	3	return st_motion(at:, target:, stride:, lh:, lp:, rh:, rp:, checked: true, edit dst:)
+game.lsrk	37	1	false	true	refused	3	return st_motion(at:, target:, stride:, lh:, lp:, rh:, rp:, checked: false, edit dst:)
+game.lsrk	42	1	dst.len<3	true	refused	3	if dst.len<3: return 8
+game.lsrk	42	1	dst.len<3	false	refused	2	if dst.len<3: return 8
+game.lsrk	42	1	<	<=	refused	3	if dst.len<3: return 8
+game.lsrk	42	3	3	2	refused	2	if dst.len<3: return 8
+game.lsrk	42	3	8	9	refused	2	if dst.len<3: return 8
+game.lsrk	42	3	8	7	refused	2	if dst.len<3: return 8
+game.lsrk	42	3	3	4	refused	2	if dst.len<3: return 8
+game.lsrk	43	3	0	1	refused	2	var dir: i32=0
+game.lsrk	44	1	rh or rp	true	refused	2	if rh or rp: dir=dir+1
+game.lsrk	44	1	rh or rp	false	refused	3	if rh or rp: dir=dir+1
+game.lsrk	44	1	or	and	refused	2	if rh or rp: dir=dir+1
+game.lsrk	44	2	+	-	refused	3	if rh or rp: dir=dir+1
+game.lsrk	44	3	1	2	refused	3	if rh or rp: dir=dir+1
+game.lsrk	44	3	1	0	refused	2	if rh or rp: dir=dir+1
+game.lsrk	45	1	or	and	refused	3	if lh or lp: dir=dir-1
+game.lsrk	45	1	lh or lp	true	refused	2	if lh or lp: dir=dir-1
+game.lsrk	45	1	lh or lp	false	refused	2	if lh or lp: dir=dir-1
+game.lsrk	45	2	-	+	refused	3	if lh or lp: dir=dir-1
+game.lsrk	45	3	1	0	refused	2	if lh or lp: dir=dir-1
+game.lsrk	45	3	1	2	refused	2	if lh or lp: dir=dir-1
+game.lsrk	47	2	+	-	refused	3	let requested=as_i64(target)+as_i64(dir)*as_i64(stride)
+game.lsrk	48	3	2147483648	2147483647	refused	2	let low: i64=-2147483648
+game.lsrk	48	3	2147483648	2147483649	refused	2	let low: i64=-2147483648
+game.lsrk	49	3	2147483647	2147483646	refused	2	let high: i64=2147483647
+game.lsrk	49	3	2147483647	2147483648	refused	2	let high: i64=2147483647
+game.lsrk	50	1	or	and	refused	3	if checked and (requested<low or requested>high): return 16
+game.lsrk	50	1	and	or	refused	2	if checked and (requested<low or requested>high): return 16
+game.lsrk	50	1	<	<=	refused	2	if checked and (requested<low or requested>high): return 16
+game.lsrk	50	1	checked and (requested<low or requested>high)	true	refused	2	if checked and (requested<low or requested>high): return 16
+game.lsrk	50	1	>	>=	refused	2	if checked and (requested<low or requested>high): return 16
+game.lsrk	50	1	checked and (requested<low or requested>high)	false	refused	3	if checked and (requested<low or requested>high): return 16
+game.lsrk	50	3	16	17	refused	2	if checked and (requested<low or requested>high): return 16
+game.lsrk	50	3	16	15	refused	2	if checked and (requested<low or requested>high): return 16
+game.lsrk	51	2	+%	-%	refused	3	let wrapped=target+%(dir*as_i32(stride))
+game.lsrk	53	2	-	+	refused	3	let delta=as_i64(goal)-as_i64(at)
+game.lsrk	54	1	<	<=	refused	3	if checked and (delta<low or delta>high): return 32
+game.lsrk	54	1	checked and (delta<low or delta>high)	false	refused	3	if checked and (delta<low or delta>high): return 32
+game.lsrk	54	1	checked and (delta<low or delta>high)	true	refused	3	if checked and (delta<low or delta>high): return 32
+game.lsrk	54	1	>	>=	refused	3	if checked and (delta<low or delta>high): return 32
+game.lsrk	54	1	or	and	refused	4	if checked and (delta<low or delta>high): return 32
+game.lsrk	54	1	and	or	refused	3	if checked and (delta<low or delta>high): return 32
+game.lsrk	54	3	32	31	refused	3	if checked and (delta<low or delta>high): return 32
+game.lsrk	54	3	32	33	refused	2	if checked and (delta<low or delta>high): return 32
+game.lsrk	55	2	-%	+%	refused	3	let step=st_limit(value: goal-%at, bound: ST_GLIDE)
+game.lsrk	56	2	+%	-%	refused	3	let pos=at+%step
+game.lsrk	57	1	and	or	refused	3	if pos==at and goal==target: return 0
+game.lsrk	57	1	pos==at and goal==target	false	refused	4	if pos==at and goal==target: return 0
+game.lsrk	57	1	==	!=	refused	2	if pos==at and goal==target: return 0
+game.lsrk	57	1	==	!=	refused	2	if pos==at and goal==target: return 0
+game.lsrk	57	1	pos==at and goal==target	true	refused	2	if pos==at and goal==target: return 0
+game.lsrk	57	3	0	1	refused	2	if pos==at and goal==target: return 0
+game.lsrk	58	3	0	1	refused	2	dst[0]=as_u32(pos)
+game.lsrk	59	3	1	0	refused	3	dst[1]=as_u32(goal)
+game.lsrk	59	3	1	2	refused	2	dst[1]=as_u32(goal)
+game.lsrk	60	1	==	!=	refused	2	if step==0: return 1
+game.lsrk	60	1	step==0	true	refused	3	if step==0: return 1
+game.lsrk	60	1	step==0	false	refused	3	if step==0: return 1
+game.lsrk	60	3	0	1	refused	3	if step==0: return 1
+game.lsrk	60	3	1	2	refused	2	if step==0: return 1
+game.lsrk	60	3	1	0	refused	2	if step==0: return 1
+game.lsrk	62	3	2	1	refused	2	dst[2]=f32_to_bits(f64_to_f32(i32_to_f64(pos))/scale)
+game.lsrk	62	3	2	3	refused	3	dst[2]=f32_to_bits(f64_to_f32(i32_to_f64(pos))/scale)
+game.lsrk	63	1	pos==goal	false	refused	2	if pos==goal: return 7
+game.lsrk	63	1	pos==goal	true	refused	4	if pos==goal: return 7
+game.lsrk	63	1	==	!=	refused	3	if pos==goal: return 7
+game.lsrk	63	3	7	6	refused	3	if pos==goal: return 7
+game.lsrk	63	3	7	8	refused	2	if pos==goal: return 7
+game.lsrk	64	3	3	2	refused	2	return 3
+game.lsrk	64	3	3	4	refused	2	return 3
+game.lsrk	67	1	n==0	true	refused	3	if n==0: return 1.0
+game.lsrk	67	1	==	!=	refused	3	if n==0: return 1.0
+game.lsrk	67	1	n==0	false	refused	2	if n==0: return 1.0
+game.lsrk	67	3	0	1	refused	2	if n==0: return 1.0
+game.lsrk	76	1	height<min_h	true	refused	2	if height<min_h: return min_h
+game.lsrk	76	1	<	<=	SURVIVED	3	if height<min_h: return min_h
+game.lsrk	76	1	height<min_h	false	refused	2	if height<min_h: return min_h
+game.lsrk	83	1	or	and	refused	3	if slot>=12 or row.len<12: return false
+game.lsrk	83	1	false	true	refused	3	if slot>=12 or row.len<12: return false
+game.lsrk	83	1	>=	>	refused	3	if slot>=12 or row.len<12: return false
+game.lsrk	83	1	slot>=12 or row.len<12	true	refused	3	if slot>=12 or row.len<12: return false
+game.lsrk	83	1	slot>=12 or row.len<12	false	refused	4	if slot>=12 or row.len<12: return false
+game.lsrk	83	1	<	<=	refused	2	if slot>=12 or row.len<12: return false
+game.lsrk	83	3	12	11	SURVIVED	2	if slot>=12 or row.len<12: return false
+game.lsrk	83	3	12	13	refused	2	if slot>=12 or row.len<12: return false
+game.lsrk	83	3	12	11	refused	2	if slot>=12 or row.len<12: return false
+game.lsrk	83	3	12	13	refused	2	if slot>=12 or row.len<12: return false
 game.lsrk	84	1	<	<=	refused	0	for i in 0..<12: row[i]=0
-game.lsrk	98	1	slot==0	false	refused	1	if slot==0:
-game.lsrk	98	1	==	!=	refused	1	if slot==0:
-game.lsrk	113	1	<	<=	refused	1	else if slot<5:
-game.lsrk	113	1	slot<5	true	refused	1	else if slot<5:
-game.lsrk	113	1	slot<5	false	refused	1	else if slot<5:
-game.lsrk	116	1	slot==3	false	refused	1	if slot==3: row[9]=f32_to_bits(-0.12)
-game.lsrk	125	1	slot<11	true	refused	1	else if slot<11:
-game.lsrk	125	1	<	<=	refused	1	else if slot<11:
-game.lsrk	127	1	slot<8	false	refused	1	if slot<8: side=-1
-game.lsrk	134	1	==	!=	refused	1	if part==0:
-game.lsrk	134	1	part==0	true	refused	1	if part==0:
-game.lsrk	141	1	==	!=	refused	1	if part==1: arm=-1
-game.lsrk	141	1	part==1	true	refused	1	if part==1: arm=-1
-game.lsrk	162	1	i==1	true	refused	1	if i==1: return 0x102
-game.lsrk	164	1	i==3	true	refused	1	if i==3: return 0x204
-game.lsrk	173	1	axis==0	true	refused	1	if axis==0: return 640
-game.lsrk	186	1	index<3	false	refused	1	if index<3: return index+1
+game.lsrk	84	3	12	13	refused	2	for i in 0..<12: row[i]=0
+game.lsrk	84	3	12	11	refused	3	for i in 0..<12: row[i]=0
+game.lsrk	84	3	0	1	refused	2	for i in 0..<12: row[i]=0
+game.lsrk	85	3	2	1	refused	2	let back: i32=-2
+game.lsrk	85	3	2	3	refused	2	let back: i32=-2
+game.lsrk	86	3	1	0	refused	2	let behind: i32=-1
+game.lsrk	86	3	1	2	refused	3	let behind: i32=-1
+game.lsrk	87	3	0xffc5db60	0xffc5db61	refused	2	let mint: u32=0xffc5db60
+game.lsrk	87	3	0xffc5db60	0xffc5db5f	refused	2	let mint: u32=0xffc5db60
+game.lsrk	88	3	0xffd3eb9d	0xffd3eb9c	refused	2	let chalk: u32=0xffd3eb9d
+game.lsrk	88	3	0xffd3eb9d	0xffd3eb9e	refused	4	let chalk: u32=0xffd3eb9d
+game.lsrk	89	3	0xffdaf9ff	0xffdaf9fe	refused	2	let cream: u32=0xffdaf9ff
+game.lsrk	89	3	0xffdaf9ff	0xffdafa00	refused	2	let cream: u32=0xffdaf9ff
+game.lsrk	90	3	0xff9ca026	0xff9ca027	refused	3	let shade: u32=0xff9ca026
+game.lsrk	90	3	0xff9ca026	0xff9ca025	refused	2	let shade: u32=0xff9ca026
+game.lsrk	91	3	0xff453114	0xff453115	refused	2	let ink: u32=0xff453114
+game.lsrk	91	3	0xff453114	0xff453113	refused	2	let ink: u32=0xff453114
+game.lsrk	96	3	1	2	refused	3	row[0]=1
+game.lsrk	96	3	0	1	refused	2	row[0]=1
+game.lsrk	96	3	1	0	refused	2	row[0]=1
+game.lsrk	97	3	1	0	refused	2	row[1]=mint
+game.lsrk	97	3	1	2	refused	2	row[1]=mint
+game.lsrk	98	1	slot==0	false	refused	3	if slot==0:
+game.lsrk	98	1	==	!=	refused	3	if slot==0:
+game.lsrk	98	1	slot==0	true	refused	3	if slot==0:
+game.lsrk	98	3	0	1	refused	3	if slot==0:
+game.lsrk	99	3	2	3	refused	2	row[2]=as_u32(back)
+game.lsrk	99	3	2	1	refused	2	row[2]=as_u32(back)
+game.lsrk	100	3	5	4	refused	2	row[5]=f32_to_bits(height*aspect*half)
+game.lsrk	100	3	5	6	refused	2	row[5]=f32_to_bits(height*aspect*half)
+game.lsrk	101	3	6	7	refused	2	row[6]=f32_to_bits(height*half)
+game.lsrk	101	3	6	5	refused	2	row[6]=f32_to_bits(height*half)
+game.lsrk	102	1	==	!=	refused	4	else if slot==1:
+game.lsrk	102	1	slot==1	true	refused	2	else if slot==1:
+game.lsrk	102	1	slot==1	false	refused	2	else if slot==1:
+game.lsrk	102	3	1	2	refused	3	else if slot==1:
+game.lsrk	102	3	1	0	refused	2	else if slot==1:
+game.lsrk	103	3	2	3	refused	3	row[0]=2
+game.lsrk	103	3	0	1	refused	2	row[0]=2
+game.lsrk	103	3	2	1	refused	2	row[0]=2
+game.lsrk	104	3	1	2	refused	3	row[1]=chalk
+game.lsrk	104	3	1	0	refused	4	row[1]=chalk
+game.lsrk	105	3	2	3	refused	3	row[2]=as_u32(behind)
+game.lsrk	105	3	2	1	refused	3	row[2]=as_u32(behind)
+game.lsrk	106	3	5	6	refused	2	row[5]=f32_to_bits(1.32)
+game.lsrk	106	3	5	4	refused	2	row[5]=f32_to_bits(1.32)
+game.lsrk	107	3	6	7	refused	3	row[6]=f32_to_bits(0.035)
+game.lsrk	107	3	6	5	refused	1	row[6]=f32_to_bits(0.035)
+game.lsrk	108	1	==	!=	refused	2	else if slot==2:
+game.lsrk	108	1	slot==2	true	refused	2	else if slot==2:
+game.lsrk	108	1	slot==2	false	refused	2	else if slot==2:
+game.lsrk	108	3	2	1	refused	2	else if slot==2:
+game.lsrk	108	3	2	3	refused	2	else if slot==2:
+game.lsrk	109	3	1	0	refused	2	row[1]=chalk
+game.lsrk	109	3	1	2	refused	2	row[1]=chalk
+game.lsrk	110	3	2	1	refused	2	row[2]=as_u32(behind)
+game.lsrk	110	3	2	3	refused	2	row[2]=as_u32(behind)
+game.lsrk	111	3	5	6	refused	3	row[5]=f32_to_bits(0.018)
+game.lsrk	111	3	5	4	refused	5	row[5]=f32_to_bits(0.018)
+game.lsrk	112	3	6	7	refused	2	row[6]=f32_to_bits(height*half)
+game.lsrk	112	3	6	5	refused	2	row[6]=f32_to_bits(height*half)
+game.lsrk	113	1	<	<=	refused	3	else if slot<5:
+game.lsrk	113	1	slot<5	true	refused	3	else if slot<5:
+game.lsrk	113	1	slot<5	false	refused	3	else if slot<5:
+game.lsrk	113	3	5	4	refused	2	else if slot<5:
+game.lsrk	113	3	5	6	refused	2	else if slot<5:
+game.lsrk	114	3	1	0	refused	2	row[1]=shade
+game.lsrk	114	3	1	2	refused	2	row[1]=shade
+game.lsrk	115	3	3	2	refused	4	row[3]=shade
+game.lsrk	115	3	3	4	refused	2	row[3]=shade
+game.lsrk	116	1	slot==3	false	refused	3	if slot==3: row[9]=f32_to_bits(-0.12)
+game.lsrk	116	1	slot==3	true	refused	3	if slot==3: row[9]=f32_to_bits(-0.12)
+game.lsrk	116	1	==	!=	refused	3	if slot==3: row[9]=f32_to_bits(-0.12)
+game.lsrk	116	3	3	2	refused	3	if slot==3: row[9]=f32_to_bits(-0.12)
+game.lsrk	116	3	9	8	refused	2	if slot==3: row[9]=f32_to_bits(-0.12)
+game.lsrk	116	3	3	4	refused	2	if slot==3: row[9]=f32_to_bits(-0.12)
+game.lsrk	116	3	9	10	refused	3	if slot==3: row[9]=f32_to_bits(-0.12)
+game.lsrk	118	3	1	2	refused	2	row[1]=ink
+game.lsrk	118	3	1	0	refused	2	row[1]=ink
+game.lsrk	119	3	2	1	refused	2	row[2]=1
+game.lsrk	119	3	2	3	refused	2	row[2]=1
+game.lsrk	119	3	1	0	refused	2	row[2]=1
+game.lsrk	119	3	1	2	refused	2	row[2]=1
+game.lsrk	120	3	3	2	refused	2	row[3]=cream
+game.lsrk	120	3	3	4	refused	2	row[3]=cream
+game.lsrk	121	3	4	3	refused	2	row[4]=f32_to_bits(0.06)
+game.lsrk	121	3	4	5	refused	2	row[4]=f32_to_bits(0.06)
+game.lsrk	122	3	5	4	refused	2	row[5]=f32_to_bits(3.1)
+game.lsrk	122	3	5	6	refused	2	row[5]=f32_to_bits(3.1)
+game.lsrk	123	3	6	5	refused	2	row[6]=f32_to_bits(0.6)
+game.lsrk	123	3	6	7	refused	2	row[6]=f32_to_bits(0.6)
+game.lsrk	124	3	7	8	refused	2	row[7]=f32_to_bits(0.6)
+game.lsrk	124	3	7	6	refused	2	row[7]=f32_to_bits(0.6)
+game.lsrk	125	1	slot<11	true	refused	3	else if slot<11:
+game.lsrk	125	1	<	<=	refused	2	else if slot<11:
+game.lsrk	125	1	slot<11	false	refused	3	else if slot<11:
+game.lsrk	125	3	11	10	refused	2	else if slot<11:
+game.lsrk	125	3	11	12	refused	2	else if slot<11:
+game.lsrk	126	3	1	0	refused	2	var side: i32=1
+game.lsrk	126	3	1	2	refused	2	var side: i32=1
+game.lsrk	127	1	slot<8	false	refused	3	if slot<8: side=-1
+game.lsrk	127	1	slot<8	true	refused	2	if slot<8: side=-1
+game.lsrk	127	1	<	<=	refused	2	if slot<8: side=-1
+game.lsrk	127	3	1	2	refused	2	if slot<8: side=-1
+game.lsrk	127	3	1	0	refused	2	if slot<8: side=-1
+game.lsrk	127	3	8	7	refused	2	if slot<8: side=-1
+game.lsrk	127	3	8	9	refused	3	if slot<8: side=-1
+game.lsrk	131	3	2	1	refused	2	row[2]=2
+game.lsrk	131	3	2	3	refused	2	row[2]=2
+game.lsrk	131	3	2	1	refused	2	row[2]=2
+game.lsrk	131	3	2	3	refused	2	row[2]=2
+game.lsrk	132	3	10	11	refused	2	row[10]=as_u32(side)
+game.lsrk	132	3	10	9	refused	2	row[10]=as_u32(side)
+game.lsrk	133	2	-	+	refused	3	let part=(slot-5)%3
+game.lsrk	133	3	3	2	refused	2	let part=(slot-5)%3
+game.lsrk	133	3	5	4	refused	2	let part=(slot-5)%3
+game.lsrk	133	3	5	6	refused	2	let part=(slot-5)%3
+game.lsrk	133	3	3	4	refused	2	let part=(slot-5)%3
+game.lsrk	134	1	==	!=	refused	3	if part==0:
+game.lsrk	134	1	part==0	true	refused	3	if part==0:
+game.lsrk	134	1	part==0	false	refused	2	if part==0:
+game.lsrk	134	3	0	1	refused	2	if part==0:
+game.lsrk	135	3	2	1	refused	3	row[0]=2
+game.lsrk	135	3	0	1	refused	2	row[0]=2
+game.lsrk	135	3	2	3	refused	5	row[0]=2
+game.lsrk	136	3	5	4	refused	3	row[5]=f32_to_bits(0.45)
+game.lsrk	136	3	5	6	refused	2	row[5]=f32_to_bits(0.45)
+game.lsrk	137	3	6	7	refused	3	row[6]=f32_to_bits(0.04)
+game.lsrk	137	3	6	5	refused	3	row[6]=f32_to_bits(0.04)
+game.lsrk	138	3	8	7	refused	2	row[8]=f32_to_bits(x)
+game.lsrk	138	3	8	9	refused	2	row[8]=f32_to_bits(x)
+game.lsrk	140	3	1	0	refused	2	var arm: i32=1
+game.lsrk	140	3	1	2	refused	2	var arm: i32=1
+game.lsrk	141	1	==	!=	refused	3	if part==1: arm=-1
+game.lsrk	141	1	part==1	true	refused	3	if part==1: arm=-1
+game.lsrk	141	1	part==1	false	refused	2	if part==1: arm=-1
+game.lsrk	141	3	1	0	refused	2	if part==1: arm=-1
+game.lsrk	141	3	1	2	refused	2	if part==1: arm=-1
+game.lsrk	141	3	1	0	refused	2	if part==1: arm=-1
+game.lsrk	141	3	1	2	refused	3	if part==1: arm=-1
+game.lsrk	144	3	3	2	refused	2	row[0]=3
+game.lsrk	144	3	0	1	refused	3	row[0]=3
+game.lsrk	144	3	3	4	refused	2	row[0]=3
+game.lsrk	145	3	5	6	refused	2	row[5]=f32_to_bits(-tip*s)
+game.lsrk	145	3	5	4	refused	3	row[5]=f32_to_bits(-tip*s)
+game.lsrk	146	3	6	7	refused	4	row[6]=f32_to_bits(f64_to_f32(i32_to_f64(arm))*tip)
+game.lsrk	146	3	6	5	refused	2	row[6]=f32_to_bits(f64_to_f32(i32_to_f64(arm))*tip)
+game.lsrk	147	3	7	6	refused	2	row[7]=f32_to_bits(0.04)
+game.lsrk	147	3	7	8	refused	2	row[7]=f32_to_bits(0.04)
+game.lsrk	148	3	8	9	refused	2	row[8]=f32_to_bits(x*offset)
+game.lsrk	148	3	8	7	refused	2	row[8]=f32_to_bits(x*offset)
+game.lsrk	149	3	11	12	refused	3	row[11]=as_u32(arm)
+game.lsrk	149	3	11	10	refused	3	row[11]=as_u32(arm)
+game.lsrk	151	3	4	3	refused	3	row[0]=4
+game.lsrk	151	3	0	1	refused	2	row[0]=4
+game.lsrk	151	3	4	5	refused	2	row[0]=4
+game.lsrk	152	3	1	2	refused	3	row[1]=0xff446afc
+game.lsrk	152	3	1	0	refused	3	row[1]=0xff446afc
+game.lsrk	152	3	0xff446afc	0xff446afd	refused	2	row[1]=0xff446afc
+game.lsrk	152	3	0xff446afc	0xff446afb	refused	2	row[1]=0xff446afc
+game.lsrk	153	3	2	1	refused	3	row[2]=3
+game.lsrk	153	3	3	2	refused	3	row[2]=3
+game.lsrk	153	3	2	3	refused	3	row[2]=3
+game.lsrk	153	3	3	4	refused	2	row[2]=3
+game.lsrk	154	3	3	4	refused	3	row[3]=cream
+game.lsrk	154	3	3	2	refused	2	row[3]=cream
+game.lsrk	155	3	4	3	refused	2	row[4]=f32_to_bits(0.05)
+game.lsrk	155	3	4	5	refused	3	row[4]=f32_to_bits(0.05)
+game.lsrk	156	3	5	4	refused	3	row[5]=f32_to_bits(0.34)
+game.lsrk	156	3	5	6	refused	2	row[5]=f32_to_bits(0.34)
+game.lsrk	157	1	true	false	refused	2	return true
+game.lsrk	161	1	==	!=	refused	3	if i==0: return 0x101
+game.lsrk	161	1	i==0	true	refused	3	if i==0: return 0x101
+game.lsrk	161	1	i==0	false	refused	2	if i==0: return 0x101
+game.lsrk	161	3	0x101	0x100	refused	3	if i==0: return 0x101
+game.lsrk	161	3	0	1	refused	2	if i==0: return 0x101
+game.lsrk	161	3	0x101	0x102	refused	3	if i==0: return 0x101
+game.lsrk	162	1	i==1	true	refused	3	if i==1: return 0x102
+game.lsrk	162	1	i==1	false	refused	2	if i==1: return 0x102
+game.lsrk	162	1	==	!=	refused	2	if i==1: return 0x102
+game.lsrk	162	3	1	0	refused	2	if i==1: return 0x102
+game.lsrk	162	3	0x102	0x101	refused	2	if i==1: return 0x102
+game.lsrk	162	3	1	2	refused	2	if i==1: return 0x102
+game.lsrk	162	3	0x102	0x103	refused	2	if i==1: return 0x102
+game.lsrk	163	1	i==2	false	refused	2	if i==2: return 0x203
+game.lsrk	163	1	==	!=	refused	2	if i==2: return 0x203
+game.lsrk	163	1	i==2	true	refused	2	if i==2: return 0x203
+game.lsrk	163	3	0x203	0x202	refused	3	if i==2: return 0x203
+game.lsrk	163	3	2	3	refused	2	if i==2: return 0x203
+game.lsrk	163	3	2	1	refused	2	if i==2: return 0x203
+game.lsrk	163	3	0x203	0x204	refused	2	if i==2: return 0x203
+game.lsrk	164	1	i==3	true	refused	3	if i==3: return 0x204
+game.lsrk	164	1	==	!=	refused	3	if i==3: return 0x204
+game.lsrk	164	1	i==3	false	refused	3	if i==3: return 0x204
+game.lsrk	164	3	3	4	refused	3	if i==3: return 0x204
+game.lsrk	164	3	0x204	0x203	refused	3	if i==3: return 0x204
+game.lsrk	164	3	0x204	0x205	refused	2	if i==3: return 0x204
+game.lsrk	164	3	3	2	refused	2	if i==3: return 0x204
+game.lsrk	165	3	0	1	refused	2	return 0
+game.lsrk	169	3	0xffffffff	0x100000000	refused	0	return 0xffffffff
+game.lsrk	169	3	0xffffffff	0xfffffffe	refused	2	return 0xffffffff
+game.lsrk	173	1	axis==0	true	refused	3	if axis==0: return 640
+game.lsrk	173	1	axis==0	false	refused	3	if axis==0: return 640
+game.lsrk	173	1	==	!=	refused	3	if axis==0: return 640
+game.lsrk	173	3	0	1	refused	2	if axis==0: return 640
+game.lsrk	173	3	640	639	refused	2	if axis==0: return 640
+game.lsrk	173	3	640	641	refused	2	if axis==0: return 640
+game.lsrk	174	3	360	359	refused	2	return 360
+game.lsrk	174	3	360	361	refused	2	return 360
+game.lsrk	178	3	1	0	refused	2	return 1
+game.lsrk	178	3	1	2	refused	2	return 1
+game.lsrk	186	1	index<3	false	refused	3	if index<3: return index+1
+game.lsrk	186	1	index<3	true	refused	3	if index<3: return index+1
+game.lsrk	186	1	<	<=	refused	2	if index<3: return index+1
+game.lsrk	186	2	+	-	refused	3	if index<3: return index+1
+game.lsrk	186	3	1	0	refused	3	if index<3: return index+1
+game.lsrk	186	3	1	2	refused	2	if index<3: return index+1
+game.lsrk	186	3	3	2	refused	2	if index<3: return index+1
+game.lsrk	186	3	3	4	refused	2	if index<3: return index+1
+game.lsrk	187	3	0	1	refused	3	return 0
+game.lsrk	191	1	false	true	refused	3	return false

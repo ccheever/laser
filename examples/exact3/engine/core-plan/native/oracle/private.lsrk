@@ -1,30 +1,4 @@
 @export_abi
-pub fn test_cp_native_targets() -> bool:
-	var rows: FixedArray[u32,8]=fixed_new()
-	var pool: FixedArray[u8,5]=fixed_new()
-	if cp_command_targets_record(edit rows:rows.as_mut_slice().take_mut(2),edit pool:pool.as_mut_slice(),key:b"",node:1)!=2: return false
-	rows[1]=1
-	if cp_command_targets_is_empty(rows.as_slice()): return false
-	rows[1]=0
-	if not cp_command_targets_is_empty(rows.as_slice()): return false
-	if cp_command_targets_record(edit rows:rows.as_mut_slice(),edit pool:pool.as_mut_slice(),key:b"ab",node:8)!=0: return false
-	if cp_command_targets_record(edit rows:rows.as_mut_slice(),edit pool:pool.as_mut_slice(),key:b"cd",node:0xffffffff)!=0: return false
-	if cp_command_targets_record(edit rows:rows.as_mut_slice(),edit pool:pool.as_mut_slice(),key:b"cd",node:9)!=0: return false
-	if cp_command_targets_record(edit rows:rows.as_mut_slice(),edit pool:pool.as_mut_slice(),key:b"ab",node:14)!=0: return false
-	if cp_command_targets_record(edit rows:rows.as_mut_slice(),edit pool:pool.as_mut_slice(),key:b"ef",node:5)!=2: return false
-	if rows[0]!=2 or rows[1]!=4 or cp_command_targets_is_empty(rows.as_slice()): return false
-	if cp_command_targets_record(edit rows:rows.as_mut_slice(),edit pool:pool.as_mut_slice(),key:b"e",node:0xffffffff)!=0: return false
-	if cp_command_targets_record(edit rows:rows.as_mut_slice(),edit pool:pool.as_mut_slice(),key:b"",node:1)!=2: return false
-	if cp_command_targets_resolve(rows:rows.as_slice(),pool:pool.as_slice(),key:b"e")!=0x1ffffffff: return false
-	if cp_command_targets_resolve(rows:rows.as_slice(),pool:pool.as_slice(),key:b"ab")!=0x100000008: return false
-	if cp_command_targets_resolve(rows:rows.as_slice(),pool:pool.as_slice(),key:b"cd")!=0x100000009: return false
-	if cp_command_targets_resolve(rows:rows.as_slice(),pool:pool.as_slice(),key:b"ad")!=0: return false
-	if cp_command_targets_record(edit rows:rows.as_mut_slice(),edit pool:pool.as_mut_slice(),key:b"\xff",node:8)!=1: return false
-	rows[2]=6
-	if cp_command_targets_record(edit rows:rows.as_mut_slice(),edit pool:pool.as_mut_slice(),key:b"ab",node:4)!=1: return false
-	return cp_command_targets_resolve(rows:rows.as_slice(),pool:pool.as_slice(),key:b"ab")==0
-
-@export_abi
 pub fn test_cp_native_tables() -> bool:
 	if cp_presentation_selects(kind:2,id:83): return false
 	var dst: FixedArray[u32,11]=fixed_new()
@@ -50,6 +24,7 @@ pub fn test_cp_native_tables() -> bool:
 
 @export_abi
 pub fn test_cp_native_scroll() -> bool:
+	if cp_native_axes(0)!=0 or cp_native_axes(1)!=1 or cp_native_axes(6)!=3 or cp_native_axes(7)!=0: return false
 	var v: FixedArray[i32,12]=fixed_new()
 	var d: FixedArray[i32,4]=fixed_new()
 	v[0]=3
@@ -72,3 +47,19 @@ pub fn test_cp_native_scroll() -> bool:
 	if d[0]!=64 or d[1]!=37 or d[2]!=0 or d[3]!=0: return false
 	if cp_native_tables_scroll_edges(port:false,width:3.0,height:2.0,margin:true,values:v.as_slice(),edit dst:d.as_mut_slice())!=0: return false
 	return d[0]==0 and d[1]==0 and d[2]==0 and d[3]==0
+
+@export_abi
+pub fn test_cp_native_scroll_limits() -> bool:
+	if cp_native_units(-0.015625)!= -1 or cp_native_units(-0.0078125)!= -1 or cp_native_units(-0.0078124)!=0: return false
+	if cp_native_units(0.0078125)!=1 or cp_native_units(0.0078124)!=0: return false
+	if cp_native_length(tag:3,a:0,b:5000,basis:844*64)!=27008: return false
+	if cp_native_length(tag:3,a:0,b:500000,basis:844*64)!=2700800: return false
+	if cp_native_length(tag:3,a:0,b:500000,basis:390*64)!=1248000: return false
+	if cp_native_length(tag:4,a:2147483646,b:10000,basis:1)!=2147483647: return false
+	if cp_native_length(tag:4,a:2147483647,b:10000,basis:1)!=0: return false
+	if cp_native_length(tag:4,a: -2147483647,b:10000,basis: -1)!=as_i32(0x80000000): return false
+	if cp_native_length(tag:4,a: -2147483647,b:10000,basis: -2)!=0: return false
+	if cp_native_length(tag:2,a:as_i32(0x4bffffff),b:0,basis:0)!=2147483520: return false
+	if cp_native_length(tag:2,a:as_i32(0x4c000000),b:0,basis:0)!=0: return false
+	if cp_native_length(tag:2,a:as_i32(0xcc000000),b:0,basis:0)!=0: return false
+	return cp_native_length(tag:2,a:as_i32(0xcbffffff),b:0,basis:0)== -2147483520

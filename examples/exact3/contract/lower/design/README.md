@@ -28,3 +28,44 @@ Run `bash check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR, K_PIN and RUST_TREE set. Run `bash check.sh bench` for
 paired measurements of package line diagnostics. Measure elapsed time
 per equal batch and peak process RSS, alternating order. No parity claim.
+
+## Implemented boundary
+
+The interface above includes planned items. The following table describes
+the implemented subset. The shipping compiler still uses Rust.
+
+| Input | K owns | Outside this group or still Rust |
+|---|---|---|
+| Theme | File and inline precedence, parameter fallback, role lookup and canonicalization, kind mapping, pin and setMode checks including diagnostic text, lexical leaves, profile stand-ins and measure lookup | Vocab construction, declaration and lint jobs, token and measure diagnostics, scope and plan storage |
+| Bind | Synthetic names, failed-attempt reporting and compaction, ordered profile propagation, mixed inheritance and tuple checks, reserved and tint refusals, distinct measures and plan selection | Typed values, color parsing, full check and retry driver, remaining diagnostics, scale and stack resolution, sinks |
+| Packages | Band arithmetic, inverse, span, message rewriting, namespaces, base names, group rejection and item decisions, reference predicates | Parsing, diagnostic assembly, merge publication, occurrence walk and resolution |
+| Retained | Offer validation and reuse, lite versus full and publication decision | Snapshot equality, typed storage, grouped reads, capture and release |
+| Scan | Word ranges, dotted names, nested color expressions, string and numeric branches, strict upgrade and ordering | Full and lite node, statement and attribute walks, template expansion, typed reads and diagnostics |
+| Scheme | Alias closure, scope of judgment, opaque tuple selection and all-tuple flag | Parse, merge and check orchestration, interning and CSS output |
+
+The production manifest has 915 K lines. The adapter directory has 780
+lines. The driver and oracle code outside the adapter have 1,718 lines
+including private K tests. Neither scaffolding count includes data files,
+generated bindings or any production credit. See [NOTES.md](NOTES.md)
+for the scratch sizes, return codes and ownership rules.
+
+Run from this directory in the prepared environment. Outside the lane
+also set EXACT3_PIN for tool identity. The build uses the parent's
+unchanged base, schema, Forma and type files and the assets and params
+helpers. A fresh target builds all tests. Each successful mutation sample
+is reusable only for identical sources, types, tests, command and pin.
+
+| Command | Result |
+|---|---|
+| `./check.sh` | Rebuild, compare both live reference and adapted results, run all checks and write evidence.json |
+| `./check.sh k-only` | Verify and build the static library and ABI without reading Rust source |
+| `./check.sh replay` | Compare committed vectors in native release, sanitizer, Pilot and Wasm |
+| `./check.sh faults` | For each exported function invert a return bit in a private copy. Require a caller to reject it. Writes oracle/faults.json |
+| `./check.sh mutate` | Sample four faults per production file with kmutate and report each failure |
+| `./check.sh integrate` | Test the patched scratch crate and dependent and compare adapted vectors |
+| `./check.sh bench` | Print optimized paired samples, Rust control and peak RSS for message rewriting |
+
+Use separate Cargo targets for concurrent drivers. Each invocation owns
+its own reconstructed lower tree. Trace names prove execution only for
+the functions listed for each suite. Tests from the shared schema count
+separately from the design vectors.

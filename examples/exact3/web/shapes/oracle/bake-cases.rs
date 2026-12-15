@@ -1,5 +1,16 @@
 #[test]
 fn shapes_extra_bake(){
+    let mut index=BTreeMap::<&str,()>::new();
+    for key in ["ab","", "é","a","\0","aa","abcd","ab","é","ω","😀"] {
+        for query in [key, "", "a", "aba", "ABC", "z", "é", "ê", "😀", "😀x"] {
+            let mut fields=vec![query];
+            fields.extend(index.keys().copied());
+            let tag=if index.contains_key(query) { "H" } else { "I" };
+            let at=index.keys().take_while(|&&k|k<query).count();
+            crate::observe::record(63,&[],&fields,&format!("{tag}{at}"));
+        }
+        index.insert(key,());
+    }
     struct Probe{live_only:bool,baked:bool}
     fn check(mut readers:BTreeMap<usize,Probe>,enabled:bool,pages:bool,events:&mut String)->Result<(),String>{
         let mut refusal=|site:usize,reason:&str,_:(),_:()|format!("{site}:{reason}");

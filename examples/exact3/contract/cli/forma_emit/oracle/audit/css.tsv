@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+css.lsrk	10	1	<	<=	refused	296	while at<s.len:
+css.lsrk	43	1	base_whitespace(as_u32(x))	true	refused	12	if base_whitespace(as_u32(x)):
+css.lsrk	64	1	base_validate(s)!=as_u64(s.len)	false	SURVIVED	14	if base_validate(s)!=as_u64(s.len): return -2
+css.lsrk	84	1	<	<=	SURVIVED	11	if n<0: return 0
+css.lsrk	122	1	switched	true	refused	14	if switched:

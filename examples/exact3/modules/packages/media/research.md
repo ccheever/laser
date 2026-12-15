@@ -12,11 +12,13 @@ med_request retains the pending capture operation, publication state and error c
 
 Rust still implements generic serde for AudioCodec, PcmChunk, RecordingOutput. These public trait implementations can receive arbitrary downstream serializers and visitors. The affected source rows remain partial.
 
-The native library verified with 729 Lean-approved sites and 269 residual checks. The 97 Rust-derived vectors and 14 private cases passed on native O3, ASan/UBSan, Pilot and Node wasm32. All 26 named faults failed their selected cases. A separate seed-1 kmutate sample refused all 24 faults on wasm32. That tool treats compilation failure as a refusal. The named gate requires a failing test for every mutation. The supplemental equivalences, where present, refer to larger exploratory sweeps.
+The native library verified with 735 Lean-approved sites and 265 residual checks. The 100 Rust-derived vectors and 25 private cases passed on native O3, ASan/UBSan, Pilot and Node wasm32. All 54 named faults failed their selected cases. The seed-1 kmutate discovery run tried 207 faults. It reported 194 refusals. Of 13 survivors, 1 have equivalent results and 12 prompted regression tests. The original logs include misses before those tests were added. The tool counts compilation and execution failures as refusals. Removing the successful JSON decoder exit can leave a test looping. A 60-second V8 deadline now bounds that case. The separate named gate requires an actual failed test for each edit.
 
-Seed 16742451095059 generated 1,000,000 reducer comparisons and 1,000,000 wire probes. Of the latter, 994,940 were invalid and K rejected each without publishing output. The remaining probes were valid JSON. The same loop exercises checkpoint, pcm. The seed, per-entry counts, commands and source hashes are in evidence.json. The corpus mixes nested values, Unicode and escape characters with control bytes, malformed UTF-8, truncation, unknown operations and policy boundaries. This samples the input space. It cannot establish equivalence for every possible serialized value.
+Seed 16742451095059 generated 1,000,000 typed reducer comparisons and 1,000,000 wire probes. K refused all 994,940 invalid probes without publishing output. The other probes were valid JSON. The same loop exercises checkpoint, pcm. The corpus includes Unicode, escape characters, controls, malformed UTF-8, truncation, nested values, unknown operations and policy boundaries.
 
-The original and adapter runs matched 8 package tests by name. Bypassing K made the unmodified tests fail. With the adapter linked the registry passed 41 and ignored 23. The driver runs against the pinned Rust checkout, preserving the test source bytes.
+The original and adapter runs matched 8 package tests by name. Disabling K made the unmodified tests fail. With K enabled the registry passed 41 and ignored 23. The successful package and registry runs called 17 distinct K entries directly. See evidence.json for per-run counts. Functions outside the static graph from those entries have replay evidence only (med_step). A static path to a function does not prove that every branch ran.
+
+The debug profile compared 54 checkpoint probes, including 26 panics. Both the panic text and the ordinary results had to match. The release generator checks wrapping at the counter limits. The adapter forwards the active profile to med_profile_step.
 
 ## Dependencies and friction
 
@@ -26,4 +28,4 @@ The typed host interface retains PathBuf, strings, errors or edge references whe
 
 ## Baseline
 
-The workload is 500,000 recording starts and stops including materializing the output. Each arm ran once to warm up and seven times in alternating pairs. Median elapsed time was 12,508,510 ns in optimized Rust and 15,237,664 ns in optimized K (1.22× Rust). Median process peak RSS was 2,388 and 2,380 KiB respectively. All checksums agreed. Raw pairs are in oracle/baseline.json. Shared-host load and ABI costs affect timings. RSS includes the entire process.
+The workload is 500,000 recording starts and stops including materializing the output. Each arm ran once to warm up and seven times in alternating pairs. Median elapsed time was 10,040,798 ns in optimized Rust and 11,103,838 ns in optimized K (1.11× Rust). Median process peak RSS was 2,360 and 2,340 KiB respectively. All checksums agreed. Raw pairs are in oracle/baseline.json. Shared-host load and ABI costs affect timings. RSS includes the entire process.

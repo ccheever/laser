@@ -1,0 +1,16 @@
+// Run with ./check.sh replay. The same local occurrence and load require
+// different conversions when its containing ternary changes inferred type.
+// No scope ordinal by itself supplies the corresponding inferred carrier.
+pub fn test_cl_expressions_checked_scope() -> bool:
+  facets fuel
+  var row: FixedArray[u32,5]=fixed_new()
+  var first: FixedArray[u8,16]=fixed_new()
+  var second: FixedArray[u8,16]=fixed_new()
+  row[0]=7
+  row[4]=10
+  let n=cl_expr_code(rows: row.as_slice(), edges: row.as_slice().take(0), edit code: first.as_mut_slice(), expr: 0, scope: 1, locals: 1)
+  let m=cl_expr_code(rows: row.as_slice(), edges: row.as_slice().take(0), edit code: second.as_mut_slice(), expr: 0, scope: 2, locals: 1)
+  if n==CL_NONE or n!=m or not cl_same(a: first.as_slice().take(n), b: second.as_slice().take(m)): return false
+  if cl_expr_ternary_step(phase: 0, outer: false, inferred: false, failed: false)!=2: return false
+  if cl_expr_coerce_id(have: 1, want: 1, same_entity: true): return false
+  return cl_expr_coerce_id(have: 1, want: 2, same_entity: true)

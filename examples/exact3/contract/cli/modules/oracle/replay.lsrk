@@ -36,8 +36,9 @@ fn cli_m_replay(op, a, c: u32, data, text, expected: Slice[u8]) -> bool:
 		d[4]=as_u64(errors)
 		let file=cli_m_get(d:, id: a, i: 0)
 		let scopes=cli_m_get(d:, id: a, i: 1)
-		if op==4: cli_m_expand(edit d:, edit b:, file:, scopes:)
+		if op==4 or op==8: cli_m_expand(edit d:, edit b:, file:, scopes:)
 		else: cli_m_bind_events(edit d:, edit b:, file:, scopes:)
+		if op==8: return d[3]==as_u64(expected[0])
 		if op==7:
 			if d[3]!=as_u64(expected[0]): return false
 			if c==0: return true
@@ -302,3 +303,47 @@ pub fn test_cli_modules_list_growth_boundary() -> bool:
 	// Two spare words cannot hold a growth from one slot to three.
 	cli_m_push(edit d:, id: stack, value: 8)
 	return d[3]==2 and cli_m_len(d:, id: stack)==1 and cli_m_last(d:, id: stack)==7
+
+// A shape with no fields still publishes three keys. Inspect the
+// exported directory and payload directly, before any conversion.
+pub fn test_cli_modules_typed_order() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,20]=fixed_new()
+	var cells: FixedArray[u64,5]=fixed_new()
+	var edges: FixedArray[u32,1]=fixed_new()
+	var words: FixedArray[u64,512]=fixed_new()
+	var bytes: FixedArray[u8,128]=fixed_new()
+	var directory: FixedArray[u32,256]=fixed_new()
+	var links: FixedArray[u32,64]=fixed_new()
+	var answer: FixedArray[u32,4]=fixed_new()
+	rows[3]=1
+	rows[5]=2
+	rows[8]=33
+	rows[11]=3
+	cells[1]=1
+	cells[2]=as_u64(CLI_M_NONE)
+	rows[13]=2
+	rows[15]=1
+	edges[0]=2
+	rows[17]=3
+	rows[18]=3
+	rows[19]=2
+	cells[4]=3
+	let d=words.as_mut_slice()
+	let b=bytes.as_mut_slice()
+	let dir=directory.as_mut_slice()
+	let status=cli_module_query(op: 6, root: 4, bytes: b"T", edges: edges.as_slice(), rows: rows.as_slice(), cells: cells.as_slice(), edit b:, edit links: links.as_mut_slice(), edit directory: dir, edit d:, edit reply: answer.as_mut_slice())
+	if status!=0: return false
+	let root=4*answer[1]
+	if dir[root]!=0 or dir[root+1]!=3 or dir[root+3]!=3: return false
+	for i in 0..<3:
+		let pair=4*as_u32(d[dir[root+2]+i])
+		if dir[pair]!=0 or dir[pair+1]!=3 or dir[pair+3]!=2: return false
+		let key=4*as_u32(d[dir[pair+2]])
+		if dir[key]!=0 or dir[key+1]!=0: return false
+		let p=dir[key+2]
+		let n=dir[key+3]
+		if i==0 and (n!=10 or not b.eq_at(p,b"properties")): return false
+		if i==1 and (n!=8 or not b.eq_at(p,b"required")): return false
+		if i==2 and (n!=4 or not b.eq_at(p,b"type")): return false
+	return true
