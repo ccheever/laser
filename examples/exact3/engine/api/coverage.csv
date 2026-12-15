@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/api/src/collections.rs,184,src,partial,2,types.lsrk collections.lsrk dependencies.lsrk,K owns IDs and kinds and store messages. Origin details with payloads and store tables remain external
+engine/api/src/collections.rs,184,src,complete,3,types.lsrk collections.lsrk dependencies.lsrk,K owns IDs and both kind selectors and all refusal displays. Store operations belong to the receiver
 engine/api/src/drawing.rs,211,src,partial,3,types.lsrk drawing.lsrk bindings.lsrk,K owns serial stamps and canvas acknowledgement. Rust supplies synchronization and serde
 engine/api/src/images.rs,23,src,partial,2,types.lsrk images.lsrk,K owns scoped batch and compact wire writer. Generic serde and scene publication remain Rust
 engine/api/src/lib.rs,903,src,partial,3,types.lsrk arrival.lsrk scene.lsrk engine.lsrk codec.lsrk dependencies.lsrk bindings.lsrk,K owns URL arrival scroll capture mapping and defaults. Rust owns generic serde and receiver dispatch

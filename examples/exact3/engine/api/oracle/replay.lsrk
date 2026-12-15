@@ -175,6 +175,13 @@ fn ea_vector(tag: u8, p: Slice[u8]) -> bool:
 	if tag==12: return ea_wire_vector(p)
 	if tag==13: return ea_shown_vector(p)
 	if tag==14: return ea_issue_vector(p)
+	if tag==21:
+		let a=p.read_u32_le(24)
+		let b=p.read_u32_le(32)
+		let bytes=p.tail(40)
+		var dst: FixedArray[u8,256]=fixed_new()
+		let n=ea_origin_detail(tag: p.read_u32_le(0), index: p.read_u64_le(8), detail: p.read_u32_le(16), app: bytes.take(a), name: bytes.tail(a).take(b), edit dst: dst.as_mut_slice())
+		return n>=0 and base_compare(a: dst.as_slice().take(as_u32(n)), b: bytes.tail(a+b))==0
 	if tag==20: return ea_generation_std(previous: p.read_u64_le(0), k0: 0, k1: 0)==p.read_u64_le(8)
 	if tag==19: return ea_batch_vector(p)
 	if tag==15: return ea_mapping_vector(p)

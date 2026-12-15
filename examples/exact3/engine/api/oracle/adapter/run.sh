@@ -20,3 +20,6 @@ for profile in default selected worker; do
     }
     grep 'test result:' "$s/$profile.adapter"
 done
+unset RUSTFLAGS
+cargo run --offline --locked -p exact-collection-door --example ea_calls > "$s/door.adapter"
+diff -u <(grep -E '^(collection|collection_id|reason|origin) ' "$s/answers") "$s/door.adapter"

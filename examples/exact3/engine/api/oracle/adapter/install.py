@@ -135,3 +135,28 @@ draw=splice(draw,'pub fn for_incarnation(', """
     }
 """)
 (api/'drawing.rs').write_text(draw)
+
+# Public re-export in the overlay lets the split image and collection
+# packages use the same generated bindings without a second native library.
+with (api/'lib.rs').open('a') as libfile:
+    libfile.write('\n#[doc(hidden)] pub use ea_k;\n')
+door=(stock/'collections.rs').read_text().replace('    collection_id, Edit,','    Edit,')
+door=splice(door,'fn fmt(', 'ea_message(f,match self {Self::Replace(why)=>Some(why),Self::DifferentRows=>None})')
+door=splice(door,'fn fmt(', 'ea_message(f,Some(self))',door.index('impl std::fmt::Display for ReplaceRefusal'))
+door=splice(door,'pub fn kind(', '''
+    ea_kind(match self {Self::Open{..}=>0,Self::Edit(_)=>1,Self::Read{..}=>2,
+        Self::Replace{..}=>3,Self::CommitPage(_)=>4},false)
+''')
+door=splice(door,'pub fn kind(', '''
+    ea_kind(match self {Self::Opened(_)=>0,Self::Edited(_)=>1,Self::Read(_)=>2,
+        Self::Replaced(_)=>3,Self::Paged(_)=>4},true)
+''',door.index('impl CollectionReply'))
+(api/'collections.rs').write_text(door+Path('oracle/adapter/collections.rs').read_text())
+example=api.parent/'collections/examples/ea_calls.rs'
+example.parent.mkdir(exist_ok=True)
+example.write_text('''
+use exact_collection_door as door;
+use exact_collection_api as store;
+fn hex(data:&[u8])->String {data.iter().map(|b|format!("{b:02x}")).collect()}
+fn main(){collection()}
+'''+Path('oracle/collection.rs').read_text())

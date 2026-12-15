@@ -85,7 +85,7 @@ rungs = {
                  viewport=count(r'(\d+) viewport cases matched')),
              calls_by_test=traced),
     '3':dict(command='bash oracle/adapter/run.sh',api={cfg:tests(cfg+'.adapter') for cfg in cfgs},
-             dependent={'exact-engine-worker':tests('worker.adapter')})
+             collection_cases=len(read('door.adapter').splitlines()), dependent={'exact-engine-worker':tests('worker.adapter')})
 }
 results = dict(rust=pin('exact3-pin','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),compiler=pin('compiler-pin','unreported'),
                host=platform.platform(), command='bash check.sh',rungs=rungs,

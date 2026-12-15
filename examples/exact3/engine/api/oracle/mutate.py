@@ -7,6 +7,11 @@ scratch = Path(os.environ['EA_BUILD'])
 source = (scratch / 'api.lsrk').read_text()
 source += Path('oracle/replay.lsrk').read_text() + (scratch/'small.lsrk').read_text()
 mutants = [
+    ("origin key", "key exists at write ", "key exists in write "),
+    ("origin detail", "correct the window cut", "correct a window cut"),
+    ("origin quoting", "collection \")", "objects \")"),
+    ("origin store", "shorten the rows or submit fewer writes", "shorten the rows"),
+
     ("hash finalization", "v.c=v.c^255", "v.c=v.c^254"),
     ("mint lock", "if state[1]!=0: return 0", "if state[1]==0: return 0"),
     ("comparison order", "return 256+done", "return 255+done"),
