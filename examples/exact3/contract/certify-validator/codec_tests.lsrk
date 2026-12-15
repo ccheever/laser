@@ -131,3 +131,35 @@ pub fn test_cv_step_failure() -> bool:
 	let a=cv_parse(t: b"{\"ir_digest\":\"i\",\"claim_digest\":\"c\",\"step_limit\":1,\"root\":{\"SafeArith\":[[],{\"FrameOnlyWrites\":{\"allowed\":[],\"writes\":[]}}]}}", edit s: cells.as_mut_slice())
 	if a!=5: return false
 	return not cv_validate(edit d: d.as_mut_slice(), edit w:, edit s: cells.as_mut_slice())
+
+// A previous request may have left another row just beyond the list.
+pub fn test_cv_range_end() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32, 256]=fixed_new()
+	let a=cv_parse(t: b"{\"domains\":[{\"name\":\"a\",\"proven_finite\":true,\"proven_integral\":true,\"bounds\":[1,4]}],\"name\":\"a\",\"lhs\":[1,3],\"base_ineqs\":[{\"terms\":[[\"a\",1]],\"rhs\":3}]}", edit s: cells.as_mut_slice())
+	if a!=5: return false
+	let name=cv_get(s: cells.as_slice(), a:, key: b"name")
+	let pair=cv_get(s: cells.as_slice(), a:, key: b"lhs")
+	let rows=cv_get(s: cells.as_slice(), a:, key: b"base_ineqs")
+	cells[rows+1]=rows+5
+	cells[rows+2]=0
+	cells[a+1]=rows+5
+	var d: FixedArray[u8, 64]=fixed_new()
+	var w=cv_Writer(n: 0, escape: false)
+	if cv_proven(edit d: d.as_mut_slice(), edit w:, s: cells.as_slice(), name:, pair:): return false
+	if cv_parse(t: b"[[\"a\"],[\"b\"]]", edit s: cells.as_mut_slice())!=5: return false
+	return not cv_same(s: cells.as_slice(), a: 10, b: 21)
+
+// Only EnumTag owns a label's auxiliary tag slot. An IntOrder rule
+// must ignore it even if the slot points at a real string.
+pub fn test_cv_branch_kind() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32, 256]=fixed_new()
+	let a=cv_parse(t: b"[{\"IntOrder\":[\"a\",\"b\"]},[[\"lt\",null]]]", edit s: cells.as_mut_slice())
+	if a!=5: return false
+	let rule=a+5
+	let branch=cells.at(rule+1)+5
+	let l=cells.at(rule+6)+5
+	let r=cells.at(l+1)
+	cells[branch+9]=r
+	return not cv_connected(edit s: cells.as_mut_slice(), l:, r:, branch:, base: 128)

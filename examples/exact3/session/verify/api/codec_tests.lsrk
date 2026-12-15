@@ -161,6 +161,8 @@ pub fn test_sv_nested_types() -> bool:
 	if sv_strings(s: s.as_slice(), a: 5): return false
 	if not sv_uint(s: s.as_slice(), a: 10, limit: 1): return false
 	var empty: FixedArray[u32, 1]=fixed_new()
+	// Invalid UTF-8 must stop before an old object header is read.
+	empty[0]=7
 	var tmp: FixedArray[u8, 1]=fixed_new()
 	var dst: FixedArray[u8, 1]=fixed_new()
 	return sv_run(t: b"\xff", edit s: empty.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit d: dst.as_mut_slice())==0
