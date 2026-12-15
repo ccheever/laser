@@ -278,6 +278,7 @@ fn stage(mode: Mode, paths: &mut [PathBuf], dir: &Path, s: SeedSelection<'_>) ->
                     3 => &mut target,
                     _ => unreachable!(),
                 };
+                assert!(count > buffer.len(), "K requested a resize without progress");
                 buffer.resize(count, 0);
                 Ok(0)
             }

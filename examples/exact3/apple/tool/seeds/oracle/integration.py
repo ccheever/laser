@@ -22,8 +22,7 @@ def suite(cmd,env,name):
 def environment():
     env=dict(os.environ,SEEDS_WORK=str(w),CLANG_MODULE_CACHE_PATH=str(w/'clang'),SWIFT_MODULECACHE_PATH=str(w/'swift'))
     # Socket fixtures on macOS have a short sockaddr_un path budget.
-    if env.get('LANE_ROOT'):
-        env['TMPDIR']=str(Path(env['LANE_ROOT'])/'scratch')
+    env['TMPDIR']=env.get('SEEDS_TEMP_ROOT', str(w.parent))
     return env
 
 def wave_runs(binaries=None):

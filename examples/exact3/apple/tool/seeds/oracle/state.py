@@ -50,7 +50,8 @@ def state(vectors):
     no_match=no_match.replace('clean: source','clean: badSource')
     no_match=f'\tlet badSource={lit(missing[1]+"!")}\n'+no_match
     no_match+=f'\tif job[18]!={len(missing[4])} or not bytes.as_slice().eq_at(0,{lit(missing[4])}): return false\n'+error
-    cases=[good,stale,no_match,start+step(-1,err=2)+error,start+step(8)+step(3,err=5)+step(-1)+error,
+    slash=good.replace('dir: b"root/new"', 'dir: b"root/new/"')
+    cases=[good,slash,stale,no_match,start+step(-1,err=2)+error,start+step(8)+step(3,err=5)+step(-1)+error,
            write+step(3)+step(-7)+error,write+step(3,err=28)+step(-1)+error,
            read+step(6)+step(4,err=17)+step(-1)+error]
     return Path('oracle/state.lsrk').read_text()+''.join(f'\npub fn test_stage_{i}() -> bool:\n'+intro+body for i,body in enumerate(cases))

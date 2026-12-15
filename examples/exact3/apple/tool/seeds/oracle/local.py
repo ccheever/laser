@@ -16,7 +16,8 @@ def run():
         (src/'lib.rs').write_text('pub type Result<T>=std::result::Result<T,String>;\npub fn root()->std::path::PathBuf { std::path::PathBuf::from(env!("RUST_TREE")) }\n'+f'pub mod build {{ #[path="{source}"] pub mod seed_patches; }}\n')
         shutil.copyfile('oracle/stage.rs',src/'main.rs')
         with (w/(name+'.txt')).open('w') as output:
-            subprocess.run(['cargo','run','--locked','--offline','--manifest-path','local/Cargo.toml'],env=env,cwd=w,stdout=output,check=True)
+            subprocess.run(['cargo','build','--locked','--offline','--manifest-path','local/Cargo.toml'],env=env,cwd=w,check=True)
+            subprocess.run([w/'quick/debug/exact-apple-tool'],env=env,cwd=w,stdout=output,check=True,timeout=90)
     for a,b in zip((w/'rust.txt').read_text().splitlines(),(w/'k.txt').read_text().splitlines()):
         if a!=b: print(a[:140],b[:140])
     assert (w/'rust.txt').read_bytes()==(w/'k.txt').read_bytes()

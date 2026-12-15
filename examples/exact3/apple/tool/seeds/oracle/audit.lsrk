@@ -1,0 +1,22 @@
+
+pub fn test_exact_unknown_size() -> bool:
+	let answer=b"unknown W1 Apple Swift seed \"unknown\""
+	var buf: FixedArray[u8,64]=fixed_new()
+	let size=answer.len
+	let a=at_apply_to_source(file: b"Head.swift", source: b"", seed: b"unknown", only: true, edit dst: buf.as_mut_slice().take_mut(size-1))
+	if a!= -as_i64(size): return false
+	let b=at_apply_to_source(file: b"Head.swift", source: b"", seed: b"unknown", only: true, edit dst: buf.as_mut_slice().take_mut(size))
+	return b==at_seeds_error+as_i64(size) and buf.as_slice().eq_at(0,answer)
+
+pub fn test_utf8_high_byte() -> bool:
+	if not at_seeds_text(b"1234") or not at_seeds_text(b"123\xc2\x80"): return false
+	if at_seeds_text(b"123\x80") or at_seeds_text(b"123\xff"): return false
+	return not at_seeds_text(b"1234567\xc2")
+
+pub fn test_debug_transitions() -> bool:
+	if at_seeds_escape(126) or not at_seeds_escape(127): return false
+	if not at_seeds_escape(31) or at_seeds_escape(32): return false
+	let answer=b"unknown W1 Apple Swift seed \"~\\u{7f}\""
+	var buf: FixedArray[u8,64]=fixed_new()
+	let n=at_apply_to_source(file: b"", source: b"", seed: b"~\x7f", only: true, edit dst: buf.as_mut_slice())
+	return n==at_seeds_error+as_i64(answer.len) and buf.as_slice().eq_at(0,answer)
