@@ -54,3 +54,7 @@ cl_origin_status
 cl_origin_subject
 cl_origin_write
 cl_row_list
+ct_collections_field
+ct_collections_shape
+ct_collections_write
+ct_ev_mutation

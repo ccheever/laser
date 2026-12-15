@@ -18,12 +18,17 @@ def audit(work):
         name, test = case.split('::', 1)
         trace = folder / case
         trace.unlink(missing_ok=True)
+        abi = folder / (case+'.abi')
+        abi.unlink(missing_ok=True)
         cmd = [binaries[name], '--exact', test, '--test-threads=1']
         output = subprocess.run(cmd, check=True, text=True, stdout=subprocess.PIPE,
-            cwd=work/'exact3/contract/lower', env=dict(os.environ, CL_COLLECTION_TRACE=str(trace)))
+            cwd=work/'exact3/contract/lower', env=dict(os.environ, CL_COLLECTION_TRACE=str(trace), CL_ABI_TRACE=str(abi)))
         if '1 passed; 0 failed' not in output.stdout:
             raise RuntimeError(output.stdout)
         observed = sorted(set(trace.read_text().splitlines())) if trace.exists() else []
+        if abi.exists():
+            services = {line.split('\t')[2] for line in abi.read_text().splitlines()}
+            observed.extend(sorted(s for s in services if s.startswith('ct_')))
         result.append(f"{name}\t{test}\t{' '.join(observed) or '-'}")
     return '\n'.join(result) + '\n'
 

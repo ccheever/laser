@@ -10,6 +10,12 @@ if not overlay.exists():
 else:
     shutil.copyfile(tree/'contract/lower/src/collection.rs',overlay/'contract/lower/src/collection.rs')
 lower=overlay/'contract/lower/src'
+sys.path.insert(0,str(adapter.parent))
+from frontend import install as install_types
+types=overlay/'contract/types/src'
+for name in ['collections.rs','lib.rs']:
+    shutil.copyfile(tree/'contract/types/src'/name,types/name)
+install_types(types)
 
 def replace(path,start,end,name):
     f=lower/path
