@@ -210,6 +210,48 @@ fn module_cases(tests: &str, reply: &str) {
         )
         .replace("BODY", "call $pair i64.store8 i64.const 8589934592");
     case(&pair, Some(&req));
+    // Fuel boundaries: the stock crate finds the smallest spin count that
+    // runs out of fuel; both sides become vectors, so translation, operator
+    // and bulk fuel must match wasmi exactly.
+    let spin = "(func $spin (param i32) (loop $l local.get 0 i32.const 1 i32.sub local.tee 0 br_if $l))";
+    let pad = format!("(func $pad (param i32) (result i32) local.get 0{})", " nop".repeat(300));
+    let fill = "i32.const 8192 i32.const 0 i32.const 32768 memory.fill";
+    let rec = "(func $deep (param i32) (result i32) local.get 0 i32.eqz if (result i32) i32.const 0 else local.get 0 i32.const 1 i32.sub call $deep end)";
+    let templates = [
+        (spin.to_string(), "i32.const N call $spin".to_string()),
+        (format!("{spin} {pad}"), "i32.const N call $spin i32.const 0 call $pad drop".to_string()),
+        (format!("{spin} {pad}"), "i32.const 0 call $pad drop i32.const N call $spin".to_string()),
+        (spin.to_string(), format!("i32.const N call $spin {fill}")),
+        (format!("{spin} {rec}"), "i32.const N call $spin i32.const 990 call $deep drop".to_string()),
+        (spin.to_string(), "i32.const 0 i32.const 0 call $free i32.const N call $spin".to_string()),
+        (format!("{spin} {pad}"), format!("i32.const 0 i32.const 0 call $free i32.const 0 call $pad drop i32.const N call $spin {fill}")),
+        (rec.to_string(), "i32.const 0 i32.const 0 call $free i32.const N call $deep drop".to_string()),
+    ];
+    for (items, body) in templates {
+        let make = |n: u32| {
+            reply
+                .replace("(table 1 1 funcref)", &format!("(table 1 1 funcref) {items}"))
+                .replace("(func (export \"free\")", "(func $free (export \"free\")")
+                .replace("BODY", &format!("{} i64.const 8589934592", body.replace("N", &n.to_string())))
+        };
+        let passes = |n: u32| {
+            let wasm = wat::parse_str(make(n)).unwrap();
+            let w = Work::default();
+            let m = Module::compile(&wasm, &w).ok().unwrap();
+            let mut batch = m.batch(&w);
+            let r = batch.evaluate(&req).and_then(|_| batch.finish());
+            if std::env::var("WB_DEBUG").is_ok() { eprintln!("{n} {:?}", r.as_ref().err()); }
+            r.is_ok()
+        };
+        let (mut lo, mut hi) = (1u32, 10_000_000u32);
+        assert!(passes(lo) && !passes(hi));
+        while hi - lo > 1 {
+            let mid = lo + (hi - lo) / 2;
+            if passes(mid) { lo = mid } else { hi = mid }
+        }
+        case(&make(lo), Some(&req));
+        case(&make(hi), Some(&req));
+    }
     for b in [
         vec![],
         vec![0],
