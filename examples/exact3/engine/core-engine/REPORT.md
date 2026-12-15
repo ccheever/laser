@@ -466,3 +466,15 @@ failed with `AttributeError: 'int' object has no attribute 'tests'`.
 The local wake turn number shadowed the new Python module. Renaming
 the local to index restored the assembled suite, including 118 targeted
 changes. The default sampled audit also includes turn.lsrk.
+
+The focused wide-count test also passed all 27 tests on Wasm and
+rejected all 109 targeted changes. Both target builds reported 236
+approvals and 190 residuals. See engine/oracle/wide-comparison.json.
+This source precedes the turn changes and bounded index.
+
+The joined graph at a03da54d6 compiled from 106 inputs. Its SHA-256
+is a3762fd787309efa7b357b4d9cd87b0705655abbbf70e22a27ae964e34c5816d.
+Both targets verified with 8,966 approvals and 7,748 residual sites.
+The repository check at 2fec2439f passed all four gates, including
+271 LLP docs and 1,707 references across 32,163 files. The check ran
+while I was developing the next stacking slice.
