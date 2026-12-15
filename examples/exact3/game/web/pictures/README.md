@@ -31,7 +31,9 @@ Compare arithmetic NaNs by class. No test treats a computed NaN payload as a bit
 
 The pictures adapter checks wp_fits before allocating an output loan. Counts up to 536,870,911 fit the u32 byte extent. The next count is refused. The digest length calculation stays u64. The replay checks exact and short loans, empty lists, continuation order, refusal and the two development seed flags.
 
-The Rust oracle has 118 lines and the Rust adapter has 91 lines including declarations and comments. The benchmark adds 9 Rust lines. The shell, Python and Node drivers use 337 lines. Handwritten K test helpers use 14 lines. All scaffolding, bindings, generated vectors and vendor files are excluded from coverage.
+The Rust oracle and auxiliary tests use 118 lines. The Rust adapter uses 91 lines. The benchmark adds 9 Rust lines. The shell, Python and Node drivers use 363 lines. Handwritten K test helpers use 14 lines. Scaffolding, bindings, generated vectors and vendor files are excluded from coverage.
+
+The Wasm build needs wasm-ld on PATH or in the active Rust toolchain’s gcc-ld directory. The full check also bypasses a K call in a separate scratch test after the normal runs. A compilation error cannot satisfy that negative control. The failing test names are recorded in evidence.json under skip_k. See [the audit response](AUDIT-RESPONSE.md) for the new checks.
 
 ## Mutation audit
 
