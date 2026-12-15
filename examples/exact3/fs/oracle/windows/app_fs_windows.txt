@@ -1,0 +1,489 @@
+pub fn test_efs_stage_0() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=9 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=10 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=11 or s.index!=1: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_stage_1() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 11)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 11)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 11)!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 11)!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 11)!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 11)!=true: return false
+	if s.request!=11 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 11)!=true: return false
+	if s.request!=12 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 11)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_stage_2() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=7 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=7 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 11)!=true: return false
+	if s.request!=11 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 11)!=true: return false
+	if s.request!=12 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 11)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_stage_3() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 2, next: 7)!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=7 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=7 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=9 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=10 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=11 or s.index!=1: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_stage_4() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 3, next: 8)!=false: return false
+	return s.request==0 and s.error==3
+
+pub fn test_efs_stage_5() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=7 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=9 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=10 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=11 or s.index!=1: return false
+	if efs_win_stage(edit s:, result: 5, next: 8)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_stage_6() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 2, next: 7)!=false: return false
+	return s.request==0 and s.error==2
+
+pub fn test_efs_stage_7() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 5, next: 7)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_stage_8() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 2, next: 7)!=false: return false
+	return s.request==0 and s.error==2
+
+pub fn test_efs_stage_9() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 5, next: 7)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_stage_10() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 2, next: 7)!=false: return false
+	return s.request==0 and s.error==2
+
+pub fn test_efs_stage_11() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 5, next: 7)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_stage_12() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 2, next: 7)!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=7 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=9 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=10 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=11 or s.index!=1: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_stage_13() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 5, next: 7)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_stage_14() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 2, next: 7)!=false: return false
+	return s.request==0 and s.error==2
+
+pub fn test_efs_stage_15() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 5, next: 7)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_stage_16() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 2, next: 7)!=false: return false
+	return s.request==0 and s.error==2
+
+pub fn test_efs_stage_17() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 5, next: 7)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_stage_18() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=7 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 2, next: 8)!=true: return false
+	if s.request!=11 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=12 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=false: return false
+	return s.request==0 and s.error==2
+
+pub fn test_efs_stage_19() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=7 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 5, next: 8)!=true: return false
+	if s.request!=11 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=12 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 22, next: 8)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_stage_20() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=7 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 2, next: 8)!=true: return false
+	if s.request!=11 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=12 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=false: return false
+	return s.request==0 and s.error==2
+
+pub fn test_efs_stage_21() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=7 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 5, next: 8)!=true: return false
+	if s.request!=11 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=12 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 22, next: 8)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_stage_22() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=7 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=9 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 2, next: 8)!=true: return false
+	if s.request!=11 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=12 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=false: return false
+	return s.request==0 and s.error==2
+
+pub fn test_efs_stage_23() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=7 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=9 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 5, next: 8)!=true: return false
+	if s.request!=11 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=12 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 22, next: 8)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_stage_24() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=7 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=9 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=10 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 2, next: 8)!=true: return false
+	if s.request!=11 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=12 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=false: return false
+	return s.request==0 and s.error==2
+
+pub fn test_efs_stage_25() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=3 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=4 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=5 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=6 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 7)!=true: return false
+	if s.request!=7 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=8 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=9 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=10 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 5, next: 8)!=true: return false
+	if s.request!=11 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 0, next: 8)!=true: return false
+	if s.request!=12 or s.index!=0: return false
+	if efs_win_stage(edit s:, result: 22, next: 8)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_stage_idle_0() -> bool:
+	var s=EfsWinStep(request: 0, error: 5, index: 0)
+	if efs_win_stage(edit s:, result: 4, next: 7): return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_stage_idle_13() -> bool:
+	var s=EfsWinStep(request: 13, error: 5, index: 0)
+	if efs_win_stage(edit s:, result: 4, next: 7): return false
+	return s.request==13 and s.error==5

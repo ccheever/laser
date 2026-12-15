@@ -439,6 +439,46 @@ windows_path.lsrk	54	s.len==3	false	refused	if s.len==3: return 5
 windows_path.lsrk	54	s.len==3	true	refused	if s.len==3: return 5
 windows_path.lsrk	55	<	<=	invalid range syntax	for i in 2..<s.len:
 windows_path.lsrk	57	c==47	false	refused	if c==47: c=0
+windows/app_fs_windows.lsrk	8	==	!=	refused	requires next==7 or next==8 or next==11
+windows/app_fs_windows.lsrk	8	or	and	refused	requires next==7 or next==8 or next==11
+windows/app_fs_windows.lsrk	8	or	and	refused	requires next==7 or next==8 or next==11
+windows/app_fs_windows.lsrk	8	==	!=	refused	requires next==7 or next==8 or next==11
+windows/app_fs_windows.lsrk	8	==	!=	refused	requires next==7 or next==8 or next==11
+windows/app_fs_windows.lsrk	10	false	true	refused	if op==0 or op>12: return false
+windows/app_fs_windows.lsrk	10	==	!=	refused	if op==0 or op>12: return false
+windows/app_fs_windows.lsrk	10	>	>=	refused	if op==0 or op>12: return false
+windows/app_fs_windows.lsrk	10	or	and	refused	if op==0 or op>12: return false
+windows/app_fs_windows.lsrk	10	op==0 or op>12	true	refused	if op==0 or op>12: return false
+windows/app_fs_windows.lsrk	11	op==12	false	refused	if op==12:
+windows/app_fs_windows.lsrk	11	op==12	true	refused	if op==12:
+windows/app_fs_windows.lsrk	13	false	true	refused	return false
+windows/app_fs_windows.lsrk	14	==	!=	refused	if op==11:
+windows/app_fs_windows.lsrk	14	op==11	false	refused	if op==11:
+windows/app_fs_windows.lsrk	14	op==11	true	refused	if op==11:
+windows/app_fs_windows.lsrk	15	s.index==1	false	refused	if s.index==1:
+windows/app_fs_windows.lsrk	15	==	!=	refused	if s.index==1:
+windows/app_fs_windows.lsrk	17	false	true	refused	return false
+windows/app_fs_windows.lsrk	19	true	false	refused	return true
+windows/app_fs_windows.lsrk	20	!=	==	refused	if result!=0 and not (op==4 and result==2):
+windows/app_fs_windows.lsrk	20	result!=0 and not (op==4 and result==2)	false	refused	if result!=0 and not (op==4 and result==2):
+windows/app_fs_windows.lsrk	20	and	or	refused	if result!=0 and not (op==4 and result==2):
+windows/app_fs_windows.lsrk	20	result!=0 and not (op==4 and result==2)	true	refused	if result!=0 and not (op==4 and result==2):
+windows/app_fs_windows.lsrk	20	not	(removed)	refused	if result!=0 and not (op==4 and result==2):
+windows/app_fs_windows.lsrk	22	op<=6	false	refused	if op<=6:
+windows/app_fs_windows.lsrk	22	op<=6	true	refused	if op<=6:
+windows/app_fs_windows.lsrk	22	<=	<	refused	if op<=6:
+windows/app_fs_windows.lsrk	24	false	true	refused	return false
+windows/app_fs_windows.lsrk	26	true	false	refused	return true
+windows/app_fs_windows.lsrk	27	==	!=	refused	if op==6 or op==7:
+windows/app_fs_windows.lsrk	27	op==6 or op==7	false	refused	if op==6 or op==7:
+windows/app_fs_windows.lsrk	27	or	and	refused	if op==6 or op==7:
+windows/app_fs_windows.lsrk	27	op==6 or op==7	true	refused	if op==6 or op==7:
+windows/app_fs_windows.lsrk	27	==	!=	refused	if op==6 or op==7:
+windows/app_fs_windows.lsrk	29	true	false	refused	return true
+windows/app_fs_windows.lsrk	31	==	!=	refused	if op==10: s.index=1
+windows/app_fs_windows.lsrk	31	op==10	true	refused	if op==10: s.index=1
+windows/app_fs_windows.lsrk	31	op==10	false	refused	if op==10: s.index=1
+windows/app_fs_windows.lsrk	33	true	false	refused	return true
 windows/windows_directory.lsrk	7	(flags&1)==0	true	refused	if (flags&1)==0: access=1
 windows/windows_directory.lsrk	8	(flags&3)!=0	false	refused	if (flags&3)!=0:
 windows/windows_directory.lsrk	8	!=	==	refused	if (flags&3)!=0:

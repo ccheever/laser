@@ -43,6 +43,10 @@
     "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
     "sha256": "7e420335b06386c0be913f666d93050d64e8f0f05953d9a8e01446bfc9fd0ae4"
   },
+  "windows/app_fs_windows.lsrk": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "8fb0b880c674f74e14d181afc6eb5ca4dab38b9abbbc47cc37af5a1b74622d9d"
+  },
   "windows/windows_directory.lsrk": {
     "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
     "sha256": "15b4aa47d756e747a2a91620e9eae4689e1cde73f8b76584702ec4fe540e6cd8"

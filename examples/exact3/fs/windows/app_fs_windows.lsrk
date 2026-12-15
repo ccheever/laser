@@ -1,0 +1,33 @@
+from "fields.lsrk" import EfsWinStep
+
+// Start at parse (1), then grant, parent, kind, token and create.
+// On create or write completion the caller selects write again (7),
+// publish (8), or abandon (11). An IO failure aborts this transaction.
+// Close (11) precedes unlink (12). A successful rename disarms unlink.
+pub fn efs_win_stage(edit s: EfsWinStep, result: u32, next: u32) -> bool:
+	requires next==7 or next==8 or next==11
+	let op=s.request
+	if op==0 or op>12: return false
+	if op==12:
+		s.request=0
+		return false
+	if op==11:
+		if s.index==1:
+			s.request=0
+			return false
+		s.request=12
+		return true
+	if result!=0 and not (op==4 and result==2):
+		s.error=result
+		if op<=6:
+			s.request=0
+			return false
+		s.request=11
+		return true
+	if op==6 or op==7:
+		s.request=next
+		return true
+	// sync, admit, rename. Only the successful rename transfers ownership.
+	if op==10: s.index=1
+	s.request=op+1
+	return true

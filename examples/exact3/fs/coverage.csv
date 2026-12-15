@@ -3,7 +3,7 @@ fs/src/app_fs.rs,180,src,complete,2,app_fs.lsrk,Platform selector and stateless 
 fs/src/app_fs_create.rs,112,src,complete,2,app_fs_create.lsrk,K owns indexed component walk exclusive open copy request atomic publication and cleanup. Host opens copies renames syncs and removes entries
 fs/src/app_fs_publish.rs,57,src,complete,2,app_fs_publish.lsrk,Indexed source bytes and separate open stat sync rename recovery and diagnostic transitions. Host performs each requested file operation
 fs/src/app_fs_unix.rs,1131,src,complete,2,app_fs_unix.lsrk + app_fs_create.lsrk,K requests descriptor operations and manages names and removal stack. Unix host performs syscalls and holds opaque handles and IO loans
-fs/src/app_fs_windows.rs,509,src,untouched,0,,Platform-specific Windows handles. No NT test host
+fs/src/app_fs_windows.rs,509,src,partial,1,windows/app_fs_windows.lsrk + windows/fields.lsrk,K owns staging requests through sync admission rename and drop. Rust retains path and grant resolution temp spelling document and SQLite operations and live Directory handles for NtCreateFile and NtSetInformationFile
 fs/src/documents.rs,417,src,complete,2,documents.lsrk,Indexed lease storage provider access target actions guest errors and location requests. Unix host calls providers and performs IO with retained guards and descriptors. Host supplies native path and handle identity. NT effects untested
 fs/src/fs.rs,1023,src,complete,2,fs.lsrk + wide.lsrk + app_fs_unix.lsrk,K normalizes across u32 loans with u64 cursors and dispatches native walk and link actions and reentrant limits. Host lends paths and handles and moves requested byte ranges and performs IO
 fs/src/fs_known_windows.rs,160,src,untouched,0,,Platform-specific Windows handles. No NT test host
