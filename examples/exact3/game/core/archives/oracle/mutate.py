@@ -52,11 +52,11 @@ for i,(old,new,case) in enumerate(faults):
         r=subprocess.run([f'./fault{i}'],text=True,stdout=subprocess.PIPE,timeout=600)
         Path(f'fault{i}.log').write_text(r.stdout)
         assert r.returncode==0 and r.stdout.strip() not in ('','0'), r.stdout
-        print(old,'=>',new,'refused')
+        print(old.replace('\n','\\n'),'=>',new.replace('\n','\\n'),'refused')
         continue
     p=Path(f'fault{i}.lsrk')
     p.write_text(focus(src.replace(old,new),['test_gc_archives_'+case]))
     r=subprocess.run([os.environ['LASER'],'test',str(p)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     Path(f'fault{i}.log').write_text(r.stdout)
     assert r.returncode and 'FAIL test_gc_archives_'+case in r.stdout, r.stdout
-    print(old,'=>',new,'refused')
+    print(old.replace('\n','\\n'),'=>',new.replace('\n','\\n'),'refused')
