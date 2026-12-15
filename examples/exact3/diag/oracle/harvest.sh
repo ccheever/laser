@@ -4,7 +4,7 @@ unset EXACT_BLESS
 export VECTORS="$s/vectors" CARGO_MANIFEST_DIR="$RUST_TREE/$(basename "$PWD")"
 : > "$VECTORS"
 export PROBE_ANSWERS="$s/adapter.answers"
-cp oracle/capture.rs oracle/adapter/probe.rs "$s"
+cp oracle/wire.rs oracle/capture.rs oracle/adapter/probe.rs "$s"
 python3 oracle/harvest.py "$s"
 crate=exact_$(basename "$PWD" | tr - _)
 source oracle/link.sh
