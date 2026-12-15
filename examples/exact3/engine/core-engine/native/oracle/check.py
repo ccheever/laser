@@ -37,7 +37,6 @@ def spec():
     run('rustc','--edition=2021','-O','spec.rs',cwd=tmp)
     data=run(tmp/'spec').replace(' \n','\n').rstrip()+'\n'
     path=P('oracle/spec.txt')
-    if not path.exists(): path.write_text(data)
     assert path.read_text()==data
 
 def replay_spec():
@@ -60,8 +59,8 @@ fn test_ce_spec_invalid() -> bool:
 	return ce_native_spec(title:b"\\xff",symbol:b"",detail:b"",edit dst:buf.as_mut_slice())==4294967294 and ce_native_spec(title:b"",symbol:b"",detail:b"",edit dst:buf.as_mut_slice().take_mut(0))==4294967295
 """
 
-def join(files):
-    return re.sub('(?m)^from .*\n','', '\n'.join(P(x+'.lsrk').read_text() for x in files)+'\n')
+from join import join
+from replay import tests
 
 def build(name,files,tests,mutations):
     source=join(files)
@@ -93,16 +92,61 @@ def build(name,files,tests,mutations):
     test.write_text(source+tests)
     report['rungs'][2][name]=dict(tests=count,wasm=count,refused=list(mutations))
 
+
+def verify_reference():
+    from overlay import harvest
+    out = {}
+    for label, data in zip(['nav', 'tabs', 'dialogs','side'], (*harvest(),(tmp/'sidetrace').read_text())):
+        path = P('oracle')/(label+'.jsonl')
+        assert path.read_text() == data, label
+        lines = data.splitlines()
+        out[label] = dict(calls=len(lines), unique=len(set(lines)),
+                          sha256=hashlib.sha256(data.encode()).hexdigest())
+    out['cases'] = re.findall(r'^test (.+) \.\.\. ok$', (tmp/'harvest.log').read_text(), re.M)
+    return out
+
+def faults():
+    import csv
+    names = [x for x in P('modules').read_text().split() if '/' not in x]
+    subprocess.run(['bash','oracle/mutations.sh',*names],check=True)
+    table=[]
+    for name in names:
+        with (tmp/(name+'.tsv')).open() as f:
+            row,=csv.DictReader(f,delimiter='\t')
+            assert row['result']=='refused'
+            del row['seconds']
+            table.append(row)
+    return table
+
+def main():
+    global report
+    from adapter_run import integrate
+    stage=sys.argv[1] if len(sys.argv)>1 else 'all'
+    assert stage in ('all','bench','k','oracle','integrated','mutations')
+    report=dict(host=platform.platform(),rustc=run('rustc','--version'),compiler=pin('compiler'),exact3=pin('exact3'),
+                compiler_sha256=hashlib.sha256(P(laser).read_bytes()).hexdigest(),
+                rungs={1:dict(commands=['laser verify NAME.lsrk --target=ARCH --lean --json','laser build NAME.lsrk --target=ARCH --lean --release (native64 static ABI and wasm32)']),
+                       2:dict(commands=['rustc -O spec.rs && ./spec','laser test NAME_test.lsrk (original and mutations)','laser build NAME_test.lsrk --target=wasm32 --lean --release','node oracle/wasm.js NAME_test.wasm',
+                       'cargo test --offline --locked -p exact-core-engine --lib -- native:: ce_tab_inputs','bash oracle/mutations.sh FILES (--seed 1 --max 1 per file)'])})
+    if stage in ('all','bench','k'):
+        spec()
+        build('specs',['vendor/base/text','vendor/base/radix','../types','spec'],replay_spec(),{'delimiter':('dst[at]=58','dst[at]=59'),'short':('s.len>=dst.len-at','s.len>dst.len-at')})
+        if stage=='bench':
+            shutil.copy('oracle/bench.rs',tmp)
+            run('rustc','-O','--edition=2021','bench.rs','-L','abi','-lstatic=specs',cwd=tmp)
+            print(run(tmp/'bench'))
+            return
+        build('ce_native',P('modules').read_text().split(),tests(),{})
+    if stage in ('all','oracle'):
+        report['rungs'][2]['harvest']=verify_reference()
+    if stage in ('all','mutations'):
+        report['rungs'][2]['kmutate']=faults()
+    if stage in ('all','integrated'):
+        report['rungs'][3]=dict(RUSTFLAGS='--cfg exact_native --cfg exact_typography',results=integrate())
+    path=P('evidence.json') if stage=='all' else tmp/(stage+'.json')
+    path.write_text(json.dumps(report,indent=2)+'\n')
+    if 3 in report['rungs']:
+        if any(item['exit'] for item in report['rungs'][3]['results'].values()):
+            sys.exit('Integrated tests failed. See '+str(path))
 if __name__=='__main__':
- report=dict(host=platform.platform(),rustc=run('rustc','--version'),compiler=pin('compiler'),exact3=pin('exact3'),
-            compiler_sha256=hashlib.sha256(P(laser).read_bytes()).hexdigest(),
-            rungs={1:dict(commands=['laser verify NAME.lsrk --target=ARCH --lean --json','laser build NAME.lsrk --target=ARCH --lean --release (native64 static ABI and wasm32)']),
-                   2:dict(commands=['rustc -O spec.rs && ./spec','laser test NAME_test.lsrk (original and mutations)','laser build NAME_test.lsrk --target=wasm32 --lean --release','node oracle/wasm.js NAME_test.wasm'])})
- spec()
- build('specs',['vendor/base/text','vendor/base/radix','../types','spec'],replay_spec(),{'delimiter':('dst[at]=58','dst[at]=59'),'short':('s.len>=dst.len-at','s.len>dst.len-at')})
- build('ce_native',P('modules').read_text().split(),P('oracle/private.lsrk').read_text(),{})
- P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
- if 'bench' in sys.argv:
-     shutil.copy('oracle/bench.rs',tmp)
-     run('rustc','-O','--edition=2021','bench.rs','-L','abi','-lstatic=specs',cwd=tmp)
-     print(run(tmp/'bench'))
+    main()

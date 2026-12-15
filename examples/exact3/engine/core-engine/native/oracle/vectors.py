@@ -85,3 +85,34 @@ fn test_ce_nav_{j}() -> bool:
             tests+=f'	if dst[{k+1}]!={len(t)} or not buf.as_slice().eq_at(dst[{k}],{blob(t)}): return false\n'
         tests+='	return true\n'
     return tests
+
+def side():
+    tests=''
+    for k,line in enumerate(P('oracle/side.jsonl').read_text().splitlines()):
+        kind,data,*rest=json.loads(line)
+        s=blob(data.encode())
+        tests+=f'''
+@export_abi
+fn test_ce_side_{k}() -> bool:
+'''
+        if kind=='gesture':
+            expected,=rest
+            tests+=f'''	var buf: FixedArray[u8,64]=fixed_new()
+	let n=ce_native_gesture_spec(dataset:{s},edit dst:buf.as_mut_slice())
+'''
+            if expected is None:
+                tests+='	return n==SC_NONE\n'
+            else:
+                b=expected.encode()
+                tests+=f'	return n=={len(b)} and buf.as_slice().eq_at(0,{blob(b)})\n'
+        else:
+            tag,answer=rest
+            tests+=f'''	var row: FixedArray[u64,11]=fixed_new()
+	let code=ce_native_local_drop(pool:b"",accept:0,reject:0,wire:{s},event:{tag},edit dst:row.as_mut_slice())
+'''
+            if answer is None:
+                tests+='	return code==5\n'
+            else:
+                checks=[f'row[{i}]=={n}' for i,n in zip([0,1,7,8],answer)]
+                tests+='	return code==0 and '+' and '.join(checks)+'\n'
+    return tests
