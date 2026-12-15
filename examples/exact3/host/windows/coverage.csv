@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+host/windows/src/lib.rs,62,src,untouched,0,,interface only
+host/windows/src/main.rs,22,src,untouched,0,,interface only
+host/windows/src/win32.rs,324,src,untouched,0,,interface only
+host/windows/tests/window.rs,113,test,untouched,0,,interface only
