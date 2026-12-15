@@ -224,12 +224,13 @@ def replay(body, tests):
     assert len(stage["refused"]) == len(rows)
 
 
-def wasm():
+def wasm(opt_size=False):
+    options = ['--wasm-opt-size'] if opt_size else []
     verify(work / "forma.lsrk", "wasm32")
     for name in ["forma", "replay"]:
         dest = work / (name + ".wasm")
         data = json.loads(run(laser, "build", work / (name + ".lsrk"), "--release", "--lean",
-                              "--target=wasm32", "--wasm-ld-arg", "-zstack-size=1048576", "-o", dest, "--json"))
+                              "--target=wasm32", *options, "--wasm-ld-arg", "-zstack-size=1048576", "-o", dest, "--json"))
         assert data["ok"]
         stage[name+"_bytes"] = data["wasm_bytes"]
     stage["tests"] = json.loads(run("node", oracle / "wasm.mjs", work / "replay.wasm"))
