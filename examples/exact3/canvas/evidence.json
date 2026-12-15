@@ -12,12 +12,12 @@
       ],
       "sites": {
         "native64": {
-          "approved": 2436,
-          "residual": 769
+          "approved": 4866,
+          "residual": 1359
         },
         "wasm32": {
-          "approved": 2436,
-          "residual": 769
+          "approved": 4866,
+          "residual": 1359
         }
       }
     },
@@ -28,9 +28,15 @@
         "laser test --target=native64",
         "node (Wasm test exports)",
         "rustc oracle/check.rs and run check",
-        "laser test mutant.lsrk --target=native64"
+        "laser test mutant.lsrk --target=native64 (original family, mutant, full suite on survival)"
       ],
       "vectors": {
+        "color": 252,
+        "serialize": 256,
+        "convert": 24,
+        "angle": 14,
+        "curve": 64,
+        "svg": 28,
         "font": 114,
         "images": 32,
         "context": 96,
@@ -42,15 +48,19 @@
         "metrics": 70,
         "image": 12,
         "text": 25,
+        "array": 160,
+        "draw": 80,
+        "put": 80,
+        "position": 60,
         "list": 246,
         "write": 55,
         "reply": 65,
         "base64": 10,
         "scan": 99
       },
-      "vectors_sha256": "f7afe4740816ac532035c5b789d4c092d65df14d3ea9e4996e5c036c2d92d8b0",
-      "three_arm_tests": 136,
-      "wasm_tests": 136,
+      "vectors_sha256": "10d03e4de8a881e5d2b19ea560473ecee86282b30acc42eb0a7cc234817393e9",
+      "three_arm_tests": 221,
+      "wasm_tests": 221,
       "native_differential": [
         "4096 text scans"
       ],
@@ -90,7 +100,30 @@
         "units",
         "family",
         "bold",
-        "font-size"
+        "font-size",
+        "sweep-angles",
+        "tangent",
+        "collinear",
+        "corner",
+        "mirror",
+        "reflect",
+        "arc-end",
+        "svg-number",
+        "array-empty",
+        "array-width",
+        "array-height",
+        "draw-target",
+        "draw-negative",
+        "pixel-order",
+        "pixel-dirty",
+        "host-position",
+        "extent",
+        "alpha-byte",
+        "hex-digit",
+        "alpha-places",
+        "wide-link",
+        "to-p3",
+        "to-srgb"
       ]
     },
     "3": {
@@ -108,7 +141,12 @@
       },
       "bypassed": [
         "seam.rs",
+        "lib.rs (composite extent, causes, error display, CSS parse and serialization in context)",
+        "context/image.rs (array validation, image clipping and put including sRGB and P3)",
+        "context/text.rs (position after host measurement)",
         "outline.rs",
+        "path2d.rs (SVG path parsing)",
+        "geom.rs (matrix methods and curves)",
         "font.rs (parsing, serialization, preparation and measurement)",
         "list.rs (writer and text scan)"
       ]
