@@ -155,4 +155,100 @@ fn audit_image_entries() {
         probe!(back_guards::create_styled_inputs, styled);
     }
     assert_eq!(n, 12);
+
+    for visible_change in [false, true] {
+        let source = r#"component App
+  state label = 0
+  action ask
+    showModal("dlg")
+  view
+    column width=390 height=400
+      image "symbol:star"
+      text `count ${label}`
+      button "Open" press=ask testId="ask"
+      dialog id="dlg" width=240 height=120 testId="modal"
+        text "Modal"
+"#;
+        let program = if visible_change {
+            source.replace("  action ask", "  action ask\n    label = label + 1")
+        } else {
+            source.to_owned()
+        };
+        let dialog = contract::compile(&program).unwrap().encode();
+        unsafe {
+            let links = exact_apple_session::links::Registry::core().into_raw();
+            let raw = selected::create_inputs_dialogs(
+                dialog.as_ptr(),
+                dialog.len(),
+                7,
+                390.,
+                844.,
+                17.,
+                Some(measure),
+                links,
+            );
+            assert!(!raw.is_null());
+            let mut delivered = Vec::<(u32, bool)>::new();
+            let context = (&mut delivered as *mut Vec<_>).cast();
+            let publish = || {
+                let r = selected::exact_images_take(raw);
+                if r.is_null() {
+                    return None;
+                }
+                let h = (*r.cast::<Revision>()).header;
+                let ack = Acknowledgement::new(h.session, h.revision, h.generation);
+                assert!(exact_images_clock_shown_acknowledge_dialogs(
+                    raw, &ack, context, received
+                ));
+                revision::exact_revision_release(r);
+                Some(ack)
+            };
+            let first = publish().expect("initial dialog publication");
+            assert!(delivered.is_empty());
+            let shown = Box::from_raw(selected::exact_images_shown_identity(raw));
+            let find = |name: &str| {
+                let s = &mut *raw.cast::<FieldSession>();
+                let answer = s
+                    .base
+                    .engine()
+                    .unwrap()
+                    .sync(Question::Find {
+                        test_id: name.into(),
+                    })
+                    .unwrap();
+                let Answered::Node(Some(node)) = answer else {
+                    panic!("missing {name}")
+                };
+                Target::new(
+                    first.revision,
+                    node,
+                    s.images
+                        .producer
+                        .snapshot()
+                        .item(node)
+                        .unwrap()
+                        .node
+                        .generation,
+                )
+            };
+            let button = find("ask");
+            let mut queued = false;
+            assert!(selected::exact_images_press(raw, &button, &*shown, &mut queued) && queued);
+            assert!(selected::exact_images_run(raw));
+            let Some(second) = publish() else {
+                assert!(!visible_change, "visible change needs a publication");
+                assert!(delivered.is_empty());
+                println!("OBS modal {visible_change} no-publication");
+                selected::exact_images_free(raw);
+                continue;
+            };
+            assert_eq!(delivered, vec![(find("modal").node, true)]);
+            let open = [delivered[0].0];
+            exact_images_clock_shown_set_presented_dialogs(raw, open.as_ptr(), open.len());
+            let repeated =
+                exact_images_clock_shown_acknowledge_dialogs(raw, &second, context, received);
+            println!("OBS modal {visible_change} {repeated} {delivered:?}");
+            selected::exact_images_free(raw);
+        }
+    }
 }

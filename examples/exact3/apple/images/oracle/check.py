@@ -132,7 +132,7 @@ def integrate():
     call_trace.verify(table)
     counts['runtime_calls']={config:{suite:sum(bool(calls) for calls in tests.values())
         for suite,tests in suites.items()} for config,suites in trace.items()}
-    counts['entry_probe']=integration.entry_probe(run,tree,work,site,output)
+    counts['entry_probe']=integration.entry_probe(run,tree,work,site,output,commands[stage])
     counts['bypass_refused']=integration.bypass(run,work,site,tree,commands[stage])
     counts['ignored_diagnostic']=integration.ignored(tree,work,commands[stage])
     counts['native_without_reports']=integration.native_reference(tree,commands[stage])
@@ -145,13 +145,13 @@ def integrate():
         counts['supplemental_native'][name]=dict(passed=statuses.count('ok'),failed=statuses.count('FAILED'))
     env.pop('RUSTFLAGS',None)
     return counts
-if mode=='entry':
+if mode in ('entry','entry-vectors'):
     import call_trace
     build.compare(run,work,tree)
     call_trace.instrument(work)
     site=integration.stage(tree,work)
     install(site)
-    print(integration.entry_probe(run,tree,work,site,output))
+    print(integration.entry_probe(run,tree,work,site,output,commands[stage],harvest=mode=='entry-vectors'))
     sys.exit()
 if mode=='probe':
     import native_probe
@@ -195,6 +195,7 @@ if mode=='harvest':
 assert vectors==saved.read_text()
 results={}
 results['build_files']=build.compare(run,work,Path(env['RUST_TREE']).resolve())
+results['build_refusals']=build.refusals(work,commands[stage])
 data=runtime.harvest(run,work,tree)
 samples=Path('oracle/runtime.tsv')
 if mode=='runtime':

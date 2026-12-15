@@ -17,3 +17,5 @@ create 8 true 1 [[115, 116, 97, 114]] []
 create 9 true 1 [[115, 116, 97, 114]] []
 create 10 true 1 [[115, 116, 97, 114]] []
 create 11 true 1 [[115, 116, 97, 114]] []
+modal false no-publication
+modal true false [(6, true)]

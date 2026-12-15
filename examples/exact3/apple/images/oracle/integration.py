@@ -157,17 +157,30 @@ def ignored(tree,work,commands):
         assert failures[arm]>0
     return dict(status='failed',**failures,output='oracle/ignored-errors.txt')
 
-def entry_probe(run,tree,work,site,output):
+def entry_probe(run,tree,work,site,output,commands,*,harvest=False):
     """Differential extension alongside the stock suite, on fresh copies."""
     _,flags,libs=artifacts(run,tree,True)
     manifest=tree/'apple/images'
     os.environ['CARGO_MANIFEST_DIR']=str(manifest)
     answers=[]
+    skips=[
+        ('native','input.rs','last = k::aim_native_step(', 'return true;'),
+        ('field','entry_host.rs','last = k::aim_field_step(', 'return true;'),
+        ('field_search','lib.rs','let mut iter=self.pending.iter();', 'return false;'),
+        ('dialog','entry_host.rs','let len = k::aim_dialog_list(', 'return true;'),
+        ('source','lib.rs','let value=match k::aim_source_slot(', '*count=0;return b"".as_ptr();'),
+    ]
     for name,out in [('reference','stock_out'),('mixed','adapter_out')]:
         folder=work/('entry_'+name)
         root=stage(tree,folder)
         if name=='mixed':
             shutil.copytree(site,root,dirs_exist_ok=True)
+            for key,file,anchor,answer in skips:
+                path=root/'src'/file
+                data=path.read_text()
+                assert data.count(anchor)==1,anchor
+                early='if std::env::var_os("OMIT_'+key+'").is_some(){'+answer+'}\n'
+                path.write_text(data.replace(anchor,early+anchor))
         entry=root/'src/entries.rs'
         text=entry.read_text().rstrip()
         assert text.endswith('}')
@@ -188,8 +201,20 @@ def entry_probe(run,tree,work,site,output):
         answers.append(rows)
         (output/(name+'-entries.txt')).write_text('\n'.join(rows)+'\n')
     assert answers[0]==answers[1],(answers[0],answers[1])
-    assert answers[0]==Path('oracle/entries.txt').read_text().splitlines()
+    if not harvest:
+        assert answers[0]==Path('oracle/entries.txt').read_text().splitlines()
     calls=sorted({line.split('\t')[1] for line in log.read_text().splitlines()})
     required={'aim_field_step','aim_presented','aim_field_search','aim_dialog_list','aim_native_step','aim_source_slot'}
     assert required.issubset(calls),required-set(calls)
-    return dict(records=len(answers[0]),calls=calls)
+    refused=[]
+    for key,*_ in skips:
+        flag='OMIT_'+key
+        args=[exe,'audit_image_entries','--nocapture','--test-threads=1']
+        commands.append(flag+'=1 '+' '.join(map(str,args)).replace(str(work),'$BUILD'))
+        p=subprocess.run(args,cwd=manifest,capture_output=True,text=True,env={**os.environ,flag:'1'})
+        rows=[line.split('OBS ',1)[1] for line in p.stdout.splitlines() if 'OBS ' in line]
+        assert rows and rows!=answers[0],(key,p.stdout,p.stderr)
+        if p.returncode:
+            assert p.returncode==101 and 'audit_image_entries' in p.stderr and 'assertion' in p.stderr,p.stderr
+        refused.append(key)
+    return dict(records=len(answers[0]),calls=calls,bypass_refused=refused)
