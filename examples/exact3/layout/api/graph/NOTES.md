@@ -50,6 +50,9 @@ buffers for every operation. No table loan survives a call.
 
 ## For the lead
 
-No shared declaration changes requested. The tests still require lists
-for ChildList and interners, text for line storage and tree for reuse.
-The adapter supplies those Rust services for isolated graph checks.
+No shared changes requested. Graph uses the production manifests for
+lengths, text, lists and tree with core and the shared vendor snapshots.
+The graph check joins peer ABI helpers only under oracle. The Cargo
+mirror delegates page operations, interning, child chunks and line
+storage to K. The independent graph trace uses stock peers so its
+observation boundary remains identical to the reference.

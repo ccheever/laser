@@ -1,7 +1,7 @@
 # Fragment lifetime and reuse
 
 This is the graph interface for the [layout join](../PLAN.md). The table
-covers fragment.rs at fa6a2bcc. It names the intended counterparts.
+covers fragment.rs at fa6a2bcc. It names the K counterparts.
 [Coverage](coverage.csv) records the verified subset.
 
 ## Ownership
@@ -81,37 +81,48 @@ offline. Build products stay below CARGO_TARGET_DIR.
 
 ## What runs
 
-The [join notes](NOTES.md) give the storage layout, preconditions and
-handoffs. The interface table includes contracts for services still
-under development. K owns the following decisions in this experiment.
+The [join notes](NOTES.md) describe preconditions and ownership transfers.
+K manages the fragment table, IDs, 26-word rows, hold counts, queue,
+cache, column directory, retirement cursors and natural flags. The lists
+group supplies child chunks, lanes and space, token and exclusion
+interning. The text group supplies line polling and storage. The core
+page directory associates opaque payloads with handles.
 
-* Slot selection and retirement, reference counts, FIFO order, inline
-  multiplicity, release on the last hold, and reacquisition.
-* Fixed fragment fields, baseline clamping, parent overflow, child
-  matching, intrinsic normalization and memo initialization.
-* Cache hit, promotion, eviction and drop, proof replay and provisional
-  suppression. Column validation, hold transfer, retirement order
-  and natural flag updates.
-* Space normalization via lists, edge acquisition batches, bounded
-  cursor transitions and refusal before publication.
+The adapter lends the backing buffers. It keeps borrowed views decoded
+from K rows, supplies Rust values by handle and calls external closures,
+iterator steps and destructors. K decides when to request work, release
+holds, stop, refuse or resume. An external step can reenter the arena.
+No session loan crosses that call.
 
-Rust still provides the backing allocations in the adapter. It keeps
-a mirror decoded from K rows for borrowed callbacks and receipt code.
-It also supplies ChildList, directories, column piece and break byte
-payloads, actual value and line interners, observation objects and
-destructors. The K session and poll protocols are tested separately.
-They cannot replace the missing producers in the combined program.
-The test cases that edit the tree still use Rust. Neither test file
-has full K owner coverage.
+* `./check.sh build` verifies and builds the native library and Wasm
+  module without reading Rust sources.
+* `./check.sh` checks the vectors, private state, mutations, Wasm and
+  the two adapted Cargo suites. A separate observation run compares
+  the order of graph operations while leaving the other services in
+  Rust. A second execution of the unchanged publication and reuse
+  files also binds the tree fixture to K. That binding supports the
+  style and calculation inputs authored by these tests only.
+* `./oracle/seed.sh $(cat SOURCES)` runs kmutate on each production file
+  from this directory. The copied graph joins the same peer manifests.
+  Each run compiles the functions reachable from its relevant vector
+  and private tests. Results go to CARGO_TARGET_DIR/graph.
+* `./check.sh bench` on Linux verifies both optimized binaries against
+  the three fragment vector programs before measuring time and RSS.
 
-Run `./check.sh build` without Rust sources to verify and build the K
-library on both targets. Run `./check.sh` for the differential, mutation,
-Wasm and adapted suite checks. Run `./check.sh bench` on Linux for paired
-wall time and process high-water memory. The benchmark first checks all
-three vector programs with each optimized library. The harness changes its
-scratch copies of fragment.rs. No test source is edited.
+No Rust tests are edited. The tree observation probe inserts logging
+into a separate copy of the first two cases. Both integration runs
+keep the original assertions and inputs.
 
-The scaffold includes 1,072 lines under oracle/adapter (888 Rust and
-Python plus 184 K ABI lines) and 990 other oracle source lines.
-The production K totals 1,079 lines. The private checks add 249.
-None of the scaffold counts toward port coverage.
+[Raw kmutate output](oracle/km.tsv) contains the seven runs before
+the final regression cases. To check the two timeouts and the 15
+non-equivalent survivors against those cases, run
+`python3 -B oracle/recheck.py lifetime drain records cache`. A row
+with two possible token positions is tried at both. The allocation
+test checks the slot header before any further lookup can follow a
+damaged chain. See [the one equivalent fault](mutation-survivors.tsv).
+
+Physical source counts are 1,142 production K lines and 659 private
+test lines. The scaffold has 1,481 lines in oracle/adapter including
+279 K ABI lines, plus 1,241 other oracle source lines. These figures
+exclude vector data, reports, generated bindings and the shell entry
+point. Only the assigned Rust inventory counts toward port coverage.
