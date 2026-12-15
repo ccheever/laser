@@ -23,48 +23,52 @@ fn publish(
 ) -> Result<bool, exact_core::CoreFault> {
     use exact_core::scene_delta::Operand;
     use exact_plan::Value as V;
-    let inner = match value {
+    let child = match value {
         Some(V::Option(v)) => v.as_deref(),
-        _ => value,
+        _ => None,
     };
-    let t = k::cp_links_operand(tag(value), tag(inner)).unwrap();
-    let text = inner.and_then(V::as_str).unwrap_or_default();
-    let n = match inner {
+    let mut row = [0; 4];
+    assert_eq!(
+        k::cp_links_begin_write(column.into(), kind as u32, tag(value), tag(child), &mut row)
+            .unwrap(),
+        0
+    );
+    let [id_column, wire_kind, t, loan] = row;
+    let borrowed = [value, child][loan as usize];
+    let text = borrowed.and_then(V::as_str).unwrap_or_default();
+    let n = match borrowed {
         Some(V::Number(n)) => *n,
         _ => 0.0,
     };
     let operand = match t {
         0 => None,
-        1 => Some(Operand::Bool(matches!(inner, Some(V::Bool(true))))),
+        1 => Some(Operand::Bool(matches!(borrowed, Some(V::Bool(true))))),
         2 => Some(Operand::Number(n)),
         3 => Some(Operand::Text(text)),
         4 => Some(Operand::Other),
         _ => unreachable!(),
     };
-    let accepted = turn.set_column(store, id, column, kind, operand)?;
-    let mut row = [0; 4];
-    assert_eq!(
-        k::cp_publish(
-            column.into(),
-            t,
-            accepted,
-            n.to_bits(),
-            text.as_bytes(),
-            &mut row
-        )
-        .unwrap(),
-        0
+    let first = turn.set_column(
+        store,
+        id,
+        id_column as u16,
+        from_kind(wire_kind).unwrap(),
+        operand,
     );
-    let [op, present, x, y] = row;
+    let reply = first.as_ref().map_or(2, |&ok| ok as u32);
+    let next = k::cp_links_after_write(reply, id_column, t, n.to_bits(), text.as_bytes(), &mut row)
+        .unwrap();
+    let [accepted, present, x, y] = row;
     let scalar = (present == 1).then_some(x);
-    match op {
-        0 => {}
-        1 => turn.set_svg_view_box(id, scalar.map(|a| (f32::from_bits(a), f32::from_bits(y))))?,
-        2 => turn.set_textarea_rows(id, scalar)?,
-        3 | 4 => turn.set_table_span(id, op == 4, scalar)?,
+    match next {
+        0 | 1 => return Ok(next == 1),
+        2 => return Err(first.unwrap_err()),
+        4 => turn.set_svg_view_box(id, scalar.map(|a| (f32::from_bits(a), f32::from_bits(y))))?,
+        5 => turn.set_textarea_rows(id, scalar)?,
+        6 | 7 => turn.set_table_span(id, next == 7, scalar)?,
         _ => unreachable!(),
     }
-    Ok(accepted)
+    Ok(accepted == 1)
 }
 
 fn unset_line(prop: u16) -> String {
@@ -97,7 +101,11 @@ fn state(p: &exact_core::scene_delta::Properties) -> (u32, u32) {
 }
 
 pub fn carried_kind(id: u16) -> Option<Kind> {
-    match k::cp_carried_kind(id.into()).unwrap() {
+    from_kind(k::cp_carried_kind(id.into()).unwrap())
+}
+
+pub(super) fn from_kind(kind: u32) -> Option<Kind> {
+    match kind {
         0 => Some(Kind::Str),
         1 => Some(Kind::Bool),
         2 => Some(Kind::Int),
@@ -113,9 +121,20 @@ pub(crate) fn column(b: &BindingsRow, columns: Option<&'static ColumnLink>) -> O
         return None;
     }
     let kind = (columns.unwrap().kind)(b.id);
-    k::cp_column(prop, true, kind.map_or(255, |v| v as u32))
-        .unwrap()
-        .then(|| Lower::Column(b.id, kind.unwrap()))
+    let mut row = [0; 3];
+    match k::cp_links_column_result(
+        prop,
+        true,
+        b.id.into(),
+        kind.map_or(255, |v| v as u32),
+        &mut row,
+    )
+    .unwrap()
+    {
+        0 if row[0] == 8 => Some(Lower::Column(row[1] as u16, from_kind(row[2]).unwrap())),
+        1 => None,
+        _ => unreachable!(),
+    }
 }
 
 pub(crate) fn rule_of(b: &BindingsRow, columns: Option<&'static ColumnLink>) -> Option<Lower> {
@@ -173,16 +192,20 @@ pub fn needs_columns(p: &Plan) -> bool {
 }
 
 fn admission(p: &Plan, a: &mut Admission, tabbed: bool) {
+    let mut link = [0; 6];
+    assert_eq!(k::cp_links_column_link(tabbed, &mut link).unwrap(), 0);
     let mut last = 0;
     let mut reply = 0;
     loop {
-        let request = k::cp_links_admission(tabbed, last, reply).unwrap();
+        let request = k::cp_links_admission(link[4] == 1, last, reply).unwrap();
         last = request as u32;
         let count = (request >> 32) as usize;
         reply = 0;
         match last {
             0 => return,
-            1 => a.missing.retain(|key, _| !k::cp_links_remove(key.as_bytes(), false).unwrap()),
+            1 => a
+                .missing
+                .retain(|key, _| !k::cp_links_remove(key.as_bytes(), false).unwrap()),
             2 => reply = authored_columns(p) as u32,
             3 => reply = panels::deferred(p).try_into().unwrap(),
             4 => a.count("navigation.tab-panel".into(), count, false),

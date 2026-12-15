@@ -11,7 +11,7 @@ bench = sys.argv[1:] == ['bench']
 pin = Path(os.environ.get("KPORT", ".")) / 'compiler-pin'
 report = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
               compiler=pin.read_text().strip() if pin.exists() else os.environ.get(
-                  "LASER_PIN", "dc92ac9bdf9c69cb80b57c2959c232341494323a"),
+                  "LASER_PIN", "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe"),
               binary_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
               host=platform.platform(), commands=[], rungs={}, passed=False)
 print(work, flush=True)

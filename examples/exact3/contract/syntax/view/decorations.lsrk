@@ -1,0 +1,38 @@
+// Both declarations construct a style with absent base, no parameters
+// and no reduced-motion rows. Keep accumulated child IDs in source order.
+fn cs_view_decoration(atom: bool, word: Slice[u8], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  if f[0]==0:
+    let name=cs_view_header(edit p:, tokens:, text:, word:, edit f:, edit dst:)
+    if name.status!=0: return name
+    var n=cs_bytes(edit dst:, pos: 0, src: word)
+    n=cs_bytes(edit dst:, pos: n, src: b" ")
+    n=cs_p_print_atom(t: cs_token_at(tokens:, idx: name.value), text:, edit dst:, pos: n)
+    if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
+    f[3]=n
+    let k=cs_p_peek_kind(p:, tokens:)
+    if not atom and (cs_p_at_punct(p:, tokens:, text:, word: b":") or k==CS_T_NEWLINE or k==CS_T_EOF):
+      let line=cs_view_line(edit p:, tokens:, text:)
+      if line.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+      f[0]=2
+      return CsResult(status: 106, value: n)
+    f[0]=1
+    return CsResult(status: CS_VIEW_LITERAL, value: n)
+  if f[0]==2 or (f[0]==1 and atom):
+    f[0]=4
+    if cs_view_indent(edit p:, tokens:): f[0]=3
+  if f[0]==3 and cs_p_block_more(edit p:, tokens:):
+    if atom and cs_p_at_state(p:, tokens:, text:):
+      var n=cs_bytes(edit dst:, pos: 0, src: b"`")
+      n=cs_bytes(edit dst:, pos: n, src: context)
+      n=cs_bytes(edit dst:, pos: n, src: b"`")
+      if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
+      f[3]=n
+      return CsResult(status: CS_VIEW_NEST_STATE, value: n)
+    return CsResult(status: CS_VIEW_LITERAL, value: 0)
+  return cs_view_unique(keys:, names:, context:, edit f:, edit dst:)
+
+fn cs_p_decoration(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  return cs_view_decoration(atom: false, word: b"decoration", edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+
+fn cs_p_atom(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  return cs_view_decoration(atom: true, word: b"atom", edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)

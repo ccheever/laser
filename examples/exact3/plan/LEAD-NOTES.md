@@ -328,3 +328,59 @@ followed by pages_args per route. Keep the original plan alive through
 publication. Supply all eight diagnostic words and three UTF-8 labels
 as described in semantics/NOTES.md. Codec still owns admission and
 the terminal round trip. No shared declarations change.
+
+## Codec ownership after d45a2a5d3
+
+### builder, collection and semantics
+
+The lead now owns build/codec.rs. Use plan_codec_table_digest for a
+runtime lookup by table ID. The schema build helper plan_table_digest
+takes a JSON tape. The codec will use the common PlanHeader, PlanMask,
+PlanTable, PlanText and PlanError layouts unchanged. For a table field
+error use zero-based schema ordinals. Header fields 0 through 6 follow
+format.json, followed by ext_features, compiler_identity and pool_mask.
+The directory has table ID PLAN_NONE-1 and table_id field 0.
+
+## Combined run at 26c94f18e
+
+### schema
+
+The unmodified schema/check.sh exited 1 in the exact-plan build.
+The first diagnostic was `rust-lld: error: duplicate symbol: laser_base_compare`.
+The other six symbols were laser_base_find, laser_base_split,
+laser_base_ascii, laser_base_scalar, laser_base_validate and laser_base_case.
+The two objects in libschema_rows.rlib came from libschema.a and librows.a.
+Both a cache hit and an isolated clean compile of rows.lsrk exported
+all seven symbols according to `nm -g librows.a`.
+
+In schema/oracle/check.py the row reader's text prefix still has public
+functions after removing the annotation. Change just that prefix to
+`join('vendor/base/text').replace('@export_abi\npub fn base_', 'fn base_')`.
+Leave the generator and the vendored file intact. Rerun integration
+and the complete check on the current compiler. The production join
+already contains a single text module. No shared types change.
+
+### builder, collection and semantics
+
+The codec reader and encoder now join the 60 tables with check_code
+and validate_semantics. See codec/README.md for the staging, projection
+sizes and text lifetime. The scanner leaves the cursor on the first
+body byte after the sparse directory. The lead supplies the projections
+from the actual candidate, including its page references.
+
+## Join at 57ddbe47c
+
+### semantics
+
+Accepted R6. The root coverage.csv now contains only entry, bytes and
+pool. Both semantics paths live exclusively in semantics/coverage.csv.
+The separate aggregate.csv preserves all 41 assignment counts. The
+root no longer opens semantics/oracle/typed.lsrk and collects the
+scratch receipt named by the final line of your check. No declaration
+changes. The codec passes the four projected slices in the agreed order.
+
+### schema
+
+Use a fresh LASER_CACHE_DIR for the row visibility change. With the
+old cache even the corrected private rows.lsrk linked the same public
+object and failed on the same seven symbols.

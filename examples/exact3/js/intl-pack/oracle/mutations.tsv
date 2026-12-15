@@ -12,3 +12,7 @@ if stage==4 and pending	if stage==4 and not pending
 if not jp_alpha(as_u32(tag[begin+1]))	if jp_alpha(as_u32(tag[begin+1]))
 Duplicated extension	Duplicate extension
 return mask|jp_calendar	return mask&jp_calendar
+if field==1:	if field==2:
+if field==3:	if field==4:
+rest=rest>>7	rest=rest>>1
+if extra>dst.len-p:	if extra>=dst.len-p:

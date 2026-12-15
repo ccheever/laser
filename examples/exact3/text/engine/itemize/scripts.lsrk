@@ -1,0 +1,119 @@
+fn te_specific(s: u32) -> bool:
+	return s!=TT_SC_Common and s!=TT_SC_Inherited and s!=TT_SC_Unknown
+
+// q holds cell, run start, committed byte, one-based stack top, depth,
+// pending match, full pages and choice count. Choices start at word 8.
+// There are fewer than 128 paired closers. Keep keys on pop so a hole
+// never hides a collision. Each cell holds script, slot, below, same-key link.
+@export_abi
+pub fn te_script_step(edit q: Slice[u32], edit t: Slice[u32], cp, end_byte: u32) -> i32:
+	facets no_gc, fuel
+	if q.len<520 or not tt_is_scalar(cp): return -1
+	let i=q[0]
+	if i>=t.len/4 or q[1]>i or q[7]>256: return -1
+	let pair=tt_bidi_bracket(cp)
+	var replacement=TT_SC_Common
+	if pair!=0:
+		let opening=(pair&3)==1
+		var key=cp
+		if opening: key=pair>>2
+		var slot=key&127
+		var tries: u32=0
+		while q[264+slot]!=0 and q[264+slot]!=key:
+			tries+=1
+			if tries==128: return -1
+			slot=(slot+1)&127
+		if opening:
+			q[264+slot]=key
+			t[4*i+1]=slot
+			t[4*i+2]=q[3]
+			t[4*i+3]=q[392+slot]
+			q[392+slot]=i+1
+			q[3]=i+1
+			q[6]=q[4]/256
+			q[4]+=1
+		else:
+			if q[5]==0: q[5]=q[392+slot]
+			if q[5]!=0:
+				let top=q[3]
+				if top==0 or top>i or q[4]==0: return -1
+				let k=top-1
+				let popped=t[4*k+1]
+				if popped>=128: return -1
+				q[392+popped]=t[4*k+3]
+				q[3]=t[4*k+2]
+				q[4]-=1
+				q[6]=q[4]/256
+				if top!=q[5]: return 0
+				q[5]=0
+				if k<q[1]: replacement=t[4*k]
+	q[0]+=1
+	let raw=tt_script(cp)
+	if te_specific(raw): q[2]=end_byte
+	var count=tt_script_extensions_len(cp)
+	if te_specific(replacement): count=1
+	if count>256: return -1
+	var allowed: FixedArray[u32,256]=fixed_new()
+	var n: u32=0
+	for a in 0..<count:
+		var s=replacement
+		if not te_specific(replacement): s=tt_script_extension(cp: cp, i: a)
+		if te_specific(s):
+			allowed[n]=s
+			n+=1
+	if n==0: return 1
+	let old=q[7]
+	var joint: u32=0
+	for a in 0..<old:
+		let s=q[8+a]
+		for b in 0..<n:
+			if allowed[b]==s:
+				q[8+joint]=s
+				joint+=1
+				break
+	if joint>0:
+		q[7]=joint
+		return 1
+	var j=q[1]
+	if old!=0:
+		while j<i:
+			t[4*j]=q[8]
+			j+=1
+		q[1]=i
+	for a in 0..<n:
+		q[8+a]=allowed[a]
+	q[7]=n
+	return 1
+
+@export_abi
+pub fn te_script_finish(q: Slice[u32], edit t: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if q.len<520 or q[0]>t.len/4 or q[1]>q[0] or q[5]!=0: return false
+	var s=TT_SC_Common
+	if q[7]>0: s=q[8]
+	var i=q[1]
+	while i<q[0]:
+		t[i*4]=s
+		i+=1
+	return true
+
+// Return the target and next byte in the low and high halves. Zero is
+// refusal. The offsets borrowed here are relative to the original paragraph.
+@export_abi
+pub fn te_window(bounds: Slice[u32], origin, at, size, limit, width: u32) -> u64:
+	facets no_gc, fuel
+	if at>=size or width==0 or width>limit or width>size-at: return 0
+	if size-at<=limit: return as_u64(size)|(as_u64(size)<<32)
+	var lo: u32=0
+	var hi=bounds.len
+	while lo<hi:
+		let m=lo+(hi-lo)/2
+		if as_u64(bounds[m])<=as_u64(origin)+as_u64(at+limit): lo=m+1
+		else: hi=m
+	if lo==0 or lo==bounds.len or bounds[lo-1]<origin: return 0
+	let stop=bounds[lo-1]-origin
+	if stop<at: return 0
+	if stop>at: return as_u64(stop)|(as_u64(stop)<<32)
+	var next=bounds[lo]-origin
+	if next>size: next=size
+	return as_u64(at+width)|(as_u64(next)<<32)

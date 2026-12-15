@@ -110,7 +110,8 @@ fn core_pool_give_back(edit pool: CorePool, edit cells: Arena[CorePoolCell]) -> 
 	facets no_gc, fuel
 	// A Rust Entry<u64> occupies 24 bytes at the native pin.
 	if pool.live==0 and as_u64(pool.issued)*24>65536:
-		while cells.len>0:
+		let count=cells.len
+		for i in 0..<count:
 			cells.pop()
 		pool.issued=0
 		pool.free=CORE_NO_SLOT
