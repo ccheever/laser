@@ -50,8 +50,8 @@
     "residual": 423
   },
   "wasm32": {
-    "approved": 1740,
-    "total": 2175,
+    "approved": 1741,
+    "total": 2176,
     "residual": 435
   },
   "wasm_tests": 541,

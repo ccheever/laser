@@ -63,6 +63,15 @@
       "ledger/representatives.lsrk",
       "ledger/reduce.lsrk"
     ],
+    "controls": [
+      "controls/client.lsrk",
+      "controls/effect_controls.lsrk",
+      "controls/flex_keywords.lsrk",
+      "controls/read.lsrk",
+      "controls/families.lsrk",
+      "controls/mod.lsrk",
+      "controls/tests.lsrk"
+    ],
     "inline": [
       "inline/tags.lsrk",
       "inline/tape.lsrk",
@@ -90,6 +99,7 @@
     "captures": 0,
     "computed": 0,
     "ledger": 0,
+    "controls": 0,
     "inline": 0
   },
   "mode": [
@@ -202,7 +212,7 @@
       "006"
     ]
   },
-  "sha256": "d6f28d48744d10c1f8a76593137b262c3d73ef5d2fcadf336559ddd8989411f6",
+  "sha256": "607fb86b44e283a560f4649814260043d36a944b42f6125cc950328e87f46770",
   "shared": {
     "records": [
       "LcSpan",
@@ -248,14 +258,14 @@
     "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
   },
   "native": {
-    "approved": 4869,
-    "total": 6894,
-    "residual": 2025
+    "approved": 5081,
+    "total": 7148,
+    "residual": 2067
   },
   "wasm32": {
-    "approved": 4869,
-    "total": 6894,
-    "residual": 2025
+    "approved": 5081,
+    "total": 7148,
+    "residual": 2067
   },
   "commands": [
     "laser build $TMPDIR/schema/schema.lsrk --release --lean --static-lib $TMPDIR/schema/libschema.a --json",
@@ -269,19 +279,19 @@
   "failures": [],
   "coverage": {
     "scope": 102,
-    "claimed": 38,
+    "claimed": 45,
     "rungs": {
       "0": {
-        "files": 64,
-        "lines": 16174
+        "files": 57,
+        "lines": 13666
       },
       "1": {
         "files": 0,
         "lines": 0
       },
       "2": {
-        "files": 38,
-        "lines": 13768
+        "files": 45,
+        "lines": 16276
       },
       "3": {
         "files": 0,
@@ -298,12 +308,12 @@
         "lines": 3838
       },
       "partial": {
-        "files": 20,
-        "lines": 9643
+        "files": 27,
+        "lines": 12151
       },
       "untouched": {
-        "files": 64,
-        "lines": 16174
+        "files": 57,
+        "lines": 13666
       },
       "replayed": {
         "files": 1,
