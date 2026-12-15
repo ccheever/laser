@@ -1,0 +1,7 @@
+@export_abi
+pub fn test_base_number_state() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32, 8]=fixed_new()
+	if base_read_number(s: b"1", start: 0, edit state: state.as_mut_slice().take_mut(7))!=36: return false
+	if base_read_number(s: b"-", start: 1, edit state: state.as_mut_slice())!=19: return false
+	return base_read_number(s: b":[42]", start: 2, edit state: state.as_mut_slice())==9 and state[0]==4 and state[7]==0

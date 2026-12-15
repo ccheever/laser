@@ -28,7 +28,7 @@ os.environ["PATH"] = f"{tools}:" + os.environ["PATH"]
 laser = os.environ["LASER"]
 pin = os.environ.get("COMPILER_PIN", "dc92ac9bdf9c69cb80b57c2959c232341494323a")
 commands = []
-modules = ["text", "vector", "number", "order", "table", "codec", "json", "digest", "radix", "cursor", "checksum"]
+modules = ["text", "vector", "number", "order", "table", "codec", "json", "digest", "radix", "cursor", "checksum", "pull"]
 report = {
     "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     "compiler_pin": pin, "host": platform.platform(),
@@ -95,6 +95,8 @@ def check(name):
     commands = info["rung2"]["commands"]
     print(name, flush=True)
     vectors = run(bin_dir / "vectors", name)
+    if name == "pull":
+        assert run(bin_dir / "vectors", "powers").strip() in Path("pull.lsrk").read_text()
     count = vectors.count("pub fn test_base_replay_")
     assert count > 0
     (d / "vectors.lsrk").write_text(vectors)

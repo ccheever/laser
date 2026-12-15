@@ -154,7 +154,9 @@ fn vector() {
     }
 }
 include!("shared_vectors.rs");
+include!("pull_vectors.rs");
 fn main() {
+    if std::env::args().nth(1).as_deref()==Some("powers"){println!("{}",lit(&power_bytes()));return;}
     println!(
         "fn base_expected(a,b: Slice[u8]) -> bool:\n\tif b.len>a.len: return false\n\tfor i in 0..<b.len:\n\t\tif a[i]!=b[i]: return false\n\treturn true"
     );
@@ -165,6 +167,7 @@ fn main() {
         }
         "radix" => radix(),
         "cursor" => cursor(),
+        "pull" => number_vectors(),
         "checksum" => checksum(),
         "vector" => vector(),
         "number" => number(),

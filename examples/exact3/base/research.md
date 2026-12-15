@@ -267,3 +267,12 @@ in 004. Older snapshots remain unchanged. The audit records the known
 directory, with temporary outputs outside the checkout. It consumes no
 Exact3 Rust source. Rust supplies only independent answers and data
 verification. Keep LLVM ar and the target toolchain on PATH.
+
+[observed] Default serde_json 1.0.157 accumulates into a u64, then
+scales by powers of ten. A positive exponent that overflows i32 with
+nonzero significand fails on the overflowing digit, even if more digits
+follow. A negative one consumes the rest and produces signed zero.
+pull.lsrk commits the 309 powers as 2,472 immutable bytes. Rust verifies
+their bits. Each numeric result uses two u32 words so a token requires
+no allocation or second decimal conversion. The first replay passed
+120,038 native numeric cases including three million-digit inputs.
