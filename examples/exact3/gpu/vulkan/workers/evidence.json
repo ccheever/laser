@@ -1,0 +1,87 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "host": [
+    "Darwin",
+    "arm64"
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": [
+    {
+      "command": "$LASER build $W/wcore.lsrk --release --lean --emit-abi $W/abi --static-lib $W/libwcore.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name worker_bridge $W/abi/wcore.rs -L native=$W -lstatic=wcore -o $W/libworker_bridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --test $W/stock/src/lib.rs --cfg feature=\"surface-tests\" -o $W/stock/test",
+      "exit": 0
+    },
+    {
+      "command": "$W/stock/test --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --test $W/overlay/src/lib.rs --cfg feature=\"surface-tests\" -o $W/overlay/test --extern worker_bridge=$W/libworker_bridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$W/overlay/test --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $W/replay.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "kmutate thread_join.lsrk --root . --jobs 2 --timeout 45 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat thread_join.lsrk \"$S/thread_join.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $W/thread_join.tsv",
+      "exit": 0
+    },
+    {
+      "command": "kmutate kept.lsrk --root . --jobs 2 --timeout 45 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat kept.lsrk \"$S/kept.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $W/kept.tsv",
+      "exit": 0
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    }
+  ],
+  "rung1": {
+    "approved": 92,
+    "total": 109,
+    "residual": 17,
+    "sha256": "5452f685033219d0ccfd9b2bcf576de25aecdf2245857ffbf2f88ec1285212fa"
+  },
+  "rung2": {
+    "batch_steps": 387,
+    "joins": 16,
+    "tests": 28,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "native": {
+    "tests": [
+      "gv_worker_traces",
+      "kept::tests::a_batch_with_no_task_for_a_kept_thread_wakes_none",
+      "kept::tests::a_start_refused_ahead_of_a_batch_leaves_the_next_batch_to_the_asking_thread",
+      "kept::tests::a_task_that_panics_on_a_kept_thread_does_not_take_the_threads_with_it",
+      "kept::tests::a_thread_that_cannot_start_leaves_its_batch_to_the_asking_thread",
+      "kept::tests::an_end_by_a_deadline_leaves_a_thread_inside_its_task_for_a_later_end_to_join",
+      "kept::tests::an_end_by_a_deadline_retains_a_worker_in_thread_local_destruction",
+      "kept::tests::the_asking_thread_makes_what_no_kept_thread_has_begun",
+      "kept::tests::the_end_drops_what_waits_and_joins_what_runs",
+      "kept::tests::threads_are_made_once_to_seven_at_most_and_joined_at_the_end"
+    ],
+    "passed_per_side": 10
+  },
+  "mutations": {
+    "thread_join": 40,
+    "kept": 40
+  },
+  "rung3": false
+}

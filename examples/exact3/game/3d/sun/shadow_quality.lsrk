@@ -1,0 +1,16 @@
+from "types.lsrk" import G3Shadows
+
+// These numeric constants are also the public ABI of shadow_quality.
+@export_abi
+pub fn g3_sun_constant(index: u32) -> u32:
+	if index==0: return 0x40200000
+	if index==1: return 0x3f000000
+	if index==2: return 0x40c00000
+	if index==3: return 0x3dcccccd
+	return 0
+
+@export_abi
+pub fn g3_cascade_room(shadows: G3Shadows) -> u32:
+	if shadows.quality==0: return 0x40a00000
+	let gap: f32=3.25
+	return f32_to_bits(f32_from_bits(shadows.filter_radius)+gap)

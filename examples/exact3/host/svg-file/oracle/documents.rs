@@ -33,7 +33,7 @@ fn parse(s: &str) -> Result<Document, Error> {
                         words.extend([1, *id, *node_type as u32])
                     }
                     SvgOp::SetChildren { id, children } => {
-                        words.extend([3, *id, children.len() as u32]);
+                        words.extend([3, *id, u32::try_from(children.len()).unwrap()]);
                         words.extend(children);
                     }
                     SvgOp::AttachRoot { id } => words.extend([5, *id]),

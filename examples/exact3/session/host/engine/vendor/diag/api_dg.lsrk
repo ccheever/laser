@@ -1,6 +1,20 @@
 // Op 12 issues the reads. Op 4 consumes exactly that sequence of responses.
 fn dg_dispatch(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], op: u32, s, aux: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	if op==25: return dg_walk(s:, prefix: aux, edit w:, edit dst:)
+	if op==23:
+		let entry=dg_parse(edit p:, edit t:, edit b:, s:, code: 29)
+		if entry==0 or dg_count(t:, n: entry)!=3: return false
+		let name=dg_first(t:, n: entry)
+		let cls=dg_next(t:, n: name)
+		let sev=dg_next(t:, n: cls)
+		t[entry+7]=t[name+2]
+		t[entry+8]=t[cls+2]
+		t[entry+9]=t[sev+2]
+		if dg_class(b:, a: t[entry+8])==0 or dg_severity(b:, a: t[entry+9])==0: return false
+		let n=dg_new(edit p:, edit t:, edit b:, entry:, message: aux, parent: 0)
+		if n==0: return false
+		return dg_json(t:, b:, root: n, edit w:, edit dst:)
 	if op==21: return dg_files(edit p:, edit t:, edit b:, s:, edit w:, edit dst:)
 	if op>=30: return dg_builder(edit p:, edit t:, edit b:, op:, s:, aux:, edit w:, edit dst:)
 	if op==13: return dg_single(edit p:, edit t:, edit b:, s:, aux:, edit w:, edit dst:)
@@ -32,7 +46,10 @@ fn dg_dispatch(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], op: u32, 
 		return dg_json(t:, b:, root: n, edit w:, edit dst:)
 	let list=dg_catalog(edit p:, edit t:, edit b:, table: DG_TABLE)
 	if list==0: return false
-	if op==7 or op==8 or op==9 or op==15: return dg_archive(edit p:, edit t:, edit b:, list:, op:, data: s, edit w:, edit dst:)
+	if op==7 or op==8 or op==9 or op==15: return dg_archive(edit p:, edit t:, edit b:, list:, op:, data: s, metadata: aux, edit w:, edit dst:)
+	if op==24: return dg_schedule(t:, b:, list:, edit w:, edit dst:)
+	if op==26: return dg_declarations(t:, b:, list:, edit w:, edit dst:)
+	if op==27: return dg_sources(t:, b:, list:, data: s, edit w:, edit dst:)
 	if op==22: return dg_directories(edit p:, edit t:, edit b:, list:, s:)
 	if op==16: return dg_metadata(t:, b:, list:, edit w:, edit dst:)
 	if op==20:

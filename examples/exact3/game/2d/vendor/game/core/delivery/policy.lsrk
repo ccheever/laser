@@ -1,0 +1,86 @@
+// History checks the lifetime and seals forks before requesting a cut.
+// Give it an ordered view of the two immutable confirmed prefixes. The
+// order buffer contains (tag << 32) | row, valid only before release.
+record GcDeliveryPlan:
+	messages: u32
+	cues: u32
+	required: u64
+	written: u32
+	through: u64
+	full: u32
+	retain: u32
+
+fn gc_delivery_emission(item: u64) -> GcEmission:
+	var kind=GcOutbound.Message
+	if (item>>32)==1: kind=GcOutbound.Cue
+	if (item>>32)==2: kind=GcOutbound.Replayed
+	return GcEmission(kind:, row: GcHandle(slot: as_u32(item&4294967295), generation: 0))
+
+fn gc_delivery_tick(messages, cues: Slice[u8], mr, cr: Slice[u32], item: u64) -> u64:
+	let entry=gc_delivery_emission(item)
+	let i=entry.row.slot
+	match entry.kind:
+		GcOutbound.Message: return gc_delivery_message(data: messages, at: mr[i]).tick.value
+		GcOutbound.Cue: return gc_delivery_cue(data: cues, at: cr[i]).key.tick.value
+		GcOutbound.Replayed: return gc_delivery_cue(data: cues, at: cr[i]).key.tick.value
+
+fn gc_delivery_order(state: GcOutbox, messages, cues: Slice[u8], mr, cr: Slice[u32], confirmed, through: u64, policy: GcPolicy, edit order: Slice[u64]) -> GcDeliveryPlan:
+	facets fuel
+	var plan=GcDeliveryPlan(messages: 0, cues: 0, required: 0, written: 0, through:, full: 0, retain: 0)
+	var tag: u64=1
+	match policy:
+		GcPolicy.Staged: plan.retain=1
+		GcPolicy.Live: tag=1
+		GcPolicy.Replay: tag=2
+	if plan.retain==1: return plan
+	let cut=gc_outbox_confirmed(state:, messages:, cues:, mr:, cr:, confirmed:, all: false)
+	let m=cut.messages
+	let c=cut.cues
+	var needed: u64=0
+	if tag==1:
+		for i in 0..<m:
+			if messages.read_u64_le(mr[i])>=through: needed+=1
+	for i in 0..<c:
+		if cues.read_u64_le(cr[i])>=through: needed+=1
+	plan.required=needed
+	if needed>as_u64(order.len):
+		plan.full=1
+		return plan
+	plan.messages=m
+	plan.cues=c
+	if confirmed>through: plan.through=confirmed
+	// Normal histories are already ordered within each stream.
+	var a: u32=0
+	var b: u32=0
+	if tag==2: a=m
+	while a<m or b<c:
+		var item: u64=0
+		if b>=c or (a<m and messages.read_u64_le(mr[a])<=cues.read_u64_le(cr[b])):
+			item=as_u64(a)
+			a+=1
+		else:
+			item=(tag<<32)|as_u64(b)
+			b+=1
+		let tick=gc_delivery_tick(messages:, cues:, mr:, cr:, item:)
+		if tick<through: continue
+		// A restored list may be out of order. Resolve ties by tag
+		// (message before cue), retaining original order within a tag.
+		var at=plan.written
+		while at>0:
+			let before=order[at-1]
+			let prior=gc_delivery_tick(messages:, cues:, mr:, cr:, item: before)
+			if prior<tick or (prior==tick and before<item): break
+			order[at]=before
+			at-=1
+		order[at]=item
+		plan.written+=1
+	return plan
+
+@export_abi
+pub fn gc_delivery_plan(state: GcOutbox, messages, cues: Slice[u8], mr, cr: Slice[u32], confirmed, through: u64, mode: u32, edit order: Slice[u64]) -> GcDeliveryPlan:
+	facets fuel
+	if mode>2: return GcDeliveryPlan(messages: 0, cues: 0, required: 0, written: 0, through:, full: 2, retain: 1)
+	var policy=GcPolicy.Staged
+	if mode==0: policy=GcPolicy.Live
+	if mode==2: policy=GcPolicy.Replay
+	return gc_delivery_order(state:, messages:, cues:, mr:, cr:, confirmed:, through:, policy:, edit order:)

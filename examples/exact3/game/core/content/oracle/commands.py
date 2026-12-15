@@ -20,7 +20,7 @@ def replay(lines,literal):
 	if result.code!=expected: return false
 	var text: FixedArray[u8, 2048]=fixed_new()
 	let n=gc_content_command_text(r: result, nodes: nodes.as_slice(), spans: spans.as_slice(), names: {literal(names)}, stack: stack.as_slice(), edit dst: text.as_mut_slice())
-	return n==message.len and text.as_slice().eq_at(0, message)
+	return n==message.len and gc_content_same(a: text.as_slice().take(n), b: message)
 '''
     tests=[]
     for line in lines:

@@ -14,10 +14,11 @@ struct Level {
 struct Message {
     topic: String,
     n: u64,
+    valid: bool,
 }
 impl Message {
     fn value<T: From<u64>>(&self) -> Option<T> {
-        Some(T::from(self.n))
+        (self.topic == "elapsed" && self.valid).then(|| T::from(self.n))
     }
 }
 struct Messages(Vec<Message>);
@@ -66,15 +67,84 @@ pub fn record(w: &mut impl Write) {
         };
         writeln!(w, "check key {id} {code}").unwrap();
     }
+    use std::panic::{catch_unwind, AssertUnwindSafe};
     for sampled in [false, true] {
         for playing in [false, true] {
-            let mut pending = 7u64;
-            if sampled && playing {
-                charge(&mut pending, 750000000, 0)
+            for (initial, previous, now) in [
+                (7, 0, 750000000),
+                (0, 1, 0),
+                (1, 1, 1),
+                (u64::MAX, 1, 0),
+                (u64::MAX - 1, 0, 1),
+                (u64::MAX, 0, 1),
+            ] {
+                let mut pending = initial;
+                let result = catch_unwind(AssertUnwindSafe(|| {
+                    if sampled && playing {
+                        charge(&mut pending, now, previous);
+                    }
+                }));
+                let error = match result {
+                    Ok(()) => 0,
+                    Err(e) => {
+                        let reason = e
+                            .downcast_ref::<&str>()
+                            .copied()
+                            .or_else(|| e.downcast_ref::<String>().map(String::as_str))
+                            .unwrap();
+                        if reason.contains("subtract") {
+                            1
+                        } else {
+                            assert!(reason.contains("add"));
+                            2
+                        }
+                    }
+                };
+                writeln!(
+                    w,
+                    "pending {pending} {error} {initial} {previous} {now} {sampled} {playing}"
+                )
+                .unwrap();
             }
+        }
+    }
+    for position in [8, 9, 10, u32::MAX - 1, u32::MAX] {
+        for (start, delta, valid) in [
+            (u64::MAX - 1, 1, true),
+            (u64::MAX, 1, true),
+            (u64::MAX, 1, false),
+        ] {
+            let mut level = Level {
+                phase: Phase::Playing,
+                position,
+                elapsed_ns: start,
+                splits: vec![],
+            };
+            let input = Messages(vec![Message {
+                topic: "elapsed".into(),
+                n: delta,
+                valid,
+            }]);
+            let code = match catch_unwind(AssertUnwindSafe(|| tick(&mut level, &input))) {
+                Ok(()) => 0,
+                Err(e) => {
+                    let reason = e
+                        .downcast_ref::<&str>()
+                        .copied()
+                        .or_else(|| e.downcast_ref::<String>().map(String::as_str))
+                        .unwrap();
+                    if reason.contains("add") {
+                        u32::MAX - 1
+                    } else {
+                        assert!(reason.contains("unwrap"));
+                        u32::MAX - 2
+                    }
+                }
+            };
             writeln!(
                 w,
-                "check pending {pending} 7 0 750000000 {sampled} {playing}"
+                "level_limit {position} {start} {delta} {valid} {code} {} {}",
+                level.position, level.elapsed_ns
             )
             .unwrap();
         }
@@ -109,6 +179,7 @@ pub fn record(w: &mut impl Write) {
                     .map(|&i| Message {
                         topic: topics[i].into(),
                         n: 19,
+                        valid: true,
                     })
                     .collect(),
             );

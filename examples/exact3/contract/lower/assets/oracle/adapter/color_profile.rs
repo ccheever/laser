@@ -14,11 +14,14 @@ impl Lowerer<'_> {
             let mut text = String::new();
             for a in &p.attrs {
                 text.push_str(&a.name);
-                attrs.push(text.len() as u32);
+                attrs.push(u32::try_from(text.len()).expect("asset offset exceeds u32"));
                 if let Expr::Str(s, _) = &a.value {
                     text.push_str(s);
                 }
-                attrs.extend([text.len() as u32, matches!(a.value, Expr::Str(..)) as u32]);
+                attrs.extend([
+                    u32::try_from(text.len()).expect("asset offset exceeds u32"),
+                    u32::from(matches!(a.value, Expr::Str(..))),
+                ]);
             }
             let mut result = vec![0; p.attrs.len() + 3];
             let n =

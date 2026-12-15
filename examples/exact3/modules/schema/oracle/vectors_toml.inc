@@ -6,6 +6,25 @@ fn toml_cases() {
         vector("module_schema_from_toml",raw,schema.map(|v|serde_json::to_string(&v).unwrap()));
         vector("protocol_schema_from_toml",raw,protocol.map(|v|serde_json::to_string(&v).unwrap()));
     }
+    // U+0100 ends in 0x80, U+013F in 0xBF. Carets count bytes.
+    for bad in ["A","Ā","Ŀ","က","😀","AĀĿ😀"] {
+        check(&format!("slices='{bad}'\n"));
+        check(&format!("response_predicates='{bad}'\n"));
+    }
+    for bad in ["kind='bad'\npackage_id=1", "package_id=1\nkind='bad'", "slices=1\nproviders=false", "providers=false\nslices=1",
+                "slices=1\r\n", "slices=1\npackage_id=2", "package_id=2\nslices=1",
+                "slices=1\nkind='bad'", "kind='bad'\nslices=1", "slices=[]\nproviders=[{targets=7}]",
+                "slices=[{operations=5}]", "slices=[{name='Ā',operations=5}]", "slices=[{name='Ā',operations=5}]\r\n"] {
+        check(bad);
+    }
+    for n in ["0","1","4294967294","4294967295","4294967296","-1","9223372036854775807",
+              "9223372036854775808","18446744073709551615","18446744073709551616"] {
+        for (kind,field) in [("string","max_bytes"),("list","item={kind='int'},max_len"),
+                             ("int","min"),("float","max")] {
+            check(&format!("package_id='local/demo'\nkind='app-local'\nslices=[]\nproviders=[]\n\
+                [[shapes]]\nname='Choice'\nfields=[{{name='amount',type={{kind='{kind}',{field}={n}}}}}]\n"));
+        }
+    }
     // Exercise ModuleSchema directly, including serde error spans.
     let module_case=|raw:&str| vector("module_schema_from_toml",raw,
         ModuleSchema::from_toml(raw).map(|v|serde_json::to_string(&v).unwrap()));

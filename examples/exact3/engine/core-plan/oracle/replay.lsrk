@@ -104,7 +104,7 @@ fn cp_trace(data: Slice[u8]) -> u32:
 		if op==41:
 			if not cp_trace_armed(s:, saved:, nodes:, bytes:, undo:, key: key.take(ends[0]), expect: key.tail(ends[0])): return step*100+81
 			continue
-		if op>=37:
+		if op>=37 and op<=41:
 			if not cp_trace_private(s:, nodes:, bytes:, op:, key:, limit: ends[0], code: as_u32(msg[0])): return step*100+80
 			continue
 		if op==36:

@@ -1,0 +1,338 @@
+record GrPin:
+	tick: u64
+	slot: u32
+
+record GrKeeperState:
+	start: u64
+	spacing: u64
+	cap: u32
+	size: u32
+	allocated: u32
+	need: u32
+	assigned: u32
+	thins: u32
+
+// Request 1 compares the initial saves, 2 and 3 compare boundary chains,
+// 4 loads the predecessor pair, 5 folds, 6 compares post-tick saves.
+// Terminal values are 0 (equal), 7 (different) or a refusal number.
+record GrSearch:
+	request: u32
+	start: u64
+	end: u64
+	every: u64
+	low: u64
+	high: u64
+	tick: u64
+	limit: u64
+	left: u64
+	right: u64
+	comparisons: u64
+	folds: u64
+	steps: u64
+	frames: u32
+
+record GrParts:
+	headers: u32
+	recording: u32
+	hashed: u32
+	emitted: u32
+	crash: u32
+	pending: u32
+	code: u32
+	action: u32
+
+record GrFrame:
+	ordinal: u64
+	events: u32
+	code: u32
+	at: u32
+
+record GrGrowth:
+	code: u32
+	hashed: u32
+	checkpoint: u32
+	keep: u32
+	length: u64
+	end: u64
+	remaining: u64
+
+record GrRollbackReport:
+	code: u32
+	resimulated: u64
+	paused: u64
+	pages: u64
+	bytes: u64
+
+record GrProgress:
+	code: u32
+	clock: u64
+	frontier: u64
+	oldest: u64
+	slots: u64
+
+record GrHeld:
+	archive: u64
+	spilled: u64
+	copied: u64
+	copied_at: u64
+	over: u32
+	code: u32
+
+record GrSupply:
+	fed: u64
+	started: u32
+	code: u32
+	queue: u32
+
+record GrToken:
+	code: u32
+	written: u32
+	at: u32
+
+// A text part. Format 0 is empty, 1 identity, 2 hex, 3 u32,
+// 4 u64 and 5 a frame. Body indexes the still-borrowed UTF-8 line.
+record GrLine:
+	code: u32
+	tag: u32
+	required: u32
+	format: u32
+	body: u32
+	value: u64
+
+record GrDeclaration:
+	code: u32
+	args: u32
+
+record GrSpan:
+	code: u32
+	detail: u32
+	at: u32
+	tag: u32
+	required: u32
+	body: u32
+	end: u32
+
+// Request 1 restores the retained boundary, 2 drives one staged tick,
+// 3 rolls back the original world, 4 publishes the staged checkpoints.
+record GrAttempt:
+	request: u32
+	code: u32
+	rewind: u32
+	undo_frame: u32
+	advance: u32
+	stalls: u32
+	flags: u32
+	original: u64
+	old_frontier: u64
+	frontier: u64
+	clock: u64
+	begin: u64
+	slots: u64
+	window: u64
+	steps: u64
+	failed_tick: u64
+	failed_end: u64
+
+record GrReceipt:
+	code: u32
+	args: u32
+	size: u32
+	first: u32
+	second: u32
+	third: u32
+
+// Slot selectors run from low to high nibble. 1..4 select fields,
+// 5 inserts the save version, 6 wraps the requested child.
+record GrCause:
+	code: u32
+	slots: u32
+	child: u32
+	version: u32
+
+record GrFrames:
+	left: u32
+	right: u32
+	request: u32
+	index: u32
+
+record GrProbe:
+	code: u32
+	value: u64
+	folds: u64
+
+record GrExample:
+	request: u32
+	index: u32
+	names: u32
+	code: u32
+	value: u64
+	ok: u32
+
+record GrRule:
+	policy: u32
+	pause: u32
+	every: u64
+	args: u32
+	store: u32
+	code: u32
+
+record GrCursor:
+	request: u32
+	since: u64
+	first: u64
+	next: u64
+	code: u32
+
+// Borrowed rows. Tick and ordinal identify a frame, offsets identify its
+// event range in the capsule event table. GD_NONE denotes an absent loan.
+record GrFrameView:
+	tick: u64
+	ordinal: u64
+	tag: u32
+	name: u32
+	first: u32
+	count: u32
+	code: u32
+
+record GrRecordView:
+	tick: u64
+	first: u32
+	count: u32
+	present: u32
+	hash: u64
+	emitted: u64
+	chain: u64
+
+record GrCapsule:
+	start: u64
+	end: u64
+	every: u64
+	records: u32
+	checkpoints: u32
+	saved: u32
+	pending: u32
+	crashed: u32
+	original: u32
+
+record GrLookup:
+	low: u32
+	high: u32
+	index: u32
+	more: u32
+
+record GrValidation:
+	code: u32
+	last: u64
+	count: u64
+	anchors: u64
+	tick: u64
+	chain: u64
+	write: u64
+
+record GrIdentity:
+	code: u32
+	logic: u64
+	content: u64
+
+record GrTextPart:
+	written: u32
+	tick: u64
+	events: u32
+	code: u32
+
+record GrEmit:
+	tag: u32
+	required: u32
+	record_index: u32
+	frame: u32
+	save: u32
+	stage: u32
+
+record GrCheckpoints:
+	code: u32
+	comparisons: u64
+
+record GrArchive:
+	tick: u64
+	hash: u64
+	emitted: u64
+	chain: u64
+	hashed: u32
+	digest: u32
+	frames: u32
+	pos: u32
+	code: u32
+	at: u32
+	why: u32
+
+record GrPlay:
+	tick: u64
+	to: u64
+	steps: u64
+	next: u32
+	request: u32
+
+record GrChunk:
+	index: u32
+	request: u32
+	offset: u64
+	length: u64
+	digest: u64
+
+record GrQueue:
+	count: u32
+	ordinal: u64
+	tag: u32
+	append: u32
+	code: u32
+
+record GrCommit:
+	end: u64
+	length: u64
+	chain: u64
+	record_index: u32
+	save_index: u32
+	publish: u32
+	checkpoint: u32
+
+record GrConfirmation:
+	request: u32
+	tick: u64
+	through: u64
+	staged: u32
+	index: u32
+	flags: u32
+
+record GrRun:
+	request: u32
+	tick: u64
+	target: u64
+	steps: u64
+	restore: u32
+	halted: u32
+
+record GrShapeDiff:
+	code: u32
+	id: u64
+
+record GrWalk:
+	node: u32
+	kind: u32
+	count: u32
+	id: u64
+	empty: u32
+	code: u32
+
+record GrDeclared:
+	tag: u32
+	fingerprint: u64
+	start: u32
+	end: u32
+	code: u32
+	at: u32
+	why: u32
+
+// Stable object index into the caller's checkpoint or frame loans.
+record GrTickSlot:
+	tick: u64
+	index: u32

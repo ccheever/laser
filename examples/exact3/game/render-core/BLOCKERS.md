@@ -390,3 +390,69 @@ parent triggers LSR1003. See [the proposal](tail-length.rfc.md).
   dispatch and a non-exhaustive host camera. The original zero-shift
   cases call new::<2> and new::<3> and distinguish the signs of zero.
   Preserve the explicit f32 zero in rc_view_build.
+
+## Shader table and snippets
+
+* The public ShaderKeys field is a Rust BTreeMap. The fixture
+  tests/key_refusals.rs removes a selection through keys.0 directly,
+  with no method on the containing type. To reproduce, construct
+  ShaderKeys::default(), call keys.0.insert(selection, row) and then
+  keys.0.clear(). Neither mutation reaches a K call. K decodes and
+  validates the wire table and checks stale keys. Rust retains the
+  map, provenance, resident renderer slots and callback errors. A new
+  resident table needs an opaque owner at that public boundary.
+* Call ShaderSnippet::new on a Data record with two fields and pass
+  the fields reversed. T::shape() supplies the reflected Rust names and
+  order. Those type witnesses are still provided by the registry.
+  The 32-bit field mask cannot represent a 33rd independent flag.
+  rc_snippet_pack refuses that request before writes.
+* Lean failed with `unit.function 39 failed Lean cutpoint check`
+  for the loop `for i in 0..<slots*4:` in rc_snippet_pack. Binding
+  the product to lanes first passed. The sibling blend function and
+  the Wasm bundle replay showed the same symptom. The desired form
+  is the direct bounded product after the widened capacity check.
+
+## Spatial observer and store
+
+The native and Wasm builds accept RcBox3. The remaining boundary is
+the live order observer. Reproduce by reading the entry.key owner in
+src/order.rs and running the unchanged tests/unit/cull_edits.rs
+mixed_chunks_emit_forward_with_linear_span_copies and
+narrow_batches_seek_the_first_overlapping_band. Both construct the
+Rust ChunkBox and Band layouts directly. The latter switches seek
+strategy to catch a scan of every prefix. Serializing an entire chunk
+for each query loses that bound. The current adapter calls K for each
+visited band, its box and its run transition. The Rust observer still
+owns the binary seek, entries, callbacks and publishing the spans.
+Store::sync_spatial also passes mutable chunks, order and the observer
+into List::rekey. The same &[Entry] ownership reproducer above applies.
+Until the order observer can lend a stable K directory across these
+callbacks, spatial.rs and spatial/store.rs stay partial.
+
+The spatial replay also tried to pass dst.as_mut_slice().take(20) to
+an edit Slice[u32] argument. The compiler reports LSR0105, expected
+MutSlice[u32], found Slice[u32]. Separate arrays of length 20 and 21
+test both sides. I would like a checked mutable prefix with the same
+exclusive loan.
+
+## Geometry users and producer layers
+
+Reproduce the remaining geometry boundary with tests/unit/reaches.rs
+and src/records/geometry.rs WorldUsers::Many. The existing renderer
+stores a KeySet of ViewKey and exposes iterators borrowing the live
+set. Its keys and cached reach values still need a K owner shared
+with the records and frame groups. The native ABI cannot return a
+Rust iterator over the live keys. The current K reach is computed
+on a cache miss, with the map retained in Rust.
+
+For layers run the mips::narrow_partial_chains_upload_each_row_once_and_leave_the_layer_queue_empty
+case. Producer::layer(&mut self, binding, layer) returns a mutable
+slice whose lifetime is tied to a dynamically dispatched producer.
+The upload calls it again after every possible intervening write.
+A cached loan or an enqueue-time snapshot would return stale pixels.
+The adapter lends the current bytes per operation. The host still owns
+the queue, registration lookup and command handles. rc_layers_write
+and the existing mirror ABI reject loans longer than u32::MAX. The
+binding reproducer is u32::try_from(src.len()) on a larger slice,
+which returns LaserError::OverflowTrap. Splitting that loan while
+keeping a single dirty publication remains open.

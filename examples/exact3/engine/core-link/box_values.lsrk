@@ -1,0 +1,15 @@
+// Return signed i32 bits or the first unrepresentable u32. Exact uses
+// only 64 (point units) and 100 (hundredths of a percent).
+@export_abi
+pub fn cl_units(bits, scale: u32) -> u64:
+	if scale!=64 and scale!=100: return 4294967296
+	if (bits&0x7fffffff)>=0x7f800000: return 4294967296
+	let n=f32_from_bits(bits)
+	let factor=i64_to_f64(as_i64(scale))
+	let value=f32_to_f64(n)*factor
+	var adjusted=value+0.5
+	if value<0.0: adjusted=value-0.5
+	let result=f64_to_i64_sat(adjusted)
+	if result< -2147483648 or result>2147483647: return 4294967296
+	if f64_to_f32(i64_to_f64(result)/factor)!=n: return 4294967296
+	return as_u64(as_u32(result))

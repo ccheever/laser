@@ -5,10 +5,13 @@ from pathlib import Path
 import re
 import sys
 
+sys.dont_write_bytecode = True
+from paths import inventory
+
 g = Path(__file__).resolve().parents[1]
 out = Path(sys.argv[1])
-with (g / 'coverage.csv').open() as f:
-    files = {r['rust_path']: int(r['rust_lines']) for r in csv.DictReader(f)}
+rows = inventory()
+files = {r['rust_path']: int(r['rust_lines']) for r in rows}
 with (g / 'GROUPS.tsv').open() as f:
     plan = list(csv.DictReader(f, delimiter='\t'))
 assert set(plan[0]) == {'group', 'paths', 'needs', 'ready', 'state'}
@@ -64,11 +67,7 @@ for entry in plan:
             print(group, 'has no join manifest. Checking top-level sources', *names)
             append(directory, names)
 assert len(assigned) == len(files) == 166 and sum(files.values()) == 55081
-rows = re.findall(r'^\| (\w+) \| `([^`]+\.rs)` \| (\w+) \| (\d+) \|$',
-                  (g / 'PLAN.md').read_text(), re.M)
-assert len(rows) == len(assigned)
-assert {f'game/core/{p}': who for who, p, _, n in rows} == assigned
-assert all(files[f'game/core/{p}'] == int(n) for who, p, _, n in rows)
+assert {r['rust_path']: r['notes'] for r in rows} == assigned
 (out / 'sources.json').write_text(json.dumps([str(p.relative_to(g)) for p in sources]))
 with (out / 'joined.lsrk').open('w') as stream, (out / 'locations').open('w') as locations:
     line = 1

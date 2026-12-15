@@ -1,0 +1,173 @@
+@export_abi
+pub fn test_cp_sites_refusals() -> u32:
+	var p: FixedArray[u32, 36]=fixed_new()
+	var dst: FixedArray[u32, 9]=fixed_new()
+	dst[0]=998
+	let none=CP_SITES_NONE
+	if cp_sites_query(p:p.as_slice(),code:b"",op:1,id:0,a:0,b:0,edit dst:dst.as_mut_slice())!=1: return 1
+	for i in 0..<11: p[2*i+1]=26
+	p[0]=1
+	p[24]=none
+	p[26]=none
+	p[27]=none
+	if cp_sites_query(p:p.as_slice(),code:b"",op:255,id:0,a:0,b:0,edit dst:dst.as_mut_slice())!=1: return 2
+	if cp_sites_query(p:p.as_slice(),code:b"",op:4,id:1,a:0,b:0,edit dst:dst.as_mut_slice())!=1: return 3
+	if cp_sites_query(p:p.as_slice(),code:b"",op:7,id:0,a:none,b:0,edit dst:dst.as_mut_slice().take_mut(4))!=2: return 4
+	if dst[0]!=998: return 5
+	if cp_sites_query(p:p.as_slice(),code:b"",op:7,id:0,a:none,b:0,edit dst:dst.as_mut_slice().take_mut(5))!=0: return 6
+	if dst[0]!=1 or dst[1]!=0: return 7
+	p[30]=1
+	if cp_sites_valid(p:p.as_slice(),bytes:0): return 8
+	p[30]=0
+	p[33]=2
+	if cp_sites_valid(p:p.as_slice(),bytes:0): return 9
+	p[33]=0
+	p[26]=0
+	if cp_sites_query(p:p.as_slice(),code:b"",op:7,id:0,a:none,b:0,edit dst:dst.as_mut_slice())!=0: return 10
+	if dst[0]!=1: return 11
+	if cp_sites_mount(w:44,id:none,ty:0)!=1: return 12
+	if cp_sites_mount(w:43,id:0,ty:0)!=2: return 13
+	if cp_sites_mount(w:44,id:0,ty:1)!=0: return 14
+	if cp_sites_mount(w:1,id:none,ty:0)!=0: return 15
+	if cp_sites_inspect(p:p.as_slice(),n:26,w:44,flags:1)!=1: return 16
+	if cp_sites_inspect(p:p.as_slice(),n:26,w:44,flags:7)!=2: return 17
+	if cp_sites_inspect(p:p.as_slice(),n:26,w:44,flags:15)!=12: return 18
+	if cp_sites_inspect(p:p.as_slice(),n:26,w:44,flags:31)!=4: return 19
+	if cp_sites_inspect(p:p.as_slice(),n:26,w:14,flags:0)!=8: return 20
+	if cp_sites_inspect(p:p.as_slice(),n:26,w:none,flags:0)!=16: return 21
+	if cp_sites_push(p:p.as_slice(),at:26,top:8,edit dst:dst.as_mut_slice())!=none: return 22
+	dst[0]=1
+	if cp_sites_promote(ids:dst.as_slice().take(1),bytes:0,edit p:p.as_mut_slice())!=1: return 23
+	if p[35]!=0: return 24
+	dst[0]=0
+	if cp_sites_promote(ids:dst.as_slice().take(1),bytes:0,edit p:p.as_mut_slice())!=0: return 25
+	if p[35]!=1: return 26
+	if cp_sites_promote(ids:dst.as_slice().take(0),bytes:0,edit p:p.as_mut_slice())!=0: return 27
+	if p[35]!=0: return 28
+	if cp_sites_domain(closed:false,themed:dst.as_slice())!=0: return 29
+	if cp_sites_domain(closed:true,themed:dst.as_slice().take(1))!=1: return 30
+	dst[1]=1
+	if cp_sites_domain(closed:true,themed:dst.as_slice().take(2))!=2: return 31
+	if cp_sites_report(prior:false,flags:8) or not cp_sites_report(prior:false,flags:12) or not cp_sites_report(prior:true,flags:0): return 32
+	p[12]=1
+	p[13]=26
+	p[26]=none
+	if cp_sites_valid(p:p.as_slice(),bytes:0): return 33
+	return 0
+
+@export_abi
+pub fn test_cp_sites_links() -> u32:
+	if cp_sites_word(b"\xff")!=CP_SITES_NONE: return 1
+	if cp_sites_word(b"hidden")!=1 or cp_sites_word(b"hidden\x00")!=0: return 2
+	if cp_sites_word(b"dd")!=44 or cp_sites_word(b"dl")!=43: return 3
+	if cp_sites_may_emit_none(b"\x02\x03\x00\x00\x00\x28"): return 4
+	if not cp_sites_may_emit_none(b"\x03\x28"): return 5
+	if not cp_sites_may_emit_none(b"\xff"): return 6
+	if not cp_sites_may_emit_none(b"\x02\x03\x00\x00"): return 7
+	var sizes: FixedArray[u32, 2]=fixed_new()
+	sizes[0]=1
+	sizes[1]=16
+	if not cp_visibility_selected(keys:b"astyle.visibility",sizes:sizes.as_slice()): return 8
+	if cp_visibility_selected(keys:b"style.visibility2",sizes:sizes.as_slice()): return 9
+	sizes[0]=17
+	sizes[1]=0
+	if cp_visibility_selected(keys:b"style.visibility\x00",sizes:sizes.as_slice()): return 13
+	if cp_sites_axes(linked:false,axes:3)!=0 or cp_sites_axes(linked:true,axes:2)!=2: return 10
+	if cp_sites_control_id(id:1,count:1)!=CP_SITES_NONE or cp_sites_control_id(id:1,count:2)!=1: return 11
+	if not cp_bound_overflow(key:65569,scan:1) or cp_bound_overflow(key:65569,scan:0) or cp_bound_overflow(key:65570,scan:1): return 12
+	var p: FixedArray[u32, 86]=fixed_new()
+	p[0]=1
+	p[1]=26
+	p[2]=3
+	p[3]=36
+	p[4]=1
+	p[5]=81
+	p[6]=1
+	p[7]=82
+	p[8]=1
+	p[9]=85
+	p[26]=CP_SITES_NONE
+	p[28]=1
+	p[30]=3
+	p[36]=65656
+	p[39]=1
+	p[66]=3
+	p[82]=CP_SITES_NONE
+	p[83]=CP_SITES_NONE
+	if cp_hidden_label(p:p.as_slice(),n:26): return 14
+	p[8]=0
+	if not cp_hidden_label(p:p.as_slice(),n:26): return 15
+	p[66]=4
+	if cp_hidden_label(p:p.as_slice(),n:26): return 16
+	if cp_sites_scoped(p:p.as_slice(),code:b"\x02\x03"): return 17
+	p[27]=CP_SITES_NONE
+	p[28]=3
+	p[30]=2
+	p[36]=65537
+	p[41]=2
+	p[43]=1072693248
+	p[51]=65567
+	if cp_sites_frame_height(p:p.as_slice(),n:26,port:true)!=64: return 18
+	p[51]=65656
+	if cp_sites_frame_height(p:p.as_slice(),n:26,port:true)!=0: return 19
+	return 0
+
+@export_abi
+pub fn test_cp_sites_completions() -> u32:
+	var p: FixedArray[u32, 51]=fixed_new()
+	var dst: FixedArray[u32, 9]=fixed_new()
+	for i in 0..<11: p[2*i+1]=26
+	let none=CP_SITES_NONE
+	p[0]=1
+	p[2]=1
+	p[3]=36
+	p[23]=1
+	p[24]=none
+	p[26]=none
+	p[27]=none
+	p[28]=1
+	p[30]=1
+	p[36]=65741
+	p[37]=1
+	p[38]=none
+	if cp_sites_placeholder(p:p.as_slice(),n:26)!=none: return 1
+	p[38]=0
+	if cp_sites_placeholder(p:p.as_slice(),n:26)!=0: return 2
+	if cp_sites_foreground_text(p:p.as_slice(),n:26): return 3
+	p[50]=1
+	if not cp_sites_foreground_text(p:p.as_slice(),n:26): return 4
+	p[36]=14
+	if cp_sites_foreground_text(p:p.as_slice(),n:26): return 5
+	if cp_sites_native_paragraph(p:p.as_slice(),id:0,edit dst:dst.as_mut_slice())!=0 or dst[0]!=1: return 6
+	p[35]=1
+	if cp_sites_native_paragraph(p:p.as_slice(),id:0,edit dst:dst.as_mut_slice())!=0 or dst[0]!=0: return 7
+	p[35]=0
+	p[36]=33
+	if cp_sites_next_tag(p:p.as_slice(),n:26,start:0)!=0 or cp_sites_next_tag(p:p.as_slice(),n:26,start:1)!=none: return 8
+	p[28]=0
+	p[39]=43
+	if cp_sites_defaults(p:p.as_slice(),n:26,order:none,regional:true,edit dst:dst.as_mut_slice())!=1: return 9
+	if cp_sites_defaults(p:p.as_slice(),n:26,order:9,regional:false,edit dst:dst.as_mut_slice())!=0: return 10
+	if dst[0]!=2 or dst[4]!=9 or dst[8]!=10: return 11
+	p[30]=0
+	p[28]=2
+	if cp_sites_selected_layout_kind(p:p.as_slice(),code:b"",n:26,flags:65535,rows:0)!=none: return 12
+	if cp_sites_selected_layout_kind(p:p.as_slice(),code:b"",n:26,flags:65535,rows:131072)!=12: return 13
+	p[22]=1
+	if cp_sites_selected_layout_kind(p:p.as_slice(),code:b"",n:26,flags:65535,rows:131072)!=0: return 14
+	if cp_sites_selected_layout_kind(p:p.as_slice(),code:b"",n:26,flags:1,rows:131072)!=1: return 15
+	p[28]=4
+	if cp_sites_selected_layout_kind(p:p.as_slice(),code:b"",n:26,flags:66815,rows:0)!=4: return 16
+	if cp_sites_selected_layout_kind(p:p.as_slice(),code:b"",n:26,flags:65535,rows:2097152)!=0: return 17
+	if cp_sites_default(edit dst:dst.as_mut_slice())!=0: return 18
+	if dst[0]!=0 or dst[1]!=0 or dst[2]!=none or dst[3]!=0 or dst[4]!=0 or dst[5]!=none or dst[6]!=0 or dst[7]!=0: return 19
+	var msg: FixedArray[u8, 32]=fixed_new()
+	if cp_sites_diagnostic(kind:8,name:b"dd",edit dst:msg.as_mut_slice())!=25 or not msg.as_slice().eq_at(0,b"value.prop.semanticTag.dd"): return 20
+	if cp_sites_diagnostic(kind:16,name:b"",edit dst:msg.as_mut_slice())!=22: return 21
+	if cp_sites_diagnostic(kind:1,name:b"start",edit dst:msg.as_mut_slice())!=16 or not msg.as_slice().eq_at(0,b"value.prop.start"): return 22
+	if cp_sites_diagnostic(kind:1,name:b"start",edit dst:msg.as_mut_slice().take_mut(15))!=none: return 23
+	if cp_sites_diagnostic(kind:8,name:b"\xff",edit dst:msg.as_mut_slice())!=none: return 24
+	p[30]=1
+	if cp_sites_query(p:p.as_slice(),code:b"",op:36,id:0,a:0,b:0,edit dst:dst.as_mut_slice())!=0 or dst[0]!=0 or dst[1]!=0: return 25
+	if cp_sites_query(p:p.as_slice(),code:b"",op:36,id:0,a:1,b:0,edit dst:dst.as_mut_slice())!=0 or dst[0]!=none or dst[1]!=none: return 26
+	return 0
