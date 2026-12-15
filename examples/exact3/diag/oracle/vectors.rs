@@ -484,4 +484,9 @@ fn reviewer() {
         let files = &[FixtureFile {path:"p",bytes}];
         send(17,&pack(files),b"",rust::catalog::show_files(files).as_bytes());
     }
+    for msg in [r"\f", r"\u000c", r"\r"] {
+        let wire = base.replace("probe", msg);
+        let d = serde_json::from_str::<Diagnostic>(&wire).unwrap();
+        send(5, wire.as_bytes(), b"", &json(&d));
+    }
 }

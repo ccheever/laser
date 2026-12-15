@@ -15,3 +15,4 @@ bridge.lsrk	45	fixes==0	false	A failed dg_append sets p.err. The immediately fol
 ingest.lsrk	12	<	<=	base_toml returns a negative error or a word count including the 13-word root even on empty input. Zero is unreachable.
 build.lsrk	105	list==0	false	On shape failure the list index is zero. The initialized sentinel has no first child, so the loop is skipped and the function still returns zero.
 api_dg.lsrk	66	false	true	Op 10 reads only the immutable DG_TABLE. Its row count is within the committed ID budget, so the over-budget return is unreachable for these bytes.
+ingest.lsrk	46	r.bad	false	A failed first dg_part returns span 0. dg_integer rejects its empty slice before any allocation or observable write.

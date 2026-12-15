@@ -109,3 +109,8 @@ pub fn test_dg_frame_storage() -> bool:
 	p=dg_state()
 	p.free=32
 	return dg_catalog(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), table: frame)==0 and p.err==1
+
+pub fn test_dg_conversion_precedence() -> bool:
+	facets no_gc, fuel
+	// Rust deserializes a before z. Both values exceed u64.
+	return dg_compile_case(op: 28, table: b"z=99999999999999999999\na=99999999999999999999", s: b"", status: 8589934617, want: b"")
