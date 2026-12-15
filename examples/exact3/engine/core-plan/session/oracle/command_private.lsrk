@@ -183,3 +183,21 @@ pub fn test_cp_delivery_during_walk() -> bool:
 	msg[0]=41
 	if cp_session_scene(edit walk:, bottom: s.anchor_end, op: 69, text: b"", children: ids.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return false
 	return msg[1]==42 and walk.at(0)==91 and walk.at(1)==19
+
+pub fn test_cp_action_calls() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u64,7]=fixed_new()
+	var rows: FixedArray[u64,3]=fixed_new()
+	var dest: FixedArray[u8,9]=fixed_new()
+	var stores: FixedArray[u64,3]=fixed_new()
+	for i in 1..<6: msg[i]=1
+	rows[1]=0x900000000
+	let pair=b"\x06\x02\x00\x00\x00\x03\x03"
+	rows[2]=as_u64(pair.len)
+	let short=b"\x09\x00\x00\x21\x22\x22\x00\x00\x00\x00\x28"
+	let wrong=b"\x09\x00\x00\x21\x05\x22\x00\x00\x00\x00\x28"
+	let length=b"\x09\x00\x00\x21\x02\x22\x00\x00\x00\x00\x28"
+	if cp_session_values(code: short, loans: pair, rows: rows.as_slice(), edit msg: msg.as_mut_slice(), edit stores: stores.as_mut_slice(), edit output: dest.as_mut_slice())!=12: return false
+	if cp_session_values(code: wrong, loans: pair, rows: rows.as_slice(), edit msg: msg.as_mut_slice(), edit stores: stores.as_mut_slice(), edit output: dest.as_mut_slice())!=12: return false
+	if cp_session_values(code: length, loans: pair, rows: rows.as_slice(), edit msg: msg.as_mut_slice(), edit stores: stores.as_mut_slice(), edit output: dest.as_mut_slice())!=0: return false
+	return msg[0]==1 and msg[1]==9 and msg[6]==0 and stores[2]==5 and dest[0]==0 and dest.as_slice().read_u64_le(1)==0x4000000000000000

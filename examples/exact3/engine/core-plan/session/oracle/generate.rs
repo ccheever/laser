@@ -69,8 +69,10 @@ impl Seed {
 }
 
 include!("command_generate.rs");
+include!("call_generate.rs");
 
 fn main() {
+    differential_calls();
     differential_emits();
     differential_commands();
     differential_pool();

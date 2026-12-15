@@ -1539,3 +1539,22 @@ Pending writes now keep only exceptional values in Rust on submission.
 Op 31 projects a value into the borrowed view on first use. Both the
 primitive and pooled comparisons check the four lookup words after
 each step. The mounted trace distinguishes first use from publication.
+
+## Calls in bounded actions
+
+The session reuses the vendored core-eval call roster, UTF-16
+length, substring search and rounding functions. It projects
+each stack value directly from the K heap. The input byte range
+ends at the string's own length even if another operand follows.
+A helper returns an index before the number writer borrows the
+heap exclusively. Keeping both string slices alive through the
+write produced LSR1003. A list's count needs no element walk.
+Unsupported calls leave every effect provisional.
+
+The lowering comparison used seed da7a55c01506 and checked one
+million calls against exact_core_eval::run, including 100,000
+list operations. The two indexOf batches found 138,075 matches
+and 61,925 misses. One batch requires an astral prefix. Comparing
+result bytes preserved 95,383 negative zeros. The mounted check
+also requires the provider's action id, executed reads, ordered
+stores and last-write PCs for all 28 additional actions.

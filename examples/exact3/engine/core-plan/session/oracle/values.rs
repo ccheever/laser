@@ -128,5 +128,33 @@ component App:
     run(&effects,0,&[]);
     for text in ["confirm","字","zero\0byte"] {run(&effects,1,&[Value::str(text)]);}
     run(&effects,2,&[]);
+    let calls=contract::compile(r#"component App:
+  state size = 0
+  state position = 0
+  state yes = false
+  state another = false
+  action measure(input: string, key: string):
+    size = input.length
+    position = input.indexOf(key)
+  action edges(input: string, key: string):
+    yes = input.startsWith(key)
+    another = input.endsWith(key)
+  action search(input: string, key: string):
+    yes = input.includes(key)
+    another = input.isEmpty()
+  action bounds(input: number):
+    size = floor(input)
+    position = ceil(input)
+  action nearest(input: number):
+    size = round(input)
+  view:
+    text "ok"
+"#).unwrap();
+    for (input,key) in [("",""),("","abc"),("😀abc","a"),("字é","é"),("zero\0byte","zero"),("aaaa","aa")] {
+        for id in 0..3 {run(&calls,id,&[Value::str(input),Value::str(key)]);}
+    }
+    for input in [-1.5,-0.5,-0.,0.5,2.25] {
+        for id in 3..5 {run(&calls,id,&[Value::Number(input)]);}
+    }
     if std::env::var_os("CP_TRACE_NUMBERS").is_some() {eprintln!("K value finish");}
 }

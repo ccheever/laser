@@ -831,6 +831,13 @@ the canonical Value to the loan and the key and cumulative byte
 offset to the rows. Restore the header and retry on the same
 snapshot.
 
+Call instructions use the core-eval roster and the current value
+stack. K handles length and isEmpty for strings and lists, includes,
+startsWith, endsWith and indexOf for strings and floor, ceil and
+round for finite numbers. String positions count UTF-16 code units.
+The result is a computed value with no borrowed input identity.
+A wrong tag, a missing operand or an unsupported call returns 12.
+
 Only publish on status 0. Read the effect count and byte count from
 the first two words. Each effect has a destination, cumulative
 canonical end and packed action/PC. A store targets a slot. A command

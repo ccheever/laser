@@ -598,7 +598,7 @@ def generated(run, rust, work):
     scan += code[code.index("#[derive(Clone, Copy, Debug)]\npub(crate) enum Value"):code.index("/// Rank settled roots")]
     (work / "scan.rs").write_text(scan)
     shutil.copy(Path(__file__).with_name("generate.rs"), work)
-    for name in ("action_generate.rs", "command_generate.rs"):
+    for name in ("action_generate.rs", "command_generate.rs", "call_generate.rs"):
         shutil.copy(Path(__file__).with_name(name), work)
     run(2, "rustc", "--edition=2024", "-Copt-level=2", *flags, work / "generate.rs",
         "-L", work / "abi", "-lstatic=session", "-o", work / "generate", cwd=rust)

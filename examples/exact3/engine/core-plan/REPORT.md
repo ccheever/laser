@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,770 and 3,254 production K lines respectively. All twenty
+and session, 1,770 and 3,295 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through b6a8643bd7. The
 lead answered their notes without changing the shared layout. All
@@ -52,14 +52,14 @@ and clock faults ran before both compiler changes.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 40/40 native and wasm32 | 2,490 operations in 35 traces plus five private tests |
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 358/358 native and wasm32 | 8,423 operations in 286 traces, 71 private tests and one provider test |
+| Session owner | 387/387 native and wasm32 | 8,554 operations in 314 traces, 72 private tests and one provider test |
 | Session portable subset | Node passed | 263 launch and modal cases at 0e414392be |
-| Native session adapter | 8,423/8,423 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
+| Native session adapter | 8,554/8,554 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
 | Joined graph | 13/13 | Eleven groups through op 122 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,169 references in 328 LLP documents |
 
-Lean certified 672/1,344 sites on the index trace, 5,320/8,604 on the
-session trace and 7,847/15,489 on the joined helpers. Focused replay evidence is separate from the
+Lean certified 672/1,344 sites on the index trace, 5,382/8,693 on the
+session trace and 7,869/15,538 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
@@ -956,3 +956,17 @@ The rebuilt adapter passed 457 plan tests and failed only
 All outcomes and the census bytes matched the stock run. The
 cost suite passed 25 and ignored six. Held bytes were unchanged
 at 154,968 for one row and 81,683,052 for 10,000 rows.
+
+## Calls in bounded actions
+
+K handles length, isEmpty, includes, startsWith, endsWith,
+indexOf, floor, ceil and round in the value action path. Includes
+and indexOf currently accept text. Rounding accepts finite inputs.
+The generic evaluator still handles unsupported cases. A million
+calls matched, including UTF-16 indices, 100,000 list operations
+and 95,383 negative zero results. Native and wasm32 each passed
+387/387. The eleven-group build passed 13/13. Mounted replay
+matched 8,554/8,554 with 57 value actions, 92 stores and six
+commands. The two component checks and both the kept-order and
+allocation checks passed. The full package results immediately
+above apply to the source split before these calls.

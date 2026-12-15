@@ -177,7 +177,9 @@ fn cp_session_evaluate(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8]
 			roots[id]=slot
 			continue
 		var err: u32=0
-		if values and op==13:
+		if values and op==33:
+			err=cp_session_call(edit frame:, edit mem: mem.as_mut_slice(), edit h: heap.as_mut_slice(), edit w: writer, id: as_u32(head)>>8, n: as_u32(arg))
+		else if values and op==13:
 			// The lowered operand is a plan type id. Record construction
 			// takes its field count, independently of the borrowed bytes.
 			let key=(as_u64(op)<<32)|arg

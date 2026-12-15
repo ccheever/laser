@@ -10,7 +10,8 @@ def evaluator():
     selections = {
         "types": "CeWriter CeSize CeFrame",
         "strings": "CE_BAD CE_LONG CE_SPACE CE_UNCHANGED ce_width ce_scalar ce_valid ce_rank "
-                   "ce_writer ce_byte ce_copy ce_put ce_match",
+                   "ce_writer ce_byte ce_copy ce_put ce_match ce_length ce_index_of",
+        "calls": "ce_round_op",
         "numbers": "CE_NAN CE_INF CE_ABS",
         "value": "ce_end ce_value_len ce_valid_value ce_word ce_value_number ce_text_cmp ce_checked_length ce_check_value",
         "locale": "ce_is",

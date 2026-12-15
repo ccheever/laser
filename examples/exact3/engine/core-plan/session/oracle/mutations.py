@@ -783,3 +783,11 @@ EDITS.update({
     'borrowed_pooled': ('msg[3]=found.value\n\t\t\tif cp_session_owned(found):','msg[3]=found.value\n\t\t\tif not cp_session_owned(found):'),
     'borrowed_hidden': ('msg[1]=0\n\t\t\t\tmsg[3]=5','msg[1]=found.pending\n\t\t\t\tmsg[3]=5'),
 })
+
+EDITS.update({
+    'call_utf16': ('if tag==2: size=ce_length', 'if tag==14: size=ce_length'),
+    'call_count': ('tag!=2 and tag!=14: return CE_BAD\n\t\tvar size=', 'tag!=2 or tag!=14: return CE_BAD\n\t\tvar size='),
+    'call_suffix': ('if id==35: start=a.len-b.len','if id==34: start=a.len-b.len'),
+    'call_contains': ('mem:, value: index>=0)', 'mem:, value: index>0)'),
+    'call_round': ('rounded=ce_round_op(id:, raw:)', 'rounded=ce_round_op(id: 5, raw:)'),
+})

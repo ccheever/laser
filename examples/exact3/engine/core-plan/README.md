@@ -98,9 +98,9 @@ words. Before evaluation K checks typed parameters and capture rules
 against the declared plan schema. The same evaluator checks writes, derives
 and replies before publication. K selects the last submitted value for
 each slot and finds the proposed router. Op 112 evaluates bounded
-mixed actions, including record construction and command arguments,
-and reports original
-input loans for unchanged stores. K tracks the active action and
+mixed actions, including record construction, command arguments,
+text and list lengths, string searches and finite rounding. It reports
+original input loans for unchanged stores. K tracks the active action and
 last write PCs. Hook callbacks, larger actions and graph settlement
 still use Rust. The reharvest counts K evaluations and stores. The adapter
 selects journal lines at mount, settlement and list feedback through
