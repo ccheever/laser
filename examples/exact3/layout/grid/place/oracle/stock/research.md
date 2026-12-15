@@ -95,3 +95,31 @@ The [line microbenchmark](linux/bench.csv) took 243.10% longer at the
 median of ten pairs. These shared-host results include boundary calls
 and result transfers. They do not isolate K code generation or justify
 replacing the shipping Rust solver.
+
+## Mutation checks
+
+The [additional sample](linux/kmutate.tsv) uses kmutate with seed 1,
+four faults per implementation file and two workers. I staged the group,
+the parent oracle scripts and shared.lsrk in scratch. For the six files
+in SOURCES the command was `python3 oracle/recheck.py place` from the
+staged grid root. For owner.lsrk it was `cd place && ./check.sh owner`.
+Each command passed on the unchanged copy. No fault survived among the
+28 sampled. The sample is separate from the 36 targeted cases.
+
+The [five proposal mutations](mutations.tsv) independently omit the
+ordered batch, wide words, cursors, inline coverage and block coverage.
+The same prefix test rejected each one specifically on the queue length
+assertion. Run `python3 oracle/stock/mutations.py` from place.
+
+## Earlier harness failures
+
+The previous independent draft hit a stale native link twice with
+`rust-lld: error: undefined symbol: laser_host__ko7_GdPlace_d71f35874ff6ed35_align`.
+Each overlay now links in a fresh Cargo target. A mutation anchor in that
+draft failed with `AssertionError: [('span: s.auto_span', 2)]` because
+two sites matched. The integrated runner requires one match per anchor
+and all 36 passed that check. The first isolated copy for kmutate omitted
+a parent Python module and failed before seeding with
+`ModuleNotFoundError: No module named 'replay'`. Staging the parent
+oracle scripts fixed the harness. No draft result contributes to
+the group totals.
