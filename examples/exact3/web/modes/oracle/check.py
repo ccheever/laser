@@ -57,6 +57,9 @@ def main():
     if mode!='k':
         evidence['rustc']=run('rustc','--version').strip()
         harvest()
+        from measure import driver,bench
+        if mode=="bench": return bench(run,work)
+        if mode=="generate": return print(driver(run,work,True))
     path=Path('oracle/fixtures.tsv')
     if mode=='harvest': path.write_text(captured(work))
     rows=(Path('oracle/vectors.tsv').read_text()+path.read_text()).splitlines()

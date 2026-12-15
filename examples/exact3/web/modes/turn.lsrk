@@ -63,6 +63,10 @@ fn web_modes_splice(source, key, replacement: Slice[u8], enabled, step: u32, edi
 	web_modes_put(edit dst:, edit p:, s:source.tail(at))
 	return p
 
+fn web_modes_limit(size: u32) -> u32:
+	if size>4294966783: return 4294967295
+	return size+512
+
 @export_abi
 pub fn web_modes_turn(enabled, simple, pins, platforms: u32, source: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
@@ -71,8 +75,7 @@ pub fn web_modes_turn(enabled, simple, pins, platforms: u32, source: Slice[u8], 
 	var code: FixedArray[u8,256]=fixed_new()
 	var left: Arena[u8]=arena_new(0)
 	var right: Arena[u8]=arena_new(0)
-	if source.len>4294966783: return -1
-	let limit=source.len+512
+	let limit=web_modes_limit(source.len)
 	for i in 0..<limit:
 		if not left.push(0) or not right.push(0): return -1
 	var size=source.len
