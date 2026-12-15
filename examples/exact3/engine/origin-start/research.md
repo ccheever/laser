@@ -33,7 +33,7 @@ match on non-exhaustive Refused. Unknown tags now cross as family zero.
 
 ## Start, posting and close
 
-[observed] A request frame fits in 19 u64 words. A separate launching
+[observed] A request frame fits in 20 u64 words, including the host arithmetic mode. A separate launching
 cursor distinguishes the two empty polls. K asks for a new clock sample
 only once opening work was accepted. The asynchronous path samples worker
 termination after marking the door and before draining. An in-flight
@@ -97,9 +97,9 @@ Operator rejections can include compiler errors and traps. Neither
 campaign is exhaustive.
 
 [observed] On arm64 macOS with the updated compiler, the medians in
-[the paired baseline](oracle/baseline.csv) are 161.70 ns per Rust call
-and 74.90 ns per K call including the boundary. Observed ranges were
-154.51–182.57 ns and 71.71–82.73 ns respectively. Rust requested 433
+[the paired baseline](oracle/baseline.csv) are 172.60 ns per Rust call
+and 76.46 ns per K call including the boundary. Observed ranges were
+169.96–188.74 ns and 75.90–81.63 ns respectively. Rust requested 433
 bytes across seven allocation or reallocation events per call. The K
 caller requested 92 bytes once. These are cumulative requests, not live
 or peak memory. The K path validates twice, once for sizing and once
@@ -113,14 +113,49 @@ This machine cannot run Linux strace or the /proc thread count. Runtime
 checks remain at residual Lean sites. The ABI does not protect against
 a driver forging private state or supplying an unrelated completion.
 
+## Audit regressions
+
+[observed] A custom selector returning `diary` for the `notes` input exposed
+a real mismatch. The adapter reported `StartRefused { name: "notes", ... }`
+on the selected account partition. Rust checks the selected declaration
+and names `diary`. The driver now takes the name from the checked plan
+for K responses 5 and 6. The regression builds both the partition and
+account-source cases, asserts the exact name and reason and fails if
+catalog construction or the opener runs.
+
+[observed] The earlier ABI trusted frame length, and a counter increment
+at its maximum could trap before a refusal was returned. Explicit
+checked and wrapping transitions now cover the arithmetic of both Rust
+profiles. End accounting requests the engine's counts in Rust order,
+stopping before the next callback on overflow. The native checks exercise
+a deadline outside Instant's range, counter overflow, a report without
+an outstanding post, a second end and transfer of the real worker.
+Private K cases check short frames and arithmetic at both limits.
+Release wrapping is exercised in K by setting the frame mode directly.
+
+[observed] The generator compared one million account inputs across the
+free function and wrapper. It found 255,568 successes, 181,819 relative
+bases and 562,613 bad keys. A second stream used the same generator for
+one million refusal messages and retry decisions. Inputs include opaque
+base bytes, controls, non-ASCII scalars, empty parts and 63, 64 and 65
+byte keys. Neither this generator nor the fixed vectors allocate buffers
+larger than the ABI. The plan decoder remains a dependency callback.
+
 ## Final verification
 
+[observed] The full check ran from a Git archive with no lane variables.
+The K-only command ran there with `RUST_TREE` unset. A SHA-256 digest over
+archive paths and contents matched before and after the checks and the
+benchmark. This run used macOS arm64. Linux execution remains unverified.
+
 [observed] With the compiler identified in [evidence.json](evidence.json),
-Lean approved 152 of 272 sites in the joined library and retained 120
-checks. The wasm32 replay including tests approved 847 and retained 149.
-All 239 tests passed on optimized native, forced-check sanitizers,
+Lean approved 203 of 285 sites in the joined library and retained 82
+checks. The wasm32 replay including tests approved 945 and retained 135.
+All 243 cases passed on optimized native, forced-check sanitizers,
 Pilot and wasm32. The final [operator sample](mutation-results.tsv)
-rejected 200 of 200 with no timeout, and every named fault had a
-runtime witness. The final native integration passed 41 origin-start
-and 65 auth-door tests. The observed runs of the fixture suite are
-repetitions and do not increase those totals.
+rejected 200 of 200 with no timeout. Each of 20 named semantic faults
+had a runtime witness. Injecting an early error into each of the 19
+generated K entry points, one per process, failed its designated test.
+The unmodified suites with ordinary bindings matched the stock test
+names and outcomes for 41 origin-start and 65 auth-door tests. Repeated
+observer and control runs do not increase those totals.

@@ -17,9 +17,33 @@
     },
     {
       "rung": 2,
+      "command": "cargo test --locked --offline -p exact-origin-start",
+      "exit": 0,
+      "passed": 41,
+      "ignored": 0,
+      "provider": "Rust"
+    },
+    {
+      "rung": 2,
+      "command": "cargo test --locked --offline -p exact-auth-door",
+      "exit": 0,
+      "passed": 65,
+      "ignored": 0,
+      "provider": "Rust"
+    },
+    {
+      "rung": 2,
       "command": "cargo test --locked --offline -p exact-origin-start --test observed --test observed_flat",
       "exit": 0,
       "passed": 41,
+      "ignored": 0,
+      "provider": "Rust"
+    },
+    {
+      "rung": 2,
+      "command": "cargo test --locked --offline -p exact-origin-start --test state -- --exact boundaries selected_directory",
+      "exit": 0,
+      "passed": 2,
       "ignored": 0,
       "provider": "Rust"
     },
@@ -54,20 +78,20 @@
       "rung": 2,
       "command": "$LASER test $S/replay.lsrk",
       "exit": 0,
-      "passed": 239
+      "passed": 243
     },
     {
       "rung": 2,
       "command": "$LASER build $S/replay.lsrk --release --target=wasm32 --lean -o $S/replay.wasm",
       "exit": 0,
-      "approved": 847,
-      "residual": 149
+      "approved": 945,
+      "residual": 135
     },
     {
       "rung": 2,
-      "command": "node oracle/wasm.js $S/replay.wasm 239",
+      "command": "node oracle/wasm.js $S/replay.wasm 243",
       "exit": 0,
-      "passed": 239
+      "passed": 243
     },
     {
       "rung": 2,
@@ -86,10 +110,10 @@
         "timeout": "test_ost_widths",
         "new clock": "test_ost_wait_intervals",
         "opening": "test_ost_wait_intervals",
-        "post": "test_ost_verdict_0",
+        "post": "test_ost_frame_limits",
         "give back": "test_ost_verdict_0",
         "delivery": "test_ost_drain",
-        "untaken": "test_ost_verdict_0",
+        "untaken": "test_ost_frame_limits",
         "close debts": "test_ost_async",
         "close receipt": "test_ost_async",
         "end count": "test_ost_async",
@@ -101,6 +125,14 @@
       "command": "cargo test --locked --offline -p exact-origin-start --test observed --test observed_flat",
       "exit": 0,
       "passed": 41,
+      "ignored": 0,
+      "provider": "K adapter"
+    },
+    {
+      "rung": 2,
+      "command": "cargo test --locked --offline -p exact-origin-start --test state -- --exact boundaries selected_directory",
+      "exit": 0,
+      "passed": 2,
       "ignored": 0,
       "provider": "K adapter"
     },
@@ -132,18 +164,59 @@
       "vectors": 22
     },
     {
+      "rung": 2,
+      "command": "cargo test --locked --offline -p exact-origin-start --test generated -- --nocapture",
+      "exit": 0,
+      "passed": 1,
+      "ignored": 0,
+      "seed": 30415944481,
+      "valid": 255568,
+      "relative": 181819,
+      "invalid_key": 562613,
+      "messages": 1000000
+    },
+    {
+      "rung": 3,
+      "command": "cargo test --offline --locked -p exact-origin-start --no-run --message-format=json --test flat_link --test harvest --test reasons --test start --test state",
+      "exit": 0,
+      "skipped_entries": {
+        "ost_path_header": "harvest --exact harvest",
+        "ost_path_size": "harvest --exact harvest",
+        "ost_path": "harvest --exact harvest",
+        "ost_width": "harvest --exact harvest",
+        "ost_message": "reasons --exact harvest_reasons",
+        "ost_capacity": "reasons --exact harvest_reasons",
+        "ost_retry": "reasons --exact harvest_reasons",
+        "ost_install": "state --exact boundaries",
+        "ost_admit": "state --exact boundaries",
+        "ost_reader": "state --exact boundaries",
+        "ost_launch": "state --exact boundaries",
+        "ost_run": "state --exact boundaries",
+        "ost_notify": "state --exact boundaries",
+        "ost_hand": "state --exact harvest_state",
+        "ost_writer": "state --exact harvest_state",
+        "ost_deadline": "state --exact harvest_state",
+        "ost_time": "start --exact promises::a_pump_with_nothing_queued_returns_waiting_and_changes_nothing",
+        "ost_decode": "flat_link --exact a_flat_origin_links_only_its_envelope_reader",
+        "ost_reason": "start --exact accounts::an_account_directory_refuses_an_installation_origin_before_any_file"
+      },
+      "refused": 19
+    },
+    {
       "rung": 3,
       "command": "cargo test --locked --offline -p exact-origin-start",
       "exit": 0,
       "passed": 41,
-      "ignored": 0
+      "ignored": 0,
+      "provider": "K adapter"
     },
     {
       "rung": 3,
       "command": "cargo test --locked --offline -p exact-auth-door",
       "exit": 0,
       "passed": 65,
-      "ignored": 0
+      "ignored": 0,
+      "provider": "K adapter"
     },
     {
       "rung": 2,
@@ -181,17 +254,21 @@
       "exit": 0
     }
   ],
-  "parity": 239,
+  "parity": 243,
+  "coverage": {
+    "files": 12,
+    "lines": 4573
+  },
   "lean": {
-    "approved": 152,
-    "residual": 120
+    "approved": 203,
+    "residual": 82
   },
   "vectors": {
     "vectors.tsv": 46,
     "reasons.tsv": 77,
     "state.tsv": 22
   },
-  "source_sha256": "8a17155258f8d9613ed0cc9319ce8639f72b19568abef2133151f2fc6d0c2f08",
+  "source_sha256": "9511786d8a06e7fa889c8da0f41ed505ac8a56f68728e2584f8846e502217b1f",
   "account_workloads": {
     "rust": {
       "command": "cargo test --locked --offline -p exact-origin-start --test cost_inputs --no-run --message-format=json",
