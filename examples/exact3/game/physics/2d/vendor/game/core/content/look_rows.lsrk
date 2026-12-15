@@ -18,9 +18,6 @@ record GcContentInstall:
 	used: u32
 	slot: u32
 
-fn gc_look_rows_work(rows: GcLookRows) -> GcLookRows:
-	return rows
-
 fn gc_content_same(a, b: Slice[u8]) -> bool:
 	facets fuel
 	if a.len!=b.len: return false
@@ -301,3 +298,48 @@ pub fn gc_look_part_read(bytes: Slice[u8], expected: u64, ids: Slice[u64], codec
 		pos=pos+4+k
 	r.at=used
 	return r
+
+// A projection for the external LookPart ABI and the in-module Rust tests.
+// Each row carries type, key, payload span and spelling span in that order.
+@export_abi
+pub fn gc_content_part_unpack(bytes: Slice[u8], edit entries: Slice[u64]) -> GcLookPart:
+	facets fuel
+	var r=gc_look_part_decode(bytes)
+	if r.code!=0: return r
+	if r.count>entries.len/4:
+		r.code=8
+		return r
+	var pos: u32=20
+	for i in 0..<r.count:
+		let j=i*4
+		entries[j]=bytes.read_u64_le(pos)
+		entries[j+1]=bytes.read_u64_le(pos+8)
+		let n=bytes.read_u32_le(pos+16)
+		entries[j+2]=(as_u64(n)<<32)|as_u64(pos+20)
+		pos=pos+20+n
+		let k=bytes.read_u32_le(pos)
+		entries[j+3]=(as_u64(k)<<32)|as_u64(pos+4)
+		pos=pos+4+k
+	return r
+
+@export_abi
+pub fn gc_content_part_pack(description, checksum: u64, entries: Slice[u64], pool: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if entries.len%4!=0: return 0
+	var w=GcContentWriter(pos: 0, code: 0, names: true)
+	if not gc_content_word(edit w:, edit dst:, x: description, n: 8): return 0
+	if not gc_content_word(edit w:, edit dst:, x: checksum, n: 8): return 0
+	if not gc_content_word(edit w:, edit dst:, x: as_u64(entries.len/4), n: 4): return 0
+	for i in 0..<entries.len/4:
+		let j=i*4
+		if not gc_content_word(edit w:, edit dst:, x: entries[j], n: 8): return 0
+		if not gc_content_word(edit w:, edit dst:, x: entries[j+1], n: 8): return 0
+		if not gc_content_string(edit w:, edit dst:, text: pool, span: entries[j+2], raw: true, name: false): return 0
+		if not gc_content_string(edit w:, edit dst:, text: pool, span: entries[j+3], raw: false, name: false): return 0
+	return w.pos
+
+@export_abi
+pub fn gc_look_rows_work(comparisons, decodes: u64, probes: u32, decode: bool) -> GcLookRows:
+	var work=GcLookRows(count: 0, used: 0, comparisons: comparisons+as_u64(probes), decodes:)
+	if decode: work.decodes=work.decodes+1
+	return work

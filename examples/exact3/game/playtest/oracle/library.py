@@ -7,13 +7,13 @@ base_encode64 gr_search gr_search_at gr_answer gr_refusal
 idp_size idp_validate idp_pick idp_rasterize_geometry_id
 """.split())
 
-def joined():
+def joined(extra=()):
     src = '\n'.join(Path(f).read_text() for f in Path("modules").read_text().split())
     # fields precedes number in the native and Wasm join.
     src = src.replace('from "fields.lsrk" import base_Decimal, base_Width', '')
     src = src.replace('pub record ', 'record ')
     result = {}
-    roots = set(external)
+    roots = set(external).union(extra)
     # Keep export markers on their definitions during selection.
     pieces = re.split(r'(?m)(?=^(?:@export_abi )?(?:pub )?(?:fn|record|sum|const) \w+)', src.replace('@export_abi\n','@export_abi '))
     for piece in pieces:

@@ -15,7 +15,7 @@ def execute(*args):
 
 def run(seed):
     i, line = seed
-    label, before, after = line.split("|")
+    label, before, after = line.replace("\\n", "\n").replace("\\t", "\t").split("|")
     stem = "schema_test" if label == "schema" else "replay"
     source = (d / (stem + ".lsrk")).read_text()
     assert before in source and before != after

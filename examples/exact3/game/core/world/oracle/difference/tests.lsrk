@@ -1,0 +1,13 @@
+
+pub fn test_gc_resource_difference_limits() -> bool:
+	facets no_gc
+	var bytes: FixedArray[u8, 13]=fixed_new()
+	let high: u64=4294967296
+	if gc_resource_difference(left: 0, right: high, edit labels: bytes.as_mut_slice().take_mut(12))!=2: return false
+	if gc_resource_difference(left: high, right: 0, edit labels: bytes.as_mut_slice().take_mut(0))!=2: return false
+	if gc_resource_difference(left: high, right: high, edit labels: bytes.as_mut_slice().take_mut(0))!=0: return false
+	if gc_resource_difference(left: high+1, right: 1, edit labels: bytes.as_mut_slice().take_mut(0))!=1: return false
+	for i in 0..<13:
+		if bytes[i]!=0: return false
+	if gc_resource_difference(left: high, right: 0, edit labels: bytes.as_mut_slice())!=7: return false
+	return bytes[0]==112 and bytes[12]==116

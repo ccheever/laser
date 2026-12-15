@@ -19,7 +19,12 @@ fn port(file: &File) -> Value {
     if let Err(e) = contract_lower::check_collection_port(file) {
         data.push_str(e.id);
         data.push_str(&e.message);
-        words.extend([0, e.id.len() as u32, e.id.len() as u32, data.len() as u32]);
+        words.extend([
+            0,
+            u32::try_from(e.id.len()).expect("projection exceeds u32"),
+            u32::try_from(e.id.len()).expect("projection exceeds u32"),
+            u32::try_from(data.len()).expect("projection exceeds u32"),
+        ]);
         words.extend(coords(e.span));
     }
     json!(["port", decls, names[0], names[1], data, words])
@@ -273,8 +278,8 @@ fn describe(file: &File, rows: &mut BTreeSet<String>) {
                             .unwrap()
                             .0;
                         meta.extend([
-                            start as u32,
-                            text.len() as u32,
+                            u32::try_from(start).expect("projection exceeds u32"),
+                            u32::try_from(text.len()).expect("projection exceeds u32"),
                             u32::from(!path.is_empty()),
                             kind as u32,
                         ]);

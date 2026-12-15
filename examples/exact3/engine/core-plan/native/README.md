@@ -97,23 +97,34 @@ its ABI cost. It cannot establish integrated performance parity.
 
 ## Current ownership
 
-The 886 lines of production K implement the checks, reader decisions,
-target map, arithmetic, interaction stack and policy resolution. The
-table above names destinations. The default-build adapter has 203 lines
-for native tables and 269 for presentation. It still owns const host
-descriptors, traversal of plan bindings, projected domains and site facts,
-temporary buffer allocation, conversion to Rust errors and publication
-as a boxed result. Its replacement modules contain no calls back into
-the original two modules. Calls to code, sites, style selection and core
-still read those groups' Rust inputs. The host builds and passes the
-typed plan. It retains the strings and all publication storage.
+The eight implementation files contain 1,078 lines of K. K selects the
+reader slots, requests the properties and domain facts, validates the
+values, formats public reader errors and directs scene insertion. It owns
+the packed command map, including the minimum node per name. It selects
+declarations and builds ordered policies, including interaction, gesture
+stack, timing, layout, rotation and handle decisions. The map uses linear
+lookup. Building it with many distinct names takes quadratic time.
 
-The mounted exact_native callback table, the conversion from carried
-properties to row inputs, collection of each node's last declared id,
-and installation in exact_scene::Sides remain integration work.
-The default build exercises the hostless API. The isolated leaf tests
-and private K tests exercise native-only behavior separately.
-Neither row claims complete ownership or credit for another group's tests.
+The adapter lends storage and projects typed data from the original
+plan, code, sites, core, scene and selection owners. It calls their
+accessors and converts K replies to the required Rust types, including
+enum tags, static diagnostic names, Admission counters, side-table
+insertions and boxed policies. It also grows the map buffers on a K
+capacity reply. No call goes back into either replaced module. The
+session and scene retain their objects and release them at retirement.
+The K build consumes only the shared schema, this directory and its
+committed dependencies.
+
+The Rust constructor and mask accessor remain const. Before compiling
+the adapter, oracle/config.rs runs the release K library for all 256
+masks. Its output supplies the masks and slot table. The adapter binds
+those slots to typed forwarding functions. The probe compares every
+mask and public callback presence with the original const constructor.
+The default and exact_native plus exact_scene_admission probes count
+calls through the generated bindings for each runtime observation.
+Both compare to unmodified crate modules. A separate run substitutes
+a fallback at each entry and must change just that answer. The const
+observation in each probe instead omits the generated table result.
 
 ### Calling the fragments
 
@@ -133,13 +144,16 @@ committed join fragments omit providers listed in NOTES.md.
   mode, enter key, autocomplete, autocorrect and spellcheck. Its first
   eleven words follow FieldHints. The disabled mask represents smart
   quotes, smart dashes and text replacement, in low-bit order.
-  Reader failures return a property id or a transport or token status.
-  Throw away staged rows on failure. An absent reader leaves the row alone.
+  cp_native_property enumerates requests. cp_native_mounted returns a
+  property id or status in the low word and a publication bit above it.
+  cp_native_error returns the required byte count on a short buffer.
+  The FieldHints bridge reproduces even writes made before an error.
+  Publish scene rows only on success. An absent reader leaves the row alone.
 * Command storage starts with two zero words and a separate byte pool.
   Reserve one end and node pair per unique target. Status 1 denotes
   malformed input, 2 insufficient space. Retry with enlarged storage.
   A lookup returns presence in bit 32 and a full-width node number.
-* Give each node a fresh zeroed row of 75 u32 words. Apply styles in
+* Give cp_presentation_build 75 u32 words per node. It resets the rows. Apply styles in
   declaration order. The first 11 words follow CpPresentation, with
   2 for no selection and zero for absent rotation. Relative offsets
   11, 15, 55 and 65 address axis and angle, four ordinary timings,
@@ -150,6 +164,10 @@ committed join fragments omit providers listed in NOTES.md.
   in the low 32. Consume ids in order only on success. Invalid handles
   use the same return scheme and pairs of node and offending property.
   The caller owns reservation and reclamation for all these slices.
+* Timing results compare NaNs by class. All other floating-point
+  comparisons use exact bits, including the sign of zero. The generated
+  comparison runs one million rounds at seed 0x607a8d44. It also tries
+  every Unicode scalar and rejects malformed UTF-8 before parsing.
 
 ## Running
 
@@ -175,7 +193,9 @@ include and library link. It compares binary and test names, outcomes
 and the emitted census SHA-256. A failure on both sides still fails
 the command. Logs survive in the reported build directory.
 
-The Rust harness has 610 lines for vectors, 134 for the release ABI
-and 32 for the benchmark, separate from the 472 adapter lines.
-The replay helpers have 339 lines of K before generated calls. See
-research.md for what each comparison covers and what it cannot show.
+The Rust scaffolding includes 610 lines for vector harvesting, 534
+for generation, 268 for the probe, 21 for dispatch, 134 for the
+release ABI and 32 for benchmarking. The adapters contain 287 lines
+for native tables, 319 for mounted calls and 319 for presentation.
+The K replay helpers have 487 lines before generated calls. None of
+these counts contributes to coverage. See research.md for limits.

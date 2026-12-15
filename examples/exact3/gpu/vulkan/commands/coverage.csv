@@ -1,0 +1,12 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/vulkan/src/encode.rs,723,src,partial,2,commands.lsrk,"K classifies frames, handles skipped acquisition and chooses ASTC and BC7 zero blocks. Rust still schedules transfer and render commands."
+gpu/vulkan/src/render.rs,441,src,partial,2,commands.lsrk,K converts viewport coordinates. Rust retains render bindings and draw emission.
+gpu/vulkan/src/compute.rs,129,src,untouched,0,,Compute dispatch requires object bindings and hazard flushes on a real encoder.
+gpu/vulkan/src/ffi/compute.rs,68,src,untouched,0,,"Native compute pipeline, binding and dispatch calls."
+gpu/vulkan/src/ffi/commands.rs,249,src,untouched,0,,"Pool reuse, command recording and release require a Vulkan context."
+gpu/vulkan/src/ffi/copies.rs,241,src,untouched,0,,Copy and draw calls take native buffers and images.
+gpu/vulkan/src/ffi/encode.rs,194,src,untouched,0,,Command buffer and barrier submission require native handles.
+gpu/vulkan/src/ffi/borrowed.rs,131,src,partial,2,commands.lsrk,K checks the single shared presentation condition. Rust still owns diagnostic text and image submission.
+gpu/vulkan/src/ffi/borrowed/tests.rs,190,test,untouched,0,,Synthetic sequences cover the predicate. The original ignored pixel and lifetime case needs a driver.
+gpu/vulkan/tests/support/draw_states.rs,453,test,untouched,0,,Draw-state comparison requires the actual render encoder and validation trace.
+gpu/vulkan/tests/support/tests.rs,139,test,untouched,0,,Integrated device cases require a live queue and registration.

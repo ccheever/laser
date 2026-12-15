@@ -68,3 +68,27 @@ fn dash_current(pieces: Arena[DashPiece],w: DashWalk) -> DashPiece:
 fn dash_endpoint(pieces: Arena[DashPiece],c: DashMeasured,first: bool) -> DashPiece:
 	if first: return pieces.at(c.first)
 	return pieces.at(c.past-1)
+
+// A large path arrives in whole-verb loans. Staging copies the transport
+// only. The metered walk still decides when to inspect each tag.
+fn dash_stage(q: Slice[u64],edit staged: Arena[gp_Verb]) -> bool:
+	facets no_gc, fuel
+	return dash_load_verbs(q:,limit: DASH_MAX_ITEMS,edit staged:)
+
+fn dash_load_verbs(q: Slice[u64],limit: u32,edit staged: Arena[gp_Verb]) -> bool:
+	facets no_gc, fuel
+	if q.len<14 or q[13]>as_u64((q.len-14)/4): return false
+	let n=as_u32(q[13])
+	if as_u64(staged.len)+as_u64(n)>as_u64(limit): return false
+	for i in 0..<n:
+		if not staged.push(dash_verb(q:,pos: i+1)): return false
+	return true
+
+fn dash_extent(q: Slice[u64],staged: Arena[gp_Verb]) -> bool:
+	if q.len<14: return false
+	if staged.len!=0: return q[13]==as_u64(staged.len)
+	return q[13]<=as_u64((q.len-14)/4)
+
+fn dash_authored(q: Slice[u64],staged: Arena[gp_Verb],pos: u32) -> gp_Verb:
+	if staged.len!=0: return staged.at(pos-1)
+	return dash_verb(q:,pos:)

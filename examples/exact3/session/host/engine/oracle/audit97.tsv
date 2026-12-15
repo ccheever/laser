@@ -1,0 +1,19 @@
+file	line	class	was	became	result	seconds	source
+journal.lsrk	17	1	not ok or tag==26	true	refused	17	if not ok or tag==26: return 0
+journal.lsrk	37	1	!=	==	refused	13	if state.len!=5 or not ok: return 0
+journal.lsrk	54	1	expected!=99 and expected!=actual	false	refused	16	if expected!=99 and expected!=actual: return 4
+actions.lsrk	7	1	tag==0	false	refused	12	if tag==0: return 70
+actions.lsrk	35	1	result==0	true	refused	23	if result==0: return 40
+actions.lsrk	78	1	state.len!=5	false	SURVIVED	16	if state.len!=5: return 90
+storage.lsrk	20	1	r==SE_INVALID or bytes>4294967294	false	SURVIVED	13	if r==SE_INVALID or bytes>4294967294: return SE_NONE
+storage.lsrk	81	1	previous!=0	false	refused	20	if previous!=0:
+storage.lsrk	83	1	step==1 or step==2	true	refused	22	if step==1 or step==2:
+diagnostic.lsrk	37	1	code==10	false	SURVIVED	23	if code==10: return se_render(fmt: b"stale source preimage. The host built \x01, and the edit expects \x02. Close and open the host on the current source, then retry.", a:, b:, edit dst:)
+diagnostic.lsrk	45	1	code==76	false	SURVIVED	19	if code==76: return se_render(fmt: b"\x60\x01\x60 must be a scroll container: \x02", a:, b:, edit dst:)
+diagnostic.lsrk	53	1	not host_revision(design: b"", source:, edit dst: held)	true	refused	26	if not host_revision(design: b"", source:, edit dst: held): return false
+capture.lsrk	29	1	index.len<2 or as_u64(item)>=index[0] or item>=(index.len-2)/2	true	refused	24	if index.len<2 or as_u64(item)>=index[0] or item>=(index.len-2)/2: return SE_NONE
+capture.lsrk	44	1	step>=1 and step<=3	false	refused	22	if step>=1 and step<=3:
+capture.lsrk	55	1	result==0	true	refused	19	if result==0:
+effects.lsrk	8	1	done	true	refused	18	if done: return 4
+effects.lsrk	13	1	action==2	false	refused	16	if action==2: return 3
+effects.lsrk	46	1	step==2	false	refused	20	if step==2: return 3

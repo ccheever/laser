@@ -1,0 +1,106 @@
+"""Run from check.sh. Only the scratch workspace receives Rust overlays."""
+import csv
+import json
+import os
+import platform
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+import integration
+import measure
+import pack
+import portable
+import verify
+
+env = os.environ
+work = Path(env['TMPDIR']).resolve()
+tree = work / 'workspace'
+laser = env['LASER']
+commands = []
+env['EW_LIB'] = str(work)
+env['RUST_TEST_THREADS'] = '2'
+env.setdefault('LASER_WASM_CC',shutil.which('clang') or 'clang')
+
+
+def run(*args, cwd=None, fault=False):
+    cmd = list(map(str,args))
+    shown = ' '.join(cmd).replace(laser,'$LASER').replace(str(work),'$BUILD')
+    shown = shown.replace(env['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
+    commands.append(shown)
+    print(shown,flush=True)
+    p = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE,
+                       stderr=subprocess.PIPE, text=True, timeout=900)
+    if p.returncode and not fault:
+        print(p.stderr)
+    if fault:
+        if p.returncode and 'test result: FAILED' in p.stdout:
+            return p.stdout
+        print(p.stdout[-2000:])
+        raise AssertionError('adapter bypass was not rejected by a running test')
+    if p.returncode:
+        print(p.stdout)
+        p.check_returncode()
+    return p.stdout + (p.stderr if cmd[0]=='kmutate' else '')
+
+
+def mutations():
+    result={}
+    all_rows=[]
+    for stem in ('capacity','state','mailbox'):
+        dst=work/(stem+'.tsv')
+        print(run('kmutate',stem+'.lsrk','--root','.','--run','./check.sh replay',
+                  '--jobs','2','--max','40','--seed','1','--out',dst))
+        with dst.open() as f:
+            rows=list(csv.DictReader(f,delimiter='\t'))
+        assert rows
+        all_rows.extend(rows)
+        result[stem]=dict(seeded=len(rows),refused=sum(r['result']=='refused' for r in rows))
+    assert all(row['result']=='refused' for row in all_rows)
+    return result
+
+
+def main():
+    proof=verify.verify(work,laser,run)
+    if 'k' in sys.argv:
+        portable.replay(work,laser,run)
+        portable.replay(work,laser,run,full=True)
+        return
+    rust=Path(env['RUST_TREE']).resolve()
+    tests=integration.prepare(tree,rust)
+    if 'bench' in sys.argv:
+        measure.bench(tree,work,rust,run)
+        return
+    evidence=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN'],
+                  rustc=run('rustc','--version').strip(),host=platform.platform(),
+                  rung1=proof)
+    evidence['rung1']['residual']=proof['lean_total_sites']-proof['lean_approved_sites']
+    diff=evidence['rung2']={}
+    diff['capacity_vectors']=integration.capacity(tree,tests,run)
+    diff['native_steps']=verify.native(work,laser,run)
+    diff['observed']=integration.observe(tree,work,rust,run)
+    diff['portable']=portable.replay(work,laser,run)
+    diff['long']=portable.replay(work,laser,run,full=True)
+    data=pack.load()
+    diff['portable_overlap']=sum(min(len(seq),180) for seq in data.values() if len(seq)>180)
+    assert diff['long']['steps']+diff['portable']['steps']-diff['portable_overlap']==diff['native_steps']
+    integration_start=len(commands)
+    stock=integration.suites(tree,run)
+    result=integration.integrated(tree,work,rust,run)
+    assert all(result[k]==v for k,v in stock.items())
+    evidence['rung3']=dict(stock=stock,adapter=result,dependent='exact-apple-inputs')
+    mutation_start=len(commands)
+    diff['mutations']=mutations()
+    evidence['identity_command']=commands[2]
+    evidence['commands_by_rung']={
+        '1':commands[:2],
+        '2':commands[3:integration_start]+commands[mutation_start:],
+        '3':commands[integration_start:mutation_start],
+    }
+    Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    print('worker evidence written',flush=True)
+
+
+if __name__=='__main__':
+    main()

@@ -33,3 +33,11 @@ pub fn gw_message_code(edit dst: Slice[u8], slot: u32) -> u32:
 	if slot==1: return gd_copy(edit dst:, at: 0, src: b"E0001")
 	if slot==2: return gd_copy(edit dst:, at: 0, src: b"E0003")
 	return GW_BAD
+
+// A hidden output or an unrepresentable host loan publishes no bytes.
+// Diagnostic reads remain available after poisoning.
+@export_abi
+pub fn gw_abi_len(poisoned, diagnostic: bool, length: u64) -> u32:
+	if poisoned and not diagnostic: return 0
+	if length>4294967295: return 0
+	return as_u32(length)

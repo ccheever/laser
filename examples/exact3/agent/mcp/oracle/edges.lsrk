@@ -243,3 +243,20 @@ pub fn test_mcp_utf8_frame_error() -> bool:
 	var dst: FixedArray[u8,64]=fixed_new()
 	let value=mcp_frame_error(status: 65538, edit dst: dst.as_mut_slice())
 	return mcp_check_action(value:, expected: b"invalid UTF-8 in JSON-RPC frame", code: 8, buf: dst.as_slice())
+
+pub fn test_mcp_history_inputs() -> bool:
+	var plan: FixedArray[u64, 2]=fixed_new()
+	if mcp_log(seq: 0, index: 0, used: 0, commits: 0, committed: false, edit plan: plan.as_mut_slice().take_mut(1)): return false
+	if not mcp_log(seq: 0, index: 0, used: 0, commits: 0, committed: false, edit plan: plan.as_mut_slice()): return false
+	var q: FixedArray[u32, 2]=fixed_new()
+	if mcp_history_index(queue: q.as_slice().take(1), commits: false, ordinal: 0)!=0: return false
+	q[1]=1
+	if mcp_history_index(queue: q.as_slice(), commits: false, ordinal: 0)!=1: return false
+	if mcp_history_index(queue: q.as_slice(), commits: false, ordinal: 1)!=0: return false
+	q[0]=128
+	if mcp_history_index(queue: q.as_slice(), commits: false, ordinal: 0)!=0: return false
+	q[0]=127
+	q[1]=128
+	if mcp_history_index(queue: q.as_slice(), commits: false, ordinal: 0)!=128: return false
+	q[1]=129
+	return mcp_history_index(queue: q.as_slice(), commits: false, ordinal: 0)==0

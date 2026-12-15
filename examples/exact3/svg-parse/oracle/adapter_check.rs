@@ -88,6 +88,7 @@ fn arcs() {
     };
     let (mut counts, mut coordinates) = (0, 0);
     let (mut host_counts, mut host_coords, mut max_ulp) = (0, 0, 0);
+    let mut checked = 0;
     for _ in 0..1_000_000 {
         let s = format!(
             "M{} {} A{} {} {} {} {} {} {}",
@@ -120,6 +121,10 @@ fn arcs() {
         } else if rows::segments(&want) != raw {
             coordinates += 1;
         }
+        checked += 1;
+        if counts + coordinates != 0 {
+            panic!("first adapted arc mismatch at input {checked}: {s}");
+        }
         if host_ends != marks || host.0.len() != got.0.len() {
             host_counts += 1;
         } else {
@@ -143,10 +148,7 @@ fn arcs() {
     println!(
         "platform arcs: {host_counts} count, {host_coords} coordinate differences, {max_ulp} max ulp"
     );
-    println!("1000000 adapted arcs: {counts} count, {coordinates} coordinate differences");
-    if counts + coordinates > 0 {
-        std::process::exit(1);
-    }
+    println!("{checked} adapted arcs: {counts} count, {coordinates} coordinate differences");
 }
 
 fn transforms() {

@@ -1,0 +1,194 @@
+from "pull.lsrk" import base_pull
+from "json.lsrk" import base_unquote
+from "text.lsrk" import base_validate
+from "number.lsrk" import base_digits
+from "workspace_policy.lsrk" import cli_policy_copy
+
+// Preorder manifest nodes occupy seven words: kind, parent word offset,
+// key byte range, value byte range, next sibling word offset. Only keys
+// and strings require decoded bytes. Duplicate object keys keep the last
+// value. No selection is published before the final base_pull event.
+const CLI_NO_NODE: u32=4294967295
+
+fn cli_json_label(code: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if code==16: return cli_policy_copy(s: b"EOF while parsing a list", pos: 0, edit dst:)
+	if code==17: return cli_policy_copy(s: b"EOF while parsing an object", pos: 0, edit dst:)
+	if code==18: return cli_policy_copy(s: b"EOF while parsing a string", pos: 0, edit dst:)
+	if code==19: return cli_policy_copy(s: b"EOF while parsing a value", pos: 0, edit dst:)
+	if code==20: return cli_policy_copy(s: b"expected `:`", pos: 0, edit dst:)
+	if code==21: return cli_policy_copy(s: b"expected `,` or `]`", pos: 0, edit dst:)
+	if code==22: return cli_policy_copy(s: b"expected `,` or `}`", pos: 0, edit dst:)
+	if code==23: return cli_policy_copy(s: b"expected ident", pos: 0, edit dst:)
+	if code==24: return cli_policy_copy(s: b"expected value", pos: 0, edit dst:)
+	if code==25: return cli_policy_copy(s: b"invalid escape", pos: 0, edit dst:)
+	if code==26: return cli_policy_copy(s: b"invalid number", pos: 0, edit dst:)
+	if code==27: return cli_policy_copy(s: b"number out of range", pos: 0, edit dst:)
+	if code==28: return cli_policy_copy(s: b"invalid unicode code point", pos: 0, edit dst:)
+	if code==29: return cli_policy_copy(s: b"control character (\\u0000-\\u001F) found while parsing a string", pos: 0, edit dst:)
+	if code==30: return cli_policy_copy(s: b"key must be a string", pos: 0, edit dst:)
+	if code==31: return cli_policy_copy(s: b"lone leading surrogate in hex escape", pos: 0, edit dst:)
+	if code==32: return cli_policy_copy(s: b"trailing comma", pos: 0, edit dst:)
+	if code==33: return cli_policy_copy(s: b"trailing characters", pos: 0, edit dst:)
+	if code==34: return cli_policy_copy(s: b"unexpected end of hex escape", pos: 0, edit dst:)
+	return cli_policy_copy(s: b"recursion limit exceeded", pos: 0, edit dst:)
+
+fn cli_json_error(s: Slice[u8], code, cursor: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if dst.len<128: return -1
+	var line: u64=1
+	var col: u64=0
+	for i in 0..<cursor:
+		if s[i]==10:
+			line+=1
+			col=0
+		else:
+			col+=1
+	var n=cli_json_label(code:, edit dst:)
+	n=cli_policy_copy(s: b" at line ", pos: n, edit dst:)
+	n+=as_u32(base_digits(bits: line, is_signed: false, edit dst: dst.tail_mut(n)))
+	n=cli_policy_copy(s: b" column ", pos: n, edit dst:)
+	n+=as_u32(base_digits(bits: col, is_signed: false, edit dst: dst.tail_mut(n)))
+	return -10-as_i64(n)
+
+pub fn cli_manifest_decode(s: Slice[u8], edit nodes: Slice[u32], edit buf: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if buf.len<s.len: return -1
+	var st: FixedArray[u32, 135]=fixed_new()
+	var next: FixedArray[u32, 1]=fixed_new()
+	var parent=CLI_NO_NODE
+	var key: u32=0
+	var used: u32=0
+	var n: u32=0
+	while true:
+		let event=base_pull(s:, edit state: st.as_mut_slice())
+		if event==0: return as_i64(n)
+		if event>=16: return cli_json_error(s:, code: event, cursor: st[0], edit dst:)
+		if event==2 or event==4:
+			nodes[parent+6]=n
+			parent=nodes[parent+1]
+			continue
+		if event==5 or event==6:
+			let amount=base_unquote(s:, start: st[3], edit next: next.as_mut_slice(), edit dst: buf.tail_mut(used))
+			if amount<0: return -2
+			let start=used
+			used+=as_u32(amount)
+			if event==5:
+				key=start
+				continue
+			if nodes.len-n<7: return -1
+			nodes[n+3]=start
+			nodes[n+4]=start
+		else:
+			if nodes.len-n<7: return -1
+			nodes[n+3]=used
+			nodes[n+4]=used
+		nodes[n]=event
+		nodes[n+1]=parent
+		nodes[n+2]=key
+		nodes[n+5]=used
+		nodes[n+6]=n+7
+		key=used
+		if event==1 or event==3: parent=n
+		n+=7
+	return -2
+
+// Flags: 0 literal, 1 "./" followed by key, 2 any key starting with ".".
+pub fn cli_manifest_member(nodes: Slice[u32], buf: Slice[u8], obj: u32, key: Slice[u8], flag: u32) -> u32:
+	facets no_gc, fuel
+	if obj==CLI_NO_NODE or nodes[obj]!=3: return CLI_NO_NODE
+	var found=CLI_NO_NODE
+	var i=obj+7
+	while i<nodes[obj+6]:
+		let a=nodes[i+2]
+		let size=nodes[i+3]-a
+		if flag==2:
+			if size>0 and buf[a]==46: return i
+		else:
+			if flag==1:
+				if size>=2 and size-2==key.len and buf.eq_at(a,b"./") and buf.eq_at(a+2,key): found=i
+			else:
+				if size==key.len and buf.eq_at(a,key): found=i
+		i=nodes[i+6]
+	return found
+
+// Descend contract before default. On failure unwind until an untried
+// default edge is available. The caller may have already materialized a
+// Value deeper than the JSON input limit.
+fn cli_condition(nodes: Slice[u32], buf: Slice[u8], target: u32) -> u32:
+	facets no_gc, fuel
+	var i=target
+	var done=CLI_NO_NODE
+	while i!=CLI_NO_NODE:
+		if nodes[i]==6: return i
+		let first=cli_manifest_member(nodes:, buf:, obj: i, key: b"contract", flag: 0)
+		let fallback=cli_manifest_member(nodes:, buf:, obj: i, key: b"default", flag: 0)
+		if done==CLI_NO_NODE and first!=CLI_NO_NODE:
+			i=first
+			continue
+		if fallback!=CLI_NO_NODE and done!=fallback:
+			i=fallback
+			done=CLI_NO_NODE
+			continue
+		if i==target: break
+		done=i
+		i=nodes[i+1]
+	return CLI_NO_NODE
+
+fn cli_export_node(nodes: Slice[u32], buf: Slice[u8], exports: u32, query: Slice[u8], direct: bool) -> u32:
+	facets no_gc, fuel
+	let mapped=cli_manifest_member(nodes:, buf:, obj: exports, key: b"", flag: 2)!=CLI_NO_NODE
+	let root=(not direct and query.len==0) or (direct and query.len==1 and query[0]==46)
+	var target=exports
+	if mapped:
+		if root:
+			target=cli_manifest_member(nodes:, buf:, obj: exports, key: b".", flag: 0)
+		else:
+			var flag: u32=1
+			if direct: flag=0
+			target=cli_manifest_member(nodes:, buf:, obj: exports, key: query, flag:)
+	else:
+		if not root: return CLI_NO_NODE
+	return cli_condition(nodes:, buf:, target:)
+
+// Mode 0 export(key), 1 entry(sub), 2 package_entry, 3 package_subpath.
+// The retained node offset allows the adapter to return an original &str.
+@export_abi
+pub fn cli_package_target(mode: u32, nodes: Slice[u32], buf, query: Slice[u8], edit selected: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if mode>3 or nodes.len<7 or selected.len==0 or base_validate(query)!=as_u64(query.len): return -2
+	var exports: u32=0
+	if mode>=2: exports=cli_manifest_member(nodes:, buf:, obj: 0, key: b"exports", flag: 0)
+	var node=CLI_NO_NODE
+	if mode==2:
+		node=cli_export_node(nodes:, buf:, exports:, query: b"", direct: false)
+	else:
+		node=cli_export_node(nodes:, buf:, exports:, query:, direct: mode==0)
+	selected[0]=node
+	if node==CLI_NO_NODE:
+		if mode!=2: return -3
+		if dst.len<14: return -1
+		return as_i64(cli_policy_copy(s: b"index.contract", pos: 0, edit dst:))
+	var start=nodes[node+4]
+	let end=nodes[node+5]
+	if mode==2 and end-start>=2 and buf.eq_at(start,b"./"): start+=2
+	if end-start>dst.len: return -1
+	return as_i64(cli_policy_copy(s: buf.tail(start).take(end-start), pos: 0, edit dst:))
+
+@export_abi
+pub fn cli_package_json(mode: u32, s, query: Slice[u8], edit nodes: Slice[u32], edit buf: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=cli_manifest_decode(s:, edit nodes:, edit buf:, edit dst:)
+	if n<0: return n
+	var selected: FixedArray[u32, 1]=fixed_new()
+	return cli_package_target(mode:, nodes: nodes.take(as_u32(n)), buf:, query:, edit selected: selected.as_mut_slice(), edit dst:)
+
+@export_abi
+pub fn cli_namespace(name: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len): return -2
+	var i=name.len
+	while i>0:
+		if name[i-1]==47: break
+		i-=1
+	return as_i64(i)

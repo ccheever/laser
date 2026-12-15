@@ -104,3 +104,14 @@ print(f'''pub fn test_gc_queue_anchors() -> bool:
  if gc_queue_consume(event: b"", held: b, fault: 0): return false
  if gc_queue_consume(event: a.take(13), held: b, fault: 0): return false
  return not gc_queue_consume(event: release, held: b.take(13), fault: 0)''')
+
+# A reserved topic is followed by a contact. Both rows must validate
+# before the capsule refusal is published, even in this order.
+message=literal('662a675d7e0a770011050000000a00000065786163742e6465762f0300000011662a')
+print(f'''pub fn test_gc_queue_reserved_contact() -> bool:
+ var pending: FixedArray[u8, 80]=fixed_new()
+ pending[0]=2
+ let end=gd_copy(edit dst: pending.as_mut_slice(), at: 4, src: {message})
+ let total=gd_copy(edit dst: pending.as_mut_slice(), at: end, src: {contacts[1,2]})
+ if total!=80: return false
+ return gc_sim_check_capsule_inputs(pending.as_slice())==761''')

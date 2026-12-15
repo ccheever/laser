@@ -4,3 +4,17 @@ pub fn test_plan_absent_text_slot() -> bool:
 	if not plan_semantics_load(edit tables:, edit cells:, data: b"", owned: false): return false
 	let slot=plan_semantics_text_slot(tables:, cells:, data: b"", id: PLAN_NONE)
 	return slot.id==PLAN_NONE and not slot.owned and not slot.late and not slot.persist and slot.kind==0
+
+// An invalid first row distinguishes a legal count from a count
+// refusal before reading row zero. The native probe supplies real rows.
+pub fn test_plan_stack_count_order() -> bool:
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	if not plan_semantics_load(edit tables:, edit cells:, data: b"", owned: false): return false
+	tables[PLAN_TABLE_STACKS].rows=65536
+	let exact=plan_semantics_fonts(tables:, cells:, data: b"", spans:, text: b"")
+	if exact.tag!=PLAN_STACK_MEMBERS or exact.row!=0: return false
+	tables[PLAN_TABLE_STACKS].rows=65537
+	let excess=plan_semantics_fonts(tables:, cells:, data: b"", spans:, text: b"")
+	return excess.tag==PLAN_TOO_MANY_STACKS and excess.x==65537

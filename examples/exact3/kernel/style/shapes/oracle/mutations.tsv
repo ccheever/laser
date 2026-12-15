@@ -1,0 +1,27 @@
+round	i==0: return 0x3f800000	i==0: return 0x40000000
+close	if p==s.len: return 1	if p==s.len: return 2
+count	n==0 or n>4	n==0 or n>=4
+arg	n.status!=0 or (n.bits&0x7fffffff)>=0x7f800000: return KS_CORNER_BAD+1	n.status!=0 or (n.bits&0x7fffffff)>0x7f800000: return KS_CORNER_BAD+1
+corner4	values[3]=values[1]	values[3]=values[0]
+center	0x142480000	0x142480001
+radius	n.bits>0x80000000	n.bits>=0x80000000
+points	count>=130	count>=128
+inset	if n==0 or (after and m==0)	if n==1 or (after and m==0)
+pair	if n!=0 and n!=kind	if n!=0 and n==kind
+position	if outside or values[1]!=0	if outside and values[1]!=0
+units	if (v>>32)==1	if (v>>32)==0
+comma	if i>2 and i%2==0	if i>3 and i%2==1
+limit	1.5286648	1.5286649
+point	let diagonal=base_m_f_powf(x: 0.5	let diagonal=base_m_f_powf(x: 0.6
+steps	last=24	last=23
+cube	if i==5: return 0.372824	if i==5: return 0.372825
+inner	w-l-f32_from_bits(data[13])	w-l-f32_from_bits(data[14])
+axis	if i%2==1:	if i%2==0:
+start	if used==0: tag=1	if used==1: tag=1
+control	ks_apple_axis(9-k)	ks_apple_axis(8-k)
+id	last-first<2	last-first<1
+rule	r.rule=as_u32(shape[1])	r.rule=0
+path	if not path.whole or path.segments==0	if path.whole or path.segments==0
+pathquote	if not ks_is_quote(rest[0]):	if ks_is_quote(rest[0]):
+table	if path.full:	if not path.full:
+curve	if v==3: first=1	if v==2: first=1

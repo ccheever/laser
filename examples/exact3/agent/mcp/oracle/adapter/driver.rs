@@ -59,7 +59,7 @@ fn trace(row: Value) {
             .create(true)
             .open(path)
             .unwrap();
-        writeln!(f, "{}", row).unwrap()
+        writeln!(f, "{}", encode(&row)).unwrap()
     }
 }
 fn reply(req: &[u8], tag: u32, payload: &[u8]) -> Option<String> {
@@ -109,7 +109,7 @@ trait Driver {
             let packet = format!(
                 " [{raw_trim},{events},{cfg}]",
                 raw_trim = &raw[1..],
-                events = Value::Array(events.clone())
+                events = encode(&Value::Array(events.clone()))
             );
             let mut tag = 0;
             let bytes = lend(|dst| {
@@ -128,9 +128,7 @@ trait Driver {
             }
             let op = tag & 31;
             if (10..20).contains(&op) {
-                let input = serde_json::from_slice(&bytes).unwrap_or_else(|e| {
-                    panic!("effect {op} {e}: {}", String::from_utf8_lossy(&bytes))
-                });
+                let input = decode(&bytes);
                 events.push(self.effect(op, input));
                 continue;
             }

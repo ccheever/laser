@@ -1,0 +1,3 @@
+// The Linux configuration of drive::COUNTER and a request to read.
+pub fn test_cc_counter_unavailable() -> bool:
+	return cc_meter(supported: false, extract: true)==2

@@ -1,4 +1,8 @@
-use super::{k, message};
+use super::{
+    k,
+    limits::{low, position, width},
+    message,
+};
 use std::path::{Path, PathBuf};
 #[derive(Clone, Debug, Default)]
 pub struct Register {
@@ -33,7 +37,7 @@ impl Default for Buffer {
 impl Buffer {
     pub fn from_text(text: &str, path: Option<PathBuf>) -> Self {
         let mut m = vec![0; 2576];
-        let mut d = vec![0; text.len() + 1];
+        let mut d = vec![0; width(text.len() + 1) as usize];
         assert!(k::vim_load(text.as_bytes(), &mut m, &mut d).unwrap());
         let mut ret = Self {
             lines: vec![],
@@ -57,7 +61,7 @@ impl Buffer {
         for (line, bytes) in self
             .lines
             .iter_mut()
-            .zip(self.d[..n - 1].split(|c| *c == 255))
+            .zip(self.d[..n.saturating_sub(1)].split(|c| *c == 255))
         {
             if line.as_bytes() != bytes {
                 *line = String::from_utf8(bytes.to_vec()).unwrap()
@@ -115,9 +119,9 @@ impl Buffer {
         let mut ends = Vec::with_capacity(self.lines.len());
         for line in &self.lines {
             bytes.extend_from_slice(line.as_bytes());
-            ends.push(bytes.len() as u32);
+            ends.push(width(bytes.len()));
         }
-        let mut d = vec![0; bytes.len() + ends.len()];
+        let mut d = vec![0; width(bytes.len() + ends.len()) as usize];
         let n = k::vim_import(&bytes, &ends, &mut d).unwrap();
         assert_eq!(n as usize, d.len());
         d
@@ -125,13 +129,13 @@ impl Buffer {
     pub(super) fn matches(&self) -> Vec<u32> {
         self.search_hits
             .iter()
-            .flat_map(|h| [h.row as u32, h.start as u32, h.end as u32])
+            .flat_map(|h| [position(h.row), position(h.start), position(h.end)])
             .collect()
     }
     fn sync(&mut self) {
         let d = self.document();
-        self.m[0] = d.len() as u32;
-        self.m[1] = self.lines.len() as u32;
+        self.m[0] = width(d.len());
+        self.m[1] = width(self.lines.len());
         self.d = d;
     }
     fn bytes(&self, nl: bool) -> Vec<u8> {
@@ -140,7 +144,8 @@ impl Buffer {
             d.push(255)
         }
         let mut b = vec![0; d.len()];
-        let n = k::vim_save(&d, d.len() as u32, nl, &mut b).unwrap();
+        let n = k::vim_save(&d, width(d.len()), nl, &mut b).unwrap();
+        assert_ne!(n, u32::MAX, "save refused");
         b.truncate(n as usize);
         b
     }
@@ -172,16 +177,16 @@ impl Buffer {
         k::vim_chars(self.line(r).as_bytes()).unwrap() as usize
     }
     pub fn clamp_pos(&self, r: usize, c: usize, insert: bool) -> (usize, usize) {
-        let n = self.lines.len() as u32;
+        let n = width(self.lines.len());
         let v = k::vim_clamp(
-            r as u32,
-            c as u32,
+            position(r),
+            position(c),
             n,
-            self.line_char_len(r.min(n.saturating_sub(1) as usize)) as u32,
+            width(self.line_char_len(r.min(n.saturating_sub(1) as usize))),
             insert,
         )
         .unwrap();
-        ((v >> 32) as usize, v as u32 as usize)
+        ((v >> 32) as usize, low(v) as usize)
     }
     pub(super) fn call_edit(
         &mut self,
@@ -195,7 +200,7 @@ impl Buffer {
     ) -> (usize, usize) {
         self.sync();
         let n = self.m[0] as usize;
-        let total = n + self.m[7] as usize + s.len() + 2;
+        let total = width(n + self.m[7] as usize + s.len() + 2) as usize;
         if self.d.len() < total {
             self.d.resize(total, 0)
         }
@@ -209,10 +214,10 @@ impl Buffer {
             &mut self.h,
             &mut tmp,
             op,
-            r as u32,
-            c as u32,
-            er as u32,
-            ec as u32,
+            position(r),
+            position(c),
+            position(er),
+            position(ec),
             flags,
             s.as_bytes()
         )
@@ -290,7 +295,7 @@ impl Buffer {
     }
     pub fn refresh_search(&mut self) {
         self.sync();
-        self.hits.resize(self.m[0] as usize * 3, 0);
+        self.hits.resize(width(self.m[0] as usize * 3) as usize, 0);
         let v = k::vim_search(
             &self.d,
             self.m[0],
@@ -298,8 +303,9 @@ impl Buffer {
             &mut self.hits,
         )
         .unwrap();
+        assert_ne!(v, u64::MAX, "search refused");
         self.search_prefix_bytes = (v >> 32) as usize;
-        self.hits.truncate(v as u32 as usize * 3);
+        self.hits.truncate(low(v) as usize * 3);
         self.search_hits = self
             .hits
             .chunks_exact(3)
@@ -316,7 +322,7 @@ impl Buffer {
         c: usize,
         f: bool,
     ) -> Option<(usize, usize, usize, usize)> {
-        let i = k::vim_next(&self.matches(), r as u32, c as u32, f).unwrap() as usize;
+        let i = k::vim_next(&self.matches(), position(r), position(c), f).unwrap() as usize;
         self.search_hits
             .get(i)
             .map(|h| (h.row, h.start, i + 1, self.search_hits.len()))

@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "$LANE_ROOT/laser/examples/exact3/motion/oracle/schemas.py", line 102, in <module>
+    print(json.dumps(run(Path(sys.argv[1]))))
+  File "$LANE_ROOT/laser/examples/exact3/motion/oracle/schemas.py", line 67, in run
+    raise RuntimeError((name,target,diag))
+RuntimeError: ('MotionDirection', 'native64', 'unknown type `MotionDirection`')

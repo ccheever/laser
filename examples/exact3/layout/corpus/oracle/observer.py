@@ -23,4 +23,11 @@ path=Path('evidence.json')
 evidence=json.loads(path.read_text())
 assert evidence['compiler_pin']==result['compiler_pin'] and evidence['exact3_pin']==result['exact3_pin']
 evidence['rung3']['debug_measurement']=result
+import sys
+sys.path.insert(0,str(Path('inline/oracle').resolve()))
+from debug import verify
+result['commands']=list(COMMANDS)
+evidence['rung3']['debug_inline']=verify(env)
 path.write_text(json.dumps(evidence,indent=2)+'\n')
+if evidence['rung3']['debug_inline']['adapter']['exit']:
+    raise SystemExit(3)

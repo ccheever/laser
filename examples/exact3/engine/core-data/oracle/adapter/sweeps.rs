@@ -6,17 +6,13 @@ pub(super) fn order<'a, const S: bool, const C: bool, const M: bool, const P: bo
     roots: &dyn Fn(usize) -> Option<RootReads<'a>>,
 ) {
     let word = |n: usize| u32::try_from(n).unwrap();
-    let candidates: Vec<_> = edits
-        .iter()
-        .flat_map(|(_, e)| {
-            [
-                word(e.live.by_id.len()),
-                word(e.live.ordinals.len()),
-                word(e.live.join_reads.len()),
-            ]
-        })
-        .collect();
-    if !crate::k::cd_need_roots(&candidates).unwrap() {
+    let mut candidates=Vec::new();
+    for (_,e) in edits.iter() {
+        candidates.extend([e.live.by_id.len() as u64, e.live.ordinals.len() as u64,
+                           e.live.join_reads.len() as u64]);
+        candidates.extend(e.live.join_reads.iter().map(|&c| c as u64));
+    }
+    if !crate::k::cd_need_roots(&candidates,data.local_slots as u64).unwrap() {
         return;
     }
     let bindings: Vec<_> = data.resources.iter().map(|r| word(r.binding)).collect();

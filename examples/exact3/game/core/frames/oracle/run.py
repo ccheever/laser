@@ -4,6 +4,7 @@ import extra
 import delta
 from receipt import finish
 from adapter.receipt import bridge
+from adapter.artifacts import artifacts
 import json
 import os
 from pathlib import Path
@@ -23,7 +24,7 @@ commands = {str(n): [] for n in range(1,4)}
 
 
 def run(rung, *cmd, cwd=None):
-    line = ' '.join(map(str,cmd))
+    line = ' '.join('[Cargo path]' if str(arg).startswith('-Ldependency=') else str(arg) for arg in cmd)
     for value, name in [(laser,'laser'), (str(oracle),'oracle'), (str(output),'$work'),
                         (str(target),'$CARGO_TARGET_DIR')]:
         line = line.replace(value,name)
@@ -31,7 +32,7 @@ def run(rung, *cmd, cwd=None):
         line='(cd extra && '+line+')'
     commands[str(rung)].append(line)
     if cmd[0]=='rustc' and '-O' in cmd:
-        line=re.sub(r'(-Ldependency=\S+ )+', '[Cargo dependency paths] ',line)
+        line=re.sub(r'(\[Cargo path\] )+', '[Cargo dependency paths] ',line)
         commands[str(rung)][-1]=line
     p = sp.run(cmd, text=True, cwd=cwd, stdout=sp.PIPE)
     if p.returncode:
@@ -41,14 +42,9 @@ def run(rung, *cmd, cwd=None):
 
 
 def pin():
-    if env.get('K_PIN'): return env['K_PIN']
-    if env.get('KPORT') and (Path(env['KPORT'])/'compiler-pin').exists():
-        return (Path(env['KPORT'])/'compiler-pin').read_text().strip()
-    repo = Path(laser).resolve().parent
-    head = sp.run(['git','-C',repo,'rev-parse','HEAD'],text=True,capture_output=True)
-    if head.returncode==0:
-        return head.stdout.strip()
-    return env.get('COMPILER_PIN') or (Path(env['KPORT'])/'compiler-pin').read_text().strip()
+    value=env['K_PIN']
+    assert re.fullmatch('[0-9a-f]{40}',value)
+    return value
 
 
 def library(full=True):
@@ -80,8 +76,7 @@ def build():
 def harvest():
     game = Path(env['RUST_TREE'])/'game'
     built=run(2,'cargo','build','--offline','--locked','--release','-p','exact-game-core','--message-format=json',cwd=game)
-    paths=sorted({f'-Ldependency={Path(f).parent}' for row in built.splitlines() for f in json.loads(row).get('filenames',[])})
-    release = target/'release'
+    core_lib,paths=artifacts(built,'exact-game-core')
     Path('order.rs').write_text((game/'core/tests/gather.rs').read_text()+'\n'+(oracle/'order.rs').read_text())
     with Path('order.rs').open('a') as source:
         source.write('\nmod world {\n'+(game/'core/tests/scopes_at_one_place.rs').read_text()+
@@ -106,36 +101,39 @@ def harvest():
                          (oracle/(name+'.rs')).read_text()+'\n}\n')
     env.update(FRAME_ABI=str(output/'abi/frames.rs'),CARGO_PKG_NAME='exact-game-core')
     run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes','-Adead_code','--extern',
-        f'exact_game_core={release}/libexact_game_core.rlib',*paths,
+        core_lib,*paths,
         '-Lnative=.','-lstatic=frames','order.rs')
     del env['CARGO_PKG_NAME']
     if mode=='bench':
         print('Two overlapping ranges, 2000 repetitions\nround,rust_ns,k_ns')
-        print(run(2,'/usr/bin/time','-f','peak_rss_kib=%M','./order','bench'))
+        import tempfile
+        with tempfile.TemporaryFile() as log:
+            proc=sp.Popen(['./order','bench'],stdout=log)
+            _,status,usage=os.wait4(proc.pid,0)
+            proc.returncode=os.waitstatus_to_exitcode(status)
+            if proc.returncode: raise sp.CalledProcessError(proc.returncode,proc.args)
+            log.seek(0)
+            print(log.read().decode())
+            rss=usage.ru_maxrss
+            print('peak_rss_kib='+str(rss//1024 if sys.platform=='darwin' else rss))
         sys.exit()
-    delta.harvest(game,run,mode)
+    delta.harvest(game,run)
     run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes','--extern',
-        f'exact_game_core={release}/libexact_game_core.rlib',*paths,
+        core_lib,*paths,
         '-Lnative=.','-lstatic=frames',oracle/'generated.rs')
     generated=run(2,'./generated')
     Path('generated.log').write_text(generated)
     print('key inputs, valid, refused:',generated.strip(),flush=True)
-    run(2,'rustc','--edition=2021','-O','--extern',f'exact_game_core={release}/libexact_game_core.rlib',
+    run(2,'rustc','--edition=2021','-O','--extern',core_lib,
         *paths,oracle/'keys.rs')
     encoded=run(2,'./keys')
-    if mode=='harvest':
-        (oracle/'keys.txt').write_text(encoded)
     assert encoded and encoded==(oracle/'keys.txt').read_text()
     rows = run(2,'./order')
     for name in ['world','fold','outside','headless','turns']:
         trace=''.join(x[len(name)+1:] for x in rows.splitlines(True) if x.startswith(name+' '))
-        if mode=='harvest':
-            (oracle/(name+'.txt')).write_text(trace)
         assert trace and trace==(oracle/(name+'.txt')).read_text()
     rows = ''.join(x for x in rows.splitlines(True) if x.startswith('['))
     Path('order.txt').write_text(rows)
-    if mode=='harvest':
-        (oracle/'order.txt').write_text(rows)
     assert rows==(oracle/'order.txt').read_text()
 
 
@@ -183,17 +181,29 @@ def replay():
     payload = ''.join('\\x%02x'%int(x) for line in trace for x in line.split())
     tests.append((oracle/'replay.lsrk').read_text().replace('WORLD_DATA',payload))
     tests.extend(fold_tests())
+    tests.append((oracle/"limits.lsrk").read_text())
+    tests.append((oracle/"publication.lsrk").read_text())
     rows=(oracle/'outside.txt').read_text().splitlines()
-    assert len(rows)==28
-    for i in range(7):
+    assert rows and len(rows)%4==0
+    for i in range(len(rows)//4):
         payload=''.join('\\x%02x'%int(x) for line in rows[i*4:i*4+4] for x in line.split())
         tests += [f'pub fn test_gc_frames_outside_{i}() -> bool:',
                   f'\treturn gc_frames_test_outside(b"{payload}")']
+    if mode=='mutation' and env.get('FRAMES_SUBJECT') not in ('scopes','present','driver','targets'):
+        return check_cases(library()+'\n'+'\n'.join(tests)+'\n'+extra.cases()+'\n'+delta.cases()+'\n')
     return check_cases(library(False)+'\n'+'\n'.join(tests)+'\n')
 
 
 def check_cases(body):
     Path('tests.lsrk').write_text(body)
+    if mode=='mutation':
+        body=body.replace('pub fn test_gc_', '@export_abi\npub fn test_gc_')
+        Path('mutate.lsrk').write_text(body)
+        run(2,laser,'build','mutate.lsrk','--target=wasm32','--dev','--lean','-o','tests.wasm')
+        tested=body.count('pub fn test_gc_frames_')
+        assert tested
+        print(run(2,'node',oracle/'wasm.mjs',str(tested)))
+        return tested
     log=run(2,laser,'test','tests.lsrk')
     Path('tests.log').write_text(log)
     n,m=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
@@ -213,7 +223,13 @@ if mode=='folds':
 if mode=='extra':
     check_cases(library()+'\n'+extra.cases()+'\n'+delta.cases()+'\n')
     sys.exit()
-if mode=='replay':
+if mode=='mutation' and env.get('FRAMES_SUBJECT')=='keys':
+    core=Path(env.get('FRAMES_CORE',home.parent))
+    parts=[(core/p).read_text() for p in ['vendor/game/data/text.lsrk',*extra.codec,'looks/decisions.lsrk']]
+    body=extra.key_cases()
+    check_cases('\n'.join(parts+[(home/'keys.lsrk').read_text(),body]))
+    sys.exit()
+if mode in ('replay','mutation'):
     replay()
     sys.exit()
 compiler=pin()
@@ -248,4 +264,4 @@ finish(result,output,integrated)
 assert compiler==pin()
 if env.get('KPORT') and (Path(env['KPORT'])/'compiler-pin').exists():
     assert compiler==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
-(home/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
+(output/'main.json').write_text(json.dumps(result,indent=2)+'\n')

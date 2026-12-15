@@ -18,6 +18,9 @@ export CHECK_PIN
 : "${EXACT3_PIN:?set EXACT3_PIN}"
 export RUST_VERSION="$(cd "$R" && rustc --version)"
 [[ $RUST_VERSION == "rustc 1.100.1 "* ]]
+(cd "$R" && rustc --edition=2021 -O "$D/oracle/unicode.rs" -o "$W/unicode")
+"$W/unicode" > "$W/tables.lsrk"
+grep '^const BASE_' vendor/base/text.lsrk | cmp - "$W/tables.lsrk"
 bash oracle/harvest.sh
 cmp "$W/vectors.json" oracle/vectors.json
 cmp "$W/manifest.json" oracle/manifest.json

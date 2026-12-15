@@ -1,11 +1,11 @@
 {
   "crate": "exact-layout-shapes",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
-  "compiler_sha256": "f7255f63706ab6f36b2b89a572a665fe35470f26abfb0b158b1f0ac2d4438fe4",
+  "compiler_sha256": "dc941a81eda9457d607fd26b09c17b9ed6f8fa3f76ffaf48cf6b2be40d891a9c",
   "libm_snapshot": "6d96044e3ce1a24b35e911c632df004d6bb6dd45",
   "library_sha256": "ef5388047e79b721b3b69c415c5fb8b83192687dfc15ec866f2fefac7a3d3f92",
   "unit_snapshot": "daff9eff81aeaf8ef3e2a581964187be2f3c0634",
@@ -29,9 +29,9 @@
             "total": 449
           },
           "shapes": {
-            "approved": 554,
+            "approved": 557,
             "residual": 74,
-            "total": 628
+            "total": 631
           }
         },
         "wasm32": {
@@ -41,9 +41,9 @@
             "total": 449
           },
           "shapes": {
-            "approved": 554,
+            "approved": 557,
             "residual": 74,
-            "total": 628
+            "total": 631
           }
         }
       }
@@ -80,7 +80,7 @@
         "alpha_mask_uses_strict_threshold_runs_and_origin": 6,
         "overlapping_shapes_clip_and_union_with_wrap_flow": 6
       },
-      "vector_sha256": "8bf69f2e55a40ab181208812dc8cba776ee8b454e04b8aedf9f2922567afc6cf",
+      "vector_sha256": "ca2c4c7f417ac98faed3f0d0b0dd071bdafef5910066cc76d07e15418278dda4",
       "laser_test_runs": 12,
       "arms": [
         "native-o3",
@@ -88,11 +88,13 @@
         "pilot"
       ],
       "vector_batches": 348,
-      "bands_per_arm": 44469,
-      "edges_per_arm": 88938,
-      "standalone_tests": 14,
-      "mutations_rejected": 74,
+      "bands_per_arm": 44472,
+      "edges_per_arm": 88944,
+      "standalone_tests": 15,
+      "mutations_rejected": 76,
       "mutations": [
+        "NEW-M4 active edge upper bound",
+        "NEW-M2 crossing upper endpoint",
         "B1 touching clip",
         "B2 inset band",
         "S1 inset sides",
@@ -170,18 +172,18 @@
       ],
       "replay": {
         "release": {
-          "bands_per_target": 44469,
-          "edges_per_target": 88938,
-          "native_retries": 76290,
-          "wasm_tests": 14,
-          "wasm_retries": 76290
+          "bands_per_target": 44472,
+          "edges_per_target": 88944,
+          "native_retries": 76293,
+          "wasm_tests": 15,
+          "wasm_retries": 76293
         },
         "forced": {
-          "bands_per_target": 44469,
-          "edges_per_target": 88938,
-          "native_retries": 76290,
-          "wasm_tests": 14,
-          "wasm_retries": 76290
+          "bands_per_target": 44472,
+          "edges_per_target": 88944,
+          "native_retries": 76293,
+          "wasm_tests": 15,
+          "wasm_retries": 76293
         }
       },
       "math_vs_platform": {
@@ -219,7 +221,7 @@
       "oracle": "Rust with libm 0.2.16 hypot and sqrt",
       "platform_comparison": {
         "harvest": {
-          "bands": 44469,
+          "bands": 44472,
           "different": 5,
           "max_raw": 1,
           "edges_different": 0
@@ -257,14 +259,21 @@
       "exact-layout-shapes": {
         "passed": 7,
         "ignored": 0,
+        "constructor_calls": 7,
         "band_calls": 27,
         "edge_calls": 5
       },
       "exact-layout-block": {
         "passed": 192,
         "ignored": 21,
+        "constructor_calls": 3,
         "band_calls": 3,
         "edge_calls": 0
+      },
+      "adapter_bypass_failed_tests": {
+        "new": 5,
+        "free_inline_segments": 7,
+        "next_band_y": 3
       }
     }
   },

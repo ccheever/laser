@@ -126,5 +126,23 @@ fn fits() {
             None,
         );
     }
+    // Public invariant probes can run before producer validation. Rust's
+    // take(n) computes at most three matrices with the original divisor.
+    for count in [0, 3, 4, 5, u32::MAX] {
+        for lens in [Lens::perspective(1., 0.125), Lens::orthographic(4.)] {
+            let camera = Camera::new(Pose::IDENTITY, lens);
+            let sh = Shadows::new().cascades(count).distance(50.);
+            fit_row(&mut out, &camera, 1., Vec3::Y, &sh, 7, None);
+        }
+    }
+    // At exactly |y| == 0.99 the original switches the basis to X.
+    let y = 0.99f32.to_bits();
+    for bits in [y - 1, y, y + 1] {
+        for sign in [-1.0, 1.0] {
+            let c = Camera::new(Pose::IDENTITY, Lens::perspective(1., 0.125));
+            let toward = Vec3::new(0.14106736, sign * f32::from_bits(bits), 0.);
+            fit_row(&mut out, &c, 1., toward, &Shadows::new(), 7, None);
+        }
+    }
     std::fs::write("fits.bin", out).unwrap();
 }

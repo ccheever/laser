@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/vulkan/src/resources.rs,1204,src,partial,2,objects.lsrk,"K reduces pipeline feedback and computes mip sizes. Rust owns live and pending tables, view creation and worker handoff."
+gpu/vulkan/src/legacy.rs,377,src,partial,2,objects.lsrk,"K selects LRU victims without evicting pending submissions. Rust owns the cache map, reverse view links and render pass creation."
+gpu/vulkan/src/ffi/resources.rs,336,src,untouched,0,,"Allocation, mapped memory and object destruction require the driver and gpu-allocator."
+gpu/vulkan/src/ffi/transient.rs,143,src,partial,2,objects.lsrk,"K chooses compatible lazy memory without device-local fallback. Rust queries properties, allocates and binds."
+gpu/vulkan/src/ffi/render_pass.rs,76,src,untouched,0,,Native render pass creation requires the active Vulkan device and selected profile.
+gpu/vulkan/tests/support/repair_tests.rs,244,test,untouched,0,,Repair tests require injected errors during live preparation and submission.
+gpu/vulkan/tests/support/lifetimes.rs,337,test,untouched,0,,Lifetime tests require driver-backed allocations and observable completion.

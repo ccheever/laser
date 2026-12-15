@@ -24,9 +24,13 @@ The workload is 4,000 linear samples of 64 nodes, summing the last rotation w bi
 
 | Engine | Median ms | Range ms | Peak RSS range KiB |
 |---|---:|---:|---:|
-| Rust | 247.47 | 207.82–270.15 | 1536–2304 |
-| K | 575.72 | 511.27–615.65 | 1536–2304 |
+| Rust | 90.55 | 43.75–153.41 | 9984–10752 |
+| K | 128.02 | 117.03–177.98 | 10752–11520 |
 
 ## Recorded checks
 
 [Evidence](evidence.json) records 117 Rust comparisons in 2 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 2 WebAssembly groups. The suite rejected 17 source mutations. Lean approved 736 sites with 494 residual sites on each target, including the joined providers. Residual sites retain runtime checks. The package has no local tests. Clips passed 99 tests and ignored four. No ignored result counts toward parity.
+
+## Generated comparisons
+
+The seeded run compared 3,000,006 results across 3 operations. Inputs are shared across related operations. [The generator](oracle/generated.rs) defines the grammar and seed. [The run log](evidence.json) lists per-operation totals, the entries reached by the original integration suites and the test binary used to reject each of 2 skipped calls.

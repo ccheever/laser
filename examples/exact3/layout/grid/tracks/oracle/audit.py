@@ -31,7 +31,21 @@ def summarize(directory):
                 accepted[key(row)] += 1
             del row["seconds"]
             rows.append(row)
-    expected = Counter(map(key, explanations))
+    expected = Counter(key(row) for row in explanations if row["origin"] == "kmutate")
+    # The reviewer also seeded an equivalent power-of-two rescaling.
+    # Keep its replay and explanation separate from the kmutate counts.
+    from check import source
+    from fault import replay
+    independent, = [row for row in explanations if row["origin"] == "independent"]
+    assert len(explanations) == sum(expected.values()) + 1
+    path, line, old, new = key(independent)
+    original = (Path("..") / path).read_text().splitlines()[int(line)-1]
+    assert old in original
+    text = source()
+    assert text.count(original) == 1
+    replay(text.replace(original, original.replace(old,new)),
+           Path("oracle/vectors.tsv").read_text().splitlines(), ["expand"])
+    print("Independent scale mutation preserved the expansion vectors.")
     assert expected == accepted, (accepted - expected, expected - accepted)
     print(len(rows), "seeded,", len(rows) - sum(accepted.values()), "refused,",
           sum(accepted.values()), "equivalent")

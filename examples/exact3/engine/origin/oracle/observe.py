@@ -1,7 +1,7 @@
 from pathlib import Path
 import shutil, os
 tree=Path(os.environ['RUST_TREE'])
-work=Path(os.environ['CARGO_TARGET_DIR'])/'engine-origin'
+work=Path(os.environ['TMPDIR'])
 stage=work/'mirror'
 crate=stage/'engine/origin'
 src=crate/'src'
@@ -10,7 +10,7 @@ def base():
         shutil.copytree(tree,stage,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     for name in 'lib links hook served paged styled development catalog'.split():
         shutil.copyfile(tree/f'engine/origin/src/{name}.rs',src/f'{name}.rs')
-    for f in ['build.rs','src/probe.rs','src/wire.rs']:
+    for f in ['build.rs','src/probe.rs','src/wire.rs','tests/eo_endpoints.rs']:
         (crate/f).unlink(missing_ok=True)
 def replace(name,before,after):
     path=src/(name+'.rs')
@@ -163,7 +163,7 @@ fn original_row((shape,fields,served_order):(u32,&[RowField],bool),row:&Row)->Re
             tokens.sort();
             let mut packed=Vec::new();
             for token in tokens {
-                packed.extend((token.len() as u32).to_le_bytes());
+                packed.extend((u32::try_from(token.len()).unwrap()).to_le_bytes());
                 packed.extend(token.as_bytes());
             }
             probe::emit(format!("cursor {repeated} x{} x{}",probe::hex(&packed),probe::hex(next.token.as_bytes())));

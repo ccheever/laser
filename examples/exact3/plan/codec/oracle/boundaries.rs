@@ -55,6 +55,13 @@ fn main() {
         case(&wire(bit, &[0; 4]));
         case(&wire(bit, &[1, 0, 0, 0, 255]));
     }
+    // A truncated snapshot_refresh takes priority over a complete,
+    // incompatible entry or surface earlier in the same header.
+    case(&wire(8 | 32, &[1, 0, 0, 0, b'x', 0, 0]));
+    let mut surface = 8u32.to_le_bytes().to_vec();
+    surface.extend_from_slice(b"terminal");
+    surface.extend([0, 0]);
+    case(&wire(16 | 32, &surface));
     case(&wire(128, &[0; 8]));
     case(&wire(128, &[1, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
     for pm in [1, 2, 4, 8, 128, 255] {
@@ -151,6 +158,71 @@ fn main() {
         output.write_all(&[12]).unwrap();
         output.write_all(&0u128.to_le_bytes()).unwrap();
         for part in [p.encode(), Vec::new(), format!("{err:?}").into_bytes()] {
+            output
+                .write_all(&(part.len() as u32).to_le_bytes())
+                .unwrap();
+            output.write_all(&part).unwrap();
+        }
+    }
+    // A settled self-reference does not participate in unsettled order.
+    let mut b = exact_plan::builder::PlanBuilder::new(0, 0);
+    let ty = b.primitive(exact_plan::TypeKind::String);
+    let mut asm = exact_plan::asm::Asm::new();
+    asm.load_derive(exact_plan::DerivesId(0));
+    let body = b.code(asm);
+    let id = b.derive("self", ty, body);
+    assert_eq!(id.0, 0);
+    let mut p = b.finish().unwrap();
+    for flag in [false, true] {
+        p.derives[0].unsettled = flag;
+        let result = p.validate();
+        assert_eq!(result.is_err(), flag);
+        let err = result.err().map(|e| format!("{e:?}")).unwrap_or_default();
+        output.write_all(&[12]).unwrap();
+        output.write_all(&0u128.to_le_bytes()).unwrap();
+        for part in [p.encode(), Vec::new(), err.into_bytes()] {
+            output
+                .write_all(&(part.len() as u32).to_le_bytes())
+                .unwrap();
+            output.write_all(&part).unwrap();
+        }
+    }
+    // A forged typed reference has a presence bit even where the wire
+    // uses the same four bytes for None. Keep it through validation.
+    let mut p = exact_plan::builder::PlanBuilder::new(1, 2)
+        .finish()
+        .unwrap();
+    p.stack_members.push(exact_plan::StackMembersRow {
+        kind: exact_plan::StackMemberKind::Serif,
+        family: Some(exact_plan::FamiliesId(u32::MAX)),
+    });
+    let base = p.encode();
+    for i in 0..5 {
+        let v = Some(exact_plan::SlotsId(u32::MAX));
+        match i {
+            1 => p.snapshot_refresh = Some(exact_plan::SourcesId(u32::MAX)),
+            2 => p.format = v,
+            3 => p.locale = v,
+            4 => p.router = v,
+            _ => {}
+        }
+        let mut present = vec![
+            p.router.is_some() as u8,
+            p.locale.is_some() as u8,
+            p.format.is_some() as u8,
+            p.snapshot_refresh.is_some() as u8,
+        ];
+        present.extend(p.types.iter().map(|r| r.elem.is_some() as u8));
+        present.extend(p.stack_members.iter().map(|r| r.family.is_some() as u8));
+        let mut fields = Vec::new();
+        for part in [present, p.encode(), p.structure()] {
+            fields.extend((part.len() as u32).to_le_bytes());
+            fields.extend(part);
+        }
+        let error = p.validate().unwrap_err();
+        output.write_all(&[14]).unwrap();
+        output.write_all(&0u128.to_le_bytes()).unwrap();
+        for part in [base.clone(), fields, format!("{error:?}").into_bytes()] {
             output
                 .write_all(&(part.len() as u32).to_le_bytes())
                 .unwrap();

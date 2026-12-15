@@ -48,8 +48,14 @@ pub fn directory(){
         println!("del_expect_file(opened: {opened},stat: {stat})=={code}");
     }
     let raw=std::ffi::OsStr::from_bytes(&[255]);
-    fs::write(tmp.path().join(raw),[]).unwrap();
-    println!("del_entry({})=={}",literal(raw.as_bytes()),dir.names().unwrap().iter().any(|entry|entry==raw));
+    // APFS requires well-formed UTF-8. Exercise the same original Rust
+    // filter in memory there, and require a real directory round-trip on Linux.
+    let allowed=original::accepts(std::ffi::CStr::from_bytes_with_nul(&[255,0]).unwrap());
+    if !cfg!(target_os="macos") {
+        fs::write(tmp.path().join(raw),[]).unwrap();
+        assert_eq!(allowed,dir.names().unwrap().iter().any(|entry|entry==raw));
+    }
+    println!("del_entry({})=={}",literal(raw.as_bytes()),allowed);
     for e in [std::io::ErrorKind::NotADirectory,std::io::ErrorKind::InvalidData,std::io::ErrorKind::Other]{
         println!("del_leaf(not_dir: {},invalid: {},looped: false)=={}",e==std::io::ErrorKind::NotADirectory,e==std::io::ErrorKind::InvalidData,original::is_leaf(&e.into()));
     }

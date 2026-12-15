@@ -1,0 +1,16 @@
+// Validate both columns before installing a fallback. Occupancy and
+// sharing matter only for a new edge. A repeated edge is a no-op.
+@export_abi
+pub fn gs_bind(src, dst, size_s, size_d, align_s, align_d: u64, derived, has_parent, has_child: bool, bound, refs_s, rows_s, refs_d, rows_d: u64) -> u32:
+	if src==dst: return 1
+	if size_s!=size_d or align_s!=align_d: return 2
+	if not derived: return 3
+	if has_parent or has_child: return 4
+	if bound!=18446744073709551615:
+		if bound!=src: return 5
+		return 6
+	if refs_s!=1: return 7
+	if rows_s!=0: return 8
+	if refs_d!=1: return 9
+	if rows_d!=0: return 10
+	return 0

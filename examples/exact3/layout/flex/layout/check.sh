@@ -13,6 +13,7 @@ ulimit -c 0
 case "${1:-check}" in
     check) exec python3 -Bu layout/oracle/check.py ;;
     mutate) exec python3 -Bu oracle/group_audit.py layout ;;
-    bench) exec python3 -Bu layout/oracle/bench.py ;;
+    bench) python3 -Bu layout/oracle/bench.py
+           exec python3 -Bu layout/oracle/drivers.py ;;
     *) echo 'usage: ./check.sh [bench|mutate]' >&2; exit 2 ;;
 esac

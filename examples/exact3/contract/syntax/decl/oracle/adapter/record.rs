@@ -9,11 +9,11 @@ fn record(d: &Rows, op: u32, replies: &[u32], dst: &[u8], status: u32, value: u3
         op,
         status,
         value,
-        d.tokens.len() as u32,
-        d.text.len() as u32,
-        replies.len() as u32,
-        words as u32,
-        n as u32,
+        u32::try_from(d.tokens.len()).expect("checked ABI length"),
+        u32::try_from(d.text.len()).expect("checked ABI length"),
+        u32::try_from(replies.len()).expect("checked ABI length"),
+        u32::try_from(words).expect("checked ABI length"),
+        u32::try_from(n).expect("checked ABI length"),
     ]
     .iter()
     .chain(d.tokens.iter())

@@ -43,17 +43,25 @@ impl HandleTable {
                 binding: crate::binding(k.get(row, 4)),
                 session_id: k.get(row, 5),
                 generation: k.get(row, 6),
-                ref_count: k.get(row, 7) as u32,
+                ref_count: u32::try_from(k.get(row, 7)).unwrap(),
             },
         );
         id
     }
     pub fn retain(&mut self, id: HandleId, s: u64, g: u64) -> Result<u32, DoorError> {
-        let reason = match self.k.call(11, &[id.0, s, g]) {
+        let reason = match self
+            .k
+            .call(11, &[id.0, s, g, u64::from(!cfg!(debug_assertions))])
+        {
             0 => crate::reason(28, id.0, 0, "", "", ""),
             1 => crate::reason(29, id.0, 0, "", "", ""),
             n => {
-                let count = u32::try_from(n).expect("reference overflow");
+                let count = match n {
+                    4294967296 => panic!("attempt to add with overflow"),
+                    4294967297 => 0,
+                    4294967298 => 1,
+                    _ => u32::try_from(n).unwrap(),
+                };
                 self.records.get_mut(&id).unwrap().ref_count = count;
                 return Ok(count);
             }
@@ -107,12 +115,12 @@ impl HandleTable {
         let released = self.k.call(13, &[id.0]) != 0;
         self.releases();
         if let Some(h) = self.records.get_mut(&id) {
-            h.ref_count = self.k.get(self.k.first(10, id.0), 7) as u32;
+            h.ref_count = u32::try_from(self.k.get(self.k.first(10, id.0), 7)).unwrap();
         }
         released
     }
     pub fn destroy_session(&mut self, s: u64) -> Vec<HandleId> {
-        let start = self.k.call(14, &[s]) as usize;
+        let start = usize::try_from(self.k.call(14, &[s])).unwrap();
         self.releases();
         self.released[start..].to_vec()
     }
@@ -120,6 +128,6 @@ impl HandleTable {
         self.k.count(10)
     }
     pub fn released_order(&self) -> &[HandleId] {
-        &self.released
+        &self.released[..self.k.count(11)]
     }
 }

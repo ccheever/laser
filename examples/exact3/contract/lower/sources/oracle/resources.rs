@@ -181,7 +181,13 @@ pub fn vectors() {
             packet(
                 8,
                 &p,
-                &[end as u32, stop as u32, argc, 3, (mode == 2) as u32],
+                &[
+                    crate::pack::count(end),
+                    crate::pack::count(stop),
+                    argc,
+                    3,
+                    (mode == 2) as u32,
+                ],
                 &[],
                 &text,
             );
@@ -241,7 +247,19 @@ pub fn vectors() {
             packet(
                 9,
                 &p,
-                &[end as u32, stop as u32, a, b, c, d, e, f, q, n, bits],
+                &[
+                    crate::pack::count(end),
+                    crate::pack::count(stop),
+                    a,
+                    b,
+                    c,
+                    d,
+                    e,
+                    f,
+                    q,
+                    n,
+                    bits,
+                ],
                 &[],
                 &text,
             );
