@@ -35,3 +35,17 @@ matched one million seeded cases. Partial array import support required
 a local value record. A first join failed with
 `K line 182: place native imports before all declarations`.
 The harness now collects imports before declarations, matching the lead.
+
+## Motion
+
+K uses the shared WebMotion record. An isolated reference compiles the
+original detect, event, runtime, template selector and dynamic_style
+bodies with plan and census fixtures. It checks every event in the plan
+schema against seven combinations of property kind, ID and gesture fact.
+Dynamic style covers all 256 bits plus one invalid bit. The reference
+expression is fixed and shaped, so it does not exercise binding elision.
+The script module is committed as literal pieces with photo alternatives
+selected by K. SHA-256 uses snapshot 006. The isolated digest comparison
+uses hashlib. Asset location, full Wasm validation and host I/O remain
+Rust. The previous compiler's run passed 194 tests in total and 1,246
+Wasm calls. Its mutation phase was interrupted by the compiler rollout.
