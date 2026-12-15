@@ -14,3 +14,7 @@ core/types.lsrk	190	<=	<	At gutter zero adding zero with lu_add leaves every i32
 core/retire.lsrk	5	<	<=	A valid 81-word header alone cannot hold a sparse page. LA_PG_SPARSE is zero and either condition yields zero.
 core/retire.lsrk	40	<	<=	A header-only loan cannot hold any page. LA_PG_PAGES is zero and release returns zero in either case.
 core/retire.lsrk	75	capacity!=0	true	At zero capacity the formula gives 254 >> 8, the same zero placed in reply[6] before the guard.
+core/radix.lsrk	54	<	<=	A leaf encodes LA_PG_LEAF plus a nonzero page offset at least LA_PG_HEADER. An internal offset fits in u32. No live edge equals the tag alone.
+core/radix.lsrk	57	<	<=	Search stops at zero or the new key's highest bit differing from the reached leaf. A split traversed to reach that leaf has equal bits in both keys. Real splits are always at least eight.
+core/radix.lsrk	65	<	<=	Only zero, a nonzero branch offset or a tagged page reaches link. The leaf tag with a zero payload cannot be a child.
+core/radix.lsrk	70	meta[LA_PG_ROOT]==0	false	The empty walk leaves the root edge at zero, making page zero. The lookup then returns zero whether or not its key matches the first two header words.

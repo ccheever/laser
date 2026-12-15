@@ -1006,3 +1006,23 @@ projection of slot zero. Each question or release mutation failed four
 cases. Each of three inactive-payload and row changes failed one.
 All 24 controls passed on the three arms and Wasm. With these five
 and the eleven tree changes the session injector addresses 76 sites.
+
+## Radix mutation follow-up
+
+The archived pre-bound radix audit recorded 30 nonzero exits out
+of 40 edits. Three readers required termination, including the
+moved root case above. Count only 27 initial rejections. Changing
+the splice to always move the tail and ignoring the leaf tag both
+left the old reader running. The replacement tests check the sole
+edge and the root at two leaves becoming one. Both corresponding
+edits now fail on the three-arm suite. The leaf test uses the
+equivalent faulty conjunction in the new early exit.
+
+Of the ten surviving edits, four have no observable effect on a
+valid directory. See mutation-survivors.tsv with the old line
+numbers. For the other six, test the physical bit convention as
+well as the lookup result, including bit 64 and each side of the
+low/high split. The test verifies insertion above an existing
+branch and compaction when the hole differs from the last branch.
+A 26/26 control passed. All six changes independently failed the new
+test with 25 passing controls. The lead gate now has 162 core seeds.

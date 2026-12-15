@@ -104,6 +104,14 @@ maps = [
     ("map head promotion", "if next==0: op=2", "if true: op=2"),
 ]
 private = [
+    ("radix limb boundary","if bit>=64: return ((key.hi","if bit>64: return ((key.hi"),
+    ("radix high branch","((key.hi>>(bit-64))&1)!=0","((key.hi>>(bit-64))&1)==0"),
+    ("radix low branch","((key.lo>>bit)&1)!=0","((key.lo>>bit)&1)==0"),
+    ("radix high difference","if a.hi!=b.hi:","if false:"),
+    ("radix split insertion","if bit<stop: return edge","if false: return edge"),
+    ("radix skip compact","if hole!=last:","if false:"),
+    ("radix sole leaf","if meta[edge]==0 or meta[edge]>=LA_PG_LEAF: break","if meta[edge]==0 and meta[edge]>=LA_PG_LEAF: break"),
+    ("radix retired tail","if hole!=last:", "if true:"),
     ("radix last shift", "for i in 0..<63:\n\t\tif diff<=1:", "for i in 0..<62:\n\t\tif diff<=1:"),
     ("radix last split", "for i in 0..<120:\n\t\tif meta[edge]", "for i in 0..<119:\n\t\tif meta[edge]"),
     ("radix moved root", "if hole!=last:", "if hole==last:"),
