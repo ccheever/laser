@@ -1,6 +1,7 @@
 """Rebuild from the pin and refuse stale evidence."""
 import combined
 import inventory
+import base_vendor
 import csv
 import hashlib
 import json
@@ -183,6 +184,7 @@ def sibling():
 
 
 def main(bench):
+    report['base'] = base_vendor.audit()
     source_check()
     if not bench:
         linear.test(sys.modules[__name__])

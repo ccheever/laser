@@ -13,7 +13,7 @@ def table(words):
 
 def source_code():
     return '\n'.join(f.read_text() for f in [
-        *sorted(Path('vendor/base/005/libm').glob('*.lsrk')), Path('oracle/srgb/channel.lsrk')])
+        *sorted(Path('vendor/base/006/libm').glob('*.lsrk')), Path('oracle/srgb/channel.lsrk')])
 
 
 def channel_cases(words):

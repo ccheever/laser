@@ -867,3 +867,17 @@ well. Both targets had 595 approved and 369 residual sites. The harness
 also compares 26 pinned rejection messages, including control bytes,
 surrogates, depth and unknown features, and exercises host failures.
 The u32 workspace bounds and host storage loans remain as before.
+
+## Base snapshot 006
+
+[observed] At aa1a78cb3 the root inventory found 36 vendored K files
+under base. All 19 lead files match 006 byte for byte. Ten older files
+in the independent groups still match published snapshots. LEAD-NOTES
+identifies the writers. The combined graph takes one text, radix, number,
+fields, pull, checksum and digest provider from vendor/base/006. This
+keeps the strict JSON escape reader with its matching radix source.
+
+The check lists every matching snapshot for every original copy before
+building. If a copy matches none, it exits with the path. Appending a
+newline to a private scratch copy of radix.lsrk exercised this refusal.
+Standalone group runs retain the dependencies selected by their writers.
