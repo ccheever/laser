@@ -41,8 +41,8 @@
       },
       "colours/scopes.lsrk": {
         "tried": 44,
-        "refused": 41,
-        "equivalent": 3
+        "refused": 43,
+        "equivalent": 1
       }
     },
     "reproduce": "./check.sh audit",
@@ -196,7 +196,7 @@
       "6": 45,
       "7": 1
     },
-    "tests": 15,
+    "tests": 16,
     "arms": 3
   },
   "wasm": 507,
