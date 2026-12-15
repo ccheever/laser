@@ -758,3 +758,13 @@ The separate full 2,000-entry and 35-entry paging tests also
 completed on all three native arms. This run took 10,011,831 ms
 of wall time including pauses for other checks, so it is unsuitable
 as a timing baseline.
+
+## Tick after a caught panic
+
+The expanded callback observer retained all original assertions.
+It recorded the next step after both caught panic variants. The
+Rust test run passed nine tests with the original ignore. K matched
+193 events on the three native arms and Wasm, with two native
+tests and 19 rejected edits. The two new edits substitute the old
+type or a different next value. The coverage publisher waits for
+a full receipt with both this trace and all scratch edge cases.

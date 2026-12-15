@@ -59,13 +59,13 @@ change_edits = [line.split()[1] for line in Path('transform_guard/mutations.log'
                 if line.startswith('rejected ')]
 assert len(set(change_edits)) == len(change_edits) == 14
 callback_events = len(Path('callbacks/callbacks.txt').read_text().splitlines())
-assert callback_events == 189 and '9 passed; 0 failed; 1 ignored' in Path('callbacks/rust.log').read_text()
+assert callback_events == 193 and '9 passed; 0 failed; 1 ignored' in Path('callbacks/rust.log').read_text()
 assert 'Wasm matched callbacks.bin' in Path('wasm.log').read_text()
 callback_tests = re.search(r'(\d+)/(\d+) passed', Path('callbacks/tests.log').read_text())
 assert callback_tests and callback_tests[1] == callback_tests[2] == '2'
 callback_edits = [line.split()[1] for line in Path('callbacks/mutations.log').read_text().splitlines()
                   if line.startswith('rejected ')]
-assert len(set(callback_edits)) == len(callback_edits) == 17
+assert len(set(callback_edits)) == len(callback_edits) == 19
 hash_actions = json.loads(Path('hash-counts.json').read_text())
 assert hash_actions == {'1': 4, '2': 92, '3': 19, '4': 79}
 assert Path('hash.log').read_text().count('2 passed; 0 failed') == 2
@@ -417,7 +417,7 @@ evidence = {
                            'laser build joined.lsrk --lean --release --target=wasm32 -o joined.wasm']},
         '2': {'files': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/tests/staged.rs', 'game/core/tests/boundary.rs', 'game/core/tests/lending.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/examples/dense_digest.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/cow_paging_020.rs', 'game/core/tests/dense.rs', 'game/core/tests/miri.rs', 'game/core/tests/scratch.rs', 'game/core/tests/scratch_boundaries.rs'],
               'scope': 'empty bundles, Transform staging, direct edits, guards, first-write marks and queries, saved column selection, leaf removal, breaks, scratch loans, proof scheduling, Example and Delay scratch callbacks and their simulation hashes, retained resize and caught clear or callback failures, Counter resource transactions, hash dispatch, registered slot bindings and lookup, resource write stamps, release order, capture seals and ordered restore, clock, capability boundaries and ordered type searches, Value lending, a copy-on-write Hot column, EntityMap resource round trip and generation pruning, Anchor guard conflicts, checkpoint and fork Body rows, Loose and Fragile page ownership, small PagedMap forks, u64 row updates, set and poison windows, Summing traversal order, WorldPose fallback and parentless counters, and the dense digest example',
-              'partial': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/cow_paging_020.rs', 'game/core/tests/dense.rs', 'game/core/tests/miri.rs', 'game/core/tests/scratch.rs', 'game/core/tests/scratch_boundaries.rs'],
+              'partial': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/cow_paging_020.rs', 'game/core/tests/dense.rs', 'game/core/tests/miri.rs', 'game/core/tests/scratch.rs'],
               'callback_events': callback_events, 'callback_sha256': digest('callbacks.bin'),
               'callback_rust': {'passed': 9, 'ignored': 1},
               'capabilities': capabilities, 'capabilities_vectors_sha256': digest('capabilities/capabilities.bin'),

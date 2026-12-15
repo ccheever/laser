@@ -117,6 +117,8 @@ if sys.argv[1:] == ['callbacks']:
         'retry_take': ('\n\t\tarmed=false', '\n\t\tarmed=true'),
         'retry_release': ('success: failure==0', 'success: true'),
         'retry_order': ('failure=2', 'failure=1'),
+        'next_type': ('let buffer=gc_world_with_scratch(edit slots:, key: 2', 'let buffer=gc_world_with_scratch(edit slots:, key: 1'),
+        'next_step': ('loan: buffer, value: 1', 'loan: buffer, value: 2'),
         'retry_push': ('slots[at+3]=used+1', 'slots[at+3]=used'),
     }
 if sys.argv[1:] == ['restore']:

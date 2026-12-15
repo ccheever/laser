@@ -110,6 +110,9 @@ for row in rows:
     path = row['rust_path']
     row['rung'] = '3' if path in proof['3']['files'] else '2'
     name = path.removeprefix('game/core/')
+    if (name == 'tests/scratch_boundaries.rs' and 'scratch_edges' in proof['2']
+            and proof['2']['callback_events'] == 193 and path not in proof['2']['partial']):
+        row['status'] = 'replayed'
     if name in changes:
         extra, row['notes'] = changes[name]
         paths = list(dict.fromkeys((row['k_paths']+' '+extra).split()))

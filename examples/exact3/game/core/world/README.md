@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 10,735 lines of oracle code include the Rust observers, K replay driver,
+Its 10,780 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -636,3 +636,6 @@ without committing the epoch and leave the simulation poisoned.
 A subsequent step must report Poisoned and complete zero ticks.
 The separate [retry replay](oracle/callbacks/replay.lsrk) covers
 unwinding caught inside an edit.
+After each caught panic the next tick borrows a Buffer alongside the
+returned Panics slot. The trace compares its lengths before and after
+the push, the new value and the change in the clear counter.
