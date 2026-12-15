@@ -4,7 +4,7 @@ cd "$TMPDIR"
 source "$VIEWS/oracle/adapter/provider.sh"
 python3 "$VIEWS/oracle/adapter/overlay.py"
 python3 "$VIEWS/oracle/adapter/track.py"
-if [[ -x "$HOME/.bun-1.4.5/bin/bun" ]]; then export PATH="$HOME/.bun-1.4.5/bin:$PATH"; fi
+if [[ -n ${BUN:-} ]]; then export PATH="$(dirname "$BUN"):$PATH"; fi
 bun --version > "$TMPDIR/bun-version"
 export VIEWS_ABI="$TMPDIR/tracked.rs" VIEWS_TRACK="$VIEWS/oracle/adapter/track.rs" RUSTFLAGS="-Lnative=$TMPDIR"
 export CARGO_TARGET_DIR="$TMPDIR/integrated-target" CARGO_PROFILE_DEV_DEBUG=0 RUST_TEST_THREADS=2

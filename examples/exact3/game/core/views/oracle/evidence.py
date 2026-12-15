@@ -96,7 +96,7 @@ data = dict(
     joined_sha256=hashlib.sha256(Path("views.lsrk").read_bytes()).hexdigest(),
     rung1=dict(command="laser verify views.lsrk --lean --target=TARGET --json + laser build views.lsrk --lean --release --target=TARGET",
                native64=verified("native64"), wasm32=verified("wasm32")),
-    rung2=dict(command="cargo build --offline --locked --release -p exact-game-core, record, cmp, laser test tests.lsrk, laser build replay.lsrk --lean --release --target=wasm32, node oracle/wasm.mjs",
+    rung2=dict(command="cargo build --offline --locked --release -p exact-game-core, record, cmp, laser test tests.lsrk, laser build replay.lsrk --lean --release --target=wasm32, node oracle/wasm.mjs, oracle/bytes.sh",
                vectors=sum(by_kind.values()), kinds=dict(sorted(by_kind.items())),
                vector_sha256=hashlib.sha256(vectors).hexdigest(),
                native_sanitized_pilot=total, wasm32=total, mutations_refused=faults,
@@ -111,4 +111,4 @@ data = dict(
                bypasses_refused=entries, render_calls=render,
                bun=Path("bun-version").read_text().strip(),
                files=[f["rust_path"] for f in files if f["rung"] == "3"]))
-(root / "evidence.json").write_text(json.dumps(data, indent=2) + "\n")
+Path("evidence.json").write_text(json.dumps(data, indent=2) + "\n")
