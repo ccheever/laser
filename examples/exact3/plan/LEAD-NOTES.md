@@ -510,9 +510,9 @@ Codec owns all three build products at the pinned schema.
 
 The first join stopped at "conflicting digest.lsrk snapshots". Schema
 adopted Base 006. I adopted the same eight unmodified files in the
-lead snapshot and updated the common recipe in PLAN.md. Standalone
-code and texts can keep using 002. Their pinned number and text
-sources are checked by hash before the combined build uses 006.
+lead snapshot and updated the common recipe in PLAN.md. The combined build
+uses 006 for text and number. The standalone copies need a refresh
+as described below.
 
 ### semantics
 
@@ -522,3 +522,12 @@ diagnostics and links the actual codec. The two coverage rows belong
 only to semantics. Aggregate line counts still follow the assignment,
 including the final empty field. The independent LF check verifies 244
 and 1,499. No record layout changes.
+
+### code and texts, Base refresh
+
+WORKAROUNDS R13 now requires the latest snapshot. Please replace
+code/vendor/base/number.lsrk and texts/vendor/base/002/{number,text}.lsrk
+with their unmodified 006 copies, add 006 fields.lsrk alongside number,
+update the standalone checks and regenerate evidence. Each of these files
+belongs to its group. The common unit already uses 006. The root check
+reports all matching snapshot numbers and fails on an unknown digest.
