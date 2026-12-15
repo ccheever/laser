@@ -130,8 +130,8 @@ def main():
     assert sum(report['rungs']['2'][name]['vectors'] for name in parts)==len(raw.rstrip('\n').split('\n'))
     report['rungs']['2']['arms']=['Native -O3','ASan/UBSan forced checks','Pilot','Wasm32']
     print('differential passed')
-    if mode!='replay':
-        (tmp/'differential.json').write_text(json.dumps(report,indent=2)+'\n')
+    checkpoint = 'replay.json' if mode=='replay' else 'differential.json'
+    (tmp/checkpoint).write_text(json.dumps(report,indent=2)+'\n')
     if mode=='all':
         from adapter.run import integrated
         report['rungs']['3']=integrated(rust,tmp)

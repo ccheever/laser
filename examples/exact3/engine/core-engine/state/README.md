@@ -42,7 +42,7 @@ uses this directory, the lead's `types.lsrk` and the published base snapshots.
 | Command | What it does |
 | --- | --- |
 | `./check.sh build` | Build and verify the joined native64 library and wasm32 module without reading Rust source. |
-| `./check.sh replay` | Check the source identities, replay the saved vectors and require targeted faults to fail. |
+| `./check.sh replay` | Check the source identities, replay the saved vectors and require targeted faults to fail. Save replay.json in scratch. |
 | `./check.sh differential` | Reharvest the vectors with locked offline Cargo and compare a million generated journal values against the Rust evaluator. Write results in scratch. |
 | `./check.sh` | Run the differential checks, compile the stock contract test, install the adapter in scratch and test the worker and engine. Write evidence.json. A blocked rung 3 returns nonzero. |
 | `./check.sh mutations` | Audit another 40 faults per source with kmutate and require a reason for every survivor. |
