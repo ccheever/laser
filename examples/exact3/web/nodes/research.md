@@ -327,3 +327,14 @@ After merging 790335553e the web producer gaps remain. See the active,
 projection, lower and facts ledgers for root collection, settlement,
 general variadic Expr and Body integration and the mounted Snapshot.
 No new shared declarations are required.
+
+The interrupted CLI printed three failed names before exiting on
+signal 15. No CLI totals are available. With TMPDIR shortened the
+library retry reported 6 passed and 62 failed, conformance 1 passed
+and 2 failed. All 64 failures also appear in the sanitize group's
+stock-exact-session-web.txt. The retry included 130 trace markers and
+no SUN_LEN errors. 29 failures mention playwright-core, 34 report
+"assertion failed: opened.result.is_ok()" and one reports "No such file
+or directory". See oracle/failures/session-{first,short}.txt. These
+files retain failing names, test totals and diagnostics up to 520
+characters per line. This is not a passing dependent run.
