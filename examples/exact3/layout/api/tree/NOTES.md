@@ -122,7 +122,7 @@ the shared job service above.
 
 ## For the lead
 
-The group check on 335a4d45 imports shared/tree.lsrk and uses the
+The group check on 3214567e imports shared/tree.lsrk and uses the
 published LaTreeSlot on both the packed and integrated paths. The
 group's session.lsrk replaces portable.lsrk for that build. The current
 parent oracle/groups.py names() resolves calls only against declarations
@@ -130,7 +130,7 @@ in SOURCES and disallows paths outside each group's directory. It does
 not stage the published modules next to combined.lsrk. The single-body
 join keeps the existing private slot operations in portable.lsrk for now.
 
-For the combined build please select tree/session.lsrk in place of
+For the combined build please add tree/provider.lsrk and use tree/session.lsrk in place of
 tree/portable.lsrk, stage shared/tree.lsrk, shared/styles.lsrk and
 shared/leaves.lsrk as siblings, resolve their public declarations in
 names(), and collect the import directives before the body, once per
@@ -167,3 +167,7 @@ State writing now needs full typed BoxStyle and TextStyle debug fields,
 including optional nested grid, column, calc, flex and typography values
 with Rust-compatible floating point output. The other nested fields have
 K formatters. See la_tree_state_nested and la_tree_state_string.
+
+On the current merge the parent oracle/compiler-pin still reads
+335a4d45. Please move the parent check to 3214567e. The group already
+validates that compiler directly.

@@ -24,7 +24,14 @@ def run(*args, cwd=out, fail=False, env=None):
     return p.stdout
 
 def test_entry(name,fail=False):
-    data=json.loads(run(laser,"test",name,"--json","--native-timeout-ms","3600000",fail=fail))
+    # The SDK 27 libm.tbd stubs require Apple's native linker. Limit
+    # the override to the C test drivers. Keep all K arms and flags.
+    env=None
+    if sys.platform=="darwin":
+        env={**os.environ,"CCC_OVERRIDE_OPTIONS":"#x-fuse-ld=lld"}
+    data=json.loads(run(laser,"test",name,"--json","--native-timeout-ms","3600000",fail=fail,env=env))
+    if env:
+        evidence["commands"][-1]="CCC_OVERRIDE_OPTIONS='#x-fuse-ld=lld' "+evidence["commands"][-1]
     assert data["test_report_version"]==2 and not data["entry_errors"]
     entry,=data["entries"]
     assert entry["path"]==name and entry["status"]=="complete",entry

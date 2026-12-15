@@ -166,3 +166,12 @@ require all three arms. No Darwin rerun is claimed.
   must agree. The check no longer consults a changing coordinator file.
   Every vendored input is checked against the latest snapshot. The audit
   found no stale copy or duplicate coverage row in this group.
+
+For the second finding the Darwin test driver sets
+`CCC_OVERRIDE_OPTIONS='#x-fuse-ld=lld'` on `laser test` only. This
+removes the forced lld choice from Clang's native link command so the
+SDK's default linker reads libm.tbd. The compiler, C flags, sanitizers,
+K inputs and Wasm build are unchanged. On Linux, Clang's -### dry run
+changed from ld.lld to ld under the override. The Apple SDK remains
+unverified. The test gate now also checks report version 2, the exact
+entry path, complete status, no entry errors and every test status.
