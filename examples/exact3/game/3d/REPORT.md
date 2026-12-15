@@ -1219,3 +1219,10 @@ At 11:32 the scheduled merge was already current, at 7ed7c602a.
 All 336 vendored K files matched. No group requests were waiting.
 The new aggregate run includes all seven sky files. Future runs also
 retain the isolated sky receipt after hashing it in the parent.
+
+At 11:34 the widened maps gate passed 15 batches and all 131 directed
+faults. The first independent sweep had refused 29, 38, 36, 36 and
+35 out of 40 edits in material, registration, draws, report and
+browser respectively. Added exact index and storage limits, partial
+rows and a native-only device command. The seven equivalent changes
+are listed with their reasons in maps/mutation-survivors.tsv.

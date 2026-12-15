@@ -25,4 +25,9 @@ fn page(){
         data.extend(bytes);
     }
     std::fs::write("page.bin",data).unwrap();
+    use exact_gpu_device::{Handle,ShaderKey,Capabilities};
+    frame.commands.push(Command::CreateBakedShaderModule(
+        Handle::new(12, 9), ShaderKey([137; 32]), Capabilities(0),
+    ));
+    std::fs::write("native.bin",encode(&frame)).unwrap();
 }

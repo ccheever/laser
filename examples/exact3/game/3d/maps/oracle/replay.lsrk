@@ -227,13 +227,73 @@ pub fn test_g3_map_page() -> bool:
 	var arena: FixedArray[u32,512]=fixed_new()
 	var buf: FixedArray[u8,128]=fixed_new()
 	var dst: FixedArray[u8,128]=fixed_new()
-	let full=g3_map_frame(material: false, src:, edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let full=g3_map_frame(material: false, src:, edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(n))
 	if full.status!=0 or full.detail!=n or full.completed!=1 or not dst.as_slice().eq_at(0,page.take(n)): return false
 	let q=g3_map_frame(material: true, src:, edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())
 	if q.status!=0 or q.detail!=small.len or q.completed!=0 or not dst.as_slice().eq_at(0,small): return false
 	if g3_map_frame(material: true, src: small.tail(4), edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice()).status!=9: return false
-	if g3_map_frame(material: true, src: b"", edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice()).status!=1: return false
+	if g3_map_frame(material: true, src: b"", edit arena: arena.as_mut_slice().take_mut(128), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice()).status!=1: return false
 	if g3_map_frame(material: false, src:, edit arena: arena.as_mut_slice().take_mut(127), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice()).status!=10: return false
 	if g3_map_frame(material: false, src:, edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice().take_mut(10), edit dst: dst.as_mut_slice()).status!=10: return false
+	if g3_map_record(b: b"\x04\x00\x00\x00abcd", catalogue: false, digest: 0).status!=2: return false
+	let native=g3_map_frame(material: false, src: G3_MAP_NATIVE, edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if native.status!=0 or native.completed!=1 or native.detail!=G3_MAP_NATIVE.len+4 or not dst.as_slice().eq_at(4,G3_MAP_NATIVE): return false
 	let retry=g3_map_frame(material: false, src:, edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(n-1))
 	return retry.status==10 and retry.remaining==as_u64(n)
+
+@export_abi
+pub fn test_g3_map_draw_limits() -> bool:
+	facets fuel
+	var h: FixedArray[u32,26]=fixed_new()
+	var p: FixedArray[u32,4]=fixed_new()
+	var s: FixedArray[u32,6]=fixed_new()
+	var stream: FixedArray[u32,60]=fixed_new()
+	h[9]=65535
+	h[10]=0xffffff
+	h[20]=65535
+	if g3_model_draw(h: h.as_slice(), parts: p.as_slice(), stands: s.as_slice(), edit dst: stream.as_mut_slice()).status!=0: return false
+	if g3_model_draw(h: h.as_slice(), parts: p.as_slice().take(3), stands: s.as_slice(), edit dst: stream.as_mut_slice()).status!=827: return false
+	if g3_model_draw(h: h.as_slice(), parts: p.as_slice(), stands: s.as_slice().take(5), edit dst: stream.as_mut_slice()).status!=827: return false
+	let owner=g3_model_draw_owner(sort: 0x40ffffff00000000, second: 6)
+	let q=g3_model_draw_report(owner:, first: 0xffffff, ready: true, moving: false, kept: false, unreported: false)
+	if q.status!=32 or q.detail!=0: return false
+	let refused=g3_model_draw_pool(i: 5, layers: 0, enc: 4, anisotropy: 7)
+	if refused.op!=0 or refused.serial!=0 or refused.generation!=0: return false
+	var b: FixedArray[f32,6]=fixed_new()
+	var m: FixedArray[f32,12]=fixed_new()
+	var v: FixedArray[u32,26]=fixed_new()
+	var r: FixedArray[f32,5]=fixed_new()
+	if g3_model_draw_box(cube: false, matrix: false, bounds: b.as_slice().take(5), transform: m.as_slice(), view: v.as_slice(), edit rect: r.as_mut_slice())!=2: return false
+	return g3_model_draw_box(cube: false, matrix: false, bounds: b.as_slice(), transform: m.as_slice().take(9), view: v.as_slice(), edit rect: r.as_mut_slice())==2
+
+// Pin each intermediate's capacity independently. A stage can grow
+// beyond its own workspace even when its input and output both fit.
+@export_abi
+pub fn test_g3_map_vertex_space() -> bool:
+	facets fuel
+	var a: FixedArray[u8,512]=fixed_new()
+	var c: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let src=b"@vertex\nfn lit_vertex(@builtin(instance_index)) {out.material = record.payload;}\nfn lit_det"
+	let body=gd_find(src:, pat: b"\nfn lit_det")
+	if g3_map_vertices(src:, used: 0, edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice().take_mut(body), edit c: c.as_mut_slice())!=GD_NONE: return false
+	if g3_map_vertices(src:, used: 0, edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice(), edit c: c.as_mut_slice().take_mut(body+2))!=GD_NONE: return false
+	if g3_map_vertices(src:, used: 0, edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice().take_mut(body+2), edit c: c.as_mut_slice())!=GD_NONE: return false
+	let minimal=b"@vertex\nfn lit_vertex\nfn lit_det"
+	if g3_map_vertices(src: minimal, used: 0, edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice(), edit c: c.as_mut_slice().take_mut(23))!=GD_NONE: return false
+	return g3_map_vertices(src:, used: 0, edit dst: dst.as_mut_slice().take_mut(10), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())==GD_NONE
+
+@export_abi
+pub fn test_g3_map_surface_space() -> bool:
+	facets fuel
+	var a: FixedArray[u8,512]=fixed_new()
+	var c: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let base=b"let base = m[0].rgb * in.colour.rgb;"
+	let normal=b"let n = lit_normal(in, front);"
+	let ambient=b"c += ambient * l[4].w;"
+	let pixel=b"lit_payloads[in.material].v[0].a"
+	if g3_model_draw_text(src: base, model: b"", sampling: b"", edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice().take_mut(base.len), edit c: c.as_mut_slice())!=GD_NONE: return false
+	if g3_model_draw_text(src: normal, model: b"", sampling: b"", edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice(), edit c: c.as_mut_slice().take_mut(normal.len))!=GD_NONE: return false
+	if g3_model_draw_text(src: ambient, model: b"", sampling: b"", edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice().take_mut(ambient.len), edit c: c.as_mut_slice())!=GD_NONE: return false
+	return g3_model_draw_text(src: pixel, model: b"", sampling: b"", edit dst: dst.as_mut_slice().take_mut(pixel.len), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())==GD_NONE

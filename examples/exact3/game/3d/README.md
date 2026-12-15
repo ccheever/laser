@@ -196,8 +196,8 @@ Animation currently adds 846.
 Sockets currently adds 398.
 Maps currently adds 385.
 Sky currently adds 525.
-The root, sun, cluster, effects, geometry, visibility, models, animation, sockets, maps and sky oracles outside the adapters contain 7,950
-Rust, 2,865 Python, 4,902 K and 14 JavaScript lines. The adapters contain
+The root, sun, cluster, effects, geometry, visibility, models, animation, sockets, maps and sky oracles outside the adapters contain 7,955
+Rust, 2,865 Python, 4,962 K and 14 JavaScript lines. The adapters contain
 6,085 Rust and 1,409 Python lines including templates and observers.
 The eleven shell drivers have 87 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded

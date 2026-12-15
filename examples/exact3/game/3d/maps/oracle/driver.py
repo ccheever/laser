@@ -2,7 +2,7 @@
 from pathlib import Path
 import shutil
 base=Path('maps/oracle').resolve()
-vectors={'material':(1,0),'register':(4,796),'cube':(1,1152),'pools':(8,208),'draw':(96,1548),'boxes':(48,176),'page':(2,0)}
+vectors={'material':(1,0),'register':(4,796),'cube':(1,1152),'pools':(8,208),'draw':(96,1548),'boxes':(48,176),'page':(2,0),'native':(1,0)}
 
 def harvest(run,work,src,flags,update):
     model=(src/'model_draw.rs').read_text()

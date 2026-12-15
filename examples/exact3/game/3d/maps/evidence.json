@@ -68,7 +68,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_draw_shader laser_test_g3_map_bounds laser_test_g3_draw_registration laser_test_g3_draw_placeholders laser_test_g3_draw_pools laser_test_g3_draw_begin laser_test_g3_map_draws laser_test_g3_map_draw_refusals laser_test_g3_map_views laser_test_g3_map_reports laser_test_g3_map_baked laser_test_g3_map_page",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_draw_shader laser_test_g3_map_bounds laser_test_g3_draw_registration laser_test_g3_draw_placeholders laser_test_g3_draw_pools laser_test_g3_draw_begin laser_test_g3_map_draws laser_test_g3_map_draw_refusals laser_test_g3_map_views laser_test_g3_map_reports laser_test_g3_map_baked laser_test_g3_map_page laser_test_g3_map_draw_limits laser_test_g3_map_vertex_space laser_test_g3_map_surface_space",
       "exit": 0
     },
     {
@@ -84,7 +84,9 @@
           ],
           "cases": [
             "test_g3_draw_shader",
-            "test_g3_map_bounds"
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space",
+            "test_g3_map_vertex_space"
           ]
         },
         {
@@ -96,7 +98,9 @@
           ],
           "cases": [
             "test_g3_draw_shader",
-            "test_g3_map_bounds"
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space",
+            "test_g3_map_vertex_space"
           ]
         },
         {
@@ -108,7 +112,9 @@
           ],
           "cases": [
             "test_g3_draw_shader",
-            "test_g3_map_bounds"
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space",
+            "test_g3_map_vertex_space"
           ]
         },
         {
@@ -120,7 +126,9 @@
           ],
           "cases": [
             "test_g3_draw_shader",
-            "test_g3_map_bounds"
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space",
+            "test_g3_map_vertex_space"
           ]
         },
         {
@@ -132,7 +140,9 @@
           ],
           "cases": [
             "test_g3_draw_shader",
-            "test_g3_map_bounds"
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space",
+            "test_g3_map_vertex_space"
           ]
         },
         {
@@ -144,7 +154,9 @@
           ],
           "cases": [
             "test_g3_draw_shader",
-            "test_g3_map_bounds"
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space",
+            "test_g3_map_vertex_space"
           ]
         },
         {
@@ -156,7 +168,9 @@
           ],
           "cases": [
             "test_g3_draw_shader",
-            "test_g3_map_bounds"
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space",
+            "test_g3_map_vertex_space"
           ]
         },
         {
@@ -168,7 +182,9 @@
           ],
           "cases": [
             "test_g3_draw_shader",
-            "test_g3_map_bounds"
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space",
+            "test_g3_map_vertex_space"
           ]
         },
         {
@@ -180,7 +196,9 @@
           ],
           "cases": [
             "test_g3_draw_shader",
-            "test_g3_map_bounds"
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space",
+            "test_g3_map_vertex_space"
           ]
         },
         {
@@ -192,11 +210,12 @@
           ],
           "cases": [
             "test_g3_draw_shader",
-            "test_g3_map_bounds"
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space"
           ]
         }
       ],
-      "passed": 22,
+      "passed": 25,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -216,7 +235,8 @@
           ],
           "cases": [
             "test_g3_draw_shader",
-            "test_g3_map_bounds"
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space"
           ]
         },
         {
@@ -228,7 +248,8 @@
           ],
           "cases": [
             "test_g3_draw_shader",
-            "test_g3_map_bounds"
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space"
           ]
         },
         {
@@ -240,7 +261,8 @@
           ],
           "cases": [
             "test_g3_draw_shader",
-            "test_g3_map_bounds"
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space"
           ]
         },
         {
@@ -252,7 +274,8 @@
           ],
           "cases": [
             "test_g3_draw_shader",
-            "test_g3_map_bounds"
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space"
           ]
         },
         {
@@ -264,7 +287,8 @@
           ],
           "cases": [
             "test_g3_draw_shader",
-            "test_g3_map_bounds"
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space"
           ]
         },
         {
@@ -276,7 +300,8 @@
           ],
           "cases": [
             "test_g3_draw_shader",
-            "test_g3_map_bounds"
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space"
           ]
         },
         {
@@ -288,7 +313,8 @@
           ],
           "cases": [
             "test_g3_draw_shader",
-            "test_g3_map_bounds"
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space"
           ]
         },
         {
@@ -325,7 +351,7 @@
           ]
         }
       ],
-      "passed": 22,
+      "passed": 25,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -378,7 +404,8 @@
           ],
           "cases": [
             "test_g3_draw_begin",
-            "test_g3_draw_pools"
+            "test_g3_draw_pools",
+            "test_g3_map_draw_limits"
           ]
         },
         {
@@ -390,7 +417,8 @@
           ],
           "cases": [
             "test_g3_draw_begin",
-            "test_g3_draw_pools"
+            "test_g3_draw_pools",
+            "test_g3_map_draw_limits"
           ]
         },
         {
@@ -402,7 +430,8 @@
           ],
           "cases": [
             "test_g3_draw_begin",
-            "test_g3_draw_pools"
+            "test_g3_draw_pools",
+            "test_g3_map_draw_limits"
           ]
         },
         {
@@ -414,7 +443,8 @@
           ],
           "cases": [
             "test_g3_draw_begin",
-            "test_g3_draw_pools"
+            "test_g3_draw_pools",
+            "test_g3_map_draw_limits"
           ]
         },
         {
@@ -426,7 +456,8 @@
           ],
           "cases": [
             "test_g3_draw_begin",
-            "test_g3_draw_pools"
+            "test_g3_draw_pools",
+            "test_g3_map_draw_limits"
           ]
         },
         {
@@ -438,7 +469,8 @@
           ],
           "cases": [
             "test_g3_draw_begin",
-            "test_g3_draw_pools"
+            "test_g3_draw_pools",
+            "test_g3_map_draw_limits"
           ]
         },
         {
@@ -454,7 +486,7 @@
           ]
         }
       ],
-      "passed": 22,
+      "passed": 25,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -584,7 +616,7 @@
           ]
         }
       ],
-      "passed": 22,
+      "passed": 25,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -706,7 +738,7 @@
           ]
         }
       ],
-      "passed": 22,
+      "passed": 25,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -758,6 +790,7 @@
             "dst[i+5]=key+1"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -770,6 +803,7 @@
             "h[2]==1 or h[5]==1"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -782,6 +816,7 @@
             "h[4]==1 and h[5]==0"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -794,6 +829,7 @@
             "h[0]==1 and (flags&2)!=0"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -806,6 +842,7 @@
             "key=0x80000000|(h[9]<<7)"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -818,6 +855,7 @@
             "h[4]==0 and h[6]==0"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -830,12 +868,13 @@
             "offset=2+2*h[7]+11*h[3]"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
         }
       ],
-      "passed": 22,
+      "passed": 25,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -854,6 +893,7 @@
             "offset=2+2*h[7]+12*h[2]+5"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -866,6 +906,7 @@
             "let blended=(cls&16)==0"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -878,6 +919,7 @@
             "let declined=(cls&8)==0"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -890,6 +932,7 @@
             "blended or declined"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -902,6 +945,7 @@
             "if blended: kind=4"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -914,6 +958,7 @@
             "if (cls&4)==0: start=stands[i+3]"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -926,6 +971,7 @@
             "key: key|(cls<<24)"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -938,6 +984,7 @@
             "ready and (flags&4)!=0"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -950,6 +997,7 @@
             "or (flags&8)==0"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -962,12 +1010,13 @@
             "var slot=h[3]+1"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
         }
       ],
-      "passed": 22,
+      "passed": 25,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -986,6 +1035,7 @@
             "if not colour: slot=h[2]*2"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -998,6 +1048,7 @@
             "if kind>4: return n"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -1010,6 +1061,7 @@
             "slot=h[21]+kind"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -1022,6 +1074,7 @@
             "slot=h[22+3*h[3]]+kind-3"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -1034,6 +1087,7 @@
             "slot=h[20+3*h[3]]+kind+1"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -1046,6 +1100,7 @@
             "else if part>1: return n"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -1058,6 +1113,7 @@
             "var start=w*35"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -1070,6 +1126,7 @@
             "var count: u32=35"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -1082,6 +1139,7 @@
             "start=parts[i+1]"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -1094,12 +1152,13 @@
             "count=parts[i+3]"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
         }
       ],
-      "passed": 22,
+      "passed": 25,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1118,6 +1177,7 @@
             "base=parts[i+2]"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -1130,6 +1190,7 @@
             "c>2 and (flags&16)==0"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -1142,6 +1203,7 @@
             "c>=2 and (flags&16)!=0"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -1154,6 +1216,7 @@
             "(flags&1)!=0 and (h[12+2*c+w]==0"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -1166,6 +1229,7 @@
             "or (c%2==0 and not stood)"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -1178,6 +1242,7 @@
             "let cls=64+4*c+8*w"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -1190,6 +1255,7 @@
             "let key=(cls<<24)|h[10]"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -1202,6 +1268,7 @@
             "let need=7+as_u64(stands.len)+48*as_u64(rows)"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -1214,6 +1281,7 @@
             "h[9]>65536"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -1226,12 +1294,13 @@
             "h[20+j]>0x10000"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
         }
       ],
-      "passed": 22,
+      "passed": 25,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1250,6 +1319,7 @@
             "parts[i*4]>6"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -1262,6 +1332,7 @@
             "parts[i*4+1]>0xffffffff"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_draw_refusals",
             "test_g3_map_draws"
           ]
@@ -1274,6 +1345,7 @@
             "let shape=second&0xffff"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_reports"
           ]
         },
@@ -1285,6 +1357,7 @@
             "if (cls&128)==0"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_reports"
           ]
         },
@@ -1296,6 +1369,7 @@
             "detail: (high>>8)&255"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_reports"
           ]
         },
@@ -1307,6 +1381,7 @@
             "if (cls&231)!=64"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_reports"
           ]
         },
@@ -1318,6 +1393,7 @@
             "completed: as_u64(high&0xffff)"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_reports"
           ]
         },
@@ -1329,6 +1405,7 @@
             "remaining: as_u64(cls&4)"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_reports"
           ]
         },
@@ -1340,6 +1417,7 @@
             "let shown=(not ready and kept)"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_reports"
           ]
         },
@@ -1351,11 +1429,12 @@
             "or kept) and unreported"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_reports"
           ]
         }
       ],
-      "passed": 22,
+      "passed": 25,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1374,6 +1453,7 @@
             "if shown: return g3_model_refuse(0)"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_reports"
           ]
         },
@@ -1385,6 +1465,7 @@
             "if shown: return g3_model_refuse(3)"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_reports"
           ]
         },
@@ -1396,6 +1477,7 @@
             "owner.completed<=as_u64(first)"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_reports"
           ]
         },
@@ -1407,6 +1489,7 @@
             "var op: u32=32"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_reports"
           ]
         },
@@ -1418,6 +1501,7 @@
             "if moving: op+=2"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_reports"
           ]
         },
@@ -1429,6 +1513,7 @@
             "part!=0 and owner.remaining!=0"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_reports"
           ]
         },
@@ -1440,6 +1525,7 @@
             "if moving: op+=4"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_reports"
           ]
         },
@@ -1451,6 +1537,7 @@
             "var low: f32= -0.4"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_views"
           ]
         },
@@ -1462,6 +1549,7 @@
             "var high: f32=0.6"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_views"
           ]
         },
@@ -1473,11 +1561,12 @@
             "if i==8: return (low+high)*0.6"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_views"
           ]
         }
       ],
-      "passed": 22,
+      "passed": 25,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1496,6 +1585,7 @@
             "if ((i>>0)&1)==1"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_views"
           ]
         },
@@ -1507,6 +1597,7 @@
             "matrix and transform.len<=12"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_views"
           ]
         },
@@ -1518,6 +1609,7 @@
             "view.len<25 or rect.len<5"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_views"
           ]
         },
@@ -1529,6 +1621,7 @@
             "gm_transform(p: g3_joint_pose(transform), point: GMV3(x: v[1]"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_views"
           ]
         },
@@ -1540,6 +1633,7 @@
             "if x>rect[j]: rect[j]=x"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_views"
           ]
         },
@@ -1551,6 +1645,7 @@
             "if x<rect[2+j]: rect[2+j]=x"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_views"
           ]
         },
@@ -1562,6 +1657,7 @@
             "rect[4]=f32_from_bits(pixel[1])"
           ],
           "cases": [
+            "test_g3_map_draw_limits",
             "test_g3_map_views"
           ]
         },
@@ -1599,7 +1695,7 @@
           ]
         }
       ],
-      "passed": 22,
+      "passed": 25,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1640,7 +1736,8 @@
             "catalogue or (row.completed==digest)"
           ],
           "cases": [
-            "test_g3_map_baked"
+            "test_g3_map_baked",
+            "test_g3_map_page"
           ]
         },
         {
@@ -1651,7 +1748,8 @@
             "catalogue or (at!=0 and row.completed!=digest)"
           ],
           "cases": [
-            "test_g3_map_baked"
+            "test_g3_map_baked",
+            "test_g3_map_page"
           ]
         },
         {
@@ -1662,7 +1760,8 @@
             "detail: row.detail"
           ],
           "cases": [
-            "test_g3_map_baked"
+            "test_g3_map_baked",
+            "test_g3_map_page"
           ]
         },
         {
@@ -1721,7 +1820,7 @@
           ]
         }
       ],
-      "passed": 22,
+      "passed": 25,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1744,7 +1843,7 @@
           ]
         }
       ],
-      "passed": 13,
+      "passed": 16,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1766,7 +1865,7 @@
     "2": {
       "test": {
         "ok": true,
-        "passed": 12,
+        "passed": 15,
         "failed": 0,
         "pilot_fuel": 5000000,
         "fuel_exhausted": 0,
@@ -1776,7 +1875,7 @@
           "pilot"
         ],
         "failures": [],
-        "wasm": 12
+        "wasm": 15
       },
       "mutations_refused": 131
     }
@@ -1817,6 +1916,7 @@
     "pools": 8,
     "draw": 96,
     "boxes": 48,
-    "page": 2
+    "page": 2,
+    "native": 1
   }
 }
