@@ -6,26 +6,35 @@ This is a **partial port** on `lane/game-store-lead`. The full crate has no rung
 
 | Highest rung | Files | Physical Rust lines in those files |
 |---|---:|---:|
-| 3 | 19 | 6,709 |
-| 2 | 0 | 0 |
+| 0 | 34 | 10,143 |
 | 1 | 0 | 0 |
-| 0 | 42 | 11,876 |
+| 2 | 0 | 0 |
+| 3 | 27 | 8,442 |
 | 4 | 0 | 0 |
 | Total | 61 | 18,585 |
 
-One complete source file (present_work.rs), 17 partial sources and one replayed Rust test file (tests/hash.rs) reached rung 3 for the behavior in coverage.csv. The totals count input files and their full lengths. Only the named operations of a partial row run in K. Twelve source files, 28 test files and two examples remain untouched. The ledger excludes harnesses, adapter, vendor and generated bindings.
-
-K owns reduction choices, entity bytes, work transitions, statistics, page reference and reclamation state, hold reservations and rollback, allocator decisions, mark probes, query masks and runs, fallback refusal text and receipt construction, canonical row hashes and paged path and span decisions. Native group implementations join against one type file. Four generated native owner bindings hold the slab, table directory, hold stacks and work state, including the diagnostic queue. Rust still owns the physical typed rows and many of the algorithms around them.
+The ledgers report 1 complete source, 24 partial sources, 2 replayed test files and 34 untouched files. Each file contributes its full input length. A partial claim covers only the operations named in the group ledger. All groups share one integrated build. No partial operation implies that its entire Rust file has been replaced.
 
 ## Current integrated checkpoint
 
-The ninth combined check finished at 03:54 Pacific on Dec 15. It started at e793b7350 and included the cross-module checks, generated comparisons and deliberate adapter skips. Laser 2f0700f0 and Rust 1.100.1 passed the release compile check and 370 store and 887 dependent core tests. Five store tests and 19 core tests remain ignored. The 5,144 portable vectors passed 32 replay entries and 32 matching isolated controls. The four native owners passed 28 additional three-arm tests. Thirty-five bounded variants passed all three arms. Node ran 67 Wasm exports. All 183 manual mutations compiled and failed as required. All four dynamic builds still report unknown type name LaserArena. No group checks or requests had landed by the ninth merge.
+Checks on compiler `2f0700f0` produced group evidence for base, index, holds, store, save. The group check scripts consume the same fresh results after the full Rust and K runs. No Rust test is counted as replayed just because the adapter reached one K call.
 
-Lean approved 348 of 477 sites on each portable target. Native owners approved 24 of 32 for the slab, 15 of 18 for the directory, 27 of 37 for holds and 48 of 61 for work. The full transition library contained 415 declarations. It approved 407 of 569 sites and linked eleven referenced public records through a sibling module. These checks overlap. The five million generated comparisons agreed. All 94 individual binding bypasses failed their checks. The sixteen additional record round trips passed on the three arms and in Node. Their counts are separate from the portable and bounded suites.
+| Check | Result |
+|---|---|
+| Portable replay | 5,487 vectors, 45 entries and 45 isolated positive controls |
+| K replay on optimized native, sanitizers and Pilot | 74 main and 36 bounded entries |
+| Native owner sessions | Slab, directory, holds and work passed |
+| Wasm in Node | 81 exports plus 16 shared record round trips |
+| Dynamic Wasm | All four builds failed with `unknown type name 'LaserArena'` |
+| Generated comparisons | 6,000,000 inputs including refusals |
+| Deliberate faults | 240 targeted K mutations and 110 individual binding bypasses detected |
+| Rust store and core | Release checks passed. 370 and 887 tests passed, 5 and 19 ignored, none failed. |
 
-The [timing sample on 2f0700f0](bench.json) reports a median paired K change of −20.40% and a control change of −0.32%. Peak RSS was 1,998,848 bytes for each arm. On 378c10b8 the change was −15.44%, and the [initial sample](bench-initial.json) gave +20.47%. All three ran on the shared host with one million rounded keys. The direction is unstable. Neither supports a whole-store performance conclusion.
+The combined library built 453 declarations with 11 imports. Lean approved 499 of 697 sites in the combined library, 439 of 602 on portable native and 439 of 602 on portable Wasm. Unproved sites retain runtime checks.
 
-The fourth run added 385 inputs covering 289 entity comparisons with individual hash writes, 72 marker tables and 24 generation tables. Standalone three-arm and Wasm replays passed. All nine new mutations failed after adding exact allocation boundaries. The complete dependent rerun passed.
+The [latest rounded-key sample](bench.json) showed a median paired K change of -20.19% and a repeat Rust change of +0.06%. Peak RSS was 2,015,232 bytes for Rust and 2,015,232 for K. The [initial sample](bench-initial.json) gave +20.47%. The direction varies on the shared host. These samples cover one scalar boundary only.
+
+Repository checks passed all 22 cap cases, issue format and 1,639 references. The remaining sections preserve earlier measurements and failed checks. Use [evidence.json](evidence.json) for the current build.
 
 ## Coordinated port
 
@@ -58,7 +67,7 @@ Earlier failed probes and their resolutions are in BLOCKERS.md and research.md. 
 ## Blockers and next ownership boundaries
 
 * K cannot retain or return the typed references required by guards, page readers, dense callbacks or sparse entries. It also lacks generic Rust trait and function parameters. The host owns registered native values, Clone, Drop, arbitrary comparisons, callbacks, lifetimes, panic unwinding and poison cleanup. A panicking destructor can leave a quarantined allocation unreclaimed.
-* The adjacent game/data port is partial. All seven K files were copied unchanged. General Data codecs, typed maps and arbitrary shape rendering remain in Rust.
+* The adjacent game/data port is partial. The store now uses five unchanged modules from a04b82624 and three supporting files from base snapshot 005. General Data codecs, typed maps and arbitrary shape rendering remain in Rust.
 * Dynamic Arena storage is unavailable in freestanding Wasm. The bounded storage replay establishes behavior for the given capacities. It cannot establish equivalence of dynamic allocation or the full Wasm host.
 * Nested records, sum fields and shared record calls with preconditions still require joining source text. The driver checks for duplicate declarations. Update 2 fixes native arena byte budgets. K enforces logical capacity separately.
 
@@ -103,3 +112,7 @@ The 03:40 Pacific sync was already up to date. No additional writer checks or re
 ## Entity schema trial
 
 The new K descriptor covers the Entity name, two field names, tags, kinds and default and retired metadata. The Rust adapter still interns names for static references. List lookup now crosses the ABI in batches without a second allocation for large registration lists. A separate run with this change passed 33 portable entries on all three arms and Node, the seven additional targeted mutations, 39 of 40 sampled changes with one equivalent, and the release compile and full development tests of both packages. The boundary executable compared the complete record, multi-batch lookups and missing and overflowing registration panics with stock Rust. All 95 deliberate call skips were detected. This change leaves the partial component.rs status unchanged.
+
+## Diagnostic text trial
+
+GsWork now checks key bytes before appending them. An additional million generated inputs matched the UTF-8 status in Rust and the accepted keys round-tripped through the native session. The owner binding refuses individual loans longer than i32::MAX and the text arena uses u32 offsets. This limits the work.rs claim on 64-bit hosts. See the short reproducer in BLOCKERS.md. Dynamic Wasm still failed with `unknown type name 'LaserArena'`.

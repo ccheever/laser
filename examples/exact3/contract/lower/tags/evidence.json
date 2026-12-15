@@ -1,11 +1,11 @@
 {
   "pins": {
-    "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+    "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
     "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
   },
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
   "source_sha256": "2e1da20156f24c8ad07dc72877980f80ee325c5cbaed0e82711c5df09489632d",
   "vectors_sha256": "68c7698e4c8b94541ed604c207b35f4a5df40c8036d6c709bdd51f33dfa7f85c",
   "rung1": {
@@ -22,6 +22,8 @@
       "cargo build --offline --locked --release -p contract-lower -p contract-syntax -p exact-kernel-style",
       "rustc -O capture.rs (see capture.py)",
       "./capture",
+      "rustc --cfg tag_generate -O capture.rs (see capture.py)",
+      "./generate",
       "laser test test.lsrk",
       "node oracle/wasm.js 228",
       "laser test mutant.lsrk"
@@ -47,6 +49,14 @@
       "para": 9,
       "spell": 102,
       "role": 162
+    },
+    "generated": {
+      "descriptors": 1000000,
+      "valued": 1000000,
+      "spelling": 1000000,
+      "roles": 1000000,
+      "validation": 1000000,
+      "invalid": 1000000
     }
   }
 }

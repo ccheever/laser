@@ -6,7 +6,7 @@ fn route<const R:u8>(ticks:u32) {
         sim.present(&Settings::default());
         let marks=sim.looks().breaks();
         assert!(marks.iter().all(|e|sim.world().alive(*e)));
-        let mut words=vec![R as u32,ticks,drain,marks.len() as u32];
+        let mut words=vec![u32::from(R),ticks,drain,u32::try_from(marks.len()).unwrap()];
         for e in marks { words.extend([e.index,e.generation]); }
         println!("headless {words:?}");
     }

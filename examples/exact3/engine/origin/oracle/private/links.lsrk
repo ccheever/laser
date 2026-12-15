@@ -7,3 +7,35 @@ pub fn test_eo_unconstructible_links() -> bool:
 	if eo_for_admitted_plan(40)!=40: return false
 	if eo_select(facts: 80, links: 80): return false
 	return eo_for_plan(15)==8
+
+@export_abi
+pub fn test_eo_builders() -> bool:
+	if eo_with(links: 0, operation: 1)!=1: return false
+	if eo_with(links: 1, operation: 2)!=81: return false
+	if eo_with(links: 0, operation: 2)!=16: return false
+	if eo_with(links: 16, operation: 1)!=17: return false
+	if eo_with(links: 1, operation: 3)!=3: return false
+	if eo_with(links: 1, operation: 4)!=7: return false
+	if eo_with(links: 40, operation: 5)!=8: return false
+	if eo_with(links: 40, operation: 4)!=174: return false
+	if eo_with(links: 174, operation: 5)!=14: return false
+	if eo_with(links: 81, operation: 5)!=89: return false
+	if eo_with(links: 0, operation: 3)!=2: return false
+	if eo_with(links: 0, operation: 4)!=6: return false
+	if eo_with(links: 0, operation: 5)!=8: return false
+	if eo_with(links: 8, operation: 6)!=8: return false
+	if eo_with(links: 81, operation: 2)!=81: return false
+	if eo_with(links: 64, operation: 2)!=16: return false
+	if eo_reader(0)!=0 or eo_reader(1)!=1 or eo_reader(2)!=1: return false
+	if eo_reader(8)!=2 or eo_reader(9)!=2 or eo_reader(137)!=1: return false
+	if eo_reader(24)!=3 or eo_reader(81)!=3: return false
+	for b in 0..<256:
+		if eo_unbits(b)!=(b&7): return false
+	return true
+
+@export_abi
+pub fn test_eo_plan_headers() -> bool:
+	if eo_envelope(b"abcd\x0c\xdd\x76\xd4\xe2\x0e\xad\xf6")!=1: return false
+	if eo_envelope(b"wxyz\x4b\x96\x3e\x02\xbb\x7d\xf7\xe9!")!=2: return false
+	if eo_envelope(b"0123456789ab")!=0: return false
+	return eo_envelope(b"abcd\x0c\xdd\x76\xd4\xe2\x0e\xad")==0

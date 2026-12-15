@@ -1,0 +1,9 @@
+// Both requests are admitted. Only the kernel expression evaluator
+// distinguishes the valid product from the invalid length product.
+pub fn test_cl_repro_kernel_scale() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,32]=fixed_new()
+  let a=b"calc(space.md * 2)"
+  let b=b"calc(space.md * 2px)"
+  if cl_scale_request(value: a, mode: 0, edit dst: dst.as_mut_slice())!=a.len: return false
+  return cl_scale_request(value: b, mode: 0, edit dst: dst.as_mut_slice())==b.len

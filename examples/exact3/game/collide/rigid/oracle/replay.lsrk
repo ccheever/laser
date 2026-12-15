@@ -79,9 +79,8 @@ fn rg_test_grid(op: u64,a: Slice[u64],edit b: Slice[u64]) -> u64:
 			return 5
 		var cursor: FixedArray[u64,16]=fixed_new()
 		var keys: FixedArray[u64,96]=fixed_new()
-		let n=r.len/2
-		for i in 0..<n: cursor[2*i]=r[2*i]
-		let count=rg_merged(r:,flags: 0,edit cursor: cursor.as_mut_slice(),edit dst: keys.as_mut_slice())
+		var sweep: FixedArray[u64,8]=fixed_new()
+		let count=rg_merged(r:,flags: 0,edit cursor: cursor.as_mut_slice(),edit s: sweep.as_mut_slice(),edit dst: keys.as_mut_slice())
 		for i in 0..<count:
 			if keys[i]==rg_pair(x: 0,y: 0):
 				b[2]=keys[i]
@@ -109,6 +108,7 @@ fn rg_answer(op: u64,a: Slice[u64],edit b: Slice[u64]) -> u64:
 	if op==14: return rg_test_height(a:,edit b:)
 	if op==15: return rg_test_tile(a:,edit b:)
 	if op==19: return rg_test_order(a:,edit b:)
+	if op==21 or op==22: return rg_test_levels(op:,a:,edit b:)
 	if op==20: return rg_test_cold(a:,edit b:)
 	if op==17: return rg_test_wide(a:,edit b:)
 	if op==18:
@@ -144,6 +144,12 @@ fn rg_replay(data: Slice[u8]) -> bool:
 		let got=rg_answer(op:,a: a.as_slice().take(n),edit b: b.as_mut_slice())
 		if got!=as_u64(m): return false
 		for i in 0..<m:
-			if b[i]!=data.read_u64_le(pos): return false
+			let expected=data.read_u64_le(pos)
+			// Op 14 stores a nullable binary32 level in slot 3. Preserve
+			// the missing-sample sentinel and the independent tally bits.
+			if op==14 and i==3 and expected<=0xffffffff and b[i]<=0xffffffff:
+				if rg_level_word(b[i])!=rg_level_word(expected): return false
+			else:
+				if b[i]!=expected: return false
 			pos=pos+8
 	return true

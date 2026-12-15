@@ -1,4 +1,4 @@
-use crate::{kernel::*, sanitize, ClipboardTempTracker, MAX_CLIPBOARD_BYTES, PACKAGE_ID};
+use crate::{kernel::*, sanitize, ClipboardTempTracker, MAX_CLIPBOARD_BYTES};
 use exact_module_door::lease::{Admission, HostCoordinatorRegistry, LeaseId};
 use exact_module_door::{CallOrigin, DoorError, ModuleDoor};
 use serde_json::{json, Value as Json};
@@ -278,11 +278,11 @@ impl<E: ClipboardEdge> ClipboardNativeHost<E> {
     }
     pub fn take_resumed(&mut self) -> Vec<Answer> {
         let n = clip_transfer(&mut self.counts, false, 0, true).unwrap();
-        self.resumed.drain(..n as usize).collect()
+        self.resumed.drain(..usize::try_from(n).unwrap()).collect()
     }
     pub fn take_unclaimed_wakes(&mut self) -> Vec<Wake> {
         let n = clip_transfer(&mut self.counts, true, 0, true).unwrap();
-        self.foreign.drain(..n as usize).collect()
+        self.foreign.drain(..usize::try_from(n).unwrap()).collect()
     }
     fn over(&self, tag: u32) -> DoorError {
         custom(
@@ -363,9 +363,11 @@ impl<E: ClipboardEdge> ClipboardNativeHost<E> {
             _ => None,
         };
         let name = message(tag, 0, "");
+        let mut package = [0; 64];
+        let n = clip_identity(false, &mut package).unwrap() as usize;
         let (ctx, admission) = d.admit_call_with_bytes(
             c,
-            PACKAGE_ID,
+            std::str::from_utf8(&package[..n]).unwrap(),
             &name,
             &op.args(),
             bytes.as_ref().map_or(&[], |b| b),
@@ -390,7 +392,7 @@ impl<E: ClipboardEdge> ClipboardNativeHost<E> {
                         self.payloads.resize_with(self.ids.len(), || None)
                     }
                     5 | 7 => {
-                        self.payloads[r as u32 as usize] = Some(op);
+                        self.payloads[usize::try_from(r & u64::from(u32::MAX)).unwrap()] = Some(op);
                         return Ok(HostReply::Pending { request_id: id });
                     }
                     _ => unreachable!(),
@@ -435,7 +437,7 @@ impl<E: ClipboardEdge> ClipboardNativeHost<E> {
                 d.generation,
             )
             .unwrap();
-            let i = r as u32 as usize;
+            let i = usize::try_from(r & u64::from(u32::MAX)).unwrap();
             let (reply, more) = match r >> 32 {
                 0 => continue,
                 1 => {
@@ -471,8 +473,8 @@ impl<E: ClipboardEdge> ClipboardNativeHost<E> {
         id: u64,
         op: Packet,
     ) -> (Reply, Vec<Wake>) {
-        let tag = op.words[0] as u32;
-        let raw = &op.bytes[..op.words[1] as usize];
+        let tag = u32::try_from(op.words[0]).unwrap();
+        let raw = &op.bytes[..usize::try_from(op.words[1]).unwrap()];
         let mut staged = None;
         let mut html = String::new();
         let mut png = vec![];

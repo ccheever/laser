@@ -78,3 +78,8 @@ pub fn test_dg_build_precedence() -> bool:
 	// That code has no offset and cannot be narrowed to a u32 position.
 	let deep=b"a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a=1"
 	return dg_compile(op: 28, table: deep, s: b"", edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice())==8589934592
+
+pub fn test_dg_multiline_open() -> bool:
+	facets no_gc, fuel
+	let table=b"budget.ids=1\n[[diagnostic]]\nid='a.b-c1'\nclass='finding'\nseverity='warning'\nlayer='x'\ntitle=\"\"\"\nA\"\"\"\nrule=' y '"
+	return dg_compile_case(op: 26, table:, s: b"", status: 0, want: b"pub const A_B_C1:Id=Id{name:\"a.b-c1\",class:Class::Finding,severity:Severity::Warning,title:\"A\"};\npub const ALL:&[Id]=&[A_B_C1,];")

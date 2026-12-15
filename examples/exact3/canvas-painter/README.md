@@ -2,7 +2,7 @@
 
 This is the experimental K port of exact-canvas-painter at fa6a2bcc.
 The Rust crate remains the reference. See [coverage.csv](coverage.csv),
-[evidence.json](evidence.json) and [research.md](research.md).
+[evidence.json](evidence.json), [research.md](research.md) and the [audit response](AUDIT-RESPONSE.md).
 
 ## Run
 
@@ -10,9 +10,8 @@ Use the pinned compiler and Lean checker in LASER and LASER_LEAN_CHECK.
 Set LASER_CACHE_DIR and CARGO_TARGET_DIR to writable absolute directories.
 For the oracle set RUST_TREE to the root of the pinned Exact3 checkout.
 Use RUSTUP_TOOLCHAIN=1.100.1 and supply the full K and Exact3 commit
-hashes in K_PIN and EXACT3_PIN. When available, the compiler-pin and
-exact3-pin files in KPORT take precedence. The checker also records the
-compiler binary digest. Cargo runs offline and locked.
+hashes in K_PIN and EXACT3_PIN. The checker reads those values from the environment on every run.
+It also records the compiler binary digest and the output of rustc --version. Cargo runs offline and locked.
 
 - `./check.sh build` verifies and builds K without reading a Rust tree.
 - `./check.sh` builds, records and replays vectors, rejects mutations, runs
@@ -27,6 +26,23 @@ disposable test trees under `$CARGO_TARGET_DIR/canvas-painter-run` (S in
 the evidence). The tracked evidence and benchmark are snapshots. No
 checkout files need to be writable. CRATE denotes this directory. The separate dash subdirectory
 is another port. The integration uses the original Rust dependent.
+
+## Reference answers
+
+Cargo identifies the Rust libraries through its JSON artifact messages.
+The original Rust tests run against the pinned Rust tree and a disposable
+copy with the K binding. A separate scratch copy uses Rust libm 0.2.16
+for the painter math behind the vectors. The math probe compares each K
+result with libm and reports differences from platform std separately.
+NaNs compare by class. All other float words, including signed zeros,
+compare by bits. Paint lists use ordered command signatures and sampled
+shader outputs, so different lists can in principle have the same signature.
+
+The check regenerates the committed Unicode escape table with the pinned
+Rust toolchain and checks K string quoting on every Unicode scalar.
+Seeded recordings, callbacks and image names pass through the binding
+and the Rust reference. In a separate build the check bypasses each
+public adapter entry in turn and requires a comparison failure.
 
 ## Independent fault checks
 
@@ -56,7 +72,7 @@ test or to [the equivalence notes](mutation-survivors.tsv).
 | Context::add_image | cp_add_image | K validates source, dimensions and count, binds the handle and charges once |
 | Context::translate | cp_begin, cp_translate, cp_abort, cp_collect | K accepts or rolls back all lists together and sets point and blur credit |
 | RECORDING_POINTS | cp_POINTS | K charges held and newly generated geometry |
-| CanvasError::{Malformed, Unsupported, Exhausted, Over}, Display, Error | status, detail words, cp_error and cp_display | K selects and formats the diagnostic. Rust supplies Op names and Debug quoting of source text |
+| CanvasError::{Malformed, Unsupported, Exhausted, Over}, Display, Error | status, detail words, cp_label, cp_error and cp_display | K selects and formats the diagnostic, including Op names and Debug quoting. Rust interns static reasons and writes the resulting text |
 | IMAGE_BYTES | cp_IMAGE_BYTES | K enforces the generation limit |
 | Image { width, height, pixels } | dimensions and premultiplied RGBA8 loan, cp_sample_image | Host retains the decoded allocation for accepted handles and published shades |
 | dashes, dashes::Stroke { path, shift, rectangle, caps, matrix, offset } | cp_cut packet | K provides mapped verbs and metadata until completion |
@@ -96,8 +112,9 @@ projects private counters into the unchanged unit tests. Geometry, paint,
 sample evaluation, refusal and rollback run in K. The private dash test
 double uses a host mutex for synchronization around its K counter.
 
-There are 2,036 lines of local engine K. Scaffolding consists of 721 lines
-under oracle/adapter and 2,061 lines in check.sh and the top-level oracle
-Rust, Python, JS and K sources, including the two compiler reproducers.
+There are 2,097 lines of local engine K. Scaffolding consists of 728 lines
+under oracle/adapter and 2,853 lines in check.sh, oracle/math/main.rs and the
+top-level oracle Rust, Python, JS and K sources, including the two compiler
+reproducers. The generated K table in tables/debug.lsrk is separate.
 Counts exclude vectors, mutation data, generated bindings, vendored code
 and the separate dash port.

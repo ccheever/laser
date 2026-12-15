@@ -132,10 +132,12 @@ fn plan_persistable(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8]
 	let item=plan_types_read(t: tables.at(PLAN_TABLE_TYPES), cells:, data:, id: t.elem)
 	return item.kind.wire<=2
 
-fn plan_owner_region(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], slot: PlanSlotsRow) -> u32:
-	if slot.owner==PLAN_NONE: return PLAN_NONE
-	let a=plan_arms_read(t: tables.at(PLAN_TABLE_ARMS), cells:, data:, id: slot.owner)
-	return a.region
+// Public queries may precede admission. Retain every u32 payload.
+@export_abi
+pub fn plan_owner_region(regions: Slice[u32], present: bool, owner: u32) -> u64:
+	if not present: return 4294967296
+	if owner>=regions.len: return 8589934592
+	return as_u64(regions[owner])
 
 fn plan_validate_mutation_slot(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], mutation: u32) -> PlanError:
 	if mutation>=tables.at(PLAN_TABLE_MUTATIONS).rows: return plan_semantics_issue(tag: PLAN_INVALID, row: mutation, x: 0, y: 0)

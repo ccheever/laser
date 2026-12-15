@@ -1,0 +1,37 @@
+use ash::vk;
+use std::{collections::BTreeMap,rc::Rc};
+mod ffi {
+    pub type Error=String;
+    pub struct Buffer {pub size:u64}
+    pub struct Context {pub max_buffer_size:u64}
+    impl Context {
+        pub fn buffer(&self,size:u64,_:ash::vk::BufferUsageFlags,_:bool)->Result<Buffer,Error>{Ok(Buffer{size})}
+    }
+}
+struct Counters;
+impl Counters {fn staging_allocations(&mut self,_:u64){}}
+enum Read {}
+#[test]
+fn reserve_ranges() {
+    for (has,used,size,n,align,max) in [
+        (0,0,0,0,0,1<<20),(0,0,0,1,1,1048575),(0,0,0,1<<20,4,1<<20),
+        (0,0,0,1048577,4,2097152),(0,0,0,1<<63,1,u64::MAX),(0,0,0,(1<<63)+1,1,u64::MAX),
+        (1,3,8,4,4,0),(1,4,8,4,4,0),(1,5,8,1,4,0),(1,5,8,0,4,0),(1,5,8,2,3,0),
+        (1,5,8,3,3,1048576),(1,8,8,0,1,0),(1,8,8,1,1,1048576),(1,0,8,4,0,8),(1,0,8,4,0,1048576),(1,0,8,4,1,1048576),
+        (1,u64::MAX,u64::MAX,0,2,1048576),(1,u64::MAX,u64::MAX,1,1,1048576),
+        (1,1,9,4,4,0),(1,1,9,5,4,0),(1,1,9,6,4,1048576)] {
+        let input=[has,used,size,n,align,max,99,99];
+        let mut out=input;
+        let status=match std::panic::catch_unwind(||{
+            let mut t=Transfers::default();
+            if has!=0 {t.chunks.push(Chunk{buffer:ffi::Buffer{size},used:used as usize,recycled:false,prepared:true});}
+            let s=t.reserve(&Rc::new(ffi::Context{max_buffer_size:max}),&mut Belt::default(),n as usize,align as usize,&mut Counters)?;
+            Ok::<_,String>((s,t.chunks.last().unwrap().buffer.size))
+        }) {
+            Err(_)=>3,
+            Ok(Err(e))=>{assert_eq!(e,"Vulkan staging size limit; fix: split large uploads");2}
+            Ok(Ok((s,cap)))=>{out[6]=s.offset as u64;out[7]=cap;(s.chunk==has as usize) as u32}
+        };
+        compare!(gv_access_reserve,input,out,status);
+    }
+}

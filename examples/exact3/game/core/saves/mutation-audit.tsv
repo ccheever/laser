@@ -1,0 +1,441 @@
+file	line	class	was	became	result	seconds	source
+head.lsrk	12	3	0	1	refused	0	var h=GcSavesHead(code: 1, version: 0, logic: 0, content: 0, at: 0)
+head.lsrk	12	3	0	1	refused	0	var h=GcSavesHead(code: 1, version: 0, logic: 0, content: 0, at: 0)
+head.lsrk	12	3	1	0	refused	0	var h=GcSavesHead(code: 1, version: 0, logic: 0, content: 0, at: 0)
+head.lsrk	12	3	0	1	refused	0	var h=GcSavesHead(code: 1, version: 0, logic: 0, content: 0, at: 0)
+head.lsrk	12	3	1	2	refused	0	var h=GcSavesHead(code: 1, version: 0, logic: 0, content: 0, at: 0)
+head.lsrk	13	1	src.len<8	false	refused	0	if src.len<8: return h
+head.lsrk	13	1	<	<=	refused	0	if src.len<8: return h
+head.lsrk	13	1	src.len<8	true	refused	0	if src.len<8: return h
+head.lsrk	13	3	8	9	refused	0	if src.len<8: return h
+head.lsrk	14	1	not src.eq_at(0, b"EXACT3GS")	true	refused	0	if not src.eq_at(0, b"EXACT3GS"): return h
+head.lsrk	14	1	not src.eq_at(0, b"EXACT3GS")	false	refused	0	if not src.eq_at(0, b"EXACT3GS"): return h
+head.lsrk	14	1	not	(removed)	refused	0	if not src.eq_at(0, b"EXACT3GS"): return h
+head.lsrk	15	1	src.len>=12	false	refused	0	if src.len>=12:
+head.lsrk	15	1	src.len>=12	true	refused	0	if src.len>=12:
+head.lsrk	15	1	>=	>	refused	0	if src.len>=12:
+head.lsrk	15	3	12	13	refused	0	if src.len>=12:
+head.lsrk	15	3	12	11	refused	0	if src.len>=12:
+head.lsrk	16	3	8	9	refused	0	let v=src.read_u32_le(8)
+head.lsrk	16	3	8	7	refused	0	let v=src.read_u32_le(8)
+head.lsrk	17	1	>	>=	refused	0	if v<3 or v>5:
+head.lsrk	17	1	v<3 or v>5	false	refused	0	if v<3 or v>5:
+head.lsrk	17	1	v<3 or v>5	true	refused	0	if v<3 or v>5:
+head.lsrk	17	1	or	and	refused	0	if v<3 or v>5:
+head.lsrk	17	1	<	<=	refused	0	if v<3 or v>5:
+head.lsrk	17	3	5	6	refused	0	if v<3 or v>5:
+head.lsrk	17	3	3	4	refused	0	if v<3 or v>5:
+head.lsrk	17	3	5	4	refused	0	if v<3 or v>5:
+head.lsrk	18	3	2	3	refused	0	h.code=2
+head.lsrk	21	1	src.len>=28	true	refused	0	if src.len>=28:
+head.lsrk	21	1	src.len>=28	false	refused	0	if src.len>=28:
+head.lsrk	21	1	>=	>	refused	0	if src.len>=28:
+head.lsrk	21	3	28	29	refused	0	if src.len>=28:
+head.lsrk	21	3	28	27	refused	0	if src.len>=28:
+head.lsrk	22	3	0	1	refused	0	h.code=0
+head.lsrk	25	3	20	21	refused	0	h.content=src.read_u64_le(20)
+head.lsrk	27	3	3	2	refused	0	h.code=3
+head.lsrk	27	3	3	4	refused	0	h.code=3
+head.lsrk	34	1	<=	<	refused	0	return n<=4294967295
+head.lsrk	34	3	4294967295	4294967296	refused	0	return n<=4294967295
+head.lsrk	34	3	4294967295	4294967294	refused	0	return n<=4294967295
+errors.lsrk	11	1	>	>=	SURVIVED	0	if at>dst.len: return GD_NONE
+errors.lsrk	12	1	!=	==	refused	0	if gd_hex16(edit dst: dst.tail_mut(at), n: x)!=16: return GD_NONE
+errors.lsrk	12	1	gd_hex16(edit dst: dst.tail_mut(at), n: x)!=16	false	refused	0	if gd_hex16(edit dst: dst.tail_mut(at), n: x)!=16: return GD_NONE
+errors.lsrk	17	1	not gd_utf8(name)	true	refused	0	if not gd_utf8(name): return GD_NONE
+errors.lsrk	17	1	not gd_utf8(name)	false	refused	0	if not gd_utf8(name): return GD_NONE
+errors.lsrk	18	1	code==1	true	refused	0	if code==1: return gd_copy(edit dst:, at: 0, src: b"the bytes are not a save of this engine")
+errors.lsrk	19	1	code==2	false	refused	0	if code==2:
+errors.lsrk	20	1	>	>=	refused	0	if x>4294967295: return GD_NONE
+errors.lsrk	20	1	x>4294967295	false	refused	0	if x>4294967295: return GD_NONE
+errors.lsrk	24	1	code==3	true	refused	0	if code==3:
+errors.lsrk	28	1	code==4	true	refused	0	if code==4:
+errors.lsrk	33	1	==	!=	refused	0	if code==17:
+errors.lsrk	33	1	code==17	false	refused	0	if code==17:
+errors.lsrk	34	1	y>4294967295	true	refused	0	if y>4294967295: return GD_NONE
+errors.lsrk	41	1	code==5	true	refused	0	if code==5:
+errors.lsrk	41	1	==	!=	refused	0	if code==5:
+errors.lsrk	46	1	code==6	false	refused	0	if code==6:
+errors.lsrk	52	1	==	!=	refused	0	if code==7:
+errors.lsrk	60	1	==	!=	refused	0	if code==9:
+errors.lsrk	60	1	code==9	false	refused	0	if code==9:
+errors.lsrk	64	1	==	!=	refused	0	if code==10:
+errors.lsrk	68	1	code==11	true	refused	0	if code==11:
+errors.lsrk	68	1	code==11	false	refused	0	if code==11:
+errors.lsrk	76	1	code==13	true	refused	0	if code==13:
+errors.lsrk	79	1	x!=0	true	refused	0	if x!=0: n=gd_copy(edit dst:, at: n, src: b"` is content in the save and an ordinary resource")
+errors.lsrk	79	1	x!=0	false	refused	0	if x!=0: n=gd_copy(edit dst:, at: n, src: b"` is content in the save and an ordinary resource")
+errors.lsrk	79	1	!=	==	refused	0	if x!=0: n=gd_copy(edit dst:, at: n, src: b"` is content in the save and an ordinary resource")
+errors.lsrk	82	1	code==14	true	refused	0	if code==14:
+errors.lsrk	83	1	x>4294967295 or y>4294967295	true	refused	0	if x>4294967295 or y>4294967295: return GD_NONE
+errors.lsrk	90	1	code==15	true	refused	0	if code==15:
+errors.lsrk	90	1	code==15	false	refused	0	if code==15:
+errors.lsrk	98	1	==	!=	refused	0	if code==16:
+errors.lsrk	113	1	!=	==	refused	0	if ids.len!=4 and ids.len!=6: return GD_NONE
+errors.lsrk	113	1	and	or	refused	0	if ids.len!=4 and ids.len!=6: return GD_NONE
+errors.lsrk	113	1	ids.len!=4 and ids.len!=6	true	refused	0	if ids.len!=4 and ids.len!=6: return GD_NONE
+errors.lsrk	115	1	ids.len==4	false	refused	0	if ids.len==4: n=gd_copy(edit dst:, at: 0, src: b"chained migration from ")
+errors.lsrk	118	1	ids.len==4	false	refused	0	if ids.len==4: n=gd_copy(edit dst:, at: n, src: b" toward ")
+errors.lsrk	118	1	ids.len==4	true	refused	0	if ids.len==4: n=gd_copy(edit dst:, at: n, src: b" toward ")
+errors.lsrk	121	1	ids.len==4	false	refused	0	if ids.len==4:
+errors.lsrk	121	1	==	!=	refused	0	if ids.len==4:
+parse.lsrk	43	1	r.code==1	false	refused	0	if r.code==1: code=3
+parse.lsrk	44	1	r.code==8	true	refused	0	if r.code==8: code=13
+parse.lsrk	44	1	==	!=	refused	1	if r.code==8: code=13
+parse.lsrk	49	1	shape.code!=0	false	refused	0	if shape.code!=0:
+parse.lsrk	60	1	>	>=	refused	1	if count>(src.len-r.pos)/9: return gc_saves_bad(p: q, code: 4, at:, why: 9, detail: 0)
+parse.lsrk	63	1	resources	true	refused	0	if resources: q.resources=count
+parse.lsrk	68	1	<	<=	refused	1	if src.len-r.pos<9: return gc_saves_bad(p: q, code: 3, at: src.len, why: 0, detail: 0)
+parse.lsrk	72	1	or	and	refused	0	if storage==0 or storage==2:
+parse.lsrk	73	1	not gc_saves_shape(src:, edit r:, edit nodes:)	true	refused	0	if not gc_saves_shape(src:, edit r:, edit nodes:): return gc_saves_decode(p: q, r:)
+parse.lsrk	73	1	not gc_saves_shape(src:, edit r:, edit nodes:)	false	refused	0	if not gc_saves_shape(src:, edit r:, edit nodes:): return gc_saves_decode(p: q, r:)
+parse.lsrk	75	1	not	(removed)	refused	0	if storage!=1 or not resources: return gc_saves_bad(p: q, code: 6, at: r.pos, why: as_u32(storage), detail: id)
+parse.lsrk	81	1	scan	false	refused	1	if scan: start=0
+parse.lsrk	86	1	not scan and previous>id	false	refused	0	if not scan and previous>id: return gc_saves_bad(p: q, code: 4, at: r.pos, why: 10, detail: 0)
+parse.lsrk	86	1	>	>=	SURVIVED	1	if not scan and previous>id: return gc_saves_bad(p: q, code: 4, at: r.pos, why: 10, detail: 0)
+parse.lsrk	92	1	true	false	refused	1	let count=gd_length(edit r:, src:, count: true)
+parse.lsrk	93	1	r.code!=0	true	refused	0	if r.code!=0: return gc_saves_decode(p:, r:)
+parse.lsrk	98	1	r.code!=0	true	refused	0	if r.code!=0: return gc_saves_decode(p: q, r:)
+parse.lsrk	98	1	r.code!=0	false	refused	1	if r.code!=0: return gc_saves_decode(p: q, r:)
+parse.lsrk	110	1	r.code!=0	true	refused	0	if r.code!=0: return gc_saves_decode(p: q, r:)
+parse.lsrk	111	1	not gd_end(edit r:, limit: src.len)	true	refused	0	if not gd_end(edit r:, limit: src.len): return gc_saves_decode(p: q, r:)
+parse.lsrk	117	1	p.code!=0	false	refused	0	if p.code!=0: return p
+parse.lsrk	121	1	!=	==	refused	0	if chance!=GC_CHANCE_ID: return gc_saves_bad(p:, code: 5, at: 32, why: 0, detail: chance)
+parse.lsrk	127	1	!=	==	refused	0	if p.code!=0: return p
+parse.lsrk	138	1	p.sealed!=0	false	refused	0	if p.sealed!=0:
+parse.lsrk	138	1	!=	==	refused	0	if p.sealed!=0:
+parse.lsrk	138	1	p.sealed!=0	true	refused	0	if p.sealed!=0:
+parse.lsrk	141	1	r.code!=0	true	refused	0	if r.code!=0: return gc_saves_decode(p:, r:)
+parse.lsrk	141	1	r.code!=0	false	refused	1	if r.code!=0: return gc_saves_decode(p:, r:)
+parse.lsrk	144	1	r.code!=0	true	refused	0	if r.code!=0: return gc_saves_decode(p:, r:)
+parse.lsrk	153	1	r.code!=0	false	refused	0	if r.code!=0: return gc_saves_decode(p:, r:)
+parse.lsrk	153	1	r.code!=0	true	refused	0	if r.code!=0: return gc_saves_decode(p:, r:)
+parse.lsrk	160	1	block.status==GC_BLOCK_INVALID	true	refused	0	if block.status==GC_BLOCK_INVALID: return gc_saves_bad(p:, code: 4, at: block.at, why: 11, detail: 0)
+parse.lsrk	161	1	and	or	refused	0	if storage==1 and n!=0 and nonempty==GD_NONE: nonempty=rows[k]
+parse.lsrk	161	1	==	!=	refused	0	if storage==1 and n!=0 and nonempty==GD_NONE: nonempty=rows[k]
+parse.lsrk	161	1	==	!=	refused	0	if storage==1 and n!=0 and nonempty==GD_NONE: nonempty=rows[k]
+parse.lsrk	165	1	!=	==	refused	0	if r.code!=0: return gc_saves_decode(p:, r:)
+parse.lsrk	165	1	r.code!=0	false	refused	1	if r.code!=0: return gc_saves_decode(p:, r:)
+parse.lsrk	167	1	false	true	refused	1	let e=gd_blob(edit r:, src:, text: false)
+parse.lsrk	168	1	r.code!=0	false	refused	1	if r.code!=0: return gc_saves_decode(p:, r:)
+parse.lsrk	171	1	r.code!=0	false	refused	1	if r.code!=0: return gc_saves_decode(p:, r:)
+inspect.lsrk	7	1	!=	==	refused	0	if reader.error!=0: return reader.error
+inspect.lsrk	8	1	!=	==	refused	0	if reader.pos!=src.len: return 8
+inspect.lsrk	9	1	capsule or delivery	false	refused	1	if capsule or delivery:
+inspect.lsrk	12	1	pending==1	false	refused	1	if pending==1:
+inspect.lsrk	13	1	delivery	false	refused	1	if delivery: return 760
+inspect.lsrk	15	1	version!=3	true	refused	0	if version!=3: return gc_events_validate(src:, now: tick, slots:)
+inspect.lsrk	17	1	current.status!=0	true	refused	0	if current.status!=0: return current.status
+inspect.lsrk	17	1	current.status!=0	false	refused	0	if current.status!=0: return current.status
+inspect.lsrk	26	1	<	<=	refused	0	for i in 0..<players:
+inspect.lsrk	27	1	false	true	refused	1	if not gc_events_take(src:, edit r:, n: 1): return false
+inspect.lsrk	28	1	<	<=	refused	0	for k in 0..<2:
+inspect.lsrk	30	1	<	<=	refused	0	for j in 0..<count:
+inspect.lsrk	31	1	r.pos==at	false	refused	1	if r.pos==at: return true
+inspect.lsrk	32	1	not	(removed)	refused	1	if not gc_events_blob(src:, edit r:, text: true): return false
+inspect.lsrk	33	1	false	true	refused	1	if k==1 and not gc_events_take(src:, edit r:, n: 8): return false
+inspect.lsrk	33	1	not	(removed)	refused	1	if k==1 and not gc_events_take(src:, edit r:, n: 8): return false
+inspect.lsrk	34	1	<	<=	refused	0	for group in 0..<2:
+inspect.lsrk	35	1	r.error!=0 or r.pos>=at	false	SURVIVED	1	if r.error!=0 or r.pos>=at: return false
+inspect.lsrk	38	1	>=	>	SURVIVED	1	if at>=r.pos and at-r.pos==13:
+inspect.lsrk	38	1	and	or	refused	1	if at>=r.pos and at-r.pos==13:
+inspect.lsrk	40	1	==	!=	refused	1	return tag<=2 or tag==5
+inspect.lsrk	40	1	or	and	refused	1	return tag<=2 or tag==5
+inspect.lsrk	41	1	not gc_events_event(src:, edit r:, slots:)	false	refused	1	if not gc_events_event(src:, edit r:, slots:): return false
+inspect.lsrk	41	1	not gc_events_event(src:, edit r:, slots:)	true	refused	1	if not gc_events_event(src:, edit r:, slots:): return false
+inspect.lsrk	42	1	group==0 and version!=3	true	refused	1	if group==0 and version!=3:
+inspect.lsrk	42	1	==	!=	refused	1	if group==0 and version!=3:
+inspect.lsrk	42	1	!=	==	refused	1	if group==0 and version!=3:
+inspect.lsrk	42	1	group==0 and version!=3	false	refused	1	if group==0 and version!=3:
+inspect.lsrk	42	1	and	or	refused	1	if group==0 and version!=3:
+inspect.lsrk	45	1	not gc_events_take(src:, edit r:, n: 1)	false	refused	1	if not gc_events_take(src:, edit r:, n: 1): return false
+inspect.lsrk	45	1	not gc_events_take(src:, edit r:, n: 1)	true	refused	1	if not gc_events_take(src:, edit r:, n: 1): return false
+inspect.lsrk	46	1	r.pos==at	false	refused	1	if r.pos==at: return true
+inspect.lsrk	48	1	not	(removed)	refused	1	if not gc_events_take(src:, edit r:, n: 8): return false
+inspect.lsrk	51	1	not gc_events_take(src:, edit r:, n: 6)	true	refused	1	if not gc_events_take(src:, edit r:, n: 6): return false
+inspect.lsrk	52	1	false	true	refused	1	return false
+inspect.lsrk	61	1	status==2 and gc_saves_text_prefix(src:, version: p.version, at:, slots:)	true	refused	2	if status==2 and gc_saves_text_prefix(src:, version: p.version, at:, slots:): why=16
+inspect.lsrk	62	1	status>=5 and status<=7	true	refused	0	if status>=5 and status<=7: detail=as_u64(src.read_u32_le(at))
+inspect.lsrk	62	1	and	or	refused	1	if status>=5 and status<=7: detail=as_u64(src.read_u32_le(at))
+inspect.lsrk	72	1	!=	==	refused	0	if status!=0: return gc_saves_input_error(p:, src: pending, status:, slots:)
+inspect.lsrk	72	1	status!=0	false	refused	1	if status!=0: return gc_saves_input_error(p:, src: pending, status:, slots:)
+routes.lsrk	4	1	and	or	refused	0	return a==x and b==y
+routes.lsrk	4	1	==	!=	refused	0	return a==x and b==y
+routes.lsrk	8	1	or	and	refused	0	if invalid or paths.len%2!=0: return 0
+routes.lsrk	8	1	invalid or paths.len%2!=0	true	refused	0	if invalid or paths.len%2!=0: return 0
+routes.lsrk	10	1	<	<=	refused	0	for i in 0..<n:
+routes.lsrk	11	1	gc_saves_same(a: logic, b: content, x: paths[2*i], y: paths[2*i+1])	false	refused	0	if gc_saves_same(a: logic, b: content, x: paths[2*i], y: paths[2*i+1]): return i+1
+routes.lsrk	16	1	true	false	refused	0	if gc_saves_same(a: logic, b: content, x: current_logic, y: current_content): return true
+routes.lsrk	16	1	gc_saves_same(a: logic, b: content, x: current_logic, y: current_content)	false	refused	0	if gc_saves_same(a: logic, b: content, x: current_logic, y: current_content): return true
+routes.lsrk	16	1	gc_saves_same(a: logic, b: content, x: current_logic, y: current_content)	true	refused	0	if gc_saves_same(a: logic, b: content, x: current_logic, y: current_content): return true
+routes.lsrk	17	1	not	(removed)	refused	0	if not gc_saves_same(a: current_logic, b: current_content, x: build_logic, y: build_content): return false
+routes.lsrk	17	1	not gc_saves_same(a: current_logic, b: current_content, x: build_logic, y: build_content)	true	refused	0	if not gc_saves_same(a: current_logic, b: current_content, x: build_logic, y: build_content): return false
+routes.lsrk	18	1	!=	==	refused	0	return gc_saves_target(paths:, logic:, content:, invalid:)!=0
+routes.lsrk	22	1	not gc_saves_same(a: current_logic, b: current_content, x: build_logic, y: build_content)	true	refused	0	if not gc_saves_same(a: current_logic, b: current_content, x: build_logic, y: build_content): return 138
+routes.lsrk	23	1	gc_saves_same(a: logic, b: content, x: current_logic, y: current_content)	false	refused	0	if gc_saves_same(a: logic, b: content, x: current_logic, y: current_content): return 138
+routes.lsrk	23	1	gc_saves_same(a: logic, b: content, x: current_logic, y: current_content)	true	refused	0	if gc_saves_same(a: logic, b: content, x: current_logic, y: current_content): return 138
+routes.lsrk	24	1	gc_saves_target(paths:, logic:, content:, invalid: false)!=0	false	refused	0	if gc_saves_target(paths:, logic:, content:, invalid: false)!=0: return 138
+routes.lsrk	40	1	edges.len%4!=0 or paths.len%2!=0 or not gc_saves_same(a: current_logic, b: current_content, x: build_logic, y: build_content)	false	refused	0	if edges.len%4!=0 or paths.len%2!=0 or not gc_saves_same(a: current_logic, b: current_content, x: build_logic, y: build_content):
+routes.lsrk	40	1	not	(removed)	refused	0	if edges.len%4!=0 or paths.len%2!=0 or not gc_saves_same(a: current_logic, b: current_content, x: build_logic, y: build_content):
+routes.lsrk	40	1	or	and	refused	0	if edges.len%4!=0 or paths.len%2!=0 or not gc_saves_same(a: current_logic, b: current_content, x: build_logic, y: build_content):
+routes.lsrk	40	1	edges.len%4!=0 or paths.len%2!=0 or not gc_saves_same(a: current_logic, b: current_content, x: build_logic, y: build_content)	true	refused	0	if edges.len%4!=0 or paths.len%2!=0 or not gc_saves_same(a: current_logic, b: current_content, x: build_logic, y: build_content):
+routes.lsrk	40	1	or	and	refused	0	if edges.len%4!=0 or paths.len%2!=0 or not gc_saves_same(a: current_logic, b: current_content, x: build_logic, y: build_content):
+routes.lsrk	49	1	!=	==	refused	0	if gc_saves_same(a:, b:, x:, y:) or gc_saves_direct(paths:, logic: a, content: b, current_logic:, current_content:, build_logic:, build_content:)!=0:
+routes.lsrk	49	1	or	and	refused	0	if gc_saves_same(a:, b:, x:, y:) or gc_saves_direct(paths:, logic: a, content: b, current_logic:, current_content:, build_logic:, build_content:)!=0:
+routes.lsrk	49	1	gc_saves_same(a:, b:, x:, y:) or gc_saves_direct(paths:, logic: a, content: b, current_logic:, current_content:, build_logic:, build_content:)!=0	false	refused	0	if gc_saves_same(a:, b:, x:, y:) or gc_saves_direct(paths:, logic: a, content: b, current_logic:, current_content:, build_logic:, build_content:)!=0:
+routes.lsrk	49	1	gc_saves_same(a:, b:, x:, y:) or gc_saves_direct(paths:, logic: a, content: b, current_logic:, current_content:, build_logic:, build_content:)!=0	true	refused	0	if gc_saves_same(a:, b:, x:, y:) or gc_saves_direct(paths:, logic: a, content: b, current_logic:, current_content:, build_logic:, build_content:)!=0:
+routes.lsrk	51	1	<	<=	refused	0	for j in 0..<i:
+routes.lsrk	60	1	>=	>	refused	0	if start>=n: return gc_saves_chain_error(a: 0, b: 0, x: logic, y: content)
+routes.lsrk	60	1	start>=n	true	refused	0	if start>=n: return gc_saves_chain_error(a: 0, b: 0, x: logic, y: content)
+routes.lsrk	60	1	start>=n	false	refused	0	if start>=n: return gc_saves_chain_error(a: 0, b: 0, x: logic, y: content)
+routes.lsrk	66	1	<	<=	refused	0	for i in 0..<limit:
+routes.lsrk	70	1	gc_saves_same(a: x, b: y, x: edges[4*j], y: edges[4*j+1])	true	refused	0	if gc_saves_same(a: x, b: y, x: edges[4*j], y: edges[4*j+1]):
+routes.lsrk	73	1	==	!=	refused	0	if next==n: return gc_saves_chain_error(a:, b:, x: logic, y: content)
+routes.lsrk	73	1	next==n	true	refused	0	if next==n: return gc_saves_chain_error(a:, b:, x: logic, y: content)
+routes.lsrk	74	1	<	<=	refused	0	for j in 0..<i:
+routes.lsrk	75	1	route[j]==next	true	refused	0	if route[j]==next: return gc_saves_chain_error(a:, b:, x:, y:)
+routes.lsrk	75	1	==	!=	refused	0	if route[j]==next: return gc_saves_chain_error(a:, b:, x:, y:)
+routes.lsrk	75	1	route[j]==next	false	refused	0	if route[j]==next: return gc_saves_chain_error(a:, b:, x:, y:)
+routes.lsrk	76	1	i>=route.len	false	refused	0	if i>=route.len: return GcSavesRoute(code: 12, count: i, from_logic: a, from_content: b, to_logic: x, to_content: y)
+routes.lsrk	76	1	>=	>	refused	0	if i>=route.len: return GcSavesRoute(code: 12, count: i, from_logic: a, from_content: b, to_logic: x, to_content: y)
+routes.lsrk	76	1	i>=route.len	true	refused	0	if i>=route.len: return GcSavesRoute(code: 12, count: i, from_logic: a, from_content: b, to_logic: x, to_content: y)
+adopt.lsrk	10	1	not inspected	false	refused	0	if not inspected: return GcSavesAdoption(action: 0, known: false, changed: false)
+adopt.lsrk	11	1	not accepted	false	refused	0	if not accepted: return GcSavesAdoption(action: 1, known: true, changed: true)
+adopt.lsrk	11	1	not	(removed)	refused	0	if not accepted: return GcSavesAdoption(action: 1, known: true, changed: true)
+adopt.lsrk	11	1	true	false	refused	0	if not accepted: return GcSavesAdoption(action: 1, known: true, changed: true)
+adopt.lsrk	13	1	not	(removed)	refused	0	return GcSavesAdoption(action: 2, known: true, changed: not same)
+adopt.lsrk	21	1	not saved.eq_at(0, current)	true	refused	0	if not saved.eq_at(0, current): return 1
+adopt.lsrk	22	1	<	<=	refused	0	for i in 0..<counters.len:
+adopt.lsrk	23	1	counters[i]!=0	false	refused	0	if counters[i]!=0: return 1
+adopt.lsrk	23	1	!=	==	refused	0	if counters[i]!=0: return 1
+adopt.lsrk	29	1	kind==1	false	refused	0	if kind==1: return gd_copy(edit dst:, at: 0, src: b"restored")
+adopt.lsrk	30	1	kind==2	true	refused	0	if kind==2: return gd_copy(edit dst:, at: 0, src: b"restarted")
+adopt.lsrk	39	1	n>dst.len	true	refused	0	if n>dst.len: return GD_NONE
+adopt.lsrk	39	1	n>dst.len	false	refused	0	if n>dst.len: return GD_NONE
+adopt.lsrk	41	1	==	!=	refused	0	if b==0: return GD_NONE
+adopt.lsrk	41	1	b==0	false	refused	0	if b==0: return GD_NONE
+adopt.lsrk	58	1	action==0	false	refused	0	if action==0: return GcSavesAdoption(action: 1, known: false, changed: false)
+adopt.lsrk	58	1	==	!=	refused	0	if action==0: return GcSavesAdoption(action: 1, known: false, changed: false)
+adopt.lsrk	58	1	false	true	refused	0	if action==0: return GcSavesAdoption(action: 1, known: false, changed: false)
+adopt.lsrk	59	1	action==1	true	refused	0	if action==1:
+adopt.lsrk	60	1	ok	false	refused	0	if ok: return GcSavesAdoption(action: 2, known: true, changed: false)
+adopt.lsrk	60	1	ok	true	refused	0	if ok: return GcSavesAdoption(action: 2, known: true, changed: false)
+adopt.lsrk	62	1	or	and	refused	0	let decision=gc_saves_adopt(inspected: true, accepted: action!=2 or ok, logic:, content:, candidate_logic:, candidate_content:)
+adopt.lsrk	64	1	action==2	false	refused	0	if action==2:
+adopt.lsrk	67	1	==	!=	refused	0	if action==3:
+adopt.lsrk	68	1	not ok	true	refused	0	if not ok: return GcSavesAdoption(action: 7, known: true, changed:)
+adopt.lsrk	69	1	true	false	refused	0	if changed: return GcSavesAdoption(action: 6, known: true, changed:)
+adopt.lsrk	71	1	!=	==	refused	0	if action!=4 or records.len%6!=0 or fields.len%5!=0:
+adopt.lsrk	71	1	action!=4 or records.len%6!=0 or fields.len%5!=0	true	refused	0	if action!=4 or records.len%6!=0 or fields.len%5!=0:
+adopt.lsrk	73	1	gc_saves_outcome(changed:, saved:, current:, counters: records.take(0))!=0	true	refused	0	if gc_saves_outcome(changed:, saved:, current:, counters: records.take(0))!=0:
+adopt.lsrk	74	1	true	false	refused	0	return GcSavesAdoption(action: 6, known: true, changed:)
+adopt.lsrk	75	1	<	<=	refused	0	for i in 0..<records.len:
+adopt.lsrk	76	1	!=	==	refused	0	if i%6>=2 and records[i]!=0: return GcSavesAdoption(action: 6, known: true, changed:)
+adopt.lsrk	76	1	>=	>	refused	0	if i%6>=2 and records[i]!=0: return GcSavesAdoption(action: 6, known: true, changed:)
+adopt.lsrk	78	1	>=	>	refused	0	if i%5>=2 and fields[i]!=0: return GcSavesAdoption(action: 6, known: true, changed:)
+adopt.lsrk	78	1	i%5>=2 and fields[i]!=0	false	refused	0	if i%5>=2 and fields[i]!=0: return GcSavesAdoption(action: 6, known: true, changed:)
+adopt.lsrk	78	1	i%5>=2 and fields[i]!=0	true	refused	0	if i%5>=2 and fields[i]!=0: return GcSavesAdoption(action: 6, known: true, changed:)
+adopt.lsrk	78	1	and	or	refused	0	if i%5>=2 and fields[i]!=0: return GcSavesAdoption(action: 6, known: true, changed:)
+adopt.lsrk	84	1	==	!=	refused	0	return (kind==1 or kind==2) and kind==requested
+adopt.lsrk	84	1	or	and	refused	0	return (kind==1 or kind==2) and kind==requested
+adopt.lsrk	84	1	and	or	refused	0	return (kind==1 or kind==2) and kind==requested
+digest.lsrk	5	3	3	4	refused	0	return gd_finish(v:, rounds: 1, final_rounds: 3)
+digest.lsrk	5	3	1	2	refused	0	return gd_finish(v:, rounds: 1, final_rounds: 3)
+digest.lsrk	16	3	1	0	refused	0	let invalid=GcSavesDigest(code: 1, value: 0)
+digest.lsrk	17	1	resources.len%2!=0	true	refused	0	if resources.len%2!=0: return invalid
+digest.lsrk	17	1	resources.len%2!=0	false	refused	0	if resources.len%2!=0: return invalid
+digest.lsrk	17	1	!=	==	refused	0	if resources.len%2!=0: return invalid
+digest.lsrk	17	3	0	1	refused	0	if resources.len%2!=0: return invalid
+digest.lsrk	18	3	1	2	refused	0	var h=gd_word(v: gd_hasher(), word: tick, rounds: 1)
+digest.lsrk	21	3	1	0	refused	0	h=gd_word(v: h, word: GC_CHANCE_ID, rounds: 1)
+digest.lsrk	24	1	<	<=	refused	0	for i in 0..<resources.len:
+digest.lsrk	25	3	1	0	refused	0	h=gd_word(v: h, word: resources[i], rounds: 1)
+digest.lsrk	28	1	covers	true	refused	0	if covers:
+digest.lsrk	28	1	covers	false	refused	0	if covers:
+digest.lsrk	29	3	1	2	refused	0	h=gd_word(v: h, word: gc_saves_blob_hash(messages), rounds: 1)
+digest.lsrk	32	1	<	<=	refused	0	for i in 0..<columns.len:
+digest.lsrk	33	1	columns[i]!=0	false	refused	0	if columns[i]!=0: h=gd_word(v: h, word: columns[i], rounds: 1)
+digest.lsrk	33	1	columns[i]!=0	true	refused	0	if columns[i]!=0: h=gd_word(v: h, word: columns[i], rounds: 1)
+digest.lsrk	33	1	!=	==	refused	0	if columns[i]!=0: h=gd_word(v: h, word: columns[i], rounds: 1)
+digest.lsrk	33	3	0	1	refused	0	if columns[i]!=0: h=gd_word(v: h, word: columns[i], rounds: 1)
+digest.lsrk	35	1	<	<=	refused	0	for i in 0..<caps.len:
+digest.lsrk	36	1	r.pos==caps.len	true	refused	0	if r.pos==caps.len: break
+digest.lsrk	36	1	==	!=	refused	0	if r.pos==caps.len: break
+digest.lsrk	36	1	r.pos==caps.len	false	refused	0	if r.pos==caps.len: break
+digest.lsrk	38	1	true	false	refused	0	let name=gd_blob(edit r:, src: caps, text: true)
+digest.lsrk	39	1	r.code!=0	false	SURVIVED	0	if r.code!=0: return invalid
+digest.lsrk	39	1	r.code!=0	true	refused	0	if r.code!=0: return invalid
+digest.lsrk	39	1	!=	==	refused	0	if r.code!=0: return invalid
+digest.lsrk	41	1	false	true	refused	0	let count=gd_blob(edit r:, src: caps, text: false)
+digest.lsrk	42	1	r.code!=0	true	refused	0	if r.code!=0: return invalid
+digest.lsrk	42	1	!=	==	refused	0	if r.code!=0: return invalid
+digest.lsrk	42	1	r.code!=0	false	refused	0	if r.code!=0: return invalid
+digest.lsrk	43	1	count==0	false	refused	0	if count==0: continue
+digest.lsrk	43	1	count==0	true	refused	0	if count==0: continue
+digest.lsrk	43	1	==	!=	refused	0	if count==0: continue
+digest.lsrk	44	2	+	-	refused	0	let key=caps.tail(at+4)
+digest.lsrk	45	2	+	-	refused	0	let data=caps.tail(pos+4)
+digest.lsrk	45	3	4	5	refused	0	let data=caps.tail(pos+4)
+digest.lsrk	48	3	0	1	refused	0	return GcSavesDigest(code: 0, value: gd_finish(v: h, rounds: 1, final_rounds: 3))
+digest.lsrk	48	3	1	2	refused	0	return GcSavesDigest(code: 0, value: gd_finish(v: h, rounds: 1, final_rounds: 3))
+digest.lsrk	48	3	1	0	refused	0	return GcSavesDigest(code: 0, value: gd_finish(v: h, rounds: 1, final_rounds: 3))
+write.lsrk	6	1	or	and	refused	0	if pos>dst.len or dst.len-pos<4: return GD_NONE
+write.lsrk	7	1	and	or	refused	0	if compress and gc_lz_candidate(as_u64(src.len)):
+write.lsrk	9	1	packed.status==GC_BLOCK_FULL	false	SURVIVED	0	if packed.status==GC_BLOCK_FULL: return GD_NONE
+write.lsrk	14	1	false	true	refused	0	return gd_bytes(edit dst:, at: pos, src:, text: false)
+write.lsrk	18	1	ids[i]==id	true	refused	0	if ids[i]==id: return true
+write.lsrk	24	1	n==GD_NONE	true	refused	0	if n==GD_NONE: return gc_lz_full()
+write.lsrk	24	1	n==GD_NONE	false	refused	0	if n==GD_NONE: return gc_lz_full()
+write.lsrk	27	1	==	!=	refused	0	if r.pos==caps.len: break
+write.lsrk	30	1	r.code!=0	false	refused	0	if r.code!=0: return gc_lz_invalid(r.at)
+write.lsrk	31	1	false	true	refused	0	let bytes=gd_blob(edit r:, src: caps, text: false)
+write.lsrk	32	1	r.code!=0	true	refused	0	if r.code!=0: return gc_lz_invalid(r.at)
+write.lsrk	33	1	bytes==0 and not retain_empty	true	refused	0	if bytes==0 and not retain_empty: continue
+write.lsrk	33	1	bytes==0 and not retain_empty	false	refused	0	if bytes==0 and not retain_empty: continue
+write.lsrk	33	1	and	or	refused	0	if bytes==0 and not retain_empty: continue
+write.lsrk	33	1	==	!=	refused	0	if bytes==0 and not retain_empty: continue
+write.lsrk	36	1	==	!=	refused	0	if n==GD_NONE: return gc_lz_full()
+write.lsrk	36	1	n==GD_NONE	false	refused	0	if n==GD_NONE: return gc_lz_full()
+write.lsrk	44	1	>	>=	refused	0	if entries.len%3!=0 or columns>total: return gc_lz_invalid(0)
+write.lsrk	58	1	group==1	false	refused	0	if group==1:
+write.lsrk	67	1	==	!=	refused	0	if kind>1 or (group==0 and kind==1): return gc_lz_invalid(index)
+write.lsrk	67	1	or	and	refused	0	if kind>1 or (group==0 and kind==1): return gc_lz_invalid(index)
+write.lsrk	68	1	==	!=	refused	0	if kind==1: has_content=true
+write.lsrk	68	1	kind==1	false	refused	0	if kind==1: has_content=true
+write.lsrk	68	1	kind==1	true	refused	0	if kind==1: has_content=true
+write.lsrk	71	1	and	or	refused	0	if kind==1 and not content_bytes:
+write.lsrk	71	1	kind==1 and not content_bytes	true	refused	0	if kind==1 and not content_bytes:
+write.lsrk	71	1	kind==1 and not content_bytes	false	refused	0	if kind==1 and not content_bytes:
+write.lsrk	71	1	==	!=	refused	0	if kind==1 and not content_bytes:
+write.lsrk	77	1	!=	==	refused	0	if r.code!=0: return gc_lz_invalid(r.at)
+write.lsrk	80	1	n==GD_NONE	true	refused	0	if n==GD_NONE: return gc_lz_full()
+write.lsrk	81	1	r.pos!=shapes.len	true	refused	0	if r.pos!=shapes.len: return gc_lz_invalid(r.pos)
+write.lsrk	85	1	has_content	true	refused	0	if has_content: n=gd_bytes(edit dst:, at: n, src: sealed, text: false)
+write.lsrk	91	1	==	!=	refused	0	if entries[k+1]==1 and not content_bytes:
+write.lsrk	91	1	and	or	refused	0	if entries[k+1]==1 and not content_bytes:
+write.lsrk	94	1	>=	>	refused	0	if j>=columns and gc_saves_omitted(ids: omit, id: entries[k]):
+write.lsrk	98	1	!=	==	refused	0	if v.code!=0: return gc_lz_invalid(v.at)
+write.lsrk	98	1	v.code!=0	true	refused	0	if v.code!=0: return gc_lz_invalid(v.at)
+write.lsrk	102	1	n==GD_NONE	true	refused	0	if n==GD_NONE: return gc_lz_full()
+write.lsrk	108	1	n==GD_NONE	false	SURVIVED	0	if n==GD_NONE: return gc_lz_full()
+write.lsrk	108	1	==	!=	refused	0	if n==GD_NONE: return gc_lz_full()
+plan.lsrk	13	1	false	true	refused	0	var p=GcSavesPlan(code: 0, id:, count: 0, removed: false, typed: false)
+plan.lsrk	14	1	steps.len%3!=0	true	refused	0	if steps.len%3!=0:
+plan.lsrk	18	1	<	<=	refused	0	for i in 0..<n:
+plan.lsrk	20	1	steps[k]!=p.id	false	refused	0	if steps[k]!=p.id: continue
+plan.lsrk	22	1	kind>2	false	refused	0	if kind>2:
+plan.lsrk	22	1	kind>2	true	refused	0	if kind>2:
+plan.lsrk	43	1	!=	==	refused	0	if not report and fault!=1 and not typed:
+plan.lsrk	46	1	removed	true	refused	0	if removed: return 2
+plan.lsrk	47	1	report or fault!=0	false	refused	0	if report or fault!=0:
+plan.lsrk	48	1	not selected and fault!=1 and equal_wire	true	refused	0	if not selected and fault!=1 and equal_wire: return 0
+plan.lsrk	48	1	not	(removed)	refused	0	if not selected and fault!=1 and equal_wire: return 0
+plan.lsrk	56	1	false	true	refused	0	if removed: return false
+plan.lsrk	57	1	true	false	refused	0	if not compatible or before.len!=after.len: return true
+plan.lsrk	57	1	or	and	refused	0	if not compatible or before.len!=after.len: return true
+plan.lsrk	71	1	or	and	refused	0	if saved.len%2!=0 or registered.len%2!=0 or slots.len<n: return GcSavesAdmission(code: 12, index: 0, slot: 0)
+plan.lsrk	109	1	>	>=	refused	0	if not ok or action>8: return GcSavesRestore(action: 10, index: index)
+plan.lsrk	112	1	==	!=	refused	0	if action==2 or action==5 or action==7 or action==8:
+plan.lsrk	112	1	==	!=	refused	0	if action==2 or action==5 or action==7 or action==8:
+plan.lsrk	112	1	or	and	refused	0	if action==2 or action==5 or action==7 or action==8:
+plan.lsrk	112	1	or	and	refused	0	if action==2 or action==5 or action==7 or action==8:
+plan.lsrk	113	1	index==4294967295	true	refused	0	if index==4294967295: return GcSavesRestore(action: 10, index: index)
+plan.lsrk	116	1	next==2 and i>=columns	true	refused	0	if next==2 and i>=columns:
+plan.lsrk	119	1	==	!=	refused	0	if next==5 and i>=resources:
+plan.lsrk	119	1	>=	>	refused	0	if next==5 and i>=resources:
+plan.lsrk	119	1	next==5 and i>=resources	false	refused	0	if next==5 and i>=resources:
+plan.lsrk	119	1	next==5 and i>=resources	true	refused	0	if next==5 and i>=resources:
+plan.lsrk	122	1	next==7 and i>=names	true	refused	0	if next==7 and i>=names:
+plan.lsrk	122	1	>=	>	refused	0	if next==7 and i>=names:
+plan.lsrk	122	1	and	or	refused	0	if next==7 and i>=names:
+plan.lsrk	134	1	and	or	refused	0	return saved.len==current.len and saved.eq_at(0, current)
+plan.lsrk	143	1	<	<=	refused	0	if steps.len%3!=0 or live.len/2<n or checks.len/2<n: return 4294967295
+plan.lsrk	143	1	steps.len%3!=0 or live.len/2<n or checks.len/2<n	false	refused	0	if steps.len%3!=0 or live.len/2<n or checks.len/2<n: return 4294967295
+plan.lsrk	143	1	steps.len%3!=0 or live.len/2<n or checks.len/2<n	true	refused	0	if steps.len%3!=0 or live.len/2<n or checks.len/2<n: return 4294967295
+plan.lsrk	157	1	==	!=	refused	0	if mode==2:
+plan.lsrk	157	1	mode==2	true	refused	0	if mode==2:
+plan.lsrk	168	1	==	!=	refused	0	if mode==0 or (mode==1 and not found): continue
+plan.lsrk	168	1	or	and	refused	0	if mode==0 or (mode==1 and not found): continue
+plan.lsrk	186	1	mode==0	false	refused	0	if mode==0: return 4
+plan.lsrk	187	1	mode!=1 or dst.len<src.len	false	refused	0	if mode!=1 or dst.len<src.len: return 6
+plan.lsrk	187	1	!=	==	refused	0	if mode!=1 or dst.len<src.len: return 6
+vendor/game/data/migration.lsrk	8	1	false	true	refused	0	return GDMigration(source:, destination: 0, keep: false, typed: false, old: GD_NONE, current: GD_NONE)
+vendor/game/data/migration.lsrk	13	1	r.code!=0	true	refused	0	if r.code!=0: return GD_NONE
+vendor/game/data/migration.lsrk	13	1	r.code!=0	false	refused	0	if r.code!=0: return GD_NONE
+vendor/game/data/migration.lsrk	14	1	step.typed	true	refused	0	if step.typed:
+vendor/game/data/migration.lsrk	15	1	not	(removed)	refused	0	if not keep: return pos
+vendor/game/data/migration.lsrk	20	1	not	(removed)	refused	0	if not step.keep: return pos
+vendor/game/data/migration.lsrk	32	1	rows[j*6]==id	false	refused	0	if rows[j*6]==id:
+vendor/game/data/migration.lsrk	44	1	migrated	false	refused	0	if migrated: rows[6*i+2]+=1
+vendor/game/data/migration.lsrk	64	1	and	or	refused	0	if not changed and not defaulted and not removed: return true
+vendor/game/data/migration.lsrk	64	1	not changed and not defaulted and not removed	true	refused	0	if not changed and not defaulted and not removed: return true
+vendor/game/data/migration.lsrk	70	1	rows[5*i]==id and rows[5*i+1]==as_u64(tag)	true	refused	0	if rows[5*i]==id and rows[5*i+1]==as_u64(tag):
+vendor/game/data/migration.lsrk	87	1	false	true	refused	0	var any=false
+vendor/game/data/migration.lsrk	92	1	not gd_report_field(edit report:, edit rows:, id:, tag:, changed:, defaulted: not changed, removed: false)	true	refused	0	if not gd_report_field(edit report:, edit rows:, id:, tag:, changed:, defaulted: not changed, removed: false): return false
+vendor/game/data/migration.lsrk	93	1	not changed	false	refused	0	if not changed: any=true
+vendor/game/data/migration.lsrk	104	1	n>rows.len/5	true	refused	0	if n>rows.len/5:
+vendor/game/data/migration.lsrk	109	1	rows[5*i]!=id	false	refused	0	if rows[5*i]!=id: continue
+vendor/game/data/migration.lsrk	121	1	==	!=	refused	0	if t.len==t.limit:
+vendor/game/data/migration.lsrk	121	1	t.len==t.limit	false	refused	0	if t.len==t.limit:
+vendor/game/data/migration.lsrk	125	1	==	!=	refused	0	if p==GD_NONE: break
+vendor/game/data/migration.lsrk	125	1	p==GD_NONE	false	refused	0	if p==GD_NONE: break
+vendor/game/data/migration.lsrk	137	1	mode==2	true	refused	0	if mode==2: return gd_migrate(source:, destination:, old: 0, current: 1)
+vendor/game/data/migration.lsrk	138	1	mode==1	false	refused	0	if mode==1: return gd_renamed(source:, destination:)
+vendor/game/data/migration.lsrk	138	1	==	!=	refused	0	if mode==1: return gd_renamed(source:, destination:)
+vendor/game/data/migration.lsrk	143	1	==	!=	refused	0	if kind==15 or kind==16: return id
+vendor/game/data/migration.lsrk	150	1	not ok	true	refused	0	if not ok: return 6
+vendor/game/data/migration.lsrk	151	1	phase==0	true	refused	0	if phase==0:
+vendor/game/data/migration.lsrk	151	1	phase==0	false	refused	0	if phase==0:
+vendor/game/data/migration.lsrk	152	1	step.typed	true	refused	0	if step.typed: return 1
+vendor/game/data/migration.lsrk	153	1	step.keep	true	refused	0	if step.keep: return 5
+vendor/game/data/migration.lsrk	155	1	not	(removed)	refused	0	if not step.typed: return 6
+vendor/game/data/migration.lsrk	156	1	phase==1	true	refused	0	if phase==1: return 2
+vendor/game/data/migration.lsrk	157	1	phase==2	true	refused	0	if phase==2:
+vendor/game/data/migration.lsrk	160	1	==	!=	refused	0	if phase==3: return 5
+vendor/game/data/migration.lsrk	160	1	phase==3	true	refused	0	if phase==3: return 5
+vendor/game/data/migration.lsrk	170	1	==	!=	refused	0	if n==GD_NONE:
+vendor/game/data/migration.lsrk	179	1	>	>=	refused	0	if count>rows.len/6: return GD_NONE
+vendor/game/data/migration.lsrk	187	1	>	>=	refused	0	if count>rows.len/5:
+vendor/game/data/migration.lsrk	191	1	!=	==	refused	0	let ok=gd_report_field(edit report: r, edit rows:, id:, tag:, changed: (flags&1)!=0, defaulted: (flags&2)!=0, removed: (flags&4)!=0)
+vendor/game/data/migration.lsrk	197	1	count>rows.len/5 or found.len==0	false	refused	0	if count>rows.len/5 or found.len==0:
+vendor/game/data/migration.lsrk	203	1	any	false	refused	0	if any: found[0]=1
+report.lsrk	8	1	count>rows.len/5	true	refused	0	if count>rows.len/5:
+report.lsrk	8	1	count>rows.len/5	false	refused	0	if count>rows.len/5:
+report.lsrk	8	1	>	>=	refused	0	if count>rows.len/5:
+report.lsrk	11	1	not scan	false	refused	0	if not scan: return gd_removed_fields(initial: report, edit rows:, edit nodes:, id:, tags:)
+report.lsrk	11	1	not scan	true	refused	0	if not scan: return gd_removed_fields(initial: report, edit rows:, edit nodes:, id:, tags:)
+report.lsrk	11	1	not	(removed)	refused	0	if not scan: return gd_removed_fields(initial: report, edit rows:, edit nodes:, id:, tags:)
+report.lsrk	13	1	false	true	refused	0	if not gd_report_field(edit report:, edit rows:, id:, tag: tags[i], changed: false, defaulted: false, removed: true): break
+report.lsrk	13	1	true	false	refused	0	if not gd_report_field(edit report:, edit rows:, id:, tag: tags[i], changed: false, defaulted: false, removed: true): break
+report.lsrk	13	1	false	true	refused	0	if not gd_report_field(edit report:, edit rows:, id:, tag: tags[i], changed: false, defaulted: false, removed: true): break
+report.lsrk	13	1	not gd_report_field(edit report:, edit rows:, id:, tag: tags[i], changed: false, defaulted: false, removed: true)	false	refused	0	if not gd_report_field(edit report:, edit rows:, id:, tag: tags[i], changed: false, defaulted: false, removed: true): break
+report.lsrk	13	1	not	(removed)	refused	0	if not gd_report_field(edit report:, edit rows:, id:, tag: tags[i], changed: false, defaulted: false, removed: true): break
+report.lsrk	13	1	not gd_report_field(edit report:, edit rows:, id:, tag: tags[i], changed: false, defaulted: false, removed: true)	true	refused	0	if not gd_report_field(edit report:, edit rows:, id:, tag: tags[i], changed: false, defaulted: false, removed: true): break
+report.lsrk	20	1	<	<=	refused	0	for i in 0..<tags.len:
+report.lsrk	21	1	tags[i]==tag	false	refused	0	if tags[i]==tag: return i
+report.lsrk	21	1	==	!=	refused	0	if tags[i]==tag: return i
+report.lsrk	21	1	tags[i]==tag	true	refused	0	if tags[i]==tag: return i
+report.lsrk	28	1	old!=current	false	refused	0	if old!=current: return 0
+report.lsrk	28	1	!=	==	refused	0	if old!=current: return 0
+report.lsrk	28	1	old!=current	true	refused	0	if old!=current: return 0
+report.lsrk	29	1	not	(removed)	refused	0	if not optional: return 1
+report.lsrk	29	1	not optional	true	refused	0	if not optional: return 1
+report.lsrk	29	1	not optional	false	refused	0	if not optional: return 1
+report.lsrk	30	1	==	!=	refused	0	if before.len==0 or after.len==0: return 0
+report.lsrk	30	1	or	and	refused	0	if before.len==0 or after.len==0: return 0
+report.lsrk	30	1	before.len==0 or after.len==0	true	refused	0	if before.len==0 or after.len==0: return 0
+report.lsrk	30	1	before.len==0 or after.len==0	false	refused	0	if before.len==0 or after.len==0: return 0
+report.lsrk	30	1	==	!=	refused	0	if before.len==0 or after.len==0: return 0
+report.lsrk	31	1	before[0]!=0	false	refused	0	if before[0]!=0:
+report.lsrk	31	1	before[0]!=0	true	refused	0	if before[0]!=0:
+report.lsrk	32	1	!=	==	refused	0	if after[0]!=0: return 1
+report.lsrk	32	1	after[0]!=0	false	refused	0	if after[0]!=0: return 1
+report.lsrk	34	1	after[0]!=0	false	refused	0	if after[0]!=0: return 3
+report.lsrk	34	1	after[0]!=0	true	refused	0	if after[0]!=0: return 3
+report.lsrk	34	1	!=	==	refused	0	if after[0]!=0: return 3
+report.lsrk	41	1	at>=rows.len/6	false	refused	0	if at>=rows.len/6: return false
+report.lsrk	41	1	at>=rows.len/6	true	refused	0	if at>=rows.len/6: return false
+report.lsrk	41	1	false	true	refused	0	if at>=rows.len/6: return false
+report.lsrk	41	1	>=	>	refused	0	if at>=rows.len/6: return false
+report.lsrk	42	1	any	true	refused	0	if any: rows[6*at+4]+=1
+report.lsrk	42	1	any	false	refused	0	if any: rows[6*at+4]+=1

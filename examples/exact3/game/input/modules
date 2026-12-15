@@ -1,4 +1,4 @@
-quantize.lsrk control.lsrk
+quantize.lsrk control.lsrk tags.lsrk
 vendor/base/number.lsrk vendor/base/text.lsrk storage.lsrk
 types.lsrk
 refusal.lsrk errors.lsrk

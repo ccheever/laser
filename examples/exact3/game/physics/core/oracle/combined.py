@@ -2,6 +2,16 @@
 import json,os,re
 from pathlib import Path
 
+def runtime(e):
+    def load(path):return json.loads(Path(path).read_text())
+    observed=load('oracle/observed.json')
+    assert observed['source_sha256']==e['source_sha256']
+    e['observed']={k:dict(command=observed[k]['command'],threads=len(observed[k]['calls']),
+         totals=observed[k]['totals'],files=observed[k].get('observed_files',[])) for k in ['core','sources','2d','3d','profile','entries']}
+    e['observed']['compile']=observed['compile']
+    e['observed']['SWEEP_CASES']=observed['SWEEP_CASES']
+    e['observed']['bypasses']=len(observed['bypasses'])
+
 def collect():
     def load(path):return json.loads(Path(path).read_text())
     e=load('evidence.json')
@@ -12,12 +22,7 @@ def collect():
     e['drawn_kept']={k:dict(command=drawn[k]['command'],matched=drawn[k]['matched'],
         stock=drawn[k]['stock']['totals'],overlay=drawn[k]['overlay']['totals'],
         failed=[f[0] for f in drawn[k]['overlay']['failures']]) for k in ['2d','3d']}
-    observed=load('oracle/observed.json')
-    assert observed['source_sha256']==e['source_sha256']
-    e['observed']={k:dict(command=observed[k]['command'],threads=len(observed[k]['calls']),
-         totals=observed[k]['totals'],files=observed[k].get('observed_files',[])) for k in ['core','sources','2d','3d']}
-    e['observed']['compile']=observed['compile']
-    e['observed']['SWEEP_CASES']=observed['SWEEP_CASES']
+    runtime(e)
     e['supplement']=extra
     e['fixtures']=fixtures
     for dim in ('2d','3d'):

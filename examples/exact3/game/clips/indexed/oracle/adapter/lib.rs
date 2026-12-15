@@ -84,9 +84,12 @@ fn sample(
     const _: () = assert!(std::mem::size_of::<Pose>() == 40 && std::mem::align_of::<Pose>() == 4);
     // SAFETY: Pose, Vec3 and Quat are repr(C), ten contiguous f32 fields.
     // All bit patterns are valid. The exclusive loan ends before returning.
-    let words = unsafe {
-        std::slice::from_raw_parts_mut(output.as_mut_ptr().cast::<u32>(), output.len() * 10)
-    };
+    let count = output
+        .len()
+        .checked_mul(10)
+        .filter(|&n| u32::try_from(n).is_ok())
+        .ok_or(Refused::Index)?;
+    let words = unsafe { std::slice::from_raw_parts_mut(output.as_mut_ptr().cast::<u32>(), count) };
     status(
         k::gci_sample(
             nodes,
@@ -104,7 +107,7 @@ fn sample(
             words,
             &mut work,
         )
-        .unwrap(),
+        .map_err(|_| Refused::Index)?,
     )?;
     Ok(Work {
         #[cfg(debug_assertions)]

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+paint.lsrk	19	1	half>zero	false	refused	2	if half>zero: return f32_from_bits(base_roundf(f32_to_bits(half)))
+paint.lsrk	29	1	alignment==2	false	refused	2	if alignment==2: return x+%spare
+paint.lsrk	34	1	disabled	true	refused	2	if disabled:
+paint.lsrk	35	1	ink	false	refused	3	if ink: return lx_faded(rgba: LX_DISABLED_INK,alpha:)
+paint.lsrk	37	1	ink	true	refused	2	if ink: return lx_faded(rgba: LX_INK,alpha:)
+paint.lsrk	41	1	not caret	true	SURVIVED	3	if not caret: return left
+paint.lsrk	50	1	role	false	SURVIVED	4	if role: actions=1
+paint.lsrk	52	1	reachable and not inert	false	refused	2	if reachable and not inert: actions=actions|4
+paint.lsrk	53	1	not role	true	refused	3	if not role:
+paint.lsrk	55	1	scrolls	true	SURVIVED	3	if scrolls: actions=actions|16
+paint.lsrk	60	1	or	and	refused	2	return not covered and (in_dialog or not dialog)
+paint.lsrk	66	1	false	true	refused	4	if order.len<ranks.len: return false
+paint.lsrk	66	1	order.len<ranks.len	false	SURVIVED	4	if order.len<ranks.len: return false
+paint.lsrk	67	1	<	<=	refused	1	for i in 0..<ranks.len:
+paint.lsrk	68	1	<	<=	SURVIVED	3	if i>0 and as_i64(ranks[i])<as_i64(ranks[i-1]):
+paint.lsrk	68	1	i>0 and as_i64(ranks[i])<as_i64(ranks[i-1])	true	SURVIVED	3	if i>0 and as_i64(ranks[i])<as_i64(ranks[i-1]):
+paint.lsrk	83	1	value.len>dst.len or base_validate(value)!=as_u64(value.len)	true	refused	3	if value.len>dst.len or base_validate(value)!=as_u64(value.len): return 0xffffffff
+paint.lsrk	84	1	not	(removed)	refused	2	if not secure:
+paint.lsrk	84	1	not secure	false	SURVIVED	2	if not secure:
+paint.lsrk	84	1	not secure	true	refused	4	if not secure:
+paint.lsrk	89	1	<	<=	refused	1	for i in 0..<value.len:
+paint.lsrk	107	1	>	>=	SURVIVED	2	if depth==0 or depth>stack.len: return 0
+paint.lsrk	113	1	children.len>stack.len-(depth-1)	true	refused	2	if children.len>stack.len-(depth-1): return 0xffffffff
+paint.lsrk	125	1	(cursor>>32)!=0	false	refused	3	if (cursor>>32)!=0:
+paint.lsrk	126	1	==	!=	refused	3	if text.len==dst.len-at: return 0xffffffffffffffff
+paint.lsrk	137	1	pos<order.len	true	refused	3	if pos<order.len: return 4294967296|as_u64(order[pos])
+paint.lsrk	138	1	==	!=	refused	2	if focused and pos==order.len: return 8589934592
+paint.lsrk	146	1	or	and	SURVIVED	3	if rect.len<4 or dest.len<9 or role>2: return 0xffffffff
+paint.lsrk	146	1	rect.len<4 or dest.len<9 or role>2	true	refused	3	if rect.len<4 or dest.len<9 or role>2: return 0xffffffff
+paint.lsrk	154	1	role==0	true	refused	4	if role==0:
+paint.lsrk	157	1	==	!=	refused	2	if role==2:
+paint.lsrk	157	1	role==2	true	refused	4	if role==2:
+paint.lsrk	168	1	empty	false	refused	5	if empty:
+paint.lsrk	168	1	empty	true	SURVIVED	3	if empty:
+paint.lsrk	173	1	not	(removed)	refused	3	if not caret: return 1
+paint.lsrk	184	1	heading	true	SURVIVED	2	else if heading: bits=title
+paint.lsrk	194	1	i<s.len	false	refused	3	while i<s.len:
+paint.lsrk	197	1	==	!=	refused	2	if c==0xffffffff: return 0xffffffffffffffff
+paint.lsrk	199	1	not base_whitespace(c)	true	refused	4	if not base_whitespace(c): ink=i
+paint.lsrk	199	1	not	(removed)	refused	3	if not base_whitespace(c): ink=i

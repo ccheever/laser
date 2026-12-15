@@ -1,6 +1,4 @@
 """Compare private Rust parsers and native K, separate from the integration copy."""
-import json
-import os
 import shutil
 from pathlib import Path
 from integrate import prepare
@@ -26,13 +24,14 @@ def generate(work, workspace, run):
         f.write('''
 pub fn audit_schema(shape:&Shape) -> (Vec<u32>, Vec<u8>) {
     let mut schema = Schema::default();
-    schema.pack("", shape);
+    schema.pack("", shape).unwrap();
     (schema.words, schema.names)
 }
 ''')
     with (src/'envelope.rs').open('a') as f:
         f.write('''
 impl HostedWorld {
+    pub fn audit_sequence(&mut self,n:u64) { self.w[CUSTOM]=n; }
     pub fn audit_load(&mut self, bytes:&[u8], now:WallTime)
         -> Result<(Origin,bool,Option<u64>),Refusal> {
         self.load(bytes,now)?;
@@ -48,6 +47,8 @@ impl HostedWorld {
     for line in out.splitlines():
         entry, seed, equal, declined = line.split()
         stats[entry] = dict(seed=seed, compared=int(equal), refused=int(declined))
-    assert set(stats) == {'snapshot', 'plain', 'envelope', 'origin', 'unhex'}
-    assert all(x['compared'] >= 1_000_000 for x in stats.values())
+    parsers = {'snapshot', 'plain', 'envelope', 'origin', 'unhex', 'pin'}
+    assert set(stats) == parsers | {'refusals', 'overflow'}
+    assert all(stats[k]['compared'] >= 1_000_000 for k in parsers)
+    assert stats['refusals']['refused'] and stats['overflow']['refused']
     return dict(command=' '.join(args), generated=stats)

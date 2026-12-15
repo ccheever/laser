@@ -11,10 +11,10 @@ def read(paths):
     return ''.join(f.read_text().rstrip() + '\n' for f in paths)
 
 
-def production(core, group):
+def production(core, group, extra=''):
     # Same transitive provider selection as queue/oracle/join.py. The lead
     # supplies the complete providers once in the crate-level build.
-    body = read(parts(group))
+    body = read(parts(group)) + extra
     providers = read(parts(core, 'base/join') + parts(core / 'delivery')
                      + parts(core / 'events') + parts(core / 'queue'))
     blocks = {}

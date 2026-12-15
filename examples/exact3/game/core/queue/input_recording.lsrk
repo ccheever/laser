@@ -47,7 +47,15 @@ pub fn gc_queue_may_restore(active: bool, current, saved: u64) -> bool:
 @export_abi
 pub fn gc_sim_check_capsule_inputs(pending: Slice[u8]) -> u32:
 	let state=gc_events_pending_reserved(pending)
-	if state==1: return 761
+	if state==1:
+		// Events can stop at the first reserved message. A byte loan
+		// must still end exactly after the last complete event.
+		var r=gc_events_start()
+		let count=gc_events_count(src: pending, edit r:)
+		for i in 0..<count:
+			if not gc_events_event(src: pending, edit r:, slots: true): return GC_QUEUE_INVALID
+		if r.pos!=pending.len: return GC_QUEUE_INVALID
+		return 761
 	if state!=0: return GC_QUEUE_INVALID
 	return 0
 

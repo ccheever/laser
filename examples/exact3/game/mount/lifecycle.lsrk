@@ -1,0 +1,260 @@
+// Notice codes 0 empty, 1 disconnected, 2 input, 3 focus loss,
+// 4 size, 5 visibility, 6 active, 7 pressure, 8 detach.
+// The receive fence is captured before consumption.
+fn gm_lifecycle(edit s: Slice[u64], pc: u64) -> u32:
+	facets no_gc, fuel
+	if pc==100: return gm_request(edit s:, op: GM_PENDING_OP, resume: 101)
+	if pc==101:
+		if s[GM_LEFT_F]==0: return gm_call(edit s:, entry: 150, resume: 102)
+		s[GM_LEFT_F]-=1
+		return gm_request(edit s:, op: GM_RECEIVE_OP, resume: 103)
+	if pc==102: return gm_return(edit s:)
+	if pc==103:
+		if s[GM_NOTICE_F]==0: return gm_call(edit s:, entry: 150, resume: 102)
+		if s[GM_NOTICE_F]==1: return gm_request(edit s:, op: GM_WALL_OP, resume: 104)
+		return gm_call(edit s:, entry: 150, resume: 105)
+	if pc==104:
+		s[GM_SAVE_F]=0
+		return gm_call(edit s:, entry: 200, resume: 102)
+	if pc==105:
+		s[GM_THROUGH_F]+=1
+		s[GM_WHEN_F]=s[GM_STAMP_F]
+		s[GM_PC_F]=101
+		if s[GM_NOTICE_F]==2 or s[GM_NOTICE_F]==3: return gm_request(edit s:, op: GM_ADMIT_OP, resume: 106)
+		if s[GM_NOTICE_F]==4 and s[GM_WINDOW_F]==s[GM_ARG_F] and s[GM_WINDOW_F]!=0: return gm_request(edit s:, op: GM_SIZE_OP, resume: 109)
+		if s[GM_NOTICE_F]==5:
+			s[GM_SHOWN_F]=s[GM_ARG_F]
+			return gm_call(edit s:, entry: 120, resume: 101)
+		if s[GM_NOTICE_F]==6 and s[GM_ACTIVE_F]!=s[GM_ARG_F]:
+			s[GM_ACTIVE_F]=s[GM_ARG_F]
+			s[GM_EVENT_F]=3+s[GM_ACTIVE_F]
+			return gm_request(edit s:, op: GM_STATE_OP, resume: 111)
+		if s[GM_NOTICE_F]==7:
+			s[GM_NEXT_F]=0
+			return gm_request(edit s:, op: GM_PRESSURE_OP, resume: 101)
+		if s[GM_NOTICE_F]==8:
+			s[GM_TERMINAL_F]=s[GM_STAMP_F]
+			s[GM_SAVE_F]=s[GM_ARG_F]
+			return gm_call(edit s:, entry: 200, resume: 102)
+		return 0
+	if pc==106:
+		if s[GM_V_F]!=0:
+			s[GM_V_F]=1
+			s[GM_X_F]=s[GM_CHARGE_F]
+			return gm_request(edit s:, op: GM_CONSUME_OP, resume: 107)
+		s[GM_ENTRIES_F]+=1
+		s[GM_BYTES_F]+=s[GM_CHARGE_F]
+		let t=s[GM_ARG_F]
+		let got=gm_accept(edit s:, stamp: t)
+		s[GM_NEXT_F]=0
+		if s[GM_NOTICE_F]==3: return gm_call(edit s:, entry: 130, resume: 101)
+		s[GM_PC_F]=101
+		return 0
+	if pc==107:
+		if s[GM_NOTICE_F]==3: return gm_fail(edit s:, code: 1)
+		return gm_request(edit s:, op: GM_RESET_ERROR_OP, resume: 101)
+	if pc==109:
+		s[GM_NEXT_F]=0
+		if s[GM_ATTACHED_F]!=0 and s[GM_LOST_F]==0: return gm_request(edit s:, op: GM_RESIZE_OP, resume: 101)
+		s[GM_PC_F]=101
+		return 0
+	if pc==111:
+		if s[GM_ACTIVE_F]==0: return gm_call(edit s:, entry: 130, resume: 112)
+		s[GM_PC_F]=112
+		return 0
+	if pc==112: return gm_call(edit s:, entry: 121, resume: 101)
+
+	// Visibility and activation are independent absence causes.
+	if pc==120:
+		var hide: u64=0
+		if s[GM_SHOWN_F]==0 or s[GM_WINDOW_F]==0: hide=1
+		if hide==s[GM_HIDDEN_F]: return gm_return(edit s:)
+		s[GM_HIDDEN_F]=hide
+		s[GM_EVENT_F]=2-hide
+		return gm_request(edit s:, op: GM_STATE_OP, resume: 121)
+	if pc==121:
+		s[GM_VISIBLE_F]=0
+		if s[GM_HIDDEN_F]==0 and s[GM_ACTIVE_F]!=0: s[GM_VISIBLE_F]=1
+		if s[GM_ATTACHED_F]!=0 and s[GM_LOST_F]==0: return gm_request(edit s:, op: GM_VISIBLE_OP, resume: 122)
+		s[GM_PC_F]=122
+		return 0
+	if pc==122:
+		if s[GM_VISIBLE_F]==0: return gm_updates(edit s:, enabled: 0, resume: 123)
+		s[GM_NEXT_F]=0
+		return gm_request(edit s:, op: GM_FRESH_OP, resume: 123)
+	if pc==123: return gm_return(edit s:)
+	if pc==130: return gm_request(edit s:, op: GM_SAVE_OP, resume: 131)
+	if pc==131: return gm_request(edit s:, op: GM_STORE_OP, resume: 132)
+	if pc==132: return gm_return(edit s:)
+
+	// Native ends jump the ordinary queue. Keep the world's hide at
+	// its own mailbox position, even if completion ran much earlier.
+	if pc==150: return gm_request(edit s:, op: GM_TAKE_END_OP, resume: 151)
+	if pc==151:
+		if s[GM_ENDID_F]==0:
+			s[GM_PC_F]=160
+			return 0
+		s[GM_OWNED_F]=0
+		s[GM_END_LOSS_F]=0
+		if s[GM_WINDOW_F]==s[GM_ENDID_F] and s[GM_ATTACHED_F]!=0:
+			s[GM_OWNED_F]=1
+			s[GM_ATTACHED_F]=0
+			s[GM_CATCH_F]=1
+			s[GM_SAVED_PC_F]=s[GM_SP_F]
+			return gm_request(edit s:, op: GM_TAKE_OWNER_OP, resume: 169)
+		s[GM_PC_F]=152
+		return 0
+	if pc==152:
+		s[GM_CATCH_F]=0
+		if s[GM_OWNED_F]!=0 or s[GM_ENDID_F]==1:
+			s[GM_CLOSED_F]=1
+			s[GM_CLOSE_TIME_F]=s[GM_ENDAT_F]
+			s[GM_BARRIER_F]=s[GM_AFTER_F]
+			s[GM_CLOSE_LOSS_F]=s[GM_END_LOSS_F]
+		return gm_request(edit s:, op: GM_ENDED_OP, resume: 153)
+	if pc==153:
+		if s[GM_ENDED_F]==0: return gm_request(edit s:, op: GM_DROP_OWNER_OP, resume: 154)
+		s[GM_PC_F]=154
+		return 0
+	if pc==154: return gm_request(edit s:, op: GM_COMPLETE_OP, resume: 155)
+	if pc==155:
+		if s[GM_V_F]!=0: return gm_request(edit s:, op: GM_TIMEOUT_OP, resume: 156)
+		s[GM_PC_F]=156
+		return 0
+	if pc==156: return gm_request(edit s:, op: GM_DROP_OWNER_OP, resume: 157)
+	if pc==157:
+		if s[GM_STAGE_F]!=0:
+			s[GM_STAGE_F]=0
+			if s[GM_CLOSING_F]==0:
+				s[GM_PC_F]=70
+				if s[GM_MODE_F]==1: s[GM_PC_F]=12
+				return 0
+		s[GM_PC_F]=150
+		return 0
+	if pc==160:
+		if s[GM_CLOSED_F]!=0 and s[GM_BARRIER_F]<=s[GM_THROUGH_F]:
+			s[GM_CLOSED_F]=0
+			s[GM_WINDOW_F]=0
+			s[GM_WHEN_F]=s[GM_CLOSE_TIME_F]
+			return gm_call(edit s:, entry: 120, resume: 161)
+		s[GM_PC_F]=162
+		return 0
+	if pc==161:
+		if s[GM_CLOSE_LOSS_F]!=0: return gm_call(edit s:, entry: 280, resume: 162)
+		s[GM_PC_F]=162
+		return 0
+	if pc==162: return gm_request(edit s:, op: GM_TAKE_ARRIVAL_OP, resume: 163)
+	if pc==163:
+		if s[GM_ENDID_F]==0: return gm_return(edit s:)
+		return gm_request(edit s:, op: GM_VIEW_OP, resume: 164)
+	if pc==164:
+		s[GM_VIEWED_F]=1
+		return gm_request(edit s:, op: GM_HAS_WINDOW_OP, resume: 165)
+	if pc==165:
+		if s[GM_V_F]!=0: return gm_request(edit s:, op: GM_CLEAR_OP, resume: 150)
+		if s[GM_LOST_F]==0: return gm_request(edit s:, op: GM_ATTACH_OP, resume: 166)
+		s[GM_PC_F]=166
+		return 0
+	if pc==166:
+		s[GM_WINDOW_F]=s[GM_ENDID_F]
+		s[GM_ATTACHED_F]=1
+		return gm_request(edit s:, op: GM_INSTALL_OP, resume: 167)
+	if pc==167:
+		if s[GM_LOST_F]!=0: return gm_call(edit s:, entry: 250, resume: 168)
+		s[GM_PC_F]=168
+		return 0
+	if pc==168:
+		s[GM_WHEN_F]=s[GM_ENDAT_F]
+		return gm_call(edit s:, entry: 120, resume: 179)
+	if pc==179:
+		s[GM_NEXT_F]=0
+		if s[GM_HIDDEN_F]!=0:
+			s[GM_VISIBLE_F]=0
+			return gm_request(edit s:, op: GM_VISIBLE_OP, resume: 150)
+		s[GM_PC_F]=150
+		return 0
+
+	if pc==169: return gm_updates(edit s:, enabled: 0, resume: 170)
+	if pc==170: return gm_call(edit s:, entry: 275, resume: 171)
+	if pc==171:
+		s[GM_END_LOSS_F]=s[GM_LOSS_F]
+		return gm_request(edit s:, op: GM_ENDED_OP, resume: 172)
+	if pc==172:
+		s[GM_STICKY_F]=s[GM_ENDED_F]
+		if s[GM_LOST_F]!=0 or s[GM_END_LOSS_F]!=0: return gm_call(edit s:, entry: 185, resume: 178)
+		if s[GM_STICKY_F]!=0:
+			s[GM_SETTLING_F]=2
+			return gm_call(edit s:, entry: 350, resume: 173)
+		s[GM_PC_F]=174
+		return 0
+	if pc==173:
+		s[GM_SETTLING_F]=3
+		return gm_call(edit s:, entry: 350, resume: 174)
+	if pc==174: return gm_request(edit s:, op: GM_DETACH_OP, resume: 175)
+	if pc==175:
+		s[GM_END_LOSS_F]=s[GM_V_F]
+		return gm_call(edit s:, entry: 275, resume: 176)
+	if pc==176:
+		if s[GM_LOSS_F]!=0: s[GM_END_LOSS_F]=1
+		if s[GM_END_LOSS_F]!=0: return gm_call(edit s:, entry: 185, resume: 178)
+		if s[GM_STICKY_F]!=0:
+			s[GM_SETTLING_F]=2
+			return gm_call(edit s:, entry: 350, resume: 178)
+		s[GM_PC_F]=178
+		return 0
+	if pc==178:
+		s[GM_HZ_F]=0
+		s[GM_PC_F]=152
+		return 0
+	if pc==184: return gm_call(edit s:, entry: 185, resume: 152)
+	if pc==185: return gm_request(edit s:, op: GM_GENERATION_OP, resume: 186)
+	if pc==186:
+		s[GM_RETIRED_F]=1
+		return gm_call(edit s:, entry: 300, resume: 187)
+	if pc==187:
+		s[GM_SETTLING_F]=2
+		return gm_call(edit s:, entry: 350, resume: 188)
+	if pc==188: return gm_request(edit s:, op: GM_CLOSE_DEVICE_OP, resume: 189)
+	if pc==189:
+		s[GM_DEVICE_F]=0
+		return gm_return(edit s:)
+
+	// Preserve the first error but always attempt save and detach.
+	if pc==200:
+		s[GM_CLOSING_F]=1
+		s[GM_ERR_PC_F]=s[GM_SP_F]
+		return gm_request(edit s:, op: GM_SEAL_OP, resume: 201)
+	if pc==201:
+		s[GM_THROUGH_F]=18446744073709551615
+		return gm_call(edit s:, entry: 150, resume: 202)
+	if pc==202: return gm_request(edit s:, op: GM_HAS_WINDOW_OP, resume: 203)
+	if pc==203:
+		if s[GM_V_F]!=0:
+			s[GM_PC_F]=201
+			return 0
+		s[GM_SETTLING_F]=2
+		return gm_call(edit s:, entry: 350, resume: 204)
+	if pc==204:
+		s[GM_SETTLING_F]=4
+		return gm_call(edit s:, entry: 350, resume: 205)
+	if pc==205:
+		s[GM_WHEN_F]=s[GM_TERMINAL_F]
+		s[GM_CLOSING_F]=2
+		if s[GM_SAVE_F]!=0: return gm_call(edit s:, entry: 130, resume: 206)
+		s[GM_PC_F]=206
+		return 0
+	if pc==206:
+		s[GM_CLOSING_F]=3
+		s[GM_EVENT_F]=7
+		if s[GM_VIEWED_F]!=0: return gm_request(edit s:, op: GM_STATE_OP, resume: 207)
+		s[GM_PC_F]=207
+		return 0
+	if pc==207:
+		let clear=gm_retire(edit s:)
+		s[GM_LIVE_F]=0
+		s[GM_DEVICE_F]=0
+		s[GM_ATTACHED_F]=0
+		s[GM_CLOSING_F]=0
+		return gm_request(edit s:, op: GM_RETIRE_OP, resume: 208)
+	if pc==208: return gm_return(edit s:)
+	return gm_fail(edit s:, code: 99)

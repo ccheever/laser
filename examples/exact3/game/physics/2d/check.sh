@@ -16,4 +16,7 @@ if ! command -v "wasm-ld-$major" >/dev/null && command -v wasm-ld >/dev/null; th
     ln -sf "$(command -v wasm-ld)" "$S/bin/wasm-ld-$major"
     export PATH="$S/bin:$PATH"
 fi
+export CARGO_PROFILE_TEST_OPT_LEVEL=3 CARGO_PROFILE_TEST_DEBUG=0
+export P2_STOCK_TARGET="${P2_STOCK_TARGET:-$S/stock-target}"
+if [[ "${1:-}" == reference ]]; then exec python3 oracle/reference.py; fi
 exec python3 oracle/check.py "$@"

@@ -143,7 +143,11 @@ newlines and zeroes, repeats and one-byte changes. A failure identifies
 the first batch, offer and bytes. Neither serde nor a host parser
 participates. This group has no platform math or generated NaN results.
 
-[Raw kmutate output](oracle/km.tsv) contains the seven runs before
+The [latest sweep](oracle/audit-seeds.tsv) records 40 faults per
+implementation file on the same compiler as the clean checkout.
+Of the 280 changes, 279 failed, one was equivalent and none timed out.
+
+[Earlier kmutate output](oracle/km.tsv) contains the seven runs before
 the final regression cases. To check the two timeouts and the 15
 non-equivalent survivors against those cases, run
 `python3 -B oracle/recheck.py lifetime drain records cache`. A row

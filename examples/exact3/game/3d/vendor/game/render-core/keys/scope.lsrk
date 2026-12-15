@@ -1,0 +1,92 @@
+fn rc_token_is(s: Slice[u8], t: Slice[u64], at: u32, word: Slice[u8]) -> bool:
+	if at>=t.len: return false
+	let a=as_u32(t[at]>>32)
+	let b=as_u32(t[at])
+	if b>s.len or a>b or b-a!=word.len: return false
+	return s.eq_at(a,word)
+
+fn rc_named(s: Slice[u8], t: Slice[u64], at: u32) -> u32:
+	facets no_gc, fuel
+	if rc_token_is(s:,t:,at: at+1,word: b"<"):
+		for i in at+1..<t.len:
+			if rc_token_is(s:,t:,at: i,word: b">"): return i+1
+	return at+1
+
+// The host lends a token-sized array of declaration flags. Byte count
+// and publication are separate, so a short output never escapes.
+@export_abi
+pub fn rc_scope(s,ns: Slice[u8], t: Slice[u64], unscoped: bool, edit flags: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if flags.len<t.len: return 0xffffffffffffffff
+	for i in 0..<t.len:
+		flags[i]=0
+	var depth: i64=0
+	var effect=false
+	var end: u32=0
+	for i in 0..<t.len:
+		let a=as_u32(t[i]>>32)
+		let b=as_u32(t[i])
+		if a<end or b<=a or b>s.len: return 0xffffffffffffffff
+		end=b
+		if rc_token_is(s:,t:,at: i,word: b"{"): depth+=1
+		if rc_token_is(s:,t:,at: i,word: b"}"): depth-=1
+		if depth==0 or unscoped:
+			let def=rc_token_is(s:,t:,at: i,word: b"fn") or rc_token_is(s:,t:,at: i,word: b"struct") or rc_token_is(s:,t:,at: i,word: b"alias")
+			let binding=rc_token_is(s:,t:,at: i,word: b"const") or rc_token_is(s:,t:,at: i,word: b"override") or rc_token_is(s:,t:,at: i,word: b"var")
+			if def or binding:
+				let j=rc_named(s:,t:,at: i)
+				if j<t.len:
+					flags[j]=1
+					if rc_token_is(s:,t:,at: j,word: b"effect"): effect=true
+	if not effect: return 0xfffffffffffffffe
+	depth=0
+	var parens: i64=0
+	var item: u32=0
+	var local: u32=0xffffffff
+	var enumerants: u32=0
+	var total=as_u64(s.len)
+	for i in 0..<t.len:
+		let a=as_u32(t[i]>>32)
+		let b=as_u32(t[i])
+		let token=s.tail(a).take(b-a)
+		if rc_token_is(s:,t:,at: i,word: b"@"):
+			if rc_token_is(s:,t:,at: i+1,word: b"builtin") or rc_token_is(s:,t:,at: i+1,word: b"interpolate") or rc_token_is(s:,t:,at: i+1,word: b"diagnostic"):
+				enumerants=i
+				for j in i..<t.len:
+					if rc_token_is(s:,t:,at: j,word: b")"):
+						enumerants=j
+						break
+		if rc_token_is(s:,t:,at: i,word: b"{"): depth+=1
+		if rc_token_is(s:,t:,at: i,word: b"}"): depth-=1
+		let variable=rc_token_is(s:,t:,at: i,word: b"var") or rc_token_is(s:,t:,at: i,word: b"const")
+		if depth==0:
+			if rc_token_is(s:,t:,at: i,word: b"("): parens+=1
+			if rc_token_is(s:,t:,at: i,word: b")"): parens-=1
+			if rc_token_is(s:,t:,at: i,word: b"fn"): item=1
+			if rc_token_is(s:,t:,at: i,word: b"struct"): item=2
+			if variable or rc_token_is(s:,t:,at: i,word: b"alias") or rc_token_is(s:,t:,at: i,word: b"override"): item=0
+		if depth>0 and (variable or rc_token_is(s:,t:,at: i,word: b"let")): local=rc_named(s:,t:,at: i)
+		var hit=false
+		for j in 0..<t.len:
+			if (flags[j]&1)!=0 and rc_token_is(s:,t:,at: j,word: token):
+				hit=true
+				break
+		if not hit: continue
+		if not unscoped:
+			let colon=rc_token_is(s:,t:,at: i+1,word: b":")
+			if i==local or (depth==0 and parens>0 and item==1 and colon): return 0x8000000000000000|as_u64(i)
+			if i<enumerants or (depth==1 and item==2 and colon): continue
+			if i>0 and (rc_token_is(s:,t:,at: i-1,word: b".") or rc_token_is(s:,t:,at: i-1,word: b"@")): continue
+		flags[i]=flags[i]|2
+		total+=as_u64(ns.len)+1
+	if total>as_u64(dst.len): return total
+	var from_at: u32=0
+	var written: u32=0
+	for i in 0..<t.len:
+		if (flags[i]&2)==0: continue
+		let a=as_u32(t[i]>>32)
+		written=gd_copy(edit dst:,at: written,src: s.tail(from_at).take(a-from_at))
+		written=gd_copy(edit dst:,at: written,src: ns)
+		written=gd_copy(edit dst:,at: written,src: b"_")
+		from_at=a
+	return as_u64(gd_copy(edit dst:,at: written,src: s.tail(from_at)))

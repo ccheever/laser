@@ -392,3 +392,187 @@ fn cl_sources_header_text(data: Slice[u8], lines, row: Slice[u32], start: u32, e
     n=cl_sources_z(edit msg: msg, pos: n, s: data.tail(lines[p+5]).take(lines[p+6]))
     n=cl_sources_z(edit msg: msg, pos: n, s: data.tail(lines[p+8]).take(lines[p+9]))
   return n
+
+pub fn test_cl_sources_audit_root_names() -> bool:
+  facets no_gc, fuel
+  var slots: FixedArray[u64,4]=fixed_new()
+  var ends: FixedArray[u32,2]=fixed_new()
+  var ids: FixedArray[u32,2]=fixed_new()
+  ends[0]=1
+  ends[1]=2
+  if cl_root_names_first(data: b"aa", ends: ends.as_slice(), edit slots: slots.as_mut_slice().take_mut(2), edit firsts: ids.as_mut_slice())!=CL_NONE: return false
+  if cl_root_names_first(data: b"aa", ends: ends.as_slice(), edit slots: slots.as_mut_slice(), edit firsts: ids.as_mut_slice())!=1: return false
+  if slots[1]!=0 and slots[3]!=0: return false
+  if cl_root_names_first(data: b"ab", ends: ends.as_slice(), edit slots: slots.as_mut_slice(), edit firsts: ids.as_mut_slice())!=2: return false
+  return ids[0]==0 and ids[1]==1
+
+pub fn test_cl_sources_audit_surface_signatures() -> bool:
+  facets no_gc, fuel
+  var shape: FixedArray[u32,5]=fixed_new()
+  var dst: FixedArray[u32,4]=fixed_new()
+  shape[0]=10
+  let empty=shape.as_slice().take(0)
+  let root=shape.as_slice().tail(4)
+  if cl_sources_signature(types: shape.as_slice(), edges: empty, roots: root, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  return cl_sources_signature(types: shape.as_slice().take(4), edges: empty, roots: root, edit dst: dst.as_mut_slice())==4 and dst[0]==7 and dst[3]==0
+
+pub fn test_cl_sources_audit_pages() -> bool:
+  facets no_gc, fuel
+  var msg: FixedArray[u8,256]=fixed_new()
+  return cl_sources_page_message(reason: 8, edit dst: msg.as_mut_slice())==CL_NONE
+
+pub fn test_cl_sources_audit_timers() -> bool:
+  facets no_gc, fuel
+  var ids: FixedArray[u32,2]=fixed_new()
+  var row: FixedArray[u32,11]=fixed_new()
+  var msg: FixedArray[u8,256]=fixed_new()
+  let empty=ids.as_slice().take(0)
+  if cl_declare_timers(data: b"", actions: ids.as_slice(), opts: empty, name: b"", kind: 4, literal: false, bits: 0, gate: false, key: false, edit dst: row.as_mut_slice())!=CL_NONE: return false
+  if cl_declare_timers(data: b"", actions: empty, opts: empty, name: b"x", kind: 3, literal: false, bits: 0, gate: false, key: false, edit dst: row.as_mut_slice())!=CL_NONE: return false
+  if cl_sequences(data: b"", actions: empty, opts: ids.as_slice().take(1), ended: b"", has_end: false, gate: false, key: false, edit dst: row.as_mut_slice())!=CL_NONE: return false
+  if cl_sequences(data: b"", actions: empty, opts: empty, ended: b"x", has_end: true, gate: false, key: false, edit dst: row.as_mut_slice())!=CL_NONE: return false
+  let want=b"\x60every\x60 needs a whole number of milliseconds, at least 1; given 1"
+  let n=cl_sources_timer_message(reason: 3, kind: 0, bits: 0x3ff0000000000000, edit dst: msg.as_mut_slice())
+  return n==want.len and msg.as_slice().eq_at(0,want)
+
+pub fn test_cl_sources_audit_fetches() -> bool:
+  facets no_gc, fuel
+  if cl_sources_untyped(b"\x01\x00\x00")!=1 or cl_sources_untyped(b"\x01")!=CL_NONE: return false
+  var rows: FixedArray[u32,16]=fixed_new()
+  var dst: FixedArray[u32,3]=fixed_new()
+  if not cl_sources_control(c: 159) or cl_sources_control(c: 160): return false
+  if cl_declared_sources(name: b"\xff", native: false, used: false, paged: false, serves: false, single: CL_NONE, actual: 0, declared: 0, matches: rows.as_slice(), same_result: false, edit attachment: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_sources_lines(data: b"", lines: rows.as_slice().take(15)): return false
+  rows[0]=1
+  if cl_sources_lines(data: b"", lines: rows.as_slice()): return false
+  rows[0]=0
+  rows[4]=3
+  if cl_sources_lines(data: b"", lines: rows.as_slice()): return false
+  rows[0]=1
+  if cl_send_using(data: b"", rows: rows.as_slice().take(6), name: b"", commands: false)!=CL_NONE: return false
+  rows[1]=2
+  rows[5]=1
+  if cl_send_using(data: b"", rows: rows.as_slice().take(10), name: b"", commands: false)!=CL_NONE: return false
+  if cl_declared_sources(name: b"q", native: false, used: true, paged: false, serves: false, single: CL_NONE, actual: 1, declared: 1, matches: rows.as_slice().take(4), same_result: true, edit attachment: dst.as_mut_slice())!=CL_NONE: return false
+  return cl_declared_sources(name: b"q", native: false, used: true, paged: false, serves: false, single: CL_NONE, actual: 0, declared: 0, matches: rows.as_slice().take(3), same_result: true, edit attachment: dst.as_mut_slice())==CL_NONE
+
+pub fn test_cl_sources_audit_tools() -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,8]=fixed_new()
+  var body: FixedArray[u32,5]=fixed_new()
+  var work: FixedArray[u32,6]=fixed_new()
+  var dst: FixedArray[u32,3]=fixed_new()
+  var msg: FixedArray[u8,256]=fixed_new()
+  var zero: FixedArray[u32,1]=fixed_new()
+  let empty=zero.as_slice().take(0)
+  if cl_tools(data: b"", actions: empty, mutations: empty, derives: empty, body: empty, tools: rows.as_slice().take(6), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_sources_tool_message(data: b"", actions: empty, reason: 7, name: b"x", extra: b"", clause: 0, edit dst: msg.as_mut_slice())!=CL_NONE: return false
+  rows[1]=6
+  if cl_sources_clause(data: b"tool::", derives: rows.as_slice().take(3), name: b"", clause: b"")!=0: return false
+  rows[1]=1
+  rows[3]=1
+  body[0]=2
+  body[2]=5
+  if cl_sources_reach(data: b"focus", actions: rows.as_slice(), mutations: empty, body: body.as_slice(), root: 0, reads: false, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+  return work[1]==0
+
+pub fn test_cl_sources_audit_module_sources() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u32,1]=fixed_new()
+  var tape: FixedArray[u32,128]=fixed_new()
+  var buf: FixedArray[u8,128]=fixed_new()
+  var tiny: FixedArray[u8,1]=fixed_new()
+  var zero: FixedArray[u32,1]=fixed_new()
+  let empty=zero.as_slice().take(0)
+  if cl_declare_module_sources(data: b"", seeds: empty, modules: empty, views: empty, edit work: tape.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=0: return false
+  let s=b"{\x22effect\x22:true}"
+  return cl_mark_compiled_effects(s:, used: true, edit tape: tape.as_mut_slice(), edit scratch: buf.as_mut_slice(), edit dst: tiny.as_mut_slice())==CL_NONE
+
+pub fn test_cl_sources_audit_request() -> bool:
+  facets no_gc, fuel
+  var errors: FixedArray[u32,4]=fixed_new()
+  if cl_sources_issue(edit errors: errors.as_mut_slice(), n: 1, reason: 7, line: 2, a: 0, b: 0)!=CL_NONE: return false
+  if cl_sources_param(b""): return false
+  if cl_sources_collision(url: b"?x#&cursor=1", name: b"cursor"): return false
+  return cl_sources_collision(url: b"?cursor#&x=1", name: b"cursor")
+
+pub fn test_cl_sources_audit_request_messages() -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,4]=fixed_new()
+  var msg: FixedArray[u8,512]=fixed_new()
+  rows[1]=CL_NONE
+  rows[3]=1
+  for i in 0..<4:
+    rows[0]=27
+    if i==1: rows[0]=38
+    if i==2: rows[0]=6
+    if i==3: rows[0]=22
+    let a=rows.as_slice()
+    if cl_sources_request_message(data: b"", lines: a.take(0), params: a.take(0), name: b"x", origin: b"", issue: a, edit dst: msg.as_mut_slice())!=CL_NONE: return false
+  return true
+
+pub fn test_cl_sources_audit_resource_args() -> bool:
+  facets no_gc, fuel
+  if cl_sources_context(argc: 65536, identity: 1)!=65535: return false
+  if cl_sources_context(argc: 65536, identity: 0)!=CL_NONE: return false
+  if cl_sources_context(argc: 2, identity: 2)!=0 or cl_sources_context(argc: 2, identity: 3)!=CL_NONE: return false
+  if cl_sources_readonly(b"([])"): return false
+  var ops: FixedArray[u32,20]=fixed_new()
+  if cl_resource_args(source: b"x", method: b"POST", body: b"", document: b"{}", flags: 5, argc: 0, identity: CL_NONE, edit dst: ops.as_mut_slice())!=1 or ops[0]!=23: return false
+  if cl_resource_args(source: b"x", method: b"PUT", body: b"json", document: b"{}", flags: 21, argc: 0, identity: CL_NONE, edit dst: ops.as_mut_slice())!=1 or ops[0]!=22: return false
+  if cl_resource_args(source: b"x", method: b"PUT", body: b"json", document: b"{}", flags: 5, argc: 0, identity: CL_NONE, edit dst: ops.as_mut_slice())!=1 or ops[0]!=23: return false
+  if cl_sources_readonly(b"query0") or not cl_sources_readonly(b"mutation0 {}"): return false
+  if cl_sources_readonly(b"{} \x22\x5c"): return false
+  var msg: FixedArray[u8,256]=fixed_new()
+  let want=b"\x60keep\x60 is only for an exactSurface reader or a resource of a source declared in Contract, and cannot combine with \x60transient\x60"
+  let n=cl_sources_resource_message(reason: 21, name: b"x", source: b"s", method: b"", extra: b"", edit dst: msg.as_mut_slice())
+  return n==want.len and msg.as_slice().eq_at(0,want)
+
+pub fn test_cl_sources_audit_link() -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,1]=fixed_new()
+  var msg: FixedArray[u8,128]=fixed_new()
+  return cl_sources_link_message(reason: 1, name: b"\xff", data: b"", types: rows.as_slice().take(0), split: 0, edit dst: msg.as_mut_slice())==CL_NONE
+
+pub fn test_cl_sources_audit_launch() -> bool:
+  facets no_gc, fuel
+  var nodes: FixedArray[u32,12]=fixed_new()
+  var params: FixedArray[u32,2]=fixed_new()
+  var roots: FixedArray[u32,1]=fixed_new()
+  var edges: FixedArray[u32,1]=fixed_new()
+  var seen: FixedArray[u32,2]=fixed_new()
+  var frames: FixedArray[u32,6]=fixed_new()
+  var bad: FixedArray[u32,1]=fixed_new()
+  params[1]=5
+  nodes[0]=3
+  nodes[5]=1
+  nodes[6]=1
+  edges[0]=1
+  if cl_sources_literal(data: b"query", nodes: nodes.as_slice(), edges: edges.as_slice(), roots: roots.as_slice().take(0), params: params.as_slice())!=CL_NONE: return false
+  if cl_sources_literal(data: b"query", nodes: nodes.as_slice(), edges: edges.as_slice(), roots: roots.as_slice(), params: params.as_slice())!=1: return false
+  nodes[0]=4
+  if cl_sources_literal(data: b"query", nodes: nodes.as_slice(), edges: edges.as_slice(), roots: roots.as_slice(), params: params.as_slice())!=1: return false
+  nodes[0]=0
+  nodes[4]=1
+  if cl_sources_literal(data: b"query", nodes: nodes.as_slice(), edges: edges.as_slice(), roots: roots.as_slice(), params: params.as_slice())!=CL_NONE: return false
+  for i in 0..<7:
+    var argc: u32=1
+    var expected=CL_NONE
+    var cap: u32=6
+    if i==0: argc=2
+    if i==1:
+      cap=2
+      expected=2
+    if i==2:
+      cap=3
+      expected=2
+    if i==3: expected=0
+    if i==4: roots[0]=2
+    if i==5:
+      roots[0]=0
+      nodes[0]=7
+    if i==6:
+      nodes[4]=0
+      expected=33
+    if cl_sources_launch(data: b"", nodes: nodes.as_slice(), edges: edges.as_slice(), roots: roots.as_slice(), argc:, router: CL_NONE, partition: false, edit seen: seen.as_mut_slice(), edit frames: frames.as_mut_slice().take_mut(cap), edit bad: bad.as_mut_slice())!=expected: return false
+  return true

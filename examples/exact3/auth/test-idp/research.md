@@ -1,7 +1,8 @@
 # Port study
 
-The pre-audit rerun and pinned benchmark below give the current results.
-Earlier checkpoints record how the implementation changed.
+See [the audit response](AUDIT-RESPONSE.md) and the final section for
+the current implementation. Earlier measurements and samples below
+refer to the snapshots at c40c82a9d and its predecessors.
 
 ## Earlier checkpoints
 
@@ -113,7 +114,7 @@ base_scalar returns a replacement with zero consumed bytes. Without
 that break the loop never advances. The malformed suffix in
 test_id_field_bounds reproduces this. This timeout is counted separately.
 
-The [sample](oracle/kmutate.tsv) contains 360 changes in nine files.
+The sample contains 360 changes in nine files.
 Of those, 339 failed immediately and 11 failed on individual replay
 after adding tests. Nine preserve behavior for the reasons in
 [the equivalence table](mutation-survivors.tsv). The remaining change
@@ -130,9 +131,9 @@ The K-backed executable passed six CLI checks. The provider passed
 all three private tests and 12 integration tests. OAuth passed 109
 tests. Neither Rust package ignored a test.
 
-## Pinned benchmark
+## Pre-audit benchmark
 
-[Eight pairs](oracle/bench.csv) of 20,000 PKCE challenges per side
+Eight pairs of 20,000 PKCE challenges per side
 gave a Rust median of 9.41 ms (2.98–14.99) and a K median of
 29.25 ms (17.94–51.88). K won 0 pairs. The paired child process
 peaked at 26,712 KiB RSS according to wait4. This number can include

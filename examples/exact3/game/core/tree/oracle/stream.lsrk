@@ -73,6 +73,18 @@ pub fn test_gc_tree_spare_loans() -> bool:
 	b[0]=2
 	let odd=gc_tree_sorted(edit keys: a.as_mut_slice(), edit pairs: pairs.as_mut_slice(), edit scratch: scratch.as_mut_slice())
 	if odd!=GD_NONE: return false
+	// A second disjunction guards both incomplete pairs and short
+	// sort scratch. Refuse either before writing the first pair.
+	pairs[0]=42
+	if true:
+		let data=pairs.as_mut_slice()
+		let missing=gc_tree_sorted(edit keys: a.as_mut_slice(), edit pairs: data.take_mut(5), edit scratch: scratch.as_mut_slice())
+		if missing!=GD_NONE or data[0]!=42: return false
+	if true:
+		let data=pairs.as_mut_slice()
+		let spare=scratch.as_mut_slice()
+		let short=gc_tree_sorted(edit keys: a.as_mut_slice(), edit pairs: data.take_mut(4), edit scratch: spare.take_mut(3))
+		if short!=GD_NONE or data[0]!=42: return false
 	let merge=gc_tree_union(a: a.as_slice(), b: b.as_slice(), edit dst: c.as_mut_slice())
 	if merge.comparisons!=2 or merge.count!=3 or merge.status!=0 or c[2]!=5: return false
 	let stable=gc_tree_place(roots: a.as_slice(), moved: b.as_slice(), root_at: 0, moved_at: 0, index: 1, alive: true, parented: true, member: true, faults: 0)

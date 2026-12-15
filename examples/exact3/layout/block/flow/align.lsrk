@@ -1,0 +1,73 @@
+// GridAlignment wire tags 0..9 are Standard, 10..13 are physical
+// and self edges. Adding 16 carries Safe without changing the edge.
+// The result is absent (0), Start (1), Center (2) or End (3), plus 4
+// for safety. StaticAlignment instead uses the API discriminant plus 1.
+fn lb_requests_alignment(own, items, cross, position: u32) -> bool:
+	return own>LA_ALIGN_SELF_STRETCH or items>LA_ALIGN_SELF_STRETCH or (lb_positioned(position) and cross>LA_ALIGN_SELF_STRETCH)
+
+fn lb_resolved_alignment(own, items: u32) -> u32:
+	if own==LA_ALIGN_SELF_AUTO: return items
+	return own
+
+fn lb_resolve_justify(tag: u32, child, parent: LaWriting) -> u32:
+	var axis: u32=0
+	if la_writing_mode_is_vertical(parent.mode): axis=1
+	let rev=la_ends_low(axis:,writing: parent)
+	let same=rev==la_ends_low(axis:,writing: child)
+	let edge=tag%16
+	if edge<=LA_ALIGN_SELF_STRETCH: return 0
+	var result: u32=1
+	if edge==LA_ALIGN_SELF_CENTER: result=2
+	if edge==LA_ALIGN_SELF_END or edge==LA_ALIGN_SELF_FLEX_END or edge==LA_ALIGN_SELF_LAST_BASELINE: result=3
+	if (edge==10 and not same) or (edge==11 and same) or (edge==12 and rev) or (edge==13 and not rev): result=3
+	if tag>=16: return result+4
+	return result
+
+fn lb_block_justify(own, items, position, side: u32, child, parent: LaWriting) -> u32:
+	if lb_positioned(position) or side!=LA_FLOAT_SIDE_NONE: return 0
+	return lb_resolve_justify(tag: lb_resolved_alignment(own:,items:),child:,parent:)
+
+fn lb_positioned_justify(own, items: u32, child, parent: LaWriting) -> u32:
+	let tag=lb_resolved_alignment(own:,items:)
+	let result=lb_resolve_justify(tag:,child:,parent:)
+	if result==0: return 0
+	let safe=result>=4 and own!=LA_ALIGN_SELF_AUTO
+	let rtl=parent.direction==LA_DIRECTION_RTL
+	var edge=result%4
+	if tag%16==12: edge=1
+	if tag%16==13: edge=3
+	if edge==2:
+		if not safe: return LA_STATIC_ALIGNMENT_CENTER+1
+		if rtl: return LA_STATIC_ALIGNMENT_SAFE_CENTER_FAR+1
+		return LA_STATIC_ALIGNMENT_SAFE_CENTER_NEAR+1
+	if edge==3 and safe:
+		if rtl: return LA_STATIC_ALIGNMENT_SAFE_NEAR+1
+		return LA_STATIC_ALIGNMENT_SAFE_FAR+1
+	if (edge==3)!=rtl: return LA_STATIC_ALIGNMENT_FAR+1
+	return LA_STATIC_ALIGNMENT_NEAR+1
+
+fn lb_flow_offset(j: u32, start, spare: i32) -> i32:
+	if j>=4 and spare<0: return start
+	if j%4==2: return lu_add(a: start,b: spare/2)
+	if j%4==3: return lu_add(a: start,b: spare)
+	return start
+
+fn lb_aligned(j, cross, text: u32) -> bool:
+	return j!=0 or cross>LA_ALIGN_SELF_STRETCH or text!=LA_TEXT_ALIGN_START
+
+fn lb_flow_bit(v: bool) -> u32:
+	if v: return 1
+	return 0
+
+@export_abi
+pub fn lb_flow_alignment(row: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if row.len!=12: return 0xffffffff
+	let child=LaWriting(mode: row[6],direction: row[7])
+	let parent=LaWriting(mode: row[8],direction: row[9])
+	if row[0]==0: return lb_flow_bit(lb_requests_alignment(own: row[1],items: row[2],cross: row[3],position: row[4]))
+	if row[0]==1: return lb_block_justify(own: row[1],items: row[2],position: row[4],side: row[5],child:,parent:)
+	if row[0]==2: return lb_positioned_justify(own: row[1],items: row[2],child:,parent:)
+	if row[0]==3: return as_u32(lb_flow_offset(j: row[1],start: as_i32(row[2]),spare: as_i32(row[3])))
+	if row[0]==4: return lb_flow_bit(lb_aligned(j: row[10],cross: row[3],text: row[11]))
+	return 0xffffffff

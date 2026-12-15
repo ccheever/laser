@@ -6,6 +6,11 @@ fn jc_key(tag: Slice[u8], option: u32, edit key: Slice[u8]) -> JcKey:
 	if tag.len>key.len or option>7:
 		result.error=7
 		return result
+	// Check variants before canonical sorting, including those inside
+	// transformed extensions. An earlier error takes precedence.
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	result.error=jp_parse(tag:, edit loc:)
+	if result.error!=0: return result
 	let parsed=intl_parse(tag:, all_unicode: true, edit key:)
 	let n=as_u32(parsed>>32)
 	if n==0:

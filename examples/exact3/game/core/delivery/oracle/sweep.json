@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "command": "bash oracle/sweep.sh \"$CARGO_TARGET_DIR/sweep\"",
   "results": {
     "delivery/kinds.lsrk": {
@@ -32,10 +32,20 @@
       "refused": 38,
       "equivalent": 2
     },
+    "delivery/loan.lsrk": {
+      "seeded": 10,
+      "refused": 8,
+      "equivalent": 2
+    },
     "base/chance.lsrk": {
       "seeded": 40,
       "refused": 40,
       "equivalent": 0
+    },
+    "base/world_chance.lsrk": {
+      "seeded": 20,
+      "refused": 19,
+      "equivalent": 1
     },
     "base/lz.lsrk": {
       "seeded": 40,
@@ -59,8 +69,8 @@
     }
   },
   "totals": {
-    "seeded": 397,
-    "refused": 383,
-    "equivalent": 14
+    "seeded": 427,
+    "refused": 410,
+    "equivalent": 17
   }
 }

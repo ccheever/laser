@@ -35,3 +35,29 @@ assert.equal(emit(size),size)
 assert.deepEqual(mem.subarray(at,at+size),bytes)
 assert.equal(mem[at+size],0xa5)
 fs.writeFileSync("layout.bin",bytes)
+
+// Exercise the compact descriptor limits and require the schema
+// validator to refuse a core table following an extension.
+function trial(schema) {
+    const changed = Buffer.from(JSON.stringify(schema))
+    assert.ok(changed.length <= input.length)
+    changed.copy(mem,mem.readUInt32LE(src))
+    mem.writeUInt32LE(changed.length,src+4)
+    return emit(65536)
+}
+const schema = JSON.parse(input)
+const extra = {name:"x".repeat(255),fields:[],format_extension:true,component_extension:true}
+schema.tables.push(extra)
+assert.equal(trial(schema),size+12+255)
+assert.equal(mem[at],schema.tables.length)
+assert.equal(mem[at+3+12*(schema.tables.length-1)],255)
+extra.name += "x"
+assert.equal(trial(schema),0)
+extra.name = "late_core"
+extra.format_extension = false
+assert.equal(trial(schema),0)
+schema.tables.pop()
+schema.header.push({name:"more",codec:"string"})
+assert.equal(trial(schema),0)
+schema.header = []
+assert.equal(trial(schema),0)

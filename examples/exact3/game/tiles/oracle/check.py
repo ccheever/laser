@@ -39,10 +39,18 @@ run('rustc','--edition=2021','-O','-C','overflow-checks=yes',Path('oracle/main.r
 if mode=='bench':
     print(run('./oracle','bench'),end='')
     sys.exit()
+if mode in ('generated','check'):
+    generated=json.loads(run(s/'oracle','generated',cwd=game))
+    print("Generated comparison",generated,flush=True)
+    for endpoint in ['text','spell','save','cell']:
+        assert generated[endpoint]>=1_000_000,endpoint
+    assert 0<generated['text_ok']<generated['text'] and 0<generated['save_ok']<generated['save']
+    if mode=='generated': sys.exit()
 os.environ['GT_FIXTURE']=run('cargo','run','--quiet','--offline','--locked','-p','exact-game-tiles','--example','fixture',cwd=game)
 vectors=run(s/'oracle',cwd=game)
 debug=[arg for arg in cargo if arg!='--release']
-run('rustc','--edition=2021',Path('oracle/work.rs').resolve(),*libraries(debug),'-o',s/'work',cwd=game)
+debug_args=libraries(debug)
+run('rustc','--edition=2021',Path('oracle/work.rs').resolve(),*debug_args,'-o',s/'work',cwd=game)
 vectors+=run(s/'work',cwd=game)
 if mode=='harvest': Path('oracle/vectors.lsrk').write_text(vectors)
 assert Path('oracle/vectors.lsrk').read_text()==vectors, 'Rust vectors changed. Review with ./check.sh harvest'
@@ -54,23 +62,24 @@ print(run(laser,'test','suite.lsrk')[-300:])
 wasm=suite+'\n@export_abi\npub fn gt_run() -> u32:\n'
 for i,t in enumerate(tests,1): wasm+=f'\tif not {t}(): return {i}\n'
 (s/'wasm.lsrk').write_text(wasm+'\treturn 0\n')
-run(laser,'build','wasm.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o','suite.wasm')
+run(laser,'build','wasm.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=1048576','-o','suite.wasm')
 run('node',Path('oracle/wasm.mjs').resolve())
 if mode in ('harvest','replay'): sys.exit()
 # The two mutation workers share the four-process budget with either
 # the two survey workers or, later, the two Cargo build jobs.
+run('rustc','--edition=2021',Path('oracle/witness.rs').resolve(),*debug_args,'-o',s/'witness',cwd=game)
+(s/'stock-witness').write_bytes(subprocess.check_output([s/'witness'],cwd=game,stderr=subprocess.PIPE))
 scan=subprocess.Popen(['oracle/seed.sh'])
 from mutate import mutate
 killed=mutate(src,vectors,laser,s,Path('oracle/mutations.tsv').read_text().splitlines())
-def pin(name,env):
-    path=Path(os.environ.get('KPORT','.'))/(name+'-pin')
-    return path.read_text().strip() if path.exists() else os.environ[env]
-evidence=dict(exact3=pin('exact3','EXACT3_PIN'),compiler=pin('compiler','K_PIN'),
+evidence=dict(exact3=os.environ['EXACT3_PIN'],compiler=os.environ.get('K_PIN') or os.environ['LASER_PIN'],
     compiler_sha256=compiler_hash,
     rustc=run('rustc','--version',cwd=game).strip(),
     host=platform.platform(),rung1=dict(commands=['laser verify tiles.lsrk --lean --json','laser build tiles.lsrk --release --lean --emit-abi abi --static-lib libtiles.a'],
     functions=lean['total_fns'],approved=lean['lean_approved_sites'],residual=lean['lean_total_sites']-lean['lean_approved_sites']),
-    rung2=dict(commands=[' '.join(cargo),' '.join(debug),'rustc -O oracle/main.rs','rustc oracle/work.rs','./work','cargo run --quiet --offline --locked -p exact-game-tiles --example fixture','./oracle','laser test suite.lsrk','laser test fault.lsrk','laser build wasm.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o suite.wasm','node oracle/wasm.mjs'],tests=tests,per_arm=len(tests),refused=killed,wasm=len(tests)))
+    rung2=dict(commands=[' '.join(cargo),' '.join(debug),'rustc -O oracle/main.rs','rustc oracle/work.rs','./work','cargo run --quiet --offline --locked -p exact-game-tiles --example fixture','./oracle','laser test suite.lsrk','laser test fault.lsrk','laser build wasm.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o suite.wasm','node oracle/wasm.mjs'],tests=tests,per_arm=len(tests),refused=killed,wasm=len(tests)))
+evidence['rung2']['generated']=generated
+evidence['rung2']['commands'].append('./oracle generated')
 evidence["libm_platform"]={row[0]:dict(inputs=int(row[1]),different=int(row[2]),maximum_ulp=int(row[3])) for row in (line.split() for line in (s/"platform.txt").read_text().splitlines())}
 from survey import survey
 from integrate import integrate

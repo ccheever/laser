@@ -41,6 +41,10 @@ fn main() {
     tests::a_seed_and_a_label_name_one_stream_drawn_in_order();
     tests::digests_are_the_sha2_vectors();
     tests::uuid_sets_only_version_and_variant_bits();
+    // The block counter at its last value: the next block wraps it to zero.
+    let mut stream = AgentStream::keyed([7; 32], *b"counter wrap", u32::MAX);
+    stream.fill(&mut [0; 70]);
+    stream.fill(&mut [0; 70]);
     let mut seed = 9122026u64;
     for n in [0, 1, 55, 56, 63, 64, 65, 111, 112, 127, 128, 129, 256] {
         let a: Vec<u8> = (0..n)

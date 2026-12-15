@@ -7,7 +7,7 @@ owners	if x<0.0: return 0.0	if x<0.0: return x
 owners	if x>bound: return bound	if x>bound: return x
 owners	groups>=cap	groups>cap
 owners	verdict=6	verdict=2
-owners	r.right>rect.right	r.right<rect.right
+owners	r.right>=rect.right	r.right<rect.right
 owners	if duplicate: continue	if not duplicate: continue
 owners	(flags&4)!=0 and pt_finite	(flags&4)==0 and pt_finite
 owners	dst[at+9+count]=cursor+j	dst[at+9+count]=j
@@ -104,8 +104,8 @@ predicate	if t[p]!=1: return 4	if t[p]==1: return 4
 predicate	dst[2]=as_u64(op-1)	dst[2]=as_u64(op)
 predicate	if value==0: return 11	if value==0: return 12
 predicate	if p==0: return 14	if p==0: return 15
-unhex	if pair[0]==43: hi=0	if pair[0]==43: hi=1
-unhex	if hi==16 or lo==16	if hi==16 and lo==16
+unhex	if s[i*2]==43: a=0	if s[i*2]==43: a=1
+unhex	if a>=16 or b>=16	if a>=16 and b>=16
 directory	return exists or count<limit	return count<limit
 directory	if cmp!=2:	if cmp==2:
 directory	info[1]=s.read_u64_le(at)	info[1]=0
@@ -168,3 +168,17 @@ round	base_round(f64_to_bits(x))	base_round(f64_to_bits(0.0))
 limits	PT_MAX_CHECKPOINTS: u32=32	PT_MAX_CHECKPOINTS: u32=31
 identity	h.code==0 and (h.logic!=logic or h.content!=content)	h.code==0 and (h.logic!=logic and h.content!=content)
 identity	if v<3 or v>5:	if v<=3 or v>5:
+gesture	if not ok: return 10	if not ok: return 9
+gesture	if commit==0: return 8	if commit==1: return 8
+mask	if audio: available=pt_union(a: available,b: 32)	if audio: available=pt_union(a: available,b: 16)
+clock	if op==1: return state|2	if op==1: return 2
+schedule	if not admitted: return 9	if admitted: return 9
+stream	if not success: return 5	if not success: return 0
+stream	if line==3: return 4	if line==3: return 0
+protocol	if t[p]!=6: return 31	if t[p]==6: return 31
+protocol	if frame[0]<frame[1]:	if frame[0]>frame[1]:
+protocol	if t[stop]!=1: return 63	if t[stop]==1: return 63
+input_detail	if code==17: span=d[8]	if code==17: span=d[1]
+protocol	if op==11: return 0x0e0d0c0b	if op==11: return 0x0e0c0d0b
+schedule	if count>(4294967295-2)/4: return 10	if count>=(4294967295-2)/4: return 10
+gesture	if n>(4294967295-2)/6:	if n>=(4294967295-2)/6:

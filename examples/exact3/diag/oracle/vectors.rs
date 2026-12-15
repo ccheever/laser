@@ -276,6 +276,7 @@ fn extra() {
     let _ = plan_edits(&[&file], |_| Ok::<_, String>(b"abc".to_vec()));
     file.replacements.truncate(2);
     let _ = plan_edits(&[&file], |_| Ok::<_, String>(b"abc".to_vec()));
+    reviewer();
 }
 
 fn builders() {
@@ -434,4 +435,87 @@ fn builders() {
         &metadata,
         entry.explain().as_bytes(),
     );
+}
+
+fn reviewer() {
+    let id = ids::FIX_EDIT_INVALID;
+    let json = |d: &Diagnostic| serde_json::to_vec(d).unwrap();
+    static INPUT: &[FixtureFile] = &[FixtureFile {
+        path: "a.txt",
+        bytes: b"hello\nworld\n",
+    }];
+    for msg in [
+        "line1\r\nline2",
+        "line1\nline2",
+        "line1\rline2",
+        "\r\n\r\n",
+        "end\r",
+    ] {
+        let d = Diagnostic::new(id, msg);
+        let entry = Entry {
+            id,
+            layer: "test",
+            rule: "a rule",
+            input: INPUT,
+            record: String::from_utf8(json(&d)).unwrap().leak(),
+            repaired: &[],
+        };
+        let metadata =
+            serde_json::to_vec(&(id.class, id.severity, id.title, entry.layer, entry.rule))
+                .unwrap();
+        send(9, &archive(std::slice::from_ref(&entry)), &metadata, entry.explain().as_bytes());
+    }
+    for depth in [62, 63, 64, 70] {
+        let mut d = Diagnostic::new(id, "root");
+        for _ in 0..depth {
+            d = Diagnostic::new(id, "outer").consequence(d);
+        }
+        let data = json(&d);
+        let leaf = Diagnostic::new(id, "leaf");
+        let child = json(&leaf);
+        let rendered = rust::render(&d);
+        let next = json(&d.consequence(leaf));
+        for (op, aux, want) in [
+            (3, &b""[..], rendered.as_bytes()),
+            (37, &child[..], next.as_slice()),
+        ] {
+            vector(format!(
+                "dg_deep(op: {op}, s: {}, aux: {}, want: {})",
+                blob(&data),
+                blob(aux),
+                blob(want)
+            ));
+        }
+        match serde_json::from_slice::<Diagnostic>(&data) {
+            Ok(v) => send(5, &data, b"", &json(&v)),
+            Err(_) => vector(format!("dg_refusal(op: 5, s: {}, aux: b\"\")", blob(&data))),
+        }
+    }
+    let d = Diagnostic::new(id, "probe");
+    let base = String::from_utf8(json(&d)).unwrap();
+    for msg in [
+        r"\t\u000b",
+        r"\uDBFF\uDFFF",
+        r"\uD800\uDC00",
+        r"\uDBFF\uE000",
+        r"\uD800\uDBFF",
+    ] {
+        let wire = base.replace("probe", msg);
+        match serde_json::from_str::<Diagnostic>(&wire) {
+            Ok(v) => send(5, wire.as_bytes(), b"", &json(&v)),
+            Err(_) => vector(format!(
+                "dg_refusal(op: 5, s: {}, aux: b\"\")",
+                blob(wire.as_bytes())
+            )),
+        }
+    }
+    for bytes in [b"\xed\xa0\x80".as_slice(), b"\xed\x9f\xbf", b"\xed\xbf\xbf"] {
+        let files = &[FixtureFile { path: "f", bytes }];
+        send(
+            17,
+            &pack(files),
+            b"",
+            rust::catalog::show_files(files).as_bytes(),
+        );
+    }
 }

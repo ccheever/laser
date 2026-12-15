@@ -1,10 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
-mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
-export TMPDIR="$(mktemp -d "$CARGO_TARGET_DIR/camera.XXXXXXXX")"
-w="$TMPDIR"
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}"
+export PYTHONDONTWRITEBYTECODE=1
+if [[ -z ${CARGO_TARGET_DIR:-} ]]; then
+    CARGO_TARGET_DIR=$(python3 -c 'import tempfile; print(tempfile.mkdtemp(prefix="camera-target."))')
+fi
+mkdir -p "$CARGO_TARGET_DIR"
+CARGO_TARGET_DIR=$(cd "$CARGO_TARGET_DIR" && pwd -P)
+LASER_CACHE_DIR=${LASER_CACHE_DIR:-"$CARGO_TARGET_DIR/laser-cache"}
+mkdir -p "$LASER_CACHE_DIR"
+LASER_CACHE_DIR=$(cd "$LASER_CACHE_DIR" && pwd -P)
+w=$(mktemp -d "$CARGO_TARGET_DIR/camera.XXXXXXXX")
+export CARGO_TARGET_DIR LASER_CACHE_DIR TMPDIR="$w"
 echo "$w"
 bash join.sh > "$w/camera.lsrk"
 for target in native64 wasm32; do
@@ -15,6 +23,9 @@ done
 clang -O3 -ffp-contract=off -I"$w/abi" oracle/example.c "$w/libcamera.a" -lm -o "$w/camera_digest"
 if [[ ${1:-} == build ]]; then exit; fi
 export CAM_LIB="$w"
+: "${RUST_TREE:?}" "${EXACT3_PIN:?}"
+export LASER_PIN="${K_PIN:-${LASER_PIN:?}}"
+RUST_TREE=$(cd "$RUST_TREE" && pwd -P)
 if [[ ${1:-} == bench ]]; then
     python3 oracle/overlay.py "$w"
     python3 oracle/bench.py "$w"
@@ -41,3 +52,4 @@ python3 oracle/observe.py "$w"
 cmp "$w/traces.json" oracle/traces.json
 if [[ ${1:-} == audit ]]; then bash oracle/mutate.sh "$w" *.lsrk; fi
 python3 oracle/evidence.py
+echo "Evidence saved to $w/evidence.json"

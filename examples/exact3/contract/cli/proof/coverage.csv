@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/src/lean.rs,1314,src,untouched,0,,proof
+contract/cli/src/lean/components.rs,278,src,untouched,0,,proof
+contract/cli/src/lean/sharing.rs,34,src,untouched,0,,proof
+contract/cli/tests/it/shared_derives.rs,328,test,untouched,0,,proof

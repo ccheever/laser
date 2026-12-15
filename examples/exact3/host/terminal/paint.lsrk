@@ -1,5 +1,5 @@
-const TERM_COLUMN: f32=8.0
-const TERM_ROW: f32=16.0
+// CSS dimensions come from lib.lsrk.
+// Terminal cells are addressed by their snapped edges.
 
 // Round halves away from zero before narrowing, without rounding an
 // intermediate sum to f32 just below a half.
@@ -110,3 +110,27 @@ pub fn term_paint_vertical(stops: Slice[i32],pos: u32,up: bool) -> u32:
 	let index=term_paint_caret(stops:,row: target,col: stops[pos*2+1])
 	if index==0: return 0xffffffff
 	return index-1
+
+@export_abi
+pub fn term_paint_color(light,dark: u32,night: bool) -> u32:
+	var chosen=light
+	if night and dark!=0: chosen=dark
+	if (chosen&255)==0: return 0x1000000
+	return chosen>>8
+
+@export_abi
+pub fn term_paint_inner(edit rect: Slice[i32],top,right,bottom,left: f32) -> bool:
+	if rect.len!=4: return false
+	let zero: f32=0.0
+	if not (left>zero or right>zero or top>zero or bottom>zero): return true
+	if left>zero:
+		rect[0]+=1
+		rect[2]-=1
+	if right>zero: rect[2]-=1
+	if top>zero:
+		rect[1]+=1
+		rect[3]-=1
+	if bottom>zero: rect[3]-=1
+	if rect[2]<0: rect[2]=0
+	if rect[3]<0: rect[3]=0
+	return true

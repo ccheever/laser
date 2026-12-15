@@ -38,7 +38,7 @@ fn cs_p_parse_style_vnext(edit p: CsParser, tokens: Slice[u32], text: Slice[u8],
   if line.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
   var n=cs_bytes(edit dst:, pos: 0, src: b"style ")
   n=cs_p_print_atom(t: cs_token_at(tokens:, idx: f[10]), text:, edit dst:, pos: n)
-  if n==CS_NONE: return CsResult(status: CS_TOKEN_FULL, value: 0)
+  if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
   f[3]=n
   f[0]=2
   return CsResult(status: CS_VIEW_STYLE_ROWS, value: f[7])
@@ -65,7 +65,7 @@ fn cs_p_parse_amp_state_block(edit p: CsParser, tokens: Slice[u32], text: Slice[
   var n=cs_bytes(edit dst:, pos: 0, src: context)
   n=cs_bytes(edit dst:, pos: n, src: b" :")
   n=cs_p_print_atom(t: cs_token_at(tokens:, idx: name.value), text:, edit dst:, pos: n)
-  if n==CS_NONE: return CsResult(status: CS_TOKEN_FULL, value: 0)
+  if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
   f[3]=n
   f[12]=name.value
   f[13]=0
@@ -103,7 +103,7 @@ fn cs_p_parse_media_style_block(edit p: CsParser, tokens: Slice[u32], text: Slic
   if line.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
   var n=cs_bytes(edit dst:, pos: 0, src: context)
   n=cs_bytes(edit dst:, pos: n, src: b" @media")
-  if n==CS_NONE: return CsResult(status: CS_TOKEN_FULL, value: 0)
+  if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
   f[3]=n
   f[0]=4
   return CsResult(status: CS_VIEW_REDUCED, value: f[7])
@@ -147,15 +147,15 @@ fn cs_p_parse_indented_style_rows_pub(edit p: CsParser, tokens: Slice[u32], text
       n=cs_p_print_atom(t: cs_token_at(tokens:, idx: f[12]), text:, edit dst:, pos: n)
       n=cs_bytes(edit dst:, pos: n, src: b" ")
       n=cs_bytes(edit dst:, pos: n, src: rest.take(r.end-r.start))
-      if n==CS_NONE: return CsResult(status: CS_TOKEN_FULL, value: 0)
+      if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
       f[3]=n
       f[13]+=1
       return CsResult(status: CS_VIEW_RENAME, value: id)
     if f[0]==4:
-      if not cs_p_finish(edit p:, tokens:, mark: f[12], kind: 26, edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
+      if not cs_p_finish(edit p:, tokens:, mark: f[12], kind: 26, edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
     if f[0]>=3 and f[20]!=CS_P_DISCARD and cs_p_peek_kind(p:, tokens:)==CS_T_NEWLINE:
       let newline=cs_p_next(edit p:, tokens:)
-    if not cs_view_item_done(edit p:, tokens:, edit f:, edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
+    if not cs_view_item_done(edit p:, tokens:, edit f:, edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
   let action=cs_p_block_next(edit p:, tokens:, text:, edit frame: f.tail_mut(18))
   if action==CS_P_DONE: return CsResult(status: CS_OK, value: 0)
   f[0]=1
@@ -164,7 +164,7 @@ fn cs_p_parse_indented_style_rows_pub(edit p: CsParser, tokens: Slice[u32], text
     var n=cs_bytes(edit dst:, pos: 0, src: b"`")
     n=cs_bytes(edit dst:, pos: n, src: context)
     n=cs_bytes(edit dst:, pos: n, src: b"`")
-    if n==CS_NONE: return CsResult(status: CS_TOKEN_FULL, value: 0)
+    if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
     f[3]=n
     if part: return CsResult(status: CS_VIEW_STYLE_PART, value: 1-f[7])
     return CsResult(status: CS_VIEW_NEST_STATE, value: 1-f[7])

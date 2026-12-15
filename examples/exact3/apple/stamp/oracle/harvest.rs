@@ -89,15 +89,29 @@ fn bench(arm: &str) {
     );
 }
 
+fn focus(name: &str) -> bool {
+    // Single threaded harness. Only the negative control selects one case.
+    if std::env::var_os("AST_WATCH").is_some() {
+        std::env::set_var("AST_CASE", name);
+    }
+    std::env::var("AST_FOCUS").map_or(true, |key| key == name)
+}
 fn main() {
     if std::env::args().len() == 1 {
         stamp_tests::run();
         template_icons::run();
+        if !focus("extra") {
+            return;
+        }
         extra::harvest();
         extra::defaults();
+        extra::diagnostics();
+        extra::clipboard_cases();
         cases::path_vectors();
+        cases::directory_cases();
         cases::privacy_vectors();
         schema_vectors();
+        impact_wire();
     }
     if let Some(arm) = std::env::args().nth(1) {
         return bench(&arm);
@@ -211,4 +225,56 @@ fn schema_vectors() {
             ),
         );
     }
+}
+
+fn impact_wire() {
+    use ManifestImpact::*;
+    for v in [
+        StampPlist,
+        StampEntitlements,
+        StampPayload,
+        NativeBinary,
+        MetadataOnly,
+        Scoped,
+    ] {
+        let data = serde_json::to_vec(&v).unwrap();
+        vector(
+            "manifest_impact",
+            format!(
+                "ast_impact_roundtrip(index: {}, data: {})",
+                v as u32,
+                lit(data)
+            ),
+        );
+    }
+    for data in [
+        b"\"sc\\u006fp ed\"".as_slice(),
+        br#""sc\u006fped""#,
+        br#"{"scoped":null}"#,
+        br#"{"scoped":null,"x":0}"#,
+        br#""native-binary" 0"#,
+        br#"{}"#,
+        b"null",
+        b"\"\xff\"",
+        br#"{"scoped":1}"#,
+        br#""stamp-entitlementsx""#,
+        br#""scoped"x"#,
+    ] {
+        let answer = serde_json::from_slice::<ManifestImpact>(data);
+        trace_impact(data, &answer);
+        vector(
+            "manifest_impact",
+            format!(
+                "ast_impact_decode({})=={}",
+                lit(data),
+                answer.map_or(0, |x| x as u32 + 1)
+            ),
+        );
+    }
+}
+fn trace_impact(data: &[u8], answer: &Result<ManifestImpact, serde_json::Error>) {
+    cases::trace(
+        "impact",
+        &format!("{data:?} {:?}", answer.as_ref().map_err(|e| e.to_string())),
+    );
 }

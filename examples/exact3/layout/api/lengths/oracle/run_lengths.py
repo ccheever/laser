@@ -9,16 +9,13 @@ os.environ['TMPDIR']=str(out)
 rust=Path(os.environ.get('RUST_TREE','.')).resolve()
 laser=os.environ['LASER']
 def compiler():
-    # The CLI banner uses the caller's git tree. Use the rollout's sidecar
-    # for the actual executable, or the checkout that supplied the tool.
-    if 'KPORT' in os.environ:
-        pin=Path(os.environ['KPORT'])/'compiler-pin'
-        if pin.is_file():
-            return subprocess.check_output(['cat',pin],text=True).strip()
-    if 'LASER_COMMIT' in os.environ:
-        return os.environ['LASER_COMMIT']
-    return subprocess.check_output(['git','-C',Path(shutil.which(laser)).resolve().parent,
-                                    'rev-parse','HEAD'],text=True).strip()
+    pin=os.environ.get('K_PIN') or os.environ.get('LASER_PIN')
+    if not pin or not re.fullmatch('[0-9a-f]{40}',pin):
+        raise ValueError('set K_PIN or LASER_PIN to the compiler commit')
+    return pin
+
+def binary_hash():
+    return hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
 
 e={'host':platform.platform(),'passed':False,'commands':[]}
 
@@ -46,6 +43,17 @@ def generator(name,work=rust,env=None,flags=(),link=()):
         link=('--extern',f'libm={math}')
     run('rustc','--edition=2024','-Copt-level=3','-Cpanic=abort','-Clto=thin','--extern',f'exact_layout={lib}',*[f'-Ldependency={l.parent}' for l in libs],*link,root/f'oracle/{name}.rs','-o',out/name,cwd=rust)
     return out/name
+
+def parser_sweep():
+    lib=out/'libparser_k.rlib'
+    run('rustc','--edition=2024','--crate-name=lengths_k','--crate-type=rlib','-Copt-level=3',
+        out/'lengths.rs',f'-Lnative={out}','-lstatic=lengths','-o',lib,cwd=rust)
+    exe=generator('parser',link=['--extern',f'lengths_k={lib}'])
+    counts=json.loads(run(exe))
+    print('AuthoredPercentage::from_str',counts,flush=True)
+    assert counts['compared']>=1_000_000 and counts['mismatches']==0
+    assert counts['compared']==sum(counts[k] for k in ('ok','number','precision','exponent'))
+    return counts
 
 def selection(core):
     # Only the result's px has platform-dependent bits. Preserve both
@@ -125,8 +133,7 @@ def tests(data):
 def main():
     if len(sys.argv)==1:
         e['compiler_pin']=compiler()
-        assert re.fullmatch('[0-9a-f]{40}',e['compiler_pin'])
-        e['compiler_sha256']=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
+        e['compiler_sha256']=binary_hash()
         e['exact3_pin']=os.environ.get('EXACT3_PIN') or re.search(
             r'[0-9a-f]{40}', Path('../../../PORTING.md').read_text()).group()
     src=out/'lengths.lsrk'
@@ -170,6 +177,7 @@ def main():
     assert lzma.decompress(path.read_bytes())==data
     e['rung2'].update(wasm32=e['rung2']['vectors'],sha256=hashlib.sha256(data).hexdigest(),
         core='RUSTFLAGS=--cfg exact_core_no_std for oracle/core.rs')
+    e['rung2']['parser']=parser_sweep()
     e['rung2']['mutations']=reject(src.read_text(),laser,out)
     e['rung2']['mutations_rejected']=len(e['rung2']['mutations'])
     e['rung2']['mutation_commands']=[
@@ -185,18 +193,23 @@ def main():
     suites=e['rung3']['suites']
     assert suites[0]['passed']==e['stock']['passed'] and suites[1]['passed']>0 and not any(s['ignored'] for s in suites)
     from adapter.overlay import bindings
-    exe=generator('check',out/'adapter',env={**os.environ,**bindings()},flags=('--target-dir',out/'target-adapter'),link=[f'-Ldependency={out}'])
+    flags=bindings()
+    exe=generator('check',out/'adapter',env={**os.environ,**flags},flags=('--target-dir',out/'target-adapter'),link=[f'-Ldependency={out}'])
     assert run(exe,out/'inputs')==(out/'stock.bin').read_bytes()
     assert run(exe,'--selection')==(out/'selection.bin').read_bytes()
     e['rung3']['selection_matched_libm']=True
     e['rung3']['public_generator_matched']=True
-    assert compiler()==e['compiler_pin']
+    from adapter.bypass import check as bypass
+    e['rung3']['bypass']=bypass(ws,generator,run,flags)
+    e['rung3']['commands'].append('rerun $OUT/bypass with LENGTHS_SKIP empty and then each binding name')
+    assert binary_hash()==e['compiler_sha256'], 'compiler executable changed during check'
     e['passed']=True
 
-try: main()
-finally:
-    if len(sys.argv)==1:
-        path=out/'evidence.json'
-        path.write_text(json.dumps(e,indent=2)+'\n')
-        shutil.copyfile(path,root/'evidence.json')
-        print('Evidence written to',path)
+if __name__=='__main__':
+    try: main()
+    finally:
+        if len(sys.argv)==1:
+            path=out/'evidence.json'
+            path.write_text(json.dumps(e,indent=2)+'\n')
+            shutil.copyfile(path,root/'evidence.json')
+            print('Evidence written to',path)

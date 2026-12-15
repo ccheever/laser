@@ -166,3 +166,35 @@ pub fn ast_bake(sites,selected: Slice[u8],edit order: Slice[u32],edit rows: Slic
 	if bytes<0 or as_u64(bytes)>4294967295: return 38
 	if as_u64(bytes)>as_u64(dst.len): return 23
 	return as_u64(bytes)<<32
+
+// Request space for an unpublished candidate. Zero after a retry indicates
+// exhaustion of the u32 slice domain. Use the last byte before refusing.
+@export_abi
+pub fn ast_credit(previous: u32) -> u32:
+	if previous==0: return 1024
+	if previous==4294967295: return 0
+	if previous>2147483647: return 4294967295
+	return previous*2
+
+@export_abi
+pub fn ast_drawings(records: Slice[u32],refusals: Slice[u8],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	return vector_bake(records:,refusals:,edit tmp:,edit dst:)
+
+@export_abi
+pub fn ast_product(sites,selected: Slice[u8],edit order: Slice[u32],edit rows: Slice[u32],edit cmds: Slice[u32],edit tape: Slice[u32],edit pairs: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let result=ast_bake(sites:,selected:,edit order:,edit rows:,edit cmds:,edit tape:,edit pairs:,edit dst:)
+	let code=as_u32(result)
+	if code==0 or code==23: return result
+	let size=ast_product_reason(code:,data: dst.take(as_u32(result>>32)),edit pairs:)
+	if size<0 or as_u64(size)>as_u64(pairs.len) or as_u64(size)>as_u64(dst.len): return 23
+	let _=vector_copy(edit dst:,pos: 0,s: pairs.take(as_u32(size)))
+	return (as_u64(size)<<32)|32
+
+fn ast_product_reason(code: u32,data: Slice[u8],edit pairs: Slice[u8]) -> i64:
+	facets fuel
+	if code==37:
+		let n=data.read_u32_le(0)
+		return ast_refusal(code:,s: data.tail(4).take(n),extra: data.tail(n+4),edit dst: pairs)
+	return ast_refusal(code:,s: data,extra: b"",edit dst: pairs)

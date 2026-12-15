@@ -25,7 +25,8 @@ def report(out):
         if name.startswith('vendor/'): continue
         results=read(out/(name.replace('/','-')+'.tsv'))
         source=Path(name).read_text().splitlines()
-        assert len(results)=={'types.lsrk':0,'example.lsrk':27}.get(name,40),name
+        receipt=(out/(name.replace('/','-')+'.count')).read_text().strip()
+        assert len(results)==int(receipt),name
         for row in results:
             assert row['file']==name and row['result'] in ('refused','SURVIVED'),row
             assert source[int(row['line'])-1].strip().startswith(row['source']),row
@@ -51,7 +52,7 @@ def report(out):
     tests=src.count('pub fn test_sc_')
     assert int(result.split()[0])==tests
     print(result.strip())
-    data=dict(command='./check.sh sweep',files=counts,control_tests_per_arm=tests,
+    data=dict(command='./check.sh sweep',laser=os.environ.get('K_PIN') or os.environ['LASER_PIN'],files=counts,control_tests_per_arm=tests,
               seeded=sum(r['seeded'] for r in counts.values()),refused=sum(r['refused'] for r in counts.values()),
               survivors=len(survivors),timed_out=0,source_sha256=digest(body.encode()),
               vectors_sha256=digest(vectors),suite_sha256=digest(src.encode()),

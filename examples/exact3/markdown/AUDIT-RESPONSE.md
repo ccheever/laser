@@ -141,3 +141,28 @@ then repeats with each adapter binding returning zero before calling K.
 Every comparison must fail in the second run. The integrated test list
 is compared with the stock list on the host including the ignored case.
 The overlay uses no serde decoder or encoder.
+
+## Clean rerun
+
+On December 15 I extracted `git archive a70d1d60428f021937e227de670ecba04ec95027`
+and used new build and Laser cache directories on macOS arm64. The full
+`./check.sh` passed in 20 min 17 s. With RUST_TREE unset, `./check.sh build`
+then verified and built the same joined K source. SHA-256 snapshots of
+the archived crate agreed before and after. Both runs used an identical
+copy of compiler 2f0700f0. Linux was not exercised here. The committed
+[evidence](evidence.json) comes from the full check.
+
+* Both native arms and Wasm matched 84,872 original, 1,016 additional
+  and 198,656 generated requests. All 190 local function entries ran.
+* All 2,215 original-stream Pilot batches passed, with 3,596 smaller
+  companions. So did 74 additional batches and 41 private tests.
+* All 52 original edits and all 66 regression edits were rejected.
+  Fresh Rust output matched all 72,495 stored vectors.
+* The adapter passed 20 unit tests, 69 integration tests, one doctest,
+  three adapter checks and three llp-terminal tests. Both runtime probes
+  observed request 5. Both large requests matched.
+* The million-input run matched all typed entries and the raw byte probes.
+  All five adapter bypasses were rejected.
+
+The seven temporarily partial source rows are restored at rung 3.
+Independent confirmation is pending.

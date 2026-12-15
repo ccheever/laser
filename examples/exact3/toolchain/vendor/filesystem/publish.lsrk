@@ -1,0 +1,169 @@
+fn fs_unheld() -> FsLock:
+	return FsLock(root: FS_NONE, dir: FS_NONE, fd: FS_NONE, leaf: 0, path: 0, head: 0, token: 0, previous: 0)
+
+fn fs_drop(edit io: FsIo, log: Slice[u64], lock: FsLock) -> bool:
+	let file=fs_close(edit io:, log:, fd: lock.fd)
+	let parent=fs_close(edit io:, log:, fd: lock.dir)
+	return file and parent
+
+fn fs_all(edit io: FsIo, log: Slice[u64], b: Slice[u8], fd, body: u32) -> bool:
+	facets no_gc, fuel
+	let n=fs_len(b:, p: body)
+	var i: u32=0
+	while i<n and io.err==0:
+		let wrote=fs_call(edit io:, log:, op: 13, fd:, a: body+4+i, b: n-i, c: 0, d: 0)
+		if io.err==4:
+			io.err=0
+			continue
+		if io.err!=0: break
+		if wrote==0:
+			io.err=10015
+			break
+		i+=wrote
+	return io.err==0
+
+fn fs_acquire(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], root, path, token: u32) -> FsLock:
+	facets no_gc, fuel
+	let parent=fs_parent(edit io:, log:, edit b:, root:, path:, create: true)
+	let fd=fs_file(edit io:, log:, b:, fd: parent.fd, leaf: parent.leaf, flags: 66)
+	var lock=FsLock(root:, dir: parent.fd, fd:, leaf: parent.leaf, path:, head: 0, token:, previous: 0)
+	if io.err==0:
+		let locked=fs_call(edit io:, log:, op: 14, fd:, a: 6, b: 0, c: 0, d: 0)
+		if io.err!=0 and io.err!=FS_MORE: io.err=10016
+	let old=fs_stat(edit io:, log:, b:, fd:, leaf: 0)
+	let named=fs_stat(edit io:, log:, b:, fd: parent.fd, leaf: parent.leaf)
+	let live=fs_stat(edit io:, log:, b:, fd:, leaf: 0)
+	if io.err==0 and not fs_same(x: live, y: named): io.err=10017
+	if io.err==0 and old.len==68 and fs_eq(b:, p: path, s: b".retained/.lock"):
+		let p=fs_read_fd(edit io:, log:, cap: b.len, fd:, limit: 69)
+		if io.err==0:
+			lock.previous=fs_finish(edit b:, p:, n: io.top-p-5)
+			let seek=fs_call(edit io:, log:, op: 15, fd:, a: 0, b: 0, c: 0, d: 0)
+	let empty=fs_call(edit io:, log:, op: 16, fd:, a: 0, b: 0, c: 0, d: 0)
+	let written=fs_all(edit io:, log:, b:, fd:, body: token)
+	if io.err==0:
+		let n=fs_len(b:, p: path)
+		if n<6 or not b.eq_at(path+4+n-6,b"/.lock"):
+			io.err=10018
+		else:
+			let prefix=fs_span(edit io:, edit b:, at: path+4, n: n-6)
+			lock.head=fs_join(edit io:, edit b:, left: prefix, sep: b"/exact.json", right: 0)
+	if io.err!=0:
+		let cleanup=fs_drop(edit io:, log:, lock:)
+		return fs_unheld()
+	return lock
+
+fn fs_verify(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], lock: FsLock) -> bool:
+	facets no_gc, fuel
+	if io.err!=0 or lock.fd==FS_NONE: return io.err==0
+	let current=fs_parent(edit io:, log:, edit b:, root: lock.root, path: lock.path, create: false)
+	let held=fs_stat(edit io:, log:, b:, fd: lock.dir, leaf: 0)
+	let now=fs_stat(edit io:, log:, b:, fd: current.fd, leaf: 0)
+	if io.err==0 and not fs_same(x: held, y: now): io.err=10019
+	let named=fs_stat(edit io:, log:, b:, fd: lock.dir, leaf: lock.leaf)
+	let file=fs_stat(edit io:, log:, b:, fd: lock.fd, leaf: 0)
+	if io.err==0 and not fs_same(x: file, y: named): io.err=10020
+	let bytes=fs_read(edit io:, log:, edit b:, dir: lock.dir, leaf: lock.leaf, maximum: FS_MAX)
+	if io.err==0 and fs_cmp(b:, x: bytes, y: lock.token)!=0: io.err=10020
+	let closed=fs_close(edit io:, log:, fd: current.fd)
+	return io.err==0
+
+fn fs_alias(edit io: FsIo, log: Slice[u64], b: Slice[u8], fd, a, other: u32) -> bool:
+	facets no_gc, fuel
+	let x=fs_stat(edit io:, log:, b:, fd:, leaf: a)
+	if io.err==FS_MORE: return false
+	let ok=io.err==0
+	io.err=0
+	let y=fs_stat(edit io:, log:, b:, fd:, leaf: other)
+	if io.err==FS_MORE: return false
+	let both=ok and io.err==0
+	io.err=0
+	return both and fs_same(x:, y:)
+
+fn fs_stream_file(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], root, dir, path, leaf: u32) -> bool:
+	facets no_gc, fuel
+	let n=fs_len(b:, p: path)
+	var parts: u32=1
+	var first: u32=0
+	for i in 0..<n:
+		if b[path+4+i]==47:
+			if parts==1: first=i
+			parts+=1
+	if parts!=4: return false
+	let prefix=fs_span(edit io:, edit b:, at: path+4, n: first)
+	let exact=fs_text(edit io:, edit b:, s: b".exact")
+	if io.err!=0: return false
+	if not fs_alias(edit io:, log:, b:, fd: root, a: prefix, other: exact): return false
+	let head=fs_text(edit io:, edit b:, s: b"exact.json")
+	let name=fs_text(edit io:, edit b:, s: b".lock")
+	if io.err!=0: return false
+	if fs_alias(edit io:, log:, b:, fd: dir, a: leaf, other: head): return true
+	return fs_alias(edit io:, log:, b:, fd: dir, a: leaf, other: name)
+
+fn fs_commit(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], lock: FsLock, plan: FsCommit, dir, leaf: u32) -> bool:
+	facets no_gc, fuel
+	if not fs_verify(edit io:, log:, edit b:, lock:): return false
+	if plan.mode==3:
+		let result=fs_call(edit io:, log:, op: 20, fd: dir, a: 0, b: 0, c: 0, d: 0)
+		return io.err==0
+	if plan.mode==1:
+		if fs_stream_file(edit io:, log:, edit b:, root: plan.root, dir:, path: plan.path, leaf:): io.err=10021
+	if plan.mode==2:
+		if lock.fd==FS_NONE:
+			io.err=10022
+			return false
+		if fs_cmp(b:, x: plan.path, y: lock.head)!=0:
+			io.err=10023
+			return false
+		let bytes=fs_read(edit io:, log:, edit b:, dir:, leaf:, maximum: FS_MAX)
+		if io.err==2:
+			io.err=0
+			if plan.digest!=0: io.err=10024
+		else:
+			let digest=fs_sha(edit io:, edit b:, p: bytes)
+			if io.err==0 and (plan.digest==0 or plan.digest==FS_NONE or fs_cmp(b:, x: plan.digest, y: digest)!=0): io.err=10024
+	return io.err==0
+
+fn fs_target(edit io: FsIo, log: Slice[u64], b: Slice[u8], dir, leaf: u32) -> bool:
+	facets no_gc, fuel
+	if io.err!=0: return false
+	let info=fs_stat(edit io:, log:, b:, fd: dir, leaf:)
+	if io.err==2: io.err=0
+	return io.err==0
+
+fn fs_write(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], lock: FsLock, plan: FsCommit, dir, leaf, body, token: u32) -> u32:
+	facets no_gc, fuel
+	if not fs_target(edit io:, log:, b:, dir:, leaf:): return 0
+	if not fs_hex(b:, p: token, n: 48): return fs_fail(edit io:, code: 10025)
+	let pid=io.pid
+	let number=fs_decimal(edit io:, edit b:, value: as_u64(pid), width: 0)
+	let start=fs_join(edit io:, edit b:, left: 0, sep: b".tmp-", right: number)
+	let temp=fs_join(edit io:, edit b:, left: start, sep: b"-", right: token)
+	let fd=fs_file(edit io:, log:, b:, fd: dir, leaf: temp, flags: 193)
+	if io.err!=0: return 0
+	let filled=fs_all(edit io:, log:, b:, fd:, body:)
+	if plan.sync:
+		let flushed=fs_call(edit io:, log:, op: 17, fd:, a: 0, b: 0, c: 0, d: 0)
+	let checked=fs_commit(edit io:, log:, edit b:, lock:, plan:, dir:, leaf:)
+	var present=false
+	if fs_target(edit io:, log:, b:, dir:, leaf:):
+		let published=fs_publish(edit io:, log:, b:, fd: dir, src: temp, target: dir, dst: leaf, immutable: plan.immutable)
+		if plan.immutable and io.err!=0 and io.err!=FS_MORE:
+			if io.err==17:
+				io.err=0
+				let old=fs_read(edit io:, log:, edit b:, dir:, leaf:, maximum: FS_MAX)
+				if io.err==0:
+					present=fs_cmp(b:, x: old, y: body)==0
+					if not present: io.err=10026
+			else:
+				io.err=10026
+		if plan.sync and not present:
+			let flushed=fs_call(edit io:, log:, op: 17, fd: dir, a: 0, b: 0, c: 0, d: 0)
+	if io.err==FS_MORE: return 0
+	let saved=io.err
+	io.err=0
+	let removed=fs_unlink(edit io:, log:, b:, fd: dir, leaf: temp, directory: false)
+	if io.err!=FS_MORE: io.err=saved
+	let closed=fs_close(edit io:, log:, fd:)
+	if present: return fs_text(edit io:, edit b:, s: b"present")
+	return fs_text(edit io:, edit b:, s: b"written")

@@ -3,15 +3,22 @@ from concurrent.futures import ThreadPoolExecutor
 import hashlib, json, os, platform, re, shutil, subprocess, sys
 from join import src, library, parts
 from focus import focus
+from replay import replay
+from campaign import committed
 
 env = os.environ
-tree = Path(env['RUST_TREE']).resolve()
+native_only = sys.argv[1:]==['k']
+if not native_only:
+    tree = Path(env['RUST_TREE']).resolve()
 target = Path(env['CARGO_TARGET_DIR']).resolve()
-work = target/'sources-check'
+work = target/('sources-k' if native_only else 'sources-check')
 work.mkdir(exist_ok=True, parents=True)
 env['TMPDIR'] = str(work)
 laser = env['LASER']
 oracle = src/'oracle'
+if not __debug__:
+    sys.exit('Python assertions are required for checking the port')
+
 def run(*cmd, cwd=work, log='run', reject=False):
     p = subprocess.run(cmd, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     (work/(log+'.log')).write_text(p.stdout)
@@ -47,46 +54,16 @@ def driver(name, *args):
     shutil.copyfile(oracle/(name+'.rs'), work/(name+'.rs'))
     run('rustc','--edition=2024','-O','-Cpanic=abort',name+'.rs','-o',name,*args,log=name+'-compile')
 
-def literal(h):
-    return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in bytes.fromhex(h))+'"'
-
-def replay(raw):
-    tests = []
-    for line in raw.splitlines():
-        kind, data, *fields, want = line.split('\t')
-        if kind=='packet':
-            op,rows,args,result=fields
-            tests.append(f'  if not cl_sources_packet(op: {op}, data: {literal(data)}, raw: {literal(rows)}, args: {literal(args)}, expected: {literal(result)}, message: {literal(want)}): return false\n')
-            continue
-        if kind in ('grant','expressions','secrets','send'):
-            f=fields
-            if kind=='grant':
-                call=f'grant(url: {literal(data)}, serving: {f[0]}, tag: {f[1]}, want: {literal(want)})'
-            elif kind=='expressions':
-                call=f'expr(s: {literal(data)}, tag: {f[0]}, want: {literal(want)})'
-            elif kind=='secrets':
-                call=f'secrets(data: {literal(data)}, raw: {literal(f[0])}, want: {literal(want)})'
-            else:
-                call=f'send(data: {literal(data)}, raw: {literal(f[0])}, name: {literal(f[1])}, commands: {f[2]}, want: {want})'
-            tests.append(f'  if not cl_sources_replay_{call}: return false\n')
-            continue
-        if kind=='roots':
-            tests.append(f'  if not cl_sources_replay_roots(data: {literal(data)}, raw: {literal(fields[0])}, states: {fields[1]}, want: {literal(want)}): return false\n')
-            continue
-        assert kind=='pointer'
-        tests.append(f'  if cl_sources_pointer_ok({literal(data)})!={want}: return false\n')
-    return (oracle/'replay.lsrk').read_text()+''.join(f'\npub fn test_cl_sources_{i}() -> bool:\n  facets no_gc, fuel\n'+
-                   ''.join(tests[i:i+10])+'  return true\n' for i in range(0,len(tests),10))
-
 def parity(code, name='suite', reject=False):
     (work/(name+'.lsrk')).write_text(code)
     return run(laser,'test',name+'.lsrk',log=name,reject=reject)
 
 code = library()
 (work/'sources.lsrk').write_text(code)
-private()
-if sys.argv[1:] not in ([],['bench'],['harvest']):
-    sys.exit('usage: ./check.sh [bench|harvest]')
+if not native_only:
+    private()
+if sys.argv[1:] not in ([],['k'],['bench'],['harvest']):
+    sys.exit('usage: ./check.sh [k|bench|harvest]')
 if sys.argv[1:] == ['harvest']:
     pass
 else:
@@ -94,6 +71,11 @@ else:
     a,t=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',proof).groups())
     print('Lean',a,t,flush=True)
     run(laser,'build','sources.lsrk','--release','--lean','--static-lib','libsources.a','--emit-abi','abi',log='native')
+    if native_only:
+        run(laser,'build','sources.lsrk','--target=wasm32','--release','--lean',
+            '--wasm-export','laser_cl_sources_pointer_ok',log='production-wasm')
+        print('Built native and Wasm from K only',flush=True)
+        sys.exit(0)
     if sys.argv[1:]==['bench']:
         driver('bench','-L.','-lstatic=sources')
         print('RFC6901 pointer set, Rust ns, K ns, accepted')
@@ -125,7 +107,7 @@ for line in report.splitlines():
 deps=[]
 for d in sorted(directories):
     deps.extend(['-L', f'dependency={d}'])
-for crate in ['contract_lower','contract_syntax','contract_types','exact_plan','serde_json']:
+for crate in ['contract_lower','contract_syntax','contract_types','contract_analyze','exact_plan','serde_json']:
     deps.extend(['--extern',f'{crate}={artifacts[crate]}'])
 shutil.copyfile(tree/'contract/lower/src/root_names.rs',work/'root_names.rs')
 shutil.copyfile(oracle/'roots.rs',work/'roots.rs')
@@ -168,6 +150,27 @@ assert len(cases)>=8
 (work/'launch_private.rs').write_text("fn plan_cases()->Vec<&'static str>{vec!["+','.join(cases)+"]}\nimpl Request<'_>{"+launch[launch.index('    fn keep_identity('):])
 shutil.copyfile(oracle/'adapter/graph.rs',work/'graph.rs')
 shutil.copyfile(oracle/'resources.rs',work/'resources.rs')
+def reference_probes():
+    # Reuse the *same* extra test source for the Rust baseline and the K build.
+    pages=(tree/'contract/cli/tests/pages.rs').read_text()
+    feed=pages[pages.index('const FEED:'):pages.index('fn ops(')]
+    probe=feed+(oracle/'probe.rs').read_text()
+    (work/'sources_adapter.rs').write_text(probe)
+    baseline=re.sub(r'include_str!\(\s*"([^"]+)"\s*\)',
+        lambda m:'include_str!('+json.dumps(str((tree/'contract/lower/tests'/m[1]).resolve()),ensure_ascii=False)+')',probe)
+    # Release dependencies at this pin use panic=abort. Invoke the test
+    # functions directly so the baseline does not need an unwinding harness.
+    names=re.findall(r'#\[test\]\s*fn (\w+)\(\)',baseline)
+    assert names and baseline.count('#[test]')==len(names)
+    main='fn main(){\n'+''.join(f'{name}(); println!("passed {name}");\n' for name in names)+'}\n'
+    (work/'baseline.rs').write_text(baseline.replace('#[test]','')+main)
+    run('rustc','--edition=2024','-Cpanic=abort','baseline.rs','-o','baseline',*deps,log='baseline-compile')
+    rustprobes=run('./baseline',log='baseline')
+    assert re.findall(r'^passed (\w+)$',rustprobes,re.M)==names
+    print('Unmodified Rust probes',len(names),flush=True)
+pool=ThreadPoolExecutor(max_workers=1)
+if sys.argv[1:]!=['harvest']:
+    baseline_result=pool.submit(reference_probes)
 driver('vectors',*deps)
 raw=run('./vectors',log='vectors')
 if sys.argv[1:]==['harvest']:
@@ -183,7 +186,7 @@ generated=run('./generated',log='generated')
 print(generated,flush=True)
 generated_count=int(re.search(r'(\d+) generated cases per entry',generated)[1])
 assert generated_count>=1_000_000
-pool=ThreadPoolExecutor(max_workers=1)
+baseline_result.result()
 integrated=pool.submit(run,sys.executable,'-B',oracle/'adapter/run.py',log='adapter')
 result=parity(code+tests)
 print(result[-320:],flush=True)
@@ -199,7 +202,7 @@ for i,(stem,before,after) in enumerate(mutations):
     output=parity(focus(mutated+tests,stem),'fault'+str(i),True)
     assert 'FAIL test_cl_' in output,output[-500:]
     print('Refused',stem,flush=True)
-pins={k:(Path(env['KPORT'])/(('compiler' if k=='laser' else k)+'-pin')).read_text().strip() for k in ('laser','exact3')} if 'KPORT' in env else dict(laser=env['LASER_PIN'],exact3=env['EXACT3_PIN'])
+pins=dict(laser=env.get('K_PIN') or env['LASER_PIN'],exact3=env['EXACT3_PIN'])
 ev=dict(pins=pins,host=platform.platform(),rust=run('rustc','--version',cwd=tree).strip(),
     compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),source_sha256=digest(code),
     rung1=dict(commands=['laser verify sources.lsrk --lean','laser build sources.lsrk --release --lean --static-lib libsources.a --emit-abi abi'],approved=a,residual=t-a),
@@ -215,7 +218,11 @@ ev['wasm']=dict(commands=['laser build wasm.lsrk --target=wasm32 --release --lea
 integrated.result()
 pool.shutdown()
 ev['rung2']['generated']=dict(command='./generated',per_entry=generated_count,entries=['pointer','expressions','header_secrets','grant','check','readonly_graphql_document','substitute','compiled_effects'])
-ev['rung2']['sampled_campaign']=dict(command='python3 -B oracle/mutate.py',file='oracle/kmutate.tsv',refused=(oracle/'kmutate.tsv').read_text().count('\trefused\t'))
+ev['rung2']['request_reasons']=list(map(int,re.findall(r'\d+',re.search(r'request reasons (.*)',generated)[1])))
+ev['rung2']['request_orders']=json.loads('['+re.search(r'request orders \{(.*)\}',generated)[1]+']')
+ev['rung2']['sampled_campaign']=dict(command='python3 -B oracle/mutate.py',file='oracle/kmutate.tsv',
+    sha256=digest((oracle/'kmutate.tsv').read_text()),**committed())
+ev['rung2']['rust_baseline']=['rustc --edition=2024 -Cpanic=abort baseline.rs with Cargo artifacts','./baseline']
 ev['rung3']=json.loads((work/'integration.json').read_text())
-print(ev['rung3'],flush=True)
-(src/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
+print((work/'adapter.log').read_text(),flush=True)
+(work/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')

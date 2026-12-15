@@ -11,7 +11,8 @@ def library(name):
 def run(*args,**kwargs):
     if subprocess.run(args,**kwargs).returncode: sys.exit('failed '+str(args[0])+' '+str(args[1]))
 def rustc(src,*args):
-    run('rustc',src,'--edition=2021',*deps,'-Ldependency='+str(w),*args)
+    rpath=['-Clink-arg=-Wl,-rpath,'+str(w)] if sys.platform=='darwin' else []
+    run('rustc',src,*rpath,'--edition=2021',*deps,'-Ldependency='+str(w),*args)
 def ext(*names):
     return [arg for name in names for arg in ('--extern',name+'='+str(library(name)))]
 common=ext('exact_game_core','exact_game_math')
@@ -20,8 +21,21 @@ system=sys.platform
 lib='libcamera.dylib' if system=='darwin' else 'libcamera.so'
 var='DYLD_LIBRARY_PATH' if system=='darwin' else 'LD_LIBRARY_PATH'
 os.environ[var]=str(w)
-run('clang','-O1','-ffp-contract=off','-fPIC','-shared',w/'abi/camera.c','-o',w/lib)
+link=['-dynamiclib','-Wl,-install_name,@rpath/'+lib] if sys.platform=='darwin' else ['-shared']
+run('clang','-O1','-ffp-contract=off','-fPIC',*link,w/'abi/camera.c','-o',w/lib)
 rustc(w/'overlay/game/camera/src/lib.rs','--crate-type=rlib','--crate-name=camera_port',*common,'-o',port,'-Lnative='+str(w),'-ldylib=camera')
+rustc('oracle/generated.rs','-O',*common,'--extern','stock='+str(library('exact_game_camera')),
+      '--extern','adapter='+str(port), '-Lnative='+str(w),'-o',w/'generated')
+with (w/'generated.log').open('w') as log:
+    run(w/'generated',stdout=log)
+os.environ['VIEWS']=str(w/'views.rs')
+for name in ['rect','rigs']:
+    adapter=w/(name+'-adapter')
+    rustc(w/(name+'.rs'),*common,'--extern','exact_game_camera='+str(port),'-Lnative='+str(w),'-o',adapter)
+    with (w/(name+'.actual')).open('wb') as rows, (w/(name+'.actual-errors')).open('wb') as errors:
+        run(adapter,stdout=rows,stderr=errors)
+    run('cmp',w/(name+'.tsv'),w/(name+'.actual'))
+    run('cmp',w/(name+'.errors'),w/(name+'.actual-errors'))
 # The delivery configuration changes only how the adapter raises a refusal.
 delivery=w/'typed'
 rustc(w/'overlay/game/camera/src/lib.rs','--test','--cfg','exact_camera_delivery_refusals',*common,'-o',delivery,'-Lnative='+str(w),'-lstatic=camera')
@@ -64,3 +78,5 @@ for label,subject in [('stock',library('exact_game_camera')),('port',port)]:
             for name in traces: assert stats[path.stem][name]==traces[name], (path,name)
         print(label,path.stem,len(traces),flush=True)
 (w/'traces.json').write_text(json.dumps(stats,indent=2)+'\n')
+import bypass
+bypass.check(w,game,rustc,common)

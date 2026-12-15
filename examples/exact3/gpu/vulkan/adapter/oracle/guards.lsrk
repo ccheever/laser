@@ -1,0 +1,23 @@
+pub fn test_short_gv_adapter_choose() -> bool:
+	var q: FixedArray[u64, 4]=fixed_new()
+	return gv_adapter_choose(edit q: q.as_mut_slice())==2
+
+pub fn test_short_gv_adapter_version() -> bool:
+	var q: FixedArray[u64, 2]=fixed_new()
+	return gv_adapter_version(edit q: q.as_mut_slice())==3
+
+pub fn test_short_gv_adapter_slot() -> bool:
+	var q: FixedArray[u64, 1]=fixed_new()
+	return gv_adapter_slot(edit q: q.as_mut_slice())==1
+
+pub fn test_short_gv_adapter_lost() -> bool:
+	var q: FixedArray[u64, 1]=fixed_new()
+	return gv_adapter_lost(edit q: q.as_mut_slice())==2
+
+pub fn test_short_gv_adapter_observe() -> bool:
+	var q: FixedArray[u64, 2]=fixed_new()
+	return gv_adapter_observe(edit q: q.as_mut_slice())==2
+
+pub fn test_short_gv_adapter_model() -> bool:
+	var q: FixedArray[u64, 3]=fixed_new()
+	return gv_adapter_model(edit q: q.as_mut_slice())==1

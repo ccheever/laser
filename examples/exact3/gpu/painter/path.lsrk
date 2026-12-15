@@ -342,3 +342,29 @@ pub fn gp_path(src: Slice[u32],device: bool,edit credit: Slice[u64],edit dst: Sl
 	let size=gp_publish(pts:, cs:, edit dst:)
 	if size<=as_u64(dst.len): credit[0]=left
 	return size
+
+@export_abi
+pub fn gp_map_point(matrix: Slice[u32],x,y: u32,edit dst: Slice[u32]) -> bool:
+	if matrix.len!=6 or dst.len!=2: return false
+	let p=gp_map(t: gp_transform(matrix),p: gp_P(x: f32_from_bits(x),y: f32_from_bits(y)))
+	dst[0]=f32_to_bits(p.x)
+	dst[1]=f32_to_bits(p.y)
+	return true
+
+@export_abi
+pub fn gp_device_points(matrix,src: Slice[u32],edit dst: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if matrix.len!=6 or src.len%2!=0: return 18446744073709551615
+	var points: Arena[gp_P]=arena_new(0)
+	var mapped: Arena[gp_P]=arena_new(0)
+	var left: u64=18446744073709551615
+	for i in 0..<src.len/2:
+		if not points.push(gp_read_p(src:,pos: i*2)): return 18446744073709551615
+	if not gp_clip_to_device(src: points,start: 0,end: points.len,t: gp_transform(matrix),edit dst: mapped,edit left:,reverse: false): return 18446744073709551615
+	let n=as_u64(mapped.len)*2
+	if n<=as_u64(dst.len):
+		for i in 0..<mapped.len:
+			let p=mapped.at(i)
+			dst[2*i]=f32_to_bits(p.x)
+			dst[2*i+1]=f32_to_bits(p.y)
+	return n

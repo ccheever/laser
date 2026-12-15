@@ -2,10 +2,11 @@ from work import *
 import struct
 
 def state_files(log):
-    for phase in range(3):
-        path=Path(f'oracle/state{phase}.bin')
+    paths=sorted(Path('oracle').glob('state[0-9]*.bin'))
+    for phase,path in enumerate(paths):
         wire=Path(f'{log}-{phase}').read_bytes()
         assert path.read_bytes()==wire,phase
+    return len(paths)
 
 def literal(data):
     return 'b"'+''.join('\\x%02x'%x for x in data)+'"'
