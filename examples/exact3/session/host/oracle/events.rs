@@ -550,6 +550,15 @@ fn files() {
         "disabled",
         "return host_timing(enabled: false, previous: 0, ok: true)==0 and host_timing(enabled: true, previous: 5, ok: false)==7",
     );
+    for (i, (elapsed, epoch)) in [
+        (1.8e305_f64, 2.0), (0.5, -1.8e305), (f64::NAN, f64::INFINITY),
+        (f64::MAX / 1024., -0.0), (f64::NEG_INFINITY, f64::MAX),
+    ].into_iter().enumerate() {
+        let row = serde_json::json!({"stage":"compile","ms":elapsed*1000.,"work":null,"end":epoch*1000.});
+        output(&format!("clock_{i}"), &format!(
+            "host_timing_json(stage: b\"compile\", work: b\"null\", elapsed: f64_from_bits({}), epoch: f64_from_bits({})",
+            elapsed.to_bits(),epoch.to_bits()), &format!("{row}\n"));
+    }
     let row = serde_json::json!({"stage":"compile","ms":0.5*1000.,"work":{"n":1},"end":2.0*1000.0});
     output(
         "timing_json",

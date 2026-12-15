@@ -193,6 +193,7 @@ fn main() {
             }
         });
     }
+    projection::regression();
 }
 
 fn catalogue() {
@@ -254,5 +255,25 @@ fn catalogue() {
             want.len(),
             lit(want.as_bytes())
         );
+    }
+}
+
+mod projection {
+    include!(concat!(env!("PAINT_ORACLE"), "/harvest.rs"));
+    include!(concat!(env!("PAINT_ORACLE"), "/geometry.rs"));
+    pub fn regression() {
+        for (name, x, both) in [("nan_clip", f32::NAN, false), ("finite_clip", 0., false), ("font_heading", 0., true)] {
+            let mut producer = Producer::new(1, 1).unwrap();
+            producer.walked(clipped(x, both)).unwrap();
+            let snapshot = producer.snapshot();
+            let result = exact_painted::read(snapshot).unwrap();
+            let d = result.display.iter().find(|d| d.node == 3).unwrap();
+            let width = if x.is_nan() { 20. } else { 10. };
+            assert_eq!(d.clip, Clip::Rectangle((0., 0., width, 10.)));
+            if both { assert_eq!(d.font.unwrap().size, 14.); }
+            let (rows, pool) = wire::input(snapshot);
+            println!("pub fn test_painted_{name}() -> bool:\n\tfacets no_gc, fuel\n\treturn painted_check(revision: {}, full: true, ok: true, rows: {}, pool: {}, colour: b\"\", expected: {})",
+                snapshot.header.revision, super::lit(&rows), super::lit(&pool), super::lit(&encode(&result)));
+        }
     }
 }
