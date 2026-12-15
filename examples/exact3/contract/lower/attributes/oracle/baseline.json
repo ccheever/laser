@@ -2,73 +2,73 @@
   {
     "rust": {
       "count": 300000,
-      "ns": 970807,
-      "process_peak_kib": 24656
+      "ns": 1692842,
+      "process_peak_kib": 24328
     },
     "k": {
       "count": 300000,
-      "ns": 2015535,
-      "process_peak_kib": 24656
+      "ns": 3685873,
+      "process_peak_kib": 24328
     }
   },
   {
     "k": {
       "count": 300000,
-      "ns": 2167904,
-      "process_peak_kib": 24656
+      "ns": 4797322,
+      "process_peak_kib": 24328
     },
     "rust": {
       "count": 300000,
-      "ns": 995464,
-      "process_peak_kib": 24656
+      "ns": 3691802,
+      "process_peak_kib": 24328
     }
   },
   {
     "rust": {
       "count": 300000,
-      "ns": 968734,
-      "process_peak_kib": 24656
+      "ns": 1391629,
+      "process_peak_kib": 24328
     },
     "k": {
       "count": 300000,
-      "ns": 2106933,
-      "process_peak_kib": 24656
+      "ns": 9554131,
+      "process_peak_kib": 24328
     }
   },
   {
     "k": {
       "count": 300000,
-      "ns": 3515627,
-      "process_peak_kib": 24656
+      "ns": 3612182,
+      "process_peak_kib": 24328
     },
     "rust": {
       "count": 300000,
-      "ns": 1394412,
-      "process_peak_kib": 24656
+      "ns": 1681634,
+      "process_peak_kib": 24328
     }
   },
   {
     "rust": {
       "count": 300000,
-      "ns": 1349946,
-      "process_peak_kib": 24656
+      "ns": 1600222,
+      "process_peak_kib": 24328
     },
     "k": {
       "count": 300000,
-      "ns": 3170458,
-      "process_peak_kib": 24656
+      "ns": 9499530,
+      "process_peak_kib": 24328
     }
   },
   {
     "k": {
       "count": 300000,
-      "ns": 1997538,
-      "process_peak_kib": 24656
+      "ns": 3374746,
+      "process_peak_kib": 24328
     },
     "rust": {
       "count": 300000,
-      "ns": 1363767,
-      "process_peak_kib": 24656
+      "ns": 4130871,
+      "process_peak_kib": 24328
     }
   }
 ]

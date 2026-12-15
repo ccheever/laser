@@ -11,11 +11,13 @@ from adapter.install import project,install,probes
 from deps import prefix
 from adapter.integrate import observe,integrate
 env=os.environ
-work=Path(env['CARGO_TARGET_DIR']).resolve()/'lower_attributes_check'
+mode=sys.argv[1:]
+if mode and mode not in (['harvest'],['replay'],['bench']) and mode[0]!='sweep':
+    sys.exit('usage: check.sh [harvest | replay | bench | sweep [FILE ...]]')
+work=Path(env['CARGO_TARGET_DIR']).resolve()/'lower_attributes_check'/('bench' if mode==['bench'] else 'group')
 work.mkdir(exist_ok=True,parents=True)
 env['TMPDIR']=str(work)
 laser=env['LASER']
-mode=sys.argv[1:]
 commands=collections.defaultdict(list)
 def run(key,*args,cwd=work,rung=2,negative=False):
     print(key,flush=True)
@@ -62,7 +64,11 @@ source=library(body)
 (work/'attributes.lsrk').write_text(source)
 def build():
     run('native',laser,'build','attributes.lsrk','--release','--lean','--static-lib','libattributes.a','--emit-abi','abi',rung=1)
-    entries=observe(work,body)
+    entries=[]
+    if mode==['bench']:
+        shutil.copy(work/'abi/attributes.rs',work/'observed.rs')
+    else:
+        entries=observe(work,body)
     run('ffi','rustc','--crate-name','cl_ffi','--crate-type=rlib','--edition=2024','-O','observed.rs','-L','.','-l','static=attributes','-o','libcl_ffi.rlib',rung=1)
     return entries
 if mode==['bench']:
@@ -136,17 +142,19 @@ for name in re.findall(r'^pub fn (test_cl_attributes_\w+)',tests,re.M):
     wasm+=['--wasm-export','laser_'+name]
 run('wasm',*wasm)
 print(run('wasm_run','node',here/'wasm.js',str(total)))
-if mode: sys.exit(0)
 results=integrate(work,overlay,lower,run,entries,vectors.read_text())
 from mutate import sweep
 audit=sweep(work,deps,tests,parts)
 assert all(row['result']=='refused' for row in audit)
 commands[2].append('python3 -B oracle/check.py sweep')
+commands[3].append('attribute_cases:: --nocapture --test-threads=1 (control and one bypass per export)')
+results['probe_entries']=entries
+results['probe_vectors']=sum(map(len,groups.values()))
 def digest(b): return hashlib.sha256(b).hexdigest()
 result=dict(host=platform.platform(),rust=run('rust','rustc','--version',rung=1).strip(),
     pins=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN']),laser_sha256=digest(Path(shutil.which(laser)).read_bytes()),
     types_sha256=digest((work/"types.lsrk").read_bytes()),
-    source_sha256=digest(source.encode()),vectors_sha256=digest(vectors.read_bytes()),
+    source_sha256=digest(source.encode()),tests_sha256=digest(tests.encode()),vectors_sha256=digest(vectors.read_bytes()),
     rung1=dict(commands=commands[1],approved=approved,residual=sites-approved),
     rung2=dict(commands=commands[2],tests=passed,vectors={g:len(v) for g,v in groups.items()},refused=len(faults),wasm=total,
         kmutate=dict(seed=1153,maximum=8,refused=dict(collections.Counter(r['file'] for r in audit)))),

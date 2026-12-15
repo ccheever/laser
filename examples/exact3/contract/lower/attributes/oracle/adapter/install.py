@@ -3,6 +3,7 @@ import shutil
 here=Path(__file__).resolve().parent
 def project(lower):
     stream=(here.parents[2]/'tags/oracle/adapter/attrs.rs').read_text().split('    pub fn fixed(')[0]+'}\n'
+    stream=stream.replace('Attr, Expr, Span, UnOp','Attr, Expr, UnOp')
     (lower/'attribute_projection.rs').write_text((here/'projection.rs').read_text()+'\nmod stream {\n'+stream+'}\n')
     with (lower/'lib.rs').open('a') as f: f.write('\nmod attribute_projection;\n')
 
@@ -53,7 +54,7 @@ def install(lower):
     with (lower/'lib.rs').open('a') as f: f.write('\nmod message_input;\n')
     code=code[:code.index('        // Then optionally')]+(here/'payload.rs').read_text()+code[code.index('        let mut codes'):]
     code=code[:code.index('        let mut codes')]+(here/'publish.rs').read_text()
-    handlers.write_text(code)
+    handlers.write_text(code.replace('use crate::{err, LowerError','use crate::{LowerError'))
     code=attrs.read_text()
     code=code.replace("if prop == exact_kernel_style::PropId::Text && ty == Ty::Number {",
         "if cl_ffi::cl_compile_positional_prop(prop==exact_kernel_style::PropId::Text,ty==Ty::Number).unwrap() {")
@@ -72,6 +73,7 @@ def install(lower):
     code=code[:code.index("    if let Some(o) = outcome {")]+(here/"subject.rs").read_text()+code[code.index("/// Emit bytecode leaving"):]
     code=code[:code.index("    match pattern {")]+(here/"pattern_call.rs").read_text()+"\n"+code[code.index("/// Descriptor of one payload"):]
     code=code[:code.index("    match source {")]+(here/"binding_call.rs").read_text()+"\n"+code[code.index("impl Lowerer"): ]
+    code=code.replace('use crate::{err, expr','use crate::{expr')
     path.write_text(code+"\n"+(here/"pattern_adapter.rs").read_text())
 def probes(lower):
     with (lower/'routes.rs').open('a') as f:

@@ -33,3 +33,94 @@ Run `bash check.sh` with the environment in PORTING.md and RUST_TREE
 set to the pinned workspace. The benchmark workload is repeated table
 wrapper classification over the same mixed names. Report raw paired
 elapsed times and memory with both builds optimized.
+
+## Implemented boundary
+
+The first table is the interface plan. A name there can denote work
+still waiting on a producer. See [coverage.csv](coverage.csv) for the
+six Rust paths. Only tables and scroll bounds are complete.
+
+* Tables and scroll bounds replace their whole Rust modules. The tree
+  projection supplies kinds, child-list identities and exclusive subtree
+  ends. K classifies wrappers, checks structure, folds each region and
+  determines the runs that need a body. The caller reconstructs the
+  selected nodes. Scroll calculations use the values group's flex
+  expansion and basis checks, including invalid shorthand fallback.
+* Attributes implement special dispatch, positional text conversion,
+  transfer-field ordering and refusal, owner clearance, pan admission
+  and two ordered tag checks around the external shorthand and field
+  checks. The surrounding visitor still handles geometry, list mapping,
+  special-property rewrites, ordinary style and property compilation,
+  control checks, font state and final binding publication.
+* Handlers implement event validation, toggle advice, signature choice,
+  parameter naming, arity, diagnostic generation, payload rules and
+  argument progress. The adapter lends the active component's action
+  lookup, typed parameter projections, argument inference, the expression
+  compiler and event IDs. K selects each next argument and publishes
+  the action ID only after all offsets and lengths are present.
+* Routes implement the first back and scroll field selection, declarative
+  mode, stack and arm recognition, policy validation and navigation
+  predicates. Guard deduplication and path operation flags have local
+  tests. Rust still synthesizes syntax, registers routes and guards,
+  expands paths with checked types, handles linked tabs, validates
+  scroll placement and walks navigation context.
+* View matches implement subject classification and refusal, inherited
+  default selection, pattern programs and binding loads. Local checks
+  also exercise binding ordinals, field overflow, branch order and
+  shadowed reads. Rust supplies scope, inference, field resolution,
+  assembler, zero emission, unsettled derives, site and node publication
+  and the recursive let, style and arm visits.
+
+## Calls and storage
+
+Use [sources.txt](sources.txt) with the parent join. The group driver
+uses that manifest and selects live declarations from the same providers.
+Only the parent defines Cl records. The types event and algebra files
+under vendor are unchanged copies. The parent supplies the base, syntax,
+kernel style, number and Plan sources. The group has no host requests.
+
+The tags stream contains a kind byte followed by little-endian u32 name
+and value lengths, then the two byte ranges. Kinds 0 through 8 represent
+opaque, string, false, true, numeric, odd and even negation, call and
+template. Numbers carry the innermost f64 bits. Route policy uses kind 1
+for identifiers. The source owner keeps offsets and spans parallel to
+the borrowed stream. Diagnostics use zero for acceptance and otherwise
+an offset in the upper 32 bits and byte count in the lower 32. The
+payload is a diagnostic ID, NUL and UTF-8 message. CL_NONE selects
+the enclosing location where applicable. An all-ones status is a bad
+projection or insufficient scratch. Drop private output before retry.
+
+A table tree row has one kind byte, a u32 list ID and a u32 end.
+The route directory has u32 stream lengths and one flag byte per row.
+The result starts with the back offset, then alternating route indices
+and scroll offsets. Render, activation and paint use the enum orders
+in oracle/adapter/routes.rs. Inherited frames run outer to inner and
+return selected attribute ordinals from the end. Match programs use
+the opcode key in match_view.lsrk and six labels private to each call.
+The handler publication buffer holds completed count, pending or final
+action ID and pairs of code offsets and lengths. Release all scratch
+at synchronous return. The caller retains earlier committed bindings
+if a later transfer field fails.
+
+## Reproduction
+
+Run `./check.sh` with the compiler, Lean checker, pins, caches and
+Rust workspace from PORTING.md. It reharvests the vectors in a private
+copy, checks exact equality, runs all three test arms and Wasm, verifies
+and builds the static library, then runs the Rust suites and bypass
+probes. The last step samples eight kmutate edits per implementation
+file with seed 1153. Logs and audit.tsv are under
+`$CARGO_TARGET_DIR/lower_attributes_check/group`. A successful run
+writes [evidence.json](evidence.json).
+
+`./check.sh replay` needs no Rust source. `./check.sh harvest` writes
+a candidate ledger in scratch. `./check.sh sweep` reruns the sampled
+mutation check. `./check.sh bench` records six alternating optimized
+pairs in [oracle/baseline.json](oracle/baseline.json), with the ordinary
+generated bindings and no tracing.
+
+The oracle has 1,791 lines of Rust, Python, K and JavaScript outside
+the adapter and 1,028 adapter lines, including installer and forwarding
+fragments. There are 969 separate vector rows. These counts exclude
+generated bindings, data files, vendored code and the shell launcher.
+None contributes to ported Rust coverage.
