@@ -129,6 +129,7 @@ def install(src):
                 Ok(Shown::Again)
             }
         }''')
+    body('vulkan/screen.rs','        let mut replies = self.device.poll();','\n    }',P('oracle/adapter/polling.rs').read_text())
     body('vulkan/screen.rs','        if loss.replacements >= 3','\n    }','''        let elapsed=|at|u64::try_from(now.duration_since(at).as_nanos()).unwrap_or(u64::MAX);
         match gn::gn_vulkan_due(loss.replacements.into(),elapsed(loss.since),elapsed(loss.last_try)).unwrap(){
             2=>Err(SURFACE_LOSS.into()),n=>Ok(n==1)
