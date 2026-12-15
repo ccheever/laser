@@ -387,3 +387,16 @@ and repeats the first destruction to check idempotence.
 Two retired-view mutations also survived. The private test now checks
 that restore still includes a replayable command after retirement and
 that even a stale pending bit cannot reactivate delivery to that target.
+
+Four session edits exposed missing assertions. The private replay now
+checks availability through command 86, activation with only one
+condition missing, a stale parent that must publish no context or
+pending call, and callback authority both with and without retention.
+The precedence sequence goes from grant denial to user activation,
+foreground, stale parent, then successful admission.
+
+A trial timer using os.wait4 reported 21,504 KiB for every process.
+The Python parent's pre-exec footprint inflated the Linux measurement.
+The external timer reported 1,536 KiB on the same binary. The benchmark
+now reads GNU time's KiB value on Linux or the maximum resident set
+size in bytes from BSD time on macOS, converting to KiB.

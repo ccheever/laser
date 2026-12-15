@@ -75,16 +75,17 @@ run(laser,'build',lib,'--lean','--release','--emit-abi',work,'--static-lib',work
 if bench:
     (examples/'baseline.rs').write_text('#[path="'+str(work/'origin.rs')+'"] mod native;\n'+Path('oracle/bench.rs').read_text())
     cargo('rustc','--release','--example','baseline','--','-Lnative='+str(work),'-lstatic=origin')
+    # A direct wait4 from Python includes the interpreter's pre-exec
+    # footprint on Linux. Have the small external timer launch the child.
     def sample(arm):
-        # The child emits one integer. wait4 measures this process alone,
-        # excluding earlier builds and the other arm of the benchmark.
-        with subprocess.Popen([target/'release/examples/baseline',arm],stdout=subprocess.PIPE) as p:
-            _,status,usage = os.wait4(p.pid,0)
-            p.returncode = os.waitstatus_to_exitcode(status)
-            if p.returncode:
-                raise subprocess.CalledProcessError(p.returncode,p.args)
-            rss = usage.ru_maxrss
-            return [int(p.stdout.read()), (rss+1023)//1024 if sys.platform=='darwin' else rss]
+        timer = ['time','-l'] if sys.platform=='darwin' else ['time','-f','%M']
+        p = subprocess.run([*timer,target/'release/examples/baseline',arm],
+                           capture_output=True,text=True,check=True,
+                           env={**os.environ,'LC_ALL':'C'})
+        if sys.platform=='darwin':
+            rss = int(re.search(r'(\d+)\s+maximum resident set size',p.stderr)[1])
+            return [int(p.stdout),(rss+1023)//1024]
+        return [int(p.stdout),int(p.stderr)]
     for arm in ['rust','k']:
         sample(arm)
     pairs = [{a:sample(a) for a in (['rust','k'] if i%2 else ['k','rust'])} for i in range(7)]
