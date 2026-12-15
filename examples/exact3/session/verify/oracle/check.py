@@ -54,7 +54,7 @@ def compare():
             observed[key]=observed[key].splitlines()[-1]
             assert observed[key]=='seed 2 restored panics in 6 launches'
         print(key,observed[key],flush=True)
-    entries={'child':['child','child_text','previous','input','record','noted','journal'],'seed':['seed','seed_answer'],'failure_view':['target','guard','witness','release','read'], 'scene':['passed','ancestor','pointer','modal','focus','cover','interactive','scroll','message'],
+    entries={'child':['journal_io','child','child_text','previous','input','record','noted','journal'],'seed':['seed','seed_answer'],'failure_view':['target','guard','witness','release','read'], 'scene':['passed','ancestor','pointer','modal','focus','cover','interactive','scroll','message'],
              'reference':['canonical'],'scan':['scan'],'index':['index','rehash'],
              'inventory':['root','entry','order','static_class','inventory','visit']}
     skipped=[]

@@ -10,7 +10,10 @@ out = Path(sys.argv[1]).resolve()
 from integrate import scene_bridge
 scene_bridge(out)
 os.environ['VFY_BUILD']=str(out)
-tree = Path(os.environ['RUST_TREE'])
+tree = Path(os.environ['RUST_TREE']).resolve()
+os.environ['RUST_TREE']=str(tree)
+if os.environ.get('VFY_ORACLE_TARGET_DIR'):
+    os.environ['CARGO_TARGET_DIR']=os.environ['VFY_ORACLE_TARGET_DIR']
 with (out/'original.rs').open('w') as f:
     for module in ['key','failure_view','seed']:
         path=(tree/'session/verify/src'/(module+'.rs')).resolve()

@@ -182,3 +182,10 @@ time by 22.5% (5.6 to 30.9%, control −2.6%). No claim covers longer files
 or the process round trip. The Debug helper is vendored unchanged from
 kernel/style. Its dependencies are selected by whole function without
 translating identifiers or constants. No new language feature is needed.
+
+The first adapter still chose whether to read and open an environment
+journal. A separate K transition table now requests those effects,
+selects the empty fallback on a failed UTF-8 read and consumes best-effort
+write errors. Added actual missing-path, directory, invalid UTF-8 and
+malformed-key cases to the oracle. Counterexamples for the earlier
+unguarded ready-line trim now include a whitespace-only response.

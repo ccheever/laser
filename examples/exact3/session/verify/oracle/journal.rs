@@ -127,9 +127,28 @@ fn generated() {
 }
 pub fn run() {
     subprocess();
+    std::env::remove_var(original::JOURNAL);
+    let empty = k::Journal::from_env().unwrap();
+    empty.done();
+    assert!(empty.ended("x").is_none());
     let dir = crate::replay::fresh().unwrap();
     let at = dir.join("journal");
     assert_eq!(original::JOURNAL, k::JOURNAL);
+    std::env::set_var(original::JOURNAL, &dir);
+    let err = original::Journal::from_env().err().unwrap();
+    assert_eq!(k::Journal::from_env().err().unwrap(), err);
+    std::env::set_var(original::JOURNAL, &at);
+    let fresh = k::Journal::from_env().unwrap();
+    assert!(at.exists());
+    drop(fresh);
+    fs::write(&at, [255]).unwrap();
+    assert!(original::Journal::from_env().is_ok());
+    assert!(k::Journal::from_env().is_ok());
+    fs::write(&at, "ended\tx\tbad\t\t").unwrap();
+    assert_eq!(
+        original::Journal::from_env().err().unwrap(),
+        k::Journal::from_env().err().unwrap()
+    );
     std::env::set_var(original::JOURNAL, &at);
     for src in [
         "",

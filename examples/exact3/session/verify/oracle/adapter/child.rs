@@ -58,18 +58,49 @@ fn text(op: u32, run: u64, a: &str, b: &str, c: &str) -> String {
 }
 impl Journal {
     pub fn from_env() -> Result<Journal, String> {
-        let Some(path) = std::env::var_os(JOURNAL) else {
-            return Ok(Self::default());
-        };
-        let mut j = Self::parse(&std::fs::read_to_string(&path).unwrap_or_default())?;
-        j.file = Some(
-            OpenOptions::new()
-                .append(true)
-                .create(true)
-                .open(path)
-                .map_err(|e| text(35, 0, &e.to_string(), "", ""))?,
-        );
-        Ok(j)
+        let (mut journal, mut error) = (Self::default(), None);
+        let (mut path, mut data) = (None, None);
+        let mut op = vfy::vfy_journal_io(0, true).unwrap();
+        loop {
+            let ok = match op {
+                1 => {
+                    path = std::env::var_os(JOURNAL);
+                    path.is_some()
+                }
+                2 => {
+                    data = std::fs::read_to_string(path.as_ref().unwrap()).ok();
+                    data.is_some()
+                }
+                3 | 4 => match Self::parse(if op == 3 { data.as_ref().unwrap() } else { "" }) {
+                    Ok(j) => {
+                        journal = j;
+                        true
+                    }
+                    Err(e) => {
+                        error = Some(e);
+                        false
+                    }
+                },
+                5 => match OpenOptions::new()
+                    .append(true)
+                    .create(true)
+                    .open(path.as_ref().unwrap())
+                {
+                    Ok(f) => {
+                        journal.file = Some(f);
+                        true
+                    }
+                    Err(e) => {
+                        error = Some(text(35, 0, &e.to_string(), "", ""));
+                        false
+                    }
+                },
+                6 => return Ok(journal),
+                7 => return Err(error.unwrap()),
+                _ => unreachable!(),
+            };
+            op = vfy::vfy_journal_io(op, ok).unwrap()
+        }
     }
     pub(super) fn parse(data: &str) -> Result<Journal, String> {
         let mut j = Self::default();
@@ -108,9 +139,12 @@ impl Journal {
         }
     }
     fn write(&self, line: String) {
-        if let Some(mut f) = self.file.as_ref() {
-            let _ = writeln!(f, "{line}");
+        let mut op = vfy::vfy_journal_io(6, self.file.is_some()).unwrap();
+        if op == 8 {
+            let mut f = self.file.as_ref().unwrap();
+            op = vfy::vfy_journal_io(op, writeln!(f, "{line}").is_ok()).unwrap();
         }
+        assert_eq!(op, 9);
     }
     pub fn panicked(&self, path: &str) -> Option<&String> {
         previous(&self.panics, path)

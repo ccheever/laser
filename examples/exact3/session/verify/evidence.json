@@ -3,7 +3,7 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "9c9baec31a30ae4018314fdd56b0b2ff3d36e588f1d14584fbb7a8841cdf641b",
+  "source_sha256": "37af741862a46d1896c8e6ac92ee9a9a515b312ba921db82771d3270ae80105b",
   "rung1": {
     "laser build --release --lean": {
       "lean_approved": 675,
@@ -20,7 +20,7 @@
   },
   "rung2": {
     "laser test": {
-      "passed": 512,
+      "passed": 513,
       "failed": 0,
       "fuel_exhausted": 0,
       "arms": [
@@ -29,8 +29,9 @@
         "pilot"
       ]
     },
-    "node oracle/wasm.js": 512,
+    "node oracle/wasm.js": 513,
     "python3 oracle/cargo.py + reference": {
+      "journal_io": 0,
       "seed": 15,
       "failure_view": 45,
       "canonical": 130,
@@ -51,6 +52,7 @@
       "scene": "scroll 1000000"
     },
     "bypasses_refused": [
+      "vfy_journal_io",
       "vfy_child",
       "vfy_child_text",
       "vfy_previous",
@@ -86,51 +88,7 @@
       "vfy_visit"
     ],
     "forced_digest_mutant_refused": true,
-    "archived_kmutate": 324
+    "archived_kmutate": 364
   },
-  "rung3": {
-    "cargo build --offline --locked -p exact-cli --bins": {
-      "exit": 0,
-      "passed": 0,
-      "failed": 0,
-      "ignored": 0,
-      "errors": [],
-      "failures": []
-    },
-    "cargo test --offline --locked --no-fail-fast -p exact-session-verify": {
-      "exit": 101,
-      "passed": 114,
-      "failed": 6,
-      "ignored": 16,
-      "errors": [
-        "error: test failed, to rerun pass `-p exact-session-verify --test cli`",
-        "error: test failed, to rerun pass `-p exact-session-verify --test exact_state`",
-        "error: test failed, to rerun pass `-p exact-session-verify --test footprints_and_certify`",
-        "error: test failed, to rerun pass `-p exact-session-verify --test id_and_enum`",
-        "error: test failed, to rerun pass `-p exact-session-verify --test verify`",
-        "error: 5 targets failed:"
-      ],
-      "failures": [
-        "seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch",
-        "seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs",
-        "closed_statics_and_thread_local_inventory_covers_five_crates",
-        "q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier",
-        "notes_dropped_save_guards_are_caught",
-        "notes_reaches_each_route_and_names_each_control"
-      ]
-    },
-    "cargo test --offline --locked --no-fail-fast -p exact-cli": {
-      "exit": 101,
-      "passed": 166,
-      "failed": 1,
-      "ignored": 0,
-      "errors": [
-        "error: test failed, to rerun pass `-p exact-cli --test fixtures`",
-        "error: 1 target failed:"
-      ],
-      "failures": [
-        "every_cli_id_is_produced_by_its_fixture"
-      ]
-    }
-  }
+  "rung3": null
 }

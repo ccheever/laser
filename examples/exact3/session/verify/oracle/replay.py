@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 
 groups = {
+    'journal_io':['journal_io.lsrk'],
     'seed':['seed.lsrk'],
     'failure_view':['failure_view.lsrk'],
     'canonical':['vendor/base/digest.lsrk','canonical.lsrk'],

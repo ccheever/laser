@@ -68,8 +68,8 @@ The ABI uses u32 lengths for individual payloads and the packed path list.
 Aggregate state bytes are separate loans. Greater-than-u32 objects are
 outside the tested range. The host retains physical allocations and
 translates typed Rust results. The adapter has no serde derives. The
-oracle contains 1397 Rust lines and 483 Python and JavaScript lines. The
-adapter contains 1148 Rust lines before generated bindings and constants.
+oracle contains 1416 Rust lines and 487 Python and JavaScript lines. The
+adapter contains 1182 Rust lines before generated bindings and constants.
 None counts toward coverage.
 
 `./check.sh differential` runs through rung 2. The default command also
@@ -150,3 +150,10 @@ unchanged to the scratch adapter. Run replay child for mutations. Debug
 quoting uses the unchanged kernel/style debug code and its escape data.
 The join selects ks_append and the two required num writer functions
 from the vendored files. The quote helper receives validated strings.
+
+The journal_io group covers optional environment selection, read fallback,
+parse before open, append with creation and best-effort line writes. Its
+file-system cases run as part of the child oracle. It has a separate
+mutation group and no extra JSON rows. Set VFY_ORACLE_TARGET_DIR to a
+separate writable cache if building multiple workspace copies on this
+machine. A shared Cargo target can invalidate artifacts during tests.
