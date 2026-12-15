@@ -315,3 +315,16 @@ price events, ranking calls and package queries. The combined evidence
 now includes both refusals of the exact trigger case with one K call
 bypassed at a time. Six rows cover 2,113 Rust lines at rung 2. Seven
 rows remain at zero. The other writers have no coverage table here yet.
+
+## One native adapter run
+
+The joined compiler emits a separate binding module for each member.
+Use abi/schedule.rs and abi/units.rs from that build. The scheduler
+installer links the single combined archive under its expected name.
+The units installer adds no second link. A cold trial passed all 16
+original tests and two contracts in a single process. The trace counted
+508 next calls and 45 dependency lookups including the contract.
+Turning off next_counted failed the scheduler contract. Turning off
+trigger_step failed the original dead-trigger test. The complete root
+command now repeats this after both group checks and the Wasm replay.
+It still covers a subset of the crate. There is no dependent claim.

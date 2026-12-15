@@ -40,13 +40,17 @@ def driver(run,tree,work,path,mode):
                          'game_path','literal','read_only_prepare'])
 
 
-def adapter(run,tree,work,path,cargo,filters):
-    dest = work/'adapter'
+def prepare_adapter(tree,dest):
     fixture.overlay(tree,dest,True)
     budget.adapter(dest)
     rank.adapter(dest)
     graph.adapter(dest)
     triggers.adapter(dest)
+
+
+def adapter(run,tree,work,path,cargo,filters):
+    dest = work/'adapter'
+    prepare_adapter(tree,dest)
     fixture.link(dest,path)
     contract = 'units::lo_contract'
     cmd = cargo+filters+[contract,'--test-threads=1']

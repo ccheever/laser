@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import native
 
 
 def inventory():
@@ -144,7 +145,7 @@ def combined(run, evidence, work, launch=True):
             hooks[group] = group_source(folder, group, paths)
         assert 'schedule' in hooks
         report.update(probe(folder, hooks))
-        for kind, args in [('native', ['--static-lib', 'libloop.a']),
+        for kind, args in [('native', ['--static-lib', 'libloop.a','--emit-abi','abi']),
                            ('wasm32', ['--target=wasm32','-o','loop.wasm'])]:
             cmd = [laser, 'build','combined.lsrk','--release','--lean',*args,'--json']
             result = json.loads(run(cmd, cwd=folder))
@@ -178,6 +179,12 @@ def combined(run, evidence, work, launch=True):
                        'units/oracle/triggers.jsonl']
             report['trigger_runs'] = int(run(trigger))
             report['wasm_validation'].append('node units/oracle/triggers.js loop.wasm both units/oracle/triggers.jsonl')
+        if launch and 'units' in hooks and 'units' not in failed:
+            unit = report['checks']['units']['evidence']
+            assert unit['passed'] and unit['laser']==evidence['laser'] and unit['exact3']==evidence['exact3']
+            cases = set(evidence['stock']['cases']+unit['adapter']['cases'])
+            cases.add(evidence['rung3']['contract'])
+            report['adapter'] = native.combined(run, work, folder, cases)
         print('Joined', list(hooks), report['records'], 'records,', report['fields'], 'fields,',
               report['observations'], 'scheduler observations', flush=True)
     if failed:

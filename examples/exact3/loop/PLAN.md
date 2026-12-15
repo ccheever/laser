@@ -156,7 +156,11 @@ in NOTES.md. Keep the group's standalone test harness separate.
 The combined graph builds as a native static library and a Wasm module
 with Lean. The driver runs the three test arms, invokes the record probe
 on Wasm and compares the scheduler and unit vectors through that same
-combined Wasm. The record checks are test-only. They do not establish that the
+combined Wasm. Generate bindings for both lead modules from the native
+graph. In a separate indexed workspace install both adapters over the
+same static library, run the union of their original cases and both
+contracts, then disable one operation per group and require failure.
+The record checks are test-only. They do not establish that the
 other groups' business operations call one another at run time.
 
 ### Update 4 and typed collections
