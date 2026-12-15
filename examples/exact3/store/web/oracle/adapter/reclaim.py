@@ -84,3 +84,15 @@ fn walk_through<'a>(n:usize,b:&[u8],key:impl Fn(usize)->&'a [u8])->usize{
     }
 }
 """)
+    here=Path(__file__).parent
+    s=forward(path.read_text(),{"read_tails":(here/"slice_tails.rs").read_text()})
+    s=s.replace("use std::collections::BTreeSet;","")
+    start=s.index("        let output: BTreeSet")
+    end=s.index("        let (mut runs",start)
+    s=s[:start]+"        let output=SlicePlaces::new(&written.output);\n"+s[end:]
+    start=s.index("            let taken_places: BTreeSet")
+    end=s.index("            if let Some(rest) = rest",start)
+    s=s[:start]+(here/"slice_edit.rs").read_text()+s[end:]
+    s=s.replace("let to = job.from + runs.len();","let to=crate::k::sw_slice_more(written.stopped.is_some(),job.from as u32,runs.len() as u32).unwrap() as usize;")
+    s=s.replace("Some(after) if to > job.from","Some(after) if to!=u32::MAX as usize")
+    path.write_text(s+"\n"+(here/"slice_places.rs").read_text())

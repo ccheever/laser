@@ -15,7 +15,7 @@ import subprocess as sp
 import sys
 
 lane = Path(os.environ["LANE_ROOT"])
-d = lane / "scratch/web"
+d = lane / "scratch" / ("web-"+os.environ["K_PIN"][:8])
 d.mkdir(exist_ok=True)
 laser = os.environ["LASER"]
 def current_pin():
@@ -166,6 +166,10 @@ list_file.write_text(original_list.replace('#[cfg(any(test, feature = "observe")
 (space/"clean_meter.rs").write_text("#[derive(Default,Copy,Clone)]\n"+counts+
     "\nstruct Meter {counts:std::cell::Cell<Counts>}\nimpl Meter {\n"+methods+"\n}\n")
 env.update(SW_CLEAN_METER=str(space/"clean_meter.rs"))
+# The private merge recorder supplies a forwarding Table that
+# records the edits and invokes the original Table::rewrite.
+slice_file=native/"runs/slice.rs"
+slice_file.write_text(slice_file.read_text().replace("use super::super::parts::table::Table;", ""))
 for mod,observer in [("mod","native_vectors"),("spare","spare_vectors"),("slice","slice_vectors"),("read","window_vectors"),("blocks","block_vectors"),("values","value_vectors"),("read/chain","walk_vectors"),("list","list_vectors"),("clean","clean_vectors"),("hold","hold_vectors"),("relocate","movement_vectors"),("walk","merge_vectors"),("budget","job_vectors"),("write","append_vectors")]:
     with (native/"runs"/(mod+".rs")).open("a") as f:
         f.write('\ninclude!("'+str(Path("oracle",observer+".rs").resolve())+'");\n')
@@ -232,14 +236,19 @@ def slice_for_mutation(program,cases):
     chunks=re.split(r"(?m)(?=^(?:@export_abi\n)?(?:pub )?fn |^(?:const|record|sum) )",
                     program.replace("@export_abi\n",""))
     need=set(re.findall(r"\b(\w+)\(",cases))
-    kept=[]
-    for chunk in reversed(chunks):
-        fn=re.match(r"(?:pub )?fn (\w+)",chunk)
-        if fn and fn[1] not in need:
-            continue
-        kept.append(chunk)
-        need.update(re.findall(r"\b(\w+)\(",chunk))
-    return "".join(reversed(kept))+cases
+    # Resolve forward references too. The joined writer and slice
+    # cursors can share a page map declared later in the program.
+    decl=re.compile(r"(?:pub )?fn (\w+)")
+    items=[(decl.match(chunk),chunk) for chunk in chunks]
+    bodies={m[1]:body for m,body in items if m}
+    pending=list(need)
+    while pending:
+        body=bodies.get(pending.pop(),"")
+        for name in re.findall(r"\b(\w+)\(",body):
+            if name not in need:
+                need.add(name)
+                pending.append(name)
+    return "".join(body for m,body in items if not m or m[1] in need)+cases
 
 
 def inventory():
@@ -373,8 +382,8 @@ def check():
     for path in dependent.rglob("*.rs"):
         assert path.read_bytes()==(tree/"store/web-host"/path.relative_to(dependent)).read_bytes()
     info=proof["rung3"]
-    info.update(workspace="$LANE_ROOT/scratch/web/overlay",adapter="oracle/adapter",
-                scope="Detached value reads, writes and credits, cleaning turns, publication and list page accounting, multipart checksums, block charges and promotion, list read and rebuild, append placement, exclusive clock, driver and job profiles, point batch requests, inventory filtering, job pin hash and pending page stack, read completion, staging registry, native list fullness, held write queue, value relocation, component merge, cleaning choices and merge slices, run-file list pages and packing, observer span counters, detached pointers and extent plans, listed part walks, writer statistics, directory admission and publication, destruction, native block hash and eviction, decoded-page cache, read windows, staging, job policy, call budgets, directory leases, epoch fencing, file requests, commit decisions, append publication, read batch compaction, heap order, bounded scan merging, quota, inventory, job selection, freeze and replay triggers, run index decoding, filters, open, cache, index builder, point batches and native pointer rows, native group framing, copies, settlement, packet and chain replay, part planning, cutting, queued output, page traversal and rewrite, family storage, rows, manifest I/O loop, log validation, head, initialization, repair, framing, codecs, options and native slot selection. Other paths remain Rust.")
+    info.update(workspace=f"$LANE_ROOT/scratch/{d.name}/overlay",adapter="oracle/adapter",
+                scope="Slice rewrite decisions, detached value reads, writes and credits, cleaning turns, publication and list page accounting, multipart checksums, block charges and promotion, list read and rebuild, append placement, exclusive clock, driver and job profiles, point batch requests, inventory filtering, job pin hash and pending page stack, read completion, staging registry, native list fullness, held write queue, value relocation, component merge, cleaning choices and merge slices, run-file list pages and packing, observer span counters, detached pointers and extent plans, listed part walks, writer statistics, directory admission and publication, destruction, native block hash and eviction, decoded-page cache, read windows, staging, job policy, call budgets, directory leases, epoch fencing, file requests, commit decisions, append publication, read batch compaction, heap order, bounded scan merging, quota, inventory, job selection, freeze and replay triggers, run index decoding, filters, open, cache, index builder, point batches and native pointer rows, native group framing, copies, settlement, packet and chain replay, part planning, cutting, queued output, page traversal and rewrite, family storage, rows, manifest I/O loop, log validation, head, initialization, repair, framing, codecs, options and native slot selection. Other paths remain Rust.")
     log=run("rung3","cargo","test","--offline","--locked","--release","-p",
             "exact-store-web","-p","exact-store-web-host","--","--test-threads=2",cwd=tree)
     (d/"integrated.log").write_text(log)

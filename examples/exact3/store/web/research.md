@@ -745,3 +745,29 @@ passed 456 and 457 cases respectively in scratch/valabi1.log.
 This run spanned a compiler rollout. The recorded 3,717 native
 and 3,716 Wasm approvals of 5,970 are provisional. A new complete
 run checks the whole program on one pin.
+
+## Suspended merge edits and compiler update 4
+
+[observed] The first merge recorder inferred entry reuse from
+root address reuse. Even an empty edit to a single leaf writes
+a root. All arms disagreed with that inference in 12 of 40
+cases (scratch/slprobe1.log). A forwarding table now captures
+the original remove and insert loans, then invokes Rust's actual
+rewrite. Replay also compares the readers still cached after
+the splice and the new interval of the suspended merge.
+
+[observed] An input count mutation survived when the shorter
+slice never exhausted its inputs before the starts vector. A
+non-crossing case with two lists and three starts catches it.
+The mutation selector also dropped calls to the job map declared
+later in the join, giving LSR0102 in slmut2.log. It now takes
+transitive callees in both directions. All 40 cases passed
+on the three native arms and all 18 mutations produced failing
+tests (slprobe2.log and slmut3.log). On 9d7587d8 both targets
+approved 3,721 sites of 5,984. Full integration is separate.
+
+[observed] The 5fbd3e78 run on 2f0700f0 crossed a pin change
+during the scheduled suite. It cannot publish a proof on the
+new pin. The gate now puts each compiler's logs in a different
+scratch directory. The local integration ref still pointed to
+75f76676 and did not contain 9d7587d8 at the time of this run.

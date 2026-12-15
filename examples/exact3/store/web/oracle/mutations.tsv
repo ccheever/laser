@@ -950,3 +950,21 @@ valueborrow	valueExpected	unchecked or actual==expected	unchecked or actual!=exp
 valuejoins	valueJoinGap	limits[0]=4096	limits[0]=0
 valuejoins	valueJoinBudget	limits[1]=window+window/4	limits[1]=window
 valuejoins	valueJoinAlone	return not alone	return alone
+slicecopy	slicePlaces	if n>pins.len/4	if n>=pins.len/4
+slicecopy	sliceHashFile	as_u32(places[i*2])	as_u32(places[i*2])+1
+slicecopy	sliceHashOffset	offset: places[i*2+1]	offset: places[i*2]
+slicecopy	sliceWhole	if whole: return 0	if not whole: return 0
+slicecopy	sliceOldest	if oldest and moved: return 0	if moved: return 0
+slicecopy	sliceKeepReader	if moved or (tail	if not moved or (tail
+slicecopy	sliceTailReader	tail==as_u64(file)+1	tail==as_u64(file)
+slicecopy	sliceTailRange	within==offset	within!=offset
+slicecopy	sliceOldOutput	if not oldest: return 0	if oldest: return 0
+slicecopy	sliceNewOutput	offset:)!=SW_NONE: return 1	offset:)!=SW_NONE: return 2
+slicecopy	sliceResumeEmpty	if not stopped or kept==0	if not stopped and kept==0
+slicecopy	sliceKept	return start+kept	return kept
+slicetail	sliceStopped	if not stopped or whole or	if stopped or whole or
+slicetail	sliceInputLimit	finished>=lists or finished>=starts	finished>lists or finished>=starts
+slicetail	sliceStartLimit	finished>=lists or finished>=starts	finished>=lists or finished>starts
+slicetail	sliceNext	return finished	return finished+1
+slicetail	sliceRead	if not crosses: return 0	if crosses: return 0
+slicetail	sliceBlocked	if not ready: return 1	if ready: return 1

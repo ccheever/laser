@@ -173,9 +173,9 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-The Rust harness has 9,164 lines and the benchmark has 32. The adapter
-has 5,776 lines including its overlay scripts. Python and JS runners
-add 573 lines. K replay helpers use 1,418 lines. These counts exclude
+The Rust harness has 9,356 lines and the benchmark has 32. The adapter
+has 5,846 lines including its overlay scripts. Python and JS runners
+add 582 lines. K replay helpers use 1,418 lines. These counts exclude
 generated bindings, generated vectors and the mutation manifest.
 
 For the manifest pair K drives slot order, bounded length requests,
@@ -495,8 +495,12 @@ K checks a merge's input interval against the suspended one and
 searches the frozen keys and each input for the restart position.
 The last part that starts at or before the boundary may still
 straddle it. K computes the remaining shape with the same counters
-as a fresh part. Rust supplies the remaining rows and holds the
-pending writer.
+as a fresh part. K requests each outstanding tail and keeps
+a reader across an incomplete call. It indexes the slice output
+and the oldest input by file and offset. K decides which keys
+to remove, which readers to release, which parts to insert and
+whether a merge remains suspended. Rust supplies row and table
+loans, holds the pending writer and applies the splice.
 
 Seven test files supply fixtures or register modules and contain
 no independent test functions. Their evidence names consumers in
