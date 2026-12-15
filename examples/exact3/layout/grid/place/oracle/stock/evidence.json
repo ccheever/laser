@@ -11,11 +11,16 @@
     "printenv K_PIN",
     "printenv EXACT3_PIN",
     "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-    "rustc $CARGO_TARGET_DIR/grid-place-kagi12nr/place/oracle/stock/boundaries.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/boundaries",
+    "rustc $CARGO_TARGET_DIR/grid-place-u0xsbea0/place/oracle/stock/boundaries.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/boundaries",
     "$WORK/boundaries",
     "$LASER test $WORK/stock.lsrk --json",
     "$LASER build $WORK/stock.lsrk --target=wasm32 --lean --release -o $WORK/stock.wasm",
-    "node oracle/stock/wasm.js $WORK/stock.wasm 570"
+    "node oracle/stock/wasm.js $WORK/stock.wasm 578",
+    "$LASER test $WORK/audit.lsrk --json",
+    "$LASER test $WORK/audit.lsrk --json",
+    "$LASER test $WORK/audit.lsrk --json",
+    "$LASER test $WORK/audit.lsrk --json",
+    "$LASER test $WORK/audit.lsrk --json"
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "harvest": {
@@ -30,10 +35,11 @@
   },
   "steps": 31167,
   "sha256": "d73b93b347c8c9f967a132cc5a88615f0ee0c81afb7f6ba1d0dd7fa962447a07",
-  "repeat_boundaries": 11,
+  "repeat_boundaries": 14,
+  "extent_boundaries": 5,
   "stock": {
     "ok": true,
-    "passed": 98,
+    "passed": 106,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -43,7 +49,25 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 10685.091
+    "elapsed_ms": 27741.136
   },
-  "wasm": 570
+  "wasm": 578,
+  "audit_controls": {
+    "A7": {
+      "domain": "K presence flag only",
+      "failed": 1
+    },
+    "A9": {
+      "domain": "private Rust geometry",
+      "failed": 1
+    },
+    "A10": {
+      "domain": "K host lengths",
+      "failed": 1
+    },
+    "A12-edge": {
+      "domain": "Rust extent_after",
+      "failed": 2
+    }
+  }
 }

@@ -1,0 +1,80 @@
+// Test both signed guards at zero and the exact endpoints of checked sums.
+// A width of i64::MAX always exceeds a u32 track limit.
+pub fn test_gd_extent_equalities() -> bool:
+	for i in 0..<3:
+		let delta=as_i64(i)-1
+		let v=gd_extent_after(first: 0, end: 1+delta, start: 0, span: 1, maximum: 3)
+		var expected: i64=1
+		if delta==1: expected=2
+		if v.tag!=1 or v.value!=expected: return false
+		let zero=gd_extent_after(first: 0, end: 0, start: 0, span: delta, maximum: 1)
+		if zero.tag!=1: return false
+		let huge=gd_extent_after(first: delta, end: GD_COORD_MAX, start: 1, span: 0, maximum: 4294967295)
+		if huge.tag!=3: return false
+		let edge=gd_extent_after(first: -1, end: GD_COORD_MAX-1+delta, start: 1, span: 0, maximum: 4294967295)
+		if edge.tag!=3: return false
+	let hi=gd_extent_after(first: GD_COORD_MAX, end: GD_COORD_MAX, start: GD_COORD_MAX, span: 0, maximum: 0)
+	let lo=gd_extent_after(first: GD_COORD_MIN, end: GD_COORD_MIN, start: GD_COORD_MIN, span: 0, maximum: 0)
+	return hi.tag==1 and hi.value==GD_COORD_MAX and lo.tag==1 and lo.value==GD_COORD_MIN
+
+// Exercise the equality between the incoming start and the old minimum,
+// and between the new automatic span and the old maximum.
+fn gd_neighbor_gather(i: u32) -> bool:
+	facets fuel
+	var s=gd_place_new(i: 2, b: 2, maximum: 8, column: false, dense: false)
+	s.auto_span=2
+	var entries: Arena[GdPlaceEntry]=arena_new(0)
+	var oof: Arena[u64]=arena_new(0)
+	var heap: Arena[GdRank]=arena_new(0)
+	var zeros: Arena[u32]=arena_new(0)
+	var data: FixedArray[u64,13]=fixed_new()
+	data[0]=2
+	data[5]=1
+	data[6]=as_u64(i)
+	let neg: i64=-4
+	if i==0: data[6]=as_u64(neg)
+	if gd_place_gather(edit s:, data: data.as_slice(), edit entries:, edit oof:, edit heap:, edit zeros:)!=0: return false
+	if i==0 and s.first_i!=-1: return false
+	if i!=0 and s.first_i!=0: return false
+	data[5]=2
+	data[6]=as_u64(i+1)
+	if gd_place_gather(edit s:, data: data.as_slice(), edit entries:, edit oof:, edit heap:, edit zeros:)!=0: return false
+	if i==2 and s.auto_span!=3: return false
+	if i!=2 and s.auto_span!=2: return false
+	return true
+
+pub fn test_gd_gather_equalities() -> bool:
+	facets fuel
+	return gd_neighbor_gather(i: 0) and gd_neighbor_gather(i: 1) and gd_neighbor_gather(i: 2)
+
+fn gd_neighbor_lock(i: u32) -> bool:
+	facets fuel
+	var table: Arena[u32]=arena_new(0)
+	var values: Arena[GdCursorValue]=arena_new(0)
+	var s=gd_place_new(i: 0, b: 0, maximum: 8, column: false, dense: false)
+	let key=gd_cursor_line(kind: GD_CURSOR_LOCK, line: 1)
+	if not gd_cursor_put(edit s:, edit table:, edit values:, key:, minor: 2, major: 0): return false
+	if not gd_cursor_put(edit s:, edit table:, edit values:, key:, minor: as_i64(i+1), major: 0): return false
+	let v=values.at(0)
+	if s.cursors!=1 or values.len!=1: return false
+	if i==2 and v.minor!=3: return false
+	if i!=2 and v.minor!=2: return false
+	return true
+
+pub fn test_gd_lock_equalities() -> bool:
+	facets fuel
+	return gd_neighbor_lock(i: 0) and gd_neighbor_lock(i: 1) and gd_neighbor_lock(i: 2)
+
+pub fn test_gd_repeat_equalities() -> bool:
+	for i in 0..<3:
+		var plan=gd_repeat_plan_default()
+		var axis=GdRepeatAxis(present: 1, fixed: 4095+i, at: 0, tracks: 1, has_basis: 1, basis: 128, minimum: 0, maximum: 128)
+		let status=gd_repeat_request(plan:, axis:, counting: false).status
+		if i==0 and status!=GD_REPEAT_RESOLVE: return false
+		if i!=0 and status!=GD_REPEAT_LIMIT: return false
+		axis.fixed=0
+		let q=gd_repeat_request(plan:, axis:, counting: false)
+		if gd_repeat_plan_step(edit plan:, axis:, q:, gap_raw: as_i32(i)-1, pixels: 64, valid: true)!=GD_REPEAT_MORE: return false
+		if i==2 and plan.repeat_size!=65: return false
+		if i!=2 and plan.repeat_size!=64: return false
+	return true

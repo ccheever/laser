@@ -35,7 +35,24 @@
   "owner_cycles": 243,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "prefixes": [
-    "dense=false, prefixes=225, mismatches=0, max=90",
-    "dense=true, prefixes=215, mismatches=0, max=90"
+    "dense=false, column=false, mask=3, children=36, refused=false, prefixes=225, mismatches=0, max=90",
+    "dense=true, column=false, mask=3, children=36, refused=false, prefixes=215, mismatches=0, max=90",
+    "dense=false, column=true, mask=3, children=36, refused=false, prefixes=225, mismatches=0, max=77",
+    "dense=true, column=true, mask=3, children=36, refused=false, prefixes=215, mismatches=0, max=77",
+    "dense=false, column=false, mask=1, children=36, refused=false, prefixes=225, mismatches=0, max=64",
+    "dense=true, column=false, mask=1, children=36, refused=false, prefixes=215, mismatches=0, max=64",
+    "dense=false, column=false, mask=2, children=36, refused=false, prefixes=225, mismatches=0, max=52",
+    "dense=true, column=false, mask=2, children=36, refused=false, prefixes=215, mismatches=0, max=52",
+    "dense=false, column=false, mask=0, children=36, refused=false, prefixes=225, mismatches=0, max=37",
+    "dense=true, column=false, mask=0, children=36, refused=false, prefixes=215, mismatches=0, max=37",
+    "dense=false, column=false, mask=0, children=8, refused=true, prefixes=10, mismatches=0, max=0",
+    "dense=true, column=false, mask=0, children=8, refused=true, prefixes=10, mismatches=0, max=0",
+    "dense=false, column=false, mask=0, children=9, refused=true, prefixes=11, mismatches=0, max=0",
+    "dense=true, column=false, mask=0, children=9, refused=true, prefixes=11, mismatches=0, max=0",
+    "dense=false, column=false, mask=0, children=10, refused=true, prefixes=12, mismatches=0, max=10",
+    "dense=true, column=false, mask=0, children=10, refused=true, prefixes=12, mismatches=0, max=10",
+    "dense=false, column=false, mask=3, children=80, refused=false, prefixes=329, mismatches=0, max=97",
+    "dense=true, column=false, mask=3, children=80, refused=false, prefixes=329, mismatches=0, max=97",
+    "total=2924, mismatches=0"
   ]
 }

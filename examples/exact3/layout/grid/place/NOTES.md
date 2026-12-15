@@ -66,8 +66,11 @@ and consumers of repeat.lsrk after integration. If adopting the retirement
 fix, recheck cancellation, restore the complete row and omit the partial
 manifest entry.
 
-In scratch the proposal validated all 22 Rust files and reran the group.
-The fresh report matched the expected summary and all four library and
-binding files reached the parent staging directory. The separate parent
-mutation audit still lacks a sample for simple/scan.lsrk. That file and
-the parent evidence are outside this group.
+Before the latest merge, the staged proposal validated all 22 Rust
+files and collected the fresh report and all four ABI artifacts.
+At 49a000de2 the patch still applies in scratch. The two place rows
+are unique there and pass the path and line checks. The full parent
+inventory now stops at `('layout/grid/src/geometry.rs', 'status')`
+before reaching place. The parent and geometry manifests also disagree
+on the geometry rung and style notes. The parent sample lacks
+geometry/live.lsrk and simple/scan.lsrk. These are separate lead issues.

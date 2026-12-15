@@ -1,0 +1,65 @@
+{
+  "unchanged": 4,
+  "equivalent": [
+    {
+      "file": "lines.lsrk",
+      "line": 76,
+      "changed": "if span>=0 and start>GD_COORD_MAX-span: return refusal",
+      "passed": 4
+    },
+    {
+      "file": "lines.lsrk",
+      "line": 77,
+      "changed": "if span<=0 and start<GD_COORD_MIN-span: return refusal",
+      "passed": 4
+    },
+    {
+      "file": "lines.lsrk",
+      "line": 79,
+      "changed": "if end>=high: high=end",
+      "passed": 4
+    },
+    {
+      "file": "lines.lsrk",
+      "line": 82,
+      "changed": "if low<=0 and high>GD_COORD_MAX+low: return refusal",
+      "passed": 4
+    },
+    {
+      "file": "lines.lsrk",
+      "line": 82,
+      "changed": "if low<0 and high>=GD_COORD_MAX+low: return refusal",
+      "passed": 4
+    },
+    {
+      "file": "order.lsrk",
+      "line": 148,
+      "changed": "if i.first<=s.first_i: s.first_i=i.first",
+      "passed": 4
+    },
+    {
+      "file": "order.lsrk",
+      "line": 149,
+      "changed": "else if not s.column and i.last>=s.auto_span: s.auto_span=i.last",
+      "passed": 4
+    },
+    {
+      "file": "cursors.lsrk",
+      "line": 82,
+      "changed": "if minor>=v.minor: v.minor=minor",
+      "passed": 4
+    },
+    {
+      "file": "repeat.lsrk",
+      "line": 40,
+      "changed": "if axis.fixed>=GD_MAX_GRID_TRACKS: return q",
+      "passed": 4
+    },
+    {
+      "file": "repeat.lsrk",
+      "line": 72,
+      "changed": "if gap<=0: gap=0",
+      "passed": 4
+    }
+  ]
+}
