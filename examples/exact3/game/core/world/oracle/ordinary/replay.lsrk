@@ -40,7 +40,7 @@ fn gc_ordinary_shown(edit rows, edit prior, edit published: Slice[u32], input: S
 			else:
 				if gc_twin_ordinary(edit rows:, edit a:, layout:, tick: now, edit watch:)==GS_NONE: return 6
 			now+=1
-		let count=gc_twin_present(rows:, high: a.len, edit prior:, edit published:)
+		let count=gc_twin_publish_shown(rows:, high: a.len, edit prior:, edit published:)
 		if count==GS_NONE or count!=expected or count>(input.len-pos)/20: return 7+i
 		for j in 0..<(5*count):
 			if input.read_u32_le(pos)!=published[j]: return pos+1
