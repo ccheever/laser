@@ -457,5 +457,127 @@
       6760,
       "f061df944c653f1c8118b3415eb5808a2e49b5dd2f7f8c0b9b605da1d2e7df7d"
     ]
+  },
+  "reframing": {
+    "reframing_tests::a_cloned_frame_samples_the_world_it_is_given": [
+      1100,
+      "dd48dc517d6a56cfc7d2a59008f246358c5801e044de88316c94eb6aa1603fca"
+    ],
+    "reframing_tests::a_moving_frame_rests_on_its_shown_camera_when_its_last_target_disappears": [
+      1344,
+      "760d1384cc3e3501b44b179285143b65e1cff130d3acd6b64da8c9c38f6588e2"
+    ],
+    "reframing_tests::a_pending_blend_cut_waits_for_the_next_step": [
+      632,
+      "b65617011ee7e6cf3646d3bf44ca0d1485c5b571a63dc24fec56dc62ca52f9f7"
+    ],
+    "reframing_tests::a_rig_given_another_world_at_an_equal_tick_and_revision_reads_that_world": [
+      2084,
+      "a17aed0149aa6fc2059c50620473a8ed88805321fd88ffa39118522cf4efb1bb"
+    ],
+    "reframing_tests::an_attached_orbit_reframes_same_tick_wall_edits_at_the_same_geometry": [
+      352,
+      "ab75a079496e168f98dd6af944ec8dcdd2434a7a61e8d7ae524ae83f3628c1e9"
+    ],
+    "reframing_tests::an_interrupted_director_blend_uses_the_current_safe_shift": [
+      3684,
+      "d9e59285835ce2f7cb4c36b5e1fd15095fadcca568b9b78ce604703966c9e726"
+    ],
+    "reframing_tests::an_interrupted_reframed_blend_holds_the_reframed_camera": [
+      2040,
+      "616f2b8f1bf064d5aa3e9880c125395525735fe878fa4724f83cfc1809d1972c"
+    ],
+    "reframing_tests::attached_warm_frame_refits_edited_targets_at_the_same_tick": [
+      524,
+      "87aabddc6eda868eba7b01f183af5fa6d3a492752bb7cd29b6195834499d9767"
+    ],
+    "reframing_tests::blend_keeps_the_last_successful_child_projection": [
+      368,
+      "a124ab6be3dcc4e592e7744d68367fc29ec3472e66ba519b4cb46df9ccb081c2"
+    ],
+    "reframing_tests::cold_frame_reads_targets_once_across_same_tick_resizes": [
+      6840,
+      "74a89ccd3bd41f80a487783edf07ede0a44aec40cfd0ae24dd9e052384deb4d6"
+    ],
+    "reframing_tests::cold_frame_step_reuses_the_matching_point_sample": [
+      1136,
+      "70f9287688df9ca5c69fd7ecbdddf2fcfd8160c523559a723083384e85f606fe"
+    ],
+    "reframing_tests::collapsed_view_holds_the_projected_follow_camera_until_reopened": [
+      780,
+      "e1c7f0ad7c275277859642eb23b1b47038429519405a8aab4af0ca2e8d7da3df"
+    ],
+    "reframing_tests::director_and_shake_project_the_current_mix_without_advancing_it": [
+      5364,
+      "136fe3934402af1c1007d614a44fe5e1960904499162c411dc3a9f98bf087a73"
+    ],
+    "reframing_tests::director_interrupts_from_the_last_resized_mix": [
+      2856,
+      "e55b5f79d12d6af9a7fb43742966cc4313a6ec1e04a45cfc8d657c9c59ed41ff"
+    ],
+    "reframing_tests::frame_keeps_the_resized_shot_when_its_last_target_disappears": [
+      440,
+      "0fc426201ddfef7035d2387eff9282c5d2306b22b8f99179e3790a701d00820a"
+    ],
+    "reframing_tests::frame_refits_retained_points_without_resampling_or_advancing": [
+      5232,
+      "0bc1af62ca339f3981bfb997b097c84e465afc7bc61073efe0885ada5ee868d0"
+    ],
+    "reframing_tests::opening_a_collapsed_first_view_frames_before_the_next_tick": [
+      1164,
+      "ad7c2d0cffdbe1ff2341ff777597504bea81779e747265092ac634946c5b0320"
+    ],
+    "reframing_tests::orbit_holds_the_reframed_arm_after_losing_its_pivot": [
+      536,
+      "297e7c0c59d42c06236a5eb2f946b47567d2f62976fe8129d494304243cdf4aa"
+    ],
+    "reframing_tests::orbit_rechecks_clearance_after_a_same_tick_world_edit": [
+      276,
+      "52704ca96b9b402a92d30635d05a6c8dd336f843c7ab8ddedc0c445d32025871"
+    ],
+    "reframing_tests::orbit_reframe_keeps_the_stepped_arm_and_angles_until_the_next_step": [
+      456,
+      "e83d8990abfc1e5416adf5ba3c88a83ac4e0c0618b38ef73cf5a0d1700dc2f2d"
+    ],
+    "reframing_tests::orbit_reframes_the_retained_arm_and_reads_current_pivot": [
+      548,
+      "cd0ae8e82f2de5b9d7d2a9a4244346ac3c1de8a49c517eec5bffd2a71c4b7053"
+    ],
+    "reframing_tests::orbit_resweeps_a_pivot_moved_in_front_of_a_wall": [
+      296,
+      "ec89bb5e83decb53dfb6d6b457625b88d55af5f392bdbe233e07ec5de8397b85"
+    ],
+    "reframing_tests::orbit_steps_from_the_reframed_arm": [
+      444,
+      "904ea39b2ce6ac430758b8a3117042cd0b8becc8a2bb0a0cdc826cd070c2b336"
+    ],
+    "reframing_tests::projected_wrappers_report_the_motion_of_the_rig_they_project": [
+      1672,
+      "28a3aaa038b0ec3e97a792e67e1bef309707a6b1bc9b5c6f542b9194b1688c71"
+    ],
+    "reframing_tests::reduced_motion_removes_active_shake_on_a_paused_tick": [
+      528,
+      "4a5d12e46dbf81f62cebd07dffd06eadda97dfab6e804a51443739e01b904336"
+    ],
+    "reframing_tests::replacing_orbit_clearance_sweeps_again_without_lengthening_the_displayed_arm": [
+      560,
+      "6ba4afcdf10e3e9c14358a1cbf562d61a7f1dc884a0db796c99b116bf251574a"
+    ],
+    "reframing_tests::shake_rechecks_trauma_after_a_same_tick_world_edit": [
+      256,
+      "977d73359ca12e1deb8af7bf05555d062965d4ac004646ea2da7c9b817653f1f"
+    ],
+    "reframing_tests::shake_reopening_on_a_new_tick_reads_current_trauma": [
+      376,
+      "3181304255b62ef3ef04cc65e11a2bdd8786dee46af2c37d249ca2e6443c602d"
+    ],
+    "reframing_tests::shortening_a_settled_orbit_moves_from_the_displayed_arm": [
+      896,
+      "3894b8dd92b9af11f01acb4551f15b86ea01027fcd0e879513f66fc2097fac9f"
+    ],
+    "reframing_tests::wrappers_hold_their_reframed_camera_when_the_view_collapses": [
+      6636,
+      "9a9c721197d054362c42333fa644428acbe310643613e4f8bd569a1c1bc4d316"
+    ]
   }
 }

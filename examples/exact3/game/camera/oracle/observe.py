@@ -22,13 +22,31 @@ var='DYLD_LIBRARY_PATH' if system=='darwin' else 'LD_LIBRARY_PATH'
 os.environ[var]=str(w)
 run('clang','-O1','-ffp-contract=off','-fPIC','-shared',w/'abi/camera.c','-o',w/lib)
 rustc(w/'overlay/game/camera/src/lib.rs','--crate-type=rlib','--crate-name=camera_port',*common,'-o',port,'-Lnative='+str(w),'-ldylib=camera')
+# The delivery configuration changes only how the adapter raises a refusal.
+delivery=w/'typed'
+rustc(w/'overlay/game/camera/src/lib.rs','--test','--cfg','exact_camera_delivery_refusals',*common,'-o',delivery,'-Lnative='+str(w),'-lstatic=camera')
+with (w/'typed.log').open('w') as log:
+    run(delivery,'refusal::tests::','frame::tests::',stdout=log)
+# One assertion in the internal tests computes its expected camera with
+# the private Rust blend helper. Compile that assertion's helper separately
+# from both subjects. It never provides a shot to the implementation.
+src=game/'camera/src'
+for name in ['math','refusal']:
+    (w/('expected_'+name+'.rs')).write_text((src/(name+'.rs')).read_text().split('\n#[cfg(test)]\nmod tests')[0])
+internal=w/'reframing.rs'
+internal.write_text(f'''#![allow(dead_code)]
+pub use exact_game_camera::*;
+#[path="expected_math.rs"] mod math;
+#[path="expected_refusal.rs"] mod refusal;
+#[path={json.dumps(str(src/'reframing_tests.rs'))}] mod reframing_tests;
+''')
 stats={}
 for label,subject in [('stock',library('exact_game_camera')),('port',port)]:
     folder=w/label
     folder.mkdir(exist_ok=True)
     trace=folder/'libobserve.rlib'
     rustc('oracle/trace.rs','--crate-name=observe','--crate-type=rlib',*common,'--extern','camera_subject='+str(subject),'-o',trace)
-    for path in sorted((game/'camera/tests').glob('*.rs')):
+    for path in sorted((game/'camera/tests').glob('*.rs'))+[internal]:
         target=folder/path.stem
         target.mkdir(exist_ok=True)
         os.environ['TRACE']=str(target)
