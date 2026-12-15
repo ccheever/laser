@@ -78,3 +78,19 @@ request fixed this hole and the same mutation now fails. Comparing a
 final revision alone did not constrain this side effect. A first compile
 also rejected two property loans with E0515. Keeping the carried columns
 alive through the lookup removed both errors. No test changed in Rust.
+
+## Inspection and access
+
+Use the engine group's ring and the lead's journal suffix and shell records.
+Use plan/types.lsrk and plan/semantics/sources.lsrk unchanged for host source
+classification. There is no separate origin copy of session evaluation.
+The K geometry pass indexes parent keys and propagates absolute frames and
+scroll offsets in reader order. The bridge still reads styles and names,
+materializes rows, and returns a typed map. Event filtering and ticket
+visit reset operate on borrowed data. Single-field descriptor reads are
+interface glue and carry no independent ownership claim.
+
+A first combined check stopped at `AssertionError: if prior==3: return 4`.
+The engine queue had the same line as the revision selector. Matching the
+next transition as well makes the seeded fault unique. The rerun rejected
+all 22 explicit substitutions. Each must produce a failing test.

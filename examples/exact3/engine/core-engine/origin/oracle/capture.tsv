@@ -19,6 +19,23 @@ grid 1 1 1 0 0 0
 grid 2 1 1 2 1063675494 1
 grid 0 0 1 0 0 0
 list 1 1 1 1
+inspect 0 12 0 0 0
+inspect 1 12 1 1 1
+log 6 0 6 6
+log 6 1 5 5
+log 6 5 1 1
+log 6 6 0 0
+log 6 7 0 0
+log 6 18446744073709551615 0 0
+generation 14 1 1
+generation 1 0 1
+generation 1 42 42
+generation 42 4294967295 4294967295
+queue 0 0 0
+queue 1 1 0
+queue 2 2 0
+queue 16 16 0
+queue 17 16 0
 clock 0 0 17 0 0
 dark 0 1 1 1
 dark 1 1 0 1

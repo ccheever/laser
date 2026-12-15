@@ -1,5 +1,12 @@
 vendor/base/007/text.lsrk
+vendor/plan/types.lsrk
+vendor/plan/sources.lsrk
 ../types.lsrk
 origin_hooks.lsrk
 terminal_reload.lsrk
 terminal_companion.lsrk
+../shared/journal_store.lsrk
+../shared/shell.lsrk
+../engine/queue.lsrk
+inspection.lsrk
+access.lsrk

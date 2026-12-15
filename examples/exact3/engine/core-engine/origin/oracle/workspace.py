@@ -59,10 +59,16 @@ def integrated(run,stage,abi):
     run(*command,"--test","origin_capture",cwd=tree)
     assert capture.read_text()==P("oracle/capture.tsv").read_text()
     stage["adapter_vectors"]=len(capture.read_text().splitlines())
+    assert (tree/pkg/"src/origin_hooks_tests.rs").read_bytes()==(rust/pkg/"src/origin_hooks_tests.rs").read_bytes()
+    skipped(run,stage,abi)
     for name,args in [("engine_lib",["--lib"])]:
         output=run(*command,*args,cwd=tree)
         stage[name]=counts(output)
-        print(name,stage[name])
+        print(name,stage[name],flush=True)
+        stage["origin_cases"]=re.findall(r"test (origin_hooks::tests::\w+) \.\.\. ok",output)
+        stage["terminal_cases"]=re.findall(r"test (terminal_companion::tests::\w+) \.\.\. ok",output)
+        assert len(stage["origin_cases"])==(rust/pkg/"src/origin_hooks_tests.rs").read_text().count("#[test]")
+        assert len(stage["terminal_cases"])==(rust/pkg/"src/terminal_companion.rs").read_text().count("#[test]")
 
 def counts(output):
     rows=re.findall(r"test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored",output)
@@ -70,24 +76,48 @@ def counts(output):
     return dict(zip(["passed","failed","ignored"],[sum(map(int,col)) for col in zip(*rows)]))
 
 def skipped(run,stage,abi):
-    # A bypass must change a real oracle answer, even when the remaining
-    # adapter still links and calls the library.
-    path=tree/pkg/"src/origin_hooks.rs"
-    saved=path.read_text()
+    # Instrument a second, disposable build only. A bypass must change a
+    # vector or invalidate an assertion in the underlying fixture.
+    sources={}
+    cases={
+        "origin_hooks": {
+            "clock_to":"Verdict::Ended","platform_dark":"false","set_platform_dark":"false",
+            "apply_origin_writes":"Verdict::Ended","type_from_host":"Ok(None)",
+            "deliver_recorded":"Err(Verdict::Consumed)","call_turns":"self.log.turns[..0].iter()",
+            "test_identifiers":"None","restore_posted_events":"()","is_open":"false",
+        },
+        "terminal_reload":{"open_terminal_with_surface":'Err("skipped".into())',
+                           "reload_terminal_plan":'Err("skipped".into())'},
+        "terminal_companion":{"take_revision_with_terminal":"Ok(None)","dispatch_terminal_key":"Ok(false)"}
+    }
     try:
-        for name,old,new in [
-            ("clock_to","match k::ce_clock_to(self.session.is_some(), cutoff_ms).unwrap()","match 17u32"),
-            ("set_platform_dark","k::ce_set_platform_dark(&mut self.host.platform_dark, dark).unwrap()","false"),
-            ("platform_dark","k::ce_platform_dark(self.host.platform_dark).unwrap()","false"),
-        ]:
-            assert saved.count(old)==1
-            write(path,saved.replace(old,new))
-            capture.unlink(missing_ok=True)
-            run("cargo","test","--offline","--locked","-p","exact-core-engine","--features","development","--test","origin_capture",cwd=tree)
-            assert capture.read_text()!=P("oracle/capture.tsv").read_text(), name
-            stage.setdefault("bypasses_refused",[]).append(name)
+        for module,methods in cases.items():
+            path=tree/pkg/"src"/(module+".rs")
+            sources[path]=s=path.read_text()
+            for name,value in methods.items():
+                m=re.search(r"^    pub fn "+name+r"\b.*?\{",s,re.M|re.S)
+                assert m,name
+                s=s[:m.end()]+f'\n        if std::env::var("ORIGIN_SKIP").as_deref()==Ok("{name}") {{return {value};}}'+s[m.end():]
+            write(path,s)
+        cmd=["cargo","test","--offline","--locked","-p","exact-core-engine","--features","development","--test","origin_capture"]
+        baseline=P("oracle/capture.tsv").read_text()
+        capture.unlink(missing_ok=True)
+        run(*cmd,cwd=tree)
+        assert capture.read_text()==baseline
+        for methods in cases.values():
+            for name in methods:
+                capture.unlink(missing_ok=True)
+                os.environ["ORIGIN_SKIP"]=name
+                try:
+                    run(*cmd,cwd=tree)
+                except RuntimeError as err:
+                    if "test harvest ... FAILED" not in str(err): raise
+                else:
+                    assert capture.read_text()!=baseline,name
+                stage.setdefault("bypasses_refused",[]).append(name)
     finally:
-        write(path,saved)
+        os.environ.pop("ORIGIN_SKIP",None)
+        for path,body in sources.items(): write(path,body)
 
 def strings(run,stage):
     shutil.copy("oracle/strings.rs",work)

@@ -1,4 +1,4 @@
-import hashlib, json, os, platform, re, subprocess, sys
+import csv, hashlib, json, os, platform, re, subprocess, sys
 from pathlib import Path as P
 
 laser=os.environ["LASER"]
@@ -27,7 +27,10 @@ def run(*cmd,cwd=None,negative=False):
 def join():
     root=P(os.environ.get("CE_ROOT",".."))
     parts=[root/p[3:] if p.startswith("../") else P(p) for p in P("join.list").read_text().splitlines()]
-    return "\n".join(re.sub(r'^from "types.lsrk" import .*',"",p.read_text(),flags=re.M) for p in parts)+"\n"
+    joined="\n".join(re.sub(r'^from "[^"]*" import .*',"",p.read_text(),flags=re.M) for p in parts)+"\n"
+
+    # Match the lead join. Borrowed arena operations remain graph-internal.
+    return re.sub(r"^pub fn (?=.*Arena\[)", "fn ",joined,flags=re.M)
 
 def build():
     global stage
@@ -48,6 +51,8 @@ def build():
         stage[arch]=dict(approved=n,residual=result["lean_total_sites"]-n)
         args=["-o",work/"origin.wasm"] if arch=="wasm32" else ["--emit-abi",abi,"--static-lib",abi/"liborigin.a"]
         run(laser,"build",src,*flags,"--release",*args)
+    assert ("git "+report["compiler"][:12]) in (abi/"origin.rs").read_text().splitlines()[0]
+    stage["passed"]=True
 
 def tests():
     lines=P("oracle/capture.tsv").read_text().splitlines()
@@ -61,14 +66,14 @@ def tests():
         elif op=="clock":
             args=["true" if fields[0]=="1" else "false",*fields[1:]]
             labels=["opened","bits","expected","end","start"]
-        elif op in ("write","reply","field","reload","launch","refresh","grid","list"):
+        elif op in ("write","reply","field","reload","launch","refresh","grid","list","inspect","log","generation","queue"):
             args=fields
-            labels={"grid":"chord acted prev rev opacity white","list":"rev stamp found scrollable","reload":"opened url staged reset carried","launch":"url expected","refresh":"opened expected tickets","write":"opened valid facts verdict invoked","reply":"seal admission saw ok verdict","field":"opened matches expected"}[op].split()
+            labels={"inspect":"opened id state present listed","log":"n start turns heads","generation":"old requested expected","queue":"size drained left","grid":"chord acted prev rev opacity white","list":"rev stamp found scrollable","reload":"opened url staged reset carried","launch":"url expected","refresh":"opened expected tickets","write":"opened valid facts verdict invoked","reply":"seal admission saw ok verdict","field":"opened matches expected"}[op].split()
         else: raise ValueError(op)
         assert len(args)==len(labels)
         params=",".join(f"{k}:{v}" for k,v in zip(labels,args))
         cases.append(f"\tif not ce_origin_{op}_case({params}): return false")
-    body=P("oracle/replay.lsrk").read_text()+P("oracle/companion_tests.lsrk").read_text()
+    body=P("oracle/replay.lsrk").read_text()+P("oracle/companion_tests.lsrk").read_text()+P("oracle/inspection_tests.lsrk").read_text()
     for i in range(0,len(cases),16):
         body+=f"\n@export_abi\npub fn test_ce_origin_replay_{i}() -> bool:\n"+"\n".join(cases[i:i+16])+"\n\treturn true\n"
     return body
@@ -76,10 +81,18 @@ def tests():
 def replay():
     source=join()+tests()
     probe.write_text(source)
-    result=run(laser,"test",probe)
-    n,total=map(int,re.search(r"(\d+)/(\d+) passed",result).groups())
-    assert n==total and n
-    print(result[-400:])
+    if "sweep" in sys.argv:
+        wasm=work/"fault.wasm"
+        run(laser,"build",probe,"--lean","--target=wasm32","--release","-o",wasm)
+        assert int(run("node",P(os.environ["CE_ROOT"])/"oracle/wasm_test.js",wasm))>0
+        return
+    result=json.loads(run(laser,"test",probe,"--json"))
+    assert result["ok"] and not result["failed"] and len(result["entries"])==1
+    entry=result["entries"][0]
+    assert entry["status"]=="complete" and P(entry["path"])==probe
+    n=result["passed"]
+    assert n and n==len(entry["tests"]) and all(t["status"]=="passed" for t in entry["tests"])
+    print(n,"tests passed on three arms",flush=True)
     stage.update(tests=n,arms=["native -O3","ASan/UBSan forced checks","Pilot"])
     if "quick" in sys.argv: return
     wasm=work/"test.wasm"
@@ -91,10 +104,14 @@ def replay():
                  ("if facts: return 9","if facts: return 10"),("if admitted: return 2","if admitted: return 4"),
                  ("and not covered","and covered"),("if not success: return 6","if not success: return 10"),
                  ("if prior==6: return 7","if prior==6: return 8"),("if changed: return 4","if changed: return 2"),
-                 ("if painted: return paint","if painted: return style"),("if prior==3: return 4","if prior==3: return 5"),
+                 ("if painted: return paint","if painted: return style"),("if prior==3: return 4\n\tif prior==4: return 5","if prior==3: return 5\n\tif prior==4: return 5"),
                  ("if modal: return 3","if modal: return 4"),("dialog and cancel","dialog or cancel"),
-                 ("if tag==11: return 10","if tag==11: return 0"),("order[count]=order[j]","order[count]=0")]:
-        assert source.count(a)==1
+                 ("if tag==11: return 10","if tag==11: return 0"),("order[count]=order[j]","order[count]=0"),
+                 ("parent.key==r.parent","parent.key!=r.parent"),("r.observed==0","r.observed!=0"),
+                 ("fences[i]==at","fences[i]!=at"),("return not resolved or","return resolved or"),
+                 ("not plan_host_owned_source(name)","plan_host_owned_source(name)"),
+                 ("visits=0","visits=1"),("candidate.eq_at(0,sought)","not candidate.eq_at(0,sought)")]:
+        assert source.count(a)==1,a
         mutant=work/"mutant.lsrk"
         mutant.write_text(source.replace(a,b))
         run(laser,"test",mutant,negative=True)
@@ -102,13 +119,16 @@ def replay():
 
 def main():
     global stage
-    if "quick" in sys.argv: return replay()
+    if "quick" in sys.argv or "sweep" in sys.argv: return replay()
     build()
     stage=report["rungs"][2]={}
     if "k" not in sys.argv:
         import workspace
         if "bench" in sys.argv: return workspace.bench(run)
         report["rustc"]=run("rustc","--version").strip()
+        assert report["rustc"].startswith("rustc 1.100.1 ")
+        for row in csv.DictReader(open("coverage.csv")):
+            assert (workspace.rust/row["rust_path"]).read_bytes().count(b"\n")==int(row["rust_lines"])
         workspace.strings(run,stage)
         vec=workspace.harvest(run)
         path=P("oracle/capture.tsv")
@@ -119,13 +139,24 @@ def main():
         report["passed"]=True
         return
     if "k" not in sys.argv:
+        stage["passed"]=True
+        report["verified_rung"]=2
         stage=report["rungs"][3]={"passed":False}
+        import integration
+        integration.contract(run,stage,"stock_contract")
         workspace.integrated(run,stage,abi)
-        workspace.skipped(run,stage,abi)
+        integration.suites(run,stage)
+        if not stage["passed"]:
+            assert stage["stock_contract"]==stage["adapted_contract"]
+            print("Rung 2 passed. Stock and adapted contract builds both failed with E0063.")
+            return
     report["passed"]=True
 
 if __name__=="__main__":
     try: main()
+    except Exception as exc:
+        report["error"]=clean(str(exc))
+        raise
     finally:
-        if not {"quick","k","bench"}.intersection(sys.argv):
+        if not {"quick","k","bench","sweep"}.intersection(sys.argv):
             P("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
