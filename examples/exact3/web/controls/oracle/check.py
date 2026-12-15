@@ -93,7 +93,7 @@ if __name__=='__main__':
     ev['rustc']=run('rustc','--version').strip()
     k=build()
     stage=ev['rung2']=dict(commands=[])
-    from vectors import hooks,needs
-    tests=reader()+hooks()+needs()
+    from vectors import hooks,needs,admission
+    tests=reader()+hooks()+needs()+admission()
     replay(k,tests)
     Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')

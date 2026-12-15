@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/control/admission.rs,1298,src,untouched,0,,Interface only
+web/src/control/admission.rs,1298,src,partial,1,admission.lsrk decisions.lsrk needs.lsrk writer.lsrk,K owns judgment and maps. Cold evaluator and plan transport remain Rust
 web/src/control/facts.rs,125,src,partial,1,facts.lsrk flags.lsrk fragments.lsrk a_boundary.lsrk writer.lsrk,K hook selection and writers. Integration and mutation coverage pending
 web/src/control/gesture-values.rs,7,src,partial,1,gesture_values.lsrk,K borrows frozen handle. Host map integration pending
 web/src/control/needs.rs,130,src,partial,1,needs.lsrk writer.lsrk,K masks and union. Rust still serializes the report
 web/src/control/ordinary.rs,402,src,partial,1,ordinary.lsrk bootstrap.lsrk rows.lsrk writer.lsrk flags.lsrk,K hook selection and writers. Integration and mutation coverage pending
 web/src/control/text.rs,281,src,partial,1,reader.lsrk rows.lsrk text_writer.lsrk writer.lsrk flags.lsrk,K hook selection and writers. Integration and mutation coverage pending
-web/tests/control_slice.rs,404,test,untouched,0,,Interface only
-web/tests/native_control_repairs.rs,546,test,untouched,0,,Interface only
-web/tests/native_controls.rs,1136,test,untouched,0,,Interface only
+web/tests/control_slice.rs,404,test,untouched,0,,Assigned adapter suite passed. Not every test calls controls
+web/tests/native_control_repairs.rs,546,test,untouched,0,,Assigned adapter suite passed. Not every test calls controls
+web/tests/native_controls.rs,1136,test,untouched,0,,Assigned adapter suite passed. Not every test calls controls

@@ -64,3 +64,27 @@ the serde envelope. WebNeeds, WebControlSource, WebAdmission and WebDecision
 are imported directly. A joined module remains useful for private helpers.
 No new syntax needed. The existing 90 tests also passed the initial
 writer-only adapter. The next measurement needs to include report mapping.
+
+## Admission
+
+[observed] The K classifier receives typed plan and handler facts as
+eight-word records. Scratch has the same length as the input. The caller
+also reserves six result words plus three per node. The classifier checks
+the table ranges, collects slot owners, resolves action triggers and
+replayed writes, visits ancestors and children in source order, and emits
+sorted field triples. 212 distinct Rust admissions, including the ten
+private test cases as sources, matched the status, first source, field
+and frozen maps. The 90 assigned tests passed again with this classifier
+and the needs adapter. S0 evaluation, active bytecode walks, literal
+recognition, source lookups, plan cache lifetimes and final Rust containers
+remain host costs. The core-eval port has a separate step and value ABI.
+Its ce_drive cannot operate on borrowed Plan and Scope values directly.
+No changes to that crate or to the frozen types are included.
+
+[inferred] The repeated scans in owner and ancestor discovery are a
+performance risk, especially for many independent readers. Preserve the
+ordered causes when replacing them with adjacency indexes. The scratch
+and input representations cost 64 bytes per row together, excluding Rust
+origin storage. Inlining the entire note formatter failed the Lean cutpoint
+gate, while separating one clause succeeded. No compiler change is needed
+for that split.

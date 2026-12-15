@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+
+const binary = readFileSync(process.argv[2]);
+const {instance:{exports:k}} = await WebAssembly.instantiate(binary);
+const start = Number(k.__heap_base.value);
+k.memory.grow(16);
+const ram = Buffer.from(k.memory.buffer);
+let cursor, table, calls = 0;
+function reset() { cursor = start + 128; table = start + 8; }
+function slice(data) {
+    const ptr = table;
+    ram.writeUInt32LE(cursor, ptr);
+    ram.writeUInt32LE(data.length, ptr+4);
+    table += 8;
+    if (Buffer.isBuffer(data)) {
+        data.copy(ram,cursor);
+        cursor += data.length;
+    } else {
+        for (const n of data) {ram.writeUInt32LE(n,cursor);cursor+=4;}
+    }
+    return ptr;
+}
+function run(name,...args) {
+    ram.fill(0,start,start+8);
+    assert.equal(k['laser_web_control_'+name](...args,start),0,name);
+    calls++;
+    return ram.readBigInt64LE(start);
+}
+function bytes(name,args,text) {
+    const want=Buffer.from(text);
+    for (const capacity of want.length ? [want.length,want.length-1] : [0]) {
+        reset();
+        const at=cursor;
+        const d=slice(Buffer.alloc(capacity,0xff));
+        ram[cursor]=172;
+        const got=run(name,...args,d);
+        assert.equal(ram[cursor],172);
+        assert.equal(Number(got),capacity===want.length ? capacity : -1,name);
+        if (got>=0n) assert.deepEqual(ram.subarray(at,at+capacity),want);
+    }
+}
+const records = file=>readFileSync('oracle/'+file,'utf8').trimEnd().split('\n');
+for (const line of records('reader.tsv')) {
+    const [a,b,c,s]=line.split('\t');
+    assert.equal(run("reader_join",BigInt(a),BigInt(b)),BigInt(c));
+    bytes('reader_input',[BigInt(c)],s??'');
+}
+for (const line of records('hooks.jsonl')) {
+    const [op,bits,node,reader,arg,want]=JSON.parse(line);
+    const h=BigInt(bits);
+    if (op===0) bytes('ordinary',[h],want);
+    else if (op===1) bytes('bootstrap',[h,arg],want);
+    else if (op===2) bytes('text',[h,arg],want);
+    else if (op===3) bytes('history',[h,node],want);
+    else if (op<20) bytes('ordinary_rows',[h,op-10],want);
+    else bytes('text_rows',[h,BigInt(reader),op-20],want);
+}
+function compare(name,inputs,want,answer) {
+    reset();
+    const args=inputs.map(x=>Array.isArray(x)?slice(x):x);
+    const at=cursor;
+    const output=slice(want.map(()=>4294967295));
+    assert.equal(Number(run(name,...args,output)),answer);
+    for(let j=0;j<want.length;j++) assert.equal(ram.readUInt32LE(at+j*4),want[j]);
+}
+for (const line of records('needs.jsonl')) {
+    const [,doc,rows,want,union]=JSON.parse(line);
+    compare('needs',[doc,rows],want,union);
+}
+for (const line of records('admit.jsonl')) {
+    const [,x,want]=JSON.parse(line);
+    compare('admit',[x,x.map(()=>99)],want,want.length);
+}
+const tests=Object.keys(k).filter(n=>n.startsWith('laser_test_web_'));
+for(const name of tests) {
+    ram.writeUInt32LE(0,start);
+    assert.equal(k[name](start),0,name);
+    assert.equal(ram[start],1,name);
+    calls++;
+}
+console.log(JSON.stringify({calls,bytes:binary.length,private:tests.length}));

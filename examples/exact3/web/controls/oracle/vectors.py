@@ -44,3 +44,24 @@ def needs():
 	return true
 ''')
     return '\n'.join(cases)
+
+def admission():
+    cases=[]
+    for i,line in enumerate(Path('oracle/admit.jsonl').read_text().splitlines()):
+        _,x,want=json.loads(line)
+        n=len(x)
+        cases.append(f'''pub fn test_web_controls_admit_{i}() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,{n}]=fixed_new()
+	var mem: FixedArray[u32,{n}]=fixed_new()
+	var got: FixedArray[u32,{len(want)}]=fixed_new()
+	let data={words(x)}
+	let want={words(want)}
+	for j in 0..<{n}: rows[j]=data.read_u32_le(j*4)
+	let n=web_control_admit(x: rows.as_slice(), edit m: mem.as_mut_slice(), edit result: got.as_mut_slice())
+	if n!={len(want)}: return false
+	for j in 0..<{len(want)}:
+		if got[j]!=want.read_u32_le(j*4): return false
+	return true
+''')
+    return '\n'.join(cases)
