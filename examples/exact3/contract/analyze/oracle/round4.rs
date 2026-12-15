@@ -112,3 +112,26 @@ pub fn scale() {
         eprintln!("SCALE {n} {} {}", elapsed.as_micros(), locality.as_micros());
     }
 }
+
+pub fn scope() {
+    for (prefix, arg) in [
+        ("", "pick(pair).b"),
+        ("", "pick(pair).a"),
+        ("", "(flag ? pair : other).a"),
+        ("let x = pair\n      ", "x.a"),
+        ("let x = pair\n      let y = x\n      ", "y.b"),
+        ("let x = pair.a\n      ", "x"),
+        ("let x = 7\n      ", "x"),
+        ("let x = \"yes\"\n      ", "x"),
+        ("let x = true\n      ", "x"),
+    ] {
+        let source = format!("type Pair = {{ a: number, b: string }}\nfn pick(p: Pair) -> Pair = p\ncomponent App:\n  state pair = Pair(a=1, b=\"ok\")\n  state other = Pair(a=2, b=\"yes\")\n  state flag = true\n  action go:\n    flag = false\n  view:\n    column:\n      {prefix}button \"go\" press=go({arg})\n");
+        let f = parse(&source).unwrap_or_else(|e| panic!("{source} {e:?}"));
+        let ck = contract_types::check(&f, |_| false).unwrap_or_else(|e| panic!("{source} {e:?}"));
+        let errors = check_all(&ck).unwrap_err();
+        assert!(!errors[0].message.contains("<type>"), "{source} {errors:?}");
+        let d = Doc::checked(&ck);
+        emit(7, &d, errors);
+        emit(8, &d, vec![check(&ck).unwrap_err()]);
+    }
+}

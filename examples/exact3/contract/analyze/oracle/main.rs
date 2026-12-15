@@ -366,6 +366,7 @@ fn main() {
     wrappers::scenarios();
     round4::shown();
     round4::sets();
+    round4::scope();
 }
 fn feeds() -> Vec<String> {
     let capture = "some(page + step)";
