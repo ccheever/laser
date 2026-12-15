@@ -1,4 +1,12 @@
 use crate::*;
+
+struct Wire<'a>(&'a [u8]);
+impl Loan for Wire<'_> {
+    fn lend(&self, dst: &mut Vec<u8>) {
+        dst.extend_from_slice(self.0)
+    }
+}
+
 impl ModuleDoor {
     pub fn register_response_predicates(
         &mut self,
@@ -8,19 +16,14 @@ impl ModuleDoor {
         let k = &self.leases.0;
         let pkg = k.name(&package_id.into());
         for pred in predicates {
-            let (lt, lv) = k.term(pred.lhs);
-            let (rt, rv) = k.term(pred.rhs);
             k.call(
                 112,
                 &[
                     pkg,
                     k.name(&pred.operation),
                     k.name(&pred.name),
-                    pred.op as u64 + 8 * (!pred.admission) as u64,
-                    lt,
-                    lv,
-                    rt,
-                    rv,
+                    pred.admission as u64,
+                    k.save(&pred.ms_bytes()),
                 ],
             );
         }
@@ -72,7 +75,7 @@ impl ModuleDoor {
         req: u64,
         reply: &Result<Json, String>,
     ) -> (Result<(), DoorError>, Vec<(u64, LeaseId)>) {
-        self.resolve(reg, req, reply.is_ok(), reply.as_ref().ok())
+        self.resolve(reg, req, false, reply.as_ref().ok())
     }
     pub fn complete_call(
         &mut self,
@@ -93,7 +96,24 @@ impl ModuleDoor {
         let k = &self.leases.0;
         let key = k.name("result");
         let v = value.map_or(0, |v| k.value(0, key, v));
-        let status = k.transaction(reg, 113, &[request_id, mutated as u64, v, key]);
+        let mut cursor = 0;
+        let mut ok = 0;
+        let status = loop {
+            let code = k.transaction(reg, 113, &[request_id, mutated as u64, v, key, cursor, ok]);
+            if code != 5 {
+                break code;
+            }
+            cursor = k.answer(0);
+            let pred = k.load(k.answer(1));
+            let args = &self.calls[&request_id].args;
+            let input = (Wire(&pred), args, value.unwrap()).ms_bytes();
+            let mut answer = [0];
+            assert_eq!(
+                dependency::ms_evaluate_response_predicate(&input, &mut answer).unwrap(),
+                1
+            );
+            ok = (answer[0] == b'1') as u64;
+        };
         let mut message = None;
         let result = match status {
             0 => Ok(()),
@@ -105,10 +125,10 @@ impl ModuleDoor {
                 let p = &self.calls[&request_id];
                 let package_id = p.package_id.clone();
                 let operation = p.operation.clone();
-                let reason=format!("{PROTOCOL_VIOLATION}: response predicate `{predicate}` failed for `{package_id}.{operation}`");
+                let reason = crate::reason(23, 0, 0, &package_id, &operation, &predicate);
                 message = Some(reason.clone());
                 Err(DoorError::ProtocolViolation {
-                    code: PROTOCOL_VIOLATION.into(),
+                    code: crate::reason(22, 0, 0, "", "", ""),
                     package_id,
                     operation,
                     predicate,

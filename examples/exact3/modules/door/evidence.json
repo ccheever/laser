@@ -9,21 +9,33 @@
       "$LASER verify $WORK/origin.lsrk --lean --json",
       "$LASER build $WORK/origin.lsrk --lean --release --target=wasm32 -o origin.wasm",
       "$LASER build $WORK/store.lsrk --release --lean --owner DoorStore --emit-abi $WORK --static-lib $WORK/libstore.a",
-      "$LASER verify $WORK/store.lsrk --lean --json"
+      "$LASER verify $WORK/store.lsrk --lean --json",
+      "$LASER build $WORK/dependency.lsrk --symbol-prefix doorms --lean --release --emit-abi $WORK --static-lib $WORK/libdependency.a",
+      "$LASER verify $WORK/dependency.lsrk --lean --json"
     ],
     "approved": 0,
     "residual": 0,
     "store": {
-      "approved": 697,
-      "residual": 420
+      "approved": 922,
+      "residual": 568,
+      "sha256": "3d2d0fb5e53365fdd71c355448e2b1e233f113319c40765a70254fa62bd30631"
+    },
+    "schema": {
+      "approved": 1258,
+      "residual": 641,
+      "sha256": "4fc3cfc860b9a8099e3ba4aa6346ef46095f45f9faf2a3828b60c9c22573b56d"
     }
   },
   "rung2": {
     "commands": [
+      "cargo test --offline --locked -p exact-module-door -p exact-module-doubles --lib",
       "cargo run --offline --locked -p exact-module-door -q --example vectors",
       "$LASER build $WORK/portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
-      "node /home/ccheever/k-port/lanes/modules-door/laser/examples/exact3/modules/door/oracle/wasm.js portable.wasm",
+      "node $DOOR/oracle/wasm.js portable.wasm",
       "$LASER test $WORK/replay.lsrk --json",
+      "$LASER test $WORK/mutant.lsrk --json",
+      "$LASER test $WORK/mutant.lsrk --json",
+      "$LASER test $WORK/mutant.lsrk --json",
       "$LASER test $WORK/mutant.lsrk --json",
       "$LASER test $WORK/mutant.lsrk --json",
       "$LASER test $WORK/mutant.lsrk --json",
@@ -45,15 +57,17 @@
       "$LASER test $WORK/mutant.lsrk --json",
       "$LASER test $WORK/mutant.lsrk --json"
     ],
-    "wasm_passed": 23,
+    "reference_door": 15,
+    "reference_doubles": 4,
+    "wasm_passed": 34,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 54,
+    "passed": 65,
     "refused": {
-      "interactive origin<=1": 1,
+      "origin2 origin<=1": 1,
       "handles h.e!=2": 1,
       "saturate s.d=18446744073709551615": 1,
       "lossless n==0 or x[1]==1": 1,
@@ -69,40 +83,47 @@
       "buffer7 if v.c!=6: return 13": 1,
       "calls0 ctx.b>=s.b": 1,
       "calls3 r[p].d=id": 1,
-      "predicate if pred.d==2: return a<b": 1,
+      "predicate if x[5]!=1:": 1,
       "lifecycle root.d==0": 1,
       "path2 dst[prefix.len]==47": 1,
-      "url3 return number==port": 1
+      "url3 return number==port": 1,
+      "message3  exceeds max_bytes ": 1,
+      "message23 response predicate": 1,
+      "message24 retired before delivery": 1
     },
-    "observations": 1115
+    "observations": 1129
   },
   "rung3": {
     "commands": [
-      "cargo test --offline --locked -p exact-module-door -p exact-module-doubles"
+      "cargo test --offline --locked -p exact-module-door -p exact-module-doubles",
+      "cargo run --offline --locked -p exact-module-door -q --example vectors"
     ],
     "door": 15,
     "doubles": 4,
     "ignored": 0,
     "passed": [
-      "bytes::tests::seeded_descriptor_accepting_validation_is_refused",
-      "bytes::tests::a_typed_buffer_is_admitted_on_the_length_of_the_buffer",
       "bytes::tests::a_byte_length_object_is_refused_as_a_json_argument_or_reply",
-      "tests::non_reentrant_suspension_detects_stale_lease_after_intervening_mutation",
-      "tests::door_enforces_path_url_scopes_activation_foreground_sync_main_and_ranges",
+      "bytes::tests::a_typed_buffer_is_admitted_on_the_length_of_the_buffer",
+      "bytes::tests::seeded_descriptor_accepting_validation_is_refused",
       "tests::cancelling_a_granted_waiter_before_it_runs_releases_its_lease",
       "tests::cancelling_a_granted_waiter_returns_the_successor_it_wakes",
-      "tests::four_way_reentrant_dispatch_stale_lease_and_lease_free_cancellation",
-      "tests::three_stream_contracts_honor_idle_zero_ticks_e11_e12_and_gap_retention",
-      "tests::prewarm_deferral_stale_callback_cross_binding_handles_and_two_session_isolation",
-      "tests::seeded_double_cannot_widen_declared_support_and_real_refuses_fallback",
-      "tests::retiring_a_stale_queued_call_leaves_the_lease_queue",
-      "tests::retiring_a_stale_generation_call_releases_its_lease",
-      "tests::seeded_non_user_origins_cannot_open_interactive_auth_even_with_spoofed_flags",
-      "tests::two_gate_view_commands_honor_commit_mount_retire_and_closed_replay",
+      "tests::door_enforces_path_url_scopes_activation_foreground_sync_main_and_ranges",
       "tests::door_trace_parity_matches_double_and_real_and_refuses_divergence",
-      "tests::seeded_fork_vs_replay_purity_catches_hidden_reducer_state",
+      "tests::four_way_reentrant_dispatch_stale_lease_and_lease_free_cancellation",
       "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults",
-      "tests::l1_durable_state_survives_crash_relaunch_and_avoids_re_emitting_settled_intent"
-    ]
+      "tests::l1_durable_state_survives_crash_relaunch_and_avoids_re_emitting_settled_intent",
+      "tests::non_reentrant_suspension_detects_stale_lease_after_intervening_mutation",
+      "tests::prewarm_deferral_stale_callback_cross_binding_handles_and_two_session_isolation",
+      "tests::retiring_a_stale_generation_call_releases_its_lease",
+      "tests::retiring_a_stale_queued_call_leaves_the_lease_queue",
+      "tests::seeded_double_cannot_widen_declared_support_and_real_refuses_fallback",
+      "tests::seeded_fork_vs_replay_purity_catches_hidden_reducer_state",
+      "tests::seeded_non_user_origins_cannot_open_interactive_auth_even_with_spoofed_flags",
+      "tests::three_stream_contracts_honor_idle_zero_ticks_e11_e12_and_gap_retention",
+      "tests::two_gate_view_commands_honor_commit_mount_retire_and_closed_replay"
+    ],
+    "matched_lines": 1248,
+    "full_values": 88,
+    "vector_sha256": "60c5ba90f4bb5ea79122c3d761e47faa8942a633cefd03b7925ade93679525b1"
   }
 }

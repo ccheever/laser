@@ -96,42 +96,47 @@ impl Store {
         }
         row
     }
-    pub fn arguments(
-        &self,
-        args: &BTreeMap<String, Json>,
-        bytes: &ByteArgs,
-        grants: &SessionGrants,
-    ) -> u64 {
+    pub fn json(&self, p: u64) -> Json {
+        let raw = self.get(p, 3);
+        let children = || self.rows(73).filter(|&i| self.get(i, 0) == p);
+        match self.get(p, 2) {
+            0 => Json::Null,
+            1 => Json::Bool(raw != 0),
+            2 => Json::from(raw as i64),
+            3 => Json::from(raw),
+            4 => Json::from(f64::from_bits(raw)),
+            5 => Json::String(self.text(raw)),
+            6 => Json::Array(children().map(|i| self.json(i)).collect()),
+            7 => Json::Object(
+                children()
+                    .map(|i| (self.text(self.get(i, 1)), self.json(i)))
+                    .collect(),
+            ),
+            _ => unreachable!(),
+        }
+    }
+    pub fn arguments(&self, args: &BTreeMap<String, Json>, bytes: &ByteArgs) -> u64 {
         let row = self.call(73, &[0, 0, 7, 0, args.len() as u64]);
         for (name, v) in args {
             self.value(row, self.name(name), v);
             if let Some(s) = v.as_str() {
-                for (cap, prefixes) in &grants.path_prefixes {
-                    for prefix in prefixes {
-                        let parts = prefix.components();
-                        let mut path = parts.join("/");
-                        if parts.len() == 1 {
-                            path.push('/');
-                        }
-                        let mut scratch = vec![0; s.len()];
-                        if native::door_path(path.as_bytes(), s.as_bytes(), &mut scratch).unwrap() {
-                            self.call(87, &[self.name(cap), 1, self.name(s)]);
-                        }
-                    }
+                let symbol = self.name(s);
+                for i in self.rows(120) {
+                    let prefix = self.text(self.get(i, 1));
+                    let mut scratch = vec![0; s.len()];
+                    let ok =
+                        native::door_path(prefix.as_bytes(), s.as_bytes(), &mut scratch).unwrap();
+                    self.call(122, &[self.get(i, 0), 1, symbol, ok as u64]);
                 }
-                for (cap, origins) in &grants.url_origins {
-                    for o in origins {
-                        if native::door_origin(
-                            s.as_bytes(),
-                            o.scheme.as_bytes(),
-                            o.host.as_bytes(),
-                            o.port.into(),
-                        )
-                        .unwrap()
-                        {
-                            self.call(87, &[self.name(cap), 2, self.name(s)]);
-                        }
-                    }
+                for i in self.rows(121) {
+                    let ok = native::door_origin(
+                        s.as_bytes(),
+                        self.text(self.get(i, 1)).as_bytes(),
+                        self.text(self.get(i, 2)).as_bytes(),
+                        self.get(i, 3) as u32,
+                    )
+                    .unwrap();
+                    self.call(122, &[self.get(i, 0), 2, symbol, ok as u64]);
                 }
             }
         }
@@ -172,6 +177,11 @@ impl Store {
             }
             for provider in &s.providers {
                 for t in &provider.targets {
+                    let input = (t, sl.name.as_str()).ms_bytes();
+                    let mut dst = vec![0; input.len()];
+                    let refusal =
+                        dependency::ms_target_support_refusal_for_slice(&input, &mut dst).unwrap();
+                    assert!(refusal >= 0 || refusal == -3);
                     let p = self.call(
                         83,
                         &[
@@ -179,20 +189,16 @@ impl Store {
                             self.name(&provider.name),
                             slice,
                             t.target as u64,
-                            t.supported as u64,
+                            (refusal == -3) as u64,
                             self.name(t.binding.as_deref().unwrap_or("")),
                             self.name(t.refusal_reason.as_deref().unwrap_or("")),
                         ],
                     );
                     for pred in &t.predicates {
-                        let id = self.call(
-                            90,
-                            &[
-                                p,
-                                self.name(&pred.field),
-                                (pred.field == SLICE_PREDICATE) as u64,
-                            ],
-                        );
+                        if pred.field == SLICE_PREDICATE {
+                            continue;
+                        }
+                        let id = self.call(90, &[p, self.name(&pred.field)]);
                         for v in &pred.allowed_values {
                             self.call(115, &[id, self.name(v)]);
                         }
@@ -251,15 +257,6 @@ impl Store {
             );
         }
     }
-    pub fn term(&self, t: PredicateTerm) -> (u64, u64) {
-        match t {
-            PredicateTerm::RequestField { field } => (1, self.name(&field)),
-            PredicateTerm::ReplyField { field } => (2, self.name(&field)),
-            PredicateTerm::IntLit { value } => (0, self.value(0, 0, &value.into())),
-            PredicateTerm::StrLit { value } => (0, self.value(0, 0, &value.into())),
-            PredicateTerm::BoolLit { value } => (0, self.value(0, 0, &value.into())),
-        }
-    }
     pub fn invalid(&self, status: u64) -> DoorError {
         let mut field = self.text(self.answer(1));
         let ty = self.answer(0);
@@ -278,12 +275,8 @@ impl Store {
             }
         }
         let reason = match status {
-            1 => "a byte buffer is passed only for a bytes argument".into(),
-            2 => "passed more than once".into(),
-            3 => format!("byte length {v} exceeds max_bytes {}", self.answer(3)),
-            4 => "missing required field".into(),
-            5 => "expected bool".into(),
-            6 => "expected integer".into(),
+            3 => reason(status, v, self.answer(3), "", "", ""),
+            12 | 14 | 16 => reason(status, self.get(v, 4), self.get(ty, 1), "", "", ""),
             7 | 8 => {
                 let bound = self.get(ty, status - 6);
                 let desc = if status == 7 {
@@ -301,27 +294,6 @@ impl Store {
                     )
                 }
             }
-            9 => "expected finite number".into(),
-            10 => "must be finite".into(),
-            11 => "expected string".into(),
-            12 => format!(
-                "string length {} exceeds max_bytes {}",
-                self.get(v, 4),
-                self.get(ty, 1)
-            ),
-            13 => "expected byte array".into(),
-            14 => format!(
-                "byte length {} exceeds max_bytes {}",
-                self.get(v, 4),
-                self.get(ty, 1)
-            ),
-            15 => "expected list".into(),
-            16 => format!(
-                "list length {} exceeds max_len {}",
-                self.get(v, 4),
-                self.get(ty, 1)
-            ),
-            17 => "expected handle id".into(),
             18 => format!("expected enum {} string", self.text(self.get(ty, 4))),
             19 => format!(
                 "{:?} is not a member of enum {}",
@@ -329,12 +301,13 @@ impl Store {
                 self.text(self.get(ty, 4))
             ),
             20 => format!("expected object for shape {}", self.text(self.get(ty, 4))),
-            21 => "missing required argument".into(),
+            1..=21 => reason(status, 0, 0, "", "", ""),
             _ => panic!("invalid status {status}"),
         };
         DoorError::InvalidArgument { field, reason }
     }
 }
+#[cfg(test)]
 pub(crate) fn validate_json_value(
     schema: &ModuleSchema,
     field: &str,

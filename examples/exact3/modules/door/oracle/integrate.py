@@ -32,6 +32,8 @@ def install(work, rust, crate, root):
             code='#![allow(unused_imports)]\n'+code
         (src/filename).write_text(code)
     shutil.copyfile(work/'store.rs',src/'native.rs')
-    (crate/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native='+str(work)+'");println!("cargo:rustc-link-lib=static=store");}\n')
+    shutil.copyfile(work/'dependency.rs',src/'dependency.rs')
+    shutil.copyfile(adapter/'rows.rs',src/'rows.rs')
+    (crate/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native='+str(work)+'");println!("cargo:rustc-link-lib=static=store");println!("cargo:rustc-link-lib=static=dependency");}\n')
     for test in ('tests.rs','bytes_tests.rs'):
         assert (src/test).read_bytes()==(orig/test).read_bytes()

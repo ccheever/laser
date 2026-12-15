@@ -12,7 +12,7 @@ impl Store {
     }
     fn display_key(&self, id: u64) -> String {
         let key = self.key(id);
-        format!("{}:{}", key.package_id, key.resource_name)
+        crate::reason(36, 0, 0, &key.package_id, &key.resource_name, "")
     }
     // Exclusive loans cannot cross owner boundaries. Marshal policies
     // and holders between owners for the duration of one transaction.
@@ -53,9 +53,7 @@ impl Store {
             4 => Err(DoorError::Cancelled { request_id: req }),
             5 => Err(DoorError::StaleLease { lease_id: parent }),
             6 => Err(DoorError::ReentrancyError {
-                reason: format!(
-                    "operation {name:?} is not a declared reentrant edge of lease {parent}"
-                ),
+                reason: crate::reason(34, parent, 0, &crate::store::debug_string(name), "", ""),
             }),
             7 => {
                 let extra = self
@@ -63,7 +61,16 @@ impl Store {
                     .map(|p| self.display_key(self.get(p, 1)))
                     .collect::<Vec<_>>()
                     .join(", ");
-                Err(DoorError::ReentrancyError{reason:format!("reentrant call {name:?} requests resources outside lease {parent}: {extra}")})
+                Err(DoorError::ReentrancyError {
+                    reason: crate::reason(
+                        35,
+                        parent,
+                        0,
+                        &crate::store::debug_string(name),
+                        &extra,
+                        "",
+                    ),
+                })
             }
             8 => Err(DoorError::Busy {
                 resource: self.display_key(id),

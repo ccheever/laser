@@ -24,11 +24,20 @@ fn door_step(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 	if op==75: return door_validate(edit r:,ty: x[0],value: x[1],field: x[2])
 	if op==79: return door_arguments(edit r:,operation: x[0],args: x[1])
 	if op>=71 and op<=78: return as_u64(door_put(edit r:,v: door_input(t: op,x:)))
+	if op==120 or op==121: return as_u64(door_put(edit r:,v: door_input(t: op,x:)))
+	if op==122:
+		for i in 1..<r.len:
+			let entry=r.at(i)
+			if entry.t==87 and entry.a==x[0] and entry.b==x[1] and entry.c==x[2]: return 0
+		if x[3]!=0:
+			let saved=door_put(edit r:,v: door_input(t: 87,x:))
+		return 0
 	if op==113: return door_resolve(edit r:,x:)
 	if op>=80 and op<=118: return door_session(edit r:,op:,x:)
 	return 18446744073709551615
 
 owner DoorStore:
+	blob: Arena[DoorChar]=arena_new(0)
 	text: Arena[DoorChar]=arena_new(0)
 	rows: Arena[DoorRow]=arena_new(0)
 	fn step(op: u32, x: Slice[u64]) -> u64:
@@ -42,3 +51,35 @@ owner DoorStore:
 	fn edge(operation,key: u64) -> u64:
 		facets no_gc, fuel
 		return door_edge(edit r: rows,text:,operation:,key:)
+
+	fn save(data: Slice[u8]) -> u64:
+		facets no_gc, fuel
+		let id=blob.len
+		let ok=blob.push(DoorChar(n: data.len))
+		let checked=door_pushed(ok:,slot: id)
+		for i in 0..<data.len:
+			let stored=blob.push(DoorChar(n: as_u32(data[i])))
+			let saved=door_pushed(ok: stored,slot: i)
+		return as_u64(id)
+
+	fn load(id: u64, edit dst: Slice[u8]) -> u32:
+		facets no_gc, fuel
+		let p=as_u32(id)
+		let header=blob.at(p)
+		let n=header.n
+		if dst.len<n: return n
+		for i in 0..<n:
+			let v=blob.at(p+1+i)
+			dst[i]=as_u8(v.n)
+		return n
+
+	fn spelling(id: u64, edit dst: Slice[u8]) -> u32:
+		facets no_gc, fuel
+		let p=as_u32(id-1)
+		let header=text.at(p)
+		let n=header.n
+		if dst.len<n: return n
+		for i in 0..<n:
+			let v=text.at(p+1+i)
+			dst[i]=as_u8(v.n)
+		return n

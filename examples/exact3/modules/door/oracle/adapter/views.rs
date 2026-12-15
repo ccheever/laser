@@ -3,7 +3,7 @@ use crate::store::Store;
 #[derive(Default)]
 pub struct ViewCommandGate {
     k: Store,
-    payloads: Vec<Json>,
+
     discarded: Vec<DiscardedViewCommand>,
 }
 impl ViewCommandGate {
@@ -27,7 +27,7 @@ impl ViewCommandGate {
             target: self.incarnation(k.get(p, 1)),
             required_mount_revision: k.get(p, 2),
             command_name: k.text(k.get(p, 3)),
-            payload: self.payloads[k.get(p, 4) as usize].clone(),
+            payload: k.json(k.get(p, 4)),
             replay: match k.get(p, 5) {
                 0 => ViewReplayPolicy::Once,
                 1 => ViewReplayPolicy::ReplaySafe,
@@ -45,13 +45,7 @@ impl ViewCommandGate {
                 command_seq: k.get(p, 0),
                 target: self.incarnation(k.get(p, 1)),
                 command_name: k.text(k.get(p, 3)),
-                reason: match k.get(p, 2) {
-                    1 => "target incarnation retired before delivery",
-                    2 => "incarnation retired before mount acknowledgement",
-                    3 => "plan reloaded before delivery",
-                    _ => unreachable!(),
-                }
-                .into(),
+                reason: crate::reason(23 + k.get(p, 2), 0, 0, "", "", ""),
             });
         }
         self.discarded[start..].to_vec()
@@ -71,7 +65,7 @@ impl ViewCommandGate {
                 self.target(target),
                 revision,
                 self.k.name(&name.into()),
-                self.payloads.len() as u64,
+                self.k.value(0, 0, &payload),
                 replay as u64,
                 accepted as u64,
             ],
@@ -80,7 +74,7 @@ impl ViewCommandGate {
         if token == 0 {
             return None;
         }
-        self.payloads.push(payload);
+
         Some(self.intent(self.k.first(41, token)))
     }
     fn ready(&self, op: u32, t: ViewIncarnation, rev: u64) -> Vec<ViewCommandIntent> {
@@ -115,18 +109,17 @@ impl ViewCommandGate {
 #[derive(Default)]
 pub struct PublishedSnapshots {
     k: Store,
-    values: Vec<Json>,
+
     frozen: BTreeMap<(String, String), Json>,
 }
 impl PublishedSnapshots {
     pub fn publish(&mut self, pkg: impl Into<String>, name: impl Into<String>, value: Json) {
-        self.values.push(value);
         self.k.call(
             47,
             &[
                 self.k.name(&pkg.into()),
                 self.k.name(&name.into()),
-                self.values.len() as u64,
+                self.k.value(0, 0, &value),
             ],
         );
     }
@@ -138,14 +131,14 @@ impl PublishedSnapshots {
             .map(|p| {
                 (
                     (k.text(k.get(p, 0)), k.text(k.get(p, 1))),
-                    self.values[k.get(p, 2) as usize - 1].clone(),
+                    k.json(k.get(p, 2)),
                 )
             })
             .collect();
     }
     pub fn read(&self, pkg: &str, name: &str) -> Option<&Json> {
         let i = self.k.call(49, &[self.k.name(pkg), self.k.name(name)]);
-        (i != 0).then(|| &self.values[i as usize - 1])
+        (i != 0).then(|| &self.frozen[&(pkg.to_owned(), name.to_owned())])
     }
     pub fn snapshot_map(&self) -> &BTreeMap<(String, String), Json> {
         &self.frozen

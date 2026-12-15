@@ -1,9 +1,8 @@
-use crate::{native, BTreeMap};
+use crate::native;
 use std::cell::RefCell;
 
 pub(crate) struct Store {
     session: RefCell<native::host::Session>,
-    strings: RefCell<BTreeMap<u64, String>>,
 }
 
 impl Default for Store {
@@ -12,7 +11,6 @@ impl Default for Store {
         session.create(0).unwrap();
         Self {
             session: RefCell::new(session),
-            strings: RefCell::default(),
         }
     }
 }
@@ -28,14 +26,14 @@ impl Store {
     pub fn name(&self, s: &str) -> u64 {
         let id = self.session.borrow_mut().name(0, s.as_bytes()).unwrap();
         assert_ne!(id, 0);
-        self.strings
-            .borrow_mut()
-            .entry(id)
-            .or_insert_with(|| s.into());
         id
     }
     pub fn text(&self, id: u64) -> String {
-        self.strings.borrow()[&id].clone()
+        let mut session = self.session.borrow_mut();
+        let size = session.spelling(0, id, &mut []).unwrap();
+        let mut dst = vec![0; size as usize];
+        assert_eq!(session.spelling(0, id, &mut dst).unwrap(), size);
+        String::from_utf8(dst).unwrap()
     }
     pub fn get(&self, i: u64, col: u64) -> u64 {
         self.call(0, &[i, col])
@@ -55,4 +53,41 @@ impl Store {
     pub fn rows(&self, t: u64) -> impl Iterator<Item = u64> + '_ {
         (0..self.count(t)).map(move |i| self.nth(t, i))
     }
+}
+
+impl Store {
+    pub fn save(&self, b: &[u8]) -> u64 {
+        self.session.borrow_mut().save(0, b).unwrap()
+    }
+    pub fn load(&self, id: u64) -> Vec<u8> {
+        let mut session = self.session.borrow_mut();
+        let size = session.load(0, id, &mut []).unwrap();
+        let mut dst = vec![0; size as usize];
+        assert_eq!(session.load(0, id, &mut dst).unwrap(), size);
+        dst
+    }
+}
+pub fn reason(code: u64, n: u64, m: u64, a: &str, b: &str, c: &str) -> String {
+    let mut dst = vec![0; 192 + a.len() + b.len() + c.len()];
+    let count = native::door_reason(
+        code.try_into().unwrap(),
+        n,
+        m,
+        a.as_bytes(),
+        b.as_bytes(),
+        c.as_bytes(),
+        &mut dst,
+    )
+    .unwrap();
+    assert_ne!(count, u32::MAX);
+    dst.truncate(count as usize);
+    String::from_utf8(dst).unwrap()
+}
+
+pub fn debug_string(s: &str) -> String {
+    let mut dst = vec![0; 10 * s.len() + 2];
+    let n = crate::dependency::door_debug(s.as_bytes(), &mut dst).unwrap();
+    assert_ne!(n, u32::MAX);
+    dst.truncate(n as usize);
+    String::from_utf8(dst).unwrap()
 }

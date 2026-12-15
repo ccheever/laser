@@ -1,4 +1,11 @@
+#[allow(dead_code)]
+mod dependency;
+#[allow(dead_code)]
 mod native;
+mod rows;
+use exact_module_schema::*;
+use rows::Loan;
+use store::reason;
 mod reply;
 mod store;
 mod values;
@@ -37,6 +44,30 @@ impl SessionGrants {
         self.url_origins.entry(name.into()).or_default().push(o);
     }
     fn load(&self, k: &Store) {
+        for (cap, prefixes) in &self.path_prefixes {
+            for prefix in prefixes {
+                let parts = prefix.components();
+                let mut path = parts.join("/");
+                if parts.len() == 1 {
+                    path.push('/');
+                }
+                k.call(120, &[k.name(cap), k.name(&path)]);
+            }
+        }
+        for (cap, origins) in &self.url_origins {
+            for o in origins {
+                k.call(
+                    121,
+                    &[
+                        k.name(cap),
+                        k.name(&o.scheme),
+                        k.name(&o.host),
+                        o.port.into(),
+                    ],
+                );
+            }
+        }
+
         for name in &self.capabilities {
             k.call(87, &[k.name(name)]);
         }
@@ -49,7 +80,7 @@ impl SessionGrants {
         let k = Store::default();
         self.load(&k);
         let [_, cap, kind, arg] = k.spec(0, spec);
-        let data = k.arguments(args, &[], self);
+        let data = k.arguments(args, &[]);
         let code = k.call(117, &[0, cap, kind, arg, data]);
         if code == 0 {
             return Ok(());
@@ -110,7 +141,6 @@ pub struct ModuleDoor {
     pub views: ViewCommandGate,
     pub snapshots: PublishedSnapshots,
     pub handles: HandleTable,
-    grants: SessionGrants,
     // These are reference-returning Rust views of K rows.
     bindings: BTreeMap<u64, PackageSessionBinding>,
     calls: BTreeMap<u64, PendingCall>,
@@ -153,7 +183,6 @@ impl ModuleDoor {
             target,
             active_prewarm,
             leases,
-            grants,
             views: Default::default(),
             snapshots: Default::default(),
             handles: Default::default(),
@@ -372,7 +401,7 @@ impl ModuleDoor {
         presentation: Option<u64>,
     ) -> Result<(CallContext, Admission), DoorError> {
         let k = &self.leases.0;
-        let input = k.arguments(args, bytes, &self.grants);
+        let input = k.arguments(args, bytes);
         let code = k.transaction(
             reg,
             91,
@@ -693,7 +722,7 @@ impl ModuleDoor {
                 },
                 11 => DurableIssued {
                     operation_id: id,
-                    idempotency_key: format!("{}:{}:{}", pkg(), name(), k.get(1, 5)),
+                    idempotency_key: reason(27, k.get(1, 5), 0, &pkg(), &name(), ""),
                     recovery: if extra == 1 {
                         Recovery::Idempotent
                     } else {

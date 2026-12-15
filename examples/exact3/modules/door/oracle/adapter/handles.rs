@@ -47,11 +47,8 @@ impl HandleTable {
     }
     pub fn retain(&mut self, id: HandleId, s: u64, g: u64) -> Result<u32, DoorError> {
         let reason = match self.k.call(11, &[id.0, s, g]) {
-            0 => format!("unknown or released handle {}", id.0),
-            1 => format!(
-                "handle {} belongs to a different session or generation",
-                id.0
-            ),
+            0 => crate::reason(28, id.0, 0, "", "", ""),
+            1 => crate::reason(29, id.0, 0, "", "", ""),
             n => {
                 let count = u32::try_from(n).expect("reference overflow");
                 self.records.get_mut(&id).unwrap().ref_count = count;
@@ -69,13 +66,30 @@ impl HandleTable {
         b: Binding,
         bridge: bool,
     ) -> Result<&SharedHandleRecord, DoorError> {
-        let reason=match self.k.call(12,&[id.0,s,g,self.k.name(expected_kind),b as u64,bridge as u64]){
-            0=>format!("handle {} does not exist or was released",id.0),
-            1=>format!("handle {} is stale for session {s} gen {g}",id.0),
-            2=>format!("handle {} has kind {:?}, expected {:?}",id.0,self.records[&id].kind,expected_kind),
-            3=>format!("non-real ({:?}) handle {} cannot enter a bound real consumer without an explicit bridge (LLP 1172.008 E12)",self.records[&id].binding,id.0),
-            4=>return Ok(&self.records[&id]),
-            _=>unreachable!()
+        let reason = match self.k.call(
+            12,
+            &[
+                id.0,
+                s,
+                g,
+                self.k.name(expected_kind),
+                b as u64,
+                bridge as u64,
+            ],
+        ) {
+            0 => crate::reason(30, id.0, 0, "", "", ""),
+            1 => crate::reason(32, id.0, s, &crate::reason(37, g, 0, "", "", ""), "", ""),
+            2 => crate::reason(
+                33,
+                id.0,
+                0,
+                &crate::store::debug_string(&self.k.text(self.k.answer(1))),
+                &crate::store::debug_string(expected_kind),
+                "",
+            ),
+            3 => crate::reason(31, id.0, self.k.answer(4), "", "", ""),
+            4 => return Ok(&self.records[&id]),
+            _ => unreachable!(),
         };
         Err(DoorError::HandleMismatch { reason })
     }

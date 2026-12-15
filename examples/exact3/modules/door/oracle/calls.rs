@@ -121,6 +121,9 @@ fn buffers() {
             true,
         );
         let status = result.as_ref().map_or_else(|e| invalid(e.clone()), |_| 1);
+        if let Err(DoorError::InvalidArgument { reason, .. }) = &result {
+            println!("message {} {}", status - 100, reason);
+        }
         step(91, &[1, 5, 12, 1, 0, 0, 1], status);
         field(1, 5, 1);
         step(1, &[92], door.pending_call_count() as u64);
@@ -363,9 +366,9 @@ fn predicates() {
         rhs: PredicateTerm::IntLit { value: 10 },
         admission: true,
     };
-    door.register_response_predicates("@exact/demo", vec![pred]);
+    door.register_response_predicates("@exact/demo", vec![pred.clone()]);
     step(73, &[0, 0, 3, 10, 0, 10f64.to_bits()], 16);
-    step(112, &[1, 5, 22, 2, 1, 6, 0, 16], 17);
+    step(112, &[1, 5, 22, 1, 16], 17);
     step(73, &[0, 0, 1, 1], 18);
     for _ in 0..2 {
         let (_, adm) = door
@@ -393,10 +396,21 @@ fn predicates() {
             },
         );
     }
+    step(113, &[1, 1, 18, 8], 5);
+    field(0, 0, 17);
+    let ok = evaluate_response_predicate(
+        &pred,
+        &BTreeMap::from([("rate".into(), json!(10))]),
+        &json!(true),
+    );
     let (res, w) = door.deliver_reply_waking(&mut reg, 1, &Ok(json!(true)));
+    if let Err(DoorError::ProtocolViolation { code, reason, .. }) = &res {
+        println!("message 22 {code}");
+        println!("message 23 {reason}");
+    }
     step(
         113,
-        &[1, 1, 18, 8],
+        &[1, 1, 18, 8, 17, ok as u64],
         match res {
             Err(DoorError::ProtocolViolation {
                 code, predicate, ..
