@@ -11,6 +11,9 @@ def install(src):
     path=src/"lib.rs"
     path.write_text(method(path.read_text(),"write","let previous=self.0;",
                            "crate::la_trace::hash_write(previous,self.0,bytes);"))
+    export="pub use hashbrown::{HashMap, HashSet};"
+    assert path.read_text().count(export)==1
+    path.write_text(path.read_text().replace(export,(API/"oracle/storage/trace_map.rs").read_text()))
     path=src/"pages.rs"
     s=path.read_text()
     for typ, args in [("u32","1,*self,0,0"),("FragmentId","2,self.0,0,0"),
@@ -52,7 +55,15 @@ def unpack(log):
         offset+=n
     assert offset==len(data)
     marks=sorted(seq for seq in actions.values() if seq[0][0]<20)
-    pages=sorted(seq for seq in actions.values() if seq[0][0]>=20)
+    pages=sorted(seq for seq in actions.values() if 20<=seq[0][0]<40)
+    maps=sorted(seq for seq in actions.values() if seq[0][0]>=40)
+    print("map owners",len(maps),"operations",sum(map(len,maps)),flush=True)
+    with (OUT/"maps.in").open("wb") as target:
+        for seq in maps:
+            target.write(struct.pack("<I",len(seq)))
+            for op,lo,hi in seq:
+                assert hi==0 and 41<=op<=54
+                target.write(struct.pack("<II",op-40,lo))
     print("traced",dict(sorted(counts.items())),flush=True)
     for name,cases in [("marks",marks),("pages",pages)]:
         print(name,len(cases),"owners, max operations",max(map(len,cases)),flush=True)
@@ -68,7 +79,7 @@ def unpack(log):
         for a,b,raw in sorted(writes):
             target.write(struct.pack("<QQI",a,b,len(raw))+raw)
     print(len(keys),"keys",len(writes),"hash calls, max bytes",max([len(w[2]) for w in writes] or [0]))
-    return {"calls":dict(sorted(counts.items())),"marks":len(marks),"pages":len(pages),
+    return {"calls":dict(sorted(counts.items())),"marks":len(marks),"pages":len(pages),"map_tables":len(maps),
             "keys":len(keys),"writes":len(writes)}
 
 

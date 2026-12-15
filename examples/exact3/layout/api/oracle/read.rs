@@ -79,12 +79,19 @@ fn replay_pages(path: String) {
 fn replay_maps(path: String) {
     let source = std::fs::read(path).unwrap();
     let mut total = 0;
+    const CAP: usize = 8192;
+    let mut meta = vec![0; 3 * (CAP + 1)];
+    let mut buckets = vec![0; 4 * CAP];
+    let mut keys = vec![0; CAP + 1];
+    let mut values = vec![0; CAP + 1];
     let mut rest = source.as_slice();
     while !rest.is_empty() {
         let n = u32::from_le_bytes(rest[..4].try_into().unwrap()) as usize;
         let table = &rest[4..4 + n * 32];
         for set in 0..2 {
-            let code = k::la_map_replay(table, set).unwrap();
+            let code = k::la_map_stream(
+                &mut meta, &mut buckets, &mut keys, &mut values, table, set,
+            ).unwrap();
             assert_eq!(code, 0, "case {total} input maps mode {set}");
         }
         total += n;

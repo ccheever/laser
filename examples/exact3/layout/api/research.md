@@ -364,3 +364,26 @@ loop cutpoint in la_map_replay despite passing all three test arms. A short
 loop delegating one operation to a separate K helper verified at both
 widths. The replay still checks each row. Neither the limit nor its fix
 changed the production map.
+
+## Observing map use
+
+The first manual trace ran 48 module and 61 integration tests twice.
+The normalized streams were identical across 643 owners and 27,371
+operations. Each stream uses a table-local identity carried alongside
+the payload in hashbrown. A lookup miss has identity zero. A new
+insertion receives the next nonzero identity. A clone starts with
+the source's live identities in sorted order. Independent streams are
+sorted only after collection. A trace captures key equivalence, operation
+order and the requested type of access. It loses original hash values and
+the application-specific mutations of user values. The unmodified crate
+generates answers for the reconstructed table inputs with unique payload
+numbers. The dependent and crate tests use real keys and values through
+the adapter. The extra synthetic inputs force complete hash collisions,
+including removal of a bucket head and reuse after deletion.
+
+The no-growth mutation in reserve stalled both native arms of a private
+test. Stopping those children yielded 13 failures including unrelated
+controls. Discard that result. The K retry loop now checks for forward
+progress. Its isolated rerun rejected the mutation in two tests. The
+mutation runner also requires a passing control and a full count from
+all three arms for every injected private fault.

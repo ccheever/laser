@@ -69,7 +69,7 @@ def main(e):
     from storage.maps import tests as map_tests
     run("rustc",*rust(),API/"oracle/storage/maps.rs","-o",OUT/"map_stock",cwd=RUST)
     maps=OUT/"maps.bin"
-    run(OUT/"map_stock",maps)
+    run(OUT/"map_stock",maps, OUT/"maps.in")
     assert maps.read_bytes()==lzma.decompress(Path("oracle/storage/maps.xz").read_bytes())
     map_source,map_count=map_tests(maps.read_bytes())
     from storage.pages import tests as page_tests
@@ -94,7 +94,7 @@ def main(e):
             "laser test mutant/layout.lsrk --target=native64 --json for private seeds",
             "rustc --edition=2024 -Copt-level=3 -Lnative=. -lstatic=layout oracle/read.rs -o read",
             "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=<rlib> oracle/storage/session.rs -o session",
-            "rustc with the same flags against oracle/storage/maps.rs -o map_stock","./map_stock maps.bin","./session .", "./read cases.bin marks.bin pages.bin maps.bin", "node oracle/check.mjs layout.wasm cases.bin marks.bin pages.bin maps.bin",
+            "rustc with the same flags against oracle/storage/maps.rs -o map_stock","./map_stock maps.bin maps.in","./session .", "./read cases.bin marks.bin pages.bin maps.bin", "node oracle/check.mjs layout.wasm cases.bin marks.bin pages.bin maps.bin",
             "oracle/storage/sanitize.py compiles the forced-check C with clang -O1 -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all and runs the same native reader on the entire corpus"],
         "stock":stock,"observed":trace,"vectors":total,"vectors_by_tag":counts,
         "vectors_sha256":digest(data),"marks":operations,"mark_sha256":digest(marks.read_bytes()),
