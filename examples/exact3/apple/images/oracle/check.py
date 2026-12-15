@@ -1,11 +1,12 @@
-import build, integration, runtime
+import audit, build, integration, runtime
 from adapter.install import install
 import json, os, platform, re, subprocess, sys, tempfile
 from pathlib import Path
 
 env = os.environ
 laser = env['LASER']
-work = Path(tempfile.mkdtemp(dir=env['TMPDIR'])).resolve()
+scratch = tempfile.TemporaryDirectory(dir=env['TMPDIR'])
+work = Path(scratch.name).resolve()
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
 stage = '1'
 commands = {}
@@ -60,7 +61,7 @@ def replay():
     log=run(laser,'test',program,'--pilot-fuel','200000000')
     print(log[-500:])
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
-    assert passed==total=="".join(tests).count("pub fn test_")
+    assert passed==total==len(re.findall(r"^(?:pub )?fn test_",program.read_text(),re.M))
     if mode=='replay': return
     wasm=work/'cases.wasm'
     run(laser,'build',program,'--release','--lean','--target=wasm32','-o',wasm)
@@ -105,8 +106,24 @@ def integrate():
         counts['native_reports' if native else 'default']=integration.integrated(run,work,tree,site,native)
     counts['skipped_scroll_refused']=integration.bypass(run,work,site,tree)
     commands[stage].append('$BUILD/negative --exact '+counts['skipped_scroll_refused'])
+    counts['ignored_diagnostic']=integration.ignored(tree,work,commands[stage])
     counts['native_without_reports']=integration.native_reference(tree,commands[stage])
+    import native_probe
+    log=native_probe.probe(run,tree,work,site,commands[stage])
+    assert log==Path('oracle/compatibility.txt').read_text().strip()
+    counts['supplemental_native']={'output':'oracle/compatibility.txt','status':'failed'}
+    for name,prefix in [('split','supplemental_'),('fixtures','(?!supplemental_)')]:
+        statuses=re.findall(r'^test input_order_tests::'+prefix+r'.* \.\.\. (ok|FAILED)$',log,re.M)
+        counts['supplemental_native'][name]=dict(passed=statuses.count('ok'),failed=statuses.count('FAILED'))
     return counts
+if mode=='probe':
+    import native_probe
+    build.compare(run,work,tree)
+    site=integration.stage(tree,work)
+    install(site)
+    report=native_probe.probe(run,tree,work,site,commands[stage])
+    Path('oracle/compatibility.txt').write_text(report+'\n')
+    sys.exit()
 if mode=='integrate':
     build.compare(run,work,tree)
     print(integrate())
@@ -139,7 +156,7 @@ if mode=='harvest':
     saved.write_text(vectors)
     sys.exit()
 assert vectors==saved.read_text()
-results={}
+results={'archived_mutations':audit.verify()}
 results['build_files']=build.compare(run,work,Path(env['RUST_TREE']).resolve())
 data=runtime.harvest(run,work,tree)
 samples=Path('oracle/runtime.tsv')

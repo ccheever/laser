@@ -135,7 +135,7 @@ impl CoreImageScene {
                     let r = publication.as_mut().unwrap();
                     if let Some(held) = self.producer.inner.acknowledged_tables() {
                         r.replaces =
-                            scene::row_pairs::collect_from_revision(held, r, &parents, None);
+                            super::pairs::collect(held, r, &parents);
                     }
                     return Ok(publication);
                 }

@@ -6,7 +6,7 @@ from .install_fragments import root,fragment
 from .session import session
 def install(site):
     src=site/'src'
-    for module in ['store.rs','tables.rs']:
+    for module in ['store.rs','tables.rs','pairs.rs']:
         shutil.copyfile(root/module,src/module)
     export=site/'export.rs'
     export.write_text(fragment('export.rs')+'\n'+export.read_text()[export.read_text().index('#[cfg(test)]'):])
@@ -20,5 +20,6 @@ def install(site):
     lib=src/'lib.rs'
     text=lib.read_text().replace('use std::collections::VecDeque;', '''mod k { include!(env!("AIM_ABI")); }
 mod store;
+mod pairs;
 mod tables;''').replace('VecDeque<Pending>', 'store::Queue').replace('VecDeque::new()', 'store::Queue::new()')
     lib.write_text(calls(site,session(text),site.parents[1]/'adapter_out'))

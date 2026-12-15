@@ -14,8 +14,8 @@
         }
         let engine = self.base.engine()?;
         let mut parked = (action != 3).then(|| engine.engine.take_posted_events());
-        let result = match front.unwrap() {
-            Pending::Engine(event) => {
+        let result = match (action,front.unwrap()) {
+            (1|3,Pending::Engine(event)) => {
                 let v = engine.post(event.clone());
                 if k::aim_run_posted(v as u32).unwrap() {
                     run_captured(&mut self.base, Engine::run)
@@ -23,7 +23,7 @@
                     Err(post_error(v))
                 }
             }
-            Pending::Shown(shown, target, event, ..) => {
+            (2..=4,Pending::Shown(shown, target, event, ..)) => {
                 #[cfg(exact_native)]
                 let Pending::Shown(_, _, _, secure) = front.unwrap() else {
                     unreachable!()
@@ -53,6 +53,7 @@
                     )
                 })
             }
+            _=>unreachable!("inconsistent queue operation"),
         };
         if let Some(mut later) = parked {
             let engine = &mut self.base.engine()?.engine;

@@ -49,23 +49,37 @@
       "(in $RUST_TREE) cargo test --offline --locked -p exact-apple-images --no-run --message-format=json",
       "rustc --edition=2021 -Awarnings <cargo-dependency-dirs> --test --crate-name exact_apple_images -L $BUILD -lstatic=images -lstatic=store --extern exact_image_api=<artifact> --extern exact_apple_session=<artifact> --extern exact_apple_inputs=<artifact> --extern exact_engine_api=<artifact> --extern exact_scene=<artifact> --extern exact_core_scene=<artifact> --extern serde_json=<artifact> --extern contract=<artifact> --extern exact_core_engine=<artifact> $BUILD/apple/images/src/skipped.rs -o $BUILD/negative",
       "$BUILD/negative --exact scroll_tests::image_scrollend_batch_keeps_surviving_targets_only",
+      "cargo test --offline --locked -p exact-apple-images --lib -- --ignored --test-threads=1",
+      "$BUILD/default/suite --ignored --test-threads=1",
       "RUSTFLAGS=\"--cfg exact_native\" (in $RUST_TREE) cargo test --offline --locked --no-run -p exact-apple-images",
       "rustc --version"
     ]
   },
   "counts": {
     "1": {
-      "verified_fns": 66,
-      "total_fns": 90,
-      "lean_approved_sites": 203,
-      "lean_total_sites": 297,
+      "verified_fns": 69,
+      "total_fns": 106,
+      "lean_approved_sites": 320,
+      "lean_total_sites": 573,
       "owner_smoke": 1,
-      "residual": 94
+      "residual": 253
     },
     "2": {
+      "archived_mutations": {
+        "refused": {
+          "build.lsrk": 40,
+          "entries.lsrk": 40,
+          "export.lsrk": 40,
+          "owner.lsrk": 17,
+          "scene_bridge.lsrk": 40,
+          "session.lsrk": 40,
+          "storage.lsrk": 39
+        },
+        "equivalent": 1
+      },
       "build_files": 3,
-      "three_arm": 57,
-      "wasm": 57,
+      "three_arm": 58,
+      "wasm": 58,
       "runtime": 273,
       "refused": [
         "exact_images_",
@@ -91,6 +105,12 @@
         "development": 14
       },
       "skipped_scroll_refused": "scroll_tests::image_scrollend_batch_keeps_surviving_targets_only",
+      "ignored_diagnostic": {
+        "status": "failed",
+        "rust": 2,
+        "mixed": 2,
+        "output": "oracle/ignored-errors.txt"
+      },
       "native_without_reports": {
         "status": "failed",
         "exit": 101,

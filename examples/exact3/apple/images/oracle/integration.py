@@ -107,3 +107,16 @@ def bypass(run,work,site,tree):
     p=subprocess.run([exe,'--exact',test],capture_output=True,text=True,cwd=tree/'apple/images')
     assert p.returncode and test+' ... FAILED' in p.stdout,(p.stdout,p.stderr)
     return test
+
+def ignored(tree,work,commands):
+    """Compare both opt-in failures verbatim after dropping variable paths and thread IDs."""
+    runs=[['cargo','test','--offline','--locked','-p',images,'--lib','--'],[str(work/'default/suite')]]
+    saved=Path('oracle/ignored-errors.txt').read_text()
+    for cmd in runs:
+        cmd+=['--ignored','--test-threads=1']
+        commands.append(' '.join(cmd).replace(str(work),'$BUILD'))
+        p=subprocess.run(cmd,cwd=tree/'apple/images',capture_output=True,text=True)
+        report=p.stdout[p.stdout.index('running 2 tests'):].split('test result:')[0].strip()
+        report=re.sub(r' \(\d+\) panicked',' panicked',report.replace(str(work)+'/',''))
+        assert p.returncode==101 and report==saved.strip(),p.stdout[-2000:]
+    return dict(status='failed',rust=2,mixed=2,output='oracle/ignored-errors.txt')
