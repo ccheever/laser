@@ -17,13 +17,15 @@ pub fn emit() {
             let x = p[0] as f64 - o[0] as f64;
             let y = p[1] as f64 - o[1] as f64;
             let (system, k) = (x.hypot(y), libm::hypot(x, y));
-            if !system.is_nan() && system != k {
+            if system.is_nan()!=k.is_nan() || (!system.is_nan() && system.to_bits()!=k.to_bits()) {
                 delta += 1;
                 max_ulp = max_ulp.max(system.to_bits().abs_diff(k.to_bits()));
             }
             total += 1;
             let kb = k.to_bits();
-            if !k.is_nan() {
+            if k.is_nan() {
+                println!("\tif (base_hypot(x: {}, y: {})&0x7fffffffffffffff)<=0x7ff0000000000000: return false",x.to_bits(),y.to_bits());
+            } else {
                 println!(
                     "\tif base_hypot(x: {}, y: {})!={kb}: return false",
                     x.to_bits(),

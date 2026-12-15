@@ -1,44 +1,4 @@
 file	line	class	was	became	result	seconds	source
-clock.lsrk	5	2	-%	+%	refused	1	return real-%boot
-clock.lsrk	9	1	<	<=	refused	1	return real<boot
-clock.lsrk	13	2	+%	-%	refused	1	return offset+%boot
-clock.lsrk	17	2	+	-	refused	1	return (seconds*1000000000)+nanos
-clock.lsrk	17	3	1000000000	1000000001	refused	1	return (seconds*1000000000)+nanos
-clock.lsrk	17	3	1000000000	999999999	refused	1	return (seconds*1000000000)+nanos
-clock.lsrk	23	1	step>=2	true	refused	1	if step>=2: return 0
-clock.lsrk	23	1	step>=2	false	refused	1	if step>=2: return 0
-clock.lsrk	23	1	>=	>	refused	1	if step>=2: return 0
-clock.lsrk	23	3	2	3	refused	0	if step>=2: return 0
-clock.lsrk	23	3	0	1	refused	1	if step>=2: return 0
-clock.lsrk	23	3	2	1	refused	1	if step>=2: return 0
-clock.lsrk	24	1	launch	false	refused	1	if launch: return step+1
-clock.lsrk	24	1	launch	true	refused	1	if launch: return step+1
-clock.lsrk	24	2	+	-	refused	1	if launch: return step+1
-clock.lsrk	24	3	1	2	refused	0	if launch: return step+1
-clock.lsrk	24	3	1	0	refused	1	if launch: return step+1
-clock.lsrk	25	2	+	-	refused	1	return step+2
-clock.lsrk	25	3	2	3	refused	1	return step+2
-clock.lsrk	25	3	2	1	refused	0	return step+2
-view.lsrk	4	1	b>a	false	refused	3	if b>a: return b
-view.lsrk	4	1	b>a	true	refused	3	if b>a: return b
-view.lsrk	9	1	>=	>	refused	4	return w>=1 and w<=8192 and h>=1 and h<=8192
-view.lsrk	9	1	and	or	refused	3	return w>=1 and w<=8192 and h>=1 and h<=8192
-view.lsrk	9	1	and	or	refused	3	return w>=1 and w<=8192 and h>=1 and h<=8192
-view.lsrk	12	1	<	<=	refused	3	return (f32_to_bits(v)&0x7fffffff)<0x7f800000
-view.lsrk	16	1	or	and	refused	4	if bits==0 or bits>=0x7f800000: return false
-view.lsrk	30	1	rects.len!=16 or dest.len!=9	true	refused	4	if rects.len!=16 or dest.len!=9: return false
-view.lsrk	30	1	!=	==	refused	4	if rects.len!=16 or dest.len!=9: return false
-view.lsrk	30	1	or	and	refused	4	if rects.len!=16 or dest.len!=9: return false
-view.lsrk	31	1	false	true	refused	4	if not ash_density(bits): return false
-view.lsrk	31	1	not ash_density(bits)	true	refused	4	if not ash_density(bits): return false
-view.lsrk	31	1	not ash_density(bits)	false	refused	5	if not ash_density(bits): return false
-view.lsrk	38	1	<	<=	refused	1	for i in 0..<2:
-view.lsrk	43	1	not ash_rounds_to(back: back, n: n)	true	refused	3	if not ash_rounds_to(back: back, n: n): return false
-view.lsrk	43	1	not ash_rounds_to(back: back, n: n)	false	refused	4	if not ash_rounds_to(back: back, n: n): return false
-view.lsrk	45	1	<	<=	refused	1	for i in 0..<4:
-view.lsrk	49	1	false	true	refused	2	if not ash_finite(side): return false
-view.lsrk	49	1	not ash_finite(side)	true	refused	3	if not ash_finite(side): return false
-view.lsrk	53	1	true	false	refused	1	return true
 post.lsrk	7	1	q.len!=136	false	refused	1	if q.len!=136: return 4
 post.lsrk	13	1	>	>=	refused	1	if arg>65536: return 2
 post.lsrk	28	1	==	!=	refused	1	if op==2:
@@ -179,3 +139,63 @@ planning.lsrk	26	1	and	or	refused	1	if seed==1 and credit==0 and action==1: retu
 planning.lsrk	28	1	fitted==4	true	refused	5	if fitted==4: return false
 planning.lsrk	28	1	==	!=	refused	2	if fitted==4: return false
 planning.lsrk	28	1	false	true	refused	1	if fitted==4: return false
+clock.lsrk	5	2	-%	+%	refused	1	return real-%boot
+clock.lsrk	9	1	<	<=	refused	1	return real<boot
+clock.lsrk	13	2	+%	-%	refused	1	return offset+%boot
+clock.lsrk	17	2	+	-	refused	1	return (seconds*1000000000)+nanos
+clock.lsrk	17	3	1000000000	1000000001	refused	1	return (seconds*1000000000)+nanos
+clock.lsrk	17	3	1000000000	999999999	refused	1	return (seconds*1000000000)+nanos
+clock.lsrk	23	1	step>=2	true	refused	1	if step>=2: return 0
+clock.lsrk	23	1	step>=2	false	refused	1	if step>=2: return 0
+clock.lsrk	23	1	>=	>	refused	1	if step>=2: return 0
+clock.lsrk	23	3	2	3	refused	1	if step>=2: return 0
+clock.lsrk	23	3	0	1	refused	1	if step>=2: return 0
+clock.lsrk	23	3	2	1	refused	1	if step>=2: return 0
+clock.lsrk	24	1	launch	false	refused	1	if launch: return step+1
+clock.lsrk	24	1	launch	true	refused	1	if launch: return step+1
+clock.lsrk	24	2	+	-	refused	1	if launch: return step+1
+clock.lsrk	24	3	1	2	refused	1	if launch: return step+1
+clock.lsrk	24	3	1	0	refused	1	if launch: return step+1
+clock.lsrk	25	2	+	-	refused	1	return step+2
+clock.lsrk	25	3	2	3	refused	1	return step+2
+clock.lsrk	25	3	2	1	refused	1	return step+2
+view.lsrk	4	1	b>a	false	refused	1	if b>a: return b
+view.lsrk	4	1	b>a	true	refused	1	if b>a: return b
+view.lsrk	4	1	>	>=	SURVIVED	1	if b>a: return b
+view.lsrk	9	1	>=	>	refused	1	return w>=1 and w<=8192 and h>=1 and h<=8192
+view.lsrk	9	1	and	or	refused	1	return w>=1 and w<=8192 and h>=1 and h<=8192
+view.lsrk	9	1	and	or	refused	1	return w>=1 and w<=8192 and h>=1 and h<=8192
+view.lsrk	9	1	<=	<	refused	1	return w>=1 and w<=8192 and h>=1 and h<=8192
+view.lsrk	9	1	>=	>	refused	1	return w>=1 and w<=8192 and h>=1 and h<=8192
+view.lsrk	12	1	<	<=	refused	1	return (f32_to_bits(v)&0x7fffffff)<0x7f800000
+view.lsrk	16	1	or	and	refused	1	if bits==0 or bits>=0x7f800000: return false
+view.lsrk	16	1	bits==0 or bits>=0x7f800000	true	refused	1	if bits==0 or bits>=0x7f800000: return false
+view.lsrk	16	1	==	!=	refused	1	if bits==0 or bits>=0x7f800000: return false
+view.lsrk	16	1	false	true	refused	1	if bits==0 or bits>=0x7f800000: return false
+view.lsrk	17	1	true	false	refused	1	return true
+view.lsrk	23	1	<	<=	refused	1	return back>=n-0.5 and back<n+0.5
+view.lsrk	23	1	and	or	refused	1	return back>=n-0.5 and back<n+0.5
+view.lsrk	30	1	rects.len!=16 or dest.len!=9	true	refused	1	if rects.len!=16 or dest.len!=9: return false
+view.lsrk	30	1	!=	==	refused	1	if rects.len!=16 or dest.len!=9: return false
+view.lsrk	30	1	or	and	refused	1	if rects.len!=16 or dest.len!=9: return false
+view.lsrk	30	1	rects.len!=16 or dest.len!=9	false	refused	1	if rects.len!=16 or dest.len!=9: return false
+view.lsrk	30	1	!=	==	refused	2	if rects.len!=16 or dest.len!=9: return false
+view.lsrk	31	1	false	true	refused	1	if not ash_density(bits): return false
+view.lsrk	31	1	not ash_density(bits)	true	refused	1	if not ash_density(bits): return false
+view.lsrk	31	1	not ash_density(bits)	false	refused	1	if not ash_density(bits): return false
+view.lsrk	31	1	not	(removed)	refused	1	if not ash_density(bits): return false
+view.lsrk	32	1	not ash_extent(w: w, h: h)	false	refused	1	if not ash_extent(w: w, h: h): return false
+view.lsrk	32	1	not	(removed)	refused	1	if not ash_extent(w: w, h: h): return false
+view.lsrk	32	1	not ash_extent(w: w, h: h)	true	refused	1	if not ash_extent(w: w, h: h): return false
+view.lsrk	32	1	false	true	refused	1	if not ash_extent(w: w, h: h): return false
+view.lsrk	38	1	<	<=	refused	0	for i in 0..<2:
+view.lsrk	43	1	not ash_rounds_to(back: back, n: n)	true	refused	1	if not ash_rounds_to(back: back, n: n): return false
+view.lsrk	43	1	not ash_rounds_to(back: back, n: n)	false	refused	1	if not ash_rounds_to(back: back, n: n): return false
+view.lsrk	43	1	not	(removed)	refused	1	if not ash_rounds_to(back: back, n: n): return false
+view.lsrk	45	1	<	<=	refused	0	for i in 0..<4:
+view.lsrk	49	1	false	true	refused	1	if not ash_finite(side): return false
+view.lsrk	49	1	not ash_finite(side)	true	refused	1	if not ash_finite(side): return false
+view.lsrk	49	1	not ash_finite(side)	false	refused	1	if not ash_finite(side): return false
+view.lsrk	49	1	not	(removed)	refused	1	if not ash_finite(side): return false
+view.lsrk	51	1	<	<=	refused	0	for i in 0..<9:
+view.lsrk	53	1	true	false	refused	1	return true

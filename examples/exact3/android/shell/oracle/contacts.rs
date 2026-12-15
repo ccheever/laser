@@ -61,6 +61,10 @@ pub fn emit() {
         (2, true),
         (1, true),
         (3, true),
+        (i64::MAX, false),
+        (i64::MIN, false),
+        (0x01000000000000ff, false),
+        (-257, false),
     ] {
         let n = tokens.len();
         let pos = tokens.range(..key).count() * 2 + tokens.contains_key(&key) as usize;
@@ -69,9 +73,10 @@ pub fn emit() {
         } else {
             tokens.insert(key, ());
         }
-        println!("\tif ash_index(edit tokens: table.as_mut_slice(), count: {n}, token: {key}, remove: {remove})!={pos}: return false");
+        let bits = key as u64;
+        println!("\tif ash_index(edit tokens: table.as_mut_slice(), count: {n}, token: ash_signed_token(0x{bits:016x}), remove: {remove})!={pos}: return false");
         for (i, v) in tokens.keys().enumerate() {
-            println!("\tif table[{i}]!={v}: return false");
+            println!("\tif as_u64(table[{i}])!=0x{:016x}: return false", *v as u64);
         }
     }
     println!("\treturn true");

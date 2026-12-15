@@ -1,2 +1,3 @@
 file	line	was	became	reason
 platform.lsrk	35	>=	>	Only delay 500 changes branches. Both branches then set the next delay to 1000 since 2 times 500 equals 1000.
+view.lsrk	4	>	>=	Only equal unsigned operands switch branches and both return exactly the same word.

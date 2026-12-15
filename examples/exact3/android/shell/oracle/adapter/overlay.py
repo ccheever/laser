@@ -24,16 +24,20 @@ def prepare(work,run):
     # Constants compiled outside this crate are deliberately excluded.
     def mark(m):
         return m[0]+"""
-    static FIRST: std::sync::Once = std::sync::Once::new();
-    FIRST.call_once(|| {
+    thread_local! { static FIRST: std::cell::Cell<bool> = const { std::cell::Cell::new(true) }; }
+    if FIRST.with(|flag| flag.replace(false)) {
         use std::io::Write;
         let path=std::env::var_os("ASH_CALLS").unwrap();
         std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap()
-            .write_all(b"NAME\\n").unwrap();
-    });
+            .write_all(format!("{}\\tNAME\\n",std::thread::current().name().unwrap_or("-")).as_bytes()).unwrap();
+    }
 """.replace('NAME',m[1])
     bindings = (work/'abi/shell.rs').read_text()
-    (abi/'lib.rs').write_text(re.sub(r'(?m)^pub fn (ash_\w+)\(.*\{',mark,bindings))
+    # Log only completed FFI calls, after returning through the status check.
+    pattern = r'(?ms)^pub fn (ash_\w+)\([^\n]+\{\n(?:(?!^\}).)*?LaserError::from_status\(st\)\?;'
+    traced,n = re.subn(pattern, mark, bindings)
+    assert n == len(re.findall(r'(?m)^pub fn ash_',bindings)) and n
+    (abi/'lib.rs').write_text(traced)
     shutil.copy(work/'libash.a',abi)
     (abi/'build.rs').write_text('''fn main() {
     println!("cargo:rustc-link-search=native={}", env!("CARGO_MANIFEST_DIR"));
@@ -72,22 +76,48 @@ def integrate(work, run):
         fcntl.flock(lock,fcntl.LOCK_EX)
         return check_overlay(work,run)
 
-def check_overlay(work,run):
-    game = prepare(work,run)
-    counts, calls = {}, {}
-    for name in ['exact-android-shell','exact-game-android']:
-        trace = work/(name+'.calls')
-        os.environ['ASH_CALLS']=str(trace)
-        data = run('cargo','test','--offline','--locked','--no-fail-fast','-p',name,
-                   '--','--test-threads=2',cwd=game)
-        (work/(name+'.log')).write_text(data)
-        counts[name] = sum(map(int,re.findall(r'test result: ok\. (\d+) passed',data)))
-        minimum = {'exact-android-shell':242,'exact-game-android':80}
-        assert counts[name]>=minimum[name], counts
-        calls[name] = sorted(set(trace.read_text().splitlines()))
-        assert calls[name], name
+def suite(game,work,run,name,label):
+    trace=work/(name+'.'+label+'.calls')
+    os.environ['ASH_CALLS']=str(trace)
+    data=run('cargo','test','--offline','--locked','--no-fail-fast','-p',name,
+             '--','--test-threads=2',cwd=game)
     del os.environ['ASH_CALLS']
-    return {'passed':counts,'runtime_calls':calls}
+    (work/(name+'.'+label+'.log')).write_text(data)
+    passed=sum(map(int,re.findall(r'test result: ok\. (\d+) passed',data)))
+    cases=sorted(re.findall(r'(?m)^test (.+?) \.\.\. ok$',data))
+    assert passed and len(cases)==passed,(name,len(cases),passed)
+    rows=trace.read_text().splitlines() if trace.exists() else []
+    return cases, [r.rsplit('\t',1) for r in rows]
+
+def check_overlay(work,run):
+    names=['exact-android-shell','exact-game-android']
+    stock=Path(os.environ['RUST_TREE']).resolve()/'game'
+    reference={name:suite(stock,work,run,name,'stock') for name in names}
+    game=prepare(work,run)
+    counts, calls, controls, covered = {}, {}, {}, {}
+    required=set(Path('oracle/required-calls.txt').read_text().split())
+    observed=set()
+    for name in names:
+        expected,negative=reference[name]
+        actual,rows=suite(game,work,run,name,'mixed')
+        assert expected==actual,(name,set(expected)^set(actual))
+        counts[name]=len(actual)
+        calls[name]=sorted(set(fn for _,fn in rows))
+        covered[name]=len(set(case for case,_ in rows)&set(actual))
+        observed.update(calls[name])
+        def passes(records):
+            return {'ash_clock','ash_wall','ash_derive'} <= {fn for _,fn in records}
+        assert passes(rows),name
+        # The stock package supplies every correct answer while bypassing K.
+        assert not passes(negative), 'accepted stock-only adapter for '+name
+        controls[name]='stock bypass refused'
+    missing=required-observed
+    assert not missing, sorted(missing)
+    for fn in required:
+        assert not required.issubset(observed-{fn}),fn
+    return dict(passed=counts,runtime_calls=calls,stock_bypass=controls,
+                required_bindings=len(required),named_threads_with_calls=covered,
+                stock_test_names_identical=True)
 
 def patch_input(src,adapter):
     path=src/'input.rs'

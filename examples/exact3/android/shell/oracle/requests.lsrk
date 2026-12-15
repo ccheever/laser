@@ -306,3 +306,6 @@ pub fn test_ash_planning() -> bool:
 	if q[0]!=3 or q[1]!=2: return false
 	q[0]=1
 	return not ash_plan(edit slots: q.as_mut_slice().take_mut(1), spare: 0, seed: 1)
+
+fn ash_signed_token(bits: u64) -> i64:
+	return as_i64(bits)

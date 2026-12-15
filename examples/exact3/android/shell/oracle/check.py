@@ -8,7 +8,7 @@ laser = env['LASER']
 work = Path(tempfile.mkdtemp(dir=env['TMPDIR']))
 mode = (sys.argv[1:] or ['check'])[0]
 modules = ['platform','vendor/base/roots','clock','view','post','input','lifecycle','events','boundary','windows','crossing','moves','contacts','planning']
-vectors = Path('oracle/vectors.txt')
+vectors = [Path('oracle/vectors.txt'),Path('oracle/state-vectors.txt')]
 records = []
 
 def run(*args, cwd=None, native=False):
@@ -29,9 +29,12 @@ def join(replay=False):
         (work/name).write_bytes((Path('vendor/base')/name).read_bytes())
     files = [Path(m+'.lsrk') for m in modules]
     if replay:
-        files.extend([vectors, Path('oracle/requests.lsrk')])
+        files.extend([*vectors, Path('oracle/requests.lsrk')])
     path = work / ('replay.lsrk' if replay else 'shell.lsrk')
-    path.write_text('\n'.join(f.read_text() for f in files))
+    joined='\n'.join(f.read_text() for f in files)
+    names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',joined)
+    assert len(names)==len(set(names)), 'duplicate declaration'
+    path.write_text(joined)
     return path
 
 def selected(program,module):
@@ -139,9 +142,11 @@ def main():
     run('rustc','--edition=2021','--cfg','test','oracle/platform.rs','-o',work/'messages')
     answer += run(work/'messages')
     if mode=='capture':
-        vectors.write_text(answer)
+        cut = answer.index('pub fn test_ash_windows()')
+        vectors[0].write_text(answer[:cut])
+        vectors[1].write_text(answer[cut:])
         return
-    assert answer == vectors.read_text(), "stock vectors changed"
+    assert answer == ''.join(f.read_text() for f in vectors), "stock vectors changed"
     result = test()
     wasm = json.loads(run(laser,'build',join(True),'--target=wasm32','--release','--lean',
                           '-o',work/'shell.wasm','--json'))
