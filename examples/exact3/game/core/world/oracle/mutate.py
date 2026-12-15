@@ -301,6 +301,22 @@ if sys.argv[1:] == ['games']:
         'present': ('word: 9)\n\tlet present', 'word: 8)\n\tlet present'),
         'transform': ('total: transforms)\n\treturn gc_twin_finish(s)', 'total: 0)\n\treturn gc_twin_finish(s)'),
     }
+if sys.argv[1:] == ['resource_text']:
+    suite = 'resource_text_tests'
+    edits = {
+        'short': ('text.len<128', 'text.len<127'),
+        'zero': ('or status==0 or', 'or status==5 or'),
+        'end': ('or status>4:', 'or status>5:'),
+        'read': ('status>2 and not write', 'status>3 and not write'),
+        'name': ('if status==4:', 'if status==3:'),
+        'unset': (' is not set', ' is absent'),
+        'operation': ('if write:', 'if not write:'),
+        'writer': ('is borrowed, so', 'is borrowed and'),
+        'reader': ('is being written', 'is changing'),
+        'frozen': ('world is read-only', 'world is frozen'),
+        'content': ('is immutable', 'is constant'),
+        'split': ('let split=p', 'let split=p-1'),
+    }
 if sys.argv[1:] == ['emission']:
     suite = 'emission_tests'
     edits = {

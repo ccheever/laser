@@ -696,3 +696,15 @@ on open. The complete trace passed the three native arms and Wasm,
 and all 12 callback, history and hash edits failed comparison.
 The general Sim adapter still supplies history operations. Keep
 the upstream exact-attribution case ignored as in the pinned source.
+
+## Access refusal messages
+
+Eleven observed attempts compare unset reads and writes, conflicting
+guards, including try_resource, immutable content with a Unicode name,
+and the frozen-world restriction ahead of content policy. The focused
+check matched 1,576 bytes on Wasm and passed both three-arm tests.
+Twelve targeted edits failed. The standalone joined build approved
+803 of 1,475 sites on both targets and emitted 107,530 bytes of Wasm.
+The bypass control ran 25 tests and retained one upstream ignore.
+All 41 omission probes failed their tests. The original boundary
+hook that attempts a write reached the new diagnostic call first.

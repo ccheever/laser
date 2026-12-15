@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 9,972 lines of oracle code include the Rust observers, K replay driver,
+Its 10,180 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -603,3 +603,13 @@ scratch. The driver consumes the tick budget, steps the three games,
 encodes Total and computes the three simulation hashes. Recorded
 hashes are only read for comparison. The runtime adapter still asks
 Sim to open, load and step arbitrary registered games.
+
+## Resource refusals
+
+The [reason writer](resource_text.lsrk) formats the public access
+errors after gc_resource_open denies a guard. Supply the returned
+status, whether the caller needs a writer, and 128 bytes. Insert the
+type name at the split for missing, borrowed and read-only resources.
+Immutable content uses its registered name. A zero length refuses
+an inconsistent request before touching the buffer. The runtime
+adapter retains Rust's panic payload type and forwards the text.
