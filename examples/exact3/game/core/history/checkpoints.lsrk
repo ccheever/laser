@@ -286,3 +286,27 @@ fn gc_history_close(edit s: GcSim) -> GcHistoryRetirement:
 	if s.store_fault!=0 or s.quarantined: job.quarantined=true
 	s=gc_history_vacant()
 	return job
+
+// An open already installed the pages. A restore replaces them first.
+// The adapter retains typed provider loans until K requests each drop.
+// State 0 starts, 15 commits, 16 quarantines. Each successful completion
+// consumes exactly one effect. A failed completion never issues a drop.
+record GcHistoryApply:
+	phase: u32
+	slot: u64
+
+@export_abi
+pub fn gc_history_apply_next(phase: u32, slot, capabilities: u64, pages, recording, ok: bool) -> GcHistoryApply:
+	if not ok or phase>15 or slot>capabilities: return GcHistoryApply(phase: 16, slot:)
+	if phase==15: return GcHistoryApply(phase:, slot:)
+	var next=phase+1
+	var index=slot
+	if phase==0 and not pages: next=2
+	if phase==5 and not recording: next=7
+	if phase==8:
+		if slot==capabilities: return GcHistoryApply(phase: 16, slot:)
+		index+=1
+		next=8
+	if next==8 and index==capabilities: next=9
+	if next==10 and not pages: next=11
+	return GcHistoryApply(phase: next, slot: index)

@@ -80,7 +80,8 @@ p.write_text(s)
 p = src / 'checkpoints.rs'
 s = p.read_text()
 replace('retain(|e| e.1 > through)', 'retain(|e| k::gc_history_keep_input(e.1.0, through.0).unwrap())')
-replace('tick.0 >= self.confirmed', 'k::gc_history_restore_input(tick.0, self.confirmed).unwrap()')
+section('    fn apply(&mut self, state: &State, pages: bool)', '    #[cfg(debug_assertions)]\n    pub(crate) fn order_copy',
+        Path(__file__).with_name('apply.rs').read_text())
 section('if checkpoint.lifetime != self.lifetime', '        let watched', '''let trace = self.trace.borrow();
         let r = k::gc_history_restore_check(checkpoint.lifetime == self.lifetime, trace.active,
             trace.generation as u64, checkpoint.state.recording as u64,

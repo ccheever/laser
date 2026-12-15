@@ -330,3 +330,30 @@ pub fn test_gc_history_tick_loan() -> bool:
 	let result=gc_sim_step(edit s: end, n: 1)
 	if result.completed!=0 or result.remaining!=0 or end.state.clock.tick!=GC_HISTORY_NONE: return false
 	return end.poison==1 and not gc_history_valid(end) and not gc_history_tick_clock(edit s: end, queue:)
+
+pub fn test_gc_history_apply_effects() -> bool:
+	for path in 0..<4:
+		let pages=(path&1)!=0
+		let recording=(path&2)!=0
+		for caps in 0..<4:
+			let n=as_u64(caps)
+			var phase: u32=0
+			var slot: u64=0
+			for i in 1..<16:
+				if not pages and (i==1 or i==10): continue
+				if not recording and i==6: continue
+				var times: u32=1
+				if i==8: times=caps
+				for j in 0..<times:
+					let failed=gc_history_apply_next(phase:, slot:, capabilities: n, pages:, recording:, ok: false)
+					if failed.phase!=16 or failed.slot!=slot: return false
+					let step=gc_history_apply_next(phase:, slot:, capabilities: n, pages:, recording:, ok: true)
+					if step.phase!=i: return false
+					if i==8 and step.slot!=as_u64(j): return false
+					phase=step.phase
+					slot=step.slot
+			if phase!=15 or slot!=n: return false
+			if gc_history_apply_next(phase:, slot:, capabilities: n, pages:, recording:, ok: true).phase!=15: return false
+	if gc_history_apply_next(phase: 8, slot: 1, capabilities: 1, pages: true, recording: false, ok: true).phase!=16: return false
+	if gc_history_apply_next(phase: 0, slot: 2, capabilities: 1, pages: true, recording: false, ok: true).phase!=16: return false
+	return gc_history_apply_next(phase: 16, slot: 0, capabilities: 1, pages: false, recording: false, ok: true).phase==16

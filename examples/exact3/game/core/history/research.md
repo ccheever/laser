@@ -168,3 +168,17 @@ found 49 possible faults. All 49 were refused and none timed out.
 Each copy joins the shared base with its own physics source and checks
 all the committed Rust Scene cases. This isolates the file from changes
 to the private owner harness.
+
+## Installing a capture
+
+gc_history_apply_next drives the actual restore and open paths in the
+adapter. Its requests select page installation, input and content
+replacement, trace restoration, each capability by index, the world
+boundary and the ordered release of five outgoing roots. Open skips
+page replacement. A failed completion returns quarantine. The Rust
+transport holds live typed loans, converts the outgoing values to
+ManuallyDrop after the boundary and stops issuing completions on
+unwind. The protocol tests cover open and restore with either trace
+mode, zero to three capabilities and an interruption at each request.
+Rust still materializes the provider payloads, including typed saved
+capabilities. No complete store capture implementation is claimed.
