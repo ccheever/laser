@@ -3,7 +3,7 @@ use exact_apple_tool::interactive::*;
 use serde_json::json;
 
 fn main() {
-    pins(); labels(); discovery(); private::run(); memory(); leases(); snapshot::run(); suite::run(); url::run(); observations::run(); floats::run();
+    pins(); labels(); discovery(); private::run(); memory(); leases(); snapshot::run(); suite::run(); url::run(); observations::run(); floats::run(); core_fixture::run();
     // These two inputs come from interactive_persists_remembered_and_parses_launch_pid.
     for text in [
         "org.exact.skeleton.demo.development.dev-interactive: 9876\n", "no pid",
@@ -190,3 +190,4 @@ mod url {
 }
 mod observations { include!("observations.inc"); }
 mod floats { include!("float.inc"); }
+mod core_fixture { use serde_json::{Value,json}; type Check=Result<(),String>; include!("core.inc"); }

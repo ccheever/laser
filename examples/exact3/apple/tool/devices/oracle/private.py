@@ -86,3 +86,21 @@ def include_private(rust, examples):
         }
     }
     """)
+    core=(tests/"core.rs").read_text()
+    label=core[core.index("fn label("):core.index("/// The two engines")]
+    (examples/"core.inc").write_text(checks+label+'''
+    pub fn run(){
+        let base=json!({"sessions":[{"revision":1,"nodes":[{"class":"UILabel","text":"Hello world","frame":[1,2,3,4],"sceneFrame":[1,2,3,4]}]}]});
+        for key in ["ok","class","text","frame","revision","nodes","sessions","empty"] {
+            let mut tree=base.clone();
+            match key {
+                "ok"=>(),
+                "empty"=>tree=json!({}),
+                "sessions"=>tree[key]=json!([]),
+                "nodes"=>tree["sessions"][0][key]=json!([]),
+                "revision"=>tree["sessions"][0][key]=json!(2),
+                _=>tree["sessions"][0]["nodes"][0][key]=json!("other")
+            }
+            println!("{}",json!(["core",tree.to_string(),label(&tree).err().unwrap_or_default()]));
+        }
+    }''')
