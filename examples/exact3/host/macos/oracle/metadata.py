@@ -180,3 +180,12 @@ pub fn swift_target_triple(minimum_os:&str)->String{crate::adapter::swift_target
 use crate::adapter::worker_font_weights;
 
 ''')
+    p=src/'workspace.rs'
+    replace(p,'            let property = |prop:', '            if let Some(id) = property',
+        '''            let bindings=node.bindings.iter().map(|i|plan.binding(i)).collect::<Vec<_>>();
+            let ids=bindings.iter().map(|b|if b.kind==BindingKind::Prop{u32::from(b.id)}else{u32::MAX}).collect::<Vec<_>>();
+            let property=|prop:PropId|{
+                let offset=crate::adapter::k::mac_workspace_prop(&ids,prop as u32).unwrap();
+                offset.checked_sub(1).and_then(|i|literal_string(plan,bindings[i as usize].expr))
+            };
+''')

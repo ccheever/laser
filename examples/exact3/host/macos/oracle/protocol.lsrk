@@ -377,3 +377,15 @@ pub fn test_mac_options_workspace_record() -> bool:
 	let extra=b"{\"panes\":[],\"rows\":\"r\",\"dividers\":[],\"documentTitle\":\"t\",\"documentField\":\"f\",\"x\":null}"
 	if not base_index(s:extra,edit tape:tape.as_mut_slice()): return false
 	return not mac_workspace_slots(s:extra,tape:tape.as_slice(),pos:0,edit values:values.as_mut_slice())
+
+pub fn test_mac_workspace_first() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,5]=fixed_new()
+	ids[0]=0xffffffff
+	ids[1]=17
+	ids[2]=1
+	ids[3]=17
+	ids[4]=8
+	if mac_workspace_prop(ids:ids.as_slice(),wanted:17)!=2: return false
+	if mac_workspace_prop(ids:ids.as_slice(),wanted:8)!=5: return false
+	return mac_workspace_prop(ids:ids.as_slice(),wanted:4)==0
