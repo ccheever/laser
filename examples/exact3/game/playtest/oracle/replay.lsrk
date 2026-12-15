@@ -1063,3 +1063,20 @@ pub fn test_pt_render_fields() -> bool:
 	if not pt_equal(a: dst.as_slice().take(n),b: b"\"entity:0:0\""): return false
 	let m=pt_render(kind: 4,s: a.as_slice().take(8),edit dst: dst.as_mut_slice())
 	return pt_equal(a: dst.as_slice().take(m),b: b"0")
+
+@export_abi
+pub fn test_pt_reply_wire() -> bool:
+	var a: FixedArray[u8,32]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var w=PtWriter(p: 0,n: 0,ok: false)
+	if pt_optional(s: a.as_slice(),fmt: b"#",edit w:,edit dst: dst.as_mut_slice()) or w.p!=0: return false
+	w.ok=true
+	if pt_reply(kind: 11,s: a.as_slice().take(20),edit w:,edit dst: dst.as_mut_slice().tail_mut(255)): return false
+	let m=pt_render(kind: 11,s: a.as_slice().take(20),edit dst: dst.as_mut_slice())
+	if not pt_equal(a: dst.as_slice().take(m),b: b"{\"matched\":false,\"end_tick\":\"0\",\"final_hash\":\"0x0000000000000000\",\"first_divergence_tick\":null,\"detail\":null}"): return false
+	let n=pt_render(kind: 13,s: a.as_slice().take(20),edit dst: dst.as_mut_slice())
+	if not pt_equal(a: dst.as_slice().take(n),b: b"{\"x\":0,\"y\":0,\"id\":null,\"owner\":null,\"producer\":null,\"opaque\":null}"): return false
+	let click=pt_render(kind: 18,s: a.as_slice().take(8),edit dst: dst.as_mut_slice())
+	if not pt_equal(a: dst.as_slice().take(click),b: b"{\"clicked\":[0.000,0.000]}"): return false
+	let err=pt_render(kind: 20,s: a.as_slice().take(13),edit dst: dst.as_mut_slice())
+	return pt_equal(a: dst.as_slice().take(err),b: b"{\"ok\":false,\"refused\":\"\",\"phase\":\"\",\"may_have_applied\":false,\"message\":\"\"}")
