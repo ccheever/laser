@@ -47,6 +47,14 @@ returned String. K was slower in eight of nine pairs. The repeat control
 varied between 1.31 and 66.38 ms. Host contention makes a relative
 estimate unreliable. None of the timings justify a shipping decision.
 
+A second [set of pairs](oracle/bench-9d7587d8.csv) used the assembled
+release library from the 9d7587d8 check. K took longer in all nine
+pairs. Rust controls ranged from 1.46 to 68.20 ms. Both implementations
+again requested 25,000 allocations and 800,000 bytes per batch with
+checksum 925,000. This workload has an empty string in both non-callback
+cases. The adapter would also allocate space if a cancelled call supplied
+a nonempty string.
+
 ## Widening the borrow boundary
 
 Grants now supplies the URL authority, punycode, Unicode normalization,
