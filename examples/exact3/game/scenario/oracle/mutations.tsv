@@ -127,3 +127,6 @@ protocol	return tag<=2	return tag<2
 protocol	if origin.sources!=0: st[0]=8	if origin.sources==0: st[0]=8
 protocol	if phase-2<count: return 3	if phase-2<=count: return 3
 protocol	if dark: flags+=4	if dark: flags+=2
+protocol	if ios and (flags&4)!=0	if ios and (flags&4)==0
+protocol	b"unknown-linux-musl"	b"unknown-linux-gnu"
+protocol	if at!=0: n=sc_write	if at==0: n=sc_write

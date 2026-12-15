@@ -374,3 +374,35 @@ pub fn test_sc_protocol_start() -> bool:
 	for i in 0..<seq.len:
 		if sc_view_request(phase: i,count: 2)!=as_u32(seq[i]): return false
 	return true
+
+fn sc_test_triple(arch,os: Slice[u8], flags: u32, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	let n=sc_triple(arch:,os:,flags:,edit dst: dst.as_mut_slice())
+	return n==expected.len and sc_test_prefix(data: dst.as_slice(),n:,expected:)==0
+
+@export_abi
+pub fn test_sc_protocol_platforms() -> bool:
+	if not sc_test_triple(arch: b"wasm32",os: b"unknown",flags: 0,expected: b"wasm32-unknown-unknown"): return false
+	if not sc_test_triple(arch: b"wasm32",os: b"wasi",flags: 8,expected: b"wasm32-wasip1"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"macos",flags: 1,expected: b"aarch64-apple-darwin"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"ios",flags: 5,expected: b"aarch64-apple-ios-macabi"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"linux",flags: 16,expected: b"aarch64-unknown-linux-musl"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"linux",flags: 0,expected: b"aarch64-unknown-linux-gnu"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"windows",flags: 32,expected: b"aarch64-pc-windows-msvc"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"windows",flags: 0,expected: b"aarch64-pc-windows-gnu"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"other",flags: 0,expected: b"aarch64-other"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"ios",flags: 1,expected: b"aarch64-apple-ios"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"ios",flags: 3,expected: b"aarch64-apple-ios-sim"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"tvos",flags: 1,expected: b"aarch64-apple-tvos"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"tvos",flags: 3,expected: b"aarch64-apple-tvos-sim"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"watchos",flags: 1,expected: b"aarch64-apple-watchos"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"watchos",flags: 3,expected: b"aarch64-apple-watchos-sim"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"visionos",flags: 1,expected: b"aarch64-apple-visionos"): return false
+	if not sc_test_triple(arch: b"aarch64",os: b"visionos",flags: 3,expected: b"aarch64-apple-visionos-sim"): return false
+	var dst: FixedArray[u8,32]=fixed_new()
+	if sc_profile(debug: true,edit dst: dst.as_mut_slice())!=11: return false
+	if sc_profile(debug: false,edit dst: dst.as_mut_slice())!=7: return false
+	if sc_joined(data: b"",edit dst: dst.as_mut_slice())!=4: return false
+	if sc_joined(data: b"\x00\x00\x00\x00",edit dst: dst.as_mut_slice())!=4: return false
+	if sc_joined(data: b"\x01\x00\x00\x00a\x01\x00\x00\x00b",edit dst: dst.as_mut_slice())!=4: return false
+	return sc_test_prefix(data: dst.as_slice(),n: 4,expected: b"a, b")==0
