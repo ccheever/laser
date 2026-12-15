@@ -3957,6 +3957,133 @@
     "full_vectors": 24684,
     "wasm_tests": 1605,
     "wasm_approved": 29201,
-    "wasm_residual": 2635
+    "wasm_residual": 2635,
+    "mutation_replay": {
+      "command": "oracle/faults.py exercise with mutations.py seeds[460:490], numbered locally from 0, laser test mutant.lsrk",
+      "mutations_refused": 30,
+      "first_seed": 460,
+      "mutation_witnesses": [
+        {
+          "test": "test_cl_styles_seed0_atom_style_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed1_atom_style_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed2_atom_style_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed3_atom_style_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed4_atom_style_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed5_atom_style_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed6_atom_style_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed7_atom_style_32",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed8_atom_style_144",
+          "first_input": 240
+        },
+        {
+          "test": "test_cl_styles_seed9_atom_style_144",
+          "first_input": 240
+        },
+        {
+          "test": "test_cl_styles_seed10_atom_style_0",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed11_atom_style_0",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed12_atom_style_64",
+          "first_input": 240
+        },
+        {
+          "test": "test_cl_styles_seed13_atom_style_32",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed14_atom_style_32",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed15_atom_style_32",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed16_atom_style_32",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed17_atom_style_32",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed18_atom_style_32",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed19_atom_style_32",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed20_atom_style_144",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed21_atom_style_144",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed22_atom_style_144",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed23_atom_style_240",
+          "first_input": 240
+        },
+        {
+          "test": "test_cl_styles_seed24_atom_style_320",
+          "first_input": 240
+        },
+        {
+          "test": "test_cl_styles_seed25_atom_style_400",
+          "first_input": 240
+        },
+        {
+          "test": "test_cl_styles_seed26_atom_style_496",
+          "first_input": 240
+        },
+        {
+          "test": "test_cl_styles_seed27_atom_style_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed28_atom_style_144",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed29_atom_style_32",
+          "first_input": 48
+        }
+      ]
+    }
   }
 }

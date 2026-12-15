@@ -814,3 +814,9 @@ include Unicode trim, functional colors, invalid state names, nested
 words, signed zero, absent and repeated components, implicit widths
 and forbidden measured properties on states. All 94 focused native
 tests passed. The adapter still owns persistent AtomStyle storage.
+
+Each of the 30 additional style row mutations failed a named case.
+The first 48 answers caught nine. Later windows caught the remaining
+21, including the zero-width boundary. The 1,605-test replay includes
+24,684 answers. Compare the individual checkpoints in evidence.json
+for prior edits.
