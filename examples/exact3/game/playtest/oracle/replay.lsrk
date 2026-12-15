@@ -848,3 +848,25 @@ pub fn test_pt_protocol_readers() -> bool:
 	if pt_operands(7)!=0 or pt_operands(8)!=0 or pt_operands(9)!=0: return false
 	if pt_operands(10)!=2569 or pt_operands(11)!=235736075: return false
 	return pt_operands(12)==135183
+
+fn pt_trial_batch_open(src: Slice[u8], edit frame: Slice[u64]) -> u32:
+	var t: FixedArray[u64,257]=fixed_new()
+	var text: FixedArray[u8,128]=fixed_new()
+	if pt_parse(s: src,edit tape: t.as_mut_slice(),edit text: text.as_mut_slice())!=0: return 255
+	let error=pt_batch_open(t: t.as_slice(),text: text.as_slice(),obj: 1,edit frame:)
+	if error!=0: return error
+	return as_u32(pt_batch_turn(t: t.as_slice(),completed: false,ok: false,applied: false,edit frame:))
+
+@export_abi
+pub fn test_pt_protocol_batch_precedence() -> bool:
+	var f: FixedArray[u64,8]=fixed_new()
+	if pt_dispatch(domain: 5,key: b"eq")!=0: return false
+	if pt_trial_batch_open(src: b"{}",edit frame: f.as_mut_slice())!=65: return false
+	if pt_trial_batch_open(src: b"{\"steps\":2,\"stop_on_error\":1}",edit frame: f.as_mut_slice())!=64: return false
+	if pt_trial_batch_open(src: b"{\"steps\":[1],\"stop_on_error\":1,\"observe\":2}",edit frame: f.as_mut_slice())!=63: return false
+	if pt_trial_batch_open(src: b"{\"steps\":[1],\"observe\":2,\"view\":-1}",edit frame: f.as_mut_slice())!=128: return false
+	if pt_trial_batch_open(src: b"{\"steps\":[1],\"observe\":[],\"view\":-1}",edit frame: f.as_mut_slice())!=66: return false
+	if pt_trial_batch_open(src: b"{\"steps\":[]}",edit frame: f.as_mut_slice())!=3: return false
+	if pt_trial_batch_open(src: b"{\"steps\":[],\"observe\":[\"state\"]}",edit frame: f.as_mut_slice())!=2 or f[5]!=0: return false
+	if pt_trial_batch_open(src: b"{\"steps\":[],\"observe\":[\"events\"]}",edit frame: f.as_mut_slice())!=2: return false
+	return f[5]==1
