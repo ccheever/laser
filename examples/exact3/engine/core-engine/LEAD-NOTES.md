@@ -197,3 +197,11 @@ ledger has only paint rows. The inventory includes each of the 116
 paths once. Keep the group ledgers and the existing shared layouts.
 The lead resolves the former window text path against windows/vendor
 and shares the schema image and row helpers from native/vendor/schema.
+
+### state clock floor
+
+The expanded clock_floor bridge failed with
+`error[E0277]: &InputQueue is not an iterator` at
+`engine/core-engine/src/clock_arm.rs:217:21`. The lead now uses
+self.queue.iter() in the combined adapter. It follows ce_queue_at
+through wraparound. Keep the current standalone bridge and shared types.

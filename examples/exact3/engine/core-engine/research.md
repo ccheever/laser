@@ -621,3 +621,21 @@ The comparison ran all 307 inputs on three arms and Wasm, 17 tests
 each. Changing the route count, result bit, missing-link refusal, route
 condition or scan request failed a value test. Both targets have 204
 approved sites and 173 residuals in this engine build.
+
+## Joining the state clock floor
+
+[observed] The 95-input graph built both targets with 6,527 approved
+sites and 7,278 residual checks each. Its first development adapter
+build failed with the following output.
+
+```text
+error[E0277]: `&InputQueue` is not an iterator
+   --> engine/core-engine/src/clock_arm.rs:217:21
+217 |         for item in &self.queue {
+    |                     ^^^^^^^^^^^ `&InputQueue` is not an iterator
+```
+
+The state clock adapter uses VecDeque in isolation. For the lead's
+physical ring the combined adapter borrows queue.iter(). That iterator
+asks K for each occupied slot in logical order. The arrival bits stay
+in the borrowed event payload.
