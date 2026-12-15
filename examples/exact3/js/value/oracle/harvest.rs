@@ -11,7 +11,7 @@ use std::io::{BufWriter, Write};
 use std::sync::Mutex;
 use std::sync::OnceLock;
 
-include!(concat!(env!("LANE_ROOT"), "/scratch/fixtures.rs"));
+include!(concat!(env!("JV_OUT"), "/fixtures.rs"));
 
 static VECTORS: OnceLock<Mutex<BufWriter<File>>> = OnceLock::new();
 

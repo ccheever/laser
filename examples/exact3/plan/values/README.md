@@ -1,8 +1,8 @@
 # Plan values
 
 Experimental group interface for the pinned exact-plan. See ../PLAN.md for
-join order. The following table is the target contract. The coverage rows
-describe what is executable.
+join order. The tables describe the K contract. See coverage.csv for the
+integrated subset of each file and evidence.json for checks at each rung.
 
 The caller owns a Page word and borrows its field name for one synchronous
 lookup. The session owns a value store, with one exclusive editor for its
@@ -103,8 +103,90 @@ Formatting and encoding append to the caller's writer with rollback.
 | Items and Value clone and drop | plan_value_retain, plan_value_release | value store |
 | Page Default, Copy, Clone, Eq, Debug | zero word, copy, canonical bits, plan_page_debug | caller |
 
-Run ./check.sh for verification and ./check.sh bench for paired samples.
-The first workload is page background selection over shuffled wire words,
-with the same returned bit, Rust control pairs and a paired median ratio.
-Use the full sample range for uncertainty. A range crossing parity leaves
-the result unresolved. Keep shipping Rust throughout.
+## Using the group
+
+Join the lead's types, entry, vendor/base/text, reader, writer, debug and
+pool in that order, then the files in `order`. Each num_ link refers to
+one unchanged module from the vendored exact-num snapshot. Use each
+module once in a wider join. The lead's records.py extracts eligible
+declarations for native builds. The tests also exercise a standalone
+join. Supply type, field, list maximum and name projections from the
+validated Plan. A name ID indexes an offset and byte length in the
+same lent buffer. No Plan storage or reader cursor is global.
+
+Use `Arena[PlanValuesSlot]` and `Arena[PlanValue]` together. The
+shared descriptors in the tables travel as tagged PlanValue words,
+including when passed to the Str and Items operations. The top byte
+of meta selects number, boolean, shared string, inline string, unit,
+option, list or record in order from 0 to 7. Test the tag before
+extracting a scalar. The boolean and number accessors return the
+payload only, with absence indicated by the tag. Tag 254 continues a
+private decode step and 255 refuses. Check the reader error and
+budget.exhausted before retry. The store uses a zero payload for
+None and immortal empty shared text, distinguished by tag.
+
+Use a live hold in its own store. Item ranges and byte positions are
+valid only while that hold is live. Retrieve text by byte index or
+append to a writer. Converting a held Str to Value consumes the hold.
+Creating a shared Str from Value returns a new hold. The child buffer
+passed to plan_items_from either lends or transfers its holds according
+to the borrow flag. Release each published result exactly once per hold.
+The last release traverses the children without allocating. Drop both
+arenas when the session ends.
+
+## What the integration proves
+
+All four source rows now have native K implementations for this pin. Rust still presents the
+public Page struct and its constants. K computes the page operations,
+debug text and mismatch result. The constants have separate Rust
+vectors. The shared store now runs through a persistent native owner.
+
+* In shared.rs, the adapter replaces all production Rust definitions.
+  The generated PlanValuesStore owns slots, cells, references, identity,
+  order and publication. The Rust test ABI routes calls to its session
+  thread so Str remains Send and Sync. Rust caches immutable UTF-8 and
+  Value projections for Borrow, Deref and AsRef. Its Arc and Rc protect
+  this cache. The K count alone answers strong_count and K decides
+  release. The adapter forwards format and hash output to the supplied
+  Rust Formatter or Hasher. Neither ArcStr nor ThinArc is used.
+* In value.rs, the public enum, its pattern macro, the None constant
+  and the original tests remain in Rust. K selects the active payload,
+  representation, length, constructor and identity, and owns the
+  wire codec, type checks, equality and presentation. The adapter
+  translates the resulting tags and indices into the public Rust
+  variants, including the Rc required by Option. It keeps a
+  lifetime-bound Rust view for Rust consumers. A postorder transport
+  independent of the wire codec carries inputs. On decode the adapter
+  reuses Rust projections by K handle. No original method body remains.
+  The dependent test prints a marker after a successful K projection.
+  The driver requires the marker in the dependent test output.
+
+The transport assumes Rust inputs fit u32 lengths. Recursive Rust
+marshalling and the temporary copies are costs of this experiment.
+The K traversals use explicit stacks. No test-file coverage is claimed
+outside the four assigned source rows. Keep shipping Rust.
+
+## Reproduction
+
+With the lane environment sourced, run `./check.sh` here. Other checkouts
+can set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and
+RUST_TREE directly. Use the pinned Rust toolchain, installed dependencies,
+Python 3, Node and an archiver supporting deterministic archives. The
+driver rebuilds the Rust oracle offline, checks its bytes against the
+committed gzip files, replays all three K builds and rejects seeded faults.
+It verifies and builds with Lean, runs the page Wasm module and links
+the standalone native owner library into a scratch copy of exact-plan
+for both Rust suites. The imported build is checked separately. It writes evidence.json. Run `./check.sh bench` for page
+background, list round trip and first mismatch paired samples.
+After a successful check run `./check.sh ownerbench` to time publishing,
+cloning, reading and dropping a shared string both with the generated
+owner directly and with the tested Rust projection adapter.
+
+Scaffolding is excluded from coverage. Physical lines from wc include
+873 Rust lines for harvesting and benchmarks, 545 K replay and control
+lines, 39 JavaScript Wasm lines, 292 Python driver and audit lines
+and 16 launcher lines. The adapter has 831 Rust lines, 134 Python
+lines including scratch test installation and 17 K owner binding lines.
+Another 179 K lines in bridge.lsrk marshal the integrated calls. Probes
+under repro/ are isolated from the build. ABI exports in production files
+also serve the standalone tests. Generated bindings are build output.

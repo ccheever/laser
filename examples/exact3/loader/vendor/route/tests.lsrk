@@ -1,23 +1,32 @@
-fn rtProtocolTest(edit h: Slice[u32]) -> bool:
+// Private workspace invariants outside the Rust value interface.
+pub fn test_route_latched_refusal() -> bool:
   facets no_gc, fuel
-  if not rtInit(edit h: h): return false
-  let a=rtStr(s: b"exactreprox05://auth/x?request=1#frag", edit h: h)
-  let p=rtStr(s: b"exactreprox05", edit h: h)
-  let t=rtStr(s: b"/open?u=%s", edit h: h)
-  let v=rtProtocol(a: a, protocol: p, tmpl: t, edit h: h)
-  if not rtIs(a: v, s: b"/open?u=exactreprox05%3A%2F%2Fauth%2Fx%3Frequest%3D1%23frag", h: h): return false
-  if not rtEq(a: v, b: rtProtocol(a: a, protocol: rtStr(s: b"EXACTREPROX05", edit h: h), tmpl: t, edit h: h), h: h): return false
-  if rtProtocol(a: a, protocol: rtStr(s: b"other", edit h: h), tmpl: t, edit h: h)!=0: return false
-  if rtProtocol(a: a, protocol: p, tmpl: rtStr(s: b"/open", edit h: h), edit h: h)!=0: return false
-  let long=rtStr(s: b"exactreprox05://auth/x?request=", edit h: h)
-  for i in 0..<16384:
-    let ignored12=rtAdd(a: long, v: 120, edit h: h)
-  let ignored13=rtWrite(dst: long, s: b"#frag", edit h: h)
-  let loc=rtProtocol(a: long, protocol: p, tmpl: t, edit h: h)
-  let got=rtSearch(a: loc, key: rtStr(s: b"u", edit h: h), edit h: h)
-  return h[5]==0 and rtEq(a: got, b: long, h: h)
+  var h: FixedArray[u32, 32]=fixed_new()
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  if rtAlloc(n: 17, edit h: h.as_mut_slice())!=0: return false
+  if rtAlloc(n: 1, edit h: h.as_mut_slice())!=0: return false
+  if h[4]!=16 or h[5]==0: return false
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  return rtAlloc(n: 16, edit h: h.as_mut_slice())==16 and h[4]==32
 
-pub fn test_route_protocol() -> bool:
+pub fn test_route_unpublished() -> bool:
   facets no_gc, fuel
-  var cells: FixedArray[u32, 524288]=fixed_new()
-  return rtProtocolTest(edit h: cells.as_mut_slice())
+  var h: FixedArray[u32, 256]=fixed_new()
+  var dst: FixedArray[u8, 1]=fixed_new()
+  dst[0]=77
+  let q: Slice[u8]=b"{\"op\":\"canonical\",\"arg\":\"/\"}"
+  if route_again(src: q, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: q, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if dst[0]!=77: return false
+  return route_run(src: b"{\"arg\":\"\xff\"}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())==0 and dst[0]==77
+
+pub fn test_route_observer() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 2048]=fixed_new()
+  var dst: FixedArray[u8, 128]=fixed_new()
+  let q: Slice[u8]=b"{\"op\":\"publish\",\"indexed\":true,\"table\":{\"routes\":[{\"name\":\"home\",\"pattern\":\"/\"}]}}"
+  if route_run(src: q, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())==0: return false
+  if h[6]==0 or h[7]==0 or h[8]!=1: return false
+  let t=h[6]
+  if route_again(src: b"{\"op\":\"match\",\"arg\":\"/\"}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())==0: return false
+  return h[8]==0 and h[7]==1 and h[6]==t and rtAt(a: t, i: 9, h: h.as_slice())==1

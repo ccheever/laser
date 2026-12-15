@@ -1,0 +1,149 @@
+// A v2 envelope embeds the v1 catalogue body. Do not expose a payload
+// until the outer digest and the length are both checked.
+// 0 corrupt, 1 pass through, otherwise start of JSON after the catalogue.
+@export_abi
+fn es_install(s: Slice[u8], edit catalogue: Slice[u8]) -> u32:
+	facets fuel
+	if s.len<4 or not s.eq_at(0,b"XST\x02"): return 1
+	if s.len<72: return 0
+	let end=s.len-32
+	var digest: FixedArray[u8, 32]=fixed_new()
+	let n=base_sha256(s: s.take(end), edit dst: digest.as_mut_slice())
+	for i in 0..<32:
+		if s[end+i]!=digest[i]: return 0
+	let size=s.read_u32_le(36)
+	if size>end-40 or catalogue.len<size+68: return 0
+	for i in 0..<36:
+		catalogue[i]=s[i]
+	catalogue[3]=1
+	for i in 0..<size:
+		catalogue[i+36]=s[i+40]
+	let count=base_sha256(s: catalogue.take(size+36), edit dst: digest.as_mut_slice())
+	for i in 0..<32:
+		catalogue[size+36+i]=digest[i]
+	return size+40
+
+@export_abi
+fn es_parse(s: Slice[u8], edit buf: Slice[u8], edit t: Slice[u32]) -> u32:
+	return style_parse(s:, edit buf:, edit t:)
+
+fn es_field(b: Slice[u8], t: Slice[u32], a: u32, key: Slice[u8]) -> u32:
+	if a==0 or a==STYLE_BAD or b[t[a]]!=123: return 0
+	var result: u32=0
+	var j=a+4
+	let end=t[a+2]
+	for step in a..<end:
+		if j>=end: break
+		if style_eq(s: b, lo: t[j]+1, hi: t[j+1]-1, key:): result=j+4
+		j=t[j+6]
+	return result
+
+@export_abi
+fn es_lookup(b: Slice[u8], t: Slice[u32], key: u64, token: bool) -> u32:
+	var digits: FixedArray[u8, 20]=fixed_new()
+	let n=base_digits(bits: key, is_signed: false, edit dst: digits.as_mut_slice())
+	var a=es_field(b:, t:, a: 4, key: b"rows")
+	if token: a=es_field(b:, t:, a: 4, key: b"tokens")
+	return es_field(b:, t:, a:, key: digits.as_slice().take(as_u32(n)))
+
+@export_abi
+fn es_token(b: Slice[u8], t: Slice[u32], key: u64, tuple: u64, dark: bool, edit fields: Slice[u32]) -> bool:
+	if tuple>4294967295 or fields.len<3: return false
+	let a=es_lookup(b:, t:, key:, token: true)
+	let tuples=es_field(b:, t:, a:, key: b"tuples")
+	if tuples==0 or b[t[tuples]]!=91: return false
+	let sides=style_nth(t:, a: tuples, i: as_u32(tuple))
+	if sides==0 or b[t[sides]]!=91: return false
+	var index: u32=0
+	if dark: index=1
+	let side=style_nth(t:, a: sides, i: index)
+	if side==0: return false
+	fields[0]=es_field(b:, t:, a:, key: b"candidates")
+	fields[1]=es_field(b:, t:, a: side, key: b"winner")
+	fields[2]=es_field(b:, t:, a: side, key: b"links")
+	return true
+
+fn es_uint(b: Slice[u8], t: Slice[u32], a: u32) -> u64:
+	if a==0: return 4294967296
+	var dst: FixedArray[u64, 1]=fixed_new()
+	let s=b.tail(t[a]).take(t[a+1]-t[a])
+	if base_integer(s:, is_signed: false, edit dst: dst.as_mut_slice())!=0: return 4294967296
+	return dst[0]
+
+@export_abi
+fn es_program(b: Slice[u8], t: Slice[u32], edit bytes: Slice[u8]) -> u32:
+	let a=es_field(b:, t:, a: 4, key: b"program")
+	if a==0: return STYLE_BAD
+	if b[t[a]]!=91: return STYLE_BAD-1
+	var j=a+4
+	var n: u32=0
+	let end=t[a+2]
+	for i in a..<end:
+		if j>=end: break
+		let x=es_uint(b:, t:, a: j)
+		if x>255 or n>=bytes.len: return STYLE_BAD-1
+		bytes[n]=as_u8(x)
+		n+=1
+		j=t[j+2]
+	return n
+
+// Decode a string directly from the canonical tape. The returned
+// length excludes quotes and counts bytes after unescaping.
+@export_abi
+fn es_string(b: Slice[u8], t: Slice[u32], a: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if a==0 or b[t[a]]!=34: return STYLE_BAD
+	var i=t[a]+1
+	var p: u32=0
+	while i<t[a+1]-1:
+		let step=base_unit(s: b, at: i)
+		if step==0: return STYLE_BAD
+		let next=base_emit(edit dst:, at: p, x: as_u32(step)-1)
+		if next==p: return STYLE_BAD
+		p=next
+		i=as_u32(step>>32)
+	return p
+
+fn es_column(b: Slice[u8], t: Slice[u32], a, column: u32, name: Slice[u8]) -> u32:
+	if a==0: return 0
+	if b[t[a]]==91: return style_nth(t:, a:, i: column)
+	return es_field(b:, t:, a:, key: name)
+
+// A projected range has one string reference and six checked coordinates.
+fn es_project(b: Slice[u8], t: Slice[u32], a: u32, edit cells: Slice[u32]) -> bool:
+	if cells.len<7 or a==0: return false
+	if b[t[a]]==91 and style_nth(t:, a:, i: 7)!=0: return false
+	cells[0]=es_column(b:, t:, a:, column: 0, name: b"file")
+	if cells[0]==0 or b[t[cells[0]]]!=34: return false
+	cells[1]=es_column(b:, t:, a:, column: 1, name: b"start")
+	cells[2]=es_column(b:, t:, a:, column: 2, name: b"end")
+	cells[3]=es_column(b:, t:, a:, column: 3, name: b"line")
+	cells[4]=es_column(b:, t:, a:, column: 4, name: b"col")
+	cells[5]=es_column(b:, t:, a:, column: 5, name: b"end_line")
+	cells[6]=es_column(b:, t:, a:, column: 6, name: b"end_col")
+	for i in 1..<7:
+		let n=es_uint(b:, t:, a: cells[i])
+		if n>4294967295: return false
+		cells[i]=as_u32(n)
+	return true
+
+fn es_length(b: Slice[u8], t: Slice[u32], a: u32) -> u32:
+	if a==0 or b[t[a]]!=91: return STYLE_BAD
+	let end=t[a+2]
+	var j=a+4
+	var n: u32=0
+	for k in a..<end:
+		if j>=end: break
+		n+=1
+		j=t[j+2]
+	return n
+
+@export_abi
+fn es_ranges(b: Slice[u8], t: Slice[u32], a: u32, edit cells: Slice[u32]) -> u32:
+	let n=es_length(b:, t:, a:)
+	if n==STYLE_BAD or n>cells.len/7: return STYLE_BAD
+	var j=a+4
+	for i in 0..<n:
+		if not es_project(b:, t:, a: j, edit cells: cells.tail_mut(i*7)): return STYLE_BAD
+		j=t[j+2]
+	return n

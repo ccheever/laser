@@ -1,0 +1,108 @@
+pub fn test_stamp_0() -> bool:
+	return gw_stamp(4628574517030027264)==4628574517030027264
+pub fn test_stamp_1() -> bool:
+	return gw_stamp(13845191154443747328)==13845191154443747328
+pub fn test_stamp_2() -> bool:
+	return gw_stamp(4622945017495814144)==4622945017495814144
+pub fn test_stamp_3() -> bool:
+	return gw_stamp(4627730092099895296)==4627730092099895296
+pub fn test_stamp_4() -> bool:
+	return gw_stamp(4635329916471083008)==4635329916471083008
+pub fn test_stamp_5() -> bool:
+	return gw_stamp(4617315517961601024)==4617315517961601024
+pub fn test_stamp_6() -> bool:
+	return gw_stamp(4626322717216342016)==4626322717216342016
+pub fn test_stamp_7() -> bool:
+	return gw_stamp(4626604192193052672)==4626604192193052672
+pub fn test_stamp_8() -> bool:
+	return gw_stamp(4626885667169763328)==4626885667169763328
+pub fn test_stamp_9() -> bool:
+	return gw_stamp(4634766966517661696)==4634766966517661696
+pub fn test_stamp_10() -> bool:
+	return gw_stamp(4637089135075524608)==4637089135075524608
+pub fn test_stamp_11() -> bool:
+	return gw_stamp(4637159503819702272)==4637159503819702272
+pub fn test_stamp_12() -> bool:
+	return gw_stamp(4637229872563879936)==4637229872563879936
+pub fn test_stamp_13() -> bool:
+	return gw_stamp(4607182418800017408)==4607182418800017408
+pub fn test_stamp_14() -> bool:
+	return gw_stamp(4611686018427387904)==4611686018427387904
+pub fn test_stamp_15() -> bool:
+	return gw_stamp(4613937818241073152)==4613937818241073152
+pub fn test_stamp_16() -> bool:
+	return gw_stamp(0)==0
+pub fn test_stamp_17() -> bool:
+	return gw_stamp(9223372036854775808)==9223372036854775808
+pub fn test_stamp_18() -> bool:
+	return gw_stamp(9218868437227405311)==9218868437227405311
+pub fn test_stamp_19() -> bool:
+	return gw_stamp(9221120237041090560)==9221120237041090560
+pub fn test_stamp_20() -> bool:
+	return gw_stamp(9218868437227405312)==9221120237041090560
+pub fn test_stamp_21() -> bool:
+	return gw_stamp(18442240474082181120)==9221120237041090560
+pub fn test_stamp_22() -> bool:
+	return gw_stamp(3157694421327700544)==3157694421327700544
+pub fn test_stamp_23() -> bool:
+	return gw_stamp(9905007355616494913)==9905007355616494913
+pub fn test_stamp_24() -> bool:
+	return gw_stamp(10634941844666723182)==10634941844666723182
+pub fn test_stamp_25() -> bool:
+	return gw_stamp(11265840843551224919)==11265840843551224919
+pub fn test_stamp_26() -> bool:
+	return gw_stamp(7209313840171080780)==7209313840171080780
+pub fn test_stamp_27() -> bool:
+	return gw_stamp(16648494153805196637)==16648494153805196637
+pub fn test_stamp_28() -> bool:
+	return gw_stamp(12340479626417593434)==12340479626417593434
+pub fn test_stamp_29() -> bool:
+	return gw_stamp(8881802271015920083)==8881802271015920083
+pub fn test_stamp_30() -> bool:
+	return gw_stamp(15611805158376005400)==15611805158376005400
+pub fn test_stamp_31() -> bool:
+	return gw_stamp(10877492047900057401)==10877492047900057401
+pub fn test_stamp_32() -> bool:
+	return gw_stamp(2958356526811038726)==2958356526811038726
+pub fn test_stamp_33() -> bool:
+	return gw_stamp(9266077242433892111)==9266077242433892111
+pub fn test_stamp_34() -> bool:
+	return gw_stamp(3280585808317839012)==3280585808317839012
+pub fn test_stamp_35() -> bool:
+	return gw_stamp(5996701387307792085)==5996701387307792085
+pub fn test_stamp_36() -> bool:
+	return gw_stamp(7930850912773787250)==7930850912773787250
+pub fn test_stamp_37() -> bool:
+	return gw_stamp(3347714743164393483)==3347714743164393483
+pub fn test_stamp_38() -> bool:
+	return gw_stamp(5890222958544711408)==5890222958544711408
+pub fn test_stamp_39() -> bool:
+	return gw_stamp(2866864907802153009)==2866864907802153009
+pub fn test_stamp_40() -> bool:
+	return gw_stamp(15626486217307760542)==15626486217307760542
+pub fn test_stamp_41() -> bool:
+	return gw_stamp(16607955362000984263)==16607955362000984263
+pub fn test_stamp_42() -> bool:
+	return gw_stamp(7499886602470020092)==7499886602470020092
+pub fn test_stamp_43() -> bool:
+	return gw_stamp(10320669907305252685)==10320669907305252685
+pub fn test_stamp_44() -> bool:
+	return gw_stamp(738299754586487690)==738299754586487690
+pub fn test_stamp_45() -> bool:
+	return gw_stamp(10887052923820731715)==10887052923820731715
+pub fn test_stamp_46() -> bool:
+	return gw_stamp(16746528119783190984)==16746528119783190984
+pub fn test_stamp_47() -> bool:
+	return gw_stamp(6601485922500491305)==6601485922500491305
+pub fn test_stamp_48() -> bool:
+	return gw_stamp(16033692079137568310)==16033692079137568310
+pub fn test_stamp_49() -> bool:
+	return gw_stamp(6811135155249697151)==6811135155249697151
+pub fn test_stamp_50() -> bool:
+	return gw_stamp(15833076881862186068)==15833076881862186068
+pub fn test_stamp_51() -> bool:
+	return gw_stamp(12928745865371221701)==12928745865371221701
+pub fn test_stamp_52() -> bool:
+	return gw_stamp(3138530802999165858)==3138530802999165858
+pub fn test_stamp_53() -> bool:
+	return gw_stamp(5259876752691233147)==5259876752691233147

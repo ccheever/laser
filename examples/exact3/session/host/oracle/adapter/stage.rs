@@ -38,7 +38,10 @@ fn drive(op: u32, dir: &Path, name: &str) -> Result<Option<Stage>, String> {
                 let mut time = [0];
                 let n = k::host_stage_read(&src, &mut buf, &mut time).unwrap();
                 if n < 0 {
-                    return Err("invalid stage JSON".into());
+                    let mut dst = vec![0; src.len() + 256];
+                    let len = k::host_stage_issue(&src, &mut dst).unwrap();
+                    dst.truncate(len as usize);
+                    return Err(String::from_utf8(dst).unwrap());
                 }
                 buf.truncate(n as usize);
                 result = Some(Stage {

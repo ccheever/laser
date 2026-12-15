@@ -1,0 +1,553 @@
+const NONE: u64 = u32::MAX as u64;
+type Words = Vec<u64>;
+
+fn words(fields: &[u64]) -> String {
+    fields
+        .iter()
+        .map(|x| x.to_string())
+        .collect::<Vec<_>>()
+        .join(",")
+}
+fn packed(r: Range<usize>) -> u64 {
+    ((r.start as u64) << 32) | r.end as u64
+}
+fn number(x: Option<usize>) -> u64 {
+    x.map_or(NONE, |i| i as u64)
+}
+fn anchor_fields(a: &Anchor) -> Words {
+    vec![
+        number(a.row),
+        a.prefix.to_bits(),
+        a.within.to_bits(),
+        a.follows_end as u64,
+        a.beyond.to_bits(),
+        a.raw.to_bits(),
+    ]
+}
+fn as_anchor(x: &[u64]) -> Anchor {
+    Anchor {
+        row: (x[0] != NONE).then_some(x[0] as usize),
+        prefix: f64::from_bits(x[1]),
+        within: f64::from_bits(x[2]),
+        follows_end: x[3] != 0,
+        beyond: f64::from_bits(x[4]),
+        raw: f64::from_bits(x[5]),
+    }
+}
+fn bits(n: f64) -> u64 {
+    n.to_bits()
+}
+
+struct Trace {
+    label: String,
+    idx: SizeIndex,
+}
+impl Trace {
+    fn new(label: &str, estimate: f64) -> Self {
+        let v = Self {
+            label: label.to_owned(),
+            idx: SizeIndex::new(estimate).unwrap(),
+        };
+        v.record(0, "", &[], &[bits(estimate)], Ok(vec![]));
+        v
+    }
+
+    fn record(
+        &self,
+        op: u32,
+        keys: impl AsRef<[u8]>,
+        ends: &[u64],
+        args: &[u64],
+        result: Result<Words, IndexError>,
+    ) -> Words {
+        let code = result.as_ref().err().map_or(0, status);
+        let answer = result.unwrap_or_default();
+        let data: String = keys.as_ref().iter().map(|v| format!("{v:02x}")).collect();
+        println!(
+            "trace\t{}\t{op}\t{data}\t{}\t{}\t{code}\t{}",
+            self.label,
+            words(ends),
+            words(args),
+            if answer.is_empty() {
+                "-".to_owned()
+            } else {
+                words(&answer)
+            }
+        );
+        answer
+    }
+
+    fn replace(&mut self, keys: &[&str], a: Option<&[u64]>) -> Words {
+        let mut data = String::new();
+        let mut ends = vec![];
+        for k in keys {
+            data.push_str(k);
+            ends.push(data.len() as u64);
+        }
+        let mut anchor = a.map(as_anchor);
+        let result = self.idx.replace_keys(
+            keys.iter().copied().map(Rc::from).collect(),
+            anchor.as_mut(),
+        );
+        self.record(
+            4,
+            &data,
+            &ends,
+            a.unwrap_or(&[NONE]),
+            result.map(|_| anchor.as_ref().map(anchor_fields).unwrap_or_default()),
+        )
+    }
+
+    fn splice(&mut self, start: usize, end: usize, middle: &[(&str, Option<usize>)]) {
+        let mut keys = String::new();
+        let mut moves = vec![];
+        let mut entries = vec![];
+        for &(key, from) in middle {
+            keys.push_str(key);
+            moves.extend([keys.len() as u64, number(from)]);
+            entries.push((Rc::from(key), from));
+        }
+        let result = self.idx.splice_keys(start, end, entries);
+        self.record(
+            9,
+            keys,
+            &moves,
+            &[start as u64, end as u64],
+            result.map(|_| vec![]),
+        );
+    }
+
+    fn preview(&mut self, edits: &[(usize, f64)]) {
+        let mut positions = vec![];
+        let mut data = vec![];
+        let mut preview = self.idx.preview_heights();
+        for &(i, value) in edits {
+            preview.set_height(i, value);
+            data.extend_from_slice(&value.to_le_bytes());
+            positions.push(i as u64);
+        }
+        self.record(
+            27,
+            data,
+            &positions,
+            &[],
+            Ok(vec![bits(preview.total_height())]),
+        );
+    }
+
+    fn step(&mut self, op: u32, key: &str, x: &[u64]) -> Words {
+        let idx = &mut self.idx;
+        let i = x.first().copied().unwrap_or(0) as usize;
+        let f = |i: usize| f64::from_bits(x[i]);
+        let before = work::entries();
+        let res = match op {
+            1 => {
+                idx.arm();
+                Ok(vec![])
+            }
+            2 => {
+                idx.disarm();
+                Ok(vec![])
+            }
+            3 => {
+                idx.rollback();
+                Ok(vec![])
+            }
+            5 => idx.push_back(Rc::from(key)).map(|_| vec![]),
+            6 => idx.push_front(Rc::from(key)).map(|_| vec![]),
+            7 => idx.pop_back().map(|v| vec![v as u64]),
+            8 => idx.pop_front().map(|v| vec![v as u64]),
+            10 => Ok(vec![idx.len() as u64]),
+            11 => Ok(vec![number(idx.position(key))]),
+            12 => Ok(match idx.measurement_token_at(i) {
+                Some(t) => vec![
+                    1,
+                    bits(idx.height(i).unwrap()),
+                    t.epoch,
+                    t.generation,
+                    idx.row(i).measured_epoch.unwrap_or(0),
+                    idx.key(i).unwrap().len() as u64,
+                ],
+                None => vec![0],
+            }),
+            13 => Ok(idx.prefix(i).map_or_else(|| vec![0], |v| vec![1, bits(v)])),
+            14 => Ok(vec![
+                bits(idx.total_height()),
+                bits(idx.leading()),
+                bits(idx.trailing()),
+                bits(idx.scroll_extent()),
+                bits(idx.item_gap()),
+                idx.epoch,
+                idx.next_generation,
+                idx.tree.base as u64,
+                idx.tree.head as u64,
+            ]),
+            15 => Ok(vec![idx.range_measured(i..x[1] as usize) as u64]),
+            16 => idx.row_at(f(0)).map(|p| vec![number(p)]),
+            17 => Ok(vec![bits(idx.max_offset(f(0)))]),
+            18 => Ok(vec![
+                idx.noise_at(i, f(1)) as u64,
+                bits(idx.denoised(i, f(1))),
+            ]),
+            19 => Ok(vec![idx.padded_extent_definitely_fits(f(0)) as u64]),
+            20 => idx
+                .set_measured_height_at(
+                    i,
+                    MeasurementToken {
+                        epoch: x[1],
+                        generation: x[2],
+                    },
+                    f(3),
+                )
+                .map(|b| vec![b as u64]),
+            21 => idx.invalidate_all().map(|_| vec![]),
+            22 => idx.invalidate_row(key).map(|t| vec![t.epoch, t.generation]),
+            23 => {
+                idx.set_leading(f(0));
+                Ok(vec![])
+            }
+            24 => {
+                idx.set_trailing(f(0));
+                Ok(vec![])
+            }
+            25 => idx.spread_estimates(i..x[1] as usize, f(2)).map(|_| vec![]),
+            26 => {
+                let kept: Vec<_> = x[2..].iter().map(|&v| v as usize).collect();
+                let result = idx.resize(f(0), f(1), &kept);
+                return self.record(op, key, &x[2..], &x[..2], result.map(|_| vec![]));
+            }
+            28 => Ok(match idx.measurement_token(key) {
+                Some(t) => vec![1, t.epoch, t.generation, idx.is_measured(key) as u64],
+                None => vec![0],
+            }),
+            29 => idx
+                .set_measured_height(
+                    key,
+                    MeasurementToken {
+                        epoch: x[1],
+                        generation: x[2],
+                    },
+                    f(3),
+                )
+                .map(|changed| vec![changed as u64]),
+            30 => idx
+                .capture_anchor(f(0), f(1), x[2] != 0)
+                .map(|a| anchor_fields(&a)),
+            31 => {
+                let mut a = as_anchor(x);
+                idx.retarget_anchor(&mut a, |_| (x[6] != NONE).then_some(x[6] as usize));
+                Ok(anchor_fields(&a))
+            }
+            32 => idx
+                .restore_anchor(&as_anchor(x), f(6), |_| {
+                    (x[7] != NONE).then_some(x[7] as usize)
+                })
+                .map(|(a, b)| vec![bits(a), bits(b)]),
+            33 => {
+                let pins = [x[4], x[5]].map(|p| idx.key(p as usize));
+                match idx.window_led(f(0), f(1), [f(2), f(3)], pins) {
+                    Ok(w) => {
+                        let result = self.record(
+                            op,
+                            key,
+                            &[],
+                            x,
+                            Ok(vec![
+                                bits(w.offset),
+                                packed(w.visible),
+                                packed(w.overscan),
+                                w.segments.len() as u64,
+                            ]),
+                        );
+                        for (i, s) in w.segments.into_iter().enumerate() {
+                            self.record(34, "", &[], &[i as u64], Ok(vec![packed(s)]));
+                        }
+                        return result;
+                    }
+                    Err(e) => Err(e),
+                }
+            }
+            35 => Ok(vec![bits(idx.tree.sums[i]), idx.tree.measured[i]]),
+            _ => unreachable!(),
+        };
+        let res = res.map(|mut answer| {
+            if matches!(op, 11 | 13 | 15) {
+                answer.resize(9, 0);
+                if op == 15 {
+                    answer[1] = x[1];
+                }
+                answer.push(work::entries() - before);
+            }
+            answer
+        });
+        self.record(op, key, &[], x, res)
+    }
+    fn do_op(&mut self, op: u32, args: &[u64]) -> Words {
+        self.step(op, "", args)
+    }
+    fn measure(&mut self, i: usize, h: f64) {
+        let t = self.idx.measurement_token_at(i).unwrap();
+        self.do_op(20, &[i as u64, t.epoch, t.generation, bits(h)]);
+    }
+    fn inspect(&mut self) {
+        let mut keys = String::new();
+        let mut ends = vec![];
+        for k in self.idx.order().iter() {
+            keys.push_str(k);
+            ends.push(keys.len() as u64);
+        }
+        self.record(
+            36,
+            &keys,
+            &ends,
+            &[],
+            Ok(vec![keys.len() as u64, ends.len() as u64]),
+        );
+        self.do_op(10, &[]);
+        self.do_op(14, &[]);
+        for i in 0..=self.idx.len() + 1 {
+            self.do_op(12, &[i as u64]);
+            self.do_op(13, &[i as u64]);
+        }
+        for i in 1..self.idx.tree.base * 2 {
+            self.do_op(35, &[i as u64]);
+        }
+    }
+}
+
+fn edge_trace(height: f64, names: &[&str], method: &str) {
+    let mut t = Trace::new(
+        if method.ends_with("back") {
+            "back"
+        } else {
+            "front"
+        },
+        height,
+    );
+    t.replace(&names[..1], None);
+    t.do_op(1, &[]);
+    t.step(if method.ends_with("back") { 5 } else { 6 }, names[1], &[]);
+    t.inspect();
+    t.step(11, names[1], &[]);
+    t.do_op(3, &[]);
+    t.inspect();
+    t.step(11, names[0], &[]);
+    t.step(11, names[1], &[]);
+}
+
+pub fn traces() {
+    let errors = Trace::new("errors", 0.);
+    for err in [
+        IndexError::InvalidHeight,
+        IndexError::InvalidGeometry,
+        IndexError::DuplicateKey("🔑".to_owned()),
+        IndexError::UnknownKey("🔑".to_owned()),
+        IndexError::ExtentOverflow,
+        IndexError::CapacityOverflow,
+        IndexError::GenerationExhausted,
+    ] {
+        let key = "🔑";
+        let text = err.to_string();
+        errors.record(
+            37,
+            format!("{key}{text}"),
+            &[key.len() as u64],
+            &[status(&err) as u64],
+            Ok(vec![]),
+        );
+    }
+    let mut t = Trace::new("membership", 2.);
+    t.inspect();
+    t.replace(&["", "🍎", "left", "right", "x"], None);
+    t.replace(&["", "🍎", "left", "right", "x"], None);
+    t.replace(&["x", "y", "x"], None);
+    for op in [7, 8, 1, 1] {
+        t.do_op(op, &[]);
+    }
+    t.step(5, "🍎", &[]);
+    t.step(5, "e", &[]);
+    t.step(6, "f", &[]);
+    t.do_op(7, &[]);
+    t.do_op(8, &[]);
+    t.step(6, "first", &[]);
+    t.step(5, "last", &[]);
+    t.step(11, "", &[]);
+    t.step(11, "🍎", &[]);
+    t.measure(2, 7.);
+    t.inspect();
+    t.do_op(3, &[]);
+    t.inspect();
+    t.do_op(1, &[]);
+    t.step(6, "new", &[]);
+    t.do_op(2, &[]);
+    t.do_op(3, &[]);
+    t.inspect();
+    t.do_op(1, &[]);
+    t.replace(&["🍎", "x", "z"], None);
+    t.replace(&["z", "y", "q", "w"], None);
+    t.do_op(3, &[]);
+    t.inspect();
+    let mut t = Trace::new("windows", 10.);
+    t.replace(&["a", "b", "c", "d", "e", "f", "g"], None);
+    for i in [1, 2, 4, 6] {
+        t.measure(i, 0.);
+    }
+    for (offset, view, before, after, p, q) in [
+        (0., 10., 0., 0., 5, 3),
+        (0., 30., 30., 30., 6, 0),
+        (10., 10., 0., 0., 2, 1),
+        (12., 0., 0., 0., 4, 4),
+        (-3., 5., 4., 0., NONE, NONE),
+        (40., 5., 100., 1., NONE, NONE),
+        (f64::NAN, 1., 0., 0., NONE, NONE),
+        (0., -1., 0., 0., NONE, NONE),
+    ] {
+        t.do_op(
+            33,
+            &[bits(offset), bits(view), bits(before), bits(after), p, q],
+        );
+    }
+    for x in [-1., 0., 9.99, 10., 11., 20., 30., f64::INFINITY] {
+        t.do_op(16, &[bits(x)]);
+    }
+    t.do_op(23, &[bits(3.)]);
+    t.do_op(24, &[bits(6.)]);
+    t.do_op(17, &[bits(42.)]);
+    for (raw, view, follow) in [
+        (0., 100., 1),
+        (30., 10., 1),
+        (26., 10., 1),
+        (25., 10., 1),
+        (25.01, 10., 1),
+        (0., 10., 0),
+        (12., 10., 0),
+        (50., 10., 0),
+    ] {
+        let mut a = t.do_op(30, &[bits(raw), bits(view), follow]);
+        a.push(bits(view));
+        a.push(NONE);
+        t.do_op(32, &a);
+    }
+    let a = t.do_op(30, &[bits(12.), bits(8.), 0]);
+    let mut b = a.clone();
+    b.push(5);
+    t.do_op(31, &b);
+    let mut b = t.replace(&["e", "a", "g", "z"], Some(&a));
+    b.push(bits(8.));
+    b.push(0);
+    t.do_op(32, &b);
+    t.do_op(23, &[bits(f64::NAN)]);
+    t.do_op(24, &[bits(-2.)]);
+    t.inspect();
+    let mut t = Trace::new("splice", 3.);
+    t.replace(&["a", "removed-name", "b", "c", "d"], None);
+    t.measure(2, 5.);
+    t.do_op(1, &[]);
+    t.splice(1, 4, &[("c", Some(3)), ("λ", None), ("b", None)]);
+    t.step(11, "λ", &[]);
+    t.step(11, "removed-name", &[]);
+    t.inspect();
+    t.do_op(3, &[]);
+    t.inspect();
+    t.splice(1, 3, &[("d", None)]);
+    t.splice(1, 3, &[("b", Some(2)), ("b", None)]);
+    t.splice(1, 3, &[("x", None), ("x", None)]);
+    t.splice(1, 2, &[]);
+    t.step(11, "d", &[]);
+    t.step(11, "b", &[]);
+    t.splice(2, 2, &[("z", None)]);
+    t.inspect();
+    t.splice(0, 5, &[]);
+    t.inspect();
+    let mut t = Trace::new("preview", 2.5);
+    t.preview(&[]);
+    t.replace(&["a", "b", "c", "d", "e"], None);
+    t.preview(&[(2, 2.5)]);
+    t.preview(&[(0, 0.), (4, 9.5), (1, 21.), (0, 4.)]);
+    t.preview(&[(0, f64::MAX), (2, f64::MAX)]);
+    t.inspect();
+    t.do_op(1, &[]);
+    t.replace(&["x", "y"], None);
+    t.preview(&[(1, 1.), (1, 0.)]);
+    t.inspect();
+    t.do_op(3, &[]);
+    t.step(28, "missing", &[]);
+    t.step(28, "b", &[]);
+    t.step(29, "b", &[0, 1, 2, bits(13.)]);
+    t.step(28, "b", &[]);
+    t.step(29, "b", &[0, 1, 3, bits(20.)]);
+    t.step(29, "missing", &[0, 1, 3, bits(-1.)]);
+    t.step(29, "missing", &[0, 1, 3, bits(2.)]);
+    t.measure(4, -0.0);
+    t.inspect();
+    let mut t = Trace::new("measure", 10.);
+    t.replace(&["a", "b", "c"], None);
+    t.measure(0, 9.);
+    t.measure(0, 9.);
+    for n in [9., 8.995, 9.005, 9.1, 0.] {
+        t.do_op(18, &[0, bits(n)]);
+    }
+    t.measure(1, 0.);
+    t.do_op(18, &[1, bits(0.001)]);
+    t.do_op(15, &[0, 2]);
+    t.do_op(15, &[0, 3]);
+    t.do_op(15, &[2, 2]);
+    t.step(22, "lost", &[]);
+    t.step(22, "a", &[]);
+    t.do_op(20, &[0, 1, 1, bits(10.)]);
+    t.do_op(21, &[]);
+    t.do_op(20, &[1, 1, 2, bits(10.)]);
+    t.do_op(20, &[4, 1, 2, bits(f64::NAN)]);
+    t.do_op(20, &[4, 1, 2, bits(1.)]);
+    t.measure(1, 22.);
+    t.do_op(25, &[0, 4, bits(0.009)]);
+    t.do_op(25, &[0, 4, bits(4.)]);
+    t.inspect();
+    t.do_op(1, &[]);
+    t.do_op(26, &[bits(4.), bits(2.), 1]);
+    t.inspect();
+    t.do_op(3, &[]);
+    t.inspect();
+    t.do_op(19, &[bits(f64::MAX)]);
+    t.do_op(19, &[bits(12.)]);
+    t.measure(1, f64::MAX);
+    t.measure(2, f64::MAX);
+    t.inspect();
+    let mut t = Trace::new("overflow", f64::MAX);
+    t.replace(&["a", "b"], None);
+    t.replace(&["a"], None);
+    t.do_op(1, &[]);
+    t.step(5, "b", &[]);
+    t.do_op(3, &[]);
+    t.inspect();
+    for seed in 1..=4 {
+        let mut rng = seed;
+        let mut t = Trace::new(&format!("random_{seed}"), 3.25);
+        t.replace(&["a", "b", "c", "d", "e"], None);
+        for j in 0..28 {
+            rng = u64::wrapping_add(u64::wrapping_mul(rng, 6364136223846793005), 1);
+            let i = (rng >> 32) as usize % 5;
+            let value = (rng % 59) as f64 / 4.;
+            if j % 7 == 0 {
+                t.do_op(1, &[]);
+            }
+            match rng % 6 {
+                0 => {
+                    t.do_op(16, &[bits(value)]);
+                }
+                1 => {
+                    t.do_op(21, &[]);
+                }
+                2 => {
+                    t.do_op(33, &[bits(value), bits(3.), bits(2.), bits(1.), NONE, NONE]);
+                }
+                _ => t.measure(i, value),
+            }
+            t.do_op(13, &[i as u64]);
+            if j % 7 == 6 {
+                t.do_op(if j % 2 == 0 { 3 } else { 2 }, &[]);
+            }
+        }
+        t.inspect();
+    }
+}

@@ -5,35 +5,47 @@
   "package": "exact-core-regions",
   "rung2": {
     "commands": [
-      "cargo build --offline --locked -p exact-core-regions --example vectors",
+      "cd $LANE_ROOT/scratch/regions/reference && cargo build --offline --locked -p exact-core-regions --features app-modules --example vectors",
       "$LANE_ROOT/scratch/target/debug/examples/vectors",
       "$LASER test $LANE_ROOT/scratch/regions/test.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/regions/mutant0.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant1.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant2.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant3.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant4.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant5.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant6.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant7.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant8.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant9.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant10.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant11.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant12.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant13.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant14.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant15.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant16.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant17.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant18.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant19.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant20.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant21.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant22.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant23.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant24.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant25.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant26.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant27.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant28.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant29.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant30.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant31.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant32.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant33.lsrk --json"
     ],
-    "vectors_sha256": "95377b8778b665754268ab7546bccdd0affcd03748c1c03ed4e5a1534976f206",
-    "comparisons": 838,
-    "tests": 26,
+    "vectors_sha256": "685dbf1f8ed3376f43def1ca653f352cb32775379978c43b1947c10da251589f",
+    "comparisons": 861,
+    "tests": 43,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -171,35 +183,134 @@
         "op==33 or (op>=43",
         "op==32 or (op>=43",
         1
+      ],
+      [
+        "landing_5",
+        "return left==0",
+        "return left==1",
+        1
+      ],
+      [
+        "landing_1",
+        "old-a<runs[i*3+2]",
+        "old-a>runs[i*3+2]",
+        1
+      ],
+      [
+        "landing_3",
+        "prev==0x200000000",
+        "prev!=0",
+        1
+      ],
+      [
+        "landing_requests",
+        "phase==1 and answer==0",
+        "phase==1 and answer==1",
+        1
+      ],
+      [
+        "named",
+        "if n!=expected: return -1",
+        "if n==expected: return -1",
+        1
+      ],
+      [
+        "spans",
+        "spans[2*n+1]=end",
+        "spans[2*n+1]=i",
+        1
+      ],
+      [
+        "template",
+        "base_digits(bits: n, is_signed: false, edit dst:)",
+        "base_digits(bits: n, is_signed: true, edit dst:)",
+        1
+      ],
+      [
+        "refusal",
+        "if needed>as_u64(dst.len): return needed",
+        "if needed>as_u64(dst.len): return 0",
+        1
+      ],
+      [
+        "site_refusal",
+        "if rows.len-count<2: return CR_NONE",
+        "if rows.len-count<2: return 0",
+        1
+      ],
+      [
+        "named_capacity",
+        "if n>spans.len/2: return -3",
+        "if n>spans.len/2: return -1",
+        1
+      ],
+      [
+        "delivery_abort",
+        "if places[state[0]]>=size: return 0",
+        "if places[state[0]]>size: return 0",
+        1
+      ],
+      [
+        "limits",
+        "if pos>as_u64(dst.len): return -3",
+        "if pos>as_u64(dst.len): return -2",
+        1
       ]
     ]
   },
-  "source_sha256": "e08faf0a096a80271d33e841823f7d8bb2d6ecfef207446f2ee98adedee7dd5e",
+  "source_sha256": "a5512196547d92f68dc1c35095165f89fff396d2da0551be7362d291814ecf75",
   "rung1": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/regions/regions.lsrk --lean --json",
       "$LASER build $LANE_ROOT/scratch/regions/regions.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/regions/abi --static-lib $LANE_ROOT/scratch/regions/abi/libregions.a"
     ],
-    "approved": 318,
-    "residual": 310
+    "approved": 607,
+    "residual": 656
   },
   "wasm32": {
     "commands": [
       "$LASER build $LANE_ROOT/scratch/regions/test.lsrk --target=wasm32 --lean --release -o $LANE_ROOT/scratch/regions/regions.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/regions/regions.wasm"
     ],
-    "passed": 26
+    "passed": 43
   },
-  "integration": {
+  "rung3": {
     "scope": "partial adapter",
     "commands": [
-      "rustc --edition=2021 --crate-name regions_k --crate-type rlib $LANE_ROOT/scratch/regions/abi/regions.rs -L $LANE_ROOT/scratch/regions/abi -lstatic=regions -o $LANE_ROOT/scratch/regions/abi/libregions_k.rlib",
-      "cargo test --offline --locked -p exact-core-regions",
-      "cargo test --offline --locked -p exact-core-products",
-      "cargo test --offline --locked -p exact-core-plan --lib"
+      "cd $LANE_ROOT/scratch/regions/exact && rustc --edition=2021 --crate-name regions_k --crate-type rlib $LANE_ROOT/scratch/regions/abi/regions.rs -L $LANE_ROOT/scratch/regions/abi -lstatic=regions -o $LANE_ROOT/scratch/regions/abi/libregions_k.rlib",
+      "cd $LANE_ROOT/scratch/regions/exact && cargo test --offline --locked -p exact-core-regions",
+      "cd $LANE_ROOT/scratch/regions/exact && cargo test --offline --locked -p exact-core-products",
+      "cd $LANE_ROOT/scratch/regions/exact && cargo test --offline --locked -p exact-core-plan --lib",
+      "cd $LANE_ROOT/scratch/regions/exact && cargo build --offline --locked -p exact-core-regions --features app-modules --example vectors",
+      "$LANE_ROOT/scratch/target/debug/examples/vectors"
     ],
     "exact-core-regions": 3,
     "exact-core-products": 21,
-    "exact-core-plan": 195
+    "exact-core-plan": 195,
+    "adapter_oracle_comparisons": 861
+  },
+  "scaffolding_lines": {
+    "check.sh": 15,
+    "oracle/adapter/compiler.py": 10,
+    "oracle/adapter/components.rs": 39,
+    "oracle/adapter/delivered.rs": 14,
+    "oracle/adapter/gate.rs": 58,
+    "oracle/adapter/landing.rs": 107,
+    "oracle/adapter/lib.rs": 66,
+    "oracle/adapter/mounted.rs": 126,
+    "oracle/adapter/named.rs": 33,
+    "oracle/adapter/overlay.py": 56,
+    "oracle/adapter/plan.rs": 24,
+    "oracle/adapter/projection.rs": 20,
+    "oracle/adapter/template.rs": 25,
+    "oracle/adapter/topology.rs": 29,
+    "oracle/bench.rs": 70,
+    "oracle/integrate.py": 39,
+    "oracle/mutations.tsv": 34,
+    "oracle/private.lsrk": 162,
+    "oracle/run.py": 153,
+    "oracle/vectors.lsrk": 1476,
+    "oracle/vectors.rs": 899,
+    "oracle/wasm.js": 11
   }
 }

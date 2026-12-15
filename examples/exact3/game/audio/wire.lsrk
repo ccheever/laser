@@ -100,8 +100,15 @@ fn ga_wire_rows(src: Slice[u8], edit dst: Slice[u8], edit w: Slice[u64], edit h:
 	r.written=writing
 	r.fault=seed
 	if single!=0:
+		if w.len<6:
+			r.code=8
+			return r
 		let ok=ga_wire_track(edit r:, src:, edit dst:, edit w:, p: 0)
 		return r
+	if h.len<5:
+		r.code=8
+		return r
+	if writing==0: h[4]=0
 	let version=ga_io(edit r:, src:, edit dst:, kind: 3, word: 1)
 	if version!=1:
 		let err=ga_invalid(edit r:, at: 0, why: 6)
@@ -133,3 +140,24 @@ fn ga_wire_rows(src: Slice[u8], edit dst: Slice[u8], edit w: Slice[u64], edit h:
 	h[3]=first
 	h[4]=as_u64(n)
 	return r
+
+@export_abi
+pub fn ga_wire_room(n: u32, writing: bool) -> u64:
+	if writing: return 32+112*as_u64(n)
+	return (as_u64(n)/13+1)*as_u64(GA_CMD)
+
+@export_abi
+pub fn ga_wire_reason(code: u32, edit dst: Slice[u8]) -> u32:
+	if code==1: return gd_copy(edit dst:, at: 0, src: b"a bool")
+	if code==2: return gd_copy(edit dst:, at: 0, src: b"a length within the bytes")
+	if code==3: return gd_copy(edit dst:, at: 0, src: b"a count within the bytes")
+	if code==4: return gd_copy(edit dst:, at: 0, src: b"UTF-8")
+	if code==5: return gd_copy(edit dst:, at: 0, src: b"the end of the value")
+	if code==6: return gd_copy(edit dst:, at: 0, src: b"an audio stream of version 1")
+	if code==7: return gd_copy(edit dst:, at: 0, src: b"a sample rate above zero and a tick rate from one to it")
+	if code==8: return gd_copy(edit dst:, at: 0, src: b"an offset within its tick")
+	if code==9: return gd_copy(edit dst:, at: 0, src: b"a kind of audio command")
+	if code==10: return gd_copy(edit dst:, at: 0, src: b"a finite number")
+	if code==11: return gd_copy(edit dst:, at: 0, src: b"a curve")
+	if code==12: return gd_copy(edit dst:, at: 0, src: b"a nonzero fractional track phase; encode zero phase in the 21-byte form")
+	return 0

@@ -1,0 +1,90 @@
+// Specialization for an empty bundle or one Transform. The owner has an
+// exclusive u32 loan holding the allocator, live rows, staged rows and
+// pose breaks. All offsets are relative to the loan, never host pointers.
+// Header words: live count, high water, batch count, open, breaks, retired.
+// Each slot has a generation, live bit, presence bit and ten raw f32 words.
+// A pending row holds the predicted index in place of the live bit.
+const GC_WORLD_HEAD: u32=6
+const GC_WORLD_SLOT: u32=13
+const GC_WORLD_RETIRED: u32=4294967295
+const GC_WORLD_TRANSFORM: u64=13979161094353040123
+
+record GcWorld:
+	capacity: u32
+	pending: u32
+	breaks: u32
+	break_limit: u32
+
+fn gc_world_layout(words: u32) -> GcWorld:
+	facets no_gc
+	var cap: u32=0
+	if words>=GC_WORLD_HEAD:
+		cap=(words-GC_WORLD_HEAD)/34
+	let pending=GC_WORLD_HEAD+cap*GC_WORLD_SLOT
+	return GcWorld(capacity: cap, pending:, breaks: pending+cap*GC_WORLD_SLOT, break_limit: cap*4)
+
+@export_abi
+pub fn gc_world_new(edit store: Slice[u32]) -> bool:
+	facets no_gc
+	if store.len<GC_WORLD_HEAD: return false
+	for i in 0..<GC_WORLD_HEAD:
+		store[i]=0
+	return true
+
+fn gc_world_len(store: Slice[u32]) -> u32:
+	facets no_gc
+	return store[0]
+
+fn gc_world_is_empty(store: Slice[u32]) -> bool:
+	facets no_gc
+	return gc_world_len(store)==0
+
+fn gc_world_slot(index: u32) -> u32:
+	facets no_gc
+	return GC_WORLD_HEAD+index*GC_WORLD_SLOT
+
+fn gc_world_alive(store: Slice[u32], entity: GcEntity) -> bool:
+	facets no_gc
+	if entity.index>=store[1]: return false
+	let slot=gc_world_slot(entity.index)
+	return store[slot+1]!=0 and store[slot]==entity.generation
+
+fn gc_world_has(store: Slice[u32], entity: GcEntity) -> bool:
+	facets no_gc
+	if not gc_world_alive(store:, entity:): return false
+	return store[gc_world_slot(entity.index)+2]!=0
+
+// Remove one leaf. Tree supplies reverse descendant order in the full join.
+fn gc_world_despawn(edit store: Slice[u32], entity: GcEntity) -> bool:
+	facets no_gc
+	if store[3]!=0 or not gc_world_alive(store:, entity:): return false
+	let slot=gc_world_slot(entity.index)
+	let generation=entity.generation+1
+	store[slot]=generation
+	store[slot+1]=0
+	store[slot+2]=0
+	store[0]-=1
+	if generation==GC_WORLD_RETIRED: store[5]+=1
+	return true
+
+fn gc_world_teleport(edit store: Slice[u32], entity: GcEntity) -> bool:
+	facets no_gc
+	let layout=gc_world_layout(store.len)
+	if store[3]!=0 or store[4]>=layout.break_limit: return false
+	let at=layout.breaks+2*store[4]
+	store[at]=entity.index
+	store[at+1]=entity.generation
+	store[4]+=1
+	return true
+
+fn gc_world_break(store: Slice[u32], i: u32) -> GcEntity:
+	facets no_gc
+	let layout=gc_world_layout(store.len)
+	let at=layout.breaks+2*i
+	return GcEntity(index: store[at], generation: store[at+1])
+
+fn gc_world_release_breaks(edit store: Slice[u32]) -> bool:
+	facets no_gc
+	if store[3]!=0: return false
+	store[4]=0
+	return true

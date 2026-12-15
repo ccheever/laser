@@ -153,6 +153,10 @@ fn gm_stages(s: Slice[u8], v: GMRecord, cfg: u32, check: bool, edit dst: Slice[u
 	var q=GMReader(p: v.stages+8, err: 0)
 	let entries=s.read_u32_le(v.reflection+32)
 	let count=s.read_u32_le(v.stages)
+	var duplicate=GM_NONE
+	if check:
+		duplicate=gm_duplicate(s:, start: v.stages+8, n: count, functions: true, edit dst:)
+		if duplicate==0: return GM_SPACE
 	var j: u32=0
 	for i in 0..<entries:
 		let e=gm_entry(s:, edit r:)
@@ -162,11 +166,7 @@ fn gm_stages(s: Slice[u8], v: GMRecord, cfg: u32, check: bool, edit dst: Slice[u
 			if not gm_same(s:, a: e.name, b: a.name) or a.stage!=e.stage: return gm_names(s:, v:, edit dst:)
 			if check:
 				if s.read_u32_le(a.msl)==0: return gm_error(edit dst:, text: b"Metal entry disagrees with reflection")
-				var prev=GMReader(p: v.stages+8, err: 0)
-				let limit=j
-				for k in 0..<limit:
-					let b=gm_slots(s:, edit r: prev)
-					if gm_same(s:, a: a.msl, b: b.msl): return gm_error(edit dst:, text: b"duplicate Metal function name")
+				if a.msl==duplicate: return gm_error(edit dst:, text: b"duplicate Metal function name")
 				let status=gm_verify_slots(s:, a:, e:, cfg:, edit dst:)
 				if status!=0: return status
 			j+=1

@@ -10,7 +10,11 @@ for name in ['model','explore']:
 ffi=root/'model-k'
 ffi.mkdir(exist_ok=True)
 (ffi/'Cargo.toml').write_text('[package]\nname="model-k"\nversion="0.1.0"\nedition="2024"\n[lib]\npath="model.rs"\n')
-shutil.copy(s/'packabi/packed.rs',ffi/"model.rs")
+shutil.copy(s/'abi/model.rs',ffi/"model.rs")
+shutil.copy(s/'packabi/packed.rs',ffi/'bridge.rs')
+shutil.copy(s/'faultabi/faults.rs',ffi/'faulty.rs')
+with (ffi/'model.rs').open('a') as f:
+    f.write('\npub mod bridge;\npub use bridge::model_encode;\npub mod faulty;\n')
 src=root/'model/src'
 manifest=src.parent/'Cargo.toml'
 manifest.write_text(manifest.read_text().replace('[dependencies]','[dependencies]\nmodel-k = { path = "../model-k" }'))
@@ -26,7 +30,7 @@ for f in src.glob('tests*.rs'):
 for f in (root/'explore/src').glob('*.rs'):
     assert f.read_bytes()==(Path(os.environ['R']).parent/'explore/src'/f.name).read_bytes()
 # K supplies all codecs. The Rust types remain the adapter ABI.
-manifest.write_text(manifest.read_text().replace('[dependencies]','[dependencies]\nserde_json="1"'))
+manifest.write_text(manifest.read_text().split('serde =')[0]+'\n[lints.rust]\nunexpected_cfgs = { level = "warn", check-cfg = [\'cfg(exact_core_no_std)\'] }\n')
 (src/'checkpoint.rs').write_text('')
 record=src/'record.rs'
 r=record.read_text()
@@ -45,7 +49,8 @@ pub(crate) fn try_run(data:&str,mode:u32,press:u32,session:u64)->Result<String,S
 r=r.replace('assert_eq!(r >> 32, 0, "{s} {data}");\n        return s.to_owned();','return if r>>32==0{Ok(s.to_owned())}else{Err(s.to_owned())};')
 engine.write_text(r)
 protocol=src/'protocol.rs'
-r=protocol.read_text()
+r=protocol.read_text().replace(', serde::Serialize, serde::Deserialize','')
+assert 'serde' not in r
 r=r[:r.index('    /// Derives a nested')]+Path('oracle/adapter/instance.rs').read_text()+r[r.index('\n}',r.index('pub fn reload_compatible_with_slots')):]
 r=r.replace("    state: &'a State,","    pub(crate) state: &'a State,").replace("    read: State,","    pub(crate) read: State,")
 r=r[:r.index('        let value = self.state')]+'''        let mut m=crate::wire::Rows::new();

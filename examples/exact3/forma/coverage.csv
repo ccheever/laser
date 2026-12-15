@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 forma/src/bound.rs,181,src,untouched,0,,check
-forma/src/budget.rs,158,src,untouched,0,,core
+forma/src/budget.rs,158,src,complete,3,types.lsrk core/budget.lsrk vendor/base/number.lsrk,"Nested work, measurement, refusal and JSON charges. Rust lends TLS cells and projects borrowed serde trees."
 forma/src/check.rs,1019,src,untouched,0,,check
 forma/src/check/fold_tokens.rs,461,src,untouched,0,,check
 forma/src/check/influence_tests.rs,132,test,untouched,0,,check
@@ -9,7 +9,7 @@ forma/src/check/pairs.rs,76,src,untouched,0,,check
 forma/src/check/scope.rs,102,src,untouched,0,,check
 forma/src/checked.rs,46,src,untouched,0,,check
 forma/src/color_fn.rs,769,src,untouched,0,,color
-forma/src/component.rs,126,src,untouched,0,,grammar
+forma/src/component.rs,126,src,untouched,0,,core
 forma/src/css.rs,411,src,untouched,0,,values
 forma/src/edit.rs,1289,src,untouched,0,,edit
 forma/src/edit/batch.rs,624,src,untouched,0,,edit
@@ -22,10 +22,10 @@ forma/src/export_batch.rs,654,src,untouched,0,,export
 forma/src/export_dials.rs,622,src,untouched,0,,export
 forma/src/export_kinds.rs,633,src,untouched,0,,export
 forma/src/file.rs,127,src,untouched,0,,transactions
-forma/src/fmt.rs,277,src,untouched,0,,grammar
+forma/src/fmt.rs,277,src,untouched,0,,core
 forma/src/fold.rs,440,src,untouched,0,,color
 forma/src/history.rs,1069,src,untouched,0,,transactions
-forma/src/icon.rs,302,src,untouched,0,,parameters
+forma/src/icon.rs,302,src,untouched,0,,color
 forma/src/import/astryx.rs,575,src,untouched,0,,themes
 forma/src/import/dtcg.rs,945,src,untouched,0,,dtcg
 forma/src/import/dtcg/kinds.rs,492,src,untouched,0,,dtcg
@@ -40,16 +40,16 @@ forma/src/import/reach.rs,157,src,untouched,0,,exchange
 forma/src/import/shadcn.rs,863,src,untouched,0,,themes
 forma/src/import/tailwind.rs,1104,src,untouched,0,,themes
 forma/src/ir.rs,202,src,untouched,0,,folding
-forma/src/lex.rs,285,src,partial,2,core/name.lsrk,Dotted identifiers only. Rust still scans lines words quotes and substitutions.
+forma/src/lex.rs,285,src,complete,3,types.lsrk core/name.lsrk core/lex.lsrk vendor/base/text.lsrk,"All lex functions. Rust lends output buffers, calls the requested name callback and converts rows to Rust values."
 forma/src/lib.rs,586,src,untouched,0,,folding
 forma/src/measure.rs,666,src,untouched,0,,values
 forma/src/motion.rs,101,src,untouched,0,,values
-forma/src/params.rs,373,src,untouched,0,,parameters
+forma/src/params.rs,373,src,untouched,0,,color
 forma/src/residual.rs,369,src,untouched,0,,values
 forma/src/selectors.rs,57,src,complete,3,core/selectors.lsrk,Lazy cursor and limit. Five original calls plus 76 more vector traces.
 forma/src/session.rs,593,src,untouched,0,,transactions
 forma/src/shadow.rs,437,src,untouched,0,,values
-forma/src/syntax.rs,636,src,untouched,0,,grammar
+forma/src/syntax.rs,636,src,partial,3,core/conditions.lsrk,"Condition ordering and equality and role and parameter spelling in K. Parsing and dial names still Rust."
 forma/src/tokens.rs,56,src,untouched,0,,values
 forma/src/trace.rs,66,src,untouched,0,,check
 forma/src/typeface.rs,501,src,untouched,0,,values
@@ -62,7 +62,7 @@ forma/tests/it/edit_params.rs,334,test,untouched,0,,edit
 forma/tests/it/expected.rs,213,test,untouched,0,,folding
 forma/tests/it/export.rs,1082,test,untouched,0,,export
 forma/tests/it/export_dials.rs,551,test,untouched,0,,export
-forma/tests/it/fmt.rs,143,test,untouched,0,,grammar
+forma/tests/it/fmt.rs,143,test,untouched,0,,core
 forma/tests/it/import.rs,1480,test,untouched,0,,themes
 forma/tests/it/import_kinds.rs,834,test,untouched,0,,exchange
 forma/tests/it/import_pen.rs,1109,test,untouched,0,,dtcg

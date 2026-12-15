@@ -1,0 +1,62 @@
+// Canonical diagnostic rendering. Every word has a delimiter. Payloads
+// follow the owner, so allocator addresses and spare capacity are absent.
+// The caller retries a short write with the returned total byte count.
+fn la_tree_emit_word(edit dst: Slice[u8], edit pos: u64, value: u64) -> void:
+	facets fuel
+	var v=value
+	var shift: u32=60
+	while shift>0 and (v>>shift)==0:
+		shift=shift-4
+	var more=true
+	while more:
+		let nibble=as_u8((v>>shift)&15)
+		var ch: u8=48+nibble
+		if nibble>9: ch=nibble+87
+		if pos<as_u64(dst.len): dst[as_u32(pos)]=ch
+		pos=pos+1
+		if shift==0: more=false
+		else: shift=shift-4
+	if pos<as_u64(dst.len): dst[as_u32(pos)]=32
+	pos=pos+1
+
+fn la_tree_dump_words(edit dst: Slice[u8], edit pos: u64, data: Slice[u64], start, count: u32) -> void:
+	facets fuel
+	for i in 0..<count:
+		let _=la_tree_emit_word(edit dst:, edit pos:, value: data[start+i])
+
+fn la_simple_tree_state_text(m, h: Slice[u64], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var pos: u64=0
+	let n=as_u32(m[1])
+	let _=la_tree_emit_word(edit dst:, edit pos:, value: m[1])
+	for i in 0..<n:
+		let r=la_tree_row(i)
+		let _=la_tree_dump_words(edit dst:, edit pos:, data: m, start: r, count: 2)
+		if m[r+1]==0: continue
+		let key=la_tree_key(m:, i:)
+		let _=la_tree_emit_word(edit dst:, edit pos:, value: as_u64(la_simple_tree_child_index(m:, child: key)))
+		let _=la_tree_dump_words(edit dst:, edit pos:, data: m, start: r+2, count: 3)
+		let _=la_tree_dump_words(edit dst:, edit pos:, data: m, start: r+11, count: 6)
+		let _=la_tree_dump_words(edit dst:, edit pos:, data: m, start: r+25, count: 13)
+		let _=la_tree_emit_word(edit dst:, edit pos:, value: m[r+18])
+		let _=la_tree_dump_words(edit dst:, edit pos:, data: h, start: as_u32(m[r+17]), count: as_u32(m[r+18]))
+		let _=la_tree_emit_word(edit dst:, edit pos:, value: m[r+21])
+		var bit=la_tree_next(m:, h:, r:, start: 0)
+		while bit!=LA_TREE_NONE:
+			let _=la_tree_emit_word(edit dst:, edit pos:, value: as_u64(bit))
+			bit=la_tree_next(m:, h:, r:, start: bit+1)
+		let _=la_tree_emit_word(edit dst:, edit pos:, value: as_u64(LA_TREE_NONE))
+		let _=la_tree_emit_word(edit dst:, edit pos:, value: m[r+8])
+		let _=la_tree_dump_words(edit dst:, edit pos:, data: h, start: as_u32(m[r+7]), count: (as_u32(m[r+8])+7)/8)
+		let _=la_tree_dump_words(edit dst:, edit pos:, data: h, start: as_u32(m[r+5]), count: LA_TREE_BOX_STYLE_WORDS)
+		let t=la_layout_tree_text_style(m:, h:, node: key)
+		var text: FixedArray[u64, 27]=fixed_new()
+		let _=la_tree_write_text_style(edit m: text.as_mut_slice(), at: 0, v: t)
+		let _=la_tree_dump_words(edit dst:, edit pos:, data: text.as_slice(), start: 0, count: 27)
+		if pos<as_u64(dst.len): dst[as_u32(pos)]=10
+		pos=pos+1
+	var free=as_u32(m[2])
+	while free!=0:
+		let _=la_tree_emit_word(edit dst:, edit pos:, value: as_u64(free-1))
+		free=as_u32(m[la_tree_row(free-1)+2])
+	return pos

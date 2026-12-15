@@ -1,0 +1,47 @@
+// The grant key is exactly the string attached to a denied fetch.
+// Parsing uses the unchanged grants implementation, never Rust URL.
+@export_abi
+pub fn ibx_origin(raw: Slice[u8], edit host: Slice[u8], edit key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let meta=gr_origin_of(s: raw,edit dst: host)
+	let scheme=as_u32(meta>>48)
+	if scheme==0 or scheme>4: return 0
+	let n=as_u32(meta)
+	if n>host.len or key.len<14 or n>key.len-14: return 0
+	var p=gr_scheme_word(id: scheme,edit dst: key,p: 0)
+	p=gr_put(edit dst: key,p:,s: b"://")
+	for j in 0..<n:
+		key[p+j]=host[j]
+	p+=n
+	key[p]=58
+	return gr_number(edit dst: key,p: p+1,v: (meta>>32)&65535,radix: 10)
+
+// Length-prefixed keys share a byte store. Return 0 for a hit,
+// 1 for a miss, 2 for a forbidden mode and 3 for a malformed key.
+@export_abi
+pub fn ibx_grant(mode: u64, keys, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if mode>=2: return 2
+	if key.len==0: return 3
+	var pos: u32=0
+	while pos<keys.len:
+		if keys.len-pos<4: return 3
+		let n=keys.read_u32_le(pos)
+		pos+=4
+		if n>keys.len-pos: return 3
+		if gr_eq(a: keys.tail(pos).take(n),b: key): return 0
+		pos+=n
+	return 1
+
+@export_abi
+pub fn ibx_insert_origin(edit keys: Slice[u8], used: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if used>keys.len: return 0
+	let decision=ibx_grant(mode: 0,keys: keys.take(used),key:)
+	if decision==0: return used
+	if decision!=1 or keys.len-used<4 or key.len>keys.len-used-4: return 0
+	keys[used]=as_u8(key.len)
+	keys[used+1]=as_u8(key.len>>8)
+	keys[used+2]=as_u8(key.len>>16)
+	keys[used+3]=as_u8(key.len>>24)
+	return gr_put(edit dst: keys,p: used+4,s: key)

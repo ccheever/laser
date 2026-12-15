@@ -1,0 +1,186 @@
+record CoreBinaryCodec:
+	fields_decoded: u64
+	debug: bool
+
+// The descriptor and input byte loans remain immutable for a view's lifetime.
+record CoreRecordView:
+	status: u32
+	start: u32
+	count: u32
+
+fn core_binary_codec_fields_decoded(codec: CoreBinaryCodec) -> u64:
+	facets no_gc
+	if codec.debug: return codec.fields_decoded
+	return 0
+
+fn core_codec_tag(kind: CoreWireKind) -> u32:
+	facets no_gc
+	match kind:
+		CoreWireKind.Bool: return 1
+		CoreWireKind.U32: return 2
+		CoreWireKind.I64: return 3
+		CoreWireKind.Bytes: return 4
+		CoreWireKind.Utf8: return 5
+		CoreWireKind.Null: return 6
+
+fn core_codec_width(v: CoreFieldValue) -> u32:
+	facets no_gc
+	let kind=v.kind
+	match kind:
+		CoreWireKind.Bool: return 1
+		CoreWireKind.U32: return 4
+		CoreWireKind.I64: return 8
+		CoreWireKind.Bytes: return v.bytes.count
+		CoreWireKind.Utf8: return v.bytes.count
+		CoreWireKind.Null: return 0
+
+fn core_codec_span(f: CoreFieldDesc, tag, size, prev: u32) -> bool:
+	facets no_gc
+	if core_codec_tag(f.wire_kind)!=tag or size>f.max_len or f.offset<prev: return false
+	if size>4294967295-f.offset: return false
+	if tag==1: return size==1
+	if tag==2: return size==4 and f.offset%4==0
+	if tag==3: return size==8 and f.offset%8==0
+	if tag==6: return size==0
+	return true
+
+fn core_codec_prefix(desc: CoreTypeDesc, fields: Arena[CoreFieldDesc]) -> u32:
+	facets no_gc, fuel
+	let n=desc.fields.count
+	let pos=desc.fields.offset
+	if desc.tag>65535 or desc.version>65535 or n>65535: return 0
+	if pos>fields.len or n>fields.len-pos: return 0
+	var last: u32=0
+	for i in 0..<n:
+		let f=fields.at(pos+i)
+		if f.id>65535 or f.offset>65535: return 0
+		if i!=0 and f.id<=last: return 0
+		last=f.id
+	return ((12+12*n+7)/8)*8
+
+fn core_codec_write(edit dst: Slice[u8], pos, width: u32, bits: u64) -> unit:
+	facets no_gc, fuel
+	for i in 0..<width:
+		dst[pos+i]=as_u8(bits>>(i*8))
+
+fn core_codec_read16(bytes: Slice[u8], p: u32) -> u32:
+	facets no_gc
+	return as_u32(bytes[p])|(as_u32(bytes[p+1])<<8)
+
+// Check the entire descriptor, values and output size before publishing
+// the first byte. Byte and UTF-8 spans address the supplied payload.
+fn core_binary_codec_encode(desc: CoreTypeDesc, fields: Arena[CoreFieldDesc], values: Arena[CoreFieldValue], payload: Slice[u8], edit dst: Slice[u8]) -> CoreProgress:
+	facets no_gc, fuel
+	let malformed=CoreProgress(status: CORE_MALFORMED_RECORD, completed: 0, remaining: 0)
+	let start=core_codec_prefix(desc:, fields:)
+	let n=desc.fields.count
+	if start==0 or values.len!=n: return malformed
+	var end: u32=0
+	for i in 0..<n:
+		let f=fields.at(desc.fields.offset+i)
+		let v=values.at(i)
+		let tag=core_codec_tag(v.kind)
+		let size=core_codec_width(v)
+		if not core_codec_span(f:, tag:, size:, prev: end): return malformed
+		if tag==1 and v.bits>1: return malformed
+		if tag==2 and v.bits>4294967295: return malformed
+		if tag==4 or tag==5:
+			let pos=v.bytes.offset
+			if pos>payload.len or size>payload.len-pos: return malformed
+			if tag==5 and base_validate(payload.tail(pos).take(size))!=as_u64(size): return malformed
+		end=f.offset+size
+	if end>4294967295-start: return malformed
+	let total=start+end
+	if total>dst.len: return CoreProgress(status: CORE_ALLOCATION_REFUSED, completed: 0, remaining: total-dst.len)
+	for i in 0..<total:
+		dst[i]=0
+	let a=core_codec_write(edit dst:, pos: 0, width: 2, bits: as_u64(desc.tag))
+	let b=core_codec_write(edit dst:, pos: 2, width: 2, bits: as_u64(desc.version))
+	let c=core_codec_write(edit dst:, pos: 4, width: 2, bits: as_u64(n))
+	let d=core_codec_write(edit dst:, pos: 8, width: 4, bits: as_u64(end))
+	for i in 0..<n:
+		let f=fields.at(desc.fields.offset+i)
+		let v=values.at(i)
+		let tag=core_codec_tag(v.kind)
+		let size=core_codec_width(v)
+		let p=12+12*i
+		let id=core_codec_write(edit dst:, pos: p, width: 2, bits: as_u64(f.id))
+		dst[p+2]=as_u8(tag)
+		let offset=core_codec_write(edit dst:, pos: p+4, width: 4, bits: as_u64(f.offset))
+		let length=core_codec_write(edit dst:, pos: p+8, width: 4, bits: as_u64(size))
+		let at=start+f.offset
+		if tag==4 or tag==5:
+			for j in 0..<size:
+				dst[at+j]=payload[v.bytes.offset+j]
+		else:
+			let scalar=core_codec_write(edit dst:, pos: at, width: size, bits: v.bits)
+	return CoreProgress(status: 0, completed: total, remaining: 0)
+
+fn core_binary_codec_validate(desc: CoreTypeDesc, fields: Arena[CoreFieldDesc], bytes: Slice[u8]) -> CoreRecordView:
+	facets no_gc, fuel
+	let invalid=CoreRecordView(status: CORE_MALFORMED_RECORD, start: 0, count: 0)
+	let start=core_codec_prefix(desc:, fields:)
+	if start==0 or bytes.len<start: return invalid
+	let n=desc.fields.count
+	if core_codec_read16(bytes:, p: 0)!=desc.tag or core_codec_read16(bytes:, p: 2)!=desc.version: return invalid
+	if core_codec_read16(bytes:, p: 4)!=n or bytes[6]!=0 or bytes[7]!=0: return invalid
+	let length=bytes.len-start
+	if bytes.read_u32_le(8)!=length: return invalid
+	var pad=12+12*n
+	while pad<start:
+		if bytes[pad]!=0: return invalid
+		pad+=1
+	var end: u32=0
+	for i in 0..<n:
+		let p=12+12*i
+		let f=fields.at(desc.fields.offset+i)
+		if core_codec_read16(bytes:, p:)!=f.id or bytes[p+3]!=0: return invalid
+		if bytes.read_u32_le(p+4)!=f.offset: return invalid
+		let tag=as_u32(bytes[p+2])
+		let size=bytes.read_u32_le(p+8)
+		if not core_codec_span(f:, tag:, size:, prev: end): return invalid
+		if f.offset+size>length: return invalid
+		while end<f.offset:
+			if bytes[start+end]!=0: return invalid
+			end+=1
+		let at=start+f.offset
+		if tag==1 and bytes[at]>1: return invalid
+		if tag==5 and base_validate(bytes.tail(at).take(size))!=as_u64(size): return invalid
+		end=f.offset+size
+	if end!=length: return invalid
+	return CoreRecordView(status: 0, start:, count: n)
+
+fn core_record_view_fields(view: CoreRecordView, bytes: Slice[u8], i: u32) -> CoreFieldValue:
+	facets no_gc
+	let empty=CoreSpan(offset: 0, count: 0)
+	let null_value=CoreFieldValue(kind: CoreWireKind.Null, bits: 0, bytes: empty)
+	if view.status!=0 or i>=view.count: return null_value
+	let p=12+12*i
+	let tag=bytes[p+2]
+	let at=view.start+bytes.read_u32_le(p+4)
+	let span=CoreSpan(offset: at, count: bytes.read_u32_le(p+8))
+	if tag==1: return CoreFieldValue(kind: CoreWireKind.Bool, bits: as_u64(bytes[at]), bytes: empty)
+	if tag==2: return CoreFieldValue(kind: CoreWireKind.U32, bits: as_u64(bytes.read_u32_le(at)), bytes: empty)
+	if tag==3: return CoreFieldValue(kind: CoreWireKind.I64, bits: bytes.read_u64_le(at), bytes: empty)
+	if tag==4: return CoreFieldValue(kind: CoreWireKind.Bytes, bits: 0, bytes: span)
+	if tag==5: return CoreFieldValue(kind: CoreWireKind.Utf8, bits: 0, bytes: span)
+	return null_value
+
+fn core_binary_codec_decode(edit codec: CoreBinaryCodec, desc: CoreTypeDesc, fields: Arena[CoreFieldDesc], bytes: Slice[u8], edit result: Arena[CoreFieldValue]) -> u32:
+	facets no_gc, fuel
+	let view=core_binary_codec_validate(desc:, fields:, bytes:)
+	if view.status!=0: return view.status
+	let mark=result.len
+	let n=view.count
+	for i in 0..<n:
+		let v=core_record_view_fields(view:, bytes:, i:)
+		if not result.push(v):
+			while result.len>mark:
+				result.pop()
+			return CORE_ALLOCATION_REFUSED
+	if codec.debug:
+		if codec.fields_decoded>18446744073709551615-as_u64(n):
+			codec.fields_decoded=18446744073709551615
+		else:
+			codec.fields_decoded+=as_u64(n)
+	return 0

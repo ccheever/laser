@@ -1,29 +1,29 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/scene/examples/described_seed.rs,19,example,untouched,0,,Rust reference
-game/scene/examples/digest/mod.rs,92,example,untouched,0,,Rust reference
-game/scene/examples/scene_digest_wasm.rs,32,example,untouched,0,,Rust reference
-game/scene/src/bundle.rs,118,src,partial,2,bundle.lsrk,"Canonical structure and bounds including nested vectors, discriminants and trailing bytes. No owned decode or shape reflection."
+game/scene/examples/described_seed.rs,19,example,untouched,0,,Requires the reflection metadata pointer exported by the host.
+game/scene/examples/digest/mod.rs,92,example,partial,2,digest.lsrk lib.lsrk,"Bundle and resolved digests, assembled from original resolved spans. Rust owns resolution and world simulation."
+game/scene/examples/scene_digest_wasm.rs,32,example,partial,2,digest.lsrk lib.lsrk,"Bundle and resolved digests, assembled from original resolved spans. Rust owns resolution and world simulation."
+game/scene/src/bundle.rs,118,src,partial,2,bundle.lsrk,"K validates all structural bounds and decodes every field to typed cells, then writes canonical bytes from cells. Rust shape reflection and public Data integration remain."
 game/scene/src/keys.rs,221,src,partial,2,keys.lsrk,"K owns both AVL directories, remove-before-insert, counters and lookup. Rust supplies mark and query streams, revision and backing buffers."
-game/scene/src/lib.rs,352,src,partial,2,lib.lsrk,"Binary search. Assembly verified only. Rc resources, publication and typed codecs remain Rust."
-game/scene/src/refusal.rs,37,src,partial,2,refusal.lsrk,"18 typed delivery signatures, ordered arguments, UTF-8 and wire output. Development formatting and delivery raising still in Rust."
-game/scene/src/resolve.rs,788,src,partial,2,resolve.lsrk,Format and rate. Node rows and table ordering used in adapter. Schema evolution and typed validation remain Rust.
-game/scene/src/spawn.rs,294,src,partial,2,spawn.lsrk,"Path grammar and identifiers. Staging, row filling and parent commit remain Rust."
-game/scene/src/tables.rs,173,src,partial,2,tables.lsrk,"Byte distance and sidecar admission. Rust installs texts, decodes and invokes callbacks."
-game/scene/tests/bundle.rs,63,test,untouched,0,,Rust reference
-game/scene/tests/common/mod.rs,259,test,untouched,0,,Rust reference
-game/scene/tests/content_ceiling.rs,60,test,untouched,0,,Rust reference
-game/scene/tests/convert.rs,333,test,untouched,0,,Rust reference
-game/scene/tests/cost.rs,245,test,untouched,0,,Rust reference
-game/scene/tests/current.rs,56,test,untouched,0,,Rust reference
-game/scene/tests/holes.rs,320,test,untouched,0,,Rust reference
-game/scene/tests/hostile.rs,337,test,untouched,0,,Rust reference
-game/scene/tests/lantern.rs,66,test,untouched,0,,Rust reference
-game/scene/tests/lifecycle.rs,110,test,untouched,0,,Rust reference
-game/scene/tests/look_boundary.rs,456,test,untouched,0,,Rust reference
-game/scene/tests/probe/mod.rs,193,test,untouched,0,,Rust reference
-game/scene/tests/resolve.rs,399,test,untouched,0,,Rust reference
-game/scene/tests/spawn.rs,322,test,untouched,0,,Rust reference
-game/scene/tests/spawn_cost.rs,297,test,untouched,0,,Rust reference
-game/scene/tests/spawn_measure.rs,99,test,untouched,0,,Rust reference
-game/scene/tests/suite.rs,47,test,untouched,0,,Rust reference
-game/scene/tests/tables.rs,118,test,untouched,0,,Rust reference
+game/scene/src/lib.rs,352,src,partial,2,lib.lsrk,"K owns binary search and byte assembly. Rust owns resources, publication, codecs and callback invocation."
+game/scene/src/refusal.rs,37,src,partial,2,refusal.lsrk sentences.lsrk,"18 delivery signatures, wire output and development sentences. Rust allocates typed Fragments and raises errors."
+game/scene/src/resolve.rs,788,src,partial,2,resolve.lsrk,"Header, order, node rows and table permutation. Rust owns schema resolution, typed probes and evolution."
+game/scene/src/spawn.rs,294,src,partial,2,spawn.lsrk keys.lsrk,"Path grammar, key conflict order and node ordinals. Rust owns staging, parameter encoding, parent links and commit."
+game/scene/src/tables.rs,173,src,partial,2,tables.lsrk,"Distance, nearest candidate, sidecar validity and one-shot admission. Rust retains texts and decodes typed rows."
+game/scene/tests/bundle.rs,63,test,replayed,2,bundle.lsrk,Field and byte equality plus seeded rate change and every truncated or corrupt input.
+game/scene/tests/common/mod.rs,259,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/scene/tests/content_ceiling.rs,60,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/scene/tests/convert.rs,333,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/scene/tests/cost.rs,245,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/scene/tests/current.rs,56,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/scene/tests/holes.rs,320,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/scene/tests/hostile.rs,337,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/scene/tests/lantern.rs,66,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/scene/tests/lifecycle.rs,110,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/scene/tests/look_boundary.rs,456,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/scene/tests/probe/mod.rs,193,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/scene/tests/resolve.rs,399,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/scene/tests/spawn.rs,322,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/scene/tests/spawn_cost.rs,297,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/scene/tests/spawn_measure.rs,99,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/scene/tests/suite.rs,47,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/scene/tests/tables.rs,118,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.

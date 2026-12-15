@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import platform
 import re
-import subprocess
+
 
 s=Path(os.environ['S'])
 def log(file):
@@ -29,32 +29,45 @@ assert sum(groups)==sum(counts.values())==wasm
 mutants=int(first(r'MUTANTS_FOUND (\d+)','integrated.log'))
 assert mutants==int(first(r'MUTANTS_FOUND (\d+)','tests.log'))==48
 seeds=log('seed.log').count('refused ')
-assert seeds==18 and '"failed":1' in log('spend.log')
+assert all(f'refused audit {c} ' in log('seed.log') for c in 'ABCDEFGHIJKL')
+assert seeds==33 and '"failed":1' in log('spend.log')
 assert tests('tests.log')==tests('integrated.log')==58 and tests('dependent.log')==2
 states,edges=map(int,re.search(r'matched (\d+) states (\d+) transitions',log('search.log')).groups())
 assert f'GATE_STATES {states} TRANSITIONS {edges}' in log('integrated.log')
+echo=arm('echo/results.log')
+assert echo==8 and f'wasm matched {echo} vectors' in log('echo.log')
+caps=log('reference-cap.log').splitlines()
+assert len(caps)==8 and caps==log('integrated-cap.log').splitlines()
+assert 'UnknownCapability' in caps[0]
+assert verified['lean_certify_ok'] and approved==verified['lean_approved_sites'] and total==verified['lean_total_sites']
+sessions,steps=map(int,re.search(r'incremental matched (\d+) sessions (\d+) steps',log('wasm-run.log')).groups())
+assert sessions==sum(line.startswith('7 ') for line in log('turns.cases').splitlines())
+assert log('start.json')==log('end.json')
+assert 'laser_model_session(' in log('abi/model.h')
+assert 'laser_model_fault_session(' in log('faultabi/faults.h')
+assert 'laser_model_session(' not in log('faultabi/faults.h')+log('packabi/packed.h')
 result={
- 'rust_pin':'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
- 'compiler_pin':os.environ['MODEL_PIN'],
+ **json.loads(log('start.json')),
  'host':platform.platform(),
  'source_sha256':hashlib.sha256((s/'model.lsrk').read_bytes()).hexdigest(),
  'vectors_sha256':hashlib.sha256((s/'vectors.json').read_bytes()).hexdigest(),
  'entry':'bash check.sh',
  'rungs':{
-  '1':{'commands':['bash oracle/join.sh','laser verify model.lsrk --lean --target=native64 --json',
-                   'bash oracle/native.sh vectors codec loans search','laser build model.lsrk --release --lean --target=wasm32 -o model.wasm'],
-       'lean_approved':approved,'lean_residual':total-approved,'verified':True,'targets':['native64','wasm32']},
-  '2':{'commands':['bash oracle/reference.sh','python3 oracle/harvest.py','bash oracle/json.sh','bash oracle/slice.sh','vectors','codec','loans',
+  '1':{'commands':['python3 oracle/identity.py','bash oracle/join.sh','laser verify model.lsrk --lean --target=native64 --json',
+                   'bash oracle/native.sh vectors codec loans search cap','laser build model.lsrk --release --lean --target=wasm32 -o model.wasm'],
+       'lean_approved':approved,'lean_residual':total-approved,'verified':verified['lean_certify_ok'],'verified_fns':verified['verified_fns'],'total_fns':verified['total_fns'],'targets':['native64','wasm32']},
+  '2':{'commands':['bash oracle/reference.sh','python3 oracle/harvest.py','bash oracle/json.sh','bash oracle/slice.sh','bash oracle/echo.sh','vectors','codec','loans',
                    'python3 oracle/cases.py turns json codec','node oracle/wasm.js','laser test loans.lsrk --json',
                    'laser test v{0,1,2}.lsrk --json (separately)','search','python3 oracle/mutate.py','bash oracle/adapter/run.sh'],
        'reference_tests':tests('tests.log'),'prefixes':int(first(r'harvested (\d+)','harvest.log')),
-       'three_arm_vectors':counts,'three_arm_groups':groups,'three_arm_total':sum(groups)+arm('loantest.log')+arm('slice.log'),
-       'wasm_vectors':wasm,'native_codec_cases':int(first(r'matched (\d+)','codec.log')),
+       'three_arm_vectors':counts,'three_arm_groups':groups,'echo_app_vectors':echo,'three_arm_total':echo+sum(groups)+arm('loantest.log')+arm('slice.log'),
+       'wasm_vectors':wasm+echo,'incremental_sessions':sessions,'incremental_steps':steps,'native_codec_cases':int(first(r'matched (\d+)','codec.log')),
        'native_verdicts':int(first(r'matched all (\d+)','slice.log')),'loan_checks':log('loans.log').strip(),
        'explorer':log('search.log').splitlines()[-1],'refused_mutations':{'wasm':seeds,'verdict':1,'explorer':mutants}},
-  '3':{'commands':['bash oracle/adapter/run.sh',
+  '3':{'commands':['cap','bash oracle/adapter/run.sh','diff -u reference-cap.log integrated-cap.log',
           'cargo test --release --offline --locked -p exact-model -- --test-threads=1 --nocapture',
           'cargo test --release --offline --locked -p exact-explore'],
+       'carrier_comparisons':len(caps),'model_object_sha256':hashlib.sha256((s/'model.o').read_bytes()).hexdigest(),
        'model_tests':tests('integrated.log'),'exact_explore_tests':tests('dependent.log'),
        'states':states,'transitions':edges,'test_faults_found':mutants}
  }}

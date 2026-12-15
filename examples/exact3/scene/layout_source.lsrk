@@ -1,0 +1,176 @@
+// Every string in a declaration is a counted UTF-8 span. Native
+// fields and stored string/list expansions precede layout placement.
+// Output is staged. Discard it on -1 (capacity) or -2 (bad input).
+fn scene_emit_byte(edit dst: Slice[u8], edit w: SceneEmitter, c: u8) -> unit:
+	if w.pos>=dst.len:
+		w.too_small=true
+	else:
+		dst[w.pos]=c
+		w.pos+=1
+
+fn scene_decimal(edit dst: Slice[u8], edit w: SceneEmitter, number: u64) -> unit:
+	facets no_gc, fuel
+	var power: u64=1
+	while power<=number/10: power=power*10
+	while power>0:
+		let _=scene_emit_byte(edit dst:, edit w:, c: as_u8(48+(number/power)%10))
+		power=power/10
+
+fn scene_emit_name(b: Slice[u8], edit dst: Slice[u8], edit w: SceneEmitter, at: u32, upper: bool) -> unit:
+	facets no_gc, fuel
+	let n=b.read_u32_le(at)
+	for j in 0..<n:
+		var c=b[at+4+j]
+		if upper and c>=97 and c<=122: c-=32
+		let _=scene_emit_byte(edit dst:, edit w:, c:)
+
+// Template slots are C constant, M module, R row, F field, U uppercase
+// field, T stored Rust type and N unsigned decimal.
+fn scene_template(b, fmt: Slice[u8], edit dst: Slice[u8], edit w: SceneEmitter) -> unit:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<fmt.len:
+		let c=fmt[i]
+		i+=1
+		if c!=64:
+			let _=scene_emit_byte(edit dst:, edit w:, c:)
+			continue
+		let tag=fmt[i]
+		i+=1
+		if tag==78:
+			let number=w.number
+			let _=scene_decimal(edit dst:, edit w:, number:)
+		else:
+			var at: u32=0
+			if tag==77: at=w.mod_at
+			if tag==82: at=w.name_at
+			if tag==70 or tag==85: at=w.field_at
+			if tag==84: at=w.ty_at
+			let array=tag==84 and w.repeat_count>1
+			if array:
+				let _=scene_emit_byte(edit dst:, edit w:, c: 91)
+			let _=scene_emit_name(b:, edit dst:, edit w:, at:, upper: tag==85)
+			if array:
+				let _=scene_emit_byte(edit dst:, edit w:, c: 59)
+				let _=scene_emit_byte(edit dst:, edit w:, c: 32)
+				let count=as_u64(w.repeat_count)
+				let _=scene_decimal(edit dst:, edit w:, number: count)
+				let _=scene_emit_byte(edit dst:, edit w:, c: 93)
+
+fn scene_name_after(b: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	if at>b.len or b.len-at<4: return 0
+	let n=b.read_u32_le(at)
+	if n==0 or n>b.len-at-4: return 0
+	let tail=b.tail(at+4)
+	if not scene_utf8(tail.take(n)): return 0
+	return at+4+n
+
+fn scene_layout_pads(b: Slice[u8], locations: Slice[u32], layout: Slice[u64], edit dst: Slice[u8], edit w: SceneEmitter, n: u32) -> unit:
+	facets no_gc, fuel
+	var prior=false
+	let end=n+1
+	for j in 0..<end:
+		var width=layout[3*j]
+		var offset=layout[3*j+1]
+		if j==n: width=offset-width
+		if width==0: continue
+		if prior:
+			let _=scene_template(b:, fmt: b", ", edit dst:, edit w:)
+		prior=true
+		w.number=offset-width
+		if j==n:
+			let _=scene_template(b:, fmt: b"(\"tail\", @N, ", edit dst:, edit w:)
+		else:
+			w.field_at=locations[2*j]
+			let _=scene_template(b:, fmt: b"(\"before_@F\", @N, ", edit dst:, edit w:)
+		w.number=width
+		let _=scene_template(b:, fmt: b"@N)", edit dst:, edit w:)
+
+fn scene_layout_fields(b: Slice[u8], locations: Slice[u32], layout: Slice[u64], edit dst: Slice[u8], edit w: SceneEmitter, n, pass: u32) -> unit:
+	facets no_gc, fuel
+	for j in 0..<n:
+		w.field_at=locations[2*j]
+		let at=locations[2*j+1]
+		w.ty_at=at
+		w.repeat_count=b.read_u32_le(at+4+b.read_u32_le(at))
+		w.number=layout[3*j+1]
+		if pass==0:
+			let _=scene_template(b:, fmt: b"pub const OFFSET_@U: usize = @N;\n", edit dst:, edit w:)
+		if pass==1:
+			let _=scene_template(b:, fmt: b"assert!(core::mem::offset_of!(@R, @F) == @R::OFFSET_@U);\n", edit dst:, edit w:)
+		if pass==2:
+			let _=scene_template(b:, fmt: b" + core::mem::size_of::<@T>()", edit dst:, edit w:)
+		if pass==3:
+			let _=scene_template(b:, fmt: b"@M::FieldLayout { name: \"@F\", offset: core::mem::offset_of!(@R, @F), width: core::mem::size_of::<@T>() },\n", edit dst:, edit w:)
+
+fn scene_layout_source(b: Slice[u8], locations: Slice[u32], layout: Slice[u64], edit dst: Slice[u8], edit w: SceneEmitter, n: u32, header: bool, first, last: bool) -> unit:
+	facets no_gc, fuel
+	w.number=layout[n*3+1]
+	let _=scene_template(b:, fmt: b"impl @R {\n/// The size and alignment of a published row.\npub const LAYOUT_SIZE: usize = @N;\n", edit dst:, edit w:)
+	w.number=layout[n*3+2]
+	let _=scene_template(b:, fmt: b"pub const LAYOUT_ALIGN: usize = @N;\n", edit dst:, edit w:)
+	if header:
+		w.number=layout[n*3]
+		let _=scene_template(b:, fmt: b"/// One header loan, through the last declared field.\npub const LENT_EXTENT: usize = @N;\n", edit dst:, edit w:)
+	let _=scene_layout_fields(b:, locations:, layout:, edit dst:, edit w:, n:, pass: 0)
+	let _=scene_template(b:, fmt: b"/// Padding spans as (name, offset, length); readers skip these bytes.\npub const LAYOUT_PADDING: &[(&str, usize, usize)] = &[", edit dst:, edit w:)
+	let _=scene_layout_pads(b:, locations:, layout:, edit dst:, edit w:, n:)
+	let _=scene_template(b:, fmt: b"];\n}\nconst _: () = {\nassert!(core::mem::size_of::<@R>() == @R::LAYOUT_SIZE);\nassert!(core::mem::align_of::<@R>() == @R::LAYOUT_ALIGN);\n", edit dst:, edit w:)
+	let _=scene_layout_fields(b:, locations:, layout:, edit dst:, edit w:, n:, pass: 1)
+	if header:
+		let _=scene_template(b:, fmt: b"assert!(core::mem::offset_of!(@R, @F) + core::mem::size_of::<@T>() == @R::LENT_EXTENT);\n", edit dst:, edit w:)
+	let _=scene_template(b:, fmt: b"let mut covered = 0 ", edit dst:, edit w:)
+	let _=scene_layout_fields(b:, locations:, layout:, edit dst:, edit w:, n:, pass: 2)
+	let _=scene_template(b:, fmt: b";\nlet mut index = 0;\nwhile index < @R::LAYOUT_PADDING.len() {\ncovered += @R::LAYOUT_PADDING[index].2;\nindex += 1;\n}\nassert!(covered == @R::LAYOUT_SIZE);\n};\n", edit dst:, edit w:)
+	w.split=w.pos
+	if first:
+		let _=scene_template(b:, fmt: b"#[doc(hidden)]\npub const @C: &[@M::RecordLayout] = &[\n", edit dst:, edit w:)
+	let _=scene_template(b:, fmt: b"@M::RecordLayout { name: \"@R\", stride: core::mem::size_of::<@R>(), align: core::mem::align_of::<@R>(), padding: @R::LAYOUT_PADDING, fields: &[\n", edit dst:, edit w:)
+	let _=scene_layout_fields(b:, locations:, layout:, edit dst:, edit w:, n:, pass: 3)
+	let _=scene_template(b:, fmt: b"] },\n", edit dst:, edit w:)
+	if last:
+		let _=scene_template(b:, fmt: b"];\n", edit dst:, edit w:)
+
+@export_abi
+fn scene_emit_layout(b: Slice[u8], prior: Slice[u64], first, last: bool, edit locations: Slice[u32], edit layout: Slice[u64], edit dst: Slice[u8], edit meta: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	let m=scene_name_after(b:, at: 0)
+	if m==0: return -2
+	let r=scene_name_after(b:, at: m)
+	if r==0: return -2
+	let at=scene_name_after(b:, at: r)
+	if at==0 or b.len-at<4: return -2
+	let header=at-r==10 and b.read_u32_le(r+4)==0x64616548 and b.read_u16_le(r+8)==0x7265
+	let n=b.read_u32_le(at)
+	if header and n==0: return -2
+	if n>locations.len/2 or n>=layout.len/3 or meta.len<3: return -1
+	var state=ScenePlacement(end: 0, align: 1)
+	var i=at+4
+	for j in 0..<n:
+		let ty=scene_name_after(b:, at: i)
+		if ty==0: return -2
+		let next=scene_name_after(b:, at: ty)
+		if next==0 or b.len-next<8: return -2
+		let count=b.read_u32_le(next)
+		if count==0 or count>32: return -2
+		let kind=b.read_u32_le(next+4)
+		if not scene_place(kind:, count: as_u64(count), i: j, prior:, edit dst: layout, edit state:): return -2
+		locations[2*j]=i
+		locations[2*j+1]=ty
+		i=next+8
+	if i!=b.len: return -2
+	let end=state.end
+	let align=state.align
+	let pad=(align-end%align)%align
+	if pad>18446744073709551615-end: return -2
+	layout[3*n]=end
+	layout[3*n+1]=end+pad
+	layout[3*n+2]=align
+	var w=SceneEmitter(split: 0, pos: 0, too_small: false, mod_at: m, name_at: r, field_at: 0, ty_at: 0, repeat_count: 0, number: 0)
+	let _=scene_layout_source(b:, locations:, layout:, edit dst:, edit w:, n:, header:, first:, last:)
+	if w.too_small: return -1
+	meta[0]=end+pad
+	meta[1]=align
+	meta[2]=as_u64(w.split)
+	return as_i64(w.pos)

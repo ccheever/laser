@@ -5,26 +5,19 @@ pub struct PackFilter<'a> {
 }
 fn build(f: &PackFilter, coll: bool) -> Result<Vec<u8>, String> {
     let mut keep = [0; 1024];
-    k::jp_add(b"und", &mut keep).unwrap();
+    let mut mask = k::jp_start(&mut keep, f.calendars.is_some()).unwrap();
     for tag in f.locales.unwrap_or_default() {
         let code = k::jp_add(tag.as_bytes(), &mut keep).unwrap();
         if code != 0 {
-            let why = [
-                "",
-                "The given language subtag is invalid",
-                "Invalid subtag",
-                "Invalid extension",
-                "Duplicated extension",
-                "insufficient storage",
-            ][code as usize];
-            return Err(format!("invalid app.json locale `{tag}`: {why}"));
+            let mut msg = vec![0; tag.len() + 96];
+            let len = k::jp_locale_error(false, tag.as_bytes(), code, &mut msg).unwrap();
+            msg.truncate(len as usize);
+            return Err(String::from_utf8(msg).unwrap());
         }
     }
-    let mask = f.calendars.map_or(u32::MAX, |names| {
-        names
-            .iter()
-            .fold(0, |mask, s| mask | k::jp_calendar(s.as_bytes()).unwrap())
-    });
+    for name in f.calendars.unwrap_or_default() {
+        mask = k::jp_select(mask, name.as_bytes()).unwrap();
+    }
     let mut bytes = vec![0; 2 << 20];
     let len = k::jp_build(coll, f.locales.is_none(), mask, &keep, &mut bytes).unwrap();
     if len == 0 {
