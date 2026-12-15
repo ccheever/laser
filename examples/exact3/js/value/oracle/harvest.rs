@@ -119,7 +119,7 @@ fn shape(s: &Shape) -> Vec<u8> {
     b
 }
 fn dag(p: &Plan, root: TypesId) {
-    let b=plan::table(p);
+    let b = plan::table(p);
     let mut memo = js::PlanShapes::new(p);
     let r = memo.shape(root);
     save(
@@ -302,22 +302,32 @@ fn open<'a>(bytes: &'a [u8], l: &'a SlabLayout) -> Result<SlabView<'a>, String> 
 }
 
 mod plan;
-fn projects(){
+fn projects() {
     use exact_plan::builder::PlanBuilder;
     use js::declared::Error;
     case("declared-projection");
-    for mode in ["graphql","json"]{
-        let mut builder=PlanBuilder::new(0,0);
-        let num=builder.primitive(TypeKind::Number);
-        let flag=builder.primitive(TypeKind::Bool);
-        let opt=builder.option(flag);
-        let tags=builder.string_enum(&["ok".to_string(),"new".to_string()]);
-        let list=builder.list_with_maximum(tags,std::num::NonZeroU32::new(2));
-        let ty=builder.record("Sample",&[("n",num),("tags",list),("flag",opt)]);
-        let source=builder.source("demo",&[],ty);
-        builder.fetch(source,"GET","https://example.org","https://example.org",&[],&[],mode,"","/result/0");
-        let p=builder.plan();
-        let row=&p.fetches[0];
+    for mode in ["graphql", "json"] {
+        let mut builder = PlanBuilder::new(0, 0);
+        let num = builder.primitive(TypeKind::Number);
+        let flag = builder.primitive(TypeKind::Bool);
+        let opt = builder.option(flag);
+        let tags = builder.string_enum(&["ok".to_string(), "new".to_string()]);
+        let list = builder.list_with_maximum(tags, std::num::NonZeroU32::new(2));
+        let ty = builder.record("Sample", &[("n", num), ("tags", list), ("flag", opt)]);
+        let source = builder.source("demo", &[], ty);
+        builder.fetch(
+            source,
+            "GET",
+            "https://example.org",
+            "https://example.org",
+            &[],
+            &[],
+            mode,
+            "",
+            "/result/0",
+        );
+        let p = builder.plan();
+        let row = &p.fetches[0];
         for s in [
             r#"{"result":[{"n":1.25,"tags":["ok"],"extra":false}]}"#,
             r#"{"result":[{"n":53502.14512882624,"tags":[]}]}"#,
@@ -326,16 +336,31 @@ fn projects(){
             r#"{"result":[{"n":2,"tags":["ok","new","ok"]}]}"#,
             r#"{"result":[{"n":"no"}]}"#,
             r#"{"errors":[{"message":"denied","extensions":{"code":"bad"}}]}"#,
-            r#"{"errors":[{}]}"#,r#"{"result":[]}"#,"[1,]",
-        ]{
-            let mut w=vec![];
-            match js::declared::project(p,row,ty,s.as_bytes()){
-                Ok(v)=>{w.push(0);w.extend(v.to_bytes());}
-                Err(Error::Shape(m))=>{w.push(1);w.extend(m.as_bytes());}
-                Err(Error::Data(m,c))=>{w.push(2);blob(&mut w,c.as_bytes());w.extend(m.as_bytes());}
-                Err(Error::Unavailable(m))=>{w.push(3);w.extend(m.as_bytes());}
+            r#"{"errors":[{}]}"#,
+            r#"{"result":[]}"#,
+            "[1,]",
+        ] {
+            let mut w = vec![];
+            match js::declared::project(p, row, ty, s.as_bytes()) {
+                Ok(v) => {
+                    w.push(0);
+                    w.extend(v.to_bytes());
+                }
+                Err(Error::Shape(m)) => {
+                    w.push(1);
+                    w.extend(m.as_bytes());
+                }
+                Err(Error::Data(m, c)) => {
+                    w.push(2);
+                    blob(&mut w, c.as_bytes());
+                    w.extend(m.as_bytes());
+                }
+                Err(Error::Unavailable(m)) => {
+                    w.push(3);
+                    w.extend(m.as_bytes());
+                }
             }
-            save(17,&plan::source(p,row,ty),s.as_bytes(),&w);
+            save(17, &plan::source(p, row, ty), s.as_bytes(), &w);
         }
     }
 }
@@ -442,8 +467,8 @@ fn main() {
     let row = format!(r#"{{"id":"{}","n":-0}}"#, "x".repeat(64));
     let a = format!(r#"{{"value":[{row}]}}"#);
     let dup = format!(r#"{{"value":[{row}],"value":[]}}"#);
-    for x in [&a[..],&a,&dup,"{}", &a, "{", &a, &a] {
-        let _ = reuse(x,&sh,&cache);
+    for x in [&a[..], &a, &dup, "{}", &a, "{", &a, &a] {
+        let _ = reuse(x, &sh, &cache);
     }
     projects();
     json::run();

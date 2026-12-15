@@ -35,10 +35,12 @@ record JvNode:
 	end: u32
 
 record JvCursor:
+	native: bool
 	at: u32
 	back: u32
 
 record JvType:
+	maximum: u32
 	tag: u32
 	elem: u32
 	first: u32

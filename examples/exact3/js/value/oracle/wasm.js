@@ -9,7 +9,9 @@ assert.equal(m.laser_test_jv_array_index(off), 0)
 assert.equal(bytes[off], 1)
 for (const [s, ok] of [['4294967295', true], ['4294967296', false], ['01', false]]) {
   bytes.set(Buffer.from(s), off + 32)
-  assert.equal(m.laser_jv_array_index(off + 32, s.length, off), 0)
+  view.setUint32(off + 16, off + 32, true)
+  view.setUint32(off + 20, s.length, true)
+  assert.equal(m.laser_jv_array_index(off + 16, off), 0)
   assert.equal(view.getUint8(off + 8), Number(ok))
   if (ok) assert.equal(view.getBigUint64(off, true), BigInt(s))
 }

@@ -21,6 +21,8 @@ edits = [
     ('writer', 'flags=flags&6', 'flags=flags&7', 8, b'Hello'),
     ('view', 'view.dir+row*JV_DIR_ENTRY_BYTES', 'view.dir+row*JV_DIR_ENTRY_BYTES+1', 15, b'Hello'),
     ('mask', 'cell.null=true', 'cell.null=false', 9, b'Hello'),
+    ('projection', 'v.count>row.maximum', 'v.count<row.maximum', 17, b'1.25'),
+    ('graphql', 'b"the GraphQL operation failed"', 'b"unavailable"', 17, b'[{}]'),
     ('cache', 'if size<64', 'if size<128', 7, b''),
 ]
 src=(d/'value.lsrk').read_text()
