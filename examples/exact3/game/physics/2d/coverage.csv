@@ -22,7 +22,7 @@ game/physics/2d/tests/architecture/swept.rs,278,test,untouched,0,,The native tra
 game/physics/2d/tests/architecture/wasm.rs,33,test,untouched,0,,Architecture executable entry point. Only the differential suite runs in wasm.
 game/physics/2d/tests/authored/scenes.rs,145,test,replayed,1,body.lsrk solver/row.lsrk,"All 4 cases via native adapter, seesaw and wedge."
 game/physics/2d/tests/authoring.rs,105,test,replayed,1,authored.lsrk body/admit.lsrk,All 24 native cases called K including density and the shared authoring suite.
-game/physics/2d/tests/benchmark.rs,235,test,untouched,0,,Two native release cases passed. The physics_profile-only negative control was not built.
+game/physics/2d/tests/benchmark.rs,235,test,replayed,1,body/admit.lsrk broadphase.lsrk solver/row.lsrk solver/lanes.lsrk,"All three native profile cases pass through the integrated step, including the skipped-row control. The two ordinary cases also pass in release."
 game/physics/2d/tests/common/ground.rs,9,test,untouched,0,,Shared Rust fixture support. No independent cases. See the calling tests.
 game/physics/2d/tests/common/mod.rs,174,test,untouched,0,,Shared Rust fixture support. No independent cases. See the calling tests.
 game/physics/2d/tests/common/play_surface.rs,15,test,untouched,0,,Shared Rust fixture support. No independent cases. See the calling tests.
