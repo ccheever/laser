@@ -10,6 +10,9 @@ import sys
 import tempfile
 
 import replay
+import faults
+import collections
+import hashlib
 
 root = Path.cwd()
 laser = os.environ['LASER']
@@ -21,6 +24,13 @@ case_filters = ['hourly::pool_tests::'] + [
 cargo = ['cargo', 'test', '--offline', '--locked', '-p', 'exact-loop', '--lib', '--']
 impl = Path('schedule/admission.lsrk')
 vectors = Path('oracle/vectors.jsonl')
+
+
+def cargo_env(kind, **extra):
+    # All three workspaces have the same Cargo package ID and source-relative
+    # paths. A shared target can silently run the preceding overlay's binary.
+    return dict(os.environ, CARGO_TARGET_DIR=str(work / 'targets' / kind),
+                CARGO_PROFILE_TEST_DEBUG='0', **extra)
 
 
 def run(args, cwd=root, env=None, reject=False):
@@ -52,65 +62,195 @@ def test_count(log):
     return int(re.search(r'test result: ok\. (\d+) passed', log)[1])
 
 
-def main():
-    directory = work / 'k'
-    directory.mkdir(exist_ok=True)
-    stage(directory)
-    source = impl.read_text()
-    if sys.argv[1:] == ['fault']:
-        with tempfile.TemporaryDirectory() as temp:
-            path = Path(temp)
-            stage(path)
-            exercise(path, source, replay.load([vectors]))
-        return
-    assert sys.argv[1:] == []
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def dependencies():
+    base = Path('../base/snapshot')
+    version = Path('vendor/base/SNAPSHOT').read_text().strip()
+    for path in sorted(Path('vendor/base').rglob('*.lsrk')):
+        original = base / version / path.relative_to('vendor/base')
+        assert original.read_bytes() == path.read_bytes(), path
+        print(path, 'snapshot', version)
+    for path in sorted(Path('vendor/piece_table').glob('*.lsrk')):
+        assert path.read_bytes() == (Path('../piece-table') / path.name).read_bytes(), path
+    assert digest(Path('types.lsrk')) in Path('PLAN.md').read_text()
+    return version
+
+
+def versions():
     tree = Path(os.environ['RUST_TREE']).resolve()
     pin = os.environ.get('EXACT3_PIN')
     if (tree / '.git').exists():
         pin = run(['git', 'rev-parse', 'HEAD'], cwd=tree).strip()
     compiler = os.environ.get('K_PIN') or os.environ['LASER_PIN']
     assert pin and compiler
-    evidence = dict(exact3=pin, laser=compiler, rustc=run(['rustc', '--version']).strip(),
-                    host=platform.platform(), group='schedule', passed=False)
-    evidence_path = root / 'evidence.json'
-    try:
-        version = Path('vendor/base/SNAPSHOT').read_text().strip()
-        for path in Path('vendor/base').rglob('*.lsrk'):
-            original = Path('../base/snapshot') / version / path.relative_to('vendor/base')
-            assert original.read_bytes() == path.read_bytes(), path
-        print('base snapshot', version, flush=True)
-        abi = directory / 'abi'
-        if abi.exists():
-            shutil.rmtree(abi)
-        build = [laser, 'build', 'admission.lsrk', '--release', '--lean', '--emit-abi', 'abi',
-                 '--static-lib', 'libschedule.a', '--json']
+    return dict(exact3=pin, laser=compiler, rustc=run(['rustc', '--version']).strip(),
+                host=platform.platform(), group='schedule', passed=False,
+                source_sha256=digest(impl), vectors_sha256=digest(vectors))
+
+
+def build_k(directory):
+    stage(directory)
+    builds = {}
+    for kind, args in [
+        ('native', ['--emit-abi', 'abi', '--static-lib', 'libschedule.a']),
+        ('wasm32', ['--target=wasm32', '-o', 'schedule.wasm']),
+    ]:
+        build = [laser, 'build', 'admission.lsrk', '--release', '--lean', *args, '--json']
         result = json.loads(run(build, cwd=directory))
         assert result['ok'] and result['verification_mode'] == 'lean4'
-        evidence['rung1'] = dict(command='laser ' + ' '.join(build[1:]),
-                                 approved=result['lean_approved'],
-                                 residual=result['lean_total'] - result['lean_approved'])
-        print(evidence['rung1'], flush=True)
-        overlay = work / 'capture'
-        fresh = work / 'calls.jsonl'
-        fresh.write_text('')
-        run([sys.executable, 'oracle/overlay.py', overlay])
-        capture = cargo + case_filters + ['hourly::schedule::loop_boundaries', '--test-threads=1']
-        count = test_count(run(capture, cwd=overlay, env=dict(os.environ, LOOP_LOG=str(fresh))))
-        cases = replay.load([vectors, fresh])
-        result = exercise(directory, source, cases)
-        changed = source.replace('cost+=as_u64(jobs.len/9)*100', 'cost+=as_u64(jobs.len/9)*99')
-        assert changed != source
-        fault = exercise(directory, changed, replay.load([vectors]), reject=True)
-        evidence['rung2'] = dict(capture=' '.join(capture), rust_tests=count,
-                                 fresh=len(fresh.read_text().splitlines()),
-                                 distinct=len(cases), command='laser test replay.lsrk --json',
-                                 tests=result['passed'], arms=result['arms'],
-                                 rejected=dict(extra_visits=fault['failed']))
-        print(evidence['rung2'], flush=True)
-        evidence['rung3'] = dict(claimed=False, reason='No dependent crate at this pin')
-        evidence['passed'] = True
-    finally:
-        evidence_path.write_text(json.dumps(evidence, indent=2) + '\n')
+        builds[kind] = dict(command='laser ' + ' '.join(build[1:]),
+                            approved=result['lean_approved'],
+                            residual=result['lean_total'] - result['lean_approved'])
+    return builds
+
+
+def driver(directory, mode):
+    overlay = work / 'release'
+    run([sys.executable, 'oracle/overlay.py', overlay, 'bench'])
+    examples = overlay / 'loop/examples'
+    examples.mkdir(exist_ok=True)
+    shutil.copy('oracle/bench.rs', examples / 'lo_test.rs')
+    shutil.copy('oracle/adapter/pack.rs', examples)
+    shutil.copy(directory / 'abi/admission.rs', examples)
+    cmd = ['cargo', 'rustc', '--offline', '--locked', '--release', '-p', 'exact-loop',
+           '--example', 'lo_test', '--message-format=json', '--', '-L', str(directory),
+           '-lstatic=schedule']
+    messages = run(cmd, cwd=overlay, env=cargo_env('release'))
+    binary, = [msg['executable'] for msg in
+               (json.loads(s) for s in messages.splitlines() if s.startswith('{'))
+               if msg.get('target', {}).get('name') == 'lo_test' and msg.get('executable')]
+    output = run([binary, mode])
+    if mode == 'bench':
+        (root / 'oracle/bench.csv').write_text(output)
+        print(output, end='')
+        return
+    comparisons = int(output)
+    assert comparisons >= 1_000_000
+    return dict(command=' '.join(cmd[:-2] + ['$K_BUILD', cmd[-1]]) + ' && lo_test compare',
+                iterations=comparisons, entries=['slots', 'limit', 'reserved', 'probes',
+                                                 'next', 'dependencies'])
+
+
+def cases(log):
+    names = re.findall(r'^test (hourly::\S+) \.\.\. ok$', log, re.M)
+    assert names and len(names) == test_count(log)
+    return sorted(names)
+
+
+def rust_vectors(evidence):
+    tree = Path(os.environ['RUST_TREE']).resolve()
+    selected = case_filters + ['--test-threads=1']
+    stock = cases(run(cargo + selected, cwd=tree, env=cargo_env('stock')))
+    print('Stock cases', len(stock), flush=True)
+    evidence['stock'] = dict(command=' '.join(cargo + selected), tests=len(stock), cases=stock)
+    overlay = work / 'capture'
+    fresh = work / 'calls.jsonl'
+    fresh.write_text('')
+    run([sys.executable, 'oracle/overlay.py', overlay])
+    more = ['hourly::schedule::loop_boundaries', 'hourly::schedule::loop_frozen']
+    capture = cargo + more + selected
+    observed = cases(run(capture, cwd=overlay, env=cargo_env(
+        'capture', LOOP_LOG=str(fresh), LOOP_FROZEN=str(vectors.resolve()))))
+    assert observed == sorted(stock + more)
+    evidence['capture'] = dict(command=' '.join(capture), tests=len(observed),
+                               frozen=len(vectors.read_text().splitlines()),
+                               fresh=len(fresh.read_text().splitlines()))
+    print('Rust oracle', evidence['capture'], flush=True)
+    return fresh
+
+
+def replay_k(directory, fresh):
+    rows = replay.load([vectors, fresh])
+    result = exercise(directory, impl.read_text(), rows)
+    wasm = int(run(['node', 'oracle/wasm.js', directory / 'schedule.wasm', vectors, fresh]))
+    assert wasm == sum(len(p.read_text().splitlines()) for p in (vectors, fresh))
+    return dict(distinct=len(rows), kinds=collections.Counter(row[0] for row in rows),
+                command='laser test replay.lsrk --json', tests=result['passed'],
+                arms=result['arms'], wasm_calls=wasm,
+                wasm_command='node oracle/wasm.js schedule.wasm oracle/vectors.jsonl calls.jsonl')
+
+
+def integrate(directory, stock):
+    overlay = work / 'adapter'
+    run([sys.executable, 'oracle/overlay.py', overlay, 'adapter'])
+    run([sys.executable, 'oracle/adapter/install.py', overlay, directory, 'abi'])
+    for name in ['pool_tests.rs', 'schedule_tests.rs']:
+        f = Path('loop/src/hourly') / name
+        assert digest(overlay / f) == digest(Path(os.environ['RUST_TREE']) / f)
+    trace = work / 'calls.tsv'
+    trace.write_text('')
+    contract = 'hourly::schedule::loop_adapter_contract'
+    args = cargo + case_filters + [contract, '--test-threads=1']
+    log = run(args, cwd=overlay, env=cargo_env('adapter', LOOP_LOG=str(trace)))
+    assert cases(log) == sorted(stock + [contract])
+    counts = collections.defaultdict(collections.Counter)
+    for line in trace.read_text().splitlines():
+        case, entry = line.split('\t')
+        counts[case][entry] += 1
+    assert sum(counts[name]['next'] for name in stock) > 0
+    assert sum(counts[name]['dependencies'] for name in stock) > 0
+    binary = overlay / re.search(r'Running unittests src/lib.rs \((.+)\)', log)[1]
+    related = ['hourly::schedule::checks::replay::' + name for name in (
+        'replay_admission_bounds_candidate_visits',
+        'replay_refuses_an_unsatisfiable_prerequisite_list')]
+    extra = ['--exact', *related, '--test-threads=1']
+    assert cases(run([binary, *extra], cwd=overlay)) == sorted(related)
+    denied = []
+    for bypass in ('defaults', 'slots', 'limit', 'reserved_simulator_slots',
+                   'next_counted', 'publisher_dependencies'):
+        msg = run([binary, '--exact', contract], cwd=overlay,
+                  env=dict(os.environ, LOOP_BYPASS=bypass), reject=True)
+        assert f'test {contract} ... FAILED' in msg
+        denied.append(bypass)
+    return dict(claimed=False, reason='Group tests only. No dependent crate at this pin.',
+                command=' '.join(args), assigned_passed=len(stock), contract=contract,
+                additional_command='exact_loop_tests ' + ' '.join(extra),
+                additional_passed=len(related), completed_calls=counts,
+                bypass_command='LOOP_BYPASS=$ENTRY exact_loop_tests --exact ' + contract,
+                bypasses_rejected=denied)
+
+
+def main():
+    if not __debug__:
+        raise RuntimeError('Check assertions must be enabled')
+    if sys.argv[1:] == ['fault']:
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)
+            stage(path)
+            run([laser, 'build', 'admission.lsrk', '--lean', '--dev', '--target=wasm32',
+                 '-o', 'fault.wasm'], cwd=path)
+            run(['node', 'oracle/wasm.js', path / 'fault.wasm', vectors])
+        return
+    assert sys.argv[1:] in ([], ['bench'])
+    evidence = versions()
+    # Use a fresh ABI directory so a failed compile cannot leave usable old bindings.
+    with tempfile.TemporaryDirectory(dir=work) as temp:
+        directory = Path(temp)
+        if sys.argv[1:]:
+            build_k(directory)
+            driver(directory, 'bench')
+            return
+        try:
+            evidence['base'] = dependencies()
+            evidence['rung1'] = build_k(directory)
+            print(evidence['rung1'], flush=True)
+            fresh = rust_vectors(evidence)
+            evidence['rung2'] = replay_k(directory, fresh)
+            print(evidence['rung2'], flush=True)
+            evidence['rung2']['generated'] = driver(directory, 'compare')
+            evidence['rung2']['rejected'] = faults.check(run, laser, impl.read_text(), vectors)
+            evidence['rung2']['mutation_command'] = 'lean wasm32 build then node oracle/wasm.js fault.wasm oracle/vectors.jsonl'
+            evidence['rung3'] = integrate(directory, evidence['stock']['cases'])
+            evidence['passed'] = True
+            print('All group checks passed.')
+        except Exception as exc:
+            evidence['failure'] = str(exc)
+            raise
+        finally:
+            (root / 'evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
 
 
 if __name__ == '__main__':

@@ -4,30 +4,21 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "group": "schedule",
-  "passed": true,
+  "passed": false,
+  "source_sha256": "78fd0b1abaf5ca3a07d5b44cb5813da2af1369bcb87a2c554d292077d5ec2bd7",
+  "vectors_sha256": "e7b5dc67b7b195e4ebd43ed596317af3557fa71da29be4ac45ced2f304dbb8a1",
+  "base": "006",
   "rung1": {
-    "command": "laser build admission.lsrk --release --lean --emit-abi abi --static-lib libschedule.a --json",
-    "approved": 12,
-    "residual": 16
-  },
-  "rung2": {
-    "capture": "cargo test --offline --locked -p exact-loop --lib -- hourly::pool_tests:: hourly::schedule::checks::resource_tests:: hourly::schedule::checks::platform_tests:: hourly::schedule::checks::tests:: hourly::schedule::checks::warm_tests:: hourly::schedule::loop_boundaries --test-threads=1",
-    "rust_tests": 14,
-    "fresh": 600,
-    "distinct": 435,
-    "command": "laser test replay.lsrk --json",
-    "tests": 37,
-    "arms": [
-      "native-o3",
-      "native-asan-ubsan",
-      "pilot"
-    ],
-    "rejected": {
-      "extra_visits": 4
+    "native": {
+      "command": "laser build admission.lsrk --release --lean --emit-abi abi --static-lib libschedule.a --json",
+      "approved": 77,
+      "residual": 40
+    },
+    "wasm32": {
+      "command": "laser build admission.lsrk --release --lean --target=wasm32 -o schedule.wasm --json",
+      "approved": 77,
+      "residual": 40
     }
   },
-  "rung3": {
-    "claimed": false,
-    "reason": "No dependent crate at this pin"
-  }
+  "failure": "unexpected exit 101 for ['cargo', 'test', '--offline', '--locked', '-p', 'exact-loop', '--lib', '--', 'hourly::pool_tests::', 'hourly::schedule::checks::resource_tests::', 'hourly::schedule::checks::platform_tests::', 'hourly::schedule::checks::tests::', 'hourly::schedule::checks::warm_tests::', '--test-threads=1']"
 }

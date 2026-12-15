@@ -15,32 +15,75 @@ def words(values, width):
 
 def tests(cases):
     calls = []
-    sizes = dict.fromkeys(('jobs', 'names', 'active'), 1)
+    sizes = dict.fromkeys(('jobs', 'names', 'rows', 'pending', 'active', 'edges'), 1)
     for row in cases:
-        tag, jobs, names, text, pending, active, extra, probes, selected = row
-        assert tag == "scan"
+        tag, *parts = row
         args = []
-        for field, values in [('jobs', jobs), ('names', names), ('active', active)]:
-            sizes[field] = max(sizes[field], len(values))
-            args.append(f'{field}_bytes: {words(values, 32 if field == "active" else 64)}')
-        args.extend([f'text: {literal(text.encode())}', f'count: {len(pending)}',
-                     f'extra: {str(extra).lower()}', f'expected: {probes}'])
-        calls.append('lo_probe_case(' + ', '.join(args) + ')')
-    yield 'fn lo_probe_case(jobs_bytes, names_bytes, active_bytes, text: Slice[u8], count: u32, extra: bool, expected: u64) -> bool:'
-    yield '\tfacets no_gc, fuel'
-    for field in sizes:
-        width = 32 if field == 'active' else 64
-        yield f'\tvar {field}: FixedArray[u{width}, {sizes[field]}]=fixed_new()'
-        yield f'\tlet n_{field}={field}_bytes.len/{width//8}'
-        yield f'\tfor i in 0..<n_{field}:'
-        yield f'\t\t{field}[i]={field}_bytes.read_u{width}_le(i*{width//8})'
-    yield '\treturn lo_schedule_probes(jobs: jobs.as_slice().take(n_jobs), names: names.as_slice().take(n_names), text:, count:, active: active.as_slice().take(n_active), extra:)==expected'
-    for i in range(0, len(calls), 12):
-        yield f'pub fn test_lo_visits_{i}() -> bool:'
+
+        def array(key, numbers):
+            sizes[key] = max(sizes[key], len(numbers))
+            args.append(f'{key}_bytes: {words(numbers, width(key))}')
+
+        def arg(key, value):
+            if isinstance(value, str):
+                value = literal(value.encode())
+            elif isinstance(value, bool):
+                value = str(value).lower()
+            args.append(f'{key}: {value}')
+
+        if tag == 'defaults':
+            args.append(f'expected: {words(parts[0],64)}')
+            arg('early', parts[1])
+        else:
+            array('rows' if tag == 'deps' else 'jobs', parts[0])
+            array('names', parts[1])
+            if tag == 'scan':
+                array('pending', parts[3])
+                array('active', parts[4])
+            arg('text', parts[2])
+            if tag == 'scan':
+                keys = 'extra probes selected credit remaining status checked requested'.split()
+                for key, value in zip(keys, parts[5:], strict=True):
+                    arg(key, value)
+            elif tag == 'deps':
+                missing = isinstance(parts[3], dict)
+                expected = parts[3]['prefix'] if missing else [n for group in parts[3] for n in group]
+                args.append(f'expected: {words(expected,32)}')
+                sizes['edges'] = max(sizes['edges'], len(parts[1]))
+                arg('missing', missing)
+            elif tag == 'resource':
+                name, limit, slots, reserved = parts[3:]
+                arg('name', name)
+                arg('pooled', limit is not None)
+                arg('limit', 77 if limit is None else limit)
+                arg('slots', slots)
+                arg('owns', reserved is not None)
+                arg('reserved', 77 if reserved is None else reserved)
+            else:
+                raise ValueError(tag)
+        calls.append(f'lo_{tag}_case(' + ', '.join(args) + ')')
+
+    for line in Path('oracle/cases.in').read_text().splitlines():
+        if '@read ' not in line:
+            yield line.replace('@edges', str(sizes['edges']))
+            continue
+        for field in line.split()[1:]:
+            w = width(field)
+            yield f'\tvar buf_{field}: FixedArray[u{w}, {sizes[field]}]=fixed_new()'
+            yield f'\tlet n_{field}={field}_bytes.len/{w//8}'
+            yield f'\tfor i in 0..<n_{field}:'
+            yield f'\t\tbuf_{field}[i]={field}_bytes.read_u{w}_le(i*{w//8})'
+            yield f'\tlet {field}=buf_{field}.as_slice().take(n_{field})'
+    for i in range(0, len(calls), 10):
+        yield f'pub fn test_lo_schedule_{i}() -> u32:'
         yield '\tfacets no_gc, fuel'
-        for call in calls[i:i+12]:
-            yield f'\tif not {call}: return false'
-        yield '\treturn true'
+        for n, call in enumerate(calls[i:i+10], i+1):
+            yield f'\tif not {call}: return {n}'
+        yield '\treturn 0'
+
+
+def width(field):
+    return 32 if field in ('active', 'pending') else 64
 
 
 def load(paths):
