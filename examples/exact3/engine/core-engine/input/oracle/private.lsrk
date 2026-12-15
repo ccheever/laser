@@ -1,0 +1,8 @@
+@export_abi
+pub fn test_ce_input_short_loan() -> bool:
+	var a:FixedArray[u64,1]=fixed_new()
+	a[0]=42
+	if ce_parse_core_gesture_commit(kind:29,appkit:false,value:b"1,1",edit dst:a.as_mut_slice())!=255: return false
+	if ce_parse_core_gesture_commit(kind:25,appkit:true,value:b"1,1,1,1,0,1,0",edit dst:a.as_mut_slice())!=255: return false
+	if ce_parse_core_gesture_commit(kind:25,appkit:false,value:b"1,1,1,1,0,1,0",edit dst:a.as_mut_slice())!=0: return false
+	return a[0]==42

@@ -1,0 +1,60 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rungs": {
+    "1": {
+      "base": "006",
+      "commands": [
+        "laser --version",
+        "laser build input.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libinput.a",
+        "laser verify input.lsrk --lean --target=native64 --json",
+        "laser build input.lsrk --lean --target=wasm32 --release -o input.wasm",
+        "laser verify input.lsrk --lean --target=wasm32 --json"
+      ],
+      "laser": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+      "native64": {
+        "approved": 175,
+        "residual": 158
+      },
+      "wasm32": {
+        "approved": 175,
+        "residual": 158
+      }
+    },
+    "2": {
+      "commands": [
+        "rustc --version",
+        "cargo build --offline --locked --target-dir reference -p exact-core-engine --message-format=json",
+        "rustc --edition=2021 -O --cfg exact_host_appkit gesture.rs -L abi -lstatic=input -L dependency=reference/debug -L dependency=reference/debug/build/arcstr/ca61c60289bf2feb/out -L dependency=reference/debug/build/block-buffer/3ed77a9fc9b7676f/out -L dependency=reference/debug/build/cfg-if/34ece9f0b3cbf069/out -L dependency=reference/debug/build/cpufeatures/4552ab2a33dd4f0e/out -L dependency=reference/debug/build/crypto-common/289e05ce6d982645/out -L dependency=reference/debug/build/cssparser/81759b0d4469ef3b/out -L dependency=reference/debug/build/digest/f6c78985af2d477e/out -L dependency=reference/debug/build/displaydoc/610cc11cc7b60dda/out -L dependency=reference/debug/build/dtoa/f40bbf16268c21db/out -L dependency=reference/debug/build/dtoa-short/bf9015ffd5294445/out -L dependency=reference/debug/build/exact-color/7e97829bbc09cf76/out -L dependency=reference/debug/build/exact-core/f9f921a620356a48/out -L dependency=reference/debug/build/exact-core-data/2e195c3396763a85/out -L dependency=reference/debug/build/exact-core-eval/7a0de77580cca7d6/out -L dependency=reference/debug/build/exact-core-fetch/7438e7d599cbfeba/out -L dependency=reference/debug/build/exact-core-http/93490cc4d5e275aa/out -L dependency=reference/debug/build/exact-core-layout/a98b89a067d83721/out -L dependency=reference/debug/build/exact-core-link/51050883ceb95586/out -L dependency=reference/debug/build/exact-core-plan/d638fabc30ce6260/out -L dependency=reference/debug/build/exact-core-regions/bdff9db271e0a5a1/out -L dependency=reference/debug/build/exact-core-route/8572a6a77143b93b/out -L dependency=reference/debug/build/exact-engine-api/9ef81cd50520e044/out -L dependency=reference/debug/build/exact-image-api/0aafc0b693c312fb/out -L dependency=reference/debug/build/exact-js-value/fbbc342bc0ba2a7d/out -L dependency=reference/debug/build/exact-kernel-style/8e0e47cd0d7c535a/out -L dependency=reference/debug/build/exact-layout/b2c4492c1867695a/out -L dependency=reference/debug/build/exact-layout-block/86b7050aed0f59c9/out -L dependency=reference/debug/build/exact-layout-flex/f134b52381914da6/out -L dependency=reference/debug/build/exact-layout-grid/e0cd12251a3aacf0/out -L dependency=reference/debug/build/exact-layout-unit/7390342062cdd779/out -L dependency=reference/debug/build/exact-location/5bfb766580cc41b6/out -L dependency=reference/debug/build/exact-markdown/02fc8b1c069e906b/out -L dependency=reference/debug/build/exact-model/af48054b4187dd18/out -L dependency=reference/debug/build/exact-motion/0da2244b9ba0b392/out -L dependency=reference/debug/build/exact-num/675495651c763479/out -L dependency=reference/debug/build/exact-plan/56011964da0548ac/out -L dependency=reference/debug/build/exact-route/b9bd933f02a9fd47/out -L dependency=reference/debug/build/exact-scene/cfe712c7af69627d/out -L dependency=reference/debug/build/exact-schema/3cab4bf45533dd75/out -L dependency=reference/debug/build/exact-stdlib/65a461dd3a2a5eb4/out -L dependency=reference/debug/build/exact-svg-parse/294b4e555690bc4d/out -L dependency=reference/debug/build/exact-text/d4ffb715bf4ca690/out -L dependency=reference/debug/build/exact-text-balance/fbf7ff3e42b0f579/out -L dependency=reference/debug/build/exact-text-tables/85845dbf330895e9/out -L dependency=reference/debug/build/foldhash/1d6638e5976b6f30/out -L dependency=reference/debug/build/form_urlencoded/e877204038280768/out -L dependency=reference/debug/build/generic-array/df8d7b83958e63fe/out -L dependency=reference/debug/build/hashbrown/c1f8a4b8598c118f/out -L dependency=reference/debug/build/icu_collections/7498d8f0f20704eb/out -L dependency=reference/debug/build/icu_locale_core/c982c0ed0f01d15b/out -L dependency=reference/debug/build/icu_normalizer/56b5598f477e25cd/out -L dependency=reference/debug/build/icu_normalizer_data/7101d27d42b39b40/out -L dependency=reference/debug/build/icu_properties/f5d6bc859534404f/out -L dependency=reference/debug/build/icu_properties_data/8d63ead27eeee9cc/out -L dependency=reference/debug/build/icu_provider/546a63150daccd64/out -L dependency=reference/debug/build/idna/7044d3737814877b/out -L dependency=reference/debug/build/idna_adapter/db6de8a41dee844d/out -L dependency=reference/debug/build/itoa/04a56549e94e41a1/out -L dependency=reference/debug/build/libm/ff88ac6a6b6c38d4/out -L dependency=reference/debug/build/litemap/97b2c1bf9f433282/out -L dependency=reference/debug/build/memchr/1e9cd1d5449678eb/out -L dependency=reference/debug/build/percent-encoding/655544419c78444d/out -L dependency=reference/debug/build/potential_utf/5703be79d9531547/out -L dependency=reference/debug/build/proc-macro2/389764bff2a8317a/out -L dependency=reference/debug/build/quote/c4ae4ff0531a447d/out -L dependency=reference/debug/build/serde/39925a0cda181576/out -L dependency=reference/debug/build/serde_core/12b0ed045c986032/out -L dependency=reference/debug/build/serde_derive/04515638b62c9748/out -L dependency=reference/debug/build/serde_json/042dc0f058551700/out -L dependency=reference/debug/build/sha2/52fe2ed6ce673dab/out -L dependency=reference/debug/build/smallvec/b903ab92d06c8974/out -L dependency=reference/debug/build/smol_str/b0634c8c524a9b26/out -L dependency=reference/debug/build/stable_deref_trait/fe652b7793e44e1a/out -L dependency=reference/debug/build/syn/f0d5a196b3e1a2e1/out -L dependency=reference/debug/build/synstructure/870e6615011f4a0a/out -L dependency=reference/debug/build/tinystr/6933fc06e93eb613/out -L dependency=reference/debug/build/triomphe/942d501165aedebf/out -L dependency=reference/debug/build/typenum/5cfddfe7bf650ac8/out -L dependency=reference/debug/build/unicode-ident/2ad4d12bf61d56a4/out -L dependency=reference/debug/build/url/5cd57dd100ef775b/out -L dependency=reference/debug/build/utf8_iter/7e6554623eaff068/out -L dependency=reference/debug/build/utf_types/e3bbbefef27d98ad/out -L dependency=reference/debug/build/version_check/d6d8961aebc91745/out -L dependency=reference/debug/build/writeable/c289480ac4808024/out -L dependency=reference/debug/build/yoke/5a95c9ad66f7fd76/out -L dependency=reference/debug/build/yoke-derive/a0a9e5021b27f492/out -L dependency=reference/debug/build/zerofrom/aca0779f3b19e612/out -L dependency=reference/debug/build/zerofrom-derive/52689f0952a04b03/out -L dependency=reference/debug/build/zerotrie/63dc1c03561318a6/out -L dependency=reference/debug/build/zerovec/4d48af2b2929533c/out -L dependency=reference/debug/build/zerovec-derive/174de07765b45f72/out -L dependency=reference/debug/build/zmij/31f0abe335be4b29/out --extern exact_core_engine=reference/debug/libexact_core_engine.rlib --extern exact_plan=reference/debug/build/exact-plan/56011964da0548ac/out/libexact_plan-56011964da0548ac.rlib --extern exact_scene=reference/debug/build/exact-scene/cfe712c7af69627d/out/libexact_scene-cfe712c7af69627d.rlib",
+        "gesture",
+        "gesture campaign",
+        "laser test test.lsrk",
+        "laser build test.lsrk --lean --target=wasm32 --release -o test.wasm",
+        "node ../oracle/wasm_test.js test.wasm",
+        "laser test mutant.lsrk"
+      ],
+      "RUSTFLAGS": "--cfg exact_native --cfg exact_typography --cfg exact_tier2_text --cfg exact_host_appkit",
+      "vectors": 196,
+      "gesture": {
+        "compared": 1000000,
+        "accepted": 155556,
+        "invalid_utf8": 125586
+      },
+      "tests": 18,
+      "arms": [
+        "native -O3",
+        "forced checks ASan/UBSan",
+        "Pilot"
+      ],
+      "wasm": 18,
+      "refused": [
+        "value.len>256\tvalue.len>=256"
+      ]
+    }
+  },
+  "passed": true,
+  "source_sha256": "e64ab7389e559adedf49d33babe469c95c82de005f1a4d44cce2dcfb2fee7e64",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "verified_rung": 2
+}
