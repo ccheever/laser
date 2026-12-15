@@ -12,7 +12,13 @@ pub(crate) fn failure(e: Refusal) -> u32 {
         Refusal::HostFailure(_) => 7,
         #[cfg(not(target_arch = "wasm32"))]
         Refusal::AccessDenied(_) => 8,
-        _ => 9,
+        Refusal::NotAByteStore => 9,
+        Refusal::UnsupportedFormat { .. } => 10,
+        #[cfg(not(target_arch = "wasm32"))]
+        Refusal::DifferentStoreKind { .. } => 11,
+        #[cfg(not(target_arch = "wasm32"))]
+        Refusal::DifferentPartition => 12,
+        Refusal::CannotRecover(_) => 13,
     }
 }
 pub(crate) fn prepare<const ALLOW_LOCAL: bool>(

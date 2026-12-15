@@ -42,7 +42,7 @@ api_dir=Path('vendor/collection-api')
 def join_wire():
     apart=(api_dir/'apart.lsrk').read_text()
     origin=(api_dir/'origin.lsrk').read_text()
-    clone=origin[origin.index('fn ca_clone_row('):origin.index('fn ca_row_bytes(')]
+    clone=origin[:origin.index('fn ca_recovered(')]+origin[origin.index('fn ca_clone_row('):origin.index('fn ca_row_bytes(')]
     layout=(api_dir/'layout.lsrk').read_text()
     layout=layout[:layout.index('fn ca_apart_rows(')]+layout[layout.index('fn ca_open_layouts('):]
     layout+=apart[apart.index('fn ca_push('):apart.index('fn ca_stored(')]
@@ -209,12 +209,40 @@ seeds.extend([('state[0]=displaced','state[0]=displaced+1'),
     ('if failure!=0: return ca_store_refusal(code: failure-1)','if failure!=0: return 17'),
     ('at: n,value: generation)','at: n,value: generation+1)'),
     ('return key.len-8','return key.len-7')])
+seeds.extend([('if ca_key_ascending(h:, c:)==projected','if ca_key_ascending(h:, c:)!=projected'),
+    ('if projected: return 305','if not projected: return 305'),
+    ('if code==102: return 302','if code==102: return 303'),
+    ('h[5]=307','h[5]=308'),
+    ('s: app) or not col_blob_same','s: app) and col_blob_same'),
+    ('dst[at+12]=as_u8(h[c+1])','dst[at+12]=as_u8(h[c+1]+1)'),
+    ('dst[cursor+4]=as_u8(h[item+1])','dst[cursor+4]=as_u8(h[item+1]+1)'),
+    ('if n>installed.len-13-a','if n<installed.len-13-a'),
+    ('if not col_shape_whole(src: installed','if col_shape_whole(src: installed'),
+    ('return 306\n','return 308\n'),
+    ('s: name): return 302','s: name): return 304'),
+    ('if count!=3 or layout_size!=0','if count!=3 and layout_size!=0'),
+    ('else if has_head:', 'else if not has_head:'),
+    ('if has_head and col_origin_decode','if not has_head and col_origin_decode'),
+    ('if found:\n\t\th[5]=308','if not found:\n\t\th[5]=308'),
+    ('if uncertain: return 309','if uncertain: return 307'),
+    ('if failure<=7: return 400+failure','if failure<7: return 400+failure'),
+    ('if not creating and failure==7','if creating and failure==7')])
+seeds.extend([('if tag==4:\n\t\tkey=ca_position_key','if tag==3:\n\t\tkey=ca_position_key'),
+    ('if length!=0 or key.len<19','if length==0 or key.len<19'),
+    ('if not linked: return 1','if linked: return 1'),
+    ('if col_projection(edge:', 'if not col_projection(edge:'),
+    ('if h.len<8 or count!=as_u64(h[0])','if h.len<8 or count==as_u64(h[0])'),
+    ('if command==3: return 4','if command==3: return 5'),
+    ('if not col_eq(a: position,b: data.tail(start)','if col_eq(a: position,b: data.tail(start)'),
+    ('if h[4]!=0: return h[0]-i','if h[4]==0: return h[0]-i'),
+    ('h[2]==0 and h[3]==h[0]','h[2]==0 and h[3]!=h[0]')])
+seeds.extend([('return as_u64(h[0])+1','return as_u64(h[0])+2'),('count[0]+=1\n\treturn true','count[0]+=2\n\treturn true')])
 # Compile independent copies of the changed definitions and their callers
 # together. Each copy must fail its own named test on the real vectors.
 targets=('key key key key read start start start start start start rank declaration digest '
     'cover cover trim trim shape origin paged paged bounds space slice slice slice '
     'job job job job delivery delivery committed committed reclaim reclaim reclaim reclaim cut '
-    'credit credit near projection projection origin_edit origin_edit origin_edit page_rules page_rules diff diff diff diff').split()+['ticket']*10+['probe_row']*6+['probe_drive']*3+['probe_counts']*4+['visible']*2+['space_scan']*4+['primary']*4+['decode']*3+['start']*2+['range','range','locator','cut_read','cut_read','locator','cut_read','keys','keys','checked','checked','checked','visit','visit','head','keys','keys','width','width']+['layout']*10+['job_map']*8+['job_load']*5+['job']
+    'credit credit near projection projection origin_edit origin_edit origin_edit page_rules page_rules diff diff diff diff').split()+['ticket']*10+['probe_row']*6+['probe_drive']*3+['probe_counts']*4+['visible']*2+['space_scan']*4+['primary']*4+['decode']*3+['start']*2+['range','range','locator','cut_read','cut_read','locator','cut_read','keys','keys','checked','checked','checked','visit','visit','head','keys','keys','width','width']+['layout']*10+['job_map']*8+['job_load']*5+['job']+['admit']*3+['recover']*12+['recover_stop']*3+['order_wire']+['projection_read']*10
 assert len(targets)==len(seeds)
 decls=list(re.finditer(r'^(?:@export_abi\n)?(?:(?:pub )?fn |const )(\w+)',src+test,re.M))
 blocks={m[1]:(src+test)[m.start():decls[i+1].start() if i+1<len(decls) else None] for i,m in enumerate(decls)}

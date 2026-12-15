@@ -36,8 +36,10 @@ fn main() {
     commands();
     records::cases();
     positions::cases();
+    positions::wire_cases();
     visits::cases();
     layout_cases::cases();
+    recovery::cases();
     probe::cases();
     tickets::cases();
     private::changes();
@@ -522,3 +524,6 @@ mod positions {
 #[allow(dead_code)] mod visits{include!("visits.inc");}
 #[path="../src/layout.rs"] mod layouts;
 mod layout_cases {include!("layout.inc");}
+#[allow(dead_code)]
+#[path="../tests/origin/fixture.rs"] mod origin_fixture;
+mod recovery{include!("recovery.inc");}

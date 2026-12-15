@@ -262,3 +262,22 @@ flipped the same flag, cancelling each other. The replay checks the
 staged flag as well as the oldest published job. Job lookup projects
 from immutable key ranges. A mutable borrowed slice was rejected with
 LSR1013, so the nearest-cut scan retains offsets.
+
+### Origin admission and ordered reads
+
+K compares the complete app and collection names, checks catalog and
+layout records, requests a family occupancy probe on creation, and keeps
+the latest blocking refusal and its borrowed or copied name fields.
+The fixture replay includes six admissions, 44 recovery states and six
+interrupted opens. It compares the next head and retry after each stop.
+A second replay projects ordered records through both link modes and
+checks a missing and a corrupted locator. The K journal dictates the
+gather order, the remaining count and the return order. The adapter
+invokes product links supplied by callers. The private harness initially
+failed with E0382 (moved collection) and E0507 (moving a static schema).
+It now borrows the fixture fields for each fresh descriptor.
+
+The integrated catalog tests exercised these paths. The differential
+traces are a subset of the full origin suite and do not justify marking
+all the individual Rust test files replayed. The current fault counts
+cover our explicit seeds. The expanded mutation audit is pending.

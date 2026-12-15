@@ -41,7 +41,7 @@ u32 IDs, using optimized builds and a checksum. Report alternating raw pairs
 and peak memory, with no adoption inference. The host owns ABI transport.
 An unexpected trap invalidates unpublished outputs and leaves charge unknown.
 
-Harness 3409 lines including bench and driver. Adapter 1956 lines.
+Harness 3964 lines including bench and driver. Adapter 2325 lines.
 
 ## Persistent state
 
@@ -65,3 +65,10 @@ rows. The host lends index words and payload bytes. K owns the ordering,
 the version lookup, the transient pressure flag and deletion. Staged jobs
 use a separate index and merge only on commit. Only private Rust tests
 can request a map view of the keys.
+
+Origin selection uses origin_select, origin_gate and recover. K holds
+the failure state and the admitted catalog across operations. The shim
+performs get_many, the optional family probe, and a strict commit for
+a new origin. For ordered reads K retains positions, chooses the gather,
+checks completeness and supplies the output slots. Callers supply their
+product-specific links.

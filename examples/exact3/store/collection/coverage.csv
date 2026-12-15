@@ -8,8 +8,8 @@ store/collection/src/coverage.rs,475,src,partial,3,coverage.lsrk job.lsrk,K cove
 store/collection/src/coverage/spans.rs,56,src,complete,3,types.lsrk bytes.lsrk spans.lsrk,Native persistent arenas. Wasm allocator unavailable
 store/collection/src/layout.rs,73,src,complete,3,layout.lsrk vendor/collection-api/layout.lsrk,K selects reads and probes and stages the layout batch. Rust translates host requests and materializes the result
 store/collection/src/lib.rs,785,src,partial,3,engine.lsrk,Delivery and commit decisions. Rust still owns engine state and drives staging
-store/collection/src/origin.rs,256,src,partial,3,origin.lsrk,K checks edit head and size and computes successor. Rust drives recover and stage
-store/collection/src/origin/records.rs,482,src,partial,3,origin_records.lsrk,Head codec and catalog shape and stamp validation. Rust stages edits
+store/collection/src/origin.rs,256,src,complete,3,origin.lsrk origin_records.lsrk vendor/collection-api/origin.lsrk,K selects catalog recovery authorization edit checks and retained refusal. Rust performs requested store calls and projects results
+store/collection/src/origin/records.rs,482,src,partial,3,origin_records.lsrk,K serializes and checks catalog and heads. Rust still stages edits
 store/collection/src/pages.rs,248,src,partial,3,pages.lsrk,Page membership and omission decisions integrated. Rust owns supplied set and staging
 store/collection/src/point.rs,411,src,partial,3,point.lsrk bytes.lsrk types.lsrk,K pending write owner and charges. Rust still gathers rows and stages point edits
 store/collection/src/reclaim.rs,382,src,partial,3,reclaim.lsrk,K requests commits and drains and selects pressure fallback and validates cuts. Rust computes the deletion plan and holds jobs
@@ -22,7 +22,7 @@ store/collection/src/storage.rs,415,src,complete,3,storage.lsrk positions.lsrk p
 store/collection/src/tickets.rs,246,src,complete,3,tickets.lsrk coverage.lsrk,K owns live books nonce stamp index retirement journal and publication in lent backing buffers. Rust grows buffers and projects test fields
 store/collection/src/window/change.rs,244,src,partial,3,window_change.lsrk,K generates ordered edit scripts. Rust still tracks point and coverage changes and transports Wire bytes
 store/collection/src/window/mod.rs,324,src,partial,3,window.lsrk,K decides acceptance supersession repair and refresh flags. Rust owns lease
-store/collection/src/window/origin.rs,170,src,partial,3,window_origin.lsrk,K builds order bounds and decides projection completeness. Rust visits rows
+store/collection/src/window/origin.rs,170,src,complete,3,window_origin.lsrk positions.lsrk,K owns bounds locator journal count gather validation and result slots. Caller supplies projection link
 store/collection/src/window/read.rs,339,src,partial,3,window_read.lsrk job.lsrk,K chooses both job boundaries and scans the index. Rust drives store scans and patches
 store/collection/src/window/run.rs,458,src,partial,3,window_run.lsrk,Visible and overscan trimming and refusal suggestion. Rust gathers rows
 store/collection/tests/acceptance.rs,649,test,untouched,0,,

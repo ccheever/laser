@@ -326,3 +326,48 @@ path="lib.rs"
 ''')
     segment('window/read','let mut next = boundary.to_vec();','        let (lo, hi) = if forward','''let mut next=self.engine.jobs.near(self.collection.id,&self.keys.prefix,at,boundary,forward);
 ''')
+    segment('origin/records','pub(super) fn catalog(', '/// What a point','')
+    segment('origin','pub(crate) struct Origin', "impl<'a, S: Store> Engine",Path('oracle/adapter/origin.rs').read_text())
+    segment('origin',"impl Origin<'_> {\n    pub(crate) fn checked<T>(&self, result: Result<T, OriginRefusal>) -> Result<T, OriginRefusal> {\n        if matches!",'impl<S: Store> OriginPort','')
+    path=p/'origin.rs'
+    t=path.read_text()
+    path.write_text(t[:t.rindex('pub(crate) fn store_reason')])
+    replace(path,'new_origin_selected','''let words=crate::storage::catalog(schema.collections,schema.sources);
+        let mut h=vec![0;128+4*words.len()+(app_id.len()+name.len())/8];
+        let mut keys=[0;21];
+        let code=col_boundary::col_origin_select(&words,app_id.as_bytes(),name.as_bytes(),links.is_some(),&mut h,&mut keys).unwrap();
+        if code!=0{return Err(why(code,&h,name))}
+        let collection=&schema.collections[h[7] as usize];
+        let mut catalog=vec![0;35+app_id.len()+name.len()+6*collection.fields.len()];
+        let n=col_boundary::col_catalog(&h,app_id.as_bytes(),name.as_bytes(),&mut catalog).unwrap();
+        assert_ne!(n,0);
+        catalog.truncate(n as usize);
+        let origin=Origin{collection,links,head_key:keys[..7].to_vec(),keys,catalog,h:RefCell::new(h)};
+        Ok(Self::from_store(schema,store,Default::default(),Some(origin)))''')
+    replace(path,'confirm_origin','''if !col_boundary::col_origin_confirm(&records::encode_head(OriginPort::head(self)?),&records::encode_head(expected)).unwrap(){return Err(OriginRefusal::Damaged)}
+        self.commit_store(&Batch::default(),Durability::Strict).map_err(store_reason)''')
+    segment('origin','match self.commit_store(&batch, Durability::Strict) {','\n    }\n}', '''let failure=self.commit_store(&batch,Durability::Strict).err().map_or(0,failure);
+        let origin=self.selected_origin()?;
+        match col_boundary::col_origin_finish(&mut origin.h.borrow_mut(),false,failure).unwrap(){
+            5=>Ok(Some(successor)),6=>Ok(None),code=>Err(why(code,&[],""))
+        }''')
+    replace(path,'open','''let origin=self.selected_origin()?;
+        origin.gate(self.uncertain.get(),true,app_id,name)?;
+        if let Some(head)=origin.recover(&self.store)?{return Ok(head)}
+        let head=OriginHead::default();
+        let batch=Batch::new([
+            Operation::Put(origin.keys[14..17].to_vec(),origin.catalog.clone()),
+            Operation::Put(origin.head_key.clone(),records::encode_head(head)),
+        ]).map_err(store_reason)?;
+        let failure=self.commit_store(&batch,Durability::Strict).err().map_or(0,failure);
+        let origin=self.selected_origin()?;
+        let code=col_boundary::col_origin_finish(&mut origin.h.borrow_mut(),true,failure).unwrap();
+        if code==5{Ok(head)}else{Err(why(code,&[],""))}''')
+    replace(path,'head','''let origin=self.selected_origin()?;
+        origin.gate(self.uncertain.get(),false,"","")?;
+        let bytes=self.store.get(&origin.head_key).map_err(store_reason)?;
+        origin.checked(records::decode_head(bytes.as_deref()))''')
+    path=p/'window/origin.rs'
+    path.write_text(path.read_text().split('fn read_run(')[0].replace('    bool,\n    &[Vec<u8>],','    u32,\n    &Locators,')+Path('oracle/adapter/project.rs').read_text())
+    path=p/'storage.rs'
+    path.write_text(path.read_text().replace('fn invalid_status(', 'pub(crate) fn invalid_status(').replace('fn spec(c:', 'pub(crate) fn spec(c:').replace('fn values(&mut self, values:', 'pub(crate) fn values(&mut self, values:'))
