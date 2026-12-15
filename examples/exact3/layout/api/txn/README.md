@@ -104,7 +104,8 @@ at run time. All dependency locations come from Cargo JSON. Run here.
 * `./check.sh bench` prints the paired heap benchmark. The initial
   baseline is in oracle/bench.csv. The earlier pinned rerun is in
   oracle/bench-steer.csv. See oracle/bench-update3.csv for the
-  compiler update and oracle/bench-audit.csv for this audit response.
+  previous compiler, oracle/bench-audit.csv for the first audit response
+  and oracle/bench-update4.csv for the rollback audit.
 
 A successful run writes `$CARGO_TARGET_DIR/txn/evidence.json`. The
 checked-in file is a snapshot. The lead also collects the new file

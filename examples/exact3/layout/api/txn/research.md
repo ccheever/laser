@@ -537,3 +537,45 @@ failed with `AssertionError: update the recorded compiler pin`. Its
 oracle/compiler-pin was still 2f0700f0. The group has no authority
 to change it. The following diagnostic uses the installed 9d7587d8
 compiler and the shared build and peer replay functions directly.
+
+[observed] The separate 9d7587d8 peer diagnostic resolved 2,575 names
+across all 12 groups. Both targets approved 7,393 of 12,871 sites and
+retained 5,478 checks. The linked Wasm module had zero imports and
+passed 66,112 product comparisons. The peer replay covered 1,024 host
+cases, 480 forward cases in 24 batches, 35 private session tests and
+205 projection pairs in 13 batches. The lead launcher remains blocked
+by its recorded pin.
+
+[observed] I applied each of the 12 mutations from the second audit
+to a separate transaction replay from archive 1939b61f5. The focused
+worker compared each selection before and after the change. All 12
+mutants failed a test with no fuel exhaustion. For m1, the first small
+case still passed. The complete set of 52 reachable cases returned
+51 passed and 1 failed. For m11 the three direct cases returned 2
+passed and 1 failed. The 270-case native entry diagnostic reached
+all 140 functions and reproduced the committed reach.tsv exactly.
+
+[observed] Nine alternating benchmark pairs used the same 32,768 bytes
+of heap storage and computed the same hash on each side. The medians
+were 4.760 ms for Rust and 8.758 ms through K under concurrent build
+load. See oracle/bench-update4.csv for the variation. The measurements
+cover heap storage and include the generated binding calls.
+
+[observed] The clean git archive of 1939b61f5 completed ./check.sh
+from 08:21:40 to 08:33:57 Pacific on 2026-12-15. All 707 hashes and
+file timestamps under layout/api matched before and after. A separate
+build without RUST_TREE, EXACT3_BASE or LANE_ROOT produced the same
+K join. The snapshot check passed after copying the fresh evidence.
+The compiler and Lean binary digests matched the files used. Both
+targets approved 7,351 of 12,853 sites, leaving 5,502 residual.
+
+[observed] Both configurations passed 115 layout and 65 grid tests
+with zero ignored. Five example invocations matched per configuration,
+plus 138 turn rows, 20 root rows, 34 private observations and three
+panic messages. Each binding refused both an early return and a changed
+successful result. The 62 substitutions failed 48 invocations, changed
+13 sets of private observations and changed one example output.
+The 15-file sample refused 250 mutations and recorded ten documented
+equivalents with no timeouts. The five targeted changes failed 20, 1,
+1, 1 and 26 cases respectively. The release checks kept 0, 2 and 11
+leaf symbols and no unrelated symbols.

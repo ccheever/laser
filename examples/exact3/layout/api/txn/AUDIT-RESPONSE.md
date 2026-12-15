@@ -98,6 +98,39 @@ by this group. Their owners' refresh is requested in NOTES.md.
 The transaction sources directly use base_map64 from the current
 table.
 
+## Results for 1939b61f5
+
+The full check passed in a clean git archive on macOS arm64 in
+12 minutes 17 seconds using compiler 9d7587d8 and rustc 1.100.1.
+The 707 files under layout/api retained their digests and timestamps.
+The separate K build with the Rust tree unset matched byte for byte.
+Both targets approved 7,351 of 12,853 Lean sites with 5,502 residual.
+The new snapshot matched both source digests, 2,754 replay names,
+compiler pin and base inputs.
+
+* Optimized native, ASan/UBSan, Pilot and Wasm each passed 140
+  transaction cases and 130 style cases. The native entry diagnostic
+  reached all 140 transaction functions.
+* Both overlays passed 115 layout and 65 grid tests, with none
+  ignored. Each matched five paired example invocations. The adapter
+  matched 138 turn and 20 root rows, 34 private observations and
+  three panic messages.
+* All 57 early returns were rejected. Of 62 successful-return changes,
+  48 failed their invocation, 13 changed private observations and one
+  changed example output. All 57 bindings had a witness.
+* All 15 production files were sampled. The check refused 250 of 260
+  mutations with ten documented equivalents and no timeouts. All five
+  targeted changes failed. The twelve reviewer changes also failed
+  in a separate focused replay.
+* The binary64 comparison matched 1,048,576 inputs, including 32,768
+  infinite fractions. The percentage comparison matched 1,000,144
+  UTF-8 inputs and K refused 128 additional invalid byte inputs.
+
+The parent group's joined launcher still reports a stale compiler
+pin at this integration. A separate build and replay of the shared
+sources passed on 9d7587d8. See research.md for the diagnostic and
+the launcher failure. This revision has not been executed on Linux.
+
 ## Prior audit and historical results
 
 The review covered d7620f69a in integration aa1a78cb3 on Linux x86-64.

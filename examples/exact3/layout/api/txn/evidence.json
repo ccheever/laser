@@ -1,12 +1,56 @@
 {
+  "base": {
+    "latest": "006",
+    "matches": {
+      "lengths/vendor/base/005/libm/cube.lsrk": [
+        "005",
+        "006"
+      ],
+      "lengths/vendor/base/005/libm/fused.lsrk": [
+        "005",
+        "006"
+      ],
+      "lengths/vendor/base/005/libm/integral.lsrk": [
+        "005",
+        "006"
+      ],
+      "lengths/vendor/base/005/libm/libm-LICENSE.txt": [
+        "005",
+        "006"
+      ],
+      "lengths/vendor/base/005/libm/power.lsrk": [
+        "005",
+        "006"
+      ],
+      "lengths/vendor/base/005/libm/selection.lsrk": [
+        "005",
+        "006"
+      ],
+      "text/vendor/base/text.lsrk": [
+        "001",
+        "002"
+      ],
+      "tree/vendor/base/002/text.lsrk": [
+        "001",
+        "002"
+      ],
+      "vendor/base/table.lsrk": [
+        "003",
+        "004",
+        "005",
+        "006"
+      ]
+    }
+  },
   "audit_source": {
-    "joined_names": 2743,
+    "joined_names": 2754,
     "largest_local_arrays": 56880,
     "coverage_rows": 9,
     "rust_lines": 2813
   },
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "1cb44f71ca9ee2ccffffe722ce864566dfc5c4d05c7c02a7a0401c210223512a",
+  "source_sha256": "03404ce444700d18eda36a89d9fbd9061fa4f018ebf1d42b22010315e8c38c73",
+  "replay_sha256": "11919a73ca616d0099b58b285880e3d5dc5bdbcfce6dc0feeec5b308676c4a54",
   "rung1": {
     "commands": [
       "laser verify txn.lsrk --target={native64,wasm32} --lean --json",
@@ -14,19 +58,19 @@
       "laser build txn.lsrk --target=wasm32 --release --lean -o txn.wasm --json"
     ],
     "native64": {
-      "approved": 7299,
-      "total": 12741,
-      "residual": 5442
+      "approved": 7351,
+      "total": 12853,
+      "residual": 5502
     },
     "wasm32": {
-      "approved": 7299,
-      "total": 12741,
-      "residual": 5442
+      "approved": 7351,
+      "total": 12853,
+      "residual": 5502
     }
   },
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "laser_sha256": "79921ce49b5c4f49e1c34d1657cb51aab43f911d1ba3a3fa7d0744c29be13b6e",
+  "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "laser_sha256": "875913d4e1366abb6081411e90899aa56ac4d7d786279352ea72195ebf4592d4",
   "lean_sha256": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "products": {
@@ -71,16 +115,19 @@
     "vectors": 158,
     "tests": {
       "ok": true,
-      "passed": 139,
+      "passed": 140,
       "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 50532.58
+      "failures": [],
+      "elapsed_ms": 37287.128
     },
-    "wasm_cases": 269,
+    "wasm_cases": 270,
     "calculation": {
       "command": "rustc oracle/calc.rs against exact-layout and txn_k, then calc",
       "seed": "0xe7ce6e2138190001",
@@ -93,6 +140,12 @@
         "original": "cursor.records=32",
         "mutated": "cursor.records=31",
         "failed": 20
+      },
+      {
+        "command": "laser test seed_detached.lsrk --json",
+        "original": "if current.present or tag==LA_TXN_INSERT:",
+        "mutated": "if current.present:",
+        "failed": 1
       },
       {
         "command": "laser test seed_serial.lsrk --json",
@@ -1736,12 +1789,15 @@
       "ok": true,
       "passed": 130,
       "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 39956.133
+      "failures": [],
+      "elapsed_ms": 43886.287
     },
     "stock": {
       "command": "cargo test --locked --offline -p exact-layout --test style_forms -- --test-threads=1",
@@ -1782,7 +1838,7 @@
       "command": "cargo build --offline --locked --release -p exact-layout --examples --message-format=json",
       "paired_outputs": 5
     },
-    "scope": "K drives example programs, review decisions, publication requests, undo and end cursors, frame slots, scheduling, shape and observation effects. Rust retains provider payloads, solver callbacks, live cache writes and async validation orchestration. The standalone validation cursor is replay-only.",
+    "scope": "K drives example programs, review decisions, publication requests, undo and end cursors, frame slots, scheduling, shape and observation effects. Rust retains provider payloads, solver callbacks, live cache writes, tree restoration, ancestor walks and async validation orchestration. The standalone validation cursor is replay-only.",
     "adapter_vectors": {
       "turns": {
         "command": "cargo run --offline --locked --release -p exact-layout --example adapter_turns",
@@ -1815,7 +1871,7 @@
         "paired_outputs": 5,
         "private_vectors": {
           "command": "cargo test --offline --locked -p exact-layout --lib txn_runtime_observations -- --nocapture",
-          "rows": 25,
+          "rows": 34,
           "errors": "cargo run --offline --locked -p exact-layout --example txn_errors",
           "panics": 3
         }
@@ -1890,7 +1946,119 @@
           "la_txn_review_answer": "0",
           "la_txn_review_node": "0",
           "la_txn_patch_request": "255",
-          "la_txn_changed_range": "!out_ret"
+          "la_txn_changed_range": "!out_ret",
+          "la_txn_suspend": "3",
+          "la_txn_restore_epoch": "!out_ret",
+          "la_txn_end_enter": "0",
+          "la_txn_close_request": "0",
+          "la_txn_replace": "0",
+          "la_txn_leaf_effect": "0",
+          "la_txn_touch_effect": "0",
+          "la_txn_walk_charge": "!out_ret",
+          "la_txn_wide": "!out_ret",
+          "la_txn_wide_credit": "true",
+          "la_lengths_parse": "255",
+          "la_lengths_probe": "255",
+          "la_tree_project_admission": "255",
+          "la_txn_ask_immediate": "!out_ret",
+          "la_txn_candidate": "!out_ret",
+          "la_txn_capture": "0",
+          "la_txn_chunk": "0",
+          "la_txn_chunk_length": "out_ret ^ 1",
+          "la_txn_end_poll": "11",
+          "la_txn_end_reply": "0",
+          "la_txn_escalate": "255",
+          "la_txn_evict_program": "255",
+          "la_txn_factory": "0",
+          "la_txn_finish_frame": "0",
+          "la_txn_fixed_frame": "false",
+          "la_txn_frame_handoff": "8",
+          "la_txn_inserted": "!out_ret",
+          "la_txn_move_effects": "0",
+          "la_txn_next_frame": "5",
+          "la_txn_order_parent": "255",
+          "la_txn_pop": "!out_ret",
+          "la_txn_product_metrics": "0",
+          "la_txn_product_program": "255",
+          "la_txn_publication": "255",
+          "la_txn_queue": "false",
+          "la_txn_receipt_reserve": "u64::MAX",
+          "la_txn_release_record": "7",
+          "la_txn_removal": "4",
+          "la_txn_review_drop": "255",
+          "la_txn_review_poll": "10",
+          "la_txn_review_status": "1",
+          "la_txn_run_request": "255",
+          "la_txn_seed_lookup": "false",
+          "la_txn_style_targets": "7",
+          "la_txn_turn_needed": "!out_ret",
+          "la_txn_undo_program": "255",
+          "la_txn_work_counts": "false",
+          "la_txn_work_event": "6"
+        },
+        "substitution_outcomes": {
+          "la_txn_skip_new": "failed invocation",
+          "la_txn_changed": "failed invocation",
+          "la_txn_calc_px": "changed private observations",
+          "la_txn_find_calc": "failed invocation",
+          "la_txn_review_begin": "failed invocation",
+          "la_txn_review_answer": "failed invocation",
+          "la_txn_review_node": "failed invocation",
+          "la_txn_patch_request": "failed invocation",
+          "la_txn_changed_range": "failed invocation",
+          "la_txn_suspend": "failed invocation",
+          "la_txn_restore_epoch": "changed private observations",
+          "la_txn_end_enter": "changed private observations",
+          "la_txn_close_request": "failed invocation",
+          "la_txn_replace": "failed invocation",
+          "la_txn_leaf_effect": "changed private observations",
+          "la_txn_touch_effect": "changed private observations",
+          "la_txn_walk_charge": "changed private observations",
+          "la_txn_wide": "changed private observations",
+          "la_txn_wide_credit": "changed private observations",
+          "root_select": "failed invocation",
+          "root_release": "failed invocation",
+          "observation_select": "failed invocation",
+          "observation_release": "failed invocation",
+          "rollback_enter": "failed invocation",
+          "la_lengths_parse": "failed invocation",
+          "la_lengths_probe": "failed invocation",
+          "la_tree_project_admission": "failed invocation",
+          "la_txn_ask_immediate": "failed invocation",
+          "la_txn_candidate": "failed invocation",
+          "la_txn_capture": "changed private observations",
+          "la_txn_chunk": "failed invocation",
+          "la_txn_chunk_length": "failed invocation",
+          "la_txn_end_poll": "failed invocation",
+          "la_txn_end_reply": "failed invocation",
+          "la_txn_escalate": "failed invocation",
+          "la_txn_evict_program": "failed invocation",
+          "la_txn_factory": "failed invocation",
+          "la_txn_finish_frame": "failed invocation",
+          "la_txn_fixed_frame": "failed invocation",
+          "la_txn_frame_handoff": "failed invocation",
+          "la_txn_inserted": "changed private observations",
+          "la_txn_move_effects": "changed private observations",
+          "la_txn_next_frame": "changed private observations",
+          "la_txn_order_parent": "failed invocation",
+          "la_txn_pop": "failed invocation",
+          "la_txn_product_metrics": "changed example output",
+          "la_txn_product_program": "failed invocation",
+          "la_txn_publication": "failed invocation",
+          "la_txn_queue": "failed invocation",
+          "la_txn_receipt_reserve": "failed invocation",
+          "la_txn_release_record": "failed invocation",
+          "la_txn_removal": "failed invocation",
+          "la_txn_review_drop": "failed invocation",
+          "la_txn_review_poll": "failed invocation",
+          "la_txn_review_status": "failed invocation",
+          "la_txn_run_request": "failed invocation",
+          "la_txn_seed_lookup": "failed invocation",
+          "la_txn_style_targets": "failed invocation",
+          "la_txn_turn_needed": "changed private observations",
+          "la_txn_undo_program": "failed invocation",
+          "la_txn_work_counts": "failed invocation",
+          "la_txn_work_event": "failed invocation"
         }
       }
     }
