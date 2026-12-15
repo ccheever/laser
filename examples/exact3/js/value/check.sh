@@ -26,6 +26,8 @@ bash oracle/link.sh harvest
 python3 oracle/replay.py
 cat "$d/value.lsrk" "$d/batches.lsrk" > "$d/check.lsrk"
 pids=()
+# Let siblings drain on a failure so another check can reuse scratch.
+trap 'wait' EXIT
 for group in writer reader shapes; do
     "$LASER" test "$d/$group.lsrk" --target=native64 --json > "$d/$group.json" &
     pids+=("$!")
@@ -38,6 +40,7 @@ bash oracle/link.sh value
 "$d/run_value" "$d/vectors" | tee "$d/diff.log"
 bash oracle/sanitize.sh | tee "$d/san.log"
 for pid in "${pids[@]}"; do wait "$pid"; done
+trap - EXIT
 cat "$d"/{writer,reader,shapes}.json
 bash oracle/adapter/test.sh > "$d/adapter.log" 2>&1
 cat types.lsrk index.lsrk > "$d/index.lsrk"

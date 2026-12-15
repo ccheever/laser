@@ -12,7 +12,7 @@ while read -r file; do
             name=$(basename "$file")
             name=${name%.rlib}
             name=${name#lib}
-            if [[ $1 == adapter && $name == libexact_js_value-* ]]; then continue; fi
+            if [[ $1 == adapter && $name == exact_js_value* ]]; then continue; fi
             libs+=("--extern=${name%%-*}=$file");;
     esac
 done < <(python3 -c 'import json,sys
