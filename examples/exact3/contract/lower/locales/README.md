@@ -91,7 +91,7 @@ executable branches.
 
 The adapter has 658 source lines under oracle/adapter, including the
 installer and isolated suite runner. The remaining oracle drivers,
-generators, mutation tools and K tests have 2,700 lines, plus the
+generators, mutation tools and K tests have 2,706 lines, plus the
 eleven-line check.sh. These counts exclude vectors.tsv, benchmark samples
 and generated bindings. None of the scaffolding counts toward the 909
 assigned Rust lines.

@@ -291,3 +291,9 @@ fn cl_locales_test_format_edges() -> bool:
   ends[0]=0
   if cl_formats_records(tags: b"", ends: ends.as_slice(), edit dst: full.as_mut_slice(), edit offsets: result.as_mut_slice())!=0: return false
   return true
+
+pub fn test_cl_locales_direction_limits() -> bool:
+  if cl_locales_after_subtag(i: 0xffffffff, limit: 0xffffffff)!=0xffffffff: return false
+  if cl_locales_after_subtag(i: 0xfffffffe, limit: 0xffffffff)!=0xffffffff: return false
+  if cl_locales_after_subtag(i: 3, limit: 3)!=3: return false
+  return cl_locales_after_subtag(i: 2, limit: 3)==3

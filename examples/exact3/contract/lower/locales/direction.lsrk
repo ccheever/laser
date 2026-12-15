@@ -87,7 +87,7 @@ pub fn cl_strings_rtl(tag: Slice[u8]) -> bool:
       i+=1
     let n=i-start
     if n==0 or n>8: return false
-    if i<tag.len: i+=1
+    i=cl_locales_after_subtag(i:, limit: tag.len)
     // ICU Other consumes all 2..8 byte subtags, only retaining ASCII
     // alphanumeric ones. At least one retained subtag is required.
     if not valid:
@@ -142,3 +142,9 @@ pub fn cl_strings_rtl(tag: Slice[u8]) -> bool:
         variants=start
       phase=4
   return not need and cl_locales_rtl_script(script:, lang:, region:)
+
+// An end cursor is representable even when the last subtag fills the
+// entire u32 loan. Advance only when there is a separator to consume.
+fn cl_locales_after_subtag(i, limit: u32) -> u32:
+  if i<limit: return i+1
+  return i
