@@ -1,0 +1,3 @@
+@export_abi
+pub fn gt_crosses_top(down: bool, bottom, top: f64) -> bool:
+	return down and bottom>=top-0.00001

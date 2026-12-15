@@ -1,0 +1,33 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "rung1": {
+    "commands": [
+      "laser verify tiles.lsrk --lean --json",
+      "laser build tiles.lsrk --release --lean --emit-abi abi --static-lib libtiles.a"
+    ],
+    "functions": 1,
+    "approved": 0,
+    "residual": 0
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release -p exact-game-tiles --message-format=json",
+      "rustc -O oracle/main.rs",
+      "./oracle",
+      "laser test suite.lsrk",
+      "laser test fault.lsrk",
+      "laser build wasm.lsrk --release --lean --target=wasm32 -o suite.wasm",
+      "node oracle/wasm.mjs"
+    ],
+    "tests": [
+      "test_crossings"
+    ],
+    "refused": [
+      "tolerance",
+      "direction"
+    ],
+    "wasm": 1
+  }
+}
