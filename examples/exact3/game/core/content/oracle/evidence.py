@@ -40,7 +40,7 @@ assert {'command_value','look_read','look_decode','codec','declared'}<=counts.ke
 receipt['rung2']['generated']=counts
 skips=Path('skipped').read_text().splitlines()
 bake_entries=["gc_content_describe_request","gc_authoring_look_bake"]
-assert {"*",*bake_entries}<=set(skips) and len(skips)>=10
+assert {"*",*bake_entries}<=set(skips) and len(skips)>=12
 receipt["rung2"]["release_bake_requests"]=int(Path("bake-probe.count").read_text())
 receipt["rung2"]["additional_commands"].append("python3 oracle/adapter/bake_probe.py")
 
@@ -93,7 +93,7 @@ for case in ["look_bake::finalized_assets_use_the_same_description_at_export_and
 # Neither primary suite submits development commands to the parser.
 # Require actual dependent calls through the named Rust test threads.
 witnesses={}
-for name in ["gc_authoring_description_commands", "gc_authoring_description_check_command_extents",
+for name in ["gc_content_command_tool", "gc_content_extent_text", "gc_authoring_description_commands", "gc_authoring_description_check_command_extents",
              "gc_authoring_description_check_command_value", "gc_content_command_text", "gc_content_part_unpack"]:
     cases=sorted(case for case in scene_tests if name in calls.get(case,[]))
     assert cases, name

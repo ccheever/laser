@@ -195,3 +195,17 @@ faults.extend([
     (['gc_authoring_look_bake'],'found!=expected','found==expected',453),
     (['gc_authoring_look_bake'],'and not delivery','and delivery',453),
 ])
+faults.extend([
+    (['gc_authoring_describe'],'role<listing[old]','role<=listing[old]',454),
+    (['gc_content_sort'],'if kind==2:', 'if false:',455),
+    ([queue],'active>plan.len/6 or active>=table.len/5','active>plan.len/6 and active>=table.len/5',456),
+    ([queue],'active>=table.len/5 or pending>=','active>=table.len/5 and pending>=',456),
+    ([within],'if lo>0.0:', 'if true:',457),
+    ([text],'start>names.len','start>=names.len',458),
+    (['gc_content_command_tool'],'roles[i]==6','roles[i]==5',459),
+    (['gc_content_extent_text',case],'b" default: "', 'b" Default: "',264),
+])
+faults.extend([
+    (['gc_content_codec'],'if bytes[0]>1:', 'if true:',460),
+    (['gc_content_part_unpack'],'if r.code!=0: return r', 'if false: return r',461),
+])
