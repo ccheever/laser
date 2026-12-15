@@ -580,3 +580,40 @@ pub fn test_difference_row() -> bool:
 	if gt_difference_row(rows: rows.as_slice(),x: -3,y: 7,edit cells: cells.as_mut_slice()): return false
 	if not gt_difference_row(rows: rows.as_slice(),x: -3,y: 7,edit cells: cells.as_mut_slice().take_mut(64)): return false
 	return cells[0]==3 and cells[63]==0xff0012
+
+pub fn test_wire_boundaries() -> bool:
+	var row: FixedArray[i32,67]=fixed_new()
+	var bytes: FixedArray[u8,201]=fixed_new()
+	if gt_encode(row: row.as_slice().take(65),edit dst: bytes.as_mut_slice()): return false
+	if gt_encode(row: row.as_slice(),edit dst: bytes.as_mut_slice()): return false
+	if not gt_encode(row: row.as_slice().take(66),edit dst: bytes.as_mut_slice()): return false
+	for i in 7..<10:
+		if gt_admit(rows: row.as_slice().take(0),key: bytes.as_slice().take(i))!=(i==8): return false
+		if gt_decode(key: bytes.as_slice().take(i),cells: bytes.as_slice().take(192),edit row: row.as_mut_slice().take_mut(66))!=(i==8): return false
+	for j in 191..<194:
+		if gt_decode(key: bytes.as_slice().take(8),cells: bytes.as_slice().take(j),edit row: row.as_mut_slice().take_mut(66))!=(j==192): return false
+	for k in 65..<68:
+		if gt_decode(key: bytes.as_slice().take(8),cells: bytes.as_slice().take(192),edit row: row.as_mut_slice().take_mut(k))!=(k==66): return false
+	return true
+
+pub fn test_legend_edges() -> bool:
+	var book: FixedArray[u32,2]=fixed_new()
+	var w: FixedArray[i32,3]=fixed_new()
+	book[0]=55295
+	book[1]=1048575
+	if not gt_legend(book.as_slice()): return false
+	book[0]=55296
+	if gt_legend(book.as_slice()): return false
+	book[0]=57343
+	if gt_legend(book.as_slice()): return false
+	book[0]=57344
+	if not gt_legend(book.as_slice()): return false
+	book[0]=1114111
+	if gt_parse(x: 0,y: 0,text: b"\xf4\x8f\xbf\xbf",book: book.as_slice(),edit writes: w.as_mut_slice().take_mut(2))!= -6: return false
+	if gt_parse(x: 0,y: 0,text: b"\xf4\x8f\xbf\xbf",book: book.as_slice(),edit writes: w.as_mut_slice())!=3: return false
+	if w[2]!=1048575: return false
+	if gt_parse(x: 0,y: 0,text: b"\xf4\x90\x80\x80",book: book.as_slice(),edit writes: w.as_mut_slice())!= -5: return false
+	if gt_parse(x: 0,y: 0,text: b"\xed\xa0\x80",book: book.as_slice(),edit writes: w.as_mut_slice())!= -5: return false
+	if gt_parse(x: 0,y: 0,text: b"\xc0\x80",book: book.as_slice(),edit writes: w.as_mut_slice())!= -5: return false
+	book[0]=1114112
+	return not gt_legend(book.as_slice())
