@@ -139,8 +139,34 @@ missed. All of them need a seeded fault.
 
 ## Mutations
 
-`@@MUTATIONS@@`
+Every condition and arithmetic fault kmutate finds in each of the 14
+implementation files, and 40 constants per file (seed 1): 2,603 faults
+(`oracle/sweep.py`; `./check.sh audit` runs the same sweep). The first
+pass, against the check of 4ca976d55, left 261 survivors. Each became a
+vector (Rust-recorded, replayed in K), a private K test of a K-only
+contract, a generator change, or a documented equivalence. Every
+survivor was then rerun through `oracle/mutant.sh` against the final
+check: 2,488 refused or timed out and 115 survive (111 distinct
+changes), each with its reason in `mutation-survivors.tsv`. The per-fault
+results are in `oracle/mutations.tsv`; `oracle/audit.py` accepts them.
+Sixty-eight of the refusals are also named faults in `oracle/faults.py`,
+which the default check runs. Survivors by file: api 6, blend 3, codec 5,
+config 8, director 7, follow 4, frame 12, math 18, message 12, orbit 7,
+refusal 6, rig 14, script 13, shake 0.
+
+Two kinds of survivor are not strictly the same program, and are named
+as such in their reasons: guards in `cam_collect` reachable only with a
+host loan of 8 GiB or more, and the high words of two counters that
+change only after 2^32 reads or steps. One Frame change (line 43) is
+argued equal except for a zero sign that no generated case reaches.
 
 ## Coverage
 
-`@@COVERAGE@@`
+All 26 rows: 9 source files complete at rung 3 (2,782 lines), 15 test
+files replayed at rung 3 (7,442 lines), 2 examples complete at rung 2
+(17 lines). The six rows the audit lowered (lib, math, follow, blend,
+shake, director) are complete again: their findings are fixed and
+covered, and their files have no undocumented survivor. Rust keeps only
+what the adapter must: trait objects and callbacks the caller supplies,
+world queries, the lent storage K sizes, and raising the refusal K
+rendered.

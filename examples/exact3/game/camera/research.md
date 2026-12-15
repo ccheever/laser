@@ -308,5 +308,7 @@ Triage sorted them into three kinds.
   loan of 8 GiB or more. Each is a line in `mutation-survivors.tsv`
   with its reason.
 
-Every survivor was then rerun against the final check (`recheck`);
-the counts are in [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
+Every survivor was then rerun against the final check: 2,488 of the
+2,603 faults are refused or time out and 115 survive (111 distinct
+changes), each with its reason in `mutation-survivors.tsv`; per-fault
+results are in `oracle/mutations.tsv`.
