@@ -1,5 +1,9 @@
 def mutations():
     return [
+        ('invalid syntax before declaration storage','if (parsed>>32)!=0: return -1','if false: return -1'),
+        ('distinct role spelling','size==n and roles.eq_at(at+5,roles.tail(i+5).take(n))','size==n'),
+        ('restored declaration','let i=as_u32(resolved)*8','let i=0'),
+        ('restored token kind','if not forma_edit_is_dial(rows[i+3])','if forma_edit_is_dial(rows[i+3])'),
         ('manifest starts outside parts','var parts=false','var parts=true'),
         ('manifest waits for sha256','var waiting=false','var waiting=true'),
         ('adjacent root key','if parts: valid=false','if true: valid=false'),

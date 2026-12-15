@@ -190,3 +190,11 @@ pub fn test_sw_lookup_diagnostics() -> bool:
 	if sw_lookup_reason(op: 7,detail: b"\xff",edit dst: msg.as_mut_slice())!=-1: return false
 	if sw_lookup_reason(op: 4,detail: b"",edit dst: msg.as_mut_slice())!=-2: return false
 	return sw_lookup_reason(op: 11,detail: b"",edit dst: msg.as_mut_slice())==-2
+
+pub fn test_sw_role_identity() -> bool:
+	facets no_gc, fuel
+	let same=b"\x00\x03\x00\x00\x00Ink\x01\x03\x00\x00\x00Ink"
+	let folded=b"\x00\x03\x00\x00\x00Ink\x01\x03\x00\x00\x00ink"
+	if forma_edit_role(roles: same,name: b"INK")!=0: return false
+	if forma_edit_role(roles: folded,name: b"INK")!=1: return false
+	return forma_edit_role(roles: folded,name: b"-exact-ink")==0
