@@ -1374,3 +1374,11 @@ on the ambiguous line. Dimension rejected 36 changes initially on
 3214567e. A field-by-field test caught the other four. The earlier
 value sweep remains documented above. The linked tests now total 32
 including three for dimension. The combined result is pending.
+
+[observed] The upstream merge e8e8008207 updated the vendored
+motion playback/engine_timeline.lsrk outside the wire and linked
+closures. I copied it and the clock and timeline rows unchanged.
+Every motion K source in vendor matched its provider. Reassembling
+production after the refresh produced exactly the same style.lsrk
+as the build from 1b833ef6de. The compiler digest for the new run
+is 831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe.
