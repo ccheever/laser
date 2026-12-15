@@ -37,11 +37,6 @@ node fields and child boundaries. painted_text tracks depth and display
 phases, and writes through painted_line, debug.lsrk and paint.lsrk.
 No Debug or colour diagnostic strings cross the input boundary.
 
-Scaffolding totals 333 Rust oracle lines, 52 benchmark lines and
-413 Rust adapter lines. The adapter generator has 26 Python lines,
-the recording helper has 45, and oracle/run.py has 208. The Wasm
-runner has 11 lines. The replay helper has 10 K lines and private
-tests add 57. Counts exclude generated bindings and generated vectors.
 The bridge reuses the public Rust type declarations. The command
 returns failure on the pinned hidden fixture. The original pixel
 assertion and ignored browser test are preserved.
@@ -52,7 +47,57 @@ Use the pinned compiler and Lean checker from LASER and LASER_LEAN_CHECK.
 Set CARGO_TARGET_DIR and LASER_CACHE_DIR to writable output directories.
 Set RUST_TREE to the pinned reference, with its dependencies available
 offline to Cargo. Put llvm-ar on PATH if the system ar lacks rcsD.
+Set K_PIN to the compiler revision.
 Run ./check.sh k-only to build and verify K without the reference.
 Run ./check.sh for the full audit and ./check.sh bench for the baseline.
 The scratch copy is recreated for each Rust run. The Wasm test stack
-is explicitly set to 1 MiB. Snapshot 002 supplies the unchanged base files.
+is explicitly set to 1 MiB. Snapshot 006 supplies the unchanged base files.
+
+Each check runs refresh.py against the checkout's shared base directory.
+For a standalone copy, set EXACT3_BASE_K to that directory. Each check
+rebuilds the string Debug escape intervals for every Unicode scalar and
+compares them to K. The generated examples link the emitted static library
+and compare it with the unmodified Rust crate before the overlay runs.
+The overlay also injects early returns one entry at a time. The trace must
+diverge or an original assertion must fail. See evidence.json for the
+individual probes. Generated data and compiler bindings are excluded
+from the following counts.
+
+Use kmutate from this directory for each source marked complete.
+
+    kmutate FILE.lsrk --root . --jobs 2 --seed 1 --max 40 --run 'python3 -B oracle/replay.py'
+
+The probe joins the copy, runs the committed vectors and boundary cases
+in Wasm and checks the number called. The TSV files in oracle/kmutate
+are separate from the hand-selected mutation set in oracle/mutations.tsv.
+
+## Scaffolding
+
+| Source | Lines |
+|---|---:|
+| Rust oracle and generator, excluding bench | 547 |
+| Benchmark | 52 |
+| Rust adapter | 413 |
+| Python adapter including embedded Rust | 58 |
+| Python harness and replay | 300 |
+| Wasm runner | 11 |
+| K replay and private checks | 148 |
+
+## Recorded run
+
+Compiler 91ed8193ec878057442a32463ff2c33e4a7b57be
+and rustc 1.100.1 (20ddd0171 2026-11-25) ran on macOS-27.0.1-arm64-arm-64bit.
+The Rust reference was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+The check replayed 173 Rust vectors and
+11 private cases through all three test arms
+and Wasm. All 39 hand-selected faults were refused.
+The separate kmutate runs refused 240 of 240 changes.
+The negative controls detected 5 adapter bypasses.
+
+| Generated comparison | Inputs |
+|---|---:|
+| read | 1,000,000 |
+| read_accessibility | 1,000,000 |
+| accessibility_text | 1,000,000 |
+| display_text | 1,000,000 |
+| require_clips | 1,000,000 |
