@@ -529,12 +529,12 @@ formats legacy getters. The adapter retains the public motion Rgba type.
 
 ## Scaffolding
 
-The files directly under oracle/ have 2,848 text lines. The adapter
+The files directly under oracle/ have 2,880 text lines. The adapter
 has another 1,302. Counts use wc -l and exclude compressed vectors,
 generated bindings, scratch copies and generated test functions. None
 of the scaffolding contributes to implementation coverage. The named
 faults run first against a checked subset, then against the full module
-if needed. Each must produce a test failure. Six extra private boundary
+if needed. Each must produce a test failure. Seven extra private boundary
 tests run in a separate module on all three native arms and Wasm with
 their own Lean verification. Both Wasm links reserve a 1 MiB stack.
 
@@ -551,3 +551,7 @@ samples during development. Later tests cover the missed boundaries.
 See mutation-survivors.tsv for changes with identical results. A
 sampler refusal can include a rejected program. The named faults in
 evidence.json require an actual failing test.
+
+The default named mutation run is sequential. Set CANVAS_MUTATION_JOBS
+to 2, 3 or 4 to use separate work directories for concurrent families.
+Every reported name requires a failing test in its own log.

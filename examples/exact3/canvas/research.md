@@ -198,8 +198,8 @@ preceded the list description work. Its header scan did not change.
 The fresh Rust 1.100.1 harvest contains 3,066 vectors. Both native64 and
 wasm32 Lean runs approved 5,873 sites with 1,607 residual in the main
 module. The 274 tests passed on each native arm and Wasm. The separate
-six private tests passed on the same four executions with 684 approved
-and 451 residual sites per target. The test module and library are
+seven private tests passed on the same four executions with 698 approved
+and 453 residual sites per target. The test module and library are
 assembled in a fixed order with duplicate checks. The variable-needle
 control now works. Caller storage, typed f32 operands and 1 MiB Wasm
 stacks keep this implementation independent of the old arena and
@@ -257,3 +257,14 @@ the relevant function was selected the compiler rejected the mutation
 with `expected exclusive upper bound '..<'`. No such diagnostic counts
 as a failing named test. Equivalent changes and their reasoning are
 in mutation-survivors.tsv. No claim of exhaustive mutation coverage.
+
+The first named run reached `iterator did not produce a failing test`
+with 274/274 passing under mutation. The opcode sweep supplied 1.0 for
+every operand. It could verify the record length without detecting a
+reused index. test_canvas_private_write_iterator checks the raw words
+for negative zero and a noncanonical NaN payload at different offsets
+and that end-of-input leaves the result unchanged. The mutation runner
+now joins private tests with each relevant family, including tests
+with a suffix in their name. It isolates jobs by directory. The fresh
+run rejected all 88 named faults with actual failing tests. The iterator
+mutant failed on all three arms.
