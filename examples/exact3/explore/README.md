@@ -60,6 +60,6 @@ The model test build links those bindings as a separate rlib and keeps its lint.
 
 The five K sources total 1,395 lines. Excluding snapshots and order files,
 the adapter is 622 lines, local oracle, replay and benchmark are 501 lines,
-and model and CLI integration helpers are 67 lines. check.sh has 11 lines.
+and model and CLI integration helpers are 76 lines. check.sh has 11 lines.
 Shared by both ports, run.py, integrate.py and wasm.js total 184 lines.
 None of that scaffolding, generated bindings or vendor code counts as ported.

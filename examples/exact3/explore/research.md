@@ -22,7 +22,7 @@ exact-model is a direct source consumer. At model/src/lib.rs line 19 it includes
 explore/src/search.rs. All 58 tests passed, including all 48 seeded faults
 and their single-deletion minimality checks. The depth-three exhaustive gate
 counted 7,589 states and 45,652 edges. It also repeats 80 steps per fixture.
-The binary comparisons check stdout bytes and status on 10 invocations, including
+The binary comparisons check stdout bytes and status on 54 invocations, including
 default model exploration, bad arguments, missing and malformed schedules and
 the entire mutant report. The original CLI invokes Cargo, so a scratch launcher
 adds the required offline and locked flags. The adapter invokes the same model

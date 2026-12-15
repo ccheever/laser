@@ -23,6 +23,15 @@ def compare(lane,work,copy):
            ['model','--bound','1','--seed','4660','--steps','80'],['model'],
            ['replay',str(stock/'model/golden/mutation.schedule')],['replay',str(invalid)],
            ['replay',str(work/'absent.schedule')],['mutants']]
+    schedules=['','\n','\r','exact-schedule','exact-schedule 1 0 1','exact-schedule 2 10 1','exact-schedule 2 65536 1','exact-schedule 2 0 +7','exact-schedule 2 0 7\n\n','exact-schedule 2 0 1\r\ndrain\r\n']
+    commands=['call bad 3 0','call post','create 1 bad 3','drop -2','life 1 bogus','end','restore','suspend','resume','retire 9','reload','refuse-next','abort','call post 1 65536','deliver 1 0 value -9223372036854775808','deliver 1 0 value 9223372036854775808','deliver 1 0 value -0','restore-from bad','delay extra','drain']
+    schedules+=['exact-schedule 2 0 7\n'+c+'\n' for c in commands]
+    numbers=['','+','0001','1_0','+0','-0','3.0',' 4','١','0000000000000000000000001','1\n','00018446744073709551615','18446744073709551616','00+1']
+    cases.extend([["model","--bound","0","--steps","0","--seed",arg] for arg in numbers])
+    for i,contents in enumerate(schedules):
+        path=work/f'edge-{i}.schedule'
+        path.write_text(contents)
+        cases.append(['replay',str(path)])
     failures=[]
     for args in cases:
         a,b=[sp.run([work/k,*args],cwd=folder,env=env,capture_output=True) for folder,k in [(stock,'stockcli'),(copy,'kcli')]]
