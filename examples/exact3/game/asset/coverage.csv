@@ -1,14 +1,14 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/asset/examples/asset_refusals_wasm.rs,29,example,complete,2,asset_refusals_wasm.lsrk,Three K exports compared with Rust wasm in Node
+game/asset/examples/asset_refusals_wasm.rs,29,example,complete,3,asset_refusals_wasm.lsrk example_inputs.lsrk,Three K exports compared with Rust on native and wasm
 game/asset/src/animated_arrival.rs,97,src,complete,3,arrival.lsrk animation.lsrk types.lsrk,K controls animation dependencies and issues per-slot copy commands
 game/asset/src/animation.rs,433,src,complete,3,animation.lsrk model.lsrk,K checks motion and curve spans. Host lends typed views
 game/asset/src/animation_owner.rs,196,src,complete,3,animation_owner.lsrk animation.lsrk,K retains the slot and validates loans and releases once
 game/asset/src/animation_write.rs,161,src,complete,3,animation_write.lsrk animation.lsrk,K sizes and emits sections and reopens the result
 game/asset/src/arrival.rs,582,src,complete,3,arrival.lsrk types.lsrk,K sizes storage and owns slot transitions and tagged writes with acknowledgements
-game/asset/src/bundle.rs,251,src,partial,3,bundle.lsrk catalogue.lsrk,K controls admission and digest order. Host retains nested buffers
+game/asset/src/bundle.rs,251,src,complete,3,bundle.lsrk catalogue.lsrk,K owns indexed storage and extraction and digest ordering and family admission
 game/asset/src/catalogue.rs,738,src,complete,3,catalogue.lsrk record.lsrk,K owns wire rows and pool masks and binary search
-game/asset/src/facts.rs,126,src,partial,3,facts.lsrk,K owns order and query and resolution. Rust stores Vec and installs Data traits
-game/asset/src/lib.rs,215,src,partial,2,lib.lsrk facts.lsrk,Runtime words integrated. Rust const declarations and trait registration remain
+game/asset/src/facts.rs,126,src,complete,3,facts.lsrk,K sorts and projects rows and drives field tables and typed reads and refusals
+game/asset/src/lib.rs,215,src,complete,3,lib.lsrk facts.lsrk types.lsrk,K handles and declarations and schema registration. Const-only evaluation stays in Rust for direct constant calls
 game/asset/src/model.rs,349,src,complete,3,model.lsrk,K owns geometry layout and material defaults and validation
 game/asset/src/model_picture.rs,211,src,complete,3,model_picture.lsrk,K owns all layout and mask operations. Rust shim calls these at runtime
 game/asset/src/record.rs,775,src,complete,3,record.lsrk catalogue.lsrk,K codecs and refusal bytes. Adapter interns static text returned by K
@@ -21,7 +21,7 @@ game/asset/tests/common/hostile.rs,413,test,replayed,3,oracle/adapter,Unmodified
 game/asset/tests/common/motion_counts.rs,24,test,replayed,3,oracle/adapter,Unmodified Rust test or shared fixture replayed on native K
 game/asset/tests/compressed_model_picture.rs,446,test,replayed,3,oracle/adapter,Unmodified Rust test or shared fixture replayed on native K
 game/asset/tests/facts.rs,69,test,replayed,3,oracle/adapter,Unmodified Rust test or shared fixture replayed on native K
-game/asset/tests/handles.rs,72,test,replayed,2,oracle/replay_tables.lsrk,Declaration inputs replayed directly. Rust expands ASSETS in integration
+game/asset/tests/handles.rs,72,test,replayed,3,oracle/adapter/assets.rs oracle/replay_tables.lsrk,Original assets! constants emitted through K and runtime calls use K
 game/asset/tests/kept.rs,113,test,replayed,3,oracle/adapter,Unmodified Rust test or shared fixture replayed on native K
 game/asset/tests/model.rs,108,test,replayed,3,oracle/adapter,Unmodified Rust test or shared fixture replayed on native K
 game/asset/tests/models/mod.rs,117,test,replayed,3,oracle/adapter,Unmodified Rust test or shared fixture replayed on native K

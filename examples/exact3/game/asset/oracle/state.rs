@@ -100,6 +100,39 @@ fn state() {
                 let b = &wire[..end];
                 send("bundle", &[&[code(AssetBundle::decode(b))][..], b].concat());
             }
+            for (at, val) in [
+                (0, 0),
+                (8, 0),
+                (8, 2),
+                (9, 4),
+                (10, 255),
+                (14, 0),
+                (50, 0),
+                (66, 1),
+                (106, 0),
+                (106, 255),
+                (118, 255),
+            ] {
+                let mut altered = wire.clone();
+                altered[at] = val;
+                send(
+                    "bundle",
+                    &[&[code(AssetBundle::decode(&altered))][..], &altered].concat(),
+                );
+            }
+            let mut duplicate = wire.clone();
+            duplicate[106] = 2;
+            duplicate.extend_from_slice(&wire[110..]);
+            send(
+                "bundle",
+                &[&[code(AssetBundle::decode(&duplicate))][..], &duplicate].concat(),
+            );
+            let mut extra = wire.clone();
+            extra.push(0);
+            send(
+                "bundle",
+                &[&[code(AssetBundle::decode(&extra))][..], &extra].concat(),
+            );
             *wire.last_mut().unwrap() ^= 1;
             send(
                 "bundle",
@@ -197,7 +230,7 @@ fn tables() {
             &[&(status as u32).to_le_bytes()[..], &row, &wire].concat(),
         );
     }
-    let source = include_str!(concat!(env!("RUST_TREE"),"/game/asset/tests/handles.rs"));
+    let source = include_str!(concat!(env!("RUST_TREE"), "/game/asset/tests/handles.rs"));
     for (i, line) in source.lines().enumerate().filter(|(_, line)| {
         line.contains(" = ")
             && line.contains("\"")
@@ -286,7 +319,13 @@ fn composition() {
     use exact_game_core::math::{Pose, Vec3};
     let m = models::animated_triangle();
     let model = AnimatedModel::read(&m).unwrap();
-    for x in [-3., 0., 5.5, f32::from_bits(0x33800000), f32::from_bits(0x3f800001)] {
+    for x in [
+        -3.,
+        0.,
+        5.5,
+        f32::from_bits(0x33800000),
+        f32::from_bits(0x3f800001),
+    ] {
         let mut p = Pose::IDENTITY;
         p.translation = Vec3::new(x, 2., 3.);
         p.scale = Vec3::new(4., 2., -1.);
@@ -322,8 +361,26 @@ fn schema<T: exact_game_core::data::SavedField>(kind: u8, value: T) {
         row.push(f.name.len() as u8);
         row.extend(f.name.as_bytes());
     }
-    row.extend(encode(&value));
+    let full=encode(&value);
+    row.extend(&full);
     send("schema", &row);
+    use exact_game_core::data::{Reader,DecodeError};
+    let emit=|b:&[u8]| {
+        let mut r=Reader::new(b);
+        let (code,at)=match T::decode(&mut r){
+            Ok(_)=>(0,0),
+            Err(DecodeError::End{at})=>(1,at),
+            Err(DecodeError::Invalid{at,..})=>(2,at),
+            _=>unreachable!()
+        };
+        let mut s=Reader::new(b);
+        assert_eq!(T::skip(&mut s).is_ok(),code==0);
+        assert_eq!(r.position(),s.position());
+        send("cursor",&[&[kind,code,r.position() as u8,at as u8][..],b].concat());
+    };
+    for end in 0..=full.len(){emit(&full[..end])}
+    emit(&[full.as_slice(),&[7,8,9]].concat());
+    if kind==8 {emit(&u32::MAX.to_le_bytes());emit(&[0;4]);}
 }
 fn schemas() {
     use exact_game_asset::Model;
@@ -336,7 +393,7 @@ fn schemas() {
     send("registration", &exact_game_asset::list().id.0.to_le_bytes());
 }
 
-include!(concat!(env!("S"),"/motion_counts.rs"));
+include!(concat!(env!("S"), "/motion_counts.rs"));
 fn examples() {
     let cases = hostile::cases();
     let mut wire = hostile::verdicts().to_le_bytes().to_vec();
@@ -371,24 +428,31 @@ fn examples() {
         v.extend(x.to_le_bytes());
     }
     send("model_verdicts", &v);
-    let indexed: Vec<_> =
-        include_str!(concat!(env!("RUST_TREE"),"/game/clips/tests/fixtures/indexed.hex"))
-            .split_whitespace()
-            .flat_map(|line| {
-                (0..line.len())
-                    .step_by(2)
-                    .map(move |i| u8::from_str_radix(&line[i..i + 2], 16).unwrap())
-            })
-            .collect();
-    let at=40+u32::from_le_bytes(indexed[8..12].try_into().unwrap()) as usize+64*56*2+24+8+4;
-    let mut cases=motion_counts::refusals().to_le_bytes().to_vec();
+    let indexed: Vec<_> = include_str!(concat!(
+        env!("RUST_TREE"),
+        "/game/clips/tests/fixtures/indexed.hex"
+    ))
+    .split_whitespace()
+    .flat_map(|line| {
+        (0..line.len())
+            .step_by(2)
+            .map(move |i| u8::from_str_radix(&line[i..i + 2], 16).unwrap())
+    })
+    .collect();
+    let at = 40
+        + u32::from_le_bytes(indexed[8..12].try_into().unwrap()) as usize
+        + 64 * 56 * 2
+        + 24
+        + 8
+        + 4;
+    let mut cases = motion_counts::refusals().to_le_bytes().to_vec();
     cases.extend(&indexed);
-    for count in [0x10000000u32,0x20000002,u32::MAX]{
-        let mut variant=indexed.clone();
-        models::word(&mut variant,at,count);
+    for count in [0x10000000u32, 0x20000002, u32::MAX] {
+        let mut variant = indexed.clone();
+        models::word(&mut variant, at, count);
         cases.extend(&variant);
     }
-    send("motion_counts",&cases);
+    send("motion_counts", &cases);
 }
 include!(concat!(env!("S"), "/harvest.rs"));
 fn projections() {
@@ -460,44 +524,70 @@ fn seeded() {
     std::panic::set_hook(hook);
 }
 
-fn encodings(){
-    use exact_game_asset::model_picture::{EncodingSet,Mips};
-    for tag in 0..=255u8{
-        let got=Encoding::from_byte(tag);
-        send("encoding",&[tag,got.map_or(255,|e|e as u8)]);
+fn encodings() {
+    use exact_game_asset::model_picture::{EncodingSet, Mips};
+    for tag in 0..=255u8 {
+        let got = Encoding::from_byte(tag);
+        send("encoding", &[tag, got.map_or(255, |e| e as u8)]);
     }
     for mask in 0..16 {
-        let mut set=EncodingSet::EMPTY;
-        for (i,e) in Encoding::PRIORITY.into_iter().enumerate(){
-            if mask&(1<<i)!=0 {set=set.with(e);}
+        let mut set = EncodingSet::EMPTY;
+        for (i, e) in Encoding::PRIORITY.into_iter().enumerate() {
+            if mask & (1 << i) != 0 {
+                set = set.with(e);
+            }
         }
-        for (i,e) in Encoding::PRIORITY.into_iter().enumerate(){
-            send("mask",&[mask,i as u8,e as u8,set.bits(),set.contains(e) as u8,set.union(EncodingSet::of(e)).bits()]);
+        for (i, e) in Encoding::PRIORITY.into_iter().enumerate() {
+            send(
+                "mask",
+                &[
+                    mask,
+                    i as u8,
+                    e as u8,
+                    set.bits(),
+                    set.contains(e) as u8,
+                    set.union(EncodingSet::of(e)).bits(),
+                ],
+            );
         }
     }
-    let wire=b"EXAR\x06\x02\x00\x01\x01\x00\x00\x00\x00\x00\x00\x00";
-    for end in 0..=wire.len(){
-        let value=&wire[..end];
-        send("bad_mips",&[&[code(Mips::read(value))][..],value].concat());
+    let wire = b"EXAR\x06\x02\x00\x01\x01\x00\x00\x00\x00\x00\x00\x00";
+    for end in 0..=wire.len() {
+        let value = &wire[..end];
+        send(
+            "bad_mips",
+            &[&[code(Mips::read(value))][..], value].concat(),
+        );
     }
-    for index in 0..wire.len(){
-        let mut bad=*wire;
-        bad[index]=255;
-        send("bad_mips",&[&[code(Mips::read(&bad))][..],&bad].concat());
+    for index in 0..wire.len() {
+        let mut bad = *wire;
+        bad[index] = 255;
+        send("bad_mips", &[&[code(Mips::read(&bad))][..], &bad].concat());
     }
 }
 
-fn row_edges(){
-    let wire=hostile::paletted();
-    let view=record::picture(&wire).unwrap();
-    let pitch=view.width as usize*4;
-    for y in [0,1,view.height-1,view.height,u32::MAX]{
-        for prior in [None,Some(pitch-1),Some(pitch),Some(pitch+1)]{
-            for len in [pitch-1,pitch,pitch+1]{
-                let mut row=vec![0x5a;len];
-                let above=prior.map(|n|vec![1;n]);
-                let status=code(view.row_into(y,above.as_deref(),&mut row));
-                send("row",&[&[status][..],&y.to_le_bytes(),&(prior.unwrap_or_default() as u32).to_le_bytes(),&(len as u32).to_le_bytes(),&row,&wire].concat());
+fn row_edges() {
+    let wire = hostile::paletted();
+    let view = record::picture(&wire).unwrap();
+    let pitch = view.width as usize * 4;
+    for y in [0, 1, view.height - 1, view.height, u32::MAX] {
+        for prior in [None, Some(pitch - 1), Some(pitch), Some(pitch + 1)] {
+            for len in [pitch - 1, pitch, pitch + 1] {
+                let mut row = vec![0x5a; len];
+                let above = prior.map(|n| vec![1; n]);
+                let status = code(view.row_into(y, above.as_deref(), &mut row));
+                send(
+                    "row",
+                    &[
+                        &[status][..],
+                        &y.to_le_bytes(),
+                        &(prior.unwrap_or_default() as u32).to_le_bytes(),
+                        &(len as u32).to_le_bytes(),
+                        &row,
+                        &wire,
+                    ]
+                    .concat(),
+                );
             }
         }
     }
