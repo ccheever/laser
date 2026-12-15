@@ -84,6 +84,7 @@ impl StartRefused {
         };
         let len = |s: &str| u64::try_from(s.len()).unwrap();
         let cap = k::ost_capacity(plan, len(name), len(&detail), len(app)).unwrap();
+        assert_ne!(cap, 0, "refusal size overflow");
         let mut dst = vec![0; usize::try_from(cap).unwrap()];
         if k::ost_segmented(cap).unwrap() {
             let fields = [name.as_bytes(), detail.as_bytes(), app.as_bytes()];

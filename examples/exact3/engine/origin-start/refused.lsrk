@@ -59,7 +59,7 @@ pub fn ost_capacity(plan: Slice[u8], name, detail, app: u64) -> u64:
 		if plan[i]==1: size=name
 		if plan[i]==2: size=detail
 		if plan[i]==3: size=app
-		if size>18446744073709551615-n: return 18446744073709551615
+		if size>18446744073709551615-n: return 0
 		n+=size
 	return n
 

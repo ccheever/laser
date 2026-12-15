@@ -87,7 +87,7 @@ pub fn test_ost_capacity_edge() -> bool:
 	let plan=buf.as_slice().take(n)
 	if ost_capacity(plan:, name: 0, detail: 4294967250, app: 0)!=4294967295: return false
 	if ost_capacity(plan:, name: 0, detail: 4294967251, app: 0)!=4294967296: return false
-	if ost_capacity(plan:, name: 0, detail: 18446744073709551615, app: 0)!=18446744073709551615: return false
+	if ost_capacity(plan:, name: 0, detail: 18446744073709551615, app: 0)!=0: return false
 	return ost_needs(plan:, field: 2) and not ost_needs(plan:, field: 1)
 
 pub fn test_ost_denied_edge() -> bool:
@@ -140,6 +140,6 @@ pub fn test_ost_exact_limits() -> bool:
 	if ost_message(kind: 7, family: 2, code: 305, name: b"x", detail: b"ok", app: b"", edit dst: tiny.as_mut_slice())!=2: return false
 	if not tiny.as_slice().eq_at(0,b"ok"): return false
 	if ost_capacity(plan: b"x\x01", name: 18446744073709551614, detail: 0, app: 0)!=18446744073709551615: return false
-	if ost_capacity(plan: b"x\x01", name: 18446744073709551615, detail: 0, app: 0)!=18446744073709551615: return false
+	if ost_capacity(plan: b"x\x01", name: 18446744073709551615, detail: 0, app: 0)!=0: return false
 	if ost_capacity(plan: b"x\x01", name: 18446744073709551613, detail: 0, app: 0)!=18446744073709551614: return false
 	return not ost_absolute(b"") and not ost_absolute(b"x/") and ost_absolute(b"/")
