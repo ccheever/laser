@@ -136,5 +136,55 @@
         "ignored": 3
       }
     }
+  },
+  "checked_shapes": {
+    "commit": "64aa8c1785",
+    "entry": "./check.sh joined",
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
+    "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "native": {
+      "approved": 8102,
+      "residual": 7295
+    },
+    "wasm32": {
+      "approved": 8102,
+      "residual": 7295
+    },
+    "shared": {
+      "shared/checked.lsrk": "468be759d1619780d1adbc250becaf58a59834749ae2bfe858c6fa7165872845",
+      "shared/checked_shapes.lsrk": "c1e883d66530591cdc0f8596bb098a8f7a5ea3c9e0256f708778217967e7836f",
+      "shared/inferred.lsrk": "2f0f571a7116bdd9c57651b766791ec62c4e3848bcf25b55840ba8229ad114fb",
+      "shared/lexical.lsrk": "801a08915bdf96c2efe6d819fd2177ee00d7bc12de39e4b4e03ee72dbbac44a8",
+      "shared/type_rows.lsrk": "e0007874e22a06b301b667f7ebe6e12f5d4f511d2e6060cf1a054020f6468815"
+    },
+    "joined_source": "9f1ebc7f007a48c137f3ad0a84cd686ed8a53e1e604f9796f545605b9bcdcdef",
+    "tests_per_arm_and_wasm": {
+      "checked": 2,
+      "checked_shapes": 1,
+      "inferred": 3,
+      "lexical": 3,
+      "types": 5
+    },
+    "group_vectors": 50570,
+    "surface_answers": 337,
+    "per_entry": 1000000,
+    "rejected_boundary_mutations": 14,
+    "detected_binding_faults": 43,
+    "cargo": {
+      "contract-types": {
+        "ok": 78,
+        "ignored": 0
+      },
+      "contract-analyze": {
+        "ok": 2,
+        "ignored": 0
+      },
+      "contract-lower": {
+        "ok": 205,
+        "ignored": 3
+      }
+    }
   }
 }

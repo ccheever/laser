@@ -404,7 +404,7 @@ files. See each coverage table for progress.
 | Pending group | Files | Rust lines | Needed from the writer |
 |---|---:|---:|---|
 | lead | 2 | 109 | Move frame edits and the diagnostic stores to K |
-| driver | 3 | 2,343 | Check publication, scope and integration tests |
+| driver | 1 | 1,497 | Finish inference, declaration stores and checked file publication |
 
 The driver needs syntax expansion and hygiene and the remaining Plan
 value operations. Syntax now supplies the argument renderer and

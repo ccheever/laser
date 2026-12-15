@@ -14,6 +14,12 @@ kind and length. Adding a name selects the mutable frame, where the
 frame service copies shared payloads before publication. Callers
 retain result handles through the check and release them together.
 
+[The test ledger](oracle/test-replay.json) records all 29 scope
+tests and the three page cases. The driver and joined gates check
+file bytes and each outcome against the unmodified Cargo run.
+These are replay claims. The driver still uses Rust to populate
+shapes and to infer and publish expression types.
+
 ## Scaffolding
 
 These line counts exclude generated bindings and the parent runner.

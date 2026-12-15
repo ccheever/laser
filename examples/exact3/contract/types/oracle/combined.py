@@ -135,6 +135,10 @@ def check(ctx):
         info[pkg]={k:sum(v==k for _,v in rows) for k in ("ok","ignored")}
         print("Joined",pkg,info[pkg])
     assert sorted(actual)==expected
+    from test_replay import observed
+    ctx.report["driver_tests"]=observed(
+        ctx.rust/"contract/types",tree/"contract/types",
+        (ctx.work/"original.log").read_text(),(ctx.work/"joined-contract-types.log").read_text())
 
 if __name__=="__main__":
     import run as ctx

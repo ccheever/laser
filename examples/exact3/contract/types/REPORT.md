@@ -9,10 +9,10 @@ evidence.
 
 | Highest tested rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 2 | 846 |
+| 0 | 0 | 0 |
 | 1 | 1 | 1,497 |
 | 2 | 0 | 0 |
-| 3 | 64 | 24,380 |
+| 3 | 66 | 25,226 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 
@@ -1576,3 +1576,27 @@ scopes (4), checked expressions (3), ordered fields (2), ternaries
 (4) and the [combined consumer](shared/test_handoff.lsrk) (1)
 passed on O3, ASan/UBSan, Pilot and Wasm. The handoff build approved
 260 sites and retained 193 on Wasm.
+
+On `64aa8c1785` the ordered field addition passed the same joined
+gate. Lean approved 8,102 sites and kept 7,295 checks on each target.
+The revised checks refused all 40 checked-file mutations and 39
+of the 40 shape mutations. The remaining change weakens the input
+contract for `ct_shape_edit` on an undersized loan.
+
+I matched the [test names](driver/oracle/test-replay.json) in the
+stock and joined logs for `08b8819ec6`, `16ea288451` and
+`02ba75201f` and compared each test file byte for byte. Both files
+ran unchanged, with 29 scope and three page successes in each
+application. These 32 cases are included in the 78 types tests.
+The joined and driver checks now require each case to pass exactly
+once on each side. The test files count as replayed. The remaining
+Rust implementation in `lib.rs` stays partial.
+
+The frame scratch trial passed 176 vectors in 25 tests per arm,
+25 on Wasm, 17 directed changes and a native graph with 185 sites
+approved and 164 retained. Its separate `rustc --test` invocation
+reported `environment variable CARGO_MANIFEST_DIR not defined at
+compile time`. Supplying that value revealed `requires panic
+strategy abort which is incompatible with this crate's strategy of
+unwind` on fifteen dependencies. These attempts do not count as
+scope test results for the new frame.
