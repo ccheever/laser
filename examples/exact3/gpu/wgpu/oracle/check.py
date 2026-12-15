@@ -245,6 +245,8 @@ data['rung1']['joint_wasm']=lean(run(laser,'build',scratch/'joint/wgpu.lsrk','--
 link(src,scratch/'joint')
 install(src)
 install_device(gpu,scratch)
+from retained import retained
+data['retained_source']=retained(tree/'gpu/wgpu/src',src)
 watch(gpu)
 for p in [*src.parent.glob('tests/**/*.rs'),src/'checks.rs',src/'surfaces_tests.rs',
           *src.parent.glob('examples/*.rs'),*gpu.glob('bake/**/*.rs')]:
