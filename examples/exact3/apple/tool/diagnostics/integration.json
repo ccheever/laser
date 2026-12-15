@@ -413,11 +413,11 @@
       "filtered": 0
     }
   },
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "archive_sha256": "4cdf765907015d74f4d0f86901817de640b691cd0d9fb377f07e249c5e7481a4",
+  "bindings_sha256": "3e44cf916036a3578fd4c0fc99c73e9b11791291f2fe69617d5170785b5c11b4",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "archive_sha256": "89fd45286ac9237e8d49bc71301a5619be54e1f04937f394f3d885fd5b6ad7cd",
-  "bindings_sha256": "f8499d0921326775b37ef686736bff4f1e7906869581b97969ea29ead8fe353c",
   "panics": [
     "called `Result::unwrap()` on an `Err` value: \"unexpected release diagnostic: iOS release cannot answer app-source calls from board, defaultLocation, nearest, search, station, stations. Bundle app.ibc beside app.contract or build without app sources.\"",
     "xcrun.py anchor check failed for mode=\"\" seed=\"\": Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
