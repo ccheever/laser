@@ -1,0 +1,28 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rung1": {
+    "command": "laser verify views.lsrk --target=native64 --lean --json",
+    "approved": 357,
+    "total": 587,
+    "residual": 230,
+    "build": "laser build views.lsrk --target=native64 --release --lean --static-lib libviews.a"
+  },
+  "replay": {
+    "command": "laser test replay.lsrk --json",
+    "calls": 304089,
+    "suite": {
+      "command": "cargo test --offline --locked --release -p exact-layout -- --include-ignored",
+      "passed": 112,
+      "ignored": 0,
+      "failed": 0
+    },
+    "passed": 25,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  }
+}

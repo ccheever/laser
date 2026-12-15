@@ -1,0 +1,8 @@
+fn la_overflow_is_scrollable(axis: u32) -> bool:
+	return axis==LA_OVERFLOW_AUTO or axis==LA_OVERFLOW_SCROLL or axis==LA_OVERFLOW_HIDDEN
+
+fn la_overflow_computed_pair(pair: LaIndexPair) -> LaIndexPair:
+	var result=pair
+	if pair.first==LA_OVERFLOW_VISIBLE and la_overflow_is_scrollable(pair.second): result.first=LA_OVERFLOW_AUTO
+	if pair.second==LA_OVERFLOW_VISIBLE and la_overflow_is_scrollable(pair.first): result.second=LA_OVERFLOW_AUTO
+	return result
