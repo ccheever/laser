@@ -1,0 +1,14 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/core/src/paged.rs,555,src,untouched,0,,pages
+game/core/src/paged/stream.rs,59,src,untouched,0,,pages
+game/core/src/paged_index.rs,478,src,untouched,0,,pages
+game/core/tests/paged.rs,409,test,untouched,0,,pages
+game/core/tests/paged/registration.rs,54,test,untouched,0,,pages
+game/core/tests/paged_bulk.rs,102,test,untouched,0,,pages
+game/core/tests/paged_comparison.rs,283,test,untouched,0,,pages
+game/core/tests/paged_difference.rs,120,test,untouched,0,,pages
+game/core/tests/paged_edit_work.rs,145,test,untouched,0,,pages
+game/core/tests/paged_identity.rs,249,test,untouched,0,,pages
+game/core/tests/paged_range.rs,116,test,untouched,0,,pages
+game/core/tests/paged_set.rs,314,test,untouched,0,,pages
+game/core/tests/paged_unwind.rs,217,test,untouched,0,,pages
