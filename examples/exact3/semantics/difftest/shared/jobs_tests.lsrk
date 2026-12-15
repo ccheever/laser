@@ -1,4 +1,4 @@
-from "jobs.lsrk" import DtMemo, dt_memo_start, dt_memo_finish, DtCommandJob, dt_expansion_job_start, dt_expansion_job_finish
+from "jobs.lsrk" import DtMemo, dt_memo_start, dt_memo_finish, DtCommandJob, dt_expansion_job_start, dt_expansion_job_finish, dt_lean_job_start, dt_lean_job_finish
 
 pub fn test_dt_memo() -> u32:
 	for mode in 0..<4:
@@ -27,4 +27,19 @@ pub fn test_dt_expansion_job() -> u32:
 	job.expectation_errors=0
 	job.tag=3
 	if dt_expansion_job_finish(job:, passed: true): return 6
+	return 0
+
+pub fn test_dt_lean_job() -> u32:
+	var job: DtCommandJob=dt_lean_job_start(cases: 25, label: 17, expectations: 0, errors: 0)
+	if job.cases!=25 or job.label!=17 or job.batch!=64 or job.tag!=1: return 1
+	if job.strict!=0 or job.build_first!=1: return 2
+	if not dt_lean_job_finish(job:, passed: true) or dt_lean_job_finish(job:, passed: false): return 3
+	job.script_errors=1
+	if dt_lean_job_finish(job:, passed: true): return 4
+	job.script_errors=0
+	job.expectation_errors=1
+	if dt_lean_job_finish(job:, passed: true)!=false: return 5
+	job.expectation_errors=0
+	job.tag=3
+	if dt_lean_job_finish(job:, passed: true): return 6
 	return 0

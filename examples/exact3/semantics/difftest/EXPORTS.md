@@ -118,3 +118,4 @@ beside each source shows exact call labels and imports.
 | `property::ObsVal` | [property_rows](shared/property_rows.lsrk) | `DtObservedValue` | `dt_observed_value_` | add, find, set | Distinguish numbers, booleans, decoded strings and raw observations. |
 | `arith::Case` | [semantic_rows](shared/semantic_rows.lsrk) | `DtArithmeticCase` | `dt_arithmetic_case_` | add, find, set | Retain both operands bit for bit with natural, decimal and date parameters. |
 | `main::run_expansion_fn` | [jobs](shared/jobs.lsrk) | `DtCommandJob` | `dt_expansion_job_` | start, finish | Issue the expansion request with its chosen batch and reject script errors. |
+| `main::run_lean_fn` | [jobs](shared/jobs.lsrk) | `DtCommandJob` | `dt_lean_job_` | start, finish | Request build and comparison in batches of 64. Reject both expectation and script failures. |
