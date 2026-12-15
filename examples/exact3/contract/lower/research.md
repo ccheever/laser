@@ -302,3 +302,24 @@ ratio is 1.60. Styles has no complete file. Its partial runtime adapter
 is installed alongside the tag and foundation adapters for the next
 combined check. The Rust job still owns expression emission, folding,
 typed bindings and collection publication.
+
+## Coordinator merge d45a2a5d3
+
+Seven new group drivers landed. The initial joined build has 65 files
+and 8,532 lines, proved with 2,417/4,260 sites and 1,843 residuals.
+The release static library and generated ABI built. Dependency order is
+in oracle/groups.py. Term uses the vendored plan reader and decoder,
+assets the portable path rule and digest, sources the shared URL
+projection and base table, locales the common number module. The
+initial aggregate projection adds 20 claims from those groups, five
+complete and fifteen partial, at their own evidence rungs. The
+standalone assets driver excludes confined.lsrk and that file has no
+coverage credit. The aggregate builds it. The sources and assets
+host calls remain outside the end-to-end overlay.
+
+The styles harness originally failed to locate crate::theme and the
+first K verification rejected shift precedence. The corrected harness
+replays the original helper with a root import and explicit parentheses.
+The first scratch aggregation command imported an unrelated local
+groups.py and failed to locate BRIEF.md. Running with the safe Python
+search path loaded the crate driver and passed.

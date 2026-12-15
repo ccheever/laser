@@ -183,3 +183,16 @@ the sources exactly once, omitting resolved imports. A cross-module
 record parameter or result raises LSR0203. The portable backend refuses
 all imports. Minimal probes and exact diagnostics are in the lane's
 BLOCKERS.md.
+
+### Landed group order at d45a2a5d3
+
+After the common base modules, supply plan/types, plan/reader,
+plan/code/layout and plan/code/decode for term, plan/semantics/paths for
+assets, and contract/types/shared and contract/types/lead/url for
+sources. The dependency list is relative to vendor. Include number,
+digest and table from base only once. Then use the frozen records
+and manifest order. Group sources.txt takes precedence over the
+initial orders recorded in oracle/groups.py. A new top-level module
+without a manifest follows the initial order. Tests belong in oracle
+or a file matching the test exclusions. Include all landed production
+files even before an individual module has earned a rung.
