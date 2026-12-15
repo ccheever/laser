@@ -1,0 +1,32 @@
+// Replace the recovery gate in GraphicsQueue. Retain the lost generation until replacement succeeds and refuse exhausted identities.
+pub record GvGenerationState:
+	session: u32
+	generation: u32
+	context: u32
+	surfaces: u32
+	pending: u32
+	reason_start: u32
+	reason_count: u32
+	lost: u32
+
+pub fn gv_generation_find(rows: Arena[GvGenerationState], session: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.session==session: return i
+	return rows.len
+
+pub fn gv_generation_store(edit rows: Arena[GvGenerationState], item: GvGenerationState) -> bool:
+	facets fuel
+	requires item.lost<2
+	let i=gv_generation_find(rows:, session: item.session)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+// 0 permits replacement, 1 is live and 2 is exhausted.
+pub fn gv_generation_next(edit row: GvGenerationState) -> u32:
+	if row.lost==0: return 1
+	if row.generation==4294967295: return 2
+	row.pending=row.generation+1
+	return 0

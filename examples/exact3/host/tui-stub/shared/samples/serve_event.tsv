@@ -1,0 +1,25 @@
+file	line	class	was	became	result
+serve_event.lsrk	24	1	rows.push(item)	true	refused
+serve_event.lsrk	24	1	rows.push(item)	false	refused
+serve_event.lsrk	25	3	0xffffffff	0x100000000	refused
+serve_event.lsrk	25	3	0xffffffff	0xfffffffe	refused
+serve_event.lsrk	30	1	i!=0	false	refused
+serve_event.lsrk	30	1	!=	==	refused
+serve_event.lsrk	30	3	0	1	refused
+serve_event.lsrk	31	3	1	0	refused
+serve_event.lsrk	31	3	1	2	refused
+serve_event.lsrk	33	1	r.owner==owner and r.token==token	false	refused
+serve_event.lsrk	33	1	==	!=	refused
+serve_event.lsrk	33	1	r.owner==owner and r.token==token	true	refused
+serve_event.lsrk	33	1	and	or	refused
+serve_event.lsrk	33	1	==	!=	refused
+serve_event.lsrk	34	3	0xffffffff	0xfffffffe	refused
+serve_event.lsrk	34	3	0xffffffff	0x100000000	refused
+serve_event.lsrk	37	1	<	<=	SURVIVED
+serve_event.lsrk	39	1	r.owner!=item.owner or r.token!=item.token	true	refused
+serve_event.lsrk	39	1	false	true	refused
+serve_event.lsrk	39	1	!=	==	refused
+serve_event.lsrk	39	1	or	and	refused
+serve_event.lsrk	39	1	r.owner!=item.owner or r.token!=item.token	false	refused
+serve_event.lsrk	39	1	!=	==	refused
+serve_event.lsrk	41	1	true	false	refused

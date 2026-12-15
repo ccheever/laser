@@ -6,7 +6,7 @@
 
 ## Shared types
 
-Keep the names and layouts from [types.lsrk](types.lsrk). Compiler 2f0700f0 supports passing a flat integer record between two sibling modules. The [build recipe](PLAN.md#shared-record-build) produces schema.lsrk and imports only referenced names. Keep records with floating, Boolean or nested members and all sums in the joined part. The same declaration must never appear twice in one graph.
+Keep the names and layouts from [types.lsrk](types.lsrk). Compiler 335a4d45 supports all 188 records, including floating, Boolean and nested members. The [build recipe](PLAN.md#shared-record-build) generates schema.lsrk and imports the 34 referenced names. Keep all 58 sums in the entry module. Publish additional storage interfaces as [stable K siblings](EXPORTS.md).
 
 ## Requests and decisions
 
@@ -17,3 +17,43 @@ The follow-up merge of f871cbfb9 contains the published manifest and all motion 
 ## Group directories
 
 The lead organized the twelve completed groups in dependency order. No published row changed. Each Rust path appears once, in its owning group’s table. Use the [group index](README.md#group-ledgers) to find the check and evidence. A standalone group invocation exercises the same combined library as the root invocation. The original lead files now refer to base snapshot 006.
+
+## Update 6 audit
+
+At b6a8643bd all twelve groups were done. The ledgers had no partial rows,
+no group-specific blockers or notes and no other assigned writers.
+[SEAMS.tsv](SEAMS.tsv) records two additional findings from reviewing
+private storage under the new rule. The old integration tests established
+that K chose the insertions and lookups. They still left the timeline
+payloads and the named clock origins in private Rust collections. Each
+entry counts the entire affected Rust source once. The lead will revisit
+each row in order, retaining its prior test rung during the work.
+
+The engine's slot and table projections serve Rust references. The
+gesture stores already use K-managed buffers. The caller supplies captured
+closures at the Rust API boundary. The stored link choices have K tags.
+None of the groups reports a waiting callback or an external type.
+
+## playback
+
+The lead owns playback. Import [timeline_rows.lsrk](shared/timeline_rows.lsrk).
+Use `timeline_row` for input, `timeline_count`, `timeline_find` and
+`timeline_at` for reads and `timeline_update` for all changes. These
+replace `List<V>`, its keys and typed payloads, Rust insertions, shifts
+and removals in [the timeline adapter](oracle/adapter/engine_timeline.rs).
+The three stores keep the same declaration order. The adapter converts
+a binding and extends an opaque buffer on K's growth request. This covers
+`motion/src/engine/timeline.rs` (283 lines).
+
+Timeline verification on 335a4d45 passed the joined check. All 53 tests
+passed on each native arm and wasm32. All 638 faults, 408 binding
+omissions and five substituted timeline answers were detected.
+
+Import [clock_rows.lsrk](shared/clock_rows.lsrk) for
+`motion/src/engine/clock.rs` (280 lines). Use `clock_origin_new` and
+`clock_update` for new or replaced origins, `clock_find` for name
+resolution, `clock_waiting` for pending state and `clock_advance` for
+first-frame release. These replace the vector of owned names and optional
+times, the per-lookup name concatenation and the host release loop in
+[the clock adapter](oracle/adapter/engine_clock.rs). Playback still
+exposes the node's borrowed name through `animation_clock`.

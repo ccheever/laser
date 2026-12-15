@@ -82,6 +82,23 @@ def schema():
                 passed=result["passed"], arms=result["arms"], wasm_bytes=wasm.stat().st_size)
 
 
+def dispatch():
+    files = ["shared/alignment.lsrk", "shared/test.lsrk", "shared/test.mjs"]
+    result = json.loads(run(laser, "test", files[1], "--json"))
+    assert result["passed"] == 1 and result["failed"] == 0
+    assert result["arms"] == ["native-o3", "native-asan-ubsan", "pilot"]
+    report = {key: result[key] for key in ("arms", "passed", "failed")}
+    report["inputs"] = {p: hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in files}
+    for mode, extra in (("release", []), ("forced", ["--force-all-checks"])):
+        path = tmp / ("dispatch-" + mode + ".wasm")
+        r = json.loads(run(laser, "build", files[1], "--target=wasm32", "--release", "--lean",
+                           *extra, "-o", path, "--json"))
+        assert r["ok"]
+        run("node", files[2], path)
+        report[mode] = {key: r[key] for key in ("lean_approved", "lean_total", "checks_emitted", "wasm_bytes")}
+    return report
+
+
 def production_paths(folder):
     manifest = folder/"SOURCES"
     if manifest.exists():
@@ -179,7 +196,7 @@ def combined(check_groups=False):
         folder = Path("vendor/layout/api")/part
         sources += [str(folder/name) for name in (folder/"SOURCES").read_text().splitlines()
                     if name and not name.startswith("vendor/")]
-    sources += ["vendor/layout/api/projection.lsrk", "vendor/layout/api/boundary.lsrk","vendor/layout/api/observation.lsrk","vendor/layout/api/work.lsrk","vendor/layout/api/journal.lsrk","vendor/layout/api/roots.lsrk","vendor/layout/api/shaping.lsrk"]
+    sources += ["vendor/layout/api/projection.lsrk", "vendor/layout/api/boundary.lsrk","vendor/layout/api/observation.lsrk","vendor/layout/api/work.lsrk","vendor/layout/api/journal.lsrk","vendor/layout/api/roots.lsrk","vendor/layout/api/shaping.lsrk","vendor/layout/api/cold.lsrk"]
     sources += ["vendor/text/tables/"+name+".lsrk" for name in
                 ("gen_lb","gen_bidi","gen_grapheme","gen_script","trie","lb","bidi","grapheme","script")]
     sources += ["vendor/text/engine/shared.lsrk"]
@@ -193,7 +210,7 @@ def combined(check_groups=False):
         folder = Path("vendor/text/engine")/group
         sources += [str(folder/name.strip()) for name in (folder/"join.txt").read_text().splitlines()
                     if name.strip() and not name.startswith("#")]
-    sources.append("shared.lsrk")
+    sources.extend(["shared.lsrk","shared/alignment.lsrk"])
     included = {}
     checked,failures = check_writers(groups) if check_groups else ({},[])
     for name in ["bands", *groups]:

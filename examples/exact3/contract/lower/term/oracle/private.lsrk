@@ -531,3 +531,122 @@ pub fn test_cl_term_coverage_labels() -> bool:
   if cl_termination_coverage_rows(kind: 14, edit dst: dst.as_mut_slice())!=CL_TERM_NONE: return false
   var short: FixedArray[u8,8]=fixed_new()
   return cl_termination_coverage_rows(kind: 5, edit dst: short.as_mut_slice())==CL_TERM_NONE
+
+// values.rs bound algebra: a product or minimum with a side solved to
+// AtMost(0) is AtMost(0), even when the other side names an input.
+pub fn test_cl_term_zero_product() -> bool:
+  var m: FixedArray[u64,600]=fixed_new()
+  if not cl_term_begin(edit m: m.as_mut_slice(), buckets: 17): return false
+  let seven=cl_term_num(edit m: m.as_mut_slice(), n: 7)
+  let zero=cl_term_pair(edit m: m.as_mut_slice(), op: 3, a: 0, b: seven)
+  if zero==0: return false
+  let slot=cl_term_missing(edit m: m.as_mut_slice(), x: cl_term_input(tag: 2, id: 4))
+  let a=cl_term_pair(edit m: m.as_mut_slice(), op: 1, a: zero, b: slot)
+  let b=cl_term_pair(edit m: m.as_mut_slice(), op: 1, a: slot, b: zero)
+  let c=cl_term_pair(edit m: m.as_mut_slice(), op: 5, a: zero, b: slot)
+  let d=cl_term_pair(edit m: m.as_mut_slice(), op: 5, a: slot, b: zero)
+  let e=cl_term_pair(edit m: m.as_mut_slice(), op: 0, a: zero, b: slot)
+  if not cl_term_solve(edit m: m.as_mut_slice()): return false
+  if m[zero+5]!=0 or m[zero+6]!=0: return false
+  if m[a+5]!=0 or m[a+6]!=0 or m[b+5]!=0 or m[b+6]!=0: return false
+  if m[c+5]!=0 or m[c+6]!=0 or m[d+5]!=0 or m[d+6]!=0: return false
+  return m[e+6]!=0
+
+// inputs.rs has_navigation_root: an arm root climbs through its region to
+// the region's parent; regions never consult node flags. The words after
+// the node table are a decoy row that would end the walk.
+pub fn test_cl_term_navigation_regions() -> bool:
+  var p: FixedArray[u32,110]=fixed_new()
+  var m: FixedArray[u64,300]=fixed_new()
+  p[26]=60
+  p[27]=2
+  p[6]=90
+  p[7]=1
+  p[28]=100
+  p[29]=1
+  for i in 60..<67: p[i]=CL_TERM_NONE
+  p[67]=CL_TERM_NONE
+  p[68]=0
+  p[74]=CL_TERM_NONE
+  p[75]=CL_TERM_NONE
+  p[90]=0
+  p[91]=CL_TERM_NONE
+  p[100]=0
+  m[200]=12
+  m[204]=4
+  if not cl_term_navigation(edit m: m.as_mut_slice(), p: p.as_slice(), nodes: 200, node: 1): return false
+  m[200]=4
+  if cl_term_navigation(edit m: m.as_mut_slice(), p: p.as_slice(), nodes: 200, node: 1): return false
+  m[200]=0
+  return not cl_term_navigation(edit m: m.as_mut_slice(), p: p.as_slice(), nodes: 200, node: 1)
+
+// code.rs ScopeKey: Root, Row, Action, Member and Continuation are
+// distinct cache keys; a member scope with a previous cursor is a
+// continuation of the same resource, not the member itself.
+pub fn test_cl_term_scope_keys() -> bool:
+  var m: FixedArray[u64,300]=fixed_new()
+  m[200]=3
+  m[201]=7
+  m[210]=0
+  m[211]=3
+  var member=cl_term_scope(0)
+  member.member=200
+  var next=member
+  next.previous_cursor=250
+  let row=cl_term_scope(210)
+  let root=cl_term_scope(0)
+  let action=cl_term_action(3)
+  var keys: FixedArray[u64,5]=fixed_new()
+  keys[0]=cl_term_scope_key(m: m.as_slice(), s: member)
+  keys[1]=cl_term_scope_key(m: m.as_slice(), s: next)
+  keys[2]=cl_term_scope_key(m: m.as_slice(), s: row)
+  keys[3]=cl_term_scope_key(m: m.as_slice(), s: root)
+  keys[4]=cl_term_scope_key(m: m.as_slice(), s: action)
+  for i in 0..<5:
+    for j in 0..<i:
+      if keys[i]==keys[j]: return false
+  return true
+
+// termination.rs external_slot: router, then locale or format, then a
+// snapshot name when the plan has a snapshot entry, then persisted, late
+// and carried slots, in that order.
+pub fn test_cl_term_external_slots() -> bool:
+  var p: FixedArray[u32,120]=fixed_new()
+  var m: FixedArray[u64,64]=fixed_new()
+  let text=b"snapshot_propssnapshot_statesnapshot_configurationother"
+  p[52]=80
+  p[53]=5
+  p[82]=0
+  p[83]=14
+  p[84]=14
+  p[85]=14
+  p[86]=28
+  p[87]=22
+  p[88]=50
+  p[89]=5
+  p[56]=4
+  p[57]=5
+  p[58]=6
+  p[59]=7
+  let row: u32=100
+  p[row]=0
+  p[row+4]=2
+  if cl_term_external(m: m.as_slice(), p: p.as_slice(), text:, carried: 40, id: 5, row:)!=cl_term_input(tag: 9, id: 0): return false
+  if cl_term_external(m: m.as_slice(), p: p.as_slice(), text:, carried: 40, id: 6, row:)!=cl_term_input(tag: 7, id: 6): return false
+  if cl_term_external(m: m.as_slice(), p: p.as_slice(), text:, carried: 40, id: 7, row:)!=cl_term_input(tag: 7, id: 7): return false
+  for name in 0..<3:
+    p[row]=name+1
+    if cl_term_external(m: m.as_slice(), p: p.as_slice(), text:, carried: 40, id: 1, row:)!=cl_term_input(tag: 3, id: 1): return false
+  p[56]=0
+  if cl_term_external(m: m.as_slice(), p: p.as_slice(), text:, carried: 40, id: 1, row:)!=0: return false
+  p[row+5]=1
+  p[row+6]=1
+  if cl_term_external(m: m.as_slice(), p: p.as_slice(), text:, carried: 40, id: 1, row:)!=cl_term_input(tag: 4, id: 1): return false
+  p[row+5]=0
+  if cl_term_external(m: m.as_slice(), p: p.as_slice(), text:, carried: 40, id: 1, row:)!=cl_term_input(tag: 6, id: 1): return false
+  p[row+6]=0
+  m[42]=1
+  if cl_term_external(m: m.as_slice(), p: p.as_slice(), text:, carried: 40, id: 1, row:)!=cl_term_input(tag: 5, id: 1): return false
+  p[row+4]=CL_TERM_NONE
+  m[42]=0
+  return cl_term_external(m: m.as_slice(), p: p.as_slice(), text:, carried: 40, id: 1, row:)==cl_term_input(tag: 5, id: 1)

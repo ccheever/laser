@@ -1,0 +1,2 @@
+file	line	was	became	reason
+gestures.lsrk	125	s.code!=0	false	After the list refusal the first failure stays in s.code. The required list field refuses CS_NONE in cs_tree_put. No cursor moves before the caller checks that same status and discards the suffix.

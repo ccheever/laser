@@ -123,6 +123,8 @@ fn messages() {
 }
 pub fn run() {
     messages();
+    crate::vnext::verify_cases();
+    crate::holes::site_cases();
     crate::holes::expect_cases();
     diagnostic_cases();
     crate::holes::scope_cases();
@@ -218,6 +220,7 @@ fn diagnostic_cases() {
                 site(40),
             ] {
                 let mut s = Sink::default();
+                if requested.is_empty(){s.holes.insert(site(2),info(0));}
                 s.errors.push(TypeError {
                     id,
                     message: "source".into(),

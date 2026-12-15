@@ -1,0 +1,5 @@
+// Unsigned keys sort by slot, then generation. Zero denotes absence
+// because each stored dimension is positive and finite.
+pub record ClNatural:
+	key: u64
+	points: u64

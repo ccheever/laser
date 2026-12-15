@@ -72,3 +72,125 @@ pub fn test_ct_holes_publish_odd() -> bool:
 	for i in 0..<5: p[1+4*i]=5-i
 	if ct_holes_publish(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=20: return false
 	return dst[0]==4 and dst[16]==0
+
+pub fn test_ct_holes_plan_file() -> bool:
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	var p: FixedArray[u32,8]=fixed_new()
+	p[0]=5
+	p[1]=1
+	p[2]=2
+	p[4]=1
+	p[5]=1
+	p[6]=2
+	p[7]=2
+	let result=ct_holes_plan(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return result==64 and ct_ag_eq(a: dst.as_slice(),b: b"\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x05\x00\x00\x00\x00\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00\x00\x06\x00\x00\x00\x01\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00")
+
+pub fn test_ct_holes_plan_absent() -> bool:
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	var p: FixedArray[u32,8]=fixed_new()
+	p[0]=5
+	p[3]=1
+	let result=ct_holes_plan(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return result==8 and ct_ag_eq(a: dst.as_slice(),b: b"\x03\x00\x00\x00\x00\x00\x00\x00")
+
+pub fn test_ct_holes_plan_component() -> bool:
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,48]=fixed_new()
+	var p: FixedArray[u32,6]=fixed_new()
+	p[0]=6
+	p[1]=2
+	p[2]=1
+	p[3]=1
+	p[4]=1
+	let result=ct_holes_plan(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return result==48 and ct_ag_eq(a: dst.as_slice(),b: b"\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x05\x00\x00\x00\x00\x00\x00\x00")
+
+pub fn test_ct_holes_plan_children() -> bool:
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,80]=fixed_new()
+	var p: FixedArray[u32,10]=fixed_new()
+	p[0]=1
+	p[1]=5
+	p[2]=2
+	p[3]=1
+	p[5]=1
+	p[6]=2
+	let result=ct_holes_plan(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return result==80 and ct_ag_eq(a: dst.as_slice(),b: b"\x01\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x13\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x03\x00\x00\x00\x13\x00\x00\x00\x03\x00\x00\x00\x03\x00\x00\x00\x01\x00\x00\x00\x03\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x03\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00")
+
+pub fn test_ct_holes_plan_root() -> bool:
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,88]=fixed_new()
+	var p: FixedArray[u32,11]=fixed_new()
+	p[0]=2
+	p[1]=3
+	p[2]=2
+	p[4]=4
+	p[5]=4
+	p[6]=5
+	p[7]=9
+	p[8]=1
+	p[9]=10
+	p[10]=5
+	let result=ct_holes_plan(p: p.as_slice(),a: b"pagepagesXpages",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return result==88 and ct_ag_eq(a: dst.as_slice(),b: b"\x04\x00\x00\x00\x01\x00\x00\x00\x04\x00\x00\x00\x02\x00\x00\x00\x05\x00\x00\x00\x00\x00\x00\x00\x06\x00\x00\x00\x01\x00\x00\x00\x06\x00\x00\x00\x03\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00\x09\x00\x00\x00\x00\x00\x00\x00\x0a\x00\x00\x00\x00\x00\x00\x00\x0a\x00\x00\x00\x01\x00\x00\x00\x0b\x00\x00\x00\x00\x00\x00\x00")
+
+pub fn test_ct_holes_plan_empty() -> bool:
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,40]=fixed_new()
+	var p: FixedArray[u32,3]=fixed_new()
+	p[0]=2
+	p[1]=1
+	let result=ct_holes_plan(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return result==40 and ct_ag_eq(a: dst.as_slice(),b: b"\x05\x00\x00\x00\x00\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00\x09\x00\x00\x00\x00\x00\x00\x00\x0b\x00\x00\x00\x00\x00\x00\x00")
+
+pub fn test_ct_holes_plan_typed() -> bool:
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,88]=fixed_new()
+	var p: FixedArray[u32,10]=fixed_new()
+	p[0]=3
+	p[1]=1
+	p[2]=2
+	p[3]=3
+	p[4]=4
+	p[5]=5
+	p[7]=1
+	p[9]=2
+	let result=ct_holes_plan(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return result==88 and ct_ag_eq(a: dst.as_slice(),b: b"\x0c\x00\x00\x00\x00\x00\x00\x00\x0c\x00\x00\x00\x01\x00\x00\x00\x0c\x00\x00\x00\x02\x00\x00\x00\x0c\x00\x00\x00\x03\x00\x00\x00\x0d\x00\x00\x00\x01\x00\x00\x00\x0d\x00\x00\x00\x03\x00\x00\x00\x0e\x00\x00\x00\x00\x00\x00\x00\x0f\x00\x00\x00\x00\x00\x00\x00\x10\x00\x00\x00\x00\x00\x00\x00\x11\x00\x00\x00\x00\x00\x00\x00\x12\x00\x00\x00\x00\x00\x00\x00")
+
+pub fn test_ct_holes_plan_plain() -> bool:
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	var p: FixedArray[u32,8]=fixed_new()
+	p[0]=3
+	p[2]=1
+	p[5]=1
+	let result=ct_holes_plan(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return result==16 and ct_ag_eq(a: dst.as_slice(),b: b"\x0f\x00\x00\x00\x00\x00\x00\x00\x12\x00\x00\x00\x00\x00\x00\x00")
+
+pub fn test_ct_holes_plan_views() -> bool:
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	var p: FixedArray[u32,3]=fixed_new()
+	let flags=b"\x01\x00\x00\x08\x08\x08\x00\x00\x00\x00\x00\x04\x00\x08\x08\x08\x00\x00\x00\x00\x01\x02\x02\x02\x02\x02\x02\x02\x02\x00"
+	p[0]=4
+	for i in 0..<30:
+		p[1]=i/10
+		p[2]=i%10
+		if ct_holes_plan(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=(as_u64(flags[i])<<32): return false
+	return true
+
+pub fn test_ct_holes_plan_operators() -> bool:
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	var p: FixedArray[u32,2]=fixed_new()
+	let tags=b"\x01\x02\x02\x02\x01\x01\x01\x01\x05\x07\x07\x06\x06\x06\x06"
+	p[0]=7
+	for i in 0..<tags.len:
+		p[1]=i
+		if ct_holes_plan(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=(as_u64(tags[i])<<32): return false
+	return true

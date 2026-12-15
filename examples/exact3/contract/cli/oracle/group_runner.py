@@ -37,7 +37,7 @@ def compiler_pin():
 
 
 def clean(value):
-    for path, key in [(laser,'LASER'), (repo,repo.name.upper()), (rust,'RUST_TREE'), (work,'WORK'),
+    for path, key in [(laser,'LASER'), (repo,repo.name.upper()), (repo.parent,'CLI'), (rust,'RUST_TREE'), (work,'WORK'),
                       (target,'CARGO_TARGET_DIR'),(os.environ['CARGO_TARGET_DIR'],'CARGO_TARGET_DIR')]:
         value = value.replace(str(path), '$'+key)
     return value
@@ -88,6 +88,30 @@ def rustc(driver, name, *args, deps=()):
         cmd.extend(['-L','dependency='+str(directory)])
     (work / (name+'.args')).write_text('\n'.join(cmd)+'\n')
     run(2,'compile_'+name,['rustc','@'+name+'.args'])
+
+
+def wasm_replay(root, modules):
+    """Run the same zero-argument tests in one linked Wasm instance."""
+    headers, bodies = [], []
+    for module in modules:
+        for line in (work / (module+'_test.lsrk')).read_text().splitlines():
+            if line.startswith('from '):
+                if line not in headers:
+                    headers.append(line)
+            else:
+                bodies.append(line)
+    entry = root+'.lsrk'
+    (work / entry).write_text('\n'.join(headers+bodies)+'\n')
+    names = [re.fullmatch(r'pub fn (test_cli_\w+)\(\) -> bool:', line)[1]
+             for line in bodies if line.startswith('pub fn test_')]
+    assert len(set(names)) == len(names) > 0
+    args = [arg for test in names for arg in ('--wasm-export', 'laser_'+test)]
+    run(1, 'build_'+root, [laser,'build',entry,'--release','--lean','--target=wasm32',
+                           *args,'-o',root+'.wasm'])
+    output = run(2, 'wasm_'+root, ['node',repo.parent/'shared/oracle/wasm.js',
+                                  root+'.wasm',*names])
+    assert output.splitlines() == names
+    evidence['rungs']['2'][-1].update(passed=len(names), tests=len(names), target='wasm32')
 
 
 def audit(module):

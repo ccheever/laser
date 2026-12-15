@@ -14,6 +14,11 @@ if ! command -v wasm-ld >/dev/null; then
     export PATH="$TMPDIR:$PATH"
 fi
 if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
+case ${1:-} in
+    controls) exec python3 -B oracle/controls.py ;;
+    editor) exec python3 -B oracle/editor.py ;;
+    bake) exec python3 -B oracle/assigned.py ;;
+esac
 if [[ ${1:-} == mutations ]]; then
     python3 -B oracle/audit.py
     exec python3 -B oracle/recheck.py

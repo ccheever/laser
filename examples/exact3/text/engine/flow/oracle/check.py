@@ -69,7 +69,7 @@ def build(source):
         info[target] = dict(approved=v["lean_approved_sites"], residual=v["lean_total_sites"]-v["lean_approved_sites"])
         output = ["--emit-abi", "abi"] if target=="native64" else ["-o", "flow.wasm"]
         run(laser, "build", "flow.lsrk", "--target="+target, "--lean", "--release", *output)
-    for p in (root / "shared.lsrk", root / "vendor/base/003/text.lsrk", here / "whitespace.lsrk"):
+    for p in (root / "shared.lsrk", root / "vendor/base/007/text.lsrk", here / "whitespace.lsrk"):
         shutil.copyfile(p, scratch / p.name)
     log = run(laser, "build", "whitespace.lsrk", "--lean", "--release", "--emit-abi", "siblings")
     approved, total = map(int, re.search(r"LEAN (\d+)/(\d+)", log).groups())
@@ -96,7 +96,7 @@ def mutations():
 
 
 def sources():
-    return "\n".join(fragment(p) for p in [root / "vendor/base/003/text.lsrk", root / "shared.lsrk", *members("flow")])
+    return "\n".join(fragment(p) for p in [root / "vendor/base/007/text.lsrk", root / "shared.lsrk", *members("flow")])
 
 
 def main():

@@ -1,0 +1,10 @@
+from "types.lsrk" import SesSite
+from "style_target.lsrk" import SesStyleTarget, ses_style_named, ses_style_select
+pub fn test_bad_style_name() -> bool:
+	let target=ses_style_named(test_id: 0)
+	return target.place==0
+pub fn test_unnamed_selection() -> bool:
+	var t=ses_style_named(test_id: 1)
+	t.test_id=0
+	let site=SesSite(place: 1,revision: 2,component: 0,caller: 0,held: 0)
+	return ses_style_select(edit target: t,site:,expect: 0)

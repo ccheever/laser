@@ -42,8 +42,13 @@ fn marked_turns() {
         let issued=session.action(ActionsId(0),&[]);
         if attempt==0 {
             assert!(matches!(issued,Err(ActionError::Trap(Trap::Malformed{pc:11}))));
-        } else { issued.unwrap(); }
+        } else { issued.as_ref().unwrap(); }
         let hook=observed.borrow();
+        let failed = issued.is_err();
+        let applied = session.slot(SlotsId(0)) == Some(&Value::Number(444.));
+        let status = if failed {6} else if applied {7} else {5};
+        record("run_marked", 128, "", &[], &[1,7,failed.into()], 0,
+               &[1, (hook.values.len()-attempt) as u64, status]);
         let snapshot=&hook.values[attempt];
         assert_eq!(snapshot.len(),10);
         if attempt<2 {

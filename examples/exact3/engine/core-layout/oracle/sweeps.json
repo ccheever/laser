@@ -1,0 +1,336 @@
+{
+  "convert.lsrk": {
+    "counts": {
+      "refused": 40
+    },
+    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "sha256": "8495807aa53bfdc26601aa86496afdf5228a4bfd8439912ca9eef7648e9bb318",
+    "survivors": []
+  },
+  "flush.lsrk": {
+    "counts": {
+      "SURVIVED": 3,
+      "refused": 35
+    },
+    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "sha256": "39221641a7f84c2705295043a5edb6816cf17092f178db790ac24339f339ec2d",
+    "survivors": [
+      [
+        "flush.lsrk",
+        "13",
+        "<",
+        "<="
+      ],
+      [
+        "flush.lsrk",
+        "13",
+        "0",
+        "1"
+      ],
+      [
+        "flush.lsrk",
+        "14",
+        ">",
+        ">="
+      ]
+    ]
+  },
+  "inline.lsrk": {
+    "counts": {
+      "refused": 40
+    },
+    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "sha256": "516d34cd9d334d5c5c51c79eff1a0716cfcb1177fd729586918b36d2b405410b",
+    "survivors": []
+  },
+  "leaf.lsrk": {
+    "counts": {
+      "refused": 40
+    },
+    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "sha256": "1f34fc55fdcfb328c7909d61a13cd6fbfed8665b4f71fef1f2ca1b5a3e32073e",
+    "survivors": []
+  },
+  "leaf/reservation.lsrk": {
+    "counts": {
+      "refused": 40
+    },
+    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "sha256": "8cc280b26e589d75f007caf12f607a3725133d2a0a3a11fc80e647b5a12b2807",
+    "survivors": []
+  },
+  "leaf/select.lsrk": {
+    "counts": {
+      "refused": 40
+    },
+    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "sha256": "2b66301d85fd51ba86df92ba730e10ad3fd70342d400f39eb1aed68f97ea9b52",
+    "survivors": []
+  },
+  "lib.lsrk": {
+    "counts": {
+      "SURVIVED": 1,
+      "refused": 30
+    },
+    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "sha256": "52bb15fd5e035dc55ce52ce0576193353017cd710d87e7ed9bfec1017679c183",
+    "survivors": [
+      [
+        "lib.lsrk",
+        "9",
+        ">",
+        ">="
+      ]
+    ]
+  },
+  "linemap.lsrk": {
+    "counts": {
+      "refused": 40
+    },
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "ee1c744e8e3696bcc283d0b51da04ad55fe09f63cd0b808e9fbcafdbfe2de2e7",
+    "survivors": []
+  },
+  "math.lsrk": {
+    "counts": {
+      "SURVIVED": 2,
+      "refused": 38
+    },
+    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "sha256": "462613ac06058eca05d4371d0ed641ac04ddeeb2127012f61b244f2252e1dd01",
+    "survivors": [
+      [
+        "math.lsrk",
+        "78",
+        "cursor==0",
+        "true"
+      ],
+      [
+        "math.lsrk",
+        "88",
+        "cursor==3",
+        "true"
+      ]
+    ]
+  },
+  "modal.lsrk": {
+    "counts": {
+      "SURVIVED": 3,
+      "refused": 37
+    },
+    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "sha256": "3952abf0996ec9c4d5a1333798d159718e6f3ec816596343295abb9dce94aba1",
+    "survivors": [
+      [
+        "modal.lsrk",
+        "9",
+        ">",
+        ">="
+      ],
+      [
+        "modal.lsrk",
+        "10",
+        "<",
+        "<="
+      ],
+      [
+        "modal.lsrk",
+        "27",
+        "<",
+        "<="
+      ]
+    ]
+  },
+  "observations.lsrk": {
+    "counts": {
+      "SURVIVED": 3,
+      "refused": 19
+    },
+    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "sha256": "b870aa09a302ea6729c3e7d1e11595232aa0cedd6226e70c6568c2fbd26bd946",
+    "survivors": [
+      [
+        "observations.lsrk",
+        "12",
+        "<=",
+        "<"
+      ],
+      [
+        "observations.lsrk",
+        "12",
+        "<=",
+        "<"
+      ],
+      [
+        "observations.lsrk",
+        "13",
+        ">=",
+        ">"
+      ]
+    ]
+  },
+  "paragraph.lsrk": {
+    "counts": {
+      "refused": 21
+    },
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "cea5d810abf0413744aaab6ac07655811eaf8b433b542140304e2abee3f5f53e",
+    "survivors": []
+  },
+  "section.lsrk": {
+    "counts": {
+      "refused": 40
+    },
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "7f9cc18d1a370674e544e77a53f03b051dcfae3049bdd78d808b5dd0c320d324",
+    "survivors": []
+  },
+  "sizes.lsrk": {
+    "counts": {
+      "refused": 40
+    },
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "f0fb6f960259f805c9a4e7e937287250f26492fc0ad547d01c989b5fccc1f6f8",
+    "survivors": []
+  },
+  "state.lsrk": {
+    "counts": {
+      "SURVIVED": 1,
+      "refused": 29
+    },
+    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "sha256": "4bc9f804dd4c1e389a79624519c603ffa098fa1bdefe37dce527affa026c53d9",
+    "survivors": [
+      [
+        "state.lsrk",
+        "6",
+        "not space and not viewport",
+        "false"
+      ]
+    ]
+  },
+  "table.lsrk": {
+    "counts": {
+      "SURVIVED": 3,
+      "refused": 37
+    },
+    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "sha256": "822b4c6c452f488870434d9930b7e1dcc1ff2c8be0a1367236bbe96a11453901",
+    "survivors": [
+      [
+        "table.lsrk",
+        "5",
+        ">",
+        ">="
+      ],
+      [
+        "table.lsrk",
+        "77",
+        ">",
+        ">="
+      ],
+      [
+        "table.lsrk",
+        "114",
+        ">",
+        ">="
+      ]
+    ]
+  },
+  "templates.lsrk": {
+    "counts": {
+      "refused": 40
+    },
+    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "sha256": "d9f5266050fa3ca5f54da1179dc0aed7effa023b930c5966294b269725335955",
+    "survivors": []
+  },
+  "terminal.lsrk": {
+    "counts": {
+      "SURVIVED": 4,
+      "refused": 36
+    },
+    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "sha256": "3e9ebf125c2e95e4296a713147e74802d01d229fb65f3557d1e65aebcf0b00a5",
+    "survivors": [
+      [
+        "terminal.lsrk",
+        "13",
+        "<",
+        "<="
+      ],
+      [
+        "terminal.lsrk",
+        "14",
+        ">",
+        ">="
+      ],
+      [
+        "terminal.lsrk",
+        "18",
+        ">=",
+        ">"
+      ],
+      [
+        "terminal.lsrk",
+        "21",
+        ">=",
+        ">"
+      ]
+    ]
+  },
+  "text_edit.lsrk": {
+    "counts": {
+      "SURVIVED": 1,
+      "refused": 39
+    },
+    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "sha256": "a6a0d4de350971d970b217db3345c0f7422eae0bba5846a75854599fd7507430",
+    "survivors": [
+      [
+        "text_edit.lsrk",
+        "92",
+        "block[at]<128",
+        "false"
+      ]
+    ]
+  },
+  "undo.lsrk": {
+    "counts": {
+      "refused": 40
+    },
+    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "sha256": "0806b38a738c2fef185c0305272b523129e892bc096ce03bfc060dbb22657f26",
+    "survivors": []
+  },
+  "unmount.lsrk": {
+    "counts": {
+      "SURVIVED": 2,
+      "refused": 9
+    },
+    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "sha256": "691068c4be2fede0eb1a4d733f00a064511f186b06e73eb13e6dbf6e0b39ae59",
+    "survivors": [
+      [
+        "unmount.lsrk",
+        "6",
+        ">",
+        ">="
+      ],
+      [
+        "unmount.lsrk",
+        "6",
+        "8",
+        "7"
+      ]
+    ]
+  },
+  "windows.lsrk": {
+    "counts": {
+      "refused": 40
+    },
+    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "sha256": "eb48e805e5af4448a8eda60b50cee87f7517d95ec9d8e744d8db841a81386a7c",
+    "survivors": []
+  }
+}

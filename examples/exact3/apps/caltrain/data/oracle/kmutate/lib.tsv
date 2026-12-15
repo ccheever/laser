@@ -1,41 +1,182 @@
 file	line	class	was	became	result	seconds	source
-lib.lsrk	8	1	ct_eq(s: src, t: b"defaultLocation")	true	refused	8	if ct_eq(s: src, t: b"defaultLocation"): return 1
-lib.lsrk	11	1	ct_eq(s: src, t: b"nearest")	true	refused	12	if ct_eq(s: src, t: b"nearest"): return 4
-lib.lsrk	11	1	ct_eq(s: src, t: b"nearest")	false	refused	8	if ct_eq(s: src, t: b"nearest"): return 4
-lib.lsrk	13	1	ct_eq(s: src, t: b"search")	false	refused	10	if ct_eq(s: src, t: b"search"): return 6
+lib.lsrk	4	1	true	false	refused	5	return true
+lib.lsrk	8	1	ct_eq(s: src, t: b"defaultLocation")	true	refused	6	if ct_eq(s: src, t: b"defaultLocation"): return 1
+lib.lsrk	8	1	ct_eq(s: src, t: b"defaultLocation")	false	refused	6	if ct_eq(s: src, t: b"defaultLocation"): return 1
+lib.lsrk	9	1	ct_eq(s: src, t: b"nextTrains")	false	refused	6	if ct_eq(s: src, t: b"nextTrains"): return 2
+lib.lsrk	9	1	ct_eq(s: src, t: b"nextTrains")	true	refused	9	if ct_eq(s: src, t: b"nextTrains"): return 2
+lib.lsrk	9	3	2	1	refused	9	if ct_eq(s: src, t: b"nextTrains"): return 2
+lib.lsrk	10	1	ct_eq(s: src, t: b"stations")	true	refused	6	if ct_eq(s: src, t: b"stations"): return 3
+lib.lsrk	10	1	ct_eq(s: src, t: b"stations")	false	refused	5	if ct_eq(s: src, t: b"stations"): return 3
+lib.lsrk	11	1	ct_eq(s: src, t: b"nearest")	false	refused	10	if ct_eq(s: src, t: b"nearest"): return 4
+lib.lsrk	11	1	ct_eq(s: src, t: b"nearest")	true	refused	7	if ct_eq(s: src, t: b"nearest"): return 4
+lib.lsrk	11	3	4	5	refused	7	if ct_eq(s: src, t: b"nearest"): return 4
+lib.lsrk	12	1	ct_eq(s: src, t: b"station")	true	refused	5	if ct_eq(s: src, t: b"station"): return 5
+lib.lsrk	12	1	ct_eq(s: src, t: b"station")	false	refused	9	if ct_eq(s: src, t: b"station"): return 5
+lib.lsrk	13	1	ct_eq(s: src, t: b"search")	false	refused	6	if ct_eq(s: src, t: b"search"): return 6
 lib.lsrk	13	1	ct_eq(s: src, t: b"search")	true	refused	5	if ct_eq(s: src, t: b"search"): return 6
-lib.lsrk	14	1	ct_eq(s: src, t: b"board")	false	refused	6	if ct_eq(s: src, t: b"board"): return 7
-lib.lsrk	23	1	true	false	refused	5	return true
-lib.lsrk	26	1	op>=4	true	refused	6	if op>=4: expected=2
-lib.lsrk	29	1	argc==0xffffffff	true	refused	9	if argc==0xffffffff: return false
-lib.lsrk	29	1	argc==0xffffffff	false	refused	9	if argc==0xffffffff: return false
-lib.lsrk	30	1	argc!=expected	false	refused	12	if argc!=expected:
-lib.lsrk	45	1	op==2	true	refused	5	if op==2:
-lib.lsrk	45	1	op==2	false	refused	6	if op==2:
-lib.lsrk	47	1	not	(removed)	refused	11	if not ct_finite(x: now): return ct_error(edit b:, edit w:, msg: b"argument 0")
-lib.lsrk	53	1	op!=7	false	refused	10	if op!=7:
-lib.lsrk	55	1	op>=5	false	refused	11	if op>=5: loc=second
-lib.lsrk	56	1	a[loc]!=3 or ct_count(a:, p: loc+1)!=2	true	refused	12	if a[loc]!=3 or ct_count(a:, p: loc+1)!=2: return ct_error(edit b:, edit w:, msg: b"location")
-lib.lsrk	56	1	!=	==	refused	12	if a[loc]!=3 or ct_count(a:, p: loc+1)!=2: return ct_error(edit b:, edit w:, msg: b"location")
+lib.lsrk	14	1	ct_eq(s: src, t: b"board")	false	refused	10	if ct_eq(s: src, t: b"board"): return 7
+lib.lsrk	14	1	ct_eq(s: src, t: b"board")	true	refused	6	if ct_eq(s: src, t: b"board"): return 7
+lib.lsrk	14	3	7	6	refused	5	if ct_eq(s: src, t: b"board"): return 7
+lib.lsrk	20	1	op==0	true	refused	3	if op==0:
+lib.lsrk	20	1	==	!=	refused	8	if op==0:
+lib.lsrk	20	1	op==0	false	refused	5	if op==0:
+lib.lsrk	23	1	true	false	refused	8	return true
+lib.lsrk	25	1	op>=2	true	refused	6	if op>=2: expected=1
+lib.lsrk	25	1	op>=2	false	refused	8	if op>=2: expected=1
+lib.lsrk	25	1	>=	>	refused	9	if op>=2: expected=1
+lib.lsrk	25	3	1	2	refused	11	if op>=2: expected=1
+lib.lsrk	25	3	2	1	refused	7	if op>=2: expected=1
+lib.lsrk	26	1	op>=4	true	refused	10	if op>=4: expected=2
+lib.lsrk	26	1	>=	>	refused	8	if op>=4: expected=2
+lib.lsrk	26	1	op>=4	false	refused	6	if op>=4: expected=2
+lib.lsrk	26	3	2	1	refused	13	if op>=4: expected=2
+lib.lsrk	26	3	4	5	refused	13	if op>=4: expected=2
+lib.lsrk	27	1	==	!=	refused	8	if op==7: expected=3
+lib.lsrk	27	1	op==7	false	refused	6	if op==7: expected=3
+lib.lsrk	27	1	op==7	true	refused	5	if op==7: expected=3
+lib.lsrk	29	1	==	!=	refused	6	if argc==0xffffffff: return false
+lib.lsrk	29	1	argc==0xffffffff	true	refused	5	if argc==0xffffffff: return false
+lib.lsrk	29	1	false	true	SURVIVED	6	if argc==0xffffffff: return false
+lib.lsrk	29	1	argc==0xffffffff	false	refused	5	if argc==0xffffffff: return false
+lib.lsrk	30	1	argc!=expected	false	refused	5	if argc!=expected:
+lib.lsrk	30	1	argc!=expected	true	refused	4	if argc!=expected:
+lib.lsrk	30	1	!=	==	refused	6	if argc!=expected:
+lib.lsrk	31	3	8	9	refused	7	let _=ct_tag(edit b:, edit w:, v: 8)
+lib.lsrk	38	1	==	!=	refused	5	if op==1:
+lib.lsrk	38	1	op==1	false	refused	8	if op==1:
+lib.lsrk	38	1	op==1	true	refused	11	if op==1:
+lib.lsrk	43	3	0	1	refused	11	let _=ct_tag(edit b:, edit w:, v: 0)
+lib.lsrk	44	1	true	false	refused	5	return true
+lib.lsrk	45	1	==	!=	refused	5	if op==2:
+lib.lsrk	45	1	op==2	true	refused	4	if op==2:
+lib.lsrk	45	1	op==2	false	refused	8	if op==2:
+lib.lsrk	46	3	0	1	refused	10	let now=ct_read(a:, p: 0)
+lib.lsrk	47	1	not	(removed)	refused	5	if not ct_finite(x: now): return ct_error(edit b:, edit w:, msg: b"argument 0")
+lib.lsrk	47	1	not ct_finite(x: now)	false	refused	5	if not ct_finite(x: now): return ct_error(edit b:, edit w:, msg: b"argument 0")
+lib.lsrk	47	1	not ct_finite(x: now)	true	refused	7	if not ct_finite(x: now): return ct_error(edit b:, edit w:, msg: b"argument 0")
+lib.lsrk	50	1	>=	>	refused	5	if op>=5 and a[0]!=1: return ct_error(edit b:, edit w:, msg: b"argument 0")
+lib.lsrk	50	1	op>=5 and a[0]!=1	false	refused	5	if op>=5 and a[0]!=1: return ct_error(edit b:, edit w:, msg: b"argument 0")
+lib.lsrk	50	1	and	or	refused	5	if op>=5 and a[0]!=1: return ct_error(edit b:, edit w:, msg: b"argument 0")
+lib.lsrk	50	1	op>=5 and a[0]!=1	true	refused	4	if op>=5 and a[0]!=1: return ct_error(edit b:, edit w:, msg: b"argument 0")
+lib.lsrk	50	1	!=	==	refused	6	if op>=5 and a[0]!=1: return ct_error(edit b:, edit w:, msg: b"argument 0")
+lib.lsrk	53	1	!=	==	refused	5	if op!=7:
+lib.lsrk	53	1	op!=7	false	refused	5	if op!=7:
+lib.lsrk	53	1	op!=7	true	refused	6	if op!=7:
+lib.lsrk	55	1	>=	>	refused	5	if op>=5: loc=second
+lib.lsrk	55	1	op>=5	false	refused	8	if op>=5: loc=second
+lib.lsrk	55	1	op>=5	true	refused	5	if op>=5: loc=second
+lib.lsrk	56	1	!=	==	refused	6	if a[loc]!=3 or ct_count(a:, p: loc+1)!=2: return ct_error(edit b:, edit w:, msg: b"location")
+lib.lsrk	56	1	or	and	SURVIVED	4	if a[loc]!=3 or ct_count(a:, p: loc+1)!=2: return ct_error(edit b:, edit w:, msg: b"location")
+lib.lsrk	56	1	a[loc]!=3 or ct_count(a:, p: loc+1)!=2	true	refused	7	if a[loc]!=3 or ct_count(a:, p: loc+1)!=2: return ct_error(edit b:, edit w:, msg: b"location")
+lib.lsrk	56	1	a[loc]!=3 or ct_count(a:, p: loc+1)!=2	false	SURVIVED	4	if a[loc]!=3 or ct_count(a:, p: loc+1)!=2: return ct_error(edit b:, edit w:, msg: b"location")
+lib.lsrk	56	1	!=	==	refused	5	if a[loc]!=3 or ct_count(a:, p: loc+1)!=2: return ct_error(edit b:, edit w:, msg: b"location")
+lib.lsrk	56	2	+	-	refused	9	if a[loc]!=3 or ct_count(a:, p: loc+1)!=2: return ct_error(edit b:, edit w:, msg: b"location")
+lib.lsrk	57	2	+	-	refused	8	lat=ct_read(a:, p: loc+1)
+lib.lsrk	58	2	+	-	refused	11	lon=ct_read(a:, p: ct_skip(a:, start: loc+1))
+lib.lsrk	58	3	1	0	refused	8	lon=ct_read(a:, p: ct_skip(a:, start: loc+1))
+lib.lsrk	59	1	>=	>	refused	10	if not (lat>= -90.0 and lat<=90.0 and lon>= -180.0 and lon<=180.0): return ct_error(edit b:, edit w:, msg: b"location")
+lib.lsrk	59	1	and	or	refused	6	if not (lat>= -90.0 and lat<=90.0 and lon>= -180.0 and lon<=180.0): return ct_error(edit b:, edit w:, msg: b"location")
+lib.lsrk	59	1	not	(removed)	refused	6	if not (lat>= -90.0 and lat<=90.0 and lon>= -180.0 and lon<=180.0): return ct_error(edit b:, edit w:, msg: b"location")
+lib.lsrk	59	1	>=	>	refused	7	if not (lat>= -90.0 and lat<=90.0 and lon>= -180.0 and lon<=180.0): return ct_error(edit b:, edit w:, msg: b"location")
+lib.lsrk	59	1	not (lat>= -90.0 and lat<=90.0 and lon>= -180.0 and lon<=180.0)	true	refused	7	if not (lat>= -90.0 and lat<=90.0 and lon>= -180.0 and lon<=180.0): return ct_error(edit b:, edit w:, msg: b"location")
+lib.lsrk	59	1	not (lat>= -90.0 and lat<=90.0 and lon>= -180.0 and lon<=180.0)	false	refused	5	if not (lat>= -90.0 and lat<=90.0 and lon>= -180.0 and lon<=180.0): return ct_error(edit b:, edit w:, msg: b"location")
+lib.lsrk	59	1	and	or	refused	6	if not (lat>= -90.0 and lat<=90.0 and lon>= -180.0 and lon<=180.0): return ct_error(edit b:, edit w:, msg: b"location")
 lib.lsrk	59	1	<=	<	refused	10	if not (lat>= -90.0 and lat<=90.0 and lon>= -180.0 and lon<=180.0): return ct_error(edit b:, edit w:, msg: b"location")
-lib.lsrk	60	1	==	!=	refused	12	if op==5 or op==7:
+lib.lsrk	59	1	and	or	refused	10	if not (lat>= -90.0 and lat<=90.0 and lon>= -180.0 and lon<=180.0): return ct_error(edit b:, edit w:, msg: b"location")
+lib.lsrk	59	1	<=	<	refused	12	if not (lat>= -90.0 and lat<=90.0 and lon>= -180.0 and lon<=180.0): return ct_error(edit b:, edit w:, msg: b"location")
 lib.lsrk	60	1	==	!=	refused	6	if op==5 or op==7:
-lib.lsrk	63	1	op==7	false	refused	5	if op==7:
-lib.lsrk	64	1	!=	==	refused	11	if a[second]!=1: return ct_error(edit b:, edit w:, msg: b"argument 1")
-lib.lsrk	68	1	not ct_is(a:, p: second, t: b"south")	true	refused	12	else if not ct_is(a:, p: second, t: b"south"): return ct_error(edit b:, edit w:, msg: b"direction")
-lib.lsrk	70	1	==	!=	refused	13	if index==9:
-lib.lsrk	70	1	index==9	false	refused	8	if index==9:
-lib.lsrk	77	1	==	!=	refused	12	if op==5: return ct_place(edit b:, edit w:, s:, dist: ct_distance(a: lat, b: lon, c: s.lat, d: s.lon))
-lib.lsrk	84	1	true	false	refused	7	return true
-lib.lsrk	86	1	op==4	false	refused	9	if op==4:
-lib.lsrk	88	1	not ct_finite(x: count)	false	refused	11	if not ct_finite(x: count): return ct_error(edit b:, edit w:, msg: b"argument 1")
-lib.lsrk	89	1	count<0.0 or count>9.0 or f64_round(count)!=count	false	refused	10	if count<0.0 or count>9.0 or f64_round(count)!=count: return ct_error(edit b:, edit w:, msg: b"count")
-lib.lsrk	94	1	false	true	refused	10	let folded=base_case(s: a.tail(5).take(a.read_u32_le(1)),upper: false,edit dst: query.as_mut_slice())
-lib.lsrk	95	1	folded<0	false	refused	7	if folded<0: limit=0
-lib.lsrk	104	1	and	or	refused	6	while op==4 and j>0:
-lib.lsrk	104	1	op==4 and j>0	false	refused	7	while op==4 and j>0:
-lib.lsrk	106	1	<	<=	SURVIVED	9	if not (d<f64_from_bits(dist[k])): break
+lib.lsrk	60	1	op==5 or op==7	false	refused	5	if op==5 or op==7:
+lib.lsrk	60	1	op==5 or op==7	true	refused	3	if op==5 or op==7:
+lib.lsrk	60	1	==	!=	refused	7	if op==5 or op==7:
+lib.lsrk	60	1	or	and	refused	8	if op==5 or op==7:
+lib.lsrk	60	3	5	6	refused	11	if op==5 or op==7:
+lib.lsrk	63	1	op==7	false	refused	8	if op==7:
+lib.lsrk	63	1	==	!=	refused	9	if op==7:
+lib.lsrk	63	1	op==7	true	refused	10	if op==7:
+lib.lsrk	64	1	!=	==	refused	7	if a[second]!=1: return ct_error(edit b:, edit w:, msg: b"argument 1")
+lib.lsrk	64	1	a[second]!=1	true	refused	6	if a[second]!=1: return ct_error(edit b:, edit w:, msg: b"argument 1")
+lib.lsrk	64	1	a[second]!=1	false	refused	10	if a[second]!=1: return ct_error(edit b:, edit w:, msg: b"argument 1")
+lib.lsrk	64	3	1	2	refused	12	if a[second]!=1: return ct_error(edit b:, edit w:, msg: b"argument 1")
+lib.lsrk	66	1	not	(removed)	refused	6	if not ct_finite(x: now): return ct_error(edit b:, edit w:, msg: b"argument 2")
+lib.lsrk	66	1	not ct_finite(x: now)	false	refused	5	if not ct_finite(x: now): return ct_error(edit b:, edit w:, msg: b"argument 2")
+lib.lsrk	66	1	not ct_finite(x: now)	true	refused	6	if not ct_finite(x: now): return ct_error(edit b:, edit w:, msg: b"argument 2")
+lib.lsrk	67	1	ct_is(a:, p: second, t: b"north")	false	refused	6	if ct_is(a:, p: second, t: b"north"): dir=1
+lib.lsrk	67	1	ct_is(a:, p: second, t: b"north")	true	refused	6	if ct_is(a:, p: second, t: b"north"): dir=1
+lib.lsrk	67	3	1	0	refused	8	if ct_is(a:, p: second, t: b"north"): dir=1
+lib.lsrk	68	1	not	(removed)	refused	6	else if not ct_is(a:, p: second, t: b"south"): return ct_error(edit b:, edit w:, msg: b"direction")
+lib.lsrk	68	1	not ct_is(a:, p: second, t: b"south")	true	refused	6	else if not ct_is(a:, p: second, t: b"south"): return ct_error(edit b:, edit w:, msg: b"direction")
+lib.lsrk	68	1	not ct_is(a:, p: second, t: b"south")	false	refused	7	else if not ct_is(a:, p: second, t: b"south"): return ct_error(edit b:, edit w:, msg: b"direction")
+lib.lsrk	70	1	index==9	false	refused	6	if index==9:
+lib.lsrk	70	1	index==9	true	refused	5	if index==9:
+lib.lsrk	70	1	==	!=	refused	7	if index==9:
+lib.lsrk	77	1	op==5	true	refused	5	if op==5: return ct_place(edit b:, edit w:, s:, dist: ct_distance(a: lat, b: lon, c: s.lat, d: s.lon))
+lib.lsrk	77	1	op==5	false	refused	10	if op==5: return ct_place(edit b:, edit w:, s:, dist: ct_distance(a: lat, b: lon, c: s.lat, d: s.lon))
+lib.lsrk	77	1	==	!=	refused	9	if op==5: return ct_place(edit b:, edit w:, s:, dist: ct_distance(a: lat, b: lon, c: s.lat, d: s.lon))
+lib.lsrk	77	3	5	6	refused	6	if op==5: return ct_place(edit b:, edit w:, s:, dist: ct_distance(a: lat, b: lon, c: s.lat, d: s.lon))
+lib.lsrk	78	3	192	193	refused	1	var codes: FixedArray[u32, 192]=fixed_new()
+lib.lsrk	78	3	192	191	refused	1	var codes: FixedArray[u32, 192]=fixed_new()
+lib.lsrk	80	3	4	3	refused	9	let _=ct_tag(edit b:, edit w:, v: 4)
+lib.lsrk	81	1	<	<=	refused	0	for i in 0..<n:
+lib.lsrk	84	1	true	false	refused	8	return true
+lib.lsrk	85	3	9	8	refused	7	var limit: u32=9
+lib.lsrk	86	1	op==4	false	refused	8	if op==4:
+lib.lsrk	86	1	op==4	true	refused	10	if op==4:
+lib.lsrk	86	1	==	!=	refused	7	if op==4:
+lib.lsrk	86	3	4	3	refused	7	if op==4:
+lib.lsrk	88	1	not ct_finite(x: count)	false	refused	5	if not ct_finite(x: count): return ct_error(edit b:, edit w:, msg: b"argument 1")
+lib.lsrk	88	1	not ct_finite(x: count)	true	refused	6	if not ct_finite(x: count): return ct_error(edit b:, edit w:, msg: b"argument 1")
+lib.lsrk	88	1	not	(removed)	refused	6	if not ct_finite(x: count): return ct_error(edit b:, edit w:, msg: b"argument 1")
+lib.lsrk	89	1	count<0.0 or count>9.0 or f64_round(count)!=count	false	refused	8	if count<0.0 or count>9.0 or f64_round(count)!=count: return ct_error(edit b:, edit w:, msg: b"count")
+lib.lsrk	89	1	>	>=	refused	6	if count<0.0 or count>9.0 or f64_round(count)!=count: return ct_error(edit b:, edit w:, msg: b"count")
+lib.lsrk	89	1	or	and	refused	7	if count<0.0 or count>9.0 or f64_round(count)!=count: return ct_error(edit b:, edit w:, msg: b"count")
+lib.lsrk	89	1	!=	==	refused	8	if count<0.0 or count>9.0 or f64_round(count)!=count: return ct_error(edit b:, edit w:, msg: b"count")
+lib.lsrk	89	1	or	and	refused	6	if count<0.0 or count>9.0 or f64_round(count)!=count: return ct_error(edit b:, edit w:, msg: b"count")
+lib.lsrk	89	1	<	<=	refused	6	if count<0.0 or count>9.0 or f64_round(count)!=count: return ct_error(edit b:, edit w:, msg: b"count")
+lib.lsrk	89	1	count<0.0 or count>9.0 or f64_round(count)!=count	true	refused	9	if count<0.0 or count>9.0 or f64_round(count)!=count: return ct_error(edit b:, edit w:, msg: b"count")
+lib.lsrk	92	3	0	1	refused	6	var q: u32=0
+lib.lsrk	93	1	op==6	false	refused	5	if op==6:
+lib.lsrk	93	1	==	!=	refused	7	if op==6:
+lib.lsrk	93	1	op==6	true	refused	12	if op==6:
+lib.lsrk	94	1	false	true	refused	6	let folded=base_case(s: a.tail(5).take(a.read_u32_le(1)),upper: false,edit dst: query.as_mut_slice())
+lib.lsrk	95	1	folded<0	false	refused	8	if folded<0: limit=0
+lib.lsrk	95	1	<	<=	SURVIVED	4	if folded<0: limit=0
+lib.lsrk	95	1	folded<0	true	refused	7	if folded<0: limit=0
+lib.lsrk	95	3	0	1	SURVIVED	4	if folded<0: limit=0
+lib.lsrk	98	3	9	10	SURVIVED	11	var dist: FixedArray[u64, 9]=fixed_new()
+lib.lsrk	98	3	9	8	refused	9	var dist: FixedArray[u64, 9]=fixed_new()
+lib.lsrk	99	1	<	<=	refused	1	for i in 0..<9:
+lib.lsrk	99	3	9	8	refused	10	for i in 0..<9:
+lib.lsrk	104	1	>	>=	refused	9	while op==4 and j>0:
+lib.lsrk	104	1	==	!=	refused	8	while op==4 and j>0:
+lib.lsrk	104	1	op==4 and j>0	false	refused	5	while op==4 and j>0:
+lib.lsrk	104	1	and	or	refused	13	while op==4 and j>0:
+lib.lsrk	105	2	-	+	refused	9	let k=order[j-1]
+lib.lsrk	105	3	1	2	refused	7	let k=order[j-1]
+lib.lsrk	106	1	<	<=	refused	7	if not (d<f64_from_bits(dist[k])): break
+lib.lsrk	106	1	not (d<f64_from_bits(dist[k]))	false	refused	8	if not (d<f64_from_bits(dist[k])): break
+lib.lsrk	106	1	not (d<f64_from_bits(dist[k]))	true	refused	6	if not (d<f64_from_bits(dist[k])): break
+lib.lsrk	106	1	not	(removed)	refused	12	if not (d<f64_from_bits(dist[k])): break
+lib.lsrk	110	3	4	5	refused	6	let _=ct_tag(edit b:, edit w:, v: 4)
+lib.lsrk	111	1	<	<=	refused	1	for j in 0..<limit:
+lib.lsrk	114	1	>	>=	SURVIVED	9	if q>0:
+lib.lsrk	114	1	q>0	true	SURVIVED	10	if q>0:
+lib.lsrk	114	1	q>0	false	refused	10	if q>0:
+lib.lsrk	116	1	false	true	refused	5	let len=base_case(s: CT_NAMES.tail(s.name).take(s.length),upper: false,edit dst: lower.as_mut_slice())
+lib.lsrk	117	1	base_find(s: lower.as_slice().take(as_u32(len)),needle: query.as_slice().take(q),start: 0)<0	false	refused	5	if base_find(s: lower.as_slice().take(as_u32(len)),needle: query.as_slice().take(q),start: 0)<0: continue
+lib.lsrk	117	1	<	<=	refused	9	if base_find(s: lower.as_slice().take(as_u32(len)),needle: query.as_slice().take(q),start: 0)<0: continue
 lib.lsrk	117	1	base_find(s: lower.as_slice().take(as_u32(len)),needle: query.as_slice().take(q),start: 0)<0	true	refused	10	if base_find(s: lower.as_slice().take(as_u32(len)),needle: query.as_slice().take(q),start: 0)<0: continue
-lib.lsrk	120	1	true	false	refused	10	return true
-lib.lsrk	125	1	base_validate(src)!=as_u64(src.len)	true	refused	9	if base_validate(src)!=as_u64(src.len): return 0
-lib.lsrk	127	1	not ct_answer(src:, a:, edit b:, edit w:) or w.failed	false	refused	9	if not ct_answer(src:, a:, edit b:, edit w:) or w.failed: return 0
+lib.lsrk	117	3	0	1	refused	7	if base_find(s: lower.as_slice().take(as_u32(len)),needle: query.as_slice().take(q),start: 0)<0: continue
+lib.lsrk	120	1	true	false	refused	6	return true
+lib.lsrk	125	1	base_validate(src)!=as_u64(src.len)	true	refused	6	if base_validate(src)!=as_u64(src.len): return 0
+lib.lsrk	125	1	base_validate(src)!=as_u64(src.len)	false	refused	7	if base_validate(src)!=as_u64(src.len): return 0
+lib.lsrk	125	1	!=	==	refused	9	if base_validate(src)!=as_u64(src.len): return 0
+lib.lsrk	126	1	false	true	refused	14	var w=CtWriter(pos: 0,failed: false)
+lib.lsrk	127	1	not	(removed)	refused	8	if not ct_answer(src:, a:, edit b:, edit w:) or w.failed: return 0
+lib.lsrk	127	1	not ct_answer(src:, a:, edit b:, edit w:) or w.failed	true	refused	5	if not ct_answer(src:, a:, edit b:, edit w:) or w.failed: return 0
+lib.lsrk	127	1	not ct_answer(src:, a:, edit b:, edit w:) or w.failed	false	refused	6	if not ct_answer(src:, a:, edit b:, edit w:) or w.failed: return 0
+lib.lsrk	127	1	or	and	refused	6	if not ct_answer(src:, a:, edit b:, edit w:) or w.failed: return 0
+lib.lsrk	132	1	false	true	refused	5	var w=CtWriter(pos: 0,failed: false)
+lib.lsrk	133	3	3	2	refused	6	let _=ct_tag(edit b:, edit w:, v: 3)
+lib.lsrk	138	1	w.failed	false	SURVIVED	5	if w.failed: return 0
+lib.lsrk	138	1	w.failed	true	refused	10	if w.failed: return 0
+lib.lsrk	138	3	0	1	SURVIVED	10	if w.failed: return 0

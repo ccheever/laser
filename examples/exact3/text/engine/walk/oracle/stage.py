@@ -1,7 +1,7 @@
 from pathlib import Path
 import struct
 folder=Path(__file__).parent
-support=["vendor/base/005/libm/integral.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk"]
+support=["vendor/base/007/libm/integral.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk"]
 probes={"width":"lines/walk.rs"}
 bypassed=["Regular and emergency candidate state, prefix rounding guard and exact tight width probe sequence"]
 mutations=[]

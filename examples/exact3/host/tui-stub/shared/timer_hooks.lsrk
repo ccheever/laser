@@ -1,0 +1,65 @@
+from "types.lsrk" import TuiRequest
+
+pub record TuiTimerHooksRow:
+	owner: u64
+	token: u64
+	hook: u32
+	target: u32
+	native: u32
+	timer: u32
+	generation: u64
+	staging: u32
+
+pub fn tui_timer_hooks_create(edit rows: Arena[TuiTimerHooksRow],item: TuiTimerHooksRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_timer_hooks_find(rows: Arena[TuiTimerHooksRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_timer_hooks_edit(edit rows: Arena[TuiTimerHooksRow],slot: u32,item: TuiTimerHooksRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true
+
+sum TuiTimerHooksAction:
+	Refused
+	SetTimeout
+	SetInterval
+	ClearTimeout
+	ClearInterval
+
+fn tui_timer_hooks_action(hook: u32) -> TuiTimerHooksAction:
+	if hook==1: return TuiTimerHooksAction.SetTimeout
+	if hook==2: return TuiTimerHooksAction.SetInterval
+	if hook==3: return TuiTimerHooksAction.ClearTimeout
+	if hook==4: return TuiTimerHooksAction.ClearInterval
+	return TuiTimerHooksAction.Refused
+
+fn tui_timer_hooks_present(target: u32) -> bool:
+	return target!=0xffffffff
+
+fn tui_timer_hooks_allowed(target: u32,accept: fn(u32) -> bool) -> bool:
+	return accept(target)
+
+pub fn tui_timer_hooks_request(item: TuiTimerHooksRow,owner: u64,start,count: u32) -> TuiRequest:
+	var op: u32=0
+	if item.owner==owner and tui_timer_hooks_allowed(item.target,tui_timer_hooks_present):
+		let action=tui_timer_hooks_action(item.hook)
+		match action:
+			TuiTimerHooksAction.Refused: op=0
+			TuiTimerHooksAction.SetTimeout: op=1
+			TuiTimerHooksAction.SetInterval: op=2
+			TuiTimerHooksAction.ClearTimeout: op=3
+			TuiTimerHooksAction.ClearInterval: op=4
+	return TuiRequest(op:,handle: item.target,epoch: item.owner,ticket: item.token,start:,count:,flags: 0)

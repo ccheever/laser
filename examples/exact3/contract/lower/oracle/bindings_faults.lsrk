@@ -1,0 +1,28 @@
+from "bindings.lsrk" import ClBindingBatch, cl_bind_begin, cl_bind_push, cl_bind_read
+
+@export_abi
+pub fn cl_bind_guard(op, value: u32) -> bool:
+  facets fuel
+  var cells: Arena[u64]=arena_new(0)
+  var batch=cl_bind_begin(generation: 9)
+  var kind: u32=0
+  var id: u32=0
+  if op==0: kind=value
+  if op==1: id=value
+  if op<2: return cl_bind_push(edit batch:, edit cells:, generation: 9, kind:, id:, offset: 0, length: 1, written: true, limit: 4)
+  var row: FixedArray[u32,5]=fixed_new()
+  var count: u32=5
+  if value!=0: count=4
+  return not cl_bind_read(batch:, cells:, generation: 9, index: 0, edit row: row.as_mut_slice().take_mut(count))
+
+@export_abi
+pub fn cl_bind_capacity() -> bool:
+  facets fuel
+  var cells: Arena[u64]=arena_new(0)
+  var batch=cl_bind_begin(generation: 0)
+  for limit in 0..<4:
+    if cl_bind_push(edit batch:, edit cells:, generation: 0, kind: 1, id: 1, offset: 0, length: 2, written: true, limit:): return false
+    if batch.count!=0 or cells.len!=0: return false
+  if not cl_bind_push(edit batch:, edit cells:, generation: 0, kind: 1, id: 1, offset: 0, length: 2, written: true, limit: 4): return false
+  if cl_bind_push(edit batch:, edit cells:, generation: 0, kind: 0, id: 270, offset: 2, length: 2, written: false, limit: 7): return false
+  return batch.count==1 and cells.len==4 and cells.at(0)==1 and cells.at(1)==1 and cells.at(2)==8589934592 and cells.at(3)==1

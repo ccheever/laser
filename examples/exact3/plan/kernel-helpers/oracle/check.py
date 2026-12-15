@@ -327,6 +327,18 @@ def replay(rows):
             pre=f'let p={literal(data)}\n\tvar q: FixedArray[u32,320]=fixed_new()\n\tvar slots: FixedArray[u32,32]=fixed_new()\n\tlet result=kh_walk(mode:{mode},p:,edit q:q.as_mut_slice(),edit dst:slots.as_mut_slice())\n\t'
             # The same transcript one reply at a time resumes from saved steps.
             pre+=f'var q2: FixedArray[u32,320]=fixed_new()\n\tvar again: FixedArray[u32,32]=fixed_new()\n\tif kh_resubmit(mode:{mode},p:,edit q:q2.as_mut_slice(),edit dst:again.as_mut_slice())!=result: return false\n\tfor i in 0..<16:\n\t\tif again[i]!=slots[i]: return false\n\t'
+            # At every scratch width, one reply at a time ends as the whole
+            # transcript does: the same answer or the same request to grow.
+            pre+=f'''for w in 1..<17:
+		var qa: FixedArray[u32,160]=fixed_new()
+		var qb: FixedArray[u32,160]=fixed_new()
+		var da: FixedArray[u32,32]=fixed_new()
+		var db: FixedArray[u32,32]=fixed_new()
+		let a=kh_walk(mode:{mode},p:,edit q:qa.as_mut_slice().take_mut(10*w),edit dst:da.as_mut_slice())
+		if kh_resubmit(mode:{mode},p:,edit q:qb.as_mut_slice().take_mut(10*w),edit dst:db.as_mut_slice())!=a: return false
+		for i in 0..<16:
+			if da[i]!=db[i]: return false
+	'''
             exp=bytes.fromhex(expected)
             def word():
                 nonlocal exp
@@ -382,6 +394,12 @@ def replay(rows):
                 fn="kh_tokens" if tag=="tokens" else "kh_edit_json"
                 writer=f'{fn}(p:,edit dst:dst.as_mut_slice())'
             pre+=f'let n={writer}\n\tif n!={len(expected)//2}: return false\n\t'
+            if tag in ("json","tokens","batch","snapshot","notice") and len(expected)>0:
+                # Every destination one byte or more too short is refused.
+                short=writer.replace('edit dst:dst.as_mut_slice()','edit dst:dst.as_mut_slice().take_mut(k)')
+                pre+=f'''for k in 0..<n:
+		if {short}!=KH_NO: return false
+	'''
             if tag=="structure":
                 # Every shorter body either refuses or gives the same digest.
                 pre+=f'''var small: FixedArray[u8,64]=fixed_new()
@@ -406,6 +424,24 @@ def replay(rows):
             pre=dst+scratch+f'let n=kh_map_error(s:{literal(data)},edit j:j.as_mut_slice(),edit d:d.as_mut_slice(),edit dst:dst.as_mut_slice())\n\t'
             call=f'gr_eq(a:dst.as_slice().take(n),b:{literal(expected)})'
             value="true"
+        elif tag=="style_bits":
+            # The f64 bits K stores at each setter request, against serde's.
+            pre=scratch.replace("1536","4096").replace("256","512")+f'let s={literal(data)}\n\tlet exp={literal(expected)}\n\t'+"""var status=kh_style_table(s:,reply:0,edit j:j.as_mut_slice(),edit d:d.as_mut_slice())
+	var at: u32=0
+	var budget=s.len
+	while status==7:
+		if budget==0: return false
+		budget-=1
+		let row=j[2]
+		if j[j[j[row+2]+3]]==4:
+			if at+8>exp.len: return false
+			if (as_u64(j[row+9])|(as_u64(j[row+10])<<32))!=exp.read_u64_le(at): return false
+			at+=8
+		status=kh_style_table(s:,reply:1,edit j:j.as_mut_slice(),edit d:d.as_mut_slice())
+	if status!=0: return false
+	"""
+            call="at"
+            value="exp.len"
         elif tag=="styles":
             pre=scratch+f'''let s={literal(data)}
 	var status=kh_style_table(s:,reply:0,edit j:j.as_mut_slice(),edit d:d.as_mut_slice())
@@ -448,6 +484,14 @@ def replay(rows):
             cells,size=(4096,512) if b'[[[[[[[[' in bytes.fromhex(data) else (1024,128)
             pre=f'let p={literal(data)}\n\tvar j: FixedArray[u32,{cells}]=fixed_new()\n\tvar d: FixedArray[u8,{size}]=fixed_new()\n\t'
             pre+='var bits=kh_uses(p:,edit j:j.as_mut_slice(),edit d:d.as_mut_slice())\n\t'
+            raw=bytes.fromhex(data)
+            if b'":[[' in raw and b'[[[[[[[[' not in raw:
+                # A decoration table literal: every smaller scratch asks
+                # for more (all ones) or gives the same bits.
+                pre+=f'''for k in 0..<{min((cells-24)//12+1,size+1,len(raw))}:
+		let r=kh_uses(p:,edit j:j.as_mut_slice().take_mut(12*k+24),edit d:d.as_mut_slice().take_mut(k))
+		if r!=0xffffffffffffffff and r!=bits: return false
+	'''
             pre+='if kh_runtime_kept(p): bits=bits|KH_KEPT\n\tif kh_offers_tools(p:,edit j:j.as_mut_slice(),edit d:d.as_mut_slice())==1: bits=bits|KH_TOOLS\n\t'
             # A single tool with an empty object needs two bytes and four JSON cells.
             raw=bytes.fromhex(data)
@@ -467,13 +511,6 @@ def replay(rows):
                 mask=value if tag=="display" else f'kh_beyond(bits:{value},linked:{int.from_bytes(bytes.fromhex(data),"little")})'
                 writer=f'kh_display(bits:{mask},edit dst:dst.as_mut_slice())'
             pre+=f'let n={writer}\n\tif n!={len(expected)//2}: return false\n\t'
-            if tag=="structure":
-                # Every shorter body either refuses or gives the same digest.
-                pre+=f'''var small: FixedArray[u8,64]=fixed_new()
-	for k in 0..<{len(data)//2+8}:
-		let r=kh_structure(p:,edit q:q.as_mut_slice(),edit tmp:body.as_mut_slice().take_mut(k),edit dst:small.as_mut_slice())
-		if r!=KH_NO and (r!=n or not gr_eq(a:small.as_slice().take(r),b:dst.as_slice().take(n))): return false
-	'''
             call=f'gr_eq(a:dst.as_slice().take(n),b:{literal(expected)})'
             value="true"
         elif tag=="panel":
@@ -508,23 +545,9 @@ def build_k():
     evidence["library_sha256"]=hashlib.sha256(src.encode()).hexdigest()
     return src
 
-def check():
-    assert rust and evidence['exact3']
-    evidence["rustc"]=run("rustc","--version").strip()
-    run('rustc','--edition=2024',str(root/'oracle/generated/unicode.rs'),'-O','-o','unicode')
-    toggles=run(str(work/'unicode'))
-    frozen=re.search(r'KH_ESCAPES: Slice\[u8\]=b"([^"]+)"',Path("debug.lsrk").read_text())[1]
-    assert frozen==toggles,"Rust Debug table changed"
-    evidence["unicode"]=dict(toggles=len(toggles)//16,first=127,last=0x10ffff)
-    rows=corpus()
-    src=build_k()
-    if sys.argv[1:]==["bench"]:
-        os.environ["KH_ABI"]=str(work/"abi/kh.rs")
-        run("cargo","rustc","--offline","--locked","--release","-p","exact-plan-kernel-helpers","--example","bench","--","-L",str(work),cwd=work/"stock")
-        result=run(str(Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/bench"))
-        print(result)
-        (work/"baseline.csv").write_text(result)
-        return
+def replay_k(rows,src):
+    # Everything that needs only the K and the committed Rust results:
+    # the three-arm suite, the refused mutations and the Wasm replay.
     private=Path("oracle/private.lsrk").read_text()
     for repro in sorted(Path('repro').glob('*.lsrk')):
         private+='\n'+repro.read_text()
@@ -552,6 +575,25 @@ def check():
     run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg','-zstack-size=1048576',*[x for name in names for x in ('--wasm-export','laser_'+name)])
     evidence['wasm']=int(run('node',str(root/'oracle/wasm.js'),str(len(names))))
     print(evidence['lean'],evidence['wasm'],flush=True)
+
+def check():
+    assert rust and evidence['exact3']
+    evidence["rustc"]=run("rustc","--version").strip()
+    run('rustc','--edition=2024',str(root/'oracle/generated/unicode.rs'),'-O','-o','unicode')
+    toggles=run(str(work/'unicode'))
+    frozen=re.search(r'KH_ESCAPES: Slice\[u8\]=b"([^"]+)"',Path("debug.lsrk").read_text())[1]
+    assert frozen==toggles,"Rust Debug table changed"
+    evidence["unicode"]=dict(toggles=len(toggles)//16,first=127,last=0x10ffff)
+    rows=corpus()
+    src=build_k()
+    if sys.argv[1:]==["bench"]:
+        os.environ["KH_ABI"]=str(work/"abi/kh.rs")
+        run("cargo","rustc","--offline","--locked","--release","-p","exact-plan-kernel-helpers","--example","bench","--","-L",str(work),cwd=work/"stock")
+        result=run(str(Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/bench"))
+        print(result)
+        (work/"baseline.csv").write_text(result)
+        return
+    replay_k(rows,src)
     from integrate import integrate
     evidence["integration"]=integrate(rust,work,run)
     print(evidence["integration"],flush=True)
@@ -561,7 +603,9 @@ def check():
     assert library()==src
 if __name__=="__main__":
     if sys.argv[1:]==["k-only"]:
-        build_k()
+        # The committed Rust results stand in for a Rust tree.
+        rows=[line.split("\t") for line in Path("oracle/vectors.tsv").read_text().splitlines()]
+        replay_k(rows,build_k())
         (work/'k-only.json').write_text(json.dumps(evidence,indent=2)+'\n')
     else:
         try:

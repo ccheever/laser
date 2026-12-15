@@ -17,7 +17,7 @@ for the private forwarding module used during tests.
 The shift and Lean cutpoint errors in the earlier preview assembly
 were fixed in 7fd154fac. The current join verifies on 335a4d45 with
 a u32 shift count and a u64 address. Include idna.lsrk and walk.lsrk
-in lexical order and stage ignore.lsrk from base 006. No shared type
+in lexical order and stage ignore.lsrk from base 007. No shared type
 change is needed.
 
 Keep Rust preview admission. The first eight origin cases now match,
@@ -26,3 +26,15 @@ still differ. Include errors.lsrk for the typed bridge diagnostic replay.
 The original reduced loop in repro/octets.lsrk now verifies as well.
 Route selection, expression facts, workspace metadata, publication and
 source ranges still require upstream owners.
+
+## Lead join after 549c1a092f
+
+The modules hold in LEAD-NOTES.md at 8772b16d4 described an older
+preview implementation and compiler. Run python3 -B oracle/lead_join.py
+from this group with TMPDIR under scratch. It calls the lead's
+join.assemble for modules, which adds sanitize as a peer. On 335a4d45
+both native64 and wasm32 verified with Lean and built for release,
+2,163 sites approved and 1,470 residual on each target. All 62 public
+modules functions are present on both. See oracle/lead-join.json.
+This checks the group and peer. Only the lead can lift the hold in
+the full web assembly.

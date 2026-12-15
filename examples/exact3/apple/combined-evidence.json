@@ -23,20 +23,72 @@
       "status": "passed"
     },
     "gestures": {
+      "mutation_source": {
+        "reused": true,
+        "files": {
+          "bridge": {
+            "inputs": "e97dd88ce970057b1e85e552936418c7e563f03de10665f912bf515edc6d401c",
+            "result": "acf74cee91e63d7a6fc4839e8755d1a994c21c782cc7e9f22e5a22b4164582f8",
+            "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+            "seed": 19,
+            "limit": 12
+          },
+          "queues": {
+            "inputs": "96c57916ce9410ac0f464df0f15f135c32ced010c95b5fec804ed000eaeaa049",
+            "result": "66fda9a4e9a5e516b8d5df267e57b25cdae6a73ca4fdd2973476aa613011af48",
+            "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+            "seed": 19,
+            "limit": 12
+          },
+          "snapshot": {
+            "inputs": "78146ba6dc1501a147f8b43d952521e71d5792b49cb01c6b6433ed9e5ce6f954",
+            "result": "95475b0abaa7cbe6b09d9381dd9a2811c56d3902fe799d03ca01dbf1eb8553b1",
+            "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+            "seed": 19,
+            "limit": 12
+          },
+          "reorder": {
+            "inputs": "b8f6110e8dd6f92247e6885f554230e828c0012e5a00dfbab896de0c714d407d",
+            "result": "bb55024d767eadc035bf135e36a84c5c34a6b9a994c92003e7b363c3e5b23694",
+            "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+            "seed": 19,
+            "limit": 12
+          },
+          "payload": {
+            "inputs": "4711afa0bef20171d03db33321c5efae4f784e36c133cc73a0c4b5cb7b45241f",
+            "result": "1dc061fee205a38965e53b9f940525f3163aff3614e7ad8c615487f77567aaff",
+            "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+            "seed": 19,
+            "limit": 12
+          },
+          "store": {
+            "inputs": "63e49e76e8544b4ee47c8f9fe4386b1d3ccd1cae71fdb8bbd90df3591670b2ed",
+            "result": "b802aca1b410a1466aae464e72b245238b5a20c9a5f2dd36a8a5f4b6b757c64a",
+            "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+            "seed": 19,
+            "limit": 12
+          }
+        }
+      },
       "test_linker": "Apple ld via CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld",
       "command": "bash ./check.sh",
       "exit": 1,
       "verified_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "build": {
-        "approved": 108,
-        "residual": 73,
-        "sha256": "eeb3a3cbca1a92bcb41b8377c002dc211457ffc92c2aa59cc500fb0dfaac8e14"
+        "approved": 210,
+        "residual": 107,
+        "sha256": "ad9e0c08544c72245c8313e603b84514294f294e60d00d7cb3b87b898733bedf",
+        "owner": {
+          "name": "AppleGestureStore",
+          "approved": 210,
+          "total": 317
+        }
       },
       "replay": {
-        "vectors": 179,
+        "vectors": 184,
         "native": {
           "ok": true,
-          "passed": 187,
+          "passed": 200,
           "failed": 0,
           "pilot_fuel": 5000000,
           "fuel_exhausted": 0,
@@ -46,21 +98,85 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 2481.076
+          "elapsed_ms": 4608.659
         },
         "wasm32": {
-          "passed": 187,
-          "bytes": 24483,
-          "approved": 777,
-          "residual": 120
+          "passed": 200,
+          "bytes": 52460,
+          "approved": 1122,
+          "residual": 177
         },
-        "adapted_rows": 179
+        "adapted_rows": 184,
+        "skip_adapter": {
+          "refused": 23,
+          "entries": [
+            "session_create",
+            "session_free",
+            "register_dsl",
+            "scroll_arbitration",
+            "step_pointer",
+            "advance",
+            "next_deadline",
+            "detach_node",
+            "sample_transform",
+            "handoff_bounds",
+            "observe_style",
+            "take_haptics",
+            "take_commits",
+            "reorder_autoscroll",
+            "reorder_lifted",
+            "reorder_sibling_offsets",
+            "reorder_available_actions",
+            "reorder_step_action",
+            "reorder_cancel",
+            "reorder_reject_hold",
+            "reorder_sync_snapshot",
+            "reorder_step_pointer",
+            "reorder_refresh"
+          ],
+          "reference": [
+            "session_create live",
+            "register_dsl 1",
+            "scroll_arbitration 2",
+            "observe_style true",
+            "step_pointer 0",
+            "advance 0",
+            "next_deadline -1.0",
+            "sample_transform true",
+            "samples [0, 4594415077197937472, 4607182418800017408, 0, 4607182418800017408, 9221120237041090560, 0, 0, 0]",
+            "handoff_bounds false",
+            "detach_node ()",
+            "take_haptics 0",
+            "take_commits 0",
+            "reorder_sync_snapshot false",
+            "reorder_step_pointer 0",
+            "reorder_refresh true",
+            "reorder_autoscroll false",
+            "reorder_lifted false",
+            "reorder_sibling_offsets false",
+            "reorder_available_actions 0",
+            "reorder_step_action false",
+            "reorder_cancel ()",
+            "reorder_reject_hold ()",
+            "session_free ()"
+          ]
+        },
+        "generated": {
+          "registration": 1000000,
+          "snapshot_split": 1000000,
+          "valid_utf8": 730480,
+          "registered": 168477,
+          "byte_values": 256,
+          "seed": "0x69a41b2d"
+        }
       },
       "mutations": {
-        "bridge": 3,
-        "queues": 3,
-        "snapshot": 3,
-        "reorder": 3
+        "bridge": 12,
+        "queues": 12,
+        "snapshot": 12,
+        "reorder": 12,
+        "payload": 12,
+        "store": 12
       },
       "integration": {
         "focused": {
@@ -74,9 +190,135 @@
           "ignored": 0
         },
         "full_suite": false,
-        "combined": {},
         "exit": 101,
-        "diagnostics": "error[E0308]: mismatched types\nerror[E0308]: mismatched types\nerror[E0308]: mismatched types\nerror[E0308]: mismatched types\nerror[E0308]: mismatched types\nerror[E0308]: mismatched types\nerror[E0502]: cannot borrow `self.shown.scene.header.revision` as immutable because it is also borrowed as mutable\nerror: could not compile `exact-apple-images` (lib test) due to 7 previous errors"
+        "combined": {},
+        "diagnostics": "error[E0308]: mismatched types\n   --> apple/images/src/input_order_tests.rs:105:56\n   --> apple/images/src/input_order_tests.rs:105:51\nerror[E0308]: mismatched types\n   --> apple/images/src/input_order_tests.rs:194:33\n   --> apple/images/src/input_order_tests.rs:194:28\nerror[E0308]: mismatched types\n   --> apple/images/src/input_order_tests.rs:252:63\n   --> apple/images/src/input_order_tests.rs:252:58\nerror[E0308]: mismatched types\n   --> apple/images/src/input_order_tests.rs:336:60\n   --> apple/images/src/input_order_tests.rs:336:55\nerror[E0308]: mismatched types\n   --> apple/images/src/input_order_tests.rs:420:64\n   --> apple/images/src/input_order_tests.rs:420:59\nerror[E0308]: mismatched types\n   --> apple/images/src/input_order_tests.rs:498:56\n   --> apple/images/src/input_order_tests.rs:498:51\nerror[E0502]: cannot borrow `self.shown.scene.header.revision` as immutable because it is also borrowed as mutable\n   --> apple/images/src/navigation_tests.rs:127:13\nerror: could not compile `exact-apple-images` (lib test) due to 7 previous errors",
+        "image-consumer": {
+          "exit": 0,
+          "combined": {
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          },
+          "targets": [
+            {
+              "name": "tests/gesture_reorder_abi.rs",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0
+            }
+          ]
+        },
+        "inputs": {
+          "exit": 101,
+          "combined": {
+            "passed": 138,
+            "failed": 2,
+            "ignored": 2
+          },
+          "targets": [
+            {
+              "name": "unittests lib.rs",
+              "passed": 58,
+              "failed": 0,
+              "ignored": 1
+            },
+            {
+              "name": "tests/scroll_window_cost.rs",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 1
+            },
+            {
+              "name": "unittests src/lib.rs",
+              "passed": 47,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "name": "tests/ascii_measure.rs",
+              "passed": 2,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "name": "tests/core_product.rs",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "name": "tests/ibex_carrier.rs",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "name": "tests/layout_env_abi_1245.rs",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "name": "tests/native.rs",
+              "passed": 2,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "name": "tests/roles.rs",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "name": "tests/source_contract.rs",
+              "passed": 18,
+              "failed": 2,
+              "ignored": 0
+            },
+            {
+              "name": "tests/styled.rs",
+              "passed": 2,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "name": "tests/swift_reader.rs",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "name": "tests/window_abi_1212.rs",
+              "passed": 2,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "name": "exact_apple_inputs",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "name": "exact_apple_session",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            }
+          ],
+          "diagnostics": "test applier_and_swift_stay_within_their_ceilings ... FAILED\ntest source_limits_and_session_ownership_hold ... FAILED\n---- applier_and_swift_stay_within_their_ceilings stdout ----\nthread 'applier_and_swift_stay_within_their_ceilings' (206957807) panicked at apple/tests/source_contract.rs:76:5:\nSwift has 23066 lines, ceiling 23000\n---- source_limits_and_session_ownership_hold stdout ----\nthread 'source_limits_and_session_ownership_hold' (206957817) panicked at apple/tests/source_contract.rs:40:13:\n$CARGO_TARGET_DIR/apple-gestures/integrated/apple/native-views/ModuleCarrier.swift contains process state: static var\ntest result: FAILED\nerror: test failed, to rerun pass `-p exact-apple-session --test source_contract`\nerror: 1 target failed:"
+        },
+        "stock-contract": {
+          "exit": 101,
+          "combined": {
+            "passed": 0,
+            "failed": 2,
+            "ignored": 0
+          },
+          "diagnostics": "test applier_and_swift_stay_within_their_ceilings ... FAILED\ntest source_limits_and_session_ownership_hold ... FAILED\n---- applier_and_swift_stay_within_their_ceilings stdout ----\nthread 'applier_and_swift_stay_within_their_ceilings' (206969007) panicked at $RUST_TREE/apple/tests/source_contract.rs:76:5:\nSwift has 23066 lines, ceiling 23000\n---- source_limits_and_session_ownership_hold stdout ----\nthread 'source_limits_and_session_ownership_hold' (206969008) panicked at $RUST_TREE/apple/tests/source_contract.rs:40:13:\n$RUST_TREE/apple/native-views/ModuleCarrier.swift contains process state: static var\ntest result: FAILED"
+        }
       },
       "failures": [
         "integrated Full Cargo suites did not pass"
@@ -119,7 +361,8 @@
       "exit": 0,
       "verified_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "archives": [
-        "apple-unit-window/libapple_window.a"
+        "apple-unit-window/libapple_window.a",
+        "apple-unit-window/control/libapple_control.a"
       ],
       "status": "passed"
     },
@@ -193,16 +436,345 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 4295.245
+      "elapsed_ms": 2675.211
     },
     "wasm": 33,
     "verification": "lean4",
     "edited_records_and_arenas": 33,
     "native_row_loans": 33
   },
+  "shared": {
+    "modules": {
+      "sessions": {
+        "native": {
+          "ok": true,
+          "passed": 2,
+          "failed": 0,
+          "pilot_fuel": 5000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": []
+        },
+        "wasm": 2,
+        "sampled_on": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "refused": 12,
+        "sha256": "bfcbf99f649b0e655b30c25d99e2b3f13ad704526046260457f02b83039ca3ba"
+      },
+      "revisions": {
+        "native": {
+          "ok": true,
+          "passed": 1,
+          "failed": 0,
+          "pilot_fuel": 5000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": []
+        },
+        "wasm": 1,
+        "sampled_on": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "refused": 12,
+        "sha256": "897438b4cd0fbb3d0b393541b8d9f725ff563e12cf2687fa267f47aa2f70821f"
+      },
+      "hooks": {
+        "native": {
+          "ok": true,
+          "passed": 1,
+          "failed": 0,
+          "pilot_fuel": 5000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": []
+        },
+        "wasm": 1,
+        "sampled_on": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "refused": 12,
+        "sha256": "513a9ac67f5e6f6052993caa62d8f8f6c0b0483b461e519544caaa15cdbbe760"
+      },
+      "labels": {
+        "native": {
+          "ok": true,
+          "passed": 3,
+          "failed": 0,
+          "pilot_fuel": 5000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": []
+        },
+        "wasm": 3,
+        "sampled_on": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "refused": 12,
+        "sha256": "1a90300d6a3688b454c3a60b6d8325549731ab9f4c8db7de4dda963ba8b9e169"
+      },
+      "reorder": {
+        "native": {
+          "ok": true,
+          "passed": 1,
+          "failed": 0,
+          "pilot_fuel": 5000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": []
+        },
+        "wasm": 1,
+        "sampled_on": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "refused": 12,
+        "sha256": "c62fe8fbac8b36371234804e8a5d80a6cd2219c80844259d5c3c7a8a2037df41"
+      },
+      "wakes": {
+        "native": {
+          "ok": true,
+          "passed": 1,
+          "failed": 0,
+          "pilot_fuel": 5000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": []
+        },
+        "wasm": 1,
+        "sampled_on": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "refused": 12,
+        "sha256": "2af3bd58d96f0190ff0dcc45d5fa9f087782e07d01f2b565008287df1da81286"
+      },
+      "calls": {
+        "native": {
+          "ok": true,
+          "passed": 1,
+          "failed": 0,
+          "pilot_fuel": 5000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": []
+        },
+        "wasm": 1,
+        "sampled_on": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "refused": 12,
+        "sha256": "00bc5b8bd75b1f870c6c2c4d0093d72099c8c679efb5f3c2e2fc3742ce5cfbb2"
+      },
+      "windows": {
+        "native": {
+          "ok": true,
+          "passed": 3,
+          "failed": 0,
+          "pilot_fuel": 5000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": []
+        },
+        "wasm": 3,
+        "sampled_on": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "refused": 12,
+        "sha256": "0921ba869ea6a4fa920926b2109aeb91a9cb7a3db89d16231f06e2d64443f512"
+      },
+      "exchanges": {
+        "native": {
+          "ok": true,
+          "passed": 1,
+          "failed": 0,
+          "pilot_fuel": 5000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": []
+        },
+        "wasm": 1,
+        "sampled_on": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "refused": 12,
+        "sha256": "c3aa3ed8759db07bc82dfbddc2ad4998abc11469dde2e1f1965620fc07c20588"
+      },
+      "frames": {
+        "native": {
+          "ok": true,
+          "passed": 1,
+          "failed": 0,
+          "pilot_fuel": 5000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": []
+        },
+        "wasm": 1,
+        "sampled_on": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "refused": 12,
+        "sha256": "bbb9076a5620279d3feb44256886497ab2c8659516bd6f87f71b8212c1a3eaa8"
+      },
+      "queues": {
+        "native": {
+          "ok": true,
+          "passed": 1,
+          "failed": 0,
+          "pilot_fuel": 5000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": []
+        },
+        "wasm": 1,
+        "sampled_on": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "refused": 12,
+        "sha256": "d8fe8325ac4634de68ce667d392e69a15dc602326f04511ac4184736e8e8b35c"
+      },
+      "notices": {
+        "native": {
+          "ok": true,
+          "passed": 1,
+          "failed": 0,
+          "pilot_fuel": 5000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": []
+        },
+        "wasm": 1,
+        "sampled_on": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "refused": 12,
+        "sha256": "4ffbc6e2c9de53bbf63be1c0ec3351a2b302eacba0065629bb174f7541ccfc34"
+      },
+      "completions": {
+        "native": {
+          "ok": true,
+          "passed": 1,
+          "failed": 0,
+          "pilot_fuel": 5000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": []
+        },
+        "wasm": 1,
+        "sampled_on": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "refused": 12,
+        "sha256": "a32c563beb0b996918964e43c5243b167e07da097b5aef161f41b8794a45f673"
+      },
+      "jobs": {
+        "native": {
+          "ok": true,
+          "passed": 1,
+          "failed": 0,
+          "pilot_fuel": 5000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": []
+        },
+        "wasm": 1,
+        "sampled_on": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "refused": 12,
+        "sha256": "0fe8290ef32863eeb2be937cc3a2bdf1e4015cd7b82f39630251a2d76dd54dac"
+      },
+      "mailbox": {
+        "native": {
+          "ok": true,
+          "passed": 1,
+          "failed": 0,
+          "pilot_fuel": 5000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": []
+        },
+        "wasm": 1,
+        "sampled_on": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "refused": 12,
+        "sha256": "9738019ba0ed954b5051c3c14318b8646d0b81dec8e4a805c5bb9e4368838cb9"
+      },
+      "retirements": {
+        "native": {
+          "ok": true,
+          "passed": 1,
+          "failed": 0,
+          "pilot_fuel": 5000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": []
+        },
+        "wasm": 1,
+        "sampled_on": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "refused": 12,
+        "sha256": "f11a4d995183a20a6c34ed1613ef272402263855f6e16953ddab57363ccc8a5d"
+      },
+      "columns": {
+        "native": {
+          "ok": true,
+          "passed": 1,
+          "failed": 0,
+          "pilot_fuel": 5000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": []
+        },
+        "wasm": 1,
+        "sampled_on": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "refused": 12,
+        "sha256": "bd00e347a050270a6534e424bd2f6269530cd8270bbfb845bd1e6150d9ed5212"
+      }
+    },
+    "waiting_paths": 33,
+    "waiting_lines": 12945
+  },
   "link": {
-    "command": "cc -std=c11 -ffp-contract=off $CARGO_TARGET_DIR/apple-joined/joined.c -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-check/libapple.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-check/libnames.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-check/libadmit.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-snapshot/libshot.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-gestures/335a4d4504eec71fe52b2eec6c4cfcbad0c7b039/libgestures.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-gestures/335a4d4504eec71fe52b2eec6c4cfcbad0c7b039/motion/abi/libmotion.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-unit-text/libapple_text.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-unit-canvas/libapple_canvas.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-unit-calls/libapple_calls.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-unit-window/libapple_window.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-unit-session/libapple_session.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-unit-contracts/libapple_contracts.a -o $CARGO_TARGET_DIR/apple-joined/joined",
-    "archives": 12,
+    "command": "cc -std=c11 -ffp-contract=off $CARGO_TARGET_DIR/apple-joined/joined.c -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-check/libapple.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-check/libnames.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-check/libadmit.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-snapshot/libshot.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-gestures/335a4d4504eec71fe52b2eec6c4cfcbad0c7b039/libgestures.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-gestures/335a4d4504eec71fe52b2eec6c4cfcbad0c7b039/motion/abi/libmotion.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-unit-text/libapple_text.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-unit-canvas/libapple_canvas.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-unit-calls/libapple_calls.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-unit-window/libapple_window.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-unit-window/control/libapple_control.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-unit-session/libapple_session.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-unit-contracts/libapple_contracts.a -o $CARGO_TARGET_DIR/apple-joined/joined",
+    "archives": 13,
     "smoke": "passed"
   },
   "native": {
@@ -434,13 +1006,38 @@
         "snapshot_tests::session_snapshot_visit_reorders_syncs_empty_and_populated_scenes"
       ]
     },
-    "catalogue_checks": 1224
+    "catalogue_checks": 1224,
+    "shared_storage": {
+      "turn_traces": 6561,
+      "window_intents": 25,
+      "wake_lifetimes": 132,
+      "joined_clients": {
+        "imports": 17,
+        "frozen_types": 24,
+        "native": 22,
+        "wasm": 22
+      }
+    },
+    "provider_clients": {
+      "observe": {
+        "native": 1,
+        "wasm": 1,
+        "files": 17,
+        "sha256": "c7890846181c2744ce9a8b263735ea397b469f8bb73cb2395a4a36a976008538"
+      },
+      "markdown": {
+        "native": 6,
+        "wasm": 6,
+        "files": 22,
+        "sha256": "4a6707cec28aac736307f4389c4e3af76c72ced7e11ce7ff8bf9d6700abaf015"
+      }
+    }
   },
   "coverage": {
     "recorded": 47,
     "by_status": {
-      "complete": 5,
-      "partial": 36,
+      "complete": 6,
+      "partial": 35,
       "replayed": 3,
       "untouched": 3
     },
