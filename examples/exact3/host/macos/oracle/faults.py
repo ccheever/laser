@@ -13,8 +13,8 @@ def instrument(src):
     path=src/'mac.rs'
     def wrap(m):
         name=m['name']
-        return (m['header']+f'\n    if super::skipped("{name}") {{return Ok(Default::default());}}'
-                +m['body']+f'\n    super::note("{name}");'+m['result'])
+        return (m['header']+f'\n    if crate::adapter::skipped("{name}") {{return Ok(Default::default());}}'
+                +m['body']+f'\n    crate::adapter::note("{name}");'+m['result'])
     data,n=re.subn(r'(?P<header>^pub fn (?P<name>mac_\w+|at_selection_literal_string|cp_bytecode)\([^\n]*\{)'
                    r'(?P<body>.*?LaserError::from_status\(st\)\?;)(?P<result>\n    Ok\([^\n]+\)\n\})',
                    wrap,path.read_text(),flags=re.M|re.S)
