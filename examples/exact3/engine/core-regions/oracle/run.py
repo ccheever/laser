@@ -111,6 +111,21 @@ def check_base():
         raise ValueError("Missing vendor/base sources")
     return matches
 
+def check_dependencies():
+    sources={"core":"../core","core-eval":"../core-eval","num":"../../num",
+             "plan":"../../plan","js-value":"../../js/value"}
+    hashes={}
+    for path in sorted(Path("vendor").rglob("*.lsrk")):
+        group=path.parts[1]
+        if group=="base":
+            continue
+        upstream=Path(sources[group])/path.relative_to("vendor",group)
+        if path.read_bytes()!=upstream.read_bytes():
+            raise ValueError(f"{path} differs from {upstream}")
+        hashes[str(path)]=hashlib.sha256(path.read_bytes()).hexdigest()
+    return hashes
+
+report["dependency_sha256"]=check_dependencies()
 report["base_snapshots"]=check_base()
 raw=join()
 src.write_text(raw)

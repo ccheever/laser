@@ -4,7 +4,7 @@ delivered.lsrk	roster	id==62	id==61
 delivered.lsrk	roster	body[0]!=8	body[0]!=9
 delivered.lsrk	opcodes	op==10 or	op==11 or
 components.lsrk	scopes_3	if rows[at]!=0: continue	if rows[at]==0: continue
-components.lsrk	scopes_1	work[uses[j*2]]==0	work[uses[j*2]]!=0
+components.lsrk	scopes_1	work[through]==CR_NONE	work[through]!=CR_NONE
 components.lsrk	scopes_3	if rows[i]>1: return	if rows[i]>5: return
 mounted.lsrk	events	b"checkbox"	b"checkbop"
 mounted.lsrk	events	if args>=takes:	if args>takes:
@@ -90,3 +90,6 @@ mounted.lsrk	full_node	if count==0:	if count==0 and node!=CR_NONE:
 argument.lsrk	record_oracle	if not count and cr_name	if count and cr_name
 lib.lsrk	mut_lib	if not found: return -3	if not found: return 0
 lib.lsrk	mut_lib	if prior>ordinal: return 0	if prior>=ordinal: return 0
+argument.lsrk	cursor	if n>size: return 0	if n>size+1: return 0
+matching.lsrk	cut_max	region==4294967296	region==4294967295
+lib.lsrk	release_keys	if n[0]==18446744073709551615: return 0	if n[0]==18446744073709551615: return -4

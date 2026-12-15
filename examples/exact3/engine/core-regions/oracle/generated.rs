@@ -93,13 +93,14 @@ fn compare_repeat(name: &str, key: &str) {
     let mut dst = [0; 128];
     let pool = format!("{name}{key}");
     assert_eq!(
-        ffi::cr_numbered(name.as_bytes(), 0, true, &mut table, &mut dst).unwrap(),
+        ffi::cr_numbered(name.as_bytes(), 0, true, false, &mut table, &mut dst).unwrap(),
         0,
         "kept {name:?}"
     );
     let n = ffi::cr_numbered(
         pool.as_bytes(),
         u32::try_from(name.len()).unwrap(),
+        false,
         false,
         &mut table,
         &mut dst,

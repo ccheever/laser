@@ -41,7 +41,7 @@ fn cr_key_case(tag: u32, bits: u64, text, plain, pool: Slice[u8], at: u32, want:
 	var buf: FixedArray[u8, 350]=fixed_new()
 	if cr_typed(tag:, bits:, text:, edit dst: buf.as_mut_slice())!=as_i64(plain.len): return false
 	if not cr_equal(a: buf.as_slice(), b: plain): return false
-	if cr_numbered(data: pool, offset: at, kept: false, edit slots:, edit dst: buf.as_mut_slice())!=as_i64(want.len): return false
+	if cr_numbered(data: pool, offset: at, kept: false, checked: true, edit slots:, edit dst: buf.as_mut_slice())!=as_i64(want.len): return false
 	return cr_equal(a: buf.as_slice(), b: want)
 
 fn cr_bad_key(tag: u32, bits: u64, expected: i64) -> bool:
@@ -51,11 +51,11 @@ fn cr_bad_key(tag: u32, bits: u64, expected: i64) -> bool:
 pub fn test_cr_counted() -> bool:
 	var slots: FixedArray[u64, 2]=fixed_new()
 	var dst: FixedArray[u8, 14]=fixed_new()
-	if cr_numbered(data: b"d7:s:x", offset: 0, kept: true, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
-	if cr_numbered(data: b"d7:s:xs:x", offset: 6, kept: true, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"d7:s:x", offset: 0, kept: true, checked: true, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"d7:s:xs:x", offset: 6, kept: true, checked: true, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
 	var short: FixedArray[u8, 3]=fixed_new()
-	if cr_numbered(data: b"d7:s:xs:xs:x", offset: 9, kept: false, edit slots: slots.as_mut_slice(), edit dst: short.as_mut_slice())!=-3: return false
-	if cr_numbered(data: b"d7:s:xs:xs:x", offset: 9, kept: false, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=6: return false
+	if cr_numbered(data: b"d7:s:xs:xs:x", offset: 9, kept: false, checked: true, edit slots: slots.as_mut_slice(), edit dst: short.as_mut_slice())!=-3: return false
+	if cr_numbered(data: b"d7:s:xs:xs:x", offset: 9, kept: false, checked: true, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=6: return false
 	return cr_equal(a: dst.as_slice(), b: b"d8:s:x")
 
 fn cr_check_walk(stands, want: Slice[u8]) -> bool:
@@ -443,11 +443,17 @@ pub fn test_cr_mut_components() -> bool:
 	if not cr_bad_scope_table(u: 2, f: 2, s: 2, n: 1, frame: 0, arm: 0, capture: 1, owner: 0): return false
 	if not cr_bad_scope_table(u: 2, f: 2, s: 2, n: 1, frame: 0, arm: 0, capture: 0, owner: 1): return false
 	var parent: FixedArray[u32, 1]=fixed_new()
-	parent[0]=1
 	var rows: FixedArray[u32, 1]=fixed_new()
+	var slots: FixedArray[u32, 2]=fixed_new()
 	var work: FixedArray[u32, 3]=fixed_new()
-	if cr_reaches(start: 1, target: 1, parents: parent.as_slice(), uses: parent.as_slice(), edit rows: rows.as_mut_slice(), edit work: work.as_mut_slice(), defs: 1): return false
-	return not cr_reaches(start: 0, target: 1, parents: parent.as_slice(), uses: parent.as_slice(), edit rows: rows.as_mut_slice(), edit work: work.as_mut_slice(), defs: 1)
+	var defs: FixedArray[u32, 1]=fixed_new()
+	defs[0]=1
+	parent[0]=1
+	for i in 0..<2:
+		slots[1]=i
+		if not cr_outlets(defs: defs.as_slice(), parents: parent.as_slice(), uses: slots.as_slice(), slots: slots.as_slice(), edit rows: rows.as_mut_slice(), edit work: work.as_mut_slice()): return false
+		if work[0]!=0: return false
+	return true
 
 pub fn test_cr_mut_mounted() -> bool:
 	var trie: FixedArray[u64, 21]=fixed_new()
@@ -607,24 +613,24 @@ pub fn test_cr_mut_landing() -> bool:
 pub fn test_cr_mut_lib() -> bool:
 	var more: FixedArray[u64, 4]=fixed_new()
 	var full: FixedArray[u8, 30]=fixed_new()
-	if cr_numbered(data: b"x", offset: 0, kept: true, edit slots: more.as_mut_slice().take_mut(3), edit dst: full.as_mut_slice())!=-1: return false
-	if cr_numbered(data: b"d18446744073709551615:x", offset: 0, kept: true, edit slots: more.as_mut_slice(), edit dst: full.as_mut_slice())!=-4: return false
-	if cr_numbered(data: b"d18446744073709551614:x", offset: 0, kept: true, edit slots: more.as_mut_slice(), edit dst: full.as_mut_slice())!=0: return false
-	if cr_numbered(data: b"d18446744073709551614:xx", offset: 23, kept: false, edit slots: more.as_mut_slice(), edit dst: full.as_mut_slice())!=-4: return false
+	if cr_numbered(data: b"x", offset: 0, kept: true, checked: true, edit slots: more.as_mut_slice().take_mut(3), edit dst: full.as_mut_slice())!=-1: return false
+	if cr_numbered(data: b"d18446744073709551615:x", offset: 0, kept: true, checked: true, edit slots: more.as_mut_slice(), edit dst: full.as_mut_slice())!=-4: return false
+	if cr_numbered(data: b"d18446744073709551614:x", offset: 0, kept: true, checked: true, edit slots: more.as_mut_slice(), edit dst: full.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"d18446744073709551614:xx", offset: 23, kept: false, checked: true, edit slots: more.as_mut_slice(), edit dst: full.as_mut_slice())!=-4: return false
 	var seq: FixedArray[u64, 2]=fixed_new()
-	if cr_numbered(data: b"x", offset: 0, kept: true, edit slots: seq.as_mut_slice(), edit dst: full.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"x", offset: 0, kept: true, checked: true, edit slots: seq.as_mut_slice(), edit dst: full.as_mut_slice())!=0: return false
 	if seq[1]!=1: return false
-	if cr_numbered(data: b"xd1:x", offset: 1, kept: true, edit slots: seq.as_mut_slice(), edit dst: full.as_mut_slice())!=0: return false
-	if cr_numbered(data: b"xd1:xx", offset: 5, kept: false, edit slots: seq.as_mut_slice(), edit dst: full.as_mut_slice())!=4: return false
+	if cr_numbered(data: b"xd1:x", offset: 1, kept: true, checked: true, edit slots: seq.as_mut_slice(), edit dst: full.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"xd1:xx", offset: 5, kept: false, checked: true, edit slots: seq.as_mut_slice(), edit dst: full.as_mut_slice())!=4: return false
 	if not cr_equal(a: full.as_slice(), b: b"d2:x"): return false
 	var dst: FixedArray[u8, 4]=fixed_new()
 	if cr_typed(tag: 2, bits: 0, text: b"ok", edit dst: dst.as_mut_slice())!=4: return false
 	var kept: FixedArray[u64, 4]=fixed_new()
-	if cr_numbered(data: b"\xff", offset: 0, kept: true, edit slots: kept.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
-	if cr_numbered(data: b"t", offset: 1, kept: true, edit slots: kept.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"\xff", offset: 0, kept: true, checked: true, edit slots: kept.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if cr_numbered(data: b"t", offset: 1, kept: true, checked: true, edit slots: kept.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
 	var slots: FixedArray[u64, 2]=fixed_new()
-	if cr_numbered(data: b"d2:t", offset: 0, kept: false, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
-	if cr_numbered(data: b"d2:t", offset: 4, kept: false, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if cr_numbered(data: b"d2:t", offset: 0, kept: false, checked: true, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	if cr_numbered(data: b"d2:t", offset: 4, kept: false, checked: true, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
 	var a: FixedArray[u64, 1]=fixed_new()
 	var b: FixedArray[u64, 1]=fixed_new()
 	var result: FixedArray[u64, 2]=fixed_new()
@@ -778,8 +784,8 @@ pub fn test_cr_wide_branch() -> bool:
 fn cr_wide_key(id, pool, want: Slice[u8]) -> bool:
 	var table: FixedArray[u64, 4]=fixed_new()
 	var buf: FixedArray[u8, 32]=fixed_new()
-	if cr_numbered(data: id, offset: 0, kept: true, edit slots: table.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
-	if cr_numbered(data: pool, offset: id.len, kept: false, edit slots: table.as_mut_slice(), edit dst: buf.as_mut_slice())!=as_i64(want.len): return false
+	if cr_numbered(data: id, offset: 0, kept: true, checked: true, edit slots: table.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	if cr_numbered(data: pool, offset: id.len, kept: false, checked: true, edit slots: table.as_mut_slice(), edit dst: buf.as_mut_slice())!=as_i64(want.len): return false
 	return cr_equal(a: buf.as_slice(), b: want)
 
 pub fn test_cr_trim_budget() -> bool:
@@ -831,13 +837,13 @@ pub fn test_cr_cursor() -> bool:
 pub fn test_cr_release_keys() -> bool:
 	var slots: FixedArray[u64, 20]=fixed_new()
 	var buf: FixedArray[u8, 32]=fixed_new()
-	if cr_numbered(data: b"d99999999999999999999999:", offset: 0, kept: true, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
-	if cr_numbered(data: b"d99999999999999999999999:d1 s:a", offset: 25, kept: true, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
-	if cr_numbered(data: b"d99999999999999999999999:d1 s:ad0", offset: 31, kept: true, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
-	if cr_numbered(data: b"d99999999999999999999999:d1 s:ad0d18446744073709551616x", offset: 33, kept: true, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
-	if cr_numbered(data: b"d99999999999999999999999:d1 s:ad0d18446744073709551616xd18446744073709551615:", offset: 55, kept: true, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
-	if cr_numbered(data: b"d99999999999999999999999:d1 s:ad0d18446744073709551616xd18446744073709551615:d", offset: 77, kept: false, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=1: return false
+	if cr_numbered(data: b"d99999999999999999999999:", offset: 0, kept: true, checked: false, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"d99999999999999999999999:d1 s:a", offset: 25, kept: true, checked: false, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"d99999999999999999999999:d1 s:ad0", offset: 31, kept: true, checked: false, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"d99999999999999999999999:d1 s:ad0d18446744073709551616x", offset: 33, kept: true, checked: false, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"d99999999999999999999999:d1 s:ad0d18446744073709551616xd18446744073709551615:", offset: 55, kept: true, checked: false, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"d99999999999999999999999:d1 s:ad0d18446744073709551616xd18446744073709551615:d", offset: 77, kept: false, checked: false, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=1: return false
 	if buf[0]!=100: return false
-	if cr_numbered(data: b"d99999999999999999999999:d1 s:ad0d18446744073709551616xd18446744073709551615:dx", offset: 78, kept: false, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=1: return false
+	if cr_numbered(data: b"d99999999999999999999999:d1 s:ad0d18446744073709551616xd18446744073709551615:dx", offset: 78, kept: false, checked: false, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=1: return false
 	if buf[0]!=120: return false
 	return true
