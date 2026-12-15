@@ -6,13 +6,8 @@ pub fn ls_native(edit state: Slice[u64], op: u32, regular, oauth: u64) -> u64:
 	if op==0: return state[0]
 	if op==1: return regular+oauth
 	if op==2: return 1000001+state[1]
-	if op==3:
-		state[1]+=1
-		return state[1]
-	if op==4: state[0]=1
-	if regular!=0: return 1
-	if oauth!=0: return 2
-	return 3
+	state[1]+=1
+	return state[1]
 
 // Operations 1 TCP, 2 close, 3 OAuth. Execute returns one effect.
 // 1 bind, 2 close session, 3 bind callback, 4 close callback,

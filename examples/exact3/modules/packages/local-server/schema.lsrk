@@ -11,4 +11,4 @@ pub fn ls_schema(edit dst: Slice[u8]) -> u32:
 @export_abi
 pub fn ls_initial(edit dst: Slice[u8]) -> u32:
 	facets fuel
-	return ls_put(edit dst:, at: 0, data: b"{\"nextId\":1,\"listeners\":{}}")
+	return ls_put(edit dst:, at: 0, data: b"{\"listeners\":{},\"nextId\":1}")

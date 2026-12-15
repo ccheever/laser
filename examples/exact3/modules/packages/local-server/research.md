@@ -47,3 +47,68 @@ typed JSON values and borrowed fields, formatting Debug error details,
 allocation of backing buffers, the physical socket and thread resources,
 synchronization and effect drivers. This is mixed integration. The
 test count alone cannot establish full K ownership.
+
+## Validation and misses
+
+The Rust harness links the unmodified crate in an offline locked mirror.
+It harvests the Host corpus from callback_tests.rs. It calls the published
+validators, handshake, query, FFI, reducer, schema and live server, and
+records ordered replies and counts before and after cancellation and
+refusal. For private parsing only, the harness includes verbatim source
+ranges from callback.rs and lib.rs in a separate module. No Rust input
+is needed to compile the K library. The schema bytes in schema.lsrk are
+the committed immutable descriptor, checked against the Rust result.
+The oracle assembles the expected response wire from the original
+decision and protocol constants. It does not independently validate
+every header against a captured TCP stream.
+
+The generated comparison runs one million seeded iterations. Each
+iteration checks a bind literal, a Host value, a pipe name, a path,
+an IPv4 or IPv6 origin, a redirect, a WebSocket key, a query, a general
+request head and an OAuth decision with response bytes. This exercises
+short and malformed text, truncation, repeats, Unicode, port boundaries,
+all byte values and both replay states. It leaves the following questions
+open. The physical buffers and u32 ABI cannot demonstrate parity above
+4 GiB. The socket tests exercise local macOS behavior. They cannot prove
+the same timing under pressure, simulate every scheduling order or
+establish Windows behavior.
+
+The first 83-vector pass used an isolated Rust function while Cargo built.
+The linked harness produced identical answers. A first replay launched
+from the wrong working directory and reported
+`failed to read replay.lsrk: No such file or directory (os error 2)`.
+The runner now binds its temporary directory at call time. The first
+Wasm queue trace failed with LSR0105 on a mixed-width shift. Widening
+the shift count explicitly fixed it. The initial combined generator
+build failed with `error[E0425]: cannot find function bytes in this scope`
+after adding live traces to main.rs. The generator and harvester now
+include just common.inc.rs.
+
+kmutate initially found the following survivors.
+
+```
+query.lsrk:81    <  -> <=   while pos<s.len
+response.lsrk:41 == -> !=   status==200
+response.lsrk:42 == -> !=   status==400
+```
+
+The query change makes an extra empty pass as detailed in
+mutation-survivors.tsv. The two response changes were real misses.
+The general responder has its own status writer, separate from OAuth.
+Adding exact 200, 400, 404 and fallback lines rejected both changes
+in the repeated five-fault sample. Sampling is limited to five faults
+per implementation file or all available faults for shorter files.
+The adapter skip control substitutes false for its Host call and
+requires the named Rust test to fail at runtime.
+
+## Timing and memory
+
+See baseline.json for the eight alternating pairs of 800,000 Host checks
+on the same eight inputs. Every arm accepted 500,000. Median elapsed
+time per call was 150.05 ns for optimized Rust and 98.03 ns for native
+K including the generated binding. Rust peak RSS was 1,872 to 1,888 KiB
+and K measured 1,888 KiB. K lost two pairs. Large scheduling noise and
+the absence of an integrated timing control preclude a performance
+claim. Peak RSS here says little about the head buffer, ordered maps
+or worker stacks. K requests the entire head budget plus one chunk
+up front. Rust starts with one chunk and grows as needed.

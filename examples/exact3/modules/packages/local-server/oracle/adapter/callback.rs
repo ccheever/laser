@@ -113,8 +113,8 @@ struct Params {
 }
 impl Params {
     fn new(s: &[u8]) -> Self {
-        let mut bytes = vec![0; s.len() * 3];
-        let mut rows = vec![0; 3 * (s.len() / 2 + 1)];
+        let mut bytes = vec![0; crate::capacity(0, s.len())];
+        let mut rows = vec![0; crate::capacity(1, s.len())];
         let count = ls_query(s, &mut vec![0; s.len()], &mut bytes, &mut rows).unwrap();
         Self { bytes, rows, count }
     }
@@ -295,9 +295,14 @@ impl LoopbackOAuthServer {
                 crate::loopback_origin(SocketAddr::new(ip, u16::MAX)).len(),
             ));
         }
-        let l = TcpListener::bind((ip, port)).map_err(io)?;
-        let addr = l.local_addr().map_err(io)?;
-        let (wake, wait) = wake::pair(&l).map_err(io)?;
+        let (l, addr) = crate::bind_socket(ip, port, true)?;
+        let pair = wake::pair(&l);
+        let step = ls_bind(3, true, pair.is_err()).unwrap();
+        let (wake, wait) = match step {
+            4 => pair.unwrap(),
+            7 => return Err(io(pair.err().unwrap())),
+            _ => unreachable!(),
+        };
         let shared = Arc::new(Shared::default());
         let s = shared.clone();
         let rule = CallbackRule {
@@ -306,10 +311,18 @@ impl LoopbackOAuthServer {
             port: addr.port(),
         };
         let (tx, rx) = mpsc::channel();
-        let thread = thread::Builder::new()
-            .name(format!("exact-local-server-{}", addr.port()))
-            .spawn(move || worker(l, wait, s, rule, tx))
-            .map_err(io)?;
+        let spawn = ls_bind(step, true, false).unwrap();
+        let worker_result = match spawn {
+            5 => thread::Builder::new()
+                .name(format!("exact-local-server-{}", addr.port()))
+                .spawn(move || worker(l, wait, s, rule, tx)),
+            _ => unreachable!(),
+        };
+        let thread = match ls_bind(spawn, true, worker_result.is_err()).unwrap() {
+            6 => worker_result.unwrap(),
+            7 => return Err(io(worker_result.unwrap_err())),
+            _ => unreachable!(),
+        };
         Ok(Self {
             addr,
             callback_path: path.into(),
@@ -323,7 +336,10 @@ impl LoopbackOAuthServer {
         self.addr
     }
     pub fn redirect_uri(&self) -> String {
-        crate::loopback_origin(self.addr) + &self.callback_path
+        let origin = crate::loopback_origin(self.addr);
+        let mut dst = [0; MAX_REDIRECT_URI_BYTES];
+        let n = ls_redirect(origin.as_bytes(), self.callback_path.as_bytes(), &mut dst).unwrap();
+        crate::string(&dst[..n as usize])
     }
     pub fn await_callback(&self, timeout: Duration) -> Result<OAuthCallbackHit, LocalServerError> {
         self.rx

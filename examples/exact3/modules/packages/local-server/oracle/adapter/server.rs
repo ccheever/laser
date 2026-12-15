@@ -143,13 +143,13 @@ impl LocalServerNativeHost {
         id: u64,
         timeout: Duration,
     ) -> Result<OAuthCallbackHit, LocalServerError> {
-        if self.is_destroyed() {
-            return Err(LocalServerError::Destroyed);
+        let server = self.servers.get(id);
+        match ls_await(self.is_destroyed(), server.is_some()).unwrap() {
+            1 => Err(LocalServerError::Destroyed),
+            2 => Err(crate::io("unknown OAuth listener id")),
+            3 => server.unwrap().await_callback(timeout),
+            _ => unreachable!(),
         }
-        self.servers
-            .get(id)
-            .ok_or_else(|| crate::io("unknown OAuth listener id"))?
-            .await_callback(timeout)
     }
     pub fn resume(
         &mut self,
@@ -174,27 +174,26 @@ impl LocalServerNativeHost {
         replies
     }
     pub fn destroy(&mut self, d: &mut ModuleDoor, c: &mut HostCoordinatorRegistry) {
+        let mut phase = 0;
         loop {
-            match ls_native(
+            phase = ls_destroy(
                 &mut self.state,
-                4,
+                phase,
                 self.queued.count(),
                 self.servers.count(),
             )
-            .unwrap()
-            {
+            .unwrap();
+            match phase {
                 1 => {
                     self.queued.take(self.queued.ids[1]);
                 }
-                2 => {
-                    self.session.destroy();
-                    self.servers.take(self.servers.ids[1]).unwrap().shutdown();
-                }
-                _ => {
-                    self.session.destroy();
+                2 => self.session.destroy(),
+                3 => self.servers.take(self.servers.ids[1]).unwrap().shutdown(),
+                4 => {
                     d.destroy(c);
                     break;
                 }
+                _ => unreachable!(),
             }
         }
     }
@@ -240,19 +239,24 @@ impl LocalServerNativeHost {
         owner: u64,
         op: Operation,
     ) -> Result<HostReply, DoorError> {
-        let (name, args) = match &op {
-            Operation::BindLoopback { host, port } => (
-                "bindLoopback",
-                BTreeMap::from([("host".into(), json!(host)), ("port".into(), json!(port))]),
-            ),
-            Operation::BindOAuth { host, .. } => (
-                "bindLoopback",
-                BTreeMap::from([("host".into(), json!(host)), ("port".into(), json!(0))]),
-            ),
-            Operation::CloseListener { listener_id } => (
-                "closeListener",
-                BTreeMap::from([("listenerId".into(), json!(listener_id))]),
-            ),
+        let mut name_buf = [0; 32];
+        let (tag, port) = match &op {
+            Operation::BindLoopback { port, .. } => (1, *port),
+            Operation::CloseListener { .. } => (2, 0),
+            Operation::BindOAuth { .. } => (3, 0),
+        };
+        let spec = ls_operation(tag, port.into(), &mut name_buf).unwrap();
+        let name = std::str::from_utf8(&name_buf[..spec as u32 as usize]).unwrap();
+        let args = match &op {
+            Operation::BindLoopback { host, .. } | Operation::BindOAuth { host, .. } => {
+                BTreeMap::from([
+                    ("host".into(), json!(host)),
+                    ("port".into(), json!(spec >> 32)),
+                ])
+            }
+            Operation::CloseListener { listener_id } => {
+                BTreeMap::from([("listenerId".into(), json!(listener_id))])
+            }
         };
         let (ctx, admit) = d.admit_call(
             c,
@@ -340,12 +344,19 @@ impl LocalServerNativeHost {
                 }
                 5 => (accepted, ready) = d.deliver_reply_waking(c, req, &Ok(value.clone())),
                 6 => {
-                    let (code, message) = match error.take().unwrap() {
-                        LocalServerError::NonLoopbackRefused(h) => (
-                            "NON_LOOPBACK_REFUSED",
-                            format!("refused non-loopback bind host {h:?}"),
-                        ),
-                        e => ("BIND_FAILED", format!("binding {host:?} failed: {e:?}")),
+                    let e = error.take().unwrap();
+                    let mut text = [0; 32];
+                    let end = ls_refusal(
+                        matches!(e, LocalServerError::NonLoopbackRefused(_)),
+                        &mut text,
+                    )
+                    .unwrap();
+                    let code = std::str::from_utf8(&text[..end as usize]).unwrap();
+                    let message = match e {
+                        LocalServerError::NonLoopbackRefused(h) => {
+                            format!("refused non-loopback bind host {h:?}")
+                        }
+                        e => format!("binding {host:?} failed: {e:?}"),
                     };
                     let (r, w) = d.deliver_reply_waking(c, req, &Err(code.into()));
                     ready = w;

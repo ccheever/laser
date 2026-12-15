@@ -1,0 +1,66 @@
+// One listener setup continuation per call. A failed operation unwinds
+// only its private slots. Publish after local_addr for a session and
+// after wake pair, callback channel and worker creation for OAuth.
+@export_abi
+pub fn ls_bind(phase: u32, oauth, failed: bool) -> u32:
+	if failed: return 7
+	if phase==2 and not oauth: return 6
+	return phase+1
+
+// Clear queued operations before shutting down the regular session,
+// then join every OAuth server before destroying the shared door.
+@export_abi
+pub fn ls_destroy(edit state: Slice[u64], phase: u32, queued, servers: u64) -> u32:
+	state[0]=1
+	if phase<2:
+		if queued!=0: return 1
+		return 2
+	if servers!=0: return 3
+	return 4
+
+@export_abi
+pub fn ls_await(destroyed, present: bool) -> u32:
+	if destroyed: return 1
+	if not present: return 2
+	return 3
+
+@export_abi
+pub fn ls_redirect(origin, path: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let n=ls_put(edit dst:, at: 0, data: origin)
+	return ls_put(edit dst:, at: n, data: path)
+
+@export_abi
+pub fn ls_stage(pid, id: u64, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n=ls_put(edit dst:, at: 0, data: b".exact-sock-stage-")
+	n=ls_dec(edit dst:, at: n, n: pid)
+	dst[n]=45
+	return ls_dec(edit dst:, at: n+1, n: id)
+
+// Byte sizes are widened before multiplication. Query expansion accounts
+// for a replacement scalar for every byte. A row needs three endpoints.
+@export_abi
+pub fn ls_capacity(kind, n: u32) -> u64:
+	if kind==0: return as_u64(n)*3
+	if kind==1: return (as_u64(n)/2+1)*3
+	if kind==2: return as_u64(n)+3
+	if kind==3: return as_u64(ls_limits(0))+as_u64(ls_limits(5))
+	if kind==4: return 4096
+	return as_u64(n)+128
+
+// Host argument keys are typed values. Carry the operation and the
+// caller's optional port separately so OAuth never inherits a TCP port.
+@export_abi
+pub fn ls_operation(tag, port: u32, edit name: Slice[u8]) -> u64:
+	facets fuel
+	if tag==2: return as_u64(ls_put(edit dst: name, at: 0, data: b"closeListener"))
+	let n=ls_put(edit dst: name, at: 0, data: b"bindLoopback")
+	if tag==3: return as_u64(n)
+	return (as_u64(port)<<32)|as_u64(n)
+
+@export_abi
+pub fn ls_refusal(non_loopback: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if non_loopback: return ls_put(edit dst:, at: 0, data: b"NON_LOOPBACK_REFUSED")
+	return ls_put(edit dst:, at: 0, data: b"BIND_FAILED")

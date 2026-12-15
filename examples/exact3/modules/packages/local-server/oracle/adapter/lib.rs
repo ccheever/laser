@@ -115,6 +115,37 @@ pub fn websocket_accept_key(client_key: &str) -> String {
     let n = ls_websocket(client_key.as_bytes(), &mut dst).unwrap();
     string(&dst[..n as usize])
 }
+fn capacity(kind: u32, n: usize) -> usize {
+    ls_capacity(kind, n.try_into().unwrap())
+        .unwrap()
+        .try_into()
+        .unwrap()
+}
+
+fn bind_socket(
+    ip: IpAddr,
+    port: u16,
+    oauth: bool,
+) -> Result<(TcpListener, SocketAddr), LocalServerError> {
+    let mut phase = 0;
+    let (mut socket, mut address, mut err) = (None, None, None);
+    loop {
+        phase = ls_bind(phase, oauth, err.is_some()).unwrap();
+        err = match phase {
+            1 => TcpListener::bind((ip, port)).map(|s| socket = Some(s)),
+            2 => socket
+                .as_ref()
+                .unwrap()
+                .local_addr()
+                .map(|a| address = Some(a)),
+            3 | 6 => return Ok((socket.unwrap(), address.unwrap())),
+            7 => return Err(io(err.unwrap())),
+            _ => unreachable!(),
+        }
+        .err();
+    }
+}
+
 fn string(bytes: &[u8]) -> String {
     String::from_utf8(bytes.to_vec()).unwrap()
 }
@@ -196,8 +227,7 @@ impl LocalServerSession {
         port: u16,
     ) -> Result<(u64, SocketAddr), LocalServerError> {
         self.live()?;
-        let listener = TcpListener::bind((host.ip(), port)).map_err(io)?;
-        let addr = listener.local_addr().map_err(io)?;
+        let (listener, addr) = bind_socket(host.ip(), port, false)?;
         let id = ls_session(&mut self.state, 1, 0, 0).unwrap();
         self.tcp.put(id, (listener, addr));
         Ok((id, addr))
@@ -275,11 +305,9 @@ impl LocalServerSession {
                     continue;
                 }
                 3 => {
-                    stage = path.parent().unwrap().join(format!(
-                        ".exact-sock-stage-{}-{}",
-                        std::process::id(),
-                        self.counts(4)
-                    ));
+                    let mut name = [0; 64];
+                    let n = ls_stage(std::process::id().into(), self.counts(4), &mut name).unwrap();
+                    stage = path.parent().unwrap().join(string(&name[..n as usize]));
                     staged = stage.join(path.file_name().unwrap());
                     let _ = fs::remove_dir_all(&stage);
                     continue;
@@ -338,7 +366,7 @@ impl LocalServerSession {
             .ok_or_else(|| io("unknown unix listener"))?
             .0;
         let mut stream = None;
-        let mut bytes = [0; 4096];
+        let mut bytes = vec![0; capacity(4, 0)];
         let mut n = 0;
         let mut step = 0;
         loop {
@@ -392,7 +420,7 @@ impl LocalServerSession {
         let (status, headers, body) = responder(&req);
         let mut resp = vec![];
         let mut part = |tag, k: &str, v: &str| -> Result<(), LocalServerError> {
-            let mut dst = vec![0; 128 + k.len() + v.len()];
+            let mut dst = vec![0; capacity(5, k.len() + v.len())];
             let n = ls_response(
                 tag,
                 status.into(),
@@ -453,7 +481,7 @@ fn read(
     oauth: bool,
 ) -> (u32, Vec<u8>, Option<std::io::Error>) {
     let chunk = ls_limits(5).unwrap() as usize;
-    let mut buf = vec![0; ls_limits(0).unwrap() as usize + chunk];
+    let mut buf = vec![0; capacity(3, 0)];
     let mut phase = 0;
     let mut e = None;
     let mut used = 0;
@@ -531,7 +559,7 @@ fn pair(buf: &[u8], r: &[u32]) -> (String, String) {
 fn parse(head: &[u8], port: u16) -> Result<LoopbackHttpRequest, LocalServerError> {
     let mut m = [0; 4];
     let mut buf = vec![0; head.len()];
-    let mut rows = vec![0; head.len() + 3];
+    let mut rows = vec![0; capacity(2, head.len())];
     let issue = match ls_head(
         head,
         port.into(),

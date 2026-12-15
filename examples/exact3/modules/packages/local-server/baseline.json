@@ -4,96 +4,96 @@
   "samples": [
     {
       "rust": {
-        "ns": 109412375,
-        "rss_kib": 1872.0,
-        "accepted": 500000
-      },
-      "native": {
-        "ns": 38132250,
-        "rss_kib": 1872.0,
-        "accepted": 500000
-      }
-    },
-    {
-      "native": {
-        "ns": 115817666,
+        "ns": 137118917,
         "rss_kib": 1888.0,
         "accepted": 500000
       },
-      "rust": {
-        "ns": 187511166,
-        "rss_kib": 1872.0,
-        "accepted": 500000
-      }
-    },
-    {
-      "rust": {
-        "ns": 190198417,
-        "rss_kib": 1872.0,
-        "accepted": 500000
-      },
       "native": {
-        "ns": 36678417,
+        "ns": 78569375,
         "rss_kib": 1888.0,
         "accepted": 500000
       }
     },
     {
       "native": {
-        "ns": 71986375,
+        "ns": 112187208,
         "rss_kib": 1888.0,
         "accepted": 500000
       },
       "rust": {
-        "ns": 105097500,
+        "ns": 101980083,
         "rss_kib": 1872.0,
         "accepted": 500000
       }
     },
     {
       "rust": {
-        "ns": 155717792,
-        "rss_kib": 1888.0,
+        "ns": 162298792,
+        "rss_kib": 1872.0,
         "accepted": 500000
       },
       "native": {
-        "ns": 48179750,
+        "ns": 61788667,
         "rss_kib": 1888.0,
         "accepted": 500000
       }
     },
     {
       "native": {
-        "ns": 52030958,
+        "ns": 28198250,
         "rss_kib": 1888.0,
         "accepted": 500000
       },
       "rust": {
-        "ns": 119398834,
+        "ns": 128724458,
         "rss_kib": 1872.0,
         "accepted": 500000
       }
     },
     {
       "rust": {
-        "ns": 136108625,
+        "ns": 178057917,
         "rss_kib": 1888.0,
         "accepted": 500000
       },
       "native": {
-        "ns": 59401666,
+        "ns": 78272584,
         "rss_kib": 1888.0,
         "accepted": 500000
       }
     },
     {
       "native": {
-        "ns": 80906209,
+        "ns": 62086791,
         "rss_kib": 1888.0,
         "accepted": 500000
       },
       "rust": {
-        "ns": 193638958,
+        "ns": 72789125,
+        "rss_kib": 1872.0,
+        "accepted": 500000
+      }
+    },
+    {
+      "rust": {
+        "ns": 86990333,
+        "rss_kib": 1872.0,
+        "accepted": 500000
+      },
+      "native": {
+        "ns": 118279167,
+        "rss_kib": 1888.0,
+        "accepted": 500000
+      }
+    },
+    {
+      "native": {
+        "ns": 88274667,
+        "rss_kib": 1888.0,
+        "accepted": 500000
+      },
+      "rust": {
+        "ns": 111357292,
         "rss_kib": 1872.0,
         "accepted": 500000
       }
