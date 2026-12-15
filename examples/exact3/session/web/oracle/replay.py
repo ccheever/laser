@@ -56,7 +56,16 @@ def lookup_cases(rows):
         checks.append(f'sw_lookup(last: 1, status: {status}, parent: true)!={op}')
         if op in (2,3):
             checks.append(f'sw_lookup(last: {op}, status: {int(not exists and op==3)}, parent: true)!={4 if "Ok" in result else 10}')
-    return group('lookup',checks,['var pin: FixedArray[u8,64]=fixed_new()'])
+        if error:
+            code=10 if op in (2,3) else op
+            detail=''
+            if code==7:
+                prefix,suffix='Read toolchain manifest: ','; refetch the pin'
+                assert error.startswith(prefix) and error.endswith(suffix)
+                detail=error[len(prefix):-len(suffix)]
+            checks.append(f'sw_lookup_reason(op: {code},detail: {literal(detail)},edit dst: msg.as_mut_slice())!={len(error.encode())}')
+            checks.append(f'not msg.as_slice().eq_at(0,{literal(error)})')
+    return group('lookup',checks,['var pin: FixedArray[u8,64]=fixed_new()','var msg: FixedArray[u8,192]=fixed_new()'])
 
 def carrier_cases(rows):
     checks=[]

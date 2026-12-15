@@ -47,6 +47,9 @@ def elide(overlay,work,args,run,expected):
             assert len(rows)==len(want),entry
         mismatches=[i for i,(a,b) in enumerate(zip(rows,want),1) if a!=b]
         assert mismatches, f"{entry}: adapter ignored the changed K result"
+        if entry=='receipt':
+            receipts=[i for i,row in enumerate(want,1) if row.startswith('["adapter_key",')]
+            assert receipts and set(receipts).issubset(mismatches), 'K receipt success or refusal ignored'
         return dict(differing_rows=mismatches,exit=probe.returncode)
 
     for entry in ['receipt']+[row[1] for row in changes]:

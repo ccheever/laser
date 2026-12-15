@@ -6,6 +6,9 @@ include!("undo_cases.rs");
 
 fn main() {
     let dir = std::env::temp_dir().join(format!("lookup-{}", std::process::id()));
+    for key in [json!("aF".repeat(32)),json!("f".repeat(63)),json!(null)] {
+        println!("{}",json!(["adapter_key",key,build::key(&key)]));
+    }
     command_rows();
     shifts();
     for kind in ["closed","revisions"] {
