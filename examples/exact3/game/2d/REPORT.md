@@ -364,6 +364,8 @@ The following are the failure outputs and the corresponding fixes.
   budget." It overlapped compilation of the frame benchmarks.
   The standalone ref-check passed with 299 LLP documents and
   2,028 references in 45,955 files. It reported zero unchecked
-  references and zero errors. The second npm run after the frame
-  comparison timed out at the same step. Both runs passed budgets,
-  the 22 cap tests and issue format.
+  references and zero errors. Two further npm runs after the frame
+  comparison timed out at the same step, including a run at
+  2773708cb. All three runs passed budgets, the 22 cap tests and
+  issue format. The combined repository gate remains failed. I
+  left its 60-second budget unchanged.
