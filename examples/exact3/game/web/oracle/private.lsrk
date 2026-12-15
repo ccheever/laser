@@ -751,3 +751,28 @@ pub fn test_invalid_receipt_mode() -> bool:
 	if gw_receipt(edit dst: b.as_mut_slice(), state: 0, mode: 3, chunk: b"\xff")!=GW_BAD: return false
 	if gw_receipt(edit dst: b.as_mut_slice(), state: 0, mode: GW_BAD, chunk: b"ok")!=GW_BAD: return false
 	return b[0]==0
+
+pub fn test_omit_wire() -> bool:
+	if gw_omit(b"")!=1 or gw_omit(b"abc")!=0x300000001: return false
+	if gw_omit(b"\x01\x00\x00\x00")!=2 or gw_omit(b"\xff\xff\xff\xff")!=2: return false
+	if gw_omit(b"\x01\x00\x00\x00\xff")!=3 or gw_omit(b"\x01\x00\x00\x00\xffz")!=3: return false
+	if gw_omit(b"\x00\x00\x00\x00x")!=0x400000004 or gw_omit(b"\x01\x00\x00\x00ab")!=0x500000004: return false
+	return gw_omit(b"\x00\x00\x00\x00")==0 and gw_omit(b"\x02\x00\x00\x00\xc2\x80")==0
+
+pub fn test_export_bounds() -> bool:
+	if gw_flag(0) or not gw_flag(1) or not gw_flag(GW_BAD): return false
+	if gw_abi_len(poisoned: true, diagnostic: false, length: 1)!=0: return false
+	if gw_abi_len(poisoned: true, diagnostic: true, length: 1)!=1: return false
+	if gw_abi_len(poisoned: false, diagnostic: false, length: 4294967295)!=GW_BAD: return false
+	if gw_abi_len(poisoned: false, diagnostic: false, length: 4294967296)!=0: return false
+	return gw_abi_len(poisoned: true, diagnostic: true, length: 4294967297)==0
+
+pub fn test_input_admission() -> bool:
+	if gw_input(completed: 0, failed: true, stamp: 0, world: false)!=1: return false
+	for i in 1..<6:
+		if gw_input(completed: i, failed: true, stamp: 0, world: true)!=6: return false
+		var next=i+1
+		if i==4: next=6
+		if gw_input(completed: i, failed: false, stamp: 0, world: true)!=next: return false
+	if gw_input(completed: 3, failed: false, stamp: 0, world: false)!=5: return false
+	return gw_input(completed: 3, failed: false, stamp: 0x7ff8000000000000, world: true)==5
