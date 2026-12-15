@@ -15,8 +15,7 @@ def prepare():
     for file in ('world.rs','world_target.rs','world_audit.rs'):
         adapter=Path('oracle/adapter')/file
         shutil.copyfile(adapter if adapter.exists() else original/file,src/file)
-    if not Path('oracle/adapter/world.rs').exists():
-        with (src/'world.rs').open('a') as f: f.write('\n#[path="bridge.rs"]\nmod k;\n')
+    with (src/'world.rs').open('a') as f: f.write(Path('oracle/adapter/archive.rs').read_text())
     shutil.copyfile('oracle/adapter/bridge.rs',src/'bridge.rs')
     shutil.copyfile(work/'abi/world.rs',src/'bindings.rs')
     (tool/'build.rs').write_text('''fn main() {

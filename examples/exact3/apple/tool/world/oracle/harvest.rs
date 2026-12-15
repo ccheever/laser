@@ -120,3 +120,12 @@ fn boundaries(){
         record("bundle",json!([true,false,bytes,"pkg","out"]),&v,|_|vec![]);
     }
 }
+#[test]
+fn missing_manifest(){
+    let tmp=tempfile::tempdir().unwrap();
+    let path=tmp.path().join("Cargo.toml");
+    let reason=fs::read_to_string(&path).unwrap_err().to_string();
+    let err=r::resolve_renderer_policy(tmp.path(),"pkg").unwrap_err().to_string();
+    let stable=err.replace(path.to_str().unwrap(),"Cargo.toml").replace(&reason,"missing");
+    emit("renderer",json!(["missing","pkg","Cargo.toml",false,false,true]),stable.into_bytes(),true);
+}

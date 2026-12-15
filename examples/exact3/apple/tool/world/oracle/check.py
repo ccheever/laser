@@ -42,7 +42,7 @@ def replay(rows):
         body+=f'\treturn r=={len(want)+(int(bad)<<32)}'
         if want: body+=f' and d.as_slice().eq_at(0,{lit(want)})'
         tests+=f'pub fn test_at_world_{op}_{i}() -> bool:\n\tfacets no_gc, fuel\n{body}\n\n'
-    return tests
+    return tests+Path('oracle/jobs.lsrk').read_text()
 
 def compile_k(file,*extra):
     args=['build',file,'--release','--lean',*extra]
@@ -53,6 +53,7 @@ def compile_k(file,*extra):
     return dict(command='laser '+' '.join(args),approved=a,residual=b-a)
 
 def test(program,n,mutant=False):
+    n=program.count('pub fn test_at_world_')
     (work/'test.lsrk').write_text(program)
     result=run([laser,'test','test.lsrk'],environment=native,fail=mutant)
     (work/'results.log').write_text(result)
@@ -73,6 +74,12 @@ def rust():
         for name in entry.get('filenames',[]):
             if name.endswith('.rlib'): libs[entry['target']['name']]=Path(name)
     if not (work/'build').exists(): (work/'build').symlink_to(root/'apple/tool/src/build')
+    mod=work/'apple/tool/src/build'
+    mod.mkdir(parents=True,exist_ok=True)
+    if not (work/'apple/world').exists(): (work/'apple/world').symlink_to(root/'apple/world')
+    for f in ('world_tests.rs','world_audit.rs','world_audit_tests.rs'):
+        (mod/f).write_bytes((work/'build'/f).read_bytes())
+    (mod/'world.rs').write_bytes((work/'build/world.rs').read_bytes()+Path('oracle/observe.rs').read_bytes())
     (work/'reference.rs').write_bytes(Path('oracle/reference.rs').read_bytes())
     (work/'harvest.rs').write_bytes(Path('oracle/harvest.rs').read_bytes())
     env['CARGO_MANIFEST_DIR']=str(root/'apple/tool')
@@ -82,6 +89,17 @@ def rust():
     for name in ['toml','serde_json','tempfile']:
         cmd+=['-L','dependency='+str(libs[name].parent),'--extern',name+'='+str(libs[name])]
     run(cmd)
+    if mode==['adapter']:
+        import shutil
+        for file in ['world_audit.rs','bridge.rs','world_target.rs']:
+            shutil.copyfile(Path('oracle/adapter')/file,mod/file)
+        shutil.copyfile(work/'abi/world.rs',mod/'bindings.rs')
+        (mod/'world.rs').write_text(Path('oracle/adapter/world.rs').read_text()+Path('oracle/adapter/archive.rs').read_text())
+        original=Path('oracle/reference.rs').read_text().split('mod subject;')[0]
+        (work/'reference.rs').write_text(original+'mod world;\n#[path="apple/tool/src/build/world_target.rs"] mod world_target;\n')
+        run(cmd)
+        print(run(['./reference','world::world_audit::','--test-threads=1']))
+        sys.exit()
     if mode==['bench']:
         import resource
         out=run(['./reference','bench::','--nocapture','--test-threads=1'])
@@ -93,7 +111,7 @@ def rust():
         print(json.dumps(result))
         Path('bench.json').write_text(json.dumps(result,indent=2)+'\n')
         sys.exit()
-    out=run(['./reference' ,'harvest::','--nocapture','--test-threads=1'])
+    out=run(['./reference','harvest','--nocapture','--test-threads=1'])
     print(out[out.rindex('test result:'):])
     rows=[x.split('VECTOR',1)[1] for x in out.splitlines() if 'VECTOR' in x]
     return '\n'.join(sorted(rows))+'\n',[' '.join(args),'rustc --edition=2021 -O --test reference.rs (Cargo dependencies)','./reference']
@@ -104,6 +122,8 @@ def main():
     if mode==['replay']:
         rows=list(map(json.loads,path.read_text().splitlines()))
         return test(src+replay(rows),len(rows))
+    for a,b in json.loads(Path('oracle/faults.json').read_text()):
+        assert a in src,a
     (work/'world.lsrk').write_text(src)
     build=compile_k('world.lsrk','--static-lib','libworld.a','--emit-abi','abi')
     print(build,flush=True)
@@ -117,14 +137,14 @@ def main():
     test(src+tests,len(rows))
     (work/'portable.lsrk').write_text(src+tests.replace('pub fn test_', '@export_abi\npub fn test_'))
     wasm=compile_k('portable.lsrk','--target=wasm32','--wasm-ld-arg=-zstack-size=2097152','-o','world.wasm')
-    print(run(['node',Path('oracle/wasm.js').resolve(),'world.wasm',str(len(rows))]))
-    mutations=[('>=13','>13'),('return ok','return false'),('b"aarch64-apple-darwin"): return 3','b"aarch64-apple-darwin"): return 0'),('a<ranges.read','a<=ranges.read'),('hits==8','hits==7'),('if not mount or not close','if mount or not close'),('if found.len==0','if found.len==1'),('stop-start<=10','stop-start<10'),('var baked=found','var baked=false'),('c==12 or c==13','c==11 or c==13'),('s: b".assets"','s: b".shaders"')]
+    print(run(['node',Path('oracle/wasm.js').resolve(),'world.wasm',str(tests.count('pub fn test_at_world_'))]))
+    mutations=json.loads(Path('oracle/faults.json').read_text())
     for a,b in mutations:
-        assert a in src
+        print('Mutating',repr(a),flush=True)
         test(src.replace(a,b,1)+tests,len(rows),True)
     result=dict(compiler_pin=env['K_PIN'],compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
         exact3_pin=env['EXACT3_PIN'],host=platform.platform(),rustc=run(['rustc','--version']).strip(),
         rung1=[build,wasm],rung2=dict(commands=commands+['laser test test.lsrk','node oracle/wasm.js world.wasm','laser test test.lsrk for each mutant'],
-        vectors=len(rows),passed_per_arm=len(rows),arms=['optimized','sanitized','Pilot','wasm32'],mutations=mutations),rung3=dict(claimed=False))
+        vectors=len(rows),private_cases=tests.count("pub fn test_at_world_")-len(rows),passed_per_arm=tests.count("pub fn test_at_world_"),arms=['optimized','sanitized','Pilot','wasm32'],mutations=mutations),rung3=dict(claimed=False))
     Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')
 main()

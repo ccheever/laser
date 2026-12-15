@@ -11,3 +11,15 @@ vendor/toml/reader.lsrk
 vendor/toml/diagnostic.lsrk
 vendor/toml/render.lsrk
 policy.lsrk
+vendor/base/radix.lsrk
+vendor/base/pull.lsrk
+vendor/base/json.lsrk
+manifest.lsrk
+target.lsrk
+headers.lsrk
+emit.lsrk
+recipes.lsrk
+table.lsrk
+walk.lsrk
+archive.lsrk
+refusal.lsrk

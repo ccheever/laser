@@ -6,7 +6,8 @@ if [[ -n ${LANE_ROOT:-} ]]; then
     export RUST_TREE="${RUST_TREE:-$LANE_ROOT/rust}"
 fi
 export CARGO_PROFILE_RELEASE_LTO=false CARGO_NET_OFFLINE=true
-export TMPDIR="${CARGO_TARGET_DIR:?}/world"
+export TMPDIR="${CARGO_TARGET_DIR:?}/${WORLD_WORK:-world}"
+if [[ -n ${KMUTATE_ROOT:-} ]]; then export TMPDIR="$CARGO_TARGET_DIR/mutant-world"; ulimit -t 40; fi
 mkdir -p "$TMPDIR"
 if [[ $(uname) == Darwin ]]; then
     sdk=com.apple.pkg.CLTools_SDK_macOS_LMOS

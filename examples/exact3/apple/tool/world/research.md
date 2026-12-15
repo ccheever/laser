@@ -26,3 +26,18 @@ The first reference test link also needed panic=unwind for test crates.
 The initial asset-admission benchmark includes the Rust error allocation
 and a second conversion to a String, while K writes to a borrowed buffer.
 It is a boundary baseline only. No adoption inference.
+
+## Build and target
+
+The next slice uses the same 16-word TOML provider to search dependencies
+and rebase patches. The manifest projection retains the last decoded key
+before filtering non-string values. The renderer, world-table, hook,
+header and Darwin argument writers compare complete output bytes. The
+target job retains debug and snapshot bits across a short-buffer retry.
+The first private test incorrectly expected a growth refusal to consume
+its completion. The corrected test requires the identity to remain live
+only for that retry. The first integrated overlay passed all 23 original
+world tests and both nested generated-table mount tests. That overlay
+used Rust stage control. The new archive job and source walk need a
+fresh run. The first macOS dependent pass counted 128 passed and 77
+ignored. These are interim observations only.

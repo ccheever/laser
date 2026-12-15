@@ -14,6 +14,12 @@
       "command": "laser build portable.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=2097152 -o world.wasm",
       "approved": 1589,
       "residual": 813
+    },
+    {
+      "command": "laser build world.lsrk --release --lean --static-lib libworld.a --emit-abi abi",
+      "approved": 2158,
+      "residual": 1239,
+      "scope": "expanded job graph"
     }
   ],
   "rung2": {
@@ -78,7 +84,8 @@
         "s: b\".assets\"",
         "s: b\".shaders\""
       ]
-    ]
+    ],
+    "scope": "audit checkpoint"
   },
   "rung3": {
     "claimed": false

@@ -59,17 +59,37 @@ pub(super) fn audit_object_bytes(s:&[u8],excluded:&[Range<usize>],markers:&[&str
     k::bytes(|d|k::at_world_audit(s,&ranges,&names,d)).map(drop)
 }
 pub(super) fn derive_world_dev_markers(dirs:&[PathBuf])->Vec<String>{
-    let mut stack:Vec<_>=dirs.iter().map(|p|p.join("src")).collect();
+    use std::os::unix::ffi::{OsStrExt,OsStringExt};
+    let mut entries=k::frame(dirs.iter().map(|p|p.as_os_str().as_bytes()));
+    let mut pending=vec![];
     let mut files=vec![];
-    while let Some(dir)=stack.pop(){
-        if let Ok(entries)=fs::read_dir(dir){
-            for entry in entries.flatten(){
-                let p=entry.path();
-                if p.is_dir(){stack.push(p)}
-                else if p.extension().is_some_and(|ext|ext=="rs"){
-                    if let Ok(s)=fs::read(p){files.push(s);}
-                }
-            }
+    let mut job=[0u64;17];
+    job[0]=1;
+    let mut c=[0;8];
+    loop{
+        let data=k::bytes(|d|k::at_world_walk(&mut job,&c,&pending,&entries,d)).unwrap();
+        if job[11]==0 {break;}
+        c=[0;8];
+        c[..4].copy_from_slice(&job[9..13]);
+        let a=job[14] as usize;
+        let b=a+job[15] as usize;
+        let path=PathBuf::from(std::ffi::OsString::from_vec(data[a..b].to_vec()));
+        pending=data[b..].to_vec();
+        entries.clear();
+        match job[11] {
+            12=>match fs::read_dir(path){
+                Ok(list)=>for item in list.flatten(){
+                    let p=item.path();
+                    entries.push(p.is_dir() as u8);
+                    entries.extend(k::frame([p.as_os_str().as_bytes()]));
+                },
+                Err(_)=>c[5]=1
+            },
+            8=>match fs::read(path){
+                Ok(s)=>files.push(s),
+                Err(_)=>c[5]=1
+            },
+            _=>unreachable!()
         }
     }
     let data=k::frame(&files);
