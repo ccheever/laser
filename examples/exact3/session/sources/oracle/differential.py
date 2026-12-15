@@ -10,6 +10,11 @@ from adapter.install import authored, provenance
 def compare(run,tree,target,dest):
     resource.setrlimit(resource.RLIMIT_CORE,(0,resource.getrlimit(resource.RLIMIT_CORE)[1]))
     examples=tree/"session/examples"
+    # The stock crate does not export advance_graph or contract_revision.
+    # Load its unmodified module in the oracle for those two observations.
+    body=(tree/"session/src/lib.rs").read_text()
+    start=body.index("pub(crate) fn digest(")
+    (examples/"private_digest.rs").write_text(body[start:body.index("\n}",start)+2]+"\n")
     files={}
     for name,replace in (("authored",authored),("provenance",provenance)):
         src=replace((tree/f"session/src/{name}.rs").read_text())

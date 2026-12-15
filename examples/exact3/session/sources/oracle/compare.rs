@@ -1,5 +1,8 @@
 #![allow(dead_code)]
 mod authored;
+#[path = "../src/authored.rs"]
+mod private;
+include!("private_digest.rs");
 mod fixture;
 mod manifest;
 mod provenance;

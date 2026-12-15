@@ -38,7 +38,11 @@ fn verify(dir: &Path, engine: &CoreEngine) {
     let shift = stock::Shift::new(file, before, &after, range);
     let moved =
         a::Shift::new(file, before, &after, range).with_graph(Some(("one".into(), "two".into())));
-    assert_eq!(moved.advance_graph("one"), "two");
+    let reference = crate::private::Shift::new(file, before, &after, range)
+        .with_graph(Some(("one".into(), "two".into())));
+    for label in ["one", "other", ""] {
+        assert_eq!(moved.advance_graph(label), reference.advance_graph(label));
+    }
     let mut candidate = id.clone();
     shift.apply(&mut id).unwrap();
     moved.apply(&mut candidate).unwrap();
@@ -102,6 +106,28 @@ fn verify(dir: &Path, engine: &CoreEngine) {
     assert_eq!(r.name_at(&badge), Some("example/badge.contract"));
     assert_eq!(r.name_at(&badge), k.name_at(&badge));
     assert_eq!(r.revision(), k.revision());
+    let mut contracts = crate::private::Sources::read(dir).unwrap();
+    let mut live = k;
+    for (name, content) in [
+        ("app.forma", "style"),
+        ("x.contract", "extra"),
+        ("app.contract", "again"),
+        ("a.json", "[]"),
+    ] {
+        contracts.accept(name, content);
+        live.accept(name, content);
+        assert_eq!(contracts.contract_revision(), live.contract_revision());
+    }
+    let root = dir.canonicalize().unwrap();
+    let update = vec![(
+        badge,
+        "component Badge\n  view\n    text \"Changed\"\n".to_owned(),
+    )];
+    let expected =
+        crate::private::Sources::read_contracts(&root, &update, |e| e.to_string()).unwrap();
+    let observed = a::Sources::read_contracts(&root, &update, |e| e.to_string()).unwrap();
+    assert_eq!(expected.revision(), observed.revision());
+    assert_eq!(expected.local_imports(), observed.local_imports());
     let mut found = 0;
     for col in [None, Some(0), Some(5), Some(7), Some(10), Some(12)] {
         let q = SourcePosition {
