@@ -119,6 +119,8 @@ def malformed(data,error):
     return f'cl_expressions_diagnostic_check(data: {literal(bytes.fromhex(data))}, expected: {literal(error)})'
 def replay(data):
     tests=(oracle/'replay.lsrk').read_text()
+    for repro in sorted((root/'repro').glob('*.lsrk')):
+        tests+='\n'+repro.read_text()
     counts={}
     for line in data.splitlines():
         tag,*fields=line.split('\t')
@@ -183,11 +185,6 @@ print(log[-240:],flush=True)
 passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
 assert total==passed>0
 if mode==['replay']: sys.exit(0)
-if mode==['full']:
-    # Two mutation replays beside the two Cargo jobs. All edits are in
-    # kmutate's own copy. Neither workload writes the other's inputs.
-    mutations=subprocess.Popen([sys.executable,'-B',str(oracle/'check.py'),'mutate'])
-
 native='build expressions.lsrk --release --lean --static-lib libexpressions.a --emit-abi abi'
 run('native',laser,*native.split())
 from adapter.run import integrate,bench
@@ -210,6 +207,11 @@ for name in re.findall(r'pub fn (test_cl_expressions_\w+)\(',suite):
     wasm+=['--wasm-export','laser_'+name]
 run('wasm',laser,*wasm)
 print(run('wasm_test','node',oracle/'wasm.js',str(total)),flush=True)
+if mode==['full']:
+    # Two mutation replays beside the two Cargo jobs. All edits are in
+    # kmutate's own copy. Neither workload writes the other's inputs.
+    mutations=subprocess.Popen([sys.executable,'-B',str(oracle/'check.py'),'mutate'])
+
 faults=[('modules[j]!=0 or','modules[j]==0 or'),('size+i\n','size+i+1\n'),('b"title text url files "', 'b"url text title files "')]
 faults.extend([
     ('if budget.steps>=32768:', 'if budget.steps>32768:'),
@@ -220,13 +222,19 @@ faults.extend([
     ('and want==2 and same_entity', 'and want==2 and not same_entity'),
     ('if body>=rows.len/5 or rows[body*5]<32:', 'if body>=rows.len/5 or rows[body*5]<=32:'),
 ])
-for i,(old,new) in enumerate(faults):
-    assert body.count(old)==1
-    (work/'fault.lsrk').write_text(prefix+body.replace(old,new)+'\n'+tests)
-    p=subprocess.run([laser,'test','fault.lsrk'],cwd=work,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-    (work/f'fault{i}.log').write_text(p.stdout)
-    assert p.returncode and 'FAIL test_cl_expressions_' in p.stdout,p.stdout[-300:]
-    print('rejected',i+1,old.strip(),flush=True)
+try:
+    for i,(old,new) in enumerate(faults):
+        assert body.count(old)==1
+        (work/'fault.lsrk').write_text(prefix+body.replace(old,new)+'\n'+tests)
+        p=subprocess.run([laser,'test','fault.lsrk'],cwd=work,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        (work/f'fault{i}.log').write_text(p.stdout)
+        assert p.returncode and 'FAIL test_cl_expressions_' in p.stdout,p.stdout[-300:]
+        print('rejected',i+1,old.strip(),flush=True)
+    if mode==['full']:
+        integrated=integrate(work,run)
+finally:
+    if mode==['full']:
+        result=mutations.wait()
 ev=dict(base_snapshot=snapshot.name,base_checked=modules,unique_declarations=len(names),host=platform.platform(),pins=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN']),
         rust=run('rust','rustc','--version').strip(),
         compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
@@ -237,10 +245,7 @@ ev=dict(base_snapshot=snapshot.name,base_checked=modules,unique_declarations=len
 ev['rung2']['generated_static_values']=dict(command='rustc -O oracle/generated.rs && ./generated',seed=1243,accepted=accepted,refused=refused)
 print(ev['rung1'],counts,flush=True)
 if mode==['full']:
-    try:
-        ev['rung3']=integrate(work,run)
-    finally:
-        result=mutations.wait()
+    ev['rung3']=integrated
     assert result==0,'unaccounted mutations'
     ev['rung2']['kmutate']=json.loads((work/'samples/results.json').read_text())
     ev['rung2']['commands'].append('kmutate static_data.lsrk --root . --run <constant and error vector replay>')
@@ -248,7 +253,7 @@ if mode==['full']:
     ev['rung2']['commands'].append('kmutate tagged_enums.lsrk --root . --run <enum vector replay>')
     ev['rung2']['commands'].append('kmutate stmts.lsrk --root . --run <statement vector replay>')
     ev['rung2']['commands'].append('kmutate shape_types.lsrk --root . --run <shape vector replay>')
-    ev['rung2']['commands'].append('kmutate each private file --max 4 --seed 1243 with laser test trial.lsrk')
+    ev['rung2']['commands'].append('kmutate each private file --max 4 --seed 1243 --jobs 2 with laser test trial.lsrk')
 report=json.dumps(ev,indent=2)+'\n'
 (work/'evidence.json').write_text(report)
 if mode==['full']: (root/'evidence.json').write_text(report)
