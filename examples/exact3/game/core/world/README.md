@@ -50,7 +50,7 @@ postorder for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 17,362 lines of oracle code include the Rust observers, K replay driver,
+Its 17,405 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. The current runtime
@@ -666,6 +666,14 @@ type name at the split for missing, borrowed and read-only resources.
 Immutable content uses its registered name. A zero length refuses
 an inconsistent request before touching the buffer. The runtime
 adapter retains Rust's panic payload type and forwards the text.
+
+When gs_listed_slot reports an absent list, gc_resource_unlisted
+formats the complete registration hint. Pass the type name plus
+128 bytes of output space. The delivery flag omits the type name.
+The [observer](oracle/resource_text/observe.rs) tries both read
+methods, mutable access and insertion. A fifth case passes the
+empty release name directly to Store. Each K call first gets a
+loan one byte too short and then an exact fit.
 
 The [restore replay](oracle/scratch_restore/replay.lsrk) uses the same
 Example steps for the two original games and the loaded game. It

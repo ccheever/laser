@@ -1411,3 +1411,26 @@ error: could not compile `exact-game-physics-kinematic` (test "allocations") due
 ```
 
 Keep the merged gc_projection_ prefix on the Store projection.
+
+## 19:38 UTC merge at 7ed7c602af
+
+No new shared requests. The 19:18 integrated adapter passed 887
+Core tests with 19 ignored and 16 Drift tests. It rejected 57
+gc_ bypasses and 69 Delivery skips. That lead scan missed the
+Store lookup. The next revision requires both gs_listed_slot
+and gs_allocator_matches and detects lowercase ABI entries
+regardless of the provider prefix.
+
+### Pages
+
+The same 13:38 snapshot also failed to compile the kinematic
+library test. Its final link assertion was the following.
+
+```text
+error: could not compile `exact-game-physics-kinematic` (lib test) due to 1 previous error
+pages/oracle/evidence.py, line 57
+    assert len(names)==54 and set(names)<=set(linked)
+AssertionError
+```
+
+This still refers to the projection before the symbol prefix fix.

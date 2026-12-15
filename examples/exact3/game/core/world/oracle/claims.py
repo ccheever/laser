@@ -218,6 +218,8 @@ if 'string_resources' in proof['2']:
         notes + ' K owns retained String values, encoding and digests in a specialized replay.')
 if 'resource_refusals' in proof['2']:
     paths, notes = changes['src/resources.rs']
+    if 'gc_resource_unlisted' in proof['3']['adapter_bypasses_refused']:
+        notes += ' K reports the absent registration list.'
     changes['src/resources.rs'] = (paths + ' resource_text.lsrk', notes + ' K formats access refusals.')
 for row in rows:
     path = row['rust_path']

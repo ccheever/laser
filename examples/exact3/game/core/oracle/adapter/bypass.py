@@ -146,6 +146,8 @@ for name in sorted(sites):
         test = 'resource_seals'
     if name in ('gc_world_missing', 'gs_allocator_matches'):
         test = 'required_components'
+    if name == 'gc_resource_unlisted':
+        test = 'resource_refusals'
     assert test
     os.environ['GC_OMIT'] = name
     status = invoke(name, '--exact', test)

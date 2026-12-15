@@ -1626,3 +1626,14 @@ The native World archive approved 1,025/1,938. The 37 control
 tests passed with one ignored and all 60 skips failed, including
 the two Store calls. Changing the scanner from two known prefixes
 to all lowercase entries produced the same 60 failures.
+
+[observed] The missing-list check ran four public resource
+accesses and a Store lookup with the empty name used in release
+Wasm. The 16 refusals now include these five and eleven earlier
+guard failures. Two three-arm tests passed and the 9,725-byte
+Wasm driver matched 2,452 bytes with 55/97 approved. All 20
+targeted edits failed. The native World archive approved
+1,030/1,943. Of 38 controls one was ignored and the rest passed.
+All 61 adapter bypasses failed, including gc_resource_unlisted.
+The empty name comparison models the release input to Store.
+The Rust game itself ran on native.

@@ -445,11 +445,14 @@ break_edits = [line.split()[1] for line in Path('pending_breaks/mutations.log').
 assert len(set(break_edits)) == len(break_edits) == 14
 reasons = Path('resource_text/observed.txt').read_text().splitlines()
 assert reasons == (root/'oracle/resource_text/observed.txt').read_text().splitlines()
+assert len(reasons) == 16 and sum(line.startswith('5 ') for line in reasons) == 4
+assert sum(line.startswith('6 ') for line in reasons) == 1
+assert '2/2 passed' in Path('resource_text/tests.log').read_text()
 resource_text_size = Path('resource_text/reasons.bin').stat().st_size
 assert f'Wasm matched {resource_text_size} refusal trace bytes' in Path('resource_text/wasm.log').read_text()
 resource_text_edits = [line.split()[1] for line in Path('resource_text/mutations.log').read_text().splitlines()
                   if line.startswith('rejected ')]
-assert len(set(resource_text_edits)) == len(resource_text_edits) == 12
+assert len(set(resource_text_edits)) == len(resource_text_edits) == 20
 attribution = Path('attribution/observed.txt')
 assert attribution.read_bytes() == (root/'oracle/attribution/observed.txt').read_bytes()
 buffer_name, leak_name, tick, used, rendered = attribution.read_text().splitlines()
@@ -669,6 +672,7 @@ assert digest('bypass/factories.txt') == digest('construct/factories.txt')
 assert bypasses['gc_staging_bounds']
 for operation in ('set','swap','cache'):
     assert bypasses[f'gc_cell_{operation}'] == 'resource_cells'
+assert bypasses['gc_resource_unlisted'] == 'resource_refusals'
 assert bypasses['gc_seal_claim'] == 'resource_seals'
 assert bypasses['gc_resource_write_claim'] == 'failed_clone'
 assert bypasses['gc_scratch_epoch'] == 'scratch_epochs'
