@@ -23,10 +23,16 @@ def compare(d,rust,deps,run):
     log=run(root/'probe')
     print(log,flush=True)
     result={}
+    refusals=None
     for line in log.splitlines():
+        if line.startswith('table validation refusals '):
+            refusals=int(line.split()[-1])
+            continue
         name,count,killed=line.split()
         assert name not in result and int(killed)>0
         result[name]=dict(compared=int(count),skip_refused=int(killed))
     entries=Path('oracle/parsers').read_text().split()
     assert entries and all(result[e]['compared']>=1_000_000 for e in entries)
+    assert refusals and refusals<result['table_validate']['compared']
+    result['table_validate']['refusals']=refusals
     return result

@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import platform
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -58,19 +59,32 @@ def read_group(name,row,group):
         assert item["rung"] in ("0","1","2","3","4")
         lines[item["rung"]]+=int(item["rust_lines"])
     stats["rust_lines_by_rung"]=lines
-    if name in ("checks","sources"):
+    if name in ("checks","sources","editing"):
         assert data["compiler_pin"]==os.environ["K_PIN"]
         assert data["rust_pin"]==os.environ["EXACT3_PIN"]
         stats.update(rung1=data["rung1"],rung2={k:v for k,v in data["rung2"].items() if k not in ("commands","rejected")},
                      seeds_rejected=len(data["rung2"]["rejected"]))
+    if name=="carriers":
+        assert data["compiler_pin"]==os.environ["K_PIN"] and data["rust_pin"]==os.environ["EXACT3_PIN"]
+        stats.update(lean={key:data["rung1"][key] for key in ("native64","wasm32")},
+                     passed=data["rung2"]["passed"],seeds_rejected=len(data["rung2"]["rejected"]),
+                     wasm=data["rung2"]["wasm"],generated=data["rung2"]["generated"])
     if name=="archive":
         assert data["compiler_pin"]==os.environ["K_PIN"] and data["rust_pin"]==os.environ["EXACT3_PIN"]
         stats.update(lean={key:data["rung1"][key] for key in ("approved","residual")},
                      passed=data["rung2"]["tests"],seeds_rejected=len(data["rung2"]["rejected"]),
-                     wasm=data["wasm32"]["passed"])
+                     wasm=data["wasm32"]["passed"],generated=data["rung2"]["generated"])
+        stats["rung3"]={pkg:{key:data["rung3"][pkg][key] for key in
+            ("passed","failed","ignored","only_with_k","only_in_stock")}
+            for pkg in ("exact-session","exact-session-host-engine")}
     if name=="waits":
         assert data["compiler"]==os.environ["K_PIN"] and data["exact3"]==os.environ["EXACT3_PIN"]
-        stats.update(lean=data["lean"],tests=data["tests"],vectors=data["vectors"])
+        portable=data["rung2"]["portable"]
+        stats.update(lean=portable["lean"],tests=portable["tests"],
+                     mutations=data["rung2"]["mutations"]["files"],
+                     vectors=data["rung2"]["native"]["native"],
+                     rung3={key:data["rung3"][key] for key in
+                            ("passed","failed","ignored","new_failures","missing_stock_failures")})
     if name=="checks":
         stats["adapter_groups"]=data["rung3"].get("joined_groups",["checks"])
         for phase in ["stock","rung3"]:
@@ -83,11 +97,14 @@ def read_group(name,row,group):
 def prepare(name,library):
     # Other groups own their evidence. Reproduce in a separate scratch
     # directory and preserve the original bytes for the next merge.
-    if name in ("checks","sources"):
+    if name in ("checks","sources","editing"):
         return Path(name)
     root=library/"exact3/session"
     root.mkdir(exist_ok=True,parents=True)
     shutil.copyfile("types.lsrk",root/"types.lsrk")
+    if name=="carriers":
+        (root/"checks").mkdir(exist_ok=True)
+        shutil.copyfile("checks/environment.sh",root/"checks/environment.sh")
     for item in Path("..").iterdir():
         if item.name!="session" and not (root.parent/item.name).exists():
             (root.parent/item.name).symlink_to(item.resolve())
@@ -97,7 +114,7 @@ def prepare(name,library):
 def group_env(name):
     env=os.environ.copy()
     env.pop("SES_JOINED",None)
-    if name not in ("checks","sources"):
+    if name not in ("checks","sources","editing"):
         out=Path(env["CARGO_TARGET_DIR"])/"groups"/name
         out.mkdir(exist_ok=True,parents=True)
         env["CARGO_TARGET_DIR"]=str(out)
@@ -153,7 +170,19 @@ def check(rows,mode,library):
             if mode=="all":
                 prev=path.stat().st_mtime_ns if path.exists() else None
                 env=group_env(name)
-                if name=="checks" and build["ok"] and "sources" in landed:
+                if name in ("archive","waits"):
+                    # Share an unmodified stock control with the same browser
+                    # dependency as the lead. Only the scratch tree gets a link.
+                    browser=runpy.run_path("checks/oracle/adapter/browser.py")
+                    tree=Path(env["RUST_TREE"])
+                    if browser["cached"](tree):
+                        control=library/"stock"
+                        if not control.exists():
+                            shutil.copytree(tree,control,symlinks=True,
+                                ignore=shutil.ignore_patterns(".git","target"))
+                            browser["browser"](control)
+                        env["RUST_TREE"]=str(control)
+                if name=="checks" and build["ok"] and all(n in implementations for n in ("archive","sources","editing")):
                     env["SES_JOINED"]=str(library)
                 print("Checking",name,flush=True)
                 status=subprocess.call([str((group/"check.sh").resolve())],env=env)

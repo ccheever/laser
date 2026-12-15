@@ -1,0 +1,27 @@
+"""Run on the actual joined source, including generated declarations."""
+import re,collections
+from pathlib import Path
+
+def audit(src):
+    names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner|enum|type) (\w+)',src)
+    dup=[n for n,k in collections.Counter(names).items() if k!=1]
+    assert not dup,dup
+    dynamic=[needle.strip() for needle in re.findall(r'\.eq_at\([^,]+,\s*([^)]*)\)',src)
+             if not needle.lstrip().startswith('b"')]
+    assert dynamic==['name'],dynamic
+    assert 'test_web_controls_dynamic_needle' in Path('oracle/private.lsrk').read_text()
+    assert not re.search(r'\bf32\b|Slice\[i64\]',src)
+    arrays=re.findall(r'FixedArray\[(\w+),\s*(\d+)\]',src)
+    return dict(declarations=len(names),variable_needles=dynamic,local_arrays=arrays)
+
+def vendor(root):
+    base=Path('../../base/snapshot')
+    version=max(p.name for p in base.iterdir() if p.name.isdigit())
+    names=[]
+    for p in sorted(root.rglob('*.lsrk')):
+        path=p.relative_to(root)
+        assert path.parts[0]==version and p.read_bytes()==(base/path).read_bytes(),p
+        names.append(str(path))
+        print(p,'matches base',version,flush=True)
+    assert names
+    return version,names

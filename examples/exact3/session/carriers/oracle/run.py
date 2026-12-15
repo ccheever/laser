@@ -84,7 +84,7 @@ def suite():
     stage["events"]=len(trace.splitlines())-trace.count("#")
     code=sources()+"\n"+replay(v)+trace_tests(trace)+Path("oracle/startup_tests.lsrk").read_text()
     (build/"tests.lsrk").write_text(code)
-    result=json.loads(run(laser,"test","tests.lsrk","--json"))
+    result=json.loads(run(laser,"test","tests.lsrk","--pilot-fuel","200000000","--json"))
     assert result["ok"] and result["passed"]==code.count("pub fn test_")
     assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     stage.update(passed=result["passed"],arms=result["arms"])
@@ -97,10 +97,20 @@ def suite():
     stage["generated"]=dict(valid=valid,invalid=invalid)
     assert valid+invalid==1000000
     (build/"seed.lsrk").write_text(code.replace("state&7","state&3"))
-    assert json.loads(run(laser,"test","seed.lsrk","--json",expect=False))["failed"]>0
+    assert json.loads(run(laser,"test","seed.lsrk","--pilot-fuel","200000000","--json",expect=False))["failed"]>0
     stage["rejected"]=["post twice"]
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__":
     compile_k()
     if sys.argv[1:]!=["build"]: suite()
+    if not sys.argv[1:]:
+        from adapter.integration import integrated
+        # The test-only unmatched seed lives outside the product module.
+        overlay=build/"adapter"
+        overlay.mkdir(exist_ok=True)
+        for f in ("types.lsrk","text.lsrk"):
+            shutil.copy(build/f,overlay)
+        (overlay/"channel.lsrk").write_text(sources()+"\n"+Path("oracle/seed_hook.lsrk").read_text())
+        run(laser,"build","channel.lsrk","--lean","--release","--emit-abi",".","--static-lib","libcarrier.a",cwd=overlay)
+        if not integrated(tree,overlay,evidence): raise SystemExit(1)

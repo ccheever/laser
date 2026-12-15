@@ -1,12 +1,16 @@
 # Mutate only the generated test workspace, then regenerate it before integration.
 python3 oracle/adapter/prepare.py
 python3 oracle/adapter/skip.py | tee "$S/skipped.log"
-if (cd "$S/adapter" && cargo test --offline --locked --test zz_abi audit_live_order -- --exact) > "$S/control.log" 2>&1; then
+tests=(audit_live_order audit_recursive_validation audit_access_guard)
+if (cd "$S/adapter" && cargo test -p exact-core-eval --offline --locked --lib --test zz_abi --no-fail-fast -- --exact --test-threads=1 "${tests[@]}") > "$S/control.log" 2>&1; then
   echo 'The check accepted a facade that never called K' >&2
   exit 1
 fi
-grep -q '^test audit_live_order .* FAILED' "$S/control.log" && grep -q 'expected strict order' "$S/control.log" || {
-  tail -30 "$S/control.log"
-  exit 1
-}
+for test in "${tests[@]}"; do
+  grep -q "^test $test .* FAILED" "$S/control.log" || { tail -40 "$S/control.log"; exit 1; }
+done
+for reason in 'expected strict order' 'recursive mismatch' 'missing access refusal'; do
+  grep -q "$reason" "$S/control.log" || { tail -40 "$S/control.log"; exit 1; }
+done
 echo 'refused skip-K facade' | tee -a "$S/skipped.log"
+printf 'refused %s\n' "${tests[@]}" | tee -a "$S/skipped.log"

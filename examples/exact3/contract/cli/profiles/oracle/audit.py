@@ -23,8 +23,8 @@ def stage(module,prefix='audit_'):
         'terminal':('columns walk terminal',suite(3)),
         'share':('walk share picker',suite(2)),
         'picker':('walk share picker',suite(2)+suite(5)),
-        'watch':('columns walk watch',suite(4)),
-        'compile_watch':('columns walk watch compile_watch',(Path('oracle/protocol.lsrk')).read_text()+suite(4)+suite(6))
+        'watch':('columns walk watch',suite(4)+suite(0)+Path('oracle/plain.lsrk').read_text()),
+        'compile_watch':('columns walk watch compile_watch',(Path('oracle/protocol.lsrk')).read_text()+suite(4)+suite(6)+suite(9))
     }
     names,tests=groups[module]
     src='\n'.join(Path(n+'.lsrk').read_text() for n in names.split())

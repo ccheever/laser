@@ -31,17 +31,32 @@ pub fn cp_session_command_order(answers: Slice[u64], edit ids: Slice[u32]) -> u6
 
 fn cp_session_drain_answers(edit rows: Arena[u64], edit drained: Arena[u64], first: u32, answers: Slice[u64], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
+	return cp_session_ordered_drain(edit rows:, edit drained:, first:, query: b"", mode: 2, answers:, order: false, edit msg:)
+
+fn cp_session_ordered_drain(edit rows: Arena[u64], edit drained: Arena[u64], first: u32, query: Slice[u8], mode: u64, answers: Slice[u64], order: bool, edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if mode>2 or base_validate(query)!=as_u64(query.len): return 8
 	var positions: Arena[u32]=arena_new(0)
 	let size=rows.len
 	var pos=first
 	while pos<size:
 		if not positions.push(pos): return 6
 		pos+=cp_session_width(rows.at(pos))
-	if positions.len!=answers.len: return 8
+	if order and positions.len>=msg.len: return 8
 	var taken: Arena[u32]=arena_new(0)
 	var kept: Arena[u32]=arena_new(0)
-	let status=cp_session_partition(answers:, edit taken:, edit kept:)
-	if status!=0: return status
+	if mode==2:
+		if positions.len!=answers.len: return 8
+		let status=cp_session_partition(answers:, edit taken:, edit kept:)
+		if status!=0: return status
+	else:
+		if answers.len!=0: return 8
+		let n=positions.len
+		for i in 0..<n:
+			if mode==0 or cp_session_match(rows:, start: positions.at(i), key: query):
+				if not taken.push(i): return 6
+			else:
+				if not kept.push(i): return 6
 	let mark=drained.len
 	let count=taken.len
 	for j in 0..<count:
@@ -65,5 +80,44 @@ fn cp_session_drain_answers(edit rows: Arena[u64], edit drained: Arena[u64], fir
 			rows[dst]=word
 			dst+=1
 	while rows.len>dst: rows.pop()
+	if order:
+		for i in 0..<count:
+			msg[1+i]=as_u64(taken.at(i))
+		for i in 0..<remaining:
+			msg[1+count+i]=as_u64(kept.at(i))
 	msg[0]=as_u64(count)
+	return 0
+
+// Each header gives a byte length and argument count, then the
+// argument words follow. Check the entire batch before making space.
+fn cp_session_enqueue(edit rows: Arena[u64], at: u32, names: Slice[u8], batch: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var total=as_u64(batch.len)
+	var i: u32=0
+	var offset: u32=0
+	while i<batch.len:
+		let size=as_u32(batch[i]>>32)
+		let argc=as_u32(batch[i])
+		i+=1
+		if size>names.len-offset or argc>batch.len-i: return 8
+		let name=names.tail(offset).take(size)
+		if base_validate(name)!=as_u64(size): return 8
+		total+=as_u64(cp_session_words(size))
+		i+=argc
+		offset+=size
+	if offset!=names.len: return 8
+	if as_u64(rows.len)+total>0xffffffff: return 6
+	if not cp_session_gap(edit rows:, at:, width: as_u32(total)): return 6
+	i=0
+	offset=0
+	var start=at
+	while i<batch.len:
+		let size=as_u32(batch[i]>>32)
+		let argc=as_u32(batch[i])
+		i+=1
+		let name=names.tail(offset).take(size)
+		let width=cp_session_put(edit rows:, key: name, args: batch.tail(i).take(argc), start:)
+		start+=width
+		i+=argc
+		offset+=size
 	return 0

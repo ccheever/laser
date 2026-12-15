@@ -50,3 +50,12 @@ test tabs::routes_tabs_script_cost ... FAILED
 test result: FAILED. 83 passed; 8 failed; 21 ignored; 0 measured; 0 filtered out; finished in 21.03s
 
 $SCRATCH/lead/webjoined.lsrk: K line 1751: mixed indentation. Use one tab or two spaces per level throughout the file
+
+The updated lead now includes the original lexer. Removed the tab copies.
+edits/vendor/syntax/cs_shared.lsrk: duplicate CS_NONE also defined in edits/vendor/syntax/shared.lsrk
+
+Current lead assembly with every landed group
+records/linked/private.lsrk: duplicate dg_boundary also defined in records/vendor/diag/record.lsrk
+
+First concurrent mutation sweep during a test edit
+kmutate: the command does not pass on the unchanged copy (exit 1 after 1 s); nothing was seeded

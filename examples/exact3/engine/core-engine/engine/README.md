@@ -205,10 +205,23 @@ can settle the initial request without reading the plan.
 
 ## Product links and refusal text
 
-ce_product_selection returns two bits. The low bit requests the host
-column. Otherwise retain the explicit style column. The second bit
+Pass the ordinal of the schema's host Column to ce_product_selection.
+Values 0 through 5 mean Web, Ios, Mac, Neutral, Material and Terminal.
+Other values return SC_NONE. The low bit requests the host column
+for styling. Otherwise retain the explicit style column. The second bit
 requests checked route links. Keep routing absent when it is clear.
-The column index for measurement always uses the host.
+The remaining bits give the measurement column from sc_column_index.
+It always uses the host, including when styling uses a different column.
+
+ce_configure borrows four bytes in order for native button sizing,
+rooted launch, back guards and portable symbols. Each byte must be
+zero or one. Pass operations 0 to 4 for sizing, setting rooted,
+opening rooted, selecting back guards and choosing portable symbols.
+For a build without canvas, use a zero placeholder for the last byte.
+On SC_NONE leave the engine unchanged. Otherwise publish these bytes
+before following the request. Zero completes the call, one forwards
+the sizing preference to the live session and two opens the supplied
+URL. A refused open keeps the newly set rooted bit.
 
 ce_engine_detail writes UTF-8 bytes without a terminator. Call with
 empty storage to size the output. A short loan is unchanged. SC_NONE

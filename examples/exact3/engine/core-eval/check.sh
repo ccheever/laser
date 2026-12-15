@@ -2,12 +2,14 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 source oracle/env.sh
+export CARGO_PROFILE_RELEASE_LTO=false
 python3 oracle/base.py | tee "$S/base.log"
 printf '%s\n' "${K_PIN:-${LASER_PIN:?}}" > "$S/compiler-pin"
 rustc --version > "$S/rust-version"
 source oracle/build.sh
 if [[ ${1:-} == build ]]; then exit; fi
 : "${RUST_TREE:?}"
+python3 oracle/proofs.py
 if [[ ${1:-} == bench ]]; then
   python3 oracle/harvest.py
   source oracle/run.sh bench
@@ -19,7 +21,7 @@ rustc --edition=2021 -O oracle/debug_table.rs -o "$S/debug_table"
 cmp debug_ranges.lsrk "$S/debug_ranges.lsrk"
 source oracle/collect.sh
 python3 oracle/corpus.py
-(cd "$S/ref" && cargo test --offline --locked --tests > "$S/rust-tests.log")
+(cd "$S/ref" && CE_FIELD_TRACE="$S/reference-fields" cargo test --offline --locked --tests > "$S/rust-tests.log")
 source oracle/run.sh
 "$LASER" verify "$S/ce.lsrk" --target=native64 --lean > "$S/verify.log"
 python3 oracle/replay.py text number quadratic rem lists record bounds wire calls routes traps link "fmt-*"
@@ -29,4 +31,5 @@ python3 -u oracle/mutate.py | tee "$S/fault.log"
 python3 oracle/guards.py | tee "$S/guards.log"
 source oracle/adapter/control.sh
 source oracle/adapter/run.sh
+cmp "$S/reference-fields" "$S/linked-fields"
 python3 oracle/evidence.py

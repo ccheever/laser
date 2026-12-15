@@ -79,3 +79,27 @@ and private output loans. It returns the original signed portion's
 length, offsets into the borrowed bytes, decoded digests and numeric
 fields, and key IDs and signatures in input order. Parsing alone
 does not attest to freshness, a root or a signature threshold.
+
+### Checkpoint verifier
+
+The signing group now checks an active envelope through
+xtc_trust_publish_verify_origin and exposes xtc_trust_publish_threshold
+for parsed signatures. See signing/README.md for the exact loans.
+Root identity and signature thresholds are checked here. Enforce
+metadata freshness and prior floors separately.
+
+## Archive handoff
+
+The coordinated branch at 74a884c05 includes the signing codec and
+has no additional group directory or shared-type request. I took
+archive in bb7a9e77e. It ties with client and origin at two direct
+dependents and owns the part-selection table transport needs. The
+published paths and shared declarations remain unchanged.
+
+### Part selection
+
+The archive implementation replaces the temporary parts_for table.
+Transport retains the required core and unfiltered case and calls
+xtc_parts_wants for each other selection. The archive installer uses
+that same predicate to form an ordered list of component IDs. Nothing
+in the published role or record layouts changed.

@@ -1,0 +1,86 @@
+// Adoption preserves physical tails beyond the published end.
+// Zero denotes a writer that did not take an open file.
+@export_abi
+pub fn sw_publish_end(physical, committed: u64) -> u64:
+	if physical>committed: return physical
+	return committed
+
+@export_abi
+pub fn sw_publish_open(current: u64, file: u32) -> u64:
+	if file==0: return current
+	return as_u64(file)+1
+
+@export_abi
+pub fn sw_publish_keep(live: u64, open: Slice[u64], number: u32) -> bool:
+	facets no_gc, fuel
+	return live!=0 or sw_in_use(open:, number:)
+
+@export_abi
+pub fn sw_publish_commit(frozen, known: bool, last, pending: u64) -> u64:
+	if frozen and known: return pending
+	return last
+
+// Copy the value file identifiers before the part files. The split
+// is the number to sync before the root. The test seeds move all
+// or only the value writes after the root.
+@export_abi
+pub fn sw_publish_sync(values, parts: Slice[u32], early, late: bool, edit order: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if values.len>order.len or parts.len!=order.len-values.len: return SW_NONE
+	var a: u32=0
+	var b=values.len
+	if late and not early:
+		a=parts.len
+		b=0
+	for i in 0..<values.len:
+		order[a+i]=values[i]
+	for i in 0..<parts.len:
+		order[b+i]=parts[i]
+	if early: return 0
+	if late: return parts.len
+	return order.len
+
+// Files are ordered by number. Value files keep their own job's
+// references. Part and page totals reset before the first load,
+// including when a later table refuses to open.
+@export_abi
+pub fn sw_publish_clear(value: bool, referenced: u64) -> u64:
+	if value: return referenced
+	return 0
+
+fn sw_publish_find(files: Slice[u64], file: u64) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=files.len/3
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let key=files[mid*3]
+		if key==file: return mid
+		if key<file: lo=mid+1
+		else: hi=mid
+	return SW_NONE
+
+// Triples of number, kind and running total. Apply the valid
+// prefix before reporting a missing or wrong-kind file.
+@export_abi
+pub fn sw_publish_reached(edit files: Slice[u64], reached: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if files.len%3!=0 or reached.len%2!=0: return false
+	let n=reached.len/2
+	for i in 0..<n:
+		let id=sw_publish_find(files:, file: reached[2*i])
+		if id==SW_NONE: return false
+		let at=id*3
+		if files[at+1]!=0: return false
+		files[at+2]+=reached[2*i+1]
+	return true
+
+@export_abi
+pub fn sw_publish_page(parts_only: bool, emptying: u64, file: u32) -> bool:
+	return not parts_only or emptying!=as_u64(file)+1
+
+// The stream can append to a file only while at least two thirds
+// is reachable. Compute the ceiling without multiplying large tails.
+@export_abi
+pub fn sw_publish_append(live, used: u64, fresh: bool) -> bool:
+	return not fresh and live>=used-used/3

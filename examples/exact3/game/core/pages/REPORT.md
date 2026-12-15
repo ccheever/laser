@@ -1,10 +1,10 @@
-# Pages audit repair
+# Pages on compiler update 4
 
-The clean check uses Laser 2f0700f0, Exact3 fa6a2bcc and rustc 1.100.1
-on macOS arm64. The lane merged port/exact3 at f871cbfb9. It tested
-the committed game/core tree from a scratch archive with both lane
-variables unset. The K-only build also ran without RUST_TREE.
-The full check exits 1 on two original suite failures. Rung 3 stays open.
+The full check exits 1 on two failures outside the assigned paths.
+The independent review of 48057eb81 confirmed rung 2 with gaps. This
+run addresses G1–G6. It has no new independent verdict. I used the
+debdcaeed core archive after merging port/exact3 at 49a000de2, with
+Laser 9d7587d8, Exact3 fa6a2bcc and rustc 1.100.1 on macOS arm64.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
@@ -14,67 +14,69 @@ The full check exits 1 on two original suite failures. Rung 3 stays open.
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
-The stream is complete (59 lines). The map and index remain partial
-(1,033 lines). All ten test files were replayed (2,009 lines). The
-ledger counts whole files and excludes scaffolding. The parent ledger
-no longer repeats these paths. All 13 were unique across Exact3.
-The lead ledger reader reproduced each status, line count and rung.
+The stream is complete at 59 lines. The map and index are partial at
+1,033 lines. Ten test files accounting for 2,009 lines were replayed.
+The parent and sibling ledgers have no duplicate Pages paths.
 
 ## Independent audit
 
-See AUDIT-RESPONSE.md in examples/exact3/game/core/pages for F1–F6.
-The decoder now reports the end of the slice for a partial field.
-The two supplied examples failed on the old implementation. All
-7,200,000 generated inputs across six layouts matched the unmodified
-Rust decoder, including 5,180,630 refusals with public error text.
-The empty-map and stale-root mutations fail named K tests.
+See AUDIT-RESPONSE.md in examples/exact3/game/core/pages. The supplied
+13-edit batch now runs against a map with an old key just beyond the
+live rows. The inclusive-bound mutation fails in K and against Rust.
+Both process all edits but the mutant returns 251800906 for key 8
+where Rust returns 604510146. The original K agreed with Rust.
 
-Retained edits now detach bounded storage chunks. The release client
-measured 1,552,192 bytes allocated per map edit at 64,000 keys on
-the old adapter and 15,394 on the new one. The new median was
-1,501 ns per edit against 662 ns on stock Rust. The measurement
-includes 200 retained snapshots per trial. It counts allocated bytes. The earlier index-only
-baseline in
-bench.csv measured 4.10 ms Rust and 17.22 ms K with median peak RSS
-of 3,888 and 4,704 KiB respectively. The port remains experimental.
+The numeric and typed streams now share a K live-row guard. I removed
+both redundant address resets. Tests cover a cross-leaf alias under
+a short loan, a short path, stale handles and exhaustion. K also now
+selects typed key bindings and computes changed slots. The linked
+tests require successful returns at those sites.
 
-The runtime probe required 54 distinct successful K returns in the
-57 tests selected by the paged filter. Restoring all three stock files
-passed those tests and failed the new probe with 49 missing calls.
-A release client produced identical answers with both libraries.
-All 28 individual stock substitutions and the full replacement were
-detected.
+The clean archive ran with the two lane variables unset and an older
+compiler-pin file. The receipt selected the explicit K_PIN and checked
+the compiler binary hash before and after the run. No Pages base copy
+is listed in STALE-BASE.tsv.
 
 ## Checks
 
 Run ./check.sh from examples/exact3/game/core/pages with the variables
-in README.md. The build and bench modes run independently. See
-evidence.json for actual commands, hashes and per-layout counts.
+in README.md. See evidence.json for commands, hashes and counts.
 
 * Native64 and Wasm32 release builds passed Lean verification with
-  665 approved and 819 residual sites each. The 179-source core join
-  passed both builds with 6,248 approved and 5,082 residual per target.
-  The Store fixture had 73 approved and 28 residual sites. Its archive
-  now has a distinct prefix. The two archives have no shared exports.
-* All 54 public stock cases, 56 linked development paging tests and
-  24 enabled release paging tests passed. The paging filter additionally
-  selects an unassigned map ergonomics test by name.
-* Native optimized, ASan/UBSan and Pilot agreed on 61 Pages tests and
-  10 Store tests. The traces cover 672 directory edits, eight map
-  histories and 685 ordered comparisons. Native also matched 34,815
-  numeric operations and 36,876 typed row edits. Wasm matched 672
-  directory edits and 18,438 typed row edits.
-* The 16 implementation sweeps refused 600 of 614 seeded mutations.
-  The Store projection refused 40 of 40. The 14 survivors have
-  equivalence explanations. Nonzero exits include traps and loops.
-  The focused tests required named failures for 52 Pages mutations
-  and two Store mutations.
-* npm run check reported "LLP references and metadata: spawnSync
-  python3 ETIMEDOUT" and "Gate exceeded its 60-second budget."
-  A retry timed out during the cap tests and issue check too.
-  All four commands passed separately. Budgets passed in seven
-  categories, 22 budget tests passed, issue format passed and
-  1,707 references in 271 documents checked with zero errors.
+  669 approved and 819 residual sites each. The combined 189-source
+  core build passed with 6,550 approved and 5,314 residual sites per
+  target. Both builds also ran with RUST_TREE unset. The Store fixture
+  had 73 approved and 28 residual sites. The two native archives had
+  110 and 10 disjoint global definitions.
+* All 54 public stock tests, 56 assigned development tests and 24
+  enabled release tests passed. The paging filter also selects one
+  unassigned map ergonomics test. It recorded 56 distinct K returns.
+  The release client matched stock answers. The gate detected 29
+  individual stock substitutions and the complete replacement.
+* Native optimized, ASan/UBSan and Pilot agreed on 68 Pages tests
+  and 10 Store tests. The traces covered eight map histories, 672
+  directory edits and 685 ordered comparisons. Native matched 34,815
+  numeric operations and 36,876 typed edits. Wasm matched 672 directory
+  and 18,438 typed edits.
+* The new stock comparison matched 3,072 batches, 39,936 hinted edits
+  and 396,288 probes. All 7,200,000 decoder inputs matched across six
+  layouts, including 5,180,630 refusals with public error text.
+* The native sweeps refused 600 of 614 production mutations across
+  16 files and 40 of 40 Store mutations. This includes traps and loops.
+  oracle/samples.py matched each of the 14 survivors to a single
+  explanation. Focused checks required named test failures for 60
+  Pages mutations and two Store mutations.
+* npm run check passed all seven budget categories, 22 budget tests,
+  issue format and 1,889 references in 299 LLP documents.
+
+## Measurements
+
+The 65,536-key index workload had first-pass median times of 3.66 ms
+in Rust and 17.62 ms in K. Median peak RSS was 3,872 and 4,688 KiB.
+The 64,000-key map retained 200 snapshots per trial. The linked median
+was 15,394 bytes allocated per edit and 1,419 ns, against 663 ns on
+stock. See bench.csv and the update4 rows of retained.csv. The shared
+host adds timing noise. Keep the shipping Rust path.
 
 ## Integration
 
@@ -107,14 +109,13 @@ assertion `left == right` failed
 
 ## Remaining scope
 
-K owns the directory, ticket recycling, typed row paths, edit and
-stream decisions, numeric codec and comparison requests. Rust backs
-game-defined key and value loans, handles user Ord and Data effects,
-delivers callbacks and unwinds, and renders unsupported diagnostics.
-The generic Entry probe fails on line 1 with "expected fn or pub fn".
-The enclosing map methods cover 40 of 555 lines and the affected
-index definitions and accessors up to 114 of 478 lines. Both sources
-remain partial. The u32 limits on pool words and root serials also
-remain. See the lane BLOCKERS.md and repro/entry.lsrk. The Linux
-link fix has been checked for disjoint exports here. The cross-host
-rerun and independent verdict remain with the coordinator.
+K owns the directory, ticket decisions, typed row paths, numeric
+codec, edit decisions and stream state machines. Rust still supplies
+generic typed backing, references, user Ord and Data effects,
+callbacks, unwinding and unsupported diagnostics. Update 4 supports
+numeric record slices. The generic Entry declaration still fails
+on line 1 with "expected fn or pub fn". The enclosing methods cover
+40 of 555 map lines and up to 114 of 478 index lines. Both files
+stay partial. The raw pool has u32 word and root serial limits.
+Serial reuse could revive a stale handle. See the lane BLOCKERS.md
+and repro/entry.lsrk. The Linux link was not rerun on this Mac.

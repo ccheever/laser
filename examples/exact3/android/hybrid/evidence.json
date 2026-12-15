@@ -10,6 +10,7 @@
     "coverage_rows": {
       "lead": 2,
       "effects": 7,
+      "text": 6,
       "navigation": 6
     },
     "lead_files": 2,
@@ -40,6 +41,11 @@
     "effects/transport.lsrk",
     "effects/deadlines.lsrk",
     "effects/local_calls.lsrk",
+    "text/vendor/base/libm/integral.lsrk",
+    "text/jni_measure.lsrk",
+    "text/measure.lsrk",
+    "text/cache.lsrk",
+    "text/tier2_text.lsrk",
     "vendor/scene/types.lsrk",
     "vendor/scene/revision.lsrk",
     "vendor/scene/presented_stack.lsrk",
@@ -50,12 +56,12 @@
   ],
   "rung1": {
     "native": {
-      "approved": 914,
-      "residual": 631
+      "approved": 1050,
+      "residual": 796
     },
     "wasm32": {
-      "approved": 914,
-      "residual": 631
+      "approved": 1050,
+      "residual": 796
     }
   },
   "differential": {
@@ -298,6 +304,7 @@
     "order": [
       "lead",
       "effects",
+      "text",
       "navigation"
     ],
     "checks": {
@@ -329,6 +336,24 @@
           ]
         },
         "faults": 12
+      },
+      "text": {
+        "command": "./check.sh",
+        "exit": 0,
+        "evidence": "text/evidence.json",
+        "vectors": 277,
+        "wasm": 277,
+        "native": {
+          "fixed": [
+            1000000,
+            500224,
+            499776
+          ],
+          "paragraph": [
+            1000000
+          ]
+        },
+        "faults": 8
       },
       "navigation": {
         "command": "./check.sh",

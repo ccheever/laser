@@ -51,7 +51,11 @@ remove imports that the join resolves and concatenate once in this order.
    vendor/layout/api/lengths/{core_power,percentage,calculation,resolve,style_forms}.lsrk
    then vendor/layout/api/views/scroll.lsrk.
    Do not duplicate them in group sources.
-2. Required base snapshot files once, then grid `shared.lsrk`.
+2. In the names unit select the UTF-8 prefix of `vendor/base/006/text.lsrk`
+   and `base_integer` from `vendor/base/006/number.lsrk`, then grid
+   `shared.lsrk`. Keep `fields.lsrk` with the full number module. The
+   [snapshot check](oracle/base_snapshot.py) verifies all three files
+   before the join. No case table or decimal record enters the names unit.
 3. Production groups in table order, then the adapter entry points or tests.
    List production files in each group’s SOURCES in dependency order.
    Keep standalone owner declarations out of ordinary test joins. Their methods

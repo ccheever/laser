@@ -10,14 +10,14 @@
       "$LASER verify $TMPDIR/webfacts.lsrk --lean --target=wasm32 --json",
       "$LASER build $TMPDIR/webfacts.lsrk --release --lean --target=wasm32 -o $TMPDIR/webfacts.wasm"
     ],
-    "sha256": "7309a1d14939c4ee850ade0175f269bdc1c9a26652ce17eee47c2f323b9b1bc7",
+    "sha256": "3252ba688dba647a68b61991d6abc1a35872ede08f3e5c66606b168b61ab5dd1",
     "native64": {
-      "approved": 1291,
-      "residual": 674
+      "approved": 1569,
+      "residual": 757
     },
     "wasm32": {
-      "approved": 1291,
-      "residual": 674
+      "approved": 1569,
+      "residual": 757
     }
   },
   "rung2": {

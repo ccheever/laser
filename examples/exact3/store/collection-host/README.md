@@ -24,8 +24,8 @@ Use `./check.sh bench` for paired price measurements.
 | Commit::{None,Accepted,Oversize}, SourceStore::take_commit, batch_price | ch_take_commit, ch_applied, ch_batch_result, ch_price | carrier publishes one commit, K consumes once |
 | Source::open, read, apply, apply_with_schema, coverage, begin_page, cancel_page, engine, end_grant, reclaim | ch_lifetime, ch_read, ch_source, ch_batch_schema, ch_apply, ch_reply, ch_bare, ch_record_schema, ch_record_reply, ch_reason | K controls dispatch, repetition, probing, refusal and uncertainty, collection engine owns rows, grants and tickets |
 | OPEN_VIEW, MOVE_VIEW, CLOSE_VIEW, RETURN_CREDIT, CANCEL_VIEW, OPEN_PROJECTED_VIEW, Answer, ViewPort::{default,lease,read,take} | two u64 port words, ch_view, ch_take, ch_packet, ch_view_finish, ch_lease | K owns correlated identity and lease, engine issues receipts |
-| Combined, collection_new, collection_drop, collection_raw, collection_open | ch_reset_queue, ch_store, ch_store_done, ch_raw, ch_open | K queue and control state, host owns raw session and address lifetime |
-| collection_input, collection_push, collection_refusal | ch_reserve, ch_header, ch_send, ch_submit, ch_refusal | K framing, admission and templates, host lends linear memory |
+| Combined, collection_new, collection_drop, collection_raw, collection_open | ch_session, ch_reset_queue, ch_store, ch_store_done, ch_raw, ch_open | K queue and control state, host owns raw session and address lifetime |
+| collection_input, collection_push, collection_refusal | ch_prepare_input, ch_push_input, ch_reserve, ch_header, ch_send, ch_submit, ch_refusal | K framing, admission and templates, host lends linear memory |
 | collection_control, collection_step, collection_ticket, collection_receipt, collection_result, collection_preparation | ch_control_session, ch_grant, ch_refresh, ch_turn, ch_step, ch_ticket, ch_receipt, ch_result, ch_report, ch_preparation | K controls publication, host holds opaque replies and reports fields |
 | included web-host session_new, input, details, options, pool, served, open, maintain, debt, rate, close, destroy | external raw session commands | separate web-host session owns store, pool, debt and host resources |
 | internal Carrier, Backend, Reply and Payload | ch_store, ch_commit, ch_take_commit, ch_service, ch_finish, ch_stage, ch_delta | K selects effects, raw store and host own I/O and backing allocations |
@@ -63,7 +63,9 @@ drivers. The check also runs a million generated inputs per request
 opcode against the original Rust source and view modules and a million
 unsupported reads on each public reader. It compares both published
 Wasm workers with their Rust counterparts and tests for bypasses by
-injecting early returns and linking defective K libraries. See
+injecting early returns and linking defective K libraries. A separate
+test build records successful K returns for each adapter method.
+It clears the record before the next method. See
 [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the regression cases.
 
 Use ch_read for Source::read. The broader ch_source dispatch includes
@@ -102,8 +104,16 @@ may move between calls. Grow them on refusal 63 by copying their
 contents and retrying the submission. ch_reset_queue invalidates all
 prior queue indices.
 
-1. ch_reserve writes the header into a borrowed input buffer. Fill
-   the tail and pass the exact frame to ch_send. K owns a copy.
+1. With an existing provider, lend one additional u32 for the staged
+   byte count. ch_session attaches the nonzero provider handle to
+   zeroed session loans and returns it. For each request, pass the
+   module's ch_selected result to ch_prepare_input and ch_push_input.
+   The first clears the old count, reserves the exact size, writes
+   the header and zeroes the body. Fill the returned body offset
+   through the end of the reservation. The second copies the request
+   into K storage and consumes the reservation only on success.
+   For an already assembled frame, ch_reserve and ch_send remain
+   available on the linked roots.
 2. Start ch_turn with zero completion and packet. A result from 0 to 6
    is a worker step. For requests 20 through 26, ch_host selects the
    provider and arguments. Copy an active frame with ch_request and
@@ -115,6 +125,12 @@ prior queue indices.
    A request from 32 to 44 selects an external operation. Complete it
    once before issuing the next request. The host retains buffers for
    all addresses still named by a pending or published reply.
+5. For an attached provider, call ch_session with handle zero after
+   the last operation completes. K resets the tables and returns
+   the detached handle for release. A zero return rejects the
+   transition. Use one provider lifetime protocol per session.
+   ch_store also supports separate creation and destruction requests
+   for a host that manages handles through explicit effects.
 
 A return of 26 from ch_control_session asks the engine to end the
 previous grant. This is the source lifetime command CH_END. The separate
@@ -142,8 +158,8 @@ case tests a valid catalog and the original bad binding through K and
 compares its diagnostic. These are native replays. The original seed
 harness still invokes rustc and Cargo on Rust text.
 
-The Rust harness has 1,287 lines outside the adapter. The Rust adapter
+The Rust harness has 1,564 lines outside the adapter. The Rust adapter
 directory contains 695 lines including a 155-line schedule driver. Other
-test and build scaffolding in oracle/ comprises 1,145 Python lines, 278
-JavaScript lines and 643 K test lines. All are excluded from port totals.
+test and build scaffolding in oracle/ comprises 1,260 Python lines, 306
+JavaScript lines and 684 K test lines. All are excluded from port totals.
 The generated Rust bindings and original Rust tests are excluded too.

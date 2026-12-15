@@ -2,11 +2,36 @@
 import os
 from pathlib import Path
 import re
-import tomllib
+import json
 
 s=Path(os.environ["EA_BUILD"])
 root=Path(os.environ["RUST_TREE"])
-rows=tomllib.loads((root/"engine/api/tables/completions.toml").read_text())["row"]
+# Only the string, array and comparison fields of the pinned inventory
+# cross the replay boundary. Rust parses the full TOML in both stock tests.
+def inventory(text):
+    for block in re.split(r"^\[\[row\]\]\s*$",text,flags=re.M)[1:]:
+        row={}
+        for line in block.splitlines():
+            name,sep,value=line.partition(" = ")
+            if name not in ("configuration","id","protocol","via","kind","status","compares"):
+                continue
+            assert sep and name not in row,line
+            if name=="compares":
+                value=re.sub(r'(session|generation|owner) = ',r'"\1": ',value)
+            row[name]=json.loads(value)
+        yield row
+
+table=(root/"engine/api/tables/completions.toml").read_text()
+rows=list(inventory(table))
+try:
+    import tomllib
+except ModuleNotFoundError:
+    pass
+else:
+    full=tomllib.loads(table)["row"]
+    assert len(full)==len(rows) and all(row=={k:ref[k] for k in row}
+                                        for row,ref in zip(rows,full))
+
 groups="absent draws durable replies clock shown readers submit native dialogs policy activity images observations input interface".split()
 
 def literal(value):

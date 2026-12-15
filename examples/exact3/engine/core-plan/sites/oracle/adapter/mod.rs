@@ -19,11 +19,28 @@ pub fn plan(p: &Plan, op: u32) -> u32 {
 }
 
 pub fn row(p: &Plan, n: &NodesRow, op: u32, a: u32, b: u32) -> u32 {
+    if matches!(op, 4 | 6 | 11) && n.arm.is_none() {
+        let mut local = Facts::local(p, n);
+        if let Some(parent) = n.parent {
+            local.data[38] = p.node(parent).node_type.into();
+        }
+        let result = local.scalar(op, 0, a, b);
+        return if op == 11 && result != NONE {
+            n.parent.unwrap().0
+        } else {
+            result
+        };
+    }
+    if matches!(op, 24 | 26) {
+        if let Some((view, _)) = Facts::branch(p, n, op == 26, op == 24) {
+            return view.scalar(op, 0, a, b);
+        }
+    }
     let (facts, id) = match op {
         5 | 12..=22 | 29 => (Facts::local(p, n), 0),
         23 => Facts::tag_view(p, n),
         _ => (
-            Facts::new(p, Some(*n), &[], None, op == 26),
+            Facts::new(p, Some(*n), &[], (op == 24).then_some(*n), op == 26),
             p.nodes.len() as u32,
         ),
     };
@@ -100,11 +117,81 @@ impl<'p> Facts<'p> {
         }
     }
 
+    // Borrow only the parent-linked rows for a plain tree. Keep the
+    // permanent plan IDs alongside the dense projection for callbacks.
+    // Arms may depend on component tables, so use the full view for them.
+    pub fn branch(
+        p: &'p Plan,
+        n: &NodesRow,
+        domains: bool,
+        plain: bool,
+    ) -> Option<(Self, Vec<u32>)> {
+        let mut rows = vec![*n];
+        let mut ids = vec![NONE];
+        loop {
+            let at = rows.last().unwrap();
+            if at.arm.is_some() || rows.len() > p.nodes.len() + 1 {
+                return None;
+            }
+            let Some(parent) = at.parent else { break };
+            ids.push(parent.0);
+            rows.push(p.node(parent));
+        }
+        let mut d = vec![0; 26];
+        for i in 0..11 {
+            d[2 * i + 1] = 26;
+        }
+        d[0] = rows.len().try_into().unwrap();
+        d[22] = (p.surface == "terminal") as u32;
+        d[23] = p.strings.len().try_into().unwrap();
+        d[24] = NONE;
+        d[25] = crate::IMAGE_NODES as u32;
+        for (i, row) in rows.iter().enumerate() {
+            d.extend([
+                row.parent.map_or(NONE, |_| i as u32 + 1),
+                NONE,
+                row.node_type as u32,
+                d[2],
+                row.bindings.len,
+                d[16],
+                row.handlers.len,
+                0,
+                0,
+                0,
+            ]);
+            d[2] += row.bindings.len;
+            d[16] += row.handlers.len;
+        }
+        d[3] = d.len().try_into().unwrap();
+        Self::bindings(
+            &mut d,
+            p,
+            rows.iter()
+                .flat_map(|row| row.bindings.iter().map(|j| p.binding(j))),
+            plain.then_some(*n),
+            domains,
+        );
+        d[17] = d.len().try_into().unwrap();
+        d.extend(
+            rows.iter()
+                .flat_map(|row| row.handlers.iter().map(|id| p.handler(id).event as u32)),
+        );
+        Some((
+            Self {
+                data: d,
+                code: &p.code,
+            },
+            ids,
+        ))
+    }
+
     // Only the K tag iterator can request a view of inherited styles.
     pub fn tag_view(p: &'p Plan, n: &NodesRow) -> (Self, u32) {
         let local = Self::local(p, n);
         if local.scalar(27, 0, 0, 0) == NONE {
             (local, 0)
+        } else if let Some((view, _)) = Self::branch(p, n, false, false) {
+            (view, 0)
         } else {
             (
                 Self::new(p, Some(*n), &[], None, false),

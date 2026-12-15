@@ -219,7 +219,8 @@
     "oracle/audit.py (exhaustive, separate invocation)",
     "./check.sh native",
     "python3 -B oracle/integration.py (full packages before guard cleanup)",
-    "oracle/controls.py (stock controls for failed cases)"
+    "oracle/controls.py (stock controls for failed cases)",
+    "./check.sh assigned (current source)"
   ],
   "capture": {
     "commands": [
@@ -414,7 +415,229 @@
     },
     "sha256": "c4385765fec04dbcecfdf16d1f32e0f3d8b833d1d6cb3dd5d1134a3f044dd606",
     "source": "545d0954d before two redundant UTF-8 length guards were removed",
-    "scope": "full"
+    "scope": "full",
+    "final_replay": {
+      "commands": [
+        "rustc --edition=2021 -O --crate-name web_sanitize_k --crate-type=rlib oracle/adapter/bindings.rs -L $TMPDIR -lstatic=sanitize -o $TMPDIR/libweb_sanitize_k.rlib",
+        "rustc --edition=2021 oracle/adapter/constants.rs -L $TMPDIR -o $TMPDIR/constants",
+        "$TMPDIR/constants",
+        "TMPDIR=$TMPDIR SANITIZE_DIR=$TMPDIR SANITIZE_CONSTANTS=$TMPDIR/constants.rs CARGO_NET_OFFLINE=true CARGO_PROFILE_TEST_DEBUG=0 RUST_TEST_THREADS=1 NODE_OPTIONS=--require=$GROUP/../oracle/tempdir.cjs SANITIZE_TRACE=$TMPDIR/assigned-exact-static-web.calls /usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/integration/Cargo.toml -p exact-static-web --lib --test llp1184_regressions --test llp1184_web_p1 -- --exact sanitize::tests::seeded_javascript_scheme_relative_backslash_and_custom_bypass_refused sanitize::tests::seeded_script_and_style_breakout_escaped_preserving_css_combinators sanitize::tests::publisher_lint_has_zero_unguarded_href_or_raw_script_or_style_writes sanitize::tests::routed_constant_backslash_hrefs_match_between_static_html_and_live_rows sanitize::tests::seeded_dynamic_svg_css_and_mathml_sinks_refuse_exfil_and_escape_vectors href_refuses_unsafe_urls_across_svg_and_live_publications inline_script_and_style_escape_raw_text_breakout cold_split_region_keeps_query_reactivity_and_canonicalizes_route_url negative_folded_constants_under_sub_and_neg_parse_in_js record_decoders_require_plain_objects_and_own_properties scheme_relative_and_backslash_urls_are_refused_in_emitted_docs_and_runtime_guards inline_script_sinks_escape_comment_close_and_route_through_single_sanitizer r2_041_gated_viewport_resizes_back_to_pre_gate_width_and_breakpoint r2_044_cyclic_resource_gates_reject_without_hanging_across_runtimes r2_056_routed_apps_preserve_authored_inert_and_scope_covering_css r2_063_transactional_set_tokens_leaves_no_wedged_offer_on_throw r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors release_web_builds_carry_zero_development_or_agent_symbols s1_modal_over_split_keeps_list_inert_and_visible_without_covering_css s1_cold_handlerless_split_and_fragment_style_escape s1_custom_scheme_regex_escaping_and_raster_image_data_urls p0_inline_script_and_style_sinks_escape_html_breakout p1_app_data_esm_purity_keyed_wiring_hash_retry_and_rollback_seq p1_modal_routes_and_list_window_reuse_remove_null_attributes p1_tx_lazy_pins_route_open_without_corrupting_stamp p1_sdui_security_boundaries_and_csp_publish_rewrites p1_markdown_links_use_admit_url_scheme_and_block_scheme_relative_backslashes p1_motion_dynamic_style_sanitizes_css_injection",
+        "TMPDIR=$TMPDIR SANITIZE_DIR=$TMPDIR SANITIZE_CONSTANTS=$TMPDIR/constants.rs CARGO_NET_OFFLINE=true CARGO_PROFILE_TEST_DEBUG=0 RUST_TEST_THREADS=1 NODE_OPTIONS=--require=$GROUP/../oracle/tempdir.cjs SANITIZE_TRACE=$TMPDIR/assigned-exact-session-verify.calls /usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/integration/Cargo.toml -p exact-session-verify",
+        "TMPDIR=$CARGO_TARGET_DIR SANITIZE_DIR=$TMPDIR SANITIZE_CONSTANTS=$TMPDIR/constants.rs CARGO_NET_OFFLINE=true CARGO_PROFILE_TEST_DEBUG=0 RUST_TEST_THREADS=1 NODE_OPTIONS=--require=$GROUP/../oracle/tempdir.cjs SANITIZE_TRACE=$TMPDIR/assigned-exact-session-web.calls /usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/integration/Cargo.toml -p exact-session-web",
+        "TMPDIR=$CARGO_TARGET_DIR SANITIZE_TRACE=$TMPDIR/assigned-short-exact-session-verify.calls /usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/integration/Cargo.toml -p exact-session-verify",
+        "TMPDIR=$TMPDIR /usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/integration/Cargo.toml -p exact-static-web --test llp1184_regressions -- --exact r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors",
+        "TMPDIR=$CARGO_TARGET_DIR /usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/integration/Cargo.toml -p exact-session-web --lib --test cli --test conformance -- --exact collection_journey_presents_its_numbered_rows feed_four_rows_web hello_screen_and_presented_rows hosted_answer_reports_the_spent_reply_cause notes_cli_web notes_four_rows_web platform_input_refusals_distinguish_absence_from_ineligible_controls presented_wait_waits_for_the_page_web state_wait_rows_web tests::baseline_reload_restores_launch_revision_for_non_live_selection tests::carrier_acceptance_and_each_seed tests::carrier_launches_with_a_competing_loopback_listener tests::covered_text_reads_follow_current_inputs_and_refuse_a_retained_read tests::delayed_body_refuses_the_unsafe_poll_seed tests::input_admission_refuses_the_hidden_control_seed tests::inspection::inspection_acceptance_follows_the_page_and_refuses_an_engine_lookup tests::inspection::inspection_acceptance_rebuilds_sites_and_refuses_the_previous_plan_table tests::inspection::mounted_keys_follow_emitted_frames_and_refuse_missing_or_reversed_keys tests::inspection::shared_component_inspection_reads_the_mounted_caller_and_repeat_keys tests::reader_b3_trusted_input_survives_a_stopped_beforeinput tests::reopen_waits_for_a_delayed_body tests::replies::a_hosted_http_reply_refuses_a_viewport_ticket tests::replies::a_hosted_wrong_kind_reply_spends_its_http_ticket tests::replies::the_check_refuses_the_pages_own_verdict_for_a_spent_wrong_kind_reply tests::scroll_moves_a_real_dom_port_and_clock_is_refused_by_name tests::sessions_hold_distinct_leases tests::stop_closes_servers_on_quit_failure_and_allows_retry_or_drop tests::the_web_host_conforms_with_browser_witness tests::tokens::a_reload_during_preparation_refuses_both_edits_on_the_replacement tests::tokens::an_in_place_edit_matches_a_rebuilt_publication_and_refuses_each_seed tests::tokens::an_in_place_typed_edit_matches_a_rebuilt_publication_and_refuses_each_seed tests::tokens::style_follows_the_presented_node_and_refuses_the_emitted_table_seed tests::transactions::a_closed_reply_to_a_style_offer_leaves_the_helper_available tests::transactions::a_late_refusal_cannot_undo_a_new_offer tests::transactions::a_refusal_reload_serves_the_last_two_accepted_edits tests::transactions::a_selection_checkpoint_reopens_at_the_in_page_url tests::transactions::an_edit_checkpoint_reopens_at_the_in_page_url tests::transactions::back_after_leaving_an_undecided_offer_restores_its_document tests::transactions::checkpoint_before_a_saved_edit_refuses_and_names_the_source tests::transactions::checkpoint_replay_with_a_broken_import_preserves_the_live_page_and_journal tests::transactions::checkpoint_replays_a_kept_edit_and_the_new_baseline_of_a_reopened_token tests::transactions::conditional_token_reopens_with_the_saved_colour tests::transactions::edit_transaction_accepts_real_source_and_token_offers tests::transactions::edit_transaction_preserves_an_external_save_during_refusal tests::transactions::edit_transaction_refuses_a_save_between_offer_and_rename tests::transactions::edit_transaction_refuses_a_style_when_frame_observation_fails tests::transactions::edit_transaction_refuses_a_token_when_frame_observation_fails tests::transactions::edit_transaction_refuses_when_the_staged_rename_fails tests::transactions::edit_transaction_rejects_an_offer_with_the_wrong_reply_kind tests::transactions::failed_design_rename_restores_the_document_offer tests::transactions::imported_offer_refuses_an_external_save_and_preserves_selection tests::transactions::missing_design_refuses_checkpoint_replay_and_allows_retry tests::transactions::ordering_a_dead_staging_file_does_not_block_the_next_writer tests::transactions::ordering_accept_pipe_closure_recovers_using_a_restarted_helper tests::transactions::ordering_accept_throw_restores_the_saved_edit tests::transactions::ordering_back_before_accept_reloads_the_accepted_url tests::transactions::ordering_failed_refusal_reload_is_retried_before_the_next_read tests::transactions::ordering_failed_replay_handoff_preserves_the_incumbent_checkpoint tests::transactions::ordering_lost_accept_reply_restores_the_saved_edit tests::transactions::ordering_malformed_offer_reply_refuses_the_painted_candidate tests::transactions::ordering_reload_before_accept_restores_the_saved_edit tests::transactions::ordering_same_document_back_refuses_a_mismatched_edit_frame tests::transactions::ordering_selection_refuses_a_mismatched_frame tests::transactions::ranged_dial_refuses_a_source_change_during_its_offer tests::transactions::refused_edit_preserves_selected_range_and_revision tests::transactions::refused_first_paired_colour_restores_the_document_scheme tests::transactions::seeded_ordinary_edits_bound_the_session_and_browser_exchanges tests::unrouted::development_publications_open_in_a_real_browser tests::unrouted::every_keyed_row_restyles_and_typed_edits_match_the_engine tests::unrouted::unrouted_surface_matches_the_engine_and_refuses_each_seed tests::web_lookup_after_an_in_place_edit_and_browser_back the_web_host_conforms the_workload_selects_a_mounted_node_in_the_resident_browser",
+        "TMPDIR=$TMPDIR /usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/integration/Cargo.toml -p exact-session-verify --lib --test cli --test exact_state --test footprints_and_certify --test id_and_enum --test s4_protocol_validate_scene --test served --test verify -- --exact a_false_claim_is_a_finding_with_the_commands_that_replay_it a_handle_answers_at_once_and_wait_takes_the_receipt a_served_walk_leaves_the_session_where_it_stood an_option_like_edit_replays_as_a_value closed_statics_and_thread_local_inventory_covers_five_crates due_timers_can_reach_a_state_in_deadline_order e2e_verify_receipt_certs_frames_replayed_false_requires_discharge_and_type_checks e2e_verify_receipt_protocol_coverage_strict_lowering_occlusion_and_web_witness failure_witness_tries_a_replay_even_after_an_outcome_with_no_named_view hello_passes_with_its_receipt notes_dropped_save_guards_are_caught notes_reaches_each_route_and_names_each_control one_time_results_are_probed_and_restore_refuses_a_stale_reply q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier request_failures_are_delivered_and_the_declared_failed_state_is_shown requests::tests::complete_failure_reproduction_and_program_expansion_omit_caller_records seeded_a_control_whose_name_empties_is_false_and_replays seeded_a_counterexample_that_does_not_replay_is_refused seeded_a_declared_route_nothing_reaches_is_false_naming_it seeded_a_duplicate_delivered_to_another_live_capability_is_refused seeded_a_restored_panic_is_false_and_replays seeded_a_walk_that_drives_the_session_is_refused seeded_an_unnamed_failure_cannot_mask_a_replayable_witness seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs seeded_request_without_a_presentation_check_is_refused seeded_skipping_the_due_timer_is_refused seeded_term_obligation_that_drops_a_warning_is_refused seeded_term_obligation_that_omits_render_work_is_refused seeded_url_comparing_the_live_state_to_itself_is_refused termination_has_one_identical_claim_at_one_and_eight_states termination_names_each_input_even_when_the_runtime_meter_trips termination_points_to_timer_and_sequence_declarations the_receipt_serializes_each_claim_with_its_evidence the_routed_fixture_has_its_receipt_and_its_session_does_not_move typed_failures::seeded_a_different_failure_word_cannot_refute_the_fact typed_failures::typed_fetch_counterexamples_run_as_authored_tests url_cold_open_keeps_the_declared_context_and_leaves_local_state_out verify_reads_image_routes_and_names_unread_records_without_moving_the_session",
+        "TMPDIR=$CARGO_TARGET_DIR /usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/integration/Cargo.toml -p exact-session-verify --test cli --test exact_state --test footprints_and_certify --test id_and_enum --test verify -- --exact closed_statics_and_thread_local_inventory_covers_five_crates notes_dropped_save_guards_are_caught notes_reaches_each_route_and_names_each_control q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs"
+      ],
+      "offline_sockets": true,
+      "scope": "assigned",
+      "exact-static-web": {
+        "passed": 27,
+        "failed": 1,
+        "ignored": 0,
+        "exit": 101,
+        "failure_output": "oracle/failures/assigned-exact-static-web.txt",
+        "calls": 5156,
+        "tests_with_calls": 26,
+        "assigned": {
+          "web/src/sanitize_tests.rs": {
+            "sanitize::tests::seeded_javascript_scheme_relative_backslash_and_custom_bypass_refused": {
+              "result": "ok",
+              "calls": 32
+            },
+            "sanitize::tests::seeded_script_and_style_breakout_escaped_preserving_css_combinators": {
+              "result": "ok",
+              "calls": 4
+            },
+            "sanitize::tests::publisher_lint_has_zero_unguarded_href_or_raw_script_or_style_writes": {
+              "result": "ok",
+              "calls": 0
+            },
+            "sanitize::tests::routed_constant_backslash_hrefs_match_between_static_html_and_live_rows": {
+              "result": "ok",
+              "calls": 172
+            },
+            "sanitize::tests::seeded_dynamic_svg_css_and_mathml_sinks_refuse_exfil_and_escape_vectors": {
+              "result": "ok",
+              "calls": 54
+            }
+          },
+          "web/tests/llp1184_regressions.rs": {
+            "href_refuses_unsafe_urls_across_svg_and_live_publications": {
+              "result": "ok",
+              "calls": 233
+            },
+            "inline_script_and_style_escape_raw_text_breakout": {
+              "result": "ok",
+              "calls": 27
+            },
+            "cold_split_region_keeps_query_reactivity_and_canonicalizes_route_url": {
+              "result": "ok",
+              "calls": 430
+            },
+            "negative_folded_constants_under_sub_and_neg_parse_in_js": {
+              "result": "ok",
+              "calls": 16
+            },
+            "record_decoders_require_plain_objects_and_own_properties": {
+              "result": "ok",
+              "calls": 128
+            },
+            "scheme_relative_and_backslash_urls_are_refused_in_emitted_docs_and_runtime_guards": {
+              "result": "ok",
+              "calls": 24
+            },
+            "inline_script_sinks_escape_comment_close_and_route_through_single_sanitizer": {
+              "result": "ok",
+              "calls": 25
+            },
+            "r2_041_gated_viewport_resizes_back_to_pre_gate_width_and_breakpoint": {
+              "result": "ok",
+              "calls": 32
+            },
+            "r2_044_cyclic_resource_gates_reject_without_hanging_across_runtimes": {
+              "result": "ok",
+              "calls": 183
+            },
+            "r2_056_routed_apps_preserve_authored_inert_and_scope_covering_css": {
+              "result": "ok",
+              "calls": 450
+            },
+            "r2_063_transactional_set_tokens_leaves_no_wedged_offer_on_throw": {
+              "result": "ok",
+              "calls": 31
+            },
+            "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors": {
+              "result": "FAILED",
+              "calls": 0
+            },
+            "release_web_builds_carry_zero_development_or_agent_symbols": {
+              "result": "ok",
+              "calls": 826
+            },
+            "s1_modal_over_split_keeps_list_inert_and_visible_without_covering_css": {
+              "result": "ok",
+              "calls": 729
+            },
+            "s1_cold_handlerless_split_and_fragment_style_escape": {
+              "result": "ok",
+              "calls": 266
+            },
+            "s1_custom_scheme_regex_escaping_and_raster_image_data_urls": {
+              "result": "ok",
+              "calls": 37
+            }
+          },
+          "web/tests/llp1184_web_p1.rs": {
+            "p0_inline_script_and_style_sinks_escape_html_breakout": {
+              "result": "ok",
+              "calls": 392
+            },
+            "p1_app_data_esm_purity_keyed_wiring_hash_retry_and_rollback_seq": {
+              "result": "ok",
+              "calls": 47
+            },
+            "p1_modal_routes_and_list_window_reuse_remove_null_attributes": {
+              "result": "ok",
+              "calls": 80
+            },
+            "p1_tx_lazy_pins_route_open_without_corrupting_stamp": {
+              "result": "ok",
+              "calls": 727
+            },
+            "p1_sdui_security_boundaries_and_csp_publish_rewrites": {
+              "result": "ok",
+              "calls": 143
+            },
+            "p1_markdown_links_use_admit_url_scheme_and_block_scheme_relative_backslashes": {
+              "result": "ok",
+              "calls": 9
+            },
+            "p1_motion_dynamic_style_sanitizes_css_injection": {
+              "result": "ok",
+              "calls": 59
+            }
+          }
+        },
+        "distinct_inputs": 800,
+        "unexpected_inputs": 0,
+        "assigned_calls": 5156,
+        "assigned_with_calls": 26
+      },
+      "exact-session-verify": {
+        "passed": 81,
+        "failed": 39,
+        "ignored": 16,
+        "exit": 101,
+        "failure_output": "oracle/failures/assigned-exact-session-verify.txt",
+        "calls": 0,
+        "tests_with_calls": 0
+      },
+      "exact-session-web": {
+        "passed": 7,
+        "failed": 73,
+        "ignored": 1,
+        "exit": 101,
+        "failure_output": "oracle/failures/assigned-exact-session-web.txt",
+        "calls": 15814,
+        "tests_with_calls": 27
+      },
+      "complete": false,
+      "short_path_retry": {
+        "exact-session-verify": {
+          "passed": 114,
+          "failed": 6,
+          "ignored": 16,
+          "exit": 101,
+          "calls": 8,
+          "failure_output": "oracle/failures/assigned-short-exact-session-verify.txt"
+        }
+      },
+      "controls": {
+        "exact-static-web": {
+          "passed": 0,
+          "failed": 1,
+          "ignored": 0,
+          "exit": 101,
+          "only_linked": [],
+          "only_stock": [],
+          "location_differences": [],
+          "failure_output": "oracle/failures/stock-assigned-exact-static-web.txt"
+        },
+        "exact-session-web": {
+          "passed": 0,
+          "failed": 73,
+          "ignored": 0,
+          "exit": 101,
+          "only_linked": [],
+          "only_stock": [],
+          "location_differences": [],
+          "failure_output": "oracle/failures/stock-assigned-exact-session-web.txt"
+        },
+        "exact-session-verify": {
+          "passed": 0,
+          "failed": 39,
+          "ignored": 0,
+          "exit": 101,
+          "only_linked": [],
+          "only_stock": [],
+          "location_differences": [],
+          "failure_output": "oracle/failures/stock-assigned-exact-session-verify.txt"
+        },
+        "short-exact-session-verify": {
+          "passed": 0,
+          "failed": 6,
+          "ignored": 0,
+          "exit": 101,
+          "only_linked": [],
+          "only_stock": [],
+          "location_differences": [],
+          "failure_output": "oracle/failures/stock-assigned-short-exact-session-verify.txt"
+        }
+      },
+      "sha256": "8ca77850ac6bb60a8dc0b8b930408e13c118857c36ae2c66d75b2433aac225a5"
+    }
   },
   "failure": "Integration did not pass. See rung3 and oracle/failures."
 }
