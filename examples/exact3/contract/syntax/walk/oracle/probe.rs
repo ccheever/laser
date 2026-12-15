@@ -2,7 +2,7 @@
 use contract_syntax::{Span, VisitSpans, ast::*};
 use std::collections::BTreeMap;
 
-fn main() {
+pub(crate) fn main() {
     #[cfg(reference)]
     spellings();
     let s = Span::point(2, 1);

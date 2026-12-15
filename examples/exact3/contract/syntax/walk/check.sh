@@ -2,12 +2,21 @@
 set -euo pipefail
 group=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
+mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
+CARGO_TARGET_DIR=$(cd "$CARGO_TARGET_DIR" && pwd)
+LASER_CACHE_DIR=$(cd "$LASER_CACHE_DIR" && pwd)
+if [[ ${1:-} != build ]]; then
+  : "${RUST_TREE:?point RUST_TREE at the pinned Exact3 checkout}"
+  RUST_TREE=$(cd "$RUST_TREE" && pwd)
+fi
 export TMPDIR="$CARGO_TARGET_DIR/walk"
-mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
+mkdir -p "$TMPDIR"
 here=$(mktemp -d "$TMPDIR/run.XXXXXXXX")
 cd "$here"
 echo "$here"
-if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then
+if [[ ${1:-} == build ]]; then
+  :
+elif [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then
   cp "$KPORT/compiler-pin" compiler-pin
   cp "$KPORT/exact3-pin" exact3-pin
 else
@@ -21,7 +30,6 @@ grep "LEAN " verify.log
 "$LASER" build walk.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_walk_collect --wasm-export laser_cs_step_span --wasm-export laser_cs_visit_spans --wasm-export laser_cs_span_request --wasm-export laser_cs_spans_commit >wasm.log
 if [[ ${1:-} != bench ]]; then source "$group/oracle/aggregate.sh"; fi
 if [[ ${1:-} == build ]]; then exit 0; fi
-: "${RUST_TREE:?}"
 (cd "$RUST_TREE" && cargo build --offline --locked --release -p contract-syntax --message-format=json) >artifacts.json
 python3 - <<'ARTIFACTS'
 import json
@@ -49,7 +57,7 @@ fi
 python3 -B "$group/oracle/adapter/locations.py"
 export WALK_LOCATIONS="$here/locations.rs"
 rustc --edition 2024 --crate-name walk_ffi --crate-type rlib "$here/abi/walk.rs" -O -L "$here" -l static=walk -o "$here/libwalk_ffi.rlib"
-driver driver -C opt-level=1 --extern "walk_ffi=$here/libwalk_ffi.rlib" -L "$here"
+driver driver -C opt-level=1 --cfg reference --extern "walk_ffi=$here/libwalk_ffi.rlib" -L "$here"
 ./driver vectors | sed 's/ $//' >vectors.txt
 cmp vectors.txt "$group/oracle/vectors.txt"
 python3 "$group/oracle/replay.py" >vectors.lsrk

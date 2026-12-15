@@ -108,3 +108,24 @@ pub fn test_cs_walk_opaque_order() -> bool:
   if e.status!=3 or e.value!=2 or f.status!=3 or f.value!=0: return false
   if g.status!=CS_NONE or g.value!=3: return false
   return order[0]==3 and order[1]==2 and order[2]==1
+
+pub fn test_cs_walk_zero_buffers() -> bool:
+  var rows: FixedArray[u32, 4]=fixed_new()
+  var cells: FixedArray[u64, 5]=fixed_new()
+  var stack: FixedArray[u32, 1]=fixed_new()
+  var ids: FixedArray[u32, 1]=fixed_new()
+  var maps: FixedArray[u32, 1]=fixed_new()
+  var edges: FixedArray[u32, 1]=fixed_new()
+  var ranges: FixedArray[u32, 1]=fixed_new()
+  var replies: FixedArray[u32, 5]=fixed_new()
+  rows[0]=2
+  rows[3]=5
+  replies[4]=42
+  let a=cs_visit_spans(root: 0, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), edit stack: stack.as_mut_slice().take_mut(0), edit requests: ids.as_mut_slice(), edit maps: maps.as_mut_slice())
+  let b=cs_visit_spans(root: 0, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), edit stack: stack.as_mut_slice(), edit requests: ids.as_mut_slice(), edit maps: maps.as_mut_slice().take_mut(0))
+  let c=cs_visit_spans(root: 0, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), edit stack: stack.as_mut_slice(), edit requests: ids.as_mut_slice(), edit maps: maps.as_mut_slice())
+  if a!=CS_NONE or b!=CS_NONE or c!=1 or maps[0]!=0: return false
+  if cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice(), replies: replies.as_slice(), maps: maps.as_slice().take(0), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice()): return false
+  if cells[4]!=0: return false
+  if not cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice(), replies: replies.as_slice(), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice()): return false
+  return cs_span_request(id: 0, rows: rows.as_slice(), cells: cells.as_slice()).expression==42

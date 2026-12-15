@@ -1,2 +1,0 @@
-file	line	change	reason
-binds.lsrk	35	false to true	This is the required trailing return after while true. The loop can only return directly on a match or end marker and contains no break.

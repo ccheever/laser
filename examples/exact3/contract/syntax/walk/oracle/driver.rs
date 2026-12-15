@@ -2,6 +2,7 @@ use contract_syntax::ast;
 mod binds;
 mod corpus;
 mod locations;
+mod probe;
 mod vectors;
 
 fn main() {
@@ -9,6 +10,7 @@ fn main() {
         "vectors" => vectors::main(),
         "locations" => locations::main(),
         "binds" => binds::main(),
+        "probe" => probe::main(),
         "corpus" => corpus::main(),
         _ => panic!("unknown oracle"),
     }

@@ -4,9 +4,12 @@ use std::hint::black_box;
 use std::time::Instant;
 include!(env!("WALK_LOANS"));
 use walk_ffi as k;
-fn time(mut call: impl FnMut() -> u32) -> u128 {
+include!(env!("WALK_COLLECT"));
+#[cfg(walk_memory)]
+mod memory;
+fn time(iterations: usize, mut call: impl FnMut() -> u32) -> u128 {
     let start = Instant::now();
-    for _ in 0..20000 {
+    for _ in 0..iterations {
         black_box(call());
     }
     start.elapsed().as_nanos()
@@ -28,7 +31,7 @@ fn main() {
     for (&id, n) in &p.nodes {
         lines[id as usize] = n.span().line;
     }
-    println!("view-preorder 20000 iterations, ns per pair, Rust then K");
+    #[cfg(walk_memory)]
     println!(
         "K stack+output bytes {}, packed rows+cells+ranges+edges+text bytes {}, Rust iterator header bytes {}",
         8 * stack.len(),
@@ -52,14 +55,53 @@ fn main() {
             .iter()
             .fold(0, |h, &i| fold(h, lines[i as usize]))
     };
-    assert_eq!(laser(), rust());
-    for i in 0..9 {
-        let (r, l) = if i % 2 == 0 {
-            (time(rust), time(&mut laser))
-        } else {
-            let l = time(&mut laser);
-            (time(rust), l)
+    let projected = || {
+        let mut p = Shared {
+            deep: true,
+            ..Default::default()
         };
-        println!("{r} {l}");
+        let root = p.nodes(black_box(nodes));
+        let out =
+            p.d.collect(5, root)
+                .iter()
+                .map(|i| p.nodes[i])
+                .collect::<Vec<_>>();
+        drop(p);
+        out.into_iter().fold(0, |h, n| fold(h, n.span().line))
+    };
+    assert_eq!(laser(), rust());
+    assert_eq!(projected(), rust());
+    #[cfg(walk_memory)]
+    println!(
+        "additional peak heap bytes Rust {} prepacked K {} projected K {}",
+        memory::peak(rust),
+        memory::peak(laser),
+        memory::peak(projected)
+    );
+    #[cfg(not(walk_memory))]
+    {
+        println!(
+            "view-preorder ns per sample, 20000 calls Rust K Rust Rust, 2000 calls Rust projected-K"
+        );
+        for i in 0..9 {
+            let (r, l, a, b) = if i % 2 == 0 {
+                (
+                    time(20000, rust),
+                    time(20000, &mut laser),
+                    time(2000, rust),
+                    time(2000, projected),
+                )
+            } else {
+                let b = time(2000, projected);
+                let a = time(2000, rust);
+                let l = time(20000, &mut laser);
+                (time(20000, rust), l, a, b)
+            };
+            println!(
+                "{r} {l} {} {} {a} {b}",
+                time(20000, rust),
+                time(20000, rust)
+            );
+        }
     }
 }

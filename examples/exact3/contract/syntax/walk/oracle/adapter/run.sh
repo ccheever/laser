@@ -1,6 +1,5 @@
 unset CS_WALK_SKIP
-driver probe -C opt-level=1 --cfg reference --extern "walk_ffi=$here/libwalk_ffi.rlib" -L "$here"
-./probe >reference.txt 2>spellings.log || { cat spellings.log; exit 1; }
+./driver probe >reference.txt 2>spellings.log || { cat spellings.log; exit 1; }
 cat spellings.log
 python3 -B "$group/oracle/adapter/install.py"
 python3 -B "$group/oracle/adapter/bypass.py" inject
