@@ -1,6 +1,6 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "command": "./check.sh",
   "failures": [],
@@ -85,6 +85,7 @@
         "base/ties.lsrk",
         "base/work.lsrk",
         "base/page/decode.lsrk",
+        "base/page/directory.lsrk",
         "base/page/layout.lsrk",
         "base/page/slab.lsrk",
         "base/page/table.lsrk"
@@ -435,12 +436,12 @@
     ]
   },
   "joined": {
-    "declarations": 408,
-    "source_sha256": "c3e7dd2e5bed96d9191effad530b1be6ddc2f91ccd72409ebb552a23c2c7ec1d",
+    "declarations": 415,
+    "source_sha256": "94a8915dbe5752b32bf1de486d197d9f78c46b9382e99f6c3066cae365346182",
     "native64": {
-      "approved": 398,
-      "residual": 159,
-      "functions": 164
+      "approved": 407,
+      "residual": 162,
+      "functions": 170
     },
     "imports": [
       "GsSpan",
@@ -726,6 +727,7 @@
       "pilot"
     ],
     "source_sha256": "cb1f4d7f1c85982b7e05a6e190eeca078dc6b60a96738e2711b1cc570af107f4",
+    "native_session": "passed",
     "native": {
       "approved": 24,
       "residual": 8
@@ -734,7 +736,7 @@
       "approved": 87,
       "residual": 40,
       "functions": 20,
-      "blocked": "$LASER build $LANE_ROOT/scratch/store-joined-check/page-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/page.wasm\nwasm32 clang failed (exit status: 1):\n<stdin>:1683:44: error: unknown type name 'LaserArena'\n 1683 | uint32_t laser_gs_page_alloc(uint32_t l_0, LaserArena * l_1, uint32_t * l_2, uint32_t * l_3, uint32_t * l_4, uint64_t *out_ret);\n      |                                            ^"
+      "blocked": "$LASER build $LANE_ROOT/scratch/store-joined-check/page-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/page.wasm\nwasm32 clang failed (exit status: 1):\n<stdin>:1696:44: error: unknown type name 'LaserArena'\n 1696 | uint32_t laser_gs_page_alloc(uint32_t l_0, LaserArena * l_1, uint32_t * l_2, uint32_t * l_3, uint32_t * l_4, uint64_t *out_ret);\n      |                                            ^"
     },
     "bounded": {
       "source_sha256": "3af7e5bf34ecd9b66151fa587c8b99c575529c92b09317ada980490946fa0dfa",
@@ -750,6 +752,56 @@
         "functions": 22
       },
       "wasm_tests": 11
+    }
+  },
+  "slots": {
+    "rejected": [
+      "dir_bound",
+      "dir_shrink",
+      "dir_undo",
+      "dir_hole",
+      "dir_length",
+      "dir_publish",
+      "dir_missing",
+      "dir_count",
+      "dir_copy",
+      "dir_fresh",
+      "dir_load"
+    ],
+    "probes": 130,
+    "vectors_sha256": "89303073c0f063e674e36bac3fa87755504b610db0df319c198328a88e27f12e",
+    "tests": 4,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "source_sha256": "4348609a0d4854d4b3e8a6b61a30b7e7b9c0b9ee20e8b687a2d0347460b1a876",
+    "native_session": "passed",
+    "native": {
+      "approved": 15,
+      "residual": 3
+    },
+    "wasm32": {
+      "approved": 66,
+      "residual": 5,
+      "functions": 11,
+      "blocked": "$LASER build $LANE_ROOT/scratch/store-joined-check/slots-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/slots.wasm\nwasm32 clang failed (exit status: 1):\n<stdin>:1700:32: error: unknown type name 'LaserArena'\n 1700 | uint32_t laser_gs_slots_resize(LaserArena * l_0, uint32_t l_1, uint32_t l_2, bool *out_ret);\n      |                                ^"
+    },
+    "bounded": {
+      "source_sha256": "753c9489c16458ddb64b3896f0da67da67976d6aca09079960b9df391d2d876d",
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "tests": 5,
+      "wasm32": {
+        "approved": 81,
+        "residual": 25,
+        "functions": 13
+      },
+      "wasm_tests": 5
     }
   },
   "holds": {
@@ -774,6 +826,7 @@
       "pilot"
     ],
     "source_sha256": "52c13277e19ff70e57f03c3f3ac76737ab226d6b089e1d33bbee5981e03ad241",
+    "native_session": "passed",
     "native": {
       "approved": 27,
       "residual": 10
@@ -782,7 +835,7 @@
       "approved": 101,
       "residual": 14,
       "functions": 17,
-      "blocked": "$LASER build $LANE_ROOT/scratch/store-joined-check/holds-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/holds.wasm\nwasm32 clang failed (exit status: 1):\n<stdin>:1687:40: error: unknown type name 'LaserArena'\n 1687 | uint32_t laser_gs_shape_disjoint(const LaserArena * l_0, GsShape l_1, GsShape l_2, bool *out_ret);\n      |                                        ^"
+      "blocked": "$LASER build $LANE_ROOT/scratch/store-joined-check/holds-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/holds.wasm\nwasm32 clang failed (exit status: 1):\n<stdin>:1700:40: error: unknown type name 'LaserArena'\n 1700 | uint32_t laser_gs_shape_disjoint(const LaserArena * l_0, GsShape l_1, GsShape l_2, bool *out_ret);\n      |                                        ^"
     },
     "bounded": {
       "source_sha256": "fb173f360e432ff005044ac9c20b1ae5c66ccc5872ceb48e87aeed3e0acfef8f",
@@ -826,6 +879,7 @@
       "pilot"
     ],
     "source_sha256": "99f8067b2f4425cc0e4c133e629ce54e3f79678b715cd74677c03800b0a61aca",
+    "native_session": "passed",
     "native": {
       "approved": 48,
       "residual": 13
@@ -834,7 +888,7 @@
       "approved": 86,
       "residual": 25,
       "functions": 31,
-      "blocked": "$LASER build $LANE_ROOT/scratch/store-joined-check/ties-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/ties.wasm\nwasm32 clang failed (exit status: 1):\n<stdin>:1687:28: error: unknown type name 'LaserArena'\n 1687 | uint32_t laser_gs_tie_trim(LaserArena * l_0, uint32_t l_1, bool *out_ret);\n      |                            ^"
+      "blocked": "$LASER build $LANE_ROOT/scratch/store-joined-check/ties-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/ties.wasm\nwasm32 clang failed (exit status: 1):\n<stdin>:1700:28: error: unknown type name 'LaserArena'\n 1700 | uint32_t laser_gs_tie_trim(LaserArena * l_0, uint32_t l_1, bool *out_ret);\n      |                            ^"
     },
     "bounded": {
       "source_sha256": "0cb7f378b15cc5c30902fd58d667fb2b757efac529d037aa8720b1af9ffbc3f8",
@@ -854,7 +908,7 @@
   },
   "rung3": {
     "release_check": "passed",
-    "scope": "Base operations, tie queue, page slots, atomic table retention, masks, header reads, page ranges, row offsets and table budgets, hold decisions and fallback diagnostics, allocator, marks, query matching, run boundaries, row hashing and paged directory paths. Other Rust bodies still linked.",
+    "scope": "Base operations, tie queue, page directories, page slots, atomic table retention, masks, header reads, page ranges, row offsets and table budgets, hold decisions and fallback diagnostics, allocator, marks, query matching, run boundaries, row hashing and paged directory paths. Other Rust bodies still linked.",
     "tests": {
       "store": {
         "passed": 370,
@@ -870,10 +924,10 @@
   },
   "totals": {
     "portable_rows": 5144,
-    "three_arm_tests": 56,
-    "bounded_three_arm_tests": 30,
-    "wasm_tests": 62,
-    "rejected": 172
+    "three_arm_tests": 60,
+    "bounded_three_arm_tests": 35,
+    "wasm_tests": 67,
+    "rejected": 183
   },
   "commands": {
     "setup": [
@@ -1124,12 +1178,37 @@
       "$LASER test $LANE_ROOT/scratch/store-joined-check/slab_snapshot_undo.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/slab_snapshot_prefix.lsrk --json",
       "$LASER build $LANE_ROOT/scratch/store-joined-check/slab.lsrk --owner GsSlab --release --lean --emit-abi $LANE_ROOT/scratch/store-joined-check/owner --static-lib $LANE_ROOT/scratch/store-joined-check/libslab.a --json",
+      "env STORE_OWNER=$LANE_ROOT/scratch/store-joined-check/owner/slab.rs rustc --edition=2021 oracle/page/session.rs -L $LANE_ROOT/scratch/store-joined-check -l static=slab -o $LANE_ROOT/scratch/store-joined-check/page-session",
+      "$LANE_ROOT/scratch/store-joined-check/page-session",
       "$LASER verify $LANE_ROOT/scratch/store-joined-check/page-tests.lsrk --target=wasm32 --lean --json",
       "$LASER build $LANE_ROOT/scratch/store-joined-check/page-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/page.wasm",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/bounded_page.lsrk --json",
       "$LASER verify $LANE_ROOT/scratch/store-joined-check/bounded_page.lsrk --target=wasm32 --lean --json",
       "$LASER build $LANE_ROOT/scratch/store-joined-check/bounded_page.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/bounded_page.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/bounded_page.wasm"
+    ],
+    "slots": [
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/slots-tests.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/dir_bound.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/dir_shrink.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/dir_undo.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/dir_hole.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/dir_length.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/dir_publish.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/dir_missing.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/dir_count.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/dir_copy.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/dir_fresh.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/dir_load.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/store-joined-check/directory.lsrk --owner GsSlots --release --lean --emit-abi $LANE_ROOT/scratch/store-joined-check/cells --static-lib $LANE_ROOT/scratch/store-joined-check/libdirectory.a --json",
+      "env STORE_OWNER=$LANE_ROOT/scratch/store-joined-check/cells/directory.rs rustc --edition=2021 oracle/slots/session.rs -L $LANE_ROOT/scratch/store-joined-check -l static=directory -o $LANE_ROOT/scratch/store-joined-check/slots-session",
+      "$LANE_ROOT/scratch/store-joined-check/slots-session",
+      "$LASER verify $LANE_ROOT/scratch/store-joined-check/slots-tests.lsrk --target=wasm32 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/store-joined-check/slots-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/slots.wasm",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/bounded_slots.lsrk --json",
+      "$LASER verify $LANE_ROOT/scratch/store-joined-check/bounded_slots.lsrk --target=wasm32 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/store-joined-check/bounded_slots.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/bounded_slots.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/bounded_slots.wasm"
     ],
     "holds": [
       "$LASER test $LANE_ROOT/scratch/store-joined-check/holds-tests.lsrk --json",
@@ -1144,6 +1223,8 @@
       "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_rollback.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_pending.lsrk --json",
       "$LASER build $LANE_ROOT/scratch/store-joined-check/holds.lsrk --owner GsHolds --release --lean --emit-abi $LANE_ROOT/scratch/store-joined-check/loans --static-lib $LANE_ROOT/scratch/store-joined-check/libholds.a --json",
+      "env STORE_OWNER=$LANE_ROOT/scratch/store-joined-check/loans/holds.rs rustc --edition=2021 oracle/holds/session.rs -L $LANE_ROOT/scratch/store-joined-check -l static=holds -o $LANE_ROOT/scratch/store-joined-check/holds-session",
+      "$LANE_ROOT/scratch/store-joined-check/holds-session",
       "$LASER verify $LANE_ROOT/scratch/store-joined-check/holds-tests.lsrk --target=wasm32 --lean --json",
       "$LASER build $LANE_ROOT/scratch/store-joined-check/holds-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/holds.wasm",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/bounded_holds.lsrk --json",
@@ -1166,6 +1247,8 @@
       "$LASER test $LANE_ROOT/scratch/store-joined-check/charge_limit.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/charge_slot.lsrk --json",
       "$LASER build $LANE_ROOT/scratch/store-joined-check/ties.lsrk --owner GsWork --release --lean --emit-abi $LANE_ROOT/scratch/store-joined-check/queue --static-lib $LANE_ROOT/scratch/store-joined-check/libties.a --json",
+      "env STORE_OWNER=$LANE_ROOT/scratch/store-joined-check/queue/ties.rs rustc --edition=2021 oracle/ties/session.rs -L $LANE_ROOT/scratch/store-joined-check -l static=ties -o $LANE_ROOT/scratch/store-joined-check/ties-session",
+      "$LANE_ROOT/scratch/store-joined-check/ties-session",
       "$LASER verify $LANE_ROOT/scratch/store-joined-check/ties-tests.lsrk --target=wasm32 --lean --json",
       "$LASER build $LANE_ROOT/scratch/store-joined-check/ties-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/ties.wasm",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/bounded_ties.lsrk --json",
