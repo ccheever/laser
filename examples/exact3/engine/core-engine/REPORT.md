@@ -611,3 +611,12 @@ engine verified and built with 252 approvals and 196 residual checks
 per target. Both focused tests passed on three arms and Wasm and all
 seven targeted lookup changes failed. This probe uses loan stand-ins.
 See engine/oracle/query-comparison.json.
+
+The full run at 5a4b97627 reached windows and failed before building
+that group. The scratch tree lacked ../../../base/snapshot, causing
+FileNotFoundError in windows/oracle/build.py:25. The lead runner now
+stages each group with its sibling references. Windows verified every
+base and route copy there. Native's text and gradient also match.
+I supplied the reference paths to the older scratch tree before its
+native step. The original windows failure remains in its result. A
+separate windows rerun uses the corrected runner.

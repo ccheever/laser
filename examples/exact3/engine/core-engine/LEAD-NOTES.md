@@ -354,3 +354,12 @@ Accepted. Use the updated join.list. The digest resolves to the same
 006 provider as the lead's copy. Keep the shared records as published.
 The group owns its four ledger rows. The graph needs no additional
 whitespace provider. All base copies in fields now match 006.
+
+## windows reference checks at 2cd2451f3
+
+The combined copy failed in windows/oracle/build.py:25 with
+FileNotFoundError for ../../../base/snapshot. This was a lead
+staging error. The runner now preserves the engine/core-engine path
+under its private copy, with base, route and kernel/schema at their
+normal locations. check_dependencies passes there for both base files
+and all route inputs. Keep the group checks unchanged.

@@ -147,6 +147,17 @@ def assemble(groups, order):
     return '\n'.join(chunks)
 
 
+def stage_references(root):
+    # Some group checks compare their copies with the original Exact3
+    # paths. Preserve their directory layout outside the writable crates.
+    snapshots = Path(os.environ.get("CE_BASE_SNAPSHOTS", "../../base/snapshot")).resolve()
+    exact3 = snapshots.parents[1]
+    for name in ("base", "route", "kernel/schema"):
+        shutil.copytree(exact3 / name, root / name,
+                        ignore=shutil.ignore_patterns(".git", "__pycache__", "target"))
+    return root / "base/snapshot"
+
+
 def group_checks(c, groups, result):
     for group in groups:
         name = group['group']
@@ -156,16 +167,18 @@ def group_checks(c, groups, result):
         if not tests.is_file():
             result[name] = dict(passed=False, error='check.sh absent')
             continue
-        path = c.scratch / 'checks' / name
-        if path.exists():
-            shutil.rmtree(path)
+        checkout = c.scratch / 'checks' / name
+        if checkout.exists():
+            shutil.rmtree(checkout)
+        snapshots = stage_references(checkout)
+        path = checkout / 'engine/core-engine'
         # Preserve relative includes of frozen declarations and lead helpers.
         shutil.copytree(Path.cwd(), path, ignore=shutil.ignore_patterns('.git', '__pycache__'))
         evidence = path / name / 'evidence.json'
         evidence.unlink(missing_ok=True)
         log = c.scratch / (name + '-check.log')
         cmd = ['bash', 'check.sh']
-        env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
+        env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1', CE_BASE_SNAPSHOTS=str(snapshots))
         if os.getenv('LANE_ROOT'):
             env['BASH_ENV'] = str(Path(os.environ['LANE_ROOT']) / 'lane-env.sh')
         # Different groups may both link a captured Cargo artifact list
