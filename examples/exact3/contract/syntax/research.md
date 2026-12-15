@@ -1941,3 +1941,14 @@ an absent parser root and an attempted second completion.
 A seeded fault accepted a list range as a hidden component name.
 Another treated the NameSpans row as a hidden declaration. Added
 wrong-kind and out-of-range name checks to the focused test.
+
+## Checking base 007
+
+The first grouped run with 1198a7ef0b reached members after tree
+passed. members/oracle/base.py stopped at its assertion comparing
+vendor/base/SNAPSHOT with the latest release. refresh.py reported
+four matches against 007. It compares the K files and left the
+older 006 marker untouched. All four files are identical in both
+releases. Updated the marker and moved the members check ahead
+of the first compiler invocation as well. The combined check now
+also runs the separate recovery and projection replays.
