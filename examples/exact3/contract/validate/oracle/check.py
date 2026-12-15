@@ -10,8 +10,15 @@ d=target/('port-'+p)
 d.mkdir(parents=True,exist_ok=True)
 laser=os.environ['LASER']
 bench=sys.argv[1:]==['bench']
-report=dict(host=platform.platform(),compiler=os.environ.get('K_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a'),
-    rust=os.environ.get('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),rungs={str(i):dict(commands=[]) for i in range(1,4)})
+def identify(*args):
+    return subprocess.check_output(args, text=True).strip()
+
+compiler_root=Path(laser).resolve().parent
+report=dict(host=platform.platform(),
+    compiler=identify('git','-C',str(compiler_root),'rev-parse','HEAD'),
+    compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
+    rust=os.environ['EXACT3_PIN'],rustc=identify('rustc','--version'),
+    cargo=identify('cargo','--version'),rungs={str(i):dict(commands=[]) for i in range(1,4)})
 one,two,three=report['rungs'].values()
 def save():
     if not bench:(root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
