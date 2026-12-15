@@ -93,3 +93,9 @@ lib.lsrk	mut_lib	if prior>ordinal: return 0	if prior>=ordinal: return 0
 argument.lsrk	cursor	if n>size: return 0	if n>size+1: return 0
 matching.lsrk	cut_max	region==4294967296	region==4294967295
 lib.lsrk	release_keys	if n[0]==18446744073709551615: return 0	if n[0]==18446744073709551615: return -4
+forest.lsrk	decisions	if text: return 2	if true: return 0
+matching.lsrk	decisions	if region==4294967296: return outer	if true: return 0
+forest.lsrk	decisions	if links.len%2!=0: return CR_NONE	if true: return 0
+argument.lsrk	shape_1	if kind==5: tag=JV_OPTION	if kind==5: tag=JV_NULL
+argument.lsrk	shape_2	name: fields[3*i+1]	name: 0
+argument.lsrk	shape_0	if jv_build(edit types: ts	if true or jv_build(edit types: ts

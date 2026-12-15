@@ -432,7 +432,37 @@ fn cr_bad_scope_table(u, f, s, n, frame, arm, capture, owner: u32) -> bool:
 	slots[0]=owner
 	return not cr_component_scopes(defs: defs.as_slice(), parents: parents.as_slice(), uses: uses.as_slice().take(u), frames: frames.as_slice().take(f), captured: captured.as_slice(), slots: slots.as_slice().take(s), edit rows: rows.as_mut_slice().take_mut(n), edit work: work.as_mut_slice())
 
+// The slot of definition 0 reaches its declaration via the fill of 1.
+// Exercise both processing orders and the same fill without an outlet.
+fn cr_scope_graph(inspect: bool, first: bool, opening: bool, width, through: u32) -> bool:
+	var defs: FixedArray[u32, 2]=fixed_new()
+	var parents: FixedArray[u32, 3]=fixed_new()
+	var uses: FixedArray[u32, 2]=fixed_new()
+	var frames: FixedArray[u32, 2]=fixed_new()
+	var slots: FixedArray[u32, 4]=fixed_new()
+	var rows: FixedArray[u32, 1]=fixed_new()
+	var work: FixedArray[u32, 8]=fixed_new()
+	defs[1]=1
+	for i in 0..<3: parents[i]=CR_NONE
+	uses[0]=through
+	frames[1]=2
+	var at: u32=0
+	if first: at=2
+	slots[at]=1
+	slots[at+1]=1
+	if not opening: slots[at+1]=CR_NONE
+	slots[3-at]=2
+	if not cr_component_scopes(defs: defs.as_slice(), parents: parents.as_slice(), uses: uses.as_slice(), frames: frames.as_slice(), captured: defs.as_slice().take(0), slots: slots.as_slice(), edit rows: rows.as_mut_slice(), edit work: work.as_mut_slice().take_mut(width)): return false
+	if not inspect or width!=8 or through!=1: return true
+	if not opening: return work[0]==0 and work[1]==0 and rows[0]==1
+	return work[0]==CR_NONE and work[1]==CR_NONE and rows[0]==4
+
 pub fn test_cr_mut_components() -> bool:
+	if not cr_scope_graph(inspect: true, first: true, opening: true, width: 8, through: 1): return false
+	if not cr_scope_graph(inspect: true, first: false, opening: true, width: 8, through: 1): return false
+	if not cr_scope_graph(inspect: true, first: true, opening: false, width: 8, through: 1): return false
+	if cr_scope_graph(inspect: true, first: true, opening: true, width: 7, through: 1): return false
+	if cr_scope_graph(inspect: true, first: true, opening: true, width: 8, through: 2): return false
 	if cr_bad_scope_table(u: 2, f: 2, s: 2, n: 1, frame: 0, arm: 0, capture: 0, owner: 0): return false
 	if not cr_bad_scope_table(u: 1, f: 2, s: 2, n: 1, frame: 0, arm: 0, capture: 0, owner: 0): return false
 	if not cr_bad_scope_table(u: 2, f: 1, s: 2, n: 1, frame: 0, arm: 0, capture: 0, owner: 0): return false
@@ -611,6 +641,13 @@ pub fn test_cr_mut_landing() -> bool:
 	return cr_landing(phase: 0, ok: false, fields: 0, bits: 0)==1
 
 pub fn test_cr_mut_lib() -> bool:
+	var wrap: FixedArray[u64, 4]=fixed_new()
+	var output: FixedArray[u8, 32]=fixed_new()
+	if cr_numbered(data: b"d18446744073709551614:x", offset: 0, kept: true, checked: false, edit slots: wrap.as_mut_slice(), edit dst: output.as_mut_slice())!=0: return false
+	if cr_numbered(data: b"d18446744073709551614:xx", offset: 23, kept: false, checked: false, edit slots: wrap.as_mut_slice(), edit dst: output.as_mut_slice())!=23: return false
+	if not cr_equal(a: output.as_slice().take(23), b: b"d18446744073709551615:x"): return false
+	if cr_numbered(data: b"d18446744073709551614:xxx", offset: 24, kept: false, checked: false, edit slots: wrap.as_mut_slice(), edit dst: output.as_mut_slice())!=1: return false
+	if output[0]!=120: return false
 	var more: FixedArray[u64, 4]=fixed_new()
 	var full: FixedArray[u8, 30]=fixed_new()
 	if cr_numbered(data: b"x", offset: 0, kept: true, checked: true, edit slots: more.as_mut_slice().take_mut(3), edit dst: full.as_mut_slice())!=-1: return false
@@ -847,3 +884,18 @@ pub fn test_cr_release_keys() -> bool:
 	if cr_numbered(data: b"d99999999999999999999999:d1 s:ad0d18446744073709551616xd18446744073709551615:dx", offset: 78, kept: false, checked: false, edit slots: slots.as_mut_slice(), edit dst: buf.as_mut_slice())!=1: return false
 	if buf[0]!=120: return false
 	return true
+
+pub fn test_cr_shapes_depth() -> bool:
+	var types: FixedArray[u32, 264]=fixed_new()
+	var roots: FixedArray[u32, 2]=fixed_new()
+	types[0]=1
+	for i in 1..<66:
+		types[i*4]=5
+		types[i*4+1]=i-1
+	roots[0]=2
+	roots[1]=64
+	if not cr_shapes(types: types.as_slice(), fields: roots.as_slice().take(0), roots: roots.as_slice()): return false
+	roots[1]=65
+	if cr_shapes(types: types.as_slice(), fields: roots.as_slice().take(0), roots: roots.as_slice()): return false
+	if cr_shapes(types: types.as_slice().take(3), fields: roots.as_slice().take(0), roots: roots.as_slice().take(0)): return false
+	return not cr_shapes(types: types.as_slice(), fields: roots.as_slice(), roots: roots.as_slice().take(0))
