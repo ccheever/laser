@@ -14,7 +14,7 @@ gpu/device/src/shader.rs,50,complete,shader.lsrk schema.lsrk wire.lsrk,oracle/co
 gpu/device/src/types.rs,446,partial,types.lsrk schema.lsrk,oracle/codec.rs oracle/metrics.rs,Descriptor helpers and picture pending
 gpu/device/src/validate.rs,745,untouched,,,
 gpu/device/src/validate/commands.rs,461,untouched,,,
-gpu/device/src/validate/table.rs,253,untouched,,,
+gpu/device/src/validate/table.rs,253,partial,table.lsrk,laser verify --lean,Staging and map helpers. Pending validator and differential replay
 gpu/device/src/validate_compute.rs,348,untouched,,,
 gpu/device/src/validation_tests.rs,1215,untouched,,,
 gpu/device/src/wire.rs,580,partial,wire.lsrk schema.lsrk,oracle/codec.rs,Tree and live codecs. Large allocation tests pending
