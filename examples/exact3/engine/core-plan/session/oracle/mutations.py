@@ -498,12 +498,12 @@ EDITS.update({
 })
 
 EDITS.update({
-    "read_new_local": ("if local:\n\t\tif owned: return 1", "if not local:\n\t\tif owned: return 1"),
-    "read_new_owner": ("if owned: return 1\n\t\treturn 19", "if owned: return 2\n\t\treturn 19"),
-    "read_new_scope": ("return 19\n\tif not readable", "return 8\n\tif not readable"),
-    "read_new_missing": ("if not readable: return 8", "if not readable: return 2"),
-    "read_new_pending": ("if not changed and pending: return 3", "if pending: return 3"),
-    "read_new_direct": ("if not changed and pending: return 3", "if not changed: return 3"),
+    "read_new_local": ("if slot.local:\n\t\tif slot.owned: return 1", "if not slot.local:\n\t\tif slot.owned: return 1"),
+    "read_new_owner": ("if slot.owned: return 1\n\t\treturn 19", "if slot.owned: return 2\n\t\treturn 19"),
+    "read_new_scope": ("return 19\n\tif not slot.readable", "return 8\n\tif not slot.readable"),
+    "read_new_missing": ("if not slot.readable: return 8", "if not slot.readable: return 2"),
+    "read_new_pending": ("if slot.staged: return 4", "if slot.staged and not slot.pending: return 4"),
+    "read_new_direct": ("if slot.pending: return 3", "if not slot.pending: return 3"),
     "read_new_absent": ("if alias>2: return 8", "if alias>=2: return 8"),
     "read_new_forward": ("if id>deriving and alias!=0", "if id>=deriving and alias!=0"),
     "read_new_alias": ("if id>deriving and alias!=0", "if id>deriving"),
@@ -523,13 +523,13 @@ EDITS.update({
 })
 
 EDITS.update({
-    'setting_new_store': ('if not attached: return 0', 'if attached: return 0'),
+    'setting_new_store': ('if attached: store=1', 'if not attached: store=1'),
     'setting_new_short': ('if size>slots.len: return 0xffffffff', 'if size>=slots.len: return 0xffffffff'),
-    'setting_new_bounded': ('for i in 0..<size:\n\t\tlet row=slots[i]', 'for i in 0..<slots.len:\n\t\tlet row=slots[i]'),
-    'setting_new_mask': ('if (row>>32)==1:', 'if (row>>32)!=0:'),
-    'setting_new_owner': ('if (row>>32)==1:', 'if (row>>32)==3:'),
-    'setting_new_id': ('slots[count]=row&0xffffffff', 'slots[count]=row&0xffff'),
-    'setting_new_order': ('slots[count]=row&0xffffffff', 'slots[i]=row&0xffffffff'),
+    'setting_new_bounded': ('start(store:, phase: 1, size:, committed:', 'start(store:, phase: 1, size: slots.len, committed:'),
+    'setting_new_mask': ('return flags==1\n\n// Low 32', 'return flags!=0\n\n// Low 32'),
+    'setting_new_owner': ('return flags==1\n\n// Low 32', 'return flags==3\n\n// Low 32'),
+    'setting_new_id': ('slots[count]=as_u64(id)', 'slots[count]=as_u64(id)&0xffff'),
+    'setting_new_order': ('slots[count]=as_u64(id)', 'slots[cursor.next-1]=as_u64(id)'),
 })
 
 EDITS.update({
@@ -790,4 +790,41 @@ EDITS.update({
     'call_suffix': ('if id==35: start=a.len-b.len','if id==34: start=a.len-b.len'),
     'call_contains': ('mem:, value: index>=0)', 'mem:, value: index>0)'),
     'call_round': ('rounded=ce_round_op(id:, raw:)', 'rounded=ce_round_op(id: 5, raw:)'),
+})
+
+EDITS.update({
+    'admitted_preflight': ('if code!=0: return 5+code', 'if code==0: return 5+code'),
+    'admitted_phase': ('boot.step=reply+1', 'boot.step=reply'),
+    'admitted_counts': ('if reply==2: row.used=handle', 'if reply==2: row.used=row.plan'),
+    'admitted_attach': ('row.settings=store', 'row.settings=0'),
+    'admitted_split': ('if entry==1: return offered&1', 'if entry==1: return offered&3'),
+    'admitted_kept': ('return (offered&13)|2', 'return (offered&5)|2'),
+    'setting_issue': ('msg[0]=as_u64(request)\n\tmsg[1]=as_u64(cursor.slot)', 'msg[0]=0\n\tmsg[1]=as_u64(cursor.slot)'),
+    'setting_decision': ('msg[2]=as_u64(decision)\n\treturn 0', 'msg[2]=0\n\treturn 0'),
+})
+
+EDITS.update({
+    'image_find': ('if keys[mid]<id: first=mid+1', 'if keys[mid]<=id: first=mid+1'),
+    'image_order': ('keys[i]=keys[i-1]\n\t\ti-=1', 'keys[i]=keys[i]\n\t\ti-=1'),
+    'image_duplicate': ('keys[at]==id: return true', 'keys[at]==id: return false'),
+    'image_space': ('if reads.size==keys.len: return false', 'if reads.size==keys.len: return true'),
+    'image_source': ('source>=2 and source<=4', 'source>2 and source<=4'),
+    'image_candidate': ('keys[at]==id: return at', 'keys[at]==id: return keys.len'),
+    'image_miss': ('keys[at]==id: return at\n\treturn keys.len', 'keys[at]==id: return at\n\treturn 0'),
+    'image_subscription': ('id:): source=5', 'id:): source=0'),
+    'image_bad': ('or flags>32: return 0xffffffff', 'or flags>=32: return 0xffffffff'),
+    'image_count': ('(as_u64(r.size)<<32)|as_u64(source)', '(as_u64(size)<<32)|as_u64(source)'),
+    'image_scalar': ('if picked==4: return 2', 'if picked==4: return 4'),
+})
+
+EDITS.update({
+    'run_provider': ('if link.provider!=0: return (as_u64(link.provider)<<32)|3', 'if link.provider!=0: return 3'),
+    'run_absent': ('if site==1: return 8', 'if site==1: return 9'),
+    'run_hook': ('if marked: request=cp_run_request', 'if not marked: request=cp_run_request'),
+    'run_scalar': ('CpRunTarget.Scalar: return 1', 'CpRunTarget.Scalar: return 2'),
+    'run_fallback': ('if request==1: call.request=cp_run_request','if request==2: call.request=cp_run_request'),
+    'run_trap': ('else if reply==1: call.request=6','else if reply==1: call.request=5'),
+    'run_extra': ('else if request==4: call.request=7', 'else if request==4: call.request=5'),
+    'run_wrong': ('if request!=call.request or request==0','if request==0'),
+    'run_bad_reply': ('if reply>2: return 0\n\tvar c=CpRunCall', 'if reply>=2: return 0\n\tvar c=CpRunCall'),
 })

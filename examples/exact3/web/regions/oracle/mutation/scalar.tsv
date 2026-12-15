@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+scalar.lsrk	34	1	rows.len==3	true	refused	29	if rows.len==3:
+scalar.lsrk	38	1	not web_regions_format(edit dst:, edit pos:, fmt: b"function turn(body){const saved=s$n;try{body();if(s$n!==saved)render();return 'Accepted';}catch(error){s$n=saved;turn.error=error;return 'CommitRefused';}}", id: rows[0], index: 0, text: b"")	true	SURVIVED	29	if not web_regions_format(edit dst:, edit pos:, fmt: b"function turn(body){const saved=s$n;try{body();if(s$n!==saved)render();return 'Accepted';}catch(error){s$n=saved;turn.error=error;return 'CommitRefused';}}", id: rows[0], index: 0, text: b""): return -1
+scalar.lsrk	46	1	not	(removed)	refused	37	if not web_regions_format(edit dst:, edit pos:, fmt: b"case $n:s$n=v;break;", id: rows[i*3], index: i, text: b""): return -1
+scalar.lsrk	66	1	not	(removed)	refused	40	if not web_regions_valid(prelude) or not web_regions_valid(href): return -2
+scalar.lsrk	68	1	or	and	SURVIVED	30	if literal or urls.len!=0:
+scalar.lsrk	68	1	!=	==	SURVIVED	36	if literal or urls.len!=0:
+scalar.lsrk	82	1	<	<=	refused	36	if rc<0: return rc
+scalar.lsrk	85	1	or	and	SURVIVED	34	rc=web_regions_turn(rows: slots, staged: literal or staged, edit dst:, edit pos:)
+scalar.lsrk	86	1	rc<0	false	SURVIVED	33	if rc<0: return rc
+scalar.lsrk	91	1	rc<0	true	refused	36	if rc<0: return rc
+scalar.lsrk	123	1	or	and	SURVIVED	30	if op==9 or op==10 or op==11 or op==47: return 0
+scalar.lsrk	147	1	count==0	false	refused	39	if count==0: return -1

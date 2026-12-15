@@ -1,0 +1,141 @@
+// Names are byte keys in strictly increasing order. The root checks
+// UTF-8 at its API boundary. A zeroed or empty allocation is empty.
+// words = count, then [exclusive name end, origin, begin, pending].
+// Only K changes the active prefixes of the two buffers.
+pub record MotionClockOrigin:
+	origin: f64
+	begin: f64
+	pending: bool
+
+pub record MotionClockPosition:
+	index: u32
+	found: bool
+	value: MotionClockOrigin
+
+pub record MotionClockEdit:
+	code: u32
+	words: u32
+	bytes: u32
+
+pub fn clock_origin_new(now: f64, pending: bool) -> MotionClockOrigin:
+	return MotionClockOrigin(origin: now, begin: now, pending:)
+
+fn clock_size(rows: Slice[u64]) -> u32:
+	if rows.len==0: return 0
+	if rows[0]>as_u64((rows.len-1)/4): return 4294967295
+	return as_u32(rows[0])
+
+fn clock_read(i: u32, rows: Slice[u64]) -> MotionClockOrigin:
+	requires 1+4*(i+1)<=rows.len
+	let p=1+4*i
+	return MotionClockOrigin(origin: f64_from_bits(rows[p+1]), begin: f64_from_bits(rows[p+2]), pending: rows[p+3]!=0)
+
+fn clock_write(i: u32, value: MotionClockOrigin, edit rows: Slice[u64]) -> unit:
+	requires 1+4*(i+1)<=rows.len
+	let p=1+4*i
+	rows[p+1]=f64_to_bits(value.origin)
+	rows[p+2]=f64_to_bits(value.begin)
+	rows[p+3]=0
+	if value.pending: rows[p+3]=1
+
+// Compare the search key against a bounded region without allocating
+// or treating an embedded zero as a terminator.
+fn clock_compare(name,text: Slice[u8], at,stop: u32) -> i32:
+	requires at<=stop and stop<=text.len
+	for i in 0..<stop-at:
+		if i>=name.len: return -1
+		if name[i]<text[at+i]: return -1
+		if name[i]>text[at+i]: return 1
+	if name.len>stop-at: return 1
+	return 0
+
+pub fn clock_find(name,text: Slice[u8], rows: Slice[u64]) -> MotionClockPosition:
+	let empty=clock_origin_new(now: 0.0, pending: false)
+	let bad=MotionClockPosition(index: 4294967295, found: false, value: empty)
+	let n=clock_size(rows)
+	if n==4294967295: return bad
+	var at=0
+	for i in 0..<n:
+		let end=rows[1+4*i]
+		if end<as_u64(at) or end>as_u64(text.len): return bad
+		let stop=as_u32(end)
+		let order=clock_compare(name:, text:, at:, stop:)
+		if order==0: return MotionClockPosition(index: i, found: true, value: clock_read(i:, rows:))
+		if order<0: return MotionClockPosition(index: i, found: false, value: empty)
+		at=stop
+	return MotionClockPosition(index: n, found: false, value: empty)
+
+// Code 1 commits, 2 asks for larger allocations, 0 rejects invalid
+// storage or an unrepresentable size. A retry leaves both slices intact.
+pub fn clock_update(name: Slice[u8], value: MotionClockOrigin, edit text: Slice[u8], edit rows: Slice[u64]) -> MotionClockEdit:
+	let bad=MotionClockEdit(code: 0, words: 0, bytes: 0)
+	let done=MotionClockEdit(code: 1, words: 0, bytes: 0)
+	let pos=clock_find(name:, text: text.tail(0), rows: rows.tail(0))
+	let i=pos.index
+	if i==4294967295: return bad
+	if pos.found:
+		clock_write(i:, value:, edit rows:)
+		return done
+	let n=clock_size(rows.tail(0))
+	if n>=1073741823: return bad
+	var used=0
+	if n>0:
+		let last=rows[1+4*(n-1)]
+		if last>as_u64(text.len): return bad
+		used=as_u32(last)
+	if name.len>4294967295-used: return bad
+	let needed=used+name.len
+	var words=rows.len
+	var bytes=text.len
+	if words<1+4*(n+1):
+		words=33
+		if n>=536870912: words=4294967293
+		else if n>=8: words=1+8*n
+	if bytes<needed:
+		bytes=needed
+		if bytes<32: bytes=32
+		if used<=2147483647 and bytes<2*used: bytes=2*used
+	if words>rows.len or bytes>text.len:
+		return MotionClockEdit(code: 2, words:, bytes:)
+	var at=0
+	if i>0: at=as_u32(rows[1+4*(i-1)])
+	if at>used: return bad
+	// Move suffixes backwards so every source still holds its old value.
+	for j in 0..<used-at:
+		text[needed-1-j]=text[used-1-j]
+	for j in 0..<name.len:
+		text[at+j]=name[j]
+	for j in 0..<n-i:
+		let p=1+4*(n-j)
+		rows[p]=rows[p-4]+as_u64(name.len)
+		rows[p+1]=rows[p-3]
+		rows[p+2]=rows[p-2]
+		rows[p+3]=rows[p-1]
+	rows[1+4*i]=as_u64(at+name.len)
+	clock_write(i:, value:, edit rows:)
+	rows[0]=as_u64(n+1)
+	return done
+
+pub fn clock_waiting(rows: Slice[u64]) -> bool:
+	let n=clock_size(rows)
+	if n==4294967295: return false
+	for i in 0..<n:
+		if rows[4+4*i]!=0: return true
+	return false
+
+fn clock_shift(frame: f64, all: bool, value: MotionClockOrigin) -> MotionClockOrigin:
+	if not value.pending or (not all and value.begin>frame): return value
+	var elapsed=frame-value.begin
+	if elapsed<0.0 or elapsed!=elapsed: elapsed=0.0
+	return MotionClockOrigin(origin: value.origin+elapsed, begin: value.begin, pending: false)
+
+pub fn clock_advance(frame: f64, all: bool, edit rows: Slice[u64]) -> bool:
+	requires rows.len>0
+	let n=clock_size(rows.tail(0))
+	if n==4294967295: return false
+	for i in 0..<n:
+		let old=clock_read(i:, rows: rows.tail(0))
+		if old.pending:
+			let next=clock_shift(frame:, all:, value: old)
+			clock_write(i:, value: next, edit rows:)
+	return true

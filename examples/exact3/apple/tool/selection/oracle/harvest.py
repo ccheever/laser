@@ -142,7 +142,8 @@ def harvest(work, root):
     worker_inputs(app, examples)
     conflict_inputs(app,examples)
     shutil.copyfile("oracle/draw.rs", examples / "at_draw.in")
-    shutil.copyfile("oracle/adapter/views.rs", examples / "at_views.in")
+    (examples/"at_views.in").write_text(Path("oracle/adapter/views.rs").read_text()+"\n"+
+                                        Path("oracle/style_labels.rs").read_text())
     shutil.copyfile("oracle/links.rs", examples / "at_links.in")
     (examples / "at_link_words.in").write_text(Path("oracle/links.rs").read_text().split("fn link_record(")[0])
     shutil.copyfile("oracle/generated_roster.rs", examples / "at_generated_roster.in")

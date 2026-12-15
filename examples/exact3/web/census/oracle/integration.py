@@ -122,8 +122,8 @@ def command(package, extra):
     return runner+['cargo','test','--offline','--locked','--no-fail-fast','-p',package]+extra
 
 
-def execute(work, tree, label, cmd):
-    env = dict(os.environ,WEB_LIB_DIR=str(work),
+def execute(work, tree, label, cmd, **extra):
+    env = dict(os.environ,**extra,WEB_LIB_DIR=str(work),
                NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
     path = work/(label+'.log')
     with path.open('w') as f:
@@ -148,6 +148,10 @@ def finish(stage):
                 or not suite['observed'].get('web_census_finish')):
             failed.append(name)
     failed.extend(case for case,row in stage.get('opt_in',{}).items() if 'failure_output' in row)
+    if stage.get('opt_in_error'):
+        failed.append('opt-in tests')
+    if stage.get('editor_error'):
+        failed.append('editor probe')
     if failed:
         raise RuntimeError('Integration failed for '+', '.join(failed))
 
@@ -175,11 +179,17 @@ def integrate(work, rust, stage, run, clean):
             from assigned import cases
             stage['assigned'] = cases(log,trace.read_text())
     from assigned import hourly
-    if 'assigned' in stage:
+    try:
+        if 'assigned' not in stage:
+            raise RuntimeError('No assigned library or test binaries')
         hourly(work,tree,(work/'assigned.log').read_text(),stage,trace,clean)
+    except Exception as error:
+        stage['opt_in_error'] = clean(repr(error))
     from editor import compare
     try:
         compare(work,stage,run)
+    except Exception as error:
+        stage['editor_error'] = clean(repr(error))
     finally:
         # Preserve the package results even when the separate probe fails.
         for package in ['exact-static-web','exact-web-routes-check']:

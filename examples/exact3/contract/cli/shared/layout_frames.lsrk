@@ -1,0 +1,41 @@
+from "shared.lsrk" import CliLayoutFrame
+
+// Absolute border boxes. All four scalar fields preserve Rust f32 bits.
+pub record CliViewFrame:
+	view: u32
+	frame: CliLayoutFrame
+
+pub fn cli_layout_child(origin: CliLayoutFrame, dx, dy, width, height: u32) -> CliLayoutFrame:
+	let x=f32_to_bits(f32_from_bits(origin.x)+f32_from_bits(dx))
+	let y=f32_to_bits(f32_from_bits(origin.y)+f32_from_bits(dy))
+	return CliLayoutFrame(x: x, y: y, width: width, height: height)
+
+pub fn cli_view_frame_find(frames: Arena[CliViewFrame], view: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<frames.len:
+		if frames.at(i).view==view: return i
+	return 4294967295
+
+// The last fragment for a view replaces the previous border box.
+pub fn cli_view_frame_set(edit frames: Arena[CliViewFrame], view: u32, frame: CliLayoutFrame) -> bool:
+	facets no_gc, fuel
+	let at=cli_view_frame_find(frames,view)
+	let row=CliViewFrame(view: view,frame: frame)
+	if at==4294967295: return frames.push(row)
+	frames[at]=row
+	return true
+
+pub fn cli_view_frame_at(frames: Arena[CliViewFrame], index: u32) -> CliLayoutFrame:
+	requires index<frames.len
+	return frames.at(index).frame
+
+pub fn cli_view_frame_get(frames: Arena[CliViewFrame], view: u32) -> CliLayoutFrame:
+	facets no_gc, fuel
+	let at=cli_view_frame_find(frames,view)
+	if at==4294967295: return CliLayoutFrame(x: 0,y: 0,width: 0,height: 0)
+	return cli_view_frame_at(frames,at)
+
+pub fn cli_view_frame_clear(edit frames: Arena[CliViewFrame]) -> u32:
+	let n=frames.len
+	frames.clear()
+	return n

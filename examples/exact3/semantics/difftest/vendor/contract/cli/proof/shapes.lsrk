@@ -1,0 +1,148 @@
+// Payloads come first, so the first matching name has precedence.
+// Mark by index. Action parameters can name more types.
+fn cli_proof_mark(p: Slice[u8], map: u32, name: Slice[u8], edit seen: Arena[u32]) -> unit:
+	let n=seen.len
+	for i in 0..<n:
+		let row=cli_proof_field(p:, id: map, i: i)
+		if cli_proof_eq(p:, id: cli_proof_field(p:, id: row, i: 0), s: name):
+			seen[i]=1
+			return
+
+fn cli_proof_seeds(p: Slice[u8], root, map: u32, body: Slice[u8], edit pending: Arena[u32], edit seen: Arena[u32]) -> bool:
+	facets fuel
+	let meta=cli_proof_field(p:, id: root, i: 10)
+	let roster=cli_proof_field(p:, id: meta, i: 2)
+	var at: u32=0
+	while at<body.len:
+		let rest=body.tail(at)
+		var width: u32=0
+		if rest.len>=9 and rest.eq_at(0,b".record \""): width=9
+		else if rest.len>=7 and rest.eq_at(0,b".call \""): width=7
+		if width==0:
+			at+=1
+			continue
+		at+=width
+		let start=at
+		while at<body.len:
+			if body[at]==34: break
+			at+=1
+		if at==body.len: break
+		let name=body.tail(start).take(at-start)
+		if width==9:
+			cli_proof_mark(p:, map:, name:, edit seen:)
+			continue
+		if name.len==7 and name.eq_at(0,b"failure"):
+			cli_proof_mark(p:, map:, name: b"Failure", edit seen:)
+		let nr=cli_proof_count(p:, id: roster)
+		for j in 0..<nr:
+			let row=cli_proof_field(p:, id: roster, i: j)
+			if not cli_proof_eq(p:, id: cli_proof_field(p:, id: row, i: 0), s: name): continue
+			let args=cli_proof_field(p:, id: row, i: 1)
+			let n=cli_proof_count(p:, id: args)
+			for k in 0..<n:
+				if not pending.push(cli_proof_field(p:, id: args, i: k)): return false
+			break
+	return true
+
+fn cli_proof_reach(p: Slice[u8], root: u32, body: Slice[u8], edit seen: Arena[u32]) -> bool:
+	facets fuel
+	let map=cli_proof_field(p:, id: root, i: 2)
+	let count=cli_proof_count(p:, id: map)
+	for i in 0..<count:
+		if not seen.push(0): return false
+	if cli_proof_field(p:, id: root, i: 6)!=0:
+		cli_proof_mark(p:, map:, name: b"Router", edit seen:)
+		cli_proof_mark(p:, map:, name: b"Entry", edit seen:)
+		cli_proof_mark(p:, map:, name: b"Tab", edit seen:)
+		cli_proof_mark(p:, map:, name: b"Params", edit seen:)
+	var pending: Arena[u32]=arena_new(0)
+	if not cli_proof_seeds(p:, root:, map:, body:, edit pending:, edit seen:): return false
+	for i in 0..<count:
+		if seen.at(i)==1 and not pending.push(cli_proof_field(p:, id: map, i: i)): return false
+	while pending.len!=0:
+		let id=pending.at(pending.len-1)
+		let dropped=pending.pop()
+		if cli_proof_tag(p:, id: id)==71:
+			let fields=cli_proof_field(p:, id: id, i: 1)
+			let nf=cli_proof_count(p:, id: fields)
+			for j in 0..<nf:
+				let field=cli_proof_field(p:, id: fields, i: j)
+				let ty=cli_proof_field(p:, id: field, i: 1)
+				if not cli_proof_descend(id:, child: ty, edit pending:): return false
+			continue
+		if cli_proof_tag(p:, id: id)!=2: return false
+		let ty=cli_proof_field(p:, id: id, i: 0)
+		let child=cli_proof_field(p:, id: id, i: 1)
+		if ty==7 or ty==8:
+			if not cli_proof_descend(id:, child: child, edit pending:): return false
+		else if ty==11:
+			let size=cli_proof_count(p:, id: child)
+			for j in 0..<size:
+				let param=cli_proof_field(p:, id: child, i: j)
+				if not cli_proof_descend(id:, child: param, edit pending:): return false
+		else if ty==2 or ty==10:
+			for j in 0..<count:
+				let shape=cli_proof_field(p:, id: map, i: j)
+				if cli_proof_same(p:, a: child, b: cli_proof_field(p:, id: shape, i: 0)):
+					if seen.at(j)!=0: break
+					seen[j]=1
+					if not pending.push(shape): return false
+					break
+	return true
+
+fn cli_proof_write(p, name: Slice[u8], components: bool, edit dst: Slice[u8], edit fault: Slice[u32]) -> i64:
+	if p.len<4 or fault.len==0 or base_validate(name)!=as_u64(name.len): return -2
+	let root=p.read_u32_le(0)
+	if cli_proof_tag(p:, id: root)!=100 or cli_proof_count(p:, id: root)!=12: return -2
+	var w=cli_proof_new(root:, components:)
+	let n=cli_proof_walk(p:, start: root, edit w:, edit dst:, edit fault:)
+	if n<0: return n
+	var seen: Arena[u32]=arena_new(0)
+	if not cli_proof_reach(p:, root:, body: dst.take(as_u32(n)), edit seen:): return -2
+	var pos=cli_proof_put(pos: 0, text: b"def ", edit dst:)
+	pos=cli_proof_put(pos:, text: name, edit dst:)
+	if components: pos=cli_proof_put(pos:, text: b" : Contract.Components.CProgram := {\n  shapes := [", edit dst:)
+	else: pos=cli_proof_put(pos:, text: b" : Contract.Program := {\n  shapes := [", edit dst:)
+	let map=cli_proof_field(p:, id: root, i: 2)
+	let count=cli_proof_order(p:, map:, edit seen:)
+	var first=true
+	for i in 0..<count:
+		if not first: pos=cli_proof_put(pos:, text: b",\n    ", edit dst:)
+		first=false
+		if pos<0: return pos
+		let size=cli_proof_walk(p:, start: seen.at(i), edit w:, edit dst: dst.tail_mut(as_u32(pos)), edit fault:)
+		if size<0: return size
+		pos+=size
+	pos=cli_proof_put(pos:, text: b"],\n", edit dst:)
+	if pos<0: return pos
+	let len=cli_proof_walk(p:, start: root, edit w:, edit dst: dst.tail_mut(as_u32(pos)), edit fault:)
+	if len<0: return len
+	return pos+len
+
+fn cli_proof_descend(id, child: u32, edit pending: Arena[u32]) -> bool:
+	if child>=id: return false
+	return pending.push(child)
+
+// Compact the marked rows into the consumed prefix. Each checker table
+// is already sorted, so only crossings between tables shift entries.
+fn cli_proof_order(p: Slice[u8], map: u32, edit seen: Arena[u32]) -> u32:
+	facets fuel
+	let n=seen.len
+	var count: u32=0
+	for i in 0..<n:
+		if seen.at(i)==0: continue
+		let row=cli_proof_field(p:, id: map, i: i)
+		let name=cli_proof_field(p:, id: row, i: 0)
+		if cli_proof_tag(p:, id: name)!=0: continue
+		let a=p.tail(name+5).take(cli_proof_count(p:, id: name))
+		var index=count
+		while index>0:
+			let prior=seen.at(index-1)
+			let other=cli_proof_field(p:, id: prior, i: 0)
+			let b=p.tail(other+5).take(cli_proof_count(p:, id: other))
+			if base_compare(a:, b:)>=0: break
+			seen[index]=prior
+			index-=1
+		seen[index]=row
+		count+=1
+	return count

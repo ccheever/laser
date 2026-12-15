@@ -1,0 +1,6 @@
+// Join with the URL comparison. Without an app launch there is no entry.
+pub fn test_repro_url() -> bool:
+	facets fuel
+	var d: FixedArray[u8,96]=fixed_new()
+	let n=at_devices_url_trace(s: b"[]", live: false, start: b"", url: b"exact3:///", edit d: d.as_mut_slice())
+	return n==23 and d.as_slice().eq_at(0,b"the app logged no entry")

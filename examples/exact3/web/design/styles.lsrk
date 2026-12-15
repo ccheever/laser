@@ -1,0 +1,199 @@
+from "design_rows.lsrk" import WebDesignImport
+
+// The first byte of each key is the field tag. CSS names compare by
+// raw UTF-8, unlike Unix paths. Shadow alternative keys are big-endian.
+fn web_design_style_order(data: Arena[u8], row: WebDesignImport, tag: u8, key: Slice[u8]) -> i32:
+	facets fuel
+	if data.at(row.start)<tag: return -1
+	if data.at(row.start)>tag: return 1
+	let n=row.body-row.start-1
+	for i in 0..<n:
+		if i>=key.len: return 1
+		let byte=data.at(row.start+1+i)
+		if byte<key[i]: return -1
+		if byte>key[i]: return 1
+	if n<key.len: return -1
+	return 0
+
+fn web_design_style_search(data: Arena[u8], rows: Arena[WebDesignImport], tag: u8, key: Slice[u8]) -> i64:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let c=web_design_style_order(data:, row: rows.at(mid), tag:, key:)
+		if c==0: return as_i64(mid)
+		if c<0:
+			lo=mid+1
+		else:
+			hi=mid
+	return -1-as_i64(lo)
+
+fn web_design_style_room(used, a, b, limit: u32) -> bool:
+	return as_u64(used)+1+as_u64(a)+as_u64(b)<=as_u64(limit)
+
+fn web_design_style_add(edit data: Arena[u8], edit rows: Arena[WebDesignImport], tag: u8, key, value: Slice[u8], limit: u32) -> bool:
+	facets fuel
+	if tag!=1 and tag!=2 and tag!=16 and tag!=32 and tag!=128: return false
+	if not web_design_style_room(used: data.len, a: key.len, b: value.len, limit:): return false
+	let hit=web_design_style_search(data:, rows:, tag:, key:)
+	if hit>=0: return false
+	let slot=as_u32(-1-hit)
+	let start=data.len
+	if not data.push(tag): return false
+	for i in 0..<key.len:
+		if not data.push(key[i]): return false
+	let body=data.len
+	for i in 0..<value.len:
+		if not data.push(value[i]): return false
+	let r=WebDesignImport(start:, body:, end: data.len)
+	if not rows.push(r): return false
+	var i=rows.len-1
+	while i>slot:
+		let x=rows.at(i-1)
+		rows[i]=x
+		i-=1
+	rows[slot]=r
+	return true
+
+fn web_design_style_valid(text: Slice[u8], meta: Slice[u32]) -> bool:
+	facets fuel
+	if meta.len%2!=0: return false
+	var p: u32=0
+	for i in 0..<meta.len/2:
+		let a=meta[2*i]
+		let b=meta[2*i+1]
+		if a==0 or a>text.len-p: return false
+		let tag=text[p]
+		if tag!=1 and tag!=2 and tag!=16 and tag!=32 and tag!=128: return false
+		p+=a
+		if b>text.len-p: return false
+		p+=b
+	return p==text.len
+
+owner WebDesignStyles:
+	data: Arena[u8]=arena_new(0)
+	rows: Arena[WebDesignImport]=arena_new(0)
+
+	fn add(tag: u8, key, value: Slice[u8]) -> bool:
+		facets fuel
+		return web_design_style_add(edit data:, edit rows:, tag:, key:, value:, limit: 0xffffffff)
+
+	fn size() -> u64:
+		return as_u64(data.len)*4294967296+as_u64(rows.len)
+
+	fn dump(edit text: Slice[u8], edit meta: Slice[u32]) -> bool:
+		facets fuel
+		if text.len!=data.len or meta.len/2!=rows.len or meta.len%2!=0: return false
+		var p: u32=0
+		for i in 0..<rows.len:
+			let r=rows.at(i)
+			meta[2*i]=r.body-r.start
+			meta[2*i+1]=r.end-r.body
+			for j in r.start..<r.end:
+				text[p]=data.at(j)
+				p+=1
+		return p==text.len
+
+	// Compare a sorted loan from the other owner, including key lengths.
+	// The high bits report the sheet action and the low bits the changes.
+	fn assess(text: Slice[u8], meta: Slice[u32], same, omitted, shadow: bool) -> i32:
+		facets fuel
+		if not web_design_style_valid(text:, meta:): return -1
+		var flags: u32=0
+		if not same: flags=64
+		if omitted: flags=flags|4
+		if shadow: flags=flags|8
+		var i: u32=0
+		var j: u32=0
+		var pos: u32=0
+		var sheets: u32=0
+		var action: u32=0
+		while i<rows.len or j<meta.len:
+			var a: u32=256
+			var b: u32=256
+			if i<rows.len: a=as_u32(data.at(rows.at(i).start))
+			if j<meta.len: b=as_u32(text[pos])
+			var equal=a==b
+			var keys=equal
+			if a==b:
+				let r=rows.at(i)
+				let n=meta[j]
+				let m=meta[j+1]
+				keys=r.body-r.start==n
+				if keys:
+					for k in 0..<n:
+						if data.at(r.start+k)!=text[pos+k]: keys=false
+				equal=keys and r.end-r.body==m
+				if equal:
+					for k in 0..<m:
+						if data.at(r.body+k)!=text[pos+n+k]: equal=false
+			var tag=a
+			if b<a: tag=b
+			if tag==128:
+				sheets+=1
+				if not keys:
+					action=2
+				else if not equal and action==0:
+					action=1
+			else if not equal:
+				flags=flags|tag
+			if a<b:
+				i+=1
+			else:
+				if a==b: i+=1
+				pos+=meta[j]+meta[j+1]
+				j+=2
+		if action==1 and sheets!=1: action=2
+		return as_i32(flags+action*256)
+
+	// Build a candidate in an empty owner. Drop it on refusal or no-op.
+	// Sorted tags put all paired names before the document sheets.
+	fn fork(text: Slice[u8], meta: Slice[u32], scheme: Slice[u8]) -> i32:
+		facets fuel
+		if rows.len!=0 or not web_design_style_valid(text:, meta:): return -11
+		var sheets: u32=0
+		var changed=false
+		var p: u32=0
+		for i in 0..<meta.len/2:
+			let tag=text[p]
+			let body=p+meta[2*i]
+			let end=body+meta[2*i+1]
+			let key=text.take(body).tail(p+1)
+			if tag==128:
+				sheets+=1
+				if web_design_style_search(data:, rows:, tag: 16, key:)<0:
+					if sheets>1: return -10
+					changed=true
+					if not web_design_style_add(edit data:, edit rows:, tag: 16, key:, value: b"", limit: 0xffffffff): return -11
+			if not web_design_style_add(edit data:, edit rows:, tag:, key:, value: text.take(end).tail(body), limit: 0xffffffff): return -11
+			p=end
+		if sheets==0: return -10
+		if not changed: return 0
+		if sheets!=1: return -10
+		let head=b"html{color-scheme:"
+		if not web_design_style_room(used: data.len, a: head.len, b: scheme.len, limit: 0xffffffff): return -11
+		for i in 0..<head.len:
+			if not data.push(head[i]): return -11
+		for i in 0..<scheme.len:
+			if not data.push(scheme[i]): return -11
+		if not data.push(125): return -11
+		let slot=rows.len-1
+		var r=rows.at(slot)
+		if data.at(r.start)!=128 or r.end!=text.len+1+(r.body-r.start-1): return -11
+		r.end=data.len
+		rows[slot]=r
+		return 1
+
+	fn document(edit dst: Slice[u8]) -> i64:
+		facets fuel
+		if rows.len==0: return -1
+		let r=rows.at(rows.len-1)
+		if data.at(r.start)!=128: return -1
+		let base=b"body{margin:0;font:1rem system-ui,sans-serif}"
+		let n=r.end-r.body
+		let total=as_i64(n)+as_i64(base.len)
+		if total>as_i64(dst.len): return -2-total
+		for i in 0..<n: dst[i]=data.at(r.body+i)
+		for i in 0..<base.len: dst[n+i]=base[i]
+		return total

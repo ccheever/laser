@@ -1,0 +1,2 @@
+file	line	change	reason
+comparison.lsrk	13	< becomes <=	A live entry has two header words and at least one pair. With only two words remaining there is no complete live entry. A truncated positive length fails the next guard.

@@ -1,0 +1,20 @@
+from "types.lsrk" import SesAbandoned
+from "abandoned.lsrk" import SesArchivePage, SesArchivePages, ses_pages_begin, ses_pages_extend, ses_pages_address
+pub fn test_no_abandoned_value() -> bool:
+	let item=ses_pages_begin(value: SesAbandoned(capability: 1,requested: 0,sequence: 0),first: 0)
+	return item.count==0
+pub fn test_no_abandoned_capability() -> bool:
+	let item=ses_pages_begin(value: SesAbandoned(capability: 0,requested: 1,sequence: 0),first: 0)
+	return item.count==0
+pub fn test_no_page_reference() -> bool:
+	var pages: Arena[SesArchivePage]=arena_new(0)
+	var item=ses_pages_begin(value: SesAbandoned(capability: 1,requested: 1,sequence: 0),first: 0)
+	return ses_pages_extend(edit item:,edit pages:,page: 0,size: 1,channel: 0)
+pub fn test_bad_archive_channel() -> bool:
+	var pages: Arena[SesArchivePage]=arena_new(0)
+	var item=ses_pages_begin(value: SesAbandoned(capability: 1,requested: 1,sequence: 0),first: 0)
+	return ses_pages_extend(edit item:,edit pages:,page: 1,size: 1,channel: 2)
+pub fn test_unknown_archive_channel() -> bool:
+	var pages: Arena[SesArchivePage]=arena_new(0)
+	let item=ses_pages_begin(value: SesAbandoned(capability: 1,requested: 1,sequence: 0),first: 0)
+	return ses_pages_address(item:,edit pages:,channel: 2,at: 0)==0

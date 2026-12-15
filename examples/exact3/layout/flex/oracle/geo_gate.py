@@ -53,6 +53,11 @@ def library(extra="", dest="geoabi"):
     body += "\n".join(s for s in Path("core/distribution.lsrk").read_text().splitlines()
                        if not s.startswith('from "')) + "\n"
     body += extra
+    if "fn fx_layout_line(" in body:
+        import seams
+        for path in seams.paths():
+            body += "\n".join(line for line in path.read_text().splitlines()
+                               if not line.startswith('from "')) + "\n"
     (folder / "flex.lsrk").write_text(body)
     import hashlib
     evidence = {"sha256": hashlib.sha256(body.encode()).hexdigest(), "targets": {}}

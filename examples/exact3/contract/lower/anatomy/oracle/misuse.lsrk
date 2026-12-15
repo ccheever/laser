@@ -5,6 +5,10 @@ pub fn test_cl_anatomy_malformed() -> bool:
   var b: FixedArray[u32,2]=fixed_new()
   var d: FixedArray[u32,2]=fixed_new()
   var flags: FixedArray[u8,1]=fixed_new()
+  var names: FixedArray[u32,4]=fixed_new()
+  names[3]=2
+  if cl_anatomy_declarations(text: b"a",names: names.as_slice(),parts: a.as_slice().take(0),groups: a.as_slice().take(0),marks: a.as_slice().take(0),edit declared: b.as_mut_slice(),edit steps: d.as_mut_slice())!=CL_NONE: return false
+  if cl_anatomy_library_literal(text: b"calc(space.md)",bindings: b"",edit frames: a.as_mut_slice())!=2: return false
   if cl_anatomy_platform_check(facts: a.as_slice(),edit held: flags.as_mut_slice(),edit reads: b.as_mut_slice())!=CL_NONE: return false
   if cl_anatomy_slot_chain(nodes: a.as_slice(),edit path: b.as_mut_slice(),edit errors: d.as_mut_slice())!=5: return false
   if cl_anatomy_slot_slot_chains_from_ir(entries: a.as_slice(),keys: a.as_slice(),edit chains: b.as_mut_slice(),edit index: d.as_mut_slice())!=0xffffffffffffffff: return false

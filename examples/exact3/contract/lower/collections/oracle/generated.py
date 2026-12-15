@@ -8,13 +8,16 @@ mod intersect {
 }
 mod reference {
     use contract_syntax::{Attr,Expr,Span};
-    type LowerError=&'static str;
-    fn err(id:LowerError,_:&str,_:Span)->Result<(),LowerError>{Err(id)}
+    type LowerError=(&'static str,&'static str);
+    fn err(id:&'static str,text:&'static str,_:Span)->Result<(),LowerError>{Err((id,text))}
 ''' + src[src.index('fn string('):src.index('/// Whether a virtualized list')] +
 src[src.index('fn reach_margin('):src.index('impl Lowerer')] + '''
+    pub fn refusal(a:&Attr,active:bool)->&'static str {
+        reach_margin(a,active).unwrap_err().1
+    }
     pub fn check(a:&Attr,active:bool)->u32{
         match reach_margin(a,active) {
-            Ok(())=>0, Err("lower-list-virtualized")=>1, Err("lower-reach-margin")=>3,
+            Ok(())=>0, Err(("lower-list-virtualized",_))=>1, Err(("lower-reach-margin",_))=>3,
             other=>panic!("unexpected reach result {other:?}")
         }
     }

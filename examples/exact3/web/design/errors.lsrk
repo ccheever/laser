@@ -1,0 +1,66 @@
+from "text.lsrk" import base_validate
+
+fn web_design_join_error(a, b, c, d, e: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let size=as_u64(a.len)+as_u64(b.len)+as_u64(c.len)+as_u64(d.len)+as_u64(e.len)
+	if size>as_u64(dst.len): return -1
+	var pos=web_design_write(edit dst:, pos: 0, src: a)
+	pos=web_design_write(edit dst:, pos:, src: b)
+	pos=web_design_write(edit dst:, pos:, src: c)
+	pos=web_design_write(edit dst:, pos:, src: d)
+	return as_i64(web_design_write(edit dst:, pos:, src: e))
+
+fn web_design_reason(name, reason: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return web_design_join_error(a: name, b: reason, c: b"", d: b"", e: b"", edit dst:)
+
+fn web_design_dial_reason(name, reason: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return web_design_join_error(a: b"`", b: name, c: b"`: ", d: reason, e: b"", edit dst:)
+
+// Families are shape, range, session, selection and source preimage.
+// Render a refusal without publishing any bytes on a short loan.
+@export_abi
+pub fn web_design_error(family: u8, code: i32, kind: u8, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(name)!=as_u64(name.len): return -2
+	if family==0:
+		if code==-1: return web_design_reason(name: b"", reason: b"The edit changes stylesheets across documents; reopen the page on the edited source", edit dst:)
+		if code==-2: return web_design_reason(name: b"", reason: b"This box-shadow changes the document color scheme. Author the paired shadow in Contract and reopen.", edit dst:)
+		if code==-3: return web_design_reason(name: b"", reason: b"The edited page differs beyond its styles, so it cannot be kept in place; reopen the page on the edited source", edit dst:)
+		if code==-4: return web_design_reason(name:, reason: b": publication inputs changed; reopen the page before editing tokens", edit dst:)
+		if code==-5: return web_design_reason(name:, reason: b": editing this token changes a live mode rule; rebuild the page", edit dst:)
+		if code==-6: return web_design_reason(name:, reason: b": editing this token changes omitted style readers. Change the design and reopen the page.", edit dst:)
+		if code==-7: return web_design_reason(name:, reason: b": editing this token changes the document scheme for a paired box-shadow; rebuild the page", edit dst:)
+		if code==-8: return web_design_reason(name:, reason: b": editing this token changes a live box-shadow; rebuild the page", edit dst:)
+		if code==-9: return web_design_join_error(a: b"`", b: name, c: b"` changes the running page beyond its style table. Author the dial in the selected design and reopen the page.", d: b"", e: b"", edit dst:)
+		if code==-10: return web_design_reason(name: b"", reason: b"The paired colour changes the scheme across documents; author it in Forma and reopen the page", edit dst:)
+	if family==1:
+		if kind>2: return -3
+		if code==-10: return web_design_dial_reason(name:, reason: b"--in is for a numeric dial; omit the range", edit dst:)
+		if code==-11: return web_design_dial_reason(name:, reason: b"use --in low..high", edit dst:)
+		if code==-12:
+			if kind==0: return web_design_dial_reason(name:, reason: b"supply a closed range of color values, low first", edit dst:)
+			if kind==1: return web_design_dial_reason(name:, reason: b"supply a closed range of length values, low first", edit dst:)
+			return web_design_dial_reason(name:, reason: b"supply a closed range of number values, low first", edit dst:)
+		if code==-13:
+			if kind==0: return web_design_dial_reason(name:, reason: b"supply a positive color step", edit dst:)
+			if kind==1: return web_design_dial_reason(name:, reason: b"supply a positive length step", edit dst:)
+			return web_design_dial_reason(name:, reason: b"supply a positive number step", edit dst:)
+		if code==-14: return web_design_dial_reason(name:, reason: b"the supplied range or step differs from the declared range; keep its bounds and step", edit dst:)
+		if code==-15: return web_design_dial_reason(name:, reason: b"supply an authored value with --in", edit dst:)
+		if code==-16: return web_design_dial_reason(name:, reason: b"keep the declared step", edit dst:)
+		if code==-17: return web_design_dial_reason(name:, reason: b"the declaration moved; reopen before editing", edit dst:)
+	if family==2:
+		if code==5: return web_design_reason(name: b"", reason: b"The prepared edit belongs to an older page revision; prepare it again", edit dst:)
+		if code==6: return web_design_reason(name: b"", reason: b"This checked token edit requires opening its replacement", edit dst:)
+		if code==7: return web_design_reason(name: b"", reason: b"The replacement needs the current checked token edit; prepare it again", edit dst:)
+	if family==3:
+		if code==1: return web_design_reason(name: b"", reason: b"The page has no selected design. Add app.forma or select a design in app.json and reopen.", edit dst:)
+		if code==2: return web_design_reason(name: b"", reason: b"The page\x27s selected design changed. Reopen it before editing.", edit dst:)
+		if code==3: return web_design_reason(name: b"", reason: b"The launched app did not load; repair its source before editing", edit dst:)
+	if family==4:
+		if code==-4: return web_design_reason(name: b"", reason: b"The selected source is outside the published app; reopen the page", edit dst:)
+		if code==1: return web_design_reason(name:, reason: b" changed since the page was published; reopen it before editing", edit dst:)
+		if code==2: return web_design_reason(name:, reason: b" changed during preparation; reopen the page before editing", edit dst:)
+	return -3

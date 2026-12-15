@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 semantics/difftest/src/arith.rs,608,src,partial,2,trials.lsrk ../lead/rng.lsrk,"K generates operands, pairs, naturals and canonical bits. Rust retains decimal and date strings, evaluator and Lean comparison."
-semantics/difftest/src/leanrun.rs,459,src,partial,2,trials.lsrk,"K digests arbitrary framed chunks, writes hex and groups Lean output. Rust manages module and path construction, files, cache and Lake."
+semantics/difftest/src/leanrun.rs,459,src,partial,2,trials.lsrk ../vendor/contract/cli/proof/literal.lsrk,"K quotes Lean literals. K digests arbitrary framed chunks, writes hex and groups Lean output. Rust manages module and path construction, files, cache and Lake."
 semantics/difftest/src/types.rs,679,src,partial,2,trials.lsrk ../lead/rng.lsrk,"K chooses edit eligibility and replacement tags. Rust owns AST traversal, rewriting, Contract checking, emission and Lean jobs."

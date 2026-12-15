@@ -1,0 +1,41 @@
+arenas	state[CORE_ST_INCARNATION]=core_sub_sat_add(a: state[CORE_ST_INCARNATION], b: 1)	state[CORE_ST_INCARNATION]=core_sub_sat_add(a: state[CORE_ST_INCARNATION], b: 2)
+arena_edges	if id==0 or exists: return CORE_STALE_SCOPE	if exists: return CORE_STALE_SCOPE
+arena_edges	if entry.len<CORE_SE_WORDS or entry[CORE_SE_PROFILE]!=expected: return CORE_STALE_SCOPE	if entry.len<CORE_SE_WORDS: return CORE_STALE_SCOPE
+arena_edges	if entry[CORE_SE_MAX_SLOTS]==max_slots and entry[CORE_SE_MAX_BYTES]==max_bytes: return CORE_SUB_SAME	if entry[CORE_SE_MAX_SLOTS]==max_slots: return CORE_SUB_SAME
+arena_edges	if entry[CORE_SE_LIVE]>max_slots or entry[CORE_SE_BYTES]>max_bytes: return CORE_BUDGET_EXCEEDED	if entry[CORE_SE_LIVE]>=max_slots or entry[CORE_SE_BYTES]>max_bytes: return CORE_BUDGET_EXCEEDED
+arena_edges	if entry.len>=CORE_SE_WORDS and entry[CORE_SE_LIVE]!=0: return CORE_STALE_SCOPE	if entry.len>=CORE_SE_WORDS and entry[CORE_SE_LIVE]==0: return CORE_STALE_SCOPE
+arena_edges	if bytes>0xffffffff: return CORE_BUDGET_EXCEEDED	if bytes>0x1ffffffff: return CORE_BUDGET_EXCEEDED
+arenas	if entry[CORE_SE_LIVE]>=entry[CORE_SE_MAX_SLOTS]: return CORE_BUDGET_EXCEEDED	if entry[CORE_SE_LIVE]>entry[CORE_SE_MAX_SLOTS]: return CORE_BUDGET_EXCEEDED
+arena_edges	if core_sub_sat_add(a: entry[CORE_SE_BYTES], b: bytes)>entry[CORE_SE_MAX_BYTES]: return CORE_BUDGET_EXCEEDED	if core_sub_sat_add(a: entry[CORE_SE_BYTES], b: bytes)>=entry[CORE_SE_MAX_BYTES]: return CORE_BUDGET_EXCEEDED
+arena_edges	if entry[CORE_SE_PROFILE]==CORE_SP_SANDBOXED and state[CORE_ST_AGGREGATE]>=CORE_SANDBOXED_AGGREGATE_MAX_SLOTS: return CORE_BUDGET_EXCEEDED	if entry[CORE_SE_PROFILE]==CORE_SP_SANDBOXED and state[CORE_ST_AGGREGATE]>CORE_SANDBOXED_AGGREGATE_MAX_SLOTS: return CORE_BUDGET_EXCEEDED
+arenas	entry[CORE_SE_BYTES]=entry[CORE_SE_BYTES]+bytes	entry[CORE_SE_BYTES]=bytes
+arenas	if entry[CORE_SE_PROFILE]==CORE_SP_SANDBOXED: state[CORE_ST_AGGREGATE]=state[CORE_ST_AGGREGATE]+1	if entry[CORE_SE_PROFILE]!=CORE_SP_SANDBOXED: state[CORE_ST_AGGREGATE]=state[CORE_ST_AGGREGATE]+1
+arena_edges	if prev>entry[CORE_SE_BYTES]: return CORE_BUDGET_EXCEEDED	if prev>entry[CORE_SE_BYTES]+1: return CORE_BUDGET_EXCEEDED
+arena_edges	if kept+next>entry[CORE_SE_MAX_BYTES]: return CORE_BUDGET_EXCEEDED	if kept+next>=entry[CORE_SE_MAX_BYTES]: return CORE_BUDGET_EXCEEDED
+arenas	res[0]=kept+next	res[0]=next
+arena_edges	entry[CORE_SE_BYTES]=core_sub_sat_add(a: core_sub_sat_sub(a: entry[CORE_SE_BYTES], b: next), b: prev)	entry[CORE_SE_BYTES]=core_sub_sat_add(a: core_sub_sat_sub(a: entry[CORE_SE_BYTES], b: prev), b: next)
+arenas	entry[CORE_SE_BYTES]=core_sub_sat_sub(a: entry[CORE_SE_BYTES], b: refunded)	entry[CORE_SE_BYTES]=core_sub_sat_sub(a: entry[CORE_SE_BYTES], b: 0)
+arenas	entry[CORE_SE_QUARANTINED]=entry[CORE_SE_QUARANTINED]+1	entry[CORE_SE_QUARANTINED]=entry[CORE_SE_QUARANTINED]+2
+arena_edges	batches[at+2]=entry[CORE_SE_INCARNATION]	batches[at+2]=entry[CORE_SE_PROFILE]
+arenas	if entry[CORE_SE_PROFILE]==CORE_SP_SANDBOXED: state[CORE_ST_AGGREGATE]=core_sub_sat_sub(a: state[CORE_ST_AGGREGATE], b: 1)	if entry[CORE_SE_PROFILE]!=CORE_SP_SANDBOXED: state[CORE_ST_AGGREGATE]=core_sub_sat_sub(a: state[CORE_ST_AGGREGATE], b: 1)
+acks	if batches[from]<=epoch:	if batches[from]<epoch:
+arena_edges	batches[kept*CORE_SB_WORDS+w]=batches[from+w]	batches[kept*CORE_SB_WORDS+w]=batches[w]
+arena_edges	if entry.len>=CORE_SE_WORDS and entry[CORE_SE_INCARNATION]==batch[2]:	if entry.len>=CORE_SE_WORDS:
+acks	if batch[3]==CORE_SP_SANDBOXED: state[CORE_ST_AGGREGATE]=core_sub_sat_sub(a: state[CORE_ST_AGGREGATE], b: batch[4])	if batch[3]!=CORE_SP_SANDBOXED: state[CORE_ST_AGGREGATE]=core_sub_sat_sub(a: state[CORE_ST_AGGREGATE], b: batch[4])
+arena_edges	if batches[at]==epoch and batches[at+1]==as_u64(arena) and batches[at+2]==incarnation:	if batches[at]==epoch and batches[at+2]==incarnation:
+arena_edges	batches[from-CORE_SB_WORDS]=batches[from]	batches[from-CORE_SB_WORDS]=0
+slots	slots[pos]=slots[last]	slots[pos]=slots[0]
+slots	if pos==last: return 0	if pos==0: return 0
+arena_edges	slots[len]=moved	slots[len]=slot
+poisons	if a_msg!=b_msg: return a_msg<b_msg	if a_msg!=b_msg: return a_msg>b_msg
+poisons	return poison[e+3]!=0 or poison[e+2]>=CORE_POISON_PILL_MAX_UNBLESSED	return poison[e+3]!=0 or poison[e+2]>CORE_POISON_PILL_MAX_UNBLESSED
+poison_edges	if poison[e+3]!=0 or poison[e+2]>0:	if poison[e+3]!=0:
+poison_edges	if poison[k*CORE_PE_WORDS+3]==0:	if poison[k*CORE_PE_WORDS+3]!=0:
+poisons	poison[w]=poison[w-CORE_PE_WORDS]	poison[w]=0
+poisons	if poison[e+2]<255: poison[e+2]=poison[e+2]+1	if poison[e+2]<255: poison[e+2]=poison[e+2]+2
+poison_edges	if poison[e+3]!=0: return CORE_STALE_SCOPE	if poison[e+3]==0: return CORE_STALE_SCOPE
+poison_edges	if poison[e+3]!=0 or poison[e+2]==0: return false	if poison[e+2]==0: return false
+poison_edges	if attempts>poison[e+2]: poison[e+2]=attempts	if attempts<poison[e+2]: poison[e+2]=attempts
+poison_edges	if (as_u64(n)+1)*as_u64(CORE_PE_WORDS)>as_u64(poison.len): return CORE_ALLOCATION_REFUSED	if (as_u64(n)+1)*as_u64(CORE_PE_WORDS)>=as_u64(poison.len): return CORE_ALLOCATION_REFUSED
+poison_edges	if not existed:	if existed:
+poison_edges	if poison[e+3]!=0: return 0	if poison[e+3]==0: return 0

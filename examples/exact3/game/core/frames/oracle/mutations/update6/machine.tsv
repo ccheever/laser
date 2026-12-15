@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+machine.lsrk	16	1	==	!=	refused
+machine.lsrk	16	1	and	or	refused
+machine.lsrk	16	1	old==1 and fresh==2 and interrupt	false	refused
+machine.lsrk	16	1	old==1 and fresh==2 and interrupt	true	refused
+machine.lsrk	17	1	==	!=	refused
+machine.lsrk	17	1	old==fresh	false	refused
+machine.lsrk	27	1	route>=4	true	refused
+machine.lsrk	34	1	==	!=	refused
+machine.lsrk	34	1	route==1	true	refused
+machine.lsrk	34	1	route==1	false	refused
+machine.lsrk	36	1	==	!=	refused
+machine.lsrk	36	1	image.serial==0	true	refused
+machine.lsrk	39	1	true	false	refused
+machine.lsrk	39	1	==	!=	refused
+machine.lsrk	40	1	result==1	false	refused
+machine.lsrk	41	1	image.serial==0	true	refused
+machine.lsrk	43	1	==	!=	refused
+machine.lsrk	43	1	sibling==1	true	SURVIVED
+machine.lsrk	44	1	not	(removed)	refused
+machine.lsrk	46	1	false	true	refused
+machine.lsrk	66	1	<	<=	refused
+machine.lsrk	67	1	true	false	refused
+machine.lsrk	67	1	==	!=	refused
+machine.lsrk	68	1	not	(removed)	refused
+machine.lsrk	68	1	false	true	refused
+machine.lsrk	68	1	not rows.push(row)	true	refused
+machine.lsrk	73	1	staged	true	refused
+machine.lsrk	73	1	staged	false	refused
+machine.lsrk	74	1	true	false	refused
+machine.lsrk	75	1	false	true	refused
+machine.lsrk	78	1	false	true	refused
+machine.lsrk	81	1	row.events==0	true	refused
+machine.lsrk	81	1	==	!=	refused
+machine.lsrk	88	1	not	(removed)	refused
+machine.lsrk	93	1	not	(removed)	refused
+machine.lsrk	93	1	not prior.published	false	refused
+machine.lsrk	94	1	false	true	SURVIVED
+machine.lsrk	95	1	true	false	refused
+machine.lsrk	96	1	==	!=	refused
+machine.lsrk	96	1	and	or	refused

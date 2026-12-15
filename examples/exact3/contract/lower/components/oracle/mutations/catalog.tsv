@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+catalog.lsrk	9	1	!=	==	refused	2	if i!=0: a=ends[i-1]
+catalog.lsrk	16	1	<	<=	refused	3	return base_compare(a: pool.tail(x.start).take(x.length),b: pool.tail(y.start).take(y.length))<0
+catalog.lsrk	34	1	<	<=	SURVIVED	5	while width<n:
+catalog.lsrk	36	1	<	<=	refused	0	for block in 0..<pairs:
+catalog.lsrk	39	1	width<n-lo	false	refused	3	if width<n-lo: mid=lo+width
+catalog.lsrk	39	1	<	<=	SURVIVED	3	if width<n-lo: mid=lo+width
+catalog.lsrk	39	1	width<n-lo	true	refused	4	if width<n-lo: mid=lo+width
+catalog.lsrk	44	1	<	<=	refused	0	for i in lo..<end:
+catalog.lsrk	45	1	or	and	refused	3	if b<end and (a==mid or before(pool:,keys:,a: order[b],b: order[a])):
+catalog.lsrk	45	1	b<end and (a==mid or before(pool:,keys:,a: order[b],b: order[a]))	false	refused	1	if b<end and (a==mid or before(pool:,keys:,a: order[b],b: order[a])):
+catalog.lsrk	52	1	width>=n-width	true	refused	4	if width>=n-width: break
+catalog.lsrk	63	1	n>dst.len/2	false	refused	2	if n>dst.len/2: return CL_NONE
+catalog.lsrk	67	1	ends[i]<last or ends[i]>pool.len	false	refused	5	if ends[i]<last or ends[i]>pool.len: return CL_NONE
+catalog.lsrk	67	1	>	>=	refused	2	if ends[i]<last or ends[i]>pool.len: return CL_NONE
+catalog.lsrk	70	1	last!=pool.len	false	refused	6	if last!=pool.len: return CL_NONE
+catalog.lsrk	70	1	last!=pool.len	true	refused	3	if last!=pool.len: return CL_NONE
+catalog.lsrk	70	1	!=	==	refused	7	if last!=pool.len: return CL_NONE
+catalog.lsrk	78	1	not ranks.push(CL_NONE)	true	refused	6	if not ranks.push(CL_NONE): return CL_NONE
+catalog.lsrk	78	1	not	(removed)	refused	9	if not ranks.push(CL_NONE): return CL_NONE
+catalog.lsrk	81	1	not lexical	false	refused	2	if not lexical:
+catalog.lsrk	98	1	not cl_components_order(pool: b"",keys: values,n: values.len,edit order: dst,before: cl_components_word_before)	true	refused	4	if not cl_components_order(pool: b"",keys: values,n: values.len,edit order: dst,before: cl_components_word_before): return CL_NONE
+catalog.lsrk	100	1	<	<=	refused	0	for i in 0..<values.len:
+catalog.lsrk	102	1	and	or	refused	6	if n!=0 and dst[n-1]==v: continue
+catalog.lsrk	102	1	!=	==	refused	2	if n!=0 and dst[n-1]==v: continue
+catalog.lsrk	112	1	defs.len%2!=0 or refs.len%3!=0	true	refused	4	if defs.len%2!=0 or refs.len%3!=0: return 5
+catalog.lsrk	112	1	!=	==	refused	3	if defs.len%2!=0 or refs.len%3!=0: return 5
+catalog.lsrk	115	1	<	<=	refused	1	for i in 0..<defs.len/2:
+catalog.lsrk	117	1	end<start or end>refs.len/3	false	refused	4	if end<start or end>refs.len/3: return 5
+catalog.lsrk	117	1	>	>=	refused	3	if end<start or end>refs.len/3: return 5
+catalog.lsrk	120	1	<	<=	refused	2	for j in start..<end:
+catalog.lsrk	122	1	<	<=	refused	0	for k in 0..<3: rows[j*3+k]=refs[p+k]
+catalog.lsrk	124	1	start!=refs.len/3	true	refused	3	if start!=refs.len/3: return 5
+catalog.lsrk	124	1	!=	==	refused	7	if start!=refs.len/3: return 5
+catalog.lsrk	134	1	<	<=	refused	3	for i in 0..<index.len: index[i]=0
+catalog.lsrk	137	1	>=	>	refused	4	if key>=index.len: return 5
+catalog.lsrk	137	1	key>=index.len	true	refused	3	if key>=index.len: return 5
+catalog.lsrk	138	1	i<split	true	refused	5	if i<split:
+catalog.lsrk	138	1	<	<=	refused	6	if i<split:
+catalog.lsrk	139	1	not first or index[key]==0	false	refused	4	if not first or index[key]==0: index[key]=i+1
+catalog.lsrk	139	1	==	!=	refused	14	if not first or index[key]==0: index[key]=i+1

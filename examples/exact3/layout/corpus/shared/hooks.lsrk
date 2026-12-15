@@ -1,0 +1,46 @@
+from "shared.lsrk" import LcFrame
+
+sum LcComparisonHook:
+	Clamp
+	Floor
+	OneColumn
+
+fn lcsh_apply(edit box: LcFrame, source: LcFrame, hook: LcComparisonHook, edges: bool) -> bool:
+	if (box.flags&1)==0 or (source.flags&1)==0: return false
+	match hook:
+		LcComparisonHook.Clamp:
+			if box.height==2147483647: return false
+			box.height+=1
+		LcComparisonHook.Floor:
+			if source.height<0: return false
+			if source.height<64:
+				let delta=64-source.height
+				if box.height>2147483647-delta: return false
+				box.height+=delta
+		LcComparisonHook.OneColumn:
+			box.width=source.width
+			if edges:
+				if source.width>2147483135: return false
+				box.width+=512
+	return true
+
+pub fn lc_seed_frame(edit rows: Arena[LcFrame], tag: u32, edges: bool) -> bool:
+	if tag==0: return true
+	if tag>3 or rows.len<2: return false
+	var dst: u32=1
+	var src: u32=1
+	var hook=LcComparisonHook.Clamp
+	if tag==2:
+		dst=0
+		hook=LcComparisonHook.Floor
+	if tag==3:
+		if rows.len<3: return false
+		src=2
+		hook=LcComparisonHook.OneColumn
+	var box=rows.at(dst)
+	if not lcsh_apply(edit box:, source: rows.at(src), hook:, edges:): return false
+	rows[dst]=box
+	return true
+
+pub fn lc_seed_lost(expected, actual, baseline: LcFrame) -> bool:
+	return (expected.flags&1)!=0 and (actual.flags&1)==0 and (baseline.flags&1)!=0

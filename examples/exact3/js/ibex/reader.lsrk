@@ -1,0 +1,68 @@
+// Each result describes the exact prefix consumed, even on refusal.
+// A malformed string consumes its payload. A short field consumes none.
+pub record IbxRead:
+	used: u32
+	fault: u32
+	value: u64
+
+fn ibx_read_count(s: Slice[u8], at: u32) -> IbxRead:
+	requires at<=s.len
+	if s.len-at<4: return IbxRead(used: at, fault: 1, value: 0)
+	let n=s.read_u32_le(at)
+	let next=at+4
+	if not ibx_count_ok(count: n,remaining: as_u64(s.len-next)):
+		return IbxRead(used: next,fault: 5,value: as_u64(n))
+	return IbxRead(used: next,fault: 0,value: as_u64(n))
+
+// 0 byte, 1 count, 2 binary64, 3 text, 4 list header, 5 value tag.
+@export_abi
+pub fn ibx_read(s: Slice[u8], op: u32, depth: u64) -> IbxRead:
+	facets no_gc, fuel
+	certify no_alloc
+	if op==5 and depth>64: return IbxRead(used: 0,fault: 7,value: 0)
+	if s.len==0: return IbxRead(used: 0,fault: 1,value: 0)
+	if op==0 or op==5: return IbxRead(used: 1,fault: 0,value: as_u64(s[0]))
+	if op==4:
+		if s[0]!=6: return IbxRead(used: 1,fault: 2,value: 0)
+		return ibx_read_count(s:,at: 1)
+	if op==2:
+		if s.len<8: return IbxRead(used: 0,fault: 1,value: 0)
+		let bits=s.read_u64_le(0)
+		if not ibx_number_ok(bits): return IbxRead(used: 8,fault: 3,value: 0)
+		return IbxRead(used: 8,fault: 0,value: bits)
+	if op!=1 and op!=3: return IbxRead(used: 0,fault: 9,value: 0)
+	let count=ibx_read_count(s:,at: 0)
+	if op==1 or count.fault!=0: return count
+	let n=as_u32(count.value)
+	if base_validate(s.tail(4).take(n))!=count.value:
+		return IbxRead(used: 4+n,fault: 6,value: 0)
+	return IbxRead(used: 4+n,fault: 0,value: count.value)
+
+fn ibx_reason(prefix, suffix: Slice[u8], digits: bool, n: u64, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,20]=fixed_new()
+	var start: u32=20
+	if digits: start=ibx_index(index: n,edit buf: buf.as_mut_slice())
+	let mid=prefix.len+20-start
+	let size=mid+suffix.len
+	if dst.len<size: return 0
+	for j in 0..<prefix.len:
+		dst[j]=prefix[j]
+	for j in 0..<20-start:
+		dst[prefix.len+j]=buf[start+j]
+	for j in 0..<suffix.len:
+		dst[mid+j]=suffix[j]
+	return size
+
+@export_abi
+pub fn ibx_read_error(fault: u32, n: u64, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if fault==1: return ibx_reason(prefix: b"truncated plan argument bytes",suffix: b"",digits: false,n:,edit dst:)
+	if fault==2: return ibx_reason(prefix: b"arguments are not one plan list value",suffix: b"",digits: false,n:,edit dst:)
+	if fault==3: return ibx_reason(prefix: b"non-finite number argument",suffix: b"",digits: false,n:,edit dst:)
+	if fault==4: return ibx_reason(prefix: b"unknown argument value tag ",suffix: b"",digits: true,n:,edit dst:)
+	if fault==5: return ibx_reason(prefix: b"argument collection count ",suffix: b" exceeds remaining bytes",digits: true,n:,edit dst:)
+	if fault==6: return ibx_reason(prefix: b"invalid UTF-8 string argument",suffix: b"",digits: false,n:,edit dst:)
+	if fault==7: return ibx_reason(prefix: b"argument nests deeper than 64",suffix: b"",digits: false,n:,edit dst:)
+	if fault==8: return ibx_reason(prefix: b"trailing ",suffix: b" bytes in argument list",digits: true,n:,edit dst:)
+	return 0

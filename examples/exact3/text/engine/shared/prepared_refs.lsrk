@@ -1,0 +1,32 @@
+// The table is append-only. A closed slot never becomes a different core.
+// One initial reference belongs to Prepared. Detach stops new loans.
+pub record TeCoreLease:
+	core: u32
+	refs: u32
+	closed: u32
+
+pub fn te_core_publish(edit rows: Arena[TeCoreLease], core: u32) -> bool:
+	requires core<4294967295
+	return rows.push(TeCoreLease(core:, refs: 1, closed: 0))
+
+pub fn te_core_acquire(edit rows: Arena[TeCoreLease], slot: u32) -> u32:
+	if slot>=rows.len: return 0xffffffff
+	var r=rows.at(slot)
+	if r.closed!=0 or r.refs==0xffffffff: return 0xffffffff
+	r.refs+=1
+	rows[slot]=r
+	return r.core
+
+// Returns 0 for refused, 1 for retained and 2 for sole release permission.
+pub fn te_core_drop(edit rows: Arena[TeCoreLease], slot: u32, owner: bool) -> u32:
+	if slot>=rows.len: return 0
+	var r=rows.at(slot)
+	if r.refs==0: return 0
+	if owner:
+		if r.closed!=0: return 0
+		r.closed=1
+	else if r.closed==0 and r.refs==1: return 0
+	r.refs-=1
+	rows[slot]=r
+	if r.refs==0: return 2
+	return 1

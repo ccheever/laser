@@ -1,0 +1,143 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "joined": {
+    "sources": [
+      "geometry/style.lsrk",
+      "geometry/axes.lsrk",
+      "geometry/limits.lsrk",
+      "geometry/box.lsrk",
+      "geometry/item.lsrk",
+      "geometry/natural.lsrk",
+      "geometry/live.lsrk",
+      "tracks/math.lsrk",
+      "tracks/stages.lsrk",
+      "tracks/lengths.lsrk",
+      "tracks/breadth.lsrk",
+      "tracks/table.lsrk",
+      "tracks/planned.lsrk",
+      "tracks/spread.lsrk",
+      "place/lines.lsrk",
+      "place/repeat.lsrk",
+      "place/cells.lsrk",
+      "place/order.lsrk",
+      "place/cursors.lsrk",
+      "place/phases.lsrk",
+      "sizing/flex.lsrk",
+      "sizing/spread.lsrk",
+      "sizing/axis.lsrk",
+      "sizing/groups.lsrk",
+      "sizing/step.lsrk",
+      "position/axis.lsrk",
+      "position/box.lsrk",
+      "position/offer.lsrk",
+      "lanes/packing.lsrk",
+      "lanes/rules.lsrk",
+      "lanes/intrinsic.lsrk",
+      "lanes/frame.lsrk",
+      "lanes/layout.lsrk",
+      "lanes/step.lsrk",
+      "support/columns.lsrk",
+      "support/boxes.lsrk",
+      "support/leaf.lsrk",
+      "support/intrinsic.lsrk",
+      "support/pool.lsrk",
+      "support/guards.lsrk",
+      "lane_updates/finish.lsrk",
+      "lane_updates/policy.lsrk",
+      "lane_updates/trial.lsrk",
+      "lane_updates/step.lsrk",
+      "patch/place.lsrk",
+      "patch/env.lsrk",
+      "patch/columns.lsrk",
+      "patch/rows.lsrk",
+      "patch/step.lsrk",
+      "simple/scan.lsrk",
+      "simple/columns.lsrk",
+      "simple/layout.lsrk",
+      "simple/step.lsrk",
+      "frame/oof.lsrk",
+      "frame/step.lsrk",
+      "frame/contribution.lsrk",
+      "frame/control.lsrk",
+      "frame/slots.lsrk"
+    ],
+    "approved": 3870,
+    "residual": 2113,
+    "sha256": "2f736e2f5162e2afbd494dfc1082d18bb98541ff7c3be9518798acb981201970"
+  },
+  "shared": {
+    "coverage": {
+      "tests": 5,
+      "wasm": 5,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "sha256": "a33f18012477eb9766572b853f4f43f5ef1f162b791c2e1a3fa7e987ce49477b"
+    },
+    "owner": {
+      "sha256": "d75b12b7f57eaec689fe1d8d141fdb4aa9a5273cde1ee14d0f52575a1c3ea856",
+      "sites": {
+        "approved": 220,
+        "total": 337
+      }
+    },
+    "retirement": {
+      "prefixes": 2924,
+      "skipped_lookup_refused": true,
+      "zero_answer_refused": true
+    }
+  },
+  "rung3": {
+    "bypassed": [
+      "layout/grid/src/named_lines.rs",
+      "layout/grid/src/style.rs",
+      "layout/grid/src/geometry.rs",
+      "layout/grid/src/repeat.rs",
+      "layout/grid/src/placement.rs",
+      "layout/grid/src/tracks.rs",
+      "layout/grid/src/sizing.rs",
+      "layout/grid/src/lanes.rs",
+      "layout/grid/src/simple_inline/support.rs",
+      "layout/grid/src/lanes/incremental.rs",
+      "layout/grid/src/simple_inline/patch.rs",
+      "layout/grid/src/simple_inline/patch_env.rs",
+      "layout/grid/src/position.rs",
+      "layout/grid/src/simple_inline.rs",
+      "layout/grid/src/oof.rs",
+      "layout/grid/src/lib.rs"
+    ],
+    "partial": {},
+    "lanes_cases": [
+      "two_column_masonry_waterfall_and_budget_1_parity",
+      "flow_tolerance_and_forward_cursor_tie_breaking",
+      "spanning_explicit_auto_repeat_and_row_lanes",
+      "intrinsic_auto_tracks_and_order_and_relative_positioning",
+      "tx_append_one_is_o1_and_matches_cold_layout_bit_for_bit",
+      "tx_smooth_resize_equal_and_unequal_tracks_and_rollback",
+      "tx_short_circuited_card_overlay_preserved_across_append_and_resize",
+      "grid_lanes_container_justify_and_align_items_edits_match_fresh"
+    ],
+    "patch_cases": [
+      "sparse_grid_row_height_and_auto_col_patch_matches_fresh_and_rolls_back",
+      "dense_grid_in_place_card_edit_matches_fresh_and_rolls_back",
+      "pooled_grid_frame_resets_repeated_for_intrinsic_for_sibling_auto_fill_grids",
+      "grid_patcher_rejects_container_gap_and_justify_items_edits_with_last_child_edit"
+    ],
+    "exact-layout-grid": {
+      "passed": 65,
+      "failed": 0,
+      "ignored": 0
+    },
+    "exact-layout-block": {
+      "passed": 192,
+      "failed": 0,
+      "ignored": 21
+    },
+    "support_adapter_rows": 2396
+  }
+}

@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/hybrid/src/video.rs,165,src,partial,2,tails.lsrk publish.lsrk vectors.lsrk,K owns video bytes and live transitions. Rust still indexes snapshot loans.
-android/hybrid/src/vectors.rs,308,src,partial,2,tails.lsrk vectors.lsrk publish.lsrk,K walks and sorts overrides and selects dirty roots. Rust still projects snapshot keys.
+android/hybrid/src/video.rs,165,src,complete,2,tails.lsrk publish.lsrk vectors.lsrk ../shared/nodes.lsrk ../shared/nodes_api.lsrk,K indexes all event keys and owns EXVD reading writing and the retained live set. Rust converts borrowed rows.
+android/hybrid/src/vectors.rs,308,src,complete,2,tails.lsrk vectors.lsrk publish.lsrk ../shared/nodes.lsrk ../shared/nodes_api.lsrk,K indexes snapshot keys and walks and sorts overrides and owns EXVC read write and membership. Rust lends scene rows.
 android/hybrid/src/symbols.rs,95,src,complete,2,symbols.lsrk,K reads Material and inline icons through schema and SVG providers and writes all commands.
-android/hybrid/src/transforms.rs,201,src,partial,2,tails.lsrk publish.lsrk transforms.lsrk,K owns transform encoding and href actions. Engine and dialog calls remain Rust.
+android/hybrid/src/transforms.rs,201,src,partial,2,tails.lsrk publish.lsrk transforms.lsrk ../shared/nodes.lsrk ../shared/nodes_api.lsrk,K owns transform membership and encoding and href actions. Engine and dialog calls remain Rust.
 android/hybrid/tests/image_placeholder.rs,74,test,untouched,0,,Kotlin source and session image paint assertions lack media entry replay.
 android/hybrid/tests/video.rs,611,test,partial,0,,Activated video mounts and retirements replay. Plan admission and source checks stay Rust.
 android/hybrid/tests/vectors.rs,205,test,partial,0,,Activated EXVC frames replay. Plan admission and absent-feature cases stay Rust.

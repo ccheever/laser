@@ -30,7 +30,11 @@ fn main() {
     }
     paths.sort();
     if let Some(file) = std::env::args_os().nth(1) {
-        paths.retain(|p| p.as_os_str() == file);
+        if file == "conditional" {
+            paths = vec![PathBuf::from("../conditional/app.contract")];
+        } else {
+            paths.retain(|p| p.as_os_str() == file);
+        }
         assert_eq!(paths.len(), 1);
     }
     let mut out = io::BufWriter::new(io::stdout().lock());
@@ -97,6 +101,11 @@ fn main() {
         let rows = (0..plan.nodes.len())
             .map(|node| map.style_rows(node).map(|r| r as u32).collect::<Vec<_>>())
             .collect::<Vec<_>>();
+        let authored = (0..plan.nodes.len())
+            .flat_map(|node| map.style_rows(node).map(move |style| (node, style)))
+            .map(|(node, style)| map.written_style(node, style).map(|w| (&w.name, w.span)))
+            .collect::<Vec<_>>();
+        frame(&mut out, "authored", format!("{authored:?}").as_bytes());
         frame(&mut out, "styles", format!("{rows:?}").as_bytes());
         let counts = (
             map.captures_callers(),

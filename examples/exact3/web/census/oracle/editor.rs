@@ -9,7 +9,7 @@ fn compare_editor() {
     let saved = std::fs::read_to_string(&entry).unwrap();
     let mut session = contract::CompileSession::new();
     let mut out = std::fs::File::create(std::env::var_os("EDITOR_OBSERVATIONS").unwrap()).unwrap();
-    for (i,source) in [
+    for (i,&source) in [
         saved.as_str(),
         "component App:\n  view:\n    text \"edited\"\n",
         "component App:\n  view:\n    text missing\n",

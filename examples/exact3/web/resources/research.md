@@ -130,3 +130,37 @@ seven more times, once without a level and once per HTML level. The
 source uses the same role and aria-level syntax as the Contract heading
 test. The K replay receives the lowered values. It earns no credit for
 compilation, bridge conversion or parsing the input Contract.
+
+## Feed comparison
+
+The assigned release-mode publication fixture at apps/web-fixture/feed
+produced exactly the same index.html with the original library and the
+K overlay. Both were 17,901 bytes. The SHA-256 of each was
+03096a41fd7e28172e3c4cc81e93069e02dc5e21e894f44ebd84eedd1a518c5f.
+This exceeds the 8,980-byte budget in web/ratchets/feed.toml. The
+standalone comparison compiled the unedited library using the locked
+Cargo dependency artifacts, then invoked build with development false
+and no fragment on both libraries. Adding the Cargo dependency search
+directories resolved an earlier E0463 for exact_op. No ratchet changed.
+
+The unmodified Rust and overlay unit runs matched on all 61 test names
+and outcomes, including the two missing-browser failures. Only 57 test
+threads reached the instrumented sites. Every bar test was observed and
+passed. Record this as replay only, since the recursive visitor and
+host publication still use Rust.
+
+## Mutation sample
+
+Each top-level file has an independent kmutate seed in oracle/mutations,
+with the compiler IDs in pins.json. These are eight sampled mutations.
+They do not constitute an exhaustive sweep. For the regular check we
+also inject twelve edits into one scratch unit and require all twelve
+selected cases to fail. A combined failure alone does not isolate the
+effect of each edit. The independent runs do.
+
+The empty heading answer has an explicit dash in the last TSV field.
+An in-flight run using the earlier empty-field reader reported
+"ValueError: non-hexadecimal number found in fromhex() arg at position 0".
+A fresh run read all 80 cases and passed them. Escaping only that last
+empty field is reversible. The recorded bytes matched the Rust output
+after reversing the escape.

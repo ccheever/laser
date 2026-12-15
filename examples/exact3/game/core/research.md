@@ -1858,3 +1858,196 @@ refused 98 omissions including seven cell session bindings and the
 three packed operations. The 38 active controls and six public
 resource tests passed with one control ignored. All 1,014 observed
 operations matched the Rust reference.
+
+## 2026-12-15 · Shared look storage on 335a4d45
+
+[observed] The first dependency census covered 51 partial paths and
+24,855 lines. Fourteen files (7,606 lines) still relied on the erased
+look buffer or its producer. These sets overlap. The new pool holds
+one-word immutable values, checks the look ID and token generation,
+counts claims and recycles slots. Data with a custom equality, clone
+or destructor still needs game-specific operations.
+
+[observed] The first lifetime test returned 1 because arena_new(2)
+budgets two bytes. A 64-byte arena holds two 32-byte rows. An explicit
+32-byte exhaustion case now distinguishes the arena budget from the
+pool limit. Five cross-module tests passed optimized native, sanitizers,
+Pilot and Wasm. Both module builds approved 11/19 sites. An initial
+105/113 automatic mutations failed. The new second-slot and missing-row
+test raised that to 112/113 with zero timeouts. The surviving private
+generation precondition has no zero input.
+
+[observed] Joining a public borrowed-arena function verbatim failed on
+Wasm with `Wasm Arena, Pool and Handle values must stay inside a call`.
+oracle/shared.py limits the exported surface of the joined copy. Consumers
+import the untouched file directly. World's twins producer now retains a
+token per live entity and releases the prior claim on replacement. All
+25 ordinary tests passed on three arms. Native and Wasm matched 1,912
+steps, 9,092 Shown rows per traversal, four watch cases and six digests.
+Nineteen targeted changes failed, including skipped stage, old answer
+and omitted release. The native driver independently refuses a missing
+call that reports success and a substituted output word. These checks
+do not establish the full generic Looks row.
+
+[observed] The 209-source build approved 6,875/12,510 sites on each
+target with 5,635 residual checks. Wasm shrank from 814,533 to 543,602
+bytes. Export counts fell from 1,818 to 819 when arena storage entered
+the join. All 817 public K functions including the 800 with explicit
+ABI tags remained present. The build now instantiates Wasm and checks
+every public name. Do not rely on private linker exports.
+
+## 2026-12-15 · Queued arguments on 335a4d45
+
+[observed] The look build also passed 887 Core cases (19 ignored),
+16 Drift cases, 98 skipped lead calls and 69 skipped Delivery calls.
+The full per-group run is distinct from this runtime check.
+
+[observed] A game linked against the stock release crate enqueued
+ticks 3, 1 and 3, paused, resumed through set_args and continued
+from the live history, an opened checkpoint and a load. All 192
+observations agreed on native and Wasm for four initial values.
+K exercises already decoded roots in the two detached branches.
+Construction and parsing of the save remain outside this check.
+Four three-arm tests and four Wasm tests passed. Both builds
+approved 28 of 48 sites. The native checker refused a skipped
+call and a substituted value.
+
+[observed] 71/75 initial mutations failed. Making the read a checked
+operation exposes the live prefix boundary even after the arena
+retains unused slots. Added initial tick and no-pause coverage.
+78/79 final mutations failed with no timeout. The remaining edit
+only changes the discarded fold bit during admission.
+The 210-source join approved 6,876/12,529 on each target, leaving
+5,653 runtime checks. The production Wasm image retained 817 public
+entries and 543,602 bytes. The new argument provider runs in its
+import tests. No production group has yet replaced its Rust argument
+payloads in the joined entry points.
+
+## 2026-12-15 · Closed look equality on 335a4d45
+
+[observed] Extracted the original Compared, Allocated, Fragile and
+Touchy methods into a scratch oracle. Across those types, full-width
+words and f32 values, all 378 pairs with latch and retry observations
+matched on both targets. The native checker rejected a skipped call
+and a substituted answer. Three tests passed on all native arms and
+Wasm. Lean approved 44/63 on each target. All 112 automatic mutations
+failed with zero timeouts. The tests include asymmetric failure,
+signed zeros, NaNs, stale claims and out-of-range tags.
+
+[observed] Repeated argument types in a named operation require named
+inputs. The positional pair gave LSR0105. The private named operation
+now uses labels a and b. A stored tag selects a concrete comparator
+by match. The comparison can report a game failure before publication.
+The caller still owns rollback and the public error channel.
+The 211-source join approved 6,924/12,538 with 5,614 residual sites
+per target. All 817 public Wasm functions remain. The three-module
+consumer runs the new comparator, which still needs a production
+caller from Looks or Frames.
+
+## 2026-12-15 · Cloning and clearing closed looks on 335a4d45
+
+[observed] The allocator, clone and destructor observations for 29
+histories matched the original Brittle, Fragile and Allocated bodies
+on native and Wasm. A skipped call and a replaced answer each failed.
+Four imported tests passed on all three native arms and Wasm. Both
+targets approved 46/70 with 24 residual checks. The first automatic
+run rejected 146/152. Testing double fill with space available and
+checking a plain copy's serial raised that to 148/152. No timeouts.
+Two overwritten initial values and two unreachable release errors
+remain in shared/mutation-survivors.tsv.
+
+[observed] The 212-source join approved 6,929/12,549 per target with
+5,620 residual checks. All 817 public Wasm functions remain in the
+543,602 byte image. The combined runs are tracked separately in the
+lane report. This comparison checks the published provider. The
+consumer groups still own their installation and rollback sequences.
+
+## 2026-12-15 · Owned resource values on 335a4d45
+
+[observed] The reference game holds confirmation to allow rollback.
+Without that call the stock simulation returned RestoreConfirmed at
+both tick zero and tick one. It opens a checkpoint, writes the live
+world and the opened world separately, restores twice, writes again
+and reopens. All 160 byte observations matched native and Wasm.
+Skipping the K call and replacing a restored byte both failed.
+Five tests passed on the three native arms and Wasm with 59/93
+approved and 34 residual checks per target.
+
+[observed] The K root keeps a typed generational claim. The first
+write to a shared value copies its live bytes. A repeated restore
+checks identity. Final release compacts the remaining bytes without
+changing root identity. The test game has one owned byte vector.
+The specialized resource provider leaves custom clone and drop
+behavior to game-specific functions and wire coding to Data.
+
+[observed] The 213-source join approved 6,943/12,590 per target with
+5,647 residual checks and 817 public exports in 543,602 Wasm bytes.
+The initial sweep rejected 185/190. An added test exercises a pool
+at its exact byte limit and zero-length allocations immediately before
+and after a nonempty allocation.
+The final sweep rejected 188/190 with no timeouts. Initializing spare
+capacity that is overwritten before publication and compacting a
+zero-byte span are equivalent edits. Both are recorded in shared.
+
+## 2026-12-15 · Prepared declarations on 335a4d45
+
+[observed] LSR1003 requires an editable variable at a sibling call.
+Pass the candidate and spare as locals and store each result back
+before testing the cleanup status. Otherwise a failed destructor could
+run twice. LSR0203 also limits sibling preconditions to u32 and bool.
+The entry checks the 64-bit epoch and serial directly. The first
+consumer needed all nested record types in its import list.
+
+[observed] Three tests passed on all native arms and Wasm with 56/105
+approved per target. They cover retained and changed rows, failed clones,
+cancellation, retry, a competing reservation, a full pool and stale
+births. The physical hint is useful on a retained key. The initial
+linear search remains an expense for large tables.
+
+[observed] All 144 observations of Field from the original
+present_cost.rs matched on native and Wasm. Four entity counts and
+nine presentations per game cover initial insertion, a change, equal
+values and multiple ticks between presentations. The native harness
+rejected a skipped call and a substituted value. The first automatic
+sweep rejected 174 of 182 edits. A fallback scan can produce the
+same result as a retained hint at higher cost. Added a public probe
+result and checked exact reads for a hit, stale birth and missing hint.
+Also tested conflicts on both a live row and a reserved empty row.
+
+[observed] The revised joined build at core.uByKtHyn approved
+6,992/12,660 on both targets with 5,668 residual checks. All 821
+public Wasm entries were present in 545,265 bytes. The original
+declaration version built at 6,991/12,657 before the probe count.
+The current ledger has six published providers for 23 overlapping
+partial paths totaling 13,813 unique Rust lines.
+The revised automatic run rejected 186 of 189 edits with zero
+timeouts. All three survivors affect unused bookkeeping on the
+temporary right operand of a comparison. See the survivor table.
+
+## Refreshing the Game Data text dependency on 335a4d45
+
+[observed] The newer gd_utf8 uses Base scalar lookahead. Direct use
+at the certified draw entries failed no_trap on both paths through
+the roll code. The byte loop from the preceding Game Data revision
+can prove the same interface. Keep it private to the roll kernels
+and test it alongside the owner's current reader. Both agreed with
+Rust on 425,264 valid and 623,312 invalid generated byte strings.
+The decoder and compressor each matched 1,048,576 generated cases.
+
+[observed] The full Base files match snapshot 007. The flat join
+needs four whole functions, the Sip record, text and digest. Verify
+the extracted bytes at build time so an owner change is visible.
+The joined native and Wasm builds in core.zvm65BMl each approved
+7,003/12,676 checks with 5,673 residual checks. The module exported
+825 public functions in 542,358 bytes. The standalone Wasm replay
+matched 209,624 rolls, 9,815 blocks and 18,545 additional calls.
+
+[observed] The small block vector subset from small.py is required
+for the targeted mutation tests. With it the tests rejected all 29
+changes. The clock sweep rejected 19/20. Its sole survivor changes
+the initial draw at world_chance.lsrk line 26. Every branch assigns
+a draw before returning the record. The first chance run rejected
+153/160. Check the reset of the upper continuation bound, the last
+three-byte leading value and every zero field on both error paths.
+The revised sweep rejected all 160 edits with zero timeouts. The
+clock survivor is recorded in base/mutation-survivors.tsv.

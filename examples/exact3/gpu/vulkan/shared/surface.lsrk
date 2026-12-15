@@ -1,0 +1,33 @@
+// Replace the per-view Surface table and keep a retired chain until its release is acknowledged.
+pub record GvSurfaceEntry:
+	view: u32
+	native: u64
+	width: u32
+	height: u32
+	format: u32
+	chain: u32
+	retired: u32
+	readback: u32
+	status: u32
+
+pub fn gv_surface_find(rows: Arena[GvSurfaceEntry], view: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.view==view: return i
+	return rows.len
+
+pub fn gv_surface_store(edit rows: Arena[GvSurfaceEntry], item: GvSurfaceEntry) -> bool:
+	facets fuel
+	requires item.status<3
+	let i=gv_surface_find(rows:, view: item.view)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+pub fn gv_surface_install(edit row: GvSurfaceEntry, chain: u32) -> bool:
+	if row.retired!=4294967295 or row.status==2: return false
+	row.retired=row.chain
+	row.chain=chain
+	row.status=0
+	return true

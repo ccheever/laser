@@ -1,8 +1,9 @@
 file	line	class	was	became	result	seconds	source
-dataset.lsrk	179	1	!=	==	refused	67	if (value.len!=7 and value.len!=9) or value[0]!=35: return false
-part_colors.lsrk	67	1	n!=2	false	refused	52	if n!=2: return 3
-editor_grammar.lsrk	113	1	>=	>	refused	68	let n=cl_vocab_sort(text:, ops: family==5, longest: mode>=2, edit ids: ids.as_mut_slice())
-vocab.lsrk	69	1	n==CL_NONE	false	SURVIVED	63	if n==CL_NONE: return CL_NONE
-style_hosts.lsrk	45	1	found[b+6+j]==target	false	refused	67	if found[b+6+j]==target: return count
-build.lsrk	116	1	depth==0	true	refused	68	if depth==0: return pos
-bindings.lsrk	149	1	not cl_dataset_is_word(word) or cl_dataset_reserved(word)	false	refused	77	if not cl_dataset_is_word(word) or cl_dataset_reserved(word):
+bindings.lsrk	149	1	not cl_dataset_is_word(word) or cl_dataset_reserved(word)	false	refused	74	if not cl_dataset_is_word(word) or cl_dataset_reserved(word):
+build.lsrk	116	1	depth==0	true	refused	75	if depth==0: return pos
+dataset.lsrk	179	1	!=	==	refused	73	if (value.len!=7 and value.len!=9) or value[0]!=35: return false
+editor_grammar.lsrk	113	1	>=	>	refused	71	let n=cl_vocab_sort(text:, ops: family==5, longest: mode>=2, edit ids: ids.as_mut_slice())
+motion.lsrk	8	1	false	true	refused	70	if code!=0 or meta[2]==0 or meta[3]<11 or scratch.len<11: return false
+part_colors.lsrk	67	1	n!=2	false	refused	66	if n!=2: return 3
+style_hosts.lsrk	45	1	found[b+6+j]==target	false	refused	78	if found[b+6+j]==target: return count
+vocab.lsrk	69	1	n==CL_NONE	false	SURVIVED	68	if n==CL_NONE: return CL_NONE

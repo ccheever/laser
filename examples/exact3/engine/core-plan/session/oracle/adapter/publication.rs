@@ -93,16 +93,6 @@ pub(super) fn demands(rows: Vec<(usize, super::Demand)>) -> super::BTreeMap<usiz
     out.into_iter().map(|row| ((row >> 32) as usize, table[row as u32 as usize])).collect()
 }
 
-pub(super) fn slot_source(local: bool, owned: bool, readable: bool, changed: bool, pending: bool) -> u32 {
-    let source = native::ffi::cp_session_slot_source(local, owned, readable, changed, pending).unwrap();
-    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
-        let flags = (local as u32) | ((owned as u32) << 1) | ((readable as u32) << 2)
-            | ((changed as u32) << 3) | ((pending as u32) << 4);
-        std::eprintln!("K slot {flags} {source}");
-    }
-    source
-}
-
 pub(super) fn alias_sources(id: u32, deriving: u32, kind: u32, linked: bool) -> u32 {
     let flags = native::ffi::cp_session_alias(id, deriving, kind, linked).unwrap();
     if std::env::var_os("CP_TRACE_NUMBERS").is_some() {

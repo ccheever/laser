@@ -1,0 +1,76 @@
+from "text.lsrk" import base_compare, base_validate
+
+record WebLowerKey:
+	start: u32
+	count: u32
+	id: u32
+
+// Sorted by UTF-8 spelling. Ids retain insertion order after shifts.
+fn web_lower_key(edit keys: Arena[WebLowerKey], text: Slice[u8], start, count: u32) -> i64:
+	facets fuel
+	if start>text.len or count>text.len-start: return -3
+	let s=text.tail(start).take(count)
+	if base_validate(s)!=as_u64(count): return -2
+	var lo: u32=0
+	var hi=keys.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let row=keys.at(mid)
+		let cmp=base_compare(a: s, b: text.tail(row.start).take(row.count))
+		if cmp==0: return as_i64(row.id)
+		if cmp>0: lo=mid+1
+		else: hi=mid
+	let id=keys.len+1
+	let next=WebLowerKey(start:, count:, id:)
+	if not keys.push(next): return -1
+	var j=keys.len-1
+	while j>lo:
+		let row=keys.at(j-1)
+		keys[j]=row
+		j=j-1
+	keys[lo]=next
+	return as_i64(id)
+
+// A sentinel offset distinguishes literal leaves from an empty key.
+// Edits are private scratch until the complete JS expression succeeds.
+@export_abi
+pub fn web_lower_mapped(edit rows: Slice[u32], root: u32, dimension: bool, text, names: Slice[u8], spans: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if rows.len%6!=0 or spans.len%2!=0 or rows.len/6!=spans.len/2: return -3
+	var keys: Arena[WebLowerKey]=arena_new(0)
+	for i in 0..<rows.len/6:
+		let start=spans[i*2]
+		rows[i*6]=0
+		if start==0xffffffff: continue
+		let id=web_lower_key(edit keys:, text: names, start:, count: spans[i*2+1])
+		if id<0: return id
+		rows[i*6]=as_u32(id)
+	return web_lower_finite_lower(rows:, root:, dimension:, text:, edit dst:)
+
+// Malformed instructions end the constant proof for that body only.
+// Other derives remain independent, including those in the same plan.
+@export_abi
+pub fn web_lower_plan_facts(data: Slice[u8], bodies: Slice[u32], flags: Slice[u8], edit offsets: Slice[u32], edit ops: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if bodies.len%2!=0 or bodies.len/2!=flags.len: return -3
+	if offsets.len<=flags.len: return -1
+	offsets[0]=0
+	var count: u32=0
+	for i in 0..<flags.len:
+		let start=bodies[i*2]
+		let n=bodies[i*2+1]
+		if start>data.len or n>data.len-start: return -3
+		var reader=plan_reader_new()
+		while reader.pos<n:
+			if count>=ops.len/2: return -1
+			let instr=plan_bytecode_instructions(edit r: reader, data: data.tail(start).take(n))
+			let at=count*2
+			count+=1
+			if plan_sticky_failed(reader):
+				ops[at]=0xffffffff
+				ops[at+1]=0
+				break
+			ops[at]=as_u32(instr.op)
+			ops[at+1]=as_u32(instr.arg0)
+		offsets[i+1]=count
+	return web_lower_derive_facts(offsets: offsets.take(flags.len+1), ops: ops.take(count*2), flags:, edit dst:)
