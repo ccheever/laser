@@ -14,6 +14,7 @@ inputs = [api/"shared.lsrk",api/"vendor/layout/unit/lib.lsrk",api/"vendor/base/t
           api/"core/budget.lsrk",api/"core/lib.lsrk",api/"core/pages.lsrk",api/"core/marks.lsrk"]
 inputs.extend(api/"text"/name for name in (api/"text/SOURCES").read_text().split())
 focus=os.environ.get("LA_FAULT","")
+if not focus: inputs.append(api/"core/types.lsrk")
 if focus:
     files={"retirement.lsrk":["retirement.lsrk"], "checkpoint.lsrk":["checkpoint.lsrk"],
            "scheduler.lsrk":["scheduler.lsrk","cold.lsrk"],"cold.lsrk":["scheduler.lsrk","cold.lsrk"]}.get(focus,files)
@@ -43,6 +44,8 @@ def reference():
             if a["reason"]=="compiler-artifact" for f in a["filenames"] if f.endswith(".rlib")}
     lib=libs["exact_layout"]
     os.environ["JOBS_TEST"]=str(rust/"layout/api/tests/jobs.rs")
+    os.environ["PAIR_TEST"]=str(rust/"layout/api/tests/support/pair.rs")
+    os.environ["FRAME_TEST"]=str(rust/"layout/api/tests/frame_stack.rs")
     return ["rustc","--edition=2024","-O","-Clto","-Cpanic=abort","--extern",f"exact_layout={lib}",*sorted({f"-Ldependency={p.parent}" for p in libs.values()})]
 
 def replay(lines):
@@ -84,6 +87,24 @@ def replay(lines):
         elif op=="glyph":
             first,prev,a,b,font,want=args
             body=f"facets fuel\n\treturn la_jobs_check_case(first: {first}, prev: {prev}, c0: {a}, c1: {b}, font: {font}, want: {want})"
+        elif op=="pair":
+            text,root,child,epoch,idx,gen,member,ok,n,nxt,parent,got,reads,turn,display=args
+            def lit(x): return 'b"'+''.join(f"\\x{b:02x}" for b in bytes.fromhex(x[1:]))+'"'
+            body=f"""var p=LaJobsPair(root: {root}, child: {child}, epoch: {epoch}, reads: {int(reads)-2}, styles: 2)
+	let key=LaNodeKey(index: {idx}, generation: {gen})
+	if la_jobs_pair_contains(p:, key:)!={member}: return false
+	if la_jobs_pair_check(edit p:, key:, hidden: false, own: false, below: false)!={ok}: return false
+	let next=la_jobs_pair_child(edit p:, key:)
+	if next!={nxt} or (next!=0)!=({n}==1) or la_jobs_pair_parent(key)!={parent}: return false
+	let text={lit(text)}
+	let size=la_jobs_pair_text(p:, key:, text:)
+	return size=={len(got[1:])//2} and text.eq_at(0,{lit(got)}) and p.reads=={reads} and p.epoch=={turn} and la_jobs_pair_display(key)=={display}"""
+        elif op=="pairdrop":
+            a,b,c=args
+            body=f"""var p=LaJobsPair(root: 0, child: 0, epoch: 0, reads: 0, styles: 2)
+	if la_jobs_pair_drop(edit p:)!={a}: return false
+	if la_jobs_pair_drop(edit p:)!={b}: return false
+	return la_jobs_pair_drop(edit p:)=={c}"""
         else: raise ValueError(op)
         chunks.append(f'pub fn test_la_jobs_{i}() -> bool:\n\t{body}\n')
     return "\n".join(chunks)
@@ -118,6 +139,7 @@ def main():
         else: extra=""
         tests=extra+"\n"+"\n".join(Path("oracle",p+".lsrk").read_text() for p in support)+"\n"+replay([l for l in lines if l.split()[0] in tags])
     if not focus:
+        tests+="\n"+Path("oracle/pair.lsrk").read_text()
         from traces import replay_calls
         corpus=json.loads(Path("oracle/calls.json").read_text())
         tests+="\n"+replay_calls(corpus)
