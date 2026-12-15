@@ -77,7 +77,37 @@ def declarations(content, path, imports):
     return [(sym, '\n'.join(lines)) for sym, lines in out]
 
 
+def peers(groups, log):
+    """Add the groups that own sibling files the given groups import
+    (facts calls sanitize's script escape), so a partial join resolves
+    them as the full join does."""
+    groups = list(groups)
+    owners = {}
+    for folder in sorted(Path('.').iterdir()):
+        if folder.is_dir() and folder.name not in ('oracle', 'vendor') and (
+                (folder/'order').is_file() or any(folder.glob('*.lsrk'))):
+            for path in sources(folder.name):
+                if path.parent == folder:
+                    owners.setdefault(path.name, folder.name)
+    while True:
+        have = {path.name for g in groups for path in sources(g)}
+        have |= {path.name for g in ['.', *groups] for path in (Path(g)/'vendor').rglob('*.lsrk')}
+        added = []
+        for g in groups:
+            for path in sources(g):
+                for dep in re.findall(r'(?m)^from "([^"]+)" import ', path.read_text()):
+                    owner = owners.get(dep)
+                    if dep not in have and owner and owner not in groups+added:
+                        added.append(owner)
+        if not added:
+            break
+        log.setdefault('peer_groups', []).extend(added)
+        groups += added
+    return groups
+
+
 def assemble(groups, dest, log):
+    groups = peers(groups, log)
     local = inputs(groups,[path for group in groups for path in sources(group)])
     # When a dependency must be joined for a private definition or an
     # effects proof, also join its importers. Otherwise the module loader
