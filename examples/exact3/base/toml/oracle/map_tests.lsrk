@@ -81,3 +81,36 @@ pub fn test_map_boolean_limit() -> bool:
 	var err: FixedArray[u8, 16]=fixed_new()
 	if base_toml_new(edit events: e.as_mut_slice(), text: b"", node: 0, key: 0, size: 0, kind: 9, low: 1, high: 0, edit error: err.as_mut_slice())!=16: return false
 	return base_toml_new(edit events: e.as_mut_slice(), text: b"", node: 0, key: 0, size: 0, kind: 9, low: 2, high: 0, edit error: err.as_mut_slice())==0 and e[8]==1
+
+pub fn test_map_constructor_words() -> bool:
+	facets fuel
+	var e: FixedArray[u32, 32]=fixed_new()
+	var msg: FixedArray[u8, 64]=fixed_new()
+	if base_toml_new(edit events: e.as_mut_slice(), text: b"a", node: 0, key: 0, size: 0, kind: 14, low: 1, high: 1, edit error: msg.as_mut_slice())!=0: return false
+	if base_toml_new(edit events: e.as_mut_slice(), text: b"a", node: 0, key: 0, size: 0, kind: 6, low: 0, high: 0, edit error: msg.as_mut_slice())!=0: return false
+	if base_toml_new(edit events: e.as_mut_slice(), text: b"a", node: 0, key: 0, size: 0, kind: 1, low: 7, high: 8, edit error: msg.as_mut_slice())!=16: return false
+	if e[8]!=0 or e[9]!=0: return false
+	if base_toml_new(edit events: e.as_mut_slice(), text: b"a", node: 16, key: 0, size: 1, kind: 9, low: 1, high: 8, edit error: msg.as_mut_slice())!=16: return false
+	if e[24]!=1 or e[25]!=0: return false
+	if base_toml_insert(edit events: e.as_mut_slice(), text: b"a", parent: 0, node: 16)!=0: return false
+	return base_toml_at(events: e.as_slice(), text: b"a", parent: 0, key: b"", ordinal: true, index: 0, mode: 0, edit error: msg.as_mut_slice())==0
+
+pub fn test_map_parent_bounds() -> bool:
+	facets fuel
+	var e: FixedArray[u32, 64]=fixed_new()
+	var msg: FixedArray[u8, 64]=fixed_new()
+	if base_toml_new(edit events: e.as_mut_slice(), text: b"", node: 16, key: 0, size: 0, kind: 1, low: 0, high: 0, edit error: msg.as_mut_slice())!=16: return false
+	if base_toml_new(edit events: e.as_mut_slice(), text: b"", node: 32, key: 0, size: 0, kind: 5, low: 0, high: 0, edit error: msg.as_mut_slice())!=16: return false
+	if base_toml_remove(edit events: e.as_mut_slice(), text: b"", parent: 0, key: b"")!=-1: return false
+	if base_toml_remove(edit events: e.as_mut_slice(), text: b"", parent: 32, key: b"")!=-1: return false
+	if base_toml_remove(edit events: e.as_mut_slice().take_mut(32), text: b"", parent: 16, key: b"")!=0: return false
+	if base_toml_remove(edit events: e.as_mut_slice().take_mut(31), text: b"", parent: 16, key: b"")!=-1: return false
+	if base_toml_insert(edit events: e.as_mut_slice().take_mut(47), text: b"", parent: 32, node: 16)!=-1: return false
+	if base_toml_retain(edit events: e.as_mut_slice().take_mut(31), text: b"", parent: 16, keep: b""): return false
+	// The key length looks like a table tag, but is not a node handle.
+	if base_toml_new(edit events: e.as_mut_slice(), text: b"k", node: 16, key: 0, size: 1, kind: 1, low: 0, high: 0, edit error: msg.as_mut_slice())!=16: return false
+	if base_toml_remove(edit events: e.as_mut_slice(), text: b"k", parent: 20, key: b"")!=-1: return false
+	if base_toml_sorted(s: b"[[a]]", edit events: e.as_mut_slice(), edit text: msg.as_mut_slice())!=48: return false
+	if base_toml_new(edit events: e.as_mut_slice(), text: b"", node: 48, key: 0, size: 0, kind: 1, low: 0, high: 0, edit error: msg.as_mut_slice())!=16: return false
+	if base_toml_insert(edit events: e.as_mut_slice(), text: b"[[a]]", parent: 16, node: 48)!=0: return false
+	return e[24]==2 and e[28]==48 and e[49]==16

@@ -10,3 +10,4 @@ reader.lsrk	n4-ext-aot remove tag==6 in bt_extension	Removed dead branch. Both c
 reader.lsrk	first<s.len to <= in bt_decimal_error	bt_number returns on an empty or sign-only token before calling bt_fraction. The first digit position is always inside the token.
 reader.lsrk	parent>=events.len to > in base_toml_get	At equality the next guard finds zero words left and returns 0 before indexing.
 reader.lsrk	result<0 to <= in bt_read	bt_parse returns at least 16 words including the root or a negative error. Zero is impossible.
+map.lsrk	kind>6 to >=6 in base_toml_new	Kind 6 (array of tables) is refused by the constructor before the payload switch. The tests include this refusal and insertion under a parsed array of tables.

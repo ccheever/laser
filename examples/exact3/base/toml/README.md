@@ -211,5 +211,5 @@ Scaffolding line counts exclude manifests, lockfiles and generated data.
 | Rust adapter | 172 |
 | Python overlay builder | 63 |
 | Python runner, descriptor generation and mutations | 653 |
-| K replay, import and contract helpers | 415 |
+| K replay, import and contract helpers | 448 |
 | Wasm driver and shell entry | 22 |

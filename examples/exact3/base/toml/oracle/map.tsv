@@ -13,3 +13,14 @@ map-inline	if events[parent]>4:	if events[parent]>=4:
 map-length	keep.len!=events[parent+8]	keep.len==events[parent+8]
 map-root	tag==1: dst[6]=0	tag==1: dst[6]=1
 n12-map-bool	kind==9 and low>1	kind==9 and low>2
+insert-truncated	if parent%16!=0 or parent>=events.len or events.len-parent<16 or events[parent]==0 or events[parent]>6: return -1	if parent%16!=0 or parent>=events.len and events.len-parent<16 or events[parent]==0 or events[parent]>6: return -1
+remove-kind	if parent%16!=0 or parent>=events.len or events.len-parent<16 or events[parent]==0 or events[parent]>4: return -1	if parent%16!=0 or parent>=events.len or events.len-parent<16 or events[parent]==0 and events[parent]>4: return -1
+boolean-high	if kind!=9: events[node+9]=high	if true: events[node+9]=high
+remove-exact	if parent%16!=0 or parent>=events.len or events.len-parent<16 or events[parent]==0 or events[parent]>4: return -1	if parent%16!=0 or parent>=events.len or events.len-parent<=16 or events[parent]==0 or events[parent]>4: return -1
+table-payload	else if kind>6:	else if true:
+ordinal-parent	else if parent<events.len and events.len-parent>=16 and (events[parent]==5 or events[parent]==6) and index<events[parent+8]:	else if parent<events.len or events.len-parent>=16 and (events[parent]==5 or events[parent]==6) and index<events[parent+8]:
+retain-truncated	if parent%16!=0 or parent>=events.len or events.len-parent<16 or events[parent]==0 or events[parent]>4 or keep.len!=events[parent+8]: return false	if parent%16!=0 or parent>=events.len and events.len-parent<16 or events[parent]==0 or events[parent]>4 or keep.len!=events[parent+8]: return false
+remove-invalid	if parent%16!=0 or parent>=events.len or events.len-parent<16 or events[parent]==0 or events[parent]>4: return -1	if false: return -1
+insert-aot	if parent%16!=0 or parent>=events.len or events.len-parent<16 or events[parent]==0 or events[parent]>6: return -1	if parent%16!=0 or parent>=events.len or events.len-parent<16 or events[parent]==0 or events[parent]>=6: return -1
+string-size	if low>text.len or high>text.len-low: return 0	if low>text.len and high>text.len-low: return 0
+remove-aligned	if parent%16!=0 or parent>=events.len or events.len-parent<16 or events[parent]==0 or events[parent]>4: return -1	if parent%16!=0 and parent>=events.len or events.len-parent<16 or events[parent]==0 or events[parent]>4: return -1
