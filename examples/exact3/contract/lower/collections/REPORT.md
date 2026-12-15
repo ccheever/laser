@@ -1,65 +1,99 @@
 # Contract lowering collections
 
-Partial integration at Exact3 fa6a2bcc and Laser 2f0700f0. Rust 1.100.1.
-The seven assigned paths total 3,580 physical lines. No complete source
-file is claimed. The rung is evidence for the named portion of each
-path. The line totals include the unported parts of partial rows.
+The group is partially integrated at Exact3 fa6a2bcc with Laser
+2f0700f0 and Rust 1.100.1. The seven paths assigned to this group
+contain 3,580 physical lines. A rung describes evidence for the
+claimed behavior. A partial row's line count includes the remaining
+Rust work.
 
 | Highest rung | Paths | Rust lines | Scope |
 |---|---:|---:|---|
-| 3 | 3 | 1,748 | Partial collection and origin plus the row-kind replay |
-| 2 | 1 | 215 | Work charge and bound comparisons |
+| 3 | 4 | 1,963 | Work complete, collection and origin partial, row-kind test replayed |
+| 2 | 0 | 0 | |
 | 1 | 0 | 0 | |
 | 0 | 3 | 1,617 | Other integration suites awaiting full replay |
 
 ## Checks
 
-* The reference harness passed 51 tests and collected 169 calls with
-  139 distinct sources. The final library verified 936 of 1,454 sites
-  with Lean. The other 518 sites retain checks.
-* All 348 Rust projections and eight additional tests passed on native
-  optimized, ASan/UBSan and Pilot builds. Wasm passed 356 of 356 with
-  1,550 of 2,121 suite sites approved by Lean.
-* All 34 explicit mutations produced a failing named test. kmutate
-  refused all 28 final samples, four per implementation file.
-* The unmodified contract-lower tests passed 205 with three ignored.
-  The exact-engine-origin tests passed 177 with two ignored. No tests
-  failed. The five traced stages logged 4,657 and 2,145 events respectively.
-  The ignored cases are the upstream full-width and session tests.
+* The reference harness passed 51 tests with 169 parse and format
+  calls and 139 distinct sources. Lean verified 1,014 of 1,577 library
+  sites. The other 563 sites retain checks.
+* The 140-file combined lower build included all seven group files.
+  Lean approved 7,551 of 13,120 combined sites with 5,569 residual.
+* All 379 Rust vectors and 14 private tests passed on native optimized,
+  ASan/UBSan and Pilot builds. Wasm passed 393 of 393. Lean approved
+  1,826 of 2,455 Wasm suite sites.
+* Two seeded generators passed eight million comparisons. The first
+  covered reach lengths, GraphQL names, fetches, field pointers and
+  duplicate declarations. The second compared theme measurements,
+  direct alias resolution and numeric narrowing. Each group received
+  one million inputs. See evidence.json and oracle/theme-evidence.json.
+* All 45 explicit mutations caused a named test failure. kmutate
+  rejected 63 of 64 faults with zero timeouts. Its 40-fault Work run
+  had one equivalent survivor, documented in mutation-survivors.tsv.
+  The other six files received four sampled faults each.
+* The original contract-lower tests passed 205 with three ignored.
+  The dependent exact-engine-origin tests passed 177 with two ignored.
+  The eight additional Work replays and three binding tests also
+  passed. The two suites recorded 8,649 and 2,145 stage events
+  respectively. The Work replays are included in the first total.
+  Each of 53 independent binding bypasses caused the selected test
+  to fail. The trace confirmed that the bypass ran.
+  No upstream test failed. The ignored cases are the upstream full-width
+  and session tests.
 * Rerunning the four assigned test binaries one case at a time found 40
-  of 51 reaching a traced K call. The other eleven explain the three
-  uncredited rows. The trace table reproduced after the dependent run.
-  This comparison was added to the main driver while Cargo ran and
-  checked separately against the resulting binaries.
-* npm run check passed, including 22 budget tests and the issue and
-  reference checks. The group bench command passed nine pairs of
-  50,000 calls. Median elapsed time was 7.314 ms for Rust and 21.591 ms
-  for the K ABI. Joint peak RSS was 3,840 KiB.
+  of 51 reaching a traced K stage. The other eleven explain the three
+  uncredited rows. See oracle/reach.tsv. This counts tests with any
+  observed call, including tests with more than one input.
+* npm run check passed, including 22 budget tests, issue checks and
+  the LLP reference check. The group bench command passed nine pairs
+  of 50,000 calls. Median elapsed time was 14.458 ms in Rust and
+  32.847 ms through K. Joint peak RSS was 3,840 KiB.
 
-## Blocks and handoff
+## Ownership and blockers
 
-The current join needs producer interfaces for the remaining work.
+K owns the Work fixture, scheduling, count decisions, adverse scans,
+repeated passes and admission controls. The bridge handles the timer
+and forwards dependency requests. Work completion applies to the
+helpers in that test module. The dependency decoder and admission
+counter still run in Rust.
 
-1. Collection flow still needs scope inference, class expansion and
-   kernel theme resolution, including mode tables, scale substitution,
-   math folding and dynamic Dimension values. The bridge also formats
-   flow messages and visits the Rust tree.
-2. Origin still needs the shared expression and typed Plan builders,
-   job storage, runtime CollectionPlan admission and envelope encoding.
-   The K code selects the frame and order and decides whether to issue
-   account finalization. The adapter executes the callback.
-3. The work harness cannot independently measure admission until the
-   entry job and runtime Plan decoder expose it. The generator and
-   negative controls remain in the unmodified Rust work module.
-4. Full replay needs the shared entry path and earlier type and
-   formatter stages. The entry group is absent at integration 9a723f226.
-   Use NOTES.md for the projection order and allocation contracts.
-   The lane BLOCKERS.md has the standalone compiler reproducer.
+1. Collection flow requires the checked Lowerer style session. The
+   Rust bridge handles scope inference, class expansion, kernel theme
+   binding, math and scale calls, dynamic style resolution and diagnostic
+   formatting. K now controls alias choice, limits, narrowing and the
+   nested-list depth scan. About 456 of 912 lines depend on this session.
+2. Origin needs the entry job's shared expression and typed Plan
+   builder through runtime admission and encoding. K controls argument
+   requests, status result kind, order and frame choice, stable pointer
+   validation and the finalizer request. The Rust side still owns typed
+   storage, assembly, callback execution and envelope materialization.
+   About 347 of 781 lines depend on this boundary.
+3. Two cases in origin_lowering.rs need the action parser and type
+   checker before lowering. One case in origin_set.rs only formats.
+   Seven cases in served_lowering.rs stop in earlier validation and
+   one only formats. Their bodies occupy 33 of 478, 4 of 157 and
+   77 of 982 lines respectively.
+
+The six missing producer probes in repro/ fail with LSR0102 as
+expected. See the lane BLOCKERS.md for ranges and compiler diagnostics.
+The parent coverage table at integration 9a723f226 still duplicates
+seven group rows. NOTES.md requests their removal by the lead. Only
+the group table was edited.
 
 ## Earlier failures and recovery
 
-The final gates passed. These were the significant earlier failures.
-
+* An initial mutation removing the short-table guard timed out. A
+  bound on the collision loop and a duplicate-key case fixed this.
+  Oversized counter slices and gap constraints also needed tests.
+* The first binding test for malformed field metadata reported
+  `left: 4294967295, right: 5`. The path ABI returns CL_NONE for
+  malformed rows. The assertion now checks u32::MAX. No upstream
+  test or committed reference answer changed to accept that result.
+* The first bypass run had 32 test failures and 21 missing calls with
+  passing assertions. Ten existing tests distinguished those defaults.
+  An additional refusal and output case covers the remaining eleven.
+  The current gate requires an actual failure for each bypass.
 * The first direct harness link reported
   `error[E0463]: can't find crate for contract_lower`. Cargo artifact
   lookup now includes proc-macro paths. A later attempt to reuse an
@@ -79,5 +113,6 @@ The final gates passed. These were the significant earlier failures.
   `Lean certify gate failed on draft (25 residual site(s))`.
   The checked-in equality helper avoids the failure.
 * The first mutation sample had nine survivors. A changed sample
-  exposed two more. The added cases and final results are in
-  research.md and oracle/mutations.tsv.
+  exposed two more. The tests now cover exact capacities, malformed
+  caches, frames, key lengths and margin guards. oracle/mutations.tsv
+  records the final sample.
