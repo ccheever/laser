@@ -37,7 +37,7 @@ the lead.
    handoffs and audit. This lane cannot write those artifacts.
 
 Before the inventory change, the lead's production join compiled all
-landed sources on 2f0700f0. It verified 3,089 sites and retained 1,719
+landed sources on 9d7587d8. It verified 3,089 sites and retained 1,719
 checks. Its source SHA-256 was
 `66167fdd5fff39ee12c6793ebc25d9969717305e55f0033a2d64091b2a2c867b`.
 That check covered static linking of K declarations. The two-module

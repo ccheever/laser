@@ -73,9 +73,8 @@ a different scratch copy using the original implementations.
 
 ## Accounting
 
-The two assigned modules contain 1,094 source lines when counting the
-last unterminated line of each file. The grid inventory uses newline
-counts, 992 for geometry.rs and 100 for style.rs. Both rows are complete
+The brief lists 1,094 lines. The pinned files and the grid inventory
+count 1,092 lines, 992 for geometry.rs and 100 for style.rs. Both rows are complete
 at rung 3. No Rust test files were assigned to this group.
 
 There are 1,079 lines of group production K. The Rust adapters contain
