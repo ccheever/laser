@@ -53,6 +53,7 @@ def harvest():
         update[update.index('const HEAD_WARNING_SECONDS:'):update.index('\n',update.index('const HEAD_WARNING_SECONDS:'))]+
         'fn ref_age(now:u64,head:ReleaseHead,current:bool,previous:String)->Result<Update>{\n'+age+'Ok(result)\n}\n')
     state=(src/'trust_state.rs').read_text()
+    (work/'reference_load.rs').write_text(state[state.index('pub const TRUST_STATE_REL'):state.index('#[derive(Serialize')]+body(state,'load_state'))
     release=(src/'release.rs').read_text()
     at=release.index('pub(crate) fn decode<const')
     (work/'reference_state.rs').write_text('use serde::{Deserialize,Serialize};\n'+
@@ -68,8 +69,11 @@ def harvest():
     report['rustc']=run(2,['rustc','--version']).strip()
     run(2,['cargo','rustc','--jobs','1','--offline','--locked','--release','--','-L',work,'-l','static=client'])
     exe=target/'release/xtc-client-oracle'
+    if os.name=='posix':
+        assert run(2,[exe,'live-load']).strip()=='13 live state pairs'
+        report['rungs']['2']['live_load']=13
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['receipt','age','text','head','cache','encode','decode','exchange']
+    assert [r['kind'] for r in results]==['receipt','age','text','head','cache','encode','decode','exchange','load']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated client comparisons',flush=True)

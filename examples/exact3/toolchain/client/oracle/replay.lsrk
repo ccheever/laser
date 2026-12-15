@@ -39,6 +39,7 @@ fn xtc_client_test_cache(flags: u32,lens: Slice[u8],d,i,p,j: u64,same: bool,log:
 
 pub fn test_xtc_client_private() -> bool:
 	facets no_gc, fuel
+	if not xtc_state_private_load(): return false
 	var d: FixedArray[u64,3]=fixed_new()
 	if xtc_update_age(now: 7,signed: 3,current: false,prior: b"",core: b"",edit delta: d.as_mut_slice())!=255: return false
 	var s: FixedArray[u32,6]=fixed_new()
@@ -120,3 +121,36 @@ fn xtc_test_exchange(events: Slice[u8],armed: bool,refusal,error: u32) -> bool:
 		if op==13: commit=false
 		op=xtc_client_exchange(action: 1,ticket: i+1,status: as_u32(events[2*i+1]),edit job: j.as_mut_slice())
 	return op==0 and commit==armed and j[3]==refusal and j[4]==error
+
+fn xtc_test_state_load(event: u32,path: Slice[u8],limit: u64,code: Slice[u8],op: u32) -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u64,4]=fixed_new()
+	var text: FixedArray[u8,64]=fixed_new()
+	let total=path.len+code.len
+	text[total]=197
+	if xtc_state_load(event: 0,edit job: job.as_mut_slice(),edit text: text.as_mut_slice().take_mut(total))!=1: return false
+	if job[0]!=1 or job[1]!=limit or job[2]!=as_u64(path.len) or job[3]!=as_u64(code.len): return false
+	if not text.as_slice().eq_at(0,path) or not text.as_slice().eq_at(path.len,code) or text[total]!=197: return false
+	if xtc_state_load(event:,edit job: job.as_mut_slice(),edit text: text.as_mut_slice())!=op or job[0]!=2: return false
+	return xtc_state_load(event:,edit job: job.as_mut_slice(),edit text: text.as_mut_slice())==255
+
+fn xtc_test_state_reason(tag: u32,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var text: FixedArray[u8,80]=fixed_new()
+	text[expected.len]=220
+	if xtc_state_reason(tag:,edit dst: text.as_mut_slice().take_mut(expected.len-1))!=0: return false
+	let n=xtc_state_reason(tag:,edit dst: text.as_mut_slice().take_mut(expected.len))
+	return n==expected.len and text[expected.len]==220 and text.as_slice().eq_at(0,expected)
+
+fn xtc_state_private_load() -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u64,4]=fixed_new()
+	var text: FixedArray[u8,64]=fixed_new()
+	if xtc_state_reason(tag: 0,edit dst: text.as_mut_slice())!=0: return false
+	if xtc_state_load(event: 0,edit job: job.as_mut_slice().take_mut(3),edit text: text.as_mut_slice())!=255: return false
+	if xtc_state_load(event: 2,edit job: job.as_mut_slice(),edit text: text.as_mut_slice())!=255: return false
+	if xtc_state_load(event: 0,edit job: job.as_mut_slice(),edit text: text.as_mut_slice().take_mut(22))!=255: return false
+	if xtc_state_load(event: 0,edit job: job.as_mut_slice(),edit text: text.as_mut_slice().take_mut(51))!=255: return false
+	if xtc_state_load(event: 0,edit job: job.as_mut_slice(),edit text: text.as_mut_slice())!=1: return false
+	if xtc_state_load(event: 0,edit job: job.as_mut_slice(),edit text: text.as_mut_slice())!=255: return false
+	return xtc_state_load(event: 4,edit job: job.as_mut_slice(),edit text: text.as_mut_slice())==255

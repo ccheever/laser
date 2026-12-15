@@ -14,6 +14,7 @@ use std::{
 mod bootstrap;
 mod driver;
 mod extraction;
+mod gzip_cases;
 mod xtc_unpack;
 use exact_toolchain::digest;
 use flate2::read::MultiGzDecoder;
@@ -376,11 +377,13 @@ fn fixed() {
 }
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("generated") {
-        generated::run()
+        generated::run();
+        gzip_cases::generated()
     } else if std::env::args().nth(1).as_deref() == Some("limits") {
         extraction::count_limit()
     } else {
-        fixed()
+        fixed();
+        gzip_cases::fixed()
     }
 }
 

@@ -28,6 +28,8 @@ def install_client(base,replace):
     file.write_text(code+'\n'+Path(__file__).with_name('cache_driver.rs').read_text())
     file=src/'trust_state.rs'
     code=replace(file.read_text(),'decode_state','    crate::xtc_client::decode(bytes)')
+    code=replace(code,'load_state','    crate::xtc_client::load(|path,limit,code|read_confined_optional(app,path,limit,code))')
+    code=code[:code.index('#[derive(Serialize')]+code[code.index('/// Reads the saved'):]
     file.write_text(replace(code,'encode_state','    crate::xtc_client::encode(state)'))
     file=src/'app_exchange.rs'
     code=replace(file.read_text(),'finish','        self.xtc_finish(app,commit)')

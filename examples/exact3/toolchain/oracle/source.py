@@ -52,6 +52,10 @@ def assemble(root, work, selected=None):
         selected=set(selected)|{'payload'}
     graph=plan(root,selected)
     if 'archive' in graph:
+        # The public zlib entry expects an exact length. The gzip reader
+        # joins the unchanged private DEFLATE reader to count each member.
+        graph['archive'][:0]=[root/'vendor/asset-bake'/(n+'.lsrk')
+                              for n in ['types','message','inflate','deflate']]
         grants=['sha256','text','paths','codec']
         (work/'gr_windows.lsrk').write_text('from "text.lsrk" import base_compare, base_validate\n'+'\n'.join(
             (root/'vendor/grants'/(name+'.lsrk')).read_text() for name in grants))

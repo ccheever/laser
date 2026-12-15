@@ -42,7 +42,7 @@ def extract(src):
     s+='const UNSUPPORTED:&str='+reason+';\nconst EXIT:u32='+code+';\n'
     assert body(p,'prepare_trust_bridge').count('let bridge_now = now.max(head.signed_at);')==1
     s+='fn clock(now:u64,signed_at:u64)->u64{now.max(signed_at)}\n'
-    return s+receipt_source(src)
+    return s+receipt_source(src)+backup_source(src)
 
 def receipt_source(src):
     backup=(src/'backup.rs').read_text()
@@ -76,3 +76,39 @@ use crate::{xtc,driver as xtc_publish};
         s=p.read_text()
         s=s[s.index('pub(super) enum Held'):]
         (work/(name+'_stage.rs')).write_text(prefix+s.replace('crate::xtc_publish::','xtc_publish::'))
+
+def backup_source(src):
+    # Preserve both receipt formats and the exact diagnostics. Only
+    # metadata, reads, observations and the two input fields are supplied.
+    b=(src/'backup.rs').read_text()
+    constants=b[b.index('const RECEIPT_BYTES:'):b.index('const TRUST_RECEIPT_BYTES:')]
+    constants+=b[b.index('const TRUST_BACKUP_ACK_PREFIX:'):b.index('fn domain_channel_sha256')]
+    i=b.index('        let mut receipt = [0; RECEIPT_BYTES];')
+    j=b.index('        let trust_receipt = if',i)
+    writer=b[i:j]
+    left=b.index('            ledger.bytes().is_empty()')
+    start=b.index('            let receipt = read(',left)
+    end=b.index('            if receipt.len() == 128',start)
+    stop=b.index('        let trust_covered =',end)
+    k=b.index('            let expected_ack = format!')
+    cut=b.index('            if !confirmed',k)
+    return constants+'''
+struct SavedRow { signature:String }
+struct SavedLedger<'a> { bytes:&'a [u8], heads:&'a [SavedRow] }
+impl SavedLedger<'_> {fn bytes(&self)->&[u8]{self.bytes}}
+fn ledger_receipt(ledger:&[u8])->[u8;RECEIPT_BYTES] {
+    let observe=|_:&str,_:&str,n:usize| assert_eq!(n,ledger.len());
+'''+writer+'''    receipt
+}
+fn backed(event:u32, ledger:SavedLedger, input:&[u8], mut observe:impl FnMut(&str,&str,usize))->Result<bool>{
+    let ledger_covered=if event==0 {
+'''+b[left:start]+'''
+            if event==1 { return Err(invalid()); }
+            let receipt=input.to_vec();
+'''+b[end:stop]+'''    Ok(ledger_covered)
+}
+fn ack(stdout_buf:&[u8],trust_hash:&str,truncated:bool)->bool {
+    let truncated=truncated || stdout_buf.len()>TRUST_BACKUP_STDOUT_LIMIT;
+'''+b[k:cut]+'''    confirmed
+}
+'''

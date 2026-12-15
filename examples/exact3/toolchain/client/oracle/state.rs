@@ -1,5 +1,5 @@
-use crate::Refusal;
 use super::{driver, hex, json, refuse, release, Result};
+use crate::Refusal;
 use exact_trust::TrustState;
 include!("reference_state.rs");
 
@@ -203,4 +203,124 @@ pub fn random(n: u64, key: [u8; 32], i: u32) -> (usize, usize) {
         b[index] ^= (n >> 32) as u8;
     }
     (1, read(&b, false) as usize)
+}
+
+mod loading {
+    use super::*;
+    use std::{cell::RefCell, path::Path};
+    struct File<'a> {
+        event: u32,
+        bytes: &'a [u8],
+        seen: RefCell<Option<(String, u64, &'static str)>>,
+    }
+    fn read_confined_optional(
+        app: &File,
+        path: &Path,
+        limit: u64,
+        code: &'static str,
+    ) -> Result<Option<Vec<u8>>> {
+        assert!(app
+            .seen
+            .replace(Some((path.to_str().unwrap().to_owned(), limit, code)))
+            .is_none());
+        match app.event {
+            1 => Ok(None),
+            2 => Err(refuse("toolchain.io", "controlled read error")),
+            3 => Ok(Some(app.bytes.to_vec())),
+            _ => unreachable!(),
+        }
+    }
+    include!("reference_load.rs");
+    pub(super) fn compare(event: u32, bytes: &[u8], emit: bool) -> bool {
+        let app = File {
+            event,
+            bytes,
+            seen: RefCell::new(None),
+        };
+        let want = load_state(&app).map_err(error);
+        let input = app.seen.take().unwrap();
+        let got = driver::load(|path, n, code| read_confined_optional(&app, path, n, code))
+            .map_err(error);
+        assert_eq!(input, app.seen.take().unwrap());
+        assert_eq!(want, got);
+        if emit {
+            let op = match (event, &want) {
+                (1, Ok(None)) => 0,
+                (2, Err(("toolchain.io", _, None))) => 2,
+                (3, _) => 3,
+                _ => unreachable!(),
+            };
+            println!("{}", json!(["load", event, input, op]));
+            if event == 3 {
+                read(bytes, true);
+            }
+        }
+        want.is_ok()
+    }
+}
+
+pub fn load_vectors() {
+    loading::compare(1, &[], true);
+    loading::compare(2, &[], true);
+    loading::compare(3, b"{", true);
+    loading::compare(3, &encode_state(&sample(3)).unwrap(), true);
+}
+
+pub fn load_generated(x: u64) -> usize {
+    let data = x.to_le_bytes();
+    loading::compare((x % 3 + 1) as u32, &data[..(x >> 32) as usize % 9], false) as usize
+}
+
+#[cfg(unix)]
+pub fn live() {
+    use std::{
+        fs::{self, File},
+        os::unix::fs::symlink,
+    };
+    let dir = std::env::temp_dir().join(format!("load-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let root = File::open(&dir).unwrap();
+    let folder = dir.join(".exact");
+    let path = dir.join(exact_toolchain::trust_bridge::TRUST_STATE_REL);
+    let mut calls = 0;
+    let mut compare = || {
+        let want = exact_toolchain::trust_bridge::load_state(&root).map_err(error);
+        let got = driver::load(|rel, n, c| {
+            exact_toolchain::local::read_confined_optional(&root, rel, n, c)
+        })
+        .map_err(error);
+        assert_eq!(want, got);
+        calls += 1;
+    };
+    compare();
+    fs::create_dir(&folder).unwrap();
+    compare();
+    fs::create_dir(&path).unwrap();
+    compare();
+    fs::remove_dir(&path).unwrap();
+    let data = encode_state(&sample(8)).unwrap();
+    let target = dir.join("external");
+    fs::write(&target, &data).unwrap();
+    symlink(&target, &path).unwrap();
+    compare();
+    fs::remove_file(&path).unwrap();
+    for raw in [&[][..], b"{", b"null", &[255], &data] {
+        fs::write(&path, raw).unwrap();
+        compare();
+    }
+    for n in [32767, 32768, 32769] {
+        let mut b = data.clone();
+        b.resize(n, 32);
+        fs::write(&path, b).unwrap();
+        compare();
+    }
+    fs::remove_file(&path).unwrap();
+    fs::remove_dir(&folder).unwrap();
+    symlink(&dir, &folder).unwrap();
+    compare();
+    fs::remove_file(&folder).unwrap();
+    assert_eq!(fs::read(&target).unwrap(), data);
+    fs::remove_file(&target).unwrap();
+    fs::remove_dir(&dir).unwrap();
+    println!("{calls} live state pairs");
 }

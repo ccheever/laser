@@ -92,3 +92,28 @@ The pinned Rust source and K adapter run with the same controlled
 operations and with real Unix files in separate temporary directories.
 See [controlled completions](oracle/stage_host.rs) and
 [live comparisons](oracle/live_stage.rs).
+
+## Signer ledger receipts and backup confirmation
+
+`xtc_backup_receipt` writes a big-endian length and 64 lowercase
+SHA-256 digits into a 72-byte loan. Start `xtc_backup_check` with
+two zeroed words and event 0 for a missing receipt, 1 for a failed
+read or 2 for saved bytes. Keep the ledger and receipt immutable.
+Operation 4 requests the signature at the zero-based index in word 1.
+Operation 5 requests a hash observation for the prefix length in word 1.
+Reply with the requested operation. K hashes exactly that prefix.
+
+Status 1 means the backup covers the current ledger. Status 0 requires
+another backup, including when a legacy signature matches one row.
+Status 2 rejects a malformed receipt and 3 rejects a ledger behind
+its backup. Status 255 rejects an invalid operation or loan. The caller
+still checks the trust receipt even when the ledger needs a fresh backup.
+Use a fresh job for each check.
+
+After a successful backup process, `xtc_backup_ack` rejects truncation,
+an oversized response and invalid UTF-8 anywhere in the output. It
+matches a whole line after trimming Unicode whitespace at both ends.
+The host drains excess output and waits for the process. Its existing
+rename and directory sync publish the receipts. The comparison includes
+the exact prefix observed, both receipt encodings, line endings, invalid
+bytes following an otherwise good line and 65,535 to 65,537 output bytes.

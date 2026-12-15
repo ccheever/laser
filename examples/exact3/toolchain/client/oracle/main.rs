@@ -159,10 +159,13 @@ fn head(n: u64, h: [u8; 32], k: [u8; 32], fault: u32, at: usize, emit: bool) -> 
     expected.is_none()
 }
 fn main() {
+    #[cfg(unix)]
+    if std::env::args().nth(1).as_deref()==Some("live-load"){return state::live();}
     if std::env::args().nth(1).as_deref() == Some("generated") {
         return generated::run();
     }
     state::fixed();
+    state::load_vectors();
     exchange::fixed();
     let max = u64::MAX;
     let h = "09af".repeat(16);

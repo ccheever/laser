@@ -22,17 +22,21 @@ sizes, stream positions, limits and times in u64. Never store a loan in a
 job or serialize an address. Only checked constructors can admit a row to
 an owner. Public field access alone conveys no authority.
 
-With compiler 91ed8193 stage the shared file next to each consumer and use
-`from "types.lsrk" import XtcSpan` for the names used. Native imports
-cover all 26 flat integer declarations. A two-consumer experiment
-(oracle/records.py) constructed and checked 145 fields in each module
-and passed all records to a sibling and back by value on 2f0700f0,
-9d7587d8 and 91ed8193.
-Contract-free, read-only integer record calls can cross this K module
-boundary. Keep the public host ABI on scalars and slices. Join bodies
-using mutable record arguments, private helpers, sums, arena arguments,
-owner methods and private vendor records into one scratch source per
-such module, in the order file, tests last. Import the shared file once
+With compiler 335a4d45, stage the shared file next to each consumer
+and import the declarations it uses directly. The executable probe
+in oracle/records.py initializes all 145 fields in two consumers,
+passes all 26 records by value, edits every field in the sibling and
+checks each result. The three test builds and Wasm agree. The check
+also type-checks paired read-only and mutable slice calls for all
+26 row types. These signatures require numeric fields. Passing
+an individual public record also works with bool or nested fields.
+
+Keep the public host ABI on scalars and slices. Cross-file edits no
+longer force a join. Private helpers, sums, owner methods and private
+vendor records still require a single module. Local fixed arrays of
+records require locally declared rows. Borrowed arenas can cross
+sibling boundaries within a Wasm invocation. Their internal calls
+cannot be exported directly as host functions. Import the shared file once
 per assembled consumer. Do not splice copies of declarations into group
 files. Use the vendor's own order for joined API, trust, filesystem and
 grants modules and isolate duplicate private and base symbols. Prefix
@@ -293,10 +297,28 @@ borrows the retained hashes and one raw archive name. Zero requests
 removal, one keeps the archive and two refuses a malformed hash loan.
 The driver owns the paths and performs each requested unlink once.
 
-### Unix publisher stage
+### Gzip input
 
-The publisher owns the job from the entropy request until cleanup
-or transfer into the prepared handle. The prepared handle owns the
-job through one install, head replacement or Drop. The response
-ticket must match exactly. File and directory sync are distinct.
-See [the publisher protocol](publish/README.md) for request numbers.
+When linking archive, join vendor/asset-bake types, message, inflate
+and deflate before the archive sources. The private AbBits record and
+Huffman functions stay together. No shared toolchain declaration
+changes. xtc_archive_gzip owns input position, growth requests and the
+verified output length in a three-word job. The driver resubmits the
+same immutable input after growth, releases unverified output on any
+failure and publishes only on zero. See [archive](archive/README.md).
+
+### Signer backups
+
+xtc_backup_receipt writes the ledger length and digest. xtc_backup_check
+owns legacy signature iteration, prefix bounds and hash comparison in
+a two-word job. xtc_backup_ack validates the complete captured stdout
+and the trust digest. The driver invokes the backup executable and
+retains the signed files until both receipts have been published and
+the directory sync completes. See [publish](publish/README.md).
+
+### Saved trust state
+
+xtc_state_load requests a bounded confined read from storage, then
+selects absence, passthrough failure or decoding. xtc_state_reason
+delivers the original refusal text. The client adapter materializes
+the TrustState required by the trust crate from the decoded spans.

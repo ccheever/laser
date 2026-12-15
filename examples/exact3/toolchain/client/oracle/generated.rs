@@ -8,10 +8,11 @@ pub fn run() {
         x ^= x << 17;
         x
     };
-    let mut hit = [0; 8];
+    let mut hit = [0; 9];
     for i in 0..1_000_000 {
         let seq = next();
         let date = next();
+        hit[8] += state::load_generated(seq);
         let mut h = [0; 32];
         for v in h.chunks_exact_mut(8) {
             v.copy_from_slice(&next().to_le_bytes());
@@ -80,7 +81,7 @@ pub fn run() {
         ) as usize;
     }
     for (kind, ok) in [
-        "receipt", "age", "text", "head", "cache", "encode", "decode", "exchange",
+        "receipt", "age", "text", "head", "cache", "encode", "decode", "exchange", "load",
     ]
     .into_iter()
     .zip(hit)

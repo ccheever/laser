@@ -93,17 +93,7 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<TrustState> {
     let mut buf = vec![0; bytes.len()];
     let code = xtc::xtc_trust_bridge_decode(bytes, &mut buf, &mut meta, &mut hashes).unwrap();
     if code != 0 {
-        let reason = match code {
-            1 => "malformed trust state JSON",
-            2 => "invalid timestamp_sha256 hex",
-            3 => "invalid timestamp_floor_keys",
-            4 => "invalid targets_sha256 hex",
-            _ => unreachable!(),
-        };
-        return Err(refuse(
-            "toolchain.trust-state-invalid",
-            format!("repair .exact/trust-state.json: {reason}"),
-        ));
+        return Err(state_failure(code));
     }
     let field = |i: usize| {
         let pos = meta[i] as usize;
@@ -158,10 +148,7 @@ pub(crate) fn encode(s: &TrustState) -> Result<Vec<u8>> {
     };
     let size = write(&mut []);
     if size == 0 {
-        return Err(refuse(
-            "toolchain.trust-state-invalid",
-            "root envelope must be UTF-8",
-        ));
+        return Err(state_failure(5));
     }
     assert!(size > 1);
     let mut bytes = vec![0; size];
@@ -169,4 +156,38 @@ pub(crate) fn encode(s: &TrustState) -> Result<Vec<u8>> {
     assert!(n > 1 && n <= size);
     bytes.truncate(n);
     Ok(bytes)
+}
+
+fn state_failure(tag: u32) -> crate::Refusal {
+    let mut text = [0; 80];
+    let n = xtc::xtc_state_reason(tag, &mut text).unwrap() as usize;
+    assert_ne!(n, 0);
+    refuse(
+        "toolchain.trust-state-invalid",
+        std::str::from_utf8(&text[..n]).unwrap(),
+    )
+}
+
+pub(crate) fn load(
+    read: impl FnOnce(&std::path::Path, u64, &'static str) -> Result<Option<Vec<u8>>>,
+) -> Result<Option<TrustState>> {
+    let mut job = [0; 4];
+    let mut text = [0; 64];
+    assert_eq!(xtc::xtc_state_load(0, &mut job, &mut text).unwrap(), 1);
+    let n = job[2] as usize;
+    let path = std::str::from_utf8(&text[..n]).unwrap();
+    let code = "toolchain.trust-state-invalid";
+    assert_eq!(&text[n..n + job[3] as usize], code.as_bytes());
+    let response = read(std::path::Path::new(path), job[1], code);
+    let event = match &response {
+        Ok(None) => 1,
+        Err(_) => 2,
+        Ok(Some(_)) => 3,
+    };
+    match xtc::xtc_state_load(event, &mut job, &mut text).unwrap() {
+        0 => Ok(None),
+        2 => Err(response.unwrap_err()),
+        3 => decode(&response.unwrap().unwrap()).map(Some),
+        _ => unreachable!(),
+    }
 }

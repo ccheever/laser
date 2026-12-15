@@ -1,0 +1,39 @@
+// The caller keeps the directory handle and the read result alive until
+// K either propagates the error, returns None or requests decoding.
+fn xtc_state_copy(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<s.len: return 0
+	return xtc_client_put(edit dst:,off: 0,text: s)
+
+@export_abi
+pub fn xtc_state_load(event: u32,edit job: Slice[u64],edit text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if job.len!=4: return 255
+	if job[0]==0:
+		if event!=0: return 255
+		let path=xtc_state_copy(s: b".exact/trust-state.json",edit dst: text)
+		if path==0: return 255
+		let code=xtc_state_copy(s: b"toolchain.trust-state-invalid",edit dst: text.tail_mut(path))
+		if code==0: return 255
+		job[0]=1
+		job[1]=32768
+		job[2]=as_u64(path)
+		job[3]=as_u64(code)
+		return 1
+	if job[0]!=1 or event==0 or event>3: return 255
+	job[0]=2
+	if event==1: return 0
+	if event==2: return 2
+	return 3
+
+// A refusal carries the common trust-state-invalid code. These are
+// the reason bytes in serde and field-validation precedence order.
+@export_abi
+pub fn xtc_state_reason(tag: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if tag==1: return xtc_state_copy(s: b"repair .exact/trust-state.json: malformed trust state JSON",edit dst:)
+	if tag==2: return xtc_state_copy(s: b"repair .exact/trust-state.json: invalid timestamp_sha256 hex",edit dst:)
+	if tag==3: return xtc_state_copy(s: b"repair .exact/trust-state.json: invalid timestamp_floor_keys",edit dst:)
+	if tag==4: return xtc_state_copy(s: b"repair .exact/trust-state.json: invalid targets_sha256 hex",edit dst:)
+	if tag==5: return xtc_state_copy(s: b"root envelope must be UTF-8",edit dst:)
+	return 0

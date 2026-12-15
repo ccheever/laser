@@ -59,3 +59,23 @@ runs the original finish and restore bodies with scripted file operations
 and retains every distinct transcript from four initial identities
 and all 17-bit failure masks. These are simulated failures. They do
 not simulate a power cut on a physical disk.
+
+## Loading a saved trust state
+
+With four zeroed u64 words and 64 text bytes, start `xtc_state_load`
+with event zero. Operation 1 requests the storage group's optional
+confined read. Word 1 gives the cap. Words 2 and 3 give the byte
+lengths of the path and invalid-file code in the text loan. Keep the
+app handle alive until the read returns. Report 1 for missing, 2 for
+a read error and 3 for file bytes. The terminal decision is 0 for
+absence, 2 to propagate the saved failure or 3 to decode. A second
+completion or a malformed loan returns 255. `xtc_state_reason`
+writes the reason selected by the codec. The adapter keeps the Rust
+TrustState and its backing vectors for unported callers.
+
+The live oracle compares the public load function and the driver with
+the same confined read on Unix. Thirteen observations include missing
+directories, a directory at the leaf, symlinks, bad bytes and valid
+state padded to 32,767, 32,768 and 32,769 bytes. The controlled
+oracle captures the requested path, code and byte cap before returning
+an injected answer. The existing codec replay checks the decoded state.

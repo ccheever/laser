@@ -35,3 +35,9 @@ publish/stage.lsrk	42	1	==	!=	refused	2	if event==3: return xtc_publish_finish(c
 publish/stage.lsrk	47	1	!=	==	refused	2	if event!=0 and event!=4: return xtc_publish_finish(code: 1,edit job:)
 publish/stage.lsrk	60	1	op==3	true	refused	2	if op==3:
 publish/stage.lsrk	68	1	<	<=	refused	2	if job[4]<job[3]: return xtc_publish_request(op: 3,edit job:)
+publish/backup.lsrk	10	1	<	<=	refused	0	for i in 0..<8:
+publish/backup.lsrk	30	1	rows<1	false	refused	2	if rows<1: return 3
+publish/backup.lsrk	62	1	or	and	refused	2	if truncated or data.len>65536 or hash.len!=64: return false
+publish/backup.lsrk	72	1	==	!=	refused	2	else if start==at:
+publish/backup.lsrk	76	1	end-start==83 and data.eq_at(start,b"exact-trust-backup ") and data.eq_at(start+19,hash)	true	refused	2	if end-start==83 and data.eq_at(start,b"exact-trust-backup ") and data.eq_at(start+19,hash): return true
+publish/backup.lsrk	76	1	==	!=	refused	2	if end-start==83 and data.eq_at(start,b"exact-trust-backup ") and data.eq_at(start+19,hash): return true

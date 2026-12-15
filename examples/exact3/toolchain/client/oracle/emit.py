@@ -11,6 +11,9 @@ def call(fn,names,values):
     return "return "+fn+'('+','.join(name+': '+val(v) for name,v in zip(names.split(),values))+')'
 
 def check_case(row):
+    if row[0]=='load':
+        event,(path,limit,code),op=row[1:]
+        return call('xtc_test_state_load','event path limit code op',[event,path,limit,code,op])
     if row[0] in ("encode","decode"):return state(row)
     if row[0]=='exchange':
         trace,armed,tag,ticket=row[1]
@@ -55,6 +58,9 @@ def state(row):
     nums=b''.join(x.to_bytes(8,'little') for x in counts)
     vals=[domain,channel,root,nums,stamp,targets,history is not None,keys]
     names='domain channel root num stamp targets history keys'
+    guard=''
+    if err:
+        guard='if not '+call('xtc_test_state_reason','tag expected',[tag if kind=='decode' else 5,err[1]])[7:]+': return false\n\t'
     if kind=='decode':
-        return call('xtc_test_decode','s tag '+names,[raw,tag]+vals)
-    return call('xtc_test_encode',names+' ends expected',vals+[ends,raw])
+        return guard+call('xtc_test_decode','s tag '+names,[raw,tag]+vals)
+    return guard+call('xtc_test_encode',names+' ends expected',vals+[ends,raw])

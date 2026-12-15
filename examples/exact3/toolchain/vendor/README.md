@@ -32,3 +32,8 @@ The latest protocol passes a Darwin flag and introduces requests
 21 and 22 for opening and closing directory streams. These sources
 remain separate from toolchain's own filesystem drivers. Compiler
 reductions under repro are outside the published build order.
+
+The archive reader uses types, message, inflate and deflate from
+../game/asset-bake at 7ed7c602a. The four files are byte-identical.
+The join provides private bit and Huffman helpers. The public zlib
+reader expects an exact length and a different header and trailer.

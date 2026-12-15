@@ -81,4 +81,27 @@ def install_publish(base,replace):
     i=s.index('            let mut tr = [0u8; TRUST_RECEIPT_BYTES]')
     j=s.index('            Some(tr)',i)
     s=s[:i]+'            let tr=crate::xtc_publish::receipt(floor,trust_bytes);\n'+s[j:]
+    i=s.index('        let ledger_covered = if')
+    j=s.index('        let trust_covered =',i)
+    s=s[:i]+'''        let (event, evidence) = if fs::symlink_metadata(&self.receipt)
+            .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound) {
+            (0, Vec::new())
+        } else {
+            match read(&self.receipt,128,"backup-receipt","toolchain.backup-pending") {
+                Ok(bytes) => (2,bytes),
+                Err(_) => (1,Vec::new()),
+            }
+        };
+        let ledger_covered = crate::xtc_publish::backed(event,ledger.bytes(),&evidence,ledger.heads.len(),
+            |i| ledger.heads[i].signature.as_bytes(),|n| observe("hash","backed-ledger",n))?;
+'''+s[j:]
+    i=s.index('        let mut receipt = [0; RECEIPT_BYTES];')
+    j=s.index('        let trust_receipt = if',i)
+    s=s[:i]+'''        observe("hash","backup-ledger",ledger.len());
+        let receipt=crate::xtc_publish::ledger_receipt(ledger);
+'''+s[j:]
+    i=s.index('            let expected_ack = format!')
+    j=s.index('            if !confirmed',i)
+    s=s[:i]+'''            let confirmed=crate::xtc_publish::ack(&stdout_buf,&trust_hash,truncated);
+'''+s[j:]
     file.write_text(s)

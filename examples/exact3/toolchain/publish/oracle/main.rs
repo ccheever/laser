@@ -5,6 +5,7 @@ use serde_json::json;
 mod driver;
 use driver as xtc_publish;
 mod generated;
+mod backup_cases;
 mod live_stage;
 mod receipts;
 mod stage_cases;
@@ -400,4 +401,5 @@ fn main() {
     }
     receipts::vectors();
     stage_cases::vectors();
+    backup_cases::vectors();
 }

@@ -101,7 +101,7 @@ The integration gate also compiles early-success copies of the generated
 bindings in scratch and verifies that the audit detects each omission. See
 [storage](storage/README.md) for descriptor loans and cache admission
 and [signing](signing/README.md) for checkpoint loans, root checks and
-role thresholds. See [archive](archive/README.md) for part installation, Windows path rules, tar writing, extraction, manifest encoding and validation and bootstrap arguments. Every completed call records a fingerprint of the
+role thresholds. See [archive](archive/README.md) for part installation, Windows path rules, tar writing, bounded multi-member gzip decoding, extraction, manifest encoding and validation and bootstrap arguments. Every completed call records a fingerprint of the
 linked archive and overlay sources. The original archive, target and origin tests also run one case at a time.
 [Recorded call counts](archive/oracle/case-replay.json) cover all
 39 archive and target cases, including 15 K calls from the Python
@@ -119,7 +119,7 @@ anchor, withdrawal intervals and release listing. The [rotation check](rotation/
 replays each of the seven rotation and crash cases through the same graph.
 The [publisher audit](publish/oracle/case-replay.json) includes the ledger
 test, the three publishing cases and both qualification cases. See
-[publish](publish/README.md) for the command tags and signer floor.
+[publish](publish/README.md) for the command tags, signer floor, ledger receipts and backup acknowledgement.
 
 The driver and byte layout are in [PLAN.md](PLAN.md). See the
 [study](research.md) for unported modules, host limits and test gaps.
@@ -135,13 +135,13 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 1,963 | 522 |
+| oracle | 1,989 | 522 |
 | storage/oracle | 2,949 | 1,274 |
 | transport/oracle | 3,530 | 1,317 |
 | signing/oracle | 1,003 | 155 |
-| archive/oracle | 2,686 | 763 |
+| archive/oracle | 2,886 | 784 |
 | origin/oracle | 938 | 282 |
-| client/oracle | 1,239 | 325 |
+| client/oracle | 1,407 | 348 |
 | catalog/oracle | 795 | 200 |
 | rotation/oracle | 254 | 0 |
-| publish/oracle | 1,583 | 435 |
+| publish/oracle | 1,859 | 497 |

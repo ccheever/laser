@@ -14,6 +14,16 @@ def check_case(row):
     kind,*args=row
     def check(fn,words,inputs,result):
         return 'return '+call('xtc_'+fn,words,inputs)+'=='+val(result)
+    if kind=='ack_limit':
+        return check('test_publish_ack_limit','n line hash',args[:-1],args[-1])
+    if kind=='ack':
+        return check('backup_ack','data hash truncated',args[:-1],args[-1])
+    if kind=='backed':
+        event,raw,encoded,data,sigs,seen,tag,error=args
+        assert len(encoded)==72 and all(len(s)==128 for s in sigs)
+        if error:assert error[0]=={2:'toolchain.backup-pending',3:'toolchain.ledger-behind'}[tag] and error[2] is None
+        return 'return '+call('xtc_test_publish_backed','event raw encoded data sigs seen tag',
+            [event,raw,encoded,data,''.join(sigs),seen+1 if seen is not None else 0,tag])
     if kind=='stage':
         action,size,cut,trace,written,visible,tag,error=args
         buf=b''.join(bytes((op,event))+value.to_bytes(8,'little') for op,event,value in trace)

@@ -158,3 +158,42 @@ pub fn covered(bytes: &[u8], floor: Option<&OriginCheckpoint>, raw: Option<&[u8]
         _=>unreachable!()
     }
 }
+
+pub fn ledger_receipt(raw: &[u8]) -> [u8; 72] {
+    let mut dst = [0; 72];
+    assert!(xtc::xtc_backup_receipt(raw, &mut dst).unwrap());
+    dst
+}
+
+pub fn backed<'a>(
+    mut event: u32,
+    raw: &[u8],
+    receipt: &[u8],
+    rows: usize,
+    signature: impl Fn(usize) -> &'a [u8],
+    mut observe: impl FnMut(usize),
+) -> Result<bool> {
+    let mut job = [0; 2];
+    let mut sig = &[][..];
+    loop {
+        event = xtc::xtc_backup_check(event, raw, receipt, sig, rows as u64, &mut job).unwrap();
+        match event {
+            0 | 1 => return Ok(event == 1),
+            2 => return Err(refusal(
+                "toolchain.backup-pending",
+                "restore the trusted signer backup receipt before backing up or publishing",
+            )),
+            3 => return Err(refusal(
+                "toolchain.ledger-behind",
+                "restore a signer ledger that extends the last backup receipt, or retire this key and start a new stream",
+            )),
+            4 => sig = signature(job[1] as usize),
+            5 => observe(job[1] as usize),
+            _ => panic!("invalid signer ledger receipt response"),
+        }
+    }
+}
+
+pub fn ack(data: &[u8], hash: &str, truncated: bool) -> bool {
+    xtc::xtc_backup_ack(data, hash.as_bytes(), truncated).unwrap()
+}

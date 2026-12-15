@@ -84,14 +84,14 @@ def harvest():
     (work/'archive_fixture.rs').write_text(fixtures[start:fixtures.index('\n}',start)+2])
     from reference_boot import selector
     (work/'selectors.rs').write_text(selector((src/'main.rs').read_text()))
-    for name in ('main.rs','tar_cases.rs','wire.rs','extraction.rs','pin.rs','bootstrap.rs','transaction.rs','manifest.rs','driver.rs','generated.rs','Cargo.lock'):
+    for name in ('main.rs','gzip_cases.rs','tar_cases.rs','wire.rs','extraction.rs','pin.rs','bootstrap.rs','transaction.rs','manifest.rs','driver.rs','generated.rs','Cargo.lock'):
         shutil.copyfile(oracle/name,work/name)
     (work/'Cargo.toml').write_text((oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/'))
     report['rustc']=run(2,['rustc','--version']).strip()
-    run(2,['cargo','rustc','--offline','--locked','--release','--','-L',work,'-l','static=archive'])
+    run(2,['cargo','rustc','--jobs','1','--offline','--locked','--release','--','-L',work,'-l','static=archive'])
     exe=target/'release/xtc-archive-oracle'
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['path','hex','mode','digest','windows','manifest','participants','bootstrap','pin','tar','wire']
+    assert [r['kind'] for r in results]==['path','hex','mode','digest','windows','manifest','participants','bootstrap','pin','tar','wire','gunzip']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated archive comparisons',flush=True)
