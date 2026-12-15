@@ -567,3 +567,21 @@ generated programs and vectors. The Rust-free verification also joined
 byte-identical modules with the reference tree unset. The earlier
 benchmark above remains the single historical measurement. It does
 not measure this revision or the integrated control flow.
+
+[observed] The final per-file sweep visited 27 first-party modules.
+types.lsrk had no candidates. With seed 1 and one sample per eligible
+file, 23 faults failed execution and the two invalid loop ranges in
+ordered.lsrk and schema.lsrk failed parsing. The only equivalent change
+is the ASCII prefix optimization recorded in mutation-survivors.tsv.
+The illegal forward completion now fails its test when the guard is
+removed. The sample leaves untested mutations and combinations of
+public inputs.
+
+[observed] The integrated run passed the 69 API tests and 313
+exact-collection tests, including the compile-fail doctest. The dependent
+ignored 18 tests. With no skip the common client matched Rust. Skipping
+the 27 entries individually yielded 14 different outputs and 13 client
+failures. The final streaming client also matched a million generated
+inputs each for Plan.convert, Plan.convert_flat, Vec<Option<Value>>::read
+and Option<Value>::read. The final offline repository check passed all
+22 cap tests, issue formatting and 1,840 reference checks.
