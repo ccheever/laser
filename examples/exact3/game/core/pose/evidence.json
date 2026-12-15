@@ -2,19 +2,23 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source": "63c381bf448b13dbf5eaa341398ef2aefb8ef88f6fe3932156de0c5c4e2d06a5",
+  "source": "41d82e589d48ebb185b03df02cb8d6663fa820ed917ca50337cdb353695c1642",
   "rung1": {
     "commands": [
       "laser verify pose.lsrk --lean --target={native64,wasm32} --json",
       "laser build --release --lean on both targets"
     ],
     "native": {
-      "approved": 60,
-      "residual": 1
+      "approved": 347,
+      "residual": 42
     },
     "wasm": {
       "approved": 60,
       "residual": 1
+    },
+    "wasm32": {
+      "approved": 347,
+      "residual": 42
     }
   },
   "rung2": {
@@ -25,5 +29,14 @@
     ],
     "roots": 404,
     "mutants": 1
+  },
+  "trial": {
+    "packets": 7125,
+    "blocks": 113,
+    "mutation_misses": [
+      "band anchor",
+      "root"
+    ],
+    "adapter_error": "Bun 1.3.14 is older than the pinned Bun 1.4.5"
   }
 }

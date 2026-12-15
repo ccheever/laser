@@ -9,7 +9,7 @@ echo "$TMPDIR"
 export CARGO_PROFILE_DEV_DEBUG=0
 cd "$POSE"
 python3 oracle/project.py | cmp math.lsrk -
-cat ../types.lsrk $(cat join) > "$TMPDIR/pose.lsrk"
+cat ../types.lsrk ../vendor/game/data/digest.lsrk $(cat join) > "$TMPDIR/pose.lsrk"
 cd "$TMPDIR"
 if [[ -f ${KPORT:-}/compiler-pin ]]; then cat "$KPORT/compiler-pin" > compiler-pin
 else echo "${COMPILER_PIN:-$(sha256sum "$LASER" | cut -d' ' -f1)}" > compiler-pin; fi
