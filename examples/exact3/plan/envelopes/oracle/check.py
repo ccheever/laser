@@ -99,12 +99,13 @@ def main():
     code='\n'.join(re.sub('(?m)^from .* import .*\n','',p.read_text()) for p in paths)
     (work/'env.lsrk').write_text(code)
     kernels(code)
-    (work/'limits.lsrk').write_text(code+'\n'+(src/'oracle/limits.lsrk').read_text())
+    omitted=run(2,'python3',src/'oracle/body.py')
+    (work/'limits.lsrk').write_text(code+'\n'+(src/'oracle/limits.lsrk').read_text()+omitted)
     run(2,laser,'test','limits.lsrk','--target=native64','--json')
     replay=run(2,'python3',src/'oracle/embed.py')
     (work/'replay.lsrk').write_text(code+'\n'+replay)
     run(2,laser,'test','replay.lsrk','--target=native64','--json')
-    assert proof['rungs']['2'][-1]['passed']==len(rows)+1
+    assert proof['rungs']['2'][-1]['passed']==len(rows)+2
     samples={}
     for key,old,new,test in [
         ('policy','edit dst:, n: policy','edit dst:, n: policy+1','0'),

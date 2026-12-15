@@ -1,4 +1,4 @@
-import sys,os,json,re,platform,subprocess,hashlib,gzip
+import sys,os,json,re,platform,subprocess,hashlib,gzip,csv
 from pathlib import Path
 s=Path(os.environ["S"]).resolve()
 r=Path(os.environ.get("R",s/"unused"))
@@ -63,6 +63,20 @@ e['rust']=pin('exact3-pin','EXACT3_PIN')
 e['compiler_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 e['rustc']=run('rustc','--version').strip()
 assert e['rustc'].startswith('rustc 1.100.1 '),e['rustc']
+if not sys.argv[1:]:
+    rows=list(csv.DictReader(Path('coverage.csv').read_text().splitlines()))
+    sources={str(f.relative_to(r)) for tree in ('src','tests')
+             for f in (r/'canvas-painter'/tree).rglob('*.rs')}
+    assert len(rows)==len(sources) and {row['rust_path'] for row in rows}==sources
+    e['coverage']={}
+    for row in rows:
+        n=(r/row['rust_path']).read_bytes().count(b'\n')
+        assert n==int(row['rust_lines']),row
+        assert row['kind']!='test' or row['status']=='replayed',row
+        assert all(Path(path).is_file() for path in row['k_paths'].split()),row
+        counts=e['coverage'].setdefault(row['status'],dict(files=0,lines=0))
+        counts['files']+=1
+        counts['lines']+=n
 artifacts=run('cargo','build','--offline','--locked','--release','-p','exact-canvas-painter','-p','exact-canvas-painter-dash','--message-format=json',cwd=r)
 libs={}
 for row in map(json.loads,artifacts.splitlines()):

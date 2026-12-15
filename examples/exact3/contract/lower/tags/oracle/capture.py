@@ -30,11 +30,18 @@ def prepare(work):
     private+=section(s,'pub(crate) fn validate_list(','/// The attributes `head`')
     private+=section(s,'pub(crate) fn check_exclusion(','/// Host transforms')
     private+=section(s,'pub(crate) fn flex_container','impl crate::Lowerer')
+    private+=section(s,'pub(crate) fn host_transform_recipients','/// How an element is a flex')
+    private+="impl crate::Lowerer<'_> {\n" +s[s.index('    pub(crate) fn link_colour'):]
     (work/'private.rs').write_text(private)
+    shutil.copyfile(here/'trees.rs',work/'trees.rs')
+    shutil.copyfile(here/'adapter/tree.rs',work/'tree.rs')
+    shutil.copyfile(rust/'overflow.rs',work/'overflow.rs')
     for name in ['spelling','roles','error']:
         shutil.copyfile(rust/(name+'.rs'),work/(name+'.rs'))
     (work/'numbers.rs').write_text(section((rust/'values.rs').read_text(),
                                           'pub(crate) fn numeric_literal','fn whole_i64'))
+    shutil.copyfile(here/"validators.rs",work/"validators.rs")
+    shutil.copyfile(here/"adapter/attrs.rs",work/"attrs.rs")
     shutil.copyfile(here/'capture.rs',work/'capture.rs')
     paths=[target/'release/deps',*sorted(target.glob('release/build/*/*/out'))]
     deps=[arg for d in paths for arg in ('-L',f'dependency={d}')]

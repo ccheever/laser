@@ -6,7 +6,7 @@ fn http_trial(s: Slice[u8], limit: u64, code, used: u32, parts: Slice[u8]) -> bo
 	var i: u32=0
 	while true:
 		var c=HTTP_EOF
-		if i<s.len: c=as_u32(s[i])
+		if http_string_poll(consumed: state[0], limit:) and i<s.len: c=as_u32(s[i])
 		let result=http_string(c:, limit:, edit state: state.as_mut_slice(), edit raw: raw.as_mut_slice(), edit chunk: chunk.as_mut_slice())
 		i+=as_u32(state[3])
 		let size=as_u32(state[4])

@@ -1,6 +1,6 @@
 """Build only in a private directory. Keep the pin, commands and counts together."""
 from pathlib import Path
-import collections, hashlib, json, os, platform, random, re, shutil, statistics, struct, subprocess, sys
+import csv, collections, hashlib, json, os, platform, random, re, shutil, statistics, struct, subprocess, sys
 
 root=Path.cwd()
 oracle=root/'oracle'
@@ -11,7 +11,7 @@ game=tree/'game'
 crate=game/'2d'
 laser=os.environ['LASER']
 mode=sys.argv[1]
-assert mode in ('check','build','bench','quick')
+assert mode in ('check','build','bench','quick','mutant')
 commands=[]
 pin=Path(os.environ.get('KPORT','.'))/'compiler-pin'
 evidence=dict(compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
@@ -47,7 +47,7 @@ src=utf8+scalar+dependencies(root)+join([root/(m+'.lsrk') for m in names])
 def build():
     out=run(laser,'build','g2.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libg2.a')
     a,t=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved',out).groups())
-    evidence['rungs'][1]=dict(approved=a,residual=t-a,functions=src.count('fn g2_'))
+    evidence['rungs'][1]=dict(approved=a,residual=t-a,functions=src.count('fn g2_'),source_sha256=hashlib.sha256(src.encode()).hexdigest())
     print(evidence['rungs'][1],flush=True)
     run(laser,'build','g2.lsrk','--lean','--release','--target=wasm32')
     run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','g2_native',
@@ -82,16 +82,32 @@ def harvest():
     modules+=f'fn pending_counts()->[usize;2]{{{counts}}}\n'
     inventory=(crate/'tests/inventory.rs').read_text()
     modules+='use exact_game_core::math;\n'+inventory[inventory.index('fn sample('):inventory.index('#[derive')]
-    from physics import fragments, record_fragments, clip_fragments, generation_fragments
+    from physics import fragments, record_fragments, clip_fragments, generation_fragments, example_fragments, hud_fragments
+    late=(crate/'src/late.rs').read_text()
+    replacement=late[late.index('// Freed holes'):late.index('\n    }\n    fn sync(&self, pictures')]
+    modules+=(oracle/'wait.rs').read_text().replace('// pinned replace',replacement)
     modules+=fragments(crate)+(oracle/'physics.rs').read_text()
     modules+=record_fragments(crate)+(oracle/"records.rs").read_text()
     modules+=clip_fragments(crate)+(oracle/"clips.rs").read_text()
     modules+=generation_fragments(crate,oracle)
+    modules+=example_fragments(crate)
     shutil.copytree(crate/'src',work/'src')
     with (work/'src/layers.rs').open('a') as f:
         f.write('\n'+(oracle/'layers.rs').read_text())
+    # Rust Seen and Posed have private constructors. Preserve method bodies
+    # and substitute borrowed projections with the same field types.
+    r=(crate/'src/report.rs').read_text()
+    probe=r[r.index('pub fn describe('):r.index('/// Aggregate report')]
+    probe+=r[r.index('pub fn describe_text('):r.index('/// Digest of representative')]
+    probe+=r[r.index('pub(crate) fn local_bounds'):r.index('pub(super) fn place<')]
+    probe=probe.replace('&Seen',"&FrameRead<'_>").replace("&exact_game_render_core::Posed<'_>","&FrameRead<'_>")
+    probe=probe.replace('fn describe(', 'fn read_description(').replace('fn describe_text(', 'fn read_text(').replace('fn local_bounds<','fn read_bounds<')
+    with (work/'src/report.rs').open('a') as f:
+        f.write('\n'+probe+(oracle/'report.rs').read_text())
+    from install.probes import append
+    append(work,crate)
     with (work/'src/hud.rs').open('a') as hud:
-        hud.write('\n'+(oracle/'hud.rs').read_text())
+        hud.write('\n'+(oracle/'hud.rs').read_text()+hud_fragments(crate))
     with (work/'src/lib.rs').open('a') as f:
         f.write('\ninclude!("../reference.rs");\n')
     (work/'modules.rs').write_text(modules)
@@ -114,12 +130,12 @@ def harvest():
     evidence['shader_byte_comparisons']=len(shaders.splitlines())
     return run('./reference')+extra+shaders
 
-def replay(vectors):
+checks=join(sorted(oracle.glob('*.lsrk'))+[oracle/'install/check.lsrk'])
+def replay(vectors,supplement=False):
     rows=collections.defaultdict(list)
     for line in vectors.splitlines():
         label,*words=line.split()
         rows[label].append(b''.join(struct.pack('<I',int(w)) for w in words))
-    checks=join(sorted(oracle.glob('*.lsrk')))
     tests={}
     for label,values in rows.items():
         cases=[]
@@ -130,18 +146,34 @@ def replay(vectors):
             if i%16==15 or i+1==len(values): cases.append('\treturn true\n')
         tests[label]=''.join(cases)
     suite=checks+''.join(tests.values())
+    if supplement:
+        (work/'main-tests.lsrk').write_bytes((work/'tests.lsrk').read_bytes())
+        (work/'main-tests.wasm').write_bytes((work/'tests.wasm').read_bytes())
     (work/'tests.lsrk').write_text(src+suite)
+    if mode=='mutant':
+        from focus import focus
+        subset,expected=focus((root/os.environ['G2_MODULE']).read_text(),src+suite)
+        (work/'tests.lsrk').write_text(subset)
+        run(laser,'build','tests.lsrk','--lean','--release','--target=wasm32')
+        count=int(run('node',oracle/'wasm.mjs'))
+        assert count==expected>0
+        return
     result=run(laser,'test','tests.lsrk')
     print(result,flush=True)
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
     assert passed==total>0
     run(laser,'build','tests.lsrk','--lean','--target=wasm32','--release')
     assert int(run('node',oracle/'wasm.mjs'))==passed
+    if supplement:
+        evidence['captured']=dict(tests=passed,wasm=passed,vectors=len(rows['captured']))
+        (oracle/'captured.txt').write_text(vectors)
+        shutil.copy(work/'visits.tsv',oracle)
+        return
     if mode=='quick': return
     from mutate import mutants
     killed=mutants(run,work,laser,src,checks,tests)
     evidence['rungs'][2]=dict(tests=passed,wasm=passed,vectors={k:len(v) for k,v in rows.items()},refused=killed)
-    (oracle/'vectors.txt').write_text(vectors)
+    (work/'vectors.txt').write_text(vectors)
 
 def bench(samples):
     print(samples)
@@ -153,8 +185,22 @@ def bench(samples):
         boot=sorted(statistics.median(rng.choices(ratios,k=len(rows))) for _ in range(5000))
         print(n,statistics.median(ratios),boot[125],boot[4875])
 
+if mode=='mutant':
+    replay((oracle/'vectors.txt').read_text()+(oracle/'captured.txt').read_text())
+    sys.exit()
 build()
 if mode=='build': sys.exit()
+with (root/'coverage.csv').open() as f:
+    rows=list(csv.DictReader(f))
+assert len(rows)==len({r['rust_path'] for r in rows})==69
+rust_files={str(p.relative_to(tree)) for p in crate.rglob('*.rs')}
+assert rust_files=={r['rust_path'] for r in rows}
+inputs=hashlib.sha256()
+for r in rows:
+    data=(tree/r['rust_path']).read_bytes()
+    assert len(data.splitlines())==int(r['rust_lines']),r['rust_path']
+    inputs.update(data)
+evidence['rust_inputs']={'files':len(rows),'lines':sum(int(r['rust_lines']) for r in rows),'sha256':inputs.hexdigest()}
 results=harvest()
 if mode=='bench':
     bench(results)
@@ -163,4 +209,8 @@ replay(results)
 if mode=='check':
     from adapter.overlay import integrate
     evidence['rungs'][3]=integrate(run,work,target,tree)
+    replay(run('./reference'),True)
+    shutil.copy(work/'vectors.txt',oracle)
+    evidence['files']={filename:hashlib.sha256((oracle/filename).read_bytes()).hexdigest()
+                       for filename in ('vectors.txt','captured.txt','visits.tsv','mutations.tsv')}
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

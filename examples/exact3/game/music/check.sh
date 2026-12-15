@@ -44,4 +44,7 @@ if [[ $driver == bench ]]; then command time -l "$dir/bench"; exit; fi
 node oracle/wasm.mjs "$dir/music.wasm" | tee "$dir/wasm.log"
 bash -eu -o pipefail oracle/integrate.sh 2>&1 | tee "$dir/integration.log"
 python3 oracle/audit.py "$dir" music replay portable
+cat types.lsrk tick.lsrk exm1.lsrk stream.lsrk schedule.lsrk track.lsrk layers.lsrk session.lsrk sine.lsrk owned.lsrk oracle/boundaries.lsrk >"$dir/boundaries.lsrk"
+"$LASER" test "$dir/boundaries.lsrk" --target=native64 2>&1 | tee "$dir/boundaries.log"
+python3 oracle/audit.py "$dir" boundaries
 python3 oracle/evidence.py "$dir"

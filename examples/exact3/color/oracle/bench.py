@@ -2,15 +2,15 @@
 from pathlib import Path
 import os
 import re
+import artifacts
 import sys
 import subprocess
 
 d = Path(os.environ["COLOR_BUILD"])
-for arm, target in [("rust", Path(os.environ["CARGO_TARGET_DIR"])), ("k", d/"adapter-target")]:
-    lib = target/"release"
+for arm, label in (("rust", "reference-build"), ("k", "adapter-build")):
+    flags = artifacts.flags((d/"logs"/label).read_text(), ["exact_color"])
     cmd = ["rustc", "--edition=2021", "-Copt-level=3", "-Clto=thin", "-Ccodegen-units=1",
-           "-Cpanic=abort", "oracle/bench.rs", "--extern", f"exact_color={lib}/libexact_color.rlib",
-           f"-Ldependency={lib}/deps", "-o", d/f"bench-{arm}"]
+           "-Cpanic=abort", "oracle/bench.rs", *flags, "-o", d/f"bench-{arm}"]
     if arm == "k":
         cmd.append(f"-Clink-arg={d}/native/color.o")
     subprocess.run(cmd, check=True)

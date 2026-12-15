@@ -1,0 +1,25 @@
+// Fixed-width columns in oracle/adapter/plan.rs. Slots 0, 22 and 23
+// contain router, extent and argument. Other slots index counted rows.
+const PA_WIDTH: Slice[u8]=b"\x00\x00\x14\x08\x1c\x08\x0c\x10\x10\x04\x1c\x08\x24\x04\x08\x08\x04\x01\x01\x08\x04\x04"
+fn pa_count(s: Slice[u8], t: u32) -> u32:
+	return s.read_u32_le(s.read_u32_le(t*4))
+
+fn pa_row(s: Slice[u8], t, i: u32) -> u32:
+	return s.read_u32_le(t*4)+4+i*as_u32(PA_WIDTH[t])
+
+fn pa_str(s: Slice[u8], i: u32) -> PlanBytes:
+	return pa_item(s:, pos: s.read_u32_le(4)+4, id: i)
+
+fn pa_code(s: Slice[u8], row: u32) -> PlanCode:
+	return PlanCode(offset: pa_row(s:, t: 17, i: s.read_u32_le(row)), len: s.read_u32_le(row+4))
+
+fn pa_resolve(s: Slice[u8], row: u32) -> PlanCode:
+	var c=pa_code(s:, row:)
+	for i in 0..<64:
+		if c.len!=6 or s[c.offset]!=7 or s[c.offset+5]!=40: break
+		let id=s.read_u32_le(c.offset+1)
+		if id>=pa_count(s:, t: 6): break
+		let r=pa_row(s:, t: 6, i: id)
+		if s.read_u32_le(r+8)==0: break
+		c=pa_code(s:, row: r)
+	return c

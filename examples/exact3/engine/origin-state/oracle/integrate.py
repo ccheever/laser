@@ -14,7 +14,7 @@ def create():
         shutil.rmtree(T)
     shutil.copytree(R,T,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     I.mkdir(exist_ok=True)
-    for name in ['Cargo.toml','Cargo.lock','build.rs']:shutil.copy(A/name,I)
+    for name in ['Cargo.toml','Cargo.lock','build.rs','notebook.rs']:shutil.copy(A/name,I)
     shutil.copy(A/'build.rs',D)
     # No algorithms are imported. Extract public wire declarations and
     # private test fixture types from the pin to avoid declaration drift.

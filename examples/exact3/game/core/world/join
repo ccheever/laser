@@ -6,6 +6,7 @@ staged.lsrk
 scratch.lsrk
 resources.lsrk
 hash_plan.lsrk
+restore.lsrk
 boundary.lsrk
 lending.lsrk
 vendor/game/store/base/column_stats.lsrk

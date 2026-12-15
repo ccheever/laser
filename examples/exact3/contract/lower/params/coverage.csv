@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/motion.rs,507,src,untouched,0,,params
-contract/lower/src/params.rs,1044,src,partial,2,params.lsrk,Token and full names
-contract/lower/src/params/rewrite.rs,951,src,untouched,0,,params
-contract/lower/src/scale.rs,210,src,untouched,0,,params
-contract/lower/src/var_tokens.rs,1014,src,untouched,0,,params
+contract/lower/src/motion.rs,506,src,partial,2,motion.lsrk text.lsrk,Row membership and motion text with ordered sites
+contract/lower/src/params.rs,1043,src,partial,2,params.lsrk text.lsrk,Token and full names plus collisions and shown
+contract/lower/src/params/rewrite.rs,950,src,partial,2,rewrite.lsrk text.lsrk,Whole-word spans and checked substitutions
+contract/lower/src/scale.rs,209,src,untouched,0,,Pending scale
+contract/lower/src/var_tokens.rs,1013,src,partial,2,var_tokens.lsrk text.lsrk,Calls and whole var plus host properties and fallbacks

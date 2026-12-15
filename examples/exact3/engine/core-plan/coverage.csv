@@ -1,116 +1,116 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-plan/build.rs,391,build,untouched,0,,catalogue
-engine/core-plan/src/admission_support.rs,92,src,untouched,0,,admission
-engine/core-plan/src/baked.rs,383,src,untouched,0,,paint
-engine/core-plan/src/catalog.rs,47,src,untouched,0,,catalogue
-engine/core-plan/src/code.rs,1001,src,untouched,0,,bytecode
-engine/core-plan/src/columns.rs,301,src,untouched,0,,links
-engine/core-plan/src/columns_tests.rs,86,test,untouched,0,,links
-engine/core-plan/src/computed.rs,899,src,untouched,0,,styles
-engine/core-plan/src/display_scope.rs,442,src,untouched,0,,display
-engine/core-plan/src/field.rs,154,src,untouched,0,,styles
-engine/core-plan/src/inspection.rs,1461,src,untouched,0,,admission
-engine/core-plan/src/lib.rs,469,src,untouched,0,,admission
-engine/core-plan/src/links.rs,549,src,untouched,0,,links
-engine/core-plan/src/lists.rs,1019,src,untouched,0,,lists
-engine/core-plan/src/lists/cells.rs,187,src,untouched,0,,lists
-engine/core-plan/src/lists/index/geometry.rs,1178,src,partial,2,index/units.lsrk;index/storage.lsrk;index/membership.lsrk;index/splice.lsrk;index/geometry.lsrk;index/updates.lsrk;index/projections.lsrk;index/dispatch.lsrk;index/owner.lsrk,"K owns membership, geometry, edits, epochs, rollback and projections. Rust resolves external callbacks and borrowed string lifetimes. No full indexed-map or clone equivalence."
-engine/core-plan/src/lists/index/sum_tree.rs,372,src,partial,2,index/units.lsrk;index/storage.lsrk;index/geometry.lsrk;index/membership.lsrk;index/updates.lsrk;index/preview.lsrk;index/splice.lsrk,"K owns sums, epoch minima, lookup, preview batches and positive ranges. No standalone incremental preview handle or separate test visit counter."
-engine/core-plan/src/lists/index/work.rs,92,src,partial,2,index/storage.lsrk;index/dispatch.lsrk;index/geometry.lsrk,K counts logical work. Rust aggregates per thread. No full clone or slice accounting equivalence.
-engine/core-plan/src/lists/margin.rs,52,src,untouched,0,,lists
-engine/core-plan/src/live_time.rs,559,src,untouched,0,,clocks
-engine/core-plan/src/motion.rs,106,src,untouched,0,,paint
-engine/core-plan/src/native_tables.rs,799,src,untouched,0,,native
-engine/core-plan/src/paint.rs,1342,src,untouched,0,,paint
-engine/core-plan/src/paint_field.rs,143,src,untouched,0,,paint
-engine/core-plan/src/panels.rs,61,src,untouched,0,,sites
-engine/core-plan/src/presentation.rs,525,src,untouched,0,,native
-engine/core-plan/src/queries.rs,210,src,untouched,0,,bytecode
-engine/core-plan/src/regions.rs,243,src,untouched,0,,links
-engine/core-plan/src/rows.rs,131,src,untouched,0,,catalogue
-engine/core-plan/src/shadows.rs,45,src,untouched,0,,paint
-engine/core-plan/src/sites.rs,813,src,untouched,0,,sites
-engine/core-plan/src/state.rs,1459,src,partial,2,session/clock.lsrk;session/state.lsrk;session/queues.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Clock, attachments, close, queue order and named/arity drains in K. Graph and arbitrary Value payloads remain Rust."
-engine/core-plan/src/state/actions.rs,119,src,partial,2,session/actions.lsrk;session/settlement.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Id, arity, numeric arguments and single operand numeric root actions. General evaluation and hooks remain Rust."
-engine/core-plan/src/state/append.rs,129,src,untouched,0,,rows
-engine/core-plan/src/state/boot.rs,170,src,partial,2,session/clock.lsrk;session/dispatch.lsrk;session/owner.lsrk,Launch clock and column check. Admission and linked boot remain Rust.
-engine/core-plan/src/state/budget_tests.rs,483,test,untouched,0,,session_cases
-engine/core-plan/src/state/columns.rs,190,src,untouched,0,,styles
-engine/core-plan/src/state/component_work_tests.rs,275,test,untouched,0,,session_cases
-engine/core-plan/src/state/data.rs,870,src,untouched,0,,data
-engine/core-plan/src/state/data_work_tests.rs,307,test,untouched,0,,session_cases
-engine/core-plan/src/state/delivered.rs,467,src,untouched,0,,data
-engine/core-plan/src/state/door_tests.rs,409,test,untouched,0,,session_cases
-engine/core-plan/src/state/guards.rs,397,src,untouched,0,,data
-engine/core-plan/src/state/hooks.rs,1170,src,partial,2,session/queues.lsrk;session/dispatch.lsrk;session/owner.lsrk;session/settlement.lsrk,"Modal order, log appends, geometry flags and direct numeric writes. Host hooks and settings remain Rust."
-engine/core-plan/src/state/landed_tests.rs,1391,test,untouched,0,,session_cases
-engine/core-plan/src/state/list.rs,1380,src,untouched,0,,windows
-engine/core-plan/src/state/list/feedback.rs,1056,src,untouched,0,,windows
-engine/core-plan/src/state/list/forest.rs,1371,src,untouched,0,,windows
-engine/core-plan/src/state/list/generations.rs,111,src,untouched,0,,windows
-engine/core-plan/src/state/list/invalidation.rs,135,src,untouched,0,,windows
-engine/core-plan/src/state/list/nodes.rs,53,src,untouched,0,,windows
-engine/core-plan/src/state/list/render.rs,194,src,untouched,0,,windows
-engine/core-plan/src/state/list/revealed_tests.rs,1250,test,untouched,0,,window_cases
-engine/core-plan/src/state/list/work_tests.rs,1497,test,untouched,0,,window_cases
-engine/core-plan/src/state/list/work_tests/ordered_turns_tests.rs,565,test,untouched,0,,window_cases
-engine/core-plan/src/state/list/work_tests/page_tests.rs,468,test,untouched,0,,window_cases
-engine/core-plan/src/state/list/work_tests/streaming_tests.rs,171,test,untouched,0,,window_cases
-engine/core-plan/src/state/mount.rs,1054,src,partial,2,session/clock.lsrk;session/dispatch.lsrk;session/owner.lsrk,Stateful mount selection only. Admission supplies needs_session. All layout and graph installation remain Rust.
-engine/core-plan/src/state/remount_tests.rs,204,test,untouched,0,,session_cases
-engine/core-plan/src/state/root_font.rs,163,src,untouched,0,,styles
-engine/core-plan/src/state/rows.rs,1474,src,untouched,0,,rows
-engine/core-plan/src/state/rows/index.rs,43,src,untouched,0,,rows
-engine/core-plan/src/state/rows/install.rs,330,src,untouched,0,,rows
-engine/core-plan/src/state/rows/readers.rs,54,src,untouched,0,,rows
-engine/core-plan/src/state/rows/remade.rs,472,src,untouched,0,,rows
-engine/core-plan/src/state/rows/runs.rs,202,src,untouched,0,,rows
-engine/core-plan/src/state/scheduled.rs,119,src,untouched,0,,data
-engine/core-plan/src/state/selection.rs,64,src,untouched,0,,admission
-engine/core-plan/src/state/settings_tests.rs,91,test,untouched,0,,session_cases
-engine/core-plan/src/state/settlement.rs,970,src,partial,2,session/settlement.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Pending direct numeric writes, last-write fold and changed ids. Core turn, readers, effects, replies and layout remain Rust."
-engine/core-plan/src/state/splits.rs,537,src,untouched,0,,styles
-engine/core-plan/src/state/terminal_reload.rs,347,src,untouched,0,,data
-engine/core-plan/src/state/timers.rs,516,src,untouched,0,,clocks
-engine/core-plan/src/state/turns.rs,604,src,partial,2,session/turns.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Modal bounds conversion and change decision. Split styles, layout and host facts remain Rust."
-engine/core-plan/src/state_work_tests.rs,1380,test,untouched,0,,session_cases
-engine/core-plan/src/style_selection.rs,842,src,untouched,0,,display
-engine/core-plan/src/support.rs,139,src,untouched,0,,catalogue
-engine/core-plan/src/tabs.rs,1347,src,untouched,0,,tabs
-engine/core-plan/src/tabs/windows.rs,121,src,untouched,0,,tabs
-engine/core-plan/src/tabs_tests.rs,1044,test,untouched,0,,tabs
-engine/core-plan/src/tags.rs,225,src,untouched,0,,sites
-engine/core-plan/src/terminal.rs,57,src,untouched,0,,catalogue
-engine/core-plan/src/tests.rs,1073,test,untouched,0,,region_cases
-engine/core-plan/src/theme.rs,390,src,untouched,0,,styles
-engine/core-plan/src/tier2.rs,169,src,untouched,0,,display
-engine/core-plan/src/translate.rs,502,src,untouched,0,,styles
-engine/core-plan/src/visibility.rs,69,src,untouched,0,,sites
-engine/core-plan/src/vocab.rs,60,src,untouched,0,,catalogue
-engine/core-plan/tests/census.rs,373,test,untouched,0,,admission
-engine/core-plan/tests/census/audit.rs,130,test,untouched,0,,admission
-engine/core-plan/tests/container_link.rs,266,test,untouched,0,,admission
-engine/core-plan/tests/events.rs,182,test,untouched,0,,session_cases
-engine/core-plan/tests/expressions.rs,102,test,untouched,0,,region_cases
-engine/core-plan/tests/fixed.rs,222,test,untouched,0,,admission
-engine/core-plan/tests/fixtures/row_slots.rs,86,test,untouched,0,,region_cases
-engine/core-plan/tests/fixtures/style_forms.rs,133,test,untouched,0,,hello_cases
-engine/core-plan/tests/hello.rs,1501,test,untouched,0,,hello_cases
-engine/core-plan/tests/hello/bound_display.rs,580,test,untouched,0,,display_cases
-engine/core-plan/tests/hello/descriptions.rs,494,test,untouched,0,,hello_cases
-engine/core-plan/tests/hello/display_guards.rs,948,test,untouched,0,,display_cases
-engine/core-plan/tests/hello/display_guards/flow.rs,321,test,untouched,0,,display_cases
-engine/core-plan/tests/hello/display_guards/windows.rs,1453,test,untouched,0,,display_cases
-engine/core-plan/tests/hello/display_guards/windows/fills.rs,310,test,untouched,0,,display_cases
-engine/core-plan/tests/hello/eager_lists.rs,511,test,untouched,0,,window_cases
-engine/core-plan/tests/hello/grid_columns.rs,472,test,untouched,0,,hello_cases
-engine/core-plan/tests/hello/relative_percent_offset.rs,694,test,untouched,0,,hello_cases
-engine/core-plan/tests/hello/scroll_overflow.rs,886,test,untouched,0,,display_cases
-engine/core-plan/tests/hello/selection.rs,115,test,untouched,0,,hello_cases
-engine/core-plan/tests/hello/visibility.rs,55,test,untouched,0,,hello_cases
-engine/core-plan/tests/nan_bits.rs,184,test,untouched,0,,region_cases
-engine/core-plan/tests/regions.rs,1379,test,untouched,0,,region_cases
-engine/core-plan/tests/routes.rs,260,test,untouched,0,,session_cases
-engine/core-plan/tests/row_slots.rs,291,test,untouched,0,,region_cases
-engine/core-plan/tests/state.rs,69,test,untouched,0,,session_cases
-engine/core-plan/tests/traps.rs,595,test,untouched,0,,region_cases
+engine/core-plan/build.rs,390,build,untouched,0,,
+engine/core-plan/src/admission_support.rs,91,src,untouched,0,,admission
+engine/core-plan/src/baked.rs,382,src,untouched,0,,paint
+engine/core-plan/src/catalog.rs,46,src,partial,1,catalogue/catalog.lsrk,Host and viewport only
+engine/core-plan/src/code.rs,1000,src,partial,1,bytecode/scan.lsrk,instruction scan and literal only
+engine/core-plan/src/columns.rs,300,src,untouched,0,,Interface only
+engine/core-plan/src/columns_tests.rs,85,test,untouched,0,,Two contract fixtures
+engine/core-plan/src/computed.rs,898,src,untouched,0,,styles
+engine/core-plan/src/display_scope.rs,441,src,untouched,0,,Interface only
+engine/core-plan/src/field.rs,153,src,untouched,0,,styles
+engine/core-plan/src/inspection.rs,1460,src,untouched,0,,admission
+engine/core-plan/src/lib.rs,468,src,untouched,0,,admission
+engine/core-plan/src/links.rs,548,src,partial,2,links/links.lsrk,Source preset page and schedule predicates
+engine/core-plan/src/lists.rs,1018,src,untouched,0,,lists
+engine/core-plan/src/lists/cells.rs,186,src,untouched,0,,lists
+engine/core-plan/src/lists/index/geometry.rs,1177,src,partial,2,index/units.lsrk;index/storage.lsrk;index/membership.lsrk;index/splice.lsrk;index/geometry.lsrk;index/updates.lsrk;index/projections.lsrk;index/dispatch.lsrk;index/owner.lsrk,"K owns membership, geometry, edits, epochs, rollback and projections. Rust resolves external callbacks and borrowed string lifetimes. No full indexed-map or clone equivalence."
+engine/core-plan/src/lists/index/sum_tree.rs,371,src,partial,2,index/units.lsrk;index/storage.lsrk;index/geometry.lsrk;index/membership.lsrk;index/updates.lsrk;index/preview.lsrk;index/splice.lsrk,"K owns sums, epoch minima, sparse preview loans, positive ranges and per-call visits. No full clone, cumulative visit lifetime or allocator equivalence."
+engine/core-plan/src/lists/index/work.rs,91,src,partial,2,index/storage.lsrk;index/dispatch.lsrk;index/geometry.lsrk,K counts logical work. Rust aggregates per thread. No full clone or slice accounting equivalence.
+engine/core-plan/src/lists/margin.rs,51,src,untouched,0,,lists
+engine/core-plan/src/live_time.rs,558,src,partial,0,clocks/format.lsrk,Formatting. Full harness pending.
+engine/core-plan/src/motion.rs,105,src,untouched,0,,paint
+engine/core-plan/src/native_tables.rs,798,src,partial,1,native/words.lsrk,Settings and popover predicates. Isolated Rust replay.
+engine/core-plan/src/paint.rs,1341,src,untouched,0,,paint
+engine/core-plan/src/paint_field.rs,142,src,untouched,0,,paint
+engine/core-plan/src/panels.rs,60,src,untouched,0,,sites
+engine/core-plan/src/presentation.rs,524,src,untouched,0,,Interface only
+engine/core-plan/src/queries.rs,209,src,untouched,0,,interface mapped
+engine/core-plan/src/regions.rs,242,src,untouched,0,,Interface only
+engine/core-plan/src/rows.rs,130,src,untouched,0,,
+engine/core-plan/src/shadows.rs,44,src,untouched,0,,paint
+engine/core-plan/src/sites.rs,812,src,partial,1,sites/clock.lsrk,clock_minutes only
+engine/core-plan/src/state.rs,1458,src,partial,2,session/clock.lsrk;session/state.lsrk;session/queues.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Clock, attachments, close, queue order and named/arity drains in K. Graph and arbitrary Value payloads remain Rust."
+engine/core-plan/src/state/actions.rs,118,src,partial,2,session/actions.lsrk;session/settlement.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Id, arity, numeric arguments and single operand numeric root actions. General evaluation and hooks remain Rust."
+engine/core-plan/src/state/append.rs,128,src,untouched,0,,rows
+engine/core-plan/src/state/boot.rs,169,src,partial,2,session/clock.lsrk;session/dispatch.lsrk;session/owner.lsrk,Launch clock and column check. Admission and linked boot remain Rust.
+engine/core-plan/src/state/budget_tests.rs,482,test,untouched,0,,session_cases
+engine/core-plan/src/state/columns.rs,189,src,untouched,0,,styles
+engine/core-plan/src/state/component_work_tests.rs,274,test,untouched,0,,session_cases
+engine/core-plan/src/state/data.rs,869,src,untouched,0,,data
+engine/core-plan/src/state/data_work_tests.rs,306,test,untouched,0,,session_cases
+engine/core-plan/src/state/delivered.rs,466,src,untouched,0,,data
+engine/core-plan/src/state/door_tests.rs,408,test,untouched,0,,session_cases
+engine/core-plan/src/state/guards.rs,396,src,untouched,0,,data
+engine/core-plan/src/state/hooks.rs,1169,src,partial,2,session/queues.lsrk;session/dispatch.lsrk;session/owner.lsrk;session/settlement.lsrk,"Modal order, log appends, geometry flags and direct numeric writes. Host hooks and settings remain Rust."
+engine/core-plan/src/state/landed_tests.rs,1390,test,untouched,0,,session_cases
+engine/core-plan/src/state/list.rs,1379,src,untouched,0,,windows
+engine/core-plan/src/state/list/feedback.rs,1055,src,untouched,0,,windows
+engine/core-plan/src/state/list/forest.rs,1370,src,untouched,0,,windows
+engine/core-plan/src/state/list/generations.rs,110,src,untouched,0,,windows
+engine/core-plan/src/state/list/invalidation.rs,134,src,untouched,0,,windows
+engine/core-plan/src/state/list/nodes.rs,52,src,untouched,0,,windows
+engine/core-plan/src/state/list/render.rs,193,src,untouched,0,,windows
+engine/core-plan/src/state/list/revealed_tests.rs,1249,test,untouched,0,,window_cases
+engine/core-plan/src/state/list/work_tests.rs,1496,test,untouched,0,,window_cases
+engine/core-plan/src/state/list/work_tests/ordered_turns_tests.rs,564,test,untouched,0,,window_cases
+engine/core-plan/src/state/list/work_tests/page_tests.rs,467,test,untouched,0,,window_cases
+engine/core-plan/src/state/list/work_tests/streaming_tests.rs,170,test,untouched,0,,window_cases
+engine/core-plan/src/state/mount.rs,1053,src,partial,2,session/clock.lsrk;session/dispatch.lsrk;session/owner.lsrk,Stateful mount selection only. Admission supplies needs_session. All layout and graph installation remain Rust.
+engine/core-plan/src/state/remount_tests.rs,203,test,untouched,0,,session_cases
+engine/core-plan/src/state/root_font.rs,162,src,untouched,0,,styles
+engine/core-plan/src/state/rows.rs,1473,src,untouched,0,,rows
+engine/core-plan/src/state/rows/index.rs,42,src,untouched,0,,rows
+engine/core-plan/src/state/rows/install.rs,329,src,untouched,0,,rows
+engine/core-plan/src/state/rows/readers.rs,53,src,untouched,0,,rows
+engine/core-plan/src/state/rows/remade.rs,471,src,untouched,0,,rows
+engine/core-plan/src/state/rows/runs.rs,201,src,untouched,0,,rows
+engine/core-plan/src/state/scheduled.rs,118,src,untouched,0,,data
+engine/core-plan/src/state/selection.rs,63,src,untouched,0,,admission
+engine/core-plan/src/state/settings_tests.rs,90,test,untouched,0,,session_cases
+engine/core-plan/src/state/settlement.rs,969,src,partial,2,session/settlement.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Pending direct numeric writes, last-write fold and changed ids. Core turn, readers, effects, replies and layout remain Rust."
+engine/core-plan/src/state/splits.rs,536,src,untouched,0,,styles
+engine/core-plan/src/state/terminal_reload.rs,346,src,untouched,0,,data
+engine/core-plan/src/state/timers.rs,515,src,partial,1,clocks/timers.lsrk,Frame only. Isolated private Rust function replay.
+engine/core-plan/src/state/turns.rs,603,src,partial,2,session/turns.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Modal bounds conversion and change decision. Split styles, layout and host facts remain Rust."
+engine/core-plan/src/state_work_tests.rs,1379,test,untouched,0,,session_cases
+engine/core-plan/src/style_selection.rs,841,src,untouched,0,,Interface only
+engine/core-plan/src/support.rs,138,src,untouched,0,,
+engine/core-plan/src/tabs.rs,1346,src,untouched,0,,tabs
+engine/core-plan/src/tabs/windows.rs,120,src,untouched,0,,tabs
+engine/core-plan/src/tabs_tests.rs,1043,test,untouched,0,,tabs
+engine/core-plan/src/tags.rs,224,src,untouched,0,,sites
+engine/core-plan/src/terminal.rs,56,src,untouched,0,,
+engine/core-plan/src/tests.rs,1072,test,untouched,0,,region_cases
+engine/core-plan/src/theme.rs,389,src,untouched,0,,styles
+engine/core-plan/src/tier2.rs,168,src,untouched,0,,Interface only
+engine/core-plan/src/translate.rs,501,src,untouched,0,,styles
+engine/core-plan/src/visibility.rs,68,src,untouched,0,,sites
+engine/core-plan/src/vocab.rs,59,src,untouched,0,,
+engine/core-plan/tests/census.rs,372,test,untouched,0,,admission
+engine/core-plan/tests/census/audit.rs,129,test,untouched,0,,admission
+engine/core-plan/tests/container_link.rs,265,test,untouched,0,,admission
+engine/core-plan/tests/events.rs,181,test,untouched,0,,session_cases
+engine/core-plan/tests/expressions.rs,101,test,untouched,0,,region_cases
+engine/core-plan/tests/fixed.rs,221,test,untouched,0,,admission
+engine/core-plan/tests/fixtures/row_slots.rs,85,test,untouched,0,,region_cases
+engine/core-plan/tests/fixtures/style_forms.rs,132,test,untouched,0,,hello_cases
+engine/core-plan/tests/hello.rs,1500,test,untouched,0,,hello_cases
+engine/core-plan/tests/hello/bound_display.rs,579,test,untouched,0,,display_cases
+engine/core-plan/tests/hello/descriptions.rs,493,test,untouched,0,,hello_cases
+engine/core-plan/tests/hello/display_guards.rs,947,test,untouched,0,,display_cases
+engine/core-plan/tests/hello/display_guards/flow.rs,320,test,untouched,0,,display_cases
+engine/core-plan/tests/hello/display_guards/windows.rs,1452,test,untouched,0,,display_cases
+engine/core-plan/tests/hello/display_guards/windows/fills.rs,309,test,untouched,0,,display_cases
+engine/core-plan/tests/hello/eager_lists.rs,510,test,untouched,0,,window_cases
+engine/core-plan/tests/hello/grid_columns.rs,471,test,untouched,0,,hello_cases
+engine/core-plan/tests/hello/relative_percent_offset.rs,693,test,untouched,0,,hello_cases
+engine/core-plan/tests/hello/scroll_overflow.rs,885,test,untouched,0,,display_cases
+engine/core-plan/tests/hello/selection.rs,114,test,untouched,0,,hello_cases
+engine/core-plan/tests/hello/visibility.rs,54,test,untouched,0,,hello_cases
+engine/core-plan/tests/nan_bits.rs,183,test,untouched,0,,region_cases
+engine/core-plan/tests/regions.rs,1378,test,untouched,0,,region_cases
+engine/core-plan/tests/routes.rs,259,test,untouched,0,,session_cases
+engine/core-plan/tests/row_slots.rs,290,test,untouched,0,,region_cases
+engine/core-plan/tests/state.rs,68,test,untouched,0,,session_cases
+engine/core-plan/tests/traps.rs,594,test,untouched,0,,region_cases

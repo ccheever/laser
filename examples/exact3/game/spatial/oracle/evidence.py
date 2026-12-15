@@ -14,9 +14,19 @@ def lean(name):
     v=json.loads(read(name+'.json'))
     assert v['ok']
     return dict(approved=v['lean_approved_sites'],residual=len(v['lean_residuals']),total=v['lean_total_sites'],functions=v['total_fns'])
+def compiler_pin():
+    binary=Path(os.environ['LASER']).resolve()
+    repository=binary.parents[2] if len(binary.parents)>2 else None
+    if repository and (repository/'.git').exists() and binary.parent.parent.name=='target':
+        return subprocess.check_output(['git','-C',repository,'rev-parse','HEAD'],text=True).strip()
+    if os.getenv('LASER_COMPILER_PIN'):
+        return os.environ['LASER_COMPILER_PIN']
+    if os.getenv('KPORT'):
+        return (Path(os.environ['KPORT'])/'compiler-pin').read_text().strip()
+    raise SystemExit('Set LASER_COMPILER_PIN for a standalone compiler binary')
 e={'rust_pin': 'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
    'rustc':subprocess.check_output(['rustc','--version'],text=True).strip(),
-   'compiler_pin':os.getenv('LASER_COMPILER_PIN') or ((Path(os.environ['KPORT'])/'compiler-pin').read_text().strip() if os.getenv('KPORT') else '378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe'),
+   'compiler_pin':compiler_pin(),
    'host':platform.system()+' '+platform.release()+' '+platform.machine(),'crate':'exact-game-'+crate,
    'command':'bash check.sh',
    'rungs':{'1':{'commands':['laser verify --lean','laser build --release --target=native64 --lean','laser build --release --target=wasm32 --lean','node oracle/wasm.mjs'],
@@ -105,14 +115,21 @@ checks['laws']=dict(three_arm_tests=12,mutations_rejected=4,debug_cases=13)
 law=json.loads(read('law-build.json'))
 assert law['ok']
 e['rungs']['1']['comparisons_lean']=dict(approved=law['lean_approved'],total=law['lean_total'],residual=law['lean_total']-law['lean_approved'])
-checks['total_three_arm_tests_excluding_controls']=sum([
+assert parity('boundaries.log')==17
+assert 'FAIL test_space_root_schedule' in read('cycle_mutant.log')
+assert read('sqrt.log').startswith('sqrt, 400000 exact libm matches, ')
+checks['commands']+=['bash oracle/sqrt.sh','laser test boundaries.lsrk --target=native64']
+checks['sqrt']=read('sqrt.log').strip()
+checks['additional_boundary_tests']=parity('boundaries.log')
+checks['cycle_mutant_rejected']=1
+checks['total_three_arm_tests_excluding_controls']=sum([checks['additional_boundary_tests'],
     checks['three_arm_tests'],checks['portable_three_arm_tests'],checks['script']['ticks'],
     checks['script']['hash'],checks['extra_checks'],checks['example_checks'],
     checks['members']['grouped'],checks['narrowing']['three_arm_tests'],checks['persistent_graph']['three_arm_tests'],checks['cell_table']['three_arm_tests'],checks['search']['three_arm_tests'],checks['front']['three_arm_tests'],checks['meter']['three_arm_tests'],checks['exact']['three_arm_tests'],checks['swarm']['three_arm_tests'],checks['policy']['three_arm_tests'],checks['laws']['three_arm_tests']])
-checks['total_mutations_rejected']=sum([checks['runtime_mutations_rejected'],
+checks['total_mutations_rejected']=sum([checks['cycle_mutant_rejected'],checks['runtime_mutations_rejected'],
     checks['members']['mutations_rejected'],checks['narrowing']['mutations_rejected'],checks['persistent_graph']['mutations_rejected'],checks['cell_table']['mutations_rejected'],checks['search']['mutations_rejected'],checks['format_mutants'],checks['front']['mutations_rejected'],checks['meter']['mutations_rejected'],checks['exact']['mutations_rejected'],checks['swarm']['mutations_rejected'],checks['policy']['mutations_rejected'],checks['laws']['mutations_rejected']])
-assert checks['total_three_arm_tests_excluding_controls']==646
-assert checks['total_mutations_rejected']==51
+assert checks['total_three_arm_tests_excluding_controls']==663
+assert checks['total_mutations_rejected']==52
 assert counts('integration.log')==201 and counts('graph-integration.log')==1
 assert counts('meter-work.log')==1
 assert counts('exact-integration.log')==9

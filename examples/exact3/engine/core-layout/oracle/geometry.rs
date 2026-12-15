@@ -70,6 +70,8 @@ fn geometry() {
         0x7f7fffff,
         1,
         0x80000001,
+        0x00800000,
+        0x807fffff,
         4f32.to_bits(),
         8f32.to_bits(),
         (-8f32).to_bits(),

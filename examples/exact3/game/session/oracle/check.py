@@ -14,8 +14,12 @@ env["TMPDIR"]=str(w)
 if shutil.which("llvm-ar"):
     (w/"ar").symlink_to(shutil.which("llvm-ar"))
     env["PATH"]=str(w)+os.pathsep+env["PATH"]
-proof=dict(exact3=env.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
-           compiler=env.get("K_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
+def pin(file, variable):
+    if env.get('KPORT') and (P(env['KPORT'])/file).is_file():
+        return (P(env['KPORT'])/file).read_text().strip()
+    return env[variable]
+proof=dict(exact3=pin('exact3-pin','EXACT3_PIN'),compiler=pin('compiler-pin','K_PIN'),
+           compiler_sha256=hashlib.sha256(P(laser).read_bytes()).hexdigest(),
            host=platform.platform(),commands=[])
 def run(*args,cwd=None,mutant=False,extra=None):
     cmd=list(map(str,args))
@@ -38,7 +42,10 @@ def run(*args,cwd=None,mutant=False,extra=None):
     return p.stdout
 
 def join(files):
-    return '\n'.join(P(f).read_text() for f in files)
+    code='\n'.join(P(f).read_text() for f in files)
+    names=Counter(re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',code,re.M))
+    assert all(n==1 for n in names.values()),names.most_common(5)
+    return code
 src=join(P('join').read_text().split())
 k=w/'session.lsrk'
 k.write_text(src)
@@ -111,6 +118,9 @@ if 'bench' in sys.argv:
 compile_rust(w/'clock.rs',w/'clock')
 trace=w/'clock.csv'
 summary=run(w/'clock','--test-threads=1',cwd=r,extra={'TRACE':str(trace)})
+if 'capture-clock' in sys.argv:
+    print(trace.read_text(),end='')
+    sys.exit(0)
 assert trace.read_bytes()==P('oracle/clock.csv').read_bytes(),'clock vector drift'
 cases=[]
 for line in trace.read_text().splitlines():
@@ -136,7 +146,7 @@ proof['rung2']['operations']=Counter(line.split()[1 if line.startswith('check ')
 proof['rustc']=run('rustc','-V',cwd=r).strip()
 proof['rung2']['policy_rows']=sum(line.startswith('check ') for line in actual.splitlines())
 clock_tests=tests
-input_tests=inputs.replay(actual)
+input_tests=inputs.replay(actual)+P('oracle/seed.lsrk').read_text()
 tests+=input_tests
 test=w/'replay.lsrk'
 test.write_text(src+'\n'+tests)
@@ -189,10 +199,10 @@ def mutations():
         bad=w/'mutant.lsrk'
         module,=[f for f in P('join').read_text().split() if old in P(f).read_text()]
         focus={'devices.lsrk':'units|hostpad|axis|resume','travel.lsrk':'units|travel','held.lsrk':'hold|take','lib.lsrk':'pixels','deliver.lsrk':'queue',
-               'work.lsrk':'work','advance.lsrk':'advance|split','settings.lsrk':'settings|volume|no_capacity'}
+               'work.lsrk':'work','advance.lsrk':'advance|split','settings.lsrk':'settings|volume|restore|no_capacity'}
         for file,tests_for_file in {
             'views':'safe|dirty', 'origin':'splitblob', 'arrive':'open|bound|encodings',
-            'hosted':'rebuild|supported|reopen','keys':'keys','publications':'history|changed',
+            'hosted':'rebuild|supported|reopen','keys':'keys|key_request','publications':'history|changed',
             'tape':'queue|retry|commit','reload':'kept|reconcile','refusal':'refusal',
             'seed':'seeded','report':'paint','examples':'walk|key|level|pending'
         }.items():

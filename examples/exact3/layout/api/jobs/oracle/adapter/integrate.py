@@ -19,7 +19,8 @@ def prepare():
     text=text.replace("budget.remaining += withheld;","budget.remaining=jobs_k::ffi::la_jobs_credit(budget.remaining,withheld).unwrap();")
     from scheduler import install
     text=install(text)
-    path.write_text(text)
+    text=text.replace("writes: VecDeque<Write<T>>","writes: JobWrites<T>").replace("writes: VecDeque::new()","writes: JobWrites::new()")
+    path.write_text(text+"\n"+(here/"writes.rs").read_text())
     import cold
     path=src/"job/cold.rs"
     path.write_text(cold.install(path.read_text()))
