@@ -1,6 +1,6 @@
 # Contract difftest integration
 
-At origin/port/exact3 3b5476346, only lead and the lead's compare
+At origin/port/exact3 49a000de2, only lead and the lead's compare
 group have code in this checkout. No other group has landed a request.
 The joined native and Wasm builds agree at 1,336 approved sites and
 1,082 residual checks through record.lsrk. Leave requests

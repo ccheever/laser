@@ -70,7 +70,7 @@ during integration. There is no independent-review or rung 3 claim.
 
 ## Group integration
 
-The last fetch at 3b5476346 had two local groups and no incoming
+The last fetch at 49a000de2 had two local groups and no incoming
 group directory or type request. All eight open groups can now start
 against the frozen interface. The next integration step is to build
 their implementations and replace the corresponding Rust providers
