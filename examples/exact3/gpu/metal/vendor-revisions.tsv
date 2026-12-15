@@ -39,3 +39,4 @@ gpu/manifest/vendor/base/001/text.lsrk	a20297ce6a6c1304deeaf2d4e7b070aed0bf1cbb
 gpu/manifest/vendor/device/shader.lsrk	9c357011e0267a11f1f607b012fc47046310c2db
 gpu/manifest/verify.lsrk	62784618d965a167780477807dc5ebed2b84db6f
 gpu/manifest/vulkan.lsrk	0e36edc766daa16440fe7bfe1471b5d2498dc44c
+base/snapshot/005/libm/integral.lsrk	3fe5bb76d1f3f568f3b9e84cbe301bfdac929558

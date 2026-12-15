@@ -57,3 +57,9 @@ Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR, K_PIN, EXACT3_PIN and RUST_TREE set. Use `./check.sh bench`
 for the paired baseline. The host continues to own Apple SDK objects,
 synchronization and physical effects. Tests and harnesses are scaffolding.
+
+The initial oracle has 60 Rust lines plus 146 Python driver lines and no
+adapter. It adds a test sibling to a scratch copy, preserving Rust bodies.
+The release K build uses direct imports of shared calibration records and
+the unchanged base 005 integral provider. The first comparison covers
+gm_convert_ticks only. Build K independently with `./check.sh build`.

@@ -3,5 +3,5 @@ gpu/metal/src/feedback.rs,183,src,untouched,0,,Rust receipt book
 gpu/metal/src/ffi/presentation_tests.rs,150,test,untouched,0,,Six feedback traces
 gpu/metal/src/ffi/timestamps.rs,81,src,untouched,0,,Metal counter calls
 gpu/metal/src/memory.rs,71,src,untouched,0,,Development resource accounting
-gpu/metal/src/tests.rs,751,test,untouched,0,,Device and timestamp cases
-gpu/metal/src/timestamps.rs,115,src,untouched,0,,Pass sampling and calibration
+gpu/metal/src/tests.rs,751,test,untouched,0,,Six tick inputs replayed. Other device cases pending.
+gpu/metal/src/timestamps.rs,115,src,partial,2,reports/ticks.lsrk,Calibration only. Rust owns buffer selection and pass lifecycle.
