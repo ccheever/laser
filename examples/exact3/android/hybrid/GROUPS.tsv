@@ -1,5 +1,5 @@
 group	paths	needs	ready	state
-lead	android/hybrid/src/fields.rs,android/hybrid/tests/fields_1246.rs	-	yes	lead
+lead	android/hybrid/src/fields.rs,android/hybrid/tests/fields_1246.rs	-	yes	done
 effects	android/hybrid/src/clipboard.rs,android/hybrid/src/local_calls.rs,android/hybrid/src/http.rs,android/hybrid/src/deadlines.rs,android/hybrid/tests/http_transport.rs,android/hybrid/tests/deadlines.rs,android/hybrid/tests/apps/capability_door.rs	-	yes	open
 text	android/hybrid/src/measure.rs,android/hybrid/src/measure/tests.rs,android/hybrid/src/jni_measure.rs,android/hybrid/src/tier2_text.rs,android/hybrid/tests/custom_fonts.rs,android/hybrid/tests/tier2_text.rs	-	yes	open
 motion	android/hybrid/src/gestures.rs,android/hybrid/src/layout_motion.rs,android/hybrid/tests/defect_quiet_scroll_wake.rs	-	yes	open
