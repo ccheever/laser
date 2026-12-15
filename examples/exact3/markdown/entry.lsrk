@@ -1,23 +1,73 @@
+// See README for request tags and publication. Scratch can be dirty on
+// refusal. The caller must ignore both result indices unless status is zero.
 @export_abi
-
 pub fn md_request(op: u32, a: u32, b: u32, s: Slice[u8], arg: Slice[u8], kinds: Slice[u8], faces: Slice[u8], spoken: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
+	if op==10 and s.len>2048:
+		if not md_valid(s: s): return 2
+		if w.len<3: return 1
+		w[MD_TOP]=3
+		w[MD_RESULT]=3
+		w[MD_ERR]=0
+		return 0
 	let error=md_init(s:, arg:, edit w:)
 	if error!=0: return error
+	if not md_valid(s: kinds) or not md_valid(s: faces): return 2
+	if (as_u64(kinds.len)+as_u64(faces.len))*12+as_u64(w[MD_TOP])>as_u64(w.len): return 1
 	w[MD_OP]=op
+	if op==11 or (op>=17 and op<=20): return md_materialized(op:, edit w:)
+	if op==0:
+		w[MD_RESULT]=w[MD_TOP]
+		let _=md_num(n: md_video(s: s), edit w:)
+		return w[MD_ERR]
+	if op>37: return 3
+	if op==26:
+		if arg.len==0 or arg.len>3: return 3
+		for i in 0..<arg.len:
+			if not md_digit(c: as_u32(arg[i])): return 3
 	w[MD_SPEAK]=spoken
+	if kinds.len!=0 and not md_atoms(data: kinds, face: false, edit w:): w[MD_KIND]=0
+	if faces.len!=0 and not md_atoms(data: faces, face: true, edit w:): w[MD_FACE]=0
+	if op==12:
+		w[MD_RESULT]=w[MD_TOP]
+		return md_config(edit w:)
 	if op==4:
 		w[MD_RESULT]=w[MD_TOP]
 		let _=md_embed(a: MD_TEXT, b: w[MD_END], emit: true, edit w:)
 		return w[MD_ERR]
+	if op==10:
+		w[MD_RESULT]=w[MD_TOP]
+		if md_find(a: MD_TEXT, b: w[MD_END], c: 10, w:)<w[MD_END] or md_find(a: MD_TEXT, b: w[MD_END], c: 13, w:)<w[MD_END]: return md_literal(edit w:)
 	let _=md_blocks(edit w:)
 	let _=md_figures(edit w:)
 	w[MD_RESULT]=w[MD_TOP]
 	if op==5 or op==6: return md_segments(limit: a, split: op==6, edit w:)
 	let x=md_to8(u: a, w:)
 	let y=md_to8(u: b, w:)
-	let _=md_style(a: x, b: md_max(a: x, b: y), reveal: op==2 or op==14, scope: op>=20 or op==8 or op==9, edit w:)
+	let config=w[MD_KIND]
+	if op==8: w[MD_KIND]=0
+	let _=md_style(a: x, b: md_max(a: x, b: y), reveal: op==2 or op==14, scope: op>=20 or op==16 or op==8 or op==9, edit w:)
 	w[MD_RESULT]=w[MD_TOP]
 	if op==1 or op==2 or op==13 or op==14: return md_wire(extended: op<=2, edit w:)
+	if op==16: return w[MD_ERR]
 	if op==3: return md_plain(a: md_min(a: x, b: y), b: md_max(a: x, b: y), edit w:)
+	if op==7:
+		if md_flatten(edit w:)!=0: return 1
+		w[MD_RESULT]=w[MD_TOP]
+		return md_pieces(edit w:)
+	if op==10: return md_reply(edit w:)
+	if op==8 or op==15:
+		let _=md_selection(a: x, b: md_max(a: x, b: y), edit w:)
+		if op==8 and config!=0 and a<b:
+			w[MD_KIND]=config
+			let _=md_recognize(edit w:)
+			let p=w[w[MD_COL_ATOM]+x]
+			if p!=0 and w[p]==y and w[w[MD_COL_U]+x]==a and w[w[MD_COL_U]+y]==b:
+				w[MD_SELATOM]=md_save(a: x, b: y, edit w:)
+				let h=w[p+2]
+				if h!=0 and w[h]!=0:
+					w[MD_HREF]=h
+					w[MD_MIXED]=0
+		return md_facts(raw: op==15, edit w:)
+	if op==9 or op>=21: return md_edit(a: x, b: md_max(a: x, b: y), edit w:)
 	return 3

@@ -1,3 +1,111 @@
 fn canvas_replay_scan(s,want: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	return canvas_draws_text(s)==(want[0]!=0)
+
+fn canvas_replay_list(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var ids: FixedArray[u32,256]=fixed_new()
+	let n=as_u32(want[0])
+	for i in 0..<n:
+		ids[i]=want.read_u32_le(1+4*i)
+	let result=canvas_check(s:,check_ids: true,edit ids: ids.as_mut_slice(),initial: n)
+	if as_u32(result)!=want.read_u32_le(1+4*n): return false
+	let m=as_u32(result>>32)
+	if 5+4*(n+m)!=want.len: return false
+	for i in 0..<m:
+		if ids[i]!=want.read_u32_le(5+4*(n+i)): return false
+	return true
+
+fn canvas_replay_write(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	var args: FixedArray[u64,16]=fixed_new()
+	let n=s.read_u32_le(4)
+	for i in 0..<n:
+		args[i]=canvas_bits(s:,at: 8+8*i)
+	let p=canvas_writer_new(edit dst: dst.as_mut_slice())
+	let end=canvas_writer_op(edit dst: dst.as_mut_slice(),pos: p,code: s.read_u32_le(0),values: args.as_slice().take(n))
+	return base_compare(a: dst.as_slice().take(end),b: want)==0
+
+fn canvas_replay_reply(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	var tmp: FixedArray[u8,512]=fixed_new()
+	let n=canvas_reply(s:,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return base_compare(a: dst.as_slice().take(n),b: want)==0
+
+fn canvas_replay_base64(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	let n=canvas_base64_decode(s:,edit dst: dst.as_mut_slice())
+	return base_compare(a: dst.as_slice().take(n),b: want)==0
+
+fn canvas_replay_causes(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let c=s[0]
+	if canvas_causes_is_empty(c)!=(want[0]!=0): return false
+	if canvas_causes_has(c:,other: s[1])!=(want[1]!=0): return false
+	if canvas_causes_with(c:,other: s[1])!=want[2]: return false
+	if canvas_composite_clips_extent(as_u32(c))!=(want[3]!=0): return false
+	var p=4
+	var text: FixedArray[u8,64]=fixed_new()
+	for i in 0..<3:
+		var n=0
+		if i==2:
+			n=canvas_word(table: canvas_COMPOSITE,index: as_u32(c),edit dst: text.as_mut_slice())
+		else:
+			n=canvas_causes_names(c:,primary: i==0,edit dst: text.as_mut_slice())
+		if n!=want.read_u32_le(p): return false
+		if base_compare(a: text.as_slice().take(n),b: want.tail(p+4).take(n))!=0: return false
+		p+=4+n
+	return p==want.len
+
+fn canvas_replay_error(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	let p=as_u32(base_find(s:,needle: b"\x00",start: 0))
+	let n=canvas_error(dom: p!=0,name: s.take(p),message: s.tail(p+1),edit dst: dst.as_mut_slice())
+	return n==as_i64(want.len) and base_compare(a: dst.as_slice().take(want.len),b: want)==0
+
+fn canvas_doubles(v: Slice[f64],want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if v.len*8!=want.len: return false
+	for i in 0..<v.len:
+		if f64_to_bits(v[i])!=canvas_bits(s: want,at: 8*i): return false
+	return true
+
+fn canvas_replay_matrix(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let m=canvas_matrix_then(t: canvas_matrix_read(s:,at: 0),m: canvas_matrix_read(s:,at: 48))
+	var v: FixedArray[f64,15]=fixed_new()
+	let _=canvas_matrix_operands(m:,edit dst: v.as_mut_slice())
+	v[6]=canvas_matrix_det(m)
+	let point=canvas_matrix_apply(m:,x: 1.0,y: 1.0)
+	v[7]=point.x
+	v[8]=point.y
+	var inv=canvas_identity()
+	if canvas_matrix_invert(m:,edit dst: inv):
+		let _=canvas_matrix_operands(m: inv,edit dst: v.as_mut_slice().tail_mut(9))
+		return canvas_doubles(v: v.as_slice(),want:)
+	return canvas_doubles(v: v.as_slice().take(9),want:)
+
+fn canvas_replay_metrics(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var raw: FixedArray[f64,11]=fixed_new()
+	var dst: FixedArray[f64,12]=fixed_new()
+	for i in 0..<11:
+		raw[i]=canvas_at(s:,at: 3+8*i)
+	if not canvas_metrics(raw: raw.as_slice(),align: as_u32(s[0]),baseline: as_u32(s[1]),rtl: s[2]!=0,edit dst: dst.as_mut_slice()): return false
+	return canvas_doubles(v: dst.as_slice(),want:)
+
+fn canvas_replay_text(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[f64,128]=fixed_new()
+	let n=canvas_text_run(s: s.tail(9),size: 20.0,letter: 20.0,word: 10.0,x: 10.0,y: 60.0,max_width: canvas_at(s:,at: 1),limited: s[0]!=0,rtl: true,align: 0,baseline: 0,edit dst: dst.as_mut_slice())
+	return canvas_doubles(v: dst.as_slice().take(n),want:)
+
+fn canvas_replay_image(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n=canvas_image_new(sw: canvas_at(s:,at: 1),sh: canvas_at(s:,at: 9),context: s[0]!=0,limit: 4294967295,edit dst: dst.as_mut_slice())
+	return base_compare(a: dst.as_slice().take(n),b: want)==0

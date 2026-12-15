@@ -80,11 +80,31 @@
           "command": "node wasm.js",
           "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
           "status": 0
+        },
+        {
+          "command": "python3 replays.py sv 73",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "status": 0
+        },
+        {
+          "command": "/home/ccheever/k-port/tools/laser/target/release/laser test vectors.lsrk --target=native64",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "status": 0,
+          "output": "test.log"
+        },
+        {
+          "command": "python3 mutations.py",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "status": 0,
+          "output": "mutation-results.log"
         }
       ],
       "original_tests": 11,
       "native64": 73,
-      "wasm32": 73
+      "wasm32": 73,
+      "three_arm_vectors": 73,
+      "private_tests": 1,
+      "mutations_refused": 14
     },
     "3": {
       "commands": []

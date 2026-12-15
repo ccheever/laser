@@ -1,5 +1,12 @@
-common confirmation gradient control safe_area paint_order
-decimal numbers rotation
+types vendor/base/text vendor/base/number common confirmation gradient control safe_area paint_order
+numbers rotation
 detents
 rom build/rows vocabulary
 node metrics
+fonts
+symbols
+enums
+scroll_edge
+text bars
+build/tables build/roles build/scale
+build/names build/schema_types

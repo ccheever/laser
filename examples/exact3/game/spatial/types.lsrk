@@ -48,3 +48,85 @@ record SpaceCellSpan:
 	hi: SpaceGridKey
 	ok: u32
 
+record SpaceRow:
+	slot: u32
+	chain: u32
+	id: u32
+	generation: u32
+	mask: u32
+	box: SpaceBox3
+	span: SpaceCellSpan
+	first: u32
+	live: bool
+
+record SpaceRequest:
+	kind: u32
+	a: SpacePoint3
+	b: SpacePoint3
+	origin: SpaceWide3
+	direction: SpaceWide3
+	ball: SpaceBox3
+	maximum: f64
+	k: u32
+	every: bool
+	mask: u32
+	except: u32
+	generation: u32
+
+record SpacePick:
+	id: u32
+	generation: u32
+	near: f64
+	far: f64
+	face: u32
+
+record SpaceAnswer:
+	id: u32
+	generation: u32
+	distance: f32
+	point: SpacePoint3
+	normal: SpacePoint3
+	error: u32
+
+record SpaceCell:
+	key: SpaceGridKey
+	first: u32
+	count: u32
+	mask: u32
+	next: u32
+
+record SpaceMember:
+	row: u32
+	cell: u32
+	next: u32
+	prev: u32
+	other: u32
+	sides: u8
+
+record SpaceIndex:
+	size: f32
+	coarse: u32
+	offsets: bool
+	held: u32
+	free: u32
+	error: u32
+	rows: u64
+	moved: u64
+	edits: u64
+	cells: u64
+	entries: u64
+	exact: u64
+	pruned: u64
+	selected: u64
+	fallback: u64
+
+record SpaceProgress:
+	error: u32
+	done: u32
+	written: u32
+	remaining: u32
+	index: SpaceIndex
+
+record SpaceEdge:
+	a: u32
+	b: u32

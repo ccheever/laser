@@ -21,22 +21,11 @@ const SA_KIND: u32=11
 const SA_PARTITION: u32=12
 const SA_RECOVERY: u32=13
 
-record SaSpace:
-	disk: u64
-	reclaimable: u64
-	limited: bool
-	allowance: u64
-
 fn sa_space() -> SaSpace:
 	return SaSpace(disk: 0, reclaimable: 0, limited: false, allowance: 0)
 
 fn sa_opened_durable() -> bool:
 	return false
-
-record SaResult:
-	status: u32
-	detail: u64
-	recorded: u64
 
 fn sa_result(status: u32) -> SaResult:
 	return SaResult(status:, detail: 0, recorded: 0)
@@ -95,12 +84,6 @@ fn sa_display(edit dst: Slice[u8], r: SaResult, reason: Slice[u8]) -> u32:
 		return sa_copy(edit dst:, pos: b, src: b". Open it with that kind of store.")
 	if status==SA_PARTITION: return sa_copy(edit dst:, pos: 0, src: b"the directory holds another partition")
 	return 0
-
-record SaRange:
-	lo: u32
-	hi: u32
-	limit: u32
-	reverse: bool
 
 // On success detail is the boolean result. Both keys precede the limit check.
 fn sa_has_entries(r: SaRange, lo, hi: Slice[u8]) -> SaResult:

@@ -1,9 +1,5 @@
 // Scheme tags follow vocabulary.lsrk. Store the canonical host separately
 // from the port so comparison uses numeric ordering and preserves port 0.
-record gr_Origin:
-	scheme: u32
-	port: u32
-	n: u32
 
 fn gr_family_scheme(f,id: u32) -> bool:
 	facets no_gc
@@ -70,7 +66,15 @@ fn gr_ipv4_url(s: Slice[u8],edit dst: Slice[u8]) -> u32:
 		while p<n and s[p]!=46:
 			let d=as_u64(gr_hex(s[p]))
 			if d>=base: return 1
-			v=v*base+d
+			// v is at most u32::MAX here. Use shifts to avoid a wasm
+			// checked u64 multiply that needs compiler-rt __multi3.
+			if base==10:
+				v=(v<<3)+(v<<1)+d
+			else:
+				if base==8:
+					v=(v<<3)+d
+				else:
+					v=(v<<4)+d
 			if v>4294967295: return 1
 			p+=1
 		if p==n:
@@ -192,6 +196,7 @@ fn gr_origin(s: Slice[u8],grant,wild: bool,edit dst: Slice[u8],edit o: gr_Origin
 	facets no_gc, fuel
 	let i=gr_find(s:,c: 58)
 	if i>=s.len or s.len-i<3 or s[i+1]!=47 or s[i+2]!=47: return 1
+	if not gr_scheme_source(s.take(i+1)): return 15
 	o.scheme=gr_scheme(s.take(i))
 	var start=i+3
 	var end=s.len

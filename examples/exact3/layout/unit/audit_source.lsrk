@@ -1,7 +1,3 @@
-record LuToken:
-	text: LuText
-	line: u32
-
 // Return the byte after a quoted literal or lifetime. Non-literals
 // leave the cursor alone. Rust permits b, c and raw prefixes.
 fn lu_skip_literal(s: Slice[u8],start,end: u32) -> u32:
@@ -155,10 +151,6 @@ fn lu_introduces(s: Slice[u8],a: LuText) -> bool:
 fn lu_definition(s: Slice[u8],a: LuText) -> bool:
 	facets no_gc, fuel
 	return lu_eq(s:,t: a,w: b"struct") or lu_eq(s:,t: a,w: b"enum") or lu_eq(s:,t: a,w: b"union")
-
-record LuModule:
-	file: LuText
-	name: LuText
 
 fn lu_declared(s: Slice[u8],file: LuText,t: Arena[LuToken],names: Arena[LuText],edit sites: Arena[LuAuditSite],edit modules: Arena[LuModule]) -> bool:
 	facets no_gc, fuel

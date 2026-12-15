@@ -12,3 +12,35 @@ resident input, alternating optimized implementations, retaining all samples
 and checking output. Report process peak RSS and elapsed time without a
 production parity claim. No host callbacks in this comparison.
 The header-only text scan matched 4096 inputs. Lean approved 13 of 16 sites on both widths. Baseline workload is scanning to the last record for text.
+
+## Vector replay
+
+The vendored base text snapshot is identified by its original commit
+in vendor/base/snapshot. It replaces local UTF-8 validation. Its Unicode
+tables increase the Wasm size, and its two tests contribute to the totals.
+The harvest includes only operations listed in evidence.json. Rust test
+helpers run against the stock implementation. No integration claim.
+Harness bring-up failures included `expected item after doc comment`,
+`cannot find struct, variant or union type Row`, `use of undeclared type Dynamic`
+and `requires panic strategy abort`. Trimming at a declaration boundary,
+importing the two types and matching the release panic strategy fixed them.
+
+The first seam replay failed test_canvas_vectors_204 and _216 on all
+three arms (pilot=Ok(0)). Spelling the literal backslash as \x5c fixed the
+surrogate pair and diagnostic. Each mutable argument needs its own edit.
+Canvas allows missing and interior base64 padding and a final one-digit
+chunk, so seam.lsrk has its own decoder. List refusals compare categories
+and final ID sequences. They do not yet compare rendered diagnostics.
+
+The first causes mutant (`&` replaced by `|`) survived 79/79 tests.
+Rotated masks have equal bit counts so the two subset directions agree.
+Added a second operand of 1 for every mask, retaining all original vectors.
+
+The enlarged harvest matched all 1,166 Rust vectors on the three native
+arms and Wasm. The second cause input killed the surviving mutant.
+The image allocation boundary uses caller capacity as an explicit limit.
+There is no allocator failure simulation or real host measurement here.
+
+Compiler update dc92ac9b permits importing flat integer records in native
+code. The join still serves Wasm and functions passing records between
+files. There are no duplicate declarations to remove.

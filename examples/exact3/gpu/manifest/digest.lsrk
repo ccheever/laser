@@ -42,8 +42,8 @@ fn gm_digest(s: Slice[u8], v: GMRecord, kind: u32, fresh: bool, edit dst: Slice[
 		for i in 0..<entries:
 			let e=gm_entry(s:, edit r:)
 			at=gm_feed(edit h:, at:, s:, p: e.name, n: e.bindings-e.name)
-			at=gm_feed(edit h:, at:, s:, p: e.inputs, n: e.end-e.inputs)
-			at=gm_feed(edit h:, at:, s:, p: e.bindings, n: e.inputs-e.bindings)
+			at=gm_feed(edit h:, at:, s:, p: e.vertex_inputs, n: r.p-e.vertex_inputs)
+			at=gm_feed(edit h:, at:, s:, p: e.bindings, n: e.vertex_inputs-e.bindings)
 		at=gm_feed(edit h:, at:, s:, p: v.stages, n: v.payload-v.stages)
 	let _=gm_finish(edit h:, at:, edit dst:)
 	return

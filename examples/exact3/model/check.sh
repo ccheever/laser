@@ -1,0 +1,44 @@
+#!/bin/bash
+source /Users/ccheever/k-port/lanes/model/lane-env.sh
+set -euo pipefail
+cd "$LANE_ROOT/laser/examples/exact3/model"
+source oracle/env.sh
+export MODEL_PIN="$(cat "$KPORT/compiler-pin")"
+bash oracle/join.sh
+if [[ "${1:-}" == bench ]]; then
+    bash oracle/reference.sh
+    bash oracle/native.sh bench
+    python3 oracle/bench.py | tee "$S/timing.csv"
+    exit
+fi
+bash oracle/reference.sh
+python3 oracle/harvest.py | tee "$S/harvest.log"
+bash oracle/json.sh
+bash oracle/slice.sh > "$S/slice.log"
+"$LASER" verify "$S/model.lsrk" --lean --target=native64 --json > "$S/verify.json"
+bash oracle/native.sh vectors codec loans search
+"$S/vectors"
+"$S/codec" | tee "$S/codec.log"
+"$S/loans" | tee "$S/loans.log"
+python3 oracle/cases.py turns json codec
+"$LASER" build "$S/model.lsrk" --release --lean --target=wasm32 -o "$S/model.wasm" > "$S/wasm.log"
+node oracle/wasm.js | tee "$S/wasm-run.log"
+cat "$S/model.lsrk" oracle/loans.lsrk > "$S/loans.lsrk"
+"$LASER" test "$S/loans.lsrk" --json | tee "$S/loantest.log"
+pids=()
+for group in 0 1 2; do
+    "$LASER" test "$S/v$group.lsrk" --json >"$S/v$group.log" 2>&1 &
+    pids+=($!)
+done
+# Three Pilot workers plus one sequential oracle/build path.
+"$S/search" | tee "$S/search.log"
+python3 oracle/mutate.py | tee "$S/seed.log"
+failed=0
+for pid in "${pids[@]}"; do
+    wait "$pid" || failed=1
+done
+cat "$S"/v[012].log
+[[ $failed == 0 ]]
+bash oracle/adapter/run.sh
+[[ "$MODEL_PIN" == "$(cat "$KPORT/compiler-pin")" ]]
+python3 oracle/evidence.py

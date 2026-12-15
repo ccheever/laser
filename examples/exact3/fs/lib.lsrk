@@ -1,0 +1,48 @@
+// Status 0 succeeds. 1/10/11 distinguish read/write/sqlite denial.
+// Remaining 2..9 follow FsError order. Return the OS detail separately.
+pub fn efs_io_error(kind: u32) -> u32:
+	facets no_gc
+	if kind==1: return 2
+	if kind==2: return 3
+	if kind==3: return 4
+	if kind==4: return 5
+	if kind==5: return 7
+	if kind==6: return 8
+	return 9
+
+// Each grant is a family byte (read=1, write=2, sqlite=4), a little
+// endian length and its canonical prefix. The caller marshals components
+// from the borrowed GrantSet. Keep comparisons on component boundaries.
+pub fn efs_permit(rows,s: Slice[u8],edit tmp: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=gr_path(s:,edit dst: tmp)
+	if n==gr_NONE: return 0
+	var p: u32=0
+	var mask: u32=0
+	while p<rows.len:
+		if rows.len-p<5: return 0
+		let family=as_u32(rows[p])
+		let size=rows.read_u32_le(p+1)
+		p+=5
+		if size>rows.len-p: return 0
+		let prefix=rows.tail(p).take(size)
+		if not gr_utf8(prefix) or (family!=1 and family!=2 and family!=4): return 0
+		if gr_covers(a: prefix,b: tmp.take(n)): mask=mask|family
+		p+=size
+	return mask
+
+// Compute a JSON string's encoded size including quotes without allocating.
+pub fn efs_quote_size(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not gr_utf8(s): return 0
+	var size: u64=2
+	for i in 0..<s.len:
+		let c=s[i]
+		if gr_escape(c)!=0:
+			size+=2
+		else:
+			if c<32:
+				size+=6
+			else:
+				size+=1
+	return size

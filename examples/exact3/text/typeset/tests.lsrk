@@ -1,0 +1,61 @@
+@export_abi
+fn test_typeset_retry() -> bool:
+	let engine=typeset_new(shaper: 5)
+	let begin=typeset_paragraph(engine:, settings: 1, width: 1024, indent: 0)
+	let bad=typeset_prepared(state: begin, handle: 0, failure: 2, solver: 0, indent: 0)
+	if bad.action!=6 or bad.reason!=1: return false
+	let other=typeset_prepared(state: begin, handle: 0, failure: 3, solver: 0, indent: 0)
+	if other.action!=6 or other.reason!=2: return false
+	let good=typeset_prepared(state: begin, handle: 12, failure: 0, solver: 0, indent: 0)
+	var s=typeset_started(state: good, handle: 13)
+	s=typeset_next_line(state: s, exclusions: 8)
+	s=typeset_reply(state: s, pending: true, handle: 18)
+	if s.action!=3 or s.line!=0 or s.read!=0 or s.budget!=0xffffffff or s.exclusions!=8: return false
+	s=typeset_reply(state: s, pending: false, handle: 18)
+	if s.read!=1 or s.line!=18: return false
+	s=typeset_rewind(state: s, settings: 2, width: 100, indent: 0, kind: 2, bits: 0x7f800000)
+	s=typeset_next_line(state: s, exclusions: 0)
+	if s.action!=6 or s.reason!=1 or s.job!=0: return false
+	s=typeset_rewind(state: s, settings: 3, width: 500, indent: 0, kind: 1, bits: 0x3fc00000)
+	if s.action!=2 or s.indent!=96 or s.prepared!=12 or s.reason!=0: return false
+	s=typeset_rewind(state: s, settings: 4, width: 512, indent: 0, kind: 3, bits: 0)
+	if s.action!=8: return false
+	s=typeset_resolved(state: s, ok: true, indent: 77)
+	if s.action!=2 or s.indent!=77: return false
+	s=typeset_close(state: s)
+	if s.job!=0 or s.prepared!=0 or s.shaper!=0 or s.action!=7: return false
+	let again=typeset_close(state: s)
+	return again.action==9
+
+@export_abi
+fn test_typeset_growth() -> bool:
+	var a: FixedArray[u32, 1]=fixed_new()
+	var b: FixedArray[u32, 2]=fixed_new()
+	let one: MutSlice[u32]=a.as_mut_slice()
+	let two: MutSlice[u32]=b.as_mut_slice()
+	var c=typeset_rest(reason: 0)
+	c=typeset_collect(state: c, handle: 7, reason: 0, edit slots: one)
+	c=typeset_collect(state: c, handle: 8, reason: 0, edit slots: one)
+	if c.action!=5 or c.pending!=8 or c.count!=1: return false
+	two[0]=one[0]
+	c=typeset_collect(state: c, handle: 0, reason: 0, edit slots: two)
+	if c.count!=2 or two[0]!=7 or two[1]!=8: return false
+	c=typeset_collect(state: c, handle: 0, reason: 47, edit slots: two)
+	return c.action==4 and c.reason==47 and c.count==0 and c.pending==0
+
+@export_abi
+fn test_typeset_invalid() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32, 10]=fixed_new()
+	var b: FixedArray[u32, 1]=fixed_new()
+	var m: FixedArray[u8, 1]=fixed_new()
+	let work: MutSlice[u32]=b.as_mut_slice()
+	let dst: MutSlice[u8]=m.as_mut_slice()
+	a[2]=1
+	a[6]=1
+	a[9]=255
+	let bad=typeset_law(text: b"\xff", v: a.as_slice(), edit work:, edit dst:)
+	if bad!=0xffffffff: return false
+	a[9]=97
+	let n=typeset_law(text: b"a", v: a.as_slice(), edit work:, edit dst:)
+	return n==28 and dst[0]==116

@@ -1,16 +1,6 @@
 // Byte spans are (length << 32) | offset. Nodes use indices so a
 // second document can share the same string pool without pointer fixups.
-record DgState:
-	i: u32
-	used: u32
-	free: u32
-	err: u32
-	at: u32
-	width: u32
 
-record DgWriter:
-	pos: u32
-	full: bool
 
 fn dg_state() -> DgState:
 	facets no_gc, fuel

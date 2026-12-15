@@ -5,7 +5,7 @@ cd "$LANE_ROOT/laser/examples/exact3/js/admit"
 python3 oracle/cases.py
 cp "$LANE_ROOT/rust/js/admit/src/lex.rs" "$TMPDIR/reference.rs"
 cp oracle/lex.rs "$TMPDIR/"
-cat report.lsrk unicode.lsrk text.lsrk words.lsrk tokens.lsrk number.lsrk lex.lsrk oracle/lex.lsrk > "$TMPDIR/admit.lsrk"
+cat records.lsrk report.lsrk unicode.lsrk text.lsrk words.lsrk tokens.lsrk number.lsrk lex.lsrk oracle/lex.lsrk > "$TMPDIR/admit.lsrk"
 cd "$TMPDIR"
 "$LASER" build admit.lsrk --target=native64 --release --lean --emit-abi lexabi
 clang -std=c11 -ffp-contract=off -O3 -c lexabi/admit.c

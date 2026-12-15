@@ -1,0 +1,128 @@
+// Unsigned radix 2^32, least-significant limb first. A context has
+// modulus at 0, minus its inverse modulo 2^32 at n, ordinary one at 2n,
+// R at 3n, R^2 at 4n and multiplication scratch from 5n to 7n inclusive.
+// All operation addresses are word offsets, and outputs may alias inputs.
+fn sc_load(edit w: Slice[u32],n,d: u32,s: Slice[u8]) -> unit:
+  facets no_gc, fuel
+  for i in 0..<n:
+    w[d+i]=0
+  for i in 0..<s.len:
+    let j=d+(i>>2)
+    w[j]=w[j]|(as_u32(s[s.len-1-i])<<((i&3)*8))
+
+fn sc_store(w: Slice[u32],a: u32,edit dst: Slice[u8]) -> unit:
+  facets no_gc, fuel
+  for i in 0..<dst.len:
+    dst[dst.len-1-i]=as_u8(w[a+(i>>2)]>>((i&3)*8))
+
+fn sc_copy(edit w: Slice[u32],n,d,a: u32) -> unit:
+  facets no_gc, fuel
+  for i in 0..<n:
+    w[d+i]=w[a+i]
+
+fn sc_zero(w: Slice[u32],n,a: u32) -> bool:
+  facets no_gc, fuel
+  for i in 0..<n:
+    if w[a+i]!=0: return false
+  return true
+
+fn sc_ge(w: Slice[u32],n,a,b: u32) -> bool:
+  facets no_gc, fuel
+  for j in 0..<n:
+    let i=n-1-j
+    if w[a+i]!=w[b+i]: return w[a+i]>w[b+i]
+  return true
+
+fn sc_minus(edit w: Slice[u32],n,d,a,b: u32) -> u64:
+  facets no_gc, fuel
+  var borrow: u64=0
+  for i in 0..<n:
+    let v=as_u64(w[a+i])-%as_u64(w[b+i])-%borrow
+    w[d+i]=as_u32(v)
+    borrow=v>>63
+  return borrow
+
+fn sc_plus(edit w: Slice[u32],n,d,a,b: u32) -> u64:
+  facets no_gc, fuel
+  var carry: u64=0
+  for i in 0..<n:
+    let v=as_u64(w[a+i])+as_u64(w[b+i])+carry
+    w[d+i]=as_u32(v)
+    carry=v>>32
+  return carry
+
+fn sc_reduce(edit w: Slice[u32],n,d: u32,high: u64) -> unit:
+  facets no_gc, fuel
+  if high!=0 or sc_ge(w:,n:,a: d,b: 0):
+    let _=sc_minus(edit w:,n:,d:,a: d,b: 0)
+
+fn sc_add(edit w: Slice[u32],n,d,a,b: u32) -> unit:
+  facets no_gc, fuel
+  let high=sc_plus(edit w:,n:,d:,a:,b:)
+  let _=sc_reduce(edit w:,n:,d:,high:)
+
+fn sc_sub(edit w: Slice[u32],n,d,a,b: u32) -> unit:
+  facets no_gc, fuel
+  let borrow=sc_minus(edit w:,n:,d:,a:,b:)
+  if borrow!=0: let _=sc_plus(edit w:,n:,d:,a: d,b: 0)
+
+fn sc_context(edit w: Slice[u32],n: u32,modulus: Slice[u8]) -> unit:
+  facets no_gc, fuel
+  let _=sc_load(edit w:,n:,d: 0,s: modulus)
+  var inv: u32=1
+  for i in 0..<5:
+    inv=inv*%(2-%(w[0]*%inv))
+  w[n]=0-%inv
+  let _=sc_load(edit w:,n:,d: 2*n,s: b"\x01")
+  let _=sc_copy(edit w:,n:,d: 3*n,a: 2*n)
+  let steps=n*32
+  for i in 0..<steps:
+    let _=sc_add(edit w:,n:,d: 3*n,a: 3*n,b: 3*n)
+  let _=sc_copy(edit w:,n:,d: 4*n,a: 3*n)
+  for i in 0..<steps:
+    let _=sc_add(edit w:,n:,d: 4*n,a: 4*n,b: 4*n)
+
+// Schoolbook product, then cancel one low limb per iteration using
+// (-m^-1 mod 2^32). Each product plus carry and one limb fits u64.
+fn sc_mont(edit w: Slice[u32],n,d,a,b: u32) -> unit:
+  facets no_gc, fuel
+  let t=5*n
+  for i in 0..<n:
+    w[t+i]=0
+  w[t+2*n]=0
+  for i in 0..<n:
+    var carry: u64=0
+    let x=as_u64(w[a+i])
+    for j in 0..<n:
+      let p=t+i+j
+      let z=x*%as_u64(w[b+j])+%as_u64(w[p])+%carry
+      w[p]=as_u32(z)
+      carry=z>>32
+    w[t+i+n]=as_u32(carry)
+  for i in 0..<n:
+    var carry: u64=0
+    let x=as_u64(w[t+i]*%w[n])
+    for j in 0..<n:
+      let p=t+i+j
+      let z=x*%as_u64(w[j])+%as_u64(w[p])+%carry
+      w[p]=as_u32(z)
+      carry=z>>32
+    var p=t+i+n
+    while carry!=0:
+      let v=as_u64(w[p])+carry
+      w[p]=as_u32(v)
+      carry=v>>32
+      p+=1
+  let _=sc_copy(edit w:,n:,d:,a: t+n)
+  let high=as_u64(w[t+2*n])
+  let _=sc_reduce(edit w:,n:,d:,high:)
+
+// d and a must be disjoint. Both are in Montgomery representation.
+fn sc_power(edit w: Slice[u32],n,d,a: u32,exponent: Slice[u8]) -> unit:
+  facets no_gc, fuel
+  let _=sc_copy(edit w:,n:,d:,a: 3*n)
+  for i in 0..<exponent.len:
+    for j in 0..<8:
+      let _=sc_mont(edit w:,n:,d:,a: d,b: d)
+      if (as_u32(exponent[i])&(128>>j))!=0:
+        let _=sc_mont(edit w:,n:,d:,a: d,b: a)

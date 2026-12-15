@@ -9,6 +9,7 @@ import shlex
 import shutil
 import subprocess as sp
 import sys
+import tempfile
 
 root = Path(__file__).resolve().parent.parent
 os.chdir(root)
@@ -20,10 +21,11 @@ os.environ["PATH"] = f"{tools}:/opt/homebrew/opt/llvm@22/bin:" + os.environ["PAT
 if not (tools / "ar").exists():
     (tools / "ar").symlink_to(shutil.which("llvm-ar"))
 laser = os.environ["LASER"]
+work = Path(tempfile.mkdtemp(prefix="base-proof-", dir=scratch))
 bin_dir = Path(os.environ["CARGO_TARGET_DIR"]) / "release"
 pin = Path(os.environ["KPORT"]) / "compiler-pin"
 commands = []
-modules = ["text", "vector"]
+modules = ["text", "vector", "number", "order", "table", "codec", "json", "digest"]
 report = {
     "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     "compiler_pin": pin.read_text().strip(), "host": platform.platform(),
@@ -34,7 +36,10 @@ cargo = ["--manifest-path", "oracle/Cargo.toml", "--offline", "--locked", "--rel
 
 
 def command(*args, **kw):
-    commands.append(shlex.join(list(map(str, args))).replace(str(scratch), "$LANE_ROOT/scratch")
+    env = kw.get("env", {})
+    prefix = "".join(f"{k}={env[k]} " for k in ("BASE_BINDINGS", "BASE_CASES") if k in env)
+    commands.append((prefix + shlex.join(list(map(str, args)))).replace(str(work), "$WORK")
+                    .replace(str(root), ".").replace(str(scratch), "$LANE_ROOT/scratch")
                     .replace(laser, "$LASER"))
     p = sp.run(args, text=True, stdout=sp.PIPE, stderr=sp.STDOUT, **kw)
     return p
@@ -80,7 +85,7 @@ def differential(name, d, bench=False):
 
 def check(name):
     global commands
-    d = scratch / name
+    d = work / name
     d.mkdir(exist_ok=True)
     info = {"rung2": {"commands": []}, "rung1": {"commands": []}}
     report["modules"][name] = info
@@ -119,8 +124,8 @@ def check(name):
         if module != name:
             continue
         assert old in raw, old
-        mutant = d / "mutation.lsrk"
-        mutant.write_text(deps + raw.replace(old, new, 1) + "\n" + tests)
+        mutant = d / ("mutation%d.lsrk" % len(info["rung2"]["rejected"]))
+        mutant.write_text(deps + raw.replace(old, new, 1) + "\n" + tests + "\n" + vectors)
         p = command(laser, "test", mutant, "--json")
         if not p.returncode or not json.loads(p.stdout)["failed"]:
             raise RuntimeError(line + "\n" + p.stdout)
@@ -159,7 +164,23 @@ else:
     evidence = Path("evidence.json") if full else scratch / "partial.json"
     evidence.unlink(missing_ok=True)
     run("cargo", "build", *cargo, "--bin", "vectors")
+    if full:
+        run("rustc", "--edition=2024", "-O", "oracle/unicode.rs", "-o", work / "unicode")
+        assert run(work / "unicode") in Path("text.lsrk").read_text()
+        report["case_tables_verified"] = 2
+    print("scratch", work, flush=True)
     for name in requested:
         check(name)
+    if full:
+        commands = report["consumer_commands"] = []
+        client = work / "client"
+        client.mkdir()
+        for name in modules:
+            shutil.copy(name + ".lsrk", client)
+        shutil.copy("oracle/imports.lsrk", client)
+        result = json.loads(run(laser, "test", client / "imports.lsrk", "--json"))
+        assert result["passed"] == 1 and result["ok"]
+        report["consumer"] = {"passed": result["passed"], "arms": result["arms"]}
+        print("consumer passed", flush=True)
     assert pin.read_text().strip() == report["compiler_pin"]
     evidence.write_text(json.dumps(report, indent=2)+"\n")

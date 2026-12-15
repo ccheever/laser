@@ -4,21 +4,21 @@ game/spatial/examples/kept/readings.rs,33,example,untouched,0,,Rust reference on
 game/spatial/examples/spatial_digest.rs,9,example,untouched,0,,Rust reference only
 game/spatial/examples/spatial_digest_wasm.rs,12,example,untouched,0,,Rust reference only
 game/spatial/examples/spatial_entries.rs,252,example,untouched,0,,Rust reference only
-game/spatial/src/cells.rs,349,src,partial,1,shape.lsrk,Probe and deletion. No table owner yet
-game/spatial/src/index.rs,685,src,partial,1,shape.lsrk,Cell geometry only
-game/spatial/src/lib.rs,628,src,untouched,0,,Rust reference only
-game/spatial/src/members.rs,213,src,partial,1,shape.lsrk,Side flags only
+game/spatial/src/cells.rs,349,src,partial,1,cells.lsrk shape.lsrk,Chained hash lookup. No dense switch yet
+game/spatial/src/index.rs,685,src,partial,1,world.lsrk index.lsrk,Direct row changes. Engine mark stream and history pending
+game/spatial/src/lib.rs,628,src,partial,1,world.lsrk types.lsrk batch.lsrk,Typed snapshot and grid configuration. Rust World integration pending
+game/spatial/src/members.rs,213,src,partial,1,members.lsrk,Bidirectional links. Rust runs and masks by layer pending
 game/spatial/src/members_tests.rs,67,test,untouched,0,,Rust reference only
-game/spatial/src/near.rs,440,src,untouched,0,,Rust reference only
+game/spatial/src/near.rs,440,src,partial,1,near.lsrk,Bounded sorted selection and distance bounds. No frontier heap
 game/spatial/src/overlap.rs,86,src,untouched,0,,Rust reference only
-game/spatial/src/query.rs,948,src,partial,1,order.lsrk order_tests.lsrk,Exclusive starts only. Rust still owns traversal
-game/spatial/src/search.rs,368,src,partial,1,shape.lsrk,Range helpers only
-game/spatial/src/shape.rs,358,src,partial,1,shape.lsrk roots.lsrk,Placement and predicates need oracle replay
+game/spatial/src/query.rs,948,src,partial,1,query.lsrk batch.lsrk order.lsrk,Typed requests and packed output. Rust callbacks pending
+game/spatial/src/search.rs,368,src,partial,1,search.lsrk,Grid traversal and occupied fallback. Ray frontier pending
+game/spatial/src/shape.rs,358,src,partial,1,shape.lsrk roots.lsrk,Geometry through spatial and steer. Mutation run pending
 game/spatial/tests/allocations.rs,270,test,untouched,0,,Rust reference only
 game/spatial/tests/common/script.rs,204,test,untouched,0,,Rust reference only
 game/spatial/tests/spatial/answers.rs,276,test,untouched,0,,Rust reference only
 game/spatial/tests/spatial/batch.rs,179,test,untouched,0,,Rust reference only
-game/spatial/tests/spatial/bounds.rs,333,test,untouched,0,,Rust reference only
+game/spatial/tests/spatial/bounds.rs,333,test,partial,1,oracle/placement.lsrk oracle/replay.py,4000 original placements. Seed cases pending
 game/spatial/tests/spatial/candidates.rs,128,test,untouched,0,,Rust reference only
 game/spatial/tests/spatial/crowd.rs,358,test,untouched,0,,Rust reference only
 game/spatial/tests/spatial/dense.rs,325,test,untouched,0,,Rust reference only

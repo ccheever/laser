@@ -1,14 +1,14 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-diag/build.rs,197,untouched,,,interface only
-diag/fixtures/governs.malformed/input/src/lib.rs,2,untouched,,,interface only
-diag/fixtures/governs.ungoverned/input/src/lib.rs,2,untouched,,,interface only
-diag/fixtures/governs.unknown-llp/input/src/layout.rs,2,untouched,,,interface only
-diag/fixtures/governs.unknown-llp/input/src/lib.rs,2,untouched,,,interface only
-diag/src/apply.rs,229,untouched,,,interface only
-diag/src/catalog.rs,134,untouched,,,interface only
-diag/src/lib.rs,303,partial,json.lsrk parse.lsrk pool.lsrk,oracle/check.rs,JSON validation and serialization. Rust retains builders and range
-diag/src/render.rs,148,untouched,,,interface only
-diag/src/revision.rs,27,complete,sha.lsrk revision.lsrk,tests.lsrk oracle/check.rs,empty digest and 1000 inputs
-diag/tests/fixtures.rs,142,untouched,,,interface only
-diag/tests/reference.rs,18,untouched,,,interface only
-diag/tests/support/seeded.rs,61,untouched,,,interface only
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+diag/build.rs,197,build,partial,0,build.lsrk trees.lsrk parse.lsrk,K validates table and sorts trees. Rust walks directories and writes constants. TOML subset
+diag/fixtures/governs.malformed/input/src/lib.rs,2,fixture,complete,0,catalog.lsrk fixture.lsrk,Comment-only data included verbatim in fixture archives
+diag/fixtures/governs.ungoverned/input/src/lib.rs,2,fixture,complete,0,catalog.lsrk fixture.lsrk,Comment-only data included verbatim in fixture archives
+diag/fixtures/governs.unknown-llp/input/src/layout.rs,2,fixture,complete,0,catalog.lsrk fixture.lsrk,Comment-only data included verbatim in fixture archives
+diag/fixtures/governs.unknown-llp/input/src/lib.rs,2,fixture,complete,0,catalog.lsrk fixture.lsrk,Comment-only data included verbatim in fixture archives
+diag/src/apply.rs,229,src,complete,0,apply.lsrk bridge.lsrk,Ordered reads and completions. Group and single-file checks in K
+diag/src/catalog.rs,134,src,partial,0,catalog.lsrk build.lsrk,Full page and individual fixtures. Lossy command decoding pending
+diag/src/lib.rs,303,src,partial,0,json.lsrk parse.lsrk record.lsrk bridge.lsrk types.lsrk api_dg.lsrk,Builders with catalogue ids and embedded schema. Custom ids pending
+diag/src/render.rs,148,src,complete,0,render.lsrk,Three render cases replayed incl range clamping
+diag/src/revision.rs,27,src,complete,0,sha.lsrk revision.lsrk,empty digest and 1000 inputs
+diag/tests/fixtures.rs,142,test,partial,0,catalog.lsrk fixture.lsrk,Harvested and replayed on native. Wasm pending
+diag/tests/reference.rs,18,test,partial,0,catalog.lsrk fixture.lsrk,Harvested and replayed on native. Wasm pending
+diag/tests/support/seeded.rs,61,test,partial,0,catalog.lsrk fixture.lsrk,Harvested and replayed on native. Wasm pending

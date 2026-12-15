@@ -21,10 +21,12 @@ PY
 deps=()
 for dir in "$CARGO_TARGET_DIR"/release/build/*/*/out "$CARGO_TARGET_DIR/release/deps"; do deps+=(-L "dependency=$dir"); done
 deps+=(--extern "exact_$crate=$rlib")
+export BAD_CASES="$work/bad_cases.rs"
 export CASES="$work/inputs.rs" CARGO_MANIFEST_DIR="$PWD/$crate"
 python3 "$src/oracle/prepare.py" "$CASES"
 rustc --edition 2021 -A dead_code -C opt-level=2 -C panic=abort -C lto=fat "${deps[@]}" "$src/oracle/vectors.rs" -o "$work/harvest"
 "$work/harvest" > "$work/vectors.tsv"
+if [[ ${1:-} == harvest ]]; then exit; fi
 python3 "$src/oracle/join.py" "$crate" "$src" "$work"
 k="$work/$crate.lsrk"
 "$LASER" test "$k" --target=native64 2>&1 | tee "$work/test.log"

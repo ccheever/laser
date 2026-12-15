@@ -1,15 +1,31 @@
 // A normalized hinge fits strictly inside the viewport. Zero denotes absence.
 @export_abi
 pub fn route_hinge(width, dual, separating, x, w: u32) -> u32:
-	facets no_gc
-	if dual==0 or x==0 or x>=width: return 0
-	if w==0 and separating==0: return 0
-	if w>=width-x: return 0
-	return x
+  facets no_gc
+  if dual==0 or x==0 or x>=width: return 0
+  if w==0 and separating==0: return 0
+  if w>=width-x: return 0
+  return x
 
 pub fn test_route_crease() -> bool:
-	facets no_gc
-	if route_hinge(width: 900, dual: 1, separating: 1, x: 450, w: 0)!=450: return false
-	if route_hinge(width: 900, dual: 1, separating: 0, x: 450, w: 0)!=0: return false
-	if route_hinge(width: 800, dual: 1, separating: 0, x: 780, w: 32)!=0: return false
-	return route_hinge(width: 860, dual: 1, separating: 0, x: 400, w: 32)==400
+  facets no_gc
+  if route_hinge(width: 900, dual: 1, separating: 1, x: 450, w: 0)!=450: return false
+  if route_hinge(width: 900, dual: 1, separating: 0, x: 450, w: 0)!=0: return false
+  if route_hinge(width: 800, dual: 1, separating: 0, x: 780, w: 32)!=0: return false
+  return route_hinge(width: 860, dual: 1, separating: 0, x: 400, w: 32)==400
+
+@export_abi
+pub fn route_regular(width: u32) -> bool:
+  facets no_gc
+  return width>=600
+
+@export_abi
+pub fn route_default_width(regular: bool) -> u32:
+  facets no_gc
+  if regular: return 1024
+  return 390
+
+@export_abi
+pub fn route_is_open(width, minimum: u32, dual: bool) -> bool:
+  facets no_gc
+  return dual or width>=minimum

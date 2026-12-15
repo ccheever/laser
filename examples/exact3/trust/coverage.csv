@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-trust/src/lib.rs,270,src,partial,0,lib.lsrk field.lsrk ed25519.lsrk ../data/crypto/sha512.lsrk,State pending
-trust/src/origin.rs,67,src,complete,0,origin.lsrk,New evidence pending
-trust/src/parse.rs,432,src,complete,0,parse.lsrk serialize.lsrk,Bounded role representations
-trust/src/verify.rs,751,src,untouched,0,,Policy pending
-trust/tests/explorer.rs,1496,test,partial,0,rfc.lsrk,Five explorer tests pending
+trust/src/lib.rs,270,src,complete,3,lib.lsrk field.lsrk ed25519.lsrk ../data/crypto/sha512.lsrk,State defined in verify.lsrk
+trust/src/origin.rs,67,src,complete,3,origin.lsrk,9620 native origin comparisons plus K replay
+trust/src/parse.rs,432,src,complete,3,parse.lsrk serialize.lsrk,Bounded role representations
+trust/src/verify.rs,751,src,complete,3,threshold.lsrk epoch.lsrk release.lsrk verify.lsrk,61 state calls plus 215 signature requests
+trust/tests/explorer.rs,1496,test,replayed,3,oracle/replay.lsrk,All six cases harvested

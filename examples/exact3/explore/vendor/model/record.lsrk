@@ -1,0 +1,73 @@
+// Request row payload is operation, issuing input, source, tickets,
+// completions, outcome and the outcome's tag and payload.
+
+fn model_parse_requests(edit m: Slice[u64], s: u64, head: u32) -> u32:
+	facets no_gc, fuel
+	let wrote3=model_scan(edit m:, s:)
+	let h=model_split(edit m:, c: 10)
+	if not model_eq(m:, s: h, t: b"exact-requests 2"): return model_error(edit m:, code: 27)
+	while m[2]<m[3] and m[1]==0:
+		let line=model_split(edit m:, c: 10)
+		let tail=model_rest(m:)
+		let wrote9=model_scan(edit m:, s: line)
+		let p=model_row(edit m:, head:, n: 10)
+		if p==0: return 0
+		m[p+1]=model_take(edit m:, width: 64)
+		m[p+2]=model_take(edit m:, width: 64)
+		let wrote14=model_source(edit m:, p: p+3)
+		var n=model_take(edit m:, width: 64)
+		while n!=0 and m[1]==0:
+			let ticket=model_take(edit m:, width: 64)
+			let wrote18=model_append(edit m:, head: p+6, value: ticket)
+			n-=1
+		n=model_take(edit m:, width: 64)
+		while n!=0 and m[1]==0:
+			let a=model_row(edit m:, head: p+7, n: 3)
+			if a==0: return 0
+			let wrote24=model_completion(edit m:, p: a+1)
+			n-=1
+		let outcome=model_word(edit m:)
+		let k=model_named(edit m:, s: outcome, table: MODEL_OUTCOMES, bad: 28)
+		m[p+8]=as_u64(k)
+		if k==2:
+			let a=model_alloc(edit m:, n: 3)
+			if a==0: return 0
+			let wrote32=model_completion(edit m:, p: a)
+			m[p+9]=m[a+1]
+			m[p+10]=m[a+2]
+		if k==3:
+			let cause=model_word(edit m:)
+			m[p+9]=as_u64(model_named(edit m:, s: cause, table: MODEL_VERDICTS, bad: 5))
+		let wrote38=model_finish(edit m:)
+		let wrote39=model_scan(edit m:, s: tail)
+	return head
+
+fn model_request_text(edit m: Slice[u64], head: u32, key: bool) -> u32:
+	facets no_gc, fuel
+	let wrote42=model_write(edit m:, s: b"exact-requests 2\n")
+	var p=model_ptr(m:, i: head)
+	while p!=0:
+		let wrote45=model_num(edit m:, v: m[p+1])
+		var turn=m[p+2]
+		if key: turn=0
+		let wrote48=model_space(edit m:, v: turn)
+		let wrote49=model_source_text(edit m:, p: p+3)
+		let wrote50=model_put(edit m:, c: 32)
+		let wrote51=model_list_text(edit m:, head: p+6)
+		if m[p+6]==0:
+			let wrote53=model_put(edit m:, c: 32)
+		let wrote54=model_space(edit m:, v: as_u64(model_count(m:, head: p+7)))
+		var a=model_ptr(m:, i: p+7)
+		while a!=0:
+			let wrote57=model_completion_text(edit m:, seq: m[a+1], k: model_ptr(m:, i: a+2), v: m[a+3])
+			a=model_ptr(m:, i: a)
+		let wrote59=model_put(edit m:, c: 32)
+		let wrote60=model_name(edit m:, k: model_ptr(m:, i: p+8), table: MODEL_OUTCOMES)
+		if m[p+8]==2:
+			let wrote62=model_completion_text(edit m:, seq: 0, k: model_ptr(m:, i: p+9), v: m[p+10])
+		if m[p+8]==3:
+			let wrote64=model_put(edit m:, c: 32)
+			let wrote65=model_name(edit m:, k: model_ptr(m:, i: p+9), table: MODEL_VERDICTS)
+		let wrote66=model_put(edit m:, c: 10)
+		p=model_ptr(m:, i: p)
+	return 0

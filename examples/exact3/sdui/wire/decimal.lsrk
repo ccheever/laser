@@ -37,9 +37,6 @@ fn sw_sub(edit a: FixedArray[u32, 40], b: FixedArray[u32, 40]) -> u32:
 		borrow=v>>63
 	return as_u32(borrow)
 
-record SwDecimal:
-	n: u32
-	e: i32
 
 fn sw_short(bits: u64, edit d: FixedArray[u32, 18]) -> SwDecimal:
 	let be=as_i32(bits>>52)

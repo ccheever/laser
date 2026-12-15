@@ -32,3 +32,76 @@ No outstanding loans, jobs, credits or mutable globals survive the call.
 | Path::length, bounds, transformed | svg_length, svg_bounds, svg_transformed | K subdivision stack, extrema and mapped segments |
 
 Rust in oracle/ is test scaffolding only. Shipping code stays unchanged.
+
+## Reproduce
+
+Run from the lane checkout with the pinned compiler and Exact3 tree,
+Rust 1.100.1, Python 3, Node, Clang and wasm-ld available.
+
+```bash
+source /home/ccheever/k-port/lanes/svg-parse/lane-env.sh
+cd "$LANE_ROOT/laser/examples/exact3/svg-parse"
+./check.sh
+./check.sh bench
+```
+
+The first command rebuilds the reference, regenerates test vectors and
+runs the checks in [evidence.json](evidence.json). The isolated mutations
+take several minutes. Only a runtime test failure counts as a rejection.
+The second command prints paired times and allocation counts for one
+rectangle. Both leave compiler outputs and the integration tree in
+`$LANE_ROOT/scratch`. The lane's Rust source is read-only throughout.
+
+[oracle/reference.sh](oracle/reference.sh) builds the original crate
+offline and [oracle/vectors.rs](oracle/vectors.rs) reads the strings in
+both test files, expands the repeated URL input, adds the numeric ID probes
+and records answers using the original APIs. The result is a reproducible
+K test source in scratch. Its digest and that of the complete schema
+vector are in the evidence record. [oracle/replay.lsrk](oracle/replay.lsrk)
+compares those bytes and lengths. Local tests exercise invalid UTF-8 and
+retry after a short loan. [oracle/check.rs](oracle/check.rs) runs larger
+native sweeps independently of the three-arm replay.
+
+[oracle/run.sh](oracle/run.sh) specifies the module order. All SVG records
+live in [types.lsrk](types.lsrk). The files in vendor/ are unchanged
+dependencies from the merge recorded in [vendor/revision](vendor/revision).
+The generator uses the JSON subset in [build.lsrk](build.lsrk) for the
+pinned schema. It skips unrelated values and expects unescaped ASCII
+identifiers. The host reads and writes files and supplies disjoint storage.
+The adapter in [oracle/adapter](oracle/adapter) emits Rust type declarations
+from K constants, links generated bindings and converts Rust-owned
+collections. Rust's original lib.rs exports and tests remain in the scratch
+copy. Every parser body there calls K. Rust const evaluation of the
+adapter's pack_rgba is unavailable because the generated FFI is runtime
+only. No shipping dependency was switched.
+
+## Storage
+
+All rows are u32 words. Floating entries hold f32 bits. Indices and counts
+are u32. Use round-to-nearest-even, gradual underflow and no contraction.
+The default Laser builds use `-ffp-contract=off`. Publish nothing after
+a trap. Its exact charge is unknown.
+
+- Path segments use seven words. Tags 1 through 4 mean Move, Line, Cubic
+  and Close. The next four words hold the two control points, the last
+  two the endpoint. Each command uses nine words for the uppercase verb,
+  seven arguments and the exclusive end. The whole flag includes the
+  nonempty requirement. On full, counts still describe complete commands.
+- Points use x and y. Transform rows use a tag from 1 through 5 in Rust
+  declaration order followed by six arguments padded with zeros. Writers
+  return a row count, 0xfffffffe for short row storage or 0xffffffff for
+  rejection. The CSS and tag byte writers return 0xffffffff on refusal.
+  Pass initialized rows of the corresponding type to geometry readers.
+- Hex and sRGB use bit 32 for success. Paint tags 0 through 9 mean invalid,
+  fixed, light-dark, role, platform, profiled, wide-gamut, none,
+  currentColor and URL. The two payloads carry colours or a half-open URL
+  range in the original input. The caller must copy the ID to retain it.
+
+## Accounting
+
+The eight Rust rows total 1,543 lines. Seven source and build files account
+for 1,448 lines and one replayed test file accounts for 95. Scaffolding is
+excluded. The oracle has 1,423 lines including inputs, mutations and the
+benchmark, plus 415 lines for the adapter including overlay generation.
+The top-level check script is another 20 lines. Rust bindings, generated
+IDs and generated test data are build outputs.

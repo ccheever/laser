@@ -43,3 +43,15 @@ and validation. Rust receives a str.
 140/219 sites approved in the library. One mutation initially survived
 because the following token kept its column when a BOM changed category.
 The added direct tag assertion killed it. All six seeds now fail.
+
+[observed] Base had text and numbers at the merged snapshot identified by
+`vendor/base/SNAPSHOT` (Git object name, no release number published here).
+Copied both unchanged. K uses base_scalar, base_validate, base_emit,
+base_digits and base_read_decimal. The original UTF-8 trial came from
+the line break example. The local decimal copy has been removed. The
+join expands indentation in scratch. Reading a record field directly
+as a range bound failed Lean cutpoint checking in nine functions.
+Hoisting bounds into locals cleared those failures. See the reproducer
+in the lane's BLOCKERS.md. The first 113-vector full replay checked
+only raw rows. The revised replay compares the public logical results,
+including exact UTF-8, numeric bits and diagnostics.

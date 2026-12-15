@@ -1,0 +1,139 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "command": "./check.sh",
+  "failures": [],
+  "source_sha256": "ac36c59d395277139b0b9eab3168b83d5e44919576ebf686fa4e706d473be3ce",
+  "rung2": {
+    "vectors": {
+      "rounded": 281,
+      "counter": 39,
+      "fault": 77,
+      "present_tags": 43,
+      "present": 15,
+      "entity": 45,
+      "list": 5,
+      "stats": 95,
+      "distance": 20,
+      "walk": 136
+    },
+    "sha256": "3f02634b8913da02b065b1d8b3a436a739fff737fe3f06fbc87d56e75f25ac4c",
+    "tests": 10,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": [
+      "refuse_nan",
+      "round_toward_zero",
+      "negative_order",
+      "counter_overflow",
+      "counter_snapshot",
+      "counter_read",
+      "counter_reset",
+      "fault_privilege",
+      "fault_high",
+      "mode_copy",
+      "present_default",
+      "present_equality",
+      "present_tag",
+      "occupancy",
+      "amplification",
+      "projection",
+      "saturation",
+      "rounding",
+      "entity_order",
+      "entity_short",
+      "entity_display",
+      "entity_shape",
+      "list_lookup",
+      "list_overflow",
+      "finite",
+      "distance_axes",
+      "permutation",
+      "winner",
+      "tied_winner",
+      "runner_up"
+    ]
+  },
+  "rung1": {
+    "native64": {
+      "approved": 155,
+      "residual": 44,
+      "functions": 74
+    },
+    "wasm32": {
+      "approved": 155,
+      "residual": 44,
+      "functions": 74
+    }
+  },
+  "wasm_tests": 10,
+  "rung3": {
+    "scope": "Base operations only. Other Rust bodies still linked.",
+    "tests": {
+      "store": {
+        "passed": 370,
+        "ignored": 5,
+        "failed": 0
+      },
+      "core": {
+        "passed": 887,
+        "ignored": 19,
+        "failed": 0
+      }
+    }
+  },
+  "commands": {
+    "oracle": [
+      "cargo run --manifest-path oracle/Cargo.toml --locked --offline --quiet --bin store-vectors"
+    ],
+    "rung2": [
+      "$LASER test $LANE_ROOT/scratch/store-check/replay.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/refuse_nan.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/round_toward_zero.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/negative_order.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/counter_overflow.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/counter_snapshot.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/counter_read.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/counter_reset.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/fault_privilege.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/fault_high.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/mode_copy.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/present_default.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/present_equality.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/present_tag.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/occupancy.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/amplification.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/projection.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/saturation.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/rounding.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/entity_order.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/entity_short.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/entity_display.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/entity_shape.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/list_lookup.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/list_overflow.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/finite.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/distance_axes.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/permutation.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/winner.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/tied_winner.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/runner_up.lsrk --json"
+    ],
+    "rung1": [
+      "$LASER verify $LANE_ROOT/scratch/store-check/store.lsrk --target=native64 --lean --json",
+      "$LASER verify $LANE_ROOT/scratch/store-check/store.lsrk --target=wasm32 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/store-check/store.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/store-check/abi --static-lib $LANE_ROOT/scratch/store-check/libgs.a --json"
+    ],
+    "wasm32": [
+      "$LASER build $LANE_ROOT/scratch/store-check/replay.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-check/replay.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/store-check/replay.wasm"
+    ],
+    "rung3": [
+      "cd $LANE_ROOT/scratch/store-overlay/game && cargo test --locked --offline -p exact-game-store -p exact-game-core"
+    ]
+  }
+}
