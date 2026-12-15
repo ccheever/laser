@@ -594,3 +594,14 @@ new code copy. Sixteen captured structure comparisons passed all three
 arms. Equal text uses original ID as tie-breaker. Rust's unstable
 sort can disagree for long runs of equal strings. The source does
 not promise a stable order. More duplicate-heavy probes are needed.
+
+## Generated entry and primitive reads
+
+The first Update 3 trial streamed one million generated inputs per
+operation through the native library. It compared 16 million calls,
+including six sticky operations, with the original Rust trace. Every
+primitive had both successful and failing reads. The string reader
+accepted 360,248 inputs. An entry containing invalid UTF-8 is outside
+the Rust str domain and expects refusal before the predicate. The
+committed generator prints the first difference including all input
+bytes. Fixed three-arm and Wasm replays remain separate.

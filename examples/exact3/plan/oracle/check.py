@@ -284,6 +284,12 @@ def main():
     run(1,laser,'build','read.lsrk','--target=wasm32','--release','--lean','-o','read.wasm')
     driver('native','read',2)
     run(2,'./native')
+    run(2,env['PLAN_RUSTC'],'--edition=2021','-O','-Cpanic=abort',oracle/'generated.rs',
+        '--extern','exact_plan='+str(release/'libexact_plan.rlib'),*deps,'-L.','-lstatic=read','-o','generated')
+    run(2,'./generated',output='generated.log')
+    generated=evidence['rungs']['2'][-1]['vectors']
+    required={'entry'}|{f'read_{n}' for n in range(9)}|{f'sticky_{n}' for n in range(1,7)}
+    assert set(generated)==required and min(generated.values())>=1_000_000
     run(2,'node',oracle/'wasm.js','read.wasm','entry.bin')
     run(2,'node',oracle/'read.js')
     writer = ['types','reader','writer','oracle/write_test']
