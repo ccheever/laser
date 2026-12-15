@@ -18,3 +18,8 @@ empty	if n==0 or m==0	if n==1 or m==1
 normal	code: 72	code: 71
 area	code: 74	code: 72
 finish	code: 73	code: 74
+transport-floor	let tiny: f32=0.00001	let tiny: f32=0.01
+transport-tie	if sine>tiny:	if sine>=tiny:
+finite-area	not gm_finite(area) or area<=tiny	area<=tiny
+import-limit	as_u64(base)+v>4294967295	as_u64(base)+v>=4294967295
+word-limit	as_u64(base)+v>613566756	as_u64(base)+v>=613566756
