@@ -218,11 +218,11 @@ below is legal after the last use of `head`.
 
 ```text
 fn mark_first(edit buf: Slice[u8]) -> u32:
-    requires buf.len>0
-    let head=buf.take(1)
-    let n=head.len
-    buf[0]=1
-    return n
+  requires buf.len>0
+  let head=buf.take(1)
+  let n=head.len
+  buf[0]=1
+  return n
 ```
 
 A copy or a view derived from `head` keeps the borrow alive through
