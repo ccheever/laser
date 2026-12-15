@@ -35,13 +35,13 @@ keeps one declaration and lets helpers accept records within a module.
 
 Viewport uses base_display for Rust-style lengths, checks grid capacity
 before publication and treats validation of a fold separately from a
-viewport. All 1431 cases matched on four builds. Nine mutations changed
+viewport. All 1,438 cases matched on four builds. Nine mutations changed
 observable results. The output sizes assume the portable u32 limit.
 
 Device uses a static table of 35 rows with parallel indexes for policy,
 needs, conflicts and narrowing. The byte-for-byte oracle checks every
 platform column. Parsing stores at most three words per device, with
-purpose spans into the input. All 815 cases matched. Lean needed a
+purpose spans into the input. All 885 cases matched. Lean needed a
 separate line consumer. Invalid specifications discard the whole grant set.
 
 Delivery has a separate development link for replay. The ordinary link
@@ -49,7 +49,7 @@ returns production authority for every tag. Base JSON validates complete
 metadata. The permissive extractor scans immediate members even when later
 data are truncated. A Wasm case starting with a quoted fragment exposed
 an absent-member bug, fixed by checking the occurrence count before
-unquoting. All 417 vectors then matched, with nine mutations rejected.
+unquoting. All 433 vectors then matched, with nine mutations rejected.
 
 Plan scans use a read-only column projection. The local plan.lsrk supplies
 string offsets, alias traversal and table indexing for this projection.
@@ -65,7 +65,7 @@ value reader in lib.lsrk canonicalizes boolean bytes, validates UTF-8,
 depth and counts and discards malformed placeholders. The seam's merged
 request.lsrk now supplies the 16 MiB host work limit. pa_answer returns a discriminant for BadArguments or Unavailable
 and the exact payload. This local boundary remains because the seam
-does not publish the matching Rust DataError interface. The 49 scan and 231 value cases include invalid code, alias and
+does not publish the matching Rust DataError interface. The 74 scan and 351 value cases include invalid code, alias and
 cycle boundaries and declaration failures, with nine mutations each.
 
 Tools receives already constructed Shape and serde_json::Value nodes as
@@ -79,7 +79,7 @@ Surface record decoding uses a local iterative JSON reader because this
 API exposes byte offsets and custom errors for malformed strings, keys
 and numbers. It uses exact-num's num_read_decimal and a temporary tape
 of eight u32 words per node, decoded text and 33 shape frames. Matching
-89 cases includes duplicate escaped keys, surrogate pairs, list maxima,
+115 cases includes duplicate escaped keys, surrogate pairs, list maxima,
 missing records and published host fields. Nine seeded faults failed.
 Native limits tests compare actual inputs one byte below the limit, at
 it and one byte above it. The literal vectors cover the size message.
@@ -88,7 +88,7 @@ Viewport reads use operand offsets into the immutable bytecode and a
 two-ended stack for temporaries and locals. K counts equal Code pairs,
 marks reachable derives and subtracts paired action and argument uses.
 The adapter passes each_code as a complete field projection. The key
-uses exact-num's ShortestDebug for whole sizes. The 35 scan and 483
+uses exact-num's ShortestDebug for whole sizes. The 46 scan and 569
 projection cases passed, with 14 rejected mutations including a two-hop
 derive. Comparison and media order are observable.
 
@@ -103,8 +103,8 @@ Views into inputs stay with the owner. The adapter can recover an original
 string by id, a borrowed purpose by span or an immutable device by ordinal.
 
 The Plan reader replaced the local UTF-8 test and count policy. The
-full Plan value store requires Arena and cannot compile to Wasm on this
-pin. The slice-only pa_value_bytes in lib.lsrk walks the wire directly,
+full Plan value store required Arena and failed to build for Wasm
+on the original pin. The slice-only pa_value_bytes in lib.lsrk walks the wire directly,
 using the shared reader and 66 pending-count slots. It validates a
 placeholder before publication. The adapter materializes
 already typed outputs using constructors so it can also carry unbounded
@@ -115,12 +115,11 @@ implements trim and token boundaries, strings.lsrk implements the two
 escape policies and format.lsrk adapts decimal display to the byte writer.
 The device table and compact rule indexes are committed K data.
 
-Record imports at dc92ac9b support scalar fields. Neither the existing
-mixed Plan module nor the analysis record arguments fit the new graph
-boundary. All five shared analysis records live in types.lsrk. The
-production join is also used for Wasm, whose target flag still requires
-one standalone module. See BLOCKERS.md for reproducers. The production
-assembly matched the independent join.py output byte for byte.
+The early compiler required a single module for Wasm. Update 3 supports
+multi-file targets and record arguments. The join remains useful for
+selecting the authority implementation, sharing unchanged vendor files
+and testing individual groups. Shared analysis records live in types.lsrk.
+See BLOCKERS.md for observations on the earlier compiler.
 
 ## Integration and misses
 
@@ -130,19 +129,63 @@ and requires the same test names as stock Cargo across analysis and the
 nine tests in exact-plan-kernel-helpers. Many of the dependent tests touch
 only vocabulary. oracle/wake.rs exercises its real activation path through
 K, including a width comparison, query and match result. oracle/boundaries.rs
-adds 12 comparisons against the stock native library. They include actual
+adds 20 comparisons against the stock native library. They include actual
 delivery and surface byte limits, empty reads, Rust trait presentation,
-infinite and negative-zero fields and a nested 66-level default. The
-adapter also regenerates all ten oracle files for byte comparison. The
-K-only tests cover short output and production authority. A separate
-production Wasm smoke run required denial on all 111 admission inputs,
-including valid development metadata.
+page projections, default fold, infinite and negative-zero fields and a nested 66-level default. The
+adapter also regenerates ten answer files and six panic files for byte
+comparison. The K-only tests cover scratch, short output, private state
+and production authority. The production Wasm checks require denial of
+development authority even when presented with valid metadata.
 
-Failures encountered during implementation and their disposition follow.
+## Standalone audit
+
+The Update 2 run used compiler 378c10b8. Update 3 changed the installed
+compiler to 2f0700f0 during the audit. The final archive run starts from
+238fd2754 with the new binary and Rust 1.100.1. The upstream merge of
+2f0700f0 made no changes under this crate. The driver records the Git HEAD
+of the compiler checkout, the binary SHA-256 and the actual rustc version.
+No silent finding named this crate. There are no f32 expressions in the
+local K. The test generators read Rust inline inputs only for replay.
+The production build uses committed K, including the layout and device
+tables. The archive comparison hashes all files in this crate before
+and after the complete check. Verification was on Linux x86-64.
+macOS arm64 was unavailable.
+
+The Rust panic oracle runs in debug mode to allow unwinding. It checks
+invalid public row indices, missing handlers and derives, bad code spans,
+reads of known facts on the default carrier, and grid product overflow.
+Fifty-one range and two capacity refusals are separate from recoverable
+output exhaustion. The adapter turns terminal refusals back into panics.
+Short loans and checked wide products have private tests. Grid counts
+and gap validity precede multiplication, while an invalid surface type
+precedes malformed JSON. Table contents and relationships still need to
+satisfy the internal input contract in README.md.
+
+The initial kmutate sample accepted 129 of 858 changes. The additions
+cover Unicode spaces and near misses, escaped scalars, exact and short
+buffers, absent element types, typed placeholder wire values, sorted
+insertion, settled aliases, depth 32, the last viewport fact and empty
+operand stacks. I reran affected files after expanding the suite. The
+final sample rejected 840 changes. Each of the 18 survivors has an
+argument in mutation-survivors.tsv, scoped to the adapter and replay
+domains. The directory includes the raw rows and counts. layout.lsrk
+and types.lsrk had no applicable changes. The 61 frozen vendor files
+are dependencies and were excluded from the local fault campaign.
+The sample used the 378c10b8 Pilot. The permanent 79 negative tests
+run on every full check. Each hand-seeded test gets its own changed
+declaration and renamed transitive callers, so a failed assertion in
+another fault cannot satisfy it. The entry probes reached all 131 local
+K functions on both 378c10b8 and 2f0700f0, including private helpers. This says nothing about unvisited
+branches within a function.
+
+## Failures and corrections
 
 | Observed output | Correction |
 |---|---|
-| Rust E0514 when building the oracle | Pick rustc in the pinned workspace before invoking it from scratch |
+| `error[E0425]: cannot find function view in this scope` | Qualify the fact codec in the default reads generator |
+| `K line 5552: index a named slice` and `kmutate: the command does not pass on the unchanged copy (exit 101 after 0 s)` | Name the jump table before indexing and rerun the skipped format sample |
+| `3-arm parity test fault_scans.lsrk: 1/9 passed` | Adding a When fixture overwrote the nested Match fixture. Keep both, then verify the same nine faults again. The overlapping run on the old corpus was stopped. |
+| Rust E0514 when building the oracle | Select the pinned toolchain for the oracle in scratch |
 | `device.function 30 failed Lean cutpoint check` | Extract the line step and group the four cursors in PaGrants |
 | `integer literal 18446744073709551615 does not fit u32` | Use a typed u64 constant and a separate shift count |
 | `--target requires a standalone K or Beam source file` | Join the imported base sources in scratch |

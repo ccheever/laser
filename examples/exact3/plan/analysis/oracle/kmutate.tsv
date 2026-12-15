@@ -40,17 +40,17 @@ canvas_performance.lsrk	26	1	s.read_u32_le(pa_row(s:, t: 2, i: elem))==expected	
 canvas_performance.lsrk	26	1	==	!=	refused	0	if s.read_u32_le(pa_row(s:, t: 2, i: elem))==expected: continue
 canvas_performance.lsrk	26	3	2	1	refused	1	if s.read_u32_le(pa_row(s:, t: 2, i: elem))==expected: continue
 canvas_performance.lsrk	30	3	124	123	refused	0	let kind=pa_cut(s: PA_KINDS, id: expected, sep: 124)
-code.lsrk	6	1	plan_sticky_failed(r)	true	refused	0	if plan_sticky_failed(r): return 0
+code.lsrk	6	1	plan_sticky_failed(r)	true	refused	1	if plan_sticky_failed(r): return 0
 code.lsrk	6	1	plan_sticky_failed(r)	false	refused	1	if plan_sticky_failed(r): return 0
 code.lsrk	6	3	0	1	refused	7	if plan_sticky_failed(r): return 0
-code.lsrk	10	2	-	+	refused	1	let size=next-at
+code.lsrk	10	2	-	+	refused	0	let size=next-at
 code.lsrk	11	1	size==2	false	refused	1	if size==2: return as_u32(s[at+1])
-code.lsrk	11	1	size==2	true	refused	1	if size==2: return as_u32(s[at+1])
+code.lsrk	11	1	size==2	true	refused	0	if size==2: return as_u32(s[at+1])
 code.lsrk	11	1	==	!=	refused	1	if size==2: return as_u32(s[at+1])
 code.lsrk	11	2	+	-	refused	1	if size==2: return as_u32(s[at+1])
 code.lsrk	11	3	2	1	refused	0	if size==2: return as_u32(s[at+1])
 code.lsrk	11	3	2	3	refused	0	if size==2: return as_u32(s[at+1])
-code.lsrk	11	3	1	2	refused	0	if size==2: return as_u32(s[at+1])
+code.lsrk	11	3	1	2	refused	1	if size==2: return as_u32(s[at+1])
 code.lsrk	11	3	1	0	refused	1	if size==2: return as_u32(s[at+1])
 code.lsrk	12	1	size==3	false	refused	0	if size==3: return as_u32(s[at+1])|(as_u32(s[at+2])<<8)
 code.lsrk	12	1	size==3	true	refused	1	if size==3: return as_u32(s[at+1])|(as_u32(s[at+2])<<8)
@@ -60,62 +60,62 @@ code.lsrk	12	2	<<	>>	refused	0	if size==3: return as_u32(s[at+1])|(as_u32(s[at+2
 code.lsrk	12	2	+	-	refused	0	if size==3: return as_u32(s[at+1])|(as_u32(s[at+2])<<8)
 code.lsrk	12	2	|	&	refused	0	if size==3: return as_u32(s[at+1])|(as_u32(s[at+2])<<8)
 code.lsrk	12	3	2	1	refused	0	if size==3: return as_u32(s[at+1])|(as_u32(s[at+2])<<8)
-code.lsrk	12	3	1	0	refused	1	if size==3: return as_u32(s[at+1])|(as_u32(s[at+2])<<8)
+code.lsrk	12	3	1	0	refused	0	if size==3: return as_u32(s[at+1])|(as_u32(s[at+2])<<8)
 code.lsrk	12	3	3	2	refused	0	if size==3: return as_u32(s[at+1])|(as_u32(s[at+2])<<8)
-code.lsrk	12	3	1	2	refused	0	if size==3: return as_u32(s[at+1])|(as_u32(s[at+2])<<8)
-code.lsrk	12	3	3	4	refused	1	if size==3: return as_u32(s[at+1])|(as_u32(s[at+2])<<8)
-code.lsrk	12	3	2	3	refused	1	if size==3: return as_u32(s[at+1])|(as_u32(s[at+2])<<8)
+code.lsrk	12	3	1	2	refused	1	if size==3: return as_u32(s[at+1])|(as_u32(s[at+2])<<8)
+code.lsrk	12	3	3	4	refused	0	if size==3: return as_u32(s[at+1])|(as_u32(s[at+2])<<8)
+code.lsrk	12	3	2	3	refused	0	if size==3: return as_u32(s[at+1])|(as_u32(s[at+2])<<8)
 code.lsrk	12	3	8	7	refused	0	if size==3: return as_u32(s[at+1])|(as_u32(s[at+2])<<8)
 code.lsrk	12	3	8	9	refused	0	if size==3: return as_u32(s[at+1])|(as_u32(s[at+2])<<8)
 code.lsrk	13	1	size>=5	false	refused	1	if size>=5: return s.read_u32_le(at+1)
 code.lsrk	13	1	size>=5	true	refused	1	if size>=5: return s.read_u32_le(at+1)
 code.lsrk	13	1	>=	>	refused	1	if size>=5: return s.read_u32_le(at+1)
-code.lsrk	13	2	+	-	refused	0	if size>=5: return s.read_u32_le(at+1)
+code.lsrk	13	2	+	-	refused	1	if size>=5: return s.read_u32_le(at+1)
 code.lsrk	13	3	1	2	refused	0	if size>=5: return s.read_u32_le(at+1)
-code.lsrk	13	3	1	0	refused	0	if size>=5: return s.read_u32_le(at+1)
-code.lsrk	13	3	5	4	refused	0	if size>=5: return s.read_u32_le(at+1)
+code.lsrk	13	3	1	0	refused	1	if size>=5: return s.read_u32_le(at+1)
+code.lsrk	13	3	5	4	refused	1	if size>=5: return s.read_u32_le(at+1)
 code.lsrk	13	3	5	6	refused	1	if size>=5: return s.read_u32_le(at+1)
-code.lsrk	14	3	0	1	refused	1	return 0
-common.lsrk	17	1	>=	>	refused	0	if p>=d.len: return PA_FULL
+code.lsrk	14	3	0	1	refused	0	return 0
+common.lsrk	17	1	>=	>	refused	1	if p>=d.len: return PA_FULL
 common.lsrk	17	1	p>=d.len	false	refused	1	if p>=d.len: return PA_FULL
 common.lsrk	17	1	p>=d.len	true	refused	1	if p>=d.len: return PA_FULL
-common.lsrk	22	1	or	and	refused	0	if p>d.len or d.len-p<4: return PA_FULL
-common.lsrk	22	1	>	>=	SURVIVED	3	if p>d.len or d.len-p<4: return PA_FULL
+common.lsrk	22	1	or	and	refused	1	if p>d.len or d.len-p<4: return PA_FULL
+common.lsrk	22	1	>	>=	SURVIVED	4	if p>d.len or d.len-p<4: return PA_FULL
 common.lsrk	22	1	<	<=	refused	1	if p>d.len or d.len-p<4: return PA_FULL
 common.lsrk	22	1	p>d.len or d.len-p<4	false	refused	1	if p>d.len or d.len-p<4: return PA_FULL
-common.lsrk	22	1	p>d.len or d.len-p<4	true	refused	0	if p>d.len or d.len-p<4: return PA_FULL
-common.lsrk	23	1	<	<=	refused	1	for i in 0..<4: d[p+i]=as_u8(v>>(8*i))
-common.lsrk	31	1	>	>=	refused	1	if p>d.len or s.len>d.len-p: return PA_FULL
-common.lsrk	31	1	p>d.len or s.len>d.len-p	false	refused	1	if p>d.len or s.len>d.len-p: return PA_FULL
+common.lsrk	22	1	p>d.len or d.len-p<4	true	refused	1	if p>d.len or d.len-p<4: return PA_FULL
+common.lsrk	23	1	<	<=	refused	0	for i in 0..<4: d[p+i]=as_u8(v>>(8*i))
+common.lsrk	31	1	>	>=	refused	0	if p>d.len or s.len>d.len-p: return PA_FULL
+common.lsrk	31	1	p>d.len or s.len>d.len-p	false	refused	0	if p>d.len or s.len>d.len-p: return PA_FULL
 common.lsrk	31	1	>	>=	refused	1	if p>d.len or s.len>d.len-p: return PA_FULL
 common.lsrk	32	1	<	<=	refused	0	for i in 0..<s.len: d[p+i]=s[i]
 common.lsrk	52	1	a.len!=b.len	false	refused	1	if a.len!=b.len: return false
 common.lsrk	52	1	a.len!=b.len	true	refused	1	if a.len!=b.len: return false
-common.lsrk	54	1	a[i]!=b[i]	true	refused	0	if a[i]!=b[i]: return false
+common.lsrk	54	1	a[i]!=b[i]	true	refused	1	if a[i]!=b[i]: return false
 common.lsrk	55	1	true	false	refused	1	return true
 common.lsrk	61	1	<	<=	refused	0	for i in 0..<s.len:
-common.lsrk	62	1	s[i]==124	false	refused	1	if s[i]==124:
+common.lsrk	62	1	s[i]==124	false	refused	0	if s[i]==124:
 common.lsrk	62	1	s[i]==124	true	refused	1	if s[i]==124:
 common.lsrk	62	1	==	!=	refused	1	if s[i]==124:
 common.lsrk	63	1	pa_eq(a: s.tail(a).take(i-a), b: key)	false	refused	1	if pa_eq(a: s.tail(a).take(i-a), b: key): return n
 common.lsrk	63	1	pa_eq(a: s.tail(a).take(i-a), b: key)	true	refused	1	if pa_eq(a: s.tail(a).take(i-a), b: key): return n
 common.lsrk	66	1	pa_eq(a: s.tail(a), b: key)	false	refused	1	if pa_eq(a: s.tail(a), b: key): return n
 common.lsrk	72	1	<	<=	refused	0	for i in 0..<s.len:
-common.lsrk	73	1	s[i]==124	false	refused	2	if s[i]==124:
-common.lsrk	74	1	==	!=	refused	1	if n==id: return pa_string(edit d:, p:, s: s.tail(a).take(i-a))
+common.lsrk	73	1	s[i]==124	false	refused	1	if s[i]==124:
+common.lsrk	74	1	==	!=	refused	0	if n==id: return pa_string(edit d:, p:, s: s.tail(a).take(i-a))
 common.lsrk	74	1	n==id	true	refused	1	if n==id: return pa_string(edit d:, p:, s: s.tail(a).take(i-a))
 common.lsrk	77	1	==	!=	refused	1	if n==id: return pa_string(edit d:, p:, s: s.tail(a))
 common.lsrk	77	1	n==id	true	refused	1	if n==id: return pa_string(edit d:, p:, s: s.tail(a))
-common.lsrk	77	1	n==id	false	refused	3	if n==id: return pa_string(edit d:, p:, s: s.tail(a))
+common.lsrk	77	1	n==id	false	refused	2	if n==id: return pa_string(edit d:, p:, s: s.tail(a))
 common.lsrk	81	1	>	>=	refused	1	if i>s.len or key.len>s.len-i: return false
-common.lsrk	81	1	or	and	refused	2	if i>s.len or key.len>s.len-i: return false
-common.lsrk	81	1	false	true	refused	2	if i>s.len or key.len>s.len-i: return false
+common.lsrk	81	1	or	and	refused	3	if i>s.len or key.len>s.len-i: return false
+common.lsrk	81	1	false	true	refused	3	if i>s.len or key.len>s.len-i: return false
 common.lsrk	81	1	>	>=	refused	1	if i>s.len or key.len>s.len-i: return false
-common.lsrk	88	1	as_u32(s[i])==sep	false	refused	1	if as_u32(s[i])==sep:
+common.lsrk	88	1	as_u32(s[i])==sep	false	refused	0	if as_u32(s[i])==sep:
 common.lsrk	89	1	n==id	false	refused	0	if n==id: return PlanBytes(offset: a, len: i-a)
-common.lsrk	89	1	==	!=	refused	0	if n==id: return PlanBytes(offset: a, len: i-a)
-common.lsrk	89	1	n==id	true	refused	1	if n==id: return PlanBytes(offset: a, len: i-a)
-common.lsrk	96	1	<	<=	refused	0	for i in 0..<id: p+=4+s.read_u32_le(p)
+common.lsrk	89	1	==	!=	refused	1	if n==id: return PlanBytes(offset: a, len: i-a)
+common.lsrk	89	1	n==id	true	refused	0	if n==id: return PlanBytes(offset: a, len: i-a)
+common.lsrk	96	1	<	<=	refused	1	for i in 0..<id: p+=4+s.read_u32_le(p)
 decode.lsrk	4	1	pos>d.len or n>d.len-pos	true	refused	0	if pos>d.len or n>d.len-pos: return PA_FULL
 decode.lsrk	19	1	p==PA_FULL	true	refused	0	if p==PA_FULL: return p
 decode.lsrk	37	1	>	>=	refused	0	if top>32: return pa_add(edit d:, p:, s: b": shape exceeds depth 32")
@@ -378,25 +378,25 @@ page.lsrk	32	3	1	2	refused	0	d[1]=as_u8((fields[1]+2)%3)
 page.lsrk	32	3	3	2	refused	0	d[1]=as_u8((fields[1]+2)%3)
 page.lsrk	33	2	>>	<<	refused	1	d[14]=as_u8(fields[12]>>8)
 plan.lsrk	5	3	4	3	refused	1	return s.read_u32_le(s.read_u32_le(t*4))
-plan.lsrk	8	2	+	-	refused	0	return s.read_u32_le(t*4)+4+i*as_u32(PA_WIDTH[t])
 plan.lsrk	8	2	+	-	refused	1	return s.read_u32_le(t*4)+4+i*as_u32(PA_WIDTH[t])
+plan.lsrk	8	2	+	-	refused	0	return s.read_u32_le(t*4)+4+i*as_u32(PA_WIDTH[t])
 plan.lsrk	8	3	4	5	refused	0	return s.read_u32_le(t*4)+4+i*as_u32(PA_WIDTH[t])
 plan.lsrk	8	3	4	5	refused	0	return s.read_u32_le(t*4)+4+i*as_u32(PA_WIDTH[t])
 plan.lsrk	8	3	4	3	refused	0	return s.read_u32_le(t*4)+4+i*as_u32(PA_WIDTH[t])
-plan.lsrk	11	2	+	-	refused	0	return pa_item(s:, pos: s.read_u32_le(4)+4, id: i)
-plan.lsrk	11	3	4	3	refused	0	return pa_item(s:, pos: s.read_u32_le(4)+4, id: i)
-plan.lsrk	11	3	4	5	refused	1	return pa_item(s:, pos: s.read_u32_le(4)+4, id: i)
+plan.lsrk	11	2	+	-	refused	1	return pa_item(s:, pos: s.read_u32_le(4)+4, id: i)
 plan.lsrk	11	3	4	3	refused	1	return pa_item(s:, pos: s.read_u32_le(4)+4, id: i)
-plan.lsrk	14	2	+	-	refused	1	return PlanCode(offset: pa_row(s:, t: 17, i: s.read_u32_le(row)), len: s.read_u32_le(row+4))
+plan.lsrk	11	3	4	5	refused	0	return pa_item(s:, pos: s.read_u32_le(4)+4, id: i)
+plan.lsrk	11	3	4	3	refused	0	return pa_item(s:, pos: s.read_u32_le(4)+4, id: i)
+plan.lsrk	14	2	+	-	refused	0	return PlanCode(offset: pa_row(s:, t: 17, i: s.read_u32_le(row)), len: s.read_u32_le(row+4))
 plan.lsrk	14	3	17	16	refused	0	return PlanCode(offset: pa_row(s:, t: 17, i: s.read_u32_le(row)), len: s.read_u32_le(row+4))
-plan.lsrk	14	3	4	3	refused	1	return PlanCode(offset: pa_row(s:, t: 17, i: s.read_u32_le(row)), len: s.read_u32_le(row+4))
+plan.lsrk	14	3	4	3	refused	0	return PlanCode(offset: pa_row(s:, t: 17, i: s.read_u32_le(row)), len: s.read_u32_le(row+4))
 plan.lsrk	18	1	<	<=	refused	0	for i in 0..<64:
 plan.lsrk	18	3	64	63	refused	1	for i in 0..<64:
 plan.lsrk	19	1	or	and	refused	1	if c.len!=6 or s[c.offset]!=7 or s[c.offset+5]!=40: break
 plan.lsrk	19	1	!=	==	refused	1	if c.len!=6 or s[c.offset]!=7 or s[c.offset+5]!=40: break
 plan.lsrk	19	1	c.len!=6 or s[c.offset]!=7 or s[c.offset+5]!=40	true	refused	1	if c.len!=6 or s[c.offset]!=7 or s[c.offset+5]!=40: break
 plan.lsrk	19	1	or	and	refused	1	if c.len!=6 or s[c.offset]!=7 or s[c.offset+5]!=40: break
-plan.lsrk	19	1	!=	==	refused	1	if c.len!=6 or s[c.offset]!=7 or s[c.offset+5]!=40: break
+plan.lsrk	19	1	!=	==	refused	0	if c.len!=6 or s[c.offset]!=7 or s[c.offset+5]!=40: break
 plan.lsrk	19	1	c.len!=6 or s[c.offset]!=7 or s[c.offset+5]!=40	false	refused	1	if c.len!=6 or s[c.offset]!=7 or s[c.offset+5]!=40: break
 plan.lsrk	19	1	!=	==	refused	1	if c.len!=6 or s[c.offset]!=7 or s[c.offset+5]!=40: break
 plan.lsrk	19	2	+	-	refused	1	if c.len!=6 or s[c.offset]!=7 or s[c.offset+5]!=40: break
@@ -405,14 +405,14 @@ plan.lsrk	19	3	7	6	refused	1	if c.len!=6 or s[c.offset]!=7 or s[c.offset+5]!=40:
 plan.lsrk	19	3	40	39	refused	1	if c.len!=6 or s[c.offset]!=7 or s[c.offset+5]!=40: break
 plan.lsrk	19	3	6	7	refused	1	if c.len!=6 or s[c.offset]!=7 or s[c.offset+5]!=40: break
 plan.lsrk	19	3	5	4	refused	1	if c.len!=6 or s[c.offset]!=7 or s[c.offset+5]!=40: break
-plan.lsrk	20	2	+	-	refused	1	let id=s.read_u32_le(c.offset+1)
+plan.lsrk	20	2	+	-	refused	0	let id=s.read_u32_le(c.offset+1)
 plan.lsrk	21	1	id>=pa_count(s:, t: 6)	true	refused	1	if id>=pa_count(s:, t: 6): break
 plan.lsrk	21	1	id>=pa_count(s:, t: 6)	false	refused	1	if id>=pa_count(s:, t: 6): break
 plan.lsrk	21	1	>=	>	refused	1	if id>=pa_count(s:, t: 6): break
-plan.lsrk	21	3	6	5	refused	1	if id>=pa_count(s:, t: 6): break
+plan.lsrk	21	3	6	5	refused	0	if id>=pa_count(s:, t: 6): break
 plan.lsrk	22	3	6	5	refused	1	let r=pa_row(s:, t: 6, i: id)
-plan.lsrk	23	1	s.read_u32_le(r+8)==0	false	refused	1	if s.read_u32_le(r+8)==0: break
-plan.lsrk	23	1	==	!=	refused	0	if s.read_u32_le(r+8)==0: break
+plan.lsrk	23	1	s.read_u32_le(r+8)==0	false	refused	0	if s.read_u32_le(r+8)==0: break
+plan.lsrk	23	1	==	!=	refused	1	if s.read_u32_le(r+8)==0: break
 plan.lsrk	23	1	s.read_u32_le(r+8)==0	true	refused	1	if s.read_u32_le(r+8)==0: break
 plan.lsrk	23	2	+	-	refused	0	if s.read_u32_le(r+8)==0: break
 plan.lsrk	23	3	8	7	refused	0	if s.read_u32_le(r+8)==0: break
@@ -458,87 +458,87 @@ reader.lsrk	136	1	c==44	false	refused	1	if c==44:
 reader.lsrk	139	1	!=	==	refused	0	if c!=93+32*pa_flag(w[parent]==6): return 16
 reader.lsrk	139	1	c!=93+32*pa_flag(w[parent]==6)	false	refused	0	if c!=93+32*pa_flag(w[parent]==6): return 16
 row_deps.lsrk	7	1	p<pos	false	refused	0	while p<pos:
-row_deps.lsrk	10	1	and	or	refused	0	if tag==t and x==id: return pos
+row_deps.lsrk	10	1	and	or	refused	1	if tag==t and x==id: return pos
 row_deps.lsrk	10	1	tag==t and x==id	true	refused	0	if tag==t and x==id: return pos
 row_deps.lsrk	11	1	tag<t or (tag==t and id<x)	true	refused	0	if tag<t or (tag==t and id<x): break
-row_deps.lsrk	11	1	<	<=	SURVIVED	0	if tag<t or (tag==t and id<x): break
+row_deps.lsrk	11	1	<	<=	SURVIVED	1	if tag<t or (tag==t and id<x): break
 row_deps.lsrk	11	1	tag<t or (tag==t and id<x)	false	refused	0	if tag<t or (tag==t and id<x): break
 row_deps.lsrk	11	1	and	or	refused	0	if tag<t or (tag==t and id<x): break
 row_deps.lsrk	24	1	depth>=63	false	refused	0	if depth>=63: return 0xffffffffffffffff
 row_deps.lsrk	39	1	>	>=	refused	0	while size>n:
-row_deps.lsrk	44	1	at<end	false	refused	0	while at<end:
+row_deps.lsrk	44	1	at<end	false	refused	1	while at<end:
 row_deps.lsrk	46	1	next==0	true	refused	0	if next==0:
 row_deps.lsrk	53	1	op==6	false	refused	0	if op==6: tag=0
 row_deps.lsrk	58	1	==	!=	refused	0	if w[id]==0:
 row_deps.lsrk	58	1	w[id]==0	false	refused	0	if w[id]==0:
 row_deps.lsrk	64	1	==	!=	refused	0	if op==8 or op==53: tag=2
 row_deps.lsrk	64	1	op==8 or op==53	false	refused	0	if op==8 or op==53: tag=2
-row_deps.lsrk	65	1	==	!=	refused	0	if op==43: tag=3
-row_deps.lsrk	65	1	op==43	true	refused	0	if op==43: tag=3
+row_deps.lsrk	65	1	==	!=	refused	1	if op==43: tag=3
+row_deps.lsrk	65	1	op==43	true	refused	1	if op==43: tag=3
 row_deps.lsrk	65	1	op==43	false	refused	0	if op==43: tag=3
 row_deps.lsrk	66	1	or	and	refused	0	if op==44 or op==51 or op==52: tag=4
 row_deps.lsrk	66	1	op==44 or op==51 or op==52	true	refused	0	if op==44 or op==51 or op==52: tag=4
 row_deps.lsrk	70	1	==	!=	refused	0	if op==10 or op==11 or op==47:
-row_deps.lsrk	70	1	==	!=	refused	0	if op==10 or op==11 or op==47:
+row_deps.lsrk	70	1	==	!=	refused	1	if op==10 or op==11 or op==47:
 row_deps.lsrk	72	1	bit>63	false	refused	0	if bit>63: bit=63
 row_deps.lsrk	74	1	!=	==	refused	0	if tag!=PA_FULL:
 row_deps.lsrk	87	1	true	false	refused	0	while true:
 row_deps.lsrk	89	1	parent!=PA_FULL	false	refused	0	if parent!=PA_FULL:
 row_deps.lsrk	93	1	arm==PA_FULL	false	refused	0	if arm==PA_FULL: return PA_FULL
 row_deps.lsrk	93	1	==	!=	refused	0	if arm==PA_FULL: return PA_FULL
-row_deps.lsrk	94	1	>=	>	refused	19	if arm>=start and arm-start<count: return depth
-row_deps.lsrk	94	1	arm>=start and arm-start<count	true	refused	0	if arm>=start and arm-start<count: return depth
+row_deps.lsrk	94	1	>=	>	refused	6	if arm>=start and arm-start<count: return depth
+row_deps.lsrk	94	1	arm>=start and arm-start<count	true	refused	1	if arm>=start and arm-start<count: return depth
 row_deps.lsrk	94	1	and	or	refused	0	if arm>=start and arm-start<count: return depth
-row_deps.lsrk	94	1	arm>=start and arm-start<count	false	refused	10	if arm>=start and arm-start<count: return depth
+row_deps.lsrk	94	1	arm>=start and arm-start<count	false	refused	24	if arm>=start and arm-start<count: return depth
 row_deps.lsrk	98	1	kind==1 or kind==2	true	refused	0	if kind==1 or kind==2: depth+=1
 row_deps.lsrk	103	1	<	<=	refused	0	if d.len<9: return PA_FULL
-row_deps.lsrk	103	1	d.len<9	false	refused	0	if d.len<9: return PA_FULL
+row_deps.lsrk	103	1	d.len<9	false	refused	1	if d.len<9: return PA_FULL
 row_deps.lsrk	103	1	d.len<9	true	refused	0	if d.len<9: return PA_FULL
 row_deps.lsrk	116	1	s.read_u32_le(r+24)!=0	true	SURVIVED	0	if s.read_u32_le(r+24)!=0:
 row_deps.lsrk	123	1	depth==PA_FULL	false	refused	0	if depth==PA_FULL: continue
 row_deps.lsrk	129	1	surface==PA_FULL	false	refused	0	if surface==PA_FULL: continue
 rows.lsrk	5	2	+	-	refused	0	let end=i+c.len
 rows.lsrk	6	1	true	false	refused	0	var items=true
-rows.lsrk	7	1	<	<=	SURVIVED	0	while i<end:
+rows.lsrk	7	1	<	<=	SURVIVED	1	while i<end:
 rows.lsrk	7	1	i<end	false	refused	0	while i<end:
 rows.lsrk	9	1	==	!=	refused	0	if next==0: break
-rows.lsrk	9	1	next==0	false	refused	0	if next==0: break
+rows.lsrk	9	1	next==0	false	refused	1	if next==0: break
 rows.lsrk	9	1	next==0	true	refused	0	if next==0: break
 rows.lsrk	11	1	op!=40	true	refused	0	if op!=40:
-rows.lsrk	11	1	!=	==	refused	0	if op!=40:
+rows.lsrk	11	1	!=	==	refused	1	if op!=40:
 rows.lsrk	11	1	op!=40	false	refused	1	if op!=40:
 rows.lsrk	11	3	40	39	refused	0	if op!=40:
-rows.lsrk	13	1	not	(removed)	refused	1	items=not ((op==14 and x<=1) or (op==33 and x==15))
+rows.lsrk	13	1	not	(removed)	refused	0	items=not ((op==14 and x<=1) or (op==33 and x==15))
 rows.lsrk	13	1	and	or	refused	0	items=not ((op==14 and x<=1) or (op==33 and x==15))
 rows.lsrk	13	1	==	!=	refused	0	items=not ((op==14 and x<=1) or (op==33 and x==15))
 rows.lsrk	13	1	<=	<	refused	0	items=not ((op==14 and x<=1) or (op==33 and x==15))
-rows.lsrk	13	1	and	or	refused	0	items=not ((op==14 and x<=1) or (op==33 and x==15))
+rows.lsrk	13	1	and	or	refused	1	items=not ((op==14 and x<=1) or (op==33 and x==15))
 rows.lsrk	13	1	or	and	refused	0	items=not ((op==14 and x<=1) or (op==33 and x==15))
 rows.lsrk	13	1	==	!=	refused	0	items=not ((op==14 and x<=1) or (op==33 and x==15))
 rows.lsrk	13	1	==	!=	refused	0	items=not ((op==14 and x<=1) or (op==33 and x==15))
-rows.lsrk	13	3	33	32	refused	0	items=not ((op==14 and x<=1) or (op==33 and x==15))
-rows.lsrk	13	3	15	16	refused	0	items=not ((op==14 and x<=1) or (op==33 and x==15))
+rows.lsrk	13	3	33	32	refused	1	items=not ((op==14 and x<=1) or (op==33 and x==15))
+rows.lsrk	13	3	15	16	refused	1	items=not ((op==14 and x<=1) or (op==33 and x==15))
 rows.lsrk	13	3	1	2	refused	0	items=not ((op==14 and x<=1) or (op==33 and x==15))
 rows.lsrk	21	1	!=	==	refused	0	while parent!=PA_FULL or arm!=PA_FULL:
 rows.lsrk	21	1	!=	==	refused	0	while parent!=PA_FULL or arm!=PA_FULL:
-rows.lsrk	21	1	or	and	refused	0	while parent!=PA_FULL or arm!=PA_FULL:
+rows.lsrk	21	1	or	and	refused	1	while parent!=PA_FULL or arm!=PA_FULL:
 rows.lsrk	21	1	parent!=PA_FULL or arm!=PA_FULL	false	refused	0	while parent!=PA_FULL or arm!=PA_FULL:
 rows.lsrk	23	1	parent!=PA_FULL	true	refused	0	if parent!=PA_FULL:
 rows.lsrk	23	1	!=	==	refused	0	if parent!=PA_FULL:
 rows.lsrk	23	1	parent!=PA_FULL	false	refused	0	if parent!=PA_FULL:
-rows.lsrk	28	1	s.read_u32_le(r+8)==2 and pa_items(s:, row: r+12)	false	refused	0	if s.read_u32_le(r+8)==2 and pa_items(s:, row: r+12): return true
+rows.lsrk	28	1	s.read_u32_le(r+8)==2 and pa_items(s:, row: r+12)	false	refused	1	if s.read_u32_le(r+8)==2 and pa_items(s:, row: r+12): return true
 rows.lsrk	28	1	s.read_u32_le(r+8)==2 and pa_items(s:, row: r+12)	true	refused	0	if s.read_u32_le(r+8)==2 and pa_items(s:, row: r+12): return true
 rows.lsrk	28	1	and	or	refused	0	if s.read_u32_le(r+8)==2 and pa_items(s:, row: r+12): return true
-rows.lsrk	28	1	true	false	refused	0	if s.read_u32_le(r+8)==2 and pa_items(s:, row: r+12): return true
+rows.lsrk	28	1	true	false	refused	1	if s.read_u32_le(r+8)==2 and pa_items(s:, row: r+12): return true
 rows.lsrk	28	1	==	!=	refused	0	if s.read_u32_le(r+8)==2 and pa_items(s:, row: r+12): return true
 rows.lsrk	28	2	+	-	refused	0	if s.read_u32_le(r+8)==2 and pa_items(s:, row: r+12): return true
 rows.lsrk	28	2	+	-	refused	0	if s.read_u32_le(r+8)==2 and pa_items(s:, row: r+12): return true
 rows.lsrk	28	3	12	13	refused	0	if s.read_u32_le(r+8)==2 and pa_items(s:, row: r+12): return true
-rows.lsrk	30	2	+	-	refused	4	arm=s.read_u32_le(r+4)
+rows.lsrk	30	2	+	-	refused	3	arm=s.read_u32_le(r+4)
 rows.lsrk	30	3	4	3	refused	0	arm=s.read_u32_le(r+4)
 rows.lsrk	31	1	false	true	refused	0	return false
 scans.lsrk	5	1	site!=PA_FULL	false	refused	0	if site!=PA_FULL:
-scans.lsrk	11	1	!=	==	refused	0	if s.read_u32_le(handler)!=0: continue
+scans.lsrk	11	1	!=	==	refused	1	if s.read_u32_le(handler)!=0: continue
 scans.lsrk	11	1	s.read_u32_le(handler)!=0	true	refused	0	if s.read_u32_le(handler)!=0: continue
 scans.lsrk	12	1	router==PA_FULL	true	refused	0	if router==PA_FULL: return 0
 scans.lsrk	12	1	router==PA_FULL	false	refused	0	if router==PA_FULL: return 0
@@ -546,9 +546,9 @@ scans.lsrk	15	1	<	<=	refused	0	for j in 0..<count:
 scans.lsrk	17	1	s.read_u32_le(write)==router	false	refused	0	if s.read_u32_le(write)==router: return 1
 scans.lsrk	18	1	site!=PA_FULL	false	refused	0	if site!=PA_FULL: return 0
 scans.lsrk	19	1	!=	==	refused	0	if site!=PA_FULL: return 2
-scans.lsrk	28	1	<	<=	SURVIVED	1	while p<end:
+scans.lsrk	28	1	<	<=	SURVIVED	0	while p<end:
 scans.lsrk	30	1	==	!=	refused	0	if next==0: return false
-scans.lsrk	30	1	false	true	refused	1	if next==0: return false
+scans.lsrk	30	1	false	true	refused	0	if next==0: return false
 scans.lsrk	30	1	next==0	true	refused	0	if next==0: return false
 scans.lsrk	30	1	next==0	false	refused	0	if next==0: return false
 scans.lsrk	31	1	==	!=	refused	0	if s[p]==41: return true
@@ -556,19 +556,19 @@ scans.lsrk	31	1	true	false	refused	0	if s[p]==41: return true
 scans.lsrk	31	1	s[p]==41	false	refused	0	if s[p]==41: return true
 scans.lsrk	39	1	==	!=	refused	0	if op==4 and id==PA_FULL: return PA_RANGE
 scans.lsrk	39	1	==	!=	refused	0	if op==4 and id==PA_FULL: return PA_RANGE
-scans.lsrk	39	1	op==4 and id==PA_FULL	false	refused	1	if op==4 and id==PA_FULL: return PA_RANGE
+scans.lsrk	39	1	op==4 and id==PA_FULL	false	refused	0	if op==4 and id==PA_FULL: return PA_RANGE
 scans.lsrk	39	1	op==4 and id==PA_FULL	true	refused	0	if op==4 and id==PA_FULL: return PA_RANGE
 scans.lsrk	40	1	and	or	refused	0	if (op==0 or op==4) and id!=PA_FULL and id>=pa_count(s:, t: 10): return PA_RANGE
-scans.lsrk	40	1	!=	==	refused	0	if (op==0 or op==4) and id!=PA_FULL and id>=pa_count(s:, t: 10): return PA_RANGE
+scans.lsrk	40	1	!=	==	refused	1	if (op==0 or op==4) and id!=PA_FULL and id>=pa_count(s:, t: 10): return PA_RANGE
 scans.lsrk	40	1	or	and	refused	1	if (op==0 or op==4) and id!=PA_FULL and id>=pa_count(s:, t: 10): return PA_RANGE
 scans.lsrk	40	1	==	!=	refused	0	if (op==0 or op==4) and id!=PA_FULL and id>=pa_count(s:, t: 10): return PA_RANGE
-scans.lsrk	41	1	op==1 and id>=pa_count(s:, t: 16)	true	refused	0	if op==1 and id>=pa_count(s:, t: 16): return PA_RANGE
-scans.lsrk	41	1	>=	>	refused	0	if op==1 and id>=pa_count(s:, t: 16): return PA_RANGE
+scans.lsrk	41	1	op==1 and id>=pa_count(s:, t: 16)	true	refused	1	if op==1 and id>=pa_count(s:, t: 16): return PA_RANGE
+scans.lsrk	41	1	>=	>	refused	1	if op==1 and id>=pa_count(s:, t: 16): return PA_RANGE
 scans.lsrk	41	1	and	or	refused	0	if op==1 and id>=pa_count(s:, t: 16): return PA_RANGE
-scans.lsrk	42	1	>=	>	refused	4	if op==2 and id>=pa_count(s:, t: 10): return PA_RANGE
+scans.lsrk	42	1	>=	>	refused	3	if op==2 and id>=pa_count(s:, t: 10): return PA_RANGE
 scans.lsrk	42	1	==	!=	refused	0	if op==2 and id>=pa_count(s:, t: 10): return PA_RANGE
 scans.lsrk	42	1	op==2 and id>=pa_count(s:, t: 10)	true	refused	0	if op==2 and id>=pa_count(s:, t: 10): return PA_RANGE
-scans.lsrk	42	1	op==2 and id>=pa_count(s:, t: 10)	false	refused	3	if op==2 and id>=pa_count(s:, t: 10): return PA_RANGE
+scans.lsrk	42	1	op==2 and id>=pa_count(s:, t: 10)	false	refused	5	if op==2 and id>=pa_count(s:, t: 10): return PA_RANGE
 scans.lsrk	43	1	>=	>	refused	0	if op==3 and id>=pa_count(s:, t: 12): return PA_RANGE
 scans.lsrk	43	1	==	!=	refused	0	if op==3 and id>=pa_count(s:, t: 12): return PA_RANGE
 scans.lsrk	44	1	==	!=	refused	0	if op==0 or op==4: return pa_byte(edit d:, p: 0, v: pa_press(s:, site: id))

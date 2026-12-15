@@ -85,7 +85,7 @@ and supplies backing storage. Generated bindings are build output.
 ## Call contract
 
 The exported `pa_*` entries take an operation number, a byte loan,
-a mutable output byte loan and mutable u32 scratch. The scalar
+a mutable output byte loan and mutable u32 scratch. The two scalar
 entries are `pa_background` and `pa_fits`. A returned length publishes
 that many bytes. `PA_FULL` (u32::MAX) discards the candidate and requests
 a fresh loan. The adapter starts at 128 elements per loan and doubles
@@ -141,7 +141,7 @@ and scratch files are excluded from all source counts.
 | Scaffolding | Physical lines |
 |---|---:|
 | Rust adapter including shared input codecs | 1,043 |
-| Rust oracle, boundary and dependent drivers, benchmark and Pilot driver | 1,651 |
+| Rust oracle, boundary and dependent drivers, benchmark and Pilot driver | 1,653 |
 | Python check, integration and audit scripts in oracle | 493 |
 | Production join helper | 47 |
 | JavaScript Wasm replay | 27 |
